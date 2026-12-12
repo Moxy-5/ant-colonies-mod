@@ -22,9 +22,9 @@ RED = (174, 88, 56)
 DAMP = (128, 69, 47)
 SEED = (231, 205, 145)
 SHOOT = (132, 147, 67)
-GOLD = (198, 150, 64)      # the gold turf of Astra's picture (ground-seasons.png: 197, 140, 58), a little yellower
+GOLD = (198, 142, 58)      # the gold turf of Astra's picture (ground-seasons.png), on average
 WOOD_TINT = (191, 183, 85)  # Minecraft's own savanna grass colour: the woodland floor as it is today
-GRASS_TINT = TURF          # the dry savanna's grass colour, were it only a biome colour on Minecraft's grass block
+GRASS_TINT = GOLD          # the dry savanna's grass colour, were it only a biome colour on Minecraft's grass block
 
 
 def rng(seed):
@@ -97,23 +97,33 @@ def ground(base, seed, spread=0.09, grains=(), size=16):
     return img
 
 
-def straw_top(seed=11, base=TURF):
-    """The straw turf's top: the gold base under short strokes of paler straw and darker thatch, all lying one way."""
-    img = ground(base, seed, 0.07)
-    r = rng(seed + 1)
-    for colour, n in ((mix(base, SEED, 0.6), 9), (mul(base, 1.07), 12), (mul(base, 0.86), 12), (mul(base, 0.74), 4)):
-        for _ in range(n):
-            x, y, ln = r.randrange(16), r.randrange(16), r.choice((1, 2, 2, 3))
-            for i in range(ln):
-                img.putpixel((x, (y + i) % 16), colour + (255,))
+def patchwork(tones, seed, clump=0.3):
+    """A ground as Astra's picture paints it: every pixel its own flat colour picked from a list [(colour, share)],
+    a pixel now and then taking its neighbour's, so the top is a patchwork with no strokes or blotches."""
+    r = rng(seed)
+    colours, shares = [c for c, _ in tones], [w for _, w in tones]
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            if (x or y) and r.random() < clump:
+                c = img.getpixel((x - 1, y))[:3] if x and (not y or r.random() < 0.5) else img.getpixel((x, y - 1))[:3]
+            else:
+                c = r.choices(colours, shares)[0]
+            img.putpixel((x, y), c + (255,))
     return img
 
 
+GOLD_TONES = (((188, 132, 54), 16), ((204, 146, 58), 16), ((222, 162, 64), 14), ((238, 182, 74), 9),   # the picture's
+              ((172, 120, 50), 12), ((152, 106, 46), 9), ((132, 92, 42), 4),                           # turf, measured
+              ((166, 140, 56), 7), ((132, 114, 48), 1), ((210, 130, 52), 5), ((248, 202, 96), 3))      # and more colour
+RED_TONES = (((186, 92, 48), 28), ((202, 101, 52), 26), ((167, 82, 45), 20), ((220, 114, 58), 16),
+             ((140, 66, 40), 6), ((236, 132, 66), 3))
+
+
 def gold_top(seed=14):
-    """The gold turf's top, from Astra's picture: a warm gold in loose blotches, darker thatch and lit straw mixed
-    pixel by pixel, with no strokes."""
-    return ground(GOLD, seed, 0.14, (((154, 112, 50), 16, 1), ((228, 180, 86), 14, 1), ((172, 126, 54), 10, 2),
-                                     ((214, 164, 72), 8, 2), ((140, 118, 54), 6, 1)))
+    """The gold turf's top, from Astra's picture and with more colour: gold, ochre and thatch brown pixel by pixel,
+    with olive gold, warm orange and pale straw among them."""
+    return patchwork(GOLD_TONES, seed)
 
 
 def turf_side(top, soil, seed=12):
@@ -331,8 +341,7 @@ def ground_set():
     """Every ground texture of the page, by key."""
     dirt = vanilla("dirt")
     t = {
-        "straw_turf_top": straw_top(),
-        "red_earth": ground(RED, 21, 0.085, (((98, 46, 30), 7, 1), ((122, 58, 38), 6, 2), ((198, 112, 72), 6, 1))),
+        "red_earth": patchwork(RED_TONES, 21),
         "ochre_earth": ground(OCHRE, 22, 0.08, (((140, 102, 58), 7, 2), ((222, 194, 134), 5, 1), ((158, 96, 60), 4, 1))),
         "stony_earth": ground((168, 124, 84), 23, 0.08, (((132, 127, 120), 6, 2), ((164, 156, 144), 6, 2),
                                                             ((98, 94, 88), 5, 1), ((190, 182, 166), 3, 1))),
@@ -349,12 +358,11 @@ def ground_set():
     wood = vanilla("grass_block_side")
     wood.alpha_composite(tinted(vanilla("grass_block_side_overlay"), WOOD_TINT))
     t["wood_grass_side"] = wood
-    t["straw_turf_side"] = turf_side(t["straw_turf_top"], dirt)
     side = vanilla("grass_block_side")
     over = tinted(vanilla("grass_block_side_overlay"), GRASS_TINT)
     side.alpha_composite(over)
     t["grass_tinted_side"] = side
-    for name, top in (("turf", "straw_turf_top"), ("grass", "grass_tinted_top"), ("ochre", "ochre_earth"),
+    for name, top in (("grass", "grass_tinted_top"), ("ochre", "ochre_earth"),
                       ("stony", "stony_earth"), ("gold", "gold_turf_top"), ("wood", "wood_grass_top")):
         for i in range(3):
             t["fringe_%s_%d" % (name, i)] = fringe(t[top], 50 + i * 7 + len(name))

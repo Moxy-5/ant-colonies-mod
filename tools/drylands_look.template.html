@@ -148,7 +148,7 @@ function plantGeometry(name, form) {
       const b = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]];
       const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
       const uv = e.q[face], uvs = [0, 2, 4, 6].map(i => [uv[i] / P.w, uv[i + 1] / P.h]);
-      q.quad(pts, uvs, shade(n[0], Math.abs(n[1]), n[2]));
+      q.quad(pts, uvs, e.s === 0 ? 1 : shade(n[0], Math.abs(n[1]), n[2]));
     }
   }
   return plantGeo[key] = q.geometry();
@@ -207,7 +207,6 @@ function treeMesh(name) {
 const GROUND = {
   gold: {top: 'gold_turf_top', side: 'gold_turf_side', under: 'dirt', rank: 4, fringe: 'gold'},
   wood: {top: 'wood_grass_top', side: 'wood_grass_side', under: 'dirt', rank: 5, fringe: 'wood'},
-  straw: {top: 'straw_turf_top', side: 'straw_turf_side', under: 'dirt', rank: 4, fringe: 'turf'},
   grass: {top: 'grass_tinted_top', side: 'grass_tinted_side', under: 'dirt', rank: 4, fringe: 'grass'},
   ochre: {top: 'ochre_earth', rank: 3, fringe: 'ochre'},
   stony: {top: 'stony_earth', rank: 2, fringe: 'stony'},
@@ -304,7 +303,7 @@ function build() {
     } else {
       let n = t.n, f = t.f, look = S.rain && t.rl ? t.rl : t.l;
       if (n === 'gold_grass' && S.grass === 'old' && !t.keep) {        // today's dry grass in the new grass's place
-        n = 'dry_grass'; f = f === 'tall' || f === 'thick' ? 'tall' : 'short';
+        n = 'dry_grass'; f = f.startsWith('tall') ? 'tall' : 'short';
         look = look === 'green' || look === 'drying' ? look : 'dry';
       }
       const P = D.plants[n];
@@ -348,8 +347,8 @@ const markScene = Viewer.buttons(document.getElementById('scenes'), D.scenes.fil
 const markBlock = Viewer.buttons(document.getElementById('blocks'), D.scenes.filter(s => s.group === 'block').map(s => [s.key, s.label]), pick);
 const again = () => { const p = st.camera.position.clone(), t = st.controls.target.clone(); build(); st.camera.position.copy(p); st.controls.target.copy(t); st.controls.update(); markCam(S.cam); marks(); };
 const markEdge = Viewer.buttons(document.getElementById('edges'), [[1, 'Ragged (one ground lying over the next)'], [0, 'Hard block edges']], k => { S.soft = +k; again(); });
-const markTurf = Viewer.buttons(document.getElementById('turfs'), [['gold', "Gold turf, after Astra's picture"], ['straw', 'Pale straw turf (my first try)'], ['grass', "Minecraft's grass, dry savanna colour"]], k => { S.turf = k; again(); });
-const markGrass = Viewer.buttons(document.getElementById('grasses'), [['gold', "The grass remade, after Astra's picture"], ['old', "Today's dry grass"]], k => { S.grass = k; again(); });
+const markTurf = Viewer.buttons(document.getElementById('turfs'), [['gold', "Gold turf, from Astra's picture"], ['grass', "Minecraft's grass, tinted gold"]], k => { S.turf = k; again(); });
+const markGrass = Viewer.buttons(document.getElementById('grasses'), [['gold', "The grass of Astra's picture"], ['old', "Today's dry grass"]], k => { S.grass = k; again(); });
 const markRain = Viewer.buttons(document.getElementById('seasons'), [[0, 'Dry season'], [1, 'After the first rain']], k => { S.rain = +k; again(); });
 const markTags = Viewer.buttons(document.getElementById('extras'), [[1, 'Labels on'], [0, 'Labels off']], k => { S.tags = +k; again(); });
 function marks() { markScene(S.view); markBlock(S.view); markEdge(String(S.soft)); markTurf(S.turf); markGrass(S.grass); markRain(String(S.rain)); markTags(String(S.tags)); }

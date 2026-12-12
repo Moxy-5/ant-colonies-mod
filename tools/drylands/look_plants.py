@@ -32,12 +32,15 @@ class Model:
     def __init__(self):
         self.els = []
 
-    def el(self, f, t, faces, rot=None, part=0.0):
+    def el(self, f, t, faces, rot=None, part=0.0, shade=True):
+        """shade False: drawn at its painted colour on every side (a model element's "shade": false)."""
         if rot:
             assert rot[4] in LEGAL, rot
         self.els.append({"f": [round(v, 3) for v in f], "t": [round(v, 3) for v in t],
                          "r": [round(v, 3) if not isinstance(v, str) else v for v in rot] if rot and rot[4] else None,
                          "p": round(part % 360, 2), "q": {k: [round(n, 3) for n in v] for k, v in faces.items()}})
+        if not shade:
+            self.els[-1]["s"] = 0
 
     def stick(self, part, r, y, phi, ln, t, w, skin, edge=None, under=None, z=0.0, cap=None):
         """A straight piece from (r, y) heading phi degrees up from flat-and-outward, ln long, t thick in the part's
@@ -277,51 +280,6 @@ def aloe():
 
 
 # --- silver Bushman grass -----------------------------------------------------------------------------------------
-def silver_grass_sheet():
-    img = sheet(48, 32)
-    r = P.rng(9)
-    tawny = ((188, 156, 100), (166, 132, 82), (204, 174, 116), (148, 114, 70))
-    cream = ((240, 232, 210), (222, 208, 178), (248, 242, 226), (206, 190, 156))
-
-    def tussock(u0, v0, h, stalks, base, lean):
-        for x in range(16):                                # the leafy base: blades of uneven height, edge to edge
-            top = int(base * r.uniform(0.35, 1.0) * (1 - abs(x - 7.5) / 14))
-            for y in range(top):
-                if r.random() < 0.82:
-                    img.putpixel((u0 + x, v0 + h - 1 - y), r.choice(tawny) + (255,))
-        for i in range(stalks):                            # thin stalks fanning out, each ending in a feathery plume
-            x = 2.5 + i * 10.0 / max(1, stalks - 1) + r.uniform(-0.7, 0.7)
-            ht, fan = r.uniform(h * 0.62, h - 1), (i - (stalks - 1) / 2) * 0.05
-            for y in range(int(ht)):
-                xx = int(round(x + (lean + fan) * y))
-                if not 0 <= xx < 16:
-                    continue
-                plume = y > ht * 0.6
-                img.putpixel((u0 + xx, v0 + h - 1 - y), r.choice(cream if plume else tawny[:3]) + (255,))
-                if plume and y % 2 == i % 2:
-                    dx = 1 if (y // 2) % 2 else -1
-                    if 0 <= xx + dx < 16:
-                        img.putpixel((u0 + xx + dx, v0 + h - 1 - y), r.choice(cream[1:]) + (255,))
-
-    tussock(0, 0, 24, 7, 9, 0.16)
-    tussock(16, 0, 24, 6, 8, 0.2)
-    tussock(32, 0, 12, 3, 7, 0.3)
-    tussock(32, 12, 12, 2, 8, 0.36)
-    return img
-
-
-def silver_grass():
-    tall, short = Model(), Model()
-    tall.card(45, 0, 0, 16, 24, (0, 0, 16, 24))
-    tall.card(135, 0, 0, 16, 24, (16, 0, 16, 24))
-    tall.card(90, 0, 0, 16, 24, (16, 0, 16, 24), z=-4)
-    tall.card(90, 0, 0, 16, 12, (32, 0, 16, 12), z=4)
-    short.card(45, 0, 0, 16, 12, (32, 0, 16, 12))
-    short.card(135, 0, 0, 16, 12, (32, 12, 16, 12))
-    return plant(48, 32, {"dry": silver_grass_sheet()}, {"tall": tall, "short": short},
-                 "Silver Bushman grass: cream plumes leaning one way over a tawny base.")
-
-
 # --- sansevieria --------------------------------------------------------------------------------------------------
 def sansevieria_sheet():
     img = sheet(16, 16)
@@ -559,91 +517,110 @@ def twigs():
     return plant(16, 16, {"plain": img}, forms, "Dead twigs dropped under the thorn bushes.")
 
 
-def shoots():
-    img = sheet(32, 16)
-    r = P.rng(64)
-    greens = ((132, 147, 67), (112, 130, 56), (152, 166, 82))
-    for u0, n in ((0, 9), (16, 6)):
-        for _ in range(n):
-            x, ht, lean = r.randrange(2, 14), r.randrange(3, 8), r.choice((-0.3, 0, 0.3))
-            for y in range(ht):
-                xx = int(round(x + lean * y))
-                if 0 <= xx < 16:
-                    img.putpixel((u0 + xx, 15 - y), r.choice(greens) + (255,))
-    a, b = Model(), Model()
-    a.card(45, 0, 0, 16, 16, (0, 0, 16, 16))
-    a.card(135, 0, 0, 16, 16, (16, 0, 16, 16))
-    b.card(45, 0, 0, 16, 16, (16, 0, 16, 16))
-    b.card(135, 0, 0, 16, 16, (0, 0, 16, 16), flip=True)
-    return plant(32, 16, {"plain": img}, {"a": a, "b": b}, "The first green shoots after rain.")
-
-
 # --- what the mod already has, drawn from its own files -------------------------------------------------------------
-# --- the gold grass (the dry grass remade after Astra's picture) -----------------------------------------------------
-GG_TONES = {   # a blade's foot, its shaded, plain and sunlit sides, its tip; a seed head where the grass carries one
-    "gold": {"base": (145, 100, 42), "shade": (178, 122, 50), "body": (218, 150, 56), "lit": (241, 172, 67),
-             "tip": (251, 203, 107), "head": None},
-    "olive": {"base": (84, 86, 38), "shade": (106, 104, 44), "body": (128, 122, 50), "lit": (146, 138, 56),
-              "tip": (146, 138, 56), "head": None},
-    "green": {"base": (78, 90, 24), "shade": (112, 126, 32), "body": (146, 160, 40), "lit": (172, 184, 50),
-              "tip": (202, 208, 88), "head": None},
+# --- the grass of Astra's picture (ground-seasons.png) ----------------------------------------------------------------
+# A tuft there is a handful of upright posts a pixel square, standing apart with turf showing between them, uneven in
+# height, flat in colour with a lit front and a darker side, many ending in a pale pixel set off to one side. So each
+# blade is a box a pixel square and each tip a pixel cube; their light is painted on (elements with "shade": false:
+# sunlit to the south, half lit east and west, shaded north), so a tuft keeps the picture's colours in the game.
+# The sheet (32 x 32) has a column of paint a tone: column = family * 4 + (0 sunlit, 1 half lit, 2 shaded, 3 tip).
+GR_FAMILIES = ("gold", "amber", "blond", "rust", "plume")
+GR_PAINT = {   # per family: sunlit, half lit, shaded, tip, foot (the lowest two pixels of a blade)
+    "dry": {"gold": ((247, 182, 62), (222, 152, 50), (188, 124, 44), (255, 224, 122), (158, 86, 42)),
+            "amber": ((228, 150, 54), (200, 126, 46), (170, 102, 40), (250, 200, 104), (140, 68, 36)),
+            "blond": ((252, 212, 108), (232, 186, 88), (200, 154, 70), (255, 240, 176), (176, 112, 56)),
+            "rust": ((212, 120, 56), (184, 98, 46), (152, 78, 40), (242, 172, 98), (118, 54, 34)),
+            "plume": ((252, 238, 204), (234, 212, 172), (204, 178, 140), (255, 250, 232), (214, 176, 112))},
+    "green": {"gold": ((188, 176, 38), (156, 148, 30), (124, 116, 24), (216, 206, 76), (80, 78, 16)),      # the picture's
+              "amber": ((170, 160, 32), (140, 132, 26), (110, 104, 22), (200, 190, 62), (72, 70, 14)),      # shoots
+              "blond": ((204, 194, 56), (172, 164, 44), (138, 130, 34), (228, 220, 98), (90, 88, 22)),
+              "rust": ((160, 150, 30), (132, 124, 26), (104, 98, 22), (190, 180, 58), (68, 66, 14)),
+              "plume": ((252, 238, 204), (234, 212, 172), (204, 178, 140), (255, 250, 232), (150, 160, 60))},
 }
-GG_BOX = {"tall_a": (0, 0, 16, 28), "tall_b": (16, 0, 16, 28), "tall_c": (32, 0, 16, 22), "tall_d": (48, 0, 16, 22),
-          "mid_a": (0, 28, 16, 18), "mid_b": (16, 28, 16, 18), "short_a": (32, 22, 16, 13), "short_b": (48, 22, 16, 13),
-          "low_a": (32, 35, 16, 8), "low_b": (48, 35, 16, 8)}
-GG_SPAN = {"tall": (3, 12, 1), "mid": (3, 12, 1), "short": (4, 11, 1), "low": (4, 11, 2)}    # first and last column, step
+GR_FORMS = {   # blades, how far from the middle they stand (pixels), lowest and highest blade, colour family
+    "low_a": (3, 2.2, 3, 5, "gold"), "low_b": (3, 2.4, 2, 5, "blond"), "low_c": (4, 2.6, 3, 6, "amber"),
+    "short_a": (6, 3.2, 3, 9, "gold"), "short_b": (5, 3.0, 4, 9, "amber"), "short_c": (6, 3.4, 3, 8, "blond"),
+    "short_d": (7, 3.6, 3, 10, "gold"),
+    "mid_a": (9, 4.0, 4, 14, "gold"), "mid_b": (8, 3.8, 5, 13, "blond"), "mid_c": (9, 4.2, 4, 15, "amber"),
+    "mid_d": (10, 4.4, 4, 14, "gold"),
+    "tall_a": (11, 4.6, 7, 26, "gold"), "tall_b": (10, 4.4, 8, 24, "amber"), "tall_c": (12, 4.8, 6, 27, "blond"),
+    "low_d": (4, 2.4, 2, 5, "rust"), "short_e": (6, 3.2, 3, 9, "rust"), "mid_e": (9, 4.0, 4, 13, "rust"),
+}
+GR_PLUMES = {"tall": (9, 4.6, 8, 20, "gold", 5), "short": (5, 3.4, 4, 9, "blond", 2)}   # the last: plumed stalks
 
 
-def gold_grass_sheet(look):
-    """Every tuft of the sheet in one look. The blades are the same in every look (one seed a tuft): a look is a
-    change of paint. drying: green at the foot, gold from the middle up (the game's grass dries from its tips).
-    wood: the woodland's, its foot the olive of Minecraft's savanna grass floor (a tuft's foot is its ground's colour)."""
-    img = sheet(64, 64)
-    for i, (key, (u0, v0, w, h)) in enumerate(GG_BOX.items()):
-        r = P.rng(300 + i)
-        x0, x1, step = GG_SPAN[key.split("_")[0]]
-        half = (x1 - x0) / 2 + 1
-        blades = []
-        for x in range(x0, x1 + 1, step):                  # upright blades side by side, a pixel wide, uneven in height
-            mid = 1 - abs(x - 7.5) / half
-            ht = h * (0.34 + 0.66 * r.random() ** 0.8) * (0.6 + 0.4 * mid)
-            if r.random() < 0.16:
-                ht *= 0.45                                 # a gap in the comb
-            out = (1 if x > 7.5 else -1) if abs(x - 7.5) > half - 3 or r.random() < 0.2 else 0
-            blades.append({"x": x, "ht": max(2.0, ht), "out": out,
-                           "tone": ("lit", "shade", "body")[(x + i) % 3] if r.random() < 0.75 else r.choice(("lit", "body"))})
-        blades.sort(key=lambda b: ("shade", "body", "lit").index(b["tone"]))    # the sunlit blades in front
-        for b in blades:
-            rows = int(round(b["ht"]))
-            for y in range(rows):
-                t = y / max(1, rows - 1)
-                x = b["x"] + b["out"] * ((t > 0.5) + (t > 0.8 and rows > 7))    # the outer blades lean out near the top
-                if not 0 <= x < w:
-                    continue
-                pal = GG_TONES["green" if look == "green" or (look == "drying" and t < 0.45) else
-                               ("olive" if look == "wood" and y < h * (0.16 + 0.16 * ((x * 7 + i) % 5) / 4) else "gold")]
-                c = pal[b["tone"]]
-                if y < max(1, h * 0.12):                   # the foot a step darker, the blade still showing
-                    c = P.mix(c, pal["base"], 0.55)
-                if y >= rows - (2 if rows > 9 else 1) and b["tone"] != "shade":
-                    c = pal["tip"]
-                img.putpixel((u0 + x, v0 + h - 1 - y), c + (255,))
+def grass_sheet(look):
+    """The grass's paint in one look. drying: the lowest five pixels of every blade still green (the game's grass
+    dries from its tips)."""
+    img = sheet(32, 32)
+    for f, fam in enumerate(GR_FAMILIES):
+        for k in range(4):
+            for v in range(32):
+                up = 31 - v                                # pixels above the ground
+                tones = GR_PAINT["green" if look == "green" or (look == "drying" and up < 5) else "dry"][fam]
+                c = tones[k]
+                if up < 5 and k < 3:                       # the foot red-brown, in the tuft's own shade
+                    c = P.mix(c, tones[4], (0.85, 0.7, 0.5, 0.3, 0.12)[up])
+                img.putpixel((f * 4 + k, v), c + (255,))
     return img
 
 
+def grass_tuft(seed, n, spread, low, high, fam, plumes=0):
+    """One tuft: n blades on their own pixels round the block's middle, the taller toward the middle, most with a tip
+    pixel set off outward; plumes: that many of the tallest end in a feathery head of pale pixels instead."""
+    r = P.rng(seed)
+    m, taken, blades = Model(), {}, []
+    tries = 0
+    while len(blades) < n and tries < 400:
+        tries += 1
+        x, z = int(round(7.5 + r.gauss(0, spread * 0.55) - 0.5)), int(round(7.5 + r.gauss(0, spread * 0.55) - 0.5))
+        d = math.hypot(x - 7, z - 7)
+        if (x, z) in taken or d > spread or not (1 <= x <= 14 and 1 <= z <= 14):
+            continue
+        beside = sum((x + dx, z + dz) in taken for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if beside and r.random() < 0.75:
+            continue                                       # the blades stand apart, the turf showing between them
+        h = int(round(low + (high - low) * r.random() ** 0.9 * (1 - 0.45 * d / spread)))
+        taken[(x, z)] = h
+        blades.append((x, z, max(2, h), fam if r.random() < 0.78 else r.choice(GR_FAMILIES[:4]), r.random() < 0.4))
+    blades.sort(key=lambda b: -b[2])
+
+    def post(x, y, z, h, fam, tip=False, dim=False):
+        """dim: a blade standing in the others' shade, every side a tone darker."""
+        u = GR_FAMILIES.index(fam) * 4
+        side = lambda k: rect(u + (3 if tip else min(2, k + dim)), 32 - y - h, 1, h)
+        m.el((x, y, z), (x + 1, y + h, z + 1),
+             {"south": side(0), "east": side(1), "west": side(1), "north": side(2), "up": rect(u + (3 if tip else 0 + dim), 32 - y - h, 1, 1)},
+             shade=False)
+
+    for i, (x, z, h, f, dim) in enumerate(blades):
+        post(x, 0, z, h, f, dim=dim)
+        ox, oz = (1 if x >= 7 else -1), (1 if z >= 7 else -1)
+        way = r.choice(((ox, 0), (0, oz), (ox, 0), (-ox, 0)))
+        if i < plumes:                                     # a feathery head: a pale stem with pixels to either side
+            head = r.randrange(5, 8) if h > 12 else 3
+            post(x, h, z, head, "plume")
+            for k in range(1, head, 2):
+                sx, sz = (way[0], way[1]) if (k // 2) % 2 == 0 else (-way[0], -way[1])
+                if taken.get((x + sx, z + sz), 0) <= h + k:
+                    post(x + sx, h + k, z + sz, 1, "plume", tip=True)
+        elif r.random() < 0.62 and taken.get((x + way[0], z + way[1]), 0) < h:
+            post(x + way[0], h, z + way[1], 1, f, tip=True)   # the tip: a pale pixel set off to one side
+        else:
+            post(x, h, z, 1, f, tip=True) if r.random() < 0.5 else None
+    return m
+
+
 def gold_grass():
-    low, short, mid, tall, thick = Model(), Model(), Model(), Model(), Model()
-    for m, a, b in ((low, "low_a", "low_b"), (short, "short_a", "short_b"), (mid, "mid_a", "mid_b"),
-                    (tall, "tall_a", "tall_b"), (thick, "tall_a", "tall_b")):
-        m.card(45, 0, 0, 16, GG_BOX[a][3], GG_BOX[a])
-        m.card(135, 0, 0, 16, GG_BOX[b][3], GG_BOX[b])
-    for m, parts in ((tall, (90,)), (thick, (90, 0))):
-        for part in parts:
-            m.card(part, 0, 0, 16, 22, GG_BOX["tall_c"], z=-4)
-            m.card(part, 0, 0, 16, 22, GG_BOX["tall_d"], z=4)
-    return plant(64, 64, {look: gold_grass_sheet(look) for look in ("gold", "wood", "drying", "green")},
-                 {"low": low, "short": short, "mid": mid, "tall": tall, "thick": thick},
-                 "The dry grass remade after Astra's picture: tufts of single blades, dark at the foot and lit at the tip.")
+    forms = {key: grass_tuft(500 + i, *spec) for i, (key, spec) in enumerate(GR_FORMS.items())}
+    return plant(32, 32, {look: grass_sheet(look) for look in ("dry", "drying", "green")}, forms,
+                 "The dry grass remade from Astra's picture: tufts of upright blades a pixel square, with pale tips.")
+
+
+def silver_grass():
+    forms = {key: grass_tuft(540 + i, *spec[:5], plumes=spec[5]) for i, (key, spec) in enumerate(GR_PLUMES.items())}
+    return plant(32, 32, {"dry": grass_sheet("dry")}, forms,
+                 "Silver Bushman grass: the same blades, the tallest ending in pale feathery heads.")
 
 
 def dry_grass():
@@ -689,7 +666,7 @@ def all_plants():
     return {
         "black_thorn": black_thorn(), "aloe": aloe(), "silver_grass": silver_grass(), "sansevieria": sansevieria(),
         "sickle_bush": sickle_bush(), "devils_claw": devils_claw(), "tsamma": tsamma(), "stones": stones(),
-        "twigs": twigs(), "shoots": shoots(), "dry_grass": dry_grass(), "gold_grass": gold_grass(),
+        "twigs": twigs(), "dry_grass": dry_grass(), "gold_grass": gold_grass(),
         "raisin_bush": from_game("raisin_bush", "grown_0_leafy", "grown_0_leafy.png", "The raisin bush, in the game today."),
         "raisin_bush_ripe": from_game("raisin_bush", "grown_1_ripe", "grown_1_ripe.png", "The raisin bush with ripe fruit."),
         "impala_lily": from_game("impala_lily", "grown_0_flowering", "sheet.png", "The impala lily, in the game today."),
