@@ -251,6 +251,7 @@ meet their moves are brought to the same value over 8 ticks; a backward clip pla
 - Pages: "The Badger's Back Comes Alive" (`python tools/badger_clips.py --beside`, his back still beside the life, the
   two views turning together), "The Badger Climbs Real Trees" and "The Badger's Climbing Clips" republished. Playing,
   they now move him smoothly between the ticks, as the game does; on a phone the view comes first.
+- The user, on the two pages (2026-12-12): "Yes, looks good".
 - Not tried: the game (step 5). Left as they were: the faults the wood makes (tree 6's eight corners, the two hauls).
 
 **Step 5, the game's drawing (when the badger comes into the game, or sooner for another animal).** `client/BoneMesh`
