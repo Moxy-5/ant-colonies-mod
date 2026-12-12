@@ -86,6 +86,39 @@ his shoulders tilt with his front paws and his hips with his hind paws, his back
 body tilting as a board, and his legs keep their reach. Steps 2 and 3 are one change to `Layer.fit_body`, built together
 and measured apart. Done when: fewer holds past reach and no more body in the wood than today, on every tree.
 
+**Steps 2 and 3, the first tries (2026-12-11, the user: "go to the next step"; `tools/badger_lay.py`'s `fit_half`,
+`smoothed`, `stretched`, `fit_body`, `join`).** Each half of his body (front: chest and front paws; hind: hips and hind
+paws) fitted every tick to its own paws (the other half's pulling 0.2 as hard), then four rounds over pulled toward its
+last path smoothed (its difference from the guide on a Gauss curve 2 ticks wide), a stretched leg pulling harder; his
+waist laid from the chest's joint to the hips' joint, the chest and hips bent at their soft joints by what is left (at
+most 25 degrees). Measured on tree 8 (turn jolt: the change of his turn from tick to tick, degrees, mean/95th in
+100/worst; reach: ticks with a holding paw past its leg's reach, the worst px):
+
+| | the guide | today | try 1 (smooth path) | try 2 (+ reach spread, full swing pull) |
+|---|---|---|---|---|
+| limb walk, turn jolt | 0.34/0.93/3.26 | 1.81/6.43/20.70 | 0.85/3.27/18.76 | 0.67/2.25/6.95 |
+| limb walk, reach | | 28 ticks, 1.73 | 15, 0.30 | 16, 0.26 |
+| down the trunk, turn jolt | 0.09/0.52/1.86 | 0.83/2.62/5.90 | 0.31/0.94/2.75 | 0.25/0.78/3.15 |
+| whole climb, reach | | 105 ticks, 1.73 | 58, 0.31 | 63, 0.42 |
+
+- Try 1: the stretched-leg rule raised a paw's pull on one tick alone, and his body snapped to it (taken out, the limb
+  walk's jolt fell to 0.52 mean, 3.6 worst, but 52 ticks out of reach). Try 2 spread that pull over the ticks round it
+  and kept a swinging paw's pull full (it halved in one tick on a 3-tick swing): better on every number, still twice the
+  guide's jolt on the limb walk, worst where a front paw lifts.
+- Why it stops there: the two halves are fitted apart and disagree about where his waist lies, by 3.9 degrees on
+  average, 11 at the 95th in 100, 19 at worst, and up to 2.2 px in its length; the join turns that into his waist's
+  jolts (at tick 1125, 7 degrees where the halves turn 3.6 and 0.5).
+- Two tries on one starting idea, so stopped (the rule). **The starting idea assumed** his body can be found tick by
+  tick from where his paws already are, with smoothing added after. A real badger works the other way round: his body
+  flows on, and each paw is put down where that body can reach.
+- **A new starting idea, for the user's yes:** his body first, his paws after. His body's path a smooth curve by its
+  making (the guide moved by a correction that is a smooth curve through the whole climb, with a knot about every 6
+  ticks, fitted to all the grips at once), his chest's and hips' bends smooth curves too, fitted to what the front and
+  hind paws still ask and turned about their joints on his waist (so the halves can never disagree about his waist);
+  then each grip picked within reach of that body (the grips' search as today, judged on it), the rounds as today. No
+  tick is fitted on its own, so no jolt can come from one.
+- Kept in the tool meanwhile (better on every number than before, not yet used for the pages): try 2's settings.
+
 **Step 4, the climb's own spine motion (the life).** The clips get the moves a climbing badger's back makes, real ideas
 used for the look: each stride bends his spine to the side, shoulders and hips swinging opposite ways (my pick 6 degrees
 at the chest and 5 at the hips on the limb walk); his shoulders roll toward the front paw that reaches (4 degrees); his
