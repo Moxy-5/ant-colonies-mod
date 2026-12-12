@@ -172,7 +172,7 @@ public final class EagleNests {
     }
 
     /** Any of a tree's wood (a branch pipe and a new acacia's limb block too). */
-    static boolean wood(@Nullable BlockState s) {
+    public static boolean wood(@Nullable BlockState s) {
         return s != null && (fullWood(s) || s.getBlock() instanceof PipeBlock || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock);
     }
 
