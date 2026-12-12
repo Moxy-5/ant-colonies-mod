@@ -139,8 +139,11 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
      * Neon's clip), its tail 0.28 behind them: its feet are put this far under the surface, so the tips just break it.
      */
     public static final double STRAPS_UP = 0.29;
-    /** At the bank its feet are this far out from the bank's face (size 1): its tail tip 0.02 off it. */
-    static final double BANK_OUT = 0.30;
+    /**
+     * At the bank its feet are this far out from the bank's face (size 1): its tail tip 0.10 off it, so its straps clear
+     * the bank as they lie back into its swim (the films, 2026-12-10: at 0.30 they went 0.05 into it as it left).
+     */
+    public static final double BANK_OUT = 0.38;
     /** At a reed its feet are this far out from the stems' middle (size 1): its tail among the stems. */
     static final double REED_OUT = 0.20;
     /** Its hang's heading is off square by at most this much (degrees; fixed for each spot, so a bed of bugs is never in step). */
@@ -260,6 +263,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(GiantWaterBugEntity.class, EntityDataSerializers.BYTE);
     /** When it caught what it holds (game time; -1: none): its prey's clip reads how long it has been held. */
     private static final EntityDataAccessor<Long> DATA_CAUGHT_AT = SynchedEntityData.defineId(GiantWaterBugEntity.class, EntityDataSerializers.LONG);
+    /** Where its catch was taken from (its feet then; drawn pulled in from there, {@code client/GiantWaterBugRenderer}). */
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_CAUGHT_FROM = SynchedEntityData.defineId(GiantWaterBugEntity.class,
+            EntityDataSerializers.VECTOR3);
 
     /**
      * What it does now (the server's): in the water hanging at a spot, swimming, stalking slow prey, striking, feeding on a
@@ -357,6 +363,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         super.defineSynchedData(builder);
         builder.define(DATA_COAT, (byte) OLIVE);
         builder.define(DATA_CAUGHT_AT, -1L);
+        builder.define(DATA_CAUGHT_FROM, new org.joml.Vector3f());
     }
 
     // --- what a small creature says -----------------------------------------------------------------------------------
@@ -1053,10 +1060,18 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             if (l != null) {
                 List<Vec3> grounds = groundsUnder(level, l);
                 if (!grounds.isEmpty()) {
-                    Vec3 down = grounds.get(random.nextInt(grounds.size()));   // it thumps down anywhere near; crawls in after
+                    // it comes down on the first ground by the light it reaches (the nearest to it), then crawls in to the
+                    // ground nearest the light on its side (the films, 2026-12-10: down anywhere near, it often landed past
+                    // the light and crawled a slow U-turn back round it for 27 s)
+                    Vec3 me = position();
+                    Comparator<Vec3> fromMe = Comparator.comparingDouble(g -> Math.hypot(g.x - me.x, g.z - me.z));
+                    Vec3 down = grounds.stream().min(fromMe).orElseThrow();
+                    Vec3 c = Vec3.atCenterOf(l);
+                    double nearest = Math.hypot(grounds.get(0).x - c.x, grounds.get(0).z - c.z) + 0.01;
+                    Vec3 in = grounds.stream().filter(g -> Math.hypot(g.x - c.x, g.z - c.z) <= nearest).min(fromMe).orElseThrow();
                     if (leaveWater(level, down, false)) {
                         light = l;
-                        underLight = grounds.get(0);
+                        underLight = in;
                         leftOn = tonight;
                         return true;
                     }
@@ -1663,6 +1678,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
      */
     boolean grab(LivingEntity prey) {
         boolean still = prey instanceof Mob m && m.isNoAi();
+        Vec3 from = prey.position();
         if (!prey.startRiding(this, true)) {
             return false;
         }
@@ -1674,7 +1690,14 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         bigMeal = prey instanceof BarbEntity || prey instanceof BullfrogEntity;
         fedFor = 0;
         entityData.set(DATA_CAUGHT_AT, level().getGameTime());
+        entityData.set(DATA_CAUGHT_FROM, new org.joml.Vector3f((float) from.x, (float) from.y, (float) from.z));
         return true;
+    }
+
+    /** Where its catch was taken from (both sides; its feet then). */
+    public Vec3 caughtFrom() {
+        org.joml.Vector3f f = entityData.get(DATA_CAUGHT_FROM);
+        return new Vec3(f.x, f.y, f.z);
     }
 
     /** What it holds in its claws (both sides; null: nothing). */

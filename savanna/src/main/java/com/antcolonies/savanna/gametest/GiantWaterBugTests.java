@@ -216,7 +216,7 @@ public class GiantWaterBugTests {
             helper.assertTrue(level.getBlockState(in.relative(f.getOpposite())).is(Blocks.STONE), "no bank behind it: " + b.about());
             Vec3 middle = Vec3.atCenterOf(in);
             double out = (h.at().x - middle.x) * f.getStepX() + (h.at().z - middle.z) * f.getStepZ() + 0.5;
-            helper.assertTrue(Math.abs(out - 0.30) < 0.01, "its feet are " + String.format("%.3f", out) + " out from the bank's face: " + b.about());
+            helper.assertTrue(Math.abs(out - GiantWaterBugEntity.BANK_OUT) < 0.01, "its feet are " + String.format("%.3f", out) + " out from the bank's face: " + b.about());
             hangsRight(helper, b, surface);
         });
     }

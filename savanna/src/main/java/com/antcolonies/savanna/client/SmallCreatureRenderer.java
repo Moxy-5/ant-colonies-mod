@@ -4,9 +4,12 @@ import com.antcolonies.client.BoneMeshRenderer;
 import com.antcolonies.savanna.animal.SmallCreature;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+
+import software.bernie.geckolib.cache.object.GeoBone;
 
 /**
  * Draws a small creature (2026-12-03: the King Baboon spider and the three prey insects): its model at its kind's drawn
@@ -62,6 +65,15 @@ public class SmallCreatureRenderer<T extends SmallCreature> extends BoneMeshRend
      */
     @Override
     protected float getShadowRadius(T creature) {
-        return creature.onPlant() ? 0.0F : super.getShadowRadius(creature) * creature.getScale();
+        return creature.onPlant() || creature.blendingIn() ? 0.0F : super.getShadowRadius(creature) * creature.getScale();
+    }
+
+    /** New to sight, it is drawn once its first clip has blended in from the model's rest pose ({@link SmallCreature#blendingIn}). */
+    @Override
+    public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
+            int colour) {
+        if (animatable == null || !animatable.blendingIn()) {
+            super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, colour);
+        }
     }
 }
