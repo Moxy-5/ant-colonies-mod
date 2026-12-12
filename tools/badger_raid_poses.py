@@ -56,7 +56,8 @@ SAMPLES = ROOT / "savanna/build/minecraft-junit/build/badger_hive_samples.json"
 PICKED = [0, 8]                   # sample index of each tree the poses use (A on the first, B on the second)
 MOUTH = [0.0, 5.2, -12.6]         # the gap between his jaw and snout at rest, model px (the jaw runs z -11.15 to -13.18)
 PX = 1.0 / 16.0
-SOFT = {"chest": 1.2, "hips": 1.2}   # his soft joints: each bone against the waist, blend px (docs/plans/soft-spine.md)
+# his soft joints (docs/plans/soft-spine.md): chest and hips against the waist, neck against the chest, blend px
+SOFT = {"chest": 1.2, "hips": 1.2, "neck": 1.2}
 
 LEGS = {"fl": ("leg_fl_upper", "leg_fl_lower", "leg_fl_paw"), "fr": ("leg_fr_upper", "leg_fr_lower", "leg_fr_paw"),
         "hl": ("leg_hl_upper", "leg_hl_lower", "leg_hl_paw"), "hr": ("leg_hr_upper", "leg_hr_lower", "leg_hr_paw")}

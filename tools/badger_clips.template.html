@@ -29,9 +29,12 @@
   button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
   button.bad::after { content: " \25CF"; color: var(--bad); }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #wrap { position: relative; height: 60vh; min-height: 340px; margin: 12px 16px 6px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  #views { display: flex; gap: 10px; margin: 12px 16px 6px; }
+  .pane { position: relative; flex: 1 1 0; height: 60vh; min-height: 340px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .pane h2 { position: absolute; left: 10px; top: 8px; margin: 0; padding: 3px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; font-size: 15px; font-weight: 600; pointer-events: none; }
+  .pane h2:empty { display: none; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .key { position: absolute; left: 10px; bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: calc(100% - 20px); }
   .key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
   .timeline { display: flex; gap: 10px; align-items: center; padding: 0 16px; flex-wrap: wrap; }
@@ -44,7 +47,13 @@
   #note { margin: 10px 16px 28px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel); max-width: 86ch; }
   #note b { color: var(--accent); }
   #note .bad { color: var(--bad); }
-  @media (max-width: 600px) { #wrap { height: 50vh; } .controls .what { width: 100%; } }
+  @media (max-width: 600px) {   /* a phone: the views right under the title, the words last */
+    body { display: flex; flex-direction: column; } header { display: contents; } h1 { order: 0; margin: 14px 16px 0; }
+    #views { order: 1; flex-direction: column; } .timeline { order: 2; } #joins { order: 3; } .controls { order: 4; }
+    #note { order: 5; } header p { order: 6; margin: 0 16px 28px; } #note { margin-bottom: 14px; }
+    .pane { flex: none; height: 50vh; } #views.two .pane { height: 36vh; min-height: 230px; } .controls .what { width: 100%; }
+    .track { flex-basis: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -58,8 +67,8 @@
 </header>
 <div class="controls"><span class="what">Clip</span><span class="row" id="trees"></span></div>
 <div class="controls"><span class="what">Camera</span><span class="row" id="cams"></span></div>
-<div id="wrap"><canvas id="c"></canvas><div id="labels"></div>
-  <div class="key"><span><i style="background:#3fbf5a"></i>Paw holds, every check passed</span><span><i style="background:#e0342b"></i>A fault</span></div></div>
+<div id="views"><div class="pane"><canvas></canvas><div class="labels"></div><h2></h2>
+  <div class="key"><span><i style="background:#3fbf5a"></i>Paw holds, every check passed</span><span><i style="background:#e0342b"></i>A fault</span></div></div></div>
 <div class="timeline">
   <button id="play">Play</button>
   <span class="row" id="speeds"></span>
@@ -78,22 +87,9 @@ if (DATA.head) {   // another page made from this one (the clips laid on real tr
   document.querySelector('header h1').textContent = DATA.head.h1;
   document.querySelector('header p').textContent = DATA.head.p;
 }
-const S = Viewer.settingsFromHash({tree: DATA.clips[0].name, cam: 'side', tick: '0', speed: '1', play: '0'});
-const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'),
-                         labels: document.getElementById('labels'), sky: '#c3d8e2', fog: [40, 120], shadow: 12});
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({color: '#a8966e'}));
-ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; st.prop(ground);
-
-const badger = Viewer.buildModel({bones: DATA.badger.bones, texture: DATA.badger.texture, w: DATA.badger.w, h: DATA.badger.h,
-                                  soft: DATA.badger.soft},
-                                 st.scene, {centre: [0, 0]});
-badger.traverse(o => { if (o.isMesh) o.castShadow = true; });
-badger.matrixAutoUpdate = false;
-
+const S = Viewer.settingsFromHash(Object.assign({tree: DATA.clips[0].name, cam: 'side', tick: '0', speed: '1', play: '0'},
+                                                DATA.start || {}));
 const WOOD = new THREE.MeshLambertMaterial({color: '#a68461'});
-const built = {};
-let shown = null;
-
 const LEAF = new THREE.MeshLambertMaterial({color: '#6f8f3a', transparent: true, opacity: 0.3, depthWrite: false});
 const box1 = new THREE.BoxGeometry(1, 1, 1), box4 = new THREE.BoxGeometry(0.25, 0.25, 0.25);
 const dummy = new THREE.Object3D();
@@ -129,56 +125,92 @@ function cellsGroup(c, g) {
 }
 
 function treeGroup(c) {
-  if (built[c.name]) return built[c.name];
   const g = new THREE.Group();
-  if (c.cells) { cellsGroup(c, g); built[c.name] = g; return g; }
+  if (c.cells) { cellsGroup(c, g); return g; }
   c.boxes.forEach(([centre, ax, size]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), WOOD);
     const basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(...ax[0]), new THREE.Vector3(...ax[1]), new THREE.Vector3(...ax[2]));
     m.quaternion.setFromRotationMatrix(basis); m.position.set(...centre);
     m.castShadow = true; m.receiveShadow = true; g.add(m);
   });
-  built[c.name] = g;
   return g;
 }
 
-const marks = new THREE.Group(); st.scene.add(marks);
 const GOOD = new THREE.MeshLambertMaterial({color: '#3fbf5a'}), BAD = new THREE.MeshLambertMaterial({color: '#e0342b'});
 const ball = new THREE.SphereGeometry(0.025, 12, 8);
-const balls = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(ball, GOOD); marks.add(m); return m; });
+const BONES = DATA.bones;
+// a view of the tree with one badger on it; which: the ticks he plays ('ticks', or a second set of the same clip laid
+// beside it, DATA.beside = {was: 'their name in a clip', labels: [left, right]})
+function pane(el, which, label) {
+  const st = Viewer.stage({canvas: el.querySelector('canvas'), wrap: el, labels: el.querySelector('.labels'),
+                           sky: '#c3d8e2', fog: [40, 120], shadow: 12});
+  el.querySelector('h2').textContent = label || '';
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({color: '#a8966e'}));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; st.prop(ground);
+  const badger = Viewer.buildModel({bones: DATA.badger.bones, texture: DATA.badger.texture, w: DATA.badger.w,
+                                    h: DATA.badger.h, soft: DATA.badger.soft}, st.scene, {centre: [0, 0]});
+  badger.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  badger.matrixAutoUpdate = false;
+  const marks = new THREE.Group(); st.scene.add(marks);
+  const balls = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(ball, GOOD); marks.add(m); return m; });
+  const built = {};
+  let shown = null;
+  return {st, which,
+    tree(c) {
+      const g = built[c.name] || (built[c.name] = treeGroup(c));
+      if (shown !== g) { if (shown) st.scene.remove(shown); st.scene.add(g); shown = g; }
+    },
+    show(t) {
+      const bones = {};
+      BONES.forEach((b, i) => { bones[b] = {rotation: [[0, t.r[i]]]}; });
+      Viewer.pose(badger, {bones}, 0);
+      const m = t.m, a = t.at;
+      badger.matrix.set(m[0][0], m[0][1], m[0][2], a[0], m[1][0], m[1][1], m[1][2], a[1], m[2][0], m[2][1], m[2][2], a[2], 0, 0, 0, 1);
+      badger.matrixWorldNeedsUpdate = true;
+      t.paws.forEach((p, i) => {
+        balls[i].visible = p.holds; balls[i].position.set(...p.at); balls[i].material = p.ok ? GOOD : BAD;
+      });
+    }};
+}
+const views = document.getElementById('views');
+const panes = [];
+if (DATA.beside) {
+  views.classList.add('two');
+  const left = views.firstElementChild, right = left.cloneNode(true);
+  right.querySelector('.key').remove(); views.appendChild(right);
+  panes.push(pane(left, DATA.beside.was, DATA.beside.labels[0]), pane(right, 'ticks', DATA.beside.labels[1]));
+} else panes.push(pane(views.firstElementChild, 'ticks'));
 
 let climb = DATA.clips.find(c => c.name === S.tree) || DATA.clips[0];
 let cam = S.cam, tick = Math.max(0, Math.min(climb.ticks.length - 1, +S.tick || 0));
 let speed = +S.speed || 1, playing = S.play === '1', acc = 0;
-const BONES = DATA.bones;
 
 // the frame of a tick: its origin and turn (the model's x left, y his back, z his tail, in the world)
 function frameOf(t) {
   const m = t.m;
   return {at: t.at, x: [m[0][0], m[1][0], m[2][0]], y: [m[0][1], m[1][1], m[2][1]], z: [m[0][2], m[1][2], m[2][2]]};
 }
-function poseBadger(t) {
-  const bones = {};
-  BONES.forEach((b, i) => { bones[b] = {rotation: [[0, t.r[i]]]}; });
-  Viewer.pose(badger, {bones}, 0);
-  const m = t.m, a = t.at;
-  badger.matrix.set(m[0][0], m[0][1], m[0][2], a[0], m[1][0], m[1][1], m[1][2], a[1], m[2][0], m[2][1], m[2][2], a[2], 0, 0, 0, 1);
-  badger.matrixWorldNeedsUpdate = true;
-}
 const add = (a, b) => a.map((v, i) => v + b[i]), mul = (a, k) => a.map(v => v * k);
-// cameras that follow him: from his side, his other side, below him looking up (the tail's end), his paws close, the tree
+// cameras that follow him: from his side, his other side, below him looking up (the tail's end), over his back, his paws
+// close, the tree
 function view(t) {
   const f = frameOf(t), mid = add(f.at, mul(f.y, 6 / 16)), up = [0, 1, 0];
   const eye = (a, b, c, h) => add(mid, add(add(mul(f.x, a), mul(f.y, b)), add(mul(f.z, c), mul(up, h))));
   if (cam === 'side') return [eye(2.6, 1.6, 0.4, 0.3), mid];
   if (cam === 'other') return [eye(-2.6, 1.6, 0.4, 0.3), mid];
   if (cam === 'below') return [eye(0.9, 2.2, 2.6, 0), mid];
+  if (cam === 'back') return [eye(0, 2.9, 0.5, 0.2), mid];
   if (cam === 'paws') return [eye(1.4, 0.9, 0.1, 0.1), mid];
   if (cam === 'fixed') return climb.fixed || [[-9.5, 6.0, 9.0], [0.8, 4.2, 0]];
   return [eye(3.5, 6.5, 2.0, 0.5), add(mid, [0, -1.5, 0])];   // the tree round him, from well out
 }
 let follow = true;
-st.controls.addEventListener('start', () => { follow = false; });
+panes.forEach((p, i) => p.st.controls.addEventListener('start', () => { follow = false; lead = i; }));
+let lead = panes.length - 1;   // the view the other one turns with
+function together() {
+  const a = panes[lead].st;
+  panes.forEach((p, i) => { if (i !== lead) { p.st.camera.position.copy(a.camera.position); p.st.controls.target.copy(a.controls.target); } });
+}
 
 function strip() {
   const cv = document.getElementById('strip'), n = climb.ticks.length;
@@ -205,13 +237,24 @@ function strip() {
 const SHORT = {stand_to_rear: 'rear', trunk_start: 'start', trunk_up: 'up', haul: 'haul', limb_up: 'limb', pause: 'comb',
                limb_back: 'back', haul_down: 'haul down', trunk_turn: 'turn', trunk_down: 'down', hop_off: 'hop off'};
 
-function show() {
+// tick t on its way to the next one, u, k of the way (0 to 1): playing, he moves between the ticks as the game draws him
+function between(t, u, k) {
+  if (!u || k < 1e-3) return t;
+  const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+  const q = m => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(...m[0], 0, ...m[1], 0, ...m[2], 0, 0, 0, 0, 1));
+  const e = new THREE.Matrix4().makeRotationFromQuaternion(q(t.m).slerp(q(u.m), k)).elements;
+  return {at: mix(t.at, u.at), m: [[e[0], e[4], e[8]], [e[1], e[5], e[9]], [e[2], e[6], e[10]]],
+          r: t.r.map((a, i) => a.some((v, j) => Math.abs(v - u.r[i][j]) > 90) ? a : mix(a, u.r[i])),
+          paws: t.paws.map((p, i) => ({at: mix(p.at, u.paws[i].at), holds: p.holds, ok: p.ok}))};
+}
+let told = null;   // the tick the words are about
+function show(k = 0) {
   const t = climb.ticks[tick];
-  poseBadger(t);
-  t.paws.forEach((p, i) => {
-    balls[i].visible = p.holds; balls[i].position.set(...p.at); balls[i].material = p.ok ? GOOD : BAD;
-  });
-  if (follow) st.setView(null, view(t));
+  const at = which => between(climb[which][tick], climb[which][tick + 1], k);
+  panes.forEach(p => p.show(at(p.which)));
+  if (follow) { const v = view(at(DATA.beside ? DATA.beside.was : 'ticks')); panes.forEach(p => p.st.setView(null, v)); }
+  if (told === t) return;
+  told = t;
   document.getElementById('slider').value = tick;
   document.getElementById('tick').textContent = 'tick ' + tick + ' of ' + (climb.ticks.length - 1) + ' (' + (tick / 20).toFixed(2) + ' s)';
   const bad = t.bad.map(b => '<span class="bad">' + b + '</span>').join('; ');
@@ -223,8 +266,7 @@ function show() {
 }
 function pickTree(name) {
   climb = DATA.clips.find(c => c.name === name) || DATA.clips[0];
-  const g = treeGroup(climb);
-  if (shown !== g) { if (shown) st.scene.remove(shown); st.scene.add(g); shown = g; }
+  panes.forEach(p => p.tree(climb));
   tick = Math.min(tick, climb.ticks.length - 1);
   const sl = document.getElementById('slider');
   sl.max = climb.ticks.length - 1;
@@ -234,21 +276,22 @@ document.getElementById('slider').addEventListener('input', e => { tick = +e.tar
 const playBtn = document.getElementById('play');
 function setPlay(on) { playing = on; playBtn.textContent = on ? 'Pause' : 'Play'; }
 playBtn.onclick = () => setPlay(!playing);
-st.onFrame.push(dt => {
+panes[0].st.onFrame.push(dt => {
+  if (!follow) together();
   if (!playing) return;
   acc += dt * 20 * speed;
   while (acc >= 1) { acc -= 1; tick = (tick + 1) % climb.ticks.length; }
-  show();
+  show(acc);
 });
 const markTree = Viewer.buttons(document.getElementById('trees'), DATA.clips.map(c => [c.name, c.label]), pickTree);
 DATA.clips.forEach((c, i) => { if (c.faults) document.querySelectorAll('#trees button')[i]?.classList.add('bad'); });
-const markCam = Viewer.buttons(document.getElementById('cams'), [['side', 'His side'], ['other', 'His other side'], ['below', 'From below'], ['paws', 'His paws close'], ['tree', 'Round him'], ['fixed', 'The whole tree, still']],
+const markCam = Viewer.buttons(document.getElementById('cams'), [['side', 'His side'], ['other', 'His other side'], ['below', 'From below'], ['back', 'His back, from over it'], ['paws', 'His paws close'], ['tree', 'Round him'], ['fixed', 'The whole tree, still']],
                                k => { cam = k; follow = true; markCam(k); show(); });
 const markSpeed = Viewer.buttons(document.getElementById('speeds'), [['1', 'Real speed'], ['0.25', 'Quarter speed']],
                                  k => { speed = +k; markSpeed(k); });
 markCam(cam); markSpeed(String(speed)); setPlay(playing);
 pickTree(climb.name);
-st.start();
+panes.forEach(p => p.st.start());
 }
 </script>
 </body>

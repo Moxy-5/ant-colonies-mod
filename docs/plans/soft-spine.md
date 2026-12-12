@@ -207,6 +207,52 @@ back arches a little as he pulls up each hitch on the trunk; his head stays stea
 the bob); his tail follows his hips a few ticks late. Made in `tools/badger_clips.py` on the standard tree and checked
 there, then laid again. Done when: the clips' own checks pass as today; a page beside the old clips.
 
+**Step 4, as built (2026-12-12, `claude/badger-spine-motion-ce111b`, the user: "lets start step 4"; `tools/badger_life.py`,
+called by `badger_clips.py`'s `make_clips`).** One rule reads his own paws and gives every clip its moves, so nothing is
+keyed by hand: his chest turns with the front paw that steps and his hips with the hind foot that steps, a moment
+apart (so shoulders and hips swing opposite ways through a stride); his chest rolls over the front paw that reaches; up
+a trunk his back rounds off the bark as his hind feet come up under him and straightens in the push; his neck aims his
+head back to where the clip had it (85 in 100 of it); his tail takes his hips' turn 2, 4 and 6 ticks late, each piece
+wider. Each leg is then solved again to the same paw, so his holds and the clips' timing are untouched. Where two clips
+meet their moves are brought to the same value over 8 ticks; a backward clip plays them backward.
+
+- **The picks (`LIFE`), from the pictures:** on the limb chest 8.5 degrees, hips 7; on the trunk 8 and 7; the roll 4; the
+  trunk's rounding a target, not an addition (chest to +4, hips to -6): the old gather pose *hollowed* his back (chest
+  -12, hips +4) though its note says arched. Each move is smoothed over 1.6 ticks.
+- **His neck is a soft joint too** (`SOFT`, 1.2 px against his chest): swinging his shoulders under a steady head bends it
+  up to 17 degrees, where its plates fanned. The 16 key poses still have no fault.
+- **Nothing pushed past a check:** where a move would fail a check the clip passes, it is eased off round that tick
+  (`eased`). Kept, on average: the loops 100 in 100 but trunk_down 95, trunk_turn and hop_off 100, trunk_start 75, the
+  haul and the rear 59 (nearly still in mid-haul, where his legs are at full stretch and his chest is bent 31 already).
+- **On the standard tree:** the whole climb 18 ticks with a fault to 1 of 1,040 (the 15 known ankle ones of the way down
+  gone: his hips now turn with the foot).
+- **Laid on the eight trees, before / as built:**
+
+| | faulty ticks | reach | body in the wood | in himself | wrist | ankle | slides |
+|---|---|---|---|---|---|---|---|
+| tree 8 | 117 / 96 | 12 / 8 | 68 / 63 | 2 / 1 | 53 / 31 | 2 / 0 | 4 / 4 |
+| tree 1 | 151 / 136 | 46 / 28 | 118 / 101 | 6 / 6 | 44 / 51 | 15 / 22 | 26 / 14 |
+| tree 2 | 221 / 192 | 6 / 1 | 203 / 173 | 8 / 3 | 40 / 39 | 11 / 10 | 3 / 1 |
+| tree 4 | 190 / 136 | 10 / 0 | 112 / 84 | 8 / 5 | 55 / 60 | 36 / 3 | 4 / 0 |
+| tree 5 | 260 / 211 | 16 / 8 | 196 / 169 | 19 / 15 | 67 / 53 | 29 / 20 | 5 / 6 |
+| tree 6 | 863 / 783 | 57 / 57 | 701 / 525 | 56 / 40 | 206 / 274 | 91 / 100 | 27 / 30 |
+| tree 7 | 2 / 2 | 0 / 0 | 0 / 0 | 1 / 2 | 1 / 0 | 0 / 0 | 0 / 0 |
+| tree 12 | 368 / 266 | 11 / 8 | 282 / 183 | 8 / 11 | 122 / 81 | 45 / 22 | 7 / 4 |
+| all | 2,172 / 1,822 | 158 / 110 | 1,680 / 1,298 | 108 / 83 | 588 / 589 | 229 / 177 | 76 / 59 |
+
+- **Found by laying:** the first laying had the roll at 6 degrees and a bob of his body (a third of a pixel, the plan's
+  "bobs") on the limb: tree 1 got worse (151 to 186, its reach misses 46 to 65). Both lift the shoulder of the front leg
+  he stands on just as the other paw reaches, and that leg is already 0.92 of its length: with both it came to 0.99,
+  without the bob and with the plan's 4 degrees 0.93. So there is no bob; nobody could see it.
+- **The clip's bend and the fit's together** (`BEND_MAX` 25 on top of the clip's): over the eight trees at most 44 degrees
+  at the chest (tree 1's haul, 39 before) and 31 at the hips (27 before), past 31 at the chest only in the two hauls; one
+  curve in the pictures at both. The whole body's jolts as before (tree 8 0.37/1.14/6.53, was 0.38/1.15/8.61; every
+  tree within 0.03 on average, its worst tick no higher).
+- Pages: "The Badger's Back Comes Alive" (`python tools/badger_clips.py --beside`, his back still beside the life, the
+  two views turning together), "The Badger Climbs Real Trees" and "The Badger's Climbing Clips" republished. Playing,
+  they now move him smoothly between the ticks, as the game does; on a phone the view comes first.
+- Not tried: the game (step 5). Left as they were: the faults the wood makes (tree 6's eight corners, the two hauls).
+
 **Step 5, the game's drawing (when the badger comes into the game, or sooner for another animal).** `client/BoneMesh`
 draws soft joints from the body plan's list: the slices made once with the ready faces, a corner near a joint drawn with
 both bones' matrices. Measured: a crowd's frame cost, unchanged within noise. Other animals: each box spine's notch

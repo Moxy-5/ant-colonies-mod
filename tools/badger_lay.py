@@ -1,7 +1,8 @@
 """Lays the badger's ready-made climbing clips on the surveyed trees (the honey badger's hive raid, step 2; the plan:
 docs/plans/honey-badger-hive-raid.md, "Laid on real trees").
 
-The clips are made once on a plain standard tree (tools/badger_clips.py). A real tree's way up is found as the climb
+The clips are made once on a plain standard tree (tools/badger_clips.py), with the life in them (badger_life.py: his
+back, head and tail moving with his paws); what the body fit bends here comes on top of that. A real tree's way up is found as the climb
 tool finds it (badger_climb.Way: his own way from the survey's start to its end, over an edge only where the over key
 pose fits): up a trunk face, over the edge and along the top of a limb, or (a face-only tree) up the bark all the way to
 beside the comb. The whole climb is laid on a standard tree sized to match (as many hitches as the real face is tall, as
@@ -1144,10 +1145,10 @@ def fixed_view(laid, back):
     return [[round(v, 3) for v in eye], [round(v, 3) for v in mid]]
 
 
-SEARCH = ("A honey badger's climbing clips laid on real surveyed acacias, grips first and body after: each holding paw "
-          "set on the real bark where its stride lands, his body fitted to his four paws, up the bark to a hive's comb "
-          "or over the edge onto a limb and back down; every tick checked (reach, joints, paws in the wood, sliding), "
-          "faults shown red.")
+SEARCH = ("A honey badger's climbing clips laid on real surveyed acacias: up the bark to a hive's comb or over the edge "
+          "onto a limb and back down, each holding paw gripping the real bark, his back swinging with his steps, his "
+          "head steady and his tail trailing; pick a tree and a camera, play or scrub it tick by tick; every tick "
+          "checked (reach, joints, paws in the wood, sliding), faults shown red.")
 
 
 _MADE = {}
@@ -1222,11 +1223,12 @@ def write_page(items, skipped, out):
     tex = "data:image/png;base64," + base64.b64encode((base / P.TEX).read_bytes()).decode()
     head = {"title": "The Badger Climbs Real Trees",
             "h1": "The badger climbs real trees",
-            "p": "The ready-made clips laid on surveyed acacias, grips first and body after: each holding paw is set "
-                 "on the real bark near where the clip's stride puts it, then his body is fitted to his four paws, up "
-                 "each tree's real face to beside its comb, or over its real edge and along its real limb. A green ball "
-                 "is a holding paw that passes every check, red a fault; the strip under the timeline is red where a "
-                 "tick has a fault. Drag to turn, scroll to zoom."}
+            "p": "The ready-made clips laid on surveyed acacias: up each tree's real face to beside its comb, or over "
+                 "its real edge and along its real limb, his paws gripping the real bark and his body one smooth path "
+                 "through the whole climb. His back moves with his paws: his shoulders swing and dip with the paw that "
+                 "reaches, his hips with the foot that steps, his back rounds before each push, his head stays steady "
+                 "and his tail trails. A green ball is a holding paw that passes every check, red a fault; the strip "
+                 "under the timeline is red where a tick has a fault. Drag to turn, scroll to zoom."}
     data = {"badger": {"bones": geo["bones"], "w": geo["description"]["texture_width"],
                        "h": geo["description"]["texture_height"], "texture": tex, "soft": P.SOFT},
             "bones": K.BONES_SHOWN, "clips": items, "head": head, "skipped": skipped}

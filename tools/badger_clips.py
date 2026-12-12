@@ -4,6 +4,10 @@
     python tools/badger_clips.py [out.html]      makes every clip on its standard shape, checks each tick, lays them
                                                   end to end into the whole climb, and builds the page "The Badger's
                                                   Climbing Clips" (references/badger_clips.html by default)
+    python tools/badger_clips.py --beside [out.html]   the same clips twice, side by side: his back still, as they were
+                                                  made, and with the life in it ("The Badger's Back Comes Alive",
+                                                  references/badger_life.html)
+    (--jobs=n: the ticks checked by n processes at once)
 
 Each move is made once, on a standard shape, from step 1's approved key poses, and kept as a clip: per tick his bones'
 turns, his body's place and turn in the shape's own frame, and each paw (holding or not, its wrist, its turn, the
@@ -34,6 +38,9 @@ till every check passes (tools/badger_pose_fit.py's way: the body's place and tu
 nudged a little at a time), the paws that do not move pinned to their holds; between two keys his body eases from one
 to the other while the moving paws swing one at a time. Every tick of every clip is checked with step 1's checks plus a
 swinging paw in the wood and a holding paw sliding, on the shape and again where it is laid.
+
+Made that way, his paws climb and his back lies still. The life is put in after (tools/badger_life.py): his shoulders
+and hips turning with his paws, his back rounding in the hitch, his head steady, his tail trailing.
 """
 import copy
 import json
@@ -939,16 +946,23 @@ class Maker:
         return clip, ticks, S_b
 
     # every clip, and the whole climb laid from them ------------------------------------------------------------------
-    def make_clips(self):
-        """Every clip on its standard shape (kept in CACHE while this file, the climb's and the keys are the same):
-        {name: clip}, with each clip's shape frame S."""
+    def make_clips(self, life=True):
+        """Every clip on its standard shape (kept in CACHE while this file, the climb's, the life's and the keys are the
+        same): {name: clip}, with each clip's shape frame S. life: with the moves his back, head and tail make
+        (badger_life), or as the clips are first made, his back still."""
         import hashlib
         import pickle
-        src = "".join((HERE / f).read_text(encoding="utf-8") for f in ("badger_clips.py", "badger_climb.py"))
+        src = "".join((HERE / f).read_text(encoding="utf-8")
+                      for f in ("badger_clips.py", "badger_climb.py") + (("badger_life.py",) if life else ()))
         src += KEYS_FILE.read_text(encoding="utf-8") if KEYS_FILE.exists() else ""
-        f = CACHE / ("clips_%s.pkl" % hashlib.sha1(src.encode()).hexdigest()[:16])
+        f = CACHE / ("%s_%s.pkl" % ("clips" if life else "still", hashlib.sha1(src.encode()).hexdigest()[:16]))
         if f.exists() and not self.refit:
             return pickle.loads(f.read_bytes())
+        if life:
+            import badger_life
+            clips = badger_life.enliven(self.make_clips(life=False), self.tree, self.badger, self.say)
+            f.write_bytes(pickle.dumps(clips))
+            return clips
         cyc = lambda g: TIMING[g]["cycle"]
         F0 = face_frame(0.0)
         up = self.climbs["up"]
@@ -1067,11 +1081,12 @@ class Maker:
             check_all(tree, self.badger, ticks)
         return ticks, tree, H2, n_up, n_dn
 
-    def make(self, limb_loops=8, pause=20):
+    def make(self, limb_loops=8, pause=20, life=True, jobs=1):
         """Every clip on its standard shape, then the whole climb on one standard tree laid end to end from them, every
         tick checked where it is laid. Returns (clips {name: clip}, the whole climb's laid ticks, its tree, its height)."""
-        clips = self.make_clips()
-        ticks, whole, H2, n_up, n_dn = self.whole(clips, None, limb_loops, pause)
+        clips = self.make_clips(life)
+        ticks, whole, H2, n_up, n_dn = self.whole(clips, None, limb_loops, pause, check=False)
+        check_all(whole, self.badger, ticks, jobs)
         self.say("whole climb: %d ticks (%.1f s), %d with a fault; tree %.3f blocks to the limb, %d hitches up, "
                  "%d limb steps, %d hitches down" % (len(ticks), len(ticks) / 20, sum(1 for t in ticks if bad_rows(t)),
                                                      H2, n_up, limb_loops, n_dn))
@@ -1082,15 +1097,32 @@ def bad_rows(tk):
     return [r for r in tk["rows"] if not r["ok"]]
 
 
-def check_all(tree, badger, ticks):
-    """Every laid tick checked on the tree it is laid on (a paw sliding across a join between clips too)."""
+def check_all(tree, badger, ticks, jobs=1):
+    """Every laid tick checked on the tree it is laid on (a paw sliding across a join between clips too); jobs: shared
+    out over this many processes."""
+    if jobs > 1 and len(ticks) > 40:
+        from concurrent.futures import ProcessPoolExecutor
+        k = math.ceil(len(ticks) / jobs)
+        parts = [(tree, ticks[max(0, a - 1):a + k], a > 0) for a in range(0, len(ticks), k)]
+        with ProcessPoolExecutor(jobs) as pool:
+            rows = [r for part in pool.map(_check_part, parts) for r in part]
+        for tk, r in zip(ticks, rows):
+            tk["rows"] = r
+        return ticks
     last = {}
     for tk in ticks:
         tk["rows"] = check_tick(tree, badger, tk["frame"], tk["pose"], tk["paws"], last, tk.get("air", False))
     return ticks
 
 
-def shown(clip, tree, badger, loops=3):
+def _check_part(part):
+    """A stretch of ticks' rows, in another process (its first tick only for what came before, where led is true)."""
+    tree, ticks, led = part
+    rows = [tk["rows"] for tk in check_all(tree, setup()[1], ticks)]
+    return rows[1:] if led else rows
+
+
+def shown(clip, tree, badger, loops=3, jobs=1):
     """A clip alone on its shape for the page: a loop laid loops times end to end (a backward one backing down from
     the last), anything else once."""
     shapes = [clip["S"]]
@@ -1101,7 +1133,7 @@ def shown(clip, tree, badger, loops=3):
     ticks = []
     for S in shapes:
         ticks += lay(clip, S, reverse=clip.get("reverse", False))
-    return check_all(tree, badger, ticks)
+    return check_all(tree, badger, ticks, jobs)
 
 
 # --- the page ---------------------------------------------------------------------------------------------------------
@@ -1146,45 +1178,76 @@ def page_ticks(ticks):
 BONES_SHOWN = []
 
 
-def main():
-    import base64
-    import time
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    out = Path(args[0]) if args else OUT
-    t = time.time()
-    m = Maker(refit="--refit" in sys.argv)
-    clips, ticks, whole, H2 = m.make()
-    geo = m.geo
-    BONES_SHOWN[:] = [b["name"] for b in geo["bones"]]
-    items = []
+def items_of(m, clips, ticks, whole, H2, jobs=1):
+    """The page's items: the whole climb, then each clip alone on the standard tree."""
     wt, wf = page_ticks(ticks)
     marks, prev = [], None
     for i, tk in enumerate(ticks):
         if tk["clip"] != prev:
             marks.append([i, tk["clip"]])
             prev = tk["clip"]
-    items.append({"name": "whole", "label": "The whole climb", "faults": wf, "title": "The whole climb",
-                  "note": "Every clip laid end to end on one standard tree (its limb %.2f blocks up): %.1f seconds; %d of "
-                          "%d ticks have a fault." % (H2, len(wt) / 20, wf, len(wt)),
-                  "boxes": whole.page_boxes(), "ticks": wt, "marks": marks})
+    items = [{"name": "whole", "label": "The whole climb", "faults": wf, "title": "The whole climb",
+              "note": "Every clip laid end to end on one standard tree (its limb %.2f blocks up): %.1f seconds; %d of "
+                      "%d ticks have a fault." % (H2, len(wt) / 20, wf, len(wt)),
+              "boxes": whole.page_boxes(), "ticks": wt, "marks": marks}]
     tree = m.tree
     for name, label in ORDER[1:]:
         c = clips[name]
-        tk = shown(c, tree, m.badger)
-        pt, pf = page_ticks(tk)
+        pt, pf = page_ticks(shown(c, tree, m.badger, jobs=jobs))
         items.append({"name": name, "label": label, "faults": pf, "title": label,
                       "note": SAYS[name] + " %d ticks a time through (%.1f s); %d of %d shown ticks have a fault." % (
                           len(c["ticks"]), len(c["ticks"]) / 20, pf, len(pt)),
                       "boxes": tree.page_boxes(), "ticks": pt, "marks": [[0, name]]})
         m.say("%-14s %3d ticks, %d shown with a fault" % (name, len(c["ticks"]), pf))
+    return items
+
+
+BESIDE = {"title": "The Badger's Back Comes Alive", "h1": "The badger's back comes alive",
+          "p": "The same climb twice: first with his back still, as the clips were made, then with the life in it. His "
+               "shoulders swing and dip with the front paw that reaches, his hips with the hind foot that steps, his "
+               "back rounds off the bark as he gathers for each push, his head stays steady and his tail trails behind. "
+               "His paws land on the same spots in both. The limb walk seen from over his back shows it best; pick "
+               "another clip or camera, drag either view to turn both, scroll to zoom. A green ball is a holding paw "
+               "that passes every check, red a fault."}
+
+
+def main():
+    import base64
+    import time
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    beside = "--beside" in sys.argv
+    jobs = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--jobs=")), 1)
+    out = Path(args[0]) if args else (ROOT / "references" / "badger_life.html" if beside else OUT)
+    t = time.time()
+    m = Maker(refit="--refit" in sys.argv)
+    geo = m.geo
+    BONES_SHOWN[:] = [b["name"] for b in geo["bones"]]
+    items = items_of(m, *m.make(jobs=jobs), jobs=jobs)
     base = P.model_home()
     tex = "data:image/png;base64," + base64.b64encode((base / P.TEX).read_bytes()).decode()
     data = {"badger": {"bones": geo["bones"], "w": geo["description"]["texture_width"],
                        "h": geo["description"]["texture_height"], "texture": tex, "soft": P.SOFT},
             "bones": BONES_SHOWN, "clips": items}
+    if beside:
+        m.say("his back still:")
+        still = {it["name"]: it for it in items_of(m, *m.make(life=False, jobs=jobs), jobs=jobs)}
+        for it in items:
+            was = still[it["name"]]
+            it["was"] = [{k: tk[k] for k in ("at", "m", "r", "paws")} for tk in was["ticks"]]
+            it["note"] += " (%d with his back still.)" % was["faults"]
+        data.update(head=BESIDE, beside={"was": "was", "labels": ["His back still", "With the life in it"]},
+                    start={"tree": "limb_up", "cam": "back", "play": "1"})
     P.build("badger_clips.template.html", data, out)
+    if beside:
+        page = out.read_text(encoding="utf-8")
+        page = page.replace("<title>The Badger's Climbing Clips</title>", "<title>%s</title>" % BESIDE["title"], 1)
+        page = page.replace('<meta name="claude:search" content="A honey badger', '<meta name="claude:search" content="'
+                            "A before and after: the honey badger's back, head and tail moving as he climbs, beside the same "
+                            "climb with his back still. A honey badger", 1)
+        out.write_text(page, encoding="utf-8")
     m.say("wrote %s (%.0f s)" % (out, time.time() - t))
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__":   # run as the module the others import, so what is kept (pickled) is the same for all
+    import badger_clips
+    badger_clips.main()
