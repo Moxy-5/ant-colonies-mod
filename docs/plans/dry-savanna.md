@@ -301,3 +301,22 @@ Large Biomes.
 - **A woodland colony insect** (talked about, not picked): African weaver ants sewing leaf nests in the river trees (wet,
   tree-rich land only; closer to the jungle mod's work), or *Odontotermes*, a second fungus-growing termite and a main
   Matabele prey (not only a woodland species). Claude's favourite is the woodland domes instead (above).
+
+## Step 1, measured before building (2026-12-12, branch `claude/drylands-map`; nothing changes in-game yet)
+
+The user's go that day, with Astra's brief (`docs/projects/termites-2/Handoff.md` on `codex/astra-colonies`): "3,200".
+Measured on the four map seeds with a climate dump (`SavannaWorldTests.stressDrylandsClimateDump`, run alone on one
+server) and an offline tuner (`node tools/drylands/tune.js <folder> shapes | split <shape> [k=v]`).
+
+- **3,200 fits under the 30 percent limit.** The warm band's cold edge moved from 0.05 to 0.00 (`SavannaRegion.SHAPE`
+  0.00, 0.60, 0.30): typical 3,220 across (seeds 2,991 to 3,906; today 2,635), biggest 5,343, savanna 29.1 percent of
+  land (today 25.3); forest 18.6 to 16.4 percent of the maps, plains 9.0 to 8.1, jungle and desert the same. The map
+  test's `TYPICAL_MOST` (3,000) has to rise with it.
+- **The plan's guess about the rivers was wrong.** It took rivers to lie about 500 blocks apart, with dry cores of 150
+  to 450 between them. Measured: the middle between two rivers is a median 219 blocks across (a tenth over 362); only
+  14 percent of a savanna is more than 128 blocks from river water, 2 percent more than 200. The river's biome is 22
+  percent of a savanna and the floodplain 19: 41 percent together, not the 10 of the 60/30/10 split. A first try of the
+  rule gave dry land 13 percent, in blobs about 64 to 180 across (`references/drylands/step1_first_try_seed_1.png`).
+- So 60/30/10 and a deep outback cannot be had by sorting today's land into bands. **Waiting for the user's call**
+  (Claude's pick: in the dry part of a savanna most river lines become dry sand beds, the plan's own "dry sand rivers",
+  so the land's shaping fades the channel out by how dry the place is; the land shaping already reads the climate).

@@ -2425,6 +2425,79 @@ public class SavannaWorldTests {
         helper.succeed();
     }
 
+    /**
+     * The drylands' tuning dump (only when named, {@code ANTCOLONIES_TESTS==stressDrylandsClimateDump};
+     * {@code docs/plans/dry-savanna.md}, step 1): for every map seed the climate at every cell of the biome map and, for a
+     * row of table shapes, which biome the cell is, written to {@code biome-maps/drylands_seed_<seed>.bin} so the split of
+     * a savanna into woodland, open woodland and dry savanna can be tuned offline in seconds
+     * ({@code tools/drylands/tune.js}). The file: an int side, an int step, an int count of shapes, each shape's three
+     * floats; then five float arrays (temperature, humidity, continentalness, erosion, weirdness), then one byte array a
+     * shape: 1 savanna, 2 savanna plateau, 3 windswept savanna, 4 floodplain, 5 savanna river, else 16 + the map's kind.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, batch = "savanna_maps")
+    public static void stressDrylandsClimateDump(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        var biomes = registries.registryOrThrow(Registries.BIOME);
+        List<SavannaRegion.Shape> shapes = new ArrayList<>();
+        shapes.add(SavannaRegion.SHAPE);
+        for (float warmFrom : new float[] {0.05F, 0F, -0.05F}) {
+            for (float warmTo : new float[] {0.6F, 0.65F}) {
+                for (float dryTo : new float[] {0.3F, 0.35F, 0.4F, 0.45F}) {
+                    SavannaRegion.Shape shape = new SavannaRegion.Shape(warmFrom, warmTo, dryTo);
+                    if (!shape.equals(SavannaRegion.SHAPE)) {
+                        shapes.add(shape);
+                    }
+                }
+            }
+        }
+        int cells = BiomeMaps.SIDE * BiomeMaps.SIDE;
+        try {
+            for (long seed : SEEDS) {
+                Climate.TargetPoint[] climates = BiomeMaps.climates(BiomeMaps.sampler(registries, seed));
+                java.nio.file.Path file = FMLPaths.GAMEDIR.get().resolve("biome-maps").resolve("drylands_seed_" + seed + ".bin");
+                java.nio.file.Files.createDirectories(file.getParent());
+                try (var out = new java.io.DataOutputStream(new java.io.BufferedOutputStream(java.nio.file.Files.newOutputStream(file)))) {
+                    out.writeInt(BiomeMaps.SIDE);
+                    out.writeInt(BiomeMaps.STEP);
+                    out.writeInt(shapes.size());
+                    for (SavannaRegion.Shape shape : shapes) {
+                        out.writeFloat(shape.warmFrom());
+                        out.writeFloat(shape.warmTo());
+                        out.writeFloat(shape.dryTo());
+                    }
+                    for (int part = 0; part < 5; part++) {
+                        for (int c = 0; c < cells; c++) {
+                            Climate.TargetPoint t = climates[c];
+                            long v = part == 0 ? t.temperature() : part == 1 ? t.humidity() : part == 2 ? t.continentalness()
+                                    : part == 3 ? t.erosion() : t.weirdness();
+                            out.writeFloat(Climate.unquantizeCoord(v));
+                        }
+                    }
+                    for (SavannaRegion.Shape shape : shapes) {
+                        Climate.ParameterList<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> table = new Climate.ParameterList<>(
+                                SavannaRegion.table(shape).stream()
+                                        .map(p -> p.mapSecond(key -> (net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>) biomes.getHolderOrThrow(key)))
+                                        .toList());
+                        byte[] codes = new byte[cells];
+                        for (int c = 0; c < cells; c++) {
+                            var biome = table.findValue(climates[c]);
+                            codes[c] = biome.is(net.minecraft.world.level.biome.Biomes.SAVANNA) ? 1
+                                    : biome.is(net.minecraft.world.level.biome.Biomes.SAVANNA_PLATEAU) ? 2
+                                    : biome.is(net.minecraft.world.level.biome.Biomes.WINDSWEPT_SAVANNA) ? 3
+                                    : biome.is(SavannaRegion.SAVANNA_FLOODPLAIN) ? 4
+                                    : biome.is(SavannaRegion.SAVANNA_RIVER) ? 5 : (byte) (16 + BiomeMaps.kind(biome));
+                        }
+                        out.write(codes);
+                    }
+                }
+                SavannaMod.LOGGER.info("[biome maps] drylands dump: {}", file);
+            }
+        } catch (java.io.IOException e) {
+            throw new GameTestAssertException("could not write the drylands dump: " + e);
+        }
+        helper.succeed();
+    }
+
     /** The sea beside a savanna: ocean cells with savanna within this many map cells (32 blocks each), and far: none within this many. */
     static final int SEA_NEAR_CELLS = 4, SEA_FAR_CELLS = 12;
     /** How many ocean cells of each kind are read a seed. */
