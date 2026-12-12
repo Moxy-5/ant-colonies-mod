@@ -403,5 +403,8 @@ judge that.
 5. **The honey badger into the game**, his own life first (its own plan page from Neon's card), so the raid has a
    badger to play on. **Begun 2026-12-12 (`claude/honey-badger-game`, `docs/plans/honey-badger-game.md`): his life on the
    ground is built; next his soft back in the game, then the climb.**
+   The climb in the game is planned in `docs/plans/honey-badger-climb-game.md` (2026-12-12), with what it found for the
+   raid: 6 in 10 wild hives are in tree holes, so a third raid (his arm in the hole) is recommended, and he should smell
+   hives from about 160 blocks.
 6. **The raid in the game:** he finds a comb, finds the way, plays the pieces, the comb is raided, the bees come;
    tests `bees` and `land`; films wait for the user's go.
