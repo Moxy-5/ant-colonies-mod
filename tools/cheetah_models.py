@@ -1,22 +1,15 @@
-"""African Cheetah (Acinonyx jubatus) — Stage 1 Plain 3D Shape & Rig Builder (v2 Refined Sculpt).
+"""African Cheetah (Acinonyx jubatus) — Stage 1 v5 (Saved) + Stage 2 Detail Sculpt Variations (A / B / C).
 
 Built for antcolonies:cheetah (savanna / Golden Grass Plains, 'upright_four_legs' family):
   - Native 1:1 Minecraft/GeckoLib scale: MODEL_SCALE = 1.0 (16.0 model px = 1.0 block)
-  - Proportions (beside Lioness 4.09 x 1.75 b):
-      * Shoulder height (withers): ~15.8 px (~0.99 blocks) — sleek, athletic, lighter than Lioness
-      * Standing head height:      ~20.6 px (~1.29 blocks) — proud lifted neck (zero AI hunchback!)
-      * Nose-to-rump body length:  ~31.4 px (~1.96 blocks) — deep greyhound chest -> high wasp waist
-      * Total standing length:     ~48.5 px (~3.03 blocks) — incl. heavy 6-bone counterbalance rudder tail
-      * Body width (chest max):     ~6.3 px (~0.39 blocks) — narrow athletic sprinter build
-  - Rig designed from day 1 for double-suspension spring-spine rotary gallop:
-      * Multi-segment spine: body -> waist -> chest (forebody) + hips (hindbody)
-      * Smooth axis-aligned 2-bone ascending neck (neck_base -> neck_upper -> head) for gyro-stabilized sprint head
-      * Hero feline head: compact sloped muzzle (~52% skull width), flush brow shelf, 360-deg fur-framed
-        recessed amber eyes w/ flush lid_l/r, sliding pupil_l/r, brow_l/r, flush tear-mark muzzle crease,
-        black trapezoid nose pad, creamy-white whisker pads & slightly recessed white lower jaw, sealed 3D
-        mouth + canines + 2-seg tongue, short rounded black-backed cheetah ears
-      * Slender digitigrade sprinter limbs (3-joint front, 4-joint S-curve hind) + compact cleat-claw paws
-      * 6-bone heavy counterbalance rudder tail (tail_1..tail_6)
+  - Shared 39-bone spring-spine rig across ALL 4 selectable variants (0 face clashes, minY = 0.000):
+      * v5    : Saved Stage 1 v5 baseline (crisp Minecraft voxel planes + approved 2-step tapered snout)
+      * opt_a : Option A · Soft Chamfered Voxel — clean octagonal bevels softening every sharp box corner +
+                Style A Crisp Rounded Cup-Ears (most Minecraft-native!)
+      * opt_b : Option B · Smooth Rounded Feline — circular multi-facet contours across skull, cheeks,
+                ribcage, wasp waist, croup & cylindrical rudder tail + Style B Real Cheetah Low-Profile Oval Cups
+      * opt_c : Option C · Athletic Hero Sculpt — rounded contours + subtle cheek ruff, sculpted nape scruff
+                ridge & expressive Style C Alert Hollow Cup-Ears w/ outer base notch
 """
 import json
 import math
@@ -33,6 +26,7 @@ from model_parts import (  # noqa: E402
 
 MODEL_SCALE = 1.00
 TEXELS = 2.0
+VARIANTS = ("v5", "opt_a", "opt_b", "opt_c")
 
 WORKSHOP_PARTS = {
     "head":       ["neck_base", "neck_upper", "head", "brow_l", "brow_r",
@@ -53,7 +47,23 @@ def _box(x0, x1, y0, y1, z0, z1, part, rot_deg=None, piv=None):
     return rot_cube(lo, hi, part, rotation=rot_deg, pivot=piv)
 
 
-def _limb_seg(cubes, p0, p1, w, d, part, pad0=0.45, pad1=0.45, x_off=0.0, z_off=0.0):
+def _chamfer_z(x_wall, y_deck, r, z0, z1, part, sx, sy, pitch_deg=0.0):
+    """Exact flush 45-degree chamfer slab slicing off a 90-deg (sx*x_wall, sy*y_deck) corner with zero overhang!"""
+    L = r * 1.41421356 * 0.96
+    T = r * 0.56
+    cx = sx * (x_wall - 0.5 * r - 0.35355 * T)
+    cy = y_deck - sy * (0.5 * r + 0.35355 * T)
+    cz = 0.5 * (z0 + z1)
+    return _box(
+        cx - 0.5 * L, cx + 0.5 * L,
+        cy - 0.5 * T, cy + 0.5 * T,
+        z0, z1, part,
+        [pitch_deg, 0.0, sx * sy * 45.0],
+        [cx, cy, cz],
+    )
+
+
+def _limb_seg(cubes, p0, p1, w, d, part, pad0=0.45, pad1=0.45, x_off=0.0, z_off=0.0, roll_deg=0.0):
     """Build one clean box aligned tightly along bone axis p0 -> p1 (local -Y along bone)."""
     vec = vsub(p1, p0)
     length = vlen(vec)
@@ -62,10 +72,20 @@ def _limb_seg(cubes, p0, p1, w, d, part, pad0=0.45, pad1=0.45, x_off=0.0, z_off=
     ly = unit(vsub(p0, p1))
     lz = unit(cross([1.0, 0.0, 0.0], ly))
     lx = unit(cross(ly, lz))
+    if abs(roll_deg) > 1e-4:
+        rad = math.radians(roll_deg)
+        c, s = math.cos(rad), math.sin(rad)
+        lx, lz = (
+            [c * lx[k] + s * lz[k] for k in range(3)],
+            [-s * lx[k] + c * lz[k] for k in range(3)],
+        )
     R = from_axes(lx, ly, lz)
     mid = [(p0[k] + p1[k]) * 0.5 for k in range(3)]
+    # Keep x_off/z_off in unrolled bone frame so rotated octagon slabs stay concentric
+    lz0 = unit(cross([1.0, 0.0, 0.0], ly))
+    lx0 = unit(cross(ly, lz0))
     mid_shifted = [
-        mid[k] + lx[k] * x_off + lz[k] * z_off + ly[k] * ((pad0 - pad1) * 0.5)
+        mid[k] + lx0[k] * x_off + lz0[k] * z_off + ly[k] * ((pad0 - pad1) * 0.5)
         for k in range(3)
     ]
     sl = (length + pad0 + pad1) * 0.5
@@ -76,22 +96,48 @@ def _limb_seg(cubes, p0, p1, w, d, part, pad0=0.45, pad1=0.45, x_off=0.0, z_off=
     ))
 
 
-def _axis_seg(cubes, p0, p1, w, h, part, pad0=0.45, pad1=0.45, y_off=0.0):
+def _rounded_limb_seg(cubes, p0, p1, w, d, part, pad0=0.45, pad1=0.45, x_off=0.0, z_off=0.0):
+    """2-box soft-chamfered limb cross-section (clean Minecraft bevel!)."""
+    _limb_seg(cubes, p0, p1, w, d * 0.72, part, pad0=pad0, pad1=pad1, x_off=x_off, z_off=z_off)
+    _limb_seg(cubes, p0, p1, w * 0.72, d, part, pad0=pad0 - 0.03, pad1=pad1 - 0.03, x_off=x_off, z_off=z_off)
+
+
+def _oct_limb_seg(cubes, p0, p1, w, d, part, pad0=0.45, pad1=0.45, x_off=0.0, z_off=0.0):
+    """True convex 8-sided cylinder along bone axis (auto-adapts to clean flush oval for deep thighs/arms!)."""
+    if max(w, d) > min(w, d) * 1.22:
+        # Elongated elliptical muscle (upper arm / thigh): 3-box flush rounded oval — zero sideways rib poke!
+        _limb_seg(cubes, p0, p1, w,          d * 0.58,   part, pad0=pad0,        pad1=pad1,        x_off=x_off, z_off=z_off)
+        _limb_seg(cubes, p0, p1, w * 0.80,   d * 0.86,   part, pad0=pad0 - 0.02, pad1=pad1 - 0.02, x_off=x_off, z_off=z_off)
+        _limb_seg(cubes, p0, p1, w * 0.54,   d,          part, pad0=pad0 - 0.04, pad1=pad1 - 0.04, x_off=x_off, z_off=z_off)
+        return
+    d45 = min(w, d) * 0.99
+    _limb_seg(cubes, p0, p1, w,          d * 0.425,   part, pad0=pad0,        pad1=pad1,        x_off=x_off, z_off=z_off, roll_deg=0.0)
+    _limb_seg(cubes, p0, p1, w * 0.425,  d,           part, pad0=pad0 - 0.02, pad1=pad1 - 0.02, x_off=x_off, z_off=z_off, roll_deg=0.0)
+    _limb_seg(cubes, p0, p1, d45,        d45 * 0.425, part, pad0=pad0 - 0.04, pad1=pad1 - 0.04, x_off=x_off, z_off=z_off, roll_deg=45.0)
+    _limb_seg(cubes, p0, p1, d45 * 0.425, d45,        part, pad0=pad0 - 0.06, pad1=pad1 - 0.06, x_off=x_off, z_off=z_off, roll_deg=45.0)
+
+
+def _axis_seg(cubes, p0, p1, w, h, part, pad0=0.45, pad1=0.45, y_off=0.0, roll_deg=0.0):
     """Build a clean segment box aligned along axis p0 -> p1 (local +Z from p0 toward p1, +Y dorsal)."""
     vec = vsub(p1, p0)
     length = vlen(vec)
     if length < 0.1:
         return
     lz = unit(vec)
-    # Keep +Y consistently pointing dorsally (upward) regardless of whether p1 is +Z or -Z!
-    lx = unit(cross([0.0, 1.0, 0.0], lz))
-    ly = unit(cross(lz, lx))
-    if ly[1] < 0.0:
-        lx = [-v for v in lx]
-        ly = [-v for v in ly]
+    lx0 = unit(cross([0.0, 1.0, 0.0], lz))
+    ly0 = unit(cross(lz, lx0))
+    if ly0[1] < 0.0:
+        lx0 = [-v for v in lx0]
+        ly0 = [-v for v in ly0]
+    lx, ly = lx0, ly0
+    if abs(roll_deg) > 1e-4:
+        rad = math.radians(roll_deg)
+        c, s = math.cos(rad), math.sin(rad)
+        lx = [c * lx0[k] + s * ly0[k] for k in range(3)]
+        ly = [-s * lx0[k] + c * ly0[k] for k in range(3)]
     R = from_axes(lx, ly, lz)
     mid = [
-        (p0[k] + p1[k]) * 0.5 + lz[k] * ((pad1 - pad0) * 0.5) + ly[k] * y_off
+        (p0[k] + p1[k]) * 0.5 + lz[k] * ((pad1 - pad0) * 0.5) + ly0[k] * y_off
         for k in range(3)
     ]
     sl = (length + pad0 + pad1) * 0.5
@@ -102,7 +148,22 @@ def _axis_seg(cubes, p0, p1, w, h, part, pad0=0.45, pad1=0.45, y_off=0.0):
     ))
 
 
-def _build_cheetah_paw(cx, z_ankle, is_front, s_side):
+def _rounded_axis_seg(cubes, p0, p1, w, h, part, pad0=0.45, pad1=0.45, y_off=0.0):
+    """2-box soft-chamfered cross-section along p0 -> p1."""
+    _axis_seg(cubes, p0, p1, w, h * 0.72, part, pad0=pad0, pad1=pad1, y_off=y_off)
+    _axis_seg(cubes, p0, p1, w * 0.72, h, part, pad0=pad0 - 0.03, pad1=pad1 - 0.03, y_off=y_off)
+
+
+def _oct_axis_seg(cubes, p0, p1, w, h, part, pad0=0.45, pad1=0.45, y_off=0.0):
+    """True convex 8-sided circular tube along p0 -> p1 (smooth cylindrical rudder tail & neck!)."""
+    d45 = math.sqrt((2.0 * w * w * h * h) / (w * w + h * h))
+    _axis_seg(cubes, p0, p1, w,           h * 0.425,   part, pad0=pad0,        pad1=pad1,        y_off=y_off, roll_deg=0.0)
+    _axis_seg(cubes, p0, p1, w * 0.425,   h,           part, pad0=pad0 - 0.02, pad1=pad1 - 0.02, y_off=y_off, roll_deg=0.0)
+    _axis_seg(cubes, p0, p1, d45,         d45 * 0.425, part, pad0=pad0 - 0.04, pad1=pad1 - 0.04, y_off=y_off, roll_deg=45.0)
+    _axis_seg(cubes, p0, p1, d45 * 0.425, d45,         part, pad0=pad0 - 0.06, pad1=pad1 - 0.06, y_off=y_off, roll_deg=45.0)
+
+
+def _build_cheetah_paw(cx, z_ankle, is_front, s_side, rounded=False):
     """Compact, streamlined athletic cheetah paw flush on Y = 0.000 with blunt semi-retractable sprint cleats."""
     w = 1.78 if is_front else 1.68
     hw = w * 0.5
@@ -111,16 +172,20 @@ def _build_cheetah_paw(cx, z_ankle, is_front, s_side):
     z_front = z_ankle - (1.44 if is_front else 1.34)
 
     cubes = [
-        # Ground-flush dark metacarpal/digital paw pad (exact Y = 0.000)
         _box(cx - hw * 0.80, cx + hw * 0.80, 0.00, 0.24, z_front + 0.18, z_back - 0.14, "paw_pad"),
-        # Sleek oval paw body
-        _box(cx - hw, cx + hw, 0.22, paw_h * 0.82, z_front + 0.14, z_back, "paw_cream"),
-        # Smooth sloped instep bridge up into the wrist/ankle
-        _box(cx - hw * 0.86, cx + hw * 0.86, paw_h * 0.62, paw_h + 0.30, z_front + 0.54, z_back + 0.06,
-             "paw_cream", [20.0, 0.0, 0.0], [cx, paw_h * 0.86, z_ankle - 0.05]),
     ]
+    if rounded:
+        # Soft chamfered oval paw body (eliminates boxy side corners!)
+        cubes.append(_box(cx - hw * 0.98, cx + hw * 0.98, 0.22, paw_h * 0.68, z_front + 0.22, z_back - 0.06, "paw_cream"))
+        cubes.append(_box(cx - hw * 0.80, cx + hw * 0.80, 0.26, paw_h * 0.88, z_front + 0.14, z_back, "paw_cream"))
+    else:
+        cubes.append(_box(cx - hw, cx + hw, 0.22, paw_h * 0.82, z_front + 0.14, z_back, "paw_cream"))
 
-    # 4 compact tight sprinter toes + blunt dark cheetah traction cleats
+    cubes.append(_box(
+        cx - hw * 0.82, cx + hw * 0.82, paw_h * 0.62, paw_h + 0.30, z_front + 0.54, z_back + 0.05,
+        "paw_cream", [20.0, 0.0, 0.0], [cx, paw_h * 0.86, z_ankle - 0.05],
+    ))
+
     toe_specs = (
         (-0.68,  0.08, 0.26,  6.0),
         (-0.23, -0.14, 0.30,  2.0),
@@ -143,183 +208,307 @@ def _build_cheetah_paw(cx, z_ankle, is_front, s_side):
     return cubes
 
 
-def build_head_and_neck():
-    """Build Compact Athletic 2-Bone Neck + Real-Cheetah Domed Heart-Shaped Head (v3!).
+def _build_ears(variant):
+    """Build variant-specific ears (v5 original + 3 upgraded sculpted circular/cupped ear styles!)."""
+    ear_bones = []
+    for s, tag in ((1, "l"), (-1, "r")):
+        if variant == "v5":
+            # Original saved v5: crisp upright corner voxel ears
+            ep = [s * 1.98, 19.12, -11.75]
+            cubes = [
+                _box(s * 1.46, s * 2.50, 19.04, 20.18, -12.16, -11.32, "ear_black"),
+                _box(s * 1.66, s * 2.30, 19.12, 19.98, -12.22, -11.84, "ear_inner"),
+            ]
+        elif variant == "opt_a":
+            # Style A · Crisp Rounded Cup-Ears: Minecraft-native rounded semicircular rim + warm concave concha!
+            ep = [s * 1.94, 19.00, -11.82]
+            rot_e = [-4.0, s * -6.0, s * 6.0]
+            cubes = [
+                # Main curved black ear cup back & side rims
+                _box(s * 1.42, s * 2.48, 18.90, 19.94, -12.10, -11.42, "ear_black", rot_e, ep),
+                # Rounded semicircular top dome rim (eliminates sharp square top corners!)
+                _box(s * 1.60, s * 2.30, 19.86, 20.24, -12.06, -11.46, "ear_black", rot_e, ep),
+                # Outer rounded side-lobe cushion
+                _box(s * 2.34, s * 2.58, 19.02, 19.76, -12.06, -11.48, "ear_black", rot_e, ep),
+                # Recessed warm creamy-white inner hollow (concha) framed by dark rim
+                _box(s * 1.60, s * 2.28, 19.04, 19.86, -12.18, -11.88, "ear_inner", rot_e, ep),
+                _box(s * 1.74, s * 2.16, 19.78, 20.06, -12.16, -11.90, "ear_inner", rot_e, ep),
+                # Delicate low cream-gold base ear-tuft sweeping cleanly into inner opening
+                _box(s * 1.50, s * 1.82, 18.96, 19.26, -12.22, -11.94, "throat_cream", rot_e, ep),
+            ]
+        elif variant == "opt_b":
+            # Style B · Real Cheetah Smooth Circular Semicircular Cups: wide, aerodynamic, true circular arch!
+            ep = [s * 1.98, 18.84, -11.78]
+            rot_e = [-5.0, s * -10.0, s * 13.0]
+            cubes = [
+                # Wide rounded outer black pinna base (wider than tall — authentic Acinonyx profile!)
+                _box(s * 1.44, s * 2.64, 18.74, 19.60, -12.04, -11.38, "ear_black", rot_e, ep),
+                # True circular 3-step arched rim (buttery smooth semicircular cheetah ear silhouette!)
+                _box(s * 1.56, s * 2.52, 19.50, 19.86, -12.02, -11.40, "ear_black", rot_e, ep),
+                _box(s * 1.72, s * 2.36, 19.78, 20.04, -12.00, -11.43, "ear_black", rot_e, ep),
+                _box(s * 1.90, s * 2.18, 19.98, 20.14, -11.98, -11.46, "ear_black", rot_e, ep),
+                # Smoothly rounded back dome cushion (looks genuinely circular from Back-Ear 3/4!)
+                _box(s * 1.62, s * 2.44, 18.92, 19.76, -11.42, -11.20, "ear_black", rot_e, ep),
+                # Warm recessed circular cream concha + soft feathered base tuft
+                _box(s * 1.64, s * 2.42, 18.88, 19.57, -12.12, -11.82, "ear_inner", rot_e, ep),
+                _box(s * 1.78, s * 2.28, 19.52, 19.82, -12.10, -11.84, "ear_inner", rot_e, ep),
+                _box(s * 1.56, s * 1.92, 18.84, 19.24, -12.18, -11.90, "throat_cream", rot_e, ep),
+            ]
+        else:
+            # Style C · Sculpted Expressive Hollow Big-Cat Cup-Ears: crisp contoured rim, Henry's-pocket base notch & deep concha!
+            ep = [s * 1.92, 18.94, -11.84]
+            rot_e = [-3.0, s * -8.0, s * 9.0]
+            cubes = [
+                # Sculpted dark outer shell
+                _box(s * 1.44, s * 2.46, 18.86, 19.96, -12.06, -11.36, "ear_black", rot_e, ep),
+                # Smooth rounded almond crest
+                _box(s * 1.60, s * 2.30, 19.88, 20.26, -12.03, -11.42, "ear_black", rot_e, ep),
+                _box(s * 1.76, s * 2.14, 20.18, 20.42, -12.00, -11.48, "ear_black", rot_e, ep),
+                # Rounded back dome cushion
+                _box(s * 1.64, s * 2.30, 19.04, 19.94, -11.40, -11.20, "ear_black", rot_e, ep),
+                # Outer lateral rim curving down into subtle lower base notch!
+                _box(s * 2.32, s * 2.58, 19.16, 19.86, -12.12, -11.46, "ear_black", rot_e, ep),
+                # Thin sculpted forward inner rim framing a true hollow concave ear cup!
+                _box(s * 1.38, s * 1.62, 19.00, 19.84, -12.22, -11.80, "ear_black", rot_e, ep),
+                # Warm recessed creamy inner concha + delicate feathered inner tuft
+                _box(s * 1.62, s * 2.32, 19.02, 19.90, -12.14, -11.84, "ear_inner", rot_e, ep),
+                _box(s * 1.74, s * 2.18, 19.84, 20.14, -12.12, -11.86, "ear_inner", rot_e, ep),
+                _box(s * 1.56, s * 1.88, 18.98, 19.34, -12.25, -11.96, "throat_cream", rot_e, ep),
+            ]
+        ear_bones.append({"name": f"ear_{tag}", "parent": "head", "pivot": ep, "cubes": cubes})
+    return ear_bones
 
-    Anatomical breakthroughs locked from real Acinonyx jubatus front & side references:
-      - ~26% shorter, tighter athletic neck poised cleanly over the shoulders (zero giraffe stretch!)
-      - High, softly domed golden cranium + heart-shaped cheeks tapering to a delicate shallow chin
-      - Smooth aerodynamic forehead slope — NO heavy protruding lion brow shelf!
-      - Higher-set, alert, serene golden-amber eyes w/ round big-cat pupils & crisp dark eyeliner
-      - Compact housecat-short tapered muzzle (~1.35 px past eye plane): warm golden-buff sides,
-        compact pale-cream lower whisker cushions, flush black nose w/ wide airflow nostrils
-      - Graceful curved '( )' black tear marks sweeping from inner eye corners around the whisker
-        pads cleanly into the black-edged outer mouth corners
-      - Small, rounded aerodynamic ears tucked wider/lower onto the dome sides so crown rises between them
-    """
+
+def build_head_and_neck(variant="v5"):
+    """Build Compact Athletic 2-Bone Neck + Approved v5 Head (or Rounded Stage 2 Variations A / B / C!)."""
     # ------------------------------------------------------------------
-    # 1. COMPACT ATHLETIC 2-BONE ASCENDING NECK (~26% shorter than v2!)
+    # 1. COMPACT ATHLETIC 2-BONE ASCENDING NECK
     # ------------------------------------------------------------------
-    p_n0 = [0.0, 13.10, -7.15]   # Root anchored smoothly inside upper chest
-    p_n1 = [0.0, 15.05, -9.15]   # Compact mid-neck flex joint
-    p_n2 = [0.0, 16.75, -10.95]  # Skull occiput junction poised tightly over shoulders!
+    p_n0 = [0.0, 13.10, -7.15]
+    p_n1 = [0.0, 15.05, -9.15]
+    p_n2 = [0.0, 16.75, -10.95]
 
     neck_base_cubes = []
-    _axis_seg(neck_base_cubes, p_n0, p_n1, 4.30, 3.72, "coat_neck",    pad0=1.20, pad1=0.90, y_off=0.05)
-    _axis_seg(neck_base_cubes, p_n0, p_n1, 3.28, 1.30, "coat_dorsal",  pad0=1.15, pad1=0.85, y_off=1.46)
-    _axis_seg(neck_base_cubes, p_n0, p_n1, 1.98, 0.76, "neck_scruff",  pad0=0.82, pad1=0.72, y_off=1.92)
-    _axis_seg(neck_base_cubes, p_n0, p_n1, 3.08, 1.06, "throat_cream", pad0=0.82, pad1=0.80, y_off=-1.14)
-
     neck_upper_cubes = []
-    _axis_seg(neck_upper_cubes, p_n1, p_n2, 3.78, 3.26, "coat_neck",    pad0=0.90, pad1=0.95, y_off=0.05)
-    _axis_seg(neck_upper_cubes, p_n1, p_n2, 2.80, 1.14, "coat_dorsal",  pad0=0.85, pad1=0.88, y_off=1.30)
-    _axis_seg(neck_upper_cubes, p_n1, p_n2, 1.66, 0.68, "neck_scruff",  pad0=0.70, pad1=0.55, y_off=1.70)
-    _axis_seg(neck_upper_cubes, p_n1, p_n2, 2.74, 1.10, "throat_cream", pad0=0.88, pad1=0.98, y_off=-1.24)
+    if variant == "v5":
+        _axis_seg(neck_base_cubes, p_n0, p_n1, 4.30, 3.72, "coat_neck",    pad0=1.20, pad1=0.90, y_off=0.05)
+        _axis_seg(neck_base_cubes, p_n0, p_n1, 3.28, 1.30, "coat_dorsal",  pad0=1.15, pad1=0.85, y_off=1.46)
+        _axis_seg(neck_base_cubes, p_n0, p_n1, 1.98, 0.76, "neck_scruff",  pad0=0.82, pad1=0.72, y_off=1.92)
+        _axis_seg(neck_base_cubes, p_n0, p_n1, 3.08, 1.06, "throat_cream", pad0=0.82, pad1=0.80, y_off=-1.14)
+
+        _axis_seg(neck_upper_cubes, p_n1, p_n2, 3.78, 3.26, "coat_neck",    pad0=0.90, pad1=0.95, y_off=0.05)
+        _axis_seg(neck_upper_cubes, p_n1, p_n2, 2.80, 1.14, "coat_dorsal",  pad0=0.85, pad1=0.88, y_off=1.30)
+        _axis_seg(neck_upper_cubes, p_n1, p_n2, 1.66, 0.68, "neck_scruff",  pad0=0.70, pad1=0.55, y_off=1.70)
+        _axis_seg(neck_upper_cubes, p_n1, p_n2, 2.74, 1.10, "throat_cream", pad0=0.88, pad1=0.98, y_off=-1.24)
+    else:
+        # Rounded / true cylindrical neck cross-sections (zero sharp side-top box corners!)
+        nseg = _oct_axis_seg if variant in ("opt_b", "opt_c") else _rounded_axis_seg
+        nseg(neck_base_cubes, p_n0, p_n1, 4.38, 3.84, "coat_neck", pad0=1.22, pad1=0.92, y_off=0.06)
+        _axis_seg(neck_base_cubes, p_n0, p_n1, 2.74, 1.08, "coat_dorsal",  pad0=1.12, pad1=0.86, y_off=1.52)
+        scruff_h = 0.96 if variant == "opt_c" else 0.64
+        scruff_y = 2.02 if variant == "opt_c" else 1.84
+        _axis_seg(neck_base_cubes, p_n0, p_n1, 1.62, scruff_h, "neck_scruff", pad0=0.90, pad1=0.74, y_off=scruff_y)
+        _axis_seg(neck_base_cubes, p_n0, p_n1, 2.78, 1.02, "throat_cream", pad0=0.84, pad1=0.82, y_off=-1.26)
+
+        nseg(neck_upper_cubes, p_n1, p_n2, 3.86, 3.36, "coat_neck", pad0=0.92, pad1=0.98, y_off=0.05)
+        _axis_seg(neck_upper_cubes, p_n1, p_n2, 2.38, 1.00, "coat_dorsal", pad0=0.84, pad1=0.86, y_off=1.32)
+        _axis_seg(neck_upper_cubes, p_n1, p_n2, 1.38, scruff_h * 0.84, "neck_scruff", pad0=0.72, pad1=0.52, y_off=1.74 if variant == "opt_c" else 1.62)
+        _axis_seg(neck_upper_cubes, p_n1, p_n2, 2.52, 1.00, "throat_cream", pad0=0.90, pad1=0.98, y_off=-1.28)
 
     # ------------------------------------------------------------------
-    # 2. CLEAN AI-FAITHFUL MINECRAFT-VOXEL CHEETAH HEAD (v4 Sculpt!)
-    #    Locked 1:1 to Image 1 Hero 3/4 + Image 2 Front/Side/Top views:
-    #      - Crisp, sleek flat-topped feline skull (no busy multi-tier dome!)
-    #      - Neat upright rounded-voxel ears flush on the upper outer corners
-    #      - Sleek horizontal 2:1 glowing amber predator eyes tucked under crisp straight brow
-    #      - Smooth gently-sloped ~1.95 px muzzle: golden bridge -> flush black trapezoid nose
-    #        -> crisp creamy-white upper lip -> neatly recessed creamy-white chin
-    #      - ONE razor-clean continuous flush black tear stripe from inner eye corner -> mouth corner
+    # 2. HEAD SCULPT (Exact v5 Tapered Snout & Fierce 2:1 Eyes + Variant Edge Rounding!)
     # ------------------------------------------------------------------
     head_piv = [0.0, 16.75, -10.95]
-    head_cubes = [
-        # A. Crisp, clean rectangular-feline cranium (4.96 px wide x 3.47 px tall x 3.45 px deep)
-        #    Clean flat Minecraft top plane (just ONE crisp top bevel — zero wedding-cake dome!)
-        _box(-2.48, 2.48, 15.65, 19.12, -13.75, -10.30, "face_gold"),
-        # Clean flat top cap (subtle 0.16 px crisp top bevel)
-        _box(-2.18, 2.18, 19.10, 19.28, -13.68, -10.45, "crown_gold"),
-        # Smooth occiput back plate joining upper neck cleanly
-        _box(-2.06, 2.06, 15.88, 18.92, -10.48,  -9.88, "face_gold"),
+    head_cubes = []
 
-        # B. Crisp Straight Forehead Brow Bar + Central Golden Nose Bridge (between horizontal amber eyes!)
-        #    Overhangs the eye plane by ~0.34 px to cast that iconic fierce predator brow shadow!
-        _box(-2.44, 2.44, 18.28, 19.10, -14.14, -13.54, "brow_gold"),
-        # Central golden nose-bridge column between the eyes (clean ~1.76 px bridge!)
-        _box(-0.88, 0.88, 17.34, 18.30, -14.12, -13.50, "face_bridge"),
+    if variant == "v5":
+        # Exact saved v5 skull blocks
+        head_cubes.extend([
+            _box(-2.48, 2.48, 15.65, 19.12, -13.75, -10.30, "face_gold"),
+            _box(-2.18, 2.18, 19.10, 19.28, -13.68, -10.45, "crown_gold"),
+            _box(-2.06, 2.06, 15.88, 18.92, -10.48,  -9.88, "face_gold"),
+            _box(-2.44, 2.44, 18.28, 19.10, -14.14, -13.54, "brow_gold"),
+            _box(-0.88, 0.88, 17.34, 18.30, -14.12, -13.50, "face_bridge"),
+            _box(-2.44, -1.16, 15.72, 17.38, -14.02, -13.50, "face_cheek_front"),
+            _box( 1.16,  2.44, 15.72, 17.38, -14.02, -13.50, "face_cheek_front"),
+        ])
+    elif variant == "opt_a":
+        # Option A · Soft Chamfered Voxel Skull: trims the sharp 90-deg crown, temple, cheek & back-of-head corners!
+        head_cubes.extend([
+            # Chamfered main skull core (slimmer top & bottom, full rounded width across mid-skull!)
+            _box(-2.48, 2.48, 16.06, 18.68, -13.56, -10.66, "face_gold"),
+            # Chamfered upper skull & soft bevel crown (no harsh sharp top-side right angles!)
+            _box(-2.18, 2.18, 18.62, 19.08, -13.72, -10.56, "crown_gold"),
+            _box(-1.82, 1.82, 19.04, 19.28, -13.52, -10.80, "crown_gold"),
+            # Tapered lower jaw-cheek sweep (softens sharp lower skull corners!)
+            _box(-2.18, 2.18, 15.66, 16.12, -13.52, -10.82, "face_cheek"),
+            # Rounded back occiput (eliminates sharp rear vertical box corners!)
+            _box(-2.08, 2.08, 16.02, 18.76, -10.72, -10.16, "face_gold"),
+            _box(-1.66, 1.66, 16.26, 18.54, -10.20,  -9.84, "face_gold"),
+            # Clean chamfered forehead brow bar (softened outer temple corners!)
+            _box(-2.22, 2.22, 18.28, 19.00, -14.14, -13.54, "brow_gold"),
+            _box(-2.42, 2.42, 18.32, 18.74, -13.98, -13.52, "brow_gold"),
+            # Central golden bridge
+            _box(-0.88, 0.88, 17.34, 18.30, -14.12, -13.50, "face_bridge"),
+            # Softly chamfered front cheeks flanking the tapered snout
+            _box(-2.28, -1.14, 15.96, 17.38, -14.00, -13.50, "face_cheek_front"),
+            _box( 1.14,  2.28, 15.96, 17.38, -14.00, -13.50, "face_cheek_front"),
+            _box(-2.04, -1.12, 15.70, 16.04, -13.92, -13.48, "face_cheek"),
+            _box( 1.12,  2.04, 15.70, 16.04, -13.92, -13.48, "face_cheek"),
+        ])
+    elif variant == "opt_b":
+        # Option B · True Circular / Cylindrical Cranium: flush 45-deg beveled skull, temples, cheeks & spherical occiput!
+        head_cubes.extend([
+            # Circular octagonal cranium core (wider mid-cheekbones, curved upper & lower faces!)
+            _box(-2.50, 2.50, 16.36, 18.28, -13.42, -10.82, "face_gold"),
+            _box(-1.90, 1.90, 15.80, 18.96, -13.66, -10.56, "face_gold"),
+            # Exact flush 45-deg crown-temple & lower-cheek circular chamfers (zero overhang, zero 90-deg corners!)
+            _chamfer_z(2.50, 18.94, 0.64, -13.56, -10.68, "face_gold",  +1, +1),
+            _chamfer_z(2.50, 18.94, 0.64, -13.56, -10.68, "face_gold",  -1, +1),
+            _chamfer_z(2.50, 15.80, 0.58, -13.48, -10.76, "face_cheek", +1, -1),
+            _chamfer_z(2.50, 15.80, 0.58, -13.48, -10.76, "face_cheek", -1, -1),
+            # Smoothly arched feline dome crown (gentle circular curve, matching gold tone!)
+            _box(-1.68, 1.68, 18.86, 19.20, -13.62, -10.72, "crown_gold"),
+            _box(-1.18, 1.18, 19.14, 19.36, -13.28, -11.08, "crown_gold"),
+            # Smoothly tapered lower cheek oval
+            _box(-1.78, 1.78, 15.62, 15.92, -13.52, -10.96, "face_cheek"),
+            # Fully rounded spherical occiput (zero sharp back corners from any angle!)
+            _box(-1.92, 1.92, 16.16, 18.64, -10.62, -10.08, "face_gold"),
+            _box(-1.44, 1.44, 16.44, 18.38, -10.12,  -9.74, "face_gold"),
+            # Smoothly curved forehead brow bevel (seamlessly blends into arched crown!)
+            _box(-2.06, 2.06, 18.28, 18.94, -14.10, -13.54, "brow_gold"),
+            _box(-2.34, 2.34, 18.32, 18.68, -13.94, -13.52, "brow_gold"),
+            # Central golden bridge
+            _box(-0.88, 0.88, 17.34, 18.30, -14.12, -13.50, "face_bridge"),
+            # Soft rounded cheek-front contours tapering inward toward mouth corners
+            _box(-2.22, -1.12, 16.08, 17.38, -13.98, -13.44, "face_cheek_front"),
+            _box( 1.12,  2.22, 16.08, 17.38, -13.98, -13.44, "face_cheek_front"),
+            _box(-1.88, -1.08, 15.70, 16.12, -13.90, -13.46, "face_cheek"),
+            _box( 1.08,  1.88, 15.70, 16.12, -13.90, -13.46, "face_cheek"),
+        ])
+    else:
+        # Option C · Athletic Hero Sculpt: flush 45-deg beveled skull + seamless aerodynamic cheekbone sweep!
+        head_cubes.extend([
+            # Sleek rounded cranium
+            _box(-2.46, 2.46, 16.28, 18.38, -13.54, -10.72, "face_gold"),
+            _box(-1.86, 1.86, 15.78, 18.98, -13.68, -10.56, "face_gold"),
+            _box(-1.54, 1.54, 18.92, 19.26, -13.42, -10.84, "crown_gold"),
+            # Exact flush 45-deg temple & lower-jawline bevels (zero overhang!)
+            _chamfer_z(2.46, 18.96, 0.60, -13.58, -10.70, "face_gold",  +1, +1),
+            _chamfer_z(2.46, 18.96, 0.60, -13.58, -10.70, "face_gold",  -1, +1),
+            _chamfer_z(2.46, 15.78, 0.54, -13.46, -10.80, "face_cheek", +1, -1),
+            _chamfer_z(2.46, 15.78, 0.54, -13.46, -10.80, "face_cheek", -1, -1),
+            _box(-1.82, 1.82, 15.66, 16.05, -13.50, -10.84, "face_cheek"),
+            # Rounded occiput
+            _box(-1.98, 1.98, 16.10, 18.68, -10.68, -10.12, "face_gold"),
+            _box(-1.52, 1.52, 16.36, 18.42, -10.16,  -9.78, "face_gold"),
+            # Crisp chamfered brow shelf
+            _box(-2.16, 2.16, 18.28, 18.96, -14.14, -13.54, "brow_gold"),
+            _box(-2.38, 2.38, 18.32, 18.70, -13.96, -13.52, "brow_gold"),
+            # Central golden bridge
+            _box(-0.88, 0.88, 17.34, 18.30, -14.12, -13.50, "face_bridge"),
+            # Tapered front cheeks
+            _box(-2.22, -1.14, 16.02, 17.38, -14.00, -13.44, "face_cheek_front"),
+            _box( 1.14,  2.22, 16.02, 17.38, -14.00, -13.44, "face_cheek_front"),
+            _box(-1.90, -1.10, 15.70, 16.08, -13.92, -13.46, "face_cheek"),
+            _box( 1.10,  1.90, 15.70, 16.08, -13.92, -13.46, "face_cheek"),
+        ])
 
-        # C. Clean Front Cheeks flanking the protruding muzzle (straight vertical voxel planes!)
-        _box(-2.44, -1.16, 15.72, 17.38, -14.02, -13.50, "face_cheek_front"),
-        _box( 1.16,  2.44, 15.72, 17.38, -14.02, -13.50, "face_cheek_front"),
+    # Shared APPROVED v5 2-Step Tapered Feline Snout (with subtle edge rounding on opt_a/b/c!)
+    snout_round = variant != "v5"
+    if snout_round:
+        head_cubes.extend([
+            # Smoothly beveled sloped golden nose bridge (narrower top crest softens sharp bridge edges!)
+            _box(-0.78, 0.78, 16.94, 17.88, -15.52, -13.96, "muzzle_bridge", [15.5, 0.0, 0.0], [0.0, 17.80, -14.06]),
+            _box(-0.56, 0.56, 17.42, 17.98, -15.42, -14.02, "muzzle_bridge", [15.5, 0.0, 0.0], [0.0, 17.82, -14.06]),
+            # Step 1 base muzzle golden sides (compact, hugged tightly by tear marks!)
+            _box(-1.08, 1.08, 16.36, 17.44, -14.84, -13.86, "face_gold"),
+            # Step 2 tapered front muzzle golden core (chamfered corners!)
+            _box(-0.84, 0.84, 16.46, 17.08, -15.46, -14.66, "face_gold"),
+            # Tight tapered creamy-white upper lip w/ subtly rounded front cheek-pads!
+            _box(-0.78, 0.78, 15.98, 16.48, -15.58, -14.68, "muzzle_white"),
+            _box(-0.88, 0.88, 16.02, 16.42, -15.48, -14.66, "muzzle_white"),
+            _box(-1.04, 1.04, 16.00, 16.36, -14.82, -13.92, "muzzle_white"),
+        ])
+    else:
+        head_cubes.extend([
+            _box(-0.82, 0.82, 16.92, 17.90, -15.52, -13.96, "muzzle_bridge", [15.5, 0.0, 0.0], [0.0, 17.82, -14.06]),
+            _box(-1.08, 1.08, 16.34, 17.46, -14.84, -13.86, "face_gold"),
+            _box(-0.84, 0.84, 16.46, 17.12, -15.50, -14.66, "face_gold"),
+            _box(-0.86, 0.86, 15.98, 16.48, -15.58, -14.68, "muzzle_white"),
+            _box(-1.04, 1.04, 16.00, 16.36, -14.82, -13.92, "muzzle_white"),
+        ])
 
-        # D. SLEEK 2-STEP TAPERED FELINE SNOUT (v5 Rethink — Exact AI Taper!)
-        #    Step 1 (Base muzzle): 2.16 px wide, kept compact right between the flush tear stripes!
-        #    Step 2 (Nose/lip tip): steps cleanly narrower to 1.68 px wide for a sleek feline point!
-        # Smooth continuous sloped golden nose bridge flowing from lower-mid eye level -> black nose!
-        _box(-0.82, 0.82, 16.92, 17.90, -15.52, -13.96, "muzzle_bridge", [15.5, 0.0, 0.0], [0.0, 17.82, -14.06]),
-        # Step 1 base muzzle golden sides (compact, hugged tightly by tear marks — zero bulky box ahead of them!)
-        _box(-1.08, 1.08, 16.34, 17.46, -14.84, -13.86, "face_gold"),
-        # Step 2 tapered front muzzle golden core (narrower 1.68 px!)
-        _box(-0.84, 0.84, 16.46, 17.12, -15.50, -14.66, "face_gold"),
-
-        # E. TIGHT, TAPERED CREAMY-WHITE UPPER LIP / WHISKER PADS & CRISP DARK MOUTH SEAM
-        #    Step 2 narrow front white upper lip (compact 0.50 px tall — zero thick blocky bumper!)
-        _box(-0.86, 0.86, 15.98, 16.48, -15.58, -14.68, "muzzle_white"),
-        # Step 1 side-back white lip taper meeting tear marks at outer mouth corners
-        _box(-1.04, 1.04, 16.00, 16.36, -14.82, -13.92, "muzzle_white"),
+    head_cubes.extend([
         # Crisp dark horizontal mouth crease (tapered to match both steps!)
-        _box(-0.82, 0.82, 15.88, 15.99, -15.52, -14.64, "mouth_lip"),
+        _box(-0.80, 0.80, 15.88, 15.99, -15.52, -14.64, "mouth_lip"),
         _box(-1.00, 1.00, 15.89, 16.01, -14.80, -13.90, "mouth_lip"),
-
-        # F. CRISP JET-BLACK TRAPEZOID NOSE PAD + CENTER PHILTRUM SPLIT + AIRFLOW NOSTRILS
+        # Crisp jet-black trapezoid nose pad + center philtrum split
         _box(-0.58, 0.58, 16.64, 16.96, -15.66, -15.34, "nose_black"),
         _box(-0.36, 0.36, 16.48, 16.68, -15.64, -15.38, "nose_black"),
-        # Crisp dark center philtrum split down through white upper lip (signature AI detail!)
         _box(-0.13, 0.13, 15.99, 16.52, -15.66, -15.40, "nose_black"),
-
-        # G. SEALED 3D NESTED MOUTH CAVITY & UPPER INCISORS (100% hidden when jaw closed!)
+        # Sealed 3D nested mouth cavity & upper incisors
         _box(-0.54, 0.54, 16.01, 16.22, -14.96, -13.10, "mouth_palate"),
-        _box(-0.50, 0.50, 15.66, 16.24, -13.30, -12.50, "mouth_throat"),
+        _box(-0.50, 0.50, 15.69, 16.24, -13.30, -12.50, "mouth_throat"),
         _box(-0.30, 0.30, 15.84, 15.96, -14.98, -14.82, "tooth_ivory"),
-    ]
+    ])
 
-    # Symmetric facial details: nostrils, RAZOR-CRISP tear marks hugging Step 1, sleek 2:1 amber eyes, canines
+    # Shared APPROVED fierce 2:1 amber eyes, flush black tear stripes, animated lids/pupils/brows & canines
     brow_bones = []
     eye_bones = []
     for s, tag in ((1, "l"), (-1, "r")):
-        # Subtle carved nostrils flanking nose septum
         head_cubes.append(_box(s * 0.16, s * 0.46, 16.50, 16.67, -15.61, -15.36, "nostril_pit"))
-
-        # ONE RAZOR-CLEAN FLUSH TEAR STRIPE HUGGING THE TAPERED MUZZLE BORDER!
-        # Drops cleanly from inner bottom corner of eye down the exact outer border of Step 1 -> mouth corner!
         head_cubes.append(_box(
             s * 0.90, s * 1.18, 15.86, 17.44, -14.48, -14.10, "tear_mark",
             [-12.0, 0.0, 0.0], [s * 1.04, 16.65, -14.29],
         ))
-
-        # SLEEK HORIZONTAL 2:1 PREDATOR AMBER EYE (Exact match to AI Hero 3/4 + Front!)
-        # Outer furry temple wall (keeps side view clean & fur-framed)
-        head_cubes.append(_box(s * 2.12, s * 2.46, 17.34, 18.30, -14.05, -13.48, "face_gold"))
-        # Crisp jet-black upper eyeliner bar directly beneath straight brow overhang
+        temple_x = 2.46 if variant == "v5" else 2.38
+        head_cubes.append(_box(s * 2.12, s * temple_x, 17.34, 18.31, -14.03, -13.48, "face_gold"))
         head_cubes.append(_box(s * 0.89, s * 2.13, 18.14, 18.28, -14.09, -13.66, "eye_liner"))
-        # Crisp dark lower eyeliner rim framing the sleek horizontal eye slit
         head_cubes.append(_box(s * 0.89, s * 2.13, 17.40, 17.52, -14.07, -13.68, "eye_liner"))
-        # Sharp dark outer eyeliner corner accent (gives that fierce feline almond wing!)
         head_cubes.append(_box(s * 1.98, s * 2.14, 17.50, 18.16, -14.04, -13.70, "eye_liner"))
-        # Deep orbital shadow + sleek horizontal glowing amber-gold iris (~1.10 x 0.64 px = ~1.8:1!)
         head_cubes.append(_box(s * 0.91, s * 2.00, 17.51, 18.15, -13.86, -13.56, "eye_socket"))
         head_cubes.append(_box(s * 0.93, s * 1.99, 17.52, 18.14, -14.01, -13.71, "eye_amber"))
 
-        # Articulated crisp dark pupil + tiny upper-outer pinpoint moisture glint
         pupil_piv = [s * 1.44, 17.83, -14.00]
         eye_bones.append({
-            "name": f"pupil_{tag}",
-            "parent": "head",
-            "pivot": pupil_piv,
+            "name": f"pupil_{tag}", "parent": "head", "pivot": pupil_piv,
             "cubes": [
                 _box(s * 1.24, s * 1.62, 17.56, 18.10, -14.04, -13.92, "eye_pupil"),
                 _box(s * 1.48, s * 1.66, 17.90, 18.08, -14.06, -13.96, "eye_glint"),
             ],
         })
-
-        # Flush position-driven upper eyelid (hidden inside straight brow at rest; drops -0.64 px to blink!)
         lid_piv = [s * 1.46, 18.24, -14.00]
         eye_bones.append({
-            "name": f"lid_{tag}",
-            "parent": "head",
-            "pivot": lid_piv,
-            "cubes": [
-                _box(s * 0.91, s * 2.11, 18.20, 18.58, -14.08, -13.86, "eye_lid"),
-            ],
+            "name": f"lid_{tag}", "parent": "head", "pivot": lid_piv,
+            "cubes": [_box(s * 0.91, s * 2.11, 18.20, 18.58, -14.08, -13.86, "eye_lid")],
         })
-
-        # Clean flush expressive brow bone (blends seamlessly with straight brow bar!)
         brow_piv = [s * 1.50, 18.56, -13.92]
+        bw_outer = 2.38 if variant == "v5" else 2.26
         brow_bones.append({
-            "name": f"brow_{tag}",
-            "parent": "head",
-            "pivot": brow_piv,
-            "cubes": [
-                _box(s * 0.90, s * 2.38, 18.30, 18.66, -14.16, -13.56, "brow_gold"),
-            ],
+            "name": f"brow_{tag}", "parent": "head", "pivot": brow_piv,
+            "cubes": [_box(s * 0.90, s * bw_outer, 18.30, 18.66, -14.16, -13.56, "brow_gold")],
         })
 
-        # Sealed upper canines (hidden cleanly inside closed tapered white jaw)
         fx, fz = s * 0.48, -14.84
         head_cubes.append(_box(fx - 0.08, fx + 0.08, 15.62, 15.95, fz - 0.08, fz + 0.08, "tooth_ivory",
                                [-4.0, 0.0, s * 2.0], [fx, 15.92, fz]))
         head_cubes.append(_box(s * 0.50, s * 0.62, 15.76, 15.96, -14.58, -13.78, "tooth_ivory"))
 
     # ------------------------------------------------------------------
-    # 3. DELICATE TAPERED CREAMY-WHITE CHIN & SEALED 3D LOWER JAW (v5 Taper!)
-    #    Narrows cleanly to 1.36 px at chin tip — zero wide stacked white bar!
+    # 3. DELICATE TAPERED CREAMY-WHITE CHIN & SEALED 3D LOWER JAW
     # ------------------------------------------------------------------
     jaw_piv = [0.0, 15.84, -13.10]
     jaw_cubes = [
-        # Narrow, delicate tapered chin tip tucked ~0.30 px behind front white upper lip!
         _box(-0.68, 0.68, 15.48, 15.90, -15.26, -14.06, "chin_white"),
-        # Mid-jaw taper bridging smoothly back under the mouth corners
         _box(-0.96, 0.96, 15.44, 15.88, -14.42, -13.06, "chin_white"),
-        # Smooth white throat connecting cleanly under cheeks into upper neck
         _box(-1.62, 1.62, 15.32, 15.82, -14.08, -10.80, "throat_cream"),
-        # Sealed inner mouth floor & lower incisors
         _box(-0.52, 0.52, 15.68, 15.80, -14.84, -13.12, "mouth_floor"),
         _box(-0.28, 0.28, 15.76, 15.88, -14.88, -14.74, "tooth_ivory"),
     ]
+    if snout_round:
+        # Soft rounded sub-chin bevel so chin bottom isn't a sharp flat slab from low angles
+        jaw_cubes.append(_box(-0.52, 0.52, 15.38, 15.52, -15.16, -14.08, "chin_white"))
     for s in (1, -1):
         lx, lz = s * 0.42, -14.76
         jaw_cubes.append(_box(lx - 0.07, lx + 0.07, 15.78, 16.06, lz - 0.07, lz + 0.07, "tooth_ivory",
@@ -331,25 +520,7 @@ def build_head_and_neck():
         _box(-0.26, 0.26, 15.70, 15.82, -14.88, -14.44, "tongue_pink", [6.0, 0.0, 0.0], [0.0, 15.76, -14.50]),
     ]
 
-    # ------------------------------------------------------------------
-    # 4. NEAT UPRIGHT CORNER VOXEL EARS (Exact match to AI Hero 3/4 + Front + Side!)
-    #    Perched cleanly on upper-outer skull corners — black outer/back rim + creamy-white inner!
-    # ------------------------------------------------------------------
-    ear_bones = []
-    for s, tag in ((1, "l"), (-1, "r")):
-        ep = [s * 1.98, 19.12, -11.75]
-        ear_bones.append({
-            "name": f"ear_{tag}",
-            "parent": "head",
-            "pivot": ep,
-            "cubes": [
-                # Crisp upright voxel ear back & dark rim (flush with outer skull edge X = +/-2.48!)
-                _box(s * 1.46, s * 2.50, 19.04, 20.18, -12.16, -11.32, "ear_black"),
-                # Clean warm creamy-white recessed inner ear facing forward!
-                _box(s * 1.66, s * 2.30, 19.12, 19.98, -12.22, -11.84, "ear_inner"),
-            ],
-        })
-
+    ear_bones = _build_ears(variant)
     carry_bone = {"name": "carry", "parent": "head", "pivot": [0.0, 15.76, -15.05], "cubes": []}
 
     return [
@@ -365,71 +536,137 @@ def build_head_and_neck():
     ]
 
 
-def build_bones():
-    """Build the full 39-bone Stage 1 v2 African Cheetah model (zero hunchback, silky neck, spring-spine!)."""
-    # ------------------------------------------------------------------
-    # A. MULTI-SEGMENT ATHLETIC SPRING-SPINE TORSO
-    #    Deep narrow greyhound chest -> continuous sweeping wasp-waist tuck -> smooth rounded croup!
-    # ------------------------------------------------------------------
+def build_bones(variant="v5"):
+    """Build the full 39-bone African Cheetah model for the requested variation (v5 / opt_a / opt_b / opt_c)."""
     waist_piv = [0.0, 13.55, 1.80]
-    waist_cubes = [
-        # Slender flexible lumbar spine core (deep overlap into chest & hips for gap-free hairpin flex!)
-        _box(-2.46, 2.46, 11.46, 14.92, -2.95, 5.75, "coat_flank"),
-        # Smooth gently arched dorsal loin ridge
-        _box(-2.06, 2.06, 14.69, 15.49, -2.85, 5.65, "coat_dorsal"),
-        _box(-1.38, 1.38, 15.27, 15.73, -2.65, 5.45, "coat_dorsal"),
-        # High tucked-up greyhound wasp belly (clean smooth rise from deep chest to groin — zero triangular snag!)
-        _box(-2.06, 2.06, 10.55, 11.75, -3.15, 1.35, "belly_cream", [12.0, 0.0, 0.0], [0.0, 11.20, -0.90]),
-        _box(-1.88, 1.88, 11.15, 12.15,  0.95, 5.55, "belly_cream", [5.0,  0.0, 0.0], [0.0, 11.65,  3.25]),
-    ]
-
     chest_piv = [0.0, 13.55, -2.20]
-    chest_cubes = [
-        # Deep, narrow athletic sprinter ribcage (huge lung volume, narrow sleek front = 6.12 px!)
-        _box(-3.06, 3.06, 10.15, 14.97, -8.55, -1.75, "coat_chest"),
-        # Deep keel sternum sweeping smoothly upward toward front brisket
-        _box(-2.48, 2.48,  9.25, 10.65, -8.25, -2.55, "belly_cream", [-6.0, 0.0, 0.0], [0.0, 9.95, -5.40]),
-        # Smooth upward transition bevel behind sternum (connects seamlessly to waist belly — zero hang-down corner!)
-        _box(-2.36, 2.36,  9.85, 11.05, -4.10, -1.55, "belly_cream", [14.0, 0.0, 0.0], [0.0, 10.45, -2.80]),
-        # Full rounded front chest prow & bright creamy brisket connecting cleanly into neck_base!
-        _box(-2.68, 2.68, 10.10, 14.65, -9.45, -7.75, "coat_chest"),
-        _box(-2.06, 2.06,  9.72, 13.92, -9.85, -8.35, "throat_cream", [-14.0, 0.0, 0.0], [0.0, 11.82, -9.10]),
-        # Smooth sleek withers/shoulder top (NO boxy AI hunchback — just subtle athletic rounding!)
-        _box(-2.52, 2.52, 14.74, 15.55, -8.65, -1.85, "coat_dorsal"),
-        _box(-1.66, 1.66, 15.33, 15.86, -8.45, -2.00, "coat_dorsal", [-2.0, 0.0, 0.0], [0.0, 15.59, -5.22]),
-    ]
-    # Tightly hugged athletic feline shoulder muscles (sleek contour, zero blocky stick-out!)
-    for s in (1, -1):
-        chest_cubes.append(_box(
-            s * 2.52, s * 3.16, 11.55, 14.85, -8.15, -5.45, "coat_shoulder",
-            [-8.0, 0.0, s * 2.0], [s * 2.84, 13.20, -6.80],
-        ))
-
-    hips_piv = [0.0, 13.65, 5.10]
-    hips_cubes = [
-        # Muscular sprint pelvis / hindquarters (smoothly rounding down into tail — ZERO spiky hip peak!)
-        _box(-2.82, 2.82, 11.35, 14.96, 4.45, 10.65, "coat_hips"),
-        # Smooth rounded croup top sloping gently downward toward tail root
-        _box(-2.36, 2.36, 14.68, 15.46, 4.55, 9.65, "coat_dorsal", [-4.0, 0.0, 0.0], [0.0, 15.08, 7.10]),
-        _box(-1.58, 1.58, 15.18, 15.66, 4.65, 8.95, "coat_dorsal", [-5.0, 0.0, 0.0], [0.0, 15.42, 6.80]),
-        # Smoothly tapered rear rump / ischium curve down to tail base
-        _box(-2.22, 2.22, 11.95, 14.78, 9.75, 12.25, "coat_hips", [-20.0, 0.0, 0.0], [0.0, 13.45, 11.00]),
-        _box(-1.54, 1.54, 13.95, 15.05, 8.85, 11.95, "coat_dorsal", [-24.0, 0.0, 0.0], [0.0, 14.52, 10.40]),
-        # Clean tucked rear groin belly
-        _box(-1.82, 1.82, 11.15, 11.85, 4.75, 8.95, "belly_cream", [-4.0, 0.0, 0.0], [0.0, 11.50, 6.85]),
-    ]
+    hips_piv  = [0.0, 13.65, 5.10]
 
     # ------------------------------------------------------------------
-    # B. HEAVY 6-BONE COUNTERBALANCE RUDDER TAIL (Bold, weighted cheetah silhouette!)
+    # A. MULTI-SEGMENT SPRING-SPINE TORSO (v5 Original vs Octagonal/Circular Rounded Variations!)
+    # ------------------------------------------------------------------
+    if variant == "v5":
+        waist_cubes = [
+            _box(-2.46, 2.46, 11.46, 14.92, -2.95, 5.75, "coat_flank"),
+            _box(-2.06, 2.06, 14.69, 15.49, -2.85, 5.65, "coat_dorsal"),
+            _box(-1.38, 1.38, 15.27, 15.73, -2.65, 5.45, "coat_dorsal"),
+            _box(-2.06, 2.06, 10.55, 11.75, -3.15, 1.35, "belly_cream", [12.0, 0.0, 0.0], [0.0, 11.20, -0.90]),
+            _box(-1.88, 1.88, 11.15, 12.15,  0.95, 5.55, "belly_cream", [5.0,  0.0, 0.0], [0.0, 11.65,  3.25]),
+        ]
+        chest_cubes = [
+            _box(-3.06, 3.06, 10.15, 14.97, -8.55, -1.75, "coat_chest"),
+            _box(-2.48, 2.48,  9.25, 10.65, -8.25, -2.55, "belly_cream", [-6.0, 0.0, 0.0], [0.0, 9.95, -5.40]),
+            _box(-2.36, 2.36,  9.85, 11.05, -4.10, -1.55, "belly_cream", [14.0, 0.0, 0.0], [0.0, 10.45, -2.80]),
+            _box(-2.68, 2.68, 10.10, 14.65, -9.45, -7.75, "coat_chest"),
+            _box(-2.06, 2.06,  9.72, 13.92, -9.85, -8.35, "throat_cream", [-14.0, 0.0, 0.0], [0.0, 11.82, -9.10]),
+            _box(-2.52, 2.52, 14.74, 15.55, -8.65, -1.85, "coat_dorsal"),
+            _box(-1.66, 1.66, 15.33, 15.86, -8.45, -2.00, "coat_dorsal", [-2.0, 0.0, 0.0], [0.0, 15.59, -5.22]),
+        ]
+        for s in (1, -1):
+            chest_cubes.append(_box(
+                s * 2.52, s * 3.16, 11.55, 14.85, -8.15, -5.45, "coat_shoulder",
+                [-8.0, 0.0, s * 2.0], [s * 2.84, 13.20, -6.80],
+            ))
+        hips_cubes = [
+            _box(-2.82, 2.82, 11.35, 14.96, 4.45, 10.65, "coat_hips"),
+            _box(-2.36, 2.36, 14.68, 15.46, 4.55, 9.65, "coat_dorsal", [-4.0, 0.0, 0.0], [0.0, 15.08, 7.10]),
+            _box(-1.58, 1.58, 15.18, 15.66, 4.65, 8.95, "coat_dorsal", [-5.0, 0.0, 0.0], [0.0, 15.42, 6.80]),
+            _box(-2.22, 2.22, 11.95, 14.78, 9.75, 12.25, "coat_hips", [-20.0, 0.0, 0.0], [0.0, 13.45, 11.00]),
+            _box(-1.54, 1.54, 13.95, 15.05, 8.85, 11.95, "coat_dorsal", [-24.0, 0.0, 0.0], [0.0, 14.52, 10.40]),
+            _box(-1.82, 1.82, 11.15, 11.85, 4.75, 8.95, "belly_cream", [-4.0, 0.0, 0.0], [0.0, 11.50, 6.85]),
+        ]
+    else:
+        # Rounded / circular-bevel athletic torso for opt_a (soft chamfer), opt_b (full round), opt_c (sculpted muscle!)
+        extra_round = variant in ("opt_b", "opt_c")
+
+        # WAIST: Octagonal / circular slim greyhound loin (NO sharp upper or lower side edges!)
+        waist_cubes = [
+            # Wide middle cylinder band
+            _box(-2.52, 2.52, 12.14, 14.22, -2.92, 5.72, "coat_flank"),
+            # Narrower full-height inner core (tucked in by 0.72 px on top/bottom for flush 45-deg chamfers!)
+            _box(-1.82, 1.82, 11.46, 14.92, -2.95, 5.75, "coat_flank"),
+            _box(-1.68, 1.68, 14.74, 15.44, -2.85, 5.65, "coat_dorsal"),
+            _box(-1.14, 1.14, 15.26, 15.72, -2.65, 5.45, "coat_dorsal"),
+            # Smoothly rounded tucked greyhound underbelly
+            _box(-1.74, 1.74, 10.60, 11.68, -3.15, 1.35, "belly_cream", [12.0, 0.0, 0.0], [0.0, 11.14, -0.90]),
+            _box(-1.60, 1.60, 11.18, 12.10,  0.95, 5.55, "belly_cream", [5.0,  0.0, 0.0], [0.0, 11.64,  3.25]),
+        ]
+        if extra_round:
+            waist_cubes.append(_box(-1.20, 1.20, 10.44, 11.02, -2.85, 1.15, "belly_cream", [12.0, 0.0, 0.0], [0.0, 10.74, -0.85]))
+            waist_cubes.append(_box(-1.12, 1.12, 11.00, 11.46,  1.05, 5.25, "belly_cream", [5.0,  0.0, 0.0], [0.0, 11.24,  3.15]))
+            # Exact flush 45-deg bevel strips rounding upper & lower waist barrel — ZERO overhang!
+            for s in (1, -1):
+                waist_cubes.append(_chamfer_z(2.52, 14.92, 0.70, -2.86, 5.64, "coat_flank", s, +1))
+                waist_cubes.append(_chamfer_z(2.52, 11.46, 0.68, -2.84, 5.62, "coat_flank", s, -1))
+        else:
+            # Soft Minecraft chamfer step for Option A
+            waist_cubes.append(_box(-2.18, 2.18, 11.62, 14.76, -2.90, 5.70, "coat_flank"))
+
+        # CHEST: Rounded deep greyhound ribcage + smooth front prow (eliminates boxy corner shelves!)
+        chest_cubes = [
+            # Full width mid-ribcage band
+            _box(-3.08, 3.08, 11.06, 14.08, -8.38, -1.92, "coat_chest"),
+            # Narrower full-height inner ribcage core (tucked 0.88 px from outer wall -> exact flush 45-deg bevels!)
+            _box(-2.22, 2.22, 10.14, 14.96, -8.56, -1.74, "coat_chest"),
+            # Smooth rounded withers spine cap
+            _box(-1.98, 1.98, 14.78, 15.50, -8.55, -1.86, "coat_dorsal"),
+            _box(-1.34, 1.34, 15.32, 15.84, -8.35, -2.02, "coat_dorsal", [-2.0, 0.0, 0.0], [0.0, 15.58, -5.18]),
+            # Smoothly rounded keel sternum & upward ribcage-to-waist taper
+            _box(-2.12, 2.12,  9.38, 10.62, -8.20, -2.55, "belly_cream", [-6.0, 0.0, 0.0], [0.0, 10.00, -5.38]),
+            _box(-1.52, 1.52,  9.14,  9.64, -7.85, -2.85, "belly_cream", [-6.0, 0.0, 0.0], [0.0,  9.40, -5.35]),
+            _box(-2.06, 2.06,  9.88, 11.02, -4.10, -1.55, "belly_cream", [14.0, 0.0, 0.0], [0.0, 10.45, -2.82]),
+            # Rounded front chest prow & tapered creamy brisket
+            _box(-2.38, 2.38, 10.46, 14.34, -9.38, -7.85, "coat_chest"),
+            _box(-1.82, 1.82,  9.80, 13.86, -9.80, -8.35, "throat_cream", [-14.0, 0.0, 0.0], [0.0, 11.83, -9.08]),
+        ]
+        if not extra_round:
+            # Soft stepped Minecraft chamfer for Option A
+            chest_cubes.append(_box(-2.68, 2.68, 10.42, 14.68, -8.46, -1.84, "coat_chest"))
+        if variant == "opt_c":
+            # Subtle sculpted nape-to-withers dorsal scruff flow (sleek, NEVER a hunch!)
+            chest_cubes.append(_box(-0.92, 0.92, 15.64, 16.06, -8.25, -4.65, "neck_scruff", [-4.0, 0.0, 0.0], [0.0, 15.85, -6.45]))
+        for s in (1, -1):
+            # Rounded athletic shoulder contour (soft bevel, zero blocky corner!)
+            chest_cubes.append(_box(
+                s * 2.54, s * 3.16, 11.68, 14.12, -8.05, -5.55, "coat_shoulder",
+                [-8.0, 0.0, s * 4.0], [s * 2.85, 12.90, -6.80],
+            ))
+            if extra_round:
+                # Exact flush 45-deg bevels rounding upper & lower chest barrel — ZERO poking corners!
+                chest_cubes.append(_chamfer_z(3.08, 14.96, 0.88, -8.32, -1.98, "coat_chest", s, +1))
+                chest_cubes.append(_chamfer_z(3.08, 10.14, 0.90, -8.22, -2.18, "coat_chest", s, -1))
+
+        # HIPS: Smooth rounded athletic croup & sculpted haunches (zero sharp rear box corners!)
+        hips_cubes = [
+            _box(-2.86, 2.86, 12.10, 14.18, 4.65, 10.25, "coat_hips"),
+            _box(-2.12, 2.12, 11.36, 14.95, 4.45, 10.60, "coat_hips"),
+            _box(-1.96, 1.96, 14.74, 15.42, 4.55,  9.65, "coat_dorsal", [-4.0, 0.0, 0.0], [0.0, 15.08, 7.10]),
+            _box(-1.30, 1.30, 15.20, 15.64, 4.65,  8.95, "coat_dorsal", [-5.0, 0.0, 0.0], [0.0, 15.42, 6.80]),
+            # Softly curved rear rump dome flowing smoothly into tail root
+            _box(-2.02, 2.02, 12.06, 14.66, 9.80, 12.18, "coat_hips",   [-20.0, 0.0, 0.0], [0.0, 13.38, 11.00]),
+            _box(-1.54, 1.54, 12.42, 14.26, 11.35, 12.52, "coat_hips",  [-26.0, 0.0, 0.0], [0.0, 13.35, 11.94]),
+            _box(-1.30, 1.30, 13.98, 15.02,  8.85, 11.90, "coat_dorsal", [-24.0, 0.0, 0.0], [0.0, 14.50, 10.38]),
+            _box(-1.62, 1.62, 11.16, 11.82,  4.75,  8.95, "belly_cream", [-4.0,  0.0, 0.0], [0.0, 11.50,  6.85]),
+        ]
+        if extra_round:
+            for s in (1, -1):
+                # Exact flush 45-deg croup & lower-hip bevels!
+                hips_cubes.append(_chamfer_z(2.86, 14.95, 0.76, 4.68, 10.18, "coat_hips", s, +1))
+                hips_cubes.append(_chamfer_z(2.86, 11.36, 0.74, 4.74, 9.95,  "coat_hips", s, -1))
+        else:
+            hips_cubes.append(_box(-2.50, 2.50, 11.64, 14.70, 4.55, 10.42, "coat_hips"))
+
+    # ------------------------------------------------------------------
+    # B. HEAVY 6-BONE COUNTERBALANCE RUDDER TAIL (Square in v5 -> Smooth Cylindrical Tube in opt_b/opt_c!)
     # ------------------------------------------------------------------
     tail_pts = [
-        [0.0, 13.85, 11.85],  # tail_1 root at rounded croup
-        [0.0, 11.55, 14.85],  # tail_2
-        [0.0,  8.65, 17.55],  # tail_3
-        [0.0,  6.05, 20.35],  # tail_4 (black/cream banding begins)
-        [0.0,  4.35, 23.35],  # tail_5 (thickened vertical rudder blade)
-        [0.0,  3.85, 26.45],  # tail_6 (gentle upward swoop)
-        [0.0,  4.55, 29.35],  # tail_6 tip (bright white tip!)
+        [0.0, 13.85, 11.85],
+        [0.0, 11.55, 14.85],
+        [0.0,  8.65, 17.55],
+        [0.0,  6.05, 20.35],
+        [0.0,  4.35, 23.35],
+        [0.0,  3.85, 26.45],
+        [0.0,  4.55, 29.35],
     ]
     tail_dims = [
         (2.22, 2.24, "tail_gold"),
@@ -439,6 +676,10 @@ def build_bones():
         (1.84, 2.04, "tail_ring_light"),
         (1.74, 1.94, "tail_tip_white"),
     ]
+    seg_fn = (
+        _oct_axis_seg if variant == "opt_b"
+        else (_rounded_axis_seg if variant == "opt_c" else _axis_seg)
+    )
     tail_bones = []
     for i in range(6):
         t_cubes = []
@@ -446,18 +687,18 @@ def build_bones():
         p0, p1 = tail_pts[i], tail_pts[i + 1]
         if i == 3:
             mid = [(p0[k] + p1[k]) * 0.5 for k in range(3)]
-            _axis_seg(t_cubes, p0, mid, w, h, "tail_ring_dark",  pad0=0.50, pad1=0.20)
-            _axis_seg(t_cubes, mid, p1, w * 0.98, h * 0.99, "tail_ring_light", pad0=0.18, pad1=0.48)
+            seg_fn(t_cubes, p0, mid, w, h, "tail_ring_dark",  pad0=0.50, pad1=0.20)
+            seg_fn(t_cubes, mid, p1, w * 0.98, h * 0.99, "tail_ring_light", pad0=0.18, pad1=0.48)
         elif i == 4:
             mid = [(p0[k] + p1[k]) * 0.5 for k in range(3)]
-            _axis_seg(t_cubes, p0, mid, w, h, "tail_ring_dark",  pad0=0.48, pad1=0.20)
-            _axis_seg(t_cubes, mid, p1, w * 0.98, h * 0.99, "tail_ring_light", pad0=0.18, pad1=0.48)
+            seg_fn(t_cubes, p0, mid, w, h, "tail_ring_dark",  pad0=0.48, pad1=0.20)
+            seg_fn(t_cubes, mid, p1, w * 0.98, h * 0.99, "tail_ring_light", pad0=0.18, pad1=0.48)
         elif i == 5:
             mid = [p0[k] + (p1[k] - p0[k]) * 0.36 for k in range(3)]
-            _axis_seg(t_cubes, p0, mid, w * 1.02, h * 1.02, "tail_ring_dark", pad0=0.46, pad1=0.18)
-            _axis_seg(t_cubes, mid, p1, w * 0.96, h * 0.96, "tail_tip_white", pad0=0.16, pad1=0.22)
+            seg_fn(t_cubes, p0, mid, w * 1.02, h * 1.02, "tail_ring_dark", pad0=0.46, pad1=0.18)
+            seg_fn(t_cubes, mid, p1, w * 0.96, h * 0.96, "tail_tip_white", pad0=0.16, pad1=0.22)
         else:
-            _axis_seg(t_cubes, p0, p1, w, h, part, pad0=0.50, pad1=0.50)
+            seg_fn(t_cubes, p0, p1, w, h, part, pad0=0.50, pad1=0.50)
         tail_bones.append({
             "name": f"tail_{i + 1}",
             "parent": "hips" if i == 0 else f"tail_{i}",
@@ -466,8 +707,14 @@ def build_bones():
         })
 
     # ------------------------------------------------------------------
-    # C. LONG ATHLETIC SPRINTER FORELIMBS (Poised forward stance, balanced taper!)
+    # C. LONG ATHLETIC SPRINTER FORELIMBS & HIND LEGS (Rounded Muscle Contours on Stage 2 variants!)
     # ------------------------------------------------------------------
+    paw_round = variant != "v5"
+    lseg = (
+        _oct_limb_seg if variant == "opt_b"
+        else (_rounded_limb_seg if variant == "opt_c" else _limb_seg)
+    )
+
     leg_bones = []
     for s, tag in ((1, "fl"), (-1, "fr")):
         cx = s * 2.26
@@ -476,25 +723,21 @@ def build_bones():
         wr_piv  = [cx - s * 0.08, 1.56, -6.92]
 
         u_cubes = []
-        _limb_seg(u_cubes, sh_piv, elb_piv, 2.12, 2.68, "leg_upper", pad0=0.78, pad1=0.58)
-        _limb_seg(u_cubes, sh_piv, elb_piv, 1.80, 2.02, "coat_shoulder", pad0=0.44, pad1=0.26, x_off=s * 0.18, z_off=0.26)
+        lseg(u_cubes, sh_piv, elb_piv, 2.12, 2.68, "leg_upper", pad0=0.78, pad1=0.58)
+        _limb_seg(u_cubes, sh_piv, elb_piv, 1.74, 1.98, "coat_shoulder", pad0=0.44, pad1=0.26, x_off=s * 0.18, z_off=0.26)
 
         l_cubes = []
         mid_f = [(elb_piv[k] + wr_piv[k]) * 0.5 for k in range(3)]
-        _limb_seg(l_cubes, elb_piv, mid_f, 1.82, 2.04, "leg_lower", pad0=0.60, pad1=0.38)
-        _limb_seg(l_cubes, mid_f,   wr_piv, 1.54, 1.66, "leg_cream", pad0=0.36, pad1=0.46)
+        lseg(l_cubes, elb_piv, mid_f, 1.82, 2.04, "leg_lower", pad0=0.60, pad1=0.38)
+        lseg(l_cubes, mid_f,   wr_piv, 1.54, 1.66, "leg_cream", pad0=0.36, pad1=0.46)
 
-        p_cubes = _build_cheetah_paw(wr_piv[0], wr_piv[2], is_front=True, s_side=s)
-
+        p_cubes = _build_cheetah_paw(wr_piv[0], wr_piv[2], is_front=True, s_side=s, rounded=paw_round)
         leg_bones.extend([
             {"name": f"leg_{tag}_1",   "parent": "chest",        "pivot": sh_piv,  "cubes": u_cubes},
             {"name": f"leg_{tag}_2",   "parent": f"leg_{tag}_1", "pivot": elb_piv, "cubes": l_cubes},
             {"name": f"leg_{tag}_paw", "parent": f"leg_{tag}_2", "pivot": wr_piv,  "cubes": p_cubes},
         ])
 
-    # ------------------------------------------------------------------
-    # D. SPRING-LOADED DIGITIGRADE HIND LEGS (4-joint S-curve!)
-    # ------------------------------------------------------------------
     for s, tag in ((1, "bl"), (-1, "br")):
         cx = s * 2.24
         hip_piv  = [cx, 13.05, 8.35]
@@ -503,18 +746,17 @@ def build_bones():
         ank_piv  = [cx - s * 0.08, 1.48, 9.65]
 
         t_cubes = []
-        _limb_seg(t_cubes, hip_piv, knee_piv, 2.34, 3.55, "leg_upper", pad0=0.84, pad1=0.60)
-        _limb_seg(t_cubes, hip_piv, knee_piv, 1.98, 2.60, "coat_hips", pad0=0.56, pad1=0.32, x_off=s * 0.20, z_off=0.45)
+        lseg(t_cubes, hip_piv, knee_piv, 2.34, 3.55, "leg_upper", pad0=0.84, pad1=0.60)
+        _limb_seg(t_cubes, hip_piv, knee_piv, 1.92, 2.55, "coat_hips", pad0=0.56, pad1=0.32, x_off=s * 0.20, z_off=0.45)
 
         g_cubes = []
-        _limb_seg(g_cubes, knee_piv, hock_piv, 1.82, 2.16, "leg_lower", pad0=0.60, pad1=0.54)
-        _limb_seg(g_cubes, knee_piv, hock_piv, 1.40, 1.46, "leg_lower", pad0=0.22, pad1=0.46, z_off=0.42)
+        lseg(g_cubes, knee_piv, hock_piv, 1.82, 2.16, "leg_lower", pad0=0.60, pad1=0.54)
+        _limb_seg(g_cubes, knee_piv, hock_piv, 1.38, 1.44, "leg_lower", pad0=0.22, pad1=0.46, z_off=0.42)
 
         m_cubes = []
-        _limb_seg(m_cubes, hock_piv, ank_piv, 1.50, 1.62, "leg_cream", pad0=0.50, pad1=0.46)
+        lseg(m_cubes, hock_piv, ank_piv, 1.50, 1.62, "leg_cream", pad0=0.50, pad1=0.46)
 
-        p_cubes = _build_cheetah_paw(ank_piv[0], ank_piv[2], is_front=False, s_side=s)
-
+        p_cubes = _build_cheetah_paw(ank_piv[0], ank_piv[2], is_front=False, s_side=s, rounded=paw_round)
         leg_bones.extend([
             {"name": f"leg_{tag}_1",   "parent": "hips",         "pivot": hip_piv,  "cubes": t_cubes},
             {"name": f"leg_{tag}_2",   "parent": f"leg_{tag}_1", "pivot": knee_piv, "cubes": g_cubes},
@@ -528,7 +770,7 @@ def build_bones():
         {"name": "waist", "parent": "body",  "pivot": waist_piv,          "cubes": waist_cubes},
         {"name": "chest", "parent": "waist", "pivot": chest_piv,          "cubes": chest_cubes},
         {"name": "hips",  "parent": "waist", "pivot": hips_piv,           "cubes": hips_cubes},
-        *build_head_and_neck(),
+        *build_head_and_neck(variant),
         *tail_bones,
         *leg_bones,
     ]
@@ -571,6 +813,13 @@ STAGE1_PALETTES = {
     },
 }
 
+VARIANT_META = {
+    "v5":    {"label": "Original v5 (Saved)", "tag": "Crisp Voxel Baseline", "note": "Saved Stage 1 v5 baseline — crisp rectangular Minecraft voxel planes & approved 2-step tapered snout."},
+    "opt_a": {"label": "Option A · Soft Chamfer", "tag": "Minecraft-Native Bevels + Cupped Ears", "note": "Softens sharp 90° skull, cheek, chest, waist & rump corners with clean stepped bevels + Style A Crisp Rounded Cup-Ears (most Minecraft-native)."},
+    "opt_b": {"label": "Option B · True Circular", "tag": "45° Octagonal Cylinders + Real Cheetah Ears", "note": "Full 45°-chamfered circular skull, torso, 8-sided cylindrical limbs & rudder tail + Style B Real Cheetah Low-Profile Semicircular Ears."},
+    "opt_c": {"label": "Option C · Athletic Hero", "tag": "45° Beveled Body + Scruff + Alert Hollow Cups", "note": "Sleek 45°-beveled cranium & athletic torso, subtle nape scruff flow, rounded limbs & Style C Sculpted Expressive Hollow Cup-Ears."},
+}
+
 
 def compute_bounds(bones):
     mn = [1e9, 1e9, 1e9]
@@ -595,7 +844,6 @@ def compute_bounds(bones):
                 rot_corners = []
                 for x, y, z in corners:
                     x, y, z = x - px, y - py, z - pz
-                    # Exact GeckoLib ZYX: Rx first, then Ry, then Rz
                     y, z = y * cx - z * sx_, y * sx_ + z * cx
                     x, z = x * cy + z * sy_, -x * sy_ + z * cy
                     x, y = x * cz - y * sz_, x * sz_ + y * cz
@@ -608,46 +856,45 @@ def compute_bounds(bones):
     return n_cubes, mn, mx
 
 
-def verify_stage1():
-    bones = build_bones()
-    n_cubes, mn, mx = compute_bounds(bones)
-    clashes = face_clashes(bones)
-    length_px = mx[2] - mn[2]
-    height_px = mx[1] - mn[1]
-    width_px  = mx[0] - mn[0]
-    print(f"African Cheetah Stage 1 v2 Check:")
-    print(f"  Bones:   {len(bones)}")
-    print(f"  Cubes:   {n_cubes} / 400 budget")
-    print(f"  Bounds:  X=[{mn[0]:.2f}, {mx[0]:.2f}] ({width_px:.2f} px = {width_px/16:.3f} b)")
-    print(f"           Y=[{mn[1]:.3f}, {mx[1]:.2f}] ({height_px:.2f} px = {height_px/16:.3f} b)")
-    print(f"           Z=[{mn[2]:.2f}, {mx[2]:.2f}] ({length_px:.2f} px = {length_px/16:.3f} b)")
-    print(f"  Clashes: {len(clashes)}")
-    if clashes:
-        for cl in clashes[:12]:
+def verify_all():
+    results = {}
+    for v in VARIANTS:
+        bones = build_bones(v)
+        n_cubes, mn, mx = compute_bounds(bones)
+        clashes = face_clashes(bones)
+        print(f"[{v:5s}] bones={len(bones)} cubes={n_cubes:3d}/400  "
+              f"size=({mx[2]-mn[2]:.2f} x {mx[1]-mn[1]:.2f} x {mx[0]-mn[0]:.2f} px = "
+              f"{(mx[2]-mn[2])/16:.2f} x {(mx[1]-mn[1])/16:.2f} x {(mx[0]-mn[0])/16:.2f} b)  "
+              f"minY={mn[1]:.3f}  clashes={len(clashes)}")
+        for cl in clashes[:8]:
             print("   CLASH:", cl)
-    return bones, n_cubes, mn, mx, clashes
+        results[v] = {
+            "meta": VARIANT_META[v],
+            "cube_count": n_cubes,
+            "bone_count": len(bones),
+            "clashes": len(clashes),
+            "bounds_px": {"min": mn, "max": mx},
+            "bones": bones,
+        }
+    return results
 
 
-def export_viewer_json(out_path):
-    bones, n_cubes, mn, mx, clashes = verify_stage1()
+def export_stage2_json(out_path):
+    results = verify_all()
     payload = {
-        "name": "African Cheetah (Stage 1 — Plain 3D Shape)",
+        "name": "African Cheetah (Stage 2 — Detail Sculpt Variations)",
         "scale": MODEL_SCALE,
-        "cube_count": n_cubes,
-        "bone_count": len(bones),
-        "clashes": len(clashes),
-        "bounds_px": {"min": mn, "max": mx},
         "palettes": STAGE1_PALETTES,
-        "bones": bones,
+        "variants": results,
     }
     Path(out_path).write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
-    print(f"  Wrote viewer JSON -> {out_path} ({Path(out_path).stat().st_size:,} bytes)")
+    print(f"Wrote Stage 2 multi-variant JSON -> {out_path} ({Path(out_path).stat().st_size:,} bytes)")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "viewer_json":
-        out = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "references" / "workshop" / "cheetah" / "stage1_data.json")
+    if len(sys.argv) > 1 and sys.argv[1] == "stage2_json":
+        out = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "references" / "workshop" / "cheetah" / "stage2_variants.json")
         Path(out).parent.mkdir(parents=True, exist_ok=True)
-        export_viewer_json(out)
+        export_stage2_json(out)
     else:
-        verify_stage1()
+        verify_all()
