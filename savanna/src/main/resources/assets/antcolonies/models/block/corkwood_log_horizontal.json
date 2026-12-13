@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "antcolonies:block/corkwood_log_top",
+    "side": "antcolonies:block/corkwood_bark"
+  }
+}

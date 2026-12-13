@@ -1,0 +1,33 @@
+{
+  "plant": "savanna_aloe",
+  "approved_option": "Option A · Blue-Teal & Coral Torch",
+  "wall_hugger_form": 4,
+  "pollinator_tag": "antcolonies:nectar_flowers",
+  "flowering_stages": [
+    "flowering"
+  ],
+  "placement": {
+    "substrate": [
+      "antcolonies:steppe_grit",
+      "antcolonies:pebble_grit",
+      "antcolonies:bedrock_pavement"
+    ],
+    "clump_size": [
+      2,
+      4
+    ],
+    "flowering_per_clump": [
+      0,
+      1
+    ],
+    "prefer_sunlit_rock_lips": true
+  },
+  "physics": {
+    "family": "tall_stalk",
+    "max_tilt_deg": 10,
+    "stiffness": 26,
+    "damping": 0.86,
+    "breeze_deg": 1.5,
+    "shed_particle": "aloe_pollen"
+  }
+}

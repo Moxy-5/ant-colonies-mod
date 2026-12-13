@@ -1,0 +1,150 @@
+{
+  "biome": "antcolonies:rocky_steppe",
+  "engine_note": "Direct drop-in Lump(x, y, z, rx, ry, rz, square, undercut) + sink specs for worldgen/BoulderShape.java (exact same 8-subcell half-block octant & CAP=6 + solid underground savanna_stone rule as DOME, BALANCING, WHALEBACK).",
+  "new_kinds": {
+    "PAVEMENT_SHELF": {
+      "sink": 0.54,
+      "description": "Broad low sun-basking granite apron (~6x5x1.1b) flowing smoothly off bedrock_pavement.",
+      "lumps": [
+        {
+          "x": 0,
+          "y": 1.15,
+          "z": 0,
+          "rx": 3.1,
+          "ry": 1.2,
+          "rz": 2.35,
+          "square": 2.45,
+          "undercut": false
+        },
+        {
+          "x": -1.8,
+          "y": 0.85,
+          "z": 0.9,
+          "rx": 1.5,
+          "ry": 0.9,
+          "rz": 1.25,
+          "square": 2.3,
+          "undercut": false
+        },
+        {
+          "x": 2,
+          "y": 0.8,
+          "z": -0.7,
+          "rx": 1.35,
+          "ry": 0.82,
+          "rz": 1.15,
+          "square": 2.25,
+          "undercut": false
+        }
+      ]
+    },
+    "SPLIT_CREVICE": {
+      "sink": 0.44,
+      "description": "Twin fractured granite halves (~5x4x2.1b) separated by a 1-1.5b shaded cleft for Sansevieria.",
+      "lumps": [
+        {
+          "x": -1.6,
+          "y": 1.85,
+          "z": -0.15,
+          "rx": 1.35,
+          "ry": 1.85,
+          "rz": 1.75,
+          "square": 2.35,
+          "undercut": true
+        },
+        {
+          "x": 1.55,
+          "y": 1.6,
+          "z": 0.2,
+          "rx": 1.25,
+          "ry": 1.55,
+          "rz": 1.6,
+          "square": 2.3,
+          "undercut": true
+        }
+      ]
+    },
+    "SUN_LEDGE": {
+      "sink": 0.4,
+      "description": "Asymmetric tiered outcrop (~5x4x2.6b) with sunny top slab and cool undercut shadow.",
+      "lumps": [
+        {
+          "x": -0.5,
+          "y": 1.45,
+          "z": 0,
+          "rx": 2.15,
+          "ry": 1.45,
+          "rz": 1.7,
+          "square": 2.35,
+          "undercut": true
+        },
+        {
+          "x": 0.6,
+          "y": 2.65,
+          "z": -0.15,
+          "rx": 1.65,
+          "ry": 1.05,
+          "rz": 1.35,
+          "square": 2.45,
+          "undercut": true
+        },
+        {
+          "x": -2.1,
+          "y": 0.95,
+          "z": 0.45,
+          "rx": 1.1,
+          "ry": 0.95,
+          "rz": 1.05,
+          "square": 2.25,
+          "undercut": false
+        }
+      ]
+    },
+    "TOR_STACK": {
+      "sink": 0.36,
+      "description": "Compact 3-tier weathered granite mini-tor (~5x4x3.8b, well below parked giant Kopjes).",
+      "lumps": [
+        {
+          "x": 0,
+          "y": 1.45,
+          "z": 0,
+          "rx": 2.25,
+          "ry": 1.45,
+          "rz": 1.95,
+          "square": 2.35,
+          "undercut": true
+        },
+        {
+          "x": -0.25,
+          "y": 2.85,
+          "z": 0.1,
+          "rx": 1.65,
+          "ry": 1.05,
+          "rz": 1.45,
+          "square": 2.3,
+          "undercut": true
+        },
+        {
+          "x": 0.15,
+          "y": 4,
+          "z": -0.1,
+          "rx": 1.15,
+          "ry": 0.8,
+          "rz": 1,
+          "square": 2.2,
+          "undercut": true
+        },
+        {
+          "x": 1.85,
+          "y": 0.95,
+          "z": 0.85,
+          "rx": 1.05,
+          "ry": 0.95,
+          "rz": 0.95,
+          "square": 2.25,
+          "undercut": true
+        }
+      ]
+    }
+  }
+}

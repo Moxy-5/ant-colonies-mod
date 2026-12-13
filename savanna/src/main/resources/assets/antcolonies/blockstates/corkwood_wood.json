@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ancient=false": {
+      "model": "antcolonies:block/corkwood_wood"
+    },
+    "ancient=true": {
+      "model": "antcolonies:block/corkwood_wood_ancient"
+    }
+  }
+}

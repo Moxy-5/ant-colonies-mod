@@ -1,0 +1,661 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/savanna_aloe_leaf"
+  },
+  "children": {
+    "leaf_0": {
+      "render_type": "minecraft:cutout_mipped",
+      "textures": {
+        "leaf": "antcolonies:block/savanna_aloe_leaf",
+        "particle": "antcolonies:block/savanna_aloe_leaf"
+      },
+      "elements": [
+        {
+          "from": [
+            8.08,
+            0.2,
+            7.73
+          ],
+          "to": [
+            9.09,
+            2.17,
+            8.27
+          ],
+          "rotation": {
+            "origin": [
+              8.59,
+              0.2,
+              8
+            ],
+            "axis": "z",
+            "angle": -22.5
+          },
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "north": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "east": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "west": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            8.29,
+            1.86,
+            7.83
+          ],
+          "to": [
+            8.89,
+            3.38,
+            8.17
+          ],
+          "rotation": {
+            "origin": [
+              8.59,
+              0.2,
+              8
+            ],
+            "axis": "z",
+            "angle": 0
+          },
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "north": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "east": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "west": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "leaf_1": {
+      "render_type": "minecraft:cutout_mipped",
+      "textures": {
+        "leaf": "antcolonies:block/savanna_aloe_leaf",
+        "particle": "antcolonies:block/savanna_aloe_leaf"
+      },
+      "elements": [
+        {
+          "from": [
+            7.5,
+            0.2,
+            8.32
+          ],
+          "to": [
+            8.5,
+            2.17,
+            8.86
+          ],
+          "rotation": {
+            "origin": [
+              8,
+              0.2,
+              8.59
+            ],
+            "axis": "x",
+            "angle": 22.5
+          },
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "north": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "east": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "west": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            7.7,
+            1.86,
+            8.41
+          ],
+          "to": [
+            8.3,
+            3.38,
+            8.76
+          ],
+          "rotation": {
+            "origin": [
+              8,
+              0.2,
+              8.59
+            ],
+            "axis": "x",
+            "angle": 0
+          },
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "north": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "east": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "west": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "leaf_2": {
+      "render_type": "minecraft:cutout_mipped",
+      "textures": {
+        "leaf": "antcolonies:block/savanna_aloe_leaf",
+        "particle": "antcolonies:block/savanna_aloe_leaf"
+      },
+      "elements": [
+        {
+          "from": [
+            6.91,
+            0.2,
+            7.73
+          ],
+          "to": [
+            7.92,
+            2.17,
+            8.27
+          ],
+          "rotation": {
+            "origin": [
+              7.41,
+              0.2,
+              8
+            ],
+            "axis": "z",
+            "angle": 22.5
+          },
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "north": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "east": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "west": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            7.11,
+            1.86,
+            7.83
+          ],
+          "to": [
+            7.71,
+            3.38,
+            8.17
+          ],
+          "rotation": {
+            "origin": [
+              7.41,
+              0.2,
+              8
+            ],
+            "axis": "z",
+            "angle": 0
+          },
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "north": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "east": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "west": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "leaf_3": {
+      "render_type": "minecraft:cutout_mipped",
+      "textures": {
+        "leaf": "antcolonies:block/savanna_aloe_leaf",
+        "particle": "antcolonies:block/savanna_aloe_leaf"
+      },
+      "elements": [
+        {
+          "from": [
+            7.5,
+            0.2,
+            7.14
+          ],
+          "to": [
+            8.5,
+            2.17,
+            7.69
+          ],
+          "rotation": {
+            "origin": [
+              8,
+              0.2,
+              7.41
+            ],
+            "axis": "x",
+            "angle": -22.5
+          },
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "north": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "east": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "west": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            7.7,
+            1.86,
+            7.24
+          ],
+          "to": [
+            8.3,
+            3.38,
+            7.59
+          ],
+          "rotation": {
+            "origin": [
+              8,
+              0.2,
+              7.41
+            ],
+            "axis": "x",
+            "angle": 0
+          },
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "north": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "east": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "west": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

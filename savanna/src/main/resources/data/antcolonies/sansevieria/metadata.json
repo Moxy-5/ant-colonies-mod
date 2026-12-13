@@ -1,0 +1,23 @@
+{
+  "plant": "sansevieria",
+  "wall_hugger_form": 4,
+  "placement": {
+    "substrate": [
+      "antcolonies:steppe_grit",
+      "antcolonies:pebble_grit"
+    ],
+    "clump_size": [
+      1,
+      3
+    ],
+    "prefer_shaded_boulder_side_and_crevices": true
+  },
+  "physics": {
+    "family": "tall_stalk",
+    "max_tilt_deg": 8.5,
+    "stiffness": 30,
+    "damping": 0.88,
+    "breeze_deg": 1,
+    "shed_particle": "none"
+  }
+}

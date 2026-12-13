@@ -2,7 +2,7 @@
 
 - **Owner:** User · **Visual Studio:** Neon (`neon/studio`) · **Worldgen & Java:** Claude · **Termites 2.0:** Astra (`codex/astra-colonies`)
 - **Date:** 2026-12-13
-- **Status:** Living master plan (**Biomes #1 Golden Grass Plains [incl. Shepherd's Tree] & #2 Deadwood Flats 100% exported on `neon/studio`**; Biomes #3 & #4 planned below).
+- **Status:** Living master plan (**Biomes #1 Golden Grass Plains [incl. Shepherd's Tree], #2 Deadwood Flats & #3 Rocky Boulder Steppe [incl. Drylands Impala Lily Remake] 100% exported on `neon/studio`**; Biome #4 Red-Earth Thornveld next!).
 - **Coordination Note:** Evolves the earlier single-biome `antcolonies:dry_savanna` trial in `docs/plans/dry-savanna.md` and `docs/projects/termites-2/Drylands.md` into **4 distinct, real-life African dryland biomes** (all tagged `#minecraft:is_savanna` so existing savanna spawns, pans, mounds, and river corridors keep working). **Large Kopjes remain parked** until their dedicated wildlife & behaviors (rock hyrax, klipspringer, rock agama, leopard, rock fig) are planned.
 
 ---
@@ -32,8 +32,22 @@
 |---|---|---|---|---|---|
 | **1** | **Golden Grass Plains** (`antcolonies:dry_savanna`) | Serengeti / Maasai Mara red-oat grass plains | **Warm Honey-Bronze** golden-brown turf (`#B98B42`), sweeping 4-plane golden grass seas (`~68%`) + winding open lanes & ochre/red openings | Sparse **Camel Thorns**, rare **Baobabs**, tall evergreen **Shepherd's Trees** (`9.5–11.8 b` ivory bark + cool `>=3b` shade oases + stark `~10.2 b` sun-bleached alabaster dead snags!) | **EXPORTED & HANDED OFF** (`6e215a5f` ground/grass + Shepherd's Tree pack, `docs/handoff/drylands_redesign.md` & `docs/handoff/shepherds_tree.md`) |
 | **2** | **Bleached Deadwood & Boulder Flats** (`antcolonies:deadwood_flats`) | Savuti Marsh / Chobe deadwood plains & Etosha dry flats | Wide `85–92%` empty **Sun-Baked Buff Hardpan** (`#C6A77A`), soft rotated cracked clay, warm dust drifts & rare pale dried seasonal pans w/ baked tracks | **Bone-Silver Bleached Leadwood** skeletons, hollowed stumps, **B1 Sunken Boulders**, **Cape Buffalo Bone Carcasses** & bull skulls, midday **Dust Devils** | **EXPORTED & HANDED OFF** (`bccaa17b`, `docs/handoff/deadwood_flats_biome.md`) |
-| **3** | **Rocky Boulder Steppe** (`antcolonies:rocky_steppe`) | Samburu / Tsavo / Matobo rocky outcrop country (low-to-mid boulder fields — *giant Kopjes parked*) | Pale gritty **Weathered Stone-Earth** (`#A8967B`), exposed flat **Bedrock Pavements**, warm ochre gravel rims & wind-swept pebble shelves | Dense **B1 Sunken Boulders** (domes, split crevices, low outcrops), leaning peeling-bark **Corkwood** (*Commiphora*), glowing orange **Aloe** torches in sun, stiff striped **Sansevieria** in rock shade | **PLANNED** (detailed below) |
+| **3** | **Rocky Boulder Steppe** (`antcolonies:rocky_steppe`) | Samburu / Tsavo / Ruaha / Matobo rocky outcrop country (low-to-mid boulder fields — *giant Kopjes parked*) | Sun-warmed **Steppe Grit** (`#AE926B`), flush weathered **Bedrock Pavements** (`#9E9384`), `pebble_grit` & warm ochre margins (zero cold grey blotches!) | Dense **B1 Sunken Boulders** (3 existing + 4 new steppe `BoulderShape` formations), leaning peeling-bark **Corkwood** (*Commiphora*), glowing orange **Aloe** torches in sun, stiff striped **Sansevieria** in rock shade, sparse **Silver Bushman Grass**, **Drylands Impala Lily**, rare solitary **Baobab** | **EXPORTED & HANDED OFF** (`docs/handoff/rocky_steppe_biome.md`, `tools/rocky_steppe_export.js`) |
 | **4** | **Red-Earth Thornveld** (`antcolonies:red_thornveld`) | Kalahari red-sand bushveld, Tsavo red earth & northern Kruger Mopane country | Rich **Warm Terracotta Red Earth** (`#A04E31`) & **Worn Ochre Margins** (`#A5713B`) with broken golden turf pockets & open walkable lanes between thickets | Multi-stem **Copper Mopane** stands (`3–7` mixed heights, olive→russet→copper), tangled **Black Thorn** thickets (`2–5` offset shrubs w/ walkable gaps), **Sickle Bush** (pink-yellow lanterns), **Raisin Bush** & **Impala Lilies** | **PLANNED** (detailed below) |
+
+---
+
+## Existing Giant Tree Placement Matrix (Approved 2026-12-13 — For Claude's `TreeLands` / Worldgen)
+
+| Biome | Umbrella Thorn | Camel Thorn | Baobab |
+|---|---|---|---|
+| **River & Floodplain** | No *(Sycamore Figs & Doum Palms only)* | No | No |
+| **Savanna Woodland** | **Primary home** (main canopy) | No / very rare on dry rises | No *(too dense/shaded)* |
+| **Open Woodland** *(fade)* | **Common → thinning out** | **Fading in** | Very rare |
+| **#1 Golden Grass Plains** | Edge fade & **near pans only** | **Hero sparse giant** | **Rare horizon landmark** |
+| **#2 Deadwood & Boulder Flats** | **No** | **No** *(outer intro rim / rare dead snag only)* | **No** *(or ultra-rare rim sentinel)* |
+| **#3 Rocky Boulder Steppe** | **No** | **No** *(deep-taproot soil mismatch + preserves boulder/Corkwood scale)* | **Yes — rare ancient sentinel** *(shallow rock-gripping roots)* |
+| **#4 Red-Earth Thornveld** | **No** | **Yes — scattered singles over scrub** *(Kalahari authentic)* | **Yes — rare solitary giant** *(with clear red-earth apron)* |
 
 ---
 
@@ -43,23 +57,23 @@
 - **Experience:** Walking out of the Golden Plains or Deadwood Flats onto rising, sun-warmed stony ground where ancient granite lies just beneath the dust. Boulders and low bedrock shelves break up the horizon, creating sunny rock ledges and cool shaded pockets where specialized desert-savanna plants cling to life.
 - **Sky & Fog:** Crisp bright dry sky (`#64A8F2`), pale dusty-stone horizon haze (`#EAE0CE`).
 - **40-Block Intro Zone:**
-  - `0–12 b`: Golden turf thins; `pebble_grit` & `stony_earth` fingers creep in; first `savanna_cobbles` scatters appear.
-  - `12–26 b`: Flat `savanna_stone` bedrock patches peek flush through the ground; small half-sunken B1 boulders & first unflowered **Aloe** rosettes appear on sunny stone lips.
-  - `26–40 b`: Full **B1 Sunken Boulder** clusters (sunk 25%–50% into solid underground stone), leaning **Corkwood** trees, glowing orange **Aloe torches**, and shaded **Sansevieria** fans.
+  - `0–12 b`: Golden turf thins; `pebble_grit` & sun-warmed `steppe_grit` fingers creep in; first `savanna_cobbles` scatters appear.
+  - `12–26 b`: Flush `bedrock_pavement` shelves peek cleanly through the ground; small half-sunken B1 boulders & first unflowered **Aloe** rosettes appear on sunny stone lips.
+  - `26–40 b`: Full **B1 Sunken Boulder** clusters (`1.0–4.5 b` tall, sunk 25%–50% into solid underground `savanna_stone`), leaning **Corkwood** trees, glowing orange **Aloe torches**, shaded **Sansevieria** fans, sparse **Silver Bushman Grass**, and rare solitary **Baobabs**.
 
-### Asset Checklist (To Build in Neon Studio)
-1. **Ground & Rock Blocks:**
-   - Reuses our approved **B1 Sunken Savanna Stone Kit** (`savanna_stone`, `savanna_stone_slab`, `savanna_stone_shell`, `savanna_cobbles`) — zero duplicated stone systems!
-   - New ground accent: **`bedrock_pavement`** (flush weathered stone-and-grit ground block that makes low whalesback pavements blend seamlessly into `stony_earth` & `pebble_grit` via ragged fringes).
-   - `2–3` new B1 boulder formations sized for steppe (low broad **Sunken Whalesback Pavements**, **Split Crevice Pairs**, and **Sun-Ledge Outcrops** — keeping height modest `1.5–4.5 b`; giant `10–28 b` Kopjes stay parked!).
-2. **Hero Tree — Corkwood (*Commiphora*, `3–5 b` tall, `3–6 b` crown):**
-   - Swollen, strongly leaning warm-bronze/coppery-tan trunk with **papery peeling bark** (painted crisply into bark texture so it never looks like a sapling Shepherd's Tree!).
-   - Blunt crooked forks (`6`-connected all-around bark) with sparse little olive leaf tufts at the branch tips (bare limbs in dry season, fresh olive tufts after rain).
-   - Full Acacia-V2-style growth & dead/fallen stages.
-3. **Hero Plants (`PLANT-MAKER-ENGINE.md` craft, `neoforge:composite`, 5 forms incl. Wall-Hugger):**
-   - **Savanna Aloe (`0.5–0.9 b` rosette, `1.5–2.0 b` orange-red flower torch):** Chunky blue-green triangular leaves with amber toothed edges; clumps of `2–4` on sunny stone lips, with usually only `1` flowering torch per clump (plus dark spent stalk stage).
-   - **Sansevieria / Mother-in-Law's Tongue (`0.5–1.0 b`):** Tight stiff upright fans of dark emerald blades with pale horizontal tiger bands; grows in `1–3` fans strictly on the **shaded side** of boulders & shrubs.
-   - **Sparse Silver Bushman Grass drifts** tucked into gravelly pockets between boulders.
+### Asset Checklist (To Build in Neon Studio — 3 Interactive Passes)
+1. **Ground & Rock Formations (Pass 1 — APPROVED Option A · Sun-Warmed Granite, 2026-12-13):**
+   - Reuses our approved **B1 Sunken Savanna Stone Kit** (`savanna_stone`, `savanna_boulder`, `savanna_cobbles`) and `pebble_grit` — zero duplicated stone systems!
+   - **2 new ground blocks (Option A locked):** **`bedrock_pavement`** (`#9E9384` flush weathered granite slab w/ hairline sand-filled seams + subtle orange/sage rock lichen variant) and **`steppe_grit`** (`#AE926B` sun-warmed sandstone/granite gravel earth, diggable in `#minecraft:dirt`, plus ragged `ground_fringe_steppe_*` fringes).
+   - **4 new `BoulderShape.java`-ready B1 formations (approved):** `PAVEMENT_SHELF`, `SPLIT_CREVICE`, `SUN_LEDGE`, `TOR_STACK` (all `1.0–4.0 b` tall, sunk 25–50% into solid underground `savanna_stone`).
+2. **Hero Tree — Corkwood (*Commiphora*, `3.5–5.5 b` tall, `3.5–6.0 b` crown — Pass 2 APPROVED Option A · Copper & Olive Peel, 2026-12-13):**
+   - Swollen, strongly leaning warm coppery-bronze trunk (`#B87846` outer, `#E3C396` papery peel curls) revealing subtle **photosynthetic sage-olive inner bark** (`#7A844B`), built on strict 6-connected `0.25 b` Acacia-V2 limbs (`acacia_limb` loader, continuous all-around bark — zero pith holes!).
+   - Sparse airy olive-sage tip leaf fans (`rains` / `drying` / `dry-season bare`) + weathered bleached-bronze **Dead Snag** & fallen termite-food branches across all 6 stages (`sapling`, `young`, `form_a`, `form_b`, `ancient`, `dead_snag`).
+3. **Hero Plants (`PLANT-MAKER-ENGINE.md` craft, `neoforge:composite`, 5 forms incl. Wall-Hugger — Pass 3 APPROVED Option A, 2026-12-13):**
+   - **Savanna Aloe (Option A · Blue-Teal & Coral Torch, `0.5–0.9 b` rosette, `1.6–1.9 b` blazing coral-orange torch):** Sculpted 3D blue-teal leaves with amber toothed edges across 6 stages × 5 forms incl. Flush Wall-Hugger (`#antcolonies:nectar_flowers`).
+   - **Sansevieria (`0.5–1.0 b`):** Tight stiff upright tiger-banded emerald blade fans across `sprout`, `young` & 5 grown forms incl. Flush Wall-Hugger strictly on shaded boulder flanks & inside `SPLIT_CREVICE` gaps.
+   - **Silver Bushman Grass (`0.7–1.2 b` tall + short broken form):** Row-Free 4-Plane Star silvery-cream plumes tucked sparsely into gravelly grit pockets.
+   - **Impala Lily Drylands Remake (Option A · Silver-Taupe Caudex & Arid Sage — DONE & VERIFIED):** Remade in `tools/savanna_lilies.py` (`OVERALL LEGALITY + ZERO-CLIP CHECK: PASS`) with a sleek 2-tier swollen silver-taupe bottle caudex & sun-baked arid sage foliage replacing the old woodland emerald look!
 
 ---
 
@@ -101,7 +115,7 @@
 - **Build Sequence:**
   1. **Biome #1 Ground & Grass** — **DONE** (`6e215a5f`).
   2. **Biome #2 Bleached Deadwood & Boulder Flats** — **DONE** (`bccaa17b`).
-  3. **Shepherd's Tree (completes Biome #1)** — **IN PROGRESS NOW**.
-  4. **Biome #3 Rocky Boulder Steppe** — Next (Corkwood, Aloe, Sansevieria, Bedrock Pavement).
-  5. **Biome #4 Red-Earth Thornveld** — Final dryland biome (Mopane, Black Thorn, Sickle Bush, optional Devil's Claw & Tsamma).
+  3. **Shepherd's Tree (completes Biome #1)** — **DONE** (exported on `neon/studio`, `docs/handoff/shepherds_tree.md`).
+  4. **Biome #3 Rocky Boulder Steppe (+ Drylands Impala Lily Remake)** — **DONE** (exported & verified on `neon/studio`, `docs/handoff/rocky_steppe_biome.md`).
+  5. **Biome #4 Red-Earth Thornveld** — **NEXT UP!** (Mopane, Black Thorn, Sickle Bush, optional Devil's Claw & Tsamma).
   6. **Woodland Broadleaf Trees (Marula, Jackalberry, Leadwood)** & **Kopjes (with rock wildlife)** — Follow-up milestones!

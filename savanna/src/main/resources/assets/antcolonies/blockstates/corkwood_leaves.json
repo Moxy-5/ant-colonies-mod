@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "variant=normal": {
+      "model": "antcolonies:block/corkwood_leaves"
+    },
+    "variant=drying": {
+      "model": "antcolonies:block/corkwood_leaves_drying"
+    },
+    "variant=shade": {
+      "model": "antcolonies:block/corkwood_leaves_shade"
+    },
+    "variant=scorched": {
+      "model": "antcolonies:block/corkwood_leaves_scorched"
+    }
+  }
+}

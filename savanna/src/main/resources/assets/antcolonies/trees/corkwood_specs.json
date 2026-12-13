@@ -1,0 +1,98 @@
+{
+  "species": "corkwood",
+  "scientific_name": "Commiphora africana / Commiphora mollis",
+  "approved_option": "Option A · Copper & Olive Peel (2026-12-13)",
+  "primary_biome": "antcolonies:rocky_steppe",
+  "architecture": {
+    "limb_loader": "antcolonies:acacia_limb",
+    "six_connected_quarter_voxels": true,
+    "all_around_continuous_bark": true,
+    "dry_season_deciduous": true,
+    "photosynthetic_olive_inner_bark": true
+  },
+  "stages": {
+    "sapling": {
+      "height_blocks": [
+        1.1,
+        1.4
+      ],
+      "block": "antcolonies:corkwood_seedling"
+    },
+    "young": {
+      "height_blocks": [
+        2.6,
+        3.1
+      ],
+      "crown_width_blocks": [
+        2.4,
+        3.2
+      ],
+      "fork_y": 1.45
+    },
+    "mature_form_a": {
+      "name": "Twisted Swollen Fork",
+      "weight": 0.55,
+      "height_blocks": [
+        4.4,
+        5
+      ],
+      "crown_width_blocks": [
+        4.5,
+        5.5
+      ],
+      "fork_y": [
+        1.7,
+        2
+      ],
+      "primary_limbs": 4
+    },
+    "mature_form_b": {
+      "name": "Wind-Leaning Rock-Clinger",
+      "weight": 0.45,
+      "height_blocks": [
+        3.8,
+        4.4
+      ],
+      "crown_width_blocks": [
+        4.8,
+        5.8
+      ],
+      "lean_deg": [
+        32,
+        40
+      ],
+      "primary_limbs": 3
+    },
+    "ancient": {
+      "name": "Ancient Gnarled Corkwood",
+      "height_blocks": [
+        5.2,
+        5.8
+      ],
+      "crown_width_blocks": [
+        5.8,
+        6.6
+      ],
+      "trunk_base_width": 1.25,
+      "flared_roots": 4
+    },
+    "dead_snag": {
+      "name": "Bleached Bronze-Silver Dead Snag",
+      "height_blocks": [
+        4,
+        4.6
+      ],
+      "ground_scatter": {
+        "block": "antcolonies:corkwood_fallen_branch",
+        "count": [
+          2,
+          3
+        ],
+        "radius_blocks": [
+          1.2,
+          3
+        ]
+      }
+    }
+  }
+}
