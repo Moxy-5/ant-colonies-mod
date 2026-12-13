@@ -9,6 +9,7 @@ import com.antcolonies.savanna.worldgen.BoulderShape;
 import com.antcolonies.savanna.worldgen.DeadGroves;
 import com.antcolonies.savanna.worldgen.DriedPan;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
+import com.antcolonies.savanna.worldgen.DustDriftFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -37,7 +38,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * ({@link DryGroundFeature#lay}, {@link GrassFieldsFeature#lay}) on the grass blocks round the runner, as in the driest
  * land: to look at them without a new world, for the film and for measuring. {@code land bare <chunks>}: the ground
  * alone. {@code land flats <chunks>} (5 at least: smaller ones would be all edge): the deadwood flats, bare pan in the middle,
- * the gold grass coming in over their own 40 blocks, then 2 chunks of gold plain round them. The old savanna tufts come
+ * the gold grass coming in over their own 40 blocks, then 2 chunks of gold plain round them, with their boulders and the dust
+ * piles behind those. The old savanna tufts come
  * off first each time. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
  * land makes them. {@code land leadwood [sentinel|stag|trunk]}: a dead leadwood 8 blocks in front of the runner, in the tree
@@ -47,6 +49,11 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public class DryLandCommands {
+    /** What new land lays, in its order. */
+    private enum Step {
+        GROUND, BOULDERS, DUST, GRASS
+    }
+
     /** How many blocks inside the flats a spot lies. */
     private interface Into {
         double at(int x, int z);
@@ -101,9 +108,20 @@ public class DryLandCommands {
             return 0;
         }
         DeadGroves.put(level, tree);
+        dustRound(level, tree.foot(), tree.reach());
         source.sendSuccess(() -> Component.literal("A dead leadwood (" + f.name().toLowerCase(Locale.ROOT) + ", number " + seed + ") at "
                 + tree.foot().toShortString() + "."), true);
         return 1;
+    }
+
+    /** The dust behind something just put down, if it stands on the flats' ground. */
+    private static void dustRound(ServerLevel level, BlockPos at, double far) {
+        int reach = Mth.ceil(far);
+        for (int cx = at.getX() - reach >> 4; cx <= at.getX() + reach >> 4; cx++) {
+            for (int cz = at.getZ() - reach >> 4; cz <= at.getZ() + reach >> 4; cz++) {
+                DustDriftFeature.lay(level, cx << 4, cz << 4);
+            }
+        }
     }
 
     /** A dried pan in front of the runner, its nearer edge a few blocks off. */
@@ -136,6 +154,7 @@ public class DryLandCommands {
         var trees = DeadGroves.plan(random, at.getX(), at.getZ(), Math.cos(way), Math.sin(way),
                 DeadGroves.FEWEST + random.nextInt(DeadGroves.MOST - DeadGroves.FEWEST + 1), DeadGroves.here(level, at));
         trees.forEach(t -> DeadGroves.put(level, t));
+        trees.forEach(t -> dustRound(level, t.foot(), t.reach()));
         long lying = trees.stream().filter(t -> t.pick().stage() == TreeStage.FALLEN).count();
         String said = "Grove number " + seed + ": " + trees.size() + " dead trees, " + lying + " of them down.";
         SavannaMod.LOGGER.info("[dry land] {} Round {}: {}", said, at.toShortString(), trees.stream()
@@ -155,12 +174,13 @@ public class DryLandCommands {
             return 0;
         }
         int set = BoulderFeature.lay(level, shape, at);
+        dustRound(level, at, shape.reach());
         source.sendSuccess(() -> Component.literal("A boulder of " + set + " blocks at " + at.toShortString() + "."), true);
         return set;
     }
 
     private static int lay(CommandSourceStack source, int chunks, boolean grass) {
-        return lay(source, chunks, grass, (x, z) -> 0);
+        return lay(source, chunks, grass, false, (x, z) -> 0);
     }
 
     /** The flats' border runs round the runner, {@link #MARGIN} blocks inside the laid square, its corners rounded. */
@@ -168,7 +188,7 @@ public class DryLandCommands {
         BlockPos at = BlockPos.containing(source.getPosition());
         int mx = (at.getX() & ~15) + 8, mz = (at.getZ() & ~15) + 8;
         double half = 8 + 16 * chunks - MARGIN;
-        return lay(source, chunks, true, (x, z) -> half - Math.pow(Math.pow(Math.abs(x - mx), 4) + Math.pow(Math.abs(z - mz), 4), 0.25));
+        return lay(source, chunks, true, true, (x, z) -> half - Math.pow(Math.pow(Math.abs(x - mx), 4) + Math.pow(Math.abs(z - mz), 4), 0.25));
     }
 
     /** Plain gold grass left round the flats the command lays, in blocks: enough to walk from it into the fade. */
@@ -187,21 +207,32 @@ public class DryLandCommands {
         }
     }
 
-    private static int lay(CommandSourceStack source, int chunks, boolean grass, Into intoFlats) {
+    /** {@code flats}: with the flats' boulders and dust piles, as new land has them (where they stand already from before, no more). */
+    private static int lay(CommandSourceStack source, int chunks, boolean grass, boolean flats, Into intoFlats) {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
-        int cx = at.getX() >> 4, cz = at.getZ() >> 4, ground = 0, plants = 0;
-        for (int dx = -chunks; dx <= chunks; dx++) {
-            for (int dz = -chunks; dz <= chunks; dz++) {
-                int x0 = (cx + dx) << 4, z0 = (cz + dz) << 4;
-                Drylands.Corners driest = Drylands.Corners.all(1), into = new Drylands.Corners(intoFlats.at(x0, z0), intoFlats.at(x0 + 16, z0),
-                        intoFlats.at(x0, z0 + 16), intoFlats.at(x0 + 16, z0 + 16));
-                clearTufts(level, x0, z0);
-                ground += DryGroundFeature.lay(level, x0, z0, level.getSeed(), driest, into, true);
-                plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), driest, into, true) : 0;
+        int ground = 0, plants = 0, boulders = 0, dust = 0;
+        Drylands.Corners driest = Drylands.Corners.all(1);
+        for (Step step : Step.values()) { // each over all the land before the next: dust lies over a chunk's edge from its rock
+            for (int cx = (at.getX() >> 4) - chunks; cx <= (at.getX() >> 4) + chunks; cx++) {
+                for (int cz = (at.getZ() >> 4) - chunks; cz <= (at.getZ() >> 4) + chunks; cz++) {
+                    int x0 = cx << 4, z0 = cz << 4;
+                    Drylands.Corners into = new Drylands.Corners(intoFlats.at(x0, z0), intoFlats.at(x0 + 16, z0),
+                            intoFlats.at(x0, z0 + 16), intoFlats.at(x0 + 16, z0 + 16));
+                    switch (step) {
+                        case GROUND -> {
+                            clearTufts(level, x0, z0);
+                            ground += DryGroundFeature.lay(level, x0, z0, level.getSeed(), driest, into, true);
+                        }
+                        case BOULDERS -> boulders += flats && into.at(8, 8) > 0 && BoulderFeature.byCommand(level, cx, cz, into.at(8, 8)) ? 1 : 0;
+                        case DUST -> dust += flats ? DustDriftFeature.lay(level, x0, z0) : 0;
+                        case GRASS -> plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), driest, into, true) : 0;
+                    }
+                }
             }
         }
-        String said = ground + " blocks of dry ground and " + plants + " grass tufts laid over " + (2 * chunks + 1) * (2 * chunks + 1) + " chunks.";
+        String said = ground + " blocks of dry ground" + (flats ? ", " + boulders + " boulders, " + dust + " blocks of piled dust" : "") + " and " + plants
+                + " grass tufts laid over " + (2 * chunks + 1) * (2 * chunks + 1) + " chunks.";
         SavannaMod.LOGGER.info("[dry land] {} Round {}", said, at.toShortString());
         source.sendSuccess(() -> Component.literal(said), true);
         return ground + plants;

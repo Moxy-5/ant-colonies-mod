@@ -11,6 +11,7 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.bone.CarcassBlock;
+import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.ground.PanTracksBlock;
 import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.block.stone.BoulderBlock;
@@ -25,6 +26,8 @@ import com.antcolonies.savanna.worldgen.DriedPan;
 import com.antcolonies.savanna.worldgen.DryGround;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
+import com.antcolonies.savanna.worldgen.DustDriftFeature;
+import com.antcolonies.savanna.worldgen.DustDrifts;
 import com.antcolonies.savanna.worldgen.GrassFields;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
 
@@ -517,6 +520,9 @@ public class DryGroundTests {
             helper.assertTrue(ground.contains("antcolonies:bones") == land.equals("antcolonies:deadwood_flats"), "old bones in " + land + ": " + ground);
             helper.assertTrue(!ground.contains("antcolonies:bones") || ground.indexOf("antcolonies:bones") > ground.indexOf("antcolonies:dry_ground")
                     && ground.indexOf("antcolonies:bones") < ground.indexOf("antcolonies:boulders"), "the bones are not laid between the ground and the boulders: " + ground);
+            helper.assertTrue(ground.contains("antcolonies:dust_drifts") == land.equals("antcolonies:deadwood_flats"), "dust piles in " + land + ": " + ground);
+            helper.assertTrue(!ground.contains("antcolonies:dust_drifts") || ground.indexOf("antcolonies:dust_drifts") > ground.indexOf("antcolonies:boulders"),
+                    "the dust is laid before the boulders it lies behind: " + ground);
         }
         helper.succeed();
     }
@@ -630,6 +636,118 @@ public class DryGroundTests {
         level.setBlock(free, straw(), 3);
         helper.assertTrue(!BonesFeature.put(level, free.getX(), free.getZ(), BonesFeature.Piece.SKULL, Direction.NORTH), "a skull on the gold grass");
         helper.assertTrue(bare > 150, "a pan of " + bare + " blocks");
+        helper.succeed();
+    }
+
+    /**
+     * The deadwood flats' still dust (the drylands' wind, part 1) on 3 by 3 chunks made one after the other, each with its ground,
+     * its boulder and its dust, asking only of the land round it that is made: in two very different orders the same blocks come
+     * out, every pile where the one rule puts it on the finished land, at the seams too: behind the boulders, a lying trunk
+     * and a step of the ground, on the flats' bare ground only, none windward, most of the ground open. The last grass keeps
+     * off it. A pile is no ground: the ground finder looks through it, an ant and an impala walk through it as if it
+     * were not there. It piles up in the hand's way to four layers, gives as many pieces, and goes when its ground is dug.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void dustLiesBehindTheRocksWhicheverChunkIsFirst(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos a = helper.absolutePos(new BlockPos(0, GRASS, 0)), b = helper.absolutePos(new BlockPos(63, GRASS, 63));
+        int x0 = (Math.min(a.getX(), b.getX()) + 15) & ~15, z0 = (Math.min(a.getZ(), b.getZ()) + 15) & ~15, y = a.getY();
+        Drylands.Corners deep = Drylands.Corners.all(64), dry = Drylands.Corners.all(1);
+        // a boulder in every second chunk, its dust over the chunk's western edge; each chunk's own
+        int[][] rocks = {{0, 0, 4, 8}, {1, 1, 4, 5}, {2, 0, 5, 12}, {2, 2, 4, 12}, {0, 2, 12, 4}};
+        int[][][] orders = {{{0, 0}, {1, 0}, {2, 0}, {0, 1}, {1, 1}, {2, 1}, {0, 2}, {1, 2}, {2, 2}}, {{2, 2}, {1, 1}, {0, 2}, {2, 0}, {0, 0}, {1, 2}, {2, 1}, {1, 0}, {0, 1}}};
+        java.util.Map<BlockPos, BlockState> first = new java.util.HashMap<>();
+        for (int[][] order : orders) {
+            WarthogBurrowTests.deepField(helper, 0, 0, 63, 63, 4);
+            for (int z = z0; z < z0 + 48; z++) { // the last 9 blocks east a block higher
+                for (int x = x0 + 39; x < x0 + 48; x++) {
+                    level.setBlock(new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), 2);
+                    level.setBlock(new BlockPos(x, y + 1, z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                }
+            }
+            for (int z = z0 + 26; z < z0 + 33; z++) { // a trunk lying across two chunks (laid before any ground, as the dead trees are)
+                level.setBlock(new BlockPos(x0 + 16, y + 1, z), com.antcolonies.savanna.registry.LeadwoodBlocks.LIMB.get().defaultBlockState(), 2);
+            }
+            for (int[] o : order) {
+                int cx = x0 + 16 * o[0], cz = z0 + 16 * o[1];
+                var view = NewLandView.of(level, cx - 16, cz - 16);
+                DryGroundFeature.lay(view, cx, cz, level.getSeed(), dry, deep, true);
+                for (int[] rock : rocks) {
+                    if (rock[0] == o[0] && rock[1] == o[1]) {
+                        BoulderShape shape = new BoulderShape(BoulderShape.Kind.DOME, 0, false, 1, BoulderShape.Kind.DOME.sink);
+                        BlockPos at = BoulderFeature.fits(view, shape, cx + rock[2], cz + rock[3], (x, z) -> true, true);
+                        helper.assertTrue(at != null, "no boulder fits into chunk " + o[0] + " " + o[1]);
+                        BoulderFeature.lay(view, shape, at);
+                    }
+                }
+                DustDriftFeature.lay(view, cx, cz);
+                GrassFieldsFeature.lay(view, cx, cz, level.getSeed(), dry, Drylands.Corners.all(30), true); // (grass enough to get in the way)
+            }
+            for (BlockPos p : BlockPos.betweenClosed(x0, y, z0, x0 + 47, y + 2, z0 + 47)) {
+                BlockState now = level.getBlockState(p), was = first.putIfAbsent(p.immutable(), now);
+                boolean grass = now.is(SavannaBlocks.DRY_GRASS.get()) || was != null && was.is(SavannaBlocks.DRY_GRASS.get());
+                helper.assertTrue(was == null || now == was || grass && DustDriftBlock.layers(now) == DustDriftBlock.layers(was),
+                        "made in another order " + was + " is " + now + " at " + p.subtract(new BlockPos(x0, y, z0)).toShortString());
+            }
+        }
+        DustDrifts.Land land = (x, h, z) -> {
+            BlockState s = level.getBlockState(new BlockPos(x, h, z));
+            return s.getBlock() instanceof BoulderBlock || s.getBlock() instanceof com.antcolonies.savanna.block.CubeWoodBlock ? DustDrifts.Stops.ROCK
+                    : s.is(BlockTags.DIRT) ? DustDrifts.Stops.GROUND : DustDrifts.Stops.NOTHING;
+        };
+        int dust = 0, bare = 0, overEdge = 0, byTrunk = 0, byStep = 0;
+        BlockPos deepest = null;
+        for (int x = x0; x < x0 + 44; x++) { // (the last columns lie behind land that was not made here)
+            for (int z = z0 + 1; z < z0 + 47; z++) {
+                int top = x < x0 + 39 ? y + 1 : y + 2;
+                BlockPos p = new BlockPos(x, top, z);
+                BlockState over = level.getBlockState(p);
+                int layers = DustDriftBlock.layers(over), want = over.canBeReplaced() || over.isAir() ? DustDrifts.layers(level.getSeed(), x, top, z, land) : 0;
+                String where = " at " + (x - x0) + ", " + (z - z0);
+                helper.assertTrue(GroundBlocks.onFlats(level.getBlockState(p.below())) || layers == 0, "dust on " + level.getBlockState(p.below()) + where);
+                helper.assertTrue(layers == want || !GroundBlocks.onFlats(level.getBlockState(p.below())), "the rule lays " + want + " layers, there are " + layers + " (" + over + ")" + where);
+                bare += over.isAir() ? 1 : 0;
+                if (layers == 0) {
+                    continue;
+                }
+                dust++;
+                overEdge += (x & 15) >= 13 && (z - z0 < 16 && x < x0 + 32 || z - z0 >= 16) ? 1 : 0;
+                byTrunk += x < x0 + 16 && x >= x0 + 13 && z >= z0 + 26 && z < z0 + 33 ? 1 : 0;
+                byStep += x >= x0 + 36 ? 1 : 0;
+                deepest = layers == 4 ? p : deepest;
+            }
+        }
+        helper.assertTrue(dust >= 60 && bare > 1500 && overEdge >= 8 && byTrunk >= 10 && byStep >= 5 && deepest != null, dust + " blocks with dust and " + bare + " open, "
+                + overEdge + " of it over an edge from its rock, " + byTrunk + " behind the trunk, " + byStep + " behind the step, the deepest at " + deepest);
+
+        // no ground, and in nobody's way
+        BlockState pile = level.getBlockState(deepest);
+        helper.assertTrue(com.antcolonies.colony.GroundReader.surface(level, deepest.getX(), deepest.getZ()).equals(deepest.below()), "a dust pile is taken for ground");
+        helper.assertTrue(new com.antcolonies.nav.LevelCellMap(level).isOpen(deepest), "an ant cannot walk through a dust pile");
+        helper.assertTrue(pile.getCollisionShape(level, deepest).isEmpty() && pile.canBeReplaced(), "a dust pile is in the way");
+        var impala = com.antcolonies.savanna.registry.SavannaEntities.IMPALA.get().create(level);
+        BlockPos from = new BlockPos(x0 + 14, y + 1, z0 + 35), to = new BlockPos(x0 + 14, y + 1, z0 + 23);
+        impala.moveTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
+        impala.setOnGround(true);
+        var way = impala.getNavigation().createPath(to, 0);
+        helper.assertTrue(way != null && way.canReach() && way.getNodeCount() <= 14, "an impala's way along the trunk's dust has " + (way == null ? "none" : way.getNodeCount() + " steps"));
+
+        // in the hand
+        BlockPos spot = new BlockPos(x0 + 24, y + 1, z0 + 40);
+        level.setBlock(spot, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(spot.below(), GroundBlocks.HARDPAN_FLAT.get().defaultBlockState(), 3);
+        var stack = new net.minecraft.world.item.ItemStack(com.antcolonies.savanna.registry.SavannaItems.DUST_DRIFT.get(), 9);
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        for (int n = 1; n <= 6; n++) {
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atBottomCenterOf(spot), Direction.UP, n == 1 ? spot.below() : spot, false);
+            stack.useOn(new net.minecraft.world.item.context.UseOnContext(level, player, net.minecraft.world.InteractionHand.MAIN_HAND, stack, hit));
+            helper.assertTrue(DustDriftBlock.layers(level.getBlockState(spot)) == Math.min(4, n) || n > 4, n + " pieces laid down make " + level.getBlockState(spot));
+        }
+        helper.assertTrue(DustDriftBlock.layers(level.getBlockState(spot)) == 4, "a full pile is " + level.getBlockState(spot));
+        int given = Block.getDrops(level.getBlockState(spot), level, spot, null).stream().mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+        helper.assertTrue(given == 4, "a full pile gives " + given + " pieces");
+        level.destroyBlock(spot.below(), false);
+        helper.assertTrue(level.getBlockState(spot).isAir(), "the dust hangs over dug ground: " + level.getBlockState(spot));
         helper.succeed();
     }
 

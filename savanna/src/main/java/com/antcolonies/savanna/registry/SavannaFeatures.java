@@ -61,6 +61,9 @@ public class SavannaFeatures {
     /** The deadwood flats' old bones, by their dried pans and far between (2026-12-13; .../biome_modifier/dry_ground_bones.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.BonesFeature> BONES =
             FEATURES.register("bones", () -> new com.antcolonies.savanna.worldgen.BonesFeature(NoneFeatureConfiguration.CODEC));
+    /** The deadwood flats' still dust piles, behind boulders, dead trunks and steps (2026-12-13; .../biome_modifier/dry_ground_dust.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DustDriftFeature> DUST_DRIFTS =
+            FEATURES.register("dust_drifts", () -> new com.antcolonies.savanna.worldgen.DustDriftFeature(NoneFeatureConfiguration.CODEC));
     /** New land's dry wallows on open savanna (savanna mud step 3; .../biome_modifier/dry_wallows.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DryWallowFeature> DRY_WALLOWS =
             FEATURES.register("dry_wallows", () -> new com.antcolonies.savanna.worldgen.DryWallowFeature(NoneFeatureConfiguration.CODEC));

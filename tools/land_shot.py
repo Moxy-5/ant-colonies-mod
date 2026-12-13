@@ -1,7 +1,8 @@
 """
 A picture of real land from a saved world with no game running: reads the blocks out of the world's region files and draws
 them with tools/block_shot.js (the mod's own block models; Minecraft's blocks draw as plain grey, plants of cross pictures
-and block entities' looks, such as the acacias' and leadwoods' limbs, are left out).
+are left out). Boulders, the limbs made of quarter cubes (acacias, dead leadwoods; plain wood, no leaves) and the dust at their feet,
+which the game draws with code, are drawn as plain boxes.
 
     python tools/land_shot.py <world folder> <out.png> <x0> <z0> <x1> <z1> [--from x,y,z] [--at x,y,z] [--fov 60] [--size 1200x700]
     python tools/land_shot.py <world folder> --count <x0> <z0> <x1> <z1>      how many of each of the mod's blocks lie there
@@ -66,6 +67,9 @@ def nbt(data):
     return value(kind)
 
 
+CUBES = {}  # the quarter cubes of the limbs in the chunks read so far: a block's masks, bit ly * 16 + lz * 4 + lx
+
+
 def chunk(world, cx, cz, kept={}):
     """The chunk's sections as {y: (palette, data)}; None if it was never made."""
     file = pathlib.Path(world) / "region" / ("r.%d.%d.mca" % (cx >> 5, cz >> 5))
@@ -86,6 +90,9 @@ def chunk(world, cx, cz, kept={}):
         states = s.get("block_states")
         if states:
             out[s["Y"]] = (states["palette"], states.get("data"))
+    for e in tag.get("block_entities", []):
+        if "cubes" in e:
+            CUBES[e["x"], e["y"], e["z"]] = e["cubes"]["masks"]
     return out
 
 
@@ -107,6 +114,46 @@ def blocks(world, x0, z0, x1, z1):
                     state = palette[(data[i // each] >> bits * (i % each)) & mask if data else 0]
                     if not state["Name"].endswith("air"):
                         out[x, sy * 16 + (i >> 8), z] = state
+    return out
+
+
+CELLS = ("low_nw", "low_ne", "low_sw", "low_se", "high_nw", "high_ne", "high_sw", "high_se")
+
+
+def quarters(at, state):
+    """Which of a block's 64 quarter cubes a boulder's or a limb's piece fills, as (lx, ly, lz); None for any other block."""
+    if state["Name"] == "antcolonies:savanna_boulder":
+        on = [state["Properties"][c] == "true" for c in CELLS]
+        return {(x, y, z) for x in range(4) for y in range(4) for z in range(4) if on[x // 2 + z // 2 * 2 + y // 2 * 4]}
+    if at in CUBES:
+        return {(b & 3, b >> 4, b >> 2 & 3) for m in CUBES[at] for b in range(64) if m >> b & 1}
+    return None
+
+
+def drawn_by_code(land, at, state):
+    """The boxes of a boulder's or limb's piece, and of the dust that runs on to it (block/ground/DustFill)."""
+    (x, y, z), fill, out = at, quarters(at, state), []
+    picture = "antcolonies:block/" + ("savanna_stone" if "boulder" in state["Name"] else "leadwood_dead_bark")
+    for ly in range(4):
+        for lz in range(4):
+            run = [lx for lx in range(4) if (lx, ly, lz) in fill]
+            for lx in run:
+                if lx - 1 not in run:
+                    to = next(e for e in range(lx + 1, 5) if e not in run)
+                    out.append([x + lx / 4, y + ly / 4, z + lz / 4, x + to / 4, y + ly / 4 + .25, z + lz / 4 + .25, picture])
+    deep = {}
+    for dx, dz in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+        pile = land.get((x + dx, y, z + dz), {"Name": ""})
+        if pile["Name"] != "antcolonies:dust_drift":
+            continue
+        layers = int(pile["Properties"]["layers"])
+        for row in range(4):
+            way = [((3 if dx > 0 else 0) - dx * i if dx else row, (3 if dz > 0 else 0) - dz * i if dz else row) for i in range(4)]
+            run = next((i for i, (lx, lz) in enumerate(way) if (lx, int((layers * 2 - 1) / 4), lz) in fill), None)
+            for c in way[:2 if run is None else run]:
+                deep[c] = max(deep.get(c, 0), layers)
+    for (lx, lz), layers in deep.items():
+        out.append([x + lx / 4, y, z + lz / 4, x + lx / 4 + .25, y + layers / 8, z + lz / 4 + .25, "antcolonies:block/dust_earth"])
     return out
 
 
@@ -150,13 +197,16 @@ def main():
             print("%7d  %s" % (n, name))
         return
     sides = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1)]
-    seen, top = [], max(y for _, y, _ in land)
+    seen, boxes, top = [], [], max(y for _, y, _ in land)
     for (x, y, z), s in land.items():
         beside = [(x + a, y + b, z + c) for a, b, c in sides]
         if any(p not in land and x0 <= p[0] <= x1 and z0 <= p[2] <= z1 or p in land and not full(land[p]) for p in beside) and y > top - 64:
+            if quarters((x, y, z), s) is not None:
+                boxes += drawn_by_code(land, (x, y, z), s)
+                continue
             model, turn = look(s)
             seen.append([x, y, z, model, turn])
-    scene = {"blocks": seen, "from": [x0, top + 12, z0], "at": [(x0 + x1) / 2, top - 6, (z0 + z1) / 2], "fov": 60}
+    scene = {"blocks": seen, "boxes": boxes, "from": [x0, top + 12, z0], "at": [(x0 + x1) / 2, top - 6, (z0 + z1) / 2], "fov": 60}
     file = ROOT / "savanna/build/land_shot.json"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(scene))
@@ -168,7 +218,7 @@ def full(state):
     """Whether it hides what is behind it (near enough: the mod's small things and Minecraft's plants do not)."""
     name = state["Name"]
     return not any(w in name for w in ("bone", "skull", "ribcage", "grass", "cobbles", "boulder", "limb", "curls", "stump", "water", "leaves", "ramp", "slab", "flower",
-                                       "bush", "fern", "stick", "snow", "carpet")) or name.endswith("grass_block")
+                                       "bush", "fern", "stick", "snow", "carpet", "dust_drift")) or name.endswith("grass_block")
 
 
 if __name__ == "__main__":

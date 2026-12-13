@@ -1,0 +1,40 @@
+# The still dust of the drylands' wind (docs/plans/drylands-wind.md, part 1) in the real game: dust piled on the sheltered
+# (west) side of boulders and of a fallen dead leadwood on the deadwood flats. Waits for the user's word to film.
+# The flats are laid by new land's own rules (/antcolonies land flats 8, with their boulders), then a dome boulder at x 3004..3008
+# z 11..15 (its dust at x 3001..3003) and a fallen trunk, number 7, at x 3002..3011 z 30..34 (its dust to x 2999), the ground at y -60.
+# A boulder of the flats' own stands at x 2998..3003 z 9..14, another at x 3024 z 26..32.
+# The cameras, all clear (each drawn offline first with tools/land_shot.py from the same ground): from the west at 3 up, both
+# rocks' dust; close by the dome's; the trunk's; over it all from 20 up; from the east, the windward side with no dust.
+# What to check in the game and nowhere else: the dust run on into the rock's and the trunk's own blocks (client/DustAtFootModel), no bare
+# gap between dust and stone, no flicker where they meet.
+#   ./gradlew runFilm -PfilmScene=tools/film/dust_drifts_look.film   pictures in run-film/screenshots/dust_drifts_look/
+scene dust_drifts_look
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 60
+camera 3008 -36 8 0 30
+wait 200
+cmd execute positioned 3008 -60 8 run antcolonies land flats 8
+wait 300
+cmd execute positioned 3008 -60 8 rotated 0 0 run antcolonies land boulder dome
+cmd execute positioned 3008 -60 24 rotated 0 0 run antcolonies land leadwood trunk 7
+wait 100
+camera 2994 -56.8 21 -132 12
+wait 200
+shot from_the_west
+camera 3000.5 -58.2 18 -132 12
+wait 100
+shot close
+camera 2998 -57.2 38 -131 15
+wait 100
+shot trunk
+camera 3008 -40 0 0 45
+wait 100
+shot above
+camera 3018 -57.6 18 114 8
+wait 100
+shot windward

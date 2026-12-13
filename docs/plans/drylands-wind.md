@@ -1,4 +1,4 @@
-# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13, nothing built)
+# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13; part 1 built, "Part 1, as built" below)
 
 The user, 2026-12-13: Neon's wind pack is approved and pushed, "let's plan wiring them into Deadwood Flats Step 4".
 
@@ -35,8 +35,10 @@ rolls tumbleweeds you can open for loot, and at midday spins up dust devils you 
    of ours, sorted far to near as the page does.
 3. **Dust piles need a wind that keeps its side.** The card's wind turns slowly all the way round; piles lie on one side of a
    rock for good. So one steady wind from the east, as over the real Kalahari, wandering 35 degrees either way.
-4. **Plants stand still in ordinary gusts** (the user, 2026-12-08: no breeze). The page sways the grass with every gust; that
-   part is not taken. Only a passing dust devil bends anything.
+4. **Plants stand still in ordinary gusts, for now.** Not a rule (the user, 2026-12-13: "there shouldnt be a rule against it I just
+   decided I didnt want it for now"): the breeze taken out on 2026-12-08 was left out for its drawing cost, and all grass swaying
+   in the wind stays open. So part 5 bends plants and leaves by whatever wind it is given, a dust devil's today, and the gusts
+   (`DrylandsWind`, the same on every screen) can be switched on for them later with nothing rebuilt.
 5. **The wind never moves an ant, a termite or an animal.** Their legs are planned step by step; a shove would slide their
    feet and lose them their way. It moves tumbleweeds, dropped items, arrows and players.
 
@@ -70,9 +72,11 @@ strays to the rim.
 
 ## My picks, to say no to
 
-- **Tree leaves do not sway,** though the page shows it: no living tree stands on the flats, a thorn's leaves hide the sides
-  where they touch (bent, they would show holes), and one tree is 7,000 to 9,500 faces. Worth doing when dust devils reach
-  land with trees; till then a devil passing one tears loose leaves off it.
+- **Tree leaves sway when a dust devil passes, as on the page** (changed 2026-12-13, the user: "I just want to make sure they still will sway",
+  of the corkwood, which they mean to remake). The flats have no living tree today, so it is built with the first drylands tree that has
+  leaves, the corkwood (`corkwood_leaves` on `neon/studio`, a plain leaf block that shows all its sides; its card puts it on the Rocky
+  Boulder Steppe): leaves only, the wood still; within 9 blocks of the devil, 48 at once, and still at no cost once it is gone.
+  The thorns' leaves hide the sides where they touch and would show holes when bent: those wait.
 - Only the deadwood flats for now. The gold plains and Neon's red thornveld can have their own colours later.
 - A burning tumbleweed burns out by itself and sets nothing alight: a fire rolling into the gold grass would take the plains.
 - Tumbleweeds and dust devils come for a player in spectator too, since you look around that way.
@@ -104,6 +108,45 @@ strays to the rim.
 same wind on both sides); 3 `ground` (rolls with the wind, hops a step, opens on ticks 11 and 19, never saved, never over 5) and a
 build check that every item our loot lists name exists; 4 `ground` (4 seconds to full, never an ant or an animal moved, the screen's dust
 past the edges at every window shape); 5 `land`.
+
+## Part 1, as built (2026-12-13, `claude/drylands-wind`)
+
+**The wind** (`worldgen/DrylandsWind`): from the east, wandering up to 35 degrees either way over minutes; a gust and its lull take about
+14 seconds, as on the page; half as strong at night. Worked out from the world's clock alone, so every screen and the server have the same
+wind with nothing sent. Nothing moves by it yet: parts 2 to 5 read it.
+
+**The dust piles** (`block/ground/DustDriftBlock`, item "Dust Pile", Neon's four models; `worldgen/DustDrifts` the rule,
+`DustDriftFeature` laying it): 1 to 4 layers of 2 pixels on the west side of boulders, fallen or standing dead trees and
+one-block steps of the ground, deepest against what they lie behind and thinning to a ragged tongue over 3 blocks. A rock
+or trunk always has its dust; a step has it only in stretches, so it does not read as a kerb. Only on the flats'
+four bare grounds: not on gold turf, not in a dried pan. Walked through, dug by hand or shovel (a piece a layer), stacked
+by hand up to 4, gone when its ground goes. An ant, an animal and the ground reader see open air there.
+
+**Found on the way: a gap.** A boulder's rounded edge and a lying trunk fill only part of their block, so a pile in the next
+block stopped up to half a block short of the stone. The dust is now drawn on into the rock's and the trunk's own block till it meets
+them (`block/ground/DustFill` the rule, `client/DustAtFootModel`; looks only, drawn into the chunk once, nothing per frame).
+
+**More boulders:** `BoulderFeature.MORE_ON_FLATS`, fading in over the flats' 40-block edge.
+
+**At the seams:** a pile reaches over a chunk's edge, so each chunk lays its own columns and the 3 columns downwind of it;
+whichever chunk is made first, the same dust comes out (tested in two orders).
+
+**Counted on real new land** (seed 424242, 512 by 512 blocks round -4944, -5152): a boulder in 1 chunk of 7.3; dust on 4.3% of
+the flats, a little over half of it along steps, a third behind boulders, the rest by dead trees; 89% of the ground open (Neon's
+card: 85 to 92%). The first try had a boulder in 1 chunk of 4.8, as nine in ten find room on open ground (the plains: fewer).
+
+**My picks:** the dust keeps off the gold grass and the dried pans; steps have it only in stretches; a standing dead tree has a little too;
+piles do not grow, move or wear away.
+
+**How to look:** `/antcolonies land flats 8` (a superflat world is fine) lays the flats with boulders and dust; `/antcolonies land boulder` and
+`/antcolonies land leadwood trunk` lay one with its dust, on flats ground. In new land: seed `424242`, `/tp -4948 75 -5158`.
+Offline: `python tools/land_shot.py` now draws boulders, dead trees and the dust at their feet; `DustDriftsTest` writes a scene for
+`node tools/block_shot.js`.
+
+**Tests:** `DrylandsWindTest`, `DustDriftsTest` (400 boulders as new land makes them); `dustLiesBehindTheRocksWhicheverChunkIsFirst`
+(`ground`; it fails when a chunk leaves out its neighbour's share). Film `tools/film/dust_drifts_look.film` waits.
+
+**Not checked:** the dust drawn into the rock's own block has been looked at offline only, not in the game itself (no films yet).
 
 ## Unsure, said plainly
 

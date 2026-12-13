@@ -395,6 +395,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.HARDPAN_FLAT);
             event.accept(SavannaItems.HARDPAN_CRACKED);
             event.accept(SavannaItems.PEBBLE_GRIT);
+            event.accept(SavannaItems.DUST_DRIFT);
             event.accept(SavannaItems.ALKALI_PAN_CLAY);
             event.accept(SavannaItems.ALKALI_PAN_TRACKS_HOOF);
             event.accept(SavannaItems.ALKALI_PAN_TRACKS_PAW);

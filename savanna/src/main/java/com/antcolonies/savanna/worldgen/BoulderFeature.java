@@ -15,6 +15,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -36,6 +37,11 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
     /** One chunk in this many is given a boulder (some find no fit spot: about one chunk in 13 has one); one in this many loose cobbles. */
     static final int ONE_IN = 9, LOOSE_ONE_IN = 5;
+    /**
+     * The share of the other chunks given one too deep in the deadwood flats, where a lone rock is what the eye holds on to:
+     * about one chunk in 7 has one there (nine in ten find a spot on the open ground; measured 2026-12-13, seed 424242).
+     */
+    static final double MORE_ON_FLATS = 0.05;
     /** The chance that a boulder has a smaller one beside it. */
     static final float PAIR = 0.45F;
     /** How big a boulder is, Neon's 1, and the smaller one beside it. */
@@ -58,7 +64,9 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource random = context.random();
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         CHUNKS.incrementAndGet();
-        boolean boulder = random.nextInt(ONE_IN) == 0, loose = random.nextInt(LOOSE_ONE_IN) == 0;
+        boolean boulder = random.nextInt(ONE_IN) == 0 || DryGround.hash(level.getSeed(), x0 >> 4, z0 >> 4, 57)
+                < onFlats(Drylands.intoFlats(level.getLevel().getChunkSource().randomState().sampler(), x0 + 8, z0 + 8));
+        boolean loose = random.nextInt(LOOSE_ONE_IN) == 0;
         int set = boulder && !dug(level, x0 >> 4, z0 >> 4) ? group(level, random, x0, z0, RaisinBushFeature.near(level, x0, z0).kept(), false) : 0;
         if (loose) {
             for (int i = 1 + random.nextInt(3); i > 0; i--) {
@@ -66,6 +74,30 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         return set > 0;
+    }
+
+    /**
+     * The command's way in: a chunk {@code into} blocks inside the flats it lays gets its boulder as new land does, the same one each
+     * time; whether it got one (not if one stands in it already).
+     */
+    public static boolean byCommand(WorldGenLevel level, int cx, int cz, double into) {
+        RandomSource random = RandomSource.create(level.getSeed() ^ cx * 341873128712L ^ cz * 132897987541L);
+        if (random.nextInt(ONE_IN) > 0 && DryGround.hash(level.getSeed(), cx, cz, 57) >= onFlats(into)) {
+            return false;
+        }
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int c = 0; c < 256; c++) {
+            int x = (cx << 4) + (c & 15), z = (cz << 4) + (c >> 4);
+            if (level.getBlockState(at.set(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z)).is(StoneBlocks.SAVANNA_BOULDER.get())) {
+                return false;
+            }
+        }
+        return group(level, random, cx << 4, cz << 4, (x, z) -> true, true) > 0;
+    }
+
+    /** The share of chunks given a boulder for lying this far inside the flats, on top of the dry lands' {@link #ONE_IN}. */
+    static double onFlats(double into) {
+        return MORE_ON_FLATS * DryGround.smooth(into / DryGround.FADE);
     }
 
     /** Whether something is dug in this chunk after the boulders: a spider's burrow, a warthog family's, a wallow. */

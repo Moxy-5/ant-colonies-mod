@@ -4,6 +4,7 @@ import static com.antcolonies.savanna.registry.SavannaBlocks.BLOCKS;
 
 import com.antcolonies.block.SoilRampBlock;
 import com.antcolonies.block.SoilRamps;
+import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.ground.PanTracksBlock;
 import com.antcolonies.savanna.block.ground.StrawTurfBlock;
 
@@ -14,6 +15,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
@@ -54,6 +56,10 @@ public final class GroundBlocks {
     /** The same clay with a buffalo's or a lion's prints baked into it. */
     public static final DeferredBlock<PanTracksBlock> ALKALI_PAN_TRACKS_HOOF = BLOCKS.registerBlock("alkali_pan_tracks_hoof", PanTracksBlock::new, pan());
     public static final DeferredBlock<PanTracksBlock> ALKALI_PAN_TRACKS_PAW = BLOCKS.registerBlock("alkali_pan_tracks_paw", PanTracksBlock::new, pan());
+
+    /** Blown dust lying still behind a rock, a trunk or a step (see {@link DustDriftBlock}; {@code worldgen/DustDrifts}). Not ground: it lies on it. */
+    public static final DeferredBlock<DustDriftBlock> DUST_DRIFT = BLOCKS.registerBlock("dust_drift", DustDriftBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.1F).sound(SoundType.SAND).noCollission().replaceable().pushReaction(PushReaction.DESTROY));
 
     private static BlockBehaviour.Properties pan() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.8F).sound(SoundType.GRAVEL);

@@ -103,7 +103,8 @@ the flowers' `facing` on the leaning form). Nothing registered yet, so nothing c
 - Melon: a flat vine with guards round it, sprout to ripe, 2 to 3 melons picked (it goes back to vine), slices from a
   melon; new land puts 1 or 2 in sunny open grass near pans.
 - Tests (`land`) as in step 2.
-- **No breeze (the user, 2026-12-08: "thats what shaders are for and its just unnecessary gpu load"):** `LilySway`'s
+- **No breeze for now (the user, 2026-12-08: "thats what shaders are for and its just unnecessary gpu load"; 2026-12-13: not a
+  rule, only not wanted yet, so wind sway may come back when asked for):** `LilySway`'s
   breeze is taken out, and with it the plants kept live round the camera (every swaying plant within 16 blocks drawn
   each frame and left out of its chunk's mesh). A plant stays in its chunk's mesh, still and free, and goes live only
   while a body pushes it and it springs back, then back into the mesh once settled (my pick: the push and the pollen puff

@@ -7,7 +7,9 @@ at a whole piece of land a test wrote out, before it goes into the game (the dea
     node tools/block_shot.js <out.png> --model antcolonies:block/buffalo_skull [--on antcolonies:block/hardpan_flat]
 
 scene.json: {"blocks": [[x, y, z, "antcolonies:block/hardpan_flat", turn], ...], "from": [x, y, z], "at": [x, y, z],
-"fov": 50}; turn is the block state's "y" (0, 90, 180, 270). Faces between two full cubes are left out. Models are read
+"fov": 50}; turn is the block state's "y" (0, 90, 180, 270). "boxes": [[x0, y0, z0, x1, y1, z1, "antcolonies:block/savanna_stone"], ...] adds
+plain boxes of one picture (what the game draws with code, a boulder's or a dead tree's pieces: tools/land_shot.py), in blocks, none
+over a block's edge. Faces between two full cubes are left out. Models are read
 from the mod's own assets; of Minecraft's parents only block, cube_all, cube_column, cube_bottom_top and cube_top are known, and its pictures are
 not here (they draw as plain grey). No shadows, no soft corners (the game adds both), no sky colour.
 */
@@ -115,6 +117,11 @@ function model(id) {
     at = j.parent;
   }
   const texture = t => { while (t && t[0] === '#') t = textures[t.slice(1)]; return t || 'missing'; };
+  models.set(id, build(elements, texture));
+  return models.get(id);
+}
+
+function build(elements, texture) {
   const quads = [];
   for (const e of elements || []) {
     const [x0, y0, z0] = e.from, [x1, y1, z1] = e.to;
@@ -144,8 +151,14 @@ function model(id) {
     }
   }
   const full = (elements || []).some(e => !e.rotation && e.from.every(v => v <= 0) && e.to.every(v => v >= 16));
-  models.set(id, { quads, full });
-  return models.get(id);
+  return { quads, full };
+}
+
+/** A box of one picture inside the block it lies in, as a model. */
+function boxModel([x0, y0, z0, x1, y1, z1, pic]) {
+  const at = [x0, y0, z0].map(v => Math.floor(v + 1e-6)), px = (v, k) => (v - at[k]) * 16, id = ['box', px(x0, 0), px(y0, 1), px(z0, 2), px(x1, 0), px(y1, 1), px(z1, 2), pic].join(' ');
+  if (!models.has(id)) models.set(id, build([{ from: [px(x0, 0), px(y0, 1), px(z0, 2)], to: [px(x1, 0), px(y1, 1), px(z1, 2)], faces: Object.fromEntries(SIDES.map(s => [s, { texture: pic }])) }], t => t));
+  return [...at, id];
 }
 
 // ---- the drawing ----------------------------------------------------------------------------------------------------
@@ -157,10 +170,10 @@ function draw(scene, w, h) {
   const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
   const eye = scene.from, fwd = unit(sub(scene.at, eye)), right = unit(cross(fwd, [0, 1, 0])), up = cross(right, fwd);
   const zoom = H / 2 / Math.tan((scene.fov || 50) * Math.PI / 360), NEAR = 0.05;
-  const solid = new Set();
-  for (const [x, y, z, id] of scene.blocks) if (model(id).full) solid.add(x + ',' + y + ',' + z);
+  const solid = new Set(), blocks = [...scene.blocks, ...(scene.boxes || []).map(boxModel)];
+  for (const [x, y, z, id] of blocks) if (model(id).full) solid.add(x + ',' + y + ',' + z);
   const STEP = { up: [0, 1, 0], down: [0, -1, 0], north: [0, 0, -1], south: [0, 0, 1], west: [-1, 0, 0], east: [1, 0, 0] };
-  for (const [bx, by, bz, id, turn = 0] of scene.blocks) {
+  for (const [bx, by, bz, id, turn = 0] of blocks) {
     const c = Math.round(Math.cos(turn * Math.PI / 180)), n = Math.round(Math.sin(turn * Math.PI / 180));
     for (const q of model(id).quads) {
       if (q.cull) {

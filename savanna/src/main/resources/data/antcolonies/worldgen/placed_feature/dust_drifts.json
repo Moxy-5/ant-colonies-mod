@@ -1,0 +1,5 @@
+{
+  "_note": "Once per chunk; the rule itself says where dust lies (worldgen/DustDrifts).",
+  "feature": "antcolonies:dust_drifts",
+  "placement": []
+}

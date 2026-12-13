@@ -16,6 +16,8 @@ dry savanna's blocks and lands.
     python tools/drylands_game.py bones      the deadwood flats' dried pans and bones: the tracks' block states (they point the
                                              way the animal went), the rib cages' arches, loot, their place in new land
                                              (Neon's other files are copied from neon/studio as they are)
+    python tools/drylands_game.py dust       the flats' still dust piles: loot, their place in new land (Neon's block files are
+                                             copied from neon/studio as they are)
     python tools/drylands_game.py land       the dry savanna's, the open woodland's and the deadwood flats' biome files:
                                              their colours and haze, none of Minecraft's own grass and flowers
 
@@ -377,10 +379,27 @@ def bones():
     print("bones: the rib cages' arches, the tracks' block states, loot, their place in new land")
 
 
+def dust():
+    # swept up, a pile gives a piece for each layer, as it was laid down by hand
+    layers = [{"function": "minecraft:set_count", "count": float(n), "add": False, "conditions": [
+        {"condition": "minecraft:block_state_property", "block": NS + ":dust_drift", "properties": {"layers": str(n)}}]} for n in (2, 3, 4)]
+    write(DATA / "loot_table/blocks/dust_drift.json", {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
+        {"type": "minecraft:item", "name": NS + ":dust_drift", "functions": layers + [{"function": "minecraft:explosion_decay"}]}]}]})
+    write(DATA / "worldgen/configured_feature/dust_drifts.json", {"type": NS + ":dust_drifts", "config": {}})
+    write(DATA / "worldgen/placed_feature/dust_drifts.json", {
+        "_note": "Once per chunk; the rule itself says where dust lies (worldgen/DustDrifts).",
+        "feature": NS + ":dust_drifts", "placement": []})
+    write(DATA / "neoforge/biome_modifier/dry_ground_dust.json", {
+        "_note": "The deadwood flats' dust piles, after the boulders they lie behind (they go by file name: ground, bones, boulders, dust) "
+                 "and before the last grass, which keeps off them.",
+        "type": "neoforge:add_features", "biomes": NS + ":deadwood_flats", "features": NS + ":dust_drifts", "step": "fluid_springs"})
+    print("dust: the piles' loot and their place in new land")
+
+
 def main():
-    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "bones", "land"]
+    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "bones", "dust", "land"]
     for w in what:
-        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "bones": bones, "land": land}[w]()
+        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "bones": bones, "dust": dust, "land": land}[w]()
 
 
 if __name__ == "__main__":
