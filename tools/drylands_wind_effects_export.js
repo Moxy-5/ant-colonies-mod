@@ -262,9 +262,10 @@ function genScreenDustOverlay() {
       const swirl = Math.sin(Math.atan2(ny, nx) * 5.0 + edge * 9.0) * 0.09
                   + Math.cos(nx * 11.0 - ny * 7.0) * 0.07;
       const grain = (rng() - 0.5) * 0.16;
-      const v = smoothstep(0.46, 1.08, edge + swirl + grain);
+      // Deeper inward creep + solid full-bleed rim so overscan (>=1.05x) stays 100% sealed to screen borders!
+      const v = smoothstep(0.34, 0.96, edge + swirl + grain);
       const lum = clamp(Math.round(220 + (rng() - 0.5) * 42 - (1 - v) * 22), 160, 255);
-      const a = clamp(Math.round(Math.pow(v, 1.15) * 242), 0, 242);
+      const a = clamp(Math.round(Math.pow(v, 1.15) * 246), 0, 246);
       if (a > 0) {
         const g = Math.round(lum * 0.98), b = Math.round(lum * 0.94);
         img.set(x * 2, y * 2, lum, g, b, a);

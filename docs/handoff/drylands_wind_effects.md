@@ -72,7 +72,7 @@
   - Track client float `exposure ∈ [0.0, 1.0]`: while camera/player is inside any active Dust Devil (`dist < 2.2 * scale` and `y ∈ [devilY - 0.5, devilY + height]`), ramp `exposure += dt / 3.5` (faster in core, ~3.5 s to 100%); once outside, clear `exposure -= dt / 2.5` (~2.5 s).
   - Render **3 layers** when `exposure > 0.005` (tinted by current Dust Devil biome RGB):
     1. **Warm Sunlit Dust Haze Wash:** full-screen `fill()` at `alpha = exposure * 0.36` (keeps center navigable!).
-    2. **Pixel-Art Ragged Dust Vignette (`textures/misc/dust_devil_overlay.png`):** `RenderSystem.enableBlend()`, `depthMask(false)`, scaled from `1.32× → 0.96×` so the gritty border creeps inward from all 4 screen edges (`alpha = pow(exposure, 0.78) * 0.94`), plus a subtle drifting 2nd offset pass above `45%` exposure!
+    2. **Pixel-Art Ragged Dust Vignette (`textures/misc/dust_devil_overlay.png`):** `RenderSystem.enableBlend()`, `depthMask(false)`, **ALWAYS overscanned strictly `>= 1.05×` viewport size** (Layer 1 scales `1.44× → 1.05×`, shake clamped inside `±0.35 * (dw - w)`) so outer borders NEVER detach from screen edges even at `100%` exposure (`alpha = pow(exposure, 0.78) * 0.94`), plus a 2nd subtly drifting overscanned pass above `45%` exposure (`1.36× → 1.08×`, clamped drift)!
     3. **Screen-Edge Whipping Grit Streaks:** above `14%` exposure, draw `~30–46` lightweight pixel rectangles streaking horizontally/diagonally across the outer screen borders!
 
 ### 4. Client-Side Wind-Blown Dust Drifts
