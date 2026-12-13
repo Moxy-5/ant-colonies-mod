@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ancient=false": {
+      "model": "antcolonies:block/shepherds_tree_wood"
+    },
+    "ancient=true": {
+      "model": "antcolonies:block/shepherds_tree_wood_ancient"
+    }
+  }
+}

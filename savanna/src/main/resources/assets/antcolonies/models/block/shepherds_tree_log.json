@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "antcolonies:block/shepherds_tree_log_top",
+    "side": "antcolonies:block/shepherds_tree_bark"
+  }
+}
