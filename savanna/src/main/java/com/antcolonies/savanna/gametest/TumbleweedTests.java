@@ -52,7 +52,7 @@ public class TumbleweedTests {
     private static final int GROUND = WarthogBurrowTests.GRASS, FEET = WarthogBurrowTests.FEET;
 
     /** The flats' bare ground from x0, z0 to x1, z1 (relative). */
-    private static void pan(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+    static void pan(GameTestHelper helper, int x0, int z0, int x1, int z1) {
         WarthogBurrowTests.deepField(helper, x0, z0, x1, z1, 3);
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
@@ -61,7 +61,7 @@ public class TumbleweedTests {
         }
     }
 
-    private static TumbleweedEntity weed(GameTestHelper helper, double x, double z, boolean silver, double gust) {
+    static TumbleweedEntity weed(GameTestHelper helper, double x, double z, boolean silver, double gust) {
         TumbleweedEntity weed = SavannaEntities.TUMBLEWEED.get().create(helper.getLevel());
         Vec3 at = helper.absoluteVec(new Vec3(x, FEET, z));
         weed.moveTo(at.x, at.y, at.z, 0, 0);

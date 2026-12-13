@@ -329,19 +329,11 @@ final class BlowingDust {
     // ----------------------------------------------------------------
 
     private void go(int b, double vx, double vy, double vz, double life) {
-        bits.vx[b] = (float) vx;
-        bits.vy[b] = (float) vy;
-        bits.vz[b] = (float) vz;
-        bits.life[b] = (float) life;
+        bits.go(b, vx, vy, vz, life);
     }
 
     private void look(int b, int picture, int colour, float size0, float size1, double alpha, int light) {
-        bits.picture[b] = (byte) picture;
-        bits.colour[b] = colour;
-        bits.size0[b] = size0;
-        bits.size1[b] = size1;
-        bits.alpha[b] = (float) alpha;
-        bits.light[b] = light;
+        bits.look(b, picture, colour, size0, size1, alpha, light);
     }
 
     /** A fine grain or a crumb, hopping. */

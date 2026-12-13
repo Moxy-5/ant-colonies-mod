@@ -1,6 +1,8 @@
 package com.antcolonies.savanna.client.dust;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
@@ -31,6 +33,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -41,7 +44,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /**
  * The drylands' dust in the game: {@link BlowingDust} moved on each tick round this player and drawn each frame, all of it in one batch, far to near
  * and without writing how far off it is (Minecraft's own particles do, and cut square holes in each other; nor does it show them past 32 blocks). Made on each
- * player's computer; every one of them has the same wind ({@link DrylandsWind}).
+ * player's computer; every one of them has the same wind ({@link DrylandsWind}). The dust devils near ({@link DustDevils}) are drawn in it too: the funnel of each with what lies behind it
+ * already there, then its dust over it, as on Neon's page.
  *
  * <p>Minecraft's Particles setting has its say: Decreased is half the dust, Minimal none. None in the rain either. {@code -PdustCost}
  * prints what it costs in the log.
@@ -73,13 +77,14 @@ public final class DustClouds {
             DUST.clear();
             GROUND.clear();
             WALKED.clear();
+            DustDevils.clear();
         }
         if (level == null || mc.isPaused() || !level.tickRateManager().runsNormally()) {
             return;
         }
         long start = COST ? System.nanoTime() : 0;
         ParticleStatus asked = mc.options.particles().get();
-        double amount = (asked == ParticleStatus.ALL ? 1 : asked == ParticleStatus.DECREASED ? 0.5 : 0) * (1 - level.getRainLevel(1));
+        double wanted = asked == ParticleStatus.ALL ? 1 : asked == ParticleStatus.DECREASED ? 0.5 : 0, amount = wanted * (1 - level.getRainLevel(1));
         long time = level.getGameTime();
         double wx = DrylandsWind.x(time), wz = DrylandsWind.z(time), gust = DrylandsWind.gust(time, level.getDayTime());
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
@@ -88,6 +93,7 @@ public final class DustClouds {
         if (amount > 0.2 && DUST.met()) {
             feet(level, eye, wx, wz, gust);
         }
+        DustDevils.tick(level, GROUND, DUST.bits, eye, wanted);
         if (COST) {
             tickNanos += System.nanoTime() - start;
             ticks++;
@@ -142,7 +148,9 @@ public final class DustClouds {
     // ---------------------------------------------------------------- a frame
 
     private static final float[] CARD = new float[12];
-    private static final long[] ORDER = new long[DustBits.MOST];
+    /** The bits on the screen, and the funnels of the dust devils as numbers from {@link DustBits#MOST} on. */
+    private static final long[] ORDER = new long[DustBits.MOST + 16];
+    private static final List<DustDevil> FUNNELS = new ArrayList<>();
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
@@ -154,12 +162,21 @@ public final class DustClouds {
         }
         DustBits bits = DUST.bits;
         Minecraft mc = Minecraft.getInstance();
-        if (bits.count() == 0 || mc.level == null || mc.level != in) {
+        if (mc.level == null || mc.level != in) {
             return;
         }
         long start = COST ? System.nanoTime() : 0;
         Camera camera = event.getCamera();
         Vec3 eye = camera.getPosition();
+        FUNNELS.clear();
+        for (DustDevil devil : DustDevils.here()) {
+            if (FUNNELS.size() < 16 && event.getFrustum().isVisible(new AABB(devil.x - 4, devil.y, devil.z - 4, devil.x + 4, devil.y + devil.height + 1, devil.z + 4))) {
+                FUNNELS.add(devil);
+            }
+        }
+        if (bits.count() == 0 && FUNNELS.isEmpty()) {
+            return;
+        }
         Vector3f ahead = camera.getLookVector(), up = camera.getUpVector(), right = new Vector3f(camera.getLeftVector()).negate();
         int seen = order(bits, eye, ahead, up, right, event.getProjectionMatrix());
         if (seen > 0) {
@@ -167,7 +184,12 @@ public final class DustClouds {
             float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
             BufferBuilder out = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
             for (int k = seen - 1; k >= 0; k--) {
-                write(out, bits, (int) (ORDER[k] & 0xFFFF), partial, eye, right, up);
+                int i = (int) (ORDER[k] & 0xFFFF);
+                if (i < DustBits.MOST) {
+                    write(out, bits, i, partial, eye, right, up);
+                } else {
+                    funnel(out, FUNNELS.get(i - DustBits.MOST), partial, eye);
+                }
             }
             MeshData mesh = out.build();
             if (mesh != null) {
@@ -195,6 +217,9 @@ public final class DustClouds {
             }
             ORDER[seen++] = (long) ((x * x + y * y + z * z) * 1024) << 16 | i;
         }
+        for (int i = 0; i < FUNNELS.size(); i++) {
+            ORDER[seen++] = (long) (Mth.square(FUNNELS.get(i).farSide(eye.x, eye.y, eye.z)) * 1024) << 16 | DustBits.MOST + i;
+        }
         Arrays.sort(ORDER, 0, seen);
         return seen;
     }
@@ -204,16 +229,23 @@ public final class DustClouds {
         if (thick <= 0) {
             return;
         }
-        TextureAtlasSprite picture = PICTURES[bits.picture[i]];
-        int colour = Mth.clamp((int) (thick * 255), 0, 255) << 24 | bits.colour[i], light = bits.light[i];
-        corner(out, 0, picture.getU0(), picture.getV1(), colour, light);
-        corner(out, 3, picture.getU1(), picture.getV1(), colour, light);
-        corner(out, 6, picture.getU1(), picture.getV0(), colour, light);
-        corner(out, 9, picture.getU0(), picture.getV0(), colour, light);
+        card(out, CARD, PICTURES[bits.picture[i]], Mth.clamp((int) (thick * 255), 0, 255) << 24 | bits.colour[i], bits.light[i]);
     }
 
-    private static void corner(BufferBuilder out, int at, float u, float v, int colour, int light) {
-        out.addVertex(CARD[at], CARD[at + 1], CARD[at + 2]).setColor(colour).setUv(u, v).setLight(light).setNormal(0, 1, 0);
+    private static void funnel(BufferBuilder out, DustDevil devil, float partial, Vec3 eye) {
+        devil.funnel(partial, eye.x, eye.y, eye.z, (corners, red, green, blue, thick) -> card(out, corners, PICTURES[DustBits.SHEATH],
+                Math.round(thick * 255) << 24 | Math.round(Math.min(red, 1) * 255) << 16 | Math.round(Math.min(green, 1) * 255) << 8 | Math.round(Math.min(blue, 1) * 255), devil.light));
+    }
+
+    private static void card(BufferBuilder out, float[] corners, TextureAtlasSprite picture, int colour, int light) {
+        corner(out, corners, 0, picture.getU0(), picture.getV1(), colour, light);
+        corner(out, corners, 3, picture.getU1(), picture.getV1(), colour, light);
+        corner(out, corners, 6, picture.getU1(), picture.getV0(), colour, light);
+        corner(out, corners, 9, picture.getU0(), picture.getV0(), colour, light);
+    }
+
+    private static void corner(BufferBuilder out, float[] corners, int at, float u, float v, int colour, int light) {
+        out.addVertex(corners[at], corners[at + 1], corners[at + 2]).setColor(colour).setUv(u, v).setLight(light).setNormal(0, 1, 0);
     }
 
     /** With the shader of Minecraft's see-through blocks: unlike the particles' it keeps the thinnest edges, and it knows the fog and the light. */

@@ -419,6 +419,17 @@ public class SavannaEntities {
                     .setShouldReceiveVelocityUpdates(false)
                     .noSave()
                     .build("tumbleweed"));
+    /** A dust devil of the drylands (docs/plans/drylands-wind.md, part 4): no living thing, sent near players by {@code weather/DrylandsWeather}, never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.weather.DustDevilEntity>> DUST_DEVIL =
+            ENTITY_TYPES.register("dust_devil", () -> EntityType.Builder
+                    .<com.antcolonies.savanna.weather.DustDevilEntity>of(com.antcolonies.savanna.weather.DustDevilEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .noSave()
+                    .build("dust_devil"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.SunBeetleEntity>> SUN_BEETLE =
             ENTITY_TYPES.register("sun_beetle", () -> EntityType.Builder
                     .of(com.antcolonies.savanna.animal.SunBeetleEntity::new, SavannaMobCategories.savannaInsect())

@@ -1,4 +1,4 @@
-# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13; parts 1 to 3 built, "Part 1, as built" to "Part 3, as built" below)
+# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13; parts 1 to 4 built, "Part 1, as built" to "Part 4, as built" below)
 
 The user, 2026-12-13: Neon's wind pack is approved and pushed, "let's plan wiring them into Deadwood Flats Step 4".
 
@@ -232,9 +232,54 @@ or was held for 45, goes as soon as nobody looks its way, 3 minutes at most; wat
 **Checked:** four tests (`TumbleweedTests`, `ground`): rolling, the step, the ramp, the boulder and the dead tree, none ever inside a block; opened on its ticks 11 and 19, broken, burnt; 40,000 draws of
 each list, and every loot list of the mod is one the game could read; where and how many set off. **Not seen yet:** one drawn in the running game (film `tumbleweeds_look` waits for the user's word).
 
+## Part 4, as built (2026-12-13, `claude/drylands-dust-devils-53c2af`)
+
+**What you see.** On a clear day between 10:00 and 16:00 a dust devil rises on the flats' open pan about two or three times a day near you, 10 to 34 blocks
+upwind and 5 to 24 to the side, so most go past a few blocks off; 2 near one player at most, each there for 16 to 24 seconds. It begins as a low eddy of brown dust, the
+funnel grows out of it from the ground up in 4 seconds, 7 to 10 blocks high, and goes off with the wind at 1 to 2 blocks a second, weaving a little. At its end the foot thins
+first, then the rest, in about 2 seconds. A low rush of wind swells as it comes near.
+
+**What it does.** A tumbleweed is drawn in, lifted about a block (as on the page) and flung out, 5 to 7 blocks from where it was in the tests. Dropped items whirl round at up to about 3 blocks high for about 2 seconds, then are thrown out
+and lie where they fall, about 8 blocks from where they were: it can scatter a dead player's things. An arrow, snowball or other thrown thing in flight is turned a little. A player is tugged round it, at most 1.7 blocks a second (a walk is 4.3: you can always walk out), jumps
+about twice as high near its middle and takes no hurt from a fall inside it. **Nothing else is touched: no ant, no termite, no animal, no monster.** Nothing under a roof feels it (glass counts as one).
+
+**Inside it** dust closes in over the screen in 3.5 seconds and clears in 2.5, by the page: a thin sunlit haze, Neon's ragged rim creeping inward, streaks of grit whipping across. The hotbar stays on top of it. Spectators get it too.
+
+**In code.**
+- `weather/DevilWind`: its life and its wind as plain numbers, used by the server and by each player's computer, so only its place, age and size are sent.
+- `weather/DustDevilEntity`: a plain entity, never saved; its way, and what its wind does to tumbleweeds (`TumbleweedEntity.whirled`), items and thrown things. A player's fall is only forgiven here.
+- `weather/DrylandsWeather`: `devilChance`, `sendDevil` beside the tumbleweeds'.
+- `client/dust/DustDevil`: what is drawn, by the page's own code: 280 faces, each ring fading by itself, and up to about 370 bits of dust at the page's size (460 for the biggest), in `DustBits` and the one sorted
+  batch of `DustClouds`, within the 2,000. With devils near, the bits they need are kept free for them, 1,000 at most. Neon's exported funnel model and its clips stay unused.
+- `client/dust/DustDevils` (the tug, the light), `DustDevilSound`, `DustScreen` (the layer under Minecraft's camera overlays).
+- `tools/dust_devil_sheath.py`: the funnel's picture as the page itself makes it, 16 by 16 dots like a block's; the pack's is another, finer one, made for the model.
+
+**My picks, to say no to:**
+- Sizes from 0.8 to 1.25 of the page's.
+- It goes round boulders, dead trees and steps over a block high, keeps to the bare ground, and dies down early where no open ground is left ahead or when rain comes.
+- The wind's sound (the one Minecraft plays when you glide), low, heard to 24 blocks. Not in the plan.
+- A player flying in creative, riding, or in spectator is not tugged.
+- A fall into it from high up is forgiven too.
+- On Minecraft's Particles setting Minimal the dust goes but the funnel stays, as it pulls.
+- Farther than 22 blocks off it has half as many bits, each a third bigger; side by side they look the same.
+- Left out: on the page a devil brushing the dead leadwood tears bark off it.
+
+**How to look:** by day on `/antcolonies land flats 8`, then `/antcolonies land devil`: one rises 14 blocks east of you and comes for you (any ground, any hour, not in rain). By themselves: `/time set 4000` on the
+flats and wait up to 5 minutes. One to order: `/summon antcolonies:dust_devil ~ ~ ~ {size:1.2f,ticks:480,age:80,way:90f}` (`age` in ticks, 80 full; `way` as a player's facing). `/antcolonies land tumbleweed` first gives it something to fling.
+
+**Checked offline beside Neon's page** at 1, 2, 3, 4.5, 12 seconds and dying, same camera and floor: the same height, width, colours and foot, 364 bits of dust on the page and 369 in ours; and the screen's dust at 30, 60 and
+100%. `DustDevilTest` writes the scenes (`savanna/build/dust_devil_*.json`, for `node tools/block_shot.js`, which now keeps cards in the game's own order with `"ordered"`) and the screens (`dust_screen_*.png`).
+
+**Tests:** `DustDevilTest` (4 seconds to full, the foot going first, two of the biggest in the fullest gust under the 2,000, the rim past the edges of 12 window shapes at every thickness, a player who can always walk out and never hangs in the
+air); `DustDevilTests` (`ground`, 3: what it moves and that nothing alive is even pushed, round a boulder and never far over the grass, the hours, the count, two at most, never saved).
+
+**What it costs:** two of the biggest at once: 0.06 ms a frame for both funnels, and 0.17 ms a tick to move a thousand bits (measured outside the game). What the graphics card adds was not measured: `./gradlew runClient -PdustCost` prints it.
+
+**Not seen yet:** one drawn in the running game (film `tools/film/dust_devil_look.film` waits for the user's word). So not seen: its look against the game's own fog and light, how smoothly it goes between ticks, how the tug feels, and how loud the wind is.
+
 ## Unsure, said plainly
 
 - What the dust costs on your graphics card (see part 2's "What it costs").
 - Whether 16 blocks of full thickness is enough out in 700 blocks of open pan: for your eye.
-- At full, the page's screen dust hides nearly everything. That is approved and lasts seconds; it may feel long if a devil
+- At full, the page's screen dust hides nearly everything but the middle. That is approved and lasts seconds; it may feel long if a devil
   follows the same way you walk.

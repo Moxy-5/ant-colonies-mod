@@ -24,7 +24,9 @@ import net.minecraft.world.phys.Vec3;
  * What the drylands' wind sends past a player ({@code docs/plans/drylands-wind.md}): tumbleweeds, off the deadwood flats' bare ground
  * ({@link GroundBlocks#onFlats}). By day one sets off upwind of them about every half minute, more in a gust than in a lull; fewer at night, none in the rain,
  * and never more than {@link #MOST} near one player. They set off too far away to be seen coming up, and are gone once nobody is
- * near or looking. Spectators count too (the user looks round that way). Nothing here is saved with the world.
+ * near or looking. And on a clear day, from {@link #DEVILS_FROM} to {@link #DEVILS_TO}, two or three dust devils ({@link DustDevilEntity}) rise on the open pan in a player's
+ * sight, never more than two at once, so far upwind and aside that most go past a few blocks off.
+ * Spectators count too (the user looks round that way). Nothing here is saved with the world.
  */
 public final class DrylandsWeather {
     /** The most tumbleweeds near one player, and how near that is (blocks); one this far from everybody is gone. */
@@ -40,7 +42,15 @@ public final class DrylandsWeather {
     private static final int OLD = 1800, HELD = 900;
     private static final int EVERY = 20;
 
+    /** The hours of the dust devils, 10:00 to 16:00 in the world's own time of day, and the most near one player at once. */
+    public static final int DEVILS_FROM = 4000, DEVILS_TO = 10000, MOST_DEVILS = 2;
+    /** How many rise near a player in those hours. */
+    static final double DEVILS_A_DAY = 2.5;
+    /** How far upwind of a player one rises, and how far aside (blocks). */
+    static final double UPWIND = 10, UPWIND_TO = 34, BY = 5, BY_TO = 24;
+
     private static final Map<ServerLevel, List<TumbleweedEntity>> SENT = new WeakHashMap<>();
+    private static final Map<ServerLevel, List<DustDevilEntity>> DEVILS = new WeakHashMap<>();
 
     private DrylandsWeather() {
     }
@@ -68,6 +78,77 @@ public final class DrylandsWeather {
                 send(level, player, sent, FROM, TO);
             }
         }
+        List<DustDevilEntity> devils = DEVILS.computeIfAbsent(level, l -> new ArrayList<>());
+        devils.stream().filter(DustDevilEntity::over).forEach(DustDevilEntity::discard); // (one whose land has stopped does not see to it itself)
+        devils.removeIf(DustDevilEntity::isRemoved);
+        double rises = devilChance(level.getDayTime(), level.isRaining() || level.getRainLevel(1) > 0);
+        for (ServerPlayer player : players) {
+            if (rises > 0 && level.random.nextDouble() < rises) {
+                sendDevil(level, player, devils);
+            }
+        }
+    }
+
+    /** How likely a dust devil rises near a player in a second of this time of day. */
+    public static double devilChance(long dayTime, boolean rain) {
+        long time = Math.floorMod(dayTime, 24000L);
+        return rain || time < DEVILS_FROM || time >= DEVILS_TO ? 0 : DEVILS_A_DAY * 20 / (DEVILS_TO - DEVILS_FROM);
+    }
+
+    /** One rises on open, level, bare ground upwind of a player and a little aside, unless two are near already or there is no such ground; null then. */
+    @Nullable
+    public static DustDevilEntity sendDevil(ServerLevel level, ServerPlayer player, List<DustDevilEntity> devils) {
+        if (devils.stream().filter(d -> !d.isRemoved() && d.distanceToSqr(player) < NEAR * NEAR).count() >= MOST_DEVILS) {
+            return null;
+        }
+        RandomSource random = level.random;
+        double wx = DrylandsWind.x(level.getGameTime()), wz = DrylandsWind.z(level.getGameTime());
+        for (int n = 0; n < 16; n++) {
+            double back = Mth.lerp(random.nextDouble(), UPWIND, UPWIND_TO), aside = Mth.lerp(random.nextDouble(), BY, BY_TO) * (random.nextBoolean() ? 1 : -1);
+            BlockPos at = top(level, player.getX() - wx * back - wz * aside, player.getZ() - wz * back + wx * aside);
+            if (at == null || !openPan(level, at)) {
+                continue;
+            }
+            DustDevilEntity devil = putDevil(level, at, Math.atan2(wz, wx) + (random.nextDouble() - 0.5) * 0.5);
+            if (devil != null) {
+                devils.add(devil);
+            }
+            return devil;
+        }
+        return null;
+    }
+
+    /** One rises this far upwind of a player and comes straight for them, on whatever ground is there (the command). */
+    @Nullable
+    public static DustDevilEntity sendDevilNow(ServerLevel level, ServerPlayer player, double back) {
+        double wx = DrylandsWind.x(level.getGameTime()), wz = DrylandsWind.z(level.getGameTime());
+        BlockPos at = top(level, player.getX() - wx * back, player.getZ() - wz * back);
+        return at == null ? null : putDevil(level, at, Math.atan2(player.getZ() - at.getZ() - 0.5, player.getX() - at.getX() - 0.5));
+    }
+
+    /** Bare, level and open for three blocks round. */
+    private static boolean openPan(ServerLevel level, BlockPos at) {
+        for (int dx = -3; dx <= 3; dx += 3) {
+            for (int dz = -3; dz <= 3; dz += 3) {
+                BlockPos there = top(level, at.getX() + dx, at.getZ() + dz);
+                BlockState ground = there == null ? null : level.getBlockState(there.below());
+                if (ground == null || Math.abs(there.getY() - at.getY()) > 1 || !GroundBlocks.onFlats(ground) && !GroundBlocks.driedPan(ground)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    @Nullable
+    private static DustDevilEntity putDevil(ServerLevel level, BlockPos at, double way) {
+        DustDevilEntity devil = SavannaEntities.DUST_DEVIL.get().create(level);
+        if (devil == null) {
+            return null;
+        }
+        devil.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        devil.begin(devil.anySize(), devil.anyLife(), way);
+        return level.addFreshEntity(devil) ? devil : null;
     }
 
     /** Whether one may go: nobody is near it, or it has been about for long and nobody looks its way. */

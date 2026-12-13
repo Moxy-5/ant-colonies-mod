@@ -159,6 +159,23 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
         ownWind = new double[] {x, z, gust};
     }
 
+    /** A dust devil's wind ({@link DustDevilEntity}), on top of the land's: so much faster each way (blocks a second), and upward at least {@code up}. It tears one loose from what holds it. */
+    void whirled(double x, double y, double z, double up) {
+        if (state() == OPENING) {
+            return;
+        }
+        if (state() == HELD) {
+            if (Math.hypot(x, z) < 0.15) {
+                return;
+            }
+            sinceHeld = 0;
+            state(ROLLING);
+        }
+        vx += x;
+        vy = Math.max(vy + y, up);
+        vz += z;
+    }
+
     // ---------------------------------------------------------------- a tick
 
     @Override

@@ -236,7 +236,7 @@ public class SavannaEvents {
             com.antcolonies.savanna.bee.HiveBook.tick(level);   // the hives' lives (the bees' plan, stage 2)
             com.antcolonies.savanna.bee.HiveDefence.tick(level); // their tempers: the warning and the eruption (stage 4)
             com.antcolonies.savanna.bee.HiveBees.tick(level);   // the real bees they send out (stage 3; stingers, stage 4)
-            com.antcolonies.savanna.weather.DrylandsWeather.tick(level); // the tumbleweeds the drylands' wind sends past players
+            com.antcolonies.savanna.weather.DrylandsWeather.tick(level); // the tumbleweeds and dust devils the drylands' wind sends past players
             long started = System.nanoTime();
             com.antcolonies.savanna.colony.DeadMounds.tick(level);
             long dead = System.nanoTime();

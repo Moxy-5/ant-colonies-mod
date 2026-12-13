@@ -10,7 +10,7 @@ scene.json: {"blocks": [[x, y, z, "antcolonies:block/hardpan_flat", turn], ...],
 "fov": 50}; turn is the block state's "y" (0, 90, 180, 270). "boxes": [[x0, y0, z0, x1, y1, z1, "antcolonies:block/savanna_stone"], ...] adds
 plain boxes of one picture (what the game draws with code, a boulder's or a dead tree's pieces: tools/land_shot.py), in blocks, none
 over a block's edge. "cards": [[12 numbers: lower left, lower right, upper right, upper left corner], picture ("antcolonies:particle/..."), r, g, b, a], ...]
-adds see-through cards, seen from both sides, drawn last from far to near (blowing dust), colours and thickness 0 to 1. Faces between two full cubes are left out. Models are read
+adds see-through cards, seen from both sides, drawn last from far to near (blowing dust), or in the order they stand in with "ordered": true (a dust devil), colours and thickness 0 to 1. Faces between two full cubes are left out. Models are read
 from the mod's own assets; of Minecraft's parents only block, cube_all, cube_column, cube_bottom_top and cube_top are known, and its pictures are
 not here (they draw as plain grey). No shadows, no soft corners (the game adds both), no sky colour.
 */
@@ -197,7 +197,7 @@ function draw(scene, w, h) {
     }
   }
   const mid = c => dot(sub([0, 1, 2].map(k => (c[0][k] + c[0][k + 6]) / 2), eye), sub([0, 1, 2].map(k => (c[0][k] + c[0][k + 6]) / 2), eye));
-  for (const c of (scene.cards || []).map(c => [mid(c), c]).sort((a, b) => b[0] - a[0]).map(e => e[1])) {
+  for (const c of scene.ordered ? scene.cards : (scene.cards || []).map(c => [mid(c), c]).sort((a, b) => b[0] - a[0]).map(e => e[1])) {
     const poly = [0, 3, 6, 9].map((k, i) => { const d = sub(c[0].slice(k, k + 3), eye); return [dot(d, right), dot(d, up), dot(d, fwd), i === 1 || i === 2 ? 16 : 0, i < 2 ? 16 : 0]; });
     if (poly.some(p => p[2] <= NEAR)) continue;
     for (const t of [[0, 1, 2], [0, 2, 3]]) triangle(t.map(i => poly[i]), picture(c[1]), 1, c.slice(2));

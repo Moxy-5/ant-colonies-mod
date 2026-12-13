@@ -1,0 +1,54 @@
+# The dust devils of the drylands' wind (docs/plans/drylands-wind.md, part 4) in the real game. Waits for the user's word to film.
+# The land of tumbleweeds_look.film: the flats by new land's own rules at 3008 -60 8, a dome boulder at x 3004..3008 z 11..15 (3 high), nothing else standing.
+# Each devil is summoned already so many ticks old ("age") and goes "way" 90, west (as a player's facing), about 2 blocks a second once it is full, 1 while it builds up;
+# a full one is 8 blocks high, its dust 2 to 3 blocks out from its middle. It wanders a little after its first five seconds.
+# Cameras: "side" 3022 z 34 looks north from 14 blocks south of its way (z 20), the boulder left of it and farther off; "ahead" 3004 z 20 looks east, the devil coming at it from x 3024 and
+# over it in the end (the dust closing over the screen); "steps" 3012 z 34 looks at one that comes for the boulder along z 13 from x 3020 and has to go round it. The boulder is 5 blocks
+# or more from every camera, none stands in a devil's way but "ahead", which is meant to. The tumbleweed (3016 z 20) and the dropped sticks (3015 z 20.5) lie in the second one's way.
+# What to check in the game and nowhere else (client/dust/DustDevil, DustClouds, DustScreen): the funnel's faces against the dust and the sky, with the game's fog and light; that what stands
+# behind it shows through and what stands before it covers it; its spin and its way smooth between ticks; the hotbar over the dust on the screen; the wind's sound (not on film).
+#   ./gradlew runFilm -PfilmScene=tools/film/dust_devil_look.film   pictures in run-film/screenshots/dust_devil_look/
+scene dust_devil_look
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 60
+camera 3008 -36 8 0 30
+wait 200
+cmd execute positioned 3008 -60 8 run antcolonies land flats 8
+wait 300
+cmd execute positioned 3008 -60 8 rotated 0 0 run antcolonies land boulder dome
+wait 100
+camera 3022 -57 34 180 -8
+wait 60
+cmd summon antcolonies:dust_devil 3026 -60 20 {size:1.0f,ticks:440,way:90f}
+wait 4
+burst builds 18 5
+cmd kill @e[type=antcolonies:dust_devil]
+wait 60
+cmd summon antcolonies:tumbleweed 3016 -60 20
+cmd summon item 3015 -60 20.5 {Item:{id:"minecraft:stick",count:5}}
+cmd summon antcolonies:dust_devil 3022 -60 20 {size:1.0f,ticks:440,age:80,way:90f}
+wait 20
+burst full 16 8
+cmd kill @e[type=antcolonies:dust_devil]
+cmd kill @e[type=item]
+cmd kill @e[type=antcolonies:tumbleweed]
+wait 60
+cmd summon antcolonies:dust_devil 3024 -60 20 {size:1.0f,ticks:400,age:340,way:90f}
+wait 14
+burst dies 12 4
+wait 60
+camera 3004 -58.4 20 -90 -6
+cmd summon antcolonies:dust_devil 3024 -60 20 {size:1.0f,ticks:460,age:80,way:90f}
+wait 40
+burst comes 24 10
+cmd kill @e[type=antcolonies:dust_devil]
+wait 80
+camera 3012 -57 34 180 -6
+cmd summon antcolonies:dust_devil 3020 -60 13 {size:1.0f,ticks:440,age:80,way:90f}
+wait 10
+burst round 20 8
