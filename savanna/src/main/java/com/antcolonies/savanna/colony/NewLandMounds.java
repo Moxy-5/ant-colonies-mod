@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.colony;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.Nest;
 import com.antcolonies.colony.GroundTop;
@@ -700,7 +701,7 @@ public class NewLandMounds extends SavedData {
                     continue; // (the old chimney's hole in the middle stays open)
                 }
                 BlockPos at = top(level, center.getX() + dx, center.getZ() + dz);
-                if (!level.getBlockState(at.below()).is(Blocks.GRASS_BLOCK) || !level.getBlockState(at).isAir()) {
+                if (!Turf.is(level.getBlockState(at.below())) || !level.getBlockState(at).isAir()) {
                     continue;
                 }
                 float roll = random.nextFloat();

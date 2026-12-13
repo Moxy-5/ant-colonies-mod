@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.colony.LandReady;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -1413,7 +1414,7 @@ public final class TreePlacer {
                 return beside.getBlock().defaultBlockState();
             }
         }
-        return (top ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState();
+        return top ? Turf.of(level, pos) : Blocks.DIRT.defaultBlockState();
     }
 
     /** Air, or a plant or snow a tree may grow through (grass, flowers, dry grass); never water. */

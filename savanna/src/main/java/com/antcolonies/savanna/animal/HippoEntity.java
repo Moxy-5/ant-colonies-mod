@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -1189,7 +1190,7 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
     private void wear(BlockPos under) {
         Level level = level();
         BlockState ground = level.getBlockState(under);
-        if (!(ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.COARSE_DIRT))
+        if (!(Turf.is(ground) || ground.is(Blocks.DIRT) || ground.is(Blocks.COARSE_DIRT))
                 || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, this)) {
             return;
         }

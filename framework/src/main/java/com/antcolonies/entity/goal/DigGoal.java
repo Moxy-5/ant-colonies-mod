@@ -10,6 +10,7 @@ import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyHooks;
 import com.antcolonies.colony.ColonyNews;
 import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.registry.ModTags;
 import com.antcolonies.entity.AbstractAntEntity;
 
 import net.minecraft.core.BlockPos;
@@ -186,7 +187,7 @@ public class DigGoal extends Goal {
         // Grass cut away where a runway of sheeting runs gives no soil.
         if (ant.canPlaceBlocks() && !colony.nest().foodWays().isRunwayPlant(level, target)
                 && soil != null && soil.takesPellet(level, target, ant.getUUID())) {
-            ant.setCarriedBlock(state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.ROOTED_DIRT) ? Blocks.DIRT.defaultBlockState()
+            ant.setCarriedBlock(state.is(ModTags.TURF) || state.is(Blocks.ROOTED_DIRT) ? Blocks.DIRT.defaultBlockState()
                     : soil.pellet(state));
         }
 

@@ -492,3 +492,80 @@ and the first shoots after rain, which are grass too). Do not remake the grass u
 
 One thing learned for whoever builds it: blades as little boxes cost 25 to 105 faces a tuft where today's crossed
 cards are 4, so that way needs measuring in the game first.
+
+## Step 2, into the game (2026-12-12, branch `claude/drylands-ground`; the user: "Lets start putting the new blocks and biome into the game using astras V1 grass")
+
+The approved looks go into the game in this order, one small step each (my order; the grass is Astra's Savanna
+Grass V1, already the game's `dry_grass` and `tall_dry_grass`; the silver Bushman grass and the rain shoots stay
+the user's and Astra's to decide):
+
+1. **The ground** (built, below): the four ground blocks, the ragged edges, the biome's colours, new land laying
+   the ground, more V1 dry grass.
+2. **The small plants:** aloe, sansevieria, devil's claw, tsamma melon, stones and twigs (the plant maker's way,
+   `block/plant/`), laid by the dryness.
+3. **The bushes:** sickle bush, black thorn (hooked thorns that slow a player).
+4. **The trees:** shepherd's tree, mopane, corkwood (the acacias' way), and the tree makers reading the dryness
+   (camel thorns and baobabs lead out here; this plan's old step 3).
+5. **The animals by land and the balance soak** (this plan's old step 3).
+
+### The ground, as built
+
+**The blocks** (`registry/GroundBlocks`, their pictures and files written by `python tools/drylands_game.py ground`
+from the looks page's own paint, `tools/drylands/look_paint.py`, so the game and the page cannot drift):
+- **Straw turf** (`antcolonies:straw_turf`, `block/ground/StrawTurfBlock`): the dry savanna's grass block, gold
+  `#CCB060` on top, dirt under. A block of our own because Minecraft tints its one grey grass picture by the
+  biome's colour and that cannot reach this gold. It lives as the grass block does: creeps onto dirt beside it in
+  the light, goes back to dirt under a block, a shovel makes a path, a hoe farmland, snow lies on it; silk touch
+  takes it, else it drops dirt.
+- **Red earth, worn ochre earth, stony earth:** plain soil blocks (drop themselves), each with its soil ramp so the
+  colonies' slopes carve into them.
+- **All four are in `minecraft:dirt`** (my pick): plants stand on them, the colonies dig them
+  (`colonyframework:diggable`), and the about 25 places in the mod that ask "is this soil?" needed no new rule.
+- **Ragged edges** (`client/GroundEdgeModel`): where a ground meets one lying "over" it (straw turf over ochre
+  over stony over red, the page's order), the higher one's fringe is drawn onto the lower block's top, three
+  pictures a side picked by place and one for corners. Drawn into the chunk once; no extra blocks or block states.
+
+**One judge of "grass ground"** (the game-code half): the framework's new tag `colonyframework:turf`
+(`ModTags.TURF`: Minecraft's grass block, and straw turf through the savanna's data) and the savanna's
+`block/ground/Turf` (`is`, `bare`, and `of(level, pos)`: the turf that belongs at a place, straw where new land
+would lay straw). The about 35 places that named `Blocks.GRASS_BLOCK` (hippo wear, the honey badger's grubs,
+impala grazing, the spider's dig, warthog spoil, pulp heaps, the termites' bare patches growing back, dead mounds,
+river banks, oxbows, pans, mud, the raisin and woodland plants, tree soil) now ask it, so wear grows back as straw
+out here and a burrow's mouth closes with straw. The warthog's turf lip and the spider's burrow mouth and dig take
+the straw look where straw turf lies beside them (`client/StrawLandModel`; **left:** the lip's rim and root
+pictures keep the biome's tint).
+
+**New land** (`worldgen/DryGround` the rule, `DryGroundFeature` laying it, in every savanna biome, after lakes and
+structures and before the plants; nothing is saved, the rule is worked out from the seed and the place):
+- **Turf turns to straw** between dryness 0.54 and 0.66 (the dry savanna begins about 0.61), as a clumped dither
+  about 30 blocks wide, so there is no line on the ground. The open woodland and the woodland keep Minecraft's
+  grass block.
+- **Bare openings** begin at dryness 0.56 and reach their full share at 0.85: red earth blobs (2 to 8 blocks
+  across) with a rim of worn ochre, one opening in 6 stony. They come in "thorn country", wide patches (about 110
+  blocks) where the ground is barer: there about 19% red, 12% ochre, 4% stony; on the gold plain between about 6%
+  bare in all (the looks page's two scenes; measured by `DryGroundTest`, map `references/drylands/ground_map.png`).
+- **Stony earth on steps:** turf beside a drop of 2 blocks or more turns stony (real: thin soil on slopes).
+- A plant standing on ground that turns bare is taken away; the savanna's grass tufts and Minecraft's grass are
+  placed on the turf tag only, so bare earth stays bare. Sand, mud, river banks and mounds are left alone.
+
+**The biome's look** (`python tools/drylands_game.py land` edits the biome files):
+- Dry savanna: Minecraft's own grass and ferns tinted straw (`#FFDC78`), leaves a dusty olive (`#9E9654`), a warm
+  haze in the distance (fog `#E7DEC4`); the open woodland's haze halfway.
+- Out of the dry savanna (my picks): Minecraft's tall grass, warm flowers, mushrooms and pumpkins.
+- **Kept thin, for the grazers** (the game balancer's find): impala, buffalo, hares and locusts eat only fresh
+  grass (Minecraft's and the mod's tufts while not dry: dry ones are the termites'), so the dry savanna keeps
+  Minecraft's short grass at 5 patches a chunk (the savanna has 20), straw tinted. Without it grazers out here
+  would have nothing to eat. Their balance is step 5's soak.
+- **More dry grass** (Astra's V1): 7 patches a chunk in the dry savanna (4 elsewhere), 8 dry to 1 drying, on turf
+  only. Astra's `tools/dry_grass_art.py` now writes these files too and places grass on the turf tag (it gives
+  back the approved V1 pictures unchanged).
+
+**Not built from the old step 2:** dust devils (my addition there; its own small step, after the plants).
+
+**Tests:** `DryGroundTests` (new category `ground`: the grounds are soil and only the turf is grass ground; straw
+turf creeps and dies as grass does; new land's ground on a field matches the rule column by column, with the step,
+the tufts and sand), `DryGroundTest` (the rule's shares and the map picture).
+
+**Not checked:** the ragged edges and the straw burrow tops are drawn by the player's side of the game and no film
+was made (the no-films rule), so their look in the real game is unseen; new land's speed with the new ground
+feature was not measured with `tools/flight.sh`; a Large Biomes map.

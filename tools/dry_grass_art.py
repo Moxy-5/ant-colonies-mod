@@ -185,7 +185,8 @@ def shears_loot(block, drop, count):
 
 
 def patch(block, weights, tries):
-    """A patch of grass on grass blocks and dirt, each tuft as green, drying or dry as the weights say."""
+    """A patch of grass on grass ground (any land's turf, the tag colonyframework:turf; bare earth stays bare), each
+    tuft as green, drying or dry as the weights say."""
     return {
         "type": "minecraft:random_patch",
         "config": {
@@ -204,7 +205,7 @@ def patch(block, weights, tries):
                 "placement": [{"type": "minecraft:block_predicate_filter", "predicate": {
                     "type": "minecraft:all_of", "predicates": [
                         {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"},
-                        {"type": "minecraft:matching_block_tag", "offset": [0, -1, 0], "tag": "minecraft:dirt"},
+                        {"type": "minecraft:matching_block_tag", "offset": [0, -1, 0], "tag": "colonyframework:turf"},
                     ]}}],
             },
         },
@@ -253,6 +254,18 @@ def main():
         "type": "neoforge:add_features",
         "biomes": "#minecraft:is_savanna",
         "features": ["antcolonies:patch_dry_grass", "antcolonies:patch_tall_dry_grass"],
+        "step": "vegetal_decoration",
+    })
+    # The dry savanna (the drylands, step 2): this is its only grass (its biome file has none of Minecraft's), so more
+    # of it, 7 patches of tufts a chunk for the woodland's 4, and the extra ones nearly all dry (my picks).
+    write_json(DATA / "worldgen/configured_feature/patch_dry_grass_drylands.json",
+               patch("antcolonies:dry_grass", {"drying": 1, "dry": 8}, 32))
+    write_json(DATA / "worldgen/placed_feature/patch_dry_grass_drylands.json",
+               placed("antcolonies:patch_dry_grass_drylands", 3))
+    write_json(DATA / "neoforge/biome_modifier/dry_grass_drylands.json", {
+        "type": "neoforge:add_features",
+        "biomes": "antcolonies:dry_savanna",
+        "features": ["antcolonies:patch_dry_grass_drylands"],
         "step": "vegetal_decoration",
     })
 

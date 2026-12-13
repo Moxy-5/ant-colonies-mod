@@ -384,6 +384,10 @@ public class SavannaEvents {
             event.accept(SavannaItems.ACACIA_CAVITY_HIVE);
             event.accept(SavannaItems.BAOBAB_CAVITY_HIVE);
             event.accept(SavannaItems.SAVANNA_MUD);
+            event.accept(SavannaItems.STRAW_TURF);
+            event.accept(SavannaItems.OCHRE_EARTH);
+            event.accept(SavannaItems.STONY_EARTH);
+            event.accept(SavannaItems.RED_EARTH);
             event.accept(SavannaItems.ALGAE);
             event.accept(SavannaItems.REEDS);
             event.accept(SavannaItems.HIPPO_GRASS);

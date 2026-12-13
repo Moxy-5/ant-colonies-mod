@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -122,7 +123,7 @@ public class SpiderBurrowFeature extends Feature<NoneFeatureConfiguration> {
     static SpiderBurrow.Site fits(WorldGenLevel level, RandomSource random, int x, int z) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         BlockPos feet = new BlockPos(x, y, z);
-        if (!level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK)) {
+        if (!Turf.is(level.getBlockState(feet.below()))) {
             return null;
         }
         for (int dx = -1; dx <= 1; dx++) {

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.colony;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -671,7 +672,7 @@ public class DeadMounds extends SavedData {
                     || mound.wear.ways.contains(pos)) {
                 return 0; // something a player put, or a tunnel fallen open (a way in): no grass
             }
-            level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(pos, Turf.of(level, pos), Block.UPDATE_ALL);
             if (MoundWear.tuft(pos.asLong()) && level.getBlockState(pos.above()).isAir()) {
                 level.setBlock(pos.above(), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_ALL);
                 return 2;

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.colony;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.GroundTop;
 import java.util.ArrayList;
@@ -266,7 +267,7 @@ final class DeadWorks {
         if (covered && plug) {
             return 0;
         }
-        level.setBlock(hole, covered ? GalleryUpkeep.soilFor(level, hole) : Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(hole, covered ? GalleryUpkeep.soilFor(level, hole) : Turf.of(level, hole), Block.UPDATE_ALL);
         return 1;
     }
 
@@ -277,7 +278,7 @@ final class DeadWorks {
                 || !level.getFluidState(up).isEmpty()) {
             return 0;
         }
-        level.setBlock(ground, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(ground, Turf.of(level, ground), Block.UPDATE_ALL);
         return 1;
     }
 

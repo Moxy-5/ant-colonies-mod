@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -1393,7 +1394,7 @@ final class ImpalaGoals {
             var s = i.level().getBlockState(plant);
             return s.is(Blocks.TALL_GRASS) || s.is(Blocks.LARGE_FERN) ? 4 : 3;
         }
-        return i.level().getBlockState(BlockPos.containing(x, i.getY() - 0.5, z)).is(Blocks.GRASS_BLOCK) ? 2 : 0;
+        return Turf.is(i.level().getBlockState(BlockPos.containing(x, i.getY() - 0.5, z))) ? 2 : 0;
     }
 
     /** Whether water lies under its snout (a fawn drinking beside its mother). */

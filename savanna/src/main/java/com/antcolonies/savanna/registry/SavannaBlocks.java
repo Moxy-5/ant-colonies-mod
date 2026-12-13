@@ -307,6 +307,7 @@ public class SavannaBlocks {
         WoodlandPlantBlocks.init(); // Neon's woodland flowers and bushes (docs/plans/woodland-color.md, step 2)
         HiveBlocks.init(); // the honey bees' hives (docs/plans/honey-bees-game.md, stage 1)
         TreeHoleBlocks.init(); // the tree hole (docs/plans/tree-holes.md, step 1)
+        GroundBlocks.init(); // the dry savanna's ground (docs/plans/dry-savanna.md, step 2)
     }
 
 

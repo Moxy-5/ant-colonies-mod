@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -290,7 +291,7 @@ public final class BuffaloHerds {
             return null;
         }
         BlockPos ground = new BlockPos(x, g, z);
-        if (!level.getBlockState(ground).is(Blocks.GRASS_BLOCK) || !level.getFluidState(ground.above()).isEmpty()) {
+        if (!Turf.is(level.getBlockState(ground)) || !level.getFluidState(ground.above()).isEmpty()) {
             return null;
         }
         for (int dx = -1; dx <= 1; dx++) {

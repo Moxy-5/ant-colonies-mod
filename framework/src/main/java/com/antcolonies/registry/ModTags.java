@@ -19,6 +19,13 @@ public class ModTags {
             ResourceLocation.fromNamespaceAndPath(ColonyFrameworkMod.MODID, "diggable"));
 
     /**
+     * Grass ground (data/colonyframework/tags/block/turf.json): soil with living grass on its top, Minecraft's grass block
+     * and any land's own turf a species mod adds (the savanna's straw turf). Dug, it is carried off as dirt.
+     */
+    public static final TagKey<Block> TURF = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(ColonyFrameworkMod.MODID, "turf"));
+
+    /**
      * Blocks whose neighbours insects never dig (data/colonyframework/tags/block/keeps_digging_off.json): another animal's
      * home, whose walls stay whole (the savanna's warthog burrows, 2026-12-03): tunnels go round it.
      */

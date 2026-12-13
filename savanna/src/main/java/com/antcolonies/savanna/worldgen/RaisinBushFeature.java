@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -304,7 +305,7 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
                     return null;
                 }
                 if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1
-                        && (h != y || !(g.is(Blocks.GRASS_BLOCK) || g.is(Blocks.COARSE_DIRT) || g.is(Blocks.DIRT)))) {
+                        && (h != y || !(Turf.is(g) || g.is(Blocks.COARSE_DIRT) || g.is(Blocks.DIRT)))) {
                     return null;
                 }
             }

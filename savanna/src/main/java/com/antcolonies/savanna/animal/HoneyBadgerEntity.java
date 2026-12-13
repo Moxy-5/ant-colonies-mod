@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import javax.annotation.Nullable;
 
 import com.antcolonies.animal.AnimalLife;
@@ -486,7 +487,7 @@ public class HoneyBadgerEntity extends PathfinderMob implements GeoEntity, HasLi
         double px = getX() + ax * 0.65, pz = getZ() + az * 0.65;
         BlockPos under = BlockPos.containing(px, getY() - 0.2, pz);
         BlockState soil = level().getBlockState(under);
-        if (soil.isAir() || !soil.getFluidState().isEmpty() || soil.is(Blocks.GRASS_BLOCK)) {
+        if (soil.isAir() || !soil.getFluidState().isEmpty() || Turf.is(soil)) {
             soil = Blocks.DIRT.defaultBlockState();          // (the turf's own bits are plain grey)
         }
         for (int i = 0; i < 4; i++) {

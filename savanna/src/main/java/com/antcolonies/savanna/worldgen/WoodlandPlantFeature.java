@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -312,7 +313,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static boolean plainSoil(BlockState ground) {
-        return ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.DIRT);
+        return Turf.is(ground) || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.DIRT);
     }
 
     /** Whether the 9 columns round (x, z) stand at feet's height on plain soil. */
@@ -455,7 +456,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
         List<BlockPos> laid = group(random, x0, z0, (x, z) -> wet.water(x, z, RiverLilyBlock.WATER_REACH) && !wet.water(x, z, 0) && kept.in(x, z),
                 RIVER_FEWEST + random.nextInt(RIVER_MOST - RIVER_FEWEST + 1), RIVER_NEAR, (x, z, mine) -> {
                     BlockPos feet = feet(level, x, z);
-                    if (!level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK) || RiverLilyBlock.waterNear(level, feet) == null) {
+                    if (!Turf.is(level.getBlockState(feet.below())) || RiverLilyBlock.waterNear(level, feet) == null) {
                         return null;
                     }
                     RiverLilyStage stage = riverStage(random);
@@ -572,7 +573,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
         List<BlockPos> laid = group(random, x0, z0, (x, z) -> !wet.wet(x, z, MELON_FROM - 1) && wet.water(x, z, MELON_TO) && kept.in(x, z),
                 1 + random.nextInt(2), 4.5, (x, z, mine) -> {
                     BlockPos feet = feet(level, x, z);
-                    if (!level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK)
+                    if (!Turf.is(level.getBlockState(feet.below()))
                             || level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) != feet.getY()
                             || !anyLand && !TreeLands.woodland(level.getBiome(feet)) || !RaisinBushBlock.free(level.getBlockState(feet))) {
                         return null;

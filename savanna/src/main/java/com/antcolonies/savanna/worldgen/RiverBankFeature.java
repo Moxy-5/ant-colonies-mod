@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.RiverSand;
 import com.antcolonies.savanna.registry.SavannaBlocks;
@@ -167,7 +168,7 @@ public class RiverBankFeature extends Feature<NoneFeatureConfiguration> {
         double bend = waters.bend(x, z);
         boolean inner = bend > 0.1;
         double barWidth = inner ? Math.min(STRIP, 0.6 + 3.6 * Math.pow(bend, 0.8)) : 0.15;
-        BlockState surface = Blocks.GRASS_BLOCK.defaultBlockState();
+        BlockState surface = Turf.of(level, new BlockPos(x, top, z));
         boolean silty = false;
         if (out < barWidth + 0.5 * wobble(x, z)) {
             silty = true;

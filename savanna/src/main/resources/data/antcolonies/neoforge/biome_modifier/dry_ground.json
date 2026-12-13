@@ -1,0 +1,7 @@
+{
+  "_note": "After everything that shapes the ground (lakes, local_modifications, the structures) and before the plants (vegetal_decoration).",
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_savanna",
+  "features": "antcolonies:dry_ground",
+  "step": "fluid_springs"
+}

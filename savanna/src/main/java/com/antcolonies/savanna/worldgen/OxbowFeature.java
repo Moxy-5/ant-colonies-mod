@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -267,7 +268,7 @@ public class OxbowFeature extends Feature<NoneFeatureConfiguration> {
             } else if (theAge == Age.SCAR) {
                 // a crescent of grass and mud patches in the plain, tufts of grass on it
                 boolean patch = RiverBankFeature.hash(x, z) < 0.15;
-                level.setBlock(new BlockPos(x, low, z), patch ? mud : Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(x, low, z), patch ? mud : Turf.of(level, new BlockPos(x, low, z)), Block.UPDATE_CLIENTS);
                 if (!patch && RiverBankFeature.hash(x + 1, z + 2) < 0.35) {
                     level.setBlock(new BlockPos(x, low + 1, z), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
@@ -504,7 +505,7 @@ public class OxbowFeature extends Feature<NoneFeatureConfiguration> {
             return;
         }
         clear(level, x, top, z);
-        level.setBlock(new BlockPos(x, top, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(new BlockPos(x, top, z), Turf.of(level, new BlockPos(x, top, z)), Block.UPDATE_CLIENTS);
     }
 
     /** A plant the oxbow may clear: grass, flowers, bushes (Minecraft counts flowers as not replaceable); never a doum palm's part. */

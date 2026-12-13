@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.SavannaMudBlock;
 import com.antcolonies.savanna.block.SavannaMudBlock.Tone;
@@ -111,7 +112,7 @@ public class RiverMudFeature extends Feature<NoneFeatureConfiguration> {
      */
     static boolean bank(WorldGenLevel level, int x, int z, int top) {
         BlockState ground = level.getBlockState(new BlockPos(x, top, z));
-        boolean soil = ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.COARSE_DIRT)
+        boolean soil = Turf.is(ground) || ground.is(Blocks.DIRT) || ground.is(Blocks.COARSE_DIRT)
                 || ground.is(SavannaBlocks.SILT.get()) || ground.is(SavannaBlocks.WET_SILT.get()) || ground.is(SavannaBlocks.RIVER_MUD.get());
         BlockState over = level.getBlockState(new BlockPos(x, top + 1, z));
         return soil && (over.isAir() || over.canBeReplaced() && over.getFluidState().isEmpty());

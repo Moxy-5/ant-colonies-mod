@@ -26,6 +26,13 @@
     "antcolonies:spider_burrow_mouth",
     "antcolonies:spider_burrow_shaft",
     "antcolonies:spider_dig",
-    "antcolonies:spider_spoil"
+    "antcolonies:spider_spoil",
+    "antcolonies:straw_turf",
+    "antcolonies:red_earth",
+    "antcolonies:ochre_earth",
+    "antcolonies:stony_earth",
+    "antcolonies:red_earth_ramp",
+    "antcolonies:ochre_earth_ramp",
+    "antcolonies:stony_earth_ramp"
   ]
 }

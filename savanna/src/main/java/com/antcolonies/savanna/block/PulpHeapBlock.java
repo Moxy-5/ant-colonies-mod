@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.block.EatenInStages;
 import com.mojang.serialization.MapCodec;
 
@@ -92,9 +93,9 @@ public class PulpHeapBlock extends Block implements EatenInStages {
         // The last of it has sunk in: the soil it fed grows green.
         BlockPos below = pos.below();
         BlockState soil = level.getBlockState(below);
-        boolean fed = soil.is(Blocks.DIRT) || soil.is(Blocks.COARSE_DIRT) || soil.is(Blocks.GRASS_BLOCK);
-        if (fed && !soil.is(Blocks.GRASS_BLOCK)) {
-            level.setBlock(below, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        boolean fed = soil.is(Blocks.DIRT) || soil.is(Blocks.COARSE_DIRT) || Turf.is(soil);
+        if (fed && !Turf.is(soil)) {
+            level.setBlock(below, Turf.of(level, below), Block.UPDATE_ALL);
         }
         level.setBlock(pos, fed ? Blocks.SHORT_GRASS.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }

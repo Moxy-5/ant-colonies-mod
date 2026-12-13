@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import java.util.EnumSet;
 
 import javax.annotation.Nullable;
@@ -942,7 +943,7 @@ final class HoneyBadgerGoals {
      */
     static boolean grubs(Level level, BlockPos ground, long day) {
         int h = Mth.murmurHash3Mixer(ground.getX() * 73428767 ^ ground.getZ() * 912931 ^ (int) day * 438289);
-        return Math.floorMod(h, GRUB_ONE_IN) == 0 && level.getBlockState(ground).is(Blocks.GRASS_BLOCK) && level.getBlockState(ground.above()).isAir();
+        return Math.floorMod(h, GRUB_ONE_IN) == 0 && Turf.is(level.getBlockState(ground)) && level.getBlockState(ground.above()).isAir();
     }
 
     /** Whether he would eat this insect now: alive on the ground, no one else's catch, not up in a bush, not led or named. */

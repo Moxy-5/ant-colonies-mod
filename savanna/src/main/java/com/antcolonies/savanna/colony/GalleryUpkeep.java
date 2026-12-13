@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.colony;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.AwayReport;
 import com.antcolonies.colony.Colony;
@@ -392,7 +393,7 @@ final class GalleryUpkeep {
             BlockPos next = cell.relative(side);
             net.minecraft.world.level.block.state.BlockState state = level.getBlockState(next);
             if (state.is(com.antcolonies.registry.ModTags.DIGGABLE) && state.isCollisionShapeFullBlock(level, next) && !state.hasBlockEntity()) {
-                return state.getBlock() == net.minecraft.world.level.block.Blocks.GRASS_BLOCK
+                return Turf.is(state)
                         ? net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState() : state.getBlock().defaultBlockState();
             }
         }

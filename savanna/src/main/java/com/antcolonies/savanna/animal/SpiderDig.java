@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.block.burrow.BurrowAirBlock;
 import com.antcolonies.savanna.block.burrow.SpiderBurrowShaftBlock;
 import com.antcolonies.savanna.block.burrow.SpiderDigBlock;
@@ -215,7 +216,7 @@ public final class SpiderDig {
         }
         // the mouth first: a finished mouth replaced ends its burrow (its chamber's air and the guard), so the shaft and
         // chamber are laid after it
-        level.setBlock(site.mouth(), mouthAt(stage), flags);
+        level.setBlock(site.mouth(), stage <= 0 ? Turf.of(level, site.mouth()) : mouthAt(stage), flags);
         level.setBlock(site.shaft(), shaftAt(stage, site.chamber()), flags);
         level.setBlock(site.room(), roomAt(stage, site.chamber(), level, site.room()), flags);
         if (stage >= 1) {
@@ -333,7 +334,7 @@ public final class SpiderDig {
                 level.setBlock(shaft, Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
             }
             if (digMouth(level.getBlockState(mouth))) {
-                level.setBlock(mouth, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(mouth, Turf.of(level, mouth), Block.UPDATE_ALL);
             }
             for (int up = 2; up >= 1; up--) {
                 if (level.getBlockState(mouth.above(up)).is(SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get())) {

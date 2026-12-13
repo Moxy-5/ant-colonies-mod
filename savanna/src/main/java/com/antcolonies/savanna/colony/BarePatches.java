@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.colony;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.FoodWays;
@@ -94,7 +95,7 @@ public class BarePatches {
         BlockPos ground = spot.below();
         boolean bare = false;
         BlockState bareGround = numbers.bareGroundState();
-        if (bareGround != null && level.getBlockState(ground).is(Blocks.GRASS_BLOCK) && nearAHole(level, spot, numbers.bareRadius())) {
+        if (bareGround != null && Turf.is(level.getBlockState(ground)) && nearAHole(level, spot, numbers.bareRadius())) {
             level.setBlock(ground, bareGround, 3);
             bare = true;
         }
@@ -219,7 +220,7 @@ public class BarePatches {
         BlockPos ground = tuft.spot().below();
         if (tuft.madeBare() && bareGround != null && level.getBlockState(ground).is(bareGround.getBlock())
                 && level.getBlockState(tuft.spot()).isAir()) {
-            level.setBlock(ground, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+            level.setBlock(ground, Turf.of(level, ground), 3);
         }
     }
 

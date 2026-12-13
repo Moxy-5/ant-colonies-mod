@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -238,7 +239,7 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
             int most = low + 1 + (int) Math.floor(e.getValue());
             if (g > most && g <= low + UNEVEN + 2 && RiverBankFeature.soft(level.getBlockState(new BlockPos(x, g, z)))) {
                 clear(level, x, most, z);
-                level.setBlock(new BlockPos(x, most, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(x, most, z), Turf.of(level, new BlockPos(x, most, z)), Block.UPDATE_CLIENTS);
                 g = most;
             }
             BlockState plant = level.getBlockState(new BlockPos(x, g + 1, z));

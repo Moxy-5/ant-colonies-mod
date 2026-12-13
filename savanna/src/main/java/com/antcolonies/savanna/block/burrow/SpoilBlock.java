@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.block.burrow;
 
+import com.antcolonies.savanna.block.ground.Turf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -109,7 +110,7 @@ public class SpoilBlock extends Block {
             level.setBlock(pos, state.setValue(LAYERS, layers - 1), Block.UPDATE_ALL);
             return;
         }
-        boolean grass = level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK);
+        boolean grass = Turf.is(level.getBlockState(pos.below()));
         level.setBlock(pos, grass && random.nextInt(TUFT_ONE_IN) == 0 ? Blocks.SHORT_GRASS.defaultBlockState()
                 : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }

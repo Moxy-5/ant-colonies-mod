@@ -49,6 +49,9 @@ public class SavannaFeatures {
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.RiverMudFeature> RIVER_MUD =
             FEATURES.register("river_mud", () -> new com.antcolonies.savanna.worldgen.RiverMudFeature(NoneFeatureConfiguration.CODEC));
 
+    /** New land's dry ground: straw turf and the bare earths by the dryness number (the drylands, step 2; .../biome_modifier/dry_ground.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DryGroundFeature> DRY_GROUND =
+            FEATURES.register("dry_ground", () -> new com.antcolonies.savanna.worldgen.DryGroundFeature(NoneFeatureConfiguration.CODEC));
     /** New land's dry wallows on open savanna (savanna mud step 3; .../biome_modifier/dry_wallows.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DryWallowFeature> DRY_WALLOWS =
             FEATURES.register("dry_wallows", () -> new com.antcolonies.savanna.worldgen.DryWallowFeature(NoneFeatureConfiguration.CODEC));

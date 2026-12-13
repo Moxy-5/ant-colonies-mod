@@ -61,6 +61,11 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> ACACIA_CAVITY_HIVE = ITEMS.registerSimpleBlockItem(HiveBlocks.ACACIA_CAVITY_HIVE);
     public static final DeferredItem<BlockItem> BAOBAB_CAVITY_HIVE = ITEMS.registerSimpleBlockItem(HiveBlocks.BAOBAB_CAVITY_HIVE);
     public static final DeferredItem<BlockItem> SAVANNA_MUD = ITEMS.registerSimpleBlockItem(SavannaBlocks.SAVANNA_MUD);
+    /** The dry savanna's ground (docs/plans/dry-savanna.md, step 2). */
+    public static final DeferredItem<BlockItem> STRAW_TURF = ITEMS.registerSimpleBlockItem(GroundBlocks.STRAW_TURF);
+    public static final DeferredItem<BlockItem> OCHRE_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.OCHRE_EARTH);
+    public static final DeferredItem<BlockItem> STONY_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.STONY_EARTH);
+    public static final DeferredItem<BlockItem> RED_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_EARTH);
     public static final DeferredItem<BlockItem> ALGAE = ITEMS.registerSimpleBlockItem(SavannaBlocks.ALGAE);
     public static final DeferredItem<BlockItem> REEDS = ITEMS.registerSimpleBlockItem(SavannaBlocks.REEDS);
     /** Placed on water like a lily pad. */
