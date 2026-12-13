@@ -15,9 +15,10 @@ final class DustBits {
     static final int MOST = 2000;
     /** So many of them are kept for feet, so that a step raises its puff in the fullest gust too. */
     static final int FOR_FEET = 60;
-    /** The pictures by number: a streamer's two, a banner's two, fine grains, crumbs, grit, and a foot's puffs. */
-    static final String[] PICTURES = {"drift_0", "drift_1", "drift_2", "drift_3", "pellet_0", "pellet_1", "pellet_2", "pellet_3", "grit_0", "puff_0", "puff_1", "puff_2"};
-    static final int STREAM = 0, BANNER = 2, GRAIN = 4, CRUMB = 6, GRIT = 8, PUFF = 9;
+    /** The pictures by number: a streamer's two, a banner's two, fine grains, crumbs, grit, a foot's puffs, and a tumbleweed's straw and twigs. */
+    static final String[] PICTURES = {"drift_0", "drift_1", "drift_2", "drift_3", "pellet_0", "pellet_1", "pellet_2", "pellet_3", "grit_0", "puff_0", "puff_1", "puff_2",
+        "debris_0", "debris_1", "debris_4"};
+    static final int STREAM = 0, BANNER = 2, GRAIN = 4, CRUMB = 6, GRIT = 8, PUFF = 9, STRAW = 12, SILVER_STRAW = 13, TWIG = 14;
     /** How it goes: a ribbon lies along its way (else it faces the eye), keeps close over the ground, or hops over it. */
     static final int RIBBON = 1, HUG = 2, HOP = 4;
     /** A wall of ground this much higher stops a hopping grain, and this much a ribbon (which climbs a block). */
@@ -48,7 +49,7 @@ final class DustBits {
         return n >= MOST - FOR_FEET ? -1 : addTo(px, py, pz);
     }
 
-    /** The same for a foot's. */
+    /** The same for a foot's or a tumbleweed's. */
     int addTo(double px, double py, double pz) {
         if (n == MOST) {
             return -1;

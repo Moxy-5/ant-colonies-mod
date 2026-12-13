@@ -290,6 +290,42 @@ final class BlowingDust {
         }
     }
 
+    // ---------------------------------------------------------------- tumbleweeds
+
+    /** Puffs of dust out of a tumbleweed on bare ground, as Neon's page has them: {@code n} of them, flying {@code fast} blocks a second. */
+    void puffs(DustGround ground, double x, double y, double z, int n, double fast) {
+        DustGround.Column c = ground.at(Mth.floor(x), Mth.floor(z));
+        for (int k = 0; k < n && c.dusty; k++) {
+            int b = bits.addTo(x, y, z);
+            if (b < 0) {
+                return;
+            }
+            double a = random.nextDouble() * Math.PI * 2, out = fast * (0.5 + random.nextDouble());
+            go(b, Math.cos(a) * out, fast * (0.45 + 0.8 * random.nextDouble()), Math.sin(a) * out, 0.6 + random.nextDouble() * 0.35);
+            look(b, DustBits.PUFF + random.nextInt(3), DARK, 0.22F, 0.52F, 0.72, c.light);
+            bits.falls[b] = 1.2F;
+            bits.spin[b] = (random.nextFloat() - 0.5F) * 4;
+            bits.roll[b] = random.nextFloat() * 6.28F;
+        }
+    }
+
+    /** Straw (or a silver one's curls of bark) and snapped twigs burst out of a tumbleweed, {@code n} of them. */
+    void straw(DustGround ground, double x, double y, double z, int n, boolean silver) {
+        DustGround.Column c = ground.at(Mth.floor(x), Mth.floor(z));
+        for (int k = 0; k < n && c.known(); k++) {
+            int b = bits.addTo(x, y, z);
+            if (b < 0) {
+                return;
+            }
+            double a = random.nextDouble() * Math.PI * 2, out = 1.1 + random.nextDouble() * 2;
+            go(b, Math.cos(a) * out, 1.5 + random.nextDouble() * 1.8, Math.sin(a) * out, 0.8 + random.nextDouble() * 0.35);
+            look(b, k % 2 == 0 ? DustBits.TWIG : silver ? DustBits.SILVER_STRAW : DustBits.STRAW, 0xFFFFFF, 0.22F, 0.15F, 0.95, c.light);
+            bits.falls[b] = 5.2F;
+            bits.spin[b] = (random.nextFloat() - 0.5F) * 10;
+            bits.roll[b] = random.nextFloat() * 6.28F;
+        }
+    }
+
     // ----------------------------------------------------------------
 
     private void go(int b, double vx, double vy, double vz, double life) {

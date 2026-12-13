@@ -1,0 +1,47 @@
+# The tumbleweeds of the drylands' wind (docs/plans/drylands-wind.md, part 3) in the real game. Waits for the user's word to film.
+# The land of blowing_dust_look.film: the flats by new land's own rules, a dome boulder at x 3004..3008 z 11..15 (3 high), nothing else standing.
+# The wind blows west: each tumbleweed is set down at x 3017 or 3018 and rolls toward x 3009, the boulder's east side; it goes 0.7 to 3.6 blocks a second by the gust.
+# Cameras: "side" 3013 z 21 looks north across their way from 7 blocks south of it; "ahead" 3002 z 13 stands 3 blocks up behind the boulder and looks east over it;
+# "behind" 3022 looks west after them. None stands in their way (z 13.5) or in the boulder; the opened ones stand at x 3013 z 17, 4 blocks before "open".
+# What to check in the game and nowhere else (client/TumbleweedRenderer): it turns the way it goes and no faster than the ground under it, its thorns barely touch the
+# ground, it squashes as it lands, lies trembling at the boulder; opened it settles upright, opens, its finds fly up, straw and dust burst out; a burning one's flames.
+#   ./gradlew runFilm -PfilmScene=tools/film/tumbleweeds_look.film   pictures in run-film/screenshots/tumbleweeds_look/
+scene tumbleweeds_look
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 60
+camera 3008 -36 8 0 30
+wait 200
+cmd execute positioned 3008 -60 8 run antcolonies land flats 8
+wait 300
+cmd execute positioned 3008 -60 8 rotated 0 0 run antcolonies land boulder dome
+wait 100
+camera 3013 -57.6 21 180 14
+wait 60
+cmd summon antcolonies:tumbleweed 3018 -60 13.5
+wait 10
+burst side 24 5
+burst side_held 4 20
+cmd kill @e[type=antcolonies:tumbleweed]
+camera 3022 -58 12 81 10
+cmd summon antcolonies:tumbleweed 3018 -60 13.5 {silver:1b}
+wait 10
+burst behind 16 5
+cmd kill @e[type=antcolonies:tumbleweed]
+camera 3002 -55.6 13.5 -90 22
+cmd summon antcolonies:tumbleweed 3017 -60 13.5
+wait 10
+burst ahead 16 5
+cmd kill @e[type=antcolonies:tumbleweed]
+camera 3013 -58.6 21 180 12
+cmd summon antcolonies:tumbleweed 3012 -60 17 {opening:1b}
+cmd summon antcolonies:tumbleweed 3014 -60 17 {silver:1b,opening:1b}
+burst open 12 2
+wait 40
+cmd summon antcolonies:tumbleweed 3014 -60 17 {Fire:200s}
+wait 6
+burst burning 12 8

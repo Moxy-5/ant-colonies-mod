@@ -409,6 +409,16 @@ public class SavannaEntities {
                     .noSave()
                     .noSummon()
                     .build("bee_swarm"));
+    /** A tumbleweed of the drylands (docs/plans/drylands-wind.md, part 3): no living thing, sent past players by {@code weather/DrylandsWeather}, never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.weather.TumbleweedEntity>> TUMBLEWEED =
+            ENTITY_TYPES.register("tumbleweed", () -> EntityType.Builder
+                    .<com.antcolonies.savanna.weather.TumbleweedEntity>of(com.antcolonies.savanna.weather.TumbleweedEntity::new, MobCategory.MISC)
+                    .sized(0.86F, 0.86F)
+                    .clientTrackingRange(6)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .noSave()
+                    .build("tumbleweed"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.SunBeetleEntity>> SUN_BEETLE =
             ENTITY_TYPES.register("sun_beetle", () -> EntityType.Builder
                     .of(com.antcolonies.savanna.animal.SunBeetleEntity::new, SavannaMobCategories.savannaInsect())

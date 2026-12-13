@@ -45,6 +45,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * land makes them. {@code land leadwood [sentinel|stag|trunk]}: a dead leadwood 8 blocks in front of the runner, in the tree
  * book as new land's (a trunk lies in no book). {@code land grove}: a grove of the flats' dead trees in front of the runner.
  * {@code land pan}: one of the flats' dried pans in front of the runner, dug into the ground that is there.
+ * {@code land tumbleweed [silver]}: one sets off ten blocks upwind of the player.
  * A number after any of the three gives the same one again (for the film).
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
@@ -84,7 +85,19 @@ public class DryLandCommands {
                 .then(Commands.literal("pan").executes(c -> pan(c.getSource(), anySeed(c.getSource())))
                         .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> pan(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
                 .then(Commands.literal("grove").executes(c -> grove(c.getSource(), anySeed(c.getSource())))
-                        .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> grove(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))));
+                        .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> grove(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
+                .then(Commands.literal("tumbleweed").executes(c -> tumbleweed(c.getSource(), false))
+                        .then(Commands.literal("silver").executes(c -> tumbleweed(c.getSource(), true))))));
+    }
+
+    /** A tumbleweed sets off ten blocks upwind of the player, on any ground. */
+    private static int tumbleweed(CommandSourceStack source, boolean silver) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        if (com.antcolonies.savanna.weather.DrylandsWeather.sendNow(source.getLevel(), source.getPlayerOrException(), silver) == null) {
+            source.sendFailure(Component.literal("No room for a tumbleweed ten blocks upwind (east) of you."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("A tumbleweed sets off ten blocks upwind (east) of you."), true);
+        return 1;
     }
 
     private static int anySeed(CommandSourceStack source) {

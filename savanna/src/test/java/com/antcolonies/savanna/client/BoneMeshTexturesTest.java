@@ -29,7 +29,7 @@ import com.google.gson.JsonParser;
  * right while no box has see-through pixels on a face, or the hole would show nothing behind it. A picture belongs to
  * the model whose name is the longest start of its own ({@code lioness_elder} to {@code lioness},
  * {@code crocodile_hatchling} to {@code crocodile}). Mud coats are drawn over the solid picture and may have holes; the
- * fly is not drawn through {@code BoneMesh}. A card, a box thinner than {@code BoneMesh.CARD} on some side (2026-12-03:
+ * fly and the tumbleweed (all lace) are not drawn through {@code BoneMesh}. A card, a box thinner than {@code BoneMesh.CARD} on some side (2026-12-03:
  * the king baboon spider's bristle combs, the sun beetle's wings), may have see-through pixels: {@code BoneMesh} lets it
  * hide no other face and draws both its sides.
  */
@@ -37,7 +37,7 @@ class BoneMeshTexturesTest {
     /** Alpha below this is thrown away by the entity cutout drawing (a tenth). */
     private static final int SEE_THROUGH = 26;
     /** Models not drawn through BoneMesh. */
-    private static final Set<String> NOT_MESHED = Set.of("fly");
+    private static final Set<String> NOT_MESHED = Set.of("fly", "tumbleweed");
 
     /** The mod's own folder of model or picture files (the tests run in {@code build/minecraft-junit}; the files on the class path may sit in a jar). */
     private static File folder(String inAssets, String aFile) {

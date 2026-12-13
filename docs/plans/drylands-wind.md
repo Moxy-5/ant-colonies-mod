@@ -1,4 +1,4 @@
-# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13; parts 1 and 2 built, "Part 1, as built" and "Part 2, as built" below)
+# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13; parts 1 to 3 built, "Part 1, as built" to "Part 3, as built" below)
 
 The user, 2026-12-13: Neon's wind pack is approved and pushed, "let's plan wiring them into Deadwood Flats Step 4".
 
@@ -56,8 +56,7 @@ grains, and puffs behind the feet of a player or a big animal. It blows wherever
 
 **Part 3, the tumbleweeds.** One comes past about every 30 seconds in a wind, 5 at most near a player. They roll with the
 gusts, hop steps, catch on boulders and dead trees, and crumble away once nobody is looking. Right-click opens one over a
-second: 2 to 4 sticks and a find or two. Hitting it breaks it for 1 or 2 sticks. Three in four gold, one in four silver.
-*Balance:* a player who opens every one for an hour gets about 360 sticks, 16 gold nuggets, 6 raw copper and 4 honeycombs.
+second: 1 to 3 sticks and one find of the user's own list (in "Part 3, as built"). Hitting it breaks it for 1 or 2 sticks. Three in four gold, one in four silver.
 
 **Part 4, the dust devils.** Clear days from 10:00 to 16:00 on the open pan: two or three a day near a player, 2 at most at
 once, each 16 to 24 seconds. It builds up from the ground over 4 seconds as it goes, lifts and flings tumbleweeds, tosses
@@ -98,7 +97,7 @@ strays to the rim.
   (`-PdustCost`). No particle types are signed up (found in part 2: Minecraft puts every picture in `textures/particle` on its
   particle sheet by itself). `BlowingDust` (part 2) and `DevilDust` (part 4) feed it. Ground is asked by block (the flats' soils, open to the sky), so the
   client needs no biome and `land flats` shows it too.
-- `entity/TumbleweedEntity`, `entity/DustDevilEntity`: plain entities, `noSave`, sent out by `worldgen/DrylandsWeather` (a server tick, the bees'
+- `weather/TumbleweedEntity` (built), `weather/DustDevilEntity`: plain entities, `noSave`, sent out by `weather/DrylandsWeather` (a server tick, the bees'
   `HiveBees` pattern). The server decides a devil's path and age; funnel, dust and screen are the client's. The player's tug
   is added on their own side (a player moves himself); the server only forgives the fall.
 - `client/DustScreen`: a layer under Minecraft's camera overlays, as the mud's (`SavannaMudClient`).
@@ -184,6 +183,54 @@ graphics card adds needs the game window: `./gradlew runClient -PdustCost` print
 standing, piles, a bough, a roof, a dried pan. Film `tools/film/blowing_dust_look.film` waits.
 
 **Not checked:** it has not been drawn in the running game yet, only offline (no films, by your word).
+
+## Part 3, as built (2026-12-13, `claude/drylands-tumbleweeds`)
+
+**What you see.** In a wind a tumbleweed comes past you on the flats about every 30 seconds by day (more in a gust, half as many at night, none while it
+rains), 5 near you at most, three in four gold and one in four silver. It rolls with the gusts (0.8 blocks a second in a lull, 3.6 in a gust), bounces,
+hops a step of the ground, and lies trembling against a boulder, a dead trunk or a wall for 3 to 10 seconds until a gust lifts it round the side.
+
+**What you can do.** Right-click opens it over a second. Hitting it (an arrow or a snowball too) breaks it for 1 or 2 sticks and the find is lost. Flint and steel, a
+fire charge, a burning arrow or a fire lights it: it rolls on burning for 4 seconds and is gone; nothing else catches. Water and rain put it out.
+
+**What it gives (the user's own list, 2026-12-13): 1 to 3 sticks and always exactly one find.**
+
+| Find | How many | Gold one | Silver one |
+|---|---|---|---|
+| Savanna seeds and pods (impala lily, sun daisy, lion's ear, camel thorn) | 1 to 2 | 14% | 5.4% |
+| String | 1 to 3 | 12% | 4.6% |
+| Bones | 1 to 2 | 10% | 3.9% |
+| Feathers | 1 to 3 | 10% | 3.9% |
+| Arrows | 2 to 5 | 8% | 3.1% |
+| Leather | 1 to 2 | 8% | 3.1% |
+| **Iron ingots** | 1 to 2 | **10%** | 20% |
+| Gold nuggets | 3 to 9 | 6% | 12% |
+| Wind charges | 1 to 3 | 6% | 12% |
+| Bottles o' enchanting | 1 to 2 | 4% | 8% |
+| Emerald | 1 | 4% | 8% |
+| Ender pearl | 1 | 3% | 6% |
+| Name tag | 1 | 1.5% | 3% |
+| Saddle | 1 | 1% | 2% |
+| Enchanted book | 1 | 1% | 2% |
+| **Diamond** | 1 | **1%** | 2% |
+| Golden apple | 1 | 0.4% | 0.8% |
+| **Netherite ingot** | 1 | **0.1%** | 0.2% |
+
+The lists are `data/antcolonies/loot_table/gameplay/tumbleweed.json` and `tumbleweed_silver.json`, weights of 1000: change a number there, and the number in
+`TumbleweedTests.theirFindsAreAsLikelyAsTheListSays`. When our game has Neon's three missing plants (tsamma melon, devil's claw, shepherd's tree), their seeds
+join the seeds and pods. At most about 120 come past in an hour: about one diamond an hour (1.5 with the silver ones counted), a netherite ingot about every 7 hours, if every one is caught.
+
+**In code.** `weather/TumbleweedEntity`: a plain entity, not a mob, never saved, pushing nobody; its own motion by the page's numbers (gravity 12.5, speed 0.25 + 3.4 of the gust),
+the wind from `DrylandsWind`, or one of its own (`blow`: the tests now, a dust devil's pull in part 4). `weather/DrylandsWeather`: a look once a second, one sets off 54 to 62 blocks
+upwind of a player off bare flats ground (Minecraft draws one to about 55), or from half as far on where that player is not looking. `client/TumbleweedRenderer`: rolled by the distance it went about its
+middle, squashed as it lands; drawn by GeckoLib's own drawing, as its boxes are lace. Its straw, twigs and dust are part 2's bits (`BlowingDust.straw`, `puffs`).
+`/antcolonies land tumbleweed [silver]` sends one from ten blocks east of you; `/summon antcolonies:tumbleweed ~ ~ ~ {silver:1b}`.
+
+**My picks:** the chime and a few sparks at one of the six rarest finds; a creative player's blow gives no sticks, opening gives its find in creative too; one that is 90 seconds old,
+or was held for 45, goes as soon as nobody looks its way, 3 minutes at most; water carries them slowly; Neon's red one (`tumbleweed_copper.png`) not taken, it is for the thornveld.
+
+**Checked:** four tests (`TumbleweedTests`, `ground`): rolling, the step, the ramp, the boulder and the dead tree, none ever inside a block; opened on its ticks 11 and 19, broken, burnt; 40,000 draws of
+each list, and every loot list of the mod is one the game could read; where and how many set off. **Not seen yet:** one drawn in the running game (film `tumbleweeds_look` waits for the user's word).
 
 ## Unsure, said plainly
 

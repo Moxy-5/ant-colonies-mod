@@ -9,6 +9,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.weather.TumbleweedEntity;
 import com.antcolonies.savanna.worldgen.DrylandsWind;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -115,6 +116,26 @@ public final class DustClouds {
             walked[1] = 1 - walked[1];
             double side = (walked[1] == 0 ? -0.2 : 0.2) * wide; // (left and right by turns)
             DUST.foot(GROUND, e.getX() - dz / went * side, e.getZ() + dx / went * side, e.getY(), Mth.clamp((0.55F + 0.75F * wide) * (e.isSprinting() ? 1.35F : 1), 1, 2.5F), wx, wz, gust);
+        }
+    }
+
+    /** A tumbleweed cracks open, gives what it holds, falls to pieces or lands ({@link TumbleweedEntity#onScreen}): its straw and dust fly. */
+    public static void tumbleweed(TumbleweedEntity weed, int what) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        if (mc.level == null || mc.level != in || weed.level() != in || mc.options.particles().get() == ParticleStatus.MINIMAL || weed.distanceToSqr(eye) > 48 * 48) {
+            return;
+        }
+        GROUND.begin(mc.level, mc.level.getGameTime());
+        double x = weed.getX(), y = weed.getY(), z = weed.getZ();
+        switch (what) {
+            case TumbleweedEntity.CRACKLES -> DUST.puffs(GROUND, x, y + 0.38, z, 14, 1.5);
+            case TumbleweedEntity.POPS -> DUST.straw(GROUND, x, y + 0.34, z, 18, weed.silver());
+            case TumbleweedEntity.BREAKS -> {
+                DUST.puffs(GROUND, x, y + 0.3, z, 8, 1.2);
+                DUST.straw(GROUND, x, y + 0.4, z, 16, weed.silver());
+            }
+            default -> DUST.puffs(GROUND, x, y + 0.08, z, 3, 0.6);
         }
     }
 
