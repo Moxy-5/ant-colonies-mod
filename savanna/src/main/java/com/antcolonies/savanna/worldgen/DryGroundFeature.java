@@ -24,14 +24,11 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * land; a floodplain keeps its green.
  *
  * <p>The dryness number is read at the chunk's four corners and slid between them (it changes over hundreds of
- * blocks), so a chunk costs four reads of the humidity, not 256. Turf where the ground steps two blocks or more turns
- * stony. A small plant already standing on a spot that turns bare (grass a neighbouring chunk laid) is taken away.
+ * blocks), so a chunk costs four reads of the humidity, not 256. A small plant already standing on a spot that turns bare (grass a neighbouring chunk laid) is taken away.
  */
 public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
     /** How far down from the top of a column the ground is looked for (under a big tree's crown). */
     static final int DOWN = 48;
-    /** Turf turns stony where the ground beside it lies this many blocks higher or lower. */
-    static final int STEP = 2;
 
     public DryGroundFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -55,31 +52,20 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         if (Math.max(Math.max(d00, d10), Math.max(d01, d11)) <= DryGround.STRAW_FROM) {
             return 0; // woodland: nothing to do
         }
-        // the grass ground's height in every column of the chunk and one block round it (none: Integer.MIN_VALUE)
-        int[] ground = new int[18 * 18];
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < 18; i++) {
-            for (int j = 0; j < 18; j++) {
-                ground[i * 18 + j] = grassTop(level, at, x0 + i - 1, z0 + j - 1);
-            }
-        }
         int laid = 0;
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
-                int y = ground[(dx + 1) * 18 + dz + 1];
+                int x = x0 + dx, z = z0 + dz, y = grassTop(level, at, x, z);
                 if (y == Integer.MIN_VALUE) {
                     continue;
                 }
                 double dry = between(d00, d10, d01, d11, dx, dz);
-                int x = x0 + dx, z = z0 + dz;
                 if (dry <= DryGround.STRAW_FROM || !anyLand && !level.getBiome(at.set(x, y, z)).is(BiomeTags.IS_SAVANNA)) {
                     continue;
                 }
                 at.set(x, y, z);
                 DryGround.Kind kind = DryGround.kind(seed, x, z, dry);
-                if (kind == DryGround.Kind.TURF && dry > DryGround.OPEN_FROM && steps(ground, dx + 1, dz + 1, y)) {
-                    kind = DryGround.Kind.STONY;
-                }
                 if (kind == DryGround.Kind.TURF) {
                     if (DryGround.straw(seed, x, z, dry)) {
                         level.setBlock(at, GroundBlocks.STRAW_TURF.get().defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -109,8 +95,7 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The bare earth's block. */
     public static BlockState earth(DryGround.Kind kind) {
-        return (kind == DryGround.Kind.RED ? GroundBlocks.RED_EARTH : kind == DryGround.Kind.STONY ? GroundBlocks.STONY_EARTH
-                : GroundBlocks.OCHRE_EARTH).get().defaultBlockState();
+        return (kind == DryGround.Kind.RED ? GroundBlocks.RED_EARTH : GroundBlocks.OCHRE_EARTH).get().defaultBlockState();
     }
 
     /**
@@ -123,7 +108,7 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         for (int y = top; y > top - DOWN; y--) {
             BlockState state = level.getBlockState(at.set(x, y, z));
             if (state.is(Blocks.GRASS_BLOCK) || laid(state)) {
-                return y; // laid already: the chunk beside this one (its height still counts for a step), or a bank's turf
+                return y; // laid already (a bank's turf)
             }
             if (state.isAir() || state.is(BlockTags.LEAVES) || state.canBeReplaced() && state.getFluidState().isEmpty()) {
                 continue;
@@ -137,20 +122,9 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         return Integer.MIN_VALUE;
     }
 
-    /** Whether this is one of the dry grounds (straw turf or a bare earth). */
+    /** Whether this is one of the dry grounds (straw turf or a bare earth; stony earth lies in land made before 2026-12-13). */
     private static boolean laid(BlockState state) {
         return state.is(GroundBlocks.STRAW_TURF.get()) || state.is(GroundBlocks.RED_EARTH.get()) || state.is(GroundBlocks.OCHRE_EARTH.get())
                 || state.is(GroundBlocks.STONY_EARTH.get());
-    }
-
-    /** Whether the grass ground of a column beside this one lies {@link #STEP} blocks or more higher or lower. */
-    static boolean steps(int[] ground, int i, int j, int y) {
-        for (int k = 0; k < 4; k++) {
-            int beside = ground[(i + (k == 0 ? 1 : k == 1 ? -1 : 0)) * 18 + j + (k == 2 ? 1 : k == 3 ? -1 : 0)];
-            if (beside != Integer.MIN_VALUE && Math.abs(beside - y) >= STEP) {
-                return true;
-            }
-        }
-        return false;
     }
 }

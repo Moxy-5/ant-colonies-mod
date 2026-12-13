@@ -544,7 +544,8 @@ structures and before the plants; nothing is saved, the rule is worked out from 
   across) with a rim of worn ochre, one opening in 6 stony. They come in "thorn country", wide patches (about 110
   blocks) where the ground is barer: there about 19% red, 12% ochre, 4% stony; on the gold plain between about 6%
   bare in all (the looks page's two scenes; measured by `DryGroundTest`, map `references/drylands/ground_map.png`).
-- **Stony earth on steps:** turf beside a drop of 2 blocks or more turns stony (real: thin soil on slopes).
+- **Stony earth on steps:** turf beside a drop of 2 blocks or more turns stony (real: thin soil on slopes). (Out again
+  2026-12-13, with the stony openings: "No more stony earth" below.)
 - A plant standing on ground that turns bare is taken away; the savanna's grass tufts and Minecraft's grass are
   placed on the turf tag only, so bare earth stays bare. Sand, mud, river banks and mounds are left alone.
 
@@ -639,6 +640,13 @@ where 61 stood, so twice the food an area; the woodland as before. The food numb
 already full at the old amounts (round 5, R5-73), so more grass changes little for them and less would hurt the woodland. One rule
 places all of it (no second grass pass in the dry savanna), with no straight rows; the trails are laid by the land, so a
 termite trail and a game trail are still two things.
+
+**No more stony earth (2026-12-13, `claude/drylands-no-stony`).** The user, after walking it ("wow they look amazing"):
+"what are the grey patches im guessing there dead grass but I think it looks better without them for minecraft". They
+were the stony earth: 463 patches of 8 blocks or more in the land they had made. New land lays none: the one opening in
+six that was stony is left out (turf and grass run on over it; the red ones stay as many and where they were) and a
+step in the ground keeps its turf. The block stays, to build with and for land already made. Checked: no stony earth in
+1,039 chunks of real new land, the fields and trails unmoved. The grey that is left is the mud of the pans and wallows.
 
 **Offered, not approved (step 3):** trails that lead to the pans, and a bare ring with greener grass round a termite mound
 (both real).

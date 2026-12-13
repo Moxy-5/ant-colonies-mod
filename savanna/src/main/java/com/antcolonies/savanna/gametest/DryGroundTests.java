@@ -159,7 +159,7 @@ public class DryGroundTests {
 
     /**
      * New land's ground on a field: every grass block becomes what the one rule says for its place (straw turf, red
-     * earth, its ochre rim, stony earth), turf at a two-block step turns stony, a tuft on ground that turns bare goes,
+     * earth, its ochre rim), turf at a two-block step is turf as anywhere, a tuft on ground that turns bare goes,
      * one on turf stays, sand is left alone; and in woodland nothing is touched.
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
@@ -215,7 +215,6 @@ public class DryGroundTests {
         helper.assertTrue(seed != 0, "no seed under 4000 lays an opening, its rim and turf at the step in the test's square");
         int laid = DryGroundFeature.lay(level, x0, z0, seed, 1, 1, 1, 1, true);
         helper.assertTrue(laid >= 250, "only " + laid + " blocks of the square's 256 were laid (one is sand)");
-        int stony = 0;
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
                 BlockPos column = new BlockPos(x0 + dx, y, z0 + dz);
@@ -227,10 +226,6 @@ public class DryGroundTests {
                     continue;
                 }
                 DryGround.Kind kind = DryGround.kind(seed, column.getX(), column.getZ(), 1.0);
-                if (kind == DryGround.Kind.TURF && stepped.contains(column)) {
-                    kind = DryGround.Kind.STONY;
-                    stony++;
-                }
                 if (kind == DryGround.Kind.TURF) {
                     helper.assertTrue(state.is(GroundBlocks.STRAW_TURF.get()), "the turf is " + state + where);
                     helper.assertTrue(raised.contains(column) || over.is(Blocks.SHORT_GRASS), "the tuft on turf became " + over + where);
@@ -240,7 +235,6 @@ public class DryGroundTests {
                 }
             }
         }
-        helper.assertTrue(stony >= 8, "only " + stony + " blocks of turf at the step turned stony");
         // woodland (the turf's turn to straw has not begun): nothing is touched
         BlockPos c = helper.absolutePos(new BlockPos(28, GRASS, 4)), d = helper.absolutePos(new BlockPos(43, GRASS, 19));
         int wx = Math.min(c.getX(), d.getX()), wz = Math.min(c.getZ(), d.getZ());

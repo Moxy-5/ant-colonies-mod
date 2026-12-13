@@ -32,7 +32,7 @@ public final class GroundBlocks {
     /** Worn ochre earth: the trodden rim where turf thins out into bare ground. */
     public static final DeferredBlock<Block> OCHRE_EARTH = BLOCKS.registerSimpleBlock("ochre_earth",
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_YELLOW).strength(0.5F).sound(SoundType.GRAVEL));
-    /** Stony earth: thin soil full of small stones, on rises and rock feet. A little harder to dig. */
+    /** Stony earth: thin soil full of small stones, a little harder to dig. New land lays none (the user, 2026-12-13); a block to build with. */
     public static final DeferredBlock<Block> STONY_EARTH = BLOCKS.registerSimpleBlock("stony_earth",
             BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.8F).sound(SoundType.GRAVEL));
 

@@ -17,11 +17,11 @@ import org.junit.jupiter.api.Test;
  * <p>{@code references/drylands/ground_map.png}: 768 by 512 blocks, a pixel a block, the dryness number rising from
  * 0.45 at the left edge to 1 at the right (so the turf's turn to straw and the openings' start are both in it), in
  * the grounds' own colours. Look at it after any change to the rule. Counted: nothing bare in the woodland, all straw
- * in dry land, the gold plain mostly turf with small openings, thorn country about a fifth red, the rims and the stony part.
+ * in dry land, the gold plain mostly turf with small openings, thorn country about a fifth red, and the rims.
  */
 class DryGroundTest {
     private static final long SEED = 20261212L;
-    private static final int[] PAINT = {0xB98B42, 0xA5713B, 0x8C775E, 0xA04E31}; // straw turf, ochre, stony, red earth
+    private static final int[] PAINT = {0xB98B42, 0xA5713B, 0xA04E31}; // straw turf, ochre, red earth
     private static final int GRASS = 0x6E6931; // Minecraft's grass block in the savanna's colour
 
     private static Path root() {
@@ -62,7 +62,7 @@ class DryGroundTest {
 
     @Test
     void theGoldPlainIsMostlyTurfAndThornCountryAFifthRed() {
-        long[] plain = new long[4], thorn = new long[4];
+        long[] plain = new long[3], thorn = new long[3];
         long plainAll = 0, thornAll = 0, all = 0;
         for (long seed : new long[] {1, 7, SEED}) {
             for (int x = 0; x < 1536; x++) {
@@ -83,16 +83,15 @@ class DryGroundTest {
                 }
             }
         }
-        double plainBare = 1 - plain[0] / (double) plainAll, thornRed = thorn[3] / (double) thornAll;
-        double thornShare = thornAll / (double) all, stony = (plain[2] + thorn[2]) / (double) (plain[2] + thorn[2] + plain[3] + thorn[3]);
-        System.out.printf("[dry ground] gold plain: %.1f%% bare (red %.1f, ochre %.1f, stony %.1f); thorn country: red %.1f%%, ochre %.1f, stony %.1f,"
-                + " turf %.1f; deep thorn country %.1f%% of dry land, gold plain %.1f%%; stony %.1f%% of the openings%n",
-                100 * plainBare, 100.0 * plain[3] / plainAll, 100.0 * plain[1] / plainAll, 100.0 * plain[2] / plainAll,
-                100 * thornRed, 100.0 * thorn[1] / thornAll, 100.0 * thorn[2] / thornAll, 100.0 * thorn[0] / thornAll,
-                100 * thornShare, 100.0 * plainAll / all, 100 * stony);
+        double plainBare = 1 - plain[0] / (double) plainAll, thornRed = thorn[2] / (double) thornAll;
+        double thornShare = thornAll / (double) all;
+        System.out.printf("[dry ground] gold plain: %.1f%% bare (red %.1f, ochre %.1f); thorn country: red %.1f%%, ochre %.1f,"
+                + " turf %.1f; deep thorn country %.1f%% of dry land, gold plain %.1f%%%n",
+                100 * plainBare, 100.0 * plain[2] / plainAll, 100.0 * plain[1] / plainAll,
+                100 * thornRed, 100.0 * thorn[1] / thornAll, 100.0 * thorn[0] / thornAll,
+                100 * thornShare, 100.0 * plainAll / all);
         assertTrue(plainBare > 0.03 && plainBare < 0.15, "the gold plain's bare ground: " + plainBare);
         assertTrue(thornRed > 0.13 && thornRed < 0.28, "thorn country's red earth: " + thornRed);
         assertTrue(thornShare > 0.08 && thornShare < 0.35, "deep thorn country's share of dry land: " + thornShare);
-        assertTrue(stony > 0.08 && stony < 0.3, "the stony part of the openings: " + stony);
     }
 }

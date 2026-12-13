@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
  */
 class GrassFieldsTest {
     private static final long[] SEEDS = {1, 7, 424242, 20261212, -3635740773639857461L};
-    private static final int[] GROUND = {0xB98B42, 0xA5713B, 0x8C775E, 0xA04E31}; // straw turf, ochre, stony, red earth
+    private static final int[] GROUND = {0xB98B42, 0xA5713B, 0xA04E31}; // straw turf, ochre, red earth
     private static final int[] SHORT = {0xA8BC4D, 0xD2AE4F, 0xE4BA5A}, TALL = {0xC2D164, 0xE8C669, 0xFCE5A0}; // green, drying, dry
 
     @Test

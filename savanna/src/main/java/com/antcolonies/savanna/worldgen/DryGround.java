@@ -17,16 +17,16 @@ package com.antcolonies.savanna.worldgen;
  * thorn country, a third on the way to it) they are 8 to 16 across and often touch: about a fifth of the ground red,
  * a tenth worn ochre, as the page's red thorn scene.</li>
  * <li><b>The game trails' worn middles</b> ({@link GrassFields}, which says where the grass stands): ochre earth.</li>
- * <li><b>Stony ground:</b> one opening in six is thin stony earth, not red (a rock foot); the feature also turns turf
- * stony where the ground steps two blocks or more.</li>
  * </ul>
+ * No stony earth (the user, 2026-12-13, on its grey patches: "I think it looks better without them for minecraft"): the
+ * one opening in six that was stony is left out, so the turf and its grass run on over it.
  * All the numbers are my picks, read off the page's four scenes; {@code DryGroundTest} draws the rule as a map
  * ({@code references/drylands/ground_map.png}) to look at after any change.
  */
 public final class DryGround {
     /** A spot's ground: the land's own turf (see {@link #straw}), or one of the bare earths. */
     public enum Kind {
-        TURF, OCHRE, STONY, RED
+        TURF, OCHRE, RED
     }
 
     /** The turf turns from Minecraft's grass to straw between these dryness numbers (the dry savanna begins at 0.61). */
@@ -37,8 +37,8 @@ public final class DryGround {
     static final int CELL = 16;
     /** How big thorn country's slow noise is, in blocks, and the part of it that counts as thorn country (0 to 1). */
     static final double COUNTRY = 110, COUNTRY_FROM = 0.52, COUNTRY_FULL = 0.68;
-    /** One opening in this many is stony. */
-    static final int STONY_ONE_IN = 6;
+    /** One opening in this many is left out (it was stony; the red ones stay as many and where they were). */
+    static final int LEFT_OUT_ONE_IN = 6;
 
     private DryGround() {
     }
@@ -70,14 +70,15 @@ public final class DryGround {
                 double mx = (cx + hash(seed, cx, cz, 5)) * CELL, mz = (cz + hash(seed, cx, cz, 6)) * CELL;
                 double thorn = thorn(seed, (int) mx, (int) mz);
                 // gold plain: about one square in three holds a small opening; thorn country: more than half a big one
-                if (hash(seed, cx, cz, 7) >= share * (0.36 + 0.19 * thorn)) {
+                if (hash(seed, cx, cz, 7) >= share * (0.36 + 0.19 * thorn)
+                        || (int) (hash(seed, cx, cz, 10) * 1000) % LEFT_OUT_ONE_IN == 0) {
                     continue;
                 }
                 double rx = lerp(1.8, 4.0, thorn) + hash(seed, cx, cz, 8) * lerp(1.6, 4.0, thorn);
                 double rz = lerp(1.8, 4.0, thorn) + hash(seed, cx, cz, 9) * lerp(1.6, 4.0, thorn);
                 double d = Math.hypot((x + 0.5 - mx) / rx, (z + 0.5 - mz) / rz) + ragged;
                 if (d < 1) {
-                    return Math.floorMod((int) (hash(seed, cx, cz, 10) * 1000), STONY_ONE_IN) == 0 ? Kind.STONY : Kind.RED;
+                    return Kind.RED;
                 }
                 if (d < 1 + lerp(1.3, 1.9, thorn) / Math.min(rx, rz) && hash(seed, x, z, 11) > 0.22) {
                     found = Kind.OCHRE; // the worn rim, broken here and there
