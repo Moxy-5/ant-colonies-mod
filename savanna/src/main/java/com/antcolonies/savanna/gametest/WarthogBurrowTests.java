@@ -290,7 +290,7 @@ public class WarthogBurrowTests {
         }
         SpoilBlock.settle(level, at, level.getBlockState(at), random);
         BlockState left = level.getBlockState(at);
-        helper.assertTrue(left.isAir() || left.is(Blocks.SHORT_GRASS), "the last layer should leave the grass, " + left);
+        helper.assertTrue(left.isAir() || left == com.antcolonies.savanna.block.DryGrassBlock.lush(), "the last layer should leave the grass, " + left);
         double days = SpoilBlock.SETTLE_ONE_IN * (4096.0 / 3.0) / 24000.0;
         helper.assertTrue(days > 9 && days < 13, "a layer about every 11 days, " + days);
         helper.succeed();

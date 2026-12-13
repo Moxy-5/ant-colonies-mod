@@ -28,7 +28,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * {@link Growth#GREEN}, starts {@link Growth#DRYING} from the tips, and ends up {@link Growth#DRY} (straw coloured),
  * where it stays until something eats it. Termites only take it once it is dry: real Macrotermes eat dead plant
  * material, not living grass. Each step takes about a day and a half on average (random ticks), so a green tuft is dry
- * after about three in-game days (my pick). Later, seasons (Serene Seasons) can make whole areas dry out together.
+ * after about three in-game days (my pick). {@link Growth#LUSH} is the well-watered land's grass, the woodland's and the
+ * riverside's, where it stands in place of Minecraft's own (the user, 2026-12-13): it stays green for good, so the
+ * grazers there always find fresh grass and the termites no more food than before. Later, seasons (Serene Seasons) can
+ * make whole areas dry out together.
  * Placed by hand it is dry (ready for the termites); world generation puts down all three. Bone meal makes it grow into
  * {@link TallDryGrassBlock}. Dry grass burns well, green grass less so.
  */
@@ -37,7 +40,7 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
 
     /** How far a tuft has dried. */
     public enum Growth implements StringRepresentable {
-        GREEN("green"), DRYING("drying"), DRY("dry");
+        GREEN("green"), DRYING("drying"), DRY("dry"), LUSH("lush");
 
         private final String name;
 
@@ -50,9 +53,14 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
             return name;
         }
 
-        /** The next step (dry stays dry). */
+        /** The next step (dry stays dry, lush stays lush). */
         public Growth next() {
-            return this == DRY ? DRY : values()[ordinal() + 1];
+            return this == GREEN ? DRYING : this == DRYING ? DRY : this;
+        }
+
+        /** Whether it is still on its way to dry. */
+        public boolean dries() {
+            return this == GREEN || this == DRYING;
         }
     }
 
@@ -64,6 +72,16 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
      */
     static final int DRY_CHANCE = 27;
 
+    /** The lush tuft: what fresh grass is put down as wherever the savanna's code grows some. */
+    public static BlockState lush() {
+        return SavannaBlocks.DRY_GRASS.get().defaultBlockState().setValue(GROWTH, Growth.LUSH);
+    }
+
+    /** The lush plant two blocks tall (its lower half; {@link DoublePlantBlock#placeAt} sets both). */
+    public static BlockState tallLush() {
+        return SavannaBlocks.TALL_DRY_GRASS.get().defaultBlockState().setValue(GROWTH, Growth.LUSH);
+    }
+
     /**
      * How long (ticks, a day and a half: what {@link #DRY_CHANCE} comes to on random ticks) one step of drying takes
      * for a tuft a colony ate and keeps the time of ({@code BarePatches}; review R5-53: Minecraft gives no random ticks
@@ -73,7 +91,7 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
 
     /**
      * The tuft standing at {@code pos} (short or tall, both halves) dries one step, if it is one and not dry yet.
-     * Returns how dry it is after, or null if no tuft of dry grass stands there.
+     * Returns how dry it is after, or null if no tuft that dries stands there (a lush one never does).
      */
     @org.jetbrains.annotations.Nullable
     public static Growth dryOneStep(ServerLevel level, BlockPos pos) {
@@ -82,8 +100,8 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
             return null;
         }
         Growth growth = state.getValue(GROWTH);
-        if (growth == Growth.DRY) {
-            return growth;
+        if (!growth.dries()) {
+            return growth == Growth.DRY ? growth : null;
         }
         level.setBlock(pos, state.setValue(GROWTH, growth.next()), 3);
         BlockState top = level.getBlockState(pos.above());
@@ -118,7 +136,7 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return state.getValue(GROWTH) != Growth.DRY;
+        return state.getValue(GROWTH).dries();
     }
 
     @Override
@@ -162,11 +180,15 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
 
     /** How easily this grass burns away (vanilla grass: 100). */
     static int flammability(BlockState state) {
-        return state.getValue(GROWTH) == Growth.GREEN ? 50 : 100;
+        return fresh(state) ? 50 : 100;
     }
 
     /** How easily this grass catches fire (vanilla grass: 60). */
     static int fireSpread(BlockState state) {
-        return state.getValue(GROWTH) == Growth.GREEN ? 30 : 60;
+        return fresh(state) ? 30 : 60;
+    }
+
+    private static boolean fresh(BlockState state) {
+        return state.getValue(GROWTH) == Growth.GREEN || state.getValue(GROWTH) == Growth.LUSH;
     }
 }

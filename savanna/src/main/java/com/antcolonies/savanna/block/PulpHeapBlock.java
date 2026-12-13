@@ -97,7 +97,7 @@ public class PulpHeapBlock extends Block implements EatenInStages {
         if (fed && !Turf.is(soil)) {
             level.setBlock(below, Turf.of(level, below), Block.UPDATE_ALL);
         }
-        level.setBlock(pos, fed ? Blocks.SHORT_GRASS.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(pos, fed ? DryGrassBlock.lush() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
     /** Eaten from the top: a full block's worth is 8 layers, so a small heap goes in fewer pieces. */

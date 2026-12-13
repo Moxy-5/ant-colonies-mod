@@ -706,9 +706,9 @@ public class NewLandMounds extends SavedData {
                 }
                 float roll = random.nextFloat();
                 if (roll < 0.1F && level.getBlockState(at.above()).isAir()) {
-                    DoublePlantBlock.placeAt(level, Blocks.TALL_GRASS.defaultBlockState(), at, Block.UPDATE_CLIENTS);
+                    DoublePlantBlock.placeAt(level, com.antcolonies.savanna.block.DryGrassBlock.tallLush(), at, Block.UPDATE_CLIENTS);
                 } else if (roll < 0.45F) {
-                    level.setBlock(at, Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    level.setBlock(at, com.antcolonies.savanna.block.DryGrassBlock.lush(), Block.UPDATE_CLIENTS);
                 }
             }
         }

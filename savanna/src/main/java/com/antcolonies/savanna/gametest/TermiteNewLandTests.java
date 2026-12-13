@@ -464,8 +464,9 @@ public class TermiteNewLandTests {
         int hump = TermiteMoundTests.highest(TermiteMoundTests.snapshot(level, center), center);
         helper.assertTrue(hump >= 1 && hump <= 6, "an old hump stands " + hump + " tall");
         long grass = BlockPos.betweenClosedStream(center.offset(-9, -1, -9), center.offset(9, 8, 9))
-                .filter(pos -> level.getBlockState(pos).is(Blocks.SHORT_GRASS) || level.getBlockState(pos).is(Blocks.TALL_GRASS)).count();
-        helper.assertTrue(grass >= 20, "only " + grass + " grass on the hump");
+                .filter(pos -> level.getBlockState(pos).hasProperty(com.antcolonies.savanna.block.DryGrassBlock.GROWTH)
+                        && level.getBlockState(pos).getValue(com.antcolonies.savanna.block.DryGrassBlock.GROWTH) == com.antcolonies.savanna.block.DryGrassBlock.Growth.LUSH).count();
+        helper.assertTrue(grass >= 20, "only " + grass + " lush grass on the hump");
         helper.assertTrue(!book.lastTreesForTests().isEmpty(), "no trees on the hump (pick " + TermiteMoundStructure.THICKET + ")");
         for (BlockPos foot : book.lastTreesForTests()) {
             helper.assertTrue(Forest.get(level).at(foot) != null, "the tree at " + foot.toShortString() + " is not in the tree book");

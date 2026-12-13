@@ -781,7 +781,8 @@ public class TermiteFoodTests {
     /**
      * Dry Grass: a green tuft dries step by step (green, drying, dry) on random ticks and then stays dry; a tall plant
      * dries both halves together; bone meal grows a short tuft tall, as green as it was. Termites only count it as food
-     * once it is dry (green vanilla grass never). Quick: the random ticks are given by hand.
+     * once it is dry (green vanilla grass never). The woodland's lush grass never dries and is never their food, only the
+     * grazers'; a tall one is cropped to a short one, still lush. Quick: the random ticks are given by hand.
      */
     @GameTest(template = "arena")
     public static void dryGrassDriesOutAndTermitesOnlyEatItDry(GameTestHelper helper) {
@@ -802,6 +803,16 @@ public class TermiteFoodTests {
         helper.assertTrue(food.plantFor(green) == null, "termites eat green Dry Grass");
         helper.assertTrue(food.plantFor(Blocks.SHORT_GRASS.defaultBlockState()) == null, "termites eat green vanilla grass");
         helper.assertTrue(food.plantFor(Blocks.TALL_GRASS.defaultBlockState()) == null, "termites eat green vanilla tall grass");
+
+        // The woodland's grass: green for good, for the grazers alone.
+        BlockState lush = DryGrassBlock.lush();
+        helper.assertTrue(food.plantFor(lush) == null && food.plantFor(DryGrassBlock.tallLush()) == null, "termites eat the lush grass");
+        helper.assertTrue(com.antcolonies.savanna.animal.Grazing.edible(lush) && com.antcolonies.savanna.animal.Grazing.edible(DryGrassBlock.tallLush()),
+                "grazers do not eat the lush grass");
+        helper.assertTrue(!lush.isRandomlyTicking() && !DryGrassBlock.tallLush().isRandomlyTicking(), "the lush grass changes by itself");
+        BlockPos lushAt = new BlockPos(MIDDLE + 5, SURFACE, MIDDLE);
+        helper.setBlock(lushAt, lush);
+        helper.assertTrue(DryGrassBlock.dryOneStep(level, helper.absolutePos(lushAt)) == null && helper.getBlockState(lushAt) == lush, "the lush grass dried");
 
         // Bone meal: the green tuft grows into a green tall plant.
         BlockPos bonemeal = helper.absolutePos(bonemealAt);

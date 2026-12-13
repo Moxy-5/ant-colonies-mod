@@ -21,7 +21,6 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -944,7 +943,7 @@ final class WarthogGoals {
                 case GRAZING -> {
                     BlockPos plant = snoutPlant(w);
                     var s = plant == null ? null : w.level().getBlockState(plant);
-                    bites = s == null ? 2 : s.is(Blocks.TALL_GRASS) || s.is(Blocks.LARGE_FERN) ? 4 : 3;
+                    bites = s == null ? 2 : Grazing.tall(s) ? 4 : 3;
                     lastBite = w.tickCount;
                     until = w.tickCount + 1200;          // (a kneel that never comes: walk on after a minute)
                 }

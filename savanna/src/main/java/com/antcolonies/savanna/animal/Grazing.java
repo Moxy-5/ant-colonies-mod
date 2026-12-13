@@ -32,13 +32,23 @@ public final class Grazing {
     private Grazing() {
     }
 
-    /** Whether a grazer eats this plant: grass and ferns, and the savanna's grass tufts while still green (dry ones are the termites'). */
+    /** Whether a grazer eats this plant: grass and ferns, and the savanna's grass tufts while lush, green or drying (dry ones are the termites'). */
     public static boolean edible(BlockState s) {
         if (s.is(Blocks.SHORT_GRASS) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.FERN) || s.is(Blocks.LARGE_FERN)) {
             return true;
         }
         return (s.getBlock() instanceof DryGrassBlock || s.getBlock() instanceof TallDryGrassBlock)
                 && s.getValue(DryGrassBlock.GROWTH) != DryGrassBlock.Growth.DRY;
+    }
+
+    /** A grass two blocks tall, Minecraft's or the savanna's own, however dry (either half). */
+    public static boolean tall(BlockState s) {
+        return s.is(Blocks.TALL_GRASS) || s.is(Blocks.LARGE_FERN) || s.getBlock() instanceof TallDryGrassBlock;
+    }
+
+    /** A grass one block tall, Minecraft's or the savanna's own, however dry. */
+    public static boolean low(BlockState s) {
+        return s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN) || s.getBlock() instanceof DryGrassBlock;
     }
 
     /** An edible plant at jaws over the column {@code jawX, jawZ} (the block at a grazer's feet height {@code feetY}, or the one over it), or null. */

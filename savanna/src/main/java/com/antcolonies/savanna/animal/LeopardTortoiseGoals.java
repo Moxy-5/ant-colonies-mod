@@ -381,8 +381,7 @@ final class LeopardTortoiseGoals {
         private void graze() {
             on = GRAZING;
             var s = t.level().getBlockState(plant);
-            bites = s.is(net.minecraft.world.level.block.Blocks.TALL_GRASS) || s.is(net.minecraft.world.level.block.Blocks.LARGE_FERN)
-                    || s.getBlock() instanceof com.antcolonies.savanna.block.TallDryGrassBlock ? 3 : 2;
+            bites = Grazing.tall(s) ? 3 : 2;
             lastBite = t.tickCount;
         }
 

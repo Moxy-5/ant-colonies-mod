@@ -76,9 +76,10 @@ public class DryGroundTests {
 
     /**
      * The dry savanna grows only the savanna's own grass, laid as fields and trails, and none of Minecraft's (the user,
-     * 2026-12-13); the woodland and the open woodland keep their patches and Minecraft's grass. The fields come before
-     * the bushes, which take their place. Read from the biomes as the world's makers see them, the mod's added features
-     * included.
+     * 2026-12-13); the woodland, the open woodland and the riverside grow the same grass, lush, and none of Minecraft's
+     * either (the user, 2026-12-13), with the straw tufts after it, so they stay as few as they were. The fields come
+     * before the bushes, which take their place. Read from the biomes as the world's makers see them, the mod's added
+     * features included.
      */
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void theDrySavannaGrowsOnlyItsOwnGrass(GameTestHelper helper) {
@@ -89,18 +90,31 @@ public class DryGroundTests {
                 "the raisin bushes come before the grass: " + dry);
         helper.assertTrue(!dry.contains("antcolonies:patch_dry_grass") && !dry.contains("antcolonies:patch_tall_dry_grass"),
                 "the dry savanna also grows the woodland's greener mix: " + dry);
-        for (String plant : dry) {
-            helper.assertTrue(!plant.startsWith("minecraft:patch_grass") && !plant.contains("short_grass") && !plant.equals("minecraft:patch_tall_grass"),
-                    "the dry savanna grows Minecraft's grass: " + plant);
-        }
-        for (String land : List.of("minecraft:savanna", "antcolonies:open_woodland")) {
+        noneOfMinecrafts(helper, "the dry savanna", dry);
+        helper.assertTrue(!dry.contains("antcolonies:patch_lush_grass"), "the dry savanna grows the woodland's lush grass: " + dry);
+        for (String land : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:open_woodland",
+                "antcolonies:savanna_floodplain", "antcolonies:savanna_river")) {
             Set<String> wood = plants(helper, land.substring(0, land.indexOf(':')), land.substring(land.indexOf(':') + 1));
-            helper.assertTrue(wood.contains("antcolonies:patch_dry_grass") && wood.contains("antcolonies:patch_tall_dry_grass"),
-                    land + " lost the savanna's grass tufts: " + wood);
+            helper.assertTrue(wood.contains("antcolonies:patch_lush_grass") && wood.contains("antcolonies:patch_tall_lush_grass"),
+                    land + " has no lush grass: " + wood);
+            if (!land.equals("antcolonies:savanna_river")) {      // (the river's own narrow land never had straw)
+                List<String> laid = List.copyOf(wood);
+                helper.assertTrue(wood.contains("antcolonies:patch_dry_grass") && wood.contains("antcolonies:patch_tall_dry_grass"),
+                        land + " lost the savanna's grass tufts: " + wood);
+                helper.assertTrue(laid.indexOf("antcolonies:patch_lush_grass") < laid.indexOf("antcolonies:patch_dry_grass"),
+                        land + " lays the straw tufts before the lush grass: " + wood);
+            }
             helper.assertTrue(!wood.contains("antcolonies:grass_fields"), land + " grows the dry savanna's fields: " + wood);
-            helper.assertTrue(wood.contains("minecraft:patch_grass_savanna"), land + " lost Minecraft's grass: " + wood);
+            noneOfMinecrafts(helper, land, wood);
         }
         helper.succeed();
+    }
+
+    private static void noneOfMinecrafts(GameTestHelper helper, String land, Set<String> plants) {
+        for (String plant : plants) {
+            helper.assertTrue(!plant.startsWith("minecraft:patch_grass") && !plant.contains("short_grass") && !plant.equals("minecraft:patch_tall_grass"),
+                    land + " grows Minecraft's grass: " + plant);
+        }
     }
 
     /** The names of everything a biome's plant step puts down in new land, in order. */

@@ -331,9 +331,9 @@ public class SavannaEvents {
         }
     }
 
-    /** A Dry Grass item that places the grass green (it dries out over a few days), named so it can be told apart. */
-    private static ItemStack greenGrass(ItemStack stack, String name) {
-        stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(DryGrassBlock.GROWTH, DryGrassBlock.Growth.GREEN));
+    /** A Dry Grass item that places the grass green (it dries out over a few days) or lush (it stays green), named so it can be told apart. */
+    private static ItemStack freshGrass(ItemStack stack, DryGrassBlock.Growth growth, String name) {
+        stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(DryGrassBlock.GROWTH, growth));
         stack.set(DataComponents.ITEM_NAME, Component.translatable(name));
         return stack;
     }
@@ -355,9 +355,11 @@ public class SavannaEvents {
             event.accept(SavannaItems.TERMITE_TUNNEL);
             // Dry Grass placed by hand is dry; the green ones are for watching it dry out.
             event.accept(SavannaItems.DRY_GRASS);
-            event.accept(greenGrass(SavannaItems.DRY_GRASS.toStack(), "block.antcolonies.dry_grass.green"));
+            event.accept(freshGrass(SavannaItems.DRY_GRASS.toStack(), DryGrassBlock.Growth.GREEN, "block.antcolonies.dry_grass.green"));
+            event.accept(freshGrass(SavannaItems.DRY_GRASS.toStack(), DryGrassBlock.Growth.LUSH, "block.antcolonies.dry_grass.lush"));
             event.accept(SavannaItems.TALL_DRY_GRASS);
-            event.accept(greenGrass(SavannaItems.TALL_DRY_GRASS.toStack(), "block.antcolonies.tall_dry_grass.green"));
+            event.accept(freshGrass(SavannaItems.TALL_DRY_GRASS.toStack(), DryGrassBlock.Growth.GREEN, "block.antcolonies.tall_dry_grass.green"));
+            event.accept(freshGrass(SavannaItems.TALL_DRY_GRASS.toStack(), DryGrassBlock.Growth.LUSH, "block.antcolonies.tall_dry_grass.lush"));
         });
         ModEvents.addToCreativeTab(CreativeModeTabs.NATURAL_BLOCKS, 40, event -> {
             event.accept(SavannaItems.RIVER_LILY_CORM);

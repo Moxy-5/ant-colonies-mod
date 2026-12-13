@@ -1,0 +1,20 @@
+{
+  "type": "neoforge:remove_features",
+  "biomes": {
+    "type": "neoforge:and",
+    "values": [
+      "#antcolonies:savanna_waters",
+      {
+        "type": "neoforge:not",
+        "value": "antcolonies:dry_savanna"
+      }
+    ]
+  },
+  "features": [
+    "minecraft:patch_grass_savanna",
+    "minecraft:patch_grass_normal",
+    "minecraft:patch_grass_badlands",
+    "minecraft:patch_tall_grass"
+  ],
+  "steps": "vegetal_decoration"
+}

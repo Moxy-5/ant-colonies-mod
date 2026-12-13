@@ -54,7 +54,7 @@ public class TallDryGrassBlock extends DoublePlantBlock {
     // Only the bottom half ticks, and dries both halves.
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER && state.getValue(GROWTH) != DryGrassBlock.Growth.DRY;
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER && state.getValue(GROWTH).dries();
     }
 
     @Override

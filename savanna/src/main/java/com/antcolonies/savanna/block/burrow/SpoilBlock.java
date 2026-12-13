@@ -111,7 +111,7 @@ public class SpoilBlock extends Block {
             return;
         }
         boolean grass = Turf.is(level.getBlockState(pos.below()));
-        level.setBlock(pos, grass && random.nextInt(TUFT_ONE_IN) == 0 ? Blocks.SHORT_GRASS.defaultBlockState()
+        level.setBlock(pos, grass && random.nextInt(TUFT_ONE_IN) == 0 ? com.antcolonies.savanna.block.DryGrassBlock.lush()
                 : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 }

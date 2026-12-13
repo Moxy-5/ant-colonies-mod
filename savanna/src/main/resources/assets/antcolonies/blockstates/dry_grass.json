@@ -185,6 +185,68 @@
         "model": "antcolonies:block/dry_grass_dry_3",
         "y": 270
       }
+    ],
+    "growth=lush": [
+      {
+        "model": "antcolonies:block/dry_grass_lush"
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_1"
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_1",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_2"
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_2",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_3"
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_3",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_3",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/dry_grass_lush_3",
+        "y": 270
+      }
     ]
   }
 }

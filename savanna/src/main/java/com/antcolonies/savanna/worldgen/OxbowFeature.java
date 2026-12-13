@@ -270,7 +270,7 @@ public class OxbowFeature extends Feature<NoneFeatureConfiguration> {
                 boolean patch = RiverBankFeature.hash(x, z) < 0.15;
                 level.setBlock(new BlockPos(x, low, z), patch ? mud : Turf.of(level, new BlockPos(x, low, z)), Block.UPDATE_CLIENTS);
                 if (!patch && RiverBankFeature.hash(x + 1, z + 2) < 0.35) {
-                    level.setBlock(new BlockPos(x, low + 1, z), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    level.setBlock(new BlockPos(x, low + 1, z), com.antcolonies.savanna.block.DryGrassBlock.lush(), Block.UPDATE_CLIENTS);
                 }
             } else {
                 // mud flats where it silted up

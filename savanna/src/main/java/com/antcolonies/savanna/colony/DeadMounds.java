@@ -674,7 +674,7 @@ public class DeadMounds extends SavedData {
             }
             level.setBlock(pos, Turf.of(level, pos), Block.UPDATE_ALL);
             if (MoundWear.tuft(pos.asLong()) && level.getBlockState(pos.above()).isAir()) {
-                level.setBlock(pos.above(), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(pos.above(), com.antcolonies.savanna.block.DryGrassBlock.lush(), Block.UPDATE_ALL);
                 return 2;
             }
             return 1;

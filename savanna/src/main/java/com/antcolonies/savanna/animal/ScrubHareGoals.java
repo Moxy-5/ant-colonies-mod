@@ -332,8 +332,7 @@ final class ScrubHareGoals {
         if (in.is(com.antcolonies.savanna.registry.SavannaTags.HARE_COVER)) {
             return 2;
         }
-        boolean tuft = in.is(net.minecraft.world.level.block.Blocks.SHORT_GRASS) || in.is(net.minecraft.world.level.block.Blocks.FERN)
-                || in.is(com.antcolonies.savanna.registry.SavannaBlocks.DRY_GRASS.get());
+        boolean tuft = Grazing.low(in);
         if (!tuft && !in.isAir()) {
             return 0;
         }

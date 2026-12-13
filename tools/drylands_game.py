@@ -3,12 +3,16 @@ dry savanna's blocks and lands.
 
     python tools/drylands_game.py ground     the four ground blocks: straw turf, red earth, worn ochre earth, stony
                                              earth; their ramps
+    python tools/drylands_game.py lush       the woodland's and the riverside's grass, our tufts in a lusher green that
+                                             takes the land's colour: its pictures (from Neon's green ones), models,
+                                             block states, its patches in new land
     python tools/drylands_game.py land       the dry savanna's and the open woodland's biome files: their colours and
                                              haze, and the dry savanna without Minecraft's own grass and flowers
 
 Written: block and item models, block states and loot tables. Not written: the ground's pictures, the ragged edges'
-(drawn by the game's client/GroundEdgeModel) and the grass tufts', which are Neon's (docs/handoff/drylands_redesign.md;
-`node tools/drylands_redesign_export.js`); the tags and the names in lang/en_us.json (shared files, kept by hand).
+(drawn by the game's client/GroundEdgeModel) and the grass tufts' other stages, which are Neon's
+(docs/handoff/drylands_redesign.md; `node tools/drylands_redesign_export.js`, which writes the tufts' block states
+afresh: run `lush` after it); the tags and the names in lang/en_us.json (shared files, kept by hand).
 Run from the project folder; the same run always writes the same files.
 """
 import json
@@ -85,6 +89,69 @@ def ground():
     print("ground: straw turf, %d earths and their ramps" % len(EARTHS))
 
 
+# The lush grass: what Neon's green tufts come to with their own green taken out, as bright on average as Minecraft's
+# short grass, so the land's grass colour (client/LushGrassClient) gives them theirs.
+NEON_GREEN, MINECRAFT_GREY = (121, 143, 57), 146
+
+
+def lush():
+    from PIL import Image
+    sheets = [("dry_grass", "", 4), ("tall_dry_grass", "_bottom", 3), ("tall_dry_grass", "_top", 3)]
+    for plant, half, count in sheets:
+        for i in range(count):
+            end = "_%d" % i if i else ""
+            im = Image.open(ASSETS / ("textures/block/%s%s_green%s.png" % (plant, half, end))).convert("RGBA")
+            px = im.load()
+            for y in range(im.height):
+                for x in range(im.width):
+                    r, g, b, a = px[x, y]
+                    px[x, y] = tuple(min(255, round(c * MINECRAFT_GREY / n)) for c, n in zip((r, g, b), NEON_GREEN)) + (a,)
+            im.save(ASSETS / ("textures/block/%s%s_lush%s.png" % (plant, half, end)), optimize=True)
+            model = json.loads((ASSETS / ("models/block/%s%s_green%s.json" % (plant, half, end))).read_text(encoding="utf-8"))
+            model["parent"] += "_tinted"
+            model["textures"] = {k: t.replace("_green", "_lush") for k, t in model["textures"].items()}
+            write(ASSETS / ("models/block/%s%s_lush%s.json" % (plant, half, end)), model)
+    tuft = json.loads((ASSETS / "models/block/dry_grass_tuft.json").read_text(encoding="utf-8"))
+    for box in tuft["elements"]:
+        for face in box["faces"].values():
+            face["tintindex"] = 0
+    write(ASSETS / "models/block/dry_grass_tuft_tinted.json", tuft)
+    for plant in ("dry_grass", "tall_dry_grass"):
+        path = ASSETS / ("blockstates/%s.json" % plant)
+        states = json.loads(path.read_text(encoding="utf-8"))
+        for key, models in list(states["variants"].items()):
+            if "growth=green" in key:
+                states["variants"][key.replace("green", "lush")] = [dict(m, model=m["model"].replace("_green", "_lush")) for m in models]
+        write(path, states)
+
+    # Its patches: as many as Minecraft's savannas have of their own short and tall grass, which go.
+    def patch(name, block, tries, placed):
+        write(DATA / ("worldgen/configured_feature/%s.json" % name), {"type": "minecraft:random_patch", "config": {
+            "tries": tries, "xz_spread": 7, "y_spread": 3, "feature": {
+                "feature": {"type": "minecraft:simple_block", "config": {"to_place": {
+                    "type": "minecraft:simple_state_provider", "state": {"Name": "%s:%s" % (NS, block), "Properties": {"growth": "lush"}}}}},
+                "placement": [{"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:all_of", "predicates": [
+                    {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"},
+                    {"type": "minecraft:matching_block_tag", "offset": [0, -1, 0], "tag": "colonyframework:turf"}]}}]}}})
+        write(DATA / ("worldgen/placed_feature/%s.json" % name), {"feature": "%s:%s" % (NS, name), "placement": [
+            placed, {"type": "minecraft:in_square"}, {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"},
+            {"type": "minecraft:biome"}]})
+    patch("patch_lush_grass", "dry_grass", 32, {"type": "minecraft:count", "count": 20})
+    patch("patch_tall_lush_grass", "tall_dry_grass", 96, {"type": "minecraft:rarity_filter", "chance": 5})
+    wet = {"type": "neoforge:and", "values": ["#antcolonies:savanna_waters", {"type": "neoforge:not", "value": "antcolonies:dry_savanna"}]}
+    write(DATA / "neoforge/biome_modifier/deep_green_grass.json", {
+        "_note": "The woodland's and the riverside's own grass, lush, in place of Minecraft's (no_savanna_minecraft_grass). "
+                 "The modifiers go by file name: this one comes before dry_grass, so the straw tufts among it, the "
+                 "termites' food, stay as few as they were among Minecraft's.",
+        "type": "neoforge:add_features", "biomes": wet,
+        "features": ["antcolonies:patch_lush_grass", "antcolonies:patch_tall_lush_grass"], "step": "vegetal_decoration"})
+    write(DATA / "neoforge/biome_modifier/no_savanna_minecraft_grass.json", {
+        "type": "neoforge:remove_features", "biomes": wet,
+        "features": ["minecraft:patch_grass_savanna", "minecraft:patch_grass_normal", "minecraft:patch_grass_badlands",
+                     "minecraft:patch_tall_grass"], "steps": "vegetal_decoration"})
+    print("lush: %d pictures, their models, block states and patches" % sum(n for _, _, n in sheets))
+
+
 def rgb(c):
     return c[0] << 16 | c[1] << 8 | c[2]
 
@@ -125,9 +192,9 @@ def land():
 
 
 def main():
-    what = sys.argv[1:] or ["ground", "land"]
+    what = sys.argv[1:] or ["ground", "lush", "land"]
     for w in what:
-        {"ground": ground, "land": land}[w]()
+        {"ground": ground, "lush": lush, "land": land}[w]()
 
 
 if __name__ == "__main__":

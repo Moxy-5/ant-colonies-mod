@@ -19,7 +19,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -486,9 +485,9 @@ final class ImpalaGoals {
                         continue;
                     }
                     BlockState s = level.getBlockState(p);
-                    boolean isTall = (s.is(Blocks.TALL_GRASS) || s.is(Blocks.LARGE_FERN))
+                    boolean isTall = Grazing.tall(s)
                             && s.getValue(net.minecraft.world.level.block.DoublePlantBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER;
-                    boolean isLow = s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN);
+                    boolean isLow = Grazing.low(s);
                     if (!(isTall || isLow) || !footing(level, p)) {
                         continue;
                     }
@@ -1392,7 +1391,7 @@ final class ImpalaGoals {
         BlockPos plant = Grazing.plantAt(i.level(), x, i.getY(), z);
         if (plant != null) {
             var s = i.level().getBlockState(plant);
-            return s.is(Blocks.TALL_GRASS) || s.is(Blocks.LARGE_FERN) ? 4 : 3;
+            return Grazing.tall(s) ? 4 : 3;
         }
         return Turf.is(i.level().getBlockState(BlockPos.containing(x, i.getY() - 0.5, z))) ? 2 : 0;
     }

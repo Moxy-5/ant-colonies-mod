@@ -1,0 +1,19 @@
+{
+  "_note": "The woodland's and the riverside's own grass, lush, in place of Minecraft's (no_savanna_minecraft_grass). The modifiers go by file name: this one comes before dry_grass, so the straw tufts among it, the termites' food, stay as few as they were among Minecraft's.",
+  "type": "neoforge:add_features",
+  "biomes": {
+    "type": "neoforge:and",
+    "values": [
+      "#antcolonies:savanna_waters",
+      {
+        "type": "neoforge:not",
+        "value": "antcolonies:dry_savanna"
+      }
+    ]
+  },
+  "features": [
+    "antcolonies:patch_lush_grass",
+    "antcolonies:patch_tall_lush_grass"
+  ],
+  "step": "vegetal_decoration"
+}
