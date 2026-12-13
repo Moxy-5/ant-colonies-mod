@@ -95,16 +95,21 @@ def ground(base, seed, spread=0.09, grains=(), size=16):
     return img
 
 
-def straw_top(seed=11, base=TURF):
-    """The straw turf's top: the gold base under short strokes of paler straw and darker thatch, all lying one way."""
-    img = ground(base, seed, 0.07)
-    r = rng(seed + 1)
-    for colour, n in ((mix(base, SEED, 0.6), 9), (mul(base, 1.07), 12), (mul(base, 0.86), 12), (mul(base, 0.74), 4)):
-        for _ in range(n):
-            x, y, ln = r.randrange(16), r.randrange(16), r.choice((1, 2, 2, 3))
-            for i in range(ln):
-                img.putpixel((x, (y + i) % 16), colour + (255,))
-    return img
+def recoloured(name, base, mirror=False):
+    """One of Minecraft's own textures in another colour (the user, 2026-12-13, of the dry savanna's ground: "just keep
+    the color but put the texture from vanilla minecraft for the top of a grass block over it"): every pixel keeps its
+    place and how light or dark it is against the texture's average, in the base colour, so the block reads as
+    Minecraft's own. mirror: flipped left to right, so two grounds made from one texture do not match pixel for pixel.
+    Tiles as its source does."""
+    src = vanilla(name)
+    if mirror:
+        src = src.transpose(Image.FLIP_LEFT_RIGHT)
+    px = [0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] for c in src.getdata()]
+    mean = sum(px) / len(px)
+    out = Image.new("RGBA", src.size)
+    for i, light in enumerate(px):
+        out.putpixel((i % src.width, i // src.width), mul(base, light / mean) + (255,))
+    return out
 
 
 def turf_side(top, soil, seed=12):
@@ -322,9 +327,10 @@ def ground_set():
     """Every ground texture of the page, by key."""
     dirt = vanilla("dirt")
     t = {
-        "straw_turf_top": straw_top(),
+        # the turf and the worn ochre: Minecraft's grass block top in their own colours (the user, 2026-12-13)
+        "straw_turf_top": recoloured("grass_block_top", TURF),
+        "ochre_earth": recoloured("grass_block_top", OCHRE, mirror=True),
         "red_earth": ground(RED, 21, 0.085, (((98, 46, 30), 7, 1), ((122, 58, 38), 6, 2), ((198, 112, 72), 6, 1))),
-        "ochre_earth": ground(OCHRE, 22, 0.08, (((140, 102, 58), 7, 2), ((222, 194, 134), 5, 1), ((158, 96, 60), 4, 1))),
         "stony_earth": ground((168, 124, 84), 23, 0.08, (((132, 127, 120), 6, 2), ((164, 156, 144), 6, 2),
                                                             ((98, 94, 88), 5, 1), ((190, 182, 166), 3, 1))),
         "damp_earth": ground(DAMP, 24, 0.09, (((84, 42, 30), 8, 1), ((150, 86, 58), 5, 1))),

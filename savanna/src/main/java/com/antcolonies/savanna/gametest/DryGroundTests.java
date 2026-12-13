@@ -68,6 +68,46 @@ public class DryGroundTests {
         helper.succeed();
     }
 
+    /**
+     * The dry savanna grows only the savanna's own grass tufts, in its own mostly gold mix, and none of Minecraft's grass
+     * (the user, 2026-12-13); the woodland and the open woodland keep the first mix and Minecraft's grass. Read from the
+     * biomes as the world's makers see them, the mod's added features included.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void theDrySavannaGrowsOnlyItsOwnGrass(GameTestHelper helper) {
+        Set<String> dry = plants(helper, "antcolonies", "dry_savanna");
+        helper.assertTrue(dry.contains("antcolonies:patch_dry_grass_drylands") && dry.contains("antcolonies:patch_tall_dry_grass_drylands"),
+                "the dry savanna's own grass patches are missing: " + dry);
+        helper.assertTrue(!dry.contains("antcolonies:patch_dry_grass") && !dry.contains("antcolonies:patch_tall_dry_grass"),
+                "the dry savanna also grows the woodland's greener mix: " + dry);
+        for (String plant : dry) {
+            helper.assertTrue(!plant.startsWith("minecraft:patch_grass") && !plant.contains("short_grass") && !plant.equals("minecraft:patch_tall_grass"),
+                    "the dry savanna grows Minecraft's grass: " + plant);
+        }
+        for (String land : List.of("minecraft:savanna", "antcolonies:open_woodland")) {
+            Set<String> wood = plants(helper, land.substring(0, land.indexOf(':')), land.substring(land.indexOf(':') + 1));
+            helper.assertTrue(wood.contains("antcolonies:patch_dry_grass") && wood.contains("antcolonies:patch_tall_dry_grass"),
+                    land + " lost the savanna's grass tufts: " + wood);
+            helper.assertTrue(!wood.contains("antcolonies:patch_dry_grass_drylands"), land + " grows the dry savanna's mix: " + wood);
+            helper.assertTrue(wood.contains("minecraft:patch_grass_savanna"), land + " lost Minecraft's grass: " + wood);
+        }
+        helper.succeed();
+    }
+
+    /** The names of everything a biome's plant step puts down in new land. */
+    private static Set<String> plants(GameTestHelper helper, String namespace, String path) {
+        var biome = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(namespace, path));
+        helper.assertTrue(biome != null, "no biome " + namespace + ":" + path);
+        Set<String> names = new HashSet<>();
+        var steps = biome.getGenerationSettings().features();
+        int step = net.minecraft.world.level.levelgen.GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
+        if (step < steps.size()) {
+            steps.get(step).forEach(feature -> feature.unwrapKey().ifPresent(key -> names.add(key.location().toString())));
+        }
+        return names;
+    }
+
     /** It lives as Minecraft's grass block does: onto dirt beside it in the light, back to dirt under a block. */
     @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
     public static void strawTurfCreepsOntoDirtInTheLightAndDiesUnderABlock(GameTestHelper helper) {

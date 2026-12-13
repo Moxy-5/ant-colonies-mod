@@ -1,9 +1,9 @@
 {
-  "feature": "antcolonies:patch_short_grass_drylands",
+  "feature": "antcolonies:patch_tall_dry_grass_drylands",
   "placement": [
     {
       "type": "minecraft:count",
-      "count": 5
+      "count": 2
     },
     {
       "type": "minecraft:in_square"

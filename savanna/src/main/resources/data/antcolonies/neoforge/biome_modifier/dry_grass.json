@@ -1,6 +1,15 @@
 {
   "type": "neoforge:add_features",
-  "biomes": "#minecraft:is_savanna",
+  "biomes": {
+    "type": "neoforge:and",
+    "values": [
+      "#minecraft:is_savanna",
+      {
+        "type": "neoforge:not",
+        "value": "antcolonies:dry_savanna"
+      }
+    ]
+  },
   "features": [
     "antcolonies:patch_dry_grass",
     "antcolonies:patch_tall_dry_grass"

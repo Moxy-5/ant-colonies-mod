@@ -16,12 +16,21 @@
                 "data": {
                   "Name": "antcolonies:dry_grass",
                   "Properties": {
+                    "growth": "green"
+                  }
+                }
+              },
+              {
+                "weight": 2,
+                "data": {
+                  "Name": "antcolonies:dry_grass",
+                  "Properties": {
                     "growth": "drying"
                   }
                 }
               },
               {
-                "weight": 8,
+                "weight": 22,
                 "data": {
                   "Name": "antcolonies:dry_grass",
                   "Properties": {

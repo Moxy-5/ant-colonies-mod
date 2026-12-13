@@ -250,22 +250,32 @@ def main():
                patch("antcolonies:tall_dry_grass", {"green": 2, "drying": 2, "dry": 5}, 24))
     write_json(DATA / "worldgen/placed_feature/patch_dry_grass.json", placed("antcolonies:patch_dry_grass", 4))
     write_json(DATA / "worldgen/placed_feature/patch_tall_dry_grass.json", placed("antcolonies:patch_tall_dry_grass", 1))
+    # Every savanna but the dry savanna, which has its own mix below.
     write_json(DATA / "neoforge/biome_modifier/dry_grass.json", {
         "type": "neoforge:add_features",
-        "biomes": "#minecraft:is_savanna",
+        "biomes": {"type": "neoforge:and", "values": [
+            "#minecraft:is_savanna", {"type": "neoforge:not", "value": "antcolonies:dry_savanna"}]},
         "features": ["antcolonies:patch_dry_grass", "antcolonies:patch_tall_dry_grass"],
         "step": "vegetal_decoration",
     })
-    # The dry savanna (the drylands, step 2): this is its only grass (its biome file has none of Minecraft's), so more
-    # of it, 7 patches of tufts a chunk for the woodland's 4, and the extra ones nearly all dry (my picks).
+    # The dry savanna (the drylands, step 2): this is its only grass (its biome file has none of Minecraft's; the user,
+    # 2026-12-13: "remove the normal grass from spawning in the drylands only the new grass ... and more dry grass to
+    # make up for getting rid of the vanilla grass tufts"), so more of it: 12 patches of tufts a chunk for the
+    # woodland's 4 and 2 of tall plants for its 1 (my picks: the 7 and 1 it had plus the 5 patches of Minecraft's grass
+    # that left), nearly all of it full-grown gold (the user: "less green growing grass"): 1 green and 2 drying in 25.
+    drylands = {"green": 1, "drying": 2, "dry": 22}
     write_json(DATA / "worldgen/configured_feature/patch_dry_grass_drylands.json",
-               patch("antcolonies:dry_grass", {"drying": 1, "dry": 8}, 32))
+               patch("antcolonies:dry_grass", drylands, 32))
+    write_json(DATA / "worldgen/configured_feature/patch_tall_dry_grass_drylands.json",
+               patch("antcolonies:tall_dry_grass", drylands, 24))
     write_json(DATA / "worldgen/placed_feature/patch_dry_grass_drylands.json",
-               placed("antcolonies:patch_dry_grass_drylands", 3))
+               placed("antcolonies:patch_dry_grass_drylands", 12))
+    write_json(DATA / "worldgen/placed_feature/patch_tall_dry_grass_drylands.json",
+               placed("antcolonies:patch_tall_dry_grass_drylands", 2))
     write_json(DATA / "neoforge/biome_modifier/dry_grass_drylands.json", {
         "type": "neoforge:add_features",
         "biomes": "antcolonies:dry_savanna",
-        "features": ["antcolonies:patch_dry_grass_drylands"],
+        "features": ["antcolonies:patch_dry_grass_drylands", "antcolonies:patch_tall_dry_grass_drylands"],
         "step": "vegetal_decoration",
     })
 

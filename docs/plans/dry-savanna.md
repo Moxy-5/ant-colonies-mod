@@ -569,3 +569,41 @@ the tufts and sand), `DryGroundTest` (the rule's shares and the map picture).
 **Not checked:** the ragged edges and the straw burrow tops are drawn by the player's side of the game and no film
 was made (the no-films rule), so their look in the real game is unseen; new land's speed with the new ground
 feature was not measured with `tools/flight.sh`; a Large Biomes map.
+
+### The ground, changed after the user's first look (2026-12-13, branch `claude/drylands-ground-2`)
+
+The user walked it ("you did a really good job") and asked for three changes; these replace the lines above they touch.
+- **The straw turf's and the worn ochre earth's tops are Minecraft's own grass-block top in their colours** (the user,
+  with a picture of the ochre block: "just keep the color but put the texture from vanilla minecraft for the top of a
+  grass block over it"; the turf too by their answer). `look_paint.recoloured`: every pixel of Minecraft's picture keeps
+  its place and its light or dark, in the block's colour; the ochre's is mirrored so the two do not match pixel for
+  pixel. The ochre now reads as worn grass. Red and stony earth stay as approved.
+- **None of Minecraft's 3D grass in the dry savanna** (the user: "remove the normal grass from spawning in the drylands
+  only the new grass"): `patch_grass_savanna` and the thin `patch_short_grass_drylands` of the first build are out.
+- **More of the savanna's own tufts to make up for it** (the user: "more dry grass to make up for getting rid of the
+  vanilla grass tufts"): 12 patches of short tufts and 2 of tall a chunk in the dry savanna (my picks: the 7 and 1 it
+  had plus the 5 patches that left; the woodland keeps 4 and 1), in the dry savanna's own files
+  (`patch_dry_grass_drylands`, `patch_tall_dry_grass_drylands`); the first mix now goes to every savanna but the dry
+  one (`dry_grass.json`: `neoforge:and` of `#minecraft:is_savanna` and not `antcolonies:dry_savanna`).
+- **Nearly all of them gold** (the user: "less green growing grass"; their answer: fewer green tufts): 1 green and 2
+  drying in 25, where the first mix has 2 and 2 in 9.
+- **Test:** `theDrySavannaGrowsOnlyItsOwnGrass` (`ground`) reads the three biomes' plant lists as the world's makers
+  see them.
+
+**Open, the user's call (the game balancer's find):** the grazers (buffalo, the tortoise, locusts; the impala also
+bite bare turf) eat only fresh grass: Minecraft's, and the savanna's tufts while green or drying ("dry ones are the
+termites'", `Grazing.edible`). With Minecraft's grass gone and the tufts nearly all gold they find almost nothing to
+graze in the dry savanna. My pick: let grazers graze gold tufts too without taking them away (real grazers live on
+standing dry grass through the dry season), so the termites lose no food. Asked 2026-12-13.
+
+**For the termites' revamp:** the dry savanna now holds about three times the woodland's tufts a chunk (about 90
+against 30, by the patch sums; not counted in a world), nearly all dry, which is termite food.
+
+**The real thing, for later steps** (the user asked whether small patches of red sand are real): red soil is real (the
+Kalahari's sand and Tsavo's earth are red with iron), and dry savanna ground is mostly bare between the tufts. Bigger
+bare patches usually have a cause: trampled rings round water, game paths, wallows and dust baths, the hard bare
+apron round a Macrotermes mound, bare ground under thorn thickets, salty "sodic" patches, and the fairy circles of
+the Namib's edge (bare red discs 2 to 12 m across ringed by taller grass; sand termites or grasses competing for
+water, still argued). Ideas offered to the user: tie the openings to their causes (round pans and mounds, under the
+thorn bushes when they come), fairy circles as a rare place.
+

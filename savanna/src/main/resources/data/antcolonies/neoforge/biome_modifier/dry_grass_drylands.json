@@ -2,7 +2,8 @@
   "type": "neoforge:add_features",
   "biomes": "antcolonies:dry_savanna",
   "features": [
-    "antcolonies:patch_dry_grass_drylands"
+    "antcolonies:patch_dry_grass_drylands",
+    "antcolonies:patch_tall_dry_grass_drylands"
   ],
   "step": "vegetal_decoration"
 }

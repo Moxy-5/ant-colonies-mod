@@ -111,11 +111,12 @@ SAVANNA_GRASS, SAVANNA_FOG = (191, 183, 85), (192, 216, 255)
 DRY_GRASS_TINT = (255, 220, 120)
 DRY_LEAVES = (158, 150, 84)        # Minecraft's own leaves and vines out here: a dusty olive
 HAZE = (231, 222, 196)             # the warm dust in the distance (the looks page's sky at the horizon)
-# What the dry savanna does not grow of Minecraft's plants: green tall grass, flowers, mushrooms, pumpkins. Its short
-# grass is its own thin patch (below) in place of the savanna's thick one.
-NOT_IN_DRY_LAND = ("minecraft:patch_tall_grass", "minecraft:flower_warm", "minecraft:brown_mushroom_normal",
-                   "minecraft:red_mushroom_normal", "minecraft:patch_pumpkin")
-SHORT_GRASS_PATCHES = 5            # a chunk; Minecraft's savanna has 20
+# What the dry savanna does not grow of Minecraft's plants: its grass, short and tall (the user, 2026-12-13: "remove
+# the normal grass from spawning in the drylands only the new grass"; the savanna's own tufts are its grass,
+# tools/dry_grass_art.py), flowers, mushrooms, pumpkins.
+NOT_IN_DRY_LAND = ("minecraft:patch_grass_savanna", "antcolonies:patch_short_grass_drylands", "minecraft:patch_tall_grass",
+                   "minecraft:flower_warm", "minecraft:brown_mushroom_normal", "minecraft:red_mushroom_normal",
+                   "minecraft:patch_pumpkin")
 
 
 def land():
@@ -123,9 +124,6 @@ def land():
     b = json.loads(dry.read_text(encoding="utf-8"))
     b["effects"].update(grass_color=rgb(DRY_GRASS_TINT), foliage_color=rgb(DRY_LEAVES), fog_color=rgb(HAZE))
     plants = [f for f in b["features"][9] if f not in NOT_IN_DRY_LAND]
-    plants = [NS + ":patch_short_grass_drylands" if f in ("minecraft:patch_grass_savanna", NS + ":patch_short_grass_drylands")
-              else f for f in plants]
-    assert NS + ":patch_short_grass_drylands" in plants
     b["features"][9] = plants
     write(dry, b)
 
@@ -135,21 +133,9 @@ def land():
     b["effects"].update(fog_color=rgb(half(SAVANNA_FOG, HAZE)))     # the haze begins; its grass is still the woodland's
     write(wood, b)
 
-    # Short grass on turf only (bare earth stays bare), thin: something green-stemmed for the grazers, who leave the
-    # dry tufts to the termites.
-    write(DATA / "worldgen/configured_feature/patch_short_grass_drylands.json", {
-        "type": "minecraft:random_patch", "config": {"tries": 32, "xz_spread": 7, "y_spread": 3, "feature": {
-            "feature": {"type": "minecraft:simple_block", "config": {"to_place": {
-                "type": "minecraft:simple_state_provider", "state": {"Name": "minecraft:short_grass"}}}},
-            "placement": [{"type": "minecraft:block_predicate_filter", "predicate": {
-                "type": "minecraft:all_of", "predicates": [
-                    {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"},
-                    {"type": "minecraft:matching_block_tag", "offset": [0, -1, 0], "tag": "colonyframework:turf"}]}}]}}})
-    write(DATA / "worldgen/placed_feature/patch_short_grass_drylands.json", {
-        "feature": NS + ":patch_short_grass_drylands", "placement": [
-            {"type": "minecraft:count", "count": SHORT_GRASS_PATCHES}, {"type": "minecraft:in_square"},
-            {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, {"type": "minecraft:biome"}]})
-    print("land: the dry savanna's and the open woodland's biome files, the dry savanna's short grass")
+    for old in ("configured_feature", "placed_feature"):     # the thin short grass of the first build, gone
+        (DATA / ("worldgen/%s/patch_short_grass_drylands.json" % old)).unlink(missing_ok=True)
+    print("land: the dry savanna's and the open woodland's biome files")
 
 
 def main():
