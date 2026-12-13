@@ -11,8 +11,12 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.ground.Turf;
+import com.antcolonies.savanna.block.stone.BoulderBlock;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
+import com.antcolonies.savanna.registry.StoneBlocks;
+import com.antcolonies.savanna.worldgen.BoulderFeature;
+import com.antcolonies.savanna.worldgen.BoulderShape;
 import com.antcolonies.savanna.worldgen.DryGround;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.GrassFields;
@@ -119,12 +123,16 @@ public class DryGroundTests {
 
     /** The names of everything a biome's plant step puts down in new land, in order. */
     private static Set<String> plants(GameTestHelper helper, String namespace, String path) {
+        return laid(helper, namespace, path, net.minecraft.world.level.levelgen.GenerationStep.Decoration.VEGETAL_DECORATION);
+    }
+
+    private static Set<String> laid(GameTestHelper helper, String namespace, String path, net.minecraft.world.level.levelgen.GenerationStep.Decoration when) {
         var biome = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
                 .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(namespace, path));
         helper.assertTrue(biome != null, "no biome " + namespace + ":" + path);
         Set<String> names = new java.util.LinkedHashSet<>();
         var steps = biome.getGenerationSettings().features();
-        int step = net.minecraft.world.level.levelgen.GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
+        int step = when.ordinal();
         if (step < steps.size()) {
             steps.get(step).forEach(feature -> feature.unwrapKey().ifPresent(key -> names.add(key.location().toString())));
         }
@@ -349,6 +357,74 @@ public class DryGroundTests {
             }
         }
         helper.assertTrue(set == grown && grown >= 80, set + " plants set, " + grown + " stand by the rule");
+        helper.succeed();
+    }
+
+    /**
+     * A boulder on a field (Neon's, 2026-12-13): each of the three laid piece for piece as its shape says, standing on the
+     * ground with stone under it, worn earth round its foot and no grass in it; no second one fits on top; an impala's
+     * way to the other side goes round it, never into or onto it; and only the dry savanna's new land lays them, after its
+     * ground and before the plants.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aBoulderLiesAsItsShapeAndAnimalsGoRoundIt(GameTestHelper helper) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 48, 24, 4);
+        WarthogBurrowTests.tufts(helper, 0, 0, 48, 24);
+        ServerLevel level = helper.getLevel();
+        int middle = 9;
+        for (BoulderShape.Kind kind : BoulderShape.Kind.values()) {
+            BlockPos spot = helper.absolutePos(new BlockPos(middle, FEET, 12));
+            middle += 14;
+            BoulderShape shape = new BoulderShape(kind, 1, true, 1, kind.sink);
+            BlockPos at = BoulderFeature.fits(level, shape, spot.getX(), spot.getZ(), (x, z) -> true, true);
+            helper.assertTrue(spot.equals(at), kind + " does not fit on a level field: " + at + " for " + spot);
+            helper.assertTrue(BoulderFeature.fits(level, shape, spot.getX(), spot.getZ(), (x, z) -> false, true) == null, kind + " fits where it is kept off");
+            BoulderFeature.lay(level, shape, at);
+            int pieces = 0, worn = 0;
+            for (int dx = -5; dx < 5; dx++) {
+                for (int dz = -5; dz < 5; dz++) {
+                    for (int y = 0; y < 5; y++) {
+                        BlockState state = level.getBlockState(at.offset(dx, y, dz));
+                        int cells = shape.cells(dx, y, dz);
+                        String where = kind + " at " + dx + " " + y + " " + dz + ": ";
+                        if (cells == 0) {
+                            helper.assertTrue(state.isAir() || state.is(Blocks.SHORT_GRASS), where + "a piece too many: " + state);
+                            continue;
+                        }
+                        pieces++;
+                        helper.assertTrue(state.is(StoneBlocks.SAVANNA_BOULDER.get()) && BoulderBlock.cells(state) == cells, where + "the piece is " + state);
+                        helper.assertTrue(state.getValue(BoulderBlock.FOOT) == (y == 0), where + "its foot is wrong");
+                        helper.assertTrue(level.getBlockState(at.offset(dx, y + 1, dz)).getBlock() != Blocks.SHORT_GRASS, where + "grass left on it");
+                    }
+                    for (int y = -3; y < 0; y++) {
+                        helper.assertTrue(level.getBlockState(at.offset(dx, y, dz)).is(StoneBlocks.SAVANNA_STONE.get()) == shape.stone(dx, y, dz, 0),
+                                kind + " under the ground at " + dx + " " + y + " " + dz);
+                    }
+                    worn += level.getBlockState(at.offset(dx, -1, dz)).is(GroundBlocks.OCHRE_EARTH.get()) ? 1 : 0;
+                }
+            }
+            helper.assertTrue(pieces >= 20 && worn >= 6, kind + " has " + pieces + " pieces and " + worn + " blocks of worn earth at its foot");
+            helper.assertTrue(BoulderFeature.fits(level, shape, spot.getX(), spot.getZ(), (x, z) -> true, true) == null, "a second " + kind + " fits into the first");
+
+            var impala = com.antcolonies.savanna.registry.SavannaEntities.IMPALA.get().create(level);
+            BlockPos from = at.offset(0, 0, -6), to = at.offset(0, 0, 6);
+            impala.moveTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
+            impala.setOnGround(true);
+            var way = impala.getNavigation().createPath(to, 0);
+            helper.assertTrue(way != null && way.canReach(), "an impala finds no way round " + kind);
+            for (int i = 0; i < way.getNodeCount(); i++) {
+                BlockPos step = way.getNodePos(i);
+                helper.assertTrue(step.getY() == at.getY() && !level.getBlockState(step).is(StoneBlocks.SAVANNA_BOULDER.get()),
+                        "an impala's way past " + kind + " goes over it at " + step.subtract(at).toShortString());
+            }
+        }
+        for (String land : List.of("antcolonies:dry_savanna", "antcolonies:open_woodland", "minecraft:savanna", "antcolonies:savanna_floodplain")) {
+            List<String> ground = List.copyOf(laid(helper, land.substring(0, land.indexOf(':')), land.substring(land.indexOf(':') + 1),
+                    net.minecraft.world.level.levelgen.GenerationStep.Decoration.FLUID_SPRINGS));
+            helper.assertTrue(ground.contains("antcolonies:boulders") == land.equals("antcolonies:dry_savanna"), "boulders in " + land + ": " + ground);
+            helper.assertTrue(!ground.contains("antcolonies:boulders") || ground.indexOf("antcolonies:boulders") > ground.indexOf("antcolonies:dry_ground"),
+                    "the boulders come before the ground: " + ground);
+        }
         helper.succeed();
     }
 }

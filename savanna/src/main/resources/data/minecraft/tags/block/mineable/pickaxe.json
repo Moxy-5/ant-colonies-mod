@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "antcolonies:savanna_stone",
+    "antcolonies:savanna_stone_slab",
+    "antcolonies:savanna_boulder",
+    "antcolonies:savanna_cobbles"
+  ]
+}

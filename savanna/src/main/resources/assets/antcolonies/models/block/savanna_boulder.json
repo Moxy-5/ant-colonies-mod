@@ -1,0 +1,11 @@
+{
+  "loader": "antcolonies:boulder",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "antcolonies:block/savanna_stone",
+    "core": "antcolonies:block/savanna_stone",
+    "lichen": "antcolonies:block/savanna_stone_lichen",
+    "streaked": "antcolonies:block/savanna_stone_streaked",
+    "dusty": "antcolonies:block/savanna_stone_dusty"
+  }
+}

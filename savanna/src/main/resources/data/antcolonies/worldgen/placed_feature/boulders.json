@@ -1,0 +1,5 @@
+{
+  "_note": "Once per chunk; the feature itself rolls which chunks get a boulder and cobbles (worldgen/BoulderFeature).",
+  "feature": "antcolonies:boulders",
+  "placement": []
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "antcolonies:savanna_stone"
+  },
+  "result": {
+    "count": 2,
+    "id": "antcolonies:savanna_stone_slab"
+  }
+}

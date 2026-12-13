@@ -6,6 +6,9 @@ dry savanna's blocks and lands.
     python tools/drylands_game.py lush       the woodland's and the riverside's grass, our tufts in a lusher green that
                                              takes the land's colour: its pictures (from Neon's green ones), models,
                                              block states, its patches in new land
+    python tools/drylands_game.py stones     the boulders' model and block state, and every stone block's loot, recipes and
+                                             tags, the boulders and cobbles in new land (Neon's own files, the stone's
+                                             pictures, models and block states, are copied from neon/studio as they are)
     python tools/drylands_game.py land       the dry savanna's and the open woodland's biome files: their colours and
                                              haze, and the dry savanna without Minecraft's own grass and flowers
 
@@ -191,10 +194,44 @@ def land():
     print("land: the dry savanna's and the open woodland's biome files")
 
 
+def stones():
+    stone, slab, boulder, cobbles = (NS + ":" + n for n in ("savanna_stone", "savanna_stone_slab", "savanna_boulder", "savanna_cobbles"))
+    block = NS + ":block/"
+    write(ASSETS / "models/block/savanna_boulder.json", {"loader": NS + ":boulder", "parent": "minecraft:block/block", "textures": {
+        "particle": block + "savanna_stone", "core": block + "savanna_stone", "lichen": block + "savanna_stone_lichen",
+        "streaked": block + "savanna_stone_streaked", "dusty": block + "savanna_stone_dusty"}})
+    write(ASSETS / "blockstates/savanna_boulder.json", {"variants": {"": {"model": block + "savanna_boulder"}}})
+    loot = DATA / "loot_table/blocks"
+    write(loot / "savanna_stone.json", drops(stone))
+    write(loot / "savanna_cobbles.json", drops(cobbles))
+    write(loot / "savanna_boulder.json", drops(slab))
+    write(loot / "savanna_stone_slab.json", {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
+        {"type": "minecraft:item", "name": slab, "functions": [
+            {"function": "minecraft:set_count", "count": 2.0, "add": False, "conditions": [
+                {"condition": "minecraft:block_state_property", "block": slab, "properties": {"type": "double"}}]},
+            {"function": "minecraft:explosion_decay"}]}]}]})
+    write(DATA / "recipe/savanna_stone_slab.json", {"type": "minecraft:crafting_shaped", "category": "building", "key": {"#": {"item": stone}},
+          "pattern": ["###"], "result": {"count": 6, "id": slab}})
+    write(DATA / "recipe/savanna_stone_slab_from_stonecutting.json", {"type": "minecraft:stonecutting", "ingredient": {"item": stone},
+          "result": {"count": 2, "id": slab}})
+    write(DATA.parent / "minecraft/tags/block/mineable/pickaxe.json", {"replace": False, "values": [stone, slab, boulder, cobbles]})
+    for kind in ("block", "item"):
+        write(DATA.parent / ("minecraft/tags/%s/slabs.json" % kind), {"replace": False, "values": [slab]})
+    write(DATA / "worldgen/configured_feature/boulders.json", {"type": NS + ":boulders", "config": {}})
+    write(DATA / "worldgen/placed_feature/boulders.json", {
+        "_note": "Once per chunk; the feature itself rolls which chunks get a boulder and cobbles (worldgen/BoulderFeature).",
+        "feature": NS + ":boulders", "placement": []})
+    write(DATA / "neoforge/biome_modifier/dry_ground_boulders.json", {
+        "_note": "The dry savanna's boulders and loose stones, straight after its ground (dry_ground.json: they go by file name) and "
+                 "before every plant, so the grass grows round them.",
+        "type": "neoforge:add_features", "biomes": NS + ":dry_savanna", "features": NS + ":boulders", "step": "fluid_springs"})
+    print("stones: the boulders, the stone blocks' data, their place in new land")
+
+
 def main():
-    what = sys.argv[1:] or ["ground", "lush", "land"]
+    what = sys.argv[1:] or ["ground", "lush", "stones", "land"]
     for w in what:
-        {"ground": ground, "lush": lush, "land": land}[w]()
+        {"ground": ground, "lush": lush, "stones": stones, "land": land}[w]()
 
 
 if __name__ == "__main__":

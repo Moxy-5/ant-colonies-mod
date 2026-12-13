@@ -308,6 +308,7 @@ public class SavannaBlocks {
         HiveBlocks.init(); // the honey bees' hives (docs/plans/honey-bees-game.md, stage 1)
         TreeHoleBlocks.init(); // the tree hole (docs/plans/tree-holes.md, step 1)
         GroundBlocks.init(); // the dry savanna's ground (docs/plans/dry-savanna.md, step 2)
+        StoneBlocks.init(); // the dry savanna's boulders and loose stones (docs/plans/dry-savanna.md, "The boulders")
     }
 
 

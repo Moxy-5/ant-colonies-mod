@@ -390,6 +390,9 @@ public class SavannaEvents {
             event.accept(SavannaItems.OCHRE_EARTH);
             event.accept(SavannaItems.STONY_EARTH);
             event.accept(SavannaItems.RED_EARTH);
+            event.accept(SavannaItems.SAVANNA_STONE);
+            event.accept(SavannaItems.SAVANNA_STONE_SLAB);
+            event.accept(SavannaItems.SAVANNA_COBBLES);
             event.accept(SavannaItems.ALGAE);
             event.accept(SavannaItems.REEDS);
             event.accept(SavannaItems.HIPPO_GRASS);

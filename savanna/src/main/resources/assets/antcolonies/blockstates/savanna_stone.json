@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/savanna_stone"
+      },
+      {
+        "model": "antcolonies:block/savanna_stone",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_stone",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_stone",
+        "y": 270
+      }
+    ]
+  }
+}

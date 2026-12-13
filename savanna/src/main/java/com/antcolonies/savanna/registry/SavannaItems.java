@@ -66,6 +66,10 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> OCHRE_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.OCHRE_EARTH);
     public static final DeferredItem<BlockItem> STONY_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.STONY_EARTH);
     public static final DeferredItem<BlockItem> RED_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_EARTH);
+    /** The dry savanna's stone (docs/plans/dry-savanna.md, "The boulders"); a boulder's own pieces have no item. */
+    public static final DeferredItem<BlockItem> SAVANNA_STONE = ITEMS.registerSimpleBlockItem(StoneBlocks.SAVANNA_STONE);
+    public static final DeferredItem<BlockItem> SAVANNA_STONE_SLAB = ITEMS.registerSimpleBlockItem(StoneBlocks.SAVANNA_STONE_SLAB);
+    public static final DeferredItem<BlockItem> SAVANNA_COBBLES = ITEMS.registerSimpleBlockItem(StoneBlocks.SAVANNA_COBBLES);
     public static final DeferredItem<BlockItem> ALGAE = ITEMS.registerSimpleBlockItem(SavannaBlocks.ALGAE);
     public static final DeferredItem<BlockItem> REEDS = ITEMS.registerSimpleBlockItem(SavannaBlocks.REEDS);
     /** Placed on water like a lily pad. */

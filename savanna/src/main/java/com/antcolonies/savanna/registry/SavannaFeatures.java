@@ -55,6 +55,9 @@ public class SavannaFeatures {
     /** New land's grass in the dry savanna: fields and the trails between them (the drylands, step 2; .../biome_modifier/dry_grass_drylands.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.GrassFieldsFeature> GRASS_FIELDS =
             FEATURES.register("grass_fields", () -> new com.antcolonies.savanna.worldgen.GrassFieldsFeature(NoneFeatureConfiguration.CODEC));
+    /** New land's boulders and loose stones in the dry savanna (Neon's kit, 2026-12-13; .../biome_modifier/dry_ground_boulders.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.BoulderFeature> BOULDERS =
+            FEATURES.register("boulders", () -> new com.antcolonies.savanna.worldgen.BoulderFeature(NoneFeatureConfiguration.CODEC));
     /** New land's dry wallows on open savanna (savanna mud step 3; .../biome_modifier/dry_wallows.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DryWallowFeature> DRY_WALLOWS =
             FEATURES.register("dry_wallows", () -> new com.antcolonies.savanna.worldgen.DryWallowFeature(NoneFeatureConfiguration.CODEC));

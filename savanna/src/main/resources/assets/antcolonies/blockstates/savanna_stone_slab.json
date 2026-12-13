@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "antcolonies:block/savanna_stone_slab"
+    },
+    "type=top": {
+      "model": "antcolonies:block/savanna_stone_slab_top"
+    },
+    "type=double": {
+      "model": "antcolonies:block/savanna_stone"
+    }
+  }
+}

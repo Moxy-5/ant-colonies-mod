@@ -1,0 +1,7 @@
+{
+  "_note": "The dry savanna's boulders and loose stones, straight after its ground (dry_ground.json: they go by file name) and before every plant, so the grass grows round them.",
+  "type": "neoforge:add_features",
+  "biomes": "antcolonies:dry_savanna",
+  "features": "antcolonies:boulders",
+  "step": "fluid_springs"
+}
