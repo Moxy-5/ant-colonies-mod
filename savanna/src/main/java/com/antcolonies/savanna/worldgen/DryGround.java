@@ -16,6 +16,7 @@ package com.antcolonies.savanna.worldgen;
  * 4 to 7 blocks across, about one to 26 blocks; in thorn country (a slow noise: about a sixth of the dry land is deep
  * thorn country, a third on the way to it) they are 8 to 16 across and often touch: about a fifth of the ground red,
  * a tenth worn ochre, as the page's red thorn scene.</li>
+ * <li><b>The game trails' worn middles</b> ({@link GrassFields}, which says where the grass stands): ochre earth.</li>
  * <li><b>Stony ground:</b> one opening in six is thin stony earth, not red (a rock foot); the feature also turns turf
  * stony where the ground steps two blocks or more.</li>
  * </ul>
@@ -61,7 +62,7 @@ public final class DryGround {
         if (share <= 0) {
             return Kind.TURF;
         }
-        Kind found = Kind.TURF;
+        Kind found = GrassFields.worn(seed, x, z, dryness) ? Kind.OCHRE : Kind.TURF; // a game trail's trodden middle
         double ragged = 0.5 * (noise(seed, x, z, 3.0, 4) - 0.5);
         int cx0 = Math.floorDiv(x, CELL), cz0 = Math.floorDiv(z, CELL);
         for (int cx = cx0 - 1; cx <= cx0 + 1; cx++) {
@@ -90,7 +91,7 @@ public final class DryGround {
         return a + (b - a) * t;
     }
 
-    private static double smooth(double t) {
+    static double smooth(double t) {
         t = Math.max(0, Math.min(1, t));
         return t * t * (3 - 2 * t);
     }
@@ -107,7 +108,7 @@ public final class DryGround {
     }
 
     /** Smooth noise from 0 to 1 whose lumps are about {@code scale} blocks across. */
-    static double noise(long seed, int x, int z, double scale, int salt) {
+    static double noise(long seed, double x, double z, double scale, int salt) {
         double fx = x / scale, fz = z / scale;
         int x0 = (int) Math.floor(fx), z0 = (int) Math.floor(fz);
         double tx = fx - x0, tz = fz - z0;

@@ -1,0 +1,5 @@
+{
+  "_note": "The drylands, step 2: once per chunk; the feature sets the dry savanna's grass where worldgen/GrassFields says, on every block of turf in the chunk.",
+  "feature": "antcolonies:grass_fields",
+  "placement": []
+}

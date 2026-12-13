@@ -1,0 +1,78 @@
+package com.antcolonies.savanna.worldgen;
+
+import com.antcolonies.savanna.block.DryGrassBlock;
+import com.antcolonies.savanna.block.TallDryGrassBlock;
+import com.antcolonies.savanna.block.ground.Turf;
+import com.antcolonies.savanna.registry.SavannaBlocks;
+import com.mojang.serialization.Codec;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+
+/**
+ * New land's grass in the dry savanna (the drylands, step 2): once for each chunk, first of the plants, every block of
+ * turf with air over it is given what {@link GrassFields} says for its place: nothing, a tuft of dry grass or a tall
+ * plant, green, drying or gold. It looks at the ground as it lies, so bare earth, sand, mud, a pan, a mound or a burrow
+ * stays clear, and only at its own 256 columns, so nothing reaches over a chunk's edge. The bushes and branches laid
+ * after it take the place of the grass they stand in.
+ */
+public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
+    /** A spot lies in a tree's shade when wood or leaves hang this many blocks or more over the ground. */
+    static final int CROWN = 3;
+
+    public GrassFieldsFeature(Codec<NoneFeatureConfiguration> codec) {
+        super(codec);
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+        WorldGenLevel level = context.level();
+        int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
+        Climate.Sampler sampler = level.getLevel().getChunkSource().randomState().sampler();
+        return lay(level, x0, z0, level.getSeed(), Drylands.dryness(sampler, x0, z0), Drylands.dryness(sampler, x0 + 16, z0),
+                Drylands.dryness(sampler, x0, z0 + 16), Drylands.dryness(sampler, x0 + 16, z0 + 16), false) > 0;
+    }
+
+    /**
+     * Grows the grass on the 16 by 16 columns from {@code x0, z0}, the dryness number at its four corners given (as
+     * {@link DryGroundFeature#lay}); how many plants it set. {@code anyLand}: not only in the dry savanna (the game
+     * tests' way in, whose land has none).
+     */
+    public static int lay(WorldGenLevel level, int x0, int z0, long seed, double d00, double d10, double d01, double d11, boolean anyLand) {
+        int set = 0;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                int x = x0 + dx, z = z0 + dz, y = DryGroundFeature.grassTop(level, at, x, z);
+                if (y == Integer.MIN_VALUE || !Turf.is(level.getBlockState(at.set(x, y, z))) || !level.getBlockState(at.set(x, y + 1, z)).isAir()
+                        || !anyLand && !level.getBiome(at).is(Drylands.DRY_SAVANNA)) {
+                    continue;
+                }
+                GrassFields.Plant plant = GrassFields.plant(seed, x, z, DryGroundFeature.between(d00, d10, d01, d11, dx, dz));
+                if (plant == GrassFields.Plant.NONE) {
+                    continue;
+                }
+                boolean shade = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1 >= y + CROWN;
+                DryGrassBlock.Growth growth = DryGrassBlock.Growth.values()[GrassFields.dried(seed, x, z, shade)];
+                if (plant == GrassFields.Plant.TALL && level.getBlockState(at.set(x, y + 2, z)).isAir()) {
+                    BlockState tall = SavannaBlocks.TALL_DRY_GRASS.get().defaultBlockState().setValue(DryGrassBlock.GROWTH, growth);
+                    level.setBlock(at.set(x, y + 1, z), tall.setValue(TallDryGrassBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
+                    level.setBlock(at.set(x, y + 2, z), tall.setValue(TallDryGrassBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
+                } else {
+                    level.setBlock(at.set(x, y + 1, z), SavannaBlocks.DRY_GRASS.get().defaultBlockState().setValue(DryGrassBlock.GROWTH, growth),
+                            Block.UPDATE_CLIENTS);
+                }
+                set++;
+            }
+        }
+        return set;
+    }
+}

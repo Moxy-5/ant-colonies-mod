@@ -70,8 +70,7 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 if (y == Integer.MIN_VALUE) {
                     continue;
                 }
-                double tx = dx / 16.0, tz = dz / 16.0;
-                double dry = (d00 * (1 - tx) + d10 * tx) * (1 - tz) + (d01 * (1 - tx) + d11 * tx) * tz;
+                double dry = between(d00, d10, d01, d11, dx, dz);
                 int x = x0 + dx, z = z0 + dz;
                 if (dry <= DryGround.STRAW_FROM || !anyLand && !level.getBiome(at.set(x, y, z)).is(BiomeTags.IS_SAVANNA)) {
                     continue;
@@ -102,6 +101,12 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         return laid;
     }
 
+    /** The dryness number inside a chunk, slid between its four corners' (it changes over hundreds of blocks). */
+    static double between(double d00, double d10, double d01, double d11, int dx, int dz) {
+        double tx = dx / 16.0, tz = dz / 16.0;
+        return (d00 * (1 - tx) + d10 * tx) * (1 - tz) + (d01 * (1 - tx) + d11 * tx) * tz;
+    }
+
     /** The bare earth's block. */
     public static BlockState earth(DryGround.Kind kind) {
         return (kind == DryGround.Kind.RED ? GroundBlocks.RED_EARTH : kind == DryGround.Kind.STONY ? GroundBlocks.STONY_EARTH
@@ -113,7 +118,7 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
      * through air, leaves and plants (a crown may hang over it); none ({@link Integer#MIN_VALUE}) if soil, stone, water or
      * anything else solid comes first.
      */
-    private static int grassTop(WorldGenLevel level, BlockPos.MutableBlockPos at, int x, int z) {
+    static int grassTop(WorldGenLevel level, BlockPos.MutableBlockPos at, int x, int z) {
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
         for (int y = top; y > top - DOWN; y--) {
             BlockState state = level.getBlockState(at.set(x, y, z));

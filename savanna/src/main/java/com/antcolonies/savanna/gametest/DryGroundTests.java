@@ -8,11 +8,15 @@ import com.antcolonies.block.SoilRamps;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.registry.ModTags;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.DryGrassBlock;
+import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.worldgen.DryGround;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
+import com.antcolonies.savanna.worldgen.GrassFields;
+import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,13 +27,15 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The dry savanna's ground (the drylands, step 2, {@code docs/plans/dry-savanna.md}): the straw turf and the three bare
  * earths as blocks, the one judge of grass ground ({@link Turf}), and new land laying them by the one rule
- * ({@link DryGround}, {@link DryGroundFeature}).
+ * ({@link DryGround}, {@link DryGroundFeature}) with its fields of grass and the trails between them ({@link GrassFields},
+ * {@link GrassFieldsFeature}).
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -69,15 +75,18 @@ public class DryGroundTests {
     }
 
     /**
-     * The dry savanna grows only the savanna's own grass tufts, in its own mostly gold mix, and none of Minecraft's grass
-     * (the user, 2026-12-13); the woodland and the open woodland keep the first mix and Minecraft's grass. Read from the
-     * biomes as the world's makers see them, the mod's added features included.
+     * The dry savanna grows only the savanna's own grass, laid as fields and trails, and none of Minecraft's (the user,
+     * 2026-12-13); the woodland and the open woodland keep their patches and Minecraft's grass. The fields come before
+     * the bushes, which take their place. Read from the biomes as the world's makers see them, the mod's added features
+     * included.
      */
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void theDrySavannaGrowsOnlyItsOwnGrass(GameTestHelper helper) {
         Set<String> dry = plants(helper, "antcolonies", "dry_savanna");
-        helper.assertTrue(dry.contains("antcolonies:patch_dry_grass_drylands") && dry.contains("antcolonies:patch_tall_dry_grass_drylands"),
-                "the dry savanna's own grass patches are missing: " + dry);
+        helper.assertTrue(dry.contains("antcolonies:grass_fields"), "the dry savanna's grass fields are missing: " + dry);
+        List<String> order = List.copyOf(dry);
+        helper.assertTrue(order.indexOf("antcolonies:grass_fields") < order.indexOf("antcolonies:raisin_bushes"),
+                "the raisin bushes come before the grass: " + dry);
         helper.assertTrue(!dry.contains("antcolonies:patch_dry_grass") && !dry.contains("antcolonies:patch_tall_dry_grass"),
                 "the dry savanna also grows the woodland's greener mix: " + dry);
         for (String plant : dry) {
@@ -88,18 +97,18 @@ public class DryGroundTests {
             Set<String> wood = plants(helper, land.substring(0, land.indexOf(':')), land.substring(land.indexOf(':') + 1));
             helper.assertTrue(wood.contains("antcolonies:patch_dry_grass") && wood.contains("antcolonies:patch_tall_dry_grass"),
                     land + " lost the savanna's grass tufts: " + wood);
-            helper.assertTrue(!wood.contains("antcolonies:patch_dry_grass_drylands"), land + " grows the dry savanna's mix: " + wood);
+            helper.assertTrue(!wood.contains("antcolonies:grass_fields"), land + " grows the dry savanna's fields: " + wood);
             helper.assertTrue(wood.contains("minecraft:patch_grass_savanna"), land + " lost Minecraft's grass: " + wood);
         }
         helper.succeed();
     }
 
-    /** The names of everything a biome's plant step puts down in new land. */
+    /** The names of everything a biome's plant step puts down in new land, in order. */
     private static Set<String> plants(GameTestHelper helper, String namespace, String path) {
         var biome = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
                 .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(namespace, path));
         helper.assertTrue(biome != null, "no biome " + namespace + ":" + path);
-        Set<String> names = new HashSet<>();
+        Set<String> names = new java.util.LinkedHashSet<>();
         var steps = biome.getGenerationSettings().features();
         int step = net.minecraft.world.level.levelgen.GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
         if (step < steps.size()) {
@@ -240,6 +249,98 @@ public class DryGroundTests {
         for (BlockPos p : List.of(new BlockPos(wx, y, wz), new BlockPos(wx + 8, y, wz + 8), new BlockPos(wx + 15, y, wz + 15))) {
             helper.assertTrue(level.getBlockState(p).is(Blocks.GRASS_BLOCK), "woodland grass became " + level.getBlockState(p));
         }
+        helper.succeed();
+    }
+
+    /**
+     * New land's grass on a field: every block of turf with air over it gets what the one rule says for its place
+     * (nothing on a trail, a tuft or a tall plant in a field, a tuft where a tall one has no room), greener under a crown;
+     * sand, bare earth and a spot that is taken are left alone; and beyond the chunk's own square nothing grows.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void newLandGrowsTheFieldsByTheOneRule(GameTestHelper helper) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 24, 24, 4);
+        ServerLevel level = helper.getLevel();
+        int y = helper.absolutePos(new BlockPos(0, GRASS, 0)).getY();
+        BlockPos a = helper.absolutePos(new BlockPos(4, GRASS, 4)), b = helper.absolutePos(new BlockPos(19, GRASS, 19));
+        int x0 = Math.min(a.getX(), b.getX()), z0 = Math.min(a.getZ(), b.getZ());
+        // a seed whose square holds a trail, tall plants, and one of them where a low limb will hang
+        long seed = 0;
+        BlockPos limb = null;
+        for (long s = 1; s < 4000 && seed == 0; s++) {
+            int trail = 0, tall = 0, tufts = 0;
+            BlockPos one = null;
+            for (int dx = 0; dx < 16; dx++) {
+                for (int dz = 0; dz < 16; dz++) {
+                    GrassFields.Plant plant = GrassFields.plant(s, x0 + dx, z0 + dz, 1.0);
+                    trail += GrassFields.fromTrail(s, x0 + dx, z0 + dz) < 0 ? 1 : 0;
+                    tufts += plant == GrassFields.Plant.SHORT ? 1 : 0;
+                    if (plant == GrassFields.Plant.TALL) {
+                        tall++;
+                        one = new BlockPos(x0 + dx, y, z0 + dz);
+                    }
+                }
+            }
+            if (trail >= 30 && tall >= 8 && tufts >= 100) {
+                seed = s;
+                limb = one;
+            }
+        }
+        helper.assertTrue(seed != 0, "no seed under 4000 grows a field with a trail and tall plants in the test's square");
+        Set<BlockPos> taken = new HashSet<>(), shade = new HashSet<>();
+        for (int dx = 0; dx < 16; dx++) {                       // two rows that are no turf, a row with a plant on it
+            level.setBlock(new BlockPos(x0 + dx, y, z0), Blocks.SAND.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x0 + dx, y, z0 + 1), GroundBlocks.RED_EARTH.get().defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x0 + dx, y + 1, z0 + 2), Blocks.DANDELION.defaultBlockState(), 3);
+            for (int dz = 0; dz <= 2; dz++) {
+                taken.add(new BlockPos(x0 + dx, y, z0 + dz));
+            }
+            for (int dz = 8; dz < 16; dz++) {                   // a crown over half the square
+                BlockPos leaf = new BlockPos(x0 + dx, y + 6, z0 + dz);
+                level.setBlock(leaf, Blocks.ACACIA_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), 3);
+                shade.add(leaf.below(6));
+            }
+        }
+        if (taken.contains(limb)) {
+            limb = null;
+        } else {
+            level.setBlock(limb.above(2), Blocks.ACACIA_LOG.defaultBlockState(), 3);
+        }
+        int set = GrassFieldsFeature.lay(level, x0, z0, seed, 1, 1, 1, 1, true);
+        int grown = 0;
+        for (int dx = -2; dx < 18; dx++) {
+            for (int dz = -2; dz < 18; dz++) {
+                BlockPos ground = new BlockPos(x0 + dx, y, z0 + dz);
+                BlockState over = level.getBlockState(ground.above());
+                String where = " at " + dx + ", " + dz + " of the square (seed " + seed + ")";
+                if (taken.contains(ground)) {
+                    helper.assertTrue(dz == 2 ? over.is(Blocks.DANDELION) : over.isAir(), "grass where none may stand: " + over + where);
+                    continue;
+                }
+                if (dx < 0 || dz < 0 || dx > 15 || dz > 15) {
+                    helper.assertTrue(over.isAir(), "grass outside the chunk's own square: " + over + where);
+                    continue;
+                }
+                GrassFields.Plant plant = GrassFields.plant(seed, ground.getX(), ground.getZ(), 1.0);
+                if (plant == GrassFields.Plant.NONE) {
+                    helper.assertTrue(over.isAir(), "the rule grows nothing, there stands " + over + where);
+                    continue;
+                }
+                grown++;
+                boolean low = ground.equals(limb);
+                Block want = (plant == GrassFields.Plant.TALL && !low ? SavannaBlocks.TALL_DRY_GRASS : SavannaBlocks.DRY_GRASS).get();
+                helper.assertTrue(over.is(want), "the rule grows " + plant + (low ? " under a limb" : "") + ", there stands " + over + where);
+                int dried = GrassFields.dried(seed, ground.getX(), ground.getZ(), shade.contains(ground));
+                helper.assertTrue(over.getValue(DryGrassBlock.GROWTH).ordinal() == dried, "its growth is " + over.getValue(DryGrassBlock.GROWTH)
+                        + ", the rule says " + dried + where);
+                if (want == SavannaBlocks.TALL_DRY_GRASS.get()) {
+                    BlockState upper = level.getBlockState(ground.above(2));
+                    helper.assertTrue(upper.is(want) && upper.getValue(TallDryGrassBlock.HALF) == DoubleBlockHalf.UPPER
+                            && upper.getValue(DryGrassBlock.GROWTH) == over.getValue(DryGrassBlock.GROWTH), "a tall plant's upper half is " + upper + where);
+                }
+            }
+        }
+        helper.assertTrue(set == grown && grown >= 80, set + " plants set, " + grown + " stand by the rule");
         helper.succeed();
     }
 }

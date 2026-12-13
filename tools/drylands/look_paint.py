@@ -2,8 +2,9 @@
 the viewer"). Looks only: nothing here is in the game yet.
 
 Every texture is 16 pixels to a block, as the game's are, painted by rule from a seed so it comes out the same each
-run. The colours are Astra's daylight targets (docs/projects/termites-2/Ground.md on codex/astra-colonies):
-golden turf #CCB060, worn ochre #B68B50, red earth #AE5838, damp earth #80452F, seed heads #E7CD91, shoots #849343.
+run. The colours began as Astra's daylight targets (docs/projects/termites-2/Ground.md on codex/astra-colonies).
+The turf, the three earths and their ragged edges are Neon's now (the user, 2026-12-13; docs/handoff/drylands_redesign.md):
+the game's own pictures, made by `node tools/drylands_redesign_export.js`, read here and never painted here.
 """
 import base64
 import io
@@ -14,11 +15,11 @@ import zipfile
 
 from PIL import Image
 
+import mod_paths
+
 JAR = os.path.expanduser("~/.gradle/caches/neoformruntime/artifacts/minecraft_1.21.1_client.jar")
 
-TURF = (204, 176, 96)
-OCHRE = (182, 139, 80)
-RED = (174, 88, 56)
+TURF = (185, 139, 66)
 DAMP = (128, 69, 47)
 SEED = (231, 205, 145)
 SHOOT = (132, 147, 67)
@@ -92,35 +93,6 @@ def ground(base, seed, spread=0.09, grains=(), size=16):
             if blob > 1:
                 dx, dy = r.choice(((1, 0), (0, 1), (-1, 0), (0, -1)))
                 img.putpixel(((x + dx) % size, (y + dy) % size), mul(colour, r.choice((0.9, 1.08))) + (255,))
-    return img
-
-
-def recoloured(name, base, mirror=False):
-    """One of Minecraft's own textures in another colour (the user, 2026-12-13, of the dry savanna's ground: "just keep
-    the color but put the texture from vanilla minecraft for the top of a grass block over it"): every pixel keeps its
-    place and how light or dark it is against the texture's average, in the base colour, so the block reads as
-    Minecraft's own. mirror: flipped left to right, so two grounds made from one texture do not match pixel for pixel.
-    Tiles as its source does."""
-    src = vanilla(name)
-    if mirror:
-        src = src.transpose(Image.FLIP_LEFT_RIGHT)
-    px = [0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] for c in src.getdata()]
-    mean = sum(px) / len(px)
-    out = Image.new("RGBA", src.size)
-    for i, light in enumerate(px):
-        out.putpixel((i % src.width, i // src.width), mul(base, light / mean) + (255,))
-    return out
-
-
-def turf_side(top, soil, seed=12):
-    """A turf block's side: the soil with the turf hanging over its top edge, ragged."""
-    img = soil.copy()
-    r = rng(seed)
-    for x in range(16):
-        depth = 2 + r.choice((0, 1, 1, 2, 3))
-        for y in range(depth):
-            c = top.getpixel((x, y))
-            img.putpixel((x, y), mul(c, 0.86 if y == depth - 1 else 1.0) + (255,))
     return img
 
 
@@ -323,33 +295,32 @@ def spray(img, box, seed, wood, thin, leaf=(), hook=None, tip=None, flower=None,
                 img.putpixel((x0 + x, y0 + y), c + (255,))
 
 
+def game(name):
+    """One of the mod's own block textures, as the game shows it."""
+    with Image.open(mod_paths.assets("savanna") / "textures/block" / (name + ".png")) as img:
+        return img.convert("RGBA")
+
+
 def ground_set():
     """Every ground texture of the page, by key."""
-    dirt = vanilla("dirt")
     t = {
-        # the turf and the worn ochre: Minecraft's grass block top in their own colours (the user, 2026-12-13)
-        "straw_turf_top": recoloured("grass_block_top", TURF),
-        "ochre_earth": recoloured("grass_block_top", OCHRE, mirror=True),
-        "red_earth": ground(RED, 21, 0.085, (((98, 46, 30), 7, 1), ((122, 58, 38), 6, 2), ((198, 112, 72), 6, 1))),
-        "stony_earth": ground((168, 124, 84), 23, 0.08, (((132, 127, 120), 6, 2), ((164, 156, 144), 6, 2),
-                                                            ((98, 94, 88), 5, 1), ((190, 182, 166), 3, 1))),
+        **{name: game(name) for name in ("straw_turf_top", "straw_turf_side", "ochre_earth", "red_earth", "stony_earth")},
         "damp_earth": ground(DAMP, 24, 0.09, (((84, 42, 30), 8, 1), ((150, 86, 58), 5, 1))),
         "dusty_stone": ground((178, 160, 136), 25, 0.08, (((140, 124, 104), 9, 2), ((204, 190, 166), 7, 2),
                                                             ((186, 138, 104), 6, 1), ((112, 100, 88), 4, 1))),
-        "dirt": dirt, "coarse_dirt": vanilla("coarse_dirt"), "red_sand": vanilla("red_sand"),
+        "dirt": vanilla("dirt"), "coarse_dirt": vanilla("coarse_dirt"), "red_sand": vanilla("red_sand"),
         "gravel": vanilla("gravel"), "stone": vanilla("stone"),
         "grass_tinted_top": tinted(vanilla("grass_block_top"), GRASS_TINT),
     }
-    t["straw_turf_side"] = turf_side(t["straw_turf_top"], dirt)
     side = vanilla("grass_block_side")
     over = tinted(vanilla("grass_block_side_overlay"), GRASS_TINT)
     side.alpha_composite(over)
     t["grass_tinted_side"] = side
-    for name, top in (("turf", "straw_turf_top"), ("grass", "grass_tinted_top"), ("ochre", "ochre_earth"),
-                      ("stony", "stony_earth")):
-        for i in range(3):
-            t["fringe_%s_%d" % (name, i)] = fringe(t[top], 50 + i * 7 + len(name))
-        t["fringe_%s_c" % name] = fringe(t[top], 71 + len(name), corner=True)
+    for part in ("0", "1", "2", "c"):
+        for name in ("turf", "ochre", "stony"):
+            t["fringe_%s_%s" % (name, part)] = game("ground_fringe_%s_%s" % (name, part))
+        t["fringe_grass_" + part] = (fringe(t["grass_tinted_top"], 76, corner=True) if part == "c"
+                                     else fringe(t["grass_tinted_top"], 55 + int(part) * 7))
     return t
 
 

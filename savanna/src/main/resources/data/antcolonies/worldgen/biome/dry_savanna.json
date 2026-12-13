@@ -8,7 +8,7 @@
   },
   "downfall": 0.0,
   "effects": {
-    "fog_color": 15195844,
+    "fog_color": 15785658,
     "mood_sound": {
       "block_search_extent": 8,
       "offset": 2.0,
@@ -18,7 +18,7 @@
     "sky_color": 7254527,
     "water_color": 4159204,
     "water_fog_color": 329011,
-    "grass_color": 16768120,
+    "grass_color": 16760923,
     "foliage_color": 10393172
   },
   "features": [

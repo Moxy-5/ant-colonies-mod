@@ -52,6 +52,9 @@ public class SavannaFeatures {
     /** New land's dry ground: straw turf and the bare earths by the dryness number (the drylands, step 2; .../biome_modifier/dry_ground.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DryGroundFeature> DRY_GROUND =
             FEATURES.register("dry_ground", () -> new com.antcolonies.savanna.worldgen.DryGroundFeature(NoneFeatureConfiguration.CODEC));
+    /** New land's grass in the dry savanna: fields and the trails between them (the drylands, step 2; .../biome_modifier/dry_grass_drylands.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.GrassFieldsFeature> GRASS_FIELDS =
+            FEATURES.register("grass_fields", () -> new com.antcolonies.savanna.worldgen.GrassFieldsFeature(NoneFeatureConfiguration.CODEC));
     /** New land's dry wallows on open savanna (savanna mud step 3; .../biome_modifier/dry_wallows.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DryWallowFeature> DRY_WALLOWS =
             FEATURES.register("dry_wallows", () -> new com.antcolonies.savanna.worldgen.DryWallowFeature(NoneFeatureConfiguration.CODEC));

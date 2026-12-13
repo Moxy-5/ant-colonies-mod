@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  */
 class DryGroundTest {
     private static final long SEED = 20261212L;
-    private static final int[] PAINT = {0xCCB060, 0xB68B50, 0xA87C54, 0xAE5838}; // straw turf, ochre, stony, red earth
+    private static final int[] PAINT = {0xB98B42, 0xA5713B, 0x8C775E, 0xA04E31}; // straw turf, ochre, stony, red earth
     private static final int GRASS = 0x6E6931; // Minecraft's grass block in the savanna's colour
 
     private static Path root() {

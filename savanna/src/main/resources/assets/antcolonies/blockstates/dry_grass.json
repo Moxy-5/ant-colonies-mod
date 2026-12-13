@@ -2,8 +2,7 @@
   "variants": {
     "growth=green": [
       {
-        "model": "antcolonies:block/dry_grass_green",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_green"
       },
       {
         "model": "antcolonies:block/dry_grass_green",
@@ -18,8 +17,7 @@
         "y": 270
       },
       {
-        "model": "antcolonies:block/dry_grass_green_1",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_green_1"
       },
       {
         "model": "antcolonies:block/dry_grass_green_1",
@@ -34,8 +32,7 @@
         "y": 270
       },
       {
-        "model": "antcolonies:block/dry_grass_green_2",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_green_2"
       },
       {
         "model": "antcolonies:block/dry_grass_green_2",
@@ -50,8 +47,7 @@
         "y": 270
       },
       {
-        "model": "antcolonies:block/dry_grass_green_3",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_green_3"
       },
       {
         "model": "antcolonies:block/dry_grass_green_3",
@@ -68,8 +64,7 @@
     ],
     "growth=drying": [
       {
-        "model": "antcolonies:block/dry_grass_drying",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_drying"
       },
       {
         "model": "antcolonies:block/dry_grass_drying",
@@ -84,8 +79,7 @@
         "y": 270
       },
       {
-        "model": "antcolonies:block/dry_grass_drying_1",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_drying_1"
       },
       {
         "model": "antcolonies:block/dry_grass_drying_1",
@@ -100,8 +94,7 @@
         "y": 270
       },
       {
-        "model": "antcolonies:block/dry_grass_drying_2",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_drying_2"
       },
       {
         "model": "antcolonies:block/dry_grass_drying_2",
@@ -116,8 +109,7 @@
         "y": 270
       },
       {
-        "model": "antcolonies:block/dry_grass_drying_3",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_drying_3"
       },
       {
         "model": "antcolonies:block/dry_grass_drying_3",
@@ -134,8 +126,7 @@
     ],
     "growth=dry": [
       {
-        "model": "antcolonies:block/dry_grass_dry",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_dry"
       },
       {
         "model": "antcolonies:block/dry_grass_dry",
@@ -150,8 +141,7 @@
         "y": 270
       },
       {
-        "model": "antcolonies:block/dry_grass_dry_1",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_dry_1"
       },
       {
         "model": "antcolonies:block/dry_grass_dry_1",
@@ -166,8 +156,7 @@
         "y": 270
       },
       {
-        "model": "antcolonies:block/dry_grass_dry_2",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_dry_2"
       },
       {
         "model": "antcolonies:block/dry_grass_dry_2",
@@ -182,8 +171,7 @@
         "y": 270
       },
       {
-        "model": "antcolonies:block/dry_grass_dry_3",
-        "y": 0
+        "model": "antcolonies:block/dry_grass_dry_3"
       },
       {
         "model": "antcolonies:block/dry_grass_dry_3",

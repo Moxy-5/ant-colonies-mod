@@ -1,0 +1,122 @@
+package com.antcolonies.savanna.worldgen;
+
+/**
+ * Where the dry savanna's grass stands (the drylands, step 2, {@code docs/plans/dry-savanna.md}, "The grass fields and
+ * the trails"; the user, 2026-12-13: "to look like a proper field with pathways"): the one rule, worked out from the
+ * world's seed, the place and the dryness number alone, as {@link DryGround} is, so a field and a trail run on over
+ * chunk borders without a seam. New land lays it with {@link GrassFieldsFeature}.
+ *
+ * <p>It is drawn the way Minecraft draws its rivers: a trail is the line along which a slow noise crosses its middle,
+ * so it winds, forks where two noises' lines cross, and leads on.
+ * <ul>
+ * <li><b>Trails:</b> game trails with no grass on them, two kinds: main ones about 3 blocks wide, bare down to worn
+ * ochre earth along the middle here and there ({@link #worn}, read by {@link DryGround#kind}), and side ones about
+ * 1.7 wide. (They slow a grass fire; only a gap of three blocks and more surely stops one.)</li>
+ * <li><b>Fields:</b> between the trails the grass stands shoulder to shoulder in big soft-edged patches, 19 blocks in 20
+ * of a patch's inside filled, thinning out over a few blocks at its edge. A slower noise makes one stretch a sea of
+ * grass and another thin, open land; thorn country is thinner.</li>
+ * <li><b>Tall grass</b> in pockets deep inside a patch, never beside a trail, so the way ahead stays open.</li>
+ * <li><b>Green tufts in patches of their own</b> (not single dots), and more of them in a big tree's shade, where real
+ * savanna grass stays green longest.</li>
+ * </ul>
+ * All the numbers are my picks, from the layout the user said yes to (2026-12-13); {@code GrassFieldsTest} counts it and
+ * draws it as a map ({@code references/drylands/fields_map.png}) to look at after any change.
+ */
+public final class GrassFields {
+    /** What grows on a block of turf. */
+    public enum Plant {
+        NONE, SHORT, TALL
+    }
+
+    /** The fields begin, thin, at the first dryness number (the dry savanna's edge) and are full at the second. */
+    public static final double FIELDS_FROM = 0.58, FIELDS_FULL = 0.70;
+    /** Half a trail's width in blocks, main and side. */
+    static final double MAIN_HALF = 1.45, SIDE_HALF = 0.85;
+    /** A trail that only runs round a ring less than this many blocks across is left out, and how many ways round a spot that is looked for. */
+    private static final int RING = 22, LOOKS = 12;
+    /** How much greener a big tree's shade is (on the 0 to 1 noise the green patches are cut from). */
+    static final double SHADE = 0.12;
+    private static final double GREEN = 0.79, DRYING = 0.715;
+
+    private GrassFields() {
+    }
+
+    /** How far the fields are there at a dryness number: 0 at the dry savanna's edge to 1. */
+    static double full(double dryness) {
+        return smooth((dryness - FIELDS_FROM) / (FIELDS_FULL - FIELDS_FROM));
+    }
+
+    /** The slow noise whose middle is the main trails ({@code side}: the side trails). */
+    private static double lay(long seed, double x, double z, boolean side) {
+        return side ? 0.82 * turned(seed, x, z, 40, 403, 2.0) + 0.18 * turned(seed, x, z, 15, 404, 0.3)
+                : 0.80 * turned(seed, x, z, 62, 401, 0.5) + 0.20 * turned(seed, x, z, 21, 402, 1.1);
+    }
+
+    /**
+     * About how many blocks a spot lies from the middle of the nearest main (or side) trail: how far the noise is from
+     * its middle over how steep it is here. A line that closes on itself in a small ring is no trail.
+     */
+    static double to(long seed, int x, int z, boolean side) {
+        double overX = lay(seed, x + 1, z, side) - lay(seed, x - 1, z, side), overZ = lay(seed, x, z + 1, side) - lay(seed, x, z - 1, side);
+        // (a floor on the steepness: where the noise is flat a trail widens into a small clearing, no more)
+        double away = Math.abs(lay(seed, x, z, side) - 0.5) / Math.max(0.006, 0.5 * Math.hypot(overX, overZ));
+        return away < MAIN_HALF + 0.5 && ring(seed, x, z, side) ? RING : away;
+    }
+
+    /** Whether the line here only runs round a small ring: everything {@link #RING} blocks off lies on one side of it. */
+    private static boolean ring(long seed, int x, int z, boolean side) {
+        int over = 0;
+        for (int k = 0; k < LOOKS; k++) {
+            double way = 2 * Math.PI * k / LOOKS;
+            over += lay(seed, x + RING * Math.cos(way), z + RING * Math.sin(way), side) > 0.5 ? 1 : 0;
+        }
+        return over == 0 || over == LOOKS;
+    }
+
+    /** About how many blocks of grass lie between a spot and the nearest trail's edge; under 0 on a trail. */
+    public static double fromTrail(long seed, int x, int z) {
+        return Math.min(to(seed, x, z, false) - MAIN_HALF, to(seed, x, z, true) - SIDE_HALF) + 0.7 * (DryGround.noise(seed, x, z, 2.6, 405) - 0.5);
+    }
+
+    /** Whether a main trail's middle is worn down to bare earth at this spot of turf. */
+    public static boolean worn(long seed, int x, int z, double dryness) {
+        double full = full(dryness);
+        return full > 0 && DryGround.noise(seed, x, z, 4, 406) > 0.46 + 0.54 * (1 - full) && to(seed, x, z, false) < 0.85;
+    }
+
+    /** What grows on the turf at a spot of dry savanna with this dryness number. */
+    public static Plant plant(long seed, int x, int z, double dryness) {
+        double trail = fromTrail(seed, x, z);
+        if (trail < 0) {
+            return Plant.NONE;
+        }
+        // 0: thin, open land; 1: a sea of grass
+        double sea = smooth((0.6 * turned(seed, x, z, 120, 407, 0.9) + 0.4 * turned(seed, x, z, 47, 408, 0.2) - 0.24) / 0.34)
+                * (1 - 0.45 * DryGround.thorn(seed, x, z));
+        double patch = 0.55 * turned(seed, x, z, 24, 409, 0.7) + 0.30 * turned(seed, x, z, 10, 410, 1.9) + 0.15 * DryGround.noise(seed, x, z, 3, 411);
+        double edge = 0.50 - 0.23 * sea + 0.20 * (1 - full(dryness));
+        double in = (patch - edge) / 0.05; // over 1: inside a patch; under -1.2: open ground
+        double filled = in > 1 ? 0.95 : in > -1.2 ? 0.10 + 0.36 * (in + 1.2) : 0.025;
+        if (DryGround.hash(seed, x, z, 55) >= filled) {
+            return Plant.NONE;
+        }
+        return patch > edge + 0.14 && trail > 2 && turned(seed, x, z, 9, 412, 0.4) > 0.60 && DryGround.hash(seed, x, z, 89) < 0.6
+                ? Plant.TALL : Plant.SHORT;
+    }
+
+    /** How dry the plant at a spot is: 0 green, 1 drying, 2 dry (gold, nearly all of it). */
+    public static int dried(long seed, int x, int z, boolean shade) {
+        double wet = 0.7 * turned(seed, x, z, 17, 413, 1.3) + 0.3 * DryGround.noise(seed, x, z, 4, 414) + (shade ? SHADE : 0);
+        return wet > GREEN ? 0 : wet > DRYING || DryGround.hash(seed, x, z, 90) < 0.03 ? 1 : 2;
+    }
+
+    /** {@link DryGround#noise} with its grid turned by an angle, so nothing it draws runs along the rows of blocks. */
+    private static double turned(long seed, double x, double z, double scale, int salt, double angle) {
+        double c = Math.cos(angle), s = Math.sin(angle);
+        return DryGround.noise(seed, x * c - z * s, x * s + z * c, scale, salt);
+    }
+
+    private static double smooth(double t) {
+        return DryGround.smooth(t);
+    }
+}

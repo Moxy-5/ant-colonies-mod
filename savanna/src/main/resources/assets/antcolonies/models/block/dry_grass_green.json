@@ -3,6 +3,7 @@
   "textures": {
     "0": "antcolonies:block/dry_grass_green",
     "1": "antcolonies:block/dry_grass_green_1",
-    "2": "antcolonies:block/dry_grass_green_2"
+    "2": "antcolonies:block/dry_grass_green_2",
+    "3": "antcolonies:block/dry_grass_green_3"
   }
 }

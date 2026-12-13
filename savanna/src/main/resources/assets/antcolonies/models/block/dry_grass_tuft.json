@@ -1,18 +1,18 @@
 {
   "ambientocclusion": false,
-  "render_type": "minecraft:cutout",
+  "render_type": "minecraft:cutout_mipped",
   "textures": {
     "particle": "#0"
   },
   "elements": [
     {
       "from": [
-        0,
+        0.5,
         0,
         6.5
       ],
       "to": [
-        16,
+        18.5,
         16,
         6.5
       ],
@@ -20,11 +20,11 @@
       "rotation": {
         "axis": "y",
         "origin": [
-          8,
+          9.5,
           0,
           6.5
         ],
-        "angle": 0
+        "angle": 45
       },
       "faces": {
         "south": {
@@ -49,14 +49,14 @@
     },
     {
       "from": [
-        6.5,
+        -2.5,
         0,
-        0
+        9.5
       ],
       "to": [
-        6.5,
+        15.5,
         16,
-        16
+        9.5
       ],
       "shade": false,
       "rotation": {
@@ -64,12 +64,12 @@
         "origin": [
           6.5,
           0,
-          8
+          9.5
         ],
-        "angle": 22.5
+        "angle": -45
       },
       "faces": {
-        "east": {
+        "south": {
           "uv": [
             0,
             0,
@@ -78,7 +78,7 @@
           ],
           "texture": "#1"
         },
-        "west": {
+        "north": {
           "uv": [
             16,
             0,
@@ -91,27 +91,27 @@
     },
     {
       "from": [
-        9.5,
+        -1.5,
         0,
-        0
+        11
       ],
       "to": [
-        9.5,
+        15.1,
         16,
-        16
+        11
       ],
       "shade": false,
       "rotation": {
         "axis": "y",
         "origin": [
-          9.5,
+          6.8,
           0,
-          8
+          11
         ],
-        "angle": -22.5
+        "angle": 22.5
       },
       "faces": {
-        "east": {
+        "south": {
           "uv": [
             0,
             0,
@@ -120,7 +120,7 @@
           ],
           "texture": "#2"
         },
-        "west": {
+        "north": {
           "uv": [
             16,
             0,
@@ -128,6 +128,48 @@
             16
           ],
           "texture": "#2"
+        }
+      }
+    },
+    {
+      "from": [
+        0.9,
+        0,
+        5
+      ],
+      "to": [
+        17.5,
+        16,
+        5
+      ],
+      "shade": false,
+      "rotation": {
+        "axis": "y",
+        "origin": [
+          9.2,
+          0,
+          5
+        ],
+        "angle": -22.5
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#3"
+        },
+        "north": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#3"
         }
       }
     }

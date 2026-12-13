@@ -1,15 +1,15 @@
 """The drylands into the game (docs/plans/dry-savanna.md, "Step 2, into the game"): writes the game's files for the
-dry savanna's blocks from the same paint the looks page uses (tools/drylands/look_paint.py), so the game shows what
-the user approved on the page.
+dry savanna's blocks and lands.
 
     python tools/drylands_game.py ground     the four ground blocks: straw turf, red earth, worn ochre earth, stony
-                                             earth; their ramps; the ragged-edge pictures (drawn by the game's
-                                             client/GroundEdgeModel)
+                                             earth; their ramps
     python tools/drylands_game.py land       the dry savanna's and the open woodland's biome files: their colours and
-                                             haze, and the dry savanna's own thin short grass
+                                             haze, and the dry savanna without Minecraft's own grass and flowers
 
-Written: textures, block and item models, block states and loot tables. Not written (shared files, kept by hand):
-the tags and the names in lang/en_us.json. Run from the project folder; the same run always writes the same files.
+Written: block and item models, block states and loot tables. Not written: the ground's pictures, the ragged edges'
+(drawn by the game's client/GroundEdgeModel) and the grass tufts', which are Neon's (docs/handoff/drylands_redesign.md;
+`node tools/drylands_redesign_export.js`); the tags and the names in lang/en_us.json (shared files, kept by hand).
+Run from the project folder; the same run always writes the same files.
 """
 import json
 import sys
@@ -19,15 +19,12 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
 import mod_paths                                                       # noqa: E402
-from drylands import look_paint as P                                   # noqa: E402
 
 ASSETS = mod_paths.assets("savanna")
 DATA = mod_paths.data("savanna")
 NS = mod_paths.namespace("savanna")
 
 EARTHS = ("red_earth", "ochre_earth", "stony_earth")
-# The ragged edges: a ground whose paint lies over the lower-ranked ground beside it (the page's "fringe").
-FRINGES = (("turf", "straw_turf_top"), ("ochre", "ochre_earth"), ("stony", "stony_earth"))
 
 
 def write(path, obj):
@@ -47,17 +44,6 @@ def drops(item):
 
 
 def ground():
-    t = P.ground_set()
-    tex = ASSETS / "textures/block"
-    tex.mkdir(parents=True, exist_ok=True)
-    names = ["straw_turf_top", "straw_turf_side", *EARTHS]
-    for name in names:
-        t[name].save(tex / (name + ".png"), optimize=True)
-    for key, _ in FRINGES:
-        for part in ("0", "1", "2", "c"):
-            t["fringe_%s_%s" % (key, part)].save(tex / ("ground_fringe_%s_%s.png" % (key, part)), optimize=True)
-            names.append("ground_fringe_%s_%s" % (key, part))
-
     # The straw turf: Minecraft's grass block with a painted top (no biome colour) and its own side.
     write(ASSETS / "models/block/straw_turf.json", {
         "parent": "minecraft:block/cube_bottom_top",
@@ -96,7 +82,7 @@ def ground():
             for side, y in (("east", 0), ("south", 90), ("west", 180), ("north", 270))}})
         write(DATA / ("loot_table/blocks/%s.json" % ramp), {"type": "minecraft:block", "pools": [{
             "rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "%s:blocks/%s" % (NS, name)}]}]})
-    print("ground: %d textures, straw turf, %d earths and their ramps" % (len(names), len(EARTHS)))
+    print("ground: straw turf, %d earths and their ramps" % len(EARTHS))
 
 
 def rgb(c):
@@ -105,12 +91,12 @@ def rgb(c):
 
 # Minecraft's savanna, read from its biome file's numbers: the grass colour its temperature gives, and its fog.
 SAVANNA_GRASS, SAVANNA_FOG = (191, 183, 85), (192, 216, 255)
-# The dry savanna. Its turf is a block with paint of its own, so the biome's grass colour only reaches the plants
-# Minecraft tints (short grass, sugar cane, the burrows' rims); their grey paint times this comes out straw, near the
-# turf's gold (the gold itself is past what a tint can do: the looks page's finding).
-DRY_GRASS_TINT = (255, 220, 120)
+# The dry savanna. Its turf is a block with paint of its own, so the biome's grass colour only reaches what Minecraft
+# tints (the last green grass blocks where the land turns, sugar cane, the burrows' rims): the turf's own hue (Neon's
+# #B98B42) as bright as a tint goes; it comes out a shade darker than the turf.
+DRY_GRASS_TINT = (255, 192, 91)
 DRY_LEAVES = (158, 150, 84)        # Minecraft's own leaves and vines out here: a dusty olive
-HAZE = (231, 222, 196)             # the warm dust in the distance (the looks page's sky at the horizon)
+HAZE = (240, 222, 186)             # the warm dust in the distance (Neon's #F0DEBA)
 # What the dry savanna does not grow of Minecraft's plants: its grass, short and tall (the user, 2026-12-13: "remove
 # the normal grass from spawning in the drylands only the new grass"; the savanna's own tufts are its grass,
 # tools/dry_grass_art.py), flowers, mushrooms, pumpkins.
