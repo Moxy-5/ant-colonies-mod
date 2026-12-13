@@ -668,3 +668,47 @@ the Namib's edge (bare red discs 2 to 12 m across ringed by taller grass; sand t
 water, still argued). Ideas offered to the user: tie the openings to their causes (round pans and mounds, under the
 thorn bushes when they come), fairy circles as a rare place.
 
+### The woodland's grass and the boulders (2026-12-13, branch `claude/woodland-grass-and-boulders`)
+
+The user: "also replace the savanna woodland vanilla green grass plant with our grass plant and make it a slightly lusher
+darker green like the color the vanilla grass plant is i feel like it makes sense being by the river and add neons rocks
+and boulders to the drylands".
+
+**The lush grass.** A fourth look of the savanna's own tuft, `growth=lush` (short and tall; `tools/drylands_game.py lush`
+makes its pictures from Neon's green ones). It takes the land's own grass colour a step lusher and darker
+(`client/LushGrassClient`), so it is olive in the woodland and greener by the river. It never dries, so no termite eats
+it; the grazers do, and a hare, a warthog or a newborn impala uses it as it used Minecraft's. It stands where
+Minecraft's grass stood and as thick (20 patches a chunk, 92 to 111 tufts counted in new land): the woodland, the open
+woodland, the floodplain and the river. Minecraft's grass is gone from new land there; the old humps of dead mounds, the
+warthogs' banks and the oxbows' rims get lush grass too. The few straw tufts stay as they were. It burns half as easily
+as the dry. My picks: that it never dries, and how dark it is.
+
+**The boulders.** Neon's stone (`docs/handoff/deadwood_flats_biome.md` 2B, the user's approval): `savanna_stone`, its
+slab, and `savanna_cobbles` are Neon's files as they are. The boulders over the ground are a block of our own,
+`savanna_boulder` (`block/stone/BoulderBlock`, drawn by `client/BoulderModel`), whose state says which of its eight
+half-block cells are rock: Neon's five shell pieces (`savanna_stone_shell`) cannot make the approved boulders, which have
+lone corners and standing half columns. The shapes are the page's own rule and numbers (`worldgen/BoulderShape`), held
+cell for cell to the three boulders of the approved page by `BoulderShapeTest` (its rows came out of the page's own
+code); new land turns and mirrors them and makes them 0.85 to 1.25 times the size (the small one beside, 0.6 to 0.8),
+25 to 50% in the ground, with whole stone under it. Two things added to the rule: no lone cell sticks out, and a top
+layer of under 6 cells is left off (a button on a wide rock).
+- **In new land** (`worldgen/BoulderFeature`, the dry savanna only, after the ground and before the plants): about one
+  chunk in 13 has a boulder (about 57 blocks from one to the next), two in five with a smaller one beside it, 2 to 5 cobbles round
+  them; lone cobbles in one chunk in 5. A boulder takes the most open spot of those it tries (by a trail, at a bare
+  opening) and stands in a ragged ring of worn ochre earth: in deep grass a low rock was lost to the eye. Off the
+  trails; clear of mound places (14 blocks), big trees' feet, water, mud and sand; never in a chunk where a spider, a
+  warthog family or a wallow digs. All my picks.
+- **To animals** a boulder is a fence: their routes go round it, never over it. A player climbs it half a block at a
+  time. Ants and termites go round it, and no colony digs stone. A pickaxe gets a slab from a piece.
+- `/antcolonies land boulder [dome|balancing|whaleback]` lays one in front of you.
+
+**Checked:** `BoulderShapeTest`; `BoulderModelTest` (all 512 looks of a piece drawn with no window: exactly the open
+sides of its cells, each pixel where it lies); the game opened to its title screen with no model faults; `DryGroundTests.aBoulderLiesAsItsShapeAndAnimalsGoRoundIt` (laid piece for piece, the
+stone under it, an impala's way round each) and `theDrySavannaGrowsOnlyItsOwnGrass` (which land grows what);
+real new land read back and drawn (seed 8675309, 1,012 chunks of dry savanna: 111 boulders in 80 chunks, the fields'
+grass unmoved; 4.8 ms a tick, no stalls, as before). **Not checked:** the game's own picture (no films till the user says), and
+what the woodland's grass costs to draw (our tuft is 8 faces where Minecraft's is 4: about 740 a chunk against 370).
+
+**Left out:** the rest of Neon's deadwood flats (its hardpan, dust, leadwood, bones and dust devils: a land of its own),
+the kopjes (parked), and the crickets' crack under a stone (`docs/plans/stones-and-boulders.md`, which can now use these
+stones).

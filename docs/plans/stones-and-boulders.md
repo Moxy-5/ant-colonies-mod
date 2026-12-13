@@ -123,6 +123,12 @@ the page before it goes in.
 - **With the spider:** crickets are out 17:00 to 7:00 and the spider hunts 19:00 to 22:00, so stones change nothing at
   night; by day a cricket under a stone is safe.
 
+**Since 2026-12-13 the rock itself is in the game** (Neon's stone, `claude/woodland-grass-and-boulders`,
+`docs/plans/dry-savanna.md`, "The woodland's grass and the boulders"): boulders and loose cobbles lie in the dry savanna
+of new land, so step 4's look and shapes are done (its `savanna_stone` is now the whole building block; a one-block rock
+with a crack needs a name of its own). Left here: the hollow under a boulder's edge, the one-block stones over a hollow,
+and the cricket's day in it; a boulder's foot is `BoulderFeature.lay`'s ring.
+
 ## Steps
 
 1. **The hollow and one stone** (blocks only): the hollow block (three grounds, four ways, covered and uncovered), one

@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * New land's boulders and loose stones in the dry savanna (Neon's kit; the user, 2026-12-13: "add neons rocks and boulders
  * to the drylands"), once for each chunk after the ground is laid and before the plants, so the grass grows round them:
  * <ul>
- * <li>one chunk in {@link #ONE_IN} gets a boulder ({@link BoulderShape}), nearly half of them a smaller one beside it,
+ * <li>one chunk in {@link #ONE_IN} tries for a boulder ({@link BoulderShape}), nearly half of them a smaller one beside it,
  * with a few loose cobbles round its foot;</li>
  * <li>one chunk in {@link #LOOSE_ONE_IN} gets one to three cobbles on their own.</li>
  * </ul>
@@ -34,8 +34,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * family or a wallow digs. The counts and sizes are my picks.
  */
 public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
-    /** One chunk in this many gets a boulder; one in this many loose cobbles. */
-    static final int ONE_IN = 12, LOOSE_ONE_IN = 5;
+    /** One chunk in this many is given a boulder (some find no fit spot: about one chunk in 13 has one); one in this many loose cobbles. */
+    static final int ONE_IN = 9, LOOSE_ONE_IN = 5;
     /** The chance that a boulder has a smaller one beside it. */
     static final float PAIR = 0.45F;
     /** How big a boulder is, Neon's 1, and the smaller one beside it. */

@@ -57,7 +57,7 @@ public final class BoulderModel implements IDynamicBakedModel {
     /** Made quads by cells and look: the six sides', then those inside the block. */
     private final Map<Integer, List<List<BakedQuad>>> made = new ConcurrentHashMap<>();
 
-    private BoulderModel(TextureAtlasSprite core, TextureAtlasSprite lichen, TextureAtlasSprite streaked, TextureAtlasSprite dusty) {
+    BoulderModel(TextureAtlasSprite core, TextureAtlasSprite lichen, TextureAtlasSprite streaked, TextureAtlasSprite dusty) {
         this.core = core;
         this.lichen = lichen;
         this.streaked = streaked;
@@ -169,7 +169,7 @@ public final class BoulderModel implements IDynamicBakedModel {
     }
 
     @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
-    private static final class SignUp {
+    public static final class SignUp {
         @SubscribeEvent
         public static void onRegisterGeometry(ModelEvent.RegisterGeometryLoaders event) {
             event.register(LOADER, Loader.INSTANCE);
