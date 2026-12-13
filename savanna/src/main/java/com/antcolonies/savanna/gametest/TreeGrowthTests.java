@@ -328,6 +328,42 @@ public class TreeGrowthTests {
     }
 
     /**
+     * The gold grass plains (the user, 2026-12-13: a tree there stands alone): no seedling comes up after rain while a
+     * living tree stands within {@link Forest#LONE_ROOM}, though its square has room; with that one gone, one comes up, and
+     * no second while it lives. In its own batch, as any other test's tree within 160 blocks would hold the seedlings off.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "lone_seedling")
+    public static void aSeedlingOfTheGoldPlainsStandsAlone(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        grassland(helper);
+        Forest.shapesAtOnce = true;
+        DryGroundTests.land(helper, "antcolonies:dry_savanna");
+        Forest forest = Forest.get(level);
+        forest.forgetInside(helper.getBounds().inflate(Forest.LONE_ROOM + 70)); // (what earlier batches left near)
+        long base = Forest.today(level) + 9000; // rain days of their own, far from other tests'
+        BlockPos corner = helper.absolutePos(new BlockPos(0, SURFACE, 0)), middle = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        Forest.Tree lone = forest.add(new Forest.Tree("camel_thorn_v2", middle.offset(Forest.LONE_ROOM - 40, 0, 0), 5, 1.0, TreeStage.LIVING, 1.0, base));
+        for (int d = 0; d < 40; d++) {
+            forest.rainedOn(base + d);
+        }
+        int before = forest.sprouted;
+        for (int d = 0; d < 10; d++) {
+            forest.sproutIn(level, corner.getX(), corner.getZ(), base + d, base + d + 1);
+        }
+        helper.assertTrue(forest.sprouted == before, (forest.sprouted - before) + " seedlings came up near a lone tree of the plains");
+        forest.remove(lone);
+        int most = 0;
+        for (int d = 10; d < 40; d++) {
+            forest.sproutIn(level, corner.getX(), corner.getZ(), base + d, base + d + 1);
+            most = Math.max(most, (int) inArena(helper, forest, middle).stream().filter(Forest.Tree::living).count());
+        }
+        helper.assertTrue(forest.sprouted > before && most == 1, (forest.sprouted - before) + " seedlings came up on the open plain, " + most + " living at once");
+        forest.forgetInside(helper.getBounds());
+        DryGroundTests.land(helper, "minecraft:savanna");
+        helper.succeed();
+    }
+
+    /**
      * Little trees die: a seedling whose day has come vanishes, a young tree whose day has come is taken away and
      * leaves a fallen branch. Both leave the book.
      */
@@ -702,6 +738,51 @@ public class TreeGrowthTests {
             helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "it did not land: " + t.placedStage.id);
             int high = countAround(level, foot, 9, 40, b -> b.is(TreeBlocks.TREE_WOOD) || b.is(TreeBlocks.TREE_LEAVES) || deadWood(b));
             helper.assertTrue(high == 0, high + " blocks of the cut tree still hang up high");
+            clearAbove(helper, foot);
+            forest.forgetInside(helper.getBounds());
+            helper.succeed();
+        });
+    }
+
+    /**
+     * BUGS 655: a grown tree on a step stands into the higher ground, its whole foot layer in the soil there, as new land
+     * puts it. It stands through the next dawns; cut through where the trunk comes out of the ground, it falls.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aTreeOnAStepStandsTillItIsCut(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        grassland(helper);
+        int rise = 2;
+        for (int x = 0; x <= MIDDLE + 2; x++) { // the higher ground: under the whole trunk, the low ground just east of it
+            for (int z = 0; z < 65; z++) {
+                for (int y = 0; y < rise; y++) {
+                    helper.setBlock(new BlockPos(x, SURFACE + y, z), y == rise - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT);
+                }
+            }
+        }
+        Forest.shapesAtOnce = true;
+        Forest forest = Forest.get(level);
+        long base = Forest.today(level);
+        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        Forest.Tree t = forest.add(new Forest.Tree("umbrella_thorn_v2", foot, seedFor(1.0, base, 3, false), 1.0, TreeStage.LIVING, -1, base));
+        forest.update(level, t, base);
+        helper.assertTrue(t.placedAge == 1.0 && t.living(), "the grown tree was not placed");
+        helper.assertTrue(level.getBlockState(foot).is(Blocks.DIRT) && level.getBlockState(foot.above(rise)).is(TreeBlocks.TREE_WOOD),
+                "the scene: its foot is not in the soil (" + column(level, foot) + ")");
+        for (int d = 1; d <= 3; d++) {
+            forest.update(level, t, base + d);
+            helper.assertTrue(forest.at(foot) == t && t.living() && !forest.falling(t), "the tree on the step came down by itself on day " + d + ": " + t.cause);
+        }
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                if (level.getBlockState(foot.offset(x, rise, z)).is(TreeBlocks.TREE_WOOD)) {
+                    level.setBlockAndUpdate(foot.offset(x, rise, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        forest.update(level, t, base + 3);
+        helper.assertTrue(forest.at(foot) == t && t.dead() && "cut".equals(t.cause) && forest.falling(t), "cut through over the ground, it did not fall: " + t.cause);
+        helper.runAfterDelay(TreeFall.CREAK + TreeFall.DROP + 10, () -> {
             clearAbove(helper, foot);
             forest.forgetInside(helper.getBounds());
             helper.succeed();

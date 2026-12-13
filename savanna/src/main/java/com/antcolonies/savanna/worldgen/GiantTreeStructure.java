@@ -27,7 +27,12 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
  * stands, sheds and lies for years; a dead baobab slumps into fibre within months, so it is mostly found as a heap).
  * The numbers are my picks, to confirm.
  *
- * @param size {@code big} or {@code young}
+ * <p>Neither stands on the drylands ({@link com.antcolonies.savanna.tree.TreeLands}). The gold grass plains have the third
+ * size, the <b>lone</b> trees: one grown or ancient tree standing by itself about every 256 blocks (the user, 2026-12-13:
+ * "rare in the golden grass plains so 1 really sticks out in a big field"), most of them camel thorns, the tree of real
+ * dry country. Its spacing is its structure set's ({@code lone_savanna_trees.json}).
+ *
+ * @param size {@code big}, {@code young} or {@code lone}
  */
 public class GiantTreeStructure extends Structure {
     public static final MapCodec<GiantTreeStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -40,6 +45,10 @@ public class GiantTreeStructure extends Structure {
      */
     static final String[] KINDS = {"umbrella_thorn_v2", "camel_thorn_v2", "baobab"};
     static final int[] KIND_WEIGHTS = {6, 3, 1};
+    /** The same of the plains' lone trees: the camel thorn leads out there, a baobab is the rare landmark (Neon's approved table of trees by land; the numbers my picks). */
+    public static final int[] LONE_WEIGHTS = {3, 5, 2};
+    /** Of the lone trees: how many are ancient giants, and how many of its thorns stand dead (my picks; none lies fallen: it would not be seen over the grass). */
+    static final double LONE_ANCIENT = 0.35, LONE_DEAD = 0.12;
     /** Of the big trees: how many are dead (my pick). */
     static final double DEAD_SHARE = 0.28;
     /** Of the living big trees: how many are ancient giants (my pick). */
@@ -83,8 +92,10 @@ public class GiantTreeStructure extends Structure {
 
     /** What tree stands at a new place, by the dice: the real spread of ages and stages (my picks). */
     public static Pick pick(String size, RandomSource random) {
-        int roll = random.nextInt(KIND_WEIGHTS[0] + KIND_WEIGHTS[1] + KIND_WEIGHTS[2]);
-        String kind = roll < KIND_WEIGHTS[0] ? KINDS[0] : roll < KIND_WEIGHTS[0] + KIND_WEIGHTS[1] ? KINDS[1] : KINDS[2];
+        boolean lone = size.equals("lone");
+        int[] weights = lone ? LONE_WEIGHTS : KIND_WEIGHTS;
+        int roll = random.nextInt(weights[0] + weights[1] + weights[2]);
+        String kind = roll < weights[0] ? KINDS[0] : roll < weights[0] + weights[1] ? KINDS[1] : KINDS[2];
         long seed = random.nextLong() & 0xFFFFFFFFL;
         boolean baobab = kind.equals("baobab");
         if (size.equals("young")) {
@@ -95,6 +106,12 @@ public class GiantTreeStructure extends Structure {
                 return new Pick(kind, seed, round(0.2 + 0.25 * u), TreeStage.FALLEN);
             }
             return new Pick(kind, seed, round(0.03 + 0.42 * u * u), TreeStage.LIVING);
+        }
+        if (lone) {
+            if (!baobab && random.nextDouble() < LONE_DEAD) {
+                return new Pick(kind, seed, round(0.8 + random.nextDouble() * 0.4), random.nextBoolean() ? TreeStage.SNAG : TreeStage.SHED);
+            }
+            return new Pick(kind, seed, round(random.nextDouble() < LONE_ANCIENT ? 1 + random.nextDouble() * (TreeShapes.ANCIENT - 1) : 0.8 + random.nextDouble() * 0.2), TreeStage.LIVING);
         }
         if (random.nextDouble() < DEAD_SHARE) {
             double age = round(0.6 + random.nextDouble() * (TreeShapes.ANCIENT - 0.6));
@@ -137,8 +154,9 @@ public class GiantTreeStructure extends Structure {
                 z = context.chunkPos().getMiddleBlockZ() + random.nextInt(2 * MOVE + 1) - MOVE;
             }
             BlockPos ground = foot(context, x, z, reach);
-            // the floodplain: no dry tree there (floodplain trees step 2), and none moved to its edge
-            BlockPos foot = ground != null && com.antcolonies.savanna.tree.TreeLands.mayStand(pick.kind(), context.biomeSource().getNoiseBiome(
+            // the floodplain: no dry tree there (floodplain trees step 2), and none moved to its edge; the drylands: a lone
+            // tree only on the gold grass plains, the others only off them
+            BlockPos foot = ground != null && mayStand(pick.kind(), context.biomeSource().getNoiseBiome(
                     QuartPos.fromBlock(x), QuartPos.fromBlock(ground.getY()), QuartPos.fromBlock(z), context.randomState().sampler())) ? ground : null;
             if (foot == null) {
                 if (spot == 0) {
@@ -169,6 +187,10 @@ public class GiantTreeStructure extends Structure {
             return Optional.of(new GenerationStub(foot, builder -> builder.addPiece(new GiantTreePiece(chosen, foot, pieceBox))));
         }
         return Optional.empty();
+    }
+
+    private boolean mayStand(String kind, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+        return size.equals("lone") ? com.antcolonies.savanna.tree.TreeLands.alone(biome) : com.antcolonies.savanna.tree.TreeLands.mayStand(kind, biome);
     }
 
     /** A tree's foot at (x, z): the lowest ground round the trunk (so the trunk sits in the ground, not over it); null in water or on a steep slope. */

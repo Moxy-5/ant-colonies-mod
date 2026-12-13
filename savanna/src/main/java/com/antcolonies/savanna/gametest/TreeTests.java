@@ -770,7 +770,7 @@ public class TreeTests {
             }
         }
         var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        for (String name : new String[] {"big_savanna_tree", "young_savanna_tree"}) {
+        for (String name : new String[] {"big_savanna_tree", "young_savanna_tree", "lone_savanna_tree"}) {
             if (!structures.containsKey(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name))) {
                 helper.fail("no structure " + name);
             }
@@ -860,7 +860,7 @@ public class TreeTests {
         long shaping = 0, longestShape = 0;
         int trees = 0;
         String slowest = "";
-        for (String size : new String[] {"big", "young"}) {
+        for (String size : new String[] {"big", "young", "lone"}) {
             for (int i = 0; i < 30; i++) {
                 var pick = com.antcolonies.savanna.worldgen.GiantTreeStructure.pick(size, random);
                 if (com.antcolonies.savanna.worldgen.GiantTreePiece.fallenYoung(pick)) {

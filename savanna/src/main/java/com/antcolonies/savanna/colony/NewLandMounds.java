@@ -197,7 +197,7 @@ public class NewLandMounds extends SavedData {
             if (!loadedRound(level, m, LOADED_ROUND)) {
                 continue;
             }
-            deadTreeShapesSoon(site.pick().seed()); // (its dead tree's shapes too, ready by the time its land is)
+            deadTreeShapesSoon(level, site); // (its dead tree's shapes too, ready by the time its land is)
             if (numbers != null && !MoundPlan.grownSoon(numbers, moundSeed(site.colony()))) {
                 growing++;
                 continue; // its shape is being grown: it waits
@@ -209,7 +209,7 @@ public class NewLandMounds extends SavedData {
         }
         for (int i = 0; i < book.treesWaiting.size(); i++) {
             Site site = book.treesWaiting.get(i);
-            if (!loadedRound(level, site.middle(), TREE_ROUND) || !deadTreeShapesSoon(site.pick().seed())) {
+            if (!loadedRound(level, site.middle(), TREE_ROUND) || !deadTreeShapesSoon(level, site)) {
                 continue;
             }
             if (site.pick().living() && numbers != null && MoundPlan.growthSoon(numbers, moundSeed(site.colony())) == null) {
@@ -772,7 +772,7 @@ public class NewLandMounds extends SavedData {
             BlockState under = level.getBlockState(foot.below());
             if (!(under.is(BlockTags.DIRT) || Mound.isMoundBlock(under)) || Forest.get(level).at(foot) != null
                     || !TreeLands.mayStand(kind, level.getBiome(foot))) {
-                continue; // (a hump on the floodplain keeps no dry tree: floodplain trees step 2)
+                continue; // (a hump on the floodplain keeps no dry tree: floodplain trees step 2; nor one on the gold grass plains)
             }
             long seed = random.nextLong() & 0xFFFFFFFFL;
             TreePlacer.Placed tree = TreePlacer.placed(kind, seed, age, TreeStage.LIVING);
@@ -808,7 +808,9 @@ public class NewLandMounds extends SavedData {
      * dead, gets one dead thorn tree near it, a standing dead tree (bare, mud-climbed or shed of its limbs) or a fallen
      * log, half and half (my picks), into the tree book so it wears on from there. Real: a fungus-growing colony hollows
      * and kills the trees round it (M7.5 step 5f), so a dead tree by a mound is a common sight, and it is where the
-     * termites feed by day under their mud, the spots Matabele scouts look for. Its foot 10 to 30 blocks past the
+     * termites feed by day under their mud, the spots Matabele scouts look for. On the gold grass plains it is always a
+     * fallen log, low in the grass, so the plains' lone trees stand out (the user, 2026-12-13) and the colony keeps its
+     * wood. Its foot 10 to 30 blocks past the
      * mound's foot, any distance between alike (the user's ask, 2026-10-25; even spread my pick: a full cathedral's foot
      * reaches about 12, so there it stands 22 to 42 off the middle, inside the galleries' reach of 50; real Macrotermes
      * forage tens of metres out through their galleries), on fairly flat soil, with nothing in its way, all of it on loaded land. A living colony knows the wood at
@@ -816,8 +818,9 @@ public class NewLandMounds extends SavedData {
      */
     private BlockPos deadTree(ServerLevel level, BlockPos center, Pick pick, Colony living) {
         long start = System.nanoTime();
-        List<DeadTreeTry> tries = deadTreeTries(pick.seed());
-        CompletableFuture<List<TreePlacer.Placed>> worked = DEAD_TREE_SHAPES.remove(pick.seed());
+        boolean plain = TreeLands.alone(level.getBiome(center));
+        List<DeadTreeTry> tries = deadTreeTries(pick.seed(), plain);
+        CompletableFuture<List<TreePlacer.Placed>> worked = DEAD_TREE_SHAPES.remove(new ShapesOf(pick.seed(), plain));
         List<TreePlacer.Placed> shapes = worked != null && worked.isDone() && !worked.isCompletedExceptionally() ? worked.join() : null;
         RandomSource random = RandomSource.create(pick.seed() * 37 + 11);
         Mound mound = living == null ? null : living.part(SavannaParts.MOUND).orElse(null);
@@ -857,7 +860,7 @@ public class NewLandMounds extends SavedData {
                 noGround[4]++;
                 continue;
             }
-            if (!TreeLands.mayStand(kind, level.getBiome(foot))) {
+            if (!TreeLands.mayStand(kind, level.getBiome(foot)) && !(stage == TreeStage.FALLEN && TreeLands.alone(level.getBiome(foot)))) {
                 noGround[6]++;
                 continue;
             }
@@ -905,9 +908,9 @@ public class NewLandMounds extends SavedData {
      * The dead trees a mound tries, in order, by its own seed alone (so their shapes can be worked out before the mound
      * goes in): umbrella thorn 2 in 3, camel thorn 1 in 3, grown (age 0.75 to 1.1); half the mounds try fallen logs
      * first, the last tries standing dead trees (bare, mud-climbed or shed), as new land's own fallen giants stand up
-     * when no flat bed is found (my picks).
+     * when no flat bed is found (my picks). {@code plain}: on the gold grass plains, where every try is a fallen log.
      */
-    static List<DeadTreeTry> deadTreeTries(long pickSeed) {
+    static List<DeadTreeTry> deadTreeTries(long pickSeed, boolean plain) {
         RandomSource random = RandomSource.create(pickSeed * 31 + 7);
         boolean fallen = random.nextBoolean();
         List<DeadTreeTry> tries = new ArrayList<>();
@@ -915,26 +918,30 @@ public class NewLandMounds extends SavedData {
             String kind = random.nextInt(3) < 2 ? "umbrella_thorn_v2" : "camel_thorn_v2";
             double age = Math.round((0.75 + random.nextDouble() * 0.35) * 100) / 100.0;
             long seed = random.nextLong() & 0xFFFFFFFFL;
-            TreeStage stage = fallen && attempt < DEAD_TREE_TRIES / 2 ? TreeStage.FALLEN
+            TreeStage stage = plain || fallen && attempt < DEAD_TREE_TRIES / 2 ? TreeStage.FALLEN
                     : new TreeStage[] {TreeStage.SNAG, TreeStage.MUD, TreeStage.SHED}[random.nextInt(3)];
             tries.add(new DeadTreeTry(kind, seed, age, stage));
         }
         return tries;
     }
 
-    /** Dead trees' shapes being worked out in the background, by their mound's seed (the game never stops for them). */
-    private static final Map<Long, CompletableFuture<List<TreePlacer.Placed>>> DEAD_TREE_SHAPES = new ConcurrentHashMap<>();
+    /** Whose dead tree shapes: the mound's seed, and whether it stands on the gold grass plains. */
+    private record ShapesOf(long seed, boolean plain) {
+    }
+
+    /** Dead trees' shapes being worked out in the background, by their mound (the game never stops for them). */
+    private static final Map<ShapesOf, CompletableFuture<List<TreePlacer.Placed>>> DEAD_TREE_SHAPES = new ConcurrentHashMap<>();
 
     /** Starts working out a waiting mound's dead tree shapes in the background; true once they are ready. */
-    static boolean deadTreeShapesSoon(long pickSeed) {
-        return DEAD_TREE_SHAPES.computeIfAbsent(pickSeed, s -> CompletableFuture.supplyAsync(() -> deadTreeTries(s).stream()
+    private static boolean deadTreeShapesSoon(ServerLevel level, Site site) {
+        return DEAD_TREE_SHAPES.computeIfAbsent(new ShapesOf(site.pick().seed(), TreeLands.alone(level.getBiome(site.middle()))), s -> CompletableFuture.supplyAsync(() -> deadTreeTries(s.seed(), s.plain()).stream()
                 .map(t -> TreePlacer.placed(t.kind(), t.seed(), t.age(), t.stage())).toList())).isDone();
     }
 
     /** Why a place had no ground for a dead tree, for the log (counted in {@link #deadTreeFoot}'s {@code why}). */
     private static final String[] NO_GROUND_WHY = {"past a test's fence", "not soil (water, sand, rock or something lying)", "too steep",
             "too far above or below the mound", "another tree's place", "land round it not loaded",
-            "the floodplain (no dry tree there)"};
+            "land with no such tree (the floodplain, the drylands)"};
 
     /**
      * A dead tree's foot near (x, z): the lowest ground round its trunk, on soil near the mound's own ground (within twice

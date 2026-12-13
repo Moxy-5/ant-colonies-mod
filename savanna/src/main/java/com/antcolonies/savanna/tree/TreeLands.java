@@ -13,9 +13,13 @@ import net.minecraft.world.level.biome.Biome;
  * {@code worldgen/FloodplainTreeStructure}) stand only there. Real: the
  * acacias and the baobab are trees of the dry, well-drained savanna; by the rivers the wet ground belongs to the riverine
  * trees. Asked by new land's trees ({@code worldgen/GiantTreeStructure}), the seedlings after rain ({@link Forest#sproutIn})
- * and the trees new land puts on and by termite mounds ({@code colony/NewLandMounds}). No living tree stands on the
- * deadwood flats, the bare heart of the dry savanna ({@code docs/plans/deadwood-flats.md}). A seedling a player plants grows
+ * and the trees new land puts on and by termite mounds ({@code colony/NewLandMounds}). A seedling a player plants grows
  * wherever it is put (my pick).
+ *
+ * <p>The drylands (the user, 2026-12-13: no umbrella or camel thorn on the deadwood flats, and so rare on the gold grass
+ * plains "so 1 really sticks out in a big field"): {@link #mayStand} answers no on both, so whatever grows trees as the
+ * woodland does leaves them bare. On the plains a tree stands only alone ({@link #alone}): new land's lone trees ({@code
+ * GiantTreeStructure}, {@code lone}) and a seedling with no living tree for {@link Forest#LONE_ROOM} blocks round it.
  */
 public final class TreeLands {
     private TreeLands() {
@@ -23,11 +27,16 @@ public final class TreeLands {
 
     /** Whether a tree of this kind may stand (come up, be put in new land) on ground of this biome. */
     public static boolean mayStand(String kind, Holder<Biome> biome) {
-        if (biome.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)) {
+        if (biome.is(com.antcolonies.savanna.worldgen.Drylands.DRYLANDS)) {
             return false;
         }
         boolean floodplain = biome.is(SavannaRegion.SAVANNA_FLOODPLAIN);
         return kind.equals("fig") || kind.equals("doum") ? floodplain : !floodplain;
+    }
+
+    /** Whether ground of this biome is the gold grass plain (the dry savanna), where a dry tree stands only alone, far from any other. */
+    public static boolean alone(Holder<Biome> biome) {
+        return biome.is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA);
     }
 
     /**

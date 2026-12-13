@@ -117,6 +117,12 @@ public class Forest extends SavedData {
      * 1 big tree and about 3 young ones fill a square, so the savanna stays as open as the world maker lays it).
      */
     static final int SQUARE_ROOM = 6, GROWN_ROOM = 3;
+    /**
+     * On the gold grass plains a tree stands alone ({@link TreeLands#alone}): a seedling comes up only where no living tree
+     * stands within this many blocks (a square). So the plains stay open, and a lone tree that has died gets its
+     * successor in time (my pick; new land's lone trees stand about 256 apart).
+     */
+    public static final int LONE_ROOM = 160;
     static final int COLONY_SPACING = 8;
     /** How long a tree's work in a second may take before the rest waits for the next second. */
     private static final long BUDGET_NANOS = 4_000_000L;
@@ -150,7 +156,6 @@ public class Forest extends SavedData {
             q.tree().lastDay = today(level);
             HeartRot.newLand(q.tree(), today(level));
             q.tree().holes = newLandHoles(q.tree());
-            q.tree().onFlats = level.getBiome(q.tree().foot).is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS);
             forest.add(q.tree());
             any = true;
         }
@@ -235,12 +240,6 @@ public class Forest extends SavedData {
         public int holes;
         /** The shape it stood in when it last searched for a place for a hole and found none (not saved: searched again after a restart). */
         TreePlacer.Placed holeSearched;
-        /**
-         * A dead tree on the deadwood flats ({@code docs/plans/deadwood-flats.md}, step 2): no rain and no rot out there, so
-         * it stands as it is, or lies as it is, till termites or an axe bring it down (the real flats: trees dead for
-         * centuries). Read once from the land its foot is on.
-         */
-        public boolean onFlats;
 
         public Tree(String kind, BlockPos foot, long seed, double age, TreeStage stage, double placedAge, long lastDay) {
             this.kind = kind;
@@ -267,9 +266,9 @@ public class Forest extends SavedData {
             return died != ALIVE;
         }
 
-        /** Whether time changes nothing on this dead tree: a leadwood anywhere, any dead acacia on the deadwood flats. */
+        /** Whether time changes nothing on this dead tree: a leadwood ({@code docs/plans/deadwood-flats.md}, step 2). */
         public boolean stays() {
-            return dead() && (treeKind().isLeadwood() || onFlats && !treeKind().isBaobab());
+            return dead() && treeKind().isLeadwood();
         }
 
         /** A fallen log: nothing more happens to it here (termites eating it come later). */
@@ -327,9 +326,6 @@ public class Forest extends SavedData {
             tag.putBoolean("woundShown", woundShown);
             tag.putInt("crumbled", crumbled);
             tag.putInt("holes", holes);
-            if (onFlats) {
-                tag.putBoolean("onFlats", true);
-            }
             return tag;
         }
 
@@ -357,7 +353,6 @@ public class Forest extends SavedData {
                 t.crumbled = tag.getInt("crumbled");
             }
             t.holes = tag.getInt("holes");
-            t.onFlats = tag.getBoolean("onFlats");
             return t;
         }
     }
@@ -659,7 +654,7 @@ public class Forest extends SavedData {
     public void brokenAt(BlockPos pos) {
         for (Tree t : near(pos, 8)) {
             // (a leadwood is all limbs: one cut off anywhere comes down, not only the trunk at its foot)
-            int up = t.treeKind().isLeadwood() ? 16 : 1;
+            int up = t.treeKind().isLeadwood() ? 16 : 1 + BURIED; // (on a slope the trunk comes out of the ground higher than its foot)
             if (pos.getY() - t.foot.getY() <= up && pos.getY() - t.foot.getY() >= -1 && !t.settled()) {
                 cutLooks.add(t.foot.asLong());
             }
@@ -1510,10 +1505,17 @@ public class Forest extends SavedData {
         return false;
     }
 
+    /** How high the ground may rise over a tree's foot under its own trunk (new land's trees stand on slopes, the foot on the lowest ground). */
+    private static final int BURIED = 6;
+
     /**
      * Whether a tree's trunk has been cut through at its foot (fewer than half its foot blocks still its own). Termites
      * eating a dead tree from its foot (step 6d) cut it too: a foot block eaten half through or more no longer holds
      * (real termite-hollowed snags topple).
+     *
+     * <p>Each column of the trunk is looked at where it comes out of the ground: on a slope the uphill side of the foot
+     * is soil, where no wood was ever put ({@link TreePlacer#place} leaves the ground as it is). Read as wood gone, every
+     * big tree standing mostly into the higher side of a step fell at its first dawn (BUGS 655).
      */
     private static boolean cutThrough(ServerLevel level, Tree t, TreePlacer.Placed now) {
         if (t.treeKind().isLeadwood()) {
@@ -1521,20 +1523,42 @@ public class Forest extends SavedData {
         }
         int foot = 0, there = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap low = null; // (the shape's blocks just over its foot, worked out only on a slope)
         for (int i = 0; i < now.size(); i++) {
             boolean base = now.ys()[i] == 0 && (now.holds()[i] || now.size() == 1);
             if (!base) {
                 continue;
             }
-            foot++;
             pos.set(t.foot.getX() + now.xs()[i], t.foot.getY(), t.foot.getZ() + now.zs()[i]);
             BlockState state = level.getBlockState(pos);
-            if (TreePlacer.same(state, now.states()[i])
-                    || state.is(now.states()[i].getBlock()) && state.getValue(com.antcolonies.savanna.block.DeadWoodBlock.EATEN) < 2) {
+            int at = i;
+            for (int up = 1; at >= 0 && (TreePlacer.isSoil(state) || com.antcolonies.savanna.colony.Mound.isMoundBlock(state)); up++) {
+                low = low == null ? lowBlocks(now) : low;
+                at = low.get(BlockPos.asLong(now.xs()[i], up, now.zs()[i]));
+                state = level.getBlockState(pos.move(Direction.UP));
+            }
+            if (at < 0) {
+                continue; // in the ground as high as the tree has wood here: none of it to cut
+            }
+            foot++;
+            if (TreePlacer.same(state, now.states()[at])
+                    || state.is(now.states()[at].getBlock()) && state.getValue(com.antcolonies.savanna.block.DeadWoodBlock.EATEN) < 2) {
                 there++;
             }
         }
         return foot > 0 && there * 2 < foot;
+    }
+
+    /** Which block of a shape stands at each place up to {@link #BURIED} over its foot (-1: none). */
+    private static it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap lowBlocks(TreePlacer.Placed now) {
+        var low = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        low.defaultReturnValue(-1);
+        for (int i = 0; i < now.size(); i++) {
+            if (now.ys()[i] > 0 && now.ys()[i] <= BURIED) {
+                low.put(BlockPos.asLong(now.xs()[i], now.ys()[i], now.zs()[i]), i);
+            }
+        }
+        return low;
     }
 
     private static boolean loaded(ServerLevel level, BoundingBox box) {
@@ -1645,7 +1669,7 @@ public class Forest extends SavedData {
                 String kind = pickKind(dice);
                 long seed = dice.nextLong() & 0xFFFFFFFFL;
                 BlockPos foot = sproutSite(level, x, z);
-                if (takes && foot != null && TreeLands.mayStand(kind, level.getBiome(foot)) && crowd(x0, z0) < SQUARE_ROOM) {
+                if (takes && foot != null && mayComeUp(kind, foot, level.getBiome(foot)) && crowd(x0, z0) < SQUARE_ROOM) {
                     Tree t = addSeedling(kind, foot, seed, day + 1, false);
                     sprouted++;
                     count++;
@@ -1654,6 +1678,11 @@ public class Forest extends SavedData {
             }
         }
         return count;
+    }
+
+    /** Whether the land at a seedling's foot takes its kind: where it may stand, or out on the gold grass plains all alone. */
+    private boolean mayComeUp(String kind, BlockPos foot, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+        return TreeLands.mayStand(kind, biome) || TreeLands.alone(biome) && near(foot, LONE_ROOM).stream().noneMatch(Tree::living);
     }
 
     /** How full a square of land is with living trees ({@link #SQUARE_ROOM}). */

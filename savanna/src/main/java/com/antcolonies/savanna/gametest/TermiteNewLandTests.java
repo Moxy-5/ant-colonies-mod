@@ -477,4 +477,28 @@ public class TermiteNewLandTests {
                 "the burrow's mouth at " + mouth.toShortString() + " is not open");
         helper.succeed();
     }
+
+    /**
+     * The same old hump on the gold grass plains (the user, 2026-12-13: thorns rare out there, so that one tree sticks out
+     * in a big field): no trees on it, and the dead wood by it a fallen log, low in the grass, still the termites' food.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aMoundOfTheGoldPlainsHasALogAndNoStandingTree(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestScenes.deepGround(helper);
+        NewLandMounds book = NewLandMounds.get(level);
+        BlockPos middle = helper.absolutePos(new BlockPos(32, SURFACE, 32));
+        String was = level.getBiome(middle).unwrapKey().orElseThrow().location().toString();
+        DryGroundTests.land(helper, "antcolonies:dry_savanna");
+        rollingArena(helper);
+        Colony old = book.put(level, middle, NewLandMounds.pickFor("dead", 120, 3L)); // (woods: a thicket, as above)
+        NewLandMounds.fenceForTests(null);
+        DryGroundTests.land(helper, was);
+        helper.assertTrue(old != null, "no old hump put in");
+        deadTreeIsThere(helper, book, old.getCenter());
+        Forest.Tree log = Forest.get(level).at(book.lastDeadTreeForTests());
+        helper.assertTrue(log.stage == com.antcolonies.savanna.tree.TreeStage.FALLEN, "a " + log.kind + " stands (" + log.stage.id + ") by a mound of the plains");
+        helper.assertTrue(book.lastTreesForTests().isEmpty(), book.lastTreesForTests().size() + " trees on a hump of the plains");
+        helper.succeed();
+    }
 }

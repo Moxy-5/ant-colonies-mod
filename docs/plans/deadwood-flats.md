@@ -1,5 +1,12 @@
 # The deadwood flats (planned 2026-12-13; step 1, the land and its edge, and step 2, the dead trees, built the same day)
 
+**Changed since (the user, 2026-12-13, "could we remove umbrella thorns and camel thorns from the dead wood and boulder flats"; branch `claude/lone-thorns`):**
+no thorn of any kind stands on the flats, so wherever this page says dead camel thorn, there is none now. The groves are
+leadwoods only, in the same places and as many as before (151 groves and 264 trees alone on the map seeds, 1,009 trees, 140
+a km2: 388 whole, 281 lying, the rest broken; the nearest two feet 6 blocks apart). The rule that a dead acacia on the
+flats never rots went with them (`Forest.Tree.onFlats`). **What it costs:** the flats hold no wood for termites; the
+colonies round the rim live on the gold grass and on the fallen log by each mound.
+
 The user, 2026-12-13: "lets plan out adding the deadwood flats lookover neons notes and tell me how we should go about
 this". The second of Neon's four dryland biomes.
 

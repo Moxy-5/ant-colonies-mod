@@ -1,0 +1,9 @@
+{
+  "structures": [{"structure": "antcolonies:lone_savanna_tree", "weight": 1}],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 16,
+    "separation": 8,
+    "salt": 482911043
+  }
+}

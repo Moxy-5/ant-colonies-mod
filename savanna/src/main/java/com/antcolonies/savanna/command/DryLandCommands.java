@@ -3,7 +3,6 @@ package com.antcolonies.savanna.command;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.tree.TreeStage;
-import com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer;
 import com.antcolonies.savanna.tree.leadwood.LeadwoodShape;
 import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
@@ -112,8 +111,8 @@ public class DryLandCommands {
         var trees = DeadGroves.plan(random, at.getX(), at.getZ(), Math.cos(way), Math.sin(way),
                 DeadGroves.FEWEST + random.nextInt(DeadGroves.MOST - DeadGroves.FEWEST + 1), DeadGroves.here(level, at));
         trees.forEach(t -> DeadGroves.put(level, t));
-        long camels = trees.stream().filter(t -> !t.pick().kind().equals(LeadwoodPlacer.KIND)).count(), lying = trees.stream().filter(t -> t.pick().stage() == TreeStage.FALLEN).count();
-        String said = "Grove number " + seed + ": " + trees.size() + " dead trees, " + camels + " of them camel thorns, " + lying + " down.";
+        long lying = trees.stream().filter(t -> t.pick().stage() == TreeStage.FALLEN).count();
+        String said = "Grove number " + seed + ": " + trees.size() + " dead trees, " + lying + " of them down.";
         SavannaMod.LOGGER.info("[dry land] {} Round {}: {}", said, at.toShortString(), trees.stream()
                 .map(t -> t.pick().kind() + " " + t.pick().stage().id + " " + t.foot().toShortString() + " reach " + t.reach()).toList());
         source.sendSuccess(() -> Component.literal(said), true);

@@ -1659,14 +1659,15 @@ public class SavannaWorldTests {
                 .is(SavannaRegion.SAVANNA_FLOODPLAIN);
     }
 
-    /** Chunks of each kind (floodplain, dry savanna) the dry trees test plans its trees in, per seed. */
+    /** Chunks of each kind (floodplain, woodland, drylands) the dry trees test plans its trees in, per seed. */
     static final int DRY_TREE_CHUNKS = 120;
 
     /**
      * Floodplain trees step 2 (the user, 2026-11-13: "dry savanna trees no longer can grow on the greener dirt"): new land's
      * two giant tree structures, planned as world generation plans them (no chunks made) in chunks on the floodplain and in
-     * chunks of dry savanna on the survey seeds, never put a dry tree's foot on floodplain ground, and still put trees in
-     * the dry savanna.
+     * the woodland on the survey seeds, never put a dry tree's foot on floodplain ground, and still put trees in the
+     * woodland. Nor on the drylands (the user, 2026-12-13): the flats have none, the gold grass plains only their lone trees
+     * ({@link #loneTreesStandFarApartOnTheGoldPlains}).
      */
     @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
     public static void noDryTreeStandsOnTheFloodplain(GameTestHelper helper) {
@@ -1681,7 +1682,7 @@ public class SavannaWorldTests {
             }
             trees.add(structure);
         }
-        int floodChunks = 0, dryChunks = 0, floodTrees = 0, dryTrees = 0, onFlood = 0;
+        int floodChunks = 0, dryChunks = 0, plainChunks = 0, floodTrees = 0, dryTrees = 0, plainTrees = 0, onFlood = 0, onPlain = 0;
         String first = "";
         long start = System.nanoTime();
         for (long seed : GROUND_SEEDS) {
@@ -1689,22 +1690,24 @@ public class SavannaWorldTests {
             MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
             BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
             byte[] map = BiomeMaps.map(source, sampler);
-            List<net.minecraft.world.level.ChunkPos> flood = new ArrayList<>(), dry = new ArrayList<>();
+            List<net.minecraft.world.level.ChunkPos> flood = new ArrayList<>(), dry = new ArrayList<>(), plain = new ArrayList<>();
             for (int c = 0; c < map.length; c++) {
                 if (map[c] != BiomeMaps.SAVANNA) {
                     continue;
                 }
                 int x = -BiomeMaps.HALF + (c / BiomeMaps.SIDE) * BiomeMaps.STEP, z = -BiomeMaps.HALF + (c % BiomeMaps.SIDE) * BiomeMaps.STEP;
-                (floodplain(source, sampler, x, z) ? flood : dry).add(new net.minecraft.world.level.ChunkPos(x >> 4, z >> 4));
+                (floodplain(source, sampler, x, z) ? flood : drylands(source, sampler, x, z) ? plain : dry).add(new net.minecraft.world.level.ChunkPos(x >> 4, z >> 4));
             }
-            for (int kind = 0; kind < 2; kind++) {
-                List<net.minecraft.world.level.ChunkPos> chunks = kind == 0 ? flood : dry;
+            for (int kind = 0; kind < 3; kind++) {
+                List<net.minecraft.world.level.ChunkPos> chunks = kind == 0 ? flood : kind == 1 ? dry : plain;
                 int every = Math.max(1, chunks.size() / DRY_TREE_CHUNKS); // spread over the whole map
                 for (int i = 0; i < chunks.size(); i += every) {
                     if (kind == 0) {
                         floodChunks++;
-                    } else {
+                    } else if (kind == 1) {
                         dryChunks++;
+                    } else {
+                        plainChunks++;
                     }
                     for (var structure : trees) {
                         var context = new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(registries, ground.generator(),
@@ -1716,23 +1719,109 @@ public class SavannaWorldTests {
                         BlockPos foot = stub.get().position();
                         if (kind == 0) {
                             floodTrees++;
-                        } else {
+                        } else if (kind == 1) {
                             dryTrees++;
+                        } else {
+                            plainTrees++;
                         }
-                        if (source.getNoiseBiome(QuartPos.fromBlock(foot.getX()), QuartPos.fromBlock(foot.getY()), QuartPos.fromBlock(foot.getZ()),
-                                ground.random().sampler()).is(SavannaRegion.SAVANNA_FLOODPLAIN) && onFlood++ == 0) {
+                        var land = source.getNoiseBiome(QuartPos.fromBlock(foot.getX()), QuartPos.fromBlock(foot.getY()), QuartPos.fromBlock(foot.getZ()), ground.random().sampler());
+                        if (land.is(SavannaRegion.SAVANNA_FLOODPLAIN) && onFlood++ == 0 || land.is(com.antcolonies.savanna.worldgen.Drylands.DRYLANDS) && onPlain++ == 0) {
                             first = "seed " + seed + " at " + foot.toShortString();
                         }
                     }
                 }
             }
         }
-        String report = String.format("%d floodplain chunks planned %d dry trees (moved off it), %d dry savanna chunks %d trees; %d feet"
-                + " on the floodplain%s; %d ms", floodChunks, floodTrees, dryChunks, dryTrees, onFlood, first.isEmpty() ? "" : ", the first " + first,
+        String report = String.format("%d floodplain chunks planned %d dry trees (moved off it), %d drylands chunks %d (moved off them), %d woodland chunks %d trees; %d feet"
+                + " on the floodplain, %d on the drylands%s; %d ms", floodChunks, floodTrees, plainChunks, plainTrees, dryChunks, dryTrees, onFlood, onPlain, first.isEmpty() ? "" : ", the first " + first,
                 (System.nanoTime() - start) / 1_000_000);
         SavannaMod.LOGGER.info("[biome maps] dry trees and the floodplain: {}", report);
         helper.assertTrue(onFlood == 0, "dry trees stand on the floodplain: " + report);
-        helper.assertTrue(dryTrees >= dryChunks / 4, "too few trees in the dry savanna: " + report);
+        helper.assertTrue(onPlain == 0 && plainChunks > 0, "the woodland's trees stand on the drylands: " + report);
+        helper.assertTrue(dryTrees >= dryChunks / 4, "too few trees in the woodland: " + report);
+        helper.succeed();
+    }
+
+    private static boolean drylands(MultiNoiseBiomeSource source, Climate.Sampler sampler, int x, int z) {
+        return source.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler)
+                .is(com.antcolonies.savanna.worldgen.Drylands.DRYLANDS);
+    }
+
+    /** Grid places of the lone trees planned per seed. */
+    static final int LONE_TREE_PLACES = 150;
+
+    /**
+     * The gold grass plains' lone trees (the user, 2026-12-13: "make them rare in the golden grass plains so 1 really sticks
+     * out in a big field"), planned as world generation plans them at the structure set's own places on the survey seeds:
+     * every foot on the plains (none on the flats, in the woodland or on the floodplain), each grown or ancient and
+     * standing, no two within 80 blocks, the next one a long way off, the camel thorn the commonest and no kind missing.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void loneTreesStandFarApartOnTheGoldPlains(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        var set = registries.registryOrThrow(Registries.STRUCTURE_SET).get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "lone_savanna_trees"));
+        helper.assertTrue(set != null, "no structure set for the lone trees");
+        var structure = set.structures().get(0).structure().value();
+        var grid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) set.placement();
+        int s = grid.spacing(), places = 0, trees = 0, elsewhere = 0, small = 0, dead = 0, ancient = 0;
+        java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+        double closest = 1e9, toNext = 0;
+        String worst = "";
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            List<BlockPos> feet = new ArrayList<>();
+            int here = 0, wide = BiomeMaps.HALF / (16 * s);
+            for (int gx = -wide; gx <= wide && here < LONE_TREE_PLACES; gx++) {
+                for (int gz = -wide; gz <= wide && here < LONE_TREE_PLACES; gz++) {
+                    var chunk = grid.getPotentialStructureChunk(seed, gx * s, gz * s);
+                    if (!source.getNoiseBiome(QuartPos.fromSection(chunk.x) + 2, QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromSection(chunk.z) + 2, sampler)
+                            .is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA)) {
+                        continue;
+                    }
+                    here++;
+                    var stub = structure.findValidGenerationPoint(new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(registries,
+                            ground.generator(), source, ground.random(), level.getStructureManager(), seed, chunk, level, structure.biomes()::contains));
+                    if (stub.isEmpty()) {
+                        continue;
+                    }
+                    var pick = ((com.antcolonies.savanna.worldgen.GiantTreePiece) stub.get().getPiecesBuilder().build().pieces().get(0)).pick();
+                    BlockPos foot = stub.get().position();
+                    trees++;
+                    kinds.merge(pick.kind(), 1, Integer::sum);
+                    elsewhere += source.getNoiseBiome(QuartPos.fromBlock(foot.getX()), QuartPos.fromBlock(foot.getY()), QuartPos.fromBlock(foot.getZ()), sampler)
+                            .is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 0 : 1;
+                    boolean living = pick.stage() == com.antcolonies.savanna.tree.TreeStage.LIVING;
+                    dead += living ? 0 : 1;
+                    ancient += living && pick.age() > 1 ? 1 : 0;
+                    small += pick.age() < 0.8 || pick.stage() == com.antcolonies.savanna.tree.TreeStage.FALLEN ? 1 : 0;
+                    for (BlockPos other : feet) {
+                        double apart = Math.hypot(foot.getX() - other.getX(), foot.getZ() - other.getZ());
+                        if (apart < closest) {
+                            closest = apart;
+                            worst = "seed " + seed + " at " + foot.toShortString() + " and " + other.toShortString();
+                        }
+                    }
+                    feet.add(foot);
+                }
+            }
+            for (BlockPos foot : feet) {
+                toNext += feet.stream().filter(o -> o != foot).mapToDouble(o -> Math.hypot(foot.getX() - o.getX(), foot.getZ() - o.getZ())).min().orElse(0);
+            }
+            places += here;
+        }
+        double km2 = places * Math.pow(16 * s, 2) / 1e6;
+        String report = String.format("%d places on the plains (%.1f km2): %d trees, %.1f a km2 (one to %.0f by %.0f blocks), %s; %d ancient, %d dead; the next one %.0f blocks off "
+                + "on average, the nearest two %.0f (%s)", places, km2, trees, trees / km2, Math.sqrt(1e6 * km2 / Math.max(1, trees)), Math.sqrt(1e6 * km2 / Math.max(1, trees)), kinds,
+                ancient, dead, toNext / Math.max(1, trees), closest, worst);
+        SavannaMod.LOGGER.info("[biome maps] lone trees: {}", report);
+        helper.assertTrue(elsewhere == 0, elsewhere + " lone trees stand off the plains: " + report);
+        helper.assertTrue(small == 0, small + " lone trees are young or lie down: " + report);
+        helper.assertTrue(trees * 2 >= places, "too few lone trees: " + report);
+        helper.assertTrue(closest >= 80 && toNext / trees >= 150, "the lone trees stand too near each other: " + report);
+        helper.assertTrue(kinds.size() == 3 && kinds.values().stream().max(Integer::compare).get().equals(kinds.get("camel_thorn_v2")), "the kinds' shares are off: " + report);
         helper.succeed();
     }
 
@@ -1743,7 +1832,7 @@ public class SavannaWorldTests {
      * The deadwood flats' dead trees (their plan, step 2), planned as world generation plans them (no chunks made) at the
      * structure set's own places in the flats of the survey seeds: every foot well inside the flats and off the pans, no
      * two trees in each other's way, nor on a mound's place; the groves along the old rivers' lines, 3 trees or more in
-     * most; leadwoods and dead camel thorns both, some of each down; and about how many trees a square kilometre that makes.
+     * most; every tree a leadwood (the user, 2026-12-13: no thorns there), some of them down; and about how many trees a square kilometre that makes.
      */
     @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
     public static void deadGrovesStandAlongTheOldRivers(GameTestHelper helper) {
@@ -1753,7 +1842,7 @@ public class SavannaWorldTests {
         helper.assertTrue(set != null, "no structure set for the dead groves");
         var structure = set.structures().get(0).structure().value();
         var grid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) set.placement();
-        int s = grid.spacing(), places = 0, groves = 0, small = 0, lone = 0, leadwoods = 0, sentinels = 0, trunks = 0, camels = 0, camelsDown = 0, near = 0, shallow = 0, byRiver = 0;
+        int s = grid.spacing(), places = 0, groves = 0, small = 0, lone = 0, leadwoods = 0, sentinels = 0, trunks = 0, others = 0, shallow = 0, byRiver = 0;
         double closest = 1e9, farthest = 0;
         long nanos = 0, slowest = 0;
         String worst = "";
@@ -1816,26 +1905,25 @@ public class SavannaWorldTests {
                             sentinels += sentinel ? 1 : 0;
                             shallow += sentinel && into < com.antcolonies.savanna.worldgen.DeadGroves.WHOLE ? 1 : 0;
                         } else {
-                            camels++;
-                            camelsDown += down ? 1 : 0;
+                            others++;
                         }
                     }
                 }
             }
             places += here;
         }
-        int trees = leadwoods + camels;
+        int trees = leadwoods + others;
         double km2 = places * Math.pow(16 * s, 2) / 1e6;
         String report = String.format("%d places in the flats (%.1f km2): %d groves (%d of fewer than 3), %d trees alone; %d trees, %.0f a km2: %d leadwoods "
-                + "(%d whole, %d lying), %d dead camel thorns (%d down); %d of %d places within 14 blocks of an old river's line; the nearest two feet %.1f "
+                + "(%d whole, %d lying), %d other trees; %d of %d places within 14 blocks of an old river's line; the nearest two feet %.1f "
                 + "apart (%s), the farthest foot %.0f chunks from its start; %.1f ms a place, %.0f at most", places, km2, groves, small, lone, trees, trees / km2,
-                leadwoods, sentinels, trunks, camels, camelsDown, byRiver, groves + lone, closest, worst, farthest, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
+                leadwoods, sentinels, trunks, others, byRiver, groves + lone, closest, worst, farthest, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
         SavannaMod.LOGGER.info("[biome maps] dead groves: {}", report);
         helper.assertTrue(shallow == 0, shallow + " dead trees stand too near the flats' edge: " + report);
         helper.assertTrue(closest >= 6, "dead trees stand in each other: " + report);
         helper.assertTrue(farthest <= 7, "a tree too far from its start for the chunks to find it: " + report);
         helper.assertTrue(groves >= places / 12 && small * 3 <= groves && lone > 0, "too few groves, or thin ones: " + report);
-        helper.assertTrue(camels * 8 >= trees && camels * 2 <= trees && trunks > 0 && sentinels > 0, "the kinds' shares are off: " + report);
+        helper.assertTrue(others == 0 && trunks > 0 && sentinels > 0, "a thorn on the flats, or no leadwood of a form: " + report);
         helper.succeed();
     }
 

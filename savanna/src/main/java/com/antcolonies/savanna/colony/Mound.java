@@ -1053,7 +1053,7 @@ public class Mound {
     }
 
     /** Any block of a termite mound: soil, the old chimney crown, a spire piece, a chimney mouth or a ramp. */
-    static boolean isMoundBlock(BlockState state) {
+    public static boolean isMoundBlock(BlockState state) {
         Block block = state.getBlock();
         return block instanceof TermiteMoundBlock || block instanceof TermiteHoleBlock || block instanceof MoundPieceBlock;
     }

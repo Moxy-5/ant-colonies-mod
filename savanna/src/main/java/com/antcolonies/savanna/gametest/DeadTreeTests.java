@@ -7,7 +7,6 @@ import java.util.List;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.AcaciaLimbBlockEntity;
 import com.antcolonies.savanna.block.LeadwoodLimbBlock;
-import com.antcolonies.savanna.registry.AcaciaBlocks;
 import com.antcolonies.savanna.registry.LeadwoodBlocks;
 import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.tree.TreeFall;
@@ -101,8 +100,7 @@ public class DeadTreeTests {
 
     /**
      * A sentinel and a trunk lying since before the world began: every cube where its shape says. 2,000 days later the
-     * sentinel stands the same; none of its wood is termite food, nor burns; a dead camel thorn of the flats stands as
-     * long, its trunk still food.
+     * sentinel stands the same; none of its wood is termite food, nor burns.
      */
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void aLeadwoodStandsAsItIsForGoodAndIsNoFood(GameTestHelper helper) {
@@ -118,37 +116,19 @@ public class DeadTreeTests {
         TreePlacer.Placed lies = LeadwoodPlacer.trunk(77);
         TreePlacer.place(level, TreePlacer.rest(lies, at, TreePlacer.ground(level, at)), at, net.minecraft.world.level.levelgen.structure.BoundingBox.infinite(), Block.UPDATE_CLIENTS);
         helper.assertTrue(wrong(level, lies, at, java.util.Set.of()) == 0, "the lying trunk is not as its shape on level ground");
-        BlockPos thorn = helper.absolutePos(new BlockPos(MIDDLE + 18, SURFACE, MIDDLE + 18));
         long today = Forest.today(level);
-        Forest.Tree camel = forest.add(new Forest.Tree("camel_thorn_v2", thorn, 41, 0.6, TreeStage.SNAG, -1, today));
-        camel.onFlats = true;
-        forest.update(level, camel, today);
-        int camelWood = trunkBlocks(level, thorn);
-        helper.assertTrue(camelWood > 10, "the dead camel thorn has " + camelWood + " blocks of trunk");
         for (int days : new int[] {1, 60, 2000}) {
             forest.update(level, t, today + days, today + days + 0.5);
-            forest.update(level, camel, today + days, today + days + 0.5);
         }
         helper.assertTrue(forest.at(t.foot) == t && t.stage == TreeStage.SHED && !t.fell && wrong(level, shape, t.foot, java.util.Set.of()) == 0, "2,000 days changed the leadwood");
-        helper.assertTrue(forest.at(thorn) == camel && camel.stage == TreeStage.SNAG && !camel.fell && trunkBlocks(level, thorn) == camelWood,
-                "2,000 days on the flats changed the dead camel thorn: " + camel.stage.id + ", " + trunkBlocks(level, thorn) + " of " + camelWood + " blocks");
         var eaten = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "termite_wood"));
-        helper.assertTrue(AcaciaBlocks.CAMEL_THORN.deadTrunk().get().defaultBlockState().is(eaten), "a dead camel thorn is no termite wood");
         for (Block b : List.of(LeadwoodBlocks.LIMB.get(), LeadwoodBlocks.DEAD_WOOD.get(), LeadwoodBlocks.DEAD_STUMP.get(), LeadwoodBlocks.BARK_CURLS.get())) {
             helper.assertTrue(!b.defaultBlockState().is(eaten) && !b.defaultBlockState().is(net.minecraft.tags.BlockTags.LOGS), b + " is termite wood");
             helper.assertTrue(!b.defaultBlockState().isFlammable(level, t.foot, net.minecraft.core.Direction.UP), b + " burns");
         }
         forest.forgetInside(helper.getBounds());
         helper.succeed();
-    }
-
-    private static int trunkBlocks(ServerLevel level, BlockPos foot) {
-        int n = 0;
-        for (BlockPos p : BlockPos.betweenClosed(foot.offset(-9, 0, -9), foot.offset(9, 24, 9))) {
-            n += level.getBlockState(p).is(AcaciaBlocks.CAMEL_THORN.deadTrunk().get()) ? 1 : 0;
-        }
-        return n;
     }
 
     /**
@@ -225,8 +205,8 @@ public class DeadTreeTests {
     }
 
     /**
-     * Ten groves planned on level ground as new land plans them: 3 to 7 trees, no tree's wood in another's; each then put
-     * down here and there, every standing one in the tree book, no lying trunk in it.
+     * Ten groves planned on level ground as new land plans them: 3 to 7 trees, every one a leadwood (the user, 2026-12-13:
+     * no thorns on the flats), no tree's wood in another's.
      */
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void aGroveStandsWithRoomForEachTree(GameTestHelper helper) {
@@ -254,7 +234,7 @@ public class DeadTreeTests {
                 return (x, z) -> middle.getY();
             }
         };
-        int trees = 0, camels = 0, lying = 0, wanted = 0;
+        int trees = 0, lying = 0, wanted = 0;
         for (int g = 0; g < 10; g++) {
             RandomSource random = RandomSource.create(1000 + g);
             int count = DeadGroves.FEWEST + random.nextInt(DeadGroves.MOST - DeadGroves.FEWEST + 1);
@@ -266,10 +246,9 @@ public class DeadTreeTests {
             for (int k = 0; k < grove.size(); k++) {
                 DeadGroves.Planned p = grove.get(k);
                 GiantTreeStructure.Pick pick = p.pick();
-                boolean leadwood = pick.kind().equals(LeadwoodPlacer.KIND);
-                camels += leadwood ? 0 : 1;
+                helper.assertTrue(pick.kind().equals(LeadwoodPlacer.KIND), "a " + pick.kind() + " in a grove of the flats");
                 lying += pick.stage() == TreeStage.FALLEN ? 1 : 0;
-                TreePlacer.Placed shape = leadwood && pick.age() < 1 ? LeadwoodPlacer.trunk(pick.seed()) : TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
+                TreePlacer.Placed shape = pick.age() < 1 ? LeadwoodPlacer.trunk(pick.seed()) : TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
                 for (int i = 0; i < shape.size(); i++) {
                     if (shape.ys()[i] < 0) {
                         continue; // (its roots' blocks in the soil)
@@ -279,8 +258,8 @@ public class DeadTreeTests {
                 }
             }
         }
-        SavannaMod.LOGGER.info("[trees] ten groves on level ground: {} trees of {} wanted, {} camel thorns, {} down", trees, wanted, camels, lying);
-        helper.assertTrue(trees >= wanted * 0.8 && camels >= 3 && lying >= 3, trees + " trees of " + wanted + ", " + camels + " camel thorns, " + lying + " down");
+        SavannaMod.LOGGER.info("[trees] ten groves on level ground: {} trees of {} wanted, {} down", trees, wanted, lying);
+        helper.assertTrue(trees >= wanted * 0.8 && lying >= 3, trees + " trees of " + wanted + ", " + lying + " down");
         helper.succeed();
     }
 }

@@ -21,9 +21,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 /**
  * Which dead trees stand where on the deadwood flats ({@code docs/plans/deadwood-flats.md}, step 2), asked of any land: new
  * land as the world's shape makes it ({@link DeadGroveStructure}) or the ground round a player ({@code /antcolonies land
- * grove}). The trees are leadwoods, whole, broken short or lying ({@code tree/leadwood}), which no insect eats, and here
- * and there a dead camel thorn, termite food. Real: leadwoods and camel thorns lined the rivers that no longer reach the
- * pans, died when the water stayed away and have stood there for centuries since, too dry to rot. The numbers are my picks.
+ * grove}). The trees are leadwoods, whole, broken short or lying ({@code tree/leadwood}), which no insect eats, and no
+ * other (the user, 2026-12-13: no umbrella or camel thorns on the flats; the dead camel thorns of step 2 left that day).
+ * Real: leadwoods lined the rivers that no longer reach the pans, died when the water stayed away and have stood there for
+ * centuries since, too dry to rot. The numbers are my picks.
  */
 public final class DeadGroves {
     /** A grove's trees: from, to. */
@@ -32,17 +33,13 @@ public final class DeadGroves {
     static final int ALONG = 34, ACROSS = 13;
     /** How deep in the flats (blocks, {@link Drylands#intoFlats}) the first lying and broken trees are found, and the whole ones (Neon's edge: one thing after another, 0 to 40). */
     public static final int FIRST = 12, WHOLE = 26;
-    /** Of a grove's trees: the share that is a dead camel thorn, and a lying leadwood; the others stand. */
-    static final double CAMEL = 0.28, LYING = 0.2;
-    /** At most this many dead camel thorns in one grove (their crowns are wide). */
-    static final int MOST_CAMELS = 2;
-    /** Their size: young big trees, so the leadwoods are not lost among them. */
-    static final double CAMEL_FROM = 0.5, CAMEL_TO = 0.78;
-    /** How uneven the ground may be under a standing foot, and under what lies. */
+    /** Of a grove's trees: the share that lies; the others stand. */
+    static final double LYING = 0.28;
+    /** How uneven the ground may be under a standing foot (what lies, lies on level ground). */
     static final int UNEVEN = 1;
     private static final int TRIES = 10;
-    /** No tree reaches less far than this, so nearer than that to another's reach there is no room. */
-    private static final double LEAST_REACH = 2;
+    /** Every tree counts as reaching at least this far, the slimmest broken one too: no two feet nearer than 6 blocks. */
+    private static final double LEAST_REACH = 2.5;
 
     private DeadGroves() {
     }
@@ -73,10 +70,8 @@ public final class DeadGroves {
      */
     public static List<Planned> plan(RandomSource random, int mx, int mz, double alongX, double alongZ, int count, Land land) {
         List<Planned> out = new ArrayList<>();
-        int camels = 0;
         for (int i = 0; i < count; i++) {
-            double roll = random.nextDouble();
-            boolean camel = roll < CAMEL && camels < MOST_CAMELS, lies = !camel && roll < CAMEL + LYING;
+            boolean lies = random.nextDouble() < LYING;
             for (int tries = 0; tries < TRIES; tries++) {
                 double along = i == 0 ? random.nextInt(5) - 2 : random.nextInt(2 * ALONG + 1) - ALONG, across = i == 0 ? 0 : random.nextInt(2 * ACROSS + 1) - ACROSS;
                 int x = mx + (int) Math.round(along * alongX - across * alongZ), z = mz + (int) Math.round(along * alongZ + across * alongX);
@@ -87,10 +82,9 @@ public final class DeadGroves {
                 if (out.stream().anyMatch(o -> Math.hypot(o.foot().getX() - x, o.foot().getZ() - z) < o.reach() + LEAST_REACH)) {
                     continue; // (asked before the ground is worked out, which costs the most)
                 }
-                Planned tree = tree(camel ? camel(random) : leadwood(random, lies, into >= WHOLE), x, z, land);
+                Planned tree = tree(leadwood(random, lies, into >= WHOLE), x, z, land);
                 if (tree != null && out.stream().allMatch(o -> apart(o, tree)) && land.open(tree.box())) {
                     out.add(withLitter(tree, land));
-                    camels += camel ? 1 : 0;
                     break;
                 }
             }
@@ -113,18 +107,11 @@ public final class DeadGroves {
                 : new GiantTreeStructure.Pick(LeadwoodPlacer.KIND, seed, 1, TreeStage.SHED);
     }
 
-    /** A dead camel thorn: standing with its boughs, half of them broken off, or down. */
-    private static GiantTreeStructure.Pick camel(RandomSource random) {
-        double age = Math.round((CAMEL_FROM + (CAMEL_TO - CAMEL_FROM) * random.nextDouble()) * 100) / 100.0;
-        TreeStage stage = new TreeStage[] {TreeStage.SNAG, TreeStage.SHED, TreeStage.FALLEN}[random.nextInt(3)];
-        return new GiantTreeStructure.Pick("camel_thorn_v2", random.nextLong() & 0xFFFFFFFFL, age, stage);
-    }
-
     /** The tree with its foot at a column, on the lowest ground round its trunk, or null: water, or ground too uneven for it. */
     private static Planned tree(GiantTreeStructure.Pick pick, int x, int z, Land land) {
         boolean trunk = GiantTreePiece.fallenYoung(pick);
-        int round = pick.kind().equals(LeadwoodPlacer.KIND) ? 1 : 3, lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE;
-        int[] xs = {x, x + round, x - round, x, x}, zs = {z, z, z, z + round, z - round};
+        int lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE;
+        int[] xs = {x, x + 1, x - 1, x, x}, zs = {z, z, z, z + 1, z - 1};
         land.ground().warm(xs, zs);
         for (int i = 0; i < xs.length; i++) {
             int free = land.free(xs[i], zs[i]);
@@ -139,12 +126,12 @@ public final class DeadGroves {
         }
         BlockPos foot = new BlockPos(x, lowest, z);
         TreePlacer.Placed tree = trunk ? LeadwoodPlacer.trunk(pick.seed()) : TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
-        if (tree.lying() != null && !level(tree, foot, trunk ? 0 : UNEVEN, land)) {
+        if (trunk && !level(tree, foot, land)) {
             return null;
         }
         double reach = Math.max(Math.max(-tree.minX(), tree.maxX()), Math.max(-tree.minZ(), tree.maxZ()));
         // (a lying one is as wide as its wood on one side only: half its length is room enough round its middle)
-        return new Planned(pick, foot, tree.box(foot), trunk ? 4.5 : Math.min(reach, 12));
+        return new Planned(pick, foot, tree.box(foot), trunk ? 4.5 : Math.clamp(reach, LEAST_REACH, 12));
     }
 
     /** A tree that will stand, its box taking in what lies round it (asked last: it wants the ground under every piece). */
@@ -188,7 +175,6 @@ public final class DeadGroves {
             Forest forest = Forest.get(level);
             long today = Forest.today(level);
             Forest.Tree t = forest.add(new Forest.Tree(pick.kind(), tree.foot(), pick.seed(), pick.age(), pick.stage(), -1, today));
-            t.onFlats = true;
             TreePlacer.placed(pick.kind(), pick.seed(), TreeLife.shapeAge(pick.age()), pick.stage()); // (worked out now, so the book puts it at once)
             forest.update(level, t, today);
         }
@@ -204,13 +190,13 @@ public final class DeadGroves {
                 : new GiantTreeStructure.Pick(LeadwoodPlacer.KIND, seed, 1, TreeStage.SHED), at.getX(), at.getZ(), land); // (its box without what lies round it)
     }
 
-    /** Whether the land under what lies is within {@code uneven} of its foot's, every second column of it. */
-    private static boolean level(TreePlacer.Placed tree, BlockPos foot, int uneven, Land land) {
+    /** Whether the land under what lies is as high as at its foot, every second column of it. */
+    private static boolean level(TreePlacer.Placed tree, BlockPos foot, Land land) {
         int[] under = IntStream.range(0, tree.size()).filter(i -> tree.lying().slice()[i] >= 0 && tree.ys()[i] == 0 && (tree.xs()[i] + tree.zs()[i] & 1) == 0).toArray();
         land.ground().warm(Arrays.stream(under).map(i -> foot.getX() + tree.xs()[i]).toArray(), Arrays.stream(under).map(i -> foot.getZ() + tree.zs()[i]).toArray());
         for (int i : under) {
             int free = land.free(foot.getX() + tree.xs()[i], foot.getZ() + tree.zs()[i]);
-            if (free == Integer.MIN_VALUE || Math.abs(free - foot.getY()) > uneven) {
+            if (free != foot.getY()) {
                 return false;
             }
         }

@@ -1,14 +1,14 @@
-# The dead trees of the deadwood flats (docs/plans/deadwood-flats.md, step 2) in the real game: grove number 49, the three
+# The dead trees of the deadwood flats (docs/plans/deadwood-flats.md, step 2) in the real game: grove number 128, the three
 # leadwood shapes on their own, and a sentinel felled. Waits for the user's word to film.
 # The flats are laid by new land's own rules (/antcolonies land flats 8, middle x 3016 z 8, all bare pan within 40 blocks of it). Seen from x 3008 z 8 (the runner of both commands, facing south, +z), the grove's trees and the blocks they take
 # (worked out offline on level ground, as the numbered command plans them):
-#   a lying trunk x -4..0 z 24..32; a stag x -12..-6 z 14..20, 6 high; a camel thorn x -4..7 z 37..46, 12 high; a sentinel
-#   x -29..-23 z 10..18, 9 high; a sentinel x 16..20 z 30..35, 9 high; a lying trunk x 24..31 z 23..32; a camel thorn
-#   x -26..-13 z 29..43, 13 high.
+#   a sentinel x -6..1 z 25..30, 9 high; a stag x -14..-10 z 18..21, 4 high; a sentinel x -32..-24 z 30..34, 9 high;
+#   a sentinel x -11..-6 z 34..40, 10 high; a lying trunk x 21..30 z 38..44; a sentinel x 7..13 z 26..32, 7 high;
+#   a stag x 28..33 z 29..35, 5 high. (Number 128 since 2026-12-13, when the dead camel thorns left the groves.)
 # The three alone stand 40 blocks behind the runner's back: feet at x -30, 0 and 30, z -40, none reaching over 7 blocks.
 # The cameras, all clear: the whole grove from x 4 z -6 (20 blocks short of the nearest wood, nothing between); among the
-# trees at a player's eye at x 8 z 20 (8 blocks from the nearest, the lying trunk); over it at x 0 z -14, 24 up (no tree is
-# over 13); each lone tree from 14 blocks south of its foot, looking north, the grove behind the camera; the fall from 18
+# trees at a player's eye at x 8 z 20 (6 blocks from the nearest, a sentinel); over it at x 0 z -14, 24 up (no tree is
+# over 10); each lone tree from 14 blocks south of its foot, looking north, the grove behind the camera; the fall from 18
 # blocks south (number 4 falls to the east and lies x 2977..2985 z -33..-29; checked with the commands on a test server).
 #   ./gradlew runFilm -PfilmScene=tools/film/dead_trees_look.film   pictures in run-film/screenshots/dead_trees_*/
 scene dead_trees_lay
@@ -23,7 +23,7 @@ camera 3008 -36 8 0 30
 wait 200
 cmd execute positioned 3008 -60 8 run antcolonies land flats 8
 wait 300
-cmd execute positioned 3008 -60 8 rotated 0 0 run antcolonies land grove 49
+cmd execute positioned 3008 -60 8 rotated 0 0 run antcolonies land grove 128
 cmd execute positioned 2978 -60 -40 rotated 0 0 run antcolonies land leadwood sentinel 4
 cmd execute positioned 3008 -60 -40 rotated 0 0 run antcolonies land leadwood stag 4
 cmd execute positioned 3038 -60 -40 rotated 0 0 run antcolonies land leadwood trunk 4

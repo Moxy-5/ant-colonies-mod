@@ -110,6 +110,7 @@ public class DryGroundTests {
         for (String tree : List.of("umbrella_thorn_v2", "camel_thorn_v2", "baobab", "fig", "doum")) {
             helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.mayStand(tree, bare), "a living " + tree + " may stand on the deadwood flats");
         }
+        helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.alone(bare), "a lone tree may stand on the deadwood flats");
         helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.dryLand(bare) && !com.antcolonies.savanna.worldgen.MudSites.grassLand(bare)
                 && !com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(bare), "the deadwood flats are land for burrows and herds");
         helper.assertTrue(!dry.contains("antcolonies:patch_lush_grass"), "the dry savanna grows the woodland's lush grass: " + dry);
@@ -129,6 +130,16 @@ public class DryGroundTests {
             noneOfMinecrafts(helper, land, wood);
         }
         helper.succeed();
+    }
+
+    /** Makes the arena's land (4 blocks under its ground to 12 over, a mound's hump too) this biome; the caller gives it back its old one. */
+    static void land(GameTestHelper helper, String biome) {
+        var level = helper.getLevel();
+        for (int low : new int[] {TermiteMoundTests.SURFACE - 4, TermiteMoundTests.SURFACE, TermiteMoundTests.SURFACE + 4, TermiteMoundTests.SURFACE + 8}) { // (strips: one would be over the command's limit)
+            net.minecraft.core.BlockPos a = helper.absolutePos(new net.minecraft.core.BlockPos(0, low, 0)), b = helper.absolutePos(new net.minecraft.core.BlockPos(64, low + 3, 64));
+            level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput().withLevel(level),
+                    "fillbiome " + a.getX() + " " + a.getY() + " " + a.getZ() + " " + b.getX() + " " + b.getY() + " " + b.getZ() + " " + biome);
+        }
     }
 
     private static void noneOfMinecrafts(GameTestHelper helper, String land, Set<String> plants) {

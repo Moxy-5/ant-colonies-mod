@@ -713,3 +713,48 @@ what the woodland's grass costs to draw (our tuft is 8 faces where Minecraft's i
 **Left out:** the rest of Neon's deadwood flats (its hardpan, dust, leadwood, bones and dust devils: a land of its own),
 the kopjes (parked), and the crickets' crack under a stone (`docs/plans/stones-and-boulders.md`, which can now use these
 stones).
+
+### The lone trees (2026-12-13, branch `claude/lone-thorns`)
+
+The user: "could we remove umbrella thorns and camel thorns from the dead wood and boulder flats and not remove them but
+make them rare in the golden grass plains so 1 really sticks out in a big field". This replaces the old pick above ("about
+half the giant trees and a third of the young trees of the woodland's count out here").
+
+**Where the plains' thorns came from,** and what each does now:
+
+| Source | Before | Now |
+|---|---|---|
+| Big trees of new land | one to 64 by 64 blocks | none; in their place the lone trees, one to about 270 by 270 |
+| Young trees of new land | about one to 48 by 48 | none |
+| The dead tree by each termite mound | standing or fallen, half and half | always a fallen log, low in the grass |
+| Trees on old mounds | a thicket, a grown thorn or a young baobab | none |
+| Seedlings after rain | till a square holds 6 | only with no living tree within 160 blocks |
+
+The mounds' log stays because it is the colony's food and where the raids go (the user's ask of 2026-10-25).
+
+**The lone trees** (`GiantTreeStructure`, size `lone`; `structure_set/lone_savanna_trees.json`, 16 chunks a place, 8 apart
+at least). Grown or ancient, standing; one thorn in eight dead on its feet. Kinds 5 camel thorn, 3 umbrella thorn, 2
+baobab (my picks, after Neon's table of trees by land, which the user approved: the camel thorn leads out there, the
+baobab is the rare landmark; its umbrella thorns by the pans are not built). Planned on the map seeds, 450 places: 383
+trees, 13 a km2, one to 277 by 277 blocks, the next one 267 off on average, the nearest two 126; 198 camel thorns, 100
+umbrella thorns, 85 baobabs; 110 ancient, 31 dead. **Baobabs got rarer too** (about one to 200 by 200 before, one to 590
+by 590 now): left as they were they would have been commoner than the thorns.
+
+**One rule of which land takes trees** (`tree/TreeLands`): `mayStand` says no on both drylands, `alone` says yes on the
+plains, and only the lone trees, the lone seedlings and the mounds' logs ask it.
+
+**What it changes for the animals** (worked out from the spacing, not watched in play): a pride's den, the shade tree 46 to
+64 blocks from its pan, is found at about one plains pan in 13 where it was about two in three; the others lie in the open,
+as they already did with no tree near. Eagles live in one big tree in four, so the plains have about one home to 550 by 550
+blocks, where it was about one to 140 by 140. Wild hives and tree holes thin out the same way. The woodland keeps all of it.
+
+**Read back from a real new world** (`tools/flight.sh`, map seed 8675309, 150 seconds of flight; the region files and the
+tree book): in 0.21 km2 of plains three lone trees (an umbrella thorn, a camel thorn, a baobab, over 200 blocks apart), no
+young tree, and 20 fallen logs, one by each mound. New land came as it should (91% of the land in view made, 4.0 ms a tick).
+It also showed the lone umbrella thorn lying down: big trees on a step fell by themselves, an older fault, fixed (BUGS 655).
+No flats with their groves were flown over, so those are only planned and tested, not read back.
+
+**Checked:** full build; `trees`, `ground`, `worldgen`, `mound` and the two Matabele new-land tests. New tests:
+`loneTreesStandFarApartOnTheGoldPlains`, `aSeedlingOfTheGoldPlainsStandsAlone`,
+`aMoundOfTheGoldPlainsHasALogAndNoStandingTree`; `noDryTreeStandsOnTheFloodplain` also plans 363 chunks of the drylands and
+finds no woodland tree there.
