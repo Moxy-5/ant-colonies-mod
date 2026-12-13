@@ -1,0 +1,33 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "vine": "antcolonies:block/tsamma_melon_vine",
+    "particle": "antcolonies:block/tsamma_melon_vine"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0.35,
+        3
+      ],
+      "to": [
+        13,
+        0.35,
+        13
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#vine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

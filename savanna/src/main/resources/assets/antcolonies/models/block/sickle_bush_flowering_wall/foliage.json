@@ -1,0 +1,135 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "spray": "antcolonies:block/sickle_bush_spray",
+    "particle": "antcolonies:block/sickle_bush_spray"
+  },
+  "elements": [
+    {
+      "from": [
+        1.5,
+        9,
+        8
+      ],
+      "to": [
+        20.5,
+        29,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#spray",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#spray",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          16,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        1.5,
+        9,
+        8
+      ],
+      "to": [
+        20.5,
+        29,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#spray",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#spray",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          16,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    },
+    {
+      "from": [
+        3,
+        11,
+        8
+      ],
+      "to": [
+        19,
+        30.5,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#spray",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#spray",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          18,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      }
+    }
+  ]
+}

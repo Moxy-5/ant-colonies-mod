@@ -2,7 +2,7 @@
 
 - **Owner:** User · **Visual Studio:** Neon (`neon/studio`) · **Worldgen & Java:** Claude · **Termites 2.0:** Astra (`codex/astra-colonies`)
 - **Date:** 2026-12-13
-- **Status:** Living master plan (**Biomes #1 Golden Grass Plains [incl. Shepherd's Tree], #2 Deadwood Flats & #3 Rocky Boulder Steppe [incl. Drylands Impala Lily Remake] 100% exported on `neon/studio`**; Biome #4 Red-Earth Thornveld next!).
+- **Status:** **ALL 4 DRYLAND BIOMES 100% EXPORTED & HANDED OFF ON `neon/studio`!** (**Biome #1 Golden Grass Plains [incl. Shepherd's Tree]**, **Biome #2 Bleached Deadwood & Boulder Flats**, **Biome #3 Rocky Boulder Steppe [incl. Drylands Impala Lily Remake]**, and **Biome #4 Red-Earth Thornveld** all approved, verified with `0` errors, and ready for Claude!).
 - **Coordination Note:** Evolves the earlier single-biome `antcolonies:dry_savanna` trial in `docs/plans/dry-savanna.md` and `docs/projects/termites-2/Drylands.md` into **4 distinct, real-life African dryland biomes** (all tagged `#minecraft:is_savanna` so existing savanna spawns, pans, mounds, and river corridors keep working). **Large Kopjes remain parked** until their dedicated wildlife & behaviors (rock hyrax, klipspringer, rock agama, leopard, rock fig) are planned.
 
 ---
@@ -33,7 +33,7 @@
 | **1** | **Golden Grass Plains** (`antcolonies:dry_savanna`) | Serengeti / Maasai Mara red-oat grass plains | **Warm Honey-Bronze** golden-brown turf (`#B98B42`), sweeping 4-plane golden grass seas (`~68%`) + winding open lanes & ochre/red openings | Sparse **Camel Thorns**, rare **Baobabs**, tall evergreen **Shepherd's Trees** (`9.5–11.8 b` ivory bark + cool `>=3b` shade oases + stark `~10.2 b` sun-bleached alabaster dead snags!) | **EXPORTED & HANDED OFF** (`6e215a5f` ground/grass + Shepherd's Tree pack, `docs/handoff/drylands_redesign.md` & `docs/handoff/shepherds_tree.md`) |
 | **2** | **Bleached Deadwood & Boulder Flats** (`antcolonies:deadwood_flats`) | Savuti Marsh / Chobe deadwood plains & Etosha dry flats | Wide `85–92%` empty **Sun-Baked Buff Hardpan** (`#C6A77A`), soft rotated cracked clay, warm dust drifts & rare pale dried seasonal pans w/ baked tracks | **Bone-Silver Bleached Leadwood** skeletons, hollowed stumps, **B1 Sunken Boulders**, **Cape Buffalo Bone Carcasses** & bull skulls, midday **Dust Devils** | **EXPORTED & HANDED OFF** (`bccaa17b`, `docs/handoff/deadwood_flats_biome.md`) |
 | **3** | **Rocky Boulder Steppe** (`antcolonies:rocky_steppe`) | Samburu / Tsavo / Ruaha / Matobo rocky outcrop country (low-to-mid boulder fields — *giant Kopjes parked*) | Sun-warmed **Steppe Grit** (`#AE926B`), flush weathered **Bedrock Pavements** (`#9E9384`), `pebble_grit` & warm ochre margins (zero cold grey blotches!) | Dense **B1 Sunken Boulders** (3 existing + 4 new steppe `BoulderShape` formations), leaning peeling-bark **Corkwood** (*Commiphora*), glowing orange **Aloe** torches in sun, stiff striped **Sansevieria** in rock shade, sparse **Silver Bushman Grass**, **Drylands Impala Lily**, rare solitary **Baobab** | **EXPORTED & HANDED OFF** (`docs/handoff/rocky_steppe_biome.md`, `tools/rocky_steppe_export.js`) |
-| **4** | **Red-Earth Thornveld** (`antcolonies:red_thornveld`) | Kalahari red-sand bushveld, Tsavo red earth & northern Kruger Mopane country | Rich **Warm Terracotta Red Earth** (`#A04E31`) & **Worn Ochre Margins** (`#A5713B`) with broken golden turf pockets & open walkable lanes between thickets | Multi-stem **Copper Mopane** stands (`3–7` mixed heights, olive→russet→copper), tangled **Black Thorn** thickets (`2–5` offset shrubs w/ walkable gaps), **Sickle Bush** (pink-yellow lanterns), **Raisin Bush** & **Impala Lilies** | **PLANNED** (detailed below) |
+| **4** | **Red-Earth Thornveld** (`antcolonies:red_thornveld`) | Kalahari red-sand bushveld, Tsavo red earth & northern Kruger Mopane country | Rich **Warm Terracotta Red Earth** (`#A04E31`), `red_earth_pebble`, powdery Tsavo **Red-Dust Bath Hollows** (`#B8613E` + tracks + stepped drifts), copper **Mopane Leaf Litter** & upgraded 4-variant **Thornveld Twigs** w/ `4+ b` walkable game lanes | **Variant 3 Cozy Draped Bushveld Mopane** (`1×1` full-block trunks, softer stripe-free bark, fuller ~82% staggered Olive/Ochre/Copper butterfly leaves w/ hanging corner drapes + coppiced scrub), tangled **Black Thorn** thickets (`3` outlines + Wall-Hugger), **Sickle Bush** (3D pink-gold lanterns & curly pods), **Tsamma Melon** & **Devil's Claw**, scattered **Camel Thorns** & rare **Baobabs** | **EXPORTED & HANDED OFF** (`docs/handoff/red_thornveld_biome.md`, `tools/red_thornveld_export.js`) |
 
 ---
 
@@ -87,17 +87,17 @@
   - `12–26 b`: Joined `8–16 b` `red_earth` openings dominate; first `2–3`-shrub **Black Thorn** clumps and lone **Impala Lilies** appear with clear `4+ b` walking lanes between clumps.
   - `26–40 b`: Full **Red-Earth Thornveld** — irregular `2–5`-shrub Black Thorn thickets, occasional **Copper Mopane** groves (`3–7` trees of mixed heights replacing scattered giants), and rare sunny-edge **Sickle Bush** accents.
 
-### Asset Checklist (To Build in Neon Studio)
-1. **Ground & Soil:**
-   - Reuses our approved Warm Honey-Bronze harmonized `red_earth` (`#A04E31`), `ochre_earth` (`#A5713B`), `straw_turf` (`#B98B42`), and ragged `ground_fringe_*` overlays (`drylands_redesign_export.js`).
-   - Adds optional **red-earth twig & dry leaf-litter scatter** under Mopane stands & Black Thorn thickets (rich Macrotermes termite forage!).
-2. **Hero Tree — Mopane (*Colophospermum mopane*, `4–8 b` tall, `4–7 b` narrow crown):**
-   - Multi-stem dark fissured bark silhouettes (plus one low coppiced scrub form!), built with Acacia-V2 6-connected limbs.
-   - Iconic **paired butterfly-shaped leaf pixels** in **3 staggered seasonal/dryness foliage coats** (`olive_rain`, `ochre_turning`, `copper_russet`) mixed unevenly *within* each `3–7` tree stand so groves read rich and organic (never a uniform orange blanket!).
-3. **Hero Shrubs & Small Discoveries (`PLANT-MAKER-ENGINE.md` craft):**
-   - **Black Thorn (*Senegalia mellifera*, `1.3–2.2 b` tall, `~3 b` wide):** Main thicket bush — low dark crooked fork, diverging zigzag twigs, sparse gray-green leaflets, and subtle ivory hooks painted into twig cards (`3` outlines: low sprawling fan, upright crooked fork, half-dead open-sided shrub; brief cream-white post-rain flowering on part of a patch; walkable `4+ b` gaps between offset clumps; slowdown/snag optional on Claude's side).
-   - **Sickle Bush (*Dichrostachys cinerea*, `1.5–2.5 b` tall):** Light airy vase-shaped flowering edge shrub with delicate hanging **two-tone pink-and-yellow lantern blossoms** & curled brown seed pods (`1–2` plants on sunny thicket fringes).
-   - **Optional Floor Discoveries (after main thicket reads cleanly):** **Devil's Claw** (low `< 0.35 b` lobed mat w/ trumpet bloom & hooked pod) and **Tsamma Melon** (trailing `2–4 b` gray-green vine w/ smooth pale-striped round wild melons, distinct from woodland's spiky orange Horned Melon).
+### Asset Checklist (Exported & Verified — `VERIFY PASS: 0 errors` via `tools/red_thornveld_export.js`)
+1. **Pass 1 · Option A Warm Kalahari Terracotta Ground & Props (APPROVED):**
+   - Reuses Biome #1's harmonized `red_earth` (`#A04E31`), `ochre_earth` (`#A5713B`), `straw_turf` (`#B98B42`), and ragged `ground_fringe_*` overlays (`drylands_redesign_export.js`).
+   - Adds `red_earth_pebble`, powdery Tsavo `red_dust_earth`, `red_dust_tracks` (elephant/warthog scuffs), stepped `red_dust_drift` (`layers=1..4`), `mopane_leaf_litter` (`sparse|thick`), **upgraded 4-variant `thornveld_twigs`** (Y-fork, hooked thorn sprig w/ 3D ivory prickles, Mopane copper-leaf branchlet, bleached stick bundle), and optional `red_earth_burrow_mound`.
+2. **Pass 2 · Variant 3 Cozy Draped Bushveld Mopane (*Colophospermum mopane*, APPROVED):**
+   - Unique vanilla-plus mix alongside our sculpted-limb giant acacias: **100% solid `1×1` full-block trunks** (`mopane_log`, `mopane_wood`, `mopane_dead_wood`), softer vanilla-native grooved bark (`#60544B`, **zero diagonal top stripes, zero pith holes**), **fuller ~82% butterfly leaves** in **3 staggered coats (`olive`, `ochre`, `copper` + `shade` + `scorched`)** with **1–2 block hanging corner drapes**, cozy **coppiced elephant-hedged scrub**, `mopane_seedling`, `mopane_planks`, `mopane_fallen_branch`, and canonical `trees/mopane_specs.json`.
+3. **Pass 3 · Option A Authentic Kalahari Jewel Flora (`PLANT-MAKER-ENGINE` `neoforge:composite`, APPROVED):**
+   - **Black Thorn (`antcolonies:black_thorn`):** `3` crooked outlines (Low Fan, Upright Fork, Weathered Half-Dead) + Flush Wall-Hugger, sculpted ivory hook-thorns & brief post-rain cream blooms (`#antcolonies:nectar_flowers`).
+   - **Sickle Bush (`antcolonies:sickle_bush`):** Airy vase w/ **3D hanging two-tone lilac-pink & sun-gold lantern blossoms** → **curly brown sickle pods** + Wall-Hugger (`#antcolonies:nectar_flowers`).
+   - **Tsamma Melon (`antcolonies:tsamma_melon`):** Trailing sage vine w/ **smooth chamfered 3D marbled pale-jade wild melons** + `3` crisp `16×16` items (`tsamma_melon`, `tsamma_melon_slice`, `tsamma_melon_seeds`).
+   - **Devil's Claw (`antcolonies:devils_claw`):** Low `<0.35 b` creeping mat w/ **3D magenta-gold trumpet** → **woody grappling-hook pod** (zero snagging) + `2` items (`devils_claw_pod`, `devils_claw_seeds`).
 
 ---
 
@@ -117,5 +117,5 @@
   2. **Biome #2 Bleached Deadwood & Boulder Flats** — **DONE** (`bccaa17b`).
   3. **Shepherd's Tree (completes Biome #1)** — **DONE** (exported on `neon/studio`, `docs/handoff/shepherds_tree.md`).
   4. **Biome #3 Rocky Boulder Steppe (+ Drylands Impala Lily Remake)** — **DONE** (exported & verified on `neon/studio`, `docs/handoff/rocky_steppe_biome.md`).
-  5. **Biome #4 Red-Earth Thornveld** — **NEXT UP!** (Mopane, Black Thorn, Sickle Bush, optional Devil's Claw & Tsamma).
+  5. **Biome #4 Red-Earth Thornveld** — **DONE** (exported & verified on `neon/studio`, `docs/handoff/red_thornveld_biome.md` — **All 4 Dryland Biomes complete!**).
   6. **Woodland Broadleaf Trees (Marula, Jackalberry, Leadwood)** & **Kopjes (with rock wildlife)** — Follow-up milestones!

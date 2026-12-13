@@ -1,0 +1,174 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "lantern": "antcolonies:block/sickle_bush_lantern",
+    "particle": "antcolonies:block/sickle_bush_lantern"
+  },
+  "elements": [
+    {
+      "from": [
+        14.65,
+        17.8,
+        7.15
+      ],
+      "to": [
+        16.35,
+        21,
+        8.85
+      ],
+      "faces": {
+        "down": {
+          "texture": "#lantern"
+        },
+        "up": {
+          "texture": "#lantern"
+        },
+        "north": {
+          "texture": "#lantern"
+        },
+        "south": {
+          "texture": "#lantern"
+        },
+        "west": {
+          "texture": "#lantern"
+        },
+        "east": {
+          "texture": "#lantern"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        -0.35,
+        18.8,
+        7.15
+      ],
+      "to": [
+        1.35,
+        22,
+        8.85
+      ],
+      "faces": {
+        "down": {
+          "texture": "#lantern"
+        },
+        "up": {
+          "texture": "#lantern"
+        },
+        "north": {
+          "texture": "#lantern"
+        },
+        "south": {
+          "texture": "#lantern"
+        },
+        "west": {
+          "texture": "#lantern"
+        },
+        "east": {
+          "texture": "#lantern"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        7.15,
+        20.3,
+        14.65
+      ],
+      "to": [
+        8.85,
+        23.5,
+        16.35
+      ],
+      "faces": {
+        "down": {
+          "texture": "#lantern"
+        },
+        "up": {
+          "texture": "#lantern"
+        },
+        "north": {
+          "texture": "#lantern"
+        },
+        "south": {
+          "texture": "#lantern"
+        },
+        "west": {
+          "texture": "#lantern"
+        },
+        "east": {
+          "texture": "#lantern"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        7.15,
+        17.3,
+        -0.35
+      ],
+      "to": [
+        8.85,
+        20.5,
+        1.35
+      ],
+      "faces": {
+        "down": {
+          "texture": "#lantern"
+        },
+        "up": {
+          "texture": "#lantern"
+        },
+        "north": {
+          "texture": "#lantern"
+        },
+        "south": {
+          "texture": "#lantern"
+        },
+        "west": {
+          "texture": "#lantern"
+        },
+        "east": {
+          "texture": "#lantern"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        12.65,
+        15.3,
+        12.65
+      ],
+      "to": [
+        14.35,
+        18.5,
+        14.35
+      ],
+      "faces": {
+        "down": {
+          "texture": "#lantern"
+        },
+        "up": {
+          "texture": "#lantern"
+        },
+        "north": {
+          "texture": "#lantern"
+        },
+        "south": {
+          "texture": "#lantern"
+        },
+        "west": {
+          "texture": "#lantern"
+        },
+        "east": {
+          "texture": "#lantern"
+        }
+      },
+      "shade": false
+    }
+  ]
+}

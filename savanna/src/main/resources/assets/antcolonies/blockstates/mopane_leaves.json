@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "coat=olive,shade=false,scorched=false": {
+      "model": "antcolonies:block/mopane_leaves_olive"
+    },
+    "coat=olive,shade=true,scorched=false": {
+      "model": "antcolonies:block/mopane_leaves_olive_shade"
+    },
+    "coat=ochre,shade=false,scorched=false": {
+      "model": "antcolonies:block/mopane_leaves_ochre"
+    },
+    "coat=ochre,shade=true,scorched=false": {
+      "model": "antcolonies:block/mopane_leaves_ochre_shade"
+    },
+    "coat=copper,shade=false,scorched=false": {
+      "model": "antcolonies:block/mopane_leaves_copper"
+    },
+    "coat=copper,shade=true,scorched=false": {
+      "model": "antcolonies:block/mopane_leaves_copper_shade"
+    },
+    "coat=olive,shade=false,scorched=true": {
+      "model": "antcolonies:block/mopane_leaves_scorched"
+    },
+    "coat=olive,shade=true,scorched=true": {
+      "model": "antcolonies:block/mopane_leaves_scorched"
+    },
+    "coat=ochre,shade=false,scorched=true": {
+      "model": "antcolonies:block/mopane_leaves_scorched"
+    },
+    "coat=ochre,shade=true,scorched=true": {
+      "model": "antcolonies:block/mopane_leaves_scorched"
+    },
+    "coat=copper,shade=false,scorched=true": {
+      "model": "antcolonies:block/mopane_leaves_scorched"
+    },
+    "coat=copper,shade=true,scorched=true": {
+      "model": "antcolonies:block/mopane_leaves_scorched"
+    }
+  }
+}

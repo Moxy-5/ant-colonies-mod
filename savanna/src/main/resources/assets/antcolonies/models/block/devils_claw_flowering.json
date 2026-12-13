@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/devils_claw_leaf"
+  },
+  "children": {
+    "mat": {
+      "parent": "antcolonies:block/devils_claw_flowering/mat"
+    },
+    "trumpets": {
+      "parent": "antcolonies:block/devils_claw_flowering/trumpets"
+    }
+  }
+}

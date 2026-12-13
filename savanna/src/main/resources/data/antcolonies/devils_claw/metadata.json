@@ -1,0 +1,28 @@
+{
+  "plant": "antcolonies:devils_claw",
+  "scientific_name": "Harpagophytum procumbens",
+  "biome": "antcolonies:red_thornveld",
+  "physics": {
+    "family": "groundcover",
+    "max_tilt_deg": 6,
+    "stiffness": 28,
+    "damping": 0.88,
+    "breeze_deg": 0.6
+  },
+  "placement": {
+    "substrate": [
+      "antcolonies:red_earth",
+      "antcolonies:red_dust_earth"
+    ],
+    "sunny_open_only": true,
+    "rare": true
+  },
+  "snag_mechanic": false,
+  "tags": [
+    "#antcolonies:nectar_flowers"
+  ],
+  "items": [
+    "antcolonies:devils_claw_pod",
+    "antcolonies:devils_claw_seeds"
+  ]
+}

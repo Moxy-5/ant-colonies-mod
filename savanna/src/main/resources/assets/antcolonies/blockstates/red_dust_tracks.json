@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/red_dust_tracks"
+      },
+      {
+        "model": "antcolonies:block/red_dust_tracks",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/red_dust_tracks",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/red_dust_tracks",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/sickle_bush_bark"
+  },
+  "children": {
+    "stems": {
+      "parent": "antcolonies:block/sickle_bush_leafy_wall/stems"
+    },
+    "foliage": {
+      "parent": "antcolonies:block/sickle_bush_leafy_wall/foliage"
+    }
+  }
+}

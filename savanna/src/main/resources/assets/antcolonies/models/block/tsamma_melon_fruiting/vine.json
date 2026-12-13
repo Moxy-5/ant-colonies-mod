@@ -1,0 +1,99 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "vine": "antcolonies:block/tsamma_melon_vine",
+    "particle": "antcolonies:block/tsamma_melon_vine"
+  },
+  "elements": [
+    {
+      "from": [
+        -4,
+        0.35,
+        1
+      ],
+      "to": [
+        12,
+        0.35,
+        15
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#vine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        0.45,
+        -3
+      ],
+      "to": [
+        19,
+        0.45,
+        11
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          10,
+          0.45,
+          4
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "up": {
+          "texture": "#vine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0.4,
+        6
+      ],
+      "to": [
+        15,
+        0.4,
+        20
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0.4,
+          13
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "up": {
+          "texture": "#vine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

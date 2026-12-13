@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "antcolonies:block/red_earth_burrow_mound",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "antcolonies:block/red_earth_burrow_mound"
+    },
+    "facing=east": {
+      "model": "antcolonies:block/red_earth_burrow_mound",
+      "y": 270
+    },
+    "facing=west": {
+      "model": "antcolonies:block/red_earth_burrow_mound",
+      "y": 90
+    }
+  }
+}

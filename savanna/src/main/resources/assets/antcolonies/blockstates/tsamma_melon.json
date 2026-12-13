@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "stage=sprout": {
+      "model": "antcolonies:block/tsamma_melon_sprout"
+    },
+    "stage=vine": [
+      {
+        "model": "antcolonies:block/tsamma_melon_vine"
+      },
+      {
+        "model": "antcolonies:block/tsamma_melon_vine",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/tsamma_melon_vine",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/tsamma_melon_vine",
+        "y": 270
+      }
+    ],
+    "stage=flowering": [
+      {
+        "model": "antcolonies:block/tsamma_melon_flowering"
+      },
+      {
+        "model": "antcolonies:block/tsamma_melon_flowering",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/tsamma_melon_flowering",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/tsamma_melon_flowering",
+        "y": 270
+      }
+    ],
+    "stage=fruiting": [
+      {
+        "model": "antcolonies:block/tsamma_melon_fruiting"
+      },
+      {
+        "model": "antcolonies:block/tsamma_melon_fruiting",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/tsamma_melon_fruiting",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/tsamma_melon_fruiting",
+        "y": 270
+      }
+    ]
+  }
+}

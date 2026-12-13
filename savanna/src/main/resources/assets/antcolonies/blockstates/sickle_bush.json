@@ -1,0 +1,70 @@
+{
+  "variants": {
+    "stage=sprout,wall=false": {
+      "model": "antcolonies:block/sickle_bush_sprout"
+    },
+    "stage=young,wall=false": {
+      "model": "antcolonies:block/sickle_bush_young"
+    },
+    "stage=leafy,wall=false": [
+      {
+        "model": "antcolonies:block/sickle_bush_leafy"
+      },
+      {
+        "model": "antcolonies:block/sickle_bush_leafy",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/sickle_bush_leafy",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/sickle_bush_leafy",
+        "y": 270
+      }
+    ],
+    "stage=leafy,wall=true": {
+      "model": "antcolonies:block/sickle_bush_leafy_wall"
+    },
+    "stage=flowering,wall=false": [
+      {
+        "model": "antcolonies:block/sickle_bush_flowering"
+      },
+      {
+        "model": "antcolonies:block/sickle_bush_flowering",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/sickle_bush_flowering",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/sickle_bush_flowering",
+        "y": 270
+      }
+    ],
+    "stage=flowering,wall=true": {
+      "model": "antcolonies:block/sickle_bush_flowering_wall"
+    },
+    "stage=pods,wall=false": [
+      {
+        "model": "antcolonies:block/sickle_bush_pods"
+      },
+      {
+        "model": "antcolonies:block/sickle_bush_pods",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/sickle_bush_pods",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/sickle_bush_pods",
+        "y": 270
+      }
+    ],
+    "stage=pods,wall=true": {
+      "model": "antcolonies:block/sickle_bush_pods_wall"
+    }
+  }
+}

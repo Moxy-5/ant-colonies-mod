@@ -1,0 +1,329 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "bark": "antcolonies:block/black_thorn_bark",
+    "ivory": "antcolonies:block/thornveld_ivory_thorn",
+    "particle": "antcolonies:block/black_thorn_bark"
+  },
+  "elements": [
+    {
+      "from": [
+        6.8,
+        0,
+        6.8
+      ],
+      "to": [
+        9.2,
+        4.5,
+        9.2
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bark"
+        },
+        "up": {
+          "texture": "#bark"
+        },
+        "north": {
+          "texture": "#bark"
+        },
+        "south": {
+          "texture": "#bark"
+        },
+        "west": {
+          "texture": "#bark"
+        },
+        "east": {
+          "texture": "#bark"
+        }
+      }
+    },
+    {
+      "from": [
+        7.2,
+        3.5,
+        7.2
+      ],
+      "to": [
+        8.8,
+        11.5,
+        8.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bark"
+        },
+        "up": {
+          "texture": "#bark"
+        },
+        "north": {
+          "texture": "#bark"
+        },
+        "south": {
+          "texture": "#bark"
+        },
+        "west": {
+          "texture": "#bark"
+        },
+        "east": {
+          "texture": "#bark"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4,
+          8
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        7.2,
+        3.5,
+        7.2
+      ],
+      "to": [
+        8.8,
+        11,
+        8.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bark"
+        },
+        "up": {
+          "texture": "#bark"
+        },
+        "north": {
+          "texture": "#bark"
+        },
+        "south": {
+          "texture": "#bark"
+        },
+        "west": {
+          "texture": "#bark"
+        },
+        "east": {
+          "texture": "#bark"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4,
+          8
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        7.2,
+        3.5,
+        7.2
+      ],
+      "to": [
+        8.8,
+        10.5,
+        8.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bark"
+        },
+        "up": {
+          "texture": "#bark"
+        },
+        "north": {
+          "texture": "#bark"
+        },
+        "south": {
+          "texture": "#bark"
+        },
+        "west": {
+          "texture": "#bark"
+        },
+        "east": {
+          "texture": "#bark"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4,
+          8
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        9.4,
+        9,
+        7.4
+      ],
+      "to": [
+        11.2,
+        10.2,
+        8.2
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ivory"
+        },
+        "up": {
+          "texture": "#ivory"
+        },
+        "north": {
+          "texture": "#ivory"
+        },
+        "south": {
+          "texture": "#ivory"
+        },
+        "west": {
+          "texture": "#ivory"
+        },
+        "east": {
+          "texture": "#ivory"
+        }
+      },
+      "rotation": {
+        "origin": [
+          10,
+          9.5,
+          7.8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        7.4,
+        8.5,
+        9.8
+      ],
+      "to": [
+        8.2,
+        9.7,
+        11.6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ivory"
+        },
+        "up": {
+          "texture": "#ivory"
+        },
+        "north": {
+          "texture": "#ivory"
+        },
+        "south": {
+          "texture": "#ivory"
+        },
+        "west": {
+          "texture": "#ivory"
+        },
+        "east": {
+          "texture": "#ivory"
+        }
+      },
+      "rotation": {
+        "origin": [
+          7.8,
+          9.1,
+          10.7
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    },
+    {
+      "from": [
+        7.2,
+        3.5,
+        7.2
+      ],
+      "to": [
+        8.8,
+        11,
+        8.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bark"
+        },
+        "up": {
+          "texture": "#bark"
+        },
+        "north": {
+          "texture": "#bark"
+        },
+        "south": {
+          "texture": "#bark"
+        },
+        "west": {
+          "texture": "#bark"
+        },
+        "east": {
+          "texture": "#bark"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        4.8,
+        8.8,
+        7.4
+      ],
+      "to": [
+        6.6,
+        10,
+        8.2
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ivory"
+        },
+        "up": {
+          "texture": "#ivory"
+        },
+        "north": {
+          "texture": "#ivory"
+        },
+        "south": {
+          "texture": "#ivory"
+        },
+        "west": {
+          "texture": "#ivory"
+        },
+        "east": {
+          "texture": "#ivory"
+        }
+      },
+      "rotation": {
+        "origin": [
+          5.7,
+          9.4,
+          7.8
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    }
+  ]
+}

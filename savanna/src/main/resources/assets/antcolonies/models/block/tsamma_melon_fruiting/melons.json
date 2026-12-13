@@ -1,0 +1,201 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "melon": "antcolonies:block/tsamma_melon_rind",
+    "particle": "antcolonies:block/tsamma_melon_rind"
+  },
+  "elements": [
+    {
+      "from": [
+        6.9,
+        0.648,
+        4.692
+      ],
+      "to": [
+        14.1,
+        6.48,
+        10.308
+      ],
+      "faces": {
+        "down": {
+          "texture": "#melon"
+        },
+        "up": {
+          "texture": "#melon"
+        },
+        "north": {
+          "texture": "#melon"
+        },
+        "south": {
+          "texture": "#melon"
+        },
+        "west": {
+          "texture": "#melon"
+        },
+        "east": {
+          "texture": "#melon"
+        }
+      }
+    },
+    {
+      "from": [
+        7.692,
+        0.648,
+        3.9
+      ],
+      "to": [
+        13.308,
+        6.48,
+        11.1
+      ],
+      "faces": {
+        "down": {
+          "texture": "#melon"
+        },
+        "up": {
+          "texture": "#melon"
+        },
+        "north": {
+          "texture": "#melon"
+        },
+        "south": {
+          "texture": "#melon"
+        },
+        "west": {
+          "texture": "#melon"
+        },
+        "east": {
+          "texture": "#melon"
+        }
+      }
+    },
+    {
+      "from": [
+        7.692,
+        0,
+        4.692
+      ],
+      "to": [
+        13.308,
+        7.056,
+        10.308
+      ],
+      "faces": {
+        "down": {
+          "texture": "#melon"
+        },
+        "up": {
+          "texture": "#melon"
+        },
+        "north": {
+          "texture": "#melon"
+        },
+        "south": {
+          "texture": "#melon"
+        },
+        "west": {
+          "texture": "#melon"
+        },
+        "east": {
+          "texture": "#melon"
+        }
+      }
+    },
+    {
+      "from": [
+        1.4,
+        0.504,
+        9.816
+      ],
+      "to": [
+        7,
+        5.04,
+        14.184
+      ],
+      "faces": {
+        "down": {
+          "texture": "#melon"
+        },
+        "up": {
+          "texture": "#melon"
+        },
+        "north": {
+          "texture": "#melon"
+        },
+        "south": {
+          "texture": "#melon"
+        },
+        "west": {
+          "texture": "#melon"
+        },
+        "east": {
+          "texture": "#melon"
+        }
+      }
+    },
+    {
+      "from": [
+        2.016,
+        0.504,
+        9.2
+      ],
+      "to": [
+        6.384,
+        5.04,
+        14.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#melon"
+        },
+        "up": {
+          "texture": "#melon"
+        },
+        "north": {
+          "texture": "#melon"
+        },
+        "south": {
+          "texture": "#melon"
+        },
+        "west": {
+          "texture": "#melon"
+        },
+        "east": {
+          "texture": "#melon"
+        }
+      }
+    },
+    {
+      "from": [
+        2.016,
+        0,
+        9.816
+      ],
+      "to": [
+        6.384,
+        5.488,
+        14.184
+      ],
+      "faces": {
+        "down": {
+          "texture": "#melon"
+        },
+        "up": {
+          "texture": "#melon"
+        },
+        "north": {
+          "texture": "#melon"
+        },
+        "south": {
+          "texture": "#melon"
+        },
+        "west": {
+          "texture": "#melon"
+        },
+        "east": {
+          "texture": "#melon"
+        }
+      }
+    }
+  ]
+}

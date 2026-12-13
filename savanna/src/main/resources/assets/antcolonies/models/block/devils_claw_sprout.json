@@ -1,0 +1,33 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "leaf": "antcolonies:block/devils_claw_leaf",
+    "particle": "antcolonies:block/devils_claw_leaf"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0.35,
+        4
+      ],
+      "to": [
+        12,
+        0.35,
+        12
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

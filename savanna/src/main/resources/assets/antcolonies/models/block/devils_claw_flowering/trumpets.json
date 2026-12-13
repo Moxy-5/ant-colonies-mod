@@ -1,0 +1,178 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "petal": "antcolonies:block/devils_claw_petal",
+    "throat": "antcolonies:block/devils_claw_throat",
+    "particle": "antcolonies:block/devils_claw_petal"
+  },
+  "elements": [
+    {
+      "from": [
+        8.6,
+        0.5,
+        6.2
+      ],
+      "to": [
+        10.4,
+        3,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#throat"
+        },
+        "up": {
+          "texture": "#throat"
+        },
+        "north": {
+          "texture": "#throat"
+        },
+        "south": {
+          "texture": "#throat"
+        },
+        "west": {
+          "texture": "#throat"
+        },
+        "east": {
+          "texture": "#throat"
+        }
+      },
+      "rotation": {
+        "origin": [
+          9.5,
+          0.5,
+          7.1
+        ],
+        "axis": "z",
+        "angle": -22.5
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        8.2,
+        2.6,
+        5.4
+      ],
+      "to": [
+        11.6,
+        4.2,
+        8.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#petal"
+        },
+        "up": {
+          "texture": "#petal"
+        },
+        "north": {
+          "texture": "#petal"
+        },
+        "south": {
+          "texture": "#petal"
+        },
+        "west": {
+          "texture": "#petal"
+        },
+        "east": {
+          "texture": "#petal"
+        }
+      },
+      "rotation": {
+        "origin": [
+          9.9,
+          3.4,
+          7.1
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        4.8,
+        0.5,
+        9.2
+      ],
+      "to": [
+        6.4,
+        2.7,
+        10.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#throat"
+        },
+        "up": {
+          "texture": "#throat"
+        },
+        "north": {
+          "texture": "#throat"
+        },
+        "south": {
+          "texture": "#throat"
+        },
+        "west": {
+          "texture": "#throat"
+        },
+        "east": {
+          "texture": "#throat"
+        }
+      },
+      "rotation": {
+        "origin": [
+          5.6,
+          0.5,
+          10
+        ],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        4.2,
+        2.3,
+        8.6
+      ],
+      "to": [
+        7.2,
+        3.8,
+        11.6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#petal"
+        },
+        "up": {
+          "texture": "#petal"
+        },
+        "north": {
+          "texture": "#petal"
+        },
+        "south": {
+          "texture": "#petal"
+        },
+        "west": {
+          "texture": "#petal"
+        },
+        "east": {
+          "texture": "#petal"
+        }
+      },
+      "rotation": {
+        "origin": [
+          5.7,
+          3,
+          10.1
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "shade": false
+    }
+  ]
+}

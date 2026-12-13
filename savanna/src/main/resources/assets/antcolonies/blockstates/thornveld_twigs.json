@@ -1,0 +1,72 @@
+{
+  "variants": {
+    "variant=0": [
+      {
+        "model": "antcolonies:block/thornveld_twigs_0"
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_0",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_0",
+        "y": 270
+      }
+    ],
+    "variant=1": [
+      {
+        "model": "antcolonies:block/thornveld_twigs_1"
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_1",
+        "y": 270
+      }
+    ],
+    "variant=2": [
+      {
+        "model": "antcolonies:block/thornveld_twigs_2"
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_2",
+        "y": 270
+      }
+    ],
+    "variant=3": [
+      {
+        "model": "antcolonies:block/thornveld_twigs_3"
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_3",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_3",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/thornveld_twigs_3",
+        "y": 270
+      }
+    ]
+  }
+}

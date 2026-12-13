@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/mopane_fallen_branch"
+      },
+      {
+        "model": "antcolonies:block/mopane_fallen_branch",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/mopane_fallen_branch",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/mopane_fallen_branch",
+        "y": 270
+      }
+    ]
+  }
+}

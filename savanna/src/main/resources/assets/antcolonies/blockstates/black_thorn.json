@@ -1,0 +1,118 @@
+{
+  "variants": {
+    "stage=sprout,form=0": {
+      "model": "antcolonies:block/black_thorn_sprout"
+    },
+    "stage=young,form=0": {
+      "model": "antcolonies:block/black_thorn_young"
+    },
+    "stage=leafy,form=0": [
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f0"
+      },
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f0",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f0",
+        "y": 270
+      }
+    ],
+    "stage=blooming,form=0": [
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f0"
+      },
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f0",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f0",
+        "y": 270
+      }
+    ],
+    "stage=leafy,form=1": [
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f1"
+      },
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f1",
+        "y": 270
+      }
+    ],
+    "stage=blooming,form=1": [
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f1"
+      },
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f1",
+        "y": 270
+      }
+    ],
+    "stage=leafy,form=2": [
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f2"
+      },
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/black_thorn_leafy_f2",
+        "y": 270
+      }
+    ],
+    "stage=blooming,form=2": [
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f2"
+      },
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/black_thorn_blooming_f2",
+        "y": 270
+      }
+    ],
+    "stage=leafy,form=3": {
+      "model": "antcolonies:block/black_thorn_leafy_f3"
+    },
+    "stage=blooming,form=3": {
+      "model": "antcolonies:block/black_thorn_blooming_f3"
+    }
+  }
+}

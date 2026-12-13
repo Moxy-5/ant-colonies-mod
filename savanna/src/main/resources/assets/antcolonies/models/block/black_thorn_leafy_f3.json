@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/black_thorn_bark"
+  },
+  "children": {
+    "stems": {
+      "parent": "antcolonies:block/black_thorn_leafy_f3/stems"
+    },
+    "canopy": {
+      "parent": "antcolonies:block/black_thorn_leafy_f3/canopy"
+    }
+  }
+}

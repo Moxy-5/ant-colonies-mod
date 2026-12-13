@@ -1,0 +1,18 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/sickle_bush_bark"
+  },
+  "children": {
+    "stems": {
+      "parent": "antcolonies:block/sickle_bush_pods_wall/stems"
+    },
+    "foliage": {
+      "parent": "antcolonies:block/sickle_bush_pods_wall/foliage"
+    },
+    "pods": {
+      "parent": "antcolonies:block/sickle_bush_pods_wall/pods"
+    }
+  }
+}
