@@ -1,0 +1,9 @@
+{
+  "parent": "antcolonies:block/dry_grass_tuft",
+  "textures": {
+    "0": "antcolonies:block/tall_dry_grass_top_drying_1",
+    "1": "antcolonies:block/tall_dry_grass_top_drying_2",
+    "2": "antcolonies:block/tall_dry_grass_top_drying",
+    "3": "antcolonies:block/tall_dry_grass_top_drying_1"
+  }
+}

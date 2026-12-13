@@ -1,7 +1,9 @@
 {
-  "parent": "minecraft:block/cross",
-  "render_type": "minecraft:cutout",
+  "parent": "antcolonies:block/dry_grass_tuft",
   "textures": {
-    "cross": "antcolonies:block/tall_dry_grass_bottom_dry"
+    "0": "antcolonies:block/tall_dry_grass_bottom_dry",
+    "1": "antcolonies:block/tall_dry_grass_bottom_dry_1",
+    "2": "antcolonies:block/tall_dry_grass_bottom_dry_2",
+    "3": "antcolonies:block/tall_dry_grass_bottom_dry"
   }
 }
