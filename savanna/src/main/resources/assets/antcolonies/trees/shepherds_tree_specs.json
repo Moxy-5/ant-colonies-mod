@@ -2,12 +2,19 @@
   "species": "shepherds_tree",
   "scientific_name": "Boscia albitrunca",
   "approved_date": "2026-12-13",
+  "revision": "v3_unified_16px_8px_planar_y_arches",
   "palette": "Option A: Kalahari Warm Ivory + Deep Evergreen Olive (Sun-Bleached Alabaster Dead Snag)",
   "biome_primary": "antcolonies:dry_savanna",
   "rules": {
     "all_around_bark": true,
     "no_limb_pith_holes": true,
     "world_locked_1to1_uvs": true,
+    "trunk_and_limb_grid": "unified_16px_plus_8px",
+    "branch_architecture": "sculpted_planar_y_arches",
+    "no_4px_micro_stairs": true,
+    "no_3axis_diagonal_blobs": true,
+    "monotonic_trunk_lean": true,
+    "acacia_limb_loader_mapping": "emit_2x2x2_quarter_cubes_per_8px_half_block",
     "min_walkable_shade_headroom_blocks": 3,
     "drip_line_ground_block": "antcolonies:ochre_earth",
     "dead_snag_contrast_finish": "sun_bleached_alabaster_ivory"
@@ -48,54 +55,253 @@
       ],
       "fork_y": [
         3.5,
-        4.25
+        4
       ],
       "browse_line_clearance_y": [
         3.2,
         3.8
       ],
       "primary_limbs": 4,
+      "trunk_columns_half_grid": [
+        {
+          "hx0": 0,
+          "hz0": 0,
+          "hy_from": 0,
+          "hy_to": 3,
+          "width_half": 2,
+          "note": "solid 1x1 base y=0..2.0b"
+        },
+        {
+          "hx0": 1,
+          "hz0": 0,
+          "hy_from": 4,
+          "hy_to": 6,
+          "width_half": 2,
+          "note": "monotonic +0.5b lean y=2.0..3.5b (zero S-kink)"
+        }
+      ],
+      "planar_y_forks_half_grid": {
+        "collar_origin": [
+          1,
+          6,
+          0
+        ],
+        "primary": [
+          {
+            "plane": "xy",
+            "pts": [
+              [
+                1,
+                7,
+                0
+              ],
+              [
+                -1,
+                10,
+                0
+              ],
+              [
+                -4,
+                12,
+                0
+              ]
+            ]
+          },
+          {
+            "plane": "xy",
+            "pts": [
+              [
+                2,
+                7,
+                1
+              ],
+              [
+                5,
+                10,
+                1
+              ],
+              [
+                7,
+                12,
+                1
+              ]
+            ]
+          },
+          {
+            "plane": "zy",
+            "pts": [
+              [
+                2,
+                7,
+                0
+              ],
+              [
+                2,
+                11,
+                -1
+              ],
+              [
+                2,
+                14,
+                -2
+              ]
+            ]
+          },
+          {
+            "plane": "zy",
+            "pts": [
+              [
+                1,
+                7,
+                1
+              ],
+              [
+                1,
+                10,
+                3
+              ],
+              [
+                1,
+                12,
+                5
+              ]
+            ]
+          }
+        ],
+        "secondary": [
+          {
+            "plane": "zy",
+            "pts": [
+              [
+                -2,
+                11,
+                0
+              ],
+              [
+                -4,
+                13,
+                -2
+              ]
+            ]
+          },
+          {
+            "plane": "zy",
+            "pts": [
+              [
+                -3,
+                12,
+                0
+              ],
+              [
+                -5,
+                14,
+                2
+              ]
+            ]
+          },
+          {
+            "plane": "zy",
+            "pts": [
+              [
+                5,
+                10,
+                1
+              ],
+              [
+                6,
+                13,
+                3
+              ]
+            ]
+          },
+          {
+            "plane": "zy",
+            "pts": [
+              [
+                5,
+                11,
+                1
+              ],
+              [
+                7,
+                13,
+                -1
+              ]
+            ]
+          },
+          {
+            "plane": "xy",
+            "pts": [
+              [
+                2,
+                12,
+                -1
+              ],
+              [
+                0,
+                15,
+                -1
+              ]
+            ]
+          },
+          {
+            "plane": "xy",
+            "pts": [
+              [
+                1,
+                11,
+                4
+              ],
+              [
+                -1,
+                13,
+                5
+              ]
+            ]
+          }
+        ]
+      },
       "canopy_lobes": [
         {
           "offset": [
-            0.3,
-            7.7,
+            0.9,
+            7.8,
             0.2
           ],
           "radii": [
             3.8,
-            2.55,
+            2.45,
             3.5
           ]
         },
         {
           "offset": [
-            -2.6,
+            -1.9,
             6.7,
-            -0.8
-          ],
-          "radii": [
-            2.9,
-            1.95,
-            2.7
-          ]
-        },
-        {
-          "offset": [
-            2.8,
-            6.8,
-            1.4
+            -0.4
           ],
           "radii": [
             2.8,
-            1.9,
+            1.85,
             2.6
           ]
         },
         {
           "offset": [
-            -0.7,
-            6.5,
+            3.4,
+            6.9,
+            1.1
+          ],
+          "radii": [
+            2.8,
+            1.85,
+            2.6
+          ]
+        },
+        {
+          "offset": [
+            0.3,
+            6.6,
             2.6
           ],
           "radii": [
@@ -119,48 +325,205 @@
       ],
       "fork_y": [
         3.5,
-        4.25
+        4
       ],
       "browse_line_clearance_y": [
         3.2,
         3.8
       ],
       "primary_limbs": 3,
+      "trunk_columns_half_grid": [
+        {
+          "hx0": 0,
+          "hz0": 0,
+          "hy_from": 0,
+          "hy_to": 2,
+          "width_half": 2,
+          "note": "solid 1x1 base y=0..1.5b"
+        },
+        {
+          "hx0": 1,
+          "hz0": 0,
+          "hy_from": 3,
+          "hy_to": 4,
+          "width_half": 2,
+          "note": "monotonic +0.5b step y=1.5..2.5b"
+        },
+        {
+          "hx0": 2,
+          "hz0": 0,
+          "hy_from": 5,
+          "hy_to": 6,
+          "width_half": 2,
+          "note": "monotonic +1.0b sweep y=2.5..3.5b"
+        }
+      ],
+      "planar_y_forks_half_grid": {
+        "collar_origin": [
+          2,
+          6,
+          0
+        ],
+        "primary": [
+          {
+            "plane": "xy",
+            "pts": [
+              [
+                3,
+                7,
+                0
+              ],
+              [
+                5,
+                10,
+                0
+              ],
+              [
+                7,
+                13,
+                0
+              ]
+            ]
+          },
+          {
+            "plane": "xy",
+            "pts": [
+              [
+                3,
+                7,
+                1
+              ],
+              [
+                6,
+                9,
+                1
+              ],
+              [
+                9,
+                11,
+                1
+              ]
+            ]
+          },
+          {
+            "plane": "xy",
+            "pts": [
+              [
+                2,
+                7,
+                0
+              ],
+              [
+                0,
+                10,
+                0
+              ],
+              [
+                -2,
+                12,
+                0
+              ]
+            ]
+          }
+        ],
+        "secondary": [
+          {
+            "plane": "zy",
+            "pts": [
+              [
+                5,
+                11,
+                0
+              ],
+              [
+                6,
+                14,
+                -3
+              ]
+            ]
+          },
+          {
+            "plane": "zy",
+            "pts": [
+              [
+                6,
+                9,
+                1
+              ],
+              [
+                8,
+                11,
+                3
+              ]
+            ]
+          },
+          {
+            "plane": "xy",
+            "pts": [
+              [
+                7,
+                10,
+                1
+              ],
+              [
+                10,
+                12,
+                0
+              ]
+            ]
+          },
+          {
+            "plane": "zy",
+            "pts": [
+              [
+                0,
+                10,
+                0
+              ],
+              [
+                -1,
+                12,
+                2
+              ]
+            ]
+          }
+        ]
+      },
       "canopy_lobes": [
         {
           "offset": [
-            2.1,
-            7.4,
+            2.5,
+            7.6,
             0.2
           ],
           "radii": [
-            3.7,
-            2.35,
-            3.2
+            3.6,
+            2.3,
+            3.1
           ]
         },
         {
           "offset": [
-            4.2,
-            6.5,
-            1.3
+            4.5,
+            6.6,
+            1
           ],
           "radii": [
-            2.8,
-            1.8,
-            2.5
+            2.7,
+            1.75,
+            2.4
           ]
         },
         {
           "offset": [
-            -0.5,
+            -0.4,
             6.6,
-            -0.2
+            0.2
           ],
           "radii": [
             2.3,
-            1.7,
-            2.3
+            1.65,
+            2.2
           ]
         }
       ]
@@ -176,7 +539,9 @@
         14
       ],
       "trunk_base_width": 1.5,
+      "trunk_taper_grid": "8px_buttressed_base_to_1x1_collar",
       "flared_roots": 4,
+      "primary_limbs": 5,
       "canopy_lobes": 5
     },
     "dead_snag": {
@@ -189,6 +554,19 @@
         8,
         9.5
       ],
+      "uses_same_planar_y_arch_forms": [
+        "mature_form_a",
+        "mature_form_b",
+        "ancient"
+      ],
+      "deadwood_modifiers": {
+        "snapped_outer_secondary_tips": true,
+        "lightning_split_crown_spire_half_blocks_above_leader": [
+          3,
+          4
+        ],
+        "all_around_alabaster_bark": true
+      },
       "blocks": [
         "antcolonies:shepherds_tree_dead_wood",
         "antcolonies:shepherds_tree_limb",

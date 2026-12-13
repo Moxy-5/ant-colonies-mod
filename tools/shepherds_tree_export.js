@@ -1,13 +1,18 @@
 #!/usr/bin/env node
 /**
  * Shepherd's Tree (Boscia albitrunca) — Biome #1 Golden Grass Plains Shade Tree Exporter & Verifier
- * Approved by user 2026-12-13 (shepherds_tree_studio.html v2):
+ * Approved by user 2026-12-13 (shepherds_tree_studio.html v2 + shepherds_tree_trunk_studio.html v3):
  *   - Option A: Kalahari Warm Ivory Bark + Deep Evergreen Olive Foliage (locked)
- *   - Taller stately savanna silhouettes: Young (~6.0b), Form A Broad Kalahari Fork (~10.2b),
- *     Form B Wind-Swept Shepherd (~9.8b), Ancient Matriarch (~11.8b)
- *   - Spacious walkable browse-line shade (3.0-3.5b clear headroom underneath)
- *   - Towering ~10.2b Sun-Bleached Alabaster Dead Snag built to stand out starkly in Golden Grass,
- *     with scattered fallen sun-bleached ivory limbs around the base
+ *   - Unified Vanilla-Friendly 16px + 8px Architecture (v3 Trunk & Branch Rethink):
+ *     * Trunk: sturdy 1x1 solid wood core with smooth monotonic 8px (0.5b) leans (zero S-kink, zero 4px micro-stairs)
+ *     * Branches: Sculpted Planar Y-Arches on the matching 8px (0.5b) half-block grid — each limb sweeps
+ *       cleanly in a single vertical plane and turns outward only at deliberate Y-splits (zero 3-axis diagonal blobs!)
+ *     * Acacia V2 Limb Loader compatible: each 8px half-block emits cleanly as a 2x2x2 quarter-block cluster
+ *   - Taller stately savanna silhouettes: Young (~6.0b), Form A Broad Kalahari Fork (~10.2b, gentle 0.5b lean),
+ *     Form B Wind-Swept Shepherd (~9.8b, smooth 1.0b monotonic lean), Ancient Matriarch (~11.8b)
+ *   - Spacious walkable browse-line shade (3.0-3.8b clear headroom underneath)
+ *   - Towering ~10.2b Sun-Bleached Alabaster Dead Snags (matching Form A/B/Ancient bare planar Y-arch skeletons
+ *     with snapped outer tips, lightning-split crown spire & scattered fallen sun-bleached ivory limbs)
  *   - All-around continuous bark (zero dark pith holes on limbs/snags) & 1:1 world-locked UVs
  *
  * Usage (from C:\Ant Mod\neon-studio):
@@ -671,12 +676,19 @@ function buildCanonicalTreeSpec() {
     species: 'shepherds_tree',
     scientific_name: 'Boscia albitrunca',
     approved_date: '2026-12-13',
+    revision: 'v3_unified_16px_8px_planar_y_arches',
     palette: 'Option A: Kalahari Warm Ivory + Deep Evergreen Olive (Sun-Bleached Alabaster Dead Snag)',
     biome_primary: 'antcolonies:dry_savanna',
     rules: {
       all_around_bark: true,
       no_limb_pith_holes: true,
       world_locked_1to1_uvs: true,
+      trunk_and_limb_grid: 'unified_16px_plus_8px',
+      branch_architecture: 'sculpted_planar_y_arches',
+      no_4px_micro_stairs: true,
+      no_3axis_diagonal_blobs: true,
+      monotonic_trunk_lean: true,
+      acacia_limb_loader_mapping: 'emit_2x2x2_quarter_cubes_per_8px_half_block',
       min_walkable_shade_headroom_blocks: 3.0,
       drip_line_ground_block: 'antcolonies:ochre_earth',
       dead_snag_contrast_finish: 'sun_bleached_alabaster_ivory'
@@ -689,14 +701,35 @@ function buildCanonicalTreeSpec() {
         weight: 0.60,
         height_blocks: [9.5, 10.5],
         crown_width_blocks: [10.5, 12.0],
-        fork_y: [3.5, 4.25],
+        fork_y: [3.5, 4.0],
         browse_line_clearance_y: [3.2, 3.8],
         primary_limbs: 4,
+        trunk_columns_half_grid: [
+          { hx0: 0, hz0: 0, hy_from: 0, hy_to: 3, width_half: 2, note: 'solid 1x1 base y=0..2.0b' },
+          { hx0: 1, hz0: 0, hy_from: 4, hy_to: 6, width_half: 2, note: 'monotonic +0.5b lean y=2.0..3.5b (zero S-kink)' }
+        ],
+        planar_y_forks_half_grid: {
+          collar_origin: [1, 6, 0],
+          primary: [
+            { plane: 'xy', pts: [[1, 7, 0], [-1, 10, 0], [-4, 12, 0]] },
+            { plane: 'xy', pts: [[2, 7, 1], [5, 10, 1], [7, 12, 1]] },
+            { plane: 'zy', pts: [[2, 7, 0], [2, 11, -1], [2, 14, -2]] },
+            { plane: 'zy', pts: [[1, 7, 1], [1, 10, 3], [1, 12, 5]] }
+          ],
+          secondary: [
+            { plane: 'zy', pts: [[-2, 11, 0], [-4, 13, -2]] },
+            { plane: 'zy', pts: [[-3, 12, 0], [-5, 14, 2]] },
+            { plane: 'zy', pts: [[5, 10, 1], [6, 13, 3]] },
+            { plane: 'zy', pts: [[5, 11, 1], [7, 13, -1]] },
+            { plane: 'xy', pts: [[2, 12, -1], [0, 15, -1]] },
+            { plane: 'xy', pts: [[1, 11, 4], [-1, 13, 5]] }
+          ]
+        },
         canopy_lobes: [
-          { offset: [0.3, 7.7, 0.2], radii: [3.8, 2.55, 3.5] },
-          { offset: [-2.6, 6.7, -0.8], radii: [2.9, 1.95, 2.7] },
-          { offset: [2.8, 6.8, 1.4], radii: [2.8, 1.90, 2.6] },
-          { offset: [-0.7, 6.5, 2.6], radii: [2.4, 1.65, 2.2] }
+          { offset: [0.9, 7.8, 0.2], radii: [3.8, 2.45, 3.5] },
+          { offset: [-1.9, 6.7, -0.4], radii: [2.8, 1.85, 2.6] },
+          { offset: [3.4, 6.9, 1.1], radii: [2.8, 1.85, 2.6] },
+          { offset: [0.3, 6.6, 2.6], radii: [2.4, 1.65, 2.2] }
         ]
       },
       mature_form_b: {
@@ -704,13 +737,32 @@ function buildCanonicalTreeSpec() {
         weight: 0.40,
         height_blocks: [9.2, 10.2],
         crown_width_blocks: [10.0, 11.5],
-        fork_y: [3.5, 4.25],
+        fork_y: [3.5, 4.0],
         browse_line_clearance_y: [3.2, 3.8],
         primary_limbs: 3,
+        trunk_columns_half_grid: [
+          { hx0: 0, hz0: 0, hy_from: 0, hy_to: 2, width_half: 2, note: 'solid 1x1 base y=0..1.5b' },
+          { hx0: 1, hz0: 0, hy_from: 3, hy_to: 4, width_half: 2, note: 'monotonic +0.5b step y=1.5..2.5b' },
+          { hx0: 2, hz0: 0, hy_from: 5, hy_to: 6, width_half: 2, note: 'monotonic +1.0b sweep y=2.5..3.5b' }
+        ],
+        planar_y_forks_half_grid: {
+          collar_origin: [2, 6, 0],
+          primary: [
+            { plane: 'xy', pts: [[3, 7, 0], [5, 10, 0], [7, 13, 0]] },
+            { plane: 'xy', pts: [[3, 7, 1], [6, 9, 1], [9, 11, 1]] },
+            { plane: 'xy', pts: [[2, 7, 0], [0, 10, 0], [-2, 12, 0]] }
+          ],
+          secondary: [
+            { plane: 'zy', pts: [[5, 11, 0], [6, 14, -3]] },
+            { plane: 'zy', pts: [[6, 9, 1], [8, 11, 3]] },
+            { plane: 'xy', pts: [[7, 10, 1], [10, 12, 0]] },
+            { plane: 'zy', pts: [[0, 10, 0], [-1, 12, 2]] }
+          ]
+        },
         canopy_lobes: [
-          { offset: [2.1, 7.4, 0.2], radii: [3.7, 2.35, 3.2] },
-          { offset: [4.2, 6.5, 1.3], radii: [2.8, 1.80, 2.5] },
-          { offset: [-0.5, 6.6, -0.2], radii: [2.3, 1.70, 2.3] }
+          { offset: [2.5, 7.6, 0.2], radii: [3.6, 2.30, 3.1] },
+          { offset: [4.5, 6.6, 1.0], radii: [2.7, 1.75, 2.4] },
+          { offset: [-0.4, 6.6, 0.2], radii: [2.3, 1.65, 2.2] }
         ]
       },
       ancient: {
@@ -718,13 +770,21 @@ function buildCanonicalTreeSpec() {
         height_blocks: [11.2, 12.2],
         crown_width_blocks: [12.5, 14.0],
         trunk_base_width: 1.5,
+        trunk_taper_grid: '8px_buttressed_base_to_1x1_collar',
         flared_roots: 4,
+        primary_limbs: 5,
         canopy_lobes: 5
       },
       dead_snag: {
         name: 'Sun-Bleached Alabaster Dead Snag',
         height_blocks: [9.5, 10.5],
         crown_antler_span_blocks: [8.0, 9.5],
+        uses_same_planar_y_arch_forms: ['mature_form_a', 'mature_form_b', 'ancient'],
+        deadwood_modifiers: {
+          snapped_outer_secondary_tips: true,
+          lightning_split_crown_spire_half_blocks_above_leader: [3, 4],
+          all_around_alabaster_bark: true
+        },
         blocks: ['antcolonies:shepherds_tree_dead_wood', 'antcolonies:shepherds_tree_limb', 'antcolonies:shepherds_tree_root'],
         ground_scatter: { block: 'antcolonies:shepherds_tree_fallen_branch', count: [2, 4], radius_blocks: [1.5, 3.8] }
       },
@@ -875,7 +935,21 @@ function verifyAll() {
   // 5. Verify Canonical Spec JSON
   const specPath = path.join(ASSETS, 'trees', 'shepherds_tree_specs.json');
   if (!fs.existsSync(specPath)) errors.push(`Missing canonical spec: ${specPath}`);
-  else JSON.parse(fs.readFileSync(specPath, 'utf8'));
+  else {
+    const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
+    if (spec.rules?.trunk_and_limb_grid !== 'unified_16px_plus_8px') {
+      errors.push(`Unexpected trunk_and_limb_grid in canonical spec: ${spec.rules?.trunk_and_limb_grid}`);
+    }
+    if (spec.rules?.branch_architecture !== 'sculpted_planar_y_arches') {
+      errors.push(`Unexpected branch_architecture in canonical spec: ${spec.rules?.branch_architecture}`);
+    }
+    if (!spec.stages?.mature_form_a?.planar_y_forks_half_grid?.primary?.length) {
+      errors.push('Missing planar_y_forks_half_grid on mature_form_a');
+    }
+    if (!spec.stages?.mature_form_b?.planar_y_forks_half_grid?.primary?.length) {
+      errors.push('Missing planar_y_forks_half_grid on mature_form_b');
+    }
+  }
 
   if (errors.length > 0) {
     console.error(`VERIFY FAIL: ${errors.length} errors:\n - ` + errors.join('\n - '));
