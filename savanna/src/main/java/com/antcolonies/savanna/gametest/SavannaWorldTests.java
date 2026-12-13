@@ -2655,6 +2655,7 @@ public class SavannaWorldTests {
         int side = BiomeMaps.SIDE, qy = net.minecraft.core.QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y);
         long[] all = new long[6]; // river, floodplain, woodland, open woodland, dry savanna, high ground
         long[] edge = new long[2]; // at the savanna's two temperature edges: river and floodplain cells, land cells
+        long[] byDryness = new long[21]; // the dry savanna's cells by their dryness number, in steps of 0.05 (what the ground and the grass read)
         long wrongRivers = 0, lineSpots = 0, lineWet = 0, lineLow = 0, riverSpots = 0, riverWet = 0, besideSpots = 0, besideWet = 0;
         StringBuilder report = new StringBuilder();
         for (long seed : SEEDS) {
@@ -2679,6 +2680,9 @@ public class SavannaWorldTests {
                 here[kind]++;
                 var spot = new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, 0, z);
                 double humidity = sampler.humidity().compute(spot);
+                if (kind == 4) {
+                    byDryness[(int) (20 * com.antcolonies.savanna.worldgen.Drylands.dryness(humidity))]++;
+                }
                 // (well inside the savanna: at its two temperature edges the rivers come in whole and end a little way in,
                 // and at the sea's edge, where the sea keeps Minecraft's own weirdness, an ended river leaves its mouth)
                 double temperature = sampler.temperature().compute(spot);
@@ -2745,6 +2749,11 @@ public class SavannaWorldTests {
                 + " river or floodplain)%s", 100 * dry, 100 * woodland, 100.0 * all[3] / savanna, 100 * waters, 100.0 * all[5] / savanna,
                 wrongRivers, 100.0 * (edge[0] + edge[1]) / savanna, 100.0 * edge[0] / Math.max(1, edge[0] + edge[1]), report);
         SavannaMod.LOGGER.info("[biome maps] the drylands: {}", line);
+        StringBuilder steps = new StringBuilder();
+        for (int k = 0; k < byDryness.length; k++) {
+            steps.append(byDryness[k] == 0 ? "" : String.format(" %.2f: %.1f%%", k / 20.0, 100.0 * byDryness[k] / all[4]));
+        }
+        SavannaMod.LOGGER.info("[biome maps] the dry savanna by its dryness number, from:{}", steps);
         helper.assertTrue(dry >= DRY_SHARE[0] && dry <= DRY_SHARE[1], "the dry savanna's share is outside its band: " + line);
         helper.assertTrue(woodland >= WOODLAND_SHARE[0] && woodland <= WOODLAND_SHARE[1], "the woodland's share is outside its band: " + line);
         helper.assertTrue(waters >= WATERS_SHARE[0] && waters <= WATERS_SHARE[1], "the rivers' share is outside its band: " + line);

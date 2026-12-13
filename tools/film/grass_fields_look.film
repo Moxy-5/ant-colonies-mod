@@ -1,0 +1,57 @@
+# The dry savanna's grass fields and trails (docs/plans/dry-savanna.md, "The grass fields and the trails", 2026-12-13)
+# in the real game, and what they cost to draw: the same five cameras over the bare dry ground, then over the ground with
+# its fields, laid by new land's own two rules on the flat world (/antcolonies land bare|dry 12, the whole 12 chunks in
+# view). The frame times are in run-film/screenshots/frames.txt; the fields' cost is grass_fields_grown less
+# grass_fields_bare. (A flat world is plains, so the dry savanna's haze is not in these pictures.)
+# The cameras: four at a player's eye, looking each way from a spot cleared of grass (so no blade stands in the lens),
+# and one 24 blocks up; nothing else is near.
+#   ./gradlew runFilm -PfilmScene=tools/film/grass_fields_look.film   pictures in run-film/screenshots/grass_fields_*/
+scene grass_fields_lay
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 12
+lens 70
+camera 1200 -36 0 0 30
+wait 200
+cmd execute positioned 1200 -60 0 run antcolonies land bare 12
+wait 400
+scene grass_fields_bare
+camera 1200 -58.4 0 0 5
+wait 300
+shot south
+camera 1200 -58.4 0 90 5
+wait 300
+shot west
+camera 1200 -58.4 0 180 5
+wait 300
+shot north
+camera 1200 -58.4 0 270 5
+wait 300
+shot east
+camera 1200 -36 0 0 30
+wait 300
+shot above
+scene grass_fields_grow
+camera 1200 -36 0 0 30
+cmd execute positioned 1200 -60 0 run antcolonies land dry 12
+wait 100
+cmd fill 1198 -60 -2 1202 -58 2 minecraft:air
+wait 400
+scene grass_fields_grown
+camera 1200 -58.4 0 0 5
+wait 300
+shot south
+camera 1200 -58.4 0 90 5
+wait 300
+shot west
+camera 1200 -58.4 0 180 5
+wait 300
+shot north
+camera 1200 -58.4 0 270 5
+wait 300
+shot east
+camera 1200 -36 0 0 30
+wait 300
+shot above

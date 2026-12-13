@@ -590,6 +590,59 @@ The user walked it ("you did a really good job") and asked for three changes; th
 - **Test:** `theDrySavannaGrowsOnlyItsOwnGrass` (`ground`) reads the three biomes' plant lists as the world's makers
   see them.
 
+### The grass fields and the trails (2026-12-13, branch `claude/drylands-grass-fields`)
+
+The user, on Neon's new set: "I dont really know how to spawn in the grass properly to look like a proper field with
+pathways I think it loooks so pretty though"; on the two steps below: "Yes, steps 1 and 2". They replace the patches of
+the section above.
+
+**Step 1, Neon's grass and ground** (`docs/handoff/drylands_redesign.md`, approved by the user on `neon/studio`): the
+turf, the three earths, the twelve ragged edges and the dry grass (4 short sprites, 3 tall, at three stages, on Neon's
+star of four planes) are written by `node tools/drylands_redesign_export.js game` (`verify` checks them) and are Neon's
+byte for byte. Our own makers no longer paint them: `tools/drylands_game.py` writes the models, states, loot and the
+biomes' colours, `tools/dry_grass_art.py` the grass's loot and the woodland's patches. The same tufts stand in every
+savanna (one block). The biome's colours follow (my picks: leaves and Minecraft's own plants tinted the turf's hue; the
+fog is Neon's).
+
+**Step 2, the layout** (`worldgen/GrassFields`, laid by `worldgen/GrassFieldsFeature`, the dry savanna only): one rule a
+block column from the seed, the place and the dryness, as the ground's, so nothing breaks at a chunk's edge.
+- **Trails** are drawn as Minecraft draws rivers: the line where a slow noise crosses its middle. Main trails about 3
+  blocks wide, a fifth of their length worn down to ochre earth along the middle; side trails about 1.7. They wind, meet
+  and lead on; one that would only run round a ring under about 22 blocks is left out. 9% of the land is trail, a spot
+  is 7 blocks from one on average, and a 256-block square can be crossed on trails alone in 29 of 30.
+- **Fields:** between them the grass stands shoulder to shoulder in big patches with soft edges. A slower noise makes one
+  stretch a sea of grass and the next thin, open land; thorn country (the red openings) is thinner. By the rule 72% of
+  the turf has grass (20 to 92% by place).
+- **Tall grass** in pockets deep inside a patch, never beside a trail, so the way ahead stays open.
+- **Green tufts in patches of their own**, about 6 green and 14 drying a chunk in real new land (3 and 6 before, as
+  single dots: what the grazers live on, the open question below), and more under big trees (my addition: real grass stays green longest in their shade).
+- **At the dry savanna's edge** the fields start thin and are full from dryness 0.70; 92% of the dry savanna is past it
+  (measured on the four map seeds, `theDrySavannaIsTheBiggerHalfAndItsRiversEnd` logs it).
+
+**Checked:** `GrassFieldsTest` counts the rule and draws it (`references/drylands/fields_map.png`); `DryGroundTests`
+(`ground`) holds new land to it; `worldgen` passes. Real new land read back from the saved world (seed 8675309, from
+-1500, 0 east, the same 1 km before and after): 69 tufts a chunk (29% of the turf) before, 146 (62%) now; fields and
+trails as on the map. New land is made as fast: the same flight twice without the fields and twice with them, 5.2 ms a
+tick against 4.9 and 5.2, no stalls.
+`/antcolonies land dry <chunks>` lays the ground and the fields round you on any grass (`land bare`: the ground alone),
+to look without a new world.
+
+**Not checked:** the real game's look and what the grass costs to draw: about 1,300 faces a chunk where about 540 stood
+(by the sums). `tools/film/grass_fields_look.film` films both and waits for the user's word (the no-films rule).
+
+**A correction:** the trails do not stop a grass fire. Told the user 38% of the grass burned from one spark; measured
+properly it is 82% (a fire jumps a gap of two blocks). Grass that burns does not grow back today; a burnt field coming
+back green and drawing the grazers is an idea for later.
+
+**For Astra (Termites 2.0), the grass counted:** a dry savanna chunk holds about 125 dry tufts (short 4 pieces, tall 8)
+where 61 stood, so twice the food an area; the woodland as before. The food numbers are left alone (my pick): near and far colonies were
+already full at the old amounts (round 5, R5-73), so more grass changes little for them and less would hurt the woodland. One rule
+places all of it (no second grass pass in the dry savanna), with no straight rows; the trails are laid by the land, so a
+termite trail and a game trail are still two things.
+
+**Offered, not approved (step 3):** trails that lead to the pans, and a bare ring with greener grass round a termite mound
+(both real).
+
 **Open, the user's call (the game balancer's find):** the grazers (buffalo, the tortoise, locusts; the impala also
 bite bare turf) eat only fresh grass: Minecraft's, and the savanna's tufts while green or drying ("dry ones are the
 termites'", `Grazing.edible`). With Minecraft's grass gone and the tufts nearly all gold they find almost nothing to
