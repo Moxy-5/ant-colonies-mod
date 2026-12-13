@@ -29,7 +29,7 @@
 - **GeckoLib 4 Physical Core Model (`MODEL_SCALE = 1.0`, `~8.0 b` tall, scalable `0.65×–1.25×` per devil; render with `RenderType.entityTranslucent` + biome RGB tint!):**
   - `assets/antcolonies/geo/entity/dust_devil.geo.json` — **15 bones** (`root`, `inner_0..6`, `outer_0..6`): 2 nested, counter-spinning tapered 8-sided translucent dust-sheath shells giving real 3D physical mass & sunlit-vs-shadow depth from afar.
   - `assets/antcolonies/textures/entity/dust_devil_sheath.png` (`32×32` RGBA grayscale swirling wind bands — multiply by biome RGB tint!).
-  - `assets/antcolonies/animations/entity/dust_devil.animation.json` — `spin_up` (`1.5 s`), `swirl_loop` (`2.0 s` seamless counter-spin + S-bend spine sway), `collapse` (`1.5 s`).
+  - `assets/antcolonies/animations/entity/dust_devil.animation.json` — **`spin_up` (`4.0 s` / 80 ticks, bottom-up tier-by-tier rising build animation w/ timeline markers `0.05: eddy_start;`, `1.40: funnel_rise;`, `3.85: full_power;`)**, `swirl_loop` (`2.0 s` seamless counter-spin + S-bend spine sway), and **`collapse` (`2.2 s` realistic base-first suction cutoff while upper crown disperses)**.
 - **First-Person Screen Dust Buildup Overlay (`textures/misc/dust_devil_overlay.png`):**
   - `256×256` RGBA crisp pixel-art ragged dust border vignette (grayscale/white — tint dynamically by biome RGB!).
 - **Custom `16×16` Pixel-Art Particle Sheets (`textures/particle/` + `particles/`):**
@@ -51,7 +51,12 @@
 - **Interaction:** Right-clicking (`interact()`) works even while rolling — freezes horizontal drift, settles upright, locks into `unbundle` (20 ticks), fires loot drop at tick `11` (`loot_pop`), and discards cleanly at tick `19`.
 
 ### 3. Physical `DustDevilEntity` (Real Wind + `LilySway` Plant/Tree Sway + Screen Dust Buildup)
-- **Spawning & Caps:** Sunny midday (`dayTime 4000–10000`, clear sky) on open `deadwood_flats` hardpan (`18–52 b` away); hard cap `1–2` per player area, `12–22 s` life (`spin_up 1.5s → swirl_loop → collapse 1.5s`), `shouldBeSaved() = false`.
+- **Spawning, Progressive Build-Up & Caps:** Sunny midday (`dayTime 4000–10000`, clear sky) on open `deadwood_flats` hardpan (`18–52 b` away); hard cap `1–2` per player area, `16–24 s` life, `shouldBeSaved() = false`.
+  - **Realistic 4-Stage Build-Up While Moving (`buildProg = smoothstep(0, 4.0s, age)`):**
+    1. **Ground Eddy (`0.0–1.4 s`, `eddy_start;`):** Starts as a low, restless swirling dust ring (`~0.8–1.5 b`) cruising slowly across the hot hardpan with gentle wind (`~14%` strength — light grass rustle only).
+    2. **Rising Column (`1.4–4.0 s`, `funnel_rise;`):** `spin_up` unspools the 7 vertical tiers upward from the ground one-by-one while it moves, accelerating spin, swelling particle height & density, and ramping wind radius (`3.4 b → 9.0 b`).
+    3. **Full Maturity Surge (`4.0 s+`, `full_power;` → `swirl_loop`):** Non-linear wind surge **`windPower = fadeEnv * (0.12 + 1.13 * buildProg^2.2)`** — once it reaches full strength, it pushes plants, outer tree leaves, and tumbleweeds **dramatically harder** (`1.25×` peak whip, full `9.0 b` plant sway radius, leaf/chaff tear-off & tumbleweed slingshot!).
+    4. **Base-First Collapse (`last 2.2 s`, `collapse`):** Lower suction cuts out first as the upper dust crown drifts apart and wind falls back to `0`.
 - **Biome Tints (RGB `0..1`):**
   - `deadwood_flats`: Core `[0.80, 0.66, 0.47]`, Base Skirt `[0.64, 0.48, 0.31]`, Crown/Haze `[0.92, 0.84, 0.70]`
   - `red_thornveld`: Core `[0.74, 0.39, 0.24]`, Base Skirt `[0.56, 0.26, 0.15]`, Crown/Haze `[0.88, 0.59, 0.42]`

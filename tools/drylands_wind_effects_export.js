@@ -649,8 +649,8 @@ function buildDustDevilGeo() {
 
 function buildDustDevilAnims() {
   const swirlBones = {};
-  const upBones = { root: { scale: { '0.0': [0.25, 0.12, 0.25], '0.75': [0.85, 0.72, 0.85], '1.5': [1, 1, 1] } } };
-  const downBones = { root: { scale: { '0.0': [1, 1, 1], '0.9': [0.65, 0.70, 0.65], '1.5': [0.15, 0.08, 0.15] } } };
+  const upBones = {};
+  const downBones = {};
 
   for (let ti = 0; ti < 7; ti++) {
     const t = ti / 6;
@@ -663,18 +663,53 @@ function buildDustDevilAnims() {
       rotation: { '0.0': [0, 0, 0], '1.0': [0, -180, 0], '2.0': [0, -360, 0] },
       position: { '0.0': [sway * 0.9, 0, 0], '0.5': [0, 0, sway * 0.9], '1.0': [-sway * 0.9, 0, 0], '1.5': [0, 0, -sway * 0.9], '2.0': [sway * 0.9, 0, 0] }
     };
-    upBones[`inner_${ti}`] = { rotation: { '0.0': [0, 0, 0], '1.5': [0, 540, 0] } };
-    upBones[`outer_${ti}`] = { rotation: { '0.0': [0, 0, 0], '1.5': [0, -270, 0] } };
-    downBones[`inner_${ti}`] = { rotation: { '0.0': [0, 0, 0], '1.5': [0, 360, 0] } };
-    downBones[`outer_${ti}`] = { rotation: { '0.0': [0, 0, 0], '1.5': [0, -180, 0] } };
+
+    // Progressive 4.0s bottom-up tier-by-tier rising build-up (0..1.4s ground eddy -> 1.4..4.0s rising column -> full power!)
+    const tStart = round3(t * 2.55);
+    const tMid = round3(Math.min(3.85, tStart + 0.72));
+    const tFull = round3(Math.min(4.0, tStart + 1.45));
+    const dropY = round3(-ti * 14.0);
+    const midY = round3(dropY * 0.35);
+    upBones[`inner_${ti}`] = {
+      scale: { '0.0': [0.22, 0.01, 0.22], [String(tStart)]: [0.28, 0.02, 0.28], [String(tMid)]: [0.76, 0.70, 0.76], [String(tFull)]: [1, 1, 1], '4.0': [1, 1, 1] },
+      position: { '0.0': [0, dropY, 0], [String(tStart)]: [0, dropY, 0], [String(tMid)]: [round3(sway * 0.4), midY, 0], [String(tFull)]: [sway, 0, 0], '4.0': [sway, 0, 0] },
+      rotation: { '0.0': [0, 0, 0], '1.4': [0, 270, 0], '2.8': [0, 720, 0], '4.0': [0, 1260, 0] }
+    };
+    upBones[`outer_${ti}`] = {
+      scale: { '0.0': [0.25, 0.01, 0.25], [String(tStart)]: [0.30, 0.02, 0.30], [String(tMid)]: [0.80, 0.72, 0.80], [String(tFull)]: [1, 1, 1], '4.0': [1, 1, 1] },
+      position: { '0.0': [0, dropY, 0], [String(tStart)]: [0, dropY, 0], [String(tMid)]: [round3(sway * 0.35), midY, 0], [String(tFull)]: [round3(sway * 0.9), 0, 0], '4.0': [round3(sway * 0.9), 0, 0] },
+      rotation: { '0.0': [0, 0, 0], '1.4': [0, -140, 0], '2.8': [0, -360, 0], '4.0': [0, -640, 0] }
+    };
+
+    // Base-first realistic collapse (2.2s): lower suction cuts out while upper crown drifts & expands slightly
+    const cCut = round3(0.45 + t * 1.15);
+    const cEnd = round3(Math.min(2.2, cCut + 0.75));
+    downBones[`inner_${ti}`] = {
+      scale: { '0.0': [1, 1, 1], [String(cCut)]: [0.75, 0.80, 0.75], [String(cEnd)]: [0.12, 0.05, 0.12], '2.2': [0.05, 0.02, 0.05] },
+      position: { '0.0': [sway, 0, 0], '2.2': [round3(sway * 1.3), round3(ti * 2.5), 0] },
+      rotation: { '0.0': [0, 0, 0], '2.2': [0, 420, 0] }
+    };
+    downBones[`outer_${ti}`] = {
+      scale: { '0.0': [1, 1, 1], [String(cCut)]: [0.88, 0.82, 0.88], [String(cEnd)]: [0.15, 0.06, 0.15], '2.2': [0.05, 0.02, 0.05] },
+      position: { '0.0': [round3(sway * 0.9), 0, 0], '2.2': [round3(sway * 1.4), round3(ti * 3.0), 0] },
+      rotation: { '0.0': [0, 0, 0], '2.2': [0, -210, 0] }
+    };
   }
 
   return {
     format_version: '1.8.0',
     animations: {
-      spin_up:    { animation_length: 1.5, bones: upBones },
+      spin_up: {
+        animation_length: 4.0,
+        bones: upBones,
+        timeline: {
+          '0.05': 'eddy_start;',
+          '1.40': 'funnel_rise;',
+          '3.85': 'full_power;'
+        }
+      },
       swirl_loop: { loop: true, animation_length: 2.0, bones: swirlBones },
-      collapse:   { animation_length: 1.5, loop: 'hold_on_last_frame', bones: downBones }
+      collapse:   { animation_length: 2.2, loop: 'hold_on_last_frame', bones: downBones }
     }
   };
 }
