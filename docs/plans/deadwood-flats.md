@@ -1,0 +1,137 @@
+# The deadwood flats (planned 2026-12-13; nothing built yet)
+
+The user, 2026-12-13: "lets plan out adding the deadwood flats lookover neons notes and tell me how we should go about
+this". The second of Neon's four dryland biomes.
+
+**Read with:** Neon's card `docs/handoff/deadwood_flats_biome.md` and four-biome plan `docs/plans/drylands-four-biomes.md`
+(both on `neon/studio`), our `docs/plans/dry-savanna.md` (how the dry savanna, its ground, grass and boulders were made).
+**Pictures:** `references/deadwood_flats/` (Neon's two approved studio pages, saved here because they are the only record
+of the dead trees' shapes; `intro_from_above.png`, `deep_flats.png` taken from them) and
+`references/drylands/deadwood_flats_map.png` (where the flats would lie, below).
+
+## What it is
+
+Wide bare buff ground, pale cracked clay, white dead trees, sunken boulders, buffalo bones. Gold grass breaks up into
+islands and stops over 40 blocks; past that almost nothing grows. The stark opposite of the gold plains round it.
+
+**The real place** (Savuti, Botswana; two web searches 2026-12-13, not checked against papers): a river channel dried up,
+camel thorns grew in its bed, the water came back in 1957 and drowned them, and it dried again. The dead trees still
+standing there trace the old river.
+
+## Neon's pack against what we have
+
+| Neon's card | State |
+|---|---|
+| `savanna_stone`, its slab, cobbles, the three boulders | In the game since `claude/woodland-grass-and-boulders`, with our own `savanna_boulder` block in place of `savanna_stone_shell` (which cannot make the approved shapes; **not taken**) |
+| Four grounds, three dried-pan grounds, eight ragged edges | Pictures and models ready. Missing: soil ramps (the colonies' carved slopes), the soil tags, the edges wired into `GroundEdgeModel` |
+| Dead trees (sentinel, broken stag, fallen trunk) | **Only drawn in the studio page.** The pack holds the bark pictures and one whole block; no limb model, no list of shapes |
+| Stumps, bark curls, skull, rib cage, scattered bones, dust drift, clipped grass | Models ready (a skeleton is about 600 faces: fine while rare) |
+| 40-block fade | A rule in the page (`neon_intro_and_trees.html`): taken as it is |
+| Dust devils | Words only, ours to make |
+
+The pack's newest page scatters single squares of dust over the hardpan and reads as a checkerboard; the first page's
+soft patches are the ones to copy (my pick).
+
+## Where it goes (measured on the four map seeds, offline)
+
+**The rule: the driest heart of the dry savanna,** humidity under -0.32 (the dry savanna is under 0.02), kept off the
+savanna's own outer edges and its coast.
+
+| Humidity under | Share of the dry savanna | Typical flat across | Walk from gold grass, middle value |
+|---|---|---|---|
+| -0.28 | 18.6% | 697 | 269 |
+| **-0.32 (my pick)** | **14.0%** (Neon asks 12 to 15) | **698** | **365** |
+| -0.35 | 11.1% | 656 | 507 |
+
+At -0.32: about 30 flats over 150 blocks across on a 16,384-block map, 63% of their ground more than 48 blocks inside, and
+92% of their border on gold grass (the rest coast and the savanna's edge).
+
+**Tried and worse:** by flatness (the mod's own flattening has squeezed that noise to almost nothing, and the flats come
+out over 1,000 blocks apart); along the old rivers only (strips, 4% of them deep enough to feel open); a noise of our own
+(Minecraft's biome table cannot read one).
+
+**A gift from the rivers we ended:** 56 of the 60 flats over 300 blocks across are crossed by the line of a river that
+`Drylands.RiversEnd` took away. `Drylands.rawWeirdness` still knows where it ran. So the dead trees stand thickest along it
+(my addition), as at Savuti, and a player can follow a dead river.
+
+**Forty blocks, measured in blocks.** The humidity changes 5 times faster in some places than others, so a band cut from
+humidity alone would be 20 blocks wide here and 110 there. The rule instead works out the distance to the border
+(humidity left over, divided by how steeply it changes), with Neon's wobble on top. It holds in a Large Biomes world too.
+
+## What must change, seen from both sides
+
+1. **Leadwood is not termite food (the user's call, asked 2026-12-13).** Neon's card calls the fallen trunks "termite
+   jackpots", and our own dry-savanna plan did too. Real leadwood is termite and borer resistant; that is why a dead one
+   stands about 80 years. My pick: termites leave leadwood alone, and **dead camel thorns stand among them** (the trees
+   that really drowned at Savuti; already in the game, and already termite food). The jackpot stays, in the right tree.
+2. **Few dead trees in the open, groves along the old rivers.** Neon's scene has three standing trees in about 2½ chunks.
+   Over a whole flat that is over a thousand trees, no longer open, and heavy to draw (an acacia's limbs are stored block
+   by block). My pick: groves of 3 to 7 along the old river lines, lone ones far apart between. Counts set by measuring.
+3. **No termite mounds in the deep flats.** Today's rule would put about 40 on a typical flat, on ground with about 5 to 15
+   tufts a chunk where the plains have 125: they would starve. Real mounds want ground that drains. My pick: the mounds'
+   chance fades to nothing over the same 40 blocks, so colonies ring the flats and raid the wood at the rim.
+   **Astra owns the mounds' future** (Termites 2.0): one line in `MoundPlaces.holds`, told to Astra in the handoff.
+4. **Most pans dry, a few wet.** The dry savanna's water is its pans, about one to 192 by 192 blocks, so about 10 on a
+   typical flat, each bringing buffalo, warthogs and impala. My pick: the same places, but three in four are Neon's dried
+   pans (tracks, bones) and one keeps its water, so the living gather at two or three pools in the middle of nothing.
+5. **Nothing green by accident.** 18 things are laid in "every savanna" and would land here: living acacias and baobabs,
+   seedlings after rain, raisin bushes, lilies, woodland flowers, umbrella thorn branches, warthog families, spiders.
+   Each is sorted once in step 1.
+
+## The steps (each one small, seen and tested before the next)
+
+**Step 1, the land and its edge.**
+- The biome `antcolonies:deadwood_flats` (Neon's sky and haze), in the savanna tags; `/locate biome` finds it.
+- The one number "how many blocks inside the flats" in `Drylands`; everything below reads it and nothing else.
+- Neon's four grounds and their ragged edges; the gold grass thinning over the 40 blocks; clipped tufts as a look of our
+  own grass block, not a new plant; living trees, bushes and flowers kept off; mounds fading out.
+- `/antcolonies land flats <chunks>` lays it round you, so you need no new world to look.
+- Looks for: is it open enough, is the fade right, does the buff sit well beside the gold.
+
+**Step 2, the dead trees.** Leadwood sentinels, broken stags and fallen trunks, the page's shapes matched cube for cube and
+then varied (lean, height, broken limbs), drawn by the acacias' limb code; stumps and bark curls at their feet; dead camel
+thorns among them; groves along the old rivers. A leadwood never falls by itself; cut at the foot, it falls as our trees
+do (my pick, if the tree book takes a tree that never ages; checked first). The shepherd's tree uses the same code after.
+
+**Step 3, dried pans and bones.** Three pans in four dried, with baked hoof and paw prints; whole buffalo skeletons (rib
+cage, hips, skull) by some of them, loose bones rarely elsewhere; the one-in-four wet pan kept for the herds.
+
+**Step 4, the dust.** Drifts on the sheltered side of boulders and fallen trunks (soft: walked through, so no animal's or
+ant's route has to know them, my pick); more boulders than on the plains; the midday dust devils, drawn on the player's
+side only, nothing for the server to work out.
+
+**Step 5, the check.** New land's speed against the plains (`tools/flight.sh`), a count of what really stands on real new
+land (trees, bones, pans, tufts a chunk), animals at the wet pans, colonies at the rim fed, the matching test categories.
+Films wait for the user's word.
+
+**Tests by step** (6 servers, never a full run unasked): 1 `ground`, `worldgen`, `mound`, the four map seeds; 2 `trees`,
+`termitefood`; 3 `land`, `ground`; 4 `ground`.
+
+## For the code (where each part goes)
+
+- `SavannaRegion.addLands`: one more cut of the dry savanna's slice by humidity, and its temperature edges 0.04 inside the
+  warm band; coast slice left out. Ten biome tags (`DrylandsTest` holds them), `land_check` fingerprints regenerated (only
+  biome names may move), `ANTCOLONIES_TESTS` `worldgen`.
+- `Drylands.flats(sampler, x, z)`: signed blocks from the border, `(H - h) / slope` with a floor on the slope, read at a
+  chunk's corners and slid between them, as the dryness is. `BigSavanna` gate as everywhere.
+- `DryGround.Kind` gains dust, hardpan, cracked, grit by Neon's thresholds; `GrassFields.plant` thins by the number and
+  runs in both biomes (its feature is gated on `dry_savanna` today).
+- `GroundEdgeModel` packs each side's rank in 2 bits (3 grounds at most): turf, ochre, stony, dust, hardpan need 3 (20 bits
+  for the sides, 12 for the corners, still one int).
+- Every new ground in `minecraft:dirt` with a `SoilRamps` entry; the two track blocks carve into the pan clay's ramp.
+- `TreeLands.mayStand` and `TreeLands.woodland` refuse the flats (the second still calls the whole dry savanna woodland:
+  left as it is, its own step in the dry-savanna plan).
+- `PanSites`: a `wet` beside `site`; `ImpalaHerds`, `WarthogFamilyFeature` and the buffalo's and lions' pans ask `wet`.
+- Built in its own copy: `C:\Ant Mod` holds Astra's unsaved termite worker files.
+
+## Unsure, said plainly
+
+- What a grove costs to draw: measured in step 2 before its count is fixed.
+- Whether the buff ground looks right in the game's light: seen in step 1.
+- About 40 mounds and 10 pans a flat are sums from their spacing, not counts.
+- Small pockets (2 to 3% of the flats' ground) are too small for the fade and will read as dusty clearings.
+
+## Later, offered only
+
+Vultures on the dead trees; eagles perching on broken stags; elephants coming to the wet pans. Kopjes stay parked (the
+user's and Neon's decision).

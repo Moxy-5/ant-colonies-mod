@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drylands Biome #2 — Deadwood Flats &amp; 40-Block Intro Transition (v2)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .btn-pill { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease; }
+    .btn-pill:active { transform: scale(0.98); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-base sm:text-lg font-semibold tracking-tight">Drylands Biome #2 — Deadwood Flats + 40-Block Intro Zone (v2)</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Fixed all-around weathered bark &amp; 6-connected deadwood limbs (zero holes!), rotated organic hardpan, and a full <strong>76×34 transect</strong> showing the gradual <strong>40-block intro</strong> from Golden Grass Plains → Deadwood &amp; Boulder Flats.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span id="badge-mode" class="px-2.5 py-1 rounded-full font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">A · Sun-Baked Buff Hardpan</span>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+      <!-- 3D Viewport -->
+      <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] bg-[var(--content)] text-xs">
+          <div class="flex flex-wrap items-center gap-1.5" id="cam-buttons">
+            <button data-cam="intro_walk" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">40b Intro Walk</button>
+            <button data-cam="transect" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">40b Aerial Strip</button>
+            <button data-cam="vista" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Deep Flats Vista</button>
+            <button data-cam="lab" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Deadwood Lab</button>
+          </div>
+          <div class="flex items-center gap-3 text-[var(--muted-foreground)]">
+            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="chk-markers" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>0–40b Stakes</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="chk-props" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Scale Steve</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="relative w-full" style="aspect-ratio: 16 / 10; min-height: 360px;">
+          <canvas id="glcanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div id="hud-overlay" class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums backdrop-blur-sm" style="background: rgba(24,18,13,0.66); color: #f8eed8;">
+            Loading transect...
+          </div>
+          <div class="pointer-events-none absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md text-xs backdrop-blur-sm" style="background: rgba(24,18,13,0.56); color: #efe3c8;">
+            Drag: Orbit · Right/Shift-Drag: Pan · Wheel: Zoom · WASD: Walk
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Rail -->
+      <div class="lg:col-span-4 space-y-3">
+        <!-- 40-Block Intro Choreography Breakdown -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">40-Block Intro Choreography</h2>
+            <span class="text-xs font-mono text-[var(--muted-foreground)]">0b → 40b</span>
+          </div>
+          <div class="space-y-1.5 text-xs">
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="font-semibold flex justify-between"><span>0–12b · Thinning Sea</span><span class="font-mono text-[var(--muted-foreground)]">68% → 42% grass</span></div>
+              <div class="text-[var(--muted-foreground)]">Tall plumes fade; dust fingers creep between golden turf; first surface cobbles appear.</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="font-semibold flex justify-between"><span>12–26b · Dusty Margin</span><span class="font-mono text-[var(--muted-foreground)]">38% → 12% grass</span></div>
+              <div class="text-[var(--muted-foreground)]">Turf breaks into ragged islands over warm dust &amp; hardpan; first fallen log &amp; medium boulders.</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="font-semibold flex justify-between"><span>26–40b · Baking Flats</span><span class="font-mono text-[var(--muted-foreground)]">10% → 2% tufts</span></div>
+              <div class="text-[var(--muted-foreground)]">Cracked clay basins open up; clipped tufts hug stone roots; full Leadwood sentinels rise ahead.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. Ground Palette -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">1. Flats Ground Palette</h2>
+          <div class="grid grid-cols-1 gap-1.5 text-xs" id="ground-buttons">
+            <button data-ground="buff" class="btn-pill text-left px-2.5 py-2 rounded-lg border border-[var(--border)]">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold">A · Sun-Baked Buff Hardpan (Hero)</span>
+                <span class="flex gap-1"><span class="w-3 h-3 rounded-sm inline-block border border-black/20" style="background:#C6A77A"></span><span class="w-3 h-3 rounded-sm inline-block border border-black/20" style="background:#B48A58"></span><span class="w-3 h-3 rounded-sm inline-block border border-black/20" style="background:#BFA98B"></span></span>
+              </div>
+            </button>
+            <button data-ground="etosha" class="btn-pill text-left px-2.5 py-2 rounded-lg border border-[var(--border)]">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold">B · Etosha Pale Alkali Pan</span>
+                <span class="flex gap-1"><span class="w-3 h-3 rounded-sm inline-block border border-black/20" style="background:#D4BE98"></span><span class="w-3 h-3 rounded-sm inline-block border border-black/20" style="background:#C1A074"></span><span class="w-3 h-3 rounded-sm inline-block border border-black/20" style="background:#C9B9A0"></span></span>
+              </div>
+            </button>
+            <button data-ground="dust" class="btn-pill text-left px-2.5 py-2 rounded-lg border border-[var(--border)]">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold">C · Warm Ochre Dust Flats</span>
+                <span class="flex gap-1"><span class="w-3 h-3 rounded-sm inline-block border border-black/20" style="background:#BE8E60"></span><span class="w-3 h-3 rounded-sm inline-block border border-black/20" style="background:#A76E48"></span><span class="w-3 h-3 rounded-sm inline-block border border-black/20" style="background:#B8997B"></span></span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Deadwood Bark + Density -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2.5">
+          <div class="space-y-1.5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">2. Bleached Deadwood Bark</h2>
+            <div class="grid grid-cols-3 gap-1.5 text-xs" id="bark-buttons">
+              <button data-bark="bone" class="btn-pill px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium text-center">Bone-Silver</button>
+              <button data-bark="char" class="btn-pill px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium text-center">Ash-Silver</button>
+              <button data-bark="tawny" class="btn-pill px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium text-center">Driftwood</button>
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-1.5 border-t border-[var(--border)]">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">3. Deep Flats Density</h2>
+            <div class="grid grid-cols-3 gap-1.5 text-xs" id="density-buttons">
+              <button data-density="stark" class="btn-pill px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium text-center">Stark</button>
+              <button data-density="balanced" class="btn-pill px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium text-center">Balanced</button>
+              <button data-density="graveyard" class="btn-pill px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium text-center">Graveyard</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)] text-xs">
+            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="chk-tufts" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Sparse Root Tufts</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="chk-cracks" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Soft Cracked Clay</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Texture Swatch Strip -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">16×16 Biome Blocks &amp; Materials (All-Around Bark, Zero Holes!)</h2>
+        <div id="palette-hexes" class="text-xs font-mono text-[var(--muted-foreground)]"></div>
+      </div>
+      <div id="swatch-strip" class="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-9 gap-2 text-xs"></div>
+    </div>
+  </div>
+
+<script>
+// =============================================================================
+// 1. APPROVED GOLDEN PLAINS + DEADWOOD FLATS PALETTES
+// =============================================================================
+const LUM_GRASS_TOP = [
+  1.006,1.299,0.995,0.909,0.909,0.972,0.864,0.950,1.074,1.019,0.938,0.916,0.932,1.132,0.761,0.956,
+  1.011,0.950,1.085,1.024,1.040,0.869,1.040,0.882,0.864,1.148,1.126,0.995,1.299,0.950,0.916,0.943,
+  1.108,0.956,0.847,0.898,0.932,0.922,0.977,0.977,1.006,1.080,1.141,1.175,0.916,0.808,0.869,1.235,
+  0.801,0.904,0.938,1.024,0.984,1.040,0.847,0.990,0.864,0.887,0.956,1.024,0.972,0.943,1.132,0.847,
+  1.098,0.887,1.175,0.887,1.166,1.182,0.922,1.166,1.258,0.795,0.869,1.132,1.160,0.853,0.922,0.956,
+  1.040,1.029,0.813,1.126,0.875,1.019,1.011,1.051,0.916,1.011,0.922,0.887,0.813,0.922,0.964,1.006,
+  0.853,1.058,1.119,0.977,0.990,0.887,0.938,0.864,0.898,0.916,1.227,1.166,0.984,1.132,1.024,0.972,
+  0.972,0.916,1.064,0.943,0.977,0.842,1.114,0.898,1.024,1.175,0.916,0.875,0.972,1.085,0.864,1.148,
+  1.132,1.051,1.235,1.154,1.166,0.875,1.175,1.058,1.217,1.154,0.882,0.990,0.904,0.995,1.074,0.853,
+  1.024,0.882,1.240,0.956,0.950,1.029,1.154,0.869,0.916,0.984,0.990,1.148,0.964,1.217,0.972,0.875,
+  1.051,1.074,1.024,1.119,0.882,1.235,0.964,0.995,1.284,0.819,1.132,0.887,0.972,0.922,1.024,0.972,
+  0.898,1.175,0.909,1.108,1.024,0.898,0.990,0.932,1.024,0.990,0.950,0.835,1.217,0.864,0.847,0.938,
+  1.258,1.024,0.875,0.938,1.040,0.984,0.904,0.829,0.938,0.984,0.938,0.847,1.080,1.119,0.819,1.024,
+  0.875,1.141,0.801,0.990,0.847,1.040,0.875,1.299,1.092,0.995,1.141,1.051,1.085,0.922,1.141,1.182,
+  1.108,1.092,1.284,0.835,1.217,1.160,1.006,0.995,0.853,1.011,1.011,0.916,1.148,1.064,0.943,0.819,
+  0.904,1.019,0.922,0.932,1.114,1.029,1.006,0.995,0.964,1.280,0.842,1.148,0.898,0.977,0.922,1.074,
+];
+const LUM_SOIL = [
+  0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+  0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+  1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+  0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+  0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+  1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+  0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+  1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+  0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+  0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+  0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+  0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+  1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+  1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+  0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+  1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900,
+];
+
+const GROUND_PALETTES = {
+  buff: {
+    name: "A · Sun-Baked Buff Hardpan",
+    flat: "#C6A77A", cracked: "#BE9F73", crackLine: "#9E8059",
+    dust: "#B48A58", grit: "#B09673", boulder: "#BFA98B", boulderDark: "#9A8469",
+    skyTop: [0.40, 0.67, 0.96], skyHoriz: [0.95, 0.89, 0.77], fog: [0.94, 0.88, 0.76],
+  },
+  etosha: {
+    name: "B · Etosha Pale Alkali Pan",
+    flat: "#D4BE98", cracked: "#CCB58D", crackLine: "#AC936E",
+    dust: "#C1A074", grit: "#C0AE91", boulder: "#C9B9A0", boulderDark: "#A4947C",
+    skyTop: [0.38, 0.66, 0.96], skyHoriz: [0.97, 0.93, 0.84], fog: [0.96, 0.92, 0.83],
+  },
+  dust: {
+    name: "C · Warm Ochre Dust Flats",
+    flat: "#BE8E60", cracked: "#B68659", crackLine: "#946845",
+    dust: "#A76E48", grit: "#A68262", boulder: "#B8997B", boulderDark: "#91755B",
+    skyTop: [0.43, 0.68, 0.95], skyHoriz: [0.95, 0.86, 0.72], fog: [0.94, 0.85, 0.71],
+  }
+};
+
+const BARK_PALETTES = {
+  bone:  { name: "Bone-Silver", base: "#CFC6B8", hi: "#E3DCD0", mid: "#B8AEA1", groove: "#867C70", splinter: "#B5A897" },
+  char:  { name: "Ash-Silver",  base: "#A89F93", hi: "#C4BCB0", mid: "#91887C", groove: "#5F564D", splinter: "#8C8175" },
+  tawny: { name: "Driftwood",   base: "#BFA98C", hi: "#D7C4AA", mid: "#A69074", groove: "#7A644D", splinter: "#A28B6E" },
+};
+
+const GOLDEN_TURF = "#B98B42";
+const GOLDEN_DIRT = "#765134";
+const GOLDEN_GRASS_RAMP = ["#795221","#94682A","#B48335","#CE9F45","#E4BA5A","#F3D278","#FCE5A0"];
+
+const SHORT_GRASS_SPRITE = [
+  "................","...........6....","....6.....56....","...56....54..6..",
+  "..45..6..4..55..","..3..55..3.44...",".53..43.53.3..6.","442.432.4232.55.",
+  "322332233222443.",".22221222122322.","2121212121222212",".11211121112111.",
+  ".10110111011101.",".0101.00101.010.","..00..00.00..00.","..0...00.00..0..",
+];
+const TALL_TOP_SPRITE = [
+  "................","................","..........6.....",".........56.....",
+  "....6...45......","...56...4....6..","...45..34...56..","..44...3...45...",
+  "..3...43..44....",".43..53..33...6.",".32..42..32..55.",".22.432.422.44..",
+  "..2.322.322.33..","..233213221332..",".3222212212222..",".2222122212221..",
+];
+const TALL_BOT_SPRITE = [
+  ".2221222122212..","332221221222233.","432221221222234.","322212212212223.",
+  "222122122122122.",".21212121212121.","2121211211212112",".12111211121112.",
+  ".11101111101111.",".10110110110110.",".01011010101101.",".0101.01010.100.",
+  "..010.00100.01..","..00..00.00..0..","..00..00.00..0..","..0..00..00..0..",
+];
+const SPARSE_TUFT_SPRITE = [
+  "................","................","................","................",
+  "................","................","................","..........5.....",
+  "....5....45.....","...44..5.3......","..33..43.2..5...",".422.32222.43...",
+  ".212221212232...","..11011011110...","..01.00100.00...","...0..0..0..0...",
+];
+
+// =============================================================================
+// 2. PROCEDURAL 16x16 TEXTURES (ALL-AROUND BARK — ZERO HOLES!)
+// =============================================================================
+function hexRgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; }
+function clamp255(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+function makeRecolored(lumGrid, hex, contrast = 0.85, mirror = false) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const [r0, g0, b0] = hexRgb(hex);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const k = 1 + (lumGrid[y * 16 + (mirror ? 15 - x : x)] - 1) * contrast;
+      const i = (y * 16 + x) * 4;
+      img.data[i] = clamp255(r0*k); img.data[i+1] = clamp255(g0*k); img.data[i+2] = clamp255(b0*k); img.data[i+3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// Softer, subtler sun-baked clay cracks (combined with 90-deg random rotation -> zero grid repetition!)
+function makeCrackedHardpan(baseHex, crackHex) {
+  const c = makeRecolored(LUM_SOIL, baseHex, 0.48, false);
+  const ctx = c.getContext('2d'), img = ctx.getImageData(0, 0, 16, 16);
+  const [cr, cg, cb] = hexRgb(crackHex);
+  const [br, bg, bb] = hexRgb(baseHex);
+  const cracks = [
+    [0,3],[1,3],[2,4],[3,4],[4,5],[5,5],[6,4],[7,3],[8,3],[9,4],[10,5],[11,5],[12,4],[13,3],[14,3],[15,3],
+    [5,6],[5,7],[4,8],[4,9],[5,10],[6,11],[6,12],[7,13],[7,14],[7,15],[7,0],[7,1],[7,2],
+    [11,6],[12,7],[12,8],[13,9],[13,10],[12,11],[11,11],[10,12],[9,12],[8,12],[7,12],
+    [0,10],[1,10],[2,9],[3,9],[4,9],[14,10],[15,10],
+  ];
+  for (const [x, y] of cracks) {
+    const i = (y * 16 + x) * 4;
+    // Soften blend so cracks feel baked-in, never harsh dark ink
+    img.data[i]   = clamp255(img.data[i]*0.32 + cr*0.68);
+    img.data[i+1] = clamp255(img.data[i+1]*0.32 + cg*0.68);
+    img.data[i+2] = clamp255(img.data[i+2]*0.32 + cb*0.68);
+    const bi = (((y + 1) % 16) * 16 + x) * 4;
+    img.data[bi]   = clamp255(img.data[bi]*0.70 + br*0.34);
+    img.data[bi+1] = clamp255(img.data[bi+1]*0.70 + bg*0.34);
+    img.data[bi+2] = clamp255(img.data[bi+2]*0.70 + bb*0.34);
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function makeWeatheredStone(baseHex, darkHex, dustHex, dustyBottom = false) {
+  const c = makeRecolored(LUM_SOIL, baseHex, 0.70, true);
+  const ctx = c.getContext('2d'), img = ctx.getImageData(0, 0, 16, 16);
+  const [dr, dg, db] = hexRgb(darkHex), [ur, ug, ub] = hexRgb(dustHex);
+  for (let y = 0; y < 16; y++) {
+    const band = (y === 4 || y === 10 || y === 11) ? 0.91 : ((y === 2 || y === 7) ? 1.06 : 1.0);
+    for (let x = 0; x < 16; x++) {
+      const i = (y * 16 + x) * 4;
+      img.data[i] = clamp255(img.data[i]*band); img.data[i+1] = clamp255(img.data[i+1]*band); img.data[i+2] = clamp255(img.data[i+2]*band);
+      if ((y === 5 && x > 2 && x < 11) || (y === 11 && x > 6 && x < 15)) {
+        img.data[i] = clamp255(img.data[i]*0.60 + dr*0.40);
+        img.data[i+1] = clamp255(img.data[i+1]*0.60 + dg*0.40);
+        img.data[i+2] = clamp255(img.data[i+2]*0.60 + db*0.40);
+      }
+      if (dustyBottom && y >= 12) {
+        const t = (y - 11) / 5.5;
+        img.data[i] = clamp255(img.data[i]*(1-t) + ur*t);
+        img.data[i+1] = clamp255(img.data[i+1]*(1-t) + ug*t);
+        img.data[i+2] = clamp255(img.data[i+2]*(1-t) + ub*t);
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// All-around weathered spiral bark (side faces)
+function makeBleachedBark(barkPal) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const cols = [barkPal.groove, barkPal.mid, barkPal.base, barkPal.hi].map(hexRgb);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const twist = (x + Math.floor(y / 4)) & 15;
+      let idx = 2;
+      if (twist === 1 || twist === 6 || twist === 11 || twist === 14) idx = 0;
+      else if (twist === 2 || twist === 7 || twist === 12) idx = 3;
+      else if (twist === 0 || twist === 5 || twist === 10) idx = 1;
+      const wobble = 0.95 + ((x * 7 + y * 13) % 5) * 0.025;
+      const col = cols[idx];
+      const i = (y * 16 + x) * 4;
+      img.data[i] = clamp255(col[0]*wobble); img.data[i+1] = clamp255(col[1]*wobble); img.data[i+2] = clamp255(col[2]*wobble); img.data[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// Sun-bleached top bark (all-around continuous weathered bark — NO hole, NO bullseye!)
+function makeBleachedBarkTop(barkPal) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const cols = [barkPal.groove, barkPal.mid, barkPal.base, barkPal.hi].map(hexRgb);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const grain = (y + Math.floor(x / 5)) & 15;
+      let idx = 3; // sun-bleached brighter top!
+      if (grain === 2 || grain === 8 || grain === 13) idx = 1;
+      else if (grain === 3 || grain === 9) idx = 0;
+      else if (grain === 5 || grain === 11 || grain === 15) idx = 2;
+      const wobble = 0.96 + ((x * 11 + y * 5) % 4) * 0.02;
+      const col = cols[idx];
+      const i = (y * 16 + x) * 4;
+      img.data[i] = clamp255(col[0]*wobble); img.data[i+1] = clamp255(col[1]*wobble); img.data[i+2] = clamp255(col[2]*wobble); img.data[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// Weathered snapped wood (ONLY for explicit broken log butts — soft solid wood grain, NO black hole!)
+function makeWeatheredSplinter(barkPal) {
+  const c = makeRecolored(LUM_SOIL, barkPal.splinter, 0.55, false);
+  const ctx = c.getContext('2d'), img = ctx.getImageData(0, 0, 16, 16);
+  const rim = hexRgb(barkPal.base), hi = hexRgb(barkPal.hi);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const i = (y * 16 + x) * 4;
+      if (x === 0 || x === 15 || y === 0 || y === 15) {
+        img.data[i] = rim[0]; img.data[i+1] = rim[1]; img.data[i+2] = rim[2];
+      } else if (x === 1 || x === 14 || y === 1 || y === 14) {
+        img.data[i] = hi[0]; img.data[i+1] = hi[1]; img.data[i+2] = hi[2];
+      }
+    }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function makeTurfSide(topCanvas, dirtHex) {
+  const dirt = makeRecolored(LUM_SOIL, dirtHex, 0.9, false);
+  const ctx = dirt.getContext('2d');
+  const topData = topCanvas.getContext('2d').getImageData(0, 0, 16, 16).data;
+  const img = ctx.getImageData(0, 0, 16, 16);
+  const depths = [3, 4, 3, 2, 3, 5, 4, 3, 2, 4, 3, 4, 5, 3, 2, 3];
+  for (let x = 0; x < 16; x++)
+    for (let y = 0; y < depths[x]; y++) {
+      const i = (y * 16 + x) * 4, sh = y === depths[x] - 1 ? 0.85 : 1.0;
+      img.data[i] = clamp255(topData[i]*sh); img.data[i+1] = clamp255(topData[i+1]*sh); img.data[i+2] = clamp255(topData[i+2]*sh); img.data[i+3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
+  return dirt;
+}
+
+function makeFringe(topCanvas, seed) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d');
+  const topData = topCanvas.getContext('2d').getImageData(0, 0, 16, 16).data;
+  const img = ctx.createImageData(16, 16);
+  let s = seed >>> 0;
+  const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  let d = 3.6;
+  const depths = [];
+  for (let x = 0; x < 16; x++) {
+    d = Math.max(1.5, Math.min(7.5, d + (rnd() - 0.5) * 3.0));
+    depths.push(d + (rnd() < 0.16 ? 2.2 : 0));
+  }
+  for (let x = 0; x < 16; x++)
+    for (let y = 0; y < 16; y++)
+      if (y < depths[x] || (y < depths[x] + 2.5 && rnd() < 0.15)) {
+        const i = (y * 16 + x) * 4;
+        img.data[i] = topData[i]; img.data[i+1] = topData[i+1]; img.data[i+2] = topData[i+2]; img.data[i+3] = 255;
+      }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function makeSprite(rows, rampHexes) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const ramp = rampHexes.map(hexRgb);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const ch = rows[y][x];
+      if (ch === '.') continue;
+      const col = ramp[parseInt(ch, 10)];
+      const i = (y * 16 + x) * 4;
+      img.data[i] = col[0]; img.data[i+1] = col[1]; img.data[i+2] = col[2]; img.data[i+3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function makeSolid(hex) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d');
+  ctx.fillStyle = hex; ctx.fillRect(0, 0, 16, 16);
+  return c;
+}
+
+// =============================================================================
+// 3. WEBGL SETUP
+// =============================================================================
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+
+const VS_SRC = `
+attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUV; attribute vec3 aTint;
+uniform mat4 uMVP; uniform vec3 uCamPos;
+varying vec2 vUV; varying vec3 vNorm; varying vec3 vTint; varying float vDist;
+void main() {
+  gl_Position = uMVP * vec4(aPos, 1.0);
+  vUV = aUV; vNorm = aNorm; vTint = aTint; vDist = length(aPos - uCamPos);
+}`;
+const FS_SRC = `
+precision mediump float;
+uniform sampler2D uTex; uniform vec3 uFogColor; uniform vec3 uSunDir;
+varying vec2 vUV; varying vec3 vNorm; varying vec3 vTint; varying float vDist;
+void main() {
+  vec4 tex = texture2D(uTex, vUV);
+  if (tex.a < 0.5) discard;
+  vec3 n = normalize(vNorm);
+  float ndl = max(dot(n, uSunDir), 0.0);
+  float hemi = 0.5 + 0.5 * n.y;
+  float shade = mix(0.66, 1.03, hemi) * (0.83 + 0.22 * ndl);
+  vec3 col = tex.rgb * vTint * shade;
+  float fogT = clamp((vDist - 30.0) / 76.0, 0.0, 0.80);
+  col = mix(col, uFogColor, fogT * fogT);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+const SKY_VS = `attribute vec2 aPos; varying vec2 vS; void main(){ vS = aPos*0.5+0.5; gl_Position = vec4(aPos,0.999,1.0); }`;
+const SKY_FS = `precision mediump float; uniform vec3 uSkyTop; uniform vec3 uSkyHoriz; uniform float uPitch; varying vec2 vS;
+void main(){ float t = clamp((vS.y - 0.30 + uPitch*0.42)*1.45, 0.0, 1.0); gl_FragColor = vec4(mix(uSkyHoriz, uSkyTop, pow(t, 0.85)), 1.0); }`;
+
+function makeProg(vs, fs) {
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  return p;
+}
+const prog = makeProg(VS_SRC, FS_SRC);
+const skyProg = makeProg(SKY_VS, SKY_FS);
+const skyBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+function mat4Persp(fov, asp, n, f) { const s = 1/Math.tan(fov/2), nf = 1/(n-f); return new Float32Array([s/asp,0,0,0, 0,s,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]); }
+function mat4Look(e, t, u) {
+  let zx=e[0]-t[0], zy=e[1]-t[1], zz=e[2]-t[2]; let l=Math.hypot(zx,zy,zz)||1; zx/=l; zy/=l; zz/=l;
+  let xx=u[1]*zz-u[2]*zy, xy=u[2]*zx-u[0]*zz, xz=u[0]*zy-u[1]*zx; l=Math.hypot(xx,xy,xz)||1; xx/=l; xy/=l; xz/=l;
+  let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c=0;c<4;c++) for (let r=0;r<4;r++) o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  return o;
+}
+
+// =============================================================================
+// 4. ATLAS & STATE
+// =============================================================================
+const state = {
+  ground: 'buff',
+  bark: 'bone',
+  density: 'balanced',
+  markers: true,
+  props: true,
+  tufts: true,
+  cracks: true,
+  cam: 'intro_walk',
+};
+
+const ATLAS_COLS = 8;
+const atlasCanvas = makeCanvas(128, 128);
+const atlasCtx = atlasCanvas.getContext('2d');
+let atlasSlots = {}, glTex = null;
+
+function putTile(key, cv, idx) {
+  const cx = idx % ATLAS_COLS, cy = Math.floor(idx / ATLAS_COLS);
+  atlasCtx.clearRect(cx*16, cy*16, 16, 16);
+  atlasCtx.drawImage(cv, 0, 0, 16, 16, cx*16, cy*16, 16, 16);
+  const e = 0.001;
+  atlasSlots[key] = [cx/ATLAS_COLS + e, cy/ATLAS_COLS + e, (cx+1)/ATLAS_COLS - e, (cy+1)/ATLAS_COLS - e];
+}
+
+function rebuildAtlas() {
+  atlasCtx.clearRect(0, 0, 128, 128);
+  atlasSlots = {};
+  const gp = GROUND_PALETTES[state.ground];
+  const bp = BARK_PALETTES[state.bark];
+  let idx = 0;
+
+  const flat = makeRecolored(LUM_SOIL, gp.flat, 0.55, false);
+  const cracked = makeCrackedHardpan(gp.cracked, gp.crackLine);
+  const dust = makeRecolored(LUM_SOIL, gp.dust, 0.78, true);
+  const grit = makeRecolored(LUM_SOIL, gp.grit, 0.88, false);
+  const stoneTop = makeWeatheredStone(gp.boulder, gp.boulderDark, gp.flat, false);
+  const stoneSide = makeWeatheredStone(gp.boulder, gp.boulderDark, gp.flat, true);
+  const barkSide = makeBleachedBark(bp);
+  const barkTop = makeBleachedBarkTop(bp);
+  const splinter = makeWeatheredSplinter(bp);
+  const goldTurf = makeRecolored(LUM_GRASS_TOP, GOLDEN_TURF, 1.0, false);
+  const goldSide = makeTurfSide(goldTurf, GOLDEN_DIRT);
+  const fringeGold = makeFringe(goldTurf, 101);
+  const fringeDust = makeFringe(dust, 203);
+  const grassFull = makeSprite(SHORT_GRASS_SPRITE, GOLDEN_GRASS_RAMP);
+  const tallBot = makeSprite(TALL_BOT_SPRITE, GOLDEN_GRASS_RAMP);
+  const tallTop = makeSprite(TALL_TOP_SPRITE, GOLDEN_GRASS_RAMP);
+  const tuftSparse = makeSprite(SPARSE_TUFT_SPRITE, GOLDEN_GRASS_RAMP);
+
+  putTile('flat', flat, idx++);
+  putTile('cracked', cracked, idx++);
+  putTile('dust', dust, idx++);
+  putTile('grit', grit, idx++);
+  putTile('stone_top', stoneTop, idx++);
+  putTile('stone_side', stoneSide, idx++);
+  putTile('bark_side', barkSide, idx++);
+  putTile('bark_top', barkTop, idx++);
+  putTile('splinter', splinter, idx++);
+  putTile('gold_turf', goldTurf, idx++);
+  putTile('gold_side', goldSide, idx++);
+  putTile('fringe_gold', fringeGold, idx++);
+  putTile('fringe_dust', fringeDust, idx++);
+  putTile('grass_full', grassFull, idx++);
+  putTile('tall_bot', tallBot, idx++);
+  putTile('tall_top', tallTop, idx++);
+  putTile('tuft_sparse', tuftSparse, idx++);
+  putTile('steve_skin', makeSolid('#C6926D'), idx++);
+  putTile('steve_shirt', makeSolid('#2FA3A8'), idx++);
+  putTile('steve_pants', makeSolid('#3C4794'), idx++);
+  putTile('stake', makeSolid('#D9534F'), idx++);
+  putTile('stake_post', makeSolid('#5C4632'), idx++);
+
+  if (!glTex) glTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, glTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  document.getElementById('palette-hexes').textContent =
+    `Hardpan ${gp.flat} · Dust ${gp.dust} · Boulder ${gp.boulder} · Deadwood ${bp.base} (all-around bark, zero holes)`;
+  const items = [
+    { label: 'Hardpan Flat', sub: gp.flat, cv: flat },
+    { label: 'Soft Cracked', sub: gp.cracked, cv: cracked },
+    { label: 'Dust Drift', sub: gp.dust, cv: dust },
+    { label: 'Pebble Grit', sub: gp.grit, cv: grit },
+    { label: 'Boulder Top', sub: gp.boulder, cv: stoneTop },
+    { label: 'Boulder Side', sub: 'dust skirt', cv: stoneSide },
+    { label: 'Deadwood Bark', sub: bp.base, cv: barkSide },
+    { label: 'Bark Top', sub: 'no holes!', cv: barkTop },
+    { label: 'Root Tuft', sub: 'sparse', cv: tuftSparse, bg: gp.flat },
+  ];
+  const el = document.getElementById('swatch-strip');
+  el.innerHTML = '';
+  for (const it of items) {
+    const card = document.createElement('div');
+    card.className = 'flex flex-col items-center p-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)]';
+    const wrap = document.createElement('div');
+    wrap.className = 'w-12 h-12 rounded flex items-center justify-center overflow-hidden';
+    if (it.bg) wrap.style.background = `linear-gradient(180deg, #9ec4e8 0%, #efe0c2 58%, ${it.bg} 58%)`;
+    const c2 = makeCanvas(16, 16);
+    c2.className = 'pixel'; c2.style.width = '48px'; c2.style.height = '48px';
+    c2.getContext('2d').drawImage(it.cv, 0, 0);
+    wrap.appendChild(c2); card.appendChild(wrap);
+    const l1 = document.createElement('div'); l1.className = 'font-medium mt-1 text-center leading-tight'; l1.textContent = it.label;
+    const l2 = document.createElement('div'); l2.className = 'text-[var(--muted-foreground)] font-mono text-center leading-tight'; l2.textContent = it.sub;
+    card.appendChild(l1); card.appendChild(l2); el.appendChild(card);
+  }
+}
+
+// =============================================================================
+// 5. NOISE & 6-CONNECTED ALL-AROUND-BARK DEADWOOD BUILDER (ZERO HOLES!)
+// =============================================================================
+function hash2(x, z, salt = 0) {
+  let h = (x * 374761393 + z * 668265263 + salt * 1442695041) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise2(x, z, scale, salt) {
+  const fx = x / scale, fz = z / scale;
+  const x0 = Math.floor(fx), z0 = Math.floor(fz);
+  const tx = fx - x0, tz = fz - z0;
+  const sx = tx*tx*(3-2*tx), sz = tz*tz*(3-2*tz);
+  const a = hash2(x0, z0, salt)*(1-sx) + hash2(x0+1, z0, salt)*sx;
+  const b = hash2(x0, z0+1, salt)*(1-sx) + hash2(x0+1, z0+1, salt)*sx;
+  return a*(1-sz) + b*sz;
+}
+function smoothstep(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+let meshBuf = null, meshVertCount = 0;
+
+function buildScene() {
+  const verts = [];
+  function pushV(x,y,z, nx,ny,nz, u,v, r,g,b) { verts.push(x,y,z, nx,ny,nz, u,v, r,g,b); }
+  function pushQuad(p0,p1,p2,p3, n, uv, t=[1,1,1], rot = 0) {
+    const [u0,v0,u1,v1] = uv, [r,g,b] = t;
+    const uvs = [[u0,v1],[u1,v1],[u1,v0],[u0,v0]];
+    const q = i => uvs[(i + rot) & 3];
+    pushV(p0[0],p0[1],p0[2], n[0],n[1],n[2], q(0)[0],q(0)[1], r,g,b);
+    pushV(p1[0],p1[1],p1[2], n[0],n[1],n[2], q(1)[0],q(1)[1], r,g,b);
+    pushV(p2[0],p2[1],p2[2], n[0],n[1],n[2], q(2)[0],q(2)[1], r,g,b);
+    pushV(p0[0],p0[1],p0[2], n[0],n[1],n[2], q(0)[0],q(0)[1], r,g,b);
+    pushV(p2[0],p2[1],p2[2], n[0],n[1],n[2], q(2)[0],q(2)[1], r,g,b);
+    pushV(p3[0],p3[1],p3[2], n[0],n[1],n[2], q(3)[0],q(3)[1], r,g,b);
+  }
+  function pushBox(x0,y0,z0, x1,y1,z1, topK, sideK, t=[1,1,1], topRot = 0) {
+    const uvT = atlasSlots[topK], uvS = atlasSlots[sideK || topK];
+    pushQuad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], [0,1,0], uvT, t, topRot);
+    pushQuad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], [0,0,1], uvS, t, 0);
+    pushQuad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], [0,0,-1], uvS, t, 0);
+    pushQuad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], [1,0,0], uvS, t, 0);
+    pushQuad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], [-1,0,0], uvS, t, 0);
+  }
+  function pushPlantPlane(cx, y0, cz, halfW, h, ang, offN, key, t=[1,1,1]) {
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const ox = -sa * offN, oz = ca * offN;
+    const x0 = cx + ox - ca*halfW, z0 = cz + oz - sa*halfW;
+    const x1 = cx + ox + ca*halfW, z1 = cz + oz + sa*halfW;
+    const uv = atlasSlots[key];
+    pushQuad([x0,y0,z0],[x1,y0,z1],[x1,y0+h,z1],[x0,y0+h,z0], [0,1,0], uv, t);
+    pushQuad([x1,y0,z1],[x0,y0,z0],[x0,y0+h,z0],[x1,y0+h,z1], [0,1,0], [uv[2],uv[1],uv[0],uv[3]], t);
+  }
+  function addGrassStar(wx, y, wz, key, seed, tall = false) {
+    const yaw = Math.floor(seed * 4) * Math.PI/2;
+    const cx = wx + 0.5 + (seed - 0.5)*0.12, cz = wz + 0.5 + ((seed*7)%1 - 0.5)*0.12;
+    const m = 0.96 + seed * 0.08, t = [m,m,m];
+    const layer = (yb, k) => {
+      pushPlantPlane(cx, yb, cz, 0.55, 1.0, yaw + Math.PI/4, -0.14, k, t);
+      pushPlantPlane(cx, yb, cz, 0.55, 1.0, yaw - Math.PI/4,  0.14, k, t);
+      pushPlantPlane(cx, yb, cz, 0.50, 1.0, yaw + Math.PI/8,  0.18, k, t);
+      pushPlantPlane(cx, yb, cz, 0.50, 1.0, yaw - Math.PI/8, -0.18, k, t);
+    };
+    if (tall) { layer(y, 'tall_bot'); layer(y + 1.0, 'tall_top'); }
+    else layer(y, key);
+  }
+
+  // FIXED! Continuous 6-connected face-to-face deadwood limb builder using ALL-AROUND BARK (bark_top + bark_side — ZERO holes!)
+  function addDeadLimb(p0, p1, p2, rStart, rEnd, steps) {
+    const placed = new Set();
+    let prev = null;
+    const emitCube = (gx, gy, gz, rad) => {
+      const s = Math.max(0.25, Math.round(rad * 2 / 0.25) * 0.25);
+      const key = `${gx},${gy},${gz},${s}`;
+      if (placed.has(key)) return;
+      placed.add(key);
+      const hs = s / 2;
+      const shade = 0.96 + ((Math.abs(Math.round(gx*4 + gy*7 + gz*3)) % 5) * 0.014);
+      const rot = Math.abs(Math.round(gx*4 + gz*4)) & 3;
+      // Uses bark_top on top face + bark_side on sides = seamless bleached bark, ZERO bullseye holes!
+      pushBox(gx - hs, gy - hs, gz - hs, gx + hs, gy + hs, gz + hs, 'bark_top', 'bark_side', [shade, shade, shade], rot);
+    };
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, omt = 1 - t;
+      const px = omt*omt*p0[0] + 2*omt*t*p1[0] + t*t*p2[0];
+      const py = omt*omt*p0[1] + 2*omt*t*p1[1] + t*t*p2[1];
+      const pz = omt*omt*p0[2] + 2*omt*t*p1[2] + t*t*p2[2];
+      const rad = rStart + (rEnd - rStart) * t;
+      const gx = Math.round(px * 4) / 4, gy = Math.round(py * 4) / 4, gz = Math.round(pz * 4) / 4;
+      // Bridge any diagonal step face-to-face (Acacia V2 rule: zero corner-only gaps!)
+      if (prev) {
+        const dx = gx - prev[0], dy = gy - prev[1], dz = gz - prev[2];
+        if ((dx !== 0 ? 1 : 0) + (dy !== 0 ? 1 : 0) + (dz !== 0 ? 1 : 0) >= 2) {
+          emitCube(prev[0] + dx, prev[1], prev[2], rad);
+          if (dy !== 0 && dz !== 0) emitCube(prev[0] + dx, prev[1] + dy, prev[2], rad);
+        }
+      }
+      emitCube(gx, gy, gz, rad);
+      prev = [gx, gy, gz];
+    }
+  }
+
+  function addLeadwoodSentinel(bx, by, bz, yawDeg, scale = 1.0) {
+    const rad = yawDeg * Math.PI / 180, ca = Math.cos(rad), sa = Math.sin(rad);
+    const pt = (x, y, z) => [bx + (x*ca - z*sa)*scale, by + y*scale, bz + (x*sa + z*ca)*scale];
+    addDeadLimb(pt(-1.3, 0.15, -0.3), pt(-0.6, 0.35, -0.1), pt(0, 0.9, 0), 0.22, 0.45, 9);
+    addDeadLimb(pt(1.1, 0.15, 0.6),   pt(0.5, 0.35, 0.3),   pt(0, 0.9, 0), 0.20, 0.42, 9);
+    addDeadLimb(pt(0.1, 0.15, -1.2),  pt(0.0, 0.4, -0.5),   pt(0, 0.9, 0), 0.20, 0.42, 9);
+    addDeadLimb(pt(0, 0.25, 0), pt(0.35, 2.0, -0.2), pt(-0.1, 3.8, 0.15), 0.56, 0.42, 18);
+    addDeadLimb(pt(-0.1, 3.6, 0.15), pt(-1.6, 5.4, -0.6), pt(-2.7, 7.6, -1.1), 0.34, 0.13, 24);
+    addDeadLimb(pt(-1.5, 5.3, -0.55), pt(-2.2, 6.1, 0.5), pt(-2.9, 6.7, 1.3), 0.22, 0.11, 14);
+    addDeadLimb(pt(-1.9, 6.2, -0.8), pt(-1.2, 7.2, -1.4), pt(-0.7, 8.2, -1.7), 0.18, 0.10, 12);
+    addDeadLimb(pt(-0.1, 3.7, 0.15), pt(1.5, 5.0, 0.8), pt(3.2, 6.6, 1.2), 0.32, 0.12, 24);
+    addDeadLimb(pt(1.6, 5.1, 0.8), pt(2.4, 6.4, -0.2), pt(2.9, 7.8, -0.8), 0.22, 0.10, 16);
+    addDeadLimb(pt(2.3, 5.8, 1.0), pt(3.4, 5.7, 1.8), pt(4.1, 5.9, 2.2), 0.16, 0.10, 10);
+    addDeadLimb(pt(0.0, 3.3, 0.0), pt(0.5, 4.7, -1.5), pt(1.1, 6.1, -2.5), 0.28, 0.12, 18);
+    addDeadLimb(pt(0.6, 4.8, -1.5), pt(-0.4, 5.7, -2.2), pt(-0.9, 6.5, -2.5), 0.17, 0.10, 10);
+    pushBox(bx - 1.8*scale, by, bz + 1.1*scale, bx - 0.9*scale, by + 0.14, bz + 1.28*scale, 'bark_top', 'bark_side');
+    pushBox(bx + 1.3*scale, by, bz - 1.4*scale, bx + 2.0*scale, by + 0.12, bz - 1.24*scale, 'bark_top', 'bark_side');
+    if (state.tufts) addGrassStar(Math.floor(bx) + 1, by, Math.floor(bz), 'tuft_sparse', hash2(Math.floor(bx), Math.floor(bz), 71));
+  }
+
+  function addBrokenStag(bx, by, bz, yawDeg) {
+    const rad = yawDeg * Math.PI / 180, ca = Math.cos(rad), sa = Math.sin(rad);
+    const pt = (x, y, z) => [bx + x*ca - z*sa, by + y, bz + x*sa + z*ca];
+    addDeadLimb(pt(-0.9, 0.15, 0.2), pt(-0.4, 0.35, 0.1), pt(0, 0.7, 0), 0.18, 0.36, 7);
+    addDeadLimb(pt(0.8, 0.15, -0.4), pt(0.3, 0.35, -0.2), pt(0, 0.7, 0), 0.18, 0.36, 7);
+    addDeadLimb(pt(0, 0.25, 0), pt(-0.25, 1.5, 0.1), pt(0.15, 2.7, -0.15), 0.44, 0.34, 14);
+    addDeadLimb(pt(0.15, 2.6, -0.15), pt(1.4, 3.6, 0.5), pt(2.6, 4.7, 0.9), 0.26, 0.11, 18);
+    addDeadLimb(pt(1.2, 3.5, 0.4), pt(0.9, 4.4, -0.4), pt(0.7, 5.1, -0.8), 0.18, 0.10, 10);
+    addDeadLimb(pt(0.05, 2.4, -0.1), pt(-0.8, 3.0, -0.6), pt(-1.2, 3.5, -0.9), 0.24, 0.16, 9);
+  }
+
+  function addFallenTrunk(bx, by, bz, yawDeg) {
+    const rad = yawDeg * Math.PI / 180, ca = Math.cos(rad), sa = Math.sin(rad);
+    const pt = (x, y, z) => [bx + x*ca - z*sa, by + y, bz + x*sa + z*ca];
+    addDeadLimb(pt(-2.8, 0.34, 0.0), pt(0.0, 0.30, 0.26), pt(2.9, 0.22, -0.12), 0.44, 0.24, 24);
+    addDeadLimb(pt(-2.7, 0.38, 0.0), pt(-3.3, 1.05, 0.5), pt(-3.7, 1.60, 0.75), 0.24, 0.11, 11);
+    addDeadLimb(pt(-2.7, 0.38, 0.0), pt(-3.2, 0.85, -0.6), pt(-3.6, 1.30, -1.0), 0.22, 0.11, 10);
+    addDeadLimb(pt(1.5, 0.28, 0.05), pt(2.3, 0.82, 0.8), pt(3.0, 1.35, 1.3), 0.18, 0.10, 12);
+    addDeadLimb(pt(2.4, 0.24, -0.05), pt(3.2, 0.28, -0.7), pt(3.9, 0.22, -1.1), 0.16, 0.10, 10);
+    if (state.tufts) addGrassStar(Math.floor(bx), by, Math.floor(bz) + 1, 'tuft_sparse', hash2(Math.floor(bx), Math.floor(bz), 93));
+  }
+
+  function addBoulderCluster(bx, by, bz, size, seed) {
+    const r = s => hash2(Math.floor(bx), Math.floor(bz), seed + s);
+    const w = size === 'large' ? 3.2 : (size === 'med' ? 2.1 : 1.15);
+    const d = size === 'large' ? 2.7 : (size === 'med' ? 1.8 : 1.0);
+    const h = size === 'large' ? 2.1 : (size === 'med' ? 1.25 : 0.6);
+    const snap = v => Math.round(v * 4) / 4;
+    const x0 = snap(bx - w/2), z0 = snap(bz - d/2), x1 = snap(bx + w/2), z1 = snap(bz + d/2);
+    pushBox(x0, by, z0, x1, by + snap(h * 0.55), z1, 'stone_top', 'stone_side', [0.98, 0.97, 0.95]);
+    if (h >= 0.9) {
+      const ix = snap(w * 0.16), iz = snap(d * 0.16);
+      pushBox(x0 + ix, by + snap(h * 0.55), z0 + iz, x1 - ix * 0.7, by + snap(h), z1 - iz, 'stone_top', 'stone_top', [1.03, 1.02, 1.0]);
+    }
+    if (size === 'large') {
+      pushBox(x1 - 0.5, by, z0 + 0.5, x1 + 1.25, by + 1.0, z1 + 0.25, 'stone_top', 'stone_side', [0.95, 0.94, 0.92]);
+      pushBox(x0 + 0.75, by + snap(h), z0 + 0.5, x1 - 0.75, by + snap(h) + 0.5, z1 - 0.75, 'stone_top', 'stone_top', [1.05, 1.04, 1.02]);
+    }
+    const nPeb = size === 'large' ? 6 : 4;
+    for (let i = 0; i < nPeb; i++) {
+      const ang = r(10 + i) * Math.PI * 2, dist = Math.max(w, d)*0.52 + 0.35 + r(30 + i)*1.1;
+      const px = snap(bx + Math.cos(ang)*dist), pz = snap(bz + Math.sin(ang)*dist);
+      const pw = 0.25 + Math.floor(r(50+i)*3)*0.125, ph = 0.125 + Math.floor(r(70+i)*2)*0.125;
+      pushBox(px, by, pz, px + pw, by + ph, pz + pw*0.85, 'stone_top', 'stone_side', [0.96, 0.95, 0.93]);
+    }
+    if (state.tufts && size !== 'small') addGrassStar(Math.floor(x0) - 1, by, Math.floor(bz), 'tuft_sparse', r(99));
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1. 76x34 WALKABLE TRANSECT:
+  //    X = -38..-20 (18b): Pure Golden Grass Plains
+  //    X = -20..+20 (40b): THE 40-BLOCK GRADUAL INTRO TRANSITION (t = 0.0 -> 1.0)
+  //    X = +20..+38 (18b): Deep Bleached Deadwood & Boulder Flats
+  // ---------------------------------------------------------------------------
+  const W = 76, D = 34, HX = W / 2, HZ = D / 2;
+  const cells = [];
+  for (let z = 0; z < D; z++) {
+    for (let x = 0; x < W; x++) {
+      const wx = x - HX, wz = z - HZ;
+      // Organic wavy intro progress t in [0, 1] across exact 40-block zone (-20 .. +20)
+      const wobble = (noise2(wx, wz, 8.0, 17) - 0.5) * 7.5 + (noise2(wx, wz, 3.2, 23) - 0.5) * 2.8;
+      const t = smoothstep(-20, 20, wx + wobble);
+
+      let y = 0;
+      if (wx > 28 + noise2(wx, wz, 6, 33) * 3 && wz < -7) y = 1;
+
+      const patchN = 0.65 * noise2(wx, wz, 5.2, 47) + 0.35 * noise2(wx, wz, 2.3, 61);
+      const crackN = noise2(wx, wz, 7.0, 41);
+      const dustN  = noise2(wx + 5, wz - 3, 5.8, 59);
+      const gritN  = noise2(wx - 4, wz + 6, 4.6, 73);
+      const rnd    = hash2(x, z, 11);
+
+      // Smooth ground transition across 40 blocks!
+      // t < 0.30: mostly golden turf with first warm dust fingers
+      // t 0.30..0.68: ragged golden turf islands dissolving into dust + buff hardpan
+      // t > 0.68: buff hardpan, pebble grit, and soft cracked clay basins
+      let kind = 'flat';
+      if (patchN > t * 1.18 - 0.10 && t < 0.82) {
+        kind = 'gold_turf';
+      } else if (t < 0.52 || (dustN > 0.58 && t < 0.85) || (dustN > 0.68)) {
+        kind = 'dust';
+      } else if (state.cracks && t > 0.62 && crackN > (0.76 - 0.24 * smoothstep(0.62, 1.0, t))) {
+        kind = 'cracked';
+      } else if (gritN > 0.72) {
+        kind = 'grit';
+      } else {
+        kind = 'flat';
+      }
+
+      cells.push({ x, z, wx, wz, y, t, kind, rnd, rnd2: hash2(x, z, 83), drift: noise2(wx, wz, 5.4, 88) });
+    }
+  }
+  const at = (x, z) => (x >= 0 && z >= 0 && x < W && z < D) ? cells[z * W + x] : null;
+  const rank = k => k === 'gold_turf' ? 3 : (k === 'dust' ? 2 : 1);
+
+  for (const c of cells) {
+    const micro = 0.985 + c.rnd * 0.03, col = [micro, micro, micro];
+    const side = c.kind === 'gold_turf' ? 'gold_side' : c.kind;
+    // Rotate ground top UVs 0/90/180/270 deg so cracked hardpan & flat buff NEVER repeat!
+    const topRot = Math.floor(c.rnd * 4) & 3;
+    pushBox(c.wx, c.y - 2, c.wz, c.wx + 1, c.y, c.wz + 1, c.kind, side, col, topRot);
+
+    // Ragged fringes between golden turf -> dust -> hardpan
+    const myR = rank(c.kind);
+    if (myR < 3) {
+      const dirs = [{dx:0,dz:-1,r:0},{dx:1,dz:0,r:1},{dx:0,dz:1,r:2},{dx:-1,dz:0,r:3}];
+      for (const d of dirs) {
+        const nb = at(c.x + d.dx, c.z + d.dz);
+        if (!nb || nb.y !== c.y) continue;
+        if (rank(nb.kind) > myR && (nb.kind === 'gold_turf' || nb.kind === 'dust')) {
+          const fk = nb.kind === 'gold_turf' ? 'fringe_gold' : 'fringe_dust';
+          const uv = atlasSlots[fk];
+          const fy = c.y + (nb.kind === 'gold_turf' ? 0.008 : 0.004);
+          pushQuad([c.wx,fy,c.wz+1],[c.wx+1,fy,c.wz+1],[c.wx+1,fy,c.wz],[c.wx,fy,c.wz], [0,1,0], uv, col, d.r);
+        }
+      }
+    }
+
+    // Gradual grass fade across the 40-block intro!
+    if (c.kind === 'gold_turf') {
+      const grassThresh = 0.34 + c.t * 0.36; // 68% cover in Golden Plains -> fades smoothly to scattered tufts!
+      if ((c.drift + (c.rnd - 0.5) * 0.14) > grassThresh) {
+        const isTall = c.t < 0.28 && c.drift > 0.56 && c.rnd2 < 0.32;
+        const useShort = c.t > 0.48 && c.rnd2 < (c.t - 0.35);
+        addGrassStar(c.wx, c.y, c.wz, useShort ? 'tuft_sparse' : 'grass_full', c.rnd, isTall);
+      }
+    } else if (state.tufts) {
+      const sparseChance = c.t < 0.60 ? 0.08 * (1 - c.t) : 0.02;
+      if (c.rnd < sparseChance) addGrassStar(c.wx, c.y, c.wz, 'tuft_sparse', c.rnd2, false);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. INTRO ZONE FEATURES (gradually ramping in across X = -20 .. +20!)
+  // ---------------------------------------------------------------------------
+  // 0-12b (x = -20..-8): Just subtle foreshadowing — small cobbles & a weathered branch
+  addBoulderCluster(-14.5, 0, -6.5, 'small', 111);
+  addBoulderCluster(-10.5, 0, 7.5, 'small', 112);
+  pushBox(-12.5, 0, 1.5, -10.2, 0.22, 1.78, 'bark_top', 'bark_side');
+
+  // 12-26b (x = -8..+6): Dusty margin — first medium boulders, fallen bleached trunk & broken stag!
+  addBoulderCluster(-3.5, 0, -8.0, 'med', 211);
+  addFallenTrunk(-1.5, 0, 5.5, -28);
+  addBoulderCluster(3.5, 0, 9.5, 'small', 212);
+  addBrokenStag(4.5, 0, -5.5, 130);
+
+  // 26-40b (x = +6..+20): Baking flats — large boulder & first full Leadwood sentinel!
+  addBoulderCluster(12.5, 0, 6.5, 'large', 311);
+  addLeadwoodSentinel(15.5, 0, -6.5, 25, 0.96);
+  addBoulderCluster(17.5, 0, 11.0, 'med', 312);
+
+  // Deep Flats (x = +20..+38): Full Deadwood & Boulder Flats!
+  addLeadwoodSentinel(27.5, 0, 4.5, -52, 1.08);
+  addFallenTrunk(25.0, 0, -8.5, 34);
+  addBoulderCluster(31.5, 0, -3.5, 'large', 411);
+  if (state.density !== 'stark') {
+    addBrokenStag(33.5, 0, 10.5, 155);
+    addBoulderCluster(23.5, 0, 11.5, 'med', 412);
+    addLeadwoodSentinel(32.5, 1, -11.5, 85, 0.90);
+  }
+  if (state.density === 'graveyard') {
+    addLeadwoodSentinel(22.5, 0, 0.5, 110, 0.88);
+    addFallenTrunk(30.5, 0, 9.0, -15);
+    addBrokenStag(28.0, 0, -12.5, -35);
+  }
+
+  // Optional 0 / 10 / 20 / 30 / 40b distance marker stakes along front edge (z = +13.5)
+  if (state.markers) {
+    for (let i = 0; i <= 4; i++) {
+      const mx = -20 + i * 10;
+      pushBox(mx - 0.08, 0, 13.2, mx + 0.08, 1.35, 13.36, 'stake_post', 'stake_post');
+      pushBox(mx - 0.16, 1.15, 13.12, mx + 0.16, 1.48, 13.44, 'stake', 'stake');
+      // Matching back edge stake so you see the 40-block bands from aerial view too!
+      pushBox(mx - 0.08, 0, -14.2, mx + 0.08, 1.35, -14.04, 'stake_post', 'stake_post');
+      pushBox(mx - 0.16, 1.15, -14.28, mx + 0.16, 1.48, -13.96, 'stake', 'stake');
+    }
+  }
+
+  // Scale Steve walking right into the 40-block intro!
+  if (state.props) {
+    const sx = -8.5, sz = 0.5;
+    pushBox(sx-0.22, 0.0, sz-0.12, sx-0.01, 0.72, sz+0.12, 'steve_pants', 'steve_pants');
+    pushBox(sx+0.01, 0.0, sz-0.12, sx+0.22, 0.72, sz+0.12, 'steve_pants', 'steve_pants');
+    pushBox(sx-0.24, 0.72, sz-0.13, sx+0.24, 1.38, sz+0.13, 'steve_shirt', 'steve_shirt');
+    pushBox(sx-0.42, 0.74, sz-0.11, sx-0.24, 1.36, sz+0.11, 'steve_skin', 'steve_shirt');
+    pushBox(sx+0.24, 0.74, sz-0.11, sx+0.42, 1.36, sz+0.11, 'steve_skin', 'steve_shirt');
+    pushBox(sx-0.22, 1.38, sz-0.22, sx+0.22, 1.82, sz+0.22, 'steve_skin', 'steve_skin');
+  }
+
+  // Dedicated Close-Up Deadwood Specimen Lab Pad at Z = 23..31 (verify ZERO holes up close!)
+  for (let lz = 23; lz <= 31; lz++)
+    for (let lx = -12; lx <= 12; lx++)
+      pushBox(lx, -1, lz, lx + 1, 0, lz + 1, (lx+lz)%5===0?'cracked':'flat', 'flat', [1,1,1], Math.floor(hash2(lx,lz,9)*4)&3);
+  addLeadwoodSentinel(-7.5, 0, 27.0, 15, 0.95);
+  addBrokenStag(-1.0, 0, 27.0, 20);
+  addFallenTrunk(5.0, 0, 27.5, -18);
+  addBoulderCluster(10.0, 0, 27.0, 'large', 999);
+
+  if (!meshBuf) meshBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  meshVertCount = verts.length / 11;
+
+  document.getElementById('hud-overlay').textContent =
+    `${GROUND_PALETTES[state.ground].name}  |  ${BARK_PALETTES[state.bark].name} (All-Around Bark)  |  40b Intro: Golden Plains → Deadwood Flats`;
+}
+
+// =============================================================================
+// 6. CAMERA + INPUT + LOOP
+// =============================================================================
+const PRESETS = {
+  intro_walk: { tx: 4.0,  ty: 1.7, tz: -0.5, yaw: -1.42, pitch: 0.14, dist: 19.5 }, // Looking straight down the 40b intro from Golden Plains!
+  transect:   { tx: 0.0,  ty: 0.5, tz: -0.5, yaw: 0.02,  pitch: 0.78, dist: 46.0 }, // Full 76b aerial strip (Golden -> 40b Intro -> Flats!)
+  vista:      { tx: 26.0, ty: 2.0, tz: -1.0, yaw: -0.55, pitch: 0.16, dist: 16.5 }, // Deep inside Deadwood Flats
+  lab:        { tx: 1.0,  ty: 2.4, tz: 27.0, yaw: 0.08,  pitch: 0.42, dist: 17.5 }, // Overhead-angled close-up of Deadwood limbs (zero holes!)
+};
+const cam = { tx:0, ty:0, tz:0, yaw:0, pitch:0, dist:20, targetTx:0, targetTy:0, targetTz:0, targetYaw:0, targetPitch:0, targetDist:20 };
+
+function setCamera(name, instant = false) {
+  state.cam = name;
+  const p = PRESETS[name];
+  cam.targetTx=p.tx; cam.targetTy=p.ty; cam.targetTz=p.tz; cam.targetYaw=p.yaw; cam.targetPitch=p.pitch; cam.targetDist=p.dist;
+  if (instant) { cam.tx=p.tx; cam.ty=p.ty; cam.tz=p.tz; cam.yaw=p.yaw; cam.pitch=p.pitch; cam.dist=p.dist; }
+  syncUI();
+}
+
+let drag = false, btn = 0, lx = 0, ly = 0;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { drag = true; btn = e.button; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup', () => drag = false);
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+  if (btn === 2 || e.shiftKey) {
+    const sp = cam.targetDist * 0.0022;
+    const rx = Math.cos(cam.targetYaw), rz = -Math.sin(cam.targetYaw);
+    const fx = Math.sin(cam.targetYaw), fz = Math.cos(cam.targetYaw);
+    cam.targetTx -= (dx * rx - dy * fx) * sp;
+    cam.targetTz -= (dx * rz - dy * fz) * sp;
+  } else {
+    cam.targetYaw -= dx * 0.0065;
+    cam.targetPitch = Math.max(0.03, Math.min(1.42, cam.targetPitch + dy * 0.0055));
+  }
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.targetDist = Math.max(3.0, Math.min(68, cam.targetDist * (1 + e.deltaY * 0.001))); }, { passive: false });
+const keys = {};
+window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+function syncUI() {
+  const setA = (el, on) => {
+    el.style.background = on ? 'var(--primary)' : 'var(--content)';
+    el.style.color = on ? 'var(--primary-foreground)' : 'var(--foreground)';
+    el.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+  };
+  document.querySelectorAll('#ground-buttons button').forEach(b => setA(b, b.dataset.ground === state.ground));
+  document.querySelectorAll('#bark-buttons button').forEach(b => setA(b, b.dataset.bark === state.bark));
+  document.querySelectorAll('#density-buttons button').forEach(b => setA(b, b.dataset.density === state.density));
+  document.querySelectorAll('#cam-buttons button').forEach(b => setA(b, b.dataset.cam === state.cam));
+  document.getElementById('badge-mode').textContent = GROUND_PALETTES[state.ground].name;
+}
+
+document.querySelectorAll('#ground-buttons button').forEach(b => b.addEventListener('click', () => { state.ground = b.dataset.ground; rebuildAtlas(); buildScene(); syncUI(); }));
+document.querySelectorAll('#bark-buttons button').forEach(b => b.addEventListener('click', () => { state.bark = b.dataset.bark; rebuildAtlas(); buildScene(); syncUI(); }));
+document.querySelectorAll('#density-buttons button').forEach(b => b.addEventListener('click', () => { state.density = b.dataset.density; buildScene(); syncUI(); }));
+document.querySelectorAll('#cam-buttons button').forEach(b => b.addEventListener('click', () => setCamera(b.dataset.cam)));
+document.getElementById('chk-markers').addEventListener('change', e => { state.markers = e.target.checked; buildScene(); });
+document.getElementById('chk-props').addEventListener('change', e => { state.props = e.target.checked; buildScene(); });
+document.getElementById('chk-tufts').addEventListener('change', e => { state.tufts = e.target.checked; buildScene(); });
+document.getElementById('chk-cracks').addEventListener('change', e => { state.cracks = e.target.checked; buildScene(); });
+
+const aPos = gl.getAttribLocation(prog, 'aPos'), aNorm = gl.getAttribLocation(prog, 'aNorm'),
+      aUV = gl.getAttribLocation(prog, 'aUV'), aTint = gl.getAttribLocation(prog, 'aTint');
+const uMVP = gl.getUniformLocation(prog, 'uMVP'), uCamPos = gl.getUniformLocation(prog, 'uCamPos'),
+      uFogColor = gl.getUniformLocation(prog, 'uFogColor'), uSunDir = gl.getUniformLocation(prog, 'uSunDir');
+const skyPos = gl.getAttribLocation(skyProg, 'aPos'), uSkyTop = gl.getUniformLocation(skyProg, 'uSkyTop'),
+      uSkyHoriz = gl.getUniformLocation(skyProg, 'uSkyHoriz'), uSkyPitch = gl.getUniformLocation(skyProg, 'uPitch');
+
+let t0 = performance.now();
+function loop(now) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(300, Math.floor(canvas.clientWidth * dpr)), h = Math.max(200, Math.floor(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
+
+  const spd = 10.0 * dt;
+  const fx = -Math.sin(cam.targetYaw), fz = -Math.cos(cam.targetYaw), rx = Math.cos(cam.targetYaw), rz = -Math.sin(cam.targetYaw);
+  if (keys['w']||keys['arrowup'])    { cam.targetTx += fx*spd; cam.targetTz += fz*spd; }
+  if (keys['s']||keys['arrowdown'])  { cam.targetTx -= fx*spd; cam.targetTz -= fz*spd; }
+  if (keys['a']||keys['arrowleft'])  { cam.targetTx -= rx*spd; cam.targetTz -= rz*spd; }
+  if (keys['d']||keys['arrowright']) { cam.targetTx += rx*spd; cam.targetTz += rz*spd; }
+
+  const k = 1 - Math.exp(-10 * dt);
+  cam.tx += (cam.targetTx - cam.tx)*k; cam.ty += (cam.targetTy - cam.ty)*k; cam.tz += (cam.targetTz - cam.tz)*k;
+  cam.yaw += (cam.targetYaw - cam.yaw)*k; cam.pitch += (cam.targetPitch - cam.pitch)*k; cam.dist += (cam.targetDist - cam.dist)*k;
+
+  const ex = cam.tx + Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+  const ey = cam.ty + Math.sin(cam.pitch)*cam.dist;
+  const ez = cam.tz + Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  const gp = GROUND_PALETTES[state.ground];
+
+  gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(skyProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+  gl.enableVertexAttribArray(skyPos); gl.vertexAttribPointer(skyPos, 2, gl.FLOAT, false, 0, 0);
+  gl.uniform3fv(uSkyTop, gp.skyTop); gl.uniform3fv(uSkyHoriz, gp.skyHoriz); gl.uniform1f(uSkyPitch, cam.pitch);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(prog);
+  const mvp = mat4Mul(mat4Persp(Math.PI * 0.34, canvas.width / canvas.height, 0.15, 200), mat4Look([ex, ey, ez], [cam.tx, cam.ty, cam.tz], [0, 1, 0]));
+  gl.uniformMatrix4fv(uMVP, false, mvp);
+  gl.uniform3f(uCamPos, ex, ey, ez);
+  gl.uniform3fv(uFogColor, gp.fog);
+  gl.uniform3f(uSunDir, 0.48, 0.78, 0.38);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glTex);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf);
+  const st = 11 * 4;
+  gl.enableVertexAttribArray(aPos);  gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, st, 0);
+  gl.enableVertexAttribArray(aNorm); gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, st, 12);
+  gl.enableVertexAttribArray(aUV);   gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, st, 24);
+  gl.enableVertexAttribArray(aTint); gl.vertexAttribPointer(aTint, 3, gl.FLOAT, false, st, 32);
+  gl.drawArrays(gl.TRIANGLES, 0, meshVertCount);
+  requestAnimationFrame(loop);
+}
+
+rebuildAtlas();
+buildScene();
+setCamera('intro_walk', true);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

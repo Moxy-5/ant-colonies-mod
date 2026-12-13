@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biome #2 Final Preview — Sunken B1 Boulders + Deadwood Flats + Buffalo Bones</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .btn-pill { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease; }
+    .btn-pill:active { transform: scale(0.98); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-base sm:text-lg font-semibold tracking-tight">Biome #2 Final Master Preview — Sunken B1 Boulders + Deadwood + Buffalo Bones</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          <strong>B1 (8px Half-Block, 1:1 World-Locked Vanilla Stone)</strong> boulders sunk <strong>25%–50%</strong> into solid stone underground — shown in a Sunken Rock Showcase (with Underground Cutaway!) AND live inside the complete Bleached Deadwood Flats biome.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span id="badge-mode" class="px-2.5 py-1 rounded-full font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Sunken B1 Boulders (25%–50%)</span>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+      <!-- 3D Viewport -->
+      <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] bg-[var(--content)] text-xs">
+          <div class="flex flex-wrap items-center gap-1.5" id="cam-buttons">
+            <button data-cam="sunken" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Sunken Boulders</button>
+            <button data-cam="kopje" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Sunken Mini-Kopje</button>
+            <button data-cam="cutaway" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Underground Cutaway</button>
+            <button data-cam="biome" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Full Biome #2 Vista</button>
+            <button data-cam="aerial" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Biome Aerial</button>
+          </div>
+          <div class="flex items-center gap-2.5 text-[var(--muted-foreground)]">
+            <label class="flex items-center gap-1 cursor-pointer select-none">
+              <input id="chk-cutaway" type="checkbox" class="accent-[var(--primary)]" />
+              <span>Slice Ground</span>
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer select-none">
+              <input id="chk-steve" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Steve</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="relative w-full" style="aspect-ratio: 16 / 10; min-height: 390px;">
+          <canvas id="glcanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div id="hud-overlay" class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums backdrop-blur-sm" style="background: rgba(24,18,13,0.68); color: #f8eed8;">
+            Loading Biome #2 Master Scene...
+          </div>
+          <div class="pointer-events-none absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md text-xs backdrop-blur-sm" style="background: rgba(24,18,13,0.56); color: #efe3c8;">
+            Drag: Orbit · Right/Shift-Drag: Pan · Wheel: Zoom · WASD: Walk
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Rail -->
+      <div class="lg:col-span-4 space-y-3">
+        <!-- Sink Depth Control -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">1. Boulder Sunken Depth</h2>
+            <span id="sink-readout" class="text-xs font-mono font-semibold">38% Sunken</span>
+          </div>
+          <input id="rng-sink" type="range" min="25" max="50" value="38" step="1" class="w-full accent-[var(--primary)]" />
+          <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+            <span>25% (Quarter)</span>
+            <span>38% (Natural Mix)</span>
+            <span>50% (Half)</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1">
+            Everything at or below ground level (<code class="font-mono">y &lt; 0</code>) automatically swaps to <strong>solid full stone blocks</strong> — zero floating rocks on slopes, real stone bedrock if dug out, and half the sub-block geometry!
+          </p>
+        </div>
+
+        <!-- Stone Tone -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">2. Vanilla Stone Variation</h2>
+          <div class="grid grid-cols-3 gap-1.5 text-xs" id="tone-buttons">
+            <button data-tone="warm" class="btn-pill px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium text-center">Warm Stone</button>
+            <button data-tone="vanilla" class="btn-pill px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium text-center">Vanilla Gray</button>
+            <button data-tone="serengeti" class="btn-pill px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium text-center">Serengeti</button>
+          </div>
+          <div class="flex items-center justify-between pt-1 text-xs text-[var(--muted-foreground)]">
+            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="chk-patina" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Subtle Lichen &amp; Rain Wash</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Complete Biome #2 Checklist -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1.5 text-xs">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Biome #2 Master Pack Ready</h2>
+          <ul class="space-y-1 text-[var(--muted-foreground)] list-disc pl-4 leading-relaxed">
+            <li><strong>Ground &amp; 40b Intro:</strong> Sun-Baked Buff Hardpan, soft rotated Cracked Clay, Warm Dust &amp; 40-block fade from Golden Grass Plains.</li>
+            <li><strong>Deadwood:</strong> Bone-Silver all-around-bark 6-connected Leadwood Sentinels, Broken Stags &amp; Fallen Trunks.</li>
+            <li><strong>Buffalo Carcasses:</strong> Articulated 3.4b Cape Buffalo Skeletons, Hero Bull Skulls w/ Boss &amp; Scattered Bones.</li>
+            <li><strong>Sunken B1 Boulders:</strong> 8px half-block rounded stones sunk 25%–50% into solid underground stone!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// =============================================================================
+// 1. VANILLA STONE + APPROVED BIOME #2 PALETTES
+// =============================================================================
+const LUM_VANILLA_STONE = [
+  0.96,0.98,1.03,1.05,1.01,0.95,0.92,0.94,0.98,1.02,1.04,0.99,0.94,0.91,0.95,0.98,
+  1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.94,0.98,1.03,1.05,1.00,
+  0.94,0.92,0.96,1.01,1.05,1.07,1.02,0.96,0.93,0.95,1.00,1.04,1.02,0.97,0.93,0.95,
+  0.91,0.95,1.00,1.04,1.02,0.97,0.92,0.90,0.94,0.99,1.03,1.06,1.01,0.95,0.92,0.93,
+  0.98,1.03,1.06,1.01,0.96,0.93,0.95,1.00,1.04,1.05,1.00,0.94,0.91,0.96,1.01,1.03,
+  1.04,1.01,0.96,0.92,0.95,1.00,1.05,1.07,1.03,0.97,0.93,0.95,1.00,1.04,1.02,0.97,
+  0.95,0.93,0.97,1.02,1.06,1.03,0.98,0.94,0.91,0.94,0.99,1.04,1.06,1.01,0.95,0.92,
+  0.90,0.94,0.99,1.03,1.01,0.96,0.92,0.95,1.00,1.05,1.04,0.98,0.94,0.92,0.96,1.01,
+  0.99,1.04,1.07,1.02,0.96,0.93,0.97,1.02,1.06,1.02,0.96,0.91,0.94,0.99,1.04,1.03,
+  1.03,0.99,0.94,0.91,0.95,1.01,1.05,1.03,0.98,0.94,0.92,0.96,1.02,1.06,1.01,0.96,
+  0.94,0.92,0.96,1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.93,0.95,
+  0.92,0.96,1.01,1.05,1.02,0.96,0.92,0.94,0.99,1.04,1.06,1.00,0.94,0.91,0.95,1.00,
+  1.00,1.05,1.04,0.98,0.93,0.92,0.97,1.03,1.06,1.01,0.95,0.92,0.96,1.01,1.05,1.02,
+  1.05,1.00,0.95,0.92,0.96,1.02,1.06,1.03,0.97,0.93,0.94,0.99,1.04,1.03,0.98,0.94,
+  0.96,0.93,0.97,1.03,1.05,1.00,0.94,0.91,0.95,1.01,1.05,1.02,0.96,0.93,0.96,1.01,
+  0.93,0.97,1.02,1.04,0.99,0.94,0.91,0.95,1.00,1.04,1.01,0.96,0.92,0.94,0.99,1.02,
+];
+const LUM_SOIL = [
+  0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+  0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+  1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+  0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+  0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+  1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+  0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+  1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+  0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+  0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+  0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+  0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+  1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+  1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+  0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+  1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900,
+];
+
+const STONE_TONES = {
+  warm:      { name: "Warm Savanna Stone", base: "#A0988D", streak: "#665E55", org: "#C97A3A", sage: "#959F72" },
+  vanilla:   { name: "Vanilla Gray Stone", base: "#8E8E8E", streak: "#5A5A5A", org: "#BF753B", sage: "#8B966E" },
+  serengeti: { name: "Serengeti Granite",  base: "#AFA392", streak: "#706557", org: "#D47D36", sage: "#9CA776" },
+};
+const FLATS = { flat: "#C6A77A", cracked: "#BE9F73", crackLine: "#9E8059", dust: "#B48A58", subsoil: "#8A6542" };
+
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; }
+function clamp255(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+function makeStoneTex(tone, opts = {}) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const [r0, g0, b0] = hexRgb(tone.base);
+  const st = hexRgb(tone.streak), dust = hexRgb(FLATS.flat), org = hexRgb(tone.org), sage = hexRgb(tone.sage);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const k = 1 + (LUM_VANILLA_STONE[y * 16 + x] - 1) * 1.15;
+      let r = clamp255(r0 * k), g = clamp255(g0 * k), b = clamp255(b0 * k);
+      if (opts.streak && state.patina) {
+        const d = Math.min(Math.abs(x - 4), Math.abs(x - 11));
+        if (d === 0 || (d === 1 && ((x + y) & 1))) {
+          const f = Math.max(0, 1 - y / 18) * (d === 0 ? 0.36 : 0.16);
+          r = clamp255(r*(1-f)+st[0]*f); g = clamp255(g*(1-f)+st[1]*f); b = clamp255(b*(1-f)+st[2]*f);
+        }
+      }
+      if (opts.lichen && state.patina) {
+        const d1 = Math.hypot((x - 5.0)/2.5, (y - 5.2)/2.0);
+        const d2 = Math.hypot((x - 11.2)/2.5, (y - 10.8)/2.1);
+        const w = ((x * 13 + y * 29) % 7) * 0.08;
+        if (d1 + w < 1.02) { const f = d1 < 0.7 ? 0.45 : 0.24; r = clamp255(r*(1-f)+org[0]*f); g = clamp255(g*(1-f)+org[1]*f); b = clamp255(b*(1-f)+org[2]*f); }
+        else if (d2 + w < 1.02) { const f = d2 < 0.7 ? 0.42 : 0.22; r = clamp255(r*(1-f)+sage[0]*f); g = clamp255(g*(1-f)+sage[1]*f); b = clamp255(b*(1-f)+sage[2]*f); }
+      }
+      if (opts.dusty && y >= 11) {
+        const edge = 11 + ((x * 5 + 2) % 3);
+        if (y >= edge) { const f = Math.min(0.76, (y - edge + 1) / 4.2); r = clamp255(r*(1-f)+dust[0]*f); g = clamp255(g*(1-f)+dust[1]*f); b = clamp255(b*(1-f)+dust[2]*f); }
+      }
+      const i = (y * 16 + x) * 4;
+      img.data[i] = r; img.data[i+1] = g; img.data[i+2] = b; img.data[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0); return c;
+}
+function makeSoil(hex, c0 = 0.50) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const [r0, g0, b0] = hexRgb(hex);
+  for (let i = 0; i < 256; i++) { const k = 1 + (LUM_SOIL[i] - 1) * c0; img.data[i*4]=clamp255(r0*k); img.data[i*4+1]=clamp255(g0*k); img.data[i*4+2]=clamp255(b0*k); img.data[i*4+3]=255; }
+  ctx.putImageData(img, 0, 0); return c;
+}
+function makeCracked(baseHex, crackHex) {
+  const c = makeSoil(baseHex, 0.45), ctx = c.getContext('2d'), img = ctx.getImageData(0, 0, 16, 16);
+  const [cr, cg, cb] = hexRgb(crackHex);
+  const cracks = [[0,3],[1,3],[2,4],[3,4],[4,5],[5,5],[6,4],[7,3],[8,3],[9,4],[10,5],[11,5],[12,4],[13,3],[14,3],[15,3],[5,6],[5,7],[4,8],[4,9],[5,10],[6,11],[6,12],[7,13],[7,14],[7,15],[7,0],[7,1],[7,2],[11,6],[12,7],[12,8],[13,9],[13,10],[12,11],[11,11],[10,12],[9,12],[8,12],[7,12]];
+  for (const [x,y] of cracks) { const i=(y*16+x)*4; img.data[i]=clamp255(img.data[i]*0.32+cr*0.68); img.data[i+1]=clamp255(img.data[i+1]*0.32+cg*0.68); img.data[i+2]=clamp255(img.data[i+2]*0.32+cb*0.68); }
+  ctx.putImageData(img, 0, 0); return c;
+}
+function makeBark(top = false) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const cols = ["#867C70","#B8AEA1","#CFC6B8","#E3DCD0"].map(hexRgb);
+  for (let y=0;y<16;y++) for (let x=0;x<16;x++) {
+    const k = top ? ((y + Math.floor(x/5)) & 15) : ((x + Math.floor(y/4)) & 15);
+    let idx = top ? 3 : 2;
+    if (k===1||k===6||k===11) idx = 0; else if (k===2||k===7||k===12) idx = top ? 2 : 3; else if (k===0||k===5||k===10) idx = 1;
+    const col = cols[idx], i = (y*16+x)*4;
+    img.data[i]=col[0]; img.data[i+1]=col[1]; img.data[i+2]=col[2]; img.data[i+3]=255;
+  }
+  ctx.putImageData(img, 0, 0); return c;
+}
+function makeSolid(hex) { const c = makeCanvas(16, 16), ctx = c.getContext('2d'); ctx.fillStyle = hex; ctx.fillRect(0, 0, 16, 16); return c; }
+
+// WebGL
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+const VS_SRC = `attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUV; attribute vec3 aTint;
+uniform mat4 uMVP; uniform vec3 uCamPos; varying vec2 vUV; varying vec3 vNorm; varying vec3 vTint; varying float vDist;
+void main(){ gl_Position = uMVP * vec4(aPos, 1.0); vUV = aUV; vNorm = aNorm; vTint = aTint; vDist = length(aPos - uCamPos); }`;
+const FS_SRC = `precision mediump float; uniform sampler2D uTex; uniform vec3 uFogColor;
+varying vec2 vUV; varying vec3 vNorm; varying vec3 vTint; varying float vDist;
+void main(){
+  vec4 tex = texture2D(uTex, vUV); if (tex.a < 0.5) discard;
+  vec3 n = normalize(vNorm);
+  float shade = (n.y > 0.5) ? 1.0 : (n.y < -0.5 ? 0.54 : (abs(n.x) > 0.5 ? 0.78 : 0.88));
+  vec3 col = tex.rgb * vTint * shade;
+  float fogT = clamp((vDist - 36.0) / 86.0, 0.0, 0.72);
+  gl_FragColor = vec4(mix(col, uFogColor, fogT*fogT), 1.0);
+}`;
+const SKY_VS = `attribute vec2 aPos; varying vec2 vS; void main(){ vS = aPos*0.5+0.5; gl_Position = vec4(aPos,0.999,1.0); }`;
+const SKY_FS = `precision mediump float; uniform vec3 uSkyTop; uniform vec3 uSkyHoriz; uniform float uPitch; varying vec2 vS;
+void main(){ float t = clamp((vS.y - 0.30 + uPitch*0.42)*1.45, 0.0, 1.0); gl_FragColor = vec4(mix(uSkyHoriz, uSkyTop, pow(t, 0.85)), 1.0); }`;
+function makeProg(vs, fs) {
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p;
+}
+const prog = makeProg(VS_SRC, FS_SRC), skyProg = makeProg(SKY_VS, SKY_FS);
+const skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+function mat4Persp(fov, asp, n, f){ const s=1/Math.tan(fov/2), nf=1/(n-f); return new Float32Array([s/asp,0,0,0, 0,s,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]); }
+function mat4Look(e,t,u){
+  let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2]; let l=Math.hypot(zx,zy,zz)||1; zx/=l;zy/=l;zz/=l;
+  let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx; l=Math.hypot(xx,xy,xz)||1; xx/=l;xy/=l;xz/=l;
+  let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+}
+function mat4Mul(a,b){ const o=new Float32Array(16); for(let c=0;c<4;c++) for(let r=0;r<4;r++) o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3]; return o; }
+
+const state = { tone: 'warm', patina: true, sinkPct: 38, cutaway: false, steve: true, cam: 'sunken' };
+const ATLAS_COLS = 8;
+const atlasCanvas = makeCanvas(128, 128), atlasCtx = atlasCanvas.getContext('2d');
+let atlasSlots = {}, glTex = null;
+
+function putTile(key, cv, idx) {
+  const cx = idx % ATLAS_COLS, cy = Math.floor(idx / ATLAS_COLS);
+  atlasCtx.clearRect(cx*16, cy*16, 16, 16);
+  atlasCtx.drawImage(cv, 0, 0, 16, 16, cx*16, cy*16, 16, 16);
+  atlasSlots[key] = [cx / ATLAS_COLS, cy / ATLAS_COLS, 1 / ATLAS_COLS, 1 / ATLAS_COLS];
+}
+
+function rebuildAtlas() {
+  atlasCtx.clearRect(0, 0, 128, 128);
+  atlasSlots = {};
+  const t = STONE_TONES[state.tone];
+  let idx = 0;
+  putTile('s_core',    makeStoneTex(t, {}), idx++);
+  putTile('s_lichen',  makeStoneTex(t, { lichen: true }), idx++);
+  putTile('s_streak',  makeStoneTex(t, { streak: true }), idx++);
+  putTile('s_dusty',   makeStoneTex(t, { dusty: true, streak: true }), idx++);
+  putTile('s_bedrock', makeStoneTex({ ...t, base: "#88837C" }, {}), idx++); // Solid underground stone replacement!
+  putTile('flat',      makeSoil(FLATS.flat, 0.48), idx++);
+  putTile('cracked',   makeCracked(FLATS.cracked, FLATS.crackLine), idx++);
+  putTile('dust',      makeSoil(FLATS.dust, 0.65), idx++);
+  putTile('subsoil',   makeSoil(FLATS.subsoil, 0.72), idx++);
+  putTile('water',     makeSolid('#4B8999'), idx++);
+  putTile('bark_side', makeBark(false), idx++);
+  putTile('bark_top',  makeBark(true), idx++);
+  putTile('bone',      makeSoil('#E5D9C2', 0.22), idx++);
+  putTile('horn',      makeSoil('#4C463F', 0.35), idx++);
+  putTile('cavity',    makeSolid('#261F18'), idx++);
+  putTile('steve_skin',  makeSolid('#C6926D'), idx++);
+  putTile('steve_shirt', makeSolid('#2FA3A8'), idx++);
+  putTile('steve_pants', makeSolid('#3C4794'), idx++);
+
+  if (!glTex) glTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, glTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
+function hash3(x, y, z) {
+  let h = (x * 374761393 + y * 668265263 + z * 1442695041) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function rotEuler(v, rx, ry, rz) {
+  let [x, y, z] = v;
+  if (rx) { const c = Math.cos(rx), s = Math.sin(rx); [y, z] = [y*c - z*s, y*s + z*c]; }
+  if (rz) { const c = Math.cos(rz), s = Math.sin(rz); [x, y] = [x*c - y*s, x*s + y*c]; }
+  if (ry) { const c = Math.cos(ry), s = Math.sin(ry); [x, z] = [x*c + z*s, -x*s + z*c]; }
+  return [x, y, z];
+}
+
+let meshBuf = null, meshVertCount = 0;
+
+function buildScene() {
+  const verts = [];
+  function pushV(x,y,z, nx,ny,nz, u,v, r,g,b) { verts.push(x,y,z, nx,ny,nz, u,v, r,g,b); }
+  function subUV(key, fx0, fy0, fx1, fy1) {
+    const [tx, ty, tw, th] = atlasSlots[key], eps = 0.0004;
+    return [tx + fx0*tw + eps, ty + fy0*th + eps, tx + fx1*tw - eps, ty + fy1*th - eps];
+  }
+  function pushQuadUV(p0,p1,p2,p3, n, uv, t=[1,1,1]) {
+    const [u0,v0,u1,v1] = uv, [r,g,b] = t;
+    pushV(p0[0],p0[1],p0[2], n[0],n[1],n[2], u0,v1, r,g,b);
+    pushV(p1[0],p1[1],p1[2], n[0],n[1],n[2], u1,v1, r,g,b);
+    pushV(p2[0],p2[1],p2[2], n[0],n[1],n[2], u1,v0, r,g,b);
+    pushV(p0[0],p0[1],p0[2], n[0],n[1],n[2], u0,v1, r,g,b);
+    pushV(p2[0],p2[1],p2[2], n[0],n[1],n[2], u1,v0, r,g,b);
+    pushV(p3[0],p3[1],p3[2], n[0],n[1],n[2], u0,v0, r,g,b);
+  }
+  function pushBoxFull(x0,y0,z0, x1,y1,z1, topK, sideK, t=[1,1,1]) {
+    const uvT = subUV(topK,0,0,1,1), uvS = subUV(sideK||topK,0,0,1,1);
+    pushQuadUV([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], [0,1,0], uvT, t);
+    pushQuadUV([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], [0,-1,0], uvS, t);
+    pushQuadUV([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], [0,0,1], uvS, t);
+    pushQuadUV([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], [0,0,-1], uvS, t);
+    pushQuadUV([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], [1,0,0], uvS, t);
+    pushQuadUV([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], [-1,0,0], uvS, t);
+  }
+
+  // ===========================================================================
+  // APPROVED B1 SUNKEN BOULDER & KOPJE GENERATOR (8px ABOVE GROUND + SOLID STONE BELOW!)
+  //   - Sinks primary grounded lobes 25%-50% into the earth (controlled by sinkFrac!)
+  //   - Above ground (y >= 0): crisp 8px (0.5b) half-block sculpting w/ 1:1 world-locked UVs
+  //   - Sunken below ground (y < 0): replaces detailed 8px parts with SOLID FULL 1.0b STONE BLOCKS!
+  // ===========================================================================
+  function addSunkenB1Rock(lobes, ox, oy, oz, sinkFrac, isKopje = false, clipFrontZ = null) {
+    // Shift lobes downward by sinkFrac * baseDiameter so 25%-50% of the base stone sits embedded underground!
+    const baseHeight = lobes[0].ry * 2.0;
+    const sinkOffset = baseHeight * sinkFrac;
+    const shifted = lobes.map(l => ({ ...l, cy: l.cy - sinkOffset }));
+
+    const inside = (x, y, z) => {
+      for (const l of shifted) {
+        let dx = (x - l.cx)/l.rx, dy = (y - l.cy)/l.ry, dz = (z - l.cz)/l.rz;
+        if (l.undercut && dy < -0.15) { const t = 1 + (-dy - 0.15) * 0.40; dx *= t; dz *= t; }
+        if (Math.pow(Math.abs(dx), l.p) + Math.pow(Math.abs(dy), l.p) + Math.pow(Math.abs(dz), l.p) <= 1.0) return true;
+      }
+      return false;
+    };
+
+    const step = 0.5; // Approved B1: 8px half-blocks!
+    const rx = isKopje ? 6.5 : 3.2, ryMax = isKopje ? 9.5 : 4.2, rz = isKopje ? 5.5 : 2.8;
+    const grid = new Set(); // above-ground 8px voxels (iy >= 0)
+    const key = (ix,iy,iz) => `${ix},${iy},${iz}`;
+
+    // 1. Above ground (y >= 0): crisp 8px half-block shell
+    for (let ix = Math.floor(-rx/step); ix <= Math.ceil(rx/step); ix++)
+      for (let iy = 0; iy <= Math.ceil(ryMax/step); iy++)
+        for (let iz = Math.floor(-rz/step); iz <= Math.ceil(rz/step); iz++) {
+          if (clipFrontZ !== null && (oz + iz * step) > clipFrontZ) continue;
+          if (inside((ix+0.5)*step, (iy+0.5)*step, (iz+0.5)*step)) grid.add(key(ix,iy,iz));
+        }
+
+    // Optional Kopje gnamma pool on flat dome shelf!
+    if (isKopje) {
+      const poolY = Math.max(1.2, 2.6 - sinkOffset * 0.5);
+      for (const k of Array.from(grid)) {
+        const [ix,iy,iz] = k.split(',').map(Number);
+        if (Math.hypot((ix+0.5)*step - 0.5, (iz+0.5)*step - 1.8) < 1.35 && (iy+0.5)*step > poolY) grid.delete(k);
+      }
+      if (clipFrontZ === null || oz + 2.8 <= clipFrontZ) {
+        pushQuadUV([ox-0.5,oy+poolY+0.05,oz+2.8],[ox+1.5,oy+poolY+0.05,oz+2.8],[ox+1.5,oy+poolY+0.05,oz+0.8],[ox-0.5,oy+poolY+0.05,oz+0.8], [0,1,0], subUV('water',0,0,1,1), [0.95,1,1]);
+      }
+    }
+
+    // 2. Sunken underground (y < 0): SOLID FULL 1.0b STONE BLOCKS replacing detailed parts below grade!
+    const buried = new Set();
+    for (let bx = Math.floor(-rx); bx <= Math.ceil(rx); bx++)
+      for (let by = -2; by <= -1; by++)
+        for (let bz = Math.floor(-rz); bz <= Math.ceil(rz); bz++) {
+          if (clipFrontZ !== null && (oz + bz) >= clipFrontZ) continue;
+          // If ANY part of the boulder's base or sunken belly hits this underground block, replace w/ solid stone!
+          if (inside(bx + 0.5, by + 0.75, bz + 0.5) || inside(bx + 0.5, 0.25, bz + 0.5)) {
+            buried.add(key(bx, by, bz));
+          }
+        }
+
+    // Render above-ground 8px B1 stone (true 1:1 world-locked UVs!)
+    const fract = v => ((v % 1) + 1) % 1;
+    for (const k of grid) {
+      const [ix,iy,iz] = k.split(',').map(Number);
+      const x0 = ox + ix*step, y0 = oy + iy*step, z0 = oz + iz*step;
+      const x1 = x0 + step, y1 = y0 + step, z1 = z0 + step;
+      const bx = Math.floor(x0), by = Math.floor(y0), bz = Math.floor(z0);
+      const br = hash3(bx, by, bz);
+
+      const hasUp = grid.has(key(ix,iy+1,iz));
+      const hasDn = grid.has(key(ix,iy-1,iz));
+      const topK = (!hasUp && br > 0.52) ? 's_lichen' : 's_core';
+      const sideK = (y0 < 0.65) ? 's_dusty' : (br > 0.58 ? 's_streak' : 's_core');
+      const groundAO = (y0 < 0.30) ? 0.90 : 1.0;
+      const underAO = (!hasDn && iy > 0) ? 0.80 : 1.0;
+      const occUp = (grid.has(key(ix+1,iy+1,iz))||grid.has(key(ix-1,iy+1,iz))||grid.has(key(ix,iy+1,iz+1))||grid.has(key(ix,iy+1,iz-1))) ? 0.90 : 1.0;
+
+      const fx = fract(x0), fy = fract(y0), fz = fract(z0);
+      const uvT = subUV(topK, fx, fz, fx+step, fz+step);
+      const uvB = subUV('s_core', fx, fz, fx+step, fz+step);
+      const uvZ = subUV(sideK, fx, 1-(fy+step), fx+step, 1-fy);
+      const uvX = subUV(sideK, fz, 1-(fy+step), fz+step, 1-fy);
+      const sT = occUp, sS = groundAO * underAO;
+
+      if (!hasUp) pushQuadUV([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], [0,1,0], uvT, [sT,sT,sT]);
+      if (!hasDn && iy > 0) pushQuadUV([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], [0,-1,0], uvB, [0.84,0.84,0.84]);
+      if (!grid.has(key(ix,iy,iz+1))) pushQuadUV([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], [0,0,1], uvZ, [sS,sS,sS]);
+      if (!grid.has(key(ix,iy,iz-1))) pushQuadUV([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], [0,0,-1], uvZ, [sS,sS,sS]);
+      if (!grid.has(key(ix+1,iy,iz))) pushQuadUV([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], [1,0,0], uvX, [sS,sS,sS]);
+      if (!grid.has(key(ix-1,iy,iz))) pushQuadUV([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], [-1,0,0], uvX, [sS,sS,sS]);
+    }
+
+    // Render sunken underground SOLID FULL 1.0b STONE BLOCKS (visible whenever Cutaway is enabled!)
+    for (const k of buried) {
+      const [bx, by, bz] = k.split(',').map(Number);
+      const x0 = ox + bx, y0 = oy + by, z0 = oz + bz;
+      // Full vanilla-style solid stone block replacing detailed parts underground!
+      pushBoxFull(x0, y0, z0, x0+1, y0+1, z0+1, 's_bedrock', 's_bedrock', [0.95, 0.95, 0.96]);
+    }
+    return buried;
+  }
+
+  // Supporting Approved Biome #2 Assets (Deadwood Sentinel + Buffalo Skeleton + Steve)
+  function addDeadLimb(p0, p1, p2, r0, r1, steps) {
+    const seen = new Set(); let prev = null;
+    const emit = (gx, gy, gz, rad) => {
+      const sz = Math.max(0.25, Math.round(rad * 2 / 0.25) * 0.25);
+      const k = `${gx},${gy},${gz},${sz}`; if (seen.has(k)) return; seen.add(k);
+      const hs = sz / 2;
+      pushBoxFull(gx-hs, gy-hs, gz-hs, gx+hs, gy+hs, gz+hs, 'bark_top', 'bark_side', [0.98,0.98,0.98]);
+    };
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, o = 1 - t;
+      const gx = Math.round((o*o*p0[0]+2*o*t*p1[0]+t*t*p2[0])*4)/4;
+      const gy = Math.round((o*o*p0[1]+2*o*t*p1[1]+t*t*p2[1])*4)/4;
+      const gz = Math.round((o*o*p0[2]+2*o*t*p1[2]+t*t*p2[2])*4)/4;
+      const rad = r0 + (r1 - r0) * t;
+      if (prev && ((gx!==prev[0])+(gy!==prev[1])+(gz!==prev[2]) >= 2)) {
+        emit(gx, prev[1], prev[2], rad);
+        if (gy!==prev[1] && gz!==prev[2]) emit(gx, gy, prev[2], rad);
+      }
+      emit(gx, gy, gz, rad); prev = [gx, gy, gz];
+    }
+  }
+  function addLeadwood(bx, by, bz) {
+    addDeadLimb([bx-1.2, by+0.15, bz-0.2], [bx-0.5, by+0.35, bz], [bx, by+0.8, bz], 0.20, 0.42, 8);
+    addDeadLimb([bx+1.0, by+0.15, bz+0.5], [bx+0.4, by+0.35, bz+0.2], [bx, by+0.8, bz], 0.18, 0.40, 8);
+    addDeadLimb([bx, by+0.25, bz], [bx+0.3, by+1.9, bz-0.2], [bx-0.1, by+3.6, bz+0.1], 0.52, 0.38, 16);
+    addDeadLimb([bx-0.1, by+3.5, bz+0.1], [bx-1.6, by+5.2, bz-0.5], [bx-2.7, by+7.4, bz-1.0], 0.32, 0.12, 22);
+    addDeadLimb([bx-0.1, by+3.6, bz+0.1], [bx+1.5, by+4.9, bz+0.7], [bx+3.1, by+6.5, bz+1.1], 0.30, 0.12, 22);
+    addDeadLimb([bx+1.4, by+4.8, bz+0.6], [bx+2.2, by+6.1, bz-0.3], [bx+2.7, by+7.6, bz-0.8], 0.20, 0.10, 12);
+  }
+  function addFallenTrunk(bx, by, bz) {
+    addDeadLimb([bx-2.6, by+0.32, bz], [bx, by+0.28, bz+0.25], [bx+2.8, by+0.22, bz-0.12], 0.42, 0.22, 20);
+    addDeadLimb([bx-2.5, by+0.35, bz], [bx-3.1, by+1.0, bz+0.45], [bx-3.5, by+1.5, bz+0.7], 0.22, 0.11, 9);
+    addDeadLimb([bx+1.4, by+0.26, bz+0.05], [bx+2.1, by+0.75, bz+0.75], [bx+2.7, by+1.2, bz+1.2], 0.17, 0.10, 9);
+  }
+  function addBuffaloSkeletonMini(ox, oy, oz, yawDeg) {
+    const ry = yawDeg * Math.PI / 180;
+    const pt = (x,y,z) => { const r = rotEuler([x,y,z], 0, ry, 0); return [ox+r[0], oy+r[1], oz+r[2]]; };
+    const b = (cx,cy,cz, sx,sy,sz, k) => {
+      const p = pt(cx,cy,cz);
+      pushBoxFull(p[0]-sx/2, p[1]-sy/2, p[2]-sz/2, p[0]+sx/2, p[1]+sy/2, p[2]+sz/2, k, k);
+    };
+    // Spine + tall hump spines + arched ribs + bossed skull!
+    for (let i = 0; i < 12; i++) {
+      const x = -1.2 + i * 0.22, z = -0.25 + Math.sin(i/11 * Math.PI)*0.25;
+      b(x, 0.12, z, 0.14, 0.12, 0.12, 'bone');
+      if (i >= 2 && i <= 8) {
+        const h = 0.48 + Math.sin((i-1)/8 * Math.PI) * 0.36;
+        b(x, h*0.55, z + 0.24, 0.05, h, 0.06, 'bone');
+        b(x, h, z + 0.48, 0.05, 0.06, 0.45, 'bone');
+      }
+    }
+    // Bull skull w/ dark boss & curved horns
+    b(-1.62, 0.20, -0.10, 0.34, 0.26, 0.48, 'bone');
+    b(-1.62, 0.36, -0.24, 0.56, 0.14, 0.22, 'horn');
+    b(-2.06, 0.28, -0.20, 0.36, 0.11, 0.12, 'horn');
+    b(-1.18, 0.28, -0.20, 0.36, 0.11, 0.12, 'horn');
+    b(-2.22, 0.44, -0.20, 0.10, 0.30, 0.10, 'horn');
+    b(-1.02, 0.44, -0.20, 0.10, 0.30, 0.10, 'horn');
+  }
+  function addSteve(sx, sz) {
+    pushBoxFull(sx-0.22,0,sz-0.12, sx-0.01,0.72,sz+0.12, 'steve_pants','steve_pants');
+    pushBoxFull(sx+0.01,0,sz-0.12, sx+0.22,0.72,sz+0.12, 'steve_pants','steve_pants');
+    pushBoxFull(sx-0.24,0.72,sz-0.13, sx+0.24,1.38,sz+0.13, 'steve_shirt','steve_shirt');
+    pushBoxFull(sx-0.42,0.74,sz-0.11, sx-0.24,1.36,sz+0.11, 'steve_skin','steve_shirt');
+    pushBoxFull(sx+0.24,0.74,sz-0.11, sx+0.42,1.36,sz+0.11, 'steve_skin','steve_shirt');
+    pushBoxFull(sx-0.22,1.38,sz-0.22, sx+0.22,1.82,sz+0.22, 'steve_skin','steve_skin');
+  }
+
+  // ===========================================================================
+  // BOULDER PRESETS (ALL SUNK 25%–50% INTO SOLID UNDERGROUND STONE!)
+  // ===========================================================================
+  const LOBE_DOME = [
+    { cx: 0.0, cy: 1.4, cz: 0.0, rx: 2.0, ry: 1.5, rz: 1.75, p: 2.25, undercut: true },
+    { cx: 1.4, cy: 0.9, cz: 0.6, rx: 1.1, ry: 0.9, rz: 1.0,  p: 2.20, undercut: true },
+  ];
+  const LOBE_BALANCING = [
+    { cx: 0.0,  cy: 1.35, cz: 0.0,  rx: 1.9, ry: 1.45, rz: 1.65, p: 2.25, undercut: true },
+    { cx: 0.35, cy: 2.85, cz: -0.1, rx: 1.15, ry: 0.85, rz: 1.0, p: 2.15, undercut: true }, // perched egg!
+    { cx: -1.7, cy: 0.75, cz: 0.8,  rx: 0.85, ry: 0.65, rz: 0.75, p: 2.20, undercut: true },
+  ];
+  const LOBE_WHALEBACK = [
+    { cx: 0.0, cy: 1.1, cz: 0.0, rx: 2.8, ry: 1.25, rz: 2.1, p: 2.35, undercut: false },
+  ];
+  const LOBE_KOPJE = [
+    { cx:  0.0, cy: 1.9, cz:  0.0, rx: 5.8, ry: 2.7, rz: 4.6, p: 2.35, undercut: false },
+    { cx: -2.2, cy: 5.0, cz: -0.4, rx: 2.7, ry: 2.1, rz: 2.3, p: 2.20, undercut: true },
+    { cx: -1.8, cy: 7.8, cz: -0.2, rx: 1.9, ry: 1.45, rz: 1.65, p: 2.15, undercut: true },
+    { cx:  2.7, cy: 4.1, cz: -0.8, rx: 2.4, ry: 1.75, rz: 2.1, p: 2.25, undercut: true },
+    { cx:  3.2, cy: 6.1, cz: -0.9, rx: 1.4, ry: 0.95, rz: 1.25, p: 2.15, undercut: true },
+    { cx: -3.2, cy: 1.9, cz:  3.0, rx: 1.9, ry: 1.2, rz: 1.5, p: 2.20, undercut: true },
+  ];
+
+  const sf = state.sinkPct / 100;
+
+  // ---------------------------------------------------------------------------
+  // 1. SHOWCASE ROW (Z = +6): 3 Sunken B1 Boulders + Sunken Mini-Kopje!
+  //    Supports live Underground Cutaway (slices ground & stone at Z = +6.0!)
+  // ---------------------------------------------------------------------------
+  const cutZ = state.cutaway ? 6.0 : null;
+  const buriedShowcase = new Set();
+  const collect = (ox, oz, set) => { for (const k of set) { const [bx,by,bz] = k.split(',').map(Number); buriedShowcase.add(`${ox+bx},${by},${oz+bz}`); } };
+
+  collect(-12, 6, addSunkenB1Rock(LOBE_DOME,      -12, 0, 6, Math.min(0.50, sf + 0.08), false, cutZ));
+  collect( -4, 6, addSunkenB1Rock(LOBE_BALANCING,  -4, 0, 6, sf, false, cutZ));
+  collect(  5, 6, addSunkenB1Rock(LOBE_WHALEBACK,   5, 0, 6, Math.min(0.50, sf + 0.10), false, cutZ));
+  collect( 18, 6, addSunkenB1Rock(LOBE_KOPJE,      18, 0, 6, sf * 0.85, true, cutZ));
+
+  // Showcase Ground (clipped at z=6 when Cutaway is ON so you literally see the buried full stone blocks!)
+  for (let z = -1; z <= (state.cutaway ? 5 : 13); z++) {
+    for (let x = -18; x <= 26; x++) {
+      const r = hash3(x, 0, z), sh = 0.985 + r*0.03;
+      const topK = r > 0.72 ? 'cracked' : (r < 0.22 ? 'dust' : 'flat');
+      if (!buriedShowcase.has(`${x},-1,${z}`)) pushBoxFull(x, -1, z, x+1, 0, z+1, topK, 'subsoil', [sh,sh,sh]);
+      if (state.cutaway && !buriedShowcase.has(`${x},-2,${z}`)) pushBoxFull(x, -2, z, x+1, -1, z+1, 'subsoil', 'subsoil', [0.92,0.90,0.88]);
+    }
+  }
+  if (state.steve) addSteve(-1.0, 8.8);
+
+  // ---------------------------------------------------------------------------
+  // 2. COMPLETE BIOME #2 VISTA (Z = -34 .. -8): Sunken B1 Boulders + Deadwood + Buffalo Skeleton!
+  // ---------------------------------------------------------------------------
+  for (let z = -34; z <= -8; z++) {
+    for (let x = -18; x <= 18; x++) {
+      const r = hash3(x, 0, z), sh = 0.985 + r*0.03;
+      const topK = r > 0.66 ? 'cracked' : (r < 0.22 ? 'dust' : 'flat');
+      pushBoxFull(x, -1, z, x+1, 0, z+1, topK, 'subsoil', [sh,sh,sh]);
+    }
+  }
+  addSunkenB1Rock(LOBE_BALANCING,  7, 0, -23, sf, false, null);
+  addSunkenB1Rock(LOBE_DOME,      -9, 0, -18, Math.min(0.50, sf + 0.08), false, null);
+  addSunkenB1Rock(LOBE_WHALEBACK,  1, 0, -14, Math.min(0.50, sf + 0.10), false, null);
+  addSunkenB1Rock(LOBE_KOPJE,    -10, 0, -28, sf * 0.85, true, null);
+  addLeadwood(-1.5, 0, -25.0);
+  addFallenTrunk(6.5, 0, -16.5);
+  addBuffaloSkeletonMini(1.8, 0, -20.5, 22);
+  if (state.steve) addSteve(4.2, -19.2);
+
+  if (!meshBuf) meshBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  meshVertCount = verts.length / 11;
+
+  document.getElementById('hud-overlay').textContent =
+    `B1 8px Sunken (${state.sinkPct}% below grade → solid stone)  |  ${STONE_TONES[state.tone].name}`;
+}
+
+const PRESETS = {
+  sunken:  { tx: -3.5, ty: 1.3, tz:  6.0, yaw: 0.08,  pitch: 0.26, dist: 20.5, label: "Sunken B1 Boulders (Dome · Balancing · Whaleback)" },
+  kopje:   { tx: 18.0, ty: 2.8, tz:  6.0, yaw: -0.35, pitch: 0.24, dist: 16.5, label: "Sunken B1 Mini-Kopje w/ Gnamma Pool" },
+  cutaway: { tx: -4.0, ty: 0.4, tz:  6.0, yaw: 0.0,   pitch: 0.14, dist: 12.5, label: "Underground Cutaway — Solid Stone Below Grade!" },
+  biome:   { tx:  0.5, ty: 1.8, tz: -21.0, yaw: 0.32, pitch: 0.22, dist: 17.0, label: "Full Biome #2 — Sunken B1 Boulders + Deadwood + Bones" },
+  aerial:  { tx: -1.0, ty: 1.0, tz: -21.0, yaw: 0.12, pitch: 0.78, dist: 32.0, label: "Biome #2 Master Aerial View" },
+};
+const cam = { tx:0, ty:0, tz:0, yaw:0, pitch:0, dist:20, targetTx:0, targetTy:0, targetTz:0, targetYaw:0, targetPitch:0, targetDist:20 };
+function setCamera(name, instant = false) {
+  state.cam = name;
+  if (name === 'cutaway' && !state.cutaway) { state.cutaway = true; document.getElementById('chk-cutaway').checked = true; buildScene(); }
+  else if (name !== 'cutaway' && state.cutaway) { state.cutaway = false; document.getElementById('chk-cutaway').checked = false; buildScene(); }
+  const p = PRESETS[name];
+  cam.targetTx=p.tx; cam.targetTy=p.ty; cam.targetTz=p.tz; cam.targetYaw=p.yaw; cam.targetPitch=p.pitch; cam.targetDist=p.dist;
+  if (instant) { cam.tx=p.tx; cam.ty=p.ty; cam.tz=p.tz; cam.yaw=p.yaw; cam.pitch=p.pitch; cam.dist=p.dist; }
+  document.getElementById('badge-mode').textContent = p.label; syncUI();
+}
+
+let drag=false, btn=0, lx=0, ly=0;
+canvas.addEventListener('contextmenu', e=>e.preventDefault());
+canvas.addEventListener('pointerdown', e=>{ drag=true; btn=e.button; lx=e.clientX; ly=e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup', ()=>drag=false);
+canvas.addEventListener('pointermove', e=>{
+  if (!drag) return;
+  const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
+  if (btn===2 || e.shiftKey) {
+    const sp=cam.targetDist*0.0022, rx=Math.cos(cam.targetYaw), rz=-Math.sin(cam.targetYaw), fx=Math.sin(cam.targetYaw), fz=Math.cos(cam.targetYaw);
+    cam.targetTx -= (dx*rx - dy*fx)*sp; cam.targetTz -= (dx*rz - dy*fz)*sp;
+  } else { cam.targetYaw -= dx*0.0065; cam.targetPitch = Math.max(0.03, Math.min(1.42, cam.targetPitch + dy*0.0055)); }
+});
+canvas.addEventListener('wheel', e=>{ e.preventDefault(); cam.targetDist = Math.max(3.2, Math.min(72, cam.targetDist*(1+e.deltaY*0.001))); }, { passive:false });
+const keys={}; window.addEventListener('keydown', e=>keys[e.key.toLowerCase()]=true); window.addEventListener('keyup', e=>keys[e.key.toLowerCase()]=false);
+
+function syncUI() {
+  const setA = (el, on) => { el.style.background=on?'var(--primary)':'var(--content)'; el.style.color=on?'var(--primary-foreground)':'var(--foreground)'; el.style.borderColor=on?'var(--primary)':'var(--border)'; };
+  document.querySelectorAll('#tone-buttons button').forEach(b=>setA(b, b.dataset.tone===state.tone));
+  document.querySelectorAll('#cam-buttons button').forEach(b=>setA(b, b.dataset.cam===state.cam));
+}
+document.querySelectorAll('#tone-buttons button').forEach(b=>b.addEventListener('click', ()=>{ state.tone=b.dataset.tone; rebuildAtlas(); buildScene(); syncUI(); }));
+document.querySelectorAll('#cam-buttons button').forEach(b=>b.addEventListener('click', ()=>setCamera(b.dataset.cam)));
+document.getElementById('chk-patina').addEventListener('change', e=>{ state.patina=e.target.checked; rebuildAtlas(); buildScene(); });
+document.getElementById('chk-steve').addEventListener('change', e=>{ state.steve=e.target.checked; buildScene(); });
+document.getElementById('chk-cutaway').addEventListener('change', e=>{ state.cutaway=e.target.checked; buildScene(); });
+document.getElementById('rng-sink').addEventListener('input', e=>{
+  state.sinkPct = Number(e.target.value);
+  document.getElementById('sink-readout').textContent = `${state.sinkPct}% Sunken`;
+  buildScene();
+});
+
+const aPos=gl.getAttribLocation(prog,'aPos'), aNorm=gl.getAttribLocation(prog,'aNorm'), aUV=gl.getAttribLocation(prog,'aUV'), aTint=gl.getAttribLocation(prog,'aTint');
+const uMVP=gl.getUniformLocation(prog,'uMVP'), uCamPos=gl.getUniformLocation(prog,'uCamPos'), uFogColor=gl.getUniformLocation(prog,'uFogColor');
+const skyPos=gl.getAttribLocation(skyProg,'aPos'), uSkyTop=gl.getUniformLocation(skyProg,'uSkyTop'), uSkyHoriz=gl.getUniformLocation(skyProg,'uSkyHoriz'), uSkyPitch=gl.getUniformLocation(skyProg,'uPitch');
+
+let t0 = performance.now();
+function loop(now) {
+  const dpr=Math.min(window.devicePixelRatio||1,2), w=Math.max(300,Math.floor(canvas.clientWidth*dpr)), h=Math.max(200,Math.floor(canvas.clientHeight*dpr));
+  if (canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+  const dt=Math.min(0.05,(now-t0)/1000); t0=now;
+  const spd=9*dt, fx=-Math.sin(cam.targetYaw), fz=-Math.cos(cam.targetYaw), rx=Math.cos(cam.targetYaw), rz=-Math.sin(cam.targetYaw);
+  if (keys['w']||keys['arrowup']){ cam.targetTx+=fx*spd; cam.targetTz+=fz*spd; }
+  if (keys['s']||keys['arrowdown']){ cam.targetTx-=fx*spd; cam.targetTz-=fz*spd; }
+  if (keys['a']||keys['arrowleft']){ cam.targetTx-=rx*spd; cam.targetTz-=rz*spd; }
+  if (keys['d']||keys['arrowright']){ cam.targetTx+=rx*spd; cam.targetTz+=rz*spd; }
+  const k=1-Math.exp(-10*dt);
+  cam.tx+=(cam.targetTx-cam.tx)*k; cam.ty+=(cam.targetTy-cam.ty)*k; cam.tz+=(cam.targetTz-cam.tz)*k;
+  cam.yaw+=(cam.targetYaw-cam.yaw)*k; cam.pitch+=(cam.targetPitch-cam.pitch)*k; cam.dist+=(cam.targetDist-cam.dist)*k;
+  const ex=cam.tx+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist, ey=cam.ty+Math.sin(cam.pitch)*cam.dist, ez=cam.tz+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+
+  gl.viewport(0,0,canvas.width,canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST); gl.useProgram(skyProg); gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);
+  gl.enableVertexAttribArray(skyPos); gl.vertexAttribPointer(skyPos,2,gl.FLOAT,false,0,0);
+  gl.uniform3fv(uSkyTop,[0.40,0.67,0.96]); gl.uniform3fv(uSkyHoriz,[0.95,0.89,0.77]); gl.uniform1f(uSkyPitch,cam.pitch);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+
+  gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
+  const mvp=mat4Mul(mat4Persp(Math.PI*0.34,canvas.width/canvas.height,0.12,210), mat4Look([ex,ey,ez],[cam.tx,cam.ty,cam.tz],[0,1,0]));
+  gl.uniformMatrix4fv(uMVP,false,mvp); gl.uniform3f(uCamPos,ex,ey,ez); gl.uniform3fv(uFogColor,[0.94,0.88,0.76]);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,glTex);
+  gl.bindBuffer(gl.ARRAY_BUFFER,meshBuf);
+  const st=11*4;
+  gl.enableVertexAttribArray(aPos);  gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,st,0);
+  gl.enableVertexAttribArray(aNorm); gl.vertexAttribPointer(aNorm,3,gl.FLOAT,false,st,12);
+  gl.enableVertexAttribArray(aUV);   gl.vertexAttribPointer(aUV,2,gl.FLOAT,false,st,24);
+  gl.enableVertexAttribArray(aTint); gl.vertexAttribPointer(aTint,3,gl.FLOAT,false,st,32);
+  gl.drawArrays(gl.TRIANGLES,0,meshVertCount);
+  requestAnimationFrame(loop);
+}
+
+rebuildAtlas(); buildScene(); setCamera('sunken', true); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
