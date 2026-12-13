@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,jaw=false": {
+      "model": "antcolonies:block/buffalo_skull"
+    },
+    "facing=north,jaw=true": {
+      "model": "antcolonies:block/buffalo_skull_mandible"
+    },
+    "facing=east,jaw=false": {
+      "model": "antcolonies:block/buffalo_skull",
+      "y": 90
+    },
+    "facing=east,jaw=true": {
+      "model": "antcolonies:block/buffalo_skull_mandible",
+      "y": 90
+    },
+    "facing=south,jaw=false": {
+      "model": "antcolonies:block/buffalo_skull",
+      "y": 180
+    },
+    "facing=south,jaw=true": {
+      "model": "antcolonies:block/buffalo_skull_mandible",
+      "y": 180
+    },
+    "facing=west,jaw=false": {
+      "model": "antcolonies:block/buffalo_skull",
+      "y": 270
+    },
+    "facing=west,jaw=true": {
+      "model": "antcolonies:block/buffalo_skull_mandible",
+      "y": 270
+    }
+  }
+}

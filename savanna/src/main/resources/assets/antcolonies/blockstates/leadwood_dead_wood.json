@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "antcolonies:block/leadwood_dead_wood"
+    },
+    "axis=z": {
+      "model": "antcolonies:block/leadwood_dead_wood",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "antcolonies:block/leadwood_dead_wood",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

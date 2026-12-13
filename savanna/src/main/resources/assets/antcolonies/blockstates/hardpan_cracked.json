@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/hardpan_cracked"
+      },
+      {
+        "model": "antcolonies:block/hardpan_cracked",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/hardpan_cracked",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/hardpan_cracked",
+        "y": 270
+      }
+    ]
+  }
+}

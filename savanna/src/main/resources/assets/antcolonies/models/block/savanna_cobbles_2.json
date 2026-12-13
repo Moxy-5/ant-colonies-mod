@@ -1,0 +1,147 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "antcolonies:block/savanna_stone",
+    "core": "antcolonies:block/savanna_stone",
+    "lichen": "antcolonies:block/savanna_stone_lichen",
+    "dusty": "antcolonies:block/savanna_stone_dusty"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        6,
+        11
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            4,
+            4,
+            12,
+            11
+          ],
+          "texture": "#lichen"
+        },
+        "down": {
+          "uv": [
+            4,
+            5,
+            12,
+            12
+          ],
+          "texture": "#core"
+        },
+        "north": {
+          "uv": [
+            4,
+            10,
+            12,
+            16
+          ],
+          "texture": "#dusty"
+        },
+        "south": {
+          "uv": [
+            4,
+            10,
+            12,
+            16
+          ],
+          "texture": "#dusty"
+        },
+        "east": {
+          "uv": [
+            5,
+            10,
+            12,
+            16
+          ],
+          "texture": "#dusty"
+        },
+        "west": {
+          "uv": [
+            4,
+            10,
+            11,
+            16
+          ],
+          "texture": "#dusty"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        8
+      ],
+      "to": [
+        5,
+        3,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1,
+            8,
+            5,
+            13
+          ],
+          "texture": "#core"
+        },
+        "down": {
+          "uv": [
+            1,
+            3,
+            5,
+            8
+          ],
+          "texture": "#core"
+        },
+        "north": {
+          "uv": [
+            11,
+            13,
+            15,
+            16
+          ],
+          "texture": "#dusty"
+        },
+        "south": {
+          "uv": [
+            1,
+            13,
+            5,
+            16
+          ],
+          "texture": "#dusty"
+        },
+        "east": {
+          "uv": [
+            3,
+            13,
+            8,
+            16
+          ],
+          "texture": "#dusty"
+        },
+        "west": {
+          "uv": [
+            8,
+            13,
+            13,
+            16
+          ],
+          "texture": "#dusty"
+        }
+      }
+    }
+  ]
+}

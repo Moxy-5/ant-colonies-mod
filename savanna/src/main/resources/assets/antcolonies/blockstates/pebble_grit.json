@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/pebble_grit"
+      },
+      {
+        "model": "antcolonies:block/pebble_grit",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/pebble_grit",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/pebble_grit",
+        "y": 270
+      }
+    ]
+  }
+}

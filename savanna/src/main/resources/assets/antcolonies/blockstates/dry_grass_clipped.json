@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/dry_grass_clipped"
+      },
+      {
+        "model": "antcolonies:block/dry_grass_clipped",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/dry_grass_clipped",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/dry_grass_clipped",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/leadwood_bark_curls_0"
+      },
+      {
+        "model": "antcolonies:block/leadwood_bark_curls_0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/leadwood_bark_curls_0",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/leadwood_bark_curls_0",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/leadwood_bark_curls_1"
+      },
+      {
+        "model": "antcolonies:block/leadwood_bark_curls_1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/leadwood_bark_curls_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/leadwood_bark_curls_1",
+        "y": 270
+      }
+    ]
+  }
+}

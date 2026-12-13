@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/alkali_pan_clay"
+      },
+      {
+        "model": "antcolonies:block/alkali_pan_clay",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/alkali_pan_clay",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/alkali_pan_clay",
+        "y": 270
+      }
+    ]
+  }
+}

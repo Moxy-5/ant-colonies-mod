@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/alkali_pan_tracks_paw"
+      },
+      {
+        "model": "antcolonies:block/alkali_pan_tracks_paw",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/alkali_pan_tracks_paw",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/alkali_pan_tracks_paw",
+        "y": 270
+      }
+    ]
+  }
+}

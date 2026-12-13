@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "shape=step,facing=north": {
+      "model": "antcolonies:block/savanna_stone_step"
+    },
+    "shape=step,facing=east": {
+      "model": "antcolonies:block/savanna_stone_step",
+      "y": 90
+    },
+    "shape=step,facing=south": {
+      "model": "antcolonies:block/savanna_stone_step",
+      "y": 180
+    },
+    "shape=step,facing=west": {
+      "model": "antcolonies:block/savanna_stone_step",
+      "y": 270
+    },
+    "shape=undercut,facing=north": {
+      "model": "antcolonies:block/savanna_stone_undercut"
+    },
+    "shape=undercut,facing=east": {
+      "model": "antcolonies:block/savanna_stone_undercut",
+      "y": 90
+    },
+    "shape=undercut,facing=south": {
+      "model": "antcolonies:block/savanna_stone_undercut",
+      "y": 180
+    },
+    "shape=undercut,facing=west": {
+      "model": "antcolonies:block/savanna_stone_undercut",
+      "y": 270
+    },
+    "shape=corner,facing=north": {
+      "model": "antcolonies:block/savanna_stone_corner"
+    },
+    "shape=corner,facing=east": {
+      "model": "antcolonies:block/savanna_stone_corner",
+      "y": 90
+    },
+    "shape=corner,facing=south": {
+      "model": "antcolonies:block/savanna_stone_corner",
+      "y": 180
+    },
+    "shape=corner,facing=west": {
+      "model": "antcolonies:block/savanna_stone_corner",
+      "y": 270
+    },
+    "shape=undercut_corner,facing=north": {
+      "model": "antcolonies:block/savanna_stone_undercut_corner"
+    },
+    "shape=undercut_corner,facing=east": {
+      "model": "antcolonies:block/savanna_stone_undercut_corner",
+      "y": 90
+    },
+    "shape=undercut_corner,facing=south": {
+      "model": "antcolonies:block/savanna_stone_undercut_corner",
+      "y": 180
+    },
+    "shape=undercut_corner,facing=west": {
+      "model": "antcolonies:block/savanna_stone_undercut_corner",
+      "y": 270
+    },
+    "shape=octant,facing=north": {
+      "model": "antcolonies:block/savanna_stone_octant"
+    },
+    "shape=octant,facing=east": {
+      "model": "antcolonies:block/savanna_stone_octant",
+      "y": 90
+    },
+    "shape=octant,facing=south": {
+      "model": "antcolonies:block/savanna_stone_octant",
+      "y": 180
+    },
+    "shape=octant,facing=west": {
+      "model": "antcolonies:block/savanna_stone_octant",
+      "y": 270
+    }
+  }
+}
