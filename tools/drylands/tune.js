@@ -39,7 +39,7 @@ function read(file) {
     }
     const codes = [];
     for (let i = 0; i < count; i++) {
-        codes.push(new Uint8Array(b.buffer, b.byteOffset + o, n).slice());
+        codes.push(new Uint8Array(b.buffer, b.byteOffset + o, n).map(v => v === 8 ? 7 : v)); // (8: the deadwood flats, the dry savanna's heart)
         o += n;
     }
     return {side, step, shapes, temperature: parts[0], humidity: parts[1], inland: parts[2], erosion: parts[3], weirdness: parts[4], codes};

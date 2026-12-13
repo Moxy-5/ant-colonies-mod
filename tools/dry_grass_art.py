@@ -116,7 +116,7 @@ def main():
     write_json(DATA / "neoforge/biome_modifier/dry_grass.json", {
         "type": "neoforge:add_features",
         "biomes": {"type": "neoforge:and", "values": [
-            "#minecraft:is_savanna", {"type": "neoforge:not", "value": "antcolonies:dry_savanna"}]},
+            "#minecraft:is_savanna", {"type": "neoforge:not", "value": "#antcolonies:drylands"}]},
         "features": ["antcolonies:patch_dry_grass", "antcolonies:patch_tall_dry_grass"],
         "step": "vegetal_decoration",
     })

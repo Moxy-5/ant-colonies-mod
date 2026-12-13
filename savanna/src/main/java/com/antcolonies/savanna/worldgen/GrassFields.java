@@ -19,13 +19,15 @@ package com.antcolonies.savanna.worldgen;
  * <li><b>Green tufts in patches of their own</b> (not single dots), and more of them in a big tree's shade, where real
  * savanna grass stays green longest.</li>
  * </ul>
+ * On the deadwood flats ({@link DryGround#fade}) the fields thin out over the same 40 blocks as the turf breaks up, tall
+ * grass first, the last tufts clipped short; a few clipped tufts stand on the bare pan (Neon's approved fade).
  * All the numbers are my picks, from the layout the user said yes to (2026-12-13); {@code GrassFieldsTest} counts it and
  * draws it as a map ({@code references/drylands/fields_map.png}) to look at after any change.
  */
 public final class GrassFields {
     /** What grows on a block of turf. */
     public enum Plant {
-        NONE, SHORT, TALL
+        NONE, SHORT, TALL, CLIPPED
     }
 
     /** The fields begin, thin, at the first dryness number (the dry savanna's edge) and are full at the second. */
@@ -84,8 +86,19 @@ public final class GrassFields {
         return full > 0 && DryGround.noise(seed, x, z, 4, 406) > 0.46 + 0.54 * (1 - full) && to(seed, x, z, false) < 0.85;
     }
 
-    /** What grows on the turf at a spot of dry savanna with this dryness number. */
+    /** What grows on the flats' bare ground at a spot {@code into} blocks inside them: a clipped tuft here and there, fewer the deeper in. */
+    public static Plant stubble(long seed, int x, int z, double into) {
+        double t = DryGround.fade(seed, x, z, into);
+        return DryGround.hash(seed, x, z, 508) < (t < 0.60 ? 0.08 * (1 - t) : 0.02) ? Plant.CLIPPED : Plant.NONE;
+    }
+
     public static Plant plant(long seed, int x, int z, double dryness) {
+        return plant(seed, x, z, dryness, 0);
+    }
+
+    /** What grows on the turf at a spot of dry land with this dryness number, {@code into} blocks inside the deadwood flats (0 or less: outside). */
+    public static Plant plant(long seed, int x, int z, double dryness, double into) {
+        double t = DryGround.fade(seed, x, z, into);
         double trail = fromTrail(seed, x, z);
         if (trail < 0) {
             return Plant.NONE;
@@ -94,13 +107,16 @@ public final class GrassFields {
         double sea = smooth((0.6 * turned(seed, x, z, 120, 407, 0.9) + 0.4 * turned(seed, x, z, 47, 408, 0.2) - 0.24) / 0.34)
                 * (1 - 0.45 * DryGround.thorn(seed, x, z));
         double patch = 0.55 * turned(seed, x, z, 24, 409, 0.7) + 0.30 * turned(seed, x, z, 10, 410, 1.9) + 0.15 * DryGround.noise(seed, x, z, 3, 411);
-        double edge = 0.50 - 0.23 * sea + 0.20 * (1 - full(dryness));
+        double edge = 0.50 - 0.23 * sea + 0.20 * (1 - full(dryness)) + 0.36 * t;
         double in = (patch - edge) / 0.05; // over 1: inside a patch; under -1.2: open ground
         double filled = in > 1 ? 0.95 : in > -1.2 ? 0.10 + 0.36 * (in + 1.2) : 0.025;
         if (DryGround.hash(seed, x, z, 55) >= filled) {
             return Plant.NONE;
         }
-        return patch > edge + 0.14 && trail > 2 && turned(seed, x, z, 9, 412, 0.4) > 0.60 && DryGround.hash(seed, x, z, 89) < 0.6
+        if (t > 0.48 && DryGround.hash(seed, x, z, 509) < t - 0.35) {
+            return Plant.CLIPPED;
+        }
+        return t < 0.28 && patch > edge + 0.14 && trail > 2 && turned(seed, x, z, 9, 412, 0.4) > 0.60 && DryGround.hash(seed, x, z, 89) < 0.6
                 ? Plant.TALL : Plant.SHORT;
     }
 
@@ -110,10 +126,8 @@ public final class GrassFields {
         return wet > GREEN ? 0 : wet > DRYING || DryGround.hash(seed, x, z, 90) < 0.03 ? 1 : 2;
     }
 
-    /** {@link DryGround#noise} with its grid turned by an angle, so nothing it draws runs along the rows of blocks. */
     private static double turned(long seed, double x, double z, double scale, int salt, double angle) {
-        double c = Math.cos(angle), s = Math.sin(angle);
-        return DryGround.noise(seed, x * c - z * s, x * s + z * c, scale, salt);
+        return DryGround.turned(seed, x, z, scale, salt, angle);
     }
 
     private static double smooth(double t) {

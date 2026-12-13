@@ -33,6 +33,14 @@
     "antcolonies:stony_earth",
     "antcolonies:red_earth_ramp",
     "antcolonies:ochre_earth_ramp",
-    "antcolonies:stony_earth_ramp"
+    "antcolonies:stony_earth_ramp",
+    "antcolonies:dust_earth",
+    "antcolonies:hardpan_flat",
+    "antcolonies:hardpan_cracked",
+    "antcolonies:pebble_grit",
+    "antcolonies:dust_earth_ramp",
+    "antcolonies:hardpan_flat_ramp",
+    "antcolonies:hardpan_cracked_ramp",
+    "antcolonies:pebble_grit_ramp"
   ]
 }

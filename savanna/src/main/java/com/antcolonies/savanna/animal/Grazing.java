@@ -38,7 +38,7 @@ public final class Grazing {
             return true;
         }
         return (s.getBlock() instanceof DryGrassBlock || s.getBlock() instanceof TallDryGrassBlock)
-                && s.getValue(DryGrassBlock.GROWTH) != DryGrassBlock.Growth.DRY;
+                && !s.getValue(DryGrassBlock.GROWTH).dead();
     }
 
     /** A grass two blocks tall, Minecraft's or the savanna's own, however dry (either half). */

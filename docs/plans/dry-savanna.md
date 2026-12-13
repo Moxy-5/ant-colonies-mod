@@ -170,7 +170,8 @@ the clean look; new chunks beside old ones may show a colour seam).
 **Its trees** (plants are fun first: real trees, generalized):
 - **Umbrella thorns** stay the woodland's main tree.
 - **Marula:** big, round-crowned; fallen fruit animals come for.
-- **Leadwood:** dead trunks that stand grey and twisted for decades: a jackpot for termites.
+- **Leadwood:** dead trunks that stand grey and twisted for decades. Termites leave it alone (corrected 2026-12-13: the
+  real wood is termite resistant, which is why it stands; the jackpot is a dead camel thorn, `docs/plans/deadwood-flats.md`).
 - **Jackalberry:** a dark, dense crown that really often grows out of termite mounds, a link to the termites.
 
 **Its flowers and plants:** the savanna lilies (built; the river lily by water), the raisin bush where woodland opens
@@ -210,7 +211,7 @@ bustard, cheetah on the open plains, sociable weaver nests in the camel thorns.
 
 **What the termites eat out here** (for the revamp to weigh; strict realism):
 - **Dry grass is the everyday food** in dry savanna: standing grass drying and its litter. More dry grass out here.
-- **Dead wood is the jackpot:** fallen branches, dead thornbush, leadwood trunks; less of it out here than in the
+- **Dead wood is the jackpot:** fallen branches, dead thornbush, dead camel thorns (not leadwood); less of it out here than in the
   woodland, so each find is worth a long trail.
 - **Dung:** real Macrotermes eat herbivore dung; buffalo dung is in the game; termites coating a pat in mud and eating
   it from inside is real.

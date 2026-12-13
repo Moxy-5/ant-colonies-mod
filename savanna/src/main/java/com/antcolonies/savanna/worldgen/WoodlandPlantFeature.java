@@ -173,7 +173,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
         Wet wet = Wet.read(level, x0, z0);
         BlockPos mid = new BlockPos(x0 + 8, level.getSeaLevel(), z0 + 8);
         boolean woodland = anyLand || TreeLands.woodland(level.getBiome(mid));
-        boolean open = anyLand || MudSites.dryLand(level.getBiome(mid));
+        boolean open = anyLand || MudSites.grassLand(level.getBiome(mid));
         RaisinBushFeature.Area kept = near.kept();
         int laid = 0;
         if (woodland) {
@@ -493,7 +493,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
         List<BlockPos> laid = group(random, x0, z0, (x, z) -> kept.in(x, z) && !wet.water(x, z, IMPALA_DRY),
                 random.nextInt(IMPALA_TWO) == 0 ? 2 : 1, 4.5, (x, z, mine) -> {
                     BlockPos feet = feet(level, x, z);
-                    if (!flat(level, feet, true) || !anyLand && !MudSites.dryLand(level.getBiome(feet))) {
+                    if (!flat(level, feet, true) || !anyLand && !MudSites.grassLand(level.getBiome(feet))) {
                         return null;
                     }
                     ImpalaLilyStage[] stages = ImpalaLilyStage.values();

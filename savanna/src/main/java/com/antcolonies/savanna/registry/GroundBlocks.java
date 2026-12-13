@@ -11,12 +11,14 @@ import java.util.List;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
  * The dry savanna's ground (the drylands, step 2, {@code docs/plans/dry-savanna.md}; the looks the user approved on
- * the page "The Drylands: the New Blocks"): the straw turf and three bare earths. All four are soil: in
+ * the page "The Drylands: the New Blocks"): the straw turf and three bare earths; and the deadwood flats' four
+ * ({@code docs/plans/deadwood-flats.md}; Neon's pictures): dusty earth, hard flat pan, cracked pan, pebble grit. All are soil: in
  * {@code minecraft:dirt} (plants root, animals walk and lie on them as on dirt), dug by the colonies
  * ({@code colonyframework:diggable}) and with a shovel. Their files are written by {@code python tools/drylands_game.py
  * ground}; where one ground meets a lower-ranked one level with it, its ragged edge is drawn over the lower one
@@ -35,18 +37,42 @@ public final class GroundBlocks {
     /** Stony earth: thin soil full of small stones, a little harder to dig. New land lays none (the user, 2026-12-13); a block to build with. */
     public static final DeferredBlock<Block> STONY_EARTH = BLOCKS.registerSimpleBlock("stony_earth",
             BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.8F).sound(SoundType.GRAVEL));
+    /** The flats' dusty earth: what is left between the last islands of turf, and in patches on the pan. */
+    public static final DeferredBlock<Block> DUST_EARTH = BLOCKS.registerSimpleBlock("dust_earth",
+            BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.5F).sound(SoundType.GRAVEL));
+    /** The flats' hard pan: clay baked flat, a little harder to dig than the earths. */
+    public static final DeferredBlock<Block> HARDPAN_FLAT = BLOCKS.registerSimpleBlock("hardpan_flat", pan());
+    /** The same pan where the drying clay has split. */
+    public static final DeferredBlock<Block> HARDPAN_CRACKED = BLOCKS.registerSimpleBlock("hardpan_cracked", pan());
+    /** Small stones and grit the wind has left on the pan. */
+    public static final DeferredBlock<Block> PEBBLE_GRIT = BLOCKS.registerSimpleBlock("pebble_grit", pan());
+
+    private static BlockBehaviour.Properties pan() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.8F).sound(SoundType.GRAVEL);
+    }
 
     /** The earths' carved slopes (the framework's soil ramps, in each earth's paint). */
     public static final DeferredBlock<SoilRampBlock> RED_EARTH_RAMP = ramp("red_earth_ramp", RED_EARTH);
     public static final DeferredBlock<SoilRampBlock> OCHRE_EARTH_RAMP = ramp("ochre_earth_ramp", OCHRE_EARTH);
     public static final DeferredBlock<SoilRampBlock> STONY_EARTH_RAMP = ramp("stony_earth_ramp", STONY_EARTH);
+    public static final DeferredBlock<SoilRampBlock> DUST_EARTH_RAMP = ramp("dust_earth_ramp", DUST_EARTH);
+    public static final DeferredBlock<SoilRampBlock> HARDPAN_FLAT_RAMP = ramp("hardpan_flat_ramp", HARDPAN_FLAT);
+    public static final DeferredBlock<SoilRampBlock> HARDPAN_CRACKED_RAMP = ramp("hardpan_cracked_ramp", HARDPAN_CRACKED);
+    public static final DeferredBlock<SoilRampBlock> PEBBLE_GRIT_RAMP = ramp("pebble_grit_ramp", PEBBLE_GRIT);
 
     /**
-     * The grounds from the one lying uppermost down (turf over ochre over stony over red, as the page drew them): where
-     * two meet level, the earlier one's ragged edge lies over the later one's top.
+     * The grounds from the one lying uppermost down (turf over ochre over stony, dust over pan over red earth, as the
+     * pages drew them): where two meet level, the earlier one's ragged edge lies over the later one's top. The last
+     * three have no edge picture of their own.
      */
     public static List<Block> ranked() {
-        return List.of(STRAW_TURF.get(), OCHRE_EARTH.get(), STONY_EARTH.get(), RED_EARTH.get());
+        return List.of(STRAW_TURF.get(), OCHRE_EARTH.get(), STONY_EARTH.get(), DUST_EARTH.get(), HARDPAN_FLAT.get(), HARDPAN_CRACKED.get(),
+                PEBBLE_GRIT.get(), RED_EARTH.get());
+    }
+
+    /** Whether this is one of the deadwood flats' own bare grounds. */
+    public static boolean onFlats(BlockState state) {
+        return state.is(DUST_EARTH.get()) || state.is(HARDPAN_FLAT.get()) || state.is(HARDPAN_CRACKED.get()) || state.is(PEBBLE_GRIT.get());
     }
 
     private GroundBlocks() {
@@ -54,7 +80,8 @@ public final class GroundBlocks {
 
     private static DeferredBlock<SoilRampBlock> ramp(String name, DeferredBlock<Block> soil) {
         // Its soil's strength and sound, read when the blocks are made (the soil is signed up just above).
-        return BLOCKS.registerBlock(name, SoilRampBlock::new, soil == STONY_EARTH
+        return BLOCKS.registerBlock(name, SoilRampBlock::new, soil == HARDPAN_FLAT || soil == HARDPAN_CRACKED || soil == PEBBLE_GRIT ? pan()
+                : soil == STONY_EARTH
                 ? BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.8F).sound(SoundType.GRAVEL)
                 : BlockBehaviour.Properties.of().mapColor(soil == RED_EARTH ? MapColor.TERRACOTTA_ORANGE : MapColor.TERRACOTTA_YELLOW)
                         .strength(soil == RED_EARTH ? 0.6F : 0.5F).sound(SoundType.GRAVEL));
@@ -66,6 +93,10 @@ public final class GroundBlocks {
         SoilRamps.signUp(RED_EARTH.get(), RED_EARTH_RAMP);
         SoilRamps.signUp(OCHRE_EARTH.get(), OCHRE_EARTH_RAMP);
         SoilRamps.signUp(STONY_EARTH.get(), STONY_EARTH_RAMP);
+        SoilRamps.signUp(DUST_EARTH.get(), DUST_EARTH_RAMP);
+        SoilRamps.signUp(HARDPAN_FLAT.get(), HARDPAN_FLAT_RAMP);
+        SoilRamps.signUp(HARDPAN_CRACKED.get(), HARDPAN_CRACKED_RAMP);
+        SoilRamps.signUp(PEBBLE_GRIT.get(), PEBBLE_GRIT_RAMP);
     }
 
     /** Loads the class, so the blocks above are signed up with the rest. */

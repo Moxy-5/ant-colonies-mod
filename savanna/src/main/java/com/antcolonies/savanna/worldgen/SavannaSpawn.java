@@ -157,6 +157,7 @@ public final class SavannaSpawn {
      * The nearest place to {@code from} within {@code radius} that lies well inside a big savanna: savanna all round it
      * out to {@link #BIG_ROUND} blocks, so the savanna is at least twice that across (BUGS 209: the nearest savanna was
      * often one of Minecraft's own small ones, a windswept patch 100 blocks across, with the big ones farther off).
+     * Never on the deadwood flats themselves: nothing to eat and no living tree there for a new player.
      * Null when there is none.
      */
     @Nullable
@@ -171,7 +172,8 @@ public final class SavannaSpawn {
                     }
                     BlockPos p = from.offset(i * BIG_STEP, 0, j * BIG_STEP);
                     double dist = (double) i * i + (double) j * j;
-                    if (dist < bestDist && savannaAt(biomes, sampler, p.getX(), p.getZ()) && savannaRound(biomes, sampler, p, BIG_ROUND)
+                    if (dist < bestDist && savannaAt(biomes, sampler, p.getX(), p.getZ())
+                            && !SiteBiomes.at(biomes, sampler, p.getX(), p.getZ()).is(Drylands.DEADWOOD_FLATS) && savannaRound(biomes, sampler, p, BIG_ROUND)
                             && savannaRound(biomes, sampler, p, BIG_ROUND / 2) && depth(biomes, sampler, p) >= WANT_INSIDE) {
                         best = p;
                         bestDist = dist;

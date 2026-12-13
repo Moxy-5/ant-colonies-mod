@@ -65,7 +65,7 @@
 2267 1552 63 deep_ocean fffffe40b3c7be17 2c242f3f60e5c821
 -2255 2500 72 dry_savanna 1298697ae64 -
 -2895 8 72 plains ffffff8fb870a98b -
-1519 -2451 71 dry_savanna fffffe3f26793f9c -
+1519 -2451 71 deadwood_flats fffffe3f26793f9c -
 -488 -2359 103 grove 1734b033361 fb961e76bb12c471
 -1399 -2055 115 snowy_plains fffffea9380ffc6a -
 146 -1819 64 snowy_taiga ffffff97cdcd0cb5 -
@@ -73,7 +73,7 @@
 -357 1238 63 lukewarm_ocean 1c0f5c53fee aac25d0250915e01
 1299 -304 63 lukewarm_ocean 1a40a68716a -
 -1633 2112 66 beach 1432a85dca4 -
-1187 406 72 dry_savanna 7045b675a0 -
+1187 406 72 deadwood_flats 7045b675a0 -
 -755 658 63 deep_lukewarm_ocean 1328a84cc65 2c242f3f60e5c821
 2423 -984 63 deep_ocean fffffec6e51f0f29 -
 -1210 531 63 deep_lukewarm_ocean 2b67444258 -
@@ -83,7 +83,7 @@
 1858 -2804 63 deep_lukewarm_ocean 4f91007936 -
 852 -2126 63 cold_ocean 15f973e2746 -
 1870 -297 63 dark_forest 673946cf47 2788a629c85c8110
-916 2379 72 dry_savanna ffffff75a5f8ece2 -
+916 2379 72 deadwood_flats ffffff75a5f8ece2 -
 -1582 310 64 beach ffffff19303050d0 -
 1458 -591 75 dark_forest 1b399f4a44c -
 1931 -1259 63 deep_ocean 1c73ae20bc5 2c242f3f60e5c821
@@ -95,7 +95,7 @@
 -2594 494 63 sparse_jungle fffffebb119d9dc3 -
 -1157 -1185 76 snowy_plains fdec43dec7 -
 2976 2400 68 forest fffffffbdac57b7f 667b28f250397051
--2844 1276 71 dry_savanna 7bcff87e25 -
+-2844 1276 71 deadwood_flats 7bcff87e25 -
 1049 -366 63 ocean 102f4f19a75 -
 -789 -2244 102 snowy_taiga ffffffc15025c12a -
 1879 -1272 63 deep_ocean ffffff4ef0fdf25a d40b526e93da13b0
@@ -177,7 +177,7 @@
 -2535 1117 71 dry_savanna 154cc45e47c 8bfecdd20a93b790
 -2112 -2372 116 grove 48223690d7 -
 -2223 2584 71 beach 3fab51f6e1 -
--1801 1542 72 dry_savanna e7708cebf -
+-1801 1542 72 deadwood_flats e7708cebf -
 -1400 1325 71 dry_savanna ffffffed2ef76cf3 8bfecdd20a93b790
 -2853 -1136 143 dripstone_caves 18686a87b50 -
 -138 1862 63 lukewarm_ocean fffffe38b43f4b03 -
@@ -224,7 +224,7 @@
 649 -1830 63 cold_ocean 1d30aae9423 -
 -75 -2227 63 frozen_ocean fffffe7c351aee95 f3ccb1aeb8b63b52
 1354 2068 63 lukewarm_ocean fffffe6eefdb7b91 -
-1609 -2465 71 dry_savanna ffffffecd75c3600 -
+1609 -2465 71 deadwood_flats ffffffecd75c3600 -
 -1967 60 63 beach 11bdb9f60a9 -
 -2671 1245 71 dry_savanna 3b74befbde 6aa336303630868f
 150 -2050 63 cold_ocean fffffff00ef7f5b6 -
@@ -336,7 +336,7 @@
 399 58 63 birch_forest fffffe6d0f066dd9 -
 2301 -1533 63 deep_lukewarm_ocean 108a0efb030 2c242f3f60e5c821
 1565 2863 63 ocean 563a14b311 -
--2920 1593 71 dry_savanna 1cb7be0ff45 -
+-2920 1593 71 deadwood_flats 1cb7be0ff45 -
 -1875 -589 113 plains 7347bddc8a -
 657 -1791 63 cold_ocean 1878f1429bf d89502e73ea206c1
 -1267 -2467 66 snowy_taiga 583ea0e193 -
@@ -538,12 +538,12 @@
 2976 -1158 63 deep_ocean ffffff2ae4171796 -
 1029 2829 63 lukewarm_ocean fffffff30758a85c -
 -245 -2298 74 grove 7cb1310159 -
-1144 179 70 dry_savanna ffffff619144204e 8aed2404dc800871
+1144 179 70 deadwood_flats ffffff619144204e 8aed2404dc800871
 -1923 198 66 savanna 1e39c523e02 -
 -2756 -2155 72 forest 1531b4da356 -
 -1035 1297 63 deep_lukewarm_ocean 1be694bc5d3 -
 134 285 63 lukewarm_ocean fffffebb2b2e1bb0 a728417ee1008b01
-1463 -2949 71 dry_savanna 1ea20cec497 -
+1463 -2949 71 deadwood_flats 1ea20cec497 -
 438 -996 63 cold_ocean a859271a98 -
 -783 -1494 95 dripstone_caves 135199cf16c -
 -157 -652 63 cold_ocean ffffffec7c7d50cf 9b485b13d3907a50
@@ -569,7 +569,7 @@
 -1547 -505 63 plains fffffe46e5079323 c6fb8d1052244af2
 2002 1240 63 deep_ocean fffffe93e713af05 -
 1776 2419 63 ocean 5985c6ddcd -
-1479 -2799 73 dry_savanna ffffff446e2ac318 -
+1479 -2799 73 deadwood_flats ffffff446e2ac318 -
 -539 1771 63 deep_lukewarm_ocean 121a9aefb79 108c33994b1bfc61
 30 660 63 beach fffffeecef2b7009 -
 2064 -2569 63 dry_savanna 10d6a25bb01 -
@@ -701,10 +701,10 @@
 -1387 -362 64 plains fffffe50f05da5b7 25e8af804936f020
 -2819 -793 152 dripstone_caves ffffff4949adec63 -
 -760 -2199 84 snowy_taiga ec4ce91605 -
--2925 1325 72 dry_savanna 1c6e2f97071 -
+-2925 1325 72 deadwood_flats 1c6e2f97071 -
 -1174 -218 63 ocean 1112f78dcde 1c8e3d8ba8975921
 -2230 1353 70 dry_savanna 1378896458a -
-1056 606 72 dry_savanna 4b794f8fa6 -
+1056 606 72 deadwood_flats 4b794f8fa6 -
 -974 -2739 63 frozen_ocean ffffffdfbc9e39fe -
 1211 1533 66 jungle fafac74a00 bd854c11e9ac672
 2837 -1087 63 ocean 6d21b19851 -
@@ -746,7 +746,7 @@
 2744 -2546 78 sparse_jungle 1b87785245f -
 271 104 65 forest 1977c36e3af -
 -1062 1510 63 lukewarm_ocean 1b176a5cd90 -
-1653 -2462 71 dry_savanna fffffe858c4aeb06 8bfecdd20a93b790
+1653 -2462 71 deadwood_flats fffffe858c4aeb06 8bfecdd20a93b790
 2832 -712 63 river fffffe4b3e8d688a -
 1775 -94 66 dark_forest 1c4df46c019 -
 1486 2320 63 deep_lukewarm_ocean ffffffead52e85df -
@@ -763,7 +763,7 @@
 906 -1560 63 deep_cold_ocean 6b9d922fca -
 -2316 -334 71 dry_savanna 168122c806a -
 409 745 71 open_woodland fffffeeab2be6831 8bfecdd20a93b790
-926 441 71 dry_savanna 471de95ccc -
+926 441 71 deadwood_flats 471de95ccc -
 -2984 310 64 river fffffe1621b13f58 -
 1507 442 63 birch_forest f5bfbe84c9 -
 2273 -551 64 dark_forest b074531c42 c29b3c08e43b3d0
@@ -805,7 +805,7 @@
 2836 1097 63 beach fffffe3f145b07a8 a728417ee1008b01
 -1572 -948 80 forest 59bf96c651 -
 2976 433 63 plains ffffff2be6985123 -
-1425 -2407 71 dry_savanna 16047b22010 -
+1425 -2407 71 deadwood_flats 16047b22010 -
 431 -420 63 cold_ocean 1e7e780669 caa1dca763199ff0
 2106 2059 63 deep_ocean ffffff10ca8ed8e1 -
 1097 50 72 dry_savanna fffffeeb52061421 -
@@ -934,7 +934,7 @@
 1689 2836 63 ocean ffffffe4dcc2e6ce -
 1509 -313 79 bamboo_jungle b50569eb5d -
 -600 2279 66 mushroom_fields fffffe7fb79b5b6f -
--2907 1492 71 dry_savanna 1cc9da23b01 945bb7dab7a8e0d0
+-2907 1492 71 deadwood_flats 1cc9da23b01 945bb7dab7a8e0d0
 1219 2725 63 lukewarm_ocean 1eefd34be91 -
 -1998 -762 116 forest 1cf16ed1646 -
 -2497 1886 63 lukewarm_ocean 476d39acfb -
@@ -1006,7 +1006,7 @@
 27 1610 71 open_woodland ffffff1b8d52a4ac -
 -1727 -162 63 ocean fffffff0a7f31064 -
 884 2132 71 dry_savanna fffffe75bfd7bf30 -
-871 442 71 dry_savanna fffffe476df66d9f 8bfecdd20a93b790
+871 442 71 deadwood_flats fffffe476df66d9f 8bfecdd20a93b790
 -1532 -1371 72 snowy_plains ffffff34f4a70005 -
 1681 -2992 63 lukewarm_ocean 4186c8e031 -
 -1130 -2265 94 taiga 198c10db8be -
@@ -1192,7 +1192,7 @@
 66 1492 72 dry_savanna 8f3c4d0c9e -
 2510 219 92 plains 1cb5e9ca8b8 d80b13ad71a5d911
 -2561 -174 70 dry_savanna 3a4a64f7e7 -
--2940 1614 71 dry_savanna d4c93d21af -
+-2940 1614 71 deadwood_flats d4c93d21af -
 -445 -2666 101 grove 10ea39c1791 -
 1631 1332 63 ocean 157af13fde3 e83e6e6cb61dfd1
 1321 -886 63 deep_ocean 1981fa18917 -
@@ -1355,7 +1355,7 @@
 2834 -152 103 meadow ffffff7aaec69eaf -
 -1484 -319 63 ocean 15d6a20aa33 -
 830 -2932 63 deep_ocean ffffff25f52d50b2 d40b526e93da13b0
-958 574 71 dry_savanna e01660b7f2 -
+958 574 71 deadwood_flats e01660b7f2 -
 -2756 -1879 63 forest fffffe9ff051051a -
 -1529 1046 71 dry_savanna 13096ae3f05 -
 -1330 -1402 72 snowy_plains ffffff8050c59851 9fc5429128b2831
@@ -1403,7 +1403,7 @@
 -1123 2509 63 lukewarm_ocean 17c48d15795 -
 -981 487 63 deep_lukewarm_ocean 60d44ab5e6 -
 2426 1808 63 ocean ffffff6b5b4cf92d b96d8d48e96fc2d0
--2968 2532 71 dry_savanna ffffffbb02ecc3f2 -
+-2968 2532 71 deadwood_flats ffffffbb02ecc3f2 -
 2896 1249 69 forest ffffff1e69623d3c -
 -1033 -1095 63 snowy_plains 16ebce2e790 -
 -1530 -1508 123 dripstone_caves ffffffc673df3cfd 2d37f4af31e04acd
@@ -1483,7 +1483,7 @@
 -564 1918 72 mushroom_fields fffffe6c15e3b194 -
 -2862 -1103 120 dripstone_caves 9a99ee4597 -
 51 -912 66 forest 17356db81ac ee2d412178f1a571
-987 506 70 dry_savanna fffffe1d34d7515f -
+987 506 70 deadwood_flats fffffe1d34d7515f -
 -2315 -1156 109 dripstone_caves fffffe78803046bc -
 2851 646 66 plains c8c723177c -
 2173 1026 63 cold_ocean fffffe166d799356 f35b8ce0f0cbfc71
@@ -1764,7 +1764,7 @@
 -498 -287 68 plains 155afeb10bb -
 968 1971 66 open_woodland ffffffbdbe365add 969ba851bb386031
 2282 1102 63 cold_ocean 1559a003c7e -
-1126 484 72 dry_savanna 13e935ca5f7 -
+1126 484 72 deadwood_flats 13e935ca5f7 -
 2042 2623 63 deep_ocean 68e2775c88 -
 -1041 1748 63 deep_lukewarm_ocean 1b6c207a9d6 584604d280494190
 -596 1238 63 deep_lukewarm_ocean 18f201343a3 -
@@ -1971,7 +1971,7 @@
 -2749 2571 63 lukewarm_ocean 137b6d3c430 -
 -67 -610 63 cold_ocean fffffe7dc660ac41 -
 -359 -1300 70 snowy_taiga ffffffd63f5b1667 8aed2404dc800871
-811 664 72 dry_savanna 17435ca2c40 -
+811 664 72 deadwood_flats 17435ca2c40 -
 -564 -2604 85 grove fffffefbbbd21dba -
 -1276 -303 63 ocean 57a5dea5c6 -
 -1961 -129 70 beach 114f383175b 8aed2404dc800871

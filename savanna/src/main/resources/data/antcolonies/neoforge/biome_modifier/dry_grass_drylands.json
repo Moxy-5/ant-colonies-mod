@@ -1,7 +1,7 @@
 {
   "_note": "The dry savanna's only grass: fields and the game trails between them. First of the added plants (they go by file name), so the bushes and branches after it take the place of the grass they stand in.",
   "type": "neoforge:add_features",
-  "biomes": "antcolonies:dry_savanna",
+  "biomes": "#antcolonies:drylands",
   "features": "antcolonies:grass_fields",
   "step": "vegetal_decoration"
 }

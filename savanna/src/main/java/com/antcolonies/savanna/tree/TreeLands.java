@@ -13,7 +13,8 @@ import net.minecraft.world.level.biome.Biome;
  * {@code worldgen/FloodplainTreeStructure}) stand only there. Real: the
  * acacias and the baobab are trees of the dry, well-drained savanna; by the rivers the wet ground belongs to the riverine
  * trees. Asked by new land's trees ({@code worldgen/GiantTreeStructure}), the seedlings after rain ({@link Forest#sproutIn})
- * and the trees new land puts on and by termite mounds ({@code colony/NewLandMounds}). A seedling a player plants grows
+ * and the trees new land puts on and by termite mounds ({@code colony/NewLandMounds}). No living tree stands on the
+ * deadwood flats, the bare heart of the dry savanna ({@code docs/plans/deadwood-flats.md}). A seedling a player plants grows
  * wherever it is put (my pick).
  */
 public final class TreeLands {
@@ -22,6 +23,9 @@ public final class TreeLands {
 
     /** Whether a tree of this kind may stand (come up, be put in new land) on ground of this biome. */
     public static boolean mayStand(String kind, Holder<Biome> biome) {
+        if (biome.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)) {
+            return false;
+        }
         boolean floodplain = biome.is(SavannaRegion.SAVANNA_FLOODPLAIN);
         return kind.equals("fig") || kind.equals("doum") ? floodplain : !floodplain;
     }
@@ -33,6 +37,6 @@ public final class TreeLands {
      * its floodplain, so the dry savanna step changes only this.
      */
     public static boolean woodland(Holder<Biome> biome) {
-        return com.antcolonies.savanna.worldgen.MudSites.dryLand(biome);
+        return com.antcolonies.savanna.worldgen.MudSites.grassLand(biome);
     }
 }

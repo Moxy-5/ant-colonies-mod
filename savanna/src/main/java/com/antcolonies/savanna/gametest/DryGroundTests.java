@@ -19,6 +19,7 @@ import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
 import com.antcolonies.savanna.worldgen.DryGround;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
+import com.antcolonies.savanna.worldgen.Drylands;
 import com.antcolonies.savanna.worldgen.GrassFields;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
 
@@ -50,7 +51,7 @@ public class DryGroundTests {
         return GroundBlocks.STRAW_TURF.get().defaultBlockState();
     }
 
-    /** All four are soil (plants, animals and colonies treat them as dirt); only the turf is grass ground. */
+    /** All are soil (plants, animals and colonies treat them as dirt); only the turf is grass ground. */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void theDryGroundsAreSoilAndOnlyTheTurfIsGrassGround(GameTestHelper helper) {
         WarthogBurrowTests.deepField(helper, 0, 0, 8, 8, 4);
@@ -82,7 +83,8 @@ public class DryGroundTests {
      * The dry savanna grows only the savanna's own grass, laid as fields and trails, and none of Minecraft's (the user,
      * 2026-12-13); the woodland, the open woodland and the riverside grow the same grass, lush, and none of Minecraft's
      * either (the user, 2026-12-13), with the straw tufts after it, so they stay as few as they were. The fields come
-     * before the bushes, which take their place. Read from the biomes as the world's makers see them, the mod's added
+     * before the bushes, which take their place. The deadwood flats grow the fields' last grass and nothing else: no
+     * bush, flower, branch, burrow or family, no living tree. Read from the biomes as the world's makers see them, the mod's added
      * features included.
      */
     @GameTest(template = "arena", timeoutTicks = 100)
@@ -95,6 +97,21 @@ public class DryGroundTests {
         helper.assertTrue(!dry.contains("antcolonies:patch_dry_grass") && !dry.contains("antcolonies:patch_tall_dry_grass"),
                 "the dry savanna also grows the woodland's greener mix: " + dry);
         noneOfMinecrafts(helper, "the dry savanna", dry);
+        Set<String> flats = plants(helper, "antcolonies", "deadwood_flats");
+        noneOfMinecrafts(helper, "the deadwood flats", flats);
+        // (the river's own are asked in every savanna land and laid only in or by its water)
+        Set<String> harmless = Set.of("antcolonies:grass_fields", "minecraft:glow_lichen", "antcolonies:river_algae", "antcolonies:river_remains",
+                "antcolonies:crocodile_nests", "antcolonies:hippo_pods", "antcolonies:river_plants");
+        for (String plant : flats) {
+            helper.assertTrue(harmless.contains(plant), "the deadwood flats grow " + plant + " (of " + flats + ")");
+        }
+        helper.assertTrue(flats.contains("antcolonies:grass_fields"), "the deadwood flats' last grass is missing: " + flats);
+        var bare = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.DEADWOOD_FLATS);
+        for (String tree : List.of("umbrella_thorn_v2", "camel_thorn_v2", "baobab", "fig", "doum")) {
+            helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.mayStand(tree, bare), "a living " + tree + " may stand on the deadwood flats");
+        }
+        helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.dryLand(bare) && !com.antcolonies.savanna.worldgen.MudSites.grassLand(bare)
+                && !com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(bare), "the deadwood flats are land for burrows and herds");
         helper.assertTrue(!dry.contains("antcolonies:patch_lush_grass"), "the dry savanna grows the woodland's lush grass: " + dry);
         for (String land : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:open_woodland",
                 "antcolonies:savanna_floodplain", "antcolonies:savanna_river")) {
@@ -235,7 +252,7 @@ public class DryGroundTests {
             }
         }
         helper.assertTrue(seed != 0, "no seed under 4000 lays an opening, its rim and turf at the step in the test's square");
-        int laid = DryGroundFeature.lay(level, x0, z0, seed, 1, 1, 1, 1, true);
+        int laid = DryGroundFeature.lay(level, x0, z0, seed, Drylands.Corners.all(1), Drylands.Corners.all(0), true);
         helper.assertTrue(laid >= 250, "only " + laid + " blocks of the square's 256 were laid (one is sand)");
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
@@ -261,10 +278,65 @@ public class DryGroundTests {
         BlockPos c = helper.absolutePos(new BlockPos(28, GRASS, 4)), d = helper.absolutePos(new BlockPos(43, GRASS, 19));
         int wx = Math.min(c.getX(), d.getX()), wz = Math.min(c.getZ(), d.getZ());
         double wood = DryGround.STRAW_FROM;
-        helper.assertTrue(DryGroundFeature.lay(level, wx, wz, seed, wood, wood, wood, wood, true) == 0, "woodland ground was changed");
+        helper.assertTrue(DryGroundFeature.lay(level, wx, wz, seed, Drylands.Corners.all(wood), Drylands.Corners.all(0), true) == 0, "woodland ground was changed");
         for (BlockPos p : List.of(new BlockPos(wx, y, wz), new BlockPos(wx + 8, y, wz + 8), new BlockPos(wx + 15, y, wz + 15))) {
             helper.assertTrue(level.getBlockState(p).is(Blocks.GRASS_BLOCK), "woodland grass became " + level.getBlockState(p));
         }
+        helper.succeed();
+    }
+
+    /**
+     * The deadwood flats' edge on a field, the border running through it: gold turf with its grass outside, the flats'
+     * grounds inside, each block and each plant what the one rule says for its place; the last tufts clipped, standing on
+     * bare pan too; no tall grass left deep in; and a clipped tuft is dead grass (no grazer eats it, bone meal grows a tall
+     * dry plant of it).
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void theGoldFadesIntoTheDeadwoodFlatsByTheOneRule(GameTestHelper helper) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 48, 24, 4);
+        ServerLevel level = helper.getLevel();
+        BlockPos a = helper.absolutePos(new BlockPos(2, GRASS, 4)), b = helper.absolutePos(new BlockPos(17, GRASS, 19));
+        BlockPos c = helper.absolutePos(new BlockPos(26, GRASS, 4)), d = helper.absolutePos(new BlockPos(41, GRASS, 19));
+        int y = a.getY(), clippedOnPan = 0, clipped = 0, turf = 0;
+        long seed = 20261213;
+        // one square at the border (10 to 26 blocks in from corner to corner), one deep in
+        for (Drylands.Corners into : new Drylands.Corners[] {new Drylands.Corners(10, 18, 18, 26), Drylands.Corners.all(60)}) {
+            boolean edge = into.c00() < 60;
+            int x0 = Math.min((edge ? a : c).getX(), (edge ? b : d).getX()), z0 = Math.min((edge ? a : c).getZ(), (edge ? b : d).getZ());
+            DryGroundFeature.lay(level, x0, z0, seed, Drylands.Corners.all(1), into, true);
+            GrassFieldsFeature.lay(level, x0, z0, seed, Drylands.Corners.all(1), into, true);
+            for (int dx = 0; dx < 16; dx++) {
+                for (int dz = 0; dz < 16; dz++) {
+                    int x = x0 + dx, z = z0 + dz;
+                    BlockState ground = level.getBlockState(new BlockPos(x, y, z)), over = level.getBlockState(new BlockPos(x, y + 1, z));
+                    String where = " at " + dx + ", " + dz + (edge ? " of the edge" : " deep in");
+                    DryGround.Kind kind = DryGround.kind(seed, x, z, 1, into.at(dx, dz));
+                    helper.assertTrue(ground == (kind == DryGround.Kind.TURF ? straw() : DryGroundFeature.earth(kind)), "the rule says " + kind + ", there lies " + ground + where);
+                    helper.assertTrue(GroundBlocks.onFlats(ground) == kind.flats(), ground + " is taken for the wrong land" + where);
+                    GrassFields.Plant plant = kind == DryGround.Kind.TURF ? GrassFields.plant(seed, x, z, 1, into.at(dx, dz))
+                            : kind.flats() ? GrassFields.stubble(seed, x, z, into.at(dx, dz)) : GrassFields.Plant.NONE;
+                    helper.assertTrue(plant == GrassFields.Plant.NONE ? over.isAir() : plant == GrassFields.Plant.TALL ? over.is(SavannaBlocks.TALL_DRY_GRASS.get())
+                            : over.is(SavannaBlocks.DRY_GRASS.get()), "the rule grows " + plant + ", there stands " + over + where);
+                    if (plant == GrassFields.Plant.CLIPPED) {
+                        clipped++;
+                        helper.assertTrue(over.getValue(DryGrassBlock.GROWTH) == DryGrassBlock.Growth.CLIPPED && over.canSurvive(level, new BlockPos(x, y + 1, z)),
+                                "a clipped tuft is " + over + where);
+                        clippedOnPan += kind.flats() ? 1 : 0;
+                    }
+                    turf += kind == DryGround.Kind.TURF ? 1 : 0;
+                    helper.assertTrue(edge || kind != DryGround.Kind.TURF && plant != GrassFields.Plant.TALL && plant != GrassFields.Plant.SHORT, kind + " with " + plant + where);
+                }
+            }
+        }
+        helper.assertTrue(turf >= 40 && clipped >= 3 && clippedOnPan >= 1, turf + " turf at the edge, " + clipped + " clipped tufts, " + clippedOnPan + " on the pan");
+        BlockPos spot = helper.absolutePos(new BlockPos(22, FEET, 12));
+        BlockState stubble = SavannaBlocks.DRY_GRASS.get().defaultBlockState().setValue(DryGrassBlock.GROWTH, DryGrassBlock.Growth.CLIPPED);
+        level.setBlock(spot, stubble, 3);
+        helper.assertTrue(!com.antcolonies.savanna.animal.Grazing.edible(stubble), "a grazer eats a clipped tuft");
+        helper.assertTrue(!stubble.isRandomlyTicking(), "a clipped tuft goes on drying");
+        ((DryGrassBlock) stubble.getBlock()).performBonemeal(level, level.random, spot, stubble);
+        helper.assertTrue(level.getBlockState(spot).is(SavannaBlocks.TALL_DRY_GRASS.get()) && level.getBlockState(spot).getValue(DryGrassBlock.GROWTH) == DryGrassBlock.Growth.DRY,
+                "bone meal makes of a clipped tuft " + level.getBlockState(spot));
         helper.succeed();
     }
 
@@ -322,7 +394,7 @@ public class DryGroundTests {
         } else {
             level.setBlock(limb.above(2), Blocks.ACACIA_LOG.defaultBlockState(), 3);
         }
-        int set = GrassFieldsFeature.lay(level, x0, z0, seed, 1, 1, 1, 1, true);
+        int set = GrassFieldsFeature.lay(level, x0, z0, seed, Drylands.Corners.all(1), Drylands.Corners.all(0), true);
         int grown = 0;
         for (int dx = -2; dx < 18; dx++) {
             for (int dz = -2; dz < 18; dz++) {
@@ -363,7 +435,7 @@ public class DryGroundTests {
     /**
      * A boulder on a field (Neon's, 2026-12-13): each of the three laid piece for piece as its shape says, standing on the
      * ground with stone under it, worn earth round its foot and no grass in it; no second one fits on top; an impala's
-     * way to the other side goes round it, never into or onto it; and only the dry savanna's new land lays them, after its
+     * way to the other side goes round it, never into or onto it; and only the dry lands' new land lays them, after its
      * ground and before the plants.
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
@@ -418,10 +490,10 @@ public class DryGroundTests {
                         "an impala's way past " + kind + " goes over it at " + step.subtract(at).toShortString());
             }
         }
-        for (String land : List.of("antcolonies:dry_savanna", "antcolonies:open_woodland", "minecraft:savanna", "antcolonies:savanna_floodplain")) {
+        for (String land : List.of("antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:open_woodland", "minecraft:savanna", "antcolonies:savanna_floodplain")) {
             List<String> ground = List.copyOf(laid(helper, land.substring(0, land.indexOf(':')), land.substring(land.indexOf(':') + 1),
                     net.minecraft.world.level.levelgen.GenerationStep.Decoration.FLUID_SPRINGS));
-            helper.assertTrue(ground.contains("antcolonies:boulders") == land.equals("antcolonies:dry_savanna"), "boulders in " + land + ": " + ground);
+            helper.assertTrue(ground.contains("antcolonies:boulders") == (land.equals("antcolonies:dry_savanna") || land.equals("antcolonies:deadwood_flats")), "boulders in " + land + ": " + ground);
             helper.assertTrue(!ground.contains("antcolonies:boulders") || ground.indexOf("antcolonies:boulders") > ground.indexOf("antcolonies:dry_ground"),
                     "the boulders come before the ground: " + ground);
         }

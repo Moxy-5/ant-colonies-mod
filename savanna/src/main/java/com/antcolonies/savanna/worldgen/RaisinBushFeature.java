@@ -93,7 +93,7 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
-        if (!MudSites.dryLand(level.getBiome(new BlockPos(x0 + 8, level.getSeaLevel(), z0 + 8)))) {
+        if (!MudSites.grassLand(level.getBiome(new BlockPos(x0 + 8, level.getSeaLevel(), z0 + 8)))) {
             return false;
         }
         var source = level.getLevel().getChunkSource();
@@ -310,7 +310,7 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        if (!anyLand && !MudSites.dryLand(level.getBiome(feet))) {
+        if (!anyLand && !MudSites.grassLand(level.getBiome(feet))) {
             return null;
         }
         return RaisinBushBlock.unfit(level, feet) == null ? feet : null;

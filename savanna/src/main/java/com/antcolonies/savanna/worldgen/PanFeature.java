@@ -71,7 +71,7 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         var source = level.getLevel().getChunkSource();
         var sampler = source.randomState().sampler();
-        if (!PanSites.site(source.getGenerator().getBiomeSource(), sampler, level.getSeed(), x0 >> 4, z0 >> 4)) {
+        if (!PanSites.wet(source.getGenerator().getBiomeSource(), sampler, level.getSeed(), x0 >> 4, z0 >> 4)) {
             return false;
         }
         int sea = level.getSeaLevel() - 1;

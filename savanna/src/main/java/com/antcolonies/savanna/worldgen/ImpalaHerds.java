@@ -99,7 +99,7 @@ public class ImpalaHerds extends Feature<NoneFeatureConfiguration> {
         for (int dx = -keep; dx <= keep; dx++) {
             for (int dz = -keep; dz <= keep; dz++) {
                 int ring = Math.max(Math.abs(dx), Math.abs(dz));
-                if (ring <= PAN_CHUNKS && PanSites.site(biomes, sampler, seed, cx + dx, cz + dz)
+                if (ring <= PAN_CHUNKS && PanSites.wet(biomes, sampler, seed, cx + dx, cz + dz)
                         || ring <= WARTHOG_CHUNKS && WarthogFamilyFeature.site(biomes, sampler, seed, cx + dx, cz + dz)) {
                     return false;
                 }
@@ -116,7 +116,7 @@ public class ImpalaHerds extends Feature<NoneFeatureConfiguration> {
         for (int dx = -WATER_CHUNKS; dx <= WATER_CHUNKS; dx++) {
             for (int dz = -WATER_CHUNKS; dz <= WATER_CHUNKS; dz++) {
                 if (OxbowSites.site(biomes, sampler, seed, cx + dx, cz + dz)
-                        || Math.max(Math.abs(dx), Math.abs(dz)) > PAN_CHUNKS && PanSites.site(biomes, sampler, seed, cx + dx, cz + dz)) {
+                        || Math.max(Math.abs(dx), Math.abs(dz)) > PAN_CHUNKS && PanSites.wet(biomes, sampler, seed, cx + dx, cz + dz)) {
                     return true;
                 }
             }

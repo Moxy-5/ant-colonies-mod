@@ -1,9 +1,11 @@
 package com.antcolonies.savanna.command;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
+import com.antcolonies.savanna.worldgen.Drylands;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 
@@ -17,6 +19,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -25,12 +31,19 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code /antcolonies land dry <chunks>}: the dry savanna's ground and grass fields laid by new land's own two rules
  * ({@link DryGroundFeature#lay}, {@link GrassFieldsFeature#lay}) on the grass blocks round the runner, as in the driest
  * land: to look at them without a new world, for the film and for measuring. {@code land bare <chunks>}: the ground
- * alone. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
+ * alone. {@code land flats <chunks>} (5 at least: smaller ones would be all edge): the deadwood flats, bare pan in the middle,
+ * the gold grass coming in over their own 40 blocks, then 2 chunks of gold plain round them. The old savanna tufts come
+ * off first each time. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
  * land makes them.
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public class DryLandCommands {
+    /** How many blocks inside the flats a spot lies. */
+    private interface Into {
+        double at(int x, int z);
+    }
+
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         for (boolean grass : new boolean[] {true, false}) {
@@ -39,6 +52,9 @@ public class DryLandCommands {
                             .then(Commands.argument("chunks", IntegerArgumentType.integer(0, 16))
                                     .executes(c -> lay(c.getSource(), IntegerArgumentType.getInteger(c, "chunks"), grass))))));
         }
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("land").then(Commands.literal("flats").then(Commands.argument("chunks", IntegerArgumentType.integer(5, 16))
+                        .executes(c -> flats(c.getSource(), IntegerArgumentType.getInteger(c, "chunks")))))));
         var boulder = Commands.literal("boulder").executes(c -> boulder(c.getSource(), null));
         for (BoulderShape.Kind kind : BoulderShape.Kind.values()) {
             boulder.then(Commands.literal(kind.name().toLowerCase(Locale.ROOT)).executes(c -> boulder(c.getSource(), kind)));
@@ -62,14 +78,45 @@ public class DryLandCommands {
     }
 
     private static int lay(CommandSourceStack source, int chunks, boolean grass) {
+        return lay(source, chunks, grass, (x, z) -> 0);
+    }
+
+    /** The flats' border runs round the runner, {@link #MARGIN} blocks inside the laid square, its corners rounded. */
+    private static int flats(CommandSourceStack source, int chunks) {
+        BlockPos at = BlockPos.containing(source.getPosition());
+        int mx = (at.getX() & ~15) + 8, mz = (at.getZ() & ~15) + 8;
+        double half = 8 + 16 * chunks - MARGIN;
+        return lay(source, chunks, true, (x, z) -> half - Math.pow(Math.pow(Math.abs(x - mx), 4) + Math.pow(Math.abs(z - mz), 4), 0.25));
+    }
+
+    /** Plain gold grass left round the flats the command lays, in blocks: enough to walk from it into the fade. */
+    private static final int MARGIN = 32;
+
+    /** Takes the savanna tufts off a chunk's ground, so what is laid after is the rule's own look, not it over an older one. */
+    private static void clearTufts(ServerLevel level, int x0, int z0) {
+        for (BlockPos column : BlockPos.betweenClosed(x0, 0, z0, x0 + 15, 0, z0 + 15)) {
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+            for (BlockPos at : new BlockPos[] {top.above(), top}) {
+                BlockState state = level.getBlockState(at);
+                if (state.is(SavannaBlocks.DRY_GRASS.get()) || state.is(SavannaBlocks.TALL_DRY_GRASS.get())) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+    }
+
+    private static int lay(CommandSourceStack source, int chunks, boolean grass, Into intoFlats) {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
         int cx = at.getX() >> 4, cz = at.getZ() >> 4, ground = 0, plants = 0;
         for (int dx = -chunks; dx <= chunks; dx++) {
             for (int dz = -chunks; dz <= chunks; dz++) {
                 int x0 = (cx + dx) << 4, z0 = (cz + dz) << 4;
-                ground += DryGroundFeature.lay(level, x0, z0, level.getSeed(), 1, 1, 1, 1, true);
-                plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), 1, 1, 1, 1, true) : 0;
+                Drylands.Corners driest = Drylands.Corners.all(1), into = new Drylands.Corners(intoFlats.at(x0, z0), intoFlats.at(x0 + 16, z0),
+                        intoFlats.at(x0, z0 + 16), intoFlats.at(x0 + 16, z0 + 16));
+                clearTufts(level, x0, z0);
+                ground += DryGroundFeature.lay(level, x0, z0, level.getSeed(), driest, into, true);
+                plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), driest, into, true) : 0;
             }
         }
         String said = ground + " blocks of dry ground and " + plants + " grass tufts laid over " + (2 * chunks + 1) * (2 * chunks + 1) + " chunks.";

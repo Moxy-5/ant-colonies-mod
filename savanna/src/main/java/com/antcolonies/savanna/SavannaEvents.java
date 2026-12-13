@@ -331,7 +331,7 @@ public class SavannaEvents {
         }
     }
 
-    /** A Dry Grass item that places the grass green (it dries out over a few days) or lush (it stays green), named so it can be told apart. */
+    /** A Dry Grass item that places another look of the grass than dry (green, lush, clipped), named so it can be told apart. */
     private static ItemStack freshGrass(ItemStack stack, DryGrassBlock.Growth growth, String name) {
         stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(DryGrassBlock.GROWTH, growth));
         stack.set(DataComponents.ITEM_NAME, Component.translatable(name));
@@ -357,6 +357,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.DRY_GRASS);
             event.accept(freshGrass(SavannaItems.DRY_GRASS.toStack(), DryGrassBlock.Growth.GREEN, "block.antcolonies.dry_grass.green"));
             event.accept(freshGrass(SavannaItems.DRY_GRASS.toStack(), DryGrassBlock.Growth.LUSH, "block.antcolonies.dry_grass.lush"));
+            event.accept(freshGrass(SavannaItems.DRY_GRASS.toStack(), DryGrassBlock.Growth.CLIPPED, "block.antcolonies.dry_grass.clipped"));
             event.accept(SavannaItems.TALL_DRY_GRASS);
             event.accept(freshGrass(SavannaItems.TALL_DRY_GRASS.toStack(), DryGrassBlock.Growth.GREEN, "block.antcolonies.tall_dry_grass.green"));
             event.accept(freshGrass(SavannaItems.TALL_DRY_GRASS.toStack(), DryGrassBlock.Growth.LUSH, "block.antcolonies.tall_dry_grass.lush"));
@@ -390,6 +391,10 @@ public class SavannaEvents {
             event.accept(SavannaItems.OCHRE_EARTH);
             event.accept(SavannaItems.STONY_EARTH);
             event.accept(SavannaItems.RED_EARTH);
+            event.accept(SavannaItems.DUST_EARTH);
+            event.accept(SavannaItems.HARDPAN_FLAT);
+            event.accept(SavannaItems.HARDPAN_CRACKED);
+            event.accept(SavannaItems.PEBBLE_GRIT);
             event.accept(SavannaItems.SAVANNA_STONE);
             event.accept(SavannaItems.SAVANNA_STONE_SLAB);
             event.accept(SavannaItems.SAVANNA_COBBLES);

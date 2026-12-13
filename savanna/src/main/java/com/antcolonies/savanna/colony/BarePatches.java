@@ -12,6 +12,7 @@ import java.util.List;
 import com.antcolonies.species.SpeciesProfile;
 
 import com.antcolonies.savanna.block.DryGrassBlock;
+import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.species.SavannaNumbers;
 
 import net.minecraft.core.BlockPos;
@@ -31,6 +32,7 @@ import net.minecraft.world.phys.AABB;
  * so a busy hole sits in a small patch of bare soil, while the grass farther out is only grazed; savanna grass grows
  * back from its roots, so nothing is stripped for good. Here every tuft the colony eats away is remembered and grows
  * back, green, some days later; one eaten near a hole leaves the grass block under it bare (coarse dirt) until then.
+ * On the deadwood flats' pan what grows back is their clipped stubble, half a tuft's food in half the time (my pick).
  * Grass never grows back into the nest, a hole or a runway: it waits until the spot is free again.
  *
  * <p>The tuft is kept until it is food again (review R5-53): grown back green, it dries a step every
@@ -177,6 +179,12 @@ public class BarePatches {
             if (!level.getBlockState(spot).isAir() || !level.getFluidState(spot).isEmpty() || !young.canSurvive(level, spot)) {
                 continue; // something else is there now (a block, water), or the ground is gone: no tuft
             }
+            if (young.hasProperty(DryGrassBlock.GROWTH) && GroundBlocks.onFlats(level.getBlockState(spot.below()))) {
+                // the deadwood flats' pan grows only its clipped stubble: dead at once, half a tuft in half the time
+                level.setBlock(spot, young.setValue(DryGrassBlock.GROWTH, DryGrassBlock.Growth.CLIPPED), 3);
+                foodAgain(spot);
+                continue;
+            }
             level.setBlock(spot, young, 3);
             if (young.hasProperty(DryGrassBlock.GROWTH) && young.getValue(DryGrassBlock.GROWTH) != DryGrassBlock.Growth.DRY) {
                 later.add(new Tuft(spot, now + DryGrassBlock.STEP_TICKS, false, true)); // (kept until it is dry: food again)
@@ -192,11 +200,16 @@ public class BarePatches {
     private void dry(ServerLevel level, Tuft tuft, long now, List<Tuft> later) {
         DryGrassBlock.Growth growth = DryGrassBlock.dryOneStep(level, tuft.spot());
         if (growth == DryGrassBlock.Growth.DRY) {
-            colony.foodMap().learn(tuft.spot());
-            colony.food().rescanPlantsSoon();
+            foodAgain(tuft.spot());
         } else if (growth != null) {
             later.add(new Tuft(tuft.spot(), now + DryGrassBlock.STEP_TICKS, false, true));
         }
+    }
+
+    /** A tuft stands at the spot as food again: the colony knows of it, as it did before it ate it. */
+    private void foodAgain(BlockPos spot) {
+        colony.foodMap().learn(spot);
+        colony.food().rescanPlantsSoon();
     }
 
     /** Whether the spot is one of the colony's own: in the nest, over a hole, in a runway, or a termite stands in it. */

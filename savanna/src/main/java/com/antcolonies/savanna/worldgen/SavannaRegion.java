@@ -226,23 +226,43 @@ public final class SavannaRegion extends Region {
      */
     private static void addLands(List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> out, Climate.Parameter temperature,
             Climate.Parameter humidity, Climate.Parameter inland, Climate.ParameterPoint p, Climate.Parameter weirdness) {
-        long lo = humidity.min(), hi = humidity.max();
-        long[] cuts = {lo, Math.max(lo, Math.min(hi, Climate.quantizeCoord(Drylands.DRY_TO))),
-                Math.max(lo, Math.min(hi, Climate.quantizeCoord(Drylands.WOOD_FROM))), hi};
-        List<ResourceKey<Biome>> lands = List.of(Drylands.DRY_SAVANNA, Drylands.OPEN_WOODLAND, Biomes.SAVANNA);
-        boolean any = false;
-        for (int k = 0; k < 3; k++) {
-            if (cuts[k + 1] > cuts[k]) {
-                out.add(Pair.of(new Climate.ParameterPoint(temperature, new Climate.Parameter(cuts[k], cuts[k + 1]), inland, p.erosion(),
-                        p.depth(), weirdness, p.offset()), lands.get(k)));
-                any = true;
+        for (Climate.Parameter wet : cut(humidity, Drylands.FLATS_TO, Drylands.DRY_TO, Drylands.WOOD_FROM)) {
+            if (middle(wet) >= Climate.quantizeCoord(Drylands.FLATS_TO)) {
+                out.add(Pair.of(new Climate.ParameterPoint(temperature, wet, inland, p.erosion(), p.depth(), weirdness, p.offset()),
+                        middle(wet) < Climate.quantizeCoord(Drylands.DRY_TO) ? Drylands.DRY_SAVANNA
+                                : middle(wet) < Climate.quantizeCoord(Drylands.WOOD_FROM) ? Drylands.OPEN_WOODLAND : Biomes.SAVANNA));
+                continue;
+            }
+            // the driest heart: the deadwood flats, but for a strip of dry savanna along the savanna's edges and the sea
+            float warmFrom = SHAPE.warmFrom() + Drylands.FLATS_EDGE, warmTo = SHAPE.warmTo() - Drylands.FLATS_EDGE;
+            for (Climate.Parameter warm : cut(temperature, warmFrom, warmTo)) {
+                for (Climate.Parameter away : cut(inland, Drylands.FLATS_FROM)) {
+                    boolean flats = middle(warm) >= Climate.quantizeCoord(warmFrom) && middle(warm) < Climate.quantizeCoord(warmTo)
+                            && middle(away) >= Climate.quantizeCoord(Drylands.FLATS_FROM);
+                    out.add(Pair.of(new Climate.ParameterPoint(warm, wet, away, p.erosion(), p.depth(), weirdness, p.offset()),
+                            flats ? Drylands.DEADWOOD_FLATS : Drylands.DRY_SAVANNA));
+                }
             }
         }
-        if (!any) { // a point with no width in humidity: the land its one humidity names
-            ResourceKey<Biome> here = lo < Climate.quantizeCoord(Drylands.DRY_TO) ? Drylands.DRY_SAVANNA
-                    : lo < Climate.quantizeCoord(Drylands.WOOD_FROM) ? Drylands.OPEN_WOODLAND : Biomes.SAVANNA;
-            out.add(Pair.of(new Climate.ParameterPoint(temperature, humidity, inland, p.erosion(), p.depth(), weirdness, p.offset()), here));
+    }
+
+    /** A climate range cut at these numbers (from low to high) into the pieces it has; a range with no width stays one. */
+    private static List<Climate.Parameter> cut(Climate.Parameter range, float... at) {
+        List<Climate.Parameter> pieces = new ArrayList<>();
+        long from = range.min();
+        for (float edge : at) {
+            long to = Climate.quantizeCoord(edge);
+            if (to > from && to < range.max()) {
+                pieces.add(new Climate.Parameter(from, to));
+                from = to;
+            }
         }
+        pieces.add(new Climate.Parameter(from, range.max()));
+        return pieces;
+    }
+
+    private static long middle(Climate.Parameter range) {
+        return Math.floorDiv(range.min() + range.max(), 2L);
     }
 
     /** The slice of {@link #INLAND_EDGES} that is Minecraft's coast (continentalness -0.19 to -0.11), where its beaches lie. */

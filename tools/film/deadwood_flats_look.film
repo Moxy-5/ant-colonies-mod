@@ -1,0 +1,39 @@
+# The deadwood flats' land and its edge (docs/plans/deadwood-flats.md, step 1) in the real game, laid by new land's own two
+# rules (/antcolonies land flats 8: 17 by 17 chunks round the runner's chunk, so from its middle, x 2408 z 8, 136 blocks
+# each way; the gold plain the outer 32 blocks, the border at 104, the fade the next 40 blocks in, all pan from 64 in).
+# A flat world is plains, so the flats' own sky and haze are not in these pictures. Waits for the user's word to film.
+# The cameras, all clear (nothing but ground and grass tufts is laid, the two eye-height spots cleared of tufts): in the
+# middle at a player's eye, looking east and north; in the middle of the fade (x 2492, 20 blocks in) looking out to the
+# gold and in to the pan; and one 26 blocks over the gold plain looking down and in over the border.
+#   ./gradlew runFilm -PfilmScene=tools/film/deadwood_flats_look.film   pictures in run-film/screenshots/deadwood_flats_*/
+scene deadwood_flats_lay
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 10
+lens 70
+camera 2408 -36 8 0 30
+wait 200
+cmd execute positioned 2408 -60 8 run antcolonies land flats 8
+wait 200
+cmd fill 2406 -60 6 2410 -58 10 minecraft:air
+cmd fill 2490 -60 6 2494 -58 10 minecraft:air
+wait 300
+scene deadwood_flats_deep
+camera 2408 -58.4 8 270 5
+wait 300
+shot east
+camera 2408 -58.4 8 180 5
+wait 300
+shot north
+scene deadwood_flats_edge
+camera 2492 -58.4 8 270 5
+wait 300
+shot out_to_the_gold
+camera 2492 -58.4 8 90 5
+wait 300
+shot in_to_the_pan
+camera 2532 -34 8 90 28
+wait 300
+shot above

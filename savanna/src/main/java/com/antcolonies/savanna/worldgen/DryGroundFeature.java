@@ -4,9 +4,11 @@ import com.antcolonies.savanna.registry.GroundBlocks;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -23,8 +25,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * Only Minecraft's grass block is ever changed (never sand, mud, a mound or a bed under water), and only in savanna
  * land; a floodplain keeps its green.
  *
- * <p>The dryness number is read at the chunk's four corners and slid between them (it changes over hundreds of
- * blocks), so a chunk costs four reads of the humidity, not 256. A small plant already standing on a spot that turns bare (grass a neighbouring chunk laid) is taken away.
+ * <p>The dryness number, and how far inside the deadwood flats the land lies, are read at the chunk's four corners and
+ * slid between them ({@link Drylands.Corners}). Where the flats are is the biome's to say. A small plant already standing on a spot that turns bare (grass a neighbouring chunk laid) is taken away.
  */
 public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
     /** How far down from the top of a column the ground is looked for (under a big tree's crown). */
@@ -39,17 +41,16 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         Climate.Sampler sampler = level.getLevel().getChunkSource().randomState().sampler();
-        return lay(level, x0, z0, level.getSeed(), Drylands.dryness(sampler, x0, z0), Drylands.dryness(sampler, x0 + 16, z0),
-                Drylands.dryness(sampler, x0, z0 + 16), Drylands.dryness(sampler, x0 + 16, z0 + 16), false) > 0;
+        return lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), Drylands.Corners.intoFlats(sampler, x0, z0), false) > 0;
     }
 
     /**
-     * Lays the dry ground on the 16 by 16 columns from {@code x0, z0}, the dryness number at its four corners given
-     * ({@code d10}: at x0 + 16; {@code d01}: at z0 + 16); how many blocks it changed. {@code anyLand}: not only in savanna
-     * biomes (the game tests' way in, whose land has no savanna).
+     * Lays the dry ground on the 16 by 16 columns from {@code x0, z0}, its dryness number and how far it lies inside the
+     * flats given; how many blocks it changed. {@code anyLand}: whatever the biome (the game tests' and the command's way
+     * in, whose land has no savanna).
      */
-    public static int lay(WorldGenLevel level, int x0, int z0, long seed, double d00, double d10, double d01, double d11, boolean anyLand) {
-        if (Math.max(Math.max(d00, d10), Math.max(d01, d11)) <= DryGround.STRAW_FROM) {
+    public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, boolean anyLand) {
+        if (dryness.most() <= DryGround.STRAW_FROM) {
             return 0; // woodland: nothing to do
         }
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -60,12 +61,12 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 if (y == Integer.MIN_VALUE) {
                     continue;
                 }
-                double dry = between(d00, d10, d01, d11, dx, dz);
-                if (dry <= DryGround.STRAW_FROM || !anyLand && !level.getBiome(at.set(x, y, z)).is(BiomeTags.IS_SAVANNA)) {
+                double dry = dryness.at(dx, dz);
+                Holder<Biome> land = level.getBiome(at.set(x, y, z));
+                if (dry <= DryGround.STRAW_FROM || !anyLand && !land.is(BiomeTags.IS_SAVANNA)) {
                     continue;
                 }
-                at.set(x, y, z);
-                DryGround.Kind kind = DryGround.kind(seed, x, z, dry);
+                DryGround.Kind kind = DryGround.kind(seed, x, z, dry, anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0);
                 if (kind == DryGround.Kind.TURF) {
                     if (DryGround.straw(seed, x, z, dry)) {
                         level.setBlock(at, GroundBlocks.STRAW_TURF.get().defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -87,15 +88,16 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         return laid;
     }
 
-    /** The dryness number inside a chunk, slid between its four corners' (it changes over hundreds of blocks). */
-    static double between(double d00, double d10, double d01, double d11, int dx, int dz) {
-        double tx = dx / 16.0, tz = dz / 16.0;
-        return (d00 * (1 - tx) + d10 * tx) * (1 - tz) + (d01 * (1 - tx) + d11 * tx) * tz;
-    }
-
-    /** The bare earth's block. */
+    /** The bare ground's block (any kind but the turf). */
     public static BlockState earth(DryGround.Kind kind) {
-        return (kind == DryGround.Kind.RED ? GroundBlocks.RED_EARTH : GroundBlocks.OCHRE_EARTH).get().defaultBlockState();
+        return (switch (kind) {
+            case RED -> GroundBlocks.RED_EARTH;
+            case DUST -> GroundBlocks.DUST_EARTH;
+            case HARDPAN -> GroundBlocks.HARDPAN_FLAT;
+            case CRACKED -> GroundBlocks.HARDPAN_CRACKED;
+            case GRIT -> GroundBlocks.PEBBLE_GRIT;
+            default -> GroundBlocks.OCHRE_EARTH;
+        }).get().defaultBlockState();
     }
 
     /**
@@ -124,7 +126,6 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Whether this is one of the dry grounds (straw turf or a bare earth; stony earth lies in land made before 2026-12-13). */
     private static boolean laid(BlockState state) {
-        return state.is(GroundBlocks.STRAW_TURF.get()) || state.is(GroundBlocks.RED_EARTH.get()) || state.is(GroundBlocks.OCHRE_EARTH.get())
-                || state.is(GroundBlocks.STONY_EARTH.get());
+        return GroundBlocks.ranked().contains(state.getBlock());
     }
 }

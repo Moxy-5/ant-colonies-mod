@@ -9,6 +9,7 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.NestPlan;
+import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
@@ -35,7 +36,7 @@ public class TermiteBarePatchTests {
      * forager would). The ground by the hole turns bare (coarse dirt), the far ground stays grass. Then they grow back:
      * green tufts where the spot is free, the bare ground grass again; none under the stone. And (review R5-53) the
      * tufts grown back dry step by step by the bare patches' own clock, with no random tick, and once dry the colony
-     * knows of them again.
+     * knows of them again. A clipped tuft of the deadwood flats, on their pan, grows back clipped and is food at once.
      */
     @GameTest(template = "arena", timeoutTicks = 2000)
     public static void dryGrassEatenByAHoleLeavesBareGroundAndGrowsBack(GameTestHelper helper) {
@@ -51,6 +52,7 @@ public class TermiteBarePatchTests {
         helper.spawn(SavannaEntities.TERMITE_QUEEN.get(), MIDDLE, SURFACE, MIDDLE);
         helper.runAfterDelay(5, () -> helper.spawn(SavannaEntities.TERMITE_WORKER.get(), MIDDLE - 2, SURFACE, MIDDLE - 2));
         BlockPos[] tufts = new BlockPos[3]; // by the hole, far out, under a stone later
+        BlockPos[] stubble = new BlockPos[1]; // a clipped tuft on the flats' pan
         helper.runAfterDelay(10, () -> {
             Colony colony = TermiteMoundTests.colony(helper);
             helper.assertTrue(colony != null && !colony.isFounding(), "no termite colony with workers");
@@ -80,6 +82,14 @@ public class TermiteBarePatchTests {
             helper.assertTrue(level.getBlockState(tufts[1].below()).is(Blocks.GRASS_BLOCK), "bare ground far from the holes");
             helper.assertTrue(colony.part(com.antcolonies.savanna.colony.SavannaParts.BARE_PATCHES).orElseThrow().waiting() == 3, "not 3 tufts waiting: " + colony.part(com.antcolonies.savanna.colony.SavannaParts.BARE_PATCHES).orElseThrow().describe());
             level.setBlock(tufts[2], Blocks.STONE.defaultBlockState(), 3);
+            stubble[0] = tufts[1].relative(out.getOpposite(), 2);
+            level.setBlock(stubble[0].below(), GroundBlocks.HARDPAN_FLAT.get().defaultBlockState(), 3);
+            level.setBlock(stubble[0], SavannaBlocks.DRY_GRASS.get().defaultBlockState().setValue(DryGrassBlock.GROWTH, DryGrassBlock.Growth.CLIPPED), 3);
+            UUID cutter = UUID.randomUUID();
+            for (int piece = 0; piece < 20 && !level.getBlockState(stubble[0]).isAir(); piece++) {
+                colony.food().clippedGrass(level, stubble[0], cutter);
+            }
+            helper.assertTrue(level.getBlockState(stubble[0]).isAir(), "the clipped tuft was not eaten away");
             colony.part(com.antcolonies.savanna.colony.SavannaParts.BARE_PATCHES).orElseThrow().growBackSoonForTests(level);
         });
         helper.runAfterDelay(400, () -> {
@@ -91,6 +101,10 @@ public class TermiteBarePatchTests {
                 helper.assertTrue(level.getBlockState(tufts[i].below()).is(Blocks.GRASS_BLOCK), "the ground at " + tufts[i].toShortString() + " is not grass again");
             }
             helper.assertTrue(level.getBlockState(tufts[2]).is(Blocks.STONE), "the stone was replaced");
+            helper.assertTrue(level.getBlockState(stubble[0]).is(SavannaBlocks.DRY_GRASS.get())
+                    && level.getBlockState(stubble[0]).getValue(DryGrassBlock.GROWTH) == DryGrassBlock.Growth.CLIPPED,
+                    "on the pan grew " + level.getBlockState(stubble[0]));
+            helper.assertTrue(colony.foodMap().isKnown(stubble[0]), "the colony was not told of the clipped tuft grown back");
             helper.assertTrue(colony.part(com.antcolonies.savanna.colony.SavannaParts.BARE_PATCHES).orElseThrow().waiting() == 0, "tufts still waiting: " + colony.part(com.antcolonies.savanna.colony.SavannaParts.BARE_PATCHES).orElseThrow().describe());
             // Review R5-53: the two tufts are kept until they are food again, and dry by the part's own clock (no
             // random tick comes here: no player is near, as beside a spectator).

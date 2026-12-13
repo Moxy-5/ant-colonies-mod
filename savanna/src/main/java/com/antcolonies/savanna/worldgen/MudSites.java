@@ -66,6 +66,19 @@ public final class MudSites {
         return biome.is(BiomeTags.IS_SAVANNA) && !biome.is(RiverZones.RIVER) && !biome.is(FLOODPLAIN);
     }
 
+    /**
+     * Whether a biome is open savanna something grows or lives on: {@link #dryLand} but for the deadwood flats, the bare
+     * heart of the dry savanna ({@code docs/plans/deadwood-flats.md}). Every bush, flower, burrow, wallow and family laid
+     * in the open savanna asks this; the pans and the water ask {@link #dryLand}.
+     */
+    public static boolean grassLand(Holder<Biome> biome) {
+        return dryLand(biome) && !biome.is(Drylands.DEADWOOD_FLATS);
+    }
+
+    public static boolean grassLandAt(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {
+        return grassLand(biome(biomes, sampler, x, z));
+    }
+
     private static Holder<Biome> biome(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {
         return SiteBiomes.at(biomes, sampler, x, z);
     }
@@ -75,7 +88,7 @@ public final class MudSites {
     }
 
     private static boolean dryChunk(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
-        return dryLandAt(biomes, sampler, cx * 16 + 8, cz * 16 + 8);
+        return grassLandAt(biomes, sampler, cx * 16 + 8, cz * 16 + 8);
     }
 
     /**

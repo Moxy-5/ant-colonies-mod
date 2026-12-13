@@ -6,7 +6,7 @@
       "#minecraft:is_savanna",
       {
         "type": "neoforge:not",
-        "value": "antcolonies:dry_savanna"
+        "value": "#antcolonies:drylands"
       }
     ]
   },

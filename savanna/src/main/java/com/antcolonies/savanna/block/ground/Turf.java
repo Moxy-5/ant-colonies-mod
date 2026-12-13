@@ -3,6 +3,7 @@ package com.antcolonies.savanna.block.ground;
 import com.antcolonies.registry.ModTags;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.worldgen.DryGround;
+import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
 
 import net.minecraft.core.BlockPos;
@@ -30,11 +31,18 @@ public final class Turf {
 
     /**
      * The turf that grows at {@code pos}: straw turf where new land lays it (savanna land dry enough, by the one rule,
-     * {@link DryGround#straw}), Minecraft's grass block everywhere else.
+     * {@link DryGround#straw}), Minecraft's grass block everywhere else. On the deadwood flats, where no turf grows, the
+     * bare ground that lies there ({@link DryGround#kind}).
      */
     public static BlockState of(LevelReader level, BlockPos pos) {
         if (level instanceof ServerLevelAccessor world && level.getBiome(pos).is(BiomeTags.IS_SAVANNA)) {
             ServerLevel server = world.getLevel();
+            if (level.getBiome(pos).is(Drylands.DEADWOOD_FLATS)) {
+                DryGround.Kind kind = DryGround.kind(server.getSeed(), pos.getX(), pos.getZ(), 1, Drylands.intoFlats(server, pos));
+                if (kind.flats()) {
+                    return DryGroundFeature.earth(kind);
+                }
+            }
             if (DryGround.straw(server.getSeed(), pos.getX(), pos.getZ(), Drylands.dryness(server, pos))) {
                 return GroundBlocks.STRAW_TURF.get().defaultBlockState();
             }

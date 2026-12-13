@@ -7,7 +7,7 @@
       "#antcolonies:savanna_waters",
       {
         "type": "neoforge:not",
-        "value": "antcolonies:dry_savanna"
+        "value": "#antcolonies:drylands"
       }
     ]
   },

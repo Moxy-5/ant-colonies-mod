@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
@@ -34,7 +35,9 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
  *     woodland, woodland (Minecraft's own savanna biome).</li>
  * <li><b>The dryness number</b> ({@link #dryness}): 0 deep woodland to 1 deep dry land, a long smooth fade (about 220
  *     blocks at the humidity's usual slope) for everything that thins or thickens over it: trees, grass, bare ground,
- *     the animals' likings. Nothing reads it yet (step 1 is the map alone).</li>
+ *     the animals' likings.</li>
+ * <li><b>The deadwood flats</b> ({@link #DEADWOOD_FLATS}, {@link #intoFlats}): the driest heart of the dry savanna, and
+ *     how many blocks inside it a spot lies.</li>
  * </ul>
  */
 public final class Drylands {
@@ -42,6 +45,12 @@ public final class Drylands {
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "dry_savanna"));
     public static final ResourceKey<Biome> OPEN_WOODLAND = ResourceKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "open_woodland"));
+    /** The driest heart of the dry savanna: bare hardpan and dead trees ({@code docs/plans/deadwood-flats.md}). */
+    public static final ResourceKey<Biome> DEADWOOD_FLATS = ResourceKey.create(Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "deadwood_flats"));
+    /** Both lands with straw turf and our own gold grass: the dry savanna and the deadwood flats in it. */
+    public static final TagKey<Biome> DRYLANDS = TagKey.create(Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "drylands"));
 
     /**
      * Where the rivers end, by the humidity: gone at {@link #RIVERS_END} or less, whole from {@link #RIVERS_FULL}, a
@@ -66,6 +75,20 @@ public final class Drylands {
      * some trees (0.6). My picks, to tune when the trees read it (step 3).
      */
     public static final float DRIEST = -0.16F, WETTEST = 0.26F;
+
+    /**
+     * Where the deadwood flats lie: humidity under {@link #FLATS_TO}, the temperature at least {@link #FLATS_EDGE}
+     * inside a savanna's two edges ({@link SavannaRegion#SHAPE}) and the land this far from the sea ({@link #FLATS_FROM},
+     * continentalness). So they always lie inside a dry savanna, never against a forest, a desert or a beach. My picks
+     * from the four map seeds (2026-12-13, {@code docs/plans/deadwood-flats.md}): about 14 percent of the dry savanna,
+     * each flat about 700 blocks across.
+     */
+    public static final float FLATS_TO = -0.32F, FLATS_EDGE = 0.04F, FLATS_FROM = -0.08F;
+    /** {@link #intoFlats} stops counting here, in blocks, either way. */
+    public static final double FLATS_DEEP = 64;
+    /** How far off the climate is looked at to tell how steep it is, and the least steepness counted (a block). */
+    private static final int REACH = 24;
+    private static final double LEAST_SLOPE = 1.0e-4;
 
     /** A river's valley is weirdness within a third of zero ("peaks and valleys" under 0). */
     static final double VALLEY = 1.0 / 3.0;
@@ -130,6 +153,78 @@ public final class Drylands {
 
     public static double dryness(ServerLevel level, BlockPos pos) {
         return dryness(level.getChunkSource().randomState().sampler(), pos.getX(), pos.getZ());
+    }
+
+    /**
+     * About how many blocks inside the deadwood flats a spot lies: 0 on their border, under 0 outside, from
+     * -{@link #FLATS_DEEP} to {@link #FLATS_DEEP}. For each of the three things that bound them ({@link #FLATS_TO}) it is
+     * how far the climate is past its number over how steep it is here; the nearest border counts. The one number all
+     * that fades over a flat's edge reads: the ground, the grass, the mounds.
+     *
+     * <p>The steepness is the most the climate changes over {@link #REACH} blocks any one way, so the middle of a small
+     * hollow, flat on its own spot, is not taken for deep inside. Whether a spot <em>is</em> in the flats is its biome's
+     * to say (a plateau, or another mod's land, may lie where this number says flats).
+     */
+    public static double intoFlats(Climate.Sampler sampler, int x, int z) {
+        double humidity = at(sampler.humidity(), x, z);
+        if (humidity > FLATS_TO + 0.12F) {
+            return -FLATS_DEEP; // (nearly everywhere: one noise read)
+        }
+        double dry = blocks(sampler.humidity(), x, z, humidity, FLATS_TO - humidity);
+        double temperature = at(sampler.temperature(), x, z);
+        double warm = blocks(sampler.temperature(), x, z, temperature, Math.min(
+                temperature - (SavannaRegion.SHAPE.warmFrom() + FLATS_EDGE), SavannaRegion.SHAPE.warmTo() - FLATS_EDGE - temperature));
+        double inland = at(sampler.continentalness(), x, z);
+        return Math.min(Math.min(dry, warm), blocks(sampler.continentalness(), x, z, inland, inland - FLATS_FROM));
+    }
+
+    public static double intoFlats(ServerLevel level, BlockPos pos) {
+        return intoFlats(level.getChunkSource().randomState().sampler(), pos.getX(), pos.getZ());
+    }
+
+    private static double at(DensityFunction climate, int x, int z) {
+        return climate.compute(new DensityFunction.SinglePointContext(x, 0, z));
+    }
+
+    /** How many blocks it is to where {@code climate}, {@code here} at this spot, has changed by {@code margin}. */
+    private static double blocks(DensityFunction climate, int x, int z, double here, double margin) {
+        double overX = Math.max(Math.abs(at(climate, x + REACH, z) - here), Math.abs(at(climate, x - REACH, z) - here));
+        double overZ = Math.max(Math.abs(at(climate, x, z + REACH) - here), Math.abs(at(climate, x, z - REACH) - here));
+        return Math.max(-FLATS_DEEP, Math.min(FLATS_DEEP, margin / Math.max(LEAST_SLOPE, Math.hypot(overX, overZ) / REACH)));
+    }
+
+    /**
+     * A number known at the four corners of a chunk and slid between them (one that changes over tens or hundreds of
+     * blocks, so a chunk costs four reads of the climate, not 256). {@code c10}: the corner 16 blocks on in x;
+     * {@code c01}: in z.
+     */
+    public record Corners(double c00, double c10, double c01, double c11) {
+        /** The same number all over the chunk. */
+        public static Corners all(double value) {
+            return new Corners(value, value, value, value);
+        }
+
+        /** The chunk's dryness number ({@link Drylands#dryness}), from its first block. */
+        public static Corners dryness(Climate.Sampler sampler, int x0, int z0) {
+            return new Corners(Drylands.dryness(sampler, x0, z0), Drylands.dryness(sampler, x0 + 16, z0),
+                    Drylands.dryness(sampler, x0, z0 + 16), Drylands.dryness(sampler, x0 + 16, z0 + 16));
+        }
+
+        /** How far the chunk lies inside the deadwood flats ({@link Drylands#intoFlats}). */
+        public static Corners intoFlats(Climate.Sampler sampler, int x0, int z0) {
+            return new Corners(Drylands.intoFlats(sampler, x0, z0), Drylands.intoFlats(sampler, x0 + 16, z0),
+                    Drylands.intoFlats(sampler, x0, z0 + 16), Drylands.intoFlats(sampler, x0 + 16, z0 + 16));
+        }
+
+        public double most() {
+            return Math.max(Math.max(c00, c10), Math.max(c01, c11));
+        }
+
+        /** The number {@code dx, dz} blocks into the chunk. */
+        public double at(int dx, int dz) {
+            double tx = dx / 16.0, tz = dz / 16.0;
+            return (c00 * (1 - tx) + c10 * tx) * (1 - tz) + (c01 * (1 - tx) + c11 * tx) * tz;
+        }
     }
 
     /**

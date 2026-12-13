@@ -23,6 +23,10 @@
     "antcolonies:straw_turf",
     "antcolonies:red_earth",
     "antcolonies:ochre_earth",
-    "antcolonies:stony_earth"
+    "antcolonies:stony_earth",
+    "antcolonies:dust_earth",
+    "antcolonies:hardpan_flat",
+    "antcolonies:hardpan_cracked",
+    "antcolonies:pebble_grit"
   ]
 }

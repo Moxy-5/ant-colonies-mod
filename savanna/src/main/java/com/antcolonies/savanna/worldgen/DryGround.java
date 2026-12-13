@@ -20,13 +20,23 @@ package com.antcolonies.savanna.worldgen;
  * </ul>
  * No stony earth (the user, 2026-12-13, on its grey patches: "I think it looks better without them for minecraft"): the
  * one opening in six that was stony is left out, so the turf and its grass run on over it.
- * All the numbers are my picks, read off the page's four scenes; {@code DryGroundTest} draws the rule as a map
+ * <p><b>The deadwood flats</b> ({@code docs/plans/deadwood-flats.md}; Neon's rule, approved on its page): over {@link #FADE} blocks from their border inward ({@link #fade}) the turf breaks up into islands with dusty
+ * earth between, then hard flat pan with cracked pan in patches and a little pebble grit. Neon's patches, 5 to 10 blocks across, made a scene 76 blocks long; over
+ * a flat of 700 the same mix everywhere read as camouflage, so a slow noise ({@link #STRETCH}) makes one stretch clean
+ * pan, another cracked, another dusty, as many of each as Neon's overall (my pick). Neon's fade stands in for the
+ * plain's openings there: an opening or a worn trail on an island of turf is dust past the fade's first third.
+ * <p>All the numbers are my picks, read off the page's four scenes; {@code DryGroundTest} draws the rule as a map
  * ({@code references/drylands/ground_map.png}) to look at after any change.
  */
 public final class DryGround {
     /** A spot's ground: the land's own turf (see {@link #straw}), or one of the bare earths. */
     public enum Kind {
-        TURF, OCHRE, RED
+        TURF, OCHRE, RED, DUST, HARDPAN, CRACKED, GRIT;
+
+        /** One of the deadwood flats' own grounds. */
+        public boolean flats() {
+            return ordinal() >= DUST.ordinal();
+        }
     }
 
     /** The turf turns from Minecraft's grass to straw between these dryness numbers (the dry savanna begins at 0.61). */
@@ -40,7 +50,46 @@ public final class DryGround {
     /** One opening in this many is left out (it was stony; the red ones stay as many and where they were). */
     static final int LEFT_OUT_ONE_IN = 6;
 
+    /** How many blocks inside the flats' border the ground has turned for good, and how far in the plain's red earth still shows. */
+    public static final double FADE = 40, EARTHS_TO = 0.33;
+    /** How big the flats' stretches of clean, cracked and dusty pan are, in blocks. */
+    static final double STRETCH = 44;
+
     private DryGround() {
+    }
+
+    /**
+     * How far the land has turned to flats, 0 to 1, at a spot {@code into} blocks inside them
+     * ({@link Drylands#intoFlats}): 0 outside and on their border, 1 from {@link #FADE} blocks in, the line between
+     * wandering a few blocks so it is never straight.
+     */
+    public static double fade(long seed, int x, int z, double into) {
+        if (into <= 0) {
+            return 0;
+        }
+        return smooth((into + 7.5 * (noise(seed, x, z, 8.0, 501) - 0.5) + 2.8 * (noise(seed, x, z, 3.2, 502) - 0.5)) / FADE);
+    }
+
+    /** The ground at a spot of dry land with this dryness number, {@code into} blocks inside the deadwood flats (0 or less: outside). */
+    public static Kind kind(long seed, int x, int z, double dryness, double into) {
+        double t = fade(seed, x, z, into);
+        if (t <= 0) {
+            return kind(seed, x, z, dryness);
+        }
+        if (t < 0.82 && 0.65 * turned(seed, x, z, 5.2, 503, 0.6) + 0.35 * noise(seed, x, z, 2.3, 504) > t * 1.18 - 0.10) {
+            Kind plain = kind(seed, x, z, dryness);
+            return plain == Kind.TURF || t < EARTHS_TO ? plain : Kind.DUST;
+        }
+        // each patch's noise lifted or lowered by its stretch, the more the deeper in
+        double dust = turned(seed, x, z, 5.8, 505, 1.1) + t * 0.9 * (turned(seed, x, z, STRETCH, 511, 0.4) - 0.5);
+        if (t < 0.52 || dust > 0.72 || dust > 0.58 && t < 0.85) {
+            return Kind.DUST;
+        }
+        double crack = turned(seed, x, z, 7.0, 506, 1.8) + t * 1.2 * (turned(seed, x, z, STRETCH, 512, 1.4) - 0.5);
+        if (t > 0.62 && crack > 0.76 - 0.24 * smooth((t - 0.62) / 0.38)) {
+            return Kind.CRACKED;
+        }
+        return turned(seed, x, z, 4.6, 507, 0.9) > 0.74 ? Kind.GRIT : Kind.HARDPAN;
     }
 
     /** Whether the turf at a spot is straw turf (else Minecraft's grass block). */
@@ -106,6 +155,12 @@ public final class DryGround {
         h *= 0xC4CEB9FE1A85EC53L;
         h ^= h >>> 33;
         return (h >>> 11) * 0x1.0p-53;
+    }
+
+    /** {@link #noise} with its grid turned by an angle, so nothing it draws runs along the rows of blocks. */
+    static double turned(long seed, double x, double z, double scale, int salt, double angle) {
+        double c = Math.cos(angle), s = Math.sin(angle);
+        return noise(seed, x * c - z * s, x * s + z * c, scale, salt);
     }
 
     /** Smooth noise from 0 to 1 whose lumps are about {@code scale} blocks across. */

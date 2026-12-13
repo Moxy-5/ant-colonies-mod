@@ -253,10 +253,11 @@ public final class MoundPlaces {
         if (foot.getY() - land.generator().getSeaLevel() <= numbers.lowGround()) {
             return null;
         }
+        Holder<Biome> here = null;
         if (land.biomes() != null) {
-            Holder<Biome> biome = land.generator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(foot.getY()),
+            here = land.generator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(foot.getY()),
                     QuartPos.fromBlock(z), land.random().sampler());
-            if (!land.biomes().contains(biome)) {
+            if (!land.biomes().contains(here)) {
                 return null;
             }
             // the gate: no mound (so no Matabele) in a savanna too small to live in
@@ -265,6 +266,11 @@ public final class MoundPlaces {
             }
         }
         double chance = numbers.groundChance() * (1 - numbers.slopeCut() * uneven / numbers.maxUneven());
+        // the deadwood flats: hard pan with nothing to eat on it, so the mounds stop over the same blocks as the grass, and
+        // the colonies stand round its rim (docs/plans/deadwood-flats.md)
+        if (here != null && here.is(Drylands.DEADWOOD_FLATS)) {
+            chance *= 1 - DryGround.smooth(Drylands.intoFlats(land.random().sampler(), x, z) / DryGround.FADE);
+        }
         int w = numbers.waterLook();
         int[][] shore = {{w, 0}, {-w, 0}, {0, w}, {0, -w}};
         for (int[] o : shore) {

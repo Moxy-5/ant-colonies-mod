@@ -65,7 +65,7 @@ public class SavannaWorldTests {
             }
         }
         helper.assertTrue(seen.contains("antcolonies:savanna_river") && seen.contains("antcolonies:savanna_floodplain")
-                && seen.contains("minecraft:savanna") && seen.contains("antcolonies:dry_savanna") && seen.contains("antcolonies:open_woodland"), "the savanna and its waters are not all in the tag: " + seen);
+                && seen.contains("minecraft:savanna") && seen.contains("antcolonies:dry_savanna") && seen.contains("antcolonies:deadwood_flats") && seen.contains("antcolonies:open_woodland"), "the savanna and its waters are not all in the tag: " + seen);
         helper.assertTrue(carved.isEmpty(), "ravines or caves can still start in " + carved);
         helper.succeed();
     }
@@ -1205,22 +1205,30 @@ public class SavannaWorldTests {
      * walks them (from river spots beside savanna, both ways, {@link #BEND_STEP}-block steps while in savanna or its
      * river); every site chunk within two chunks of the line (wide rivers' far banks) is met once; reported: blocks of river per site and the gaps
      * between one site and the next along a walk. Fails when a site comes on average less than every 230 or more than
-     * every 400 blocks, or one gap in 10 is under 130. (Sites stand 150 apart by their own rule,
-     * {@code NestSites.APART}; a site is met when the walk comes within two chunks of it, so a gap along the walk reads
-     * up to some 20 blocks short. Was "under 150" until the drylands, 2026-12-12: with rivers ending in dry land the
-     * walks are shorter and hold 17 gaps where they held far more, two of them read at 144, which failed one in 10.)
+     * every 400 blocks, or two sites met stand nearer than {@code NestSites.APART} (150) in a straight line. (The gaps
+     * along a walk are only reported since 2026-12-13: a site is met from up to two chunks off, before it or past it, so
+     * a gap there reads up to some 80 blocks short, and the few a map holds failed a limit of one in 10 by luck.)
      */
     @GameTest(template = "arena", timeoutTicks = 600, batch = "savanna_maps")
     public static void crocodileNestSitesComeEvery250To350BlocksOfRiver(GameTestHelper helper) {
         List<Integer> gaps = new ArrayList<>();
-        double[] r = walkSites(helper, com.antcolonies.savanna.worldgen.NestSites::site, (source, sampler, x, z) -> true, gaps);
+        java.util.Map<Long, java.util.Set<net.minecraft.world.level.ChunkPos>> met = new java.util.HashMap<>();
+        double[] r = walkSites(helper, (source, sampler, seed, cx, cz) -> com.antcolonies.savanna.worldgen.NestSites.site(source, sampler, seed, cx, cz)
+                && (met.computeIfAbsent(seed, s -> new java.util.HashSet<>()).add(new net.minecraft.world.level.ChunkPos(cx, cz)) || true), (source, sampler, x, z) -> true, gaps);
         double length = r[0], every = r[1] == 0 ? Double.MAX_VALUE : length / r[1];
         int shortGaps = (int) gaps.stream().filter(g -> g < 130).count();
         SavannaMod.LOGGER.info("[nest sites] {} blocks of river walked, {} sites: one every {} blocks; gaps along a walk (n {}): 10% {}, 25% {}, middle {}, 75% {}, 90% {}; under 130: {} ({} s)",
                 (int) length, (int) r[1], String.format("%.0f", every), gaps.size(), pct(gaps, 10), pct(gaps, 25), pct(gaps, 50), pct(gaps, 75), pct(gaps, 90),
                 shortGaps, String.format("%.0f", r[2]));
         helper.assertTrue(every >= 230 && every <= 400, String.format("a crocodile nest site every %.0f blocks of river (250 to 350 wanted)", every));
-        helper.assertTrue(shortGaps * 10 <= gaps.size(), shortGaps + " of " + gaps.size() + " gaps between sites under 130 blocks");
+        for (var sites : met.values()) {
+            for (var a : sites) {
+                for (var b : sites) {
+                    helper.assertTrue(a.equals(b) || 16 * Math.hypot(a.x - b.x, a.z - b.z) > com.antcolonies.savanna.worldgen.NestSites.APART,
+                            "two crocodile nest sites nearer than " + com.antcolonies.savanna.worldgen.NestSites.APART + " blocks: chunks " + a + " and " + b);
+                }
+            }
+        }
         helper.succeed();
     }
 
@@ -1277,7 +1285,7 @@ public class SavannaWorldTests {
             MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
             for (int cx = -half / 16; cx < half / 16; cx++) {
                 for (int cz = -half / 16; cz < half / 16; cz++) {
-                    if (com.antcolonies.savanna.worldgen.MudSites.dryLandAt(source, sampler, cx * 16 + 8, cz * 16 + 8)) {
+                    if (com.antcolonies.savanna.worldgen.MudSites.grassLandAt(source, sampler, cx * 16 + 8, cz * 16 + 8)) {
                         land++;
                         if (com.antcolonies.savanna.worldgen.MudSites.dry(source, sampler, seed, cx, cz)) {
                             sites++;
@@ -1327,7 +1335,7 @@ public class SavannaWorldTests {
                     boolean mud = false;
                     for (int dx = -near; dx <= near; dx++) {
                         for (int dz = -near; dz <= near; dz++) {
-                            boolean pan = com.antcolonies.savanna.worldgen.PanSites.site(source, sampler, seed, cx + dx, cz + dz);
+                            boolean pan = com.antcolonies.savanna.worldgen.PanSites.wet(source, sampler, seed, cx + dx, cz + dz);
                             helper.assertTrue(!pan || Math.max(Math.abs(dx), Math.abs(dz)) > pans, "a warthog site beside a pan at chunk " + cx + " " + cz);
                             mud |= pan || com.antcolonies.savanna.worldgen.MudSites.river(source, sampler, seed, cx + dx, cz + dz)
                                     || com.antcolonies.savanna.worldgen.MudSites.dry(source, sampler, seed, cx + dx, cz + dz);
@@ -1390,7 +1398,7 @@ public class SavannaWorldTests {
                     for (int dx = -near; dx <= near; dx++) {
                         for (int dz = -near; dz <= near; dz++) {
                             int ring = Math.max(Math.abs(dx), Math.abs(dz));
-                            boolean pan = com.antcolonies.savanna.worldgen.PanSites.site(source, sampler, seed, cx + dx, cz + dz);
+                            boolean pan = com.antcolonies.savanna.worldgen.PanSites.wet(source, sampler, seed, cx + dx, cz + dz);
                             helper.assertTrue(!pan || ring > pans, "an impala site beside a pan at chunk " + cx + " " + cz);
                             helper.assertTrue(ring > hogs || !com.antcolonies.savanna.worldgen.WarthogFamilyFeature.site(source, sampler, seed, cx + dx, cz + dz),
                                     "an impala site beside a warthog site at chunk " + cx + " " + cz);
@@ -1431,7 +1439,7 @@ public class SavannaWorldTests {
             for (int cx = -half / 16; cx < half / 16; cx++) {
                 for (int cz = -half / 16; cz < half / 16; cz++) {
                     int x = cx * 16 + 8, z = cz * 16 + 8;
-                    if (!com.antcolonies.savanna.worldgen.MudSites.dryLandAt(source, sampler, x, z)
+                    if (!com.antcolonies.savanna.worldgen.MudSites.grassLandAt(source, sampler, x, z)
                             || !com.antcolonies.savanna.worldgen.BigSavanna.livesAt(source, sampler, x, z)) {
                         helper.assertFalse(com.antcolonies.savanna.worldgen.SpiderBurrowFeature.site(source, sampler, seed, cx, cz),
                                 "a spider site off open savanna at chunk " + cx + " " + cz);
@@ -1491,7 +1499,9 @@ public class SavannaWorldTests {
                     starts.add(c);
                 }
             }
-            java.util.Collections.shuffle(starts, new java.util.Random(seed));
+            // Each river spot has a rank of its own, so a map with one river cell more or less walks the same rivers. (A
+            // shuffled list walked wholly others: a cell on two climates' border goes either way when any land is added.)
+            starts.sort(java.util.Comparator.comparingLong(c -> new java.util.SplittableRandom(seed + c * 0x9E3779B97F4A7C15L).nextLong()));
             java.util.Set<Long> walked = new java.util.HashSet<>(), met = new java.util.HashSet<>();
             int seedWalks = 0;
             for (int c : starts) {
@@ -2521,7 +2531,8 @@ public class SavannaWorldTests {
                                     : biome.is(SavannaRegion.SAVANNA_FLOODPLAIN) ? 4
                                     : biome.is(SavannaRegion.SAVANNA_RIVER) ? 5
                                     : biome.is(com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND) ? 6
-                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 7 : (byte) (16 + BiomeMaps.kind(biome));
+                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 7
+                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS) ? 8 : (byte) (16 + BiomeMaps.kind(biome));
                         }
                         out.write(codes);
                     }
@@ -2626,6 +2637,8 @@ public class SavannaWorldTests {
      * 60.5 percent of a savanna with its rivers, woodland with open woodland 25.9, river and floodplain 13.4).
      */
     static final double[] DRY_SHARE = {0.52, 0.68}, WOODLAND_SHARE = {0.18, 0.36}, WATERS_SHARE = {0.07, 0.19};
+    /** The deadwood flats' share of that dry savanna ({@code docs/plans/deadwood-flats.md}: 14 percent, Neon asked for 12 to 15). */
+    static final double[] FLATS_SHARE = {0.10, 0.18};
     /**
      * Spots read a seed on the land: old river lines deep in the dry savanna, as many spots of the same land that never
      * were a valley (weirdness {@link #NEVER_VALLEY} from zero, to compare: the sea's edge and low coast are under water
@@ -2644,7 +2657,8 @@ public class SavannaWorldTests {
 
     /**
      * The dry savanna is the bigger half of a savanna and its rivers end: on the four maps the savanna's land is split
-     * into dry savanna, open woodland and woodland in the agreed shares; no river or floodplain biome lies where the
+     * into dry savanna (the deadwood flats, its bare heart, counted in it and by themselves), open woodland and woodland
+     * in the agreed shares; the flats' depth number is over 0 in their biome and under 0 outside it; no river or floodplain biome lies where the
      * humidity says the rivers are gone; where a river ran through what is now deep dry savanna the ground is dry land
      * (no dip left, and under water no more often than the dry savanna that never was a valley: its low coast); and the river's biome still lies on water where rivers remain (the water and its biome
      * are cut by one noise, {@link com.antcolonies.savanna.worldgen.Drylands.RiversEnd}).
@@ -2655,6 +2669,7 @@ public class SavannaWorldTests {
         int side = BiomeMaps.SIDE, qy = net.minecraft.core.QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y);
         long[] all = new long[6]; // river, floodplain, woodland, open woodland, dry savanna, high ground
         long[] edge = new long[2]; // at the savanna's two temperature edges: river and floodplain cells, land cells
+        long flats = 0, flatsHere = 0, flatsDeep = 0, flatsDisagree = 0;
         long[] byDryness = new long[21]; // the dry savanna's cells by their dryness number, in steps of 0.05 (what the ground and the grass read)
         long wrongRivers = 0, lineSpots = 0, lineWet = 0, lineLow = 0, riverSpots = 0, riverWet = 0, besideSpots = 0, besideWet = 0;
         StringBuilder report = new StringBuilder();
@@ -2672,7 +2687,7 @@ public class SavannaWorldTests {
                 int kind = biome.is(SavannaRegion.SAVANNA_RIVER) ? 0 : biome.is(SavannaRegion.SAVANNA_FLOODPLAIN) ? 1
                         : biome.is(net.minecraft.world.level.biome.Biomes.SAVANNA) ? 2
                         : biome.is(com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND) ? 3
-                        : biome.is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 4
+                        : biome.is(com.antcolonies.savanna.worldgen.Drylands.DRYLANDS) ? 4
                         : biome.is(BiomeTags.IS_SAVANNA) ? 5 : -1;
                 if (kind < 0) {
                     continue;
@@ -2681,6 +2696,12 @@ public class SavannaWorldTests {
                 var spot = new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, 0, z);
                 double humidity = sampler.humidity().compute(spot);
                 if (kind == 4) {
+                    boolean bare = biome.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS);
+                    double into = com.antcolonies.savanna.worldgen.Drylands.intoFlats(sampler, x, z);
+                    flatsHere += bare ? 1 : 0;
+                    flatsDeep += bare && into >= com.antcolonies.savanna.worldgen.DryGround.FADE ? 1 : 0;
+                    // (a block or two either way: the biomes read the climate in whole ten-thousandths)
+                    flatsDisagree += bare ? into < -2 ? 1 : 0 : into > 2 ? 1 : 0;
                     byDryness[(int) (20 * com.antcolonies.savanna.worldgen.Drylands.dryness(humidity))]++;
                 }
                 // (well inside the savanna: at its two temperature edges the rivers come in whole and end a little way in,
@@ -2706,8 +2727,11 @@ public class SavannaWorldTests {
                 }
             }
             long savanna = java.util.Arrays.stream(here).sum();
-            report.append(String.format("%n  seed %d: river %.1f%%, floodplain %.1f%%, woodland %.1f%%, open woodland %.1f%%, dry savanna %.1f%%,"
-                    + " high ground %.1f%%", seed, 100.0 * here[0] / savanna, 100.0 * here[1] / savanna, 100.0 * here[2] / savanna,
+            report.append(String.format("%n  seed %d: deadwood flats %.1f%% of the dry savanna", seed, 100.0 * flatsHere / Math.max(1, here[4])));
+            flats += flatsHere;
+            flatsHere = 0;
+            report.append(String.format("; river %.1f%%, floodplain %.1f%%, woodland %.1f%%, open woodland %.1f%%, dry savanna %.1f%%,"
+                    + " high ground %.1f%%", 100.0 * here[0] / savanna, 100.0 * here[1] / savanna, 100.0 * here[2] / savanna,
                     100.0 * here[3] / savanna, 100.0 * here[4] / savanna, 100.0 * here[5] / savanna));
             for (int k = 0; k < 6; k++) {
                 all[k] += here[k];
@@ -2749,6 +2773,12 @@ public class SavannaWorldTests {
                 + " river or floodplain)%s", 100 * dry, 100 * woodland, 100.0 * all[3] / savanna, 100 * waters, 100.0 * all[5] / savanna,
                 wrongRivers, 100.0 * (edge[0] + edge[1]) / savanna, 100.0 * edge[0] / Math.max(1, edge[0] + edge[1]), report);
         SavannaMod.LOGGER.info("[biome maps] the drylands: {}", line);
+        double bare = flats / (double) Math.max(1, all[4]);
+        String flat = String.format("deadwood flats %.1f%% of the dry savanna, %.1f%% of them %.0f blocks or more inside; the depth number and the biome disagree at %d cells",
+                100 * bare, 100.0 * flatsDeep / Math.max(1, flats), com.antcolonies.savanna.worldgen.DryGround.FADE, flatsDisagree);
+        SavannaMod.LOGGER.info("[biome maps] {}", flat);
+        helper.assertTrue(bare >= FLATS_SHARE[0] && bare <= FLATS_SHARE[1], "the flats' share is outside its band: " + flat + line);
+        helper.assertTrue(flatsDisagree <= flats / 200, flat);
         StringBuilder steps = new StringBuilder();
         for (int k = 0; k < byDryness.length; k++) {
             steps.append(byDryness[k] == 0 ? "" : String.format(" %.2f: %.1f%%", k / 20.0, 100.0 * byDryness[k] / all[4]));
@@ -2778,7 +2808,7 @@ public class SavannaWorldTests {
         java.util.Set<String> kept = java.util.Set.of("minecraft:chicken", "minecraft:armadillo");
         StringBuilder wrong = new StringBuilder();
         for (String id : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:savanna_river",
-                "antcolonies:savanna_floodplain", "antcolonies:dry_savanna", "antcolonies:open_woodland")) {
+                "antcolonies:savanna_floodplain", "antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:open_woodland")) {
             var biome = biomes.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(id)));
             for (net.minecraft.world.entity.MobCategory group : net.minecraft.world.entity.MobCategory.values()) {
                 for (var spawn : biome.value().getMobSettings().getMobs(group).unwrap()) {

@@ -18,10 +18,23 @@ public final class PanSites {
     public static final int FROM_RIVER = 48;
     private static final RiverSites SITES = new RiverSites(APART, 0x70616E73L, PanSites::openChunk);
 
+    /** On the deadwood flats one pan in this many still holds water (the user's yes, 2026-12-13, {@code docs/plans/deadwood-flats.md}). */
+    public static final int WET_ON_FLATS = 4;
+
     private PanSites() {
     }
 
-    /** Whether the chunk {@code cx, cz} is a pan site. */
+    /**
+     * Whether the chunk {@code cx, cz} is a pan site with water in it: every one, but on the deadwood flats only one in
+     * {@link #WET_ON_FLATS} (the others are dry, baked clay: step 3 of the flats' plan; till then nothing lies there).
+     * Whoever looks for water asks this.
+     */
+    public static boolean wet(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
+        return site(biomes, sampler, seed, cx, cz) && (DryGround.hash(seed, cx, cz, 510) * WET_ON_FLATS < 1
+                || !SiteBiomes.at(biomes, sampler, cx * 16 + 8, cz * 16 + 8).is(Drylands.DEADWOOD_FLATS));
+    }
+
+    /** Whether the chunk {@code cx, cz} is a pan site, wet or dry. */
     public static boolean site(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
         return SITES.site(biomes, sampler, seed, cx, cz);
     }

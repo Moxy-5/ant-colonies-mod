@@ -1,4 +1,4 @@
-# The deadwood flats (planned 2026-12-13; nothing built yet)
+# The deadwood flats (planned 2026-12-13; step 1, the land and its edge, built the same day)
 
 The user, 2026-12-13: "lets plan out adding the deadwood flats lookover neons notes and tell me how we should go about
 this". The second of Neon's four dryland biomes.
@@ -106,6 +106,43 @@ Films wait for the user's word.
 
 **Tests by step** (6 servers, never a full run unasked): 1 `ground`, `worldgen`, `mound`, the four map seeds; 2 `trees`,
 `termitefood`; 3 `land`, `ground`; 4 `ground`.
+
+## Step 1, as built (2026-12-13, `claude/deadwood-flats-land`; the user: "Yes, start step 1")
+
+Agreed with the user first: termites leave leadwood alone, dead camel thorns are their food there; dead trees in groves
+along the old rivers; no mounds deep inside; three pans in four dried.
+
+**The land.** `antcolonies:deadwood_flats`, Neon's sky and haze, cut out of the dry savanna in `SavannaRegion.addLands`
+(humidity under -0.32, 0.04 inside the savanna's temperature edges, continentalness from -0.08). Measured on the four map seeds: 14.1% of the dry savanna (by seed 16, 16, 14 and 10), 58% of it 40 blocks or more inside, the depth number and the biome agreeing at every spot; the dry savanna with it is still 59% of a savanna, and in 6,000 kept spots of three worlds the land itself did not move, only the name of 155.
+A new biome tag, `#antcolonies:drylands` (the dry savanna and the flats), is what "our gold grass land" asks for.
+
+**One number.** `Drylands.intoFlats`: blocks inside the border, by how far the climate is past its number over how steep
+it is (looked at 24 blocks each way). `Drylands.Corners` reads it and the dryness at a chunk's corners. Ground, grass and
+mounds ask it; nothing has a fade of its own.
+
+**The ground** (`DryGround.kind`, Neon's page's thresholds): turf in islands that break up, then dust, then hardpan,
+cracked hardpan and pebble grit. By blocks inside: 2: 87% turf, 12: 85%, 22: 29%, 32: none (Neon's page, measured the same
+way: 100, 97, 33, 0; ours starts lower because the dry savanna has its own bare openings). **Two changes of mine:** the
+patches' noise is turned off the block rows (they lined up in squares), and a slow noise (44 blocks) makes one stretch
+mostly clean pan, another cracked, another dusty, since Neon's small patches repeated over 700 blocks read as camouflage.
+Four new soils (`dust_earth`, `hardpan_flat`, `hardpan_cracked`, `pebble_grit`) with ramps, dug by colonies; five ragged edge
+paints in `GroundEdgeModel` (3 bits a side now).
+
+**The grass.** The fields thin out over the same 40 blocks, tall grass first; past them 2 blocks in 100 carry a clipped
+tuft, about 5 a chunk where the plains have 125 (`DryGrassBlock.Growth.CLIPPED`: dead, no grazer's food, 2 pieces to
+termites, stands on the pan; eaten there it grows back clipped).
+
+**Kept off:** living trees (`TreeLands.mayStand`), raisin bushes, lilies, woodland flowers, fallen branches, dry wallows,
+spider burrows, warthog families, impala herds, and hares, tortoises, honey badgers, pythons and hawk moths spawning by
+themselves (my pick; a hunter or a herd may still walk across). Insects stay: they ask for a plant to sit by. Mounds'
+chance fades to nothing over the 40 blocks (`MoundPlaces.holds`). One pan site in four has water (`PanSites.wet`); the
+others are plain pan till step 3. No new player starts on the flats. Boulders lie there as in the dry savanna.
+
+**To look:** `/antcolonies land flats 8` (5 to 16): bare pan in the middle, the fade, then 2 chunks of gold plain round it.
+
+**Checked:** full build; game tests `ground`, `worldgen`, `mound` and `termitefood`. Three of their checks changed: the kept land fingerprints (new biome names only), the flats' plant list, and the crocodile nest test, which walked wholly other rivers because one river cell more or less reshuffled its list; it now walks the same rivers whatever is added and checks the rule itself (no two nest sites within 150 blocks). Found on the way and fixed: a clipped tuft eaten on the pan grew back as a full green one.
+Film scene `tools/film/deadwood_flats_look.film` waits for the user's word. The offline picture of the edge:
+`references/drylands/flats_edge_map.png`.
 
 ## For the code (where each part goes)
 

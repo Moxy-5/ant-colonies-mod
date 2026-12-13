@@ -1,21 +1,22 @@
 """The drylands into the game (docs/plans/dry-savanna.md, "Step 2, into the game"): writes the game's files for the
 dry savanna's blocks and lands.
 
-    python tools/drylands_game.py ground     the four ground blocks: straw turf, red earth, worn ochre earth, stony
-                                             earth; their ramps
+    python tools/drylands_game.py ground     the ground blocks: straw turf, red earth, worn ochre earth, stony earth, and
+                                             the deadwood flats' hardpan, cracked hardpan, dust and grit; their ramps
     python tools/drylands_game.py lush       the woodland's and the riverside's grass, our tufts in a lusher green that
                                              takes the land's colour: its pictures (from Neon's green ones), models,
                                              block states, its patches in new land
     python tools/drylands_game.py stones     the boulders' model and block state, and every stone block's loot, recipes and
                                              tags, the boulders and cobbles in new land (Neon's own files, the stone's
                                              pictures, models and block states, are copied from neon/studio as they are)
-    python tools/drylands_game.py land       the dry savanna's and the open woodland's biome files: their colours and
-                                             haze, and the dry savanna without Minecraft's own grass and flowers
+    python tools/drylands_game.py clipped    the deadwood flats' clipped tufts: the savanna's grass in one more look
+    python tools/drylands_game.py land       the dry savanna's, the open woodland's and the deadwood flats' biome files:
+                                             their colours and haze, none of Minecraft's own grass and flowers
 
 Written: block and item models, block states and loot tables. Not written: the ground's pictures, the ragged edges'
 (drawn by the game's client/GroundEdgeModel) and the grass tufts' other stages, which are Neon's
 (docs/handoff/drylands_redesign.md; `node tools/drylands_redesign_export.js`, which writes the tufts' block states
-afresh: run `lush` after it); the tags and the names in lang/en_us.json (shared files, kept by hand).
+afresh: run `lush` and `clipped` after it; docs/handoff/deadwood_flats_biome.md for the flats' grounds and clipped tuft); the tags and the names in lang/en_us.json (shared files, kept by hand).
 Run from the project folder; the same run always writes the same files.
 """
 import json
@@ -31,7 +32,9 @@ ASSETS = mod_paths.assets("savanna")
 DATA = mod_paths.data("savanna")
 NS = mod_paths.namespace("savanna")
 
-EARTHS = ("red_earth", "ochre_earth", "stony_earth")
+EARTHS = ("red_earth", "ochre_earth", "stony_earth", "dust_earth", "hardpan_flat", "hardpan_cracked", "pebble_grit")
+# The biome tag of both dry lands: the dry savanna and the deadwood flats in it.
+DRYLANDS = "#" + NS + ":drylands"
 
 
 def write(path, obj):
@@ -141,7 +144,7 @@ def lush():
             {"type": "minecraft:biome"}]})
     patch("patch_lush_grass", "dry_grass", 32, {"type": "minecraft:count", "count": 20})
     patch("patch_tall_lush_grass", "tall_dry_grass", 96, {"type": "minecraft:rarity_filter", "chance": 5})
-    wet = {"type": "neoforge:and", "values": ["#antcolonies:savanna_waters", {"type": "neoforge:not", "value": "antcolonies:dry_savanna"}]}
+    wet = {"type": "neoforge:and", "values": ["#antcolonies:savanna_waters", {"type": "neoforge:not", "value": DRYLANDS}]}
     write(DATA / "neoforge/biome_modifier/deep_green_grass.json", {
         "_note": "The woodland's and the riverside's own grass, lush, in place of Minecraft's (no_savanna_minecraft_grass). "
                  "The modifiers go by file name: this one comes before dry_grass, so the straw tufts among it, the "
@@ -153,6 +156,20 @@ def lush():
         "features": ["minecraft:patch_grass_savanna", "minecraft:patch_grass_normal", "minecraft:patch_grass_badlands",
                      "minecraft:patch_tall_grass"], "steps": "vegetal_decoration"})
     print("lush: %d pictures, their models, block states and patches" % sum(n for _, _, n in sheets))
+
+
+def clipped():
+    """The flats' last grass (Neon's clipped tuft): a look of the savanna's own grass block, so nothing needs a new plant."""
+    short = NS + ":block/dry_grass_clipped"
+    for plant in ("dry_grass", "tall_dry_grass"):
+        path = ASSETS / ("blockstates/%s.json" % plant)
+        states = json.loads(path.read_text(encoding="utf-8"))
+        for key, models in list(states["variants"].items()):
+            if "growth=dry," in key or key == "growth=dry":
+                # (a tall plant is never clipped; its states exist only because the two blocks share the setting)
+                states["variants"][key.replace("growth=dry", "growth=clipped")] = turned(short) if plant == "dry_grass" else models
+        write(path, states)
+    print("clipped: the clipped tuft's block states")
 
 
 def rgb(c):
@@ -175,6 +192,11 @@ NOT_IN_DRY_LAND = ("minecraft:patch_grass_savanna", "antcolonies:patch_short_gra
                    "minecraft:patch_pumpkin")
 
 
+# The deadwood flats (docs/plans/deadwood-flats.md): the dry savanna's biome under Neon's sky and haze, with no sugar cane
+# either (nothing green); what the mod lays in the savannas is sorted in its biome modifiers and in the code.
+FLATS_SKY, FLATS_HAZE = (0x66, 0xAB, 0xF5), (0xF0, 0xE0, 0xC2)
+
+
 def land():
     dry = DATA / "worldgen/biome/dry_savanna.json"
     b = json.loads(dry.read_text(encoding="utf-8"))
@@ -182,6 +204,11 @@ def land():
     plants = [f for f in b["features"][9] if f not in NOT_IN_DRY_LAND]
     b["features"][9] = plants
     write(dry, b)
+
+    flats = json.loads(dry.read_text(encoding="utf-8"))
+    flats["effects"].update(sky_color=rgb(FLATS_SKY), fog_color=rgb(FLATS_HAZE))
+    flats["features"][9] = [f for f in plants if f != "minecraft:patch_sugar_cane"]
+    write(DATA / "worldgen/biome/deadwood_flats.json", flats)
 
     wood = DATA / "worldgen/biome/open_woodland.json"
     b = json.loads(wood.read_text(encoding="utf-8"))
@@ -191,7 +218,7 @@ def land():
 
     for old in ("configured_feature", "placed_feature"):     # the thin short grass of the first build, gone
         (DATA / ("worldgen/%s/patch_short_grass_drylands.json" % old)).unlink(missing_ok=True)
-    print("land: the dry savanna's and the open woodland's biome files")
+    print("land: the dry savanna's, the open woodland's and the deadwood flats' biome files")
 
 
 def stones():
@@ -222,16 +249,16 @@ def stones():
         "_note": "Once per chunk; the feature itself rolls which chunks get a boulder and cobbles (worldgen/BoulderFeature).",
         "feature": NS + ":boulders", "placement": []})
     write(DATA / "neoforge/biome_modifier/dry_ground_boulders.json", {
-        "_note": "The dry savanna's boulders and loose stones, straight after its ground (dry_ground.json: they go by file name) and "
+        "_note": "The dry lands' boulders and loose stones, straight after their ground (dry_ground.json: they go by file name) and "
                  "before every plant, so the grass grows round them.",
-        "type": "neoforge:add_features", "biomes": NS + ":dry_savanna", "features": NS + ":boulders", "step": "fluid_springs"})
+        "type": "neoforge:add_features", "biomes": DRYLANDS, "features": NS + ":boulders", "step": "fluid_springs"})
     print("stones: the boulders, the stone blocks' data, their place in new land")
 
 
 def main():
-    what = sys.argv[1:] or ["ground", "lush", "stones", "land"]
+    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "land"]
     for w in what:
-        {"ground": ground, "lush": lush, "stones": stones, "land": land}[w]()
+        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "land": land}[w]()
 
 
 if __name__ == "__main__":

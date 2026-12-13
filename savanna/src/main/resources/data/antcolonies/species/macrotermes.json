@@ -82,6 +82,7 @@
     "items": "antcolonies:termite_food",
     "plants": [
       { "block": "antcolonies:dry_grass", "pieces": 4, "state": { "growth": "dry" } },
+      { "block": "antcolonies:dry_grass", "pieces": 2, "state": { "growth": "clipped" } },
       { "block": "antcolonies:tall_dry_grass", "pieces": 8, "state": { "growth": "dry" } },
       { "block": "minecraft:dead_bush", "pieces": 6 },
       { "block": "antcolonies:raisin_bush", "pieces": 12, "rich": true, "state": { "stage": "burned" } },

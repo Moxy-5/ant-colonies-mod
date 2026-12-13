@@ -83,7 +83,7 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         boolean mud = false;
         for (int dx = -MUD_CHUNKS; dx <= MUD_CHUNKS; dx++) {
             for (int dz = -MUD_CHUNKS; dz <= MUD_CHUNKS; dz++) {
-                boolean pan = PanSites.site(biomes, sampler, seed, cx + dx, cz + dz);
+                boolean pan = PanSites.wet(biomes, sampler, seed, cx + dx, cz + dz);
                 if (pan && Math.max(Math.abs(dx), Math.abs(dz)) <= PAN_CHUNKS) {
                     return false;
                 }
@@ -93,9 +93,9 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         return mud;
     }
 
-    /** Savanna land a warthog lives on: open savanna or the floodplain, not the river. */
+    /** Savanna land a warthog lives on (and an impala herd): open savanna or the floodplain, not the river, not the bare deadwood flats. */
     public static boolean land(Holder<Biome> biome) {
-        return biome.is(BiomeTags.IS_SAVANNA) && !biome.is(RiverZones.RIVER);
+        return biome.is(BiomeTags.IS_SAVANNA) && !biome.is(RiverZones.RIVER) && !biome.is(Drylands.DEADWOOD_FLATS);
     }
 
     @Override

@@ -52,7 +52,7 @@ public class DryWallowFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         RandomSource random = context.random();
         int cx = x0 + 5 + random.nextInt(7), cz = z0 + 5 + random.nextInt(7);
-        if (!MudSites.dryLand(level.getBiome(new BlockPos(cx, level.getSeaLevel(), cz)))
+        if (!MudSites.grassLand(level.getBiome(new BlockPos(cx, level.getSeaLevel(), cz)))
                 || !BigSavanna.lives(level.getLevel(), level.getBiome(new BlockPos(cx, level.getSeaLevel(), cz)), cx, cz)) {
             return false;
         }

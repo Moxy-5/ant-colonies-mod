@@ -62,7 +62,7 @@ public class SpiderBurrowFeature extends Feature<NoneFeatureConfiguration> {
     /** Whether a chunk may hold a site, by the noise alone: its middle open savanna in a big savanna, not a warthog site. */
     static boolean candidate(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
         int x = cx * 16 + 8, z = cz * 16 + 8;
-        return MudSites.dryLandAt(biomes, sampler, x, z) && BigSavanna.livesAt(biomes, sampler, x, z)
+        return MudSites.grassLandAt(biomes, sampler, x, z) && BigSavanna.livesAt(biomes, sampler, x, z)
                 && !WarthogFamilyFeature.site(biomes, sampler, seed, cx, cz);
     }
 
@@ -71,7 +71,7 @@ public class SpiderBurrowFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         Holder<Biome> here = level.getBiome(new BlockPos(x0 + 8, level.getSeaLevel(), z0 + 8));
-        if (!MudSites.dryLand(here) || !BigSavanna.lives(level.getLevel(), here, x0 + 8, z0 + 8)) {
+        if (!MudSites.grassLand(here) || !BigSavanna.lives(level.getLevel(), here, x0 + 8, z0 + 8)) {
             return false;
         }
         var source = level.getLevel().getChunkSource();

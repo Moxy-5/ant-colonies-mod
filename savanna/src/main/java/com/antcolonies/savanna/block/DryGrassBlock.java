@@ -30,7 +30,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * material, not living grass. Each step takes about a day and a half on average (random ticks), so a green tuft is dry
  * after about three in-game days (my pick). {@link Growth#LUSH} is the well-watered land's grass, the woodland's and the
  * riverside's, where it stands in place of Minecraft's own (the user, 2026-12-13): it stays green for good, so the
- * grazers there always find fresh grass and the termites no more food than before. Later, seasons (Serene Seasons) can
+ * grazers there always find fresh grass and the termites no more food than before. {@link Growth#CLIPPED} is the deadwood
+ * flats' last grass: dead stubble, half a tuft's food to the termites and none to a grazer. Later, seasons (Serene Seasons) can
  * make whole areas dry out together.
  * Placed by hand it is dry (ready for the termites); world generation puts down all three. Bone meal makes it grow into
  * {@link TallDryGrassBlock}. Dry grass burns well, green grass less so.
@@ -40,7 +41,7 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
 
     /** How far a tuft has dried. */
     public enum Growth implements StringRepresentable {
-        GREEN("green"), DRYING("drying"), DRY("dry"), LUSH("lush");
+        GREEN("green"), DRYING("drying"), DRY("dry"), LUSH("lush"), CLIPPED("clipped");
 
         private final String name;
 
@@ -53,7 +54,7 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
             return name;
         }
 
-        /** The next step (dry stays dry, lush stays lush). */
+        /** The next step (dry stays dry, lush stays lush, clipped stays clipped). */
         public Growth next() {
             return this == GREEN ? DRYING : this == DRYING ? DRY : this;
         }
@@ -61,6 +62,11 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
         /** Whether it is still on its way to dry. */
         public boolean dries() {
             return this == GREEN || this == DRYING;
+        }
+
+        /** Whether it is dead grass: gold, nothing in it for a grazer. */
+        public boolean dead() {
+            return this == DRY || this == CLIPPED;
         }
     }
 
@@ -160,7 +166,8 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
 
     @Override
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
-        BlockState tall = SavannaBlocks.TALL_DRY_GRASS.get().defaultBlockState().setValue(GROWTH, state.getValue(GROWTH));
+        Growth growth = state.getValue(GROWTH) == Growth.CLIPPED ? Growth.DRY : state.getValue(GROWTH); // (no tall plant is clipped)
+        BlockState tall = SavannaBlocks.TALL_DRY_GRASS.get().defaultBlockState().setValue(GROWTH, growth);
         if (tall.canSurvive(level, pos) && level.isEmptyBlock(pos.above())) {
             DoublePlantBlock.placeAt(level, tall, pos, 2);
         }

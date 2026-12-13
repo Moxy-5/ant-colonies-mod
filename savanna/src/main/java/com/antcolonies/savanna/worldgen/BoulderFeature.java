@@ -150,7 +150,7 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
     public static BlockPos fits(WorldGenLevel level, BoulderShape shape, int x, int z, RaisinBushFeature.Area kept, boolean anyLand) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int ground = DryGroundFeature.grassTop(level, at, x, z) + 1, r = shape.reach(), top = shape.top();
-        if (ground == Integer.MIN_VALUE + 1 || !anyLand && !level.getBiome(at.set(x, ground, z)).is(Drylands.DRY_SAVANNA)) {
+        if (ground == Integer.MIN_VALUE + 1 || !anyLand && !level.getBiome(at.set(x, ground, z)).is(Drylands.DRYLANDS)) {
             return null;
         }
         for (int dx = -r - 1; dx <= r; dx++) {
@@ -259,7 +259,7 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int y = DryGroundFeature.grassTop(level, at, x, z);
         if (y == Integer.MIN_VALUE || !level.getBlockState(at.set(x, y + 1, z)).isAir()
-                || !anyLand && (!level.getBiome(at).is(Drylands.DRY_SAVANNA) || GrassFields.fromTrail(level.getSeed(), x, z) < 0)) {
+                || !anyLand && (!level.getBiome(at).is(Drylands.DRYLANDS) || GrassFields.fromTrail(level.getSeed(), x, z) < 0)) {
             return 0;
         }
         BlockState stones = StoneBlocks.SAVANNA_COBBLES.get().defaultBlockState();
