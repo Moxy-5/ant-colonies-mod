@@ -2,8 +2,12 @@ package com.antcolonies.savanna.command;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.SavannaBlocks;
+import com.antcolonies.savanna.tree.TreeStage;
+import com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer;
+import com.antcolonies.savanna.tree.leadwood.LeadwoodShape;
 import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
+import com.antcolonies.savanna.worldgen.DeadGroves;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
@@ -19,6 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,7 +40,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * the gold grass coming in over their own 40 blocks, then 2 chunks of gold plain round them. The old savanna tufts come
  * off first each time. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
- * land makes them.
+ * land makes them. {@code land leadwood [sentinel|stag|trunk]}: a dead leadwood 8 blocks in front of the runner, in the tree
+ * book as new land's (a trunk lies in no book). {@code land grove}: a grove of the flats' dead trees in front of the runner.
+ * A number after either gives the same tree or grove again (for the film).
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public class DryLandCommands {
@@ -60,6 +67,57 @@ public class DryLandCommands {
             boulder.then(Commands.literal(kind.name().toLowerCase(Locale.ROOT)).executes(c -> boulder(c.getSource(), kind)));
         }
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(boulder)));
+        var leadwood = Commands.literal("leadwood").executes(c -> leadwood(c.getSource(), null, anySeed(c.getSource())));
+        for (LeadwoodShape.Form form : LeadwoodShape.Form.values()) {
+            leadwood.then(Commands.literal(form.name().toLowerCase(Locale.ROOT)).executes(c -> leadwood(c.getSource(), form, anySeed(c.getSource())))
+                    .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> leadwood(c.getSource(), form, IntegerArgumentType.getInteger(c, "seed")))));
+        }
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(leadwood)
+                .then(Commands.literal("grove").executes(c -> grove(c.getSource(), anySeed(c.getSource())))
+                        .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> grove(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))));
+    }
+
+    private static int anySeed(CommandSourceStack source) {
+        return source.getLevel().getRandom().nextInt(1_000_000);
+    }
+
+    /** The column so many blocks in front of the runner. */
+    private static BlockPos ahead(CommandSourceStack source, int blocks) {
+        double way = Math.toRadians(source.getRotation().y);
+        return BlockPos.containing(source.getPosition().x - blocks * Math.sin(way), source.getPosition().y, source.getPosition().z + blocks * Math.cos(way));
+    }
+
+    private static int leadwood(CommandSourceStack source, @Nullable LeadwoodShape.Form form, int seed) {
+        ServerLevel level = source.getLevel();
+        RandomSource random = RandomSource.create(seed);
+        BlockPos at = ahead(source, 8);
+        LeadwoodShape.Form f = form != null ? form : LeadwoodShape.Form.values()[random.nextInt(LeadwoodShape.Form.values().length)];
+        DeadGroves.Planned tree = DeadGroves.one(random, f, at, DeadGroves.here(level, at));
+        if (tree == null) {
+            source.sendFailure(Component.literal("No room for a leadwood there: it wants nearly level, dry ground."));
+            return 0;
+        }
+        DeadGroves.put(level, tree);
+        source.sendSuccess(() -> Component.literal("A dead leadwood (" + f.name().toLowerCase(Locale.ROOT) + ", number " + seed + ") at "
+                + tree.foot().toShortString() + "."), true);
+        return 1;
+    }
+
+    /** A grove whole in front of the runner, its old river running across their view. */
+    private static int grove(CommandSourceStack source, int seed) {
+        ServerLevel level = source.getLevel();
+        BlockPos at = ahead(source, 28);
+        double way = Math.toRadians(source.getRotation().y);
+        RandomSource random = RandomSource.create(seed);
+        var trees = DeadGroves.plan(random, at.getX(), at.getZ(), Math.cos(way), Math.sin(way),
+                DeadGroves.FEWEST + random.nextInt(DeadGroves.MOST - DeadGroves.FEWEST + 1), DeadGroves.here(level, at));
+        trees.forEach(t -> DeadGroves.put(level, t));
+        long camels = trees.stream().filter(t -> !t.pick().kind().equals(LeadwoodPlacer.KIND)).count(), lying = trees.stream().filter(t -> t.pick().stage() == TreeStage.FALLEN).count();
+        String said = "Grove number " + seed + ": " + trees.size() + " dead trees, " + camels + " of them camel thorns, " + lying + " down.";
+        SavannaMod.LOGGER.info("[dry land] {} Round {}: {}", said, at.toShortString(), trees.stream()
+                .map(t -> t.pick().kind() + " " + t.pick().stage().id + " " + t.foot().toShortString() + " reach " + t.reach()).toList());
+        source.sendSuccess(() -> Component.literal(said), true);
+        return trees.size();
     }
 
     private static int boulder(CommandSourceStack source, @Nullable BoulderShape.Kind kind) {

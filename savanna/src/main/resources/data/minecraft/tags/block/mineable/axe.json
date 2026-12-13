@@ -47,6 +47,10 @@
     "antcolonies:doum_nut_bunch",
     "antcolonies:doum_leaf_base",
     "antcolonies:doum_root",
-    "antcolonies:tree_hole"
+    "antcolonies:tree_hole",
+    "antcolonies:leadwood_limb",
+    "antcolonies:leadwood_dead_wood",
+    "antcolonies:leadwood_dead_stump",
+    "antcolonies:leadwood_bark_curls"
   ]
 }

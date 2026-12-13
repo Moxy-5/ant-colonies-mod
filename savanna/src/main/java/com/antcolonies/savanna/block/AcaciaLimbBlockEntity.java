@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 /**
- * Keeps a new acacia limb block's quarter-block cubes ({@link LimbCubes}), saves them and sends them to players, and
+ * Keeps the quarter-block cubes ({@link LimbCubes}) of a new acacia's limb block or a leadwood's ({@link CubeWoodBlock}), saves them and sends them to players, and
  * hands them to the client's model ({@code client/AcaciaLimbModel}), which draws them into the chunk's picture once.
  */
 public class AcaciaLimbBlockEntity extends BlockEntity {

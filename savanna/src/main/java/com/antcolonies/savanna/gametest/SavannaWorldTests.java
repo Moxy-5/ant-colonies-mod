@@ -1736,6 +1736,109 @@ public class SavannaWorldTests {
         helper.succeed();
     }
 
+    /** Grid places of the dead groves planned per seed. */
+    static final int DEAD_GROVE_PLACES = 260;
+
+    /**
+     * The deadwood flats' dead trees (their plan, step 2), planned as world generation plans them (no chunks made) at the
+     * structure set's own places in the flats of the survey seeds: every foot well inside the flats and off the pans, no
+     * two trees in each other's way, nor on a mound's place; the groves along the old rivers' lines, 3 trees or more in
+     * most; leadwoods and dead camel thorns both, some of each down; and about how many trees a square kilometre that makes.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void deadGrovesStandAlongTheOldRivers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        var set = registries.registryOrThrow(Registries.STRUCTURE_SET).get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "dead_groves"));
+        helper.assertTrue(set != null, "no structure set for the dead groves");
+        var structure = set.structures().get(0).structure().value();
+        var grid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) set.placement();
+        int s = grid.spacing(), places = 0, groves = 0, small = 0, lone = 0, leadwoods = 0, sentinels = 0, trunks = 0, camels = 0, camelsDown = 0, near = 0, shallow = 0, byRiver = 0;
+        double closest = 1e9, farthest = 0;
+        long nanos = 0, slowest = 0;
+        String worst = "";
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            var old = com.antcolonies.savanna.worldgen.RiverBends.weirdness(sampler);
+            List<BlockPos> feet = new ArrayList<>();
+            int here = 0;
+            int wide = BiomeMaps.HALF / (16 * s);
+            for (int gx = -wide; gx <= wide && here < DEAD_GROVE_PLACES; gx++) {
+                for (int gz = -wide; gz <= wide && here < DEAD_GROVE_PLACES; gz++) {
+                    var chunk = grid.getPotentialStructureChunk(seed, gx * s, gz * s);
+                    if (!source.getNoiseBiome(QuartPos.fromSection(chunk.x) + 2, QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromSection(chunk.z) + 2, sampler)
+                            .is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)) {
+                        continue;
+                    }
+                    here++;
+                    var context = new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(registries, ground.generator(),
+                            source, ground.random(), level.getStructureManager(), seed, chunk, level, structure.biomes()::contains);
+                    long start = System.nanoTime();
+                    var stub = structure.findValidGenerationPoint(context);
+                    long took = System.nanoTime() - start;
+                    nanos += took;
+                    slowest = Math.max(slowest, took);
+                    if (stub.isEmpty()) {
+                        continue;
+                    }
+                    var pieces = stub.get().getPiecesBuilder().build().pieces();
+                    BlockPos first = stub.get().position();
+                    var reading = com.antcolonies.savanna.worldgen.RiverBends.read(old, first.getX(), first.getZ(), 16);
+                    byRiver += Math.abs(reading.offset()) <= 14 ? 1 : 0;
+                    if (pieces.size() == 1) {
+                        lone++;
+                    } else {
+                        groves++;
+                        small += pieces.size() < 3 ? 1 : 0;
+                    }
+                    for (var piece : pieces) {
+                        var tree = (com.antcolonies.savanna.worldgen.GiantTreePiece) piece;
+                        BlockPos foot = tree.foot();
+                        for (BlockPos other : feet) {
+                            double apart = Math.hypot(foot.getX() - other.getX(), foot.getZ() - other.getZ());
+                            if (apart < closest) {
+                                closest = apart;
+                                worst = "seed " + seed + " at " + foot.toShortString() + " and " + other.toShortString();
+                            }
+                        }
+                        feet.add(foot);
+                        farthest = Math.max(farthest, Math.max(Math.abs((foot.getX() >> 4) - chunk.x), Math.abs((foot.getZ() >> 4) - chunk.z)));
+                        double into = com.antcolonies.savanna.worldgen.Drylands.intoFlats(sampler, foot.getX(), foot.getZ());
+                        shallow += into < com.antcolonies.savanna.worldgen.DeadGroves.FIRST ? 1 : 0;
+                        var pick = tree.pick();
+                        boolean down = pick.stage() == com.antcolonies.savanna.tree.TreeStage.FALLEN;
+                        if (pick.kind().equals("leadwood")) {
+                            leadwoods++;
+                            trunks += down ? 1 : 0;
+                            boolean sentinel = !down && com.antcolonies.savanna.tree.leadwood.LeadwoodShape.standing(pick.seed()) == com.antcolonies.savanna.tree.leadwood.LeadwoodShape.Form.SENTINEL;
+                            sentinels += sentinel ? 1 : 0;
+                            shallow += sentinel && into < com.antcolonies.savanna.worldgen.DeadGroves.WHOLE ? 1 : 0;
+                        } else {
+                            camels++;
+                            camelsDown += down ? 1 : 0;
+                        }
+                    }
+                }
+            }
+            places += here;
+        }
+        int trees = leadwoods + camels;
+        double km2 = places * Math.pow(16 * s, 2) / 1e6;
+        String report = String.format("%d places in the flats (%.1f km2): %d groves (%d of fewer than 3), %d trees alone; %d trees, %.0f a km2: %d leadwoods "
+                + "(%d whole, %d lying), %d dead camel thorns (%d down); %d of %d places within 14 blocks of an old river's line; the nearest two feet %.1f "
+                + "apart (%s), the farthest foot %.0f chunks from its start; %.1f ms a place, %.0f at most", places, km2, groves, small, lone, trees, trees / km2,
+                leadwoods, sentinels, trunks, camels, camelsDown, byRiver, groves + lone, closest, worst, farthest, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
+        SavannaMod.LOGGER.info("[biome maps] dead groves: {}", report);
+        helper.assertTrue(shallow == 0, shallow + " dead trees stand too near the flats' edge: " + report);
+        helper.assertTrue(closest >= 6, "dead trees stand in each other: " + report);
+        helper.assertTrue(farthest <= 7, "a tree too far from its start for the chunks to find it: " + report);
+        helper.assertTrue(groves >= places / 12 && small * 3 <= groves && lone > 0, "too few groves, or thin ones: " + report);
+        helper.assertTrue(camels * 8 >= trees && camels * 2 <= trees && trunks > 0 && sentinels > 0, "the kinds' shares are off: " + report);
+        helper.succeed();
+    }
+
     /** Floodplain chunks per seed the floodplain trees test plans its trees round. */
     static final int FLOODPLAIN_TREE_CHUNKS = 150;
 

@@ -25,6 +25,10 @@ public final class SavannaStructures {
     public static final DeferredHolder<StructurePieceType, StructurePieceType> GIANT_TREE_PIECE =
             STRUCTURE_PIECES.register("giant_tree", () -> (StructurePieceType.ContextlessType) GiantTreePiece::new);
 
+    /** The dead trees of the deadwood flats, one to seven at a place, each a giant tree piece; placed by data/antcolonies/worldgen/structure/dead_grove.json. */
+    public static final DeferredHolder<StructureType<?>, StructureType<com.antcolonies.savanna.worldgen.DeadGroveStructure>> DEAD_GROVE =
+            STRUCTURE_TYPES.register("dead_grove", () -> () -> com.antcolonies.savanna.worldgen.DeadGroveStructure.CODEC);
+
     /** A sycamore fig or a doum palm grove of the floodplain; placed by data/antcolonies/worldgen/structure/floodplain_*.json. */
     public static final DeferredHolder<StructureType<?>, StructureType<FloodplainTreeStructure>> FLOODPLAIN_TREE =
             STRUCTURE_TYPES.register("floodplain_tree", () -> () -> FloodplainTreeStructure.CODEC);

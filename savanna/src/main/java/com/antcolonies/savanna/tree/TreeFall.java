@@ -78,7 +78,7 @@ public final class TreeFall {
     private final Vector3f axis;
     /** The blocks that swing over (from the foot), and the outer ones of them (drawn, and sweeping what is in the way). */
     private final LongOpenHashSet moving = new LongOpenHashSet();
-    /** The swinging blocks that are whole blocks (a new acacia's limb block is not: what is behind it shows). */
+    /** The swinging blocks that are whole blocks (wood of cubes, a new acacia's limb or a leadwood, is not: what is behind it shows). */
     private final LongOpenHashSet movingWhole = new LongOpenHashSet();
     private final List<BlockPos> outer = new ArrayList<>();
     private final List<BlockState> outerStates = new ArrayList<>();
@@ -128,7 +128,7 @@ public final class TreeFall {
             own.add(k);
             if (from.ys()[i] >= 2 && !lying.contains(k)) {
                 moving.add(k);
-                if (!(from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock)) {
+                if (!(from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.CubeWoodBlock)) {
                     movingWhole.add(k);
                 }
                 lowest = Math.min(lowest, from.ys()[i]);
@@ -181,9 +181,9 @@ public final class TreeFall {
                 && movingWhole.contains(BlockPos.asLong(x, y, z + 1)) && movingWhole.contains(BlockPos.asLong(x, y, z - 1));
     }
 
-    /** The displays that draw one swinging block: the block itself, or a new acacia's limb block as its boxes of cubes. */
+    /** The displays that draw one swinging block: the block itself, or wood of cubes (a new acacia's limb, a leadwood) as its boxes. */
     private void addPieces(BlockPos rel, BlockState state, com.antcolonies.savanna.tree.acacia.LimbCubes cubes) {
-        if (cubes == null || !(state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock)) {
+        if (cubes == null || !(state.getBlock() instanceof com.antcolonies.savanna.block.CubeWoodBlock)) {
             pieces.add(new Piece(rel, state, new Vector3f(), new Vector3f(1, 1, 1)));
             return;
         }

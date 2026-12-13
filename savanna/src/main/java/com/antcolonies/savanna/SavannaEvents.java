@@ -398,6 +398,9 @@ public class SavannaEvents {
             event.accept(SavannaItems.SAVANNA_STONE);
             event.accept(SavannaItems.SAVANNA_STONE_SLAB);
             event.accept(SavannaItems.SAVANNA_COBBLES);
+            event.accept(SavannaItems.LEADWOOD_DEAD_WOOD);
+            event.accept(SavannaItems.LEADWOOD_DEAD_STUMP);
+            event.accept(SavannaItems.LEADWOOD_BARK_CURLS);
             event.accept(SavannaItems.ALGAE);
             event.accept(SavannaItems.REEDS);
             event.accept(SavannaItems.HIPPO_GRASS);

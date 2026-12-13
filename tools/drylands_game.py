@@ -10,6 +10,9 @@ dry savanna's blocks and lands.
                                              tags, the boulders and cobbles in new land (Neon's own files, the stone's
                                              pictures, models and block states, are copied from neon/studio as they are)
     python tools/drylands_game.py clipped    the deadwood flats' clipped tufts: the savanna's grass in one more look
+    python tools/drylands_game.py leadwood   the deadwood flats' dead trees: their cubes' model, block state and bark (Neon's
+                                             bark twice as fine), their blocks' loot, the wood's burning time (Neon's own
+                                             block files are copied from neon/studio as they are)
     python tools/drylands_game.py land       the dry savanna's, the open woodland's and the deadwood flats' biome files:
                                              their colours and haze, none of Minecraft's own grass and flowers
 
@@ -255,10 +258,33 @@ def stones():
     print("stones: the boulders, the stone blocks' data, their place in new land")
 
 
+def leadwood():
+    """The bark lies twice as fine on a tree's cubes as on the building block (settled by picture against Neon's page,
+    2026-12-13): the same 16 pixel tile four times on a sheet that covers one block."""
+    from PIL import Image
+    pictures = ASSETS / "textures/block"
+    for name in ("leadwood_dead_bark", "leadwood_dead_bark_top"):
+        tile = Image.open(pictures / (name + ".png")).convert("RGBA")
+        sheet = Image.new("RGBA", (2 * tile.width, 2 * tile.height))
+        for x in (0, tile.width):
+            for y in (0, tile.height):
+                sheet.paste(tile, (x, y))
+        sheet.save(pictures / (name + "_fine.png"))
+    block = NS + ":block/"
+    write(ASSETS / "models/block/leadwood_limb.json", {"loader": NS + ":acacia_limb", "textures": {
+        "particle": block + "leadwood_dead_bark", "tile_0": block + "leadwood_dead_bark_fine", "top_0": block + "leadwood_dead_bark_top_fine"}})
+    write(ASSETS / "blockstates/leadwood_limb.json", {"variants": {"": {"model": block + "leadwood_limb"}}})
+    for name in ("leadwood_dead_wood", "leadwood_dead_stump", "leadwood_bark_curls"):
+        write(DATA / "loot_table/blocks" / (name + ".json"), drops(NS + ":" + name))
+    write(DATA.parent / "neoforge/data_maps/item/furnace_fuels.json", {
+        "values": {NS + ":leadwood_dead_wood": {"burn_time": 1200}, NS + ":leadwood_dead_stump": {"burn_time": 1200}}})
+    print("leadwood: the dead trees' cubes, loot and burning time")
+
+
 def main():
-    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "land"]
+    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "land"]
     for w in what:
-        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "land": land}[w]()
+        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "land": land}[w]()
 
 
 if __name__ == "__main__":

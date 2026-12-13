@@ -367,6 +367,9 @@ public final class AcaciaPlacer {
      * boxes with it: {@code TreeFall}).
      */
     public static BlockState barkBlock(BlockState limb, int tile) {
+        if (limb.getBlock() instanceof com.antcolonies.savanna.block.LeadwoodLimbBlock) {
+            return com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_WOOD.get().defaultBlockState();
+        }
         AcaciaBlocks.Kind kind = AcaciaBlocks.KINDS.stream().filter(k -> limb.is(k.limb().get())).findFirst().orElse(AcaciaBlocks.UMBRELLA_THORN);
         return trunk(kind, tile, false, dead(tile)).setValue(AcaciaTrunkBlock.CHARRED, AcaciaTrunkBlock.isCharred(limb));
     }

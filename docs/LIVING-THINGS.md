@@ -170,7 +170,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
 - Fever tree: DROPPED (the user, 2026-11-13).
 - Whistling thorn with its ants: IDEA.
 - Shepherd's tree (white-trunked evergreen shade tree of the Kalahari; the dry savanna): IDEA (2026-12-07, `docs/plans/dry-savanna.md`).
-- New trees by land (2026-12-07, `docs/plans/dry-savanna.md`; fun first): the woodland's marula (round crown, fallen fruit), leadwood (dead trunks standing for decades; termites leave it alone, as they do the real one: the user, 2026-12-13) and jackalberry (grows out of termite mounds); the dry savanna's mopane (copper-red butterfly leaves, its own stands), corkwood (*Commiphora*, swollen trunk, peeling bark) and black thorn (thickets, white flowers after rain). IDEA.
+- New trees by land (2026-12-07, `docs/plans/dry-savanna.md`; fun first): the woodland's marula (round crown, fallen fruit), leadwood (the dead ones BUILT 2026-12-13 on the deadwood flats, `docs/plans/deadwood-flats.md` step 2: sentinels, stags and fallen trunks that termites leave alone, as they do the real ones; a living one still an idea) and jackalberry (grows out of termite mounds); the dry savanna's mopane (copper-red butterfly leaves, its own stands), corkwood (*Commiphora*, swollen trunk, peeling bark) and black thorn (thickets, white flowers after rain). IDEA.
 - Gallery forest trees (mahogany, ebony, sausage tree): IDEA (big floodplains).
 
 **8. Small plants, grasses and water plants**

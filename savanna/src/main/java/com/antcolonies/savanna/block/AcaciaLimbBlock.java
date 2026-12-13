@@ -1,15 +1,11 @@
 package com.antcolonies.savanna.block;
 
-import org.jetbrains.annotations.Nullable;
-
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -18,12 +14,11 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A block of a new acacia's limbs (Neon's V2, the remake's step 4): its quarter-block cubes are kept in its block entity
- * ({@link AcaciaLimbBlockEntity}, one 64-bit mask per bark tile) and drawn from there ({@code client/AcaciaLimbModel}),
- * since a tree holds hundreds of different ones (96 grown trees: 13,439). A limb passing through a leaf cell keeps the
- * leaf ({@link #LEAF}) and draws it round the wood. It is not whole wood: the eagle's nest finder walks only the trunk.
+ * A block of a new acacia's limbs (Neon's V2, the remake's step 4): quarter-block cubes ({@link CubeWoodBlock}; 96 grown
+ * trees hold 13,439 different ones). A limb passing through a leaf cell keeps the leaf ({@link #LEAF}) and draws it round
+ * the wood.
  */
-public class AcaciaLimbBlock extends Block implements EntityBlock {
+public class AcaciaLimbBlock extends CubeWoodBlock {
     public static final MapCodec<AcaciaLimbBlock> CODEC = simpleCodec(AcaciaLimbBlock::new);
 
     /**
@@ -56,7 +51,7 @@ public class AcaciaLimbBlock extends Block implements EntityBlock {
     }
 
     public static final EnumProperty<Leaf> LEAF = EnumProperty.create("leaf", Leaf.class);
-    private static final VoxelShape FALLBACK = box(6, 6, 6, 10, 10, 10), RIM = box(0, 8, 0, 16, 16, 16);
+    private static final VoxelShape RIM = box(0, 8, 0, 16, 16, 16);
 
     public AcaciaLimbBlock(Properties properties) {
         super(properties);
@@ -74,11 +69,6 @@ public class AcaciaLimbBlock extends Block implements EntityBlock {
         builder.add(LEAF, AcaciaTrunkBlock.CHARRED, TreeLeavesBlock.SCORCHED);
     }
 
-    @Override
-    public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AcaciaLimbBlockEntity(pos, state);
-    }
-
     /** The cubes, joined with the leaf's cell (a whole leaf fills it; a rim fills its upper half). */
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -86,8 +76,7 @@ public class AcaciaLimbBlock extends Block implements EntityBlock {
         if (leaf != Leaf.NONE && !leaf.rim()) {
             return Shapes.block();
         }
-        VoxelShape wood = level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be && !be.cubes().isEmpty() ? be.shape()
-                : FALLBACK;
+        VoxelShape wood = super.getShape(state, level, pos, context);
         return leaf.rim() ? Shapes.or(wood, RIM) : wood;
     }
 
@@ -102,16 +91,6 @@ public class AcaciaLimbBlock extends Block implements EntityBlock {
         if (random.nextInt(TreeLeavesBlock.REGREEN_ONE_IN) == 0) {
             TreeLeavesBlock.regreen(state, level, pos);
         }
-    }
-
-    @Override
-    protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.empty();
-    }
-
-    @Override
-    protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
-        return 1.0F;
     }
 
     @Override

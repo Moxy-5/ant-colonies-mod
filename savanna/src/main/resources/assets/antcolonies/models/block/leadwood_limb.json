@@ -1,0 +1,8 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/leadwood_dead_bark",
+    "tile_0": "antcolonies:block/leadwood_dead_bark_fine",
+    "top_0": "antcolonies:block/leadwood_dead_bark_top_fine"
+  }
+}

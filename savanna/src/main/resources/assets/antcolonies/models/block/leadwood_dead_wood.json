@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "antcolonies:block/leadwood_dead_bark_top",
+    "side": "antcolonies:block/leadwood_dead_bark"
+  }
+}

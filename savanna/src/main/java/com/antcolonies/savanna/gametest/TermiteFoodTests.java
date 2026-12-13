@@ -493,6 +493,11 @@ public class TermiteFoodTests {
             int living = colony.food().piecesOf(k.trunk().get().defaultBlockState());
             helper.assertTrue(charred == 0 && living == 0, k.name() + ": charred dead trunk worth " + charred + ", living trunk " + living);
         }
+        // (the deadwood flats' plan, step 2: the dead leadwoods are no insect's food)
+        for (var wood : java.util.List.of(com.antcolonies.savanna.registry.LeadwoodBlocks.LIMB, com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_WOOD,
+                com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_STUMP, com.antcolonies.savanna.registry.LeadwoodBlocks.BARK_CURLS)) {
+            helper.assertTrue(colony.food().piecesOf(wood.get().defaultBlockState()) == 0, wood.getId() + " is termite food");
+        }
         BlockPos snag = helper.absolutePos(new BlockPos(MIDDLE + 6, SURFACE, MIDDLE - 2));
         BlockState dead = com.antcolonies.savanna.registry.AcaciaBlocks.CAMEL_THORN.deadTrunk().get().defaultBlockState();
         for (int y = 0; y < 9; y++) {

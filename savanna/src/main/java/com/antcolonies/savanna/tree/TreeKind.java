@@ -83,6 +83,14 @@ public record TreeKind(String form, int salt, Trunk trunk, Crown crown, List<Sha
     }
 
     /**
+     * The dead leadwoods of the deadwood flats ({@code docs/plans/deadwood-flats.md}, step 2): drawn by {@code
+     * tree/leadwood}, always dead, always standing as they are till an axe fells them ({@code Forest.Tree#stays}).
+     */
+    public boolean isLeadwood() {
+        return form.equals("leadwood");
+    }
+
+    /**
      * Whether termites and heart rot hollow its trunk: no kind today. A baobab hollows on its own; the new acacias'
      * hollows are off for now (the user's call, 2026-12-01, "lets just turn off the hollowing for now"), and today's
      * acacias, which had them, were taken out at the remake's step 8. The tree book's hollow marks wait on this.

@@ -1,0 +1,10 @@
+{
+  "values": {
+    "antcolonies:leadwood_dead_wood": {
+      "burn_time": 1200
+    },
+    "antcolonies:leadwood_dead_stump": {
+      "burn_time": 1200
+    }
+  }
+}

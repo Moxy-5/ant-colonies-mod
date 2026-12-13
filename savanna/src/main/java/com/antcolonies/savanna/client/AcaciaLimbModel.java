@@ -13,6 +13,7 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.AcaciaLimbBlock;
 import com.antcolonies.savanna.block.AcaciaTrunkBlock;
+import com.antcolonies.savanna.block.CubeWoodBlock;
 import com.antcolonies.savanna.block.TreeLeavesBlock;
 import com.antcolonies.savanna.tree.acacia.AcaciaPlacer;
 import com.antcolonies.savanna.block.AcaciaLimbBlockEntity;
@@ -50,7 +51,8 @@ import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
  * each face showing the part of its bark texture under it, as a whole block would (the page's pixel-locked bark).
  * A leaf sharing the cell is drawn round the wood with the leaf blocks' rule (a whole leaf hides its sides against
  * whole leaves, a rim its sides against any leaf); a limb inside the crown, a whole leaf on it and a leaf under it, is
- * hidden as the page hides it. The quads go into the chunk's picture like any block's: no cost per frame.
+ * hidden as the page hides it. The quads go into the chunk's picture like any block's: no cost per frame. A dead leadwood's
+ * wood ({@code block/LeadwoodLimbBlock}) is drawn the same way, bare, with a bark of its own for tops and undersides.
  */
 public final class AcaciaLimbModel implements IDynamicBakedModel {
     /** The model file's loader name: {@code "loader": "antcolonies:acacia_limb"}. */
@@ -92,7 +94,8 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
     private record Built(List<BakedQuad> wood, List<BakedQuad> leaf, List<BakedQuad> all) {
     }
 
-    private final Map<Integer, TextureAtlasSprite> tiles;
+    /** The bark of each tile, and where it has one its own for the faces up and down. */
+    private final Map<Integer, TextureAtlasSprite> tiles, tops;
     private final Map<AcaciaLimbBlock.Leaf, TextureAtlasSprite> leafSprites;
     private final TextureAtlasSprite particle, charred, deadCharred;
     private final Map<Key, Built> made = new LinkedHashMap<>(256, 0.75F, true) {
@@ -102,9 +105,10 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
         }
     };
 
-    private AcaciaLimbModel(Map<Integer, TextureAtlasSprite> tiles, Map<AcaciaLimbBlock.Leaf, TextureAtlasSprite> leafSprites,
+    private AcaciaLimbModel(Map<Integer, TextureAtlasSprite> tiles, Map<Integer, TextureAtlasSprite> tops, Map<AcaciaLimbBlock.Leaf, TextureAtlasSprite> leafSprites,
             TextureAtlasSprite particle, TextureAtlasSprite charred, TextureAtlasSprite deadCharred) {
         this.tiles = tiles;
+        this.tops = tops;
         this.leafSprites = leafSprites;
         this.particle = particle;
         this.charred = charred;
@@ -123,7 +127,7 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
             BlockPos n = pos.relative(DIRS[dir]);
             BlockState ns = level.getBlockState(n);
             int covered = 0;
-            if (ns.getBlock() instanceof AcaciaLimbBlock) {
+            if (ns.getBlock() instanceof CubeWoodBlock) {
                 if (level.getBlockEntity(n) instanceof AcaciaLimbBlockEntity be) {
                     covered = be.cubes().sidePattern(dir ^ 1);
                 }
@@ -149,13 +153,14 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
             @Nullable RenderType renderType) {
-        if (side != null || state == null || !(state.getBlock() instanceof AcaciaLimbBlock)) {
+        if (side != null || state == null || !(state.getBlock() instanceof CubeWoodBlock)) {
             return List.of();
         }
         LimbCubes cubes = data.get(AcaciaLimbBlockEntity.CUBES);
         Around around = data.get(AROUND);
-        Key key = new Key(cubes != null ? cubes : LimbCubes.EMPTY, state.getValue(AcaciaLimbBlock.LEAF),
-                state.getValue(AcaciaTrunkBlock.CHARRED), state.getValue(TreeLeavesBlock.SCORCHED), around != null ? around : Around.NONE);
+        boolean acacia = state.getBlock() instanceof AcaciaLimbBlock;
+        Key key = new Key(cubes != null ? cubes : LimbCubes.EMPTY, leaf(state), acacia && state.getValue(AcaciaTrunkBlock.CHARRED),
+                acacia && state.getValue(TreeLeavesBlock.SCORCHED), around != null ? around : Around.NONE);
         Built built;
         synchronized (made) {
             built = made.get(key);
@@ -174,6 +179,11 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
             return built.wood;
         }
         return renderType == RenderType.cutoutMipped() ? built.leaf : List.of();
+    }
+
+    /** The leaf sharing the block's cell (a leadwood's wood has none). */
+    private static AcaciaLimbBlock.Leaf leaf(BlockState state) {
+        return state.getBlock() instanceof AcaciaLimbBlock ? state.getValue(AcaciaLimbBlock.LEAF) : AcaciaLimbBlock.Leaf.NONE;
     }
 
     private Built build(Key key) {
@@ -195,7 +205,8 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
                 hi[ua] = (f.u() + f.w()) / 4.0;
                 lo[va] = f.v() / 4.0;
                 hi[va] = (f.v() + f.h()) / 4.0;
-                TextureAtlasSprite sprite = !key.charred ? tiles.getOrDefault(f.tile(), particle)
+                TextureAtlasSprite top = axis == 1 ? tops.get(f.tile()) : null;
+                TextureAtlasSprite sprite = !key.charred ? top != null ? top : tiles.getOrDefault(f.tile(), particle)
                         : AcaciaPlacer.dead(f.tile()) ? deadCharred : charred;
                 wood.add(quad(f.dir(), lo, hi, sprite, false));
             }
@@ -262,7 +273,7 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
 
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return state.getValue(AcaciaLimbBlock.LEAF) == AcaciaLimbBlock.Leaf.NONE ? ChunkRenderTypeSet.of(RenderType.solid())
+        return leaf(state) == AcaciaLimbBlock.Leaf.NONE ? ChunkRenderTypeSet.of(RenderType.solid())
                 : ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutoutMipped());
     }
 
@@ -302,17 +313,20 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
     }
 
     /**
-     * The model file's side: the bark of each page tile ({@code tile_<n>}), the leaves ({@code leaf_<tone>}, {@code
+     * The model file's side: the bark of each page tile ({@code tile_<n>}; {@code top_<n>} on faces up and down, if named), the leaves ({@code leaf_<tone>}, {@code
      * leaf_rim}) and the burnt barks ({@code charred} for living wood, {@code dead_charred} for dead).
      */
     public static final class Geometry implements IUnbakedGeometry<Geometry> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites,
                 ModelState state, ItemOverrides overrides) {
-            Map<Integer, TextureAtlasSprite> tiles = new HashMap<>();
+            Map<Integer, TextureAtlasSprite> tiles = new HashMap<>(), tops = new HashMap<>();
             for (int t = 0; t < 32; t++) {
                 if (context.hasMaterial("tile_" + t)) {
                     tiles.put(t, sprites.apply(context.getMaterial("tile_" + t)));
+                }
+                if (context.hasMaterial("top_" + t)) {
+                    tops.put(t, sprites.apply(context.getMaterial("top_" + t)));
                 }
             }
             Map<AcaciaLimbBlock.Leaf, TextureAtlasSprite> leaves = new HashMap<>();
@@ -322,7 +336,7 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
                 }
             }
             TextureAtlasSprite particle = sprites.apply(context.getMaterial("particle"));
-            return new AcaciaLimbModel(tiles, leaves, particle,
+            return new AcaciaLimbModel(tiles, tops, leaves, particle,
                     context.hasMaterial("charred") ? sprites.apply(context.getMaterial("charred")) : particle,
                     context.hasMaterial("dead_charred") ? sprites.apply(context.getMaterial("dead_charred")) : particle);
         }

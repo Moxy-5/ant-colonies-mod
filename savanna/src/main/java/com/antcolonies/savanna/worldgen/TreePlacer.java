@@ -142,9 +142,13 @@ public final class TreePlacer {
      * stands), {@link #LOOSE} (a loose piece, which lies on the ground under it on its own), or the slice of a fallen log
      * it is in: {@link #SLICES} times the log (the trunk 0, its limb stubs 1 to 3) plus the slice along that log from its
      * start (1 block a slice). {@code core}: a block on its log's middle line (within a block of it), the ones that rest
-     * on the ground.
+     * on the ground. {@code stiff}: a hard thin tree that keeps its boughs (a leadwood): each slice moves as one piece to
+     * the highest ground its wood touches, and the boughs standing up from it stay up.
      */
-    public record Lying(int[] slice, boolean[] core) {
+    public record Lying(int[] slice, boolean[] core, boolean stiff) {
+        public Lying(int[] slice, boolean[] core) {
+            this(slice, core, false);
+        }
     }
 
     public static final int FIXED = -1, LOOSE = -2, SLICES = 1000;
@@ -181,6 +185,7 @@ public final class TreePlacer {
             return tree;
         }
         int[] slice = tree.lying().slice();
+        boolean stiff = tree.lying().stiff();
         int slices = 0;
         for (int sl : slice) {
             slices = Math.max(slices, sl + 1);
@@ -221,11 +226,26 @@ public final class TreePlacer {
                 continue;
             }
             long key = column(sl, tree.xs()[i], tree.zs()[i]);
+            if (stiff && bottom.get(key) > 0) {
+                continue; // a bough in the air
+            }
             if (!need.containsKey(key)) {
                 int d = at.applyAsInt(tree.xs()[i], tree.zs()[i]) - bottom.get(key);
                 need.put(key, d);
                 lowest[sl] = Math.min(lowest[sl], d);
                 highest[sl] = Math.max(highest[sl], d);
+            }
+        }
+        if (stiff) { // a slice of boughs only goes as the one before it (the first ones as the first that touches)
+            int last = 0;
+            for (int sl = 0; sl < slices; sl++) {
+                if (highest[sl] != Integer.MIN_VALUE) {
+                    last = highest[sl];
+                    break;
+                }
+            }
+            for (int sl = 0; sl < slices; sl++) {
+                last = highest[sl] = highest[sl] == Integer.MIN_VALUE ? last : highest[sl];
             }
         }
         int n = tree.size();
@@ -234,7 +254,9 @@ public final class TreePlacer {
         int minX = 0, minY = -1, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
         for (int i = 0; i < n; i++) {
             int sl = slice[i];
-            if (sl >= 0) {
+            if (sl >= 0 && stiff) {
+                ys[i] = tree.ys()[i] + highest[sl];
+            } else if (sl >= 0) {
                 // The slice as one piece, its highest column bedded in by at most MAX_SINK; a column that would still hang
                 // settles onto its own ground.
                 int whole = Math.max(lowest[sl], highest[sl] - MAX_SINK);
@@ -333,6 +355,7 @@ public final class TreePlacer {
         }
         TreeKind kind = kind(kindName);
         Placed p = kind.isAcaciaV2() ? AcaciaPlacer.placed(kind, seed, age, stage, s)
+                : kind.isLeadwood() ? com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.placed(seed, stage)
                 : s < 0 ? work(kind, TreeShapes.build(kind, seed, age, stage), stage)
                 : between(kindName, seed, age, stage, s);
         synchronized (CACHE) {
@@ -350,7 +373,8 @@ public final class TreePlacer {
      * it has no slow change of its own, its shape the snag's).
      */
     private static int stepOf(String kindName, TreeStage stage, int step) {
-        return !gradual(stage) || step == TreeLife.fullStep(stage) || stage == TreeStage.MUD && kind(kindName).isAcaciaV2() ? -1 : step;
+        return !gradual(stage) || step == TreeLife.fullStep(stage) || stage == TreeStage.MUD && kind(kindName).isAcaciaV2()
+                || kind(kindName).isLeadwood() ? -1 : step;
     }
 
     private static final java.util.Set<String> WORKING = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -1295,7 +1319,8 @@ public final class TreePlacer {
             // A fallen branch or stick lying where the tree grows: the growing wood takes its place (a twig the tree shed
             // at its own foot never leaves a hole in its trunk; the acacias remake, step 5).
             boolean litter = to.ys()[i] >= 0 && (there.getBlock() instanceof FallenBranchBlock
-                    || there.getBlock() instanceof com.antcolonies.savanna.block.EagleStickBlock);
+                    || there.getBlock() instanceof com.antcolonies.savanna.block.EagleStickBlock
+                    || there.getBlock() instanceof com.antcolonies.savanna.block.LeadwoodLitterBlock);
             if (state.equals(was)) {
                 // A new acacia's limb block whose cubes grew (its block the same): only its cubes change; a trunk block
                 // only what it is laid with.

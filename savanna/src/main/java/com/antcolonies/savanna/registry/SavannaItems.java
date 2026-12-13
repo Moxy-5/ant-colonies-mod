@@ -75,6 +75,10 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> SAVANNA_STONE = ITEMS.registerSimpleBlockItem(StoneBlocks.SAVANNA_STONE);
     public static final DeferredItem<BlockItem> SAVANNA_STONE_SLAB = ITEMS.registerSimpleBlockItem(StoneBlocks.SAVANNA_STONE_SLAB);
     public static final DeferredItem<BlockItem> SAVANNA_COBBLES = ITEMS.registerSimpleBlockItem(StoneBlocks.SAVANNA_COBBLES);
+    /** The dead leadwoods of the deadwood flats (docs/plans/deadwood-flats.md, step 2); a tree's own cubes have no item. */
+    public static final DeferredItem<BlockItem> LEADWOOD_DEAD_WOOD = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.DEAD_WOOD);
+    public static final DeferredItem<BlockItem> LEADWOOD_DEAD_STUMP = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.DEAD_STUMP);
+    public static final DeferredItem<BlockItem> LEADWOOD_BARK_CURLS = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.BARK_CURLS);
     public static final DeferredItem<BlockItem> ALGAE = ITEMS.registerSimpleBlockItem(SavannaBlocks.ALGAE);
     public static final DeferredItem<BlockItem> REEDS = ITEMS.registerSimpleBlockItem(SavannaBlocks.REEDS);
     /** Placed on water like a lily pad. */

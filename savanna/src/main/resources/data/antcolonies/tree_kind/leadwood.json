@@ -1,0 +1,19 @@
+{
+  "form": "leadwood",
+  "salt": 4,
+  "trunk": {
+    "radius": 0.5
+  },
+  "shapes": [
+    {
+      "name": "A"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:leadwood_limb",
+    "wood": "antcolonies:leadwood_limb",
+    "branch": "antcolonies:leadwood_limb",
+    "leaves": "antcolonies:leadwood_limb",
+    "seedling": "antcolonies:leadwood_limb"
+  }
+}

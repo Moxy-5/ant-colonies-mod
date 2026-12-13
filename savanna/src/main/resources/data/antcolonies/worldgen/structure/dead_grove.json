@@ -1,0 +1,7 @@
+{
+  "type": "antcolonies:dead_grove",
+  "biomes": "antcolonies:deadwood_flats",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

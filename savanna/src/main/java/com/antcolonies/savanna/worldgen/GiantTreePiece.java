@@ -123,6 +123,9 @@ public class GiantTreePiece extends StructurePiece {
      */
     public static TreePlacer.Placed litter(GiantTreeStructure.Pick pick, BlockPos foot, TreePlacer.Ground ground) {
         com.antcolonies.savanna.tree.TreeVoxels v;
+        if (pick.kind().equals(com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.KIND)) {
+            return com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.litter(pick.seed(), fallenYoung(pick), foot, ground);
+        }
         if (fallenYoung(pick)) {
             v = com.antcolonies.savanna.tree.Litter.fallenYoung(pick.seed());
         } else if (pick.stage() == com.antcolonies.savanna.tree.TreeStage.LIVING) {
@@ -218,6 +221,11 @@ public class GiantTreePiece extends StructurePiece {
             // a grown acacia's small dead sticks round it (2026-11-30 night)
             com.antcolonies.savanna.tree.GroundSticks.lay(level, pick.kind(), pick.age(), tree, foot, box, land,
                     TreePlacer.kind(pick.kind()).trunk().radius());
+        }
+        if (Drylands.intoFlats(level.getLevel().getChunkSource().randomState().sampler(), foot.getX(), foot.getZ()) > 0) {
+            // a dead tree of the deadwood flats: no eagle (nothing to hunt out there), no hole and no bees
+            com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());
+            return;
         }
         // One giant tree in four has a martial eagle (laid with the land, kept for good; 2026-11-29); a living one a nest
         // in its fork and a pair (2026-11-30). Only a big tree still standing (review R13-13; with BUGS 540 fixed new land

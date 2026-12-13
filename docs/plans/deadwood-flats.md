@@ -1,4 +1,4 @@
-# The deadwood flats (planned 2026-12-13; step 1, the land and its edge, built the same day)
+# The deadwood flats (planned 2026-12-13; step 1, the land and its edge, and step 2, the dead trees, built the same day)
 
 The user, 2026-12-13: "lets plan out adding the deadwood flats lookover neons notes and tell me how we should go about
 this". The second of Neon's four dryland biomes.
@@ -144,6 +144,56 @@ others are plain pan till step 3. No new player starts on the flats. Boulders li
 Film scene `tools/film/deadwood_flats_look.film` waits for the user's word. The offline picture of the edge:
 `references/drylands/flats_edge_map.png`.
 
+## Step 2, as built (2026-12-13, `claude/deadwood-flats-trees`; the user: "Yes, start step 2")
+
+**The shapes** (`tree/leadwood/LeadwoodShape`): Neon's page's three trees, its own builder run to a file by `node
+tools/leadwood_golden.js` and matched cube for cube on 14 trees (`LeadwoodShapeTest`). The game's own are grown from them by
+a tree's seed: mirrored, turned, 0.86 to 1.16 times the size, taller or shorter, a small lean and sway, and three boughs in
+ten snapped off somewhere along. Whole sentinels 5.3 to 10.8 blocks high, broken stags 3.3 to 6.8, fallen trunks 2 at most.
+Change a shape on the page first, then run the tool.
+
+**The blocks** (`registry/LeadwoodBlocks`): `leadwood_limb`, the trees' wood, in quarter-block cubes drawn by the acacias'
+limb model (`block/CubeWoodBlock` is what the two share); Neon's `leadwood_dead_wood` (a whole block to build with),
+`leadwood_dead_stump` and `leadwood_bark_curls`. The bark is drawn twice as fine as Neon's picture so it lies on small
+cubes as on the page.
+
+**They stand for good** (`Forest.Tree.stays`). In the tree book a leadwood is a dead tree whose clock stands still: no
+storm, rot or day changes it. The same for **any dead camel thorn whose foot is on the flats**: no rain, no rot out there.
+A fallen trunk of new land goes into no book at all: it is scenery.
+
+**Cutting one** (`tree/leadwood/LeadwoodChop`). The wood is read cube by cube from the ground up. Cut through the trunk
+anywhere under about three fifths of its height and the tree creaks, falls toward its heavier side and lies whole beside a
+broken stump, where it stays till it is taken. Cut off higher, only what hung there comes down. Known and left: a tree
+whose crown was sawn off first still lies down with its crown (the acacias do the same).
+
+**Termites:** leadwood is in none of their food lists, and is not in Minecraft's logs tag; dead camel thorn trunks are food
+as anywhere (32 pieces a block). On the flats the dead trees hold no eagle, no tree hole and no bees.
+
+**Where** (`worldgen/DeadGroves` which trees, `DeadGroveStructure` where; `structure_set/dead_groves.json`): a place about
+every 96 blocks. Near the line of an old river (Minecraft's own weirdness near zero, where our rivers no longer run) it is
+a grove of 3 to 7 strung along the bank; elsewhere, two times in three, a tree alone. First lying and broken trees from 12
+blocks inside the flats, whole ones from 26; none by a pan or on a mound's place, none within 90 blocks between two groves'
+middles. Each tree is the giant trees' own piece, so herds, bushes and boulders keep off it with no new code. Planned on the
+map seeds, 780 places in 7.2 km2 of flats: 149 groves (10 of them came to
+fewer than 3 trees for want of room) and 265 trees alone; 991 trees, 138 a km2: 750 leadwoods (308 whole, 210 lying, the
+rest broken) and 241 dead camel thorns (73 down). 119 of the 414 places lie within 14 blocks of an old river's line. The
+nearest two feet stand 6.4 blocks apart. Planning a place takes 29 ms (579 at most).
+
+**My picks, to say no to:** a thick piece of a leadwood drops one block of wood, a thin one sticks; leadwood wood burns 60
+seconds in a furnace, four times a common log (the real wood smoulders for days); fire does not take it; old stumps by three leadwoods in ten;
+a dead camel thorn in a little over a quarter of the places, at most two a grove.
+
+**To look:** `/antcolonies land flats 8`, then `/antcolonies land grove` (a grove in front of you), or
+`/antcolonies land leadwood sentinel|stag|trunk`; a seed after either gives the same one again.
+
+**Light to draw:** counted offline over 200 trees of each form, a whole leadwood draws about 510 faces (765 at most), a stag 180,
+a lying trunk 165; a grown acacia draws 7,000 to 9,500. A grove of seven costs less than half an acacia. Not measured in the running game: that needs a film.
+
+**Checked:** `LeadwoodShapeTest` (the page's 14 trees cube for cube; 1,200 grown ones sound, no twins; the faces);
+`DeadTreeTests` (2,000 days change neither a leadwood nor a dead camel thorn on the flats; the chop, the fall and the bough;
+ten groves with room for each tree); `deadGrovesStandAlongTheOldRivers`; the categories `trees`, `termitefood`, `worldgen`
+and the eagle nest tests: 120 of 121, the one left the eagles' old wall (BUGS 539). Film scene `tools/film/dead_trees_look.film` waits for the user's word.
+
 ## For the code (where each part goes)
 
 - `SavannaRegion.addLands`: one more cut of the dry savanna's slice by humidity, and its temperature edges 0.04 inside the
@@ -163,7 +213,7 @@ Film scene `tools/film/deadwood_flats_look.film` waits for the user's word. The 
 
 ## Unsure, said plainly
 
-- What a grove costs to draw: measured in step 2 before its count is fixed.
+- What a grove costs to draw: its faces counted in step 2 (above), the frame time not yet.
 - Whether the buff ground looks right in the game's light: seen in step 1.
 - About 40 mounds and 10 pans a flat are sums from their spacing, not counts.
 - Small pockets (2 to 3% of the flats' ground) are too small for the fade and will read as dusty clearings.

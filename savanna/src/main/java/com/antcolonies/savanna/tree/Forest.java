@@ -150,6 +150,7 @@ public class Forest extends SavedData {
             q.tree().lastDay = today(level);
             HeartRot.newLand(q.tree(), today(level));
             q.tree().holes = newLandHoles(q.tree());
+            q.tree().onFlats = level.getBiome(q.tree().foot).is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS);
             forest.add(q.tree());
             any = true;
         }
@@ -234,6 +235,12 @@ public class Forest extends SavedData {
         public int holes;
         /** The shape it stood in when it last searched for a place for a hole and found none (not saved: searched again after a restart). */
         TreePlacer.Placed holeSearched;
+        /**
+         * A dead tree on the deadwood flats ({@code docs/plans/deadwood-flats.md}, step 2): no rain and no rot out there, so
+         * it stands as it is, or lies as it is, till termites or an axe bring it down (the real flats: trees dead for
+         * centuries). Read once from the land its foot is on.
+         */
+        public boolean onFlats;
 
         public Tree(String kind, BlockPos foot, long seed, double age, TreeStage stage, double placedAge, long lastDay) {
             this.kind = kind;
@@ -258,6 +265,11 @@ public class Forest extends SavedData {
 
         public boolean dead() {
             return died != ALIVE;
+        }
+
+        /** Whether time changes nothing on this dead tree: a leadwood anywhere, any dead acacia on the deadwood flats. */
+        public boolean stays() {
+            return dead() && (treeKind().isLeadwood() || onFlats && !treeKind().isBaobab());
         }
 
         /** A fallen log: nothing more happens to it here (termites eating it come later). */
@@ -315,6 +327,9 @@ public class Forest extends SavedData {
             tag.putBoolean("woundShown", woundShown);
             tag.putInt("crumbled", crumbled);
             tag.putInt("holes", holes);
+            if (onFlats) {
+                tag.putBoolean("onFlats", true);
+            }
             return tag;
         }
 
@@ -342,6 +357,7 @@ public class Forest extends SavedData {
                 t.crumbled = tag.getInt("crumbled");
             }
             t.holes = tag.getInt("holes");
+            t.onFlats = tag.getBoolean("onFlats");
             return t;
         }
     }
@@ -592,8 +608,8 @@ public class Forest extends SavedData {
                     t.died = today - TreeLife.daysDeadIn(t.treeKind(), t.seed, TreeStage.FALLEN, TreeLife.dice(t.seed, -9).nextDouble());
                     setDirty();
                 }
-                // A log the rot killed crumbles soon; a sound one weathers away in the end (review R7-13).
-                if (t.placedAge >= 0 && (HeartRot.diedOfRot(t) || time(level) >= HeartRot.crumbleFrom(t))) {
+                // A log the rot killed crumbles soon; a sound one weathers away in the end (review R7-13), but for those that stay.
+                if (t.placedAge >= 0 && !t.stays() && (HeartRot.diedOfRot(t) || time(level) >= HeartRot.crumbleFrom(t))) {
                     crumble(level, t);
                 } else if (t.placedAge >= 0) {
                     lookForLog(level, t, daySecond);
@@ -626,8 +642,12 @@ public class Forest extends SavedData {
                 t.fell = true; // the storm brings it down
                 setDirty();
             }
-            if (cutLooks.remove(t.foot.asLong()) || t.lastDay < today || !t.upToDate() || t.dead() && t.died != DIED_UNKNOWN && changesNow(t, time(level))) {
+            boolean cut = cutLooks.remove(t.foot.asLong());
+            if (cut || t.lastDay < today || !t.upToDate() || t.dead() && t.died != DIED_UNKNOWN && changesNow(t, time(level))) {
                 update(level, t, today);
+                if (cut && t.treeKind().isLeadwood() && !t.fell && !cutLooks.contains(t.foot.asLong())) {
+                    com.antcolonies.savanna.tree.leadwood.LeadwoodChop.bringDownLoose(level, t.foot, t.placedShape()); // a bough cut off
+                }
             }
         }
     }
@@ -638,7 +658,9 @@ public class Forest extends SavedData {
      */
     public void brokenAt(BlockPos pos) {
         for (Tree t : near(pos, 8)) {
-            if (Math.abs(pos.getY() - t.foot.getY()) <= 1 && !t.settled()) {
+            // (a leadwood is all limbs: one cut off anywhere comes down, not only the trunk at its foot)
+            int up = t.treeKind().isLeadwood() ? 16 : 1;
+            if (pos.getY() - t.foot.getY() <= up && pos.getY() - t.foot.getY() >= -1 && !t.settled()) {
                 cutLooks.add(t.foot.asLong());
             }
         }
@@ -720,6 +742,9 @@ public class Forest extends SavedData {
 
     /** A dead tree's stage so many days after its death: one due to fall stands shed until it has come down (step 5c). */
     static TreeStage deadStageNow(Tree t, double daysDead) {
+        if (t.stays()) {
+            return t.fell ? TreeStage.FALLEN : t.stage;
+        }
         TreeStage stage = TreeLife.deadStage(t.treeKind(), t.seed, daysDead);
         if (t.fell) {
             return TreeStage.FALLEN; // once down it stays down
@@ -737,6 +762,9 @@ public class Forest extends SavedData {
         if (stage == TreeStage.FALLEN) {
             return 0;
         }
+        if (t.stays()) {
+            return t.step;
+        }
         return stage == TreeStage.SHED && TreeLife.deadStage(t.treeKind(), t.seed, daysDead) == TreeStage.FALLEN ? TreeLife.fullStep(stage)
                 : TreeLife.deadStep(t.treeKind(), t.seed, daysDead);
     }
@@ -746,7 +774,7 @@ public class Forest extends SavedData {
      * thunderstorm (my picks: about a minute of rain, 20 seconds of thunder).
      */
     private static boolean stormFells(ServerLevel level, Tree t) {
-        if (!level.isRaining() || !level.getBiome(t.foot).value().hasPrecipitation()
+        if (t.stays() || !level.isRaining() || !level.getBiome(t.foot).value().hasPrecipitation()
                 || TreeLife.deadStage(t.treeKind(), t.seed, time(level) - t.died) != TreeStage.FALLEN) {
             return false;
         }
@@ -1384,9 +1412,10 @@ public class Forest extends SavedData {
         return out;
     }
 
-    /** A trunk or log block of a giant tree (a pillar of today's trees, a new acacia's trunk block). */
+    /** A trunk or log block of a giant tree (a pillar of today's trees, a new acacia's trunk block, a leadwood's wood). */
     static boolean isLog(BlockState state) {
-        return state.getBlock() instanceof RotatedPillarBlock || state.getBlock() instanceof AcaciaTrunkBlock;
+        return state.getBlock() instanceof RotatedPillarBlock || state.getBlock() instanceof AcaciaTrunkBlock
+                || state.getBlock() instanceof com.antcolonies.savanna.block.LeadwoodLimbBlock;
     }
 
     /** How hard a breaking limb hits what is under it (step 5b, my pick: 3 hearts; an insect dies). */
@@ -1487,6 +1516,9 @@ public class Forest extends SavedData {
      * (real termite-hollowed snags topple).
      */
     private static boolean cutThrough(ServerLevel level, Tree t, TreePlacer.Placed now) {
+        if (t.treeKind().isLeadwood()) {
+            return t.placedStage != TreeStage.FALLEN && com.antcolonies.savanna.tree.leadwood.LeadwoodChop.through(level, t.foot, now, t.seed);
+        }
         int foot = 0, there = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < now.size(); i++) {
