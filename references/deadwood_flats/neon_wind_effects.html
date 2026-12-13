@@ -1,0 +1,2624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drylands Wind Effects Studio v2 — Physical Dust Devil, Dust Drifts &amp; Bramble-Grass Tumbleweed</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    canvas { display: block; image-rendering: pixelated; }
+    .pixel-art { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .tab-btn[data-active="true"], .chip-btn[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- Top Header & Mode Bar -->
+  <header class="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] shrink-0"></div>
+      <div class="min-w-0">
+        <div class="font-semibold text-sm leading-tight truncate">Drylands Wind Effects Studio <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] ml-1">v2 Physical Upgrade</span></div>
+        <div class="text-xs text-[var(--muted-foreground)] truncate">Heavy Physical Dust Devil &bull; Wind-Blown Dust Drifts &bull; Bramble &amp; Dry-Grass Tumbleweeds</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+      <button id="tab-diorama" class="tab-btn text-xs px-2.5 py-1 rounded border border-[var(--border)] font-medium transition" data-active="true">1. Live Flats Diorama</button>
+      <button id="tab-tumbleweed" class="tab-btn text-xs px-2.5 py-1 rounded border border-[var(--border)] font-medium transition" data-active="false">2. Tumbleweed v2 &amp; Unbundle</button>
+      <button id="tab-sprites" class="tab-btn text-xs px-2.5 py-1 rounded border border-[var(--border)] font-medium transition" data-active="false">3. Sprites &amp; Loot Spec</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- 3D Viewport Column (Tabs 1 & 2) -->
+    <div id="viewport-wrap" class="relative flex-1 min-h-[300px] min-w-0 overflow-hidden bg-[#1a1815]">
+      <canvas id="glcanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+      <!-- First-Person Dust Devil Screen Buildup Overlay -->
+      <canvas id="hud-overlay" class="pointer-events-none absolute inset-0 w-full h-full"></canvas>
+
+      <!-- Top-Left Live HUD Overlay -->
+      <div class="pointer-events-none absolute top-2.5 left-2.5 flex flex-col gap-1.5 max-w-[340px]">
+        <div id="hud-banner" class="bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1.5 text-xs shadow-sm">
+          <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+            <span id="hud-mode-title">Deadwood Flats — Live Wind Sandbox</span>
+          </div>
+          <div id="hud-hint" class="text-[var(--muted-foreground)] mt-0.5 leading-snug">
+            <b>Click a rolling tumbleweed</b> to unbundle it! &bull; <b>Shift+Click ground</b> to steer the Dust Devil! &bull; Drag to orbit, right-drag to pan, scroll to zoom.
+          </div>
+        </div>
+
+        <div id="hud-telemetry" class="bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1.5 text-xs flex flex-wrap gap-x-3 gap-y-1 font-mono tabular-nums">
+          <span>Wind: <b id="stat-wind" class="text-[var(--foreground)]">GUST 78%</b></span>
+          <span>Devil: <b id="stat-devil" class="text-[var(--foreground)]">FULL 100%</b></span>
+          <span>Swaying: <b id="stat-sway" class="text-[var(--foreground)]">0</b></span>
+          <span>Dust: <b id="stat-parts" class="text-[var(--foreground)]">0</b></span>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 bg-[var(--card)]/95 border border-[var(--primary)] text-[var(--foreground)] px-3 py-1.5 rounded-full text-xs font-medium shadow-lg opacity-0 transition-opacity duration-200 whitespace-nowrap"></div>
+
+      <!-- Bottom Camera Bar -->
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div id="cam-bar" class="pointer-events-auto flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1">
+          <button data-cam="overview" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]" data-active="true">Overview</button>
+          <button data-cam="devil" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Dust Devil Close</button>
+          <button data-cam="eye" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Walk Eye-Level</button>
+          <button data-cam="rim" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Rim Tree &amp; Grass</button>
+        </div>
+
+        <div id="tw-cam-bar" class="hidden pointer-events-auto flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1">
+          <button data-twcam="iso" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]" data-active="true">3/4 Close-Up</button>
+          <button data-twcam="side" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Side (w/ Steve)</button>
+          <button data-twcam="top" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Top-Down Open</button>
+          <button data-twcam="low" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Ground Level</button>
+        </div>
+
+        <div class="pointer-events-auto flex items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1">
+          <button id="btn-pause" class="text-xs px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">Pause</button>
+          <button id="btn-slowmo" class="chip-btn text-xs px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)]" data-active="false">0.35x Slow-Mo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Sprites & Loot Spec View -->
+    <div id="sprites-panel" class="hidden flex-1 min-h-0 overflow-y-auto p-4 bg-[var(--background)]">
+      <div class="max-w-5xl mx-auto space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold">Custom 16&times;16 Pixel-Art Particle &amp; Vortex Textures</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Dense layered earth-dust clouds, curved wind bands, 3D vortex sheath texture, dry grass chaff, and loot sprites.</p>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-[var(--muted-foreground)]">Preview Tint:</span>
+              <button data-stint="flats" class="chip-btn text-xs px-2 py-1 rounded border border-[var(--border)]" data-active="true">Deadwood Buff</button>
+              <button data-stint="red" class="chip-btn text-xs px-2 py-1 rounded border border-[var(--border)]">Red Thornveld</button>
+              <button data-stint="plains" class="chip-btn text-xs px-2 py-1 rounded border border-[var(--border)]">Golden Plains</button>
+            </div>
+          </div>
+          <div id="sprite-gallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-2.5">
+            <h3 class="text-sm font-semibold">Tumbleweed v2 Right-Click Unbundle Loot Table</h3>
+            <p class="text-xs text-[var(--muted-foreground)]"><code>data/antcolonies/loot_table/entities/tumbleweed.json</code> — Peeking feathers, dry grass, and amber pods telegraph the snagged loot inside!</p>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between py-1 border-b border-[var(--border)]"><span class="font-medium">Guaranteed Base</span><span class="font-mono text-[var(--muted-foreground)]">2&ndash;4&times; minecraft:stick + dry_grass</span></div>
+              <div class="flex justify-between py-1 border-b border-[var(--border)]"><span class="font-medium">Common Snags (55%)</span><span class="text-right text-[var(--muted-foreground)]">baobab_fibre, feather, bone, string, flint</span></div>
+              <div class="flex justify-between py-1 border-b border-[var(--border)]"><span class="font-medium">Drylands Seeds (35%)</span><span class="text-right text-[var(--muted-foreground)]">impala_lily_seed, camel_thorn_pods, tsamma_melon_seeds, devils_claw_pod, sun_daisy_seeds, lions_ear_seeds</span></div>
+              <div class="flex justify-between py-1"><span class="font-medium">Rare Windfall (10%)</span><span class="text-right text-[var(--muted-foreground)]">gold_nugget (1&ndash;3), raw_copper, honeycomb, rare dryland seedling</span></div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-2.5">
+            <h3 class="text-sm font-semibold">First-Person Screen Dust Overlay (<code>dust_devil_overlay.png</code>)</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Pixel-art HUD vignette (like vanilla powdered snow, warm buff/terracotta tinted) that creeps inward over ~3.5 s while inside a Dust Devil and clears smoothly over ~2.5 s once you step out.</p>
+            <div class="flex items-center gap-3">
+              <canvas id="overlay-preview-cv" width="128" height="128" class="pixel-art rounded border border-[var(--border)] bg-[#25211c] shrink-0"></canvas>
+              <div class="space-y-1 text-xs text-[var(--muted-foreground)] leading-snug">
+                <div><b class="text-[var(--foreground)]">Layer A:</b> 256&times;256 pixel-art ragged grit vignette creeping inward from all 4 screen borders.</div>
+                <div><b class="text-[var(--foreground)]">Layer B:</b> Warm sunlit dust haze wash (max ~35% opacity so the center stays navigable).</div>
+                <div><b class="text-[var(--foreground)]">Layer C:</b> Fast screen-edge whipping dust streaks &amp; swirling grit specks above 18% exposure.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-2.5">
+            <h3 class="text-sm font-semibold">v2 Visual Architecture Upgrades</h3>
+            <div class="space-y-1.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <div><b class="text-[var(--foreground)]">Physical Dust Devil Core:</b> 6-tier counter-spinning translucent octagonal voxel sheath (sunlit on one side, warm earth shadow on the other!) wrapped in a heavy boiling base dust collar + 2.8&times; denser multi-toned swirling dust clouds &amp; grit chunks. Reads as real, solid churning earth even from 60 blocks away!</div>
+              <div><b class="text-[var(--foreground)]">Bramble &amp; Golden Dry-Grass Tumbleweed:</b> Dark weathered driftwood skeleton + bleached outer thorns + woven honey-gold savanna dry grass tufts &amp; pale feathery seed plumes + tiny peeking eagle feather &amp; amber seed pod clues! Zero flat cardboard look — opens into a cozy splayed twig-and-grass nest on right-click.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Control Sidebar (Tabs 1 & 2) -->
+    <aside id="sidebar" class="w-full lg:w-[305px] shrink-0 border-t lg:border-t-0 lg:border-l border-[var(--border)] bg-[var(--card)] overflow-y-auto p-3 space-y-3 text-xs">
+
+      <!-- Diorama Controls -->
+      <div id="ctrl-diorama" class="space-y-3">
+        <!-- Biome Palette -->
+        <div class="space-y-1.5">
+          <div class="font-semibold text-[var(--foreground)]">Biome Palette &amp; Context</div>
+          <div class="grid grid-cols-3 gap-1">
+            <button data-biome="flats" class="chip-btn px-2 py-1.5 rounded border border-[var(--border)] text-center font-medium" data-active="true">Deadwood Flats</button>
+            <button data-biome="red" class="chip-btn px-2 py-1.5 rounded border border-[var(--border)] text-center font-medium">Red Thornveld</button>
+            <button data-biome="plains" class="chip-btn px-2 py-1.5 rounded border border-[var(--border)] text-center font-medium">Golden Plains</button>
+          </div>
+        </div>
+
+        <!-- Dust Devil Controls -->
+        <div class="border-t border-[var(--border)] pt-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[var(--foreground)]">1. Physical Dust Devil</span>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chk-devil" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span class="text-[var(--muted-foreground)]">Active</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-devil-rim" class="px-2 py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90">Sweep Tree &amp; Grass</button>
+            <button id="btn-devil-tw" class="px-2 py-1.5 rounded border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">Catch Tumbleweed!</button>
+            <button id="btn-devil-dead" class="px-2 py-1.5 rounded border border-[var(--border)] hover:bg-[var(--secondary)]">Brush Deadwood</button>
+            <button id="btn-devil-respawn" class="px-2 py-1.5 rounded border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">Spawn New Build-Up</button>
+          </div>
+
+          <!-- First-Person Walk-Into-Dust-Devil Screen Buildup Controls -->
+          <div class="rounded-md border border-[var(--border)] bg-[var(--background)]/70 p-2 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-[var(--foreground)]">Screen Dust Buildup FX</span>
+              <span id="val-exposure" class="font-mono text-[var(--foreground)]">0%</span>
+            </div>
+            <button id="btn-step-inside" class="w-full py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">Walk Into Dust Devil (1st-Person FX)</button>
+            <label class="block space-y-0.5">
+              <div class="flex justify-between text-[var(--muted-foreground)]"><span>Manual Exposure Preview</span><span class="font-mono">0&ndash;100%</span></div>
+              <input id="sl-exposure" type="range" min="0" max="1" step="0.01" value="0" class="w-full accent-[var(--primary)]" />
+            </label>
+          </div>
+
+          <label class="block space-y-1">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Dust Mass &amp; Thickness</span><span id="val-dmass" class="font-mono text-[var(--foreground)]">1.25x</span></div>
+            <input id="sl-dmass" type="range" min="0.5" max="1.8" step="0.05" value="1.25" class="w-full accent-[var(--primary)]" />
+          </label>
+          <label class="block space-y-1">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Funnel Height</span><span id="val-dheight" class="font-mono text-[var(--foreground)]">8.4 b</span></div>
+            <input id="sl-dheight" type="range" min="5.0" max="10.5" step="0.1" value="8.4" class="w-full accent-[var(--primary)]" />
+          </label>
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+            <input id="chk-core" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>3D Spinning Volumetric Dust Core</span>
+          </label>
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+            <input id="chk-sway" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>Wake &amp; sway nearby grass, lilies &amp; tree leaves</span>
+          </label>
+        </div>
+
+        <!-- Wind-Blown Dust Drifts -->
+        <div class="border-t border-[var(--border)] pt-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[var(--foreground)]">2. Wind-Blown Dust Drifts</span>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chk-drifts" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span class="text-[var(--muted-foreground)]">Active</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1">
+            <button data-gust="auto" class="chip-btn px-1.5 py-1 rounded border border-[var(--border)]" data-active="true">Auto Gusts</button>
+            <button data-gust="calm" class="chip-btn px-1.5 py-1 rounded border border-[var(--border)]">Calm Lull</button>
+            <button data-gust="strong" class="chip-btn px-1.5 py-1 rounded border border-[var(--border)]">Strong Gust</button>
+          </div>
+
+          <label class="block space-y-1">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Wind Direction</span><span id="val-wdir" class="font-mono text-[var(--foreground)]">ENE (25&deg;)</span></div>
+            <input id="sl-wdir" type="range" min="0" max="360" step="5" value="25" class="w-full accent-[var(--primary)]" />
+          </label>
+          <label class="block space-y-1">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Drift Density</span><span id="val-ddens" class="font-mono text-[var(--foreground)]">1.00x</span></div>
+            <input id="sl-ddens" type="range" min="0.3" max="2.0" step="0.1" value="1.0" class="w-full accent-[var(--primary)]" />
+          </label>
+        </div>
+
+        <!-- Tumbleweeds in Diorama -->
+        <div class="border-t border-[var(--border)] pt-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[var(--foreground)]">3. Bramble-Grass Tumbleweeds</span>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="chk-tw" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span class="text-[var(--muted-foreground)]">Active</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-tw-spawn" class="px-2 py-1.5 rounded border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">+ Spawn Tumbleweed</button>
+            <button id="btn-tw-unbundle" class="px-2 py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90">Right-Click Unbundle</button>
+          </div>
+          <p class="text-[var(--muted-foreground)] leading-snug">Click any rolling tumbleweed in 3D to unbundle it! Switch to <b>Tab 2</b> to inspect the redesigned 3D bramble + golden dry-grass tangle up close.</p>
+        </div>
+      </div>
+
+      <!-- Tumbleweed Rig Inspector Controls (Tab 2) -->
+      <div id="ctrl-tumbleweed" class="hidden space-y-3">
+        <div class="space-y-1.5">
+          <div class="font-semibold text-[var(--foreground)]">Tumbleweed v2 Style Preset</div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button data-twlook="bramble_gold" class="chip-btn px-2.5 py-1.5 rounded border border-[var(--border)] text-left font-medium" data-active="true">
+              <div>Option A: Savanna Bramble &amp; Gold Grass <span class="opacity-75">(My Pick)</span></div>
+              <div class="text-[11px] opacity-80 font-normal">Dark thorn wood + bleached tips + golden dry grass + peeking feather &amp; pods</div>
+            </button>
+            <button data-twlook="bleached_silver" class="chip-btn px-2.5 py-1.5 rounded border border-[var(--border)] text-left font-medium">
+              <div>Option B: Bleached Flats &amp; Bushman Grass</div>
+              <div class="text-[11px] opacity-80 font-normal">Sun-silvered deadwood scrub + pale feathery silver grass plumes</div>
+            </button>
+            <button data-twlook="thornveld_copper" class="chip-btn px-2.5 py-1.5 rounded border border-[var(--border)] text-left font-medium">
+              <div>Option C: Red Thornveld Copper Tangle</div>
+              <div class="text-[11px] opacity-80 font-normal">Deep acacia bark + clinging copper Mopane leaves &amp; straw wisps</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="border-t border-[var(--border)] pt-2.5 space-y-2">
+          <div class="font-semibold text-[var(--foreground)]">GeckoLib Animation Clips</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-twclip="unbundle" class="chip-btn px-2 py-1.5 rounded border border-[var(--border)] font-medium" data-active="true">unbundle (20t)</button>
+            <button data-twclip="roll" class="chip-btn px-2 py-1.5 rounded border border-[var(--border)] font-medium">roll + bounce</button>
+            <button data-twclip="shudder" class="chip-btn px-2 py-1.5 rounded border border-[var(--border)] font-medium">snag_shudder</button>
+            <button data-twclip="rest" class="chip-btn px-2 py-1.5 rounded border border-[var(--border)] font-medium">rest pose</button>
+          </div>
+
+          <button id="btn-replay-unbundle" class="w-full py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">Replay Right-Click Unbundle</button>
+
+          <label class="block space-y-1 pt-1">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Timeline Scrub</span><span id="val-twtime" class="font-mono text-[var(--foreground)]">tick 0 / 20</span></div>
+            <input id="sl-twtime" type="range" min="0" max="1" step="0.005" value="0" class="w-full accent-[var(--primary)]" />
+          </label>
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+            <input id="chk-tw-loop" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>Auto-play &amp; loop clip</span>
+          </label>
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+            <input id="chk-tw-steve" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>Show Steve (1.80 b) for scale</span>
+          </label>
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+            <input id="chk-tw-snags" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>Show peeking snagged clues (feather / pods)</span>
+          </label>
+        </div>
+
+        <div class="border-t border-[var(--border)] pt-2.5 space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">What Improved in v2</div>
+          <div class="text-[var(--muted-foreground)] leading-snug space-y-1">
+            <div>&bull; <b>True rounded 3D silhouette (~0.94 b):</b> Angled &plusmn;22.5&deg;/&plusmn;45&deg; woven wood ribs + lush radial golden dry-grass sprays (no flat cardboard sides!).</div>
+            <div>&bull; <b>High contrast against hardpan:</b> Rich dark driftwood inner thorns + golden dry grass + sun-bleached tips pop immediately across open flats.</div>
+            <div>&bull; <b>Juicier 20-tick nest unbundle:</b> Staggered spring-open bloom revealing a warm golden-grass nest cradle + 3D rising sticks, seeds &amp; gold glint!</div>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================================
+  // 1. DETERMINISTIC PRNG & MATH HELPERS
+  // ============================================================================
+  function mulberry32(a) {
+    return function() {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  const hexRgb = (h) => [((h >> 16) & 255), ((h >> 8) & 255), (h & 255)];
+
+  function mat4Identity() { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; }
+  function mat4Perspective(fovRad, aspect, near, far) {
+    const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+    const m = new Float32Array(16);
+    m[0] = f / aspect; m[5] = f; m[10] = (far + near) * nf; m[11] = -1; m[14] = 2 * far * near * nf;
+    return m;
+  }
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let len = Math.hypot(zx, zy, zz) || 1; zx /= len; zy /= len; zz /= len;
+    let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+    len = Math.hypot(xx, xy, xz) || 1; xx /= len; xy /= len; xz /= len;
+    let yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    const m = new Float32Array(16);
+    m[0] = xx; m[1] = yx; m[2] = zx; m[3] = 0;
+    m[4] = xy; m[5] = yy; m[6] = zy; m[7] = 0;
+    m[8] = xz; m[9] = yz; m[10] = zz; m[11] = 0;
+    m[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+    m[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+    m[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+    m[15] = 1;
+    return m;
+  }
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++)
+      for (let r = 0; r < 4; r++)
+        o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    return o;
+  }
+  function mat4Translate(tx, ty, tz) { const m = mat4Identity(); m[12] = tx; m[13] = ty; m[14] = tz; return m; }
+  function mat4Scale(sx, sy, sz) { const m = mat4Identity(); m[0] = sx; m[5] = sy; m[10] = sz; return m; }
+  function mat4RotX(a) { const c = Math.cos(a), s = Math.sin(a), m = mat4Identity(); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; }
+  function mat4RotY(a) { const c = Math.cos(a), s = Math.sin(a), m = mat4Identity(); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; }
+  function mat4RotZ(a) { const c = Math.cos(a), s = Math.sin(a), m = mat4Identity(); m[0] = c; m[1] = s; m[4] = -s; m[5] = c; return m; }
+  function mat4Invert(m) {
+    const inv = new Float32Array(16);
+    inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+    inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+    inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+    inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+    inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+    inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+    inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+    inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+    inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+    inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+    inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+    inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+    inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+    inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+    inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+    inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+    let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+    if (!det) return mat4Identity();
+    det = 1 / det;
+    for (let i = 0; i < 16; i++) inv[i] *= det;
+    return inv;
+  }
+
+  // Transform a point / normal by a mat4
+  function xformPt(m, p) {
+    return [
+      m[0]*p[0] + m[4]*p[1] + m[8]*p[2] + m[12],
+      m[1]*p[0] + m[5]*p[1] + m[9]*p[2] + m[13],
+      m[2]*p[0] + m[6]*p[1] + m[10]*p[2] + m[14]
+    ];
+  }
+  function xformNorm(m, n) {
+    const x = m[0]*n[0] + m[4]*n[1] + m[8]*n[2];
+    const y = m[1]*n[0] + m[5]*n[1] + m[9]*n[2];
+    const z = m[2]*n[0] + m[6]*n[1] + m[10]*n[2];
+    const l = Math.hypot(x, y, z) || 1;
+    return [x/l, y/l, z/l];
+  }
+
+  // ============================================================================
+  // 2. BIOME PALETTES & PROCEDURAL 16x16 MINECRAFT PIXEL-ART TEXTURE ATLASES
+  // ============================================================================
+  const BIOMES = {
+    flats: {
+      name: 'Deadwood Flats',
+      skyFog: [0.94, 0.88, 0.76],
+      groundA: 0xC6A77A, groundB: 0xBE9F73, dust: 0xB8915E, pan: 0xDCCBA9,
+      devilCore: [0.80, 0.66, 0.47], devilSkirt: [0.64, 0.48, 0.31], devilCrown: [0.92, 0.84, 0.70],
+      devilSheath: [0.78, 0.64, 0.46],
+      driftTint: [0.86, 0.76, 0.60],
+      leafMain: 0x4E6435, leafHi: 0x677D44, trunkBark: 0xD8D1C5
+    },
+    red: {
+      name: 'Red-Earth Thornveld',
+      skyFog: [0.93, 0.85, 0.75],
+      groundA: 0xA04E31, groundB: 0x91442A, dust: 0xB8613E, pan: 0xC46E49,
+      devilCore: [0.74, 0.39, 0.24], devilSkirt: [0.56, 0.26, 0.15], devilCrown: [0.88, 0.59, 0.42],
+      devilSheath: [0.73, 0.38, 0.24],
+      driftTint: [0.81, 0.46, 0.30],
+      leafMain: 0xB5682E, leafHi: 0xCE8439, trunkBark: 0x60544B
+    },
+    plains: {
+      name: 'Golden Grass Plains',
+      skyFog: [0.93, 0.88, 0.74],
+      groundA: 0xB98B42, groundB: 0xA5713B, dust: 0xC49E5A, pan: 0xCDB88F,
+      devilCore: [0.79, 0.64, 0.38], devilSkirt: [0.64, 0.49, 0.27], devilCrown: [0.91, 0.81, 0.59],
+      devilSheath: [0.78, 0.63, 0.38],
+      driftTint: [0.86, 0.74, 0.49],
+      leafMain: 0x4E6435, leafHi: 0x677D44, trunkBark: 0xD8D1C5
+    }
+  };
+
+  const ATLAS_TILES = 8, TILE_PX = 16, ATLAS_SZ = ATLAS_TILES * TILE_PX;
+
+  function makeTileCanvas() {
+    const c = document.createElement('canvas'); c.width = TILE_PX; c.height = TILE_PX;
+    return [c, c.getContext('2d')];
+  }
+  function px(ctx, x, y, r, g, b, a = 255) {
+    ctx.fillStyle = `rgba(${clamp(Math.round(r),0,255)},${clamp(Math.round(g),0,255)},${clamp(Math.round(b),0,255)},${(a/255).toFixed(3)})`;
+    ctx.fillRect(x, y, 1, 1);
+  }
+
+  function genNoiseTile(baseHex, variance, seed, opts = {}) {
+    const [c, ctx] = makeTileCanvas();
+    const [br, bg, bb] = hexRgb(baseHex);
+    const rng = mulberry32(seed);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        let d = (rng() - 0.5) * variance * 2;
+        if (opts.stripes) d += Math.sin(x * 1.1 + y * 0.15) * 9;
+        if (opts.cracks) {
+          const cr = Math.abs((x * 3 + y * 5) % 16 - 8) < 1 && ((x + y) % 3 !== 0);
+          const cr2 = Math.abs((x * 5 - y * 3 + 32) % 16 - 4) < 1 && (y > 3 && y < 13);
+          if (cr || cr2) d -= 26;
+        }
+        if (opts.stone) {
+          d = Math.sin(x * 0.7 + Math.floor(y / 2) * 1.9) * 10 + (rng() - 0.5) * 14;
+          if ((y % 4 === 0) && (x + y * 3) % 7 === 0) d -= 16;
+        }
+        if (opts.tracks && ((x >= 5 && x <= 7 && y >= 5 && y <= 8) || (x >= 9 && x <= 11 && y >= 8 && y <= 11))) d -= 34;
+        if (opts.pebbles && rng() < 0.12) d += (rng() < 0.5 ? 24 : -22);
+        px(ctx, x, y, br + d, bg + d * 0.92, bb + d * 0.85, 255);
+      }
+    }
+    return c;
+  }
+
+  function genGrassTile(seed, clipped = false) {
+    const [c, ctx] = makeTileCanvas();
+    const rng = mulberry32(seed);
+    const blades = clipped ? 6 : 8;
+    for (let i = 0; i < blades; i++) {
+      const bx = 2 + Math.floor((i + 0.5) * (12 / blades) + (rng() - 0.5) * 1.2);
+      const h = clipped ? (4 + Math.floor(rng() * 4)) : (8 + Math.floor(rng() * 7));
+      const lean = (rng() - 0.5) * 2.2;
+      for (let y = 0; y < h; y++) {
+        const t = y / Math.max(1, h - 1);
+        const gx = clamp(Math.round(bx + lean * t * t), 0, 15);
+        const gy = 15 - y;
+        const r = lerp(138, 224, t) + (rng() - 0.5) * 14;
+        const g = lerp(102, 184, t) + (rng() - 0.5) * 12;
+        const b = lerp(46, 98, t) + (rng() - 0.5) * 10;
+        px(ctx, gx, gy, r, g, b, 255);
+        if (!clipped && y < 3 && gx + 1 < 16) px(ctx, gx + 1, gy, r - 12, g - 10, b - 6, 255);
+      }
+    }
+    return c;
+  }
+
+  function genLeafTile(baseHex, hiHex, seed) {
+    const [c, ctx] = makeTileCanvas();
+    const [br, bg, bb] = hexRgb(baseHex), [hr, hg, hb] = hexRgb(hiHex);
+    const rng = mulberry32(seed);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        if (rng() < 0.16 && ((x + y) % 2 === 0)) continue;
+        const hi = rng() < 0.36;
+        const n = (rng() - 0.5) * 18;
+        px(ctx, x, y, (hi ? hr : br) + n, (hi ? hg : bg) + n, (hi ? hb : bb) + n, 255);
+      }
+    }
+    return c;
+  }
+
+  // v2 Lush Bramble + Woven Golden Dry-Grass Tumbleweed Spray Texture!
+  // Rich dark woody thorn stems + bleached outer tips + warm golden grass wisps & pale feathery seed plumes!
+  function genTumbleweedSprayTile(lookKey = 'bramble_gold') {
+    const [c, ctx] = makeTileCanvas();
+    const rng = mulberry32(lookKey === 'bramble_gold' ? 3031 : lookKey === 'bleached_silver' ? 4041 : 5051);
+    const woodDark = lookKey === 'bleached_silver' ? [118, 108, 95] : lookKey === 'thornveld_copper' ? [82, 58, 42] : [94, 72, 50];
+    const woodMid  = lookKey === 'bleached_silver' ? [168, 158, 142] : lookKey === 'thornveld_copper' ? [126, 92, 66] : [138, 112, 82];
+    const woodTip  = lookKey === 'bleached_silver' ? [216, 208, 192] : lookKey === 'thornveld_copper' ? [178, 142, 102] : [196, 178, 144];
+    const grassLo  = lookKey === 'bleached_silver' ? [184, 174, 146] : lookKey === 'thornveld_copper' ? [184, 96, 44] : [188, 142, 62];
+    const grassHi  = lookKey === 'bleached_silver' ? [232, 224, 198] : lookKey === 'thornveld_copper' ? [222, 144, 62] : [236, 198, 108];
+
+    const strokeCurve = (x0, y0, x1, y1, bow, colA, colB, addThorns = true) => {
+      const steps = 22;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const arch = Math.sin(t * Math.PI) * bow;
+        const x = Math.round(lerp(x0, x1, t) + arch);
+        const y = Math.round(lerp(y0, y1, t) - arch * 0.45);
+        if (x < 0 || x > 15 || y < 0 || y > 15) continue;
+        if (Math.hypot(x - 7.5, y - 7.5) > 7.7) continue;
+        const cMix = [lerp(colA[0], colB[0], t), lerp(colA[1], colB[1], t), lerp(colA[2], colB[2], t)];
+        const n = (rng() - 0.5) * 18;
+        px(ctx, x, y, cMix[0] + n, cMix[1] + n, cMix[2] + n, 255);
+        if (addThorns && i % 5 === 2 && rng() < 0.7) {
+          const tx = clamp(x + (rng() < 0.5 ? 1 : -1), 1, 14);
+          const ty = clamp(y + (rng() < 0.5 ? 1 : -1), 1, 14);
+          px(ctx, tx, ty, woodTip[0], woodTip[1], woodTip[2], 255);
+        }
+      }
+    };
+
+    // Interlacing crooked woody thorn branches (gives strong dark/mid contrast!)
+    strokeCurve(1, 12, 14, 3, 2.2, woodDark, woodTip, true);
+    strokeCurve(2, 3, 14, 13, -2.0, woodDark, woodMid, true);
+    strokeCurve(1, 7, 15, 8, 2.6, woodMid, woodTip, true);
+    strokeCurve(6, 1, 9, 15, -2.2, woodDark, woodMid, true);
+    strokeCurve(3, 14, 12, 2, -1.8, woodMid, woodTip, false);
+
+    // Woven golden dry-grass / copper-leaf plumes & feathery pale seed heads!
+    strokeCurve(2, 13, 8, 2, 1.8, grassLo, grassHi, false);
+    strokeCurve(13, 12, 7, 1, -1.9, grassLo, grassHi, false);
+    strokeCurve(1, 9, 12, 4, 1.4, grassLo, grassHi, false);
+    strokeCurve(4, 14, 14, 9, -1.5, grassLo, grassHi, false);
+
+    // Feathery seed tufts / clinging dry leaf clusters
+    for (const [sx, sy] of [[4,3],[12,4],[13,10],[3,11],[8,2],[11,13]]) {
+      px(ctx, sx, sy, grassHi[0], grassHi[1], grassHi[2], 255);
+      if (rng() < 0.65) px(ctx, clamp(sx+1,0,15), clamp(sy-1,0,15), grassHi[0]+10, grassHi[1]+8, grassHi[2]+6, 255);
+    }
+
+    // Keep organic airy peek-through gaps so it stays light & prickly, not a solid block!
+    for (const [hx, hy] of [[6,6],[9,6],[6,9],[10,8],[8,11],[5,5]]) {
+      if (rng() < 0.78) ctx.clearRect(hx, hy, 1, 1);
+    }
+    return c;
+  }
+
+  // Swirling 16x16 Dust Sheath Texture for the 3D Volumetric Dust Devil Core!
+  function genVortexSheathTile() {
+    const [c, ctx] = makeTileCanvas();
+    const rng = mulberry32(8842);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        // Diagonal swirling wind streaks wrapping seamlessly horizontally (x wraps 0..15)
+        const s1 = Math.sin(((x + y * 1.15) / 16) * Math.PI * 4);
+        const s2 = Math.cos(((x * 2 - y * 0.7) / 16) * Math.PI * 2);
+        const band = 0.55 + 0.30 * s1 + 0.15 * s2 + (rng() - 0.5) * 0.22;
+        const vertFade = Math.sin(((y + 0.5) / 16) * Math.PI);
+        const a = clamp((band * 0.72 + 0.18) * (0.45 + 0.55 * vertFade) * 235, 0, 235);
+        const lum = clamp(216 + s1 * 24 + (rng() - 0.5) * 22, 168, 255);
+        if (a > 36) px(ctx, x, y, lum, lum * 0.97, lum * 0.93, a);
+      }
+    }
+    return c;
+  }
+
+  function genLilyTile() {
+    const [c, ctx] = makeTileCanvas();
+    for (let y = 7; y < 16; y++) { px(ctx, 7, y, 168, 158, 145, 255); px(ctx, 8, y, 144, 135, 124, 255); }
+    for (const [lx, ly] of [[5,9],[6,8],[9,8],[10,9],[4,10],[11,10],[6,6],[9,6]]) px(ctx, lx, ly, 88, 112, 64, 255);
+    for (const [bx, by] of [[5, 4], [10, 5], [7, 3]]) {
+      px(ctx, bx, by, 248, 244, 240, 255);
+      for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) px(ctx, bx+dx, by+dy, 218, 42, 86, 255);
+    }
+    return c;
+  }
+
+  function genLootIconTile() {
+    const [c, ctx] = makeTileCanvas();
+    for (let y = 3; y < 13; y++) {
+      for (let x = 3; x < 13; x++) {
+        const d = Math.hypot(x - 7.5, y - 7.5);
+        if (d < 4.1) {
+          const hi = d < 2.0;
+          px(ctx, x, y, hi ? 255 : 232, hi ? 240 : 176, hi ? 140 : 54, 255);
+        }
+      }
+    }
+    return c;
+  }
+
+  function genFeatherTile() {
+    const [c, ctx] = makeTileCanvas();
+    for (let i = 2; i < 14; i++) {
+      px(ctx, i, 15 - i, 248, 244, 232, 255);
+      px(ctx, clamp(i-1,0,15), 15 - i, 224, 214, 194, 255);
+      if (i > 4 && i < 12) px(ctx, i, 14 - i, 148, 118, 86, 255);
+    }
+    return c;
+  }
+
+  // Particle Sprite Atlas (4x4 grid of 16x16 -> 64x64)
+  const PARTICLE_SPRITES_META = [
+    { idx: 0,  name: 'dust_puff_0',   tintable: true,  desc: 'Heavy billowing earth puff' },
+    { idx: 1,  name: 'dust_puff_1',   tintable: true,  desc: 'Dense base scour pillow' },
+    { idx: 2,  name: 'dust_puff_2',   tintable: true,  desc: 'Billowing crown plume' },
+    { idx: 3,  name: 'dust_grit_3',   tintable: true,  desc: 'Speckled airborne silt/grit' },
+    { idx: 4,  name: 'dust_arc_0',    tintable: true,  desc: 'Thick spiral wind band' },
+    { idx: 5,  name: 'dust_arc_1',    tintable: true,  desc: 'Twin whipping vortex ribbon' },
+    { idx: 6,  name: 'dust_streak_0', tintable: true,  desc: 'Long ground-skimming drift' },
+    { idx: 7,  name: 'dust_streak_1', tintable: true,  desc: 'Crest peel-off dust plume' },
+    { idx: 8,  name: 'debris_straw',  tintable: false, desc: 'Golden savanna grass straw' },
+    { idx: 9,  name: 'debris_bark',   tintable: false, desc: 'Silver Leadwood bark curl' },
+    { idx: 10, name: 'debris_leaf',   tintable: false, desc: 'Torn Shepherd olive leaf' },
+    { idx: 11, name: 'debris_copper', tintable: false, desc: 'Copper Mopane leaf' },
+    { idx: 12, name: 'debris_twig',   tintable: false, desc: 'Snapped bramble thorn twig' },
+    { idx: 13, name: 'loot_stick',    tintable: false, desc: 'Dropped survival stick' },
+    { idx: 14, name: 'loot_seed',     tintable: false, desc: 'Drylands flower/melon seed' },
+    { idx: 15, name: 'loot_gold',     tintable: false, desc: 'Rare desert gold nugget' },
+  ];
+
+  function buildParticleAtlasCanvas() {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    const drawInCell = (idx, fn) => {
+      const ox = (idx % 4) * 16, oy = Math.floor(idx / 4) * 16;
+      fn((x, y, r, g, b, a) => {
+        if (x < 0 || x > 15 || y < 0 || y > 15) return;
+        px(ctx, ox + x, oy + y, r, g, b, a);
+      });
+    };
+
+    // 0..3: RICHER, THICKER, MORE PHYSICAL dust puffs (higher alpha body + sunlit top / warm shadowed bottom!)
+    for (let k = 0; k < 4; k++) {
+      const rng = mulberry32(201 + k * 63);
+      drawInCell(k, (p) => {
+        const lobes = k === 1 ? [[6,8,5.8],[10,8,5.4],[8,10,5.0],[7,5,4.6],[11,6,4.0]]
+                    : k === 2 ? [[6,7,4.8],[10,8,4.6],[8,6,4.4],[7,10,3.8]]
+                    : k === 3 ? [[5,6,3.4],[10,7,3.8],[7,10,3.4],[11,11,2.8],[4,11,2.4]]
+                    : [[7,7,5.4],[10,8,4.8],[6,10,4.5],[9,5,4.2]];
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            let v = 0;
+            for (const [lx, ly, lr] of lobes) {
+              const d = Math.hypot(x - lx, y - ly) / lr;
+              if (d < 1) v = Math.max(v, Math.pow(1 - d * d, 0.72));
+            }
+            if (v > 0.16) {
+              const shadeY = lerp(1.08, 0.80, y / 15); // sunlit puff top, earthy shaded belly!
+              const grain = (rng() - 0.5) * 28;
+              const lum = clamp((232 + v * 23) * shadeY + grain, 155, 255);
+              const alpha = clamp(v * (k === 2 ? 225 : 252) + grain * 0.4, 0, 252);
+              p(x, y, lum, lum * 0.97, lum * 0.93, alpha);
+            }
+          }
+        }
+      });
+    }
+
+    // 4..5: bolder curved wind bands for physical Dust Devil outer whip
+    drawInCell(4, (p) => {
+      for (let x = 1; x < 15; x++) {
+        const t = (x - 1) / 13;
+        const cy = 9.5 - Math.sin(t * Math.PI) * 5.0;
+        const env = Math.sin(t * Math.PI);
+        for (let dy = -2; dy <= 2; dy++) {
+          const y = Math.round(cy + dy);
+          const a = Math.max(0, 1 - Math.abs(dy) * 0.46) * env * 240;
+          if (a > 24) p(x, y, 250 - dy * 10, 246 - dy * 10, 238 - dy * 10, a);
+        }
+      }
+    });
+    drawInCell(5, (p) => {
+      for (let x = 1; x < 15; x++) {
+        const t = (x - 1) / 13;
+        const env = Math.sin(t * Math.PI);
+        const y1 = Math.round(6 - Math.sin(t * Math.PI) * 2.8);
+        const y2 = Math.round(11.5 - Math.sin(t * Math.PI) * 2.4);
+        p(x, y1, 255, 252, 246, env * 232);
+        p(x, y1 + 1, 236, 230, 222, env * 155);
+        p(x, y2, 246, 240, 232, env * 210);
+      }
+    });
+
+    // 6..7: ground-skimming horizontal dust drift ribbons
+    drawInCell(6, (p) => {
+      const rng = mulberry32(412);
+      for (let x = 0; x < 16; x++) {
+        const env = Math.sin(((x + 0.5) / 16) * Math.PI);
+        for (let y = 5; y <= 11; y++) {
+          const cy = 8 + Math.sin(x * 0.45) * 0.9;
+          const d = Math.abs(y - cy) / 3.1;
+          if (d < 1) {
+            const a = (1 - d) * env * (205 + rng() * 45);
+            if (a > 20) p(x, y, 252, 248, 242, a);
+          }
+        }
+      }
+    });
+    drawInCell(7, (p) => {
+      const rng = mulberry32(519);
+      for (let x = 0; x < 16; x++) {
+        const env = Math.pow(Math.sin(((x + 0.5) / 16) * Math.PI), 0.7);
+        for (let y = 3; y <= 12; y++) {
+          const cy = 10 - x * 0.25 + Math.sin(x * 0.5) * 1.1;
+          const d = Math.abs(y - cy) / 3.4;
+          if (d < 1) {
+            const a = (1 - d) * env * (195 + rng() * 52);
+            if (a > 22) p(x, y, 250, 246, 240, a);
+          }
+        }
+      }
+    });
+
+    // 8..15 debris & loot sprites
+    drawInCell(8, (p) => { for (let i = 2; i < 14; i++) { const y = 14 - Math.round(i * 0.75); p(i, y, 232, 194, 102, 255); p(i, y + 1, 186, 146, 66, 255); } });
+    drawInCell(9, (p) => { for (let y = 4; y < 12; y++) for (let x = 5; x < 11; x++) if (Math.abs(x - 7.5) + Math.abs(y - 7.5) * 0.6 < 3.6) { const hi = x < 8; p(x, y, hi ? 222 : 168, hi ? 216 : 160, hi ? 204 : 148, 255); } });
+    drawInCell(10, (p) => { for (let y = 4; y < 12; y++) for (let x = 4; x < 12; x++) if (Math.hypot((x - 7.5) * 0.9, (y - 7.5) * 1.25) < 3.4) p(x, y, y < 8 ? 104 : 76, y < 8 ? 128 : 98, y < 8 ? 64 : 48, 255); });
+    drawInCell(11, (p) => { for (let y = 4; y < 12; y++) for (let x = 3; x < 13; x++) if (Math.hypot(Math.abs(x - 7.5) - 2.1, (y - 8) * 0.95) < 2.6) p(x, y, 198, 108, 48, 255); });
+    drawInCell(12, (p) => { for (let i = 3; i < 13; i++) { p(i, 15 - i, 122, 96, 68, 255); if (i === 7) { p(8, 7, 178, 156, 126, 255); p(9, 6, 178, 156, 126, 255); } } });
+    drawInCell(13, (p) => { for (let i = 2; i < 14; i++) { p(i, 15 - i, 144, 100, 54, 255); p(i, 14 - i, 106, 70, 36, 255); } });
+    drawInCell(14, (p) => { for (let y = 4; y < 12; y++) for (let x = 5; x < 11; x++) if (Math.hypot((x - 7.5) * 1.15, (y - 7.5) * 0.85) < 3.1) p(x, y, y < 7 ? 242 : 168, y < 7 ? 218 : 196, y < 7 ? 124 : 92, 255); });
+    drawInCell(15, (p) => { for (let y = 4; y < 12; y++) for (let x = 4; x < 12; x++) if (Math.hypot(x - 7.5, y - 7.5) < 3.5) { const hi = x + y < 13; p(x, y, hi ? 255 : 228, hi ? 238 : 174, hi ? 104 : 36, 255); } });
+    return c;
+  }
+
+  const T = {
+    GROUND_A: 0, GROUND_B: 1, DUST: 2, PAN: 3, PAN_TRACKS: 4,
+    TURF: 5, STONE: 6, LEADWOOD: 7,
+    SHEPHERD_BARK: 8, LEAVES: 9, GRASS_TALL: 10, GRASS_CLIP: 11,
+    LILY: 12, TW_BRAMBLE: 13, TW_SILVER: 14, TW_COPPER: 15,
+    TW_WOOD_DARK: 16, TW_WOOD_PALE: 17, STEVE_SKIN: 18, STEVE_SHIRT: 19,
+    STEVE_PANTS: 20, STEVE_HAIR: 21, LOOT_GLINT: 22, PEBBLE: 23,
+    FEATHER: 24, POD_AMBER: 25, VORTEX_SHEATH: 26
+  };
+
+  function buildWorldAtlasCanvas(biomeKey) {
+    const b = BIOMES[biomeKey];
+    const c = document.createElement('canvas'); c.width = ATLAS_SZ; c.height = ATLAS_SZ;
+    const ctx = c.getContext('2d');
+    const put = (idx, tile) => ctx.drawImage(tile, (idx % ATLAS_TILES) * TILE_PX, Math.floor(idx / ATLAS_TILES) * TILE_PX);
+
+    put(T.GROUND_A, genNoiseTile(b.groundA, 11, 11));
+    put(T.GROUND_B, genNoiseTile(b.groundB, 10, 22, { cracks: true }));
+    put(T.DUST, genNoiseTile(b.dust, 12, 33));
+    put(T.PAN, genNoiseTile(b.pan, 9, 44, { cracks: true }));
+    put(T.PAN_TRACKS, genNoiseTile(b.pan, 9, 45, { cracks: true, tracks: true }));
+    put(T.TURF, genNoiseTile(0xB98B42, 14, 55));
+    put(T.STONE, genNoiseTile(0x968E83, 12, 66, { stone: true }));
+    put(T.LEADWOOD, genNoiseTile(0xCFC9BE, 13, 77, { stripes: true }));
+    put(T.SHEPHERD_BARK, genNoiseTile(b.trunkBark, 10, 88, { stripes: true }));
+    put(T.LEAVES, genLeafTile(b.leafMain, b.leafHi, 99));
+    put(T.GRASS_TALL, genGrassTile(111, false));
+    put(T.GRASS_CLIP, genGrassTile(122, true));
+    put(T.LILY, genLilyTile());
+    put(T.TW_BRAMBLE, genTumbleweedSprayTile('bramble_gold'));
+    put(T.TW_SILVER, genTumbleweedSprayTile('bleached_silver'));
+    put(T.TW_COPPER, genTumbleweedSprayTile('thornveld_copper'));
+    put(T.TW_WOOD_DARK, genNoiseTile(0x6E563E, 14, 155, { stripes: true }));
+    put(T.TW_WOOD_PALE, genNoiseTile(0xC2B298, 12, 156, { stripes: true }));
+    put(T.STEVE_SKIN, genNoiseTile(0xC69674, 6, 166));
+    put(T.STEVE_SHIRT, genNoiseTile(0x2F9AA6, 8, 177));
+    put(T.STEVE_PANTS, genNoiseTile(0x3D4C8C, 7, 188));
+    put(T.STEVE_HAIR, genNoiseTile(0x47311E, 6, 199));
+    put(T.LOOT_GLINT, genLootIconTile());
+    put(T.PEBBLE, genNoiseTile(b.groundA, 13, 211, { pebbles: true }));
+    put(T.FEATHER, genFeatherTile());
+    put(T.POD_AMBER, genNoiseTile(0xC45A2C, 18, 222));
+    put(T.VORTEX_SHEATH, genVortexSheathTile());
+    return c;
+  }
+
+  function tileUv(idx) {
+    const u0 = (idx % ATLAS_TILES) / ATLAS_TILES;
+    const v0 = Math.floor(idx / ATLAS_TILES) / ATLAS_TILES;
+    const s = 1 / ATLAS_TILES;
+    const eps = 0.0012;
+    return [u0 + eps, v0 + eps, u0 + s - eps, v0 + s - eps];
+  }
+
+  // ============================================================================
+  // 3. WEBGL RENDERER SETUP
+  // ============================================================================
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) {
+    document.body.innerHTML = '<div class="p-6 text-sm">WebGL is required for the 3D Wind Effects Studio.</div>';
+    return;
+  }
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error('Shader error:', gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  function createProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    return p;
+  }
+
+  const worldProg = createProgram(`
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    attribute vec2 aUv;
+    attribute vec4 aCol;
+    uniform mat4 uProj;
+    uniform mat4 uView;
+    uniform mat4 uModel;
+    varying vec2 vUv;
+    varying vec3 vNorm;
+    varying vec4 vCol;
+    varying float vDist;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vec4 vp = uView * wp;
+      gl_Position = uProj * vp;
+      vUv = aUv;
+      vNorm = normalize(mat3(uModel) * aNorm);
+      vCol = aCol;
+      vDist = length(vp.xyz);
+    }
+  `, `
+    precision mediump float;
+    uniform sampler2D uTex;
+    uniform vec3 uSunDir;
+    uniform float uCutout;
+    uniform vec3 uFogCol;
+    uniform float uFogStart;
+    uniform float uFogEnd;
+    varying vec2 vUv;
+    varying vec3 vNorm;
+    varying vec4 vCol;
+    varying float vDist;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      if (uCutout > 0.5 && tex.a < 0.45) discard;
+      float ndl = max(dot(normalize(vNorm), uSunDir), 0.0);
+      float sky = 0.5 + 0.5 * vNorm.y;
+      float light = 0.54 + 0.34 * ndl + 0.14 * sky;
+      vec3 rgb = tex.rgb * vCol.rgb * light;
+      float fog = clamp((vDist - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0);
+      rgb = mix(rgb, uFogCol, fog * 0.85);
+      gl_FragColor = vec4(rgb, tex.a * vCol.a);
+    }
+  `);
+
+  const partProg = createProgram(`
+    attribute vec3 aPos;
+    attribute vec2 aUv;
+    attribute vec4 aCol;
+    uniform mat4 uProj;
+    uniform mat4 uView;
+    varying vec2 vUv;
+    varying vec4 vCol;
+    varying float vDist;
+    void main() {
+      vec4 vp = uView * vec4(aPos, 1.0);
+      gl_Position = uProj * vp;
+      vUv = aUv;
+      vCol = aCol;
+      vDist = length(vp.xyz);
+    }
+  `, `
+    precision mediump float;
+    uniform sampler2D uTex;
+    uniform vec3 uFogCol;
+    varying vec2 vUv;
+    varying vec4 vCol;
+    varying float vDist;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      float a = tex.a * vCol.a;
+      if (a < 0.02) discard;
+      float fog = clamp((vDist - 26.0) / 48.0, 0.0, 1.0);
+      vec3 rgb = mix(tex.rgb * vCol.rgb, uFogCol, fog * 0.50);
+      gl_FragColor = vec4(rgb, a);
+    }
+  `);
+
+  function uploadTexture(img, existing = null) {
+    const tex = existing || gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  let worldAtlasTex = uploadTexture(buildWorldAtlasCanvas('flats'));
+  const particleAtlasCanvas = buildParticleAtlasCanvas();
+  const particleAtlasTex = uploadTexture(particleAtlasCanvas);
+
+  // ============================================================================
+  // 4. GEOMETRY BUILDER (WITH ROTATED VOXEL BOXES & ANGLED CARDS!)
+  // ============================================================================
+  class MeshBuilder {
+    constructor() { this.data = []; }
+    quad(p0, p1, p2, p3, n, uv, col = [1, 1, 1, 1]) {
+      const [u0, v0, u1, v1] = uv;
+      const pushV = (p, u, v) => {
+        this.data.push(p[0], p[1], p[2], n[0], n[1], n[2], u, v, col[0], col[1], col[2], col[3]);
+      };
+      pushV(p0, u0, v1); pushV(p1, u1, v1); pushV(p2, u1, v0);
+      pushV(p0, u0, v1); pushV(p2, u1, v0); pushV(p3, u0, v0);
+    }
+    box(x0, y0, z0, x1, y1, z1, tileIdx, col = [1, 1, 1, 1], faces = null) {
+      const uv = tileUv(tileIdx);
+      const t = (k) => faces && faces[k] !== undefined ? tileUv(faces[k]) : uv;
+      this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0], t('up'), col);
+      this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0], t('down'), col);
+      this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1], t('south'), col);
+      this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1], t('north'), col);
+      this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0], t('east'), col);
+      this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0], t('west'), col);
+    }
+    // Rotated 3D voxel stick / box (for organic angled bramble twigs — zero boxy grid look!)
+    rotBox(cx, cy, cz, sx, sy, sz, rx, ry, rz, tileIdx, col = [1, 1, 1, 1]) {
+      const m = mat4Mul(mat4Translate(cx, cy, cz), mat4Mul(mat4RotY(ry), mat4Mul(mat4RotX(rx), mat4RotZ(rz))));
+      const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+      const uv = tileUv(tileIdx);
+      const face = (a, b, c, d, n) => {
+        this.quad(xformPt(m, a), xformPt(m, b), xformPt(m, c), xformPt(m, d), xformNorm(m, n), uv, col);
+      };
+      face([-hx,hy,hz],[hx,hy,hz],[hx,hy,-hz],[-hx,hy,-hz],[0,1,0]);
+      face([-hx,-hy,-hz],[hx,-hy,-hz],[hx,-hy,hz],[-hx,-hy,hz],[0,-1,0]);
+      face([-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz],[0,0,1]);
+      face([hx,-hy,-hz],[-hx,-hy,-hz],[-hx,hy,-hz],[hx,hy,-hz],[0,0,-1]);
+      face([hx,-hy,hz],[hx,-hy,-hz],[hx,hy,-hz],[hx,hy,hz],[1,0,0]);
+      face([-hx,-hy,-hz],[-hx,-hy,hz],[-hx,hy,hz],[-hx,hy,-hz],[-1,0,0]);
+    }
+    // Rotated double-sided cutout card (for lush angled bramble & golden dry grass sprays!)
+    rotCard(cx, cy, cz, w, h, rx, ry, rz, tileIdx, col = [1, 1, 1, 1]) {
+      const m = mat4Mul(mat4Translate(cx, cy, cz), mat4Mul(mat4RotY(ry), mat4Mul(mat4RotX(rx), mat4RotZ(rz))));
+      const hw = w * 0.5, hh = h * 0.5;
+      const uv = tileUv(tileIdx);
+      const p0 = xformPt(m, [-hw, -hh, 0]), p1 = xformPt(m, [hw, -hh, 0]);
+      const p2 = xformPt(m, [hw, hh, 0]),   p3 = xformPt(m, [-hw, hh, 0]);
+      const n1 = xformNorm(m, [0, 0.25, 1]), n2 = xformNorm(m, [0, 0.25, -1]);
+      this.quad(p0, p1, p2, p3, n1, uv, col);
+      this.quad(p1, p0, p3, p2, n2, uv, col);
+    }
+    starPlant(cx, y0, cz, h, halfW, tileIdx, leanX = 0, leanZ = 0, col = [1, 1, 1, 1]) {
+      const uv = tileUv(tileIdx);
+      const angles = [Math.PI * 0.25, -Math.PI * 0.25, Math.PI * 0.125, -Math.PI * 0.375];
+      const angMag = Math.hypot(leanX, leanZ);
+      const ux = angMag > 1e-4 ? leanX / angMag : 0, uz = angMag > 1e-4 ? leanZ / angMag : 0;
+      const topOut = h * Math.sin(angMag), topDown = h * (1 - Math.cos(angMag));
+      const midOut = topOut * 0.25, midDown = topDown * 0.25;
+      for (const a of angles) {
+        const dx = Math.cos(a) * halfW, dz = Math.sin(a) * halfW;
+        const b0 = [cx - dx, y0, cz - dz], b1 = [cx + dx, y0, cz + dz];
+        const m0 = [cx - dx + ux * midOut, y0 + h * 0.5 - midDown, cz - dz + uz * midOut];
+        const m1 = [cx + dx + ux * midOut, y0 + h * 0.5 - midDown, cz + dz + uz * midOut];
+        const t0 = [cx - dx + ux * topOut, y0 + h - topDown, cz - dz + uz * topOut];
+        const t1 = [cx + dx + ux * topOut, y0 + h - topDown, cz + dz + uz * topOut];
+        const vm = (uv[1] + uv[3]) * 0.5;
+        this.quad(b0, b1, m1, m0, [0, 1, 0], [uv[0], vm, uv[2], uv[3]], col);
+        this.quad(b1, b0, m0, m1, [0, 1, 0], [uv[0], vm, uv[2], uv[3]], col);
+        this.quad(m0, m1, t1, t0, [0, 1, 0], [uv[0], uv[1], uv[2], vm], col);
+        this.quad(m1, m0, t0, t1, [0, 1, 0], [uv[0], uv[1], uv[2], vm], col);
+      }
+    }
+    upload(existingBuf = null) {
+      const arr = new Float32Array(this.data);
+      const buf = existingBuf || gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+      return { buf, count: arr.length / 12 };
+    }
+  }
+
+  // ============================================================================
+  // 5. DEADWOOD FLATS + INTRO RIM DIORAMA DATA (26x26)
+  // ============================================================================
+  const GRID_MIN = -13, GRID_MAX = 12;
+  const heightMap = new Map();
+  const obstacles = [];
+  const swayPlants = [];
+  const treeLeaves = [];
+  const driftBlocks = [];
+
+  const keyXZ = (x, z) => `${x},${z}`;
+  function getGroundY(wx, wz) {
+    const gx = clamp(Math.floor(wx), GRID_MIN, GRID_MAX);
+    const gz = clamp(Math.floor(wz), GRID_MIN, GRID_MAX);
+    return heightMap.get(keyXZ(gx, gz)) ?? 0;
+  }
+
+  function buildDioramaScene() {
+    heightMap.clear(); obstacles.length = 0; swayPlants.length = 0; treeLeaves.length = 0; driftBlocks.length = 0;
+    const rng = mulberry32(20261213);
+    const mbOpaque = new MeshBuilder();
+    const mbCutout = new MeshBuilder();
+
+    for (let z = GRID_MIN; z <= GRID_MAX; z++) {
+      for (let x = GRID_MIN; x <= GRID_MAX; x++) {
+        let h = 0;
+        if (z < -6 && x < 4 + Math.sin(z * 0.5) * 2) h = 1;
+        const dPan = Math.hypot((x - 5.5) * 0.9, (z - 5.2) * 1.05);
+        const inPan = dPan < 4.2;
+        if (inPan) h = -0.35;
+        const dRim = Math.hypot((x + 10.5) * 0.85, (z - 9.5) * 0.85);
+        const inRim = dRim < 6.4;
+
+        let tile = T.GROUND_A;
+        if (inPan) {
+          const isTrack = Math.abs(x - 5) <= 1 && Math.abs(z - 5) <= 2 && rng() < 0.45;
+          tile = isTrack ? T.PAN_TRACKS : T.PAN;
+        } else if (inRim && (dRim < 4.8 || rng() < 0.55)) {
+          tile = T.TURF;
+        } else {
+          const n = Math.sin(x * 0.28 + z * 0.21) + Math.cos(x * 0.17 - z * 0.31);
+          if (dPan < 5.4) tile = T.GROUND_B;
+          else if (n > 0.65) tile = T.DUST;
+          else if (n < -0.7) tile = T.PEBBLE;
+          else if (rng() < 0.18) tile = T.GROUND_B;
+        }
+        heightMap.set(keyXZ(x, z), h);
+        mbOpaque.box(x, -1.5, z, x + 1, h, z + 1, tile);
+      }
+    }
+
+    const addBoulder = (cx, cz, scale = 1.0) => {
+      const baseH = getGroundY(cx, cz);
+      const parts = [
+        [-1.0, 0, -1.0, 1.0, 1.0, 1.0], [-0.5, 1.0, -0.5, 1.0, 1.5, 0.5],
+        [-1.5, 0, -0.5, -1.0, 0.5, 0.5], [1.0, 0, -0.5, 1.5, 0.5, 0.5], [-0.5, 0, 1.0, 0.5, 0.5, 1.5]
+      ];
+      for (const [x0, y0, z0, x1, y1, z1] of parts)
+        mbOpaque.box(cx + x0*scale, baseH + y0*scale - 0.1, cz + z0*scale, cx + x1*scale, baseH + y1*scale, cz + z1*scale, T.STONE);
+      obstacles.push({ x: cx, z: cz, r: 1.55 * scale, h: 1.6 * scale, kind: 'boulder' });
+      for (const [dx, dz, dh] of [[cx + 1.1*scale, cz - 0.4, 0.375], [cx + 1.1*scale, cz + 0.5, 0.25], [cx + 2.0*scale, cz + 0.1, 0.125]]) {
+        const gy = getGroundY(dx, dz);
+        mbOpaque.box(Math.floor(dx), gy, Math.floor(dz), Math.floor(dx) + 1, gy + dh, Math.floor(dz) + 1, T.DUST);
+        driftBlocks.push({ x: Math.floor(dx) + 0.5, y: gy + dh, z: Math.floor(dz) + 0.5, h: dh });
+      }
+    };
+    addBoulder(1.5, -2.5, 1.1);
+    addBoulder(-5.5, -7.5, 0.95);
+
+    // Bleached Leadwood Sentinel + Fallen Trunk
+    {
+      const tx = 6.5, tz = -5.5, ty = getGroundY(tx, tz);
+      mbOpaque.box(tx - 0.45, ty, tz - 0.45, tx + 0.45, ty + 2.6, tz + 0.45, T.LEADWOOD);
+      mbOpaque.box(tx - 0.35, ty + 2.6, tz - 0.35, tx + 0.35, ty + 4.3, tz + 0.35, T.LEADWOOD);
+      for (const [x0, y0, z0, x1, y1, z1] of [
+        [0.25, 3.4, 0, 1.0, 4.0, 0.35], [0.9, 4.0, 0.1, 1.6, 5.1, 0.5], [1.4, 5.0, 0.2, 1.9, 6.2, 0.55],
+        [-0.9, 3.7, -0.2, -0.25, 4.3, 0.2], [-1.5, 4.3, -0.4, -0.8, 5.4, 0.0], [-1.8, 5.3, -0.5, -1.35, 6.3, -0.1],
+        [-0.2, 4.1, 0.3, 0.25, 4.8, 1.1], [0.0, 4.7, 1.0, 0.4, 5.9, 1.65],
+        [-0.3, 3.1, -0.9, 0.2, 3.6, -0.3], [-0.45, 3.5, -1.5, -0.05, 4.6, -0.85]
+      ]) mbOpaque.box(tx + x0, ty + y0, tz + z0, tx + x1, ty + y1, tz + z1, T.LEADWOOD);
+      obstacles.push({ x: tx, z: tz, r: 0.9, h: 6.2, kind: 'deadwood' });
+    }
+    {
+      const fx = -1.5, fz = 2.5, fy = getGroundY(fx, fz);
+      mbOpaque.box(fx - 1.8, fy, fz - 0.32, fx + 1.8, fy + 0.65, fz + 0.32, T.LEADWOOD);
+      mbOpaque.box(fx + 1.2, fy + 0.55, fz - 0.2, fx + 1.75, fy + 1.15, fz + 0.15, T.LEADWOOD);
+      mbOpaque.box(Math.floor(fx), fy, Math.floor(fz + 1), Math.floor(fx) + 2, fy + 0.25, Math.floor(fz + 2), T.DUST);
+      driftBlocks.push({ x: fx + 0.5, y: fy + 0.25, z: fz + 1.0, h: 0.25 });
+      obstacles.push({ x: fx, z: fz, r: 1.4, h: 0.9, kind: 'trunk' });
+    }
+
+    // Living Shepherd's Tree in SW Intro Rim
+    {
+      const sx = -8.5, sz = 7.5, sy = getGroundY(sx, sz);
+      mbOpaque.box(sx - 0.48, sy, sz - 0.48, sx + 0.48, sy + 3.4, sz + 0.48, T.SHEPHERD_BARK);
+      mbOpaque.box(sx - 1.1, sy + 3.1, sz - 0.3, sx - 0.3, sy + 4.0, sz + 0.3, T.SHEPHERD_BARK);
+      mbOpaque.box(sx + 0.3, sy + 3.2, sz - 0.3, sx + 1.2, sy + 4.1, sz + 0.3, T.SHEPHERD_BARK);
+      mbOpaque.box(sx - 0.3, sy + 3.2, sz - 1.1, sx + 0.3, sy + 4.0, sz - 0.3, T.SHEPHERD_BARK);
+      obstacles.push({ x: sx, z: sz, r: 0.85, h: 5.5, kind: 'tree' });
+
+      for (let dy = 3.5; dy <= 6.5; dy += 1.0) {
+        const rad = dy === 3.5 ? 2.1 : dy === 4.5 ? 2.8 : dy === 5.5 ? 2.4 : 1.4;
+        for (let dx = -3; dx <= 3; dx++) {
+          for (let dz = -3; dz <= 3; dz++) {
+            const d = Math.hypot(dx, dz);
+            if (d <= rad && (dy < 6.5 || d < 1.3)) {
+              const bx = Math.round(sx + dx), by = sy + dy, bz = Math.round(sz + dz);
+              if (d > rad - 1.15 || dy === 3.5) treeLeaves.push({ x: bx, y: by, z: bz, lx: 0, lz: 0, vx: 0, vz: 0 });
+              else mbCutout.box(bx - 0.5, by, bz - 0.5, bx + 0.5, by + 1.0, bz + 0.5, T.LEAVES);
+            }
+          }
+        }
+      }
+    }
+
+    // Swaying Dry Grass + Clipped Tufts + Impala Lilies
+    for (let z = 2; z <= 11; z++) {
+      for (let x = -12; x <= -2; x++) {
+        const dRim = Math.hypot((x + 10.2) * 0.85, (z - 9.2) * 0.85);
+        if (dRim < 6.2 && Math.hypot(x + 8.5, z - 7.5) > 1.3 && rng() < 0.62) {
+          const gy = getGroundY(x, z), tall = dRim < 4.5;
+          swayPlants.push({
+            x: x + 0.25 + rng() * 0.5, y: gy, z: z + 0.25 + rng() * 0.5,
+            h: tall ? 0.95 + rng() * 0.35 : 0.48 + rng() * 0.2,
+            w: tall ? 0.45 : 0.36, tile: tall ? T.GRASS_TALL : T.GRASS_CLIP,
+            kind: tall ? 'grass' : 'clipped', lx: 0, lz: 0, vx: 0, vz: 0
+          });
+        }
+      }
+    }
+    for (const [gx, gz] of [[0.2, -1.6], [2.4, -3.7], [-4.1, -6.9], [5.4, -4.6], [-3.2, 2.8], [-5.2, 5.5], [-4.5, 3.8]])
+      swayPlants.push({ x: gx, y: getGroundY(gx, gz), z: gz, h: 0.52, w: 0.36, tile: T.GRASS_CLIP, kind: 'clipped', lx: 0, lz: 0, vx: 0, vz: 0 });
+    for (const [lx, lz] of [[-5.2, 7.2], [-6.8, 4.4]])
+      swayPlants.push({ x: lx, y: getGroundY(lx, lz), z: lz, h: 1.05, w: 0.46, tile: T.LILY, kind: 'lily', lx: 0, lz: 0, vx: 0, vz: 0 });
+
+    return { opaque: mbOpaque.upload(), cutout: mbCutout.upload() };
+  }
+
+  function buildSteveMesh() {
+    const mb = new MeshBuilder();
+    mb.box(-0.24, 0, -0.12, -0.01, 0.75, 0.12, T.STEVE_PANTS);
+    mb.box(0.01, 0, -0.12, 0.24, 0.75, 0.12, T.STEVE_PANTS);
+    mb.box(-0.24, 0.75, -0.12, 0.24, 1.42, 0.12, T.STEVE_SHIRT);
+    mb.box(-0.44, 0.78, -0.11, -0.24, 1.42, 0.11, T.STEVE_SKIN, [1,1,1,1], { up: T.STEVE_SHIRT });
+    mb.box(0.24, 0.78, -0.11, 0.44, 1.42, 0.11, T.STEVE_SKIN, [1,1,1,1], { up: T.STEVE_SHIRT });
+    mb.box(-0.22, 1.42, -0.22, 0.22, 1.86, 0.22, T.STEVE_SKIN, [1,1,1,1], { up: T.STEVE_HAIR, north: T.STEVE_HAIR });
+    return mb.upload();
+  }
+
+  // ============================================================================
+  // 6. v2 SCULPTED BRAMBLE + GOLDEN DRY-GRASS TUMBLEWEED (8-BONE GECKOLIB RIG!)
+  // ============================================================================
+  function buildTumbleweedV2Parts(lookKey = 'bramble_gold') {
+    const pxU = 1 / 16;
+    const sprayTile = lookKey === 'bramble_gold' ? T.TW_BRAMBLE : lookKey === 'bleached_silver' ? T.TW_SILVER : T.TW_COPPER;
+    const grassTile = T.GRASS_TALL;
+    const darkTint  = lookKey === 'bleached_silver' ? [1.22, 1.20, 1.15, 1] : lookKey === 'thornveld_copper' ? [0.92, 0.76, 0.64, 1] : [1.0, 0.95, 0.88, 1];
+    const paleTint  = lookKey === 'bleached_silver' ? [1.14, 1.12, 1.08, 1] : lookKey === 'thornveld_copper' ? [1.08, 0.86, 0.68, 1] : [1.06, 1.0, 0.86, 1];
+    const grassTint = lookKey === 'bleached_silver' ? [1.08, 1.06, 0.96, 1] : lookKey === 'thornveld_copper' ? [1.06, 0.74, 0.44, 1] : [1.08, 1.02, 0.82, 1];
+
+    // CORE: Rich dense inner woody thorn knot + warm golden dry grass nest cushion inside!
+    const mCore = new MeshBuilder();
+    // Angled woody core twigs (zero grid-box look!)
+    mCore.rotBox(0, 0, 0, 1.2*pxU, 6.2*pxU, 1.2*pxU, 0.39, 0.2, 0.39, T.TW_WOOD_DARK, darkTint);
+    mCore.rotBox(0, 0, 0, 6.4*pxU, 1.1*pxU, 1.1*pxU, -0.39, 0.78, 0.25, T.TW_WOOD_DARK, darkTint);
+    mCore.rotBox(0, 0.4*pxU, 0, 1.1*pxU, 1.1*pxU, 6.2*pxU, 0.25, -0.39, 0.39, T.TW_WOOD_PALE, paleTint);
+    // Warm woven golden dry grass nest inside core (visible when unbundled!)
+    mCore.rotCard(0, 0.5*pxU, 0, 8.2*pxU, 7.5*pxU, 0.18, 0.4, 0.08, grassTile, grassTint);
+    mCore.rotCard(0, 0.5*pxU, 0, 8.2*pxU, 7.5*pxU, -0.18, 1.97, -0.08, grassTile, grassTint);
+    mCore.rotCard(0, 0.3*pxU, 0, 7.6*pxU, 7.2*pxU, 0.2, 1.18, 0.12, sprayTile);
+
+    // ARTICULATED EQUATORIAL PETAL BUNDLE (6-way rounded organic cage + golden grass wisps!)
+    // Local pivot at inner base (0,0,0), arcing smoothly outward along +Z into a lush spherical shell
+    function makePetalBundle(variant) {
+      const m = new MeshBuilder();
+      const tilt = (variant % 2 === 0 ? 1 : -1) * 0.22;
+      // 3 layered curved cutout bramble & dry-grass sprays creating a rich curved spherical shell!
+      m.rotCard(0, 0.8*pxU, 4.6*pxU, 10.8*pxU, 9.8*pxU, 0.24, tilt * 0.4, tilt * 0.5, sprayTile);
+      m.rotCard(-2.6*pxU, 0.4*pxU, 3.6*pxU, 8.6*pxU, 8.8*pxU, 0.15, -0.68, 0.18, sprayTile);
+      m.rotCard(2.6*pxU, 0.6*pxU, 3.6*pxU, 8.6*pxU, 8.8*pxU, 0.15, 0.68, -0.18, sprayTile);
+
+      // Woven golden dry-grass plume bursting diagonally out of the bramble!
+      m.rotCard(1.0*pxU, 1.5*pxU, 5.4*pxU, 7.8*pxU, 8.2*pxU, 0.52, 0.32 * (variant % 2 ? 1 : -1), 0.24, grassTile, grassTint);
+      m.rotCard(-1.4*pxU, -0.4*pxU, 4.8*pxU, 7.0*pxU, 7.2*pxU, -0.35, -0.42, -0.22, grassTile, grassTint);
+
+      // Sculpted angled 3D woody ribs (dark inner root -> bleached outer thorn curve!)
+      // Main radial crooked rib
+      m.rotBox(0, -0.2*pxU, 2.4*pxU, 1.1*pxU, 1.1*pxU, 5.6*pxU, -0.22, tilt * 0.5, 0, T.TW_WOOD_DARK, darkTint);
+      // Curved embracing basket hoops (forming rounded sphere!)
+      m.rotBox(-2.2*pxU, 1.8*pxU, 4.8*pxU, 6.2*pxU, 1.0*pxU, 1.0*pxU, 0.25, -0.42, 0.39, T.TW_WOOD_DARK, darkTint);
+      m.rotBox(2.2*pxU, -1.2*pxU, 4.9*pxU, 5.8*pxU, 1.0*pxU, 1.0*pxU, -0.25, 0.42, -0.39, T.TW_WOOD_PALE, paleTint);
+      // Vertical arching thorn struts
+      m.rotBox(2.0*pxU, 1.0*pxU, 5.3*pxU, 1.0*pxU, 6.4*pxU, 1.0*pxU, 0.39, 0.22, -0.28, T.TW_WOOD_DARK, darkTint);
+      m.rotBox(-2.1*pxU, 0.6*pxU, 5.2*pxU, 1.0*pxU, 6.2*pxU, 1.0*pxU, 0.35, -0.22, 0.32, T.TW_WOOD_PALE, paleTint);
+      // Protruding crooked sun-bleached outer thorn tips (makes the silhouette unmistakably prickly!)
+      m.rotBox(3.4*pxU, 2.8*pxU, 6.1*pxU, 0.9*pxU, 0.9*pxU, 3.2*pxU, -0.45, 0.45, 0.2, T.TW_WOOD_PALE, paleTint);
+      m.rotBox(-3.2*pxU, -1.6*pxU, 6.0*pxU, 0.9*pxU, 0.9*pxU, 3.0*pxU, 0.35, -0.48, -0.2, T.TW_WOOD_PALE, paleTint);
+      return m.upload();
+    }
+
+    // UPPER CROWN SHELL (lush woven dome of brambles & golden grass tips)
+    const mTop = new MeshBuilder();
+    mTop.rotCard(0, 4.8*pxU, 0, 10.6*pxU, 8.8*pxU, 1.15, 0.35, 0.1, sprayTile);
+    mTop.rotCard(0, 4.8*pxU, 0, 10.6*pxU, 8.8*pxU, 1.15, 1.92, -0.1, sprayTile);
+    mTop.rotCard(0.8*pxU, 5.6*pxU, -0.6*pxU, 8.0*pxU, 7.6*pxU, 0.78, 0.85, 0.2, grassTile, grassTint);
+    mTop.rotBox(0, 5.4*pxU, 0, 7.4*pxU, 1.0*pxU, 1.0*pxU, 0.2, 0.39, 0.25, T.TW_WOOD_DARK, darkTint);
+    mTop.rotBox(0, 5.3*pxU, 0, 1.0*pxU, 1.0*pxU, 7.2*pxU, -0.25, -0.39, 0.2, T.TW_WOOD_PALE, paleTint);
+    mTop.rotBox(1.8*pxU, 6.6*pxU, 1.4*pxU, 0.9*pxU, 2.8*pxU, 0.9*pxU, 0.39, 0.4, -0.39, T.TW_WOOD_PALE, paleTint);
+
+    // LOWER CRADLE SHELL
+    const mBot = new MeshBuilder();
+    mBot.rotCard(0, -4.6*pxU, 0, 10.2*pxU, 8.4*pxU, 1.38, 0.55, 0, sprayTile);
+    mBot.rotCard(0, -4.6*pxU, 0, 10.2*pxU, 8.4*pxU, 1.38, 2.12, 0, sprayTile);
+    mBot.rotBox(0, -5.0*pxU, 0, 6.8*pxU, 1.0*pxU, 1.0*pxU, 0.15, 0.39, 0, T.TW_WOOD_DARK, darkTint);
+    mBot.rotBox(0, -5.0*pxU, 0, 1.0*pxU, 1.0*pxU, 6.8*pxU, -0.15, 0.39, 0, T.TW_WOOD_PALE, paleTint);
+
+    // PEEKING SNAGGED CLUES (tiny eagle feather tip + warm amber seed pods caught right in the outer thorns!)
+    const mSnags = new MeshBuilder();
+    mSnags.rotCard(4.8*pxU, 3.8*pxU, 3.6*pxU, 4.6*pxU, 4.6*pxU, 0.35, 0.65, -0.35, T.FEATHER);
+    mSnags.rotBox(-4.6*pxU, 2.2*pxU, 4.2*pxU, 1.8*pxU, 1.5*pxU, 1.5*pxU, 0.4, 0.6, 0.2, T.POD_AMBER);
+    mSnags.rotBox(2.4*pxU, -2.6*pxU, -5.0*pxU, 1.6*pxU, 1.6*pxU, 1.4*pxU, -0.3, 0.5, 0.4, T.POD_AMBER);
+
+    // RISING UNBUNDLE LOOT CLUSTER (sticks + glinting golden seed/nugget rising out of opened nest!)
+    const mLoot = new MeshBuilder();
+    mLoot.rotBox(0, 0, 0, 2.6*pxU, 2.6*pxU, 2.6*pxU, 0.4, 0.78, 0.4, T.LOOT_GLINT);
+    mLoot.rotBox(-2.2*pxU, -0.6*pxU, 0.8*pxU, 5.4*pxU, 0.9*pxU, 0.9*pxU, 0.3, 0.6, 0.5, T.TW_WOOD_DARK);
+    mLoot.rotBox(2.0*pxU, 0.4*pxU, -0.6*pxU, 5.0*pxU, 0.9*pxU, 0.9*pxU, -0.4, -0.5, -0.3, T.TW_WOOD_PALE);
+
+    return {
+      core: mCore.upload(),
+      s: makePetalBundle(0),
+      n: makePetalBundle(1),
+      e: makePetalBundle(2),
+      w: makePetalBundle(3),
+      top: mTop.upload(),
+      bot: mBot.upload(),
+      snags: mSnags.upload(),
+      loot: mLoot.upload()
+    };
+  }
+
+  const TW_RIGS = {
+    bramble_gold: buildTumbleweedV2Parts('bramble_gold'),
+    bleached_silver: buildTumbleweedV2Parts('bleached_silver'),
+    thornveld_copper: buildTumbleweedV2Parts('thornveld_copper')
+  };
+
+  function drawTumbleweedEntity(tw, drawMeshFn, showSnags = true) {
+    const rig = TW_RIGS[tw.look] || TW_RIGS.bramble_gold;
+    const sc = tw.scale;
+    const r = 0.46 * sc; // chunkier ~0.92-0.96b presence!
+
+    let root = mat4Translate(tw.x, tw.y + r * tw.squashY, tw.z);
+    const u = tw.unbundleT;
+    let peel = 0, topPeel = 0, coreDrop = 0, lootLift = 0, lootVis = false, crumbleAlpha = 1;
+
+    if (tw.state === 'unbundling') {
+      const upright = smoothstep(0.0, 0.20, u);
+      const rollDecay = 1 - upright;
+      root = mat4Mul(root, mat4RotY(tw.yaw));
+      root = mat4Mul(root, mat4RotX(tw.rollX * rollDecay));
+      root = mat4Mul(root, mat4RotZ(tw.rollZ * rollDecay));
+
+      // Quick crisp dry-twig snap anticipation (0.0..0.22) -> joyful nest-opening bloom (0.20..0.72)!
+      const shake = u < 0.24 ? Math.sin(u * 110) * 0.11 * (1 - u / 0.24) : 0;
+      const bounceUp = Math.sin(smoothstep(0.08, 0.34, u) * Math.PI) * 0.14;
+      root = mat4Mul(root, mat4Translate(0, bounceUp, 0));
+      root = mat4Mul(root, mat4RotZ(shake));
+
+      const openEase = smoothstep(0.18, 0.66, u);
+      const springOver = openEase + Math.sin(openEase * Math.PI) * 0.18;
+      peel = springOver * 1.46; // splays outward into a cozy flat nest!
+      topPeel = smoothstep(0.14, 0.58, u) * 1.82;
+      coreDrop = -0.26 * openEase;
+      lootVis = u > 0.18 && u < 0.86;
+      lootLift = smoothstep(0.24, 0.64, u) * 0.85 - Math.pow(smoothstep(0.60, 0.86, u), 2) * 0.22;
+      crumbleAlpha = 1 - smoothstep(0.84, 1.0, u);
+      const shrink = 1 - smoothstep(0.84, 1.0, u) * 0.55;
+      root = mat4Mul(root, mat4Scale(sc * shrink, sc * shrink, sc * shrink));
+    } else {
+      const sqY = tw.squashY, sqXZ = 1 / Math.sqrt(Math.max(0.5, sqY));
+      root = mat4Mul(root, mat4Scale(sc * sqXZ, sc * sqY, sc * sqXZ));
+      root = mat4Mul(root, mat4RotY(tw.yaw));
+      root = mat4Mul(root, mat4RotX(tw.rollX));
+      root = mat4Mul(root, mat4RotZ(tw.rollZ));
+    }
+    if (crumbleAlpha <= 0.02) return;
+
+    const coreM = mat4Mul(root, mat4Translate(0, coreDrop, 0));
+    drawMeshFn(rig.core, coreM, true);
+    if (showSnags && tw.state !== 'unbundling') {
+      drawMeshFn(rig.snags, coreM, true);
+    }
+
+    // 4 equatorial bundles with staggered organic peel timing!
+    const sides = [
+      { mesh: rig.s, yRot: 0, off: 0.0 },
+      { mesh: rig.n, yRot: Math.PI, off: 0.05 },
+      { mesh: rig.e, yRot: Math.PI * 0.5, off: 0.09 },
+      { mesh: rig.w, yRot: -Math.PI * 0.5, off: 0.03 }
+    ];
+    for (const s of sides) {
+      const sp = tw.state === 'unbundling' ? clamp(peel * (1.0 + s.off * 2.0), 0, 1.62) : 0;
+      let m = mat4Mul(coreM, mat4RotY(s.yRot));
+      m = mat4Mul(m, mat4Translate(0, -0.15, 0.08));
+      m = mat4Mul(m, mat4RotX(sp));
+      m = mat4Mul(m, mat4Translate(0, 0.15, -0.08));
+      drawMeshFn(s.mesh, m, true);
+    }
+
+    let topM = mat4Mul(coreM, mat4Translate(0, 0.18, -0.20));
+    topM = mat4Mul(topM, mat4RotX(-topPeel));
+    topM = mat4Mul(topM, mat4Translate(0, -0.18, 0.20));
+    drawMeshFn(rig.top, topM, true);
+
+    drawMeshFn(rig.bot, mat4Mul(coreM, mat4Translate(0, -0.06 * peel, 0)), true);
+
+    if (lootVis) {
+      let lm = mat4Mul(coreM, mat4Translate(0, lootLift, 0));
+      lm = mat4Mul(lm, mat4RotY(u * 12.0));
+      const ls = 0.85 + Math.sin(u * 18) * 0.16;
+      lm = mat4Mul(lm, mat4Scale(ls, ls, ls));
+      drawMeshFn(rig.loot, lm, false);
+    }
+  }
+
+  // ============================================================================
+  // 7. v2 PHYSICAL 3D VOLUMETRIC DUST DEVIL CORE MESH (SUN-LIT SPINNING SHEATH!)
+  // ============================================================================
+  // Builds a tapered, faceted 10-sided Minecraft-native vortex column of stacked
+  // counter-spinning translucent dust bands that unspool tier-by-tier from the ground during build-up!
+  const devilCoreBuf = gl.createBuffer();
+  let devilCoreCount = 0;
+
+  function rebuildDustDevilCoreMesh(d, groundY, H, buildProg, fadeEnv, mass) {
+    const mb = new MeshBuilder();
+    const b = BIOMES[state.biome];
+    const uv = tileUv(T.VORTEX_SHEATH);
+    const segs = 10;
+    const tiers = 7;
+
+    const shells = [
+      { rScale: 0.64 * Math.sqrt(mass), alpha: 0.64 * fadeEnv, spinMul: 1.45, colLo: b.devilSkirt, colHi: b.devilCore },
+      { rScale: 1.02 * Math.sqrt(mass), alpha: 0.42 * fadeEnv, spinMul: -1.05, colLo: b.devilCore, colHi: b.devilCrown }
+    ];
+
+    for (const sh of shells) {
+      for (let ti = 0; ti < tiers; ti++) {
+        // Tier-by-tier bottom-up unspooling as Dust Devil builds (0..4.0s)!
+        const tierStart = (ti / tiers) * 0.68;
+        const tierBuild = smoothstep(tierStart, tierStart + 0.32, buildProg);
+        if (tierBuild <= 0.02) continue;
+
+        // During collapse (fadeEnv < 1), lower base suction cuts out slightly earlier than crown!
+        const collapseCut = fadeEnv < 0.99 ? smoothstep(0.0, 0.45, fadeEnv - (1 - ti / tiers) * 0.25) : 1.0;
+        if (collapseCut <= 0.02) continue;
+
+        const t0 = ti / tiers, t1 = (ti + 1) / tiers;
+        const riseScale = lerp(0.28, 1.0, tierBuild);
+        const y0 = groundY + 0.12 + t0 * H * 0.94 * riseScale;
+        const y1 = groundY + 0.12 + t1 * H * 0.94 * riseScale;
+        const rProfile = (t) => (t < 0.14 ? lerp(0.95, 0.46, t / 0.14) : lerp(0.46, 1.72, Math.pow((t - 0.14) / 0.86, 1.28))) * sh.rScale * lerp(0.55, 1.0, tierBuild);
+        const r0 = rProfile(t0), r1 = rProfile(t1);
+        const spine = (t) => [
+          d.x + d.vx * t * 0.42 + Math.sin(d.phase * 0.34 + t * 2.5) * 0.34 * t * tierBuild,
+          d.z + d.vz * t * 0.42 + Math.cos(d.phase * 0.30 + t * 2.2) * 0.34 * t * tierBuild
+        ];
+        const [cx0, cz0] = spine(t0), [cx1, cz1] = spine(t1);
+        const rot0 = d.phase * sh.spinMul + t0 * 3.8;
+        const rot1 = d.phase * sh.spinMul + t1 * 3.8;
+        const tm = (t0 + t1) * 0.5;
+        const tierAlpha = sh.alpha * tierBuild * collapseCut * smoothstep(0, 0.08, tm) * (1 - smoothstep(0.76, 1.0, tm));
+        const cr = lerp(sh.colLo[0], sh.colHi[0], tm);
+        const cg = lerp(sh.colLo[1], sh.colHi[1], tm);
+        const cb = lerp(sh.colLo[2], sh.colHi[2], tm);
+        const col = [cr, cg, cb, tierAlpha];
+
+        for (let s = 0; s < segs; s++) {
+          const a00 = rot0 + (s / segs) * Math.PI * 2;
+          const a01 = rot0 + ((s + 1) / segs) * Math.PI * 2;
+          const a10 = rot1 + (s / segs) * Math.PI * 2;
+          const a11 = rot1 + ((s + 1) / segs) * Math.PI * 2;
+          const p0 = [cx0 + Math.cos(a00)*r0, y0, cz0 + Math.sin(a00)*r0];
+          const p1 = [cx0 + Math.cos(a01)*r0, y0, cz0 + Math.sin(a01)*r0];
+          const p2 = [cx1 + Math.cos(a11)*r1, y1, cz1 + Math.sin(a11)*r1];
+          const p3 = [cx1 + Math.cos(a10)*r1, y1, cz1 + Math.sin(a10)*r1];
+          const am = (a00 + a01) * 0.5;
+          const n = [Math.cos(am), 0.25, Math.sin(am)];
+          mb.quad(p0, p1, p2, p3, n, uv, col);
+          mb.quad(p1, p0, p3, p2, [-n[0], 0.15, -n[2]], uv, [cr * 0.88, cg * 0.86, cb * 0.84, tierAlpha * 0.8]);
+        }
+      }
+    }
+    const up = mb.upload(devilCoreBuf);
+    devilCoreCount = up.count;
+  }
+
+  // ============================================================================
+  // 8. LIVE SIMULATION STATE & TICK
+  // ============================================================================
+  const state = {
+    tab: 'diorama',
+    biome: 'flats',
+    paused: false,
+    slowmo: false,
+    time: 0,
+
+    windDirDeg: 25,
+    gustMode: 'auto',
+    gustStrength: 0.68,
+
+    devilActive: true,
+    devilCoreEnabled: true,
+    devilMass: 1.25,
+    devilHeight: 8.4,
+    swayEnabled: true,
+    insideDevil: false,
+    manualExposure: false,
+    screenExposure: 0.0,
+    devil: {
+      x: -2.2, z: 0.4, tx: -7.4, tz: 6.6,
+      age: 0.0, life: 22.0, vx: 0, vz: 0, phase: 0,
+      buildProg: 0, windPower: 0, stageLabel: 'EDDY'
+    },
+
+    driftsActive: true,
+    driftDensity: 1.0,
+
+    twActive: true,
+    tumbleweeds: [],
+
+    twLook: 'bramble_gold',
+    twClip: 'unbundle',
+    twLoop: true,
+    twShowSteve: true,
+    twShowSnags: true,
+    twInspectTime: 0,
+    twInspectLootPopped: false
+  };
+
+  const particles = [];
+  const MAX_PARTICLES = 1800;
+  function spawnParticle(p) {
+    if (particles.length >= MAX_PARTICLES) particles.shift();
+    particles.push(p);
+  }
+
+  const LOOT_SAMPLES = [
+    { name: '3x Sticks + Dry Grass + Baobab Fibre', icons: [13, 13, 8, 8] },
+    { name: '2x Sticks + Impala Lily Seed', icons: [13, 14, 8] },
+    { name: '4x Sticks + Eagle Feather', icons: [13, 13, 9, 8] },
+    { name: '3x Sticks + Tsamma Melon Seeds', icons: [13, 14, 14] },
+    { name: '2x Sticks + Rare Gold Nugget!', icons: [13, 15, 8] },
+    { name: '3x Sticks + Camel Thorn Pods', icons: [13, 14, 12] }
+  ];
+  let lootIdx = 0;
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+  }
+
+  function spawnTumbleweed(x, z, look = null) {
+    const ang = (state.windDirDeg * Math.PI) / 180;
+    const sx = x !== undefined ? x : (-10.0 * Math.cos(ang) + (Math.random() - 0.5) * 9);
+    const sz = z !== undefined ? z : (-10.0 * Math.sin(ang) + (Math.random() - 0.5) * 9);
+    const cx = clamp(sx, GRID_MIN + 1, GRID_MAX - 1);
+    const cz = clamp(sz, GRID_MIN + 1, GRID_MAX - 1);
+    const defaultLook = state.biome === 'red' ? 'thornveld_copper' : (Math.random() < 0.72 ? 'bramble_gold' : 'bleached_silver');
+    const tw = {
+      x: cx, y: getGroundY(cx, cz), z: cz,
+      vx: Math.cos(ang) * 1.4, vy: 0.9, vz: Math.sin(ang) * 1.4,
+      yaw: Math.atan2(Math.cos(ang), Math.sin(ang)),
+      rollX: Math.random() * 6.28, rollZ: (Math.random() - 0.5) * 0.4,
+      squashY: 1.0, squashV: 0,
+      scale: 0.94 + Math.random() * 0.18,
+      look: look || defaultLook,
+      state: 'rolling',
+      unbundleT: 0, lootPopped: false,
+      age: 0, snaggedT: 0, caughtT: 0
+    };
+    state.tumbleweeds.push(tw);
+    return tw;
+  }
+
+  function triggerUnbundle(tw) {
+    if (!tw || tw.state === 'unbundling') return;
+    tw.state = 'unbundling';
+    tw.unbundleT = 0;
+    tw.lootPopped = false;
+    tw.vx *= 0.12; tw.vz *= 0.12;
+    const b = BIOMES[state.biome];
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * 6.28, sp = 0.8 + Math.random() * 1.5;
+      spawnParticle({
+        x: tw.x, y: tw.y + 0.38, z: tw.z,
+        vx: Math.cos(a) * sp, vy: 0.7 + Math.random() * 1.2, vz: Math.sin(a) * sp,
+        age: 0, life: 0.6 + Math.random() * 0.35,
+        size0: 0.22, size1: 0.52, alpha0: 0.72,
+        sprite: i % 4, col: b.devilCore, roll: Math.random() * 6.28, spin: (Math.random() - 0.5) * 4,
+        mode: 'billboard', grav: 1.2
+      });
+    }
+  }
+
+  function spawnLootBurst(x, y, z) {
+    const drop = LOOT_SAMPLES[lootIdx++ % LOOT_SAMPLES.length];
+    showToast(`Unbundled Tumbleweed: ${drop.name}`);
+    for (const ic of drop.icons) {
+      const a = Math.random() * 6.28, sp = 0.9 + Math.random() * 1.3;
+      spawnParticle({
+        x, y: y + 0.46, z,
+        vx: Math.cos(a) * sp, vy: 3.3 + Math.random() * 1.2, vz: Math.sin(a) * sp,
+        age: 0, life: 1.45,
+        size0: 0.34, size1: 0.30, alpha0: 1.0,
+        sprite: ic, col: [1, 1, 1], roll: 0, spin: (Math.random() - 0.5) * 5,
+        mode: 'billboard', grav: 6.2, bounce: true
+      });
+    }
+    // Shower of snapped twigs + golden grass chaff!
+    for (let i = 0; i < 18; i++) {
+      const a = Math.random() * 6.28, sp = 1.1 + Math.random() * 2.0;
+      spawnParticle({
+        x, y: y + 0.34, z,
+        vx: Math.cos(a) * sp, vy: 1.5 + Math.random() * 1.8, vz: Math.sin(a) * sp,
+        age: 0, life: 0.8 + Math.random() * 0.35,
+        size0: 0.22, size1: 0.15, alpha0: 0.95,
+        sprite: i % 2 === 0 ? 12 : 8, col: [1, 1, 1], roll: Math.random() * 6.28, spin: (Math.random() - 0.5) * 10,
+        mode: 'billboard', grav: 5.2
+      });
+    }
+  }
+
+  let dioramaMeshes = buildDioramaScene();
+  const steveMesh = buildSteveMesh();
+  const STEVE_POS = { x: -1.8, y: getGroundY(-1.8, 5.2), z: 5.2 };
+
+  spawnTumbleweed(-6.2, -1.8, 'bramble_gold');
+  spawnTumbleweed(-7.8, -7.8, 'bleached_silver');
+  spawnTumbleweed(0.8, 5.6, 'bramble_gold');
+
+  const dynPlantBuf = gl.createBuffer();
+  const dynLeafBuf = gl.createBuffer();
+  const partBuf = gl.createBuffer();
+  let dynPlantCount = 0, dynLeafCount = 0;
+
+  let devilEmitAcc = 0, driftEmitAcc = 0, swayActiveCount = 0;
+
+  function stepSimulation(dt) {
+    state.time += dt;
+    const b = BIOMES[state.biome];
+    const windRad = (state.windDirDeg * Math.PI) / 180;
+    const wx = Math.cos(windRad), wz = Math.sin(windRad);
+
+    if (state.gustMode === 'calm') state.gustStrength = lerp(state.gustStrength, 0.14, dt * 2.5);
+    else if (state.gustMode === 'strong') state.gustStrength = lerp(state.gustStrength, 1.0, dt * 2.5);
+    else {
+      const wave = 0.5 + 0.5 * Math.sin(state.time * 0.42) + 0.22 * Math.sin(state.time * 1.15);
+      state.gustStrength = clamp(0.20 + wave * 0.72, 0.16, 1.0);
+    }
+
+    // 2. PHYSICAL DUST DEVIL (Progressive 4.0s Ground-Up Build-Up + Peak Wind Surge!)
+    const d = state.devil;
+    let devilStrength = 0;
+    devilCoreCount = 0;
+    if (state.devilActive && state.tab === 'diorama') {
+      d.age += dt;
+      if (d.age > d.life) {
+        d.age = 0;
+        d.x = (Math.random() - 0.5) * 12; d.z = (Math.random() - 0.5) * 12;
+        d.tx = -7.2 + (Math.random() - 0.5) * 4; d.tz = 6.2 + (Math.random() - 0.5) * 4;
+      }
+      // Realistic 4-stage lifecycle:
+      // 0.0..1.4s: low ground eddy (gentle grass stir)
+      // 1.4..4.0s: rising funnel column tier-by-tier as it moves (ramping wind)
+      // 4.0..(life-2.2): FULL MATURITY — surges to strong peak wind on plants, trees & tumbleweeds!
+      // last 2.2s: base cuts out & upper dust fades cleanly
+      const buildProg = smoothstep(0.0, 4.0, d.age);
+      const fadeEnv = 1 - smoothstep(d.life - 2.2, d.life, d.age);
+      const maturity = buildProg * fadeEnv;
+      // Non-linear wind surge: soft while forming (0.14x), then pushes plants & trees MUCH harder at full strength (1.25x)!
+      const windPower = fadeEnv * (0.12 + 1.13 * Math.pow(buildProg, 2.2));
+      d.buildProg = buildProg;
+      d.windPower = windPower;
+      d.stageLabel = d.age < 1.3 ? 'EDDY' : d.age < 3.9 ? 'BUILDING' : (d.age > d.life - 2.2 ? 'FADING' : 'FULL');
+      devilStrength = windPower * Math.min(1.5, state.devilMass);
+
+      const dx = d.tx - d.x, dz = d.tz - d.z, dist = Math.hypot(dx, dz);
+      if (dist < 1.2) {
+        const pts = [[-7.4, 6.4], [5.5, 4.8], [5.8, -4.8], [-3.0, -5.5], [1.0, 0.5], [-6.2, 3.2]];
+        const pick = pts[Math.floor(Math.random() * pts.length)];
+        d.tx = pick[0] + (Math.random() - 0.5) * 2.5; d.tz = pick[1] + (Math.random() - 0.5) * 2.5;
+      } else {
+        // Moves gently while gathering heat, then cruises briskly once built!
+        const sp = lerp(1.15, 2.15, buildProg);
+        d.vx = lerp(d.vx, (dx / dist) * sp, dt * 1.6);
+        d.vz = lerp(d.vz, (dz / dist) * sp, dt * 1.6);
+      }
+      d.x = clamp(d.x + d.vx * dt, GRID_MIN + 1.5, GRID_MAX - 1.5);
+      d.z = clamp(d.z + d.vz * dt, GRID_MIN + 1.5, GRID_MAX - 1.5);
+      // Spin accelerates noticeably as it tightens into full vortex!
+      d.phase += dt * lerp(3.8, 8.6, buildProg);
+
+      const groundY = getGroundY(d.x, d.z);
+      const H = state.devilHeight;
+      const activeH = Math.max(0.85, H * Math.pow(buildProg, 1.15));
+
+      if (state.devilCoreEnabled && buildProg > 0.14 && fadeEnv > 0.04) {
+        rebuildDustDevilCoreMesh(d, groundY, H, buildProg, fadeEnv, state.devilMass);
+      }
+
+      // Progressive dust emission: starts as a light ground eddy, swells into a churning full-height storm!
+      devilEmitAcc += dt * (48 + 275 * Math.pow(buildProg, 1.2)) * state.devilMass * fadeEnv;
+      while (devilEmitAcc >= 1) {
+        devilEmitAcc -= 1;
+        const r = Math.random();
+        if (r < (buildProg < 0.35 ? 0.72 : 0.34)) {
+          // Ground eddy / heavy boiling foot collar
+          const ang = Math.random() * 6.28;
+          const rad = lerp(0.55, 0.35, buildProg) + Math.random() * lerp(0.55, 1.05, buildProg);
+          const spinSp = lerp(1.8, 4.1, buildProg);
+          spawnParticle({
+            x: d.x + Math.cos(ang) * rad, y: groundY + 0.10 + Math.random() * lerp(0.35, 0.78, buildProg), z: d.z + Math.sin(ang) * rad,
+            vx: (-Math.sin(ang) * spinSp + Math.cos(ang) * 0.9) + d.vx * 0.45,
+            vy: lerp(0.4, 1.5, buildProg) + Math.random() * 0.9,
+            vz: (Math.cos(ang) * spinSp + Math.sin(ang) * 0.9) + d.vz * 0.45,
+            age: 0, life: 0.58 + Math.random() * 0.42,
+            size0: lerp(0.34, 0.64, buildProg), size1: lerp(0.68, 1.34, buildProg), alpha0: lerp(0.45, 0.86, buildProg) * fadeEnv,
+            sprite: Math.random() < 0.7 ? 1 : 0, col: Math.random() < 0.6 ? b.devilSkirt : b.devilCore,
+            roll: Math.random() * 6.28, spin: lerp(3.0, 5.8, buildProg), mode: 'billboard', grav: -0.15, vortex: true
+          });
+        } else if (r < 0.86) {
+          // Rising funnel clouds capped cleanly to current growing height `activeH`!
+          const ht = Math.pow(Math.random(), 1.12) * Math.max(0.18, buildProg);
+          const py = groundY + 0.25 + ht * H;
+          const funnelR = (ht < 0.14 ? lerp(0.9, 0.48, ht / 0.14) : lerp(0.48, 1.85, Math.pow((ht - 0.14) / 0.86, 1.25))) * Math.sqrt(state.devilMass) * lerp(0.6, 1.0, buildProg);
+          const leanX = d.vx * ht * 0.42 + Math.sin(d.phase * 0.34 + ht * 2.5) * 0.34 * ht;
+          const leanZ = d.vz * ht * 0.42 + Math.cos(d.phase * 0.30 + ht * 2.2) * 0.34 * ht;
+          const ang = d.phase * (1.25 - ht * 0.42) + ht * 7.8 + (Math.random() - 0.5) * 1.5;
+          const isArc = Math.random() < 0.24;
+          const col = ht < 0.25 ? b.devilSkirt : ht > 0.65 ? b.devilCrown : b.devilCore;
+          spawnParticle({
+            x: d.x + leanX + Math.cos(ang) * funnelR, y: py, z: d.z + leanZ + Math.sin(ang) * funnelR,
+            vx: -Math.sin(ang) * (lerp(2.6, 4.8, buildProg) - ht * 1.6) + d.vx * 0.5,
+            vy: lerp(1.3, 2.5, buildProg) + ht * 1.2,
+            vz: Math.cos(ang) * (lerp(2.6, 4.8, buildProg) - ht * 1.6) + d.vz * 0.5,
+            age: 0, life: 0.68 + Math.random() * 0.55,
+            size0: isArc ? lerp(0.70, 1.45, ht) : lerp(0.52, 1.38, ht),
+            size1: isArc ? lerp(1.10, 1.95, ht) : lerp(0.88, 2.05, ht),
+            alpha0: (isArc ? 0.62 : 0.72) * maturity * (1 - ht * 0.26),
+            sprite: isArc ? (Math.random() < 0.5 ? 4 : 5) : (ht > 0.7 ? 2 : (Math.random() < 0.55 ? 0 : 1)),
+            col, roll: Math.random() * 6.28, spin: (4.0 - ht * 1.4),
+            mode: 'billboard', grav: -0.3, vortex: true
+          });
+        } else if (r < 0.93) {
+          const ht = Math.random() * 0.75 * Math.max(0.2, buildProg);
+          const rad = lerp(0.7, 2.2, ht);
+          const ang = Math.random() * 6.28;
+          spawnParticle({
+            x: d.x + Math.cos(ang) * rad, y: groundY + 0.25 + ht * H, z: d.z + Math.sin(ang) * rad,
+            vx: -Math.sin(ang) * lerp(2.8, 5.8, buildProg), vy: lerp(1.2, 2.2, buildProg) + Math.random() * 1.4, vz: Math.cos(ang) * lerp(2.8, 5.8, buildProg),
+            age: 0, life: 0.72 + Math.random() * 0.4,
+            size0: 0.34, size1: 0.28, alpha0: 0.85 * maturity,
+            sprite: 3, col: b.devilSkirt, roll: Math.random() * 6.28, spin: 9, mode: 'billboard', grav: 0.5, vortex: true
+          });
+        } else {
+          const ht = Math.random() * 0.72 * Math.max(0.15, buildProg);
+          const rad = lerp(0.55, 1.65, ht);
+          const ang = Math.random() * 6.28;
+          let spr = 8;
+          if (state.biome === 'red') spr = Math.random() < 0.55 ? 11 : 12;
+          else if (Math.hypot(d.x + 8.5, d.z - 7.5) < 5.5) spr = 10;
+          else if (Math.hypot(d.x - 6.5, d.z + 5.5) < 4.5 || Math.hypot(d.x + 1.5, d.z - 2.5) < 3.5) spr = 9;
+          else if (Math.random() < 0.35) spr = 9;
+          spawnParticle({
+            x: d.x + Math.cos(ang) * rad, y: groundY + 0.2 + ht * H * 0.85, z: d.z + Math.sin(ang) * rad,
+            vx: -Math.sin(ang) * lerp(2.4, 5.2, buildProg), vy: lerp(1.2, 2.8, buildProg) + Math.random() * 1.4, vz: Math.cos(ang) * lerp(2.4, 5.2, buildProg),
+            age: 0, life: 1.0 + Math.random() * 0.6,
+            size0: 0.23, size1: 0.20, alpha0: 0.96 * fadeEnv,
+            sprite: spr, col: [1, 1, 1], roll: Math.random() * 6.28, spin: 10, mode: 'billboard', grav: 0.6, vortex: true
+          });
+        }
+      }
+
+      if (buildProg > 0.45 && Math.hypot(d.x - 6.5, d.z + 5.5) < 3.2 && Math.random() < dt * 18 * buildProg) {
+        spawnParticle({
+          x: 6.5 + (Math.random() - 0.5) * 1.8, y: 2.0 + Math.random() * 3.5, z: -5.5 + (Math.random() - 0.5) * 1.8,
+          vx: (d.x - 6.5) * 1.8, vy: 1.5 + Math.random(), vz: (d.z + 5.5) * 1.8,
+          age: 0, life: 1.1, size0: 0.26, size1: 0.22, alpha0: 1.0,
+          sprite: 9, col: [1, 1, 1], roll: Math.random() * 6.28, spin: 11, mode: 'billboard', grav: 0.8, vortex: true
+        });
+      }
+    }
+
+    // 3. Wind-Blown Dust Drifts
+    if (state.driftsActive && state.tab === 'diorama') {
+      const rate = (18 + 68 * state.gustStrength) * state.driftDensity;
+      driftEmitAcc += dt * rate;
+      while (driftEmitAcc >= 1) {
+        driftEmitAcc -= 1;
+        const speed = 2.6 + 5.2 * state.gustStrength;
+        if (Math.random() < 0.72) {
+          const px = GRID_MIN + 1 + Math.random() * (GRID_MAX - GRID_MIN - 2);
+          const pz = GRID_MIN + 1 + Math.random() * (GRID_MAX - GRID_MIN - 2);
+          const gy = getGroundY(px, pz);
+          spawnParticle({
+            x: px, y: gy + 0.14 + Math.random() * 0.24, z: pz,
+            vx: wx * speed + (Math.random() - 0.5) * 0.5, vy: 0.04 + Math.random() * 0.12, vz: wz * speed + (Math.random() - 0.5) * 0.5,
+            age: 0, life: 1.3 + Math.random() * 1.0,
+            size0: 0.58 + Math.random() * 0.45, size1: 1.2 + Math.random() * 0.5,
+            alpha0: 0.22 + 0.28 * state.gustStrength,
+            sprite: Math.random() < 0.65 ? 6 : 7, col: b.driftTint,
+            roll: 0, spin: 0, mode: 'ribbon', grav: 0, hugGround: true
+          });
+        } else if (driftBlocks.length > 0) {
+          const db = driftBlocks[Math.floor(Math.random() * driftBlocks.length)];
+          spawnParticle({
+            x: db.x + (Math.random() - 0.5) * 0.8, y: db.y + 0.08, z: db.z + (Math.random() - 0.5) * 0.8,
+            vx: wx * (speed * 0.85), vy: 0.22 + Math.random() * 0.28, vz: wz * (speed * 0.85),
+            age: 0, life: 0.95 + Math.random() * 0.55,
+            size0: 0.36, size1: 0.85, alpha0: 0.26 + 0.24 * state.gustStrength,
+            sprite: 7, col: b.driftTint, roll: 0, spin: 0, mode: 'ribbon', grav: -0.05, hugGround: false
+          });
+        }
+      }
+    }
+
+    // 4. Wake-on-Wind Plant & Tree Crown Sway (scales up sharply once Dust Devil reaches full strength!)
+    swayActiveCount = 0;
+    const windRadPush = lerp(3.4, 9.0, d.buildProg);
+    for (const pl of swayPlants) {
+      let wantX = 0, wantZ = 0;
+      if (state.swayEnabled) {
+        const gRipple = state.gustStrength * 0.14 * (0.7 + 0.3 * Math.sin(state.time * 3.8 + pl.x * 0.7 + pl.z * 0.5));
+        if (pl.kind === 'grass') { wantX += wx * gRipple; wantZ += wz * gRipple; }
+        if (devilStrength > 0.05) {
+          const dx = pl.x - d.x, dz = pl.z - d.z, dist = Math.hypot(dx, dz);
+          if (dist < windRadPush) {
+            const close = Math.pow(1 - dist / windRadPush, 1.25);
+            const ux = dist > 0.05 ? dx / dist : 1, uz = dist > 0.05 ? dz / dist : 0;
+            // Noticeably harder whip once full strength!
+            const mag = (pl.kind === 'lily' ? 0.54 : 0.96) * close * devilStrength;
+            const flutter = 0.78 + 0.22 * Math.sin(state.time * 18 + pl.x * 2.1 + pl.z * 1.7);
+            wantX += (-uz * 0.85 + ux * 0.52) * mag * flutter;
+            wantZ += (ux * 0.85 + uz * 0.52) * mag * flutter;
+            if (close > 0.38 && d.buildProg > 0.5 && Math.random() < dt * 5.0 * d.buildProg) {
+              spawnParticle({
+                x: pl.x, y: pl.y + pl.h * 0.7, z: pl.z, vx: -uz * 2.6, vy: 1.6, vz: ux * 2.6,
+                age: 0, life: 0.9, size0: 0.18, size1: 0.15, alpha0: 0.9,
+                sprite: 8, col: [1, 1, 1], roll: Math.random() * 6.28, spin: 8, mode: 'billboard', grav: 1.1, vortex: true
+              });
+            }
+          }
+        }
+      }
+      const pull = pl.kind === 'lily' ? 28 : 24, damp = pl.kind === 'lily' ? 6.2 : 4.8;
+      pl.vx += ((wantX - pl.lx) * pull - pl.vx * damp) * dt;
+      pl.vz += ((wantZ - pl.lz) * pull - pl.vz * damp) * dt;
+      pl.lx = clamp(pl.lx + pl.vx * dt, -1.12, 1.12);
+      pl.lz = clamp(pl.lz + pl.vz * dt, -1.12, 1.12);
+      if (Math.hypot(pl.lx, pl.lz) > 0.03) swayActiveCount++;
+    }
+
+    const leafRad = lerp(2.8, 9.4, d.buildProg);
+    for (const lf of treeLeaves) {
+      let wantX = 0, wantZ = 0;
+      if (state.swayEnabled && devilStrength > 0.05 && d.buildProg > 0.35) {
+        const dx = lf.x - d.x, dz = lf.z - d.z, dist = Math.hypot(dx, dz);
+        if (dist < leafRad) {
+          const close = Math.pow(1 - dist / leafRad, 1.25);
+          const ux = dist > 0.05 ? dx / dist : 1, uz = dist > 0.05 ? dz / dist : 0;
+          const flutter = 0.68 + 0.32 * Math.sin(state.time * 16 + lf.x * 1.9 + lf.y * 2.3 + lf.z * 1.5);
+          const mag = 0.46 * close * devilStrength * flutter;
+          wantX = (-uz * 0.8 + ux * 0.55) * mag;
+          wantZ = (ux * 0.8 + uz * 0.55) * mag;
+          if (close > 0.36 && d.buildProg > 0.65 && Math.random() < dt * 3.6) {
+            spawnParticle({
+              x: lf.x, y: lf.y + 0.3, z: lf.z, vx: -uz * 2.8, vy: 1.0 + Math.random(), vz: ux * 2.8,
+              age: 0, life: 1.25, size0: 0.24, size1: 0.20, alpha0: 0.95,
+              sprite: state.biome === 'red' ? 11 : 10, col: [1, 1, 1],
+              roll: Math.random() * 6.28, spin: 7.5, mode: 'billboard', grav: 0.85, vortex: true
+            });
+          }
+        }
+      }
+      lf.vx += ((wantX - lf.lx) * 26 - lf.vx * 5.6) * dt;
+      lf.vz += ((wantZ - lf.lz) * 26 - lf.vz * 5.6) * dt;
+      lf.lx = clamp(lf.lx + lf.vx * dt, -0.52, 0.52);
+      lf.lz = clamp(lf.lz + lf.vz * dt, -0.52, 0.52);
+      if (Math.hypot(lf.lx, lf.lz) > 0.025) swayActiveCount++;
+    }
+
+    // 5. Rolling Tumbleweeds
+    if (state.tab === 'diorama') {
+      if (state.twActive && state.tumbleweeds.length < 3 && Math.random() < dt * 0.45) spawnTumbleweed();
+      for (let i = state.tumbleweeds.length - 1; i >= 0; i--) {
+        const tw = state.tumbleweeds[i];
+        tw.age += dt;
+        if (tw.state === 'unbundling') {
+          tw.unbundleT += dt / 1.0; // 20 ticks = 1.0s
+          tw.y = lerp(tw.y, getGroundY(tw.x, tw.z), Math.min(1, dt * 14));
+          if (!tw.lootPopped && tw.unbundleT >= 11 / 20) {
+            tw.lootPopped = true;
+            spawnLootBurst(tw.x, tw.y, tw.z);
+          }
+          if (tw.unbundleT >= 1.0) state.tumbleweeds.splice(i, 1);
+          continue;
+        }
+
+        const targetSp = 0.25 + 3.4 * state.gustStrength;
+        tw.vx += (wx * targetSp - tw.vx) * dt * 1.45;
+        tw.vz += (wz * targetSp - tw.vz) * dt * 1.45;
+
+        if (devilStrength > 0.1) {
+          const dx = tw.x - d.x, dz = tw.z - d.z, dist = Math.hypot(dx, dz);
+          if (dist < 4.4) {
+            const pull = (1 - dist / 4.4) * devilStrength;
+            const ux = dist > 0.05 ? dx / dist : 1, uz = dist > 0.05 ? dz / dist : 0;
+            tw.vx += (-uz * 14.5 - ux * (dist > 1.2 ? 6.5 : -4.0)) * pull * dt;
+            tw.vz += (ux * 14.5 - uz * (dist > 1.2 ? 6.5 : -4.0)) * pull * dt;
+            tw.vy += 12.0 * pull * dt;
+            tw.caughtT += dt;
+            if (tw.caughtT > 0.72 && dist < 2.3) {
+              tw.vx += ux * 5.0 + (-uz) * 3.6; tw.vz += uz * 5.0 + ux * 3.6; tw.vy = Math.max(tw.vy, 4.6);
+              tw.caughtT = -0.8;
+              showToast('Dust Devil slingshotted a Tumbleweed!');
+            }
+          } else tw.caughtT = Math.max(0, tw.caughtT - dt);
+        }
+
+        tw.vy -= 12.5 * dt;
+        const nx = tw.x + tw.vx * dt, nz = tw.z + tw.vz * dt;
+        const curG = getGroundY(tw.x, tw.z), nxtG = getGroundY(nx, nz);
+        if (nxtG > curG + 0.2 && tw.y <= curG + 0.18) { tw.vy = 4.6 + Math.random() * 0.9; tw.squashY = 0.78; }
+        tw.x = nx; tw.z = nz; tw.y += tw.vy * dt;
+
+        for (const ob of obstacles) {
+          const ox = tw.x - ob.x, oz = tw.z - ob.z, od = Math.hypot(ox, oz);
+          const minR = ob.r + 0.46 * tw.scale;
+          if (od < minR && tw.y < ob.h) {
+            const ux = od > 0.01 ? ox / od : 1, uz = od > 0.01 ? oz / od : 0;
+            tw.x = ob.x + ux * minR; tw.z = ob.z + uz * minR;
+            tw.vx = tw.vx * 0.35 + ux * 0.8; tw.vz = tw.vz * 0.35 + uz * 0.8;
+            tw.snaggedT += dt;
+            if (tw.snaggedT > 1.8 && state.gustStrength > 0.55) { tw.vy = 3.2; tw.vx += (-uz) * 2.2; tw.vz += ux * 2.2; tw.snaggedT = 0; }
+          }
+        }
+
+        const gy = getGroundY(tw.x, tw.z);
+        if (tw.y <= gy) {
+          if (tw.vy < -1.4) {
+            tw.squashY = 0.76; tw.vy = -tw.vy * 0.36;
+            if (Math.random() < 0.75) {
+              spawnParticle({
+                x: tw.x, y: gy + 0.12, z: tw.z, vx: (Math.random() - 0.5) * 0.9, vy: 0.48, vz: (Math.random() - 0.5) * 0.9,
+                age: 0, life: 0.48, size0: 0.22, size1: 0.48, alpha0: 0.52,
+                sprite: 0, col: b.driftTint, roll: Math.random() * 6.28, spin: 3, mode: 'billboard', grav: 0.4
+              });
+            }
+          } else {
+            tw.vy = 0;
+            if (state.gustStrength > 0.52 && Math.hypot(tw.vx, tw.vz) > 1.2 && Math.random() < dt * 1.45) { tw.vy = 2.0 + Math.random() * 1.6; tw.squashY = 1.14; }
+          }
+          tw.y = gy;
+        }
+        tw.squashV += ((1.0 - tw.squashY) * 65 - tw.squashV * 9) * dt;
+        tw.squashY = clamp(tw.squashY + tw.squashV * dt, 0.7, 1.25);
+
+        const sp = Math.hypot(tw.vx, tw.vz);
+        if (sp > 0.08) {
+          const targetYaw = Math.atan2(tw.vx, tw.vz);
+          let dy = targetYaw - tw.yaw;
+          while (dy > Math.PI) dy -= 6.28318;
+          while (dy < -Math.PI) dy += 6.28318;
+          tw.yaw += dy * Math.min(1, dt * 6);
+          tw.rollX += (sp * dt) / (0.46 * tw.scale);
+          tw.rollZ = Math.sin(state.time * 4.5 + i * 2.1) * 0.16;
+        } else tw.rollZ = Math.sin(state.time * 18 + i) * 0.05 * state.gustStrength;
+
+        if (tw.x < GRID_MIN + 0.5 || tw.x > GRID_MAX - 0.5 || tw.z < GRID_MIN + 0.5 || tw.z > GRID_MAX - 0.5) {
+          tw.x = clamp(-tw.x * 0.82 + (Math.random() - 0.5) * 4, GRID_MIN + 1.2, GRID_MAX - 1.2);
+          tw.z = clamp(-tw.z * 0.82 + (Math.random() - 0.5) * 4, GRID_MIN + 1.2, GRID_MAX - 1.2);
+          tw.y = getGroundY(tw.x, tw.z) + 0.2; tw.vy = 1.2;
+        }
+      }
+    }
+
+    // 6. Tumbleweed Inspector Tab clock
+    if (state.tab === 'tumbleweed') {
+      if (state.twLoop) {
+        const clipLen = state.twClip === 'unbundle' ? 1.75 : 2.0;
+        state.twInspectTime += dt;
+        if (state.twInspectTime >= clipLen) { state.twInspectTime = 0; state.twInspectLootPopped = false; }
+        const frac = state.twClip === 'unbundle' ? clamp(state.twInspectTime / 1.0, 0, 1) : (state.twInspectTime / clipLen);
+        document.getElementById('sl-twtime').value = frac.toFixed(3);
+      }
+      if (state.twClip === 'unbundle') {
+        const u = clamp(state.twInspectTime / 1.0, 0, 1);
+        document.getElementById('val-twtime').textContent = `tick ${Math.round(u * 20)} / 20`;
+        if (!state.twInspectLootPopped && u >= 11 / 20) { state.twInspectLootPopped = true; spawnLootBurst(0, 0, 0); }
+      } else {
+        document.getElementById('val-twtime').textContent = `${state.twInspectTime.toFixed(2)} s`;
+      }
+    }
+
+    // 7. Particles update
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.age += dt;
+      if (p.age >= p.life) { particles.splice(i, 1); continue; }
+      p.vy -= (p.grav || 0) * dt;
+      if (p.vortex && state.devilActive && state.tab === 'diorama') {
+        const dx = p.x - d.x, dz = p.z - d.z, dist = Math.hypot(dx, dz) + 0.01;
+        const ht = clamp((p.y - getGroundY(d.x, d.z)) / Math.max(2, state.devilHeight), 0, 1);
+        const wantR = (ht < 0.14 ? lerp(0.95, 0.48, ht / 0.14) : lerp(0.48, 1.85, Math.pow((ht - 0.14) / 0.86, 1.25))) * Math.sqrt(state.devilMass);
+        const pull = (wantR - dist) * 3.0;
+        p.vx += ((-dz / dist) * 5.6 + (dx / dist) * pull) * dt;
+        p.vz += ((dx / dist) * 5.6 + (dz / dist) * pull) * dt;
+        p.vx *= 0.955; p.vz *= 0.955;
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.hugGround && state.tab === 'diorama') p.y = lerp(p.y, getGroundY(p.x, p.z) + 0.22, Math.min(1, dt * 8));
+      if (p.bounce) {
+        const gy = state.tab === 'diorama' ? getGroundY(p.x, p.z) : 0;
+        if (p.y < gy + 0.14) { p.y = gy + 0.14; p.vy = Math.abs(p.vy) * 0.45; p.vx *= 0.7; p.vz *= 0.7; }
+      }
+      p.roll += (p.spin || 0) * dt;
+    }
+  }
+
+  // ============================================================================
+  // 9. CAMERA & RAYCASTING
+  // ============================================================================
+  const cam = {
+    yaw: 0.65, pitch: 0.42, dist: 20.5, tx: -0.8, ty: 1.5, tz: 0.5,
+    tyaw: 0.65, tpitch: 0.42, tdist: 20.5, ttx: -0.8, tty: 1.5, ttz: 0.5
+  };
+  const CAM_PRESETS = {
+    overview: { yaw: 0.65, pitch: 0.42, dist: 20.5, tx: -0.8, ty: 1.5, tz: 0.5 },
+    devil:    { yaw: 0.45, pitch: 0.18, dist: 11.2, tx: -2.0, ty: 2.8, tz: 0.0 },
+    eye:      { yaw: 0.35, pitch: 0.11, dist: 11.5, tx: -1.5, ty: 1.7, tz: 2.0 },
+    rim:      { yaw: 0.92, pitch: 0.28, dist: 12.0, tx: -7.2, ty: 2.2, tz: 6.5 }
+  };
+  const TW_CAM_PRESETS = {
+    iso:  { yaw: 0.62, pitch: 0.30, dist: 2.9, tx: 0.12, ty: 0.55, tz: 0 },
+    side: { yaw: 0.02, pitch: 0.12, dist: 3.4, tx: 0.35, ty: 0.78, tz: 0 },
+    top:  { yaw: 0.05, pitch: 1.18, dist: 2.7, tx: 0.0, ty: 0.35, tz: 0 },
+    low:  { yaw: 0.48, pitch: 0.08, dist: 2.3, tx: 0.0, ty: 0.46, tz: 0 }
+  };
+  function setCamPreset(p) {
+    cam.tyaw = p.yaw; cam.tpitch = p.pitch; cam.tdist = p.dist;
+    cam.ttx = p.tx; cam.tty = p.ty; cam.ttz = p.tz;
+  }
+
+  let dragMode = 0, lastX = 0, lastY = 0, downX = 0, downY = 0;
+  let lastView = mat4Identity(), lastProj = mat4Identity();
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    dragMode = e.button === 2 ? 2 : 1; lastX = downX = e.clientX; lastY = downY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragMode) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (dragMode === 1) { cam.tyaw -= dx * 0.008; cam.tpitch = clamp(cam.tpitch + dy * 0.007, 0.04, 1.48); }
+    else if (dragMode === 2) {
+      const sp = cam.tdist * 0.0018, rx = Math.cos(cam.tyaw), rz = -Math.sin(cam.tyaw);
+      cam.ttx -= rx * dx * sp; cam.ttz -= rz * dx * sp; cam.tty = clamp(cam.tty + dy * sp, -1, 8);
+    }
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6 && e.button === 0) handleCanvasClick(e);
+    dragMode = 0;
+  });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.tdist = clamp(cam.tdist * (1 + e.deltaY * 0.001), 1.5, 36); }, { passive: false });
+
+  function screenRay(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    const nx = ((clientX - r.left) / r.width) * 2 - 1, ny = 1 - ((clientY - r.top) / r.height) * 2;
+    const invVP = mat4Invert(mat4Mul(lastProj, lastView));
+    const unproj = (z) => {
+      const x = invVP[0]*nx + invVP[4]*ny + invVP[8]*z + invVP[12];
+      const y = invVP[1]*nx + invVP[5]*ny + invVP[9]*z + invVP[13];
+      const zz = invVP[2]*nx + invVP[6]*ny + invVP[10]*z + invVP[14];
+      const w = invVP[3]*nx + invVP[7]*ny + invVP[11]*z + invVP[15];
+      return [x/w, y/w, zz/w];
+    };
+    const p0 = unproj(-1), p1 = unproj(1);
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], l = Math.hypot(dx, dy, dz) || 1;
+    return { o: p0, d: [dx/l, dy/l, dz/l] };
+  }
+
+  function handleCanvasClick(e) {
+    if (state.tab === 'tumbleweed') {
+      state.twClip = 'unbundle'; state.twInspectTime = 0; state.twInspectLootPopped = false; state.twLoop = true;
+      document.getElementById('chk-tw-loop').checked = true; syncTwClipButtons(); return;
+    }
+    if (state.tab !== 'diorama') return;
+    const ray = screenRay(e.clientX, e.clientY);
+    if (e.shiftKey && Math.abs(ray.d[1]) > 0.01) {
+      const t = (0 - ray.o[1]) / ray.d[1];
+      if (t > 0) {
+        const gx = clamp(ray.o[0] + ray.d[0] * t, GRID_MIN + 2, GRID_MAX - 2);
+        const gz = clamp(ray.o[2] + ray.d[2] * t, GRID_MIN + 2, GRID_MAX - 2);
+        state.devilActive = true; document.getElementById('chk-devil').checked = true;
+        state.devil.tx = gx; state.devil.tz = gz;
+        showToast(`Steering Dust Devil to (${gx.toFixed(1)}, ${gz.toFixed(1)})!`);
+        return;
+      }
+    }
+    let bestTw = null, bestT = 1e9;
+    for (const tw of state.tumbleweeds) {
+      if (tw.state === 'unbundling') continue;
+      const cx = tw.x, cy = tw.y + 0.48 * tw.scale, cz = tw.z;
+      const ox = ray.o[0] - cx, oy = ray.o[1] - cy, oz = ray.o[2] - cz;
+      const b = ox * ray.d[0] + oy * ray.d[1] + oz * ray.d[2];
+      const rad = 0.78 * tw.scale;
+      const disc = b * b - (ox*ox + oy*oy + oz*oz - rad*rad);
+      if (disc >= 0) { const t = -b - Math.sqrt(disc); if (t > 0 && t < bestT) { bestT = t; bestTw = tw; } }
+    }
+    if (bestTw) triggerUnbundle(bestTw);
+  }
+
+  const twPadMesh = (() => {
+    const mb = new MeshBuilder();
+    mb.box(-2.2, -0.35, -2.2, 2.2, 0.0, 2.2, T.GROUND_A);
+    mb.box(-1.1, 0.0, -1.1, 1.1, 0.02, 1.1, T.DUST);
+    return mb.upload();
+  })();
+
+  // ============================================================================
+  // 10. RENDER LOOP
+  // ============================================================================
+  const locW = {
+    aPos: gl.getAttribLocation(worldProg, 'aPos'), aNorm: gl.getAttribLocation(worldProg, 'aNorm'),
+    aUv: gl.getAttribLocation(worldProg, 'aUv'), aCol: gl.getAttribLocation(worldProg, 'aCol'),
+    uProj: gl.getUniformLocation(worldProg, 'uProj'), uView: gl.getUniformLocation(worldProg, 'uView'),
+    uModel: gl.getUniformLocation(worldProg, 'uModel'), uTex: gl.getUniformLocation(worldProg, 'uTex'),
+    uSunDir: gl.getUniformLocation(worldProg, 'uSunDir'), uCutout: gl.getUniformLocation(worldProg, 'uCutout'),
+    uFogCol: gl.getUniformLocation(worldProg, 'uFogCol'), uFogStart: gl.getUniformLocation(worldProg, 'uFogStart'),
+    uFogEnd: gl.getUniformLocation(worldProg, 'uFogEnd')
+  };
+  const locP = {
+    aPos: gl.getAttribLocation(partProg, 'aPos'), aUv: gl.getAttribLocation(partProg, 'aUv'), aCol: gl.getAttribLocation(partProg, 'aCol'),
+    uProj: gl.getUniformLocation(partProg, 'uProj'), uView: gl.getUniformLocation(partProg, 'uView'),
+    uTex: gl.getUniformLocation(partProg, 'uTex'), uFogCol: gl.getUniformLocation(partProg, 'uFogCol')
+  };
+
+  function drawWorldMesh(mesh, modelMat, cutout = false) {
+    if (!mesh || !mesh.count) return;
+    gl.uniformMatrix4fv(locW.uModel, false, modelMat);
+    gl.uniform1f(locW.uCutout, cutout ? 1.0 : 0.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
+    const stride = 12 * 4;
+    gl.vertexAttribPointer(locW.aPos, 3, gl.FLOAT, false, stride, 0);
+    gl.vertexAttribPointer(locW.aNorm, 3, gl.FLOAT, false, stride, 12);
+    gl.vertexAttribPointer(locW.aUv, 2, gl.FLOAT, false, stride, 24);
+    gl.vertexAttribPointer(locW.aCol, 4, gl.FLOAT, false, stride, 32);
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  }
+
+  function rebuildDynamicSwayMeshes() {
+    const mbP = new MeshBuilder();
+    for (const pl of swayPlants) mbP.starPlant(pl.x, pl.y, pl.z, pl.h, pl.w, pl.tile, pl.lx, pl.lz);
+    dynPlantCount = mbP.upload(dynPlantBuf).count;
+
+    const mbL = new MeshBuilder();
+    for (const lf of treeLeaves) {
+      const ox = lf.lx, oz = lf.lz;
+      mbL.box(lf.x - 0.5 + ox, lf.y, lf.z - 0.5 + oz, lf.x + 0.5 + ox * 1.15, lf.y + 1.0, lf.z + 0.5 + oz * 1.15, T.LEAVES);
+    }
+    dynLeafCount = mbL.upload(dynLeafBuf).count;
+  }
+
+  function renderParticles(camRight, camUp, camPos) {
+    if (!particles.length) return;
+    const sorted = particles.slice().sort((a, b) =>
+      ((b.x-camPos[0])**2 + (b.y-camPos[1])**2 + (b.z-camPos[2])**2) -
+      ((a.x-camPos[0])**2 + (a.y-camPos[1])**2 + (a.z-camPos[2])**2)
+    );
+    const out = [];
+    for (const p of sorted) {
+      const t = clamp(p.age / p.life, 0, 1);
+      const sz = lerp(p.size0, p.size1, t) * 0.5;
+      const al = p.alpha0 * smoothstep(0, 0.12, t) * (1 - smoothstep(0.58, 1.0, t));
+      if (al < 0.015) continue;
+      const su0 = (p.sprite % 4) * 0.25 + 0.004, sv0 = Math.floor(p.sprite / 4) * 0.25 + 0.004;
+      const su1 = su0 + 0.25 - 0.008, sv1 = sv0 + 0.25 - 0.008;
+
+      let rx, ry, rz, ux, uy, uz;
+      if (p.mode === 'ribbon') {
+        const vl = Math.hypot(p.vx, p.vz) || 1, fx = p.vx / vl, fz = p.vz / vl;
+        rx = fx * sz * 1.9; ry = 0; rz = fz * sz * 1.9;
+        ux = -fz * sz * 0.35; uy = sz * 0.54; uz = fx * sz * 0.35;
+      } else {
+        const cr = Math.cos(p.roll), sr = Math.sin(p.roll);
+        rx = (camRight[0]*cr + camUp[0]*sr) * sz; ry = (camRight[1]*cr + camUp[1]*sr) * sz; rz = (camRight[2]*cr + camUp[2]*sr) * sz;
+        ux = (-camRight[0]*sr + camUp[0]*cr) * sz; uy = (-camRight[1]*sr + camUp[1]*cr) * sz; uz = (-camRight[2]*sr + camUp[2]*cr) * sz;
+      }
+      const p0 = [p.x - rx - ux, p.y - ry - uy, p.z - rz - uz], p1 = [p.x + rx - ux, p.y + ry - uy, p.z + rz - uz];
+      const p2 = [p.x + rx + ux, p.y + ry + uy, p.z + rz + uz], p3 = [p.x - rx + ux, p.y - ry + uy, p.z - rz + uz];
+      const [r, g, bl] = p.col;
+      const pv = (pt, u, v) => out.push(pt[0], pt[1], pt[2], u, v, r, g, bl, al);
+      pv(p0, su0, sv1); pv(p1, su1, sv1); pv(p2, su1, sv0);
+      pv(p0, su0, sv1); pv(p2, su1, sv0); pv(p3, su0, sv0);
+    }
+    if (!out.length) return;
+    const arr = new Float32Array(out);
+    gl.useProgram(partProg);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.uniformMatrix4fv(locP.uProj, false, lastProj);
+    gl.uniformMatrix4fv(locP.uView, false, lastView);
+    gl.uniform3fv(locP.uFogCol, BIOMES[state.biome].skyFog);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, particleAtlasTex);
+    gl.uniform1i(locP.uTex, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW);
+    const stride = 9 * 4;
+    gl.enableVertexAttribArray(locP.aPos); gl.enableVertexAttribArray(locP.aUv); gl.enableVertexAttribArray(locP.aCol);
+    gl.vertexAttribPointer(locP.aPos, 3, gl.FLOAT, false, stride, 0);
+    gl.vertexAttribPointer(locP.aUv, 2, gl.FLOAT, false, stride, 12);
+    gl.vertexAttribPointer(locP.aCol, 4, gl.FLOAT, false, stride, 20);
+    gl.drawArrays(gl.TRIANGLES, 0, arr.length / 9);
+    gl.disableVertexAttribArray(locP.aPos); gl.disableVertexAttribArray(locP.aUv); gl.disableVertexAttribArray(locP.aCol);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  const hudCanvas = document.getElementById('hud-overlay');
+  const hudCtx = hudCanvas.getContext('2d');
+
+  // Generate crisp 128x128 pixel-art dust_devil_overlay texture (mirrors exported 256x256 grayscale vignette)
+  const overlayMaskCanvas = (() => {
+    const sz = 128;
+    const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(sz, sz);
+    const rng = mulberry32(90913);
+    for (let y = 0; y < sz; y++) {
+      for (let x = 0; x < sz; x++) {
+        const nx = (x / (sz - 1)) * 2 - 1;
+        const ny = (y / (sz - 1)) * 2 - 1;
+        // Rounded-rect radial edge distance (like vanilla powder_snow_outline.png!)
+        const edge = Math.max(Math.abs(nx), Math.abs(ny)) * 0.58 + Math.hypot(nx, ny) * 0.42;
+        const swirl = Math.sin(Math.atan2(ny, nx) * 5.0 + edge * 9.0) * 0.09
+                    + Math.cos(nx * 11.0 - ny * 7.0) * 0.07;
+        const grain = (rng() - 0.5) * 0.16;
+        // Deeper inward creep + solid full-bleed rim so overscan (>=1.05x) NEVER breaks off screen edges!
+        const v = smoothstep(0.34, 0.96, edge + swirl + grain);
+        const lum = clamp(Math.round(218 + (rng() - 0.5) * 44 - (1 - v) * 24), 155, 255);
+        const a = clamp(Math.round(Math.pow(v, 1.15) * 246), 0, 246);
+        const idx = (y * sz + x) * 4;
+        img.data[idx] = lum; img.data[idx + 1] = Math.round(lum * 0.97); img.data[idx + 2] = Math.round(lum * 0.92);
+        img.data[idx + 3] = a;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  })();
+
+  // Cached tinted vignette canvas per biome
+  const tintedOverlayCanvas = document.createElement('canvas');
+  tintedOverlayCanvas.width = 128; tintedOverlayCanvas.height = 128;
+  function refreshTintedOverlay(biomeKey) {
+    const b = BIOMES[biomeKey];
+    const tc = tintedOverlayCanvas.getContext('2d');
+    tc.clearRect(0, 0, 128, 128);
+    tc.drawImage(overlayMaskCanvas, 0, 0);
+    const img = tc.getImageData(0, 0, 128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      img.data[i] = Math.round(img.data[i] * b.devilCore[0]);
+      img.data[i + 1] = Math.round(img.data[i + 1] * b.devilCore[1]);
+      img.data[i + 2] = Math.round(img.data[i + 2] * b.devilCore[2]);
+    }
+    tc.putImageData(img, 0, 0);
+    const prev = document.getElementById('overlay-preview-cv');
+    if (prev) {
+      const pc = prev.getContext('2d');
+      pc.imageSmoothingEnabled = false;
+      pc.clearRect(0, 0, 128, 128);
+      pc.drawImage(tintedOverlayCanvas, 0, 0, 128, 128);
+    }
+  }
+  refreshTintedOverlay('flats');
+
+  // Screen-space whipping grit streaks (Layer C)
+  const hudStreaks = Array.from({ length: 46 }, (_, i) => ({
+    x: Math.random(), y: Math.random(),
+    len: 0.04 + Math.random() * 0.11,
+    thick: 2 + Math.floor(Math.random() * 4),
+    speed: 0.65 + Math.random() * 1.15,
+    edgeBias: i % 3 === 0 ? 0.55 : 0.92,
+    phase: Math.random() * 6.28
+  }));
+
+  function renderScreenDustOverlay(rawDt) {
+    const w = hudCanvas.clientWidth, h = hudCanvas.clientHeight;
+    if (hudCanvas.width !== w || hudCanvas.height !== h) { hudCanvas.width = w; hudCanvas.height = h; }
+    hudCtx.clearRect(0, 0, w, h);
+    if (state.tab !== 'diorama') return;
+
+    // Auto buildup (~3.5s) while inside Dust Devil, smooth clear (~2.5s) when outside!
+    if (!state.manualExposure) {
+      if (state.insideDevil && state.devilActive) {
+        state.screenExposure = clamp(state.screenExposure + rawDt / 3.5, 0, 1);
+      } else {
+        state.screenExposure = clamp(state.screenExposure - rawDt / 2.5, 0, 1);
+      }
+      document.getElementById('sl-exposure').value = state.screenExposure.toFixed(2);
+    }
+    const exp = state.screenExposure;
+    document.getElementById('val-exposure').textContent = Math.round(exp * 100) + '%';
+    if (exp <= 0.005) return;
+
+    const b = BIOMES[state.biome];
+    const r = Math.round(b.devilCore[0] * 255), g = Math.round(b.devilCore[1] * 255), bl = Math.round(b.devilCore[2] * 255);
+    const cr = Math.round(b.devilCrown[0] * 255), cg = Math.round(b.devilCrown[1] * 255), cb = Math.round(b.devilCrown[2] * 255);
+
+    // Layer B: Warm sunlit atmospheric dust-haze wash (capped at ~36% so center stays readable!)
+    hudCtx.fillStyle = `rgba(${cr},${cg},${cb},${(exp * 0.36).toFixed(3)})`;
+    hudCtx.fillRect(0, 0, w, h);
+
+    // Layer A: Pixel-art ragged dust vignette creeping inward — ALWAYS overscanned >= 1.05x so edges NEVER detach!
+    hudCtx.imageSmoothingEnabled = false;
+    const zoom = lerp(1.44, 1.05, exp);
+    const dw = w * zoom, dh = h * zoom;
+    const maxShiftX = (dw - w) * 0.35, maxShiftY = (dh - h) * 0.35;
+    const dx = (w - dw) * 0.5 + Math.sin(state.time * 7.5) * Math.min(3.5, maxShiftX) * exp;
+    const dy = (h - dh) * 0.5 + Math.cos(state.time * 6.2) * Math.min(2.5, maxShiftY) * exp;
+    hudCtx.globalAlpha = clamp(Math.pow(exp, 0.78) * 0.94, 0, 0.94);
+    hudCtx.drawImage(tintedOverlayCanvas, dx, dy, dw, dh);
+    // Second subtly drifting layer at high exposure (>45%) — also strictly overscanned >= 1.08x so edges stay sealed!
+    if (exp > 0.45) {
+      const e2 = (exp - 0.45) / 0.55;
+      const zoom2 = lerp(1.36, 1.08, e2);
+      const dw2 = w * zoom2, dh2 = h * zoom2;
+      const mx2 = (dw2 - w) * 0.38, my2 = (dh2 - h) * 0.38;
+      const dx2 = (w - dw2) * 0.5 - Math.cos(state.time * 5.2) * Math.min(8, mx2);
+      const dy2 = (h - dh2) * 0.5 + Math.sin(state.time * 4.8) * Math.min(6, my2);
+      hudCtx.globalAlpha = e2 * 0.52;
+      hudCtx.drawImage(tintedOverlayCanvas, dx2, dy2, dw2, dh2);
+    }
+    hudCtx.globalAlpha = 1.0;
+
+    // Layer C: Fast-whipping pixel-art dust streaks & swirling grit specks across screen!
+    if (exp > 0.14) {
+      const sAlpha = clamp((exp - 0.14) / 0.86, 0, 1);
+      for (const st of hudStreaks) {
+        st.x = (st.x + st.speed * rawDt * (0.7 + exp * 0.9)) % 1.2;
+        st.y = (st.y - st.speed * 0.18 * rawDt + 1.2) % 1.2;
+        const sx = (st.x - 0.1) * w;
+        const sy = (st.y - 0.1) * h;
+        // Favor outer edges at lower exposure, sweep closer to center at high exposure
+        const distC = Math.hypot((sx / w - 0.5) * 2, (sy / h - 0.5) * 2);
+        if (distC < lerp(0.95, 0.25, exp) * st.edgeBias) continue;
+        const lenPx = st.len * w * (0.6 + exp * 0.7);
+        hudCtx.fillStyle = `rgba(${r},${g},${bl},${(sAlpha * 0.52).toFixed(3)})`;
+        hudCtx.fillRect(Math.round(sx), Math.round(sy), Math.round(lenPx), st.thick);
+        hudCtx.fillStyle = `rgba(${cr},${cg},${cb},${(sAlpha * 0.65).toFixed(3)})`;
+        hudCtx.fillRect(Math.round(sx + lenPx * 0.3), Math.round(sy - 1), Math.max(3, Math.round(lenPx * 0.35)), Math.max(2, st.thick - 1));
+      }
+    }
+  }
+
+  let lastFrame = performance.now(), statTimer = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const rawDt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    if (state.tab === 'sprites') return;
+
+    const dt = state.paused ? 0 : rawDt * (state.slowmo ? 0.35 : 1.0);
+    if (dt > 0) stepSimulation(dt);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+
+    // When previewing First-Person Inside Dust Devil, track right inside the swirling funnel at eye height!
+    if (state.tab === 'diorama' && state.insideDevil && state.devilActive) {
+      const gy = getGroundY(state.devil.x, state.devil.z);
+      cam.ttx = state.devil.x; cam.tty = gy + 1.65; cam.ttz = state.devil.z;
+      cam.tdist = 1.65; cam.tpitch = 0.08;
+      cam.tyaw += rawDt * 0.35; // gentle wind buffeting look drift
+    }
+
+    const k = Math.min(1, rawDt * 9);
+    cam.yaw = lerp(cam.yaw, cam.tyaw, k); cam.pitch = lerp(cam.pitch, cam.tpitch, k); cam.dist = lerp(cam.dist, cam.tdist, k);
+    cam.tx = lerp(cam.tx, cam.ttx, k); cam.ty = lerp(cam.ty, cam.tty, k); cam.tz = lerp(cam.tz, cam.ttz, k);
+
+    const camPos = [
+      cam.tx + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+      cam.ty + Math.sin(cam.pitch) * cam.dist,
+      cam.tz + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist
+    ];
+    lastView = mat4LookAt(camPos, [cam.tx, cam.ty, cam.tz], [0, 1, 0]);
+    lastProj = mat4Perspective(45 * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.1, 120);
+    const camRight = [lastView[0], lastView[4], lastView[8]], camUp = [lastView[1], lastView[5], lastView[9]];
+
+    const b = BIOMES[state.biome];
+    gl.clearColor(b.skyFog[0], b.skyFog[1], b.skyFog[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    gl.useProgram(worldProg);
+    gl.uniformMatrix4fv(locW.uProj, false, lastProj);
+    gl.uniformMatrix4fv(locW.uView, false, lastView);
+    gl.uniform3fv(locW.uSunDir, [0.46, 0.81, 0.36]);
+    gl.uniform3fv(locW.uFogCol, b.skyFog);
+    gl.uniform1f(locW.uFogStart, state.tab === 'tumbleweed' ? 18.0 : 22.0);
+    gl.uniform1f(locW.uFogEnd, state.tab === 'tumbleweed' ? 42.0 : 54.0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, worldAtlasTex);
+    gl.uniform1i(locW.uTex, 0);
+
+    gl.enableVertexAttribArray(locW.aPos); gl.enableVertexAttribArray(locW.aNorm);
+    gl.enableVertexAttribArray(locW.aUv); gl.enableVertexAttribArray(locW.aCol);
+
+    const idM = mat4Identity();
+    if (state.tab === 'diorama') {
+      rebuildDynamicSwayMeshes();
+      drawWorldMesh(dioramaMeshes.opaque, idM, false);
+      drawWorldMesh(dioramaMeshes.cutout, idM, true);
+      drawWorldMesh({ buf: dynPlantBuf, count: dynPlantCount }, idM, true);
+      drawWorldMesh({ buf: dynLeafBuf, count: dynLeafCount }, idM, true);
+
+      let steveLean = 0;
+      if (state.devilActive) {
+        const sd = Math.hypot(STEVE_POS.x - state.devil.x, STEVE_POS.z - state.devil.z);
+        if (sd < 4.5) steveLean = (1 - sd / 4.5) * 0.14 * Math.sin(state.time * 12);
+      }
+      drawWorldMesh(steveMesh, mat4Mul(mat4Translate(STEVE_POS.x, STEVE_POS.y, STEVE_POS.z), mat4RotZ(steveLean)), false);
+
+      for (const tw of state.tumbleweeds) drawTumbleweedEntity(tw, drawWorldMesh, true);
+
+      // Draw Physical Translucent 3D Volumetric Dust Devil Sheath Core (blended, depth-tested!)
+      if (state.devilActive && state.devilCoreEnabled && devilCoreCount > 0) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        drawWorldMesh({ buf: devilCoreBuf, count: devilCoreCount }, idM, false);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
+    } else if (state.tab === 'tumbleweed') {
+      drawWorldMesh(twPadMesh, idM, false);
+      if (state.twShowSteve) drawWorldMesh(steveMesh, mat4Mul(mat4Translate(1.08, 0, -0.2), mat4RotY(-0.4)), false);
+      const t = state.twInspectTime;
+      const insp = { x: 0, y: 0, z: 0, scale: 1.0, look: state.twLook, yaw: 0.45, rollX: 0, rollZ: 0, squashY: 1.0, state: 'rolling', unbundleT: 0 };
+      if (state.twClip === 'unbundle') { insp.state = 'unbundling'; insp.unbundleT = clamp(t / 1.0, 0, 1); }
+      else if (state.twClip === 'roll') {
+        insp.rollX = t * 4.0;
+        const hop = Math.abs(Math.sin(t * 3.14));
+        insp.y = Math.pow(hop, 1.5) * 0.46;
+        insp.squashY = hop < 0.15 ? 0.82 : 1.0 + hop * 0.08;
+        insp.rollZ = Math.sin(t * 5.0) * 0.16;
+      } else if (state.twClip === 'shudder') {
+        insp.rollZ = Math.sin(t * 24) * 0.11; insp.rollX = Math.sin(t * 17) * 0.07;
+      }
+      drawTumbleweedEntity(insp, drawWorldMesh, state.twShowSnags);
+    }
+
+    gl.disableVertexAttribArray(locW.aPos); gl.disableVertexAttribArray(locW.aNorm);
+    gl.disableVertexAttribArray(locW.aUv); gl.disableVertexAttribArray(locW.aCol);
+
+    renderParticles(camRight, camUp, camPos);
+    renderScreenDustOverlay(rawDt);
+
+    statTimer += rawDt;
+    if (statTimer > 0.2) {
+      statTimer = 0;
+      const pct = Math.round(state.gustStrength * 100);
+      document.getElementById('stat-wind').textContent = (pct > 60 ? 'GUST ' : pct < 30 ? 'LULL ' : 'BREEZE ') + pct + '%';
+      const dpct = Math.round(clamp(state.devil.buildProg, 0, 1) * 100);
+      document.getElementById('stat-devil').textContent = state.devilActive ? `${state.devil.stageLabel} ${dpct}%` : 'OFF';
+      document.getElementById('stat-sway').textContent = `${swayActiveCount}`;
+      document.getElementById('stat-parts').textContent = `${particles.length}`;
+    }
+  }
+  requestAnimationFrame(frame);
+
+  // ============================================================================
+  // 11. TAB 3 SPRITE GALLERY
+  // ============================================================================
+  function renderSpriteGallery(tintKey = 'flats') {
+    const b = BIOMES[tintKey];
+    const grid = document.getElementById('sprite-gallery');
+    grid.innerHTML = '';
+    for (const sp of PARTICLE_SPRITES_META) {
+      const card = document.createElement('div');
+      card.className = 'bg-[var(--background)] border border-[var(--border)] rounded-md p-2 flex flex-col items-center gap-1.5 text-center';
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+      cv.className = 'pixel-art rounded border border-[var(--border)] bg-[#25211c]';
+      const c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = false;
+      const sx = (sp.idx % 4) * 16, sy = Math.floor(sp.idx / 4) * 16;
+      const tmp = document.createElement('canvas'); tmp.width = 16; tmp.height = 16;
+      const tc = tmp.getContext('2d'); tc.drawImage(particleAtlasCanvas, sx, sy, 16, 16, 0, 0, 16, 16);
+      if (sp.tintable) {
+        const img = tc.getImageData(0, 0, 16, 16);
+        const tint = sp.idx >= 6 ? b.driftTint : sp.idx === 1 ? b.devilSkirt : b.devilCore;
+        for (let i = 0; i < img.data.length; i += 4) {
+          img.data[i] = Math.round(img.data[i] * tint[0]);
+          img.data[i+1] = Math.round(img.data[i+1] * tint[1]);
+          img.data[i+2] = Math.round(img.data[i+2] * tint[2]);
+        }
+        tc.putImageData(img, 0, 0);
+      }
+      c2.drawImage(tmp, 0, 0, 64, 64);
+      const label = document.createElement('div');
+      label.className = 'text-xs font-mono font-semibold text-[var(--foreground)] truncate w-full';
+      label.textContent = sp.name + '.png';
+      const sub = document.createElement('div');
+      sub.className = 'text-xs text-[var(--muted-foreground)] leading-tight';
+      sub.textContent = sp.desc;
+      card.append(cv, label, sub);
+      grid.appendChild(card);
+    }
+  }
+  renderSpriteGallery('flats');
+
+  // ============================================================================
+  // 12. UI WIRING
+  // ============================================================================
+  function switchTab(tab) {
+    state.tab = tab; particles.length = 0;
+    for (const id of ['diorama', 'tumbleweed', 'sprites']) document.getElementById('tab-' + id).dataset.active = (id === tab) ? 'true' : 'false';
+    const isSprites = tab === 'sprites';
+    document.getElementById('viewport-wrap').classList.toggle('hidden', isSprites);
+    document.getElementById('sidebar').classList.toggle('hidden', isSprites);
+    document.getElementById('sprites-panel').classList.toggle('hidden', !isSprites);
+    document.getElementById('ctrl-diorama').classList.toggle('hidden', tab !== 'diorama');
+    document.getElementById('ctrl-tumbleweed').classList.toggle('hidden', tab !== 'tumbleweed');
+    document.getElementById('cam-bar').classList.toggle('hidden', tab !== 'diorama');
+    document.getElementById('tw-cam-bar').classList.toggle('hidden', tab !== 'tumbleweed');
+    document.getElementById('hud-telemetry').classList.toggle('hidden', tab !== 'diorama');
+
+    if (tab === 'diorama') {
+      document.getElementById('hud-mode-title').textContent = `${BIOMES[state.biome].name} — Live Wind Sandbox`;
+      document.getElementById('hud-hint').innerHTML = '<b>Click a rolling tumbleweed</b> to unbundle it! &bull; <b>Shift+Click ground</b> to steer the Dust Devil! &bull; Drag to orbit.';
+      setCamPreset(CAM_PRESETS.overview);
+    } else if (tab === 'tumbleweed') {
+      document.getElementById('hud-mode-title').textContent = 'Tumbleweed v2 — Bramble & Golden Dry Grass';
+      document.getElementById('hud-hint').innerHTML = '<b>Click the tumbleweed</b> to replay its 20-tick nest-opening unbundle &amp; loot pop! Compare all 3 presets on the right.';
+      state.twInspectTime = 0; state.twInspectLootPopped = false;
+      setCamPreset(TW_CAM_PRESETS.iso);
+    }
+  }
+
+  document.getElementById('tab-diorama').onclick = () => switchTab('diorama');
+  document.getElementById('tab-tumbleweed').onclick = () => switchTab('tumbleweed');
+  document.getElementById('tab-sprites').onclick = () => switchTab('sprites');
+
+  document.querySelectorAll('[data-cam]').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-cam]').forEach((b) => b.dataset.active = 'false');
+      btn.dataset.active = 'true';
+      if (btn.dataset.cam === 'devil') {
+        setCamPreset({ yaw: 0.45, pitch: 0.18, dist: 10.5, tx: state.devil.x, ty: 2.8, tz: state.devil.z });
+      } else setCamPreset(CAM_PRESETS[btn.dataset.cam]);
+    };
+  });
+  document.querySelectorAll('[data-twcam]').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-twcam]').forEach((b) => b.dataset.active = 'false');
+      btn.dataset.active = 'true';
+      setCamPreset(TW_CAM_PRESETS[btn.dataset.twcam]);
+    };
+  });
+
+  document.getElementById('btn-pause').onclick = (e) => { state.paused = !state.paused; e.target.textContent = state.paused ? 'Resume' : 'Pause'; };
+  document.getElementById('btn-slowmo').onclick = (e) => { state.slowmo = !state.slowmo; e.target.dataset.active = state.slowmo ? 'true' : 'false'; };
+
+  document.querySelectorAll('[data-biome]').forEach((btn) => {
+    btn.onclick = () => {
+      state.biome = btn.dataset.biome;
+      document.querySelectorAll('[data-biome]').forEach((b) => b.dataset.active = 'false');
+      btn.dataset.active = 'true';
+      worldAtlasTex = uploadTexture(buildWorldAtlasCanvas(state.biome), worldAtlasTex);
+      refreshTintedOverlay(state.biome);
+      document.getElementById('hud-mode-title').textContent = `${BIOMES[state.biome].name} — Live Wind Sandbox`;
+      showToast(`Switched palette to ${BIOMES[state.biome].name}`);
+    };
+  });
+
+  document.getElementById('chk-devil').onchange = (e) => { state.devilActive = e.target.checked; };
+  document.getElementById('chk-core').onchange = (e) => { state.devilCoreEnabled = e.target.checked; };
+  document.getElementById('chk-sway').onchange = (e) => { state.swayEnabled = e.target.checked; };
+  document.getElementById('sl-dmass').oninput = (e) => {
+    state.devilMass = parseFloat(e.target.value);
+    document.getElementById('val-dmass').textContent = state.devilMass.toFixed(2) + 'x';
+  };
+  document.getElementById('sl-dheight').oninput = (e) => {
+    state.devilHeight = parseFloat(e.target.value);
+    document.getElementById('val-dheight').textContent = state.devilHeight.toFixed(1) + ' b';
+  };
+  document.getElementById('btn-devil-rim').onclick = () => {
+    state.devilActive = true; document.getElementById('chk-devil').checked = true;
+    state.devil.x = -3.8; state.devil.z = 2.8; state.devil.tx = -8.2; state.devil.tz = 7.4; state.devil.age = 2.5;
+    setCamPreset(CAM_PRESETS.rim);
+    showToast("Sweeping Dust Devil into Shepherd's Tree, Lilies & Dry Grass!");
+  };
+  document.getElementById('btn-devil-tw').onclick = () => {
+    state.devilActive = true; document.getElementById('chk-devil').checked = true;
+    let tw = state.tumbleweeds.find((t) => t.state === 'rolling') || spawnTumbleweed(0, 0, 'bramble_gold');
+    state.devil.x = tw.x - 2.4; state.devil.z = tw.z - 1.2; state.devil.tx = tw.x + 2.5; state.devil.tz = tw.z + 1.5; state.devil.age = 2.5;
+    showToast('Sending Dust Devil straight at a rolling Tumbleweed!');
+  };
+  document.getElementById('btn-devil-dead').onclick = () => {
+    state.devilActive = true; document.getElementById('chk-devil').checked = true;
+    state.devil.x = 3.5; state.devil.z = -3.2; state.devil.tx = 6.8; state.devil.tz = -5.8; state.devil.age = 2.5;
+    showToast('Brushing Bleached Leadwood — stripping silver bark curls!');
+  };
+  document.getElementById('btn-devil-respawn').onclick = () => {
+    state.devilActive = true; document.getElementById('chk-devil').checked = true;
+    state.devil.x = -3.4; state.devil.z = 2.6; state.devil.tx = -7.8; state.devil.tz = 7.2; state.devil.age = 0.0;
+    setCamPreset(CAM_PRESETS.rim);
+    showToast('Spawning new Dust Devil — watch it build from a ground eddy & hammer the grass at full strength!');
+  };
+
+  document.getElementById('btn-step-inside').onclick = (e) => {
+    state.insideDevil = !state.insideDevil;
+    state.manualExposure = false;
+    if (state.insideDevil) {
+      state.devilActive = true; document.getElementById('chk-devil').checked = true;
+      state.devil.age = Math.max(state.devil.age, 2.0);
+      e.target.textContent = 'Step Out of Dust Devil (Clear FX)';
+      showToast('Stepped inside Dust Devil — watch dust build up on screen!');
+    } else {
+      e.target.textContent = 'Walk Into Dust Devil (1st-Person FX)';
+      setCamPreset(CAM_PRESETS.overview);
+      showToast('Stepped out — screen dust clearing smoothly...');
+    }
+  };
+  document.getElementById('sl-exposure').oninput = (e) => {
+    state.manualExposure = true;
+    state.insideDevil = false;
+    document.getElementById('btn-step-inside').textContent = 'Walk Into Dust Devil (1st-Person FX)';
+    state.screenExposure = parseFloat(e.target.value);
+  };
+
+  document.getElementById('chk-drifts').onchange = (e) => { state.driftsActive = e.target.checked; };
+  document.querySelectorAll('[data-gust]').forEach((btn) => {
+    btn.onclick = () => {
+      state.gustMode = btn.dataset.gust;
+      document.querySelectorAll('[data-gust]').forEach((b) => b.dataset.active = 'false');
+      btn.dataset.active = 'true';
+    };
+  });
+  const COMPASS = ['E','ENE','NE','NNE','N','NNW','NW','WNW','W','WSW','SW','SSW','S','SSE','SE','ESE'];
+  document.getElementById('sl-wdir').oninput = (e) => {
+    state.windDirDeg = parseFloat(e.target.value);
+    document.getElementById('val-wdir').textContent = `${COMPASS[Math.round(state.windDirDeg / 22.5) % 16]} (${state.windDirDeg}°)`;
+  };
+  document.getElementById('sl-ddens').oninput = (e) => {
+    state.driftDensity = parseFloat(e.target.value);
+    document.getElementById('val-ddens').textContent = state.driftDensity.toFixed(2) + 'x';
+  };
+
+  document.getElementById('chk-tw').onchange = (e) => { state.twActive = e.target.checked; };
+  document.getElementById('btn-tw-spawn').onclick = () => {
+    spawnTumbleweed(-6.0 + (Math.random() - 0.5) * 4, -5.0 + (Math.random() - 0.5) * 4);
+    showToast('Spawned a Bramble & Dry-Grass Tumbleweed!');
+  };
+  document.getElementById('btn-tw-unbundle').onclick = () => {
+    const tw = state.tumbleweeds.find((t) => t.state === 'rolling') || spawnTumbleweed(-1.0, 2.5);
+    triggerUnbundle(tw);
+  };
+
+  document.querySelectorAll('[data-twlook]').forEach((btn) => {
+    btn.onclick = () => {
+      state.twLook = btn.dataset.twlook;
+      document.querySelectorAll('[data-twlook]').forEach((b) => b.dataset.active = 'false');
+      btn.dataset.active = 'true';
+    };
+  });
+  function syncTwClipButtons() {
+    document.querySelectorAll('[data-twclip]').forEach((b) => b.dataset.active = b.dataset.twclip === state.twClip ? 'true' : 'false');
+  }
+  document.querySelectorAll('[data-twclip]').forEach((btn) => {
+    btn.onclick = () => { state.twClip = btn.dataset.twclip; state.twInspectTime = 0; state.twInspectLootPopped = false; syncTwClipButtons(); };
+  });
+  document.getElementById('btn-replay-unbundle').onclick = () => {
+    state.twClip = 'unbundle'; state.twInspectTime = 0; state.twInspectLootPopped = false;
+    state.twLoop = true; document.getElementById('chk-tw-loop').checked = true; syncTwClipButtons();
+  };
+  document.getElementById('sl-twtime').oninput = (e) => {
+    state.twLoop = false; document.getElementById('chk-tw-loop').checked = false;
+    const f = parseFloat(e.target.value);
+    state.twInspectTime = state.twClip === 'unbundle' ? f * 1.0 : f * 2.0;
+  };
+  document.getElementById('chk-tw-loop').onchange = (e) => { state.twLoop = e.target.checked; };
+  document.getElementById('chk-tw-steve').onchange = (e) => { state.twShowSteve = e.target.checked; };
+  document.getElementById('chk-tw-snags').onchange = (e) => { state.twShowSnags = e.target.checked; };
+
+  document.querySelectorAll('[data-stint]').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-stint]').forEach((b) => b.dataset.active = 'false');
+      btn.dataset.active = 'true';
+      renderSpriteGallery(btn.dataset.stint);
+      refreshTintedOverlay(btn.dataset.stint);
+    };
+  });
+})();
+</script>
+</body>
+</html>

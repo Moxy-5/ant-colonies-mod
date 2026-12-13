@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drylands Dust Drifts Ambience Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    canvas { display: block; image-rendering: pixelated; }
+    .pixel-art { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .tab-btn[data-active="true"], .chip-btn[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- Header -->
+  <header class="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] shrink-0"></div>
+      <div class="min-w-0">
+        <div class="font-semibold text-sm leading-tight truncate">Drylands Dust Drifts Studio <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] ml-1">Ambience Focus</span></div>
+        <div class="text-xs text-[var(--muted-foreground)] truncate">Ground-Skimming Streamers &bull; Boulder &amp; Log Crest Banners &bull; Saltation Grit &bull; Footstep Puffs</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <button id="tab-scene" class="tab-btn text-xs px-2.5 py-1 rounded border border-[var(--border)] font-medium transition" data-active="true">1. Live Flats Ambience</button>
+      <button id="tab-sprites" class="tab-btn text-xs px-2.5 py-1 rounded border border-[var(--border)] font-medium transition" data-active="false">2. Drift Sprites &amp; Spec</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- 3D Viewport -->
+    <div id="viewport-wrap" class="relative flex-1 min-h-[300px] min-w-0 overflow-hidden bg-[#1a1815]">
+      <canvas id="glcanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+      <!-- Top-Left Live Ambience HUD -->
+      <div class="pointer-events-none absolute top-2.5 left-2.5 flex flex-col gap-1.5 max-w-[340px]">
+        <div class="bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1.5 text-xs shadow-sm">
+          <div class="font-semibold text-[var(--foreground)]" id="hud-title">Deadwood Flats — Hybrid (Full Option A Streamers + Boosted MC Pellets)</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5 leading-snug">
+            Drag to orbit &bull; Right-drag to pan &bull; Scroll to zoom &bull; Try <b>Walk Eye-Level</b> &amp; <b>Golden Hour</b> for full atmospheric feel!
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1.5 text-xs flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums">
+          <span>Gust: <b id="stat-gust" class="text-[var(--foreground)]">WAVE 65%</b></span>
+          <span>Particles: <b id="stat-parts" class="text-[var(--foreground)]">0</b></span>
+          <span>Horizon: <b class="text-[var(--foreground)]">CLEAR</b></span>
+        </div>
+      </div>
+
+      <!-- Bottom Camera & Playback Bar -->
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="pointer-events-auto flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1">
+          <button data-cam="eye" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]" data-active="true">Walk Eye-Level</button>
+          <button data-cam="boulder" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Boulder Crest</button>
+          <button data-cam="step" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Step Cascade</button>
+          <button data-cam="pan" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Dried Pan</button>
+          <button data-cam="overview" class="chip-btn text-xs px-2 py-1 rounded border border-transparent hover:border-[var(--border)]">Wide Overview</button>
+        </div>
+
+        <div class="pointer-events-auto flex items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1">
+          <button id="btn-gust-pulse" class="text-xs px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90">Send Gust Wave</button>
+          <button id="btn-pause" class="text-xs px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">Pause</button>
+          <button id="btn-slowmo" class="chip-btn text-xs px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)]" data-active="false">0.35x</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Drift Sprites & Spec -->
+    <div id="sprites-panel" class="hidden flex-1 min-h-0 overflow-y-auto p-4 bg-[var(--background)]">
+      <div class="max-w-4xl mx-auto space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold">Upgraded 16&times;16 Dust Drift Particle Sprites</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">All grayscale-authored for crisp biome tinting (`Deadwood Buff`, `Red Thornveld`, `Golden Plains`) — 100% client-side, zero server cost.</p>
+            </div>
+            <div class="flex items-center gap-1 text-xs">
+              <button data-stint="flats" class="chip-btn px-2 py-1 rounded border border-[var(--border)]" data-active="true">Deadwood Buff</button>
+              <button data-stint="red" class="chip-btn px-2 py-1 rounded border border-[var(--border)]">Red Thornveld</button>
+              <button data-stint="plains" class="chip-btn px-2 py-1 rounded border border-[var(--border)]">Golden Plains</button>
+            </div>
+          </div>
+          <div id="sprite-gallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-2 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">How the 4-Layer Dust Drift Ambience Works (0 Server Cost)</h3>
+          <div><b class="text-[var(--foreground)]">1. Sinuous Ground Streamers ("Sand Snakes"):</b> Coherent 4&ndash;6-segment chains of stretched translucent wisps slithering <code>0.08&ndash;0.34 b</code> above open hardpan &amp; dried pans along rolling gust waves, climbing and cascading smoothly over 1-block terrain steps like flowing dry air.</div>
+          <div><b class="text-[var(--foreground)]">2. Boulder, Log &amp; Static-<code>dust_drift</code> Crest Banners:</b> Feathering plumes peeling right off wind-exposed stone shoulders, fallen Leadwood trunks, and our static stepped <code>dust_drift</code> layers — makes the terrain itself feel wind-carved!</div>
+          <div><b class="text-[var(--foreground)]">3. Saltation Grit ("Dancing Sand"):</b> Tiny crisp sunlit silt specks skipping rapidly <code>0.05&ndash;0.42 b</code> across the ground during gusts, adding tactile speed &amp; Minecraft texture with zero horizon blur.</div>
+          <div><b class="text-[var(--foreground)]">4. Wind-Sheared Footstep Kick-Ups:</b> Walking/sprinting players &amp; animals crossing powdery <code>dust_earth</code>, static <code>dust_drift</code> layers, or <code>alkali_pan_clay</code> kick up tiny grounded puffs that immediately shear downwind!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Control Sidebar -->
+    <aside id="sidebar" class="w-full lg:w-[310px] shrink-0 border-t lg:border-t-0 lg:border-l border-[var(--border)] bg-[var(--card)] overflow-y-auto p-3 space-y-3 text-xs">
+
+      <!-- Style Presets (3 Soft Drift + 3 Minecraft Dust Pellet Variants!) -->
+      <div class="space-y-1.5">
+        <div class="font-semibold text-[var(--foreground)]">Dust Drift &amp; Pellet Variants</div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button data-style="streamers" class="chip-btn px-2.5 py-1.5 rounded border border-[var(--border)] text-left font-medium">
+            <div>Option A: Flowing Streamers &amp; Crest Banners</div>
+            <div class="text-[11px] opacity-80 font-normal">Braided ground-hugging ribbons + boulder crest banners</div>
+          </button>
+          <button data-style="billows" class="chip-btn px-2.5 py-1.5 rounded border border-[var(--border)] text-left font-medium">
+            <div>Option B: Crisp Pixel Ground Billows</div>
+            <div class="text-[11px] opacity-80 font-normal">Chunkier rolling Minecraft pixel puffs + static-drift eddies</div>
+          </button>
+          <button data-style="whispers" class="chip-btn px-2.5 py-1.5 rounded border border-[var(--border)] text-left font-medium">
+            <div>Option C: Subtle Sun-Haze Whispers</div>
+            <div class="text-[11px] opacity-80 font-normal">Ultra-airy, sparse ambient wisps for maximum clarity</div>
+          </button>
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)] pt-1">Minecraft Dust Pellet Variants</div>
+          <button data-style="pellets_fine" class="chip-btn px-2.5 py-1.5 rounded border border-[var(--border)] text-left font-medium">
+            <div>Option D: Fine Skipping Sand Pellets</div>
+            <div class="text-[11px] opacity-80 font-normal">Crisp 1&ndash;2 px Minecraft sand &amp; quartz grains skittering low</div>
+          </button>
+          <button data-style="pellets_crumbs" class="chip-btn px-2.5 py-1.5 rounded border border-[var(--border)] text-left font-medium">
+            <div>Option E: Chunky Voxel Dust Crumbs</div>
+            <div class="text-[11px] opacity-80 font-normal">Classic Minecraft block-crumb mini-cubes hopping &amp; tumbling</div>
+          </button>
+          <button data-style="pellets_hybrid" class="chip-btn px-2.5 py-1.5 rounded border border-[var(--border)] text-left font-medium" data-active="true">
+            <div>Option F: Hybrid (Full A Streamers + Boosted MC Pellets) <span class="opacity-75">&starf;</span></div>
+            <div class="text-[11px] opacity-80 font-normal">Full Option A wind ribbons &amp; banners + lively skipping MC dust cubes &amp; grains</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Biome & Lighting -->
+      <div class="border-t border-[var(--border)] pt-2.5 space-y-2">
+        <div class="font-semibold text-[var(--foreground)]">Biome Palette &amp; Sunlight</div>
+        <div class="grid grid-cols-3 gap-1">
+          <button data-biome="flats" class="chip-btn px-1.5 py-1.5 rounded border border-[var(--border)] font-medium" data-active="true">Deadwood</button>
+          <button data-biome="red" class="chip-btn px-1.5 py-1.5 rounded border border-[var(--border)] font-medium">Red Thorn</button>
+          <button data-biome="plains" class="chip-btn px-1.5 py-1.5 rounded border border-[var(--border)] font-medium">Gold Plains</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1">
+          <button data-light="midday" class="chip-btn px-1.5 py-1 rounded border border-[var(--border)]" data-active="true">Midday Sun</button>
+          <button data-light="golden" class="chip-btn px-1.5 py-1 rounded border border-[var(--border)]">Golden Hour</button>
+          <button data-light="hazy" class="chip-btn px-1.5 py-1 rounded border border-[var(--border)]">Hot Haze</button>
+        </div>
+      </div>
+
+      <!-- 5 Individual Ambience Layers -->
+      <div class="border-t border-[var(--border)] pt-2.5 space-y-1.5">
+        <div class="font-semibold text-[var(--foreground)]">5 Ambience Layers (Toggle to Inspect)</div>
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+          <input id="chk-streamers" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span><b class="text-[var(--foreground)]">1. Ground Streamers</b> (terrain-hugging waves)</span>
+        </label>
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+          <input id="chk-crests" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span><b class="text-[var(--foreground)]">2. Crest Banners</b> (boulders, logs &amp; static drifts)</span>
+        </label>
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+          <input id="chk-pellets" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span><b class="text-[var(--foreground)]">3. Minecraft Dust Pellets</b> (crisp voxel crumbs &amp; grains)</span>
+        </label>
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+          <input id="chk-grit" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span><b class="text-[var(--foreground)]">4. Saltation Grit</b> (fine sparkling wind flecks)</span>
+        </label>
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+          <input id="chk-footsteps" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span><b class="text-[var(--foreground)]">5. Walking Steve</b> (wind-sheared footstep kick-ups)</span>
+        </label>
+      </div>
+
+      <!-- Wind & Tuning Sliders -->
+      <div class="border-t border-[var(--border)] pt-2.5 space-y-2">
+        <div class="font-semibold text-[var(--foreground)]">Wind Gust &amp; Feel Tuning</div>
+        <div class="grid grid-cols-3 gap-1">
+          <button data-gust="wave" class="chip-btn px-1.5 py-1 rounded border border-[var(--border)]" data-active="true">Gust Waves</button>
+          <button data-gust="calm" class="chip-btn px-1.5 py-1 rounded border border-[var(--border)]">Calm Lull</button>
+          <button data-gust="peak" class="chip-btn px-1.5 py-1 rounded border border-[var(--border)]">Peak Gust</button>
+        </div>
+
+        <label class="block space-y-1">
+          <div class="flex justify-between text-[var(--muted-foreground)]"><span>Wind Direction</span><span id="val-wdir" class="font-mono text-[var(--foreground)]">ENE (22&deg;)</span></div>
+          <input id="sl-wdir" type="range" min="0" max="360" step="5" value="22" class="w-full accent-[var(--primary)]" />
+        </label>
+        <label class="block space-y-1">
+          <div class="flex justify-between text-[var(--muted-foreground)]"><span>Drift Density</span><span id="val-dens" class="font-mono text-[var(--foreground)]">1.00x</span></div>
+          <input id="sl-dens" type="range" min="0.3" max="2.0" step="0.05" value="1.0" class="w-full accent-[var(--primary)]" />
+        </label>
+        <label class="block space-y-1">
+          <div class="flex justify-between text-[var(--muted-foreground)]"><span>Drift Opacity</span><span id="val-alpha" class="font-mono text-[var(--foreground)]">1.00x</span></div>
+          <input id="sl-alpha" type="range" min="0.35" max="1.6" step="0.05" value="1.0" class="w-full accent-[var(--primary)]" />
+        </label>
+        <label class="block space-y-1">
+          <div class="flex justify-between text-[var(--muted-foreground)]"><span>Max Drift Height</span><span id="val-height" class="font-mono text-[var(--foreground)]">0.34 b</span></div>
+          <input id="sl-height" type="range" min="0.14" max="0.75" step="0.02" value="0.34" class="w-full accent-[var(--primary)]" />
+        </label>
+      </div>
+
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  function mulberry32(a) {
+    return function() {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  const hexRgb = (h) => [((h >> 16) & 255), ((h >> 8) & 255), (h & 255)];
+
+  function mat4Identity() { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; }
+  function mat4Perspective(fovRad, aspect, near, far) {
+    const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+    const m = new Float32Array(16);
+    m[0] = f / aspect; m[5] = f; m[10] = (far + near) * nf; m[11] = -1; m[14] = 2 * far * near * nf;
+    return m;
+  }
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
+    let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    const m = new Float32Array(16);
+    m[0]=xx; m[1]=yx; m[2]=zx; m[4]=xy; m[5]=yy; m[6]=zy; m[8]=xz; m[9]=yz; m[10]=zz;
+    m[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]); m[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]); m[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]); m[15]=1;
+    return m;
+  }
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  }
+  function mat4Translate(tx, ty, tz) { const m = mat4Identity(); m[12]=tx; m[13]=ty; m[14]=tz; return m; }
+  function mat4RotY(a) { const c = Math.cos(a), s = Math.sin(a), m = mat4Identity(); m[0]=c; m[2]=-s; m[8]=s; m[10]=c; return m; }
+
+  // ============================================================================
+  // 1. BIOMES & LIGHTING
+  // ============================================================================
+  const BIOMES = {
+    flats: {
+      name: 'Deadwood Flats',
+      groundA: 0xC6A77A, groundB: 0xBE9F73, dust: 0xB68F5C, pan: 0xDCCBA9,
+      driftMain: [0.89, 0.80, 0.65], driftHi: [0.97, 0.91, 0.80], driftDark: [0.74, 0.61, 0.44],
+      gritCol: [0.94, 0.87, 0.72], fog: [0.94, 0.88, 0.76]
+    },
+    red: {
+      name: 'Red-Earth Thornveld',
+      groundA: 0xA04E31, groundB: 0x91442A, dust: 0xB8613E, pan: 0xC46E49,
+      driftMain: [0.84, 0.50, 0.34], driftHi: [0.95, 0.68, 0.50], driftDark: [0.66, 0.35, 0.22],
+      gritCol: [0.92, 0.62, 0.44], fog: [0.93, 0.84, 0.74]
+    },
+    plains: {
+      name: 'Golden Grass Plains',
+      groundA: 0xB98B42, groundB: 0xA5713B, dust: 0xC49E5A, pan: 0xCDB88F,
+      driftMain: [0.88, 0.76, 0.52], driftHi: [0.97, 0.89, 0.68], driftDark: [0.74, 0.59, 0.36],
+      gritCol: [0.95, 0.84, 0.58], fog: [0.93, 0.88, 0.74]
+    }
+  };
+  const LIGHTS = {
+    midday: { sun: [0.44, 0.84, 0.32], sunTint: [1.0, 0.98, 0.94], fogMul: [1.0, 1.0, 1.0], rimGlow: 1.0 },
+    golden: { sun: [-0.82, 0.34, -0.46], sunTint: [1.14, 0.92, 0.70], fogMul: [1.04, 0.88, 0.74], rimGlow: 1.24 },
+    hazy:   { sun: [0.25, 0.90, 0.35], sunTint: [1.02, 0.96, 0.88], fogMul: [0.98, 0.93, 0.84], rimGlow: 0.95 }
+  };
+
+  // ============================================================================
+  // 2. PROCEDURAL 16x16 WORLD & DRIFT PARTICLE ATLASES
+  // ============================================================================
+  const ATLAS_TILES = 4, TILE_PX = 16;
+  function makeTile() { const c = document.createElement('canvas'); c.width = 16; c.height = 16; return [c, c.getContext('2d')]; }
+  function px(ctx, x, y, r, g, b, a = 255) {
+    ctx.fillStyle = `rgba(${clamp(Math.round(r),0,255)},${clamp(Math.round(g),0,255)},${clamp(Math.round(b),0,255)},${(a/255).toFixed(3)})`;
+    ctx.fillRect(x, y, 1, 1);
+  }
+  function genNoiseTile(baseHex, variance, seed, opts = {}) {
+    const [c, ctx] = makeTile();
+    const [br, bg, bb] = hexRgb(baseHex);
+    const rng = mulberry32(seed);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let d = (rng() - 0.5) * variance * 2;
+      if (opts.stripes) d += Math.sin(x * 1.1 + y * 0.15) * 9;
+      if (opts.cracks && ((Math.abs((x*3+y*5)%16-8)<1 && (x+y)%3!==0) || (Math.abs((x*5-y*3+32)%16-4)<1 && y>3 && y<13))) d -= 26;
+      if (opts.stone) { d = Math.sin(x*0.7 + Math.floor(y/2)*1.9)*10 + (rng()-0.5)*14; if (y%4===0 && (x+y*3)%7===0) d -= 16; }
+      if (opts.tracks && ((x>=5&&x<=7&&y>=5&&y<=8) || (x>=9&&x<=11&&y>=8&&y<=11))) d -= 34;
+      if (opts.pebbles && rng() < 0.12) d += (rng() < 0.5 ? 24 : -22);
+      px(ctx, x, y, br + d, bg + d * 0.92, bb + d * 0.85, 255);
+    }
+    return c;
+  }
+  function genClippedGrassTile() {
+    const [c, ctx] = makeTile(); const rng = mulberry32(122);
+    for (let i = 0; i < 6; i++) {
+      const bx = 2 + Math.floor((i+0.5)*2 + (rng()-0.5)), h = 4 + Math.floor(rng()*4), lean = (rng()-0.5)*2;
+      for (let y = 0; y < h; y++) {
+        const t = y / Math.max(1, h-1);
+        px(ctx, clamp(Math.round(bx + lean*t*t), 0, 15), 15 - y, lerp(138, 224, t), lerp(102, 184, t), lerp(46, 98, t), 255);
+      }
+    }
+    return c;
+  }
+
+  const T = { GROUND_A:0, GROUND_B:1, DUST:2, PAN:3, PAN_TRACKS:4, PEBBLE:5, STONE:6, LEADWOOD:7, GRASS_CLIP:8, STEVE_SKIN:9, STEVE_SHIRT:10, STEVE_PANTS:11, STEVE_HAIR:12 };
+  function buildWorldAtlas(biomeKey) {
+    const b = BIOMES[biomeKey];
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    const put = (i, tile) => ctx.drawImage(tile, (i % 4) * 16, Math.floor(i / 4) * 16);
+    put(T.GROUND_A, genNoiseTile(b.groundA, 11, 11));
+    put(T.GROUND_B, genNoiseTile(b.groundB, 10, 22, { cracks: true }));
+    put(T.DUST, genNoiseTile(b.dust, 12, 33));
+    put(T.PAN, genNoiseTile(b.pan, 9, 44, { cracks: true }));
+    put(T.PAN_TRACKS, genNoiseTile(b.pan, 9, 45, { cracks: true, tracks: true }));
+    put(T.PEBBLE, genNoiseTile(b.groundA, 13, 211, { pebbles: true }));
+    put(T.STONE, genNoiseTile(0x7B776F, 12, 66, { stone: true }));
+    put(T.LEADWOOD, genNoiseTile(0xCFC9BE, 13, 77, { stripes: true }));
+    put(T.GRASS_CLIP, genClippedGrassTile());
+    put(T.STEVE_SKIN, genNoiseTile(0xC69674, 6, 166));
+    put(T.STEVE_SHIRT, genNoiseTile(0x2F9AA6, 8, 177));
+    put(T.STEVE_PANTS, genNoiseTile(0x3D4C8C, 7, 188));
+    put(T.STEVE_HAIR, genNoiseTile(0x47311E, 6, 199));
+    return c;
+  }
+  function tileUv(idx) {
+    const u0 = (idx % 4) * 0.25, v0 = Math.floor(idx / 4) * 0.25;
+    return [u0 + 0.002, v0 + 0.002, u0 + 0.248, v0 + 0.248];
+  }
+
+  // Dedicated 4x3 Dust Drift & Pellet Sprite Atlas (64x48 -> 12 crisp 16x16 grayscale sprites!)
+  const DRIFT_SPRITES_META = [
+    { idx: 0,  name: 'drift_streamer_0',     desc: 'Braided sinuous ground streamer' },
+    { idx: 1,  name: 'drift_streamer_1',     desc: 'Feathered tapered wind ribbon' },
+    { idx: 2,  name: 'drift_banner_0',       desc: 'Boulder / log crest peel banner' },
+    { idx: 3,  name: 'drift_banner_1',       desc: 'Curling leeward eddy plume' },
+    { idx: 4,  name: 'drift_billow_0',       desc: 'Crisp Minecraft pixel ground puff' },
+    { idx: 5,  name: 'drift_billow_1',       desc: 'Soft trailing dust cloud' },
+    { idx: 6,  name: 'drift_grit_0',         desc: 'Saltation dancing sand flecks' },
+    { idx: 7,  name: 'drift_footstep_0',     desc: 'Grounded footstep kick-up puff' },
+    { idx: 8,  name: 'drift_pellet_fine_0',  desc: 'MC fine skipping sand grains (2px)' },
+    { idx: 9,  name: 'drift_pellet_fine_1',  desc: 'MC wind-streaked sand pellets' },
+    { idx: 10, name: 'drift_pellet_crumb_0', desc: 'MC chunky shaded dirt/dust cube' },
+    { idx: 11, name: 'drift_pellet_crumb_1', desc: 'MC fractured earth crumb pair' }
+  ];
+
+  function buildDriftAtlas() {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 48;
+    const ctx = c.getContext('2d');
+    const drawCell = (idx, fn) => {
+      const ox = (idx % 4) * 16, oy = Math.floor(idx / 4) * 16;
+      fn((x, y, r, g, b, a) => { if (x>=0 && x<16 && y>=0 && y<16) px(ctx, ox+x, oy+y, r, g, b, a); });
+    };
+
+    // 0: Braided sinuous ground streamer (long, silky, sunlit top edge!)
+    drawCell(0, (p) => {
+      const rng = mulberry32(1001);
+      for (let x = 0; x < 16; x++) {
+        const env = Math.pow(Math.sin(((x + 0.5) / 16) * Math.PI), 0.75);
+        const cy1 = 8 + Math.sin(x * 0.55) * 1.4;
+        const cy2 = 9.5 + Math.cos(x * 0.48) * 1.2;
+        for (let y = 3; y <= 13; y++) {
+          const d = Math.min(Math.abs(y - cy1) / 2.6, Math.abs(y - cy2) / 2.2);
+          if (d < 1) {
+            const shade = lerp(1.06, 0.84, (y - 3) / 10);
+            const a = (1 - d * d) * env * (188 + rng() * 48);
+            const l = clamp(244 * shade + (rng() - 0.5) * 20, 175, 255);
+            if (a > 16) p(x, y, l, l * 0.98, l * 0.94, a);
+          }
+        }
+      }
+    });
+
+    // 1: Feathered tapered wind ribbon (crisp head, long gossamer tail!)
+    drawCell(1, (p) => {
+      const rng = mulberry32(1002);
+      for (let x = 0; x < 16; x++) {
+        const t = x / 15;
+        const env = Math.sin(Math.pow(t, 0.65) * Math.PI);
+        const cy = 8.2 + Math.sin(t * 5.2) * 1.1;
+        const halfH = lerp(1.8, 3.6, t);
+        for (let y = 3; y <= 13; y++) {
+          const d = Math.abs(y - cy) / halfH;
+          if (d < 1) {
+            const a = (1 - d) * env * (175 + rng() * 55);
+            const l = clamp(248 - d * 24 + (rng() - 0.5) * 18, 175, 255);
+            if (a > 14) p(x, y, l, l * 0.98, l * 0.94, a);
+          }
+        }
+      }
+    });
+
+    // 2: Boulder / log crest peel-off banner (rises slightly then streams flat downwind)
+    drawCell(2, (p) => {
+      const rng = mulberry32(1003);
+      for (let x = 0; x < 16; x++) {
+        const t = x / 15;
+        const env = Math.pow(Math.sin(t * Math.PI), 0.65);
+        const cy = 11.2 - Math.pow(t, 0.55) * 5.2 + Math.sin(x * 0.6) * 0.8;
+        const halfH = lerp(2.2, 4.0, t);
+        for (let y = 1; y <= 14; y++) {
+          const d = Math.abs(y - cy) / halfH;
+          if (d < 1) {
+            const shade = lerp(1.06, 0.82, y / 15);
+            const a = (1 - d * d) * env * (210 + rng() * 40);
+            const l = clamp(242 * shade + (rng() - 0.5) * 20, 170, 255);
+            if (a > 16) p(x, y, l, l * 0.98, l * 0.94, a);
+          }
+        }
+      }
+    });
+
+    // 3: Curling leeward eddy plume
+    drawCell(3, (p) => {
+      const rng = mulberry32(1004);
+      for (let x = 0; x < 16; x++) {
+        const t = x / 15, env = Math.sin(t * Math.PI);
+        const cy = 6.5 + Math.sin(t * Math.PI * 1.4) * 3.4;
+        for (let y = 2; y <= 14; y++) {
+          const d = Math.abs(y - cy) / 3.2;
+          if (d < 1) {
+            const a = (1 - d) * env * (190 + rng() * 48);
+            const l = clamp(238 + (rng() - 0.5) * 24, 172, 255);
+            if (a > 18) p(x, y, l, l * 0.97, l * 0.93, a);
+          }
+        }
+      }
+    });
+
+    // 4 & 5: Crisp Minecraft pixel ground billows (for Option B & subtle body)
+    for (let k = 0; k < 2; k++) {
+      drawCell(4 + k, (p) => {
+        const rng = mulberry32(1010 + k * 41);
+        const lobes = k === 0 ? [[5,9,4.2],[9,8,4.6],[12,10,3.4],[7,6,3.5]] : [[4,8,3.6],[8,9,4.2],[12,8,3.8],[9,6,3.2]];
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          let v = 0;
+          for (const [lx, ly, lr] of lobes) { const d = Math.hypot((x-lx)*0.88, (y-ly)*1.15)/lr; if (d<1) v = Math.max(v, 1-d*d); }
+          if (v > 0.18) {
+            const shade = lerp(1.08, 0.80, y / 15);
+            const l = clamp((232 + v * 22) * shade + (rng()-0.5)*26, 160, 255);
+            p(x, y, l, l * 0.97, l * 0.93, clamp(v * 235, 0, 238));
+          }
+        }
+      });
+    }
+
+    // 6: Crisp sunlit saltation grit cluster (tiny skipping sand/quartz specks)
+    drawCell(6, (p) => {
+      for (const [gx, gy, a] of [[3,9,235],[4,9,170],[8,6,250],[12,10,220],[13,10,145],[6,12,205],[10,8,195]]) {
+        p(gx, gy, 252, 248, 238, a);
+      }
+    });
+
+    // 7: Grounded footstep kick-up puff
+    drawCell(7, (p) => {
+      const rng = mulberry32(1077);
+      for (let y = 3; y < 15; y++) for (let x = 2; x < 14; x++) {
+        const d = Math.hypot((x - 7.5) / 5.4, (y - 9.5) / 4.4);
+        if (d < 1) {
+          const v = 1 - d * d;
+          const l = clamp(234 + (rng()-0.5)*26, 170, 255);
+          p(x, y, l, l * 0.97, l * 0.92, clamp(v * 230, 0, 230));
+        }
+      }
+    });
+
+    // 8: MC Fine Skipping Sand Pellets (crisp solid 2x2 / 3x2 pixel squares — pure Minecraft!)
+    drawCell(8, (p) => {
+      const sq = (x0, y0, w, h, hi, lo) => {
+        for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+          const l = (y === y0 || x === x0) ? hi : lo;
+          p(x, y, l, l * 0.97, l * 0.92, 255);
+        }
+      };
+      sq(5, 6, 3, 3, 252, 206);
+      sq(10, 9, 2, 2, 238, 184);
+      sq(3, 10, 2, 2, 224, 172);
+    });
+
+    // 9: MC Wind-Streaked Fine Sand Pellet Trio
+    drawCell(9, (p) => {
+      const sq = (x0, y0, w, h, hi, lo) => {
+        for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+          const l = (y === y0) ? hi : lo;
+          p(x, y, l, l * 0.97, l * 0.92, 255);
+        }
+      };
+      sq(2, 7, 3, 2, 248, 198);
+      sq(7, 5, 2, 2, 255, 214);
+      sq(11, 8, 3, 2, 236, 182);
+      sq(6, 10, 2, 2, 218, 168);
+    });
+
+    // 10: MC Chunky Shaded Voxel Dust Crumb (classic MC block-break 6x6 bevelled dirt/dust cube!)
+    drawCell(10, (p) => {
+      const rng = mulberry32(8810);
+      for (let y = 5; y < 11; y++) for (let x = 5; x < 11; x++) {
+        let base = 212 + (rng() - 0.5) * 34;
+        if (y === 5) base += 28;        // crisp sunlit top edge
+        else if (y === 10) base -= 36;  // shaded bottom edge
+        if (x === 5) base += 14;
+        else if (x === 10) base -= 22;
+        p(x, y, base, base * 0.96, base * 0.90, 255);
+      }
+    });
+
+    // 11: MC Fractured Earth Crumb Pair (one 5x4 clod + one 3x3 pebble crumb!)
+    drawCell(11, (p) => {
+      const rng = mulberry32(8811);
+      for (let y = 4; y < 9; y++) for (let x = 3; x < 8; x++) {
+        if (x === 3 && y === 4) continue;
+        let base = 206 + (rng() - 0.5) * 32 + (y === 4 ? 26 : y === 8 ? -32 : 0);
+        p(x, y, base, base * 0.96, base * 0.90, 255);
+      }
+      for (let y = 9; y < 12; y++) for (let x = 9; x < 12; x++) {
+        let base = 224 + (rng() - 0.5) * 26 + (y === 9 ? 22 : y === 11 ? -28 : 0);
+        p(x, y, base, base * 0.96, base * 0.90, 255);
+      }
+    });
+    return c;
+  }
+
+  // ============================================================================
+  // 3. WEBGL SETUP
+  // ============================================================================
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) { document.body.innerHTML = '<div class="p-6 text-sm">WebGL required.</div>'; return; }
+
+  function mkProg(vs, fs) {
+    const p = gl.createProgram();
+    const s = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(p, sh); };
+    s(gl.VERTEX_SHADER, vs); s(gl.FRAGMENT_SHADER, fs); gl.linkProgram(p); return p;
+  }
+
+  const worldProg = mkProg(`
+    attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUv;
+    uniform mat4 uProj; uniform mat4 uView; uniform mat4 uModel;
+    varying vec2 vUv; varying vec3 vNorm; varying float vDist;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vec4 vp = uView * wp;
+      gl_Position = uProj * vp;
+      vUv = aUv; vNorm = normalize(mat3(uModel) * aNorm); vDist = length(vp.xyz);
+    }
+  `, `
+    precision mediump float;
+    uniform sampler2D uTex; uniform vec3 uSunDir; uniform vec3 uSunTint;
+    uniform float uCutout; uniform vec3 uFogCol;
+    varying vec2 vUv; varying vec3 vNorm; varying float vDist;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      if (uCutout > 0.5 && tex.a < 0.45) discard;
+      float ndl = max(dot(normalize(vNorm), uSunDir), 0.0);
+      float sky = 0.5 + 0.5 * vNorm.y;
+      vec3 light = (0.52 + 0.36 * ndl + 0.14 * sky) * uSunTint;
+      vec3 rgb = tex.rgb * light;
+      float fog = clamp((vDist - 18.0) / 38.0, 0.0, 1.0);
+      gl_FragColor = vec4(mix(rgb, uFogCol, fog * 0.85), tex.a);
+    }
+  `);
+
+  const partProg = mkProg(`
+    attribute vec3 aPos; attribute vec2 aUv; attribute vec4 aCol;
+    uniform mat4 uProj; uniform mat4 uView;
+    varying vec2 vUv; varying vec4 vCol; varying float vDist;
+    void main() {
+      vec4 vp = uView * vec4(aPos, 1.0);
+      gl_Position = uProj * vp;
+      vUv = aUv; vCol = aCol; vDist = length(vp.xyz);
+    }
+  `, `
+    precision mediump float;
+    uniform sampler2D uTex; uniform vec3 uFogCol;
+    varying vec2 vUv; varying vec4 vCol; varying float vDist;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      float a = tex.a * vCol.a;
+      if (a < 0.015) discard;
+      float fog = clamp((vDist - 20.0) / 38.0, 0.0, 1.0);
+      gl_FragColor = vec4(mix(tex.rgb * vCol.rgb, uFogCol, fog * 0.60), a);
+    }
+  `);
+
+  function uploadTex(img, existing = null) {
+    const tex = existing || gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  let worldTex = uploadTex(buildWorldAtlas('flats'));
+  const driftAtlasCanvas = buildDriftAtlas();
+  const driftTex = uploadTex(driftAtlasCanvas);
+
+  class MeshBuilder {
+    constructor() { this.d = []; }
+    quad(p0, p1, p2, p3, n, uv) {
+      const [u0, v0, u1, v1] = uv;
+      const pv = (p, u, v) => this.d.push(p[0], p[1], p[2], n[0], n[1], n[2], u, v);
+      pv(p0, u0, v1); pv(p1, u1, v1); pv(p2, u1, v0);
+      pv(p0, u0, v1); pv(p2, u1, v0); pv(p3, u0, v0);
+    }
+    box(x0, y0, z0, x1, y1, z1, tile, faces = null) {
+      const uv = tileUv(tile), t = (k) => faces && faces[k] !== undefined ? tileUv(faces[k]) : uv;
+      this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0], t('up'));
+      this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0], t('down'));
+      this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1], t('south'));
+      this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1], t('north'));
+      this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0], t('east'));
+      this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0], t('west'));
+    }
+    star(cx, y0, cz, h, hw, tile) {
+      const uv = tileUv(tile);
+      for (const a of [0.785, -0.785, 0.39, -1.18]) {
+        const dx = Math.cos(a) * hw, dz = Math.sin(a) * hw;
+        const p0=[cx-dx,y0,cz-dz], p1=[cx+dx,y0,cz+dz], p2=[cx+dx,y0+h,cz+dz], p3=[cx-dx,y0+h,cz-dz];
+        this.quad(p0, p1, p2, p3, [0,1,0], uv); this.quad(p1, p0, p3, p2, [0,1,0], uv);
+      }
+    }
+    upload() {
+      const arr = new Float32Array(this.d), buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+      return { buf, count: arr.length / 8 };
+    }
+  }
+
+  // ============================================================================
+  // 4. DEDICATED WIND-SCULPTED DEADWOOD FLATS DIORAMA (28x28)
+  // ============================================================================
+  const GMIN = -14, GMAX = 13;
+  const hMap = new Map();
+  const crestEmitters = []; // boulders, fallen logs, step lips & static dust_drift layers!
+  const keyXZ = (x, z) => `${x},${z}`;
+  function getGroundY(x, z) {
+    return hMap.get(keyXZ(clamp(Math.floor(x), GMIN, GMAX), clamp(Math.floor(z), GMIN, GMAX))) ?? 0;
+  }
+
+  const sceneMeshes = (() => {
+    const rng = mulberry32(772026);
+    const op = new MeshBuilder(), cu = new MeshBuilder();
+
+    for (let z = GMIN; z <= GMAX; z++) {
+      for (let x = GMIN; x <= GMAX; x++) {
+        let h = 0;
+        // Broad 1-block stepped terrace on NW/West side so dust streamers cascade visibly over the step!
+        const stepLine = -4.5 + Math.sin(z * 0.25) * 1.8;
+        if (x < stepLine) h = 1.0;
+        // Shallow recessed Dried Seasonal Pan on SE
+        const dPan = Math.hypot((x - 5.5) * 0.85, (z - 4.0) * 0.95);
+        const inPan = dPan < 5.0 && h === 0;
+        if (inPan) h = -0.35;
+
+        let tile = T.GROUND_A;
+        if (inPan) tile = (Math.abs(x - 5) <= 2 && Math.abs(z - 4) <= 2 && rng() < 0.35) ? T.PAN_TRACKS : T.PAN;
+        else if (dPan < 6.4 && h === 0) tile = T.GROUND_B;
+        else {
+          const n = Math.sin(x * 0.26 + z * 0.18) + Math.cos(x * 0.16 - z * 0.28);
+          if (n > 0.55) tile = T.DUST;
+          else if (n < -0.75) tile = T.PEBBLE;
+          else if (rng() < 0.16) tile = T.GROUND_B;
+        }
+        hMap.set(keyXZ(x, z), h);
+        op.box(x, -1.5, z, x + 1, h, z + 1, tile);
+
+        // Register step-edge cascade emitters right along the 1-block terrace lip!
+        if (Math.abs(x - Math.floor(stepLine)) <= 0 && z > -11 && z < 10 && z % 2 === 0) {
+          crestEmitters.push({ x: x + 0.9, y: 1.02, z: z + 0.5, rad: 0.9, kind: 'step' });
+        }
+      }
+    }
+
+    // 3 Sunken B1 Bushveld-Tuff / Savanna Boulders + Leeward Static Stepped `dust_drift` Blocks!
+    const addBoulder = (cx, cz, sc = 1.0) => {
+      const gy = getGroundY(cx, cz);
+      for (const [x0,y0,z0,x1,y1,z1] of [
+        [-1.0,0,-1.0, 1.0,1.0,1.0], [-0.5,1.0,-0.5, 1.0,1.5,0.5],
+        [-1.5,0,-0.5, -1.0,0.5,0.5], [1.0,0,-0.5, 1.5,0.5,0.5], [-0.5,0,1.0, 0.5,0.5,1.5]
+      ]) op.box(cx+x0*sc, gy+y0*sc-0.1, cz+z0*sc, cx+x1*sc, gy+y1*sc, cz+z1*sc, T.STONE);
+      crestEmitters.push({ x: cx, y: gy + 1.48 * sc, z: cz, rad: 1.05 * sc, kind: 'boulder' });
+      crestEmitters.push({ x: cx + 0.5 * sc, y: gy + 0.92 * sc, z: cz + 0.5 * sc, rad: 0.85 * sc, kind: 'boulder' });
+
+      // Static stepped dust_drift layers (2/4/6px) hugging leeward side
+      for (const [dx, dz, dh] of [[1.1*sc, -0.4, 0.375], [1.1*sc, 0.5, 0.25], [2.1*sc, 0.05, 0.125], [0.2, 1.2*sc, 0.25]]) {
+        const bx = Math.floor(cx + dx), bz = Math.floor(cz + dz), bg = getGroundY(bx, bz);
+        op.box(bx, bg, bz, bx + 1, bg + dh, bz + 1, T.DUST);
+        crestEmitters.push({ x: bx + 0.5, y: bg + dh + 0.05, z: bz + 0.5, rad: 0.65, kind: 'drift' });
+      }
+      cu.star(cx - 1.3 * sc, gy, cz + 0.9 * sc, 0.48, 0.32, T.GRASS_CLIP);
+    };
+    addBoulder(1.2, -2.4, 1.15);
+    addBoulder(-8.2, 3.2, 1.05);
+    addBoulder(6.8, -6.8, 0.95);
+
+    // 2 Fallen Bleached Leadwood Trunks + leeward static dust_drift + 1 Standing Bleached Sentinel
+    const addLog = (fx, fz, alongZ = false) => {
+      const fy = getGroundY(fx, fz);
+      if (alongZ) {
+        op.box(fx-0.34, fy, fz-2.1, fx+0.34, fy+0.68, fz+2.1, T.LEADWOOD);
+        op.box(Math.floor(fx+1), fy, Math.floor(fz-1), Math.floor(fx+2), fy+0.25, Math.floor(fz+2), T.DUST);
+        crestEmitters.push({ x: fx + 0.25, y: fy + 0.70, z: fz, rad: 1.5, kind: 'log' });
+      } else {
+        op.box(fx-2.0, fy, fz-0.34, fx+2.0, fy+0.68, fz+0.34, T.LEADWOOD);
+        op.box(Math.floor(fx-1), fy, Math.floor(fz+1), Math.floor(fx+2), fy+0.25, Math.floor(fz+2), T.DUST);
+        crestEmitters.push({ x: fx, y: fy + 0.70, z: fz + 0.25, rad: 1.5, kind: 'log' });
+      }
+    };
+    addLog(-0.8, 4.6, false);
+    addLog(-8.8, -5.2, true);
+
+    // Bleached Leadwood Sentinel (horizon landmark)
+    {
+      const tx = 8.4, tz = -1.6, ty = getGroundY(tx, tz);
+      op.box(tx-0.42, ty, tz-0.42, tx+0.42, ty+3.8, tz+0.42, T.LEADWOOD);
+      for (const [x0,y0,z0,x1,y1,z1] of [
+        [0.2,3.2,0, 1.1,3.9,0.35], [1.0,3.8,0.1, 1.7,5.2,0.5],
+        [-1.0,3.5,-0.2, -0.2,4.2,0.2], [-1.6,4.1,-0.3, -0.9,5.4,0.0],
+        [-0.2,3.7,0.3, 0.25,4.9,1.25]
+      ]) op.box(tx+x0, ty+y0, tz+z0, tx+x1, ty+y1, tz+z1, T.LEADWOOD);
+    }
+    return { opaque: op.upload(), cutout: cu.upload() };
+  })();
+
+  // Walking Steve Mesh (for live footstep kick-up preview!)
+  const steveMesh = (() => {
+    const mb = new MeshBuilder();
+    mb.box(-0.24, 0, -0.12, -0.01, 0.75, 0.12, T.STEVE_PANTS);
+    mb.box(0.01, 0, -0.12, 0.24, 0.75, 0.12, T.STEVE_PANTS);
+    mb.box(-0.24, 0.75, -0.12, 0.24, 1.42, 0.12, T.STEVE_SHIRT);
+    mb.box(-0.44, 0.78, -0.11, -0.24, 1.42, 0.11, T.STEVE_SKIN, { up: T.STEVE_SHIRT });
+    mb.box(0.24, 0.78, -0.11, 0.44, 1.42, 0.11, T.STEVE_SKIN, { up: T.STEVE_SHIRT });
+    mb.box(-0.22, 1.42, -0.22, 0.22, 1.86, 0.22, T.STEVE_SKIN, { up: T.STEVE_HAIR, north: T.STEVE_HAIR });
+    return mb.upload();
+  })();
+
+  // ============================================================================
+  // 5. SIMULATION: 4-LAYER WIND-BLOWN DUST DRIFTS + ROLLING GUST WAVES
+  // ============================================================================
+  const state = {
+    tab: 'scene',
+    style: 'pellets_hybrid', // Default to Approved Hybrid (Full Option A Streamers + Boosted MC Pellets)!
+    biome: 'flats',
+    light: 'midday',
+    gustMode: 'wave',   // 'wave' | 'calm' | 'peak'
+    paused: false,
+    slowmo: false,
+    time: 0,
+
+    windDirDeg: 22,
+    density: 1.0,
+    opacity: 1.0,
+    maxHeight: 0.34,
+
+    showStreamers: true,
+    showCrests: true,
+    showPellets: true,
+    showGrit: true,
+    showFootsteps: true,
+
+    gustWave: 0.65,
+    gustPulseBoost: 0,
+    steveAngle: 0,
+    steveStepTimer: 0
+  };
+
+  // Coherent multi-segment ground streamers ("sand snakes" slithering across hardpan!)
+  const streamers = [];
+  const particles = [];
+  const MAX_PARTS = 1400;
+  function addPart(p) { if (particles.length >= MAX_PARTS) particles.shift(); particles.push(p); }
+
+  let streamerAcc = 0, crestAcc = 0, pelletAcc = 0, gritAcc = 0;
+
+  function stepSim(dt) {
+    state.time += dt;
+    const b = BIOMES[state.biome];
+    const L = LIGHTS[state.light];
+    const wr = (state.windDirDeg * Math.PI) / 180;
+    const wx = Math.cos(wr), wz = Math.sin(wr);
+    const pxDir = -wz, pzDir = wx;
+
+    state.gustPulseBoost = Math.max(0, state.gustPulseBoost - dt * 0.24);
+    if (state.gustMode === 'calm') state.gustWave = lerp(state.gustWave, 0.18 + state.gustPulseBoost * 0.8, dt * 2.4);
+    else if (state.gustMode === 'peak') state.gustWave = lerp(state.gustWave, 1.0, dt * 2.8);
+    else {
+      const w = 0.5 + 0.5 * Math.sin(state.time * 0.44) + 0.20 * Math.sin(state.time * 1.12);
+      state.gustWave = clamp(0.18 + w * 0.74 + state.gustPulseBoost * 0.65, 0.14, 1.0);
+    }
+
+    const isPurePellet = state.style === 'pellets_fine' || state.style === 'pellets_crumbs';
+    const isHybrid = state.style === 'pellets_hybrid';
+    // Hybrid now keeps 100% FULL Option A streamer rate & opacity!
+    const styleMul = state.style === 'whispers' ? 0.52 : state.style === 'billows' ? 1.08 : 1.0;
+    const styleAlpha = (state.style === 'whispers' ? 0.56 : state.style === 'billows' ? 1.15 : 0.94) * state.opacity;
+    const g = state.gustWave;
+
+    // 1. LAYER 1: Sinuous Ground-Skimming Streamers (disabled in pure pellet variants D/E so you see pure pellets clearly!)
+    if (state.showStreamers && !isPurePellet) {
+      streamerAcc += dt * (4.5 + 16.0 * g) * state.density * styleMul;
+      while (streamerAcc >= 1) {
+        streamerAcc -= 1;
+        // Spawn slightly upwind across the flats
+        const along = -12 + Math.random() * 20;
+        const across = (Math.random() - 0.5) * 24;
+        const sx = clamp(along * wx + across * pxDir, GMIN + 1, GMAX - 1);
+        const sz = clamp(along * wz + across * pzDir, GMIN + 1, GMAX - 1);
+        const gy = getGroundY(sx, sz);
+        streamers.push({
+          x: sx, y: gy + 0.09 + Math.random() * (state.maxHeight * 0.55), z: sz,
+          speed: (2.8 + 5.6 * g) * (0.85 + Math.random() * 0.3),
+          age: 0, life: 1.6 + Math.random() * 1.4,
+          phase: Math.random() * 6.28, amp: 0.45 + Math.random() * 0.85,
+          emitT: 0, hOff: 0.08 + Math.random() * (state.maxHeight * 0.72)
+        });
+      }
+      for (let i = streamers.length - 1; i >= 0; i--) {
+        const s = streamers[i];
+        s.age += dt;
+        if (s.age >= s.life) { streamers.splice(i, 1); continue; }
+        const weave = Math.sin(s.age * 3.4 + s.phase) * s.amp;
+        const vx = wx * s.speed + pxDir * weave;
+        const vz = wz * s.speed + pzDir * weave;
+        s.x += vx * dt; s.z += vz * dt;
+        const gy = getGroundY(s.x, s.z);
+        // Smoothly climb/cascade over 1-block terrace steps!
+        s.y = lerp(s.y, gy + s.hOff, Math.min(1, dt * 7.5));
+        s.emitT += dt;
+        const segGap = state.style === 'billows' ? 0.14 : 0.095;
+        if (s.emitT >= segGap) {
+          s.emitT -= segGap;
+          const env = smoothstep(0, 0.25, s.age / s.life) * (1 - smoothstep(0.68, 1.0, s.age / s.life));
+          const col = Math.random() < 0.35 ? b.driftHi : b.driftMain;
+          const litCol = [col[0] * L.rimGlow, col[1] * L.rimGlow, col[2] * L.rimGlow];
+          if (state.style === 'billows') {
+            addPart({
+              x: s.x, y: s.y + 0.06, z: s.z, vx: vx * 0.55, vy: 0.08 + Math.random() * 0.14, vz: vz * 0.55,
+              age: 0, life: 0.95 + Math.random() * 0.5,
+              size0: 0.46, size1: 1.08, alpha0: (0.28 + 0.26 * g) * env * styleAlpha,
+              sprite: Math.random() < 0.6 ? 4 : 5, col: litCol, roll: Math.random() * 6.28, spin: 1.6,
+              mode: 'billboard', hug: true, hOff: s.hOff
+            });
+          } else {
+            addPart({
+              x: s.x, y: s.y, z: s.z, vx: vx * 0.72, vy: 0.03 + Math.random() * 0.08, vz: vz * 0.72,
+              age: 0, life: 0.85 + Math.random() * 0.55,
+              size0: 0.62 + Math.random() * 0.35, size1: 1.45 + Math.random() * 0.45,
+              alpha0: (0.20 + 0.26 * g) * env * styleAlpha,
+              sprite: Math.random() < 0.55 ? 0 : 1, col: litCol, roll: 0, spin: 0,
+              mode: 'ribbon', hug: true, hOff: s.hOff
+            });
+          }
+        }
+      }
+    }
+
+    // 2. LAYER 2: Boulder, Fallen-Log, Step-Edge & Static-`dust_drift` Crest Banners (or Pellet Sprays in D/E!)
+    if (state.showCrests) {
+      crestAcc += dt * (isPurePellet ? (24 + 85 * g) : (14 + 52 * g)) * state.density * styleMul;
+      while (crestAcc >= 1) {
+        crestAcc -= 1;
+        const em = crestEmitters[Math.floor(Math.random() * crestEmitters.length)];
+        const sp = (2.4 + 4.8 * g) * (em.kind === 'boulder' ? 1.15 : 0.92);
+        const col = em.kind === 'boulder' ? b.driftHi : b.driftMain;
+        const litCol = [col[0] * L.rimGlow, col[1] * L.rimGlow, col[2] * L.rimGlow];
+        const ox = (Math.random() - 0.5) * em.rad, oz = (Math.random() - 0.5) * em.rad;
+        if (isPurePellet) {
+          const chunky = state.style === 'pellets_crumbs';
+          const pCol = Math.random() < 0.4 ? b.driftDark : (Math.random() < 0.5 ? b.driftMain : b.driftHi);
+          addPart({
+            x: em.x + ox, y: em.y + 0.04, z: em.z + oz,
+            vx: wx * (sp * (chunky ? 0.95 : 1.25)) + (Math.random() - 0.5) * 0.8,
+            vy: (em.kind === 'step' ? 0.35 : 0.75 + Math.random() * 0.95) * (0.5 + 0.6 * g),
+            vz: wz * (sp * (chunky ? 0.95 : 1.25)) + (Math.random() - 0.5) * 0.8,
+            age: 0, life: chunky ? (1.1 + Math.random() * 0.6) : (0.85 + Math.random() * 0.5),
+            size0: chunky ? (0.15 + Math.random() * 0.09) : (0.16 + Math.random() * 0.08),
+            size1: chunky ? 0.14 : 0.14,
+            alpha0: clamp(0.95 * state.opacity, 0, 1),
+            sprite: chunky ? (Math.random() < 0.6 ? 10 : 11) : (Math.random() < 0.55 ? 8 : 9),
+            col: pCol, roll: Math.random() * 6.28, spin: (Math.random() - 0.5) * (chunky ? 12 : 6),
+            mode: 'billboard', grav: chunky ? 6.2 : 4.2, bounce: true
+          });
+        } else {
+          const isBillow = state.style === 'billows';
+          addPart({
+            x: em.x + ox, y: em.y + (Math.random() - 0.3) * 0.14, z: em.z + oz,
+            vx: wx * sp + (Math.random() - 0.5) * 0.4,
+            vy: (em.kind === 'step' ? -0.18 : 0.24 + Math.random() * 0.28) * (0.6 + 0.6 * g),
+            vz: wz * sp + (Math.random() - 0.5) * 0.4,
+            age: 0, life: 0.95 + Math.random() * 0.75,
+            size0: isBillow ? 0.38 : 0.54, size1: isBillow ? 1.05 : 1.42,
+            alpha0: (0.24 + 0.30 * g) * styleAlpha * (em.kind === 'boulder' ? 1.15 : 0.95),
+            sprite: isBillow ? 4 : (Math.random() < 0.65 ? 2 : 3),
+            col: litCol, roll: isBillow ? Math.random() * 6.28 : 0, spin: isBillow ? 2.2 : 0,
+            mode: isBillow ? 'billboard' : 'ribbon',
+            grav: em.kind === 'boulder' ? 0.35 : 0.18, hug: em.kind === 'drift'
+          });
+          // In Hybrid mode, boulders/logs/steps ALSO shed extra crisp MC dust pellets alongside the soft Option A crest banners!
+          if (isHybrid && state.showPellets && Math.random() < 0.65) {
+            const chunky = Math.random() < 0.48;
+            const pCol = Math.random() < 0.4 ? b.driftDark : (Math.random() < 0.5 ? b.driftMain : b.driftHi);
+            addPart({
+              x: em.x + ox, y: em.y + 0.04, z: em.z + oz,
+              vx: wx * (sp * 1.12) + (Math.random() - 0.5) * 0.85,
+              vy: (em.kind === 'step' ? 0.3 : 0.68 + Math.random() * 0.85) * (0.5 + 0.6 * g),
+              vz: wz * (sp * 1.12) + (Math.random() - 0.5) * 0.85,
+              age: 0, life: 0.95 + Math.random() * 0.55,
+              size0: chunky ? (0.14 + Math.random() * 0.09) : (0.15 + Math.random() * 0.08),
+              size1: 0.13, alpha0: clamp(0.95 * state.opacity, 0, 1),
+              sprite: chunky ? (Math.random() < 0.6 ? 10 : 11) : (Math.random() < 0.55 ? 8 : 9),
+              col: pCol, roll: Math.random() * 6.28, spin: (Math.random() - 0.5) * (chunky ? 13 : 6),
+              mode: 'billboard', grav: chunky ? 6.2 : 4.2, bounce: true
+            });
+          }
+        }
+      }
+    }
+
+    // 3. LAYER 3: ACTUAL MINECRAFT DUST PELLETS (boosted density in Approved Hybrid Option F!)
+    if (state.showPellets && (isPurePellet || isHybrid || state.style === 'billows')) {
+      const baseRate = isPurePellet ? (45 + 185 * g) : isHybrid ? (48 + 168 * g) : (10 + 38 * g);
+      pelletAcc += dt * baseRate * state.density;
+      while (pelletAcc >= 1) {
+        pelletAcc -= 1;
+        const gx = GMIN + 1 + Math.random() * (GMAX - GMIN - 2);
+        const gz = GMIN + 1 + Math.random() * (GMAX - GMIN - 2);
+        const gy = getGroundY(gx, gz);
+        const chunky = state.style === 'pellets_crumbs' || (isHybrid && Math.random() < 0.38);
+        const sp = chunky ? (2.4 + 4.4 * g) : (3.6 + 6.4 * g);
+        const pCol = Math.random() < 0.35 ? b.driftDark : (Math.random() < 0.55 ? b.driftMain : b.driftHi);
+        const litP = [clamp(pCol[0]*L.rimGlow,0,1), clamp(pCol[1]*L.rimGlow,0,1), clamp(pCol[2]*L.rimGlow,0,1)];
+        addPart({
+          x: gx, y: gy + 0.06 + Math.random() * Math.min(0.32, state.maxHeight), z: gz,
+          vx: wx * sp + pxDir * (Math.random() - 0.5) * 0.9,
+          vy: (chunky ? (0.85 + Math.random() * 1.25) : (0.55 + Math.random() * 0.95)) * (0.45 + 0.65 * g),
+          vz: wz * sp + pzDir * (Math.random() - 0.5) * 0.9,
+          age: 0, life: chunky ? (0.95 + Math.random() * 0.65) : (0.75 + Math.random() * 0.55),
+          size0: chunky ? (0.14 + Math.random() * 0.10) : (0.16 + Math.random() * 0.09),
+          size1: chunky ? 0.13 : 0.14,
+          alpha0: clamp(0.96 * state.opacity, 0, 1),
+          sprite: chunky ? (Math.random() < 0.62 ? 10 : 11) : (Math.random() < 0.55 ? 8 : 9),
+          col: litP, roll: Math.random() * 6.28, spin: (Math.random() - 0.5) * (chunky ? 14 : 7),
+          mode: 'billboard', grav: chunky ? 6.6 : 4.4, bounce: true
+        });
+      }
+    }
+
+    // 4. LAYER 4: Fine Sparkling Airborne Saltation Grit
+    if (state.showGrit) {
+      gritAcc += dt * (10 + 55 * g * g) * state.density;
+      while (gritAcc >= 1) {
+        gritAcc -= 1;
+        const gx = GMIN + 1 + Math.random() * (GMAX - GMIN - 2);
+        const gz = GMIN + 1 + Math.random() * (GMAX - GMIN - 2);
+        const gy = getGroundY(gx, gz);
+        const sp = 4.2 + 6.5 * g;
+        addPart({
+          x: gx, y: gy + 0.08 + Math.random() * 0.22, z: gz,
+          vx: wx * sp, vy: 0.6 + Math.random() * 0.9, vz: wz * sp,
+          age: 0, life: 0.55 + Math.random() * 0.4,
+          size0: 0.22, size1: 0.18, alpha0: (0.45 + 0.45 * g) * state.opacity,
+          sprite: 6, col: b.gritCol, roll: Math.random() * 6.28, spin: 6,
+          mode: 'billboard', grav: 3.4, bounce: true
+        });
+      }
+    }
+
+    // 4. LAYER 4: Walking Steve + Wind-Sheared Footstep Dust Kick-Ups!
+    if (state.showFootsteps) {
+      state.steveAngle += dt * 0.42;
+      const sx = 2.0 + Math.cos(state.steveAngle) * 4.4;
+      const sz = 1.4 + Math.sin(state.steveAngle) * 3.8;
+      const sy = getGroundY(sx, sz);
+      state.steveStepTimer += dt;
+      if (state.steveStepTimer >= 0.34) {
+        state.steveStepTimer -= 0.34;
+        for (let k = 0; k < 5; k++) {
+          const isPelletKick = (isPurePellet || isHybrid) && k < 3;
+          addPart({
+            x: sx + (Math.random() - 0.5) * 0.3, y: sy + 0.08, z: sz + (Math.random() - 0.5) * 0.3,
+            vx: wx * (1.2 + 2.8 * g) + (Math.random() - 0.5) * 0.9,
+            vy: isPelletKick ? (0.9 + Math.random() * 0.9) : (0.45 + Math.random() * 0.45),
+            vz: wz * (1.2 + 2.8 * g) + (Math.random() - 0.5) * 0.9,
+            age: 0, life: 0.65 + Math.random() * 0.35,
+            size0: isPelletKick ? 0.16 : 0.24, size1: isPelletKick ? 0.13 : 0.62,
+            alpha0: (isPelletKick ? 0.95 : 0.55) * state.opacity,
+            sprite: isPelletKick ? (state.style === 'pellets_crumbs' ? 10 : 8) : 7,
+            col: b.driftDark, roll: Math.random() * 6.28, spin: (Math.random() - 0.5) * (isPelletKick ? 12 : 3),
+            mode: 'billboard', grav: isPelletKick ? 5.8 : 0.55, bounce: isPelletKick
+          });
+        }
+      }
+    }
+
+    // Update all particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.age += dt;
+      if (p.age >= p.life) { particles.splice(i, 1); continue; }
+      p.vy -= (p.grav || 0) * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      const gy = getGroundY(p.x, p.z);
+      if (p.hug) p.y = lerp(p.y, gy + (p.hOff || 0.16), Math.min(1, dt * 6.5));
+      else if (p.bounce && p.y < gy + 0.06) { p.y = gy + 0.06; p.vy = Math.abs(p.vy) * 0.48 + 0.35; }
+      else if (p.y < gy + 0.05) { p.y = gy + 0.05; p.vy = Math.max(0, p.vy); }
+      p.roll += (p.spin || 0) * dt;
+    }
+  }
+
+  // ============================================================================
+  // 6. CAMERA & RENDER LOOP
+  // ============================================================================
+  const CAM_PRESETS = {
+    eye:      { yaw: 0.52, pitch: 0.12, dist: 10.5, tx: 0.5, ty: 1.5, tz: 0.8 },
+    boulder:  { yaw: 0.72, pitch: 0.22, dist: 6.8,  tx: 1.6, ty: 1.0, tz: -2.0 },
+    step:     { yaw: 0.88, pitch: 0.26, dist: 9.8,  tx: -4.2, ty: 1.0, tz: -1.2 },
+    pan:      { yaw: -0.62, pitch: 0.16, dist: 10.2, tx: 4.8, ty: 0.8, tz: 3.4 },
+    overview: { yaw: 0.60, pitch: 0.44, dist: 21.0, tx: -0.5, ty: 1.0, tz: 0.0 }
+  };
+  const cam = { ...CAM_PRESETS.eye, tyaw: CAM_PRESETS.eye.yaw, tpitch: CAM_PRESETS.eye.pitch, tdist: CAM_PRESETS.eye.dist, ttx: CAM_PRESETS.eye.tx, tty: CAM_PRESETS.eye.ty, ttz: CAM_PRESETS.eye.tz };
+  function setCam(p) { cam.tyaw=p.yaw; cam.tpitch=p.pitch; cam.tdist=p.dist; cam.ttx=p.tx; cam.tty=p.ty; cam.ttz=p.tz; }
+
+  let drag = 0, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => { drag = e.button === 2 ? 2 : 1; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (drag === 1) { cam.tyaw -= dx * 0.008; cam.tpitch = clamp(cam.tpitch + dy * 0.007, 0.04, 1.45); }
+    else { const sp = cam.tdist * 0.0018; cam.ttx -= Math.cos(cam.tyaw)*dx*sp; cam.ttz += Math.sin(cam.tyaw)*dx*sp; cam.tty = clamp(cam.tty + dy*sp, -0.5, 6); }
+  });
+  canvas.addEventListener('pointerup', () => { drag = 0; });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.tdist = clamp(cam.tdist * (1 + e.deltaY * 0.001), 2.5, 34); }, { passive: false });
+
+  const lw = {
+    aPos: gl.getAttribLocation(worldProg, 'aPos'), aNorm: gl.getAttribLocation(worldProg, 'aNorm'), aUv: gl.getAttribLocation(worldProg, 'aUv'),
+    uProj: gl.getUniformLocation(worldProg, 'uProj'), uView: gl.getUniformLocation(worldProg, 'uView'), uModel: gl.getUniformLocation(worldProg, 'uModel'),
+    uTex: gl.getUniformLocation(worldProg, 'uTex'), uSunDir: gl.getUniformLocation(worldProg, 'uSunDir'), uSunTint: gl.getUniformLocation(worldProg, 'uSunTint'),
+    uCutout: gl.getUniformLocation(worldProg, 'uCutout'), uFogCol: gl.getUniformLocation(worldProg, 'uFogCol')
+  };
+  const lp = {
+    aPos: gl.getAttribLocation(partProg, 'aPos'), aUv: gl.getAttribLocation(partProg, 'aUv'), aCol: gl.getAttribLocation(partProg, 'aCol'),
+    uProj: gl.getUniformLocation(partProg, 'uProj'), uView: gl.getUniformLocation(partProg, 'uView'), uTex: gl.getUniformLocation(partProg, 'uTex'), uFogCol: gl.getUniformLocation(partProg, 'uFogCol')
+  };
+  const partBuf = gl.createBuffer();
+
+  function drawWorld(mesh, mat, cutout) {
+    gl.uniformMatrix4fv(lw.uModel, false, mat);
+    gl.uniform1f(lw.uCutout, cutout ? 1 : 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
+    gl.vertexAttribPointer(lw.aPos, 3, gl.FLOAT, false, 32, 0);
+    gl.vertexAttribPointer(lw.aNorm, 3, gl.FLOAT, false, 32, 12);
+    gl.vertexAttribPointer(lw.aUv, 2, gl.FLOAT, false, 32, 24);
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  }
+
+  let lastT = performance.now(), statT = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const rawDt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    if (state.tab !== 'scene') return;
+
+    const dt = state.paused ? 0 : rawDt * (state.slowmo ? 0.35 : 1.0);
+    if (dt > 0) stepSim(dt);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+
+    const k = Math.min(1, rawDt * 8.5);
+    cam.yaw = lerp(cam.yaw, cam.tyaw, k); cam.pitch = lerp(cam.pitch, cam.tpitch, k); cam.dist = lerp(cam.dist, cam.tdist, k);
+    cam.tx = lerp(cam.tx, cam.ttx, k); cam.ty = lerp(cam.ty, cam.tty, k); cam.tz = lerp(cam.tz, cam.ttz, k);
+    const camPos = [cam.tx + Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist, cam.ty + Math.sin(cam.pitch)*cam.dist, cam.tz + Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist];
+    const view = mat4LookAt(camPos, [cam.tx, cam.ty, cam.tz], [0, 1, 0]);
+    const proj = mat4Perspective(45 * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.1, 120);
+    const camR = [view[0], view[4], view[8]], camU = [view[1], view[5], view[9]];
+
+    const b = BIOMES[state.biome], L = LIGHTS[state.light];
+    const fog = [b.fog[0]*L.fogMul[0], b.fog[1]*L.fogMul[1], b.fog[2]*L.fogMul[2]];
+    gl.clearColor(fog[0], fog[1], fog[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    gl.useProgram(worldProg);
+    gl.uniformMatrix4fv(lw.uProj, false, proj); gl.uniformMatrix4fv(lw.uView, false, view);
+    gl.uniform3fv(lw.uSunDir, L.sun); gl.uniform3fv(lw.uSunTint, L.sunTint); gl.uniform3fv(lw.uFogCol, fog);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, worldTex); gl.uniform1i(lw.uTex, 0);
+    gl.enableVertexAttribArray(lw.aPos); gl.enableVertexAttribArray(lw.aNorm); gl.enableVertexAttribArray(lw.aUv);
+
+    const id = mat4Identity();
+    drawWorld(sceneMeshes.opaque, id, false);
+    drawWorld(sceneMeshes.cutout, id, true);
+    if (state.showFootsteps) {
+      const sx = 2.0 + Math.cos(state.steveAngle) * 4.4, sz = 1.4 + Math.sin(state.steveAngle) * 3.8;
+      const yaw = Math.atan2(-Math.sin(state.steveAngle) * 4.4, Math.cos(state.steveAngle) * 3.8);
+      drawWorld(steveMesh, mat4Mul(mat4Translate(sx, getGroundY(sx, sz), sz), mat4RotY(yaw)), false);
+    }
+    gl.disableVertexAttribArray(lw.aPos); gl.disableVertexAttribArray(lw.aNorm); gl.disableVertexAttribArray(lw.aUv);
+
+    // Draw sorted translucent Dust Drift particles
+    if (particles.length) {
+      const sorted = particles.slice().sort((a, b) =>
+        ((b.x-camPos[0])**2+(b.y-camPos[1])**2+(b.z-camPos[2])**2) - ((a.x-camPos[0])**2+(a.y-camPos[1])**2+(a.z-camPos[2])**2)
+      );
+      const out = [];
+      for (const p of sorted) {
+        const t = clamp(p.age / p.life, 0, 1);
+        const sz = lerp(p.size0, p.size1, t) * 0.5;
+        const al = p.alpha0 * smoothstep(0, 0.16, t) * (1 - smoothstep(0.55, 1.0, t));
+        if (al < 0.012) continue;
+        const su0 = (p.sprite % 4) * 0.25 + 0.004, sv0 = Math.floor(p.sprite / 4) * (1 / 3) + 0.006;
+        const su1 = su0 + 0.242, sv1 = sv0 + (1 / 3) - 0.012;
+        let rx, ry, rz, ux, uy, uz;
+        if (p.mode === 'ribbon') {
+          const vl = Math.hypot(p.vx, p.vz) || 1, fx = p.vx / vl, fz = p.vz / vl;
+          rx = fx * sz * 2.25; ry = 0; rz = fz * sz * 2.25;
+          // Tilted hybrid ribbon (reads cleanly from both ground eye-level AND high overview!)
+          ux = -fz * sz * 0.48; uy = sz * 0.54; uz = fx * sz * 0.48;
+        } else {
+          const cr = Math.cos(p.roll), sr = Math.sin(p.roll);
+          rx = (camR[0]*cr + camU[0]*sr) * sz; ry = (camR[1]*cr + camU[1]*sr) * sz; rz = (camR[2]*cr + camU[2]*sr) * sz;
+          ux = (-camR[0]*sr + camU[0]*cr) * sz; uy = (-camR[1]*sr + camU[1]*cr) * sz; uz = (-camR[2]*sr + camU[2]*cr) * sz;
+        }
+        const p0=[p.x-rx-ux,p.y-ry-uy,p.z-rz-uz], p1=[p.x+rx-ux,p.y+ry-uy,p.z+rz-uz], p2=[p.x+rx+ux,p.y+ry+uy,p.z+rz+uz], p3=[p.x-rx+ux,p.y-ry+uy,p.z-rz+uz];
+        const [r, g, bl] = p.col;
+        const pv = (pt, u, v) => out.push(pt[0], pt[1], pt[2], u, v, r, g, bl, al);
+        pv(p0, su0, sv1); pv(p1, su1, sv1); pv(p2, su1, sv0);
+        pv(p0, su0, sv1); pv(p2, su1, sv0); pv(p3, su0, sv0);
+      }
+      if (out.length) {
+        gl.useProgram(partProg);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+        gl.uniformMatrix4fv(lp.uProj, false, proj); gl.uniformMatrix4fv(lp.uView, false, view); gl.uniform3fv(lp.uFogCol, fog);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, driftTex); gl.uniform1i(lp.uTex, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, partBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(lp.aPos); gl.enableVertexAttribArray(lp.aUv); gl.enableVertexAttribArray(lp.aCol);
+        gl.vertexAttribPointer(lp.aPos, 3, gl.FLOAT, false, 36, 0);
+        gl.vertexAttribPointer(lp.aUv, 2, gl.FLOAT, false, 36, 12);
+        gl.vertexAttribPointer(lp.aCol, 4, gl.FLOAT, false, 36, 20);
+        gl.drawArrays(gl.TRIANGLES, 0, out.length / 9);
+        gl.disableVertexAttribArray(lp.aPos); gl.disableVertexAttribArray(lp.aUv); gl.disableVertexAttribArray(lp.aCol);
+        gl.depthMask(true); gl.disable(gl.BLEND);
+      }
+    }
+
+    statT += rawDt;
+    if (statT > 0.2) {
+      statT = 0;
+      const pct = Math.round(state.gustWave * 100);
+      document.getElementById('stat-gust').textContent = (pct > 62 ? 'GUST ' : pct < 32 ? 'LULL ' : 'BREEZE ') + pct + '%';
+      document.getElementById('stat-parts').textContent = `${particles.length}`;
+    }
+  }
+  requestAnimationFrame(frame);
+
+  // ============================================================================
+  // 7. SPRITE GALLERY & UI WIRING
+  // ============================================================================
+  function renderSpriteGallery(biomeKey = 'flats') {
+    const b = BIOMES[biomeKey], grid = document.getElementById('sprite-gallery');
+    grid.innerHTML = '';
+    for (const sp of DRIFT_SPRITES_META) {
+      const card = document.createElement('div');
+      card.className = 'bg-[var(--background)] border border-[var(--border)] rounded-md p-2 flex flex-col items-center gap-1.5 text-center';
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+      cv.className = 'pixel-art rounded border border-[var(--border)] bg-[#24201b]';
+      const c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = false;
+      const tmp = document.createElement('canvas'); tmp.width = 16; tmp.height = 16;
+      const tc = tmp.getContext('2d');
+      tc.drawImage(driftAtlasCanvas, (sp.idx % 4) * 16, Math.floor(sp.idx / 4) * 16, 16, 16, 0, 0, 16, 16);
+      const img = tc.getImageData(0, 0, 16, 16);
+      const tint = sp.idx === 6 ? b.gritCol : sp.idx === 7 ? b.driftDark : b.driftMain;
+      for (let i = 0; i < img.data.length; i += 4) {
+        img.data[i] = Math.round(img.data[i] * tint[0]);
+        img.data[i+1] = Math.round(img.data[i+1] * tint[1]);
+        img.data[i+2] = Math.round(img.data[i+2] * tint[2]);
+      }
+      tc.putImageData(img, 0, 0);
+      c2.drawImage(tmp, 0, 0, 64, 64);
+      const lbl = document.createElement('div'); lbl.className = 'text-xs font-mono font-semibold truncate w-full'; lbl.textContent = sp.name + '.png';
+      const sub = document.createElement('div'); sub.className = 'text-xs text-[var(--muted-foreground)] leading-tight'; sub.textContent = sp.desc;
+      card.append(cv, lbl, sub); grid.appendChild(card);
+    }
+  }
+  renderSpriteGallery('flats');
+
+  const STYLE_NAMES = {
+    streamers: 'Flowing Streamers & Crest Banners',
+    billows: 'Crisp Pixel Ground Billows',
+    whispers: 'Subtle Sun-Haze Whispers',
+    pellets_fine: 'MC Fine Skipping Sand Pellets',
+    pellets_crumbs: 'MC Chunky Voxel Dust Crumbs',
+    pellets_hybrid: 'Hybrid MC Pellets + Soft Streamers'
+  };
+  const updateTitle = () => { document.getElementById('hud-title').textContent = `${BIOMES[state.biome].name} — ${STYLE_NAMES[state.style]}`; };
+
+  document.getElementById('tab-scene').onclick = () => {
+    state.tab = 'scene';
+    document.getElementById('tab-scene').dataset.active = 'true';
+    document.getElementById('tab-sprites').dataset.active = 'false';
+    document.getElementById('viewport-wrap').classList.remove('hidden');
+    document.getElementById('sidebar').classList.remove('hidden');
+    document.getElementById('sprites-panel').classList.add('hidden');
+  };
+  document.getElementById('tab-sprites').onclick = () => {
+    state.tab = 'sprites';
+    document.getElementById('tab-scene').dataset.active = 'false';
+    document.getElementById('tab-sprites').dataset.active = 'true';
+    document.getElementById('viewport-wrap').classList.add('hidden');
+    document.getElementById('sidebar').classList.add('hidden');
+    document.getElementById('sprites-panel').classList.remove('hidden');
+  };
+
+  document.querySelectorAll('[data-cam]').forEach((btn) => btn.onclick = () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.dataset.active = 'false');
+    btn.dataset.active = 'true'; setCam(CAM_PRESETS[btn.dataset.cam]);
+  });
+  document.querySelectorAll('[data-style]').forEach((btn) => btn.onclick = () => {
+    state.style = btn.dataset.style;
+    document.querySelectorAll('[data-style]').forEach((b) => b.dataset.active = 'false');
+    btn.dataset.active = 'true'; particles.length = 0; streamers.length = 0; updateTitle();
+  });
+  document.querySelectorAll('[data-biome]').forEach((btn) => btn.onclick = () => {
+    state.biome = btn.dataset.biome;
+    document.querySelectorAll('[data-biome]').forEach((b) => b.dataset.active = 'false');
+    btn.dataset.active = 'true';
+    worldTex = uploadTex(buildWorldAtlas(state.biome), worldTex); updateTitle();
+  });
+  document.querySelectorAll('[data-light]').forEach((btn) => btn.onclick = () => {
+    state.light = btn.dataset.light;
+    document.querySelectorAll('[data-light]').forEach((b) => b.dataset.active = 'false');
+    btn.dataset.active = 'true';
+  });
+  document.querySelectorAll('[data-gust]').forEach((btn) => btn.onclick = () => {
+    state.gustMode = btn.dataset.gust;
+    document.querySelectorAll('[data-gust]').forEach((b) => b.dataset.active = 'false');
+    btn.dataset.active = 'true';
+  });
+  document.querySelectorAll('[data-stint]').forEach((btn) => btn.onclick = () => {
+    document.querySelectorAll('[data-stint]').forEach((b) => b.dataset.active = 'false');
+    btn.dataset.active = 'true'; renderSpriteGallery(btn.dataset.stint);
+  });
+
+  document.getElementById('btn-gust-pulse').onclick = () => { state.gustPulseBoost = 1.0; };
+  document.getElementById('btn-pause').onclick = (e) => { state.paused = !state.paused; e.target.textContent = state.paused ? 'Resume' : 'Pause'; };
+  document.getElementById('btn-slowmo').onclick = (e) => { state.slowmo = !state.slowmo; e.target.dataset.active = state.slowmo ? 'true' : 'false'; };
+
+  document.getElementById('chk-streamers').onchange = (e) => { state.showStreamers = e.target.checked; };
+  document.getElementById('chk-crests').onchange = (e) => { state.showCrests = e.target.checked; };
+  document.getElementById('chk-pellets').onchange = (e) => { state.showPellets = e.target.checked; };
+  document.getElementById('chk-grit').onchange = (e) => { state.showGrit = e.target.checked; };
+  document.getElementById('chk-footsteps').onchange = (e) => { state.showFootsteps = e.target.checked; };
+
+  const COMPASS = ['E','ENE','NE','NNE','N','NNW','NW','WNW','W','WSW','SW','SSW','S','SSE','SE','ESE'];
+  document.getElementById('sl-wdir').oninput = (e) => {
+    state.windDirDeg = parseFloat(e.target.value);
+    document.getElementById('val-wdir').textContent = `${COMPASS[Math.round(state.windDirDeg / 22.5) % 16]} (${state.windDirDeg}°)`;
+  };
+  document.getElementById('sl-dens').oninput = (e) => { state.density = parseFloat(e.target.value); document.getElementById('val-dens').textContent = state.density.toFixed(2) + 'x'; };
+  document.getElementById('sl-alpha').oninput = (e) => { state.opacity = parseFloat(e.target.value); document.getElementById('val-alpha').textContent = state.opacity.toFixed(2) + 'x'; };
+  document.getElementById('sl-height').oninput = (e) => { state.maxHeight = parseFloat(e.target.value); document.getElementById('val-height').textContent = state.maxHeight.toFixed(2) + ' b'; };
+})();
+</script>
+</body>
+</html>
