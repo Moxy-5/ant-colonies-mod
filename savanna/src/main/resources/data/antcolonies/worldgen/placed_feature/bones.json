@@ -1,0 +1,5 @@
+{
+  "_note": "Once per chunk; the feature itself says where bones lie (worldgen/BonesFeature).",
+  "feature": "antcolonies:bones",
+  "placement": []
+}

@@ -27,6 +27,9 @@
     "antcolonies:dust_earth",
     "antcolonies:hardpan_flat",
     "antcolonies:hardpan_cracked",
-    "antcolonies:pebble_grit"
+    "antcolonies:pebble_grit",
+    "antcolonies:alkali_pan_clay",
+    "antcolonies:alkali_pan_tracks_hoof",
+    "antcolonies:alkali_pan_tracks_paw"
   ]
 }

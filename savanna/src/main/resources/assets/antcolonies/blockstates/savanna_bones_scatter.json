@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_0"
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_0",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_0",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_1"
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_1",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_2"
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_bones_scatter_2",
+        "y": 270
+      }
+    ]
+  }
+}

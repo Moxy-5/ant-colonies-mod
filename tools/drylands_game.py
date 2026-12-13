@@ -13,6 +13,9 @@ dry savanna's blocks and lands.
     python tools/drylands_game.py leadwood   the deadwood flats' dead trees: their cubes' model, block state and bark (Neon's
                                              bark twice as fine), their blocks' loot, the wood's burning time (Neon's own
                                              block files are copied from neon/studio as they are)
+    python tools/drylands_game.py bones      the deadwood flats' dried pans and bones: the tracks' block states (they point the
+                                             way the animal went), the rib cages' arches, loot, their place in new land
+                                             (Neon's other files are copied from neon/studio as they are)
     python tools/drylands_game.py land       the dry savanna's, the open woodland's and the deadwood flats' biome files:
                                              their colours and haze, none of Minecraft's own grass and flowers
 
@@ -35,7 +38,9 @@ ASSETS = mod_paths.assets("savanna")
 DATA = mod_paths.data("savanna")
 NS = mod_paths.namespace("savanna")
 
-EARTHS = ("red_earth", "ochre_earth", "stony_earth", "dust_earth", "hardpan_flat", "hardpan_cracked", "pebble_grit")
+EARTHS = ("red_earth", "ochre_earth", "stony_earth", "dust_earth", "hardpan_flat", "hardpan_cracked", "pebble_grit", "alkali_pan_clay")
+# The dried pans' clay with an animal's prints baked into it.
+TRACKS = ("alkali_pan_tracks_hoof", "alkali_pan_tracks_paw")
 # The biome tag of both dry lands: the dry savanna and the deadwood flats in it.
 DRYLANDS = "#" + NS + ":drylands"
 
@@ -244,7 +249,8 @@ def stones():
           "pattern": ["###"], "result": {"count": 6, "id": slab}})
     write(DATA / "recipe/savanna_stone_slab_from_stonecutting.json", {"type": "minecraft:stonecutting", "ingredient": {"item": stone},
           "result": {"count": 2, "id": slab}})
-    write(DATA.parent / "minecraft/tags/block/mineable/pickaxe.json", {"replace": False, "values": [stone, slab, boulder, cobbles]})
+    write(DATA.parent / "minecraft/tags/block/mineable/pickaxe.json", {"replace": False, "values": [stone, slab, boulder, cobbles] + [
+        NS + ":" + n for n in ("buffalo_skull", "buffalo_ribcage", "savanna_bones_scatter")]})
     for kind in ("block", "item"):
         write(DATA.parent / ("minecraft/tags/%s/slabs.json" % kind), {"replace": False, "values": [slab]})
     write(DATA / "worldgen/configured_feature/boulders.json", {"type": NS + ":boulders", "config": {}})
@@ -281,10 +287,100 @@ def leadwood():
     print("leadwood: the dead trees' cubes, loot and burning time")
 
 
+def facing_states(model):
+    """A block that faces one of four ways: its model as drawn (looking north) and turned."""
+    return {"facing=" + side: {"model": NS + ":block/" + model, **({"y": y} if y else {})}
+            for side, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}
+
+
+def rib(x, height, broken):
+    """The upper rib at x of a buffalo lying on its side, from the spine over and down to a free end: four straight pieces,
+    each beginning where the last one ends (in pixels; Neon's height, thickness and paint). Neon's own pieces leaned the
+    other way, so no two of them touched (2026-12-13)."""
+    import math
+    t, w = 0.45, 0.35
+    lean, steep = math.radians(22.5), math.radians(45)
+    top = 0.88 * height
+    b = 0.30 * height
+    a = (top - 2.2 - b * math.cos(steep)) / math.cos(lean)
+    uv = {"uv": [0, 0, 1, 8]}
+
+    def piece(frm, to, texture, angle=0.0, origin=None, wide=w):
+        box = {"from": [round(v, 3) for v in (x - wide, *frm)], "to": [round(v, 3) for v in (x + wide, *to)]}
+        if angle:
+            box["rotation"] = {"axis": "x", "origin": [x, *(round(v, 3) for v in origin)], "angle": angle}
+        box["faces"] = {side: {**uv, "texture": texture} for side in ("up", "down", "north", "south", "east", "west")}
+        return box
+
+    y, z = 2.2, 2.9
+    out = [piece((y - 0.3, z - t), (y + a + 0.15, z + t), "#bone", 22.5, (y, z))]
+    y, z = y + a * math.cos(lean), z + a * math.sin(lean)
+    out.append(piece((y - 0.15, z - t + 0.02), (y + b + 0.15, z + t - 0.02), "#bone", 45.0, (y, z), w - 0.02))
+    y, z = y + b * math.cos(steep), z + b * math.sin(steep)
+    if broken:                                          # a hyena cracked it here for its marrow
+        out.append(piece((y - 0.5, z - 0.1), (y + 0.5, z + 1.0), "#marrow", 0, None, w + 0.03))
+        return out
+    flat = 2.2
+    out.append(piece((y - t, z - 0.15), (y + t, z + flat + 0.15), "#bone"))
+    z += flat
+    down = (y - 2.4) / math.cos(lean)
+    out.append(piece((y - down, z - t + 0.02), (y + 0.3, z + t - 0.02), "#bone_dust", -22.5, (y, z), w - 0.02))
+    return out
+
+
+def bones():
+    import math
+    # the rib cages: Neon's, the arched upper ribs made new (told from the rest by their thickness)
+    for part, count, low in (("front", 6, 10.5), ("buried", 5, 7.5)):
+        path = ASSETS / ("models/block/buffalo_ribcage_%s.json" % part)
+        model = json.loads(path.read_text(encoding="utf-8"))
+        kept = [e for e in model["elements"] if not 0.65 < e["to"][0] - e["from"][0] < 0.775]
+        for e in kept:
+            if e.get("rotation", {}).get("axis") == "x":        # the shoulder blade and its ridge: fallen inside, clear of the ribs
+                tall = e["to"][1] - e["from"][1]
+                e["from"][1] = 3.6 if tall > 1 else 3.0
+                e["to"][1] = round(e["from"][1] + tall, 3)
+                e["rotation"]["origin"][1] = 3.4
+        ribs = [p for i in range(count) for p in rib(1.5 + 2.5 * i, low + 3.8 * math.sin(i / count * math.pi), i == 2 or part == "buried" and i == 4)]
+        model["elements"] = kept + ribs
+        write(path, model)
+    for name in TRACKS:
+        write(ASSETS / ("blockstates/%s.json" % name), {"variants": facing_states(name)})
+        # prints on the top only: Neon's had them on the sides too, seen at every step of a pan's floor
+        write(ASSETS / ("models/block/%s.json" % name), {"parent": "minecraft:block/cube_top", "textures": {
+            "top": NS + ":block/" + name, "side": NS + ":block/alkali_pan_clay"}})
+        # dug up, a print is gone: it gives the plain clay
+        write(DATA / ("loot_table/blocks/%s.json" % name), drops(NS + ":alkali_pan_clay"))
+
+    def bone_loot(name, least, most):
+        """Itself to a tool with Silk Touch, else Minecraft's bones."""
+        write(DATA / ("loot_table/blocks/%s.json" % name), {"type": "minecraft:block", "pools": [{
+            "rolls": 1.0, "bonus_rolls": 0.0, "entries": [{"type": "minecraft:alternatives", "children": [
+                {"type": "minecraft:item", "name": NS + ":" + name, "conditions": [{
+                    "condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [
+                        {"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}]},
+                {"type": "minecraft:item", "name": "minecraft:bone", "functions": [
+                    {"function": "minecraft:set_count", "add": False, "count": {"type": "minecraft:uniform", "min": least, "max": most}},
+                    {"function": "minecraft:explosion_decay"}]}]}]}]})
+
+    write(DATA / "loot_table/blocks/buffalo_skull.json", drops(NS + ":buffalo_skull"))      # a trophy, whole
+    bone_loot("buffalo_ribcage", 2, 4)
+    bone_loot("savanna_bones_scatter", 1, 2)
+    write(DATA / "worldgen/configured_feature/bones.json", {"type": NS + ":bones", "config": {}})
+    write(DATA / "worldgen/placed_feature/bones.json", {
+        "_note": "Once per chunk; the feature itself says where bones lie (worldgen/BonesFeature).",
+        "feature": NS + ":bones", "placement": []})
+    write(DATA / "neoforge/biome_modifier/dry_ground_bones.json", {
+        "_note": "The deadwood flats' bones, after their ground and dried pans (dry_ground.json: they go by file name) and before the "
+                 "boulders and the grass, which keep off them.",
+        "type": "neoforge:add_features", "biomes": NS + ":deadwood_flats", "features": NS + ":bones", "step": "fluid_springs"})
+    print("bones: the rib cages' arches, the tracks' block states, loot, their place in new land")
+
+
 def main():
-    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "land"]
+    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "bones", "land"]
     for w in what:
-        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "land": land}[w]()
+        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "bones": bones, "land": land}[w]()
 
 
 if __name__ == "__main__":

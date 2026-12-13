@@ -26,12 +26,16 @@ public final class PanSites {
 
     /**
      * Whether the chunk {@code cx, cz} is a pan site with water in it: every one, but on the deadwood flats only one in
-     * {@link #WET_ON_FLATS} (the others are dry, baked clay: step 3 of the flats' plan; till then nothing lies there).
-     * Whoever looks for water asks this.
+     * {@link #WET_ON_FLATS} (the others are {@link #dry}). Whoever looks for water asks this.
      */
     public static boolean wet(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
         return site(biomes, sampler, seed, cx, cz) && (DryGround.hash(seed, cx, cz, 510) * WET_ON_FLATS < 1
                 || !SiteBiomes.at(biomes, sampler, cx * 16 + 8, cz * 16 + 8).is(Drylands.DEADWOOD_FLATS));
+    }
+
+    /** Whether the chunk {@code cx, cz} is a pan site of the deadwood flats whose pan has dried out ({@link DriedPan}). */
+    public static boolean dry(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
+        return site(biomes, sampler, seed, cx, cz) && !wet(biomes, sampler, seed, cx, cz);
     }
 
     /** Whether the chunk {@code cx, cz} is a pan site, wet or dry. */

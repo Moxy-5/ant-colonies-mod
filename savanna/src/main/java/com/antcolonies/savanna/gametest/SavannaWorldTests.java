@@ -1927,6 +1927,84 @@ public class SavannaWorldTests {
         helper.succeed();
     }
 
+    /**
+     * The deadwood flats' dried pans (their plan, step 3), worked out as world generation does (no chunks made) over the
+     * flats of the survey seeds: about three pan sites in four are dry; nearly every dry one well inside the flats has a pan;
+     * each lies in the flats on every side; on the land's own heights none of its sides is more than two blocks high.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void driedPansLieOnTheDeadwoodFlats(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        int chunks = 0, sites = 0, wet = 0, pans = 0, shallow = 0, uneven = 0, skeletons = 0, steep = 0, looked = 0;
+        long nanos = 0;
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            int here = 0, wide = BiomeMaps.HALF / 16;
+            for (int cx = -wide; cx < wide && here < 5000; cx++) {
+                for (int cz = -wide; cz < wide && here < 5000; cz++) {
+                    // (a square of 8 by 8 chunks is passed over by its middle)
+                    if (!com.antcolonies.savanna.worldgen.SiteBiomes.at(source, sampler, (cx & ~7) * 16 + 64, (cz & ~7) * 16 + 64)
+                            .is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)
+                            || !com.antcolonies.savanna.worldgen.SiteBiomes.at(source, sampler, cx * 16 + 8, cz * 16 + 8)
+                                    .is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)) {
+                        continue;
+                    }
+                    here++;
+                    if (!com.antcolonies.savanna.worldgen.PanSites.site(source, sampler, seed, cx, cz)) {
+                        continue;
+                    }
+                    sites++;
+                    if (com.antcolonies.savanna.worldgen.PanSites.wet(source, sampler, seed, cx, cz)) {
+                        wet++;
+                        continue;
+                    }
+                    long start = System.nanoTime();
+                    var pan = com.antcolonies.savanna.worldgen.DriedPan.site(ground.generator(), ground.random(), level, seed, cx, cz);
+                    nanos += System.nanoTime() - start;
+                    if (pan == null) {
+                        boolean edge = com.antcolonies.savanna.worldgen.Drylands.intoFlats(sampler, cx * 16 + 8, cz * 16 + 8) < 34;
+                        shallow += edge ? 1 : 0;
+                        uneven += edge ? 0 : 1;
+                        continue;
+                    }
+                    pans++;
+                    skeletons += pan.skeleton() ? 1 : 0;
+                    for (long column : pan.floor().keySet()) {
+                        helper.assertTrue(com.antcolonies.savanna.worldgen.Drylands.intoFlats(sampler, BlockPos.getX(column), BlockPos.getZ(column)) > 0,
+                                "a dried pan lies over the flats' border: seed " + seed + " at " + pan.middle().toShortString());
+                    }
+                    if (looked++ % 10 == 0) { // (a column's height is slow to work out)
+                        java.util.function.ToIntFunction<Long> top = column -> {
+                            int g = com.antcolonies.savanna.worldgen.GroundHeights.at(ground.generator(), BlockPos.getX(column), BlockPos.getZ(column),
+                                    net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, ground.random()) - 1;
+                            return pan.floor().containsKey(column) ? pan.top(g, column) : g;
+                        };
+                        for (long column : pan.floor().keySet()) {
+                            int y = top.applyAsInt(column);
+                            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                                long beside = BlockPos.asLong(BlockPos.getX(column) + side.getStepX(), 0, BlockPos.getZ(column) + side.getStepZ());
+                                steep = Math.max(steep, Math.abs(top.applyAsInt(beside) - y));
+                            }
+                        }
+                    }
+                }
+            }
+            chunks += here;
+        }
+        double km2 = chunks * 256 / 1e6;
+        String report = String.format("%d chunks of flats (%.1f km2): %d pan sites, %d wet, %d dried pans (one to %.0f by %.0f blocks), %d with a whole skeleton; %d sites too near the "
+                + "edge, %d too uneven; the highest side %d blocks; %.1f ms a pan", chunks, km2, sites, wet, pans, Math.sqrt(1e6 * km2 / Math.max(1, pans)),
+                Math.sqrt(1e6 * km2 / Math.max(1, pans)), skeletons, shallow, uneven, steep, nanos / 1e6 / Math.max(1, sites - wet));
+        SavannaMod.LOGGER.info("[biome maps] dried pans: {}", report);
+        helper.assertTrue(sites > 60 && wet * 8 > sites && wet * 2.5 < sites, "not about one pan in four wet: " + report);
+        helper.assertTrue(pans * 2 > sites - wet && uneven * 8 < sites, "too few dried pans: " + report);
+        helper.assertTrue(steep <= 2, "a dried pan's side is a wall: " + report);
+        helper.succeed();
+    }
+
     /** Floodplain chunks per seed the floodplain trees test plans its trees round. */
     static final int FLOODPLAIN_TREE_CHUNKS = 150;
 

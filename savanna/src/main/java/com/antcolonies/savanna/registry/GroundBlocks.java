@@ -4,6 +4,7 @@ import static com.antcolonies.savanna.registry.SavannaBlocks.BLOCKS;
 
 import com.antcolonies.block.SoilRampBlock;
 import com.antcolonies.block.SoilRamps;
+import com.antcolonies.savanna.block.ground.PanTracksBlock;
 import com.antcolonies.savanna.block.ground.StrawTurfBlock;
 
 import java.util.List;
@@ -18,7 +19,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 /**
  * The dry savanna's ground (the drylands, step 2, {@code docs/plans/dry-savanna.md}; the looks the user approved on
  * the page "The Drylands: the New Blocks"): the straw turf and three bare earths; and the deadwood flats' four
- * ({@code docs/plans/deadwood-flats.md}; Neon's pictures): dusty earth, hard flat pan, cracked pan, pebble grit. All are soil: in
+ * ({@code docs/plans/deadwood-flats.md}; Neon's pictures): dusty earth, hard flat pan, cracked pan, pebble grit; and their dried pans' pale
+ * clay. All are soil: in
  * {@code minecraft:dirt} (plants root, animals walk and lie on them as on dirt), dug by the colonies
  * ({@code colonyframework:diggable}) and with a shovel. Their files are written by {@code python tools/drylands_game.py
  * ground}; where one ground meets a lower-ranked one level with it, its ragged edge is drawn over the lower one
@@ -47,6 +49,12 @@ public final class GroundBlocks {
     /** Small stones and grit the wind has left on the pan. */
     public static final DeferredBlock<Block> PEBBLE_GRIT = BLOCKS.registerSimpleBlock("pebble_grit", pan());
 
+    /** A dried pan's floor: pale, salt-crusted clay, split as it dried ({@code worldgen/DriedPan}). */
+    public static final DeferredBlock<Block> ALKALI_PAN_CLAY = BLOCKS.registerSimpleBlock("alkali_pan_clay", pan());
+    /** The same clay with a buffalo's or a lion's prints baked into it. */
+    public static final DeferredBlock<PanTracksBlock> ALKALI_PAN_TRACKS_HOOF = BLOCKS.registerBlock("alkali_pan_tracks_hoof", PanTracksBlock::new, pan());
+    public static final DeferredBlock<PanTracksBlock> ALKALI_PAN_TRACKS_PAW = BLOCKS.registerBlock("alkali_pan_tracks_paw", PanTracksBlock::new, pan());
+
     private static BlockBehaviour.Properties pan() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.8F).sound(SoundType.GRAVEL);
     }
@@ -59,11 +67,13 @@ public final class GroundBlocks {
     public static final DeferredBlock<SoilRampBlock> HARDPAN_FLAT_RAMP = ramp("hardpan_flat_ramp", HARDPAN_FLAT);
     public static final DeferredBlock<SoilRampBlock> HARDPAN_CRACKED_RAMP = ramp("hardpan_cracked_ramp", HARDPAN_CRACKED);
     public static final DeferredBlock<SoilRampBlock> PEBBLE_GRIT_RAMP = ramp("pebble_grit_ramp", PEBBLE_GRIT);
+    public static final DeferredBlock<SoilRampBlock> ALKALI_PAN_CLAY_RAMP = ramp("alkali_pan_clay_ramp", ALKALI_PAN_CLAY);
 
     /**
      * The grounds from the one lying uppermost down (turf over ochre over stony, dust over pan over red earth, as the
      * pages drew them): where two meet level, the earlier one's ragged edge lies over the later one's top. The last
-     * three have no edge picture of their own.
+     * three have no edge picture of their own. A dried pan's clay is not among them: it lies a block lower than what is round
+     * it, and whoever lays or looks for the lands' open ground ({@code worldgen/DryGroundFeature}) leaves it alone.
      */
     public static List<Block> ranked() {
         return List.of(STRAW_TURF.get(), OCHRE_EARTH.get(), STONY_EARTH.get(), DUST_EARTH.get(), HARDPAN_FLAT.get(), HARDPAN_CRACKED.get(),
@@ -80,7 +90,7 @@ public final class GroundBlocks {
 
     private static DeferredBlock<SoilRampBlock> ramp(String name, DeferredBlock<Block> soil) {
         // Its soil's strength and sound, read when the blocks are made (the soil is signed up just above).
-        return BLOCKS.registerBlock(name, SoilRampBlock::new, soil == HARDPAN_FLAT || soil == HARDPAN_CRACKED || soil == PEBBLE_GRIT ? pan()
+        return BLOCKS.registerBlock(name, SoilRampBlock::new, soil == HARDPAN_FLAT || soil == HARDPAN_CRACKED || soil == PEBBLE_GRIT || soil == ALKALI_PAN_CLAY ? pan()
                 : soil == STONY_EARTH
                 ? BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.8F).sound(SoundType.GRAVEL)
                 : BlockBehaviour.Properties.of().mapColor(soil == RED_EARTH ? MapColor.TERRACOTTA_ORANGE : MapColor.TERRACOTTA_YELLOW)
@@ -97,6 +107,9 @@ public final class GroundBlocks {
         SoilRamps.signUp(HARDPAN_FLAT.get(), HARDPAN_FLAT_RAMP);
         SoilRamps.signUp(HARDPAN_CRACKED.get(), HARDPAN_CRACKED_RAMP);
         SoilRamps.signUp(PEBBLE_GRIT.get(), PEBBLE_GRIT_RAMP);
+        SoilRamps.signUp(ALKALI_PAN_CLAY.get(), ALKALI_PAN_CLAY_RAMP);
+        SoilRamps.signUp(ALKALI_PAN_TRACKS_HOOF.get(), ALKALI_PAN_CLAY_RAMP);
+        SoilRamps.signUp(ALKALI_PAN_TRACKS_PAW.get(), ALKALI_PAN_CLAY_RAMP);
     }
 
     /** Loads the class, so the blocks above are signed up with the rest. */

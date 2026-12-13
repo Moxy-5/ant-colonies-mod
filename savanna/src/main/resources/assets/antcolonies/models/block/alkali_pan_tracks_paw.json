@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "antcolonies:block/alkali_pan_tracks_paw",
+    "side": "antcolonies:block/alkali_pan_clay"
+  }
+}

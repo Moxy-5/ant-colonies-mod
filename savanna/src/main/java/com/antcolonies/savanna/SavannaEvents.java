@@ -395,6 +395,12 @@ public class SavannaEvents {
             event.accept(SavannaItems.HARDPAN_FLAT);
             event.accept(SavannaItems.HARDPAN_CRACKED);
             event.accept(SavannaItems.PEBBLE_GRIT);
+            event.accept(SavannaItems.ALKALI_PAN_CLAY);
+            event.accept(SavannaItems.ALKALI_PAN_TRACKS_HOOF);
+            event.accept(SavannaItems.ALKALI_PAN_TRACKS_PAW);
+            event.accept(SavannaItems.BUFFALO_SKULL);
+            event.accept(SavannaItems.BUFFALO_RIBCAGE);
+            event.accept(SavannaItems.SAVANNA_BONES_SCATTER);
             event.accept(SavannaItems.SAVANNA_STONE);
             event.accept(SavannaItems.SAVANNA_STONE_SLAB);
             event.accept(SavannaItems.SAVANNA_COBBLES);

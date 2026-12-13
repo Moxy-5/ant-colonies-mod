@@ -58,6 +58,9 @@ public class SavannaFeatures {
     /** New land's boulders and loose stones in the dry savanna (Neon's kit, 2026-12-13; .../biome_modifier/dry_ground_boulders.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.BoulderFeature> BOULDERS =
             FEATURES.register("boulders", () -> new com.antcolonies.savanna.worldgen.BoulderFeature(NoneFeatureConfiguration.CODEC));
+    /** The deadwood flats' old bones, by their dried pans and far between (2026-12-13; .../biome_modifier/dry_ground_bones.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.BonesFeature> BONES =
+            FEATURES.register("bones", () -> new com.antcolonies.savanna.worldgen.BonesFeature(NoneFeatureConfiguration.CODEC));
     /** New land's dry wallows on open savanna (savanna mud step 3; .../biome_modifier/dry_wallows.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DryWallowFeature> DRY_WALLOWS =
             FEATURES.register("dry_wallows", () -> new com.antcolonies.savanna.worldgen.DryWallowFeature(NoneFeatureConfiguration.CODEC));

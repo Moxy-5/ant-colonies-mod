@@ -184,7 +184,9 @@ public class DeathsHeadHawkMothTests {
         biomes.holders().forEach(b -> {
             var list = b.value().getMobSettings().getMobs(group).unwrap();
             helper.assertTrue(list.stream().allMatch(d -> d.type == kind), b.key().location() + " spawns another kind in the night moths' group");
-            if (b.is(BiomeTags.IS_SAVANNA)) {
+            if (b.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)) { // bare pan: only the insects and the birds live out there
+                helper.assertTrue(list.isEmpty(), "the moth would spawn on the bare deadwood flats");
+            } else if (b.is(BiomeTags.IS_SAVANNA)) {
                 savannas[0]++;
                 helper.assertTrue(list.stream().anyMatch(d -> d.type == kind && d.getWeight().asInt() == 10 && d.minCount == 1 && d.maxCount == 1),
                         b.key().location() + " does not list the moth at weight 10 alone");

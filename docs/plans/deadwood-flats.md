@@ -143,7 +143,7 @@ termites, stands on the pan; eaten there it grows back clipped).
 spider burrows, warthog families, impala herds, and hares, tortoises, honey badgers, pythons and hawk moths spawning by
 themselves (my pick; a hunter or a herd may still walk across). Insects stay: they ask for a plant to sit by. Mounds'
 chance fades to nothing over the 40 blocks (`MoundPlaces.holds`). One pan site in four has water (`PanSites.wet`); the
-others are plain pan till step 3. No new player starts on the flats. Boulders lie there as in the dry savanna.
+others are plain pan till step 3 (built, below). No new player starts on the flats. Boulders lie there as in the dry savanna.
 
 **To look:** `/antcolonies land flats 8` (5 to 16): bare pan in the middle, the fade, then 2 chunks of gold plain round it.
 
@@ -201,6 +201,52 @@ a lying trunk 165; a grown acacia draws 7,000 to 9,500. A grove of seven costs l
 ten groves with room for each tree); `deadGrovesStandAlongTheOldRivers`; the categories `trees`, `termitefood`, `worldgen`
 and the eagle nest tests: 120 of 121, the one left the eagles' old wall (BUGS 539). Film scene `tools/film/dead_trees_look.film` waits for the user's word.
 
+## Step 3, as built (2026-12-13, `claude/deadwood-flats-pans`; the user: "lets continue putting the deadwood flats into the game")
+
+**The dried pan** (`worldgen/DriedPan`). Of the places a pan may lie on the flats, one in four keeps its water
+(`PanSites.wet`, step 1) and the rest are dried (`PanSites.dry`): a shallow bowl of pale cracked clay, 10 to 22 across, one
+round bowl or two run together, the wet pans' own shape. The old shore lies flush with the land, so from far off a pan is a pale
+disc on the buff; the floor is a block down, two in the middle of those 16 across and more; where the land steps up its
+side steps down with it, clay to its foot. A broken ring of cracked hardpan lies round it. Nothing grows or lies in it but
+its bones.
+
+**The prints:** one to three trails of hoofprints run down to the middle, where the last water stood, and mill about there.
+The prints point the way each animal went. In half the pans with a carcass a lion's prints lead away from it.
+
+**The bones** (`registry/BoneBlocks`, `worldgen/BonesFeature`): 55 pans in 100 hold a whole buffalo, its rib cage two blocks
+long with the skull ahead of it; in one of three of those the skull was dragged off and lies with its jaw beside it. Of the
+others two in three hold a lone skull. Loose bones elsewhere on the flats, in one chunk of 20: mostly a heap, sometimes a
+skull, rarely ribs half sunk in the ground. Animals and colonies walk round a skull and a rib cage, over loose bones.
+
+**Same from any side.** A pan is worked out whole from the seed and its place, and each chunk lays its own share, so it comes
+out the same whichever chunk is made first and no chunk writes into another.
+
+**Counted.** On the map seeds, 3.8 km2 of flats: 107 pan places, 30 wet, 58 dried (one to 257 by 257 blocks), 37 of them
+with a whole skeleton, 19 too near the edge; 38 ms a pan. In a real new world (seed 424242, land round four flats): 5 dried
+pans, each read back from the saved files block for block: nothing on their clay but bones, two with whole skeletons.
+That look found two faults, both fixed: plain dirt showed at the foot of a side where the land stepped up, and the game
+could crash beside a wet pan (BUGS 656, older than this step and in every savanna).
+
+**Changed from Neon's card, my picks, to say no to:**
+- 10 to 22 across, where the card said 6 to 10: too small to see from any distance, or to tell from a patch of pan.
+- The middle of a pan lies 26 blocks or more inside the flats, as the whole dead trees do.
+- The wet pans on the flats have the flats' own ground round them, not the savanna's coarse dirt.
+- A skull drops itself; a rib cage and loose bones break into Minecraft bones unless taken with Silk Touch.
+- Two faults of Neon's models mended in our copy (`python tools/drylands_game.py bones`): the rib cage's arches did not touch and
+  a shoulder blade ran through them; the prints were on the sides of the block too, now on top only.
+
+**To look:** `/antcolonies land flats 8`, then `/antcolonies land pan` (one 16 blocks in front of you; a number after it gives
+the same one again). In a new world `/locate biome antcolonies:deadwood_flats`.
+
+**Checked:** `DriedPanTest` (600 pans: never deeper than planned, no skeleton in the deep middle, a map of them in
+`references/drylands/dried_pans_map.png`); `aDriedPanIsDugAsItIsPlannedWithItsBones`, `driedPansLieOnTheDeadwoodFlats`,
+`turfIsAskedOnlyOfLandThatIsMade`; the categories `ground`, `land`, `worldgen`, `trees`, `mud`: 390 of 402, the last 12 being five spawn tests that step 1 had
+left behind (they still wanted the hare, the tortoise, the python, the badger and the moth on the flats; corrected, they pass)
+and seven known ones (BUGS 539, 574, 621, 644 and two that passed alone). `python tools/land_shot.py` draws or counts the land of any saved world with no
+game running. Film scene `tools/film/dried_pans_look.film` waits for the user's word.
+
+**Seen and left:** one of the five real pans lies over one of Minecraft's own small caves, its mouth at the pan's edge.
+
 ## For the code (where each part goes)
 
 - `SavannaRegion.addLands`: one more cut of the dry savanna's slice by humidity, and its temperature edges 0.04 inside the
@@ -222,7 +268,7 @@ and the eagle nest tests: 120 of 121, the one left the eagles' old wall (BUGS 53
 
 - What a grove costs to draw: its faces counted in step 2 (above), the frame time not yet.
 - Whether the buff ground looks right in the game's light: seen in step 1.
-- About 40 mounds and 10 pans a flat are sums from their spacing, not counts.
+- About 40 mounds a flat is a sum from their spacing, not a count (the pans are counted, step 3).
 - Small pockets (2 to 3% of the flats' ground) are too small for the fade and will read as dusty clearings.
 
 ## Later, offered only

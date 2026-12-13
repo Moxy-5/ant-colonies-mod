@@ -71,6 +71,13 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> HARDPAN_FLAT = ITEMS.registerSimpleBlockItem(GroundBlocks.HARDPAN_FLAT);
     public static final DeferredItem<BlockItem> HARDPAN_CRACKED = ITEMS.registerSimpleBlockItem(GroundBlocks.HARDPAN_CRACKED);
     public static final DeferredItem<BlockItem> PEBBLE_GRIT = ITEMS.registerSimpleBlockItem(GroundBlocks.PEBBLE_GRIT);
+    /** Its dried pans' clay, plain and with prints, and its bones (step 3). */
+    public static final DeferredItem<BlockItem> ALKALI_PAN_CLAY = ITEMS.registerSimpleBlockItem(GroundBlocks.ALKALI_PAN_CLAY);
+    public static final DeferredItem<BlockItem> ALKALI_PAN_TRACKS_HOOF = ITEMS.registerSimpleBlockItem(GroundBlocks.ALKALI_PAN_TRACKS_HOOF);
+    public static final DeferredItem<BlockItem> ALKALI_PAN_TRACKS_PAW = ITEMS.registerSimpleBlockItem(GroundBlocks.ALKALI_PAN_TRACKS_PAW);
+    public static final DeferredItem<BlockItem> BUFFALO_SKULL = ITEMS.registerSimpleBlockItem(BoneBlocks.BUFFALO_SKULL);
+    public static final DeferredItem<BlockItem> BUFFALO_RIBCAGE = ITEMS.registerSimpleBlockItem(BoneBlocks.BUFFALO_RIBCAGE);
+    public static final DeferredItem<BlockItem> SAVANNA_BONES_SCATTER = ITEMS.registerSimpleBlockItem(BoneBlocks.SAVANNA_BONES_SCATTER);
     /** The dry savanna's stone (docs/plans/dry-savanna.md, "The boulders"); a boulder's own pieces have no item. */
     public static final DeferredItem<BlockItem> SAVANNA_STONE = ITEMS.registerSimpleBlockItem(StoneBlocks.SAVANNA_STONE);
     public static final DeferredItem<BlockItem> SAVANNA_STONE_SLAB = ITEMS.registerSimpleBlockItem(StoneBlocks.SAVANNA_STONE_SLAB);

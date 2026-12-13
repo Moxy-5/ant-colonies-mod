@@ -310,6 +310,7 @@ public class SavannaBlocks {
         GroundBlocks.init(); // the dry savanna's ground (docs/plans/dry-savanna.md, step 2)
         StoneBlocks.init(); // the dry savanna's boulders and loose stones (docs/plans/dry-savanna.md, "The boulders")
         LeadwoodBlocks.init(); // the dead leadwoods of the deadwood flats (docs/plans/deadwood-flats.md, step 2)
+        BoneBlocks.init(); // the deadwood flats' old bones (docs/plans/deadwood-flats.md, step 3)
     }
 
 

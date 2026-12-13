@@ -14,19 +14,19 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * What lies round the dead leadwoods (Neon's {@code leadwood_dead_stump} and {@code leadwood_bark_curls}, each two
- * pictures turned four ways by the place): the stub of a tree long gone, which is in the way, and curls of shed bark,
- * which everything walks over. They stand on any firm top and drop when it goes.
+ * What lies loose on the dry lands' ground (Neon's kits: the savanna's cobbles, the dead leadwoods' stumps and shed bark,
+ * old bones), each a few pictures turned by its place. It lies on any firm top and drops when that goes. Whether it is in
+ * the way is its properties' to say ({@code noCollission}: everything walks over it, so no insect or animal gets stuck on
+ * one). A growing tree takes its place ({@code worldgen/TreePlacer}).
  */
-public class LeadwoodLitterBlock extends Block {
-    public static final MapCodec<LeadwoodLitterBlock> CODEC = simpleCodec(p -> new LeadwoodLitterBlock(p, true));
-    private static final VoxelShape STUMP = Block.box(2, 0, 2, 14, 14, 14), CURLS = Block.box(1, 0, 2, 15, 2, 14);
+public class LitterBlock extends Block {
+    public static final MapCodec<LitterBlock> CODEC = simpleCodec(p -> new LitterBlock(p, Block.box(1, 0, 1, 15, 2, 15)));
 
-    private final boolean stump;
+    private final VoxelShape shape;
 
-    public LeadwoodLitterBlock(Properties properties, boolean stump) {
+    public LitterBlock(Properties properties, VoxelShape shape) {
         super(properties);
-        this.stump = stump;
+        this.shape = shape;
     }
 
     @Override
@@ -36,7 +36,7 @@ public class LeadwoodLitterBlock extends Block {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return stump ? STUMP : CURLS;
+        return shape;
     }
 
     @Override

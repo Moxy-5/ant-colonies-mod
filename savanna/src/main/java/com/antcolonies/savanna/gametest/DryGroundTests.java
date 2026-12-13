@@ -10,13 +10,18 @@ import com.antcolonies.registry.ModTags;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
+import com.antcolonies.savanna.block.bone.CarcassBlock;
+import com.antcolonies.savanna.block.ground.PanTracksBlock;
 import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.block.stone.BoulderBlock;
+import com.antcolonies.savanna.registry.BoneBlocks;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.StoneBlocks;
+import com.antcolonies.savanna.worldgen.BonesFeature;
 import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
+import com.antcolonies.savanna.worldgen.DriedPan;
 import com.antcolonies.savanna.worldgen.DryGround;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
@@ -56,7 +61,9 @@ public class DryGroundTests {
     public static void theDryGroundsAreSoilAndOnlyTheTurfIsGrassGround(GameTestHelper helper) {
         WarthogBurrowTests.deepField(helper, 0, 0, 8, 8, 4);
         ServerLevel level = helper.getLevel();
-        for (Block ground : GroundBlocks.ranked()) {
+        List<Block> grounds = new java.util.ArrayList<>(GroundBlocks.ranked());
+        grounds.addAll(List.of(GroundBlocks.ALKALI_PAN_CLAY.get(), GroundBlocks.ALKALI_PAN_TRACKS_HOOF.get(), GroundBlocks.ALKALI_PAN_TRACKS_PAW.get()));
+        for (Block ground : grounds) {
             BlockState s = ground.defaultBlockState();
             helper.assertTrue(s.is(BlockTags.DIRT), ground + " is not in minecraft:dirt (plants and animals would not take it for soil)");
             helper.assertTrue(s.is(ModTags.DIGGABLE), ground + " is not dug by the colonies");
@@ -507,7 +514,161 @@ public class DryGroundTests {
             helper.assertTrue(ground.contains("antcolonies:boulders") == (land.equals("antcolonies:dry_savanna") || land.equals("antcolonies:deadwood_flats")), "boulders in " + land + ": " + ground);
             helper.assertTrue(!ground.contains("antcolonies:boulders") || ground.indexOf("antcolonies:boulders") > ground.indexOf("antcolonies:dry_ground"),
                     "the boulders come before the ground: " + ground);
+            helper.assertTrue(ground.contains("antcolonies:bones") == land.equals("antcolonies:deadwood_flats"), "old bones in " + land + ": " + ground);
+            helper.assertTrue(!ground.contains("antcolonies:bones") || ground.indexOf("antcolonies:bones") > ground.indexOf("antcolonies:dry_ground")
+                    && ground.indexOf("antcolonies:bones") < ground.indexOf("antcolonies:boulders"), "the bones are not laid between the ground and the boulders: " + ground);
         }
+        helper.succeed();
+    }
+
+    /**
+     * A dried pan of the deadwood flats (their plan, step 3) with a whole skeleton, dug chunk by chunk in no order into
+     * their bare ground, half of it a block higher, with a log standing in it: every column what the plan says (its clay, the
+     * prints the way the animal went, the ground over it gone), the log's left as it was, nothing past its ring touched; the
+     * bones where they were planned. No grass grows in it after and no boulder fits; an impala walks down, across and
+     * out, round the bones; a bone drops when its clay is dug. Loose bones lie on the flats' bare ground only.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aDriedPanIsDugAsItIsPlannedWithItsBones(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos a = helper.absolutePos(new BlockPos(0, GRASS, 0)), b = helper.absolutePos(new BlockPos(63, GRASS, 63));
+        int x0 = (Math.min(a.getX(), b.getX()) + 15) & ~15, z0 = (Math.min(a.getZ(), b.getZ()) + 15) & ~15, y = a.getY(), bare = 0;
+        Drylands.Corners deep = Drylands.Corners.all(60), dry = Drylands.Corners.all(1);
+        WarthogBurrowTests.deepField(helper, 0, 0, 63, 63, 4);
+        for (int x = x0; x < x0 + 48; x++) {
+            for (int z = z0 + 24; z < z0 + 48; z++) {
+                level.setBlock(new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), 2);
+                level.setBlock(new BlockPos(x, y + 1, z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
+        }
+        DriedPan.Plan plan = null;
+        for (int dice = 0; plan == null || !plan.skeleton() || plan.across() < 16 || plan.paws().isEmpty(); dice++) {
+            plan = DriedPan.plan(net.minecraft.util.RandomSource.create(dice), x0 + 24, z0 + 24, (x, z) -> z < z0 + 24 ? y + 1 : y + 2);
+        }
+        helper.assertTrue(plan.middle().getY() == y, "the pan is not cut to the lowest ground: " + plan.middle());
+        DriedPan.Bone ribs = plan.bones().get(0);
+        long standing = plan.floor().keySet().stream().filter(c -> Math.hypot(BlockPos.getX(c) - ribs.x(), BlockPos.getZ(c) - ribs.z()) > 5).sorted().findFirst().orElseThrow();
+        int[][] order = {{2, 1}, {0, 0}, {1, 1}, {2, 2}, {0, 2}, {1, 0}, {0, 1}, {2, 0}, {1, 2}};
+        java.util.Map<BlockPos, BlockState> before = new java.util.HashMap<>();
+        for (int[] o : order) {
+            DryGroundFeature.lay(level, x0 + 16 * o[0], z0 + 16 * o[1], 20261213, dry, deep, true);
+        }
+        BlockPos log = new BlockPos(BlockPos.getX(standing), BlockPos.getZ(standing) < z0 + 24 ? y + 1 : y + 2, BlockPos.getZ(standing));
+        level.setBlock(log, Blocks.OAK_LOG.defaultBlockState(), 2);
+        for (BlockPos p : BlockPos.betweenClosed(x0, y - 3, z0, x0 + 47, y + 3, z0 + 47)) {
+            before.put(p.immutable(), level.getBlockState(p));
+        }
+        for (int[] o : order) {
+            DriedPan.lay(level, plan, x0 + 16 * o[0], z0 + 16 * o[1]);
+        }
+        java.util.Map<Long, DriedPan.Bone> bones = new java.util.HashMap<>();
+        plan.bones().forEach(bone -> bones.put(BlockPos.asLong(bone.x(), 0, bone.z()), bone));
+        for (int x = x0; x < x0 + 48; x++) {
+            for (int z = z0; z < z0 + 48; z++) {
+                long key = BlockPos.asLong(x, 0, z);
+                int ground = z < z0 + 24 ? y : y + 1, top = plan.floor().containsKey(key) && key != standing ? plan.top(ground, key) : ground;
+                String where = " at " + (x - x0) + ", " + (z - z0) + " of the pan";
+                for (int k = y - 3; k <= y + 3; k++) {
+                    BlockPos p = new BlockPos(x, k, z);
+                    BlockState now = level.getBlockState(p), was = before.get(p);
+                    if (plan.floor().containsKey(key) && key != standing && k >= top) {
+                        BlockState want = k > top ? k == top + 1 && bones.containsKey(key) ? BonesFeature.state(bones.get(key).piece(), bones.get(key).head()) : Blocks.AIR.defaultBlockState()
+                                : plan.paws().containsKey(key) ? GroundBlocks.ALKALI_PAN_TRACKS_PAW.get().defaultBlockState().setValue(PanTracksBlock.FACING, plan.paws().get(key))
+                                : plan.hooves().containsKey(key) ? GroundBlocks.ALKALI_PAN_TRACKS_HOOF.get().defaultBlockState().setValue(PanTracksBlock.FACING, plan.hooves().get(key))
+                                : GroundBlocks.ALKALI_PAN_CLAY.get().defaultBlockState();
+                        helper.assertTrue(now == want, "the plan says " + want + ", there is " + now + where);
+                    } else if (plan.floor().containsKey(key) && key != standing && k >= y - 1) {
+                        helper.assertTrue(now.is(GroundBlocks.ALKALI_PAN_CLAY.get()), "the pan's side shows " + now + where);
+                    } else {
+                        helper.assertTrue(now == was || k == ground && plan.ring().contains(key) && now.is(GroundBlocks.HARDPAN_CRACKED.get()), was + " became " + now + where);
+                    }
+                }
+                bare += plan.floor().containsKey(key) ? 1 : 0;
+            }
+        }
+        helper.assertTrue(level.getBlockState(log).is(Blocks.OAK_LOG), "the log in the pan is gone");
+        // nothing grows in it, no boulder lies in it
+        for (int[] o : order) {
+            GrassFieldsFeature.lay(level, x0 + 16 * o[0], z0 + 16 * o[1], 20261213, dry, deep, true);
+            helper.assertTrue(DriedPan.lay(level, plan, x0 + 16 * o[0], z0 + 16 * o[1]) <= 1, "a pan is dug twice"); // (the log's column, its ground still bare)
+        }
+        for (long key : plan.floor().keySet()) {
+            BlockPos over = new BlockPos(BlockPos.getX(key), plan.top(BlockPos.getZ(key) < z0 + 24 ? y : y + 1, key) + 1, BlockPos.getZ(key));
+            helper.assertTrue(key == standing || bones.containsKey(key) || level.getBlockState(over).isAir(), "in the pan grows " + level.getBlockState(over));
+        }
+        helper.assertTrue(BoulderFeature.fits(level, new BoulderShape(BoulderShape.Kind.DOME, 0, false, 1, BoulderShape.Kind.DOME.sink), plan.middle().getX(), plan.middle().getZ(),
+                (x, z) -> true, true) == null, "a boulder fits into the pan");
+
+        // an impala goes down one side, past the bones and up the other
+        BlockPos rib = new BlockPos(ribs.x(), plan.top(ribs.z() < z0 + 24 ? y : y + 1, BlockPos.asLong(ribs.x(), 0, ribs.z())) + 1, ribs.z());
+        var impala = com.antcolonies.savanna.registry.SavannaEntities.IMPALA.get().create(level);
+        BlockPos from = new BlockPos(x0 + 24, y + 1, z0 + 1), to = new BlockPos(x0 + 24, y + 2, z0 + 46);
+        for (BlockPos goal : new BlockPos[] {plan.middle().below(plan.deep().contains(BlockPos.asLong(x0 + 24, 0, z0 + 24)) ? 1 : 0), to}) {
+            impala.moveTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
+            impala.setOnGround(true);
+            var way = impala.getNavigation().createPath(goal, 1);
+            helper.assertTrue(way != null && way.canReach(), "an impala finds no way from " + from.toShortString() + " to " + goal.toShortString());
+            for (int i = 0; i < way.getNodeCount(); i++) {
+                helper.assertTrue(!(level.getBlockState(way.getNodePos(i)).getBlock() instanceof CarcassBlock), "an impala's way goes through the bones");
+            }
+            from = goal;
+        }
+        helper.assertTrue(level.getBlockState(rib).getBlockPathType(level, rib, impala) == net.minecraft.world.level.pathfinder.PathType.FENCE, "the ribs are no fence to an animal");
+        level.destroyBlock(rib.below(), false);
+        helper.assertTrue(level.getBlockState(rib).isAir(), "the ribs hang in the air over dug clay");
+
+        // loose bones: on the flats' bare ground, not on the gold grass, not in a pan, not on each other
+        BlockPos free = null;
+        for (BlockPos p : BlockPos.betweenClosed(x0, y, z0, x0 + 3, y, z0 + 3)) {
+            free = GroundBlocks.onFlats(level.getBlockState(p)) && level.getBlockState(p.above()).isAir() ? p.immutable() : free;
+        }
+        helper.assertTrue(free != null && BonesFeature.put(level, free.getX(), free.getZ(), BonesFeature.Piece.LOOSE, Direction.NORTH)
+                && level.getBlockState(free.above()).is(BoneBlocks.SAVANNA_BONES_SCATTER.get()), "no bones lie on bare hardpan at " + free);
+        helper.assertTrue(!BonesFeature.put(level, free.getX(), free.getZ(), BonesFeature.Piece.SKULL, Direction.NORTH), "a skull on top of old bones");
+        helper.assertTrue(!BonesFeature.put(level, plan.middle().getX(), plan.middle().getZ(), BonesFeature.Piece.SKULL, Direction.NORTH), "loose bones in a pan");
+        level.setBlock(free.above(), Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(free, straw(), 3);
+        helper.assertTrue(!BonesFeature.put(level, free.getX(), free.getZ(), BonesFeature.Piece.SKULL, Direction.NORTH), "a skull on the gold grass");
+        helper.assertTrue(bare > 150, "a pan of " + bare + " blocks");
+        helper.succeed();
+    }
+
+    /**
+     * Whatever new land lays with grass on top asks which turf grows there only of land that is made (BUGS 656: a pan whose
+     * grazed grass ran to the last blocks it may touch stopped the game while a new world was made): on every column of
+     * the 3 by 3 chunks a feature may touch, and for whole pans, wet and dried, laid up to their edges on sloping ground.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void turfIsAskedOnlyOfLandThatIsMade(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos a = helper.absolutePos(new BlockPos(0, GRASS, 0)), b = helper.absolutePos(new BlockPos(63, GRASS, 63));
+        int x0 = (Math.min(a.getX(), b.getX()) + 15) & ~15, z0 = (Math.min(a.getZ(), b.getZ()) + 15) & ~15, y = a.getY(), laid = 0;
+        var view = NewLandView.of(level, x0, z0);
+        for (int x = x0; x < x0 + 48; x++) {
+            for (int z = z0; z < z0 + 48; z++) {
+                Turf.of(view, new BlockPos(x, y, z));
+            }
+        }
+        int[] bounds = {x0, z0, x0 + 47, z0 + 47};
+        for (int dice = 0; dice < 6; dice++) {
+            WarthogBurrowTests.deepField(helper, 0, 0, 63, 63, 4);
+            for (BlockPos p : BlockPos.betweenClosed(x0, y + 1, z0, x0 + 47, y + 3, z0 + 47)) { // up 3 blocks to one side
+                int top = y + (p.getX() - x0) / 13;
+                level.setBlock(p, p.getY() < top ? Blocks.DIRT.defaultBlockState() : p.getY() == top ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+            }
+            var random = net.minecraft.util.RandomSource.create(dice);
+            int mx = x0 + 20 + random.nextInt(9), mz = z0 + 20 + random.nextInt(9);
+            if (dice < 4) {
+                laid += com.antcolonies.savanna.worldgen.PanFeature.lay(view, random, mx, mz, bounds, y - 6, y + 8, 32, com.antcolonies.savanna.block.SavannaMudBlock.Tone.GOLDEN,
+                        com.antcolonies.savanna.worldgen.OxbowFeature.Keepout.NONE) == null ? 0 : 1;
+                continue;
+            }
+            DriedPan.Plan plan = DriedPan.plan(random, mx, mz, (x, z) -> y + 1 + (x - x0) / 13);
+            for (int c = 0; plan != null && c < 9; c++) {
+                laid += DriedPan.lay(view, plan, x0 + 16 * (c % 3), z0 + 16 * (c / 3)) > 0 && c == 4 ? 1 : 0;
+            }
+        }
+        helper.assertTrue(laid >= 4, "only " + laid + " of 6 pans fitted");
         helper.succeed();
     }
 }

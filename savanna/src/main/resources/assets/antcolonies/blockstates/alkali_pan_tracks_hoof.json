@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "antcolonies:block/alkali_pan_tracks_hoof"
+    },
+    "facing=east": {
+      "model": "antcolonies:block/alkali_pan_tracks_hoof",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "antcolonies:block/alkali_pan_tracks_hoof",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "antcolonies:block/alkali_pan_tracks_hoof",
+      "y": 270
+    }
+  }
+}

@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * everything that shapes the ground (pans, banks, mounds, the big trees) and before the plants, every grass block on
  * top of the ground is given what {@link DryGround} says for its place: straw turf, a bare earth, or left as it is.
  * Only Minecraft's grass block is ever changed (never sand, mud, a mound or a bed under water), and only in savanna
- * land; a floodplain keeps its green.
+ * land; a floodplain keeps its green. Then this chunk's part of the deadwood flats' dried pans is dug into it ({@link DriedPan}).
  *
  * <p>The dryness number, and how far inside the deadwood flats the land lies, are read at the chunk's four corners and
  * slid between them ({@link Drylands.Corners}). Where the flats are is the biome's to say. A small plant already standing on a spot that turns bare (grass a neighbouring chunk laid) is taken away.
@@ -41,7 +41,9 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         Climate.Sampler sampler = level.getLevel().getChunkSource().randomState().sampler();
-        return lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), Drylands.Corners.intoFlats(sampler, x0, z0), false) > 0;
+        Drylands.Corners intoFlats = Drylands.Corners.intoFlats(sampler, x0, z0);
+        int laid = lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), intoFlats, false);
+        return laid + (intoFlats.most() > 0 ? DriedPan.layNear(level, x0, z0) : 0) > 0;
     }
 
     /**

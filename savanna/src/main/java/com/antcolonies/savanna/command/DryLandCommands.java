@@ -7,6 +7,7 @@ import com.antcolonies.savanna.tree.leadwood.LeadwoodShape;
 import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
 import com.antcolonies.savanna.worldgen.DeadGroves;
+import com.antcolonies.savanna.worldgen.DriedPan;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
@@ -41,7 +42,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
  * land makes them. {@code land leadwood [sentinel|stag|trunk]}: a dead leadwood 8 blocks in front of the runner, in the tree
  * book as new land's (a trunk lies in no book). {@code land grove}: a grove of the flats' dead trees in front of the runner.
- * A number after either gives the same tree or grove again (for the film).
+ * {@code land pan}: one of the flats' dried pans in front of the runner, dug into the ground that is there.
+ * A number after any of the three gives the same one again (for the film).
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public class DryLandCommands {
@@ -72,6 +74,8 @@ public class DryLandCommands {
                     .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> leadwood(c.getSource(), form, IntegerArgumentType.getInteger(c, "seed")))));
         }
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(leadwood)
+                .then(Commands.literal("pan").executes(c -> pan(c.getSource(), anySeed(c.getSource())))
+                        .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> pan(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
                 .then(Commands.literal("grove").executes(c -> grove(c.getSource(), anySeed(c.getSource())))
                         .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> grove(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))));
     }
@@ -100,6 +104,27 @@ public class DryLandCommands {
         source.sendSuccess(() -> Component.literal("A dead leadwood (" + f.name().toLowerCase(Locale.ROOT) + ", number " + seed + ") at "
                 + tree.foot().toShortString() + "."), true);
         return 1;
+    }
+
+    /** A dried pan in front of the runner, its nearer edge a few blocks off. */
+    private static int pan(CommandSourceStack source, int seed) {
+        ServerLevel level = source.getLevel();
+        BlockPos at = ahead(source, 16);
+        DriedPan.Plan plan = DriedPan.plan(RandomSource.create(seed), at.getX(), at.getZ(), DeadGroves.here(level, at).ground()::freeY);
+        int laid = 0;
+        for (int dx = -1; plan != null && dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                laid += DriedPan.lay(level, plan, ((at.getX() >> 4) + dx) << 4, ((at.getZ() >> 4) + dz) << 4);
+            }
+        }
+        if (laid == 0) {
+            source.sendFailure(Component.literal("No room for a pan there: it wants grass or bare earth, nearly level."));
+            return 0;
+        }
+        String said = "Dried pan number " + seed + " at " + plan.middle().toShortString() + ": " + plan.words() + ".";
+        SavannaMod.LOGGER.info("[dry land] {} Bones: {}", said, plan.bones());
+        source.sendSuccess(() -> Component.literal(said), true);
+        return laid;
     }
 
     /** A grove whole in front of the runner, its old river running across their view. */

@@ -7,10 +7,13 @@ import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,9 +38,16 @@ public final class Turf {
      * bare ground that lies there ({@link DryGround#kind}).
      */
     public static BlockState of(LevelReader level, BlockPos pos) {
-        if (level instanceof ServerLevelAccessor world && level.getBiome(pos).is(BiomeTags.IS_SAVANNA)) {
+        if (!(level instanceof ServerLevelAccessor world)) {
+            return Blocks.GRASS_BLOCK.defaultBlockState();
+        }
+        // A land's name is looked for up to 2 blocks off. While new land is made those may lie in a chunk that is not made yet,
+        // which stops the game (BUGS 656: a pan's grazed edge at the last blocks it may touch): there, the spot's own chunk says.
+        Holder<Biome> land = level instanceof ServerLevel ? level.getBiome(pos)
+                : level.getNoiseBiome(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(pos.getY()), QuartPos.fromBlock(pos.getZ()));
+        if (land.is(BiomeTags.IS_SAVANNA)) {
             ServerLevel server = world.getLevel();
-            if (level.getBiome(pos).is(Drylands.DEADWOOD_FLATS)) {
+            if (land.is(Drylands.DEADWOOD_FLATS)) {
                 DryGround.Kind kind = DryGround.kind(server.getSeed(), pos.getX(), pos.getZ(), 1, Drylands.intoFlats(server, pos));
                 if (kind.flats()) {
                     return DryGroundFeature.earth(kind);

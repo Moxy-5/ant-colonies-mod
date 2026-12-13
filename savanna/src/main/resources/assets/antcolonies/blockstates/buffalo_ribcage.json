@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "part=front,facing=north": {
+      "model": "antcolonies:block/buffalo_ribcage_front"
+    },
+    "part=front,facing=east": {
+      "model": "antcolonies:block/buffalo_ribcage_front",
+      "y": 90
+    },
+    "part=front,facing=south": {
+      "model": "antcolonies:block/buffalo_ribcage_front",
+      "y": 180
+    },
+    "part=front,facing=west": {
+      "model": "antcolonies:block/buffalo_ribcage_front",
+      "y": 270
+    },
+    "part=rear,facing=north": {
+      "model": "antcolonies:block/buffalo_ribcage_rear"
+    },
+    "part=rear,facing=east": {
+      "model": "antcolonies:block/buffalo_ribcage_rear",
+      "y": 90
+    },
+    "part=rear,facing=south": {
+      "model": "antcolonies:block/buffalo_ribcage_rear",
+      "y": 180
+    },
+    "part=rear,facing=west": {
+      "model": "antcolonies:block/buffalo_ribcage_rear",
+      "y": 270
+    },
+    "part=buried,facing=north": {
+      "model": "antcolonies:block/buffalo_ribcage_buried"
+    },
+    "part=buried,facing=east": {
+      "model": "antcolonies:block/buffalo_ribcage_buried",
+      "y": 90
+    },
+    "part=buried,facing=south": {
+      "model": "antcolonies:block/buffalo_ribcage_buried",
+      "y": 180
+    },
+    "part=buried,facing=west": {
+      "model": "antcolonies:block/buffalo_ribcage_buried",
+      "y": 270
+    }
+  }
+}

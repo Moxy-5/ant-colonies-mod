@@ -55,6 +55,35 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
 
     /** One bowl of a pan: its middle, size, stretch, turn and wavy edge. */
     record Lobe(double x, double z, double r, double sx, double ang, double p1, double p2, double wob) {
+        /** In a pan of this radius, for a spot so far from the pan's middle: how far it is from this bowl's, and how far its edge is that way. */
+        double[] from(double radius, double dx, double dz) {
+            double ex = dx - x * radius, ez = dz - z * radius, c = Math.cos(ang), s = Math.sin(ang), k = Math.sqrt(sx);
+            double u = (ex * c + ez * s) / k, v = (-ex * s + ez * c) * k, a = Math.atan2(v, u);
+            return new double[] {Math.hypot(u, v), r * radius * (1 + wob * Math.sin(3 * a + p1) + wob * 0.6 * Math.sin(5 * a + p2))};
+        }
+    }
+
+    /** A pan's bowls, for a pan of radius 1 (the model viewer's {@code panShape}; the dried pans' shape too, {@link DriedPan}). */
+    static List<Lobe> bowls(RandomSource random) {
+        List<Lobe> unit = new ArrayList<>();
+        unit.add(new Lobe(0, 0, 1, 1 + 0.45 * random.nextDouble(), random.nextDouble() * Math.PI, random.nextDouble() * 6.28,
+                random.nextDouble() * 6.28, 0.04 + 0.08 * random.nextDouble()));
+        if (random.nextDouble() < 0.4) {
+            double a = random.nextDouble() * 6.28, rr = 0.45 + 0.25 * random.nextDouble();
+            unit.add(new Lobe(Math.cos(a) * 0.8, Math.sin(a) * 0.8, rr, 1 + 0.3 * random.nextDouble(), random.nextDouble() * Math.PI,
+                    random.nextDouble() * 6.28, random.nextDouble() * 6.28, 0.06));
+        }
+        return unit;
+    }
+
+    /** How far outside the nearest bowl's edge a spot lies (under 0: inside), in blocks. */
+    static double out(List<Lobe> bowls, double radius, double dx, double dz) {
+        double out = Double.MAX_VALUE;
+        for (Lobe l : bowls) {
+            double[] from = l.from(radius, dx, dz);
+            out = Math.min(out, from[0] - from[1]);
+        }
+        return out;
     }
 
     /** What was laid. */
@@ -132,14 +161,7 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
             SavannaMudBlock.Tone tone, OxbowFeature.Keepout keepout) {
         int rolled = across > 0 ? across : ACROSS_MIN + random.nextInt(ACROSS_MAX - ACROSS_MIN + 1);
         // the shape's dice, for a pan of radius 1 (scaled to its size below)
-        List<Lobe> unit = new ArrayList<>();
-        unit.add(new Lobe(0, 0, 1, 1 + 0.45 * random.nextDouble(), random.nextDouble() * Math.PI, random.nextDouble() * 6.28,
-                random.nextDouble() * 6.28, 0.04 + 0.08 * random.nextDouble()));
-        if (random.nextDouble() < 0.4) {
-            double a = random.nextDouble() * 6.28, rr = 0.45 + 0.25 * random.nextDouble();
-            unit.add(new Lobe(Math.cos(a) * 0.8, Math.sin(a) * 0.8, rr, 1 + 0.3 * random.nextDouble(), random.nextDouble() * Math.PI,
-                    random.nextDouble() * 6.28, random.nextDouble() * 6.28, 0.06));
-        }
+        List<Lobe> unit = bowls(random);
         double ringDice = random.nextDouble();
         // the biggest size up to the one rolled whose water, shore and ring fit the chunks it may touch (shrinking 2 at a time)
         Cells cells = null;
@@ -203,6 +225,7 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
             deepest = Math.max(deepest, depth);
             waterBlocks += depth;
         }
+        boolean flats = level.getBiome(new BlockPos(cx, low, cz)).is(Drylands.DEADWOOD_FLATS); // bare already: its own ground is the ring's
         Map<Long, Double> shoreLaid = new HashMap<>();
         for (Map.Entry<Long, Double> e : cells.shore().entrySet()) {
             int x = BlockPos.getX(e.getKey()), z = BlockPos.getZ(e.getKey());
@@ -222,7 +245,7 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
             }
             int top = e.getValue() < cells.ring() / 2.0 + 1.5 ? low : Math.max(low, Math.min(g, low + 1));
             double k = RiverBankFeature.hash(x + 4, z);
-            BlockState kind = k < 0.4 ? Blocks.COARSE_DIRT.defaultBlockState() : k < 0.7 ? Blocks.DIRT.defaultBlockState() : dryMud;
+            BlockState kind = k >= 0.7 ? dryMud : flats ? Turf.of(level, new BlockPos(x, top, z)) : k < 0.4 ? Blocks.COARSE_DIRT.defaultBlockState() : dirt;
             raiseTo(level, x, z, g, top, dirt);
             level.setBlock(new BlockPos(x, top, z), kind == dryMud ? ringMud(level, new BlockPos(x, top, z), kind) : kind, Block.UPDATE_CLIENTS);
         }
@@ -296,15 +319,13 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
                 double dx = x + 0.5 - cx, dz = z + 0.5 - cz, d = Double.MAX_VALUE;
                 int depth = 1;
                 for (Lobe l : unit) {
-                    double lr = l.r() * r;
-                    double ex = dx - l.x() * r, ez = dz - l.z() * r, c = Math.cos(l.ang()), s = Math.sin(l.ang()), k = Math.sqrt(l.sx());
-                    double u = (ex * c + ez * s) / k, v = (-ex * s + ez * c) * k, a = Math.atan2(v, u), rr = Math.hypot(u, v);
-                    double edge = lr * (1 + l.wob() * Math.sin(3 * a + l.p1()) + l.wob() * 0.6 * Math.sin(5 * a + l.p2()));
+                    double[] from = l.from(r, dx, dz);
+                    double rr = from[0], edge = from[1];
                     d = Math.min(d, rr - edge);
                     if (rr < edge * 0.55) {
                         depth = Math.max(depth, 2);
                     }
-                    if (rr < edge * 0.25 && lr >= 14) {
+                    if (rr < edge * 0.25 && l.r() * r >= 14) {
                         depth = 3; // only the biggest pans are 3 deep in the very middle
                     }
                 }

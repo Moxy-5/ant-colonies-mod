@@ -2,8 +2,8 @@ package com.antcolonies.savanna.registry;
 
 import static com.antcolonies.savanna.registry.SavannaBlocks.BLOCKS;
 
+import com.antcolonies.savanna.block.LitterBlock;
 import com.antcolonies.savanna.block.stone.BoulderBlock;
-import com.antcolonies.savanna.block.stone.CobblesBlock;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
@@ -25,8 +25,8 @@ public final class StoneBlocks {
     public static final DeferredBlock<SlabBlock> SAVANNA_STONE_SLAB = BLOCKS.registerBlock("savanna_stone_slab", SlabBlock::new, stone());
     /** A piece of a boulder over the ground (see {@link BoulderBlock}). */
     public static final DeferredBlock<BoulderBlock> SAVANNA_BOULDER = BLOCKS.registerBlock("savanna_boulder", BoulderBlock::new, stone());
-    /** Loose stones on the ground (see {@link CobblesBlock}). */
-    public static final DeferredBlock<CobblesBlock> SAVANNA_COBBLES = BLOCKS.registerBlock("savanna_cobbles", CobblesBlock::new,
+    /** Loose stones on the ground (three pictures turned four ways by the place), which everything walks over. */
+    public static final DeferredBlock<LitterBlock> SAVANNA_COBBLES = BLOCKS.registerBlock("savanna_cobbles", p -> new LitterBlock(p, Block.box(1, 0, 1, 15, 5, 15)),
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(0.3F).sound(SoundType.STONE).noCollission().noOcclusion()
                     .pushReaction(PushReaction.DESTROY));
 

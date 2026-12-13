@@ -38,9 +38,13 @@
     "antcolonies:hardpan_flat",
     "antcolonies:hardpan_cracked",
     "antcolonies:pebble_grit",
+    "antcolonies:alkali_pan_clay",
+    "antcolonies:alkali_pan_tracks_hoof",
+    "antcolonies:alkali_pan_tracks_paw",
     "antcolonies:dust_earth_ramp",
     "antcolonies:hardpan_flat_ramp",
     "antcolonies:hardpan_cracked_ramp",
-    "antcolonies:pebble_grit_ramp"
+    "antcolonies:pebble_grit_ramp",
+    "antcolonies:alkali_pan_clay_ramp"
   ]
 }

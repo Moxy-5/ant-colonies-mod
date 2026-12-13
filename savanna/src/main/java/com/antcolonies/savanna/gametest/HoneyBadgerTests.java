@@ -97,7 +97,9 @@ public class HoneyBadgerTests {
         level.registryAccess().registryOrThrow(Registries.BIOME).holders().forEach(b -> {
             var list = b.value().getMobSettings().getMobs(SavannaMobCategories.honeyBadger()).unwrap();
             helper.assertTrue(list.stream().allMatch(d -> d.type == type), b.key().location() + " spawns another kind in the badgers' group");
-            if (b.is(BiomeTags.IS_SAVANNA)) {
+            if (b.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)) { // bare pan: only the insects and the birds live out there
+                helper.assertTrue(list.isEmpty(), "a honey badger would spawn on the bare deadwood flats");
+            } else if (b.is(BiomeTags.IS_SAVANNA)) {
                 savannas[0]++;
                 helper.assertTrue(list.stream().anyMatch(d -> d.type == type && d.minCount == 1 && d.maxCount == 1),
                         b.key().location() + " has no honey badger (alone) in its spawn list");

@@ -1320,7 +1320,7 @@ public final class TreePlacer {
             // at its own foot never leaves a hole in its trunk; the acacias remake, step 5).
             boolean litter = to.ys()[i] >= 0 && (there.getBlock() instanceof FallenBranchBlock
                     || there.getBlock() instanceof com.antcolonies.savanna.block.EagleStickBlock
-                    || there.getBlock() instanceof com.antcolonies.savanna.block.LeadwoodLitterBlock);
+                    || there.getBlock() instanceof com.antcolonies.savanna.block.LitterBlock);
             if (state.equals(was)) {
                 // A new acacia's limb block whose cubes grew (its block the same): only its cubes change; a trunk block
                 // only what it is laid with.
