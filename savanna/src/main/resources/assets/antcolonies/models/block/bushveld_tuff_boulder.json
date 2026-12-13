@@ -1,0 +1,11 @@
+{
+  "loader": "antcolonies:boulder",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "antcolonies:block/bushveld_tuff",
+    "core": "antcolonies:block/bushveld_tuff",
+    "lichen": "antcolonies:block/bushveld_tuff",
+    "streaked": "antcolonies:block/bushveld_tuff",
+    "dusty": "antcolonies:block/bushveld_tuff"
+  }
+}

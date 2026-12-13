@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/bushveld_tuff"
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff",
+        "y": 270
+      }
+    ]
+  }
+}

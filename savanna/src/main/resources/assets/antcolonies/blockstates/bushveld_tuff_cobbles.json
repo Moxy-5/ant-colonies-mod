@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_0"
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_0",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_0",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_1"
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_1",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_2"
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/bushveld_tuff_cobbles_2",
+        "y": 270
+      }
+    ]
+  }
+}

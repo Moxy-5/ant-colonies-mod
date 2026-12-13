@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "antcolonies:block/bushveld_tuff_slab"
+    },
+    "type=top": {
+      "model": "antcolonies:block/bushveld_tuff_slab_top"
+    },
+    "type=double": {
+      "model": "antcolonies:block/bushveld_tuff"
+    }
+  }
+}

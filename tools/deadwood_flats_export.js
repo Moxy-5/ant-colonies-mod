@@ -35,9 +35,12 @@ const PAL = {
   flat: '#C6A77A', cracked: '#BE9F73', crackLine: '#9E8059',
   dust: '#B48A58', grit: '#B09673',
   alkali: '#D8C7A8', alkaliCrack: '#B29B78', trackShadow: '#8B7151',
-  // Approved B1 · Warm Savanna Stone (vanilla stone.png variation)
-  stoneBase: '#A0988D', stoneDark: '#726B62', stoneStreak: '#665E55',
-  stoneOrgLichen: '#C97A3A', stoneSageLichen: '#959F72',
+  // Approved Warm Vanilla Stone (2026-12-13, exact MC 1.21.1 stone.png map, 4 tones, 1-Tile Uniform)
+  // For Golden Grass Plains, Savanna Woodland, Open Woodland (and optional Red-Earth Thornveld)
+  warmVanillaStone: ['#787269', '#867F75', '#938C81', '#A49D91'],
+  // Approved Deep Bushveld Tuff (2026-12-13, exact MC 1.21.1 tuff.png map, 5 tones, 1-Tile Uniform)
+  // For Deadwood Flats, Rocky Boulder Steppe, Floodplains / Riverbanks, and future Giant Kopjes
+  bushveldTuff: ['#57544E', '#67635C', '#77736B', '#8B877D', '#A09B90'],
   // Approved Bone-Silver Bleached Leadwood
   barkBase: '#CFC6B8', barkHi: '#E3DCD0', barkMid: '#B8AEA1', barkGroove: '#867C70', barkSplinter: '#B5A897',
   // Approved A · Sun-Bleached Savanna Ivory & Weathered Keratin Horn
@@ -67,23 +70,20 @@ const LUM_SOIL = [
   1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900,
 ];
 
-const LUM_VANILLA_STONE = [
-  0.96,0.98,1.03,1.05,1.01,0.95,0.92,0.94,0.98,1.02,1.04,0.99,0.94,0.91,0.95,0.98,
-  1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.94,0.98,1.03,1.05,1.00,
-  0.94,0.92,0.96,1.01,1.05,1.07,1.02,0.96,0.93,0.95,1.00,1.04,1.02,0.97,0.93,0.95,
-  0.91,0.95,1.00,1.04,1.02,0.97,0.92,0.90,0.94,0.99,1.03,1.06,1.01,0.95,0.92,0.93,
-  0.98,1.03,1.06,1.01,0.96,0.93,0.95,1.00,1.04,1.05,1.00,0.94,0.91,0.96,1.01,1.03,
-  1.04,1.01,0.96,0.92,0.95,1.00,1.05,1.07,1.03,0.97,0.93,0.95,1.00,1.04,1.02,0.97,
-  0.95,0.93,0.97,1.02,1.06,1.03,0.98,0.94,0.91,0.94,0.99,1.04,1.06,1.01,0.95,0.92,
-  0.90,0.94,0.99,1.03,1.01,0.96,0.92,0.95,1.00,1.05,1.04,0.98,0.94,0.92,0.96,1.01,
-  0.99,1.04,1.07,1.02,0.96,0.93,0.97,1.02,1.06,1.02,0.96,0.91,0.94,0.99,1.04,1.03,
-  1.03,0.99,0.94,0.91,0.95,1.01,1.05,1.03,0.98,0.94,0.92,0.96,1.02,1.06,1.01,0.96,
-  0.94,0.92,0.96,1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.93,0.95,
-  0.92,0.96,1.01,1.05,1.02,0.96,0.92,0.94,0.99,1.04,1.06,1.00,0.94,0.91,0.95,1.00,
-  1.00,1.05,1.04,0.98,0.93,0.92,0.97,1.03,1.06,1.01,0.95,0.92,0.96,1.01,1.05,1.02,
-  1.05,1.00,0.95,0.92,0.96,1.02,1.06,1.03,0.97,0.93,0.94,0.99,1.04,1.03,0.98,0.94,
-  0.96,0.93,0.97,1.03,1.05,1.00,0.94,0.91,0.95,1.01,1.05,1.02,0.96,0.93,0.96,1.01,
-  0.93,0.97,1.02,1.04,0.99,0.94,0.91,0.95,1.00,1.04,1.01,0.96,0.92,0.94,0.99,1.02,
+// Exact official Minecraft 1.21.1 stone.png 4-tone pixel map
+const MC_STONE_MAP = [
+  '3333211210112222', '2212122222200121', '2100111011122222', '2233232233222111',
+  '1221112123333122', '2322222221101013', '1223331331112222', '1100101122111222',
+  '3332322333222221', '2232223332233332', '0212110012122111', '2222233222223323',
+  '2111232112200101', '3321122111221113', '2112222222223333', '2222221123322122',
+];
+
+// Exact official Minecraft 1.21.1 tuff.png 5-tone pixel map
+const MC_TUFF_MAP = [
+  '1222210321112311', '3222113320022123', '2332223100111233', '3433211102221211',
+  '2333211123320120', '2230112333210322', '2102332332103310', '3213332211212113',
+  '2110222133332123', '1101321134431211', '2312332344200101', '4322313320001123',
+  '3332100122221233', '1321023343212332', '1011234431012211', '0112331000021332',
 ];
 
 const SPARSE_TUFT_SPRITE = [
@@ -243,32 +243,13 @@ function makeFringe(topBuf, seed, corner = false) {
   return bleedRgb(16, 16, buf);
 }
 
-function makeSavannaStone(opts = {}) {
+function makeIndexedStone(mapRows, paletteHex) {
   const buf = Buffer.alloc(16 * 16 * 4);
-  const [r0, g0, b0] = hexRgb(PAL.stoneBase);
-  const st = hexRgb(PAL.stoneStreak), dust = hexRgb(PAL.flat), org = hexRgb(PAL.stoneOrgLichen), sage = hexRgb(PAL.stoneSageLichen);
+  const pal = paletteHex.map(hexRgb);
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const k = 1 + (LUM_VANILLA_STONE[y * 16 + x] - 1) * 1.15;
-    let r = clamp255(r0 * k), g = clamp255(g0 * k), b = clamp255(b0 * k);
-    if (opts.streak) {
-      const d = Math.min(Math.abs(x - 4), Math.abs(x - 11));
-      if (d === 0 || (d === 1 && ((x + y) & 1))) {
-        const f = Math.max(0, 1 - y / 18) * (d === 0 ? 0.36 : 0.16);
-        r = clamp255(r * (1 - f) + st[0] * f); g = clamp255(g * (1 - f) + st[1] * f); b = clamp255(b * (1 - f) + st[2] * f);
-      }
-    }
-    if (opts.lichen) {
-      const d1 = Math.hypot((x - 5.0) / 2.5, (y - 5.2) / 2.0), d2 = Math.hypot((x - 11.2) / 2.5, (y - 10.8) / 2.1);
-      const w = ((x * 13 + y * 29) % 7) * 0.08;
-      if (d1 + w < 1.02) { const f = d1 < 0.7 ? 0.45 : 0.24; r = clamp255(r * (1 - f) + org[0] * f); g = clamp255(g * (1 - f) + org[1] * f); b = clamp255(b * (1 - f) + org[2] * f); }
-      else if (d2 + w < 1.02) { const f = d2 < 0.7 ? 0.42 : 0.22; r = clamp255(r * (1 - f) + sage[0] * f); g = clamp255(g * (1 - f) + sage[1] * f); b = clamp255(b * (1 - f) + sage[2] * f); }
-    }
-    if (opts.dusty && y >= 11) {
-      const edge = 11 + ((x * 5 + 2) % 3);
-      if (y >= edge) { const f = Math.min(0.76, (y - edge + 1) / 4.2); r = clamp255(r * (1 - f) + dust[0] * f); g = clamp255(g * (1 - f) + dust[1] * f); b = clamp255(b * (1 - f) + dust[2] * f); }
-    }
+    const col = pal[parseInt(mapRows[y][x], 10)];
     const i = (y * 16 + x) * 4;
-    buf[i] = r; buf[i + 1] = g; buf[i + 2] = b; buf[i + 3] = 255;
+    buf[i] = col[0]; buf[i + 1] = col[1]; buf[i + 2] = col[2]; buf[i + 3] = 255;
   }
   return buf;
 }
@@ -616,28 +597,29 @@ function buildBarkCurls(variant) {
   };
 }
 
-function buildCobbles(variant) {
+function buildCobbles(variant, texBase = 'savanna_stone', legacySlots = true) {
+  const topTex = legacySlots ? '#lichen' : '#core';
+  const sideTex = legacySlots ? '#dusty' : '#core';
   const els = variant === 0
     ? [
-        stoneBox(2, 0, 3, 9, 5, 9, '#lichen', '#dusty', '#core'),
-        stoneBox(10, 0, 9, 15, 3, 14, '#core', '#dusty', '#core'),
-        stoneBox(3, 0, 11, 7, 2, 14, '#core', '#dusty', '#core'),
+        stoneBox(2, 0, 3, 9, 5, 9, topTex, sideTex, '#core'),
+        stoneBox(10, 0, 9, 15, 3, 14, '#core', sideTex, '#core'),
+        stoneBox(3, 0, 11, 7, 2, 14, '#core', sideTex, '#core'),
       ]
     : variant === 1
       ? [
-          stoneBox(3, 0, 4, 13, 3, 12, '#core', '#dusty', '#core'),
-          stoneBox(5, 3, 5, 11, 5, 10, '#lichen', '#core', '#core'),
-          stoneBox(1, 0, 11, 4, 2, 14, '#core', '#dusty', '#core'),
+          stoneBox(3, 0, 4, 13, 3, 12, '#core', sideTex, '#core'),
+          stoneBox(5, 3, 5, 11, 5, 10, topTex, '#core', '#core'),
+          stoneBox(1, 0, 11, 4, 2, 14, '#core', sideTex, '#core'),
         ]
       : [
-          stoneBox(4, 0, 4, 12, 6, 11, '#lichen', '#dusty', '#core'),
-          stoneBox(1, 0, 8, 5, 3, 13, '#core', '#dusty', '#core'),
+          stoneBox(4, 0, 4, 12, 6, 11, topTex, sideTex, '#core'),
+          stoneBox(1, 0, 8, 5, 3, 13, '#core', sideTex, '#core'),
         ];
-  return {
-    parent: 'minecraft:block/block',
-    textures: { particle: `${NS}:block/savanna_stone`, core: `${NS}:block/savanna_stone`, lichen: `${NS}:block/savanna_stone_lichen`, dusty: `${NS}:block/savanna_stone_dusty` },
-    elements: els,
-  };
+  const textures = legacySlots
+    ? { particle: `${NS}:block/${texBase}`, core: `${NS}:block/${texBase}`, lichen: `${NS}:block/${texBase}_lichen`, dusty: `${NS}:block/${texBase}_dusty` }
+    : { particle: `${NS}:block/${texBase}`, core: `${NS}:block/${texBase}` };
+  return { parent: 'minecraft:block/block', textures, elements: els };
 }
 
 // =============================================================================
@@ -696,11 +678,13 @@ function exportGame() {
   writeJson(path.join(bs, 'dust_drift.json'), { variants: driftVars });
   writeJson(path.join(modI, 'dust_drift.json'), { parent: `${NS}:block/dust_drift_height_2` });
 
-  // 2. B1 Sunken Savanna Stone Kit (Warm Vanilla Stone #A0988D, 1:1 world-locked UVs!)
-  writePng(path.join(texB, 'savanna_stone.png'), 16, 16, makeSavannaStone({}));
-  writePng(path.join(texB, 'savanna_stone_lichen.png'), 16, 16, makeSavannaStone({ lichen: true }));
-  writePng(path.join(texB, 'savanna_stone_streaked.png'), 16, 16, makeSavannaStone({ streak: true }));
-  writePng(path.join(texB, 'savanna_stone_dusty.png'), 16, 16, makeSavannaStone({ dusty: true, streak: true }));
+  // 2A. Warm Vanilla Savanna Stone Kit (Exact MC 1.21.1 stone.png map, 1-Tile Uniform, 1:1 world-locked UVs!)
+  // Drop-in replacement for Golden Grass Plains, Savanna Woodland, Open Woodland (& optional Red-Earth Thornveld)
+  const warmStoneBuf = makeIndexedStone(MC_STONE_MAP, PAL.warmVanillaStone);
+  writePng(path.join(texB, 'savanna_stone.png'), 16, 16, warmStoneBuf);
+  writePng(path.join(texB, 'savanna_stone_lichen.png'), 16, 16, warmStoneBuf);
+  writePng(path.join(texB, 'savanna_stone_streaked.png'), 16, 16, warmStoneBuf);
+  writePng(path.join(texB, 'savanna_stone_dusty.png'), 16, 16, warmStoneBuf);
 
   const stoneTexMap = {
     particle: `${NS}:block/savanna_stone`,
@@ -712,6 +696,18 @@ function exportGame() {
   writeJson(path.join(modB, 'savanna_stone.json'), { parent: 'minecraft:block/cube_all', textures: { all: `${NS}:block/savanna_stone` } });
   writeJson(path.join(bs, 'savanna_stone.json'), { variants: { '': turnedVariants(`${NS}:block/savanna_stone`) } });
   writeJson(path.join(modI, 'savanna_stone.json'), { parent: `${NS}:block/savanna_stone` });
+  writeJson(path.join(modB, 'savanna_boulder.json'), {
+    loader: `${NS}:boulder`,
+    parent: 'minecraft:block/block',
+    textures: {
+      particle: `${NS}:block/savanna_stone`,
+      core: `${NS}:block/savanna_stone`,
+      lichen: `${NS}:block/savanna_stone_lichen`,
+      streaked: `${NS}:block/savanna_stone_streaked`,
+      dusty: `${NS}:block/savanna_stone_dusty`,
+    },
+  });
+  writeJson(path.join(bs, 'savanna_boulder.json'), { variants: { '': { model: `${NS}:block/savanna_boulder` } } });
 
   // B1 8px Half-Block Sculpting Shapes (world-locked 1:1 UVs, zero micro-pixel distortion!)
   writeJson(path.join(modB, 'savanna_stone_slab.json'), { parent: 'minecraft:block/block', textures: stoneTexMap, elements: [stoneBox(0, 0, 0, 16, 8, 16, '#top', '#dusty', '#bottom')] });
@@ -755,11 +751,58 @@ function exportGame() {
 
   const cobbleVars = [];
   for (let i = 0; i < 3; i++) {
-    writeJson(path.join(modB, `savanna_cobbles_${i}.json`), buildCobbles(i));
+    writeJson(path.join(modB, `savanna_cobbles_${i}.json`), buildCobbles(i, 'savanna_stone', true));
     cobbleVars.push(...turnedVariants(`${NS}:block/savanna_cobbles_${i}`));
   }
   writeJson(path.join(bs, 'savanna_cobbles.json'), { variants: { '': cobbleVars } });
   writeJson(path.join(modI, 'savanna_cobbles.json'), { parent: `${NS}:block/savanna_cobbles_0` });
+
+  // 2B. Deep Bushveld Tuff Rock Kit (Exact MC 1.21.1 tuff.png map, 1-Tile Uniform, 1:1 world-locked UVs!)
+  // For Deadwood Flats, Rocky Boulder Steppe, Floodplains / Riverbanks, and future Giant Kopjes
+  const tuffBuf = makeIndexedStone(MC_TUFF_MAP, PAL.bushveldTuff);
+  writePng(path.join(texB, 'bushveld_tuff.png'), 16, 16, tuffBuf);
+
+  const tuffTexMap = {
+    particle: `${NS}:block/bushveld_tuff`,
+    top: `${NS}:block/bushveld_tuff`,
+    side: `${NS}:block/bushveld_tuff`,
+    bottom: `${NS}:block/bushveld_tuff`,
+  };
+  writeJson(path.join(modB, 'bushveld_tuff.json'), { parent: 'minecraft:block/cube_all', textures: { all: `${NS}:block/bushveld_tuff` } });
+  writeJson(path.join(bs, 'bushveld_tuff.json'), { variants: { '': turnedVariants(`${NS}:block/bushveld_tuff`) } });
+  writeJson(path.join(modI, 'bushveld_tuff.json'), { parent: `${NS}:block/bushveld_tuff` });
+
+  writeJson(path.join(modB, 'bushveld_tuff_boulder.json'), {
+    loader: `${NS}:boulder`,
+    parent: 'minecraft:block/block',
+    textures: {
+      particle: `${NS}:block/bushveld_tuff`,
+      core: `${NS}:block/bushveld_tuff`,
+      lichen: `${NS}:block/bushveld_tuff`,
+      streaked: `${NS}:block/bushveld_tuff`,
+      dusty: `${NS}:block/bushveld_tuff`,
+    },
+  });
+  writeJson(path.join(bs, 'bushveld_tuff_boulder.json'), { variants: { '': { model: `${NS}:block/bushveld_tuff_boulder` } } });
+
+  writeJson(path.join(modB, 'bushveld_tuff_slab.json'), { parent: 'minecraft:block/block', textures: tuffTexMap, elements: [stoneBox(0, 0, 0, 16, 8, 16, '#top', '#side', '#bottom')] });
+  writeJson(path.join(modB, 'bushveld_tuff_slab_top.json'), { parent: 'minecraft:block/block', textures: tuffTexMap, elements: [stoneBox(0, 8, 0, 16, 16, 16, '#top', '#side', '#bottom')] });
+  writeJson(path.join(bs, 'bushveld_tuff_slab.json'), {
+    variants: {
+      'type=bottom': { model: `${NS}:block/bushveld_tuff_slab` },
+      'type=top':    { model: `${NS}:block/bushveld_tuff_slab_top` },
+      'type=double': { model: `${NS}:block/bushveld_tuff` },
+    },
+  });
+  writeJson(path.join(modI, 'bushveld_tuff_slab.json'), { parent: `${NS}:block/bushveld_tuff_slab` });
+
+  const tuffCobbleVars = [];
+  for (let i = 0; i < 3; i++) {
+    writeJson(path.join(modB, `bushveld_tuff_cobbles_${i}.json`), buildCobbles(i, 'bushveld_tuff', false));
+    tuffCobbleVars.push(...turnedVariants(`${NS}:block/bushveld_tuff_cobbles_${i}`));
+  }
+  writeJson(path.join(bs, 'bushveld_tuff_cobbles.json'), { variants: { '': tuffCobbleVars } });
+  writeJson(path.join(modI, 'bushveld_tuff_cobbles.json'), { parent: `${NS}:block/bushveld_tuff_cobbles_0` });
 
   // 3. Bone-Silver Bleached Leadwood Deadwood (All-Around Bark, Stumps & Bark Curls — ZERO holes!)
   writePng(path.join(texB, 'leadwood_dead_bark.png'), 16, 16, makeLeadwoodBark(false));
@@ -861,6 +904,7 @@ function verifyGame() {
     'hardpan_flat', 'hardpan_cracked', 'dust_earth', 'pebble_grit',
     'alkali_pan_clay', 'alkali_pan_tracks_hoof', 'alkali_pan_tracks_paw',
     'savanna_stone', 'savanna_stone_lichen', 'savanna_stone_streaked', 'savanna_stone_dusty',
+    'bushveld_tuff',
     'leadwood_dead_bark', 'leadwood_dead_bark_top', 'leadwood_dead_splinter',
     'savanna_bone', 'savanna_bone_dusty', 'savanna_bone_marrow',
     'buffalo_horn_boss', 'buffalo_horn', 'buffalo_horn_tip', 'savanna_bone_teeth', 'savanna_bone_cavity',
@@ -898,6 +942,8 @@ function verifyGame() {
     'savanna_stone_slab', 'savanna_stone_slab_top', 'savanna_stone_step', 'savanna_stone_undercut',
     'savanna_stone_corner', 'savanna_stone_undercut_corner', 'savanna_stone_octant',
     'savanna_cobbles_0', 'savanna_cobbles_1', 'savanna_cobbles_2',
+    'bushveld_tuff_slab', 'bushveld_tuff_slab_top',
+    'bushveld_tuff_cobbles_0', 'bushveld_tuff_cobbles_1', 'bushveld_tuff_cobbles_2',
     'leadwood_dead_stump_0', 'leadwood_dead_stump_1', 'leadwood_bark_curls_0', 'leadwood_bark_curls_1',
     'buffalo_skull', 'buffalo_skull_mandible',
     'buffalo_ribcage_front', 'buffalo_ribcage_rear', 'buffalo_ribcage_buried',
@@ -932,7 +978,8 @@ function verifyGame() {
   const bsFiles = [
     'hardpan_flat', 'hardpan_cracked', 'dust_earth', 'pebble_grit',
     'alkali_pan_clay', 'alkali_pan_tracks_hoof', 'alkali_pan_tracks_paw', 'dust_drift',
-    'savanna_stone', 'savanna_stone_slab', 'savanna_stone_shell', 'savanna_cobbles',
+    'savanna_stone', 'savanna_boulder', 'savanna_stone_slab', 'savanna_stone_shell', 'savanna_cobbles',
+    'bushveld_tuff', 'bushveld_tuff_boulder', 'bushveld_tuff_slab', 'bushveld_tuff_cobbles',
     'leadwood_dead_wood', 'leadwood_dead_stump', 'leadwood_bark_curls',
     'buffalo_skull', 'buffalo_ribcage', 'savanna_bones_scatter', 'dry_grass_clipped',
   ];
