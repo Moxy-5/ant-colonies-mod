@@ -134,6 +134,10 @@ neoForge {
             }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', gameTestNamespaces
+            // -PdustCost: what the blowing dust costs, in the log every 600 frames (savanna's client/dust/DustClouds)
+            if (project.hasProperty('dustCost')) {
+                systemProperty 'antcolonies.dustCost', 'true'
+            }
         }
 
         server {
@@ -291,6 +295,10 @@ neoForge {
             // -PlilyCost: the swaying lilies' drawing time, logged every 600 frames (savanna's client/LilySway)
             if (project.hasProperty('lilyCost')) {
                 systemProperty 'antcolonies.lilyCost', 'true'
+            }
+            // -PdustCost: the same in a film
+            if (project.hasProperty('dustCost')) {
+                systemProperty 'antcolonies.dustCost', 'true'
             }
             // -PbeeBench: the honey bees' measuring bench (savanna's client/bench/BeeBench; tools/film/bee_cost.film)
             if (project.hasProperty('beeBench')) {

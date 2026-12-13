@@ -91,6 +91,11 @@ public final class GroundBlocks {
         return state.is(DUST_EARTH.get()) || state.is(HARDPAN_FLAT.get()) || state.is(HARDPAN_CRACKED.get()) || state.is(PEBBLE_GRIT.get());
     }
 
+    /** Whether this is the floor of a dried pan, printed or not. */
+    public static boolean driedPan(BlockState state) {
+        return state.is(ALKALI_PAN_CLAY.get()) || state.getBlock() instanceof PanTracksBlock;
+    }
+
     private GroundBlocks() {
     }
 

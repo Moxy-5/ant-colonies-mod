@@ -9,7 +9,8 @@ at a whole piece of land a test wrote out, before it goes into the game (the dea
 scene.json: {"blocks": [[x, y, z, "antcolonies:block/hardpan_flat", turn], ...], "from": [x, y, z], "at": [x, y, z],
 "fov": 50}; turn is the block state's "y" (0, 90, 180, 270). "boxes": [[x0, y0, z0, x1, y1, z1, "antcolonies:block/savanna_stone"], ...] adds
 plain boxes of one picture (what the game draws with code, a boulder's or a dead tree's pieces: tools/land_shot.py), in blocks, none
-over a block's edge. Faces between two full cubes are left out. Models are read
+over a block's edge. "cards": [[12 numbers: lower left, lower right, upper right, upper left corner], picture ("antcolonies:particle/..."), r, g, b, a], ...]
+adds see-through cards, seen from both sides, drawn last from far to near (blowing dust), colours and thickness 0 to 1. Faces between two full cubes are left out. Models are read
 from the mod's own assets; of Minecraft's parents only block, cube_all, cube_column, cube_bottom_top and cube_top are known, and its pictures are
 not here (they draw as plain grey). No shadows, no soft corners (the game adds both), no sky colour.
 */
@@ -195,7 +196,13 @@ function draw(scene, w, h) {
       for (let i = 1; i + 1 < cut.length; i++) triangle([cut[0], cut[i], cut[i + 1]], q.pic, light);
     }
   }
-  function triangle(t, pic, light) {
+  const mid = c => dot(sub([0, 1, 2].map(k => (c[0][k] + c[0][k + 6]) / 2), eye), sub([0, 1, 2].map(k => (c[0][k] + c[0][k + 6]) / 2), eye));
+  for (const c of (scene.cards || []).map(c => [mid(c), c]).sort((a, b) => b[0] - a[0]).map(e => e[1])) {
+    const poly = [0, 3, 6, 9].map((k, i) => { const d = sub(c[0].slice(k, k + 3), eye); return [dot(d, right), dot(d, up), dot(d, fwd), i === 1 || i === 2 ? 16 : 0, i < 2 ? 16 : 0]; });
+    if (poly.some(p => p[2] <= NEAR)) continue;
+    for (const t of [[0, 1, 2], [0, 2, 3]]) triangle(t.map(i => poly[i]), picture(c[1]), 1, c.slice(2));
+  }
+  function triangle(t, pic, light, see) {
     const s = t.map(v => [W / 2 + v[0] * zoom / v[2], H / 2 - v[1] * zoom / v[2], 1 / v[2], v[3] / v[2], v[4] / v[2]]);
     const area = (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[2][0] - s[0][0]) * (s[1][1] - s[0][1]);
     if (Math.abs(area) < 1e-9) return;
@@ -210,6 +217,11 @@ function draw(scene, w, h) {
         if (depth >= far[i]) continue;
         const u = (a * s[0][3] + b * s[1][3] + c * s[2][3]) * depth / 16, v = (a * s[0][4] + b * s[1][4] + c * s[2][4]) * depth / 16;
         const tx = Math.min(pic.w - 1, Math.max(0, Math.floor(u * pic.w))), ty = Math.min(pic.w - 1, Math.max(0, Math.floor(v * pic.w))), k = (ty * pic.w + tx) * 4;
+        if (see) {
+          const al = pic.px[k + 3] / 255 * see[3];
+          for (let m = 0; m < 3; m++) col[i * 3 + m] += (pic.px[k + m] * see[m] - col[i * 3 + m]) * al;
+          continue;
+        }
         if (pic.px[k + 3] < 128) continue;
         far[i] = depth;
         col[i * 3] = pic.px[k] * light; col[i * 3 + 1] = pic.px[k + 1] * light; col[i * 3 + 2] = pic.px[k + 2] * light;

@@ -1,4 +1,4 @@
-# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13; part 1 built, "Part 1, as built" below)
+# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13; parts 1 and 2 built, "Part 1, as built" and "Part 2, as built" below)
 
 The user, 2026-12-13: Neon's wind pack is approved and pushed, "let's plan wiring them into Deadwood Flats Step 4".
 
@@ -95,8 +95,8 @@ strays to the rim.
   `NewLandView` (the crash of BUGS 656 was of this kind). `BoulderFeature.ONE_IN` by `Drylands.intoFlats`. `/antcolonies land flats` lays both.
 - Ant and termite routes and the ground reader must not see a pile as ground: a check in part 1.
 - `client/dust/DustClouds`: every bit as plain numbers, one sorted batch with depth writing off, the cap, the cost line
-  (`-PdustCost`); the six particle types signed up only to have their pictures on Minecraft's particle sheet. `GroundDust`
-  (part 2) and `DevilDust` (part 4) feed it. Ground is asked by block (the flats' soils, open to the sky), so the
+  (`-PdustCost`). No particle types are signed up (found in part 2: Minecraft puts every picture in `textures/particle` on its
+  particle sheet by itself). `BlowingDust` (part 2) and `DevilDust` (part 4) feed it. Ground is asked by block (the flats' soils, open to the sky), so the
   client needs no biome and `land flats` shows it too.
 - `entity/TumbleweedEntity`, `entity/DustDevilEntity`: plain entities, `noSave`, sent out by `worldgen/DrylandsWeather` (a server tick, the bees'
   `HiveBees` pattern). The server decides a devil's path and age; funnel, dust and screen are the client's. The player's tug
@@ -148,10 +148,46 @@ Offline: `python tools/land_shot.py` now draws boulders, dead trees and the dust
 
 **Not checked:** the dust drawn into the rock's own block has been looked at offline only, not in the game itself (no films yet).
 
+## Part 2, as built (2026-12-13, `claude/drylands-blowing-dust`)
+
+Neon's page, number for number (option F: its speeds, sizes, colours, lives and how often each comes), in three pieces of code:
+
+- `client/dust/DustBits`: every bit in the air as plain numbers, 2,000 at most, 60 of them kept for feet; how each moves and the card it is drawn as.
+- `client/dust/BlowingDust`: what comes up where. **Streamers** wind along the ground, climb a block and pour off three. **Banners** come off the
+  far edge of a boulder's top, a lying trunk, the lip of a step and any pile two layers deep. **Grains and crumbs** hop and stop
+  against a wall; **grit** runs between them. **Feet:** each step of a player or of an animal at least 0.85 blocks wide
+  (buffalo, lion, hippo and the like), bigger for a bigger one or a sprint.
+- `client/dust/DustClouds`: each tick and each frame. One batch, far to near, hiding nothing behind it, after Minecraft's own particles.
+
+**Where:** bare flats ground and the dried pans' clay, open to the sky; boughs and grass are looked through, a roof stops it.
+Asked of the blocks round the player (`LevelDustGround`, each column read again every 2 to 4 seconds), so `/antcolonies land flats`
+has it too. Over gold grass it settles within a block or two.
+
+**How thick:** as on the page close by, then thinning: streamers full to 16 blocks and gone at 40, banners 14 and 28, grains 12 and 22
+(too small to see farther). About 600 bits in a lull and 1,700 in the fullest gust. Streamers past 12 blocks are drawn with half as many ribbons, each a third bigger.
+
+**When:** by the one wind, so a lull is nearly still; half as strong at night. None in the rain (what is in the air settles in seconds),
+half on Minecraft's Particles setting Decreased, none on Minimal.
+
+**My picks:** it blows over the dried pans too; nothing of it nearer than half a block to your eye (a ribbon would fill the screen); no
+dust indoors or under any roof.
+
+**What it costs:** the arithmetic alone, at the fullest gust: 0.17 ms a frame and 0.07 ms a tick (measured outside the game). What the
+graphics card adds needs the game window: `./gradlew runClient -PdustCost` prints both every 600 frames, `[blowing dust]`.
+
+**How to look:** `/antcolonies land flats 8`, then `/antcolonies land boulder`, and stand a minute: a gust and its lull take about 14 seconds. In new land: seed
+`424242`, `/tp -4948 75 -5158`. Offline: `BlowingDustTest` blows dust over part 1's scene (or any in `DUST_SCENE`) and writes it at a lull and in a gust for
+`node tools/block_shot.js`, which now draws see-through cards; held beside Neon's page at the same gust, it matches.
+
+**Tests:** `BlowingDustTest` (as thick as the page at a lull and a gust, thinning out, the most, the step and the wall, the grass, the rain, feet);
+`dustLiesBehindTheRocksWhicheverChunkIsFirst` (`ground`) now also reads that land as the dust does: boulders, a trunk lying and
+standing, piles, a bough, a roof, a dried pan. Film `tools/film/blowing_dust_look.film` waits.
+
+**Not checked:** it has not been drawn in the running game yet, only offline (no films, by your word).
+
 ## Unsure, said plainly
 
-- What the dust costs a frame. The count is planned, the time is not known: it needs the game window, so your own look at part
-  2 with the cost line, or a film if you say so.
-- Whether 16 blocks of full thickness is enough out in 700 blocks of open pan: the first thing to judge in part 2.
+- What the dust costs on your graphics card (see part 2's "What it costs").
+- Whether 16 blocks of full thickness is enough out in 700 blocks of open pan: for your eye.
 - At full, the page's screen dust hides nearly everything. That is approved and lasts seconds; it may feel long if a devil
   follows the same way you walk.

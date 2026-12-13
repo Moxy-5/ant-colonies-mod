@@ -1,0 +1,41 @@
+# The blowing dust of the drylands' wind (docs/plans/drylands-wind.md, part 2) in the real game, and what it costs. Waits for the user's word to film.
+# The same land and the same cameras as dust_drifts_look.film (all clear there, drawn offline with tools/land_shot.py): the flats by new land's
+# own rules, a dome boulder at x 3004..3008 z 11..15, a fallen trunk at x 3002..3011 z 30..34. Each camera shoots 8 times over 16 seconds, as the wind
+# goes from a lull to a gust and back in about 14.
+# What to check in the game and nowhere else (client/dust/DustClouds draws it): the dust is there at all, behind a rock it is hidden by it, no square holes or hard edges where
+# cards lie over each other or go into the ground, no flicker, its colour against the haze at noon and at dusk; none in the rain. And the log's [blowing dust]
+# lines, every 600 frames: milliseconds a frame and a tick (offline, the arithmetic alone at the fullest gust: 0.17 and 0.07).
+#   ./gradlew runFilm -PfilmScene=tools/film/blowing_dust_look.film -PdustCost   pictures in run-film/screenshots/blowing_dust_look/
+scene blowing_dust_look
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 70
+camera 3008 -36 8 0 30
+wait 200
+cmd execute positioned 3008 -60 8 run antcolonies land flats 8
+wait 300
+cmd execute positioned 3008 -60 8 rotated 0 0 run antcolonies land boulder dome
+cmd execute positioned 3008 -60 24 rotated 0 0 run antcolonies land leadwood trunk 7
+wait 100
+camera 2994 -56.8 21 -132 12
+wait 200
+burst from_the_west 8 40
+camera 3018 -57.6 18 114 8
+wait 100
+burst from_the_east 8 40
+camera 2998 -57.2 38 -131 15
+wait 100
+burst trunk 8 40
+cmd time set 12600
+camera 2994 -56.8 21 -132 12
+wait 100
+burst dusk 8 40
+cmd time set noon
+cmd weather rain
+wait 300
+shot rain
+cmd weather clear

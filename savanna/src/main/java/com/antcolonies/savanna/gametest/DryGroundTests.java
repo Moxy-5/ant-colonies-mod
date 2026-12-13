@@ -732,6 +732,8 @@ public class DryGroundTests {
         var way = impala.getNavigation().createPath(to, 0);
         helper.assertTrue(way != null && way.canReach() && way.getNodeCount() <= 14, "an impala's way along the trunk's dust has " + (way == null ? "none" : way.getNodeCount() + " steps"));
 
+        theBlowingDustReadsIt(helper, x0, y, z0);
+
         // in the hand
         BlockPos spot = new BlockPos(x0 + 24, y + 1, z0 + 40);
         level.setBlock(spot, Blocks.AIR.defaultBlockState(), 3);
@@ -749,6 +751,74 @@ public class DryGroundTests {
         level.destroyBlock(spot.below(), false);
         helper.assertTrue(level.getBlockState(spot).isAir(), "the dust hangs over dug ground: " + level.getBlockState(spot));
         helper.succeed();
+    }
+
+    /**
+     * The ground as the dust in the air finds it ({@code client/dust/LevelDustGround}, which every player's game asks), over that same land: bare
+     * ground with its piles counted, through grass and boughs; the rocks' tops, the lying trunk's; no dust under a roof, up a standing trunk or on turf.
+     */
+    private static void theBlowingDustReadsIt(GameTestHelper helper, int x0, int y, int z0) {
+        ServerLevel level = helper.getLevel();
+        BlockPos open = null;
+        for (int z = z0 + 2; z < z0 + 46 && open == null; z++) {
+            for (int x = x0 + 2; x < x0 + 34 && open == null; x++) {
+                boolean all = true;
+                for (int k = 0; k < 4; k++) {
+                    all &= GroundBlocks.onFlats(level.getBlockState(new BlockPos(x + k, y, z))) && level.getBlockState(new BlockPos(x + k, y + 1, z)).isAir();
+                }
+                open = all ? new BlockPos(x, y + 1, z) : null;
+            }
+        }
+        helper.assertTrue(open != null, "no four open blocks side by side");
+        var limb = com.antcolonies.savanna.registry.LeadwoodBlocks.LIMB.get().defaultBlockState();
+        level.setBlock(open.above(4), limb, 2); // a bough over the first, a roof over the second, a standing trunk on the third, a dried pan's clay in the fourth
+        level.setBlock(open.offset(1, 4, 0), Blocks.OAK_PLANKS.defaultBlockState(), 2);
+        for (int k = 0; k < 4; k++) {
+            level.setBlock(open.offset(2, k, 0), limb, 2);
+        }
+        level.setBlock(open.offset(3, -1, 0), GroundBlocks.ALKALI_PAN_TRACKS_HOOF.get().defaultBlockState(), 2);
+
+        var ground = new com.antcolonies.savanna.client.dust.LevelDustGround();
+        ground.begin(level, 1);
+        int rocks = 0, wood = 0, dusty = 0, piles = 0;
+        for (int x = x0; x < x0 + 48; x++) {
+            for (int z = z0; z < z0 + 48; z++) {
+                var c = ground.at(x, z);
+                String where = " at " + (x - x0) + ", " + (z - z0) + " (top " + (c.top - y) + ", dusty " + c.dusty + ", " + c.stands + ")";
+                int special = z == open.getZ() ? x - open.getX() : -1;
+                if (special == 1 || special == 2) {
+                    helper.assertTrue(!c.dusty && c.top > y + 4 && c.stands == com.antcolonies.savanna.client.dust.DustGround.Stands.NOTHING, (special == 1 ? "dust under a roof" : "a standing trunk") + where);
+                    continue;
+                }
+                int top = y + 5;
+                while (top > y - 2 && !(level.getBlockState(new BlockPos(x, top, z)).getBlock() instanceof BoulderBlock)) {
+                    top--;
+                }
+                if (top > y - 2) {
+                    rocks++;
+                    helper.assertTrue(c.stands == com.antcolonies.savanna.client.dust.DustGround.Stands.ROCK && !c.dusty && c.top > top && c.top <= top + 1, "a rock" + where);
+                    continue;
+                }
+                if (x == x0 + 16 && z >= z0 + 26 && z < z0 + 33) {
+                    wood++;
+                    helper.assertTrue(c.stands == com.antcolonies.savanna.client.dust.DustGround.Stands.WOOD && !c.dusty && Math.abs(c.top - (y + 1 + 10 / 16.0)) < 0.01, "the trunk" + where);
+                    continue;
+                }
+                top = level.getBlockState(new BlockPos(x, y + 1, z)).blocksMotion() ? y + 1 : y;
+                BlockState under = level.getBlockState(new BlockPos(x, top, z));
+                boolean bare = GroundBlocks.onFlats(under) || under.getBlock() instanceof PanTracksBlock;
+                int pile = DustDriftBlock.layers(level.getBlockState(new BlockPos(x, top + 1, z)));
+                helper.assertTrue(c.dusty == bare && (!bare || c.pile == pile && Math.abs(c.top - (top + 1 + pile / 8.0)) < 0.01), under + " with " + pile + " layers of dust" + where);
+                dusty += bare ? 1 : 0;
+                piles += pile > 0 ? 1 : 0;
+            }
+        }
+        helper.assertTrue(rocks >= 60 && wood == 7 && dusty > 1200 && piles >= 60, rocks + " columns of rock, " + wood + " of the trunk, " + dusty + " bare, " + piles + " with a pile");
+        helper.assertTrue((ground.at(open.getX(), open.getZ()).light >> 20) == 15, "the light over open ground is " + ground.at(open.getX(), open.getZ()).light);
+        for (int k = 0; k < 4; k++) {
+            level.setBlock(open.offset(2, k, 0), Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(open.offset(k, 4, 0), Blocks.AIR.defaultBlockState(), 2);
+        }
     }
 
     /**
