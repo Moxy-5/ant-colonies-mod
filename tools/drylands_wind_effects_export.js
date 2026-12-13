@@ -331,28 +331,117 @@ function genParticleSprites() {
     out['drylands_dust_arc_1'] = img;
   }
 
-  // 2 horizontal ground-skimming dust drift ribbons
+  // 4 upgraded ground-skimming streamers & boulder/log crest peel banners (`drylands_dust_drift_0..3`)
   {
-    const img = new Img(16, 16), rng = mulberry32(412);
+    const img = new Img(16, 16), rng = mulberry32(1001);
     for (let x = 0; x < 16; x++) {
-      const env = Math.sin(((x + 0.5) / 16) * Math.PI);
-      for (let y = 5; y <= 11; y++) {
-        const d = Math.abs(y - (8 + Math.sin(x * 0.45) * 0.9)) / 3.1;
-        if (d < 1) { const a = (1 - d) * env * (205 + rng() * 45); if (a > 20) img.set(x, y, 252, 248, 242, a); }
+      const env = Math.pow(Math.sin(((x + 0.5) / 16) * Math.PI), 0.75);
+      const cy1 = 8 + Math.sin(x * 0.55) * 1.4, cy2 = 9.5 + Math.cos(x * 0.48) * 1.2;
+      for (let y = 3; y <= 13; y++) {
+        const d = Math.min(Math.abs(y - cy1) / 2.6, Math.abs(y - cy2) / 2.2);
+        if (d < 1) {
+          const shade = lerp(1.06, 0.84, (y - 3) / 10);
+          const a = (1 - d * d) * env * (188 + rng() * 48);
+          const l = clamp(244 * shade + (rng() - 0.5) * 20, 175, 255);
+          if (a > 16) img.set(x, y, l, l * 0.98, l * 0.94, a);
+        }
       }
     }
     out['drylands_dust_drift_0'] = img;
   }
   {
-    const img = new Img(16, 16), rng = mulberry32(519);
+    const img = new Img(16, 16), rng = mulberry32(1002);
     for (let x = 0; x < 16; x++) {
-      const env = Math.pow(Math.sin(((x + 0.5) / 16) * Math.PI), 0.7);
-      for (let y = 3; y <= 12; y++) {
-        const d = Math.abs(y - (10 - x * 0.25 + Math.sin(x * 0.5) * 1.1)) / 3.4;
-        if (d < 1) { const a = (1 - d) * env * (195 + rng() * 52); if (a > 22) img.set(x, y, 250, 246, 240, a); }
+      const t = x / 15, env = Math.sin(Math.pow(t, 0.65) * Math.PI);
+      const cy = 8.2 + Math.sin(t * 5.2) * 1.1, halfH = lerp(1.8, 3.6, t);
+      for (let y = 3; y <= 13; y++) {
+        const d = Math.abs(y - cy) / halfH;
+        if (d < 1) {
+          const a = (1 - d) * env * (175 + rng() * 55);
+          const l = clamp(248 - d * 24 + (rng() - 0.5) * 18, 175, 255);
+          if (a > 14) img.set(x, y, l, l * 0.98, l * 0.94, a);
+        }
       }
     }
     out['drylands_dust_drift_1'] = img;
+  }
+  {
+    const img = new Img(16, 16), rng = mulberry32(1003);
+    for (let x = 0; x < 16; x++) {
+      const t = x / 15, env = Math.pow(Math.sin(t * Math.PI), 0.65);
+      const cy = 11.2 - Math.pow(t, 0.55) * 5.2 + Math.sin(x * 0.6) * 0.8, halfH = lerp(2.2, 4.0, t);
+      for (let y = 1; y <= 14; y++) {
+        const d = Math.abs(y - cy) / halfH;
+        if (d < 1) {
+          const shade = lerp(1.06, 0.82, y / 15);
+          const a = (1 - d * d) * env * (210 + rng() * 40);
+          const l = clamp(242 * shade + (rng() - 0.5) * 20, 170, 255);
+          if (a > 16) img.set(x, y, l, l * 0.98, l * 0.94, a);
+        }
+      }
+    }
+    out['drylands_dust_drift_2'] = img;
+  }
+  {
+    const img = new Img(16, 16), rng = mulberry32(1004);
+    for (let x = 0; x < 16; x++) {
+      const t = x / 15, env = Math.sin(t * Math.PI);
+      const cy = 6.5 + Math.sin(t * Math.PI * 1.4) * 3.4;
+      for (let y = 2; y <= 14; y++) {
+        const d = Math.abs(y - cy) / 3.2;
+        if (d < 1) {
+          const a = (1 - d) * env * (190 + rng() * 48);
+          const l = clamp(238 + (rng() - 0.5) * 24, 172, 255);
+          if (a > 18) img.set(x, y, l, l * 0.97, l * 0.93, a);
+        }
+      }
+    }
+    out['drylands_dust_drift_3'] = img;
+  }
+
+  // 4 crisp Minecraft Dust Pellets (`drylands_dust_pellet_0..3`: fine skipping sand grains + chunky shaded voxel earth crumbs!)
+  {
+    const sq = (img, x0, y0, w, h, hi, lo) => {
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+        const l = (y === y0 || x === x0) ? hi : lo;
+        img.set(x, y, l, l * 0.97, l * 0.92, 255);
+      }
+    };
+    const p0 = new Img(16, 16);
+    sq(p0, 5, 6, 3, 3, 252, 206); sq(p0, 10, 9, 2, 2, 238, 184); sq(p0, 3, 10, 2, 2, 224, 172);
+    out['drylands_dust_pellet_0'] = p0;
+
+    const p1 = new Img(16, 16);
+    sq(p1, 2, 7, 3, 2, 248, 198); sq(p1, 7, 5, 2, 2, 255, 214); sq(p1, 11, 8, 3, 2, 236, 182); sq(p1, 6, 10, 2, 2, 218, 168);
+    out['drylands_dust_pellet_1'] = p1;
+
+    const p2 = new Img(16, 16), rng2 = mulberry32(8810);
+    for (let y = 5; y < 11; y++) for (let x = 5; x < 11; x++) {
+      let base = 212 + (rng2() - 0.5) * 34 + (y === 5 ? 28 : y === 10 ? -36 : 0) + (x === 5 ? 14 : x === 10 ? -22 : 0);
+      p2.set(x, y, base, base * 0.96, base * 0.90, 255);
+    }
+    out['drylands_dust_pellet_2'] = p2;
+
+    const p3 = new Img(16, 16), rng3 = mulberry32(8811);
+    for (let y = 4; y < 9; y++) for (let x = 3; x < 8; x++) {
+      if (x === 3 && y === 4) continue;
+      const base = 206 + (rng3() - 0.5) * 32 + (y === 4 ? 26 : y === 8 ? -32 : 0);
+      p3.set(x, y, base, base * 0.96, base * 0.90, 255);
+    }
+    for (let y = 9; y < 12; y++) for (let x = 9; x < 12; x++) {
+      const base = 224 + (rng3() - 0.5) * 26 + (y === 9 ? 22 : y === 11 ? -28 : 0);
+      p3.set(x, y, base, base * 0.96, base * 0.90, 255);
+    }
+    out['drylands_dust_pellet_3'] = p3;
+  }
+
+  // Saltation grit flecks & grounded footstep kick-up puff
+  {
+    const g0 = new Img(16, 16);
+    for (const [gx, gy, a] of [[3,9,235],[4,9,170],[8,6,250],[12,10,220],[13,10,145],[6,12,205],[10,8,195]]) {
+      g0.set(gx, gy, 252, 248, 238, a);
+    }
+    out['drylands_dust_grit_0'] = g0;
   }
 
   // 5 contextual debris sprites (golden straw, silver bark curl, olive leaf, copper Mopane leaf, thorn twig)
@@ -778,6 +867,13 @@ const EXPECTED_FILES = {
     ['textures/particle/drylands_dust_arc_1.png', 16, 16],
     ['textures/particle/drylands_dust_drift_0.png', 16, 16],
     ['textures/particle/drylands_dust_drift_1.png', 16, 16],
+    ['textures/particle/drylands_dust_drift_2.png', 16, 16],
+    ['textures/particle/drylands_dust_drift_3.png', 16, 16],
+    ['textures/particle/drylands_dust_pellet_0.png', 16, 16],
+    ['textures/particle/drylands_dust_pellet_1.png', 16, 16],
+    ['textures/particle/drylands_dust_pellet_2.png', 16, 16],
+    ['textures/particle/drylands_dust_pellet_3.png', 16, 16],
+    ['textures/particle/drylands_dust_grit_0.png', 16, 16],
     ['textures/particle/drylands_dust_debris_0.png', 16, 16],
     ['textures/particle/drylands_dust_debris_1.png', 16, 16],
     ['textures/particle/drylands_dust_debris_2.png', 16, 16],
@@ -788,6 +884,8 @@ const EXPECTED_FILES = {
     'particles/drylands_dust_puff.json',
     'particles/drylands_dust_arc.json',
     'particles/drylands_dust_drift.json',
+    'particles/drylands_dust_pellet.json',
+    'particles/drylands_dust_grit.json',
     'particles/drylands_dust_debris.json'
   ],
   geos: ['geo/entity/tumbleweed.geo.json', 'geo/entity/dust_devil.geo.json'],
@@ -811,7 +909,9 @@ function exportGame() {
   const pJson = (names) => JSON.stringify({ textures: names.map((n) => `${NS}:${n}`) }, null, 2) + '\n';
   writeFileSafe(path.join(ASSETS, 'particles/drylands_dust_puff.json'), pJson(['drylands_dust_puff_0', 'drylands_dust_puff_1', 'drylands_dust_puff_2', 'drylands_dust_puff_3']));
   writeFileSafe(path.join(ASSETS, 'particles/drylands_dust_arc.json'), pJson(['drylands_dust_arc_0', 'drylands_dust_arc_1']));
-  writeFileSafe(path.join(ASSETS, 'particles/drylands_dust_drift.json'), pJson(['drylands_dust_drift_0', 'drylands_dust_drift_1']));
+  writeFileSafe(path.join(ASSETS, 'particles/drylands_dust_drift.json'), pJson(['drylands_dust_drift_0', 'drylands_dust_drift_1', 'drylands_dust_drift_2', 'drylands_dust_drift_3']));
+  writeFileSafe(path.join(ASSETS, 'particles/drylands_dust_pellet.json'), pJson(['drylands_dust_pellet_0', 'drylands_dust_pellet_1', 'drylands_dust_pellet_2', 'drylands_dust_pellet_3']));
+  writeFileSafe(path.join(ASSETS, 'particles/drylands_dust_grit.json'), pJson(['drylands_dust_grit_0']));
   writeFileSafe(path.join(ASSETS, 'particles/drylands_dust_debris.json'), pJson(['drylands_dust_debris_0', 'drylands_dust_debris_1', 'drylands_dust_debris_2', 'drylands_dust_debris_3', 'drylands_dust_debris_4']));
 
   // 3. GeckoLib 4 models & animations
@@ -822,7 +922,7 @@ function exportGame() {
 
   // 4. Loot table
   writeFileSafe(path.join(DATA, 'loot_table/entities/tumbleweed.json'), JSON.stringify(buildTumbleweedLootTable(), null, 2) + '\n');
-  console.log('Exported Drylands Wind Effects pack (18 PNGs, 4 particle JSONs, 2 GeckoLib geos, 2 animations, 1 loot table).');
+  console.log('Exported Drylands Wind Effects pack (25 PNGs, 6 particle JSONs, 2 GeckoLib geos, 2 animations, 1 loot table).');
 }
 
 function verifyGame() {
@@ -903,7 +1003,7 @@ function verifyGame() {
     for (const e of errors) console.error(' -', e);
     process.exit(1);
   }
-  console.log(`VERIFY PASS: 0 errors (${pngChecks} PNGs, 4 particle JSONs, ${boneChecks} GeckoLib bones, ${cubeChecks} cubes, ${clipChecks} clips, 1 verified loot table)`);
+  console.log(`VERIFY PASS: 0 errors (${pngChecks} PNGs, ${EXPECTED_FILES.particles.length} particle JSONs, ${boneChecks} GeckoLib bones, ${cubeChecks} cubes, ${clipChecks} clips, 1 verified loot table)`);
 }
 
 const cmd = process.argv[2] || 'game';

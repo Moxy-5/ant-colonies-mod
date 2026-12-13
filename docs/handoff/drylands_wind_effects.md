@@ -1,8 +1,8 @@
 # Drylands Wind & Weather Effects — Physical Dust Devils, Wind-Blown Dust Drifts & Unbundling Tumbleweeds
 
 - **Author:** Neon (`neon/studio`) · **Date:** 2026-12-13
-- **Status:** **Approved by user** across v2 interactive 3D studio (`drylands_wind_effects_studio.html`) + First-Person Screen Dust Buildup FX.
-- **Exporter & Verifier:** `node tools/drylands_wind_effects_export.js game` / `verify` → **`VERIFY PASS: 0 errors`** (`18` PNGs, `4` particle JSONs, `2` GeckoLib 4 `.geo.json` models [`25` bones, `182` cubes], `2` `.animation.json` suites [`7` clips], and `1` MC 1.21.1 loot table).
+- **Status:** **Approved by user** across `drylands_wind_effects_studio.html` v2 (Physical Dust Devil w/ 4.0 s build-up + overscanned 1st-Person Screen Dust FX + Bramble-Gold Tumbleweeds) and `dust_drifts_studio.html` (**Option F · Hybrid: Full Option A Streamers & Crest Banners + Boosted Minecraft Dust Pellets**).
+- **Exporter & Verifier:** `node tools/drylands_wind_effects_export.js game` / `verify` → **`VERIFY PASS: 0 errors`** (`25` PNGs, `6` particle JSONs, `2` GeckoLib 4 `.geo.json` models [`25` bones, `182` cubes], `2` `.animation.json` suites [`7` clips], and `1` MC 1.21.1 loot table).
 
 ---
 
@@ -35,7 +35,9 @@
 - **Custom `16×16` Pixel-Art Particle Sheets (`textures/particle/` + `particles/`):**
   - `drylands_dust_puff` (`0..3`, grayscale — heavy sunlit-top / earth-bellied billowing clouds for base scour collar, funnel mass, & footstep kick-ups)
   - `drylands_dust_arc` (`0..1`, grayscale — curved spiral wind bands whipping around outer funnel)
-  - `drylands_dust_drift` (`0..1`, grayscale — horizontal ground-skimming wind ribbons & boulder/drift crest peel-off plumes)
+  - **`drylands_dust_drift` (`0..3`, grayscale — Option A braided sinuous ground streamers `0..1` + boulder/log/static-drift crest peel banners & leeward eddy plumes `2..3`)**
+  - **`drylands_dust_pellet` (`0..3`, grayscale — crisp Minecraft dust pellets: `0..1` fine `1–2 px` skipping sand grains + `2..3` chunky shaded block-crumb mini-cubes!)**
+  - **`drylands_dust_grit` (`0`, grayscale — fine sparkling saltation sand flecks)**
   - `drylands_dust_debris` (`0..4`, full color — `0` golden grass straw, `1` silver Leadwood bark curl, `2` Shepherd olive leaf, `3` copper Mopane leaf, `4` snapped thorn twig)
 
 ---
@@ -75,5 +77,9 @@
     2. **Pixel-Art Ragged Dust Vignette (`textures/misc/dust_devil_overlay.png`):** `RenderSystem.enableBlend()`, `depthMask(false)`, **ALWAYS overscanned strictly `>= 1.05×` viewport size** (Layer 1 scales `1.44× → 1.05×`, shake clamped inside `±0.35 * (dw - w)`) so outer borders NEVER detach from screen edges even at `100%` exposure (`alpha = pow(exposure, 0.78) * 0.94`), plus a 2nd subtly drifting overscanned pass above `45%` exposure (`1.36× → 1.08×`, clamped drift)!
     3. **Screen-Edge Whipping Grit Streaks:** above `14%` exposure, draw `~30–46` lightweight pixel rectangles streaking horizontally/diagonally across the outer screen borders!
 
-### 4. Client-Side Wind-Blown Dust Drifts
-- Reads `DrylandsWind`: emits low (`0.08–0.45 b`) terrain-hugging `drylands_dust_drift` ribbons sweeping across `hardpan_*`, `dust_earth`, `alkali_pan_clay`, and `red_dust_*` (stronger during gusts), extra peel-off plumes off boulders, fallen trunks & static `dust_drift` / `red_dust_drift` layer blocks, plus subtle footstep/hoof `drylands_dust_puff` kick-ups when entities walk across powdery dust blocks.
+### 4. Client-Side Wind-Blown Dust Drifts (Approved Option F · Hybrid: Full Option A Streamers + Boosted MC Dust Pellets)
+- Reads `DrylandsWind` (`gust ∈ [0.14, 1.0]`, rolling calm lulls ↔ sweeping gust waves — zero server cost, biome-tinted to buff/terracotta/ochre):
+  1. **Full Option A Sinuous Ground Streamers (`drylands_dust_drift_0..1`):** Coherent 4–6-segment weaving chains of stretched translucent wind ribbons slithering `0.08–0.34 b` above `hardpan_*`, `dust_earth`, `alkali_pan_clay`, and `red_dust_*`, climbing and cascading smoothly over 1-block terrain steps!
+  2. **Boulder, Fallen-Log & Static-`dust_drift` Crest Banners (`drylands_dust_drift_2..3` + `drylands_dust_pellet` spray):** Feathering dust banners curling off wind-exposed boulder shoulders, fallen Leadwood logs, 1-block step lips, and static `dust_drift` / `red_dust_drift` layers, shedding extra crisp Minecraft dust pellets off the crests!
+  3. **Boosted Minecraft Dust Pellets (`drylands_dust_pellet_0..3` + `drylands_dust_grit_0`):** Crisp skipping `1–2 px` sand grains and chunky shaded block-crumb mini-cubes hopping/bouncing rapidly downwind (`0.06–0.32 b`) right alongside the soft streamers — authentic Minecraft voxel feel with zero horizon clutter!
+  4. **Wind-Sheared Footstep / Hoof Kick-Ups:** Walking/sprinting players and herds crossing powdery dust blocks or static `dust_drift` layers kick up both a tiny grounded `drylands_dust_puff` AND `2–3` crisp hopping `drylands_dust_pellet` crumbs sheared immediately downwind!
