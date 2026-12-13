@@ -7,9 +7,9 @@
 # or tree groups with no mounds or trees; new land adds those, counted in the flight run). Random ticks off, so the
 # plants keep their stages while filmed. Frame times in run-film/screenshots/frames.txt (the scenes
 # woodland_field_empty and woodland_field_plants); the plants laid in run-film/logs/latest.log ("[woodland plants]
-# field:"); with -PlilyCost the swaying flowers' drawing time and how many are drawn live ("[lily sway]").
+# field:"); with -PlilyCost the swaying flowers' drawing time and how many are drawn live ("[plant sway]").
 # Step 4 (2026-12-08, no breeze): the herd scene at the end lets 12 cows wander through the laid field for 2 minutes,
-# the camera 10 up over them and within 22 blocks of every one (pushes are drawn within 32 of the camera); "[lily sway]" lines (every 600 frames) then count the plants going live as they are pushed
+# the camera 10 up over them and within 22 blocks of every one (pushes are drawn within 32 of the camera); "[plant sway]" lines (every 600 frames) then count the plants going live as they are pushed
 # and the chunk sections rebuilt by plants going live and back. Its camera is 10 blocks over the cows (1.4 tall), so
 # none comes between it and the ground it looks at. The walk scene after it walks 12 cows (no mind of their own) east
 # 40 blocks at 1 block a second through the field, two by two in six rows 3 apart, the camera 12 over their way's

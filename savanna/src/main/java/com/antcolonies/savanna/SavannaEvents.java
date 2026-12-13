@@ -315,6 +315,9 @@ public class SavannaEvents {
         com.antcolonies.savanna.worldgen.RiverSites.forgetAll();
         com.antcolonies.savanna.worldgen.BigSavanna.forget();
         com.antcolonies.savanna.worldgen.SiteBiomes.forget();
+        com.antcolonies.savanna.bee.HiveBees.clear();
+        com.antcolonies.savanna.bee.HiveDefence.clear();
+        com.antcolonies.savanna.weather.DrylandsWeather.clear();
     }
 
     /** Bone meal on a giant savanna tree's seedling or young tree grows it a day's step (M7.5 step 4, {@code Forest}). */

@@ -36,7 +36,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Placed by hand it is dry (ready for the termites); world generation puts down all three. Bone meal makes it grow into
  * {@link TallDryGrassBlock}. Dry grass burns well, green grass less so.
  */
-public class DryGrassBlock extends BushBlock implements BonemealableBlock {
+public class DryGrassBlock extends BushBlock implements BonemealableBlock, SwayingPlant {
     public static final MapCodec<DryGrassBlock> CODEC = simpleCodec(DryGrassBlock::new);
 
     /** How far a tuft has dried. */
@@ -138,6 +138,28 @@ public class DryGrassBlock extends BushBlock implements BonemealableBlock {
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         Vec3 offset = state.getOffset(level, pos);
         return SHAPE.move(offset.x, offset.y, offset.z);
+    }
+
+    // How it bends in the wind ({@code client/LilySway}).
+
+    @Override
+    public Feel feel() {
+        return Feel.GRASS;
+    }
+
+    @Override
+    public double swayTop(BlockState state) {
+        return 1;
+    }
+
+    @Override
+    public double swaySpread(BlockState state) {
+        return 0.5;
+    }
+
+    @Override
+    public boolean strawy(BlockState state) {
+        return state.getValue(GROWTH).dead();
     }
 
     @Override

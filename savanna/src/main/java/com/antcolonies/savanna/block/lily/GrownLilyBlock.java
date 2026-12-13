@@ -2,6 +2,7 @@ package com.antcolonies.savanna.block.lily;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.antcolonies.savanna.block.SwayingPlant;
 import com.antcolonies.savanna.block.bush.GuardedPlant;
 import com.antcolonies.savanna.block.bush.PlantGuardBlock;
 import com.antcolonies.savanna.block.bush.RaisinBushBlock;
@@ -36,7 +37,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * with three, {@link #shapeProperty}); what a young one asks its grown one (how fast it grows, its looks, its seed) is
  * here, so one young block serves them all ({@link LilyYoungBlock}).
  */
-public abstract class GrownLilyBlock extends Block implements GuardedPlant {
+public abstract class GrownLilyBlock extends Block implements GuardedPlant, SwayingPlant {
     public static final IntegerProperty SHAPE = IntegerProperty.create("shape", 0, LilyShape.FORMS - 1);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** Random ticks a block gets in a game day at Minecraft's default speed (as the raisin bush's). */
@@ -98,7 +99,8 @@ public abstract class GrownLilyBlock extends Block implements GuardedPlant {
         return true;
     }
 
-    /** Whether it sways when a body pushes through it ({@code client/LilySway}; no breeze, the user's call). */
+    /** Whether it sways when a body pushes through it or a dust devil passes ({@code client/LilySway}). */
+    @Override
     public boolean sways() {
         return true;
     }
@@ -106,6 +108,22 @@ public abstract class GrownLilyBlock extends Block implements GuardedPlant {
     /** Whether its sway is the river lily's soft, whippy one (else the impala lily's stiff shudder). */
     public boolean softSway() {
         return false;
+    }
+
+    @Override
+    public Feel feel() {
+        return softSway() ? Feel.SOFT : Feel.STIFF;
+    }
+
+    @Override
+    public double swayTop(BlockState state) {
+        return shapeOf(state).top(stageName(state));
+    }
+
+    /** Its stage's outline ({@link LilyShape#reach}). */
+    @Override
+    public double swaySpread(BlockState state) {
+        return Math.max(0.25, shapeOf(state).reach(stageName(state)));
     }
 
     /** The i-th mote a brush shakes from one of its open flowers ({@code client/LilySway}; the impala lily's petals). */

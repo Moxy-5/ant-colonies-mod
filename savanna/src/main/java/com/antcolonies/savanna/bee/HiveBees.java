@@ -56,6 +56,12 @@ public final class HiveBees {
     private HiveBees() {
     }
 
+    /** Forgets every world's bees (the server stopped: each bee would keep its closed world in memory, BUGS 658). */
+    public static void clear() {
+        OUT.clear();
+        QUEENS.clear();
+    }
+
     /** The bees a hive of this much comb has out (a share of its foragers and guards). */
     public static int quota(int comb) {
         return comb <= 2 ? 4 : comb <= 4 ? 6 : 8;

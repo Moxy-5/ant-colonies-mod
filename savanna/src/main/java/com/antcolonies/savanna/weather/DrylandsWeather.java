@@ -55,6 +55,12 @@ public final class DrylandsWeather {
     private DrylandsWeather() {
     }
 
+    /** Forgets every world's tumbleweeds and dust devils (the server stopped: each would keep its closed world in memory, BUGS 658). */
+    public static void clear() {
+        SENT.clear();
+        DEVILS.clear();
+    }
+
     /** How likely one sets off in a second of this wind: over a day's gusts and lulls one in about 30 seconds. */
     public static double chance(double gust) {
         return gust / 17;

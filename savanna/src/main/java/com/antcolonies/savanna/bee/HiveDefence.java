@@ -78,6 +78,11 @@ public final class HiveDefence {
     private HiveDefence() {
     }
 
+    /** Forgets every world's tempers (the server stopped: an angry hive's swarm would keep its closed world in memory, BUGS 658). */
+    public static void clear() {
+        TEMPERS.clear();
+    }
+
     private static Map<Long, Temper> tempers(ServerLevel level) {
         return TEMPERS.computeIfAbsent(level, l -> new HashMap<>());
     }

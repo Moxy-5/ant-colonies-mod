@@ -71,6 +71,25 @@ public final class DevilWind {
         return new double[] {(-uz * round - ux * in) * give, up, (ux * round - uz * in) * give};
     }
 
+    /** How far off a plant still bends in it (blocks): the page's, wider the more it has built up. */
+    public static double bendsWithin(double age) {
+        return Mth.lerp(build(age), 3.4, 9.0);
+    }
+
+    /**
+     * How it bends a plant, by the page: the way and how hard, toward x and toward z, 1 a full gust (a full one's middle goes to about 1.5). It carries the plant round it and
+     * a little outward, whipping quickly. {@code dx}, {@code dz} from its middle to the plant, which stands at {@code x}, {@code z}.
+     */
+    public static double[] bend(double dx, double dz, double x, double z, double age, double life, double size) {
+        double strength = strength(age, life, size), within = bendsWithin(age), dist = Math.hypot(dx, dz);
+        if (strength <= 0.05 || dist >= within) {
+            return new double[2];
+        }
+        double ux = dist > 0.05 ? dx / dist : 1, uz = dist > 0.05 ? dz / dist : 0;
+        double hard = Math.pow(1 - dist / within, 1.25) * strength * (0.78 + 0.22 * Math.sin(age * 18 + x * 2.1 + z * 1.7));
+        return new double[] {(-uz * 0.85 + ux * 0.52) * hard, (ux * 0.85 + uz * 0.52) * hard};
+    }
+
     static double smooth(double from, double to, double v) {
         double t = Mth.clamp((v - from) / (to - from), 0, 1);
         return t * t * (3 - 2 * t);

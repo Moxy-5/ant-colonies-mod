@@ -105,7 +105,7 @@ cage, hips, skull) by some of them, loose bones rarely elsewhere; the one-in-fou
 
 **Step 4, the dust.** Drifts on the sheltered side of boulders and fallen trunks (soft: walked through, so no animal's or
 ant's route has to know them, my pick); more boulders than on the plains; the midday dust devils, drawn on the player's
-side only, nothing for the server to work out. **Planned in five parts since Neon's wind pack (2026-12-13; parts 1 to 4, the wind, the still dust, more boulders, the blowing dust, the tumbleweeds and the dust devils, built the same day): `docs/plans/drylands-wind.md`**,
+side only, nothing for the server to work out. **Planned in five parts since Neon's wind pack (2026-12-13; all built the same day: the wind, the still dust, more boulders, the blowing dust, the tumbleweeds, the dust devils and the grass bending): `docs/plans/drylands-wind.md`**,
 which replaces this paragraph (the dust devils now push things, so the server has a part; tumbleweeds are new).
 
 **Step 5, the check.** New land's speed against the plains (`tools/flight.sh`), a count of what really stands on real new

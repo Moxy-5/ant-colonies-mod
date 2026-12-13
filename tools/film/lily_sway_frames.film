@@ -9,7 +9,7 @@
 #     (river at x 24 and 27, impala at x 31 and 34): each should take its leaning form, leaning south away from the wall.
 #  4. "same": the lone river lily drawn live (7 blocks off, lens 40) and by its chunk (24 blocks off, lens 12), the same
 #     framing, to compare their light and colour.
-#  5. "patch": 35 lilies 3 blocks apart (room for every form's guards) round the camera for -PlilyCost's drawing time (the log's "[lily sway]" lines).
+#  5. "patch": 35 lilies 3 blocks apart (room for every form's guards) round the camera for -PlilyCost's drawing time (the log's "[plant sway]" lines).
 # Each part's camera marker is summoned after the walker step (which clears every entity but the player).
 # Cameras checked clear (2026-12-07): open ground; the wall part's lilies are put only after part 2, the patch last; no
 # camera is inside a lily's leaves or the walkers' boxes at any time; the buffalo is behind the impala lily from the south.

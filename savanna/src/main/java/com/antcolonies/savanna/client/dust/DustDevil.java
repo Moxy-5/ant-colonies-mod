@@ -2,6 +2,7 @@ package com.antcolonies.savanna.client.dust;
 
 import java.util.Random;
 
+import com.antcolonies.savanna.client.PlantWind;
 import com.antcolonies.savanna.weather.DevilWind;
 
 import net.minecraft.util.Mth;
@@ -12,7 +13,7 @@ import net.minecraft.util.Mth;
  * {@code rebuildDustDevilCoreMesh} and {@code stepSimulation}); Neon's exported model stays unused, as a model's clip cannot fade a ring. It knows no Minecraft drawing, so that
  * the same numbers are looked at offline ({@code DustDevilTest}); {@link DustDevils} keeps one for each on the screen.
  */
-final class DustDevil {
+final class DustDevil implements PlantWind {
     /** The flats' colours on the page: its earthy skirt, its body, its sunlit crown. */
     static final float[] SKIRT = {0.64F, 0.48F, 0.31F}, CORE = {0.80F, 0.66F, 0.47F}, CROWN = {0.92F, 0.84F, 0.70F};
     /** Farther off than this its dust is drawn with half as many bits, each bigger. */
@@ -31,6 +32,11 @@ final class DustDevil {
     double size = 1, mass = DevilWind.MASS, height = DevilWind.TALL;
     int light;
     private double due;
+    /** The air its dust flies in and how much of that is wanted now, for the straws it tears loose; one a tick at most. */
+    private DustBits air;
+    private double wanted;
+    private Random random;
+    private boolean torn;
 
     DustDevil(double x, double y, double z, double size, double age) {
         this.x = oldX = x;
@@ -85,6 +91,10 @@ final class DustDevil {
     /** New dust for a tick; {@code amount}: how much of it is wanted, 0 to 1; {@code coarse}: from far off. */
     void dust(float dt, DustBits bits, Random random, double amount, boolean coarse) {
         double build = build(), fade = fade();
+        air = bits;
+        wanted = amount;
+        this.random = random;
+        torn = false;
         due += dt * (48 + 275 * Math.pow(build, 1.2)) * mass * fade * amount * (coarse ? 0.5 : 1);
         float big = coarse ? COARSER : 1;
         for (; due >= 1; due--) {
@@ -151,6 +161,52 @@ final class DustDevil {
         bits.spin[b] = grit ? 9 : 10;
         bits.roll[b] = random.nextFloat() * 6.28F;
         bits.falls[b] = grit ? 0.5F : 0.6F;
+    }
+
+    // ---------------------------------------------------------------- what it does to the plants ({@link com.antcolonies.savanna.client.LilySway})
+
+    @Override
+    public double windX() {
+        return x;
+    }
+
+    @Override
+    public double windY() {
+        return y;
+    }
+
+    @Override
+    public double windZ() {
+        return z;
+    }
+
+    @Override
+    public double bendsWithin() {
+        return DevilWind.strength(age, life, size) > 0.05 ? DevilWind.bendsWithin(age) : 0;
+    }
+
+    @Override
+    public double[] bend(double atX, double atZ) {
+        return DevilWind.bend(atX - x, atZ - z, atX, atZ, age, life, size);
+    }
+
+    /** Near its middle, once it is half built up: by the page five a second from each tuft, here no more than one a tick of all of them (thick grass would fill the air). */
+    @Override
+    public void mayTear(double atX, double atY, double atZ) {
+        double dx = atX - x, dz = atZ - z, dist = Math.hypot(dx, dz), build = build();
+        if (air == null || torn || build <= 0.5 || dist < 0.05 || Math.pow(1 - Math.min(1, dist / DevilWind.bendsWithin(age)), 1.25) <= 0.38
+                || random.nextDouble() >= 0.05 * 5 * build * fade() * wanted) {
+            return;
+        }
+        torn = true;
+        int b = air.addWhirling(this, atX, atY, atZ);
+        if (b >= 0) {
+            air.go(b, -dz / dist * 2.6, 1.6, dx / dist * 2.6, 0.9);
+            air.look(b, DustBits.STRAW, 0xFFFFFF, 0.18F, 0.15F, 0.9, light);
+            air.spin[b] = 8;
+            air.roll[b] = random.nextFloat() * 6.28F;
+            air.falls[b] = 1.1F;
+        }
     }
 
     /** One of its bits {@code dt} seconds on: carried round it, and drawn to as wide as the funnel is at that height. */

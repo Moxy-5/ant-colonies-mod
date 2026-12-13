@@ -78,39 +78,32 @@ class LilySpringTest {
     }
 
     /**
-     * No breeze (the user, 2026-12-08): a plant goes live only while pushed, and back into its chunk's mesh once nothing
-     * pushes it and its spring has settled, never while a body is still in it.
+     * A plant goes live only while something moves it (no gusts of the land's on the plants for now: the user, 2026-12-08 and 13), and back into its
+     * chunk's mesh once nothing pushes it, no wind is near and its spring has settled, never while a body is still in it.
      */
     @Test
     void aPushedPlantGoesBackIntoItsChunkOnlyOnceStill() {
-        LilySway.Lily lily = new LilySway.Lily(net.minecraft.core.BlockPos.ZERO, true);
+        LilySway.Plant lily = new LilySway.Plant(net.minecraft.core.BlockPos.ZERO, com.antcolonies.savanna.block.SwayingPlant.Feel.SOFT);
         for (int t = 0; t < 40; t++) {
             lily.spring.wantX = LilySway.RIVER_MOST;
             lily.pushed = true;
             lily.spring.step(lily.pull(), lily.damp());
-            assertTrue(!lily.still(), "a plant a body stands in stays live");
+            assertTrue(!lily.still(0), "a plant a body stands in stays live");
         }
         int t = 0;
         lily.pushed = false;
         lily.spring.wantX = 0;
-        while (!lily.still() && t < 400) {
+        while (!lily.still(0) && t < 400) {
             lily.spring.step(lily.pull(), lily.damp());
             t++;
         }
         assertTrue(t >= 30 && t <= 120, "let go, it swings back and is still again in a few seconds, took " + t + " ticks");
-    }
-
-    @Test
-    void thereIsNoBreeze() {
-        for (java.lang.reflect.Field f : LilySway.class.getDeclaredFields()) {
-            String n = f.getName();
-            assertTrue(!n.contains("BREEZE") && !n.contains("GUST") && !n.contains("WIND") && !n.equals("NEAR") && !n.equals("KNOWN"),
-                    "the breeze and the plants kept live round the camera are gone (the user's call), found " + n);
-        }
+        lily.near = 10;
+        assertTrue(!lily.still(10) && lily.still(11), "with a wind near it stays live, upright");
     }
 
     /** The vertices a bend gives out. */
-    private static final class Catch implements VertexConsumer {
+    private static class Catch implements VertexConsumer {
         final List<float[]> at = new ArrayList<>();
 
         @Override
@@ -142,6 +135,99 @@ class LilySpringTest {
         @Override
         public VertexConsumer setNormal(float x, float y, float z) {
             return this;
+        }
+    }
+
+    /** The dust devil's wind (the wind page's) going over a flower: well over, never past Neon's ranges for it by more than a hand, and upright again soon after. */
+    @Test
+    void aDustDevilBendsTheFlowersAsFarAsTheyGo() {
+        for (com.antcolonies.savanna.block.SwayingPlant.Feel feel : new com.antcolonies.savanna.block.SwayingPlant.Feel[] {
+                com.antcolonies.savanna.block.SwayingPlant.Feel.SOFT, com.antcolonies.savanna.block.SwayingPlant.Feel.STIFF}) {
+            LilySway.Plant plant = new LilySway.Plant(net.minecraft.core.BlockPos.ZERO, feel);
+            double most = 0;
+            int settled = 0;
+            for (int t = 0; t < 20 * 20; t++) {
+                double middle = -14 + t * 0.11, age = 5 + t * 0.05;                 // (full grown, going by a block to the side)
+                plant.calm();
+                plant.within(plant.most());
+                plant.blow(new PlantWind() {
+                    @Override
+                    public double windX() {
+                        return middle;
+                    }
+
+                    @Override
+                    public double windY() {
+                        return 0;
+                    }
+
+                    @Override
+                    public double windZ() {
+                        return 1.5;
+                    }
+
+                    @Override
+                    public double bendsWithin() {
+                        return com.antcolonies.savanna.weather.DevilWind.bendsWithin(age);
+                    }
+
+                    @Override
+                    public double[] bend(double x, double z) {
+                        return com.antcolonies.savanna.weather.DevilWind.bend(x - middle, z - 1.5, x, z, age, 60, 1);
+                    }
+
+                    @Override
+                    public void mayTear(double x, double y, double z) {
+                    }
+                }, 1);
+                plant.within(plant.flat());
+                plant.step();
+                double lean = Math.toDegrees(Math.hypot(plant.spring.x, plant.spring.z));
+                most = Math.max(most, lean);
+                settled = plant.spring.settled() ? settled : t;
+            }
+            boolean soft = feel == com.antcolonies.savanna.block.SwayingPlant.Feel.SOFT;
+            System.out.printf("a dust devil over the %s flower: %.1f degrees, still %.1f s after its middle%n", soft ? "soft" : "stiff", most, settled * 0.05 - 14.5 / 2.2);
+            assertTrue(soft ? most > 18 && most < 33 : most > 7 && most < 15, feel + " goes " + most + " degrees over");
+            assertTrue(settled * 0.05 - 14.5 / 2.2 < 8, feel + " still moves " + settled * 0.05);
+        }
+    }
+
+    /** A tuft's face cut in two so that it bows: standing it is the same face, its back and front as before, and bent its middle goes a quarter of the way. */
+    @Test
+    void aCutFaceIsTheSameFaceTillItBends() {
+        for (int turned = 0; turned < 4; turned++) {
+            float[][] corners = {{0, 1, 0, 0, 0}, {0, 0, 0, 0, 16}, {1, 0, 0, 16, 16}, {1, 1, 0, 16, 0}};
+            LilySway.Mesh.Part part = new LilySway.Mesh.Part(null, 4);
+            for (int i = 0; i < 4; i++) {
+                float[] c = corners[(i + turned) % 4];
+                part.addVertex(c[0], c[1], c[2], 0xFF336699, c[3], c[4], 7, 9, 0, 1, 0);
+            }
+            List<float[]> got = new ArrayList<>();
+            part.halved().replay(new Catch() {
+                @Override
+                public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+                    assertEquals(0xFF336699, color);
+                    assertEquals(7, overlay);
+                    assertEquals(9, light);
+                    assertEquals(x * 16, u, 1.0E-5);
+                    assertEquals((1 - y) * 16, v, 1.0E-5);
+                    got.add(new float[] {x, y});
+                }
+            }, 0, 0, 0);
+            assertEquals(8, got.size());
+            double all = 0;
+            for (int q = 0; q < 8; q += 4) {
+                double area = 0;
+                for (int i = 0; i < 4; i++) {
+                    float[] a = got.get(q + i), b = got.get(q + (i + 1) % 4);
+                    area += (a[0] * b[1] - b[0] * a[1]) / 2;
+                }
+                assertEquals(0.5, area, 1.0E-5, "turned " + turned + ": a half the right way round and half as big");
+                all += area;
+            }
+            assertEquals(1, all, 1.0E-5);
+            assertEquals(4, got.stream().filter(c -> c[1] == 0.5F).count(), "cut halfway up");
         }
     }
 

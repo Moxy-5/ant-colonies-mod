@@ -1,4 +1,4 @@
-# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13; parts 1 to 4 built, "Part 1, as built" to "Part 4, as built" below)
+# The drylands' wind: the deadwood flats' step 4 (planned 2026-12-13; all five parts built, "Part 1, as built" to "Part 5, as built" below)
 
 The user, 2026-12-13: Neon's wind pack is approved and pushed, "let's plan wiring them into Deadwood Flats Step 4".
 
@@ -101,7 +101,7 @@ strays to the rim.
   `HiveBees` pattern). The server decides a devil's path and age; funnel, dust and screen are the client's. The player's tug
   is added on their own side (a player moves himself); the server only forgives the fall.
 - `client/DustScreen`: a layer under Minecraft's camera overlays, as the mud's (`SavannaMudClient`).
-- Part 5: `LilySway` opened to any plant that can say how tall and how stiff it is. Its 48 at once stays; nearest first.
+- Part 5: `LilySway` opened to any plant that can say how tall and how stiff it is (as built: its 48 at once stays for the flowers, the tufts counted apart).
 
 **Tests by part** (6 servers, only these categories): 1 `ground`, `worldgen`, `legs`; 2 unit tests (the cap, the thinning, the
 same wind on both sides); 3 `ground` (rolls with the wind, hops a step, opens on ticks 11 and 19, never saved, never over 5) and a
@@ -276,6 +276,39 @@ air); `DustDevilTests` (`ground`, 3: what it moves and that nothing alive is eve
 **What it costs:** two of the biggest at once: 0.06 ms a frame for both funnels, and 0.17 ms a tick to move a thousand bits (measured outside the game). What the graphics card adds was not measured: `./gradlew runClient -PdustCost` prints it.
 
 **Not seen yet:** one drawn in the running game (film `tools/film/dust_devil_look.film` waits for the user's word). So not seen: its look against the game's own fog and light, how smoothly it goes between ticks, how the tug feels, and how loud the wind is.
+
+## Part 5, as built (2026-12-13, `claude/drylands-grass-bends`)
+
+Our grass (gold, green, lush, short, tall and clipped), the lilies and the woodland flowers bend round a dust devil as it passes, and a tumbleweed bows the tufts it rolls over. Then they stand still
+again, part of the ground's one drawing, at no cost. Looks only, on each player's own computer. By the page's own numbers, as its "Sweep Tree & Grass" button shows them.
+
+- **In a dust devil's wind** (`weather/DevilWind.bend`): within 3.4 blocks of it as it starts, 9 at its full height, round it and a little outward, whipping 3 times a second. A tuft goes up to 64 degrees over, a river lily
+  about 26, an impala lily about 12 (inside Neon's own ranges for them). Straws tear loose close to its middle and whirl up, one a tick at most (the page's count, in grass this thick, would fill the air).
+- **Under a tumbleweed:** the tufts it touches bow up to 34 degrees the way it rolls, and swing up behind it (my pick; the page's go round its tumbleweeds).
+- **How a tuft bends:** its foot stays, its tip goes the furthest. Its faces are cut in two halfway up while it bends, so it bows; both halves of tall grass go as one.
+- **`client/LilySway` is now for every plant that sways** (`block/SwayingPlant`: how tall, how wide, how stiff). What blows is a `client/PlantWind`; today that is a dust devil, and the land's gusts (`DrylandsWind`) can be one more
+  later with nothing rebuilt (the user's "not for now").
+- **Cheap by batching:** a plant that starts or stops bending has its piece of land drawn again, so the plants round a wind are looked for, 1.5 blocks ahead of it, and put back, only twice a second, all at once.
+- 48 flowers at once as before; tufts counted apart, 500 at most (the plan's 48 would be a fifth of one devil's ring in thick grass; a tuft is 8 faces where a lily is hundreds).
+- Only under the open sky, within 32 blocks of you, fading out from 26. In still air, rain or a roof's shelter nothing moves.
+- **Left as they were:** players and animals do not bend the grass (not asked for; it can be switched on). Tree leaves wait for the corkwood, the first drylands tree with leaves.
+
+**How often you will see it:** a dust devil lives on the bare pan, with about 5 clipped tufts a chunk, and turns back at the grass; its wind reaches 9 blocks past the edge. So in play the gold grass bends mostly along the flats' rim, and
+under tumbleweeds. To see it properly:
+
+**How to look:** on gold grass (or `/antcolonies land dry 5`), `/antcolonies land devil`: one rises 14 blocks east of you and comes through the grass. `/antcolonies land tumbleweed` for the other.
+
+**Checked offline** on a field grown by new land's own rule, by the code the game runs: `references/deadwood_flats/grass_bends.png`. 224 tufts moving at once at most; every one upright again within 8 seconds of its end.
+
+**Tests:** `GrassInWindTest` (round and outward, stronger nearer, nothing past its reach; laid and up again; a tumbleweed's way; the drawing time), `LilySpringTest` (two more: both flowers in a dust devil, a cut face the same face
+till it bends), `ClosedWorldsTest` (below). Game tests: `ground` and the lilies, 26 of 26.
+
+**What it costs:** 291 bent tufts, the thickest ring there is, 0.5 to 0.9 ms a frame (measured outside the game; only while a devil is in thick grass near you). Not measured: the land drawn again twice a second, and the graphics card.
+`./gradlew runClient -PlilyCost` prints it ("[plant sway]").
+
+**Not seen yet:** it in the running game (film `tools/film/grass_bends_look.film` waits for the user's word). What only the game can show: whether a tuft blinks for a moment as it starts or stops.
+
+**Found with it and fixed (BUGS 658):** leaving a world kept it in memory till the game was closed (the dust devils' and tumbleweeds' lists, and the bees').
 
 ## Unsure, said plainly
 

@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Random;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.client.PlantWind;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.weather.DevilWind;
 import com.antcolonies.savanna.weather.DustDevilEntity;
@@ -56,6 +57,11 @@ public final class DustDevils {
     }
 
     static Iterable<DustDevil> here() {
+        return HERE.values();
+    }
+
+    /** Their winds, for the plants round them ({@code client/LilySway}). */
+    public static Iterable<? extends PlantWind> winds() {
         return HERE.values();
     }
 

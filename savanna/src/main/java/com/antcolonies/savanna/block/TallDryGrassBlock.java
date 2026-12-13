@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
  * stand one to two metres tall). It dries like {@link DryGrassBlock} (green, drying, dry), both halves together, and
  * termites only take it dry; it holds twice the food of a short tuft. Bone meal on a short tuft grows one.
  */
-public class TallDryGrassBlock extends DoublePlantBlock {
+public class TallDryGrassBlock extends DoublePlantBlock implements SwayingPlant {
     public static final MapCodec<TallDryGrassBlock> CODEC = simpleCodec(TallDryGrassBlock::new);
 
     public TallDryGrassBlock(Properties properties) {
@@ -42,6 +42,28 @@ public class TallDryGrassBlock extends DoublePlantBlock {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(GROWTH);
+    }
+
+    // How it bends in the wind ({@code client/LilySway}).
+
+    @Override
+    public Feel feel() {
+        return Feel.GRASS;
+    }
+
+    @Override
+    public double swayTop(BlockState state) {
+        return 2;
+    }
+
+    @Override
+    public double swaySpread(BlockState state) {
+        return 0.5;
+    }
+
+    @Override
+    public boolean strawy(BlockState state) {
+        return state.getValue(GROWTH).dead();
     }
 
     // The top half is as dry as the bottom half it was placed with (vanilla would place a default top half).

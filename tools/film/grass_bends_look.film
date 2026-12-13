@@ -1,0 +1,49 @@
+# The grass and the flowers bending as a dust devil and a tumbleweed pass (docs/plans/drylands-wind.md, part 5) in the real game. Waits for the user's word to film.
+# The land: the dry savanna's ground and grass fields by new land's own rules on the flat world (/antcolonies land dry 5 at 4000 -60 8), then a strip 18 blocks wide cleared of boulders'
+# height (-58 up) and two flowers set in it: a river lily at 4002 z 20 and an impala lily at 4002 z 24.
+# Everything goes west along z 20 (a devil's "way" 90, as a player's facing): a devil about 2 blocks a second, a full one 8 blocks high, bending what stands within 9 blocks of it.
+# Cameras, all looking north over the strip: "wide" 4008 -52 z 36, 8 above the ground, so no tuft (2 blocks at most) stands before it, 16 blocks from the devil's way; "low" 4006 -57.6 z 27,
+# 7 from it, just over the tall grass (the devil's dust is 2 to 3 blocks out from its middle: it stays 4 clear of the lens). A 5 by 3 patch of grass is cleared under each, so no blade is in the lens.
+# The tumbleweed is summoned at 4014 z 20 and rolls under "low" from right to left.
+# What to check in the game and nowhere else (client/LilySway): no tuft blinks out or stands twice as it goes live and back (the pictures a tick apart at "wakes"), the same colour and
+# light live as in its chunk, both halves of tall grass as one; the tips round the devil lie round it and stand up again behind it; the frame times (run-film/screenshots/frames.txt),
+# "bends" against "still".
+#   ./gradlew runFilm -PfilmScene=tools/film/grass_bends_look.film -PlilyCost   pictures in run-film/screenshots/grass_bends_look/
+scene grass_bends_look
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 60
+camera 4000 -36 8 0 30
+wait 200
+cmd execute positioned 4000 -60 8 run antcolonies land dry 5
+wait 300
+cmd fill 3984 -58 11 4030 -54 36 minecraft:air
+cmd fill 4006 -60 35 4010 -58 37 minecraft:air
+cmd fill 4004 -60 26 4008 -58 28 minecraft:air
+cmd fill 4001 -60 19 4003 -58 25 minecraft:air
+cmd execute positioned 4002 -60 20 run antcolonies bush river_lily full 1 north
+cmd execute positioned 4002 -60 24 run antcolonies bush impala_lily full 1 north
+wait 100
+camera 4008 -52 36 180 26
+wait 200
+shot still
+cmd summon antcolonies:dust_devil 4024 -60 20 {size:1.0f,ticks:440,age:80,way:90f}
+wait 4
+burst wakes 12 1
+burst bends 24 8
+wait 260
+shot still_again
+cmd kill @e[type=antcolonies:dust_devil]
+camera 4006 -57.6 27 180 12
+wait 60
+cmd summon antcolonies:dust_devil 4016 -60 20 {size:1.0f,ticks:440,age:80,way:90f}
+wait 10
+burst low 20 8
+cmd kill @e[type=antcolonies:dust_devil]
+wait 120
+cmd summon antcolonies:tumbleweed 4014 -60 20
+burst rolls 24 4
