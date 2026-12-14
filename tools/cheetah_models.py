@@ -167,8 +167,8 @@ def _oct_axis_seg(cubes, p0, p1, w, h, part, pad0=0.45, pad1=0.45, y_off=0.0):
     _axis_seg(cubes, p0, p1, d45 * 0.425, d45,         part, pad0=pad0 - 0.06, pad1=pad1 - 0.06, y_off=y_off, roll_deg=45.0)
 
 
-def _build_cheetah_paw(cx, z_ankle, is_front, s_side, rounded=False):
-    """Compact, streamlined athletic cheetah paw flush on Y = 0.000 with blunt semi-retractable sprint cleats."""
+def _build_cheetah_paw(cx, z_ankle, is_front, s_side, tag, rounded=False):
+    """Compact, streamlined athletic cheetah paw flush on Y = 0.000 + dedicated extendable semi-retractable cleat-claws bone!"""
     w = 1.78 if is_front else 1.68
     hw = w * 0.5
     paw_h = 1.48 if is_front else 1.42
@@ -190,12 +190,27 @@ def _build_cheetah_paw(cx, z_ankle, is_front, s_side, rounded=False):
         "paw_cream", [20.0, 0.0, 0.0], [cx, paw_h * 0.86, z_ankle - 0.05],
     ))
 
+    # Front paws carry the cheetah's iconic hooked inner dewclaw (used to trip prey at 70 mph!)
+    if is_front:
+        dx = cx - s_side * (hw * 0.86)
+        dz = z_ankle - 0.22
+        cubes.append(_box(
+            dx - 0.12, dx + 0.12, 0.88, 1.24, dz - 0.22, dz + 0.10,
+            "claw_root", [24.0, s_side * 18.0, s_side * -14.0], [dx, 1.10, dz],
+        ))
+        cubes.append(_box(
+            dx - 0.075, dx + 0.075, 0.72, 0.96, dz - 0.34, dz - 0.10,
+            "claw_tip", [42.0, s_side * 22.0, s_side * -18.0], [dx, 0.88, dz - 0.18],
+        ))
+
     toe_specs = (
         (-0.68,  0.08, 0.26,  6.0),
         (-0.23, -0.14, 0.30,  2.0),
         ( 0.23, -0.14, 0.30, -2.0),
         ( 0.68,  0.08, 0.26, -6.0),
     )
+    claw_cubes = []
+    claw_piv = [cx, 0.36, z_front - 0.08]
     for frac, z_shift, thw, yaw in toe_specs:
         tx = cx + frac * (hw * 0.88)
         tz0 = z_front - 0.26 + z_shift
@@ -204,12 +219,29 @@ def _build_cheetah_paw(cx, z_ankle, is_front, s_side, rounded=False):
             tx - thw, tx + thw, 0.14, paw_h * 0.66, tz0, tz1,
             "paw_toe", [8.0, yaw, 0.0], [tx, paw_h * 0.40, (tz0 + tz1) * 0.5],
         ))
-        cw = 0.13
-        cubes.append(_box(
-            tx - cw, tx + cw, 0.08, 0.44, tz0 - 0.26, tz0 + 0.08,
-            "claw_cleat", [18.0, yaw, 0.0], [tx, 0.30, tz0],
+        # Sculpted 2-segment semi-retractable cheetah cleat-claw (tapered, curved downward, extends bigger in sprint/attack!)
+        # Segment 1: Dark horn root arch emerging cleanly from toe sheath
+        claw_cubes.append(_box(
+            tx - 0.145, tx + 0.145, 0.19, 0.55, tz0 - 0.30, tz0 + 0.14,
+            "claw_root", [16.0, yaw, 0.0], [tx, 0.36, tz0],
         ))
-    return cubes
+        # Segment 2: Sleek 45-deg diamond-tapered curved sprint-cleat tip (zero blocky square edges, cleanly above Y=0.04 at rest!)
+        claw_cubes.append(_box(
+            tx - 0.082, tx + 0.082, 0.08, 0.32, tz0 - 0.56, tz0 - 0.16,
+            "claw_tip", [30.0, yaw, 0.0], [tx, 0.23, tz0 - 0.22],
+        ))
+        claw_cubes.append(_box(
+            tx - 0.048, tx + 0.048, 0.05, 0.21, tz0 - 0.70, tz0 - 0.42,
+            "claw_tip", [40.0, yaw, 0.0], [tx, 0.15, tz0 - 0.46],
+        ))
+
+    claw_bone = {
+        "name": f"claws_{tag}",
+        "parent": f"leg_{tag}_paw",
+        "pivot": claw_piv,
+        "cubes": claw_cubes,
+    }
+    return cubes, claw_bone
 
 
 def _build_ears(variant):
@@ -444,18 +476,29 @@ def build_head_and_neck(variant="v5"):
         ])
 
     head_cubes.extend([
-        # Crisp dark horizontal mouth crease (tapered to match both steps!)
-        _box(-0.80, 0.80, 15.88, 15.99, -15.52, -14.64, "mouth_lip"),
-        _box(-1.00, 1.00, 15.89, 16.01, -14.80, -13.90, "mouth_lip"),
+        # Hollow U-shaped jet-black upper lip rim (cleanly staggered, zero coplanar overlaps — leaves pink palate open!)
+        _box(-0.79,  0.79, 15.90, 16.01, -15.54, -15.27, "mouth_lip"),   # Front upper lip border
+        _box(-0.83, -0.64, 15.91, 16.00, -15.26, -14.67, "mouth_lip"),   # Right front side lip
+        _box( 0.64,  0.83, 15.91, 16.00, -15.26, -14.67, "mouth_lip"),   # Left front side lip
+        _box(-1.02, -0.68, 15.89, 16.02, -14.65, -13.78, "mouth_lip"),   # Right rear cheek lip
+        _box( 0.68,  1.02, 15.89, 16.02, -14.65, -13.78, "mouth_lip"),   # Left rear cheek lip
         # Crisp jet-black trapezoid nose pad + center philtrum split
         _box(-0.58, 0.58, 16.64, 16.96, -15.66, -15.34, "nose_black"),
         _box(-0.36, 0.36, 16.48, 16.68, -15.64, -15.38, "nose_black"),
         _box(-0.13, 0.13, 15.99, 16.52, -15.66, -15.40, "nose_black"),
-        # Sealed 3D nested mouth cavity & upper incisors
-        _box(-0.54, 0.54, 16.01, 16.22, -14.96, -13.10, "mouth_palate"),
-        _box(-0.50, 0.50, 15.69, 16.24, -13.30, -12.50, "mouth_throat"),
-        _box(-0.30, 0.30, 15.84, 15.96, -14.98, -14.82, "tooth_ivory"),
+        # Handcrafted open 3D inner mouth: ridged coral upper palate, pink upper gum arch & deep shadowed crimson throat!
+        _box(-0.61, 0.61, 16.08, 16.30, -15.14, -13.10, "mouth_palate"),
+        _box(-0.63, 0.63, 15.99, 16.14, -15.22, -14.92, "gum_pink"),
+        _box(-0.59, 0.59, 15.56, 16.26, -13.36, -12.42, "mouth_throat"),
+        # Under-skull rear throat cushion belongs on `head` behind jaw hinge (Z > -13.10) so opening jaw never lifts white blocks into throat!
+        _box(-1.58, 1.58, 15.34, 15.76, -13.06, -10.80, "throat_cream"),
     ])
+    # 4 delicate sculpted upper front incisors (separate tiny enamel teeth between the giant upper canines!)
+    for ix in (-0.27, -0.095, 0.095, 0.27):
+        head_cubes.append(_box(
+            ix - 0.052, ix + 0.052, 15.84, 16.03, -15.16, -15.05,
+            "tooth_ivory", [-6.0, 0.0, 0.0], [ix, 16.00, -15.10],
+        ))
 
     # Shared APPROVED fierce 2:1 amber eyes, flush black tear stripes, animated lids/pupils/brows & canines
     brow_bones = []
@@ -494,34 +537,89 @@ def build_head_and_neck(variant="v5"):
             "cubes": [_box(s * 0.90, s * bw_outer, 18.30, 18.66, -14.16, -13.56, "brow_gold")],
         })
 
-        fx, fz = s * 0.48, -14.84
-        head_cubes.append(_box(fx - 0.08, fx + 0.08, 15.62, 15.95, fz - 0.08, fz + 0.08, "tooth_ivory",
-                               [-4.0, 0.0, s * 2.0], [fx, 15.92, fz]))
-        head_cubes.append(_box(s * 0.50, s * 0.62, 15.76, 15.96, -14.58, -13.78, "tooth_ivory"))
+        # HERO UPPER CANINE FANG (Continuous 4-segment spline-curved conical feline dagger via `_axis_seg`, 45-deg diamond cross-section!)
+        # Zero stair-step jogs, zero blocky flat front! Cleanly sealed inside closed chin at jaw=0 deg, dramatic 0.78 px curve when open!
+        fx, fz = s * 0.54, -14.90
+        head_cubes.append(_box(fx - 0.14, fx + 0.14, 16.06, 16.24, fz - 0.14, fz + 0.14, "gum_pink"))
+        u_pts = [
+            [fx,             16.18, fz],
+            [fx,             15.94, fz - 0.03],
+            [fx - s * 0.01,  15.72, fz + 0.02],
+            [fx - s * 0.02,  15.55, fz + 0.10],
+            [fx - s * 0.025, 15.44, fz + 0.18],
+        ]
+        _axis_seg(head_cubes, u_pts[0], u_pts[1], 0.22, 0.24, "fang_base",   pad0=0.04, pad1=0.03, roll_deg=45.0)
+        _axis_seg(head_cubes, u_pts[1], u_pts[2], 0.17, 0.18, "fang_mid",    pad0=0.03, pad1=0.03, roll_deg=45.0)
+        _axis_seg(head_cubes, u_pts[2], u_pts[3], 0.12, 0.12, "fang_mid",    pad0=0.03, pad1=0.02, roll_deg=45.0)
+        _axis_seg(head_cubes, u_pts[3], u_pts[4], 0.065, 0.065, "tooth_ivory", pad0=0.02, pad1=0.01, roll_deg=45.0)
+
+        # Upper lateral gum ridge + sculpted carnassial shear teeth
+        head_cubes.append(_box(s * 0.54, s * 0.69, 15.96, 16.12, -14.66, -13.68, "gum_pink"))
+        for cz_p, ch_p in ((-14.48, 0.22), (-14.16, 0.26), (-13.86, 0.19)):
+            _axis_seg(
+                head_cubes,
+                [s * 0.58, 16.02, cz_p], [s * 0.58, 16.00 - ch_p, cz_p + 0.04],
+                0.11, 0.14, "fang_mid", pad0=0.02, pad1=0.01, roll_deg=45.0,
+            )
 
     # ------------------------------------------------------------------
-    # 3. DELICATE TAPERED CREAMY-WHITE CHIN & SEALED 3D LOWER JAW
+    # 3. DELICATE TAPERED CREAMY-WHITE CHIN & HANDCRAFTED OPEN 3D LOWER JAW + INTERLOCKING FANGS
     # ------------------------------------------------------------------
     jaw_piv = [0.0, 15.84, -13.10]
     jaw_cubes = [
-        _box(-0.68, 0.68, 15.48, 15.90, -15.26, -14.06, "chin_white"),
-        _box(-0.96, 0.96, 15.44, 15.88, -14.42, -13.06, "chin_white"),
-        _box(-1.62, 1.62, 15.32, 15.82, -14.08, -10.80, "throat_cream"),
-        _box(-0.52, 0.52, 15.68, 15.80, -14.84, -13.12, "mouth_floor"),
-        _box(-0.28, 0.28, 15.76, 15.88, -14.88, -14.74, "tooth_ivory"),
+        # Lower chin outer body (strictly forward of jaw hinge Z <= -13.06 so opening jaw never pushes blocks up into throat!)
+        _box(-0.68, 0.68, 15.45, 15.81, -15.28, -14.09, "chin_white"),
+        _box(-0.96, 0.96, 15.42, 15.79, -14.42, -13.06, "chin_white"),
+        # Hollow U-shaped jet-black lower lip trim (outer rim ONLY, cleanly staggered — leaves entire pink mouth floor & tongue open!)
+        _box(-0.66,  0.66, 15.80, 15.91, -15.27, -15.11, "mouth_lip"),   # Front lower lip rim
+        _box(-0.70, -0.54, 15.79, 15.89, -15.09, -14.13, "mouth_lip"),   # Right lower lip rim
+        _box( 0.54,  0.70, 15.79, 15.89, -15.09, -14.13, "mouth_lip"),   # Left lower lip rim
+        _box(-0.88, -0.60, 15.77, 15.88, -14.11, -13.18, "mouth_lip"),   # Right rear cheek corner
+        _box( 0.60,  0.88, 15.77, 15.88, -14.11, -13.18, "mouth_lip"),   # Left rear cheek corner
+        # Rich open rose-coral inner mouth floor, lower gum arch & deep shadowed back-of-mouth throat floor!
+        _box(-0.56, 0.56, 15.73, 15.84, -15.08, -13.40, "mouth_floor"),
+        _box(-0.52, 0.52, 15.78, 15.895, -15.14, -14.93, "gum_pink"),
+        _box(-0.62, 0.62, 15.74, 15.87, -13.66, -13.08, "mouth_throat"),
     ]
     if snout_round:
         # Soft rounded sub-chin bevel so chin bottom isn't a sharp flat slab from low angles
-        jaw_cubes.append(_box(-0.52, 0.52, 15.38, 15.52, -15.16, -14.08, "chin_white"))
+        jaw_cubes.append(_box(-0.52, 0.52, 15.36, 15.48, -15.16, -14.08, "chin_white"))
+    # 4 delicate sculpted lower front incisors
+    for ix in (-0.21, -0.072, 0.072, 0.21):
+        jaw_cubes.append(_box(
+            ix - 0.044, ix + 0.044, 15.82, 15.98, -15.16, -15.06,
+            "tooth_ivory", [8.0, 0.0, 0.0], [ix, 15.84, -15.11],
+        ))
     for s in (1, -1):
-        lx, lz = s * 0.42, -14.76
-        jaw_cubes.append(_box(lx - 0.07, lx + 0.07, 15.78, 16.06, lz - 0.07, lz + 0.07, "tooth_ivory",
-                              [8.0, 0.0, s * -3.0], [lx, 15.84, lz]))
+        # HERO LOWER CANINE FANG (Continuous 4-segment spline-curved conical fang interlocking cleanly inside & ahead of upper fang!)
+        lx, lz = s * 0.41, -15.04
+        jaw_cubes.append(_box(lx - 0.12, lx + 0.12, 15.72, 15.86, lz - 0.12, lz + 0.12, "gum_pink"))
+        l_pts = [
+            [lx,             15.76, lz],
+            [lx,             15.98, lz - 0.02],
+            [lx - s * 0.01,  16.16, lz + 0.03],
+            [lx - s * 0.02,  16.30, lz + 0.10],
+            [lx - s * 0.02,  16.40, lz + 0.17],
+        ]
+        _axis_seg(jaw_cubes, l_pts[0], l_pts[1], 0.19, 0.21, "fang_base",   pad0=0.04, pad1=0.03, roll_deg=45.0)
+        _axis_seg(jaw_cubes, l_pts[1], l_pts[2], 0.145, 0.155, "fang_mid",  pad0=0.03, pad1=0.03, roll_deg=45.0)
+        _axis_seg(jaw_cubes, l_pts[2], l_pts[3], 0.10, 0.10, "fang_mid",    pad0=0.03, pad1=0.02, roll_deg=45.0)
+        _axis_seg(jaw_cubes, l_pts[3], l_pts[4], 0.055, 0.055, "tooth_ivory", pad0=0.02, pad1=0.01, roll_deg=45.0)
 
-    tongue_piv = [0.0, 15.80, -13.38]
+        # Lower lateral gum ridge + sculpted carnassial shear teeth
+        jaw_cubes.append(_box(s * 0.44, s * 0.58, 15.78, 15.90, -14.72, -13.68, "gum_pink"))
+        for cz_p, ch_p in ((-14.52, 0.19), (-14.20, 0.22)):
+            _axis_seg(
+                jaw_cubes,
+                [s * 0.50, 15.86, cz_p], [s * 0.50, 15.88 + ch_p, cz_p + 0.03],
+                0.095, 0.12, "fang_mid", pad0=0.02, pad1=0.01, roll_deg=45.0,
+            )
+
+    tongue_piv = [0.0, 15.86, -13.38]
     tongue_cubes = [
-        _box(-0.36, 0.36, 15.70, 15.85, -14.56, -13.32, "tongue_pink"),
-        _box(-0.26, 0.26, 15.70, 15.82, -14.88, -14.44, "tongue_pink", [6.0, 0.0, 0.0], [0.0, 15.76, -14.50]),
+        _box(-0.38, 0.38, 15.80, 15.95, -14.48, -13.32, "tongue_pink"),
+        _box(-0.32, 0.32, 15.82, 15.96, -14.84, -14.38, "tongue_pink", [4.0, 0.0, 0.0], [0.0, 15.89, -14.42]),
+        _box(-0.22, 0.22, 15.82, 15.93, -15.04, -14.76, "tongue_pink", [10.0, 0.0, 0.0], [0.0, 15.88, -14.80]),
     ]
 
     ear_bones = _build_ears(variant)
@@ -735,11 +833,12 @@ def build_bones(variant="v5"):
         lseg(l_cubes, elb_piv, mid_f, 1.82, 2.04, "leg_lower", pad0=0.60, pad1=0.38)
         lseg(l_cubes, mid_f,   wr_piv, 1.54, 1.66, "leg_cream", pad0=0.36, pad1=0.46)
 
-        p_cubes = _build_cheetah_paw(wr_piv[0], wr_piv[2], is_front=True, s_side=s, rounded=paw_round)
+        p_cubes, claw_bone = _build_cheetah_paw(wr_piv[0], wr_piv[2], is_front=True, s_side=s, tag=tag, rounded=paw_round)
         leg_bones.extend([
             {"name": f"leg_{tag}_1",   "parent": "chest",        "pivot": sh_piv,  "cubes": u_cubes},
             {"name": f"leg_{tag}_2",   "parent": f"leg_{tag}_1", "pivot": elb_piv, "cubes": l_cubes},
             {"name": f"leg_{tag}_paw", "parent": f"leg_{tag}_2", "pivot": wr_piv,  "cubes": p_cubes},
+            claw_bone,
         ])
 
     for s, tag in ((1, "bl"), (-1, "br")):
@@ -760,12 +859,13 @@ def build_bones(variant="v5"):
         m_cubes = []
         lseg(m_cubes, hock_piv, ank_piv, 1.50, 1.62, "leg_cream", pad0=0.50, pad1=0.46)
 
-        p_cubes = _build_cheetah_paw(ank_piv[0], ank_piv[2], is_front=False, s_side=s, rounded=paw_round)
+        p_cubes, claw_bone = _build_cheetah_paw(ank_piv[0], ank_piv[2], is_front=False, s_side=s, tag=tag, rounded=paw_round)
         leg_bones.extend([
             {"name": f"leg_{tag}_1",   "parent": "hips",         "pivot": hip_piv,  "cubes": t_cubes},
             {"name": f"leg_{tag}_2",   "parent": f"leg_{tag}_1", "pivot": knee_piv, "cubes": g_cubes},
             {"name": f"leg_{tag}_3",   "parent": f"leg_{tag}_2", "pivot": hock_piv, "cubes": m_cubes},
             {"name": f"leg_{tag}_paw", "parent": f"leg_{tag}_3", "pivot": ank_piv,  "cubes": p_cubes},
+            claw_bone,
         ])
 
     return [
@@ -792,10 +892,11 @@ STAGE1_PALETTES = {
         "tear_mark": "#221D1A", "ear_black": "#312A26", "ear_inner": "#EFE7DA",
         "eye_socket": "#2A221C", "eye_liner": "#1D1714", "eye_amber": "#E8A225",
         "eye_pupil": "#14100D", "eye_glint": "#FFF8E8", "eye_lid": "#CBBBA5",
-        "mouth_palate": "#B96E68", "mouth_throat": "#6D3534", "mouth_floor": "#B56A64",
-        "tongue_pink": "#D98182", "tooth_ivory": "#F5EFE2",
+        "mouth_palate": "#B96E68", "mouth_throat": "#6D3534", "mouth_floor": "#B56A64", "gum_pink": "#C66E6E",
+        "tongue_pink": "#D98182", "fang_base": "#E6DEC8", "fang_mid": "#F3EEE0", "tooth_ivory": "#FCF9F0",
         "leg_upper": "#D5C6B2", "leg_lower": "#DCCFBC", "leg_cream": "#E7DDD0",
         "paw_cream": "#EBE2D5", "paw_toe": "#E3D9CA", "paw_pad": "#423934", "claw_cleat": "#2C2623",
+        "claw_root": "#2E2621", "claw_tip": "#A8977E",
         "tail_gold": "#D6C7B2", "tail_ring_dark": "#4B413A", "tail_ring_light": "#EDE5D8", "tail_tip_white": "#F7F3EC",
     },
     "blockout_coat": {
@@ -809,10 +910,11 @@ STAGE1_PALETTES = {
         "tear_mark": "#1B1613", "ear_black": "#221C18", "ear_inner": "#F4E9D6",
         "eye_socket": "#211912", "eye_liner": "#17120E", "eye_amber": "#F2A81E",
         "eye_pupil": "#120E0B", "eye_glint": "#FFFBF0", "eye_lid": "#D99C44",
-        "mouth_palate": "#BD645E", "mouth_throat": "#6B2E2E", "mouth_floor": "#B8605A",
-        "tongue_pink": "#E07D80", "tooth_ivory": "#F7F2E6",
+        "mouth_palate": "#BD645E", "mouth_throat": "#6B2E2E", "mouth_floor": "#B8605A", "gum_pink": "#CC6A6A",
+        "tongue_pink": "#E07D80", "fang_base": "#EBE2CC", "fang_mid": "#F7F2E5", "tooth_ivory": "#FFFDF7",
         "leg_upper": "#E0A34A", "leg_lower": "#E7B360", "leg_cream": "#F0DFC1",
         "paw_cream": "#F3E7D2", "paw_toe": "#EFE0C6", "paw_pad": "#2D2520", "claw_cleat": "#231D19",
+        "claw_root": "#28201B", "claw_tip": "#B3A186",
         "tail_gold": "#E1A54C", "tail_ring_dark": "#231C18", "tail_ring_light": "#F2E6D2", "tail_tip_white": "#FAF6EE",
     },
 }
@@ -1029,18 +1131,35 @@ def _make_cheetah_painter(look="classic"):
         if part == "nostril_pit":
             return (14.0, 11.0, 10.0)
         if part == "mouth_lip":
-            return shade((34.0, 27.0, 23.0), 1.0 + fine * 0.6)
+            return shade((28.0, 22.0, 19.0), 1.0 + fine * 0.6)
+        if part == "gum_pink":
+            return shade((204.0, 102.0, 104.0), (0.94 if face == "down" else 1.02) + fine * 0.9)
         if part in ("mouth_palate", "mouth_floor"):
-            return shade(PALATE_PINK, (0.92 if face == "down" else 1.0) + fine)
+            # Subtle realistic ridged feline palate shading
+            ridge = 0.05 * math.sin(pz * 9.0) if part == "mouth_palate" else 0.0
+            return shade(PALATE_PINK, (0.92 if face == "down" else 1.0) + ridge + fine)
         if part == "mouth_throat":
-            return shade(THROAT_DARK, 0.95 + fine)
+            return shade(THROAT_DARK, 0.92 + fine)
         if part == "tongue_pink":
-            c = shade(TONGUE_PINK, 1.04 if abs(px) > 0.14 else 0.93)  # Subtle center tongue groove
+            c = shade(TONGUE_PINK, 1.05 if abs(px) > 0.13 else 0.91)  # Subtle center tongue groove
             return shade(c, 1.0 + fine * 0.8)
+        if part == "fang_base":
+            # Warm organic dentin-ivory at gum socket fading smoothly into enamel!
+            return shade((234.0, 224.0, 198.0), 0.97 + fine * 0.25)
+        if part == "fang_mid":
+            # Gleaming pearly feline enamel with subtle glossy specular lift
+            spec = 1.04 if face in ("north", "east", "west") else 0.96
+            return shade((248.0, 244.0, 232.0), spec + fine * 0.2)
         if part == "tooth_ivory":
-            return shade(TOOTH_IVORY, 0.98 + fine * 0.3)
+            return shade((255.0, 253.0, 245.0), 1.0 + fine * 0.15)
         if part == "paw_pad":
             return shade(PAW_PAD, 0.96 + fine * 1.4)
+        if part == "claw_root":
+            t = smooth((0.46 - py) / 0.28)
+            return shade(mix(CLAW_DARK, (98.0, 84.0, 68.0), t * 0.55), 1.0 + fine * 0.8)
+        if part == "claw_tip":
+            t = smooth((0.30 - py) / 0.22)
+            return shade(mix((128.0, 114.0, 96.0), (192.0, 178.0, 152.0), t * 0.72), 1.02 + fine * 0.6)
         if part == "claw_cleat":
             t = smooth((0.30 - py) / 0.22)
             return shade(mix(CLAW_DARK, CLAW_TIP, t * 0.45), 1.0 + fine)
@@ -1356,7 +1475,7 @@ def build_painted_assets(variant=LOCKED_VARIANT, write_draft=True):
         bh = round((mx[1] - mn[1]) / 16.0 + 0.5, 2)
         geo_data = geo("cheetah", uv_bones, tw, th, (bw, bh, [0.0, round(bh * 0.5, 2), 0.0]))
         write_assets({
-            "geo/cheetah.geo.json": geo_data,
+            "geo/entity/cheetah.geo.json": geo_data,
             "textures/entity/cheetah.png": tex_bytes["classic"],
             "textures/entity/cheetah_king.png": tex_bytes["king"],
         }, mod="savanna", faces=True, draft=True)
