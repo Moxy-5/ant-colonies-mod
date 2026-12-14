@@ -1,0 +1,55 @@
+{
+  "variants": {
+    "size=bud": [
+      {
+        "model": "antcolonies:block/desert_rose_bud"
+      },
+      {
+        "model": "antcolonies:block/desert_rose_bud",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/desert_rose_bud",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/desert_rose_bud",
+        "y": 270
+      }
+    ],
+    "size=cluster": [
+      {
+        "model": "antcolonies:block/desert_rose_cluster"
+      },
+      {
+        "model": "antcolonies:block/desert_rose_cluster",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/desert_rose_cluster",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/desert_rose_cluster",
+        "y": 270
+      }
+    ],
+    "size=giant": [
+      {
+        "model": "antcolonies:block/desert_rose_giant"
+      },
+      {
+        "model": "antcolonies:block/desert_rose_giant",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/desert_rose_giant",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/desert_rose_giant",
+        "y": 270
+      }
+    ]
+  }
+}

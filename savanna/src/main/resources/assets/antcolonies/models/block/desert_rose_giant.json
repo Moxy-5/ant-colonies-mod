@@ -1,0 +1,309 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/desert_rose_core"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/desert_rose_giant/p0",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -162
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/desert_rose_giant/p1",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -150
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/desert_rose_giant/p2",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -144
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/desert_rose_giant/p3",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -126
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/desert_rose_giant/p4",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -114
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/desert_rose_giant/p5",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -108
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/desert_rose_giant/p6",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -90
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/desert_rose_giant/p7",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -78
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/desert_rose_giant/p8",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -72
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/desert_rose_giant/p9",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -54
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/desert_rose_giant/p10",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -42
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/desert_rose_giant/p11",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -36
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/desert_rose_giant/p12",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -18
+        }
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/desert_rose_giant/p13",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -6
+        }
+      }
+    },
+    "p14": {
+      "parent": "antcolonies:block/desert_rose_giant/p14"
+    },
+    "p15": {
+      "parent": "antcolonies:block/desert_rose_giant/p15",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 12
+        }
+      }
+    },
+    "p16": {
+      "parent": "antcolonies:block/desert_rose_giant/p16",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 18
+        }
+      }
+    },
+    "p17": {
+      "parent": "antcolonies:block/desert_rose_giant/p17",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 30
+        }
+      }
+    },
+    "p18": {
+      "parent": "antcolonies:block/desert_rose_giant/p18",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 36
+        }
+      }
+    },
+    "p19": {
+      "parent": "antcolonies:block/desert_rose_giant/p19",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 42
+        }
+      }
+    },
+    "p20": {
+      "parent": "antcolonies:block/desert_rose_giant/p20",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 54
+        }
+      }
+    },
+    "p21": {
+      "parent": "antcolonies:block/desert_rose_giant/p21",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 66
+        }
+      }
+    },
+    "p22": {
+      "parent": "antcolonies:block/desert_rose_giant/p22",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 72
+        }
+      }
+    },
+    "p23": {
+      "parent": "antcolonies:block/desert_rose_giant/p23",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 78
+        }
+      }
+    },
+    "p24": {
+      "parent": "antcolonies:block/desert_rose_giant/p24",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 90
+        }
+      }
+    },
+    "p25": {
+      "parent": "antcolonies:block/desert_rose_giant/p25",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 102
+        }
+      }
+    },
+    "p26": {
+      "parent": "antcolonies:block/desert_rose_giant/p26",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 108
+        }
+      }
+    },
+    "p27": {
+      "parent": "antcolonies:block/desert_rose_giant/p27",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 126
+        }
+      }
+    },
+    "p28": {
+      "parent": "antcolonies:block/desert_rose_giant/p28",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 132
+        }
+      }
+    },
+    "p29": {
+      "parent": "antcolonies:block/desert_rose_giant/p29",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 138
+        }
+      }
+    },
+    "p30": {
+      "parent": "antcolonies:block/desert_rose_giant/p30",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 144
+        }
+      }
+    },
+    "p31": {
+      "parent": "antcolonies:block/desert_rose_giant/p31",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 162
+        }
+      }
+    },
+    "p32": {
+      "parent": "antcolonies:block/desert_rose_giant/p32",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 174
+        }
+      }
+    },
+    "p33": {
+      "parent": "antcolonies:block/desert_rose_giant/p33",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 180
+        }
+      }
+    }
+  }
+}

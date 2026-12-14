@@ -1,0 +1,274 @@
+{
+  "variants": {
+    "stage=sprout,form=0,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_sprout"
+    },
+    "stage=sprout,form=0,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_sprout",
+      "y": 90
+    },
+    "stage=sprout,form=0,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_sprout",
+      "y": 180
+    },
+    "stage=sprout,form=0,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_sprout",
+      "y": 270
+    },
+    "stage=young,form=0,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_young"
+    },
+    "stage=young,form=0,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_young",
+      "y": 90
+    },
+    "stage=young,form=0,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_young",
+      "y": 180
+    },
+    "stage=young,form=0,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_young",
+      "y": 270
+    },
+    "stage=leafy,form=0,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f0"
+    },
+    "stage=leafy,form=0,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f0",
+      "y": 90
+    },
+    "stage=leafy,form=0,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f0",
+      "y": 180
+    },
+    "stage=leafy,form=0,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f0",
+      "y": 270
+    },
+    "stage=leafy,form=1,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f1"
+    },
+    "stage=leafy,form=1,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f1",
+      "y": 90
+    },
+    "stage=leafy,form=1,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f1",
+      "y": 180
+    },
+    "stage=leafy,form=1,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f1",
+      "y": 270
+    },
+    "stage=leafy,form=2,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f2"
+    },
+    "stage=leafy,form=2,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f2",
+      "y": 90
+    },
+    "stage=leafy,form=2,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f2",
+      "y": 180
+    },
+    "stage=leafy,form=2,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f2",
+      "y": 270
+    },
+    "stage=leafy,form=3,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f3"
+    },
+    "stage=leafy,form=3,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f3",
+      "y": 90
+    },
+    "stage=leafy,form=3,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f3",
+      "y": 180
+    },
+    "stage=leafy,form=3,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_leafy_f3",
+      "y": 270
+    },
+    "stage=flowering,form=0,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f0"
+    },
+    "stage=flowering,form=0,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f0",
+      "y": 90
+    },
+    "stage=flowering,form=0,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f0",
+      "y": 180
+    },
+    "stage=flowering,form=0,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f0",
+      "y": 270
+    },
+    "stage=flowering,form=1,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f1"
+    },
+    "stage=flowering,form=1,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f1",
+      "y": 90
+    },
+    "stage=flowering,form=1,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f1",
+      "y": 180
+    },
+    "stage=flowering,form=1,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f1",
+      "y": 270
+    },
+    "stage=flowering,form=2,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f2"
+    },
+    "stage=flowering,form=2,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f2",
+      "y": 90
+    },
+    "stage=flowering,form=2,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f2",
+      "y": 180
+    },
+    "stage=flowering,form=2,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f2",
+      "y": 270
+    },
+    "stage=flowering,form=3,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f3"
+    },
+    "stage=flowering,form=3,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f3",
+      "y": 90
+    },
+    "stage=flowering,form=3,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f3",
+      "y": 180
+    },
+    "stage=flowering,form=3,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_flowering_f3",
+      "y": 270
+    },
+    "stage=pods,form=0,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f0"
+    },
+    "stage=pods,form=0,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f0",
+      "y": 90
+    },
+    "stage=pods,form=0,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f0",
+      "y": 180
+    },
+    "stage=pods,form=0,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f0",
+      "y": 270
+    },
+    "stage=pods,form=1,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f1"
+    },
+    "stage=pods,form=1,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f1",
+      "y": 90
+    },
+    "stage=pods,form=1,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f1",
+      "y": 180
+    },
+    "stage=pods,form=1,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f1",
+      "y": 270
+    },
+    "stage=pods,form=2,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f2"
+    },
+    "stage=pods,form=2,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f2",
+      "y": 90
+    },
+    "stage=pods,form=2,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f2",
+      "y": 180
+    },
+    "stage=pods,form=2,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f2",
+      "y": 270
+    },
+    "stage=pods,form=3,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f3"
+    },
+    "stage=pods,form=3,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f3",
+      "y": 90
+    },
+    "stage=pods,form=3,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f3",
+      "y": 180
+    },
+    "stage=pods,form=3,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_pods_f3",
+      "y": 270
+    },
+    "stage=burst,form=0,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f0"
+    },
+    "stage=burst,form=0,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f0",
+      "y": 90
+    },
+    "stage=burst,form=0,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f0",
+      "y": 180
+    },
+    "stage=burst,form=0,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f0",
+      "y": 270
+    },
+    "stage=burst,form=1,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f1"
+    },
+    "stage=burst,form=1,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f1",
+      "y": 90
+    },
+    "stage=burst,form=1,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f1",
+      "y": 180
+    },
+    "stage=burst,form=1,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f1",
+      "y": 270
+    },
+    "stage=burst,form=2,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f2"
+    },
+    "stage=burst,form=2,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f2",
+      "y": 90
+    },
+    "stage=burst,form=2,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f2",
+      "y": 180
+    },
+    "stage=burst,form=2,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f2",
+      "y": 270
+    },
+    "stage=burst,form=3,facing=east": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f3"
+    },
+    "stage=burst,form=3,facing=south": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f3",
+      "y": 90
+    },
+    "stage=burst,form=3,facing=west": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f3",
+      "y": 180
+    },
+    "stage=burst,form=3,facing=north": {
+      "model": "antcolonies:block/balloon_milkweed_burst_f3",
+      "y": 270
+    }
+  }
+}

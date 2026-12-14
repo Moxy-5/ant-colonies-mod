@@ -1,0 +1,21 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/alkali_samphire_sage"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/alkali_samphire_sage_f2/p0"
+    },
+    "p1": {
+      "parent": "antcolonies:block/alkali_samphire_sage_f2/p1",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 48
+        }
+      }
+    }
+  }
+}

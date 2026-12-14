@@ -1,0 +1,85 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "t1": "antcolonies:block/desert_rose_blade"
+  },
+  "elements": [
+    {
+      "from": [
+        9.249,
+        0.25,
+        -0.321
+      ],
+      "to": [
+        10.439,
+        2,
+        -0.111
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        }
+      },
+      "rotation": {
+        "origin": [
+          9.844,
+          0.25,
+          -0.321
+        ],
+        "axis": "x",
+        "angle": -45
+      }
+    }
+  ]
+}

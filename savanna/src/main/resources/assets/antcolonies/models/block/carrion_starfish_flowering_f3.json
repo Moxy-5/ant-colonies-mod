@@ -1,0 +1,66 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/carrion_starfish_stem"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f3/p0",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -126
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f3/p1",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -54
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f3/p2"
+    },
+    "p3": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f3/p3",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 18
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f3/p4",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 90
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f3/p5",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 138
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f3/p6",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 162
+        }
+      }
+    }
+  }
+}

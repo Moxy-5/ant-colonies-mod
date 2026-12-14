@@ -1,0 +1,48 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/alkali_samphire_blush"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/alkali_samphire_blushed_f0/p0",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -144
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/alkali_samphire_blushed_f0/p1",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -72
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/alkali_samphire_blushed_f0/p2"
+    },
+    "p3": {
+      "parent": "antcolonies:block/alkali_samphire_blushed_f0/p3",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 72
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/alkali_samphire_blushed_f0/p4",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 144
+        }
+      }
+    }
+  }
+}

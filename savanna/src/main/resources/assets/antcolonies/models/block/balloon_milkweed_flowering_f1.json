@@ -1,0 +1,30 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/balloon_milkweed_pod"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/balloon_milkweed_flowering_f1/p0"
+    },
+    "p1": {
+      "parent": "antcolonies:block/balloon_milkweed_flowering_f1/p1",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 90
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/balloon_milkweed_flowering_f1/p2",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 180
+        }
+      }
+    }
+  }
+}

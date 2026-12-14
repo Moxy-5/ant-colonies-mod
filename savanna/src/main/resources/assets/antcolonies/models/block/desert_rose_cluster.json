@@ -1,0 +1,138 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/desert_rose_core"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/desert_rose_cluster/p0",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -174
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/desert_rose_cluster/p1",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -138
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/desert_rose_cluster/p2",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -102
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/desert_rose_cluster/p3",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -66
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/desert_rose_cluster/p4",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -30
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/desert_rose_cluster/p5"
+    },
+    "p6": {
+      "parent": "antcolonies:block/desert_rose_cluster/p6",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 6
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/desert_rose_cluster/p7",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 18
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/desert_rose_cluster/p8",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 42
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/desert_rose_cluster/p9",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 54
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/desert_rose_cluster/p10",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 78
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/desert_rose_cluster/p11",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 114
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/desert_rose_cluster/p12",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 138
+        }
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/desert_rose_cluster/p13",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 150
+        }
+      }
+    },
+    "p14": {
+      "parent": "antcolonies:block/desert_rose_cluster/p14",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 174
+        }
+      }
+    }
+  }
+}

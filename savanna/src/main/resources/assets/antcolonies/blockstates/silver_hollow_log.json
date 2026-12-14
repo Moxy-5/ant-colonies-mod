@@ -1,0 +1,229 @@
+{
+  "variants": {
+    "variant=a,segment=0,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_a_0"
+    },
+    "variant=a,segment=0,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_a_0",
+      "y": 90
+    },
+    "variant=a,segment=0,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_a_0",
+      "y": 180
+    },
+    "variant=a,segment=0,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_a_0",
+      "y": 270
+    },
+    "variant=a,segment=1,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_a_1"
+    },
+    "variant=a,segment=1,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_a_1",
+      "y": 90
+    },
+    "variant=a,segment=1,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_a_1",
+      "y": 180
+    },
+    "variant=a,segment=1,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_a_1",
+      "y": 270
+    },
+    "variant=a,segment=2,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_a_2"
+    },
+    "variant=a,segment=2,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_a_2",
+      "y": 90
+    },
+    "variant=a,segment=2,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_a_2",
+      "y": 180
+    },
+    "variant=a,segment=2,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_a_2",
+      "y": 270
+    },
+    "variant=a,segment=3,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_a_3"
+    },
+    "variant=a,segment=3,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_a_3",
+      "y": 90
+    },
+    "variant=a,segment=3,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_a_3",
+      "y": 180
+    },
+    "variant=a,segment=3,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_a_3",
+      "y": 270
+    },
+    "variant=a,segment=4,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_a_4"
+    },
+    "variant=a,segment=4,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_a_4",
+      "y": 90
+    },
+    "variant=a,segment=4,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_a_4",
+      "y": 180
+    },
+    "variant=a,segment=4,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_a_4",
+      "y": 270
+    },
+    "variant=b,segment=0,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_b_0"
+    },
+    "variant=b,segment=0,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_b_0",
+      "y": 90
+    },
+    "variant=b,segment=0,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_b_0",
+      "y": 180
+    },
+    "variant=b,segment=0,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_b_0",
+      "y": 270
+    },
+    "variant=b,segment=1,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_b_1"
+    },
+    "variant=b,segment=1,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_b_1",
+      "y": 90
+    },
+    "variant=b,segment=1,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_b_1",
+      "y": 180
+    },
+    "variant=b,segment=1,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_b_1",
+      "y": 270
+    },
+    "variant=b,segment=2,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_b_2"
+    },
+    "variant=b,segment=2,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_b_2",
+      "y": 90
+    },
+    "variant=b,segment=2,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_b_2",
+      "y": 180
+    },
+    "variant=b,segment=2,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_b_2",
+      "y": 270
+    },
+    "variant=b,segment=3,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_b_3"
+    },
+    "variant=b,segment=3,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_b_3",
+      "y": 90
+    },
+    "variant=b,segment=3,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_b_3",
+      "y": 180
+    },
+    "variant=b,segment=3,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_b_3",
+      "y": 270
+    },
+    "variant=b,segment=4,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_b_4"
+    },
+    "variant=b,segment=4,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_b_4",
+      "y": 90
+    },
+    "variant=b,segment=4,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_b_4",
+      "y": 180
+    },
+    "variant=b,segment=4,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_b_4",
+      "y": 270
+    },
+    "variant=c,segment=0,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_c_0"
+    },
+    "variant=c,segment=0,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_c_0",
+      "y": 90
+    },
+    "variant=c,segment=0,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_c_0",
+      "y": 180
+    },
+    "variant=c,segment=0,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_c_0",
+      "y": 270
+    },
+    "variant=c,segment=1,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_c_1"
+    },
+    "variant=c,segment=1,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_c_1",
+      "y": 90
+    },
+    "variant=c,segment=1,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_c_1",
+      "y": 180
+    },
+    "variant=c,segment=1,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_c_1",
+      "y": 270
+    },
+    "variant=c,segment=2,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_c_2"
+    },
+    "variant=c,segment=2,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_c_2",
+      "y": 90
+    },
+    "variant=c,segment=2,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_c_2",
+      "y": 180
+    },
+    "variant=c,segment=2,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_c_2",
+      "y": 270
+    },
+    "variant=c,segment=3,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_c_3"
+    },
+    "variant=c,segment=3,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_c_3",
+      "y": 90
+    },
+    "variant=c,segment=3,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_c_3",
+      "y": 180
+    },
+    "variant=c,segment=3,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_c_3",
+      "y": 270
+    },
+    "variant=c,segment=4,facing=east": {
+      "model": "antcolonies:block/silver_hollow_log_c_4"
+    },
+    "variant=c,segment=4,facing=south": {
+      "model": "antcolonies:block/silver_hollow_log_c_4",
+      "y": 90
+    },
+    "variant=c,segment=4,facing=west": {
+      "model": "antcolonies:block/silver_hollow_log_c_4",
+      "y": 180
+    },
+    "variant=c,segment=4,facing=north": {
+      "model": "antcolonies:block/silver_hollow_log_c_4",
+      "y": 270
+    }
+  }
+}

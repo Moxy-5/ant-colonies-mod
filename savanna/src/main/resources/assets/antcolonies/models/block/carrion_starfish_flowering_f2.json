@@ -1,0 +1,120 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/carrion_starfish_stem"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p0",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -162
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p1",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -126
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p2",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -90
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p3",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -54
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p4",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -36
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p5",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -18
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p6"
+    },
+    "p7": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p7",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 18
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p8",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 54
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p9",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 90
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p10",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 126
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p11",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 144
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/carrion_starfish_flowering_f2/p12",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 162
+        }
+      }
+    }
+  }
+}
