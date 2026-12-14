@@ -1,0 +1,180 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/flame_lily/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/flame_lily/wall_buds_p0",
+      "textures": {
+        "pl": "antcolonies:block/flame_lily/petal_lower",
+        "pu": "antcolonies:block/flame_lily/petal_upper",
+        "lb": "antcolonies:block/flame_lily/leaf_base",
+        "lt": "antcolonies:block/flame_lily/leaf_tip",
+        "st": "antcolonies:block/flame_lily/stem",
+        "ov": "antcolonies:block/flame_lily/ovary",
+        "fi": "antcolonies:block/flame_lily/filament",
+        "an": "antcolonies:block/flame_lily/anther",
+        "bu": "antcolonies:block/flame_lily/bud",
+        "po": "antcolonies:block/flame_lily/pod",
+        "particle": "antcolonies:block/flame_lily/particle"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/flame_lily/wall_buds_p1",
+      "textures": {
+        "pl": "antcolonies:block/flame_lily/petal_lower",
+        "pu": "antcolonies:block/flame_lily/petal_upper",
+        "lb": "antcolonies:block/flame_lily/leaf_base",
+        "lt": "antcolonies:block/flame_lily/leaf_tip",
+        "st": "antcolonies:block/flame_lily/stem",
+        "ov": "antcolonies:block/flame_lily/ovary",
+        "fi": "antcolonies:block/flame_lily/filament",
+        "an": "antcolonies:block/flame_lily/anther",
+        "bu": "antcolonies:block/flame_lily/bud",
+        "po": "antcolonies:block/flame_lily/pod",
+        "particle": "antcolonies:block/flame_lily/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 12
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/flame_lily/wall_buds_p2",
+      "textures": {
+        "pl": "antcolonies:block/flame_lily/petal_lower",
+        "pu": "antcolonies:block/flame_lily/petal_upper",
+        "lb": "antcolonies:block/flame_lily/leaf_base",
+        "lt": "antcolonies:block/flame_lily/leaf_tip",
+        "st": "antcolonies:block/flame_lily/stem",
+        "ov": "antcolonies:block/flame_lily/ovary",
+        "fi": "antcolonies:block/flame_lily/filament",
+        "an": "antcolonies:block/flame_lily/anther",
+        "bu": "antcolonies:block/flame_lily/bud",
+        "po": "antcolonies:block/flame_lily/pod",
+        "particle": "antcolonies:block/flame_lily/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 18
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/flame_lily/wall_buds_p3",
+      "textures": {
+        "pl": "antcolonies:block/flame_lily/petal_lower",
+        "pu": "antcolonies:block/flame_lily/petal_upper",
+        "lb": "antcolonies:block/flame_lily/leaf_base",
+        "lt": "antcolonies:block/flame_lily/leaf_tip",
+        "st": "antcolonies:block/flame_lily/stem",
+        "ov": "antcolonies:block/flame_lily/ovary",
+        "fi": "antcolonies:block/flame_lily/filament",
+        "an": "antcolonies:block/flame_lily/anther",
+        "bu": "antcolonies:block/flame_lily/bud",
+        "po": "antcolonies:block/flame_lily/pod",
+        "particle": "antcolonies:block/flame_lily/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 42
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/flame_lily/wall_buds_p4",
+      "textures": {
+        "pl": "antcolonies:block/flame_lily/petal_lower",
+        "pu": "antcolonies:block/flame_lily/petal_upper",
+        "lb": "antcolonies:block/flame_lily/leaf_base",
+        "lt": "antcolonies:block/flame_lily/leaf_tip",
+        "st": "antcolonies:block/flame_lily/stem",
+        "ov": "antcolonies:block/flame_lily/ovary",
+        "fi": "antcolonies:block/flame_lily/filament",
+        "an": "antcolonies:block/flame_lily/anther",
+        "bu": "antcolonies:block/flame_lily/bud",
+        "po": "antcolonies:block/flame_lily/pod",
+        "particle": "antcolonies:block/flame_lily/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 300
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/flame_lily/wall_buds_p5",
+      "textures": {
+        "pl": "antcolonies:block/flame_lily/petal_lower",
+        "pu": "antcolonies:block/flame_lily/petal_upper",
+        "lb": "antcolonies:block/flame_lily/leaf_base",
+        "lt": "antcolonies:block/flame_lily/leaf_tip",
+        "st": "antcolonies:block/flame_lily/stem",
+        "ov": "antcolonies:block/flame_lily/ovary",
+        "fi": "antcolonies:block/flame_lily/filament",
+        "an": "antcolonies:block/flame_lily/anther",
+        "bu": "antcolonies:block/flame_lily/bud",
+        "po": "antcolonies:block/flame_lily/pod",
+        "particle": "antcolonies:block/flame_lily/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 318
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/flame_lily/wall_buds_p6",
+      "textures": {
+        "pl": "antcolonies:block/flame_lily/petal_lower",
+        "pu": "antcolonies:block/flame_lily/petal_upper",
+        "lb": "antcolonies:block/flame_lily/leaf_base",
+        "lt": "antcolonies:block/flame_lily/leaf_tip",
+        "st": "antcolonies:block/flame_lily/stem",
+        "ov": "antcolonies:block/flame_lily/ovary",
+        "fi": "antcolonies:block/flame_lily/filament",
+        "an": "antcolonies:block/flame_lily/anther",
+        "bu": "antcolonies:block/flame_lily/bud",
+        "po": "antcolonies:block/flame_lily/pod",
+        "particle": "antcolonies:block/flame_lily/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 324
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/flame_lily/wall_buds_p7",
+      "textures": {
+        "pl": "antcolonies:block/flame_lily/petal_lower",
+        "pu": "antcolonies:block/flame_lily/petal_upper",
+        "lb": "antcolonies:block/flame_lily/leaf_base",
+        "lt": "antcolonies:block/flame_lily/leaf_tip",
+        "st": "antcolonies:block/flame_lily/stem",
+        "ov": "antcolonies:block/flame_lily/ovary",
+        "fi": "antcolonies:block/flame_lily/filament",
+        "an": "antcolonies:block/flame_lily/anther",
+        "bu": "antcolonies:block/flame_lily/bud",
+        "po": "antcolonies:block/flame_lily/pod",
+        "particle": "antcolonies:block/flame_lily/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 342
+        }
+      }
+    }
+  }
+}

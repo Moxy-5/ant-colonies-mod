@@ -472,7 +472,7 @@ public class RaisinBushTests {
         RaisinBushBlock.plant(level, root, bush(0, Direction.NORTH, RaisinStage.RIPE, RaisinStage.FULL));
         RaisinBushBlock.plant(level, other, bush(2, Direction.EAST, RaisinStage.LEAFY, 0));
         BlockPos guard = root.offset(1, 0, 0);
-        helper.assertTrue(RaisinBushGuardBlock.leafyAt(level, guard, level.getBlockState(guard)), "a living bush's foot is no cover");
+        helper.assertTrue(com.antcolonies.savanna.block.bush.BushHides.leafyAt(level, guard, level.getBlockState(guard)), "a living bush's foot is no cover");
         BlockPos fire = root.offset(2, 0, 0);
         level.setBlock(fire, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
         BlockState burned = level.getBlockState(root);
@@ -480,7 +480,7 @@ public class RaisinBushTests {
                 "a fire beside the bush left it " + burned);
         helper.assertTrue(whole(level, root) == null, "the burned bush: " + whole(level, root));
         helper.assertTrue(level.getBlockState(other).getValue(RaisinBushBlock.STAGE) == RaisinStage.LEAFY, "the fire burned a bush 7 blocks off");
-        helper.assertTrue(!RaisinBushGuardBlock.leafyAt(level, guard, level.getBlockState(guard)), "a burned bush's foot is still cover");
+        helper.assertTrue(!com.antcolonies.savanna.block.bush.BushHides.leafyAt(level, guard, level.getBlockState(guard)), "a burned bush's foot is still cover");
         level.setBlock(fire, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(fire, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
         helper.assertTrue(level.getBlockState(root) == burned && whole(level, root) == null, "a second fire changed the burned bush");

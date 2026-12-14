@@ -107,8 +107,8 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
         return MORE_ON_FLATS * DryGround.smooth(into / DryGround.FADE);
     }
 
-    /** Whether something is dug in this chunk after the boulders: a spider's burrow, a warthog family's, a wallow. */
-    private static boolean dug(WorldGenLevel level, int cx, int cz) {
+    /** Whether something is dug in this chunk after the boulders and the bushes: a spider's burrow, a warthog family's, a wallow. */
+    static boolean dug(WorldGenLevel level, int cx, int cz) {
         var source = level.getLevel().getChunkSource();
         var biomes = source.getGenerator().getBiomeSource();
         var sampler = source.randomState().sampler();

@@ -31,7 +31,8 @@ import net.minecraft.core.Direction;
 
 /**
  * Neon's two woodland plant packs ({@code docs/handoff/woodland_flowers.md}, {@code docs/handoff/woodland_plants.md};
- * {@code docs/plans/woodland-color.md}, step 1) as the game reads them: every block state names a model of its form and
+ * {@code docs/plans/woodland-color.md}, step 1) and the red thornveld's three ({@code docs/plans/red-thornveld.md}, step 3;
+ * the thorn bushes' parts are .obj models, {@code tools/thorn_bushes.js}) as the game reads them: every block state names a model of its form and
  * stage, turned by its facing as the data is ({@link RaisinBushShape#quarters}); every model, part and sheet is there and
  * every element is one Minecraft takes; every form's outlines lie in the blocks its guards hold (so nothing put beside it
  * cuts into it), its perches by its outline; every item has its model and picture. The game tests never load models.
@@ -72,13 +73,19 @@ class WoodlandPlantModelsTest {
                     false, List.of("young", "sprout")),
             new Plant("popcorn_cassia", 3, List.of("leafy", "buds", "flowering", "pods", "burned"), Set.of("flowering"), false,
                     List.of("young", "sprout")),
+            new Plant("black_thorn", 3, List.of("leafy", "flowering", "burned"), Set.of("flowering"), false, List.of("young", "sprout")),
+            new Plant("sickle_bush", 3, List.of("leafy", "flowering", "pods", "burned"), Set.of("flowering"), false,
+                    List.of("young", "sprout")),
+            new Plant("flame_lily", 5, List.of("leafy", "buds", "flowering", "pods"), Set.of("flowering"), true,
+                    List.of("young", "sprout")),
             new Plant("blue_nile_lotus", 3, List.of("pad", "bud", "open"), Set.of("open"), false, List.of(), true),
             new Plant("horned_melon", 3, List.of("sprout", "vine", "flowering", "unripe", "ripe"), Set.of("flowering"), false,
                     List.of(), true));
 
     static final List<String> ITEMS = List.of("sodom_apple", "sodom_apple_seeds", "lions_ear_seeds", "sun_daisy_seeds",
             "african_lily_rhizome", "natal_plum", "natal_plum_seeds", "kei_apple", "kei_apple_seeds", "horned_melon",
-            "horned_melon_slice", "horned_melon_seeds", "woodland_bush_seeds", "popcorn_cassia_seeds", "blue_nile_lotus_rhizome");
+            "horned_melon_slice", "horned_melon_seeds", "woodland_bush_seeds", "popcorn_cassia_seeds", "blue_nile_lotus_rhizome",
+            "black_thorn_seeds", "sickle_bush_seeds", "flame_lily_tuber");
 
     private static JsonObject json(String path) throws Exception {
         try (InputStream in = WoodlandPlantModelsTest.class.getResourceAsStream(path)) {
@@ -178,6 +185,11 @@ class WoodlandPlantModelsTest {
                         JsonObject r = tr.getAsJsonObject("rotation");
                         assertTrue(r.has("y") && r.size() == 1, name + " " + c.getKey() + " turns about the upright only");
                     }
+                    if (child.has("loader")) {
+                        assertEquals("neoforge:obj", child.get("loader").getAsString(), name + " " + c.getKey());
+                        checkObj(name, child);
+                        continue;
+                    }
                     String parent = child.get("parent").getAsString();
                     if (parts.add(parent)) {
                         JsonObject part = json(ASSETS + "models/block/" + parent.substring("antcolonies:block/".length()) + ".json");
@@ -193,6 +205,61 @@ class WoodlandPlantModelsTest {
             json(ASSETS + "models/item/" + item + ".json");
             png(ASSETS + "textures/item/" + item + ".png");
         }
+    }
+
+    private static List<String> lines(String path) throws Exception {
+        try (InputStream in = WoodlandPlantModelsTest.class.getResourceAsStream(path)) {
+            assertNotNull(in, "no file " + path);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+        }
+    }
+
+    /** An .obj part: its .mtl there, every material's picture bound in the part, its points and picture corners ones it has, in reach. */
+    private static void checkObj(String name, JsonObject child) throws Exception {
+        String file = child.get("model").getAsString(), path = ASSETS + file.substring("antcolonies:".length());
+        Map<String, String> pictures = new HashMap<>();
+        String material = null;
+        int points = 0, corners = 0, faces = 0;
+        for (String line : lines(path)) {
+            String[] w = line.trim().split("\\s+");
+            switch (w[0]) {
+                case "mtllib" -> {
+                    for (String m : lines(path.substring(0, path.lastIndexOf('/') + 1) + w[1])) {
+                        String[] k = m.trim().split("\\s+");
+                        if (k[0].equals("newmtl")) {
+                            material = k[1];
+                        } else if (k[0].equals("map_Kd")) {
+                            pictures.put(material, k[1]);
+                        }
+                    }
+                }
+                case "v" -> {
+                    points++;
+                    for (int i = 1; i <= 3; i++) {
+                        double d = Double.parseDouble(w[i]);
+                        assertTrue(d > -1.6 && d < 2.6, file + ": a point at " + d + " (its guards hold a block and a half round it)");
+                    }
+                }
+                case "vt" -> corners++;
+                case "usemtl" -> {
+                    String picture = pictures.get(w[1]);
+                    assertTrue(picture != null && picture.startsWith("#") && child.getAsJsonObject("textures").has(picture.substring(1)),
+                            name + ": " + file + "'s material " + w[1] + " shows " + picture + ", which the model does not bind");
+                }
+                case "f" -> {
+                    faces++;
+                    assertTrue(w.length == 4 || w.length == 5, file + ": a face of " + (w.length - 1) + " corners");
+                    for (int i = 1; i < w.length; i++) {
+                        String[] at = w[i].split("/");
+                        assertTrue(Integer.parseInt(at[0]) >= 1 && Integer.parseInt(at[0]) <= points && Integer.parseInt(at[1]) >= 1
+                                && Integer.parseInt(at[1]) <= corners, file + ": a face's corner " + w[i] + " it does not have");
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        assertTrue(faces > 0 && faces <= 400, name + ": " + file + " has " + faces + " faces (the raisin bush has 568 to 617)");
     }
 
     private static void checkElement(String part, JsonObject el) {

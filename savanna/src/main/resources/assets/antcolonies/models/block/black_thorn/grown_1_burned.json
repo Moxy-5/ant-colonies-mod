@@ -1,0 +1,22 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/black_thorn/bark"
+  },
+  "children": {
+    "wood": {
+      "loader": "neoforge:obj",
+      "render_type": "minecraft:cutout",
+      "model": "antcolonies:models/block/black_thorn/grown_1_burned.obj",
+      "automatic_culling": false,
+      "shade_quads": true,
+      "visibility": {},
+      "textures": {
+        "particle": "antcolonies:block/black_thorn/bark",
+        "charred": "antcolonies:block/black_thorn/charred"
+      }
+    }
+  }
+}

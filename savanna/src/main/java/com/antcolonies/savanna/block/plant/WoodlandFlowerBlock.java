@@ -33,15 +33,18 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * A grown woodland flower ({@code docs/plans/woodland-color.md}, step 2; Neon's {@code docs/handoff/woodland_flowers.md}):
- * the sodom apple, lion's ear, sun daisy and African lily, one class, each its row of {@link WoodlandPlant}. Built on the
- * lilies' base ({@link GrownLilyBlock}): five forms (one leaning away from a wall, {@code LilyRoom}), its guards where its
+ * the sodom apple, lion's ear, sun daisy and African lily, and the red thornveld's flame lily, one class, each its row of {@link WoodlandPlant}. Built on the
+ * lilies' base ({@link GrownLilyBlock}): five forms (one leaning away from a wall, the flame lily's one climbing a bush,
+ * {@code LilyRoom}), its guards where its
  * model reaches, walked through, swaying when brushed ({@code client/LilySway}, the river lily's soft
  * feel or the impala lily's stiff one).
  * <ul>
  * <li><b>Its round:</b> Minecraft's random ticks move it on, each stage its row's days; a leafy one does not flower in
  * the dry season (the shared {@link Seasons}, today always the rains).</li>
  * <li><b>Nectar</b> ({@link #NECTAR}, for the bees later): full as its flowers open and again each morning while they
- * are open (the river lily's rule), none once they close. Nothing takes it yet.</li>
+ * are open (the river lily's rule), none once they close. The hawk moth sips the flame lily's ({@link WoodlandPlant#feedsMoths}).</li>
+ * <li><b>Dying back:</b> a flame lily in the dry season goes back to its sprout, its tuber waiting for the rains
+ * ({@link WoodlandPlant#diesBack}).</li>
  * <li><b>Fruit:</b> a sodom apple in fruit gives its apples when used (poisonous; it is leafy after).</li>
  * <li><b>Broken,</b> it gives its seed (three when it is in seed or pods) and its fruit.</li>
  * <li><b>Fire</b> burns it to a sprout of its form, as the river lily ({@link WoodlandPlants#fireBeside}).</li>
@@ -147,6 +150,9 @@ public class WoodlandFlowerBlock extends GrownLilyBlock implements Blooming {
             level.setBlock(pos, state, Block.UPDATE_CLIENTS);
         }
         if (stage.equals(plant.first()) && Seasons.now(level, pos) == Seasons.Season.DRY) {
+            if (plant.diesBack()) {
+                WoodlandPlants.backToSprout(level, pos, state, smallBlock());
+            }
             return;                                     // no flowers in the dry season
         }
         if (random.nextFloat() * plant.daysOf(stage) * TICKS_A_DAY < 1F) {
@@ -192,6 +198,22 @@ public class WoodlandFlowerBlock extends GrownLilyBlock implements Blooming {
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(seedItem());
+    }
+
+    @Override
+    public boolean feedsMoths() {
+        return plant.feedsMoths();
+    }
+
+    /** Open, and not sipped dry since this morning. */
+    @Override
+    public boolean nightNectar(BlockState state) {
+        return feedsMoths() && blooms(state) > 0 && state.getValue(NECTAR) > 0;
+    }
+
+    @Override
+    public BlockState sipped(BlockState state) {
+        return state.setValue(NECTAR, state.getValue(NECTAR) - 1);
     }
 
     /** Its flower points for the honey bees' food (the bees' plan, stage 2). */

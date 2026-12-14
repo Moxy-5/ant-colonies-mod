@@ -6,6 +6,8 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.antcolonies.savanna.block.bush.BushHides;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -26,6 +28,10 @@ import net.minecraft.world.level.LevelReader;
  * none with room, it keeps its own form if that has room, else leans the first way and waits (a young one grows only with
  * room). It is asked when a lily is planted, each time a young one grows and when the command puts one down without a
  * form or turn, so a wall built beside a young lily turns it as it grows; a grown lily stays as it is.
+ *
+ * <p>A climber (the flame lily, {@link LilyShape#climber}; {@code docs/plans/red-thornveld.md}, step 3) first looks for a
+ * living bush beside it, any of ours ({@link BushHides#leafyAt}), and takes its climbing form turned into it; with no bush
+ * beside it, it never has that form.
  */
 public final class LilyRoom {
     /** A lily's form and turn. */
@@ -60,6 +66,31 @@ public final class LilyRoom {
         return -1;
     }
 
+    /** Its species' climbing form ({@link LilyShape#climber}), or -1 if it has none. */
+    public static int climbingForm(String species) {
+        for (int form = 0; form < LilyShape.FORMS; form++) {
+            if (LilyShape.of(species, "grown", form).climber()) {
+                return form;
+            }
+        }
+        return -1;
+    }
+
+    /** A climber's choice at pos: into the first living bush beside it where it has room; null with no such bush. */
+    private static @Nullable Choice climbing(LevelReader level, BlockPos pos, GrownLilyBlock grown, int climber) {
+        double toward = LilyShape.of(grown.species(), "grown", climber).climbsToward();
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos p = pos.relative(d);
+            if (BushHides.leafyAt(level, p, level.getBlockState(p))) {
+                Choice c = new Choice(climber, facingFor(toward, degrees(d)));
+                if (fits(level, pos, grown, c)) {
+                    return c;
+                }
+            }
+        }
+        return null;
+    }
+
     /**
      * The turn that brings a one-sided shape's lean ({@link LilyShape#leaning}, degrees round from +x toward +z) nearest
      * the way {@code toDegrees} (the same measure): each turn a quarter clockwise from above, north unturned.
@@ -80,6 +111,16 @@ public final class LilyRoom {
 
     /** The lily of {@code grown}'s species to stand at pos, given the form and turn it would have away from walls. */
     public static Choice choose(LevelReader level, BlockPos pos, GrownLilyBlock grown, int form, Direction facing, RandomSource random) {
+        int climber = climbingForm(grown.species());
+        if (climber >= 0) {
+            Choice c = climbing(level, pos, grown, climber);
+            if (c != null) {
+                return c;
+            }
+            if (form == climber) {
+                form = 0;                                    // (its bush gone, or never there)
+            }
+        }
         List<Direction> walls = walls(level, pos);
         int leaning = leaningForm(grown.species());
         if (walls.isEmpty() || leaning < 0) {

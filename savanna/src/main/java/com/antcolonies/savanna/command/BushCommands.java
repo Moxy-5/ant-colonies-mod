@@ -50,7 +50,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * the same way ({@code docs/plans/lilies-and-moth.md}, step 2), and {@code bush <woodland plant> <stage> [form] [facing]}
  * for Neon's woodland flowers and bushes ({@code docs/plans/woodland-color.md}, step 2: {@code sodom_apple},
  * {@code lions_ear}, {@code sun_daisy}, {@code african_lily}, {@code woodland_bush}, {@code natal_plum},
- * {@code kei_apple}, {@code popcorn_cassia}; stages {@code sprout}, {@code young} and the plant's own), and the two odd
+ * {@code kei_apple}, {@code popcorn_cassia}, and the red thornveld's {@code black_thorn}, {@code sickle_bush},
+ * {@code flame_lily}; stages {@code sprout}, {@code young} and the plant's own), and the two odd
  * ones (step 4): {@code bush blue_nile_lotus <pad|bud|open>} on still water, {@code bush horned_melon
  * <sprout|vine|flowering|unripe|ripe>}, form 1 to 3.
  * {@code /antcolonies bush raisin <stage> [shape] [facing]}: a raisin bush put down where the command is run (its root

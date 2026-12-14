@@ -1,0 +1,102 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "pl": "antcolonies:block/flame_lily/petal_lower",
+    "pu": "antcolonies:block/flame_lily/petal_upper",
+    "lb": "antcolonies:block/flame_lily/leaf_base",
+    "lt": "antcolonies:block/flame_lily/leaf_tip",
+    "st": "antcolonies:block/flame_lily/stem",
+    "ov": "antcolonies:block/flame_lily/ovary",
+    "fi": "antcolonies:block/flame_lily/filament",
+    "an": "antcolonies:block/flame_lily/anther",
+    "bu": "antcolonies:block/flame_lily/bud",
+    "po": "antcolonies:block/flame_lily/pod",
+    "particle": "antcolonies:block/flame_lily/particle"
+  },
+  "elements": [
+    {
+      "from": [
+        5.427,
+        5.4,
+        6.22
+      ],
+      "to": [
+        7.987,
+        9.4,
+        6.22
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#lb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#lb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          6.707,
+          5.4,
+          6.22
+        ],
+        "axis": "x",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        5.507,
+        8.108,
+        8.928
+      ],
+      "to": [
+        7.907,
+        8.108,
+        13.248
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#lt",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        },
+        "down": {
+          "texture": "#lt",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          6.707,
+          8.108,
+          8.928
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    }
+  ]
+}

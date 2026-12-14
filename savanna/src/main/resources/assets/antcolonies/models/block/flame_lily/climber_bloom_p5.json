@@ -1,0 +1,165 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "pl": "antcolonies:block/flame_lily/petal_lower",
+    "pu": "antcolonies:block/flame_lily/petal_upper",
+    "lb": "antcolonies:block/flame_lily/leaf_base",
+    "lt": "antcolonies:block/flame_lily/leaf_tip",
+    "st": "antcolonies:block/flame_lily/stem",
+    "ov": "antcolonies:block/flame_lily/ovary",
+    "fi": "antcolonies:block/flame_lily/filament",
+    "an": "antcolonies:block/flame_lily/anther",
+    "bu": "antcolonies:block/flame_lily/bud",
+    "po": "antcolonies:block/flame_lily/pod",
+    "particle": "antcolonies:block/flame_lily/particle"
+  },
+  "elements": [
+    {
+      "from": [
+        12.61,
+        15.179,
+        15.714
+      ],
+      "to": [
+        12.941,
+        15.51,
+        18.796
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fi",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#fi",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#fi",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#fi",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#fi",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#fi",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          12.776,
+          15.345,
+          15.714
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        12.132,
+        13.891,
+        18.304
+      ],
+      "to": [
+        13.42,
+        14.406,
+        18.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#an",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#an",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#an",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#an",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#an",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#an",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false
+    }
+  ]
+}

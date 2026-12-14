@@ -1,0 +1,73 @@
+# The red thornveld's thorn bushes (docs/plans/red-thornveld.md, "Step 3, as built") in the real game: one of each look in a row, a
+# thicket with its flame lily, the land with its thickets from above and at a player's eye. Waits for the user's word to film.
+# The bushes are put first on the flat world, then the red land is laid round them by new land's own rules (/antcolonies land
+# thornveld 6, middle x 5400 z 70): its own thickets keep 3 blocks off those already there.
+# The row's roots, all at z 40, 8 apart: black thorn leafy x 5376 (the fan), flowering x 5384 (the fork), flowering x 5392 (the half dead
+# one), burned x 5400; sickle bush leafy x 5408, flowering x 5416, with pods x 5424. No bush is wider than 1.6 blocks from its root or
+# over 3 high. The thicket: its first bush x 5400 z 92, the others within 7 blocks of it, so nothing of it nearer than z 84.
+# The cameras, all clear: the row from 24 blocks north (z 16), 6 up; each bush from 5 north of its root, 1 up (3 short of any leaf); the
+# thicket from z 77 at a player's eye (7 short of it); the land from 34 up. The land's own thickets stand where its rule says, so the
+# ground before every camera near the ground is cleared right up to what it films (the fills below).
+#   ./gradlew runFilm -PfilmScene=tools/film/thorn_thickets_look.film   pictures in run-film/screenshots/thorn_*/
+scene thorn_lay
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 70
+camera 5400 -36 70 0 30
+wait 200
+cmd execute positioned 5376 -60 40 run antcolonies bush black_thorn leafy 1 north
+cmd execute positioned 5384 -60 40 run antcolonies bush black_thorn flowering 2 north
+cmd execute positioned 5392 -60 40 run antcolonies bush black_thorn flowering 3 north
+cmd execute positioned 5400 -60 40 run antcolonies bush black_thorn burned 1 north
+cmd execute positioned 5408 -60 40 run antcolonies bush sickle_bush leafy 1 north
+cmd execute positioned 5416 -60 40 run antcolonies bush sickle_bush flowering 2 north
+cmd execute positioned 5424 -60 40 run antcolonies bush sickle_bush pods 3 north
+cmd execute positioned 5400 -60 83 rotated 0 0 run antcolonies land thicket 3
+wait 100
+cmd execute positioned 5400 -60 70 run antcolonies land thornveld 6
+wait 300
+cmd fill 5372 -60 14 5428 -57 37 minecraft:air
+cmd fill 5394 -60 74 5406 -57 83 minecraft:air
+cmd fill 5358 -60 98 5366 -57 106 minecraft:air
+wait 200
+scene thorn_thickets_look
+camera 5400 -54 16 0 10
+wait 300
+shot the_row
+camera 5376.5 -58.9 35 0 -4
+wait 200
+shot black_thorn_leafy
+camera 5384.5 -58.9 35 0 -6
+wait 200
+shot black_thorn_flowering
+camera 5392.5 -58.9 35 0 -4
+wait 200
+shot black_thorn_half_dead
+camera 5400.5 -58.9 35 0 -2
+wait 200
+shot black_thorn_burned
+camera 5408.5 -58.9 35 0 -8
+wait 200
+shot sickle_bush_leafy
+camera 5416.5 -58.9 35 0 -8
+wait 200
+shot sickle_bush_flowering
+camera 5424.5 -58.9 35 0 -8
+wait 200
+shot sickle_bush_pods
+camera 5400.5 -58.4 77 0 0
+wait 300
+shot thicket_from_a_players_eye
+camera 5400.5 -52 76 0 24
+wait 200
+shot thicket_from_above
+camera 5400.5 -26 20 0 35
+wait 400
+shot the_land_from_above
+camera 5362.5 -58.4 102 -90 0
+wait 300
+shot the_land_at_a_players_eye

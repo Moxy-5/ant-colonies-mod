@@ -74,6 +74,21 @@ class RedThornveldTest {
                 }
             }
         }
+        for (int x0 = 0; x0 < w; x0 += 16) {
+            for (int z0 = 0; z0 < h; z0 += 16) {
+                for (ThornThickets.Plant p : ThornThickets.in(SEED, x0, z0, (x, z) -> x - 40)) {    // (its thickets: olive black thorns, greener sickle bushes, a red dot the flame lily)
+                    boolean lily = p.kind() == ThornThickets.Kind.FLAME_LILY;
+                    for (int px = lily ? 0 : -big; px < (lily ? big : 2 * big); px++) {
+                        for (int pz = lily ? 0 : -big; pz < (lily ? big : 2 * big); pz++) {
+                            int x = p.x() * big + px, z = p.z() * big + pz;
+                            if (z < h * big) {
+                                map.setRGB(x, z, lily ? 0xFF2010 : p.kind() == ThornThickets.Kind.SICKLE_BUSH ? 0x6F9A4A : 0x4C5A34);
+                            }
+                        }
+                    }
+                }
+            }
+        }
         Path out = root().resolve("references/drylands");
         Files.createDirectories(out);
         ImageIO.write(map, "png", out.resolve("thornveld_map.png").toFile());
@@ -88,6 +103,38 @@ class RedThornveldTest {
     void aPieceOfItWrittenOutToLookAt() throws Exception {
         StringBuilder blocks = new StringBuilder("{\"blocks\":[");
         java.util.Random dice = new java.util.Random(5);
+        java.util.Set<Integer> under = new java.util.HashSet<>();           // the columns its thickets stand over
+        java.util.List<ThornThickets.Plant> thorns = new java.util.ArrayList<>();
+        for (int x0 = 16; x0 < 160; x0 += 16) {
+            for (int z0 = 48; z0 < 192; z0 += 16) {
+                for (ThornThickets.Plant p : ThornThickets.in(SEED, x0, z0, (x, z) -> x - 40)) {
+                    int x = p.x() - 30, z = p.z() - 60;
+                    if (x > 0 && z > 0 && x < 119 && z < 119) {
+                        thorns.add(p);
+                        for (int i = 0; i < 9; i++) {
+                            if (p.kind() != ThornThickets.Kind.FLAME_LILY || i == 4) {
+                                under.add((x - 1 + i % 3) * 120 + z - 1 + i / 3);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (ThornThickets.Plant p : thorns) {
+            String model = switch (p.kind()) {
+                case BLACK_THORN -> "black_thorn/grown_" + dice.nextInt(3) + (dice.nextInt(3) == 0 ? "_flowering" : "_leafy");
+                case SICKLE_BUSH -> "sickle_bush/grown_" + dice.nextInt(3) + new String[] {"_leafy", "_flowering", "_pods"}[dice.nextInt(3)];
+                case FLAME_LILY -> "flame_lily/grown_4_flowering";
+            };
+            int turn = 90 * dice.nextInt(4);
+            for (ThornThickets.Plant b : p.kind() == ThornThickets.Kind.FLAME_LILY ? thorns : java.util.List.<ThornThickets.Plant>of()) {
+                int dx = b.x() - p.x(), dz = b.z() - p.z();
+                if (b.kind() != ThornThickets.Kind.FLAME_LILY && Math.max(Math.abs(dx), Math.abs(dz)) == 2 && Math.abs(dx) + Math.abs(dz) <= 3) {
+                    turn = Math.abs(dx) == 2 ? dx > 0 ? 90 : 270 : dz > 0 ? 180 : 0;    // (the climber leans north unturned)
+                }
+            }
+            put(blocks, p.x() - 30, 1, p.z() - 60, model, turn);
+        }
         for (int x = 0; x < 120; x++) {
             for (int z = 0; z < 120; z++) {
                 double into = x - 10;
@@ -102,6 +149,9 @@ class RedThornveldTest {
                     case TRACKS -> "red_dust_tracks";
                     default -> "red_earth";
                 }, 0);
+                if (under.contains(x * 120 + z)) {
+                    continue;
+                }
                 if (pile > 0) {
                     put(blocks, x, 1, z, "red_dust_drift_height_" + 2 * pile, 0);
                     continue;

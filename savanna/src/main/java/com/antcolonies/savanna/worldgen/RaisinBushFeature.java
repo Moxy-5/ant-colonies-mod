@@ -74,7 +74,7 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
     /** A chunk a big tree's crown edge crosses has a group of 1 or 2 bushes there this often. */
     static final float TREE_CHANCE = 0.5F;
     /** No bush root this near a tree's foot (blocks): its trunk and root steps keep their room as it grows. */
-    static final int TREE_FOOT_CLEAR = 5;
+    public static final int TREE_FOOT_CLEAR = 5;
     /** Of new land's bushes, young and sprouts. */
     static final float YOUNG = 0.15F, SPROUT = 0.07F;
     /** Spots tried for a group at most (spots kept off by the group's own rules are not tries). */
@@ -325,6 +325,7 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
             Block block = kind < SPROUT ? RaisinBushBlocks.RAISIN_BUSH_SPROUT.get() : RaisinBushBlocks.RAISIN_BUSH_YOUNG.get();
             level.setBlock(feet, block.defaultBlockState().setValue(RaisinBushYoungBlock.SHAPE, shape)
                     .setValue(RaisinBushYoungBlock.FACING, facing), Block.UPDATE_CLIENTS);
+            WoodlandPlantFeature.clearHalves(level, feet);
             (kind < SPROUT ? SPROUTS : YOUNG_ONES).incrementAndGet();
             return;
         }
@@ -333,6 +334,7 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
                 .setValue(RaisinBushBlock.SHAPE, shape).setValue(RaisinBushBlock.FACING, facing)
                 .setValue(RaisinBushBlock.STAGE, stage).setValue(RaisinBushBlock.BITES, stage.fruiting() ? RaisinStage.FULL : 0),
                 Block.UPDATE_CLIENTS);
+        WoodlandPlantFeature.clearHalves(level, feet);
         GROWN.incrementAndGet();
     }
 

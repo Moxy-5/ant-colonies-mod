@@ -158,14 +158,19 @@ public class RiverLilyBlock extends GrownLilyBlock implements com.antcolonies.sa
         return state.setValue(STAGE, next).setValue(NECTAR, nectar);
     }
 
-    /** A sip of nectar taken from the plant whose root block is at pos (a moth at one of its flowers): whether there was one. */
-    public static boolean sip(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof RiverLilyBlock) || !state.getValue(STAGE).open() || state.getValue(NECTAR) == 0) {
-            return false;
-        }
-        level.setBlock(pos, state.setValue(NECTAR, state.getValue(NECTAR) - 1), Block.UPDATE_CLIENTS);
+    @Override
+    public boolean feedsMoths() {
         return true;
+    }
+
+    @Override
+    public boolean nightNectar(BlockState state) {
+        return state.getValue(STAGE).open() && state.getValue(NECTAR) > 0;
+    }
+
+    @Override
+    public BlockState sipped(BlockState state) {
+        return state.setValue(NECTAR, state.getValue(NECTAR) - 1);
     }
 
     // ---- leaning over the water ----

@@ -311,9 +311,9 @@ public class LilyTests {
         // three sips, then none; at noon it stays dry, the next morning it is full again
         level.setBlock(root, river(0, Direction.NORTH, RiverLilyStage.FULL), Block.UPDATE_CLIENTS);
         for (int i = 0; i < RiverLilyBlock.FULL; i++) {
-            helper.assertTrue(RiverLilyBlock.sip(level, root), "sip " + (i + 1) + " of " + RiverLilyBlock.FULL + " not there");
+            helper.assertTrue(com.antcolonies.savanna.block.plant.Blooming.sip(level, root), "sip " + (i + 1) + " of " + RiverLilyBlock.FULL + " not there");
         }
-        helper.assertTrue(!RiverLilyBlock.sip(level, root), "a fourth sip from a plant holding three");
+        helper.assertTrue(!com.antcolonies.savanna.block.plant.Blooming.sip(level, root), "a fourth sip from a plant holding three");
         for (int i = 0; i < 40; i++) {
             level.getBlockState(root).randomTick(level, root, random);
         }
@@ -326,7 +326,7 @@ public class LilyTests {
         helper.assertTrue(morning.getValue(RiverLilyBlock.STAGE).open() && morning.getValue(RiverLilyBlock.NECTAR) == RiverLilyBlock.FULL,
                 "in the morning it is " + morning);
         level.setBlock(root, river(0, Direction.NORTH, RiverLilyStage.BUDS), Block.UPDATE_CLIENTS);
-        helper.assertTrue(!RiverLilyBlock.sip(level, root), "a sip from a lily in bud");
+        helper.assertTrue(!com.antcolonies.savanna.block.plant.Blooming.sip(level, root), "a sip from a lily in bud");
         // the dry season: no flowers on a leafy one, no growing for a young one
         BlockPos young = helper.absolutePos(new BlockPos(2, FEET, 2));
         level.setBlock(young, LilyBlocks.RIVER_LILY_YOUNG.get().defaultBlockState(), Block.UPDATE_ALL);

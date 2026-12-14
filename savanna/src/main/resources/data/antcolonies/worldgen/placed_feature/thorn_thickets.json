@@ -1,0 +1,5 @@
+{
+  "_note": "The red thornveld's thickets (docs/plans/red-thornveld.md, step 3): once per chunk; worldgen/ThornThickets says where they stand, worldgen/ThornThicketFeature puts them.",
+  "feature": "antcolonies:thorn_thickets",
+  "placement": []
+}

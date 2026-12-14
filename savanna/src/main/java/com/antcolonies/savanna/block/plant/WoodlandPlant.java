@@ -25,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * One of Neon's woodland plants ({@code docs/handoff/woodland_flowers.md}, {@code docs/handoff/woodland_plants.md};
- * {@code docs/plans/woodland-color.md}, step 2): a row of the table {@link #ALL}, which is everything that tells one
+ * {@code docs/plans/woodland-color.md}, step 2), or of the red thornveld's ({@code docs/plans/red-thornveld.md}, step 3:
+ * the black thorn, the sickle bush and the flame lily): a row of the table {@link #ALL}, which is everything that tells one
  * plant from another. The flowers are {@link WoodlandFlowerBlock}s (five forms, nectar in their open flowers, the
  * lilies' sway and wall-leaning forms), the bushes {@link WoodlandBushBlock}s (three forms, walls to routes, burned by a
  * fire and sprouting again). Plants are fun first, inspired by real life: the days are my picks, rounds of about 10 to
@@ -43,10 +44,11 @@ import net.minecraft.world.phys.Vec3;
  * @param smallDays how long its sprout grows before it is young; {@code youngDays} before it is grown
  * @param soft     the river lily's soft sway (else the impala lily's stiff one; bushes do not sway)
  * @param petal    its petals' colour (the dust a brush shakes from an open flower)
+ * @param drag     how fast a body walks on inside a bush, of its speed outside (the black thorn's hooks hold it back more)
  */
 public record WoodlandPlant(String id, boolean bush, StageProperty stage, Map<String, Float> days, Set<String> open,
         Map<String, Integer> fruit, Set<String> seedy, @Nullable Supplier<? extends Item> fruitItem, Supplier<? extends Item> seed,
-        float smallDays, float youngDays, boolean soft, int petal) {
+        float smallDays, float youngDays, boolean soft, int petal, double drag) {
 
     /** A bush's stage after a fire: its top dead, its root crown alive. */
     public static final String BURNED = "burned";
@@ -75,9 +77,22 @@ public record WoodlandPlant(String id, boolean bush, StageProperty stage, Map<St
             stages("leafy", 4F, "buds", 1F, "flowering", 3F, "pods", 2F, BURNED, 8F), Set.of("flowering"), Map.of(), Set.of("pods"),
             null, () -> SavannaItems.POPCORN_CASSIA_SEEDS.get());
 
-    /** Every woodland plant, flowers first. */
+    /**
+     * The red thornveld's (my picks). The black thorn, white with flowers a third of its time, its hooks holding whoever
+     * walks into it ("wait-a-bit" is a real name of it) and hurting nobody; the sickle bush, its pink lanterns and then its
+     * curled pods; the flame lily, climbing a bush it grows by ({@code LilyRoom}) and dying back to its tuber in the dry
+     * season ({@link #diesBack}).
+     */
+    public static final WoodlandPlant BLACK_THORN = bush("black_thorn", stages("leafy", 6F, "flowering", 3F, BURNED, 8F),
+            Set.of("flowering"), Map.of(), Set.of(), null, () -> SavannaItems.BLACK_THORN_SEEDS.get(), 0.45);
+    public static final WoodlandPlant SICKLE_BUSH = bush("sickle_bush", stages("leafy", 4F, "flowering", 3F, "pods", 3F, BURNED, 8F),
+            Set.of("flowering"), Map.of(), Set.of("pods"), null, () -> SavannaItems.SICKLE_BUSH_SEEDS.get());
+    public static final WoodlandPlant FLAME_LILY = flower("flame_lily", stages("leafy", 4F, "buds", 1F, "flowering", 4F, "pods", 2F),
+            Set.of("flowering"), Map.of(), Set.of("pods"), null, () -> SavannaItems.FLAME_LILY_TUBER.get(), 2F, 3F, true, 0xE0401C);
+
+    /** Every plant of the table, the woodland's first. */
     public static final List<WoodlandPlant> ALL = List.of(SODOM_APPLE, LIONS_EAR, SUN_DAISY, AFRICAN_LILY, WOODLAND_BUSH, NATAL_PLUM,
-            KEI_APPLE, POPCORN_CASSIA);
+            KEI_APPLE, POPCORN_CASSIA, BLACK_THORN, SICKLE_BUSH, FLAME_LILY);
 
     /** The plant whose id this is, or null. */
     public static @Nullable WoodlandPlant byId(String id) {
@@ -101,14 +116,19 @@ public record WoodlandPlant(String id, boolean bush, StageProperty stage, Map<St
             Set<String> seedy, @Nullable Supplier<? extends Item> fruitItem, Supplier<? extends Item> seed, float smallDays,
             float youngDays, boolean soft, int petal) {
         return new WoodlandPlant(id, false, new StageProperty(new ArrayList<>(days.keySet())), days, open, fruit, seedy, fruitItem,
-                seed, smallDays, youngDays, soft, petal);
+                seed, smallDays, youngDays, soft, petal, 1.0);
     }
 
     /** A bush grows as the raisin bush (my picks): a sprout young in about 3 days, grown in about 6 more. */
     private static WoodlandPlant bush(String id, Map<String, Float> days, Set<String> open, Map<String, Integer> fruit,
             Set<String> seedy, @Nullable Supplier<? extends Item> fruitItem, Supplier<? extends Item> seed) {
+        return bush(id, days, open, fruit, seedy, fruitItem, seed, 0.8);
+    }
+
+    private static WoodlandPlant bush(String id, Map<String, Float> days, Set<String> open, Map<String, Integer> fruit,
+            Set<String> seedy, @Nullable Supplier<? extends Item> fruitItem, Supplier<? extends Item> seed, double drag) {
         return new WoodlandPlant(id, true, new StageProperty(new ArrayList<>(days.keySet())), days, open, fruit, seedy, fruitItem,
-                seed, 3F, 6F, false, 0xFFFFFF);
+                seed, 3F, 6F, false, 0xFFFFFF, drag);
     }
 
     // ---- its round ----
@@ -121,6 +141,16 @@ public record WoodlandPlant(String id, boolean bush, StageProperty stage, Map<St
     /** Its first stage (leafy). */
     public String first() {
         return stage.names().get(0);
+    }
+
+    /** Whether the hawk moth drinks at its flowers (the thornveld's three; my pick, {@link Blooming#feedsMoths}). */
+    public boolean feedsMoths() {
+        return this == BLACK_THORN || this == SICKLE_BUSH || this == FLAME_LILY;
+    }
+
+    /** Whether it dies back to its sprout in the dry season, its tuber waiting in the ground (the flame lily's). */
+    public boolean diesBack() {
+        return this == FLAME_LILY;
     }
 
     /** The stage after this one in its round (the last goes back to the first). */

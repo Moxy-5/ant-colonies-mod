@@ -37,15 +37,16 @@ public final class WoodlandPlants {
             } else if (there.getBlock() instanceof WoodlandBushBlock bush) {
                 bush.burn(level, p, there);
             } else if (there.getBlock() instanceof WoodlandFlowerBlock flower) {
-                burnToSprout(level, p, there, flower.smallBlock());
+                backToSprout(level, p, there, flower.smallBlock());
             } else if (there.getBlock() instanceof LilyYoungBlock young && young.grown() instanceof WoodlandFlowerBlock flower
                     && young != flower.smallBlock()) {
-                burnToSprout(level, p, there, flower.smallBlock());
+                backToSprout(level, p, there, flower.smallBlock());
             }
         }
     }
 
-    private static void burnToSprout(Level level, BlockPos pos, BlockState state, Block sprout) {
+    /** A flower, grown or young, gone back to the sprout of its form: burned, or the dry season's. */
+    static void backToSprout(Level level, BlockPos pos, BlockState state, Block sprout) {
         int form = state.getValue(LilyYoungBlock.SHAPE);
         level.setBlock(pos, sprout.defaultBlockState().setValue(LilyYoungBlock.SHAPE, form)
                 .setValue(LilyYoungBlock.FACING, state.getValue(LilyYoungBlock.FACING)), Block.UPDATE_ALL);

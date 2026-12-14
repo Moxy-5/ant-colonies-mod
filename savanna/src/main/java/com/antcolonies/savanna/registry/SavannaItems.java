@@ -209,6 +209,10 @@ public class SavannaItems {
     public static final DeferredItem<Item> NATAL_PLUM_SEEDS = woodlandSeed("natal_plum_seeds", WoodlandPlant.NATAL_PLUM);
     public static final DeferredItem<Item> KEI_APPLE_SEEDS = woodlandSeed("kei_apple_seeds", WoodlandPlant.KEI_APPLE);
     public static final DeferredItem<Item> POPCORN_CASSIA_SEEDS = woodlandSeed("popcorn_cassia_seeds", WoodlandPlant.POPCORN_CASSIA);
+    /** The red thornveld's (docs/plans/red-thornveld.md, step 3). */
+    public static final DeferredItem<Item> BLACK_THORN_SEEDS = woodlandSeed("black_thorn_seeds", WoodlandPlant.BLACK_THORN);
+    public static final DeferredItem<Item> SICKLE_BUSH_SEEDS = woodlandSeed("sickle_bush_seeds", WoodlandPlant.SICKLE_BUSH);
+    public static final DeferredItem<Item> FLAME_LILY_TUBER = woodlandSeed("flame_lily_tuber", WoodlandPlant.FLAME_LILY);
 
     /*
      * The two odd ones (docs/plans/woodland-color.md, step 4, my picks): the lotus's rhizome put on still water as a lily

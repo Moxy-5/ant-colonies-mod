@@ -1,0 +1,42 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/sickle_bush/bark"
+  },
+  "children": {
+    "wood": {
+      "loader": "neoforge:obj",
+      "render_type": "minecraft:cutout",
+      "model": "antcolonies:models/block/sickle_bush/grown_2_flowering.obj",
+      "automatic_culling": false,
+      "shade_quads": true,
+      "visibility": {
+        "sprays": false
+      },
+      "textures": {
+        "particle": "antcolonies:block/sickle_bush/bark",
+        "bark": "antcolonies:block/sickle_bush/bark",
+        "spray": "antcolonies:block/sickle_bush/spray",
+        "lantern": "antcolonies:block/sickle_bush/lantern"
+      }
+    },
+    "sprays": {
+      "loader": "neoforge:obj",
+      "render_type": "minecraft:cutout",
+      "model": "antcolonies:models/block/sickle_bush/grown_2_flowering.obj",
+      "automatic_culling": false,
+      "shade_quads": false,
+      "visibility": {
+        "wood": false
+      },
+      "textures": {
+        "particle": "antcolonies:block/sickle_bush/bark",
+        "bark": "antcolonies:block/sickle_bush/bark",
+        "spray": "antcolonies:block/sickle_bush/spray",
+        "lantern": "antcolonies:block/sickle_bush/lantern"
+      }
+    }
+  }
+}

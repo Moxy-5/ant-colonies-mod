@@ -1,0 +1,22 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/sickle_bush/bark"
+  },
+  "children": {
+    "wood": {
+      "loader": "neoforge:obj",
+      "render_type": "minecraft:cutout",
+      "model": "antcolonies:models/block/sickle_bush/grown_1_burned.obj",
+      "automatic_culling": false,
+      "shade_quads": true,
+      "visibility": {},
+      "textures": {
+        "particle": "antcolonies:block/sickle_bush/bark",
+        "charred": "antcolonies:block/sickle_bush/charred"
+      }
+    }
+  }
+}

@@ -51,6 +51,7 @@ public final class LilyShape {
     /** A woodland bush's climbing lines (Neon's {@code climbs}): from the ground outside to a stem's foot, up it and out a branch. */
     private final List<List<Vec3>> climbs = new ArrayList<>();
     private final double facing;
+    private final double climbsToward;
     private final Map<String, VoxelShape> shapes = new ConcurrentHashMap<>();
 
     private LilyShape(JsonObject json) {
@@ -94,6 +95,7 @@ public final class LilyShape {
             guards.add(new Vec3i(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()));
         }
         facing = json.has("facing") ? json.get("facing").getAsDouble() : Double.NaN;
+        climbsToward = json.has("climbs_toward") ? json.get("climbs_toward").getAsDouble() : Double.NaN;
         if (json.has("climbs")) {
             for (JsonElement line : json.getAsJsonArray("climbs")) {
                 List<Vec3> points = new ArrayList<>();
@@ -192,6 +194,16 @@ public final class LilyShape {
     /** The way a one-sided shape leans, unturned: degrees round from +x toward +z. */
     public double leaning() {
         return facing;
+    }
+
+    /** Whether it is a climber's shape, leaning into a bush beside it (the flame lily's). */
+    public boolean climber() {
+        return !Double.isNaN(climbsToward);
+    }
+
+    /** The way a climber leans into its bush, unturned: degrees round from +x toward +z. */
+    public double climbsToward() {
+        return climbsToward;
     }
 
     /** How far a stage's outline reaches out from its root block's middle, sideways, in blocks (its farthest box side). */

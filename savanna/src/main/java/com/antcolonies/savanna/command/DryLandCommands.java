@@ -3,6 +3,7 @@ package com.antcolonies.savanna.command;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
+import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.leadwood.LeadwoodShape;
 import com.antcolonies.savanna.tree.mopane.MopanePlacer;
@@ -23,6 +24,9 @@ import com.antcolonies.savanna.worldgen.GiantTreeStructure;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
 import com.antcolonies.savanna.worldgen.MopaneGroveStructure;
 import com.antcolonies.savanna.worldgen.MopaneGroves;
+import com.antcolonies.savanna.worldgen.RaisinBushFeature;
+import com.antcolonies.savanna.worldgen.ThornThicketFeature;
+import com.antcolonies.savanna.worldgen.ThornThickets;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 
@@ -56,12 +60,13 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * river's bed winding open through it from west to east), small dried pans, boulders, bones, stumps and the dust
  * piles ({@code open} after the number: the ground, the boulders and the dust alone, for the older film scenes; on the same ground again: the trees and what came with them stay, the ground and the grass are laid anew). The old savanna tufts come
  * off first each time. {@code land thornveld <chunks>} (5 at least): the red thornveld the same way, its red ground, its wide trails
- * with their dust hollows and pink grass, the gold plain round it. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
+ * with their dust hollows and pink grass, its mopane groves and thorn thickets, the gold plain round it. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
  * land makes them. {@code land leadwood [sentinel|stag|trunk|giant|pole]}: a dead leadwood 8 blocks in front of the runner, as new land's. {@code land shepherd [fork|wind|ancient|dead]}: a shepherd's tree 10 blocks in
  * front of the runner, in the tree book as new land's (green but with {@code dead}; with none named, any as new land's);
  * {@code land mopane [scrub|bushveld|cathedral|dead|rubbed|seedling|young|grove] [number]}: a mopane of the red thornveld, or a grove of them.
  * {@code shepherd seedling} and {@code shepherd young [number] [how grown, 0 to 99]}: one still growing up.
+ * {@code land thicket [number]}: one of the thornveld's thickets of thorn bushes, a flame lily climbing it.
  * {@code land pan}: one of the flats' dried pans in front of the runner, dug into the ground that is there.
  * {@code land tumbleweed [silver]}: one sets off ten blocks upwind of the player. {@code land devil}: a dust devil rises
  * upwind of the player and comes for them.
@@ -71,7 +76,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 public class DryLandCommands {
     /** What new land lays, in its order. */
     private enum Step {
-        GROUND, SAUCERS, BOULDERS, TREES, OLD_REMAINS, DUST, GRASS
+        GROUND, SAUCERS, BOULDERS, TREES, OLD_REMAINS, DUST, GRASS, THICKETS
     }
 
     @SubscribeEvent
@@ -121,6 +126,8 @@ public class DryLandCommands {
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(leadwood).then(shepherd).then(mopane)
                 .then(Commands.literal("pan").executes(c -> pan(c.getSource(), anySeed(c.getSource())))
                         .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> pan(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
+                .then(Commands.literal("thicket").executes(c -> thicket(c.getSource(), anySeed(c.getSource())))
+                        .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> thicket(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
                 .then(Commands.literal("tumbleweed").executes(c -> tumbleweed(c.getSource(), false))
                         .then(Commands.literal("silver").executes(c -> tumbleweed(c.getSource(), true))))
                 .then(Commands.literal("devil").executes(c -> devil(c.getSource())))));
@@ -292,6 +299,28 @@ public class DryLandCommands {
         return laid;
     }
 
+    /** A thicket of the red thornveld's thorn bushes in front of the runner, a flame lily on one of them. */
+    private static int thicket(CommandSourceStack source, int number) {
+        ServerLevel level = source.getLevel();
+        BlockPos at = ahead(source, 9);
+        RandomSource random = RandomSource.create(number);
+        int[] laid = new int[ThornThickets.Kind.values().length];
+        for (ThornThickets.Plant p : ThornThickets.one(number)) {
+            int x = at.getX() + p.x(), z = at.getZ() + p.z();
+            if (ThornThicketFeature.put(level, random, new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z), p.kind())) {
+                laid[p.kind().ordinal()]++;
+            }
+        }
+        if (laid[0] + laid[1] == 0) {
+            source.sendFailure(Component.literal("No room for a thicket there: it wants level grass, dirt or red earth."));
+            return 0;
+        }
+        String said = "Thicket number " + number + " at " + at.toShortString() + ": " + laid[0] + " black thorns, " + laid[1] + " sickle bushes, " + laid[2] + " flame lilies.";
+        SavannaMod.LOGGER.info("[dry land] {}", said);
+        source.sendSuccess(() -> Component.literal(said), true);
+        return laid[0] + laid[1] + laid[2];
+    }
+
     private static int boulder(CommandSourceStack source, @Nullable BoulderShape.Kind kind) {
         ServerLevel level = source.getLevel();
         double way = Math.toRadians(source.getRotation().y);
@@ -362,7 +391,7 @@ public class DryLandCommands {
             Drylands.Corners.Into intoThornveld) {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
-        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0;
+        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0, thorns = 0;
         int mopanes = intoThornveld == NONE ? 0 : MopaneGroveStructure.byCommand(level, at, 16 * chunks, intoThornveld); // (first: the ground is worn under them)
         boolean bare = full && !DeadForestFeature.woodNear(level, at, 16 * chunks);
         Drylands.Corners driest = Drylands.Corners.all(1);
@@ -383,12 +412,14 @@ public class DryLandCommands {
                         case BOULDERS -> boulders += flats && into.at(8, 8) > 0 && BoulderFeature.byCommand(level, cx, cz, into.at(8, 8)) ? 1 : 0;
                         case DUST -> dust += flats ? DustDriftFeature.lay(level, x0, z0) : 0;
                         case GRASS -> plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), driest, into, red, true) : 0;
+                        case THICKETS -> thorns += red.most() > 0 ? ThornThicketFeature.lay(level, RandomSource.create(level.getSeed() ^ ChunkPos.asLong(cx, cz)), level.getSeed(), x0, z0, intoThornveld,
+                                (x, z) -> Forest.get(level).near(new BlockPos(x, 0, z), RaisinBushFeature.TREE_FOOT_CLEAR).isEmpty(), true) : 0;
                     }
                 }
             }
         }
         String said = ground + " blocks of dry ground" + (flats ? ", " + trees + " dead trees, " + saucers + " small dried pans, " + boulders + " boulders, bones or old wood in " + remains
-                + " chunks, " + dust + " blocks of piled dust" : mopanes > 0 ? ", " + mopanes + " mopanes" : "") + " and " + plants
+                + " chunks, " + dust + " blocks of piled dust" : mopanes + thorns > 0 ? ", " + mopanes + " mopanes, " + thorns + " thorn bushes and flame lilies" : "") + " and " + plants
                 + " grass tufts laid over " + (2 * chunks + 1) * (2 * chunks + 1) + " chunks.";
         SavannaMod.LOGGER.info("[dry land] {} Round {}", said, at.toShortString());
         source.sendSuccess(() -> Component.literal(said), true);

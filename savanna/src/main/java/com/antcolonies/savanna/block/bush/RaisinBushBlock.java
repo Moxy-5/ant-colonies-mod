@@ -365,8 +365,13 @@ public class RaisinBushBlock extends Block implements com.antcolonies.block.Eate
 
     /** Slows anything living over half a block wide that walks into a bush (insects and the hare pass under it). */
     public static void slow(BlockState state, Entity entity) {
+        slow(state, entity, SLOW.x);
+    }
+
+    /** The same, walking on at {@code drag} of its speed. */
+    public static void slow(BlockState state, Entity entity, double drag) {
         if (entity instanceof LivingEntity && entity.getBbWidth() > 0.45F) {
-            entity.makeStuckInBlock(state, SLOW);
+            entity.makeStuckInBlock(state, new Vec3(drag, SLOW.y, drag));
         }
     }
 

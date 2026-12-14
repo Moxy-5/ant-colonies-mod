@@ -1,0 +1,7 @@
+{
+  "_note": "The red thornveld's thickets: after the grass they stand in and the raisin bushes they keep off (the plants go by file name: dry_grass_drylands, raisin_bushes, red_thorn_thickets, woodland_plants).",
+  "type": "neoforge:add_features",
+  "biomes": "antcolonies:red_thornveld",
+  "features": "antcolonies:thorn_thickets",
+  "step": "vegetal_decoration"
+}

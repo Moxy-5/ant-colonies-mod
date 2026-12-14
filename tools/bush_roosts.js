@@ -33,6 +33,7 @@
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
+const { objFaces } = require("./obj_model.js");
 
 const ROOT = path.resolve(__dirname, "..");
 const ASSETS = path.join(ROOT, "savanna/src/main/resources/assets/antcolonies");
@@ -136,6 +137,17 @@ function corners(face, [x0, y0, z0], [x1, y1, z1]) {
 function facesOf(modelId) {
   const model = json(modelFile(modelId)), faces = [];
   for (const child of Object.values(model.children || {})) {
+    if (child.loader === "neoforge:obj") {        // (the thorn bushes: their shape is one .obj, tools/thorn_bushes.js)
+      for (const f of objFaces(child, (id) => path.join(ASSETS, id.replace(/^antcolonies:/, "")))) {
+        // a four-cornered face's corners round from any of them: two edges from the first
+        const P = f.pts[0], A = sub(f.pts[3], P), B = sub(f.pts[1], P), AA = dot(A, A), BB = dot(B, B);
+        faces.push({
+          P, A, B, N: cross(A, B), AA, BB, uv: f.uvs[0],
+          dA: [f.uvs[3][0] - f.uvs[0][0], f.uvs[3][1] - f.uvs[0][1]], dB: [f.uvs[1][0] - f.uvs[0][0], f.uvs[1][1] - f.uvs[0][1]], sheet: alphaOf(f.texture),
+        });
+      }
+      continue;
+    }
     const part = json(modelFile(child.parent)), yTurn = child.transform?.rotation?.y || 0;
     if (child.transform && child.transform.origin !== "center") throw new Error(`${modelId}: a part turned about ${child.transform.origin}`);
     const textures = { ...(part.textures || {}), ...(child.textures || {}) };

@@ -61,6 +61,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class WoodlandPlantTests {
     static final int FEET = WarthogBurrowTests.FEET, GRASS = WarthogBurrowTests.GRASS;
+    /** How deep a field of a row for each plant is ({@code 2 + 4 * k}, the last row's plant whole inside it). */
+    private static final int ROWS = 4 * WoodlandPlant.ALL.size() + 2;
     private static final Direction[] FACINGS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
     private static GrownLilyBlock grown(WoodlandPlant plant) {
@@ -171,7 +173,7 @@ public class WoodlandPlantTests {
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void everyPlantStandsInEveryFormAndBreaksWhole(GameTestHelper helper) {
         TestClock.still(helper, 12.0);
-        WarthogBurrowTests.deepField(helper, 0, 0, 22, 36, 4);
+        WarthogBurrowTests.deepField(helper, 0, 0, 22, ROWS, 4);
         ServerLevel level = helper.getLevel();
         Cow cow = EntityType.COW.create(level);
         helper.assertTrue(cow != null, "no cow");
@@ -218,13 +220,13 @@ public class WoodlandPlantTests {
     /**
      * Each plant's round on random ticks (a fixed random, the same every run): 200 rounds, each stage lasting its days on
      * average (within 25%), going on only to the next; a flower's nectar full as it opens, kept while open and none once
-     * closed; a bush never burned by its round. In the dry season a leafy plant does not flower and a burned bush does not
-     * sprout.
+     * closed; a bush never burned by its round. In the dry season a leafy plant does not flower, a burned bush does not
+     * sprout and the flame lily dies back to its sprout and waits there.
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void everyPlantGoesRoundItsStages(GameTestHelper helper) {
         TestClock.still(helper, 12.0);
-        WarthogBurrowTests.deepField(helper, 0, 0, 10, 36, 4);
+        WarthogBurrowTests.deepField(helper, 0, 0, 10, ROWS, 4);
         ServerLevel level = helper.getLevel();
         RandomSource random = RandomSource.create(42);
         StringBuilder log = new StringBuilder();
@@ -283,6 +285,11 @@ public class WoodlandPlantTests {
                     level.getBlockState(root).randomTick(level, root, random);
                 }
                 BlockState after = level.getBlockState(root);
+                if (plant.diesBack()) {
+                    helper.assertTrue(after.is(WoodlandPlantBlocks.of(plant).sprout().get()) && noGuards(level, root), plant.id()
+                            + " did not die back to its sprout in the dry season: " + after);
+                    continue;
+                }
                 helper.assertTrue(after.is(grown(plant)) && stage(plant, after).equals(rest), plant.id() + " " + rest
                         + " moved on in the dry season: " + after);
             }
@@ -341,7 +348,7 @@ public class WoodlandPlantTests {
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void aSeedTakesOnGrassAndGrowsIntoAGrownPlant(GameTestHelper helper) {
         TestClock.still(helper, 12.0);
-        WarthogBurrowTests.deepField(helper, 0, 0, 12, 36, 4);
+        WarthogBurrowTests.deepField(helper, 0, 0, 12, ROWS, 4);
         ServerLevel level = helper.getLevel();
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(0, FEET, 0))));
@@ -633,7 +640,7 @@ public class WoodlandPlantTests {
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void theCommandPutsEveryStageOfEveryPlant(GameTestHelper helper) {
         TestClock.still(helper, 12.0);
-        WarthogBurrowTests.deepField(helper, 0, 0, 34, 36, 4);
+        WarthogBurrowTests.deepField(helper, 0, 0, 34, ROWS, 4);
         ServerLevel level = helper.getLevel();
         for (int k = 0; k < WoodlandPlant.ALL.size(); k++) {
             WoodlandPlant plant = WoodlandPlant.ALL.get(k);

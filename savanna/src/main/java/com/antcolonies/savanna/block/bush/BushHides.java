@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -24,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Where small insects hide in a bush by day (2026-12-09, the user: crickets "crawl up into the bush so there fully covered
  * and with a maximum of 2 crickets"; the first take, three on the ground under it, came the same day). A grown bush that
- * is alive (the raisin bush, the woodland bush, the natal plum, the kei apple, the popcorn cassia; a burned one hides
+ * is alive (the raisin bush, the woodland bush, the natal plum, the kei apple, the popcorn cassia, the black thorn; the sickle bush, too open, has no roosts; a burned one hides
  * nothing) has {@link #PLACES} roosts up in its crown, each on one of its climbing lines (the bush files' {@code climbs}:
  * from the ground outside its crown in to a stem's foot, up the stem and out along a branch). An insect that hides in
  * bushes ({@code SmallCreature.hidesInBushes}) walks to a free roost's line at its foot and climbs it to the roost
@@ -56,6 +57,15 @@ public final class BushHides {
     public static boolean bushBlock(BlockState s) {
         Block b = s.getBlock();
         return b instanceof RaisinBushBlock || b instanceof WoodlandBushBlock || b instanceof PlantGuardBlock g && g.walls();
+    }
+
+    /**
+     * Whether this is a living bush's leaves at the ground (a low guard of any of our bushes, not burned): cover beside it
+     * for the scrub hare ({@code ScrubHareGoals.coverAt}).
+     */
+    public static boolean leafyAt(BlockGetter level, BlockPos pos, BlockState state) {
+        return state.getBlock() instanceof PlantGuardBlock g && g.walls() && state.getValue(PlantGuardBlock.OY) == 0
+                && shelters(level.getBlockState(PlantGuardBlock.root(pos, state)));
     }
 
     /** Whether the bush whose root block this is hides insects now: grown and alive (not burned). */

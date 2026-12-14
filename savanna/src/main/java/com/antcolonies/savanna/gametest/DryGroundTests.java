@@ -126,10 +126,14 @@ public class DryGroundTests {
         helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.alone(bare), "a lone tree may stand on the deadwood flats");
         helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.dryLand(bare) && !com.antcolonies.savanna.worldgen.MudSites.grassLand(bare)
                 && !com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(bare), "the deadwood flats are land for burrows and herds");
-        // the red thornveld (2026-12-14): the gold plain's own plants, no tree, boulder or woodland bush, and no termite mound
-        // while the termites are being remade (the user's word); burrows and herds as on the plain
-        Set<String> thorns = plants(helper, "antcolonies", "red_thornveld");
-        helper.assertTrue(thorns.equals(dry), "the red thornveld lists other plants than the dry savanna: " + thorns + " and " + dry);
+        // the red thornveld (2026-12-14): the gold plain's own plants and its thorn thickets (laid in the grass, off the raisin bushes), no lone
+        // tree, boulder or woodland bush, and no termite mound while the termites are being remade (the user's word); burrows and herds as on the plain
+        List<String> inRed = List.copyOf(plants(helper, "antcolonies", "red_thornveld"));
+        helper.assertTrue(inRed.indexOf("antcolonies:raisin_bushes") >= 0 && inRed.indexOf("antcolonies:grass_fields") < inRed.indexOf("antcolonies:raisin_bushes")
+                && inRed.indexOf("antcolonies:raisin_bushes") < inRed.indexOf("antcolonies:thorn_thickets"), "the red thornveld's bushes come too early, or never: " + inRed);
+        Set<String> thorns = new java.util.HashSet<>(inRed);
+        thorns.remove("antcolonies:thorn_thickets");
+        helper.assertTrue(thorns.equals(dry), "the red thornveld lists other plants than the dry savanna and its thickets: " + inRed + " and " + dry);
         var red = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.RED_THORNVELD);
         var gold = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.DRY_SAVANNA);
         for (String tree : List.of("umbrella_thorn_v2", "camel_thorn_v2", "baobab", "fig", "doum", "shepherds_tree")) {

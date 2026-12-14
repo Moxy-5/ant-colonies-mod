@@ -382,6 +382,9 @@ public class SavannaEvents {
             event.accept(SavannaItems.NATAL_PLUM_SEEDS);
             event.accept(SavannaItems.KEI_APPLE_SEEDS);
             event.accept(SavannaItems.POPCORN_CASSIA_SEEDS);
+            event.accept(SavannaItems.BLACK_THORN_SEEDS);
+            event.accept(SavannaItems.SICKLE_BUSH_SEEDS);
+            event.accept(SavannaItems.FLAME_LILY_TUBER);
             event.accept(SavannaItems.BLUE_NILE_LOTUS_RHIZOME);
             event.accept(SavannaItems.HORNED_MELON_SEEDS);
             event.accept(SavannaItems.HORNED_MELON);

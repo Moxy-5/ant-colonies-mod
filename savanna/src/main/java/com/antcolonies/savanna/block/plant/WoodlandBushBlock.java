@@ -151,12 +151,17 @@ public class WoodlandBushBlock extends GrownLilyBlock implements Blooming {
 
     @Override
     public void insideGuard(BlockState root, Entity entity) {
-        RaisinBushBlock.slow(root, entity);
+        slow(root, entity);
     }
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        RaisinBushBlock.slow(state, entity);
+        slow(state, entity);
+    }
+
+    /** Slowed as in any bush, in a black thorn more ({@link WoodlandPlant#drag}): its hooks hold, and hurt nobody. */
+    private void slow(BlockState state, Entity entity) {
+        RaisinBushBlock.slow(state, entity, plant.drag());
     }
 
     @Override
@@ -238,6 +243,12 @@ public class WoodlandBushBlock extends GrownLilyBlock implements Blooming {
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(seedItem());
+    }
+
+    /** (In flower a bush gives as a moth will: no sip empties it.) */
+    @Override
+    public boolean feedsMoths() {
+        return plant.feedsMoths();
     }
 
     /** Its flower points for the honey bees' food (the bees' plan, stage 2). */

@@ -333,6 +333,36 @@ public class DeathsHeadHawkMothTests {
         });
     }
 
+    /** At 20:00 a moth drinks at a black thorn in flower in the same way, at blossom after blossom, and the bush flowers on. */
+    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
+    public static void aMothDrinksAtABlackThornInFlower(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 16, 16);
+        BlockPos root = helper.absolutePos(new BlockPos(8, FEET, 8));
+        command(level, root, "antcolonies bush black_thorn flowering 2 north");
+        BlockState bush = level.getBlockState(root);
+        List<Vec3> flowers = ((GrownLilyBlock) bush.getBlock()).flowers(bush).stream().map(v -> Vec3.atLowerCornerOf(root).add(v)).toList();
+        helper.assertTrue(flowers.size() >= 4, "only " + flowers.size() + " places to sip at on " + bush);
+        DeathsHeadHawkMothEntity m = moth(helper, 3.5, FEET + 2, 3.5);
+        m.setFoodsOnlyForTests(true);
+        m.setFeedsLeftForTests(5);
+        Vec3[] last = new Vec3[2];
+        double[] nearest = {99};
+        helper.onEachTick(() -> {
+            keepsToTheAir(helper, m, last);
+            if (m.doing() == DeathsHeadHawkMothEntity.SIP) {
+                Vec3 tip = tongue(m);
+                nearest[0] = Math.min(nearest[0], flowers.stream().mapToDouble(f -> f.distanceTo(tip)).min().orElse(99));
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(m.sipsForTests() >= 2, "two sips taken: " + m.sipsForTests() + " (" + m.about() + ")");
+            helper.assertTrue(nearest[0] < 0.12, "its tongue's tip came only " + String.format("%.2f", nearest[0]) + " blocks from a flower");
+            helper.assertTrue(level.getBlockState(root) == bush, "the bush changed: " + level.getBlockState(root));
+        });
+    }
+
     /** At 21:00 a moth feeds at a raisin bush's ripe fruit (with its tongue at an outer berry) and leaves every berry on it. */
     @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
     public static void aMothFeedsAtRipeFruitWithoutTakingIt(GameTestHelper helper) {

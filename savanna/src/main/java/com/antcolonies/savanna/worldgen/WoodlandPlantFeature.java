@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -39,6 +40,8 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -151,14 +154,8 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
         if (!level.getBiome(new BlockPos(x0 + 8, level.getSeaLevel(), z0 + 8)).is(BiomeTags.IS_SAVANNA)) {
             return false;
         }
-        var source = level.getLevel().getChunkSource();
-        var biomes = source.getGenerator().getBiomeSource();
-        var sampler = source.randomState().sampler();
-        long seed = level.getSeed();
-        int cx = x0 >> 4, cz = z0 >> 4;
-        if (SpiderBurrowFeature.site(biomes, sampler, seed, cx, cz) || WarthogFamilyFeature.site(biomes, sampler, seed, cx, cz)
-                || MudSites.dry(biomes, sampler, seed, cx, cz)) {
-            return false;                               // their burrows and wallows are laid after the plants
+        if (BoulderFeature.dug(level, x0 >> 4, z0 >> 4)) {
+            return false;                               // (those are laid after the plants)
         }
         CHUNKS.incrementAndGet();
         return lay(level, context.random(), x0, z0, false) > 0;
@@ -308,21 +305,21 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** The block over the ground at the column (the surface), and the ground block itself. */
-    private static BlockPos feet(WorldGenLevel level, int x, int z) {
+    static BlockPos feet(WorldGenLevel level, int x, int z) {
         return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
     }
 
-    private static boolean plainSoil(BlockState ground) {
+    static boolean plainSoil(BlockState ground) {
         return Turf.is(ground) || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.DIRT);
     }
 
-    /** Whether the 9 columns round (x, z) stand at feet's height on plain soil. */
-    private static boolean flat(WorldGenLevel level, BlockPos feet, boolean sandToo) {
+    /** Whether the 9 columns round (x, z) stand at feet's height on ground it grows in. */
+    static boolean flat(WorldGenLevel level, BlockPos feet, Predicate<BlockState> soil) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet.getX() + dx, feet.getZ() + dz);
                 BlockState g = level.getBlockState(new BlockPos(feet.getX() + dx, h - 1, feet.getZ() + dz));
-                if (h != feet.getY() || !(plainSoil(g) || sandToo && g.is(BlockTags.SAND))) {
+                if (h != feet.getY() || !soil.test(g)) {
                     return false;
                 }
             }
@@ -350,7 +347,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
      * Puts the plant of {@code grown} at feet in this form and turn: a sprout or young one now and then, else grown in
      * {@code grownState}; only where the grown one would fit (a young one grows into it). Whether it did.
      */
-    private static boolean put(WorldGenLevel level, RandomSource random, BlockPos feet, GrownLilyBlock grown, BlockState grownState) {
+    static boolean put(WorldGenLevel level, RandomSource random, BlockPos feet, GrownLilyBlock grown, BlockState grownState) {
         if (!RaisinBushBlock.free(level.getBlockState(feet)) || grown.unfit(level, feet, grownState) != null) {
             return false;                               // (only on open ground: not over a young plant already there)
         }
@@ -359,10 +356,27 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
             LilyYoungBlock small = (LilyYoungBlock) (kind < SPROUT ? grown.smallBlock() : grown.youngBlock());
             level.setBlock(feet, small.defaultBlockState().setValue(small.shapeProperty(), grownState.getValue(grown.shapeProperty()))
                     .setValue(LilyYoungBlock.FACING, grownState.getValue(GrownLilyBlock.FACING)), Block.UPDATE_CLIENTS);
-            return true;
+        } else {
+            grown.plant(level, feet, grownState, Block.UPDATE_CLIENTS);
         }
-        grown.plant(level, feet, grownState, Block.UPDATE_CLIENTS);
+        clearHalves(level, feet);
         return true;
+    }
+
+    /**
+     * Takes away what is left of the tall grass a plant just put at feet stands in: in new land no block tells its neighbours of a
+     * change, so a half whose other half the plant took would hang there.
+     */
+    static void clearHalves(WorldGenLevel level, BlockPos feet) {
+        for (BlockPos p : BlockPos.betweenClosed(feet.offset(-1, 0, -1), feet.offset(1, 2, 1))) {
+            BlockState s = level.getBlockState(p);
+            if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+                boolean upper = s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER;
+                if (!level.getBlockState(upper ? p.below() : p.above()).is(s.getBlock())) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
     }
 
     // ---- the thickets ----
@@ -383,7 +397,8 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
             return null;
         }
         BlockPos feet = feet(level, x, z);
-        if (!flat(level, feet, false) || !anyLand && !TreeLands.woodland(level.getBiome(feet)) || otherBushNear(level, feet, mine)) {
+        if (!flat(level, feet, WoodlandPlantFeature::plainSoil) || !anyLand && !TreeLands.woodland(level.getBiome(feet))
+                || otherBushNear(level, feet, (bx, bz) -> mine.stream().anyMatch(b -> b.getX() == bx && b.getZ() == bz))) {
             return null;
         }
         WoodlandPlant plant = BUSHES[pick(random, BUSH_SHARES)];
@@ -394,11 +409,11 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * Whether a bush not of this clump ({@code mine}) stands within {@link #GAP} free blocks of a bush at feet: the root of
+     * Whether a bush not of this clump (a root in {@code mine}) stands within {@link #GAP} free blocks of a bush at feet: the root of
      * a raisin bush or a woodland bush, grown, young or a sprout (a young one's guards are not there yet, but it grows into
      * the same 3 by 3), {@code 2 + GAP} columns or less from feet.
      */
-    private static boolean otherBushNear(WorldGenLevel level, BlockPos feet, List<BlockPos> mine) {
+    static boolean otherBushNear(WorldGenLevel level, BlockPos feet, RaisinBushFeature.Area mine) {
         int r = 2 + GAP;
         for (int dy = -1; dy <= 1; dy++) {
             for (int dx = -r; dx <= r; dx++) {
@@ -407,7 +422,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
                     Block b = level.getBlockState(p).getBlock();
                     boolean bush = b instanceof RaisinBushBlock || b instanceof RaisinBushYoungBlock || b instanceof WoodlandBushBlock
                             || b instanceof LilyYoungBlock young && young.grown() instanceof WoodlandBushBlock;
-                    if (bush && !mine.contains(p)) {
+                    if (bush && !mine.in(p.getX(), p.getZ())) {
                         return true;
                     }
                 }
@@ -493,7 +508,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
         List<BlockPos> laid = group(random, x0, z0, (x, z) -> kept.in(x, z) && !wet.water(x, z, IMPALA_DRY),
                 random.nextInt(IMPALA_TWO) == 0 ? 2 : 1, 4.5, (x, z, mine) -> {
                     BlockPos feet = feet(level, x, z);
-                    if (!flat(level, feet, true) || !anyLand && !MudSites.grassLand(level.getBiome(feet))) {
+                    if (!flat(level, feet, g -> plainSoil(g) || g.is(BlockTags.SAND)) || !anyLand && !MudSites.grassLand(level.getBiome(feet))) {
                         return null;
                     }
                     ImpalaLilyStage[] stages = ImpalaLilyStage.values();

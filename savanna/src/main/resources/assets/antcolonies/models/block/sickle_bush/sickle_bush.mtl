@@ -1,0 +1,11 @@
+# written by tools/thorn_bushes.js: each picture is named in the model
+newmtl bark
+map_Kd #bark
+newmtl charred
+map_Kd #charred
+newmtl lantern
+map_Kd #lantern
+newmtl pod
+map_Kd #pod
+newmtl spray
+map_Kd #spray

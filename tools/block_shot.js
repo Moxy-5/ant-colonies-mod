@@ -11,11 +11,12 @@ scene.json: {"blocks": [[x, y, z, "antcolonies:block/hardpan_flat", turn], ...],
 plain boxes of one picture (what the game draws with code, a boulder's or a dead tree's pieces: tools/land_shot.py), in blocks, none
 over a block's edge. "cards": [[12 numbers: lower left, lower right, upper right, upper left corner], picture ("antcolonies:particle/..."), r, g, b, a], ...]
 adds see-through cards, seen from both sides, drawn last from far to near (blowing dust), or in the order they stand in with "ordered": true (a dust devil), colours and thickness 0 to 1; a seventh entry is the four corners' places in the picture, [u, v, u, v, ...], 0 to 16, for a card of a part of it (bent grass). Faces between two full cubes are left out. Models are read
-from the mod's own assets; of Minecraft's parents only block, cube_all, cube_column, cube_bottom_top and cube_top are known, and its pictures are
+from the mod's own assets, plain ones, ones built of parts ("neoforge:composite") and .obj shapes (tools/obj_model.js; 2026-12-14); of Minecraft's parents only block, cube_all, cube_column, cube_bottom_top and cube_top are known, and its pictures are
 not here (they draw as plain grey). No shadows, no soft corners (the game adds both), no sky colour.
 */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
+const { objFaces } = require('./obj_model.js');
 const ROOT = path.resolve(__dirname, '..');
 const ASSETS = ['savanna', 'framework'].map(m => path.join(ROOT, m, 'src', 'main', 'resources', 'assets'));
 
@@ -105,21 +106,47 @@ const PARENTS = {
 };
 const models = new Map();
 function model(id) {
-  if (models.has(id)) return models.get(id);
+  if (!models.has(id)) models.set(id, read({ parent: id }));
+  return models.get(id);
+}
+
+/** A model's sides, from its own JSON (a file's, or a part written inside a model built of parts). */
+function read(top) {
   let textures = {}, elements = null;
-  for (let at = id; at;) {
-    const own = PARENTS[at.replace('minecraft:', '')];
-    if (own) { elements = elements || own(); break; }
-    const f = find(at, 'models', '.json');
-    if (!f) break;
-    const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+  for (let j = top; j;) {
     textures = { ...j.textures, ...textures };
     elements = elements || j.elements;
-    at = j.parent;
+    if (j.loader === 'neoforge:composite') {
+      const m = (j.transform && j.transform.translation) || [0, 0, 0];        // (moved whole: the flame lily leaning into its bush)
+      return { quads: Object.values(j.children).flatMap(part).map(q => ({ ...q, pts: q.pts.map(p => p.map((v, k) => v + m[k] * 16)) })), full: false };
+    }
+    if (j.loader === 'neoforge:obj') {
+      const quads = objFaces({ ...j, textures }, t => assetFile(t))
+        .map(f => ({ pts: f.pts, uvs: f.uvs, pic: picture(f.texture), bright: j.shade_quads === false }));
+      return { quads, full: false };
+    }
+    if (!j.parent) break;
+    const own = PARENTS[j.parent.replace('minecraft:', '')];
+    if (own) { elements = elements || own(); break; }
+    const f = find(j.parent, 'models', '.json');
+    j = f && JSON.parse(fs.readFileSync(f, 'utf8'));
   }
   const texture = t => { while (t && t[0] === '#') t = textures[t.slice(1)]; return t || 'missing'; };
-  models.set(id, build(elements, texture));
-  return models.get(id);
+  return build(elements, texture);
+}
+
+/** A part of a model built of parts, turned as the model says (about the block's middle, as ours all are). */
+function part(child) {
+  const turn = (child.transform && child.transform.rotation) || {}, quads = read(child).quads;
+  if (!turn.y) return quads;
+  const c = Math.cos(turn.y * Math.PI / 180), n = Math.sin(turn.y * Math.PI / 180);
+  return quads.map(q => ({ ...q, cull: null, pts: q.pts.map(([x, y, z]) => [8 + (x - 8) * c + (z - 8) * n, y, 8 - (x - 8) * n + (z - 8) * c]) }));
+}
+
+/** "ns:folder/name.ext" as a file under that namespace's assets. */
+function assetFile(id) {
+  const [ns, p] = id.split(':');
+  return ASSETS.map(a => path.join(a, ns, p)).find(f => fs.existsSync(f));
 }
 
 function build(elements, texture) {
@@ -185,7 +212,7 @@ function draw(scene, w, h) {
       const pts = q.pts.map(p => { const x = p[0] / 16 - .5, z = p[2] / 16 - .5; return [bx + .5 + x * c - z * n, by + p[1] / 16, bz + .5 + x * n + z * c]; });
       const nrm = unit(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
       if (dot(nrm, sub(eye, pts[0])) <= 0) continue;
-      const light = nrm[0] * nrm[0] * 0.6 + nrm[2] * nrm[2] * 0.8 + nrm[1] * nrm[1] * (nrm[1] > 0 ? 1 : 0.5);
+      const light = q.bright ? 1 : nrm[0] * nrm[0] * 0.6 + nrm[2] * nrm[2] * 0.8 + nrm[1] * nrm[1] * (nrm[1] > 0 ? 1 : 0.5);
       let poly = pts.map((p, i) => { const d = sub(p, eye); return [dot(d, right), dot(d, up), dot(d, fwd), q.uvs[i][0], q.uvs[i][1]]; });
       const cut = [];
       for (let i = 0; i < poly.length; i++) {
@@ -252,4 +279,4 @@ if (require.main === module) {
   writePng(plain[0], w, h, draw(scene, w, h));
   console.log(`${plain[0]}: ${scene.blocks.length} blocks`);
 }
-module.exports = { draw, writePng, model };
+module.exports = { draw, writePng, model, picture };

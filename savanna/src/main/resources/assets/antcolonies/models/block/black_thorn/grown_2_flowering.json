@@ -1,0 +1,46 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/black_thorn/bark"
+  },
+  "children": {
+    "wood": {
+      "loader": "neoforge:obj",
+      "render_type": "minecraft:cutout",
+      "model": "antcolonies:models/block/black_thorn/grown_2.obj",
+      "automatic_culling": false,
+      "shade_quads": true,
+      "visibility": {
+        "sprays": false
+      },
+      "textures": {
+        "particle": "antcolonies:block/black_thorn/bark",
+        "bark": "antcolonies:block/black_thorn/bark",
+        "thorn": "antcolonies:block/black_thorn/thorn",
+        "flowers": "antcolonies:block/black_thorn/spray_flowering",
+        "spray": "antcolonies:block/black_thorn/spray",
+        "dead_twig": "antcolonies:block/black_thorn/dead_twig"
+      }
+    },
+    "sprays": {
+      "loader": "neoforge:obj",
+      "render_type": "minecraft:cutout",
+      "model": "antcolonies:models/block/black_thorn/grown_2.obj",
+      "automatic_culling": false,
+      "shade_quads": false,
+      "visibility": {
+        "wood": false
+      },
+      "textures": {
+        "particle": "antcolonies:block/black_thorn/bark",
+        "bark": "antcolonies:block/black_thorn/bark",
+        "thorn": "antcolonies:block/black_thorn/thorn",
+        "flowers": "antcolonies:block/black_thorn/spray_flowering",
+        "spray": "antcolonies:block/black_thorn/spray",
+        "dead_twig": "antcolonies:block/black_thorn/dead_twig"
+      }
+    }
+  }
+}

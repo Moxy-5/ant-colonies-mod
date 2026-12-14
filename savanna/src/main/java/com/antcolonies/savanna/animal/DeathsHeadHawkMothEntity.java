@@ -24,7 +24,7 @@ import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveModels;
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.block.hole.TreeHoleBlock;
-import com.antcolonies.savanna.block.lily.RiverLilyBlock;
+import com.antcolonies.savanna.block.plant.Blooming;
 import com.antcolonies.savanna.registry.SavannaSounds;
 import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.tree.TreeHoles;
@@ -68,8 +68,8 @@ import software.bernie.geckolib.animation.RawAnimation;
  *
  * <p>By day it clings head up to tree bark ({@code idle_perch} turned onto the bark, as a bee clings to its comb). From
  * dusk it flies: to a light it senses (it circles it, then rests by it), into a wild hive once a night for honey (the bees
- * let it be; now and then they sting it to death inside), to open river lilies' nectar, ripe raisin fruit and living
- * acacias' sap, hovering with its tongue out ({@code feed_sip}); after a few feeds it rests. Disturbed resting, it throws
+ * let it be; now and then they sting it to death inside), to open river lilies' nectar (and since 2026-12-14
+ * the red thornveld's flame lilies and thorn bushes in flower), ripe raisin fruit and living acacias' sap, hovering with its tongue out ({@code feed_sip}); after a few feeds it rests. Disturbed resting, it throws
  * up its wings, flashes its yellow hind wings and squeaks ({@code threat_squeak}), then flies off. At 4:30 it flies to a
  * day roost: a free tree hole within {@link #REACH_HOLE} blocks (the tree holes' plan {@code docs/plans/tree-holes.md},
  * step 5), else bark. At a hole it lands on the lip under the opening, climbs over onto the sill and walks in, flutters
@@ -289,7 +289,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     private WayEnd wayEnd = WayEnd.LEAVE;
     @Nullable
     private Perch wayLast;
-    /** Its look round: river lilies, raisin bushes and tree wood 1 to 3 blocks over the ground. */
+    /** Its look round: the flowers it drinks at ({@link Blooming#feedsMoths}), raisin bushes and tree wood 1 to 3 blocks over the ground. */
     private final List<BlockPos> lilies = new ArrayList<>(), bushes = new ArrayList<>(), trunks = new ArrayList<>();
     @Nullable
     private BlockPos scannedFrom;
@@ -1175,7 +1175,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     /**
      * Its look round (kept {@link #SCAN_EVERY} ticks unless it moved {@link #SCAN_MOVED} blocks): each column's top within
-     * {@link #REACH_LILY} blocks holds a river lily's or raisin bush's root block (they have no collision, so the ground's
+     * {@link #REACH_LILY} blocks holds a moth flower's or raisin bush's root block (they have no collision, so the ground's
      * height reaches them); a column topped by tree wood or leaves is followed down to the ground, and its tree wood 1 to 3
      * blocks over the ground is bark it may rest on (the acacias' trunks give sap at the lowest two).
      */
@@ -1218,7 +1218,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                 int h = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
                 p.set(x, h, z);
                 BlockState s = chunk.getBlockState(p);
-                if (s.getBlock() instanceof RiverLilyBlock) {
+                if (s.getBlock() instanceof Blooming plant && plant.feedsMoths()) {
                     lilies.add(p.immutable());
                     continue;
                 }
@@ -1259,7 +1259,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     // --- its foods ---------------------------------------------------------------------------------------------------------
 
-    /** To the nearest food: an open river lily with nectar, else a fruiting raisin bush, else a living acacia's sap. */
+    /** To the nearest food: an open moth flower with nectar, else a fruiting raisin bush, else a living acacia's sap. */
     private boolean toFood(ServerLevel level) {
         scan(level);
         Food f = lily(level, null);
@@ -1307,7 +1307,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         return w.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : w.normalize();
     }
 
-    /** The nearest open river lily with nectar (its flower nearest it), or the next flower of {@code only}. */
+    /** The nearest open moth flower with nectar (its blossom nearest it), or the next flower of {@code only}. */
     @Nullable
     private Food lily(ServerLevel level, @Nullable BlockPos only) {
         List<BlockPos> roots = only != null ? List.of(only) : nearestFirst(lilies, REACH_LILY);
@@ -1316,8 +1316,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                 continue;
             }
             BlockState s = level.getBlockState(root);
-            if (!(s.getBlock() instanceof RiverLilyBlock lily) || !s.getValue(RiverLilyBlock.STAGE).open()
-                    || s.getValue(RiverLilyBlock.NECTAR) == 0) {
+            if (!(s.getBlock() instanceof Blooming lily) || !lily.nightNectar(s)) {
                 continue;
             }
             List<Vec3> flowers = lily.flowers(s);
@@ -1436,8 +1435,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     private static boolean stillThere(ServerLevel level, Food f) {
         BlockState s = level.getBlockState(f.block);
         return switch (f.kind) {
-            case LILY -> s.getBlock() instanceof RiverLilyBlock && s.getValue(RiverLilyBlock.STAGE).open()
-                    && s.getValue(RiverLilyBlock.NECTAR) > 0;
+            case LILY -> s.getBlock() instanceof Blooming lily && lily.nightNectar(s);
             case FRUIT -> s.getBlock() instanceof RaisinBushBlock && s.getValue(RaisinBushBlock.STAGE).fruiting()
                     && s.getValue(RaisinBushBlock.BITES) > 0;
             case SAP -> AcaciaTrunkBlock.weepsSap(s);
@@ -1486,7 +1484,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         switch (f.kind) {
             case LILY -> {
                 flowersSipped.add(f.flower);
-                if (RiverLilyBlock.sip(level, f.block)) {
+                if (Blooming.sip(level, f.block)) {
                     sips++;
                 }
                 flowersLeft--;
