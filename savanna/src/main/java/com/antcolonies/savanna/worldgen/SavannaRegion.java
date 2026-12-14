@@ -220,13 +220,21 @@ public final class SavannaRegion extends Region {
 
     /**
      * The savanna's land off the river and its floodplain, named by how wet it is (the drylands, 2026-12-12,
-     * {@link Drylands}): the dry savanna, the open woodland, and the woodland, which is Minecraft's own savanna biome.
+     * {@link Drylands}): the dry savanna (its hot side the red thornveld, its driest heart the deadwood flats), the open
+     * woodland, and the woodland, which is Minecraft's own savanna biome.
      * The rivers need no cut of their own here: the weirdness they are cut by is itself moved away from zero where the
      * land is dry ({@link Drylands.RiversEnd}), so the river and floodplain bands narrow and end with the water.
      */
     private static void addLands(List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> out, Climate.Parameter temperature,
             Climate.Parameter humidity, Climate.Parameter inland, Climate.ParameterPoint p, Climate.Parameter weirdness) {
-        for (Climate.Parameter wet : cut(humidity, Drylands.FLATS_TO, Drylands.DRY_TO, Drylands.WOOD_FROM)) {
+        for (Climate.Parameter wet : cut(humidity, Drylands.FLATS_TO, Drylands.THORNS_FROM, Drylands.DRY_TO, Drylands.WOOD_FROM)) {
+            if (middle(wet) >= Climate.quantizeCoord(Drylands.THORNS_FROM) && middle(wet) < Climate.quantizeCoord(Drylands.DRY_TO)) {
+                for (Climate.Parameter warm : cut(temperature, Drylands.THORNS_HOT)) {
+                    out.add(Pair.of(new Climate.ParameterPoint(warm, wet, inland, p.erosion(), p.depth(), weirdness, p.offset()),
+                            middle(warm) >= Climate.quantizeCoord(Drylands.THORNS_HOT) ? Drylands.RED_THORNVELD : Drylands.DRY_SAVANNA));
+                }
+                continue;
+            }
             if (middle(wet) >= Climate.quantizeCoord(Drylands.FLATS_TO)) {
                 out.add(Pair.of(new Climate.ParameterPoint(temperature, wet, inland, p.erosion(), p.depth(), weirdness, p.offset()),
                         middle(wet) < Climate.quantizeCoord(Drylands.DRY_TO) ? Drylands.DRY_SAVANNA

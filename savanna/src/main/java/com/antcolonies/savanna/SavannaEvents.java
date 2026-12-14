@@ -365,6 +365,8 @@ public class SavannaEvents {
             event.accept(SavannaItems.TALL_DRY_GRASS);
             event.accept(freshGrass(SavannaItems.TALL_DRY_GRASS.toStack(), DryGrassBlock.Growth.GREEN, "block.antcolonies.tall_dry_grass.green"));
             event.accept(freshGrass(SavannaItems.TALL_DRY_GRASS.toStack(), DryGrassBlock.Growth.LUSH, "block.antcolonies.tall_dry_grass.lush"));
+            event.accept(SavannaItems.ROSE_PLUME_GRASS);
+            event.accept(SavannaItems.TALL_ROSE_PLUME_GRASS);
         });
         ModEvents.addToCreativeTab(CreativeModeTabs.NATURAL_BLOCKS, 40, event -> {
             event.accept(SavannaItems.RIVER_LILY_CORM);
@@ -395,6 +397,10 @@ public class SavannaEvents {
             event.accept(SavannaItems.OCHRE_EARTH);
             event.accept(SavannaItems.STONY_EARTH);
             event.accept(SavannaItems.RED_EARTH);
+            event.accept(SavannaItems.RED_EARTH_PEBBLE);
+            event.accept(SavannaItems.RED_DUST_EARTH);
+            event.accept(SavannaItems.RED_DUST_TRACKS);
+            event.accept(SavannaItems.RED_DUST_DRIFT);
             event.accept(SavannaItems.DUST_EARTH);
             event.accept(SavannaItems.HARDPAN_FLAT);
             event.accept(SavannaItems.HARDPAN_CRACKED);

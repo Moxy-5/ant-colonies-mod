@@ -38,6 +38,7 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
  *     the animals' likings.</li>
  * <li><b>The deadwood flats</b> ({@link #DEADWOOD_FLATS}, {@link #intoFlats}): the driest heart of the dry savanna, and
  *     how many blocks inside it a spot lies.</li>
+ * <li><b>The red thornveld</b> ({@link #RED_THORNVELD}, {@link #intoThornveld}): the dry savanna's hot side, the same way.</li>
  * </ul>
  */
 public final class Drylands {
@@ -48,7 +49,10 @@ public final class Drylands {
     /** The driest heart of the dry savanna: bare hardpan and dead trees ({@code docs/plans/deadwood-flats.md}). */
     public static final ResourceKey<Biome> DEADWOOD_FLATS = ResourceKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "deadwood_flats"));
-    /** Both lands with straw turf and our own gold grass: the dry savanna and the deadwood flats in it. */
+    /** The dry savanna's hot side: red earth, winding trails and thorn thickets ({@code docs/plans/red-thornveld.md}). */
+    public static final ResourceKey<Biome> RED_THORNVELD = ResourceKey.create(Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "red_thornveld"));
+    /** The lands with straw turf and our own gold grass: the dry savanna, the deadwood flats and the red thornveld in it. */
     public static final TagKey<Biome> DRYLANDS = TagKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "drylands"));
 
@@ -84,8 +88,18 @@ public final class Drylands {
      * each flat about 700 blocks across.
      */
     public static final float FLATS_TO = -0.32F, FLATS_EDGE = 0.04F, FLATS_FROM = -0.08F;
-    /** {@link #intoFlats} stops counting here, in blocks, either way. */
-    public static final double FLATS_DEEP = 64;
+    /**
+     * Where the red thornveld lies: the dry savanna (humidity under {@link #DRY_TO}) where the temperature is over
+     * {@link #THORNS_HOT}, but for its driest part, humidity under {@link #THORNS_FROM}, so gold grass always lies between
+     * it and the deadwood flats. My picks from the four map seeds (2026-12-14, {@code docs/plans/red-thornveld.md}): a
+     * quarter of the drylands, a typical stretch about 820 blocks across, the gold plains still the most of them (61
+     * percent). The real red bushveld lies on the Kalahari's side of the savanna too.
+     */
+    public static final float THORNS_HOT = 0.30F, THORNS_FROM = -0.24F;
+    /** {@link #intoFlats} and {@link #intoThornveld} stop counting here, in blocks, either way. */
+    public static final double DEEP = 64;
+    /** So far past a land's humidity limit no steepness the climate has brings its border within reach: one noise read answers. */
+    private static final float FAR_OFF = 0.12F;
     /** How far off the climate is looked at to tell how steep it is, and the least steepness counted (a block). */
     private static final int REACH = 24;
     private static final double LEAST_SLOPE = 1.0e-4;
@@ -157,7 +171,7 @@ public final class Drylands {
 
     /**
      * About how many blocks inside the deadwood flats a spot lies: 0 on their border, under 0 outside, from
-     * -{@link #FLATS_DEEP} to {@link #FLATS_DEEP}. For each of the three things that bound them ({@link #FLATS_TO}) it is
+     * -{@link #DEEP} to {@link #DEEP}. For each of the three things that bound them ({@link #FLATS_TO}) it is
      * how far the climate is past its number over how steep it is here; the nearest border counts. The one number all
      * that fades over a flat's edge reads: the ground, the grass, the mounds.
      *
@@ -167,8 +181,8 @@ public final class Drylands {
      */
     public static double intoFlats(Climate.Sampler sampler, int x, int z) {
         double humidity = at(sampler.humidity(), x, z);
-        if (humidity > FLATS_TO + 0.12F) {
-            return -FLATS_DEEP; // (nearly everywhere: one noise read)
+        if (humidity > FLATS_TO + FAR_OFF) {
+            return -DEEP; // (nearly everywhere: one noise read)
         }
         double dry = blocks(sampler.humidity(), x, z, humidity, FLATS_TO - humidity);
         double temperature = at(sampler.temperature(), x, z);
@@ -182,6 +196,21 @@ public final class Drylands {
         return intoFlats(level.getChunkSource().randomState().sampler(), pos.getX(), pos.getZ());
     }
 
+    /** About how many blocks inside the red thornveld a spot lies, as {@link #intoFlats} counts them. */
+    public static double intoThornveld(Climate.Sampler sampler, int x, int z) {
+        double humidity = at(sampler.humidity(), x, z);
+        if (humidity < THORNS_FROM - FAR_OFF || humidity > DRY_TO + FAR_OFF) {
+            return -DEEP;
+        }
+        double temperature = at(sampler.temperature(), x, z);
+        double hot = blocks(sampler.temperature(), x, z, temperature, Math.min(temperature - THORNS_HOT, SavannaRegion.SHAPE.warmTo() - temperature));
+        return Math.min(hot, blocks(sampler.humidity(), x, z, humidity, Math.min(humidity - THORNS_FROM, DRY_TO - humidity)));
+    }
+
+    public static double intoThornveld(ServerLevel level, BlockPos pos) {
+        return intoThornveld(level.getChunkSource().randomState().sampler(), pos.getX(), pos.getZ());
+    }
+
     private static double at(DensityFunction climate, int x, int z) {
         return climate.compute(new DensityFunction.SinglePointContext(x, 0, z));
     }
@@ -190,7 +219,7 @@ public final class Drylands {
     private static double blocks(DensityFunction climate, int x, int z, double here, double margin) {
         double overX = Math.max(Math.abs(at(climate, x + REACH, z) - here), Math.abs(at(climate, x - REACH, z) - here));
         double overZ = Math.max(Math.abs(at(climate, x, z + REACH) - here), Math.abs(at(climate, x, z - REACH) - here));
-        return Math.max(-FLATS_DEEP, Math.min(FLATS_DEEP, margin / Math.max(LEAST_SLOPE, Math.hypot(overX, overZ) / REACH)));
+        return Math.max(-DEEP, Math.min(DEEP, margin / Math.max(LEAST_SLOPE, Math.hypot(overX, overZ) / REACH)));
     }
 
     /**
@@ -199,7 +228,7 @@ public final class Drylands {
      * {@code c01}: in z.
      */
     public record Corners(double c00, double c10, double c01, double c11) {
-        /** How many blocks inside the flats a column lies, where no world says it: the command's flats and the tests'. */
+        /** How many blocks inside a land a column lies, where no world says it: the command's flats and thornveld, and the tests'. */
         @FunctionalInterface
         public interface Into {
             double at(int x, int z);
@@ -220,6 +249,12 @@ public final class Drylands {
         public static Corners intoFlats(Climate.Sampler sampler, int x0, int z0) {
             return new Corners(Drylands.intoFlats(sampler, x0, z0), Drylands.intoFlats(sampler, x0 + 16, z0),
                     Drylands.intoFlats(sampler, x0, z0 + 16), Drylands.intoFlats(sampler, x0 + 16, z0 + 16));
+        }
+
+        /** How far the chunk lies inside the red thornveld ({@link Drylands#intoThornveld}). */
+        public static Corners intoThornveld(Climate.Sampler sampler, int x0, int z0) {
+            return new Corners(Drylands.intoThornveld(sampler, x0, z0), Drylands.intoThornveld(sampler, x0 + 16, z0),
+                    Drylands.intoThornveld(sampler, x0, z0 + 16), Drylands.intoThornveld(sampler, x0 + 16, z0 + 16));
         }
 
         public double most() {

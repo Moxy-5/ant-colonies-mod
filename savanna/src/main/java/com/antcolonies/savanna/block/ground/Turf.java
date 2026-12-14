@@ -34,8 +34,8 @@ public final class Turf {
 
     /**
      * The turf that grows at {@code pos}: straw turf where new land lays it (savanna land dry enough, by the one rule,
-     * {@link DryGround#straw}), Minecraft's grass block everywhere else. On the deadwood flats, where no turf grows, the
-     * bare ground that lies there ({@link DryGround#kind}).
+     * {@link DryGround#straw}), Minecraft's grass block everywhere else. On the deadwood flats and in the red thornveld, where
+     * most ground has no turf, the bare ground that lies there ({@link DryGround#kind}, {@link DryGround#thornveld}).
      */
     public static BlockState of(LevelReader level, BlockPos pos) {
         if (!(level instanceof ServerLevelAccessor world)) {
@@ -50,6 +50,12 @@ public final class Turf {
             if (land.is(Drylands.DEADWOOD_FLATS)) {
                 DryGround.Kind kind = DryGround.kind(server.getSeed(), pos.getX(), pos.getZ(), 1, Drylands.intoFlats(server, pos));
                 if (kind.flats()) {
+                    return DryGroundFeature.earth(kind);
+                }
+            }
+            if (land.is(Drylands.RED_THORNVELD)) {
+                DryGround.Kind kind = DryGround.thornveld(server.getSeed(), pos.getX(), pos.getZ(), 1, Drylands.intoThornveld(server, pos));
+                if (kind != DryGround.Kind.TURF) {
                     return DryGroundFeature.earth(kind);
                 }
             }

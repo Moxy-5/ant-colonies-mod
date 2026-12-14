@@ -27,15 +27,25 @@ package com.antcolonies.savanna.worldgen;
  * draws it as a map ({@code references/drylands/fields_map.png}) to look at after any change.
  */
 public final class GrassFields {
-    /** What grows on a block of turf. */
+    /** What grows on a block of turf; the plumes, pink rose plume grass, on the red thornveld's bare earth too. */
     public enum Plant {
-        NONE, SHORT, TALL, CLIPPED
+        NONE, SHORT, TALL, CLIPPED, PLUME, TALL_PLUME;
+
+        public boolean plume() {
+            return this == PLUME || this == TALL_PLUME;
+        }
     }
 
     /** The fields begin, thin, at the first dryness number (the dry savanna's edge) and are full at the second. */
     public static final double FIELDS_FROM = 0.58, FIELDS_FULL = 0.70;
     /** Half a trail's width in blocks, main and side. */
     static final double MAIN_HALF = 1.45, SIDE_HALF = 0.85;
+    /** The same deep in the red thornveld, where the trails are the land's open lanes: the main ones 4 to 7 blocks wide, the side ones about 3. */
+    static final double RED_MAIN_HALF = 2.75, RED_SIDE_HALF = 1.5, RED_WANDER = 1.5;
+    /** The share of the thornveld's turf with a tuft of gold grass on it (Neon's). */
+    static final double POCKET = 0.62;
+    /** The shares of the blocks along a thornveld trail with rose plume grass, by how many blocks off its edge, where a stretch of it grows. */
+    private static final double[] PLUMES = {0.50, 0.80, 0.60, 0.35, 0.15};
     /** A trail that only runs round a ring less than this many blocks across is left out, and how many ways round a spot that is looked for. */
     private static final int RING = 22, LOOKS = 12;
     /** How much greener a big tree's shade is (on the 0 to 1 noise the green patches are cut from). */
@@ -67,10 +77,15 @@ public final class GrassFields {
      * its middle over how steep it is here. A line that closes on itself in a small ring is no trail.
      */
     static double to(long seed, int x, int z, boolean side) {
+        return to(seed, x, z, side, MAIN_HALF);
+    }
+
+    /** {@code half}: half the width of the widest trail asked about (only so near a line is it looked at whether it is a ring). */
+    private static double to(long seed, int x, int z, boolean side, double half) {
         double overX = lay(seed, x + 1, z, side) - lay(seed, x - 1, z, side), overZ = lay(seed, x, z + 1, side) - lay(seed, x, z - 1, side);
         // (a floor on the steepness: where the noise is flat a trail widens into a small clearing, no more)
         double away = Math.abs(lay(seed, x, z, side) - 0.5) / Math.max(0.006, 0.5 * Math.hypot(overX, overZ));
-        return away < MAIN_HALF + 0.5 && ring(seed, x, z, side) ? RING : away;
+        return away < half + 0.5 && ring(seed, x, z, side) ? RING : away;
     }
 
     /** Whether the line here only runs round a small ring: everything {@link #RING} blocks off lies on one side of it. */
@@ -86,6 +101,17 @@ public final class GrassFields {
     /** About how many blocks of grass lie between a spot and the nearest trail's edge; under 0 on a trail. */
     public static double fromTrail(long seed, int x, int z) {
         return Math.min(to(seed, x, z, false) - MAIN_HALF, to(seed, x, z, true) - SIDE_HALF) + 0.7 * (DryGround.noise(seed, x, z, 2.6, 405) - 0.5);
+    }
+
+    /** The same where the land has turned {@code t} of the way to the red thornveld ({@link DryGround#fade}): the same trails, wider. */
+    public static double fromTrail(long seed, int x, int z, double t) {
+        if (t <= 0) {
+            return fromTrail(seed, x, z);
+        }
+        double wander = RED_WANDER * (DryGround.noise(seed, x, z, 19, 415) - 0.5);
+        double main = MAIN_HALF + t * (RED_MAIN_HALF + wander - MAIN_HALF), side = SIDE_HALF + t * (RED_SIDE_HALF - SIDE_HALF);
+        return Math.min(to(seed, x, z, false, RED_MAIN_HALF + RED_WANDER) - main, to(seed, x, z, true, RED_SIDE_HALF) - side)
+                + 0.7 * (DryGround.noise(seed, x, z, 2.6, 405) - 0.5);
     }
 
     /** Whether a main trail's middle is worn down to bare earth at this spot of turf. */
@@ -146,6 +172,44 @@ public final class GrassFields {
         }
         return t < 0.28 && patch > edge + 0.14 && trail > 2 && turned(seed, x, z, 9, 412, 0.4) > 0.60 && DryGround.hash(seed, x, z, 89) < 0.6
                 ? Plant.TALL : Plant.SHORT;
+    }
+
+    /**
+     * What grows at a spot of the red thornveld ({@code into} blocks inside it; {@code turf}: on turf, else on its bare earth):
+     * nothing on a trail; pink rose plume grass in stretches along the trails' rims, as it springs up along dirt roads and
+     * wherever soil was torn open; gold grass only on the turf, the plain's fields giving way to pockets of it, tall only in the
+     * heart of a pocket.
+     */
+    public static Plant thornveld(long seed, int x, int z, double dryness, double into, boolean turf) {
+        double t = DryGround.fade(seed, x, z, into);
+        if (t <= 0) {
+            return turf ? plant(seed, x, z, dryness) : Plant.NONE;
+        }
+        double trail = fromTrail(seed, x, z, t);
+        if (trail < 0) {
+            return Plant.NONE;
+        }
+        if (trail < PLUMES.length) {
+            double stretch = smooth((0.7 * turned(seed, x, z, 26, 416, 0.6) + 0.3 * turned(seed, x, z, 8, 417, 1.7) - 0.50) / 0.09);
+            if (DryGround.hash(seed, x, z, 418) < t * stretch * PLUMES[(int) trail]) {
+                return trail >= 1 && stretch > 0.8 && DryGround.hash(seed, x, z, 419) < 0.3 ? Plant.TALL_PLUME : Plant.PLUME;
+            }
+        }
+        if (!turf) {
+            return Plant.NONE;
+        }
+        // each block of turf asks the plain's fields or the pockets' own rule, more of them the latter the deeper in
+        if (DryGround.hash(seed, x, z, 420) >= t) {
+            return plant(seed, x, z, dryness);
+        }
+        return DryGround.hash(seed, x, z, 421) >= POCKET ? Plant.NONE
+                : trail > 3 && DryGround.deepTurf(seed, x, z) && DryGround.hash(seed, x, z, 89) < 0.5 ? Plant.TALL : Plant.SHORT;
+    }
+
+    /** How far through its year the plume grass at a spot is: 0 wine red, 1 dusty pink, 2 silver; in patches, most of it fresh (the rains, till there are seasons). */
+    public static int plumeStage(long seed, int x, int z) {
+        double n = 0.75 * turned(seed, x, z, 15, 422, 1.0) + 0.25 * DryGround.hash(seed, x, z, 423);
+        return n < 0.56 ? 0 : n < 0.72 ? 1 : 2;
     }
 
     /** How dry the plant at a spot is: 0 green, 1 drying, 2 dry (gold, nearly all of it). */

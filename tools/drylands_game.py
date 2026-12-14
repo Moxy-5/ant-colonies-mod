@@ -1,8 +1,11 @@
 """The drylands into the game (docs/plans/dry-savanna.md, "Step 2, into the game"): writes the game's files for the
 dry savanna's blocks and lands.
 
-    python tools/drylands_game.py ground     the ground blocks: straw turf, red earth, worn ochre earth, stony earth, and
-                                             the deadwood flats' hardpan, cracked hardpan, dust and grit; their ramps
+    python tools/drylands_game.py ground     the ground blocks: straw turf, red earth, worn ochre earth, stony earth,
+                                             the deadwood flats' hardpan, cracked hardpan, dust and grit, the red
+                                             thornveld's pebbly red earth and red dust; their ramps
+    python tools/drylands_game.py thornveld  the red thornveld's dust with tracks in it, its dust piles' and its pink grass's
+                                             loot (Neon's own files are copied from neon/studio as they are)
     python tools/drylands_game.py lush       the woodland's and the riverside's grass, our tufts in a lusher green that
                                              takes the land's colour: its pictures (from Neon's green ones), models,
                                              block states, its patches in new land
@@ -21,7 +24,7 @@ dry savanna's blocks and lands.
                                              (Neon's other files are copied from neon/studio as they are)
     python tools/drylands_game.py dust       the flats' still dust piles: loot, their place in new land (Neon's block files are
                                              copied from neon/studio as they are)
-    python tools/drylands_game.py land       the dry savanna's, the open woodland's and the deadwood flats' biome files:
+    python tools/drylands_game.py land       the dry savanna's, the open woodland's, the deadwood flats' and the red thornveld's biome files:
                                              their colours and haze, none of Minecraft's own grass and flowers
 
 Written: block and item models, block states and loot tables. Not written: the ground's pictures, the ragged edges'
@@ -43,10 +46,10 @@ ASSETS = mod_paths.assets("savanna")
 DATA = mod_paths.data("savanna")
 NS = mod_paths.namespace("savanna")
 
-EARTHS = ("red_earth", "ochre_earth", "stony_earth", "dust_earth", "hardpan_flat", "hardpan_cracked", "pebble_grit", "alkali_pan_clay")
+EARTHS = ("red_earth", "ochre_earth", "stony_earth", "dust_earth", "hardpan_flat", "hardpan_cracked", "pebble_grit", "alkali_pan_clay", "red_earth_pebble", "red_dust_earth")
 # The dried pans' clay with an animal's prints baked into it.
 TRACKS = ("alkali_pan_tracks_hoof", "alkali_pan_tracks_paw")
-# The biome tag of both dry lands: the dry savanna and the deadwood flats in it.
+# The biome tag of the dry lands: the dry savanna, the deadwood flats and the red thornveld in it.
 DRYLANDS = "#" + NS + ":drylands"
 
 
@@ -208,6 +211,8 @@ NOT_IN_DRY_LAND = ("minecraft:patch_grass_savanna", "antcolonies:patch_short_gra
 # The deadwood flats (docs/plans/deadwood-flats.md): the dry savanna's biome under Neon's sky and haze, with no sugar cane
 # either (nothing green); what the mod lays in the savannas is sorted in its biome modifiers and in the code.
 FLATS_SKY, FLATS_HAZE = (0x66, 0xAB, 0xF5), (0xF0, 0xE0, 0xC2)
+# The red thornveld (docs/plans/red-thornveld.md): the same under Neon's deeper sky and rosier haze.
+THORN_SKY, THORN_HAZE = (0x6C, 0xA9, 0xEC), (0xEE, 0xDB, 0xC2)
 
 
 def land():
@@ -223,6 +228,10 @@ def land():
     flats["features"][9] = [f for f in plants if f != "minecraft:patch_sugar_cane"]
     write(DATA / "worldgen/biome/deadwood_flats.json", flats)
 
+    thorns = json.loads(dry.read_text(encoding="utf-8"))
+    thorns["effects"].update(sky_color=rgb(THORN_SKY), fog_color=rgb(THORN_HAZE))
+    write(DATA / "worldgen/biome/red_thornveld.json", thorns)
+
     wood = DATA / "worldgen/biome/open_woodland.json"
     b = json.loads(wood.read_text(encoding="utf-8"))
     half = lambda a, c: tuple((a[i] + c[i]) // 2 for i in range(3))
@@ -231,7 +240,7 @@ def land():
 
     for old in ("configured_feature", "placed_feature"):     # the thin short grass of the first build, gone
         (DATA / ("worldgen/%s/patch_short_grass_drylands.json" % old)).unlink(missing_ok=True)
-    print("land: the dry savanna's, the open woodland's and the deadwood flats' biome files")
+    print("land: the dry savanna's, the open woodland's, the deadwood flats' and the red thornveld's biome files")
 
 
 def stones():
@@ -455,12 +464,31 @@ def old_wood():
     print("old wood: its place in new land")
 
 
-def dust():
-    # swept up, a pile gives a piece for each layer, as it was laid down by hand
+def pile(name):
+    """Swept up, a dust pile gives a piece for each layer, as it was laid down by hand."""
     layers = [{"function": "minecraft:set_count", "count": float(n), "add": False, "conditions": [
-        {"condition": "minecraft:block_state_property", "block": NS + ":dust_drift", "properties": {"layers": str(n)}}]} for n in (2, 3, 4)]
-    write(DATA / "loot_table/blocks/dust_drift.json", {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
-        {"type": "minecraft:item", "name": NS + ":dust_drift", "functions": layers + [{"function": "minecraft:explosion_decay"}]}]}]})
+        {"condition": "minecraft:block_state_property", "block": NS + ":" + name, "properties": {"layers": str(n)}}]} for n in (2, 3, 4)]
+    write(DATA / ("loot_table/blocks/%s.json" % name), {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
+        {"type": "minecraft:item", "name": NS + ":" + name, "functions": layers + [{"function": "minecraft:explosion_decay"}]}]}]})
+
+
+def thornveld():
+    # the tracks on the top only, in the cut-out layer as every ground is (the ragged edges lie on it); dug up, they are gone
+    write(ASSETS / "models/block/red_dust_tracks.json", {"parent": "minecraft:block/cube_top", "render_type": "minecraft:cutout_mipped", "textures": {
+        "top": NS + ":block/red_dust_tracks", "side": NS + ":block/red_dust_earth"}})
+    write(DATA / "loot_table/blocks/red_dust_tracks.json", drops(NS + ":red_dust_earth"))
+    pile("red_dust_drift")
+    # the pink grass comes away whole to shears, as our other grass does
+    shears = {"condition": "minecraft:match_tool", "predicate": {"items": "minecraft:shears"}}
+    for name, more in (("rose_plume_grass", []), ("tall_rose_plume_grass", [{"condition": "minecraft:block_state_property",
+                       "block": NS + ":tall_rose_plume_grass", "properties": {"half": "lower"}}])):
+        write(DATA / ("loot_table/blocks/%s.json" % name), {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
+            {"type": "minecraft:item", "name": NS + ":" + name, "conditions": [shears] + more}]}]})
+    print("thornveld: the tracks' model, the dust piles' and the pink grass's loot")
+
+
+def dust():
+    pile("dust_drift")
     write(DATA / "worldgen/configured_feature/dust_drifts.json", {"type": NS + ":dust_drifts", "config": {}})
     write(DATA / "worldgen/placed_feature/dust_drifts.json", {
         "_note": "Once per chunk; the rule itself says where dust lies (worldgen/DustDrifts).",
@@ -473,9 +501,9 @@ def dust():
 
 
 def main():
-    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "shepherd", "bones", "old_wood", "dust", "land"]
+    what = sys.argv[1:] or ["ground", "thornveld", "lush", "clipped", "stones", "leadwood", "shepherd", "bones", "old_wood", "dust", "land"]
     for w in what:
-        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
+        {"ground": ground, "thornveld": thornveld, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
 
 
 if __name__ == "__main__":

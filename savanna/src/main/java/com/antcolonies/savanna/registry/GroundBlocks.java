@@ -22,7 +22,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
  * The dry savanna's ground (the drylands, step 2, {@code docs/plans/dry-savanna.md}; the looks the user approved on
  * the page "The Drylands: the New Blocks"): the straw turf and three bare earths; and the deadwood flats' four
  * ({@code docs/plans/deadwood-flats.md}; Neon's pictures): dusty earth, hard flat pan, cracked pan, pebble grit; and their dried pans' pale
- * clay. All are soil: in
+ * clay; and the red thornveld's ({@code docs/plans/red-thornveld.md}): pebbly red earth and the fine red dust of its hollows. All are soil: in
  * {@code minecraft:dirt} (plants root, animals walk and lie on them as on dirt), dug by the colonies
  * ({@code colonyframework:diggable}) and with a shovel. Their files are written by {@code python tools/drylands_game.py
  * ground}; where one ground meets a lower-ranked one level with it, its ragged edge is drawn over the lower one
@@ -41,6 +41,13 @@ public final class GroundBlocks {
     /** Stony earth: thin soil full of small stones, a little harder to dig. New land lays none (the user, 2026-12-13); a block to build with. */
     public static final DeferredBlock<Block> STONY_EARTH = BLOCKS.registerSimpleBlock("stony_earth",
             BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.8F).sound(SoundType.GRAVEL));
+    /** The red thornveld's red earth full of small stones, in with the plain red. */
+    public static final DeferredBlock<Block> RED_EARTH_PEBBLE = BLOCKS.registerSimpleBlock("red_earth_pebble", red());
+    /** The fine red dust of the thornveld's hollows, where the animals roll ({@code DryGround.hollow}), plain and with their tracks in it. */
+    public static final DeferredBlock<Block> RED_DUST_EARTH = BLOCKS.registerSimpleBlock("red_dust_earth", red().strength(0.5F).sound(SoundType.SAND));
+    public static final DeferredBlock<Block> RED_DUST_TRACKS = BLOCKS.registerSimpleBlock("red_dust_tracks", red().strength(0.5F).sound(SoundType.SAND));
+    /** The same dust kicked up round a hollow's rim, lying on the ground as the flats' dust piles do. */
+    public static final DeferredBlock<DustDriftBlock> RED_DUST_DRIFT = BLOCKS.registerBlock("red_dust_drift", DustDriftBlock::new, drift(MapColor.TERRACOTTA_ORANGE));
     /** The flats' dusty earth: what is left between the last islands of turf, and in patches on the pan. */
     public static final DeferredBlock<Block> DUST_EARTH = BLOCKS.registerSimpleBlock("dust_earth",
             BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.5F).sound(SoundType.GRAVEL));
@@ -58,8 +65,15 @@ public final class GroundBlocks {
     public static final DeferredBlock<PanTracksBlock> ALKALI_PAN_TRACKS_PAW = BLOCKS.registerBlock("alkali_pan_tracks_paw", PanTracksBlock::new, pan());
 
     /** Blown dust lying still behind a rock, a trunk or a step (see {@link DustDriftBlock}; {@code worldgen/DustDrifts}). Not ground: it lies on it. */
-    public static final DeferredBlock<DustDriftBlock> DUST_DRIFT = BLOCKS.registerBlock("dust_drift", DustDriftBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(0.1F).sound(SoundType.SAND).noCollission().replaceable().pushReaction(PushReaction.DESTROY));
+    public static final DeferredBlock<DustDriftBlock> DUST_DRIFT = BLOCKS.registerBlock("dust_drift", DustDriftBlock::new, drift(MapColor.DIRT));
+
+    private static BlockBehaviour.Properties drift(MapColor colour) {
+        return BlockBehaviour.Properties.of().mapColor(colour).strength(0.1F).sound(SoundType.SAND).noCollission().replaceable().pushReaction(PushReaction.DESTROY);
+    }
+
+    private static BlockBehaviour.Properties red() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.6F).sound(SoundType.GRAVEL);
+    }
 
     private static BlockBehaviour.Properties pan() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.8F).sound(SoundType.GRAVEL);
@@ -74,21 +88,28 @@ public final class GroundBlocks {
     public static final DeferredBlock<SoilRampBlock> HARDPAN_CRACKED_RAMP = ramp("hardpan_cracked_ramp", HARDPAN_CRACKED);
     public static final DeferredBlock<SoilRampBlock> PEBBLE_GRIT_RAMP = ramp("pebble_grit_ramp", PEBBLE_GRIT);
     public static final DeferredBlock<SoilRampBlock> ALKALI_PAN_CLAY_RAMP = ramp("alkali_pan_clay_ramp", ALKALI_PAN_CLAY);
+    public static final DeferredBlock<SoilRampBlock> RED_EARTH_PEBBLE_RAMP = BLOCKS.registerBlock("red_earth_pebble_ramp", SoilRampBlock::new, red());
+    public static final DeferredBlock<SoilRampBlock> RED_DUST_EARTH_RAMP = BLOCKS.registerBlock("red_dust_earth_ramp", SoilRampBlock::new, red().strength(0.5F).sound(SoundType.SAND));
 
     /**
      * The grounds from the one lying uppermost down (turf over ochre over stony, dust over pan over red earth, as the
-     * pages drew them): where two meet level, the earlier one's ragged edge lies over the later one's top. The last
-     * three have no edge picture of their own. A dried pan's clay is not among them: it lies a block lower than what is round
+     * pages drew them): where two meet level, the earlier one's ragged edge lies over the later one's top. Only the
+     * first five have an edge picture of their own. A dried pan's clay is not among them: it lies a block lower than what is round
      * it, and whoever lays or looks for the lands' open ground ({@code worldgen/DryGroundFeature}) leaves it alone.
      */
     public static List<Block> ranked() {
         return List.of(STRAW_TURF.get(), OCHRE_EARTH.get(), STONY_EARTH.get(), DUST_EARTH.get(), HARDPAN_FLAT.get(), HARDPAN_CRACKED.get(),
-                PEBBLE_GRIT.get(), RED_EARTH.get());
+                PEBBLE_GRIT.get(), RED_EARTH.get(), RED_EARTH_PEBBLE.get(), RED_DUST_EARTH.get(), RED_DUST_TRACKS.get());
     }
 
     /** Whether this is one of the deadwood flats' own bare grounds. */
     public static boolean onFlats(BlockState state) {
         return state.is(DUST_EARTH.get()) || state.is(HARDPAN_FLAT.get()) || state.is(HARDPAN_CRACKED.get()) || state.is(PEBBLE_GRIT.get());
+    }
+
+    /** Whether this is bare ground of the red thornveld that its plume grass takes root in (its hollows' dust is trodden too often). */
+    public static boolean openRed(BlockState state) {
+        return state.is(RED_EARTH.get()) || state.is(RED_EARTH_PEBBLE.get()) || state.is(OCHRE_EARTH.get());
     }
 
     /** Whether this is the floor of a dried pan, printed or not. */
@@ -112,6 +133,9 @@ public final class GroundBlocks {
     public static void signUpRamps() {
         SoilRamps.signUp(STRAW_TURF.get(), SoilRamps.DIRT); // a carved slope shows the soil under the turf, as grass does
         SoilRamps.signUp(RED_EARTH.get(), RED_EARTH_RAMP);
+        SoilRamps.signUp(RED_EARTH_PEBBLE.get(), RED_EARTH_PEBBLE_RAMP);
+        SoilRamps.signUp(RED_DUST_EARTH.get(), RED_DUST_EARTH_RAMP);
+        SoilRamps.signUp(RED_DUST_TRACKS.get(), RED_DUST_EARTH_RAMP);
         SoilRamps.signUp(OCHRE_EARTH.get(), OCHRE_EARTH_RAMP);
         SoilRamps.signUp(STONY_EARTH.get(), STONY_EARTH_RAMP);
         SoilRamps.signUp(DUST_EARTH.get(), DUST_EARTH_RAMP);

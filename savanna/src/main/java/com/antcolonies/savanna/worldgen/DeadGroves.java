@@ -273,7 +273,7 @@ public final class DeadGroves {
 
             @Override
             public double into(int x, int z) {
-                return Drylands.FLATS_DEEP;
+                return Drylands.DEEP;
             }
 
             @Override

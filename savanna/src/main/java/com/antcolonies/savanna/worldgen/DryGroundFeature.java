@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.mojang.serialization.Codec;
 
@@ -26,7 +27,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * land; a floodplain keeps its green. Then this chunk's part of the deadwood flats' dried pans is dug into it ({@link DriedPan}).
  *
  * <p>The dryness number, and how far inside the deadwood flats the land lies, are read at the chunk's four corners and
- * slid between them ({@link Drylands.Corners}). Where the flats are is the biome's to say. A small plant already standing on a spot that turns bare (grass a neighbouring chunk laid) is taken away.
+ * slid between them ({@link Drylands.Corners}); so is how far inside the red thornveld, whose hollows get their rims of kicked-up
+ * dust here too. Where the flats and the thornveld are is the biome's to say. A small plant already standing on a spot that turns bare (grass a neighbouring chunk laid) is taken away.
  */
 public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
     /** How far down from the top of a column the ground is looked for (under a big tree's crown). */
@@ -42,7 +44,7 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         Climate.Sampler sampler = level.getLevel().getChunkSource().randomState().sampler();
         Drylands.Corners intoFlats = Drylands.Corners.intoFlats(sampler, x0, z0);
-        int laid = lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), intoFlats, false);
+        int laid = lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), intoFlats, Drylands.Corners.intoThornveld(sampler, x0, z0), false);
         return laid + (intoFlats.most() > 0 ? DriedPan.layNear(level, x0, z0) : 0) > 0;
     }
 
@@ -52,6 +54,12 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
      * in, whose land has no savanna).
      */
     public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, boolean anyLand) {
+        return lay(level, x0, z0, seed, dryness, intoFlats, Drylands.Corners.all(0), anyLand);
+    }
+
+    /** The same, and how far the chunk lies inside the red thornveld. */
+    public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
+            boolean anyLand) {
         if (dryness.most() <= DryGround.STRAW_FROM) {
             return 0; // woodland: nothing to do
         }
@@ -71,12 +79,16 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 if (!anyLand && level.getBlockState(at.set(x, y, z)).is(GroundBlocks.OCHRE_EARTH.get())) {
                     continue; // worn bare already: the ring at a shepherd's tree's foot
                 }
-                DryGround.Kind kind = DryGround.kind(seed, x, z, dry, anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0);
+                double red = anyLand || land.is(Drylands.RED_THORNVELD) ? intoThornveld.at(dx, dz) : 0;
+                DryGround.Kind kind = red > 0 ? DryGround.thornveld(seed, x, z, dry, red)
+                        : DryGround.kind(seed, x, z, dry, anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0);
+                int drift = red > 0 && kind != DryGround.Kind.RED_DUST && kind != DryGround.Kind.TRACKS ? DryGround.redDrift(seed, x, z, red) : 0;
                 if (kind == DryGround.Kind.TURF) {
                     if (DryGround.straw(seed, x, z, dry)) {
                         level.setBlock(at, GroundBlocks.STRAW_TURF.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                         laid++;
                     }
+                    pile(level, at.set(x, y + 1, z), drift);
                     continue;
                 }
                 level.setBlock(at, earth(kind), Block.UPDATE_CLIENTS);
@@ -88,15 +100,26 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS); // a tall plant's upper half
                     }
                 }
+                pile(level, at.set(x, y + 1, z), drift);
             }
         }
         return laid;
+    }
+
+    /** A hollow's kicked-up dust, so many layers deep, where nothing stands. */
+    private static void pile(WorldGenLevel level, BlockPos at, int layers) {
+        if (layers > 0 && level.getBlockState(at).isAir()) {
+            level.setBlock(at, GroundBlocks.RED_DUST_DRIFT.get().defaultBlockState().setValue(DustDriftBlock.LAYERS, layers), Block.UPDATE_CLIENTS);
+        }
     }
 
     /** The bare ground's block (any kind but the turf). */
     public static BlockState earth(DryGround.Kind kind) {
         return (switch (kind) {
             case RED -> GroundBlocks.RED_EARTH;
+            case PEBBLE -> GroundBlocks.RED_EARTH_PEBBLE;
+            case RED_DUST -> GroundBlocks.RED_DUST_EARTH;
+            case TRACKS -> GroundBlocks.RED_DUST_TRACKS;
             case DUST -> GroundBlocks.DUST_EARTH;
             case HARDPAN -> GroundBlocks.HARDPAN_FLAT;
             case CRACKED -> GroundBlocks.HARDPAN_CRACKED;

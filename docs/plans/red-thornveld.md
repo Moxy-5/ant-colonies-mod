@@ -1,4 +1,4 @@
-# The red thornveld (planned 2026-12-14; nothing built yet)
+# The red thornveld (planned 2026-12-14; step 1 of 6 built 2026-12-14)
 
 The user, 2026-12-14: "lets plan out adding the next biome to the game look to neons handoff which one do you think would
 be better". Two of Neon's four dryland biomes are left: the **red thornveld** (4) and the **rocky boulder steppe** (3).
@@ -144,6 +144,39 @@ new land is made and drawn, that no mound stands in the thornveld, which animals
 
 **Tests by step** (6 servers, never a full run unasked): 1 `ground`, `worldgen`, `mound`; 2 `trees`; 3 `land`, `bees`;
 4 `trees`, `land`, `bees`; 5 the build's own checks; 6 a soak. Films wait for your word.
+
+## Step 1, as built (2026-12-14, `claude/red-thornveld-land`; the user: "Yes, start step 1")
+
+**The land.** `antcolonies:red_thornveld`, the hot side of the dry savanna (`Drylands.THORNS_HOT` 0.30, `THORNS_FROM` -0.24), Neon's
+sky and haze, the gold plain's other weather, animals, water pans, burrows and raisin bushes. Nothing else of the world moved: the
+land fingerprints changed in the biome's name only. **One number,** `Drylands.intoThornveld` (blocks inside it), is what ground and
+grass fade by, over the same 40 blocks as the flats'.
+
+**The ground** (`DryGround.thornveld`): one slow noise lays turf in its highest fifth, worn ochre under it, red earth in the lowest
+half (46, 33 and 21 percent deep in, Neon's 46, 34 and 20), so red and gold never meet without ochre between. A block changes over
+from the plain's rule to this one at its own depth in the fade, so no line shows. Pebbly red among the red (more on the trails).
+- **The trails** are the gold plain's own, running on in and widening to 4 to 7 blocks (side ones 3), bare red.
+- **Dust hollows** (`DryGround.hollow`, Neon's): round bowls of fine red dust with tracks, a rim of kicked-up dust round them
+  (`red_dust_drift`), beside the trails, about one to 75 by 75 blocks. Looks only so far.
+- **Where a pan lies** its trodden ring is red earth, not Minecraft's brown dirt.
+
+**The grass** (`GrassFields.thornveld`): gold grass only on the pockets of turf, tall only in their hearts; **pink rose plume grass**
+(`rose_plume_grass`, `tall_rose_plume_grass`) in drifts along the trails' rims, on bare earth too, in Neon's three colours by patches
+(mostly fresh pink). It stays as laid (it turns with the seasons once there are any), bends in the wind's devils, burns, hides hares,
+grows tall by bone meal and comes away to shears. It is no termite food. About 25 gold and 17 pink tufts a chunk (the gold plain 146).
+
+**Not there, on purpose:** termite mounds and so Matabele (the tag `antcolonies:no_mounds_yet`, read by the mounds' own structure file;
+the termites' code is untouched); boulders (my pick: deep soft earth; the rocky steppe is the land for rock); the lone and shepherd's
+trees, the woodland's bushes; a new player's first spawn.
+
+`/antcolonies land thornveld <5 to 16>` lays it round you on grass, 2 chunks of gold plain round it.
+
+**Checked:** full build (`RedThornveldTest`: the border, the fade, the shares, nothing on a trail; it draws
+`references/drylands/thornveld_map.png`); game tests `ground`, `worldgen`, `TermiteNewLandTests`: all pass but two listed flakes
+(BUGS 440, 657). Real new land (seed 1, 256 by 256 blocks round -1600, 1216): counted and drawn with `tools/land_shot.py`
+(`references/drylands/thornveld_in_3d.png`, top picture): 50 percent red, 33 ochre, 18 turf; the mounds nearest to six spots in the
+thornveld all stand outside it. The rules cost 1.3 ms a chunk (the plain's 0.5). **Not checked:** the running game's own light and haze,
+the frame rate; the film `tools/film/red_thornveld_look.film` waits for the user's word.
 
 ## For the code (where each part goes)
 

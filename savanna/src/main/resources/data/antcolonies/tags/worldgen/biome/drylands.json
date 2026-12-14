@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "antcolonies:dry_savanna",
-    "antcolonies:deadwood_flats"
+    "antcolonies:deadwood_flats",
+    "antcolonies:red_thornveld"
   ]
 }

@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 class DeadwoodFlatsTest {
     private static final long[] SEEDS = {1, 7, 424242, 20261213, -3635740773639857461L};
     /** By {@link Kind}: straw turf, ochre, red, dust, hardpan, cracked, grit. */
-    private static final int[] PAINT = {0xB98B42, 0xA5713B, 0x9F4D30, 0xB48A57, 0xC6A779, 0xBB9C70, 0xAF9673};
+    private static final int[] PAINT = {0xB98B42, 0xA5713B, 0x9F4D30, 0, 0, 0, /* (the thornveld's three) */ 0xB48A57, 0xC6A779, 0xBB9C70, 0xAF9673};
     private static final int SHORT = 0xE4BA5A, TALL = 0xFCE5A0, CLIPPED = 0x8A5A1E;
 
     @Test
@@ -161,7 +161,8 @@ class DeadwoodFlatsTest {
         }
     }
 
-    private static Climate.Sampler climate(ToDoubleBiFunction<Integer, Integer> temperature, ToDoubleBiFunction<Integer, Integer> humidity,
+    /** A climate made up for a test (the red thornveld's too). */
+    static Climate.Sampler climate(ToDoubleBiFunction<Integer, Integer> temperature, ToDoubleBiFunction<Integer, Integer> humidity,
             ToDoubleBiFunction<Integer, Integer> inland) {
         return new Climate.Sampler(new Made(temperature), new Made(humidity), new Made(inland), DensityFunctions.zero(), DensityFunctions.zero(),
                 DensityFunctions.zero(), List.of());
@@ -190,25 +191,30 @@ class DeadwoodFlatsTest {
         }
     }
 
-    /** The biome table names flats exactly where the three numbers say, and takes the dry savanna's land for it, nobody else's. */
+    /** The biome table names flats, and the red thornveld, exactly where their numbers say, and takes the dry savanna's land for them, nobody else's. */
     @Test
     void theBiomeLiesWhereTheDepthNumberSays() {
         var table = new Climate.ParameterList<>(SavannaRegion.table(SavannaRegion.SHAPE));
         Random random = new Random(7);
-        int flats = 0, dry = 0;
+        int flats = 0, dry = 0, red = 0;
         for (int i = 0; i < 60000; i++) {
             float t = random.nextFloat() * 0.7F, h = -0.1F - random.nextFloat() * 0.9F, c = -0.3F + random.nextFloat() * 1.1F;
             var biome = table.findValue(Climate.target(t, h, c, -0.2F + random.nextFloat() * 0.9F, 0, -1 + 2 * random.nextFloat()));
             float in = Math.min(Math.min(Drylands.FLATS_TO - h, c - Drylands.FLATS_FROM),
                     Math.min(t - SavannaRegion.SHAPE.warmFrom() - Drylands.FLATS_EDGE, SavannaRegion.SHAPE.warmTo() - Drylands.FLATS_EDGE - t));
-            if (biome == Drylands.DEADWOOD_FLATS) {
+            float thorns = Math.min(t - Drylands.THORNS_HOT, Math.min(h - Drylands.THORNS_FROM, Drylands.DRY_TO - h));
+            if (biome == Drylands.RED_THORNVELD) {
+                red++;
+                assertTrue(thorns > -0.001F && in < 0, "red thornveld at temperature " + t + ", humidity " + h + ", inland " + c);
+            } else if (biome == Drylands.DEADWOOD_FLATS) {
                 flats++;
                 assertTrue(in > -0.001F, "flats at temperature " + t + ", humidity " + h + ", inland " + c);
             } else if (biome == Drylands.DRY_SAVANNA) {
                 dry++;
                 assertTrue(in < 0.001F, "dry savanna where the flats lie: temperature " + t + ", humidity " + h + ", inland " + c);
+                assertTrue(thorns < 0.001F, "dry savanna where the red thornveld lies: temperature " + t + ", humidity " + h + ", inland " + c);
             }
         }
-        assertTrue(flats > 2000 && dry > 2000, flats + " looks found flats, " + dry + " dry savanna");
+        assertTrue(flats > 2000 && dry > 2000 && red > 2000, flats + " looks found flats, " + dry + " dry savanna, " + red + " red thornveld");
     }
 }

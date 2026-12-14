@@ -9,6 +9,7 @@ import com.antcolonies.gametest.TestClock;
 import com.antcolonies.registry.ModTags;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.DryGrassBlock;
+import com.antcolonies.savanna.block.RosePlumeGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.bone.CarcassBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
@@ -124,6 +125,23 @@ public class DryGroundTests {
         helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.alone(bare), "a lone tree may stand on the deadwood flats");
         helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.dryLand(bare) && !com.antcolonies.savanna.worldgen.MudSites.grassLand(bare)
                 && !com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(bare), "the deadwood flats are land for burrows and herds");
+        // the red thornveld (2026-12-14): the gold plain's own plants, no tree, boulder or woodland bush, and no termite mound
+        // while the termites are being remade (the user's word); burrows and herds as on the plain
+        Set<String> thorns = plants(helper, "antcolonies", "red_thornveld");
+        helper.assertTrue(thorns.equals(dry), "the red thornveld lists other plants than the dry savanna: " + thorns + " and " + dry);
+        var red = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.RED_THORNVELD);
+        var gold = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.DRY_SAVANNA);
+        for (String tree : List.of("umbrella_thorn_v2", "camel_thorn_v2", "baobab", "fig", "doum", "shepherds_tree")) {
+            helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.mayStand(tree, red), "a " + tree + " may stand in the red thornveld");
+        }
+        helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.alone(red) && !com.antcolonies.savanna.tree.TreeLands.woodland(red),
+                "the red thornveld is land for lone trees or the woodland's bushes");
+        helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.grassLand(red) && com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(red),
+                "the red thornveld is no land for burrows and herds");
+        var mound = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getOrThrow(com.antcolonies.savanna.worldgen.MoundPlaces.STRUCTURE).biomes();
+        helper.assertTrue(!mound.contains(red) && mound.contains(gold) && mound.contains(bare), "mounds in the red thornveld " + mound.contains(red)
+                + ", the dry savanna " + mound.contains(gold) + ", the flats " + mound.contains(bare));
         helper.assertTrue(!dry.contains("antcolonies:patch_lush_grass"), "the dry savanna grows the woodland's lush grass: " + dry);
         for (String land : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:open_woodland",
                 "antcolonies:savanna_floodplain", "antcolonies:savanna_river")) {
@@ -359,6 +377,92 @@ public class DryGroundTests {
         ((DryGrassBlock) stubble.getBlock()).performBonemeal(level, level.random, spot, stubble);
         helper.assertTrue(level.getBlockState(spot).is(SavannaBlocks.TALL_DRY_GRASS.get()) && level.getBlockState(spot).getValue(DryGrassBlock.GROWTH) == DryGrassBlock.Growth.DRY,
                 "bone meal makes of a clipped tuft " + level.getBlockState(spot));
+        helper.succeed();
+    }
+
+    /**
+     * The red thornveld on a field, its edge and deep in: each block of ground, each plant and each pile of kicked-up dust what
+     * the one rule says for its place, the pink grass on bare earth too; and the pink grass is no termite's food (nothing
+     * of the termites' changes before Termites 2.0), tall by bone meal, whole only to shears.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void theGoldFadesIntoTheRedThornveldByTheOneRule(GameTestHelper helper) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 48, 24, 4);
+        ServerLevel level = helper.getLevel();
+        BlockPos a = helper.absolutePos(new BlockPos(2, GRASS, 4)), b = helper.absolutePos(new BlockPos(17, GRASS, 19));
+        BlockPos c = helper.absolutePos(new BlockPos(26, GRASS, 4)), d = helper.absolutePos(new BlockPos(41, GRASS, 19));
+        int y = a.getY(), deepX = Math.min(c.getX(), d.getX()), deepZ = Math.min(c.getZ(), d.getZ());
+        // a seed whose deep square holds a dust hollow with its rim, a trail with pink grass, tall too, and a pocket of gold
+        long seed = 0;
+        for (long s = 1; s < 20000 && seed == 0; s++) {
+            int dust = 0, piles = 0, pinkOnEarth = 0, tallPink = 0, gold = 0;
+            for (int i = 0; i < 256; i++) {
+                int x = deepX + (i & 15), z = deepZ + (i >> 4);
+                DryGround.Kind kind = DryGround.thornveld(s, x, z, 1, 60);
+                boolean hollow = kind == DryGround.Kind.RED_DUST || kind == DryGround.Kind.TRACKS;
+                int pile = hollow ? 0 : DryGround.redDrift(s, x, z, 60);
+                GrassFields.Plant plant = hollow || pile > 0 ? GrassFields.Plant.NONE : GrassFields.thornveld(s, x, z, 1, 60, kind == DryGround.Kind.TURF);
+                dust += hollow ? 1 : 0;
+                piles += pile > 0 ? 1 : 0;
+                pinkOnEarth += plant.plume() && kind != DryGround.Kind.TURF ? 1 : 0;
+                tallPink += plant == GrassFields.Plant.TALL_PLUME ? 1 : 0;
+                gold += plant == GrassFields.Plant.SHORT ? 1 : 0;
+            }
+            seed = dust >= 12 && piles >= 6 && pinkOnEarth >= 6 && tallPink >= 1 && gold >= 10 ? s : 0;
+        }
+        helper.assertTrue(seed != 0, "no seed under 20000 has a hollow, pink grass and a pocket of gold in the test's square");
+        for (Drylands.Corners into : new Drylands.Corners[] {new Drylands.Corners(10, 18, 18, 26), Drylands.Corners.all(60)}) {
+            boolean edge = into.c00() < 60;
+            int x0 = edge ? Math.min(a.getX(), b.getX()) : deepX, z0 = edge ? Math.min(a.getZ(), b.getZ()) : deepZ;
+            DryGroundFeature.lay(level, x0, z0, seed, Drylands.Corners.all(1), Drylands.Corners.all(0), into, true);
+            GrassFieldsFeature.lay(level, x0, z0, seed, Drylands.Corners.all(1), Drylands.Corners.all(0), into, true);
+            for (int dx = 0; dx < 16; dx++) {
+                for (int dz = 0; dz < 16; dz++) {
+                    int x = x0 + dx, z = z0 + dz;
+                    double in = into.at(dx, dz);
+                    BlockState ground = level.getBlockState(new BlockPos(x, y, z)), over = level.getBlockState(new BlockPos(x, y + 1, z));
+                    String where = " at " + dx + ", " + dz + (edge ? " of the edge" : " deep in") + " (seed " + seed + ")";
+                    DryGround.Kind kind = DryGround.thornveld(seed, x, z, 1, in);
+                    helper.assertTrue(ground == (kind == DryGround.Kind.TURF ? straw() : DryGroundFeature.earth(kind)), "the rule says " + kind + ", there lies " + ground + where);
+                    helper.assertTrue(!GroundBlocks.onFlats(ground), ground + " is taken for the deadwood flats' ground" + where);
+                    boolean hollow = kind == DryGround.Kind.RED_DUST || kind == DryGround.Kind.TRACKS;
+                    int pile = hollow ? 0 : DryGround.redDrift(seed, x, z, in);
+                    if (hollow || pile > 0) {
+                        helper.assertTrue(hollow ? over.isAir() : over.is(GroundBlocks.RED_DUST_DRIFT.get())
+                                && com.antcolonies.savanna.block.ground.DustDriftBlock.layers(over) == pile, "a hollow's rim of " + pile + " is " + over + where);
+                        continue;
+                    }
+                    GrassFields.Plant plant = GrassFields.thornveld(seed, x, z, 1, in, kind == DryGround.Kind.TURF);
+                    Block want = switch (plant) {
+                        case SHORT, CLIPPED -> SavannaBlocks.DRY_GRASS.get();
+                        case TALL -> SavannaBlocks.TALL_DRY_GRASS.get();
+                        case PLUME -> SavannaBlocks.ROSE_PLUME_GRASS.get();
+                        case TALL_PLUME -> SavannaBlocks.TALL_ROSE_PLUME_GRASS.get();
+                        case NONE -> Blocks.AIR;
+                    };
+                    helper.assertTrue(over.is(want), "the rule grows " + plant + ", there stands " + over + where);
+                    helper.assertTrue(over.isAir() || over.canSurvive(level, new BlockPos(x, y + 1, z)), over + " cannot stand on " + ground + where);
+                    if (plant.plume()) {
+                        helper.assertTrue(over.getValue(RosePlumeGrassBlock.STAGE).ordinal() == GrassFields.plumeStage(seed, x, z) && !over.isRandomlyTicking(),
+                                "the pink grass is " + over + where);
+                    }
+                }
+            }
+        }
+        BlockPos spot = helper.absolutePos(new BlockPos(22, FEET, 12));
+        BlockState pink = SavannaBlocks.ROSE_PLUME_GRASS.get().defaultBlockState().setValue(RosePlumeGrassBlock.STAGE, RosePlumeGrassBlock.Stage.DRYING);
+        level.setBlock(spot, pink, 3);
+        var food = com.antcolonies.species.SpeciesProfiles.get(com.antcolonies.savanna.SavannaSpecies.MACROTERMES).food();
+        ((RosePlumeGrassBlock) pink.getBlock()).performBonemeal(level, level.random, spot, pink);
+        BlockState grown = level.getBlockState(spot), top = level.getBlockState(spot.above());
+        helper.assertTrue(grown.is(SavannaBlocks.TALL_ROSE_PLUME_GRASS.get()) && grown.getValue(RosePlumeGrassBlock.STAGE) == RosePlumeGrassBlock.Stage.DRYING
+                && top.is(grown.getBlock()) && top.getValue(RosePlumeGrassBlock.STAGE) == RosePlumeGrassBlock.Stage.DRYING, "bone meal makes " + grown + " under " + top);
+        for (BlockState s : List.of(pink, grown)) {
+            helper.assertTrue(food.plantFor(s) == null, "termites eat " + s);
+            helper.assertTrue(Block.getDrops(s, level, spot, null).isEmpty(), s + " drops " + Block.getDrops(s, level, spot, null) + " to a bare hand");
+            helper.assertTrue(Block.getDrops(s, level, spot, null, null, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHEARS)).size() == 1,
+                    s + " does not come away to shears");
+        }
         helper.succeed();
     }
 

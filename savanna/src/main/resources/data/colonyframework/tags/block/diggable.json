@@ -30,6 +30,9 @@
     "antcolonies:pebble_grit",
     "antcolonies:alkali_pan_clay",
     "antcolonies:alkali_pan_tracks_hoof",
-    "antcolonies:alkali_pan_tracks_paw"
+    "antcolonies:alkali_pan_tracks_paw",
+    "antcolonies:red_earth_pebble",
+    "antcolonies:red_dust_earth",
+    "antcolonies:red_dust_tracks"
   ]
 }
