@@ -15,7 +15,6 @@ import com.antcolonies.savanna.weather.TumbleweedEntity;
 import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
 import com.antcolonies.savanna.worldgen.DeadGroves;
-import com.antcolonies.savanna.worldgen.DrylandsWind;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -251,45 +250,62 @@ public class TumbleweedTests {
     }
 
     /**
-     * They set off upwind of a player, off bare flats ground only, five near one player at most, about one in half a minute by day. One goes once it is far from
-     * everybody, and an old one once nobody looks its way.
+     * All the bare flats ground round a player is kept stocked with them, whichever way the wind blows and wherever he stands: none over grass, none nearer another
+     * than they should be, none coming up before his eyes; where he has turned his back more come, and in the place of one that is opened another. One goes once it
+     * is far from everybody, and an old one once nobody looks its way.
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
-    public static void theWindSendsAFewPastAPlayer(GameTestHelper helper) {
+    public static void theBareGroundRoundAPlayerIsKeptStocked(GameTestHelper helper) {
         TestClock.still(helper, 12);
         ServerLevel level = helper.getLevel();
         WarthogBurrowTests.deepField(helper, 0, 0, 60, 60, 3);
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        List<ServerPlayer> players = List.of(player);
         Vec3 middle = helper.absoluteVec(new Vec3(30.5, FEET, 30.5));
-        player.moveTo(middle.x, middle.y, middle.z, 0, 0);
+        player.moveTo(middle.x, middle.y, middle.z, 0, 0); // (looking south)
         List<TumbleweedEntity> sent = new ArrayList<>();
-        helper.assertTrue(DrylandsWeather.send(level, player, sent, 14, 22) == null && sent.isEmpty(), "one set off over grass");
+        stock(level, player, sent);
+        helper.assertTrue(sent.isEmpty(), "one came up on grass");
         pan(helper, 0, 0, 60, 60);
-        double wx = DrylandsWind.x(level.getGameTime()), wz = DrylandsWind.z(level.getGameTime());
-        for (int n = 0; n < 40; n++) {
-            TumbleweedEntity weed = DrylandsWeather.send(level, player, sent, 14, 22);
-            helper.assertTrue(weed == null || (weed.getX() - middle.x) * wx + (weed.getZ() - middle.z) * wz < -6, "one set off downwind of the player");
+        stock(level, player, sent);
+        int behind = sent.size();
+        helper.assertTrue(behind >= 3 && behind <= 12, behind + " came up behind a player's back");
+        helper.assertTrue(sent.stream().allMatch(w -> w.getZ() < middle.z + 12), "one came up before the player's eyes");
+        player.moveTo(middle.x, middle.y, middle.z, 180, 0); // (and now north)
+        stock(level, player, sent);
+        helper.assertTrue(sent.size() > behind && sent.stream().anyMatch(w -> w.getZ() > middle.z + 12), "none came up where the player no longer looks");
+        for (TumbleweedEntity one : sent) {
+            double far = one.position().subtract(middle).horizontalDistance();
+            helper.assertTrue(far > 15 && far < 31, "one came up " + far + " blocks from the player");
+            helper.assertTrue(sent.stream().allMatch(w -> w == one || w.position().subtract(one.position()).horizontalDistance() > DrylandsWeather.APART - 1.5), "two came up close together");
         }
-        helper.assertTrue(sent.size() == DrylandsWeather.MOST, sent.size() + " set off past one player");
-        double sum = 0;
-        for (int t = 0; t < 24000; t++) {
-            sum += DrylandsWeather.chance(DrylandsWind.gust(t * 20.0, 6000));
-        }
-        double every = 24000 / sum;
-        helper.assertTrue(every > 25 && every < 35, "by day one sets off every " + every + " seconds");
+        TumbleweedEntity taken = sent.stream().filter(w -> w.getZ() > middle.z + 12).findFirst().orElseThrow();
+        taken.discard();
+        sent.remove(taken);
+        int left = sent.size();
+        stock(level, player, sent);
+        helper.assertTrue(sent.size() > left, "none came in the place of one that was opened");
+
         TumbleweedEntity weed = sent.get(0);
         player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, weed.position());
         weed.tickCount = 100;
-        helper.assertTrue(!DrylandsWeather.done(weed, List.of(player)), "a fresh one near the player is gone");
+        helper.assertTrue(!DrylandsWeather.done(weed, players), "a fresh one near the player is gone");
         weed.tickCount = 3000;
-        helper.assertTrue(!DrylandsWeather.done(weed, List.of(player)), "one is gone before the player's eyes");
+        helper.assertTrue(!DrylandsWeather.done(weed, players), "one is gone before the player's eyes");
         player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, middle.add(middle.subtract(weed.position()).scale(5)).add(0, 1.6, 0));
-        helper.assertTrue(DrylandsWeather.done(weed, List.of(player)), "an old one stays though nobody looks");
+        helper.assertTrue(DrylandsWeather.done(weed, players), "an old one stays though nobody looks");
         weed.tickCount = 100;
         player.moveTo(middle.x, middle.y + 100, middle.z, 0, 0);
-        helper.assertTrue(DrylandsWeather.done(weed, List.of(player)), "one stays though the player is far off");
+        helper.assertTrue(DrylandsWeather.done(weed, players), "one stays though the player is far off");
         sent.forEach(TumbleweedEntity::discard);
         level.getServer().getPlayerList().remove(player);
         helper.succeed();
+    }
+
+    /** A minute of it, all in one tick, on this test's own ground. */
+    private static void stock(ServerLevel level, ServerPlayer player, List<TumbleweedEntity> sent) {
+        for (int second = 0; second < 60; second++) {
+            DrylandsWeather.stock(level, player, List.of(player), sent, 29);
+        }
     }
 }

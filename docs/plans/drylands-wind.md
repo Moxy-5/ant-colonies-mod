@@ -54,7 +54,7 @@ plains have one in 13.
 grains, and puffs behind the feet of a player or a big animal. It blows wherever the flats' bare ground lies open to the sky.
 *Look for:* is it lively in a gust and calm in a lull; does it slow your game (the log prints what it costs).
 
-**Part 3, the tumbleweeds.** One comes past about every 30 seconds in a wind, 5 at most near a player. They roll with the
+**Part 3, the tumbleweeds.** One comes past about every 30 seconds in a wind, 5 at most near a player (**since made common**: "Tumbleweeds made common" below). They roll with the
 gusts, hop steps, catch on boulders and dead trees, and crumble away once nobody is looking. Right-click opens one over a
 second: 1 to 3 sticks and one find of the user's own list (in "Part 3, as built"). Hitting it breaks it for 1 or 2 sticks. Three in four gold, one in four silver.
 
@@ -104,7 +104,7 @@ strays to the rim.
 - Part 5: `LilySway` opened to any plant that can say how tall and how stiff it is (as built: its 48 at once stays for the flowers, the tufts counted apart).
 
 **Tests by part** (6 servers, only these categories): 1 `ground`, `worldgen`, `legs`; 2 unit tests (the cap, the thinning, the
-same wind on both sides); 3 `ground` (rolls with the wind, hops a step, opens on ticks 11 and 19, never saved, never over 5) and a
+same wind on both sides); 3 `ground` (rolls with the wind, hops a step, opens on ticks 11 and 19, never saved, the ground round a player kept stocked) and a
 build check that every item our loot lists name exists; 4 `ground` (4 seconds to full, never an ant or an animal moved, the screen's dust
 past the edges at every window shape); 5 `land`.
 
@@ -186,8 +186,7 @@ standing, piles, a bough, a roof, a dried pan. Film `tools/film/blowing_dust_loo
 
 ## Part 3, as built (2026-12-13, `claude/drylands-tumbleweeds`)
 
-**What you see.** In a wind a tumbleweed comes past you on the flats about every 30 seconds by day (more in a gust, half as many at night, none while it
-rains), 5 near you at most, three in four gold and one in four silver. It rolls with the gusts (0.8 blocks a second in a lull, 3.6 in a gust), bounces,
+**What you see.** Tumbleweeds all over the flats' bare ground, three in four gold and one in four silver (one about every 30 seconds until the same evening: "Tumbleweeds made common" below). It rolls with the gusts (0.8 blocks a second in a lull, 3.6 in a gust), bounces,
 hops a step of the ground, and lies trembling against a boulder, a dead trunk or a wall for 3 to 10 seconds until a gust lifts it round the side.
 
 **What you can do.** Right-click opens it over a second. Hitting it (an arrow or a snowball too) breaks it for 1 or 2 sticks and the find is lost. Flint and steel, a
@@ -218,10 +217,10 @@ fire charge, a burning arrow or a fire lights it: it rolls on burning for 4 seco
 
 The lists are `data/antcolonies/loot_table/gameplay/tumbleweed.json` and `tumbleweed_silver.json`, weights of 1000: change a number there, and the number in
 `TumbleweedTests.theirFindsAreAsLikelyAsTheListSays`. When our game has Neon's three missing plants (tsamma melon, devil's claw, shepherd's tree), their seeds
-join the seeds and pods. At most about 120 come past in an hour: about one diamond an hour (1.5 with the silver ones counted), a netherite ingot about every 7 hours, if every one is caught.
+join the seeds and pods. Someone who does nothing but chase them opens very roughly 700 in an hour: about 9 diamonds, one netherite ingot and 130 iron ingots (before they were made common at most 120 came past: 1.5 diamonds).
 
 **In code.** `weather/TumbleweedEntity`: a plain entity, not a mob, never saved, pushing nobody; its own motion by the page's numbers (gravity 12.5, speed 0.25 + 3.4 of the gust),
-the wind from `DrylandsWind`, or one of its own (`blow`: the tests now, a dust devil's pull in part 4). `weather/DrylandsWeather`: a look once a second, one sets off 54 to 62 blocks
+the wind from `DrylandsWind`, or one of its own (`blow`: the tests now, a dust devil's pull in part 4). `weather/DrylandsWeather`: a look once a second, one set off 54 to 62 blocks
 upwind of a player off bare flats ground (Minecraft draws one to about 55), or from half as far on where that player is not looking. `client/TumbleweedRenderer`: rolled by the distance it went about its
 middle, squashed as it lands; drawn by GeckoLib's own drawing, as its boxes are lace. Its straw, twigs and dust are part 2's bits (`BlowingDust.straw`, `puffs`).
 `/antcolonies land tumbleweed [silver]` sends one from ten blocks east of you; `/summon antcolonies:tumbleweed ~ ~ ~ {silver:1b}`.
@@ -231,6 +230,22 @@ or was held for 45, goes as soon as nobody looks its way, 3 minutes at most; wat
 
 **Checked:** four tests (`TumbleweedTests`, `ground`): rolling, the step, the ramp, the boulder and the dead tree, none ever inside a block; opened on its ticks 11 and 19, broken, burnt; 40,000 draws of
 each list, and every loot list of the mod is one the game could read; where and how many set off. **Not seen yet:** one drawn in the running game (film `tumbleweeds_look` waits for the user's word).
+
+## Tumbleweeds made common (2026-12-13, `claude/tumbleweeds-common`)
+
+The user, after the first look in a new world: "i didnt see any tumble weeds ... I want them common as like a main staple".
+
+**Why there were none.** Not a drawing fault: the way they were sent. Each set off 54 to 62 blocks upwind of where the player stood and rolled down one lane for half a minute; whoever
+had walked or flown on by then met none. Worked out beside the game (the same wind, the same speeds): standing still no tumbleweed was in view within 40 blocks for 77% of the time, walking 98%, flying 99%. The user was flying.
+
+**Now.** All the flats' bare ground within 72 blocks of a player is kept stocked, one to about every 16 blocks, day and night, whichever way he goes (`DrylandsWeather.stock`: 48 spots round him tried
+each second; one comes up where none is within 16 blocks and nobody would notice: behind his back, or 56 blocks off and more). About 50 round a player on the open pan, about 3 in view within 40 blocks,
+standing, walking or flying; in view none for 1% of the time at most, 8% at a creative sprint. They still roll by the wind's gusts, so at night they are slower, and while it rains they barely move. Rules gone: the chance by the
+gust, the most near one player, the lane, fewer at night, none in the rain.
+
+**How common they are is one number:** `DrylandsWeather.APART` (16; 14 a quarter more, 20 a third fewer).
+
+**What it costs:** about 0.02 ms a tumbleweed a tick, 1 ms for 50, measured in a test once warmed up. Their drawing (70 boxes each, about 12 in view) is not measured.
 
 ## Part 4, as built (2026-12-13, `claude/drylands-dust-devils-53c2af`)
 

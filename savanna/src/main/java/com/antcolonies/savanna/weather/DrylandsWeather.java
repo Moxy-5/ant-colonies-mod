@@ -7,6 +7,7 @@ import java.util.WeakHashMap;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.gametest.TestIsolation;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.worldgen.DrylandsWind;
@@ -21,21 +22,23 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What the drylands' wind sends past a player ({@code docs/plans/drylands-wind.md}): tumbleweeds, off the deadwood flats' bare ground
- * ({@link GroundBlocks#onFlats}). By day one sets off upwind of them about every half minute, more in a gust than in a lull; fewer at night, none in the rain,
- * and never more than {@link #MOST} near one player. They set off too far away to be seen coming up, and are gone once nobody is
- * near or looking. And on a clear day, from {@link #DEVILS_FROM} to {@link #DEVILS_TO}, two or three dust devils ({@link DustDevilEntity}) rise on the open pan in a player's
+ * What the drylands' wind moves round a player ({@code docs/plans/drylands-wind.md}). Tumbleweeds are the deadwood flats' everyday sight (the user,
+ * 2026-12-13: "common as like a main staple"): all the bare ground ({@link GroundBlocks#onFlats}) within {@link #FIELD} blocks of a player is kept
+ * stocked with them, one to about every {@link #APART} blocks, day and night, wherever the player goes and however fast. They come up behind a
+ * player's back or too far off to be noticed, and are gone once nobody is near or looking. (Until then each set off far upwind and rolled down one
+ * lane to where the player had been half a minute before: whoever walked or flew met none.) And on a clear day, from {@link #DEVILS_FROM} to {@link #DEVILS_TO}, two or three dust devils ({@link DustDevilEntity}) rise on the open pan in a player's
  * sight, never more than two at once, so far upwind and aside that most go past a few blocks off.
  * Spectators count too (the user looks round that way). Nothing here is saved with the world.
  */
 public final class DrylandsWeather {
-    /** The most tumbleweeds near one player, and how near that is (blocks); one this far from everybody is gone. */
-    public static final int MOST = 5;
-    static final double NEAR = 64, GONE = 76;
-    /** They set off this far upwind: Minecraft draws one to about 55 blocks. With no bare ground there, from half as far on, out of view. */
-    static final double FROM = 54, TO = 62;
-    /** How far to either side of the wind's own line through the player. */
-    private static final double ASIDE = 14;
+    /** How far round a player the tumbleweeds are kept, and how near another a new one never comes up (blocks): the one number for how common they are. */
+    public static final double FIELD = 72, APART = 16;
+    /** One this far from everybody is gone: a player's game knows of none further off. */
+    static final double GONE = 96;
+    /** None comes up this near a player, nor before his eyes nearer than {@link #UNSEEN}: from there one is about 12 dots high on a screen. */
+    static final double NEAREST = 16, UNSEEN = 56;
+    /** How many spots round each player are tried in a second: enough to keep the land ahead of one flying stocked. */
+    static final int TRIES = 48;
     /** One in so many is a silver one. */
     static final int SILVER_ONE_IN = 4;
     /** After so long on its way, or held fast for so long, one goes as soon as nobody looks (ticks). */
@@ -44,6 +47,8 @@ public final class DrylandsWeather {
 
     /** The hours of the dust devils, 10:00 to 16:00 in the world's own time of day, and the most near one player at once. */
     public static final int DEVILS_FROM = 4000, DEVILS_TO = 10000, MOST_DEVILS = 2;
+    /** How near a dust devil counts as near a player (blocks). */
+    private static final double NEAR = 64;
     /** How many rise near a player in those hours. */
     static final double DEVILS_A_DAY = 2.5;
     /** How far upwind of a player one rises, and how far aside (blocks). */
@@ -61,11 +66,6 @@ public final class DrylandsWeather {
         DEVILS.clear();
     }
 
-    /** How likely one sets off in a second of this wind: over a day's gusts and lulls one in about 30 seconds. */
-    public static double chance(double gust) {
-        return gust / 17;
-    }
-
     public static void tick(ServerLevel level) {
         if (level.getGameTime() % EVERY != 11) {
             return;
@@ -78,11 +78,8 @@ public final class DrylandsWeather {
             }
         }
         sent.removeIf(TumbleweedEntity::isRemoved);
-        double chance = chance(DrylandsWind.gust(level.getGameTime(), level.getDayTime())) * (1 - level.getRainLevel(1));
         for (ServerPlayer player : players) {
-            if (level.random.nextDouble() < chance) {
-                send(level, player, sent, FROM, TO);
-            }
+            stock(level, player, players, sent, FIELD);
         }
         List<DustDevilEntity> devils = DEVILS.computeIfAbsent(level, l -> new ArrayList<>());
         devils.stream().filter(DustDevilEntity::over).forEach(DustDevilEntity::discard); // (one whose land has stopped does not see to it itself)
@@ -173,30 +170,35 @@ public final class DrylandsWeather {
         return player.getLookAngle().dot(at.subtract(player.getEyePosition()).normalize()) > 0.35;
     }
 
-    /** One sets off this far upwind of a player, unless enough are near already or there is no bare ground for it; null then. */
-    @Nullable
-    public static TumbleweedEntity send(ServerLevel level, ServerPlayer player, List<TumbleweedEntity> sent, double from, double to) {
-        if (sent.stream().filter(w -> w.distanceToSqr(player) < NEAR * NEAR).count() >= MOST) {
-            return null;
-        }
+    /** A second's share of keeping the bare ground so far round a player stocked: spots are tried at random, and one comes up wherever none is near and nobody would notice. */
+    public static void stock(ServerLevel level, ServerPlayer player, List<ServerPlayer> players, List<TumbleweedEntity> sent, double field) {
         RandomSource random = level.random;
-        double wx = DrylandsWind.x(level.getGameTime()), wz = DrylandsWind.z(level.getGameTime());
-        for (int n = 0; n < 12; n++) {
-            boolean far = n < 7;
-            double back = far ? Mth.lerp(random.nextDouble(), from, to) : Mth.lerp(random.nextDouble(), from / 2, from);
-            double aside = (random.nextDouble() * 2 - 1) * Math.min(ASIDE, from / 2);
-            BlockPos at = top(level, player.getX() - wx * back - wz * aside, player.getZ() - wz * back + wx * aside);
+        for (int n = 0; n < TRIES; n++) {
+            double way = random.nextDouble() * Math.PI * 2, far = field * Math.sqrt(random.nextDouble());
+            double x = player.getX() + Math.cos(way) * far, z = player.getZ() + Math.sin(way) * far;
+            if (far < NEAREST || sent.stream().anyMatch(w -> Mth.square(w.getX() - x) + Mth.square(w.getZ() - z) < APART * APART)) {
+                continue;
+            }
+            BlockPos at = top(level, x, z);
             BlockState ground = at == null ? null : level.getBlockState(at.below());
-            if (ground == null || !GroundBlocks.onFlats(ground) && !GroundBlocks.driedPan(ground) || !far && looks(player, Vec3.atCenterOf(at))) {
+            if (ground == null || !GroundBlocks.onFlats(ground) && !GroundBlocks.driedPan(ground)) {
+                continue;
+            }
+            Vec3 there = Vec3.atCenterOf(at);
+            if (player.distanceToSqr(there) > FIELD * FIELD || players.stream().anyMatch(p -> notices(p, there)) || TestIsolation.inDifferentTests(player.blockPosition(), at)) {
                 continue;
             }
             TumbleweedEntity weed = put(level, at, random.nextInt(SILVER_ONE_IN) == 0);
             if (weed != null) {
                 sent.add(weed);
             }
-            return weed;
         }
-        return null;
+    }
+
+    /** Whether this player would see one come up there. */
+    private static boolean notices(ServerPlayer player, Vec3 at) {
+        double far = player.position().distanceTo(at);
+        return far < NEAREST || far < UNSEEN && looks(player, at);
     }
 
     /** One just upwind of a player, on whatever the ground is there (the command, to look at one at once). */
