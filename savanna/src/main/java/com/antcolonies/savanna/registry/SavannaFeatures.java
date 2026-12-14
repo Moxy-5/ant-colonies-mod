@@ -70,6 +70,9 @@ public class SavannaFeatures {
     /** The deadwood flats' lone stumps and bark curls (2026-12-13; .../biome_modifier/dry_ground_dead_wood.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.OldWoodFeature> OLD_WOOD =
             FEATURES.register("old_wood", () -> new com.antcolonies.savanna.worldgen.OldWoodFeature(NoneFeatureConfiguration.CODEC));
+    /** The deadwood flats' plants and pan finds, Neon's flora pack (2026-12-14; .../biome_modifier/dry_ground_flora.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.FlatsFloraFeature> FLATS_FLORA =
+            FEATURES.register("flats_flora", () -> new com.antcolonies.savanna.worldgen.FlatsFloraFeature(NoneFeatureConfiguration.CODEC));
     /** The deadwood flats' still dust piles, behind boulders, dead trunks and steps (2026-12-13; .../biome_modifier/dry_ground_dust.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DustDriftFeature> DUST_DRIFTS =
             FEATURES.register("dust_drifts", () -> new com.antcolonies.savanna.worldgen.DustDriftFeature(NoneFeatureConfiguration.CODEC));

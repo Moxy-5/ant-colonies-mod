@@ -199,7 +199,7 @@ public record WoodlandPlant(String id, boolean bush, StageProperty stage, Map<St
      * Items picked from a plant come off where it was clicked, a little toward the picker (as the raisin bush's), with the
      * berry bush's sound.
      */
-    static void dropPicked(Level level, BlockPos pos, Player player, BlockHitResult hit, ItemStack picked) {
+    public static void dropPicked(Level level, BlockPos pos, Player player, BlockHitResult hit, ItemStack picked) {
         Vec3 at = hit.getLocation();
         Vec3 toward = player.getEyePosition().subtract(at);
         if (toward.lengthSqr() > 1.0E-4) {

@@ -1,0 +1,187 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "t2": "antcolonies:block/carrion_starfish_throat",
+    "t3": "antcolonies:block/carrion_starfish_petal_base",
+    "t4": "antcolonies:block/carrion_starfish_petal_tip"
+  },
+  "elements": [
+    {
+      "from": [
+        8.412,
+        1.253,
+        -1.49
+      ],
+      "to": [
+        9.507,
+        1.49,
+        -0.896
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t2"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t2"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t2"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t2"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t2"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t2"
+        }
+      }
+    },
+    {
+      "from": [
+        8.128,
+        1.292,
+        -3.001
+      ],
+      "to": [
+        9.791,
+        1.517,
+        -1.516
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t3"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t3"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t3"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t3"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t3"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t3"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.96,
+          1.517,
+          -1.516
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        8.339,
+        2.015,
+        -4.373
+      ],
+      "to": [
+        9.58,
+        2.115,
+        -2.954
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t4"
+        },
+        "down": {
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ],
+          "texture": "#t4"
+        }
+      }
+    }
+  ]
+}

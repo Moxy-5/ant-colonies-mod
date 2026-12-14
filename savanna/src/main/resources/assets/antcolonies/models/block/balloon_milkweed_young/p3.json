@@ -1,0 +1,90 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "t1": "antcolonies:block/balloon_milkweed_leaf"
+  },
+  "elements": [
+    {
+      "from": [
+        8.49,
+        6.8,
+        7.1
+      ],
+      "to": [
+        8.55,
+        11.2,
+        8.9
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.52,
+          6.8,
+          8
+        ],
+        "axis": "z",
+        "angle": -45
+      }
+    },
+    {
+      "from": [
+        7.45,
+        6.8,
+        7.1
+      ],
+      "to": [
+        7.51,
+        11.2,
+        8.9
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t1"
+        }
+      },
+      "rotation": {
+        "origin": [
+          7.48,
+          6.8,
+          8
+        ],
+        "axis": "z",
+        "angle": 45
+      }
+    }
+  ]
+}

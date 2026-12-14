@@ -897,6 +897,129 @@ public class DryGroundTests {
     }
 
     /**
+     * The deadwood flats' plants and pan finds (Neon's flora pack; the flats' plan, "The flats' plants and pan finds") laid over nine
+     * chunks with a dried pan and a boulder, many dice over: samphire only along the pan's side (on its outermost clay or within two
+     * blocks of it), mud plates and salt licks only on the pan's clay, a desert rose only by the pan or by dust, a starfish flower
+     * only against something, hugging it and looking away from it, milkweed only on grit or cracked ground; no bone or print lost;
+     * nothing where the land is not deep enough in. A young plant growing up by a wall hugs it; only the milkweed in flower feeds bees.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void theFlatsPlantsGoWhereTheyBelong(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        WarthogBurrowTests.deepField(helper, 0, 0, 63, 63, 4);
+        BlockPos a = helper.absolutePos(new BlockPos(0, GRASS, 0)), b = helper.absolutePos(new BlockPos(63, GRASS, 63));
+        int x0 = (Math.min(a.getX(), b.getX()) + 15) & ~15, z0 = (Math.min(a.getZ(), b.getZ()) + 15) & ~15, y = a.getY();
+        Drylands.Corners deep = Drylands.Corners.all(60);
+        for (int c = 0; c < 9; c++) {
+            DryGroundFeature.lay(level, x0 + 16 * (c % 3), z0 + 16 * (c / 3), 20261213, Drylands.Corners.all(1), deep, true);
+        }
+        DriedPan.Plan plan = null;
+        for (int dice = 0; plan == null || plan.across() < 14; dice++) {
+            plan = DriedPan.plan(net.minecraft.util.RandomSource.create(dice), x0 + 28, z0 + 28, (x, z) -> y + 1);
+        }
+        for (int c = 0; c < 9; c++) {
+            DriedPan.lay(level, plan, x0 + 16 * (c % 3), z0 + 16 * (c / 3));
+        }
+        BoulderShape shape = new BoulderShape(BoulderShape.Kind.DOME, 0, false, 1, BoulderShape.Kind.DOME.sink);
+        BlockPos rock = BoulderFeature.fits(level, shape, x0 + 6, z0 + 6, (x, z) -> true, true);
+        helper.assertTrue(rock != null, "no boulder fits");
+        BoulderFeature.lay(level, shape, rock);
+        java.util.function.Predicate<BlockState> old = st -> st.getBlock() instanceof com.antcolonies.savanna.block.ground.PanTracksBlock
+                || st.is(BoneBlocks.BUFFALO_SKULL.get()) || st.is(BoneBlocks.BUFFALO_RIBCAGE.get()) || st.is(BoneBlocks.SAVANNA_BONES_SCATTER.get());
+        long before = BlockPos.betweenClosedStream(x0, y - 3, z0, x0 + 47, y + 3, z0 + 47).filter(p -> old.test(level.getBlockState(p))).count();
+        for (int c = 0; c < 9; c++) {
+            helper.assertTrue(com.antcolonies.savanna.worldgen.FlatsFloraFeature.lay(level, net.minecraft.util.RandomSource.create(c), x0 + 16 * (c % 3), z0 + 16 * (c / 3),
+                    Drylands.Corners.all(6)).total() == 0, "plants 6 blocks in");
+        }
+        for (int dice = 0; dice < 40; dice++) {
+            for (int c = 0; c < 9; c++) {
+                com.antcolonies.savanna.worldgen.FlatsFloraFeature.lay(level, net.minecraft.util.RandomSource.create((dice * 9 + c + 1) * 0x9E3779B97F4A7C15L), x0 + 16 * (c % 3), z0 + 16 * (c / 3), deep); // (small seeds in a row roll the same first dice)
+            }
+        }
+        helper.assertTrue(before == BlockPos.betweenClosedStream(x0, y - 3, z0, x0 + 47, y + 3, z0 + 47).filter(p -> old.test(level.getBlockState(p))).count(),
+                "a print or a bone was lost");
+        var samphire = com.antcolonies.savanna.registry.FlatsFloraBlocks.of(com.antcolonies.savanna.block.flats.FlatsPlant.ALKALI_SAMPHIRE).get();
+        var starfish = com.antcolonies.savanna.registry.FlatsFloraBlocks.of(com.antcolonies.savanna.block.flats.FlatsPlant.CARRION_STARFISH).get();
+        var milkweed = com.antcolonies.savanna.registry.FlatsFloraBlocks.of(com.antcolonies.savanna.block.flats.FlatsPlant.BALLOON_MILKWEED).get();
+        int[] found = new int[6];
+        for (BlockPos p : BlockPos.betweenClosed(x0, y - 3, z0, x0 + 47, y + 3, z0 + 47)) {
+            BlockState state = level.getBlockState(p), under = level.getBlockState(p.below());
+            String where = " at " + p.toShortString();
+            int toFloor = 9, toGround = 9;
+            for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, -3, -2), p.offset(2, 1, 2))) {
+                int off = Math.max(Math.abs(q.getX() - p.getX()), Math.abs(q.getZ() - p.getZ()));
+                BlockState there = level.getBlockState(q);
+                toFloor = GroundBlocks.driedPan(there) ? Math.min(toFloor, off) : toFloor;
+                toGround = GroundBlocks.onFlats(there) ? Math.min(toGround, off) : toGround;
+            }
+            if (state.is(samphire)) {
+                found[0]++;
+                helper.assertTrue(GroundBlocks.driedPan(under) ? toGround <= 1 : GroundBlocks.onFlats(under) && toFloor <= 2, "samphire off the pan's side" + where);
+            } else if (state.is(com.antcolonies.savanna.registry.FlatsFloraBlocks.MUD_CRUST_PLATES.get())) {
+                found[1]++;
+                helper.assertTrue(under.is(GroundBlocks.ALKALI_PAN_CLAY.get()), "mud plates off the clay" + where);
+            } else if (state.is(com.antcolonies.savanna.registry.FlatsFloraBlocks.ALKALI_SALT_LICK.get())) {
+                found[2]++;
+                helper.assertTrue(under.is(GroundBlocks.ALKALI_PAN_CLAY.get()) && toGround > 2, "a salt lick not well inside a pan" + where);
+            } else if (state.is(com.antcolonies.savanna.registry.FlatsFloraBlocks.DESERT_ROSE.get())) {
+                found[3]++;
+                boolean dust = false;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    dust |= level.getBlockState(p.relative(d)).getBlock() instanceof com.antcolonies.savanna.block.ground.DustDriftBlock;
+                }
+                helper.assertTrue(GroundBlocks.onFlats(under) && (toFloor <= 2 || dust), "a desert rose out in the open" + where);
+            } else if (state.is(starfish)) {
+                found[4]++;
+                var kind = com.antcolonies.savanna.block.flats.FlatsPlant.CARRION_STARFISH;
+                if (kind.grown(state.getValue(kind.stage()))) {
+                    BlockPos back = p.relative(state.getValue(com.antcolonies.savanna.block.flats.FlatsPlantBlock.FACING).getOpposite());
+                    helper.assertTrue(state.getValue(kind.form()) == kind.wallForm() && !level.getBlockState(back).getCollisionShape(level, back).isEmpty(),
+                            "a starfish flower not against its wall" + where);
+                }
+            } else if (state.is(milkweed)) {
+                found[5]++;
+                helper.assertTrue(under.is(GroundBlocks.PEBBLE_GRIT.get()) || under.is(GroundBlocks.HARDPAN_CRACKED.get()), "milkweed on the wrong ground" + where);
+            }
+        }
+        for (int i = 0; i < 6; i++) {
+            // (a salt lick goes by its place alone, about one to 45 blocks of deep clay: a pan may have none)
+            helper.assertTrue(found[i] > 0 || i == 2, "none laid of kind " + i + ": " + java.util.Arrays.toString(found));
+        }
+        // a plant's own life: a young one by a wall grows up hugging it; in the open it does not; its round comes back; the bees' food
+        var weed = com.antcolonies.savanna.block.flats.FlatsPlant.BALLOON_MILKWEED;
+        BlockPos open = null;
+        for (BlockPos p : BlockPos.betweenClosed(x0 + 34, y + 1, z0 + 2, x0 + 45, y + 1, z0 + 12)) {
+            if (open == null && level.getBlockState(p).isAir() && GroundBlocks.onFlats(level.getBlockState(p.below())) && level.getBlockState(p.east()).isAir()
+                    && level.getBlockState(p.west()).isAir() && level.getBlockState(p.north()).isAir() && level.getBlockState(p.south()).isAir()) {
+                open = p.immutable();
+            }
+        }
+        helper.assertTrue(open != null, "no open spot for a plant");
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(7);
+        BlockState grows = milkweed.sprout();
+        helper.assertTrue(grows.canSurvive(level, open), "a sprout does not hold on the flats' ground");
+        grows = milkweed.moveOn(level, open, grows, random);
+        helper.assertTrue(grows.getValue(weed.stage()).equals("young") && milkweed.blooms(grows) == 0, "a sprout does not grow young");
+        BlockState free = milkweed.moveOn(level, open, grows, random);
+        helper.assertTrue(free.getValue(weed.stage()).equals("leafy") && free.getValue(weed.form()) < weed.wallForm(), "in the open it hugs a wall: " + free);
+        level.setBlock(open.north(), Blocks.STONE.defaultBlockState(), 2);
+        BlockState hugs = milkweed.moveOn(level, open, grows, random);
+        helper.assertTrue(hugs.getValue(weed.form()) == weed.wallForm() && hugs.getValue(com.antcolonies.savanna.block.flats.FlatsPlantBlock.FACING) == Direction.SOUTH,
+                "by a wall it does not hug it, looking away: " + hugs);
+        int flowering = 0;
+        for (int i = 0; i < 4; i++) {
+            hugs = milkweed.moveOn(level, open, hugs, random);
+            flowering += milkweed.blooms(hugs) > 0 ? 1 : 0;
+            helper.assertTrue(hugs.getValue(weed.form()) == weed.wallForm(), "it lost its shape in its round");
+        }
+        helper.assertTrue(flowering == 1 && hugs.getValue(weed.stage()).equals("leafy"), "its round does not come back to leafy with one stage in flower: " + hugs);
+        helper.assertTrue(starfish.blooms(starfish.grownAt(level, open, "flowering", random)) == 0, "bees go to the carrion flower");
+        level.setBlock(open.below(), Blocks.STONE.defaultBlockState(), 2);
+        helper.assertTrue(!hugs.canSurvive(level, open), "it holds on stone");
+        helper.succeed();
+    }
+
+    /**
      * What one chunk of the deadwood flats is given of old bones and old wood (their plan, "Fuller flats"), over many dice on the
      * same land, half of it with a boulder in it: something more often by the boulder than in the open, there within 2 blocks of it
      * and oftener a whole buffalo; its bones always one skeleton at one height, on the flats' bare ground, in the chunk;

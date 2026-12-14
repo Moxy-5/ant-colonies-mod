@@ -426,6 +426,18 @@ public class SavannaEvents {
             event.accept(SavannaItems.LEADWOOD_BARK_CURLS);
             event.accept(SavannaItems.LEADWOOD_BROKEN_BOUGH);
             event.accept(SavannaItems.SILVER_HOLLOW_LOG);
+            event.accept(SavannaItems.CARRION_STARFISH);
+            event.accept(SavannaItems.CARRION_STARFISH_SEEDS);
+            event.accept(SavannaItems.ALKALI_SAMPHIRE);
+            event.accept(SavannaItems.ALKALI_SAMPHIRE_SPRIG);
+            event.accept(SavannaItems.BALLOON_MILKWEED);
+            event.accept(SavannaItems.BALLOON_MILKWEED_SEEDS);
+            event.accept(SavannaItems.MILKWEED_SILK);
+            event.accept(SavannaItems.ALKALI_SALT_LICK);
+            event.accept(SavannaItems.PAN_SALT_CHUNK);
+            event.accept(SavannaItems.MUD_CRUST_PLATES);
+            event.accept(SavannaItems.DESERT_ROSE);
+            event.accept(SavannaItems.DESERT_ROSE_CRYSTAL);
             event.accept(SavannaItems.SHEPHERDS_TREE_SEEDLING);
             event.accept(SavannaItems.SHEPHERDS_TREE_LOG);
             event.accept(SavannaItems.SHEPHERDS_TREE_DEAD_WOOD);

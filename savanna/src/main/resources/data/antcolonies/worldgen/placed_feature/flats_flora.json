@@ -1,0 +1,5 @@
+{
+  "_note": "Once per chunk; the feature itself finds the pan sides, rocks and logs its plants and finds go by (worldgen/FlatsFloraFeature).",
+  "feature": "antcolonies:flats_flora",
+  "placement": []
+}

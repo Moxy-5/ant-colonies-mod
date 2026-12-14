@@ -1,0 +1,23 @@
+{
+  "species": "alkali_samphire",
+  "scientific_name": "Salicornia / Suaeda",
+  "biome": "antcolonies:deadwood_flats",
+  "wall_hugger_form": 3,
+  "wall_facing_default": "east",
+  "physics": {
+    "family": "groundcover",
+    "max_tilt_deg": 14,
+    "stiffness": 24,
+    "damping": 0.86,
+    "breeze_deg": 1.8,
+    "shed_particle": null
+  },
+  "ecosystem": {
+    "placement": "alkali_pan_rim_ring",
+    "substrates": [
+      "antcolonies:alkali_pan_clay",
+      "antcolonies:hardpan_cracked"
+    ],
+    "harvest_item": "antcolonies:alkali_samphire_sprig"
+  }
+}

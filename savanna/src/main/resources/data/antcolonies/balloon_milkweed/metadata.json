@@ -1,0 +1,23 @@
+{
+  "species": "balloon_milkweed",
+  "scientific_name": "Gomphocarpus fruticosus",
+  "biome": "antcolonies:deadwood_flats",
+  "wall_hugger_form": 3,
+  "wall_facing_default": "east",
+  "physics": {
+    "family": "soft_herb",
+    "max_tilt_deg": 24,
+    "stiffness": 17,
+    "damping": 0.84,
+    "breeze_deg": 3.2,
+    "shed_particle": "milkweed_silk_wisp"
+  },
+  "ecosystem": {
+    "nectar_flower_stage": "flowering",
+    "block_tags": [
+      "antcolonies:nectar_flowers"
+    ],
+    "burst_drop": "antcolonies:milkweed_silk",
+    "seed_drop": "antcolonies:balloon_milkweed_seeds"
+  }
+}

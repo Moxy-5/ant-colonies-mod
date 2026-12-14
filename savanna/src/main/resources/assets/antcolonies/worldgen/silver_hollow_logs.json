@@ -1,0 +1,67 @@
+{
+  "block": "antcolonies:silver_hollow_log",
+  "biome": "antcolonies:deadwood_flats",
+  "approved_date": "2026-12-14",
+  "style": "Consistent 0.78b (12.4px) 8-stave circular hollow silver-ash log, 5 blocks long, clean Mojang-native woodgrain",
+  "dimensions": {
+    "radius_px": 6.2,
+    "diameter_blocks": 0.775,
+    "length_blocks": 5,
+    "inner_tunnel_px": 8.4
+  },
+  "variations": {
+    "a": {
+      "weight": 0.36,
+      "name": "Side-Knot & Twin Branch",
+      "segments": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "facing_axis": "east_default (+X)"
+    },
+    "b": {
+      "weight": 0.34,
+      "name": "Sunlit Skylight & Fallen Sticks",
+      "segments": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "facing_axis": "east_default (+X)"
+    },
+    "c": {
+      "weight": 0.3,
+      "name": "Soft Sage Lichen, Tiny Mushrooms & Pebbles",
+      "segments": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "facing_axis": "east_default (+X)"
+    }
+  },
+  "placement_rules": {
+    "substrates": [
+      "antcolonies:hardpan_flat",
+      "antcolonies:hardpan_cracked",
+      "antcolonies:dust_earth",
+      "antcolonies:pebble_grit"
+    ],
+    "require_flat_5_blocks": true,
+    "avoid_alkali_pans": true,
+    "termite_food_pieces_per_segment": 16,
+    "matabele_nest_shelter": true,
+    "small_creature_daytime_shelter": [
+      "antcolonies:armored_ground_cricket",
+      "antcolonies:rhinoceros_beetle",
+      "antcolonies:king_baboon_spider"
+    ]
+  }
+}
