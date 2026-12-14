@@ -1,0 +1,133 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+    "tb": "antcolonies:block/matchstick_mistletoe/tube",
+    "be": "antcolonies:block/matchstick_mistletoe/berry",
+    "kn": "antcolonies:block/matchstick_mistletoe/knot",
+    "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+    "particle": "antcolonies:block/matchstick_mistletoe/particle"
+  },
+  "elements": [
+    {
+      "from": [
+        10.801,
+        10.294,
+        9.813
+      ],
+      "to": [
+        14.401,
+        14.794,
+        9.813
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#lf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#lf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          12.601,
+          10.294,
+          9.813
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        12.221,
+        12.494,
+        9.433
+      ],
+      "to": [
+        12.981,
+        16.094,
+        10.193
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#tb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#tb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#tb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#tb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#tb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          12.601,
+          12.494,
+          9.813
+        ],
+        "axis": "x",
+        "angle": 45
+      }
+    }
+  ]
+}

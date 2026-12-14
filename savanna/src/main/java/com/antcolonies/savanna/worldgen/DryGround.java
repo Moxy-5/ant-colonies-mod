@@ -177,6 +177,28 @@ public final class DryGround {
         return nearest;
     }
 
+    /** The middle ({x, z}) of the dust hollow nearest a spot, within so many blocks (one square of their grid at most); null with none. */
+    static int @org.jetbrains.annotations.Nullable [] hollowNear(long seed, int x, int z, int within) {
+        int[] nearest = null;
+        double best = within;
+        for (int cx = Math.floorDiv(x - within, HOLLOWS); cx <= Math.floorDiv(x + within, HOLLOWS); cx++) {
+            for (int cz = Math.floorDiv(z - within, HOLLOWS); cz <= Math.floorDiv(z + within, HOLLOWS); cz++) {
+                for (int k = 0; k < HOLLOW_SPOTS && hash(seed, cx, cz, 610) < HOLLOW_SHARE; k++) { // (as hollow() picks its spot)
+                    int mx = (int) Math.floor((cx + hash(seed, cx, cz, 620 + k)) * HOLLOWS), mz = (int) Math.floor((cz + hash(seed, cx, cz, 630 + k)) * HOLLOWS);
+                    double beside = GrassFields.fromTrail(seed, mx, mz, 1);
+                    if (beside > 2 && beside < 5) {
+                        if (Math.hypot(x - mx, z - mz) < best) {
+                            best = Math.hypot(x - mx, z - mz);
+                            nearest = new int[] {mx, mz};
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        return nearest;
+    }
+
     /** Whether a later spot of this square lies near enough to count here (then whether this one is beside a trail must be known). */
     private static boolean reaches(long seed, int cx, int cz, int k, int x, int z) {
         for (int later = k + 1; later < HOLLOW_SPOTS; later++) {

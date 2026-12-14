@@ -319,6 +319,7 @@ public class SavannaBlocks {
         StoneBlocks.init(); // the dry savanna's boulders and loose stones (docs/plans/dry-savanna.md, "The boulders")
         LeadwoodBlocks.init(); // the dead leadwoods of the deadwood flats (docs/plans/deadwood-flats.md, step 2)
         ShepherdBlocks.init(); // the shepherd's tree of the gold grass plains (docs/plans/dry-savanna.md, "The shepherd's tree")
+        MopaneBlocks.init(); // the mopane of the red thornveld (docs/plans/red-thornveld.md, step 2)
         BoneBlocks.init(); // the deadwood flats' old bones (docs/plans/deadwood-flats.md, step 3)
     }
 

@@ -36,6 +36,11 @@ public class TreeSeedlingBlock extends BushBlock {
                         com.antcolonies.savanna.tree.shepherd.ShepherdShape.growing(number), com.antcolonies.savanna.tree.Forest.today(server), true);
                 return;
             }
+            if (this == com.antcolonies.savanna.registry.MopaneBlocks.SEEDLING.get()) {
+                com.antcolonies.savanna.tree.Forest.get(server).addSeedling(com.antcolonies.savanna.tree.mopane.MopanePlacer.KIND, pos,
+                        com.antcolonies.savanna.tree.mopane.MopaneShape.growing(number), com.antcolonies.savanna.tree.Forest.today(server), true);
+                return;
+            }
             for (com.antcolonies.savanna.registry.TreeBlocks.Kind kind : com.antcolonies.savanna.registry.TreeBlocks.KINDS) {
                 if (kind.seedling().get() == this) {
                     com.antcolonies.savanna.tree.Forest.get(server).addSeedling(com.antcolonies.savanna.tree.Forest.seedlingKind(kind.name()), pos, number,

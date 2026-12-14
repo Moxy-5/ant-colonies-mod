@@ -1,0 +1,83 @@
+# The red thornveld's mopanes (docs/plans/red-thornveld.md, "Step 2, as built") in the real game: one of each look in a row, a
+# grove, its floor of fallen leaves, and a cathedral mopane felled. Waits for the user's word to film.
+# The trees are put first on the flat world, then the red land is laid round them by new land's own rules (/antcolonies land
+# thornveld 6, middle x 4600 z 70: where a mopane stands already it plants no groves of its own, so no tree is where this
+# scene does not know it).
+# The row's feet, all at z 40: the low scrub x 4560, the bushveld one x 4574, the cathedral x 4588, the dead one x 4602, the one
+# rubbed red x 4616, a young one x 4630, a seedling x 4640. No crown reaches further than 4 blocks from its foot or is over 9
+# high (MopaneShapeTest), so neighbours stay 6 blocks or more apart. The grove: its middle x 4600 z 110, its trees within 14
+# blocks of that, so nothing of it nearer than z 92.
+# The cameras, all clear: the row from 34 blocks north (z 6), 10 up; each tree from 11 blocks north of its foot, 2.5 up (7 short
+# of any leaf); the grove from z 82 (10 short of it) at a player's eye, and from z 76, 16 up; the fall from 16 blocks north (a
+# felled one lies 7 long at most). The grass at every ground camera is cleared; the trails' dust rims are ankle high.
+#   ./gradlew runFilm -PfilmScene=tools/film/mopane_groves_look.film   pictures in run-film/screenshots/mopane_*/
+scene mopane_lay
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 70
+camera 4600 -36 70 0 30
+wait 200
+cmd execute positioned 4560 -60 31 rotated 0 0 run antcolonies land mopane scrub 3
+cmd execute positioned 4574 -60 31 rotated 0 0 run antcolonies land mopane bushveld 4
+cmd execute positioned 4588 -60 31 rotated 0 0 run antcolonies land mopane cathedral 5
+cmd execute positioned 4602 -60 31 rotated 0 0 run antcolonies land mopane dead 6
+cmd execute positioned 4616 -60 31 rotated 0 0 run antcolonies land mopane rubbed 7
+cmd execute positioned 4630 -60 31 rotated 0 0 run antcolonies land mopane young 8
+cmd execute positioned 4640 -60 31 rotated 0 0 run antcolonies land mopane seedling 9
+cmd execute positioned 4600 -60 88 rotated 0 0 run antcolonies land mopane grove 10
+wait 100
+cmd execute positioned 4600 -60 70 run antcolonies land thornveld 6
+wait 300
+cmd fill 4558 -60 26 4642 -58 33 minecraft:air
+cmd fill 4597 -60 78 4603 -58 90 minecraft:air
+cmd fill 4586 -60 22 4590 -58 26 minecraft:air
+wait 200
+scene mopane_groves_look
+camera 4598 -50 6 0 12
+wait 300
+shot the_row
+camera 4560.5 -57.5 29 0 -4
+wait 200
+shot scrub
+camera 4574.5 -57.5 29 0 -10
+wait 200
+shot bushveld
+camera 4588.5 -57.5 29 0 -12
+wait 200
+shot cathedral
+camera 4602.5 -57.5 29 0 -10
+wait 200
+shot dead
+camera 4616.5 -57.5 29 0 -8
+wait 200
+shot rubbed_red
+camera 4633.5 -57.5 31 0 0
+wait 200
+shot growing_up
+camera 4600.5 -58.4 82 0 -4
+wait 300
+shot grove_from_a_players_eye
+camera 4600.5 -44 76 0 28
+wait 300
+shot grove_from_above
+scene mopane_fall
+camera 4588.5 -57.5 24 0 -6
+wait 200
+shot standing
+cmd execute positioned 4588 -60 39 run antcolonies trees fell
+wait 40
+shot fall_1
+wait 8
+shot fall_2
+wait 8
+shot fall_3
+wait 8
+shot fall_4
+wait 8
+shot fall_5
+wait 100
+shot lying

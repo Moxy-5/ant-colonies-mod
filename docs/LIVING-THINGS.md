@@ -187,7 +187,8 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
 - Savanna colour plants (talked over 2026-12-02; the user wants plants that add beauty without turning the gold savanna green: green belongs by water, colour in the dry season comes from flowers): IDEA.
 - **The drylands' plants and trees (2026-12-12, `docs/plans/dry-savanna.md` "The look, offline", from Astra's brief; the page `references/drylands_look.html`, `python tools/drylands_look.py`):** all LOOKS (on the page only), approved by the user as looks 2026-12-12 ("all the others plants look great so lets stick with those") but for the grass, fun first, inspired by real life:
   - Shepherd's tree (*Boscia albitrunca*: a pale ivory trunk stepping up into a few forks, a dense dark-olive crown, 9 to 12 high, green in drought; a broad fork, a wind-swept shape, an old giant, a bleached dead snag): BUILT (2026-12-14).
-  - Mopane (*Colophospermum mopane*: slender dark stems from one foot, butterfly leaves turning olive to copper through the dry season; a cut-low sprouting form): LOOKS.
+  - Mopane (*Colophospermum mopane*: slender dark stems from one foot, butterfly leaves turning olive to copper through the dry season; a cut-low sprouting form): BUILT (2026-12-14, the red thornveld's groves, in Neon's later approved shape).
+  - Matchstick mistletoe (*Tapinanthus*: a green clump in the mopanes, orange flowers for the bees, red berries): BUILT (2026-12-14).
   - Corkwood (*Commiphora*: a short swollen bent trunk, peeling tan bark, blunt forks, bare most of the dry season): LOOKS.
   - Black thorn (*Senegalia mellifera*: dark zigzag twigs, ivory hooks, 1.5 to 2 high and 3 across; a low fan, a crooked fork, a half-dead bush; cream flowers after rain; looks thorny only, no snag or damage): LOOKS.
   - Aloe (a blue-green rosette with amber teeth, an orange-red torch to 2 blocks, a dark spent stalk later): LOOKS.

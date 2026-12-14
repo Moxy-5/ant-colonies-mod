@@ -428,6 +428,17 @@ public class SavannaEvents {
             event.accept(SavannaItems.SHEPHERDS_TREE_DEAD_WOOD);
             event.accept(SavannaItems.SHEPHERDS_TREE_PLANKS);
             event.accept(SavannaItems.SHEPHERDS_TREE_FALLEN_BRANCH);
+            event.accept(SavannaItems.MOPANE_SEEDLING);
+            event.accept(SavannaItems.MOPANE_LOG);
+            event.accept(SavannaItems.MOPANE_WOOD);
+            event.accept(SavannaItems.MOPANE_LOG_RUBBED);
+            event.accept(SavannaItems.MOPANE_DEAD_WOOD);
+            event.accept(SavannaItems.MOPANE_PLANKS);
+            event.accept(SavannaItems.MOPANE_LEAVES);
+            event.accept(SavannaItems.MOPANE_FALLEN_BRANCH);
+            event.accept(SavannaItems.MOPANE_LEAF_LITTER);
+            event.accept(SavannaItems.THORNVELD_TWIGS);
+            event.accept(SavannaItems.MATCHSTICK_MISTLETOE);
             event.accept(SavannaItems.ALGAE);
             event.accept(SavannaItems.REEDS);
             event.accept(SavannaItems.HIPPO_GRASS);

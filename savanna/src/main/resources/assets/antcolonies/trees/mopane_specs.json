@@ -1,0 +1,300 @@
+{
+  "species": "mopane",
+  "scientific_name": "Colophospermum mopane",
+  "approved_date": "2026-12-13",
+  "style": "Variant 3: Cozy Draped Bushveld Mopane (100% 1x1 full-block trunks + fuller ~82% vanilla butterfly leaves + 1-2 block hanging corner drapes)",
+  "biome_primary": "antcolonies:red_thornveld",
+  "rules": {
+    "all_around_bark": true,
+    "no_diagonal_top_stripes": true,
+    "no_limb_pith_holes": true,
+    "pure_full_block_trunks": true,
+    "grove_size_trees": [
+      3,
+      7
+    ],
+    "grove_coat_mix_weights": {
+      "olive": 0.3,
+      "ochre": 0.35,
+      "copper": 0.35
+    },
+    "drip_line_litter_block": "antcolonies:mopane_leaf_litter"
+  },
+  "forms": {
+    "sapling": {
+      "height_blocks": [
+        1,
+        1.5
+      ],
+      "block": "antcolonies:mopane_seedling"
+    },
+    "coppiced_scrub": {
+      "weight": 0.2,
+      "height_blocks": [
+        3,
+        4
+      ],
+      "crown_width_blocks": [
+        4,
+        5
+      ],
+      "trunk_blocks": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "canopy_layers": [
+        {
+          "y": 1,
+          "rx": 2,
+          "rz": 1,
+          "trim_corners": true
+        },
+        {
+          "y": 2,
+          "rx": 2,
+          "rz": 2,
+          "trim_corners": true
+        },
+        {
+          "y": 3,
+          "rx": 1,
+          "rz": 1,
+          "trim_corners": true
+        }
+      ],
+      "note": "Cozy elephant-browsed Mopane bush mound on red earth"
+    },
+    "mature_bushveld": {
+      "weight": 0.5,
+      "height_blocks": [
+        6,
+        7
+      ],
+      "crown_width_blocks": [
+        6,
+        7
+      ],
+      "trunk_blocks": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          -1,
+          3,
+          0
+        ],
+        [
+          -1,
+          4,
+          -1
+        ],
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          0,
+          3,
+          -1
+        ]
+      ],
+      "canopy_layers": [
+        {
+          "y": 4,
+          "rx": 3,
+          "rz": 3,
+          "trim_corners": true
+        },
+        {
+          "y": 5,
+          "rx": 2,
+          "rz": 2,
+          "trim_corners": true
+        },
+        {
+          "y": 6,
+          "rx": 1,
+          "rz": 1,
+          "trim_corners": false
+        }
+      ],
+      "hanging_corner_drapes": {
+        "count": [
+          5,
+          7
+        ],
+        "drop_blocks": [
+          1,
+          2
+        ]
+      }
+    },
+    "mature_cathedral": {
+      "weight": 0.3,
+      "height_blocks": [
+        7,
+        8
+      ],
+      "crown_width_blocks": [
+        6,
+        7
+      ],
+      "trunk_blocks": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          3,
+          0
+        ],
+        [
+          -1,
+          4,
+          0
+        ],
+        [
+          -1,
+          5,
+          -1
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          1,
+          5,
+          1
+        ],
+        [
+          0,
+          4,
+          -1
+        ]
+      ],
+      "canopy_layers": [
+        {
+          "y": 5,
+          "rx": 3,
+          "rz": 3,
+          "trim_corners": true
+        },
+        {
+          "y": 6,
+          "rx": 2,
+          "rz": 2,
+          "trim_corners": true
+        },
+        {
+          "y": 7,
+          "rx": 1,
+          "rz": 1,
+          "trim_corners": false
+        }
+      ],
+      "hanging_corner_drapes": {
+        "count": [
+          6,
+          8
+        ],
+        "drop_blocks": [
+          1,
+          2
+        ]
+      }
+    },
+    "dead_snag": {
+      "height_blocks": [
+        5,
+        7
+      ],
+      "wood_block": "antcolonies:mopane_dead_wood",
+      "trunk_blocks": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          -1,
+          3,
+          0
+        ],
+        [
+          -1,
+          4,
+          -1
+        ],
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          0,
+          3,
+          -1
+        ]
+      ],
+      "fallen_branch_scatter": [
+        1,
+        3
+      ]
+    }
+  }
+}

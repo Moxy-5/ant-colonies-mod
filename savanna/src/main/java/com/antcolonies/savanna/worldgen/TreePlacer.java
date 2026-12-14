@@ -313,6 +313,30 @@ public final class TreePlacer {
         };
     }
 
+    /** Where {@link #madeGround} knows no ground: below every world, so a piece laid there is in no chunk. */
+    private static final int NOWHERE = -10_000;
+
+    /**
+     * The ground in the chunk of new land being made, read from its blocks, as {@link #ground} reads a loaded world's; for a carpet of many small
+     * pieces round a tree, each on its own column (a mopane's fallen leaves): the world's shape asked for each would take about 2 ms a
+     * column ({@link GroundHeights}), 0.4 s a grove. {@link #NOWHERE} outside the box, and where a ravine has opened.
+     */
+    static Ground madeGround(net.minecraft.world.level.WorldGenLevel level, BlockPos foot, BoundingBox box) {
+        return (x, z) -> {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, foot.getY() + GROUND_SEARCH, z);
+            if (x < box.minX() || x > box.maxX() || z < box.minZ() || z > box.maxZ() || isGround(level.getBlockState(pos))) {
+                return NOWHERE;
+            }
+            for (int y = pos.getY() - 1; y >= foot.getY() - GROUND_SEARCH; y--) {
+                pos.setY(y);
+                if (isGround(level.getBlockState(pos))) {
+                    return y + 1;
+                }
+            }
+            return NOWHERE;
+        };
+    }
+
     /** Ground a fallen log may lie on: solid and not a tree's own, or water. */
     private static boolean isGround(BlockState state) {
         return !state.getFluidState().isEmpty() || !isOpen(state) && !isTreeOwn(state);
@@ -358,6 +382,7 @@ public final class TreePlacer {
         Placed p = kind.isAcaciaV2() ? AcaciaPlacer.placed(kind, seed, age, stage, s)
                 : kind.isLeadwood() ? com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.placed(seed, stage)
                 : kind.isShepherd() ? com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.placed(seed, age, stage)
+                : kind.isMopane() ? com.antcolonies.savanna.tree.mopane.MopanePlacer.placed(seed, age, stage)
                 : s < 0 ? work(kind, TreeShapes.build(kind, seed, age, stage), stage)
                 : between(kindName, seed, age, stage, s);
         synchronized (CACHE) {
@@ -376,7 +401,7 @@ public final class TreePlacer {
      */
     private static int stepOf(String kindName, TreeStage stage, int step) {
         return !gradual(stage) || step == TreeLife.fullStep(stage) || stage == TreeStage.MUD && kind(kindName).isAcaciaV2()
-                || kind(kindName).isCubeWood() ? -1 : step;
+                || kind(kindName).fallsByBoughs() ? -1 : step;
     }
 
     private static final java.util.Set<String> WORKING = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -991,7 +1016,11 @@ public final class TreePlacer {
             if (ground ? !isSoil(there) && !isOpen(there) : !isOpen(there)) {
                 continue;
             }
-            if (state.getBlock() instanceof FallenBranchBlock && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
+            if (com.antcolonies.savanna.block.LeafLitterBlock.isThick(there) && state.getBlock() instanceof com.antcolonies.savanna.block.LeafLitterBlock) {
+                continue; // another tree's thick carpet stays
+            }
+            if ((state.getBlock() instanceof FallenBranchBlock || state.getBlock() instanceof com.antcolonies.savanna.block.LitterBlock)
+                    && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
                 continue;
             }
             var laid = tree.laidAt(i);
@@ -1087,6 +1116,9 @@ public final class TreePlacer {
         if (b == TreeBlocks.BLEACHED_BRANCH.get()) {
             return TreeBlocks.CHARRED_BRANCH.get();
         }
+        if (com.antcolonies.savanna.registry.MopaneBlocks.chars(b)) {
+            return com.antcolonies.savanna.registry.MopaneBlocks.WOOD.get(); // (its burnt look is set on it: charred)
+        }
         for (TreeBlocks.Kind k : TreeBlocks.KINDS) {
             if (b == k.log().get()) {
                 return TreeBlocks.CHARRED_LOG.get();
@@ -1120,7 +1152,7 @@ public final class TreePlacer {
                     : state.setValue(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED, true);
         }
         Block c = charredOf(state.getBlock());
-        return c == null ? state : c.withPropertiesOf(state);
+        return c == null ? state : c.withPropertiesOf(state).trySetValue(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED, true);
     }
 
     /**
@@ -1141,6 +1173,12 @@ public final class TreePlacer {
             boolean marked = there.getValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED)
                     || there.getValue(com.antcolonies.savanna.block.AcaciaLeavesBlock.TONE) == com.antcolonies.savanna.block.AcaciaLeavesBlock.Tone.DRY;
             return marked ? null : there.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, true);
+        }
+        if (there.getBlock() instanceof com.antcolonies.savanna.block.MopaneLeavesBlock) {
+            return there.getValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED) ? null : there.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, true);
+        }
+        if (com.antcolonies.savanna.registry.MopaneBlocks.chars(there.getBlock())) {
+            return charred(there);
         }
         Block to = charredOf(there.getBlock());
         if (to == null) {
@@ -1346,7 +1384,8 @@ public final class TreePlacer {
                     && !com.antcolonies.savanna.tree.acacia.TrunkCuts.barkToward(level, pos)) {
                 continue;                                   // a chop stays open
             }
-            if (state.getBlock() instanceof FallenBranchBlock && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
+            if ((state.getBlock() instanceof FallenBranchBlock || state.getBlock() instanceof com.antcolonies.savanna.block.LitterBlock)
+                    && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
                 continue;
             }
             if (!own && state.is(TreeBlocks.TREE_LEAVES) && EagleNests.inBowl(level, pos)) {

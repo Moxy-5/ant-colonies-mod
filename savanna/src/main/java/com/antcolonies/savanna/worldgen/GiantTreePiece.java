@@ -120,12 +120,15 @@ public class GiantTreePiece extends StructurePiece {
      * Step 6c: the dead wood lying round a tree of new land (see {@link com.antcolonies.savanna.tree.Litter}), laid on the land
      * given by {@code ground}: under a living tree its fallen branches and maybe a giant limb; a fallen young tree is all
      * litter; a dead tree has its own fallen pieces already (nothing more), but for a new acacia shed or fallen: the boughs
-     * it broke off lie under where they hung ({@link #brokenBoughs}); a dead shepherd's tree: its branches.
+     * it broke off lie under where they hung ({@link #brokenBoughs}); a dead shepherd's tree: its branches; a mopane: its leaves and twigs.
      */
     public static TreePlacer.Placed litter(GiantTreeStructure.Pick pick, BlockPos foot, TreePlacer.Ground ground) {
         com.antcolonies.savanna.tree.TreeVoxels v;
         if (TreePlacer.kind(pick.kind()).isShepherd()) {
             return com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.litter(pick.seed(), foot, ground);
+        }
+        if (TreePlacer.kind(pick.kind()).isMopane()) {
+            return com.antcolonies.savanna.tree.mopane.MopanePlacer.litter(pick.seed(), pick.age(), foot, ground);
         }
         if (fallenYoung(pick)) {
             v = com.antcolonies.savanna.tree.Litter.fallenYoung(pick.seed());
@@ -247,7 +250,7 @@ public class GiantTreePiece extends StructurePiece {
             return; // an old world's tree of today's acacias, its kind taken out (the acacias remake, step 8): nothing put down
         }
         TreePlacer.Ground land = ground(level, generator);
-        TreePlacer.Placed litter = newLandLitter(pick, foot, land);
+        TreePlacer.Placed litter = TreePlacer.kind(pick.kind()).isMopane() ? litter(pick, foot, TreePlacer.madeGround(level, foot, box)) : newLandLitter(pick, foot, land);
         if (fallenYoung(pick)) {
             TreePlacer.place(level, litter, foot, box, Block.UPDATE_CLIENTS);
             return; // only dead wood: nothing for the tree book
@@ -270,8 +273,8 @@ public class GiantTreePiece extends StructurePiece {
         if (shepherd && pick.age() >= com.antcolonies.savanna.tree.TreeShapes.GROWN) { // (worn by what rests in its shade: none under a little one)
             com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.ring(level, foot, box, Block.UPDATE_CLIENTS);
         }
-        if (shepherd) {
-            // no eagle, no hole and no bees in a shepherd's tree, the plains' lone giants the only landmarks with a nest in them
+        if (shepherd || TreePlacer.kind(pick.kind()).isMopane()) {
+            // no eagle, no hole and no bees in a shepherd's tree or a mopane, the plains' lone giants the only landmarks with a nest in them
             com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());
             return;
         }

@@ -1,4 +1,4 @@
-# The red thornveld (planned 2026-12-14; step 1 of 6 built 2026-12-14)
+# The red thornveld (planned 2026-12-14; steps 1 and 2 of 6 built 2026-12-14)
 
 The user, 2026-12-14: "lets plan out adding the next biome to the game look to neons handoff which one do you think would
 be better". Two of Neon's four dryland biomes are left: the **red thornveld** (4) and the **rocky boulder steppe** (3).
@@ -177,6 +177,42 @@ trees, the woodland's bushes; a new player's first spawn.
 (`references/drylands/thornveld_in_3d.png`, top picture): 50 percent red, 33 ochre, 18 turf; the mounds nearest to six spots in the
 thornveld all stand outside it. The rules cost 1.3 ms a chunk (the plain's 0.5). **Not checked:** the running game's own light and haze,
 the frame rate; the film `tools/film/red_thornveld_look.film` waits for the user's word.
+
+## Step 2, as built (2026-12-14, `claude/red-thornveld-mopane`; the user: "Sounds perfect go to step 2")
+
+**The trees** (`tree/mopane/MopaneShape`): Neon's approved "cozy draped bushveld" mopane block for block (`MopaneShapeTest` holds them to the
+page; change a shape on the page first, then `node tools/mopane_golden.js`): the low browsed scrub (1 in 5), the bushveld one (half), the
+tall cathedral one, in olive, ochre and copper. Each is turned, mirrored, its ragged corners its own and one in three without its top layer:
+1,163 different crowns in 2,000. One in 11 of the tall ones is a bare grey snag. **Changed from the page (my pick):** a dead one has one
+more trunk block, as one of its boughs met the trunk at a corner only and hung in the air with no leaves round it.
+
+**The groves** (`worldgen/MopaneGroves`, `MopaneGroveStructure`): a place to every 48 by 48 blocks, nine in ten held, 3 to 7 trees 5 to 9 blocks
+from each other, so crowns touch and you walk under them; low ones between; one in 14 still growing up. They stand off the trails and the
+dust hollows, so a trail winds past a grove or through it in the shade. **Where a hollow lies within 12 blocks, the first tree stands beside
+it, its bark rubbed red two blocks up.** At the land's edge only low ones, from 14 blocks in, the tall ones from 26. None on a pan or a
+mound's place. Counted over four worlds: 92 in 100 groves have 3 trees or more, 4.4 each; the nearest two feet 5.0 blocks apart.
+
+**The floor:** a carpet of fallen leaves, thick to 3 blocks round a trunk and thinning out to 6 (`mopane_leaf_litter`), with twigs (`thornveld_twigs`);
+round a dead one its branches and bleached sticks. **Mistletoe** on one tree in five, hanging under the leaves or on the trunk, in leaf,
+orange flower and red berry in turn (about 10 days a round); it drops when its branch goes; bees visit its flowers.
+
+**It lives as the shepherd's tree does:** grown from a seedling in about a month (27 days in the test; seedlings come from its leaves, 5 in 100), and
+past its young look only an axe ends it. A bough cut off comes down with its leaves; cut through, the tree creaks, falls and lies for
+good in its own leaves (real: its heartwood lies for decades). Fire chars the bark and browns the leaves, and they green again. Wood
+makes planks. Nothing of it is termite food.
+
+**Commands:** `/antcolonies land thornveld 8` now lays its groves too; `/antcolonies land mopane [scrub|bushveld|cathedral|dead|rubbed|seedling|young|grove] [number]`
+puts one, or a grove, in front of you.
+
+**Made quicker while building it:** asking the world's shape for the ground under every fallen leaf took 0.4 s a grove; the leaves now find the
+ground of the land already made (`TreePlacer.madeGround`): 22 ms a place of 9 chunks on a test machine with six servers on it.
+
+**Put right in Neon's files:** the leaves are drawn as the page draws them (light on top, shaded below: one file had one picture on all sides);
+nine of the hanging mistletoe's block states had no model; its parts would have been drawn solid and shaded black.
+
+**Checked:** the full build; game tests `trees`, `ground`, `worldgen` (117 of 119 passed, the other two alone 3 of 3: the mopane test waited too short, mended; BUGS 664); real new land (seed 1, 256 by 256 blocks round -1600, 1216)
+counted and drawn: 23 groves (`references/red_thornveld/mopane_groves_real_land.png`). **Not checked:** the running game's own light, the frame rate; the
+film `tools/film/mopane_groves_look.film` waits for the user's word.
 
 ## For the code (where each part goes)
 

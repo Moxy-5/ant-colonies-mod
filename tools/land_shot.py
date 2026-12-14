@@ -227,7 +227,7 @@ def full(state):
     """Whether it hides what is behind it (near enough: the mod's small things and Minecraft's plants do not)."""
     name = state["Name"]
     return not any(w in name for w in ("bone", "skull", "ribcage", "grass", "cobbles", "boulder", "limb", "curls", "stump", "water", "leaves", "ramp", "slab", "flower", "branch", "bough", "hollow_log",
-                                       "bush", "fern", "stick", "snow", "carpet", "dust_drift")) or name.endswith("grass_block")
+                                       "bush", "fern", "stick", "snow", "carpet", "dust_drift", "litter", "twigs", "mistletoe", "seedling")) or name.endswith("grass_block")
 
 
 if __name__ == "__main__":

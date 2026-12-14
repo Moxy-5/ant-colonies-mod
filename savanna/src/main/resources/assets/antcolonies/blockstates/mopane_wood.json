@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "axis=y,charred=false": {
+      "model": "antcolonies:block/mopane_wood"
+    },
+    "axis=z,charred=false": {
+      "model": "antcolonies:block/mopane_wood",
+      "x": 90
+    },
+    "axis=x,charred=false": {
+      "model": "antcolonies:block/mopane_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,charred=true": {
+      "model": "antcolonies:block/mopane_wood_charred"
+    },
+    "axis=z,charred=true": {
+      "model": "antcolonies:block/mopane_wood_charred",
+      "x": 90
+    },
+    "axis=x,charred=true": {
+      "model": "antcolonies:block/mopane_wood_charred",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

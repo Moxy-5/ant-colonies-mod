@@ -41,6 +41,10 @@
     "antcolonies:leadwood_limb",
     "antcolonies:shepherds_tree_limb",
     "antcolonies:shepherds_tree_log",
-    "antcolonies:shepherds_tree_dead_wood"
+    "antcolonies:shepherds_tree_dead_wood",
+    "antcolonies:mopane_log",
+    "antcolonies:mopane_wood",
+    "antcolonies:mopane_log_rubbed",
+    "antcolonies:mopane_dead_wood"
   ]
 }

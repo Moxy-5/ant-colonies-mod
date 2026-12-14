@@ -1,0 +1,19 @@
+{
+  "form": "mopane",
+  "salt": 6,
+  "trunk": {
+    "radius": 0.5
+  },
+  "shapes": [
+    {
+      "name": "A"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:mopane_log",
+    "wood": "antcolonies:mopane_wood",
+    "branch": "antcolonies:mopane_wood",
+    "leaves": "antcolonies:mopane_leaves",
+    "seedling": "antcolonies:mopane_seedling"
+  }
+}
