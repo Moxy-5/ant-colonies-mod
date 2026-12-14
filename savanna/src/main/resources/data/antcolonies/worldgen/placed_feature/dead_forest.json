@@ -1,0 +1,5 @@
+{
+  "_note": "Once per chunk; the feature itself works out the chunk's trees and where they stand (worldgen/DeadForest).",
+  "feature": "antcolonies:dead_forest",
+  "placement": []
+}

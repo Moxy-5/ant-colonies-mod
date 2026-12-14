@@ -6,6 +6,8 @@ import java.util.Map;
 import com.antcolonies.savanna.registry.SavannaBlockEntities;
 import com.antcolonies.savanna.tree.acacia.LimbCubes;
 
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -20,7 +22,8 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 /**
  * Keeps the quarter-block cubes ({@link LimbCubes}) of a new acacia's limb block or a leadwood's ({@link CubeWoodBlock}), saves them and sends them to players, and
- * hands them to the client's model ({@code client/AcaciaLimbModel}), which draws them into the chunk's picture once.
+ * hands them to the client's model ({@code client/AcaciaLimbModel}), which draws them into the chunk's picture once. The lowest
+ * trunk block of a tree of the dead forest keeps the tree's seed too, as it stands in no tree book ({@code worldgen/DeadForestFeature}).
  */
 public class AcaciaLimbBlockEntity extends BlockEntity {
     /** What the client's model reads. */
@@ -28,6 +31,9 @@ public class AcaciaLimbBlockEntity extends BlockEntity {
 
     private LimbCubes cubes = LimbCubes.EMPTY;
     private VoxelShape shape;
+    /** The dead forest's tree standing on this block: its seed (0: none) and how far over the tree's foot the block is. */
+    private long tree;
+    private int overFoot;
 
     public AcaciaLimbBlockEntity(BlockPos pos, BlockState state) {
         super(SavannaBlockEntities.ACACIA_LIMB.get(), pos, state);
@@ -45,6 +51,23 @@ public class AcaciaLimbBlockEntity extends BlockEntity {
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** This is the lowest trunk block of a standing tree of the dead forest, so many blocks over its foot. */
+    public void keepTree(long seed, int overFoot) {
+        this.tree = seed;
+        this.overFoot = overFoot;
+        setChanged();
+    }
+
+    /** The foot of the dead forest's tree that stands on this block; null on every other. */
+    public @Nullable BlockPos treeHere() {
+        return tree == 0 ? null : worldPosition.below(overFoot);
+    }
+
+    /** Its seed ({@code LeadwoodShape#seed}: never 0). */
+    public long treeSeed() {
+        return tree;
     }
 
     /** The cubes as a shape to stand on and aim at. */
@@ -103,6 +126,10 @@ public class AcaciaLimbBlockEntity extends BlockEntity {
         if (!cubes.isEmpty()) {
             tag.put("cubes", cubes.save());
         }
+        if (tree != 0) {
+            tag.putLong("tree", tree);
+            tag.putByte("over_foot", (byte) overFoot);
+        }
     }
 
     @Override
@@ -110,6 +137,8 @@ public class AcaciaLimbBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         cubes = tag.contains("cubes") ? LimbCubes.load(tag.getCompound("cubes")) : LimbCubes.EMPTY;
         shape = null;
+        tree = tag.getLong("tree");
+        overFoot = tag.getByte("over_foot");
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);

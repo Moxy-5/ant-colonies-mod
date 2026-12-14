@@ -1,15 +1,11 @@
-# The dead trees of the deadwood flats (docs/plans/deadwood-flats.md, step 2) in the real game: grove number 128, the three
-# leadwood shapes on their own, and a sentinel felled. Waits for the user's word to film.
-# The flats are laid by new land's own rules (/antcolonies land flats 8, middle x 3016 z 8, all bare pan within 40 blocks of it). Seen from x 3008 z 8 (the runner of both commands, facing south, +z), the grove's trees and the blocks they take
-# (worked out offline on level ground, as the numbered command plans them):
-#   a sentinel x -6..1 z 25..30, 9 high; a stag x -14..-10 z 18..21, 4 high; a sentinel x -32..-24 z 30..34, 9 high;
-#   a sentinel x -11..-6 z 34..40, 10 high; a lying trunk x 21..30 z 38..44; a sentinel x 7..13 z 26..32, 7 high;
-#   a stag x 28..33 z 29..35, 5 high. (Number 128 since 2026-12-13, when the dead camel thorns left the groves.)
-# The three alone stand 40 blocks behind the runner's back: feet at x -30, 0 and 30, z -40, none reaching over 7 blocks.
-# The cameras, all clear: the whole grove from x 4 z -6 (20 blocks short of the nearest wood, nothing between); among the
-# trees at a player's eye at x 8 z 20 (6 blocks from the nearest, a sentinel); over it at x 0 z -14, 24 up (no tree is
-# over 10); each lone tree from 14 blocks south of its foot, looking north, the grove behind the camera; the fall from 18
-# blocks south (number 4 falls to the east and lies x 2977..2985 z -33..-29; checked with the commands on a test server).
+# The dead trees of the deadwood flats (docs/plans/deadwood-flats.md, step 2 and "The dead forest") in the real game: the five sizes of dead leadwood, each on
+# its own, and a sentinel felled. Waits for the user's word to film. (The forest they stand in: dead_forest_look.film.)
+# The flats are laid by new land's own rules (/antcolonies land flats 8 open, middle x 3016 z 8: no forest, all bare pan within 40 blocks of it).
+# The five stand in a row with their feet at z -32: a slim pole x 2958, a sentinel x 2978, a stag x 3008, a lying trunk x 3038, an old giant
+# x 3064. None reaches over 7 blocks but the giant (9 at most, 17 high).
+# The cameras: each tree from 14 blocks south of its foot (the giant from 22), looking north, clear of the others; the fall from 18
+# blocks south. Number 4 may fall another way than before 2026-12-14: look at the first pictures. The flats' boulders by the pole and the
+# giant were not looked for either.
 #   ./gradlew runFilm -PfilmScene=tools/film/dead_trees_look.film   pictures in run-film/screenshots/dead_trees_*/
 scene dead_trees_lay
 cmd time set noon
@@ -23,21 +19,12 @@ camera 3008 -36 8 0 30
 wait 200
 cmd execute positioned 3008 -60 8 run antcolonies land flats 8 open
 wait 300
-cmd execute positioned 3008 -60 8 rotated 0 0 run antcolonies land grove 128
+cmd execute positioned 2958 -60 -40 rotated 0 0 run antcolonies land leadwood pole 4
 cmd execute positioned 2978 -60 -40 rotated 0 0 run antcolonies land leadwood sentinel 4
 cmd execute positioned 3008 -60 -40 rotated 0 0 run antcolonies land leadwood stag 4
 cmd execute positioned 3038 -60 -40 rotated 0 0 run antcolonies land leadwood trunk 4
+cmd execute positioned 3064 -60 -40 rotated 0 0 run antcolonies land leadwood giant 4
 wait 300
-scene dead_trees_grove
-camera 3012 -58.4 2 0 -2
-wait 300
-shot from_outside
-camera 3016 -58.4 28 20 -5
-wait 300
-shot among_them
-camera 3008 -36 -6 0 32
-wait 300
-shot above
 scene dead_trees_alone
 camera 2978 -58.4 -18 180 -8
 wait 300
@@ -48,6 +35,12 @@ shot stag
 camera 3038 -58.4 -18 180 4
 wait 300
 shot trunk
+camera 3064 -58.4 -10 180 -12
+wait 300
+shot giant
+camera 2958 -58.4 -18 180 -4
+wait 300
+shot pole
 scene dead_trees_fall
 camera 2978 -57 -14 180 -6
 wait 200

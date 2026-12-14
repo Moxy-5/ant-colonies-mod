@@ -1,0 +1,7 @@
+{
+  "_note": "The deadwood flats' dead trees, after their ground, dried pans and boulders, whose place they leave, and before the bones, old wood, dust and grass that lie by them (they go by file name: ground, boulders, dead_forest, dead_remains, dead_wood, dust).",
+  "type": "neoforge:add_features",
+  "biomes": "antcolonies:deadwood_flats",
+  "features": "antcolonies:dead_forest",
+  "step": "fluid_springs"
+}

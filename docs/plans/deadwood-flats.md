@@ -191,7 +191,7 @@ nearest two feet stand 6.4 blocks apart. Planning a place takes 29 ms (579 at mo
 seconds in a furnace, four times a common log (the real wood smoulders for days); fire does not take it; old stumps by three leadwoods in ten;
 a dead camel thorn in a little over a quarter of the places, at most two a grove.
 
-**To look:** `/antcolonies land flats 8`, then `/antcolonies land grove` (a grove in front of you), or
+**To look** (the groves are gone since the dead forest, below): `/antcolonies land flats 8`, or
 `/antcolonies land leadwood sentinel|stag|trunk`; a seed after either gives the same one again.
 
 **Light to draw:** counted offline over 200 trees of each form, a whole leadwood draws about 510 faces (765 at most), a stag 180,
@@ -303,12 +303,15 @@ land's contour lines); stumps count as shelter for the grass, not as shade for t
 **Said plainly:** a saucer is clear from above and from near by; from far off at a player's height it is a thin pale line.
 
 **To look:** a new world, `/locate biome antcolonies:deadwood_flats`; or `/antcolonies land flats 8` on open grass, which now lays
-all of it (a made-up river winds through from west to east); `/antcolonies land grove` for one grove.
+all of it (a made-up river winds through from west to east). (The groves are gone since the dead forest, below.)
 
-**Checked:** the build and the game tests of `ground`, the groves, the pans and the leadwoods. Film scene `tools/film/flats_fuller_look.film` waits for the user's word. The seven older scenes that lay
+**Checked:** the build and the game tests of `ground`, the groves, the pans and the leadwoods. Film scene `tools/film/flats_fuller_look.film` (now `dead_forest_look.film`) waits for the user's word. The seven older scenes that lay
 the flats use `/antcolonies land flats 8 open` (the ground, boulders and dust alone), as their cameras were cleared against that.
 
-## The dead forest (planned 2026-12-14, nothing built; waits for the user's yes)
+## The dead forest (planned 2026-12-14; step 1 of 3 built the same day, "As built" below)
+
+**The user's range (2026-12-14): "1-3 is perfect":** 1 to 3 trees in every chunk, with the old giants and the slim poles. What follows is the plan as
+it was written, with Claude's pick of 1 to 6; its sums for bones, grass and cost are for that.
 
 The user: "I want there to be more dead trees in the dead wood flats I honestly want it to be a forest of dead trees its probably
 not the most realistic but it will look really cool and make it so its not so barren".
@@ -379,6 +382,50 @@ places are what is laid out. So:
 
 **Given up, said plainly:** the wide empty view. Boulders and pans stop being what you see from far off. And trees alone do not bring life:
 nothing eats leadwood. Offered for later, not in these steps: vultures and eagles on the dead tops.
+
+### As built, step 1: the forest itself (2026-12-14, `claude/dead-forest`; the user: "1-3 is perfect")
+
+**The rule** (`worldgen/DeadForest`, the page's own, change it there first): every chunk of the flats has 1, 2 or 3 trees, a third of the chunks each,
+thick stands and thin places by one slow noise. A chunk works out its neighbours' first trees itself, so it does not matter which is made
+first. The forest begins 12 to 40 blocks inside the flats, broken and lying trees first, the whole ones from 26 on. No tree within 5.5
+blocks of an old river's line, on a pan, a saucer, a boulder or near a mound's place.
+
+**Five sizes** (`tree/leadwood/LeadwoodShape.Form`): the sentinel, the stag and the lying trunk as before, the **old giant** (about 13 high, 17 at most, its
+trunk near two blocks thick) and the **slim pole**. Twenty of the page's trees are checked cube for cube (`tools/leadwood_golden.js`).
+
+**Planted by each chunk** (`worldgen/DeadForestFeature`) on the ground that is there, after the boulders: the groves and their structure are gone. **A forest tree
+is in no tree book** till something touches it: the lowest block of its trunk keeps its seed. The first blow of an axe or a blast within
+its reach (12 blocks) puts it in the book, and from then on it falls as every other leadwood does. A lying trunk is plain wood, never in the book.
+
+**Two trees may touch.** Their boughs can share a block (each its own quarter cubes in it). What falls, breaks off or is cleared now leaves the other
+tree's cubes there (`tree/cube/CubeChop.leaveOthers`). The tests found the last hole in this: a falling giant took a block of its neighbour's
+bough with it (`tree/TreeFall.letGo`).
+
+**Counted on real new land** (seed 424242 round -5200, -5152; `tools/flats_map.py`; `references/deadwood_flats/dead_forest_map.png`):
+
+| On 218 chunks of flats | |
+|---|---|
+| Chunks with 1, 2, 3 trees | 84, 74, 50 (10 with none: the flats' edge and pans) |
+| Trees | 382 (one to 12 by 12 blocks): 176 sentinels, 82 stags, 23 old giants, 66 poles, 35 lying |
+| Blocks of wood a chunk | 75 (about 650 faces; a chunk of gold grass has about 1,200) |
+| Clipped tufts a chunk | 15 (without the forest 3.5): step 2 |
+
+Drawn from the saved land: `references/deadwood_flats/dead_forest_real_land.png`, `dead_forest_real_land_eye.png` (a player's height).
+
+**Bones** were to wait for step 2, but with a tree in nearly every chunk they lay in one chunk of 4, so `BonesFeature.SHADED_ONE_IN` went from 6 to
+13 at once: one chunk in 10 now (it was one in 9 before the forest).
+
+**What it costs** (the same 60 s flight over the same land, without the forest and with it): the same share of the land in view made (66%), no stall in either, 4.2 ms a server
+tick against 4.0; a saved chunk 6.2 KB against 4.9; in memory 16,882 blocks of cube wood over some 220 chunks, about 2.2 MB of 506 (by Java's own
+count). Not measured: frames, which need the running game.
+
+**To look:** a new world's flats (`/locate biome antcolonies:deadwood_flats`), or `/antcolonies land flats 8` on open grass; one tree:
+`/antcolonies land leadwood sentinel|stag|trunk|giant|pole [seed]`. `land grove` is gone. Land already made keeps its groves.
+
+**Checked:** the build; the game tests of `trees`, `ground` and `worldgen` (one known flake, BUGS 657). Films
+`dead_forest_look` and `dead_trees_look` wait for the user's word.
+
+**Left for step 2:** the clipped grass, the dust piles and the blowing dust among so many trunks; tumbleweeds and dust devils watched; short broken boughs on the ground.
 
 ## For the code (where each part goes)
 

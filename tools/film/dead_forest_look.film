@@ -1,0 +1,41 @@
+# The dead forest of the deadwood flats (docs/plans/deadwood-flats.md, "The dead forest") in the real game: 1 to 3 dead leadwoods in
+# every chunk, the old river's bed winding open through them from west to east, small dried pans as clearings, bones by the
+# rocks and trunks. Waits for the user's word to film. Laid by /antcolonies land flats 8 round the runner's chunk: from its
+# middle, x 3608 z 8, 136 blocks each way; the bed runs along z = 8 + 26 * sin((x - 3608) / 36), no tree within 5.5 blocks of it.
+# The cameras, worked out from the rule's own trees on this world's seed (0): three from over every tree (the tallest old giant stands
+# about 17), two at a player's eye in the bed and two among the trees, each with 5 blocks or more to the nearest bough. The
+# flats' boulders were not worked out: look at the first pictures for one in front of a camera.
+#   ./gradlew runFilm -PfilmScene=tools/film/dead_forest_look.film   pictures in run-film/screenshots/dead_forest_look/
+scene dead_forest_look
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 12
+lens 70
+camera 3608 -36 8 0 30
+wait 200
+cmd execute positioned 3608 -60 8 run antcolonies land flats 8
+wait 600
+camera 3508 -25 8 270 25
+wait 300
+shot from_the_west
+camera 3708 -25 8 90 25
+wait 300
+shot from_the_east
+camera 3608 10 8 270 89
+wait 300
+shot from_above
+camera 3645.5 -58.4 30.3 119 0
+wait 200
+shot in_the_bed_looking_west
+camera 3598.5 -58.4 0.9 -54 0
+wait 200
+shot in_the_bed_looking_east
+camera 3586 -58.4 19 0 -4
+wait 200
+shot among_them_looking_south
+camera 3586 -58.4 19 180 -4
+wait 200
+shot among_them_looking_north

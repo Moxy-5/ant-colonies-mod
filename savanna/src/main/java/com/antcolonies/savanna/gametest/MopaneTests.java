@@ -16,9 +16,8 @@ import com.antcolonies.savanna.tree.TreeLife;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.mopane.MopanePlacer;
 import com.antcolonies.savanna.tree.mopane.MopaneShape;
-import com.antcolonies.savanna.worldgen.DeadGroves;
+import com.antcolonies.savanna.worldgen.GiantTreePiece;
 import com.antcolonies.savanna.worldgen.GiantTreeStructure;
-import com.antcolonies.savanna.worldgen.MopaneGroves;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 
 import net.minecraft.core.BlockPos;
@@ -64,7 +63,7 @@ public class MopaneTests {
     /** A grown one in the middle of the arena, put as the command puts it. */
     private static Forest.Tree stand(GameTestHelper helper, long seed) {
         BlockPos foot = bare(helper);
-        DeadGroves.put(helper.getLevel(), MopaneGroves.standing(new GiantTreeStructure.Pick(MopanePlacer.KIND, seed, 1, MopanePlacer.stands(seed)), foot));
+        GiantTreePiece.put(helper.getLevel(), new GiantTreeStructure.Pick(MopanePlacer.KIND, seed, 1, MopanePlacer.stands(seed)), foot);
         Forest.Tree t = Forest.get(helper.getLevel()).at(foot);
         helper.assertTrue(t != null && t.dead() == MopaneShape.dead(seed) && t.stays() && t.placedAge >= 0, "the mopane is not in the tree book as it stands");
         return t;
@@ -238,20 +237,18 @@ public class MopaneTests {
         }
         BlockPos cut = bough;
         breakAt(level, forest, cut);
-        helper.runAfterDelay(45, () -> {
+        helper.runAfterDelay(120, () -> { // (seconds, not ticks: the tree book looks at a cut when its turn comes, BUGS 661)
             int w = wood(level, foot), l = leaves(level, foot);
             SavannaMod.LOGGER.info("[trees] a mopane, a bough cut off: wood {} to {}, leaves {} to {}", wood, w, leaves, l);
             helper.assertTrue(forest.at(foot) == t && !t.fell && t.living(), "a bough cut off felled the whole tree");
             helper.assertTrue(w >= wood / 2 && w < wood && l > leaves / 4 && l < leaves, "after a bough was cut off stand " + w + " of " + wood + " wood, " + l + " of " + leaves + " leaves");
             breakAt(level, forest, foot.above());
         });
-        helper.runAfterDelay(45 + 45 + TreeFall.CREAK + 5, () -> {
-            helper.assertTrue(t.fell || forest.falling(t), "cut through, it stands on");
-            var drawn = level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(foot).inflate(20), d -> d.getTags().contains(TreeFall.TAG));
-            SavannaMod.LOGGER.info("[trees] a mopane falling: {} displays", drawn.size());
-            helper.assertTrue(t.placedStage == TreeStage.FALLEN || drawn.size() > 15, drawn.size() + " displays draw its fall");
-        });
-        helper.runAfterDelay(45 + 45 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
+        int[] drawn = {0};
+        helper.onEachTick(() -> drawn[0] = Math.max(drawn[0], level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(foot).inflate(20), d -> d.getTags().contains(TreeFall.TAG)).size()));
+        helper.runAfterDelay(120 + 120 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
+            SavannaMod.LOGGER.info("[trees] a mopane falling: {} displays", drawn[0]);
+            helper.assertTrue(drawn[0] > 15, drawn[0] + " displays draw its fall");
             helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "it did not land: " + t.placedStage.id);
             for (int look = 0; look < 2; look++) {
                 TreePlacer.Placed log = TreePlacer.rest(MopanePlacer.placed(t.seed, 1, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));

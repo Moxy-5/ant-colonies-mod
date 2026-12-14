@@ -70,12 +70,12 @@ public class MopaneGroveStructure extends Structure {
         if (place.trees() == 0 || Drylands.intoThornveld(sampler, place.x(), place.z()) < MopaneGroves.FIRST - MopaneGroves.SPREAD) {
             return Optional.empty(); // (nearly everywhere: two noise reads)
         }
-        List<DeadGroves.Planned> trees = MopaneGroves.plan(place, context.seed(), land(context, sampler), MopaneGroves.others(place, round(context.registryAccess(), context.seed(), place)));
+        List<MopaneGroves.Planned> trees = MopaneGroves.plan(place, context.seed(), land(context, sampler), MopaneGroves.others(place, round(context.registryAccess(), context.seed(), place)));
         if (trees.isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(new GenerationStub(trees.get(0).foot(), builder -> {
-            for (DeadGroves.Planned t : trees) {
+            for (MopaneGroves.Planned t : trees) {
                 builder.addPiece(new GiantTreePiece(t.pick(), t.foot(), t.box()));
             }
         }));
@@ -90,7 +90,7 @@ public class MopaneGroveStructure extends Structure {
         if (grid == null || Forest.get(level).near(middle, reach).stream().anyMatch(t -> t.kind.equals(MopanePlacer.KIND))) {
             return 0;
         }
-        List<DeadGroves.Planned> trees = new ArrayList<>();
+        List<MopaneGroves.Planned> trees = new ArrayList<>();
         int cells = reach / (16 * grid.spacing()) + 1;
         for (int i = -cells; i <= cells; i++) {
             for (int k = -cells; k <= cells; k++) {
@@ -102,17 +102,18 @@ public class MopaneGroveStructure extends Structure {
                 }
             }
         }
-        trees.forEach(t -> DeadGroves.put(level, t)); // (all planned first: one put down would be the next one's ground)
+        trees.forEach(t -> GiantTreePiece.put(level, t.pick(), t.foot())); // (all planned first: one put down would be the next one's ground)
         return trees.size();
     }
 
     /** The land as it is now round a spot, as far inside the thornveld as {@code into} says. */
-    public static DeadGroves.Land here(ServerLevel level, BlockPos about, Drylands.Corners.Into into) {
-        DeadGroves.Land here = DeadGroves.here(level, about);
-        return new DeadGroves.Land() {
+    public static MopaneGroves.Land here(ServerLevel level, BlockPos about, Drylands.Corners.Into into) {
+        TreePlacer.Ground ground = TreePlacer.ground(level, about);
+        return new MopaneGroves.Land() {
             @Override
             public int free(int x, int z) {
-                return here.free(x, z);
+                int free = ground.freeY(x, z);
+                return level.getFluidState(new BlockPos(x, free - 1, z)).isEmpty() ? free : Integer.MIN_VALUE;
             }
 
             @Override
@@ -124,17 +125,11 @@ public class MopaneGroveStructure extends Structure {
             public boolean open(BoundingBox box) {
                 return true;
             }
-
-            @Override
-            public TreePlacer.Ground ground() {
-                return here.ground();
-            }
         };
     }
 
-    private static DeadGroves.Land land(GenerationContext context, Climate.Sampler sampler) {
-        TreePlacer.Ground ground = GroundHeights.ground(context.chunkGenerator(), context.heightAccessor(), context.randomState());
-        return new DeadGroves.Land() {
+    private static MopaneGroves.Land land(GenerationContext context, Climate.Sampler sampler) {
+        return new MopaneGroves.Land() {
             @Override
             public int free(int x, int z) {
                 int surface = GroundHeights.at(context.chunkGenerator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
@@ -164,8 +159,8 @@ public class MopaneGroveStructure extends Structure {
             }
 
             @Override
-            public TreePlacer.Ground ground() {
-                return ground;
+            public void warm(int[] xs, int[] zs) {
+                GroundHeights.warm(context.chunkGenerator(), context.heightAccessor(), context.randomState(), xs, zs);
             }
         };
     }

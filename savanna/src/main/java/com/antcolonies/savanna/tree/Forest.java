@@ -663,9 +663,13 @@ public class Forest extends SavedData {
      * (review R7-31; before, a cut tree was only found at the next dawn). Fire, blasts and termites are found at dawn.
      */
     public void brokenAt(BlockPos pos) {
-        for (Tree t : near(pos, 8)) {
-            // (a tree of cubes is all limbs: one cut off anywhere comes down, not only the trunk at its foot)
-            int up = t.treeKind().fallsByBoughs() ? 16 : 1 + BURIED; // (on a slope the trunk comes out of the ground higher than its foot)
+        for (Tree t : near(pos, com.antcolonies.savanna.worldgen.DeadForestFeature.FARTHEST)) {
+            // (a tree of cubes is all limbs: one cut off anywhere comes down, not only the trunk at its foot; an old dead giant is the biggest)
+            boolean limbs = t.treeKind().fallsByBoughs();
+            int up = limbs ? 20 : 1 + BURIED; // (on a slope the trunk comes out of the ground higher than its foot)
+            if (!limbs && Math.max(Math.abs(t.foot.getX() - pos.getX()), Math.abs(t.foot.getZ() - pos.getZ())) > 8) {
+                continue;
+            }
             if (pos.getY() - t.foot.getY() <= up && pos.getY() - t.foot.getY() >= -1 && !t.settled()) {
                 cutLooks.add(t.foot.asLong());
             }

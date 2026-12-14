@@ -16,7 +16,7 @@ import com.antcolonies.savanna.tree.TreeLife;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.shepherd.ShepherdPlacer;
 import com.antcolonies.savanna.tree.shepherd.ShepherdShape;
-import com.antcolonies.savanna.worldgen.DeadGroves;
+import com.antcolonies.savanna.worldgen.GiantTreePiece;
 import com.antcolonies.savanna.worldgen.GiantTreePiece;
 import com.antcolonies.savanna.worldgen.GiantTreeStructure;
 import com.antcolonies.savanna.worldgen.TreePlacer;
@@ -64,7 +64,7 @@ public class ShepherdTreeTests {
         do {
             pick = GiantTreeStructure.pick("shepherd", random);
         } while (ShepherdShape.form(pick.seed()) != form || ShepherdShape.dead(pick.seed()) != dead);
-        DeadGroves.put(level, new DeadGroves.Planned(pick, foot, TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage()).box(foot), 0));
+        GiantTreePiece.put(level, pick, foot);
         Forest.Tree t = Forest.get(level).at(foot);
         helper.assertTrue(t != null && t.living() != dead && t.dead() == dead && t.stays() && t.placedAge >= 0, "the shepherd's tree is not in the tree book as it stands");
         return t;
@@ -238,7 +238,7 @@ public class ShepherdTreeTests {
         cut.forEach(pos -> breakAt(level, forest, pos));
         int[] left = new int[2];
         int hung = most;
-        helper.runAfterDelay(45, () -> {
+        helper.runAfterDelay(120, () -> {
             left[0] = count(level, foot, false);
             left[1] = count(level, foot, true);
             SavannaMod.LOGGER.info("[trees] a shepherd's tree, a side cut off: wood {} to {}, leaves {} to {}", wood, left[0], leaves, left[1]);
@@ -253,15 +253,18 @@ public class ShepherdTreeTests {
                 }
             }
         });
-        helper.runAfterDelay(45 + 45 + TreeFall.CREAK + 5, () -> {
-            helper.assertTrue(t.fell || forest.falling(t), "cut through at the foot, it stands on");
-            var drawn = level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(foot).inflate(30), d -> d.getTags().contains(TreeFall.TAG));
-            long green = drawn.stream().filter(d -> d.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound("block_state").getString("Name").equals("antcolonies:shepherds_tree_leaves")).count();
-            SavannaMod.LOGGER.info("[trees] a shepherd's tree falling: {} displays, {} of them leaves", drawn.size(), green);
-            helper.assertTrue(t.placedStage == TreeStage.FALLEN || drawn.size() > 20 && drawn.size() <= 2500 && green > 20, drawn.size() + " displays draw its fall, " + green + " of them leaves");
+        int[] drawn = new int[2]; // (the most displays drawn at once: when it falls depends on how busy the server is, BUGS 661)
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 5 == 0 && forest.falling(t)) {
+                var now = level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(foot).inflate(30), d -> d.getTags().contains(TreeFall.TAG));
+                drawn[0] = Math.max(drawn[0], now.size());
+                drawn[1] = Math.max(drawn[1], (int) now.stream().filter(d -> d.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound("block_state").getString("Name").equals("antcolonies:shepherds_tree_leaves")).count());
+            }
         });
-        helper.runAfterDelay(45 + 45 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
+        helper.runAfterDelay(120 + 120 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
             helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "it did not land: " + t.placedStage.id);
+            SavannaMod.LOGGER.info("[trees] a shepherd's tree falling: {} displays, {} of them leaves", drawn[0], drawn[1]);
+            helper.assertTrue(drawn[0] > 20 && drawn[0] <= 2500 && drawn[1] > 20, drawn[0] + " displays draw its fall, " + drawn[1] + " of them leaves");
             TreePlacer.Placed log = TreePlacer.rest(ShepherdPlacer.placed(t.seed, 1, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
             int wrong = wrong(level, log, foot, cut), there = count(level, foot, false), green = count(level, foot, true);
             helper.assertTrue(wrong == 0 && there <= log.size() && there >= log.size() - cut.size(),

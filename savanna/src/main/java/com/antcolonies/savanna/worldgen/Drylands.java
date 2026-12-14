@@ -261,6 +261,10 @@ public final class Drylands {
             return Math.max(Math.max(c00, c10), Math.max(c01, c11));
         }
 
+        public double least() {
+            return Math.min(Math.min(c00, c10), Math.min(c01, c11));
+        }
+
         /** The number {@code dx, dz} blocks into the chunk. */
         public double at(int dx, int dz) {
             double tx = dx / 16.0, tz = dz / 16.0;

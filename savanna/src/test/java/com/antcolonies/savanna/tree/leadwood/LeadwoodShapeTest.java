@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The dead leadwoods ({@link LeadwoodShape}) held to Neon's approved page, cube for cube ({@code
- * leadwood_shapes_page.json.gz}, written by {@code node tools/leadwood_golden.js} from the page's own code), and the
- * game's own ones checked to be sound trees of the same kind, no two alike.
+ * leadwood_shapes_page.json.gz}, written by {@code node tools/leadwood_golden.js} from the page's own code; the old giant and
+ * the slim pole to the dead forest's, the same way), and the game's own ones checked to be sound trees of the same kind, no two alike.
  */
 class LeadwoodShapeTest {
     @Test
@@ -42,7 +42,7 @@ class LeadwoodShapeTest {
                 trees++;
             }
         }
-        assertEquals(14, trees);
+        assertEquals(20, trees);
     }
 
     @Test
@@ -51,6 +51,7 @@ class LeadwoodShapeTest {
         for (LeadwoodShape.Form form : LeadwoodShape.Form.values()) {
             Set<LongOpenHashSet> seen = new HashSet<>();
             double[] cubes = new double[400], height = new double[400], reach = new double[400];
+            int shorter = 0;
             for (int s = 0; s < 400; s++) {
                 LongOpenHashSet cells = LeadwoodShape.grown(form, s * 7919L + 3);
                 assertTrue(seen.add(cells), form + " " + s + " is another's twin");
@@ -64,7 +65,14 @@ class LeadwoodShapeTest {
                 }
                 assertTrue(ground, form + " " + s + " does not touch the ground");
                 cubes[s] = cells.size();
+                double told = LeadwoodShape.reach(form, s * 7919L + 3), along = 0;
+                for (long c : cells) {
+                    along = Math.max(along, Math.max(Math.abs((BlockPos.getX(c) + 0.5) / 4.0 - 0.5), Math.abs((BlockPos.getZ(c) + 0.5) / 4.0 - 0.5)));
+                }
+                assertTrue(told > along - 0.9, form + " " + s + " reaches " + along + " blocks, told as " + told);
+                shorter += told > along + 0.9 ? 1 : 0; // (a twig that hung by a corner is left out of the tree)
             }
+            assertTrue(shorter < 20, shorter + " " + form + " reach less far than told");
             for (double[] of : new double[][] {cubes, height, reach}) {
                 java.util.Arrays.sort(of);
             }
@@ -74,6 +82,8 @@ class LeadwoodShapeTest {
                 case SENTINEL -> assertTrue(height[0] > 4 && height[200] > 7 && height[399] < 12, "a sentinel's height");
                 case STAG -> assertTrue(height[0] > 2.5 && height[399] < 8, "a stag's height");
                 case TRUNK -> assertTrue(height[399] < 3 && reach[0] > 2.5 && reach[399] < 6, "a fallen trunk's size");
+                case GIANT -> assertTrue(height[0] > 7 && height[200] > 11 && height[399] < 19 && reach[399] < 12, "an old giant's size");
+                case POLE -> assertTrue(height[0] > 4 && height[200] > 5 && height[399] < 8 && reach[399] < 3, "a slim pole's size");
             }
         }
         System.out.print(said);
@@ -86,9 +96,11 @@ class LeadwoodShapeTest {
     @Test
     void aFelledTreeLiesWholeBesideItsStump() {
         double least = 1, longest = 0, highest = 0;
-        for (int s = 0; s < 400; s++) {
-            long seed = s * 7919L + 3;
-            LongOpenHashSet standing = LeadwoodShape.grown(LeadwoodShape.standing(seed), seed);
+        LeadwoodShape.Form[] told = {LeadwoodShape.Form.GIANT, LeadwoodShape.Form.POLE, LeadwoodShape.Form.STAG, LeadwoodShape.Form.SENTINEL};
+        for (int s = 0; s < 800; s++) { // (the first half as before the dead forest, their form by the dice)
+            long seed = s < 400 ? s * 7919L + 3 : LeadwoodShape.seed(told[s & 3], s * 7919L + 3);
+            assertTrue(s < 400 || LeadwoodShape.form(seed) == told[s & 3], "a seed of another form");
+            LongOpenHashSet standing = LeadwoodShape.grown(LeadwoodShape.form(seed), seed);
             CubeTree.Fallen fallen = LeadwoodShape.fallen(seed);
             assertTrue(!fallen.stump().isEmpty(), s + " left no stump");
             assertEquals(fallen.log().size(), CubeTree.joined(fallen.log()).size(), s + " lies in pieces");

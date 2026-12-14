@@ -14,7 +14,7 @@ import com.antcolonies.savanna.weather.DrylandsWeather;
 import com.antcolonies.savanna.weather.TumbleweedEntity;
 import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
-import com.antcolonies.savanna.worldgen.DeadGroves;
+import com.antcolonies.savanna.worldgen.DeadForestFeature;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -99,12 +99,7 @@ public class TumbleweedTests {
         helper.assertTrue(lies != null, "no room for a boulder");
         BoulderFeature.lay(level, shape, lies);
         BlockPos foot = helper.absolutePos(new BlockPos(22, FEET, 36));
-        DeadGroves.Planned tree = null;
-        for (int seed = 0; tree == null && seed < 50; seed++) {
-            tree = DeadGroves.one(RandomSource.create(seed), LeadwoodShape.Form.STAG, foot, DeadGroves.here(level, foot));
-        }
-        helper.assertTrue(tree != null, "no room for a dead leadwood");
-        DeadGroves.put(level, tree);
+        helper.assertTrue(DeadForestFeature.stand(level, LeadwoodShape.seed(LeadwoodShape.Form.STAG, 1), foot.getX(), foot.getZ()) != null, "no room for a dead leadwood");
 
         TumbleweedEntity stepper = weed(helper, 3.5, 4.5, false, 0.9), byRock = weed(helper, 12.5, 20.5, true, 0.9), byTree = weed(helper, 12.5, 36.5, false, 0.9),
                 slow = weed(helper, 3.5, 48, false, 0.15);

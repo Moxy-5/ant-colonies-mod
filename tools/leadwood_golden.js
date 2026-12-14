@@ -1,6 +1,7 @@
 // The quarter-block cubes of Neon's three leadwoods, taken from the approved page's own code run as it stands
 // (references/deadwood_flats/neon_intro_and_trees.html: addLeadwoodSentinel, addBrokenStag, addFallenTrunk), for the
-// build's check that the game grows the same trees (LeadwoodShapeTest):
+// build's check that the game grows the same trees (LeadwoodShapeTest), and of the two the dead forest added, the old giant
+// and the slim pole, from the page the user picked it on (tools/dead_forest_look.js, its FOREST):
 //
 //     node tools/leadwood_golden.js
 //
@@ -35,6 +36,14 @@ const out = placed.map(([form, yaw, scale]) => {
   }
   return { form, yaw, scale, cells: [...cells].sort() };
 });
+const look = fs.readFileSync(path.join(root, 'tools/dead_forest_look.js'), 'utf8').replace(/\r\n/g, '\n');
+const forest = look.slice(look.indexOf('const FOREST = `') + 16, look.indexOf('const LOOKS ='));
+const { lay, FORMS } = new Function(forest + '\nreturn { lay, FORMS };')();
+for (const [form, yaw, scale] of [['GIANT', 0, 1], ['GIANT', 25, 0.9], ['GIANT', -52, 1.12], ['POLE', 0, 1], ['POLE', 110, 0.88], ['POLE', -35, 1.1]]) {
+  const F = FORMS[form.toLowerCase()], ca = Math.cos(yaw * Math.PI / 180), sa = Math.sin(yaw * Math.PI / 180), big = scale * F.big, cells = new Set();
+  for (const limb of F.limbs) lay(cells, limb, 1, (x, y, z) => [0.5 + (x * ca - z * sa) * big, y * big, 0.5 + (x * sa + z * ca) * big], F);
+  out.push({ form, yaw, scale, cells: [...cells].map(c => [Math.floor(c / 65536) - 64, (Math.floor(c / 256) & 255) - 16, (c & 255) - 64].join(',')).sort() });
+}
 const file = path.join(root, 'savanna/src/test/resources/leadwood_shapes_page.json.gz');
 fs.writeFileSync(file, zlib.gzipSync(JSON.stringify(out), { level: 9 }));
 for (const t of out) console.log(t.form, t.yaw, t.scale, t.cells.length + ' cells');

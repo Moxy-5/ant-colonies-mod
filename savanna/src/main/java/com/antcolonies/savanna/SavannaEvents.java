@@ -255,6 +255,9 @@ public class SavannaEvents {
         if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
             com.antcolonies.savanna.colony.Raids.blockChangedNear(level, event.getPos());
             if (event.getState().is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD)) {
+                if (event.getState().getBlock() instanceof com.antcolonies.savanna.block.LeadwoodLimbBlock) {
+                    com.antcolonies.savanna.worldgen.DeadForestFeature.wake(level, event.getPos()); // (the dead forest's trees go into the tree book at the first chop)
+                }
                 com.antcolonies.savanna.tree.Forest.get(level).brokenAt(event.getPos()); // a giant tree cut through falls
             }
         }

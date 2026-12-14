@@ -170,7 +170,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
 - Fever tree: DROPPED (the user, 2026-11-13).
 - Whistling thorn with its ants: IDEA.
 - Shepherd's tree (white-trunked evergreen shade tree of the Kalahari; the dry savanna): BUILT in new land (2026-12-14, Neon's tree, one in 8 a dead snag; grows up from its seedling, little ones near some; `docs/plans/dry-savanna.md`, "The shepherd's tree").
-- New trees by land (2026-12-07, `docs/plans/dry-savanna.md`; fun first): the woodland's marula (round crown, fallen fruit), leadwood (the dead ones BUILT 2026-12-13 on the deadwood flats, `docs/plans/deadwood-flats.md` step 2: sentinels, stags and fallen trunks that termites leave alone, as they do the real ones; a living one still an idea) and jackalberry (grows out of termite mounds); the dry savanna's mopane (copper-red butterfly leaves, its own stands), corkwood (*Commiphora*, swollen trunk, peeling bark) and black thorn (thickets, white flowers after rain). IDEA.
+- New trees by land (2026-12-07, `docs/plans/dry-savanna.md`; fun first): the woodland's marula (round crown, fallen fruit), leadwood (the dead ones BUILT 2026-12-13 on the deadwood flats, `docs/plans/deadwood-flats.md` step 2: sentinels, stags and fallen trunks that termites leave alone, as they do the real ones; since 2026-12-14 a whole forest of them, 1 to 3 trees in every chunk, with old giants and slim poles too; a living one still an idea) and jackalberry (grows out of termite mounds); the dry savanna's mopane (copper-red butterfly leaves, its own stands), corkwood (*Commiphora*, swollen trunk, peeling bark) and black thorn (thickets, white flowers after rain). IDEA.
 - Gallery forest trees (mahogany, ebony, sausage tree): IDEA (big floodplains).
 
 **8. Small plants, grasses and water plants**
@@ -187,7 +187,8 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
 - Savanna colour plants (talked over 2026-12-02; the user wants plants that add beauty without turning the gold savanna green: green belongs by water, colour in the dry season comes from flowers): IDEA.
 - **The drylands' plants and trees (2026-12-12, `docs/plans/dry-savanna.md` "The look, offline", from Astra's brief; the page `references/drylands_look.html`, `python tools/drylands_look.py`):** all LOOKS (on the page only), approved by the user as looks 2026-12-12 ("all the others plants look great so lets stick with those") but for the grass, fun first, inspired by real life:
   - Shepherd's tree (*Boscia albitrunca*: a pale ivory trunk stepping up into a few forks, a dense dark-olive crown, 9 to 12 high, green in drought; a broad fork, a wind-swept shape, an old giant, a bleached dead snag): BUILT (2026-12-14).
-  - Mopane (*Colophospermum mopane*: slender dark stems from one foot, butterfly leaves turning olive to copper through the dry season; a cut-low sprouting form): LOOKS.
+  - Mopane (*Colophospermum mopane*: slender dark stems from one foot, butterfly leaves turning olive to copper through the dry season; a cut-low sprouting form): BUILT (2026-12-14, the red thornveld's groves, in Neon's later approved shape).
+  - Matchstick mistletoe (*Tapinanthus*: a green clump in the mopanes, orange flowers for the bees, red berries): BUILT (2026-12-14).
   - Corkwood (*Commiphora*: a short swollen bent trunk, peeling tan bark, blunt forks, bare most of the dry season): LOOKS.
   - Black thorn (*Senegalia mellifera*: dark zigzag twigs, ivory hooks, 1.5 to 2 high and 3 across; a low fan, a crooked fork, a half-dead bush; cream flowers after rain; looks thorny only, no snag or damage): LOOKS.
   - Aloe (a blue-green rosette with amber teeth, an orange-red torch to 2 blocks, a dark spent stalk later): LOOKS.

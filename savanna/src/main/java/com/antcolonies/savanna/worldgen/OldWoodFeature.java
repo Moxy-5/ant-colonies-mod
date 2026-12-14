@@ -17,7 +17,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * What is left of the trees that stood out on the deadwood flats long before the last ones ({@code docs/plans/deadwood-flats.md},
  * "Fuller flats"; the user, 2026-12-13): a lone stump in one chunk of {@link #STUMP_ONE_IN}, a curl or two of bark by it, and bark
  * curls on their own in one chunk of {@link #CURLS_ONE_IN}. (The dead trees that still stand have their own round them, {@code
- * tree/leadwood/LeadwoodPlacer#litter}.) Single blocks on the flats' own bare ground, from the depth where the first dead trunks lie.
+ * worldgen/DeadForestFeature}.) Single blocks on the flats' own bare ground, from the depth where the first dead trunks lie.
  */
 public class OldWoodFeature extends Feature<NoneFeatureConfiguration> {
     /** My picks: a stump to about 65 by 65 blocks, loose bark to about 60 by 60. */
@@ -38,7 +38,7 @@ public class OldWoodFeature extends Feature<NoneFeatureConfiguration> {
     /** Lays one chunk's old wood (the command's and the tests' way in too); how many pieces. */
     public static int lay(WorldGenLevel level, RandomSource random, int x0, int z0, Drylands.Corners intoFlats) {
         boolean stump = random.nextInt(STUMP_ONE_IN) == 0, curls = random.nextInt(CURLS_ONE_IN) == 0;
-        if (!stump && !curls || intoFlats.most() < DeadGroves.FIRST) {
+        if (!stump && !curls || intoFlats.most() < DeadForest.FIRST) {
             return 0;
         }
         int set = 0;
@@ -63,7 +63,7 @@ public class OldWoodFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static boolean put(WorldGenLevel level, int x, int z, BlockState wood, int x0, int z0, Drylands.Corners intoFlats) {
-        if (x >> 4 != x0 >> 4 || z >> 4 != z0 >> 4 || intoFlats.at(x - x0, z - z0) < DeadGroves.FIRST) {
+        if (x >> 4 != x0 >> 4 || z >> 4 != z0 >> 4 || intoFlats.at(x - x0, z - z0) < DeadForest.FIRST) {
             return false;
         }
         int ground = BonesFeature.bare(level, x, z);

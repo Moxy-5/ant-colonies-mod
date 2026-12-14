@@ -83,7 +83,7 @@ def main():
             if m:
                 at[cx * 16 + (i & 15), cz * 16 + (i >> 4)] = m
 
-    # trees: pieces of limb at the ground, those within 3 blocks of each other one tree
+    # trees: the standing ones by the seed their foot keeps; then the pieces of limb at the ground that no foot is in, those within 3 blocks of each other one trunk
     def patches(spots, near):
         left, out = set(spots), []
         while left:
@@ -102,7 +102,11 @@ def main():
     inside = {p: m for p, m in at.items() if (p[0] >> 4, p[1] >> 4) in flats}
     on = lambda name: [p for p, m in inside.items() if m[2] and m[2][0] == name]
     wood = on("leadwood_limb")
-    trees = patches(wood, 2)
+    feet = {p: f for p, f in land_shot.FEET.items() if (p[0] >> 4, p[1] >> 4) in flats}
+    names = ("sentinel", "stag", "trunk", "giant", "pole")
+    standing = [[p] for p in feet]
+    trunks = [t for t in patches(wood, 2) if len(t) >= 3 and not any(abs(x - fx) < 3 and abs(z - fz) < 3 for x, z in t for fx, fz in feet)]
+    trees = standing + trunks
     pans = [p for p in patches([p for p, m in inside.items() if m[0] in PAN], 1) if len(p) > 20]
     tufts = [p for p, m in inside.items() if m[2] and m[2][0] in ("dry_grass",) and m[0] in FLATS]
     cover = set(wood) | set(on("leadwood_dead_stump")) | set(on("savanna_boulder"))
@@ -128,7 +132,13 @@ def main():
         k = by(t)
         beside[k] = beside.get(k, 0) + 1
     print("%d chunks of flats, %.2f km2" % (len(flats), km2))
-    for name, n in (("dead trees (a foot or a lying trunk)", len(trees)), ("stumps", len(on("leadwood_dead_stump"))), ("bark curls", len(on("leadwood_bark_curls"))),
+    each = {c: 0 for c in flats}
+    for t in trees:
+        each[int(sum(q[0] for q in t) / len(t)) >> 4, int(sum(q[1] for q in t) / len(t)) >> 4] = each.get((int(sum(q[0] for q in t) / len(t)) >> 4, int(sum(q[1] for q in t) / len(t)) >> 4), 0) + 1
+    print("chunks by their dead trees: " + ", ".join("%d with %d" % (sum(1 for c in flats if each[c] == n), n) for n in range(max(each.values()) + 1)))
+    print("standing: " + ", ".join("%d %ss" % (sum(1 for f in feet.values() if f[0] == k), names[k]) for k in range(5) if k != 2) + "; blocks of wood in a chunk: %.0f" % (
+        sum(1 for x, y, z in land_shot.CUBES if (x >> 4, z >> 4) in flats) / len(flats)))
+    for name, n in (("dead trees, standing and lying", len(trees)), ("  standing", len(standing)), ("  lying trunks (none by a standing one counted)", len(trunks)), ("stumps", len(on("leadwood_dead_stump"))), ("bark curls", len(on("leadwood_bark_curls"))),
                     ("boulders", len(rocks)), ("dry pans", len(pans)), ("rib cages, whole skeletons", ribs.count("front")), ("  of them in pans", in_pans),
                     ("buried ribs", ribs.count("buried")), ("skulls", len(on("buffalo_skull"))), ("loose bones", len(on("savanna_bones_scatter"))),
                     ("clipped tufts", len(tufts)), ("  within 2 blocks of wood or rock", beside.get("cover", 0)), ("  at a step", beside.get("step", 0)),

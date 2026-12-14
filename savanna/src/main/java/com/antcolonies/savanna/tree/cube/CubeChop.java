@@ -3,7 +3,11 @@ package com.antcolonies.savanna.tree.cube;
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.AcaciaLimbBlockEntity;
 import com.antcolonies.savanna.block.CubeWoodBlock;
+import com.antcolonies.savanna.block.LeadwoodLimbBlock;
+import com.antcolonies.savanna.tree.acacia.LimbCubes;
 import com.antcolonies.savanna.worldgen.TreePlacer;
+
+import org.jetbrains.annotations.Nullable;
 
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -11,6 +15,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -49,11 +54,29 @@ public final class CubeChop {
             long at = BlockPos.asLong(standing.xs()[i], standing.ys()[i], standing.zs()[i]);
             if (!held.contains(bough.getOrDefault(at, at)) && (standing.cubesAt(i) == null ? level.getBlockState(pos).getBlock() instanceof AcaciaLeavesBlock
                     : level.getBlockState(pos).getBlock() instanceof CubeWoodBlock)) {
-                level.destroyBlock(pos, true);
+                if (standing.cubesAt(i) == null || !leaveOthers(level, pos, standing.cubesAt(i), null)) {
+                    level.destroyBlock(pos, true);
+                }
                 broken++;
             }
         }
         return broken;
+    }
+
+    /**
+     * A block of a dead forest's tree goes (or only {@code stays} of its wood does not) where another tree's bough crosses it in the same
+     * block: the other's wood stays. False, and nothing done, where the block is this tree's alone.
+     */
+    public static boolean leaveOthers(LevelAccessor level, BlockPos pos, LimbCubes its, @Nullable LimbCubes stays) {
+        if (!(level.getBlockState(pos).getBlock() instanceof LeadwoodLimbBlock) || !(level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be)) {
+            return false;
+        }
+        LimbCubes others = be.cubes().without(its);
+        if (others == null) {
+            return false;
+        }
+        be.setCubes(stays == null ? others : others.with(stays));
+        return true;
     }
 
     /** For every block of a standing tree (from its foot) the block of wood ({@code wood}, by its number) nearest it, stepping through the tree; a block of wood is its own. */
@@ -95,7 +118,8 @@ public final class CubeChop {
             if (!own && !soil) {
                 continue;
             }
-            long cubes = own && level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be ? be.cubes().all() : standing.cubesAt(i).all();
+            long cubes = standing.cubesAt(i).all(); // (its own alone: another dead tree's bough may cross it in this block)
+            cubes = own && level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be ? cubes & be.cubes().all() : cubes;
             for (int b = 0; b < 64; b++) {
                 if ((cubes >>> b & 1) != 0) {
                     long c = BlockPos.asLong(standing.xs()[i] * 4 + (b & 3), standing.ys()[i] * 4 + (b >> 4), standing.zs()[i] * 4 + (b >> 2 & 3));

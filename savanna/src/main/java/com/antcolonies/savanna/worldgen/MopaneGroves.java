@@ -45,6 +45,26 @@ public final class MopaneGroves {
     private MopaneGroves() {
     }
 
+    /** A tree that will stand. */
+    public record Planned(GiantTreeStructure.Pick pick, BlockPos foot, BoundingBox box) {
+    }
+
+    /** The land the groves are asked of: new land as the world's shape makes it, or the ground round a player. */
+    public interface Land {
+        /** The first free block over a column; {@link Integer#MIN_VALUE} in water. */
+        int free(int x, int z);
+
+        /** How many blocks inside the thornveld ({@link Drylands#intoThornveld}); 0 where none may stand (a pan). */
+        double into(int x, int z);
+
+        /** Whether a tree's box is free of a mound's place. */
+        boolean open(BoundingBox box);
+
+        /** Tells the land of columns about to be asked (new land works them out side by side). */
+        default void warm(int[] xs, int[] zs) {
+        }
+    }
+
     /** The grid's place from a chunk: its middle, how many trees it wants (0: none), and the dice that go on. */
     public record Place(ChunkPos from, int x, int z, int trees, RandomSource random) {
         private double to(int x, int z) {
@@ -64,9 +84,9 @@ public final class MopaneGroves {
     }
 
     /** The trees of one grove; {@code others}: the groves round it ({@link #others}); {@code seed}: the world's, whose trails and hollows these are. */
-    public static List<DeadGroves.Planned> plan(Place place, long seed, DeadGroves.Land land, List<Place> others) {
+    public static List<Planned> plan(Place place, long seed, Land land, List<Place> others) {
         RandomSource random = place.random();
-        List<DeadGroves.Planned> out = new ArrayList<>();
+        List<Planned> out = new ArrayList<>();
         int[] hollow = DryGround.hollowNear(seed, place.x(), place.z(), HOLLOW_NEAR);
         for (int i = 0; i < place.trees(); i++) {
             for (int tries = 0; tries < TRIES; tries++) {
@@ -87,7 +107,7 @@ public final class MopaneGroves {
                     x = by.getX();
                     z = by.getZ();
                 }
-                DeadGroves.Planned tree = tree(random, seed, x + (int) Math.round(off * Math.cos(way)), z + (int) Math.round(off * Math.sin(way)), rubbed, land, place, others, out);
+                Planned tree = tree(random, seed, x + (int) Math.round(off * Math.cos(way)), z + (int) Math.round(off * Math.sin(way)), rubbed, land, place, others, out);
                 if (tree != null) {
                     out.add(tree);
                     break;
@@ -98,8 +118,8 @@ public final class MopaneGroves {
     }
 
     /** A mopane by the dice with its foot at a column, or null where it may not stand. */
-    private static DeadGroves.@Nullable Planned tree(RandomSource random, long world, int x, int z, boolean rubbed, DeadGroves.Land land, Place place, List<Place> others,
-            List<DeadGroves.Planned> standing) {
+    private static @Nullable Planned tree(RandomSource random, long world, int x, int z, boolean rubbed, Land land, Place place, List<Place> others,
+            List<Planned> standing) {
         if (place.to(x, z) > SPREAD || others.stream().anyMatch(o -> o.to(x, z) - place.to(x, z) < BETWEEN)) {
             return null;
         }
@@ -112,7 +132,7 @@ public final class MopaneGroves {
             seed = random.nextLong() & 0xFFFFFFFFL;
         }
         boolean little = !rubbed && into >= WHOLE && random.nextDouble() < LITTLE, low = little || MopaneShape.form(seed) == MopaneShape.Form.SCRUB;
-        for (DeadGroves.Planned o : standing) {
+        for (Planned o : standing) {
             if (Math.hypot(o.foot().getX() - x, o.foot().getZ() - z) < APART - (low ? 1 : 0)) {
                 return null;
             }
@@ -127,14 +147,14 @@ public final class MopaneGroves {
         }
         GiantTreeStructure.Pick pick = little ? new GiantTreeStructure.Pick(MopanePlacer.KIND, MopaneShape.growing(seed), Math.round(100 * (0.08 + 0.6 * random.nextDouble())) / 100.0, TreeStage.LIVING)
                 : new GiantTreeStructure.Pick(MopanePlacer.KIND, rubbed ? MopaneShape.rubbed(seed) : seed, TreeShapes.GROWN, MopanePlacer.stands(seed));
-        DeadGroves.Planned out = standing(pick, foot);
+        Planned out = standing(pick, foot);
         return land.open(out.box()) ? out : null;
     }
 
     /** Where a mopane's foot stands over a column: on ground nearly level as far as its boughs reach, in no water; null elsewhere. */
-    public static @Nullable BlockPos foot(DeadGroves.Land land, int x, int z) {
+    public static @Nullable BlockPos foot(Land land, int x, int z) {
         int[] xs = {x, x + 2, x - 2, x, x}, zs = {z, z, z, z + 2, z - 2};
-        land.ground().warm(xs, zs);
+        land.warm(xs, zs);
         int level = land.free(x, z);
         for (int i = 0; i < xs.length; i++) {
             int free = land.free(xs[i], zs[i]);
@@ -146,16 +166,13 @@ public final class MopaneGroves {
     }
 
     /** A tree standing at a foot. */
-    public static DeadGroves.Planned standing(GiantTreeStructure.Pick pick, BlockPos foot) {
+    public static Planned standing(GiantTreeStructure.Pick pick, BlockPos foot) {
         TreePlacer.Placed tree = TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
-        BoundingBox box = tree.box(foot);
-        return new DeadGroves.Planned(pick, foot, box, Math.max(Math.max(-tree.minX(), tree.maxX()), Math.max(-tree.minZ(), tree.maxZ())));
+        return new Planned(pick, foot, tree.box(foot));
     }
 
     /** A tree that will stand, its box taking in its fallen leaves ({@link TreePlacer#madeGround} finds their ground once there is one). */
-    private static DeadGroves.Planned withLitter(DeadGroves.Planned tree) {
-        BoundingBox box = tree.box();
-        int round = MopanePlacer.LITTER_TO;
-        return new DeadGroves.Planned(tree.pick(), tree.foot(), box.encapsulate(new BoundingBox(tree.foot()).inflatedBy(round)), tree.reach());
+    private static Planned withLitter(Planned tree) {
+        return new Planned(tree.pick(), tree.foot(), tree.box().encapsulate(new BoundingBox(tree.foot()).inflatedBy(MopanePlacer.LITTER_TO)));
     }
 }

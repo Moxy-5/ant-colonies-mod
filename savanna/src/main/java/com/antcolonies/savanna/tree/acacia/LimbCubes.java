@@ -78,6 +78,33 @@ public final class LimbCubes {
         }
     }
 
+    /** These cubes and another block's together; where both have one, this one's tile. */
+    public LimbCubes with(LimbCubes more) {
+        Builder both = new Builder();
+        for (LimbCubes of : new LimbCubes[] {this, more}) {
+            for (int b = 0; b < 64; b++) {
+                if ((of.all >>> b & 1) != 0) {
+                    both.put(b & 3, b >> 4, b >> 2 & 3, of.tileAt(b));
+                }
+            }
+        }
+        return both.build();
+    }
+
+    /** What is left of these cubes without another block's, whatever their tile; null when nothing is. */
+    public @org.jetbrains.annotations.Nullable LimbCubes without(LimbCubes gone) {
+        if ((all & ~gone.all) == 0) {
+            return null;
+        }
+        Builder left = new Builder();
+        for (int b = 0; b < 64; b++) {
+            if (((all & ~gone.all) >>> b & 1) != 0) {
+                left.put(b & 3, b >> 4, b >> 2 & 3, tileAt(b));
+            }
+        }
+        return left.build();
+    }
+
     /** Every cube, whatever its tile. */
     public long all() {
         return all;

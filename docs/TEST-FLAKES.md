@@ -116,6 +116,6 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 - **645** the impala herd's long test sometimes sees no fawn born, beside other tests; alone it passes.
 - **650** a tortoise test failed once beside other tests and passed alone 3 times; the game is not known to be at fault.
 - **657** `theGoldFadesIntoTheDeadwoodFlatsByTheOneRule` failed once, "13 turf at the edge, 10 clipped tufts, 10 on the pan"
-- **661** `aLeadwoodCutThroughFallsAndABoughComesDownAlone` failed once, "3 of 3 blocks cut off still hang in the air"
+- **664** `newLandLaysTheDryGroundByTheOneRule` failed once, "only 176 blocks of the square's 256 were laid"
 - **R5-47** The new-land tests set a static fence and read the world's "last" things, the leak BUGS 363 traced a flake to *(code review; not started)*
 - **R9-39** The mid-climb tests fail now and then because the monitor's own idle goals take it off the test's route (BUGS 255, 290, 292) *(code review; half fixed)*
