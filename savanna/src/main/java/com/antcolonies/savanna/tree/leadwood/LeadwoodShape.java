@@ -12,17 +12,30 @@ import net.minecraft.core.BlockPos;
  * The dead leadwoods of the deadwood flats as quarter-block cubes (Neon's page {@code
  * references/deadwood_flats/neon_intro_and_trees.html}, its {@code addDeadLimb} and the three trees built of it): a
  * standing sentinel, a broken stag and a fallen trunk, each a handful of limbs, each limb a curve of cubes joined face to
- * face. {@link #page} is the page's own tree, held to it cube for cube by the build's check; {@link #grown} is a tree of
- * the game's, the same limbs bent, leaned, stretched, mirrored and snapped by its seed, so no two in a grove are alike.
+ * face. Two more came with the dead forest (the user, 2026-12-14, from the page {@code node tools/dead_forest_look.js} writes): an old
+ * giant, the sentinel half as big again, and a slim pole. {@link #page} is a page's own tree, held to it cube for cube by the build's
+ * check; {@link #grown} is a tree of the game's, the same limbs bent, leaned, stretched, mirrored and snapped by its seed, so no two are alike.
  *
  * <p>A cell is a quarter of a block, its place counted from the corner of the foot's block ({@link BlockPos#asLong}); the
  * page's few cubes of an odd size lie an eighth off that grid and are moved onto it, always the same way. Plain code, no
  * game in it.
  */
 public final class LeadwoodShape {
-    /** The page's three trees: standing whole, snapped off short, lying. */
+    /**
+     * The pages' trees: standing whole, snapped off short, lying; an old giant and a slim pole (a young tree that died among the
+     * others). Their order is kept in the seeds of worlds that are there ({@link #seed}): new ones go at the end.
+     */
     public enum Form {
-        SENTINEL, STAG, TRUNK
+        SENTINEL(1, 1, 1), STAG(1, 1, 1), TRUNK(1, 1, 1), GIANT(1.62, 1.5, 1.62 * 1.6), POLE(1, 1, 1.6);
+
+        /** By its list of limbs: how many times as big, its wood as thick, and laid in how many times the steps. */
+        final double big, thick, fine;
+
+        Form(double big, double thick, double fine) {
+            this.big = big;
+            this.thick = thick;
+            this.fine = fine;
+        }
     }
 
     /**
@@ -72,11 +85,19 @@ public final class LeadwoodShape {
             limb(1.5, 0.28, 0.05, 2.3, 0.82, 0.8, 3.0, 1.35, 1.3, 0.18, 0.10, 12, BOUGH, 0),
             limb(2.4, 0.24, -0.05, 3.2, 0.28, -0.7, 3.9, 0.22, -1.1, 0.16, 0.10, 10, BOUGH, 0));
 
+    private static final List<Limb> POLE = List.of(
+            limb(-0.5, 0.12, 0.2, -0.2, 0.25, 0.1, 0, 0.5, 0, 0.12, 0.24, 5, WHOLE, 0),
+            limb(0.5, 0.12, -0.1, 0.2, 0.25, 0, 0, 0.5, 0, 0.12, 0.24, 5, WHOLE, 0),
+            limb(0, 0.2, 0, 0.3, 2.9, -0.15, -0.1, 5.6, 0.2, 0.27, 0.12, 26, WHOLE, 0),
+            limb(0.1, 3.1, 0, 0.7, 3.7, 0.3, 1.1, 4.5, 0.4, 0.14, 0.10, 8, BOUGH, 0),
+            limb(0, 4.2, 0.1, -0.5, 4.7, -0.3, -0.8, 5.3, -0.5, 0.13, 0.10, 7, BOUGH, 0));
+
     private static List<Limb> limbs(Form form) {
         return switch (form) {
-            case SENTINEL -> SENTINEL;
+            case SENTINEL, GIANT -> SENTINEL;
             case STAG -> STAG;
             case TRUNK -> TRUNK;
+            case POLE -> POLE;
         };
     }
 
@@ -90,10 +111,10 @@ public final class LeadwoodShape {
 
     /** The page's tree as it stands there: turned {@code yaw} degrees, {@code scale} times as big (its wood as thick). */
     public static LongOpenHashSet page(Form form, double yaw, double scale) {
-        double ca = Math.cos(yaw * Math.PI / 180), sa = Math.sin(yaw * Math.PI / 180);
+        double ca = Math.cos(yaw * Math.PI / 180), sa = Math.sin(yaw * Math.PI / 180), big = scale * form.big;
         LongOpenHashSet cells = new LongOpenHashSet();
         for (Limb limb : limbs(form)) {
-            lay(cells, limb, 1, p -> new double[] {0.5 + (p[0] * ca - p[2] * sa) * scale, p[1] * scale, 0.5 + (p[0] * sa + p[2] * ca) * scale});
+            lay(cells, form, limb, 1, p -> new double[] {0.5 + (p[0] * ca - p[2] * sa) * big, p[1] * big, 0.5 + (p[0] * sa + p[2] * ca) * big});
         }
         return cells;
     }
@@ -107,9 +128,15 @@ public final class LeadwoodShape {
     /** The chance that a limb has snapped, and how much of it is then left. */
     static final double SNAPPED = 0.3, SNAP_FROM = 0.35, SNAP_TO = 0.85;
 
-    /** Which of the page's standing trees a seed is: 7 in 11 whole, the others snapped short (a lying one is put by new land itself). */
-    public static Form standing(long seed) {
-        return dice(seed, 1).nextInt(11) < 7 ? Form.SENTINEL : Form.STAG;
+    /** The seed of a tree of this form, its looks by 32 bits of dice: the form stands over them, so the tree book and a tree's foot keep it with the seed. */
+    public static long seed(Form form, long dice) {
+        return form.ordinal() + 1L << 32 | dice & 0xFFFFFFFFL;
+    }
+
+    /** The form of a tree by its seed ({@link #seed}); one of no form told is a tree from before the dead forest: 7 in 11 whole, the others snapped short. */
+    public static Form form(long seed) {
+        int told = (int) (seed >>> 32);
+        return told > 0 && told <= Form.values().length ? Form.values()[told - 1] : dice(seed, 1).nextInt(11) < 7 ? Form.SENTINEL : Form.STAG;
     }
 
     /**
@@ -123,8 +150,41 @@ public final class LeadwoodShape {
 
     /** {@link #grown}; {@code trunk} (if any) is given the cells of its trunk alone, the roots and boughs left out. */
     private static LongOpenHashSet grown(Form form, long seed, LongOpenHashSet trunk) {
+        Drawn drawn = drawn(form, seed);
+        List<Limb> limbs = limbs(form);
+        LongOpenHashSet cells = new LongOpenHashSet();
+        for (int i = 0; i < limbs.size(); i++) {
+            if (drawn.left[i] > 0) {
+                lay(cells, form, limbs.get(i), drawn.left[i], drawn.bend);
+            }
+        }
+        if (trunk != null) {
+            lay(trunk, form, limbs.get(trunk(form)), 1, drawn.bend);
+        }
+        return CubeTree.joined(cells);
+    }
+
+    /** How far a tree of this seed reaches from its foot's middle, along the blocks, in blocks: its limbs' ends, with no cube laid. */
+    public static double reach(Form form, long seed) {
+        Drawn drawn = drawn(form, seed);
+        List<Limb> limbs = limbs(form);
+        double most = 0;
+        for (int i = 0; i < limbs.size(); i++) {
+            for (double t = drawn.left[i]; t > 0.3; t -= 0.3) {
+                double[] at = along(limbs.get(i), drawn.bend, t);
+                most = Math.max(most, Math.max(Math.abs(at[0] - 0.5), Math.abs(at[2] - 0.5)));
+            }
+        }
+        return most;
+    }
+
+    /** What a seed makes of a form's limbs: how they are bent, and how much of each is left. */
+    private record Drawn(Bend bend, double[] left) {
+    }
+
+    private static Drawn drawn(Form form, long seed) {
         Random r = dice(seed, 2);
-        double scale = SMALLEST + (BIGGEST - SMALLEST) * r.nextDouble(), tall = LOWEST + (TALLEST - LOWEST) * r.nextDouble();
+        double scale = (SMALLEST + (BIGGEST - SMALLEST) * r.nextDouble()) * form.big, tall = LOWEST + (TALLEST - LOWEST) * r.nextDouble();
         double yaw = r.nextDouble() * 2 * Math.PI, ca = Math.cos(yaw), sa = Math.sin(yaw), mirror = r.nextBoolean() ? 1 : -1;
         double leaning = r.nextDouble() * 2 * Math.PI, lean = form == Form.TRUNK ? 0 : LEAN * r.nextDouble();
         double lx = Math.cos(leaning) * lean, lz = Math.sin(leaning) * lean;
@@ -146,16 +206,7 @@ public final class LeadwoodShape {
             double roll = r.nextDouble(), snap = SNAP_FROM + (SNAP_TO - SNAP_FROM) * r.nextDouble();
             left[i] = limb.on() == WHOLE ? 1 : limb.on() >= 0 && left[limb.on()] < limb.along() + 0.05 ? 0 : roll < SNAPPED ? snap : 1;
         }
-        LongOpenHashSet cells = new LongOpenHashSet();
-        for (int i = 0; i < left.length; i++) {
-            if (left[i] > 0) {
-                lay(cells, limbs.get(i), left[i], bend);
-            }
-        }
-        if (trunk != null) {
-            lay(trunk, limbs.get(trunk(form)), 1, bend);
-        }
-        return CubeTree.joined(cells);
+        return new Drawn(bend, left);
     }
 
     /** Which of a form's limbs is the trunk: the last one that is never snapped. */
@@ -170,7 +221,7 @@ public final class LeadwoodShape {
     /** The trunk's cells a standing tree hangs by: cut off from the ground, it falls ({@link CubeTree#held}). */
     public static LongOpenHashSet held(long seed) {
         LongOpenHashSet trunk = new LongOpenHashSet();
-        grown(standing(seed), seed, trunk);
+        grown(form(seed), seed, trunk);
         return CubeTree.held(trunk);
     }
 
@@ -179,7 +230,7 @@ public final class LeadwoodShape {
 
     /** The standing tree of this seed fallen ({@link CubeTree#fallen}). */
     public static CubeTree.Fallen fallen(long seed) {
-        LongOpenHashSet trunk = new LongOpenHashSet(), all = grown(standing(seed), seed, trunk);
+        LongOpenHashSet trunk = new LongOpenHashSet(), all = grown(form(seed), seed, trunk);
         return CubeTree.fallen(all, trunk, seed, STUMP, 3);
     }
 
@@ -192,7 +243,7 @@ public final class LeadwoodShape {
     }
 
     private static Random dice(long seed, long salt) {
-        return new Random(seed * 0x9E3779B97F4A7C15L + salt * 0xC2B2AE3D27D4EB4FL);
+        return new Random((seed & 0xFFFFFFFFL) * 0x9E3779B97F4A7C15L + salt * 0xC2B2AE3D27D4EB4FL);
     }
 
     /**
@@ -200,11 +251,12 @@ public final class LeadwoodShape {
      * limb is there; where a step goes more than one way at once, the cubes between, so the wood is joined face to face.
      * {@code left}: how much of the limb there is.
      */
-    private static void lay(LongOpenHashSet cells, Limb limb, double left, Bend bend) {
+    private static void lay(LongOpenHashSet cells, Form form, Limb limb, double left, Bend bend) {
+        int steps = (int) Math.ceil(limb.steps() * form.fine);
         double[] p0 = bend.at(limb.from()), p1 = bend.at(limb.bend()), p2 = bend.at(limb.to());
         int[] last = null;
-        for (int i = 0; i <= limb.steps(); i++) {
-            double t = i / (double) limb.steps(), o = 1 - t;
+        for (int i = 0; i <= steps; i++) {
+            double t = i / (double) steps, o = 1 - t;
             if (t > left) {
                 return;
             }
@@ -212,7 +264,7 @@ public final class LeadwoodShape {
             for (int k = 0; k < 3; k++) {
                 at[k] = (int) Math.floor((o * o * p0[k] + 2 * o * t * p1[k] + t * t * p2[k]) * 4 + 0.5);
             }
-            int n = Math.max(1, (int) Math.floor((limb.thick() + (limb.thin() - limb.thick()) * t) * 2 / 0.25 + 0.5));
+            int n = Math.max(1, (int) Math.floor((limb.thick() + (limb.thin() - limb.thick()) * t) * form.thick * 2 / 0.25 + 0.5));
             if (last != null) {
                 int dx = at[0] - last[0], dy = at[1] - last[1], dz = at[2] - last[2];
                 if ((dx != 0 ? 1 : 0) + (dy != 0 ? 1 : 0) + (dz != 0 ? 1 : 0) >= 2) {
@@ -225,6 +277,15 @@ public final class LeadwoodShape {
             cube(cells, at[0], at[1], at[2], n);
             last = at;
         }
+    }
+
+    /** The spot of a limb's line so far along it. */
+    private static double[] along(Limb limb, Bend bend, double t) {
+        double[] p0 = bend.at(limb.from()), p1 = bend.at(limb.bend()), p2 = bend.at(limb.to()), at = new double[3];
+        for (int k = 0; k < 3; k++) {
+            at[k] = (1 - t) * (1 - t) * p0[k] + 2 * (1 - t) * t * p1[k] + t * t * p2[k];
+        }
+        return at;
     }
 
     /** The cells of a cube {@code n} quarters wide round a grid point, those under the ground left out. */

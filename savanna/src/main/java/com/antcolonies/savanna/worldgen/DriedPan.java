@@ -54,10 +54,8 @@ public final class DriedPan {
     public static final int SAUCER_MIN = 8, SAUCER_MAX = 14;
     /** One saucer to a square of so many chunks (96 blocks), never in its rim of chunks, so no two touch; none with a pan's site, wet or dry, this many chunks off. */
     static final int SAUCER_CELL = 6, SAUCER_CLEAR = 2;
-    /** No dead tree stands nearer a saucer's middle than this. */
-    static final int SAUCER_OPEN = 14;
     /** A pan's middle lies so many blocks inside the flats, as the whole dead trees: all of it past their border, the last gold grass by its side at most. */
-    static final double FIRST = DeadGroves.WHOLE;
+    static final double FIRST = DeadForest.WHOLE;
     /** This many blocks in from the edge the bowls at least {@link #DEEP_ACROSS} across go down a second block. */
     static final double DEEP_IN = 4.5;
     static final int DEEP_ACROSS = 16;
@@ -174,19 +172,6 @@ public final class DriedPan {
 
     private static int saucerZ(long seed, int cx, int cz) {
         return (cz << 4) + 4 + (int) (DryGround.hash(seed, cx, cz, 533) * 9);
-    }
-
-    /** Whether a saucer's middle lies within {@link #SAUCER_OPEN} blocks of a column (new land's trees keep off it); {@code site}: whether a chunk is a saucer's. */
-    static boolean saucerNear(long seed, int x, int z, java.util.function.BiPredicate<Integer, Integer> site) {
-        for (int cx = x - SAUCER_OPEN >> 4; cx <= x + SAUCER_OPEN >> 4; cx++) {
-            for (int cz = z - SAUCER_OPEN >> 4; cz <= z + SAUCER_OPEN >> 4; cz++) {
-                // (the distance first: it costs nothing, the rest reads the land)
-                if (Math.hypot(saucerX(seed, cx, cz) - x, saucerZ(seed, cx, cz) - z) <= SAUCER_OPEN && site.test(cx, cz)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /** Whether the command's flats have a saucer in this chunk: where new land on this seed might, with nothing known of the land but how far inside them it lies. */

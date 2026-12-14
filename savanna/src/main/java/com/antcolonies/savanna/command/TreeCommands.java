@@ -297,6 +297,9 @@ public class TreeCommands {
         ServerLevel level = source.getLevel();
         Forest forest = Forest.get(level);
         BlockPos at = BlockPos.containing(source.getPosition());
+        if (fell) {
+            com.antcolonies.savanna.worldgen.DeadForestFeature.wakeNearest(level, at, 32); // (the dead forest's trees are in no book till then)
+        }
         java.util.List<Forest.Tree> near = forest.near(at, 32);
         near.sort(Comparator.comparingDouble(t -> t.foot.distSqr(at)));
         for (Forest.Tree t : near) {

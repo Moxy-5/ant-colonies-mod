@@ -296,6 +296,9 @@ public final class TreeFall {
             }
             pos.set(foot.getX() + from.xs()[i], foot.getY() + from.ys()[i], foot.getZ() + from.zs()[i]);
             BlockState there = level.getBlockState(pos);
+            if (from.cubesAt(i) != null && com.antcolonies.savanna.tree.cube.CubeChop.leaveOthers(level, pos, from.cubesAt(i), null)) {
+                continue;                                    // another dead tree's bough crosses it here: that one stays
+            }
             if (TreePlacer.same(there, from.states()[i])) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             } else if (TreePlacer.housedIn(there, from.states()[i])) {

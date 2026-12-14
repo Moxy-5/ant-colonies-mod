@@ -46,7 +46,7 @@ public class BonesFeature extends Feature<NoneFeatureConfiguration> {
     /** So near a rock or dead wood counts as by it, in blocks. */
     static final int SHADE = 2;
     /** So many blocks inside the flats, as the whole dead trees. */
-    static final double FIRST = DeadGroves.WHOLE;
+    static final double FIRST = DeadForest.WHOLE;
     private static final int TRIES = 40;
 
     public BonesFeature(Codec<NoneFeatureConfiguration> codec) {

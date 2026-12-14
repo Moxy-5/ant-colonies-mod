@@ -68,6 +68,7 @@ def nbt(data):
 
 
 CUBES = {}  # the quarter cubes of the limbs in the chunks read so far: a block's masks, bit ly * 16 + lz * 4 + lx
+FEET = {}  # the feet of the dead forest's standing trees in the chunks read so far: (x, z) -> (which of the forms, its seed); block/AcaciaLimbBlockEntity
 DEAD = set()  # the limbs of dead bark (AcaciaTiles.DEAD_SILVER)
 SHEPHERD = {"top": "leaves_flush", "mid": "leaves", "shade": "leaves_shade", "dry": "leaves_scorched"}  # its leaf's picture by the limb's leaf
 
@@ -97,6 +98,8 @@ def chunk(world, cx, cz, kept={}):
             CUBES[e["x"], e["y"], e["z"]] = e["cubes"]["masks"]
             if 10 in e["cubes"]["tiles"]:
                 DEAD.add((e["x"], e["y"], e["z"]))
+        if e.get("tree"):
+            FEET[e["x"], e["z"]] = ((e["tree"] >> 32) - 1, e["tree"])
     return out
 
 

@@ -5,6 +5,7 @@ import com.antcolonies.savanna.registry.SavannaStructures;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -123,9 +124,6 @@ public class GiantTreePiece extends StructurePiece {
      */
     public static TreePlacer.Placed litter(GiantTreeStructure.Pick pick, BlockPos foot, TreePlacer.Ground ground) {
         com.antcolonies.savanna.tree.TreeVoxels v;
-        if (pick.kind().equals(com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.KIND)) {
-            return com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.litter(pick.seed(), fallenYoung(pick), foot, ground);
-        }
         if (TreePlacer.kind(pick.kind()).isShepherd()) {
             return com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.litter(pick.seed(), foot, ground);
         }
@@ -232,6 +230,18 @@ public class GiantTreePiece extends StructurePiece {
         return cutAway(level, foot, tree, land, box);
     }
 
+    /** Puts a tree into a world that is there, as new land does (the commands' and the tests' way in): what lies round it, and the tree through the tree book. */
+    public static void put(ServerLevel level, GiantTreeStructure.Pick pick, BlockPos foot) {
+        TreePlacer.place(level, litter(pick, foot, TreePlacer.ground(level, foot)), foot, BoundingBox.infinite(), Block.UPDATE_CLIENTS);
+        if (!fallenYoung(pick)) {
+            com.antcolonies.savanna.tree.Forest forest = com.antcolonies.savanna.tree.Forest.get(level);
+            long today = com.antcolonies.savanna.tree.Forest.today(level);
+            var t = forest.add(new com.antcolonies.savanna.tree.Forest.Tree(pick.kind(), foot, pick.seed(), pick.age(), pick.stage(), -1, today));
+            TreePlacer.placed(pick.kind(), pick.seed(), com.antcolonies.savanna.tree.TreeLife.shapeAge(pick.age()), pick.stage()); // (worked out now, so the book puts it at once)
+            forest.update(level, t, today);
+        }
+    }
+
     private void putDown(WorldGenLevel level, ChunkGenerator generator, BoundingBox box) {
         if (com.antcolonies.savanna.tree.Forest.retired(pick.kind())) {
             return; // an old world's tree of today's acacias, its kind taken out (the acacias remake, step 8): nothing put down
@@ -260,9 +270,8 @@ public class GiantTreePiece extends StructurePiece {
         if (shepherd && pick.age() >= com.antcolonies.savanna.tree.TreeShapes.GROWN) { // (worn by what rests in its shade: none under a little one)
             com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.ring(level, foot, box, Block.UPDATE_CLIENTS);
         }
-        if (shepherd || Drylands.intoFlats(level.getLevel().getChunkSource().randomState().sampler(), foot.getX(), foot.getZ()) > 0) {
-            // a dead tree of the deadwood flats: no eagle (nothing to hunt out there), no hole and no bees; nor in a
-            // shepherd's tree, the plains' lone giants the only landmarks with a nest in them
+        if (shepherd) {
+            // no eagle, no hole and no bees in a shepherd's tree, the plains' lone giants the only landmarks with a nest in them
             com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());
             return;
         }

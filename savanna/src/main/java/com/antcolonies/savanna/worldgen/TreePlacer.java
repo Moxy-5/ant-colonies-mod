@@ -1325,7 +1325,9 @@ public final class TreePlacer {
             if (state.equals(was)) {
                 // A new acacia's limb block whose cubes grew (its block the same): only its cubes change; a trunk block
                 // only what it is laid with.
-                if (own && putCubes(level, pos, cubes)) {
+                if (own && cubes != null && oldCubes.containsKey(k) && com.antcolonies.savanna.tree.cube.CubeChop.leaveOthers(level, pos, oldCubes.get(k), cubes)) {
+                    changed++;
+                } else if (own && putCubes(level, pos, cubes)) {
                     changed++;
                 }
                 if (own && putLaid(level, pos, laid, !keepCuts, flags)) {
@@ -1389,6 +1391,10 @@ public final class TreePlacer {
                     changed++;
                 }
                 continue;
+            }
+            if (oldCubes.containsKey(k) && com.antcolonies.savanna.tree.cube.CubeChop.leaveOthers(level, pos, oldCubes.get(k), null)) {
+                changed++;
+                continue;                                    // (a dead tree beside it keeps its bough)
             }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
             changed++;

@@ -1,7 +1,0 @@
-{
-  "_note": "The deadwood flats' bones, after their ground, dried pans and boulders (they go by file name: ground, boulders, dead_bones, dead_wood, dust), since most of them lie by a rock or a dead tree.",
-  "type": "neoforge:add_features",
-  "biomes": "antcolonies:deadwood_flats",
-  "features": "antcolonies:bones",
-  "step": "fluid_springs"
-}

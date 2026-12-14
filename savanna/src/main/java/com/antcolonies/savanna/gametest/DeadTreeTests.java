@@ -13,15 +13,14 @@ import com.antcolonies.savanna.tree.TreeFall;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer;
 import com.antcolonies.savanna.tree.leadwood.LeadwoodShape;
-import com.antcolonies.savanna.worldgen.DeadGroves;
-import com.antcolonies.savanna.worldgen.GiantTreeStructure;
+import com.antcolonies.savanna.worldgen.DeadForest;
+import com.antcolonies.savanna.worldgen.DeadForestFeature;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -30,46 +29,37 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The dead trees of the deadwood flats in the tree book ({@code docs/plans/deadwood-flats.md}, step 2): a leadwood stands
- * as it is for good, cut through it falls and lies whole, cut higher it loses only its bough; a dead camel thorn out there
- * stands as long. Where new land puts them: {@link SavannaWorldTests}.
+ * The dead trees of the deadwood flats ({@code docs/plans/deadwood-flats.md}, step 2 and "The dead forest"): a leadwood stands
+ * as it is for good, in no tree book till the first chop; cut through it falls and lies whole, cut higher it loses only its
+ * bough. Where new land puts them: {@code DeadForestTest}, {@link SavannaWorldTests}.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
 public class DeadTreeTests {
     private static final int MIDDLE = 32;
 
-    /** A leadwood of a form in the middle of the arena, put as new land and the command put it, its seed from {@code dice}. */
-    private static DeadGroves.Planned stand(GameTestHelper helper, LeadwoodShape.Form form, long dice) {
-        NewAcaciaTests.grassland(helper);
+    /** The foot of a leadwood stood in the arena as new land and the command stand it. */
+    private static BlockPos stand(GameTestHelper helper, LeadwoodShape.Form form, long dice, int x, int z) {
         Forest.shapesAtOnce = true;
+        BlockPos at = helper.absolutePos(new BlockPos(x, SURFACE, z)), foot = DeadForestFeature.stand(helper.getLevel(), LeadwoodShape.seed(form, dice), at.getX(), at.getZ());
+        helper.assertTrue(at.equals(foot), "no leadwood on level ground");
+        helper.assertTrue(Forest.get(helper.getLevel()).at(foot) == null, "a tree of the forest is in the tree book before anyone touched it");
+        return foot;
+    }
+
+    /** The tree as it stands in the tree book once its wood was chopped at. */
+    private static Forest.Tree woken(GameTestHelper helper, BlockPos foot, LeadwoodShape.Form form) {
+        Forest.Tree t = Forest.get(helper.getLevel()).at(foot);
+        helper.assertTrue(t != null && t.stays() && t.placedStage == TreeStage.SHED && LeadwoodShape.form(t.seed) == form, "the chopped leadwood is not in the tree book as it stands: " + t);
+        return t;
+    }
+
+    /** A block goes as by a player's axe. */
+    private static void chop(GameTestHelper helper, BlockPos pos) {
         ServerLevel level = helper.getLevel();
-        BlockPos at = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
-        DeadGroves.Land here = DeadGroves.here(level, at);
-        DeadGroves.Planned tree = DeadGroves.one(RandomSource.create(dice), form, at, new DeadGroves.Land() { // (the arena has a ceiling)
-            @Override
-            public int free(int x, int z) {
-                return at.getY();
-            }
-
-            @Override
-            public double into(int x, int z) {
-                return here.into(x, z);
-            }
-
-            @Override
-            public boolean open(net.minecraft.world.level.levelgen.structure.BoundingBox box) {
-                return true;
-            }
-
-            @Override
-            public TreePlacer.Ground ground() {
-                return here.ground();
-            }
-        });
-        helper.assertTrue(tree != null && tree.foot().equals(at), "no leadwood on level ground");
-        DeadGroves.put(level, tree);
-        return tree;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, pos, level.getBlockState(pos),
+                helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL)));
+        level.destroyBlock(pos, false);
     }
 
     /** Blocks of a shape missing from the world, or with other cubes than the shape's (those of {@code except} aside). */
@@ -102,13 +92,14 @@ public class DeadTreeTests {
      * A sentinel and a trunk lying since before the world began: every cube where its shape says. 2,000 days later the
      * sentinel stands the same; none of its wood is termite food, nor burns.
      */
-    @GameTest(template = "arena", timeoutTicks = 200)
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
     public static void aLeadwoodStandsAsItIsForGoodAndIsNoFood(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        DeadGroves.Planned sentinel = stand(helper, LeadwoodShape.Form.SENTINEL, 5);
+        NewAcaciaTests.grassland(helper);
+        BlockPos stands = stand(helper, LeadwoodShape.Form.SENTINEL, 5, MIDDLE, MIDDLE);
         Forest forest = Forest.get(level);
-        Forest.Tree t = forest.at(sentinel.foot());
-        helper.assertTrue(t != null && t.stays() && t.placedStage == TreeStage.SHED, "the leadwood is not in the tree book as it stands");
+        DeadForestFeature.wakeNearest(level, stands, 4);
+        Forest.Tree t = woken(helper, stands, LeadwoodShape.Form.SENTINEL);
         TreePlacer.Placed shape = LeadwoodPlacer.placed(t.seed, TreeStage.SHED);
         int wrong = wrong(level, shape, t.foot, java.util.Set.of());
         helper.assertTrue(wrong == 0, wrong + " of the sentinel's " + shape.size() + " blocks are not as its shape");
@@ -136,14 +127,13 @@ public class DeadTreeTests {
      * drawn swinging over, and lies whole beside its stump, as its shape says, where it stays till it is taken: then its
      * record ends.
      */
-    @GameTest(template = "arena", timeoutTicks = 600)
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
     public static void aLeadwoodCutThroughFallsAndABoughComesDownAlone(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        DeadGroves.Planned sentinel = stand(helper, LeadwoodShape.Form.SENTINEL, 9);
-        BlockPos foot = sentinel.foot();
+        NewAcaciaTests.grassland(helper);
+        BlockPos foot = stand(helper, LeadwoodShape.Form.SENTINEL, 9, MIDDLE, MIDDLE);
         Forest forest = Forest.get(level);
-        Forest.Tree t = forest.at(foot);
-        TreePlacer.Placed standing = LeadwoodPlacer.placed(t.seed, TreeStage.SHED);
+        TreePlacer.Placed standing = DeadForestFeature.shape(LeadwoodShape.seed(LeadwoodShape.Form.SENTINEL, 9));
         int all = wood(level, foot), high = 0;
         for (int i = 0; i < standing.size(); i++) {
             high = Math.max(high, standing.ys()[i]);
@@ -154,14 +144,13 @@ public class DeadTreeTests {
         }
         for (int i = 0; i < standing.size(); i++) { // everything in one layer near the top, cut through
             if (standing.ys()[i] == cutAt) {
-                BlockPos pos = foot.offset(standing.xs()[i], standing.ys()[i], standing.zs()[i]);
-                level.destroyBlock(pos, false);
-                forest.brokenAt(pos);
+                chop(helper, foot.offset(standing.xs()[i], standing.ys()[i], standing.zs()[i]));
             }
         }
+        Forest.Tree t = woken(helper, foot, LeadwoodShape.Form.SENTINEL);
         int over = above;
         java.util.Set<BlockPos> cut = new java.util.HashSet<>();
-        helper.runAfterDelay(45, () -> {
+        helper.runAfterDelay(120, () -> {
             int left = 0;
             for (int i = 0; i < standing.size(); i++) {
                 left += standing.ys()[i] > cutAt && level.getBlockState(foot.offset(standing.xs()[i], standing.ys()[i], standing.zs()[i])).getBlock() instanceof LeadwoodLimbBlock ? 1 : 0;
@@ -173,20 +162,21 @@ public class DeadTreeTests {
                 if (standing.ys()[i] == 1) { // the trunk, waist high
                     BlockPos pos = foot.offset(standing.xs()[i], standing.ys()[i], standing.zs()[i]);
                     cut.add(pos);
-                    level.destroyBlock(pos, false);
-                    forest.brokenAt(pos);
+                    chop(helper, pos);
                 }
             }
         });
-        helper.runAfterDelay(45 + 45 + TreeFall.CREAK + 5, () -> {
-            helper.assertTrue(t.fell || forest.falling(t), "cut through at the foot, it stands on");
-            int drawn = level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(foot).inflate(30), d -> d.getTags().contains(TreeFall.TAG)).size();
-            SavannaMod.LOGGER.info("[trees] a leadwood falling: {} displays", drawn);
-            helper.assertTrue(t.placedStage == TreeStage.FALLEN || drawn > 20, "only " + drawn + " displays draw its fall");
-            helper.assertTrue(drawn <= 2500, drawn + " displays draw one tree");
+        int[] drawn = new int[1]; // (the most displays drawn at once: when it falls depends on how busy the server is, BUGS 661)
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 5 == 0 && forest.falling(t)) {
+                var now = level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(foot).inflate(30), d -> d.getTags().contains(TreeFall.TAG));
+                drawn[0] = Math.max(drawn[0], now.size());
+            }
         });
-        helper.runAfterDelay(45 + 45 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
+        helper.runAfterDelay(120 + 120 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
             helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "it did not land: " + t.placedStage.id);
+            SavannaMod.LOGGER.info("[trees] a leadwood falling: {} displays", drawn[0]);
+            helper.assertTrue(drawn[0] > 20 && drawn[0] <= 2500, drawn[0] + " displays draw its fall");
             TreePlacer.Placed log = TreePlacer.rest(LeadwoodPlacer.placed(t.seed, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
             int wrong = wrong(level, log, foot, cut), there = wood(level, foot); // (what was chopped out of the stump stays out)
             helper.assertTrue(wrong == 0 && there <= log.size() && there >= log.size() - cut.size(),
@@ -205,74 +195,118 @@ public class DeadTreeTests {
     }
 
     /**
-     * Ten groves planned on level ground as new land plans them, two of them side by side along one river: 7 to 10 trees
-     * wanted, every one a leadwood (the user, 2026-12-13: no thorns on the flats), along both banks with the bed left
-     * open, no tree's wood in another's, its neighbour grove's neither. No leadwood reaches farther than the groves reckon with.
+     * An old giant, a slim pole and a snapped one cut through a block over the ground each fall and lie whole too; and the pole beside the giant,
+     * whose bough grows through the giant's, keeps every cube of its own as the giant goes, its own place in no book till it is chopped itself.
      */
-    @GameTest(template = "arena", timeoutTicks = 200)
-    public static void aGroveStandsWithRoomForEachTree(GameTestHelper helper) {
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void everySizeFallsAndLeavesWhatItsBoughsCross(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         NewAcaciaTests.grassland(helper);
-        BlockPos middle = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
-        DeadGroves.Land flat = new DeadGroves.Land() {
-            @Override
-            public int free(int x, int z) {
-                return middle.getY();
-            }
-
-            @Override
-            public double into(int x, int z) {
-                return 64;
-            }
-
-            @Override
-            public boolean open(net.minecraft.world.level.levelgen.structure.BoundingBox box) {
-                return true;
-            }
-
-            @Override
-            public TreePlacer.Ground ground() {
-                return (x, z) -> middle.getY();
-            }
-        };
-        int trees = 0, lying = 0, wanted = 0, crowded = 0;
-        for (long seed = 0; seed < 400; seed++) {
-            TreePlacer.Placed shape = LeadwoodPlacer.placed(seed * 7919 + 13, TreeStage.SHED);
-            helper.assertTrue(Math.max(Math.max(-shape.minX(), shape.maxX()), Math.max(-shape.minZ(), shape.maxZ())) <= DeadGroves.MOST_REACH, "leadwood " + seed + " reaches too far");
+        BlockPos giant = stand(helper, LeadwoodShape.Form.GIANT, 11, 22, 22), pole = stand(helper, LeadwoodShape.Form.POLE, 12, 46, 46);
+        // one whose wood crosses the giant's in some block, its trunk clear of it
+        TreePlacer.Placed big = DeadForestFeature.shape(LeadwoodShape.seed(LeadwoodShape.Form.GIANT, 11));
+        java.util.Set<BlockPos> bigs = blocks(big, giant);
+        BlockPos beside = null;
+        long its = 0;
+        for (int dice = 0; beside == null && dice < 400; dice++) {
+            its = LeadwoodShape.seed(LeadwoodShape.Form.SENTINEL, dice);
+            BlockPos at = giant.offset(5 + dice % 3, 0, dice % 5 - 2);
+            java.util.Set<BlockPos> both = blocks(DeadForestFeature.shape(its), at);
+            both.retainAll(bigs);
+            boolean low = both.stream().anyMatch(b -> b.getY() < at.getY() + 4);
+            beside = !both.isEmpty() && !low ? DeadForestFeature.stand(level, its, at.getX(), at.getZ()) : null;
         }
-        DeadGroves.OldRiver river = DeadGroves.OldRiver.of((x, z) -> 0.8 * (z - middle.getZ()) - 0.6 * (x - middle.getX()));
-        for (int g = 0; g < 10; g++) {
-            RandomSource random = RandomSource.create(1000 + g);
-            int count = DeadGroves.FEWEST + random.nextInt(DeadGroves.MOST - DeadGroves.FEWEST + 1), next = 30 + 3 * g; // (blocks along the river to the next grove's middle)
-            DeadGroves.Place here = new DeadGroves.Place(new net.minecraft.world.level.ChunkPos(middle), middle.getX(), middle.getZ(), count, true, random);
-            DeadGroves.Place beside = new DeadGroves.Place(new net.minecraft.world.level.ChunkPos(here.from().x + 1, here.from().z), (int) (middle.getX() + 0.8 * next),
-                    (int) (middle.getZ() + 0.6 * next), DeadGroves.MOST, true, RandomSource.create(2000 + g));
-            List<DeadGroves.Planned> grove = new java.util.ArrayList<>(DeadGroves.plan(here, river, flat, List.of(beside)));
-            wanted += count;
-            trees += grove.size();
-            helper.assertTrue(grove.size() >= 3, "a grove of " + count + " came to " + grove.size() + " on level ground, the next one " + next + " blocks off");
-            for (DeadGroves.Planned p : grove) {
-                crowded += Math.abs(river.at(p.foot().getX(), p.foot().getZ()).offset()) < DeadGroves.BANK_FROM - 1 ? 1 : 0;
-            }
-            grove.addAll(DeadGroves.plan(beside, river, flat, List.of(here)));
-            java.util.Map<Long, Integer> whose = new java.util.HashMap<>();
-            for (int k = 0; k < grove.size(); k++) {
-                DeadGroves.Planned p = grove.get(k);
-                GiantTreeStructure.Pick pick = p.pick();
-                helper.assertTrue(pick.kind().equals(LeadwoodPlacer.KIND), "a " + pick.kind() + " in a grove of the flats");
-                lying += pick.stage() == TreeStage.FALLEN ? 1 : 0;
-                TreePlacer.Placed shape = pick.age() < 1 ? LeadwoodPlacer.trunk(pick.seed()) : TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
-                for (int i = 0; i < shape.size(); i++) {
-                    if (shape.ys()[i] < 0) {
-                        continue; // (its roots' blocks in the soil)
-                    }
-                    Integer other = whose.put(p.foot().offset(shape.xs()[i], shape.ys()[i], shape.zs()[i]).asLong(), k);
-                    helper.assertTrue(other == null || other == k, "grove " + g + ": the wood of tree " + k + " (" + pick + ") and " + other + " meet");
+        helper.assertTrue(beside != null, "no tree whose bough crosses the giant's");
+        Forest forest = Forest.get(level);
+        BlockPos near = beside;
+        TreePlacer.Placed second = DeadForestFeature.shape(its);
+        for (BlockPos foot : new BlockPos[] {giant, pole}) {
+            TreePlacer.Placed shape = foot == giant ? big : DeadForestFeature.shape(LeadwoodShape.seed(LeadwoodShape.Form.POLE, 12));
+            for (int i = 0; i < shape.size(); i++) {
+                if (shape.ys()[i] == 1) {
+                    chop(helper, foot.offset(shape.xs()[i], 1, shape.zs()[i]));
                 }
             }
         }
-        SavannaMod.LOGGER.info("[trees] ten groves on level ground, another beside each: {} trees of {} wanted, {} down of both, {} in the old bed", trees, wanted, lying, crowded);
-        helper.assertTrue(trees >= wanted * 0.6 && lying >= 6 && crowded == 0, trees + " trees of " + wanted + ", " + lying + " down, " + crowded + " in the old bed");
+        Forest.Tree first = woken(helper, giant, LeadwoodShape.Form.GIANT), slim = woken(helper, pole, LeadwoodShape.Form.POLE);
+        helper.assertTrue(forest.at(near) == null, "the giant's chop put the tree beside it into the book");
+        helper.runAfterDelay(120 + TreeFall.CREAK + TreeFall.DROP + 60, () -> {
+            for (Forest.Tree t : new Forest.Tree[] {first, slim}) {
+                helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, LeadwoodShape.form(t.seed) + " did not land: " + t.placedStage.id);
+            }
+            int wrong = wrong(level, second, near, java.util.Set.of());
+            helper.assertTrue(wrong == 0, "the giant's fall took wood of the tree beside it: " + wrong + " of its " + second.size() + " blocks are not as its shape");
+            forest.forgetInside(helper.getBounds());
+            helper.succeed();
+        });
+    }
+
+    private static java.util.Set<BlockPos> blocks(TreePlacer.Placed shape, BlockPos foot) {
+        java.util.Set<BlockPos> blocks = new java.util.HashSet<>();
+        for (int i = 0; i < shape.size(); i++) {
+            blocks.add(foot.offset(shape.xs()[i], shape.ys()[i], shape.zs()[i]));
+        }
+        return blocks;
+    }
+
+    /** A blast at a dead tree's foot counts as a chop: it falls, none of it hangs in the air. */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aBlastBringsADeadTreeDown(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NewAcaciaTests.grassland(helper);
+        BlockPos foot = stand(helper, LeadwoodShape.Form.POLE, 21, MIDDLE, MIDDLE);
+        level.explode(null, foot.getX() + 0.5, foot.getY() + 1.5, foot.getZ() + 1.5, 4, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+        Forest.Tree t = woken(helper, foot, LeadwoodShape.Form.POLE);
+        helper.runAfterDelay(120 + TreeFall.CREAK + TreeFall.DROP + 60, () -> {
+            helper.assertTrue(!Forest.get(level).falling(t) && t.placedStage == TreeStage.FALLEN, "blown through at the foot, it stands on: " + t.placedStage.id);
+            for (BlockPos p : BlockPos.betweenClosed(foot.offset(-3, 4, -3), foot.offset(3, 9, 3))) {
+                helper.assertTrue(!(level.getBlockState(p).getBlock() instanceof LeadwoodLimbBlock), "wood hangs in the air at " + p.subtract(foot).toShortString());
+            }
+            Forest.get(level).forgetInside(helper.getBounds());
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The forest as new land plants it, chunk by chunk, seeing only the land round each chunk (BUGS 656): every tree whole, every cube
+     * of it there where boughs cross too; none where the land is kept open; every foot a block that keeps its tree's seed.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void theForestStandsWhole(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NewAcaciaTests.grassland(helper);
+        BlockPos a = helper.absolutePos(new BlockPos(0, SURFACE, 0)), b = helper.absolutePos(new BlockPos(64, SURFACE, 64));
+        int x0 = (Math.min(a.getX(), b.getX()) + 15) & ~15, z0 = (Math.min(a.getZ(), b.getZ()) + 15) & ~15, planted = 0, wanted = 0;
+        // the middle chunk and what its neighbours have within reach; a bed runs open along x
+        for (int c : new int[] {4, 0, 8, 2, 6, 1, 3, 5, 7}) {
+            int cx = (x0 >> 4) + c % 3, cz = (z0 >> 4) + c / 3;
+            net.minecraft.world.level.WorldGenLevel view = c == 4 ? NewLandView.of(level, x0, z0) : level;
+            planted += DeadForestFeature.byCommand(view, cx, cz, (x, z) -> x < x0 + 3 || x > x0 + 44 || z < z0 + 3 || z > z0 + 44 || Math.abs(z - z0 - 24) < 5 ? 0 : 64);
+            wanted += DeadForest.number(level.getSeed(), cx, cz);
+        }
+        int standing = 0, sharing = 0, wrong = 0;
+        java.util.Map<BlockPos, Long> all = new java.util.HashMap<>();
+        for (BlockPos p : BlockPos.betweenClosed(x0 - 16, a.getY(), z0 - 16, x0 + 63, a.getY() + 2, z0 + 63)) {
+            BlockPos foot = level.getBlockEntity(p) instanceof AcaciaLimbBlockEntity be ? be.treeHere() : null;
+            if (foot == null) {
+                continue;
+            }
+            standing++;
+            helper.assertTrue(Math.abs(foot.getZ() - z0 - 24) >= 5, "a tree stands in the open bed");
+            TreePlacer.Placed shape = DeadForestFeature.shape(((AcaciaLimbBlockEntity) level.getBlockEntity(p)).treeSeed());
+            for (int i = 0; i < shape.size(); i++) {
+                BlockPos at = foot.offset(shape.xs()[i], shape.ys()[i], shape.zs()[i]);
+                long want = shape.cubesAt(i).all(), there = level.getBlockEntity(at) instanceof AcaciaLimbBlockEntity be ? be.cubes().all() : 0;
+                wrong += (want & ~there) != 0 ? 1 : 0;
+                sharing += all.merge(at, want, (x, y) -> x | y) != want ? 1 : 0;
+            }
+        }
+        for (java.util.Map.Entry<BlockPos, Long> e : all.entrySet()) {
+            wrong += level.getBlockEntity(e.getKey()) instanceof AcaciaLimbBlockEntity be && be.cubes().all() == e.getValue() ? 0 : 1;
+        }
+        SavannaMod.LOGGER.info("[trees] the forest on 9 chunks: {} of {} trees, {} standing, {} blocks shared by two, {} wrong", planted, wanted, standing, sharing, wrong);
+        helper.assertTrue(planted >= wanted / 3 && standing >= 3 && standing <= planted, planted + " trees of " + wanted + " planted, " + standing + " of them standing");
+        helper.assertTrue(wrong == 0, wrong + " blocks of the forest are not as their trees' shapes");
         helper.succeed();
     }
 }

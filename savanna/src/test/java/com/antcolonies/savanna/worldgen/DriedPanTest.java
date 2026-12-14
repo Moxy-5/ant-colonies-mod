@@ -113,7 +113,7 @@ class DriedPanTest {
             skulls += p.bones().stream().anyMatch(b -> b.piece() != Piece.LOOSE) ? 1 : 0;
         }
         System.out.printf("[dried pans] of %d saucers: %d to %d across, the farthest clay %.1f from its middle, %d skulls, %.1f prints each%n", all, smallest, biggest, farthest, skulls, prints / (double) all);
-        assertTrue(smallest == 8 && biggest == 14 && farthest < DriedPan.SAUCER_OPEN, "the saucers' size: " + smallest + " to " + biggest + ", " + farthest);
+        assertTrue(smallest == 8 && biggest == 14 && farthest < 14, "the saucers' size: " + smallest + " to " + biggest + ", " + farthest);
         assertTrue(skulls > 0.1 * all && skulls < 0.27 * all && prints > 3 * all, "the saucers' bones or prints");
     }
 

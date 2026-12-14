@@ -2,25 +2,24 @@ package com.antcolonies.savanna.command;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.SavannaBlocks;
-import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.leadwood.LeadwoodShape;
 import com.antcolonies.savanna.tree.shepherd.ShepherdPlacer;
 import com.antcolonies.savanna.tree.shepherd.ShepherdShape;
 import com.antcolonies.savanna.worldgen.BonesFeature;
 import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
-import com.antcolonies.savanna.worldgen.DeadGroveStructure;
-import com.antcolonies.savanna.worldgen.DeadGroves;
+import com.antcolonies.savanna.worldgen.DeadForest;
+import com.antcolonies.savanna.worldgen.DeadForestFeature;
 import com.antcolonies.savanna.worldgen.DriedPan;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.DustDriftFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
+import com.antcolonies.savanna.worldgen.GiantTreePiece;
 import com.antcolonies.savanna.worldgen.GiantTreeStructure;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 
-import java.util.List;
 import java.util.Locale;
 
 import org.jetbrains.annotations.Nullable;
@@ -32,7 +31,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,25 +44,24 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * ({@link DryGroundFeature#lay}, {@link GrassFieldsFeature#lay}) on the grass blocks round the runner, as in the driest
  * land: to look at them without a new world, for the film and for measuring. {@code land bare <chunks>}: the ground
  * alone. {@code land flats <chunks>} (5 at least: smaller ones would be all edge): the deadwood flats, bare pan in the middle,
- * the gold grass coming in over their own 40 blocks, then 2 chunks of gold plain round them, with their dead trees (a vanished
- * river's groves winding through from west to east, others one by one), small dried pans, boulders, bones, stumps and the dust
+ * the gold grass coming in over their own 40 blocks, then 2 chunks of gold plain round them, with their dead forest (a vanished
+ * river's bed winding open through it from west to east), small dried pans, boulders, bones, stumps and the dust
  * piles ({@code open} after the number: the ground, the boulders and the dust alone, for the older film scenes; on the same ground again: the trees and what came with them stay, the ground and the grass are laid anew). The old savanna tufts come
  * off first each time. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
- * land makes them. {@code land leadwood [sentinel|stag|trunk]}: a dead leadwood 8 blocks in front of the runner, in the tree
- * book as new land's (a trunk lies in no book). {@code land shepherd [fork|wind|ancient|dead]}: a shepherd's tree 10 blocks in
+ * land makes them. {@code land leadwood [sentinel|stag|trunk|giant|pole]}: a dead leadwood 8 blocks in front of the runner, as new land's. {@code land shepherd [fork|wind|ancient|dead]}: a shepherd's tree 10 blocks in
  * front of the runner, in the tree book as new land's (green but with {@code dead}; with none named, any as new land's);
- * {@code shepherd seedling} and {@code shepherd young [number] [how grown, 0 to 99]}: one still growing up. {@code land grove}: a grove of the flats' dead trees in front of the runner.
+ * {@code shepherd seedling} and {@code shepherd young [number] [how grown, 0 to 99]}: one still growing up.
  * {@code land pan}: one of the flats' dried pans in front of the runner, dug into the ground that is there.
  * {@code land tumbleweed [silver]}: one sets off ten blocks upwind of the player. {@code land devil}: a dust devil rises
  * upwind of the player and comes for them.
- * A number after a tree, a grove or a pan gives the same one again (for the film).
+ * A number after a tree or a pan gives the same one again (for the film).
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public class DryLandCommands {
     /** What new land lays, in its order. */
     private enum Step {
-        GROUND, SAUCERS, BOULDERS, OLD_REMAINS, DUST, GRASS
+        GROUND, SAUCERS, BOULDERS, TREES, OLD_REMAINS, DUST, GRASS
     }
 
     @SubscribeEvent
@@ -106,8 +103,6 @@ public class DryLandCommands {
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(leadwood).then(shepherd)
                 .then(Commands.literal("pan").executes(c -> pan(c.getSource(), anySeed(c.getSource())))
                         .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> pan(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
-                .then(Commands.literal("grove").executes(c -> grove(c.getSource(), anySeed(c.getSource())))
-                        .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> grove(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
                 .then(Commands.literal("tumbleweed").executes(c -> tumbleweed(c.getSource(), false))
                         .then(Commands.literal("silver").executes(c -> tumbleweed(c.getSource(), true))))
                 .then(Commands.literal("devil").executes(c -> devil(c.getSource())))));
@@ -154,15 +149,15 @@ public class DryLandCommands {
         RandomSource random = RandomSource.create(seed);
         BlockPos at = ahead(source, 8);
         LeadwoodShape.Form f = form != null ? form : LeadwoodShape.Form.values()[random.nextInt(LeadwoodShape.Form.values().length)];
-        DeadGroves.Planned tree = DeadGroves.one(random, f, at, DeadGroves.here(level, at));
-        if (tree == null) {
+        long tree = LeadwoodShape.seed(f, random.nextLong());
+        BlockPos foot = DeadForestFeature.stand(level, tree, at.getX(), at.getZ());
+        if (foot == null) {
             source.sendFailure(Component.literal("No room for a leadwood there: it wants nearly level, dry ground."));
             return 0;
         }
-        DeadGroves.put(level, tree);
-        dustRound(level, tree.foot(), tree.reach());
+        dustRound(level, foot, LeadwoodShape.reach(f, tree));
         source.sendSuccess(() -> Component.literal("A dead leadwood (" + f.name().toLowerCase(Locale.ROOT) + ", number " + seed + ") at "
-                + tree.foot().toShortString() + "."), true);
+                + foot.toShortString() + "."), true);
         return 1;
     }
 
@@ -170,7 +165,7 @@ public class DryLandCommands {
         ServerLevel level = source.getLevel();
         RandomSource random = RandomSource.create(number);
         BlockPos at = ahead(source, 10);
-        BlockPos foot = GiantTreeStructure.levelFoot(DeadGroves.here(level, at)::free, at.getX(), at.getZ());
+        BlockPos foot = GiantTreeStructure.levelFoot(dryTop(level), at.getX(), at.getZ());
         if (foot == null) {
             source.sendFailure(Component.literal("No room for a shepherd's tree there: it wants level, dry ground."));
             return 0;
@@ -179,8 +174,7 @@ public class DryLandCommands {
         do {
             pick = GiantTreeStructure.pick("shepherd", random);
         } while (dead ? !ShepherdShape.dead(pick.seed()) : form != null && (ShepherdShape.form(pick.seed()) != form || ShepherdShape.dead(pick.seed())));
-        TreePlacer.Placed tree = TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
-        DeadGroves.put(level, new DeadGroves.Planned(pick, foot, tree.box(foot), 0));
+        GiantTreePiece.put(level, pick, foot);
         ShepherdPlacer.ring(level, foot, new net.minecraft.world.level.levelgen.structure.BoundingBox(foot).inflatedBy(ShepherdPlacer.RING_REACH), net.minecraft.world.level.block.Block.UPDATE_ALL);
         String said = "A " + (ShepherdShape.dead(pick.seed()) ? "dead " : "") + "shepherd's tree (" + ShepherdShape.form(pick.seed()).name().toLowerCase(Locale.ROOT) + ", number " + number + ") at " + foot.toShortString() + ".";
         source.sendSuccess(() -> Component.literal(said), true);
@@ -191,16 +185,24 @@ public class DryLandCommands {
     private static int little(CommandSourceStack source, double age, int number) {
         ServerLevel level = source.getLevel();
         BlockPos at = ahead(source, 6);
-        BlockPos foot = GiantTreeStructure.levelFoot(DeadGroves.here(level, at)::free, at.getX(), at.getZ());
+        BlockPos foot = GiantTreeStructure.levelFoot(dryTop(level), at.getX(), at.getZ());
         if (foot == null) {
             source.sendFailure(Component.literal("No room for a shepherd's tree there: it wants level, dry ground."));
             return 0;
         }
         GiantTreeStructure.Pick pick = new GiantTreeStructure.Pick(ShepherdPlacer.KIND, ShepherdShape.growing(number), age, com.antcolonies.savanna.tree.TreeStage.LIVING);
-        DeadGroves.put(level, new DeadGroves.Planned(pick, foot, TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage()).box(foot), 0));
+        GiantTreePiece.put(level, pick, foot);
         source.sendSuccess(() -> Component.literal("A shepherd's tree " + (age < com.antcolonies.savanna.tree.TreeLife.YOUNG ? "seedling" : "growing up, " + Math.round(age * 100) + " of 100,")
                 + " (number " + number + ") at " + foot.toShortString() + "."), true);
         return 1;
+    }
+
+    /** The first free block over the ground of each column, {@link Integer#MIN_VALUE} in water. */
+    private static java.util.function.IntBinaryOperator dryTop(ServerLevel level) {
+        return (x, z) -> {
+            int free = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            return level.getFluidState(new BlockPos(x, free - 1, z)).isEmpty() ? free : Integer.MIN_VALUE;
+        };
     }
 
     /** The dust behind something just put down, if it stands on the flats' ground. */
@@ -217,7 +219,7 @@ public class DryLandCommands {
     private static int pan(CommandSourceStack source, int seed) {
         ServerLevel level = source.getLevel();
         BlockPos at = ahead(source, 16);
-        DriedPan.Plan plan = DriedPan.plan(RandomSource.create(seed), at.getX(), at.getZ(), DeadGroves.here(level, at).ground()::freeY);
+        DriedPan.Plan plan = DriedPan.plan(RandomSource.create(seed), at.getX(), at.getZ(), TreePlacer.ground(level, at)::freeY);
         int laid = 0;
         for (int dx = -1; plan != null && dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
@@ -232,24 +234,6 @@ public class DryLandCommands {
         SavannaMod.LOGGER.info("[dry land] {} Bones: {}", said, plan.bones());
         source.sendSuccess(() -> Component.literal(said), true);
         return laid;
-    }
-
-    /** A grove whole in front of the runner, its old river running across their view. */
-    private static int grove(CommandSourceStack source, int seed) {
-        ServerLevel level = source.getLevel();
-        BlockPos at = ahead(source, 28);
-        double way = Math.toRadians(source.getRotation().y);
-        RandomSource random = RandomSource.create(seed);
-        var trees = DeadGroves.plan(new DeadGroves.Place(new ChunkPos(at), at.getX(), at.getZ(), DeadGroves.FEWEST + random.nextInt(DeadGroves.MOST - DeadGroves.FEWEST + 1), true, random),
-                DeadGroves.OldRiver.of((x, z) -> (z - at.getZ()) * Math.cos(way) - (x - at.getX()) * Math.sin(way)), DeadGroves.here(level, at), List.of());
-        trees.forEach(t -> DeadGroves.put(level, t));
-        trees.forEach(t -> dustRound(level, t.foot(), t.reach()));
-        long lying = trees.stream().filter(t -> t.pick().stage() == TreeStage.FALLEN).count();
-        String said = "Grove number " + seed + ": " + trees.size() + " dead trees, " + lying + " of them down.";
-        SavannaMod.LOGGER.info("[dry land] {} Round {}: {}", said, at.toShortString(), trees.stream()
-                .map(t -> t.pick().kind() + " " + t.pick().stage().id + " " + t.foot().toShortString() + " reach " + t.reach()).toList());
-        source.sendSuccess(() -> Component.literal(said), true);
-        return trees.size();
     }
 
     private static int boulder(CommandSourceStack source, @Nullable BoulderShape.Kind kind) {
@@ -306,8 +290,8 @@ public class DryLandCommands {
     private static int lay(CommandSourceStack source, int chunks, boolean grass, boolean flats, boolean full, Drylands.Corners.Into intoFlats) {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
-        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0;
-        int trees = full ? DeadGroveStructure.byCommand(level, at, 16 * chunks, DeadGroves.OldRiver.of((x, z) -> offRiver(x - at.getX(), z - at.getZ())), intoFlats) : 0;
+        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0;
+        boolean bare = full && !DeadForestFeature.woodNear(level, at, 16 * chunks);
         Drylands.Corners driest = Drylands.Corners.all(1);
         for (Step step : Step.values()) { // each over all the land before the next: dust lies over a chunk's edge from its rock
             for (int cx = (at.getX() >> 4) - chunks; cx <= (at.getX() >> 4) + chunks; cx++) {
@@ -321,7 +305,9 @@ public class DryLandCommands {
                             ground += DryGroundFeature.lay(level, x0, z0, level.getSeed(), driest, into, true);
                         }
                         case SAUCERS -> saucers += full && DriedPan.byCommand(level, cx, cz, intoFlats) > 0 ? 1 : 0;
-                        case OLD_REMAINS -> remains += trees > 0 && BonesFeature.byCommand(level, cx, cz, into) ? 1 : 0;
+                        case TREES -> trees += bare ? DeadForestFeature.byCommand(level, cx, cz,
+                                (x, z) -> Math.abs(offRiver(x - at.getX(), z - at.getZ())) < DeadForest.BED ? 0 : intoFlats.at(x, z)) : 0;
+                        case OLD_REMAINS -> remains += bare && BonesFeature.byCommand(level, cx, cz, into) ? 1 : 0;
                         case BOULDERS -> boulders += flats && into.at(8, 8) > 0 && BoulderFeature.byCommand(level, cx, cz, into.at(8, 8)) ? 1 : 0;
                         case DUST -> dust += flats ? DustDriftFeature.lay(level, x0, z0) : 0;
                         case GRASS -> plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), driest, into, true) : 0;
