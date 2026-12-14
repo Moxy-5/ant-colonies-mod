@@ -141,8 +141,15 @@ public class DryGroundTests {
                 "the red thornveld is no land for burrows and herds");
         var mound = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                 .getOrThrow(com.antcolonies.savanna.worldgen.MoundPlaces.STRUCTURE).biomes();
-        helper.assertTrue(!mound.contains(red) && mound.contains(gold) && mound.contains(bare), "mounds in the red thornveld " + mound.contains(red)
-                + ", the dry savanna " + mound.contains(gold) + ", the flats " + mound.contains(bare));
+        // no mounds in any dryland till Termites 2.0 is finished (the user, 2026-12-14: they break the new lands); the woodlands keep theirs
+        var open = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.OPEN_WOODLAND);
+        var wooded = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(net.minecraft.world.level.biome.Biomes.SAVANNA);
+        helper.assertTrue(!mound.contains(red) && !mound.contains(gold) && !mound.contains(bare) && mound.contains(open) && mound.contains(wooded),
+                "mounds in the red thornveld " + mound.contains(red) + ", the dry savanna " + mound.contains(gold) + ", the flats " + mound.contains(bare)
+                        + ", the open woodland " + mound.contains(open) + ", the woodland " + mound.contains(wooded));
+        for (var land : helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getTagOrEmpty(Drylands.DRYLANDS)) {
+            helper.assertTrue(!mound.contains(land), "mounds in a dryland: " + land.unwrapKey());
+        }
         helper.assertTrue(!dry.contains("antcolonies:patch_lush_grass"), "the dry savanna grows the woodland's lush grass: " + dry);
         for (String land : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:open_woodland",
                 "antcolonies:savanna_floodplain", "antcolonies:savanna_river")) {
