@@ -308,7 +308,7 @@ all of it (a made-up river winds through from west to east). (The groves are gon
 **Checked:** the build and the game tests of `ground`, the groves, the pans and the leadwoods. Film scene `tools/film/flats_fuller_look.film` (now `dead_forest_look.film`) waits for the user's word. The seven older scenes that lay
 the flats use `/antcolonies land flats 8 open` (the ground, boulders and dust alone), as their cameras were cleared against that.
 
-## The dead forest (planned 2026-12-14; step 1 of 3 built the same day, "As built" below)
+## The dead forest (planned 2026-12-14; steps 1 and 2 of 3 built the same day, "As built" below)
 
 **The user's range (2026-12-14): "1-3 is perfect":** 1 to 3 trees in every chunk, with the old giants and the slim poles. What follows is the plan as
 it was written, with Claude's pick of 1 to 6; its sums for bones, grass and cost are for that.
@@ -426,6 +426,50 @@ count). Not measured: frames, which need the running game.
 `dead_forest_look` and `dead_trees_look` wait for the user's word.
 
 **Left for step 2:** the clipped grass, the dust piles and the blowing dust among so many trunks; tumbleweeds and dust devils watched; short broken boughs on the ground.
+
+### As built, step 2: its floor (2026-12-14, `claude/dead-forest-floor`; the user: "Start step 2")
+
+**Grass or dust or neither at a trunk** (`worldgen/DeadForest.dusty`, `grassy`): one slow noise, places about 11 blocks across, says what has gathered round the
+dead wood there: dust where it is low, the last grass where it is high, bare ground in the half between. One number for both, so they never lie on
+the same spot. Rocks and steps keep theirs as before. To know wood from rock, `DustDrifts.Stops` has `WOOD` and `Cover` tells the two apart.
+
+**Broken boughs** (`leadwood_broken_bough`): tapering, forked sticks in the trees' own bark, four shapes, 0 to 2 within 2 to 4.5 blocks of a tree
+(`DeadForestFeature.strew`). Everything walks over them; 1 to 3 sticks, whole with silk touch. Made by `tools/drylands_game.py leadwood`.
+
+**Neon's hollow silver logs** (`silver_hollow_log`, `block/HollowLogBlock`; Neon's card `docs/handoff/deadwood_flats_flora_and_logs.md` on `neon/studio`, the user's yes of
+this morning): five blocks long in three looks, in one chunk in 4 that has five level bare blocks with nothing standing beside them (`OldWoodFeature.LOG_ONE_IN`, my pick).
+Open from end to end: an insect fits through. Put down by hand, each next block goes on with the log behind it. **Unlike Neon's card** they are no
+termite food and no Matabele shelter (nothing of the termites' before Termites 2.0), and the forest's own lying trunks stay beside them.
+
+**A falling tree crushes what lies under it:** bark curls, boughs, stumps and hollow logs counted as ground, so a trunk could come to rest on top of them
+(`TreePlacer.isTreeOwn`; since step 1's bark curls, or longer).
+
+**Counted on the same real land** (`tools/flats_map.py`, which now counts these too; the map `dead_forest_map.png` drawn again):
+
+| | Step 1 | Now |
+|---|---|---|
+| Trees with both grass and dust within 3 blocks | 99% | 23% |
+| with dust only, grass only, neither | 1%, 0%, 0% | 33%, 30%, 14% |
+| Clipped tufts a chunk | 15 | 7.5 |
+| Blocks with dust a chunk | 33 | 16 |
+| Broken boughs, bark curls a chunk | 0, 1.5 | 1.4, 1.5 |
+| Hollow logs | none | one to 35 by 35 blocks |
+
+**The wind among the trees, measured: no rule changed.** On the same ground with and without the forest (45 s, some 20 tumbleweeds): trunks hold them 31 to 42% of the
+time, and they come on at 0.9 to 1.1 blocks a second in place of 1.7; every one got through. A dust devil found a place to rise 200 times out of 200 and
+travelled as far as on open ground. The blowing dust was not measured: by its rule only low wood gives any off, so a standing tree adds next to nothing
+(a hollow log now counts as low wood).
+
+**What it costs:** the same 60 s flight: 63% of the land in view made against 66% before, no stall, 4.0 ms a server tick against 4.2. (One flight of three read 54%, 3.6 ms a tick, no stall,
+on the same code but for two numbers: taken for the PC being busy.)
+
+Drawn from the saved land: `dead_forest_floor.png`, `dead_forest_floor_eye.png`, `dead_forest_floor_eye_2.png`.
+
+**Checked:** the build; the game tests of `ground`, `trees` and `worldgen` (one known flake, BUGS 547), `ground` and `trees` again with the mopane groves merged in. New:
+`theWindGetsThroughTheDeadForest`; the whole logs in `bonesLieByTheLastShade`; a tree falling over four hollow logs. Films `dead_forest_look` and `dust_drifts_look`
+(its trunk moved to where dust lies) wait for the user's word.
+
+**Offered, not taken:** the rest of Neon's pack for the flats: the starfish flower, the salt plants and the balloon milkweed, the desert rose, the salt lick, the mud plates.
 
 ## For the code (where each part goes)
 
