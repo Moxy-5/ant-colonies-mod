@@ -214,6 +214,41 @@ nine of the hanging mistletoe's block states had no model; its parts would have 
 counted and drawn: 23 groves (`references/red_thornveld/mopane_groves_real_land.png`). **Not checked:** the running game's own light, the frame rate; the
 film `tools/film/mopane_groves_look.film` waits for the user's word.
 
+## Step 3, as built (2026-12-14, `claude/red-thornveld-bushes`; the user: "start step 3")
+
+**The bushes** are Neon's approved ones, made again from the page's own code (`node tools/thorn_bushes.js game`; `check` holds the files to
+the page), as the files in the pack were another shape. Black thorn: the low fan, the crooked fork, the half-dead one, in leaf, in cream
+flower or burned; sickle bush: the airy vase in leaf, with pink and yellow lanterns, with curled pods, or burned. Each also has a young
+form and a sprout, and grows from a seed. They are rows in the woodland's plant table (`block/plant/WoodlandPlant`), so they flower, burn,
+sprout again, feed bees and hide hares by the rules the other bushes keep. Picture beside the page: `references/red_thornveld/bushes_in_game_files.png`.
+
+**The flame lily** stands, leans off a wall or climbs the living bush beside it (`block/lily/LilyRoom.climbing`), bending into its crown. It
+grows from a tuber. Its 22 block states with no model are filled in (`node tools/flame_lily.js game`). It is in flower about 4 days in 11
+and does not die back until there are seasons.
+
+**The thickets** (`worldgen/ThornThickets` the rule, `ThornThicketFeature` puts them): 2 to 5 bushes with touching crowns, seven in ten of the
+thickets beside a trail, often a sickle bush at the fringe. Thick stretches and open glades, as one slow noise says. **Two thickets are never nearer than
+four clear blocks**, none stands on a trail or in a dust hollow, and none within 5 blocks of a tree's foot, so the groves stay open underneath.
+By the rule 2.1 bushes a chunk; on real land 1.4, as steps, trees, raisin bushes and water take some (Neon's panorama has about 1.5).
+
+**Walking into a black thorn** holds you to under half your pace (0.45 of it) and hurts nobody; a sickle bush lets you through a little slower, as
+the woodland's bushes do. Animals plan their way round both. Crickets hide in the black thorn by day, not in the sickle bush (its leaves
+are too thin to hide one). Bees visit all three, the hawk moth drinks at the black thorn and the flame lily at night.
+
+**My picks:** the lily climbs any living bush, not only a thorn; the hold of 0.45; no crickets in the sickle bush; the stretches and glades;
+cream flowers on about a third of the black thorns until seasons come.
+
+**Put right on the way:** a bush laid in tall grass could leave half a grass plant hanging in the air (the raisin bushes' too).
+
+**Commands:** `/antcolonies land thornveld 8` lays the thickets too; `/antcolonies land thicket [number]` puts one in front of you;
+`/antcolonies bush black_thorn|sickle_bush|flame_lily <stage> [form] [facing]`.
+
+**Checked:** the full build; game tests `land`, `bees`, `ground` (the nine that failed: one the test's own list of plants, mended; the others are on
+the list already); real new land (seed 1, 256 by 256 blocks round -1600, 1216) counted and drawn: 362 bushes, 38 flame lilies, no grass
+left hanging, and **an animal two blocks wide reaches every free spot** (`references/red_thornveld/thorns_real_land.png`); 1.1 to 1.3 ms a
+chunk. **Not checked:** the running game's own light and the frame rate; the film `tools/film/thorn_thickets_look.film` waits for the user's
+word. "Feels closed in" is for the user's eye: the land is as open as Neon's picture, and one number (`ThornThickets.CELL`) packs it tighter.
+
 ## For the code (where each part goes)
 
 - `SavannaRegion.addLands`: the dry savanna's slice cut once more, by temperature 0.30 and humidity -0.24; the 11 tags and
@@ -236,7 +271,7 @@ film `tools/film/mopane_groves_look.film` waits for the user's word.
 ## Unsure, said plainly
 
 - The map was read every 32 blocks and no Large Biomes world was looked at.
-- What the thickets cost to draw and to walk round: counted in step 3, before they go into new land.
+- The thickets' cost is counted, not filmed: about 450 faces a chunk, less than the plain's grass ("Step 3, as built").
 - The cicadas and the nightjar: whether sounds made from the page's numbers hold up in the game is for your ear in step 5.
 - Open caves (BUGS 660) will show in the red earth as on the gold plains till that bug has its own fix.
 

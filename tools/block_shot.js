@@ -233,6 +233,7 @@ function draw(scene, w, h) {
     const s = t.map(v => [W / 2 + v[0] * zoom / v[2], H / 2 - v[1] * zoom / v[2], 1 / v[2], v[3] / v[2], v[4] / v[2]]);
     const area = (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[2][0] - s[0][0]) * (s[1][1] - s[0][1]);
     if (Math.abs(area) < 1e-9) return;
+    const tall = pic.h % pic.w ? pic.h : pic.w;     // (a moving picture's first frame; a sheet that is no square whole)
     const x0 = Math.max(0, Math.floor(Math.min(...s.map(v => v[0])))), x1 = Math.min(W - 1, Math.ceil(Math.max(...s.map(v => v[0]))));
     const y0 = Math.max(0, Math.floor(Math.min(...s.map(v => v[1])))), y1 = Math.min(H - 1, Math.ceil(Math.max(...s.map(v => v[1]))));
     for (let y = y0; y <= y1; y++) {
@@ -243,7 +244,7 @@ function draw(scene, w, h) {
         const inv = a * s[0][2] + b * s[1][2] + c * s[2][2], depth = 1 / inv, i = y * W + x;
         if (depth >= far[i]) continue;
         const u = (a * s[0][3] + b * s[1][3] + c * s[2][3]) * depth / 16, v = (a * s[0][4] + b * s[1][4] + c * s[2][4]) * depth / 16;
-        const tx = Math.min(pic.w - 1, Math.max(0, Math.floor(u * pic.w))), ty = Math.min(pic.w - 1, Math.max(0, Math.floor(v * pic.w))), k = (ty * pic.w + tx) * 4;
+        const tx = Math.min(pic.w - 1, Math.max(0, Math.floor(u * pic.w))), ty = Math.min(tall - 1, Math.max(0, Math.floor(v * tall))), k = (ty * pic.w + tx) * 4;
         if (see) {
           const al = pic.px[k + 3] / 255 * see[3];
           for (let m = 0; m < 3; m++) col[i * 3 + m] += (pic.px[k + m] * see[m] - col[i * 3 + m]) * al;
