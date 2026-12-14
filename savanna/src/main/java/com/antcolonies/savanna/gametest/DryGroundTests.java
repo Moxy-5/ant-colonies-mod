@@ -937,7 +937,7 @@ public class DryGroundTests {
         String report = some[0] + " finds by a boulder " + java.util.Arrays.toString(finds[0]) + ", " + some[1] + " in the open " + java.util.Arrays.toString(finds[1]) + " (whole, buried, skull, loose); "
                 + stumps + " stumps, " + curls + " bark curls, of " + rolls + " chunks each";
         SavannaMod.LOGGER.info("[dry ground] {}", report);
-        helper.assertTrue(some[0] > rolls * 0.12 && some[0] < rolls * 0.21 && some[1] > rolls * 0.035 && some[1] < rolls * 0.08, "too many bones or too few: " + report);
+        helper.assertTrue(some[0] > rolls * 0.055 && some[0] < rolls * 0.11 && some[1] > rolls * 0.035 && some[1] < rolls * 0.08, "too many bones or too few: " + report);
         helper.assertTrue(finds[0][0] > 0.08 * some[0] && finds[0][0] + finds[0][1] + finds[0][2] > 0.45 * some[0] && finds[1][3] > 0.4 * some[1], "not the kinds asked for: " + report);
         helper.assertTrue(stumps > 0.07 * rolls && curls > 0.2 * rolls, "too little old wood: " + report);
         helper.succeed();

@@ -40,7 +40,7 @@ public class BonesFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** One chunk in this many holds something, where a boulder or a dead tree stands in it and where none does (my picks). */
-    static final int SHADED_ONE_IN = 6, OPEN_ONE_IN = 18;
+    static final int SHADED_ONE_IN = 13, OPEN_ONE_IN = 18;
     /** Of twenty finds by a rock or a tree, and out in the open, how many are of each kind ({@link Find}'s order). */
     static final int[] SHADED = {3, 4, 5, 8}, OPEN = {1, 2, 5, 12};
     /** So near a rock or dead wood counts as by it, in blocks. */

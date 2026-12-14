@@ -237,6 +237,7 @@ ahurtottercutstheduetcleanly 0.10
 akingbaboonspidergetsbyarootsteponablock 0.14
 akingbaboonspidergoesupanddownablockonitsmoves 0.63
 alarvathatisnotfedfortwodaysstarves 0.02
+aleadwoodcutthroughfallsandaboughcomesdownalone 0.04
 aleadwoodstandsasitisforgoodandisnofood 0.00
 aleapcannotsteerintheairandmisses 0.43
 aleapcarriesitselfontoitsspotandbites 0.01
@@ -440,6 +441,7 @@ asharkneverfollowsintoshallowwater 0.02
 asharkshakesacatfishapartandleavesremains 0.00
 asharkspyhopsataplayeronthebank 0.02
 asharkwarnsoffacrocodile 0.00
+ashepherdstreecutthroughfallsandaboughcomesdownalone 0.15
 ashepherdstreegrowsupfromitsseedling 0.01
 ashepherdstreestaysgreenforgoodandgivesshade 0.00
 ashepherdstreewearsthegroundunderitbare 0.00
@@ -611,6 +613,7 @@ everyanimalwithalifegrowsupandrestsafterbreeding 0.12
 everyplantgoesrounditsstages 0.00
 everyplantstandsineveryformandbreakswhole 0.00
 everyriveranimalkeepsitslifethroughasaveandload 0.00
+everysizefallsandleaveswhatitsboughscross 0.09
 everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.16
 everyyoungoutofitsburrowfitssomepython 0.00
 fawnskeeptotheirmothersintheircoats 1.00
@@ -864,6 +867,7 @@ theforeststandswhole 0.00
 thefoundingbatchgrowsintoworkerswhoopentheentrance 3.30
 thegalleriesgrowtipbytipwiththecolony 4.07
 thegoldfadesintothedeadwoodflatsbytheonerule 0.00
+thegoldfadesintotheredthornveldbytheonerule 0.00
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.17
 thehomefindertakesalimbinacrownawayfromhives 0.00
 thehornedmelongrowsispickedbacktovineandsliced 0.00
