@@ -3,6 +3,9 @@ package com.antcolonies.savanna.weather;
 import java.util.List;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.bush.PlantGuardBlock;
+import com.antcolonies.savanna.block.plant.WoodlandBushBlock;
+import com.antcolonies.savanna.block.plant.WoodlandPlant;
 import com.antcolonies.savanna.block.stone.BoulderBlock;
 import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.worldgen.DrylandsWind;
@@ -72,6 +75,14 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
     /** One that nobody sent falls to pieces after this long, and one alight has burnt out after that (ticks). */
     static final int OLDEST = 3600;
     public static final int BURNS = 80;
+    /** How long the thorns that let it go leave it be (ticks): long enough to be blown out of that bush, not past the next thicket. */
+    private static final int FREE_OF_THORNS = 40;
+
+    /** Its colour, by the land it is of: the flats' gold and, luckier, silver; the red thornveld's copper, which finds what a gold one does. */
+    public enum Colour {
+        GOLD, SILVER, COPPER
+    }
+
     /** Finds worth a chime. */
     public static final TagKey<Item> RARE_FINDS = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "tumbleweed_rare_finds"));
     public static final ResourceKey<LootTable> GOLD_FINDS = finds("gameplay/tumbleweed"), SILVER_FINDS = finds("gameplay/tumbleweed_silver");
@@ -86,14 +97,15 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
     };
 
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(TumbleweedEntity.class, EntityDataSerializers.BYTE);
-    private static final EntityDataAccessor<Boolean> DATA_SILVER = SynchedEntityData.defineId(TumbleweedEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> DATA_COLOUR = SynchedEntityData.defineId(TumbleweedEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> DATA_SIZE = SynchedEntityData.defineId(TumbleweedEntity.class, EntityDataSerializers.FLOAT);
     private static final byte BREAK_EVENT = 60, LAND_EVENT = 61, SPRING_EVENT = 62;
     private static final double DT = 0.05, FALLS = 12.5;
 
     // the server's own: blocks a second, as on the page
     private double vx, vy, vz;
-    private int stateTicks, hopping, shoved, burning, hold, sinceHeld = 1000, heldInAll, side = 1;
+    private int stateTicks, hopping, shoved, burning, hold, sinceHeld = 1000, heldInAll, side = 1, sinceThorns = 1000;
+    private boolean inThorns;
     private Direction held = Direction.WEST;
     private double[] ownWind;
 
@@ -108,14 +120,14 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_STATE, ROLLING);
-        builder.define(DATA_SILVER, false);
+        builder.define(DATA_COLOUR, (byte) 0);
         builder.define(DATA_SIZE, 1.0F);
     }
 
-    /** For {@code /summon antcolonies:tumbleweed ~ ~ ~ {silver:1b}} and a film's {@code {opening:1b}}; none is ever saved. */
+    /** For {@code /summon antcolonies:tumbleweed ~ ~ ~ {silver:1b}} (or copper) and a film's {@code {opening:1b}}; none is ever saved. */
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        look(tag.getBoolean("silver"));
+        look(tag.getBoolean("silver") ? Colour.SILVER : tag.getBoolean("copper") ? Colour.COPPER : Colour.GOLD);
         if (tag.getBoolean("opening")) {
             state(OPENING);
         }
@@ -123,17 +135,18 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putBoolean("silver", silver());
+        tag.putBoolean("silver", colour() == Colour.SILVER);
+        tag.putBoolean("copper", colour() == Colour.COPPER);
     }
 
     /** Its colour, and a size of its own. */
-    public void look(boolean silver) {
-        entityData.set(DATA_SILVER, silver);
+    public void look(Colour colour) {
+        entityData.set(DATA_COLOUR, (byte) colour.ordinal());
         entityData.set(DATA_SIZE, 0.94F + random.nextFloat() * 0.18F);
     }
 
-    public boolean silver() {
-        return entityData.get(DATA_SILVER);
+    public Colour colour() {
+        return Colour.values()[entityData.get(DATA_COLOUR)];
     }
 
     public float size() {
@@ -168,7 +181,7 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
             if (Math.hypot(x, z) < 0.15) {
                 return;
             }
-            sinceHeld = 0;
+            sinceHeld = sinceThorns = 0;
             state(ROLLING);
         }
         vx += x;
@@ -210,6 +223,10 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
         double wet = level().getRainLevel(1), deep = getFluidHeight(FluidTags.WATER);
         double most = (0.25 + 3.4 * gust) * (1 - 0.8 * wet) * (deep > 0 ? 0.4 : 1);
         sinceHeld++;
+        if (++sinceThorns > FREE_OF_THORNS && thornsAt(position())) {
+            caught(Direction.getNearest(vx, 0, vz));
+            return;
+        }
         if (shoved > 0) {
             shoved--;
         } else {
@@ -276,8 +293,29 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
         side = again ? side : random.nextBoolean() ? 1 : -1;
         held = way;
         vx = vz = 0;
+        inThorns = false;
         state(HELD);
         playSound(SoundEvents.GRASS_STEP, 0.3F, 0.6F + random.nextFloat() * 0.2F);
+    }
+
+    /** Whether a thorn bush's crown is there: a black thorn's or a sickle bush's, grown. Its thorns stop no animal (they slow it), but hook a tumbleweed. */
+    private boolean thornsAt(Vec3 at) {
+        BlockPos pos = BlockPos.containing(at.x, at.y + 0.3, at.z);
+        BlockState there = level().getBlockState(pos);
+        if (there.getBlock() instanceof PlantGuardBlock) {
+            there = PlantGuardBlock.plant(level(), PlantGuardBlock.root(pos, there));
+        }
+        return there != null && there.getBlock() instanceof WoodlandBushBlock bush && (bush.plant() == WoodlandPlant.BLACK_THORN || bush.plant() == WoodlandPlant.SICKLE_BUSH);
+    }
+
+    /** Hooked by a thorn bush it was blown into, half in its crown: there it shudders, for 10 to 30 seconds and then till a strong gust tears it loose. */
+    private void caught(Direction way) {
+        hold = 200 + random.nextInt(400);
+        held = way;
+        vx = vz = 0;
+        inThorns = true;
+        state(HELD);
+        playSound(SoundEvents.AZALEA_LEAVES_HIT, 0.5F, 0.6F + random.nextFloat() * 0.2F);
     }
 
     /** Ground no more than a block higher, with room on it. */
@@ -293,13 +331,28 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
         return level().noCollision(this, getBoundingBox().move(0, 1.02, 0)) && level().noCollision(this, getBoundingBox().move(way.getStepX() * 0.2, 1.02, way.getStepZ() * 0.2));
     }
 
-    /** It trembles where it is held, till a gust lifts it round the side, the wind turns, or what held it is gone. */
+    /** It trembles where it is held, till a gust lifts it round the side (out of thorns: over them), the wind turns, or what held it is gone. */
     private void held(double wx, double wz, double gust) {
         heldInAll++;
         vy -= FALLS * DT;
         go();
         if (verticalCollisionBelow) {
             vy = 0;
+        }
+        if (inThorns) {
+            boolean gone = stateTicks % 5 == 0 && !thornsAt(position());
+            if (gone || stateTicks > hold && gust > 0.62) {
+                if (!gone) { // (up and over, the way the wind goes)
+                    spring(5.2);
+                    vx = wx * 3.4;
+                    vz = wz * 3.4;
+                    shoved = 14;
+                    playSound(SoundEvents.AZALEA_LEAVES_HIT, 0.5F, 0.9F + random.nextFloat() * 0.2F);
+                }
+                sinceHeld = sinceThorns = 0;
+                state(ROLLING);
+            }
+            return;
         }
         boolean turned = held.getStepX() * wx + held.getStepZ() * wz < 0.2;
         if (turned || stateTicks % 5 == 0 && level().noCollision(this, getBoundingBox().move(held.getStepX() * 0.12, 0.01, held.getStepZ() * 0.12))) {
@@ -379,7 +432,7 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
     private List<ItemStack> finds(ServerLevel level) {
         LootParams with = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, position()).withParameter(LootContextParams.THIS_ENTITY, this)
                 .create(LootContextParamSets.GIFT);
-        return level.getServer().reloadableRegistries().getLootTable(silver() ? SILVER_FINDS : GOLD_FINDS).getRandomItems(with);
+        return level.getServer().reloadableRegistries().getLootTable(colour() == Colour.SILVER ? SILVER_FINDS : GOLD_FINDS).getRandomItems(with);
     }
 
     private void toss(ItemStack what) {

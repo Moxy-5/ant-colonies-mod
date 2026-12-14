@@ -30,6 +30,7 @@ import com.antcolonies.savanna.worldgen.MopaneGroves;
 import com.antcolonies.savanna.worldgen.RaisinBushFeature;
 import com.antcolonies.savanna.worldgen.ThornThicketFeature;
 import com.antcolonies.savanna.worldgen.ThornThickets;
+import com.antcolonies.savanna.weather.TumbleweedEntity;
 import com.antcolonies.savanna.worldgen.ThornveldFindsFeature;
 import com.antcolonies.savanna.worldgen.ThornveldTrees;
 import com.antcolonies.savanna.worldgen.TreePlacer;
@@ -75,7 +76,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code land find <melon|claw|truffle>}: a ripe one of the thornveld's small finds three blocks in front of the runner; {@code land giant
  * [camel_thorn|baobab] [number]}: one of its lone giants.
  * {@code land pan}: one of the flats' dried pans in front of the runner, dug into the ground that is there.
- * {@code land tumbleweed [silver]}: one sets off ten blocks upwind of the player. {@code land devil}: a dust devil rises
+ * {@code land tumbleweed [silver|copper]}: one sets off ten blocks upwind of the player. {@code land devil}: a dust devil rises
  * upwind of the player and comes for them.
  * A number after a tree or a pan gives the same one again (for the film).
  */
@@ -136,8 +137,9 @@ public class DryLandCommands {
                 .then(Commands.literal("thicket").executes(c -> thicket(c.getSource(), anySeed(c.getSource())))
                         .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> thicket(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
                 .then(find()).then(giant())
-                .then(Commands.literal("tumbleweed").executes(c -> tumbleweed(c.getSource(), false))
-                        .then(Commands.literal("silver").executes(c -> tumbleweed(c.getSource(), true))))
+                .then(Commands.literal("tumbleweed").executes(c -> tumbleweed(c.getSource(), TumbleweedEntity.Colour.GOLD))
+                        .then(Commands.literal("silver").executes(c -> tumbleweed(c.getSource(), TumbleweedEntity.Colour.SILVER)))
+                        .then(Commands.literal("copper").executes(c -> tumbleweed(c.getSource(), TumbleweedEntity.Colour.COPPER))))
                 .then(Commands.literal("devil").executes(c -> devil(c.getSource())))));
     }
 
@@ -203,8 +205,8 @@ public class DryLandCommands {
     private static final int DEVIL_FROM = 14;
 
     /** A tumbleweed sets off ten blocks upwind of the player, on any ground. */
-    private static int tumbleweed(CommandSourceStack source, boolean silver) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        if (com.antcolonies.savanna.weather.DrylandsWeather.sendNow(source.getLevel(), source.getPlayerOrException(), silver) == null) {
+    private static int tumbleweed(CommandSourceStack source, TumbleweedEntity.Colour colour) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        if (com.antcolonies.savanna.weather.DrylandsWeather.sendNow(source.getLevel(), source.getPlayerOrException(), colour) == null) {
             source.sendFailure(Component.literal("No room for a tumbleweed ten blocks upwind (east) of you."));
             return 0;
         }

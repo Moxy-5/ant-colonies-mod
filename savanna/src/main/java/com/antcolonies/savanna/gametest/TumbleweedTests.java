@@ -61,10 +61,14 @@ public class TumbleweedTests {
     }
 
     static TumbleweedEntity weed(GameTestHelper helper, double x, double z, boolean silver, double gust) {
+        return weed(helper, x, z, silver ? TumbleweedEntity.Colour.SILVER : TumbleweedEntity.Colour.GOLD, gust);
+    }
+
+    static TumbleweedEntity weed(GameTestHelper helper, double x, double z, TumbleweedEntity.Colour colour, double gust) {
         TumbleweedEntity weed = SavannaEntities.TUMBLEWEED.get().create(helper.getLevel());
         Vec3 at = helper.absoluteVec(new Vec3(x, FEET, z));
         weed.moveTo(at.x, at.y, at.z, 0, 0);
-        weed.look(silver);
+        weed.look(colour);
         weed.blow(1, 0, gust);
         helper.assertTrue(helper.getLevel().addFreshEntity(weed), "no tumbleweed came");
         return weed;

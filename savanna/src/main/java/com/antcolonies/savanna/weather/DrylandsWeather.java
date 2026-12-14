@@ -26,13 +26,16 @@ import net.minecraft.world.phys.Vec3;
  * 2026-12-13: "common as like a main staple"): all the bare ground ({@link GroundBlocks#onFlats}) within {@link #FIELD} blocks of a player is kept
  * stocked with them, one to about every {@link #APART} blocks, day and night, wherever the player goes and however fast. They come up behind a
  * player's back or too far off to be noticed, and are gone once nobody is near or looking. (Until then each set off far upwind and rolled down one
- * lane to where the player had been half a minute before: whoever walked or flew met none.) And on a clear day, from {@link #DEVILS_FROM} to {@link #DEVILS_TO}, two or three dust devils ({@link DustDevilEntity}) rise on the open pan in a player's
+ * lane to where the player had been half a minute before: whoever walked or flew met none.) The red thornveld's dusty ground has its copper ones the same way, fewer
+ * ({@link #COPPER_APART}). And on a clear day, from {@link #DEVILS_FROM} to {@link #DEVILS_TO}, two or three dust devils ({@link DustDevilEntity}) rise on the open pan in a player's
  * sight, never more than two at once, so far upwind and aside that most go past a few blocks off.
  * Spectators count too (the user looks round that way). Nothing here is saved with the world.
  */
 public final class DrylandsWeather {
     /** How far round a player the tumbleweeds are kept, and how near another a new one never comes up (blocks): the one number for how common they are. */
     public static final double FIELD = 72, APART = 16;
+    /** The same for the copper ones of the red thornveld's trails and dust hollows: rarer, a sight among its thorns, where most hang caught (my pick). */
+    public static final double COPPER_APART = 32;
     /** One this far from everybody is gone: a player's game knows of none further off. */
     static final double GONE = 96;
     /** None comes up this near a player, nor before his eyes nearer than {@link #UNSEEN}: from there one is about 12 dots high on a screen. */
@@ -181,14 +184,16 @@ public final class DrylandsWeather {
             }
             BlockPos at = top(level, x, z);
             BlockState ground = at == null ? null : level.getBlockState(at.below());
-            if (ground == null || !GroundBlocks.onFlats(ground) && !GroundBlocks.driedPan(ground)) {
+            boolean red = ground != null && GroundBlocks.redDusty(ground);
+            if (ground == null || !red && !GroundBlocks.onFlats(ground) && !GroundBlocks.driedPan(ground)
+                    || red && sent.stream().anyMatch(w -> Mth.square(w.getX() - x) + Mth.square(w.getZ() - z) < COPPER_APART * COPPER_APART)) {
                 continue;
             }
             Vec3 there = Vec3.atCenterOf(at);
             if (player.distanceToSqr(there) > FIELD * FIELD || players.stream().anyMatch(p -> notices(p, there)) || TestIsolation.inDifferentTests(player.blockPosition(), at)) {
                 continue;
             }
-            TumbleweedEntity weed = put(level, at, random.nextInt(SILVER_ONE_IN) == 0);
+            TumbleweedEntity weed = put(level, at, red ? TumbleweedEntity.Colour.COPPER : random.nextInt(SILVER_ONE_IN) == 0 ? TumbleweedEntity.Colour.SILVER : TumbleweedEntity.Colour.GOLD);
             if (weed != null) {
                 sent.add(weed);
             }
@@ -203,20 +208,20 @@ public final class DrylandsWeather {
 
     /** One just upwind of a player, on whatever the ground is there (the command, to look at one at once). */
     @Nullable
-    public static TumbleweedEntity sendNow(ServerLevel level, ServerPlayer player, boolean silver) {
+    public static TumbleweedEntity sendNow(ServerLevel level, ServerPlayer player, TumbleweedEntity.Colour colour) {
         double wx = DrylandsWind.x(level.getGameTime()), wz = DrylandsWind.z(level.getGameTime());
         BlockPos at = top(level, player.getX() - wx * 10, player.getZ() - wz * 10);
-        return at == null ? null : put(level, at, silver);
+        return at == null ? null : put(level, at, colour);
     }
 
     @Nullable
-    private static TumbleweedEntity put(ServerLevel level, BlockPos at, boolean silver) {
+    private static TumbleweedEntity put(ServerLevel level, BlockPos at, TumbleweedEntity.Colour colour) {
         TumbleweedEntity weed = SavannaEntities.TUMBLEWEED.get().create(level);
         if (weed == null) {
             return null;
         }
         weed.moveTo(at.getX() + 0.5, at.getY() + 0.05, at.getZ() + 0.5, 0, 0);
-        weed.look(silver);
+        weed.look(colour);
         return level.noCollision(weed) && level.addFreshEntity(weed) ? weed : null;
     }
 

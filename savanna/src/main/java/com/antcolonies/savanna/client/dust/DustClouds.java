@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
+import java.util.stream.IntStream;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -45,7 +46,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * The drylands' dust in the game: {@link BlowingDust} moved on each tick round this player and drawn each frame, all of it in one batch, far to near
  * and without writing how far off it is (Minecraft's own particles do, and cut square holes in each other; nor does it show them past 32 blocks). Made on each
  * player's computer; every one of them has the same wind ({@link DrylandsWind}). The dust devils near ({@link DustDevils}) are drawn in it too: the funnel of each with what lies behind it
- * already there, then its dust over it, as on Neon's page.
+ * already there, then its dust over it, as on Neon's page. So are the sun specks and the steam of the red thornveld ({@link ThornveldAir}).
  *
  * <p>Minecraft's Particles setting has its say: Decreased is half the dust, Minimal none. None in the rain either. {@code -PdustCost}
  * prints what it costs in the log.
@@ -78,6 +79,7 @@ public final class DustClouds {
             GROUND.clear();
             WALKED.clear();
             DustDevils.clear();
+            ThornveldAir.clear();
         }
         if (level == null || mc.isPaused() || !level.tickRateManager().runsNormally()) {
             return;
@@ -94,8 +96,12 @@ public final class DustClouds {
             feet(level, eye, wx, wz, gust);
         }
         DustDevils.tick(level, GROUND, DUST.bits, eye, wanted);
+        long then = COST ? System.nanoTime() : 0;
+        ThornveldAir.tick(level, DUST.bits, eye, wx, wz, gust, wanted);
         if (COST) {
-            tickNanos += System.nanoTime() - start;
+            tickNanos += then - start;
+            airNanos += System.nanoTime() - then;
+            costLeaves += ThornveldAir.leaves();
             ticks++;
         }
     }
@@ -136,10 +142,10 @@ public final class DustClouds {
         double x = weed.getX(), y = weed.getY(), z = weed.getZ();
         switch (what) {
             case TumbleweedEntity.CRACKLES -> DUST.puffs(GROUND, x, y + 0.38, z, 14, 1.5);
-            case TumbleweedEntity.POPS -> DUST.straw(GROUND, x, y + 0.34, z, 18, weed.silver());
+            case TumbleweedEntity.POPS -> DUST.straw(GROUND, x, y + 0.34, z, 18, weed.colour());
             case TumbleweedEntity.BREAKS -> {
                 DUST.puffs(GROUND, x, y + 0.3, z, 8, 1.2);
-                DUST.straw(GROUND, x, y + 0.4, z, 16, weed.silver());
+                DUST.straw(GROUND, x, y + 0.4, z, 16, weed.colour());
             }
             default -> DUST.puffs(GROUND, x, y + 0.08, z, 3, 0.6);
         }
@@ -274,22 +280,22 @@ public final class DustClouds {
         }
     }
 
-    private static final ResourceLocation[] NAMES = Arrays.stream(DustBits.PICTURES)
-            .map(name -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "drylands_dust_" + name)).toArray(ResourceLocation[]::new);
+    private static final ResourceLocation[] NAMES = IntStream.range(0, DustBits.PICTURES.length)
+            .mapToObj(i -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, DustBits.file(i))).toArray(ResourceLocation[]::new);
 
     // ---------------------------------------------------------------- what it costs
 
     private static final boolean COST = Boolean.getBoolean("antcolonies.dustCost");
-    private static long frameNanos, tickNanos, costFrames, ticks, costBits, costSeen, costStreamers;
+    private static long frameNanos, tickNanos, costFrames, ticks, costBits, costSeen, costStreamers, airNanos, costLeaves;
 
     /** Every 600 frames with {@code -PdustCost}. */
     private static void costLine() {
         if (++costFrames < 600) {
             return;
         }
-        SavannaMod.LOGGER.info("[blowing dust] {} bits ({} on the screen) and {} streamers on average; {} ms a frame drawing them, {} ms a tick moving them",
+        SavannaMod.LOGGER.info("[blowing dust] {} bits ({} on the screen) and {} streamers on average; {} ms a frame drawing them, {} ms a tick moving them; the thornveld's air and sounds {} ms a tick, {} leaves falling",
                 costBits / costFrames, costSeen / costFrames, costStreamers / costFrames, String.format("%.3f", frameNanos / 1.0E6 / costFrames),
-                String.format("%.3f", tickNanos / 1.0E6 / Math.max(1, ticks)));
-        frameNanos = tickNanos = costFrames = ticks = costBits = costSeen = costStreamers = 0;
+                String.format("%.3f", tickNanos / 1.0E6 / Math.max(1, ticks)), String.format("%.3f", airNanos / 1.0E6 / Math.max(1, ticks)), costLeaves / Math.max(1, ticks));
+        frameNanos = tickNanos = costFrames = ticks = costBits = costSeen = costStreamers = airNanos = costLeaves = 0;
     }
 }

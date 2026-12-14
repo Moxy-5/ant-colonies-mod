@@ -150,6 +150,48 @@ class BlowingDustTest {
         assertEquals(0, dust.bits.count(), "the rain has begun and dust still blows");
     }
 
+    /**
+     * The red thornveld's dust: gets up only from its dusty ground, in its own colours, as thick near the eye as the flats' and gone by 28 blocks; it blows on over the
+     * bare red earth beside it, where over grass it dies out.
+     */
+    @Test
+    void theThornveldsDustIsRedAndGoneByTwentyEightBlocks() {
+        DustGround red = ground((x, z, c) -> {
+            c.top = 64;
+            c.dusty = c.red = c.open = true;
+        });
+        java.util.Set<Integer> colours = java.util.Set.of(BlowingDust.RED, BlowingDust.RED_HIGH, BlowingDust.RED_DARK);
+        BlowingDust dust = blown(red, GUST, 1, 6);
+        assertTrue(dust.bits.count() > 300, "only " + dust.bits.count() + " bits");
+        for (int t = 0; t < 200; t++) {
+            blow(dust, red, GUST, 1, 0.05);
+            for (int i = 0; i < dust.bits.count(); i++) {
+                assertTrue(colours.contains(dust.bits.colour[i]), "a bit of another colour: " + Integer.toHexString(dust.bits.colour[i]));
+                double far = Math.hypot(dust.bits.x[i] - 0.5, dust.bits.z[i] - 0.5);
+                assertTrue(far < BlowingDust.RED_FAR + 0.5, "red dust " + far + " blocks off");
+            }
+        }
+        double near = thick(dust, red, GUST, 0, 10, 0, DustBits.STREAM + 1), flats = thick(blown(ground(FLAT), GUST, 1, 6), ground(FLAT), GUST, 0, 10, 0, DustBits.STREAM + 1);
+        assertEquals(flats, near, flats * 0.2, "as thick near the eye as on the flats");
+        double[] beyond = new double[2];
+        for (int open = 0; open < 2; open++) { // dust west of x = 2 comes only from the dusty strip east of it
+            boolean bare = open == 1;
+            DustGround strip = ground((x, z, c) -> {
+                c.top = 64;
+                c.dusty = c.red = x >= 2 && x < 8;
+                c.open = c.dusty || bare;
+            });
+            BlowingDust blowing = blown(strip, GUST, 1, 6);
+            for (int t = 0; t < 300; t++) {
+                blow(blowing, strip, GUST, 1, 0.05);
+                for (int i = 0; i < blowing.bits.count(); i++) {
+                    beyond[open] += blowing.bits.x[i] < -2 ? 1 : 0;
+                }
+            }
+        }
+        assertTrue(beyond[1] > 1.4 * beyond[0] && beyond[0] > 0, "over bare red earth " + beyond[1] + ", over grass " + beyond[0]);
+    }
+
     @Test
     void aFootRaisesAPuffOnlyOnBareGround() {
         BlowingDust dust = new BlowingDust(new Random(1));

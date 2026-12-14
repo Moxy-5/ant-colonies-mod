@@ -17,13 +17,13 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * Draws a tumbleweed (Neon's model, gold or silver), turned about its middle as far as it has rolled and squashed a little as it lands.
+ * Draws a tumbleweed (Neon's model: gold, silver or copper), turned about its middle as far as it has rolled and squashed a little as it lands.
  * GeckoLib's own box drawing, not the mod's {@code BoneMeshRenderer}: its boxes are lace, and what is inside one shows through it.
  */
 @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public class TumbleweedRenderer extends GeoEntityRenderer<TumbleweedEntity> {
     private static final ResourceLocation GEO = at("geo/entity/tumbleweed.geo.json"), CLIPS = at("animations/entity/tumbleweed.animation.json"),
-            GOLD = at("textures/entity/tumbleweed.png"), SILVER = at("textures/entity/tumbleweed_silver.png");
+            GOLD = at("textures/entity/tumbleweed.png"), SILVER = at("textures/entity/tumbleweed_silver.png"), COPPER = at("textures/entity/tumbleweed_copper.png");
 
     private static ResourceLocation at(String path) {
         return ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, path);
@@ -44,7 +44,11 @@ public class TumbleweedRenderer extends GeoEntityRenderer<TumbleweedEntity> {
 
             @Override
             public ResourceLocation getTextureResource(TumbleweedEntity weed) {
-                return weed.silver() ? SILVER : GOLD;
+                return switch (weed.colour()) {
+                    case GOLD -> GOLD;
+                    case SILVER -> SILVER;
+                    case COPPER -> COPPER;
+                };
             }
 
             @Override

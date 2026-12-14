@@ -70,7 +70,7 @@ public final class LevelDustGround implements DustGround {
 
     private void read(Kept c, int x, int z) {
         c.top = Double.NaN;
-        c.dusty = false;
+        c.dusty = c.open = c.red = false;
         c.stands = Stands.NOTHING;
         c.pile = 0;
         LevelChunk chunk = level.getChunkSource().getChunk(x >> 4, z >> 4, false);
@@ -113,7 +113,9 @@ public final class LevelDustGround implements DustGround {
             c.top = y + boughs + (wood.isEmpty() ? 1 : wood.max(Direction.Axis.Y));
             return;
         }
-        if (!GroundBlocks.onFlats(state) && !GroundBlocks.driedPan(state)) {
+        c.red = GroundBlocks.redDusty(state) || above != null && above.is(GroundBlocks.RED_DUST_DRIFT.get());
+        c.open = c.red || GroundBlocks.openRed(state);
+        if (!c.red && !GroundBlocks.onFlats(state) && !GroundBlocks.driedPan(state)) {
             return;
         }
         c.dusty = true;

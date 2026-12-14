@@ -21,6 +21,9 @@ public final class SavannaParticles {
     /** A muddy footprint lying flat on the ground (made on each player's own computer). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MUD_FOOTPRINT = PARTICLE_TYPES.register("mud_footprint",
             () -> new SimpleParticleType(true));
+    /** A mopane leaf coming down in the red thornveld (made on each player's own computer, by its Particles setting). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MOPANE_FALLING_LEAF = PARTICLE_TYPES.register("mopane_falling_leaf",
+            () -> new SimpleParticleType(false));
 
     private SavannaParticles() {
     }

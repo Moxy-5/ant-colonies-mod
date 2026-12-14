@@ -11,6 +11,7 @@ import com.antcolonies.savanna.block.RubbedLogBlock;
 import com.antcolonies.savanna.block.TreeSeedlingBlock;
 import com.antcolonies.savanna.block.TwigsBlock;
 
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.neoforge.common.util.DeferredSoundType;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
@@ -33,6 +35,12 @@ public final class MopaneBlocks {
     public static final DeferredBlock<RotatedPillarBlock> LOG = BLOCKS.registerBlock("mopane_log", RotatedPillarBlock::new, wood(2.0F, MapColor.COLOR_BROWN));
     /** Its boughs, bark all round; also its burnt wood. */
     public static final DeferredBlock<MopaneWoodBlock> WOOD = BLOCKS.registerBlock("mopane_wood", MopaneWoodBlock::new, wood(2.0F, MapColor.COLOR_BROWN));
+    /**
+     * What the dry leaves and the twigs on the ground sound like: whoever walks over them crunches (with the tag {@code minecraft:inside_step_sound_blocks}, or the bare earth under
+     * them would be heard), players and animals alike.
+     */
+    private static final SoundType DRY_LEAVES = new DeferredSoundType(1, 1, SavannaSounds.LITTER_BREAK, SavannaSounds.LITTER_STEP, SavannaSounds.LITTER_BREAK, SavannaSounds.LITTER_STEP, SavannaSounds.LITTER_BREAK),
+            DRY_TWIGS = new DeferredSoundType(1, 1, () -> SoundEvents.WOOD_BREAK, SavannaSounds.LITTER_STEP, () -> SoundEvents.WOOD_PLACE, () -> SoundEvents.WOOD_HIT, SavannaSounds.LITTER_BREAK);
     /** The two lowest blocks of a trunk beside a dust hollow. */
     public static final DeferredBlock<RubbedLogBlock> LOG_RUBBED = BLOCKS.registerBlock("mopane_log_rubbed", RubbedLogBlock::new, wood(2.0F, MapColor.TERRACOTTA_ORANGE));
     public static final DeferredBlock<RotatedPillarBlock> DEAD_WOOD = BLOCKS.registerBlock("mopane_dead_wood", RotatedPillarBlock::new, wood(2.0F, MapColor.STONE));
@@ -46,10 +54,10 @@ public final class MopaneBlocks {
             p -> new LitterBlock(p, Block.box(1, 0, 2, 15, 4, 14)), wood(0.2F, MapColor.STONE).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY));
     /** The carpet of fallen leaves under a grove; built over as grass is. */
     public static final DeferredBlock<LeafLitterBlock> LEAF_LITTER = BLOCKS.registerBlock("mopane_leaf_litter", LeafLitterBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).replaceable().noCollission().instabreak().sound(SoundType.GRASS).ignitedByLava().pushReaction(PushReaction.DESTROY));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).replaceable().noCollission().instabreak().sound(DRY_LEAVES).ignitedByLava().pushReaction(PushReaction.DESTROY));
     /** Twigs lying on the thornveld's ground. */
     public static final DeferredBlock<TwigsBlock> TWIGS = BLOCKS.registerBlock("thornveld_twigs", TwigsBlock::new,
-            wood(0.1F, MapColor.COLOR_BROWN).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY));
+            wood(0.1F, MapColor.COLOR_BROWN).sound(DRY_TWIGS).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY));
     public static final DeferredBlock<MistletoeBlock> MISTLETOE = BLOCKS.registerBlock("matchstick_mistletoe", MistletoeBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().noOcclusion().instabreak().randomTicks().sound(SoundType.AZALEA_LEAVES).ignitedByLava()
                     .pushReaction(PushReaction.DESTROY));

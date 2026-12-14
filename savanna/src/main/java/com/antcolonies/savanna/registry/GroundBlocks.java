@@ -112,6 +112,16 @@ public final class GroundBlocks {
         return state.is(RED_EARTH.get()) || state.is(RED_EARTH_PEBBLE.get()) || state.is(OCHRE_EARTH.get());
     }
 
+    /** Whether this is the ground the red thornveld's dust gets up from: its pebbly trails and its hollows (no other land has these blocks). */
+    public static boolean redDusty(BlockState state) {
+        return state.is(RED_EARTH_PEBBLE.get()) || state.is(RED_DUST_EARTH.get()) || state.is(RED_DUST_TRACKS.get());
+    }
+
+    /** Whether this is the thornveld's red clay, which steams in the sun after rain. */
+    public static boolean redClay(BlockState state) {
+        return redDusty(state) || state.is(RED_EARTH.get());
+    }
+
     /** Whether this is the floor of a dried pan, printed or not. */
     public static boolean driedPan(BlockState state) {
         return state.is(ALKALI_PAN_CLAY.get()) || state.getBlock() instanceof PanTracksBlock;

@@ -80,5 +80,165 @@
         "attenuation_distance": 12
       }
     ]
+  },
+  "mopane_litter_step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch1",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch1",
+        "volume": 1.0,
+        "pitch": 1.08
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch2",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch2",
+        "volume": 1.0,
+        "pitch": 1.08
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch3",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch3",
+        "volume": 1.0,
+        "pitch": 1.08
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch4",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch4",
+        "volume": 1.0,
+        "pitch": 1.08
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch5",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch5",
+        "volume": 1.0,
+        "pitch": 1.08
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch6",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch6",
+        "volume": 1.0,
+        "pitch": 1.08
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch7",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch7",
+        "volume": 1.0,
+        "pitch": 1.08
+      }
+    ]
+  },
+  "mopane_litter_break": {
+    "subtitle": "subtitles.antcolonies.mopane_litter_break",
+    "sounds": [
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch1",
+        "volume": 0.9,
+        "pitch": 0.88
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch3",
+        "volume": 0.9,
+        "pitch": 0.88
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch5",
+        "volume": 0.9,
+        "pitch": 0.88
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/leaf_crunch7",
+        "volume": 0.9,
+        "pitch": 0.88
+      }
+    ]
+  },
+  "thornveld_cicada": {
+    "subtitle": "subtitles.antcolonies.thornveld_cicada",
+    "sounds": [
+      {
+        "name": "antcolonies:ambient/thornveld/cicada1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/cicada2",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "thornveld_cricket": {
+    "subtitle": "subtitles.antcolonies.thornveld_cricket",
+    "sounds": [
+      {
+        "name": "antcolonies:ambient/thornveld/cricket1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/cricket2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/cricket3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "thornveld_nightjar": {
+    "subtitle": "subtitles.antcolonies.thornveld_nightjar",
+    "sounds": [
+      {
+        "name": "antcolonies:ambient/thornveld/nightjar1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/nightjar2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/nightjar3",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "antcolonies:ambient/thornveld/nightjar4",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "mopane_canopy_rustle": {
+    "subtitle": "subtitles.antcolonies.mopane_canopy_rustle",
+    "sounds": [
+      {
+        "name": "antcolonies:ambient/thornveld/canopy_rustle",
+        "attenuation_distance": 20
+      }
+    ]
   }
 }

@@ -1,0 +1,14 @@
+The sounds in this folder are cut from these recordings (cleaned, levelled, some made into loops, by tools/thornveld_sounds.py):
+
+- Walking in dry leaves, freesound.org/s/419312. Recorded by James.Keeble. CC0 1.0 (public domain).
+- A cicada singing, Zambia, iNaturalist sound 2179151. Recorded by Daniel Linzbauer. CC BY 4.0.
+- A cicada singing, Great Dyke, Zimbabwe, iNaturalist sound 2183945. Recorded by i_c_riddell. CC BY 4.0.
+- A field cricket, freesound.org/s/568820. Recorded by TRP. CC0 1.0 (public domain).
+- A cricket at dusk, Ngamiland, Botswana, iNaturalist sound 773914. Recorded by Kobus Meyer. CC BY 4.0.
+- A cricket, iNaturalist sound 358817. Recorded by an iNaturalist observer. CC0 1.0 (public domain).
+- Two fiery-necked nightjars answering each other, iNaturalist sound 1837399. Recorded by an iNaturalist observer. CC0 1.0 (public domain).
+- Wind in leaves, freesound.org/s/81794. Recorded by silencyo. CC0 1.0 (public domain).
+- Dry leaves in the wind, freesound.org/s/640526. Recorded by gokalp_gonen. CC0 1.0 (public domain).
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

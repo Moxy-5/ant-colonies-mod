@@ -1,0 +1,54 @@
+# The red thornveld's air (docs/plans/red-thornveld.md, "Step 5, as built") in the real game, and what it costs. Waits for the user's word to film. (A film has no sound: those are for the user's ear.)
+# Laid as mopane_groves_look.film lays its own: a grove first on the flat world, then the red land round it by new land's rules (it plants no groves of its own then, so no tree
+# stands where this scene does not know it). The grove's middle x 5800 z 110, its trees within 14 blocks of that and no crown more than 4 from its foot: nothing of it nearer than z 92.
+# The two thorn bushes for the tumbleweeds at x 5800 and 5806, z 60, each 3 wide; the ground round them is laid pebbly and cleared, x 5790..5818 z 50..66.
+# The cameras, all clear: under the crowns' edge from z 90 at a player's eye (the grass there cleared), looking in; the same spot for each hour; the thorns from z 54, 6 blocks north
+# of them, 1.6 up; the trail's dust from z 46 over the cleared ground, 2 up. Nothing walks: no animal is summoned.
+# What to check in the game and nowhere else (client/MopaneLeafParticle, client/dust/ThornveldAir, DustClouds): leaves seen from both sides, rocking, lying flat on the litter and not in it;
+# no leaf hanging still in the air; the specks faint and only in the shade; the steam rising off the red clay and not off the gold; no leaves and no specks in the rain; the copper
+# tumbleweeds half in the crowns, shuddering. And the log's [blowing dust] lines, every 600 frames: the thornveld's air, milliseconds a tick, and how many leaves fall.
+#   ./gradlew runFilm -PfilmScene=tools/film/thornveld_air_look.film -PdustCost   pictures in run-film/screenshots/thornveld_*/
+scene thornveld_air_lay
+cmd time set 10000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 70
+camera 5800 -36 70 0 30
+wait 200
+cmd execute positioned 5800 -60 88 rotated 0 0 run antcolonies land mopane grove 10
+wait 100
+cmd execute positioned 5800 -60 70 run antcolonies land thornveld 6
+wait 300
+cmd fill 5797 -60 78 5803 -58 91 minecraft:air
+cmd fill 5790 -60 44 5818 -57 66 minecraft:air
+cmd fill 5790 -61 50 5818 -61 66 antcolonies:red_earth_pebble
+cmd execute positioned 5800 -60 60 run antcolonies bush black_thorn leafy
+cmd execute positioned 5806 -60 60 run antcolonies bush sickle_bush leafy
+wait 200
+scene thornveld_air_look
+camera 5800.5 -58.4 90 0 -6
+wait 300
+burst golden_hour 8 40
+cmd time set 6000
+wait 200
+burst noon 3 40
+cmd weather rain
+wait 400
+shot rain
+cmd weather clear
+wait 160
+burst steam 6 40
+scene thornveld_thorns_look
+cmd time set 10000
+camera 5803.5 -58.4 54 0 14
+wait 100
+cmd summon antcolonies:tumbleweed 5810.5 -60 60.5 {copper:1b}
+cmd summon antcolonies:tumbleweed 5804.0 -60 60.5 {copper:1b}
+wait 200
+burst caught 6 40
+camera 5804 -58 47 0 12
+wait 100
+burst red_dust 8 40

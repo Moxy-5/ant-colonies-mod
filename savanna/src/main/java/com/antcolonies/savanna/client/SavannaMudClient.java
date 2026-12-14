@@ -57,11 +57,12 @@ public final class SavannaMudClient {
         }
     }
 
-    /** The savanna's particles' looks (2026-11-23): the red mist of a kill under water, the muddy footprints. */
+    /** The savanna's particles' looks (2026-11-23): the red mist of a kill under water, the muddy footprints, the mopane's falling leaves. */
     @SubscribeEvent
     public static void onParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.BLOOD_MIST.get(), BloodMistParticle.Provider::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.MUD_FOOTPRINT.get(), MudFootprintParticle.Provider::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.MOPANE_FALLING_LEAF.get(), MopaneLeafParticle.Provider::new);
     }
 
     /**

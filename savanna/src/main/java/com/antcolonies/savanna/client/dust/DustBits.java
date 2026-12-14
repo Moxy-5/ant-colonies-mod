@@ -16,12 +16,16 @@ final class DustBits {
     static final int MOST = 2000;
     /** So many of them are kept for feet, so that a step raises its puff in the fullest gust too. */
     static final int FOR_FEET = 60;
-    /** The pictures by number: a streamer's two, a banner's two, fine grains, crumbs, grit, a foot's puffs, a tumbleweed's straw and twigs, and a dust devil's specks, bright bands and its funnel's sheath. */
+    /** The pictures by number: a streamer's two, a banner's two, fine grains, crumbs, grit, a foot's puffs, a tumbleweed's straw and twigs, and a dust devil's specks, bright bands and its funnel's sheath; the sun specks of a mopane grove and the steam off red clay ({@link GroveAir}). */
     static final String[] PICTURES = {"drift_0", "drift_1", "drift_2", "drift_3", "pellet_0", "pellet_1", "pellet_2", "pellet_3", "grit_0", "puff_0", "puff_1", "puff_2",
-        "debris_0", "debris_1", "debris_4", "puff_3", "arc_0", "arc_1", "sheath"};
-    static final int STREAM = 0, BANNER = 2, GRAIN = 4, CRUMB = 6, GRIT = 8, PUFF = 9, STRAW = 12, SILVER_STRAW = 13, TWIG = 14, SPECKS = 15, BAND = 16, SHEATH = 18;
-    /** How it goes: a ribbon lies along its way (else it faces the eye), keeps close over the ground, or hops over it. */
-    static final int RIBBON = 1, HUG = 2, HOP = 4;
+        "debris_0", "debris_1", "debris_4", "puff_3", "arc_0", "arc_1", "sheath",
+        "mopane_sun_mote_0", "mopane_sun_mote_1", "red_earth_steam_0", "red_earth_steam_1"};
+    static final int STREAM = 0, BANNER = 2, GRAIN = 4, CRUMB = 6, GRIT = 8, PUFF = 9, STRAW = 12, SILVER_STRAW = 13, TWIG = 14, SPECKS = 15, BAND = 16, SHEATH = 18, MOTE = 19, STEAM = 21;
+    /**
+     * How it goes: a ribbon lies along its way (else it faces the eye), keeps close over the ground, or hops over it. A sun speck or a wisp of steam floats: it asks nothing of
+     * the ground, keeps the light it came with and swings ({@code over} blocks a second, {@code spin} times a second in radians, {@code roll} where it began); a speck twinkles, a wisp is taller than wide.
+     */
+    static final int RIBBON = 1, HUG = 2, HOP = 4, FLOAT = 8, TWINKLE = 16, TALL = 32;
     /** A wall of ground this much higher stops a hopping grain, and this much a ribbon (which climbs a block). */
     private static final double GRAIN_WALL = 0.7, RIBBON_WALL = 1.4;
     /** Nearer to the eye than this it has faded away, so that no ribbon fills the screen. */
@@ -43,6 +47,20 @@ final class DustBits {
 
     int count() {
         return n;
+    }
+
+    /** A picture's name among Minecraft's particle pictures. */
+    static String file(int picture) {
+        return picture < MOTE ? "drylands_dust_" + PICTURES[picture] : PICTURES[picture];
+    }
+
+    /** How many of them have one of these pictures. */
+    int countOf(int first, int last) {
+        int found = 0;
+        for (int i = 0; i < n; i++) {
+            found += picture[i] >= first && picture[i] <= last ? 1 : 0;
+        }
+        return found;
     }
 
     void clear() {
@@ -117,6 +135,17 @@ final class DustBits {
                 }
                 continue;
             }
+            if ((way[i] & FLOAT) != 0) {
+                if (age[i] >= life[i]) {
+                    remove(i);
+                    continue;
+                }
+                double swing = age[i] * spin[i] + roll[i];
+                x[i] += (vx[i] + Math.sin(swing) * over[i]) * dt;
+                y[i] += (vy[i] + Math.cos(swing * 0.7) * falls[i]) * dt;
+                z[i] += (vz[i] + Math.sin(swing * 0.6) * over[i]) * dt;
+                continue;
+            }
             vy[i] -= falls[i] * dt;
             x[i] += vx[i] * dt;
             y[i] += vy[i] * dt;
@@ -128,7 +157,7 @@ final class DustBits {
                 continue;
             }
             light[i] = c.light;
-            if (!c.dusty) {
+            if (!c.dusty && !c.open) {
                 age[i] += dt; // (off the bare ground it settles twice as soon)
             }
             if ((way[i] & HUG) != 0) {
@@ -144,7 +173,7 @@ final class DustBits {
         }
     }
 
-    private void remove(int i) {
+    void remove(int i) {
         int last = --n;
         devil[i] = devil[last];
         devil[last] = null;
@@ -197,6 +226,19 @@ final class DustBits {
             ux = -fz * size * 0.48F;
             uy = size * 0.54F;
             uz = fx * size * 0.48F;
+        } else if ((way[i] & FLOAT) != 0) {
+            float tall = size;
+            if ((way[i] & TALL) != 0) {
+                tall *= 1.35F;
+            } else if ((way[i] & TWINKLE) != 0) {
+                thick *= 0.55F + 0.45F * Mth.sin((age[i] - (1 - partial) * step) * 1.8F + roll[i]);
+            }
+            rx = right.x * size;
+            ry = right.y * size;
+            rz = right.z * size;
+            ux = up.x * tall;
+            uy = up.y * tall;
+            uz = up.z * tall;
         } else {
             float turned = roll[i] - (1 - partial) * step * spin[i], c = Mth.cos(turned) * size, s = Mth.sin(turned) * size;
             rx = right.x * c + up.x * s;

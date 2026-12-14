@@ -259,8 +259,8 @@ the command).
   its melons and seeds. A melon cuts into 4 slices (a quick bite each), a slice into a seed.
 - **Devil's claw:** sprout, leaves, magenta trumpets, pod, about 3, 4, 4 and 5 days. Picked it gives its hooked pod; a pod gives 2 seeds.
 - Both grow on grass, dirt and any earth; bees visit them in flower; no new flowers in the dry season once there are seasons.
-- **Truffles** (`TruffleBlock`): cracked red earth with a truffle under it. It swells **only while it rains in the world** (no rain falls in this
-  land itself, as in Minecraft's savanna), about a stage for a day of rain: cracks, one showing, two lying bare. Picked, the place stays and gives
+- **Truffles** (`TruffleBlock`): cracked red earth with a truffle under it. It swells **only while it rains in the world** (rain falls in this
+  land too: corrected in step 5), about a stage for a day of rain: cracks, one showing, two lying bare. Picked, the place stays and gives
   more after the next rains; dug up, it is gone. Eaten raw, cut in 2 slices, or roasted over any fire (the best of the three).
 - **Who eats the melons:** a leopard tortoise or a warthog out grazing smells ripe melons 12 blocks off, goes to them before any grass and eats them;
   the vine stays (`Grazing.fruit`). Nobody eats the claw. The honey badger digging up truffles waits ("Later").
@@ -287,6 +287,46 @@ seedling comes up where no other giant lives within 80 blocks.
 messages, the sixth passed alone 3 of 3, BUGS 668) and `worldgen` (all passed: on the map seeds 91 giants, the nearest two 55 apart, the nearest mopane 10 off a trunk); real new land counted and drawn.
 **Not checked:** the running game's own light and the frame rate; the film `tools/film/thornveld_finds_look.film` waits for the user's word.
 
+## Step 5, as built (2026-12-14, `claude/red-thornveld-air`; the user: "start step 5", and of the sounds: "put extra care into the sounds sounding good and realistic you can also use sounds you find online")
+
+**What was really there, against the plan:**
+- **Rain does fall here.** The land's own file says none does, and step 4's notes believed it; but the mod adds rain to every savanna (`savanna_rain`,
+  M8.5), this one too. So steam after rain works as planned. A game test holds it now (`rainFallsInTheRedThornveld`).
+- **The copper tumbleweeds cannot be "only drawn".** The rolling ones are real things you can open, so the copper ones are too. Everything else of this
+  step is drawn or heard on your own side only.
+- **The effects ask the blocks, not the biome:** leaves fall where a mopane crown is, steam rises off red clay, cicadas sing in crowns. So they fade
+  where the land does, work on land the command laid, and a mopane you plant elsewhere drops its leaves and has its singers too.
+
+**Drawn** (`client/dust/GroveAir` the rule, `LevelCanopy` the blocks, `ThornveldAir` the ticker):
+- **Falling leaves** (`client/MopaneLeafParticle`, `LeafFall`): Neon's five pictures in the colour of the crown they leave, rocking down with the wind,
+  about 16 over the page's 16 by 16 blocks in still air and 38 in a gust (Neon's 18 and 42), 120 at most; they lie 2 seconds on the ground and fade.
+- **Sun specks** in the shade under crowns, brightest in the late afternoon, 80 at most. **Steam** off the red clay for two minutes after a rain of 10 seconds or more,
+  in daylight, 80 wisps at most; gold grass and shaded ground give none. Both in the dust's own batch (`DustBits`, which can draw a picture now).
+- **Red dust** blows off the trails and dust hollows as the flats' does, in three reds, with copper straws; over the bare red earth beside it blows on.
+- All of it is gone by 28 blocks, thins by the Particles setting (the sounds do not), and leaves and specks stop in the rain.
+
+**Copper tumbleweeds** (`weather/TumbleweedEntity.Colour`): the dusty ground round a player is kept stocked with them, never two within 32 blocks (the flats': 16). They find what the
+gold ones do. **A grown black thorn or sickle bush now hooks any tumbleweed blown into it,** gold and silver too: it hangs shuddering in the crown for 10 to 30
+seconds and then till a strong gust tears it out over the top. `/antcolonies land tumbleweed copper`.
+
+**Heard** (`client/dust/GroveVoices`; files in `sounds/ambient/thornveld/`, made by `python -I tools/thornveld_sounds.py <folder>`):
+- Real recordings under free licences, cut, cleaned, levelled and looped, in place of sounds made from the page's numbers; who recorded each is in
+  `sounds/ambient/thornveld/credits.txt`, which ships with the mod (six of the nine ask for nothing, three need only the name there). Two are cicadas of southern Africa's
+  woodland, one is a cricket of Botswana, and the bird is the fiery-necked nightjar itself.
+- **Cicadas** 9:00 to 17:30 and **crickets** 17:45 to sunrise, up to 3 of each near you, at least 7 blocks apart, singing in bouts; one falls silent when you walk right up to it.
+- **The nightjar** calls by dusk and before dawn, every 35 to 110 seconds, 14 to 22 blocks off.
+- **The crowns rustle** by the same wind that blows the dust, loudest in a gust (heard to 20 blocks). **Leaves crunch** under anyone who walks on the leaf carpet or the twigs, seven
+  steps of real dry leaves, about as loud as Minecraft's gravel.
+- All are in the "Ambient/Environment" volume slider but the footsteps, carry 28 blocks, and have subtitles.
+
+**My picks:** every number above; real recordings over made ones; crickets and the nightjar in the thornveld's groves only; sickle bushes hooking tumbleweeds too.
+
+**Checked:** the build and its checks (`GroveAirTest`, `SoundFilesTest`, `BlowingDustTest`); game tests `ground` (all passed but BUGS 666, on the list: a test of the flats' dust piles asking too exact a number, its cause found now); a grove drawn offline
+with its leaves, specks and steam: `references/red_thornveld/air_offline.png`. **Cost:** the rule 0.01 to 0.02 ms a tick and reading the blocks about 0.03 ms a tick, measured in tests (a tick is 50 ms); in play `-PdustCost` prints it, on your own side; nothing new runs
+on the server but the copper tumbleweeds.
+**Not checked:** how any of it sounds in play (Claude measured loudness, pitch and loop joins, and cannot hear), and how it looks in the running game; the film
+`tools/film/thornveld_air_look.film` waits for the user's word.
+
 ## For the code (where each part goes)
 
 - `SavannaRegion.addLands`: the dry savanna's slice cut once more, by temperature 0.30 and humidity -0.24; the 11 tags and
@@ -310,7 +350,7 @@ messages, the sixth passed alone 3 of 3, BUGS 668) and `worldgen` (all passed: o
 
 - The map was read every 32 blocks and no Large Biomes world was looked at.
 - The thickets' cost is counted, not filmed: about 450 faces a chunk, less than the plain's grass ("Step 3, as built").
-- The cicadas and the nightjar: whether sounds made from the page's numbers hold up in the game is for your ear in step 5.
+- The cicadas, crickets, nightjar, rustle and crunch: real recordings since step 5; how they sit together in play is for your ear.
 - Open caves (BUGS 660) will show in the red earth as on the gold plains till that bug has its own fix.
 
 ## For Termites 2.0 (Astra's; nothing of it built here)
