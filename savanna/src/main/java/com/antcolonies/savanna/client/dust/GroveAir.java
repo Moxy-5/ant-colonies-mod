@@ -182,10 +182,32 @@ final class GroveAir {
         return DustBits.smooth(11750, 13000, t) * (1 - 0.45 * DustBits.smooth(15500, 18000, t)) * (1 - DustBits.smooth(22000, 23300, t));
     }
 
-    /** Whether nightjars call: at dusk (18:30 to 20:45) and before dawn (3:30 to 5:20). */
-    static boolean nightjars(long dayTime) {
-        long t = Math.floorMod(dayTime, 24000L);
-        return t >= 12500 && t < 14750 || t >= 21500 && t < 23350;
+    /**
+     * The wind in the groves, in three parts (the user, 2026-12-14: today's "just sounds far away and it just gets louder while still being far away"): the deep air round both ears,
+     * the leaves overhead round both ears, near trees only, and the nearest tree in its own place. A gust swells the air a little and the leaves a lot, as in the real recordings
+     * (about 7 decibels and 15): that is what makes it sound near. The tree is as loud as makes the ear turned away from it hear {@link #FAR_EAR} of the one turned to it.
+     */
+    static final class Wind {
+        /** What the ear turned away from the tree hears of the other (the user's ask: "should still be able to hear 65% of it"). */
+        static final double FAR_EAR = 0.65;
+        /** How loud the air and the leaves are close by in a full gust (fitted so that a full gust by a tree is as loud as the user found it, 2026-12-14). */
+        private static final double AIR = 0.23, LEAVES = 0.145;
+        /** How far off the leaves are no longer heard. */
+        private static final double LEAVES_GONE = 18;
+        /** How much louder the air and the leaves sound than the tree at one volume (their files' loudness as the ear weighs it, measured: 1.2 and 4.1 decibels). */
+        private static final double AIR_KEEN = 1.318, LEAVES_KEEN = 2.57;
+        /** The volumes: the air and the leaves round the head, and the tree's before Minecraft takes its distance off. */
+        double air, leaves, tree;
+
+        /** For a wind so strong (0 to 1, the gust and the night's calm counted) and the nearest crown so far off. */
+        Wind set(double gust, double far) {
+            double near = Math.max(0, 1 - far / FAR);
+            air = AIR * near * (0.25 + 0.75 * gust);
+            leaves = LEAVES * DustBits.smooth(LEAVES_GONE, 0, far) * (0.03 + 0.97 * gust * gust);
+            double around = Math.sqrt(AIR_KEEN * air * air + LEAVES_KEEN * leaves * leaves); // (as the ear weighs the two together)
+            tree = near <= 0 ? 0 : Math.sqrt(1 / (FAR_EAR * FAR_EAR) - 1) * around / near;
+            return this;
+        }
     }
 
     /** How thick the steam is so many ticks after the rain, 0 to 1, with the sun so high (its time of day). */

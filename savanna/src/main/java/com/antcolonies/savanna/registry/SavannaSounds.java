@@ -32,9 +32,10 @@ public final class SavannaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MOTH_SQUEAK = SOUNDS.register("moth_squeak",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "moth_squeak")));
 
-    /** The red thornveld's (step 5, 2026-12-14; cut from real recordings by {@code tools/thornveld_sounds.py}): dry leaves underfoot and broken, cicadas, crickets, nightjars, the crowns in the wind. */
+    /** The red thornveld's (step 5, 2026-12-14; cut from real recordings by {@code tools/thornveld_sounds.py}): dry leaves underfoot and broken, cicadas, crickets, the wind: the air and the leaves all round (two channels) and the nearest crown. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LITTER_STEP = own("mopane_litter_step"), LITTER_BREAK = own("mopane_litter_break"),
-            CICADA = own("thornveld_cicada"), CRICKET = own("thornveld_cricket"), NIGHTJAR = own("thornveld_nightjar"), CANOPY_RUSTLE = own("mopane_canopy_rustle");
+            CICADA = own("thornveld_cicada"), CRICKET = own("thornveld_cricket"), CANOPY_RUSTLE = own("mopane_canopy_rustle"),
+            WIND_AIR = own("thornveld_wind_air"), WIND_LEAVES = own("thornveld_wind_leaves");
 
     private static DeferredHolder<SoundEvent, SoundEvent> own(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name)));

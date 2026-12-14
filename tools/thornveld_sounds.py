@@ -1,9 +1,10 @@
 """The red thornveld's sounds, cut from real recordings (docs/plans/red-thornveld.md, step 5; the user, 2026-12-14: "you can also use sounds you find online").
 
-    python tools/thornveld_sounds.py <folder for the recordings> [--look picture.png]
+    python tools/thornveld_sounds.py <folder for the recordings> [--wind] [--look picture.png]
+    (--wind: only the wind's three files)
 
 Downloads the recordings of SOURCES into that folder (about 8 MB, kept out of the repository), cuts, cleans and levels them, and writes the .ogg files of
-savanna/src/main/resources/assets/antcolonies/sounds/ambient/thornveld/. Everything here is one channel: Minecraft places only such a sound in the world.
+savanna/src/main/resources/assets/antcolonies/sounds/ambient/thornveld/. Every sound with a place in the world is one channel: Minecraft places only such a one. The wind round the player (wind_air, wind_leaves) is two, one for each ear, as two microphones heard it.
 Who recorded what, and under which licence, is in SOURCES and, for whoever gets the mod, in credits.txt beside the files (written by this tool): only recordings anyone may use
 (CC0) or anyone may use who names the recorder (CC BY). Needs ffmpeg. Claude cannot hear: it chose and cut them by their pictures (--look), the user's ear has the last word.
 
@@ -23,14 +24,13 @@ SOURCES = {
     "chirps": ("fs_568820.ogg", FREESOUND + "568/568820_97550-hq.ogg", "a field cricket, freesound.org/s/568820", "TRP", CC0),
     "trill": ("in_773914.m4a", INATURALIST + "773914.m4a", "a cricket at dusk, Ngamiland, Botswana, iNaturalist sound 773914", "Kobus Meyer", BY),
     "quick": ("in_358817.m4a", INATURALIST + "358817.m4a", "a cricket, iNaturalist sound 358817", "an iNaturalist observer", CC0),
-    "nightjars": ("in_1837399.wav", INATURALIST + "1837399.wav", "two fiery-necked nightjars answering each other, iNaturalist sound 1837399", "an iNaturalist observer", CC0),
-    "wind": ("fs_81794.ogg", FREESOUND + "81/81794_1178402-hq.ogg", "wind in leaves, freesound.org/s/81794", "silencyo", CC0),
-    "ticks": ("fs_640526.ogg", FREESOUND + "640/640526_13797483-hq.ogg", "dry leaves in the wind, freesound.org/s/640526", "gokalp_gonen", CC0),
+    "gusts": ("fs_717552.ogg", FREESOUND + "717/717552_97550-hq.ogg", "wind in trees with dry leaves, freesound.org/s/717552", "TRP", CC0),
+    "tree": ("fs_714265.ogg", FREESOUND + "714/714265_11519060-hq.ogg", "gusts in a tree, freesound.org/s/714265", "bruno.auzet", CC0),
 }
 
 
-def read(folder, source, start, length, filters=""):
-    """So many seconds of a recording from {start} on, as numbers from -1 to 1."""
+def read(folder, source, start, length, filters="", channels="mono"):
+    """So many seconds of a recording from {start} on, as numbers from -1 to 1: both its channels made one, or only its left or right one."""
     name, url = SOURCES[source][:2]
     path = os.path.join(folder, name)
     if not os.path.exists(path):
@@ -39,7 +39,7 @@ def read(folder, source, start, length, filters=""):
             f.write(page.read())
     # (the filters run over a little more than is kept, so that they have settled)
     lead = min(start, 0.5)
-    chain = ",".join(x for x in ("aformat=channel_layouts=mono", f"aresample={RATE}", filters) if x)
+    chain = ",".join(x for x in ({"mono": "aformat=channel_layouts=mono", "left": "pan=mono|c0=c0", "right": "pan=mono|c0=c1"}[channels], f"aresample={RATE}", filters) if x)
     raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", str(start - lead), "-t", str(length + lead + 0.3), "-i", path, "-af", chain,
                           "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"], capture_output=True, check=True).stdout
     a = array.array("f")
@@ -89,6 +89,31 @@ def loop(a, seam=0.15, slack=0.08):
     return body
 
 
+def around(left, right, seam=2.0):
+    """The wind for both ears as one loop: as loud in one as in the other, its slow swells evened half way (the game's own gusts swell it), the same cuts for both."""
+    n, s, ears = int(1.2 * RATE), int(seam * RATE), []
+    marks = [math.hypot(rms(left[max(0, i - n // 2):i + n // 2]), rms(right[max(0, i - n // 2):i + n // 2])) for i in range(0, len(left) + n // 4, n // 4)]
+    mean = sum(marks) / len(marks)
+    gains = [(mean / max(1e-6, m)) ** 0.6 for m in marks]
+    for a in (left, right):
+        out = array.array("f", a)
+        for i in range(len(a)):
+            k, t = divmod(i, n // 4)
+            out[i] *= gains[k] + (gains[min(k + 1, len(gains) - 1)] - gains[k]) * t / (n // 4)
+        body = out[s:]
+        for i in range(s):
+            t = (i + 0.5) / s * math.pi / 2
+            body[len(body) - s + i] = body[len(body) - s + i] * math.cos(t) + out[i] * math.sin(t)
+        ears.append(body)
+    return ears
+
+
+def both(ears, db):
+    """The two ears' sounds levelled alike, one number from each in turn, as a file of two channels holds them."""
+    ears = [level(a, db) for a in ears]
+    return array.array("f", (x for pair in zip(*ears) for x in pair))
+
+
 def beat(a, gap):
     """A loop of whole chirps: from just before its first chirp to just before its last, a silence of {gap} seconds or more telling one chirp from the next, so the beat goes on over the seam."""
     n = int(0.005 * RATE)
@@ -125,12 +150,12 @@ def steady(a, over=1.2):
     return out
 
 
-def write(name, a, quality=4):
+def write(name, a, quality=4, channels=1):
     os.makedirs(OUT, exist_ok=True)
     path = f"{OUT}/{name}.ogg"
-    subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+    subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-f", "f32le", "-ac", str(channels), "-ar", str(RATE), "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
                     "-c:a", "libvorbis", "-q:a", str(quality), path], input=a.tobytes(), check=True)
-    print(f"{name:16s} {len(a) / RATE:5.2f} s  loudness {20 * math.log10(rms(a)):6.1f} dB  loudest {20 * math.log10(loudest(a)):6.1f}  peak {20 * math.log10(max(map(abs, a))):6.1f}  {os.path.getsize(path) // 1024} KB")
+    print(f"{name:16s} {len(a) / RATE / channels:5.2f} s  loudness {20 * math.log10(rms(a)):6.1f} dB  loudest {20 * math.log10(loudest(a)):6.1f}  peak {20 * math.log10(max(map(abs, a))):6.1f}  {os.path.getsize(path) // 1024} KB")
 
 
 def steps(folder):
@@ -166,12 +191,15 @@ def make(folder):
                                                    ("cricket3", "quick", 1.7, 4.3, "highpass=f=3200,highpass=f=3200,lowpass=f=9000", 0.06)):
         song = read(folder, source, start, length, song)
         write(name, level(beat(song, gap) if gap else loop(song, 0.06, 0.35), -22, loudest))
-    for i, (start, length) in enumerate(((2.0, 3.4), (5.5, 3.85), (9.35, 3.65), (21.5, 3.1))):
-        call = read(folder, "nightjars", start, length, "highpass=f=950,highpass=f=950,lowpass=f=2300,lowpass=f=2300,afftdn=nr=20:nf=-38:tn=1")
-        write(f"nightjar{i + 1}", level(faded(call, 0.05, 0.35), -17, loudest))
-    wind = level(read(folder, "wind", 70.0, 11.0, "highpass=f=450,highpass=f=450,treble=g=5:f=4000"), -24)
-    dry = level(read(folder, "ticks", 57.5, 11.0, "highpass=f=1800,highpass=f=1800"), -31)
-    write("canopy_rustle", level(loop(steady(array.array("f", (x + y for x, y in zip(wind, dry)))), 1.2, 0.0), -24))
+    wind(folder)
+
+
+def wind(folder):
+    # The wind in three parts (the user, 2026-12-14: it "just sounds far away and it just gets louder while still being far away"): the deep air and the leaves overhead round both ears,
+    # (good quality: a lesser one folds the high hiss of both ears into one) of two lengths, so that together they do not come round for minutes, and the nearest tree in its place. In a gust the leaves swell far more than the air does: GroveAir.Wind.
+    write("wind_air", both(around(*(read(folder, "gusts", 92.0, 23.0, "highpass=f=90,highpass=f=90,lowpass=f=1800", ear) for ear in ("left", "right"))), -24), 6, 2)
+    write("wind_leaves", both(around(*(read(folder, "tree", 188.0, 19.0, "highpass=f=500,highpass=f=300", ear) for ear in ("left", "right"))), -24), 6, 2)
+    write("canopy_rustle", level(loop(steady(read(folder, "tree", 160.0, 14.0, "highpass=f=160,highpass=f=160", "left")), 1.5, 0.0), -24))
 
 
 def credits():
@@ -189,7 +217,7 @@ def look(folder, picture):
     rows = []
     for i, name in enumerate(names):
         rows.append(os.path.join(folder, f"look_{i}.png"))
-        again = "1" if name[:-1] in ("cicada", "cricket") or name == "canopy_rustle" else "0"
+        again = "1" if name[:-1] in ("cicada", "cricket") or name in ("canopy_rustle", "wind_air", "wind_leaves") else "0"
         subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-stream_loop", again, "-i", f"{OUT}/{name}.ogg", "-filter_complex",
                         "aresample=32000,showspectrumpic=s=1400x110:legend=0:color=magma:drange=80:fscale=lin,pad=iw:ih+14:0:14:black,"
                         f"drawtext=fontfile=C\\\\:/Windows/Fonts/arial.ttf:text='{name}':x=4:y=0:fontsize=12:fontcolor=white", "-update", "1", rows[-1]], check=True)
@@ -201,7 +229,7 @@ def look(folder, picture):
 
 if __name__ == "__main__":
     where = sys.argv[1]
-    make(where)
+    wind(where) if "--wind" in sys.argv else make(where)
     credits()
     if "--look" in sys.argv:
         look(where, sys.argv[sys.argv.index("--look") + 1])

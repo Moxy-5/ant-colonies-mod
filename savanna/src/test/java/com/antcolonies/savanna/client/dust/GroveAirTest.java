@@ -199,13 +199,39 @@ class GroveAirTest {
         assertTrue(GroveAir.specks(10500) == 1 && GroveAir.specks(6000) > 0.6 && GroveAir.specks(6000) < 0.7 && GroveAir.specks(18000) == 0 && GroveAir.specks(0) == 0, "the sun specks");
         assertTrue(GroveAir.cicadas(6500) == 1 && GroveAir.cicadas(2500) == 0 && GroveAir.cicadas(12000) == 0 && GroveAir.cicadas(18000) == 0, "the cicadas");
         assertTrue(GroveAir.crickets(13500) == 1 && GroveAir.crickets(6000) == 0 && GroveAir.crickets(20000) > 0.4 && GroveAir.crickets(20000) < 0.7 && GroveAir.crickets(23500) == 0, "the crickets");
-        assertTrue(GroveAir.nightjars(13000) && GroveAir.nightjars(22500) && !GroveAir.nightjars(18000) && !GroveAir.nightjars(6000) && GroveAir.nightjars(13000 + 24000 * 5), "the nightjars");
         for (long t = 0; t < 24000; t += 10) { // (none of them begins or ends with a jolt)
             assertTrue(Math.abs(GroveAir.specks(t + 10) - GroveAir.specks(t)) < 0.04 && Math.abs(GroveAir.cicadas(t + 10) - GroveAir.cicadas(t)) < 0.02
                     && Math.abs(GroveAir.crickets(t + 10) - GroveAir.crickets(t)) < 0.02, "a jump at " + t);
             assertTrue(GroveAir.cicadas(t) == 0 || GroveAir.crickets(t) == 0, "cicadas and crickets together at " + t);
         }
         assertTrue(GroveAir.steam(0, 6000) == 0 && GroveAir.steam(600, 6000) == 1 && GroveAir.steam(GroveAir.STEAMS, 6000) == 0 && GroveAir.steam(600, 15000) == 0, "the steam");
+    }
+
+    /**
+     * The wind: the ear turned away from the nearest tree hears 65% of the other (the user's ask, 2026-12-14), near or far, in a lull or a gust; a gust swells the leaves far more than
+     * the air; the leaves are heard only near trees and nothing past {@link GroveAir#FAR}; and nothing jumps as one walks.
+     */
+    @Test
+    void theWindIsAllRound() {
+        GroveAir.Wind wind = new GroveAir.Wind();
+        double keenAir = 1.318, keenLeaves = 2.57; // (Wind's own)
+        for (double gust = 0.05; gust <= 1; gust += 0.05) {
+            for (double far = 0.5; far < GroveAir.FAR; far += 0.5) {
+                wind.set(gust, far);
+                double near = 1 - far / GroveAir.FAR, around = keenAir * wind.air * wind.air + keenLeaves * wind.leaves * wind.leaves;
+                double tree = wind.tree * near; // (the tree's side: all of it in the ear turned to it, as Minecraft plays it, measured)
+                assertEquals(0.65, Math.sqrt(around / (around + tree * tree)), 1e-9, "the far ear at gust " + gust + ", " + far + " off");
+                assertTrue(wind.air <= 1 && wind.leaves <= 1 && wind.tree <= 1, "Minecraft plays nothing louder than 1");
+                GroveAir.Wind step = new GroveAir.Wind().set(gust, far + 0.25);
+                assertTrue(Math.abs(step.air - wind.air) < 0.01 && Math.abs(step.leaves - wind.leaves) < 0.01 && Math.abs(step.tree * (near - 0.25 / GroveAir.FAR) - tree) < 0.01, "a jump at " + far);
+            }
+        }
+        GroveAir.Wind lull = new GroveAir.Wind().set(0.14, 4), gust = new GroveAir.Wind().set(1, 4);
+        double airSwell = 20 * Math.log10(gust.air / lull.air), leavesSwell = 20 * Math.log10(gust.leaves / lull.leaves);
+        assertTrue(airSwell > 5 && airSwell < 10 && leavesSwell > 15 && leavesSwell < 35, "a gust swells the air " + airSwell + " dB and the leaves " + leavesSwell);
+        assertTrue(new GroveAir.Wind().set(1, 18).leaves == 0 && new GroveAir.Wind().set(1, 17).leaves > 0, "the leaves only near trees");
+        GroveAir.Wind gone = new GroveAir.Wind().set(1, GroveAir.FAR);
+        assertTrue(gone.air == 0 && gone.leaves == 0 && gone.tree == 0, "nothing past " + GroveAir.FAR);
     }
 
     /** Its cost with {@code LevelCanopy}'s reading left out (a game test measures that). */

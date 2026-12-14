@@ -23,9 +23,12 @@ import com.google.gson.JsonParser;
 
 /**
  * The mod's sounds are all there: each one signed up in {@code SavannaSounds} has its entry in {@code sounds.json}, each entry its files and its subtitle's words, each file one channel
- * (Minecraft plays a sound of two at full strength everywhere, never from a place), and each recording of the red thornveld its recorder's name in {@code credits.txt}.
+ * (Minecraft plays a sound of two at full strength everywhere, never from a place) but the wind all round the player ({@link #AROUND}), which is two, and each recording of the red thornveld its recorder's name in {@code credits.txt}.
  */
 class SoundFilesTest {
+    /** The sounds heard all round, the same in neither ear: two channels each. */
+    private static final Set<String> AROUND = Set.of("wind_air.ogg", "wind_leaves.ogg");
+
     private static Path savanna() {
         Path root = Path.of("").toAbsolutePath();
         while (!Files.exists(root.resolve("settings.gradle"))) {
@@ -60,7 +63,7 @@ class SoundFilesTest {
                 byte[] ogg = Files.readAllBytes(file);
                 int head = new String(ogg, 0, 200, StandardCharsets.ISO_8859_1).indexOf("\u0001vorbis");
                 assertTrue(head > 0, file + " is no Ogg Vorbis");
-                assertEquals(1, ogg[head + 11], file + " has two channels");
+                assertEquals(AROUND.contains(file.getFileName().toString()) ? 2 : 1, ogg[head + 11], file + "'s channels");
             }
         }
         Path thornveld = assets.resolve("sounds/ambient/thornveld");
@@ -77,6 +80,6 @@ class SoundFilesTest {
             recordings++;
             assertTrue(credits.contains("Recorded by " + who.group(1) + "."), who.group(1) + " is not thanked");
         }
-        assertEquals(9, recordings, "recordings read from the tool");
+        assertEquals(8, recordings, "recordings read from the tool");
     }
 }

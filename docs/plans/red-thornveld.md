@@ -321,11 +321,30 @@ seconds and then till a strong gust tears it out over the top. `/antcolonies lan
 
 **My picks:** every number above; real recordings over made ones; crickets and the nightjar in the thornveld's groves only; sickle bushes hooking tumbleweeds too.
 
+**Changed after the user's listen (2026-12-14, `claude/thornveld-wind`, below):** the nightjar is gone and the wind is new.
+
 **Checked:** the build and its checks (`GroveAirTest`, `SoundFilesTest`, `BlowingDustTest`); game tests `ground` (all passed but BUGS 666, on the list: a test of the flats' dust piles asking too exact a number, its cause found now); a grove drawn offline
 with its leaves, specks and steam: `references/red_thornveld/air_offline.png`. **Cost:** the rule 0.01 to 0.02 ms a tick and reading the blocks about 0.03 ms a tick, measured in tests (a tick is 50 ms); in play `-PdustCost` prints it, on your own side; nothing new runs
 on the server but the copper tumbleweeds.
 **Not checked:** how any of it sounds in play (Claude measured loudness, pitch and loop joins, and cannot hear), and how it looks in the running game; the film
 `tools/film/thornveld_air_look.film` waits for the user's word.
+
+## Step 5, after the user's listen (2026-12-14, `claude/thornveld-wind`; the user: "im in love with these sounds", two things)
+- **The nightjar taken out** ("that piercing loud sound it just doesnt fit minecraft"): it was the loudest of them, its loudest moments about 8 decibels over the crickets and the wind.
+  Its files, its hours and its code are gone; the recording stays in git (`2e8346b2`).
+- **The wind remade** (the user: too one-sided in earbuds, the ear turned away "should still be able to hear 65% of it"; and "it just sounds far away and it just gets louder
+  while still being far away"). Measured first, with the game's own sound library played off-screen (OpenAL Soft 1.23.1, `scratchpad` only): with the tree straight to one
+  side, the ear turned away heard nothing at all (Minecraft's plain stereo: 0 from 60 to 120 degrees off, 38 to 50% with its Directional Audio on, the user's off);
+  and the old sound had nothing below 250 Hz and was one in both ears, while real wind is deep and differs in each ear. So the wind is now three parts
+  (`GroveAir.Wind`, `GroveVoices`): **the air** (`wind_air`, deep, two channels, from TRP's two-microphone recording of wind in trees, freesound 717552) and **the leaves overhead**
+  (`wind_leaves`, two channels, bruno.auzet's gusts in a tree, freesound 714265) all round the listener, and **the nearest tree** (`canopy_rustle`, one channel, from the same tree
+  recording) in its place, heard to 28 blocks. A gust swells the air about 7 decibels and the leaves about 20, as the real recordings do (7 and 15 there): the hiss right by you
+  is what makes it near. The tree is as loud as makes the far ear hear `Wind.FAR_EAR` = 65% of the near one, at any distance and gust; the leaves are heard only within 18 blocks.
+- **Measured through the game's sound library:** with the tree 6 blocks to the right the far ear 62 to 68% (70 to 79% with Directional Audio on); in a full gust the near ear as
+  loud as before (within a decibel); a lull 13 decibels under a gust where it was 18 (the old lulls near silent). The clips: `references/red_thornveld/wind_before_after.html`.
+- **My picks:** the recordings and their stretches (the clean ones, no cracks); how fast each part swells; the leaves' 18 blocks; only the wind made wider, the insects left
+  pin-pointed (a cricket is one spot). The pitch no longer rises with the wind (a real gust does not do that).
+- **Not checked:** how it sounds in the game itself (Claude cannot hear; the numbers above are from the same library the game uses).
 
 ## For the code (where each part goes)
 

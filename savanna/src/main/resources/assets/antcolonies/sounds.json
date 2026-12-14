@@ -211,34 +211,25 @@
       }
     ]
   },
-  "thornveld_nightjar": {
-    "subtitle": "subtitles.antcolonies.thornveld_nightjar",
-    "sounds": [
-      {
-        "name": "antcolonies:ambient/thornveld/nightjar1",
-        "attenuation_distance": 28
-      },
-      {
-        "name": "antcolonies:ambient/thornveld/nightjar2",
-        "attenuation_distance": 28
-      },
-      {
-        "name": "antcolonies:ambient/thornveld/nightjar3",
-        "attenuation_distance": 28
-      },
-      {
-        "name": "antcolonies:ambient/thornveld/nightjar4",
-        "attenuation_distance": 28
-      }
-    ]
-  },
   "mopane_canopy_rustle": {
     "subtitle": "subtitles.antcolonies.mopane_canopy_rustle",
     "sounds": [
       {
         "name": "antcolonies:ambient/thornveld/canopy_rustle",
-        "attenuation_distance": 20
+        "attenuation_distance": 28
       }
+    ]
+  },
+  "thornveld_wind_air": {
+    "subtitle": "subtitles.antcolonies.thornveld_wind_air",
+    "sounds": [
+      "antcolonies:ambient/thornveld/wind_air"
+    ]
+  },
+  "thornveld_wind_leaves": {
+    "subtitle": "subtitles.antcolonies.mopane_canopy_rustle",
+    "sounds": [
+      "antcolonies:ambient/thornveld/wind_leaves"
     ]
   }
 }

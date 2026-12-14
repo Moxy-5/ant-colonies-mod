@@ -18,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What is heard in the red thornveld ({@code docs/plans/red-thornveld.md}, step 5), each from a place of its own: cicadas up in the mopanes and the black thorns through the heat of the day,
- * crickets on the ground under them from dusk on, the crowns rustling with the wind's gusts, and at dusk and before dawn a pair of nightjars somewhere near. A singer keeps its place, sings
+ * crickets on the ground under them from dusk on, and the wind in the crowns: round both ears and from the nearest tree ({@link GroveAir.Wind}). (The nightjars were taken out
+ * the same day: the user, "it just doesnt fit minecraft".) A singer keeps its place, sings
  * a while and rests a while, and falls silent when somebody comes close, as they do. Where there are no such trees there is none of it, and nothing is heard past {@link #FAR} blocks
  * ({@code sounds.json}: each fades out evenly to there). Minecraft's Ambient/Environment slider turns them down. How loud, how many and how long are my picks; nobody has heard them yet.
  */
@@ -33,8 +34,10 @@ final class GroveVoices {
     private static final Random RANDOM = new Random();
     private static final List<Place> PERCHES = new ArrayList<>(), FLOORS = new ArrayList<>();
     private static final List<Singer> CICADAS = new ArrayList<>(), CRICKETS = new ArrayList<>();
+    private static final GroveAir.Wind WIND = new GroveAir.Wind();
     private static Rustle rustle;
-    private static int nextLook, nextCall;
+    private static Around air, leaves;
+    private static int nextLook;
 
     private GroveVoices() {
     }
@@ -52,7 +55,9 @@ final class GroveVoices {
         CICADAS.clear();
         CRICKETS.clear();
         rustle = null;
-        nextLook = nextCall = 0;
+        air = leaves = null;
+        nextLook = 0;
+        WIND.set(0, FAR);
     }
 
     static void tick(ClientLevel level, LevelCanopy land, Vec3 eye, double gust, double rain) {
@@ -63,27 +68,26 @@ final class GroveVoices {
             double dry = rain > 0.1 ? 0 : 1;
             choir(CICADAS, PERCHES, SavannaSounds.CICADA.get(), 0.50F, 2.5, GroveAir.cicadas(day) * dry, eye);
             choir(CRICKETS, FLOORS, SavannaSounds.CRICKET.get(), 0.55F, 4, GroveAir.crickets(day) * dry, eye);
-            if (rustle == null || rustle.isStopped() || lost(rustle, rustle.born)) {
-                rustle = null;
-                Place crown = nearest(eye);
-                if (crown != null) {
-                    rustle = new Rustle(crown);
-                    Minecraft.getInstance().getSoundManager().queueTickingSound(rustle);
-                }
+            Place crown = nearest(eye);
+            WIND.set(gust * (1 - 0.5 * rain), crown == null ? FAR : crown.far(eye));
+            if (crown != null && (rustle == null || rustle.isStopped() || lost(rustle, rustle.born))) {
+                rustle = start(new Rustle(crown));
+            }
+            if (WIND.air > 0 && (air == null || air.isStopped() || lost(air, air.born))) {
+                air = start(new Around(SavannaSounds.WIND_AIR.get(), false));
+            }
+            if (WIND.leaves > 0 && (leaves == null || leaves.isStopped() || lost(leaves, leaves.born))) {
+                leaves = start(new Around(SavannaSounds.WIND_LEAVES.get(), true));
             }
         }
         if (rustle != null) {
-            rustle.wind = gust * (1 - 0.5 * rain);
             rustle.eye = eye;
         }
-        if (GroveAir.nightjars(day) && rain < 0.1) {
-            if (--nextCall <= 0) {
-                nextCall = 700 + RANDOM.nextInt(1500); // (every 35 to 110 seconds)
-                nightjar(level, eye);
-            }
-        } else {
-            nextCall = 100 + RANDOM.nextInt(400);
-        }
+    }
+
+    private static <T extends AbstractTickableSoundInstance> T start(T sound) {
+        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+        return sound;
     }
 
     /** A few columns round the player, for places to sing from. */
@@ -132,15 +136,6 @@ final class GroveVoices {
         Singer singer = new Singer(song, at, loud * (0.75F + 0.25F * RANDOM.nextFloat()), shy, hour);
         singers.add(singer);
         Minecraft.getInstance().getSoundManager().queueTickingSound(singer);
-    }
-
-    /** Two nightjars answer each other, unseen, 14 to 22 blocks off: only where a grove or thorns are about. */
-    private static void nightjar(ClientLevel level, Vec3 eye) {
-        if (PERCHES.isEmpty()) {
-            return;
-        }
-        double a = RANDOM.nextDouble() * Math.PI * 2, r = 14 + RANDOM.nextDouble() * 8;
-        level.playLocalSound(eye.x + r * Math.cos(a), eye.y + 1, eye.z + r * Math.sin(a), SavannaSounds.NIGHTJAR.get(), SoundSource.AMBIENT, 0.8F, 0.96F + RANDOM.nextFloat() * 0.08F, false);
     }
 
     /** One insect singing on and on from one place: up and down with the hour, resting now and then, hushed by whoever comes near. */
@@ -199,11 +194,10 @@ final class GroveVoices {
         }
     }
 
-    /** The crowns overhead in the wind: one sound at the nearest crown, as loud as the gust. */
+    /** The nearest tree in the wind, from its crown: on the side it stands, louder in the ear turned to it. */
     private static final class Rustle extends AbstractTickableSoundInstance {
         private final long born;
         private Place crown;
-        private double wind;
         private Vec3 eye = Vec3.ZERO;
 
         Rustle(Place crown) {
@@ -237,9 +231,39 @@ final class GroveVoices {
                 y += (crown.y - y) * 0.08;
                 z += (crown.z - z) * 0.08;
             }
-            float wanted = crown == null ? 0 : (float) (0.06 + 0.5 * wind * wind);
+            volume += Mth.clamp((crown == null ? 0 : (float) WIND.tree) - volume, -0.02F, 0.02F);
+        }
+    }
+
+    /** The air or the leaves all round, the same in neither ear: a sound of two channels, as two microphones heard it, played at the listener. */
+    private static final class Around extends AbstractTickableSoundInstance {
+        private final long born;
+        private final boolean leaves;
+
+        Around(SoundEvent sound, boolean leaves) {
+            super(sound, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
+            this.leaves = leaves;
+            born = Minecraft.getInstance().level.getGameTime();
+            relative = true;
+            attenuation = Attenuation.NONE;
+            looping = true;
+            delay = 0;
+            volume = 0;
+        }
+
+        @Override
+        public boolean canStartSilent() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            float wanted = (float) (leaves ? WIND.leaves : WIND.air);
+            if (wanted <= 0 && volume <= 0.001F) {
+                stop();
+                return;
+            }
             volume += Mth.clamp(wanted - volume, -0.02F, 0.02F);
-            pitch = 0.92F + 0.12F * (float) wind;
         }
     }
 }
