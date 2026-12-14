@@ -786,30 +786,29 @@ the new acacias'.
 **At its foot** (Neon's card): a ragged ring of bare ochre earth about 2 blocks wide, and under its crown about a third of the
 plains' grass. Under a crown a player or an animal walks in upright, 35 to 85 columns of shade.
 
-**Where it stands** (`GiantTreeStructure`, size `shepherd`; `structure_set/shepherds_trees.json`, 9 chunks a place, 5 apart at
-least, none within 4 chunks of a lone giant's place). On level ground only: its trunk and roots all on one height, the land under
-its crown within 2. Planned on the map seeds, 360 places: 250 trees, 33 a km2, one to about 173 by 173 blocks, 95 wind-swept, 29
-old giants, 31 dead; the next one 158 off on average, the nearest two 61, the nearest to a giant 58. So one or two are in view
-from most of the plains, and the lone giants still stand alone.
+**Where it stands** (`GiantTreeStructure`, size `shepherd`; `structure_set/shepherds_trees.json`). On level ground only: its trunk
+and roots all on one height, the land under its crown within 2. First one to about 173 by 173 blocks; **since the same day about
+one to 92 by 92** (next section).
 
-**In play.** It is in the tree book like any tree but does not grow, age or die by itself (`Forest.Tree.stays`, as the dead
+**In play.** It is in the tree book like any tree; grown, it does not age or die by itself (`Forest.Tree.stays`, as the dead
 leadwoods): green all year, a dead one a snag for good. A bough cut off comes down with its leaves; cut through, the tree creaks,
 falls and lies bare, and its log weathers away in its time. A grass fire blackens the bark and browns the leaves, which green
 again; lightning only scars it. A thick piece gives a log (of a dead one dead wood), a thin one sticks; either makes 4 planks of
 its own. No eagles, tree holes or hives are laid in it. No termite food (my pick): no source was found on whether *Macrotermes*
 eats its wood.
 
-**Lions:** a pride's den looks for a living tree 46 to 64 blocks from its pan, and takes these too: about one plains pan in four
-has one now, where the lone giants alone gave one in 13 (worked out from the spacing, not watched). The number of lions follows
+**Lions:** a pride's den looks for a living tree 46 to 64 blocks from its pan, and takes these too: about half the plains' pans
+have one now, where the lone giants alone gave one in 13 (worked out from the spacing, not watched). The number of lions follows
 the pans, so there are no more of them.
 
 **Shared code:** the dead leadwoods' cube code moved to `tree/cube` (`CubeTree` the blocks and the fall, `CubeChop` what a cut
 brings down), used by both trees; the next trees of cubes (mopane, corkwood) use it too. A falling tree is no longer drawn
 with the boughs chopped off it before. A bough inside leaves is drawn a hair behind them, so the two do not flicker (the new
-acacias' boughs too). A lone thorn's seedling on the plains keeps 160 blocks from other trees but only 64 from a shepherd's
+acacias' boughs too). A lone thorn's seedling on the plains keeps 160 blocks from other trees but only 46 from a shepherd's
 tree (`Forest.SHEPHERD_ROOM`), or none would ever come up.
 
-**To look at one:** `/antcolonies land shepherd [fork|wind|ancient|dead] [number]`, 10 blocks in front of you, on level ground.
+**To look at one:** `/antcolonies land shepherd [fork|wind|ancient|dead] [number]`, 10 blocks in front of you, on level ground
+(`seedling` and `young`: next section).
 
 **Checked:** the build; `trees`, `ground`, `worldgen` (2026-12-14, 108 tests, one known flake, BUGS 470). New tests:
 `ShepherdTreeTests` (stays as it is 2,000 days and gives shade, the worn ring and thin grass, a bough and the whole tree cut, fire),
@@ -817,6 +816,48 @@ tree (`Forest.SHEPHERD_ROOM`), or none would ever come up.
 stall): five trees on level ground, two forks, a wind-swept one, an old giant and a dead one, each with its ring; drawn offline
 with `tools/land_shot.py` beside the user's picture. The film `tools/film/shepherds_tree_look.film` waits for the user's word.
 
-**Not built** of Neon's card: the seedling, the young tree and growing up (then the tumbleweeds' loot can have its
-`shepherds_tree_seedling` back), the root block and the twigs' bark.
+**Not built** of Neon's card: the root block and the twigs' bark. (The seedling, the young tree and growing up: next section.)
+
+### The shepherd's trees closer, and growing up (2026-12-14, branch `claude/shepherd-growing`)
+
+The user: "Lets make them uncommon like once every 90 blocks lets try that and go to the seedlings and young trees as well".
+
+**Closer.** A place every 5 chunks, 3 apart at least, none within 3 chunks of a lone giant's place (were 9, 5 and 4: change the
+numbers in `tools/drylands_game.py` `shepherd()`, then `python tools/drylands_game.py shepherd`). Planned on the map seeds, 600
+places: 450 trees, 117 a km2, **one to 92 by 92 blocks**, the next one 78 off on average, the nearest two 46, the nearest to a lone
+giant 46; that is about 3.5 times as many as before. Level ground is now asked of every column an old giant's roots reach (2 trees
+of 685 had a root over a step).
+
+**The looks.** The seedling is Neon's file as it is. The young tree is Neon's, from the page before the approved one
+(`references/shepherds_tree/neon_studio_v2.html`, the only page that shows one; `ShepherdShape.pageYoung`, held to it cube for cube by
+`ShepherdShapeTest`): a pale stem, three thin boughs, a small round crown, 7 blocks high. Its foot post lies an eighth of a block
+over from the page's, as the game's wood sits on quarter blocks; its underside is in the approved page's shaded leaf.
+
+**Growing up** (`ShepherdShape.at(seed, age)`, the way between Neon's two looks my pick; the age the tree book's, one step a day,
+23 to 40 days in all, each tree at its own pace): a seedling (about 3 days), a whip 3 blocks high with a tuft of leaves, its stem rising and forking into
+Neon's young tree (about day 8), which it stays for 5 or 6 days; then its own grown tree: the trunk three quarters and then a whole
+block thick, leaning over in two half steps, its boughs longer from the trunk outward and never out past the crown, its crown wider and higher,
+roots from half way. At most 13 blocks change in a day, and the wood never comes loose (200 trees at every age).
+
+**In play.** A seedling is got from the tree's leaves (one in 20, as the acacias'), from a tumbleweed (one of its seeds and pods, which are as
+likely together as before) or the creative tab; it grows on any earth or grass, also in a garden. Bone meal brings it on a day
+at a time up to the young tree. As every little tree it may die while small (4 seedlings in 5, about a third of the young ones; bone meal
+gets it through), and a fire kills it. **Past the young look nothing kills it but an axe** (my pick, simple and kind to one you planted):
+no fire, lightning, rot or termites. It always grows into a green fork or wind-swept tree; old giants and dead snags come only
+with new land. A little one cut through comes down as its wood, one dying leaves its own bleached branch: never termite food.
+
+**In new land** about a third of the green grown trees have a little one 12 to 20 blocks off, on level ground with room for its
+grown crown, anything from a seedling to 70% grown, three in four of them Neon's young tree or smaller (my picks; 124 with the 450
+trees above, 11 of them seedlings). It is
+in the tree book and grows on from there.
+
+**Over caves.** The flight over new land found a tree hanging over a ravine: Minecraft still cuts ravines and caves into savannas far
+inland (BUGS 660, open). No giant tree, of any kind, is put down any more where a hole has opened under its trunk or roots.
+
+**Checked:** the build; `trees`, `ground`, `worldgen` (111 tests, one flake, BUGS 661). Flown over in a new world (map seed 20261106, 75 seconds, no stall): 25 trees of 15 blocks and more and 3 seedlings
+on the plains, all on sound ground.
+
+**To look:** `/antcolonies land shepherd seedling [number]`, `young [number] [how grown, 0 to 99]` (25 is Neon's young tree, 100 would be grown).
+
+**Not built, to ask the user:** grown trees seeding themselves after rain, and dying of old age.
 

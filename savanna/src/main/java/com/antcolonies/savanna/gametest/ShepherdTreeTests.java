@@ -12,14 +12,17 @@ import com.antcolonies.savanna.block.ShepherdLimbBlock;
 import com.antcolonies.savanna.registry.ShepherdBlocks;
 import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.tree.TreeFall;
+import com.antcolonies.savanna.tree.TreeLife;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.shepherd.ShepherdPlacer;
 import com.antcolonies.savanna.tree.shepherd.ShepherdShape;
 import com.antcolonies.savanna.worldgen.DeadGroves;
+import com.antcolonies.savanna.worldgen.GiantTreePiece;
 import com.antcolonies.savanna.worldgen.GiantTreeStructure;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -33,8 +36,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The shepherd's tree of the gold grass plains in the tree book ({@code docs/plans/dry-savanna.md}, "The shepherd's
- * tree"): it stands green for good, gives shade an animal can stand in, loses a bough with the leaves on it, and cut
- * through it falls and lies. Where new land puts it: {@link SavannaWorldTests}.
+ * tree"): it grows up from its seedling, stands green for good, gives shade an animal can stand in, loses a bough with
+ * the leaves on it, and cut through it falls and lies. Where new land puts it: {@link SavannaWorldTests}.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -118,7 +121,7 @@ public class ShepherdTreeTests {
             ShepherdShape.Form form = ShepherdShape.Form.values()[look / 2];
             boolean dead = look % 2 == 1;
             Forest.Tree t = stand(helper, form, dead, 5);
-            TreePlacer.Placed shape = ShepherdPlacer.placed(t.seed, TreeStage.LIVING);
+            TreePlacer.Placed shape = ShepherdPlacer.placed(t.seed, 1, TreeStage.LIVING);
             int wrong = wrong(level, shape, t.foot, Set.of());
             helper.assertTrue(wrong == 0, wrong + " of the " + form + " tree's " + shape.size() + " blocks are not as its shape");
             long today = Forest.today(level);
@@ -210,7 +213,7 @@ public class ShepherdTreeTests {
         Forest.Tree t = stand(helper, ShepherdShape.Form.FORK, 5); // (a wide one)
         BlockPos foot = t.foot;
         Forest forest = Forest.get(level);
-        TreePlacer.Placed standing = ShepherdPlacer.placed(t.seed, TreeStage.LIVING);
+        TreePlacer.Placed standing = ShepherdPlacer.placed(t.seed, 1, TreeStage.LIVING);
         int wood = count(level, foot, false), leaves = count(level, foot, true);
         // one of its boughs, cut off whole: every limb block 2 blocks out on the side with the most wood past that
         Set<BlockPos> cut = new HashSet<>();
@@ -259,7 +262,7 @@ public class ShepherdTreeTests {
         });
         helper.runAfterDelay(45 + 45 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
             helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "it did not land: " + t.placedStage.id);
-            TreePlacer.Placed log = TreePlacer.rest(ShepherdPlacer.placed(t.seed, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
+            TreePlacer.Placed log = TreePlacer.rest(ShepherdPlacer.placed(t.seed, 1, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
             int wrong = wrong(level, log, foot, cut), there = count(level, foot, false), green = count(level, foot, true);
             helper.assertTrue(wrong == 0 && there <= log.size() && there >= log.size() - cut.size(),
                     "it lies with " + wrong + " blocks wrong, " + there + " blocks of wood there, its shape " + log.size());
@@ -290,7 +293,7 @@ public class ShepherdTreeTests {
             forest.forgetInside(helper.getBounds());
             t = stand(helper, ShepherdShape.Form.FORK, ++dice);
         }
-        TreePlacer.Placed shape = ShepherdPlacer.placed(t.seed, TreeStage.LIVING);
+        TreePlacer.Placed shape = ShepherdPlacer.placed(t.seed, 1, TreeStage.LIVING);
         BlockPos lowest = null;
         for (int i = 0; i < shape.size(); i++) {
             if (shape.states()[i].getBlock() instanceof AcaciaLeavesBlock && (lowest == null || foot(t, shape, i).getY() < lowest.getY())) {
@@ -319,6 +322,199 @@ public class ShepherdTreeTests {
         }
         helper.assertTrue(!level.getBlockState(leaf).getValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED), "the scorched leaf did not green again");
         forest.forgetInside(helper.getBounds());
+        helper.succeed();
+    }
+
+    /** One growing up, at this age, in the middle of the arena. */
+    private static Forest.Tree little(GameTestHelper helper, long seed, double age) {
+        ServerLevel level = helper.getLevel();
+        NewAcaciaTests.grassland(helper);
+        Forest.shapesAtOnce = true;
+        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        for (BlockPos p : around(foot)) {
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        }
+        Forest forest = Forest.get(level);
+        forest.forgetInside(helper.getBounds());
+        Forest.Tree t = forest.add(new Forest.Tree(ShepherdPlacer.KIND, foot, seed, age, TreeStage.LIVING, -1, Forest.today(level)));
+        forest.update(level, t, Forest.today(level));
+        helper.assertTrue(wrong(level, ShepherdPlacer.placed(seed, age, TreeStage.LIVING), foot, Set.of()) == 0, "a shepherd's tree of age " + age + " does not stand as its shape");
+        return t;
+    }
+
+    /** The first number whose shepherd's tree can grow up and, from this age on, lives these days. */
+    private static long lives(double age, long today, int days) {
+        for (long seed = 1; ; seed++) {
+            double a = age;
+            boolean lives = ShepherdShape.growing(seed) == seed;
+            for (int d = 1; d <= days && lives && a < TreeLife.YOUNG_END; d++) {
+                double next = TreeLife.grow(a, TreeLife.speed(seed));
+                lives = TreeLife.dice(seed, today + d).nextDouble() >= TreeLife.deathChance(a, next);
+                a = next;
+            }
+            if (lives) {
+                return seed;
+            }
+        }
+    }
+
+    /**
+     * A planted seedling is in the tree book, one that will grow into a green fork or a wind-swept tree; bone meal brings it
+     * on as any tree's. One that lives grows a step a day: at every age its shape, block for block and cube for cube, never
+     * any termite food dropped, and once past its young look nothing kills it; about a month old it is grown, and stays so.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void aShepherdsTreeGrowsUpFromItsSeedling(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NewAcaciaTests.grassland(helper);
+        Forest.shapesAtOnce = true;
+        Forest forest = Forest.get(level);
+        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        BlockState seedling = ShepherdBlocks.SEEDLING.get().defaultBlockState();
+        for (BlockPos p : around(foot)) { // (the arena's ceiling)
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        }
+        level.setBlock(foot.below(), com.antcolonies.savanna.registry.GroundBlocks.STRAW_TURF.get().defaultBlockState(), 3);
+        helper.assertTrue(seedling.canSurvive(level, foot), "a seedling cannot be planted on the plains' turf");
+        level.setBlock(foot, seedling, 3);
+        seedling.getBlock().setPlacedBy(level, foot, seedling, null, new net.minecraft.world.item.ItemStack(ShepherdBlocks.SEEDLING.get()));
+        Forest.Tree planted = forest.at(foot);
+        helper.assertTrue(planted != null && planted.kind.equals(ShepherdPlacer.KIND) && planted.living() && !planted.stays(), "the planted seedling is not in the tree book");
+        helper.assertTrue(!ShepherdShape.dead(planted.seed) && ShepherdShape.form(planted.seed) != ShepherdShape.Form.ANCIENT, "it would grow into a dead tree or an old giant");
+        int meals = 0;
+        for (BlockPos on = foot; meals < 100 && forest.boneMeal(level, on); meals++) {
+            helper.assertTrue(wrong(level, ShepherdPlacer.placed(planted.seed, TreeLife.shapeAge(planted.age), TreeStage.LIVING), foot, Set.of()) == 0, "not as its shape after " + meals + " bone meals");
+        }
+        helper.assertTrue(meals > 8 && planted.age == TreeLife.YOUNG_END, meals + " bone meals brought it to " + planted.age);
+
+        long today = Forest.today(level), seed = lives(0, today, 60);
+        Forest.Tree t = little(helper, seed, 0);
+        double worst = 0;
+        int days = 0;
+        StringBuilder ages = new StringBuilder();
+        while (t.age < 1 && days < 60) {
+            double was = t.age;
+            days++;
+            long start = System.nanoTime();
+            forest.update(level, t, today + days);
+            worst = Math.max(worst, (System.nanoTime() - start) / 1e6);
+            helper.assertTrue(forest.at(foot) == t && t.living() && t.age > was, "on day " + days + " it stopped growing or died: " + t.age);
+            TreePlacer.Placed shape = ShepherdPlacer.placed(seed, TreeLife.shapeAge(t.age), TreeStage.LIVING);
+            int wood = 0, leaves = 0;
+            for (int i = 0; i < shape.size(); i++) {
+                wood += shape.cubesAt(i) != null ? 1 : 0;
+                leaves += shape.states()[i].getBlock() instanceof AcaciaLeavesBlock ? 1 : 0;
+            }
+            helper.assertTrue(wrong(level, shape, foot, Set.of()) == 0 && count(level, foot, false) == wood && count(level, foot, true) == leaves,
+                    "day " + days + ": not as its shape, " + count(level, foot, false) + " of " + wood + " wood, " + count(level, foot, true) + " of " + leaves + " leaves");
+            ages.append(days % 5 == 0 ? String.format(" day %d %.2f (%d blocks)", days, t.age, shape.size()) : "");
+        }
+        SavannaMod.LOGGER.info("[trees] a shepherd's tree grown up in {} days:{}; its slowest day {} ms", days, ages, String.format("%.2f", worst));
+        helper.assertTrue(t.age >= 1 && days >= 20 && days <= 45 && t.stays(), "after " + days + " days it is " + t.age + " old");
+        for (BlockPos p : around(foot)) {
+            helper.assertTrue(!(level.getBlockState(p).getBlock() instanceof com.antcolonies.savanna.block.FallenBranchBlock), "it dropped termite food at " + p.subtract(foot).toShortString());
+        }
+        for (int later : new int[] {1, 500}) {
+            forest.update(level, t, today + days + later);
+        }
+        helper.assertTrue(t.placedAge == 1 && wrong(level, ShepherdPlacer.placed(seed, 1, TreeStage.LIVING), foot, Set.of()) == 0, "grown, it did not stay its grown self: " + t.placedAge);
+        forest.forgetInside(helper.getBounds());
+        helper.succeed();
+    }
+
+    /**
+     * Cut through or pulled up, a little one is gone, nothing of it left hanging, its wood fallen as what it gives; a fire
+     * at a young tree kills it, its own bleached branch left lying and no termite food; one past its young look comes
+     * through the fire, and cut through it falls and lies as its age's shape.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600)
+    public static void aLittleShepherdsTreeCutOrBurnedLeavesNothingHanging(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Forest forest = Forest.get(level);
+        long seed = lives(0, Forest.today(level), 60);
+        Forest.Tree up = little(helper, seed, 0);
+        BlockPos foot = up.foot;
+        breakAt(level, forest, foot);
+        forest.update(level, up, Forest.today(level));
+        helper.assertTrue(forest.at(foot) == null, "a seedling pulled up is still in the book");
+
+        Forest.Tree burnt = little(helper, seed, 0.3);
+        forest.inFire(level, java.util.List.of(foot.above()));
+        helper.assertTrue(forest.at(foot) == null && count(level, foot, false) + count(level, foot, true) == 0 && !burnt.stays(), "a fire at a young tree left it standing");
+        helper.assertTrue(level.getBlockState(foot).is(ShepherdBlocks.FALLEN_BRANCH.get()), "it left no branch of its own: " + level.getBlockState(foot));
+
+        Forest.Tree older = little(helper, seed, 0.6);
+        for (int day = 0; day < 40; day++) {
+            forest.inFire(level, java.util.List.of(foot.above()));
+        }
+        helper.assertTrue(forest.at(foot) == older && older.living() && !forest.killNow(level, older), "a fire killed one past its young look");
+
+        Forest.Tree young = little(helper, seed, 0.3);
+        breakAt(level, forest, foot.above());
+        helper.runAfterDelay(120, () -> {
+            helper.assertTrue(forest.at(foot) == null && !young.fell, "a young tree cut through is still in the book");
+            helper.assertTrue(count(level, foot, false) + count(level, foot, true) == 0, (count(level, foot, false) + count(level, foot, true)) + " blocks of it hang in the air");
+            var items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(foot).inflate(12));
+            helper.assertTrue(!items.isEmpty(), "its wood fell as nothing");
+            items.forEach(net.minecraft.world.entity.Entity::discard);
+            Forest.Tree tall = little(helper, seed, 0.6);
+            TreePlacer.Placed shape = ShepherdPlacer.placed(seed, 0.6, TreeStage.LIVING);
+            Set<BlockPos> cut = new HashSet<>();
+            for (int i = 0; i < shape.size(); i++) {
+                if (shape.ys()[i] == 1) {
+                    cut.add(foot(tall, shape, i));
+                }
+            }
+            cut.forEach(pos -> breakAt(level, forest, pos));
+            helper.runAfterDelay(120 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
+                helper.assertTrue(tall.placedStage == TreeStage.FALLEN && !forest.falling(tall), "cut through, it did not fall and lie: " + tall.placedStage.id);
+                TreePlacer.Placed log = TreePlacer.rest(ShepherdPlacer.placed(seed, 0.6, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
+                helper.assertTrue(wrong(level, log, foot, cut) == 0 && count(level, foot, true) == 0, "it does not lie as its shape, " + count(level, foot, true) + " leaves hang");
+                forest.forgetInside(helper.getBounds());
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Where a ravine or a cave has opened under its foot or a root, new land puts no tree; a dip a block deep is no hole (BUGS 660). */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void noTreeIsPutOverARavine(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NewAcaciaTests.grassland(helper);
+        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        TreePlacer.Ground land = (x, z) -> foot.getY();
+        var here = new net.minecraft.world.level.levelgen.structure.BoundingBox(foot.getX() & ~15, 0, foot.getZ() & ~15, foot.getX() | 15, 1, foot.getZ() | 15);
+        TreePlacer.Placed tree = null;
+        BlockPos root = null, none = null; // (the first tree with a root 2 blocks out, and a side of it with none)
+        for (long seed = 1; seed < 200 && (root == null || none == null); seed++) {
+            tree = ShepherdPlacer.placed(seed, 1, TreeStage.LIVING);
+            root = none = null;
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                boolean wood = false;
+                for (int i = 0; i < tree.size(); i++) {
+                    wood |= tree.ys()[i] == 0 && tree.xs()[i] == 2 * side.getStepX() && tree.zs()[i] == 2 * side.getStepZ();
+                }
+                root = wood ? foot.below().relative(side, 2) : root;
+                none = wood ? none : foot.below().relative(side, 2);
+            }
+        }
+        helper.assertTrue(root != null && none != null, "no tree of 200 has a root 2 blocks out");
+        helper.assertTrue(!GiantTreePiece.cutAwayForTests(level, foot, tree, land, here), "sound ground was taken for a hole");
+        for (int down = 0; down < 2; down++) {
+            level.setBlock(none.below(down), Blocks.CAVE_AIR.defaultBlockState(), 2);
+        }
+        helper.assertTrue(!GiantTreePiece.cutAwayForTests(level, foot, tree, land, here), "a hole beside it, with none of its wood over it, was taken for one under it");
+        for (BlockPos under : new BlockPos[] {foot.below(), root}) {
+            BlockState top = level.getBlockState(under), deep = level.getBlockState(under.below());
+            level.setBlock(under, Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(under.below(), Blocks.DIRT.defaultBlockState(), 2);
+            helper.assertTrue(!GiantTreePiece.cutAwayForTests(level, foot, tree, land, here), "a dip a block deep was taken for a hole");
+            level.setBlock(under.below(), Blocks.CAVE_AIR.defaultBlockState(), 2);
+            helper.assertTrue(GiantTreePiece.cutAwayForTests(level, foot, tree, land, here), "a hole at " + under.subtract(foot).toShortString() + " was not seen");
+            helper.assertTrue(!GiantTreePiece.cutAwayForTests(level, foot, tree, land, here.moved(48, 0, 0)), "it looked past the 3 by 3 chunks round the one being made");
+            level.setBlock(under.below(), deep, 2);
+            level.setBlock(under, top, 2);
+        }
         helper.succeed();
     }
 

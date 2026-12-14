@@ -1506,7 +1506,14 @@ public class TreeGrowthTests {
         level.setBlock(gone, Blocks.AIR.defaultBlockState(), 2);
         Forest.found(level, "camel_thorn_v2", standing, 6, 0.5, TreeStage.LIVING);
         Forest.found(level, "camel_thorn_v2", gone, 7, 0.5, TreeStage.LIVING);
+        // (nor where only the branch lies that a little one left as it died: each load of its land dropped one more, BUGS 659)
+        BlockPos branch = helper.absolutePos(new BlockPos(14, SURFACE, 6)), own = helper.absolutePos(new BlockPos(16, SURFACE, 6));
+        level.setBlock(branch, com.antcolonies.savanna.registry.SavannaBlocks.FALLEN_BRANCH.get().defaultBlockState(), 2);
+        level.setBlock(own, com.antcolonies.savanna.registry.ShepherdBlocks.FALLEN_BRANCH.get().defaultBlockState(), 2);
+        Forest.found(level, "camel_thorn_v2", branch, 8, 0.2, TreeStage.LIVING);
+        Forest.found(level, "shepherds_tree", own, 9, 0.2, TreeStage.LIVING);
         Forest.closing(level);
+        helper.assertTrue(forest.at(branch) == null && forest.at(own) == null, "a dead little tree came back into the book from the branch it left");
         helper.assertTrue(forest.at(standing) != null, "a standing tree the book did not know was not written in from its chunk");
         helper.assertTrue(forest.at(gone) == null, "a tree long gone came back into the book from its chunk's record");
         level.setBlock(standing, Blocks.AIR.defaultBlockState(), 2);

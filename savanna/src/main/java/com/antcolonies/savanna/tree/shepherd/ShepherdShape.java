@@ -3,6 +3,7 @@ package com.antcolonies.savanna.tree.shepherd;
 import java.util.Random;
 
 import com.antcolonies.savanna.tree.TreeLife;
+import com.antcolonies.savanna.tree.TreeShapes;
 import com.antcolonies.savanna.tree.cube.CubeTree;
 import com.antcolonies.savanna.worldgen.DrylandsWind;
 
@@ -19,6 +20,12 @@ import net.minecraft.core.Direction;
  * its leaves in whole blocks. {@link #page} is the page's own tree, held to it cube for cube and leaf for leaf by the
  * build's check; {@link #grown} is a tree of the game's: one of those, turned and mirrored, its crown's edge ragged in its
  * own way, by its seed. Plain code, no game in it.
+ *
+ * <p>Growing up ({@link #at}, by the tree book's age): a slim whip with a tuft of leaves, gaining its forks and its crown
+ * until it is Neon's young tree ({@link #pageYoung}, {@code neon_studio_v2.html}, 6.5 blocks high), which it stays for about a week;
+ * then its own grown tree growing out: the trunk a block thick, leaning over half a block at a time, its boughs longer from
+ * the trunk outward (no bough ever lost), its crown wider and higher, until it is {@link #grown}'s. The way from one of
+ * Neon's two looks to the other is my pick.
  */
 public final class ShepherdShape {
     /** Neon's forms: the broad Kalahari fork (A), the wind-swept one (B), the old giant of five boughs. */
@@ -43,6 +50,17 @@ public final class ShepherdShape {
     private static final int PULLED_IN = 2;
     /** How high a felled one's stump stands at least, in quarters. */
     private static final int STUMP = 3;
+    /** The age at which a little one has become Neon's young tree; from {@link TreeLife#YOUNG_END} on it grows into its grown one. */
+    static final double YOUNG_WHOLE = 0.25;
+    /** Neon's young crown: two balls of leaves (their middles and half widths, as {@link #leaves}); and the tuft a whip begins with, its middle so far over the whip's top. */
+    private static final double[][] YOUNG_CROWN = {{0.5, 5.1, 0.5, 2.45, 1.65, 2.35}, {1.2, 4.8, 0.8, 1.65, 1.25, 1.75}};
+    private static final double[] TUFT = {0.5, 0.7, 0.5, 1.15, 1.0, 1.15};
+    /** The whip's height when it first stands over the seedling, and the young tree's trunk's, in quarters. */
+    private static final int WHIP = 6, YOUNG_TRUNK = 12;
+    /** How many half blocks out from the trunk the boughs reach as the tree begins to grow into its grown one. */
+    private static final int FIRST_REACH = 5;
+    /** How far on the way from its young look to its grown one its trunk is still slim. */
+    private static final double SLIM = 0.2;
 
     private final Form form;
     private final boolean dead;
@@ -51,6 +69,11 @@ public final class ShepherdShape {
     private final Long2ObjectOpenHashMap<Leaf> leaves = new Long2ObjectOpenHashMap<>();
     /** The trunk's top, where the boughs' places are counted from. */
     private int cx, cy, cz;
+    /** How far it has grown from the young tree (0) to the grown one (1), and how many half blocks its trunk leans over by now. */
+    private double growth = 1;
+    private int lean = Integer.MAX_VALUE;
+    /** The trunk's half blocks. */
+    private final LongOpenHashSet post = new LongOpenHashSet();
 
     private ShepherdShape(Form form, boolean dead) {
         this.form = form;
@@ -72,12 +95,47 @@ public final class ShepherdShape {
         return TreeLife.dice(seed, -403).nextInt(DEAD_ONE_IN) == 0;
     }
 
-    /** The tree of this seed: the page's, turned any of the four ways and mirrored or not; a wind-swept one leans the way the drylands' wind blows. */
+    /**
+     * A number like this one whose tree can grow up from a seedling: one that stands green, a fork or a wind-swept one
+     * (this one itself if it does). The old giants and the dead snags are the land's own: no game lasts long enough to
+     * grow one (my pick).
+     */
+    public static long growing(long seed) {
+        long s = seed;
+        while (dead(s) || form(s) == Form.ANCIENT) {
+            s = s * 1103515245L + 12345 & 0xFFFFFFFFL;
+        }
+        return s;
+    }
+
+    /** Neon's young tree as the page draws it (its wood at the nearest quarter of a block, its underside in the shaded leaf). */
+    public static Tree pageYoung() {
+        return new ShepherdShape(Form.FORK, false).young(0, 0, 1);
+    }
+
+    /** The tree of this seed, full grown. */
     public static Tree grown(long seed) {
+        return at(seed, TreeShapes.GROWN);
+    }
+
+    /**
+     * The tree of this seed at an age past the seedling's ({@link TreeLife#YOUNG}): the page's, turned any of the four ways
+     * and mirrored or not; a wind-swept one leans the way the drylands' wind blows. It stands the same way round all its life.
+     */
+    public static Tree at(long seed, double age) {
         Form form = form(seed);
-        boolean dead = dead(seed);
+        boolean dead = age >= TreeShapes.GROWN && dead(seed);
         Random r = TreeLife.dice(seed, -402);
-        Tree tree = new ShepherdShape(form, dead).grow(r.nextInt(1 << 16), r.nextInt(1 << 16), PULLED_IN);
+        int raggedX = r.nextInt(1 << 16), raggedZ = r.nextInt(1 << 16);
+        ShepherdShape shape = new ShepherdShape(form, dead);
+        Tree tree;
+        if (age >= TreeLife.YOUNG_END) {
+            shape.growth = Math.min(1, (age - TreeLife.YOUNG_END) / (TreeShapes.GROWN - TreeLife.YOUNG_END));
+            shape.lean = shape.growth < 0.25 ? 0 : shape.growth < 0.55 ? 1 : Integer.MAX_VALUE;
+            tree = shape.grow(raggedX, raggedZ, PULLED_IN);
+        } else {
+            tree = shape.young(raggedX, raggedZ, Math.max(0, Math.min(1, (age - TreeLife.YOUNG) / (YOUNG_WHOLE - TreeLife.YOUNG))));
+        }
         boolean mirrored = r.nextBoolean();
         int turns = form == Form.WIND ? turnsTo(DrylandsWind.LEE) : r.nextInt(4);
         LongOpenHashSet wood = new LongOpenHashSet(), trunk = new LongOpenHashSet(), all = new LongOpenHashSet();
@@ -109,15 +167,97 @@ public final class ShepherdShape {
         return BlockPos.asLong(x, BlockPos.getY(c), z);
     }
 
-    /** The trunk's cells the tree hangs by ({@link CubeTree#held}). */
-    public static LongOpenHashSet held(long seed) {
-        return CubeTree.held(grown(seed).trunk());
+    /** The trunk's cells the tree hangs by at this age ({@link CubeTree#held}). */
+    public static LongOpenHashSet held(long seed, double age) {
+        return CubeTree.held(at(seed, age).trunk());
     }
 
-    /** The tree of this seed felled ({@link CubeTree#fallen}), its leaves gone. */
-    public static CubeTree.Fallen fallen(long seed) {
-        Tree tree = grown(seed);
+    /** The tree of this seed felled at this age ({@link CubeTree#fallen}), its leaves gone. */
+    public static CubeTree.Fallen fallen(long seed, double age) {
+        Tree tree = at(seed, age);
         return CubeTree.fallen(tree.wood(), tree.trunk(), seed, STUMP, 3);
+    }
+
+    // ---------------------------------------------------------------- a little one
+
+    /**
+     * A little tree, {@code t} of the way (0 to 1) from the whip that stands over the seedling to Neon's young tree: its
+     * trunk grows up and thickens at the foot, then its three boughs grow out of it, its tuft widening into the crown.
+     */
+    private Tree young(int raggedX, int raggedZ, double t) {
+        double up = Math.min(1, t / 0.6), out = Math.max(0, (t - 0.6) / 0.4);
+        int top = (int) Math.round(WHIP + (YOUNG_TRUNK - WHIP) * up);
+        box(1, 0, 1, 2, top, 2);
+        if (t >= 0.5) {
+            box(1, 0, 1, 3, 6, 3);
+        }
+        trunk.addAll(wood);
+        limb(out, 1, 11, 1, -3, 17, -1);
+        limb(out, 2, 11, 2, 5, 18, 2);
+        limb(out, 1, 12, 2, 0, 18, 4);
+        double[][] crown = new double[t < 0.6 ? 1 : 2][];
+        for (int i = 0; i < crown.length; i++) {
+            double[] tuft = TUFT.clone();
+            tuft[1] += top / 4.0;
+            crown[i] = between(tuft, YOUNG_CROWN[i], t);
+        }
+        for (double[] l : crown) {
+            for (int x = floor(l[0] - l[3] - 0.5); x <= Math.ceil(l[0] + l[3] + 0.5); x++) {
+                for (int y = floor(l[1] - l[4] - 0.5); y <= Math.ceil(l[1] + l[4] + 0.5); y++) {
+                    for (int z = floor(l[2] - l[5] - 0.5); z <= Math.ceil(l[2] + l[5] + 0.5); z++) {
+                        double nx = (x + 0.5 - l[0]) / l[3], ny = (y + 0.5 - l[1]) / l[4], nz = (z + 0.5 - l[2]) / l[5];
+                        double wobble = (hash(x * 17 + y * 31 + raggedX, z * 23 + y * 7 + raggedZ) - 0.5) * 0.26;
+                        if (nx * nx + ny * ny + nz * nz + wobble + (ny < -0.58 ? 0.22 : 0) <= 1) {
+                            leaves.put(BlockPos.asLong(x, y, z), Leaf.MAIN);
+                        }
+                    }
+                }
+            }
+        }
+        for (long l : leaves.keySet().toLongArray()) {
+            int x = BlockPos.getX(l), y = BlockPos.getY(l), z = BlockPos.getZ(l);
+            if (!leaves.containsKey(BlockPos.asLong(x, y + 1, z)) && hash(x * 19 + 5 + raggedX, z * 29 + 3 + raggedZ) > 0.42) {
+                leaves.put(l, Leaf.FLUSH);
+            } else if (!leaves.containsKey(BlockPos.asLong(x, y - 1, z))) {
+                leaves.put(l, Leaf.SHADE);
+            }
+        }
+        return new Tree(form, false, wood, leaves, trunk);
+    }
+
+    /** A box of cells from a corner, so many quarters wide, high and deep. */
+    private void box(int x, int y, int z, int wide, int high, int deep) {
+        for (int i = 0; i < wide; i++) {
+            for (int j = 0; j < high; j++) {
+                for (int k = 0; k < deep; k++) {
+                    wood.add(BlockPos.asLong(x + i, y + j, z + k));
+                }
+            }
+        }
+    }
+
+    /** The young tree's bough, a quarter of a block thick, from one cell toward another the page's way, {@code out} of it grown so far. */
+    private void limb(double out, int x, int y, int z, int tx, int ty, int tz) {
+        int whole = Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(tz - z), grown = (int) Math.round(out * whole);
+        for (int i = 0; i <= grown && out > 0; i++) {
+            wood.add(BlockPos.asLong(x, y, z));
+            int dx = tx - x, dy = ty - y, dz = tz - z;
+            if (Math.abs(dy) >= Math.abs(dx) && Math.abs(dy) >= Math.abs(dz)) {
+                y += Integer.signum(dy);
+            } else if (Math.abs(dx) >= Math.abs(dz)) {
+                x += Integer.signum(dx);
+            } else {
+                z += Integer.signum(dz);
+            }
+        }
+    }
+
+    private static double[] between(double[] from, double[] to, double t) {
+        double[] out = new double[to.length];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = t >= 1 ? to[i] : from[i] + (to[i] - from[i]) * t;
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- the page's maker, step for step
@@ -207,8 +347,54 @@ public final class ShepherdShape {
                         {-0.2, 7.7, 3.4, 2.8, 1.9, 2.6}, {0.8, 8.2, -3.0, 2.8, 1.9, 2.6}});
             }
         }
+        if (growth < 1) {
+            halves.retainAll(near(growth));
+            halves.removeIf((long h) -> !post.contains(h) && !covered(BlockPos.getX(h) >> 1, BlockPos.getY(h) >> 1, BlockPos.getZ(h) >> 1));
+            halves.retainAll(CubeTree.reached(halves, post));
+        }
         halves.forEach((long h) -> quarters(wood, h));
+        if (growth < SLIM) { // its trunk three quarters of a block thick up to its fork, as the young tree's foot was
+            java.util.function.LongPredicate bark = c -> BlockPos.getY(c) < YOUNG_TRUNK && (BlockPos.getX(c) == 0 || BlockPos.getZ(c) == 0);
+            wood.removeIf(bark);
+            trunk.removeIf(bark);
+        }
         return new Tree(form, dead, wood, leaves, trunk);
+    }
+
+    /** Whether a block is in the crown or under it, not out beside it or over it (where a growing tree's boughs end). */
+    private boolean covered(int x, int y, int z) {
+        for (int up = 0; up <= 4; up++) {
+            if (leaves.containsKey(BlockPos.asLong(x, y + up, z))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The half blocks a growing tree has by now: those so many steps along the wood from its trunk, all of them at the end. */
+    private LongOpenHashSet near(double growth) {
+        java.util.List<LongOpenHashSet> steps = new java.util.ArrayList<>();
+        LongOpenHashSet have = new LongOpenHashSet(post);
+        for (LongOpenHashSet edge = post; !edge.isEmpty(); ) {
+            LongOpenHashSet next = new LongOpenHashSet();
+            for (long h : edge) {
+                for (Direction d : Direction.values()) {
+                    long n = BlockPos.offset(h, d);
+                    if (halves.contains(n) && !have.contains(n)) {
+                        have.add(n);
+                        next.add(n);
+                    }
+                }
+            }
+            steps.add(next);
+            edge = next;
+        }
+        LongOpenHashSet out = new LongOpenHashSet(post);
+        long reach = Math.round(FIRST_REACH + (steps.size() - FIRST_REACH) * growth);
+        for (int i = 0; i < Math.min(reach, steps.size()); i++) {
+            out.addAll(steps.get(i));
+        }
+        return out;
     }
 
     /** A half block's eight quarter cubes. */
@@ -222,7 +408,7 @@ public final class ShepherdShape {
     private void post(int x, int y0, int y1) {
         for (int y = y0; y <= y1; y++) {
             for (int i = 0; i < 4; i++) {
-                halves.add(BlockPos.asLong(x + (i & 1), y, i >> 1));
+                halves.add(BlockPos.asLong(Math.min(x, lean) + (i & 1), y, i >> 1));
             }
         }
     }
@@ -230,7 +416,8 @@ public final class ShepherdShape {
     /** The trunk is done: its top, from which the boughs grow. */
     private void collar(int x, int y) {
         halves.forEach((long h) -> quarters(trunk, h));
-        cx = x;
+        post.addAll(halves);
+        cx = Math.min(x, lean);
         cy = y;
         cz = 0;
     }
@@ -243,9 +430,9 @@ public final class ShepherdShape {
         root(0, 4, 2);
     }
 
-    /** A root: a step one block wide beside the trunk's foot, its corner and its height in quarters. */
+    /** A root: a step one block wide beside the trunk's foot, its corner and its height in quarters (a growing tree has none till it is half way). */
     private void root(int x, int z, int high) {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 4 && growth >= 0.5; i++) {
             for (int j = 0; j < high; j++) {
                 for (int k = 0; k < 4; k++) {
                     wood.add(BlockPos.asLong(x + i, j, z + k));
@@ -292,7 +479,14 @@ public final class ShepherdShape {
         if (dead) {
             return;
         }
-        for (double[] l : lobes) {
+        int shaded = floor + (growth < 0.5 ? 0 : 1); // (a young crown is only three blocks deep)
+        for (int i = 0; i < lobes.length; i++) {
+            double[] l = lobes[i];
+            if (growth < 1) { // out of the young tree's crown, the balls it did not have out of its middle
+                double[] from = YOUNG_CROWN[Math.min(i, 1)].clone();
+                from[0] += cx / 2.0;
+                l = between(from, l, growth);
+            }
             for (int y = Math.max(floor, floor(l[1] - l[4])); y <= Math.ceil(l[1] + l[4]); y++) {
                 for (int x = floor(l[0] - l[3]); x <= Math.ceil(l[0] + l[3]); x++) {
                     for (int z = floor(l[2] - l[5]); z <= Math.ceil(l[2] + l[5]); z++) {
@@ -300,7 +494,7 @@ public final class ShepherdShape {
                         double wobble = (hash(x * 13 + y * 7 + raggedX, z * 17 + y * 5 + raggedZ) - 0.5) * 0.28;
                         if (nx * nx + ny * ny + nz * nz + wobble <= 0.94) {
                             leaves.putIfAbsent(BlockPos.asLong(x, y, z), ny > 0.42 && hash(x * 19 + raggedX, z * 23 + y + raggedZ) > 0.35 ? Leaf.FLUSH
-                                    : y <= floor + 1 || ny < -0.35 ? Leaf.SHADE : Leaf.MAIN);
+                                    : y <= shaded || ny < -0.35 ? Leaf.SHADE : Leaf.MAIN);
                         }
                     }
                 }

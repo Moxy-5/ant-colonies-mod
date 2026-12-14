@@ -16,6 +16,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -75,6 +76,8 @@ public class GiantTreeStructure extends Structure {
      */
     static final int SPOTS = 8;
     static final int MOVE = 24;
+    /** The same for a shepherd's tree: its places lie three chunks apart at the least, and two crowns never meet. */
+    static final int SHEPHERD_MOVE = 12;
 
     private final String size;
 
@@ -91,6 +94,15 @@ public class GiantTreeStructure extends Structure {
     public StructureType<?> type() {
         return SavannaStructures.GIANT_TREE.get();
     }
+
+    /**
+     * Of the green shepherd's trees of new land, how many have a little one of theirs standing near (a seedling or a young
+     * tree, no older than {@link #LITTLE_OLDEST}), and how far from its foot, clear of its shade (my picks).
+     */
+    static final double LITTLE_SHARE = 0.4, LITTLE_OLDEST = 0.7;
+    static final int LITTLE_FROM = 12, LITTLE_TO = 20;
+    /** How many places round it are tried for the little one. */
+    private static final int LITTLE_TRIES = 4;
 
     /** One tree: its kind, its own seed, its age and its stage. */
     public record Pick(String kind, long seed, double age, TreeStage stage) {
@@ -160,8 +172,9 @@ public class GiantTreeStructure extends Structure {
         int reach = pick.age() < 0.45 ? 0 : (int) Math.ceil(kind.trunk().radius() * (kind.isBaobab() ? 1 : 1.5));
         for (int spot = 0; spot < SPOTS; spot++) {
             if (spot > 0) {
-                x = context.chunkPos().getMiddleBlockX() + random.nextInt(2 * MOVE + 1) - MOVE;
-                z = context.chunkPos().getMiddleBlockZ() + random.nextInt(2 * MOVE + 1) - MOVE;
+                int move = kind.isShepherd() ? SHEPHERD_MOVE : MOVE;
+                x = context.chunkPos().getMiddleBlockX() + random.nextInt(2 * move + 1) - move;
+                z = context.chunkPos().getMiddleBlockZ() + random.nextInt(2 * move + 1) - move;
             }
             BlockPos ground = kind.isShepherd() ? levelFoot(context, x, z) : foot(context, x, z, reach);
             // the floodplain: no dry tree there (floodplain trees step 2), and none moved to its edge; the drylands: a lone
@@ -197,9 +210,39 @@ public class GiantTreeStructure extends Structure {
                 box = box.encapsulate(new net.minecraft.world.level.levelgen.structure.BoundingBox(foot).inflatedBy(ShepherdPlacer.RING_REACH));
             }
             net.minecraft.world.level.levelgen.structure.BoundingBox pieceBox = box;
-            return Optional.of(new GenerationStub(foot, builder -> builder.addPiece(new GiantTreePiece(chosen, foot, pieceBox))));
+            GiantTreePiece little = kind.isShepherd() ? little(context, foot, chosen) : null;
+            return Optional.of(new GenerationStub(foot, builder -> {
+                builder.addPiece(new GiantTreePiece(chosen, foot, pieceBox));
+                if (little != null) {
+                    builder.addPiece(little);
+                }
+            }));
         }
         return Optional.empty();
+    }
+
+    /**
+     * The little one near a green shepherd's tree, if it has one ({@link #LITTLE_SHARE}): on the level and with room for the
+     * grown tree it will be, as big as any age up to {@link #LITTLE_OLDEST}, the small ones more; null if not.
+     */
+    private @Nullable GiantTreePiece little(GenerationContext context, BlockPos by, Pick parent) {
+        RandomSource random = RandomSource.create(parent.seed() * 31 + by.asLong());
+        if (parent.stage() != TreeStage.LIVING || random.nextDouble() >= LITTLE_SHARE) {
+            return null;
+        }
+        double u = random.nextDouble();
+        Pick pick = new Pick(parent.kind(), com.antcolonies.savanna.tree.shepherd.ShepherdShape.growing(random.nextLong() & 0xFFFFFFFFL),
+                round(0.03 + (LITTLE_OLDEST - 0.03) * u * Math.sqrt(u)), TreeStage.LIVING);
+        for (int i = 0; i < LITTLE_TRIES; i++) {
+            double way = random.nextDouble() * 2 * Math.PI, off = LITTLE_FROM + random.nextDouble() * (LITTLE_TO - LITTLE_FROM);
+            BlockPos foot = levelFoot(context, by.getX() + (int) Math.round(Math.cos(way) * off), by.getZ() + (int) Math.round(Math.sin(way) * off));
+            if (foot != null && mayStand(pick.kind(), context.biomeSource().getNoiseBiome(QuartPos.fromBlock(foot.getX()), QuartPos.fromBlock(foot.getY()),
+                    QuartPos.fromBlock(foot.getZ()), context.randomState().sampler()))
+                    && !TermiteMoundStructure.crowds(context, TreePlacer.placed(pick.kind(), pick.seed(), TreeShapes.GROWN, pick.stage()).box(foot))) {
+                return new GiantTreePiece(pick, foot, TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage()).box(foot));
+            }
+        }
+        return null;
     }
 
     private boolean mayStand(String kind, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
@@ -209,20 +252,24 @@ public class GiantTreeStructure extends Structure {
     /** How far off the foot's level the land under a shepherd's tree's crown may be (blocks), and how far out that is looked at. */
     static final int LEVEL = 2, UNDER_CROWN = 5;
 
-    /** How many of a shepherd's tree's columns must be level: the three by three round its foot and, an old one's roots, one more out on each side. */
-    private static final int FOOT_COLUMNS = 13;
+    /** How many of a shepherd's tree's columns must be level: the five by five round its foot but the corners, as far as an old one's roots reach. */
+    private static final int FOOT_COLUMNS = 21;
 
     /** The columns a shepherd's tree's place is judged by: those its trunk and roots stand on, then four under its crown. */
     private static int[][] levelColumns(int x, int z) {
         int[] xs = new int[FOOT_COLUMNS + 4], zs = new int[FOOT_COLUMNS + 4];
-        for (int i = 0; i < 9; i++) {
-            xs[i] = x - 1 + i % 3;
-            zs[i] = z - 1 + i / 3;
+        int n = 0;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.abs(dx) + Math.abs(dz) < 4) {
+                    xs[n] = x + dx;
+                    zs[n++] = z + dz;
+                }
+            }
         }
-        for (int i = 0; i < 8; i++) {
-            int out = (i & 1) == 0 ? i < 4 ? 2 : UNDER_CROWN : i < 4 ? -2 : -UNDER_CROWN;
-            xs[9 + i] = x + ((i & 2) == 0 ? out : 0);
-            zs[9 + i] = z + ((i & 2) == 0 ? 0 : out);
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            xs[n] = x + side.getStepX() * UNDER_CROWN;
+            zs[n++] = z + side.getStepZ() * UNDER_CROWN;
         }
         return new int[][] {xs, zs};
     }

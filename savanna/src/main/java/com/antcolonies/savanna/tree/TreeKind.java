@@ -92,7 +92,7 @@ public record TreeKind(String form, int salt, Trunk trunk, Crown crown, List<Sha
 
     /**
      * The shepherd's tree of the gold grass plains ({@code docs/plans/dry-savanna.md}, "The shepherd's tree"): drawn by
-     * {@code tree/shepherd}, always full grown, green or (some) a dead snag, till an axe fells it ({@code Forest.Tree#stays}).
+     * {@code tree/shepherd}, growing up from a seedling; past its young look nothing but an axe ends it ({@code Forest.Tree#stays}).
      */
     public boolean isShepherd() {
         return form.equals("shepherd");

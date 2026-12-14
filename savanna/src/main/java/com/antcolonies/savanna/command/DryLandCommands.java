@@ -53,7 +53,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
  * land makes them. {@code land leadwood [sentinel|stag|trunk]}: a dead leadwood 8 blocks in front of the runner, in the tree
  * book as new land's (a trunk lies in no book). {@code land shepherd [fork|wind|ancient|dead]}: a shepherd's tree 10 blocks in
- * front of the runner, in the tree book as new land's (green but with {@code dead}; with none named, any as new land's). {@code land grove}: a grove of the flats' dead trees in front of the runner.
+ * front of the runner, in the tree book as new land's (green but with {@code dead}; with none named, any as new land's);
+ * {@code shepherd seedling} and {@code shepherd young [number] [how grown, 0 to 99]}: one still growing up. {@code land grove}: a grove of the flats' dead trees in front of the runner.
  * {@code land pan}: one of the flats' dried pans in front of the runner, dug into the ground that is there.
  * {@code land tumbleweed [silver]}: one sets off ten blocks upwind of the player. {@code land devil}: a dust devil rises
  * upwind of the player and comes for them.
@@ -94,6 +95,13 @@ public class DryLandCommands {
             ShepherdShape.Form form = dead ? null : ShepherdShape.Form.values()[i];
             shepherd.then(Commands.literal(dead ? "dead" : form.name().toLowerCase(Locale.ROOT)).executes(c -> shepherd(c.getSource(), form, dead, anySeed(c.getSource())))
                     .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> shepherd(c.getSource(), form, dead, IntegerArgumentType.getInteger(c, "seed")))));
+        }
+        for (boolean seedling : new boolean[] {true, false}) { // (their age in hundredths: 25 is Neon's young tree, 100 the grown one)
+            double age = seedling ? 0 : 0.25;
+            shepherd.then(Commands.literal(seedling ? "seedling" : "young").executes(c -> little(c.getSource(), age, anySeed(c.getSource())))
+                    .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> little(c.getSource(), age, IntegerArgumentType.getInteger(c, "seed")))
+                            .then(Commands.argument("age", IntegerArgumentType.integer(0, 99)).executes(c -> little(c.getSource(), IntegerArgumentType.getInteger(c, "age") / 100.0,
+                                    IntegerArgumentType.getInteger(c, "seed"))))));
         }
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(leadwood).then(shepherd)
                 .then(Commands.literal("pan").executes(c -> pan(c.getSource(), anySeed(c.getSource())))
@@ -176,6 +184,22 @@ public class DryLandCommands {
         ShepherdPlacer.ring(level, foot, new net.minecraft.world.level.levelgen.structure.BoundingBox(foot).inflatedBy(ShepherdPlacer.RING_REACH), net.minecraft.world.level.block.Block.UPDATE_ALL);
         String said = "A " + (ShepherdShape.dead(pick.seed()) ? "dead " : "") + "shepherd's tree (" + ShepherdShape.form(pick.seed()).name().toLowerCase(Locale.ROOT) + ", number " + number + ") at " + foot.toShortString() + ".";
         source.sendSuccess(() -> Component.literal(said), true);
+        return 1;
+    }
+
+    /** A little shepherd's tree of this age, in the tree book: it grows up from here. */
+    private static int little(CommandSourceStack source, double age, int number) {
+        ServerLevel level = source.getLevel();
+        BlockPos at = ahead(source, 6);
+        BlockPos foot = GiantTreeStructure.levelFoot(DeadGroves.here(level, at)::free, at.getX(), at.getZ());
+        if (foot == null) {
+            source.sendFailure(Component.literal("No room for a shepherd's tree there: it wants level, dry ground."));
+            return 0;
+        }
+        GiantTreeStructure.Pick pick = new GiantTreeStructure.Pick(ShepherdPlacer.KIND, ShepherdShape.growing(number), age, com.antcolonies.savanna.tree.TreeStage.LIVING);
+        DeadGroves.put(level, new DeadGroves.Planned(pick, foot, TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage()).box(foot), 0));
+        source.sendSuccess(() -> Component.literal("A shepherd's tree " + (age < com.antcolonies.savanna.tree.TreeLife.YOUNG ? "seedling" : "growing up, " + Math.round(age * 100) + " of 100,")
+                + " (number " + number + ") at " + foot.toShortString() + "."), true);
         return 1;
     }
 

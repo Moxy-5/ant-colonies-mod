@@ -150,7 +150,7 @@ public class Forest extends SavedData {
                 continue;
             }
             it.remove();
-            if (q.found() && (forest.at(q.tree().foot) != null || !LandReady.at(level, q.tree().foot) || level.getBlockState(q.tree().foot).isAir())) {
+            if (q.found() && (forest.at(q.tree().foot) != null || !LandReady.at(level, q.tree().foot) || gone(level.getBlockState(q.tree().foot)))) {
                 continue; // the book has it, or nothing stands there any more (a tree whose record ended)
             }
             q.tree().lastDay = today(level);
@@ -160,6 +160,12 @@ public class Forest extends SavedData {
             any = true;
         }
         return any;
+    }
+
+    /** Nothing of a tree stands at this foot: air, a plant that came up since, or the branch a little one left where it died. */
+    private static boolean gone(BlockState foot) {
+        return TreePlacer.isOpen(foot) || foot.getBlock() instanceof com.antcolonies.savanna.block.FallenBranchBlock
+                || foot.getBlock() instanceof com.antcolonies.savanna.block.LitterBlock;
     }
 
     /** How many holes new land laid in a tree joining the book (the tree holes' step 2: the same pure rule). */
@@ -267,12 +273,12 @@ public class Forest extends SavedData {
         }
 
         /**
-         * Whether time, weather and fire change nothing on this tree: a dead leadwood ({@code docs/plans/deadwood-flats.md},
-         * step 2), a shepherd's tree as long as it stands, green or a dead snag (it neither grows nor grows old for now;
-         * felled, its log weathers as any other).
+         * Whether age, weather, termites and fire do nothing to this tree: a dead leadwood ({@code docs/plans/deadwood-flats.md},
+         * step 2); a shepherd's tree past its young look as long as it stands, green or a dead snag (it grows on to its
+         * full size and no older for now; felled, its log weathers as any other).
          */
         public boolean stays() {
-            return treeKind().isShepherd() ? !fell : treeKind().isLeadwood() && dead();
+            return treeKind().isShepherd() ? !fell && age >= TreeLife.YOUNG_END : treeKind().isLeadwood() && dead();
         }
 
         /** A fallen log: nothing more happens to it here (termites eating it come later). */
@@ -813,6 +819,9 @@ public class Forest extends SavedData {
                 if (t.fell || t.placedStage == TreeStage.FALLEN) {
                     remove(t); // a log: the record ends
                 } else {
+                    if (t.treeKind().isCubeWood()) { // (what it was made of comes down, not only vanishes)
+                        com.antcolonies.savanna.tree.cube.CubeChop.bringDownLoose(level, t.foot, now);
+                    }
                     die(level, t, now); // a little tree: what is left of it goes
                 }
                 return true;
@@ -843,7 +852,12 @@ public class Forest extends SavedData {
         while (t.lastDay < today) {
             t.lastDay++;
             if (t.dead() || t.stays()) {
-                continue; // its stage comes from the days since it died, below
+                if (t.living() && t.age < com.antcolonies.savanna.tree.TreeShapes.GROWN) {
+                    t.age = TreeLife.grow(t.age, TreeLife.speed(t.seed)); // a shepherd's tree growing up: nothing else happens to it
+                    t.pendingDays++;
+                    grownSteps++;
+                }
+                continue; // (a dead one's stage comes from the days since it died, below)
             }
             if (!t.termites && t.age >= TreeLife.YOUNG_END && t.treeKind().hollowsOut() && termitesUnder(level, t.foot)) {
                 // (never a baobab, the user's call 2026-11-26, review R7-14: its wet fibre is not their wood, and
@@ -1114,8 +1128,8 @@ public class Forest extends SavedData {
     /**
      * Step 5d: a fire has charred or scorched these blocks (by {@link TreeFire}). A young tree it touches dies; a grown
      * living tree whose trunk is in the fire (its lowest 4 blocks) may die, rolled once a day, more surely when old and
-     * hollow ({@link TreeLife#fireDeathChance}); a hollow one killed smoulders for half a day. A shepherd's tree only
-     * loses its green for some days (real: it comes through the plains' grass fires).
+     * hollow ({@link TreeLife#fireDeathChance}); a hollow one killed smoulders for half a day. A shepherd's tree past its
+     * young look only loses its green for some days (real: it comes through the plains' grass fires).
      */
     public void inFire(ServerLevel level, List<BlockPos> hit) {
         BlockPos first = hit.get(0);
@@ -1353,7 +1367,7 @@ public class Forest extends SavedData {
         t.placedRot = HeartRot.hollow(t);
         t.pendingDays = 0;
         setDirty();
-        if (!shed.isEmpty() && t.living()) {
+        if (!shed.isEmpty() && t.living() && !t.treeKind().isShepherd()) { // (a shepherd's tree keeps its boughs, young or old)
             // The twigs it shed (self-pruning) fall to the ground under them, one fallen branch (my pick).
             BlockPos from = shed.get(TreeLife.dice(t.seed, t.lastDay + 7).nextInt(shed.size()));
             dropBranch(level, from, TreeLife.dice(t.seed, t.lastDay + 13));
@@ -1488,7 +1502,12 @@ public class Forest extends SavedData {
     private void die(ServerLevel level, Tree t, TreePlacer.Placed now) {
         if (now != null) {
             TreePlacer.remove(level, now, t.foot, Block.UPDATE_ALL);
-            if (t.placedAge >= TreeLife.YOUNG) {
+            if (t.placedAge >= TreeLife.YOUNG && t.treeKind().isShepherd()) { // (its own bleached branch: no termite food)
+                BlockState branch = com.antcolonies.savanna.registry.ShepherdBlocks.FALLEN_BRANCH.get().defaultBlockState();
+                if (TreePlacer.isOpen(level.getBlockState(t.foot)) && branch.canSurvive(level, t.foot)) {
+                    level.setBlock(t.foot, branch, Block.UPDATE_ALL);
+                }
+            } else if (t.placedAge >= TreeLife.YOUNG) {
                 dropBranch(level, t.foot.above(), TreeLife.dice(t.seed, t.lastDay + 3));
             }
         }
@@ -1525,11 +1544,11 @@ public class Forest extends SavedData {
      * big tree standing mostly into the higher side of a step fell at its first dawn (BUGS 655).
      */
     private static boolean cutThrough(ServerLevel level, Tree t, TreePlacer.Placed now) {
-        if (t.treeKind().isCubeWood()) {
+        if (t.treeKind().isCubeWood() && t.placedAge >= TreeLife.YOUNG) { // (a seedling is a plant: looked at as any, below)
             // (toppling: its world was closed in the middle of its fall, its standing wood gone; it is laid down now)
             return t.placedStage != TreeStage.FALLEN && !t.toppling && com.antcolonies.savanna.tree.cube.CubeChop.through(level, t.foot, now,
                     t.treeKind().isLeadwood() ? com.antcolonies.savanna.tree.leadwood.LeadwoodShape.held(t.seed)
-                            : com.antcolonies.savanna.tree.shepherd.ShepherdShape.held(t.seed));
+                            : com.antcolonies.savanna.tree.shepherd.ShepherdShape.held(t.seed, t.placedAge));
         }
         int foot = 0, there = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -1692,9 +1711,10 @@ public class Forest extends SavedData {
 
     /**
      * How close to a shepherd's tree a lone thorn of the gold grass plains may come up (blocks): the shade trees stand
-     * all over the plains, and counted as the thorns are ({@link #LONE_ROOM}) they would leave no room for a young one.
+     * all over the plains, about one to 90 by 90 blocks, and counted as the thorns are ({@link #LONE_ROOM}) they would
+     * leave no room for a young one.
      */
-    public static final int SHEPHERD_ROOM = 64;
+    public static final int SHEPHERD_ROOM = 46;
 
     /** Whether the land at a seedling's foot takes its kind: where it may stand, or out on the gold grass plains all alone. */
     private boolean mayComeUp(String kind, BlockPos foot, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {

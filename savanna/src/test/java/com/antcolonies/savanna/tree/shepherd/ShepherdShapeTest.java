@@ -40,7 +40,8 @@ class ShepherdShapeTest {
                 JsonObject tree = e.getAsJsonObject();
                 boolean dead = tree.get("dead").getAsBoolean();
                 String name = tree.get("form").getAsString() + (dead ? " dead" : " living");
-                ShepherdShape.Tree here = ShepherdShape.page(ShepherdShape.Form.valueOf(tree.get("form").getAsString()), dead);
+                boolean young = tree.get("form").getAsString().equals("YOUNG");
+                ShepherdShape.Tree here = young ? ShepherdShape.pageYoung() : ShepherdShape.page(ShepherdShape.Form.valueOf(tree.get("form").getAsString()), dead);
                 LongOpenHashSet there = new LongOpenHashSet();
                 for (JsonElement c : tree.getAsJsonArray("wood")) {
                     there.add(cell(c.getAsString().split(",")));
@@ -48,13 +49,15 @@ class ShepherdShapeTest {
                 assertEquals(there, here.wood(), name + "'s wood");
                 for (JsonElement l : tree.getAsJsonArray("leaves")) {
                     String[] at = l.getAsString().split(",");
-                    assertEquals(ShepherdShape.Leaf.valueOf(at[3]), here.leaves().get(cell(at)), name + "'s leaf at " + l.getAsString());
+                    ShepherdShape.Leaf leaf = here.leaves().get(cell(at));
+                    boolean under = young && !here.leaves().containsKey(cell(at) - 1); // (the young tree's underside: the later page's shaded leaf)
+                    assertEquals(ShepherdShape.Leaf.valueOf(at[3]), under && leaf == ShepherdShape.Leaf.SHADE ? ShepherdShape.Leaf.MAIN : leaf, name + "'s leaf at " + l.getAsString());
                 }
                 assertEquals(tree.getAsJsonArray("leaves").size(), here.leaves().size(), name + "'s leaves");
                 trees++;
             }
         }
-        assertEquals(6, trees);
+        assertEquals(7, trees);
     }
 
     private static long cell(String[] at) {
@@ -119,13 +122,91 @@ class ShepherdShapeTest {
         assertTrue(under[0] >= 5, "its leaves hang " + under[0] + " blocks over the ground");
     }
 
+    /**
+     * Growing up: at every age a sound tree standing on its foot, its leaves in one piece with it, the trunk never thinner
+     * nor lower than the day before; it stands as Neon's young tree for a while, ends as its own grown one, and never
+     * changes much in a day.
+     */
+    @Test
+    void aTreeGrowsUpSoundlyFromAWhipToItsGrownSelf() {
+        StringBuilder said = new StringBuilder("[shepherd's tree] growing up, the middle of 200: age, blocks high, room under, reach, wood cells, leaves; most blocks changed in a step\n");
+        int steps = 95;
+        double[][][] of = new double[steps][6][200];
+        for (int s = 0; s < 200; s++) {
+            long seed = ShepherdShape.growing(seed(s));
+            ShepherdShape.Tree grown = ShepherdShape.grown(seed), last = null;
+            assertTrue(!grown.dead() && grown.form() != ShepherdShape.Form.ANCIENT, "a seedling that would grow into a " + grown.form());
+            for (int i = 0; i < steps; i++) {
+                double age = (6 + i) / 100.0;
+                String name = s + " at " + age;
+                ShepherdShape.Tree tree = ShepherdShape.at(seed, age);
+                assertEquals(tree.wood().size(), CubeTree.joined(tree.wood()).size(), name + " is in pieces");
+                assertTrue(tree.wood().containsAll(tree.trunk()) && !ShepherdShape.held(seed, age).isEmpty(), name + " has lost its trunk");
+                LongOpenHashSet blocks = new LongOpenHashSet(), changed = new LongOpenHashSet();
+                int top = 0, highest = 0, under = 99;
+                double reach = 0;
+                for (long c : tree.wood()) {
+                    blocks.add(BlockPos.asLong(BlockPos.getX(c) >> 2, BlockPos.getY(c) >> 2, BlockPos.getZ(c) >> 2));
+                    top = Math.max(top, (BlockPos.getY(c) >> 2) + 1);
+                }
+                assertTrue(blocks.contains(0L), name + " does not stand on its foot");
+                LongOpenHashSet all = new LongOpenHashSet(tree.leaves().keySet());
+                all.addAll(blocks);
+                assertEquals(all.size(), CubeTree.reached(all, blocks).size(), name + " has leaves off by themselves");
+                for (long l : tree.leaves().keySet()) {
+                    highest = Math.max(highest, BlockPos.getY(l) + 1);
+                    under = Math.min(under, BlockPos.getY(l));
+                    reach = Math.max(reach, Math.hypot(BlockPos.getX(l), BlockPos.getZ(l)));
+                }
+                assertTrue(top <= highest, name + "'s wood stands " + top + " high, out of its crown's top at " + highest);
+                if (last != null) {
+                    LongOpenHashSet was = blocks(last);
+                    changed.addAll(all);
+                    changed.removeAll(was);
+                    was.removeAll(all);
+                    changed.addAll(was);
+                    long foot = last.trunk().longStream().filter(c -> BlockPos.getY(c) < 4 && !tree.trunk().contains(c)).count();
+                    assertEquals(0, foot, name + "'s trunk has grown thinner at its foot");
+                }
+                double[] now = {highest, under, reach, tree.wood().size(), tree.leaves().size(), changed.size()};
+                for (int n = 0; n < now.length; n++) {
+                    of[i][n][s] = now[n];
+                }
+                last = tree;
+            }
+            assertEquals(grown.wood(), last.wood(), s + "'s wood at the end is not its grown tree's");
+            assertEquals(grown.leaves(), last.leaves(), s + "'s crown at the end is not its grown tree's");
+            ShepherdShape.Tree young = ShepherdShape.at(seed, 0.3);
+            assertEquals(ShepherdShape.pageYoung().wood().size(), young.wood().size(), s + "'s young tree is not Neon's");
+            assertEquals(young.leaves(), ShepherdShape.at(seed, 0.44).leaves(), s + " does not stand as Neon's young tree for a while");
+        }
+        for (int i = 0; i < steps; i++) {
+            double most = 0;
+            for (double[] n : of[i]) {
+                Arrays.sort(n);
+            }
+            most = of[i][5][199];
+            if (i % 6 == 0 || most > 130) {
+                said.append(String.format("  %.2f %5.0f %5.0f %5.1f %5.0f %5.0f %5.0f%n", (6 + i) / 100.0, of[i][0][100], of[i][1][100], of[i][2][100], of[i][3][100], of[i][4][100], most));
+            }
+        }
+        System.out.print(said);
+    }
+
+    /** The blocks a tree takes, its wood's and its leaves'. */
+    private static LongOpenHashSet blocks(ShepherdShape.Tree tree) {
+        LongOpenHashSet out = new LongOpenHashSet(tree.leaves().keySet());
+        tree.wood().forEach((long c) -> out.add(BlockPos.asLong(BlockPos.getX(c) >> 2, BlockPos.getY(c) >> 2, BlockPos.getZ(c) >> 2)));
+        return out;
+    }
+
     /** Felled: a low stump where it stood, the rest lying whole beside it, its trunk on the ground, most of its wood with it. */
     @Test
     void aFelledTreeLiesWholeBesideItsStump() {
         double least = 1, longest = 0, highest = 0;
         for (int s = 0; s < TREES; s++) {
             ShepherdShape.Tree standing = ShepherdShape.grown(seed(s));
-            CubeTree.Fallen fallen = ShepherdShape.fallen(seed(s));
+            CubeTree.Fallen fallen = ShepherdShape.fallen(seed(s), 1);
             assertTrue(!fallen.stump().isEmpty(), s + " left no stump");
             assertEquals(fallen.log().size(), CubeTree.joined(fallen.log()).size(), s + " lies in pieces");
             for (long c : fallen.stump()) {
@@ -141,7 +222,7 @@ class ShepherdShapeTest {
             }
             assertTrue(ground, s + " lies in the air");
             least = Math.min(least, (fallen.log().size() + fallen.stump().size()) / (double) standing.wood().size());
-            LongOpenHashSet held = ShepherdShape.held(seed(s));
+            LongOpenHashSet held = ShepherdShape.held(seed(s), 1);
             assertTrue(!held.isEmpty(), s + " hangs by nothing");
             for (long c : held) {
                 assertTrue(standing.wood().contains(c) && BlockPos.getY(c) >= 4, s + " is held at " + BlockPos.getY(c));

@@ -169,7 +169,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
 - Floodplain trees, sycamore fig (with fruit) and doum palm (with nuts), every age, dead stages: BUILT in new land; growing and dying in play PLANNED (floodplain trees step 8).
 - Fever tree: DROPPED (the user, 2026-11-13).
 - Whistling thorn with its ants: IDEA.
-- Shepherd's tree (white-trunked evergreen shade tree of the Kalahari; the dry savanna): BUILT in new land (2026-12-14, Neon's tree, always full grown, one in 8 a dead snag; no seedling yet; `docs/plans/dry-savanna.md`, "The shepherd's tree").
+- Shepherd's tree (white-trunked evergreen shade tree of the Kalahari; the dry savanna): BUILT in new land (2026-12-14, Neon's tree, one in 8 a dead snag; grows up from its seedling, little ones near some; `docs/plans/dry-savanna.md`, "The shepherd's tree").
 - New trees by land (2026-12-07, `docs/plans/dry-savanna.md`; fun first): the woodland's marula (round crown, fallen fruit), leadwood (the dead ones BUILT 2026-12-13 on the deadwood flats, `docs/plans/deadwood-flats.md` step 2: sentinels, stags and fallen trunks that termites leave alone, as they do the real ones; a living one still an idea) and jackalberry (grows out of termite mounds); the dry savanna's mopane (copper-red butterfly leaves, its own stands), corkwood (*Commiphora*, swollen trunk, peeling bark) and black thorn (thickets, white flowers after rain). IDEA.
 - Gallery forest trees (mahogany, ebony, sausage tree): IDEA (big floodplains).
 

@@ -1,6 +1,6 @@
 # The shepherd's trees of the gold grass plains (docs/plans/dry-savanna.md, "The shepherd's tree") in the real game: a broad
 # fork, a wind-swept one, an old giant and a dead snag in the dry savanna's grass, the shade under the fork, and the fork
-# felled. Waits for the user's word to film.
+# felled; then a row growing up: a seedling, a whip, the young tree, and two older ones. Waits for the user's word to film.
 # The grass is laid by new land's own rules on the flat world (/antcolonies land dry 6, middle x 3600 z 8). The trees' feet, all
 # at z 40: the fork x 3552, the wind-swept one x 3584, the old giant x 3616, the dead one x 3648. None reaches further than 9
 # blocks from its foot any way, none is over 13 high and no leaf hangs lower than 5 over the ground (ShepherdShapeTest, 600
@@ -9,6 +9,8 @@
 # between; all four from x 3600 z -14, 12 up; in the shade at a player's eye, 4.5 blocks out from the fork's foot both ways
 # (trunk and roots end 2 out, the lowest leaf 3 over the eye); the fall from 24 blocks north (a felled one lies 12 long at
 # most, whichever way). The grass at every ground camera is cleared.
+# The row growing up stands at z 76, the feet x 3578 (seedling), 3586, 3595, 3606, 3620: none reaches further than 7 blocks, so
+# none meets the next. Its camera at z 54 is 5 past the grown trees' farthest leaf (z 49) and 15 short of the row's.
 #   ./gradlew runFilm -PfilmScene=tools/film/shepherds_tree_look.film   pictures in run-film/screenshots/shepherds_tree_*/
 scene shepherds_tree_lay
 cmd time set noon
@@ -31,6 +33,13 @@ cmd fill 3582 -60 18 3586 -58 23 minecraft:air
 cmd fill 3614 -60 18 3618 -58 23 minecraft:air
 cmd fill 3646 -60 18 3650 -58 23 minecraft:air
 cmd fill 3555 -60 43 3558 -59 46 minecraft:air replace antcolonies:dry_grass
+cmd execute positioned 3578 -60 70 rotated 0 0 run antcolonies land shepherd seedling 4
+cmd execute positioned 3586 -60 70 rotated 0 0 run antcolonies land shepherd young 4 12
+cmd execute positioned 3595 -60 70 rotated 0 0 run antcolonies land shepherd young 4
+cmd execute positioned 3606 -60 70 rotated 0 0 run antcolonies land shepherd young 4 60
+cmd execute positioned 3620 -60 70 rotated 0 0 run antcolonies land shepherd young 4 85
+cmd fill 3597 -60 53 3601 -58 60 minecraft:air
+cmd fill 3576 -60 70 3580 -58 75 minecraft:air
 wait 300
 scene shepherds_tree_look
 camera 3600 -48 -14 0 6
@@ -51,6 +60,12 @@ shot dead
 camera 3556.5 -58.4 44.5 135 -25
 wait 300
 shot in_its_shade
+camera 3599 -57.5 54 0 -4
+wait 300
+shot growing_up
+camera 3578.5 -58.6 73 0 15
+wait 300
+shot seedling
 scene shepherds_tree_fall
 camera 3552 -57.5 16 0 -8
 wait 200

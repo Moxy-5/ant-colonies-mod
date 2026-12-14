@@ -11,6 +11,7 @@ import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.ShepherdBlocks;
 import com.antcolonies.savanna.tree.TreeLife;
+import com.antcolonies.savanna.tree.TreeShapes;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.acacia.AcaciaTiles;
 import com.antcolonies.savanna.tree.acacia.LimbCubes;
@@ -69,15 +70,21 @@ public final class ShepherdPlacer {
         return dead ? DEAD_BARK : form == ShepherdShape.Form.ANCIENT ? ANCIENT_BARK : BARK;
     }
 
-    /** The tree of this seed as the tree book keeps it: standing, green or a bleached snag, at any stage but the fallen one, then its bare wood lying. */
-    public static TreePlacer.Placed placed(long seed, TreeStage stage) {
+    /**
+     * The tree of this seed as the tree book keeps it: a seedling, then standing as it looks at its age, green or (grown)
+     * a bleached snag, at any stage but the fallen one, then its bare wood lying.
+     */
+    public static TreePlacer.Placed placed(long seed, double age, TreeStage stage) {
+        if (age < TreeLife.YOUNG) {
+            return CubeTree.placed(new int[1], new int[1], new int[1], new BlockState[] {ShepherdBlocks.SEEDLING.get().defaultBlockState()}, null, null);
+        }
         if (stage == TreeStage.FALLEN) {
-            CubeTree.Fallen fallen = ShepherdShape.fallen(seed);
+            CubeTree.Fallen fallen = ShepherdShape.fallen(seed, age);
             Direction way = fallen.way();
             return CubeTree.blocks(fallen.log(), fallen.stump(), way.getStepX(), way.getStepZ(), ShepherdBlocks.LIMB.get().defaultBlockState(),
-                    bark(ShepherdShape.form(seed), ShepherdShape.dead(seed)));
+                    bark(ShepherdShape.form(seed), age >= TreeShapes.GROWN && ShepherdShape.dead(seed)));
         }
-        return placed(ShepherdShape.grown(seed));
+        return placed(ShepherdShape.at(seed, age));
     }
 
     /** A tree as it stands. */
@@ -116,7 +123,7 @@ public final class ShepherdPlacer {
 
     /** What lies round a dead one, on the land given: some of its branches, bleached as it is. Nothing lies round a green one. */
     public static TreePlacer.Placed litter(long seed, BlockPos foot, TreePlacer.Ground ground) {
-        CubeTree.Loose round = new CubeTree.Loose(placed(seed, TreeStage.LIVING));
+        CubeTree.Loose round = new CubeTree.Loose(placed(seed, TreeShapes.GROWN, TreeStage.LIVING));
         if (ShepherdShape.dead(seed)) {
             Random r = TreeLife.dice(seed, -404);
             for (int i = BRANCHES_LEAST + r.nextInt(BRANCHES_MOST - BRANCHES_LEAST + 1); i > 0; i--) {

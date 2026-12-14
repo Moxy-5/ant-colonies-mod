@@ -1826,13 +1826,14 @@ public class SavannaWorldTests {
     }
 
     /** Grid places of the shepherd's trees planned per seed. */
-    static final int SHEPHERD_PLACES = 120;
+    static final int SHEPHERD_PLACES = 200;
 
     /**
      * The gold grass plains' shepherd's trees ({@code docs/plans/dry-savanna.md}, "The shepherd's tree"), planned as world
      * generation plans them at the structure set's own places on the survey seeds, those too near a lone giant's place left
      * out as the set leaves them out: every foot on the plains, all its trunk's ground level and dry, about one in eight a dead
-     * snag, every form among them, none close to another or to a lone giant; about how many a square kilometre.
+     * snag, every form among them, none close to another or to a lone giant; about how many a square kilometre. Near some of the
+     * green ones a little one, on the plains and the level too, that will grow into a green tree.
      */
     @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
     public static void shepherdsTreesStandOverTheGoldPlains(GameTestHelper helper) {
@@ -1846,7 +1847,7 @@ public class SavannaWorldTests {
         var giants = lone.structures().get(0).structure().value();
         var grid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) set.placement();
         var giantGrid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) lone.placement();
-        int s = grid.spacing(), off = 4, places = 0, kept = 0, trees = 0, elsewhere = 0, uneven = 0, wrong = 0, wind = 0, old = 0, dead = 0;
+        int s = grid.spacing(), off = 3, places = 0, kept = 0, trees = 0, elsewhere = 0, uneven = 0, wrong = 0, wind = 0, old = 0, dead = 0, littles = 0, seedlings = 0, young = 0;
         double closest = 1e9, toNext = 0, toGiant = 1e9;
         long start = System.nanoTime();
         for (long seed : GROUND_SEEDS) {
@@ -1884,9 +1885,23 @@ public class SavannaWorldTests {
                     if (stub.isEmpty()) {
                         continue;
                     }
-                    var pick = ((com.antcolonies.savanna.worldgen.GiantTreePiece) stub.get().getPiecesBuilder().build().pieces().get(0)).pick();
+                    var pieces = stub.get().getPiecesBuilder().build().pieces();
+                    var pick = ((com.antcolonies.savanna.worldgen.GiantTreePiece) pieces.get(0)).pick();
                     BlockPos at = stub.get().position();
                     trees++;
+                    if (pieces.size() > 1) {
+                        var little = (com.antcolonies.savanna.worldgen.GiantTreePiece) pieces.get(1);
+                        BlockPos l = little.foot();
+                        littles++;
+                        seedlings += little.pick().age() < com.antcolonies.savanna.tree.TreeLife.YOUNG ? 1 : 0;
+                        young += little.pick().age() >= com.antcolonies.savanna.tree.TreeLife.YOUNG && little.pick().age() < com.antcolonies.savanna.tree.TreeLife.YOUNG_END ? 1 : 0;
+                        double far = Math.hypot(l.getX() - at.getX(), l.getZ() - at.getZ());
+                        wrong += pieces.size() == 2 && pick.stage() == com.antcolonies.savanna.tree.TreeStage.LIVING && far >= 11 && far <= 21 && little.pick().age() < 1
+                                && com.antcolonies.savanna.tree.shepherd.ShepherdShape.growing(little.pick().seed()) == little.pick().seed() ? 0 : 1;
+                        elsewhere += source.getNoiseBiome(QuartPos.fromBlock(l.getX()), QuartPos.fromBlock(l.getY()), QuartPos.fromBlock(l.getZ()), sampler)
+                                .is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 0 : 1;
+                        uneven += ground.generator().getBaseHeight(l.getX(), l.getZ(), net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, ground.random()) == l.getY() ? 0 : 1;
+                    }
                     wrong += pick.kind().equals("shepherds_tree") && pick.stage() == com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.stands(pick.seed()) ? 0 : 1;
                     var form = com.antcolonies.savanna.tree.shepherd.ShepherdShape.form(pick.seed());
                     wind += form == com.antcolonies.savanna.tree.shepherd.ShepherdShape.Form.WIND ? 1 : 0;
@@ -1919,14 +1934,17 @@ public class SavannaWorldTests {
             places += here;
         }
         double km2 = places * Math.pow(16 * s, 2) / 1e6;
-        String report = String.format("%d places on the plains (%.1f km2), %d clear of the lone giants: %d trees, %.1f a km2 (one to %.0f by %.0f blocks), %d wind-swept, %d old giants, %d dead; the next one %.0f "
+        String report = String.format("%d places on the plains (%.1f km2), %d clear of the lone giants: %d trees, %.1f a km2 (one to %.0f by %.0f blocks), %d wind-swept, %d old giants, %d dead; %d with a little one (%d seedlings, %d young, the rest older); the next one %.0f "
                 + "blocks off on average, the nearest two %.0f, the nearest to a giant %.0f; %d ms", places, km2, kept, trees, trees / km2, Math.sqrt(1e6 * km2 / Math.max(1, trees)),
-                Math.sqrt(1e6 * km2 / Math.max(1, trees)), wind, old, dead, toNext / Math.max(1, trees), closest, toGiant, (System.nanoTime() - start) / 1_000_000);
+                Math.sqrt(1e6 * km2 / Math.max(1, trees)), wind, old, dead, littles, seedlings, young, toNext / Math.max(1, trees), closest, toGiant, (System.nanoTime() - start) / 1_000_000);
         SavannaMod.LOGGER.info("[biome maps] shepherd's trees: {}", report);
         helper.assertTrue(elsewhere == 0 && wrong == 0, elsewhere + " shepherd's trees stand off the plains, " + wrong + " are something else: " + report);
         helper.assertTrue(uneven == 0, uneven + " shepherd's trees have their trunk or roots off the ground's level: " + report);
         helper.assertTrue(trees * 2 >= kept, "too few shepherd's trees: " + report);
-        helper.assertTrue(closest >= 40 && toGiant >= 40, "the shepherd's trees stand too near something: " + report);
+        helper.assertTrue(closest >= 20 && toGiant >= 24, "the shepherd's trees stand too near something: " + report);
+        double wide = Math.sqrt(1e6 * km2 / trees);
+        helper.assertTrue(wide > 80 && wide < 105, "they do not stand about one to 90 by 90 blocks: " + report);
+        helper.assertTrue(littles > trees / 5 && littles < trees / 2 && seedlings > 0 && young > seedlings, "the little ones' shares are off: " + report);
         helper.assertTrue(wind > trees / 5 && wind < trees / 2, "the forms' shares are off: " + report);
         helper.succeed();
     }

@@ -356,7 +356,7 @@ public final class TreePlacer {
         TreeKind kind = kind(kindName);
         Placed p = kind.isAcaciaV2() ? AcaciaPlacer.placed(kind, seed, age, stage, s)
                 : kind.isLeadwood() ? com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.placed(seed, stage)
-                : kind.isShepherd() ? com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.placed(seed, stage)
+                : kind.isShepherd() ? com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.placed(seed, age, stage)
                 : s < 0 ? work(kind, TreeShapes.build(kind, seed, age, stage), stage)
                 : between(kindName, seed, age, stage, s);
         synchronized (CACHE) {

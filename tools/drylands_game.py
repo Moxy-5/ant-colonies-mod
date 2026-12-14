@@ -334,15 +334,22 @@ def shepherd():
     write(DATA / "tree_kind" / (name + ".json"), {
         "form": "shepherd", "salt": 5, "trunk": {"radius": 1.0}, "shapes": [{"name": "A"}],
         "blocks": {"log": NS + ":" + name + "_limb", "wood": NS + ":" + name + "_log", "branch": NS + ":" + name + "_limb",
-                   "leaves": NS + ":" + name + "_leaves", "seedling": NS + ":" + name + "_limb"}})
+                   "leaves": NS + ":" + name + "_leaves", "seedling": NS + ":" + name + "_seedling"}})
+    # its seedling (Neon's files, as they come): what its leaves drop now and then, as the acacias' do
+    write(DATA / "loot_table/blocks" / (name + "_seedling.json"), drops(NS + ":" + name + "_seedling"))
+    now_and_then = lambda item, chance: {"type": "minecraft:item", "name": item, "conditions": [           # noqa: E731
+        {"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:random_chance", "chance": chance}]}
+    write(DATA / "loot_table/blocks" / (name + "_leaves.json"), {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
+        {"type": "minecraft:alternatives", "children": [now_and_then(NS + ":" + name + "_seedling", 0.05), now_and_then("minecraft:stick", 0.02)]}]}]})
     write(DATA / "worldgen/structure" / (name + ".json"), {
         "type": NS + ":giant_tree", "size": "shepherd", "biomes": NS + ":dry_savanna", "spawn_overrides": {},
         "step": "surface_structures", "terrain_adaptation": "none"})
-    # about one to 190 by 190 blocks, none within four chunks of where a lone giant may stand (my picks)
+    # about one to 90 by 90 blocks (the user, 2026-12-14: "uncommon like once every 90 blocks"), none within three chunks
+    # of where a lone giant may stand
     write(DATA / "worldgen/structure_set/shepherds_trees.json", {
         "structures": [{"structure": NS + ":" + name, "weight": 1}],
-        "placement": {"type": "minecraft:random_spread", "spacing": 9, "separation": 5, "salt": 482911044,
-                      "exclusion_zone": {"chunk_count": 4, "other_set": NS + ":lone_savanna_trees"}}})
+        "placement": {"type": "minecraft:random_spread", "spacing": 5, "separation": 3, "salt": 482911044,
+                      "exclusion_zone": {"chunk_count": 3, "other_set": NS + ":lone_savanna_trees"}}})
     print("shepherd: the shepherd's tree's models, data and place in new land")
 
 

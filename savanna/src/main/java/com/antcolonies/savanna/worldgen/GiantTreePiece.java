@@ -204,6 +204,34 @@ public class GiantTreePiece extends StructurePiece {
         }
     }
 
+    /**
+     * Whether one of Minecraft's ravines or caves has opened under a tree's trunk or a root within 2 blocks of its foot: the land's shape
+     * knows nothing of them, so the tree hung over the hole (2026-12-14, a shepherd's tree; BUGS 660). Nothing of it is put
+     * down then. Only the 3 by 3 chunks round the one being made may be read: from further off nothing but a fallen bough
+     * reaches in.
+     */
+    static boolean cutAway(WorldGenLevel level, BlockPos foot, TreePlacer.Placed tree, TreePlacer.Ground land, BoundingBox box) {
+        for (int i = 0; i < tree.size(); i++) {
+            if (tree.ys()[i] != 0 || Math.abs(tree.xs()[i]) > 2 || Math.abs(tree.zs()[i]) > 2) {
+                continue;
+            }
+            int x = foot.getX() + tree.xs()[i], z = foot.getZ() + tree.zs()[i];
+            if (Math.abs((x >> 4) - (box.minX() >> 4)) > 1 || Math.abs((z >> 4) - (box.minZ() >> 4)) > 1) {
+                continue;
+            }
+            BlockPos top = new BlockPos(x, land.freeY(x, z) - 1, z);
+            if (level.getBlockState(top).isAir() && level.getBlockState(top.below()).isAir()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@link #cutAway}, for the game tests. */
+    public static boolean cutAwayForTests(WorldGenLevel level, BlockPos foot, TreePlacer.Placed tree, TreePlacer.Ground land, BoundingBox box) {
+        return cutAway(level, foot, tree, land, box);
+    }
+
     private void putDown(WorldGenLevel level, ChunkGenerator generator, BoundingBox box) {
         if (com.antcolonies.savanna.tree.Forest.retired(pick.kind())) {
             return; // an old world's tree of today's acacias, its kind taken out (the acacias remake, step 8): nothing put down
@@ -215,6 +243,9 @@ public class GiantTreePiece extends StructurePiece {
             return; // only dead wood: nothing for the tree book
         }
         TreePlacer.Placed tree = TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
+        if (cutAway(level, foot, tree, land, box)) {
+            return;
+        }
         if (tree.lying() != null) {
             tree = lying(level, generator, tree);
         }
@@ -226,7 +257,7 @@ public class GiantTreePiece extends StructurePiece {
                     TreePlacer.kind(pick.kind()).trunk().radius());
         }
         boolean shepherd = TreePlacer.kind(pick.kind()).isShepherd();
-        if (shepherd) {
+        if (shepherd && pick.age() >= com.antcolonies.savanna.tree.TreeShapes.GROWN) { // (worn by what rests in its shade: none under a little one)
             com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.ring(level, foot, box, Block.UPDATE_CLIENTS);
         }
         if (shepherd || Drylands.intoFlats(level.getLevel().getChunkSource().randomState().sampler(), foot.getX(), foot.getZ()) > 0) {

@@ -30,9 +30,15 @@ public class TreeSeedlingBlock extends BushBlock {
     public void setPlacedBy(net.minecraft.world.level.Level level, BlockPos pos, BlockState state,
                             net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            long number = server.getRandom().nextLong() & 0xFFFFFFFFL;
+            if (this == com.antcolonies.savanna.registry.ShepherdBlocks.SEEDLING.get()) {
+                com.antcolonies.savanna.tree.Forest.get(server).addSeedling(com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.KIND, pos,
+                        com.antcolonies.savanna.tree.shepherd.ShepherdShape.growing(number), com.antcolonies.savanna.tree.Forest.today(server), true);
+                return;
+            }
             for (com.antcolonies.savanna.registry.TreeBlocks.Kind kind : com.antcolonies.savanna.registry.TreeBlocks.KINDS) {
                 if (kind.seedling().get() == this) {
-                    com.antcolonies.savanna.tree.Forest.get(server).addSeedling(com.antcolonies.savanna.tree.Forest.seedlingKind(kind.name()), pos, server.getRandom().nextLong() & 0xFFFFFFFFL,
+                    com.antcolonies.savanna.tree.Forest.get(server).addSeedling(com.antcolonies.savanna.tree.Forest.seedlingKind(kind.name()), pos, number,
                             com.antcolonies.savanna.tree.Forest.today(server), true);
                 }
             }

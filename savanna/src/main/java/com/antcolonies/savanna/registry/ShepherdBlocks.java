@@ -5,6 +5,7 @@ import static com.antcolonies.savanna.registry.SavannaBlocks.BLOCKS;
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.LitterBlock;
 import com.antcolonies.savanna.block.ShepherdLimbBlock;
+import com.antcolonies.savanna.block.TreeSeedlingBlock;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -29,6 +30,9 @@ public final class ShepherdBlocks {
                     .isRedstoneConductor((s, l, p) -> false).pushReaction(PushReaction.BLOCK));
     public static final DeferredBlock<AcaciaLeavesBlock> LEAVES = BLOCKS.registerBlock("shepherds_tree_leaves", p -> new AcaciaLeavesBlock(false, p),
             AcaciaBlocks.leaves(MapColor.PLANT));
+    /** Its seedling: planted, it goes into the tree book and grows up ({@link TreeSeedlingBlock}). */
+    public static final DeferredBlock<TreeSeedlingBlock> SEEDLING = BLOCKS.registerBlock("shepherds_tree_seedling", TreeSeedlingBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().instabreak().sound(SoundType.GRASS).pushReaction(PushReaction.DESTROY));
     /** A log of it: what a thick piece of a living tree gives; and of a dead one, bleached and cracked. */
     public static final DeferredBlock<RotatedPillarBlock> LOG = BLOCKS.registerBlock("shepherds_tree_log", RotatedPillarBlock::new, wood(2.0F));
     public static final DeferredBlock<RotatedPillarBlock> DEAD_WOOD = BLOCKS.registerBlock("shepherds_tree_dead_wood", RotatedPillarBlock::new, wood(2.0F));
