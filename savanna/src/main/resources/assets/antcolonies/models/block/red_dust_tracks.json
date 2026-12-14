@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "top": "antcolonies:block/red_dust_tracks",
+    "side": "antcolonies:block/red_dust_earth"
+  }
+}

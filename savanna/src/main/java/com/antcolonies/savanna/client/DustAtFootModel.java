@@ -3,6 +3,7 @@ package com.antcolonies.savanna.client;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.ground.DustFill;
+import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.LeadwoodBlocks;
 import com.antcolonies.savanna.registry.StoneBlocks;
 
@@ -70,7 +71,8 @@ public final class DustAtFootModel extends BakedModelWrapper<BakedModel> {
         for (int k = 0; k < 4; k++) {
             BlockPos next = pos.relative(SIDES[k]);
             BlockState there = level.getBlockState(next);
-            beyond[k] = there.isSolidRender(level, next) ? WALL : DustDriftBlock.layers(there);
+            // (the flats' pale dust only: what is drawn here has its colour)
+            beyond[k] = there.isSolidRender(level, next) ? WALL : there.is(GroundBlocks.DUST_DRIFT.get()) ? DustDriftBlock.layers(there) : 0;
             most = beyond[k] == WALL ? most : Math.max(most, beyond[k]);
         }
         if (most == 0) {

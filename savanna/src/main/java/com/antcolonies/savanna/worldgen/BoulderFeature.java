@@ -9,9 +9,11 @@ import com.antcolonies.savanna.registry.StoneBlocks;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -93,6 +95,11 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         return group(level, random, cx << 4, cz << 4, (x, z) -> true, true) > 0;
+    }
+
+    /** Whether boulders and loose stones lie in a land: the dry lands but the red thornveld, deep soft earth with no rock in it. */
+    private static boolean rocky(Holder<Biome> land) {
+        return land.is(Drylands.DRYLANDS) && !land.is(Drylands.RED_THORNVELD);
     }
 
     /** The share of chunks given a boulder for lying this far inside the flats, on top of the dry lands' {@link #ONE_IN}. */
@@ -182,7 +189,7 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
     public static BlockPos fits(WorldGenLevel level, BoulderShape shape, int x, int z, RaisinBushFeature.Area kept, boolean anyLand) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int ground = DryGroundFeature.grassTop(level, at, x, z) + 1, r = shape.reach(), top = shape.top();
-        if (ground == Integer.MIN_VALUE + 1 || !anyLand && !level.getBiome(at.set(x, ground, z)).is(Drylands.DRYLANDS)) {
+        if (ground == Integer.MIN_VALUE + 1 || !anyLand && !rocky(level.getBiome(at.set(x, ground, z)))) {
             return null;
         }
         for (int dx = -r - 1; dx <= r; dx++) {
@@ -291,7 +298,7 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int y = DryGroundFeature.grassTop(level, at, x, z);
         if (y == Integer.MIN_VALUE || !level.getBlockState(at.set(x, y + 1, z)).isAir()
-                || !anyLand && (!level.getBiome(at).is(Drylands.DRYLANDS) || GrassFields.fromTrail(level.getSeed(), x, z) < 0)) {
+                || !anyLand && (!rocky(level.getBiome(at)) || GrassFields.fromTrail(level.getSeed(), x, z) < 0)) {
             return 0;
         }
         BlockState stones = StoneBlocks.SAVANNA_COBBLES.get().defaultBlockState();

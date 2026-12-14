@@ -66,6 +66,13 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> OCHRE_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.OCHRE_EARTH);
     public static final DeferredItem<BlockItem> STONY_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.STONY_EARTH);
     public static final DeferredItem<BlockItem> RED_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_EARTH);
+    /** The red thornveld's ground and its pink grass (docs/plans/red-thornveld.md). */
+    public static final DeferredItem<BlockItem> RED_EARTH_PEBBLE = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_EARTH_PEBBLE);
+    public static final DeferredItem<BlockItem> RED_DUST_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_DUST_EARTH);
+    public static final DeferredItem<BlockItem> RED_DUST_TRACKS = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_DUST_TRACKS);
+    public static final DeferredItem<BlockItem> RED_DUST_DRIFT = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_DUST_DRIFT);
+    public static final DeferredItem<BlockItem> ROSE_PLUME_GRASS = ITEMS.registerSimpleBlockItem(SavannaBlocks.ROSE_PLUME_GRASS);
+    public static final DeferredItem<BlockItem> TALL_ROSE_PLUME_GRASS = ITEMS.registerSimpleBlockItem(SavannaBlocks.TALL_ROSE_PLUME_GRASS);
     /** The deadwood flats' ground (docs/plans/deadwood-flats.md). */
     public static final DeferredItem<BlockItem> DUST_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.DUST_EARTH);
     public static final DeferredItem<BlockItem> HARDPAN_FLAT = ITEMS.registerSimpleBlockItem(GroundBlocks.HARDPAN_FLAT);

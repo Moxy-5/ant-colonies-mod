@@ -1,6 +1,6 @@
 {
   "type": "antcolonies:termite_mound",
-  "biomes": "#minecraft:is_savanna",
+  "biomes": {"type": "neoforge:and", "values": ["#minecraft:is_savanna", {"type": "neoforge:not", "value": "#antcolonies:no_mounds_yet"}]},
   "spawn_overrides": {},
   "step": "surface_structures",
   "terrain_adaptation": "none",

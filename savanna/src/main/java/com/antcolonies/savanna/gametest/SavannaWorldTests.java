@@ -65,7 +65,8 @@ public class SavannaWorldTests {
             }
         }
         helper.assertTrue(seen.contains("antcolonies:savanna_river") && seen.contains("antcolonies:savanna_floodplain")
-                && seen.contains("minecraft:savanna") && seen.contains("antcolonies:dry_savanna") && seen.contains("antcolonies:deadwood_flats") && seen.contains("antcolonies:open_woodland"), "the savanna and its waters are not all in the tag: " + seen);
+                && seen.contains("minecraft:savanna") && seen.contains("antcolonies:dry_savanna") && seen.contains("antcolonies:deadwood_flats") && seen.contains("antcolonies:red_thornveld")
+                && seen.contains("antcolonies:open_woodland"), "the savanna and its waters are not all in the tag: " + seen);
         helper.assertTrue(carved.isEmpty(), "ravines or caves can still start in " + carved);
         helper.succeed();
     }
@@ -2838,7 +2839,8 @@ public class SavannaWorldTests {
                                     : biome.is(SavannaRegion.SAVANNA_RIVER) ? 5
                                     : biome.is(com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND) ? 6
                                     : biome.is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 7
-                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS) ? 8 : (byte) (16 + BiomeMaps.kind(biome));
+                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS) ? 8
+                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.RED_THORNVELD) ? 9 : (byte) (16 + BiomeMaps.kind(biome));
                         }
                         out.write(codes);
                     }
@@ -3114,7 +3116,7 @@ public class SavannaWorldTests {
         java.util.Set<String> kept = java.util.Set.of("minecraft:chicken", "minecraft:armadillo");
         StringBuilder wrong = new StringBuilder();
         for (String id : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:savanna_river",
-                "antcolonies:savanna_floodplain", "antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:open_woodland")) {
+                "antcolonies:savanna_floodplain", "antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:red_thornveld", "antcolonies:open_woodland")) {
             var biome = biomes.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(id)));
             for (net.minecraft.world.entity.MobCategory group : net.minecraft.world.entity.MobCategory.values()) {
                 for (var spawn : biome.value().getMobSettings().getMobs(group).unwrap()) {

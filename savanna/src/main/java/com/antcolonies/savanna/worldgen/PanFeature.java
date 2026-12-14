@@ -12,8 +12,10 @@ import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -225,7 +227,9 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
             deepest = Math.max(deepest, depth);
             waterBlocks += depth;
         }
-        boolean flats = level.getBiome(new BlockPos(cx, low, cz)).is(Drylands.DEADWOOD_FLATS); // bare already: its own ground is the ring's
+        Holder<Biome> land = level.getBiome(new BlockPos(cx, low, cz));
+        boolean flats = land.is(Drylands.DEADWOOD_FLATS); // bare already: its own ground is the ring's
+        boolean red = land.is(Drylands.RED_THORNVELD); // (red earth trodden, not Minecraft's brown)
         Map<Long, Double> shoreLaid = new HashMap<>();
         for (Map.Entry<Long, Double> e : cells.shore().entrySet()) {
             int x = BlockPos.getX(e.getKey()), z = BlockPos.getZ(e.getKey());
@@ -245,7 +249,8 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
             }
             int top = e.getValue() < cells.ring() / 2.0 + 1.5 ? low : Math.max(low, Math.min(g, low + 1));
             double k = RiverBankFeature.hash(x + 4, z);
-            BlockState kind = k >= 0.7 ? dryMud : flats ? Turf.of(level, new BlockPos(x, top, z)) : k < 0.4 ? Blocks.COARSE_DIRT.defaultBlockState() : dirt;
+            BlockState kind = k >= 0.7 ? dryMud : flats ? Turf.of(level, new BlockPos(x, top, z))
+                    : red ? DryGroundFeature.earth(k < 0.2 ? DryGround.Kind.PEBBLE : DryGround.Kind.RED) : k < 0.4 ? Blocks.COARSE_DIRT.defaultBlockState() : dirt;
             raiseTo(level, x, z, g, top, dirt);
             level.setBlock(new BlockPos(x, top, z), kind == dryMud ? ringMud(level, new BlockPos(x, top, z), kind) : kind, Block.UPDATE_CLIENTS);
         }

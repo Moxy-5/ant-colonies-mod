@@ -1,0 +1,7 @@
+{
+  "_note": "Lands with no termite mounds (and so no Matabele) till Termites 2.0 is finished (the user, 2026-12-14): the termite mound structure leaves them out. Termites 2.0 empties this list.",
+  "replace": false,
+  "values": [
+    "antcolonies:red_thornveld"
+  ]
+}

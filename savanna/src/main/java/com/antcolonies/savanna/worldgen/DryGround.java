@@ -25,13 +25,18 @@ package com.antcolonies.savanna.worldgen;
  * a flat of 700 the same mix everywhere read as camouflage, so a slow noise ({@link #STRETCH}) makes one stretch clean
  * pan, another cracked, another dusty, as many of each as Neon's overall (my pick). Neon's fade stands in for the
  * plain's openings there: an opening or a worn trail on an island of turf is dust past the fade's first third.
+ * <p><b>The red thornveld</b> ({@link #thornveld}; {@code docs/plans/red-thornveld.md}, Neon's panorama): over the same
+ * {@link #FADE} blocks the turf shrinks to pockets, each in a belt of worn ochre earth, with red earth between. One noise
+ * draws all three, as heights draw a map's contour lines, so red never meets turf but through its ochre, and the share
+ * each has grows evenly with the fade. The plain's game trails run on through it, wider, red and pebbly
+ * ({@link GrassFields#fromTrail}); beside them lie the hollows where the animals bathe in the dust ({@link #hollow}).
  * <p>All the numbers are my picks, read off the page's four scenes; {@code DryGroundTest} draws the rule as a map
  * ({@code references/drylands/ground_map.png}) to look at after any change.
  */
 public final class DryGround {
     /** A spot's ground: the land's own turf (see {@link #straw}), or one of the bare earths. */
     public enum Kind {
-        TURF, OCHRE, RED, DUST, HARDPAN, CRACKED, GRIT;
+        TURF, OCHRE, RED, PEBBLE, RED_DUST, TRACKS, DUST, HARDPAN, CRACKED, GRIT;
 
         /** One of the deadwood flats' own grounds. */
         public boolean flats() {
@@ -54,6 +59,20 @@ public final class DryGround {
     public static final double FADE = 40, EARTHS_TO = 0.33;
     /** How big the flats' stretches of clean, cracked and dusty pan are, in blocks. */
     static final double STRETCH = 44;
+
+    /**
+     * Deep in the red thornveld, off its trails: the share of the ground that is not turf, and the share that is red. With the
+     * trails' own red that comes to Neon's panorama, about 46 red, 34 ochre, 20 turf ({@code RedThornveldTest} counts it).
+     */
+    static final double NO_TURF = 0.77, ALL_RED = 0.32;
+    /** The share of the red earth full of small stones: on a trail and off it. */
+    static final double PEBBLES_TRAIL = 0.28, PEBBLES = 0.18;
+    /** The dust hollows' grid: at most one in each square of this many blocks, in this share of them, where one of so many spots lies beside a trail. */
+    static final int HOLLOWS = 54;
+    private static final double HOLLOW_SHARE = 0.75;
+    private static final int HOLLOW_SPOTS = 5;
+    /** How far into the fade a hollow may lie: where the ground round it is red already. */
+    private static final double HOLLOWS_FROM = 0.7;
 
     private DryGround() {
     }
@@ -90,6 +109,91 @@ public final class DryGround {
             return Kind.CRACKED;
         }
         return turned(seed, x, z, 4.6, 507, 0.9) > 0.74 ? Kind.GRIT : Kind.HARDPAN;
+    }
+
+    /** The ground at a spot of dry land with this dryness number, {@code into} blocks inside the red thornveld ({@link Drylands#intoThornveld}; 0 or less: outside). */
+    public static Kind thornveld(long seed, int x, int z, double dryness, double into) {
+        double t = fade(seed, x, z, into);
+        Kind plain = t < 0.5 ? kind(seed, x, z, dryness) : Kind.TURF; // the plain's own small openings, while it is more plain than not
+        if (t <= 0) {
+            return plain;
+        }
+        double hollow = t > HOLLOWS_FROM ? hollow(seed, x, z) : 9;
+        if (hollow < 1) {
+            return hollow > 0.3 && hollow < 0.85 && hash(seed, x, z, 609) < 0.4 ? Kind.TRACKS : Kind.RED_DUST;
+        }
+        double trail = GrassFields.fromTrail(seed, x, z, t);
+        if (trail < 0 && 0.6 * noise(seed, x, z, 3.5, 604) + 0.4 * hash(seed, x, z, 605) < 0.1 + 1.3 * t) {
+            return hash(seed, x, z, 606) < PEBBLES_TRAIL ? Kind.PEBBLE : Kind.RED; // worn red in spots at first, then all along
+        }
+        double lie = lie(seed, x, z);
+        if (lie < ALL_RED * t || plain == Kind.RED) {
+            return hash(seed, x, z, 607) < PEBBLES * t ? Kind.PEBBLE : Kind.RED;
+        }
+        boolean rim = trail < 1.1 && hash(seed, x, z, 608) < 0.75 * t; // a trail's trodden edge
+        return lie < NO_TURF * t || rim || plain == Kind.OCHRE ? Kind.OCHRE : Kind.TURF;
+    }
+
+    /**
+     * How high a spot lies on {@link #thornveld}'s noise, as a share of all the land: a tenth of it lies under 0.1, half under
+     * 0.5. (The three smooth noises added up fall in a bell round a half; this is the curve of their sum, read off it.)
+     */
+    static double lie(long seed, int x, int z) {
+        double n = 0.5 * turned(seed, x, z, 11, 601, 0.8) + 0.3 * turned(seed, x, z, 4.8, 602, 2.1) + 0.2 * turned(seed, x, z, STRETCH, 603, 1.2);
+        return 1 / (1 + Math.exp(-(n - 0.5) / 0.071));
+    }
+
+    /** Whether a spot lies in the heart of one of the red thornveld's pockets of turf. */
+    static boolean deepTurf(long seed, int x, int z) {
+        return lie(seed, x, z) > 1 - 0.45 * (1 - NO_TURF);
+    }
+
+    /**
+     * Where a spot lies in the red thornveld's dust hollows: 0 in the middle of one, 1 at its edge, over 1 outside. Neon's,
+     * 4 to 6 blocks across, worn by warthogs (and elephants, one day) rolling in the dust, always beside a trail.
+     */
+    static double hollow(long seed, int x, int z) {
+        int cx0 = Math.floorDiv(x, HOLLOWS), cz0 = Math.floorDiv(z, HOLLOWS);
+        double nearest = 9;
+        for (int cx = cx0 - 1; cx <= cx0 + 1; cx++) {
+            for (int cz = cz0 - 1; cz <= cz0 + 1; cz++) {
+                if (hash(seed, cx, cz, 610) >= HOLLOW_SHARE) {
+                    continue;
+                }
+                double rx = 2.1 + 1.0 * hash(seed, cx, cz, 611), rz = 2.1 + 1.0 * hash(seed, cx, cz, 612);
+                for (int k = 0; k < HOLLOW_SPOTS; k++) { // the square's first spot beside a trail
+                    int mx = (int) Math.floor((cx + hash(seed, cx, cz, 620 + k)) * HOLLOWS), mz = (int) Math.floor((cz + hash(seed, cx, cz, 630 + k)) * HOLLOWS);
+                    double d = Math.hypot((x - mx) / rx, (z - mz) / rz);
+                    if (d < 2.5 || k < HOLLOW_SPOTS - 1 && reaches(seed, cx, cz, k, x, z)) {
+                        double beside = GrassFields.fromTrail(seed, mx, mz, 1);
+                        if (beside > 2 && beside < 5) {
+                            nearest = Math.min(nearest, d + 0.5 * (noise(seed, x, z, 2.4, 613) - 0.5));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return nearest;
+    }
+
+    /** Whether a later spot of this square lies near enough to count here (then whether this one is beside a trail must be known). */
+    private static boolean reaches(long seed, int cx, int cz, int k, int x, int z) {
+        for (int later = k + 1; later < HOLLOW_SPOTS; later++) {
+            if (Math.abs((cx + hash(seed, cx, cz, 620 + later)) * HOLLOWS - x) < 8 && Math.abs((cz + hash(seed, cx, cz, 630 + later)) * HOLLOWS - z) < 8) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** How many layers of kicked-up red dust lie at a spot: round a hollow's rim, deepest against it, with gaps; 0 for none. */
+    public static int redDrift(long seed, int x, int z, double into) {
+        if (fade(seed, x, z, into) <= HOLLOWS_FROM) {
+            return 0;
+        }
+        double hollow = hollow(seed, x, z);
+        return hollow < 1 || hollow >= 1.75 || hash(seed, x, z, 614) < 0.35 ? 0 : hollow < 1.35 ? 2 : 1;
     }
 
     /** Whether the turf at a spot is straw turf (else Minecraft's grass block). */

@@ -1,0 +1,7 @@
+{
+  "parent": "antcolonies:block/rose_plume_star_base",
+  "textures": {
+    "cross": "antcolonies:block/rose_plume_grass_tall_lower_drying",
+    "particle": "antcolonies:block/rose_plume_grass_tall_lower_drying"
+  }
+}
