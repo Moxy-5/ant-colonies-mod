@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dead Forest</title>
+<meta name="claude:search" content="A 3D model viewer of a patch of dead forest in Minecraft blocks: bleached leafless trees on bare buff ground. One slider with two handles sets the fewest and the most trees in a chunk; buttons change the size of the patch, stand you among the trees and plant another patch. Drag to turn, scroll to zoom.">
+<style>
+  :root { color-scheme: light; --ink: #2e2a24; --soft: #6b6153; --paper: #f3ebdb; --line: #cbbc9f; --mark: #8a4b22; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--paper); color: var(--ink); font: 16px/1.4 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  #view { position: relative; min-height: 0; overflow: hidden; background: #e8dcc0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .tag { position: absolute; transform: translate(-50%, 0); background: var(--paper); border-radius: 6px; padding: 4px 10px; white-space: nowrap; pointer-events: none; }
+  #panel { padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+  #panel > * { max-width: 1180px; margin-inline: auto; }
+  #head { display: flex; flex-wrap: wrap; gap: 2px 18px; align-items: baseline; }
+  output { font-size: 26px; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  #said { color: var(--soft); }
+  .range { position: relative; height: 70px; }
+  .range .track, .range .fill { position: absolute; top: 18px; height: 8px; border-radius: 4px; left: 14px; right: 14px; background: var(--line); }
+  .range .fill { background: var(--mark); right: auto; }
+  .range input { position: absolute; inset: 0 0 auto 0; width: 100%; height: 44px; margin: 0; background: none; appearance: none; -webkit-appearance: none; pointer-events: none; }
+  .range input::-webkit-slider-runnable-track { background: none; height: 44px; }
+  .range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 28px; height: 28px; margin-top: 8px; border-radius: 50%; background: var(--paper); border: 4px solid var(--mark); cursor: ew-resize; }
+  .range input::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: var(--paper); border: 4px solid var(--mark); cursor: ew-resize; }
+  .range input:focus-visible { outline: none; } .range input:focus-visible::-webkit-slider-thumb { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+  .range i { position: absolute; top: 40px; width: 30px; margin-left: -15px; text-align: center; font-style: normal; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  #tools { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .set { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, label { font: inherit; padding: 8px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: #fbf6ea; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  button[aria-pressed=true] { background: var(--mark); border-color: var(--mark); color: #fff; }
+  button:focus-visible, label:focus-within { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+  label input { width: 18px; height: 18px; accent-color: var(--mark); }
+  @media (max-width: 700px) { #panel { padding: 10px 10px 12px; max-height: 58vh; overflow-y: auto; } output { font-size: 22px; } button, label { padding: 8px 10px; font-size: 15px; } }
+</style></head><body>
+<div id="view"><canvas id="glcanvas" aria-label="The patch of forest: drag to turn it, scroll to zoom, drag with the right button to move it"></canvas></div>
+<div id="panel">
+  <div id="head"><output id="range"></output><span id="said"></span></div>
+  <div class="range" id="slider"><div class="track"></div><div class="fill" id="fill"></div>
+    <input type="range" id="min" min="0" max="12" step="1" aria-label="Fewest trees in a chunk"><input type="range" id="max" min="0" max="12" step="1" aria-label="Most trees in a chunk"></div>
+  <div id="tools"><div class="set" id="presets"></div><div class="set" id="sizes"></div><div class="set" id="more"></div></div>
+</div>
+<div hidden><div id="swatch-strip"></div><div id="palette-hexes"></div></div>
+<script>
+const LUM_GRASS_TOP = [
+  1.006,1.299,0.995,0.909,0.909,0.972,0.864,0.950,1.074,1.019,0.938,0.916,0.932,1.132,0.761,0.956,
+  1.011,0.950,1.085,1.024,1.040,0.869,1.040,0.882,0.864,1.148,1.126,0.995,1.299,0.950,0.916,0.943,
+  1.108,0.956,0.847,0.898,0.932,0.922,0.977,0.977,1.006,1.080,1.141,1.175,0.916,0.808,0.869,1.235,
+  0.801,0.904,0.938,1.024,0.984,1.040,0.847,0.990,0.864,0.887,0.956,1.024,0.972,0.943,1.132,0.847,
+  1.098,0.887,1.175,0.887,1.166,1.182,0.922,1.166,1.258,0.795,0.869,1.132,1.160,0.853,0.922,0.956,
+  1.040,1.029,0.813,1.126,0.875,1.019,1.011,1.051,0.916,1.011,0.922,0.887,0.813,0.922,0.964,1.006,
+  0.853,1.058,1.119,0.977,0.990,0.887,0.938,0.864,0.898,0.916,1.227,1.166,0.984,1.132,1.024,0.972,
+  0.972,0.916,1.064,0.943,0.977,0.842,1.114,0.898,1.024,1.175,0.916,0.875,0.972,1.085,0.864,1.148,
+  1.132,1.051,1.235,1.154,1.166,0.875,1.175,1.058,1.217,1.154,0.882,0.990,0.904,0.995,1.074,0.853,
+  1.024,0.882,1.240,0.956,0.950,1.029,1.154,0.869,0.916,0.984,0.990,1.148,0.964,1.217,0.972,0.875,
+  1.051,1.074,1.024,1.119,0.882,1.235,0.964,0.995,1.284,0.819,1.132,0.887,0.972,0.922,1.024,0.972,
+  0.898,1.175,0.909,1.108,1.024,0.898,0.990,0.932,1.024,0.990,0.950,0.835,1.217,0.864,0.847,0.938,
+  1.258,1.024,0.875,0.938,1.040,0.984,0.904,0.829,0.938,0.984,0.938,0.847,1.080,1.119,0.819,1.024,
+  0.875,1.141,0.801,0.990,0.847,1.040,0.875,1.299,1.092,0.995,1.141,1.051,1.085,0.922,1.141,1.182,
+  1.108,1.092,1.284,0.835,1.217,1.160,1.006,0.995,0.853,1.011,1.011,0.916,1.148,1.064,0.943,0.819,
+  0.904,1.019,0.922,0.932,1.114,1.029,1.006,0.995,0.964,1.280,0.842,1.148,0.898,0.977,0.922,1.074,
+];
+const LUM_SOIL = [
+  0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+  0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+  1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+  0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+  0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+  1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+  0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+  1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+  0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+  0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+  0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+  0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+  1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+  1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+  0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+  1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900,
+];
+
+const GROUND_PALETTES = {
+  buff: {
+    name: "A · Sun-Baked Buff Hardpan",
+    flat: "#C6A77A", cracked: "#BE9F73", crackLine: "#9E8059",
+    dust: "#B48A58", grit: "#B09673", boulder: "#BFA98B", boulderDark: "#9A8469",
+    skyTop: [0.40, 0.67, 0.96], skyHoriz: [0.95, 0.89, 0.77], fog: [0.94, 0.88, 0.76],
+  },
+  etosha: {
+    name: "B · Etosha Pale Alkali Pan",
+    flat: "#D4BE98", cracked: "#CCB58D", crackLine: "#AC936E",
+    dust: "#C1A074", grit: "#C0AE91", boulder: "#C9B9A0", boulderDark: "#A4947C",
+    skyTop: [0.38, 0.66, 0.96], skyHoriz: [0.97, 0.93, 0.84], fog: [0.96, 0.92, 0.83],
+  },
+  dust: {
+    name: "C · Warm Ochre Dust Flats",
+    flat: "#BE8E60", cracked: "#B68659", crackLine: "#946845",
+    dust: "#A76E48", grit: "#A68262", boulder: "#B8997B", boulderDark: "#91755B",
+    skyTop: [0.43, 0.68, 0.95], skyHoriz: [0.95, 0.86, 0.72], fog: [0.94, 0.85, 0.71],
+  }
+};
+
+const BARK_PALETTES = {
+  bone:  { name: "Bone-Silver", base: "#CFC6B8", hi: "#E3DCD0", mid: "#B8AEA1", groove: "#867C70", splinter: "#B5A897" },
+  char:  { name: "Ash-Silver",  base: "#A89F93", hi: "#C4BCB0", mid: "#91887C", groove: "#5F564D", splinter: "#8C8175" },
+  tawny: { name: "Driftwood",   base: "#BFA98C", hi: "#D7C4AA", mid: "#A69074", groove: "#7A644D", splinter: "#A28B6E" },
+};
+
+const GOLDEN_TURF = "#B98B42";
+const GOLDEN_DIRT = "#765134";
+const GOLDEN_GRASS_RAMP = ["#795221","#94682A","#B48335","#CE9F45","#E4BA5A","#F3D278","#FCE5A0"];
+
+const SHORT_GRASS_SPRITE = [
+  "................","...........6....","....6.....56....","...56....54..6..",
+  "..45..6..4..55..","..3..55..3.44...",".53..43.53.3..6.","442.432.4232.55.",
+  "322332233222443.",".22221222122322.","2121212121222212",".11211121112111.",
+  ".10110111011101.",".0101.00101.010.","..00..00.00..00.","..0...00.00..0..",
+];
+const TALL_TOP_SPRITE = [
+  "................","................","..........6.....",".........56.....",
+  "....6...45......","...56...4....6..","...45..34...56..","..44...3...45...",
+  "..3...43..44....",".43..53..33...6.",".32..42..32..55.",".22.432.422.44..",
+  "..2.322.322.33..","..233213221332..",".3222212212222..",".2222122212221..",
+];
+const TALL_BOT_SPRITE = [
+  ".2221222122212..","332221221222233.","432221221222234.","322212212212223.",
+  "222122122122122.",".21212121212121.","2121211211212112",".12111211121112.",
+  ".11101111101111.",".10110110110110.",".01011010101101.",".0101.01010.100.",
+  "..010.00100.01..","..00..00.00..0..","..00..00.00..0..","..0..00..00..0..",
+];
+const SPARSE_TUFT_SPRITE = [
+  "................","................","................","................",
+  "................","................","................","..........5.....",
+  "....5....45.....","...44..5.3......","..33..43.2..5...",".422.32222.43...",
+  ".212221212232...","..11011011110...","..01.00100.00...","...0..0..0..0...",
+];
+
+// =============================================================================
+// 2. PROCEDURAL 16x16 TEXTURES (ALL-AROUND BARK — ZERO HOLES!)
+// =============================================================================
+function hexRgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; }
+function clamp255(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+function makeRecolored(lumGrid, hex, contrast = 0.85, mirror = false) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const [r0, g0, b0] = hexRgb(hex);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const k = 1 + (lumGrid[y * 16 + (mirror ? 15 - x : x)] - 1) * contrast;
+      const i = (y * 16 + x) * 4;
+      img.data[i] = clamp255(r0*k); img.data[i+1] = clamp255(g0*k); img.data[i+2] = clamp255(b0*k); img.data[i+3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// Softer, subtler sun-baked clay cracks (combined with 90-deg random rotation -> zero grid repetition!)
+function makeCrackedHardpan(baseHex, crackHex) {
+  const c = makeRecolored(LUM_SOIL, baseHex, 0.48, false);
+  const ctx = c.getContext('2d'), img = ctx.getImageData(0, 0, 16, 16);
+  const [cr, cg, cb] = hexRgb(crackHex);
+  const [br, bg, bb] = hexRgb(baseHex);
+  const cracks = [
+    [0,3],[1,3],[2,4],[3,4],[4,5],[5,5],[6,4],[7,3],[8,3],[9,4],[10,5],[11,5],[12,4],[13,3],[14,3],[15,3],
+    [5,6],[5,7],[4,8],[4,9],[5,10],[6,11],[6,12],[7,13],[7,14],[7,15],[7,0],[7,1],[7,2],
+    [11,6],[12,7],[12,8],[13,9],[13,10],[12,11],[11,11],[10,12],[9,12],[8,12],[7,12],
+    [0,10],[1,10],[2,9],[3,9],[4,9],[14,10],[15,10],
+  ];
+  for (const [x, y] of cracks) {
+    const i = (y * 16 + x) * 4;
+    // Soften blend so cracks feel baked-in, never harsh dark ink
+    img.data[i]   = clamp255(img.data[i]*0.32 + cr*0.68);
+    img.data[i+1] = clamp255(img.data[i+1]*0.32 + cg*0.68);
+    img.data[i+2] = clamp255(img.data[i+2]*0.32 + cb*0.68);
+    const bi = (((y + 1) % 16) * 16 + x) * 4;
+    img.data[bi]   = clamp255(img.data[bi]*0.70 + br*0.34);
+    img.data[bi+1] = clamp255(img.data[bi+1]*0.70 + bg*0.34);
+    img.data[bi+2] = clamp255(img.data[bi+2]*0.70 + bb*0.34);
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function makeWeatheredStone(baseHex, darkHex, dustHex, dustyBottom = false) {
+  const c = makeRecolored(LUM_SOIL, baseHex, 0.70, true);
+  const ctx = c.getContext('2d'), img = ctx.getImageData(0, 0, 16, 16);
+  const [dr, dg, db] = hexRgb(darkHex), [ur, ug, ub] = hexRgb(dustHex);
+  for (let y = 0; y < 16; y++) {
+    const band = (y === 4 || y === 10 || y === 11) ? 0.91 : ((y === 2 || y === 7) ? 1.06 : 1.0);
+    for (let x = 0; x < 16; x++) {
+      const i = (y * 16 + x) * 4;
+      img.data[i] = clamp255(img.data[i]*band); img.data[i+1] = clamp255(img.data[i+1]*band); img.data[i+2] = clamp255(img.data[i+2]*band);
+      if ((y === 5 && x > 2 && x < 11) || (y === 11 && x > 6 && x < 15)) {
+        img.data[i] = clamp255(img.data[i]*0.60 + dr*0.40);
+        img.data[i+1] = clamp255(img.data[i+1]*0.60 + dg*0.40);
+        img.data[i+2] = clamp255(img.data[i+2]*0.60 + db*0.40);
+      }
+      if (dustyBottom && y >= 12) {
+        const t = (y - 11) / 5.5;
+        img.data[i] = clamp255(img.data[i]*(1-t) + ur*t);
+        img.data[i+1] = clamp255(img.data[i+1]*(1-t) + ug*t);
+        img.data[i+2] = clamp255(img.data[i+2]*(1-t) + ub*t);
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// All-around weathered spiral bark (side faces)
+function makeBleachedBark(barkPal) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const cols = [barkPal.groove, barkPal.mid, barkPal.base, barkPal.hi].map(hexRgb);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const twist = (x + Math.floor(y / 4)) & 15;
+      let idx = 2;
+      if (twist === 1 || twist === 6 || twist === 11 || twist === 14) idx = 0;
+      else if (twist === 2 || twist === 7 || twist === 12) idx = 3;
+      else if (twist === 0 || twist === 5 || twist === 10) idx = 1;
+      const wobble = 0.95 + ((x * 7 + y * 13) % 5) * 0.025;
+      const col = cols[idx];
+      const i = (y * 16 + x) * 4;
+      img.data[i] = clamp255(col[0]*wobble); img.data[i+1] = clamp255(col[1]*wobble); img.data[i+2] = clamp255(col[2]*wobble); img.data[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// Sun-bleached top bark (all-around continuous weathered bark — NO hole, NO bullseye!)
+function makeBleachedBarkTop(barkPal) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const cols = [barkPal.groove, barkPal.mid, barkPal.base, barkPal.hi].map(hexRgb);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const grain = (y + Math.floor(x / 5)) & 15;
+      let idx = 3; // sun-bleached brighter top!
+      if (grain === 2 || grain === 8 || grain === 13) idx = 1;
+      else if (grain === 3 || grain === 9) idx = 0;
+      else if (grain === 5 || grain === 11 || grain === 15) idx = 2;
+      const wobble = 0.96 + ((x * 11 + y * 5) % 4) * 0.02;
+      const col = cols[idx];
+      const i = (y * 16 + x) * 4;
+      img.data[i] = clamp255(col[0]*wobble); img.data[i+1] = clamp255(col[1]*wobble); img.data[i+2] = clamp255(col[2]*wobble); img.data[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// Weathered snapped wood (ONLY for explicit broken log butts — soft solid wood grain, NO black hole!)
+function makeWeatheredSplinter(barkPal) {
+  const c = makeRecolored(LUM_SOIL, barkPal.splinter, 0.55, false);
+  const ctx = c.getContext('2d'), img = ctx.getImageData(0, 0, 16, 16);
+  const rim = hexRgb(barkPal.base), hi = hexRgb(barkPal.hi);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const i = (y * 16 + x) * 4;
+      if (x === 0 || x === 15 || y === 0 || y === 15) {
+        img.data[i] = rim[0]; img.data[i+1] = rim[1]; img.data[i+2] = rim[2];
+      } else if (x === 1 || x === 14 || y === 1 || y === 14) {
+        img.data[i] = hi[0]; img.data[i+1] = hi[1]; img.data[i+2] = hi[2];
+      }
+    }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function makeTurfSide(topCanvas, dirtHex) {
+  const dirt = makeRecolored(LUM_SOIL, dirtHex, 0.9, false);
+  const ctx = dirt.getContext('2d');
+  const topData = topCanvas.getContext('2d').getImageData(0, 0, 16, 16).data;
+  const img = ctx.getImageData(0, 0, 16, 16);
+  const depths = [3, 4, 3, 2, 3, 5, 4, 3, 2, 4, 3, 4, 5, 3, 2, 3];
+  for (let x = 0; x < 16; x++)
+    for (let y = 0; y < depths[x]; y++) {
+      const i = (y * 16 + x) * 4, sh = y === depths[x] - 1 ? 0.85 : 1.0;
+      img.data[i] = clamp255(topData[i]*sh); img.data[i+1] = clamp255(topData[i+1]*sh); img.data[i+2] = clamp255(topData[i+2]*sh); img.data[i+3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
+  return dirt;
+}
+
+function makeFringe(topCanvas, seed) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d');
+  const topData = topCanvas.getContext('2d').getImageData(0, 0, 16, 16).data;
+  const img = ctx.createImageData(16, 16);
+  let s = seed >>> 0;
+  const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  let d = 3.6;
+  const depths = [];
+  for (let x = 0; x < 16; x++) {
+    d = Math.max(1.5, Math.min(7.5, d + (rnd() - 0.5) * 3.0));
+    depths.push(d + (rnd() < 0.16 ? 2.2 : 0));
+  }
+  for (let x = 0; x < 16; x++)
+    for (let y = 0; y < 16; y++)
+      if (y < depths[x] || (y < depths[x] + 2.5 && rnd() < 0.15)) {
+        const i = (y * 16 + x) * 4;
+        img.data[i] = topData[i]; img.data[i+1] = topData[i+1]; img.data[i+2] = topData[i+2]; img.data[i+3] = 255;
+      }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function makeSprite(rows, rampHexes) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+  const ramp = rampHexes.map(hexRgb);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const ch = rows[y][x];
+      if (ch === '.') continue;
+      const col = ramp[parseInt(ch, 10)];
+      const i = (y * 16 + x) * 4;
+      img.data[i] = col[0]; img.data[i+1] = col[1]; img.data[i+2] = col[2]; img.data[i+3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function makeSolid(hex) {
+  const c = makeCanvas(16, 16), ctx = c.getContext('2d');
+  ctx.fillStyle = hex; ctx.fillRect(0, 0, 16, 16);
+  return c;
+}
+
+
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+const VS = `attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUV; attribute float aTint; uniform mat4 uMVP; uniform vec3 uCam; uniform vec3 uAt;
+varying vec2 vUV; varying vec3 vN; varying float vT; varying float vD; void main(){ vec3 p = aPos + uAt; gl_Position = uMVP * vec4(p, 1.0); vUV = aUV; vN = aNorm; vT = aTint; vD = length(p - uCam); }`;
+// (the sides shaded as Minecraft shades a block's: top 1, north and south 0.8, east and west 0.6, under 0.5)
+const FS = `precision mediump float; uniform sampler2D uTex; uniform vec3 uFog; uniform vec2 uHaze; varying vec2 vUV; varying vec3 vN; varying float vT; varying float vD;
+void main(){ vec4 t = texture2D(uTex, vUV); if (t.a < 0.5) discard; float s = vN.y > 0.5 ? 1.0 : vN.y < -0.5 ? 0.55 : abs(vN.z) > 0.5 ? 0.84 : 0.68;
+float f = clamp((vD - uHaze.x) / uHaze.y, 0.0, 1.0); gl_FragColor = vec4(mix(t.rgb * vT * s, uFog, f * f * (3.0 - 2.0 * f)), 1.0); }`;
+const SKY_VS = `attribute vec2 aPos; varying vec2 vS; void main(){ vS = aPos*0.5+0.5; gl_Position = vec4(aPos,0.999,1.0); }`;
+const SKY_FS = `precision mediump float; uniform vec3 uSkyTop; uniform vec3 uSkyHoriz; uniform float uPitch; varying vec2 vS;
+void main(){ float t = clamp((vS.y - 0.30 + uPitch*0.42)*1.45, 0.0, 1.0); gl_FragColor = vec4(mix(uSkyHoriz, uSkyTop, pow(t, 0.85)), 1.0); }`;
+
+function makeProg(vs, fs) {
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  return p;
+}
+
+function mat4Persp(fov, asp, n, f) { const s = 1/Math.tan(fov/2), nf = 1/(n-f); return new Float32Array([s/asp,0,0,0, 0,s,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]); }
+function mat4Look(e, t, u) {
+  let zx=e[0]-t[0], zy=e[1]-t[1], zz=e[2]-t[2]; let l=Math.hypot(zx,zy,zz)||1; zx/=l; zy/=l; zz/=l;
+  let xx=u[1]*zz-u[2]*zy, xy=u[2]*zx-u[0]*zz, xz=u[0]*zy-u[1]*zx; l=Math.hypot(xx,xy,xz)||1; xx/=l; xy/=l; xz/=l;
+  let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c=0;c<4;c++) for (let r=0;r<4;r++) o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  return o;
+}
+
+
+const state = { ground: 'buff', bark: 'bone' };
+const ATLAS_COLS = 8;
+const atlasCanvas = makeCanvas(128, 128);
+const atlasCtx = atlasCanvas.getContext('2d');
+let atlasSlots = {}, glTex = null;
+
+function putTile(key, cv, idx) {
+  const cx = idx % ATLAS_COLS, cy = Math.floor(idx / ATLAS_COLS);
+  atlasCtx.clearRect(cx*16, cy*16, 16, 16);
+  atlasCtx.drawImage(cv, 0, 0, 16, 16, cx*16, cy*16, 16, 16);
+  const e = 0.001;
+  atlasSlots[key] = [cx/ATLAS_COLS + e, cy/ATLAS_COLS + e, (cx+1)/ATLAS_COLS - e, (cy+1)/ATLAS_COLS - e];
+}
+
+function rebuildAtlas() {
+  atlasCtx.clearRect(0, 0, 128, 128);
+  atlasSlots = {};
+  const gp = GROUND_PALETTES[state.ground];
+  const bp = BARK_PALETTES[state.bark];
+  let idx = 0;
+
+  const flat = makeRecolored(LUM_SOIL, gp.flat, 0.55, false);
+  const cracked = makeCrackedHardpan(gp.cracked, gp.crackLine);
+  const dust = makeRecolored(LUM_SOIL, gp.dust, 0.78, true);
+  const grit = makeRecolored(LUM_SOIL, gp.grit, 0.88, false);
+  const stoneTop = makeWeatheredStone(gp.boulder, gp.boulderDark, gp.flat, false);
+  const stoneSide = makeWeatheredStone(gp.boulder, gp.boulderDark, gp.flat, true);
+  const barkSide = makeBleachedBark(bp);
+  const barkTop = makeBleachedBarkTop(bp);
+  const splinter = makeWeatheredSplinter(bp);
+  const goldTurf = makeRecolored(LUM_GRASS_TOP, GOLDEN_TURF, 1.0, false);
+  const goldSide = makeTurfSide(goldTurf, GOLDEN_DIRT);
+  const fringeGold = makeFringe(goldTurf, 101);
+  const fringeDust = makeFringe(dust, 203);
+  const grassFull = makeSprite(SHORT_GRASS_SPRITE, GOLDEN_GRASS_RAMP);
+  const tallBot = makeSprite(TALL_BOT_SPRITE, GOLDEN_GRASS_RAMP);
+  const tallTop = makeSprite(TALL_TOP_SPRITE, GOLDEN_GRASS_RAMP);
+  const tuftSparse = makeSprite(SPARSE_TUFT_SPRITE, GOLDEN_GRASS_RAMP);
+
+  putTile('flat', flat, idx++);
+  putTile('cracked', cracked, idx++);
+  putTile('dust', dust, idx++);
+  putTile('grit', grit, idx++);
+  putTile('stone_top', stoneTop, idx++);
+  putTile('stone_side', stoneSide, idx++);
+  putTile('bark_side', barkSide, idx++);
+  putTile('bark_top', barkTop, idx++);
+  putTile('splinter', splinter, idx++);
+  putTile('gold_turf', goldTurf, idx++);
+  putTile('gold_side', goldSide, idx++);
+  putTile('fringe_gold', fringeGold, idx++);
+  putTile('fringe_dust', fringeDust, idx++);
+  putTile('grass_full', grassFull, idx++);
+  putTile('tall_bot', tallBot, idx++);
+  putTile('tall_top', tallTop, idx++);
+  putTile('tuft_sparse', tuftSparse, idx++);
+  putTile('steve_skin', makeSolid('#C6926D'), idx++);
+  putTile('steve_shirt', makeSolid('#2FA3A8'), idx++);
+  putTile('steve_pants', makeSolid('#3C4794'), idx++);
+  putTile('stake', makeSolid('#D9534F'), idx++);
+  putTile('stake_post', makeSolid('#5C4632'), idx++);
+
+  if (!glTex) glTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, glTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  document.getElementById('palette-hexes').textContent =
+    `Hardpan ${gp.flat} · Dust ${gp.dust} · Boulder ${gp.boulder} · Deadwood ${bp.base} (all-around bark, zero holes)`;
+  const items = [
+    { label: 'Hardpan Flat', sub: gp.flat, cv: flat },
+    { label: 'Soft Cracked', sub: gp.cracked, cv: cracked },
+    { label: 'Dust Drift', sub: gp.dust, cv: dust },
+    { label: 'Pebble Grit', sub: gp.grit, cv: grit },
+    { label: 'Boulder Top', sub: gp.boulder, cv: stoneTop },
+    { label: 'Boulder Side', sub: 'dust skirt', cv: stoneSide },
+    { label: 'Deadwood Bark', sub: bp.base, cv: barkSide },
+    { label: 'Bark Top', sub: 'no holes!', cv: barkTop },
+    { label: 'Root Tuft', sub: 'sparse', cv: tuftSparse, bg: gp.flat },
+  ];
+  const el = document.getElementById('swatch-strip');
+  el.innerHTML = '';
+  for (const it of items) {
+    const card = document.createElement('div');
+    card.className = 'flex flex-col items-center p-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)]';
+    const wrap = document.createElement('div');
+    wrap.className = 'w-12 h-12 rounded flex items-center justify-center overflow-hidden';
+    if (it.bg) wrap.style.background = `linear-gradient(180deg, #9ec4e8 0%, #efe0c2 58%, ${it.bg} 58%)`;
+    const c2 = makeCanvas(16, 16);
+    c2.className = 'pixel'; c2.style.width = '48px'; c2.style.height = '48px';
+    c2.getContext('2d').drawImage(it.cv, 0, 0);
+    wrap.appendChild(c2); card.appendChild(wrap);
+    const l1 = document.createElement('div'); l1.className = 'font-medium mt-1 text-center leading-tight'; l1.textContent = it.label;
+    const l2 = document.createElement('div'); l2.className = 'text-[var(--muted-foreground)] font-mono text-center leading-tight'; l2.textContent = it.sub;
+    card.appendChild(l1); card.appendChild(l2); el.appendChild(card);
+  }
+}
+
+
+function hash2(x, z, salt = 0) {
+  let h = (x * 374761393 + z * 668265263 + salt * 1442695041) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise2(x, z, scale, salt) {
+  const fx = x / scale, fz = z / scale;
+  const x0 = Math.floor(fx), z0 = Math.floor(fz);
+  const tx = fx - x0, tz = fz - z0;
+  const sx = tx*tx*(3-2*tx), sz = tz*tz*(3-2*tz);
+  const a = hash2(x0, z0, salt)*(1-sx) + hash2(x0+1, z0, salt)*sx;
+  const b = hash2(x0, z0+1, salt)*(1-sx) + hash2(x0+1, z0+1, salt)*sx;
+  return a*(1-sz) + b*sz;
+}
+function smoothstep(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+
+
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// Neon's three trees, limb by limb (LeadwoodShape): [x,y,z from, bend, to, thick, thin, steps, on, along]; on -1 the trunk or a root, -2 a bough of the trunk
+const SENTINEL = [
+  [-1.3,.15,-.3, -.6,.35,-.1, 0,.9,0, .22,.45,9,-1,0], [1.1,.15,.6, .5,.35,.3, 0,.9,0, .20,.42,9,-1,0], [.1,.15,-1.2, 0,.4,-.5, 0,.9,0, .20,.42,9,-1,0],
+  [0,.25,0, .35,2,-.2, -.1,3.8,.15, .56,.42,18,-1,0], [-.1,3.6,.15, -1.6,5.4,-.6, -2.7,7.6,-1.1, .34,.13,24,-2,0],
+  [-1.5,5.3,-.55, -2.2,6.1,.5, -2.9,6.7,1.3, .22,.11,14,4,.45], [-1.9,6.2,-.8, -1.2,7.2,-1.4, -.7,8.2,-1.7, .18,.10,12,4,.67],
+  [-.1,3.7,.15, 1.5,5,.8, 3.2,6.6,1.2, .32,.12,24,-2,0], [1.6,5.1,.8, 2.4,6.4,-.2, 2.9,7.8,-.8, .22,.10,16,7,.52],
+  [2.3,5.8,1, 3.4,5.7,1.8, 4.1,5.9,2.2, .16,.10,10,7,.74], [0,3.3,0, .5,4.7,-1.5, 1.1,6.1,-2.5, .28,.12,18,-2,0], [.6,4.8,-1.5, -.4,5.7,-2.2, -.9,6.5,-2.5, .17,.10,10,10,.55]];
+const STAG = [
+  [-.9,.15,.2, -.4,.35,.1, 0,.7,0, .18,.36,7,-1,0], [.8,.15,-.4, .3,.35,-.2, 0,.7,0, .18,.36,7,-1,0], [0,.25,0, -.25,1.5,.1, .15,2.7,-.15, .44,.34,14,-1,0],
+  [.15,2.6,-.15, 1.4,3.6,.5, 2.6,4.7,.9, .26,.11,18,-2,0], [1.2,3.5,.4, .9,4.4,-.4, .7,5.1,-.8, .18,.10,10,3,.45], [.05,2.4,-.1, -.8,3,-.6, -1.2,3.5,-.9, .24,.16,9,-2,0]];
+const TRUNK = [
+  [-2.8,.34,0, 0,.30,.26, 2.9,.22,-.12, .44,.24,24,-1,0], [-2.7,.38,0, -3.3,1.05,.5, -3.7,1.6,.75, .24,.11,11,-2,0], [-2.7,.38,0, -3.2,.85,-.6, -3.6,1.3,-1, .22,.11,10,-2,0],
+  [1.5,.28,.05, 2.3,.82,.8, 3,1.35,1.3, .18,.10,12,-2,0], [2.4,.24,-.05, 3.2,.28,-.7, 3.9,.22,-1.1, .16,.10,10,-2,0]];
+// the two proposed: a slim pole (a young tree that died among the others) is new; the old giant is the sentinel half as big again, its wood too
+const POLE = [
+  [-.5,.12,.2, -.2,.25,.1, 0,.5,0, .12,.24,5,-1,0], [.5,.12,-.1, .2,.25,0, 0,.5,0, .12,.24,5,-1,0], [0,.2,0, .3,2.9,-.15, -.1,5.6,.2, .27,.12,26,-1,0],
+  [.1,3.1,0, .7,3.7,.3, 1.1,4.5,.4, .14,.10,8,-2,0], [0,4.2,.1, -.5,4.7,-.3, -.8,5.3,-.5, .13,.10,7,-2,0]];
+const FORMS = {
+  sentinel: { limbs: SENTINEL, big: 1, thick: 1 }, stag: { limbs: STAG, big: 1, thick: 1 }, trunk: { limbs: TRUNK, big: 1, thick: 1, lies: true },
+  giant: { limbs: SENTINEL, big: 1.62, thick: 1.5 }, pole: { limbs: POLE, big: 1, thick: 1 } };
+
+/** A tree's quarter-block cells (a Set of x,y,z packed), as the game grows it from a seed. */
+function grown(form, seed) {
+  const F = FORMS[form], r = mulberry(seed), scale = (0.86 + 0.3 * r()) * F.big, tall = 0.92 + 0.18 * r(), yaw = r() * 2 * Math.PI, ca = Math.cos(yaw), sa = Math.sin(yaw), mirror = r() < .5 ? 1 : -1;
+  const leaning = r() * 2 * Math.PI, lean = F.lies ? 0 : 0.09 * r(), lx = Math.cos(leaning) * lean, lz = Math.sin(leaning) * lean, a = r() * 2 * Math.PI, b = r() * 2 * Math.PI, sway = 0.3 * r();
+  const bend = (x, y, z) => {
+    z *= mirror;
+    const far = F.lies ? x : y, part = sway * Math.min(1, Math.abs(far) / 3);
+    const sx = F.lies ? 0 : part * Math.sin(far * 2 * Math.PI / 5.5 + a), sz = part * Math.sin(far * 2 * Math.PI / 5.5 + b);
+    x += sx + lx * y; z += sz + lz * y;
+    return [0.5 + (x * ca - z * sa) * scale, y * scale * (F.lies ? 1 : tall), 0.5 + (x * sa + z * ca) * scale];
+  };
+  const left = [], cells = new Set();
+  F.limbs.forEach((l, i) => {
+    const roll = r(), snap = 0.35 + 0.5 * r(), on = l[12], along = l[13];
+    left[i] = on === -1 ? 1 : on >= 0 && left[on] < along + 0.05 ? 0 : roll < 0.3 ? snap : 1;
+    if (left[i] > 0) lay(cells, l, left[i], bend, F);
+  });
+  return cells;
+}
+const pack = (x, y, z) => (x + 64) * 65536 + (y + 16) * 256 + z + 64;
+function lay(cells, l, left, bend, F) {
+  const p0 = bend(l[0], l[1], l[2]), p1 = bend(l[3], l[4], l[5]), p2 = bend(l[6], l[7], l[8]), steps = Math.ceil(l[11] * F.big * 1.6); // (finer than the page's, so a stretched limb never breaks; the game joins them itself)
+  let last = null;
+  const cube = (x, y, z, n) => {
+    const h = Math.floor(n / 2);
+    for (let i = 0; i < n; i++) for (let j = Math.max(0, h - y); j < n; j++) for (let k = 0; k < n; k++) cells.add(pack(x - h + i, y - h + j, z - h + k));
+  };
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, o = 1 - t;
+    if (t > left) return;
+    const at = [0, 1, 2].map(k => Math.floor((o * o * p0[k] + 2 * o * t * p1[k] + t * t * p2[k]) * 4 + 0.5));
+    const n = Math.max(1, Math.floor((l[9] + (l[10] - l[9]) * t) * F.thick * 2 / 0.25 + 0.5));
+    if (last) {
+      const dx = at[0] - last[0], dy = at[1] - last[1], dz = at[2] - last[2];
+      if ((dx ? 1 : 0) + (dy ? 1 : 0) + (dz ? 1 : 0) >= 2) {
+        cube(last[0] + dx, last[1], last[2], n);
+        if (dy && dz) cube(last[0] + dx, last[1] + dy, last[2], n);
+      }
+    }
+    cube(at[0], at[1], at[2], n);
+    last = at;
+  }
+}
+const LOOKS = 14; // how many different trees of each form the page grows (the game: every one its own)
+const TREES = {};
+for (const f in FORMS) TREES[f] = Array.from({ length: LOOKS }, (_, i) => {
+  const cells = grown(f, 7919 * (i + 1) + f.length * 104729);
+  let reach = 0, high = 0; const blocks = new Set();
+  for (const c of cells) {
+    const x = Math.floor(c / 65536) - 64, y = (Math.floor(c / 256) & 255) - 16, z = (c & 255) - 64;
+    reach = Math.max(reach, Math.abs(x / 4 - .5), Math.abs(z / 4 - .5)); high = Math.max(high, (y + 1) / 4);
+    blocks.add((x >> 2) + ',' + (y >> 2) + ',' + (z >> 2));
+  }
+  return { form: f, cells, reach, high, blocks: blocks.size };
+});
+
+const MOST = 12; // trees in a chunk, the slider's end
+const MIX = { giant: .05, sentinel: .30, stag: .19, pole: .33, trunk: .13 }, FIRST = { giant: .10, sentinel: .56, stag: .20, trunk: .14 }; // (a chunk's first tree is never a slim pole)
+const TOUCH = .74; // how near two trees stand, 1: their boughs just meet
+
+/**
+ * The trees of a patch so many chunks across, each chunk's own list of {@link MOST}, the first of it planted first; the patch goes round
+ * at its edges, so that it can be laid beside itself. A place is the first of 40 throws that is clear of the chunk's trees before it and
+ * of the first tree of each chunk beside it, so every chunk can plant its own, in any order, and always its whole number.
+ */
+function lists(across, seed) {
+  const size = 16 * across, chunks = Array.from({ length: across * across }, () => []), wrap = d => { d = Math.abs(d) % size; return Math.min(d, size - d); };
+  for (let i = 0; i < MOST; i++) for (let c = 0; c < chunks.length; c++) {
+    const r = mulberry(seed * 7907 + c * 131 + i * 17389 + across), cx = c % across, cz = Math.floor(c / across);
+    let roll = r(), form = 'sentinel';
+    for (const f in (i ? MIX : FIRST)) if ((roll -= (i ? MIX : FIRST)[f]) < 0) { form = f; break; }
+    const look = Math.floor(r() * LOOKS), reach = form === 'trunk' ? 3.2 : TREES[form][look].reach, near = new Set();
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) near.add((cx + dx + across) % across + across * ((cz + dz + across) % across));
+    const others = i ? [...near].flatMap(k => k === c ? chunks[c] : chunks[k].slice(0, 1)) : [], edge = i ? 1 : 3;
+    let best = null, most = -1;
+    for (let t = 0; t < 40 && most < 1; t++) {
+      const x = cx * 16 + edge + Math.floor(r() * (16 - 2 * edge)), z = cz * 16 + edge + Math.floor(r() * (16 - 2 * edge));
+      let room = 1;
+      for (const o of others) room = Math.min(room, Math.hypot(wrap(o.x - x), wrap(o.z - z)) / (TOUCH * (reach + o.reach) + .6));
+      if (room > most) { most = room; best = [x, z]; }
+    }
+    chunks[c].push({ x: best[0], z: best[1], form, look, reach, dice: Math.floor(r() * 1e9) });
+  }
+  return chunks;
+}
+/** How many trees each chunk of a patch holds: ranked by a slow noise (thick stands, thin places), every number of the range alike often. */
+function counts(across, seed, min, max, today) {
+  const n = across * across, value = i => noise2(i % across + seed * 37, Math.floor(i / across) - seed * 53, 2.1, 401) + .25 * hash2(i, seed, 402), out = new Array(n);
+  if (today) return out.fill(0).map((_, i) => hash2(i, seed, 403) < .14 ? 1 : 0); // (one tree to 42 by 42 blocks, as counted on real land)
+  Array.from({ length: n }, (_, i) => i).sort((i, j) => value(i) - value(j)).forEach((i, rank) => out[i] = n === 1 ? max : min + Math.floor(rank / n * (max - min + 1)));
+  return out;
+}
+
+const prog = makeProg(VS, FS), skyProg = makeProg(SKY_VS, SKY_FS);
+const buffer = v => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); return { b, n: v.length / 9 }; };
+const skyBuf = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])).b;
+rebuildAtlas();
+putTile('line', makeSolid('#7d6746'), 40); putTile('cloth', makeSolid('#2FA3A8'), 41);
+gl.bindTexture(gl.TEXTURE_2D, glTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+
+function quad(v, p, n, uv, tint, rot = 0) {
+  const q = [[uv[0], uv[3]], [uv[2], uv[3]], [uv[2], uv[1]], [uv[0], uv[1]]];
+  for (const i of [0, 1, 2, 0, 2, 3]) v.push(p[i][0], p[i][1], p[i][2], n[0], n[1], n[2], q[(i + rot) & 3][0], q[(i + rot) & 3][1], tint);
+}
+function box(v, x0, y0, z0, x1, y1, z1, top, side, tint = 1, rot = 0) {
+  const T = atlasSlots[top], S = atlasSlots[side];
+  quad(v, [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], T, tint, rot);
+  quad(v, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], S, tint);
+  quad(v, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], S, tint);
+  quad(v, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], S, tint);
+  quad(v, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], S, tint);
+}
+/** A tree's drawn faces: each quarter cube's open sides, the bark twice as fine as Neon's picture, as the game draws it. */
+function mesh(cells) {
+  const v = [], S = atlasSlots.bark_side, T = atlasSlots.bark_top, part = (uv, i, j) => {
+    const w = (uv[2] - uv[0]) / 2, h = (uv[3] - uv[1]) / 2, a = ((i % 2) + 2) % 2, b = ((j % 2) + 2) % 2;
+    return [uv[0] + a * w, uv[1] + b * h, uv[0] + (a + 1) * w, uv[1] + (b + 1) * h];
+  };
+  for (const c of cells) {
+    const x = Math.floor(c / 65536) - 64, y = (Math.floor(c / 256) & 255) - 16, z = (c & 255) - 64, q = .25;
+    const x0 = x * q, y0 = y * q, z0 = z * q, x1 = x0 + q, y1 = y0 + q, z1 = z0 + q, has = (i, j, k) => cells.has(pack(x + i, y + j, z + k)), t = .96 + (Math.abs(x + 7 * y + 3 * z) % 5) * .014;
+    if (!has(0, 1, 0)) quad(v, [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], part(T, x, z), t);
+    if (!has(0, -1, 0) && y > 0) quad(v, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], part(T, x, z), t);
+    if (!has(0, 0, 1)) quad(v, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], part(S, x, -y), t);
+    if (!has(0, 0, -1)) quad(v, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], part(S, -x, -y), t);
+    if (!has(1, 0, 0)) quad(v, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], part(S, -z, -y), t);
+    if (!has(-1, 0, 0)) quad(v, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], part(S, z, -y), t);
+  }
+  return buffer(new Float32Array(v));
+}
+for (const f in TREES) for (const t of TREES[f]) t.mesh = mesh(t.cells);
+
+function tuft(v, x, z, seed) {
+  for (const a of [.785, -.785, .39, -.39]) {
+    const c = Math.cos(a + seed * 6), s = Math.sin(a + seed * 6), cx = x + .5, cz = z + .5, uv = atlasSlots.tuft_sparse, w = .52;
+    quad(v, [[cx - c * w, 0, cz - s * w], [cx + c * w, 0, cz + s * w], [cx + c * w, 1, cz + s * w], [cx - c * w, 1, cz - s * w]], [0, 1, 0], uv, .96 + seed * .08);
+  }
+}
+/** Bare ground from a corner, so many blocks square; with {@code sides} the edge of the slab under it. */
+function ground(from, size, sides) {
+  const v = [], to = from + size, kindAt = (x, z) => noise2(x + 5, z - 3, 6.5, 59) > .6 ? 'dust' : noise2(x, z, 8, 41) > .56 ? 'cracked' : noise2(x - 4, z + 6, 4.6, 73) > .72 ? 'grit' : 'flat';
+  for (let x = from; x < to; x++) for (let z = from; z < to; z++) {
+    const r = hash2(x, z, 11);
+    quad(v, [[x, 0, z + 1], [x + 1, 0, z + 1], [x + 1, 0, z], [x, 0, z]], [0, 1, 0], atlasSlots[kindAt(x, z)], .985 + r * .03, Math.floor(r * 4));
+  }
+  if (sides) for (let i = from; i < to; i++) for (let y = 0; y > -2; y--) {
+    const t = y ? .8 : .94;
+    quad(v, [[i, y - 1, to], [i + 1, y - 1, to], [i + 1, y, to], [i, y, to]], [0, 0, 1], atlasSlots.dust, t); quad(v, [[i + 1, y - 1, from], [i, y - 1, from], [i, y, from], [i + 1, y, from]], [0, 0, -1], atlasSlots.dust, t);
+    quad(v, [[to, y - 1, i + 1], [to, y - 1, i], [to, y, i], [to, y, i + 1]], [1, 0, 0], atlasSlots.dust, t); quad(v, [[from, y - 1, i], [from, y - 1, i + 1], [from, y, i + 1], [from, y, i]], [-1, 0, 0], atlasSlots.dust, t);
+  }
+  return buffer(new Float32Array(v));
+}
+function gridLines(across) {
+  const v = [], h = 8 * across, w = .07;
+  for (let i = 0; i <= across; i++) {
+    const a = -h + 16 * i;
+    quad(v, [[a - w, .02, h], [a + w, .02, h], [a + w, .02, -h], [a - w, .02, -h]], [0, 1, 0], atlasSlots.line, 1);
+    quad(v, [[-h, .02, a + w], [h, .02, a + w], [h, .02, a - w], [-h, .02, a - w]], [0, 1, 0], atlasSlots.line, 1);
+  }
+  return buffer(new Float32Array(v));
+}
+/** A player, to see how big the trees are. */
+const player = (() => {
+  const v = [];
+  box(v, -.24, 0, -.12, -.01, .72, .12, 'steve_pants', 'steve_pants'); box(v, .01, 0, -.12, .24, .72, .12, 'steve_pants', 'steve_pants'); box(v, -.25, .72, -.13, .25, 1.38, .13, 'cloth', 'cloth');
+  box(v, -.45, .76, -.11, -.25, 1.36, .11, 'steve_skin', 'steve_skin'); box(v, .25, .76, -.11, .45, 1.36, .11, 'steve_skin', 'steve_skin'); box(v, -.23, 1.38, -.23, .23, 1.84, .23, 'steve_skin', 'steve_skin');
+  return buffer(new Float32Array(v));
+})();
+
+// ---------------------------------------------------------------- the patch
+const now = { min: 1, max: 6, today: false, size: '5', stand: false, seed: 1, giant: true, pole: true, lines: true };
+const kept = {}, keep = (key, make) => kept[key] || (kept[key] = make());
+const across = () => now.size === 'ends' ? 1 : +now.size;
+let scene = null;
+/** What stands where for the slider as it is: every tree from the patch's middle, what lies at their feet, and the open spot for the player. */
+function build() {
+  const n = across(), h = 8 * n, all = keep('lists' + n + '|' + now.seed, () => lists(n, now.seed)), trees = [], parts = [];
+  if (now.size === 'ends') {
+    parts.push([-13, 0, now.today ? 0 : now.min], [13, 0, now.today ? 1 : now.max]);
+    for (const [ox, oz, many] of parts) for (const t of all[0].slice(0, many)) trees.push({ ...t, x: t.x - h + ox, z: t.z - h + oz, ox, oz });
+  } else {
+    parts.push([0, 0, 0]);
+    counts(n, now.seed, now.min, now.max, now.today).forEach((many, c) => { for (const t of all[c].slice(0, many)) trees.push({ ...t, x: t.x - h, z: t.z - h, ox: 0, oz: 0 }); });
+  }
+  const v = [];
+  for (const t of trees) {
+    if (t.form === 'giant' && !now.giant) t.form = 'sentinel';
+    if (t.form === 'pole' && !now.pole) t.form = 'stag';
+    const r = mulberry(t.dice), off = () => (r() < .5 ? -1 : 1) * (1 + Math.floor(r() * 2));
+    for (let i = 0; i < 4; i++) {
+      const grass = i < 2, x = t.x + off(), z = t.z + off() * (r() < .3 ? 0 : 1), s = r(), yes = r() < (grass ? .55 : .3);
+      if (!yes || x < t.ox - h || z < t.oz - h || x > t.ox + h - 1 || z > t.oz + h - 1) continue;
+      if (grass) tuft(v, x, z, s); else box(v, x + .2, 0, z + .3, x + .2 + (s < .5 ? .5 + s : .18), .16, z + .3 + (s < .5 ? .18 : s), 'bark_top', 'bark_side');
+    }
+  }
+  const spot = keep('spot' + n + '|' + now.seed, () => { // (clear of every tree the slider could add)
+    let best = [0, 0], most = -1; const every = all.flat(), w = d => { d = Math.abs(d) % (2 * h); return Math.min(d, 2 * h - d); };
+    for (let x = -10; x <= 10; x++) for (let z = -10; z <= 10; z++) {
+      if (Math.abs(x) > h - 2 || Math.abs(z) > h - 2) continue;
+      const room = Math.min(...every.map(t => Math.hypot(w(t.x - h + .5 - x), w(t.z - h + .5 - z)) - (t.form === 'trunk' ? 3 : 0))) - .04 * Math.hypot(x, z);
+      if (room > most) { most = room; best = [x, z]; }
+    }
+    return best;
+  });
+  if (scene) gl.deleteBuffer(scene.litter.b);
+  scene = { trees, parts, n, h, spot, litter: buffer(new Float32Array(v)) };
+}
+
+// ---------------------------------------------------------------- turning it, standing in it
+const cam = { yaw: .62, pitch: .5, dist: 80, x: 0, y: 2, z: 0 }, eye = { x: 0, y: 1.62, z: 0, yaw: .5, pitch: .04 };
+let dirty = true, turned = false; // (turned: the user has moved the camera, so a new window size leaves it alone)
+/** Where the turning camera stands and looks, and the player's eye. */
+const view = () => {
+  const c = Math.cos(cam.pitch), from = [cam.x + Math.sin(cam.yaw) * c * cam.dist, cam.y + Math.sin(cam.pitch) * cam.dist, cam.z + Math.cos(cam.yaw) * c * cam.dist];
+  return now.stand ? [[eye.x, eye.y, eye.z], [-Math.sin(eye.yaw) * Math.cos(eye.pitch), Math.sin(eye.pitch), -Math.cos(eye.yaw) * Math.cos(eye.pitch)]] : [from, [cam.x - from[0], cam.y - from[1], cam.z - from[2]]];
+};
+const lens = ([from, way], wide) => mat4Mul(mat4Persp((now.stand ? 70 : 38) * Math.PI / 180, wide, now.stand ? .1 : 1, now.stand ? 1600 : 900), mat4Look(from, from.map((a, i) => a + way[i]), [0, 1, 0]));
+const shown = (m, p) => { const c = [0, 1, 3].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]); return [c[0] / c[2], c[1] / c[2]]; }; // (-1 to 1 across the picture)
+/** The whole patch into the picture: the nearest the camera can stand with every corner and treetop in it. */
+function fit() {
+  const ends = now.size === 'ends', side = ends ? 21 : scene.h, deep = scene.h, wide = canvas.clientWidth / Math.max(1, canvas.clientHeight), stand = now.stand;
+  Object.assign(cam, { yaw: ends ? 0 : .62, pitch: ends ? .4 : .5, x: 0, y: ends ? 3 : 0, z: 0 }); now.stand = false;
+  for (cam.dist = 1.5 * side + 12; cam.dist < 330; cam.dist *= 1.02) { // (always turned round the patch's middle)
+    const m = lens(view(), wide), at = [-1, 1].flatMap(x => [-1, 1].flatMap(z => [-2, 9].map(y => shown(m, [x * side, y, z * deep]))));
+    if (at.every(q => Math.abs(q[0]) < .95 && q[1] > (ends ? -.8 : -.95) && q[1] < .95)) break;
+  }
+  now.stand = stand; turned = false;
+  let best = 0, open = -1; // (facing the way with the most room in front)
+  for (let a = 0; a < 6.28; a += .2) {
+    let room = 30;
+    for (const t of scene.trees) for (const i of [-1, 0, 1]) for (const k of [-1, 0, 1]) {
+      const dx = t.x + .5 + i * 2 * scene.h - scene.spot[0], dz = t.z + .5 + k * 2 * scene.h - scene.spot[1], off = Math.atan2(-dx, -dz) - a;
+      if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < .7) room = Math.min(room, Math.hypot(dx, dz));
+    }
+    if (room > open) { open = room; best = a; }
+  }
+  Object.assign(eye, { x: scene.spot[0], z: scene.spot[1], yaw: best, pitch: .08 });
+}
+const el = id => document.getElementById(id);
+const button = (bar, label, on, pressed) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = on; if (pressed) b.check = () => b.setAttribute('aria-pressed', pressed()); el(bar).append(b); return b; };
+const PRESETS = [['Today', 0, 1, true], ['Open, 0 to 2', 0, 2], ["Claude's pick, 1 to 6", 1, 6], ['Thick, 4 to 8', 4, 8]];
+const buttons = [
+  ...PRESETS.map(([name, a, b, today]) => button('presets', name, () => { Object.assign(now, { min: a, max: b, today: !!today }); change(); }, () => now.min === a && now.max === b && now.today === !!today)),
+  ...[['ends', 'Thinnest and thickest chunk'], ['3', '3 by 3 chunks'], ['5', '5 by 5'], ['9', '9 by 9']].map(([k, name]) => button('sizes', name, () => { now.size = k; now.stand = false; change(); fit(); }, () => now.size === k && !now.stand)),
+  button('sizes', 'Stand in it', () => { if (now.size === 'ends') now.size = '5'; now.stand = true; change(); fit(); }, () => now.stand)];
+button('more', 'Another patch', () => { now.seed++; change(); Object.assign(eye, { x: scene.spot[0], z: scene.spot[1] }); });
+for (const [key, name] of [['giant', 'Old giants'], ['pole', 'Slim poles'], ['lines', 'Chunk lines']]) {
+  const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.id = key; i.checked = true; i.onchange = () => { now[key] = i.checked; change(); }; l.append(i, name); el('more').append(l);
+}
+const numbers = () => 'Dead forest: ' + now.min + ' to ' + now.max + ' trees in a chunk, old giants ' + (now.giant ? 'yes' : 'no') + ', slim poles ' + (now.pole ? 'yes' : 'no');
+const copy = button('more', 'Copy my numbers', async () => { try { await navigator.clipboard.writeText(numbers()); copy.textContent = 'Copied'; } catch (e) { copy.textContent = numbers(); } setTimeout(() => copy.textContent = 'Copy my numbers', 2500); });
+for (let i = 0; i <= MOST; i++) { const t = document.createElement('i'); t.textContent = i; t.style.left = 'calc(14px + (100% - 28px) * ' + i / MOST + ')'; el('slider').append(t); }
+for (const [id, other, past] of [['min', 'max', (a, b) => a > b], ['max', 'min', (a, b) => a < b]]) el(id).addEventListener('input', () => {
+  now.today = false; now[id] = +el(id).value; if (past(now[id], now[other])) now[other] = now[id];
+  change();
+});
+const tags = [0, 1].map(() => { const t = document.createElement('div'); t.className = 'tag'; el('view').append(t); return t; });
+const trees = n => n === 1 ? '1 tree' : n + ' trees';
+function change() {
+  build();
+  el('min').value = now.min; el('max').value = now.max;
+  el('min').style.zIndex = now.min > MOST / 2 ? 2 : 1; el('max').style.zIndex = now.min > MOST / 2 ? 1 : 2; // (both at one end: the one that can still move lies on top)
+  el('fill').style.left = 'calc(14px + (100% - 28px) * ' + now.min / MOST + ')'; el('fill').style.width = 'calc((100% - 28px) * ' + (now.max - now.min) / MOST + ')';
+  el('range').textContent = now.today ? 'One chunk in 7 has a tree' : now.min === now.max ? 'Exactly ' + trees(now.min) + ' in every chunk' : now.min + ' to ' + now.max + ' trees in a chunk';
+  const mean = now.today ? .14 : (now.min + now.max) / 2, every = 16 / Math.sqrt(mean);
+  el('said').textContent = (now.size === 'ends' ? '' : 'This patch: ' + trees(scene.trees.length) + '. ') + (mean ? 'On average one tree to ' + every.toFixed(every < 20 ? 1 : 0) + ' by ' + every.toFixed(every < 20 ? 1 : 0) + ' blocks' + (now.today ? '.' : ', ' + Math.round(mean / .14) + ' times as many as today.') : 'No trees at all.');
+  buttons.forEach(b => b.check());
+  dirty = true;
+}
+const pointers = new Map(), keys = {}; let pinch = 0;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, move: e.button === 2 || e.shiftKey }); canvas.setPointerCapture(e.pointerId); pinch = 0; });
+for (const up of ['pointerup', 'pointercancel']) canvas.addEventListener(up, e => { pointers.delete(e.pointerId); pinch = 0; });
+const zoom = by => { turned = true; cam.dist = Math.max(6, Math.min(330, cam.dist * by)); dirty = true; };
+canvas.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch && !now.stand) zoom(pinch / d); pinch = d; return; }
+  if (now.stand) { eye.yaw += dx * .004; eye.pitch = Math.max(-1.5, Math.min(1.5, eye.pitch + dy * .004)); }
+  else if (p.move) { const s = cam.dist * .0016, c = Math.cos(cam.yaw), n = Math.sin(cam.yaw); cam.x -= (dx * c + dy * n) * s; cam.z -= (-dx * n + dy * c) * s; }
+  else { turned = true; cam.yaw -= dx * .006; cam.pitch = Math.max(.03, Math.min(1.55, cam.pitch + dy * .006)); }
+  dirty = true;
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (!now.stand) zoom(Math.exp(e.deltaY * .0011)); }, { passive: false });
+addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT') keys[e.key.toLowerCase()] = true; }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = false); addEventListener('resize', () => { if (!turned && !now.stand) fit(); dirty = true; });
+
+const at = n => gl.getAttribLocation(prog, n), un = n => gl.getUniformLocation(prog, n), A = ['aPos', 'aNorm', 'aUV', 'aTint'].map(at), U = { mvp: un('uMVP'), cam: un('uCam'), at: un('uAt'), fog: un('uFog'), haze: un('uHaze') };
+const sky = { p: gl.getAttribLocation(skyProg, 'aPos'), top: gl.getUniformLocation(skyProg, 'uSkyTop'), low: gl.getUniformLocation(skyProg, 'uSkyHoriz'), pitch: gl.getUniformLocation(skyProg, 'uPitch') };
+function draw(m, x, y, z) {
+  if (!m.n) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.b);
+  [[3, 0], [3, 12], [2, 24], [1, 32]].forEach(([n, o], i) => gl.vertexAttribPointer(A[i], n, gl.FLOAT, false, 36, o));
+  gl.uniform3f(U.at, x, y, z);
+  gl.drawArrays(gl.TRIANGLES, 0, m.n);
+}
+let then = performance.now(), pace = 16, drew = 0, coarse = false; // (a slow computer: half the fineness while something moves, then one fine picture)
+function frame(t) {
+  if (drew === then) pace += (Math.min(300, t - then) - pace) * .2;
+  const dt = Math.min(.1, Math.max(0, t - then) / 1000), go = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0), side = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0); then = t;
+  if (now.stand && (go || side)) {
+    const s = 5.6 * dt, c = Math.cos(eye.yaw), n = Math.sin(eye.yaw), w = 2 * scene.h, round = a => ((a + w / 2) % w + w) % w - w / 2; // (the patch lies beside itself: walk on for ever)
+    eye.x = round(eye.x + (-n * go + c * side) * s); eye.z = round(eye.z + (-c * go - n * side) * s); dirty = true;
+  }
+  if (dirty) { dirty = false; coarse = pace > 40; drew = t; picture(); }
+  else if (coarse && t - drew > 250) { coarse = false; picture(); }
+  requestAnimationFrame(frame);
+}
+const FAR = 135; // how far the wood is seen from inside, in blocks
+function picture() {
+  const dpr = coarse ? 1 : Math.max(2, Math.min(devicePixelRatio || 1, 3)), w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr)), gp = GROUND_PALETTES.buff;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const [from, way] = view(), mvp = lens([from, way], w / h);
+  gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
+  A.forEach(a => gl.disableVertexAttribArray(a)); gl.useProgram(skyProg); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); // (else the trees' old lists hold the sky back)
+  gl.enableVertexAttribArray(sky.p); gl.vertexAttribPointer(sky.p, 2, gl.FLOAT, false, 0, 0);
+  gl.uniform3fv(sky.top, gp.skyTop); gl.uniform3fv(sky.low, gp.skyHoriz); gl.uniform1f(sky.pitch, now.stand ? -eye.pitch : .25); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
+  gl.uniformMatrix4fv(U.mvp, false, mvp); gl.uniform3fv(U.cam, from); gl.uniform3fv(U.fog, gp.fog); gl.uniform2f(U.haze, now.stand ? 40 : 1e5, now.stand ? FAR - 45 : 1);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glTex); A.forEach(a => gl.enableVertexAttribArray(a));
+  if (now.stand) {
+    draw(keep('wide', () => { const v = []; quad(v, [[-1200, -.4, 1200], [1200, -.4, 1200], [1200, -.4, -1200], [-1200, -.4, -1200]], [0, 1, 0], atlasSlots.flat, 1); return buffer(new Float32Array(v)); }), 0, 0, 0);
+    const size = 2 * scene.h, tiles = Math.ceil(FAR / size) + 1, floor = keep('ground' + scene.n, () => ground(-scene.h, size, false));
+    const half = Math.atan(Math.tan(35 * Math.PI / 180) * w / h) + .12, seen = (x, z, r) => { const dx = x - from[0], dz = z - from[2], d = Math.hypot(dx, dz); if (d > FAR + r) return false; if (d < r + 8) return true; let a = Math.atan2(-dx, -dz) - eye.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < half + r / d; };
+    for (let i = -tiles; i <= tiles; i++) for (let k = -tiles; k <= tiles; k++) {
+      if (!seen(i * size, k * size, scene.h * 1.5)) continue;
+      draw(floor, i * size, 0, k * size); draw(scene.litter, i * size, 0, k * size);
+      for (const t of scene.trees) if (seen(t.x + i * size, t.z + k * size, 8)) draw(TREES[t.form][t.look].mesh, t.x + i * size, 0, t.z + k * size);
+    }
+  } else {
+    const floor = keep('slab' + scene.n, () => ground(-scene.h, 2 * scene.h, true)), lines = keep('lines' + scene.n, () => gridLines(scene.n));
+    for (const [ox, oz] of scene.parts) { draw(floor, ox, 0, oz); if (now.lines) draw(lines, ox, 0, oz); draw(player, scene.spot[0] + ox, 0, scene.spot[1] + oz); }
+    draw(scene.litter, 0, 0, 0);
+    for (const t of scene.trees) draw(TREES[t.form][t.look].mesh, t.x, 0, t.z);
+  }
+  tags.forEach((tag, i) => {
+    tag.hidden = now.stand || now.size !== 'ends'; if (tag.hidden) return;
+    const [ox, oz, many] = scene.parts[i], c = shown(mvp, [ox, -2.8, oz + 8]);
+    tag.textContent = (i ? 'Thickest: ' : 'Thinnest: ') + trees(many);
+    tag.style.left = (c[0] * .5 + .5) * canvas.clientWidth + 'px'; tag.style.top = (.5 - c[1] * .5) * canvas.clientHeight + 'px';
+  });
+}
+const asked = new URLSearchParams(location.hash.slice(1));
+if (asked.has('min')) now.min = +asked.get('min'); if (asked.has('max')) now.max = +asked.get('max'); if (['ends', '3', '5', '9'].includes(asked.get('size'))) now.size = asked.get('size');
+now.today = asked.has('today'); now.stand = asked.has('stand') && now.size !== 'ends';
+change(); fit(); requestAnimationFrame(frame);
+</script></body></html>

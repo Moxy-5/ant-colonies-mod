@@ -308,6 +308,78 @@ all of it (a made-up river winds through from west to east); `/antcolonies land 
 **Checked:** the build and the game tests of `ground`, the groves, the pans and the leadwoods. Film scene `tools/film/flats_fuller_look.film` waits for the user's word. The seven older scenes that lay
 the flats use `/antcolonies land flats 8 open` (the ground, boulders and dust alone), as their cameras were cleared against that.
 
+## The dead forest (planned 2026-12-14, nothing built; waits for the user's yes)
+
+The user: "I want there to be more dead trees in the dead wood flats I honestly want it to be a forest of dead trees its probably
+not the most realistic but it will look really cool and make it so its not so barren".
+
+**To try out:** `references/dead_forest_look.html` (the artifact "The Dead Forest"; made by `node tools/dead_forest_look.js`, which also
+counts; `--shots <folder> "min=1&max=6&size=5"` takes pictures). Since the user's ask of the same day ("make a model viewer of a chunk of
+forest and give me a slider on the exact range of trees") it is a model viewer: Neon's ground and bark, the game's own leadwoods, a patch
+of 3, 5 or 9 chunks to turn and zoom, its thinnest and thickest chunk side by side, or stood in; **one slider with two handles, the fewest
+and the most trees in a chunk (0 to 12)**, the two new sizes on or off. The range is the user's to pick. A picture:
+`references/deadwood_flats/dead_forest_preview.png`. (The first page, four fixed thicknesses with the pans and the old river: git `b37ebac7`.)
+
+| Trees in a chunk | Trees a chunk, middling | One tree to about | Blocks of wood a chunk | From a player's eye |
+|---|---|---|---|---|
+| Today | 0.14 | 42 by 42 | 5 | single trees on the horizon |
+| 0 to 2 | 1.0 | 16 by 16 | 51 | a thin line of trees far off, bare round you |
+| **1 to 6 (my pick)** | **3.5** | **9 by 9** | **135** | trees on every side, rows behind rows into the haze |
+| 4 to 8 | 6.0 | 6.5 by 6.5 | 208 | a wall; the pans and the old river hard to see |
+| 12 | 12 | 4.6 by 4.6 | 406 | the slider's end |
+
+**What I think: yes.** The gold grass plains are already the open land, so a grey wood beside them is a stronger contrast than one open
+land beside another. It is also nearer the real thing than the user thinks: Deadvlei in Namibia is a white clay pan full of dead camel
+thorns some 600 years old, too dry to rot, and at Savuti the trees drowned where they stood (from what I know, not looked up). Only the
+thickness is ours.
+
+**A new starting idea, not a bigger number.** This is the second time more trees were asked for. Both tries so far took the trees for
+landmarks on an open pan: places on a grid, each with a few trees. A forest is the other way round: trees everywhere, and the open
+places are what is laid out. So:
+
+1. **Every chunk has a number of trees, from the range's fewest to its most.** Which number: one slow noise over the chunks (about two
+   chunks across) ranked, so that every number of the range comes up alike often, in thick stands and thin places. Near the flats' edge it
+   falls to none over the same 40 blocks as the ground; a tree that would stand on a pan, a saucer or the bed of an old river is left out.
+   So the forest has rooms: the dried pans are its clearings and the vanished river a winding lane to walk down.
+2. **Every chunk plants its own trees** from its own seed, by the page's rule (`lists`): the first keeps 3 blocks from the chunk's edge, the
+   others 1; each goes to the first of 40 throws that is clear of the chunk's trees before it and of the first tree of each chunk beside it.
+   So the number is exact, whichever chunk is made first, and no two trunks stand nearer than about 2 blocks (counted). This replaces
+   `DeadGroves` and `DeadGroveStructure` (groves, lone trees, river banks, "nearer its own middle than any other's"), and the two sieves of
+   this plan's first writing: a yes to the range is a yes to two numbers in one place.
+3. **Five sizes in place of three,** or it looks planted. Of 100 trees on the page (1 to 6 in a chunk) 40 are whole, 19 broken stags, 11 lying trunks, and
+   the rest are **two new ones for the user to judge: an old giant** (7; about 13 high, its trunk nearly two blocks thick) **and a slim pole** (22;
+   about 6 high, a young tree that died among the others). Built of limbs by Neon's own rule: the giant is the whole tree grown bigger.
+
+**What else must change with it** (each of these counts "near dead wood", and would multiply by itself):
+- *Bones* lie in one chunk of 6 that has a rock or a tree, one in 18 without (counted on real land: one in 9). With a tree in every chunk it
+  would be one in 6, and more of them whole skeletons. Kept at about one in 9.
+- *Clipped grass* grows round every trunk: some 25 times the trunks. Only round some, so the ground stays bare between.
+- *Dust piles* behind every trunk, and *dust blowing off* them (2,000 bits at most, so the near trees would use it all up): fewer a trunk.
+- *Tumbleweeds* would meet a trunk about every 25 to 30 blocks (worked out from the gaps, not watched), where today they roll on. They get round
+  trunks already; whether they still look good is seen in the game. The river bed and the pans stay their runs.
+- *Dust devils* need bare level ground 3 blocks round to rise: still plenty, but seen from nearer by.
+- *Broken boughs* on the ground (new, my pick): short pieces of the trees' own wood, so the floor of the wood is not bare.
+- Nothing of the termites': leadwood stays no food, the mounds keep their places and the trees keep off them.
+
+**The cost, from both sides:**
+- *To draw:* about 1,200 faces a chunk by the leadwoods' own count (9 a block of wood), about what a chunk of the gold grass has (146 tufts of 8). Baked into the land, nothing a frame.
+- *To make:* planned today's way (the ground guessed from the world's shape, 29 ms a place) over fifty trees to 64 by 64 blocks would make new land
+  crawl. So each chunk plants its own trees on the ground already made, as the boulders are: cheap.
+- *To keep:* a flat would hold about 5,000 trees, and the tree book is written whole at every save. So a forest tree stays out of the
+  book: its foot block keeps its seed, and it goes in when an axe first touches it. It falls as now.
+- *Not known till measured:* the memory of about 135 blocks of cube wood in every chunk (each keeps its own cubes; a grown acacia has 277, but
+  stands alone). If it is too much, thinner stands, not a new rule.
+
+**The steps:**
+1. **The forest itself:** the number of trees a chunk, the two new sizes, planting by chunk, the axe; the groves' old code out. `/antcolonies land flats 8` lays it.
+   Tests `trees`, `ground`, `worldgen`.
+2. **Its floor:** bones, grass, dust, boughs brought back into measure, tumbleweeds and dust devils watched among the trunks. Tests `ground`, `land`.
+3. **The check** (the flats' step 5 with it): counted with `tools/flats_map.py`, new land's speed (`tools/flight.sh`), memory, big animals finding their way
+   through. Films wait for the user's word.
+
+**Given up, said plainly:** the wide empty view. Boulders and pans stop being what you see from far off. And trees alone do not bring life:
+nothing eats leadwood. Offered for later, not in these steps: vultures and eagles on the dead tops.
+
 ## For the code (where each part goes)
 
 - `SavannaRegion.addLands`: one more cut of the dry savanna's slice by humidity, and its temperature edges 0.04 inside the
