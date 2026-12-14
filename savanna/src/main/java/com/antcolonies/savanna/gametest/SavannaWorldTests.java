@@ -2030,6 +2030,90 @@ public class SavannaWorldTests {
         helper.succeed();
     }
 
+    /** Grid places of the red thornveld's lone giants planned per seed. */
+    static final int THORNVELD_GIANT_PLACES = 60;
+
+    /**
+     * The red thornveld's lone giants (its plan, step 4), planned as world generation plans them at the structure set's own places in the thornveld of the
+     * survey seeds: camel thorns and here and there a baobab, every foot deep in the red land, none near another, and every mopane of the groves round
+     * them planned clear of their trunks.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void loneGiantsStandOverTheRedThornveld(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        var sets = registries.registryOrThrow(Registries.STRUCTURE_SET);
+        var set = sets.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "thornveld_trees"));
+        var groves = sets.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "mopane_groves"));
+        helper.assertTrue(set != null && groves != null, "no structure set for the thornveld's giants");
+        var structure = set.structures().get(0).structure().value();
+        var grove = groves.structures().get(0).structure().value();
+        var grid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) set.placement();
+        var groveGrid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) groves.placement();
+        int s = grid.spacing(), places = 0, trees = 0, dead = 0, ancient = 0, wrong = 0, mopanes = 0;
+        java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+        double closest = 1e9, mopane = 1e9;
+        long nanos = 0;
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            java.util.function.BiFunction<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.ChunkPos, List<com.antcolonies.savanna.worldgen.GiantTreePiece>> plan =
+                    (what, chunk) -> what.findValidGenerationPoint(new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(registries, ground.generator(), source,
+                            ground.random(), level.getStructureManager(), seed, chunk, level, what.biomes()::contains)).map(stub -> stub.getPiecesBuilder().build().pieces().stream()
+                                    .map(p -> (com.antcolonies.savanna.worldgen.GiantTreePiece) p).toList()).orElse(List.of());
+            List<BlockPos> feet = new ArrayList<>();
+            int here = 0, wide = BiomeMaps.HALF / (16 * s);
+            for (int gx = -wide; gx <= wide && here < THORNVELD_GIANT_PLACES; gx++) {
+                for (int gz = -wide; gz <= wide && here < THORNVELD_GIANT_PLACES; gz++) {
+                    var chunk = grid.getPotentialStructureChunk(seed, gx * s, gz * s);
+                    if (!source.getNoiseBiome(QuartPos.fromSection(chunk.x) + 2, QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromSection(chunk.z) + 2, sampler)
+                            .is(com.antcolonies.savanna.worldgen.Drylands.RED_THORNVELD)) {
+                        continue;
+                    }
+                    here++;
+                    long start = System.nanoTime();
+                    var pieces = plan.apply(structure, chunk);
+                    nanos += System.nanoTime() - start;
+                    if (pieces.isEmpty()) {
+                        continue;
+                    }
+                    var pick = pieces.get(0).pick();
+                    BlockPos foot = pieces.get(0).foot();
+                    boolean living = pick.stage() == com.antcolonies.savanna.tree.TreeStage.LIVING;
+                    trees++;
+                    kinds.merge(pick.kind(), 1, Integer::sum);
+                    dead += living ? 0 : 1;
+                    ancient += living && pick.age() > 1 ? 1 : 0;
+                    wrong += pieces.size() == 1 && pick.age() >= 0.8 && pick.stage() != com.antcolonies.savanna.tree.TreeStage.FALLEN
+                            && com.antcolonies.savanna.worldgen.Drylands.intoThornveld(sampler, foot.getX(), foot.getZ()) >= com.antcolonies.savanna.worldgen.ThornveldTrees.DEEP ? 0 : 1;
+                    for (BlockPos other : feet) {
+                        closest = Math.min(closest, Math.hypot(foot.getX() - other.getX(), foot.getZ() - other.getZ()));
+                    }
+                    feet.add(foot);
+                    for (int g = 0; g < 9 && trees % 3 == 0; g++) { // (the groves round every third)
+                        int gs = groveGrid.spacing();
+                        for (var m : plan.apply(grove, groveGrid.getPotentialStructureChunk(seed, (foot.getX() >> 4) + (g % 3 - 1) * gs, (foot.getZ() >> 4) + (g / 3 - 1) * gs))) {
+                            double off = Math.hypot(m.foot().getX() - foot.getX(), m.foot().getZ() - foot.getZ());
+                            mopanes++;
+                            mopane = Math.min(mopane, off);
+                            wrong += off < (pick.kind().equals("baobab") ? 15 : 10) ? 1 : 0;
+                        }
+                    }
+                }
+            }
+            places += here;
+        }
+        double km2 = places * Math.pow(16 * s, 2) / 1e6, each = Math.sqrt(1e6 * km2 / Math.max(1, trees));
+        String report = String.format("%d places in the red thornveld (%.1f km2): %d giants, one to %.0f by %.0f blocks, %s; %d ancient, %d dead; the nearest two %.0f apart, the nearest of %d mopanes "
+                + "%.0f off a trunk; %.1f ms a place", places, km2, trees, each, each, kinds, ancient, dead, closest, mopanes, mopane, nanos / 1e6 / Math.max(1, places));
+        SavannaMod.LOGGER.info("[biome maps] the thornveld's giants: {}", report);
+        helper.assertTrue(wrong == 0, wrong + " giants or mopanes stand wrong: " + report);
+        helper.assertTrue(trees * 2 > places && closest >= 33, "too few giants, or too near each other: " + report);
+        helper.assertTrue(mopanes > trees && kinds.size() == 2 && kinds.get("camel_thorn_v2") > 4 * kinds.get("baobab"), "the kinds' shares are off: " + report);
+        helper.succeed();
+    }
+
     /**
      * The deadwood flats' dried pans (their plan, step 3), worked out as world generation does (no chunks made) over the
      * flats of the survey seeds: about three pan sites in four are dry; nearly every dry one well inside the flats has a pan;

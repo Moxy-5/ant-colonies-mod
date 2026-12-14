@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/tsamma_melon_vine"
+  },
+  "children": {
+    "vine": {
+      "parent": "antcolonies:block/tsamma_melon_fruiting/vine"
+    },
+    "melons": {
+      "parent": "antcolonies:block/tsamma_melon_fruiting/melons"
+    }
+  }
+}

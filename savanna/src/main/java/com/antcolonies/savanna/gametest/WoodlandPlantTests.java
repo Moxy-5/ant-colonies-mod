@@ -150,12 +150,12 @@ public class WoodlandPlantTests {
         return new AABB(root).inflate(3);
     }
 
-    private static int lying(ServerLevel level, BlockPos root, Item item) {
+    static int lying(ServerLevel level, BlockPos root, Item item) {
         return level.getEntitiesOfClass(ItemEntity.class, round(root)).stream().filter(e -> e.getItem().is(item))
                 .mapToInt(e -> e.getItem().getCount()).sum();
     }
 
-    private static void sweep(ServerLevel level, BlockPos root) {
+    static void sweep(ServerLevel level, BlockPos root) {
         level.getEntitiesOfClass(ItemEntity.class, round(root)).forEach(e -> e.discard());
     }
 

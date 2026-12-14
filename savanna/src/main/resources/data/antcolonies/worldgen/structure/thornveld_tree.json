@@ -1,0 +1,8 @@
+{
+  "type": "antcolonies:giant_tree",
+  "size": "thornveld",
+  "biomes": "antcolonies:red_thornveld",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

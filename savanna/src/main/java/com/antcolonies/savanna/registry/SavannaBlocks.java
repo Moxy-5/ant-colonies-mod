@@ -321,6 +321,7 @@ public class SavannaBlocks {
         ShepherdBlocks.init(); // the shepherd's tree of the gold grass plains (docs/plans/dry-savanna.md, "The shepherd's tree")
         MopaneBlocks.init(); // the mopane of the red thornveld (docs/plans/red-thornveld.md, step 2)
         FlatsFloraBlocks.init(); // the deadwood flats' plants and pan finds (Neon's flora pack, 2026-12-14)
+        ThornveldFindBlocks.init(); // the red thornveld's melons, devil's claws and truffles (docs/plans/red-thornveld.md, step 4)
         BoneBlocks.init(); // the deadwood flats' old bones (docs/plans/deadwood-flats.md, step 3)
     }
 

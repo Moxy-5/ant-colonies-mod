@@ -510,7 +510,7 @@ the user's and Astra's to decide):
 5. **The animals by land and the balance soak** (this plan's old step 3).
 
 **Since 2026-12-14** the devil's claw, the tsamma melon, the sickle bush, the black thorn and the mopane of this list belong to
-the next land, the red thornveld (`docs/plans/red-thornveld.md`); the corkwood, aloe and sansevieria to the rocky steppe
+the next land, the red thornveld (`docs/plans/red-thornveld.md`; all five built that day); the corkwood, aloe and sansevieria to the rocky steppe
 after it.
 
 ### The ground, as built

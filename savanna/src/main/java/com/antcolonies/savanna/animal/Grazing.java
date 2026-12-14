@@ -1,12 +1,14 @@
 package com.antcolonies.savanna.animal;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
 
 import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
+import com.antcolonies.savanna.block.thornveld.CreepingPlantBlock;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 
 import net.minecraft.core.BlockPos;
@@ -32,13 +34,27 @@ public final class Grazing {
     private Grazing() {
     }
 
-    /** Whether a grazer eats this plant: grass and ferns, and the savanna's grass tufts while lush, green or drying (dry ones are the termites'). */
+    /**
+     * Whether a grazer eats this plant: grass and ferns, the savanna's grass tufts while lush, green or drying (dry ones are the
+     * termites'), and ripe tsamma melons.
+     */
     public static boolean edible(BlockState s) {
-        if (s.is(Blocks.SHORT_GRASS) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.FERN) || s.is(Blocks.LARGE_FERN)) {
+        if (s.is(Blocks.SHORT_GRASS) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.FERN) || s.is(Blocks.LARGE_FERN) || fruit(s)) {
             return true;
         }
         return (s.getBlock() instanceof DryGrassBlock || s.getBlock() instanceof TallDryGrassBlock)
                 && !s.getValue(DryGrassBlock.GROWTH).dead();
+    }
+
+    /** Ripe melons on their vine (the red thornveld's tsamma melon): water and food in one, so a tortoise or a warthog that has them in reach goes to them first. */
+    public static boolean fruit(BlockState s) {
+        return s.getBlock() instanceof CreepingPlantBlock plant && plant.feeds(s);
+    }
+
+    /** The nearest ripe melons on the ground within {@code reach} columns of {@code from} (its level or one off), or null. */
+    @Nullable
+    public static BlockPos fruitNear(Level level, BlockPos from, int reach) {
+        return nearest(level, from, reach, Grazing::fruit);
     }
 
     /** A grass two blocks tall, Minecraft's or the savanna's own, however dry (either half). */
@@ -66,6 +82,11 @@ public final class Grazing {
     /** The nearest edible plant standing on the ground within {@code reach} columns of {@code stand} (its level or one off), or null. */
     @Nullable
     public static BlockPos plantNear(Level level, BlockPos stand, int reach) {
+        return nearest(level, stand, reach, Grazing::edible);
+    }
+
+    @Nullable
+    private static BlockPos nearest(Level level, BlockPos stand, int reach, Predicate<BlockState> what) {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         for (int dx = -reach; dx <= reach; dx++) {
@@ -73,7 +94,7 @@ public final class Grazing {
                 for (int dy = -1; dy <= 1; dy++) {
                     BlockPos p = stand.offset(dx, dy, dz);
                     double d = dx * dx + dz * dz;
-                    if (d < bestD && level.isLoaded(p) && edible(level.getBlockState(p))) {
+                    if (d < bestD && level.isLoaded(p) && what.test(level.getBlockState(p))) {
                         bestD = d;
                         best = p;
                     }
@@ -86,8 +107,8 @@ public final class Grazing {
     /**
      * Eats the plant at {@code p}, grazed short, not pulled up: tall grass and large ferns are cropped to short grass and
      * ferns, a tall green savanna tuft to a short one; a short plant is cropped to the ground (the grass block under it
-     * stays) only when {@code shortToGround} (the hippo), else left (the buffalo). Whether it ate anything. Mob griefing
-     * off, it eats nothing.
+     * stays) only when {@code shortToGround} (the hippo), else left (the buffalo); ripe melons go, their vine stays. Whether it
+     * ate anything. Mob griefing off, it eats nothing.
      */
     public static boolean crop(Mob grazer, @Nullable BlockPos p, boolean shortToGround) {
         Level level = grazer.level();
@@ -95,6 +116,14 @@ public final class Grazing {
             return false;
         }
         BlockState s = level.getBlockState(p);
+        if (s.getBlock() instanceof CreepingPlantBlock vine) {
+            if (!vine.feeds(s)) {
+                return false;
+            }
+            level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, p, Block.getId(s));
+            vine.bare(level, p);
+            return true;
+        }
         if (s.hasProperty(DoublePlantBlock.HALF)) {
             BlockPos lower = s.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER ? p.below() : p;
             BlockState low = level.getBlockState(lower);

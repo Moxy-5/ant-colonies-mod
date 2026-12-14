@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "stage=sprout": {
+      "model": "antcolonies:block/devils_claw_sprout"
+    },
+    "stage=leafy": [
+      {
+        "model": "antcolonies:block/devils_claw_leafy"
+      },
+      {
+        "model": "antcolonies:block/devils_claw_leafy",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/devils_claw_leafy",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/devils_claw_leafy",
+        "y": 270
+      }
+    ],
+    "stage=flowering": [
+      {
+        "model": "antcolonies:block/devils_claw_flowering"
+      },
+      {
+        "model": "antcolonies:block/devils_claw_flowering",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/devils_claw_flowering",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/devils_claw_flowering",
+        "y": 270
+      }
+    ],
+    "stage=pod": [
+      {
+        "model": "antcolonies:block/devils_claw_pod"
+      },
+      {
+        "model": "antcolonies:block/devils_claw_pod",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/devils_claw_pod",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/devils_claw_pod",
+        "y": 270
+      }
+    ]
+  }
+}

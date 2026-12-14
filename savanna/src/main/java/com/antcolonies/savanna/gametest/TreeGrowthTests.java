@@ -371,6 +371,48 @@ public class TreeGrowthTests {
     }
 
     /**
+     * The red thornveld (its plan, step 4): among its mopanes, which fill no square, a camel thorn or a baobab seedling comes up after rain where no other giant
+     * lives within {@link Forest#THORNVELD_ROOM}, one at a time, {@link Forest#MOPANE_ROOM} off every mopane; while one lives nearer, none; never any other kind.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "thornveld_seedling")
+    public static void aGiantsSeedlingComesUpAmongTheMopanes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        grassland(helper);
+        Forest.shapesAtOnce = true;
+        DryGroundTests.land(helper, "antcolonies:red_thornveld");
+        Forest forest = Forest.get(level);
+        forest.forgetInside(helper.getBounds().inflate(Forest.LONE_ROOM + 70));
+        long base = Forest.today(level) + 9100; // rain days of their own, far from other tests'
+        BlockPos corner = helper.absolutePos(new BlockPos(0, SURFACE, 0)), middle = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        List<BlockPos> mopanes = List.of(middle.offset(-14, 0, -12), middle.offset(12, 0, -14), middle.offset(0, 0, 16));
+        mopanes.forEach(p -> forest.add(new Forest.Tree("mopane", p, 5, 1.0, TreeStage.LIVING, 1.0, base)));
+        Forest.Tree giant = forest.add(new Forest.Tree("camel_thorn_v2", middle.offset(Forest.THORNVELD_ROOM - 40, 0, 0), 5, 1.0, TreeStage.LIVING, 1.0, base));
+        for (int d = 0; d < 60; d++) {
+            forest.rainedOn(base + d);
+        }
+        int before = forest.sprouted;
+        for (int d = 0; d < 10; d++) {
+            forest.sproutIn(level, corner.getX(), corner.getZ(), base + d, base + d + 1);
+        }
+        helper.assertTrue(forest.sprouted == before, (forest.sprouted - before) + " seedlings came up near a giant of the thornveld");
+        forest.remove(giant);
+        int most = 0;
+        for (int d = 10; d < 60; d++) {
+            forest.sproutIn(level, corner.getX(), corner.getZ(), base + d, base + d + 1);
+            List<Forest.Tree> young = inArena(helper, forest, middle).stream().filter(t -> t.living() && !t.kind.equals("mopane")).toList();
+            most = Math.max(most, young.size());
+            for (Forest.Tree t : young) {
+                helper.assertTrue((t.kind.equals("camel_thorn_v2") || t.kind.equals("baobab")) && mopanes.stream().noneMatch(p -> p.closerThan(t.foot, Forest.MOPANE_ROOM)),
+                        "a " + t.kind + " came up at " + t.foot.toShortString() + " by the mopanes " + mopanes);
+            }
+        }
+        helper.assertTrue(forest.sprouted > before && most == 1, (forest.sprouted - before) + " seedlings came up among the mopanes, " + most + " living at once");
+        forest.forgetInside(helper.getBounds());
+        DryGroundTests.land(helper, "minecraft:savanna");
+        helper.succeed();
+    }
+
+    /**
      * Little trees die: a seedling whose day has come vanishes, a young tree whose day has come is taken away and
      * leaves a fallen branch. Both leave the book.
      */

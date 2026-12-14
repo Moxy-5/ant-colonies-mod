@@ -1,0 +1,66 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "leaf": "antcolonies:block/devils_claw_leaf",
+    "particle": "antcolonies:block/devils_claw_leaf"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0.35,
+        1
+      ],
+      "to": [
+        15,
+        0.35,
+        15
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        0.45,
+        2
+      ],
+      "to": [
+        14,
+        0.45,
+        14
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0.45,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "up": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

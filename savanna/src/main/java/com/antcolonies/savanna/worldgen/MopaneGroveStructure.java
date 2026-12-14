@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
@@ -70,7 +71,7 @@ public class MopaneGroveStructure extends Structure {
         if (place.trees() == 0 || Drylands.intoThornveld(sampler, place.x(), place.z()) < MopaneGroves.FIRST - MopaneGroves.SPREAD) {
             return Optional.empty(); // (nearly everywhere: two noise reads)
         }
-        List<MopaneGroves.Planned> trees = MopaneGroves.plan(place, context.seed(), land(context, sampler), MopaneGroves.others(place, round(context.registryAccess(), context.seed(), place)));
+        List<MopaneGroves.Planned> trees = MopaneGroves.plan(place, context.seed(), land(context, sampler, place), MopaneGroves.others(place, round(context.registryAccess(), context.seed(), place)));
         if (trees.isEmpty()) {
             return Optional.empty();
         }
@@ -97,7 +98,8 @@ public class MopaneGroveStructure extends Structure {
                 MopaneGroves.Place place = place(level.getSeed(), grid.getPotentialStructureChunk(level.getSeed(), (middle.getX() >> 4) + i * grid.spacing(),
                         (middle.getZ() >> 4) + k * grid.spacing()));
                 if (place.trees() > 0 && into.at(place.x(), place.z()) >= MopaneGroves.FIRST - MopaneGroves.SPREAD) {
-                    trees.addAll(MopaneGroves.plan(place, level.getSeed(), here(level, new BlockPos(place.x(), middle.getY(), place.z()), into),
+                    Drylands.Corners.Into open = ThornveldTrees.outOfTheWay(ThornveldTrees.near(level.registryAccess(), level.getSeed(), place.x(), place.z(), GIANTS, into), into);
+                    trees.addAll(MopaneGroves.plan(place, level.getSeed(), here(level, new BlockPos(place.x(), middle.getY(), place.z()), open),
                             MopaneGroves.others(place, round(level.registryAccess(), level.getSeed(), place))));
                 }
             }
@@ -128,7 +130,30 @@ public class MopaneGroveStructure extends Structure {
         };
     }
 
-    private static MopaneGroves.Land land(GenerationContext context, Climate.Sampler sampler) {
+    /** How many blocks inside the thornveld a column of new land lies where trees may stand on it; 0 nearer its border than any does, and round a pan. */
+    static Drylands.Corners.Into into(BiomeSource biomes, Climate.Sampler sampler, long seed) {
+        return (x, z) -> {
+            double into = SiteBiomes.at(biomes, sampler, x, z).is(Drylands.RED_THORNVELD) ? Drylands.intoThornveld(sampler, x, z) : 0;
+            if (into < MopaneGroves.FIRST) {
+                return 0;
+            }
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (PanSites.site(biomes, sampler, seed, (x >> 4) + dx, (z >> 4) + dz)) {
+                        return 0; // a pan: its clay and its rim stay open
+                    }
+                }
+            }
+            return into;
+        };
+    }
+
+    /** How far from a grove's middle a lone giant still has a say in where its trees stand. */
+    private static final int GIANTS = MopaneGroves.SPREAD + 16;
+
+    private static MopaneGroves.Land land(GenerationContext context, Climate.Sampler sampler, MopaneGroves.Place place) {
+        Drylands.Corners.Into open = into(context.biomeSource(), sampler, context.seed());
+        Drylands.Corners.Into into = ThornveldTrees.outOfTheWay(ThornveldTrees.near(context.registryAccess(), context.seed(), place.x(), place.z(), GIANTS, open), open);
         return new MopaneGroves.Land() {
             @Override
             public int free(int x, int z) {
@@ -139,18 +164,7 @@ public class MopaneGroveStructure extends Structure {
 
             @Override
             public double into(int x, int z) {
-                double into = SiteBiomes.at(context.biomeSource(), sampler, x, z).is(Drylands.RED_THORNVELD) ? Drylands.intoThornveld(sampler, x, z) : 0;
-                if (into < MopaneGroves.FIRST) {
-                    return 0;
-                }
-                for (int dx = -1; dx <= 1; dx++) {
-                    for (int dz = -1; dz <= 1; dz++) {
-                        if (PanSites.site(context.biomeSource(), sampler, context.seed(), (x >> 4) + dx, (z >> 4) + dz)) {
-                            return 0; // a pan: its clay and its rim stay open
-                        }
-                    }
-                }
-                return into;
+                return into.at(x, z);
             }
 
             @Override

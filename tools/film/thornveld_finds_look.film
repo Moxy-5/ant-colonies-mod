@@ -1,0 +1,85 @@
+# The red thornveld's small finds and big trees (docs/plans/red-thornveld.md, "Step 4, as built") in the real game: every stage of the
+# tsamma melon, the devil's claw and the truffle in three rows on red earth, the silver-stemmed impala lily, a camel thorn and a baobab on its
+# bare apron, the land with them from above. Waits for the user's word to film.
+# The two giants are stood first on the flat world, then the red land is laid round them by new land's own rules (/antcolonies land
+# thornveld 7, middle x 6100 z 100); then the rows are cleared and planted, so nothing of the land stands among them.
+# The rows, each plant 3 apart: melons x 6092 to 6101 at z 60, devil's claws the same at z 64, truffles x 6092, 6095, 6098 at z 68; the
+# lily x 6104 z 60. The ground cleared round them: x 6086 to 6110, z 46 to 72. The camel thorn's foot x 6100 z 120 (its lowest boughs 9 up and
+# more past its trunk), the baobab's x 6060 z 100 (its trunk and roots up to 8 wide, its boughs 13 up).
+# The cameras, all clear: the rows from x 6096.5 z 52, 5 up, looking down at them; each plant from 2 north of it, 1 up, nothing nearer;
+# the camel thorn from 34 north of its foot at a player's eye, on ground cleared to 10 from its trunk; the baobab from 30 east of its
+# foot, cleared the same way, and its apron from 11 east, 2 up (3 past its roots, under its boughs); the land from 34 up.
+#   ./gradlew runFilm -PfilmScene=tools/film/thornveld_finds_look.film   pictures in run-film/screenshots/thornveld_*/
+scene thornveld_finds_lay
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 70
+camera 6100 -30 100 0 40
+wait 200
+cmd execute positioned 6100 -60 100 rotated 0 0 run antcolonies land giant camel_thorn 4
+cmd execute positioned 6060 -60 80 rotated 0 0 run antcolonies land giant baobab 2
+wait 100
+cmd execute positioned 6100 -60 100 run antcolonies land thornveld 7
+wait 300
+cmd fill 6086 -60 46 6110 -57 72 minecraft:air
+cmd fill 6086 -61 46 6110 -61 72 antcolonies:red_earth
+cmd fill 6096 -60 84 6104 -57 110 minecraft:air
+cmd fill 6071 -60 96 6092 -57 104 minecraft:air
+wait 100
+cmd setblock 6092 -60 60 antcolonies:tsamma_melon[stage=sprout]
+cmd setblock 6095 -60 60 antcolonies:tsamma_melon[stage=vine]
+cmd setblock 6098 -60 60 antcolonies:tsamma_melon[stage=flowering]
+cmd setblock 6101 -60 60 antcolonies:tsamma_melon[stage=fruiting]
+cmd setblock 6092 -60 64 antcolonies:devils_claw[stage=sprout]
+cmd setblock 6095 -60 64 antcolonies:devils_claw[stage=leafy]
+cmd setblock 6098 -60 64 antcolonies:devils_claw[stage=flowering]
+cmd setblock 6101 -60 64 antcolonies:devils_claw[stage=pod]
+cmd setblock 6092 -60 68 antcolonies:kalahari_truffle_blister[stage=blister]
+cmd setblock 6095 -60 68 antcolonies:kalahari_truffle_blister[stage=peeking]
+cmd setblock 6098 -60 68 antcolonies:kalahari_truffle_blister[stage=exposed]
+cmd execute positioned 6104 -60 60 run antcolonies bush impala_lily flowering 1 north
+wait 100
+scene thornveld_finds_look
+camera 6097.5 -55 52 0 28
+wait 300
+shot the_rows
+camera 6098.5 -59 58 0 24
+wait 200
+shot melon_flowering
+camera 6101.5 -59 58 0 24
+wait 200
+shot melon_fruiting
+camera 6104.5 -59 57 0 12
+wait 200
+shot impala_lily_silver
+camera 6098.5 -59 62 0 24
+wait 200
+shot claw_flowering
+camera 6101.5 -59 62 0 24
+wait 200
+shot claw_pod
+camera 6092.5 -59 66 0 24
+wait 200
+shot truffle_blister
+camera 6095.5 -59 66 0 24
+wait 200
+shot truffle_peeking
+camera 6098.5 -59 66 0 24
+wait 200
+shot truffle_exposed
+camera 6100.5 -58.4 86 0 -14
+wait 300
+shot camel_thorn_at_a_players_eye
+camera 6090.5 -58.4 100.5 90 -12
+wait 300
+shot baobab_at_a_players_eye
+camera 6071.5 -58 100.5 90 14
+wait 200
+shot baobab_apron
+camera 6100.5 -26 40 0 32
+wait 400
+shot the_land_from_above

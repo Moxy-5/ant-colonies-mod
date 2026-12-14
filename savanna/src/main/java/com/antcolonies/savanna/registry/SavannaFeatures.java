@@ -58,6 +58,9 @@ public class SavannaFeatures {
     /** The red thornveld's thickets of black thorn and sickle bush, with their flame lilies (2026-12-14; .../biome_modifier/red_thorn_thickets.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.ThornThicketFeature> THORN_THICKETS =
             FEATURES.register("thorn_thickets", () -> new com.antcolonies.savanna.worldgen.ThornThicketFeature(NoneFeatureConfiguration.CODEC));
+    /** The red thornveld's tsamma melons, devil's claws and truffles (2026-12-14; .../biome_modifier/red_thornveld_finds.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.ThornveldFindsFeature> THORNVELD_FINDS =
+            FEATURES.register("thornveld_finds", () -> new com.antcolonies.savanna.worldgen.ThornveldFindsFeature(NoneFeatureConfiguration.CODEC));
     /** New land's boulders and loose stones in the dry savanna (Neon's kit, 2026-12-13; .../biome_modifier/dry_ground_boulders.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.BoulderFeature> BOULDERS =
             FEATURES.register("boulders", () -> new com.antcolonies.savanna.worldgen.BoulderFeature(NoneFeatureConfiguration.CODEC));

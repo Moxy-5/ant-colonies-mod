@@ -278,6 +278,7 @@ public class GiantTreePiece extends StructurePiece {
             com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());
             return;
         }
+        ThornveldTrees.apron(level, pick.kind(), foot, box, false, Block.UPDATE_CLIENTS); // (a baobab of the red thornveld's)
         // One giant tree in four has a martial eagle (laid with the land, kept for good; 2026-11-29); a living one a nest
         // in its fork and a pair (2026-11-30). Only a big tree still standing (review R13-13; with BUGS 540 fixed new land
         // has young trees again, and a young tree or a log is no eagle's home). None in a savanna too small to live in: it

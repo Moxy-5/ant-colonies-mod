@@ -11,6 +11,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -30,6 +31,27 @@ public final class Turf {
     /** Grass ground of any land. */
     public static boolean is(BlockState state) {
         return state.is(ModTags.TURF);
+    }
+
+    /**
+     * Wears the turf of one column down to bare earth, what grows on it gone with it: the topmost turf from {@code off} blocks over
+     * {@code at} to twice as many under it. Nothing where there is none.
+     */
+    public static void wear(LevelAccessor level, BlockPos at, int off, BlockState earth, int flags) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = at.getY() + off; y >= at.getY() - 2 * off; y--) {
+            if (!is(level.getBlockState(p.set(at.getX(), y, at.getZ())))) {
+                continue;
+            }
+            for (int up = 2; up >= 1; up--) { // (the tuft on it, its upper half first)
+                BlockState over = level.getBlockState(p.set(at.getX(), y + up, at.getZ()));
+                if (!over.isAir() && over.canBeReplaced() && over.getFluidState().isEmpty()) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
+                }
+            }
+            level.setBlock(p.set(at.getX(), y, at.getZ()), earth, flags);
+            return;
+        }
     }
 
     /**

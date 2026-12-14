@@ -212,17 +212,17 @@ PAL = {k: rgb(v) for k, v in {
     "a_tube_base":  "#a81c48",
     "a_tube_mid":   "#dc3568",
     "a_tube_lip":   "#f57a9e",
-    "a_calyx":      "#3d5e24",
-    "a_calyx_dark": "#263d16",
+    "a_calyx":      "#5a7042",
+    "a_calyx_dark": "#3f532e",
     "a_bud_tip":    "#e00a48",
     "a_bud_dark":   "#780526",
     "a_bud_mid":    "#b00839",
-    # Deep glossy forest-emerald leaves (jeweler's cushion behind snow-white & crimson!)
-    "a_leaf_dark":  "#153d1c",
-    "a_leaf_mid":   "#235e28",
-    "a_leaf_hi":    "#478f3c",
-    "a_leaf_rib":   "#90cc5e",
-    "a_leaf_under": "#3c6934",
+    # Drylands Option A (2026-12-13): sun-baked arid sage-olive leaves (replacing woodland emerald!)
+    "a_leaf_dark":  "#3f532e",
+    "a_leaf_mid":   "#5a7042",
+    "a_leaf_hi":    "#7b935e",
+    "a_leaf_rib":   "#b0c48b",
+    "a_leaf_under": "#4e6138",
     "a_fade":       "#d99aa8",
     "a_fade_edge":  "#9e2444",
     "a_fade_brown": "#8c5c4a",
@@ -259,10 +259,9 @@ PAL = {k: rgb(v) for k, v in {
 }.items()}
 
 TILES = {
-    # Rich, sleek warm olive-walnut woody stems (NO ugly pale baobab potato bricks!)
-    "bark":   ("#6b5944", "#7d6952", "#524332", "#917d63"),
-    # Subtle warm mossy-bronze root crown tucked into the grass
-    "caudex": ("#594a38", "#6e5c47", "#423628", "#7d6d56"),
+    # Drylands Option A (2026-12-13): sleek silver-taupe desert-rose succulent stems & bottle caudex
+    "bark":   ("#b5aca0", "#cfc7bc", "#877e73", "#ded7ce"),
+    "caudex": ("#a69d91", "#c4bcb0", "#7d7469", "#d4ccc0"),
     # Smooth burgundy-plum twin horn pods
     "pod":    ("#852f35", "#9c3e42", "#692128", "#b35552"),
     # Impala trumpet tube texture
@@ -1243,11 +1242,13 @@ class Plant:
 # IMPALA LILY — LUSH DESERT-ROSE JEWEL SHRUB (Zero Boxy Wood, Zero Clipping!)
 # ==============================================================================
 def _impala_root_crown(p: Plant, scale: float = 1.0):
-    """Subtle, low organic woody root crown tucked into the savanna grass (zero blocky baobab stack!)."""
+    """Sleek 2-tier swollen silver-taupe desert-rose bottle caudex (Drylands Option A, 2026-12-13)."""
     p.set_part(0.0)
-    r = 1.65 * scale
-    p.box((-r, -0.35, -r), (r, 1.35 * scale, r), "caudex", "caudex", ("y", 22.5, (0, 0, 0)))
-    return (0.0, 1.1 * scale, 0.0)
+    r_bot = 2.45 * scale
+    r_top = 1.80 * scale
+    p.box((-r_bot, -0.35, -r_bot), (r_bot, 1.55 * scale, r_bot), "caudex", "caudex", ("y", 22.5, (0, 0, 0)))
+    p.box((-r_top, 1.35 * scale, -r_top), (r_top, 2.75 * scale, r_top), "bark", "caudex", ("y", -22.5, (0, 0, 0)))
+    return (0.0, 2.45 * scale, 0.0)
 
 
 def _impala_emerald_collar(p: Plant, anchor_world, heading_deg: float, count: int = 5,

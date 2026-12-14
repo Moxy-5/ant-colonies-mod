@@ -855,7 +855,8 @@ final class WarthogGoals {
      * By day: it grazes on its front knees (a piglet on its own standing), a bite every 5 s at its snout, till the patch is
      * eaten: tall grass or a big fern 4 bites, short grass or a fern 3, bare ground 2 (rooting for the runners, as real
      * warthogs do in the dry season); 10 to 20 s a patch (my picks). Then it walks on 3 to 6 blocks to the next patch (back
-     * toward home when farther than {@link #HOME_RANGE}) and sniffs and grunts as it gets there. A sow whose piglet has
+     * toward home when farther than {@link #HOME_RANGE}) and sniffs and grunts as it gets there. Ripe melons within {@link
+     * #MELON_REACH} blocks are its next patch before any other: it walks up to them and eats both in {@link #MELON_BITES} bites. A sow whose piglet has
      * fallen behind stands and waits for it first. Every move here has its reason (the user's rule: no dice).
      */
     static final class GrazeGoal extends Goal {
@@ -864,7 +865,11 @@ final class WarthogGoals {
         /** Ticks between bites; a piglet this far behind its mother makes her wait, and is caught up within the second. */
         static final int BITE_EVERY = 100;
         static final double BEHIND = 6.0, CAUGHT_UP = 3.5;
+        /** How far off it smells ripe melons (blocks), and how many bites they are. */
+        static final int MELON_REACH = 12, MELON_BITES = 3;
         private int on, until, bites, lastBite;
+        /** The melons it is on its way to (null: none), and the last it set out for and could not get to. */
+        private BlockPos melons, missed;
 
         GrazeGoal(WarthogEntity w) {
             this.w = w;
@@ -890,7 +895,7 @@ final class WarthogGoals {
         public void tick() {
             switch (on) {
                 case WALKING -> {
-                    if (!w.onFeet()) {
+                    if (!w.onFeet() || melons != null && upToMelons()) {
                         return;
                     }
                     if (w.getNavigation().isDone() || w.tickCount >= until) {
@@ -913,9 +918,12 @@ final class WarthogGoals {
                         return;
                     }
                     if (w.tickCount - lastBite >= BITE_EVERY) {
-                        crop(w);
+                        BlockPos plant = snoutPlant(w);
                         lastBite = w.tickCount;
-                        if (--bites <= 0) {
+                        if (--bites <= 0 || plant == null || !Grazing.fruit(w.level().getBlockState(plant))) { // (melons go with the last bite)
+                            crop(w);
+                        }
+                        if (bites <= 0) {
                             begin(behind(w) != null ? STANDING : WALKING);
                         }
                     }
@@ -943,7 +951,7 @@ final class WarthogGoals {
                 case GRAZING -> {
                     BlockPos plant = snoutPlant(w);
                     var s = plant == null ? null : w.level().getBlockState(plant);
-                    bites = s == null ? 2 : Grazing.tall(s) ? 4 : 3;
+                    bites = s == null ? 2 : Grazing.fruit(s) ? MELON_BITES : Grazing.tall(s) ? 4 : 3;
                     lastBite = w.tickCount;
                     until = w.tickCount + 1200;          // (a kneel that never comes: walk on after a minute)
                 }
@@ -952,6 +960,13 @@ final class WarthogGoals {
                     if (w.home != null && HomeGroup.flat(w.position(), w.home) > HOME_RANGE) {
                         to = LandRandomPos.getPosTowards(w, 8, 3, Vec3.atBottomCenterOf(w.home));
                     }
+                    melons = to != null ? null : Grazing.fruitNear(w.level(), w.blockPosition(), MELON_REACH);
+                    if (melons != null && !melons.equals(missed)) {
+                        w.getNavigation().moveTo(w.getNavigation().createPath(melons, 1), w.speedFor(WarthogEntity.WALK_PACE));
+                        until = w.tickCount + 300;
+                        return;
+                    }
+                    melons = null;
                     if (to == null) {
                         to = LandRandomPos.getPos(w, 6, 2);
                     }
@@ -967,6 +982,27 @@ final class WarthogGoals {
                 }
                 default -> until = w.tickCount + 200;     // waits at most 10 s for a piglet
             }
+        }
+
+        /** On its way to melons, its route walked: the last bit straight on till its snout is over them. False once there, or when it gives them up. */
+        private boolean upToMelons() {
+            if (w.tickCount >= until || !Grazing.fruit(w.level().getBlockState(melons))) {
+                missed = w.tickCount >= until ? melons : null;
+                melons = null;
+                return false;
+            }
+            if (!w.getNavigation().isDone()) {
+                return true;
+            }
+            Vec3 at = Vec3.atBottomCenterOf(melons), off = w.position().subtract(at).multiply(1, 0, 1);
+            if (melons.equals(snoutPlant(w))) {
+                melons = null;
+                return false;
+            }
+            face(w, at);
+            Vec3 to = at.add(off.lengthSqr() < 1.0E-4 ? new Vec3(snoutAhead(w), 0, 0) : off.normalize().scale(snoutAhead(w)));
+            w.getMoveControl().setWantedPosition(to.x, w.getY(), to.z, w.speedFor(WarthogEntity.GRAZE_PACE));
+            return true;
         }
 
         /** Her piglet farthest behind, past {@link #BEHIND} (or, waiting already, still past {@link #CAUGHT_UP}); else null. */
@@ -990,10 +1026,15 @@ final class WarthogGoals {
         }
     }
 
-    /** The grass or fern at its snout, or null (bare ground). */
+    /** How far ahead of its middle its snout grazes, at its size (blocks). */
+    private static double snoutAhead(WarthogEntity w) {
+        return 0.75 * WarthogEntity.MODEL_SCALE * w.getScale();
+    }
+
+    /** The grass, fern or ripe melons at its snout, or null (bare ground). */
     static BlockPos snoutPlant(WarthogEntity w) {
         float yaw = w.getYRot() * Mth.DEG_TO_RAD;
-        double ahead = 0.75 * WarthogEntity.MODEL_SCALE * w.getScale();
+        double ahead = snoutAhead(w);
         return Grazing.plantAt(w.level(), w.getX() - Mth.sin(yaw) * ahead, w.getY(), w.getZ() + Mth.cos(yaw) * ahead);
     }
 

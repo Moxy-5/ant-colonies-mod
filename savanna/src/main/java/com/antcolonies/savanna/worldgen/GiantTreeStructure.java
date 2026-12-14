@@ -54,7 +54,9 @@ public class GiantTreeStructure extends Structure {
     static final int[] KIND_WEIGHTS = {6, 3, 1};
     /** The same of the plains' lone trees: the camel thorn leads out there, a baobab is the rare landmark (Neon's approved table of trees by land; the numbers my picks). */
     public static final int[] LONE_WEIGHTS = {3, 5, 2};
-    /** Of the lone trees: how many are ancient giants, and how many of its thorns stand dead (my picks; none lies fallen: it would not be seen over the grass). */
+    /** The same of the red thornveld's lone giants ({@link ThornveldTrees}): camel thorns, and a baobab about one in ten. */
+    static final int[] THORNVELD_WEIGHTS = {0, 9, 1};
+    /** Of the lone trees (the plains' and the thornveld's): how many are ancient giants, and how many of its thorns stand dead (my picks; none lies fallen: it would not be seen over the grass). */
     static final double LONE_ANCIENT = 0.35, LONE_DEAD = 0.12;
     /** Of the big trees: how many are dead (my pick). */
     static final double DEAD_SHARE = 0.28;
@@ -114,8 +116,8 @@ public class GiantTreeStructure extends Structure {
             long number = random.nextLong() & 0xFFFFFFFFL;
             return new Pick(ShepherdPlacer.KIND, number, 1, ShepherdPlacer.stands(number));
         }
-        boolean lone = size.equals("lone");
-        int[] weights = lone ? LONE_WEIGHTS : KIND_WEIGHTS;
+        boolean thornveld = size.equals(ThornveldTrees.SIZE), lone = size.equals("lone") || thornveld;
+        int[] weights = thornveld ? THORNVELD_WEIGHTS : lone ? LONE_WEIGHTS : KIND_WEIGHTS;
         int roll = random.nextInt(weights[0] + weights[1] + weights[2]);
         String kind = roll < weights[0] ? KINDS[0] : roll < weights[0] + weights[1] ? KINDS[1] : KINDS[2];
         long seed = random.nextLong() & 0xFFFFFFFFL;
@@ -163,14 +165,20 @@ public class GiantTreeStructure extends Structure {
 
     private Optional<GenerationStub> plan(GenerationContext context) {
         RandomSource random = context.random();
-        int x = context.chunkPos().getMinBlockX() + random.nextInt(16), z = context.chunkPos().getMinBlockZ() + random.nextInt(16);
-        Pick pick = pick(size, random);
+        boolean thornveld = size.equals(ThornveldTrees.SIZE);
+        ThornveldTrees.Giant giant = thornveld ? ThornveldTrees.at(context.seed(), context.chunkPos(),
+                MopaneGroveStructure.into(context.biomeSource(), context.randomState().sampler(), context.seed())) : null;
+        if (thornveld && giant == null) {
+            return Optional.empty();
+        }
+        int x = thornveld ? giant.x() : context.chunkPos().getMinBlockX() + random.nextInt(16), z = thornveld ? giant.z() : context.chunkPos().getMinBlockZ() + random.nextInt(16);
+        Pick pick = thornveld ? giant.pick() : pick(size, random);
         TreeKind kind = TreePlacer.kind(pick.kind());
         // No gate here (the user, 2026-12-02): a savanna too small to live in (BigSavanna) grows the same trees as a big one;
         // only its animals and colonies stay out (its eagles: GiantTreePiece.putDown).
         // Its foot: the lowest ground round the trunk (so the trunk sits in the ground, not over it); never in water.
         int reach = pick.age() < 0.45 ? 0 : (int) Math.ceil(kind.trunk().radius() * (kind.isBaobab() ? 1 : 1.5));
-        for (int spot = 0; spot < SPOTS; spot++) {
+        for (int spot = 0; spot < (thornveld ? 1 : SPOTS); spot++) { // (the thornveld's rule has picked the one place the groves leave open)
             if (spot > 0) {
                 int move = kind.isShepherd() ? SHEPHERD_MOVE : MOVE;
                 x = context.chunkPos().getMiddleBlockX() + random.nextInt(2 * move + 1) - move;
@@ -209,6 +217,9 @@ public class GiantTreeStructure extends Structure {
             if (kind.isShepherd()) { // (the bare ring at its foot)
                 box = box.encapsulate(new net.minecraft.world.level.levelgen.structure.BoundingBox(foot).inflatedBy(ShepherdPlacer.RING_REACH));
             }
+            if (thornveld && kind.isBaobab()) { // (its apron)
+                box = box.encapsulate(new net.minecraft.world.level.levelgen.structure.BoundingBox(foot).inflatedBy(ThornveldTrees.APRON_REACH));
+            }
             net.minecraft.world.level.levelgen.structure.BoundingBox pieceBox = box;
             GiantTreePiece little = kind.isShepherd() ? little(context, foot, chosen) : null;
             return Optional.of(new GenerationStub(foot, builder -> {
@@ -246,7 +257,7 @@ public class GiantTreeStructure extends Structure {
     }
 
     private boolean mayStand(String kind, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
-        return size.equals("lone") || size.equals("shepherd") ? com.antcolonies.savanna.tree.TreeLands.alone(biome) : com.antcolonies.savanna.tree.TreeLands.mayStand(kind, biome);
+        return size.equals(ThornveldTrees.SIZE) ? com.antcolonies.savanna.tree.TreeLands.overTheThornveld(kind, biome) : size.equals("lone") || size.equals("shepherd") ? com.antcolonies.savanna.tree.TreeLands.alone(biome) : com.antcolonies.savanna.tree.TreeLands.mayStand(kind, biome);
     }
 
     /** How far off the foot's level the land under a shepherd's tree's crown may be (blocks), and how far out that is looked at. */

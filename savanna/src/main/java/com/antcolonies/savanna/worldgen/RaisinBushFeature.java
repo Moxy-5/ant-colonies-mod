@@ -116,7 +116,7 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** A tree of new land near the chunk: its foot, and for a big standing tree its crown's reach (else 0). */
-    public record Tree(BlockPos foot, double crown) {
+    public record Tree(BlockPos foot, double crown, String kind) {
     }
 
     /**
@@ -382,7 +382,7 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
                         }
                         for (StructurePiece piece : start.getPieces()) {
                             if (piece instanceof GiantTreePiece tree) {
-                                out.add(new Tree(tree.foot(), crown(tree)));
+                                out.add(new Tree(tree.foot(), crown(tree), tree.pick().kind()));
                             }
                         }
                     }

@@ -1,0 +1,7 @@
+{
+  "_note": "The red thornveld's melons, devil's claws and truffles: last of its plants (by file name after red_thorn_thickets), on the bare ground that is left.",
+  "type": "neoforge:add_features",
+  "biomes": "antcolonies:red_thornveld",
+  "features": "antcolonies:thornveld_finds",
+  "step": "vegetal_decoration"
+}

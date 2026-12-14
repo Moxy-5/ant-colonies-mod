@@ -35,6 +35,8 @@ final class LeopardTortoiseGoals {
     static final int BED_REACH = 12, SUN_REACH = 8, SHADE_REACH = 24, WATER_REACH = 24, GRASS_REACH = 6;
     /** Grazing: a bite this often (ticks), 3 bites a tall plant, 2 a short one, then on to the next. */
     static final int BITE_EVERY = 160;
+    /** How far off it smells ripe melons (blocks), and how many bites they are. */
+    static final int MELON_REACH = 12, MELON_BITES = 4;
     /** A drink lasts this long, and up to this much more (ticks). */
     static final int DRINK_TICKS = 160, DRINK_MORE = 120;
     /** Its watch is looked at this often (ticks). */
@@ -291,7 +293,8 @@ final class LeopardTortoiseGoals {
      * By day: grass within its beak's reach it grazes, a bite every {@link #BITE_EVERY} ticks (3 at a tall plant, cropped
      * short; 2 at a short one, which is left: Minecraft's grass never grows back), then it plods on to the nearest grass it
      * sees 2 to {@link #GRASS_REACH} blocks off (toward home when it is past {@link #HOME_RANGE}); seeing none, it walks on
-     * a few blocks to look.
+     * a few blocks to look. Ripe melons within {@link #MELON_REACH} blocks it goes to before any grass, and eats both up in
+     * {@link #MELON_BITES} bites.
      */
     static final class GrazeGoal extends Goal {
         private final LeopardTortoiseEntity t;
@@ -335,9 +338,11 @@ final class LeopardTortoiseGoals {
                     return;
                 }
                 if (t.tickCount - lastBite >= BITE_EVERY) {
-                    Grazing.crop(t, plant, false);
                     lastBite = t.tickCount;
-                    if (--bites <= 0) {
+                    if (--bites <= 0 || !Grazing.fruit(t.level().getBlockState(plant))) { // (its melons go with the last bite)
+                        Grazing.crop(t, plant, false);
+                    }
+                    if (bites <= 0) {
                         grazed = plant;
                         seek();
                     }
@@ -381,14 +386,15 @@ final class LeopardTortoiseGoals {
         private void graze() {
             on = GRAZING;
             var s = t.level().getBlockState(plant);
-            bites = Grazing.tall(s) ? 3 : 2;
+            bites = Grazing.fruit(s) ? MELON_BITES : Grazing.tall(s) ? 3 : 2;
             lastBite = t.tickCount;
         }
 
         /** The next grass to go to (or straight to grazing one at its beak), else a few blocks on to look. */
         private void seek() {
             on = WALKING;
-            plant = nextPlant(t, grazed);
+            BlockPos melons = t.home != null && HomeGroup.flat(t.position(), t.home) > HOME_RANGE ? null : Grazing.fruitNear(t.level(), t.blockPosition(), MELON_REACH);
+            plant = melons != null && !melons.equals(grazed) ? melons : nextPlant(t, grazed);
             if (plant != null && reaches(t, plant)) {
                 graze();
                 return;

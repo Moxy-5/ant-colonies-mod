@@ -39,7 +39,7 @@ public class WarthogTests {
     static final int GROUND = 1, FEET = 2;
 
     /** A flat field from x0, z0 to x1, z1 (relative): stone under grass, open air over it. */
-    private static void field(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+    static void field(GameTestHelper helper, int x0, int z0, int x1, int z1) {
         ServerLevel level = helper.getLevel();
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {

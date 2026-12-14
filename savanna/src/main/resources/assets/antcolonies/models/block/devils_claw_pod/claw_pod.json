@@ -1,0 +1,205 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "pod": "antcolonies:block/devils_claw_pod",
+    "particle": "antcolonies:block/devils_claw_pod"
+  },
+  "elements": [
+    {
+      "from": [
+        9.2,
+        0,
+        8.8
+      ],
+      "to": [
+        12,
+        1.6,
+        11.2
+      ],
+      "faces": {
+        "down": {
+          "texture": "#pod"
+        },
+        "up": {
+          "texture": "#pod"
+        },
+        "north": {
+          "texture": "#pod"
+        },
+        "south": {
+          "texture": "#pod"
+        },
+        "west": {
+          "texture": "#pod"
+        },
+        "east": {
+          "texture": "#pod"
+        }
+      }
+    },
+    {
+      "from": [
+        11.4,
+        0.6,
+        8.2
+      ],
+      "to": [
+        14,
+        2,
+        9.2
+      ],
+      "faces": {
+        "down": {
+          "texture": "#pod"
+        },
+        "up": {
+          "texture": "#pod"
+        },
+        "north": {
+          "texture": "#pod"
+        },
+        "south": {
+          "texture": "#pod"
+        },
+        "west": {
+          "texture": "#pod"
+        },
+        "east": {
+          "texture": "#pod"
+        }
+      },
+      "rotation": {
+        "origin": [
+          11.6,
+          1.2,
+          8.7
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        11.4,
+        0.6,
+        10.8
+      ],
+      "to": [
+        14,
+        2,
+        11.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#pod"
+        },
+        "up": {
+          "texture": "#pod"
+        },
+        "north": {
+          "texture": "#pod"
+        },
+        "south": {
+          "texture": "#pod"
+        },
+        "west": {
+          "texture": "#pod"
+        },
+        "east": {
+          "texture": "#pod"
+        }
+      },
+      "rotation": {
+        "origin": [
+          11.6,
+          1.2,
+          11.3
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    },
+    {
+      "from": [
+        7.2,
+        0.6,
+        8.2
+      ],
+      "to": [
+        9.8,
+        2,
+        9.2
+      ],
+      "faces": {
+        "down": {
+          "texture": "#pod"
+        },
+        "up": {
+          "texture": "#pod"
+        },
+        "north": {
+          "texture": "#pod"
+        },
+        "south": {
+          "texture": "#pod"
+        },
+        "west": {
+          "texture": "#pod"
+        },
+        "east": {
+          "texture": "#pod"
+        }
+      },
+      "rotation": {
+        "origin": [
+          9.6,
+          1.2,
+          8.7
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    },
+    {
+      "from": [
+        7.2,
+        0.6,
+        10.8
+      ],
+      "to": [
+        9.8,
+        2,
+        11.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#pod"
+        },
+        "up": {
+          "texture": "#pod"
+        },
+        "north": {
+          "texture": "#pod"
+        },
+        "south": {
+          "texture": "#pod"
+        },
+        "west": {
+          "texture": "#pod"
+        },
+        "east": {
+          "texture": "#pod"
+        }
+      },
+      "rotation": {
+        "origin": [
+          9.6,
+          1.2,
+          11.3
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    }
+  ]
+}

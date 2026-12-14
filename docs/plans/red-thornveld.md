@@ -1,4 +1,4 @@
-# The red thornveld (planned 2026-12-14; steps 1 and 2 of 6 built 2026-12-14)
+# The red thornveld (planned 2026-12-14; steps 1 to 4 of 6 built 2026-12-14)
 
 The user, 2026-12-14: "lets plan out adding the next biome to the game look to neons handoff which one do you think would
 be better". Two of Neon's four dryland biomes are left: the **red thornveld** (4) and the **rocky boulder steppe** (3).
@@ -249,6 +249,44 @@ left hanging, and **an animal two blocks wide reaches every free spot** (`refere
 chunk. **Not checked:** the running game's own light and the frame rate; the film `tools/film/thorn_thickets_look.film` waits for the user's
 word. "Feels closed in" is for the user's eye: the land is as open as Neon's picture, and one number (`ThornThickets.CELL`) packs it tighter.
 
+## Step 4, as built (2026-12-14, `claude/red-thornveld-finds`; the user: "Sounds good start")
+
+Picture of real new land: `references/red_thornveld/finds_and_giants_real_land.png` (seed 1 round -1600, 1216; the baobab in it was put there by
+the command).
+
+**The small finds** (`block/thornveld/`, `registry/ThornveldFindBlocks`), Neon's files as they came:
+- **Tsamma melon:** sprout, vine, flowering, ripe, about 3, 3, 3 and 6 days. Picked by hand it gives its 2 melons and is a vine again; broken,
+  its melons and seeds. A melon cuts into 4 slices (a quick bite each), a slice into a seed.
+- **Devil's claw:** sprout, leaves, magenta trumpets, pod, about 3, 4, 4 and 5 days. Picked it gives its hooked pod; a pod gives 2 seeds.
+- Both grow on grass, dirt and any earth; bees visit them in flower; no new flowers in the dry season once there are seasons.
+- **Truffles** (`TruffleBlock`): cracked red earth with a truffle under it. It swells **only while it rains in the world** (no rain falls in this
+  land itself, as in Minecraft's savanna), about a stage for a day of rain: cracks, one showing, two lying bare. Picked, the place stays and gives
+  more after the next rains; dug up, it is gone. Eaten raw, cut in 2 slices, or roasted over any fire (the best of the three).
+- **Who eats the melons:** a leopard tortoise or a warthog out grazing smells ripe melons 12 blocks off, goes to them before any grass and eats them;
+  the vine stays (`Grazing.fruit`). Nobody eats the claw. The honey badger digging up truffles waits ("Later").
+- **In the tumbleweeds:** melon seeds and the devil's claw's pod have joined their loot, the seeds' share as it was.
+
+**Where new land lays them** (`worldgen/ThornveldFindsFeature`): on open red or ochre earth, off the trails and hollows; melons 1 to 3 vines a patch under
+the open sky; a truffle 2 to 6 blocks from a mopane's foot or beside a melon vine. On real land (422 chunks): 63 vines, 20 claws, 15 truffle
+spots, so a patch of melons about every 60 blocks and a truffle about every 85; 0.12 ms a chunk.
+
+**The big trees** (`worldgen/ThornveldTrees` the rule, the structure `thornveld_tree`): one lone giant to about 105 by 105 blocks well inside the land (none within 40
+of its edge), nine camel thorns to a baobab, about a third of them ancient, one in 13 dead. Off the trails and dust hollows; mopanes keep 10 blocks off a
+camel thorn's foot and 15 off a baobab's. **A baobab stands on its bare red apron,** about 11 blocks out from its middle, no grass or bush on it. They are
+ordinary trees of the tree book: they grow, die and fall, hold eagles, tree holes and wild hives (two of those round the spot above have one), and a
+seedling comes up where no other giant lives within 80 blocks.
+
+**The impala lily** is Neon's silver-stemmed one now (`tools/savanna_lilies.py game`), everywhere it grows.
+
+**Commands:** `/antcolonies land thornveld 8` lays it all; `/antcolonies land find melon|claw|truffle` puts a ripe one 3 blocks in front of you;
+`/antcolonies land giant [camel_thorn|baobab] [number]` a big tree 20 blocks ahead.
+
+**My picks:** every number above; warthogs and tortoises choosing melons over grass; the truffle growing by the world's rain; the apron's width.
+
+**Checked:** the full build; game tests `trees`, `land`, `bees`, `ground` (six failed: five are on the list already with the same
+messages, the sixth passed alone 3 of 3, BUGS 668) and `worldgen` (all passed: on the map seeds 91 giants, the nearest two 55 apart, the nearest mopane 10 off a trunk); real new land counted and drawn.
+**Not checked:** the running game's own light and the frame rate; the film `tools/film/thornveld_finds_look.film` waits for the user's word.
+
 ## For the code (where each part goes)
 
 - `SavannaRegion.addLands`: the dry savanna's slice cut once more, by temperature 0.30 and humidity -0.24; the 11 tags and
@@ -291,6 +329,7 @@ word. "Feels closed in" is for the user's eye: the land is as open as Neon's pic
 
 ## Later, offered only
 
+The honey badger digging up truffles (he digs grubs already, `animal/HoneyBadgerGoals`); impala and other antelope at the melons; the claw's pod hooking on to a passing hoof.
 Parked by the user on Neon's card: antlion pits (they belong with the termites), weaver birds and their nests, the starfish flower.
 Elephants pushing over mopane and dusting in the hollows (Neon has an elephant card; the hollows' tracks are theirs).
 Warthogs rolling in the red dust. Mopane worms. Then the rocky steppe, and the kopjes with their animals.

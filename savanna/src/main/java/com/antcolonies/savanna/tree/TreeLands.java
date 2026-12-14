@@ -20,7 +20,8 @@ import net.minecraft.world.level.biome.Biome;
  * plains "so 1 really sticks out in a big field"): {@link #mayStand} answers no on both, so whatever grows trees as the
  * woodland does leaves them bare. On the plains a tree stands only alone ({@link #alone}): new land's lone trees ({@code
  * GiantTreeStructure}, {@code lone}) and a seedling with no living tree for {@link Forest#LONE_ROOM} blocks round it. Only
- * the shepherd's trees stand thicker there ({@code GiantTreeStructure}, {@code shepherd}).
+ * the shepherd's trees stand thicker there ({@code GiantTreeStructure}, {@code shepherd}). In the red thornveld the mopanes are the
+ * trees, over them a lone camel thorn or baobab here and there ({@link #overTheThornveld}).
  */
 public final class TreeLands {
     private TreeLands() {
@@ -38,6 +39,14 @@ public final class TreeLands {
     /** Whether ground of this biome is the gold grass plain (the dry savanna), where a dry tree stands only alone, far from any other. */
     public static boolean alone(Holder<Biome> biome) {
         return biome.is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA);
+    }
+
+    /**
+     * Whether this kind is one of the red thornveld's lone giants ({@code worldgen/ThornveldTrees}) and the ground of this biome its
+     * land: a camel thorn or a baobab, each far from the next ({@link Forest#THORNVELD_ROOM}), the mopanes under them.
+     */
+    public static boolean overTheThornveld(String kind, Holder<Biome> biome) {
+        return biome.is(com.antcolonies.savanna.worldgen.Drylands.RED_THORNVELD) && (kind.equals("camel_thorn_v2") || kind.equals("baobab"));
     }
 
     /**

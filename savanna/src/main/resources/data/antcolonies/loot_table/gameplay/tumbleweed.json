@@ -26,7 +26,7 @@
         {
           "type": "minecraft:item",
           "name": "antcolonies:impala_lily_seed",
-          "weight": 28,
+          "weight": 20,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -41,7 +41,7 @@
         {
           "type": "minecraft:item",
           "name": "antcolonies:sun_daisy_seeds",
-          "weight": 28,
+          "weight": 20,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -56,7 +56,7 @@
         {
           "type": "minecraft:item",
           "name": "antcolonies:lions_ear_seeds",
-          "weight": 28,
+          "weight": 20,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -71,7 +71,7 @@
         {
           "type": "minecraft:item",
           "name": "antcolonies:camel_thorn_pods",
-          "weight": 28,
+          "weight": 20,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -86,7 +86,7 @@
         {
           "type": "minecraft:item",
           "name": "antcolonies:shepherds_tree_seedling",
-          "weight": 28,
+          "weight": 20,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -97,6 +97,26 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "antcolonies:tsamma_melon_seeds",
+          "weight": 20,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "antcolonies:devils_claw_pod",
+          "weight": 20
         },
         {
           "type": "minecraft:item",

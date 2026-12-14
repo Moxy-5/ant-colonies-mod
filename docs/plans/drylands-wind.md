@@ -18,7 +18,7 @@ rolls tumbleweeds you can open for loot, and at midday spins up dust devils you 
 | Part | State |
 |---|---|
 | The two models, seven clips, six particle lists, 25 pictures | Good: they pass our build's own model checks (a trial in my copy, taken out again) |
-| The tumbleweed's loot list | **Would drop nothing.** Three of its items were not in our game (`tsamma_melon_seeds`, `devils_claw_pod`, `shepherds_tree_seedling`), and Minecraft throws a whole loot list away over one unknown item. Our copy leaves them out till those plants are built (the seedling is in since 2026-12-14) |
+| The tumbleweed's loot list | **Would drop nothing.** Three of its items were not in our game (`tsamma_melon_seeds`, `devils_claw_pod`, `shepherds_tree_seedling`), and Minecraft throws a whole loot list away over one unknown item. Our copy leaves them out till those plants are built (all three are in since 2026-12-14) |
 | The dust devil's funnel model | Close to the approved page, not the same: the page fades each ring by itself and twists the funnel, which a model's clip cannot. **The game draws the page's own funnel** (280 faces, worked out as the page does); the model and its clips stay unused |
 | "Feed it into `LilySway`" | That code bends only lilies and woodland flowers. Grass and leaves have never swayed: new work, part 5 |
 | The still dust piles (`dust_drift`) | Models ready in the flats pack; the red ones not taken |
@@ -216,8 +216,8 @@ fire charge, a burning arrow or a fire lights it: it rolls on burning for 4 seco
 | **Netherite ingot** | 1 | **0.1%** | 0.2% |
 
 The lists are `data/antcolonies/loot_table/gameplay/tumbleweed.json` and `tumbleweed_silver.json`, weights of 1000: change a number there, and the number in
-`TumbleweedTests.theirFindsAreAsLikelyAsTheListSays`. The shepherd's tree's seedling joined the seeds and pods on 2026-12-14 (their share as it was); when our game has Neon's two missing plants (tsamma melon, devil's claw), their seeds
-join the seeds and pods. Someone who does nothing but chase them opens very roughly 700 in an hour: about 9 diamonds, one netherite ingot and 130 iron ingots (before they were made common at most 120 came past: 1.5 diamonds).
+`TumbleweedTests.theirFindsAreAsLikelyAsTheListSays`. The shepherd's tree's seedling joined the seeds and pods on 2026-12-14 (their share as it was); the tsamma melon's seeds and the devil's
+claw's pod joined them the same day (`claude/red-thornveld-finds`), the share again as it was. Someone who does nothing but chase them opens very roughly 700 in an hour: about 9 diamonds, one netherite ingot and 130 iron ingots (before they were made common at most 120 came past: 1.5 diamonds).
 
 **In code.** `weather/TumbleweedEntity`: a plain entity, not a mob, never saved, pushing nobody; its own motion by the page's numbers (gravity 12.5, speed 0.25 + 3.4 of the gust),
 the wind from `DrylandsWind`, or one of its own (`blow`: the tests now, a dust devil's pull in part 4). `weather/DrylandsWeather`: a look once a second, one set off 54 to 62 blocks

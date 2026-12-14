@@ -146,19 +146,7 @@ public final class ShepherdPlacer {
                 if (Math.hypot(dx, dz) + edge >= RING || !box.isInside(at.set(x, foot.getY(), z))) {
                     continue;
                 }
-                for (int y = foot.getY() + 1; y >= foot.getY() - 2; y--) {
-                    if (!Turf.is(level.getBlockState(at.set(x, y, z)))) {
-                        continue;
-                    }
-                    for (int up = 2; up >= 1; up--) { // (the tuft on it, its upper half first)
-                        BlockState over = level.getBlockState(at.set(x, y + up, z));
-                        if (!over.isAir() && over.canBeReplaced() && over.getFluidState().isEmpty()) {
-                            level.setBlock(at, Blocks.AIR.defaultBlockState(), flags);
-                        }
-                    }
-                    level.setBlock(at.set(x, y, z), GroundBlocks.OCHRE_EARTH.get().defaultBlockState(), flags);
-                    break;
-                }
+                Turf.wear(level, at.immutable(), 1, GroundBlocks.OCHRE_EARTH.get().defaultBlockState(), flags);
             }
         }
     }

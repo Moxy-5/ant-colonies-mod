@@ -438,6 +438,14 @@ public class SavannaEvents {
             event.accept(SavannaItems.MUD_CRUST_PLATES);
             event.accept(SavannaItems.DESERT_ROSE);
             event.accept(SavannaItems.DESERT_ROSE_CRYSTAL);
+            event.accept(SavannaItems.TSAMMA_MELON_SEEDS);
+            event.accept(SavannaItems.TSAMMA_MELON);
+            event.accept(SavannaItems.TSAMMA_MELON_SLICE);
+            event.accept(SavannaItems.DEVILS_CLAW_SEEDS);
+            event.accept(SavannaItems.DEVILS_CLAW_POD);
+            event.accept(SavannaItems.KALAHARI_TRUFFLE);
+            event.accept(SavannaItems.ROASTED_KALAHARI_TRUFFLE);
+            event.accept(SavannaItems.SLICED_KALAHARI_TRUFFLE);
             event.accept(SavannaItems.SHEPHERDS_TREE_SEEDLING);
             event.accept(SavannaItems.SHEPHERDS_TREE_LOG);
             event.accept(SavannaItems.SHEPHERDS_TREE_DEAD_WOOD);

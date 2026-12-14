@@ -1732,17 +1732,28 @@ public class Forest extends SavedData {
      */
     public static final int SHEPHERD_ROOM = 46;
 
-    /** Whether the land at a seedling's foot takes its kind: where it may stand, or out on the gold grass plains all alone. */
+    /**
+     * The same of the red thornveld's lone giants ({@link TreeLands#overTheThornveld}; new land's stand about 96 apart): how far from
+     * another giant one may come up (a square), and how far from a mopane's foot.
+     */
+    public static final int THORNVELD_ROOM = 80, MOPANE_ROOM = 10;
+
+    /** Whether the land at a seedling's foot takes its kind: where it may stand, out on the gold grass plains all alone, or over the red thornveld's scrub. */
     private boolean mayComeUp(String kind, BlockPos foot, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
-        return TreeLands.mayStand(kind, biome) || TreeLands.alone(biome) && near(foot, LONE_ROOM).stream()
-                .noneMatch(t -> t.living() && (!t.treeKind().isShepherd() && !t.treeKind().isMopane() || t.foot.distSqr(foot) <= SHEPHERD_ROOM * SHEPHERD_ROOM));
+        return TreeLands.mayStand(kind, biome) || TreeLands.alone(biome) && farFromOthers(foot, LONE_ROOM, SHEPHERD_ROOM)
+                || TreeLands.overTheThornveld(kind, biome) && farFromOthers(foot, THORNVELD_ROOM, MOPANE_ROOM);
+    }
+
+    /** Whether no living tree stands within {@code room} blocks (a square), the small shade trees (shepherd's trees, mopanes) counted only within {@code shade}. */
+    private boolean farFromOthers(BlockPos foot, int room, int shade) {
+        return near(foot, room).stream().noneMatch(t -> t.living() && (!t.treeKind().isShepherd() && !t.treeKind().isMopane() || t.foot.distSqr(foot) <= shade * shade));
     }
 
     /** How full a square of land is with living trees ({@link #SQUARE_ROOM}). */
     private int crowd(int x0, int z0) {
         int crowd = 0;
         for (Tree t : near(new BlockPos(x0 + REGION / 2, 0, z0 + REGION / 2), REGION / 2)) {
-            if (t.living() && t.foot.getX() >= x0 && t.foot.getX() < x0 + REGION && t.foot.getZ() >= z0 && t.foot.getZ() < z0 + REGION) {
+            if (t.living() && !t.stays() && t.foot.getX() >= x0 && t.foot.getX() < x0 + REGION && t.foot.getZ() >= z0 && t.foot.getZ() < z0 + REGION) {
                 crowd += t.age >= TreeLife.YOUNG_END ? GROWN_ROOM : 1;
             }
         }

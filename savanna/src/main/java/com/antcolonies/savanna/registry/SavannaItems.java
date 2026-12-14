@@ -6,6 +6,7 @@ import java.util.List;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.plant.WoodlandPlant;
 import com.antcolonies.savanna.block.flats.FlatsPlant;
+import com.antcolonies.savanna.block.thornveld.CreepingPlant;
 import com.antcolonies.savanna.block.plant.WoodlandSeedItem;
 
 import net.minecraft.world.food.FoodProperties;
@@ -114,6 +115,28 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> MUD_CRUST_PLATES = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.MUD_CRUST_PLATES);
     public static final DeferredItem<BlockItem> DESERT_ROSE = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.DESERT_ROSE);
     public static final DeferredItem<Item> DESERT_ROSE_CRYSTAL = ITEMS.registerSimpleItem("desert_rose_crystal");
+
+    /*
+     * The red thornveld's small finds (docs/plans/red-thornveld.md, step 4; foods my picks): the tsamma melon is cut into slices as the
+     * horned melon, a slice into its seed; the devil's claw's pod holds two seeds; a truffle is eaten raw, roasted (the best of the three),
+     * or sliced, two from one, each eaten fast.
+     */
+    public static final DeferredItem<Item> TSAMMA_MELON = ITEMS.registerSimpleItem("tsamma_melon");
+    public static final DeferredItem<Item> TSAMMA_MELON_SLICE = food("tsamma_melon_slice", new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast());
+    public static final DeferredItem<Item> TSAMMA_MELON_SEEDS = creeperSeed("tsamma_melon_seeds", CreepingPlant.TSAMMA_MELON);
+    public static final DeferredItem<Item> DEVILS_CLAW_POD = ITEMS.registerSimpleItem("devils_claw_pod");
+    public static final DeferredItem<Item> DEVILS_CLAW_SEEDS = creeperSeed("devils_claw_seeds", CreepingPlant.DEVILS_CLAW);
+    public static final DeferredItem<Item> KALAHARI_TRUFFLE = food("kalahari_truffle", new FoodProperties.Builder().nutrition(3).saturationModifier(0.3F));
+    public static final DeferredItem<Item> ROASTED_KALAHARI_TRUFFLE = food("roasted_kalahari_truffle", new FoodProperties.Builder().nutrition(7).saturationModifier(0.8F));
+    public static final DeferredItem<Item> SLICED_KALAHARI_TRUFFLE = food("sliced_kalahari_truffle", new FoodProperties.Builder().nutrition(2).saturationModifier(0.6F).fast());
+
+    private static DeferredItem<Item> food(String name, FoodProperties.Builder food) {
+        return ITEMS.registerSimpleItem(name, new Item.Properties().food(food.build()));
+    }
+
+    private static DeferredItem<Item> creeperSeed(String name, CreepingPlant plant) {
+        return ITEMS.registerItem(name, p -> new net.minecraft.world.item.ItemNameBlockItem(ThornveldFindBlocks.of(plant).get(), p));
+    }
 
     private static DeferredItem<Item> flatsSeed(String name, FlatsPlant plant) {
         return ITEMS.registerItem(name, p -> new net.minecraft.world.item.ItemNameBlockItem(FlatsFloraBlocks.of(plant).get(), p));

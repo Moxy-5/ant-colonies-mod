@@ -38,7 +38,7 @@ public class LeopardTortoiseTests {
     static final int GROUND = 1, FEET = 2;
 
     /** A flat field from x0, z0 to x1, z1 (relative): stone under grass, open air over it. */
-    private static void field(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+    static void field(GameTestHelper helper, int x0, int z0, int x1, int z1) {
         ServerLevel level = helper.getLevel();
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
@@ -58,7 +58,7 @@ public class LeopardTortoiseTests {
     }
 
     /** A grown tortoise standing at x, z (relative) facing {@code yaw}, as the world spawns one (its own goals on). */
-    private static LeopardTortoiseEntity tortoise(GameTestHelper helper, int x, int z, float yaw) {
+    static LeopardTortoiseEntity tortoise(GameTestHelper helper, int x, int z, float yaw) {
         ServerLevel level = helper.getLevel();
         LeopardTortoiseEntity t = SavannaEntities.LEOPARD_TORTOISE.get().create(level);
         BlockPos at = helper.absolutePos(new BlockPos(x, FEET, z));

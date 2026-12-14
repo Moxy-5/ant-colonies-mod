@@ -1,0 +1,75 @@
+{
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "bloom": "antcolonies:block/tsamma_melon_bloom",
+    "particle": "antcolonies:block/tsamma_melon_bloom"
+  },
+  "elements": [
+    {
+      "from": [
+        4.5,
+        0.6,
+        5.5
+      ],
+      "to": [
+        6.5,
+        1.8,
+        7.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bloom"
+        },
+        "up": {
+          "texture": "#bloom"
+        },
+        "north": {
+          "texture": "#bloom"
+        },
+        "south": {
+          "texture": "#bloom"
+        },
+        "west": {
+          "texture": "#bloom"
+        },
+        "east": {
+          "texture": "#bloom"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        11.5,
+        0.6,
+        10.5
+      ],
+      "to": [
+        13.5,
+        1.8,
+        12.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bloom"
+        },
+        "up": {
+          "texture": "#bloom"
+        },
+        "north": {
+          "texture": "#bloom"
+        },
+        "south": {
+          "texture": "#bloom"
+        },
+        "west": {
+          "texture": "#bloom"
+        },
+        "east": {
+          "texture": "#bloom"
+        }
+      },
+      "shade": false
+    }
+  ]
+}

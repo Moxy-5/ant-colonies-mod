@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "antcolonies:tsamma_melon"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "antcolonies:tsamma_melon_slice"
+  }
+}

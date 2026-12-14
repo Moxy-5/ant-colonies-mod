@@ -55,10 +55,17 @@ public class ThornThicketFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
         long from = System.nanoTime();
-        int laid = lay(level, context.random(), level.getSeed(), x0, z0, (x, z) -> Drylands.intoThornveld(sampler, x, z), RaisinBushFeature.near(level, x0, z0).kept(), false);
+        int laid = lay(level, context.random(), level.getSeed(), x0, z0, (x, z) -> Drylands.intoThornveld(sampler, x, z), offTheTrees(RaisinBushFeature.near(level, x0, z0)), false);
         CHUNKS.incrementAndGet();
         TOOK.addAndGet(System.nanoTime() - from);
         return laid > 0;
+    }
+
+    /** The columns of new land a bush may root in: off the trunks, and off a baobab's bare apron. */
+    static RaisinBushFeature.Area offTheTrees(RaisinBushFeature.Near near) {
+        List<RaisinBushFeature.Tree> baobabs = near.trees().stream().filter(t -> ThornveldTrees.bare(t.kind()) > RaisinBushFeature.TREE_FOOT_CLEAR).toList();
+        return baobabs.isEmpty() ? near.kept() : (x, z) -> near.kept().in(x, z)
+                && baobabs.stream().allMatch(t -> Math.hypot(x - t.foot().getX(), z - t.foot().getZ()) >= ThornveldTrees.bare(t.kind()));
     }
 
     /**

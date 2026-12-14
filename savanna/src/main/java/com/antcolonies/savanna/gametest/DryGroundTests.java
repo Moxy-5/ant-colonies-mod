@@ -132,12 +132,16 @@ public class DryGroundTests {
         helper.assertTrue(inRed.indexOf("antcolonies:raisin_bushes") >= 0 && inRed.indexOf("antcolonies:grass_fields") < inRed.indexOf("antcolonies:raisin_bushes")
                 && inRed.indexOf("antcolonies:raisin_bushes") < inRed.indexOf("antcolonies:thorn_thickets"), "the red thornveld's bushes come too early, or never: " + inRed);
         Set<String> thorns = new java.util.HashSet<>(inRed);
-        thorns.remove("antcolonies:thorn_thickets");
-        helper.assertTrue(thorns.equals(dry), "the red thornveld lists other plants than the dry savanna and its thickets: " + inRed + " and " + dry);
+        thorns.removeAll(Set.of("antcolonies:thorn_thickets", "antcolonies:thornveld_finds"));
+        helper.assertTrue(inRed.indexOf("antcolonies:thornveld_finds") > inRed.indexOf("antcolonies:thorn_thickets"), "the red thornveld's melons and truffles come too early, or never: " + inRed);
+        helper.assertTrue(thorns.equals(dry), "the red thornveld lists other plants than the dry savanna, its thickets and its finds: " + inRed + " and " + dry);
         var red = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.RED_THORNVELD);
         var gold = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.DRY_SAVANNA);
         for (String tree : List.of("umbrella_thorn_v2", "camel_thorn_v2", "baobab", "fig", "doum", "shepherds_tree")) {
-            helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.mayStand(tree, red), "a " + tree + " may stand in the red thornveld");
+            helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.mayStand(tree, red), "a " + tree + " may stand in the red thornveld as in the woodland");
+            boolean giant = tree.equals("camel_thorn_v2") || tree.equals("baobab"); // (one alone over the scrub, step 4)
+            helper.assertTrue(com.antcolonies.savanna.tree.TreeLands.overTheThornveld(tree, red) == giant && !com.antcolonies.savanna.tree.TreeLands.overTheThornveld(tree, gold),
+                    "a " + tree + " as a lone giant of the red thornveld");
         }
         helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.alone(red) && !com.antcolonies.savanna.tree.TreeLands.woodland(red),
                 "the red thornveld is land for lone trees or the woodland's bushes");

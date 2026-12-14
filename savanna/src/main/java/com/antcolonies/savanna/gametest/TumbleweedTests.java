@@ -233,7 +233,8 @@ public class TumbleweedTests {
             about(helper, found, many, Items.NETHERITE_INGOT, 0.001 * lucky);
             about(helper, found, many, Items.STRING, silver ? 0.046 : 0.12);
             helper.assertTrue(Math.abs(rare / (double) many - 0.05 * lucky) < 0.006, "rare finds from " + rare + " of " + many);
-            helper.assertTrue(found.size() == 22, "there are " + found.size() + " different finds: " + found.keySet());
+            about(helper, found, many, com.antcolonies.savanna.registry.SavannaItems.DEVILS_CLAW_POD.get(), silver ? 0.007 : 0.02);
+            helper.assertTrue(found.size() == 24, "there are " + found.size() + " different finds: " + found.keySet());
         }
         helper.succeed();
     }

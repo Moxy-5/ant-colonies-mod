@@ -77,8 +77,8 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 if (dry <= DryGround.STRAW_FROM || !anyLand && !land.is(BiomeTags.IS_SAVANNA)) {
                     continue;
                 }
-                if (!anyLand && level.getBlockState(at.set(x, y, z)).is(GroundBlocks.OCHRE_EARTH.get())) {
-                    continue; // worn bare already: the ring at a shepherd's tree's foot
+                if (!anyLand && GroundBlocks.openRed(level.getBlockState(at.set(x, y, z)))) {
+                    continue; // worn bare already: the ring at a shepherd's tree's foot, a baobab's apron
                 }
                 double red = anyLand || land.is(Drylands.RED_THORNVELD) ? intoThornveld.at(dx, dz) : 0;
                 DryGround.Kind kind = red > 0 ? DryGround.thornveld(seed, x, z, dry, red)
