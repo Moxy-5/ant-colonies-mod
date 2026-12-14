@@ -295,8 +295,8 @@ class CheetahRig:
             e = _clamp(ext, 0.0, 1.0)
             pose[f"claws_{tag}"] = {
                 "scale": [1.0 + 0.16 * e, 1.0 + 0.22 * e, 1.0 + 0.72 * e],
-                "position": [0.0, 0.03 * e, -0.08 * e],
-                "rotation": [4.0 * e, 0.0, 0.0],
+                "position": [0.0, 0.08 * e, -0.06 * e],
+                "rotation": [0.0, 0.0, 0.0],
             }
 
     def apply_tail(self, pose, pitch_lift, yaw_arr, pitch_arr):
@@ -441,8 +441,8 @@ def _build_gait_clip(rig, name):
     FORE_FK_KNOTS = [
         (0.00, [ 28.0,  -8.0,  22.0,  0.00,  0.65]),   # [r1, r2, rp, sh_y, sh_z]
         (0.14, [ 54.0, -32.0,  40.0,  0.15,  1.15]),   # Sweeping far back behind shoulder
-        (0.24, [ 58.0, -48.0,  46.0,  0.18,  1.25]),   # Gathered Flight peak: humerus swept far back, forearm tucked cleanly under ribs!
-        (0.35, [ 36.0, -76.0,  46.0,  0.16,  0.80]),   # Early elbow tuck keeps paw cleanly above Y=0 on hind touchdown!
+        (0.24, [ 58.0, -52.0,  46.0,  0.18,  1.25]),   # Gathered Flight peak: humerus swept far back, forearm tucked cleanly under ribs!
+        (0.35, [ 42.0, -84.0,  46.0,  0.16,  0.80]),   # Early elbow tuck keeps paw & claws cleanly above Y=0 on hind touchdown!
         (0.47, [ 10.0, -82.0,  40.0,  0.10,  0.20]),   # Mid-swing recovery: elbow flexed naturally tightly up under chest!
         (0.60, [-30.0, -54.0,  28.0, -0.04, -0.50]),   # Humerus driving rapidly forward while forearm smoothly unfolds!
         (0.72, [-60.0,  -6.0,  22.0, -0.22, -1.00]),   # Extended Flight whip-open!
@@ -1224,7 +1224,7 @@ def build_body_plan(raw_bones):
         "checks": {
             "px": 0.0625,
             "blend": 4,
-            "feet_parts": ["paw"],
+            "feet_parts": ["paw", "claws"],
             "feet_free": [
                 "stalk", "walk", "trot", "canter", "sprint",
                 "sprint_launch", "sprint_brake", "pounce",
@@ -1241,6 +1241,7 @@ def build_body_plan(raw_bones):
                 "pounce": "*",
                 "sprint_launch": "*",
                 "rest*": "*",
+                "duet_hunt_*": "*",
             },
             "body_bones": ["chest", "waist", "hips"],
             "jaw": {"bone": "jaw", "flag_below": -3.0},
@@ -1261,15 +1262,43 @@ def build_body_plan(raw_bones):
                 ["idle", "drink"], ["drink", "idle"],
             ],
         },
+        "postures": {
+            "standing": {"hold": "idle"},
+            "sitting":  {"hold": "sit", "down": "sit_down", "up": ["sit_up"]},
+            "lying":    {"hold": "rest", "down": "rest_down", "up": ["rest_up"]},
+        },
     }
 
 
-def export_all():
+def _carcass_clip(death_clip):
+    """Build single-pose carcass loop matching death's exact final frame."""
+    end_t = f"{float(death_clip['animation_length']):.4f}".rstrip("0").rstrip(".")
+    bones_out = {}
+    for bn, chs in death_clip.get("bones", {}).items():
+        b_out = {}
+        for ch, ks in chs.items():
+            last_k = max(ks.keys(), key=float)
+            b_out[ch] = list(ks[last_k])
+        if b_out:
+            bones_out[bn] = b_out
+    return {
+        "format_version": "1.8.0",
+        "animations": {
+            "carcass": {
+                "loop": True,
+                "animation_length": 0.05,
+                "bones": bones_out,
+            }
+        },
+    }
+
+
+def export_all(draft=True):
     raw_bones = cheetah_models.build_bones(cheetah_models.LOCKED_VARIANT)
     clips = build_all_clips(raw_bones)
     plan = build_body_plan(raw_bones)
 
-    # Write animations, body_plan AND block_moves into drafts/savanna/ cleanly
+    # Write animations, carcass, body_plan AND block_moves cleanly
     bm = block_moves(
         clips, [1.0], lambda s: 16.0 / s,
         [
@@ -1281,11 +1310,13 @@ def export_all():
         lead=4,
     )
     anim_data = animations(clips)
+    carcass_data = _carcass_clip(clips["death"])
     write_assets({
         "animations/entity/cheetah.animation.json": anim_data,
+        "animations/entity/cheetah_carcass.animation.json": carcass_data,
         "body_plans/cheetah.json": plan,
         "block_moves/cheetah.json": bm,
-    }, mod="savanna", faces=True, draft=True)
+    }, mod="savanna", faces=True, draft=draft)
 
     # Summary print
     print("\n--- African Cheetah Stage 5 Clip Suite ---")
@@ -1307,4 +1338,4 @@ def export_all():
 
 
 if __name__ == "__main__":
-    export_all()
+    export_all(draft=("game" not in sys.argv[1:]))

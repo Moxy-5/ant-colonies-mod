@@ -1450,7 +1450,7 @@ def _make_cheetah_painter(look="classic"):
     return colour
 
 
-def build_painted_assets(variant=LOCKED_VARIANT, write_draft=True):
+def build_painted_assets(variant=LOCKED_VARIANT, write_draft=True, draft=True):
     """Bake real UV-mapped GeckoLib geo + Classic & Rare King Cheetah PNG textures + interactive Stage 3 viewer bundle."""
     base_bones = build_bones(variant)
     n_cubes, mn, mx = compute_bounds(base_bones)
@@ -1478,7 +1478,7 @@ def build_painted_assets(variant=LOCKED_VARIANT, write_draft=True):
             "geo/entity/cheetah.geo.json": geo_data,
             "textures/entity/cheetah.png": tex_bytes["classic"],
             "textures/entity/cheetah_king.png": tex_bytes["king"],
-        }, mod="savanna", faces=True, draft=True)
+        }, mod="savanna", faces=True, draft=draft)
 
     # Export viewer bundle with pre-game_faces UV bones (exact face_point / WebGL orientation) + base64 PNGs!
     bundle = {
@@ -1524,6 +1524,8 @@ if __name__ == "__main__":
         Path(out).parent.mkdir(parents=True, exist_ok=True)
         export_stage2_json(out)
     elif cmd == "paint":
-        build_painted_assets(LOCKED_VARIANT, write_draft=True)
+        build_painted_assets(LOCKED_VARIANT, write_draft=True, draft=True)
+    elif cmd == "game":
+        build_painted_assets(LOCKED_VARIANT, write_draft=True, draft=False)
     else:
         verify_all()

@@ -153,7 +153,11 @@
    "step_up_1000",
    "step_down_1000",
    "step_up_fast_1000",
-   "step_down_fast_1000"
+   "step_down_fast_1000",
+   "duet_cheetah_sprint_b",
+   "duet_cheetah_canter_b",
+   "duet_cheetah_stalk_b",
+   "dead"
   ],
   "tuck_ok": [
    "pronk",
@@ -165,7 +169,11 @@
    "step_up_1000",
    "step_down_1000",
    "step_up_fast_1000",
-   "step_down_fast_1000"
+   "step_down_fast_1000",
+   "duet_cheetah_sprint_b",
+   "duet_cheetah_canter_b",
+   "duet_cheetah_stalk_b",
+   "dead"
   ],
   "feet_up_ok": {
    "death": "*",
