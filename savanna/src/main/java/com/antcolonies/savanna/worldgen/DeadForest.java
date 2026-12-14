@@ -42,6 +42,9 @@ public final class DeadForest {
     /** With less room than this a tree is left out (on land that takes none of the good places). */
     private static final double LEAST_ROOM = 0.5;
 
+    /** The size of the places where one thing gathers at the trunks, in blocks; up to which of the noise it is dust, over how much of it that ends, and from which on it is grass. */
+    private static final double GATHERED = 11, DUSTY = 0.30, DUST_ENDS = 0.06, GRASSY = 0.66;
+
     private DeadForest() {
     }
 
@@ -62,6 +65,24 @@ public final class DeadForest {
         private double room(int x, int z, double reach) {
             return Math.hypot(x - this.x, z - this.z) / (TOUCH * (reach + this.reach) + BETWEEN);
         }
+    }
+
+    /**
+     * What has gathered at the foot of the dead wood round a spot, from one slow noise, or every trunk would stand in grass with a
+     * pile of dust behind it: dust where it is low, the last grass where it is high, and bare ground between.
+     */
+    private static double gathered(long seed, int x, int z) {
+        return DryGround.noise(seed, x, z, GATHERED, 650);
+    }
+
+    /** How much of its dust ({@link DustDrifts}) the dead wood there holds, 0 to 1. */
+    public static double dusty(long seed, int x, int z) {
+        return 1 - DryGround.smooth((gathered(seed, x, z) - DUSTY) / DUST_ENDS);
+    }
+
+    /** Whether the last grass ({@link GrassFields#tucked}) grows round the dead wood there. */
+    static boolean grassy(long seed, int x, int z) {
+        return gathered(seed, x, z) > GRASSY;
     }
 
     /** How many trees a chunk of the flats has. */

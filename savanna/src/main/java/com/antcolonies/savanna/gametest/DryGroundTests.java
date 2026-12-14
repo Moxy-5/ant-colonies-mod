@@ -15,6 +15,7 @@ import com.antcolonies.savanna.block.bone.CarcassBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.ground.PanTracksBlock;
 import com.antcolonies.savanna.block.ground.Turf;
+import com.antcolonies.savanna.block.HollowLogBlock;
 import com.antcolonies.savanna.block.stone.BoulderBlock;
 import com.antcolonies.savanna.registry.BoneBlocks;
 import com.antcolonies.savanna.registry.GroundBlocks;
@@ -750,9 +751,9 @@ public class DryGroundTests {
      * The deadwood flats' still dust (the drylands' wind, part 1) on 3 by 3 chunks made one after the other, each with its ground,
      * its boulder and its dust, asking only of the land round it that is made: in two very different orders the same blocks come
      * out, every pile where the one rule puts it on the finished land, at the seams too: behind the boulders, a lying trunk
-     * and a step of the ground, on the flats' bare ground only, none windward, most of the ground open. The last grass keeps
-     * off it, and stands the same in both orders: thick round the boulders and the trunk, over the seams too, hardly any in the open. A pile is no ground: the ground finder looks through it, an ant and an impala walk through it as if it
-     * were not there. It piles up in the hand's way to four layers, gives as many pieces, and goes when its ground is dug.
+     * (laid where dust gathers round the dead wood, {@code worldgen/DeadForest#dusty}) and a step of the ground, on the flats' bare ground only, none windward, most of the ground open. The last grass keeps
+     * off it, and stands the same in both orders: thick round the boulders, over the seams too, hardly any in the open. A pile is no ground: the ground finder looks through it, an ant and an impala walk through it as if it
+     * were not there. It piles up in the hand's way to four layers, gives as many pieces, and goes when its ground is dug. (And the flats' hollow logs, put down by hand, join into whole ones.)
      */
     @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
     public static void dustLiesBehindTheRocksWhicheverChunkIsFirst(GameTestHelper helper) {
@@ -798,7 +799,7 @@ public class DryGroundTests {
         }
         DustDrifts.Land land = (x, h, z) -> {
             BlockState s = level.getBlockState(new BlockPos(x, h, z));
-            return s.getBlock() instanceof BoulderBlock || s.getBlock() instanceof com.antcolonies.savanna.block.CubeWoodBlock ? DustDrifts.Stops.ROCK
+            return s.getBlock() instanceof BoulderBlock ? DustDrifts.Stops.ROCK : s.getBlock() instanceof com.antcolonies.savanna.block.CubeWoodBlock ? DustDrifts.Stops.WOOD
                     : s.is(BlockTags.DIRT) ? DustDrifts.Stops.GROUND : DustDrifts.Stops.NOTHING;
         };
         int dust = 0, bare = 0, overEdge = 0, byTrunk = 0, byStep = 0, tucked = 0, strewn = 0, inTheOpen = 0;
@@ -816,7 +817,8 @@ public class DryGroundTests {
                 if (GroundBlocks.onFlats(level.getBlockState(p.below())) && x >= x0 + 3 && x < x0 + 36 && z >= z0 + 3 && z < z0 + 45) { // (off the step)
                     boolean near = false;
                     for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, 0, -2), p.offset(2, 0, 2))) {
-                        near |= land.at(q.getX(), q.getY(), q.getZ()) == DustDrifts.Stops.ROCK;
+                        DustDrifts.Stops stops = land.at(q.getX(), q.getY(), q.getZ());
+                        near |= stops == DustDrifts.Stops.ROCK || stops == DustDrifts.Stops.WOOD;
                     }
                     boolean tuft = over.is(SavannaBlocks.DRY_GRASS.get());
                     tucked += tuft && near ? 1 : 0;
@@ -833,9 +835,9 @@ public class DryGroundTests {
                 deepest = layers == 4 ? p : deepest;
             }
         }
-        helper.assertTrue(dust >= 60 && bare > 1500 && overEdge >= 8 && byTrunk >= 10 && byStep >= 5 && deepest != null, dust + " blocks with dust and " + bare + " open, "
+        helper.assertTrue(dust >= 45 && bare > 1500 && overEdge >= 8 && (byTrunk >= 10 || com.antcolonies.savanna.worldgen.DeadForest.dusty(level.getSeed(), x0 + 15, z0 + 29) < 1) && byStep >= 5 && deepest != null, dust + " blocks with dust and " + bare + " open, "
                 + overEdge + " of it over an edge from its rock, " + byTrunk + " behind the trunk, " + byStep + " behind the step, the deepest at " + deepest);
-        helper.assertTrue(tucked >= 15 && strewn <= 0.012 * inTheOpen, tucked + " clipped tufts by the boulders and the trunk, " + strewn + " on " + inTheOpen + " blocks in the open");
+        helper.assertTrue(tucked >= 10 && strewn <= 0.012 * inTheOpen, tucked + " clipped tufts by the boulders and the trunk, " + strewn + " on " + inTheOpen + " blocks in the open");
 
         // no ground, and in nobody's way
         BlockState pile = level.getBlockState(deepest);
@@ -867,6 +869,19 @@ public class DryGroundTests {
         helper.assertTrue(given == 4, "a full pile gives " + given + " pieces");
         level.destroyBlock(spot.below(), false);
         helper.assertTrue(level.getBlockState(spot).isAir(), "the dust hangs over dug ground: " + level.getBlockState(spot));
+        // hollow logs put down one behind the other, the way the player looks: one whole log, then the next begins
+        stack = new net.minecraft.world.item.ItemStack(com.antcolonies.savanna.registry.SavannaItems.SILVER_HOLLOW_LOG.get(), 9);
+        BlockState log = null;
+        for (int n = 0; n <= HollowLogBlock.LENGTH; n++) {
+            BlockPos at = new BlockPos(x0 + 24, y + 9, z0 + 10).relative(player.getDirection(), n);
+            stack.useOn(new net.minecraft.world.item.context.UseOnContext(level, player, net.minecraft.world.InteractionHand.MAIN_HAND, stack,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atBottomCenterOf(at), Direction.UP, at, false)));
+            BlockState now = level.getBlockState(at);
+            helper.assertTrue(now.is(com.antcolonies.savanna.registry.LeadwoodBlocks.HOLLOW_LOG.get()) && now.getValue(HollowLogBlock.SEGMENT) == n % HollowLogBlock.LENGTH
+                    && now.getValue(HollowLogBlock.FACING) == player.getDirection() && (n == 0 || n == HollowLogBlock.LENGTH || now.getValue(HollowLogBlock.LOOK) == log.getValue(HollowLogBlock.LOOK)),
+                    "block " + n + " of a log put down by hand is " + now);
+            log = now;
+        }
         helper.succeed();
     }
 
@@ -874,7 +889,7 @@ public class DryGroundTests {
      * What one chunk of the deadwood flats is given of old bones and old wood (their plan, "Fuller flats"), over many dice on the
      * same land, half of it with a boulder in it: something more often by the boulder than in the open, there within 2 blocks of it
      * and oftener a whole buffalo; its bones always one skeleton at one height, on the flats' bare ground, in the chunk;
-     * a stump never right by the boulder; nothing where the land is not deep enough in.
+     * a stump never right by the boulder; a hollow log whole, its five blocks in a row; nothing where the land is not deep enough in.
      */
     @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
     public static void bonesLieByTheLastShade(GameTestHelper helper) {
@@ -894,7 +909,7 @@ public class DryGroundTests {
         BlockPos.betweenClosed(x0 - 1, y - 1, z0 - 1, x0 + 32, y + 4, z0 + 16).forEach(p -> before.put(p.immutable(), level.getBlockState(p)));
         int[][] finds = new int[2][BonesFeature.Find.values().length];
         int[] some = new int[2];
-        int stumps = 0, curls = 0, rolls = 1500;
+        int stumps = 0, curls = 0, logs = 0, rolls = 1500;
         for (int dice = 0; dice < rolls; dice++) {
             for (int open = 0; open < 2; open++) {
                 int cx = x0 + 16 * open;
@@ -919,15 +934,18 @@ public class DryGroundTests {
                 }
                 bones.keySet().forEach(p -> level.setBlock(p, before.get(p), 2));
                 if (OldWoodFeature.lay(level, random, cx, z0, deep) > 0) {
-                    for (var wood : changed(level, before).entrySet()) {
-                        boolean stump = wood.getValue().is(com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_STUMP.get());
+                    java.util.Map<BlockPos, BlockState> old = changed(level, before);
+                    logs += wholeLog(helper, old, cx, z0, y + 1);
+                    for (var wood : old.entrySet()) {
+                        boolean stump = wood.getValue().is(com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_STUMP.get()), log = wood.getValue().is(com.antcolonies.savanna.registry.LeadwoodBlocks.HOLLOW_LOG.get());
                         stumps += stump ? 1 : 0;
-                        curls += stump ? 0 : 1;
+                        curls += stump || log ? 0 : 1;
                         BlockPos p = wood.getKey();
-                        helper.assertTrue(GroundBlocks.onFlats(before.get(p.below())) && (stump || wood.getValue().is(com.antcolonies.savanna.registry.LeadwoodBlocks.BARK_CURLS.get())),
+                        helper.assertTrue(GroundBlocks.onFlats(before.get(p.below())) && (stump || log || wood.getValue().is(com.antcolonies.savanna.registry.LeadwoodBlocks.BARK_CURLS.get())),
                                 "old wood " + wood.getValue() + " on " + before.get(p.below()));
-                        helper.assertTrue(!stump || BlockPos.betweenClosedStream(p.offset(-3, 0, -3), p.offset(3, 0, 3)).noneMatch(q -> before.getOrDefault(q, Blocks.AIR.defaultBlockState()).getBlock() instanceof BoulderBlock),
-                                "a stump right by the boulder at " + p.subtract(rock).toShortString());
+                        int off = stump ? 3 : 1;
+                        helper.assertTrue(!stump && !log || BlockPos.betweenClosedStream(p.offset(-off, 0, -off), p.offset(off, 0, off)).noneMatch(q -> before.getOrDefault(q, Blocks.AIR.defaultBlockState()).getBlock() instanceof BoulderBlock),
+                                wood.getValue() + " right by the boulder at " + p.subtract(rock).toShortString());
                         level.setBlock(p, before.get(p), 2);
                     }
                 }
@@ -935,12 +953,34 @@ public class DryGroundTests {
             }
         }
         String report = some[0] + " finds by a boulder " + java.util.Arrays.toString(finds[0]) + ", " + some[1] + " in the open " + java.util.Arrays.toString(finds[1]) + " (whole, buried, skull, loose); "
-                + stumps + " stumps, " + curls + " bark curls, of " + rolls + " chunks each";
+                + stumps + " stumps, " + curls + " bark curls, " + logs + " hollow logs, of " + rolls + " chunks each";
         SavannaMod.LOGGER.info("[dry ground] {}", report);
         helper.assertTrue(some[0] > rolls * 0.055 && some[0] < rolls * 0.11 && some[1] > rolls * 0.035 && some[1] < rolls * 0.08, "too many bones or too few: " + report);
         helper.assertTrue(finds[0][0] > 0.08 * some[0] && finds[0][0] + finds[0][1] + finds[0][2] > 0.45 * some[0] && finds[1][3] > 0.4 * some[1], "not the kinds asked for: " + report);
-        helper.assertTrue(stumps > 0.07 * rolls && curls > 0.2 * rolls, "too little old wood: " + report);
+        helper.assertTrue(stumps > 0.07 * rolls && curls > 0.2 * rolls && logs > 0.4 * rolls && logs < 0.55 * rolls, "too little old wood: " + report);
         helper.succeed();
+    }
+
+    /** How many hollow logs are among the old wood (one at most): five blocks in a row on one height, in order the way they face, in the chunk. */
+    private static int wholeLog(GameTestHelper helper, java.util.Map<BlockPos, BlockState> old, int x0, int z0, int y) {
+        java.util.Map<Integer, BlockPos> parts = new java.util.TreeMap<>();
+        BlockState first = null;
+        for (var e : old.entrySet()) {
+            if (e.getValue().is(com.antcolonies.savanna.registry.LeadwoodBlocks.HOLLOW_LOG.get())) {
+                helper.assertTrue(parts.put(e.getValue().getValue(HollowLogBlock.SEGMENT), e.getKey()) == null, "two of one part of a log: " + old);
+                first = e.getValue().getValue(HollowLogBlock.SEGMENT) == 0 ? e.getValue() : first;
+            }
+        }
+        if (parts.isEmpty()) {
+            return 0;
+        }
+        helper.assertTrue(parts.size() == HollowLogBlock.LENGTH && first != null, "a log of " + parts.size() + " blocks");
+        for (var e : parts.entrySet()) {
+            BlockPos at = parts.get(0).relative(first.getValue(HollowLogBlock.FACING), e.getKey());
+            helper.assertTrue(e.getValue().equals(at) && at.getY() == y && old.get(at).equals(first.setValue(HollowLogBlock.SEGMENT, e.getKey())) && at.getX() >> 4 == x0 >> 4 && at.getZ() >> 4 == z0 >> 4,
+                    "a log lies in pieces: " + parts);
+        }
+        return 1;
     }
 
     private static java.util.Map<BlockPos, BlockState> changed(ServerLevel level, java.util.Map<BlockPos, BlockState> before) {
@@ -1014,7 +1054,7 @@ public class DryGroundTests {
                 piles += pile > 0 ? 1 : 0;
             }
         }
-        helper.assertTrue(rocks >= 60 && wood == 7 && dusty > 1200 && piles >= 60, rocks + " columns of rock, " + wood + " of the trunk, " + dusty + " bare, " + piles + " with a pile");
+        helper.assertTrue(rocks >= 60 && wood == 7 && dusty > 1200 && piles >= 45, rocks + " columns of rock, " + wood + " of the trunk, " + dusty + " bare, " + piles + " with a pile");
         helper.assertTrue((ground.at(open.getX(), open.getZ()).light >> 20) == 15, "the light over open ground is " + ground.at(open.getX(), open.getZ()).light);
         for (int k = 0; k < 4; k++) {
             level.setBlock(open.offset(2, k, 0), Blocks.AIR.defaultBlockState(), 2);

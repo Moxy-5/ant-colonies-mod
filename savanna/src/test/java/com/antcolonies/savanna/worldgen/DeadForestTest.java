@@ -98,6 +98,26 @@ class DeadForestTest {
         assertTrue(forms.get(Form.SENTINEL) / all > 0.35 && forms.get(Form.STAG) / all > 0.14 && forms.get(Form.TRUNK) / all > 0.09, "the others: " + forms);
     }
 
+    /** Of the places round the dead wood about a quarter gather dust, a quarter grass, half of them nothing, never both; each a few blocks wide. */
+    @Test
+    void dustOrGrassOrNothingAtATrunksFoot() {
+        double dust = 0, grass = 0, changes = 0;
+        int side = 600;
+        for (int x = 0; x < side; x++) {
+            for (int z = 0; z < side; z++) {
+                boolean green = DeadForest.grassy(424242, x, z);
+                double dusty = DeadForest.dusty(424242, x, z);
+                assertTrue(!green || dusty == 0, "dust in the grass");
+                dust += dusty;
+                grass += green ? 1 : 0;
+                changes += green != DeadForest.grassy(424242, x + 1, z) ? 1 : 0;
+            }
+        }
+        double all = side * side;
+        assertTrue(dust / all > 0.18 && dust / all < 0.32 && grass / all > 0.18 && grass / all < 0.32, "dust " + dust / all + ", grass " + grass / all);
+        assertTrue(changes / all < 0.12, "the places are too small: an edge every " + all / changes + " blocks");
+    }
+
     /** By the flats' edge the forest begins tree by tree, the snapped and lying ones first, and is whole where the gold grass ends. */
     @Test
     void theForestBeginsTreeByTree() {

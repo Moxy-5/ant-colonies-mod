@@ -278,6 +278,40 @@ def stones():
     print("stones: the boulders, the stone blocks' data, their place in new land")
 
 
+# The boughs broken off the dead trees: lengths of wood lying along x (from, to, in pixels; at most 16 long), each turned so many
+# degrees round an upright line (its x and z). They taper from the broken end to the twigs, a fork always leaving at its bough's turning point.
+BOUGHS = {
+    0: (((-5, 0, 6.2), (8, 3.6, 9.8), 22.5, (8, 8)), ((8, 0, 6.6), (19, 2.8, 9.4), 22.5, (8, 8)), ((7, 0, 6.8), (17, 2.3, 9.1), -22.5, (8, 8)),
+        ((15, 0, 7.1), (22, 1.7, 8.8), -22.5, (8, 8))),
+    1: (((0, 0, 5.4), (12, 4.6, 10.2), -22.5, (6, 8)), ((12, 0.2, 6.3), (17, 3.4, 9.6), -22.5, (6, 8)), ((6, 2.8, 6.7), (8.6, 8, 9.2), -22.5, (6, 8))),
+    2: (((-7, 0, 6.6), (6, 2.9, 9.4), 0, (6, 8)), ((5, 0, 6.8), (16, 2.4, 9.2), -22.5, (6, 8)), ((6, 0, 7), (13, 1.9, 8.9), 45, (6, 8)),
+        ((16, 0, 7.2), (22, 1.7, 8.8), -22.5, (6, 8))),
+    3: (((-2, 0, 3), (11, 2.6, 5.6), 22.5, (5, 4.3)), ((5, 0, 10.6), (17, 2.1, 12.7), -22.5, (11, 11.6)), ((10, 0, 10.9), (16, 1.6, 12.5), 22.5, (11, 11.6))),
+}
+
+
+def bough(lengths):
+    """A lying bough's boxes in the trees' bark, the grain along each."""
+    out = []
+    for n, (low, high, turn, (ox, oz)) in enumerate(lengths):
+        (x0, y0, z0), (x1, y1, z1) = low, high
+        long, wide, tall = x1 - x0, z1 - z0, y1 - y0
+        at = 3.5 * n % (16 - max(wide, tall)) # (another strip of the bark each)
+        # the bark's lines run down its picture: turned a quarter, they run along the wood; a stump standing up keeps them
+        side = {"uv": [at, 0, at + tall, long], "texture": "#bark", "rotation": 90}
+        faces = {"up": {"uv": [at, 0, at + wide, long], "texture": "#bark", "rotation": 90}, "north": side, "south": side}
+        if tall > long:
+            faces = {"north": {"uv": [at, 0, at + long, tall], "texture": "#bark"}, "south": {"uv": [at, 0, at + long, tall], "texture": "#bark"},
+                     "up": {"uv": [0, 0, long, wide], "texture": "#end"}}
+        end = {"uv": [0, 0, wide, tall], "texture": "#bark" if tall > long else "#end"}
+        faces.update({"west": end, "east": end})
+        box = {"from": list(low), "to": list(high), "faces": faces}
+        if turn:
+            box["rotation"] = {"origin": [ox, 0, oz], "axis": "y", "angle": turn}
+        out.append(box)
+    return out
+
+
 def leadwood():
     """The bark lies twice as fine on a tree's cubes as on the building block (settled by picture against Neon's page,
     2026-12-13): the same 16 pixel tile four times on a sheet that covers one block."""
@@ -294,10 +328,24 @@ def leadwood():
     write(ASSETS / "models/block/leadwood_limb.json", {"loader": NS + ":acacia_limb", "textures": {
         "particle": block + "leadwood_dead_bark", "tile_0": block + "leadwood_dead_bark_fine", "top_0": block + "leadwood_dead_bark_top_fine"}})
     write(ASSETS / "blockstates/leadwood_limb.json", {"variants": {"": {"model": block + "leadwood_limb"}}})
-    for name in ("leadwood_dead_wood", "leadwood_dead_stump", "leadwood_bark_curls"):
+    for n, lengths in BOUGHS.items():
+        write(ASSETS / "models/block" / ("leadwood_broken_bough_%d.json" % n), {"parent": "minecraft:block/block", "textures": {
+            "particle": block + "leadwood_dead_bark", "bark": block + "leadwood_dead_bark_fine", "end": block + "leadwood_dead_bark_top_fine"}, "elements": bough(lengths)})
+    write(ASSETS / "blockstates/leadwood_broken_bough.json", {"variants": {"": [
+        {"model": block + "leadwood_broken_bough_%d" % n, **({"y": turn} if turn else {})} for n in BOUGHS for turn in (0, 90, 180, 270)]}})
+    write(ASSETS / "models/item/leadwood_broken_bough.json", {"parent": block + "leadwood_broken_bough_0"})
+    for name in ("leadwood_dead_wood", "leadwood_dead_stump", "leadwood_bark_curls", "silver_hollow_log"):
         write(DATA / "loot_table/blocks" / (name + ".json"), drops(NS + ":" + name))
+    # a bough breaks up into sticks, and stays whole for a silk touch
+    sticks = {"type": "minecraft:item", "name": "minecraft:stick", "functions": [
+        {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}, {"function": "minecraft:explosion_decay"}]}
+    whole = {"type": "minecraft:item", "name": NS + ":leadwood_broken_bough", "conditions": [{"condition": "minecraft:match_tool", "predicate": {
+        "predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}]}
+    write(DATA / "loot_table/blocks/leadwood_broken_bough.json", {"type": "minecraft:block", "pools": [
+        {"rolls": 1, "entries": [{"type": "minecraft:alternatives", "children": [whole, sticks]}]}]})
     write(DATA.parent / "neoforge/data_maps/item/furnace_fuels.json", {
-        "values": {NS + ":leadwood_dead_wood": {"burn_time": 1200}, NS + ":leadwood_dead_stump": {"burn_time": 1200}}})
+        "values": {NS + ":leadwood_dead_wood": {"burn_time": 1200}, NS + ":leadwood_dead_stump": {"burn_time": 1200},
+                   NS + ":silver_hollow_log": {"burn_time": 300}, NS + ":leadwood_broken_bough": {"burn_time": 300}}})
     print("leadwood: the dead trees' cubes, loot and burning time")
 
 

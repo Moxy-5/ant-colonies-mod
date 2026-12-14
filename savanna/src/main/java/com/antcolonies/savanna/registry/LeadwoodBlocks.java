@@ -3,6 +3,7 @@ package com.antcolonies.savanna.registry;
 import static com.antcolonies.savanna.registry.SavannaBlocks.BLOCKS;
 
 import com.antcolonies.savanna.block.LeadwoodLimbBlock;
+import com.antcolonies.savanna.block.HollowLogBlock;
 import com.antcolonies.savanna.block.LitterBlock;
 
 import net.minecraft.world.level.block.Block;
@@ -31,6 +32,15 @@ public final class LeadwoodBlocks {
     public static final DeferredBlock<LitterBlock> BARK_CURLS = BLOCKS.registerBlock("leadwood_bark_curls",
             p -> new LitterBlock(p, Block.box(1, 0, 2, 15, 2, 14)), BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.1F)
                     .sound(SoundType.WOOD).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY));
+
+    /** A short bough broken off a dead tree, lying in quarter cubes of the tree's own bark; everything walks over it. */
+    public static final DeferredBlock<LitterBlock> BROKEN_BOUGH = BLOCKS.registerBlock("leadwood_broken_bough",
+            p -> new LitterBlock(p, Block.box(1, 0, 1, 15, 4, 15)), BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.4F)
+                    .sound(SoundType.WOOD).noCollission().noOcclusion().pushReaction(PushReaction.DESTROY));
+    /** Neon's slender hollow silver log, five blocks long. Rotten through: a falling tree crushes it. */
+    public static final DeferredBlock<HollowLogBlock> HOLLOW_LOG = BLOCKS.registerBlock("silver_hollow_log", HollowLogBlock::new,
+            wood(1.2F).noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)
+                    .pushReaction(PushReaction.DESTROY));
 
     private LeadwoodBlocks() {
     }

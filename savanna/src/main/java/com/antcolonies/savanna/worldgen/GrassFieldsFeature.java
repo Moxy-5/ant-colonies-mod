@@ -94,7 +94,7 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
                     continue;
                 }
                 GrassFields.Plant plant = thorns ? GrassFields.thornveld(seed, x, z, dryness.at(dx, dz), red, turf) : turf ? GrassFields.plant(seed, x, z, dryness.at(dx, dz), into)
-                        : cover != null && GrassFields.tucked(seed, x, z, cover.off(x, z, round), cover.offStep(x, z, round)) ? GrassFields.Plant.CLIPPED
+                        : cover != null && GrassFields.tucked(seed, x, z, cover.offShelter(seed, x, z, round), cover.offStep(x, z, round)) ? GrassFields.Plant.CLIPPED
                         : GrassFields.stubble(seed, x, z, into);
                 if (plant == GrassFields.Plant.NONE) {
                     continue;
@@ -145,7 +145,7 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
         int round = GrassFields.SHELTER, set = 0;
         for (int x = x0 - round; x < x0 + 16 + round; x++) {
             for (int z = z0 - round; z < z0 + 16 + round; z++) {
-                if (x >> 4 == x0 >> 4 && z >> 4 == z0 >> 4 || !GrassFields.tucked(seed, x, z, cover.off(x, z, round), cover.offStep(x, z, round))) {
+                if (x >> 4 == x0 >> 4 && z >> 4 == z0 >> 4 || !GrassFields.tucked(seed, x, z, cover.offShelter(seed, x, z, round), cover.offStep(x, z, round))) {
                     continue;
                 }
                 int y = DryGroundFeature.grassTop(level, at, x, z);

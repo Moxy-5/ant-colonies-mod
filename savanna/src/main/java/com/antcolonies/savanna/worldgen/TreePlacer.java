@@ -318,13 +318,14 @@ public final class TreePlacer {
         return !state.getFluidState().isEmpty() || !isOpen(state) && !isTreeOwn(state);
     }
 
-    /** A giant tree's own block (or any tree's leaves and logs): not ground for a fallen log to rest on. */
+    /** A giant tree's own block (or any tree's leaves and logs, bark, old bones and a rotten log, which it crushes): not ground for a fallen log to rest on. */
     private static boolean isTreeOwn(BlockState state) {
         return state.is(TreeBlocks.TREE_WOOD) || state.is(TreeBlocks.TREE_LEAVES) || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)
                 || com.antcolonies.savanna.block.hole.TreeHoleBlock.is(state) || state.getBlock() instanceof FallenBranchBlock || state.getBlock() instanceof MudCrustBlock
                 || state.getBlock() instanceof TreeBranchBlock || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock
                 || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaRootBlock
-                || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaHangingBlock;
+                || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaHangingBlock
+                || state.getBlock() instanceof com.antcolonies.savanna.block.LitterBlock || state.getBlock() instanceof com.antcolonies.savanna.block.HollowLogBlock;
     }
 
     /** The server has stopped: no worked-out shape is kept for the next world opened (review R7-7). */
@@ -1321,7 +1322,8 @@ public final class TreePlacer {
             // at its own foot never leaves a hole in its trunk; the acacias remake, step 5).
             boolean litter = to.ys()[i] >= 0 && (there.getBlock() instanceof FallenBranchBlock
                     || there.getBlock() instanceof com.antcolonies.savanna.block.EagleStickBlock
-                    || there.getBlock() instanceof com.antcolonies.savanna.block.LitterBlock);
+                    || there.getBlock() instanceof com.antcolonies.savanna.block.LitterBlock
+                    || there.getBlock() instanceof com.antcolonies.savanna.block.HollowLogBlock);
             if (state.equals(was)) {
                 // A new acacia's limb block whose cubes grew (its block the same): only its cubes change; a trunk block
                 // only what it is laid with.

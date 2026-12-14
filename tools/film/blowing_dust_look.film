@@ -1,5 +1,5 @@
 # The blowing dust of the drylands' wind (docs/plans/drylands-wind.md, part 2) in the real game, and what it costs. Waits for the user's word to film.
-# The same land and the same cameras as dust_drifts_look.film (all clear there, drawn offline with tools/land_shot.py): the flats by new land's
+# The same land and the same cameras as dust_drifts_look.film had until 2026-12-14 (all clear there, drawn offline with tools/land_shot.py; its trunk has since moved to where dust lies behind it): the flats by new land's
 # own rules, a dome boulder at x 3004..3008 z 11..15, a fallen trunk at x 3002..3011 z 30..34. Each camera shoots 8 times over 16 seconds, as the wind
 # goes from a lull to a gust and back in about 14.
 # What to check in the game and nowhere else (client/dust/DustClouds draws it): the dust is there at all, behind a rock it is hidden by it, no square holes or hard edges where

@@ -5,6 +5,12 @@
     },
     "antcolonies:leadwood_dead_stump": {
       "burn_time": 1200
+    },
+    "antcolonies:silver_hollow_log": {
+      "burn_time": 300
+    },
+    "antcolonies:leadwood_broken_bough": {
+      "burn_time": 300
     }
   }
 }

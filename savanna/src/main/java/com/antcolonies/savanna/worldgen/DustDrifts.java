@@ -6,7 +6,7 @@ import net.minecraft.core.Direction;
  * Where the deadwood flats' blown dust has settled ({@code docs/plans/drylands-wind.md}, part 1): on the side of a rock, a dead trunk
  * or a step of the ground that the wind does not reach ({@link DrylandsWind#LEE}), deepest against it and thinning out over
  * {@link #REACH} blocks, narrower than what it lies behind. One rule a column, from what stands upwind of it alone, so it comes
- * out the same whichever chunk is made first. The depths are my picks.
+ * out the same whichever chunk is made first. The depths are my picks. Dead wood has it only here and there ({@link DeadForest#dusty}).
  */
 public final class DustDrifts {
     /** A pile reaches so many blocks behind what stopped the wind. */
@@ -24,7 +24,7 @@ public final class DustDrifts {
 
     /** What stops the wind in a block. */
     public enum Stops {
-        NOTHING, ROCK, GROUND
+        NOTHING, ROCK, GROUND, WOOD
     }
 
     /** Asks the land what stops the wind in a block. */
@@ -47,7 +47,8 @@ public final class DustDrifts {
                 int bx = x + d * ux + s * side.getStepX(), bz = z + d * uz + s * side.getStepZ();
                 Stops stops = land.at(bx, y, bz);
                 if (stops != Stops.NOTHING) {
-                    deep += (s == 0 ? 1 - 2 * ASLANT[d - 1] : ASLANT[d - 1]) * (stops == Stops.GROUND ? STEP[d - 1] * stretch(seed, x, z) : (land.at(bx, y + 1, bz) == Stops.ROCK ? TALL : LOW)[d - 1]);
+                    deep += (s == 0 ? 1 - 2 * ASLANT[d - 1] : ASLANT[d - 1]) * (stops == Stops.GROUND ? STEP[d - 1] * stretch(seed, x, z)
+                            : (land.at(bx, y + 1, bz) == stops ? TALL : LOW)[d - 1] * (stops == Stops.WOOD ? DeadForest.dusty(seed, x, z) : 1));
                 }
             }
             most = Math.max(most, deep);

@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.AcaciaLimbBlockEntity;
+import com.antcolonies.savanna.block.HollowLogBlock;
 import com.antcolonies.savanna.block.LeadwoodLimbBlock;
 import com.antcolonies.savanna.registry.LeadwoodBlocks;
 import com.antcolonies.savanna.tree.Forest;
@@ -114,7 +115,7 @@ public class DeadTreeTests {
         helper.assertTrue(forest.at(t.foot) == t && t.stage == TreeStage.SHED && !t.fell && wrong(level, shape, t.foot, java.util.Set.of()) == 0, "2,000 days changed the leadwood");
         var eaten = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "termite_wood"));
-        for (Block b : List.of(LeadwoodBlocks.LIMB.get(), LeadwoodBlocks.DEAD_WOOD.get(), LeadwoodBlocks.DEAD_STUMP.get(), LeadwoodBlocks.BARK_CURLS.get())) {
+        for (Block b : List.of(LeadwoodBlocks.LIMB.get(), LeadwoodBlocks.DEAD_WOOD.get(), LeadwoodBlocks.DEAD_STUMP.get(), LeadwoodBlocks.BARK_CURLS.get(), LeadwoodBlocks.BROKEN_BOUGH.get(), LeadwoodBlocks.HOLLOW_LOG.get())) {
             helper.assertTrue(!b.defaultBlockState().is(eaten) && !b.defaultBlockState().is(net.minecraft.tags.BlockTags.LOGS), b + " is termite wood");
             helper.assertTrue(!b.defaultBlockState().isFlammable(level, t.foot, net.minecraft.core.Direction.UP), b + " burns");
         }
@@ -124,7 +125,7 @@ public class DeadTreeTests {
 
     /**
      * A chop high in a sentinel brings down only what hung on it, the tree standing on; its foot cut away, it creaks, is
-     * drawn swinging over, and lies whole beside its stump, as its shape says, where it stays till it is taken: then its
+     * drawn swinging over, and lies whole beside its stump, as its shape says, the rotten logs in its way crushed, where it stays till it is taken: then its
      * record ends.
      */
     @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
@@ -166,6 +167,14 @@ public class DeadTreeTests {
                 }
             }
         });
+        for (int[] off : new int[][] {{4, -2, 0, 1}, {-4, -2, 0, 1}, {-2, 4, 1, 0}, {-2, -4, 1, 0}}) { // a rotten log on every side: whichever way it falls, it lies on the ground and not on the log
+            for (int i = 0; i < HollowLogBlock.LENGTH; i++) {
+                BlockPos p = foot.offset(off[0] + i * off[2], 0, off[1] + i * off[3]);
+                if (level.getBlockState(p).canBeReplaced() || level.getBlockState(p).is(LeadwoodBlocks.BARK_CURLS.get())) {
+                    level.setBlock(p, LeadwoodBlocks.HOLLOW_LOG.get().defaultBlockState(), 2);
+                }
+            }
+        }
         int[] drawn = new int[1]; // (the most displays drawn at once: when it falls depends on how busy the server is, BUGS 661)
         helper.onEachTick(() -> {
             if (helper.getTick() % 5 == 0 && forest.falling(t)) {
@@ -178,6 +187,13 @@ public class DeadTreeTests {
             SavannaMod.LOGGER.info("[trees] a leadwood falling: {} displays", drawn[0]);
             helper.assertTrue(drawn[0] > 20 && drawn[0] <= 2500, drawn[0] + " displays draw its fall");
             TreePlacer.Placed log = TreePlacer.rest(LeadwoodPlacer.placed(t.seed, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
+            int lowest = 99;
+            for (int i = 0; i < log.size(); i++) {
+                if (Math.max(Math.abs(log.xs()[i]), Math.abs(log.zs()[i])) == 4) {
+                    lowest = Math.min(lowest, log.ys()[i]);
+                }
+            }
+            helper.assertTrue(lowest == 0, "it lies " + lowest + " blocks over the ground where a hollow log was");
             int wrong = wrong(level, log, foot, cut), there = wood(level, foot); // (what was chopped out of the stump stays out)
             helper.assertTrue(wrong == 0 && there <= log.size() && there >= log.size() - cut.size(),
                     "it lies with " + wrong + " blocks wrong, " + there + " blocks of wood there, its shape " + log.size());

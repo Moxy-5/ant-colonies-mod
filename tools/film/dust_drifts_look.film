@@ -1,7 +1,9 @@
 # The still dust of the drylands' wind (docs/plans/drylands-wind.md, part 1) in the real game: dust piled on the sheltered
 # (west) side of boulders and of a fallen dead leadwood on the deadwood flats. Waits for the user's word to film.
 # The flats are laid by new land's own rules (/antcolonies land flats 8, with their boulders), then a dome boulder at x 3004..3008
-# z 11..15 (its dust at x 3001..3003) and a fallen trunk, number 7, at x 3002..3011 z 30..34 (its dust to x 2999), the ground at y -60.
+# z 11..15 (its dust at x 3001..3003) and a fallen trunk, number 7, at x 2986..2995 z 42..46 (its dust to x 2983), the ground at y -60.
+# (Dead wood keeps dust only here and there since 2026-12-14, worldgen/DeadForest#dusty: on this world's seed, 0, it does at the trunk's new place, worked
+# out offline; whether a boulder of the flats' own stands there was not: look at the first pictures of the trunk.)
 # A boulder of the flats' own stands at x 2998..3003 z 9..14, another at x 3024 z 26..32.
 # The cameras, all clear (each drawn offline first with tools/land_shot.py from the same ground): from the west at 3 up, both
 # rocks' dust; close by the dome's; the trunk's; over it all from 20 up; from the east, the windward side with no dust.
@@ -21,7 +23,7 @@ wait 200
 cmd execute positioned 3008 -60 8 run antcolonies land flats 8 open
 wait 300
 cmd execute positioned 3008 -60 8 rotated 0 0 run antcolonies land boulder dome
-cmd execute positioned 3008 -60 24 rotated 0 0 run antcolonies land leadwood trunk 7
+cmd execute positioned 2992 -60 36 rotated 0 0 run antcolonies land leadwood trunk 7
 wait 100
 camera 2994 -56.8 21 -132 12
 wait 200
@@ -29,7 +31,7 @@ shot from_the_west
 camera 3000.5 -58.2 18 -132 12
 wait 100
 shot close
-camera 2998 -57.2 38 -131 15
+camera 2982 -57.2 50 -131 15
 wait 100
 shot trunk
 camera 3008 -40 0 0 45

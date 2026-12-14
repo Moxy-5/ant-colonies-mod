@@ -53,6 +53,9 @@ public class DeadForestFeature extends Feature<NoneFeatureConfiguration> {
     public static final int FARTHEST = 12;
     /** Curls of shed bark round a tree's foot, at most, and how far off; one tree in so many has an old stump by it, so far off (my picks). */
     private static final int CURLS = 2, STUMP_ONE_IN = 8;
+    /** The most broken boughs under a tree, and how far out they lie. */
+    private static final int BOUGHS = 2;
+    private static final double BOUGH_FROM = 2, BOUGH_TO = 4.5;
     /** How much of a lying trunk the ground must hold: the rest of it may hang over ground one block lower. */
     private static final double HELD = 0.6;
 
@@ -248,7 +251,7 @@ public class DeadForestFeature extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    /** The bark shed round a tree's foot, at times the stump of one long gone; none round a slim pole. */
+    /** The bark shed round a tree's foot, boughs broken off it, at times the stump of one long gone; none round a slim pole. */
     private static void strew(WorldGenLevel level, long tree, BlockPos foot) {
         if (LeadwoodShape.form(tree) == Form.POLE) {
             return;
@@ -259,6 +262,9 @@ public class DeadForestFeature extends Feature<NoneFeatureConfiguration> {
         }
         if (random.nextInt(STUMP_ONE_IN) == 0) {
             drop(level, random, foot, 4, 8, LeadwoodBlocks.DEAD_STUMP.get().defaultBlockState());
+        }
+        for (int i = random.nextInt(BOUGHS + 1); i > 0; i--) {
+            drop(level, random, foot, BOUGH_FROM, BOUGH_TO, LeadwoodBlocks.BROKEN_BOUGH.get().defaultBlockState());
         }
     }
 

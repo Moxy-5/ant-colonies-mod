@@ -21,7 +21,7 @@ package com.antcolonies.savanna.worldgen;
  * </ul>
  * On the deadwood flats ({@link DryGround#fade}) the fields thin out over the same 40 blocks as the turf breaks up, tall
  * grass first, the last tufts clipped short. Out on the bare pan grass holds on only where something shelters it
- * ({@link #tucked}): round a boulder, a dead trunk or a stump, under a step of the ground; in the open hardly one
+ * ({@link #tucked}): round a boulder, round some of the dead trees ({@link DeadForest#grassy}), under a step of the ground; in the open hardly one
  * tuft in four hundred blocks (the user, 2026-12-13: "instead of random yellow confetti").
  * All the numbers are my picks, from the layout the user said yes to (2026-12-13); {@code GrassFieldsTest} counts it and
  * draws it as a map ({@code references/drylands/fields_map.png}) to look at after any change.

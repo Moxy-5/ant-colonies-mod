@@ -1,0 +1,66 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_0"
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_0",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_0",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_1"
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_1",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_2"
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_2",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_3"
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_3",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_3",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/leadwood_broken_bough_3",
+        "y": 270
+      }
+    ]
+  }
+}

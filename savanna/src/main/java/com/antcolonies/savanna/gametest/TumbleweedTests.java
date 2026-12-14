@@ -297,6 +297,73 @@ public class TumbleweedTests {
         helper.succeed();
     }
 
+    /**
+     * The dead forest as new land plants it lets the wind through: trunks hold tumbleweeds for a while (about a third of the time; they roll at two thirds of
+     * their pace over open ground), none for good; and a dust devil finds a place to rise nearly every time.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1100, skyAccess = true)
+    public static void theWindGetsThroughTheDeadForest(GameTestHelper helper) {
+        TestClock.still(helper, 12);
+        ServerLevel level = helper.getLevel();
+        pan(helper, 0, 0, 63, 63);
+        BlockPos a = helper.absolutePos(new BlockPos(0, FEET, 0)), b = helper.absolutePos(new BlockPos(63, FEET, 63));
+        int x0 = Math.min(a.getX(), b.getX()), z0 = Math.min(a.getZ(), b.getZ()), trees = 0;
+        for (int cx = x0 >> 4; cx <= x0 + 63 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z0 + 63 >> 4; cz++) {
+                trees += DeadForestFeature.byCommand(level, cx, cz, (x, z) -> x < x0 + 2 || z < z0 + 2 || x > x0 + 61 || z > z0 + 61 ? 0 : 64);
+            }
+        }
+        int planted = trees;
+        List<TumbleweedEntity> weeds = new ArrayList<>();
+        for (int i = 0; i < 20; i++) { // (along the east side: the wind comes from there)
+            TumbleweedEntity weed = SavannaEntities.TUMBLEWEED.get().create(level);
+            weed.moveTo(x0 + 50.5 + i % 3 * 4, a.getY() + 0.05, z0 + 2.5 + i * 3, 0, 0);
+            if (level.noCollision(weed) && level.addFreshEntity(weed)) {
+                weeds.add(weed);
+            }
+        }
+        Vec3[] from = weeds.stream().map(TumbleweedEntity::position).toArray(Vec3[]::new);
+        double[] far = new double[weeds.size()];
+        int[] ticks = new int[2]; // all, held
+        helper.onEachTick(() -> {
+            for (int i = 0; i < far.length; i++) {
+                TumbleweedEntity weed = weeds.get(i);
+                if (weed.isRemoved()) {
+                    continue;
+                }
+                far[i] = from[i].x - weed.getX();
+                ticks[0]++;
+                ticks[1] += weed.state() == TumbleweedEntity.HELD ? 1 : 0;
+                if (weed.getX() < x0 + 1 || weed.getZ() < z0 + 1 || weed.getZ() > z0 + 62) {
+                    far[i] = Math.max(far[i], 20);
+                    weed.discard();
+                }
+            }
+        });
+        helper.runAfterDelay(900, () -> {
+            double all = java.util.Arrays.stream(far).sum(), least = java.util.Arrays.stream(far).min().orElse(0), held = ticks[1] / (double) ticks[0], pace = 20 * all / ticks[0];
+            String report = planted + " trees, " + far.length + " tumbleweeds: held " + held + " of the time, " + pace + " blocks a second, the slowest came " + least + " blocks";
+            SavannaMod.LOGGER.info("[tumbleweeds] {}", report);
+            weeds.forEach(TumbleweedEntity::discard);
+            helper.assertTrue(planted >= 16 && far.length >= 14, report);
+            helper.assertTrue(held < 0.65 && pace > 0.5 && least > 6, "the dead forest holds the tumbleweeds: " + report);
+            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            player.moveTo(x0 + 12, a.getY(), z0 + 32, 0, 0);
+            int rose = 0;
+            for (int n = 0; n < 100; n++) {
+                var devil = DrylandsWeather.sendDevil(level, player, new ArrayList<>());
+                if (devil != null) {
+                    rose++;
+                    devil.discard();
+                }
+            }
+            level.getServer().getPlayerList().remove(player);
+            com.antcolonies.savanna.tree.Forest.get(level).forgetInside(helper.getBounds());
+            helper.assertTrue(rose > 80, "a dust devil found a place among the trees " + rose + " times in 100");
+            helper.succeed();
+        });
+    }
+
     /** A minute of it, all in one tick, on this test's own ground. */
     private static void stock(ServerLevel level, ServerPlayer player, List<TumbleweedEntity> sent) {
         for (int second = 0; second < 60; second++) {

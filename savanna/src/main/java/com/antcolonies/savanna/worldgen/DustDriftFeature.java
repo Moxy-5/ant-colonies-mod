@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.worldgen;
 
 import com.antcolonies.savanna.block.CubeWoodBlock;
+import com.antcolonies.savanna.block.HollowLogBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.stone.BoulderBlock;
 import com.antcolonies.savanna.registry.GroundBlocks;
@@ -74,7 +75,8 @@ public class DustDriftFeature extends Feature<NoneFeatureConfiguration> {
         if (state.isAir()) {
             return DustDrifts.Stops.NOTHING;
         }
-        return state.getBlock() instanceof BoulderBlock || state.getBlock() instanceof CubeWoodBlock || state.is(BlockTags.LOGS) ? DustDrifts.Stops.ROCK
+        return state.getBlock() instanceof BoulderBlock ? DustDrifts.Stops.ROCK
+                : state.getBlock() instanceof CubeWoodBlock || state.getBlock() instanceof HollowLogBlock || state.is(BlockTags.LOGS) ? DustDrifts.Stops.WOOD
                 : state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD) ? DustDrifts.Stops.GROUND
                 : DustDrifts.Stops.NOTHING;
     }

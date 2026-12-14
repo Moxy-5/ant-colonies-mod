@@ -62,6 +62,21 @@ class DustDriftsTest {
                 + String.format(Locale.ROOT, "%.0f %.0f %.0f", byStep[0], byStep[1], byStep[2]));
     }
 
+    /** A lying trunk keeps its dust only where dust gathers round the dead wood ({@link DeadForest#dusty}); there it lies as behind a low rock. */
+    @Test
+    void deadWoodHasDustHereAndThere() {
+        DustDrifts.Land wood = (x, y, z) -> y < 0 ? DustDrifts.Stops.GROUND : y == 0 && x == 0 ? DustDrifts.Stops.WOOD : DustDrifts.Stops.NOTHING;
+        DustDrifts.Land rock = (x, y, z) -> wood.at(x, y, z) == DustDrifts.Stops.WOOD ? DustDrifts.Stops.ROCK : wood.at(x, y, z);
+        int dusty = 0, long_ = 4000;
+        for (int z = 0; z < long_; z++) {
+            int deep = DustDrifts.layers(SEED, -1, 0, z, wood), low = DustDrifts.layers(SEED, -1, 0, z, rock);
+            double holds = DeadForest.dusty(SEED, -1, z);
+            assertTrue(low > 0 && deep <= low && (holds < 1 || deep == low) && (holds > 0 || deep == 0), deep + " layers behind a trunk, " + low + " behind a rock, where it holds " + holds);
+            dusty += deep > 0 ? 1 : 0;
+        }
+        assertTrue(dusty > long_ / 7 && dusty < long_ * 2 / 5, "of " + long_ + " blocks of a trunk " + dusty + " have dust");
+    }
+
     /** A step of the ground has dust in stretches, only where it goes down with the wind; level ground has none. */
     @Test
     void aStepHasDustInStretches() {

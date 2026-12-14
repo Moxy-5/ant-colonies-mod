@@ -495,7 +495,8 @@ public class TermiteFoodTests {
         }
         // (the deadwood flats' plan, step 2: the dead leadwoods are no insect's food)
         for (var wood : java.util.List.of(com.antcolonies.savanna.registry.LeadwoodBlocks.LIMB, com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_WOOD,
-                com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_STUMP, com.antcolonies.savanna.registry.LeadwoodBlocks.BARK_CURLS)) {
+                com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_STUMP, com.antcolonies.savanna.registry.LeadwoodBlocks.BARK_CURLS,
+                com.antcolonies.savanna.registry.LeadwoodBlocks.BROKEN_BOUGH, com.antcolonies.savanna.registry.LeadwoodBlocks.HOLLOW_LOG)) {
             helper.assertTrue(colony.food().piecesOf(wood.get().defaultBlockState()) == 0, wood.getId() + " is termite food");
         }
         BlockPos snag = helper.absolutePos(new BlockPos(MIDDLE + 6, SURFACE, MIDDLE - 2));

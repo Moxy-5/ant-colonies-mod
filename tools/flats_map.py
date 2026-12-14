@@ -6,7 +6,7 @@ after of any change to the flats (made 2026-12-13, docs/plans/deadwood-flats.md,
     python tools/flats_map.py run-flight/world <out.png> [x0 z0 x1 z1]
 
 The map: 2 pixels a block, the grounds in their own colours, dead wood black (a lying trunk's blocks and a standing one's foot;
-boughs in the air left out), stumps dark red, bark curls brown, boulders grey, pan clay near white, water blue, skeletons and buried
+boughs in the air left out), hollow logs dark blue, stumps dark red, bark curls and broken boughs brown, boulders grey, pan clay near white, water blue, skeletons and buried
 ribs red, skulls magenta, loose bones pink, clipped tufts dark green, the other grass gold. The counts are of the flats' own chunks (half
 their ground or more the flats') and of everything in them by the square kilometre.
 """
@@ -23,7 +23,8 @@ FLATS = {"dust_earth": (180, 138, 87), "hardpan_flat": (198, 167, 121), "hardpan
 PAN = {"alkali_pan_clay": (240, 232, 208), "alkali_pan_tracks_hoof": (205, 182, 145), "alkali_pan_tracks_paw": (205, 150, 120)}
 OTHER = {"straw_turf": (185, 139, 66), "ochre_earth": (165, 113, 59), "red_earth": (159, 77, 48), "savanna_boulder": (110, 110, 112), "savanna_stone": (110, 110, 112),
          "grass_block": (120, 130, 60), "water": (60, 110, 200), "sand": (219, 207, 163)}
-OVER = {"leadwood_limb": (20, 16, 14), "leadwood_dead_stump": (120, 20, 10), "leadwood_bark_curls": (110, 70, 35), "buffalo_ribcage": (230, 0, 0),
+OVER = {"leadwood_limb": (20, 16, 14), "leadwood_dead_stump": (120, 20, 10), "leadwood_bark_curls": (110, 70, 35), "leadwood_broken_bough": (110, 70, 35), "silver_hollow_log": (70, 80, 120),
+        "buffalo_ribcage": (230, 0, 0),
         "buffalo_skull": (220, 0, 200), "savanna_bones_scatter": (255, 120, 170), "savanna_boulder": (95, 95, 98), "dust_drift": (214, 178, 128), "savanna_cobbles": (140, 138, 132)}
 
 
@@ -109,6 +110,11 @@ def main():
     trees = standing + trunks
     pans = [p for p in patches([p for p, m in inside.items() if m[0] in PAN], 1) if len(p) > 20]
     tufts = [p for p, m in inside.items() if m[2] and m[2][0] in ("dry_grass",) and m[0] in FLATS]
+    logs = sum(1 for m in inside.values() if m[2] and m[2][0] == "silver_hollow_log" and m[2][1].get("segment") == "0")
+    piles = on("dust_drift")
+    foot = lambda t, spots: any((x + dx, z + dz) in spots for x, z in t for dx in range(-3, 4) for dz in range(-3, 4))  # noqa: E731
+    dusty, green = set(piles), set(tufts)
+    round_foot = [(foot(t, dusty), foot(t, green)) for t in trees]
     cover = set(wood) | set(on("leadwood_dead_stump")) | set(on("savanna_boulder"))
     rocks = patches([p for p, m in inside.items() if m[2] and m[2][0] == "savanna_boulder"], 2)
 
@@ -138,12 +144,14 @@ def main():
     print("chunks by their dead trees: " + ", ".join("%d with %d" % (sum(1 for c in flats if each[c] == n), n) for n in range(max(each.values()) + 1)))
     print("standing: " + ", ".join("%d %ss" % (sum(1 for f in feet.values() if f[0] == k), names[k]) for k in range(5) if k != 2) + "; blocks of wood in a chunk: %.0f" % (
         sum(1 for x, y, z in land_shot.CUBES if (x >> 4, z >> 4) in flats) / len(flats)))
-    for name, n in (("dead trees, standing and lying", len(trees)), ("  standing", len(standing)), ("  lying trunks (none by a standing one counted)", len(trunks)), ("stumps", len(on("leadwood_dead_stump"))), ("bark curls", len(on("leadwood_bark_curls"))),
+    for name, n in (("dead trees, standing and lying", len(trees)), ("  standing", len(standing)), ("  lying trunks (none by a standing one counted)", len(trunks)), ("stumps", len(on("leadwood_dead_stump"))), ("bark curls", len(on("leadwood_bark_curls"))), ("broken boughs", len(on("leadwood_broken_bough"))), ("hollow logs", logs),
                     ("boulders", len(rocks)), ("dry pans", len(pans)), ("rib cages, whole skeletons", ribs.count("front")), ("  of them in pans", in_pans),
                     ("buried ribs", ribs.count("buried")), ("skulls", len(on("buffalo_skull"))), ("loose bones", len(on("savanna_bones_scatter"))),
                     ("clipped tufts", len(tufts)), ("  within 2 blocks of wood or rock", beside.get("cover", 0)), ("  at a step", beside.get("step", 0)),
-                    ("  in the open", beside.get("open", 0))):
+                    ("  in the open", beside.get("open", 0)), ("blocks with dust piled up", len(piles))):
         print("%7d  %-40s %8.0f a km2, one to %4.0f by %.0f" % (n, name, n / km2, math.sqrt(1e6 * km2 / max(1, n)), math.sqrt(1e6 * km2 / max(1, n))))
+    print("within 3 blocks of a dead tree: " + ", ".join("%s at %.0f%%" % (what, 100 * sum(1 for r in round_foot if r == k) / max(1, len(trees))) for what, k in
+          (("dust", (True, False)), ("grass", (False, True)), ("both", (True, True)), ("neither", (False, False)))))
     bones = {(x >> 4, z >> 4) for (x, z), m in inside.items() if m[2] and m[2][0] in ("buffalo_ribcage", "buffalo_skull", "savanna_bones_scatter")}
     print("bones in one chunk in %.1f" % (len(flats) / max(1, len(bones))))
     for p in sorted(pans, key=len, reverse=True):

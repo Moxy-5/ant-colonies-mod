@@ -1,6 +1,7 @@
 # The dead forest of the deadwood flats (docs/plans/deadwood-flats.md, "The dead forest") in the real game: 1 to 3 dead leadwoods in
 # every chunk, the old river's bed winding open through them from west to east, small dried pans as clearings, bones by the
-# rocks and trunks. Waits for the user's word to film. Laid by /antcolonies land flats 8 round the runner's chunk: from its
+# rocks and trunks. On its floor (step 2): grass round one trunk in four, dust behind another, the rest bare; broken boughs, and hollow
+# silver logs of five blocks, each whole, their ends open. Waits for the user's word to film. Laid by /antcolonies land flats 8 round the runner's chunk: from its
 # middle, x 3608 z 8, 136 blocks each way; the bed runs along z = 8 + 26 * sin((x - 3608) / 36), no tree within 5.5 blocks of it.
 # The cameras, worked out from the rule's own trees on this world's seed (0): three from over every tree (the tallest old giant stands
 # about 17), two at a player's eye in the bed and two among the trees, each with 5 blocks or more to the nearest bough. The

@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.client.dust;
 
 import com.antcolonies.savanna.block.CubeWoodBlock;
+import com.antcolonies.savanna.block.HollowLogBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.stone.BoulderBlock;
 import com.antcolonies.savanna.registry.GroundBlocks;
@@ -85,7 +86,7 @@ public final class LevelDustGround implements DustGround {
                 c.top = y + state.getShape(level, at).max(Direction.Axis.Y);
                 break;
             }
-            if (state.getBlock() instanceof CubeWoodBlock) {
+            if (state.getBlock() instanceof CubeWoodBlock || state.getBlock() instanceof HollowLogBlock) {
                 boughs++;
             } else if (state.blocksMotion() || !state.getFluidState().isEmpty()) {
                 ground(c, x, y, z, state, above, boughs);

@@ -95,6 +95,8 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> LEADWOOD_DEAD_WOOD = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.DEAD_WOOD);
     public static final DeferredItem<BlockItem> LEADWOOD_DEAD_STUMP = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.DEAD_STUMP);
     public static final DeferredItem<BlockItem> LEADWOOD_BARK_CURLS = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.BARK_CURLS);
+    public static final DeferredItem<BlockItem> LEADWOOD_BROKEN_BOUGH = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.BROKEN_BOUGH);
+    public static final DeferredItem<BlockItem> SILVER_HOLLOW_LOG = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.HOLLOW_LOG);
     /** The shepherd's tree of the gold grass plains (docs/plans/dry-savanna.md, "The shepherd's tree"); a tree's own cubes have no item. */
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_SEEDLING = ITEMS.registerSimpleBlockItem(ShepherdBlocks.SEEDLING);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_LOG = ITEMS.registerSimpleBlockItem(ShepherdBlocks.LOG);
