@@ -15,7 +15,7 @@ view 10
 lens 70
 camera 2408 -36 8 0 30
 wait 200
-cmd execute positioned 2408 -60 8 run antcolonies land flats 8
+cmd execute positioned 2408 -60 8 run antcolonies land flats 8 open
 wait 200
 cmd fill 2406 -60 6 2410 -58 10 minecraft:air
 cmd fill 2490 -60 6 2494 -58 10 minecraft:air

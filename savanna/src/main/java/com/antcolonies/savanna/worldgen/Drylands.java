@@ -199,6 +199,12 @@ public final class Drylands {
      * {@code c01}: in z.
      */
     public record Corners(double c00, double c10, double c01, double c11) {
+        /** How many blocks inside the flats a column lies, where no world says it: the command's flats and the tests'. */
+        @FunctionalInterface
+        public interface Into {
+            double at(int x, int z);
+        }
+
         /** The same number all over the chunk. */
         public static Corners all(double value) {
             return new Corners(value, value, value, value);

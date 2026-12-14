@@ -90,6 +90,33 @@ class DriedPanTest {
         assertTrue(skulls > 0.2 * all && bare > 0 && lions > 0.15 * all && hooves > 10 * all, "the pans lost their bones or prints");
     }
 
+    /** The small ones: 8 to 14 across, one block deep, each in its 3 by 3 chunks and no farther than the trees keep off it, prints in them, a lone skull in some, no whole skeleton. */
+    @Test
+    void aSaucerIsASmallPan() {
+        int skulls = 0, all = 600, smallest = 99, biggest = 0, prints = 0;
+        double farthest = 0;
+        for (long seed = 0; seed < all; seed++) {
+            RandomSource random = RandomSource.create(seed);
+            int mx = 160 + 4 + random.nextInt(9), mz = -320 + 4 + random.nextInt(9);
+            Plan p = DriedPan.saucer(random, mx, mz, FLAT);
+            assertNotNull(p, "no saucer on flat ground");
+            assertTrue(p.saucer() && !p.skeleton() && p.deep().isEmpty() && p.paws().isEmpty(), "a saucer like a big pan");
+            smallest = Math.min(smallest, p.across());
+            biggest = Math.max(biggest, p.across());
+            for (long column : p.floor().keySet()) {
+                int x = BlockPos.getX(column), z = BlockPos.getZ(column);
+                assertTrue(x >= 144 && x < 192 && z >= -336 && z < -288, "past the chunks round its site");
+                assertEquals(p.floor().get(column) < 1 ? 79 : 78, p.top(79, column), "not one block deep inside its flush rim");
+                farthest = Math.max(farthest, Math.hypot(x + 0.5 - mx, z + 0.5 - mz));
+            }
+            prints += p.hooves().size();
+            skulls += p.bones().stream().anyMatch(b -> b.piece() != Piece.LOOSE) ? 1 : 0;
+        }
+        System.out.printf("[dried pans] of %d saucers: %d to %d across, the farthest clay %.1f from its middle, %d skulls, %.1f prints each%n", all, smallest, biggest, farthest, skulls, prints / (double) all);
+        assertTrue(smallest == 8 && biggest == 14 && farthest < DriedPan.SAUCER_OPEN, "the saucers' size: " + smallest + " to " + biggest + ", " + farthest);
+        assertTrue(skulls > 0.1 * all && skulls < 0.27 * all && prints > 3 * all, "the saucers' bones or prints");
+    }
+
     /** On uneven ground it is only ever dug, never filled, its floor level in the middle; too uneven, there is none. */
     @Test
     void unevenGroundIsCutDown() {

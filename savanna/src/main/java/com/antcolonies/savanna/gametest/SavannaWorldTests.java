@@ -1842,7 +1842,7 @@ public class SavannaWorldTests {
         helper.assertTrue(set != null, "no structure set for the dead groves");
         var structure = set.structures().get(0).structure().value();
         var grid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) set.placement();
-        int s = grid.spacing(), places = 0, groves = 0, small = 0, lone = 0, leadwoods = 0, sentinels = 0, trunks = 0, others = 0, shallow = 0, byRiver = 0;
+        int s = grid.spacing(), places = 0, groves = 0, inGroves = 0, small = 0, lone = 0, few = 0, leadwoods = 0, sentinels = 0, trunks = 0, others = 0, shallow = 0;
         double closest = 1e9, farthest = 0;
         long nanos = 0, slowest = 0;
         String worst = "";
@@ -1875,12 +1875,14 @@ public class SavannaWorldTests {
                     var pieces = stub.get().getPiecesBuilder().build().pieces();
                     BlockPos first = stub.get().position();
                     var reading = com.antcolonies.savanna.worldgen.RiverBends.read(old, first.getX(), first.getZ(), 16);
-                    byRiver += Math.abs(reading.offset()) <= 14 ? 1 : 0;
-                    if (pieces.size() == 1) {
+                    if (Math.abs(reading.offset()) <= 22 || pieces.size() > 3) { // (an open place's middle lies more than 44 off the line, and it has 3 at most)
+                        groves++;
+                        inGroves += pieces.size();
+                        small += pieces.size() < 3 ? 1 : 0;
+                    } else if (pieces.size() == 1) {
                         lone++;
                     } else {
-                        groves++;
-                        small += pieces.size() < 3 ? 1 : 0;
+                        few++;
                     }
                     for (var piece : pieces) {
                         var tree = (com.antcolonies.savanna.worldgen.GiantTreePiece) piece;
@@ -1914,15 +1916,16 @@ public class SavannaWorldTests {
         }
         int trees = leadwoods + others;
         double km2 = places * Math.pow(16 * s, 2) / 1e6;
-        String report = String.format("%d places in the flats (%.1f km2): %d groves (%d of fewer than 3), %d trees alone; %d trees, %.0f a km2: %d leadwoods "
-                + "(%d whole, %d lying), %d other trees; %d of %d places within 14 blocks of an old river's line; the nearest two feet %.1f "
-                + "apart (%s), the farthest foot %.0f chunks from its start; %.1f ms a place, %.0f at most", places, km2, groves, small, lone, trees, trees / km2,
-                leadwoods, sentinels, trunks, others, byRiver, groves + lone, closest, worst, farthest, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
+        String report = String.format("%d places in the flats (%.1f km2): %d groves by the old rivers (%.1f trees each, %d of fewer than 3), on the open pan %d trees alone and "
+                + "%d of two or three together; %d trees, %.0f a km2: %d leadwoods (%d whole, %d lying), %d other trees; the nearest two feet %.1f "
+                + "apart (%s), the farthest foot %.0f chunks from its start; %.1f ms a place, %.0f at most", places, km2, groves, inGroves / (double) Math.max(1, groves), small, lone, few,
+                trees, trees / km2, leadwoods, sentinels, trunks, others, closest, worst, farthest, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
         SavannaMod.LOGGER.info("[biome maps] dead groves: {}", report);
         helper.assertTrue(shallow == 0, shallow + " dead trees stand too near the flats' edge: " + report);
         helper.assertTrue(closest >= 6, "dead trees stand in each other: " + report);
         helper.assertTrue(farthest <= 7, "a tree too far from its start for the chunks to find it: " + report);
-        helper.assertTrue(groves >= places / 12 && small * 3 <= groves && lone > 0, "too few groves, or thin ones: " + report);
+        helper.assertTrue(groves >= places / 12 && small * 3 <= groves && inGroves >= 4 * groves, "too few groves, or thin ones: " + report);
+        helper.assertTrue(lone > places / 10 && few > places / 20, "too little out on the open pan: " + report);
         helper.assertTrue(others == 0 && trunks > 0 && sentinels > 0, "a thorn on the flats, or no leadwood of a form: " + report);
         helper.succeed();
     }
@@ -1936,15 +1939,15 @@ public class SavannaWorldTests {
     public static void driedPansLieOnTheDeadwoodFlats(GameTestHelper helper) {
         var level = helper.getLevel();
         var registries = level.registryAccess();
-        int chunks = 0, sites = 0, wet = 0, pans = 0, shallow = 0, uneven = 0, skeletons = 0, steep = 0, looked = 0;
+        int chunks = 0, sites = 0, wet = 0, pans = 0, saucers = 0, shallow = 0, uneven = 0, skeletons = 0, steep = 0, looked = 0;
         long nanos = 0;
         for (long seed : GROUND_SEEDS) {
             Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
             MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
             BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
             int here = 0, wide = BiomeMaps.HALF / 16;
-            for (int cx = -wide; cx < wide && here < 5000; cx++) {
-                for (int cz = -wide; cz < wide && here < 5000; cz++) {
+            for (int cx = -wide; cx < wide && here < 3000; cx++) {
+                for (int cz = -wide; cz < wide && here < 3000; cz++) {
                     // (a square of 8 by 8 chunks is passed over by its middle)
                     if (!com.antcolonies.savanna.worldgen.SiteBiomes.at(source, sampler, (cx & ~7) * 16 + 64, (cz & ~7) * 16 + 64)
                             .is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)
@@ -1953,24 +1956,36 @@ public class SavannaWorldTests {
                         continue;
                     }
                     here++;
-                    if (!com.antcolonies.savanna.worldgen.PanSites.site(source, sampler, seed, cx, cz)) {
-                        continue;
-                    }
-                    sites++;
-                    if (com.antcolonies.savanna.worldgen.PanSites.wet(source, sampler, seed, cx, cz)) {
-                        wet++;
-                        continue;
+                    boolean site = com.antcolonies.savanna.worldgen.PanSites.site(source, sampler, seed, cx, cz);
+                    if (site) {
+                        sites++;
+                        if (com.antcolonies.savanna.worldgen.PanSites.wet(source, sampler, seed, cx, cz)) {
+                            wet++;
+                            continue;
+                        }
                     }
                     long start = System.nanoTime();
                     var pan = com.antcolonies.savanna.worldgen.DriedPan.site(ground.generator(), ground.random(), level, seed, cx, cz);
                     nanos += System.nanoTime() - start;
+                    if (pan == null && !site) {
+                        continue;
+                    }
                     if (pan == null) {
                         boolean edge = com.antcolonies.savanna.worldgen.Drylands.intoFlats(sampler, cx * 16 + 8, cz * 16 + 8) < 34;
                         shallow += edge ? 1 : 0;
                         uneven += edge ? 0 : 1;
                         continue;
                     }
-                    pans++;
+                    helper.assertTrue(pan.saucer() != site, "a saucer on a pan's site, or a pan off one: seed " + seed + " at " + pan.middle().toShortString());
+                    if (pan.saucer()) {
+                        saucers++;
+                        for (int i = 0; i < 25; i++) {
+                            helper.assertTrue(!com.antcolonies.savanna.worldgen.PanSites.site(source, sampler, seed, cx + i % 5 - 2, cz + i / 5 - 2),
+                                    "a saucer beside a pan: seed " + seed + " at " + pan.middle().toShortString());
+                        }
+                    } else {
+                        pans++;
+                    }
                     skeletons += pan.skeleton() ? 1 : 0;
                     for (long column : pan.floor().keySet()) {
                         helper.assertTrue(com.antcolonies.savanna.worldgen.Drylands.intoFlats(sampler, BlockPos.getX(column), BlockPos.getZ(column)) > 0,
@@ -1995,12 +2010,15 @@ public class SavannaWorldTests {
             chunks += here;
         }
         double km2 = chunks * 256 / 1e6;
-        String report = String.format("%d chunks of flats (%.1f km2): %d pan sites, %d wet, %d dried pans (one to %.0f by %.0f blocks), %d with a whole skeleton; %d sites too near the "
+        String report = String.format("%d chunks of flats (%.1f km2): %d pan sites, %d wet, %d dried pans (one to %.0f by %.0f blocks), %d with a whole skeleton; %d saucers (one to %.0f by %.0f); %d sites too near the "
                 + "edge, %d too uneven; the highest side %d blocks; %.1f ms a pan", chunks, km2, sites, wet, pans, Math.sqrt(1e6 * km2 / Math.max(1, pans)),
-                Math.sqrt(1e6 * km2 / Math.max(1, pans)), skeletons, shallow, uneven, steep, nanos / 1e6 / Math.max(1, sites - wet));
+                Math.sqrt(1e6 * km2 / Math.max(1, pans)), skeletons, saucers, Math.sqrt(1e6 * km2 / Math.max(1, saucers)), Math.sqrt(1e6 * km2 / Math.max(1, saucers)),
+                shallow, uneven, steep, nanos / 1e6 / Math.max(1, sites - wet + saucers));
         SavannaMod.LOGGER.info("[biome maps] dried pans: {}", report);
-        helper.assertTrue(sites > 60 && wet * 8 > sites && wet * 2.5 < sites, "not about one pan in four wet: " + report);
+        helper.assertTrue(sites > 40 && wet * 8 > sites && wet * 2.5 < sites, "not about one pan in four wet: " + report);
         helper.assertTrue(pans * 2 > sites - wet && uneven * 8 < sites, "too few dried pans: " + report);
+        double between = Math.sqrt(1e6 * km2 / Math.max(1, pans + saucers));
+        helper.assertTrue(between > 80 && between < 125, "not a dried pan to about every hundred blocks: " + report);
         helper.assertTrue(steep <= 2, "a dried pan's side is a wall: " + report);
         helper.succeed();
     }

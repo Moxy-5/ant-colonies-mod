@@ -1,7 +1,0 @@
-{
-  "_note": "The deadwood flats' bones, after their ground and dried pans (dry_ground.json: they go by file name) and before the boulders and the grass, which keep off them.",
-  "type": "neoforge:add_features",
-  "biomes": "antcolonies:deadwood_flats",
-  "features": "antcolonies:bones",
-  "step": "fluid_springs"
-}

@@ -1,18 +1,26 @@
 package com.antcolonies.savanna.worldgen;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.SavannaStructures;
+import com.antcolonies.savanna.tree.Forest;
+import com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer;
 import com.mojang.serialization.MapCodec;
 
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -23,22 +31,16 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 
 /**
- * The dead trees of the deadwood flats in new land ({@link DeadGroves} says which trees): a place every 96 blocks or so
+ * The dead trees of the deadwood flats in new land ({@link DeadGroves} says which trees): a place in every 64 by 64 blocks
  * ({@code data/antcolonies/worldgen/structure_set/dead_groves.json}). One near the line of an old river, where
  * Minecraft's own weirdness crosses zero though the land has no river there any more ({@link RiverBends}), is a grove
- * along it, moved onto its bank; any other is a tree standing alone, or nothing. None on a pan, a mound's place or within
+ * along it; any other is a tree or a few on the open pan, or nothing. None on a pan, a mound's place or within
  * {@link DeadGroves#FIRST} blocks of the flats' edge.
  */
 public class DeadGroveStructure extends Structure {
     public static final MapCodec<DeadGroveStructure> CODEC = simpleCodec(DeadGroveStructure::new);
     static final ResourceKey<StructureSet> SET = ResourceKey.create(Registries.STRUCTURE_SET,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "dead_groves"));
-    /** A place this near an old river's line (blocks) is a grove, its middle moved to this far from the line at most. */
-    static final int BY_RIVER = 44, BANK = 9;
-    /** Two groves' middles stand at least this far apart (of two nearer, the one lower in the grid stands), and a tree alone this far from a grove's: none reaches into another's. */
-    public static final int APART = 90, ALONE = 56;
-    /** The chance of a tree standing alone at a place with no old river. */
-    static final double LONE = 0.65;
 
     public DeadGroveStructure(StructureSettings settings) {
         super(settings);
@@ -49,23 +51,10 @@ public class DeadGroveStructure extends Structure {
         return SavannaStructures.DEAD_GROVE.get();
     }
 
-    /** A place by the dice and the old rivers alone: its middle, the river's way there (grove), and the dice that go on. */
-    record Place(int x, int z, boolean grove, double alongX, double alongZ, RandomSource random) {
-    }
-
-    static Place place(long seed, ChunkPos chunk, Climate.Sampler sampler) {
+    static DeadGroves.Place place(long seed, ChunkPos chunk, DeadGroves.OldRiver rivers) {
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
         random.setLargeFeatureSeed(seed, chunk.x, chunk.z);
-        int x = chunk.getMinBlockX() + random.nextInt(16), z = chunk.getMinBlockZ() + random.nextInt(16);
-        double bank = (2 * random.nextDouble() - 1) * BANK;
-        RiverBends.Reading river = RiverBends.read(RiverBends.weirdness(sampler), x, z, 16);
-        double steep = Math.hypot(river.gx(), river.gz()), off = river.offset();
-        if (steep < 1e-9 || Math.abs(off) > BY_RIVER) {
-            double way = random.nextDouble() * 2 * Math.PI;
-            return new Place(x, z, false, Math.cos(way), Math.sin(way), random);
-        }
-        double ux = river.gx() / steep, uz = river.gz() / steep; // straight off the river, toward higher weirdness
-        return new Place((int) Math.round(x + ux * (bank - off)), (int) Math.round(z + uz * (bank - off)), true, -uz, ux, random);
+        return DeadGroves.place(random, chunk, rivers);
     }
 
     @Override
@@ -78,18 +67,67 @@ public class DeadGroveStructure extends Structure {
         }
     }
 
+    /**
+     * The command's way in: stands the dead trees of every place of the grid within {@code reach} blocks of a middle (a square), as new land
+     * would on ground that is there, by an old river made up; how many, 0 where a leadwood of the tree book stands already.
+     */
+    public static int byCommand(ServerLevel level, BlockPos middle, int reach, DeadGroves.OldRiver rivers, Drylands.Corners.Into into) {
+        RandomSpreadStructurePlacement grid = grid(level.registryAccess());
+        if (grid == null || Forest.get(level).near(middle, reach).stream().anyMatch(t -> t.kind.equals(LeadwoodPlacer.KIND))) {
+            return 0;
+        }
+        List<DeadGroves.Planned> trees = new ArrayList<>();
+        int cells = reach / (16 * grid.spacing()) + 1;
+        for (int i = -cells; i <= cells; i++) {
+            for (int k = -cells; k <= cells; k++) {
+                DeadGroves.Place place = place(level.getSeed(), grid.getPotentialStructureChunk(level.getSeed(), (middle.getX() >> 4) + i * grid.spacing(),
+                        (middle.getZ() >> 4) + k * grid.spacing()), rivers);
+                List<DeadGroves.Place> others = place.trees() == 0 ? null : DeadGroves.others(place, round(level.registryAccess(), level.getSeed(), place, rivers, into));
+                if (others != null && into.at(place.x(), place.z()) >= DeadGroves.FIRST - DeadGroves.GROVE_SPREAD) {
+                    DeadGroves.Land here = DeadGroves.here(level, new BlockPos(place.x(), middle.getY(), place.z()));
+                    trees.addAll(DeadGroves.plan(place, rivers, new DeadGroves.Land() {
+                        @Override
+                        public int free(int x, int z) {
+                            return here.free(x, z);
+                        }
+
+                        @Override
+                        public double into(int x, int z) {
+                            return DriedPan.saucerNear(level.getSeed(), x, z, (cx, cz) -> DriedPan.saucerByCommand(level.getSeed(), cx, cz, into)) ? 0 : into.at(x, z);
+                        }
+
+                        @Override
+                        public boolean open(BoundingBox box) {
+                            return true;
+                        }
+
+                        @Override
+                        public TreePlacer.Ground ground() {
+                            return here.ground();
+                        }
+                    }, others));
+                }
+            }
+        }
+        trees.forEach(t -> DeadGroves.put(level, t)); // (all planned first: one put down would be the next one's ground)
+        return trees.size();
+    }
+
     private Optional<GenerationStub> plan(GenerationContext context) {
         Climate.Sampler sampler = context.randomState().sampler();
         int x0 = context.chunkPos().getMiddleBlockX(), z0 = context.chunkPos().getMiddleBlockZ();
-        if (Drylands.intoFlats(sampler, x0, z0) < DeadGroves.FIRST - BY_RIVER) {
+        if (Drylands.intoFlats(sampler, x0, z0) < DeadGroves.FIRST - DeadGroves.BY_RIVER) {
             return Optional.empty(); // (nearly everywhere: one noise read)
         }
-        Place place = place(context.seed(), context.chunkPos(), sampler);
-        if (!place.grove() && place.random().nextDouble() >= LONE || groveNear(context, place, sampler)) {
+        DensityFunction weirdness = RiverBends.weirdness(sampler);
+        DeadGroves.OldRiver rivers = (x, z) -> RiverBends.read(weirdness, x, z, 16);
+        DeadGroves.Place place = place(context.seed(), context.chunkPos(), rivers);
+        List<DeadGroves.Place> others = place.trees() == 0 ? null : DeadGroves.others(place,
+                round(context.registryAccess(), context.seed(), place, rivers, (x, z) -> Drylands.intoFlats(sampler, x, z)));
+        if (others == null) {
             return Optional.empty();
         }
-        int count = place.grove() ? DeadGroves.FEWEST + place.random().nextInt(DeadGroves.MOST - DeadGroves.FEWEST + 1) : 1;
-        List<DeadGroves.Planned> trees = DeadGroves.plan(place.random(), place.x(), place.z(), place.alongX(), place.alongZ(), count, land(context, sampler));
+        List<DeadGroves.Planned> trees = DeadGroves.plan(place, rivers, land(context, sampler), others);
         if (trees.isEmpty()) {
             return Optional.empty();
         }
@@ -123,7 +161,7 @@ public class DeadGroveStructure extends Structure {
                         }
                     }
                 }
-                return into;
+                return DriedPan.saucerNear(context.seed(), x, z, (cx, cz) -> DriedPan.saucer(context.biomeSource(), sampler, context.seed(), cx, cz)) ? 0 : into;
             }
 
             @Override
@@ -138,26 +176,32 @@ public class DeadGroveStructure extends Structure {
         };
     }
 
-    /** Whether a grove's middle lies too near this place ({@link #APART}, {@link #ALONE}): another grove gives way only to one lower in the grid, a tree alone to any. */
-    private static boolean groveNear(GenerationContext context, Place place, Climate.Sampler sampler) {
-        StructureSet set = context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(SET);
-        if (set == null || !(set.placement() instanceof RandomSpreadStructurePlacement grid)) {
-            return false;
+    /** The grid's places near enough to have a tree in the way of one of this place's, itself among them; those whose trees would all stand outside the flats left out. */
+    private static List<DeadGroves.Place> round(RegistryAccess registries, long seed, DeadGroves.Place place, DeadGroves.OldRiver rivers, Drylands.Corners.Into into) {
+        List<DeadGroves.Place> out = new ArrayList<>();
+        RandomSpreadStructurePlacement grid = grid(registries);
+        if (grid == null) {
+            return out;
         }
-        int s = grid.spacing(), cx = context.chunkPos().x, cz = context.chunkPos().z, look = (APART + 2 * BY_RIVER + 16 * s - 1) / (16 * s);
+        double reach = place.reach() + DeadGroves.BY_RIVER + 12; // (a grove's middle lies off its chunk's, on its river)
+        int s = grid.spacing(), cx = place.from().x, cz = place.from().z, look = 1 + (int) (reach + DeadGroves.BY_RIVER) / (16 * s);
         for (int dx = -look; dx <= look; dx++) {
             for (int dz = -look; dz <= look; dz++) {
-                ChunkPos other = grid.getPotentialStructureChunk(context.seed(), cx + dx * s, cz + dz * s);
-                if (other.x == cx && other.z == cz || place.grove() && (other.x > cx || other.x == cx && other.z > cz)) {
+                ChunkPos from = grid.getPotentialStructureChunk(seed, cx + dx * s, cz + dz * s);
+                if (Math.hypot(from.getMiddleBlockX() - place.x(), from.getMiddleBlockZ() - place.z()) > reach) {
                     continue;
                 }
-                Place o = place(context.seed(), other, sampler);
-                if (o.grove() && Math.hypot(o.x() - place.x(), o.z() - place.z()) < (place.grove() ? APART : ALONE)
-                        && Drylands.intoFlats(sampler, o.x(), o.z()) >= DeadGroves.FIRST - DeadGroves.ALONG) { // (it may have trees)
-                    return true;
+                DeadGroves.Place o = place(seed, from, rivers);
+                if (o.trees() > 0 && into.at(o.x(), o.z()) >= DeadGroves.FIRST - DeadGroves.GROVE_SPREAD) {
+                    out.add(o);
                 }
             }
         }
-        return false;
+        return out;
+    }
+
+    private static @Nullable RandomSpreadStructurePlacement grid(RegistryAccess registries) {
+        StructureSet set = registries.registryOrThrow(Registries.STRUCTURE_SET).get(SET);
+        return set != null && set.placement() instanceof RandomSpreadStructurePlacement grid ? grid : null;
     }
 }

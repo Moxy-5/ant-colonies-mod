@@ -57,7 +57,7 @@ class DeadwoodFlatsTest {
         ImageIO.write(map, "png", at.resolve("references/drylands/flats_edge_map.png").toFile());
     }
 
-    /** Outside and on the border nothing changes; the turf and its grass thin out all the way; 46 blocks in there is none, only pan, dust and a few clipped tufts. */
+    /** Outside and on the border nothing changes; the turf and its grass thin out all the way; 46 blocks in there is none, only pan and dust, and in the open hardly a clipped tuft. */
     @Test
     void theGoldFadesOutOverFortyBlocks() {
         for (long seed : SEEDS) {
@@ -101,12 +101,41 @@ class DeadwoodFlatsTest {
             }
             if (in > 46) {
                 assertEquals(0, turf + earths, "turf or the plain's red earth " + in + " blocks in");
-                assertTrue(clipped / n > 0.01 && clipped / n < 0.03 && clipped == grass, "tufts on the pan " + in + " blocks in: " + clipped / n);
+                assertTrue(clipped / n > 0.001 && clipped / n < 0.004 && clipped == grass, "tufts on the pan " + in + " blocks in: " + clipped / n);
                 assertTrue(kinds[Kind.HARDPAN.ordinal()] > 0.3 * n && kinds[Kind.CRACKED.ordinal()] > 0.1 * n && kinds[Kind.DUST.ordinal()] > 0.05 * n
                         && kinds[Kind.GRIT.ordinal()] > 0.01 * n, "the pan is not mostly hardpan with cracks, dust and grit: " + java.util.Arrays.toString(kinds));
             }
         }
         System.out.print(said);
+    }
+
+    /**
+     * The tufts tucked in round what stands on the pan: thick beside it, thinner two blocks off, along a step only in stretches, none farther off;
+     * and more to shelter a spot never takes its tuft away (or the grass would depend on which chunk was made first).
+     */
+    @Test
+    void theLastGrassIsTuckedInRoundCover() {
+        int all = 0, beside = 0, off = 0, step = 0, offStep = 0;
+        for (long seed : SEEDS) {
+            for (int x = 0; x < 300; x++) {
+                for (int z = 0; z < 300; z++) {
+                    boolean at = GrassFields.tucked(seed, x, z, 1, 3), by = GrassFields.tucked(seed, x, z, 2, 3), under = GrassFields.tucked(seed, x, z, 3, 1),
+                            near = GrassFields.tucked(seed, x, z, 3, 2);
+                    all++;
+                    beside += at ? 1 : 0;
+                    off += by ? 1 : 0;
+                    step += under ? 1 : 0;
+                    offStep += near ? 1 : 0;
+                    assertTrue(!GrassFields.tucked(seed, x, z, 3, 3), "a tuft tucked in by nothing");
+                    assertTrue((!by || at) && (!near || under), "a tuft goes when its shelter comes nearer");
+                    assertTrue(GrassFields.tucked(seed, x, z, 1, 1) == (at || under) && GrassFields.tucked(seed, x, z, 2, 1) == (by || under), "shelters do not add up");
+                }
+            }
+        }
+        double n = all;
+        System.out.printf("[deadwood flats] tufts tucked in: %.1f%% beside a rock or trunk, %.1f%% two off; %.1f%% under a step, %.1f%% two off%n", 100 * beside / n, 100 * off / n,
+                100 * step / n, 100 * offStep / n);
+        assertTrue(beside > 0.3 * n && beside < 0.5 * n && off > 0.1 * n && off < 0.3 * n && step > 0.04 * n && step < 0.15 * n && offStep < step / 2.0, "the shares are not those asked for");
     }
 
     /** A climate made of three sums, for the depth number. */

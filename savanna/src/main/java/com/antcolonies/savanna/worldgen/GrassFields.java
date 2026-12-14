@@ -20,7 +20,9 @@ package com.antcolonies.savanna.worldgen;
  * savanna grass stays green longest.</li>
  * </ul>
  * On the deadwood flats ({@link DryGround#fade}) the fields thin out over the same 40 blocks as the turf breaks up, tall
- * grass first, the last tufts clipped short; a few clipped tufts stand on the bare pan (Neon's approved fade).
+ * grass first, the last tufts clipped short. Out on the bare pan grass holds on only where something shelters it
+ * ({@link #tucked}): round a boulder, a dead trunk or a stump, under a step of the ground; in the open hardly one
+ * tuft in four hundred blocks (the user, 2026-12-13: "instead of random yellow confetti").
  * All the numbers are my picks, from the layout the user said yes to (2026-12-13); {@code GrassFieldsTest} counts it and
  * draws it as a map ({@code references/drylands/fields_map.png}) to look at after any change.
  */
@@ -39,6 +41,12 @@ public final class GrassFields {
     /** How much greener a big tree's shade is (on the 0 to 1 noise the green patches are cut from). */
     static final double SHADE = 0.12;
     private static final double GREEN = 0.79, DRYING = 0.715;
+    /** The share of the open pan's blocks with a lone clipped tuft, and what more the fade holds at its outer edge. */
+    static final double LONE = 0.0025, LAST = 0.08;
+    /** How far from a rock, a trunk or a step sheltered grass grows. */
+    static final int SHELTER = 2;
+    /** The shares of the sheltered blocks with a tuft, by how near: inside a clump, and between the clumps; a step's, along its sheltered stretches. */
+    private static final double[] CLUMP = {0.72, 0.42}, GAP = {0.10, 0.02}, STEP = {0.34, 0.10};
 
     private GrassFields() {
     }
@@ -89,7 +97,27 @@ public final class GrassFields {
     /** What grows on the flats' bare ground at a spot {@code into} blocks inside them: a clipped tuft here and there, fewer the deeper in. */
     public static Plant stubble(long seed, int x, int z, double into) {
         double t = DryGround.fade(seed, x, z, into);
-        return DryGround.hash(seed, x, z, 508) < (t < 0.60 ? 0.08 * (1 - t) : 0.02) ? Plant.CLIPPED : Plant.NONE;
+        return DryGround.hash(seed, x, z, 508) < LAST * Math.max(0, 1 - t / 0.60) + LONE ? Plant.CLIPPED : Plant.NONE;
+    }
+
+    /**
+     * Whether a clipped tuft is tucked in on the flats' bare ground at a spot {@code cover} blocks off the nearest rock, trunk or
+     * stump and {@code step} off ground a block higher (more than {@link #SHELTER}: none near). In clumps, so that a rock
+     * has a few thick ones round it and not a ring, and by a step only along stretches of it, or the grass would draw the
+     * land's contour lines.
+     */
+    public static boolean tucked(long seed, int x, int z, int cover, int step) {
+        if (Math.min(cover, step) > SHELTER) {
+            return false;
+        }
+        double clump = DryGround.noise(seed, x, z, 2.6, 523), share = 0;
+        if (cover <= SHELTER) {
+            share = clump > 0.5 ? CLUMP[cover - 1] : GAP[cover - 1];
+        }
+        if (step <= SHELTER && clump > 0.42) {
+            share = Math.max(share, STEP[step - 1] * smooth((DryGround.noise(seed, x, z, 11, 524) - 0.55) / 0.12));
+        }
+        return DryGround.hash(seed, x, z, 522) < share;
     }
 
     public static Plant plant(long seed, int x, int z, double dryness) {

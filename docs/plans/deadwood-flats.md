@@ -248,6 +248,66 @@ game running. Film scene `tools/film/dried_pans_look.film` waits for the user's 
 
 **Seen and left:** one of the five real pans lies over one of Minecraft's own small caves, its mouth at the pan's edge.
 
+## Fuller flats (2026-12-13, `claude/flats-fuller`; the user's four asks after the first look)
+
+The user: more dead trees out on the open pan and stronger groves along the vanished rivers; the dried pans "a regular
+landmark (2-3x more visible)"; "better buffalo bone storytelling outside pans"; and "tuck clipped grass around cover
+instead of random yellow confetti".
+
+**First measured:** `python tools/flats_map.py <world> <out.png>` counts and draws what stands on a saved world's flats. Before
+and after are the same flat of seed 1, flown over the same way (`FLIGHT_FROM=2250,-4480 tools/flight.sh 1 130`):
+`references/drylands/flats_fuller_before.png`, `flats_fuller_after.png`.
+
+| On the same flat (0.54 km2) | Before | After |
+|---|---|---|
+| Dead trees, whole, broken or down | 69 (one to 88 by 88 blocks) | 299 (one to 42 by 42) |
+| From anywhere to the nearest dead tree | 49 blocks (middle value), 192 at most | 29 blocks, 110 at most |
+| Dried pans | 12 (one to 212 by 212) | 61 (one to 94 by 94), 49 of them saucers |
+| Whole buffalo skeletons | 9, all in pans | 33, of them 24 out on the flats |
+| Ribs half sunk / skulls | 7 / 39 | 28 / 115 |
+| Chunks with any bones | 1 in 17 | 1 in 9 |
+| Clipped tufts by a rock, trunk or stump / at a step / in the open | 3% / 8% / 89% | 68% / 20% / 12% |
+| Stumps / loose bark | 25 / 137 | 197 / 1,002 (most at the feet of trees) |
+
+The boulders are as before (379 and 378), and as many tufts stand (10,234 and 9,647): they moved. A close look at one spot,
+before over after: `references/drylands/flats_fuller_closeup.png`. (Black wood, grey rock, green tufts, cream pans, red ribs,
+pink skulls and bones.) A first try had 7 open places in 10 filled and bones in one shaded chunk of 4: 46 skeletons on this
+flat, and the groves drowned among the trees round them, so both were cut back.
+
+**The dead trees** (`worldgen/DeadGroves`, `DeadGroveStructure`). One place to 64 by 64 blocks (it was 96 by 96). A place within 44
+blocks of an old river's line is moved onto the line and is a grove of 7 to 10 (it was 3 to 7), its trees along both banks,
+5 to 14 blocks off, the old bed left open between them; a grove runs 40 blocks either way, so the next one begins where it
+ends and the river can be followed from tree to tree. Any other place is the open pan: 45 in 100 hold something, half of those
+one tree, the others two or three, the first standing, most of the rest down. **No two trees can meet, whatever their places
+planned:** a tree that reaches r blocks stands 2r + 1 blocks nearer its own place's middle than any other's.
+A fallen trunk stays one straight beam on the highest ground under it and may hang over a step a block down (six tenths
+of it held); before, every block under it had to be level, and most places turned it away.
+
+**Old wood** (`worldgen/OldWoodFeature`): a lone stump in one chunk of 16, loose bark curls in one of 14, besides those at the trees' feet.
+
+**Saucers** (`worldgen/DriedPan.saucer`): small dried pans, 8 to 14 across and one block deep, one to each square of 96 blocks, never
+within two chunks of a pan's place, wet or dry. One or two animals' prints; a lone skull in 18 of 100; no whole skeleton (no
+room). The water stays as rare as it was.
+
+**Bones** (`worldgen/BonesFeature`), now after the boulders: a chunk with bare ground within 2 blocks of a boulder or dead wood has
+bones one time in 6, any other one time in 18. Of 20 by a rock or a tree: 3 whole buffalo, 4 ribs half sunk with the skull
+by them, 5 skulls, 8 loose heaps; in the open 1, 2, 5 and 12.
+
+**The last grass** (`worldgen/GrassFields.tucked`, `Cover`): clipped tufts stand in clumps within 2 blocks of a boulder, a trunk, a stump, and
+in stretches under the ground's steps; in the open one block in 400 (it was one in 50). A chunk looks 2 blocks past its edge and
+gives a neighbour made before it the tufts its own rocks shelter, so the grass is the same whichever chunk is made first.
+
+**My picks, to say no to:** every number above; the grass at the steps only in stretches (along all of them it would draw the
+land's contour lines); stumps count as shelter for the grass, not as shade for the bones.
+
+**Said plainly:** a saucer is clear from above and from near by; from far off at a player's height it is a thin pale line.
+
+**To look:** a new world, `/locate biome antcolonies:deadwood_flats`; or `/antcolonies land flats 8` on open grass, which now lays
+all of it (a made-up river winds through from west to east); `/antcolonies land grove` for one grove.
+
+**Checked:** @@CHECKED@@ Film scene `tools/film/flats_fuller_look.film` waits for the user's word. The seven older scenes that lay
+the flats use `/antcolonies land flats 8 open` (the ground, boulders and dust alone), as their cameras were cleared against that.
+
 ## For the code (where each part goes)
 
 - `SavannaRegion.addLands`: one more cut of the dry savanna's slice by humidity, and its temperature edges 0.04 inside the

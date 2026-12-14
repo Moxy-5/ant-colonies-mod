@@ -59,3 +59,5 @@ references/workshop/*/game/*_frames/
 
 # The test and soak scripts' console logs at the top folder (committed by mistake twice, 2026-11-27)
 /*console*.txt
+
+run-flight-*/

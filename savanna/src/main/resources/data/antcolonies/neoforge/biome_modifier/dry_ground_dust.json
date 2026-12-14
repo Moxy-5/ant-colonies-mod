@@ -1,5 +1,5 @@
 {
-  "_note": "The deadwood flats' dust piles, after the boulders they lie behind (they go by file name: ground, bones, boulders, dust) and before the last grass, which keeps off them.",
+  "_note": "The deadwood flats' dust piles, after the boulders they lie behind (they go by file name: ground, boulders, dead_bones, dead_wood, dust) and before the last grass, which keeps off them.",
   "type": "neoforge:add_features",
   "biomes": "antcolonies:deadwood_flats",
   "features": "antcolonies:dust_drifts",

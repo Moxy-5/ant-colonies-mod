@@ -18,7 +18,7 @@ view 10
 lens 60
 camera 3008 -36 8 0 30
 wait 200
-cmd execute positioned 3008 -60 8 run antcolonies land flats 8
+cmd execute positioned 3008 -60 8 run antcolonies land flats 8 open
 wait 300
 cmd execute positioned 3008 -60 8 rotated 0 0 run antcolonies land boulder dome
 cmd execute positioned 3008 -60 24 rotated 0 0 run antcolonies land leadwood trunk 7

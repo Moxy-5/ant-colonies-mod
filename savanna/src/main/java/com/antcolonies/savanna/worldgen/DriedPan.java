@@ -16,11 +16,14 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,7 +36,8 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
  * The deadwood flats' dried pans ({@code docs/plans/deadwood-flats.md}, step 3): where the other savannas' pans hold water
  * ({@link PanFeature}), three in four here ({@link PanSites#dry}) are a shallow bowl of pale, cracked clay with nothing
  * growing in it. The hoofprints of the last herds run down to the middle, where the last water stood, baked hard; in most
- * lies what is left of a buffalo that came too late.
+ * lies what is left of a buffalo that came too late. Between them lie small ones, saucers ({@link #saucer}), one to about
+ * every hundred blocks, so a pale pan is in sight from most of the flats (the user, 2026-12-13).
  *
  * <p>A pan is worked out whole from the seed and its site alone ({@link #plan}), and each chunk lays its own part of it
  * ({@link DryGroundFeature}, straight after the chunk's bare ground): the same pan whichever chunk is made first, and no
@@ -46,6 +50,12 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 public final class DriedPan {
     /** Across at the widest bowl (Neon's card said 6 to 10: too small to be seen from the flats' edge, or to tell from a patch of pan). */
     public static final int ACROSS_MIN = 10, ACROSS_MAX = 22;
+    /** A saucer's, the small dried pans between the big ones. */
+    public static final int SAUCER_MIN = 8, SAUCER_MAX = 14;
+    /** One saucer to a square of so many chunks (96 blocks), never in its rim of chunks, so no two touch; none with a pan's site, wet or dry, this many chunks off. */
+    static final int SAUCER_CELL = 6, SAUCER_CLEAR = 2;
+    /** No dead tree stands nearer a saucer's middle than this. */
+    static final int SAUCER_OPEN = 14;
     /** A pan's middle lies so many blocks inside the flats, as the whole dead trees: all of it past their border, the last gold grass by its side at most. */
     static final double FIRST = DeadGroves.WHOLE;
     /** This many blocks in from the edge the bowls at least {@link #DEEP_ACROSS} across go down a second block. */
@@ -55,6 +65,8 @@ public final class DriedPan {
     static final double RING = 2.2;
     /** How many of the pans hold a whole skeleton; of the others, how many a lone skull. */
     static final float SKELETON = 0.55F, SKULL = 0.65F;
+    /** A saucer holds no whole skeleton (there is hardly room), a lone skull this often. */
+    static final float SAUCER_SKULL = 0.18F;
 
     /** What lies in a pan: a piece of old bone and the way its head end points. */
     public record Bone(int x, int z, BonesFeature.Piece piece, Direction head) {
@@ -64,7 +76,7 @@ public final class DriedPan {
      * A pan worked out: its middle (at the lowest ground round it), its floor's columns with how far in from the edge each
      * lies, the deeper middle's of them, the broken ring round it, the prints (the way each animal went) and its bones.
      */
-    public record Plan(BlockPos middle, int across, boolean twoBowls, Map<Long, Double> floor, Set<Long> deep, Set<Long> ring, Map<Long, Direction> hooves,
+    public record Plan(BlockPos middle, int across, boolean saucer, boolean twoBowls, Map<Long, Double> floor, Set<Long> deep, Set<Long> ring, Map<Long, Direction> hooves,
             Map<Long, Direction> paws, List<Bone> bones) {
         /** The height the clay of a column of the floor lies at, where the ground's top is at {@code ground}. */
         public int top(int ground, long column) {
@@ -79,7 +91,7 @@ public final class DriedPan {
 
         /** In a few words, for the log and the command. */
         public String words() {
-            return across + " across" + (twoBowls ? " (two bowls)" : "") + ", " + hooves.size() + " hoofprints, " + (paws.isEmpty() ? "" : paws.size() + " lion's prints, ")
+            return (saucer ? "a saucer " : "") + across + " across" + (twoBowls ? " (two bowls)" : "") + ", " + hooves.size() + " hoofprints, " + (paws.isEmpty() ? "" : paws.size() + " lion's prints, ")
                     + (skeleton() ? "a whole skeleton" : bones.isEmpty() ? "no bones" : bones.size() + " bones");
         }
     }
@@ -97,7 +109,7 @@ public final class DriedPan {
                 if (plan != null) {
                     laid += lay(level, plan, x0, z0);
                     if (dx == 0 && dz == 0) {
-                        SavannaMod.LOGGER.info("[world pans] dried pan at {}: {}", plan.middle().toShortString(), plan.words());
+                        SavannaMod.LOGGER.info("[world pans] dried {} at {}: {}", plan.saucer() ? "saucer" : "pan", plan.middle().toShortString(), plan.words());
                     }
                 }
             }
@@ -105,8 +117,13 @@ public final class DriedPan {
         return laid;
     }
 
-    /** The dried pan whose site is this chunk, by the seed and the land's noise alone; null if it has none. */
+    /** The dried pan or saucer whose site is this chunk, by the seed and the land's noise alone; null if it has none. */
     public static @Nullable Plan site(ChunkGenerator generator, RandomState random, LevelHeightAccessor heights, long seed, int cx, int cz) {
+        IntBinaryOperator free = (x, z) -> GroundHeights.at(generator, x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random);
+        if (saucer(generator.getBiomeSource(), random.sampler(), seed, cx, cz)) {
+            return saucer(new XoroshiroRandomSource(seed ^ cx * 0x9E3779B97F4A7C15L ^ cz * 0xC2B2AE3D27D4EB4FL ^ 0x736175636572L),
+                    saucerX(seed, cx, cz), saucerZ(seed, cx, cz), free);
+        }
         if (!PanSites.dry(generator.getBiomeSource(), random.sampler(), seed, cx, cz)) {
             return null;
         }
@@ -115,7 +132,86 @@ public final class DriedPan {
         if (Drylands.intoFlats(random.sampler(), mx, mz) < FIRST) {
             return null;
         }
-        return plan(dice, mx, mz, (x, z) -> GroundHeights.at(generator, x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random));
+        return plan(dice, mx, mz, free);
+    }
+
+    /**
+     * Whether this chunk is a saucer's site: the one chunk its square of {@link #SAUCER_CELL} by {@link #SAUCER_CELL} picks by
+     * the seed, its middle as deep in the flats as a pan's and no pan near.
+     */
+    static boolean saucer(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
+        if (!picked(seed, cx, cz)) {
+            return false;
+        }
+        int x = saucerX(seed, cx, cz), z = saucerZ(seed, cx, cz);
+        if (Drylands.intoFlats(sampler, x, z) < FIRST || !SiteBiomes.at(biomes, sampler, x, z).is(Drylands.DEADWOOD_FLATS)) {
+            return false;
+        }
+        for (int dx = -SAUCER_CLEAR; dx <= SAUCER_CLEAR; dx++) {
+            for (int dz = -SAUCER_CLEAR; dz <= SAUCER_CLEAR; dz++) {
+                if (PanSites.site(biomes, sampler, seed, cx + dx, cz + dz)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Whether this chunk is the one its square picks, whatever the land. */
+    private static boolean picked(long seed, int cx, int cz) {
+        return cx == picked(seed, cx, cz, 530) && cz == picked(seed, cz, cx, 531);
+    }
+
+    /** Along one way, the chunk the square holding {@code c} (and {@code other} the other way) picks: one of its inner ones. */
+    private static int picked(long seed, int c, int other, int salt) {
+        int cell = Math.floorDiv(c, SAUCER_CELL);
+        return cell * SAUCER_CELL + 1 + (int) (DryGround.hash(seed, cell, Math.floorDiv(other, SAUCER_CELL), salt) * (SAUCER_CELL - 2));
+    }
+
+    private static int saucerX(long seed, int cx, int cz) {
+        return (cx << 4) + 4 + (int) (DryGround.hash(seed, cx, cz, 532) * 9);
+    }
+
+    private static int saucerZ(long seed, int cx, int cz) {
+        return (cz << 4) + 4 + (int) (DryGround.hash(seed, cx, cz, 533) * 9);
+    }
+
+    /** Whether a saucer's middle lies within {@link #SAUCER_OPEN} blocks of a column (new land's trees keep off it); {@code site}: whether a chunk is a saucer's. */
+    static boolean saucerNear(long seed, int x, int z, java.util.function.BiPredicate<Integer, Integer> site) {
+        for (int cx = x - SAUCER_OPEN >> 4; cx <= x + SAUCER_OPEN >> 4; cx++) {
+            for (int cz = z - SAUCER_OPEN >> 4; cz <= z + SAUCER_OPEN >> 4; cz++) {
+                // (the distance first: it costs nothing, the rest reads the land)
+                if (Math.hypot(saucerX(seed, cx, cz) - x, saucerZ(seed, cx, cz) - z) <= SAUCER_OPEN && site.test(cx, cz)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether the command's flats have a saucer in this chunk: where new land on this seed might, with nothing known of the land but how far inside them it lies. */
+    static boolean saucerByCommand(long seed, int cx, int cz, Drylands.Corners.Into into) {
+        return picked(seed, cx, cz) && into.at(saucerX(seed, cx, cz), saucerZ(seed, cx, cz)) >= FIRST;
+    }
+
+    /** The command's way in: digs this chunk's saucer whole, if it is to have one; how many blocks it laid (0 where it is dug already). */
+    public static int byCommand(ServerLevel level, int cx, int cz, Drylands.Corners.Into into) {
+        long seed = level.getSeed();
+        int x = saucerX(seed, cx, cz), z = saucerZ(seed, cx, cz), laid = 0;
+        BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
+        if (!saucerByCommand(seed, cx, cz, into) || GroundBlocks.driedPan(level.getBlockState(at)) || GroundBlocks.driedPan(level.getBlockState(at.below()))) {
+            return 0;
+        }
+        Plan plan = saucer(RandomSource.create(BlockPos.asLong(x, 0, z) ^ seed), x, z, TreePlacer.ground(level, at)::freeY);
+        for (int i = 0; plan != null && i < 9; i++) {
+            laid += lay(level, plan, (cx + i % 3 - 1) << 4, (cz + i / 3 - 1) << 4);
+        }
+        return laid;
+    }
+
+    /** A saucer round {@code mx, mz} ({@link #plan}): one or two animals' prints, at most a skull and a few loose bones. */
+    public static @Nullable Plan saucer(RandomSource random, int mx, int mz, IntBinaryOperator free) {
+        return plan(random, mx, mz, free, SAUCER_MIN, SAUCER_MAX);
     }
 
     /**
@@ -123,7 +219,12 @@ public final class DriedPan {
      * by 3 chunks round its middle's (too big, it shrinks). Null where the ground is too uneven.
      */
     public static @Nullable Plan plan(RandomSource random, int mx, int mz, IntBinaryOperator free) {
-        int across = ACROSS_MIN + random.nextInt(ACROSS_MAX - ACROSS_MIN + 1);
+        return plan(random, mx, mz, free, ACROSS_MIN, ACROSS_MAX);
+    }
+
+    private static @Nullable Plan plan(RandomSource random, int mx, int mz, IntBinaryOperator free, int least, int most) {
+        boolean saucer = most == SAUCER_MAX;
+        int across = least + random.nextInt(most - least + 1);
         List<PanFeature.Lobe> bowls = PanFeature.bowls(random);
         Map<Long, Double> floor = new HashMap<>();
         Set<Long> ring = new HashSet<>();
@@ -146,7 +247,7 @@ public final class DriedPan {
         }
         int[] ground = ground(floor, mx, mz, free);
         int low = ground[0], uneven = ground[1] - low;
-        if (uneven > PanFeature.UNEVEN) {
+        if (uneven > (saucer ? 1 : PanFeature.UNEVEN)) { // (a saucer only where the land is nearly level: it is no deeper than one step of it)
             return null;
         }
         Set<Long> deep = new HashSet<>();
@@ -157,14 +258,14 @@ public final class DriedPan {
                 }
             });
         }
-        Plan plan = new Plan(new BlockPos(mx, low, mz), across, bowls.size() > 1, floor, deep.isEmpty() ? deep : OxbowFeature.biggestPatch(deep), ring, new HashMap<>(), new HashMap<>(), new ArrayList<>());
-        int trails = 1 + random.nextInt(3);
+        Plan plan = new Plan(new BlockPos(mx, low, mz), across, saucer, bowls.size() > 1, floor, deep.isEmpty() ? deep : OxbowFeature.biggestPatch(deep), ring, new HashMap<>(), new HashMap<>(), new ArrayList<>());
+        int trails = 1 + random.nextInt(saucer ? 2 : 3);
         double first = random.nextDouble() * 2 * Math.PI;
         for (int i = 0; i < trails; i++) {
             double a = first + (i + 0.5 * random.nextDouble()) * 2 * Math.PI / trails;
             trail(plan.hooves(), floor, random, mx + 24 * Math.cos(a), mz + 24 * Math.sin(a), mx + 3 * random.nextDouble() - 1.5, mz + 3 * random.nextDouble() - 1.5);
         }
-        for (int i = 2 + across / 4; i > 0; i--) { // milling round the last of the water
+        for (int i = saucer ? across / 5 : 2 + across / 4; i > 0; i--) { // milling round the last of the water
             long at = BlockPos.asLong(mx + random.nextInt(5) - 2, 0, mz + random.nextInt(5) - 2);
             if (floor.containsKey(at)) {
                 plan.hooves().put(at, Direction.from2DDataValue(random.nextInt(4)));
@@ -211,7 +312,7 @@ public final class DriedPan {
         List<Long> columns = new ArrayList<>(plan.floor().keySet());
         java.util.Collections.sort(columns); // (the map keeps no order of its own)
         float roll = random.nextFloat();
-        if (roll < SKELETON && skeleton(plan, random, columns, uneven)) {
+        if (!plan.saucer() && roll < SKELETON && skeleton(plan, random, columns, uneven)) {
             Bone ribs = plan.bones().get(0);
             if (random.nextBoolean()) { // a lion came by afterwards, from the carcass off over the edge
                 Direction side = random.nextBoolean() ? ribs.head().getClockWise() : ribs.head().getCounterClockWise();
@@ -219,10 +320,10 @@ public final class DriedPan {
                 trail(plan.paws(), plan.floor(), random, ribs.x() + 0.5 + side.getStepX(), ribs.z() + 0.5 + side.getStepZ(), ribs.x() + 30 * Math.cos(a), ribs.z() + 30 * Math.sin(a));
                 plan.hooves().keySet().removeAll(plan.paws().keySet());
             }
-        } else if (random.nextFloat() < SKULL) {
+        } else if (random.nextFloat() < (plan.saucer() ? SAUCER_SKULL : SKULL)) {
             put(plan, columns.get(random.nextInt(columns.size())), random.nextInt(3) == 0 ? BonesFeature.Piece.SKULL_AND_JAW : BonesFeature.Piece.SKULL, random);
         }
-        for (int i = random.nextInt(3); i > 0; i--) {
+        for (int i = plan.saucer() ? random.nextInt(4) / 3 : random.nextInt(3); i > 0; i--) {
             put(plan, columns.get(random.nextInt(columns.size())), BonesFeature.Piece.LOOSE, random);
         }
     }
@@ -235,8 +336,7 @@ public final class DriedPan {
     }
 
     /**
-     * A whole buffalo lying where the floor is level: its ribs, its hips behind them, its skull before them, or in one of
-     * three dragged a little way off with the jaw beside it. Off the trodden middle where the pan has room for it, and on
+     * A whole buffalo ({@link BonesFeature#carcass}) lying where the floor is level. Off the trodden middle where the pan has room for it, and on
      * the higher shelf (two blocks down it is hidden until one stands over it).
      */
     private static boolean skeleton(Plan plan, RandomSource random, List<Long> columns, int uneven) {
@@ -247,18 +347,13 @@ public final class DriedPan {
             if (t < 120 && (plan.deep().contains(at) || Math.hypot(x - plan.middle().getX(), z - plan.middle().getZ()) < 3.5)) {
                 continue;
             }
-            Direction head = Direction.from2DDataValue(random.nextInt(4)), side = random.nextBoolean() ? head.getClockWise() : head.getCounterClockWise();
-            int off = random.nextInt(3) == 0 ? 1 + random.nextInt(2) : 0;
-            int sx = x + head.getStepX() * (off == 0 ? 1 : 2) + (off == 2 ? side.getStepX() : 0), sz = z + head.getStepZ() * (off == 0 ? 1 : 2) + (off == 2 ? side.getStepZ() : 0);
-            int bx = x - head.getStepX(), bz = z - head.getStepZ();
-            long front = BlockPos.asLong(sx, 0, sz), back = BlockPos.asLong(bx, 0, bz);
+            List<Bone> lies = BonesFeature.carcass(random, x, z);
+            long front = BlockPos.asLong(lies.get(2).x(), 0, lies.get(2).z()), back = BlockPos.asLong(lies.get(1).x(), 0, lies.get(1).z());
             if (Math.min(plan.floor().get(at), Math.min(plan.floor().getOrDefault(front, 0.0), plan.floor().getOrDefault(back, 0.0))) < least
                     || plan.deep().contains(at) != plan.deep().contains(front) || plan.deep().contains(at) != plan.deep().contains(back)) {
                 continue;
             }
-            plan.bones().add(new Bone(x, z, BonesFeature.Piece.FRONT, head));
-            plan.bones().add(new Bone(bx, bz, BonesFeature.Piece.REAR, head));
-            plan.bones().add(new Bone(sx, sz, off == 0 ? BonesFeature.Piece.SKULL : BonesFeature.Piece.SKULL_AND_JAW, off == 2 ? side : head));
+            plan.bones().addAll(lies);
             return true;
         }
         return false;

@@ -70,7 +70,7 @@ public class DustDriftFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Boulders and dead wood stop the wind, and the ground where it stands a block higher; bones, litter, plants and leaves do not. */
-    private static DustDrifts.Stops stops(BlockState state) {
+    static DustDrifts.Stops stops(BlockState state) {
         if (state.isAir()) {
             return DustDrifts.Stops.NOTHING;
         }

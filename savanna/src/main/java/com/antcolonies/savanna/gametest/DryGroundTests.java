@@ -30,6 +30,7 @@ import com.antcolonies.savanna.worldgen.DustDriftFeature;
 import com.antcolonies.savanna.worldgen.DustDrifts;
 import com.antcolonies.savanna.worldgen.GrassFields;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
+import com.antcolonies.savanna.worldgen.OldWoodFeature;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -518,8 +519,10 @@ public class DryGroundTests {
             helper.assertTrue(!ground.contains("antcolonies:boulders") || ground.indexOf("antcolonies:boulders") > ground.indexOf("antcolonies:dry_ground"),
                     "the boulders come before the ground: " + ground);
             helper.assertTrue(ground.contains("antcolonies:bones") == land.equals("antcolonies:deadwood_flats"), "old bones in " + land + ": " + ground);
-            helper.assertTrue(!ground.contains("antcolonies:bones") || ground.indexOf("antcolonies:bones") > ground.indexOf("antcolonies:dry_ground")
-                    && ground.indexOf("antcolonies:bones") < ground.indexOf("antcolonies:boulders"), "the bones are not laid between the ground and the boulders: " + ground);
+            helper.assertTrue(ground.contains("antcolonies:old_wood") == land.equals("antcolonies:deadwood_flats"), "stumps in " + land + ": " + ground);
+            helper.assertTrue(!ground.contains("antcolonies:bones") || ground.indexOf("antcolonies:bones") > ground.indexOf("antcolonies:boulders")
+                    && ground.indexOf("antcolonies:old_wood") > ground.indexOf("antcolonies:bones") && ground.indexOf("antcolonies:dust_drifts") > ground.indexOf("antcolonies:old_wood"),
+                    "the bones, the old wood and the dust do not come in that order after the boulders: " + ground);
             helper.assertTrue(ground.contains("antcolonies:dust_drifts") == land.equals("antcolonies:deadwood_flats"), "dust piles in " + land + ": " + ground);
             helper.assertTrue(!ground.contains("antcolonies:dust_drifts") || ground.indexOf("antcolonies:dust_drifts") > ground.indexOf("antcolonies:boulders"),
                     "the dust is laid before the boulders it lies behind: " + ground);
@@ -644,7 +647,7 @@ public class DryGroundTests {
      * its boulder and its dust, asking only of the land round it that is made: in two very different orders the same blocks come
      * out, every pile where the one rule puts it on the finished land, at the seams too: behind the boulders, a lying trunk
      * and a step of the ground, on the flats' bare ground only, none windward, most of the ground open. The last grass keeps
-     * off it. A pile is no ground: the ground finder looks through it, an ant and an impala walk through it as if it
+     * off it, and stands the same in both orders: thick round the boulders and the trunk, over the seams too, hardly any in the open. A pile is no ground: the ground finder looks through it, an ant and an impala walk through it as if it
      * were not there. It piles up in the hand's way to four layers, gives as many pieces, and goes when its ground is dug.
      */
     @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
@@ -681,12 +684,11 @@ public class DryGroundTests {
                     }
                 }
                 DustDriftFeature.lay(view, cx, cz);
-                GrassFieldsFeature.lay(view, cx, cz, level.getSeed(), dry, Drylands.Corners.all(30), true); // (grass enough to get in the way)
+                GrassFieldsFeature.lay(view, cx, cz, level.getSeed(), dry, deep, true);
             }
             for (BlockPos p : BlockPos.betweenClosed(x0, y, z0, x0 + 47, y + 2, z0 + 47)) {
                 BlockState now = level.getBlockState(p), was = first.putIfAbsent(p.immutable(), now);
-                boolean grass = now.is(SavannaBlocks.DRY_GRASS.get()) || was != null && was.is(SavannaBlocks.DRY_GRASS.get());
-                helper.assertTrue(was == null || now == was || grass && DustDriftBlock.layers(now) == DustDriftBlock.layers(was),
+                helper.assertTrue(was == null || now == was,
                         "made in another order " + was + " is " + now + " at " + p.subtract(new BlockPos(x0, y, z0)).toShortString());
             }
         }
@@ -695,7 +697,7 @@ public class DryGroundTests {
             return s.getBlock() instanceof BoulderBlock || s.getBlock() instanceof com.antcolonies.savanna.block.CubeWoodBlock ? DustDrifts.Stops.ROCK
                     : s.is(BlockTags.DIRT) ? DustDrifts.Stops.GROUND : DustDrifts.Stops.NOTHING;
         };
-        int dust = 0, bare = 0, overEdge = 0, byTrunk = 0, byStep = 0;
+        int dust = 0, bare = 0, overEdge = 0, byTrunk = 0, byStep = 0, tucked = 0, strewn = 0, inTheOpen = 0;
         BlockPos deepest = null;
         for (int x = x0; x < x0 + 44; x++) { // (the last columns lie behind land that was not made here)
             for (int z = z0 + 1; z < z0 + 47; z++) {
@@ -707,6 +709,16 @@ public class DryGroundTests {
                 helper.assertTrue(GroundBlocks.onFlats(level.getBlockState(p.below())) || layers == 0, "dust on " + level.getBlockState(p.below()) + where);
                 helper.assertTrue(layers == want || !GroundBlocks.onFlats(level.getBlockState(p.below())), "the rule lays " + want + " layers, there are " + layers + " (" + over + ")" + where);
                 bare += over.isAir() ? 1 : 0;
+                if (GroundBlocks.onFlats(level.getBlockState(p.below())) && x >= x0 + 3 && x < x0 + 36 && z >= z0 + 3 && z < z0 + 45) { // (off the step)
+                    boolean near = false;
+                    for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, 0, -2), p.offset(2, 0, 2))) {
+                        near |= land.at(q.getX(), q.getY(), q.getZ()) == DustDrifts.Stops.ROCK;
+                    }
+                    boolean tuft = over.is(SavannaBlocks.DRY_GRASS.get());
+                    tucked += tuft && near ? 1 : 0;
+                    strewn += tuft && !near ? 1 : 0;
+                    inTheOpen += near ? 0 : 1;
+                }
                 if (layers == 0) {
                     continue;
                 }
@@ -719,6 +731,7 @@ public class DryGroundTests {
         }
         helper.assertTrue(dust >= 60 && bare > 1500 && overEdge >= 8 && byTrunk >= 10 && byStep >= 5 && deepest != null, dust + " blocks with dust and " + bare + " open, "
                 + overEdge + " of it over an edge from its rock, " + byTrunk + " behind the trunk, " + byStep + " behind the step, the deepest at " + deepest);
+        helper.assertTrue(tucked >= 15 && strewn <= 0.012 * inTheOpen, tucked + " clipped tufts by the boulders and the trunk, " + strewn + " on " + inTheOpen + " blocks in the open");
 
         // no ground, and in nobody's way
         BlockState pile = level.getBlockState(deepest);
@@ -751,6 +764,90 @@ public class DryGroundTests {
         level.destroyBlock(spot.below(), false);
         helper.assertTrue(level.getBlockState(spot).isAir(), "the dust hangs over dug ground: " + level.getBlockState(spot));
         helper.succeed();
+    }
+
+    /**
+     * What one chunk of the deadwood flats is given of old bones and old wood (their plan, "Fuller flats"), over many dice on the
+     * same land, half of it with a boulder in it: something more often by the boulder than in the open, there within 2 blocks of it
+     * and oftener a whole buffalo; its bones always one skeleton at one height, on the flats' bare ground, in the chunk;
+     * a stump never right by the boulder; nothing where the land is not deep enough in.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void bonesLieByTheLastShade(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        WarthogBurrowTests.deepField(helper, 0, 0, 63, 63, 4);
+        BlockPos a = helper.absolutePos(new BlockPos(0, GRASS, 0)), b = helper.absolutePos(new BlockPos(63, GRASS, 63));
+        int x0 = (Math.min(a.getX(), b.getX()) + 15) & ~15, z0 = (Math.min(a.getZ(), b.getZ()) + 15) & ~15, y = a.getY();
+        Drylands.Corners deep = Drylands.Corners.all(60);
+        for (int cx = 0; cx < 2; cx++) {
+            DryGroundFeature.lay(level, x0 + 16 * cx, z0, 20261213, Drylands.Corners.all(1), deep, true);
+        }
+        BoulderShape shape = new BoulderShape(BoulderShape.Kind.DOME, 0, false, 1, BoulderShape.Kind.DOME.sink);
+        BlockPos rock = BoulderFeature.fits(level, shape, x0 + 8, z0 + 8, (x, z) -> true, true);
+        helper.assertTrue(rock != null, "no boulder fits");
+        BoulderFeature.lay(level, shape, rock);
+        java.util.Map<BlockPos, BlockState> before = new java.util.HashMap<>();
+        BlockPos.betweenClosed(x0 - 1, y - 1, z0 - 1, x0 + 32, y + 4, z0 + 16).forEach(p -> before.put(p.immutable(), level.getBlockState(p)));
+        int[][] finds = new int[2][BonesFeature.Find.values().length];
+        int[] some = new int[2];
+        int stumps = 0, curls = 0, rolls = 1500;
+        for (int dice = 0; dice < rolls; dice++) {
+            for (int open = 0; open < 2; open++) {
+                int cx = x0 + 16 * open;
+                var random = net.minecraft.util.RandomSource.create(dice * 31L + open);
+                BonesFeature.Find find = BonesFeature.lay(level, random, cx, z0, deep);
+                java.util.Map<BlockPos, BlockState> bones = changed(level, before);
+                String where = " with the dice " + dice + (open == 1 ? " in the open" : " by the boulder") + ": " + find + " " + bones;
+                helper.assertTrue(bones.size() == (find == null ? 0 : find == BonesFeature.Find.CARCASS ? 3 : find == BonesFeature.Find.BURIED ? 2 : 1), "not the bones it says" + where);
+                if (find != null) {
+                    some[open]++;
+                    finds[open][find.ordinal()]++;
+                    boolean near = false;
+                    for (BlockPos p : bones.keySet()) {
+                        helper.assertTrue(p.getY() == y + 1 && GroundBlocks.onFlats(before.get(p.below())) && p.getX() >> 4 == cx >> 4 && p.getZ() >> 4 == z0 >> 4, "a bone off the bare ground" + where);
+                        near |= BlockPos.betweenClosedStream(p.offset(-2, 0, -2), p.offset(2, 0, 2)).anyMatch(q -> before.getOrDefault(q, Blocks.AIR.defaultBlockState()).getBlock() instanceof BoulderBlock);
+                    }
+                    helper.assertTrue(near || open == 1, "not by the boulder" + where);
+                    if (find == BonesFeature.Find.CARCASS) {
+                        long ribs = bones.values().stream().filter(s -> s.is(BoneBlocks.BUFFALO_RIBCAGE.get())).count();
+                        helper.assertTrue(ribs == 2 && bones.values().stream().filter(s -> s.is(BoneBlocks.BUFFALO_SKULL.get())).count() == 1, "not a whole buffalo" + where);
+                    }
+                }
+                bones.keySet().forEach(p -> level.setBlock(p, before.get(p), 2));
+                if (OldWoodFeature.lay(level, random, cx, z0, deep) > 0) {
+                    for (var wood : changed(level, before).entrySet()) {
+                        boolean stump = wood.getValue().is(com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_STUMP.get());
+                        stumps += stump ? 1 : 0;
+                        curls += stump ? 0 : 1;
+                        BlockPos p = wood.getKey();
+                        helper.assertTrue(GroundBlocks.onFlats(before.get(p.below())) && (stump || wood.getValue().is(com.antcolonies.savanna.registry.LeadwoodBlocks.BARK_CURLS.get())),
+                                "old wood " + wood.getValue() + " on " + before.get(p.below()));
+                        helper.assertTrue(!stump || BlockPos.betweenClosedStream(p.offset(-3, 0, -3), p.offset(3, 0, 3)).noneMatch(q -> before.getOrDefault(q, Blocks.AIR.defaultBlockState()).getBlock() instanceof BoulderBlock),
+                                "a stump right by the boulder at " + p.subtract(rock).toShortString());
+                        level.setBlock(p, before.get(p), 2);
+                    }
+                }
+                helper.assertTrue(BonesFeature.lay(level, net.minecraft.util.RandomSource.create(dice), cx, z0, Drylands.Corners.all(20)) == null, "bones 20 blocks in");
+            }
+        }
+        String report = some[0] + " finds by a boulder " + java.util.Arrays.toString(finds[0]) + ", " + some[1] + " in the open " + java.util.Arrays.toString(finds[1]) + " (whole, buried, skull, loose); "
+                + stumps + " stumps, " + curls + " bark curls, of " + rolls + " chunks each";
+        SavannaMod.LOGGER.info("[dry ground] {}", report);
+        helper.assertTrue(some[0] > rolls * 0.12 && some[0] < rolls * 0.21 && some[1] > rolls * 0.035 && some[1] < rolls * 0.08, "too many bones or too few: " + report);
+        helper.assertTrue(finds[0][0] > 0.08 * some[0] && finds[0][0] + finds[0][1] + finds[0][2] > 0.45 * some[0] && finds[1][3] > 0.4 * some[1], "not the kinds asked for: " + report);
+        helper.assertTrue(stumps > 0.07 * rolls && curls > 0.2 * rolls, "too little old wood: " + report);
+        helper.succeed();
+    }
+
+    private static java.util.Map<BlockPos, BlockState> changed(ServerLevel level, java.util.Map<BlockPos, BlockState> before) {
+        java.util.Map<BlockPos, BlockState> out = new java.util.HashMap<>();
+        before.forEach((p, was) -> {
+            BlockState now = level.getBlockState(p);
+            if (now != was) {
+                out.put(p, now);
+            }
+        });
+        return out;
     }
 
     /**

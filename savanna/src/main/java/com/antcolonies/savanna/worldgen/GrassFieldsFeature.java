@@ -26,6 +26,11 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * plant, green, drying or gold. It looks at the ground as it lies, so bare earth, sand, mud, a pan, a mound or a burrow
  * stays clear, and only at its own 256 columns, so nothing reaches over a chunk's edge. The bushes and branches laid
  * after it take the place of the grass they stand in.
+ *
+ * <p>On the deadwood flats the last tufts are tucked in round what stands there ({@link Cover}), so there a chunk looks
+ * {@link GrassFields#SHELTER} blocks past its edge, and gives a neighbour made before it the tufts its own rocks and
+ * steps shelter there (one not made yet still has plain grass for ground and is left for its own turn): the same
+ * grass whichever chunk is first.
  */
 public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
     /** A spot lies in a tree's shade when wood or leaves hang this many blocks or more over the ground. */
@@ -49,8 +54,10 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
      * (the game tests' and the command's way in).
      */
     public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, boolean anyLand) {
-        int set = 0;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int round = GrassFields.SHELTER;
+        Cover cover = intoFlats.most() > 0 ? Cover.read(level, x0, z0, 2 * round) : null;
+        int set = cover == null ? 0 : overTheEdge(level, x0, z0, seed, cover, anyLand);
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
                 int x = x0 + dx, z = z0 + dz, y = DryGroundFeature.grassTop(level, at, x, z);
@@ -67,7 +74,9 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
                     continue;
                 }
                 double into = anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0;
-                GrassFields.Plant plant = turf ? GrassFields.plant(seed, x, z, dryness.at(dx, dz), into) : GrassFields.stubble(seed, x, z, into);
+                GrassFields.Plant plant = turf ? GrassFields.plant(seed, x, z, dryness.at(dx, dz), into)
+                        : cover != null && GrassFields.tucked(seed, x, z, cover.off(x, z, round), cover.offStep(x, z, round)) ? GrassFields.Plant.CLIPPED
+                        : GrassFields.stubble(seed, x, z, into);
                 if (plant == GrassFields.Plant.NONE) {
                     continue;
                 }
@@ -83,6 +92,26 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
                             Block.UPDATE_CLIENTS);
                 }
                 set++;
+            }
+        }
+        return set;
+    }
+
+    /** The tufts tucked in on the {@link GrassFields#SHELTER} blocks round the chunk, where that land is laid already. */
+    private static int overTheEdge(WorldGenLevel level, int x0, int z0, long seed, Cover cover, boolean anyLand) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int round = GrassFields.SHELTER, set = 0;
+        for (int x = x0 - round; x < x0 + 16 + round; x++) {
+            for (int z = z0 - round; z < z0 + 16 + round; z++) {
+                if (x >> 4 == x0 >> 4 && z >> 4 == z0 >> 4 || !GrassFields.tucked(seed, x, z, cover.off(x, z, round), cover.offStep(x, z, round))) {
+                    continue;
+                }
+                int y = DryGroundFeature.grassTop(level, at, x, z);
+                if (y != Integer.MIN_VALUE && GroundBlocks.onFlats(level.getBlockState(at.set(x, y, z))) && (anyLand || level.getBiome(at).is(Drylands.DEADWOOD_FLATS))
+                        && level.getBlockState(at.set(x, y + 1, z)).isAir()) {
+                    level.setBlock(at, SavannaBlocks.DRY_GRASS.get().defaultBlockState().setValue(DryGrassBlock.GROWTH, DryGrassBlock.Growth.CLIPPED), Block.UPDATE_CLIENTS);
+                    set++;
+                }
             }
         }
         return set;

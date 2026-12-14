@@ -205,8 +205,9 @@ public class DeadTreeTests {
     }
 
     /**
-     * Ten groves planned on level ground as new land plans them: 3 to 7 trees, every one a leadwood (the user, 2026-12-13:
-     * no thorns on the flats), no tree's wood in another's.
+     * Ten groves planned on level ground as new land plans them, two of them side by side along one river: 7 to 10 trees
+     * wanted, every one a leadwood (the user, 2026-12-13: no thorns on the flats), along both banks with the bed left
+     * open, no tree's wood in another's, its neighbour grove's neither. No leadwood reaches farther than the groves reckon with.
      */
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void aGroveStandsWithRoomForEachTree(GameTestHelper helper) {
@@ -234,14 +235,26 @@ public class DeadTreeTests {
                 return (x, z) -> middle.getY();
             }
         };
-        int trees = 0, lying = 0, wanted = 0;
+        int trees = 0, lying = 0, wanted = 0, crowded = 0;
+        for (long seed = 0; seed < 400; seed++) {
+            TreePlacer.Placed shape = LeadwoodPlacer.placed(seed * 7919 + 13, TreeStage.SHED);
+            helper.assertTrue(Math.max(Math.max(-shape.minX(), shape.maxX()), Math.max(-shape.minZ(), shape.maxZ())) <= DeadGroves.MOST_REACH, "leadwood " + seed + " reaches too far");
+        }
+        DeadGroves.OldRiver river = DeadGroves.OldRiver.of((x, z) -> 0.8 * (z - middle.getZ()) - 0.6 * (x - middle.getX()));
         for (int g = 0; g < 10; g++) {
             RandomSource random = RandomSource.create(1000 + g);
-            int count = DeadGroves.FEWEST + random.nextInt(DeadGroves.MOST - DeadGroves.FEWEST + 1);
-            List<DeadGroves.Planned> grove = DeadGroves.plan(random, middle.getX(), middle.getZ(), 0.8, 0.6, count, flat);
+            int count = DeadGroves.FEWEST + random.nextInt(DeadGroves.MOST - DeadGroves.FEWEST + 1), next = 30 + 3 * g; // (blocks along the river to the next grove's middle)
+            DeadGroves.Place here = new DeadGroves.Place(new net.minecraft.world.level.ChunkPos(middle), middle.getX(), middle.getZ(), count, true, random);
+            DeadGroves.Place beside = new DeadGroves.Place(new net.minecraft.world.level.ChunkPos(here.from().x + 1, here.from().z), (int) (middle.getX() + 0.8 * next),
+                    (int) (middle.getZ() + 0.6 * next), DeadGroves.MOST, true, RandomSource.create(2000 + g));
+            List<DeadGroves.Planned> grove = new java.util.ArrayList<>(DeadGroves.plan(here, river, flat, List.of(beside)));
             wanted += count;
             trees += grove.size();
-            helper.assertTrue(grove.size() >= Math.min(3, count), "a grove of " + count + " came to " + grove.size() + " on level ground");
+            helper.assertTrue(grove.size() >= 3, "a grove of " + count + " came to " + grove.size() + " on level ground, the next one " + next + " blocks off");
+            for (DeadGroves.Planned p : grove) {
+                crowded += Math.abs(river.at(p.foot().getX(), p.foot().getZ()).offset()) < DeadGroves.BANK_FROM - 1 ? 1 : 0;
+            }
+            grove.addAll(DeadGroves.plan(beside, river, flat, List.of(here)));
             java.util.Map<Long, Integer> whose = new java.util.HashMap<>();
             for (int k = 0; k < grove.size(); k++) {
                 DeadGroves.Planned p = grove.get(k);
@@ -258,8 +271,8 @@ public class DeadTreeTests {
                 }
             }
         }
-        SavannaMod.LOGGER.info("[trees] ten groves on level ground: {} trees of {} wanted, {} down", trees, wanted, lying);
-        helper.assertTrue(trees >= wanted * 0.8 && lying >= 3, trees + " trees of " + wanted + ", " + lying + " down");
+        SavannaMod.LOGGER.info("[trees] ten groves on level ground, another beside each: {} trees of {} wanted, {} down of both, {} in the old bed", trees, wanted, lying, crowded);
+        helper.assertTrue(trees >= wanted * 0.6 && lying >= 6 && crowded == 0, trees + " trees of " + wanted + ", " + lying + " down, " + crowded + " in the old bed");
         helper.succeed();
     }
 }

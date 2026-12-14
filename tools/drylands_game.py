@@ -372,11 +372,23 @@ def bones():
     write(DATA / "worldgen/placed_feature/bones.json", {
         "_note": "Once per chunk; the feature itself says where bones lie (worldgen/BonesFeature).",
         "feature": NS + ":bones", "placement": []})
-    write(DATA / "neoforge/biome_modifier/dry_ground_bones.json", {
-        "_note": "The deadwood flats' bones, after their ground and dried pans (dry_ground.json: they go by file name) and before the "
-                 "boulders and the grass, which keep off them.",
+    write(DATA / "neoforge/biome_modifier/dry_ground_dead_bones.json", {
+        "_note": "The deadwood flats' bones, after their ground, dried pans and boulders (they go by file name: ground, boulders, dead_bones, "
+                 "dead_wood, dust), since most of them lie by a rock or a dead tree.",
         "type": "neoforge:add_features", "biomes": NS + ":deadwood_flats", "features": NS + ":bones", "step": "fluid_springs"})
     print("bones: the rib cages' arches, the tracks' block states, loot, their place in new land")
+
+
+def old_wood():
+    write(DATA / "worldgen/configured_feature/old_wood.json", {"type": NS + ":old_wood", "config": {}})
+    write(DATA / "worldgen/placed_feature/old_wood.json", {
+        "_note": "Once per chunk; the feature itself rolls which chunks get a stump or bark curls (worldgen/OldWoodFeature).",
+        "feature": NS + ":old_wood", "placement": []})
+    write(DATA / "neoforge/biome_modifier/dry_ground_dead_wood.json", {
+        "_note": "The deadwood flats' lone stumps and bark curls, after the boulders and bones they keep off (they go by file name) and "
+                 "before the last grass, which is tucked in round the stumps.",
+        "type": "neoforge:add_features", "biomes": NS + ":deadwood_flats", "features": NS + ":old_wood", "step": "fluid_springs"})
+    print("old wood: its place in new land")
 
 
 def dust():
@@ -390,16 +402,16 @@ def dust():
         "_note": "Once per chunk; the rule itself says where dust lies (worldgen/DustDrifts).",
         "feature": NS + ":dust_drifts", "placement": []})
     write(DATA / "neoforge/biome_modifier/dry_ground_dust.json", {
-        "_note": "The deadwood flats' dust piles, after the boulders they lie behind (they go by file name: ground, bones, boulders, dust) "
+        "_note": "The deadwood flats' dust piles, after the boulders they lie behind (they go by file name: ground, boulders, dead_bones, dead_wood, dust) "
                  "and before the last grass, which keeps off them.",
         "type": "neoforge:add_features", "biomes": NS + ":deadwood_flats", "features": NS + ":dust_drifts", "step": "fluid_springs"})
     print("dust: the piles' loot and their place in new land")
 
 
 def main():
-    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "bones", "dust", "land"]
+    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "bones", "old_wood", "dust", "land"]
     for w in what:
-        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "bones": bones, "dust": dust, "land": land}[w]()
+        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
 
 
 if __name__ == "__main__":

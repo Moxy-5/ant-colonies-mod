@@ -58,9 +58,12 @@ public class SavannaFeatures {
     /** New land's boulders and loose stones in the dry savanna (Neon's kit, 2026-12-13; .../biome_modifier/dry_ground_boulders.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.BoulderFeature> BOULDERS =
             FEATURES.register("boulders", () -> new com.antcolonies.savanna.worldgen.BoulderFeature(NoneFeatureConfiguration.CODEC));
-    /** The deadwood flats' old bones, by their dried pans and far between (2026-12-13; .../biome_modifier/dry_ground_bones.json). */
+    /** The deadwood flats' old bones outside their dried pans, most of them by a rock or a dead tree (2026-12-13; .../biome_modifier/dry_ground_dead_bones.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.BonesFeature> BONES =
             FEATURES.register("bones", () -> new com.antcolonies.savanna.worldgen.BonesFeature(NoneFeatureConfiguration.CODEC));
+    /** The deadwood flats' lone stumps and bark curls (2026-12-13; .../biome_modifier/dry_ground_dead_wood.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.OldWoodFeature> OLD_WOOD =
+            FEATURES.register("old_wood", () -> new com.antcolonies.savanna.worldgen.OldWoodFeature(NoneFeatureConfiguration.CODEC));
     /** The deadwood flats' still dust piles, behind boulders, dead trunks and steps (2026-12-13; .../biome_modifier/dry_ground_dust.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DustDriftFeature> DUST_DRIFTS =
             FEATURES.register("dust_drifts", () -> new com.antcolonies.savanna.worldgen.DustDriftFeature(NoneFeatureConfiguration.CODEC));

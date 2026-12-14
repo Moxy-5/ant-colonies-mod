@@ -75,8 +75,7 @@ public final class LeadwoodPlacer {
             zs[i] = i < m ? tree.zs()[i] : at.get(i - m)[1];
             states[i] = i < m ? tree.states()[i] : what.get(i - m);
             cubes[i] = i < m ? tree.cubesAt(i) : null;
-            slice[i] = i < m ? tree.lying().slice()[i] : TreePlacer.LOOSE;
-            core[i] = i < m && tree.lying().core()[i];
+            slice[i] = i < m ? TreePlacer.FIXED : TreePlacer.LOOSE; // (the trunk one straight beam as it was planned: an end may hang over a step)
         }
         return TreePlacer.rest(new TreePlacer.Placed(xs, ys, zs, states, new boolean[n], least(xs), 0, least(zs), most(xs), most(ys), most(zs),
                 new TreePlacer.Lying(slice, core, true), cubes), foot, ground);
