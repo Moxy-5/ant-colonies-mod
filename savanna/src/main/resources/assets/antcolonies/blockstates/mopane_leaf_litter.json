@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "density=sparse": [
+      {
+        "model": "antcolonies:block/mopane_leaf_litter_sparse"
+      },
+      {
+        "model": "antcolonies:block/mopane_leaf_litter_sparse",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/mopane_leaf_litter_sparse",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/mopane_leaf_litter_sparse",
+        "y": 270
+      }
+    ],
+    "density=thick": [
+      {
+        "model": "antcolonies:block/mopane_leaf_litter_thick"
+      },
+      {
+        "model": "antcolonies:block/mopane_leaf_litter_thick",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/mopane_leaf_litter_thick",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/mopane_leaf_litter_thick",
+        "y": 270
+      }
+    ]
+  }
+}

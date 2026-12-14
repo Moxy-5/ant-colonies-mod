@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "part=bottom": [
+      {
+        "model": "antcolonies:block/mopane_log_rubbed_bottom"
+      },
+      {
+        "model": "antcolonies:block/mopane_log_rubbed_bottom",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/mopane_log_rubbed_bottom",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/mopane_log_rubbed_bottom",
+        "y": 270
+      }
+    ],
+    "part=top": [
+      {
+        "model": "antcolonies:block/mopane_log_rubbed_top"
+      },
+      {
+        "model": "antcolonies:block/mopane_log_rubbed_top",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/mopane_log_rubbed_top",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/mopane_log_rubbed_top",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -42,7 +42,7 @@ public final class CubeChop {
         for (long c : joinedToGround(level, foot, standing)) {
             held.add(BlockPos.asLong(BlockPos.getX(c) >> 2, BlockPos.getY(c) >> 2, BlockPos.getZ(c) >> 2));
         }
-        Long2LongOpenHashMap bough = boughs(standing);
+        Long2LongOpenHashMap bough = boughs(standing, i -> standing.cubesAt(i) != null);
         int broken = 0;
         for (int i = 0; i < standing.size(); i++) {
             BlockPos pos = foot.offset(standing.xs()[i], standing.ys()[i], standing.zs()[i]);
@@ -56,15 +56,15 @@ public final class CubeChop {
         return broken;
     }
 
-    /** For every block of a standing tree (from its foot) the block of wood nearest it, stepping through the tree; a block of wood is its own. */
-    static Long2LongOpenHashMap boughs(TreePlacer.Placed standing) {
+    /** For every block of a standing tree (from its foot) the block of wood ({@code wood}, by its number) nearest it, stepping through the tree; a block of wood is its own. */
+    public static Long2LongOpenHashMap boughs(TreePlacer.Placed standing, java.util.function.IntPredicate wood) {
         LongOpenHashSet all = new LongOpenHashSet();
         Long2LongOpenHashMap bough = new Long2LongOpenHashMap();
         LongArrayList todo = new LongArrayList();
         for (int i = 0; i < standing.size(); i++) {
             long at = BlockPos.asLong(standing.xs()[i], standing.ys()[i], standing.zs()[i]);
             all.add(at);
-            if (standing.cubesAt(i) != null) {
+            if (wood.test(i)) {
                 bough.put(at, at);
                 todo.add(at);
             }

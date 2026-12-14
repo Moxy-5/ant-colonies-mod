@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    [
+      {
+        "item": "antcolonies:mopane_log"
+      },
+      {
+        "item": "antcolonies:mopane_wood"
+      },
+      {
+        "item": "antcolonies:mopane_dead_wood"
+      }
+    ]
+  ],
+  "result": {
+    "count": 4,
+    "id": "antcolonies:mopane_planks"
+  }
+}

@@ -5,6 +5,8 @@ import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.leadwood.LeadwoodShape;
+import com.antcolonies.savanna.tree.mopane.MopanePlacer;
+import com.antcolonies.savanna.tree.mopane.MopaneShape;
 import com.antcolonies.savanna.tree.shepherd.ShepherdPlacer;
 import com.antcolonies.savanna.tree.shepherd.ShepherdShape;
 import com.antcolonies.savanna.worldgen.BonesFeature;
@@ -18,6 +20,8 @@ import com.antcolonies.savanna.worldgen.DustDriftFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
 import com.antcolonies.savanna.worldgen.GiantTreeStructure;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
+import com.antcolonies.savanna.worldgen.MopaneGroveStructure;
+import com.antcolonies.savanna.worldgen.MopaneGroves;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 
@@ -56,6 +60,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * land makes them. {@code land leadwood [sentinel|stag|trunk]}: a dead leadwood 8 blocks in front of the runner, in the tree
  * book as new land's (a trunk lies in no book). {@code land shepherd [fork|wind|ancient|dead]}: a shepherd's tree 10 blocks in
  * front of the runner, in the tree book as new land's (green but with {@code dead}; with none named, any as new land's);
+ * {@code land mopane [scrub|bushveld|cathedral|dead|rubbed|seedling|young|grove] [number]}: a mopane of the red thornveld, or a grove of them.
  * {@code shepherd seedling} and {@code shepherd young [number] [how grown, 0 to 99]}: one still growing up. {@code land grove}: a grove of the flats' dead trees in front of the runner.
  * {@code land pan}: one of the flats' dried pans in front of the runner, dug into the ground that is there.
  * {@code land tumbleweed [silver]}: one sets off ten blocks upwind of the player. {@code land devil}: a dust devil rises
@@ -108,7 +113,12 @@ public class DryLandCommands {
                             .then(Commands.argument("age", IntegerArgumentType.integer(0, 99)).executes(c -> little(c.getSource(), IntegerArgumentType.getInteger(c, "age") / 100.0,
                                     IntegerArgumentType.getInteger(c, "seed"))))));
         }
-        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(leadwood).then(shepherd)
+        var mopane = Commands.literal("mopane").executes(c -> mopane(c.getSource(), null, anySeed(c.getSource())));
+        for (String what : MOPANES) {
+            mopane.then(Commands.literal(what).executes(c -> mopane(c.getSource(), what, anySeed(c.getSource())))
+                    .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> mopane(c.getSource(), what, IntegerArgumentType.getInteger(c, "seed")))));
+        }
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(leadwood).then(shepherd).then(mopane)
                 .then(Commands.literal("pan").executes(c -> pan(c.getSource(), anySeed(c.getSource())))
                         .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> pan(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
                 .then(Commands.literal("grove").executes(c -> grove(c.getSource(), anySeed(c.getSource())))
@@ -206,6 +216,44 @@ public class DryLandCommands {
         source.sendSuccess(() -> Component.literal("A shepherd's tree " + (age < com.antcolonies.savanna.tree.TreeLife.YOUNG ? "seedling" : "growing up, " + Math.round(age * 100) + " of 100,")
                 + " (number " + number + ") at " + foot.toShortString() + "."), true);
         return 1;
+    }
+
+    /** What {@code land mopane} can put down: Neon's three forms, a dead one, one beside a dust hollow (its bark rubbed red), one still growing up, and a whole grove. */
+    private static final List<String> MOPANES = List.of("scrub", "bushveld", "cathedral", "dead", "rubbed", "seedling", "young", "grove");
+
+    /** A mopane in front of the runner, through the tree book ({@code what} null: any grown one). */
+    private static int mopane(CommandSourceStack source, @Nullable String what, int number) {
+        ServerLevel level = source.getLevel();
+        RandomSource random = RandomSource.create(number);
+        boolean grove = "grove".equals(what);
+        BlockPos at = ahead(source, grove ? 22 : 9);
+        DeadGroves.Land land = MopaneGroveStructure.here(level, at, (x, z) -> Drylands.DEEP);
+        List<DeadGroves.Planned> trees;
+        if (grove) {
+            trees = MopaneGroves.plan(new MopaneGroves.Place(new ChunkPos(at), at.getX(), at.getZ(), MopaneGroves.FEWEST + random.nextInt(MopaneGroves.MOST - MopaneGroves.FEWEST + 1), random),
+                    level.getSeed(), land, List.of());
+        } else {
+            BlockPos foot = MopaneGroves.foot(land, at.getX(), at.getZ());
+            boolean little = "seedling".equals(what) || "young".equals(what);
+            long seed;
+            do {
+                seed = random.nextLong() & 0xFFFFFFFFL;
+            } while ("dead".equals(what) ? !MopaneShape.dead(seed) : what != null && MopaneShape.dead(seed) || "rubbed".equals(what) && MopaneShape.form(seed) == MopaneShape.Form.SCRUB
+                    || what != null && !little && !"rubbed".equals(what) && MopaneShape.form(seed) != MopaneShape.Form.valueOf(what.toUpperCase(Locale.ROOT)));
+            double age = !little ? 1 : "seedling".equals(what) ? 0 : 0.3;
+            trees = foot == null ? List.of() : List.of(MopaneGroves.standing(new GiantTreeStructure.Pick(MopanePlacer.KIND, "rubbed".equals(what) ? MopaneShape.rubbed(seed) : seed, age,
+                    little ? TreeStage.LIVING : MopanePlacer.stands(seed)), foot));
+        }
+        if (trees.isEmpty()) {
+            source.sendFailure(Component.literal("No room for a mopane there: it wants nearly level, dry ground."));
+            return 0;
+        }
+        trees.forEach(t -> DeadGroves.put(level, t));
+        String said = trees.stream().map(t -> (t.pick().age() < 1 ? "a little one" : MopaneShape.dead(t.pick().seed()) ? "a dead one" : MopaneShape.form(t.pick().seed()).name().toLowerCase(Locale.ROOT)
+                + " " + MopaneShape.coat(t.pick().seed()).name().toLowerCase(Locale.ROOT)) + " at " + t.foot().toShortString()).collect(java.util.stream.Collectors.joining(", "));
+        SavannaMod.LOGGER.info("[dry land] Mopane number {}: {}", number, said);
+        source.sendSuccess(() -> Component.literal((trees.size() == 1 ? "A mopane" : trees.size() + " mopanes") + " (number " + number + "): " + said + "."), true);
+        return trees.size();
     }
 
     /** The dust behind something just put down, if it stands on the flats' ground. */
@@ -328,6 +376,7 @@ public class DryLandCommands {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
         int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0;
+        int mopanes = intoThornveld == NONE ? 0 : MopaneGroveStructure.byCommand(level, at, 16 * chunks, intoThornveld);
         int trees = full ? DeadGroveStructure.byCommand(level, at, 16 * chunks, DeadGroves.OldRiver.of((x, z) -> offRiver(x - at.getX(), z - at.getZ())), intoFlats) : 0;
         Drylands.Corners driest = Drylands.Corners.all(1);
         for (Step step : Step.values()) { // each over all the land before the next: dust lies over a chunk's edge from its rock
@@ -350,7 +399,7 @@ public class DryLandCommands {
             }
         }
         String said = ground + " blocks of dry ground" + (flats ? ", " + trees + " dead trees, " + saucers + " small dried pans, " + boulders + " boulders, bones or old wood in " + remains
-                + " chunks, " + dust + " blocks of piled dust" : "") + " and " + plants
+                + " chunks, " + dust + " blocks of piled dust" : mopanes > 0 ? ", " + mopanes + " mopanes" : "") + " and " + plants
                 + " grass tufts laid over " + (2 * chunks + 1) * (2 * chunks + 1) + " chunks.";
         SavannaMod.LOGGER.info("[dry land] {} Round {}", said, at.toShortString());
         source.sendSuccess(() -> Component.literal(said), true);

@@ -66,7 +66,7 @@ public class TreeLeavesBlock extends Block {
      * if it did. Public for the tests.
      */
     public static boolean regreen(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos) {
-        boolean acacia = state.getBlock() instanceof AcaciaLeavesBlock || state.getBlock() instanceof AcaciaLimbBlock;
+        boolean acacia = state.getBlock() instanceof AcaciaLeavesBlock || state.getBlock() instanceof AcaciaLimbBlock || state.getBlock() instanceof MopaneLeavesBlock;
         if (!(state.getBlock() instanceof TreeLeavesBlock || acacia) || !state.getValue(SCORCHED)) {
             return false;
         }

@@ -19,6 +19,10 @@ dry savanna's blocks and lands.
     python tools/drylands_game.py shepherd   the shepherd's tree of the gold grass plains: its pictures (from the approved looks
                                              page's maker, tools/drylands/look_paint.py), models, block states, loot,
                                              recipe, its kind in the tree book and its place in new land
+    python tools/drylands_game.py mopane     the red thornveld's mopane: its leaves' models (light on top, shaded below, as Neon's
+                                             page draws them), its block states where Neon's leave some out, loot, recipe,
+                                             its kind in the tree book and its groves in new land (Neon's other files are
+                                             copied from neon/studio as they are)
     python tools/drylands_game.py bones      the deadwood flats' dried pans and bones: the tracks' block states (they point the
                                              way the animal went), the rib cages' arches, loot, their place in new land
                                              (Neon's other files are copied from neon/studio as they are)
@@ -362,6 +366,68 @@ def shepherd():
     print("shepherd: the shepherd's tree's models, data and place in new land")
 
 
+def mopane():
+    """The mopane of the red thornveld (docs/plans/red-thornveld.md, step 2): Neon's pictures and block models as they come from
+    neon/studio (docs/handoff/red_thornveld_biome.md), but for the leaves, which the approved page draws in two tones a block:
+    the top light, the underside shaded, the sides shaded where no leaf is under it."""
+    block = NS + ":block/"
+    coats = ("olive", "ochre", "copper")
+    for coat in coats:
+        light, dark = block + "mopane_leaves_" + coat, block + "mopane_leaves_" + coat + "_shade"
+        for part, side in (("", light), ("_shade", dark)):
+            write(ASSETS / "models/block" / ("mopane_leaves_" + coat + part + ".json"), {"parent": "minecraft:block/cube_bottom_top",
+                  "render_type": "minecraft:cutout_mipped", "textures": {"top": light, "bottom": dark, "side": side, "particle": light}})
+    write(ASSETS / "blockstates/mopane_leaves.json", {"variants": {
+        "coat=%s,scorched=%s,shade=%s" % (coat, burnt, shade): {"model": block + ("mopane_leaves_scorched" if burnt == "true" else "mopane_leaves_" + coat + ("_shade" if shade == "true" else ""))}
+        for coat in coats for burnt in ("false", "true") for shade in ("false", "true")}})
+    # the mistletoe: hanging, its way round is the place's dice, whatever the block's own facing says (Neon names the north only)
+    path = ASSETS / "blockstates/matchstick_mistletoe.json"
+    states = json.loads(path.read_text(encoding="utf-8"))["variants"]
+    for stage in ("leafy", "bloom", "berries"):
+        for facing in ("east", "south", "west"):
+            states["mount=hanging,stage=%s,facing=%s" % (stage, facing)] = states["mount=hanging,stage=%s,facing=north" % stage]
+    write(path, {"variants": states})
+    # its models are built of parts: Minecraft's corner shading would turn those black, and a part that does not say how it is drawn is drawn solid
+    for path in sorted((ASSETS / "models/block/matchstick_mistletoe").glob("*.json")):
+        model = json.loads(path.read_text(encoding="utf-8"))
+        write(path, {**model, "ambientocclusion": False} if model.get("loader") == "neoforge:composite" else {"render_type": "minecraft:cutout_mipped", **model})
+    # what it gives
+    name = lambda part: NS + ":" + part                                           # noqa: E731
+    for part in ("mopane_log", "mopane_wood", "mopane_dead_wood", "mopane_planks", "mopane_seedling", "mopane_fallen_branch", "matchstick_mistletoe"):
+        write(DATA / "loot_table/blocks" / (part + ".json"), drops(name(part)))
+    write(DATA / "loot_table/blocks/mopane_log_rubbed.json", drops(name("mopane_log")))
+    now_and_then = lambda item, chance: {"type": "minecraft:item", "name": item, "conditions": [           # noqa: E731
+        {"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:random_chance", "chance": chance}]}
+    write(DATA / "loot_table/blocks/mopane_leaves.json", {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
+        {"type": "minecraft:alternatives", "children": [now_and_then(name("mopane_seedling"), 0.05), now_and_then("minecraft:stick", 0.02)]}]}]})
+    silk = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [
+        {"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
+    # a thick carpet of leaves is two of a few; twigs break into a stick or two
+    write(DATA / "loot_table/blocks/mopane_leaf_litter.json", {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
+        {"type": "minecraft:item", "name": name("mopane_leaf_litter"), "functions": [
+            {"function": "minecraft:set_count", "count": 2, "add": False, "conditions": [
+                {"condition": "minecraft:block_state_property", "block": name("mopane_leaf_litter"), "properties": {"density": "thick"}}]}]}]}]})
+    write(DATA / "loot_table/blocks/thornveld_twigs.json", {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
+        {"type": "minecraft:alternatives", "children": [
+            {"type": "minecraft:item", "name": name("thornveld_twigs"), "conditions": [silk]},
+            {"type": "minecraft:item", "name": "minecraft:stick", "functions": [
+                {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}, "add": False},
+                {"function": "minecraft:explosion_decay"}]}]}]}]})
+    write(DATA / "recipe/mopane_planks.json", {
+        "type": "minecraft:crafting_shapeless", "category": "building", "group": "planks",
+        "ingredients": [[{"item": name("mopane_log")}, {"item": name("mopane_wood")}, {"item": name("mopane_dead_wood")}]],
+        "result": {"count": 4, "id": name("mopane_planks")}})
+    write(DATA / "tree_kind/mopane.json", {
+        "form": "mopane", "salt": 6, "trunk": {"radius": 0.5}, "shapes": [{"name": "A"}],
+        "blocks": {"log": name("mopane_log"), "wood": name("mopane_wood"), "branch": name("mopane_wood"), "leaves": name("mopane_leaves"), "seedling": name("mopane_seedling")}})
+    write(DATA / "worldgen/structure/mopane_grove.json", {
+        "type": NS + ":mopane_grove", "biomes": NS + ":red_thornveld", "spawn_overrides": {}, "step": "surface_structures", "terrain_adaptation": "none"})
+    write(DATA / "worldgen/structure_set/mopane_groves.json", {
+        "structures": [{"structure": NS + ":mopane_grove", "weight": 1}],
+        "placement": {"type": "minecraft:random_spread", "spacing": 3, "separation": 1, "salt": 482911045}})
+    print("mopane: the mopane's leaves, data and groves in new land")
+
+
 def facing_states(model):
     """A block that faces one of four ways: its model as drawn (looking north) and turned."""
     return {"facing=" + side: {"model": NS + ":block/" + model, **({"y": y} if y else {})}
@@ -501,9 +567,9 @@ def dust():
 
 
 def main():
-    what = sys.argv[1:] or ["ground", "thornveld", "lush", "clipped", "stones", "leadwood", "shepherd", "bones", "old_wood", "dust", "land"]
+    what = sys.argv[1:] or ["ground", "thornveld", "lush", "clipped", "stones", "leadwood", "shepherd", "mopane", "bones", "old_wood", "dust", "land"]
     for w in what:
-        {"ground": ground, "thornveld": thornveld, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
+        {"ground": ground, "thornveld": thornveld, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "mopane": mopane, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
 
 
 if __name__ == "__main__":

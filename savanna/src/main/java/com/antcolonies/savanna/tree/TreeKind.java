@@ -98,9 +98,22 @@ public record TreeKind(String form, int salt, Trunk trunk, Crown crown, List<Sha
         return form.equals("shepherd");
     }
 
-    /** Whether it is made whole of quarter-block cubes ({@code tree/cube}): a cut anywhere brings down what hung by it. */
+    /**
+     * The mopane of the red thornveld ({@code docs/plans/red-thornveld.md}, step 2): drawn by {@code tree/mopane} in whole
+     * blocks, growing up from a seedling; past its young look nothing but an axe ends it, and its log lies for good.
+     */
+    public boolean isMopane() {
+        return form.equals("mopane");
+    }
+
+    /** Whether it is made whole of quarter-block cubes ({@code tree/cube}). */
     public boolean isCubeWood() {
         return isLeadwood() || isShepherd();
+    }
+
+    /** Whether a cut anywhere brings down what hung by it ({@code tree/cube/CubeChop}, {@code tree/mopane/MopaneChop}): the drylands' trees. */
+    public boolean fallsByBoughs() {
+        return isCubeWood() || isMopane();
     }
 
     /**

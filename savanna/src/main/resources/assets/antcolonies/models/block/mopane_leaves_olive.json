@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "top": "antcolonies:block/mopane_leaves_olive",
+    "bottom": "antcolonies:block/mopane_leaves_olive_shade",
+    "side": "antcolonies:block/mopane_leaves_olive",
+    "particle": "antcolonies:block/mopane_leaves_olive"
+  }
+}

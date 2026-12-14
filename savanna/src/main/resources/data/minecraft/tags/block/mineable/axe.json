@@ -56,6 +56,13 @@
     "antcolonies:shepherds_tree_log",
     "antcolonies:shepherds_tree_dead_wood",
     "antcolonies:shepherds_tree_planks",
-    "antcolonies:shepherds_tree_fallen_branch"
+    "antcolonies:shepherds_tree_fallen_branch",
+    "antcolonies:mopane_log",
+    "antcolonies:mopane_wood",
+    "antcolonies:mopane_log_rubbed",
+    "antcolonies:mopane_dead_wood",
+    "antcolonies:mopane_planks",
+    "antcolonies:mopane_fallen_branch",
+    "antcolonies:thornveld_twigs"
   ]
 }

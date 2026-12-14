@@ -101,6 +101,18 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_DEAD_WOOD = ITEMS.registerSimpleBlockItem(ShepherdBlocks.DEAD_WOOD);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_PLANKS = ITEMS.registerSimpleBlockItem(ShepherdBlocks.PLANKS);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(ShepherdBlocks.FALLEN_BRANCH);
+    /** The mopane of the red thornveld and what lies under it and grows on it (docs/plans/red-thornveld.md, step 2). */
+    public static final DeferredItem<BlockItem> MOPANE_SEEDLING = ITEMS.registerSimpleBlockItem(MopaneBlocks.SEEDLING);
+    public static final DeferredItem<BlockItem> MOPANE_LOG = ITEMS.registerSimpleBlockItem(MopaneBlocks.LOG);
+    public static final DeferredItem<BlockItem> MOPANE_WOOD = ITEMS.registerSimpleBlockItem(MopaneBlocks.WOOD);
+    public static final DeferredItem<BlockItem> MOPANE_LOG_RUBBED = ITEMS.registerSimpleBlockItem(MopaneBlocks.LOG_RUBBED);
+    public static final DeferredItem<BlockItem> MOPANE_DEAD_WOOD = ITEMS.registerSimpleBlockItem(MopaneBlocks.DEAD_WOOD);
+    public static final DeferredItem<BlockItem> MOPANE_PLANKS = ITEMS.registerSimpleBlockItem(MopaneBlocks.PLANKS);
+    public static final DeferredItem<BlockItem> MOPANE_LEAVES = ITEMS.registerSimpleBlockItem(MopaneBlocks.LEAVES);
+    public static final DeferredItem<BlockItem> MOPANE_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(MopaneBlocks.FALLEN_BRANCH);
+    public static final DeferredItem<BlockItem> MOPANE_LEAF_LITTER = ITEMS.registerSimpleBlockItem(MopaneBlocks.LEAF_LITTER);
+    public static final DeferredItem<BlockItem> THORNVELD_TWIGS = ITEMS.registerSimpleBlockItem(MopaneBlocks.TWIGS);
+    public static final DeferredItem<BlockItem> MATCHSTICK_MISTLETOE = ITEMS.registerSimpleBlockItem(MopaneBlocks.MISTLETOE);
     public static final DeferredItem<BlockItem> ALGAE = ITEMS.registerSimpleBlockItem(SavannaBlocks.ALGAE);
     public static final DeferredItem<BlockItem> REEDS = ITEMS.registerSimpleBlockItem(SavannaBlocks.REEDS);
     /** Placed on water like a lily pad. */

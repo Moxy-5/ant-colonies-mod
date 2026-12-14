@@ -29,6 +29,10 @@ public final class SavannaStructures {
     public static final DeferredHolder<StructureType<?>, StructureType<com.antcolonies.savanna.worldgen.DeadGroveStructure>> DEAD_GROVE =
             STRUCTURE_TYPES.register("dead_grove", () -> () -> com.antcolonies.savanna.worldgen.DeadGroveStructure.CODEC);
 
+    /** The mopane groves of the red thornveld, three to seven trees at a place, each a giant tree piece; placed by data/antcolonies/worldgen/structure/mopane_grove.json. */
+    public static final DeferredHolder<StructureType<?>, StructureType<com.antcolonies.savanna.worldgen.MopaneGroveStructure>> MOPANE_GROVE =
+            STRUCTURE_TYPES.register("mopane_grove", () -> () -> com.antcolonies.savanna.worldgen.MopaneGroveStructure.CODEC);
+
     /** A sycamore fig or a doum palm grove of the floodplain; placed by data/antcolonies/worldgen/structure/floodplain_*.json. */
     public static final DeferredHolder<StructureType<?>, StructureType<FloodplainTreeStructure>> FLOODPLAIN_TREE =
             STRUCTURE_TYPES.register("floodplain_tree", () -> () -> FloodplainTreeStructure.CODEC);

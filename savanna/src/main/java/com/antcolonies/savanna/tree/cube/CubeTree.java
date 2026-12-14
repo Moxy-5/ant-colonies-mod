@@ -211,6 +211,14 @@ public final class CubeTree {
             }
         }
 
+        /** One piece on this column, if it is free. */
+        public void put(int x, int z, BlockState state) {
+            if (taken.add(BlockPos.asLong(x, 0, z))) {
+                at.add(new int[] {x, z});
+                what.add(state);
+            }
+        }
+
         /** All of it on the land given, after {@code lies} (a whole trunk lying there, one straight beam as it was planned: an end may hang over a step; or null). */
         public TreePlacer.Placed lay(@org.jetbrains.annotations.Nullable TreePlacer.Placed lies, BlockPos foot, TreePlacer.Ground ground) {
             int m = lies == null ? 0 : lies.size(), n = m + at.size();

@@ -121,6 +121,12 @@ public final class TreeFall {
                 sz += z;
             }
         }
+        boolean mopane = tree.treeKind().isMopane(); // (as tall as a house at most: it lies within a few blocks of its stump, along the blocks)
+        if (mopane) {
+            net.minecraft.core.Direction way = com.antcolonies.savanna.tree.mopane.MopaneShape.fallen(com.antcolonies.savanna.tree.mopane.MopaneShape.at(tree.seed, TreeLife.shapeAge(tree.age))).way();
+            sx = way.getStepX();
+            sz = way.getStepZ();
+        }
         // It falls the way the log lies (the shape put it on the heavier side, DeadWood.heavierSide).
         fallAz = Math.atan2(sz, sx);
         double dx = Math.cos(fallAz), dz = Math.sin(fallAz);
@@ -128,12 +134,14 @@ public final class TreeFall {
         for (int i = 0; i < from.size(); i++) {
             long k = BlockPos.asLong(from.xs()[i], from.ys()[i], from.zs()[i]);
             own.add(k);
-            if (from.ys()[i] >= 2 && !lying.contains(k)) {
+            if (from.ys()[i] >= (mopane ? 1 : 2) && !lying.contains(k)) {
                 moving.add(k);
                 if (!(from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.CubeWoodBlock)) {
                     movingWhole.add(k);
                 }
-                if (from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaLeavesBlock) {
+                if (from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaLeavesBlock
+                        || from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.MopaneLeavesBlock
+                        || from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.MistletoeBlock) {
                     light.add(k);
                 }
                 lowest = Math.min(lowest, from.ys()[i]);
@@ -499,7 +507,7 @@ public final class TreeFall {
     static void crushUnder(ServerLevel level, BlockPos foot, TreePlacer.Placed lying, Set<UUID> already) {
         LongOpenHashSet blocks = new LongOpenHashSet();
         for (int i = 0; i < lying.size(); i++) {
-            if (lying.ys()[i] >= 0) {
+            if (lying.ys()[i] >= 0 && !(lying.states()[i].getBlock() instanceof com.antcolonies.savanna.block.LitterBlock)) { // (the leaves round it hurt nothing)
                 blocks.add(BlockPos.asLong(foot.getX() + lying.xs()[i], foot.getY() + lying.ys()[i], foot.getZ() + lying.zs()[i]));
             }
         }

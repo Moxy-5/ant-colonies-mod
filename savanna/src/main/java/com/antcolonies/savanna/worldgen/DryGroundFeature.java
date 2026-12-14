@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.savanna.block.LeafLitterBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.mojang.serialization.Codec;
@@ -94,7 +95,8 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 level.setBlock(at, earth(kind), Block.UPDATE_CLIENTS);
                 laid++;
                 BlockState over = level.getBlockState(at.set(x, y + 1, z));
-                if (!over.isAir() && over.canBeReplaced() && over.getFluidState().isEmpty()) {
+                boolean leaves = over.getBlock() instanceof LeafLitterBlock && kind != DryGround.Kind.RED_DUST && kind != DryGround.Kind.TRACKS; // (a dust bath is kicked clear)
+                if (!over.isAir() && !leaves && over.canBeReplaced() && over.getFluidState().isEmpty()) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                     if (level.getBlockState(at.set(x, y + 2, z)).is(over.getBlock())) {
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS); // a tall plant's upper half
