@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Biome #3 Pass 3 — Steppe Plants &amp; Full Biome Studio</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .pill-btn { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+  .swatch-chip {
+    width: 14px; height: 14px; border-radius: 3px;
+    border: 1px solid rgba(128,128,128,0.45);
+    display: inline-block; flex-shrink: 0;
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 flex flex-col h-full select-none">
+
+  <!-- Top Header -->
+  <header class="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Pass 3 · Plants</span>
+      <div class="min-w-0">
+        <h1 class="text-sm font-semibold leading-tight truncate">Rocky Steppe Flora <span class="font-normal text-[var(--muted-foreground)]">· Aloe · Sansevieria · Silver Grass · Drylands Impala Lily</span></h1>
+      </div>
+    </div>
+
+    <nav id="sceneTabs" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+      <button data-scene="diorama" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">1. Full Biome #3</button>
+      <button data-scene="aloe" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">2. Savanna Aloe</button>
+      <button data-scene="sans" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">3. Sansevieria &amp; Grass</button>
+      <button data-scene="impala" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">4. Impala Lily Remake</button>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 min-h-0 flex flex-col md:flex-row">
+    <!-- 3D Viewport -->
+    <main class="relative flex-1 min-h-0 min-w-0 bg-[var(--content)]">
+      <canvas id="glCanvas"></canvas>
+
+      <div class="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+        <div id="camPresets" class="flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1 shadow-sm"></div>
+      </div>
+
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+        <div id="sceneNote" class="pointer-events-auto max-w-xl bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1.5 text-xs text-[var(--muted-foreground)] shadow-sm"></div>
+        <div class="bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--muted-foreground)] font-mono">
+          Drag: Orbit · Right/Shift-Drag: Pan · Wheel: Zoom
+        </div>
+      </div>
+
+      <div id="glErr" class="hidden absolute inset-0 flex items-center justify-center p-6 bg-[var(--background)]">
+        <div class="max-w-md bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 text-sm">
+          <div class="font-semibold text-[var(--error)] mb-1">WebGL unavailable</div>
+          <p class="text-xs text-[var(--muted-foreground)]">This 3D studio requires WebGL to render the Steppe Plants studio.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Inspector Panel -->
+    <aside class="shrink-0 w-full md:w-72 border-t md:border-t-0 md:border-l border-[var(--border)] bg-[var(--card)] overflow-y-auto p-3 space-y-3 text-xs">
+
+      <!-- Aloe Palette -->
+      <section class="space-y-1.5">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Savanna Aloe Palette</div>
+        <div id="aloeBtns" class="grid grid-cols-1 gap-1.5">
+          <button data-aloe="A" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#4A7D6D"></span>
+            <span class="swatch-chip" style="background:#EC5E20"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">A · Blue-Teal &amp; Coral Torch <span class="text-[var(--muted-foreground)] font-normal">(Rec.)</span></div>
+              <div class="text-[var(--muted-foreground)] truncate">Waxy sea-green + fiery orange-gold</div>
+            </div>
+          </button>
+          <button data-aloe="B" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#657B52"></span>
+            <span class="swatch-chip" style="background:#D93126"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">B · Dusty Sage &amp; Crimson</div>
+              <div class="text-[var(--muted-foreground)] truncate">Olive-sage leaves + deep scarlet</div>
+            </div>
+          </button>
+          <button data-aloe="C" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#597365"></span>
+            <span class="swatch-chip" style="background:#F29F24"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">C · Sun-Blushed &amp; Amber</div>
+              <div class="text-[var(--muted-foreground)] truncate">Russet-tipped leaves + golden torch</div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Drylands Impala Lily Remake Option -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Impala Lily Drylands Remake</div>
+        <div id="impalaBtns" class="grid grid-cols-1 gap-1.5">
+          <button data-impala="A" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#B5ACA0"></span>
+            <span class="swatch-chip" style="background:#5A7042"></span>
+            <span class="swatch-chip" style="background:#E8125C"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">A · Silver-Taupe Caudex <span class="text-[var(--muted-foreground)] font-normal">(Rec.)</span></div>
+              <div class="text-[var(--muted-foreground)] truncate">Pale succulent bottle + arid sage</div>
+            </div>
+          </button>
+          <button data-impala="B" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#C2A582"></span>
+            <span class="swatch-chip" style="background:#6B7745"></span>
+            <span class="swatch-chip" style="background:#E8125C"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">B · Warm Sandstone Caudex</div>
+              <div class="text-[var(--muted-foreground)] truncate">Sun-tan bottle stem + dry olive</div>
+            </div>
+          </button>
+          <button data-impala="C" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#BEB9B0"></span>
+            <span class="swatch-chip" style="background:#808568"></span>
+            <span class="swatch-chip" style="background:#E8125C"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">C · Bare-Bloom Ash Caudex</div>
+              <div class="text-[var(--muted-foreground)] truncate">Near-leafless winter bloom icon!</div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Scene Toggles -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Display Toggles</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="togSteve" class="pill-btn px-2 py-1.5 rounded border font-medium">Steve (1.8b)</button>
+          <button id="togBaobab" class="pill-btn px-2 py-1.5 rounded border font-medium">Rare Baobab</button>
+        </div>
+      </section>
+
+      <!-- Lighting -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Lighting</div>
+        <div id="lightBtns" class="grid grid-cols-3 gap-1">
+          <button data-light="noon" class="pill-btn px-2 py-1 rounded border font-medium">Midday</button>
+          <button data-light="golden" class="pill-btn px-2 py-1 rounded border font-medium">Golden</button>
+          <button data-light="overcast" class="pill-btn px-2 py-1 rounded border font-medium">Neutral</button>
+        </div>
+      </section>
+
+      <!-- Craft Checklist -->
+      <section class="space-y-1 pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-snug">
+        <div class="font-semibold uppercase tracking-wide">Plant Maker Craft</div>
+        <div><strong class="text-[var(--foreground)]">Savanna Aloe:</strong> Thick 3D toothed leaves, 6 stages + Wall-Hugger, nectar perches for bees!</div>
+        <div><strong class="text-[var(--foreground)]">Sansevieria:</strong> 5 stiff tiger-banded forms + Flush Wall-Hugger for boulder shade &amp; crevices.</div>
+        <div><strong class="text-[var(--foreground)]">Silver Bushman Grass:</strong> Tall &amp; short leaning cream-silver plumes in grit pockets.</div>
+        <div><strong class="text-[var(--foreground)]">Impala Lily Remake:</strong> Swollen drylands caudex stem + arid sage replacing woodland green!</div>
+      </section>
+
+      <section class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[var(--muted-foreground)] font-mono">
+        <span id="statTris">0 tris</span>
+        <span id="statFps">60 fps</span>
+      </section>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. State & Palettes (Locked Pass 1 Option A + Pass 2 Option A + Pass 3 Choices)
+  // =========================================================================
+  const ALOE_PALS = {
+    A: { leafMid: '#4A7D6D', leafDark: '#355F52', leafHi: '#6AA08E', tooth: '#D98936', tip: '#8B4D36', stalk: '#6C7D46', torchBot: '#D63D1C', torchMid: '#F06A22', torchTop: '#FBB738', bud: '#A84824' },
+    B: { leafMid: '#647C52', leafDark: '#485E3B', leafHi: '#829A6D', tooth: '#C77832', tip: '#7F3F2B', stalk: '#5E6E3C', torchBot: '#AE1F1E', torchMid: '#DC3325', torchTop: '#F47632', bud: '#8A2822' },
+    C: { leafMid: '#587465', leafDark: '#3E574B', leafHi: '#789484', tooth: '#E0973E', tip: '#A85838', stalk: '#737F48', torchBot: '#D9641C', torchMid: '#F29822', torchTop: '#FCE062', bud: '#B55B24' }
+  };
+
+  const IMPALA_PALS = {
+    OLD: { stem: '#6B5944', stemHi: '#857056', stemDark: '#4A3D2E', leafDark: '#153D1C', leafMid: '#235E28', leafHi: '#478F3C', leafRib: '#90CC5E', sparse: false },
+    A:   { stem: '#B5ACA0', stemHi: '#CFC7BC', stemDark: '#877E73', leafDark: '#3F532E', leafMid: '#5A7042', leafHi: '#7B935E', leafRib: '#B0C48B', sparse: false },
+    B:   { stem: '#C2A582', stemHi: '#DAC09F', stemDark: '#92795C', leafDark: '#4C5A31', leafMid: '#6B7745', leafHi: '#8A965F', leafRib: '#BFC894', sparse: false },
+    C:   { stem: '#BEB9B0', stemHi: '#D6D2CA', stemDark: '#8F8A82', leafDark: '#5A6147', leafMid: '#788062', leafHi: '#969E7E', leafRib: '#BDC4A7', sparse: true }
+  };
+
+  // Approved Pass 1 Option A Granite & Pass 2 Option A Copper-Olive Corkwood
+  const LOCKED = {
+    steppeGrit: '#AE926B', pebbleA: '#C7B496', pebbleB: '#8E795B',
+    pavement: '#9E9384', paveCrack: '#84745D', paveSand: '#B79C74',
+    pebbleGrit: '#B09673', ochre: '#A5713B',
+    stoneBase: '#A0988D', stoneDark: '#726B62', stoneStreak: '#665E55',
+    lichenOrg: '#C97A3A', lichenSage: '#8F9B6B',
+    corkOuter: '#B87846', corkHi: '#D39763', corkDark: '#7C4B28', corkPeel: '#E3C396', corkInner: '#7A844B',
+    corkLeafDeep: '#4B5E2A', corkLeafMid: '#667B3D', corkLeafLit: '#82994F',
+    sansDark: '#26543E', sansMid: '#396F54', sansBand: '#9BB8A0', sansEdge: '#CED188',
+    silverRamp: ['#8D7E5D', '#A79979', '#C0B396', '#D7CCB4', '#EAE2D0', '#F7F2E6'],
+    baobab: '#9C8D82', baobabHi: '#B4A599', baobabDark: '#75685F',
+    spentStalk: '#5E4B3B', spentPod: '#3D2F26',
+    impWhite: '#FFFFFF', impPearl: '#FFEAF1', impCrimson: '#D80C50', impRuby: '#9B0032', impThroat: '#4F0820', impPod: '#8C3339'
+  };
+
+  const STATE = {
+    scene: 'diorama',
+    aloePal: 'A',
+    impalaPal: 'A',
+    showSteve: true,
+    showBaobab: true,
+    light: 'noon'
+  };
+
+  const LUM_SOIL = [
+    0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+    0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+    1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+    0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+    0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+    1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+    0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+    1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+    0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+    0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+    0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+    0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+    1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+    1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+    0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+    1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900
+  ];
+  const LUM_STONE = [
+    0.96,0.98,1.03,1.05,1.01,0.95,0.92,0.94,0.98,1.02,1.04,0.99,0.94,0.91,0.95,0.98,
+    1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.94,0.98,1.03,1.05,1.00,
+    0.94,0.92,0.96,1.01,1.05,1.07,1.02,0.96,0.93,0.95,1.00,1.04,1.02,0.97,0.93,0.95,
+    0.91,0.95,1.00,1.04,1.02,0.97,0.92,0.90,0.94,0.99,1.03,1.06,1.01,0.95,0.92,0.93,
+    0.98,1.03,1.06,1.01,0.96,0.93,0.95,1.00,1.04,1.05,1.00,0.94,0.91,0.96,1.01,1.03,
+    1.04,1.01,0.96,0.92,0.95,1.00,1.05,1.07,1.03,0.97,0.93,0.95,1.00,1.04,1.02,0.97,
+    0.95,0.93,0.97,1.02,1.06,1.03,0.98,0.94,0.91,0.94,0.99,1.04,1.06,1.01,0.95,0.92,
+    0.90,0.94,0.99,1.03,1.01,0.96,0.92,0.95,1.00,1.05,1.04,0.98,0.94,0.92,0.96,1.01,
+    0.99,1.04,1.07,1.02,0.96,0.93,0.97,1.02,1.06,1.02,0.96,0.91,0.94,0.99,1.04,1.03,
+    1.03,0.99,0.94,0.91,0.95,1.01,1.05,1.03,0.98,0.94,0.92,0.96,1.02,1.06,1.01,0.96,
+    0.94,0.92,0.96,1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.93,0.95,
+    0.92,0.96,1.01,1.05,1.02,0.96,0.92,0.94,0.99,1.04,1.06,1.00,0.94,0.91,0.95,1.00,
+    1.00,1.05,1.04,0.98,0.93,0.92,0.97,1.03,1.06,1.01,0.95,0.92,0.96,1.01,1.05,1.02,
+    1.05,1.00,0.95,0.92,0.96,1.02,1.06,1.03,0.97,0.93,0.94,0.99,1.04,1.03,0.98,0.94,
+    0.96,0.93,0.97,1.03,1.05,1.00,0.94,0.91,0.95,1.01,1.05,1.02,0.96,0.93,0.96,1.01,
+    0.93,0.97,1.02,1.04,0.99,0.94,0.91,0.95,1.00,1.04,1.01,0.96,0.92,0.94,0.99,1.02
+  ];
+
+  function hash2(x, z, seed = 1337) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(seed | 0, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  }
+  function vnoise(x, z, seed = 101) {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    return (hash2(ix,iz,seed) + (hash2(ix+1,iz,seed)-hash2(ix,iz,seed))*ux)*(1-uz) +
+           (hash2(ix,iz+1,seed) + (hash2(ix+1,iz+1,seed)-hash2(ix,iz+1,seed))*ux)*uz;
+  }
+  function fbm(x, z, seed = 101) {
+    return vnoise(x,z,seed)*0.62 + vnoise(x*2.1+11.3,z*2.1-7.1,seed+17)*0.28 + vnoise(x*4.3-3.7,z*4.3+5.2,seed+31)*0.10;
+  }
+  function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+  function clamp255(n) { return n < 0 ? 0 : (n > 255 ? 255 : n | 0); }
+  function mixRgb(a, b, t) { return [clamp255(a[0] + (b[0] - a[0]) * t), clamp255(a[1] + (b[1] - a[1]) * t), clamp255(a[2] + (b[2] - a[2]) * t)]; }
+  function mulRgb(c, m) { return [clamp255(c[0] * m), clamp255(c[1] * m), clamp255(c[2] * m)]; }
+
+  // =========================================================================
+  // 2. Crisp 16x16 Texture Atlas
+  // =========================================================================
+  const ATLAS_TILES = 16, TILE_PX = 16, ATLAS_SIZE = 256;
+  const T = {
+    STEPPE_GRIT: 0, BEDROCK_PAVE: 1, BEDROCK_LICHEN: 2, PEBBLE_GRIT: 3, FRINGE_GRIT: 4,
+    STONE_BASE: 5, STONE_LICHEN: 6, STONE_STREAK: 7, STONE_DUSTY: 8,
+    CORK_BARK: 9, CORK_BARK_TOP: 10, CORK_LEAF: 11, CORK_SPRIG: 12,
+    ALOE_BODY: 13, ALOE_EDGE: 14, ALOE_STALK: 15, ALOE_TORCH: 16, ALOE_BUD: 17, ALOE_SPENT: 18,
+    SANSEVIERIA: 19, SILVER_TALL: 20, SILVER_SHORT: 21,
+    IMP_STEM_NEW: 22, IMP_LEAF_NEW: 23, IMP_STEM_OLD: 24, IMP_LEAF_OLD: 25,
+    IMP_PETAL: 26, IMP_THROAT: 27, IMP_BUD: 28, IMP_POD: 29,
+    BAOBAB_BARK: 30, STEVE_SKIN: 31, STEVE_SHIRT: 32, STEVE_PANTS: 33, STEVE_HAIR: 34
+  };
+
+  function paintAtlasCanvas() {
+    const ap = ALOE_PALS[STATE.aloePal];
+    const ip = IMPALA_PALS[STATE.impalaPal];
+    const ipOld = IMPALA_PALS.OLD;
+    const cv = document.createElement('canvas');
+    cv.width = ATLAS_SIZE; cv.height = ATLAS_SIZE;
+    const ctx = cv.getContext('2d');
+    const img = ctx.createImageData(ATLAS_SIZE, ATLAS_SIZE);
+    const data = img.data;
+
+    function putPx(t, x, y, r, g, b, a = 255) {
+      const tx = (t % ATLAS_TILES) * TILE_PX, ty = Math.floor(t / ATLAS_TILES) * TILE_PX;
+      const o = ((ty + y) * ATLAS_SIZE + (tx + x)) * 4;
+      data[o] = clamp255(r); data[o+1] = clamp255(g); data[o+2] = clamp255(b); data[o+3] = clamp255(a);
+    }
+    function fillSoil(t, hex, seed, flecks = null) {
+      const base = hexRgb(hex);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        let c = mulRgb(base, LUM_SOIL[y*16+x]);
+        if (flecks) {
+          const h = hash2(x, y, seed);
+          if (h > 0.90) c = mixRgb(c, hexRgb(flecks[0]), 0.58);
+          else if (h < 0.08) c = mixRgb(c, hexRgb(flecks[1]), 0.52);
+        }
+        putPx(t, x, y, c[0], c[1], c[2], 255);
+      }
+    }
+    function fillStone(t, hex, mode) {
+      const base = hexRgb(hex), dark = hexRgb(LOCKED.stoneDark), streak = hexRgb(LOCKED.stoneStreak);
+      const org = hexRgb(LOCKED.lichenOrg), sage = hexRgb(LOCKED.lichenSage), dust = hexRgb(LOCKED.steppeGrit);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        let c = mulRgb(base, LUM_STONE[y*16+x]);
+        if (mode === 'pavement' || mode === 'pave_lichen') {
+          const dA = Math.abs((x * 1.15 - y * 0.85) - 3.2), dB = Math.abs((x * 0.65 + y * 1.05) - 15.8);
+          if (dA < 0.52 || (dB < 0.45 && x > 5)) c = mixRgb(c, hexRgb(LOCKED.paveCrack), 0.62);
+          else if (dA < 1.05 && hash2(x, y, 71) > 0.45) c = mixRgb(c, hexRgb(LOCKED.paveSand), 0.48);
+          if (mode === 'pave_lichen') {
+            if (Math.hypot(x - 4.5, y - 4.2) < 2.4 && hash2(x, y, 19) > 0.25) c = mixRgb(c, org, 0.55);
+            if (Math.hypot(x - 12.2, y - 11.4) < 2.2 && hash2(x, y, 29) > 0.30) c = mixRgb(c, sage, 0.52);
+          }
+        } else if (mode === 'lichen') {
+          if (Math.hypot(x - 5.2, y - 5.0) < 2.6 && hash2(x, y, 41) > 0.28) c = mixRgb(c, org, 0.62);
+          if (Math.hypot(x - 11.4, y - 10.6) < 2.8 && hash2(x, y, 53) > 0.30) c = mixRgb(c, sage, 0.58);
+        } else if (mode === 'streak') {
+          if ((x === 3 || x === 11) && y > 1 && y < 14 && hash2(x, y, 61) > 0.22) c = mixRgb(c, streak, 0.42);
+          if (y > 12) c = mixRgb(c, dust, (y - 12) * 0.12);
+        } else if (mode === 'dusty') {
+          if (y >= 9) c = mixRgb(c, dust, ((y - 8) / 7) * 0.72);
+          if (y < 3) c = mixRgb(c, dark, 0.16);
+        }
+        putPx(t, x, y, c[0], c[1], c[2], 255);
+      }
+    }
+
+    // Ground & Stone
+    fillSoil(T.STEPPE_GRIT, LOCKED.steppeGrit, 301, [LOCKED.pebbleA, LOCKED.pebbleB]);
+    fillStone(T.BEDROCK_PAVE, LOCKED.pavement, 'pavement');
+    fillStone(T.BEDROCK_LICHEN, LOCKED.pavement, 'pave_lichen');
+    fillSoil(T.PEBBLE_GRIT, LOCKED.pebbleGrit, 307, ['#C9B79C', '#8C7A60']);
+    const gBase = hexRgb(LOCKED.steppeGrit);
+    for (let x = 0; x < 16; x++) {
+      const reach = 2 + Math.floor(hash2(x, 1, 401) * 4.2);
+      for (let y = 0; y < 16; y++) {
+        const on = y < reach || (y === reach && hash2(x, y, 406) > 0.45);
+        const c = mulRgb(gBase, LUM_SOIL[y*16+x]);
+        putPx(T.FRINGE_GRIT, x, y, c[0], c[1], c[2], on ? 255 : 0);
+      }
+    }
+    fillStone(T.STONE_BASE, LOCKED.stoneBase, 'base');
+    fillStone(T.STONE_LICHEN, LOCKED.stoneBase, 'lichen');
+    fillStone(T.STONE_STREAK, LOCKED.stoneBase, 'streak');
+    fillStone(T.STONE_DUSTY, LOCKED.stoneBase, 'dusty');
+
+    // Locked Pass 2 Option A Corkwood
+    const cOut = hexRgb(LOCKED.corkOuter), cHi = hexRgb(LOCKED.corkHi), cDark = hexRgb(LOCKED.corkDark);
+    const cPeel = hexRgb(LOCKED.corkPeel), cIn = hexRgb(LOCKED.corkInner);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mulRgb(cOut, 0.91 + (hash2(x, y, 801) - 0.5) * 0.16);
+      if (y === 2 && x >= 1 && x <= 7) c = cPeel;
+      else if (y === 3 && x >= 2 && x <= 6) c = cIn;
+      else if (y === 4 && x >= 1 && x <= 7) c = cDark;
+      else if (y === 8 && x >= 8 && x <= 14) c = cPeel;
+      else if (y === 9 && x >= 9 && x <= 13) c = cIn;
+      else if (y === 10 && x >= 8 && x <= 14) c = cDark;
+      else if (x % 6 === 1 && hash2(x, y, 803) > 0.45) c = mixRgb(c, cHi, 0.45);
+      putPx(T.CORK_BARK, x, y, c[0], c[1], c[2], 255);
+      let ct = mulRgb(cOut, 0.92 + (hash2(x, y, 811) - 0.5) * 0.16);
+      if (Math.hypot(x - 6, y - 5) < 2.2) ct = cIn; else if (Math.hypot(x - 6, y - 5) < 3.0 && y < 6) ct = cPeel;
+      putPx(T.CORK_BARK_TOP, x, y, ct[0], ct[1], ct[2], 255);
+      const clH = hash2(x, y, 861), cl = Math.sin(x * 0.85) * Math.cos(y * 0.85);
+      const clOn = (cl > -0.25 && clH > 0.26) || clH > 0.68;
+      const clC = clH > 0.74 ? hexRgb(LOCKED.corkLeafLit) : (clH < 0.38 ? hexRgb(LOCKED.corkLeafDeep) : hexRgb(LOCKED.corkLeafMid));
+      putPx(T.CORK_LEAF, x, y, clC[0], clC[1], clC[2], clOn ? 255 : 0);
+      const rad = Math.hypot(x - 7.5, y - 7.5);
+      putPx(T.CORK_SPRIG, x, y, clC[0], clC[1], clC[2], ((rad < 6.6 && clH > 0.28) || (rad < 3.8 && clH > 0.10)) ? 255 : 0);
+    }
+
+    // Savanna Aloe Textures (3D fleshy body + amber-toothed rim card + flaming tubular torch!)
+    const alM = hexRgb(ap.leafMid), alD = hexRgb(ap.leafDark), alH = hexRgb(ap.leafHi), alT = hexRgb(ap.tooth), alTip = hexRgb(ap.tip);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      // Solid fleshy waxy succulent leaf surface with pale center channel & sun-blushed tip
+      const edgeD = Math.min(x, 15 - x);
+      let c = edgeD < 2 ? alD : (Math.abs(x - 7.5) < 2.5 ? alH : alM);
+      c = mulRgb(c, 0.94 + (hash2(x, y, 901) - 0.5) * 0.12);
+      if (y < 3) c = mixRgb(c, alTip, (3 - y) * 0.28);
+      if ((edgeD === 0) && (y % 4 === 1 || y % 4 === 2)) c = alT; // toothed marginal spines!
+      putPx(T.ALOE_BODY, x, y, c[0], c[1], c[2], 255);
+
+      // Cutout toothed side-fringe spine strip
+      const tooth = (y % 3 === 1) && x >= 4 && x <= 11;
+      const baseStrip = x >= 6 && x <= 9;
+      putPx(T.ALOE_EDGE, x, y, tooth ? alT[0] : alD[0], tooth ? alT[1] : alD[1], tooth ? alT[2] : alD[2], (tooth || baseStrip) ? 255 : 0);
+
+      // Stalk
+      const stC = mulRgb(hexRgb(ap.stalk), 0.92 + (hash2(x, y, 911) - 0.5) * 0.14);
+      putPx(T.ALOE_STALK, x, y, stC[0], stC[1], stC[2], 255);
+
+      // Torch (tubular glowing gradient: deep coral bottom -> fiery orange mid -> golden sun-tip!)
+      const tGrad = y / 15;
+      let tc = tGrad < 0.35 ? mixRgb(hexRgb(ap.torchTop), hexRgb(ap.torchMid), tGrad / 0.35)
+                            : mixRgb(hexRgb(ap.torchMid), hexRgb(ap.torchBot), (tGrad - 0.35) / 0.65);
+      tc = mulRgb(tc, (y % 2 === 0 ? 1.07 : 0.88) * (x % 3 === 0 ? 0.94 : 1.04));
+      putPx(T.ALOE_TORCH, x, y, tc[0], tc[1], tc[2], 255);
+
+      const bdC = mulRgb(hexRgb(ap.bud), y < 5 ? 1.15 : 0.92);
+      putPx(T.ALOE_BUD, x, y, bdC[0], bdC[1], bdC[2], 255);
+      const spC = mulRgb(hexRgb(LOCKED.spentStalk), (x + y) % 2 ? 0.92 : 1.06);
+      putPx(T.ALOE_SPENT, x, y, spC[0], spC[1], spC[2], 255);
+    }
+
+    // Sansevieria Tiger-Banded Sculpted Sword Blade
+    const sD = hexRgb(LOCKED.sansDark), sM = hexRgb(LOCKED.sansMid), sB = hexRgb(LOCKED.sansBand), sE = hexRgb(LOCKED.sansEdge);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const hw = y < 4 ? 1.2 + y * 1.1 : 5.2;
+      const dist = Math.abs(x - 7.5);
+      if (dist <= hw) {
+        const wave = Math.sin(y * 1.45 + Math.sin(x * 0.7) * 0.65);
+        let c = wave > 0.28 ? sB : (wave < -0.35 ? sD : sM);
+        if (dist > hw - 1.0) c = mixRgb(c, sE, 0.72);
+        putPx(T.SANSEVIERIA, x, y, c[0], c[1], c[2], 255);
+      } else {
+        putPx(T.SANSEVIERIA, x, y, sD[0], sD[1], sD[2], 0);
+      }
+    }
+
+    // Silver Bushman Grass (Tall leaning silvery-cream plumes & short broken form)
+    const SILV_T = [
+      '..........5555..','.........45554..','...555..44543...','..45554.3432....',
+      '..44543.332..555','...332..22..4554','...221..21..443.','...211..11..32..',
+      '..2111.111.221..','..1101.101.110..','..10010001010...','...000000000....',
+      '...00000000.....','....00.000......','....0...0.......','................'
+    ];
+    const SILV_S = [
+      '................','................','................','................',
+      '................','.........454....','....45..343.....','...343..232.45..',
+      '...232..212.34..','..2121.111..22..','..110110101.11..','...1000100010...',
+      '...000000000....','....000.000.....','....00...0......','................'
+    ];
+    const sCols = LOCKED.silverRamp.map(hexRgb);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const a = SILV_T[y][x], b = SILV_S[y][x];
+      if (a === '.') putPx(T.SILVER_TALL, x, y, sCols[2][0], sCols[2][1], sCols[2][2], 0);
+      else { const c = sCols[parseInt(a, 10)]; putPx(T.SILVER_TALL, x, y, c[0], c[1], c[2], 255); }
+      if (b === '.') putPx(T.SILVER_SHORT, x, y, sCols[2][0], sCols[2][1], sCols[2][2], 0);
+      else { const c = sCols[parseInt(b, 10)]; putPx(T.SILVER_SHORT, x, y, c[0], c[1], c[2], 255); }
+    }
+
+    // Impala Lily Stems & Leaves (NEW Drylands vs OLD Woodland)
+    function paintImpStem(tileIdx, palObj) {
+      const b = hexRgb(palObj.stem), hi = hexRgb(palObj.stemHi), dk = hexRgb(palObj.stemDark);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        // Smooth sleek succulent skin with subtle horizontal stretch bands & sunlit sheen
+        let c = mixRgb(b, hi, 0.35 + 0.35 * Math.sin(x * 0.42));
+        if (y % 6 === 2 && hash2(x, y, 951) > 0.35) c = mixRgb(c, dk, 0.36);
+        else if (x === 0 || x === 15) c = mixRgb(c, dk, 0.28);
+        c = mulRgb(c, 0.96 + (hash2(x, y, 953) - 0.5) * 0.08);
+        putPx(tileIdx, x, y, c[0], c[1], c[2], 255);
+      }
+    }
+    function paintImpLeaf(tileIdx, palObj) {
+      const dk = hexRgb(palObj.leafDark), md = hexRgb(palObj.leafMid), hi = hexRgb(palObj.leafHi), rib = hexRgb(palObj.leafRib);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const t = (15.5 - y) / 15.0;
+        const hw = 6.8 * Math.pow(Math.max(0.01, t), 0.6) * Math.pow(Math.max(0.01, 1 - t), 0.4) / 0.51;
+        const dx = x - 7.5;
+        if (Math.abs(dx) <= hw && y > 0 && y < 15) {
+          let c = mixRgb(dk, md, 0.42 + 0.45 * t);
+          if (dx < 0) c = mixRgb(c, hi, 0.36 * t);
+          if (Math.abs(dx) < 0.75) c = mixRgb(c, rib, 0.72);
+          putPx(tileIdx, x, y, c[0], c[1], c[2], 255);
+        } else putPx(tileIdx, x, y, md[0], md[1], md[2], 0);
+      }
+    }
+    paintImpStem(T.IMP_STEM_NEW, ip); paintImpLeaf(T.IMP_LEAF_NEW, ip);
+    paintImpStem(T.IMP_STEM_OLD, ipOld); paintImpLeaf(T.IMP_LEAF_OLD, ipOld);
+
+    // Impala Lily Iconic 5-Petal White & Electric Crimson Star Petal!
+    const iW = hexRgb(LOCKED.impWhite), iP = hexRgb(LOCKED.impPearl), iC = hexRgb(LOCKED.impCrimson), iR = hexRgb(LOCKED.impRuby), iTh = hexRgb(LOCKED.impThroat);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const t = (15.5 - y) / 15.0;
+      const hw = 6.6 * Math.pow(Math.max(0.01, t), 0.55) * Math.pow(Math.max(0.01, 1 - t), 0.48) / 0.49;
+      const dx = x - 7.5;
+      if (Math.abs(dx) <= hw && y > 0 && y < 15) {
+        const edgeRatio = Math.abs(dx) / Math.max(0.5, hw);
+        let c = mixRgb(iP, iW, 0.65);
+        if (edgeRatio > 0.58 || t > 0.74) c = mixRgb(c, iC, Math.min(1, Math.max((edgeRatio - 0.55) * 2.5, (t - 0.70) * 3.5)));
+        if (edgeRatio > 0.86) c = mixRgb(c, iR, 0.55);
+        if (t < 0.18) c = mixRgb(c, iTh, (0.18 - t) / 0.18);
+        putPx(T.IMP_PETAL, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.IMP_PETAL, x, y, iC[0], iC[1], iC[2], 0);
+
+      putPx(T.IMP_THROAT, x, y, iTh[0], iTh[1], iTh[2], 255);
+      const bC = y < 5 ? iC : (y < 11 ? iR : iTh);
+      putPx(T.IMP_BUD, x, y, bC[0], bC[1], bC[2], 255);
+      const podC = mulRgb(hexRgb(LOCKED.impPod), x === 7 || x === 8 ? 1.18 : 0.92);
+      putPx(T.IMP_POD, x, y, podC[0], podC[1], podC[2], 255);
+    }
+
+    // Baobab & Steve
+    fillSoil(T.BAOBAB_BARK, LOCKED.baobab, 601, [LOCKED.baobabHi, LOCKED.baobabDark]);
+    fillSoil(T.STEVE_SKIN, '#C69572', 701); fillSoil(T.STEVE_SHIRT, '#22A8AD', 703);
+    fillSoil(T.STEVE_PANTS, '#3E398A', 705); fillSoil(T.STEVE_HAIR, '#4A311D', 707);
+
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+
+  // =========================================================================
+  // 3. Mesh Builder + Oriented 3D Sculpted Box Helper (neoforge:composite faithful!)
+  // =========================================================================
+  class MeshBuilder {
+    constructor() { this.pos = []; this.norm = []; this.uv = []; this.col = []; }
+    tileRect(tileIdx, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
+      const tx = tileIdx % ATLAS_TILES, ty = Math.floor(tileIdx / ATLAS_TILES), step = 1 / ATLAS_TILES, eps = 0.0007;
+      return [(tx + u0) * step + eps, (ty + v0) * step + eps, (tx + u1) * step - eps, (ty + v1) * step - eps];
+    }
+    quad(p0, p1, p2, p3, n, tileIdx, u0 = 0, v0 = 0, u1 = 1, v1 = 1, tint = [1, 1, 1], doubleSided = false) {
+      const [tu0, tv0, tu1, tv1] = this.tileRect(tileIdx, u0, v0, u1, v1);
+      const pushV = (p, u, v, nn) => {
+        this.pos.push(p[0], p[1], p[2]); this.norm.push(nn[0], nn[1], nn[2]);
+        this.uv.push(u, v); this.col.push(tint[0], tint[1], tint[2]);
+      };
+      pushV(p0, tu0, tv1, n); pushV(p1, tu1, tv1, n); pushV(p2, tu1, tv0, n);
+      pushV(p0, tu0, tv1, n); pushV(p2, tu1, tv0, n); pushV(p3, tu0, tv0, n);
+      if (doubleSided) {
+        const rn = [n[0]*0.6, Math.abs(n[1]) > 0.7 ? n[1]*0.92 : -n[1], n[2]*0.6];
+        pushV(p0, tu0, tv1, rn); pushV(p2, tu1, tv0, rn); pushV(p1, tu1, tv1, rn);
+        pushV(p0, tu0, tv1, rn); pushV(p3, tu0, tv0, rn); pushV(p2, tu1, tv0, rn);
+      }
+    }
+    box(x0, y0, z0, x1, y1, z1, tiles, tint = [1, 1, 1]) {
+      const top = typeof tiles === 'number' ? tiles : (tiles.top ?? tiles.all);
+      const bot = typeof tiles === 'number' ? tiles : (tiles.bot ?? tiles.all);
+      const side = typeof tiles === 'number' ? tiles : (tiles.side ?? tiles.all);
+      this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0], top, 0,0,1,1, tint);
+      this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0], bot, 0,0,1,1, tint);
+      this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1], side, 0,0,1,1, tint);
+      this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1], side, 0,0,1,1, tint);
+      this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0], side, 0,0,1,1, tint);
+      this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0], side, 0,0,1,1, tint);
+    }
+    // Oriented 3D sculpted prism (anchored at base center, pitched by tiltRad, spun by yawRad)
+    sculptBox(cx, cy, cz, w, h, d, yawRad, tiltRad, tileIdx, tint = [1, 1, 1]) {
+      const cyw = Math.cos(yawRad), syw = Math.sin(yawRad), ct = Math.cos(tiltRad), st = Math.sin(tiltRad);
+      const tf = (lx, ly, lz) => {
+        const y1 = ly * ct - lz * st, z1 = ly * st + lz * ct;
+        return [cx + lx * cyw + z1 * syw, cy + y1, cz - lx * syw + z1 * cyw];
+      };
+      const tfn = (nx, ny, nz) => {
+        const y1 = ny * ct - nz * st, z1 = ny * st + nz * ct;
+        return [nx * cyw + z1 * syw, y1, -nx * syw + z1 * cyw];
+      };
+      const hw = w * 0.5, hd = d * 0.5;
+      const p = [
+        tf(-hw,0,-hd), tf(hw,0,-hd), tf(hw,0,hd), tf(-hw,0,hd),
+        tf(-hw,h,-hd), tf(hw,h,-hd), tf(hw,h,hd), tf(-hw,h,hd)
+      ];
+      this.quad(p[7], p[6], p[5], p[4], tfn(0,1,0),  tileIdx, 0,0,1,1, tint);
+      this.quad(p[0], p[1], p[2], p[3], tfn(0,-1,0), tileIdx, 0,0,1,1, tint);
+      this.quad(p[3], p[2], p[6], p[7], tfn(0,0,1),  tileIdx, 0,0,1,1, tint);
+      this.quad(p[1], p[0], p[4], p[5], tfn(0,0,-1), tileIdx, 0,0,1,1, tint);
+      this.quad(p[2], p[1], p[5], p[6], tfn(1,0,0),  tileIdx, 0,0,1,1, tint);
+      this.quad(p[0], p[3], p[7], p[4], tfn(-1,0,0), tileIdx, 0,0,1,1, tint);
+    }
+    card(cx, cy, cz, w, h, yawRad, tiltRad, tileIdx, tint = [1, 1, 1]) {
+      const cyw = Math.cos(yawRad), syw = Math.sin(yawRad), ct = Math.cos(tiltRad), st = Math.sin(tiltRad);
+      const pt = (lx, ly) => [cx + lx * cyw + ly * st * syw, cy + ly * ct, cz - lx * syw + ly * st * cyw];
+      const hw = w * 0.5;
+      this.quad(pt(-hw,0), pt(hw,0), pt(hw,h), pt(-hw,h), [syw * 0.25, 0.94, cyw * 0.25], tileIdx, 0,0,1,1, tint, true);
+    }
+  }
+
+  // =========================================================================
+  // 4. Hero Plant 1 — SAVANNA ALOE (True 3D Thick Toothed Succulent Rosette + Candle Torch!)
+  // =========================================================================
+  function addAloeLeaf3D(mb, cx, cy, cz, yaw, tilt, len, wid, thick) {
+    // 2-segment sculpted tapering fleshy succulent leaf + toothed edge fins
+    const l1 = len * 0.56, l2 = len * 0.48;
+    mb.sculptBox(cx, cy, cz, wid, l1, thick, yaw, tilt, T.ALOE_BODY);
+    const tipX = cx + Math.sin(yaw) * Math.sin(tilt) * l1 * 0.92;
+    const tipY = cy + Math.cos(tilt) * l1 * 0.92;
+    const tipZ = cz + Math.cos(yaw) * Math.sin(tilt) * l1 * 0.92;
+    mb.sculptBox(tipX, tipY, tipZ, wid * 0.56, l2, thick * 0.52, yaw, Math.max(0.15, tilt - 0.16), T.ALOE_BODY);
+  }
+
+  function addSavannaAloe(mb, cx, y, cz, stage = 'flowering', wallHug = false, yawBase = 0, scale = 1.0) {
+    if (stage === 'sprout') {
+      for (let i = 0; i < 4; i++) addAloeLeaf3D(mb, cx, y, cz, yawBase + i * Math.PI * 0.5, 0.55, 0.28 * scale, 0.10 * scale, 0.05 * scale);
+      return;
+    }
+    if (stage === 'young') {
+      for (let i = 0; i < 5; i++) addAloeLeaf3D(mb, cx, y, cz, yawBase + (i / 5) * Math.PI * 2, 0.72, 0.46 * scale, 0.14 * scale, 0.065 * scale);
+      for (let i = 0; i < 4; i++) addAloeLeaf3D(mb, cx, y + 0.03, cz, yawBase + (i / 4) * Math.PI * 2 + 0.4, 0.36, 0.38 * scale, 0.11 * scale, 0.055 * scale);
+      return;
+    }
+
+    // Full Grown Rosette (outer sprawling ring + mid ring + tight inner crown)
+    const ox = wallHug ? cx + Math.sin(yawBase) * 0.18 : cx;
+    const oz = wallHug ? cz + Math.cos(yawBase) * 0.18 : cz;
+    const outerN = wallHug ? 5 : 7;
+    for (let i = 0; i < outerN; i++) {
+      const a = wallHug ? (yawBase + (i - 2) * 0.52) : (yawBase + (i / outerN) * Math.PI * 2);
+      addAloeLeaf3D(mb, ox, y + 0.02, oz, a, 1.02, 0.72 * scale, 0.19 * scale, 0.085 * scale);
+    }
+    const midN = wallHug ? 4 : 6;
+    for (let i = 0; i < midN; i++) {
+      const a = wallHug ? (yawBase + (i - 1.5) * 0.56) : (yawBase + (i / midN) * Math.PI * 2 + 0.42);
+      addAloeLeaf3D(mb, ox, y + 0.06, oz, a, 0.66, 0.64 * scale, 0.16 * scale, 0.075 * scale);
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = yawBase + (i / 4) * Math.PI * 2 + 0.2;
+      addAloeLeaf3D(mb, ox, y + 0.09, oz, a, 0.30, 0.46 * scale, 0.12 * scale, 0.06 * scale);
+    }
+
+    if (stage === 'buds' || stage === 'flowering' || stage === 'spent') {
+      const stalkT = stage === 'spent' ? T.ALOE_SPENT : T.ALOE_STALK;
+      const headT  = stage === 'spent' ? T.ALOE_SPENT : (stage === 'buds' ? T.ALOE_BUD : T.ALOE_TORCH);
+      const lean = wallHug ? 0.22 : 0.06;
+      const stalkH = (stage === 'buds' ? 1.15 : 1.38) * scale;
+      // Central sturdy flower stalk
+      mb.sculptBox(ox, y + 0.12, oz, 0.085 * scale, stalkH, 0.085 * scale, yawBase, lean, stalkT);
+      const topX = ox + Math.sin(yawBase) * Math.sin(lean) * stalkH;
+      const topY = y + 0.12 + Math.cos(lean) * stalkH;
+      const topZ = oz + Math.cos(yawBase) * Math.sin(lean) * stalkH;
+      // Sculpted tiered central blazing candle torch!
+      const th = (stage === 'buds' ? 0.32 : 0.58) * scale;
+      mb.sculptBox(topX, topY - 0.06, topZ, 0.19 * scale, th * 0.65, 0.19 * scale, yawBase, lean * 0.5, headT);
+      mb.sculptBox(topX, topY + th * 0.52, topZ, 0.13 * scale, th * 0.45, 0.13 * scale, yawBase, lean * 0.4, headT);
+
+      // 2 Candelabra side branches (classic Aloe marlothii / greatheadii silhouette!)
+      for (const side of [-1, 1]) {
+        const by = y + (0.78 + (side > 0 ? 0.14 : 0.0)) * scale;
+        const ba = yawBase + side * 1.15;
+        mb.sculptBox(ox, by, oz, 0.055 * scale, 0.38 * scale, 0.055 * scale, ba, 0.65, stalkT);
+        const bx = ox + Math.sin(ba) * Math.sin(0.65) * 0.34 * scale;
+        const btop = by + Math.cos(0.65) * 0.34 * scale;
+        const bz = oz + Math.cos(ba) * Math.sin(0.65) * 0.34 * scale;
+        mb.sculptBox(bx, btop - 0.04, bz, 0.14 * scale, th * 0.62, 0.14 * scale, ba, 0.12, headT);
+        mb.sculptBox(bx, btop + th * 0.50, bz, 0.095 * scale, th * 0.36, 0.095 * scale, ba, 0.08, headT);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. Hero Plant 2 — SANSEVIERIA (Stiff Sculpted Tiger-Banded Fans + Wall-Hugger!)
+  // =========================================================================
+  function addSansevieria(mb, cx, y, cz, form = 2, yaw = 0) {
+    const fans = form === 0 ? [[0, 0, 1.0]]
+               : form === 1 ? [[-0.18, -0.06, 0.95], [0.18, 0.08, 0.85]]
+               : form === 2 ? [[-0.22, -0.08, 0.95], [0.22, -0.05, 0.88], [0.02, 0.20, 0.78]]
+               : form === 3 ? [[-0.15, 0.0, 1.05], [0.15, 0.08, 0.88]]
+               : [[0.0, 0.14, 0.96], [0.22, 0.18, 0.82]]; // Form 4: Flush Wall-Hugger leaning away from -Z wall!
+
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    for (let fi = 0; fi < fans.length; fi++) {
+      const [fx, fz, fsc] = fans[fi];
+      const wx = cx + fx * c + fz * s, wz = cz - fx * s + fz * c;
+      const blades = 5;
+      for (let i = 0; i < blades; i++) {
+        const a = (form === 4) ? (yaw + (i - 2) * 0.36) : (yaw + fi * 1.1 + (i / blades) * Math.PI * 2);
+        const h = (0.62 + (i % 3) * 0.18) * fsc;
+        const tilt = (form === 4) ? (0.18 + (i % 2) * 0.12) : (form === 3 ? 0.24 : 0.10 + (i % 2) * 0.08);
+        // Crossed slightly-thickened sword cards so blades look solid from every angle!
+        mb.card(wx, y, wz, 0.22 * fsc, h, a, tilt, T.SANSEVIERIA);
+        mb.sculptBox(wx, y, wz, 0.09 * fsc, h * 0.88, 0.032 * fsc, a, tilt, T.SANSEVIERIA);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 6. Hero Plant 3 — SILVER BUSHMAN GRASS (Tall & Short Feathery Cream Plumes)
+  // =========================================================================
+  function addSilverGrass(mb, cx, y, cz, tall = true, seed = 1) {
+    const h = tall ? 1.12 : 0.62, w = tall ? 1.02 : 0.92;
+    const tile = tall ? T.SILVER_TALL : T.SILVER_SHORT;
+    const baseYaw = hash2(Math.round(cx * 3), Math.round(cz * 3), seed) * Math.PI;
+    for (const deg of [0, 45, 90, 135]) {
+      mb.card(cx, y, cz, w, h, baseYaw + deg * Math.PI / 180, tall ? 0.14 : 0.05, tile);
+    }
+  }
+
+  // =========================================================================
+  // 7. Hero Plant 4 — IMPALA LILY DRYLANDS REMAKE (Old Woodland vs. New Swollen Caudex!)
+  // =========================================================================
+  function addImpalaBloom3D(mb, bx, by, bz, yaw, tilt) {
+    // True 3D 5-petal snow-white & electric-crimson desert rose star + dark crimson throat!
+    mb.sculptBox(bx, by - 0.06, bz, 0.06, 0.12, 0.06, yaw, tilt, T.IMP_THROAT);
+    for (let k = 0; k < 5; k++) {
+      const pa = yaw + (k / 5) * Math.PI * 2;
+      mb.card(bx, by + 0.02, bz, 0.16, 0.22, pa, 1.05 + tilt * 0.25, T.IMP_PETAL);
+    }
+  }
+
+  function addImpalaLily(mb, cx, y, cz, mode = 'new', stage = 'flowering', yaw = 0) {
+    const isOld = (mode === 'old');
+    const stemT = isOld ? T.IMP_STEM_OLD : T.IMP_STEM_NEW;
+    const leafT = isOld ? T.IMP_LEAF_OLD : T.IMP_LEAF_NEW;
+    const isSparse = (!isOld && IMPALA_PALS[STATE.impalaPal].sparse);
+
+    // Sculpted base: OLD = slender dark walnut shrub sticks; NEW = authentic swollen sleek succulent bottle caudex!
+    if (isOld) {
+      mb.sculptBox(cx, y, cz, 0.16, 0.36, 0.16, yaw, 0.05, stemT);
+    } else {
+      // Sculpted tapering desert-rose caudex (bulbous smooth bottle crown tapering into forked succulent arms!)
+      mb.sculptBox(cx, y, cz, 0.38, 0.22, 0.34, yaw + 0.2, 0.04, stemT);
+      mb.sculptBox(cx, y + 0.18, cz, 0.28, 0.24, 0.26, yaw - 0.1, 0.06, stemT);
+      // Flared root toes gripping rocky grit
+      mb.sculptBox(cx + 0.16, y, cz + 0.08, 0.13, 0.16, 0.13, yaw + 0.8, 0.45, stemT);
+      mb.sculptBox(cx - 0.15, y, cz - 0.09, 0.12, 0.15, 0.12, yaw - 1.2, 0.42, stemT);
+    }
+
+    const arms = [
+      { a: yaw + 0.25, len: 0.48, tilt: 0.46, r: isOld ? 0.08 : 0.11 },
+      { a: yaw + 2.35, len: 0.54, tilt: 0.38, r: isOld ? 0.08 : 0.105 },
+      { a: yaw + 4.35, len: 0.44, tilt: 0.50, r: isOld ? 0.075 : 0.10 },
+      { a: yaw + 1.25, len: 0.58, tilt: 0.18, r: isOld ? 0.075 : 0.095 }
+    ];
+
+    const yBase = isOld ? y + 0.24 : y + 0.34;
+    for (let i = 0; i < arms.length; i++) {
+      const ar = arms[i];
+      mb.sculptBox(cx, yBase, cz, ar.r, ar.len, ar.r, ar.a, ar.tilt, stemT);
+      const tx = cx + Math.sin(ar.a) * Math.sin(ar.tilt) * ar.len * 0.94;
+      const ty = yBase + Math.cos(ar.tilt) * ar.len * 0.94;
+      const tz = cz + Math.cos(ar.a) * Math.sin(ar.tilt) * ar.len * 0.94;
+
+      // Leaf collars (Option C Bare-Bloom drops most leaves during flowering — classic real Kruger dry-season look!)
+      const leafCount = (isSparse && stage === 'flowering') ? 2 : (isOld ? 6 : 4);
+      for (let l = 0; l < leafCount; l++) {
+        const la = ar.a + (l / leafCount) * Math.PI * 2;
+        mb.card(tx, ty - 0.05, tz, 0.17, 0.26, la, 0.88, leafT);
+      }
+
+      if (stage === 'flowering') {
+        addImpalaBloom3D(mb, tx, ty + 0.05, tz, ar.a, ar.tilt * 0.4);
+        if (i < 2) {
+          addImpalaBloom3D(mb, tx + Math.cos(ar.a) * 0.18, ty + 0.09, tz - Math.sin(ar.a) * 0.18, ar.a + 1.2, 0.22);
+        }
+      } else if (stage === 'buds') {
+        mb.sculptBox(tx, ty + 0.02, tz, 0.07, 0.18, 0.07, ar.a, 0.25, T.IMP_BUD);
+        mb.sculptBox(tx + 0.06, ty + 0.01, tz - 0.05, 0.06, 0.15, 0.06, ar.a + 1.5, 0.35, T.IMP_BUD);
+      } else if (stage === 'pods') {
+        // Signature twin-horn burgundy seed pods!
+        mb.sculptBox(tx, ty + 0.02, tz, 0.055, 0.30, 0.055, ar.a + 0.8, 0.85, T.IMP_POD);
+        mb.sculptBox(tx, ty + 0.02, tz, 0.055, 0.30, 0.055, ar.a - 0.8, 0.85, T.IMP_POD);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 8. Supporting Approved Pass 1 Boulders, Pass 2 Corkwood & Ground
+  // =========================================================================
+  const BOULDERS = {
+    PAVEMENT_SHELF: { sink: 0.54, lumps: [{ x:0, y:1.15, z:0, rx:3.1, ry:1.20, rz:2.35, sq:2.45, uc:false }, { x:-1.8, y:0.85, z:0.9, rx:1.5, ry:0.90, rz:1.25, sq:2.30, uc:false }] },
+    SPLIT_CREVICE:  { sink: 0.44, lumps: [{ x:-1.60, y:1.85, z:-0.15, rx:1.35, ry:1.85, rz:1.75, sq:2.35, uc:true }, { x:1.55, y:1.60, z:0.20, rx:1.25, ry:1.55, rz:1.60, sq:2.30, uc:true }] },
+    SUN_LEDGE:      { sink: 0.40, lumps: [{ x:-0.5, y:1.45, z:0, rx:2.15, ry:1.45, rz:1.70, sq:2.35, uc:true }, { x:0.60, y:2.65, z:-0.15, rx:1.65, ry:1.05, rz:1.35, sq:2.45, uc:true }, { x:-2.1, y:0.95, z:0.45, rx:1.10, ry:0.95, rz:1.05, sq:2.25, uc:false }] },
+    TOR_STACK:      { sink: 0.36, lumps: [{ x:0, y:1.45, z:0, rx:2.25, ry:1.45, rz:1.95, sq:2.35, uc:true }, { x:-0.25, y:2.85, z:0.10, rx:1.65, ry:1.05, rz:1.45, sq:2.30, uc:true }, { x:0.15, y:4.00, z:-0.10, rx:1.15, ry:0.80, rz:1.00, sq:2.20, uc:true }] }
+  };
+
+  function addBoulder(mb, kindKey, ox, oy, oz, turns = 0, scale = 1.0) {
+    const kind = BOULDERS[kindKey], down = kind.lumps[0].ry * 2 * kind.sink;
+    let far = 0, high = 0;
+    for (const l of kind.lumps) { far = Math.max(far, Math.max(Math.abs(l.x) + l.rx, Math.abs(l.z) + l.rz)); high = Math.max(high, l.y - down + l.ry); }
+    const reach = Math.ceil(far * scale - 0.25), wide = 4 * reach, layers = 2 + 2 * Math.ceil(high * scale - 0.25);
+    const inside = (x, y, z) => {
+      let a = x / scale, b = z / scale, h = y / scale + down;
+      for (let i = 0; i < (turns & 3); i++) { const w = a; a = b; b = -w; }
+      for (const l of kind.lumps) {
+        let dx = (a - l.x) / l.rx, dy = (h - l.y) / l.ry, dz = (b - l.z) / l.rz;
+        if (l.uc && dy < -0.15) { const inp = 1 + (-dy - 0.15) * 0.40; dx *= inp; dz *= inp; }
+        if (Math.pow(Math.abs(dx), l.sq) + Math.pow(Math.abs(dy), l.sq) + Math.pow(Math.abs(dz), l.sq) <= 1) return true;
+      }
+      return false;
+    };
+    const rock = (x, y, z) => inside(x,y,z) && ((inside(x+0.5,y,z)?1:0)+(inside(x-0.5,y,z)?1:0)+(inside(x,y-0.5,z)?1:0)+(inside(x,y+0.5,z)?1:0)+(inside(x,y,z+0.5)?1:0)+(inside(x,y,z-0.5)?1:0)) > 1;
+    const cells = new Uint8Array(layers * wide * wide);
+    for (let ly = 0; ly < layers; ly++) for (let lz = 0; lz < wide; lz++) for (let lx = 0; lx < wide; lx++) {
+      if (rock((lx - 2 * reach) * 0.5 + 0.25, (ly - 2) * 0.5 + 0.25, (lz - 2 * reach) * 0.5 + 0.25)) cells[(ly * wide + lz) * wide + lx] = 1;
+    }
+    let full = layers;
+    while (full > 3) {
+      let c = 0, off = (full - 1) * wide * wide; for (let i = 0; i < wide * wide; i++) c += cells[off + i];
+      if (c >= 6) break; full--; cells.fill(0, full * wide * wide, (full + 1) * wide * wide);
+    }
+    const at = (lx, ly, lz) => (lx >= 0 && lx < wide && ly >= 2 && ly < full && lz >= 0 && lz < wide) ? cells[(ly * wide + lz) * wide + lx] : 0;
+    for (let ly = 2; ly < full; ly++) for (let lz = 0; lz < wide; lz++) for (let lx = 0; lx < wide; lx++) {
+      if (!at(lx, ly, lz)) continue;
+      const x0 = ox + (lx - 2 * reach) * 0.5, y0 = oy + (ly - 2) * 0.5, z0 = oz + (lz - 2 * reach) * 0.5;
+      const x1 = x0 + 0.5, y1 = y0 + 0.5, z1 = z0 + 0.5;
+      const ux0 = (lx & 1) * 0.5, uz0 = (lz & 1) * 0.5, uy0 = (ly & 1) * 0.5;
+      const sideT = ly === 2 ? T.STONE_DUSTY : T.STONE_STREAK;
+      const topT = (ly >= full - 3 && hash2(lx + ox, lz + oz, 91) > 0.45) ? T.STONE_LICHEN : T.STONE_BASE;
+      if (!at(lx, ly + 1, lz)) mb.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0], topT, ux0, uz0, ux0+0.5, uz0+0.5);
+      if (!at(lx, ly - 1, lz) && ly > 2) mb.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0], T.STONE_BASE, ux0, uz0, ux0+0.5, uz0+0.5);
+      if (!at(lx, ly, lz + 1)) mb.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1], sideT, ux0, 1-(uy0+0.5), ux0+0.5, 1-uy0);
+      if (!at(lx, ly, lz - 1)) mb.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1], sideT, ux0, 1-(uy0+0.5), ux0+0.5, 1-uy0);
+      if (!at(lx + 1, ly, lz)) mb.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0], sideT, uz0, 1-(uy0+0.5), uz0+0.5, 1-uy0);
+      if (!at(lx - 1, ly, lz)) mb.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0], sideT, uz0, 1-(uy0+0.5), uz0+0.5, 1-uy0);
+    }
+  }
+
+  function addCorkwoodQuick(mb, ox, oy, oz, yawRad) {
+    const c = Math.cos(yawRad), s = Math.sin(yawRad);
+    const wood = new Map(), leaves = new Map(), key = (x, y, z) => `${x},${y},${z}`;
+    const limb = (p0, p1, p2, r0, r1) => {
+      let prev = null;
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20, u = 1 - t;
+        const lx = u*u*p0[0] + 2*u*t*p1[0] + t*t*p2[0], ly = u*u*p0[1] + 2*u*t*p1[1] + t*t*p2[1], lz = u*u*p0[2] + 2*u*t*p1[2] + t*t*p2[2];
+        const qx = Math.round((lx*c - lz*s)*4), qy = Math.round(ly*4), qz = Math.round((lx*s + lz*c)*4), r = r0 + (r1 - r0)*t;
+        const stamp = (cx, cy, cz) => {
+          const rq = r * 4, lim = Math.ceil(rq);
+          for (let dy = -Math.min(1,lim); dy <= Math.min(1,lim); dy++) for (let dz = -lim; dz <= lim; dz++) for (let dx = -lim; dx <= lim; dx++) {
+            if (cy + dy >= 0 && dx*dx + dz*dz + dy*dy*1.4 <= rq*rq + 0.15) wood.set(key(cx+dx, cy+dy, cz+dz), 1);
+          }
+        };
+        if (prev) { let [cx,cy,cz] = prev; while (cx!==qx){cx+=Math.sign(qx-cx);stamp(cx,cy,cz);} while (cy!==qy){cy+=Math.sign(qy-cy);stamp(cx,cy,cz);} while (cz!==qz){cz+=Math.sign(qz-cz);stamp(cx,cy,cz);} }
+        else stamp(qx, qy, qz);
+        prev = [qx, qy, qz];
+      }
+    };
+    limb([-0.7,0.05,0.2], [-0.3,0.3,0.1], [0,0.65,0], 0.24, 0.34);
+    limb([0.6,0.05,-0.35], [0.28,0.3,-0.16], [0,0.65,0], 0.22, 0.32);
+    limb([0,0.1,0], [0.25,1.0,0.1], [0.55,1.9,0.15], 0.44, 0.28);
+    limb([0.55,1.9,0.15], [1.4,2.6,0.5], [2.1,3.55,0.8], 0.20, 0.12);
+    limb([0.5,1.85,0.1], [0.95,2.9,-0.6], [1.2,4.1,-1.15], 0.19, 0.12);
+    limb([0.38,1.7,0.1], [-0.45,2.45,0.6], [-1.1,3.4,1.05], 0.18, 0.12);
+    limb([0.45,1.8,0.05], [-0.3,2.7,-0.5], [-0.85,3.75,-0.85], 0.17, 0.12);
+
+    const tips = [[2.1,3.7,0.8],[1.2,4.25,-1.15],[-1.1,3.55,1.05],[-0.85,3.9,-0.85]];
+    for (const [lx, ly, lz] of tips) {
+      const wx = lx*c - lz*s, wz = lx*s + lz*c;
+      for (let dy = -1; dy <= 1; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        if ((dx*dx + dz*dz)/4.2 + dy*dy/1.5 <= 1.0 && hash2(dx+Math.round(wx*2), dz+dy*5, 907) > 0.22) {
+          leaves.set(key(Math.round(wx*2)+dx, Math.round(ly*2)+dy, Math.round(wz*2)+dz), 1);
+        }
+      }
+      mb.card(ox+wx, oy+ly-0.3, oz+wz, 2.1, 1.3, lx, 0.12, T.CORK_SPRIG);
+    }
+    for (const k of wood.keys()) {
+      const [qx, qy, qz] = k.split(',').map(Number);
+      const x0 = ox+qx*0.25, y0 = oy+qy*0.25, z0 = oz+qz*0.25, x1=x0+0.25, y1=y0+0.25, z1=z0+0.25;
+      const uX = (((qx%4)+4)%4)*0.25, uZ = (((qz%4)+4)%4)*0.25, uY = (((qy%4)+4)%4)*0.25;
+      if (!wood.has(key(qx,qy+1,qz))) mb.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0], T.CORK_BARK_TOP, uX, uZ, uX+0.25, uZ+0.25);
+      if (!wood.has(key(qx,qy,qz+1))) mb.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1], T.CORK_BARK, uX, 1-(uY+0.25), uX+0.25, 1-uY);
+      if (!wood.has(key(qx,qy,qz-1))) mb.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1], T.CORK_BARK, uX, 1-(uY+0.25), uX+0.25, 1-uY);
+      if (!wood.has(key(qx+1,qy,qz))) mb.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0], T.CORK_BARK, uZ, 1-(uY+0.25), uZ+0.25, 1-uY);
+      if (!wood.has(key(qx-1,qy,qz))) mb.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0], T.CORK_BARK, uZ, 1-(uY+0.25), uZ+0.25, 1-uY);
+    }
+    for (const k of leaves.keys()) {
+      const [hx, hy, hz] = k.split(',').map(Number);
+      const x0 = ox+hx*0.5, y0 = oy+hy*0.5, z0 = oz+hz*0.5, x1=x0+0.5, y1=y0+0.5, z1=z0+0.5;
+      if (!leaves.has(key(hx,hy+1,hz))) mb.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0], T.CORK_LEAF, 0,0,0.5,0.5);
+      if (!leaves.has(key(hx,hy-1,hz))) mb.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0], T.CORK_LEAF, 0,0,0.5,0.5, [0.85,0.85,0.85]);
+      if (!leaves.has(key(hx,hy,hz+1))) mb.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1], T.CORK_LEAF, 0,0,0.5,0.5);
+      if (!leaves.has(key(hx,hy,hz-1))) mb.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1], T.CORK_LEAF, 0,0,0.5,0.5);
+      if (!leaves.has(key(hx+1,hy,hz))) mb.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0], T.CORK_LEAF, 0,0,0.5,0.5);
+      if (!leaves.has(key(hx-1,hy,hz))) mb.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0], T.CORK_LEAF, 0,0,0.5,0.5);
+    }
+  }
+
+  function addBaobab(mb, x, y, z) {
+    for (let ly = 0; ly < 8; ly++) {
+      const r = ly < 2 ? 1.75 - ly * 0.12 : (ly < 6 ? 1.52 - (ly - 2) * 0.08 : 1.30 + (ly - 6) * 0.12);
+      mb.box(x - r, y + ly, z - r, x + r, y + ly + 1, z + r, T.BAOBAB_BARK);
+    }
+    for (const [ax, ay, az] of [[3.8,11.4,1.4],[-3.5,11.0,1.8],[1.2,12.2,-3.6],[-2.8,11.8,-2.5],[3.2,10.6,-1.9]]) {
+      for (let i = 0; i <= 6; i++) {
+        const t = i / 6, r = 0.62 * (1 - t * 0.65);
+        mb.box(x+ax*t-r, y+7.5+(ay-7.5)*t-r, z+az*t-r, x+ax*t+r, y+7.5+(ay-7.5)*t+r, z+az*t+r, T.BAOBAB_BARK);
+      }
+    }
+  }
+
+  function addSteve(mb, x, y, z) {
+    mb.box(x-0.25,y,z-0.12, x-0.01,y+0.72,z+0.12, T.STEVE_PANTS);
+    mb.box(x+0.01,y,z-0.12, x+0.25,y+0.72,z+0.12, T.STEVE_PANTS);
+    mb.box(x-0.25,y+0.72,z-0.13, x+0.25,y+1.38,z+0.13, T.STEVE_SHIRT);
+    mb.box(x-0.44,y+0.72,z-0.11, x-0.25,y+1.36,z+0.11, T.STEVE_SKIN);
+    mb.box(x+0.25,y+0.72,z-0.11, x+0.44,y+1.36,z+0.11, T.STEVE_SKIN);
+    mb.box(x-0.22,y+1.38,z-0.22, x+0.22,y+1.80,z+0.22, { top:T.STEVE_HAIR, bot:T.STEVE_SKIN, side:T.STEVE_SKIN });
+  }
+
+  function emitGround(mb, W, D, ox, oz, fn) {
+    const grid = new Array(W * D);
+    for (let gz = 0; gz < D; gz++) for (let gx = 0; gx < W; gx++) grid[gz * W + gx] = fn(ox + gx, oz + gz);
+    const rank = { [T.STEPPE_GRIT]: 3, [T.PEBBLE_GRIT]: 2, [T.BEDROCK_PAVE]: 1, [T.BEDROCK_LICHEN]: 1 };
+    const get = (gx, gz) => (gx >= 0 && gx < W && gz >= 0 && gz < D) ? grid[gz * W + gx] : null;
+    for (let gz = 0; gz < D; gz++) for (let gx = 0; gx < W; gx++) {
+      const tile = grid[gz * W + gx], wx = ox + gx, wz = oz + gz;
+      mb.quad([wx,0,wz+1],[wx+1,0,wz+1],[wx+1,0,wz],[wx,0,wz],[0,1,0], tile);
+      if (gx === 0) mb.quad([wx,-1,wz],[wx,-1,wz+1],[wx,0,wz+1],[wx,0,wz],[-1,0,0], tile);
+      if (gx === W-1) mb.quad([wx+1,-1,wz+1],[wx+1,-1,wz],[wx+1,0,wz],[wx+1,0,wz+1],[1,0,0], tile);
+      if (gz === 0) mb.quad([wx+1,-1,wz],[wx,-1,wz],[wx,0,wz],[wx+1,0,wz],[0,0,-1], tile);
+      if (gz === D-1) mb.quad([wx,-1,wz+1],[wx+1,-1,wz+1],[wx+1,0,wz+1],[wx,0,wz+1],[0,0,1], tile);
+      const myR = rank[tile] || 0, yF = 0.012;
+      const dirs = [
+        [0,-1,[wx,yF,wz+1],[wx+1,yF,wz+1],[wx+1,yF,wz],[wx,yF,wz]],
+        [0, 1,[wx+1,yF,wz],[wx,yF,wz],[wx,yF,wz+1],[wx+1,yF,wz+1]],
+        [-1,0,[wx+1,yF,wz+1],[wx+1,yF,wz],[wx,yF,wz],[wx,yF,wz+1]],
+        [ 1,0,[wx,yF,wz],[wx,yF,wz+1],[wx+1,yF,wz+1],[wx+1,yF,wz]]
+      ];
+      for (const [dx, dz, p0, p1, p2, p3] of dirs) {
+        const nb = get(gx+dx, gz+dz);
+        if (nb !== null && (rank[nb] || 0) > myR) mb.quad(p0, p1, p2, p3, [0,1,0], T.FRINGE_GRIT);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 9. Four Pass 3 Scenes
+  // =========================================================================
+  const SCENE_META = {
+    diorama: {
+      note: 'Complete Biome #3 Rocky Boulder Steppe: Pass 1 Option A Granite & 4 Boulders + Pass 2 Option A Corkwood + Pass 3 true-3D Savanna Aloe, shaded Sansevieria, Silver Bushman Grass, and the remade Drylands Impala Lily!',
+      presets: [
+        { label: 'Hero Vista', yaw: 0.54, pitch: 0.30, dist: 24.5, tx: 0, ty: 1.4, tz: 0.5 },
+        { label: 'Aloe & Lily Close', yaw: 0.38, pitch: 0.18, dist: 9.5, tx: 0.8, ty: 0.9, tz: 4.5 },
+        { label: 'Crevice Shade', yaw: -0.45, pitch: 0.24, dist: 8.5, tx: -6.4, ty: 1.0, tz: 2.3 },
+        { label: 'Walk Height', yaw: 0.24, pitch: 0.09, dist: 14.0, tx: -0.5, ty: 1.6, tz: 2.0 }
+      ]
+    },
+    aloe: {
+      note: 'Savanna Aloe Studio (left → right): Sprout, Young, Unflowered Rosette, Buds, Blazing Flowering Torch (1.9b), Spent Seed Stalk, and Flush Wall-Hugger clinging to a sunny granite boulder! Test Palettes A / B / C.',
+      presets: [
+        { label: 'All Stages', yaw: 0.14, pitch: 0.24, dist: 11.5, tx: 0, ty: 0.75, tz: 0 },
+        { label: 'Torch Macro', yaw: 0.62, pitch: 0.16, dist: 4.2, tx: 1.1, ty: 0.85, tz: 0 },
+        { label: 'Wall-Hugger', yaw: -0.52, pitch: 0.22, dist: 4.8, tx: 4.6, ty: 0.7, tz: 0.2 }
+      ]
+    },
+    sans: {
+      note: 'Sansevieria (left: 1-fan, 2-fan, 3-fan, leaning cluster & Flush Wall-Hugger hugging granite shade) + Silver Bushman Grass (right: tall feathery drift & short broken tufts on Option A grit).',
+      presets: [
+        { label: 'Full Bench', yaw: 0.18, pitch: 0.28, dist: 12.0, tx: 0.2, ty: 0.6, tz: 0 },
+        { label: 'Sansevieria Macro', yaw: 0.45, pitch: 0.20, dist: 4.8, tx: -3.2, ty: 0.55, tz: 0 },
+        { label: 'Silver Grass Macro', yaw: -0.35, pitch: 0.22, dist: 5.2, tx: 3.6, ty: 0.55, tz: 0 }
+      ]
+    },
+    impala: {
+      note: 'Impala Lily Drylands Remake: Far-left = OLD Woodland version (dark walnut stick + wet emerald leaves). Right = NEW Drylands Swollen Caudex across Leafy, Buds, Flowering, and Twin-Horn Pods! Test Options A / B / C.',
+      presets: [
+        { label: 'Old vs New', yaw: 0.16, pitch: 0.24, dist: 9.2, tx: 0.2, ty: 0.65, tz: 0 },
+        { label: 'Caudex Close-Up', yaw: 0.52, pitch: 0.16, dist: 3.8, tx: 1.1, ty: 0.55, tz: 0 },
+        { label: 'Top Star Blooms', yaw: 0.12, pitch: 0.92, dist: 7.5, tx: 0.5, ty: 0.6, tz: 0 }
+      ]
+    }
+  };
+
+  function buildSceneMesh() {
+    const mb = new MeshBuilder();
+
+    if (STATE.scene === 'diorama') {
+      emitGround(mb, 28, 24, -14, -12, (wx, wz) => {
+        const n = fbm(wx * 0.14, wz * 0.14, 202);
+        if (Math.hypot(wx - 4.5, wz - 4.5) < 5.0 || n < 0.39) return hash2(wx, wz, 77) > 0.58 ? T.BEDROCK_LICHEN : T.BEDROCK_PAVE;
+        if (n > 0.68) return T.PEBBLE_GRIT;
+        return T.STEPPE_GRIT;
+      });
+      // Approved Pass 1 Boulders
+      addBoulder(mb, 'TOR_STACK',      5.5, 0, -4.5, 0, 0.96);
+      addBoulder(mb, 'SPLIT_CREVICE', -6.2, 0,  2.2, 1, 1.00);
+      addBoulder(mb, 'SUN_LEDGE',     -3.8, 0, -5.8, 2, 0.94);
+      addBoulder(mb, 'PAVEMENT_SHELF', 4.5, 0,  4.8, 0, 0.96);
+
+      // Approved Pass 2 Corkwood Option A
+      addCorkwoodQuick(mb, -0.5, 0, -3.5, 0.55);
+      addCorkwoodQuick(mb,  8.6, 0,  2.8, -2.1);
+
+      // Pass 3 Hero Plants
+      // Sunny rock-lip Savanna Aloe clump (1 blazing torch + 2 unflowered + 1 buds)
+      addSavannaAloe(mb,  1.2, 0,  4.4, 'flowering', false, 0.4, 1.04);
+      addSavannaAloe(mb,  0.3, 0,  5.3, 'rosette',   false, 1.2, 0.85);
+      addSavannaAloe(mb,  2.1, 0,  3.8, 'rosette',   false, 2.1, 0.78);
+      addSavannaAloe(mb,  3.1, 0, -2.6, 'flowering', false, -0.5, 0.96);
+      addSavannaAloe(mb,  2.3, 0, -2.1, 'buds',      false, 0.8, 0.84);
+      addSavannaAloe(mb, -3.5, 0,  4.8, 'spent',     false, 0.3, 0.92);
+
+      // Shaded boulder-side & Split Crevice Sansevieria!
+      addSansevieria(mb, -6.4, 0,  2.1, 2, 0.2);
+      addSansevieria(mb, -4.6, 0, -3.8, 4, 0.1);
+      addSansevieria(mb,  3.9, 0, -6.5, 1, 2.2);
+
+      // Remade Drylands Impala Lilies on sunny grit aprons!
+      addImpalaLily(mb, -0.8, 0,  4.2, 'new', 'flowering', 0.3);
+      addImpalaLily(mb,  7.4, 0, -1.6, 'new', 'flowering', 1.9);
+      addImpalaLily(mb, -7.8, 0, -2.2, 'new', 'buds',      0.9);
+
+      // Sparse Silver Bushman Grass drifts
+      for (const [sx, sz, tall] of [[-1.5,1.5,true],[-0.6,1.2,false],[-2.2,2.1,true],[9.5,-0.5,true],[10.2,0.4,false],[-10.2,3.5,true],[-9.4,4.2,false],[3.5,-9.2,true],[8.2,7.5,true]]) {
+        addSilverGrass(mb, sx, 0, sz, tall, 41);
+      }
+
+      if (STATE.showBaobab) addBaobab(mb, -10.5, 0, -9.2);
+      if (STATE.showSteve) addSteve(mb, -2.2, 0, 4.8);
+    }
+
+    else if (STATE.scene === 'aloe') {
+      emitGround(mb, 16, 8, -8, -4, (wx, wz) => (Math.abs(wz) <= 1 ? T.BEDROCK_PAVE : T.STEPPE_GRIT));
+      addSavannaAloe(mb, -5.0, 0, 0, 'sprout',    false, 0.3, 1.0);
+      addSavannaAloe(mb, -3.5, 0, 0, 'young',     false, 0.7, 1.0);
+      addSavannaAloe(mb, -1.9, 0, 0, 'rosette',   false, 0.2, 1.0);
+      addSavannaAloe(mb, -0.3, 0, 0, 'buds',      false, 0.5, 1.0);
+      addSavannaAloe(mb,  1.3, 0, 0, 'flowering', false, 0.4, 1.06);
+      addSavannaAloe(mb,  3.0, 0, 0, 'spent',     false, 0.9, 1.0);
+      // Granite wall block behind Flush Wall-Hugger Aloe!
+      mb.box(4.0, 0, -1.35, 5.2, 1.5, -0.35, { top: T.STONE_LICHEN, bot: T.STONE_BASE, side: T.STONE_STREAK });
+      addSavannaAloe(mb,  4.6, 0, 0.0, 'flowering', true, 0.0, 0.96);
+      if (STATE.showSteve) addSteve(mb, -1.2, 0, 2.2);
+    }
+
+    else if (STATE.scene === 'sans') {
+      emitGround(mb, 16, 8, -8, -4, (wx, wz) => (wx < 1 ? T.BEDROCK_PAVE : T.STEPPE_GRIT));
+      // 5 Sansevieria Forms (left)
+      addSansevieria(mb, -5.8, 0, 0.2, 0, 0.2);
+      addSansevieria(mb, -4.4, 0, 0.2, 1, 0.5);
+      addSansevieria(mb, -3.0, 0, 0.2, 2, 0.1);
+      addSansevieria(mb, -1.5, 0, 0.2, 3, 0.6);
+      // Granite boulder block + Flush Wall-Hugger Sansevieria hugging it!
+      mb.box(-0.6, 0, -1.35, 0.6, 1.6, -0.35, { top: T.STONE_LICHEN, bot: T.STONE_BASE, side: T.STONE_STREAK });
+      addSansevieria(mb, 0.0, 0, -0.22, 4, 0.0);
+
+      // Silver Bushman Grass Drifts (right)
+      addSilverGrass(mb, 2.6, 0, -0.2, true, 11);
+      addSilverGrass(mb, 3.5, 0,  0.4, true, 17);
+      addSilverGrass(mb, 4.3, 0, -0.4, true, 23);
+      addSilverGrass(mb, 3.0, 0,  1.2, false, 29);
+      addSilverGrass(mb, 5.4, 0,  0.3, false, 31);
+      if (STATE.showSteve) addSteve(mb, 1.3, 0, 2.2);
+    }
+
+    else if (STATE.scene === 'impala') {
+      emitGround(mb, 14, 8, -7, -4, (wx, wz) => (wx < -2 ? T.PEBBLE_GRIT : (Math.abs(wz) <= 1 ? T.BEDROCK_PAVE : T.STEPPE_GRIT)));
+      // Far left: OLD Woodland version (for direct comparison!)
+      addImpalaLily(mb, -4.2, 0, 0, 'old', 'flowering', 0.3);
+      // Granite divider marker stone
+      mb.box(-2.55, 0, -0.8, -2.25, 0.22, 0.8, T.STONE_DUSTY);
+      // Right: NEW Drylands Swollen Caudex across all 4 stages!
+      addImpalaLily(mb, -1.1, 0, 0, 'new', 'leafy',     0.2);
+      addImpalaLily(mb,  0.4, 0, 0, 'new', 'buds',      0.5);
+      addImpalaLily(mb,  2.0, 0, 0, 'new', 'flowering', 0.3);
+      addImpalaLily(mb,  3.7, 0, 0, 'new', 'pods',      0.7);
+      if (STATE.showSteve) addSteve(mb, -2.4, 0, 2.2);
+    }
+
+    return mb;
+  }
+
+  // =========================================================================
+  // 10. WebGL Engine & UI Wiring
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) { document.getElementById('glErr').classList.remove('hidden'); return; }
+
+  const VS = `
+    attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUv; attribute vec3 aCol;
+    uniform mat4 uProj; uniform mat4 uView;
+    varying vec3 vNorm; varying vec2 vUv; varying vec3 vCol; varying float vDist;
+    void main() {
+      vec4 vp = uView * vec4(aPos, 1.0);
+      vDist = length(vp.xyz); vNorm = aNorm; vUv = aUv; vCol = aCol;
+      gl_Position = uProj * vp;
+    }
+  `;
+  const FS = `
+    precision mediump float;
+    uniform sampler2D uTex;
+    uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyAmb; uniform vec3 uGndAmb; uniform vec3 uFogCol;
+    varying vec3 vNorm; varying vec2 vUv; varying vec3 vCol; varying float vDist;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      if (tex.a < 0.5) discard;
+      vec3 n = normalize(vNorm);
+      float ndl = max(dot(n, normalize(uSunDir)), 0.0);
+      vec3 amb = mix(uGndAmb, uSkyAmb, n.y * 0.5 + 0.5);
+      vec3 lit = tex.rgb * vCol * (amb + uSunCol * ndl);
+      float fogF = clamp((vDist - 32.0) / 90.0, 0.0, 1.0);
+      gl_FragColor = vec4(mix(lit, uFogCol, fogF * fogF), 1.0);
+    }
+  `;
+  function mkShader(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, mkShader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, mkShader(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+
+  const loc = {
+    aPos: gl.getAttribLocation(prog, 'aPos'), aNorm: gl.getAttribLocation(prog, 'aNorm'),
+    aUv: gl.getAttribLocation(prog, 'aUv'), aCol: gl.getAttribLocation(prog, 'aCol'),
+    uProj: gl.getUniformLocation(prog, 'uProj'), uView: gl.getUniformLocation(prog, 'uView'),
+    uTex: gl.getUniformLocation(prog, 'uTex'), uSunDir: gl.getUniformLocation(prog, 'uSunDir'),
+    uSunCol: gl.getUniformLocation(prog, 'uSunCol'), uSkyAmb: gl.getUniformLocation(prog, 'uSkyAmb'),
+    uGndAmb: gl.getUniformLocation(prog, 'uGndAmb'), uFogCol: gl.getUniformLocation(prog, 'uFogCol')
+  };
+  const bufs = { pos: gl.createBuffer(), norm: gl.createBuffer(), uv: gl.createBuffer(), col: gl.createBuffer() };
+  let vertCount = 0;
+
+  const glTex = gl.createTexture();
+  function uploadAtlas() {
+    gl.bindTexture(gl.TEXTURE_2D, glTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paintAtlasCanvas());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  function rebuildWorld() {
+    const mb = buildSceneMesh();
+    vertCount = mb.pos.length / 3;
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.pos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.pos), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.norm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.norm), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.uv); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.uv), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.col); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.col), gl.STATIC_DRAW);
+    document.getElementById('statTris').textContent = Math.round(vertCount / 3).toLocaleString() + ' tris';
+  }
+
+  function matPersp(f, a, n, fr) { const s = 1 / Math.tan(f / 2), nf = 1 / (n - fr); return new Float32Array([s/a,0,0,0, 0,s,0,0, 0,0,(fr+n)*nf,-1, 0,0,2*fr*n*nf,0]); }
+  function matLookAt(e, t, u) {
+    let zx = e[0]-t[0], zy = e[1]-t[1], zz = e[2]-t[2], l = Math.hypot(zx,zy,zz)||1; zx/=l; zy/=l; zz/=l;
+    let xx = u[1]*zz-u[2]*zy, xy = u[2]*zx-u[0]*zz, xz = u[0]*zy-u[1]*zx; l = Math.hypot(xx,xy,xz)||1; xx/=l; xy/=l; xz/=l;
+    const yx = zy*xz-zz*xy, yy = zz*xx-zx*xz, yz = zx*xy-zy*xx;
+    return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+  }
+
+  const cam = { yaw: 0.54, pitch: 0.30, dist: 24.5, tx: 0, ty: 1.4, tz: 0.5 };
+  const tgt = { ...cam };
+  function setPreset(p) { Object.assign(tgt, p); }
+
+  let drag = null, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit'; lx = e.clientX; ly = e.clientY; });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (drag === 'orbit') { tgt.yaw -= dx * 0.0075; tgt.pitch = Math.max(-0.4, Math.min(1.48, tgt.pitch + dy * 0.0065)); }
+    else { const spd = tgt.dist * 0.0018; tgt.tx -= Math.cos(tgt.yaw) * dx * spd; tgt.tz += Math.sin(tgt.yaw) * dx * spd; tgt.ty += dy * spd; }
+  });
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); tgt.dist = Math.max(2.6, Math.min(55, tgt.dist * (1 + e.deltaY * 0.0011))); }, { passive: false });
+
+  function styleBtn(el, on) {
+    el.className = el.className.replace(/bg-\[var\(--[^\]]+\)\]/g, '').replace(/text-\[var\(--[^\]]+\)\]/g, '').replace(/border-\[var\(--[^\]]+\)\]/g, '').trim();
+    if (on) el.classList.add('bg-[var(--primary)]', 'text-[var(--primary-foreground)]', 'border-[var(--primary)]');
+    else el.classList.add('bg-[var(--secondary)]', 'text-[var(--secondary-foreground)]', 'border-[var(--border)]');
+  }
+  function renderPresets() {
+    const m = SCENE_META[STATE.scene];
+    document.getElementById('sceneNote').textContent = m.note;
+    const wrap = document.getElementById('camPresets'); wrap.innerHTML = '';
+    m.presets.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.className = 'pill-btn px-2 py-1 rounded text-xs font-medium border bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]';
+      b.textContent = p.label; b.onclick = () => setPreset(p); wrap.appendChild(b);
+      if (i === 0) setPreset(p);
+    });
+  }
+  function syncUi() {
+    document.querySelectorAll('#sceneTabs button').forEach(b => styleBtn(b, b.dataset.scene === STATE.scene));
+    document.querySelectorAll('#aloeBtns button').forEach(b => styleBtn(b, b.dataset.aloe === STATE.aloePal));
+    document.querySelectorAll('#impalaBtns button').forEach(b => styleBtn(b, b.dataset.impala === STATE.impalaPal));
+    document.querySelectorAll('#lightBtns button').forEach(b => styleBtn(b, b.dataset.light === STATE.light));
+    styleBtn(document.getElementById('togSteve'), STATE.showSteve);
+    styleBtn(document.getElementById('togBaobab'), STATE.showBaobab);
+  }
+  document.querySelectorAll('#sceneTabs button').forEach(b => b.onclick = () => { STATE.scene = b.dataset.scene; syncUi(); renderPresets(); rebuildWorld(); });
+  document.querySelectorAll('#aloeBtns button').forEach(b => b.onclick = () => { STATE.aloePal = b.dataset.aloe; syncUi(); uploadAtlas(); });
+  document.querySelectorAll('#impalaBtns button').forEach(b => b.onclick = () => { STATE.impalaPal = b.dataset.impala; syncUi(); uploadAtlas(); rebuildWorld(); });
+  document.querySelectorAll('#lightBtns button').forEach(b => b.onclick = () => { STATE.light = b.dataset.light; syncUi(); });
+  document.getElementById('togSteve').onclick = () => { STATE.showSteve = !STATE.showSteve; syncUi(); rebuildWorld(); };
+  document.getElementById('togBaobab').onclick = () => { STATE.showBaobab = !STATE.showBaobab; syncUi(); rebuildWorld(); };
+  window.addEventListener('themechange', syncUi);
+
+  const LIGHTS = {
+    noon:     { dir: [0.55, 0.80, 0.36], sun: [0.68, 0.65, 0.58], sky: [0.52, 0.56, 0.62], gnd: [0.36, 0.31, 0.25], fog: [0.918, 0.878, 0.808] },
+    golden:   { dir: [0.85, 0.35, 0.42], sun: [0.84, 0.58, 0.34], sky: [0.46, 0.44, 0.52], gnd: [0.34, 0.25, 0.18], fog: [0.945, 0.800, 0.640] },
+    overcast: { dir: [0.25, 0.94, 0.20], sun: [0.34, 0.34, 0.34], sky: [0.70, 0.71, 0.72], gnd: [0.48, 0.46, 0.44], fog: [0.875, 0.855, 0.820] }
+  };
+
+  let frames = 0, lastFps = performance.now();
+  function frame(now) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr)), h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    for (const k of ['yaw', 'pitch', 'dist', 'tx', 'ty', 'tz']) cam[k] += (tgt[k] - cam[k]) * 0.16;
+
+    const L = LIGHTS[STATE.light];
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(L.fog[0], L.fog[1], L.fog[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+
+    const ex = cam.tx + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+    const ey = cam.ty + Math.sin(cam.pitch) * cam.dist;
+    const ez = cam.tz + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+
+    gl.uniformMatrix4fv(loc.uProj, false, matPersp(44 * Math.PI / 180, canvas.width / canvas.height, 0.15, 180));
+    gl.uniformMatrix4fv(loc.uView, false, matLookAt([ex, ey, ez], [cam.tx, cam.ty, cam.tz], [0, 1, 0]));
+    gl.uniform3fv(loc.uSunDir, L.dir); gl.uniform3fv(loc.uSunCol, L.sun);
+    gl.uniform3fv(loc.uSkyAmb, L.sky); gl.uniform3fv(loc.uGndAmb, L.gnd); gl.uniform3fv(loc.uFogCol, L.fog);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glTex); gl.uniform1i(loc.uTex, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.pos); gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.norm); gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.uv); gl.enableVertexAttribArray(loc.aUv); gl.vertexAttribPointer(loc.aUv, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.col); gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+
+    frames++;
+    if (now - lastFps > 500) {
+      document.getElementById('statFps').textContent = Math.round((frames * 1000) / (now - lastFps)) + ' fps';
+      frames = 0; lastFps = now;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  uploadAtlas(); syncUi(); renderPresets(); rebuildWorld(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

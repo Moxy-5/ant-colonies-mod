@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Red-Earth Thornveld — Pass 1 Ground &amp; Atmosphere Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    canvas.pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .swatch-tile { image-rendering: pixelated; width: 48px; height: 48px; border-radius: 6px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-4 space-y-3">
+
+    <!-- Header -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">Biome #4 · Pass 1 of 3</span>
+          <span class="text-xs text-[var(--muted-foreground)] font-mono">antcolonies:red_thornveld</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold mt-1 leading-tight">Red-Earth Thornveld — Ground, 40-Block Intro &amp; Bushveld Props</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Compare 3 red-earth palettes, inspect the 40-block gradual intro from Golden Grass Plains, and review Pass 1 ground props (16px Minecraft-native).
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button data-scene="panorama" class="scene-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">Thornveld Panorama</button>
+        <button data-scene="intro" class="scene-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">40-Block Intro Walk</button>
+        <button data-scene="bench" class="scene-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">Pass 1 Prop Bench</button>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- 3D Viewport Column -->
+      <div class="lg:col-span-8 space-y-3 min-w-0">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="relative w-full" style="height: 490px;">
+            <canvas id="glCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- Top-left scene HUD badge -->
+            <div class="absolute top-2.5 left-2.5 pointer-events-none flex flex-col gap-1.5 max-w-[75%]">
+              <div id="hudTitle" class="px-2.5 py-1 rounded-lg text-xs font-semibold backdrop-blur-md bg-black/55 text-white border border-white/15">
+                Thornveld Panorama · Option A — Warm Kalahari Terracotta
+              </div>
+              <div id="hudSub" class="px-2.5 py-1 rounded-lg text-xs backdrop-blur-md bg-black/45 text-white/90 border border-white/10">
+                Winding 4–8b red-earth game lanes · 1:1 16px Minecraft texels · Orbit: Drag · Pan: Right-Drag/Shift · Zoom: Wheel
+              </div>
+            </div>
+
+            <!-- Bottom-left camera presets -->
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex flex-wrap gap-1">
+                <button data-cam="trail" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Player Trail</button>
+                <button data-cam="insect" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Low Termite / Raid View</button>
+                <button data-cam="hollow" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Dust Hollow</button>
+                <button data-cam="aerial" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Aerial Rooms &amp; Lanes</button>
+              </div>
+              <div class="px-2 py-1 rounded-md text-xs font-mono backdrop-blur-md bg-black/55 text-white/90 border border-white/15" id="statBadge">
+                0 tris
+              </div>
+            </div>
+          </div>
+
+          <!-- 40-Block Intro Legend Strip (shown dynamically or always informative) -->
+          <div id="introStrip" class="px-3 py-2 border-t border-[var(--border)] bg-[var(--content)] text-xs flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold">40-Block Gradual Intro Standard:</span>
+            <div class="flex flex-wrap items-center gap-2 text-[var(--muted-foreground)]">
+              <span><b class="text-[var(--foreground)]">0–12 b:</b> Ochre rims &amp; small red windows</span>
+              <span>·</span>
+              <span><b class="text-[var(--foreground)]">12–26 b:</b> Joined red openings + twigs</span>
+              <span>·</span>
+              <span><b class="text-[var(--foreground)]">26–40 b:</b> Full Thornveld, dust hollows &amp; Mopane groves</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crisp 16x16 Texture Swatch Inspector -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">16×16 Native Texture Swatches (Live Palette Preview)</h2>
+            <span id="hexSummary" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="swatchGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Controls Column -->
+      <div class="lg:col-span-4 space-y-3 min-w-0">
+
+        <!-- Palette Picker -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">1. Ground Palette Options</h2>
+          <div class="space-y-1.5" id="paletteButtons">
+            <button data-pal="A" class="pal-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Option A · Warm Kalahari Terracotta</span>
+                <span class="px-1.5 py-0.5 text-xs rounded bg-[var(--primary)] text-[var(--primary-foreground)]">Recommended</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Locks seamlessly onto Biome #1’s approved <code class="font-mono">#A04E31</code> red earth &amp; <code class="font-mono">#A5713B</code> ochre rim — zero seam across the 40-block intro!
+              </p>
+            </button>
+            <button data-pal="B" class="pal-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Option B · Deep Tsavo Iron-Oxide</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Richer burnt-brick iron clay (<code class="font-mono">#8E3E26</code>) for dramatic Tsavo contrast against pale termite carriers and copper leaves.
+              </p>
+            </button>
+            <button data-pal="C" class="pal-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Option C · Sun-Bleached Kalahari Sand</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Brighter salmon-terracotta red sand (<code class="font-mono">#B5603F</code>) with airy Kalahari desert-bushveld warmth.
+              </p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Weather / Moisture Toggle -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Dry vs. Post-Rain Soil Check</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-weather="dry" class="weather-btn px-2.5 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] transition">Late Dry Sun</button>
+            <button data-weather="rain" class="weather-btn px-2.5 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] transition">After First Rain</button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Checks Astra’s <code class="font-mono">Ground.md</code> rain target: exposed red clay deepens locally (<code class="font-mono">#7D3B24</code>) while golden tufts keep their warm straw stems.
+          </p>
+        </div>
+
+        <!-- Pass 1 Feature Toggles -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">3. Pass 1 Ground Props &amp; Extras</h2>
+          <div class="space-y-1.5 text-xs">
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer">
+              <input id="togLitter" type="checkbox" checked class="mt-0.5 accent-[var(--primary)]" />
+              <div>
+                <div class="font-semibold">Mopane Copper Leaf Litter</div>
+                <div class="text-[var(--muted-foreground)]">1 px cutout carpet of fallen paired copper/russet/olive leaves under groves.</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer">
+              <input id="togTwigs" type="checkbox" checked class="mt-0.5 accent-[var(--primary)]" />
+              <div>
+                <div class="font-semibold">Red-Earth Thornveld Twigs</div>
+                <div class="text-[var(--muted-foreground)]">3D 1–2 px dark woody twig scatters under thickets (Macrotermes forage).</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer">
+              <input id="togHollow" type="checkbox" checked class="mt-0.5 accent-[var(--primary)]" />
+              <div>
+                <div class="font-semibold">Tsavo Red-Dust Bath Hollows</div>
+                <div class="text-[var(--muted-foreground)]">Powdery red-clay saucers + 2–6 px kicked-up dust rims &amp; hoof/paw scuff tracks.</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer">
+              <input id="togBurrow" type="checkbox" checked class="mt-0.5 accent-[var(--primary)]" />
+              <div>
+                <div class="font-semibold">Root-Tucked Spoil Heaps (Optional)</div>
+                <div class="text-[var(--muted-foreground)]">Low crescent red-dirt excavation mounds tucked under Black Thorn edges.</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer">
+              <input id="togSilhouettes" type="checkbox" checked class="mt-0.5 accent-[var(--primary)]" />
+              <div>
+                <div class="font-semibold">Pass 2/3 Layout Context</div>
+                <div class="text-[var(--muted-foreground)]">Preview Mopane grove, Black Thorn clumps, Cathedral mound &amp; insect carriers for scale.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Termite Visibility Callout -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-xs space-y-1">
+          <div class="font-bold flex items-center gap-1.5">
+            <span>Termites 2.0 Readability Check</span>
+          </div>
+          <p class="text-[var(--muted-foreground)]">
+            Hit <b>Low Termite / Raid View</b> to inspect pale Macrotermes carriers and glossy black Matabele raiders crossing bare <code class="font-mono">red_earth</code> lanes between thickets.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+// =============================================================================
+// 1. PALETTES & EXACT VANILLA LUMINANCE MAPS (matching drylands_redesign_export.js)
+// =============================================================================
+const LUM_GRASS_TOP = [
+  1.006,1.299,0.995,0.909,0.909,0.972,0.864,0.950,1.074,1.019,0.938,0.916,0.932,1.132,0.761,0.956,
+  1.011,0.950,1.085,1.024,1.040,0.869,1.040,0.882,0.864,1.148,1.126,0.995,1.299,0.950,0.916,0.943,
+  1.108,0.956,0.847,0.898,0.932,0.922,0.977,0.977,1.006,1.080,1.141,1.175,0.916,0.808,0.869,1.235,
+  0.801,0.904,0.938,1.024,0.984,1.040,0.847,0.990,0.864,0.887,0.956,1.024,0.972,0.943,1.132,0.847,
+  1.098,0.887,1.175,0.887,1.166,1.182,0.922,1.166,1.258,0.795,0.869,1.132,1.160,0.853,0.922,0.956,
+  1.040,1.029,0.813,1.126,0.875,1.019,1.011,1.051,0.916,1.011,0.922,0.887,0.813,0.922,0.964,1.006,
+  0.853,1.058,1.119,0.977,0.990,0.887,0.938,0.864,0.898,0.916,1.227,1.166,0.984,1.132,1.024,0.972,
+  0.972,0.916,1.064,0.943,0.977,0.842,1.114,0.898,1.024,1.175,0.916,0.875,0.972,1.085,0.864,1.148,
+  1.132,1.051,1.235,1.154,1.166,0.875,1.175,1.058,1.217,1.154,0.882,0.990,0.904,0.995,1.074,0.853,
+  1.024,0.882,1.240,0.956,0.950,1.029,1.154,0.869,0.916,0.984,0.990,1.148,0.964,1.217,0.972,0.875,
+  1.051,1.074,1.024,1.119,0.882,1.235,0.964,0.995,1.284,0.819,1.132,0.887,0.972,0.922,1.024,0.972,
+  0.898,1.175,0.909,1.108,1.024,0.898,0.990,0.932,1.024,0.990,0.950,0.835,1.217,0.864,0.847,0.938,
+  1.258,1.024,0.875,0.938,1.040,0.984,0.904,0.829,0.938,0.984,0.938,0.847,1.080,1.119,0.819,1.024,
+  0.875,1.141,0.801,0.990,0.847,1.040,0.875,1.299,1.092,0.995,1.141,1.051,1.085,0.922,1.141,1.182,
+  1.108,1.092,1.284,0.835,1.217,1.160,1.006,0.995,0.853,1.011,1.011,0.916,1.148,1.064,0.943,0.819,
+  0.904,1.019,0.922,0.932,1.114,1.029,1.006,0.995,0.964,1.280,0.842,1.148,0.898,0.977,0.922,1.074
+];
+
+const LUM_SOIL = [
+  0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+  0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+  1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+  0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+  0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+  1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+  0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+  1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+  0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+  0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+  0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+  0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+  1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+  1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+  0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+  1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900
+];
+
+const PALETTES = {
+  A: {
+    name: 'Option A · Warm Kalahari Terracotta',
+    turf: '#B98B42', dirt: '#765134', ochre: '#A5713B',
+    red: '#A04E31', redRain: '#7B3923',
+    dust: '#B8613E', dustRain: '#894328', dustTrack: '#7C3921',
+    mound: '#924228', moundHi: '#AE5435',
+    sky: [0.424, 0.663, 0.925], fog: [0.933, 0.859, 0.761],
+    rainSky: [0.48, 0.56, 0.64], rainFog: [0.76, 0.72, 0.67],
+    grassDry: ['#795221','#94682A','#B48335','#CE9F45','#E4BA5A','#F3D278','#FCE5A0'],
+    grassRain: ['#5C6A27','#758031','#998A39','#B89B42','#D4B355','#E8C96D','#F8E29B']
+  },
+  B: {
+    name: 'Option B · Deep Tsavo Iron-Oxide',
+    turf: '#B98B42', dirt: '#724B30', ochre: '#9A6333',
+    red: '#8E3E26', redRain: '#6B2C1A',
+    dust: '#A84E31', dustRain: '#7B3620', dustTrack: '#692B19',
+    mound: '#7E341E', moundHi: '#9C4429',
+    sky: [0.41, 0.645, 0.915], fog: [0.915, 0.830, 0.735],
+    rainSky: [0.45, 0.53, 0.62], rainFog: [0.72, 0.68, 0.63],
+    grassDry: ['#795221','#94682A','#B48335','#CE9F45','#E4BA5A','#F3D278','#FCE5A0'],
+    grassRain: ['#5C6A27','#758031','#998A39','#B89B42','#D4B355','#E8C96D','#F8E29B']
+  },
+  C: {
+    name: 'Option C · Sun-Bleached Kalahari Sand',
+    turf: '#B98B42', dirt: '#7E5739', ochre: '#B47E44',
+    red: '#B5603F', redRain: '#8C462C',
+    dust: '#C87651', dustRain: '#9A5436', dustTrack: '#8D492D',
+    mound: '#A45233', moundHi: '#BE6845',
+    sky: [0.445, 0.685, 0.945], fog: [0.955, 0.885, 0.790],
+    rainSky: [0.50, 0.58, 0.66], rainFog: [0.78, 0.74, 0.69],
+    grassDry: ['#795221','#94682A','#B48335','#CE9F45','#E4BA5A','#F3D278','#FCE5A0'],
+    grassRain: ['#5C6A27','#758031','#998A39','#B89B42','#D4B355','#E8C96D','#F8E29B']
+  }
+};
+
+// =============================================================================
+// 2. DETERMINISTIC NOISE & PIXEL-ART TEXTURE ATLAS (16x16 tiles in 256x256 sheet)
+// =============================================================================
+function hash2(x, z, seed = 1337) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(seed | 0, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function smoothNoise(x, z, scale, seed) {
+  const sx = x / scale, sz = z / scale;
+  const x0 = Math.floor(sx), z0 = Math.floor(sz);
+  const fx = sx - x0, fz = sz - z0;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(x0, z0, seed), b = hash2(x0 + 1, z0, seed);
+  const c = hash2(x0, z0 + 1, seed), d = hash2(x0 + 1, z0 + 1, seed);
+  return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uz;
+}
+function fbm(x, z, seed) {
+  return 0.55 * smoothNoise(x, z, 9.5, seed) + 0.30 * smoothNoise(x, z, 4.2, seed + 71) + 0.15 * smoothNoise(x, z, 2.0, seed + 193);
+}
+function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+function clamp255(n) { return n < 0 ? 0 : (n > 255 ? 255 : n | 0); }
+function mixRgb(a, b, t) { return [clamp255(a[0]+(b[0]-a[0])*t), clamp255(a[1]+(b[1]-a[1])*t), clamp255(a[2]+(b[2]-a[2])*t)]; }
+function mulRgb(c, m) { return [clamp255(c[0]*m), clamp255(c[1]*m), clamp255(c[2]*m)]; }
+
+// Atlas layout: 8x8 grid of 16x16 tiles = 128x128 RGBA
+const TILE = {
+  TURF_TOP: 0, TURF_SIDE: 1, OCHRE: 2, RED_EARTH: 3, RED_DUST: 4, RED_DUST_TRACK: 5,
+  LITTER_SPARSE: 6, LITTER_THICK: 7, TWIGS_0: 8, TWIGS_1: 9, GRASS_DRY: 10, GRASS_TALL: 11,
+  MOPANE_BARK: 12, MOPANE_LEAF_OLIVE: 13, MOPANE_LEAF_OCHRE: 14, MOPANE_LEAF_COPPER: 15,
+  THORN_BARK: 16, THORN_TWIG: 17, MOUND_CLAY: 18, CAMEL_BARK: 19, CAMEL_LEAF: 20,
+  BURROW_SOIL: 21, TERMITE_BODY: 22, MATABELE_BODY: 23, RAISIN_LEAF: 24,
+  RED_EARTH_PEBBLE: 25
+};
+
+const ATLAS_COLS = 8, ATLAS_ROWS = 4; // 128x64
+let atlasData = new Uint8Array(128 * 64 * 4);
+let tileCanvases = {};
+
+function writeTile(tileId, fn) {
+  const tx = (tileId % ATLAS_COLS) * 16;
+  const ty = Math.floor(tileId / ATLAS_COLS) * 16;
+  const tileBuf = new Uint8Array(16 * 16 * 4);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const col = fn(x, y);
+      const o = (y * 16 + x) * 4;
+      tileBuf[o] = clamp255(col[0]); tileBuf[o+1] = clamp255(col[1]); tileBuf[o+2] = clamp255(col[2]); tileBuf[o+3] = clamp255(col[3] ?? 255);
+    }
+  }
+  // Edge bleed transparent pixels for crisp mip-free edges
+  for (let p = 0; p < 2; p++) {
+    const snap = new Uint8Array(tileBuf);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const o = (y * 16 + x) * 4;
+      if (snap[o+3] > 0) continue;
+      let sr = 0, sg = 0, sb = 0, c = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) continue;
+        const no = (ny * 16 + nx) * 4;
+        if (snap[no+3] > 0) { sr += snap[no]; sg += snap[no+1]; sb += snap[no+2]; c++; }
+      }
+      if (c) { tileBuf[o] = sr/c; tileBuf[o+1] = sg/c; tileBuf[o+2] = sb/c; }
+    }
+  }
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const so = (y * 16 + x) * 4;
+      const ao = ((ty + y) * 128 + (tx + x)) * 4;
+      atlasData[ao] = tileBuf[so]; atlasData[ao+1] = tileBuf[so+1]; atlasData[ao+2] = tileBuf[so+2]; atlasData[ao+3] = tileBuf[so+3];
+    }
+  }
+  tileCanvases[tileId] = tileBuf;
+}
+
+const SHORT_GRASS_SPRITE = [
+  '................',
+  '...........6....',
+  '....6.....56....',
+  '...56....54..6..',
+  '..45..6..4..55..',
+  '..3..55..3.44...',
+  '.53..43.53.3..6.',
+  '442.432.4232.55.',
+  '322332233222443.',
+  '.22221222122322.',
+  '2121212121222212',
+  '.11211121112111.',
+  '.10110111011101.',
+  '.0101.00101.010.',
+  '..00..00.00..00.',
+  '..0...00.00..0..',
+];
+
+function buildAtlas(palKey, weather) {
+  const P = PALETTES[palKey];
+  const isRain = weather === 'rain';
+  const turfRgb = isRain ? mixRgb(hexRgb(P.turf), [126, 134, 62], 0.25) : hexRgb(P.turf);
+  const dirtRgb = isRain ? mulRgb(hexRgb(P.dirt), 0.78) : hexRgb(P.dirt);
+  const ochreRgb = isRain ? mulRgb(hexRgb(P.ochre), 0.78) : hexRgb(P.ochre);
+  const redRgb = hexRgb(isRain ? P.redRain : P.red);
+  const dustRgb = hexRgb(isRain ? P.dustRain : P.dust);
+  const trackRgb = hexRgb(P.dustTrack);
+  const moundRgb = hexRgb(P.mound);
+  const moundHiRgb = hexRgb(P.moundHi);
+  const gRamp = (isRain ? P.grassRain : P.grassDry).map(hexRgb);
+
+  // 0. straw_turf_top
+  writeTile(TILE.TURF_TOP, (x, y) => {
+    const m = LUM_GRASS_TOP[y * 16 + x];
+    return [...mulRgb(turfRgb, 0.90 + (m - 1.0) * 0.55), 255];
+  });
+  // 1. straw_turf_side
+  writeTile(TILE.TURF_SIDE, (x, y) => {
+    const lip = 2 + Math.floor(hash2(x, 7, 11) * 3);
+    if (y < lip) return [...mulRgb(turfRgb, 0.88 + (LUM_GRASS_TOP[y*16+x]-1)*0.45), 255];
+    return [...mulRgb(dirtRgb, 0.88 + (LUM_SOIL[y*16+x]-1)*0.45), 255];
+  });
+  // 2. ochre_earth
+  writeTile(TILE.OCHRE, (x, y) => {
+    const m = LUM_SOIL[y * 16 + x];
+    const speck = hash2(x, y, 42) > 0.90 ? 0.86 : 1.0;
+    return [...mulRgb(ochreRgb, (0.92 + (m - 1.0) * 0.48) * speck), 255];
+  });
+  // 3. red_earth (iron-oxide terracotta w/ subtle dark mineral flecks)
+  writeTile(TILE.RED_EARTH, (x, y) => {
+    const m = LUM_SOIL[y * 16 + x];
+    const r = hash2(x, y, 91);
+    let c = mulRgb(redRgb, 0.91 + (m - 1.0) * 0.50);
+    if (r > 0.93) c = mulRgb(c, 0.74); // tiny dark ironstone grain
+    else if (r < 0.05) c = mixRgb(c, ochreRgb, 0.35);
+    return [...c, 255];
+  });
+  // 25. red_earth_pebble (subtle worn path variant w/ tiny quartz/ironstone grains)
+  writeTile(TILE.RED_EARTH_PEBBLE, (x, y) => {
+    const m = LUM_SOIL[y * 16 + x];
+    let c = mulRgb(redRgb, 0.94 + (m - 1.0) * 0.45);
+    const r = hash2(x, y, 303);
+    if (r > 0.91) c = mixRgb(c, [202, 178, 146], 0.52);
+    else if (r < 0.08) c = mulRgb(c, 0.72);
+    return [...c, 255];
+  });
+  // 4. red_dust_earth (softer, powdery Tsavo dust-bath clay w/ subtle swirl streaks)
+  writeTile(TILE.RED_DUST, (x, y) => {
+    const swirl = Math.sin((x * 0.55 + y * 0.35)) * 0.05;
+    const m = 0.96 + (LUM_SOIL[y * 16 + x] - 1.0) * 0.25 + swirl;
+    return [...mulRgb(dustRgb, m), 255];
+  });
+  // 5. red_dust_tracks (powdery red clay with elephant/warthog dust-bath scuffs)
+  writeTile(TILE.RED_DUST_TRACK, (x, y) => {
+    const base = mulRgb(dustRgb, 0.96 + (LUM_SOIL[y * 16 + x] - 1.0) * 0.22);
+    // Two cloven warthog prints + broad round elephant foot pad scuff
+    const dEle = Math.hypot(x - 10.5, y - 9.5);
+    const inEle = dEle < 3.4 && dEle > 0.4;
+    const inRim = dEle >= 3.3 && dEle < 4.4;
+    const inHoof = ((x === 3 || x === 4) && (y >= 3 && y <= 5)) || ((x === 5) && (y >= 4 && y <= 6));
+    if (inEle || inHoof) return [...mixRgb(base, trackRgb, 0.65), 255];
+    if (inRim) return [...mulRgb(base, 1.12), 255];
+    return [...base, 255];
+  });
+  // 6. mopane_leaf_litter (sparse) & 7. (thick) — 16x16 RGBA cutout butterfly leaves!
+  const leafCols = [
+    [166, 86, 42],  // copper-russet
+    [142, 66, 34],  // deep rust
+    [186, 128, 56], // ochre-gold
+    [118, 114, 54], // dry olive
+    [136, 98, 58],  // weathered tan
+  ];
+  function drawLitter(tileId, count, seed) {
+    const grid = Array.from({length: 16}, () => Array(16).fill(null));
+    for (let i = 0; i < count; i++) {
+      const cx = Math.floor(hash2(i, 1, seed) * 14) + 1;
+      const cy = Math.floor(hash2(i, 2, seed) * 14) + 1;
+      const col = leafCols[Math.floor(hash2(i, 3, seed) * leafCols.length)];
+      const rot = hash2(i, 4, seed) > 0.5;
+      // Paired butterfly leaf silhouette (2 angled lobes + dark midrib dot)
+      const pts = rot
+        ? [[0,0,0.8],[1,0,1.0],[0,1,1.05],[-1,0,0.95],[0,-1,0.9]]
+        : [[0,0,0.8],[1,-1,1.0],[1,0,1.05],[-1,0,0.95],[-1,1,0.9]];
+      for (const [dx, dy, k] of pts) {
+        const px = (cx + dx + 16) % 16, py = (cy + dy + 16) % 16;
+        grid[py][px] = [...mulRgb(col, k), 255];
+      }
+    }
+    writeTile(tileId, (x, y) => grid[y][x] || [0,0,0,0]);
+  }
+  drawLitter(TILE.LITTER_SPARSE, 10, 501);
+  drawLitter(TILE.LITTER_THICK, 24, 577);
+
+  // 8 & 9. thornveld_twigs (dark crooked woody twigs w/ ivory thorn flecks)
+  function drawTwigs(tileId, seed) {
+    const grid = Array.from({length: 16}, () => Array(16).fill(null));
+    const barkD = [56, 42, 34], barkM = [82, 62, 48], thorn = [212, 198, 174];
+    const segs = seed === 0
+      ? [[[2,3],[7,6]], [[7,6],[13,4]], [[7,6],[11,11]], [[3,12],[9,10]]]
+      : [[[1,10],[6,7]], [[6,7],[12,9]], [[6,7],[9,2]], [[10,13],[14,11]]];
+    for (const [[x0,y0],[x1,y1]] of segs) {
+      const steps = Math.max(Math.abs(x1-x0), Math.abs(y1-y0)) * 2;
+      for (let s = 0; s <= steps; s++) {
+        const px = Math.round(x0 + (x1 - x0) * (s / steps));
+        const py = Math.round(y0 + (y1 - y0) * (s / steps));
+        if (px >= 0 && px < 16 && py >= 0 && py < 16) {
+          grid[py][px] = [...(s % 2 === 0 ? barkM : barkD), 255];
+        }
+      }
+    }
+    // Tiny ivory hook tips
+    if (seed === 0) { grid[5][5] = [...thorn, 255]; grid[9][10] = [...thorn, 255]; }
+    else { grid[6][8] = [...thorn, 255]; grid[10][12] = [...thorn, 255]; }
+    writeTile(tileId, (x, y) => grid[y][x] || [0,0,0,0]);
+  }
+  drawTwigs(TILE.TWIGS_0, 0);
+  drawTwigs(TILE.TWIGS_1, 1);
+
+  // 10. dry_grass (Row-Free 4-Plane Star sprite)
+  writeTile(TILE.GRASS_DRY, (x, y) => {
+    const ch = SHORT_GRASS_SPRITE[y][x];
+    if (ch === '.') return [0,0,0,0];
+    return [...gRamp[parseInt(ch, 10)], 255];
+  });
+  // 11. tall dry grass top/full sprite
+  writeTile(TILE.GRASS_TALL, (x, y) => {
+    const ch = SHORT_GRASS_SPRITE[Math.min(15, Math.floor(y * 0.95))][x];
+    if (ch === '.') return [0,0,0,0];
+    return [...gRamp[Math.min(6, parseInt(ch, 10) + (y < 5 ? 1 : 0))], 255];
+  });
+
+  // 12. mopane_bark (dark fissured charcoal-brown bark)
+  writeTile(TILE.MOPANE_BARK, (x, y) => {
+    const ridge = (x % 3 === 0) ? 0.72 : (x % 3 === 1 ? 1.08 : 0.92);
+    const n = 0.92 + hash2(x, y, 711) * 0.16;
+    return [...mulRgb([76, 63, 55], ridge * n), 255];
+  });
+  // 13-15. mopane leaves (olive, ochre, copper-russet cutout clusters)
+  function drawMopaneLeaf(tileId, baseHex, hiHex, darkHex, seed) {
+    const b = hexRgb(baseHex), h = hexRgb(hiHex), d = hexRgb(darkHex);
+    writeTile(tileId, (x, y) => {
+      const r = hash2(x, y, seed);
+      if (r < 0.20) return [0,0,0,0];
+      const c = r > 0.78 ? h : (r < 0.42 ? d : b);
+      return [...c, 255];
+    });
+  }
+  drawMopaneLeaf(TILE.MOPANE_LEAF_OLIVE, '#687C38', '#83984B', '#4B5B27', 811);
+  drawMopaneLeaf(TILE.MOPANE_LEAF_OCHRE, '#B8893A', '#D4A54F', '#8F6527', 822);
+  drawMopaneLeaf(TILE.MOPANE_LEAF_COPPER, '#B45C32', '#CF7644', '#863F20', 833);
+
+  // 16. black thorn bark & 17. hooked twig canopy
+  writeTile(TILE.THORN_BARK, (x, y) => {
+    const n = 0.82 + hash2(x, y, 901) * 0.30;
+    return [...mulRgb([58, 46, 40], n), 255];
+  });
+  writeTile(TILE.THORN_TWIG, (x, y) => {
+    const r = hash2(x, y, 912);
+    if (r < 0.36) return [0,0,0,0];
+    if (r > 0.94) return [218, 206, 184, 255]; // tiny ivory hook
+    if (r > 0.70) return [96, 108, 66, 255];   // sparse gray-green leaflet
+    return [58, 46, 40, 255];                  // dark zigzag twig
+  });
+  // 18. mound clay (sculpted fluted red termite cathedral clay)
+  writeTile(TILE.MOUND_CLAY, (x, y) => {
+    const flute = Math.sin(x * 1.1) * 0.08;
+    const m = 0.92 + (LUM_SOIL[y*16+x] - 1.0) * 0.42 + flute;
+    return [...mulRgb(mixRgb(moundRgb, moundHiRgb, 0.35), m), 255];
+  });
+  // 19 & 20. camel thorn preview bark & olive canopy
+  writeTile(TILE.CAMEL_BARK, (x, y) => [...mulRgb([74, 58, 47], 0.85 + (x%4===0?-0.14:0.08) + hash2(x,y,955)*0.12), 255]);
+  writeTile(TILE.CAMEL_LEAF, (x, y) => {
+    const r = hash2(x, y, 966);
+    if (r < 0.22) return [0,0,0,0];
+    return [...(r > 0.72 ? [116, 128, 64] : (r < 0.45 ? [72, 84, 42] : [94, 106, 52])), 255];
+  });
+  // 21. burrow excavated soil (fresh slightly deeper damp red-clay spoil)
+  writeTile(TILE.BURROW_SOIL, (x, y) => {
+    const m = 0.84 + (LUM_SOIL[y*16+x] - 1.0) * 0.55;
+    return [...mulRgb(redRgb, m), 255];
+  });
+  // 22 & 23. Macrotermes pale worker & glossy Matabele ant for visibility check
+  writeTile(TILE.TERMITE_BODY, (x, y) => [236, 222, 186, 255]);
+  writeTile(TILE.MATABELE_BODY, (x, y) => [28, 25, 28, 255]);
+  // 24. raisin bush leaf (intro edge)
+  writeTile(TILE.RAISIN_LEAF, (x, y) => {
+    const r = hash2(x, y, 988);
+    if (r < 0.28) return [0,0,0,0];
+    return [...(r > 0.75 ? [132, 144, 92] : [98, 110, 72]), 255];
+  });
+}
+
+// =============================================================================
+// 3. LIGHTWEIGHT SELF-CONTAINED WEBGL 3D ENGINE
+// =============================================================================
+const canvas = document.getElementById('glCanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+
+const VS = `
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec2 aUv;
+attribute float aShade;
+uniform mat4 uMVP;
+varying vec2 vUv;
+varying vec3 vNorm;
+varying vec3 vWorldPos;
+varying float vShade;
+void main() {
+  vUv = aUv;
+  vNorm = aNorm;
+  vWorldPos = aPos;
+  vShade = aShade;
+  gl_Position = uMVP * vec4(aPos, 1.0);
+}`;
+
+const FS = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform vec3 uSunDir;
+uniform vec3 uFogColor;
+uniform vec3 uCamPos;
+uniform float uFogStart;
+uniform float uFogEnd;
+uniform float uAmbient;
+varying vec2 vUv;
+varying vec3 vNorm;
+varying vec3 vWorldPos;
+varying float vShade;
+void main() {
+  vec4 tex = texture2D(uTex, vUv);
+  if (tex.a < 0.5) discard;
+  vec3 n = normalize(vNorm);
+  float ndl = max(dot(n, normalize(uSunDir)), 0.0);
+  float hemi = 0.5 + 0.5 * n.y;
+  float light = uAmbient + ndl * 0.44 + hemi * 0.16;
+  // Unshaded foliage/grass uses vShade < 0 flag for soft even sunlit look
+  if (vShade < 0.0) light = max(light, 0.86);
+  else light *= vShade;
+  vec3 col = tex.rgb * light;
+  float dist = distance(vWorldPos, uCamPos);
+  float fog = clamp((dist - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0);
+  gl_FragColor = vec4(mix(col, uFogColor, fog * fog), 1.0);
+}`;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const loc = {
+  aPos: gl.getAttribLocation(prog, 'aPos'),
+  aNorm: gl.getAttribLocation(prog, 'aNorm'),
+  aUv: gl.getAttribLocation(prog, 'aUv'),
+  aShade: gl.getAttribLocation(prog, 'aShade'),
+  uMVP: gl.getUniformLocation(prog, 'uMVP'),
+  uSunDir: gl.getUniformLocation(prog, 'uSunDir'),
+  uFogColor: gl.getUniformLocation(prog, 'uFogColor'),
+  uCamPos: gl.getUniformLocation(prog, 'uCamPos'),
+  uFogStart: gl.getUniformLocation(prog, 'uFogStart'),
+  uFogEnd: gl.getUniformLocation(prog, 'uFogEnd'),
+  uAmbient: gl.getUniformLocation(prog, 'uAmbient')
+};
+
+const atlasTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+function uploadAtlas() {
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, 64, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlasData);
+}
+
+// Mesh builder (interleaved: x,y,z, nx,ny,nz, u,v, shade)
+class MeshBuilder {
+  constructor() { this.verts = []; this.tris = 0; }
+  tileUv(tileId, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
+    const col = tileId % ATLAS_COLS, row = Math.floor(tileId / ATLAS_COLS);
+    const du = 1 / ATLAS_COLS, dv = 1 / ATLAS_ROWS;
+    const eps = 0.0005;
+    return [
+      col * du + u0 * du + eps, row * dv + v0 * dv + eps,
+      col * du + u1 * du - eps, row * dv + v1 * dv - eps
+    ];
+  }
+  quad(p0, p1, p2, p3, n, tileId, u0=0, v0=0, u1=1, v1=1, shade=1.0, rot=0) {
+    const [tu0, tv0, tu1, tv1] = this.tileUv(tileId, u0, v0, u1, v1);
+    let uvs = [[tu0, tv0], [tu1, tv0], [tu1, tv1], [tu0, tv1]];
+    if (rot) { const r = ((rot % 4) + 4) % 4; uvs = uvs.slice(r).concat(uvs.slice(0, r)); }
+    const pts = [p0, p1, p2, p3];
+    const idx = [0, 1, 2, 0, 2, 3];
+    for (const i of idx) {
+      const p = pts[i], uv = uvs[i];
+      this.verts.push(p[0], p[1], p[2], n[0], n[1], n[2], uv[0], uv[1], shade);
+    }
+    this.tris += 2;
+  }
+  box(x0, y0, z0, x1, y1, z1, tiles, shade = 1.0, rotTop = 0) {
+    const top = typeof tiles === 'number' ? tiles : tiles.top;
+    const side = typeof tiles === 'number' ? tiles : (tiles.side ?? tiles.top);
+    const bot = typeof tiles === 'number' ? tiles : (tiles.bot ?? side);
+    const dx = Math.min(1, Math.max(0.0625, x1 - x0));
+    const dy = Math.min(1, Math.max(0.0625, y1 - y0));
+    const dz = Math.min(1, Math.max(0.0625, z1 - z0));
+    // Top (+Y)
+    this.quad([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],[0,1,0], top, 0,0,dx,dz, shade, rotTop);
+    // Bottom (-Y)
+    this.quad([x0,y0,z1],[x1,y0,z1],[x1,y0,z0],[x0,y0,z0],[0,-1,0], bot, 0,0,dx,dz, shade * 0.72);
+    // North (-Z)
+    this.quad([x1,y1,z0],[x0,y1,z0],[x0,y0,z0],[x1,y0,z0],[0,0,-1], side, 0,0,dx,dy, shade * 0.90);
+    // South (+Z)
+    this.quad([x0,y1,z1],[x1,y1,z1],[x1,y0,z1],[x0,y0,z1],[0,0,1], side, 0,0,dx,dy, shade * 0.90);
+    // East (+X)
+    this.quad([x1,y1,z1],[x1,y1,z0],[x1,y0,z0],[x1,y0,z1],[1,0,0], side, 0,0,dz,dy, shade * 0.84);
+    // West (-X)
+    this.quad([x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[x0,y0,z0],[-1,0,0], side, 0,0,dz,dy, shade * 0.84);
+  }
+  // Row-Free 4-Plane Star grass (+-45, +-22.5 deg)
+  grassStar(cx, y0, cz, tileId, height = 0.85, width = 0.56) {
+    const angles = [Math.PI/4, -Math.PI/4, Math.PI/8, -Math.PI/8];
+    for (const a of angles) {
+      const dx = Math.cos(a) * width, dz = Math.sin(a) * width;
+      const p0 = [cx - dx, y0 + height, cz - dz];
+      const p1 = [cx + dx, y0 + height, cz + dz];
+      const p2 = [cx + dx, y0, cz + dz];
+      const p3 = [cx - dx, y0, cz - dz];
+      this.quad(p0, p1, p2, p3, [0,1,0], tileId, 0,0,1,1, -1.0);
+      this.quad(p1, p0, p3, p2, [0,1,0], tileId, 0,0,1,1, -1.0);
+    }
+  }
+  // Flat 1px overlay carpet (leaf litter or twigs)
+  carpet(x, y, z, tileId, rot = 0, lift = 0.018) {
+    this.quad([x, y+lift, z], [x+1, y+lift, z], [x+1, y+lift, z+1], [x, y+lift, z+1], [0,1,0], tileId, 0,0,1,1, 1.0, rot);
+  }
+  // 3D twig scatter prop (1-2px crossed dry woody sticks)
+  twigScatter(x, y, z, seed) {
+    const ox = x + 0.15 + hash2(x, z, seed) * 0.25;
+    const oz = z + 0.15 + hash2(z, x, seed+5) * 0.25;
+    const px = 1 / 16;
+    // Main crooked twig
+    this.box(ox, y, oz, ox + 0.52, y + px, oz + px, TILE.THORN_BARK, 0.96);
+    this.box(ox + 0.36, y, oz + px, ox + 0.68, y + px * 1.4, oz + px * 2.2, TILE.THORN_BARK, 0.92);
+    // Secondary crossed twig
+    this.box(ox + 0.12, y + px * 0.6, oz - 0.14, ox + 0.12 + px, y + px * 1.7, oz + 0.38, TILE.THORN_BARK, 1.0);
+    // Tiny fallen fragment
+    this.box(x + 0.72, y, z + 0.68, x + 0.92, y + px, z + 0.68 + px, TILE.THORN_BARK, 0.94);
+  }
+  // Low sculpted crescent red-earth burrow spoil heap
+  burrowSpoil(cx, y, cz, dirX, dirZ) {
+    const px = 1 / 16;
+    // Dark recessed burrow entrance slot
+    this.box(cx - 0.32, y, cz - 0.32, cx + 0.32, y + 0.28, cz + 0.32, TILE.THORN_BARK, 0.45);
+    // Crescent excavated red-earth apron in front of opening
+    this.box(cx + dirX*0.25 - 0.55, y, cz + dirZ*0.25 - 0.55, cx + dirX*0.25 + 0.55, y + 6*px, cz + dirZ*0.25 + 0.55, TILE.BURROW_SOIL, 1.0);
+    this.box(cx + dirX*0.55 - 0.42, y, cz + dirZ*0.55 - 0.42, cx + dirX*0.55 + 0.42, y + 3*px, cz + dirZ*0.55 + 0.42, TILE.RED_EARTH, 0.96);
+    this.box(cx + dirX*0.85 - 0.30, y, cz + dirZ*0.85 - 0.30, cx + dirX*0.85 + 0.30, y + 1.5*px, cz + dirZ*0.85 + 0.30, TILE.RED_DUST, 1.0);
+  }
+  // Pass 2 layout preview: Multi-stem Mopane tree (olive / ochre / copper)
+  previewMopane(cx, y, cz, height, leafTile, seed) {
+    // 2-3 forked dark fissured stems (0.25-0.38b Acacia-V2 style)
+    const stems = [
+      [0, 0, -0.35, -0.25, height],
+      [0.2, 0.1, 0.55, 0.25, height * 0.84],
+      [-0.15, 0.2, -0.15, 0.65, height * 0.72]
+    ];
+    for (let s = 0; s < stems.length; s++) {
+      const [sx, sz, tx, tz, h] = stems[s];
+      const segs = 5;
+      for (let i = 0; i < segs; i++) {
+        const t = i / segs;
+        const bx = cx + sx + tx * t, bz = cz + sz + tz * t;
+        const w = 0.20 - t * 0.06;
+        this.box(bx - w, y + t * h, bz - w, bx + w, y + (i + 1) / segs * h + 0.08, bz + w, TILE.MOPANE_BARK, 1.0);
+      }
+      // Crown canopy cluster (staggered airy blocks)
+      const topX = cx + sx + tx, topZ = cz + sz + tz, topY = y + h - 0.5;
+      const rad = 1.2 + (s === 0 ? 0.35 : 0);
+      for (let lx = -1; lx <= 1; lx++) for (let lz = -1; lz <= 1; lz++) {
+        if (Math.abs(lx) + Math.abs(lz) > 2 && hash2(lx+s, lz, seed) > 0.4) continue;
+        const lh = 0.7 + hash2(lx*3+s, lz*7, seed) * 0.6;
+        const dy = (lx === 0 && lz === 0) ? 0.45 : 0;
+        this.box(topX + lx*0.85 - 0.48, topY + dy, topZ + lz*0.85 - 0.48,
+                 topX + lx*0.85 + 0.48, topY + dy + lh, topZ + lz*0.85 + 0.48, leafTile, 1.0);
+      }
+    }
+  }
+  // Pass 3 layout preview: Black Thorn crooked bush (1.4-2.1b tall, ~2.6b wide)
+  previewBlackThorn(cx, y, cz, scale, seed) {
+    const h = 1.55 * scale;
+    // Crooked dark fork
+    this.box(cx - 0.14, y, cz - 0.14, cx + 0.14, y + 0.55*scale, cz + 0.14, TILE.THORN_BARK, 1.0);
+    const arms = [[-0.65,-0.35],[0.68,-0.25],[0.15,0.65],[-0.45,0.52]];
+    for (let i = 0; i < arms.length; i++) {
+      const [ax, az] = arms[i];
+      this.box(cx + ax*0.4*scale - 0.09, y + 0.35*scale, cz + az*0.4*scale - 0.09,
+               cx + ax*0.4*scale + 0.09, y + 0.95*scale, cz + az*0.4*scale + 0.09, TILE.THORN_BARK, 0.95);
+      // Tangled airy twig dome
+      const bx = cx + ax*scale, bz = cz + az*scale;
+      this.box(bx - 0.55*scale, y + 0.65*scale, bz - 0.55*scale,
+               bx + 0.55*scale, y + h, bz + 0.55*scale, TILE.THORN_TWIG, 1.0);
+    }
+    this.box(cx - 0.55*scale, y + 0.95*scale, cz - 0.55*scale, cx + 0.55*scale, y + h + 0.32*scale, cz + 0.55*scale, TILE.THORN_TWIG, 1.0);
+  }
+  // Iconic red-earth Macrotermes Cathedral mound silhouette (10b scaled preview)
+  previewCathedralMound(cx, y, cz) {
+    const tiers = [
+      [2.2, 0.0, 1.4], [1.75, 1.4, 2.8], [1.3, 2.8, 4.4],
+      [0.85, 4.4, 6.2], [0.50, 6.2, 7.8], [0.26, 7.8, 9.2]
+    ];
+    for (const [r, y0, y1] of tiers) {
+      this.box(cx - r, y + y0, cz - r, cx + r, y + y1, cz + r, TILE.MOUND_CLAY, 1.0);
+    }
+    // Fluted side buttresses & chimneys
+    const butts = [[1.55, 0.2, 3.8], [-1.5, -0.3, 4.2], [0.25, 1.6, 3.3], [-0.35, -1.55, 3.6]];
+    for (const [bx, bz, bh] of butts) {
+      this.box(cx + bx - 0.55, y, cz + bz - 0.55, cx + bx + 0.55, y + bh, cz + bz + 0.55, TILE.MOUND_CLAY, 0.96);
+    }
+  }
+  // Distant Camel Thorn sentinel preview
+  previewCamelThorn(cx, y, cz) {
+    this.box(cx - 0.35, y, cz - 0.35, cx + 0.35, y + 4.2, cz + 0.35, TILE.CAMEL_BARK, 1.0);
+    const boughs = [[-1.8,-1.1],[2.0,-0.8],[0.4,1.9],[-1.2,1.5]];
+    for (const [bx, bz] of boughs) {
+      this.box(cx + bx*0.45 - 0.2, y + 3.8, cz + bz*0.45 - 0.2, cx + bx*0.45 + 0.2, y + 5.6, cz + bz*0.45 + 0.2, TILE.CAMEL_BARK, 0.95);
+      this.box(cx + bx - 1.5, y + 5.4, cz + bz - 1.5, cx + bx + 1.5, y + 6.5, cz + bz + 1.5, TILE.CAMEL_LEAF, 1.0);
+    }
+    this.box(cx - 2.2, y + 6.2, cz - 2.2, cx + 2.2, y + 7.2, cz + 2.2, TILE.CAMEL_LEAF, 1.0);
+  }
+  // Tiny Macrotermes carriers + Matabele raiding column on red earth lane (visibility check!)
+  previewInsects(cx, y, cz) {
+    // 5 pale Macrotermes workers crossing
+    for (let i = 0; i < 5; i++) {
+      const ix = cx - 1.2 + i * 0.45, iz = cz - 0.4 + Math.sin(i * 1.1) * 0.22;
+      this.box(ix, y + 0.02, iz, ix + 0.14, y + 0.10, iz + 0.08, TILE.TERMITE_BODY, 1.0);
+    }
+    // 6 glossy black Matabele ants marching in column
+    for (let i = 0; i < 6; i++) {
+      const ix = cx - 1.0 + i * 0.36, iz = cz + 0.75 + Math.cos(i * 0.9) * 0.14;
+      this.box(ix, y + 0.02, iz, ix + 0.18, y + 0.11, iz + 0.09, TILE.MATABELE_BODY, 1.0);
+    }
+  }
+}
+
+// =============================================================================
+// 4. SCENE GENERATORS (Panorama, 40-Block Intro Walk, Pass 1 Prop Bench)
+// =============================================================================
+const state = {
+  scene: 'panorama',
+  pal: 'A',
+  weather: 'dry',
+  litter: true,
+  twigs: true,
+  hollow: true,
+  burrow: true,
+  silhouettes: true,
+  cam: { yaw: 0.72, pitch: 0.38, dist: 24, tx: 0, ty: 1.5, tz: 0 }
+};
+
+let vbo = gl.createBuffer();
+let vertCount = 0;
+let triCount = 0;
+
+function buildCurrentScene() {
+  const m = new MeshBuilder();
+  const S = state;
+
+  if (S.scene === 'panorama') {
+    const R = 20;
+    // Dust hollow centered around (-4, 4), Mopane grove around (8, -7), Cathedral mound around (-11, -10)
+    for (let x = -R; x <= R; x++) {
+      for (let z = -R; z <= R; z++) {
+        // Winding open game trail curve across center
+        const trailZ = Math.sin(x * 0.16) * 3.8;
+        const distTrail = Math.abs(z - trailZ);
+        const distHollow = Math.hypot(x + 4.5, z - 4.5);
+        const distGrove = Math.hypot(x - 8.5, z + 7.0);
+        const n = fbm(x + 40, z + 40, 101);
+        const rot = Math.floor(hash2(x, z, 19) * 4);
+
+        let topTile = TILE.RED_EARTH;
+        let sideTile = TILE.RED_EARTH;
+        let yTop = 0;
+
+        if (S.hollow && distHollow < 3.6 + (n - 0.5) * 1.4) {
+          // Recessed Tsavo red-dust bath hollow (subtle 3px recess)
+          yTop = -3 / 16;
+          topTile = (distHollow > 1.2 && distHollow < 2.8 && hash2(x, z, 77) > 0.55) ? TILE.RED_DUST_TRACK : TILE.RED_DUST;
+          sideTile = TILE.RED_DUST;
+        } else if (distTrail < 2.2 + (n - 0.5) * 1.0) {
+          // Bare worn red-earth game trail
+          topTile = hash2(x, z, 55) > 0.72 ? TILE.RED_EARTH_PEBBLE : TILE.RED_EARTH;
+        } else if (n > 0.62) {
+          // Pocket of golden turf
+          topTile = TILE.TURF_TOP; sideTile = TILE.TURF_SIDE;
+        } else if (n > 0.48) {
+          // Worn ochre margin bridging red earth and turf
+          topTile = TILE.OCHRE; sideTile = TILE.OCHRE;
+        } else {
+          topTile = hash2(x, z, 88) > 0.80 ? TILE.RED_EARTH_PEBBLE : TILE.RED_EARTH;
+        }
+
+        // Gentle subtle rolling rise toward back corner (keeping level walkability)
+        const rise = (x < -12 && z < -12) ? 0.5 : 0;
+        const yt = yTop + rise;
+        m.box(x, -1, z, x + 1, yt, z + 1, { top: topTile, side: sideTile }, 1.0, rot);
+
+        // Kicked-up red dust rim hugging Tsavo hollow
+        if (S.hollow && distHollow >= 3.4 && distHollow < 4.8 && hash2(x, z, 211) > 0.35) {
+          const layers = distHollow < 4.1 ? 4 : 2;
+          m.box(x, yt, z, x + 1, yt + layers / 16, z + 1, TILE.RED_DUST, 1.0, rot);
+        }
+
+        // Mopane copper leaf litter carpet under grove
+        if (S.litter && distGrove < 6.8 && topTile !== TILE.TURF_TOP) {
+          if (distGrove < 3.8 || hash2(x, z, 313) > 0.42) {
+            m.carpet(x, yt, z, distGrove < 3.4 ? TILE.LITTER_THICK : TILE.LITTER_SPARSE, rot);
+          }
+        }
+
+        // Sparse golden grass in turf pockets only (never blocking red trails!)
+        if (topTile === TILE.TURF_TOP && distTrail > 2.8 && hash2(x, z, 409) > 0.38) {
+          const tall = hash2(x, z, 419) > 0.85;
+          m.grassStar(x + 0.5, yt, z + 0.5, tall ? TILE.GRASS_TALL : TILE.GRASS_DRY, tall ? 1.15 : 0.78);
+        }
+
+        // Red-earth woody twig scatters near thickets and grove margins
+        if (S.twigs && topTile !== TILE.TURF_TOP && distHollow > 4.5 && distTrail > 1.8) {
+          if (hash2(x, z, 521) > 0.90) {
+            m.twigScatter(x, yt, z, 600 + x * 7 + z);
+          }
+        }
+      }
+    }
+
+    // Root-tucked red-earth burrow spoil heaps
+    if (S.burrow) {
+      m.burrowSpoil(4.5, 0, 5.5, -1, -0.5);
+      m.burrowSpoil(-9.5, 0, 8.5, 0.8, -0.6);
+    }
+
+    // Pass 2/3 layout silhouettes for scale & visual storytelling
+    if (S.silhouettes) {
+      // Staggered 5-tree Mopane grove (mixing olive, ochre, copper!)
+      m.previewMopane(7.5, 0, -7.5, 6.2, TILE.MOPANE_LEAF_COPPER, 1);
+      m.previewMopane(11.2, 0, -5.8, 5.2, TILE.MOPANE_LEAF_OCHRE, 2);
+      m.previewMopane(5.2, 0, -10.5, 5.6, TILE.MOPANE_LEAF_OLIVE, 3);
+      m.previewMopane(10.5, 0, -10.2, 4.4, TILE.MOPANE_LEAF_COPPER, 4);
+      // Elephant-coppiced stunted Mopane scrub!
+      m.previewMopane(4.2, 0, -4.5, 2.7, TILE.MOPANE_LEAF_OCHRE, 5);
+
+      // Irregular 2-5 shrub Black Thorn thickets flanking the winding trail with 4+b gaps!
+      const thickets = [
+        [4.8, 6.8, 1.05], [7.2, 7.6, 0.90], [6.2, 9.8, 1.0],
+        [-10.5, 9.2, 1.10], [-12.6, 7.4, 0.88], [-8.8, 11.4, 0.95],
+        [-12.2, -2.5, 1.02], [-14.5, -0.8, 0.85],
+        [12.5, 2.5, 1.08], [14.6, 4.2, 0.92]
+      ];
+      thickets.forEach(([tx, tz, sc], i) => m.previewBlackThorn(tx, 0, tz, sc, 700 + i));
+
+      // Iconic Red-Earth Cathedral Termite Mound + Camel Thorn Sentinel
+      m.previewCathedralMound(-10.5, 0, -9.5);
+      m.previewCamelThorn(14.0, 0, -14.5);
+
+      // Termite carriers + Matabele raiding column right on the central red-earth trail!
+      m.previewInsects(-0.5, 0, 0.2);
+    }
+
+  } else if (S.scene === 'intro') {
+    // 40-Block Gradual Intro Walk: x = -22 (Golden Grass Plains) -> x = +22 (Deep Thornveld)
+    for (let x = -22; x <= 22; x++) {
+      for (let z = -11; z <= 11; z++) {
+        const wobble = (fbm(x + 20, z + 20, 777) - 0.5) * 9.0;
+        const t = Math.max(0, Math.min(1, (x + 20 + wobble) / 40)); // 0..1 across 40 blocks!
+        const n = fbm(x + 80, z + 80, 202);
+        const rot = Math.floor(hash2(x, z, 33) * 4);
+
+        let topTile = TILE.TURF_TOP, sideTile = TILE.TURF_SIDE;
+        if (t < 0.30) {
+          // 0-12b: Golden Grass Plains w/ creeping ochre fingers & tiny red windows
+          if (n < t * 0.85) { topTile = TILE.OCHRE; sideTile = TILE.OCHRE; }
+          if (n < t * 0.35) { topTile = TILE.RED_EARTH; sideTile = TILE.RED_EARTH; }
+        } else if (t < 0.65) {
+          // 12-26b: Broken golden turf islands over ochre & joined red openings
+          if (n < 0.30 + t * 0.55) { topTile = TILE.RED_EARTH; sideTile = TILE.RED_EARTH; }
+          else if (n < 0.55 + t * 0.35) { topTile = TILE.OCHRE; sideTile = TILE.OCHRE; }
+        } else {
+          // 26-40b: Full Red-Earth Thornveld
+          if (n > 0.78) { topTile = TILE.TURF_TOP; sideTile = TILE.TURF_SIDE; }
+          else if (n > 0.62) { topTile = TILE.OCHRE; sideTile = TILE.OCHRE; }
+          else { topTile = hash2(x, z, 88) > 0.78 ? TILE.RED_EARTH_PEBBLE : TILE.RED_EARTH; sideTile = TILE.RED_EARTH; }
+        }
+
+        // Dust hollow at deep end (x=15, z=3)
+        const distH = Math.hypot(x - 15, z - 3);
+        let yt = 0;
+        if (S.hollow && distH < 2.9) {
+          yt = -3/16;
+          topTile = (distH > 1.0 && distH < 2.2 && hash2(x, z, 91) > 0.5) ? TILE.RED_DUST_TRACK : TILE.RED_DUST;
+          sideTile = TILE.RED_DUST;
+        }
+        m.box(x, -1, z, x + 1, yt, z + 1, { top: topTile, side: sideTile }, 1.0, rot);
+
+        // Sweeping golden grass density fading from ~70% at x=-20 down to pocket tufts
+        if (topTile === TILE.TURF_TOP) {
+          const grassProb = Math.max(0.25, 0.74 - t * 0.52);
+          if (hash2(x, z, 401) < grassProb) {
+            const tall = t < 0.28 && hash2(x, z, 405) > 0.80;
+            m.grassStar(x + 0.5, yt, z + 0.5, tall ? TILE.GRASS_TALL : TILE.GRASS_DRY, tall ? 1.15 : 0.78);
+          }
+        }
+        // Twigs start at 12-26b, Mopane litter at 26-40b
+        if (S.twigs && t > 0.32 && topTile === TILE.RED_EARTH && hash2(x, z, 511) > 0.90) {
+          m.twigScatter(x, yt, z, 555 + x * 5 + z);
+        }
+        if (S.litter && Math.hypot(x - 14, z + 5) < 4.8 && topTile !== TILE.TURF_TOP) {
+          m.carpet(x, yt, z, Math.hypot(x - 14, z + 5) < 2.6 ? TILE.LITTER_THICK : TILE.LITTER_SPARSE, rot);
+        }
+      }
+    }
+    if (S.silhouettes) {
+      // Raisin Bush transition marker around 0-12b
+      m.box(-9.4, 0, 4.2, -7.8, 1.35, 5.8, TILE.RAISIN_LEAF, 1.0);
+      m.box(-6.6, 0, -5.6, -5.0, 1.25, -4.0, TILE.RAISIN_LEAF, 1.0);
+      // First Black Thorn pair at 12-26b
+      m.previewBlackThorn(1.5, 0, -4.5, 0.88, 11);
+      m.previewBlackThorn(3.8, 0, 5.2, 0.95, 12);
+      // Full Mopane grove + Black Thorn + Cathedral mound at 26-40b
+      m.previewMopane(13.5, 0, -5.0, 5.8, TILE.MOPANE_LEAF_COPPER, 21);
+      m.previewMopane(16.8, 0, -3.5, 4.9, TILE.MOPANE_LEAF_OCHRE, 22);
+      m.previewBlackThorn(10.5, 0, 6.2, 1.05, 23);
+      m.previewCathedralMound(18.0, 0, 6.5);
+    }
+
+  } else {
+    // Pass 1 Prop Inspection Bench (close-up pedestals)
+    for (let x = -7; x <= 7; x++) for (let z = -5; z <= 5; z++) {
+      m.box(x, -1, z, x + 1, 0, z + 1, TILE.OCHRE, 0.94, (x + z) & 3);
+    }
+    // Row 1: Ground Blocks (Straw Turf, Ochre, Red Earth, Red Pebble, Red Dust, Dust Tracks)
+    const blocks = [
+      [-5, -2.5, { top: TILE.TURF_TOP, side: TILE.TURF_SIDE }],
+      [-3, -2.5, TILE.OCHRE],
+      [-1, -2.5, TILE.RED_EARTH],
+      [ 1, -2.5, TILE.RED_EARTH_PEBBLE],
+      [ 3, -2.5, TILE.RED_DUST],
+      [ 5, -2.5, TILE.RED_DUST_TRACK]
+    ];
+    for (const [bx, bz, t] of blocks) m.box(bx - 0.5, 0, bz - 0.5, bx + 0.5, 1.0, bz + 0.5, t, 1.0);
+
+    // Row 2: Pass 1 Surface Props on Red Earth pads
+    // Pad 1: Mopane Leaf Litter Sparse & Thick
+    m.box(-5.5, 0, 0.5, -3.5, 0.5, 2.5, TILE.RED_EARTH, 1.0);
+    m.carpet(-5.5, 0.5, 0.5, TILE.LITTER_SPARSE, 0);
+    m.carpet(-4.5, 0.5, 0.5, TILE.LITTER_THICK, 1);
+    m.carpet(-5.5, 0.5, 1.5, TILE.LITTER_THICK, 2);
+    m.carpet(-4.5, 0.5, 1.5, TILE.LITTER_SPARSE, 3);
+
+    // Pad 2: 3D Red-Earth Twigs + Termite/Matabele Scale Check
+    m.box(-2.5, 0, 0.5, -0.5, 0.5, 2.5, TILE.RED_EARTH, 1.0);
+    m.twigScatter(-2.5, 0.5, 0.5, 101);
+    m.twigScatter(-1.5, 0.5, 1.5, 202);
+    m.previewInsects(-1.5, 0.5, 1.4);
+
+    // Pad 3: Stepped Red-Dust Drift Layers (2, 4, 6, 8 px)
+    m.box(0.5, 0, 0.5, 2.5, 0.5, 2.5, TILE.RED_EARTH, 1.0);
+    m.box(0.5, 0.5, 0.5, 1.5, 0.5 + 2/16, 1.5, TILE.RED_DUST, 1.0);
+    m.box(1.5, 0.5, 0.5, 2.5, 0.5 + 4/16, 1.5, TILE.RED_DUST, 1.0);
+    m.box(0.5, 0.5, 1.5, 1.5, 0.5 + 6/16, 2.5, TILE.RED_DUST, 1.0);
+    m.box(1.5, 0.5, 1.5, 2.5, 0.5 + 8/16, 2.5, TILE.RED_DUST, 1.0);
+
+    // Pad 4: Root-Tucked Red-Earth Burrow Spoil Heap
+    m.box(3.5, 0, 0.5, 5.5, 0.5, 2.5, TILE.RED_EARTH, 1.0);
+    m.burrowSpoil(4.2, 0.5, 1.5, 0.85, 0.15);
+  }
+
+  const data = new Float32Array(m.verts);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  vertCount = data.length / 9;
+  triCount = m.tris;
+  document.getElementById('statBadge').textContent = `${triCount.toLocaleString()} tris · 16px native`;
+}
+
+// =============================================================================
+// 5. MATRIX MATH & RENDER LOOP
+// =============================================================================
+function mat4Persp(fov, aspect, near, far) {
+  const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function mat4LookAt(eye, target, up) {
+  let zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
+  let zl = Math.hypot(zx, zy, zz) || 1; zx/=zl; zy/=zl; zz/=zl;
+  let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+  let xl = Math.hypot(xx, xy, xz) || 1; xx/=xl; xy/=xl; xz/=xl;
+  let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return new Float32Array([
+    xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+  ]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    o[j*4+i] = a[i]*b[j*4] + a[4+i]*b[j*4+1] + a[8+i]*b[j*4+2] + a[12+i]*b[j*4+3];
+  }
+  return o;
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+  const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+}
+
+function render() {
+  resize();
+  const P = PALETTES[state.pal];
+  const isRain = state.weather === 'rain';
+  const sky = isRain ? P.rainSky : P.sky;
+  const fog = isRain ? P.rainFog : P.fog;
+
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(sky[0], sky[1], sky[2], 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+
+  const c = state.cam;
+  const eye = [
+    c.tx + Math.cos(c.pitch) * Math.sin(c.yaw) * c.dist,
+    c.ty + Math.sin(c.pitch) * c.dist,
+    c.tz + Math.cos(c.pitch) * Math.cos(c.yaw) * c.dist
+  ];
+  const proj = mat4Persp(50 * Math.PI / 180, canvas.width / canvas.height, 0.15, 160);
+  const view = mat4LookAt(eye, [c.tx, c.ty, c.tz], [0, 1, 0]);
+  const mvp = mat4Mul(proj, view);
+
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+  gl.uniform3fv(loc.uSunDir, isRain ? [0.35, 0.85, 0.4] : [0.62, 0.72, 0.35]);
+  gl.uniform3fv(loc.uFogColor, fog);
+  gl.uniform3fv(loc.uCamPos, eye);
+  gl.uniform1f(loc.uFogStart, state.scene === 'bench' ? 28.0 : 20.0);
+  gl.uniform1f(loc.uFogEnd, state.scene === 'bench' ? 75.0 : 58.0);
+  gl.uniform1f(loc.uAmbient, isRain ? 0.44 : 0.52);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  const stride = 9 * 4;
+  gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, stride, 12);
+  gl.enableVertexAttribArray(loc.aUv); gl.vertexAttribPointer(loc.aUv, 2, gl.FLOAT, false, stride, 24);
+  gl.enableVertexAttribArray(loc.aShade); gl.vertexAttribPointer(loc.aShade, 1, gl.FLOAT, false, stride, 32);
+
+  gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+}
+
+// =============================================================================
+// 6. SWATCH INSPECTOR & UI SYNC
+// =============================================================================
+const SWATCH_META = [
+  { id: TILE.TURF_TOP, label: 'Golden Turf' },
+  { id: TILE.OCHRE, label: 'Ochre Rim' },
+  { id: TILE.RED_EARTH, label: 'Red Earth' },
+  { id: TILE.RED_DUST, label: 'Red Dust Clay' },
+  { id: TILE.RED_DUST_TRACK, label: 'Dust Scuffs' },
+  { id: TILE.LITTER_THICK, label: 'Mopane Litter' },
+  { id: TILE.TWIGS_0, label: 'Thorn Twigs' }
+];
+
+function refreshSwatches() {
+  const grid = document.getElementById('swatchGrid');
+  grid.innerHTML = '';
+  const P = PALETTES[state.pal];
+  const isRain = state.weather === 'rain';
+  document.getElementById('hexSummary').textContent =
+    `Red ${isRain ? P.redRain : P.red} · Dust ${isRain ? P.dustRain : P.dust} · Ochre ${P.ochre}`;
+
+  for (const sw of SWATCH_META) {
+    const wrap = document.createElement('div');
+    wrap.className = 'flex flex-col items-center gap-1 p-1.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]';
+    const cv = document.createElement('canvas');
+    cv.width = 16; cv.height = 16;
+    cv.className = 'swatch-tile border border-[var(--border)]';
+    const ctx = cv.getContext('2d');
+    const img = ctx.createImageData(16, 16);
+    const src = tileCanvases[sw.id];
+    // Composite transparent swatches over red_earth so cutout art reads clearly!
+    const bg = tileCanvases[TILE.RED_EARTH];
+    for (let i = 0; i < 16 * 16 * 4; i += 4) {
+      const a = src[i+3] / 255;
+      img.data[i]   = src[i] * a + bg[i] * (1 - a);
+      img.data[i+1] = src[i+1] * a + bg[i+1] * (1 - a);
+      img.data[i+2] = src[i+2] * a + bg[i+2] * (1 - a);
+      img.data[i+3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const lbl = document.createElement('span');
+    lbl.className = 'text-xs text-[var(--muted-foreground)] text-center leading-tight';
+    lbl.textContent = sw.label;
+    wrap.appendChild(cv); wrap.appendChild(lbl);
+    grid.appendChild(wrap);
+  }
+}
+
+function setCamPreset(name) {
+  if (state.scene === 'intro') {
+    if (name === 'trail') state.cam = { yaw: -1.35, pitch: 0.18, dist: 16, tx: 0, ty: 1.5, tz: 0 };
+    else if (name === 'insect') state.cam = { yaw: -1.1, pitch: 0.14, dist: 6.5, tx: 12, ty: 0.4, tz: 1.5 };
+    else if (name === 'hollow') state.cam = { yaw: 0.65, pitch: 0.45, dist: 10, tx: 15, ty: 0.2, tz: 3 };
+    else state.cam = { yaw: 0.0, pitch: 0.85, dist: 38, tx: 0, ty: 0, tz: 0 };
+  } else if (state.scene === 'bench') {
+    state.cam = { yaw: 0.35, pitch: 0.52, dist: 14.5, tx: 0, ty: 0.4, tz: 0.2 };
+  } else {
+    if (name === 'trail') state.cam = { yaw: 0.88, pitch: 0.17, dist: 15.5, tx: 1.0, ty: 1.6, tz: -1.0 };
+    else if (name === 'insect') state.cam = { yaw: 0.52, pitch: 0.28, dist: 4.2, tx: -0.2, ty: 0.15, tz: 0.2 };
+    else if (name === 'hollow') state.cam = { yaw: 0.68, pitch: 0.46, dist: 9.2, tx: -4.5, ty: 0.0, tz: 4.5 };
+    else state.cam = { yaw: 0.62, pitch: 0.78, dist: 34.0, tx: 0, ty: 0.5, tz: 0 };
+  }
+  render();
+}
+
+function updateUI() {
+  const P = PALETTES[state.pal];
+  const sceneLabels = { panorama: 'Thornveld Panorama', intro: '40-Block Intro Walk (Plains → Thornveld)', bench: 'Pass 1 Prop Bench' };
+  document.getElementById('hudTitle').textContent = `${sceneLabels[state.scene]} · ${P.name}${state.weather === 'rain' ? ' (After Rain)' : ''}`;
+
+  document.querySelectorAll('.scene-btn').forEach(b => {
+    const active = b.dataset.scene === state.scene;
+    b.className = 'scene-btn px-3 py-1.5 rounded-lg font-medium border transition ' + (active
+      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+      : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85');
+  });
+  document.querySelectorAll('.pal-btn').forEach(b => {
+    const active = b.dataset.pal === state.pal;
+    b.className = 'pal-btn w-full text-left p-2.5 rounded-lg border transition ' + (active
+      ? 'bg-[var(--accent)] border-[var(--primary)] ring-1 ring-[var(--primary)]'
+      : 'bg-[var(--content)] border-[var(--border)] hover:opacity-90');
+  });
+  document.querySelectorAll('.weather-btn').forEach(b => {
+    const active = b.dataset.weather === state.weather;
+    b.className = 'weather-btn px-2.5 py-2 rounded-lg text-xs font-semibold border transition ' + (active
+      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+      : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85');
+  });
+}
+
+function rebuildAll(resetCam = false) {
+  buildAtlas(state.pal, state.weather);
+  uploadAtlas();
+  buildCurrentScene();
+  refreshSwatches();
+  updateUI();
+  if (resetCam) setCamPreset(state.scene === 'bench' ? 'bench' : 'trail');
+  else render();
+}
+
+// =============================================================================
+// 7. POINTER ORBIT / PAN / ZOOM & EVENT HOOKS
+// =============================================================================
+let dragMode = null, lastX = 0, lastY = 0;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragMode) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  const c = state.cam;
+  if (dragMode === 'orbit') {
+    c.yaw -= dx * 0.008;
+    c.pitch = Math.max(0.06, Math.min(1.42, c.pitch + dy * 0.008));
+  } else {
+    const pan = c.dist * 0.0018;
+    const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
+    c.tx -= dx * rx * pan; c.tz -= dx * rz * pan;
+    c.ty += dy * pan;
+  }
+  render();
+});
+canvas.addEventListener('pointerup', () => dragMode = null);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  state.cam.dist = Math.max(2.6, Math.min(58, state.cam.dist * (1 + Math.sign(e.deltaY) * 0.10)));
+  render();
+}, { passive: false });
+
+document.querySelectorAll('.scene-btn').forEach(b => b.addEventListener('click', () => { state.scene = b.dataset.scene; rebuildAll(true); }));
+document.querySelectorAll('.pal-btn').forEach(b => b.addEventListener('click', () => { state.pal = b.dataset.pal; rebuildAll(false); }));
+document.querySelectorAll('.weather-btn').forEach(b => b.addEventListener('click', () => { state.weather = b.dataset.weather; rebuildAll(false); }));
+document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => setCamPreset(b.dataset.cam)));
+
+['Litter','Twigs','Hollow','Burrow','Silhouettes'].forEach(k => {
+  const el = document.getElementById('tog' + k);
+  el.addEventListener('change', () => { state[k.toLowerCase()] = el.checked; buildCurrentScene(); render(); });
+});
+
+window.addEventListener('resize', render);
+window.addEventListener('themechange', render);
+
+rebuildAll(true);
+</script>
+</body>
+</html>

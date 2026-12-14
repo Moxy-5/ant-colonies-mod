@@ -305,7 +305,7 @@ land's contour lines); stumps count as shelter for the grass, not as shade for t
 **To look:** a new world, `/locate biome antcolonies:deadwood_flats`; or `/antcolonies land flats 8` on open grass, which now lays
 all of it (a made-up river winds through from west to east); `/antcolonies land grove` for one grove.
 
-**Checked:** @@CHECKED@@ Film scene `tools/film/flats_fuller_look.film` waits for the user's word. The seven older scenes that lay
+**Checked:** the build and the game tests of `ground`, the groves, the pans and the leadwoods. Film scene `tools/film/flats_fuller_look.film` waits for the user's word. The seven older scenes that lay
 the flats use `/antcolonies land flats 8 open` (the ground, boulders and dust alone), as their cameras were cleared against that.
 
 ## For the code (where each part goes)

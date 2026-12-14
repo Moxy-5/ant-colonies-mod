@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minecrafty Mopane Tree — 3-Variant Comparison Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .swatch-tile { image-rendering: pixelated; width: 46px; height: 46px; border-radius: 6px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-4 space-y-3">
+
+    <!-- Header -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">Mopane Rethink · 3 Variants</span>
+          <span class="text-xs text-[var(--muted-foreground)] font-mono">Solid 1×1 Full-Block Trunks · Fuller Vanilla-Native Foliage</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold mt-1 leading-tight">Minecrafty Mopane Tree — 3-Variant Studio</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Compare all 3 Minecraft-native tree architectures side-by-side, then preview your favorite inside a full mixed Red-Earth Thornveld grove with Pass 3 bushes.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button data-tab="compare" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">Side-by-Side (V1 · V2 · V3)</button>
+        <button data-tab="grove" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">Full Thornveld Grove</button>
+        <button data-tab="xray" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">Wood Skeleton X-Ray</button>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- 3D Viewport -->
+      <div class="lg:col-span-8 space-y-3 min-w-0">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="relative w-full" style="height: 500px;">
+            <canvas id="glCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+            <div class="absolute top-2.5 left-2.5 pointer-events-none flex flex-col gap-1.5 max-w-[82%]">
+              <div id="hudTitle" class="px-2.5 py-1 rounded-lg text-xs font-semibold backdrop-blur-md bg-black/60 text-white border border-white/15"></div>
+              <div id="hudSub" class="px-2.5 py-1 rounded-lg text-xs backdrop-blur-md bg-black/45 text-white/90 border border-white/10"></div>
+            </div>
+
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex flex-wrap gap-1">
+                <button data-cam="eye" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Player Eye</button>
+                <button data-cam="under" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Under Canopy</button>
+                <button data-cam="closeup" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Bark &amp; Leaves</button>
+                <button data-cam="aerial" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Aerial</button>
+              </div>
+              <div id="statBadge" class="px-2 py-1 rounded-md text-xs font-mono backdrop-blur-md bg-black/60 text-white/90 border border-white/15"></div>
+            </div>
+          </div>
+
+          <!-- Side-by-side labels strip -->
+          <div id="compareStrip" class="px-3 py-2 border-t border-[var(--border)] bg-[var(--content)] text-xs grid grid-cols-3 gap-2 text-center">
+            <div><b>Left · V1 Pure Vanilla-Plus</b><div class="text-[var(--muted-foreground)]">100% 1×1 full blocks</div></div>
+            <div><b>Center · V2 Chunky 8px Hybrid</b><div class="text-[var(--muted-foreground)]">1×1 trunk + 8px boughs &amp; slab8</div></div>
+            <div><b>Right · V3 Cozy Draped Bushveld</b><div class="text-[var(--muted-foreground)]">1×1 trunk + hanging corner drapes</div></div>
+          </div>
+        </div>
+
+        <!-- 16x16 Swatch Inspector -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Upgraded Vanilla-Native 16×16 Textures (Softer Bark &amp; ~80% Filled Leaves)</h2>
+            <span class="text-xs font-mono text-[var(--muted-foreground)]">Bark #60544B · Zero diagonal stripes · Cozy leaf fill</span>
+          </div>
+          <div id="swatchGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Controls Column -->
+      <div class="lg:col-span-4 space-y-3 min-w-0">
+
+        <!-- Variant Picker -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">1. Pick Variant (Highlights &amp; Drives Grove Tab)</h2>
+          <div class="space-y-1.5">
+            <button data-var="V1" class="var-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Variant 1 · Pure Vanilla-Plus Minecraft</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                <b>100% solid 1×1 full wood blocks</b> (clean Cherry/Acacia-style diagonal trunk forks) + cohesive 1×1 layered leaf clouds. Zero micro-voxels!
+              </p>
+            </button>
+            <button data-var="V2" class="var-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Variant 2 · Chunky 8px Bough Hybrid</span>
+                <span class="px-1.5 py-0.5 text-xs rounded bg-[var(--primary)] text-[var(--primary-foreground)]">Best Mod Fit</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                <b>Solid 1×1 full wood trunk</b> up to the fork, then sturdy <b>8px (0.5b) half-block boughs</b> + 1×1 leaf blocks topped with soft <b>8px slab8 caps</b>. Matches our Acacia V2 &amp; B1 8px boulder scale!
+              </p>
+            </button>
+            <button data-var="V3" class="var-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Variant 3 · Cozy Draped Bushveld</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Clean <b>1×1 full wood trunks</b> at intimate bushveld height with lush rounded clouds, <b>1–2 block hanging corner leaf drapes</b> (Azalea/Mangrove vibe), &amp; chunky vanilla-bush coppiced scrub!
+              </p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Coat Selector -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Foliage Coat Check (Side-by-Side)</h2>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button data-coat="copper" class="coat-btn px-2.5 py-1.5 rounded-lg font-semibold border border-[var(--border)]">Copper-Russet</button>
+            <button data-coat="ochre" class="coat-btn px-2.5 py-1.5 rounded-lg font-semibold border border-[var(--border)]">Ochre Gold</button>
+            <button data-coat="olive" class="coat-btn px-2.5 py-1.5 rounded-lg font-semibold border border-[var(--border)]">Olive (Rains)</button>
+            <button data-coat="mixed" class="coat-btn px-2.5 py-1.5 rounded-lg font-semibold border border-[var(--border)]">1 of Each</button>
+          </div>
+        </div>
+
+        <!-- Quick Toggle -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 text-xs">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">3. Scene Check</h2>
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer">
+            <input id="togBushes" type="checkbox" checked class="mt-0.5 accent-[var(--primary)]" />
+            <div>
+              <div class="font-semibold">Show Pass 3 Bushes in Grove Tab</div>
+              <div class="text-[var(--muted-foreground)]">Inspect how the chosen tree style harmonizes with Black Thorn, Sickle Bush, Tsamma Melon &amp; Red Earth!</div>
+            </div>
+          </label>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+// =============================================================================
+// 1. HELPERS & IMPROVED VANILLA-NATIVE 16x16 TEXTURES
+// =============================================================================
+const LUM_SOIL = [
+  0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+  0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+  1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+  0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+  0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+  1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+  0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+  1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+  0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+  0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+  0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+  0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+  1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+  1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+  0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+  1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900
+];
+
+function hash2(x, z, seed = 1337) {
+  let h = Math.imul(x|0, 374761393) ^ Math.imul(z|0, 668265263) ^ Math.imul(seed|0, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [(v>>16)&255, (v>>8)&255, v&255]; }
+function clamp255(n) { return n<0?0:(n>255?255:n|0); }
+function mixRgb(a,b,t) { return [clamp255(a[0]+(b[0]-a[0])*t), clamp255(a[1]+(b[1]-a[1])*t), clamp255(a[2]+(b[2]-a[2])*t)]; }
+function mulRgb(c,m) { return [clamp255(c[0]*m), clamp255(c[1]*m), clamp255(c[2]*m)]; }
+
+const TILE = {
+  RED_EARTH: 0, OCHRE: 1, LITTER: 2,
+  BARK: 3, BARK_TOP: 4, DEAD_BARK: 5,
+  LEAF_OLIVE: 6, LEAF_OCHRE: 7, LEAF_COPPER: 8,
+  LEAF_OLIVE_SHADE: 9, LEAF_OCHRE_SHADE: 10, LEAF_COPPER_SHADE: 11,
+  BT_BARK: 12, BT_SPRAY: 13, SB_SPRAY: 14, SB_LANTERN: 15,
+  TS_VINE: 16, TS_MELON: 17, STEVE_BODY: 18, STEVE_HEAD: 19, PLANKS: 20
+};
+
+const ATLAS_COLS = 8, ATLAS_ROWS = 4;
+let atlasData = new Uint8Array(128 * 64 * 4);
+let tileCanvases = {};
+
+// FULLER ~82% VANILLA-MINECRAFT LEAF CLUSTER (Oak/Azalea/Cherry density with paired butterfly-lobe rhythm!)
+const VANILLA_MOPANE_LEAF = [
+  '12321.1232121.12',
+  '2332012332101232',
+  '1221012210122321',
+  '.01012321012101.',
+  '1212332101232121',
+  '2321221012332132',
+  '121010.122101221',
+  '.01232123210101.',
+  '1223321221012321',
+  '2321010101223320',
+  '1210123212321012',
+  '01.1233212210123',
+  '12122101010.1221',
+  '2321012321212320',
+  '122101221232121.',
+  '.01.121012210101'
+];
+
+const BT_SPRAY_ART = [
+  '.....12..t..21..','....121.i1t.122.','..t..01..t12.10.','.21t.t..21t.t...',
+  '1221t12.121t.12.','.10.t21.t0..121.','....t.0.ti..01..','..12t..t.t..t...',
+  '.121.t21.t12.t..','..0.t122t121t...','....t.10t.0.t...','.....t..t..t....',
+  '......t.t.t.....','.......ttt......','.......tt.......','.......tt.......'
+];
+const SB_SPRAY_ART = [
+  '...212....212...','..12101..12101..','.210t212210t212.','..0.t12101.t121.',
+  '....t.0t0..t.0..','..212..t..212...','.12101.t.12101..','..0t212t210t21..',
+  '...t121t121t0...','....t.0t0.t.....','.....t.t.t......','......ttt.......',
+  '.......t........','.......t........','.......t........','................'
+];
+const TS_VINE_ART = [
+  '.....11..11.....','....1011101.....','..11.01010.11...','.1011.101.1101..',
+  '.11011.0.11011..','..01011011010...','....0100010.....','.....10001......',
+  '...11.000.11....','..1011.0.1101...','..1101.0.1011...','...01..0..10....',
+  '.......0........','.......0........','......00........','................'
+];
+
+function writeTile(tileId, fn) {
+  const tx = (tileId % ATLAS_COLS) * 16, ty = Math.floor(tileId / ATLAS_COLS) * 16;
+  const buf = new Uint8Array(16 * 16 * 4);
+  for (let y=0; y<16; y++) for (let x=0; x<16; x++) {
+    const c = fn(x, y), o = (y*16+x)*4;
+    buf[o]=clamp255(c[0]); buf[o+1]=clamp255(c[1]); buf[o+2]=clamp255(c[2]); buf[o+3]=clamp255(c[3]??255);
+  }
+  for (let p=0; p<2; p++) {
+    const snap = new Uint8Array(buf);
+    for (let y=0; y<16; y++) for (let x=0; x<16; x++) {
+      const o=(y*16+x)*4; if (snap[o+3]>0) continue;
+      let sr=0,sg=0,sb=0,cnt=0;
+      for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++) {
+        const nx=x+dx, ny=y+dy; if (nx<0||nx>=16||ny<0||ny>=16) continue;
+        const no=(ny*16+nx)*4; if (snap[no+3]>0) { sr+=snap[no]; sg+=snap[no+1]; sb+=snap[no+2]; cnt++; }
+      }
+      if (cnt) { buf[o]=sr/cnt; buf[o+1]=sg/cnt; buf[o+2]=sb/cnt; }
+    }
+  }
+  for (let y=0; y<16; y++) for (let x=0; x<16; x++) {
+    const so=(y*16+x)*4, ao=((ty+y)*128+(tx+x))*4;
+    atlasData[ao]=buf[so]; atlasData[ao+1]=buf[so+1]; atlasData[ao+2]=buf[so+2]; atlasData[ao+3]=buf[so+3];
+  }
+  tileCanvases[tileId] = buf;
+}
+
+function buildAtlas() {
+  const redRgb = hexRgb('#A04E31'), ochreRgb = hexRgb('#A5713B');
+  writeTile(TILE.RED_EARTH, (x, y) => {
+    let c = mulRgb(redRgb, 0.91 + (LUM_SOIL[y*16+x]-1)*0.50);
+    const r = hash2(x, y, 91);
+    if (r > 0.93) c = mulRgb(c, 0.74); else if (r < 0.05) c = mixRgb(c, ochreRgb, 0.35);
+    return [...c, 255];
+  });
+  writeTile(TILE.OCHRE, (x, y) => [...mulRgb(ochreRgb, 0.92 + (LUM_SOIL[y*16+x]-1)*0.46), 255]);
+
+  // SOFTER, WARMER VANILLA-MINECRAFT GROOVED MOPANE BARK (Oak/Dark-Oak/Acacia value rhythm — ZERO harsh stripes!)
+  const bBase = hexRgb('#60544B'), bHi = hexRgb('#75675C'), bLow = hexRgb('#493F37'), bWarm = hexRgb('#6A5A4E');
+  const vanillaBark = (x, y, seed) => {
+    // Organic Minecraft vertical wood streaks (gentle, varied column lengths like vanilla oak/acacia)
+    const streak = hash2(x, Math.floor((y + (x % 3) * 2) / 3), seed);
+    const fine = hash2(x, y, seed + 19);
+    let c = bBase;
+    if (streak < 0.24) c = mixRgb(bBase, bLow, 0.72);
+    else if (streak > 0.74) c = mixRgb(bBase, bHi, 0.68);
+    else if (streak > 0.48) c = bWarm;
+    // Soft pixel grain variation
+    const m = 0.93 + fine * 0.14;
+    return [...mulRgb(c, m), 255];
+  };
+  writeTile(TILE.BARK, (x, y) => vanillaBark(x, y, 201));
+  writeTile(TILE.BARK_TOP, (x, y) => vanillaBark(x, y, 251));
+
+  // Sun-weathered warm silver-ash dead bark (normal organic grain, zero diagonal stripes!)
+  const dBase = hexRgb('#8E857B'), dHi = hexRgb('#A79E93'), dLow = hexRgb('#6D655C');
+  writeTile(TILE.DEAD_BARK, (x, y) => {
+    const st = hash2(x, Math.floor((y + (x % 3)) / 3), 309);
+    let c = st < 0.25 ? dLow : (st > 0.74 ? dHi : dBase);
+    return [...mulRgb(c, 0.93 + hash2(x, y, 313)*0.14), 255];
+  });
+
+  // Planks
+  const plM = hexRgb('#8E5A3B'), plH = hexRgb('#A46D4B'), plS = hexRgb('#74472D');
+  writeTile(TILE.PLANKS, (x, y) => {
+    let c = mulRgb(plM, 0.94 + hash2(x, y, 277)*0.12);
+    if (y%4===0) c = plS; else if (y%4===1) c = mixRgb(c, plH, 0.5);
+    if ((y<4&&x===5)||(y>=4&&y<8&&x===12)||(y>=8&&y<12&&x===2)||(y>=12&&x===9)) c = plS;
+    return [...c, 255];
+  });
+
+  // FULLER ~82% VANILLA-NATIVE MOPANE LEAVES (Olive, Ochre, Copper + Shaded Undersides!)
+  function makeLeaf(tileId, shadeId, rampHex) {
+    const r = rampHex.map(hexRgb);
+    writeTile(tileId, (x, y) => {
+      const ch = VANILLA_MOPANE_LEAF[y][x];
+      if (ch === '.') return [0,0,0,0];
+      return [...r[+ch], 255];
+    });
+    writeTile(shadeId, (x, y) => {
+      const ch = VANILLA_MOPANE_LEAF[y][x];
+      if (ch === '.') return [0,0,0,0];
+      return [...mulRgb(r[+ch], 0.82), 255];
+    });
+  }
+  makeLeaf(TILE.LEAF_OLIVE,  TILE.LEAF_OLIVE_SHADE,  ['#425722','#58722E','#718D3C','#8BA84F']);
+  makeLeaf(TILE.LEAF_OCHRE,  TILE.LEAF_OCHRE_SHADE,  ['#865C1E','#AD7C2B','#CE9C3E','#E6BA58']);
+  makeLeaf(TILE.LEAF_COPPER, TILE.LEAF_COPPER_SHADE, ['#7A3318','#A34922','#C46233','#DE7E4B']);
+
+  // Leaf litter
+  const litCols = [[196,98,51],[163,73,34],[206,156,62],[113,141,60]];
+  const lg = Array.from({length:16},()=>Array(16).fill(null));
+  for (let i=0;i<18;i++) {
+    const cx=1+Math.floor(hash2(i,1,577)*14), cy=1+Math.floor(hash2(i,2,577)*14), col=litCols[i%4];
+    for (const [dx,dy] of [[0,0],[1,0],[0,1],[-1,0]]) lg[(cy+dy+16)%16][(cx+dx+16)%16]=[...col,255];
+  }
+  writeTile(TILE.LITTER, (x, y) => lg[y][x] || [0,0,0,0]);
+
+  // Pass 3 bushes (Black Thorn, Sickle Bush, Tsamma Melon) for Grove harmony check!
+  const btB = hexRgb('#3C3029'), btL = ['#4C5936','#647349','#7E8D5E'].map(hexRgb), iv = [228,218,196];
+  writeTile(TILE.BT_BARK, (x, y) => [...mulRgb(btB, 0.88 + hash2(x,y,301)*0.22), 255]);
+  writeTile(TILE.BT_SPRAY, (x, y) => {
+    const ch = BT_SPRAY_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return ch==='t'?[...btB,255]:(ch==='i'?[...iv,255]:[...btL[+ch],255]);
+  });
+  const sbB = hexRgb('#635244'), sbL = ['#4F692E','#6B8740','#87A354'].map(hexRgb);
+  writeTile(TILE.SB_SPRAY, (x, y) => {
+    const ch = SB_SPRAY_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return ch==='t'?[...sbB,255]:[...sbL[+ch],255];
+  });
+  writeTile(TILE.SB_LANTERN, (x, y) => [...(y<8 ? [217,94,158] : [244,198,59]), 255]);
+  const tsV = ['#5F7552','#7A916B'].map(hexRgb);
+  writeTile(TILE.TS_VINE, (x, y) => { const ch=TS_VINE_ART[y][x]; return ch==='.'?[0,0,0,0]:[...tsV[+ch],255]; });
+  writeTile(TILE.TS_MELON, (x, y) => {
+    const s = ((x + Math.sin(y*0.9)*1.1 + 16) % 5) < 1.65;
+    return [...(s ? [78,117,56] : [191,211,150]), 255];
+  });
+  writeTile(TILE.STEVE_BODY, () => [64, 118, 152, 255]);
+  writeTile(TILE.STEVE_HEAD, () => [212, 168, 134, 255]);
+}
+
+// =============================================================================
+// 2. WEBGL RENDERER & BLOCKY MINECRAFT TREE ENGINE
+// =============================================================================
+const canvas = document.getElementById('glCanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+const VS = `attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUv; attribute float aShade; uniform mat4 uMVP;
+varying vec2 vUv; varying vec3 vNorm; varying vec3 vWorldPos; varying float vShade;
+void main(){ vUv=aUv; vNorm=aNorm; vWorldPos=aPos; vShade=aShade; gl_Position=uMVP*vec4(aPos,1.0); }`;
+const FS = `precision mediump float; uniform sampler2D uTex; uniform vec3 uSunDir; uniform vec3 uFogColor;
+uniform vec3 uCamPos; uniform float uFogStart; uniform float uFogEnd;
+varying vec2 vUv; varying vec3 vNorm; varying vec3 vWorldPos; varying float vShade;
+void main(){
+  vec4 tex = texture2D(uTex, vUv); if (tex.a < 0.5) discard;
+  vec3 n = normalize(vNorm);
+  float light = 0.52 + max(dot(n, normalize(uSunDir)), 0.0)*0.42 + (0.5+0.5*n.y)*0.16;
+  if (vShade < 0.0) light = max(light, 0.85); else light *= vShade;
+  float fog = clamp((distance(vWorldPos, uCamPos) - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0);
+  gl_FragColor = vec4(mix(tex.rgb * light, uFogColor, fog * fog), 1.0);
+}`;
+function compile(t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh;}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER,VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER,FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = {
+  aPos:gl.getAttribLocation(prog,'aPos'), aNorm:gl.getAttribLocation(prog,'aNorm'),
+  aUv:gl.getAttribLocation(prog,'aUv'), aShade:gl.getAttribLocation(prog,'aShade'),
+  uMVP:gl.getUniformLocation(prog,'uMVP'), uSunDir:gl.getUniformLocation(prog,'uSunDir'),
+  uFogColor:gl.getUniformLocation(prog,'uFogColor'), uCamPos:gl.getUniformLocation(prog,'uCamPos'),
+  uFogStart:gl.getUniformLocation(prog,'uFogStart'), uFogEnd:gl.getUniformLocation(prog,'uFogEnd')
+};
+const atlasTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+function uploadAtlas(){ gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,64,0,gl.RGBA,gl.UNSIGNED_BYTE,atlasData); }
+
+class MeshBuilder {
+  constructor() { this.verts = []; this.tris = 0; }
+  tileUv(id, u0=0,v0=0,u1=1,v1=1) {
+    const col=id%ATLAS_COLS, row=Math.floor(id/ATLAS_COLS), du=1/ATLAS_COLS, dv=1/ATLAS_ROWS, e=0.0005;
+    return [col*du+u0*du+e, row*dv+v0*dv+e, col*du+u1*du-e, row*dv+v1*dv-e];
+  }
+  quad(p0,p1,p2,p3,n,id,u0=0,v0=0,u1=1,v1=1,shade=1.0,rot=0) {
+    const [tu0,tv0,tu1,tv1] = this.tileUv(id,u0,v0,u1,v1);
+    let uvs=[[tu0,tv0],[tu1,tv0],[tu1,tv1],[tu0,tv1]];
+    if (rot) { const r=((rot%4)+4)%4; uvs=uvs.slice(r).concat(uvs.slice(0,r)); }
+    const pts=[p0,p1,p2,p3];
+    for (const i of [0,1,2,0,2,3]) { const p=pts[i], uv=uvs[i]; this.verts.push(p[0],p[1],p[2],n[0],n[1],n[2],uv[0],uv[1],shade); }
+    this.tris += 2;
+  }
+  box(x0,y0,z0,x1,y1,z1,tiles,shade=1.0,rotTop=0) {
+    const top=typeof tiles==='number'?tiles:tiles.top, side=typeof tiles==='number'?tiles:(tiles.side??top), bot=typeof tiles==='number'?tiles:(tiles.bot??side);
+    const dx=Math.min(1,Math.max(0.0625,x1-x0)), dy=Math.min(1,Math.max(0.0625,y1-y0)), dz=Math.min(1,Math.max(0.0625,z1-z0));
+    this.quad([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],[0,1,0],top,0,0,dx,dz,shade,rotTop);
+    this.quad([x0,y0,z1],[x1,y0,z1],[x1,y0,z0],[x0,y0,z0],[0,-1,0],bot,0,0,dx,dz,shade*0.76);
+    this.quad([x1,y1,z0],[x0,y1,z0],[x0,y0,z0],[x1,y0,z0],[0,0,-1],side,0,0,dx,dy,shade*0.92);
+    this.quad([x0,y1,z1],[x1,y1,z1],[x1,y0,z1],[x0,y0,z1],[0,0,1],side,0,0,dx,dy,shade*0.92);
+    this.quad([x1,y1,z1],[x1,y1,z0],[x1,y0,z0],[x1,y0,z1],[1,0,0],side,0,0,dz,dy,shade*0.86);
+    this.quad([x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[x0,y0,z0],[-1,0,0],side,0,0,dz,dy,shade*0.86);
+  }
+  // Helper: 1x1 full Minecraft wood block at integer grid offset (ox, oy, oz)
+  fullLog(cx, y, cz, ox, oy, oz, dead=false) {
+    const t = dead ? TILE.DEAD_BARK : { top: TILE.BARK_TOP, side: TILE.BARK };
+    this.box(cx+ox, y+oy, cz+oz, cx+ox+1, y+oy+1, cz+oz+1, t, 1.0);
+  }
+  // Helper: Chunky 8px (0.5b) half-block bough cell!
+  halfLog(cx, y, cz, hx, hy, hz, dead=false) {
+    const t = dead ? TILE.DEAD_BARK : { top: TILE.BARK_TOP, side: TILE.BARK };
+    this.box(cx+hx*0.5, y+hy*0.5, cz+hz*0.5, cx+hx*0.5+0.5, y+hy*0.5+0.5, cz+hz*0.5+0.5, t, 1.0);
+  }
+  // Helper: Emit cohesive 1x1 leaf block set (optional slab8 caps!)
+  emitLeafCloud(cx, y, cz, leafSet, slab8Set, coat) {
+    const lt = coat==='olive'?TILE.LEAF_OLIVE:(coat==='ochre'?TILE.LEAF_OCHRE:TILE.LEAF_COPPER);
+    const st = coat==='olive'?TILE.LEAF_OLIVE_SHADE:(coat==='ochre'?TILE.LEAF_OCHRE_SHADE:TILE.LEAF_COPPER_SHADE);
+    for (const key of leafSet) {
+      const [lx, ly, lz] = key.split(',').map(Number);
+      const under = !leafSet.has(`${lx},${ly-1},${lz}`);
+      this.box(cx+lx, y+ly, cz+lz, cx+lx+1, y+ly+1, cz+lz+1, { top: lt, side: under ? st : lt, bot: st }, -1.0, (lx+lz)&3);
+    }
+    if (slab8Set) {
+      for (const key of slab8Set) {
+        if (leafSet.has(key)) continue;
+        const [lx, ly, lz] = key.split(',').map(Number);
+        this.box(cx+lx, y+ly, cz+lz, cx+lx+1, y+ly+0.5, cz+lz+1, { top: lt, side: lt, bot: st }, -1.0, (lx+lz)&3);
+      }
+    }
+  }
+  // Helper: Paint a clean rounded Minecraft leaf layer (like vanilla Oak/Cherry/Acacia!)
+  addDisk(set, cx, y, cz, rx, rz, trimCorners = true, seed = 1) {
+    for (let dx = -rx; dx <= rx; dx++) for (let dz = -rz; dz <= rz; dz++) {
+      if (trimCorners && Math.abs(dx) === rx && Math.abs(dz) === rz) {
+        if (hash2(dx+cx*3, dz+cz*5, seed) > 0.25) continue;
+      }
+      if ((dx*dx)/(rx*rx+0.35) + (dz*dz)/(rz*rz+0.35) <= 1.05) {
+        set.add(`${cx+dx},${y},${cz+dz}`);
+      }
+    }
+  }
+
+  // =========================================================================
+  // VARIANT 1: PURE VANILLA-PLUS MINECRAFT (100% 1x1 Full Blocks — Cherry/Acacia Spirit!)
+  // =========================================================================
+  emitVariant1(cx, y, cz, coat, showLeaves, form = 'twin', dead = false) {
+    const logs = [];
+    const leaves = new Set();
+    if (form === 'coppiced') {
+      // Cozy chunky vanilla-style low coppiced Mopane bush!
+      logs.push([0,0,0], [0,1,0], [1,1,0]);
+      this.addDisk(leaves, 0, 1, 0, 1, 1, false, 11);
+      this.addDisk(leaves, 0, 2, 0, 2, 2, true, 12);
+      this.addDisk(leaves, 0, 3, 0, 1, 1, true, 13);
+    } else if (form === 'cathedral') {
+      // Stately single 1x1 trunk stepping cleanly into 3 classic Minecraft diagonal forks!
+      logs.push([0,0,0],[0,1,0],[0,2,0],[0,3,0],
+                [-1,4,0],[-1,5,0],[-2,6,-1],
+                [1,4,0],[1,5,1],[2,6,1],
+                [0,4,-1],[0,5,-2],[0,6,-2]);
+      // Layered cohesive Minecraft leaf pads!
+      this.addDisk(leaves, -2, 6, -1, 2, 2, true, 21);
+      this.addDisk(leaves, -2, 7, -1, 1, 1, false, 22);
+      this.addDisk(leaves,  2, 6,  1, 2, 2, true, 23);
+      this.addDisk(leaves,  2, 7,  1, 1, 1, false, 24);
+      this.addDisk(leaves,  0, 6, -2, 2, 2, true, 25);
+      this.addDisk(leaves,  0, 7, -2, 1, 1, false, 26);
+      this.addDisk(leaves,  0, 7,  0, 2, 2, true, 27);
+      this.addDisk(leaves,  0, 8,  0, 1, 1, true, 28);
+    } else {
+      // Classic Twin-Stem V-Fork Mopane (100% full 1x1 Minecraft wood blocks!)
+      logs.push([0,0,0],[0,1,0],
+                [-1,2,0],[-1,3,0],[-2,4,-1],[-2,5,-1],
+                [1,2,0],[1,3,1],[2,4,1],[2,5,1],
+                [0,2,-1],[0,3,-1],[0,4,-2]);
+      // 3 distinct stepped Minecraft leaf clouds!
+      this.addDisk(leaves, -2, 5, -1, 2, 2, true, 31);
+      this.addDisk(leaves, -2, 6, -1, 1, 1, false, 32);
+      this.addDisk(leaves,  2, 5,  1, 2, 2, true, 33);
+      this.addDisk(leaves,  2, 6,  1, 1, 1, false, 34);
+      this.addDisk(leaves,  0, 4, -2, 2, 1, true, 35);
+      this.addDisk(leaves,  0, 5, -2, 1, 1, false, 36);
+      this.addDisk(leaves,  0, 6,  0, 2, 2, true, 37);
+      this.addDisk(leaves,  0, 7,  0, 1, 1, true, 38);
+    }
+    for (const [lx,ly,lz] of logs) this.fullLog(cx, y, cz, lx, ly, lz, dead);
+    if (showLeaves && !dead) this.emitLeafCloud(cx, y, cz, leaves, null, coat);
+  }
+
+  // =========================================================================
+  // VARIANT 2: CHUNKY 8px BOUGH HYBRID (1x1 Full Trunk + 8px Half-Block Boughs + slab8 Leaf Caps!)
+  // =========================================================================
+  emitVariant2(cx, y, cz, coat, showLeaves, form = 'twin', dead = false) {
+    const leaves = new Set();
+    const slabs = new Set();
+    if (form === 'coppiced') {
+      this.fullLog(cx, y, cz, 0, 0, 0, dead);
+      // 4 chunky 8px re-sprout boughs!
+      const hCells = [[-1,2,0],[-2,3,-1],[2,2,0],[3,3,1],[0,2,2],[0,3,3],[0,2,-1],[-1,3,-2]];
+      for (const [hx,hy,hz] of hCells) this.halfLog(cx, y, cz, hx, hy, hz, dead);
+      this.addDisk(leaves, 0, 2, 0, 2, 2, true, 41);
+      this.addDisk(slabs,  0, 3, 0, 2, 2, true, 42);
+      this.addDisk(leaves, 0, 3, 0, 1, 1, true, 43);
+    } else {
+      const tall = form === 'cathedral';
+      // Solid 1x1 full wood trunk up to the main fork (zero 4px stair-noise!)
+      const hTrunk = tall ? 3 : 2;
+      for (let ty = 0; ty < hTrunk; ty++) this.fullLog(cx, y, cz, 0, ty, 0, dead);
+      // Subtle grounded root collar (1 half-slab step on 2 sides)
+      this.halfLog(cx, y, cz, -1, 0, 0, dead);
+      this.halfLog(cx, y, cz,  2, 0, 1, dead);
+      this.halfLog(cx, y, cz,  0, 0, 2, dead);
+
+      // Clean chunky 8px (0.5b) half-block boughs stepping smoothly upward into crown!
+      const hy0 = hTrunk * 2;
+      const boughs = [
+        // West-North bough
+        [[0,hy0,0],[-1,hy0,0],[-1,hy0+1,0],[-2,hy0+1,-1],[-2,hy0+2,-1],[-3,hy0+3,-1],[-3,hy0+4,-2],[-4,hy0+5,-2]],
+        // East-South bough
+        [[1,hy0,1],[2,hy0,1],[2,hy0+1,1],[3,hy0+2,2],[3,hy0+3,2],[4,hy0+4,2],[4,hy0+5,3]],
+        // North-East bough
+        [[1,hy0,0],[1,hy0+1,-1],[1,hy0+2,-2],[2,hy0+3,-2],[2,hy0+4,-3],[2,hy0+5,-3]],
+        // South-West mid fork
+        [[0,hy0+1,1],[-1,hy0+2,2],[-1,hy0+3,2],[-2,hy0+4,3]]
+      ];
+      for (const pts of boughs) for (const [hx,hy,hz] of pts) this.halfLog(cx, y, cz, hx, hy, hz, dead);
+
+      const cy = tall ? 6 : 5;
+      // Cohesive 1x1 leaf clusters + soft 8px slab8 top feathering!
+      this.addDisk(leaves, -2, cy,   -1, 2, 2, true, 51);
+      this.addDisk(leaves, -2, cy+1, -1, 1, 1, false, 52);
+      this.addDisk(slabs,  -2, cy+1, -1, 2, 2, true, 53);
+
+      this.addDisk(leaves,  2, cy,    1, 2, 2, true, 54);
+      this.addDisk(leaves,  2, cy+1,  1, 1, 1, false, 55);
+      this.addDisk(slabs,   2, cy+1,  1, 2, 2, true, 56);
+
+      this.addDisk(leaves,  1, cy,   -2, 2, 1, true, 57);
+      this.addDisk(slabs,   1, cy+1, -2, 2, 1, true, 58);
+
+      this.addDisk(leaves, -1, cy-1,  2, 1, 1, false, 59);
+      this.addDisk(leaves,  0, cy+1,  0, 2, 2, true, 60);
+      this.addDisk(slabs,   0, cy+2,  0, 1, 1, false, 61);
+    }
+    if (showLeaves && !dead) this.emitLeafCloud(cx, y, cz, leaves, slabs, coat);
+  }
+
+  // =========================================================================
+  // VARIANT 3: COZY DRAPED BUSHVELD MOPANE (1x1 Full Trunk + Hanging Corner Leaf Drapes!)
+  // =========================================================================
+  emitVariant3(cx, y, cz, coat, showLeaves, form = 'twin', dead = false) {
+    const leaves = new Set();
+    if (form === 'coppiced') {
+      // Classic cozy Minecraft bushveld mound (1 base log + lush 3x3 asymmetric draped dome)
+      this.fullLog(cx, y, cz, 0, 0, 0, dead);
+      this.fullLog(cx, y, cz, 0, 1, 0, dead);
+      this.addDisk(leaves, 0, 1, 0, 2, 1, true, 71);
+      this.addDisk(leaves, 0, 2, 0, 2, 2, true, 72);
+      this.addDisk(leaves, 0, 3, 0, 1, 1, true, 73);
+    } else {
+      const tall = form === 'cathedral';
+      // Clean full-block trunk (intimate bushveld scale) + slight lean fork
+      this.fullLog(cx, y, cz, 0, 0, 0, dead);
+      this.fullLog(cx, y, cz, 0, 1, 0, dead);
+      this.fullLog(cx, y, cz, 0, 2, 0, dead);
+      if (tall) this.fullLog(cx, y, cz, 0, 3, 0, dead);
+      const fy = tall ? 4 : 3;
+      this.fullLog(cx, y, cz, -1, fy, 0, dead);
+      this.fullLog(cx, y, cz, -1, fy+1, -1, dead);
+      this.fullLog(cx, y, cz,  1, fy, 1, dead);
+      this.fullLog(cx, y, cz,  1, fy+1, 1, dead);
+      this.fullLog(cx, y, cz,  0, fy, -1, dead);
+
+      // Lush connected multi-tier crown + charming 1-2 block hanging corner drapes!
+      const cy = fy + 1;
+      this.addDisk(leaves,  0, cy,   0, 3, 3, true, 81);
+      this.addDisk(leaves,  0, cy+1, 0, 2, 2, true, 82);
+      this.addDisk(leaves, -1, cy+2, 0, 1, 1, false, 83);
+      this.addDisk(leaves,  1, cy+1, 1, 2, 2, true, 84);
+      this.addDisk(leaves, -1, cy+1,-1, 2, 1, true, 85);
+      // Iconic Azalea/Mangrove-style 1-2 block hanging corner drapes!
+      const drapes = [[-2,cy-1,-1],[-2,cy-1,1],[2,cy-1,2],[2,cy-1,-1],[0,cy-1,-2],[1,cy-1,2],[-1,cy-1,2]];
+      for (const [dx,dy,dz] of drapes) {
+        leaves.add(`${dx},${dy},${dz}`);
+        if (hash2(dx+7, dz+13, 89) > 0.55) leaves.add(`${dx},${dy-1},${dz}`);
+      }
+    }
+    if (showLeaves && !dead) this.emitLeafCloud(cx, y, cz, leaves, null, coat);
+  }
+
+  emitTreeByVariant(v, cx, y, cz, coat, showLeaves, form = 'twin', dead = false) {
+    if (v === 'V1') this.emitVariant1(cx, y, cz, coat, showLeaves, form, dead);
+    else if (v === 'V2') this.emitVariant2(cx, y, cz, coat, showLeaves, form, dead);
+    else this.emitVariant3(cx, y, cz, coat, showLeaves, form, dead);
+  }
+
+  // Pass 3 bushes helper for Grove harmony check!
+  sprayCard(p, yaw, tilt, w, h, id) {
+    const cy=Math.cos(yaw), sy=Math.sin(yaw), ct=Math.cos(tilt), st=Math.sin(tilt);
+    const pt = (lx, ly) => [p[0]+lx*cy-ly*st*sy, p[1]+ly*ct, p[2]+lx*sy+ly*st*cy];
+    const p0=pt(-w/2,h), p1=pt(w/2,h), p2=pt(w/2,0), p3=pt(-w/2,0);
+    this.quad(p0,p1,p2,p3,[0,1,0],id,0,0,1,1,-1.0); this.quad(p1,p0,p3,p2,[0,1,0],id,0,0,1,1,-1.0);
+  }
+  emitQuickBlackThorn(cx, y, cz) {
+    this.box(cx-0.08, y, cz-0.08, cx+0.08, y+0.45, cz+0.08, TILE.BT_BARK, 1.0);
+    for (let i=0;i<5;i++) {
+      const a = i*1.26;
+      const tx = cx+Math.cos(a)*0.85, tz = cz+Math.sin(a)*0.85;
+      this.sprayCard([tx, y+0.45, tz], a, 0.25, 0.9, 0.85, TILE.BT_SPRAY);
+      this.sprayCard([tx, y+0.45, tz], a+1.57, 0.2, 0.85, 0.8, TILE.BT_SPRAY);
+    }
+    this.sprayCard([cx, y+0.7, cz], 0.4, 0.1, 0.95, 0.85, TILE.BT_SPRAY);
+  }
+  emitQuickSickle(cx, y, cz) {
+    for (let i=0;i<4;i++) {
+      const a = i*1.57 + 0.3, tx = cx+Math.cos(a)*0.75, tz = cz+Math.sin(a)*0.75;
+      this.sprayCard([tx, y+0.6, tz], a, 0.2, 0.88, 0.82, TILE.SB_SPRAY);
+      this.box(tx-0.05, y+1.25, tz-0.05, tx+0.05, y+1.45, tz+0.05, TILE.SB_LANTERN, -1.0);
+    }
+  }
+  emitQuickTsamma(cx, y, cz) {
+    this.sprayCard([cx, y+0.02, cz], 0.4, 1.2, 0.7, 0.7, TILE.TS_VINE);
+    this.box(cx+0.15, y, cz+0.1, cx+0.55, y+0.38, cz+0.5, TILE.TS_MELON, 1.0);
+  }
+  emitSteve(cx, y, cz) {
+    this.box(cx-0.25, y, cz-0.14, cx+0.25, y+0.72, cz+0.14, TILE.STEVE_BODY, 0.85);
+    this.box(cx-0.28, y+0.72, cz-0.16, cx+0.28, y+1.36, cz+0.16, TILE.STEVE_BODY, 1.0);
+    this.box(cx-0.22, y+1.36, cz-0.22, cx+0.22, y+1.80, cz+0.22, TILE.STEVE_HEAD, 1.0);
+  }
+}
+
+// =============================================================================
+// 3. SCENES
+// =============================================================================
+const state = {
+  tab: 'compare', variant: 'V2', coat: 'copper', bushes: true,
+  cam: { yaw: 0.18, pitch: 0.22, dist: 21, tx: 0, ty: 3.6, tz: 0 }
+};
+let vbo = gl.createBuffer(), vertCount = 0, triCount = 0;
+
+function buildScene() {
+  const m = new MeshBuilder();
+  const S = state;
+
+  if (S.tab === 'compare' || S.tab === 'xray') {
+    const showLeaves = S.tab !== 'xray';
+    for (let x=-14; x<=14; x++) for (let z=-6; z<=6; z++) {
+      const top = Math.abs(z) > 4.5 ? TILE.OCHRE : TILE.RED_EARTH;
+      m.box(x,-1,z,x+1,0,z+1, top, 1.0, (x+z)&3);
+    }
+    const c1 = S.coat === 'mixed' ? 'copper' : S.coat;
+    const c2 = S.coat === 'mixed' ? 'ochre'  : S.coat;
+    const c3 = S.coat === 'mixed' ? 'olive'  : S.coat;
+    m.emitVariant1(-9, 0, 0, c1, showLeaves, 'twin', false);
+    m.emitVariant2( 0, 0, 0, c2, showLeaves, 'twin', false);
+    m.emitVariant3( 9, 0, 0, c3, showLeaves, 'twin', false);
+    m.emitSteve(-4.5, 0, 3.0);
+    m.emitSteve( 4.5, 0, 3.0);
+
+  } else {
+    // Full Red-Earth Thornveld Mixed Grove using the selected Variant!
+    const R = 14;
+    for (let x=-R; x<=R; x++) for (let z=-R; z<=R; z++) {
+      const d = Math.hypot(x, z);
+      const top = (d > 11.5 && hash2(x,z,77)>0.52) ? TILE.OCHRE : TILE.RED_EARTH;
+      m.box(x,-1,z,x+1,0,z+1, top, 1.0, (x+z)&3);
+      if (d < 8.5 && top === TILE.RED_EARTH && hash2(x,z,313) > 0.42) {
+        m.quad([x,0.018,z],[x+1,0.018,z],[x+1,0.018,z+1],[x,0.018,z+1],[0,1,0], TILE.LITTER, 0,0,1,1, 1.0, (x+z)&3);
+      }
+    }
+    const v = S.variant;
+    m.emitTreeByVariant(v, -2, 0, -3, 'copper', true, 'cathedral', false);
+    m.emitTreeByVariant(v,  5, 0, -4, 'ochre',  true, 'twin',      false);
+    m.emitTreeByVariant(v, -7, 0,  2, 'olive',  true, 'twin',      false);
+    m.emitTreeByVariant(v, -1, 0,  6, 'ochre',  true, 'coppiced',  false);
+    m.emitTreeByVariant(v,  8, 0,  4, 'copper', true, 'twin',      true); // Dead Snag!
+    if (S.bushes) {
+      m.emitQuickBlackThorn( 3.5, 0,  4.2);
+      m.emitQuickBlackThorn(-5.5, 0, -5.5);
+      m.emitQuickSickle(    -4.0, 0,  5.0);
+      m.emitQuickTsamma(     1.5, 0,  1.8);
+    }
+    m.emitSteve(0.8, 0, 2.5);
+  }
+
+  const data = new Float32Array(m.verts);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  vertCount = data.length / 9; triCount = m.tris;
+  document.getElementById('statBadge').textContent = `${triCount.toLocaleString()} tris · 1×1 vanilla-native`;
+}
+
+// =============================================================================
+// 4. RENDER LOOP & UI
+// =============================================================================
+function mat4Persp(f,a,n,far){const k=1/Math.tan(f/2),nf=1/(n-far);return new Float32Array([k/a,0,0,0,0,k,0,0,0,0,(far+n)*nf,-1,0,0,2*far*n*nf,0]);}
+function mat4LookAt(e,t,u){
+  let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],zl=Math.hypot(zx,zy,zz)||1;zx/=zl;zy/=zl;zz/=zl;
+  let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx,xl=Math.hypot(xx,xy,xz)||1;xx/=xl;xy/=xl;xz/=xl;
+  let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1]);
+}
+function mat4Mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];return o;}
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}}
+
+function render() {
+  resize();
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(0.424,0.663,0.925,1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  const c = state.cam;
+  const eye = [c.tx+Math.cos(c.pitch)*Math.sin(c.yaw)*c.dist, c.ty+Math.sin(c.pitch)*c.dist, c.tz+Math.cos(c.pitch)*Math.cos(c.yaw)*c.dist];
+  const mvp = mat4Mul(mat4Persp(48*Math.PI/180, canvas.width/canvas.height, 0.1, 180), mat4LookAt(eye,[c.tx,c.ty,c.tz],[0,1,0]));
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+  gl.uniform3fv(loc.uSunDir, [0.58,0.74,0.36]);
+  gl.uniform3fv(loc.uFogColor, [0.933,0.859,0.761]);
+  gl.uniform3fv(loc.uCamPos, eye);
+  gl.uniform1f(loc.uFogStart, 26.0); gl.uniform1f(loc.uFogEnd, 82.0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  const st = 9*4;
+  gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos,3,gl.FLOAT,false,st,0);
+  gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm,3,gl.FLOAT,false,st,12);
+  gl.enableVertexAttribArray(loc.aUv); gl.vertexAttribPointer(loc.aUv,2,gl.FLOAT,false,st,24);
+  gl.enableVertexAttribArray(loc.aShade); gl.vertexAttribPointer(loc.aShade,1,gl.FLOAT,false,st,32);
+  gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+}
+
+const SWATCHES = [
+  { id: TILE.BARK, label: 'Soft Bark' },
+  { id: TILE.BARK_TOP, label: 'Bark Top' },
+  { id: TILE.DEAD_BARK, label: 'Dead Bark' },
+  { id: TILE.LEAF_OLIVE, label: 'Olive Leaves' },
+  { id: TILE.LEAF_OCHRE, label: 'Ochre Leaves' },
+  { id: TILE.LEAF_COPPER, label: 'Copper Leaves' },
+  { id: TILE.PLANKS, label: 'Mopane Planks' }
+];
+function refreshSwatches() {
+  const grid = document.getElementById('swatchGrid'); grid.innerHTML = '';
+  const sky = [108, 169, 236];
+  for (const sw of SWATCHES) {
+    const w = document.createElement('div');
+    w.className = 'flex flex-col items-center gap-1 p-1.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]';
+    const cv = document.createElement('canvas'); cv.width=16; cv.height=16;
+    cv.className = 'swatch-tile border border-[var(--border)]';
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(16,16), src = tileCanvases[sw.id];
+    for (let i=0;i<16*16*4;i+=4) { const a=src[i+3]/255; img.data[i]=src[i]*a+sky[0]*(1-a); img.data[i+1]=src[i+1]*a+sky[1]*(1-a); img.data[i+2]=src[i+2]*a+sky[2]*(1-a); img.data[i+3]=255; }
+    ctx.putImageData(img,0,0);
+    const lbl = document.createElement('span'); lbl.className='text-xs text-[var(--muted-foreground)] text-center leading-tight'; lbl.textContent=sw.label;
+    w.appendChild(cv); w.appendChild(lbl); grid.appendChild(w);
+  }
+}
+
+function setCamPreset(preset) {
+  if (state.tab === 'grove') {
+    if (preset === 'under') state.cam = { yaw: 0.72, pitch: 0.08, dist: 7.5, tx: -1.5, ty: 2.0, tz: -2.0 };
+    else if (preset === 'closeup') state.cam = { yaw: 0.45, pitch: 0.20, dist: 6.0, tx: -1.5, ty: 3.5, tz: -2.5 };
+    else if (preset === 'aerial') state.cam = { yaw: 0.55, pitch: 0.72, dist: 26.0, tx: 0, ty: 1.5, tz: 0 };
+    else state.cam = { yaw: 0.55, pitch: 0.22, dist: 16.5, tx: 0, ty: 2.8, tz: 0.5 };
+  } else {
+    const focusX = state.variant === 'V1' ? -9 : (state.variant === 'V2' ? 0 : 9);
+    if (preset === 'under') state.cam = { yaw: 0.42, pitch: 0.06, dist: 7.5, tx: focusX, ty: 2.2, tz: 0 };
+    else if (preset === 'closeup') state.cam = { yaw: 0.50, pitch: 0.22, dist: 6.8, tx: focusX, ty: 4.0, tz: 0 };
+    else if (preset === 'aerial') state.cam = { yaw: 0.08, pitch: 0.72, dist: 26.0, tx: 0, ty: 2.0, tz: 0 };
+    else state.cam = { yaw: 0.08, pitch: 0.18, dist: 22.0, tx: 0, ty: 3.6, tz: 0 };
+  }
+  render();
+}
+
+function updateUI() {
+  const vNames = { V1: 'V1 Pure Vanilla-Plus', V2: 'V2 Chunky 8px Hybrid', V3: 'V3 Cozy Draped Bushveld' };
+  document.getElementById('hudTitle').textContent = state.tab === 'grove'
+    ? `Full Red-Earth Thornveld Grove · ${vNames[state.variant]}`
+    : (state.tab === 'xray' ? 'Wood Skeleton X-Ray — V1 (Left) · V2 (Center) · V3 (Right)' : 'Side-by-Side Comparison — V1 (Left) · V2 (Center) · V3 (Right)');
+  document.getElementById('hudSub').textContent = state.tab === 'grove'
+    ? 'Mixed Olive / Ochre / Copper + Coppiced Scrub + Dead Snag + Pass 3 Bushes'
+    : 'Left: 100% 1×1 Full Blocks · Center: 1×1 Trunk + 8px Boughs & slab8 · Right: 1×1 Trunk + Draped Corners';
+  document.getElementById('compareStrip').classList.toggle('hidden', state.tab === 'grove');
+
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    const a = b.dataset.tab === state.tab;
+    b.className = 'tab-btn px-3 py-1.5 rounded-lg font-medium border transition ' + (a ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85');
+  });
+  document.querySelectorAll('.var-btn').forEach(b => {
+    const a = b.dataset.var === state.variant;
+    b.className = 'var-btn w-full text-left p-2.5 rounded-lg border transition ' + (a ? 'bg-[var(--accent)] border-[var(--primary)] ring-1 ring-[var(--primary)]' : 'bg-[var(--content)] border-[var(--border)] hover:opacity-90');
+  });
+  document.querySelectorAll('.coat-btn').forEach(b => {
+    const a = b.dataset.coat === state.coat;
+    b.className = 'coat-btn px-2.5 py-1.5 rounded-lg font-semibold border transition ' + (a ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85');
+  });
+}
+
+let dragMode=null, lx=0, ly=0;
+canvas.addEventListener('contextmenu', e=>e.preventDefault());
+canvas.addEventListener('pointerdown', e=>{ canvas.setPointerCapture(e.pointerId); dragMode=(e.button===2||e.shiftKey)?'pan':'orbit'; lx=e.clientX; ly=e.clientY; });
+canvas.addEventListener('pointermove', e=>{
+  if(!dragMode) return; const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY; const c=state.cam;
+  if(dragMode==='orbit'){ c.yaw-=dx*0.008; c.pitch=Math.max(-0.10,Math.min(1.42,c.pitch+dy*0.008)); }
+  else { const p=c.dist*0.0018; c.tx-=dx*Math.cos(c.yaw)*p; c.tz+=dx*Math.sin(c.yaw)*p; c.ty+=dy*p; }
+  render();
+});
+canvas.addEventListener('pointerup', ()=>dragMode=null);
+canvas.addEventListener('wheel', e=>{ e.preventDefault(); state.cam.dist=Math.max(2.5,Math.min(60,state.cam.dist*(1+Math.sign(e.deltaY)*0.10))); render(); }, {passive:false});
+
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', ()=>{ state.tab=b.dataset.tab; buildScene(); updateUI(); setCamPreset('eye'); }));
+document.querySelectorAll('.var-btn').forEach(b => b.addEventListener('click', ()=>{ state.variant=b.dataset.var; buildScene(); updateUI(); render(); }));
+document.querySelectorAll('.coat-btn').forEach(b => b.addEventListener('click', ()=>{ state.coat=b.dataset.coat; buildScene(); updateUI(); render(); }));
+document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', ()=>setCamPreset(b.dataset.cam)));
+document.getElementById('togBushes').addEventListener('change', e=>{ state.bushes=e.target.checked; buildScene(); render(); });
+window.addEventListener('resize', render);
+window.addEventListener('themechange', render);
+
+buildAtlas(); uploadAtlas(); refreshSwatches(); buildScene(); updateUI(); setCamPreset('eye');
+</script>
+</body>
+</html>

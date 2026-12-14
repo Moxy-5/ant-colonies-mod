@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Red-Earth Thornveld — Pass 3 Thornveld Flora Pack Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .swatch-tile { image-rendering: pixelated; width: 46px; height: 46px; border-radius: 6px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-4 space-y-3">
+
+    <!-- Header -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">Biome #4 · Pass 3 of 3</span>
+          <span class="text-xs text-[var(--muted-foreground)] font-mono">PLANT-MAKER-ENGINE · neoforge:composite 16px craft</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold mt-1 leading-tight">Thornveld Flora Pack — Black Thorn, Sickle Bush, Tsamma Melon &amp; Devil’s Claw</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Spray-and-stem hooked bush craft + true 3D blossoms, curly pods &amp; marbled melons — plus confirmed stripe-free Mopane bark top in the full scene.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button data-tab="scene" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">Full Thornveld Scene</button>
+        <button data-tab="blackthorn" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">Black Thorn (3 Forms)</button>
+        <button data-tab="sickle" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">Sickle Bush</button>
+        <button data-tab="floor" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition">Tsamma &amp; Devil’s Claw</button>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- 3D Viewport -->
+      <div class="lg:col-span-8 space-y-3 min-w-0">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="relative w-full" style="height: 500px;">
+            <canvas id="glCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+            <div class="absolute top-2.5 left-2.5 pointer-events-none flex flex-col gap-1.5 max-w-[78%]">
+              <div id="hudTitle" class="px-2.5 py-1 rounded-lg text-xs font-semibold backdrop-blur-md bg-black/60 text-white border border-white/15"></div>
+              <div class="px-2.5 py-1 rounded-lg text-xs backdrop-blur-md bg-black/45 text-white/90 border border-white/10">
+                Orbit: Drag · Pan: Right-Drag/Shift · Zoom: Wheel · Pass 1 Option A + Stripe-Free Mopane Bark Locked
+              </div>
+            </div>
+
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex flex-wrap gap-1">
+                <button data-cam="eye" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Player Eye</button>
+                <button data-cam="macro" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Macro Close-Up</button>
+                <button data-cam="gap" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Walkable Lane</button>
+                <button data-cam="aerial" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/60 hover:bg-black/75 text-white border border-white/20">Overview</button>
+              </div>
+              <div id="statBadge" class="px-2 py-1 rounded-md text-xs font-mono backdrop-blur-md bg-black/60 text-white/90 border border-white/15"></div>
+            </div>
+          </div>
+
+          <div class="px-3 py-2 border-t border-[var(--border)] bg-[var(--content)] text-xs flex flex-wrap items-center justify-between gap-2">
+            <span><b>Fix Confirmed:</b> Diagonal stripes removed from <code class="font-mono">mopane_bark_top</code> &amp; <code class="font-mono">mopane_dead_bark_top</code> (natural vertical bark grain).</span>
+            <span class="text-[var(--muted-foreground)]">Walkable 4+b lanes preserved between thickets</span>
+          </div>
+        </div>
+
+        <!-- Crisp 16x16 Swatch Inspector -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">16×16 Native Flora Textures &amp; Fixed Mopane Bark Top</h2>
+            <span id="hexSummary" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="swatchGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Controls Column -->
+      <div class="lg:col-span-4 space-y-3 min-w-0">
+
+        <!-- Palette Selector -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">1. Flora Color Direction</h2>
+          <div class="space-y-1.5">
+            <button data-pal="A" class="pal-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Option A · Authentic Kalahari Jewel</span>
+                <span class="px-1.5 py-0.5 text-xs rounded bg-[var(--primary)] text-[var(--primary-foreground)]">Recommended</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Deep smoky-sage thorn scrub framing vivid pink-gold Sickle lanterns, pale-jade marbled Tsamma melons, and jewel magenta Devil’s Claw trumpets.
+              </p>
+            </button>
+            <button data-pal="B" class="pal-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Option B · Sunlit Botanical Pop</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Slightly brighter olive-green sprays and extra-vivid fuchsia/gold blooms for strong 16-block distance pop.
+              </p>
+            </button>
+            <button data-pal="C" class="pal-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Option C · Dusty Arid Bushveld</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Sun-bleached silver-olive scrub with softer dusty-rose Sickle Bush lanterns and pale desert melons.
+              </p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stage / Season Switch -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Lifecycle Stage Check</h2>
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <button data-stage="bloom" class="stage-btn px-2 py-2 rounded-lg font-semibold border border-[var(--border)]">Peak Bloom</button>
+            <button data-stage="dry" class="stage-btn px-2 py-2 rounded-lg font-semibold border border-[var(--border)]">Pods &amp; Fruit</button>
+            <button data-stage="leafy" class="stage-btn px-2 py-2 rounded-lg font-semibold border border-[var(--border)]">Dry Leafy</button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Verify every bush still reads cleanly when unflowered (<b>Dry Leafy</b>), bursts gently after rain (<b>Peak Bloom</b>), and carries curly pods / ripe melons / hooked claws (<b>Pods &amp; Fruit</b>).
+          </p>
+        </div>
+
+        <!-- Species Roster Summary -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-xs space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">3. Species Specs &amp; Ecosystem Hooks</h2>
+          <div class="space-y-1.5 text-[var(--muted-foreground)]">
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold text-[var(--foreground)]">Black Thorn (Senegalia mellifera)</div>
+              <div>3 outlines (Low Fan, Crooked Fork, Weathered Half-Dead) · dark zigzag stems + ivory hook thorns · brief cream rain blooms · shade cover for hares/tarantulas.</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold text-[var(--foreground)]">Sickle Bush (Dichrostachys cinerea)</div>
+              <div>Airy vase · hanging 3D two-tone lilac-pink &amp; sun-gold lantern tassels → twisted brown sickle pods · <code class="font-mono">#antcolonies:nectar_flowers</code>.</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold text-[var(--foreground)]">Tsamma Melon (Citrullus amarus)</div>
+              <div>Sprawling gray-green vine on sunny red earth · pale-jade round melons w/ jagged emerald marbling (distinct from woodland’s spiky orange Horned Melon!).</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold text-[var(--foreground)]">Devil’s Claw (Harpagophytum)</div>
+              <div>Low &lt;0.35b creeping desert mat · vivid magenta-violet 3D trumpet w/ gold throat → woody grappling-hook seed claw (visual/collectible, zero player snagging).</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+// =============================================================================
+// 1. PALETTES & HELPERS
+// =============================================================================
+const PALETTES = {
+  A: {
+    name: 'Option A · Authentic Kalahari Jewel',
+    btBark: '#3C3029', btHi: '#58483E', btLeaf: ['#4C5936','#647349','#7E8D5E'], btBloom: '#F6EED3',
+    sbBark: '#635244', sbLeaf: ['#4F692E','#6B8740','#87A354'], sbPink: '#D95E9E', sbGold: '#F4C63B', sbPod: '#5A3A28',
+    tsVine: ['#5F7552','#7A916B'], tsMelonBase: '#BFD396', tsMelonStripe: '#4E7538', tsBloom: '#F2DC68',
+    dcLeaf: ['#5B7A5A','#779675'], dcPetal: '#C43482', dcHi: '#E35FA7', dcThroat: '#F2C144', dcPod: '#6D543C'
+  },
+  B: {
+    name: 'Option B · Sunlit Botanical Pop',
+    btBark: '#42342C', btHi: '#625045', btLeaf: ['#566939','#72874E','#8FA665'], btBloom: '#FFF8DF',
+    sbBark: '#6D5A4B', sbLeaf: ['#587831','#769945','#96B85C'], sbPink: '#EE62AE', sbGold: '#FFD642', sbPod: '#66402B',
+    tsVine: ['#678556','#85A472'], tsMelonBase: '#CBE09E', tsMelonStripe: '#477D32', tsBloom: '#FFE66E',
+    dcLeaf: ['#5E855B','#7DA67A'], dcPetal: '#D9328E', dcHi: '#F564B5', dcThroat: '#FFD147', dcPod: '#785B40'
+  },
+  C: {
+    name: 'Option C · Dusty Arid Bushveld',
+    btBark: '#473D36', btHi: '#665A51', btLeaf: ['#545E44','#6B7558','#848E70'], btBloom: '#ECE4CA',
+    sbBark: '#6C6055', sbLeaf: ['#576B3D','#708551','#8B9E68'], sbPink: '#C66B95', sbGold: '#DFB953', sbPod: '#614838',
+    tsVine: ['#68775E','#839179'], tsMelonBase: '#C8D1A5', tsMelonStripe: '#5E7548', tsBloom: '#E3CE74',
+    dcLeaf: ['#637A63','#7F947E'], dcPetal: '#B0467C', dcHi: '#CE6B9D', dcThroat: '#DFB654', dcPod: '#75604C'
+  }
+};
+
+const LUM_SOIL = [
+  0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+  0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+  1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+  0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+  0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+  1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+  0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+  1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+  0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+  0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+  0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+  0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+  1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+  1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+  0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+  1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900
+];
+
+function hash2(x, z, seed = 1337) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(seed | 0, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+function clamp255(n) { return n < 0 ? 0 : (n > 255 ? 255 : n | 0); }
+function mixRgb(a, b, t) { return [clamp255(a[0]+(b[0]-a[0])*t), clamp255(a[1]+(b[1]-a[1])*t), clamp255(a[2]+(b[2]-a[2])*t)]; }
+function mulRgb(c, m) { return [clamp255(c[0]*m), clamp255(c[1]*m), clamp255(c[2]*m)]; }
+
+// =============================================================================
+// 2. 16x16 TEXTURE ATLAS (8x4 = 128x64)
+// =============================================================================
+const TILE = {
+  RED_EARTH: 0, OCHRE: 1, LITTER: 2,
+  MOPANE_BARK: 3, MOPANE_BARK_TOP_FIXED: 4, MOPANE_LEAF_COPPER: 5, MOPANE_LEAF_OLIVE: 6,
+  BT_BARK: 7, BT_SPRAY_LEAF: 8, BT_SPRAY_BLOOM: 9, BT_DEAD_TWIG: 10, IVORY_THORN: 11,
+  SB_BARK: 12, SB_SPRAY: 13, SB_LANTERN: 14, SB_POD: 15,
+  TS_VINE_LEAF: 16, TS_MELON: 17, TS_BLOOM: 18,
+  DC_LEAF: 19, DC_PETAL: 20, DC_THROAT: 21, DC_POD: 22,
+  STEVE_REF: 23, STEVE_HEAD: 24,
+  MOPANE_LEAF_COPPER_SHADE: 25, MOPANE_LEAF_OLIVE_SHADE: 26, MOPANE_TWIG_BARK: 27
+};
+
+const ATLAS_COLS = 8, ATLAS_ROWS = 4;
+let atlasData = new Uint8Array(128 * 64 * 4);
+let tileCanvases = {};
+
+function writeTile(tileId, fn) {
+  const tx = (tileId % ATLAS_COLS) * 16, ty = Math.floor(tileId / ATLAS_COLS) * 16;
+  const buf = new Uint8Array(16 * 16 * 4);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const c = fn(x, y); const o = (y * 16 + x) * 4;
+    buf[o]=clamp255(c[0]); buf[o+1]=clamp255(c[1]); buf[o+2]=clamp255(c[2]); buf[o+3]=clamp255(c[3]??255);
+  }
+  for (let p = 0; p < 2; p++) {
+    const snap = new Uint8Array(buf);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const o = (y * 16 + x) * 4; if (snap[o+3] > 0) continue;
+      let sr=0,sg=0,sb=0,cnt=0;
+      for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) {
+        const nx=x+dx, ny=y+dy; if (nx<0||nx>=16||ny<0||ny>=16) continue;
+        const no=(ny*16+nx)*4; if (snap[no+3]>0) { sr+=snap[no]; sg+=snap[no+1]; sb+=snap[no+2]; cnt++; }
+      }
+      if (cnt) { buf[o]=sr/cnt; buf[o+1]=sg/cnt; buf[o+2]=sb/cnt; }
+    }
+  }
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const so=(y*16+x)*4, ao=((ty+y)*128+(tx+x))*4;
+    atlasData[ao]=buf[so]; atlasData[ao+1]=buf[so+1]; atlasData[ao+2]=buf[so+2]; atlasData[ao+3]=buf[so+3];
+  }
+  tileCanvases[tileId] = buf;
+}
+
+// Hand-crafted 16x16 spray cards (Minecraft-native pixel-art shrubs!)
+const BT_SPRAY_ART = [
+  '.....12..t..21..',
+  '....121.i1t.122.',
+  '..t..01..t12.10.',
+  '.21t.t..21t.t...',
+  '1221t12.121t.12.',
+  '.10.t21.t0..121.',
+  '....t.0.ti..01..',
+  '..12t..t.t..t...',
+  '.121.t21.t12.t..',
+  '..0.t122t121t...',
+  '....t.10t.0.t...',
+  '.....t..t..t....',
+  '......t.t.t.....',
+  '.......ttt......',
+  '.......tt.......',
+  '.......tt.......'
+];
+const BT_BLOOM_ART = [
+  '.....bb..t..bb..',
+  '....bbb.i1t.bbb.',
+  '..t..b1..t12.b0.',
+  '.bbt.t..21t.t...',
+  'bb21tbb.121t.bb.',
+  '.10.tbb.t0..bbb.',
+  '....t.0.ti..01..',
+  '..12t..t.t..t...',
+  '.121.tbb.t12.t..',
+  '..0.tbbbt121t...',
+  '....t.10t.0.t...',
+  '.....t..t..t....',
+  '......t.t.t.....',
+  '.......ttt......',
+  '.......tt.......',
+  '.......tt.......'
+];
+const SB_SPRAY_ART = [
+  '...212....212...',
+  '..12101..12101..',
+  '.210t212210t212.',
+  '..0.t12101.t121.',
+  '....t.0t0..t.0..',
+  '..212..t..212...',
+  '.12101.t.12101..',
+  '..0t212t210t21..',
+  '...t121t121t0...',
+  '....t.0t0.t.....',
+  '.....t.t.t......',
+  '......ttt.......',
+  '.......t........',
+  '.......t........',
+  '.......t........',
+  '................'
+];
+const TS_VINE_ART = [
+  '.....11..11.....',
+  '....1011101.....',
+  '..11.01010.11...',
+  '.1011.101.1101..',
+  '.11011.0.11011..',
+  '..01011011010...',
+  '....0100010.....',
+  '.....10001......',
+  '...11.000.11....',
+  '..1011.0.1101...',
+  '..1101.0.1011...',
+  '...01..0..10....',
+  '.......0........',
+  '.......0........',
+  '......00........',
+  '................'
+];
+const DC_LEAF_ART = [
+  '.....11..11.....',
+  '....101..101....',
+  '...110111011....',
+  '..10101010101...',
+  '...110101011....',
+  '..10101010101...',
+  '...011010110....',
+  '....0010100.....',
+  '.....01010......',
+  '......010.......',
+  '.......0........',
+  '.......0........',
+  '................',
+  '................',
+  '................',
+  '................'
+];
+const BUTTERFLY_LEAF_ART = [
+  '.23..23...12..23','12321232.0121123','12210121t0110122','.01..01..t..010.',
+  '..t...12..23..t.','23.t.12321232.23','321t.12210121123','210...01..01..12',
+  '.0..23..23..t..0','..12321232.t.12.','t.12210121t.1232','.t.01..01...1221',
+  '..12..23...t.01.','12321232..12..23','12210121.1232123','.01..01..012101.'
+];
+
+function buildAtlas(palKey) {
+  const P = PALETTES[palKey];
+  const redRgb = hexRgb('#A04E31'), ochreRgb = hexRgb('#A5713B');
+  writeTile(TILE.RED_EARTH, (x, y) => {
+    let c = mulRgb(redRgb, 0.91 + (LUM_SOIL[y*16+x]-1)*0.50);
+    const r = hash2(x, y, 91);
+    if (r > 0.93) c = mulRgb(c, 0.74); else if (r < 0.05) c = mixRgb(c, ochreRgb, 0.35);
+    return [...c, 255];
+  });
+  writeTile(TILE.OCHRE, (x, y) => [...mulRgb(ochreRgb, 0.92 + (LUM_SOIL[y*16+x]-1)*0.46), 255]);
+
+  // Copper butterfly leaf litter
+  const litCols = [[190,92,48],[154,68,33],[202,154,61],[109,136,56]];
+  const lg = Array.from({length:16}, ()=>Array(16).fill(null));
+  for (let i=0; i<20; i++) {
+    const cx=1+Math.floor(hash2(i,1,577)*14), cy=1+Math.floor(hash2(i,2,577)*14), col=litCols[i%4];
+    for (const [dx,dy] of [[0,0],[1,0],[0,1],[-1,0]]) lg[(cy+dy+16)%16][(cx+dx+16)%16]=[...col,255];
+  }
+  writeTile(TILE.LITTER, (x, y) => lg[y][x] || [0,0,0,0]);
+
+  // EXACT Approved Pass 2 Mopane Bark + Stripe-Free Normal Bark Top + Shaded Butterfly Leaves!
+  const mBase = hexRgb('#52463F'), mRid = hexRgb('#6E6158'), mFis = hexRgb('#312924'), mTwig = hexRgb('#615249');
+  writeTile(TILE.MOPANE_BARK, (x, y) => {
+    const wave = Math.sin(y * 0.45) * 0.7;
+    const fx = (x + wave + 16) % 4;
+    const n = hash2(x + 17, Math.floor(y / 2) * 5 + 3, 211);
+    let c = mBase;
+    if (fx < 0.95) c = mixRgb(mBase, mFis, 0.85);
+    else if (fx < 2.0) c = mixRgb(mBase, mRid, 0.70);
+    else if (n > 0.78) c = mixRgb(mBase, mRid, 0.45);
+    else if (n < 0.16) c = mixRgb(mBase, mFis, 0.55);
+    if ((y === 5 && x >= 2 && x <= 7) || (y === 12 && x >= 9 && x <= 14)) c = mFis;
+    return [...mulRgb(c, 0.94 + hash2(x, y, 223) * 0.12), 255];
+  });
+  writeTile(TILE.MOPANE_BARK_TOP_FIXED, (x, y) => {
+    const wave = Math.sin(y * 0.45) * 0.7;
+    const fx = (x + wave + 16) % 4;
+    const n = hash2(x + 31, Math.floor(y / 2) * 5 + 7, 229);
+    let c = mBase;
+    if (fx < 0.95) c = mixRgb(mBase, mFis, 0.80);
+    else if (fx < 2.0) c = mixRgb(mBase, mRid, 0.65);
+    else if (n > 0.76) c = mixRgb(mBase, mRid, 0.42);
+    else if (n < 0.18) c = mixRgb(mBase, mFis, 0.50);
+    return [...mulRgb(c, 0.94 + hash2(x, y, 229) * 0.12), 255];
+  });
+  writeTile(TILE.MOPANE_TWIG_BARK, (x, y) => {
+    const r = (x % 3 === 0) ? 0.76 : (x % 3 === 1 ? 1.10 : 0.95);
+    return [...mulRgb(mTwig, r * (0.94 + hash2(x, y, 233) * 0.12)), 255];
+  });
+
+  const mCop = ['#6E2C15','#9A4421','#BE5C30','#DB7A48'].map(hexRgb);
+  const mOli = ['#3B4F1E','#536B2A','#6D8838','#89A34B'].map(hexRgb);
+  writeTile(TILE.MOPANE_LEAF_COPPER, (x, y) => {
+    const ch = BUTTERFLY_LEAF_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return ch==='t' ? [...mTwig, 255] : [...mCop[+ch], 255];
+  });
+  writeTile(TILE.MOPANE_LEAF_COPPER_SHADE, (x, y) => {
+    const ch = BUTTERFLY_LEAF_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return ch==='t' ? [...mulRgb(mTwig, 0.78), 255] : [...mulRgb(mCop[+ch], 0.78), 255];
+  });
+  writeTile(TILE.MOPANE_LEAF_OLIVE, (x, y) => {
+    const ch = BUTTERFLY_LEAF_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return ch==='t' ? [...mTwig, 255] : [...mOli[+ch], 255];
+  });
+  writeTile(TILE.MOPANE_LEAF_OLIVE_SHADE, (x, y) => {
+    const ch = BUTTERFLY_LEAF_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return ch==='t' ? [...mulRgb(mTwig, 0.78), 255] : [...mulRgb(mOli[+ch], 0.78), 255];
+  });
+
+  // BLACK THORN
+  const btB = hexRgb(P.btBark), btH = hexRgb(P.btHi), btL = P.btLeaf.map(hexRgb), btBl = hexRgb(P.btBloom), iv = [228,218,196];
+  writeTile(TILE.BT_BARK, (x, y) => [...mulRgb(x%3===0?btH:btB, 0.88 + hash2(x,y,301)*0.22), 255]);
+  writeTile(TILE.IVORY_THORN, (x, y) => [...mulRgb(iv, 0.94 + hash2(x,y,305)*0.10), 255]);
+  writeTile(TILE.BT_SPRAY_LEAF, (x, y) => {
+    const ch = BT_SPRAY_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    if (ch==='t') return [...btB, 255]; if (ch==='i') return [...iv, 255];
+    return [...btL[+ch], 255];
+  });
+  writeTile(TILE.BT_SPRAY_BLOOM, (x, y) => {
+    const ch = BT_BLOOM_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    if (ch==='t') return [...btB, 255]; if (ch==='i') return [...iv, 255];
+    if (ch==='b') return [...mulRgb(btBl, 0.92 + hash2(x,y,311)*0.12), 255];
+    return [...btL[+ch], 255];
+  });
+  writeTile(TILE.BT_DEAD_TWIG, (x, y) => {
+    const ch = BT_SPRAY_ART[y][x];
+    if (ch==='t') return [...mulRgb([118,108,98], 0.9 + hash2(x,y,317)*0.18), 255];
+    if (ch==='i') return [...iv, 255];
+    return [0,0,0,0];
+  });
+
+  // SICKLE BUSH (hanging 2-tone lilac-pink over sun-gold lantern!)
+  const sbB = hexRgb(P.sbBark), sbL = P.sbLeaf.map(hexRgb), sbP = hexRgb(P.sbPink), sbG = hexRgb(P.sbGold), sbPod = hexRgb(P.sbPod);
+  writeTile(TILE.SB_BARK, (x, y) => [...mulRgb(sbB, 0.88 + hash2(x,y,401)*0.22), 255]);
+  writeTile(TILE.SB_SPRAY, (x, y) => {
+    const ch = SB_SPRAY_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    if (ch==='t') return [...sbB, 255];
+    return [...sbL[+ch], 255];
+  });
+  writeTile(TILE.SB_LANTERN, (x, y) => {
+    // Upper half vibrant lilac-pink, lower half blazing sun-gold!
+    const col = y < 8 ? mixRgb(sbP, [255,220,238], (x%3===1?0.22:0)) : mixRgb(sbG, [255,248,190], (x%3===1?0.24:0));
+    return [...mulRgb(col, 0.90 + hash2(x,y,419)*0.18), 255];
+  });
+  writeTile(TILE.SB_POD, (x, y) => [...mulRgb(sbPod, 0.86 + (y%3===0?0.18:-0.08) + hash2(x,y,421)*0.14), 255]);
+
+  // TSAMMA MELON (marbled pale-jade desert melon — distinct from spiky orange Horned Melon!)
+  const tsV = P.tsVine.map(hexRgb), tsM = hexRgb(P.tsMelonBase), tsS = hexRgb(P.tsMelonStripe), tsBl = hexRgb(P.tsBloom);
+  writeTile(TILE.TS_VINE_LEAF, (x, y) => {
+    const ch = TS_VINE_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return [...tsV[+ch], 255];
+  });
+  writeTile(TILE.TS_MELON, (x, y) => {
+    // Organic jagged dark-emerald meridional marbling stripes on pale jade rind!
+    const wave = Math.sin(y * 0.9) * 1.15;
+    const stripe = ((x + wave + 16) % 5) < 1.65;
+    const n = hash2(x, y, 505);
+    let c = stripe ? mixRgb(tsS, tsM, n > 0.72 ? 0.45 : 0.08) : mixRgb(tsM, tsS, n > 0.85 ? 0.30 : 0.0);
+    if (y < 2 || y > 13) c = mulRgb(c, 0.86);
+    return [...mulRgb(c, 0.94 + n * 0.12), 255];
+  });
+  writeTile(TILE.TS_BLOOM, (x, y) => [...mulRgb(tsBl, 0.92 + hash2(x,y,515)*0.14), 255]);
+
+  // DEVIL'S CLAW (magenta trumpet w/ golden throat + woody hooked claw pod)
+  const dcL = P.dcLeaf.map(hexRgb), dcP = hexRgb(P.dcPetal), dcH = hexRgb(P.dcHi), dcT = hexRgb(P.dcThroat), dcPod = hexRgb(P.dcPod);
+  writeTile(TILE.DC_LEAF, (x, y) => {
+    const ch = DC_LEAF_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return [...dcL[+ch], 255];
+  });
+  writeTile(TILE.DC_PETAL, (x, y) => [...mixRgb(dcP, dcH, y < 7 ? 0.55 : 0.15), 255]);
+  writeTile(TILE.DC_THROAT, (x, y) => [...mixRgb(dcT, dcP, y > 10 ? 0.4 : 0.0), 255]);
+  writeTile(TILE.DC_POD, (x, y) => [...mulRgb(dcPod, 0.86 + hash2(x,y,611)*0.24), 255]);
+
+  // Simple Steve scale silhouette tiles
+  writeTile(TILE.STEVE_REF, (x, y) => [64, 118, 152, 255]);
+  writeTile(TILE.STEVE_HEAD, (x, y) => [212, 168, 134, 255]);
+}
+
+// =============================================================================
+// 3. WEBGL ENGINE & SPRAY-AND-STEM + 3D BLOOM/FRUIT BUILDERS
+// =============================================================================
+const canvas = document.getElementById('glCanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+
+const VS = `
+attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUv; attribute float aShade;
+uniform mat4 uMVP;
+varying vec2 vUv; varying vec3 vNorm; varying vec3 vWorldPos; varying float vShade;
+void main() { vUv=aUv; vNorm=aNorm; vWorldPos=aPos; vShade=aShade; gl_Position=uMVP*vec4(aPos,1.0); }`;
+const FS = `
+precision mediump float;
+uniform sampler2D uTex; uniform vec3 uSunDir; uniform vec3 uFogColor;
+uniform vec3 uCamPos; uniform float uFogStart; uniform float uFogEnd;
+varying vec2 vUv; varying vec3 vNorm; varying vec3 vWorldPos; varying float vShade;
+void main() {
+  vec4 tex = texture2D(uTex, vUv);
+  if (tex.a < 0.5) discard;
+  vec3 n = normalize(vNorm);
+  float light = 0.52 + max(dot(n, normalize(uSunDir)), 0.0)*0.42 + (0.5+0.5*n.y)*0.16;
+  if (vShade < 0.0) light = max(light, 0.86);
+  else light *= vShade;
+  float dist = distance(vWorldPos, uCamPos);
+  float fog = clamp((dist - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0);
+  gl_FragColor = vec4(mix(tex.rgb * light, uFogColor, fog * fog), 1.0);
+}`;
+
+function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = {
+  aPos: gl.getAttribLocation(prog,'aPos'), aNorm: gl.getAttribLocation(prog,'aNorm'),
+  aUv: gl.getAttribLocation(prog,'aUv'), aShade: gl.getAttribLocation(prog,'aShade'),
+  uMVP: gl.getUniformLocation(prog,'uMVP'), uSunDir: gl.getUniformLocation(prog,'uSunDir'),
+  uFogColor: gl.getUniformLocation(prog,'uFogColor'), uCamPos: gl.getUniformLocation(prog,'uCamPos'),
+  uFogStart: gl.getUniformLocation(prog,'uFogStart'), uFogEnd: gl.getUniformLocation(prog,'uFogEnd')
+};
+const atlasTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+function uploadAtlas() { gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, 64, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlasData); }
+
+class MeshBuilder {
+  constructor() { this.verts = []; this.tris = 0; }
+  tileUv(tileId, u0=0, v0=0, u1=1, v1=1) {
+    const col = tileId % ATLAS_COLS, row = Math.floor(tileId / ATLAS_COLS), du = 1/ATLAS_COLS, dv = 1/ATLAS_ROWS, e = 0.0005;
+    return [col*du+u0*du+e, row*dv+v0*dv+e, col*du+u1*du-e, row*dv+v1*dv-e];
+  }
+  quad(p0, p1, p2, p3, n, tileId, u0=0, v0=0, u1=1, v1=1, shade=1.0, rot=0) {
+    const [tu0,tv0,tu1,tv1] = this.tileUv(tileId, u0,v0,u1,v1);
+    let uvs = [[tu0,tv0],[tu1,tv0],[tu1,tv1],[tu0,tv1]];
+    if (rot) { const r=((rot%4)+4)%4; uvs = uvs.slice(r).concat(uvs.slice(0,r)); }
+    const pts = [p0,p1,p2,p3];
+    for (const i of [0,1,2,0,2,3]) { const p=pts[i], uv=uvs[i]; this.verts.push(p[0],p[1],p[2],n[0],n[1],n[2],uv[0],uv[1],shade); }
+    this.tris += 2;
+  }
+  box(x0,y0,z0,x1,y1,z1,tiles,shade=1.0,rotTop=0) {
+    const top = typeof tiles==='number'?tiles:tiles.top, side = typeof tiles==='number'?tiles:(tiles.side??top), bot = typeof tiles==='number'?tiles:(tiles.bot??side);
+    const dx=Math.min(1,Math.max(0.0625,x1-x0)), dy=Math.min(1,Math.max(0.0625,y1-y0)), dz=Math.min(1,Math.max(0.0625,z1-z0));
+    this.quad([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],[0,1,0],top,0,0,dx,dz,shade,rotTop);
+    this.quad([x0,y0,z1],[x1,y0,z1],[x1,y0,z0],[x0,y0,z0],[0,-1,0],bot,0,0,dx,dz,shade*0.74);
+    this.quad([x1,y1,z0],[x0,y1,z0],[x0,y0,z0],[x1,y0,z0],[0,0,-1],side,0,0,dx,dy,shade*0.90);
+    this.quad([x0,y1,z1],[x1,y1,z1],[x1,y0,z1],[x0,y0,z1],[0,0,1],side,0,0,dx,dy,shade*0.90);
+    this.quad([x1,y1,z1],[x1,y1,z0],[x1,y0,z0],[x1,y0,z1],[1,0,0],side,0,0,dz,dy,shade*0.84);
+    this.quad([x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[x0,y0,z0],[-1,0,0],side,0,0,dz,dy,shade*0.84);
+  }
+  // 3D oriented stem segment between p0 and p1 with thickness r (Raisin/Woodland Bush craft!)
+  stem(p0, p1, r, tileId, shade = 1.0) {
+    const dx=p1[0]-p0[0], dy=p1[1]-p0[1], dz=p1[2]-p0[2];
+    const len = Math.hypot(dx, dy, dz); if (len < 0.001) return;
+    const fx=dx/len, fy=dy/len, fz=dz/len;
+    let ux=0, uy=1, uz=0; if (Math.abs(fy) > 0.92) { ux=1; uy=0; uz=0; }
+    let rx = fy*uz - fz*uy, ry = fz*ux - fx*uz, rz = fx*uy - fy*ux;
+    const rl = Math.hypot(rx,ry,rz)||1; rx/=rl; ry/=rl; rz/=rl;
+    const bx = ry*fz - rz*fy, by = rz*fx - rx*fz, bz = rx*fy - ry*fx;
+    const ring = (p) => [
+      [p[0]+(rx+bx)*r, p[1]+(ry+by)*r, p[2]+(rz+bz)*r],
+      [p[0]+(-rx+bx)*r,p[1]+(-ry+by)*r,p[2]+(-rz+bz)*r],
+      [p[0]+(-rx-bx)*r,p[1]+(-ry-by)*r,p[2]+(-rz-bz)*r],
+      [p[0]+(rx-bx)*r, p[1]+(ry-by)*r, p[2]+(rz-bz)*r]
+    ];
+    const a = ring(p0), b = ring(p1);
+    const norms = [[bx,by,bz],[-rx,-ry,-rz],[-bx,-by,-bz],[rx,ry,rz]];
+    for (let i=0;i<4;i++) {
+      const ni=(i+1)%4;
+      this.quad(b[i], b[ni], a[ni], a[i], norms[i], tileId, 0,0, Math.min(1, r*4), Math.min(1, len), shade);
+    }
+    this.quad(b[0],b[1],b[2],b[3],[fx,fy,fz],tileId,0,0,0.25,0.25,shade);
+  }
+  // Angled double-sided spray card anchored at base point p!
+  sprayCard(p, yaw, tilt, w, h, tileId) {
+    const cy=Math.cos(yaw), sy=Math.sin(yaw), ct=Math.cos(tilt), st=Math.sin(tilt);
+    const local = (lx, ly) => {
+      const ty = ly * ct, tz = ly * st;
+      return [p[0] + lx*cy - tz*sy, p[1] + ty, p[2] + lx*sy + tz*cy];
+    };
+    const p0=local(-w/2, h), p1=local(w/2, h), p2=local(w/2, 0), p3=local(-w/2, 0);
+    const n = [-sy*ct, st, cy*ct];
+    this.quad(p0,p1,p2,p3,n,tileId,0,0,1,1,-1.0);
+    this.quad(p1,p0,p3,p2,[-n[0],-n[1],-n[2]],tileId,0,0,1,1,-1.0);
+  }
+  // Crossed 2-plane spray crown at a branch tip!
+  sprayCluster(p, yaw, tilt, w, h, tileId) {
+    this.sprayCard(p, yaw, tilt, w, h, tileId);
+    this.sprayCard(p, yaw + Math.PI/2, tilt * 0.7, w * 0.92, h * 0.95, tileId);
+  }
+  // =========================================================================
+  // 1. BLACK THORN (Senegalia mellifera) — 3 Outlines + Ivory Hooks + Blooms!
+  // =========================================================================
+  emitBlackThorn(cx, y, cz, form, stage, yawOff = 0) {
+    const sprayTile = stage === 'bloom' ? TILE.BT_SPRAY_BLOOM : TILE.BT_SPRAY_LEAF;
+    const isWeathered = form === 2;
+    const isTall = form === 1;
+    const base = [cx, y, cz];
+    // Gnarled root knuckle
+    this.stem(base, [cx, y + (isTall ? 0.35 : 0.22), cz], 0.09, TILE.BT_BARK);
+    const arms = isTall ? [
+      [0.0, 0.75, 1.85], [1.25, 0.85, 1.72], [2.45, 0.90, 1.62], [3.65, 0.80, 1.78], [4.95, 0.72, 1.55]
+    ] : [
+      [0.0, 1.12, 1.25], [1.1, 1.18, 1.32], [2.2, 1.05, 1.15], [3.4, 1.15, 1.28], [4.6, 1.08, 1.18], [5.5, 0.75, 1.42]
+    ];
+    arms.forEach(([ang, rad, h], idx) => {
+      const a = ang + yawOff;
+      const deadSide = isWeathered && idx >= 3;
+      const mid = [cx + Math.cos(a)*rad*0.52, y + h*0.52, cz + Math.sin(a)*rad*0.52];
+      // Zigzag crooked elbow!
+      const tip = [cx + Math.cos(a + 0.18)*rad, y + h, cz + Math.sin(a + 0.18)*rad];
+      const fork = [cx + Math.cos(a - 0.36)*rad*0.82, y + h*0.86, cz + Math.sin(a - 0.36)*rad*0.82];
+      this.stem([cx, y+0.2, cz], mid, 0.055, TILE.BT_BARK);
+      this.stem(mid, tip, 0.036, TILE.BT_BARK);
+      this.stem(mid, fork, 0.032, TILE.BT_BARK);
+      // 3D sculpted paired ivory hook-thorns at elbows!
+      const hx = mid[0], hy = mid[1], hz = mid[2];
+      this.stem([hx, hy, hz], [hx + Math.cos(a+1.2)*0.11, hy+0.06, hz + Math.sin(a+1.2)*0.11], 0.016, TILE.IVORY_THORN);
+      this.stem([hx, hy, hz], [hx + Math.cos(a-1.2)*0.10, hy+0.05, hz + Math.sin(a-1.2)*0.10], 0.016, TILE.IVORY_THORN);
+      // Airy spray canopies at branch tips (half-dead skeleton on Form 2!)
+      const cardTile = deadSide ? TILE.BT_DEAD_TWIG : ((stage === 'bloom' && idx % 2 === 0) ? TILE.BT_SPRAY_BLOOM : TILE.BT_SPRAY_LEAF);
+      this.sprayCluster([tip[0], tip[1]-0.28, tip[2]], a, 0.25, 0.85, 0.72, cardTile);
+      this.sprayCluster([fork[0], fork[1]-0.24, fork[2]], a+0.8, 0.30, 0.72, 0.62, deadSide ? TILE.BT_DEAD_TWIG : sprayTile);
+    });
+    // Crown center sprays
+    this.sprayCluster([cx, y + (isTall ? 1.25 : 0.85), cz], yawOff + 0.4, 0.12, 0.92, 0.78, sprayTile);
+  }
+
+  // =========================================================================
+  // 2. SICKLE BUSH (Dichrostachys cinerea) — 3D Hanging Pink-Gold Lanterns & Curly Pods!
+  // =========================================================================
+  emitSickleBush(cx, y, cz, stage, yawOff = 0) {
+    // Graceful airy vase of slender arched stems
+    this.stem([cx, y, cz], [cx, y+0.38, cz], 0.075, TILE.SB_BARK);
+    const branches = [
+      [0.2, 0.85, 1.95], [1.45, 0.92, 2.08], [2.65, 0.82, 1.82],
+      [3.90, 0.95, 2.15], [5.15, 0.88, 1.90]
+    ];
+    branches.forEach(([ang, rad, h], idx) => {
+      const a = ang + yawOff;
+      const mid = [cx + Math.cos(a)*rad*0.45, y + h*0.58, cz + Math.sin(a)*rad*0.45];
+      const tip = [cx + Math.cos(a)*rad, y + h, cz + Math.sin(a)*rad];
+      const sub = [cx + Math.cos(a+0.42)*rad*0.72, y + h*0.84, cz + Math.sin(a+0.42)*rad*0.72];
+      this.stem([cx, y+0.32, cz], mid, 0.045, TILE.SB_BARK);
+      this.stem(mid, tip, 0.028, TILE.SB_BARK);
+      this.stem(mid, sub, 0.024, TILE.SB_BARK);
+      // Light feathery spray foliage
+      this.sprayCluster([tip[0], tip[1]-0.32, tip[2]], a, 0.22, 0.86, 0.72, TILE.SB_SPRAY);
+      this.sprayCluster([sub[0], sub[1]-0.24, sub[2]], a+0.7, 0.26, 0.68, 0.58, TILE.SB_SPRAY);
+
+      // Iconic hanging TWO-TONE PINK-OVER-GOLD LANTERN BLOSSOMS!
+      if (stage === 'bloom') {
+        const drops = [tip, sub, [mid[0]+Math.cos(a)*0.22, mid[1]+0.25, mid[2]+Math.sin(a)*0.22]];
+        drops.forEach((dp, j) => {
+          const lx = dp[0], ly = dp[1] - 0.04, lz = dp[2];
+          // Fine hanging pedicel
+          this.stem([lx, ly+0.04, lz], [lx, ly-0.06, lz], 0.010, TILE.SB_BARK);
+          // True 3D hanging cylindrical lantern tassel (lilac-pink top, golden-yellow bottom!)
+          const r = 0.055, lh = 0.20;
+          this.box(lx-r, ly-0.06-lh, lz-r, lx+r, ly-0.06, lz+r, TILE.SB_LANTERN, -1.0);
+          // Delicate crossed flare fringe for feathery puff look
+          this.sprayCard([lx, ly-0.06-lh, lz], a + j, 0, r*2.8, lh, TILE.SB_LANTERN);
+        });
+      }
+      // Iconic TWISTED BROWN CURLY SICKLE POD CLUSTERS!
+      if (stage === 'dry') {
+        for (let k = 0; k < 2; k++) {
+          const px = tip[0] + (k ? -0.14 : 0.10), py = tip[1] - 0.10, pz = tip[2] + (k ? 0.12 : -0.08);
+          this.stem([px, py, pz], [px+0.12, py-0.14, pz+0.06], 0.024, TILE.SB_POD);
+          this.stem([px+0.12, py-0.14, pz+0.06], [px+0.02, py-0.24, pz+0.16], 0.022, TILE.SB_POD);
+          this.stem([px, py, pz], [px-0.11, py-0.16, pz-0.05], 0.022, TILE.SB_POD);
+        }
+      }
+    });
+  }
+
+  // =========================================================================
+  // 3. TSAMMA MELON (Citrullus amarus) — Sprawling Vine + Smooth Marbled Melons!
+  // =========================================================================
+  emitTsammaMelon(cx, y, cz, stage, yawOff = 0) {
+    // Trailing vine runners hugging red earth (3 radiating runners!)
+    const runners = [
+      [[0,0],[0.45,0.18],[0.95,0.08],[1.32,0.32]],
+      [[0,0],[-0.38,0.42],[-0.82,0.68],[-1.12,0.52]],
+      [[0,0],[0.12,-0.48],[-0.24,-0.92]]
+    ];
+    const c = Math.cos(yawOff), s = Math.sin(yawOff);
+    const wp = (lx, lz) => [cx + lx*c - lz*s, y + 0.025, cz + lx*s + lz*c];
+    runners.forEach((pts, rIdx) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = wp(pts[i][0], pts[i][1]), b = wp(pts[i+1][0], pts[i+1][1]);
+        this.stem(a, b, 0.026, TILE.TS_VINE_LEAF);
+        // Lobed vine leaf cards hugging the red earth!
+        const mx = (a[0]+b[0])/2, mz = (a[2]+b[2])/2;
+        const leafAlpha = (stage === 'dry' && i === pts.length - 2) ? 0.65 : 1.0;
+        if (leafAlpha > 0.7 || i < 2) {
+          this.sprayCard([mx, y+0.02, mz], yawOff + i*1.1 + rIdx, 1.15, 0.44, 0.44, TILE.TS_VINE_LEAF);
+          this.sprayCard([mx, y+0.02, mz], yawOff + i*1.1 + rIdx + 2.4, 1.22, 0.38, 0.38, TILE.TS_VINE_LEAF);
+        }
+        // Small pale butter-yellow blossoms in bloom stage
+        if (stage === 'bloom' && i === 1) {
+          this.box(b[0]-0.05, y+0.04, b[2]-0.05, b[0]+0.05, y+0.11, b[2]+0.05, TILE.TS_BLOOM, -1.0);
+        }
+      }
+    });
+    // Sculpted 3D SMOOTH MARBLED ROUND TSAMMA MELONS (never spiky!)
+    if (stage === 'dry' || stage === 'bloom') {
+      const melons = stage === 'dry'
+        ? [[0.62, 0.16, 0.23], [-0.52, 0.48, 0.19], [0.05, -0.58, 0.16]]
+        : [[0.55, 0.18, 0.14]];
+      for (const [lx, lz, rad] of melons) {
+        const p = wp(lx, lz);
+        // Chamfered 3-box rounded melon sphere (100% Minecraft legal axis-aligned!)
+        const rIn = rad * 0.78;
+        this.box(p[0]-rad, y+rad*0.16, p[2]-rIn, p[0]+rad, y+rad*1.78, p[2]+rIn, TILE.TS_MELON, 1.0);
+        this.box(p[0]-rIn, y+rad*0.16, p[2]-rad, p[0]+rIn, y+rad*1.78, p[2]+rad, TILE.TS_MELON, 1.0);
+        this.box(p[0]-rIn, y,          p[2]-rIn, p[0]+rIn, y+rad*1.94, p[2]+rIn, TILE.TS_MELON, 1.02);
+        // Tiny curly stem nub on top
+        this.stem([p[0], y+rad*1.92, p[2]], [p[0]+0.04, y+rad*2.12, p[2]+0.03], 0.018, TILE.TS_VINE_LEAF);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. DEVIL'S CLAW (Harpagophytum) — Low Mat + 3D Magenta Trumpet + Hooked Pod!
+  // =========================================================================
+  emitDevilsClaw(cx, y, cz, stage, yawOff = 0) {
+    // Low blue-green scalloped mat (< 0.32b tall)
+    for (let i = 0; i < 6; i++) {
+      const a = yawOff + i * (Math.PI / 3);
+      const px = cx + Math.cos(a)*0.16, pz = cz + Math.sin(a)*0.16;
+      this.sprayCard([px, y+0.02, pz], a + Math.PI/2, 1.24, 0.42, 0.46, TILE.DC_LEAF);
+    }
+    if (stage === 'bloom') {
+      // 2 vivid 3D sculpted magenta-violet trumpets w/ golden throats!
+      const blooms = [[cx+0.12, cz-0.08, 0.35], [cx-0.18, cz+0.14, 2.4]];
+      for (const [bx, bz, ba] of blooms) {
+        // Golden trumpet throat tube
+        this.stem([bx, y+0.03, bz], [bx + Math.cos(ba)*0.08, y+0.17, bz + Math.sin(ba)*0.08], 0.045, TILE.DC_THROAT, -1.0);
+        // 5 flaring 3D magenta petals around the mouth!
+        const mx = bx + Math.cos(ba)*0.08, my = y + 0.18, mz = bz + Math.sin(ba)*0.08;
+        for (let p = 0; p < 5; p++) {
+          const pa = ba + p * (Math.PI * 2 / 5);
+          this.stem([mx, my, mz], [mx + Math.cos(pa)*0.10, my + 0.05, mz + Math.sin(pa)*0.10], 0.034, TILE.DC_PETAL, -1.0);
+        }
+      }
+    }
+    if (stage === 'dry') {
+      // Unmistakable woody GRAPPLING-HOOK "CLAW" DRY POD resting beside the mat!
+      const px = cx + 0.24, pz = cz + 0.12;
+      this.box(px-0.08, y, pz-0.06, px+0.08, y+0.10, pz+0.06, TILE.DC_POD, 1.0);
+      // 4 curved grappling-hook arms radiating from the woody pod!
+      for (const [dx, dz] of [[0.14,0.08],[0.12,-0.10],[-0.14,0.09],[-0.12,-0.09]]) {
+        this.stem([px, y+0.06, pz], [px+dx, y+0.14, pz+dz], 0.018, TILE.DC_POD);
+        this.stem([px+dx, y+0.14, pz+dz], [px+dx*1.15, y+0.08, pz+dz*1.25], 0.014, TILE.DC_POD);
+      }
+    }
+  }
+
+  // EXACT Approved Pass 2 Mopane Trees (Form A Twin-Stem Vase & Form B Cathedral — 1:1 identical to mopane_tree_studio.html!)
+  addLimb6(voxMap, p0, p1, r0, r1, kind = 'bark') {
+    const q0 = p0.map(v => Math.round(v * 4)), q1 = p1.map(v => Math.round(v * 4));
+    let [x, y, z] = q0;
+    const dx = q1[0]-q0[0], dy = q1[1]-q0[1], dz = q1[2]-q0[2];
+    const steps = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz), 1);
+    const stamp = (cx, cy, cz, t) => {
+      const r = Math.round(r0 + (r1 - r0) * t);
+      for (let ox=0; ox<r; ox++) for (let oy=0; oy<r; oy++) for (let oz=0; oz<r; oz++) {
+        const key = `${cx+ox},${cy+oy},${cz+oz}`;
+        if (!voxMap.has(key) || voxMap.get(key) === 'twig') voxMap.set(key, kind);
+      }
+    };
+    stamp(x, y, z, 0);
+    for (let s=1; s<=steps; s++) {
+      const t = s / steps;
+      const tx = Math.round(q0[0]+dx*t), ty = Math.round(q0[1]+dy*t), tz = Math.round(q0[2]+dz*t);
+      while (x !== tx) { x += Math.sign(tx-x); stamp(x,y,z,t); }
+      while (y !== ty) { y += Math.sign(ty-y); stamp(x,y,z,t); }
+      while (z !== tz) { z += Math.sign(tz-z); stamp(x,y,z,t); }
+    }
+  }
+  emitFixedMopane(cx, y, cz, leafTile, shadeTile, form = 'form_a') {
+    const barkT = { top: TILE.MOPANE_BARK_TOP_FIXED, side: TILE.MOPANE_BARK };
+    const isCathedral = form === 'form_b';
+    const roots = isCathedral
+      ? [[0.6,0.0,0.75],[-0.6,0.1,0.65],[0.0,0.6,0.58],[0.1,-0.6,0.55]]
+      : [[0.55,0.15,0.65],[-0.55,-0.1,0.55],[0.1,0.55,0.45],[-0.15,-0.55,0.42]];
+    for (const [rx, rz, h] of roots) {
+      const w = h > 0.5 ? 0.38 : 0.30;
+      this.box(cx+rx-w, y, cz+rz-w, cx+rx+w, y+h, cz+rz+w, barkT, 0.96);
+    }
+    const vox = new Map();
+    const branches = isCathedral ? [
+      { r0:3, r1:3, pts:[[0,0,0],[0.1,1.5,-0.05],[0.15,3.0,0.05]] },
+      { r0:2, r1:1, pts:[[0.15,2.9,0.05],[-0.45,4.6,-0.45],[-1.05,6.4,-0.85],[-1.45,7.4,-1.05]] },
+      { r0:2, r1:1, pts:[[0.2,3.0,0.05],[1.05,4.6,0.35],[1.85,6.0,0.65],[2.35,6.9,0.85]] },
+      { r0:2, r1:1, pts:[[0.1,2.9,0.15],[-0.2,4.5,1.05],[-0.5,5.9,1.85],[-0.7,6.8,2.25]] },
+      { r0:2, r1:1, pts:[[0.15,3.1,-0.05],[0.65,4.8,-1.05],[1.05,6.2,-1.75]] },
+      { r0:1, r1:1, kind:'twig', pts:[[-0.65,5.2,-0.55],[-2.05,6.3,0.15]] },
+      { r0:1, r1:1, kind:'twig', pts:[[1.15,5.0,0.4],[0.85,6.8,0.15],[0.55,7.6,-0.15]] }
+    ] : [
+      { r0:3, r1:2, pts:[[0,0,0],[0.05,1.0,0]] },
+      { r0:2, r1:2, pts:[[0,0.9,0],[-0.45,2.4,-0.35],[-0.95,4.2,-0.65],[-1.4,5.8,-0.85]] },
+      { r0:1, r1:1, kind:'twig', pts:[[-0.85,3.8,-0.55],[-1.9,5.0,-0.1],[-2.35,5.7,0.2]] },
+      { r0:1, r1:1, kind:'twig', pts:[[-0.95,4.4,-0.65],[-0.55,5.6,-1.65],[-0.45,6.3,-2.0]] },
+      { r0:2, r1:1, pts:[[0.15,0.95,0.05],[0.75,2.5,0.25],[1.45,4.2,0.45],[2.05,5.4,0.65]] },
+      { r0:1, r1:1, kind:'twig', pts:[[1.25,3.7,0.35],[1.85,4.9,-0.65],[2.2,5.6,-1.05]] },
+      { r0:2, r1:1, pts:[[-0.05,1.0,0.2],[-0.25,2.6,0.95],[-0.45,4.2,1.6],[-0.65,5.3,2.05]] },
+      { r0:1, r1:1, kind:'twig', pts:[[-0.35,3.6,1.35],[0.45,4.8,1.85]] }
+    ];
+    for (const br of branches) {
+      for (let i=0; i<br.pts.length-1; i++) {
+        const t0=i/(br.pts.length-1), t1=(i+1)/(br.pts.length-1);
+        this.addLimb6(vox, br.pts[i], br.pts[i+1], br.r0+(br.r1-br.r0)*t0, br.r0+(br.r1-br.r0)*t1, br.kind||'bark');
+      }
+    }
+    for (const [k, kind] of vox.entries()) {
+      const [qx,qy,qz] = k.split(',').map(Number);
+      const x0=cx+qx*0.25, y0=y+qy*0.25, z0=cz+qz*0.25, x1=x0+0.25, y1=y0+0.25, z1=z0+0.25;
+      const side = kind === 'twig' ? TILE.MOPANE_TWIG_BARK : TILE.MOPANE_BARK;
+      if (!vox.has(`${qx},${qy+1},${qz}`)) this.quad([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],[0,1,0],TILE.MOPANE_BARK_TOP_FIXED,(qx&3)*0.25,(qz&3)*0.25,(qx&3)*0.25+0.25,(qz&3)*0.25+0.25,1.0);
+      if (!vox.has(`${qx},${qy-1},${qz}`)) this.quad([x0,y0,z1],[x1,y0,z1],[x1,y0,z0],[x0,y0,z0],[0,-1,0],TILE.MOPANE_BARK_TOP_FIXED,(qx&3)*0.25,(qz&3)*0.25,(qx&3)*0.25+0.25,(qz&3)*0.25+0.25,0.72);
+      if (!vox.has(`${qx},${qy},${qz-1}`)) this.quad([x1,y1,z0],[x0,y1,z0],[x0,y0,z0],[x1,y0,z0],[0,0,-1],side,(qx&3)*0.25,(qy&3)*0.25,(qx&3)*0.25+0.25,(qy&3)*0.25+0.25,0.90);
+      if (!vox.has(`${qx},${qy},${qz+1}`)) this.quad([x0,y1,z1],[x1,y1,z1],[x1,y0,z1],[x0,y0,z1],[0,0,1],side,(qx&3)*0.25,(qy&3)*0.25,(qx&3)*0.25+0.25,(qy&3)*0.25+0.25,0.90);
+      if (!vox.has(`${qx+1},${qy},${qz}`)) this.quad([x1,y1,z1],[x1,y1,z0],[x1,y0,z0],[x1,y0,z1],[1,0,0],side,(qz&3)*0.25,(qy&3)*0.25,(qz&3)*0.25+0.25,(qy&3)*0.25+0.25,0.84);
+      if (!vox.has(`${qx-1},${qy},${qz}`)) this.quad([x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[x0,y0,z0],[-1,0,0],side,(qz&3)*0.25,(qy&3)*0.25,(qz&3)*0.25+0.25,(qy&3)*0.25+0.25,0.84);
+    }
+    const crowns = isCathedral ? [
+      [-1.4,7.6,-1.0,1.75,1.15,1.65,41],[0.5,7.8,-0.1,1.65,1.10,1.55,42],[2.3,7.0,0.8,1.55,1.05,1.45,43],
+      [-0.7,6.9,2.2,1.50,1.00,1.45,44],[1.0,6.4,-1.8,1.45,0.95,1.40,45],[-2.1,6.4,0.2,1.35,0.90,1.30,46]
+    ] : [
+      [-1.4,6.2,-0.8,1.65,1.15,1.55,31],[-2.3,5.7,0.2,1.30,0.90,1.25,32],[-0.4,6.4,-1.9,1.35,0.95,1.30,33],
+      [2.0,5.6,0.6,1.55,1.05,1.45,34],[2.1,5.7,-1.0,1.30,0.90,1.25,35],[-0.6,5.5,2.0,1.45,1.00,1.35,36]
+    ];
+    const leafCells = new Map();
+    for (const [ox,oy,oz,rx,ry,rz,sd] of crowns) {
+      for (let lx=Math.floor(ox-rx);lx<=Math.ceil(ox+rx);lx++)
+        for (let ly=Math.floor(oy-ry);ly<=Math.ceil(oy+ry);ly++)
+          for (let lz=Math.floor(oz-rz);lz<=Math.ceil(oz+rz);lz++) {
+            const d=((lx-ox)/rx)**2+((ly-oy)/ry)**2+((lz-oz)/rz)**2;
+            if (d<0.72 || (d<1.08 && hash2(lx*7+ly*13,lz*11,sd)>0.36)) {
+              leafCells.set(`${lx},${ly},${lz}`, ly < oy - 0.1 ? shadeTile : leafTile);
+            }
+          }
+    }
+    for (const [k, lt] of leafCells.entries()) {
+      const [lx,ly,lz] = k.split(',').map(Number);
+      this.box(cx+lx-0.5, y+ly, cz+lz-0.5, cx+lx+0.5, y+ly+1, cz+lz+0.5, { top: lt, side: lt, bot: shadeTile }, -1.0, Math.floor(hash2(lx,lz,ly+41)*4));
+    }
+  }
+
+  // Steve 1.8b scale figure
+  emitSteve(cx, y, cz) {
+    this.box(cx-0.25, y, cz-0.14, cx+0.25, y+0.72, cz+0.14, TILE.STEVE_REF, 0.85);
+    this.box(cx-0.28, y+0.72, cz-0.16, cx+0.28, y+1.36, cz+0.16, TILE.STEVE_REF, 1.0);
+    this.box(cx-0.22, y+1.36, cz-0.22, cx+0.22, y+1.80, cz+0.22, TILE.STEVE_HEAD, 1.0);
+  }
+}
+
+// =============================================================================
+// 4. SCENE GENERATOR
+// =============================================================================
+const state = {
+  tab: 'scene', pal: 'A', stage: 'bloom',
+  cam: { yaw: 0.72, pitch: 0.25, dist: 16, tx: 0, ty: 1.5, tz: 0 }
+};
+let vbo = gl.createBuffer(), vertCount = 0, triCount = 0;
+
+function buildScene() {
+  const m = new MeshBuilder();
+  const S = state;
+
+  if (S.tab === 'scene') {
+    // Full Red-Earth Thornveld Bushveld Showcase: Mopane Grove + Winding Lane + All 4 New Plants!
+    const R = 14;
+    for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) {
+      const n = hash2(x, z, 77);
+      const top = (Math.hypot(x, z) > 12.2 && n > 0.55) ? TILE.OCHRE : TILE.RED_EARTH;
+      m.box(x, -1, z, x+1, 0, z+1, top, 1.0, (x+z)&3);
+      if (Math.hypot(x - 6, z + 6) < 5.2 && top === TILE.RED_EARTH && n > 0.35) {
+        m.quad([x,0.018,z],[x+1,0.018,z],[x+1,0.018,z+1],[x,0.018,z+1],[0,1,0], TILE.LITTER, 0,0,1,1, 1.0, (x+z)&3);
+      }
+    }
+    // Exact approved Pass 2 Mopane pair (Form B Cathedral Copper + Form A Multi-Stem Olive!)
+    m.emitFixedMopane(6.2, 0, -6.5, TILE.MOPANE_LEAF_COPPER, TILE.MOPANE_LEAF_COPPER_SHADE, 'form_b');
+    m.emitFixedMopane(0.8, 0, -8.8, TILE.MOPANE_LEAF_OLIVE, TILE.MOPANE_LEAF_OLIVE_SHADE, 'form_a');
+
+    // Offset Black Thorn thicket clumps flanking a 5-block walkable red-earth lane!
+    m.emitBlackThorn(-5.2, 0, -2.5, 1, S.stage, 0.3);
+    m.emitBlackThorn(-7.5, 0, -0.5, 0, 'leafy', 1.4);
+    m.emitBlackThorn(-5.8, 0,  2.2, 2, S.stage, 2.5);
+    m.emitBlackThorn( 5.4, 0,  2.8, 0, S.stage, 0.9);
+    m.emitBlackThorn( 7.6, 0,  4.8, 1, 'leafy', 2.1);
+
+    // Sunny-edge Sickle Bush accents (1-2 on thicket fringes!)
+    m.emitSickleBush(-2.8, 0, -4.4, S.stage, 0.5);
+    m.emitSickleBush( 3.2, 0,  4.2, S.stage === 'leafy' ? 'leafy' : (S.stage === 'bloom' ? 'bloom' : 'dry'), 2.2);
+
+    // Floor discoveries on sunny open red earth beside the trail!
+    m.emitTsammaMelon( 0.8, 0,  2.0, S.stage === 'leafy' ? 'leafy' : 'dry', 0.4);
+    m.emitTsammaMelon(-2.5, 0,  5.5, S.stage, 2.0);
+    m.emitDevilsClaw( -0.6, 0, -1.2, S.stage, 0.8);
+    m.emitDevilsClaw(  2.2, 0, -0.4, S.stage === 'bloom' ? 'dry' : S.stage, 2.6);
+
+  } else if (S.tab === 'blackthorn') {
+    for (let x=-7; x<=7; x++) for (let z=-4; z<=4; z++) m.box(x,-1,z,x+1,0,z+1, Math.abs(z)>3?TILE.OCHRE:TILE.RED_EARTH, 1.0, (x+z)&3);
+    // 3 Distinct Outlines + Steve scale check!
+    m.emitBlackThorn(-4.0, 0, 0, 0, S.stage, 0.2); // Low Sprawling Fan
+    m.emitBlackThorn( 0.0, 0, 0, 1, S.stage, 0.8); // Upright Crooked Fork
+    m.emitBlackThorn( 4.0, 0, 0, 2, S.stage, 1.4); // Weathered Half-Dead Open-Sided
+    m.emitSteve(-1.9, 0, 2.0);
+
+  } else if (S.tab === 'sickle') {
+    for (let x=-5; x<=5; x++) for (let z=-4; z<=4; z++) m.box(x,-1,z,x+1,0,z+1, TILE.RED_EARTH, 1.0, (x+z)&3);
+    // Side-by-side: Flowering Pink-Gold Lanterns (left) & Curly Sickle Pods (right) + Steve!
+    m.emitSickleBush(-1.9, 0, 0, 'bloom', 0.3);
+    m.emitSickleBush( 2.0, 0, 0, 'dry',   1.6);
+    m.emitSteve(0.0, 0, 2.0);
+
+  } else {
+    // Ground-level macro bench: Tsamma Melon (bloom + ripe marbled) & Devil's Claw (trumpet + grappling hook pod)!
+    for (let x=-5; x<=5; x++) for (let z=-3; z<=3; z++) m.box(x,-1,z,x+1,0,z+1, TILE.RED_EARTH, 1.0, (x+z)&3);
+    m.emitTsammaMelon(-2.4, 0, 0.2, 'dry', 0.3);
+    m.emitTsammaMelon( 0.2, 0, -1.2, 'bloom', 1.8);
+    m.emitDevilsClaw(  2.0, 0,  0.5, 'bloom', 0.4);
+    m.emitDevilsClaw(  3.3, 0,  0.5, 'dry',   1.5);
+  }
+
+  const data = new Float32Array(m.verts);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  vertCount = data.length / 9; triCount = m.tris;
+  document.getElementById('statBadge').textContent = `${triCount.toLocaleString()} tris · 16px spray-and-stem`;
+}
+
+// =============================================================================
+// 5. CAMERA, RENDER LOOP & SWATCHES
+// =============================================================================
+function mat4Persp(f,a,n,far){const k=1/Math.tan(f/2),nf=1/(n-far);return new Float32Array([k/a,0,0,0,0,k,0,0,0,0,(far+n)*nf,-1,0,0,2*far*n*nf,0]);}
+function mat4LookAt(e,t,u){
+  let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],zl=Math.hypot(zx,zy,zz)||1;zx/=zl;zy/=zl;zz/=zl;
+  let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx,xl=Math.hypot(xx,xy,xz)||1;xx/=xl;xy/=xl;xz/=xl;
+  let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1]);
+}
+function mat4Mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];return o;}
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}}
+
+function render() {
+  resize();
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(0.424,0.663,0.925,1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  const c = state.cam;
+  const eye = [c.tx+Math.cos(c.pitch)*Math.sin(c.yaw)*c.dist, c.ty+Math.sin(c.pitch)*c.dist, c.tz+Math.cos(c.pitch)*Math.cos(c.yaw)*c.dist];
+  const mvp = mat4Mul(mat4Persp(48*Math.PI/180, canvas.width/canvas.height, 0.08, 160), mat4LookAt(eye,[c.tx,c.ty,c.tz],[0,1,0]));
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+  gl.uniform3fv(loc.uSunDir, [0.58,0.74,0.36]);
+  gl.uniform3fv(loc.uFogColor, [0.933,0.859,0.761]);
+  gl.uniform3fv(loc.uCamPos, eye);
+  gl.uniform1f(loc.uFogStart, state.tab==='scene' ? 24.0 : 18.0);
+  gl.uniform1f(loc.uFogEnd, state.tab==='scene' ? 68.0 : 48.0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  const st = 9*4;
+  gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos,3,gl.FLOAT,false,st,0);
+  gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm,3,gl.FLOAT,false,st,12);
+  gl.enableVertexAttribArray(loc.aUv); gl.vertexAttribPointer(loc.aUv,2,gl.FLOAT,false,st,24);
+  gl.enableVertexAttribArray(loc.aShade); gl.vertexAttribPointer(loc.aShade,1,gl.FLOAT,false,st,32);
+  gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+}
+
+const SWATCHES = [
+  { id: TILE.MOPANE_BARK_TOP_FIXED, label: 'Fixed Bark Top' },
+  { id: TILE.BT_SPRAY_LEAF, label: 'Black Thorn' },
+  { id: TILE.BT_SPRAY_BLOOM, label: 'Thorn Bloom' },
+  { id: TILE.SB_SPRAY, label: 'Sickle Foliage' },
+  { id: TILE.SB_LANTERN, label: 'Pink-Gold Lantern' },
+  { id: TILE.TS_MELON, label: 'Tsamma Rind' },
+  { id: TILE.DC_PETAL, label: 'Devil’s Claw' },
+  { id: TILE.DC_POD, label: 'Hooked Pod' }
+];
+function refreshSwatches() {
+  const grid = document.getElementById('swatchGrid'); grid.innerHTML = '';
+  const P = PALETTES[state.pal];
+  document.getElementById('hexSummary').textContent = `Sickle ${P.sbPink}/${P.sbGold} · Tsamma ${P.tsMelonBase} · Devil’s Claw ${P.dcPetal}`;
+  const bg = [160, 78, 49];
+  for (const sw of SWATCHES) {
+    const w = document.createElement('div');
+    w.className = 'flex flex-col items-center gap-1 p-1.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]';
+    const cv = document.createElement('canvas'); cv.width=16; cv.height=16;
+    cv.className = 'swatch-tile border border-[var(--border)]';
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(16,16), src = tileCanvases[sw.id];
+    for (let i=0;i<16*16*4;i+=4) { const a=src[i+3]/255; img.data[i]=src[i]*a+bg[0]*(1-a); img.data[i+1]=src[i+1]*a+bg[1]*(1-a); img.data[i+2]=src[i+2]*a+bg[2]*(1-a); img.data[i+3]=255; }
+    ctx.putImageData(img,0,0);
+    const lbl = document.createElement('span'); lbl.className='text-xs text-[var(--muted-foreground)] text-center leading-tight'; lbl.textContent=sw.label;
+    w.appendChild(cv); w.appendChild(lbl); grid.appendChild(w);
+  }
+}
+
+function setCamPreset(preset) {
+  if (state.tab === 'blackthorn') {
+    if (preset === 'macro') state.cam = { yaw: 0.45, pitch: 0.20, dist: 4.5, tx: 0.0, ty: 1.0, tz: 0 };
+    else if (preset === 'aerial') state.cam = { yaw: 0.25, pitch: 0.72, dist: 14.0, tx: 0, ty: 0.6, tz: 0 };
+    else state.cam = { yaw: 0.22, pitch: 0.22, dist: 11.2, tx: 0, ty: 1.0, tz: 0.2 };
+  } else if (state.tab === 'sickle') {
+    if (preset === 'macro') state.cam = { yaw: 0.50, pitch: 0.16, dist: 3.6, tx: -1.8, ty: 1.55, tz: 0.0 };
+    else state.cam = { yaw: 0.24, pitch: 0.20, dist: 7.4, tx: 0.0, ty: 1.15, tz: 0.2 };
+  } else if (state.tab === 'floor') {
+    if (preset === 'macro') state.cam = { yaw: 0.45, pitch: 0.42, dist: 2.2, tx: 2.5, ty: 0.18, tz: 0.5 };
+    else if (preset === 'gap') state.cam = { yaw: -0.45, pitch: 0.42, dist: 3.0, tx: -2.2, ty: 0.22, tz: 0.2 };
+    else state.cam = { yaw: 0.20, pitch: 0.52, dist: 6.8, tx: 0.4, ty: 0.20, tz: 0.1 };
+  } else {
+    if (preset === 'macro') state.cam = { yaw: 0.55, pitch: 0.34, dist: 5.5, tx: 0.6, ty: 0.5, tz: 1.6 };
+    else if (preset === 'gap') state.cam = { yaw: 0.10, pitch: 0.14, dist: 11.5, tx: 0.0, ty: 1.4, tz: 1.5 };
+    else if (preset === 'aerial') state.cam = { yaw: 0.55, pitch: 0.72, dist: 24.0, tx: 0, ty: 0.8, tz: 0 };
+    else state.cam = { yaw: 0.64, pitch: 0.22, dist: 15.0, tx: 0.0, ty: 1.5, tz: 0.0 };
+  }
+  render();
+}
+
+function updateUI() {
+  const P = PALETTES[state.pal];
+  const titles = { scene: 'Full Red-Earth Thornveld Bushveld Scene', blackthorn: 'Black Thorn (Low Fan · Crooked Fork · Weathered Half-Dead)', sickle: 'Sickle Bush (Pink-Gold Lanterns vs. Curly Pods)', floor: 'Tsamma Melon Vine & Devil’s Claw Bench' };
+  document.getElementById('hudTitle').textContent = `${titles[state.tab]} · ${P.name}`;
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    const a = b.dataset.tab === state.tab;
+    b.className = 'tab-btn px-3 py-1.5 rounded-lg font-medium border transition ' + (a ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85');
+  });
+  document.querySelectorAll('.pal-btn').forEach(b => {
+    const a = b.dataset.pal === state.pal;
+    b.className = 'pal-btn w-full text-left p-2.5 rounded-lg border transition ' + (a ? 'bg-[var(--accent)] border-[var(--primary)] ring-1 ring-[var(--primary)]' : 'bg-[var(--content)] border-[var(--border)] hover:opacity-90');
+  });
+  document.querySelectorAll('.stage-btn').forEach(b => {
+    const a = b.dataset.stage === state.stage;
+    b.className = 'stage-btn px-2 py-2 rounded-lg font-semibold border transition ' + (a ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85');
+  });
+}
+
+function rebuildAll(resetCam = false) {
+  buildAtlas(state.pal); uploadAtlas();
+  buildScene(); refreshSwatches(); updateUI();
+  if (resetCam) setCamPreset('eye'); else render();
+}
+
+let dragMode=null, lx=0, ly=0;
+canvas.addEventListener('contextmenu', e=>e.preventDefault());
+canvas.addEventListener('pointerdown', e=>{ canvas.setPointerCapture(e.pointerId); dragMode=(e.button===2||e.shiftKey)?'pan':'orbit'; lx=e.clientX; ly=e.clientY; });
+canvas.addEventListener('pointermove', e=>{
+  if(!dragMode) return; const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY; const c=state.cam;
+  if(dragMode==='orbit'){ c.yaw-=dx*0.008; c.pitch=Math.max(0.04,Math.min(1.42,c.pitch+dy*0.008)); }
+  else { const p=c.dist*0.0018; c.tx-=dx*Math.cos(c.yaw)*p; c.tz+=dx*Math.sin(c.yaw)*p; c.ty+=dy*p; }
+  render();
+});
+canvas.addEventListener('pointerup', ()=>dragMode=null);
+canvas.addEventListener('wheel', e=>{ e.preventDefault(); state.cam.dist=Math.max(1.2,Math.min(54,state.cam.dist*(1+Math.sign(e.deltaY)*0.10))); render(); }, {passive:false});
+
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', ()=>{ state.tab=b.dataset.tab; rebuildAll(true); }));
+document.querySelectorAll('.pal-btn').forEach(b => b.addEventListener('click', ()=>{ state.pal=b.dataset.pal; rebuildAll(false); }));
+document.querySelectorAll('.stage-btn').forEach(b => b.addEventListener('click', ()=>{ state.stage=b.dataset.stage; rebuildAll(false); }));
+document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', ()=>setCamPreset(b.dataset.cam)));
+window.addEventListener('resize', render);
+window.addEventListener('themechange', render);
+rebuildAll(true);
+</script>
+</body>
+</html>
