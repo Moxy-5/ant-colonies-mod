@@ -1,0 +1,113 @@
+{
+  "biome": "antcolonies:red_thornveld",
+  "preset": "Option A · Cozy Bushveld Drift (Approved 2026-12-14)",
+  "zero_server_cost": true,
+  "shared_renderer_note": "Render in one sorted client batch inside DustClouds (reusing DrylandsWind.gust); zero entity ticks, fades cleanly past 28 blocks, respects Minecraft Particles setting (Decreased = 0.5x, Minimal = off).",
+  "layers": {
+    "mopane_leaf_fall": {
+      "particle": "antcolonies:mopane_falling_leaf",
+      "source_blocks": [
+        "antcolonies:mopane_leaves"
+      ],
+      "coat_weights": {
+        "copper": 0.55,
+        "ochre": 0.35,
+        "olive": 0.1
+      },
+      "active_cap_near_player": 48,
+      "calm_target": 18,
+      "gust_target": 42,
+      "fall_speed_bps": [
+        0.42,
+        0.76
+      ],
+      "pendulum_freq_hz": [
+        2.2,
+        3.6
+      ],
+      "pendulum_amp_b": [
+        0.35,
+        0.7
+      ],
+      "wind_drift_bps": {
+        "calm": 0.22,
+        "full_gust": 1.67
+      },
+      "ground_settle_fade_s": 2.2,
+      "pause_in_rain": true
+    },
+    "canopy_sun_motes": {
+      "particle": "antcolonies:mopane_sun_mote",
+      "active_cap_near_player": 46,
+      "active_under_canopy_shade": true,
+      "daytime_window": [
+        0,
+        12500
+      ],
+      "golden_hour_boost_window": [
+        9500,
+        12500
+      ],
+      "pause_in_rain": true
+    },
+    "post_rain_red_clay_steam": {
+      "particle": "antcolonies:red_earth_steam",
+      "source_blocks": [
+        "antcolonies:red_earth",
+        "antcolonies:red_earth_pebble",
+        "antcolonies:red_dust_earth"
+      ],
+      "open_to_sky_only": true,
+      "trigger": "Clear sun immediately after rain ends",
+      "duration_seconds": 120,
+      "active_cap_near_player": 26,
+      "rise_speed_bps": [
+        0.32,
+        0.58
+      ],
+      "life_seconds": [
+        2.8,
+        4.6
+      ]
+    },
+    "lane_terracotta_dust": {
+      "reuses_particles": [
+        "antcolonies:drylands_dust_drift",
+        "antcolonies:drylands_dust_puff"
+      ],
+      "tint_rgb": [
+        0.74,
+        0.39,
+        0.24
+      ],
+      "haze_rgb": [
+        0.88,
+        0.59,
+        0.42
+      ],
+      "source_blocks": [
+        "antcolonies:red_dust_earth",
+        "antcolonies:red_dust_tracks",
+        "antcolonies:red_dust_drift",
+        "antcolonies:red_earth_pebble"
+      ],
+      "snagged_tumbleweed_texture": "antcolonies:textures/entity/tumbleweed_copper.png",
+      "tumbleweed_snag_hosts": [
+        "antcolonies:black_thorn",
+        "antcolonies:sickle_bush"
+      ]
+    }
+  },
+  "soundscape": {
+    "footsteps": {
+      "mopane_leaf_litter_and_twigs": "crisp papery dry-leaf crunch",
+      "red_dust_earth_and_drift": "soft muffled powdery thud + tiny terracotta hoof/foot puff",
+      "red_earth_pebble": "gritty dry gravel crunch"
+    },
+    "ambient_loops": {
+      "midday_cicadas": "rhythmic warm pulsing bushveld cicada chorus in clear sun near Mopane/Black Thorn (stops in rain & dusk)",
+      "dusk_handover": "dry bushveld crickets + occasional distant Fiery-Necked Nightjar call at twilight",
+      "canopy_gust_rustle": "soft papery Mopane butterfly-leaf rustle scaling smoothly with DrylandsWind.gust"
+    }
+  }
+}

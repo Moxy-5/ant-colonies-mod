@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Red-Earth Thornveld Extras — Pass 2: Living Ambience &amp; Mopane Leaf Fall Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .swatch-tile { image-rendering: pixelated; width: 46px; height: 46px; border-radius: 6px; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-4 space-y-3">
+
+    <!-- Header -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">Thornveld Extras · Pass 2 of 2</span>
+          <span class="text-xs text-[var(--muted-foreground)] font-mono">100% Client-Side Ambience · Synced to DrylandsWind · Zero Server Tick Cost</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold mt-1 leading-tight">Red Thornveld Living Ambience — Copper Mopane Leaf Fall, Canopy Motes &amp; Post-Rain Steam</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Live 3D preview inside your Pass 1 Red Thornveld grove: pendulum-spiraling Mopane butterfly leaves, golden-hour sunlit canopy motes, post-rain red-clay steam wisps, lane dust + snagged copper tumbleweed, and interactive audio previews.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button data-mood="golden" class="mood-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition cursor-pointer">Golden Hour</button>
+        <button data-mood="midday" class="mood-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition cursor-pointer">Hot Midday</button>
+        <button data-mood="postrain" class="mood-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition cursor-pointer">Post-Rain Sunburst</button>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- 3D Viewport Column -->
+      <div class="lg:col-span-8 space-y-3 min-w-0">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="relative w-full" style="height: 530px;">
+            <canvas id="glCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- Top-Left Live HUD -->
+            <div class="absolute top-2.5 left-2.5 pointer-events-none flex flex-col gap-1.5 max-w-[82%]">
+              <div id="hudTitle" class="px-2.5 py-1 rounded-lg text-xs font-semibold backdrop-blur-md bg-black/65 text-white border border-white/15"></div>
+              <div class="px-2.5 py-1 rounded-lg text-xs backdrop-blur-md bg-black/45 text-white/90 border border-white/10">
+                Orbit: Drag · Pan: Right-Drag / Shift · Zoom: Scroll · Watch leaves detach, rock like real butterfly wings &amp; surge in gusts!
+              </div>
+            </div>
+
+            <!-- Wind Gust Meter Badge (Top-Right) -->
+            <div class="absolute top-2.5 right-2.5 pointer-events-none px-2.5 py-1.5 rounded-lg text-xs backdrop-blur-md bg-black/65 text-white border border-white/15 min-w-[138px]">
+              <div class="flex items-center justify-between gap-2 font-mono">
+                <span class="text-white/75">WIND GUST</span>
+                <span id="gustVal">42%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/15 mt-1 overflow-hidden">
+                <div id="gustBar" class="h-full rounded-full bg-amber-400 transition-none" style="width: 42%;"></div>
+              </div>
+            </div>
+
+            <!-- Bottom Camera Bar -->
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex flex-wrap gap-1">
+                <button data-cam="grove" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">Under Mopane Shade</button>
+                <button data-cam="trail" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">Red Trail Eye</button>
+                <button data-cam="lookup" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">Look Up (Leaf Fall)</button>
+                <button data-cam="tumble" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">Snagged Tumbleweed</button>
+                <button data-cam="aerial" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">Overview</button>
+              </div>
+              <div id="statBadge" class="px-2 py-1 rounded-md text-xs font-mono backdrop-blur-md bg-black/65 text-white/90 border border-white/15"></div>
+            </div>
+          </div>
+
+          <div class="px-3 py-2 border-t border-[var(--border)] bg-[var(--content)] text-xs flex flex-wrap items-center justify-between gap-2">
+            <span><b>Zero-Lag Budget:</b> Particles render in 1 sorted batch inside `DustClouds` (caps at ~160 active grove bits, fades cleanly at 28b).</span>
+            <button id="gustBtn" class="px-2.5 py-1 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">Trigger Wind Gust Surge</button>
+          </div>
+        </div>
+
+        <!-- Crisp 16x16 Particle Texture Swatches -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">New Pass 2 Crisp 16×16 Particle Sprites (Export-Ready)</h2>
+            <span class="text-xs font-mono text-[var(--muted-foreground)]">Butterfly Mopane Leaves · Canopy Motes · Red-Clay Steam · Terracotta Streamers</span>
+          </div>
+          <div id="swatchGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Controls Column -->
+      <div class="lg:col-span-4 space-y-3 min-w-0">
+
+        <!-- Leaf Fall Density Preset -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">1. Mopane Leaf Fall Density</h2>
+          <div class="space-y-1.5">
+            <button data-dens="A" class="dens-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Option A · Cozy Bushveld Drift</span>
+                <span class="px-1.5 py-0.5 text-xs rounded bg-[var(--primary)] text-[var(--primary-foreground)]">Recommended</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Meditative single-leaf spiral fall under Copper &amp; Ochre Mopane crowns (~18 leaves calm → ~42 in gusts), settling softly onto the leaf litter below.
+              </p>
+            </button>
+            <button data-dens="B" class="dens-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Option B · Lush Golden Cascade</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Richer autumn curtain (~1.6× leaf count) with bigger gust flurries sweeping across the red-earth trails.
+              </p>
+            </button>
+            <button data-dens="C" class="dens-btn w-full text-left p-2.5 rounded-lg border border-[var(--border)] transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">Option C · Subtle Sparse Whisper</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">
+                Light occasional leaves (~0.55×) for players who want ultra-quiet air with bursts only on strong gusts.
+              </p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ambience Layer Toggles -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Ambience Layers (Toggle Individually)</h2>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer select-none">
+              <input id="chkLeaves" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Mopane Leaf Fall</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer select-none">
+              <input id="chkMotes" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Canopy Sun Motes</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer select-none">
+              <input id="chkSteam" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Post-Rain Steam</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer select-none">
+              <input id="chkDust" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Lane Red Dust</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer select-none">
+              <input id="chkTumble" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Copper Tumbleweed</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer select-none">
+              <input id="chkWindAuto" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Auto Gust Waves</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Soundscape Preview (Web Audio Synth Demo) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">3. Soundscape &amp; Tactile Footstep Spec</h2>
+            <span class="text-xs text-[var(--muted-foreground)] font-mono">Click to audition</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button id="sfxLeafStep" class="px-2.5 py-2 rounded-lg font-medium bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer text-left">
+              <div class="font-semibold">Dry Leaf Crunch</div>
+              <div class="text-[var(--muted-foreground)]">mopane_leaf_litter</div>
+            </button>
+            <button id="sfxDustStep" class="px-2.5 py-2 rounded-lg font-medium bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer text-left">
+              <div class="font-semibold">Powdery Red Dust</div>
+              <div class="text-[var(--muted-foreground)]">red_dust_earth</div>
+            </button>
+            <button id="sfxCicada" class="px-2.5 py-2 rounded-lg font-medium bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer text-left">
+              <div class="font-semibold">Midday Cicadas</div>
+              <div class="text-[var(--muted-foreground)]">Toggle heat chorus</div>
+            </button>
+            <button id="sfxGust" class="px-2.5 py-2 rounded-lg font-medium bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer text-left">
+              <div class="font-semibold">Mopane Leaf Rustle</div>
+              <div class="text-[var(--muted-foreground)]">Canopy wind swell</div>
+            </button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            <b>Game Audio Design:</b> Crisp dry-leaf crunch on litter/twigs, muffled dusty thud on dust hollows, midday cicadas under clear sun (quiet in rain/dusk → crickets &amp; distant nightjar), and papery canopy rustle synced to <code class="font-mono">DrylandsWind.gust</code>.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+// =============================================================================
+// 1. ATLAS (32x32 slots, 8x5 = 40 tiles: Grove Context + Crisp Pass 2 Particles!)
+// =============================================================================
+const TILE = {
+  // Grove Context
+  RED_EARTH: 0, RED_EARTH_WET: 1, OCHRE: 2, RED_PEBBLE: 3, RED_DUST: 4, LITTER: 5,
+  MOPANE_BARK: 6, MOPANE_RUB_BOT: 7, MOPANE_RUB_TOP: 8,
+  MOPANE_COPPER: 9, MOPANE_OCHRE: 10, MOPANE_OLIVE: 11,
+  BT_BARK: 12, BT_SPRAY: 13, FL_PETAL: 14, RP_GRASS: 15, MS_TUBE: 16, MS_LEAF: 17,
+  TUMBLE_COPPER: 18, STEVE_BODY: 19, STEVE_HEAD: 20,
+  // NEW PASS 2 PARTICLE SPRITES (16x16 Crisp Pixel Art!)
+  P_LEAF_COPPER: 24, P_LEAF_RUSSET: 25, P_LEAF_OCHRE: 26, P_LEAF_OLIVE: 27,
+  P_SUN_MOTE_0: 28, P_SUN_MOTE_1: 29, P_STEAM_0: 30, P_STEAM_1: 31,
+  P_STREAMER: 32, P_DUST_PUFF: 33
+};
+
+const LUM_SOIL = [
+  0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+  0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+  1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+  0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+  0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+  1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+  0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+  1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+  0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+  0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+  0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+  0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+  1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+  1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+  0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+  1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900
+];
+
+function hash2(x, z, seed = 1337) {
+  let h = Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^Math.imul(seed|0,1442695041);
+  h = Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295;
+}
+function hexRgb(h) { const v=parseInt(h.slice(1),16); return [(v>>16)&255,(v>>8)&255,v&255]; }
+function clamp255(n) { return n<0?0:(n>255?255:n|0); }
+function mixRgb(a,b,t) { const k=Math.max(0,Math.min(1,t)); return [clamp255(a[0]+(b[0]-a[0])*k),clamp255(a[1]+(b[1]-a[1])*k),clamp255(a[2]+(b[2]-a[2])*k)]; }
+function mulRgb(c,m) { return [clamp255(c[0]*m),clamp255(c[1]*m),clamp255(c[2]*m)]; }
+
+const COLS = 8, ROWS = 5, SLOT = 16;
+const ATLAS_W = COLS * SLOT, ATLAS_H = ROWS * SLOT;
+let atlasData = new Uint8Array(ATLAS_W * ATLAS_H * 4);
+let tileCanvases = {};
+
+function writeTile(id, fn) {
+  const tx = (id % COLS) * SLOT, ty = Math.floor(id / COLS) * SLOT;
+  const buf = new Uint8Array(SLOT * SLOT * 4);
+  for (let y=0; y<16; y++) for (let x=0; x<16; x++) {
+    const c = fn(x, y), o = (y*16+x)*4;
+    buf[o]=clamp255(c[0]); buf[o+1]=clamp255(c[1]); buf[o+2]=clamp255(c[2]); buf[o+3]=clamp255(c[3]??255);
+  }
+  for (let y=0; y<16; y++) for (let x=0; x<16; x++) {
+    const so=(y*16+x)*4, ao=((ty+y)*ATLAS_W+(tx+x))*4;
+    atlasData[ao]=buf[so]; atlasData[ao+1]=buf[so+1]; atlasData[ao+2]=buf[so+2]; atlasData[ao+3]=buf[so+3];
+  }
+  tileCanvases[id] = buf;
+}
+
+// Hand-crafted 16x16 Butterfly-Shaped Mopane Falling Leaf Sprites! (Paired twin lobes!)
+const BUTTERFLY_PARTICLE_A = [
+  '................','................','....23....32....','...1232..2321...',
+  '..12321..12321..','..12210..01221..','..01210tt01210..','...0110tt0110...',
+  '....010tt010....','.....00tt00.....','.......tt.......','.......t........',
+  '................','................','................','................'
+];
+const BUTTERFLY_PARTICLE_B = [
+  '................','.....23.........','....1232....23..','...12321...1232.',
+  '...12210..12321.','....0110.12210..','.....010t0110...','......0tt010....',
+  '.......tt00.....','......t.t.......','.....t..........','................',
+  '................','................','................','................'
+];
+const VANILLA_MOPANE_LEAF = [
+  '12321.1232121.12','2332012332101232','1221012210122321','.01012321012101.',
+  '1212332101232121','2321221012332132','121010.122101221','.01232123210101.',
+  '1223321221012321','2321010101223320','1210123212321012','01.1233212210123',
+  '12122101010.1221','2321012321212320','122101221232121.','.01.121012210101'
+];
+const BT_SPRAY_ART = [
+  '.....12..t..21..','....121.i1t.122.','..t..01..t12.10.','.21t.t..21t.t...',
+  '1221t12.121t.12.','.10.t21.t0..121.','....t.0.ti..01..','..12t..t.t..t...',
+  '.121.t21.t12.t..','..0.t122t121t...','....t.10t.0.t...','.....t..t..t....',
+  '......t.t.t.....','.......ttt......','.......tt.......','.......tt.......'
+];
+const RP_SHORT_ART = [
+  '....2..12...2...','...212.121.212..','...101.010.101..','..210...0...01..',
+  '..101..b.21..b..','...0..b.121.b...','...b..b..0..b...','....b.b..b.b....',
+  '....b.b.bb.b..2.','..b..bb.b.b..12.','...b.b0bbb0.b0..','....b0bb0bb0b...',
+  '....0b0b0b0b....','.....00b0b0.....','.....000b0......','......000.......'
+];
+const TUMBLE_ART = [
+  '....t..g..t.....','..t.gt.t.tg.t...','.t.g.t.g.t.g.t..','t.t..gtgt..t.gt.',
+  '.gt.t.g..t.t.g..','t..gt..t.gt..t.t','.t.t.gt.t.g.t.g.','g.t.g..t..gt.t..',
+  '.t.gt.t.gt..t.g.','t.g..t.g..t.gt..','.t.t.g..gt.t..t.','..g.t.gt..g.t...',
+  '...t..g.t..t....','.....t..t.......','................','................'
+];
+
+function buildAtlas() {
+  const redRgb = hexRgb('#A04E31'), ochreRgb = hexRgb('#A5713B'), dustRgb = hexRgb('#B8613E');
+  const mBark = hexRgb('#60544B'), mHi = hexRgb('#75675C'), mLow = hexRgb('#493F37');
+
+  // Context ground & trees
+  writeTile(TILE.RED_EARTH, (x,y) => [...mulRgb(redRgb, 0.91 + (LUM_SOIL[y*16+x]-1)*0.50), 255]);
+  writeTile(TILE.RED_EARTH_WET, (x,y) => [...mulRgb([124, 52, 30], 0.92 + (LUM_SOIL[y*16+x]-1)*0.42), 255]);
+  writeTile(TILE.OCHRE, (x,y) => [...mulRgb(ochreRgb, 0.92 + (LUM_SOIL[y*16+x]-1)*0.46), 255]);
+  writeTile(TILE.RED_PEBBLE, (x,y) => {
+    let c = mulRgb(redRgb, 0.94 + (LUM_SOIL[y*16+x]-1)*0.45);
+    if (hash2(x,y,303)>0.90) c = mixRgb(c, [202,178,146], 0.56);
+    return [...c, 255];
+  });
+  writeTile(TILE.RED_DUST, (x,y) => [...mulRgb(dustRgb, 0.96 + (LUM_SOIL[y*16+x]-1)*0.24), 255]);
+  const litCols = [[190,92,48],[154,68,33],[202,154,61],[109,136,56]];
+  const lg = Array.from({length:16}, ()=>Array(16).fill(null));
+  for (let i=0; i<22; i++) {
+    const cx=1+Math.floor(hash2(i,1,577)*14), cy=1+Math.floor(hash2(i,2,577)*14), col=litCols[i%4];
+    for (const [dx,dy] of [[0,0],[1,0],[0,1],[-1,0]]) lg[(cy+dy+16)%16][(cx+dx+16)%16]=[...col,255];
+  }
+  writeTile(TILE.LITTER, (x,y) => lg[y][x] || [0,0,0,0]);
+  const paintBark = (x,y) => { const gr=(x+Math.round(Math.sin(y*0.4)*0.6)+16)%4; return mulRgb(gr===0?mLow:(gr===1?mHi:mBark), 0.94+hash2(x,y,215)*0.12); };
+  writeTile(TILE.MOPANE_BARK, (x,y) => [...paintBark(x,y), 255]);
+  writeTile(TILE.MOPANE_RUB_BOT, (x,y) => {
+    const bark=paintBark(x,y), gr=(x+Math.round(Math.sin(y*0.4)*0.6)+16)%4, clay=gr===0?[128,52,30]:[182,86,52];
+    return [...mixRgb(bark, clay, 0.72+(y/15)*0.22), 255];
+  });
+  writeTile(TILE.MOPANE_RUB_TOP, (x,y) => {
+    const bark=paintBark(x,y), gr=(x+Math.round(Math.sin(y*0.4)*0.6)+16)%4, clay=gr===0?[128,52,30]:[182,86,52];
+    const w=5.0+Math.sin(x*0.75)*2.2, t=Math.max(0,Math.min(1,(y-w)/(15.5-w)));
+    return [...mixRgb(bark, clay, Math.pow(t,0.85)*0.76), 255];
+  });
+  const cop = ['#7A3318','#A34922','#C46233','#DE7E4B'].map(hexRgb);
+  const och = ['#865C1E','#AD7C2B','#CE9C3E','#E6BA58'].map(hexRgb);
+  const oli = ['#425722','#58722E','#718D3C','#8BA84F'].map(hexRgb);
+  const rus = ['#692613','#8F381B','#B34B26','#CE6539'].map(hexRgb);
+  const pLeaf = (id, pal) => writeTile(id, (x,y) => { const ch=VANILLA_MOPANE_LEAF[y][x]; return ch==='.'?[0,0,0,0]:[...pal[+ch],255]; });
+  pLeaf(TILE.MOPANE_COPPER, cop); pLeaf(TILE.MOPANE_OCHRE, och); pLeaf(TILE.MOPANE_OLIVE, oli);
+
+  const btB=hexRgb('#3C3029'), btL=['#4C5936','#647349','#7E8D5E'].map(hexRgb);
+  writeTile(TILE.BT_BARK, (x,y) => [...mulRgb(btB, 0.9+hash2(x,y,301)*0.2), 255]);
+  writeTile(TILE.BT_SPRAY, (x,y) => { const ch=BT_SPRAY_ART[y][x]; if(ch==='.')return[0,0,0,0]; if(ch==='t')return[...btB,255]; if(ch==='i')return[228,218,196,255]; return[...btL[+ch],255]; });
+  writeTile(TILE.FL_PETAL, (x,y) => { const t=1-y/15; return [...mixRgb([252,224,68],[201,20,38],Math.pow(t,0.9)), 255]; });
+  writeTile(TILE.RP_GRASS, (x,y) => {
+    const ch=RP_SHORT_ART[y][x]; if(ch==='.')return[0,0,0,0];
+    if(ch==='b')return[122,140,90,255]; if(ch==='0'&&y>=10)return[95,112,71,255];
+    return [...[[168,68,97],[209,110,138],[240,182,198]][Math.min(2,+ch)], 255];
+  });
+  writeTile(TILE.MS_TUBE, (x,y) => [...(y<3?[105,20,18]:(y<6?[255,212,59]:[238,77,30])), 255]);
+  writeTile(TILE.MS_LEAF, (x,y) => { const d=Math.hypot((x-7.5)/5.5,(y-7.5)/7); return d<1?[45,103,52,255]:[0,0,0,0]; });
+  writeTile(TILE.TUMBLE_COPPER, (x,y) => {
+    const ch=TUMBLE_ART[y][x]; if(ch==='.')return[0,0,0,0];
+    return ch==='t'?[122,68,42,255]:[196,124,68,255];
+  });
+  writeTile(TILE.STEVE_BODY, (x,y) => [...mulRgb([58,120,165], 0.92+hash2(x,y,901)*0.15), 255]);
+  writeTile(TILE.STEVE_HEAD, (x,y) => y<4?[72,48,32,255]:(y===8&&(x===4||x===5||x===10||x===11)?[60,70,135,255]:[198,150,118,255]));
+
+  // --- NEW PASS 2 CRISP 16x16 PARTICLE SPRITES! ---
+  const paintButterfly = (id, art, pal) => writeTile(id, (x,y) => {
+    const ch = art[y][x]; if (ch==='.') return [0,0,0,0];
+    if (ch==='t') return [92, 68, 48, 255];
+    return [...pal[+ch], 255];
+  });
+  paintButterfly(TILE.P_LEAF_COPPER, BUTTERFLY_PARTICLE_A, cop);
+  paintButterfly(TILE.P_LEAF_RUSSET, BUTTERFLY_PARTICLE_B, rus);
+  paintButterfly(TILE.P_LEAF_OCHRE,  BUTTERFLY_PARTICLE_A, och);
+  paintButterfly(TILE.P_LEAF_OLIVE,  BUTTERFLY_PARTICLE_B, oli);
+
+  // Backlit Golden-Hour Canopy Dust Motes (soft glowing pixel orbs)
+  writeTile(TILE.P_SUN_MOTE_0, (x,y) => {
+    const d = Math.hypot(x-7.5, y-7.5);
+    if (d > 5.2) return [0,0,0,0];
+    const a = Math.max(0, 1.0 - d/5.2);
+    return [255, 232, 168, Math.round(a * a * 235)];
+  });
+  writeTile(TILE.P_SUN_MOTE_1, (x,y) => {
+    const d = Math.hypot(x-7.5, y-7.5);
+    if (d > 4.2) return [0,0,0,0];
+    const a = Math.max(0, 1.0 - d/4.2);
+    return [242, 186, 134, Math.round(a * a * 220)];
+  });
+  // Post-Rain Warm Red-Clay Steam Wisps (soft pixel-stepped vapor curl!)
+  const paintSteam = (id, seed) => writeTile(id, (x,y) => {
+    const cx = 7.5 + Math.sin(y * 0.45 + seed) * 2.2;
+    const d = Math.hypot((x - cx) / 5.2, (y - 7.5) / 6.8);
+    if (d > 1.0) return [0,0,0,0];
+    const n = 0.72 + hash2(x>>1, y>>1, seed) * 0.35;
+    const a = Math.pow(1.0 - d, 1.45) * 145 * n;
+    return [246, 232, 214, Math.round(a)];
+  });
+  paintSteam(TILE.P_STEAM_0, 811);
+  paintSteam(TILE.P_STEAM_1, 823);
+
+  // Lane-Hugging Terracotta Dust Streamer Ribbon & Ground Puff
+  writeTile(TILE.P_STREAMER, (x,y) => {
+    const wy = 7.5 + Math.sin(x * 0.55) * 1.8;
+    const dy = Math.abs(y - wy) / 3.8;
+    const dx = Math.abs(x - 7.5) / 7.8;
+    if (dy > 1.0 || dx > 1.0) return [0,0,0,0];
+    const a = (1.0 - dy) * (1.0 - dx*dx) * 168;
+    return [206, 118, 82, Math.round(a)];
+  });
+  writeTile(TILE.P_DUST_PUFF, (x,y) => {
+    const d = Math.hypot(x-7.5, y-7.5) / 6.6;
+    if (d > 1.0) return [0,0,0,0];
+    const a = Math.pow(1.0 - d, 1.2) * 175;
+    return [196, 108, 72, Math.round(a)];
+  });
+}
+
+// =============================================================================
+// 2. STATIC GROVE SCENE BUILDER (Exact Approved Pass 1 Red Thornveld Grove!)
+// =============================================================================
+let staticVerts = [];
+let canopySources = []; // [x, y, z, coatTile] for realistic leaf detachment!
+let shadeZones = [];    // [x, y, z] under Mopane canopies for sunlit motes!
+let openTrailPts = [];  // [x, z] for post-rain steam & lane dust!
+
+function tileUV(id) { const tx=(id%COLS)/COLS, ty=Math.floor(id/COLS)/ROWS, e=0.001; return [tx+e/COLS, ty+e/ROWS, tx+(1-e)/COLS, ty+(1-e)/ROWS]; }
+function pushQuad(arr, p0,p1,p2,p3, n, uvs, rgba=[1,1,1,1]) {
+  const [u0,v0,u1,v1]=uvs, [r,g,b,a]=rgba;
+  for (const [p,u,v] of [[p0,u0,v1],[p1,u1,v1],[p2,u1,v0],[p0,u0,v1],[p2,u1,v0],[p3,u0,v0]]) {
+    arr.push(p[0],p[1],p[2], n[0],n[1],n[2], u,v, r,g,b,a);
+  }
+}
+function addBox(arr, bx,by,bz, sx,sy,sz, tiles, tint=[1,1,1,1]) {
+  const x0=bx,x1=bx+sx,y0=by,y1=by+sy,z0=bz,z1=bz+sz;
+  const gt = f => typeof tiles==='number' ? tiles : (tiles[f] ?? tiles.side ?? tiles.all);
+  const faces = [
+    ['up',    [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]], [0,1,0]],
+    ['down',  [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], [0,-1,0]],
+    ['north', [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]], [0,0,-1]],
+    ['south', [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], [0,0,1]],
+    ['west',  [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], [-1,0,0]],
+    ['east',  [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]], [1,0,0]]
+  ];
+  for (const [k, pts, n] of faces) { const t=gt(k); if(t==null)continue; pushQuad(arr,pts[0],pts[1],pts[2],pts[3],n,tileUV(t),tint); }
+}
+function addCard(arr, cx,by,cz, w,h, id, yawDeg=0, flat=false) {
+  const hw=w*0.5, rad=yawDeg*Math.PI/180, c=Math.cos(rad), s=Math.sin(rad);
+  const rot = p => [cx+(p[0]-cx)*c+(p[2]-cz)*s, p[1], cz-(p[0]-cx)*s+(p[2]-cz)*c];
+  const pts = flat
+    ? [[cx-hw,by,cz+h*0.5],[cx+hw,by,cz+h*0.5],[cx+hw,by,cz-h*0.5],[cx-hw,by,cz-h*0.5]]
+    : [[cx-hw,by,cz],[cx+hw,by,cz],[cx+hw,by+h,cz],[cx-hw,by+h,cz]].map(rot);
+  const uv = tileUV(id);
+  pushQuad(arr,pts[0],pts[1],pts[2],pts[3],flat?[0,1,0]:[0,0.4,0.9],uv);
+  if (!flat) pushQuad(arr,pts[1],pts[0],pts[3],pts[2],[0,0.4,-0.9],uv);
+}
+
+function buildGrove(postRain) {
+  staticVerts = []; canopySources = []; shadeZones = []; openTrailPts = [];
+
+  for (let x=-8; x<=7; x++) for (let z=-8; z<=7; z++) {
+    const inDust = Math.hypot(x+3.5, z-2.5) < 2.4;
+    const onTrail = Math.abs(x - Math.sin(z*0.32)*1.5) < 1.9;
+    let t = postRain ? TILE.RED_EARTH_WET : TILE.RED_EARTH;
+    if (inDust) t = TILE.RED_DUST;
+    else if (onTrail) t = postRain ? TILE.RED_EARTH_WET : (hash2(x,z,11)>0.45 ? TILE.RED_PEBBLE : TILE.RED_EARTH);
+    else if (hash2(x,z,13)>0.74) t = TILE.OCHRE;
+    addBox(staticVerts, x, -1, z, 1, 1, 1, t);
+
+    const underGrove = Math.hypot(x+4,z+2)<3.0 || Math.hypot(x-3,z-2)<2.9 || Math.hypot(x-3,z+4)<2.8 || Math.hypot(x+3,z-4)<2.6;
+    if (underGrove && !inDust && hash2(x,z,19)>0.22) {
+      addCard(staticVerts, x+0.5, 0.015, z+0.5, 1, 1, TILE.LITTER, 0, true);
+    }
+    if (onTrail && !underGrove) openTrailPts.push([x+0.5, z+0.5]);
+  }
+
+  // 4 Cozy Draped Mopane Trees (2 Copper, 1 Ochre, 1 Olive — authentic mixed grove!)
+  const trees = [
+    [-4, -2, TILE.MOPANE_COPPER, 'copper', true],
+    [ 3, -4, TILE.MOPANE_OCHRE,  'ochre',  false],
+    [ 3,  2, TILE.MOPANE_COPPER, 'copper', false],
+    [-4,  4, TILE.MOPANE_OLIVE,  'olive',  false]
+  ];
+  const crownOffsets = [
+    [-1,4,-1],[0,4,-1],[1,4,-1],[2,4,-1],[-1,4,0],[0,4,0],[1,4,0],[2,4,0],[2,4,1],[-1,4,1],[0,4,1],[1,4,1],
+    [0,5,-1],[1,5,-1],[0,5,0],[1,5,0],[2,5,0],[0,5,1],[1,5,1],
+    [-1,3,-1],[2,3,-1],[-1,3,1],[2,3,1],[2,2,1]
+  ];
+  for (const [tx, tz, leafT, coat, rubbed] of trees) {
+    for (let y=0; y<4; y++) {
+      const side = (rubbed && y===0) ? TILE.MOPANE_RUB_BOT : ((rubbed && y===1) ? TILE.MOPANE_RUB_TOP : TILE.MOPANE_BARK);
+      addBox(staticVerts, tx, y, tz, 1, 1, 1, { up:TILE.MOPANE_BARK, down:TILE.MOPANE_BARK, side });
+    }
+    addBox(staticVerts, tx+1, 3, tz, 1, 1, 1, TILE.MOPANE_BARK);
+    for (const [dx,dy,dz] of crownOffsets) {
+      addBox(staticVerts, tx+dx, dy, tz+dz, 1, 1, 1, leafT, dy<=3?[0.86,0.85,0.85,1]:[1,1,1,1]);
+      if (dy <= 4) canopySources.push([tx+dx+0.5, dy - 0.05, tz+dz+0.5, coat]);
+    }
+    shadeZones.push([tx+0.6, 2.2, tz+0.4]);
+  }
+
+  // Black Thorn Thicket (where the Copper Tumbleweed snags!) + Flame Lily accents + Rose-Plume Grass
+  for (const [bx, bz] of [[-2.4, 2.6], [-3.4, 3.2], [2.4, -0.8]]) {
+    addBox(staticVerts, bx-0.08, 0, bz-0.08, 0.16, 1.0, 0.16, TILE.BT_BARK);
+    addCard(staticVerts, bx, 0.35, bz, 1.4, 1.2, TILE.BT_SPRAY, 45);
+    addCard(staticVerts, bx, 0.35, bz, 1.4, 1.2, TILE.BT_SPRAY, -45);
+  }
+  // Rose-Plume Grass along red trail rims
+  for (const [gx, gz] of [[1.8,-2.0],[2.3,-1.2],[-1.7,-0.2],[-1.5,0.9],[2.0,3.8]]) {
+    for (const a of [45,-45,22.5,-22.5]) addCard(staticVerts, gx, 0, gz, 0.9, 0.9, TILE.RP_GRASS, a);
+  }
+  // Flame Lily bright accent on Black Thorn corner
+  addBox(staticVerts, -1.75, 0, 2.4, 0.05, 1.2, 0.05, TILE.MS_LEAF);
+  for (let k=0; k<6; k++) addCard(staticVerts, -1.72, 1.15, 2.42, 0.20, 0.32, TILE.FL_PETAL, k*60);
+
+  // Matchstick Mistletoe hanging from Copper Mopane elbow
+  addBox(staticVerts, -2.55, 2.85, -1.55, 0.2, 0.15, 0.2, TILE.BT_BARK);
+  for (let k=0; k<4; k++) addCard(staticVerts, -2.45, 2.35, -1.45, 0.55, 0.50, TILE.MS_LEAF, k*45);
+  for (let k=0; k<4; k++) addBox(staticVerts, -2.52 + Math.cos(k*1.57)*0.16, 2.22, -1.52 + Math.sin(k*1.57)*0.16, 0.06, 0.24, 0.06, TILE.MS_TUBE);
+
+  // Steve scale reference on the red trail
+  addBox(staticVerts, 0.2-0.24,0,1.2-0.12,0.22,0.72,0.24,TILE.STEVE_BODY,[0.62,0.68,0.88,1]);
+  addBox(staticVerts, 0.2+0.02,0,1.2-0.12,0.22,0.72,0.24,TILE.STEVE_BODY,[0.62,0.68,0.88,1]);
+  addBox(staticVerts, 0.2-0.25,0.72,1.2-0.13,0.50,0.66,0.26,TILE.STEVE_BODY);
+  addBox(staticVerts, 0.2-0.22,1.38,1.2-0.22,0.44,0.44,0.44,TILE.STEVE_HEAD);
+}
+
+// =============================================================================
+// 3. LIVE AMBIENCE SIMULATION (Leaves, Motes, Post-Rain Steam, Dust, Tumbleweed)
+// =============================================================================
+let leaves = [];
+let motes = [];
+let steams = [];
+let dustStreamers = [];
+let manualGustBoost = 0;
+let windGust = 0.35;
+
+// Snagged Copper Tumbleweed state (rolls down trail -> snags & trembles on Black Thorn -> gust lifts it!)
+let tumble = { x: 5.5, y: 0.48, z: 2.3, rot: 0, snagged: 0, state: 'roll' };
+
+function spawnLeaf(fromGust=false) {
+  if (!canopySources.length) return;
+  // Bias heavily toward copper & ochre coats (real autumn dry-season leaf drop!)
+  let src = canopySources[Math.floor(Math.random() * canopySources.length)];
+  if (src[3] === 'olive' && Math.random() < 0.72) {
+    src = canopySources[Math.floor(Math.random() * canopySources.length)];
+  }
+  const tileMap = {
+    copper: Math.random() < 0.62 ? TILE.P_LEAF_COPPER : TILE.P_LEAF_RUSSET,
+    ochre:  Math.random() < 0.72 ? TILE.P_LEAF_OCHRE  : TILE.P_LEAF_COPPER,
+    olive:  TILE.P_LEAF_OLIVE
+  };
+  leaves.push({
+    x: src[0] + (Math.random()-0.5)*0.7,
+    y: src[1],
+    z: src[2] + (Math.random()-0.5)*0.7,
+    vx: -(0.35 + windGust * (fromGust ? 1.85 : 0.95)),
+    vy: -(0.42 + Math.random() * 0.34),
+    vz: (Math.random()-0.5) * 0.28,
+    phase: Math.random() * Math.PI * 2,
+    freq: 2.2 + Math.random() * 1.4,
+    amp: 0.35 + Math.random() * 0.35,
+    yaw: Math.random() * Math.PI * 2,
+    spin: (Math.random()-0.5) * 2.4,
+    size: 0.24 + Math.random() * 0.11,
+    tile: tileMap[src[3]],
+    grounded: false,
+    groundAge: 0,
+    age: 0
+  });
+}
+
+function initMotes() {
+  motes = [];
+  for (let i = 0; i < 46; i++) {
+    const zc = shadeZones[i % shadeZones.length];
+    motes.push({
+      x: zc[0] + (Math.random()-0.5)*5.6,
+      y: 0.55 + Math.random()*3.3,
+      z: zc[2] + (Math.random()-0.5)*5.6,
+      ph: Math.random()*Math.PI*2,
+      spd: 0.4 + Math.random()*0.6,
+      size: 0.08 + Math.random()*0.07,
+      tile: i % 3 === 0 ? TILE.P_SUN_MOTE_1 : TILE.P_SUN_MOTE_0
+    });
+  }
+}
+
+function spawnSteam() {
+  if (!openTrailPts.length) return;
+  const pt = openTrailPts[Math.floor(Math.random() * openTrailPts.length)];
+  steams.push({
+    x: pt[0] + (Math.random()-0.5)*0.8,
+    y: 0.12,
+    z: pt[1] + (Math.random()-0.5)*0.8,
+    vy: 0.32 + Math.random()*0.26,
+    ph: Math.random()*Math.PI*2,
+    size: 0.48 + Math.random()*0.38,
+    age: 0,
+    life: 2.8 + Math.random()*1.8,
+    tile: Math.random()<0.5 ? TILE.P_STEAM_0 : TILE.P_STEAM_1
+  });
+}
+
+function spawnStreamer() {
+  dustStreamers.push({
+    x: 6.5 + Math.random()*1.2,
+    y: 0.14 + Math.random()*0.20,
+    z: -4.5 + Math.random()*9.0,
+    spd: 1.6 + windGust * 2.8,
+    len: 0.85 + Math.random()*0.75,
+    age: 0,
+    life: 2.8 + Math.random()*1.4,
+    ph: Math.random()*Math.PI*2
+  });
+}
+
+function stepAmbience(dt, time) {
+  // Deterministic DrylandsWind-style rolling gust wave (14s cycle) + manual gust button
+  manualGustBoost = Math.max(0, manualGustBoost - dt * 0.42);
+  const autoWave = state.windAuto ? (0.18 + 0.82 * Math.pow(0.5 + 0.5 * Math.sin(time * 0.45), 2.2)) : 0.25;
+  windGust = Math.min(1.0, Math.max(autoWave, manualGustBoost));
+
+  document.getElementById('gustVal').textContent = Math.round(windGust * 100) + '%';
+  document.getElementById('gustBar').style.width = Math.round(windGust * 100) + '%';
+
+  // 1. Copper Mopane Leaf Fall
+  const densMult = state.dens === 'B' ? 1.65 : (state.dens === 'C' ? 0.52 : 1.0);
+  const targetLeaves = state.leaves ? Math.round((18 + windGust * 28) * densMult) : 0;
+  if (state.leaves && leaves.length < targetLeaves && Math.random() < dt * (7 + windGust * 18) * densMult) {
+    spawnLeaf(windGust > 0.65);
+  }
+  for (let i = leaves.length - 1; i >= 0; i--) {
+    const l = leaves[i];
+    l.age += dt;
+    if (!l.grounded) {
+      // Pendulum-spiral aerodynamic leaf glide!
+      const swayX = Math.cos(l.age * l.freq + l.phase) * l.amp;
+      const swayZ = Math.sin(l.age * l.freq * 0.85 + l.phase) * l.amp;
+      const gustPush = -(0.22 + windGust * 1.45);
+      l.x += (gustPush + swayX) * dt;
+      l.z += (l.vz + swayZ) * dt;
+      // Gentle flutter lift slows descent on each pendulum swing apex
+      const flutterLift = Math.abs(Math.sin(l.age * l.freq + l.phase)) * 0.22;
+      l.y += (l.vy + flutterLift) * dt;
+      l.yaw += l.spin * dt;
+      if (l.y <= 0.03) { l.y = 0.03; l.grounded = true; }
+      if (l.x < -8.5 || l.age > 12) leaves.splice(i, 1);
+    } else {
+      l.groundAge += dt;
+      if (l.groundAge > 2.2) leaves.splice(i, 1);
+    }
+  }
+
+  // 2. Canopy Sun Motes
+  if (state.motes) {
+    for (const m of motes) {
+      m.x += (-0.12 - windGust * 0.28 + Math.sin(time * m.spd + m.ph) * 0.10) * dt;
+      m.y += Math.cos(time * m.spd * 0.7 + m.ph) * 0.08 * dt;
+      m.z += Math.sin(time * m.spd * 0.6 + m.ph) * 0.09 * dt;
+      if (m.x < -7.0) m.x += 13.5;
+      if (m.y < 0.4) m.y = 3.4; if (m.y > 3.9) m.y = 0.6;
+    }
+  }
+
+  // 3. Post-Rain Red-Clay Steam Wisps
+  const steamActive = state.steam && (state.mood === 'postrain');
+  if (steamActive && steams.length < 26 && Math.random() < dt * 7.5) spawnSteam();
+  for (let i = steams.length - 1; i >= 0; i--) {
+    const s = steams[i];
+    s.age += dt;
+    s.y += s.vy * dt;
+    s.x += (-0.18 - windGust * 0.55 + Math.sin(s.age * 1.8 + s.ph) * 0.14) * dt;
+    if (s.age >= s.life) steams.splice(i, 1);
+  }
+
+  // 4. Lane-Hugging Terracotta Dust Streamers
+  const dustActive = state.dust && state.mood !== 'postrain';
+  if (dustActive && dustStreamers.length < (6 + windGust * 14) && Math.random() < dt * (2.5 + windGust * 9)) spawnStreamer();
+  for (let i = dustStreamers.length - 1; i >= 0; i--) {
+    const d = dustStreamers[i];
+    d.age += dt;
+    d.x -= (1.4 + windGust * 2.8) * dt;
+    d.z += Math.sin(d.age * 2.5 + d.ph) * 0.22 * dt;
+    if (d.age >= d.life || d.x < -7.8) dustStreamers.splice(i, 1);
+  }
+
+  // 5. Snagged Copper Tumbleweed along the Red Trail -> catches on Black Thorn at x=-1.7!
+  if (state.tumble) {
+    if (tumble.state === 'roll') {
+      const spd = 0.55 + windGust * 2.4;
+      tumble.x -= spd * dt;
+      tumble.rot += (spd / 0.46) * dt;
+      tumble.y = 0.46 + Math.abs(Math.sin(tumble.rot * 1.5)) * (0.06 + windGust * 0.12);
+      if (tumble.x <= -1.45 && tumble.x >= -2.1 && Math.abs(tumble.z - 2.3) < 0.8) {
+        tumble.state = 'snagged'; tumble.snagged = 0; tumble.x = -1.48;
+      }
+      if (tumble.x < -7.5) { tumble.x = 6.8; tumble.z = 2.25; }
+    } else {
+      tumble.snagged += dt;
+      // Trembles against Black Thorn until a strong gust lifts it past!
+      if (tumble.snagged > 4.2 && windGust > 0.62) {
+        tumble.state = 'roll'; tumble.z = 1.65; tumble.x = -1.55;
+      }
+    }
+  }
+}
+
+// =============================================================================
+// 4. WEBGL RENDERER (Opaque Static Grove + Sorted Translucent Ambience Batch)
+// =============================================================================
+const canvas = document.getElementById('glCanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+
+const VS = `
+  attribute vec3 aPos, aNorm; attribute vec2 aUV; attribute vec4 aTint;
+  uniform mat4 uProj, uView;
+  varying vec2 vUV; varying vec3 vNorm, vWorld; varying vec4 vTint;
+  void main() {
+    vUV=aUV; vNorm=aNorm; vTint=aTint; vWorld=aPos;
+    gl_Position = uProj * uView * vec4(aPos, 1.0);
+  }
+`;
+const FS = `
+  precision mediump float;
+  uniform sampler2D uTex; uniform vec3 uFogCol, uSunCol, uCamPos; uniform float uCutout;
+  varying vec2 vUV; varying vec3 vNorm, vWorld; varying vec4 vTint;
+  void main() {
+    vec4 tex = texture2D(uTex, vUV);
+    if (uCutout > 0.5 && tex.a < 0.45) discard;
+    if (tex.a * vTint.a < 0.02) discard;
+    vec3 n = normalize(vNorm);
+    vec3 sun = normalize(vec3(0.65, 0.72, 0.35));
+    float shade = (uCutout > 0.5) ? (0.76 + 0.24 * max(n.y, 0.0) + 0.16 * max(dot(n, sun), 0.0)) : 1.0;
+    vec3 col = tex.rgb * vTint.rgb * uSunCol * shade;
+    float fog = clamp((length(vWorld - uCamPos) - 16.0) / 36.0, 0.0, 0.55);
+    col = mix(col, uFogCol, fog);
+    gl_FragColor = vec4(col, tex.a * vTint.a);
+  }
+`;
+function cSh(t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh;}
+const prog=gl.createProgram(); gl.attachShader(prog,cSh(gl.VERTEX_SHADER,VS)); gl.attachShader(prog,cSh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(prog); gl.useProgram(prog);
+const loc={aPos:gl.getAttribLocation(prog,'aPos'),aNorm:gl.getAttribLocation(prog,'aNorm'),aUV:gl.getAttribLocation(prog,'aUV'),aTint:gl.getAttribLocation(prog,'aTint'),uProj:gl.getUniformLocation(prog,'uProj'),uView:gl.getUniformLocation(prog,'uView'),uTex:gl.getUniformLocation(prog,'uTex'),uFogCol:gl.getUniformLocation(prog,'uFogCol'),uSunCol:gl.getUniformLocation(prog,'uSunCol'),uCamPos:gl.getUniformLocation(prog,'uCamPos'),uCutout:gl.getUniformLocation(prog,'uCutout')};
+const staticBuf=gl.createBuffer(), dynBuf=gl.createBuffer(), tex=gl.createTexture();
+let staticCount=0;
+
+function uploadAtlas() {
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS_W, ATLAS_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlasData);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+function uploadStatic() {
+  gl.bindBuffer(gl.ARRAY_BUFFER, staticBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(staticVerts), gl.STATIC_DRAW);
+  staticCount = staticVerts.length / 12;
+}
+function bindAttribs() {
+  const STRIDE = 12 * 4;
+  gl.enableVertexAttribArray(loc.aPos);  gl.vertexAttribPointer(loc.aPos,  3, gl.FLOAT, false, STRIDE, 0);
+  gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, STRIDE, 12);
+  gl.enableVertexAttribArray(loc.aUV);   gl.vertexAttribPointer(loc.aUV,   2, gl.FLOAT, false, STRIDE, 24);
+  gl.enableVertexAttribArray(loc.aTint); gl.vertexAttribPointer(loc.aTint, 4, gl.FLOAT, false, STRIDE, 32);
+}
+function persp(fov,asp,n,f){const k=1/Math.tan(fov/2),nf=1/(n-f);return new Float32Array([k/asp,0,0,0,0,k,0,0,0,0,(f+n)*nf,-1,0,0,2*f*n*nf,0]);}
+function lookAt(e,t){let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],zl=Math.hypot(zx,zy,zz)||1;zx/=zl;zy/=zl;zz/=zl;let xx=zz,xy=0,xz=-zx,xl=Math.hypot(xx,xy,xz)||1;xx/=xl;xz/=xl;let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1]);}
+
+// Camera presets
+let cam = { yaw: 0.45, pitch: 0.16, dist: 8.6, target: [-1.0, 2.0, -0.4] };
+const CAMS = {
+  grove:  { yaw: 0.45, pitch: 0.16, dist: 8.6, target: [-1.0, 2.0, -0.4] },
+  trail:  { yaw: 0.10, pitch: 0.10, dist: 7.4, target: [0.0, 1.5, 0.2] },
+  lookup: { yaw: 0.65, pitch: -0.28, dist: 5.8, target: [-2.4, 3.3, -1.2] },
+  tumble: { yaw: 0.35, pitch: 0.22, dist: 4.5, target: [-1.6, 0.7, 2.2] },
+  aerial: { yaw: 0.72, pitch: 0.70, dist: 16.5, target: [-0.2, 1.0, 0.0] }
+};
+
+let drag=false, pan=false, lx=0, ly=0;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag=true; pan=(e.button===2||e.shiftKey); lx=e.clientX; ly=e.clientY; });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return; const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
+  if (pan) { const sp=cam.dist*0.0018, rx=Math.cos(cam.yaw), rz=-Math.sin(cam.yaw); cam.target[0]-=rx*dx*sp; cam.target[2]-=rz*dx*sp; cam.target[1]+=dy*sp; }
+  else { cam.yaw += dx*0.007; cam.pitch = Math.max(-0.55, Math.min(1.42, cam.pitch + dy*0.007)); }
+});
+canvas.addEventListener('pointerup', () => { drag=false; pan=false; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(1.8, Math.min(22.0, cam.dist*(1+e.deltaY*0.001))); }, { passive: false });
+
+// =============================================================================
+// 5. PROCEDURAL WEB AUDIO SOUNDSCAPE DEMO (Mute by Default — Click to Audition!)
+// =============================================================================
+let audioCtx = null, cicadaNode = null;
+function getAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); return audioCtx; }
+function makeNoiseBuf(ctx, sec) {
+  const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate);
+  const d = b.getChannelData(0); for (let i=0; i<d.length; i++) d[i] = Math.random()*2 - 1; return b;
+}
+// 1. Dry Mopane Leaf Litter Crunch Footstep
+document.getElementById('sfxLeafStep').addEventListener('click', () => {
+  const ctx = getAudio(), now = ctx.currentTime;
+  for (let i = 0; i < 4; i++) {
+    const t = now + i * 0.032 + Math.random()*0.015;
+    const src = ctx.createBufferSource(); src.buffer = makeNoiseBuf(ctx, 0.055);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 + Math.random()*2200; bp.Q.value = 1.6;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.24, t+0.008); g.gain.exponentialRampToValueAtTime(0.001, t+0.05);
+    src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start(t);
+  }
+});
+// 2. Powdery Tsavo Red Dust Footstep
+document.getElementById('sfxDustStep').addEventListener('click', () => {
+  const ctx = getAudio(), now = ctx.currentTime;
+  const src = ctx.createBufferSource(); src.buffer = makeNoiseBuf(ctx, 0.14);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.26, now+0.025); g.gain.exponentialRampToValueAtTime(0.001, now+0.13);
+  src.connect(lp); lp.connect(g); g.connect(ctx.destination); src.start(now);
+});
+// 3. Midday Mopane Cicada Chorus (Toggle On/Off)
+document.getElementById('sfxCicada').addEventListener('click', (e) => {
+  const btn = e.currentTarget;
+  if (cicadaNode) { cicadaNode.stop(); cicadaNode = null; btn.classList.remove('border-[var(--primary)]','ring-1','ring-[var(--primary)]'); return; }
+  const ctx = getAudio();
+  const osc = ctx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = 4650;
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 14.5;
+  const lfoG = ctx.createGain(); lfoG.gain.value = 0.035;
+  const pulse = ctx.createOscillator(); pulse.frequency.value = 0.65;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 4800; bp.Q.value = 4.0;
+  const g = ctx.createGain(); g.gain.value = 0.045;
+  lfo.connect(lfoG); lfoG.connect(g.gain);
+  osc.connect(bp); bp.connect(g); g.connect(ctx.destination);
+  osc.start(); lfo.start(); pulse.start();
+  cicadaNode = { stop: () => { osc.stop(); lfo.stop(); pulse.stop(); } };
+  btn.classList.add('border-[var(--primary)]','ring-1','ring-[var(--primary)]');
+});
+// 4. Papery Mopane Canopy Wind Gust Rustle (+ triggers visual gust surge!)
+document.getElementById('sfxGust').addEventListener('click', () => {
+  manualGustBoost = 1.0;
+  for (let i=0; i<8; i++) spawnLeaf(true);
+  const ctx = getAudio(), now = ctx.currentTime;
+  const src = ctx.createBufferSource(); src.buffer = makeNoiseBuf(ctx, 2.2);
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(750, now); bp.frequency.linearRampToValueAtTime(1650, now+0.8); bp.frequency.linearRampToValueAtTime(650, now+2.1); bp.Q.value = 1.1;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.16, now+0.65); g.gain.exponentialRampToValueAtTime(0.001, now+2.15);
+  src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start(now);
+});
+
+// =============================================================================
+// 6. UI, SWATCHES & RENDER LOOP
+// =============================================================================
+let state = { mood: 'golden', dens: 'A', leaves: true, motes: true, steam: true, dust: true, tumble: true, windAuto: true };
+
+const SWATCHES = [
+  [TILE.P_LEAF_COPPER, 'Copper Leaf'], [TILE.P_LEAF_RUSSET, 'Russet Leaf'],
+  [TILE.P_LEAF_OCHRE, 'Ochre Leaf'], [TILE.P_LEAF_OLIVE, 'Olive Leaf'],
+  [TILE.P_SUN_MOTE_0, 'Gold Mote'], [TILE.P_SUN_MOTE_1, 'Warm Mote'],
+  [TILE.P_STEAM_0, 'Red-Clay Steam'], [TILE.P_STREAMER, 'Lane Streamer']
+];
+
+function renderSwatches() {
+  const g = document.getElementById('swatchGrid'); g.innerHTML = '';
+  for (const [tid, lbl] of SWATCHES) {
+    const w = document.createElement('div');
+    w.className = 'flex flex-col items-center gap-1 p-1.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]';
+    const c = document.createElement('canvas'); c.width = 16; c.height = 16; c.className = 'swatch-tile border border-[var(--border)] bg-black/45';
+    const ctx = c.getContext('2d'); const img = ctx.createImageData(16, 16); img.data.set(tileCanvases[tid]); ctx.putImageData(img, 0, 0);
+    const sp = document.createElement('span'); sp.className = 'text-xs text-center leading-tight text-[var(--muted-foreground)]'; sp.textContent = lbl;
+    w.append(c, sp); g.appendChild(w);
+  }
+}
+
+function refreshUI(rebuildWorld=false) {
+  if (rebuildWorld) { buildGrove(state.mood === 'postrain'); uploadStatic(); }
+  const titles = {
+    golden: 'Golden Hour in a Mopane Grove · Slow Copper Leaf Fall + Sunlit Canopy Motes',
+    midday: 'Hot Midday Bushveld · Gusting Leaf Flurries, Lane Red Dust & Snagged Copper Tumbleweed',
+    postrain: 'Post-Rain Sunburst · Damp Brick-Red Clay + Rising Ground-Mist Steam Wisps'
+  };
+  document.getElementById('hudTitle').textContent = titles[state.mood];
+  document.querySelectorAll('.mood-btn').forEach(b => {
+    const on = b.dataset.mood === state.mood;
+    b.className = `mood-btn px-3 py-1.5 rounded-lg font-medium border transition cursor-pointer ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)]'}`;
+  });
+  document.querySelectorAll('.dens-btn').forEach(b => {
+    const on = b.dataset.dens === state.dens;
+    b.className = `dens-btn w-full text-left p-2.5 rounded-lg border transition cursor-pointer ${on ? 'bg-[var(--content)] border-[var(--primary)] ring-1 ring-[var(--primary)]' : 'bg-transparent border-[var(--border)] hover:bg-[var(--content)]'}`;
+  });
+}
+
+document.querySelectorAll('.mood-btn').forEach(b => b.addEventListener('click', () => { state.mood = b.dataset.mood; refreshUI(true); }));
+document.querySelectorAll('.dens-btn').forEach(b => b.addEventListener('click', () => { state.dens = b.dataset.dens; refreshUI(false); }));
+document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => { const p = CAMS[b.dataset.cam] || CAMS.grove; cam = { yaw: p.yaw, pitch: p.pitch, dist: p.dist, target: [...p.target] }; }));
+document.getElementById('gustBtn').addEventListener('click', () => { manualGustBoost = 1.0; for (let i=0; i<10; i++) spawnLeaf(true); });
+document.getElementById('chkLeaves').addEventListener('change', e => { state.leaves = e.target.checked; if (!state.leaves) leaves = []; });
+document.getElementById('chkMotes').addEventListener('change', e => { state.motes = e.target.checked; });
+document.getElementById('chkSteam').addEventListener('change', e => { state.steam = e.target.checked; if (!state.steam) steams = []; });
+document.getElementById('chkDust').addEventListener('change', e => { state.dust = e.target.checked; if (!state.dust) dustStreamers = []; });
+document.getElementById('chkTumble').addEventListener('change', e => { state.tumble = e.target.checked; });
+document.getElementById('chkWindAuto').addEventListener('change', e => { state.windAuto = e.target.checked; });
+window.addEventListener('themechange', () => renderSwatches());
+
+// Draw all live 3D particles & tumbleweed cleanly sorted back-to-front
+function drawDynamic(eye, time) {
+  const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+  const ux = -Math.sin(cam.yaw)*Math.sin(cam.pitch), uy = Math.cos(cam.pitch), uz = -Math.cos(cam.yaw)*Math.sin(cam.pitch);
+
+  // 1. Cutout dynamic batch: 3D Tumbling Butterfly Leaves + Rolling/Snagged Copper Tumbleweed
+  const cut = [];
+  if (state.leaves) {
+    for (const l of leaves) {
+      const alpha = l.grounded ? Math.max(0, 1.0 - l.groundAge / 2.2) : 1.0;
+      const hs = l.size * 0.5;
+      // 3D tumbling leaf quad (rocks side-to-side while falling, lies flat when grounded!)
+      const pitch = l.grounded ? 1.54 : (0.55 + Math.sin(l.age * l.freq + l.phase) * 0.65);
+      const cy = Math.cos(l.yaw), sy = Math.sin(l.yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const right = [cy*hs, 0, -sy*hs];
+      const upv = [sy*sp*hs, cp*hs, cy*sp*hs];
+      const p0 = [l.x - right[0] - upv[0], l.y - right[1] - upv[1], l.z - right[2] - upv[2]];
+      const p1 = [l.x + right[0] - upv[0], l.y + right[1] - upv[1], l.z + right[2] - upv[2]];
+      const p2 = [l.x + right[0] + upv[0], l.y + right[1] + upv[1], l.z + right[2] + upv[2]];
+      const p3 = [l.x - right[0] + upv[0], l.y - right[1] + upv[1], l.z - right[2] + upv[2]];
+      const uv = tileUV(l.tile);
+      pushQuad(cut, p0,p1,p2,p3, [0,1,0], uv, [1,1,1,alpha]);
+      pushQuad(cut, p1,p0,p3,p2, [0,1,0], uv, [0.9,0.88,0.85,alpha]);
+    }
+  }
+  if (state.tumble) {
+    const jitter = tumble.state === 'snagged' ? Math.sin(time * 24) * 0.03 * (0.4 + windGust) : 0;
+    const tx = tumble.x + jitter, ty = tumble.y, tz = tumble.z;
+    const r = 0.44;
+    // 3 crossed rotating bramble-copper planes forming a 3D tumbleweed ball!
+    for (let k = 0; k < 3; k++) {
+      const a = tumble.rot + k * 1.047;
+      const ca = Math.cos(a)*r, sa = Math.sin(a)*r;
+      const p0=[tx-ca,ty-r,tz-sa], p1=[tx+ca,ty-r,tz+sa], p2=[tx+ca,ty+r,tz+sa], p3=[tx-ca,ty+r,tz-sa];
+      const uv = tileUV(TILE.TUMBLE_COPPER);
+      pushQuad(cut, p0,p1,p2,p3, [0,0.6,0.8], uv);
+      pushQuad(cut, p1,p0,p3,p2, [0,0.6,-0.8], uv);
+    }
+  }
+  if (cut.length) {
+    gl.uniform1f(loc.uCutout, 1.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cut), gl.DYNAMIC_DRAW);
+    bindAttribs();
+    gl.drawArrays(gl.TRIANGLES, 0, cut.length / 12);
+  }
+
+  // 2. Translucent depth-sorted batch: Canopy Motes + Post-Rain Steam + Lane Red Dust Streamers!
+  const bills = [];
+  if (state.motes) {
+    const mBoost = state.mood === 'golden' ? 1.0 : (state.mood === 'midday' ? 0.65 : 0.45);
+    for (const m of motes) {
+      const twinkle = (0.55 + 0.45 * Math.sin(time * 1.8 + m.ph)) * mBoost;
+      bills.push({ x:m.x, y:m.y, z:m.z, w:m.size, h:m.size, t:m.tile, a:twinkle, flat:false });
+    }
+  }
+  for (const s of steams) {
+    const p = s.age / s.life;
+    const env = Math.sin(p * Math.PI);
+    const sz = s.size * (0.65 + p * 0.85);
+    bills.push({ x:s.x, y:s.y, z:s.z, w:sz, h:sz*1.35, t:s.tile, a:env * 0.72, flat:false });
+  }
+  for (const d of dustStreamers) {
+    const p = d.age / d.life;
+    const env = Math.sin(p * Math.PI);
+    bills.push({ x:d.x, y:d.y, z:d.z, w:d.len, h:0.26, t:TILE.P_STREAMER, a:env * (0.45 + windGust*0.45), flat:true });
+  }
+  if (!bills.length) return;
+  bills.sort((a, b) => {
+    const da = (a.x-eye[0])**2 + (a.y-eye[1])**2 + (a.z-eye[2])**2;
+    const db = (b.x-eye[0])**2 + (b.y-eye[1])**2 + (b.z-eye[2])**2;
+    return db - da;
+  });
+  const tr = [];
+  for (const b of bills) {
+    const hw = b.w * 0.5, hh = b.h * 0.5, uv = tileUV(b.t);
+    if (b.flat) {
+      // Sinuous low wind ribbon oriented along east->west wind lane
+      const p0=[b.x-hw,b.y-hh,b.z], p1=[b.x+hw,b.y-hh,b.z], p2=[b.x+hw,b.y+hh,b.z], p3=[b.x-hw,b.y+hh,b.z];
+      pushQuad(tr, p0,p1,p2,p3, [0,1,0], uv, [1,1,1,b.a]);
+    } else {
+      const p0=[b.x-rx*hw-ux*hh, b.y-uy*hh, b.z-rz*hw-uz*hh];
+      const p1=[b.x+rx*hw-ux*hh, b.y-uy*hh, b.z+rz*hw-uz*hh];
+      const p2=[b.x+rx*hw+ux*hh, b.y+uy*hh, b.z+rz*hw+uz*hh];
+      const p3=[b.x-rx*hw+ux*hh, b.y+uy*hh, b.z-rz*hw+uz*hh];
+      pushQuad(tr, p0,p1,p2,p3, [0,1,0], uv, [1,1,1,b.a]);
+    }
+  }
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  gl.uniform1f(loc.uCutout, 0.0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tr), gl.DYNAMIC_DRAW);
+  bindAttribs();
+  gl.drawArrays(gl.TRIANGLES, 0, tr.length / 12);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+}
+
+let lastMs = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastMs) / 1000); lastMs = now;
+  const time = now * 0.001;
+  stepAmbience(dt, time);
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(canvas.clientWidth*dpr), h = Math.floor(canvas.clientHeight*dpr);
+  if (canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
+  gl.viewport(0,0,w,h); gl.enable(gl.DEPTH_TEST);
+
+  // Mood-specific sky, sun warmth & horizon fog
+  const moods = {
+    golden:   { sky:[0.91,0.75,0.56], fog:[0.93,0.78,0.60], sun:[1.06,0.95,0.82] },
+    midday:   { sky:[0.79,0.76,0.70], fog:[0.93,0.86,0.76], sun:[1.02,1.00,0.96] },
+    postrain: { sky:[0.73,0.78,0.78], fog:[0.86,0.82,0.76], sun:[0.98,0.96,0.92] }
+  }[state.mood];
+
+  gl.clearColor(moods.sky[0], moods.sky[1], moods.sky[2], 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  const eye = [
+    cam.target[0] + Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,
+    cam.target[1] + Math.sin(cam.pitch)*cam.dist,
+    cam.target[2] + Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist
+  ];
+  gl.uniformMatrix4fv(loc.uProj, false, persp(48*Math.PI/180, w/Math.max(h,1), 0.1, 90.0));
+  gl.uniformMatrix4fv(loc.uView, false, lookAt(eye, cam.target));
+  gl.uniform3f(loc.uFogCol, moods.fog[0], moods.fog[1], moods.fog[2]);
+  gl.uniform3f(loc.uSunCol, moods.sun[0], moods.sun[1], moods.sun[2]);
+  gl.uniform3f(loc.uCamPos, eye[0], eye[1], eye[2]);
+
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc.uTex, 0);
+  gl.uniform1f(loc.uCutout, 1.0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, staticBuf);
+  bindAttribs();
+  gl.drawArrays(gl.TRIANGLES, 0, staticCount);
+
+  drawDynamic(eye, time);
+
+  const activeBits = leaves.length + (state.motes ? motes.length : 0) + steams.length + dustStreamers.length;
+  document.getElementById('statBadge').textContent = `${leaves.length} leaves · ${activeBits} active bits · Option ${state.dens}`;
+  requestAnimationFrame(frame);
+}
+
+buildAtlas(); uploadAtlas(); buildGrove(false); uploadStatic(); initMotes();
+for (let i=0; i<16; i++) { spawnLeaf(false); leaves[leaves.length-1].y -= Math.random()*2.8; }
+renderSwatches();
+refreshUI(false);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -377,7 +377,59 @@ function buildAllTextures() {
     return [...mixRgb(bark, clay, Math.pow(t, 0.85) * 0.76), 255];
   });
 
-  return { blockTex, itemTex };
+  // --- PASS 2: LIVING AMBIENCE 16x16 PARTICLE SPRITES (9 PNGs) ---
+  const particleTex = {};
+  const BUTTERFLY_A = [
+    '................','................','....23....32....','...1232..2321...',
+    '..12321..12321..','..12210..01221..','..01210tt01210..','...0110tt0110...',
+    '....010tt010....','.....00tt00.....','.......tt.......','.......t........',
+    '................','................','................','................'
+  ];
+  const BUTTERFLY_B = [
+    '................','.....23.........','....1232....23..','...12321...1232.',
+    '...12210..12321.','....0110.12210..','.....010t0110...','......0tt010....',
+    '.......tt00.....','......t.t.......','.....t..........','................',
+    '................','................','................','................'
+  ];
+  const copPal = ['#7A3318','#A34922','#C46233','#DE7E4B'].map(hexRgb);
+  const rusPal = ['#692613','#8F381B','#B34B26','#CE6539'].map(hexRgb);
+  const ochPal = ['#865C1E','#AD7C2B','#CE9C3E','#E6BA58'].map(hexRgb);
+  const oliPal = ['#425722','#58722E','#718D3C','#8BA84F'].map(hexRgb);
+  const paintButterfly = (art, pal) => makeTex(16, 16, (x, y) => {
+    const ch = art[y][x]; if (ch === '.') return [0,0,0,0];
+    if (ch === 't') return [92, 68, 48, 255];
+    return [...pal[+ch], 255];
+  }, true);
+
+  particleTex['mopane_leaf_copper_0'] = paintButterfly(BUTTERFLY_A, copPal);
+  particleTex['mopane_leaf_copper_1'] = paintButterfly(BUTTERFLY_B, rusPal);
+  particleTex['mopane_leaf_ochre_0']  = paintButterfly(BUTTERFLY_A, ochPal);
+  particleTex['mopane_leaf_ochre_1']  = paintButterfly(BUTTERFLY_B, ochPal);
+  particleTex['mopane_leaf_olive_0']  = paintButterfly(BUTTERFLY_B, oliPal);
+
+  particleTex['mopane_sun_mote_0'] = makeTex(16, 16, (x, y) => {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d > 5.2) return [0,0,0,0];
+    const a = Math.max(0, 1.0 - d / 5.2);
+    return [255, 232, 168, Math.round(a * a * 235)];
+  });
+  particleTex['mopane_sun_mote_1'] = makeTex(16, 16, (x, y) => {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d > 4.2) return [0,0,0,0];
+    const a = Math.max(0, 1.0 - d / 4.2);
+    return [242, 186, 134, Math.round(a * a * 220)];
+  });
+  const paintSteam = (seed) => makeTex(16, 16, (x, y) => {
+    const cx = 7.5 + Math.sin(y * 0.45 + seed) * 2.2;
+    const d = Math.hypot((x - cx) / 5.2, (y - 7.5) / 6.8);
+    if (d > 1.0) return [0,0,0,0];
+    const n = 0.72 + hash2(x >> 1, y >> 1, seed) * 0.35;
+    return [246, 232, 214, Math.round(Math.pow(1.0 - d, 1.45) * 145 * n)];
+  });
+  particleTex['red_earth_steam_0'] = paintSteam(811);
+  particleTex['red_earth_steam_1'] = paintSteam(823);
+
+  return { blockTex, itemTex, particleTex };
 }
 
 // =============================================================================
@@ -853,7 +905,85 @@ function buildAllAssets() {
     ecosystem: { rooted_by_future: ['warthog', 'honey_badger'] }
   };
 
-  return { models, blockstates, itemModels, dataFiles };
+  // --- PASS 2: LIVING AMBIENCE PARTICLE JSONs & CANONICAL SPEC ---
+  const particles = {
+    mopane_falling_leaf: {
+      textures: [
+        `${NS}:mopane_leaf_copper_0`, `${NS}:mopane_leaf_copper_1`,
+        `${NS}:mopane_leaf_ochre_0`,  `${NS}:mopane_leaf_ochre_1`,
+        `${NS}:mopane_leaf_olive_0`
+      ]
+    },
+    mopane_sun_mote: {
+      textures: [`${NS}:mopane_sun_mote_0`, `${NS}:mopane_sun_mote_1`]
+    },
+    red_earth_steam: {
+      textures: [`${NS}:red_earth_steam_0`, `${NS}:red_earth_steam_1`]
+    }
+  };
+
+  dataFiles['red_thornveld/ambience_spec.json'] = {
+    biome: 'antcolonies:red_thornveld',
+    preset: 'Option A · Cozy Bushveld Drift (Approved 2026-12-14)',
+    zero_server_cost: true,
+    shared_renderer_note: 'Render in one sorted client batch inside DustClouds (reusing DrylandsWind.gust); zero entity ticks, fades cleanly past 28 blocks, respects Minecraft Particles setting (Decreased = 0.5x, Minimal = off).',
+    layers: {
+      mopane_leaf_fall: {
+        particle: 'antcolonies:mopane_falling_leaf',
+        source_blocks: ['antcolonies:mopane_leaves'],
+        coat_weights: { copper: 0.55, ochre: 0.35, olive: 0.10 },
+        active_cap_near_player: 48,
+        calm_target: 18,
+        gust_target: 42,
+        fall_speed_bps: [0.42, 0.76],
+        pendulum_freq_hz: [2.2, 3.6],
+        pendulum_amp_b: [0.35, 0.70],
+        wind_drift_bps: { calm: 0.22, full_gust: 1.67 },
+        ground_settle_fade_s: 2.2,
+        pause_in_rain: true
+      },
+      canopy_sun_motes: {
+        particle: 'antcolonies:mopane_sun_mote',
+        active_cap_near_player: 46,
+        active_under_canopy_shade: true,
+        daytime_window: [0, 12500],
+        golden_hour_boost_window: [9500, 12500],
+        pause_in_rain: true
+      },
+      post_rain_red_clay_steam: {
+        particle: 'antcolonies:red_earth_steam',
+        source_blocks: ['antcolonies:red_earth', 'antcolonies:red_earth_pebble', 'antcolonies:red_dust_earth'],
+        open_to_sky_only: true,
+        trigger: 'Clear sun immediately after rain ends',
+        duration_seconds: 120,
+        active_cap_near_player: 26,
+        rise_speed_bps: [0.32, 0.58],
+        life_seconds: [2.8, 4.6]
+      },
+      lane_terracotta_dust: {
+        reuses_particles: ['antcolonies:drylands_dust_drift', 'antcolonies:drylands_dust_puff'],
+        tint_rgb: [0.74, 0.39, 0.24],
+        haze_rgb: [0.88, 0.59, 0.42],
+        source_blocks: ['antcolonies:red_dust_earth', 'antcolonies:red_dust_tracks', 'antcolonies:red_dust_drift', 'antcolonies:red_earth_pebble'],
+        snagged_tumbleweed_texture: 'antcolonies:textures/entity/tumbleweed_copper.png',
+        tumbleweed_snag_hosts: ['antcolonies:black_thorn', 'antcolonies:sickle_bush']
+      }
+    },
+    soundscape: {
+      footsteps: {
+        mopane_leaf_litter_and_twigs: 'crisp papery dry-leaf crunch',
+        red_dust_earth_and_drift: 'soft muffled powdery thud + tiny terracotta hoof/foot puff',
+        red_earth_pebble: 'gritty dry gravel crunch'
+      },
+      ambient_loops: {
+        midday_cicadas: 'rhythmic warm pulsing bushveld cicada chorus in clear sun near Mopane/Black Thorn (stops in rain & dusk)',
+        dusk_handover: 'dry bushveld crickets + occasional distant Fiery-Necked Nightjar call at twilight',
+        canopy_gust_rustle: 'soft papery Mopane butterfly-leaf rustle scaling smoothly with DrylandsWind.gust'
+      }
+    }
+  };
+
+  return { models, blockstates, itemModels, particles, dataFiles };
 }
 
 // =============================================================================
@@ -865,25 +995,27 @@ function writeSafe(p, content) {
 }
 
 function runExport() {
-  const { blockTex, itemTex } = buildAllTextures();
-  const { models, blockstates, itemModels, dataFiles } = buildAllAssets();
+  const { blockTex, itemTex, particleTex } = buildAllTextures();
+  const { models, blockstates, itemModels, particles, dataFiles } = buildAllAssets();
 
-  for (const [k, t] of Object.entries(blockTex)) writeSafe(path.join(ASSETS, 'textures', 'block', `${k}.png`), encodePng(t.w, t.h, t.buf));
-  for (const [k, t] of Object.entries(itemTex))  writeSafe(path.join(ASSETS, 'textures', 'item', `${k}.png`), encodePng(t.w, t.h, t.buf));
-  for (const [k, obj] of Object.entries(models)) writeSafe(path.join(ASSETS, 'models', `${k}.json`), JSON.stringify(obj, null, 2) + '\n');
+  for (const [k, t] of Object.entries(blockTex))    writeSafe(path.join(ASSETS, 'textures', 'block', `${k}.png`), encodePng(t.w, t.h, t.buf));
+  for (const [k, t] of Object.entries(itemTex))     writeSafe(path.join(ASSETS, 'textures', 'item', `${k}.png`), encodePng(t.w, t.h, t.buf));
+  for (const [k, t] of Object.entries(particleTex)) writeSafe(path.join(ASSETS, 'textures', 'particle', `${k}.png`), encodePng(t.w, t.h, t.buf));
+  for (const [k, obj] of Object.entries(models))      writeSafe(path.join(ASSETS, 'models', `${k}.json`), JSON.stringify(obj, null, 2) + '\n');
   for (const [k, obj] of Object.entries(blockstates)) writeSafe(path.join(ASSETS, 'blockstates', `${k}.json`), JSON.stringify(obj, null, 2) + '\n');
   for (const [k, obj] of Object.entries(itemModels))  writeSafe(path.join(ASSETS, 'models', 'item', `${k}.json`), JSON.stringify(obj, null, 2) + '\n');
+  for (const [k, obj] of Object.entries(particles))   writeSafe(path.join(ASSETS, 'particles', `${k}.json`), JSON.stringify(obj, null, 2) + '\n');
   for (const [k, obj] of Object.entries(dataFiles))   writeSafe(path.join(DATA, k), JSON.stringify(obj, null, 2) + '\n');
 
-  console.log(`EXPORTED Red Thornveld Extras Pass 1:`);
-  console.log(`  Block PNGs: ${Object.keys(blockTex).length} | Item PNGs: ${Object.keys(itemTex).length}`);
-  console.log(`  Block Models: ${Object.keys(models).length} | Item Models: ${Object.keys(itemModels).length}`);
-  console.log(`  Blockstates: ${Object.keys(blockstates).length} | Data Metadata JSONs: ${Object.keys(dataFiles).length}`);
+  console.log(`EXPORTED Red Thornveld Extras (Pass 1 + Pass 2):`);
+  console.log(`  Block PNGs: ${Object.keys(blockTex).length} | Item PNGs: ${Object.keys(itemTex).length} | Particle PNGs: ${Object.keys(particleTex).length}`);
+  console.log(`  Block Models: ${Object.keys(models).length} | Item Models: ${Object.keys(itemModels).length} | Particle JSONs: ${Object.keys(particles).length}`);
+  console.log(`  Blockstates: ${Object.keys(blockstates).length} | Data Specs/Metadata JSONs: ${Object.keys(dataFiles).length}`);
 }
 
 function runVerify() {
-  const { blockTex, itemTex } = buildAllTextures();
-  const { models, blockstates, itemModels, dataFiles } = buildAllAssets();
+  const { blockTex, itemTex, particleTex } = buildAllTextures();
+  const { models, blockstates, itemModels, particles, dataFiles } = buildAllAssets();
   const errs = [];
   let totalElements = 0;
 
@@ -902,8 +1034,19 @@ function runVerify() {
     if (!fs.existsSync(p)) errs.push(`${ctx}: missing model ${ref}`);
   };
 
-  for (const k of Object.keys(blockTex)) checkTexExists(`${NS}:block/${k}`, `blockTex/${k}`);
-  for (const k of Object.keys(itemTex))  checkTexExists(`${NS}:item/${k}`, `itemTex/${k}`);
+  for (const k of Object.keys(blockTex))    checkTexExists(`${NS}:block/${k}`, `blockTex/${k}`);
+  for (const k of Object.keys(itemTex))     checkTexExists(`${NS}:item/${k}`, `itemTex/${k}`);
+  for (const k of Object.keys(particleTex)) checkTexExists(`${NS}:particle/${k}`, `particleTex/${k}`);
+
+  for (const k of Object.keys(particles)) {
+    const p = path.join(ASSETS, 'particles', `${k}.json`);
+    if (!fs.existsSync(p)) { errs.push(`missing particle json ${k}`); continue; }
+    const pj = JSON.parse(fs.readFileSync(p, 'utf8'));
+    for (const texRef of (pj.textures || [])) {
+      const bare = texRef.replace(`${NS}:`, '');
+      checkTexExists(`${NS}:particle/${bare}`, `particles/${k}`);
+    }
+  }
 
   for (const k of Object.keys(models)) {
     const p = path.join(ASSETS, 'models', `${k}.json`);
@@ -959,7 +1102,7 @@ function runVerify() {
     console.error(`VERIFY FAIL: ${errs.length} errors:\n` + errs.slice(0, 25).join('\n'));
     process.exit(1);
   }
-  console.log(`VERIFY PASS: 0 errors! (${Object.keys(blockTex).length} block PNGs, ${Object.keys(itemTex).length} item PNGs, ${Object.keys(models).length} block models [${totalElements} legal MC 1.21.1 elements], ${Object.keys(itemModels).length} item models, ${Object.keys(blockstates).length} blockstates, ${Object.keys(dataFiles).length} metadata JSONs)`);
+  console.log(`VERIFY PASS: 0 errors! (${Object.keys(blockTex).length} block PNGs, ${Object.keys(itemTex).length} item PNGs, ${Object.keys(particleTex).length} particle PNGs, ${Object.keys(models).length} block models [${totalElements} legal MC 1.21.1 elements], ${Object.keys(itemModels).length} item models, ${Object.keys(particles).length} particle JSONs, ${Object.keys(blockstates).length} blockstates, ${Object.keys(dataFiles).length} data specs/metadata JSONs)`);
 }
 
 const cmd = process.argv[2] || 'verify';
