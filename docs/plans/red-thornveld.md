@@ -10,13 +10,24 @@ this one reuses its parts). **Pictures:** `references/red_thornveld/both_lands_a
 approved studio pages, three a biome, lay in no branch, and some shapes exist only there; they are saved in
 `references/red_thornveld/` and `references/rocky_steppe/`.
 
+## No termites here for now (the user, 2026-12-14)
+
+"I dont want to touch anything with the termites and that means termites dont spawn in these new biomes until termites 2.0 is
+finished." So, for the thornveld and the rocky steppe after it:
+- **No mounds in them,** one line in `MoundPlaces.holds`; with no mound near, no Matabele ants either.
+- **Nothing else of the termites changes:** no new food, no numbers, no behaviour. Leaf litter, twigs, the pink grass and every
+  mopane block stay off their food list.
+- **The gold plains and the deadwood flats' rim keep the mounds they have** (how Claude reads the words; ask before changing).
+  A plains colony by the border may still walk in for the gold grass it already eats.
+- What was found out about their food here is kept below under "For Termites 2.0", for Astra.
+
 ## Why the thornveld first
 
 | | Red thornveld | Rocky steppe |
 |---|---|---|
 | Beside what we have | Red earth, copper and green trees, thickets: like nothing in the game yet | Pale tan ground and boulders, near the look of the deadwood flats just built |
 | What it gives the animals | Shade, cover and browse. The gold plains and the flats gave nearly all theirs up | Little cover, little food |
-| What it gives the termites | Leaf litter and twigs. Plains colonies have dry grass and one fallen log, flats colonies no wood at all | Thin soil on bare rock: the poorest mound ground of the four |
+| What it can give the termites later | Leaf litter and twigs, where plains colonies have dry grass and one fallen log | Thin soil on bare rock: the poorest mound ground of the four |
 | Size (Neon's target) | 25 to 30% of the drylands | 10 to 12% |
 | Ready to build | Ground and small plants yes; mopane fully listed; **thorn bushes must be made again from the page** (below) | Plants yes; the corkwood's shape is **only** in the page, as the leadwoods' was |
 | Waits for something | No | It is the kopjes' future home, parked till the rock animals |
@@ -45,6 +56,27 @@ Checked 2026-12-14: every model, picture and block state of the pack is there an
 Also seen: the plants page still shows an older mopane with carved limbs. The approved one is the cosy one with whole
 blocks and hanging corners ("Variant 3"), in `neon_mopane.html`.
 
+### Neon's extras (approved by the user 2026-12-14, `docs/handoff/red_thornveld_extras.md`, `0f266808`)
+
+Pictures: `references/red_thornveld/extras.png`; Neon's two pages beside it. Every file was checked and the plants drawn beside the
+page: **this time the files are the plants on the page.**
+
+| Part | What it is | State |
+|---|---|---|
+| Flame lily | Red and gold flower on a vine, standing, on a wall or up a thorn bush; a tuber to plant | Ready. 278 to 320 faces in flower, half a raisin bush. 22 of its 72 block states are unnamed (sprout and young, on a wall or climbing): ours to fill in |
+| Matchstick mistletoe | Hangs under mopane and camel thorn boughs or sits on the bark; orange flowers, red berries | Ready. 186 to 294 faces. 9 of 24 states unnamed, the same small job |
+| Rose plume grass | Pink grass, short and tall, fading to silver in the dry season | Ready. 8 faces, as cheap as the gold grass |
+| Kalahari truffle | A crack in the red earth, then a lump; three foods: raw, roasted, sliced | Ready. The recipes are ours to write |
+| Clay-rubbed mopane bark | The bottom two trunk blocks rubbed red, beside a dust hollow | Ready. Elephants and warthogs do this; we have the warthogs |
+| Falling leaves | Copper, gold and green leaves rocking down, more in a gust | Pictures ready. Best as plain Minecraft particles, as its cherry leaves are: at most 48, hard edges |
+| Sun specks in the shade, steam off the clay after rain | | Pictures ready. See-through, so drawn in our dust's own batch (`client/dust/DustClouds`), which must learn to draw a picture |
+| Red dust on the trails, copper tumbleweeds caught in the thorns | | Ready; both are the flats' own code with another colour |
+| Sounds: cicadas, a nightjar, leaves crunching and rustling | | **No sound files.** The page makes them up as it plays. Ours to make from the page's own numbers, or Minecraft's own sounds where one fits |
+
+**The flame lily was waiting for seasons** (the user, 2026-12-02, the favourite of the rain flowers). Neon's is approved now, so it goes
+in now. It asks the shared season source as the raisin bush does: today that always answers "rains", so it flowers; once
+seasons come it dies back to its tuber in the dry months.
+
 ## Where it goes (measured on the four map seeds, offline)
 
 **The rule: the hot side of the dry savanna,** temperature over 0.30, humidity over -0.24, so it never touches the
@@ -66,59 +98,52 @@ The steppe can take its 10% later and leave the plains about half of the dryland
 
 ## What must change, seen from both sides
 
-1. **Mopane wood is not termite food (strict realism).** Neon's card calls the fallen wood termite food. In the sources
-   found, mopane, black thorn and sickle bush wood are all termite resistant and cut for fence posts for that reason
-   ([SANBI](https://pza.sanbi.org/node/9638), [PROTA on mopane](https://uses.plantnet-project.org/en/Colophospermum_mopane_(PROTA)),
-   [PROTA on sickle bush](https://uses.plantnet-project.org/en/Dichrostachys_cinerea_(PROTA)); reference books, no lab
-   tests seen). So dead mopane trunks stay out of the food lists, as leadwood does.
-2. **They eat the leaf litter and the twigs instead.** *Macrotermes* eat what their land offers: grass on open land, tree
-   litter where it is wooded, and woody food serves them better
-   ([2022 study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8928904/)). So a thornveld colony lives on fallen mopane leaves and a
-   plains colony on dry grass, with no new rule: two lines in the food list. Nothing found names mopane leaves as such.
-3. **The mounds stay as on the plains.** A survey of northern Kruger, mopane country, found *Macrotermes* at about 0.73 mounds a
-   hectare, liking sandy granite soil better than heavy clay ([Meyer 1999](https://repository.up.ac.za/handle/2263/27703));
-   a Zimbabwe study saw no difference between soils (read as summaries, not the papers). Nothing there says mounds should be
-   fewer here. Astra owns their future; told in the handoff.
-4. **The fade must be a real fade.** On Neon's intro page the turf goes from 93% to 15% between 10 and 14 blocks in: a line.
+1. **The fade must be a real fade.** On Neon's intro page the turf goes from 93% to 15% between 10 and 14 blocks in: a line.
    Ours thins evenly over the same 40 blocks (my pick).
-5. **How red?** Neon's two pages differ: the panorama is 46% red, 34% ochre, 20% grass; the intro's deep end 81% red and 2%
-   grass. My pick: the panorama's. The grass feeds the grazers and termites and gives the red something to glow against.
-6. **Thickets must leave ways through.** To animals and ants a bush is a wall. Thickets of 2 to 5 with 4 clear blocks
-   between, none on a trail (checked in step 3 with a raid marching through).
-7. **The fading needs a second measured border.** `Drylands.intoFlats` is the flats' own number. It becomes one shared
+2. **How red?** Neon's two pages differ: the panorama is 46% red, 34% ochre, 20% grass; the intro's deep end 81% red and 2%
+   grass. My pick: the panorama's. The grass feeds the grazers and gives the red something to glow against.
+3. **Thickets must leave ways through.** To animals (and the ants later) a bush is a wall. Thickets of 2 to 5 with 4 clear blocks
+   between, none on a trail.
+4. **The fading needs a second measured border.** `Drylands.intoFlats` is the flats' own number. It becomes one shared
    sum, "blocks inside a land", that both lands give their own limits: one rule, no copy.
 
 ## The steps (each one small, seen and tested before the next)
 
-**Step 1, the land and its ground.** The biome with Neon's sky and haze, in the savanna tags. Red, ochre and pebbly ground in
-the panorama's mix, the gold plains' trails running on through it, grass only in its turf pockets, the 40-block fade.
-Raisin bushes along the rim. The dust hollows with their tracks. `/antcolonies land thornveld 8` lays it round you.
+**Step 1, the land and its ground.** The biome with Neon's sky and haze, in the savanna tags, no mounds in it. Red, ochre and
+pebbly ground in the panorama's mix, the gold plains' trails running on through it, gold grass only in its turf pockets, **pink
+plume grass along the sunny trail rims**, the 40-block fade, raisin bushes at the edge, the dust hollows with their tracks.
+`/antcolonies land thornveld 8` lays it round you.
 *Look for: is the red right in the game's light, is the fade soft, can you read the trails.*
 
 **Step 2, the mopane.** Groves of 3 to 7 in mixed coats, low browsed ones between, here and there a dead one; each turned,
-mirrored and a little taller or shorter, so no two look copied. Litter under them, thick at the middle, and twigs. It stays
-for good and grows from a seedling as the shepherd's tree does; cut through, it falls (my pick, checked first: the falling
-code is made for our cube trees, and this one is whole blocks). Litter and twigs become termite food.
+mirrored and a little taller or shorter, so no two look copied. Leaf litter under them, thick at the middle, and twigs.
+**Mistletoe in some of the trees; trunks beside a dust hollow rubbed red.** It stays for good and grows from a seedling as the
+shepherd's tree does; cut through, it falls with what hangs on it (my pick, checked first: the falling code is made for our cube
+trees, and this one is whole blocks).
 *Look for: groves from far off, the shade and leaf carpet underneath.*
 
 **Step 3, the thorns.** Black thorn in three shapes and sickle bush, made from the page and shown to you beside it before
 they go in. Thickets with clear lanes. White flowers on a third of the black thorns after rain, pink lanterns and pods on
-the sickle bush; bees and moths visit them. Walking into a black thorn slows you, no hurt (my pick, our own older plan's
-wait-a-bit thorn). Hares and crickets hide in them.
+the sickle bush, **the flame lily climbing some of them**; bees and moths visit all these, as they do the woodland's. Walking into a black
+thorn slows you, no hurt (my pick, our own older plan's wait-a-bit thorn). Hares and crickets hide in them.
 *Look for: walking a trail between thickets feels closed in, never stuck.*
 
 **Step 4, the small finds and the big trees.** Tsamma melons (picked, eaten, seeds; tortoises and warthogs eat them) and devil's
-claw, both also into the tumbleweed's loot, which has waited for them. Neon's new silver-stemmed impala lily, which
-changes that lily everywhere. Lone camel thorns, about one to 100 by 100 blocks, and a rare baobab, so eagles, bees and
-tree holes have a home here.
+claw, both also into the tumbleweed's loot, which has waited for them. **Truffles,** rare, under cracked red earth near mopane and melons,
+more after rain, with their three foods; the honey badger, who digs for his food already, can dig them up later. Neon's new
+silver-stemmed impala lily, which changes that lily everywhere. Lone camel thorns, about one to 100 by 100 blocks, and a rare baobab,
+so eagles, bees and tree holes have a home here.
 
-**Step 5, the check,** the deadwood flats' own step 5 with it, as both need the same tools: what really stands on new land,
-how fast new land is made and drawn, whether colonies in the thornveld, on the plains and at the flats' rim are fed, whether a
-raid gets through the thickets, which animals live there and where they drink. Then the red tumbleweed and red dust, if
-you want them.
+**Step 5, the air and the sounds.** Falling leaves, sun specks, steam after rain, red dust on the trails, copper tumbleweeds caught in
+the thorns, leaves crunching underfoot, cicadas at midday, crickets at dusk. All of it only drawn or heard on your own side, gone by 28
+blocks, and kept to Minecraft's Particles setting.
+*Look for: stand under a grove in the late afternoon, then in a gust.*
 
-**Tests by step** (6 servers, never a full run unasked): 1 `ground`, `worldgen`, `mound`; 2 `trees`, `termitefood`, `away`;
-3 `land`, `legs`, `raids`; 4 `trees`, `land`, `bees`; 5 a soak. Films wait for your word.
+**Step 6, the check,** the deadwood flats' own last step with it, as both need the same tools: what really stands on new land, how fast
+new land is made and drawn, that no mound stands in the thornveld, which animals live there and where they drink.
+
+**Tests by step** (6 servers, never a full run unasked): 1 `ground`, `worldgen`, `mound`; 2 `trees`; 3 `land`, `bees`;
+4 `trees`, `land`, `bees`; 5 the build's own checks; 6 a soak. Films wait for your word.
 
 ## For the code (where each part goes)
 
@@ -133,17 +158,35 @@ you want them.
 - Everything gated on `DRYLANDS` (grass, boulders, wind) read once more: 23 code files name these lands.
 - Bushes: `WoodlandBushBlock`'s table rows, guards and climbing lines; a maker script that reads the page, and a check that
   holds the files to it.
-- `macrotermes.json` `food`: litter thick 4 pieces, sparse 2, twigs 6, the fallen branch 8 (my picks; a dry tuft is 4).
+- `MoundPlaces.holds`: no mound where the biome is one of a new tag, `antcolonies:no_mounds_yet`; Termites 2.0 empties the tag. A test
+  holds it. Mopane wood must not slip into the termites' food by a shared tag (`termite_wood`, logs): the same test asks.
+- Rose plume grass: the gold grass's block with a `stage`, in `GrassFields`' one rule, bent by `LilySway` as all our grass is.
+- Take Neon's files one by one from `neon/studio` `0f266808`; the six pages are saved in `references/`.
 - Built in its own copy: `C:\Ant Mod` holds Astra's unsaved termite worker files.
 
 ## Unsure, said plainly
 
 - The map was read every 32 blocks and no Large Biomes world was looked at.
 - What the thickets cost to draw and to walk round: counted in step 3, before they go into new land.
-- Whether litter makes thornveld colonies too rich beside the plains: step 5 counts food per mound.
+- The cicadas and the nightjar: whether sounds made from the page's numbers hold up in the game is for your ear in step 5.
 - Open caves (BUGS 660) will show in the red earth as on the gold plains till that bug has its own fix.
+
+## For Termites 2.0 (Astra's; nothing of it built here)
+
+- **Mopane, black thorn and sickle bush wood is no food (strict realism).** The sources found call all three termite resistant, cut for
+  fence posts for that reason ([SANBI](https://pza.sanbi.org/node/9638),
+  [PROTA on mopane](https://uses.plantnet-project.org/en/Colophospermum_mopane_(PROTA)),
+  [PROTA on sickle bush](https://uses.plantnet-project.org/en/Dichrostachys_cinerea_(PROTA)); reference books, no lab tests seen).
+- **The leaf litter and the twigs would be.** *Macrotermes* eat what their land offers: grass on open land, tree litter where it is
+  wooded, and woody food serves them better ([2022 study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8928904/)). Claude's suggestion: thick
+  litter 4 pieces, sparse 2, twigs 6, where a dry tuft is 4. Nothing found names mopane leaves as such.
+- **Mounds belong here.** A survey of northern Kruger, mopane country, found *Macrotermes* at about 0.73 mounds a hectare, liking sandy
+  granite soil better than heavy clay ([Meyer 1999](https://repository.up.ac.za/handle/2263/27703)); a Zimbabwe study saw no
+  difference between soils (read as summaries, not the papers).
+- A raid has to find its way through the thickets: lanes of 4 clear blocks are kept for it from step 3.
 
 ## Later, offered only
 
+Parked by the user on Neon's card: antlion pits (they belong with the termites), weaver birds and their nests, the starfish flower.
 Elephants pushing over mopane and dusting in the hollows (Neon has an elephant card; the hollows' tracks are theirs).
 Warthogs rolling in the red dust. Mopane worms. Then the rocky steppe, and the kopjes with their animals.
