@@ -428,5 +428,6 @@ public final class TreeBlocks {
         fire.setFlammable(DOUM_ROOT.get(), 5, 5);
         fire.setFlammable(DOUM_FRONDS.get(), 60, 100);
         AcaciaBlocks.setFlammable();
+        ShepherdBlocks.setFlammable();
     }
 }

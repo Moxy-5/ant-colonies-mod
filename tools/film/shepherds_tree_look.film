@@ -1,0 +1,72 @@
+# The shepherd's trees of the gold grass plains (docs/plans/dry-savanna.md, "The shepherd's tree") in the real game: a broad
+# fork, a wind-swept one, an old giant and a dead snag in the dry savanna's grass, the shade under the fork, and the fork
+# felled. Waits for the user's word to film.
+# The grass is laid by new land's own rules on the flat world (/antcolonies land dry 6, middle x 3600 z 8). The trees' feet, all
+# at z 40: the fork x 3552, the wind-swept one x 3584, the old giant x 3616, the dead one x 3648. None reaches further than 9
+# blocks from its foot any way, none is over 13 high and no leaf hangs lower than 5 over the ground (ShepherdShapeTest, 600
+# trees), so neighbours stay 14 blocks or more apart.
+# The cameras, all clear: each tree from 20 blocks north of its foot (11 short of any leaf), 2.5 up, over the tall grass, nothing
+# between; all four from x 3600 z -14, 12 up; in the shade at a player's eye, 4.5 blocks out from the fork's foot both ways
+# (trunk and roots end 2 out, the lowest leaf 3 over the eye); the fall from 24 blocks north (a felled one lies 12 long at
+# most, whichever way). The grass at every ground camera is cleared.
+#   ./gradlew runFilm -PfilmScene=tools/film/shepherds_tree_look.film   pictures in run-film/screenshots/shepherds_tree_*/
+scene shepherds_tree_lay
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd effect clear @s
+view 10
+lens 70
+camera 3600 -36 8 0 30
+wait 200
+cmd execute positioned 3600 -60 8 run antcolonies land dry 6
+wait 300
+cmd execute positioned 3552 -60 30 rotated 0 0 run antcolonies land shepherd fork 3
+cmd execute positioned 3584 -60 30 rotated 0 0 run antcolonies land shepherd wind 5
+cmd execute positioned 3616 -60 30 rotated 0 0 run antcolonies land shepherd ancient 8
+cmd execute positioned 3648 -60 30 rotated 0 0 run antcolonies land shepherd dead 2
+cmd fill 3550 -60 14 3554 -58 23 minecraft:air
+cmd fill 3582 -60 18 3586 -58 23 minecraft:air
+cmd fill 3614 -60 18 3618 -58 23 minecraft:air
+cmd fill 3646 -60 18 3650 -58 23 minecraft:air
+cmd fill 3555 -60 43 3558 -59 46 minecraft:air replace antcolonies:dry_grass
+wait 300
+scene shepherds_tree_look
+camera 3600 -48 -14 0 6
+wait 300
+shot all_four
+camera 3552 -57.5 20 0 -10
+wait 300
+shot fork
+camera 3584 -57.5 20 0 -10
+wait 300
+shot wind_swept
+camera 3616 -57.5 20 0 -10
+wait 300
+shot old_giant
+camera 3648 -57.5 20 0 -10
+wait 300
+shot dead
+camera 3556.5 -58.4 44.5 135 -25
+wait 300
+shot in_its_shade
+scene shepherds_tree_fall
+camera 3552 -57.5 16 0 -8
+wait 200
+shot standing
+cmd execute positioned 3552 -60 38 run antcolonies trees fell
+wait 40
+shot fall_1
+wait 10
+shot fall_2
+wait 10
+shot fall_3
+wait 10
+shot fall_4
+wait 10
+shot fall_5
+wait 10
+shot fall_6
+wait 100
+shot lying

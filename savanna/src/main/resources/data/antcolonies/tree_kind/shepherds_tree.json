@@ -1,0 +1,19 @@
+{
+  "form": "shepherd",
+  "salt": 5,
+  "trunk": {
+    "radius": 1.0
+  },
+  "shapes": [
+    {
+      "name": "A"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:shepherds_tree_limb",
+    "wood": "antcolonies:shepherds_tree_log",
+    "branch": "antcolonies:shepherds_tree_limb",
+    "leaves": "antcolonies:shepherds_tree_leaves",
+    "seedling": "antcolonies:shepherds_tree_limb"
+  }
+}

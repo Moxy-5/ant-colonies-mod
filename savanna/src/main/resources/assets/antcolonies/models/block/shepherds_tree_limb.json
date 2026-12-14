@@ -1,0 +1,18 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/shepherds_tree_bark",
+    "tile_0": "antcolonies:block/shepherds_tree_bark",
+    "top_0": "antcolonies:block/shepherds_tree_bark_top",
+    "tile_3": "antcolonies:block/shepherds_tree_bark_ancient",
+    "top_3": "antcolonies:block/shepherds_tree_bark_top",
+    "tile_10": "antcolonies:block/shepherds_tree_dead_bark",
+    "top_10": "antcolonies:block/shepherds_tree_dead_bark_top",
+    "leaf_top": "antcolonies:block/shepherds_tree_leaves_flush",
+    "leaf_mid": "antcolonies:block/shepherds_tree_leaves",
+    "leaf_shade": "antcolonies:block/shepherds_tree_leaves_shade",
+    "leaf_dry": "antcolonies:block/shepherds_tree_leaves_scorched",
+    "charred": "antcolonies:block/shepherds_tree_bark_charred",
+    "dead_charred": "antcolonies:block/shepherds_tree_dead_charred"
+  }
+}

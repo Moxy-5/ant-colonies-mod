@@ -5,6 +5,7 @@ import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
+import com.antcolonies.savanna.registry.ShepherdBlocks;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
@@ -35,6 +36,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
     /** A spot lies in a tree's shade when wood or leaves hang this many blocks or more over the ground. */
     static final int CROWN = 3;
+    /** The share of the grass left under a shepherd's tree's crown, browsed and trampled by what rests in its shade (Neon's card). */
+    static final double UNDER_SHEPHERD = 0.35;
 
     public GrassFieldsFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -80,7 +83,11 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
                 if (plant == GrassFields.Plant.NONE) {
                     continue;
                 }
-                boolean shade = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1 >= y + CROWN;
+                int over = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+                boolean shade = over >= y + CROWN;
+                if (shade && DryGround.hash(seed, x, z, 91) >= UNDER_SHEPHERD && ShepherdBlocks.ofTree(level.getBlockState(at.set(x, over, z)))) {
+                    continue;
+                }
                 DryGrassBlock.Growth growth = plant == GrassFields.Plant.CLIPPED ? DryGrassBlock.Growth.CLIPPED
                         : DryGrassBlock.Growth.values()[GrassFields.dried(seed, x, z, shade)];
                 if (plant == GrassFields.Plant.TALL && level.getBlockState(at.set(x, y + 2, z)).isAir()) {

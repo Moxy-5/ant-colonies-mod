@@ -119,12 +119,15 @@ public class GiantTreePiece extends StructurePiece {
      * Step 6c: the dead wood lying round a tree of new land (see {@link com.antcolonies.savanna.tree.Litter}), laid on the land
      * given by {@code ground}: under a living tree its fallen branches and maybe a giant limb; a fallen young tree is all
      * litter; a dead tree has its own fallen pieces already (nothing more), but for a new acacia shed or fallen: the boughs
-     * it broke off lie under where they hung ({@link #brokenBoughs}).
+     * it broke off lie under where they hung ({@link #brokenBoughs}); a dead shepherd's tree: its branches.
      */
     public static TreePlacer.Placed litter(GiantTreeStructure.Pick pick, BlockPos foot, TreePlacer.Ground ground) {
         com.antcolonies.savanna.tree.TreeVoxels v;
         if (pick.kind().equals(com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.KIND)) {
             return com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.litter(pick.seed(), fallenYoung(pick), foot, ground);
+        }
+        if (TreePlacer.kind(pick.kind()).isShepherd()) {
+            return com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.litter(pick.seed(), foot, ground);
         }
         if (fallenYoung(pick)) {
             v = com.antcolonies.savanna.tree.Litter.fallenYoung(pick.seed());
@@ -222,8 +225,13 @@ public class GiantTreePiece extends StructurePiece {
             com.antcolonies.savanna.tree.GroundSticks.lay(level, pick.kind(), pick.age(), tree, foot, box, land,
                     TreePlacer.kind(pick.kind()).trunk().radius());
         }
-        if (Drylands.intoFlats(level.getLevel().getChunkSource().randomState().sampler(), foot.getX(), foot.getZ()) > 0) {
-            // a dead tree of the deadwood flats: no eagle (nothing to hunt out there), no hole and no bees
+        boolean shepherd = TreePlacer.kind(pick.kind()).isShepherd();
+        if (shepherd) {
+            com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.ring(level, foot, box, Block.UPDATE_CLIENTS);
+        }
+        if (shepherd || Drylands.intoFlats(level.getLevel().getChunkSource().randomState().sampler(), foot.getX(), foot.getZ()) > 0) {
+            // a dead tree of the deadwood flats: no eagle (nothing to hunt out there), no hole and no bees; nor in a
+            // shepherd's tree, the plains' lone giants the only landmarks with a nest in them
             com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());
             return;
         }

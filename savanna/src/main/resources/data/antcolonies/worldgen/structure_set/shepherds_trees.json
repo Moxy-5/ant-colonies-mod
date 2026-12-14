@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "antcolonies:shepherds_tree",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 9,
+    "separation": 5,
+    "salt": 482911044,
+    "exclusion_zone": {
+      "chunk_count": 4,
+      "other_set": "antcolonies:lone_savanna_trees"
+    }
+  }
+}

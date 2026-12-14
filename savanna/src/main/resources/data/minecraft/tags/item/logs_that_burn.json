@@ -19,6 +19,8 @@
     "antcolonies:fig_log",
     "antcolonies:fig_wood",
     "antcolonies:doum_log",
-    "antcolonies:doum_wood"
+    "antcolonies:doum_wood",
+    "antcolonies:shepherds_tree_log",
+    "antcolonies:shepherds_tree_dead_wood"
   ]
 }

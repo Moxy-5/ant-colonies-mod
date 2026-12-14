@@ -98,7 +98,7 @@ humidity alone would be 20 blocks wide here and 110 there. The rule instead work
 **Step 2, the dead trees.** Leadwood sentinels, broken stags and fallen trunks, the page's shapes matched cube for cube and
 then varied (lean, height, broken limbs), drawn by the acacias' limb code; stumps and bark curls at their feet; dead camel
 thorns among them; groves along the old rivers. A leadwood never falls by itself; cut at the foot, it falls as our trees
-do (my pick, if the tree book takes a tree that never ages; checked first). The shepherd's tree uses the same code after.
+do (my pick, if the tree book takes a tree that never ages; checked first). The shepherd's tree uses the same code since 2026-12-14 (`tree/cube`).
 
 **Step 3, dried pans and bones.** Three pans in four dried, with baked hoof and paw prints; whole buffalo skeletons (rib
 cage, hips, skull) by some of them, loose bones rarely elsewhere; the one-in-four wet pan kept for the herds.

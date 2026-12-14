@@ -4,6 +4,8 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.leadwood.LeadwoodShape;
+import com.antcolonies.savanna.tree.shepherd.ShepherdPlacer;
+import com.antcolonies.savanna.tree.shepherd.ShepherdShape;
 import com.antcolonies.savanna.worldgen.BonesFeature;
 import com.antcolonies.savanna.worldgen.BoulderFeature;
 import com.antcolonies.savanna.worldgen.BoulderShape;
@@ -13,7 +15,9 @@ import com.antcolonies.savanna.worldgen.DriedPan;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.DustDriftFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
+import com.antcolonies.savanna.worldgen.GiantTreeStructure;
 import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
+import com.antcolonies.savanna.worldgen.TreePlacer;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 
 import java.util.List;
@@ -48,11 +52,12 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * off first each time. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
  * land makes them. {@code land leadwood [sentinel|stag|trunk]}: a dead leadwood 8 blocks in front of the runner, in the tree
- * book as new land's (a trunk lies in no book). {@code land grove}: a grove of the flats' dead trees in front of the runner.
+ * book as new land's (a trunk lies in no book). {@code land shepherd [fork|wind|ancient|dead]}: a shepherd's tree 10 blocks in
+ * front of the runner, in the tree book as new land's (green but with {@code dead}; with none named, any as new land's). {@code land grove}: a grove of the flats' dead trees in front of the runner.
  * {@code land pan}: one of the flats' dried pans in front of the runner, dug into the ground that is there.
  * {@code land tumbleweed [silver]}: one sets off ten blocks upwind of the player. {@code land devil}: a dust devil rises
  * upwind of the player and comes for them.
- * A number after any of the three gives the same one again (for the film).
+ * A number after a tree, a grove or a pan gives the same one again (for the film).
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public class DryLandCommands {
@@ -83,7 +88,14 @@ public class DryLandCommands {
             leadwood.then(Commands.literal(form.name().toLowerCase(Locale.ROOT)).executes(c -> leadwood(c.getSource(), form, anySeed(c.getSource())))
                     .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> leadwood(c.getSource(), form, IntegerArgumentType.getInteger(c, "seed")))));
         }
-        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(leadwood)
+        var shepherd = Commands.literal("shepherd").executes(c -> shepherd(c.getSource(), null, false, anySeed(c.getSource())));
+        for (int i = 0; i <= ShepherdShape.Form.values().length; i++) {
+            boolean dead = i == ShepherdShape.Form.values().length;
+            ShepherdShape.Form form = dead ? null : ShepherdShape.Form.values()[i];
+            shepherd.then(Commands.literal(dead ? "dead" : form.name().toLowerCase(Locale.ROOT)).executes(c -> shepherd(c.getSource(), form, dead, anySeed(c.getSource())))
+                    .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> shepherd(c.getSource(), form, dead, IntegerArgumentType.getInteger(c, "seed")))));
+        }
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(leadwood).then(shepherd)
                 .then(Commands.literal("pan").executes(c -> pan(c.getSource(), anySeed(c.getSource())))
                         .then(Commands.argument("seed", IntegerArgumentType.integer(0)).executes(c -> pan(c.getSource(), IntegerArgumentType.getInteger(c, "seed")))))
                 .then(Commands.literal("grove").executes(c -> grove(c.getSource(), anySeed(c.getSource())))
@@ -143,6 +155,27 @@ public class DryLandCommands {
         dustRound(level, tree.foot(), tree.reach());
         source.sendSuccess(() -> Component.literal("A dead leadwood (" + f.name().toLowerCase(Locale.ROOT) + ", number " + seed + ") at "
                 + tree.foot().toShortString() + "."), true);
+        return 1;
+    }
+
+    private static int shepherd(CommandSourceStack source, @Nullable ShepherdShape.Form form, boolean dead, int number) {
+        ServerLevel level = source.getLevel();
+        RandomSource random = RandomSource.create(number);
+        BlockPos at = ahead(source, 10);
+        BlockPos foot = GiantTreeStructure.levelFoot(DeadGroves.here(level, at)::free, at.getX(), at.getZ());
+        if (foot == null) {
+            source.sendFailure(Component.literal("No room for a shepherd's tree there: it wants level, dry ground."));
+            return 0;
+        }
+        GiantTreeStructure.Pick pick;
+        do {
+            pick = GiantTreeStructure.pick("shepherd", random);
+        } while (dead ? !ShepherdShape.dead(pick.seed()) : form != null && (ShepherdShape.form(pick.seed()) != form || ShepherdShape.dead(pick.seed())));
+        TreePlacer.Placed tree = TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
+        DeadGroves.put(level, new DeadGroves.Planned(pick, foot, tree.box(foot), 0));
+        ShepherdPlacer.ring(level, foot, new net.minecraft.world.level.levelgen.structure.BoundingBox(foot).inflatedBy(ShepherdPlacer.RING_REACH), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        String said = "A " + (ShepherdShape.dead(pick.seed()) ? "dead " : "") + "shepherd's tree (" + ShepherdShape.form(pick.seed()).name().toLowerCase(Locale.ROOT) + ", number " + number + ") at " + foot.toShortString() + ".";
+        source.sendSuccess(() -> Component.literal(said), true);
         return 1;
     }
 

@@ -80,6 +80,8 @@ public final class TreeFall {
     private final LongOpenHashSet moving = new LongOpenHashSet();
     /** The swinging blocks that are whole blocks (wood of cubes, a new acacia's limb or a leadwood, is not: what is behind it shows). */
     private final LongOpenHashSet movingWhole = new LongOpenHashSet();
+    /** The swinging blocks that are leaves alone (a shepherd's tree comes down green): drawn, but they smash and hurt nothing. */
+    private final LongOpenHashSet light = new LongOpenHashSet();
     private final List<BlockPos> outer = new ArrayList<>();
     private final List<BlockState> outerStates = new ArrayList<>();
     /** What the displays draw: a block (at its corner, from the foot) and the box of it each display fills (in blocks). */
@@ -131,6 +133,9 @@ public final class TreeFall {
                 if (!(from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.CubeWoodBlock)) {
                     movingWhole.add(k);
                 }
+                if (from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaLeavesBlock) {
+                    light.add(k);
+                }
                 lowest = Math.min(lowest, from.ys()[i]);
             }
         }
@@ -181,11 +186,18 @@ public final class TreeFall {
                 && movingWhole.contains(BlockPos.asLong(x, y, z + 1)) && movingWhole.contains(BlockPos.asLong(x, y, z - 1));
     }
 
-    /** The displays that draw one swinging block: the block itself, or wood of cubes (a new acacia's limb, a leadwood) as its boxes. */
+    /**
+     * The displays that draw one swinging block: the block itself, or wood of cubes (a new acacia's limb, a leadwood) as its
+     * boxes, with the leaf it grows through (a shepherd's tree).
+     */
     private void addPieces(BlockPos rel, BlockState state, com.antcolonies.savanna.tree.acacia.LimbCubes cubes) {
         if (cubes == null || !(state.getBlock() instanceof com.antcolonies.savanna.block.CubeWoodBlock)) {
             pieces.add(new Piece(rel, state, new Vector3f(), new Vector3f(1, 1, 1)));
             return;
+        }
+        BlockState leaf = com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.leafOf(state);
+        if (leaf != null) {
+            pieces.add(new Piece(rel, leaf, new Vector3f(), new Vector3f(1, 1, 1)));
         }
         for (AABB box : com.antcolonies.savanna.block.AcaciaLimbBlockEntity.shapeOf(cubes.all()).toAabbs()) {
             if (pieces.size() >= MAX_DISPLAYS) {
@@ -260,6 +272,9 @@ public final class TreeFall {
         level.playSound(null, pivot.x, pivot.y + 1, pivot.z, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.BLOCKS, 4f, 0.5f);
         for (Piece piece : pieces) {
             BlockPos rel = piece.rel();
+            if (level.getBlockState(foot.offset(rel)).isAir()) {
+                continue; // (chopped off it before it fell)
+            }
             Display.BlockDisplay d = EntityType.BLOCK_DISPLAY.create(level);
             if (d == null) {
                 continue;
@@ -314,6 +329,9 @@ public final class TreeFall {
         Quaternionf q = new Quaternionf();
         Vector3f p = new Vector3f();
         for (BlockPos rel : outer) {
+            if (light.contains(rel.asLong())) {
+                continue;
+            }
             Vector3f c = centre(rel.getX(), rel.getY(), rel.getZ());
             int n = Math.max(1, (int) Math.ceil((a1 - a0) * c.length()));
             for (int s = 1; s <= n; s++) {
@@ -345,7 +363,7 @@ public final class TreeFall {
                     // Turned back, where would this point be on the standing tree?
                     q.transform((float) (w.x - pivot.x), (float) (w.y - pivot.y), (float) (w.z - pivot.z), p);
                     long k = BlockPos.asLong(Mth.floor(pivot.x + p.x) - foot.getX(), Mth.floor(pivot.y + p.y) - foot.getY(), Mth.floor(pivot.z + p.z) - foot.getZ());
-                    if (moving.contains(k)) {
+                    if (moving.contains(k) && !light.contains(k)) {
                         crush(level, e);
                         hit.add(e.getUUID());
                         break search;
@@ -385,8 +403,12 @@ public final class TreeFall {
      * log keeps only two short stubs at its end): each bough of them (limb blocks joined corner to corner) lies as a
      * fallen branch where its middle hit the ground, swung over with the tree (real: a dead tree's last limbs snap as it
      * crashes and lie round the log). Called as it lands in sight, and by the tree book for a tree that fell out of sight.
+     * A tree of cubes lies with its boughs still on: nothing more drops.
      */
     void dropStubs() {
+        if (!tree.treeKind().isAcaciaV2()) {
+            return;
+        }
         LongOpenHashSet limbs = new LongOpenHashSet();
         for (int i = 0; i < from.size(); i++) {
             long k = BlockPos.asLong(from.xs()[i], from.ys()[i], from.zs()[i]);

@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shepherd's Tree — Branch Rethink &amp; Dead Snag Studio (v3)</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  canvas { touch-action: none; display: block; }
+  .btn-pill { transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease; }
+  .btn-pill:active { transform: scale(0.97); }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 h-full flex flex-col select-none">
+
+  <!-- Header -->
+  <header class="shrink-0 px-3 py-2 bg-[var(--card)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:#5B7432; box-shadow:0 0 0 2px #E2D8C6;"></span>
+      <h1 class="text-sm font-semibold truncate">Shepherd's Tree · Branch Rethink + Dead Snag (v3)</h1>
+      <span class="hidden md:inline-block text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">
+        Unified 16px + 8px Scale
+      </span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1 text-xs">
+      <button data-view="living_dead" class="view-btn btn-pill px-2 py-1 rounded-md border font-medium cursor-pointer">Living + Dead</button>
+      <button data-view="living" class="view-btn btn-pill px-2 py-1 rounded-md border font-medium cursor-pointer">Living</button>
+      <button data-view="dead" class="view-btn btn-pill px-2 py-1 rounded-md border font-medium cursor-pointer">Dead Snag</button>
+      <button data-view="ab_pair" class="view-btn btn-pill px-2 py-1 rounded-md border font-medium cursor-pointer">Form A + B</button>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row">
+
+    <!-- 3D Viewport -->
+    <div class="relative flex-1 min-h-[300px] min-w-0 overflow-hidden bg-[var(--background)]">
+      <canvas id="glCanvas" class="w-full h-full"></canvas>
+
+      <!-- Camera Presets -->
+      <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 max-w-[calc(100%-20px)]">
+        <button data-cam="hero" class="cam-btn btn-pill text-xs px-2.5 py-1 rounded-md bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">3/4 Hero</button>
+        <button data-cam="branches" class="cam-btn btn-pill text-xs px-2.5 py-1 rounded-md bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">Branch Close-Up</button>
+        <button data-cam="shade" class="cam-btn btn-pill text-xs px-2.5 py-1 rounded-md bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">Under Shade</button>
+        <button data-cam="side" class="cam-btn btn-pill text-xs px-2.5 py-1 rounded-md bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">Side Profile</button>
+        <button data-cam="top" class="cam-btn btn-pill text-xs px-2.5 py-1 rounded-md bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">Top Fork Spread</button>
+      </div>
+
+      <!-- Pair Labels -->
+      <div id="pairLabels" class="pointer-events-none absolute bottom-10 inset-x-3 flex justify-between gap-2 text-xs font-semibold">
+        <div id="leftLabel" class="px-2.5 py-1 rounded-md bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] text-[var(--foreground)]">
+          LEFT: Living Form B
+        </div>
+        <div id="rightLabel" class="px-2.5 py-1 rounded-md bg-[var(--card)]/90 backdrop-blur border border-[var(--primary)] text-[var(--foreground)]">
+          RIGHT: Sun-Bleached Alabaster Dead Snag
+        </div>
+      </div>
+
+      <!-- Hint & Readout -->
+      <div class="pointer-events-none absolute bottom-2 inset-x-2.5 flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+        <span class="px-2 py-0.5 rounded bg-[var(--card)]/85 backdrop-blur border border-[var(--border)]">
+          Drag: Orbit · Right-Drag / Shift-Drag: Pan · Scroll: Zoom
+        </span>
+        <span id="statReadout" class="px-2 py-0.5 rounded bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] font-mono tabular-nums text-[var(--foreground)]">
+          Planar Y-Fork Arches
+        </span>
+      </div>
+    </div>
+
+    <!-- Side Panel -->
+    <aside class="shrink-0 lg:w-84 bg-[var(--card)] border-t lg:border-t-0 lg:border-l border-[var(--border)] overflow-y-auto p-3 space-y-3.5 text-xs">
+
+      <!-- 1. Branch Architecture -->
+      <section class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-[var(--foreground)] uppercase tracking-wider text-xs">Rethought Branches</h2>
+          <span class="text-[var(--muted-foreground)]">Zero 3D Blobs</span>
+        </div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button data-arch="y_arches" class="arch-btn text-left p-2 rounded-lg border cursor-pointer transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold">1 · Sculpted Planar Y-Arches</span>
+              <span class="px-1.5 py-0.5 rounded text-xs bg-[var(--primary)]/15 text-[var(--primary)] font-medium">Recommended</span>
+            </div>
+            <p class="text-[var(--muted-foreground)] mt-0.5 leading-snug">
+              Clean 2-stage Y-forks sweeping in crisp single planes (steep rise → 45° → spreading reach). Zero 3-axis zigzag clumps—reads like real Kalahari ivory forks!
+            </p>
+          </button>
+
+          <button data-arch="mc_elbows" class="arch-btn text-left p-2 rounded-lg border cursor-pointer transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold">2 · Crisp Minecraft Elbows</span>
+              <span class="px-1.5 py-0.5 rounded text-xs bg-[var(--background)] text-[var(--muted-foreground)]">Most Vanilla</span>
+            </div>
+            <p class="text-[var(--muted-foreground)] mt-0.5 leading-snug">
+              Intentional horizontal reaches + crisp upright bends (classic Minecraft builder language). Ultra-clean silhouette with zero diagonal stair noise.
+            </p>
+          </button>
+
+          <button data-arch="heavy_shoulder" class="arch-btn text-left p-2 rounded-lg border cursor-pointer transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold">3 · Heavy Shoulder → Sleek 8px</span>
+              <span class="px-1.5 py-0.5 rounded text-xs bg-[var(--background)] text-[var(--muted-foreground)]">Sturdy</span>
+            </div>
+            <p class="text-[var(--muted-foreground)] mt-0.5 leading-snug">
+              Muscular 1×1-thick main Y-crotch splitting right above the trunk, then tapering cleanly into sleek 8px upper forks.
+            </p>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Form Selector -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <h2 class="font-semibold text-[var(--foreground)] uppercase tracking-wider text-xs">Tree Form</h2>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-form="form_a" class="form-btn btn-pill px-2 py-1.5 rounded-md border font-medium cursor-pointer text-center">
+            <div>Form A</div>
+            <div class="text-[var(--muted-foreground)] font-normal">Broad Fork</div>
+          </button>
+          <button data-form="form_b" class="form-btn btn-pill px-2 py-1.5 rounded-md border font-medium cursor-pointer text-center">
+            <div>Form B</div>
+            <div class="text-[var(--muted-foreground)] font-normal">Wind-Swept</div>
+          </button>
+          <button data-form="ancient" class="form-btn btn-pill px-2 py-1.5 rounded-md border font-medium cursor-pointer text-center">
+            <div>Ancient</div>
+            <div class="text-[var(--muted-foreground)] font-normal">Matriarch</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Form A Trunk Feel -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-[var(--foreground)] uppercase tracking-wider text-xs">Form A Trunk</h2>
+          <span class="text-[var(--muted-foreground)]">Form B feel</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-forma="gentle_lean" class="forma-btn btn-pill px-2 py-1.5 rounded-md border font-medium cursor-pointer text-left">
+            <div>Gentle 0.5b Lean</div>
+            <div class="text-[var(--muted-foreground)] font-normal">Smooth 1-way shift</div>
+          </button>
+          <button data-forma="upright" class="forma-btn btn-pill px-2 py-1.5 rounded-md border font-medium cursor-pointer text-left">
+            <div>Upright 1×1 Post</div>
+            <div class="text-[var(--muted-foreground)] font-normal">Straight &amp; tall</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. Inspection Toggles -->
+      <section class="space-y-2 pt-2 border-t border-[var(--border)]">
+        <h2 class="font-semibold text-[var(--foreground)] uppercase tracking-wider text-xs">Inspect</h2>
+        <div class="space-y-1.5">
+          <label class="flex items-center justify-between gap-2 p-1.5 rounded-md bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+            <span>Hide Living Leaves (Bare Skeleton)</span>
+            <input id="chkHideLeaves" type="checkbox" class="accent-[var(--primary)] w-4 h-4 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between gap-2 p-1.5 rounded-md bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+            <span>Flared Root Steps at Base</span>
+            <input id="chkRoots" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between gap-2 p-1.5 rounded-md bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+            <span>Player Scale Figure (1.8b)</span>
+            <input id="chkSteve" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4 cursor-pointer" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Quick Design Explanation -->
+      <section class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1 leading-relaxed text-[var(--muted-foreground)]">
+        <div class="font-semibold text-[var(--foreground)]">Why v2's 8px branches looked odd:</div>
+        <p>
+          Stepping diagonally across X, Y, and Z at the same time on a half-block grid made chunky L-shaped "tetris blobs." Keeping each fork arm sweeping cleanly in <b>one plane</b> until its Y-split makes every limb read crisp, natural, and unmistakably Minecraft.
+        </p>
+      </section>
+
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. EXACT PIXEL-ART TEXTURE ATLAS (from tools/shepherds_tree_export.js)
+  // =========================================================================
+  const PAL = {
+    barkBase: '#E2D8C6', barkHi: '#EFE8D9', barkShadow: '#C8BCA8', barkScar: '#B3A691',
+    barkAncientBase: '#D9CEBA', barkAncientFissure: '#9E907C',
+    deadHi: '#FAF7F0', deadBase: '#EDE7DC', deadShadow: '#D2C9BA', deadCrack: '#8D8375',
+    leafDeep: '#364A1E', leafDark: '#465E27', leafMid: '#5B7432', leafLit: '#728B3F',
+    leafFlush: '#92A852', twigHint: '#8D846E',
+    turfBase: '#B98B42', turfHi: '#CBA054', turfSh: '#9E7332',
+    ochreBase: '#A5713B', ochreHi: '#B8844A', ochreSh: '#8B5C2E',
+    grassRamp: ['#795221', '#94682A', '#B48335', '#CE9F45', '#E4BA5A', '#F3D278', '#FCE5A0']
+  };
+
+  function hash2(x, y) {
+    let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) ^ 0x5bf03635;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function hex2rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function mixRgb(a, b, t) { return [Math.round(a[0]+(b[0]-a[0])*t), Math.round(a[1]+(b[1]-a[1])*t), Math.round(a[2]+(b[2]-a[2])*t)]; }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  const LEAF_ART_MAIN = [
+    '.232.121.2321.1.', '1233201223321012', '2321012321012232', '110.123210t12321',
+    '.12122101212210.', '2321012321012321', '3210123320123210', '10.1221012210121',
+    '.123210123210122', '233210t122101232', '1221012321012331', '010.12321012210.',
+    '.121221012321012', '2321012232101232', '1210123210122101', '.1.1221.0121.12.'
+  ];
+  const LEAF_ART_FLUSH = [
+    '.343.232.3432.2.', '2344312334432123', '3432123432123343', '221.234321t23432',
+    '.23233212323321.', '3432123432123432', '4321234431234321', '21.2332123321232',
+    '.234321234321233', '344321t233212343', '2332123432123442', '121.23432123321.',
+    '.232332123432123', '3432123343212343', '2321234321233212', '.2.2332.1232.23.'
+  ];
+
+  const TILE = {
+    BARK: 0, BARK_TOP: 1, BARK_ANCIENT: 2, DEAD_BARK: 3, DEAD_TOP: 4,
+    LEAF_MAIN: 5, LEAF_FLUSH: 6, LEAF_SHADE: 7,
+    TURF: 8, OCHRE: 9, GRASS: 10,
+    STEVE_SKIN: 11, STEVE_SHIRT: 12, STEVE_PANTS: 13
+  };
+
+  function buildAtlasCanvas() {
+    const cvs = document.createElement('canvas');
+    cvs.width = 64; cvs.height = 64;
+    const ctx = cvs.getContext('2d');
+    const img = ctx.createImageData(64, 64);
+    const data = img.data;
+
+    function putTile(idx, fn) {
+      const tx = (idx % 4) * 16, ty = Math.floor(idx / 4) * 16;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const [r, g, b, a] = fn(x, y);
+        const di = ((ty + y) * 64 + (tx + x)) * 4;
+        data[di] = clamp(Math.round(r), 0, 255); data[di + 1] = clamp(Math.round(g), 0, 255);
+        data[di + 2] = clamp(Math.round(b), 0, 255); data[di + 3] = clamp(Math.round(a === undefined ? 255 : a), 0, 255);
+      }
+    }
+
+    const bBase = hex2rgb(PAL.barkBase), bHi = hex2rgb(PAL.barkHi), bSh = hex2rgb(PAL.barkShadow), bScar = hex2rgb(PAL.barkScar);
+    const aBase = hex2rgb(PAL.barkAncientBase), aFis = hex2rgb(PAL.barkAncientFissure);
+    const dHi = hex2rgb(PAL.deadHi), dBase = hex2rgb(PAL.deadBase), dSh = hex2rgb(PAL.deadShadow), dCr = hex2rgb(PAL.deadCrack);
+    const tBase = hex2rgb(PAL.turfBase), tHi = hex2rgb(PAL.turfHi), tSh = hex2rgb(PAL.turfSh);
+    const oBase = hex2rgb(PAL.ochreBase), oHi = hex2rgb(PAL.ochreHi), oSh = hex2rgb(PAL.ochreSh);
+
+    putTile(TILE.BARK, (x, y) => {
+      const flute = Math.sin((x / 16) * Math.PI * 4 + Math.sin(y * 0.45) * 0.65);
+      const grain = hash2(x + 101, Math.floor(y / 2) * 7 + 31);
+      const fine = hash2(x * 3 + 7, y * 5 + 13);
+      let col = flute > 0.35 ? mixRgb(bBase, bHi, 0.55) : (flute < -0.45 ? mixRgb(bBase, bSh, 0.52) : bBase);
+      if (grain > 0.80) col = mixRgb(col, bHi, 0.45);
+      else if (grain < 0.16) col = mixRgb(col, bSh, 0.48);
+      if (((x === 4 || x === 5) && y >= 4 && y <= 7 && x + y !== 12) || (x === 12 && y >= 10 && y <= 13)) col = mixRgb(col, bScar, 0.58);
+      else if ((x === 8 && y >= 1 && y <= 5) || (x === 1 && y >= 9 && y <= 13)) col = mixRgb(col, bSh, 0.62);
+      const j = 0.97 + fine * 0.06;
+      return [col[0] * j, col[1] * j, col[2] * j, 255];
+    });
+    putTile(TILE.BARK_TOP, (x, y) => {
+      const wave = Math.sin(x * 0.55 + y * 0.35) * 0.5 + 0.5, n = hash2(x + 211, y + 317);
+      let col = mixRgb(bSh, bHi, 0.35 + wave * 0.48);
+      if (n > 0.78) col = mixRgb(col, bHi, 0.40); else if (n < 0.18) col = mixRgb(col, bScar, 0.32);
+      return [col[0], col[1], col[2], 255];
+    });
+    putTile(TILE.BARK_ANCIENT, (x, y) => {
+      const flute = Math.sin((x / 16) * Math.PI * 6 + Math.sin(y * 0.35) * 0.55), fine = hash2(x * 3 + 17, y * 5 + 23);
+      let col = flute > 0.3 ? mixRgb(aBase, bHi, 0.48) : (flute < -0.45 ? mixRgb(aBase, aFis, 0.56) : aBase);
+      if ((x === 3 || x === 10) && y % 7 !== 0) col = mixRgb(col, aFis, 0.62);
+      const j = 0.96 + fine * 0.08;
+      return [col[0] * j, col[1] * j, col[2] * j, 255];
+    });
+    putTile(TILE.DEAD_BARK, (x, y) => {
+      const twist = Math.round(Math.sin(y * 0.38) * 1.1), tx = (x + twist + 16) % 16;
+      const ridge = Math.sin((tx / 16) * Math.PI * 6), fine = hash2(x * 5 + 19, Math.floor(y / 2) * 11 + 7);
+      let col = ridge > 0.25 ? mixRgb(dBase, dHi, 0.72) : (ridge < -0.35 ? mixRgb(dBase, dSh, 0.60) : dBase);
+      if (fine > 0.76) col = mixRgb(col, dHi, 0.55);
+      if ((tx === 3 && y >= 1 && y <= 13 && y !== 8) || (tx === 11 && y >= 3 && y <= 14 && y !== 10) || (tx === 7 && y >= 6 && y <= 11)) col = mixRgb(dSh, dCr, 0.78);
+      else if (tx === 4 && y >= 1 && y <= 13) col = mixRgb(col, dHi, 0.65);
+      return [col[0], col[1], col[2], 255];
+    });
+    putTile(TILE.DEAD_TOP, (x, y) => {
+      const wave = Math.sin(x * 0.6 + y * 0.4) * 0.5 + 0.5, n = hash2(x + 601, y + 709);
+      let col = mixRgb(dSh, dHi, 0.42 + wave * 0.48);
+      if ((x === 5 && y >= 2 && y <= 7) || (x === 11 && y >= 8 && y <= 13)) col = mixRgb(col, dCr, 0.45);
+      else if (n > 0.75) col = mixRgb(col, dHi, 0.45);
+      return [col[0], col[1], col[2], 255];
+    });
+
+    const leafCols = { '0': hex2rgb(PAL.leafDeep), '1': hex2rgb(PAL.leafDark), '2': hex2rgb(PAL.leafMid), '3': hex2rgb(PAL.leafLit), '4': hex2rgb(PAL.leafFlush), 't': hex2rgb(PAL.twigHint) };
+    const shadeCols = { '0': mixRgb(leafCols['0'], [26, 36, 14], 0.35), '1': mixRgb(leafCols['1'], [34, 48, 18], 0.30), '2': mixRgb(leafCols['2'], [44, 60, 24], 0.26), '3': mixRgb(leafCols['3'], [58, 76, 30], 0.22), '4': leafCols['3'], 't': leafCols['t'] };
+    const leafFn = (rows, cmap) => (x, y) => {
+      const ch = rows[y][x]; if (ch === '.') return [0, 0, 0, 0];
+      const c = cmap[ch] || cmap['2'], j = 0.95 + hash2(x * 7 + 3, y * 11 + 5) * 0.10;
+      return [c[0] * j, c[1] * j, c[2] * j, 255];
+    };
+    putTile(TILE.LEAF_MAIN, leafFn(LEAF_ART_MAIN, leafCols));
+    putTile(TILE.LEAF_FLUSH, leafFn(LEAF_ART_FLUSH, leafCols));
+    putTile(TILE.LEAF_SHADE, leafFn(LEAF_ART_MAIN, shadeCols));
+    putTile(TILE.TURF, (x, y) => {
+      const n = hash2(x * 3 + 11, y * 5 + 17), n2 = hash2(Math.floor(x / 2) + 7, Math.floor(y / 2) + 23);
+      let col = n > 0.68 ? mixRgb(tBase, tHi, 0.62) : (n < 0.26 ? mixRgb(tBase, tSh, 0.58) : tBase);
+      if (n2 > 0.72) col = mixRgb(col, tHi, 0.25);
+      return [col[0], col[1], col[2], 255];
+    });
+    putTile(TILE.OCHRE, (x, y) => {
+      const n = hash2(x * 7 + 29, y * 3 + 5);
+      const col = n > 0.72 ? mixRgb(oBase, oHi, 0.52) : (n < 0.25 ? mixRgb(oBase, oSh, 0.52) : oBase);
+      return [col[0], col[1], col[2], 255];
+    });
+    const grassArt = [
+      '................', '....6......6....', '...56..6..55....', '..45...56.45..6.',
+      '..44.5.45.44.55.', '.344.4534.34.44.', '.333.3433.33334.', '.23322323223233.',
+      '..2222222222222.', '.12212212212212.', '.11211211211211.', '.11111111111111.',
+      '.01101101101101.', '..0000100010000.', '..000000000000..', '...000.00.000...'
+    ];
+    const gCols = PAL.grassRamp.map(hex2rgb);
+    putTile(TILE.GRASS, (x, y) => {
+      const ch = grassArt[y][x]; if (ch === '.') return [0, 0, 0, 0];
+      const c = gCols[parseInt(ch, 10)] || gCols[3]; return [c[0], c[1], c[2], 255];
+    });
+    putTile(TILE.STEVE_SKIN, (x, y) => { const n = 0.96 + hash2(x, y) * 0.08; return [198 * n, 152 * n, 118 * n, 255]; });
+    putTile(TILE.STEVE_SHIRT, (x, y) => { const n = 0.94 + hash2(x + 9, y) * 0.12; return [56 * n, 146 * n, 154 * n, 255]; });
+    putTile(TILE.STEVE_PANTS, (x, y) => { const n = 0.94 + hash2(x + 19, y) * 0.12; return [62 * n, 76 * n, 128 * n, 255]; });
+
+    ctx.putImageData(img, 0, 0);
+    return cvs;
+  }
+
+  // =========================================================================
+  // 2. CLEAN HALF-BLOCK (8px) ARCHITECTURAL PATH PRIMITIVES
+  //    Zero 3-axis zigzag blobs! Every segment runs cleanly in 2 axes or
+  //    intentional orthogonal elbows, 100% face-connected (6-connected)!
+  // =========================================================================
+  function buildTreeGeometry(form, arch, isDead, opts) {
+    const isAncient = form === 'ancient';
+    const barkSide = isDead ? TILE.DEAD_BARK : (isAncient ? TILE.BARK_ANCIENT : TILE.BARK);
+    const barkTop  = isDead ? TILE.DEAD_TOP  : TILE.BARK_TOP;
+
+    const halfSet = new Set(); // integer half-blocks (1 unit = 0.5b = 8px)
+    const extraCubes = [];     // roots & fallen branches
+    const leafCubes = [];
+
+    function putH(hx, hy, hz) { halfSet.add(`${hx},${hy},${hz}`); }
+
+    // Solid 1x1 block column on half-block grid
+    function putCol1x1(hx0, hy0, hz0, hy1) {
+      for (let hy = hy0; hy <= hy1; hy++) {
+        putH(hx0, hy, hz0); putH(hx0 + 1, hy, hz0);
+        putH(hx0, hy, hz0 + 1); putH(hx0 + 1, hy, hz0 + 1);
+      }
+    }
+
+    // Put a 2-half-block thick shoulder voxel along chosen plane
+    function putThick(hx, hy, hz, mode) {
+      putH(hx, hy, hz);
+      if (mode === 'thick_x') putH(hx + 1, hy, hz);
+      else if (mode === 'thick_z') putH(hx, hy, hz + 1);
+      else if (mode === 'thick_y') putH(hx, hy + 1, hz);
+      else if (mode === 'thick_2x2') {
+        putH(hx + 1, hy, hz); putH(hx, hy, hz + 1); putH(hx + 1, hy, hz + 1);
+      }
+    }
+
+    // Walk a crisp planar segment from A -> B in half-block steps (strictly 6-connected,
+    // clean stair rhythm with zero messy double-axis clumps!)
+    function walkClean(a, b, thickMode = 'single', order = 'xy_then_z') {
+      let [x, y, z] = a;
+      const [tx, ty, tz] = b;
+      putThick(x, y, z, thickMode);
+
+      // Helper for crisp 2D Bresenham-like 6-connected line in (axis1, axis2)
+      function step2D(u0, v0, u1, v1, emit) {
+        const du = Math.abs(u1 - u0), dv = Math.abs(v1 - v0);
+        const su = u1 >= u0 ? 1 : -1, sv = v1 >= v0 ? 1 : -1;
+        let u = u0, v = v0;
+        if (du === 0 && dv === 0) return;
+        const total = du + dv;
+        for (let step = 1; step <= total; step++) {
+          const wantU = Math.round((step / total) * du);
+          const wantV = Math.round((step / total) * dv);
+          const curU = Math.abs(u - u0), curV = Math.abs(v - v0);
+          if (curU < wantU && u !== u1) { u += su; emit(u, v); }
+          else if (curV < wantV && v !== v1) { v += sv; emit(u, v); }
+          else if (u !== u1) { u += su; emit(u, v); }
+          else if (v !== v1) { v += sv; emit(u, v); }
+        }
+      }
+
+      if (order === 'elbow_hv') {
+        // Horizontal first (X then Z), then crisp vertical rise Y!
+        while (x !== tx) { x += (tx > x ? 1 : -1); putThick(x, y, z, thickMode); }
+        while (z !== tz) { z += (tz > z ? 1 : -1); putThick(x, y, z, thickMode); }
+        while (y !== ty) { y += (ty > y ? 1 : -1); putThick(x, y, z, thickMode); }
+      } else if (order === 'elbow_vh') {
+        // Rise Y first, then crisp horizontal beam out!
+        while (y !== ty) { y += (ty > y ? 1 : -1); putThick(x, y, z, thickMode); }
+        while (x !== tx) { x += (tx > x ? 1 : -1); putThick(x, y, z, thickMode); }
+        while (z !== tz) { z += (tz > z ? 1 : -1); putThick(x, y, z, thickMode); }
+      } else if (order === 'zy_then_x') {
+        step2D(z, y, tz, ty, (nz, ny) => { z = nz; y = ny; putThick(x, y, z, thickMode); });
+        while (x !== tx) { x += (tx > x ? 1 : -1); putThick(x, y, z, thickMode); }
+      } else {
+        // Default 'xy_then_z': smooth planar arch in X-Y (or Z-Y if dx==0), minimal single Z turn
+        if (Math.abs(tx - x) >= Math.abs(tz - z)) {
+          step2D(x, y, tx, ty, (nx, ny) => { x = nx; y = ny; putThick(x, y, z, thickMode); });
+          while (z !== tz) { z += (tz > z ? 1 : -1); putThick(x, y, z, thickMode); }
+        } else {
+          step2D(z, y, tz, ty, (nz, ny) => { z = nz; y = ny; putThick(x, y, z, thickMode); });
+          while (x !== tx) { x += (tx > x ? 1 : -1); putThick(x, y, z, thickMode); }
+        }
+      }
+    }
+
+    // Walk a chain of waypoints cleanly
+    function chain(pts, thickList, orderList) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const tm = Array.isArray(thickList) ? (thickList[i] || 'single') : thickList;
+        const ord = Array.isArray(orderList) ? (orderList[i] || 'xy_then_z') : orderList;
+        walkClean(pts[i], pts[i + 1], tm, ord);
+      }
+    }
+
+    // =========================================================================
+    // A. TRUNK (User's approved unified 16px + 8px monotonic sweep!)
+    //    Half-block coords: trunk base starts at hx=0..1, hz=0..1 (x=0..1, z=0..1)
+    // =========================================================================
+    let topX = 0, topY = 6, topZ = 0; // top-left corner of the 2x2 half-block fork collar
+
+    if (form === 'form_a') {
+      if (opts.formAMode === 'gentle_lean') {
+        // Smooth Form-B-style single monotonic 0.5b drift (ZERO S-kink!)
+        putCol1x1(0, 0, 0, 3); // y = 0..2.0
+        putCol1x1(1, 4, 0, 6); // y = 2.0..3.5 (clean +0.5b lean)
+        topX = 1; topY = 6; topZ = 0;
+      } else {
+        // Upright sturdy 1x1 post
+        putCol1x1(0, 0, 0, 6); // y = 0..3.5
+        topX = 0; topY = 6; topZ = 0;
+      }
+    } else if (form === 'form_b') {
+      // User's favorite Form B monotonic 8px sweeping lean!
+      putCol1x1(0, 0, 0, 2); // y = 0..1.5
+      putCol1x1(1, 3, 0, 4); // y = 1.5..2.5 (+0.5b)
+      putCol1x1(2, 5, 0, 6); // y = 2.5..3.5 (+1.0b)
+      topX = 2; topY = 6; topZ = 0;
+    } else {
+      // Ancient Matriarch: broad flared base tapering cleanly to 1x1 collar at y=4.0
+      for (let hy = 0; hy <= 3; hy++) {
+        for (let hx = -1; hx <= 2; hx++) {
+          for (let hz = -1; hz <= 2; hz++) {
+            const corner = (hx === -1 || hx === 2) && (hz === -1 || hz === 2);
+            if (corner && hy >= 1) continue;
+            if ((hx === -1 || hx === 2 || hz === -1 || hz === 2) && hy >= 3) continue;
+            putH(hx, hy, hz);
+          }
+        }
+      }
+      putCol1x1(0, 4, 0, 7); // y = 2.0..4.0
+      topX = 0; topY = 7; topZ = 0;
+    }
+
+    // Optional Flared Root Steps
+    if (opts.showRoots) {
+      const roots = isAncient
+        ? [[-1, 0, 0.5], [2, 0, 0.5], [0, -1, 0.5], [1, 2, 0.5]]
+        : [[-1, 0, 0.5], [1, 0, 0.25], [0, -1, 0.25], [0, 1, 0.5]];
+      for (const [rx, rz, rh] of roots) {
+        extraCubes.push({ x: rx, y: 0, z: rz, w: 1, h: rh, d: 1, side: barkSide, top: barkTop });
+      }
+    }
+
+    // =========================================================================
+    // B. RETHOUGHT BRANCH ARCHITECTURES (Clean Planar Y-Forks, Elbows, Heavy Shoulder)
+    //    All coordinates relative to trunk top collar (topX, topY, topZ) in 0.5b half-blocks!
+    // =========================================================================
+    const cx = topX, cy = topY, cz = topZ;
+    // The 4 top corners of the 1x1 collar are:
+    //   NW: (cx, cy+1, cz)   NE: (cx+1, cy+1, cz)
+    //   SW: (cx, cy+1, cz+1) SE: (cx+1, cy+1, cz+1)
+
+    if (form === 'form_a') {
+      if (arch === 'y_arches') {
+        // ARCHITECTURE 1: Clean 2-Stage Sculpted Planar Y-Fork Arches!
+        // Primary Arm 1 (West sweep — stays strictly on hz = cz until fork!)
+        chain([[cx, cy+1, cz], [cx-2, cy+4, cz], [cx-5, cy+6, cz]], 'single', 'xy_then_z');
+        // Fork 1A (West-North) & 1B (West-South)
+        chain([[cx-3, cy+5, cz], [cx-5, cy+7, cz-2]], 'single', 'zy_then_x');
+        if (!isDead) chain([[cx-4, cy+6, cz], [cx-6, cy+8, cz+2]], 'single', 'zy_then_x');
+        else         chain([[cx-4, cy+6, cz], [cx-6, cy+8, cz]], 'single', 'xy_then_z'); // weathered snapped tip
+
+        // Primary Arm 2 (East sweep — strictly on hz = cz+1 until fork!)
+        chain([[cx+1, cy+1, cz+1], [cx+4, cy+4, cz+1], [cx+6, cy+6, cz+1]], 'single', 'xy_then_z');
+        chain([[cx+4, cy+4, cz+1], [cx+5, cy+7, cz+3]], 'single', 'zy_then_x');
+        chain([[cx+4, cy+5, cz+1], [cx+6, cy+7, cz-1]], 'single', 'zy_then_x');
+
+        // Primary Arm 3 (North-Crown Leader — strictly on hx = cx+1!)
+        chain([[cx+1, cy+1, cz], [cx+1, cy+5, cz-1], [cx+1, cy+8, cz-2]], 'single', 'zy_then_x');
+        chain([[cx+1, cy+6, cz-1], [cx-1, cy+9, cz-1]], 'single', 'xy_then_z');
+        if (isDead) {
+          // Iconic lightning-split alabaster crown spire peeking tall!
+          chain([[cx+1, cy+8, cz-2], [cx+2, cy+12, cz-2]], 'single', 'xy_then_z');
+        }
+
+        // Primary Arm 4 (South counterbalance — strictly on hx = cx!)
+        chain([[cx, cy+1, cz+1], [cx, cy+4, cz+3], [cx, cy+6, cz+5]], 'single', 'zy_then_x');
+        if (!isDead) chain([[cx, cy+5, cz+4], [cx-2, cy+7, cz+5]], 'single', 'xy_then_z');
+
+      } else if (arch === 'mc_elbows') {
+        // ARCHITECTURE 2: Crisp Minecraft Builder Elbows (horizontal reach -> clean upright rise!)
+        // West Elbow + Y-top
+        chain([[cx, cy+1, cz], [cx-3, cy+1, cz], [cx-3, cy+4, cz], [cx-5, cy+4, cz], [cx-5, cy+6, cz]], 'single', 'elbow_hv');
+        chain([[cx-3, cy+4, cz], [cx-3, cy+4, cz-2], [cx-3, cy+7, cz-2]], 'single', 'elbow_hv');
+
+        // East Elbow + Y-top
+        chain([[cx+1, cy+1, cz+1], [cx+3, cy+1, cz+1], [cx+3, cy+5, cz+1], [cx+6, cy+5, cz+1], [cx+6, cy+7, cz+1]], 'single', 'elbow_hv');
+        chain([[cx+3, cy+4, cz+1], [cx+3, cy+4, cz+3], [cx+3, cy+6, cz+3]], 'single', 'elbow_hv');
+
+        // Center-North Crown Elbow
+        chain([[cx+1, cy+1, cz], [cx+1, cy+5, cz], [cx+1, cy+5, cz-2], [cx+1, cy+9, cz-2]], 'single', 'elbow_vh');
+        if (isDead) chain([[cx+1, cy+9, cz-2], [cx+2, cy+9, cz-2], [cx+2, cy+12, cz-2]], 'single', 'elbow_hv');
+
+        // South Elbow
+        chain([[cx, cy+1, cz+1], [cx, cy+2, cz+1], [cx, cy+2, cz+4], [cx, cy+6, cz+4]], 'single', 'elbow_vh');
+
+      } else {
+        // ARCHITECTURE 3: Heavy Shoulder (stout 1x0.5/1x1 main Y-crotch) -> Sleek 8px Upper Forks!
+        // Stout West Shoulder (2-thick in Z, steps cleanly up-left)
+        chain([[cx, cy+1, cz], [cx-2, cy+3, cz]], 'thick_z', 'xy_then_z');
+        chain([[cx-2, cy+4, cz], [cx-5, cy+6, cz]], 'single', 'xy_then_z');
+        chain([[cx-2, cy+4, cz+1], [cx-4, cy+7, cz+3]], 'single', 'zy_then_x');
+        chain([[cx-2, cy+4, cz], [cx-4, cy+8, cz-2]], 'single', 'zy_then_x');
+
+        // Stout East Shoulder (2-thick in Z, steps cleanly up-right)
+        chain([[cx+1, cy+1, cz], [cx+3, cy+3, cz]], 'thick_z', 'xy_then_z');
+        chain([[cx+3, cy+4, cz+1], [cx+6, cy+6, cz+1]], 'single', 'xy_then_z');
+        chain([[cx+3, cy+4, cz], [cx+5, cy+8, cz-2]], 'single', 'zy_then_x');
+        if (isDead) chain([[cx+3, cy+4, cz], [cx+2, cy+11, cz]], 'single', 'xy_then_z');
+        else        chain([[cx+3, cy+4, cz+1], [cx+4, cy+7, cz+4]], 'single', 'zy_then_x');
+
+        // Center Crown Rise
+        chain([[cx+1, cy+2, cz], [cx+1, cy+8, cz-1]], 'single', 'zy_then_x');
+      }
+
+    } else if (form === 'form_b') {
+      // WIND-SWEPT SHEPHERD (Leaning rightward into sweeping cantilevered boughs!)
+      if (arch === 'y_arches') {
+        // Primary Sweeping East-Crown Leader (continues the trunk's lean gracefully!)
+        chain([[cx+1, cy+1, cz], [cx+3, cy+4, cz], [cx+5, cy+7, cz]], 'single', 'xy_then_z');
+        chain([[cx+3, cy+5, cz], [cx+4, cy+8, cz-3]], 'single', 'zy_then_x');
+        if (isDead) chain([[cx+5, cy+7, cz], [cx+6, cy+11, cz-1]], 'single', 'xy_then_z');
+
+        // Long Cantilevered Wind-Swept Bough (reaching far right over the open shade!)
+        chain([[cx+1, cy+1, cz+1], [cx+4, cy+3, cz+1], [cx+7, cy+5, cz+1]], 'single', 'xy_then_z');
+        chain([[cx+4, cy+3, cz+1], [cx+6, cy+5, cz+3]], 'single', 'zy_then_x');
+        if (!isDead) chain([[cx+5, cy+4, cz+1], [cx+8, cy+6, cz]], 'single', 'xy_then_z');
+
+        // Windward Counterbalance Arm (shorter, reaching gently back-left for visual balance!)
+        chain([[cx, cy+1, cz], [cx-2, cy+4, cz], [cx-4, cy+6, cz]], 'single', 'xy_then_z');
+        chain([[cx-2, cy+4, cz], [cx-3, cy+6, cz+2]], 'single', 'zy_then_x');
+
+      } else if (arch === 'mc_elbows') {
+        // Crisp Wind-Swept Elbows
+        chain([[cx+1, cy+1, cz], [cx+1, cy+3, cz], [cx+4, cy+3, cz], [cx+4, cy+7, cz], [cx+6, cy+7, cz]], 'single', 'elbow_vh');
+        if (isDead) chain([[cx+4, cy+7, cz], [cx+4, cy+11, cz]], 'single', 'elbow_vh');
+        chain([[cx+4, cy+5, cz], [cx+4, cy+5, cz-3], [cx+4, cy+8, cz-3]], 'single', 'elbow_hv');
+
+        chain([[cx+1, cy+1, cz+1], [cx+5, cy+1, cz+1], [cx+5, cy+4, cz+1], [cx+8, cy+4, cz+1], [cx+8, cy+6, cz+1]], 'single', 'elbow_hv');
+        chain([[cx+5, cy+4, cz+1], [cx+5, cy+4, cz+3], [cx+5, cy+6, cz+3]], 'single', 'elbow_hv');
+
+        chain([[cx, cy+1, cz], [cx-2, cy+1, cz], [cx-2, cy+5, cz], [cx-4, cy+5, cz]], 'single', 'elbow_hv');
+
+      } else {
+        // Heavy Shoulder Wind-Swept Fork
+        chain([[cx+1, cy+1, cz], [cx+3, cy+3, cz]], 'thick_z', 'xy_then_z');
+        chain([[cx+3, cy+4, cz], [cx+5, cy+8, cz-1]], 'single', 'xy_then_z');
+        chain([[cx+3, cy+3, cz+1], [cx+7, cy+5, cz+1]], 'single', 'xy_then_z');
+        chain([[cx+5, cy+4, cz+1], [cx+6, cy+6, cz+3]], 'single', 'zy_then_x');
+        if (isDead) chain([[cx+4, cy+6, cz], [cx+5, cy+11, cz-1]], 'single', 'xy_then_z');
+
+        chain([[cx, cy+1, cz], [cx-1, cy+3, cz]], 'thick_z', 'xy_then_z');
+        chain([[cx-1, cy+4, cz], [cx-4, cy+6, cz]], 'single', 'xy_then_z');
+      }
+
+    } else {
+      // ANCIENT MATRIARCH (~11.8b majestic multi-fork crown!)
+      const useThick = arch === 'heavy_shoulder';
+      const ord = arch === 'mc_elbows' ? 'elbow_hv' : 'xy_then_z';
+      const ordZ = arch === 'mc_elbows' ? 'elbow_hv' : 'zy_then_x';
+
+      // 4 majestic radiating boughs + tall central leader
+      chain([[cx, cy+1, cz], [cx-3, cy+4, cz]], useThick ? 'thick_z' : 'single', ord);
+      chain([[cx-3, cy+4, cz], [cx-7, cy+7, cz]], 'single', ord);
+      chain([[cx-4, cy+5, cz], [cx-6, cy+8, cz-3]], 'single', ordZ);
+
+      chain([[cx+1, cy+1, cz+1], [cx+4, cy+4, cz+1]], useThick ? 'thick_z' : 'single', ord);
+      chain([[cx+4, cy+4, cz+1], [cx+8, cy+7, cz+1]], 'single', ord);
+      chain([[cx+5, cy+5, cz+1], [cx+7, cy+8, cz+3]], 'single', ordZ);
+
+      chain([[cx, cy+1, cz+1], [cx, cy+4, cz+4]], useThick ? 'thick_x' : 'single', ordZ);
+      chain([[cx, cy+4, cz+4], [cx, cy+7, cz+7]], 'single', ordZ);
+
+      chain([[cx+1, cy+1, cz], [cx+1, cy+4, cz-3]], useThick ? 'thick_x' : 'single', ordZ);
+      chain([[cx+1, cy+4, cz-3], [cx+1, cy+8, cz-6]], 'single', ordZ);
+
+      // Tall central leader
+      chain([[cx+1, cy+1, cz], [cx+1, cy+6, cz], [cx+2, cy+10, cz]], 'single', ord);
+      if (isDead) chain([[cx+2, cy+10, cz], [cx+2, cy+14, cz-1]], 'single', ordZ);
+    }
+
+    // Scattered sun-bleached ivory fallen branches on Dead Snags!
+    if (isDead) {
+      const fallen = [
+        [2.2, 0, -1.8, 1.5, 0.25, 0.25], [3.0, 0, -1.55, 0.25, 0.25, 0.75],
+        [-2.8, 0, 1.4, 1.25, 0.25, 0.25], [-2.3, 0, 1.65, 0.5, 0.25, 0.25],
+        [1.1, 0, 2.7, 0.25, 0.25, 1.5]
+      ];
+      for (const [bx, by, bz, bw, bh, bd] of fallen) {
+        extraCubes.push({ x: bx, y: by, z: bz, w: bw, h: bh, d: bd, side: barkSide, top: barkTop });
+      }
+    }
+
+    // =========================================================================
+    // C. EVERGREEN OLIVE CANOPY (Option A pillows framed cleanly over branches!)
+    // =========================================================================
+    if (!isDead && !opts.hideLeaves) {
+      const dx = (form === 'form_a' && opts.formAMode === 'gentle_lean') ? 0.5 : 0;
+      let lobes = [], browseFloorY = 4;
+      if (form === 'form_a') {
+        lobes = [
+          { c: [0.4 + dx, 7.8, 0.2],  r: [3.8, 2.45, 3.5] },
+          { c: [-2.4 + dx, 6.7, -0.4], r: [2.8, 1.85, 2.6] },
+          { c: [2.9 + dx, 6.9, 1.1],  r: [2.8, 1.85, 2.6] },
+          { c: [-0.2 + dx, 6.6, 2.6], r: [2.4, 1.65, 2.2] }
+        ];
+        browseFloorY = 4;
+      } else if (form === 'form_b') {
+        lobes = [
+          { c: [2.5, 7.6, 0.2],  r: [3.6, 2.30, 3.1] },
+          { c: [4.5, 6.6, 1.0],  r: [2.7, 1.75, 2.4] },
+          { c: [-0.4, 6.6, 0.2], r: [2.3, 1.65, 2.2] }
+        ];
+        browseFloorY = 4;
+      } else {
+        lobes = [
+          { c: [0.5, 9.4, 0.2],   r: [4.2, 2.7, 3.9] },
+          { c: [-3.5, 7.9, -0.6], r: [3.2, 2.1, 3.0] },
+          { c: [4.0, 7.9, 1.0],   r: [3.2, 2.1, 3.0] },
+          { c: [-0.2, 7.7, 3.4],  r: [2.8, 1.9, 2.6] },
+          { c: [0.8, 8.2, -3.0],  r: [2.8, 1.9, 2.6] }
+        ];
+        browseFloorY = 5;
+      }
+
+      const leafSet = new Set();
+      for (const l of lobes) {
+        const x0 = Math.floor(l.c[0] - l.r[0]), x1 = Math.ceil(l.c[0] + l.r[0]);
+        const y0 = Math.max(browseFloorY, Math.floor(l.c[1] - l.r[1])), y1 = Math.ceil(l.c[1] + l.r[1]);
+        const z0 = Math.floor(l.c[2] - l.r[2]), z1 = Math.ceil(l.c[2] + l.r[2]);
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+          const nx = (x + 0.5 - l.c[0]) / l.r[0], ny = (y + 0.5 - l.c[1]) / l.r[1], nz = (z + 0.5 - l.c[2]) / l.r[2];
+          const wobble = (hash2(x * 13 + y * 7, z * 17 + y * 5) - 0.5) * 0.28;
+          if (nx * nx + ny * ny + nz * nz + wobble <= 0.94) {
+            const k = `${x},${y},${z}`;
+            if (leafSet.has(k)) continue;
+            leafSet.add(k);
+            let tile = TILE.LEAF_MAIN;
+            if (ny > 0.42 && hash2(x * 19, z * 23 + y) > 0.35) tile = TILE.LEAF_FLUSH;
+            else if (y <= browseFloorY + 1 || ny < -0.35) tile = TILE.LEAF_SHADE;
+            leafCubes.push({ x, y, z, tile });
+          }
+        }
+      }
+    }
+
+    return { halfSet, barkSide, barkTop, extraCubes, leafCubes };
+  }
+
+  // =========================================================================
+  // 3. MESH BUILDER WITH WATER-TIGHT HALF-BLOCK FACE CULLING
+  // =========================================================================
+  function createMeshBuffers() { return { pos: [], uv: [], shade: [], idx: [] }; }
+
+  function pushQuad(m, p0, p1, p2, p3, tileIdx, u0f, v0f, u1f, v1f, brightness) {
+    const tx = (tileIdx % 4) / 4, ty = Math.floor(tileIdx / 4) / 4, pad = 0.002;
+    const u0 = tx + (u0f * (1 - pad * 2) + pad) / 4;
+    const u1 = tx + (u1f * (1 - pad * 2) + pad) / 4;
+    const v0 = ty + (v0f * (1 - pad * 2) + pad) / 4;
+    const v1 = ty + (v1f * (1 - pad * 2) + pad) / 4;
+    const base = m.pos.length / 3;
+    m.pos.push(...p0, ...p1, ...p2, ...p3);
+    m.uv.push(u0, v1, u1, v1, u1, v0, u0, v0);
+    m.shade.push(brightness, brightness, brightness, brightness);
+    m.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+
+  function pushBox(m, x, y, z, w, h, d, tileSide, tileTop, ox = 0, oz = 0, shadeMul = 1.0, mask = 63) {
+    const x0 = x + ox, x1 = x + w + ox, y0 = y, y1 = y + h, z0 = z + oz, z1 = z + d + oz;
+    const uX0 = ((x % 1) + 1) % 1, uX1 = Math.min(1, uX0 + w);
+    const uZ0 = ((z % 1) + 1) % 1, uZ1 = Math.min(1, uZ0 + d);
+    const uY0 = ((y % 1) + 1) % 1, uY1 = Math.min(1, uY0 + h);
+    if (mask & 1)  pushQuad(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], tileTop,  uX0, uZ0, uX1, uZ1, 1.00 * shadeMul); // +Y
+    if (mask & 2)  pushQuad(m, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], tileTop,  uX0, uZ0, uX1, uZ1, 0.56 * shadeMul); // -Y
+    if (mask & 4)  pushQuad(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], tileSide, uX0, 1-uY1, uX1, 1-uY0, 0.78 * shadeMul); // +Z
+    if (mask & 8)  pushQuad(m, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], tileSide, uX0, 1-uY1, uX1, 1-uY0, 0.74 * shadeMul); // -Z
+    if (mask & 16) pushQuad(m, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], tileSide, uZ0, 1-uY1, uZ1, 1-uY0, 0.88 * shadeMul); // +X
+    if (mask & 32) pushQuad(m, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], tileSide, uZ0, 1-uY1, uZ1, 1-uY0, 0.82 * shadeMul); // -X
+  }
+
+  function pushGrassTuft(m, gx, gz) {
+    const angles = [Math.PI / 4, -Math.PI / 4, Math.PI / 8, -Math.PI / 8];
+    const cx = gx + 0.5, cz = gz + 0.5, halfW = 0.52, h = 0.88;
+    for (const a of angles) {
+      const dx = Math.cos(a) * halfW, dz = Math.sin(a) * halfW;
+      pushQuad(m, [cx-dx, 0, cz-dz], [cx+dx, 0, cz+dz], [cx+dx, h, cz+dz], [cx-dx, h, cz-dz], TILE.GRASS, 0, 0, 1, 1, 0.96);
+      pushQuad(m, [cx+dx, 0, cz+dz], [cx-dx, 0, cz-dz], [cx-dx, h, cz-dz], [cx+dx, h, cz+dz], TILE.GRASS, 0, 0, 1, 1, 0.92);
+    }
+  }
+
+  function pushSteve(m, sx, sz) {
+    pushBox(m, -0.25, 0.0, -0.12, 0.24, 0.68, 0.24, TILE.STEVE_PANTS, TILE.STEVE_PANTS, sx, sz);
+    pushBox(m,  0.01, 0.0, -0.12, 0.24, 0.68, 0.24, TILE.STEVE_PANTS, TILE.STEVE_PANTS, sx, sz);
+    pushBox(m, -0.25, 0.68, -0.13, 0.50, 0.66, 0.26, TILE.STEVE_SHIRT, TILE.STEVE_SHIRT, sx, sz);
+    pushBox(m, -0.45, 0.68, -0.12, 0.20, 0.64, 0.24, TILE.STEVE_SHIRT, TILE.STEVE_SHIRT, sx, sz);
+    pushBox(m,  0.25, 0.68, -0.12, 0.20, 0.64, 0.24, TILE.STEVE_SHIRT, TILE.STEVE_SHIRT, sx, sz);
+    pushBox(m, -0.22, 1.34, -0.22, 0.44, 0.44, 0.44, TILE.STEVE_SKIN, TILE.STEVE_SKIN, sx, sz);
+  }
+
+  function buildSceneMesh(state) {
+    const m = createMeshBuffers();
+    let specs = [];
+    if (state.view === 'living_dead') {
+      specs = [
+        { ox: -7.5, oz: 0, form: state.form, dead: false },
+        { ox:  7.5, oz: 0, form: state.form, dead: true }
+      ];
+    } else if (state.view === 'ab_pair') {
+      specs = [
+        { ox: -7.5, oz: 0, form: 'form_a', dead: false },
+        { ox:  7.5, oz: 0, form: 'form_b', dead: false }
+      ];
+    } else if (state.view === 'dead') {
+      specs = [{ ox: 0, oz: 0, form: state.form, dead: true }];
+    } else {
+      specs = [{ ox: 0, oz: 0, form: state.form, dead: false }];
+    }
+
+    const isPair = specs.length > 1;
+    const gxMin = isPair ? -15 : -8, gxMax = isPair ? 15 : 8;
+    for (let x = gxMin; x <= gxMax; x++) for (let z = -8; z <= 8; z++) {
+      let minD = 999, shaded = false;
+      for (const sp of specs) {
+        const d = Math.hypot(x + 0.5 - (sp.ox + 0.5), z + 0.5 - (sp.oz + 0.5));
+        if (d < minD) minD = d;
+        if (!sp.dead && !state.hideLeaves && d < 4.5) shaded = true;
+      }
+      const wobble = (hash2(x * 11, z * 13) - 0.5) * 1.1;
+      const isOchre = minD + wobble < 2.25;
+      pushQuad(m, [x, 0, z+1], [x+1, 0, z+1], [x+1, 0, z], [x, 0, z], isOchre ? TILE.OCHRE : TILE.TURF, 0, 0, 1, 1, shaded ? 0.88 : 1.0);
+      if (!isOchre && minD > 2.75 && hash2(x * 7 + 5, z * 19 + 3) > 0.34) pushGrassTuft(m, x, z);
+    }
+
+    for (const sp of specs) {
+      const geo = buildTreeGeometry(sp.form, state.arch, sp.dead, {
+        hideLeaves: state.hideLeaves,
+        showRoots: state.showRoots,
+        formAMode: state.formAMode
+      });
+
+      // Emit water-tight face-culled half-blocks!
+      for (const k of geo.halfSet) {
+        const [hx, hy, hz] = k.split(',').map(Number);
+        let mask = 0;
+        if (!geo.halfSet.has(`${hx},${hy+1},${hz}`)) mask |= 1;
+        if (!geo.halfSet.has(`${hx},${hy-1},${hz}`)) mask |= 2;
+        if (!geo.halfSet.has(`${hx},${hy},${hz+1}`)) mask |= 4;
+        if (!geo.halfSet.has(`${hx},${hy},${hz-1}`)) mask |= 8;
+        if (!geo.halfSet.has(`${hx+1},${hy},${hz}`)) mask |= 16;
+        if (!geo.halfSet.has(`${hx-1},${hy},${hz}`)) mask |= 32;
+        if (mask === 0) continue;
+        const ao = hy <= 1 ? 0.94 : 1.0;
+        pushBox(m, hx * 0.5, hy * 0.5, hz * 0.5, 0.5, 0.5, 0.5, geo.barkSide, geo.barkTop, sp.ox, sp.oz, ao, mask);
+      }
+
+      for (const c of geo.extraCubes) {
+        pushBox(m, c.x, c.y, c.z, c.w, c.h, c.d, c.side, c.top, sp.ox, sp.oz, 0.95);
+      }
+      for (const l of geo.leafCubes) {
+        pushBox(m, l.x, l.y, l.z, 1, 1, 1, l.tile, l.tile, sp.ox, sp.oz, l.tile === TILE.LEAF_SHADE ? 0.88 : 1.0);
+      }
+      if (state.showSteve) pushSteve(m, sp.ox - 2.3, sp.oz + 2.0);
+    }
+
+    return m;
+  }
+
+  // =========================================================================
+  // 4. WEBGL 1.0 RENDERER
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  function compileShader(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER,
+    `attribute vec3 aPos; attribute vec2 aUv; attribute float aShade;
+     uniform mat4 uMvp; varying vec2 vUv; varying float vShade;
+     void main() { vUv = aUv; vShade = aShade; gl_Position = uMvp * vec4(aPos, 1.0); }`
+  ));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER,
+    `precision mediump float; uniform sampler2D uTex; varying vec2 vUv; varying float vShade;
+     void main() {
+       vec4 col = texture2D(uTex, vUv);
+       if (col.a < 0.5) discard;
+       gl_FragColor = vec4(col.rgb * vShade * vec3(1.02, 0.99, 0.94), 1.0);
+     }`
+  ));
+  gl.linkProgram(prog);
+
+  const atlasTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildAtlasCanvas());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const bufs = {
+    pos: gl.createBuffer(), uv: gl.createBuffer(), shade: gl.createBuffer(), idx: gl.createBuffer(),
+    idxCount: 0, useUint32: !!gl.getExtension('OES_element_index_uint')
+  };
+
+  function mat4Perspective(fovRad, aspect, near, far) {
+    const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  }
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
+    let len = Math.hypot(zx, zy, zz) || 1; zx /= len; zy /= len; zz /= len;
+    let xx = up[1]*zz-up[2]*zy, xy = up[2]*zx-up[0]*zz, xz = up[0]*zy-up[1]*zx;
+    len = Math.hypot(xx, xy, xz) || 1; xx /= len; xy /= len; xz /= len;
+    const yx = zy*xz-zz*xy, yy = zz*xx-zx*xz, yz = zx*xy-zy*xx;
+    return new Float32Array([
+      xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+    ]);
+  }
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  }
+
+  // =========================================================================
+  // 5. STATE, CAMERA & CONTROLS
+  // =========================================================================
+  const state = {
+    view: 'living_dead',
+    arch: 'y_arches',
+    form: 'form_b',
+    formAMode: 'gentle_lean',
+    hideLeaves: false,
+    showRoots: true,
+    showSteve: true
+  };
+
+  const cam = { yaw: 0.34, pitch: 0.19, dist: 23.5, target: [0.5, 4.6, 0.5] };
+
+  function setCameraPreset(name) {
+    const isPair = state.view === 'living_dead' || state.view === 'ab_pair';
+    const s = isPair ? 1.44 : 1.0;
+    if (name === 'hero')     { cam.yaw = 0.34; cam.pitch = 0.19; cam.dist = 16.5 * s; cam.target = [0.5, 4.6, 0.5]; }
+    else if (name === 'branches') { cam.yaw = 0.26; cam.pitch = 0.12; cam.dist = isPair ? 16.0 : 9.8; cam.target = [0.6, 4.7, 0.5]; }
+    else if (name === 'shade')    { cam.yaw = -0.48; cam.pitch = 0.04; cam.dist = isPair ? 15.0 : 9.5; cam.target = [0.6, 3.0, 0.5]; }
+    else if (name === 'side')     { cam.yaw = 0.0; cam.pitch = 0.07; cam.dist = 17.5 * s; cam.target = [0.6, 4.6, 0.5]; }
+    else if (name === 'top')      { cam.yaw = 0.2; cam.pitch = 1.15; cam.dist = 18.0 * s; cam.target = [0.5, 4.5, 0.5]; }
+    draw();
+  }
+
+  function rebuildScene() {
+    const m = buildSceneMesh(state);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.pos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.pos), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.uv); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.uv), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.shade); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.shade), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs.idx);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, bufs.useUint32 ? new Uint32Array(m.idx) : new Uint16Array(m.idx), gl.STATIC_DRAW);
+    bufs.idxCount = m.idx.length;
+
+    const formNames = { form_a: 'Form A · Broad Fork', form_b: 'Form B · Wind-Swept', ancient: 'Ancient Matriarch' };
+    const archNames = { y_arches: '1 · Sculpted Planar Y-Arches', mc_elbows: '2 · Crisp Minecraft Elbows', heavy_shoulder: '3 · Heavy Shoulder → 8px' };
+    const pairDiv = document.getElementById('pairLabels');
+    if (state.view === 'living_dead') {
+      pairDiv.classList.remove('hidden');
+      document.getElementById('leftLabel').textContent = `LEFT: Living (${formNames[state.form]})`;
+      document.getElementById('rightLabel').textContent = `RIGHT: Dead Alabaster Snag (${formNames[state.form]})`;
+    } else if (state.view === 'ab_pair') {
+      pairDiv.classList.remove('hidden');
+      document.getElementById('leftLabel').textContent = 'LEFT: Form A · Broad Fork';
+      document.getElementById('rightLabel').textContent = 'RIGHT: Form B · Wind-Swept';
+    } else {
+      pairDiv.classList.add('hidden');
+    }
+    document.getElementById('statReadout').textContent = archNames[state.arch];
+    draw();
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+
+  function draw() {
+    resize();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    const isLight = document.documentElement.classList.contains('light');
+    gl.clearColor(isLight ? 0.76 : 0.58, isLight ? 0.87 : 0.74, isLight ? 0.96 : 0.88, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+
+    const proj = mat4Perspective(42 * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.2, 220);
+    const ex = cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+    const ey = cam.target[1] + Math.sin(cam.pitch) * cam.dist;
+    const ez = cam.target[2] + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+    const mvp = mat4Mul(proj, mat4LookAt([ex, Math.max(0.4, ey), ez], cam.target, [0, 1, 0]));
+
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'uMvp'), false, mvp);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
+
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.pos); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    const aUv = gl.getAttribLocation(prog, 'aUv');
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.uv); gl.enableVertexAttribArray(aUv); gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 0, 0);
+    const aShade = gl.getAttribLocation(prog, 'aShade');
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.shade); gl.enableVertexAttribArray(aShade); gl.vertexAttribPointer(aShade, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs.idx);
+    gl.drawElements(gl.TRIANGLES, bufs.idxCount, bufs.useUint32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+  }
+
+  let dragMode = null, lastX = 0, lastY = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (dragMode === 'orbit') { cam.yaw -= dx * 0.008; cam.pitch = clamp(cam.pitch + dy * 0.007, -0.15, 1.38); }
+    else {
+      const s = cam.dist * 0.0018;
+      cam.target[0] -= dx * Math.cos(cam.yaw) * s;
+      cam.target[2] += dx * Math.sin(cam.yaw) * s;
+      cam.target[1] = clamp(cam.target[1] + dy * s, 0.5, 12.0);
+    }
+    draw();
+  });
+  canvas.addEventListener('pointerup', () => { dragMode = null; });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); cam.dist = clamp(cam.dist * (1 + Math.sign(e.deltaY) * 0.10), 4.0, 55.0); draw();
+  }, { passive: false });
+
+  function syncUI() {
+    const on = 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--foreground)]';
+    const off = 'bg-[var(--background)] border-[var(--border)] text-[var(--foreground)] hover:border-[var(--muted-foreground)]';
+    document.querySelectorAll('.view-btn').forEach(b => { b.className = 'view-btn btn-pill px-2 py-1 rounded-md border font-medium cursor-pointer ' + (b.dataset.view === state.view ? on : off); });
+    document.querySelectorAll('.arch-btn').forEach(b => { b.className = 'arch-btn text-left p-2 rounded-lg border cursor-pointer transition-colors ' + (b.dataset.arch === state.arch ? on : off); });
+    document.querySelectorAll('.form-btn').forEach(b => { b.className = 'form-btn btn-pill px-2 py-1.5 rounded-md border font-medium cursor-pointer text-center ' + (b.dataset.form === state.form ? on : off); });
+    document.querySelectorAll('.forma-btn').forEach(b => { b.className = 'forma-btn btn-pill px-2 py-1.5 rounded-md border font-medium cursor-pointer text-left ' + (b.dataset.forma === state.formAMode ? on : off); });
+  }
+
+  document.querySelectorAll('.view-btn').forEach(b => b.addEventListener('click', () => { state.view = b.dataset.view; syncUI(); setCameraPreset('hero'); rebuildScene(); }));
+  document.querySelectorAll('.arch-btn').forEach(b => b.addEventListener('click', () => { state.arch = b.dataset.arch; syncUI(); rebuildScene(); }));
+  document.querySelectorAll('.form-btn').forEach(b => b.addEventListener('click', () => { state.form = b.dataset.form; syncUI(); rebuildScene(); }));
+  document.querySelectorAll('.forma-btn').forEach(b => b.addEventListener('click', () => { state.formAMode = b.dataset.forma; syncUI(); rebuildScene(); }));
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => setCameraPreset(b.dataset.cam)));
+  document.getElementById('chkHideLeaves').addEventListener('change', e => { state.hideLeaves = e.target.checked; rebuildScene(); });
+  document.getElementById('chkRoots').addEventListener('change', e => { state.showRoots = e.target.checked; rebuildScene(); });
+  document.getElementById('chkSteve').addEventListener('change', e => { state.showSteve = e.target.checked; rebuildScene(); });
+
+  window.addEventListener('resize', draw);
+  window.addEventListener('themechange', draw);
+  syncUI(); setCameraPreset('hero'); rebuildScene();
+})();
+</script>
+</body>
+</html>

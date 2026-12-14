@@ -1,7 +1,7 @@
 """
 A picture of real land from a saved world with no game running: reads the blocks out of the world's region files and draws
 them with tools/block_shot.js (the mod's own block models; Minecraft's blocks draw as plain grey, plants of cross pictures
-are left out). Boulders, the limbs made of quarter cubes (acacias, dead leadwoods; plain wood, no leaves) and the dust at their feet,
+are left out). Boulders, the limbs made of quarter cubes (acacias, dead leadwoods, shepherd's trees, the last with the leaves round them) and the dust at their feet,
 which the game draws with code, are drawn as plain boxes.
 
     python tools/land_shot.py <world folder> <out.png> <x0> <z0> <x1> <z1> [--from x,y,z] [--at x,y,z] [--fov 60] [--size 1200x700]
@@ -68,6 +68,8 @@ def nbt(data):
 
 
 CUBES = {}  # the quarter cubes of the limbs in the chunks read so far: a block's masks, bit ly * 16 + lz * 4 + lx
+DEAD = set()  # the limbs of dead bark (AcaciaTiles.DEAD_SILVER)
+SHEPHERD = {"top": "leaves_flush", "mid": "leaves", "shade": "leaves_shade", "dry": "leaves_scorched"}  # its leaf's picture by the limb's leaf
 
 
 def chunk(world, cx, cz, kept={}):
@@ -93,6 +95,8 @@ def chunk(world, cx, cz, kept={}):
     for e in tag.get("block_entities", []):
         if "cubes" in e:
             CUBES[e["x"], e["y"], e["z"]] = e["cubes"]["masks"]
+            if 10 in e["cubes"]["tiles"]:
+                DEAD.add((e["x"], e["y"], e["z"]))
     return out
 
 
@@ -133,7 +137,7 @@ def quarters(at, state):
 def drawn_by_code(land, at, state):
     """The boxes of a boulder's or limb's piece, and of the dust that runs on to it (block/ground/DustFill)."""
     (x, y, z), fill, out = at, quarters(at, state), []
-    picture = "antcolonies:block/" + ("savanna_stone" if "boulder" in state["Name"] else "leadwood_dead_bark")
+    picture = "antcolonies:block/" + ("savanna_stone" if "boulder" in state["Name"] else "shepherds_tree_" + ("dead_bark" if at in DEAD else "bark") if "shepherd" in state["Name"] else "leadwood_dead_bark")
     for ly in range(4):
         for lz in range(4):
             run = [lx for lx in range(4) if (lx, ly, lz) in fill]
@@ -203,6 +207,8 @@ def main():
         if any(p not in land and x0 <= p[0] <= x1 and z0 <= p[2] <= z1 or p in land and not full(land[p]) for p in beside) and y > top - 64:
             if quarters((x, y, z), s) is not None:
                 boxes += drawn_by_code(land, (x, y, z), s)
+                if "shepherd" in s["Name"] and s["Properties"]["leaf"] != "none":
+                    seen.append([x, y, z, "antcolonies:block/shepherds_tree_" + SHEPHERD[s["Properties"]["leaf"]], 0])
                 continue
             model, turn = look(s)
             seen.append([x, y, z, model, turn])
@@ -217,7 +223,7 @@ def main():
 def full(state):
     """Whether it hides what is behind it (near enough: the mod's small things and Minecraft's plants do not)."""
     name = state["Name"]
-    return not any(w in name for w in ("bone", "skull", "ribcage", "grass", "cobbles", "boulder", "limb", "curls", "stump", "water", "leaves", "ramp", "slab", "flower",
+    return not any(w in name for w in ("bone", "skull", "ribcage", "grass", "cobbles", "boulder", "limb", "curls", "stump", "water", "leaves", "ramp", "slab", "flower", "branch",
                                        "bush", "fern", "stick", "snow", "carpet", "dust_drift")) or name.endswith("grass_block")
 
 

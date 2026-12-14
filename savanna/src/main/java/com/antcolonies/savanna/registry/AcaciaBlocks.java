@@ -65,7 +65,7 @@ public final class AcaciaBlocks {
         return new Kind(name, umbrella, trunk, deadTrunk, limb, leaves, root, wisp);
     }
 
-    private static BlockBehaviour.Properties leaves(MapColor colour) {
+    static BlockBehaviour.Properties leaves(MapColor colour) {
         return BlockBehaviour.Properties.of().mapColor(colour).strength(0.2F).sound(SoundType.GRASS).noOcclusion()
                 .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false)
                 .isViewBlocking((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false)

@@ -68,6 +68,9 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 if (dry <= DryGround.STRAW_FROM || !anyLand && !land.is(BiomeTags.IS_SAVANNA)) {
                     continue;
                 }
+                if (!anyLand && level.getBlockState(at.set(x, y, z)).is(GroundBlocks.OCHRE_EARTH.get())) {
+                    continue; // worn bare already: the ring at a shepherd's tree's foot
+                }
                 DryGround.Kind kind = DryGround.kind(seed, x, z, dry, anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0);
                 if (kind == DryGround.Kind.TURF) {
                     if (DryGround.straw(seed, x, z, dry)) {

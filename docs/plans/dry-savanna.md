@@ -505,7 +505,7 @@ the user's and Astra's to decide):
 2. **The small plants:** aloe, sansevieria, devil's claw, tsamma melon, stones and twigs (the plant maker's way,
    `block/plant/`), laid by the dryness.
 3. **The bushes:** sickle bush, black thorn (hooked thorns that slow a player).
-4. **The trees:** shepherd's tree, mopane, corkwood (the acacias' way), and the tree makers reading the dryness
+4. **The trees:** shepherd's tree (built 2026-12-14, "The shepherd's tree" below), mopane, corkwood (the acacias' way), and the tree makers reading the dryness
    (camel thorns and baobabs lead out here; this plan's old step 3).
 5. **The animals by land and the balance soak** (this plan's old step 3).
 
@@ -758,3 +758,65 @@ No flats with their groves were flown over, so those are only planned and tested
 `loneTreesStandFarApartOnTheGoldPlains`, `aSeedlingOfTheGoldPlainsStandsAlone`,
 `aMoundOfTheGoldPlainsHasALogAndNoStandingTree`; `noDryTreeStandsOnTheFloodplain` also plans 363 chunks of the drylands and
 finds no woodland tree there.
+
+### The shepherd's tree (2026-12-14, branch `claude/shepherds-tree`)
+
+The user: "Lets add the shepherds tree to the drylands specifically the golden field". **Neon's approved tree**
+(`docs/handoff/shepherds_tree.md`, its page kept as `references/shepherds_tree/neon_trunk_studio_v3.html`) stands in new land on
+the gold grass plains, and nowhere else: none on the deadwood flats, none in the woodland.
+
+**The first try was the wrong tree** (the user, 2026-12-14: "something went wrong with the trees on how there leaves were put in
+it should look like this not that", then "just start from new replace then fully"). It was built from the older shape on the
+page "The Drylands: the New Blocks", though Neon's remake had been approved the day before. All of that tree is gone.
+**Lesson: look for Neon's card on `neon/studio` before building any approved look.**
+
+**The shape** (`tree/shepherd/ShepherdShape`): Neon's maker in Java, the same cube for cube and leaf for leaf on its three forms,
+green and dead (`ShepherdShapeTest`; `node tools/shepherd_golden.js` writes the page's down: change a shape on Neon's page first,
+then run it). The broad fork (three in five of the grown ones), the wind-swept one (two in five, Neon's shares), and one in
+eight an old giant with a trunk two blocks thick; one in eight of all is a dead, sun-bleached snag with 2 to 4 broken branches
+round it (both shares my pick). Every tree is turned and mirrored by its seed, its crown's edge frayed anew, and the wind-swept
+ones lean west, away from the plains' east wind (`DrylandsWind.LEE`). Of 600 grown: 9 to 12 blocks high, the lowest leaf 5 blocks
+over the ground, up to 7 blocks of reach, no two green ones alike. One thing differs from the page: two of the old giant's
+root steps lay half a block clear of its trunk there and are pulled in to touch it.
+
+**The paint and blocks**: Neon's 14 pictures as they are (`registry/ShepherdBlocks`; models and data by `python
+tools/drylands_game.py shepherd`): limb, leaves, log, dead wood, planks, fallen branch. The leaves are drawn from both sides as
+the new acacias'.
+
+**At its foot** (Neon's card): a ragged ring of bare ochre earth about 2 blocks wide, and under its crown about a third of the
+plains' grass. Under a crown a player or an animal walks in upright, 35 to 85 columns of shade.
+
+**Where it stands** (`GiantTreeStructure`, size `shepherd`; `structure_set/shepherds_trees.json`, 9 chunks a place, 5 apart at
+least, none within 4 chunks of a lone giant's place). On level ground only: its trunk and roots all on one height, the land under
+its crown within 2. Planned on the map seeds, 360 places: 250 trees, 33 a km2, one to about 173 by 173 blocks, 95 wind-swept, 29
+old giants, 31 dead; the next one 158 off on average, the nearest two 61, the nearest to a giant 58. So one or two are in view
+from most of the plains, and the lone giants still stand alone.
+
+**In play.** It is in the tree book like any tree but does not grow, age or die by itself (`Forest.Tree.stays`, as the dead
+leadwoods): green all year, a dead one a snag for good. A bough cut off comes down with its leaves; cut through, the tree creaks,
+falls and lies bare, and its log weathers away in its time. A grass fire blackens the bark and browns the leaves, which green
+again; lightning only scars it. A thick piece gives a log (of a dead one dead wood), a thin one sticks; either makes 4 planks of
+its own. No eagles, tree holes or hives are laid in it. No termite food (my pick): no source was found on whether *Macrotermes*
+eats its wood.
+
+**Lions:** a pride's den looks for a living tree 46 to 64 blocks from its pan, and takes these too: about one plains pan in four
+has one now, where the lone giants alone gave one in 13 (worked out from the spacing, not watched). The number of lions follows
+the pans, so there are no more of them.
+
+**Shared code:** the dead leadwoods' cube code moved to `tree/cube` (`CubeTree` the blocks and the fall, `CubeChop` what a cut
+brings down), used by both trees; the next trees of cubes (mopane, corkwood) use it too. A falling tree is no longer drawn
+with the boughs chopped off it before. A bough inside leaves is drawn a hair behind them, so the two do not flicker (the new
+acacias' boughs too). A lone thorn's seedling on the plains keeps 160 blocks from other trees but only 64 from a shepherd's
+tree (`Forest.SHEPHERD_ROOM`), or none would ever come up.
+
+**To look at one:** `/antcolonies land shepherd [fork|wind|ancient|dead] [number]`, 10 blocks in front of you, on level ground.
+
+**Checked:** the build; `trees`, `ground`, `worldgen` (2026-12-14, 108 tests, one known flake, BUGS 470). New tests:
+`ShepherdTreeTests` (stays as it is 2,000 days and gives shade, the worn ring and thin grass, a bough and the whole tree cut, fire),
+`shepherdsTreesStandOverTheGoldPlains`, and the seedling rule in `aSeedlingOfTheGoldPlainsStandsAlone`. Read back from a new world (`tools/flight.sh`, map seed 20261106, 75 seconds of flight over the plains, no
+stall): five trees on level ground, two forks, a wind-swept one, an old giant and a dead one, each with its ring; drawn offline
+with `tools/land_shot.py` beside the user's picture. The film `tools/film/shepherds_tree_look.film` waits for the user's word.
+
+**Not built** of Neon's card: the seedling, the young tree and growing up (then the tumbleweeds' loot can have its
+`shepherds_tree_seedling` back), the root block and the twigs' bark.
+

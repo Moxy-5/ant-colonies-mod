@@ -91,6 +91,19 @@ public record TreeKind(String form, int salt, Trunk trunk, Crown crown, List<Sha
     }
 
     /**
+     * The shepherd's tree of the gold grass plains ({@code docs/plans/dry-savanna.md}, "The shepherd's tree"): drawn by
+     * {@code tree/shepherd}, always full grown, green or (some) a dead snag, till an axe fells it ({@code Forest.Tree#stays}).
+     */
+    public boolean isShepherd() {
+        return form.equals("shepherd");
+    }
+
+    /** Whether it is made whole of quarter-block cubes ({@code tree/cube}): a cut anywhere brings down what hung by it. */
+    public boolean isCubeWood() {
+        return isLeadwood() || isShepherd();
+    }
+
+    /**
      * Whether termites and heart rot hollow its trunk: no kind today. A baobab hollows on its own; the new acacias'
      * hollows are off for now (the user's call, 2026-12-01, "lets just turn off the hollowing for now"), and today's
      * acacias, which had them, were taken out at the remake's step 8. The tree book's hollow marks wait on this.

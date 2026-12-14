@@ -1,13 +1,12 @@
 package com.antcolonies.savanna.tree.leadwood;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import it.unimi.dsi.fastutil.longs.LongArrayList;
+import com.antcolonies.savanna.tree.cube.CubeTree;
+
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 
 /**
  * The dead leadwoods of the deadwood flats as quarter-block cubes (Neon's page {@code
@@ -156,7 +155,7 @@ public final class LeadwoodShape {
         if (trunk != null) {
             lay(trunk, limbs.get(trunk(form)), 1, bend);
         }
-        return joined(cells);
+        return CubeTree.joined(cells);
     }
 
     /** Which of a form's limbs is the trunk: the last one that is never snapped. */
@@ -168,79 +167,20 @@ public final class LeadwoodShape {
         return at;
     }
 
-    /** How high up its trunk a standing tree must be joined to the ground to stand (of the trunk's height, my pick: cut higher, it loses its crown). */
-    static final double HOLDS = 0.62;
-
-    /** The trunk's cells of a standing tree at {@link #HOLDS} of its height: cut off from the ground, it falls. */
+    /** The trunk's cells a standing tree hangs by: cut off from the ground, it falls ({@link CubeTree#held}). */
     public static LongOpenHashSet held(long seed) {
-        LongOpenHashSet trunk = new LongOpenHashSet(), out = new LongOpenHashSet();
+        LongOpenHashSet trunk = new LongOpenHashSet();
         grown(standing(seed), seed, trunk);
-        int top = 0;
-        for (long c : trunk) {
-            top = Math.max(top, BlockPos.getY(c));
-        }
-        for (long c : trunk) {
-            if (BlockPos.getY(c) == (int) (top * HOLDS)) {
-                out.add(c);
-            }
-        }
-        return out;
+        return CubeTree.held(trunk);
     }
 
-    /** A standing tree cut down: its stump where it stood, and the rest of it lying {@code way}. */
-    public record Fallen(LongOpenHashSet stump, LongOpenHashSet log, Direction way) {
-    }
+    /** How high a felled one's stump stands, in quarters. */
+    private static final int STUMP = 4;
 
-    /** The stump left standing, in quarters of a block: so high, its broken edge up to so much higher. */
-    private static final int STUMP = 4, JAGGED = 3;
-
-    /**
-     * The standing tree of this seed fallen: broken off a block or so up, turned over toward its heavier side (of the four
-     * ways along the blocks, so its cubes stay whole), its trunk lying on the ground, its butt at the stump; the boughs
-     * under it smashed, the others standing up from it.
-     */
-    public static Fallen fallen(long seed) {
+    /** The standing tree of this seed fallen ({@link CubeTree#fallen}). */
+    public static CubeTree.Fallen fallen(long seed) {
         LongOpenHashSet trunk = new LongOpenHashSet(), all = grown(standing(seed), seed, trunk);
-        double mx = 0, mz = 0;
-        for (long c : all) {
-            mx += BlockPos.getX(c) - 1.5;
-            mz += BlockPos.getZ(c) - 1.5;
-        }
-        Direction way = Math.abs(mx) > Math.abs(mz) ? mx > 0 ? Direction.EAST : Direction.WEST : mz > 0 ? Direction.SOUTH : Direction.NORTH;
-        int low = Integer.MIN_VALUE; // the trunk's farthest side that way: what it lies on
-        for (long c : trunk) {
-            if (!stands(seed, c)) {
-                low = Math.max(low, along(c, way));
-            }
-        }
-        LongOpenHashSet stump = new LongOpenHashSet(), log = new LongOpenHashSet();
-        for (long c : all) {
-            if (stands(seed, c)) {
-                stump.add(c);
-                continue;
-            }
-            int up = low - along(c, way), out = BlockPos.getY(c) + 3; // (clear of the stump)
-            if (up >= 0) {
-                int side = way.getAxis() == Direction.Axis.X ? BlockPos.getZ(c) : BlockPos.getX(c);
-                int on = way.getAxisDirection() == Direction.AxisDirection.POSITIVE ? out : 3 - out;
-                log.add(way.getAxis() == Direction.Axis.X ? BlockPos.asLong(on, up, side) : BlockPos.asLong(side, up, on));
-            }
-        }
-        stump = joined(stump);
-        log.removeAll(stump); // (a low bough come down on the stump breaks)
-        return new Fallen(stump, joined(log), way);
-    }
-
-    /** How far a cell lies {@code way} of the foot's block's near side. */
-    private static int along(long c, Direction way) {
-        int on = way.getAxis() == Direction.Axis.X ? BlockPos.getX(c) : BlockPos.getZ(c);
-        return way.getAxisDirection() == Direction.AxisDirection.POSITIVE ? on : 3 - on;
-    }
-
-    /** Whether a cell is the stump's when the tree has come down: under the break, jagged column by column. */
-    private static boolean stands(long seed, long c) {
-        long h = (BlockPos.getX(c) * 73428767L ^ BlockPos.getZ(c) * 912931L ^ seed * 0x9E3779B97F4A7C15L) * 0xBF58476D1CE4E5B9L;
-        return BlockPos.getY(c) < STUMP + Math.floorMod(h >>> 40, JAGGED + 1);
+        return CubeTree.fallen(all, trunk, seed, STUMP, 3);
     }
 
     /** Which way a lying trunk of new land lies, from its root end to its top ({@link Form#TRUNK}), as an angle. */
@@ -297,35 +237,5 @@ public final class LeadwoodShape {
                 }
             }
         }
-    }
-
-    /** The biggest piece of wood joined face to face (a fork whose bough wandered away from under it is left out). */
-    static LongOpenHashSet joined(LongOpenHashSet cells) {
-        LongOpenHashSet left = new LongOpenHashSet(cells), best = new LongOpenHashSet();
-        for (long start : new ArrayList<>(cells)) {
-            if (!left.remove(start)) {
-                continue;
-            }
-            LongOpenHashSet piece = new LongOpenHashSet();
-            LongArrayList todo = new LongArrayList();
-            todo.add(start);
-            while (!todo.isEmpty()) {
-                long c = todo.removeLong(todo.size() - 1);
-                piece.add(c);
-                for (Direction d : Direction.values()) {
-                    long n = BlockPos.offset(c, d);
-                    if (left.remove(n)) {
-                        todo.add(n);
-                    }
-                }
-            }
-            if (piece.size() > best.size()) {
-                best = piece;
-            }
-            if (left.size() <= best.size()) {
-                break;
-            }
-        }
-        return best;
     }
 }

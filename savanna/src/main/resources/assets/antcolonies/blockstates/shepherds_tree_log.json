@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "antcolonies:block/shepherds_tree_log"
+    },
+    "axis=z": {
+      "model": "antcolonies:block/shepherds_tree_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "antcolonies:block/shepherds_tree_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

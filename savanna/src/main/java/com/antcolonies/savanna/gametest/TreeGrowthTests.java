@@ -330,7 +330,7 @@ public class TreeGrowthTests {
     /**
      * The gold grass plains (the user, 2026-12-13: a tree there stands alone): no seedling comes up after rain while a
      * living tree stands within {@link Forest#LONE_ROOM}, though its square has room; with that one gone, one comes up, and
-     * no second while it lives. In its own batch, as any other test's tree within 160 blocks would hold the seedlings off.
+     * no second while it lives. A shepherd's tree counts only close by ({@link Forest#SHEPHERD_ROOM}). In its own batch, as any other test's tree within 160 blocks would hold the seedlings off.
      */
     @GameTest(template = "arena", timeoutTicks = 200, batch = "lone_seedling")
     public static void aSeedlingOfTheGoldPlainsStandsAlone(GameTestHelper helper) {
@@ -352,6 +352,13 @@ public class TreeGrowthTests {
         }
         helper.assertTrue(forest.sprouted == before, (forest.sprouted - before) + " seedlings came up near a lone tree of the plains");
         forest.remove(lone);
+        Forest.Tree low = forest.add(new Forest.Tree("shepherds_tree", middle, 5, 1.0, TreeStage.LIVING, 1.0, base)); // (the arena's corners are 45 off)
+        for (int d = 0; d < 10; d++) {
+            forest.sproutIn(level, corner.getX(), corner.getZ(), base + d, base + d + 1);
+        }
+        helper.assertTrue(forest.sprouted == before, (forest.sprouted - before) + " seedlings came up beside a shepherd's tree");
+        forest.remove(low);
+        forest.add(new Forest.Tree("shepherds_tree", middle.offset(Forest.SHEPHERD_ROOM + 50, 0, 0), 5, 1.0, TreeStage.LIVING, 1.0, base));
         int most = 0;
         for (int d = 10; d < 40; d++) {
             forest.sproutIn(level, corner.getX(), corner.getZ(), base + d, base + d + 1);

@@ -13,6 +13,9 @@ dry savanna's blocks and lands.
     python tools/drylands_game.py leadwood   the deadwood flats' dead trees: their cubes' model, block state and bark (Neon's
                                              bark twice as fine), their blocks' loot, the wood's burning time (Neon's own
                                              block files are copied from neon/studio as they are)
+    python tools/drylands_game.py shepherd   the shepherd's tree of the gold grass plains: its pictures (from the approved looks
+                                             page's maker, tools/drylands/look_paint.py), models, block states, loot,
+                                             recipe, its kind in the tree book and its place in new land
     python tools/drylands_game.py bones      the deadwood flats' dried pans and bones: the tracks' block states (they point the
                                              way the animal went), the rib cages' arches, loot, their place in new land
                                              (Neon's other files are copied from neon/studio as they are)
@@ -289,6 +292,60 @@ def leadwood():
     print("leadwood: the dead trees' cubes, loot and burning time")
 
 
+def shepherd():
+    """The shepherd's tree (docs/plans/dry-savanna.md, "The shepherd's tree"): Neon's pictures and fallen branch as they
+    come from neon/studio (docs/handoff/shepherds_tree.md); the models in the new acacias' way, whose leaves are drawn
+    from both sides."""
+    name, block = "shepherds_tree", NS + ":block/"
+    of = lambda part: block + name + "_" + part                                  # noqa: E731
+    write(ASSETS / "models/block" / (name + "_limb.json"), {"loader": NS + ":acacia_limb", "textures": {
+        "particle": of("bark"), "tile_0": of("bark"), "top_0": of("bark_top"), "tile_3": of("bark_ancient"), "top_3": of("bark_top"),
+        "tile_10": of("dead_bark"), "top_10": of("dead_bark_top"),
+        "leaf_top": of("leaves_flush"), "leaf_mid": of("leaves"), "leaf_shade": of("leaves_shade"), "leaf_dry": of("leaves_scorched"),
+        "charred": of("bark_charred"), "dead_charred": of("dead_charred")}})
+    write(ASSETS / "blockstates" / (name + "_limb.json"), {"variants": {"": {"model": of("limb")}}})
+    # the leaves drawn from both sides, as the new acacias' (whose model is the pattern)
+    pattern = json.loads((ASSETS / "models/block/umbrella_thorn_canopy_top.json").read_text(encoding="utf-8"))
+    tones = {"top": "leaves_flush", "mid": "leaves", "shade": "leaves_shade", "dry": "leaves_scorched"}
+    for part in tones.values():
+        write(ASSETS / "models/block" / (name + "_" + part + ".json"), {**pattern, "textures": {k: of(part) for k in ("particle", "all")}})
+    write(ASSETS / "blockstates" / (name + "_leaves.json"), {"variants": {
+        "scorched=%s,tone=%s" % (burnt, tone): {"model": of("leaves_scorched" if burnt == "true" else part)}
+        for tone, part in tones.items() for burnt in ("false", "true")}})
+    # what its wood gives to build with: logs of both barks (one dead one in five silvery, Neon's share) and planks
+    def column(part, end, side):
+        write(ASSETS / "models/block" / (name + "_" + part + ".json"), {"parent": "minecraft:block/cube_column", "textures": {"end": of(end), "side": of(side)}})
+    column("log", "log_top", "bark")
+    column("dead_wood", "dead_bark_top", "dead_bark")
+    column("dead_wood_silver", "dead_bark_top", "dead_silver")
+    write(ASSETS / "models/block" / (name + "_planks.json"), {"parent": "minecraft:block/cube_all", "textures": {"all": of("planks")}})
+    turns = {"axis=y": {}, "axis=z": {"x": 90}, "axis=x": {"x": 90, "y": 90}}
+    write(ASSETS / "blockstates" / (name + "_log.json"), {"variants": {axis: {"model": of("log"), **turn} for axis, turn in turns.items()}})
+    write(ASSETS / "blockstates" / (name + "_dead_wood.json"), {"variants": {
+        axis: [{"model": of("dead_wood"), **turn, "weight": 4}, {"model": of("dead_wood_silver"), **turn}] for axis, turn in turns.items()}})
+    write(ASSETS / "blockstates" / (name + "_planks.json"), {"variants": {"": {"model": of("planks")}}})
+    for part, model in (("log", "log"), ("dead_wood", "dead_wood"), ("planks", "planks"), ("fallen_branch", "fallen_branch_0")):
+        write(ASSETS / "models/item" / (name + "_" + part + ".json"), {"parent": of(model)})
+        write(DATA / "loot_table/blocks" / (name + "_" + part + ".json"), drops(NS + ":" + name + "_" + part))
+    write(DATA / "recipe" / (name + "_planks.json"), {
+        "type": "minecraft:crafting_shapeless", "category": "building", "group": "planks",
+        "ingredients": [[{"item": NS + ":" + name + "_log"}, {"item": NS + ":" + name + "_dead_wood"}]],
+        "result": {"count": 4, "id": NS + ":" + name + "_planks"}})
+    write(DATA / "tree_kind" / (name + ".json"), {
+        "form": "shepherd", "salt": 5, "trunk": {"radius": 1.0}, "shapes": [{"name": "A"}],
+        "blocks": {"log": NS + ":" + name + "_limb", "wood": NS + ":" + name + "_log", "branch": NS + ":" + name + "_limb",
+                   "leaves": NS + ":" + name + "_leaves", "seedling": NS + ":" + name + "_limb"}})
+    write(DATA / "worldgen/structure" / (name + ".json"), {
+        "type": NS + ":giant_tree", "size": "shepherd", "biomes": NS + ":dry_savanna", "spawn_overrides": {},
+        "step": "surface_structures", "terrain_adaptation": "none"})
+    # about one to 190 by 190 blocks, none within four chunks of where a lone giant may stand (my picks)
+    write(DATA / "worldgen/structure_set/shepherds_trees.json", {
+        "structures": [{"structure": NS + ":" + name, "weight": 1}],
+        "placement": {"type": "minecraft:random_spread", "spacing": 9, "separation": 5, "salt": 482911044,
+                      "exclusion_zone": {"chunk_count": 4, "other_set": NS + ":lone_savanna_trees"}}})
+    print("shepherd: the shepherd's tree's models, data and place in new land")
+
+
 def facing_states(model):
     """A block that faces one of four ways: its model as drawn (looking north) and turned."""
     return {"facing=" + side: {"model": NS + ":block/" + model, **({"y": y} if y else {})}
@@ -409,9 +466,9 @@ def dust():
 
 
 def main():
-    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "bones", "old_wood", "dust", "land"]
+    what = sys.argv[1:] or ["ground", "lush", "clipped", "stones", "leadwood", "shepherd", "bones", "old_wood", "dust", "land"]
     for w in what:
-        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
+        {"ground": ground, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
 
 
 if __name__ == "__main__":

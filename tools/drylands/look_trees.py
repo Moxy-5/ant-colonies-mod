@@ -72,7 +72,8 @@ def add(a, b):
 
 
 def shepherd(seed, wind=False):
-    """The shepherd's tree: a short thick ivory trunk forking low into a few angular limbs, under two or three
+    """(Superseded: the game's tree is Neon's, docs/handoff/shepherds_tree.md, 2026-12-14.)
+    The shepherd's tree: a short thick ivory trunk forking low into a few angular limbs, under two or three
     dense dark masses of leaves. wind: the whole tree swept one way."""
     t = Tree(seed)
     r = t.r

@@ -216,7 +216,7 @@ fire charge, a burning arrow or a fire lights it: it rolls on burning for 4 seco
 | **Netherite ingot** | 1 | **0.1%** | 0.2% |
 
 The lists are `data/antcolonies/loot_table/gameplay/tumbleweed.json` and `tumbleweed_silver.json`, weights of 1000: change a number there, and the number in
-`TumbleweedTests.theirFindsAreAsLikelyAsTheListSays`. When our game has Neon's three missing plants (tsamma melon, devil's claw, shepherd's tree), their seeds
+`TumbleweedTests.theirFindsAreAsLikelyAsTheListSays`. When our game has Neon's three missing plants (tsamma melon, devil's claw, the shepherd's tree's seedling: the tree itself is in since 2026-12-14), their seeds
 join the seeds and pods. Someone who does nothing but chase them opens very roughly 700 in an hour: about 9 diamonds, one netherite ingot and 130 iron ingots (before they were made common at most 120 came past: 1.5 diamonds).
 
 **In code.** `weather/TumbleweedEntity`: a plain entity, not a mob, never saved, pushing nobody; its own motion by the page's numbers (gravity 12.5, speed 0.25 + 3.4 of the gust),

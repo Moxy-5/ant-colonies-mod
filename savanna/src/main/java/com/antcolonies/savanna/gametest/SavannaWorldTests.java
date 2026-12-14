@@ -1825,6 +1825,112 @@ public class SavannaWorldTests {
         helper.succeed();
     }
 
+    /** Grid places of the shepherd's trees planned per seed. */
+    static final int SHEPHERD_PLACES = 120;
+
+    /**
+     * The gold grass plains' shepherd's trees ({@code docs/plans/dry-savanna.md}, "The shepherd's tree"), planned as world
+     * generation plans them at the structure set's own places on the survey seeds, those too near a lone giant's place left
+     * out as the set leaves them out: every foot on the plains, all its trunk's ground level and dry, about one in eight a dead
+     * snag, every form among them, none close to another or to a lone giant; about how many a square kilometre.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void shepherdsTreesStandOverTheGoldPlains(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        var sets = registries.registryOrThrow(Registries.STRUCTURE_SET);
+        var set = sets.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "shepherds_trees"));
+        var lone = sets.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "lone_savanna_trees"));
+        helper.assertTrue(set != null && lone != null, "no structure set for the shepherd's trees");
+        var structure = set.structures().get(0).structure().value();
+        var giants = lone.structures().get(0).structure().value();
+        var grid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) set.placement();
+        var giantGrid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) lone.placement();
+        int s = grid.spacing(), off = 4, places = 0, kept = 0, trees = 0, elsewhere = 0, uneven = 0, wrong = 0, wind = 0, old = 0, dead = 0;
+        double closest = 1e9, toNext = 0, toGiant = 1e9;
+        long start = System.nanoTime();
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            java.util.function.BiFunction<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.ChunkPos, BlockPos> foot = (what, chunk) ->
+                    what.findValidGenerationPoint(new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(registries, ground.generator(), source,
+                            ground.random(), level.getStructureManager(), seed, chunk, level, what.biomes()::contains)).map(stub -> stub.position()).orElse(null);
+            List<BlockPos> feet = new ArrayList<>();
+            int here = 0, wide = BiomeMaps.HALF / (16 * s);
+            for (int gx = -wide; gx <= wide && here < SHEPHERD_PLACES; gx++) {
+                for (int gz = -wide; gz <= wide && here < SHEPHERD_PLACES; gz++) {
+                    var chunk = grid.getPotentialStructureChunk(seed, gx * s, gz * s);
+                    if (!source.getNoiseBiome(QuartPos.fromSection(chunk.x) + 2, QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromSection(chunk.z) + 2, sampler)
+                            .is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA)) {
+                        continue;
+                    }
+                    here++;
+                    net.minecraft.world.level.ChunkPos giant = null;
+                    boolean shut = false;
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            var other = giantGrid.getPotentialStructureChunk(seed, chunk.x + dx * giantGrid.spacing(), chunk.z + dz * giantGrid.spacing());
+                            shut |= other.getChessboardDistance(chunk) <= off;
+                            giant = giant == null || other.distanceSquared(chunk) < giant.distanceSquared(chunk) ? other : giant;
+                        }
+                    }
+                    if (shut) {
+                        continue;
+                    }
+                    kept++;
+                    var stub = structure.findValidGenerationPoint(new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(registries,
+                            ground.generator(), source, ground.random(), level.getStructureManager(), seed, chunk, level, structure.biomes()::contains));
+                    if (stub.isEmpty()) {
+                        continue;
+                    }
+                    var pick = ((com.antcolonies.savanna.worldgen.GiantTreePiece) stub.get().getPiecesBuilder().build().pieces().get(0)).pick();
+                    BlockPos at = stub.get().position();
+                    trees++;
+                    wrong += pick.kind().equals("shepherds_tree") && pick.stage() == com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.stands(pick.seed()) ? 0 : 1;
+                    var form = com.antcolonies.savanna.tree.shepherd.ShepherdShape.form(pick.seed());
+                    wind += form == com.antcolonies.savanna.tree.shepherd.ShepherdShape.Form.WIND ? 1 : 0;
+                    old += form == com.antcolonies.savanna.tree.shepherd.ShepherdShape.Form.ANCIENT ? 1 : 0;
+                    dead += pick.stage() == com.antcolonies.savanna.tree.TreeStage.LIVING ? 0 : 1;
+                    elsewhere += source.getNoiseBiome(QuartPos.fromBlock(at.getX()), QuartPos.fromBlock(at.getY()), QuartPos.fromBlock(at.getZ()), sampler)
+                            .is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 0 : 1;
+                    var shape = com.antcolonies.savanna.worldgen.TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
+                    boolean level0 = true;
+                    for (int i = 0; i < shape.size(); i++) {
+                        if (shape.ys()[i] == 0) {
+                            level0 &= ground.generator().getBaseHeight(at.getX() + shape.xs()[i], at.getZ() + shape.zs()[i],
+                                    net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, ground.random()) == at.getY();
+                        }
+                    }
+                    uneven += level0 ? 0 : 1;
+                    BlockPos big = foot.apply(giants, giant);
+                    if (big != null) {
+                        toGiant = Math.min(toGiant, Math.hypot(at.getX() - big.getX(), at.getZ() - big.getZ()));
+                    }
+                    for (BlockPos other : feet) {
+                        closest = Math.min(closest, Math.hypot(at.getX() - other.getX(), at.getZ() - other.getZ()));
+                    }
+                    feet.add(at);
+                }
+            }
+            for (BlockPos at : feet) {
+                toNext += feet.stream().filter(o -> o != at).mapToDouble(o -> Math.hypot(at.getX() - o.getX(), at.getZ() - o.getZ())).min().orElse(0);
+            }
+            places += here;
+        }
+        double km2 = places * Math.pow(16 * s, 2) / 1e6;
+        String report = String.format("%d places on the plains (%.1f km2), %d clear of the lone giants: %d trees, %.1f a km2 (one to %.0f by %.0f blocks), %d wind-swept, %d old giants, %d dead; the next one %.0f "
+                + "blocks off on average, the nearest two %.0f, the nearest to a giant %.0f; %d ms", places, km2, kept, trees, trees / km2, Math.sqrt(1e6 * km2 / Math.max(1, trees)),
+                Math.sqrt(1e6 * km2 / Math.max(1, trees)), wind, old, dead, toNext / Math.max(1, trees), closest, toGiant, (System.nanoTime() - start) / 1_000_000);
+        SavannaMod.LOGGER.info("[biome maps] shepherd's trees: {}", report);
+        helper.assertTrue(elsewhere == 0 && wrong == 0, elsewhere + " shepherd's trees stand off the plains, " + wrong + " are something else: " + report);
+        helper.assertTrue(uneven == 0, uneven + " shepherd's trees have their trunk or roots off the ground's level: " + report);
+        helper.assertTrue(trees * 2 >= kept, "too few shepherd's trees: " + report);
+        helper.assertTrue(closest >= 40 && toGiant >= 40, "the shepherd's trees stand too near something: " + report);
+        helper.assertTrue(wind > trees / 5 && wind < trees / 2, "the forms' shares are off: " + report);
+        helper.succeed();
+    }
+
     /** Grid places of the dead groves planned per seed. */
     static final int DEAD_GROVE_PLACES = 260;
 

@@ -412,6 +412,10 @@ public class SavannaEvents {
             event.accept(SavannaItems.LEADWOOD_DEAD_WOOD);
             event.accept(SavannaItems.LEADWOOD_DEAD_STUMP);
             event.accept(SavannaItems.LEADWOOD_BARK_CURLS);
+            event.accept(SavannaItems.SHEPHERDS_TREE_LOG);
+            event.accept(SavannaItems.SHEPHERDS_TREE_DEAD_WOOD);
+            event.accept(SavannaItems.SHEPHERDS_TREE_PLANKS);
+            event.accept(SavannaItems.SHEPHERDS_TREE_FALLEN_BRANCH);
             event.accept(SavannaItems.ALGAE);
             event.accept(SavannaItems.REEDS);
             event.accept(SavannaItems.HIPPO_GRASS);

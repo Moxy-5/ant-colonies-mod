@@ -356,6 +356,7 @@ public final class TreePlacer {
         TreeKind kind = kind(kindName);
         Placed p = kind.isAcaciaV2() ? AcaciaPlacer.placed(kind, seed, age, stage, s)
                 : kind.isLeadwood() ? com.antcolonies.savanna.tree.leadwood.LeadwoodPlacer.placed(seed, stage)
+                : kind.isShepherd() ? com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.placed(seed, stage)
                 : s < 0 ? work(kind, TreeShapes.build(kind, seed, age, stage), stage)
                 : between(kindName, seed, age, stage, s);
         synchronized (CACHE) {
@@ -374,7 +375,7 @@ public final class TreePlacer {
      */
     private static int stepOf(String kindName, TreeStage stage, int step) {
         return !gradual(stage) || step == TreeLife.fullStep(stage) || stage == TreeStage.MUD && kind(kindName).isAcaciaV2()
-                || kind(kindName).isLeadwood() ? -1 : step;
+                || kind(kindName).isCubeWood() ? -1 : step;
     }
 
     private static final java.util.Set<String> WORKING = java.util.concurrent.ConcurrentHashMap.newKeySet();

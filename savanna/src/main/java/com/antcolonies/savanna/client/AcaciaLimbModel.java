@@ -205,6 +205,10 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
                 hi[ua] = (f.u() + f.w()) / 4.0;
                 lo[va] = f.v() / 4.0;
                 hi[va] = (f.v() + f.h()) / 4.0;
+                if (leafOver(key, f.dir())) { // (behind the leaf drawn on that side, never in one plane with it: the two would flicker)
+                    lo[axis] = Math.max(lo[axis], BEHIND);
+                    hi[axis] = Math.min(hi[axis], 1 - BEHIND);
+                }
                 TextureAtlasSprite top = axis == 1 ? tops.get(f.tile()) : null;
                 TextureAtlasSprite sprite = !key.charred ? top != null ? top : tiles.getOrDefault(f.tile(), particle)
                         : AcaciaPlacer.dead(f.tile()) ? deadCharred : charred;
@@ -215,12 +219,10 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
         AcaciaLimbBlock.Leaf l = key.leaf;
         if (l != AcaciaLimbBlock.Leaf.NONE) {
             boolean rim = l.rim();
-            int kind = rim ? AcaciaLeavesBlock.RIM_LEAF : AcaciaLeavesBlock.CUBE;
             double[] lo = { 0, rim ? 0.5 : 0, 0 }, hi = { 1, 1, 1 };
             TextureAtlasSprite sprite = leafSprites.getOrDefault(key.scorched ? l.dried() : l, particle);
             for (int dir = 0; dir < 6; dir++) {
-                boolean openSide = rim && DIRS[dir].getAxis().isVertical();
-                if (!openSide && (a.covered(dir) == 0xFFFF || AcaciaLeavesBlock.hidesSide(kind, a.leaf(dir), DIRS[dir]))) {
+                if (!leafOver(key, dir)) {
                     continue;
                 }
                 leaf.add(quad(dir, lo, hi, sprite, false));
@@ -230,6 +232,19 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
         List<BakedQuad> all = new ArrayList<>(wood);
         all.addAll(leaf);
         return new Built(List.copyOf(wood), List.copyOf(leaf), List.copyOf(all));
+    }
+
+    /** How far behind a leaf the wood that reaches to the same side of the block is drawn. */
+    private static final double BEHIND = 1 / 512.0;
+
+    /** Whether the leaf sharing the block's cell is drawn on a side (not where another leaf or whole wood lies against it). */
+    private static boolean leafOver(Key key, int dir) {
+        if (key.leaf == AcaciaLimbBlock.Leaf.NONE) {
+            return false;
+        }
+        boolean rim = key.leaf.rim();
+        return rim && DIRS[dir].getAxis().isVertical() || key.around.covered(dir) != 0xFFFF
+                && !AcaciaLeavesBlock.hidesSide(rim ? AcaciaLeavesBlock.RIM_LEAF : AcaciaLeavesBlock.CUBE, key.around.leaf(dir), DIRS[dir]);
     }
 
     /**

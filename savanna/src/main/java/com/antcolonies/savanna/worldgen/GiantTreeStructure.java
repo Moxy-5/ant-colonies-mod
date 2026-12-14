@@ -1,11 +1,15 @@
 package com.antcolonies.savanna.worldgen;
 
 import java.util.Optional;
+import java.util.function.IntBinaryOperator;
+
+import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.savanna.tree.Litter;
 import com.antcolonies.savanna.tree.TreeKind;
 import com.antcolonies.savanna.tree.TreeShapes;
 import com.antcolonies.savanna.tree.TreeStage;
+import com.antcolonies.savanna.tree.shepherd.ShepherdPlacer;
 import com.antcolonies.savanna.registry.SavannaStructures;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -30,9 +34,11 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
  * <p>Neither stands on the drylands ({@link com.antcolonies.savanna.tree.TreeLands}). The gold grass plains have the third
  * size, the <b>lone</b> trees: one grown or ancient tree standing by itself about every 256 blocks (the user, 2026-12-13:
  * "rare in the golden grass plains so 1 really sticks out in a big field"), most of them camel thorns, the tree of real
- * dry country. Its spacing is its structure set's ({@code lone_savanna_trees.json}).
+ * dry country. Its spacing is its structure set's ({@code lone_savanna_trees.json}). Between them, far more often, stand the
+ * <b>shepherd</b>'s trees, the plains' shade (the user, 2026-12-13; {@code docs/plans/dry-savanna.md}, "The shepherd's
+ * tree"): all grown, green or here and there a dead snag, on level ground, kept off the lone giants by their set ({@code shepherds_trees.json}).
  *
- * @param size {@code big}, {@code young} or {@code lone}
+ * @param size {@code big}, {@code young}, {@code lone} or {@code shepherd}
  */
 public class GiantTreeStructure extends Structure {
     public static final MapCodec<GiantTreeStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -92,6 +98,10 @@ public class GiantTreeStructure extends Structure {
 
     /** What tree stands at a new place, by the dice: the real spread of ages and stages (my picks). */
     public static Pick pick(String size, RandomSource random) {
+        if (size.equals("shepherd")) {
+            long number = random.nextLong() & 0xFFFFFFFFL;
+            return new Pick(ShepherdPlacer.KIND, number, 1, ShepherdPlacer.stands(number));
+        }
         boolean lone = size.equals("lone");
         int[] weights = lone ? LONE_WEIGHTS : KIND_WEIGHTS;
         int roll = random.nextInt(weights[0] + weights[1] + weights[2]);
@@ -153,13 +163,13 @@ public class GiantTreeStructure extends Structure {
                 x = context.chunkPos().getMiddleBlockX() + random.nextInt(2 * MOVE + 1) - MOVE;
                 z = context.chunkPos().getMiddleBlockZ() + random.nextInt(2 * MOVE + 1) - MOVE;
             }
-            BlockPos ground = foot(context, x, z, reach);
+            BlockPos ground = kind.isShepherd() ? levelFoot(context, x, z) : foot(context, x, z, reach);
             // the floodplain: no dry tree there (floodplain trees step 2), and none moved to its edge; the drylands: a lone
             // tree only on the gold grass plains, the others only off them
             BlockPos foot = ground != null && mayStand(pick.kind(), context.biomeSource().getNoiseBiome(
                     QuartPos.fromBlock(x), QuartPos.fromBlock(ground.getY()), QuartPos.fromBlock(z), context.randomState().sampler())) ? ground : null;
             if (foot == null) {
-                if (spot == 0) {
+                if (spot == 0 && !kind.isShepherd()) {
                     return Optional.empty(); // water or a steep slope where it was meant to be: no tree, as before the mounds
                 }
                 continue;
@@ -183,6 +193,9 @@ public class GiantTreeStructure extends Structure {
             if (wider && TermiteMoundStructure.crowds(context, box)) {
                 continue; // (the dead wood reaches farther than the tree: checked again with it)
             }
+            if (kind.isShepherd()) { // (the bare ring at its foot)
+                box = box.encapsulate(new net.minecraft.world.level.levelgen.structure.BoundingBox(foot).inflatedBy(ShepherdPlacer.RING_REACH));
+            }
             net.minecraft.world.level.levelgen.structure.BoundingBox pieceBox = box;
             return Optional.of(new GenerationStub(foot, builder -> builder.addPiece(new GiantTreePiece(chosen, foot, pieceBox))));
         }
@@ -190,7 +203,54 @@ public class GiantTreeStructure extends Structure {
     }
 
     private boolean mayStand(String kind, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
-        return size.equals("lone") ? com.antcolonies.savanna.tree.TreeLands.alone(biome) : com.antcolonies.savanna.tree.TreeLands.mayStand(kind, biome);
+        return size.equals("lone") || size.equals("shepherd") ? com.antcolonies.savanna.tree.TreeLands.alone(biome) : com.antcolonies.savanna.tree.TreeLands.mayStand(kind, biome);
+    }
+
+    /** How far off the foot's level the land under a shepherd's tree's crown may be (blocks), and how far out that is looked at. */
+    static final int LEVEL = 2, UNDER_CROWN = 5;
+
+    /** How many of a shepherd's tree's columns must be level: the three by three round its foot and, an old one's roots, one more out on each side. */
+    private static final int FOOT_COLUMNS = 13;
+
+    /** The columns a shepherd's tree's place is judged by: those its trunk and roots stand on, then four under its crown. */
+    private static int[][] levelColumns(int x, int z) {
+        int[] xs = new int[FOOT_COLUMNS + 4], zs = new int[FOOT_COLUMNS + 4];
+        for (int i = 0; i < 9; i++) {
+            xs[i] = x - 1 + i % 3;
+            zs[i] = z - 1 + i / 3;
+        }
+        for (int i = 0; i < 8; i++) {
+            int out = (i & 1) == 0 ? i < 4 ? 2 : UNDER_CROWN : i < 4 ? -2 : -UNDER_CROWN;
+            xs[9 + i] = x + ((i & 2) == 0 ? out : 0);
+            zs[9 + i] = z + ((i & 2) == 0 ? 0 : out);
+        }
+        return new int[][] {xs, zs};
+    }
+
+    /**
+     * A shepherd's tree's foot at (x, z), on the level: its trunk and its roots all on ground of one height, dry, and the
+     * land under its crown nearly so; null elsewhere. {@code dryTop}: a column's first free block over its ground,
+     * {@link Integer#MIN_VALUE} in water (also asked by {@code /antcolonies land shepherd}).
+     */
+    public static @Nullable BlockPos levelFoot(IntBinaryOperator dryTop, int x, int z) {
+        int[][] columns = levelColumns(x, z);
+        int level = dryTop.applyAsInt(x, z);
+        for (int i = 0; i < columns[0].length; i++) {
+            int top = dryTop.applyAsInt(columns[0][i], columns[1][i]);
+            if (top == Integer.MIN_VALUE || Math.abs(top - level) > (i < FOOT_COLUMNS ? 0 : LEVEL)) {
+                return null;
+            }
+        }
+        return new BlockPos(x, level, z);
+    }
+
+    private static @Nullable BlockPos levelFoot(GenerationContext context, int x, int z) {
+        int[][] columns = levelColumns(x, z);
+        GroundHeights.warm(context.chunkGenerator(), context.heightAccessor(), context.randomState(), columns[0], columns[1]);
+        return levelFoot((cx, cz) -> {
+            int surface = height(context, cx, cz, Heightmap.Types.WORLD_SURFACE_WG);
+            return surface == height(context, cx, cz, Heightmap.Types.OCEAN_FLOOR_WG) ? surface : Integer.MIN_VALUE;
+        }, x, z);
     }
 
     /** A tree's foot at (x, z): the lowest ground round the trunk (so the trunk sits in the ground, not over it); null in water or on a steep slope. */

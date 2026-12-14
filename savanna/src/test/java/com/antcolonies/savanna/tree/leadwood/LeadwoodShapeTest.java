@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
 import com.antcolonies.savanna.tree.acacia.LimbCubes;
+import com.antcolonies.savanna.tree.cube.CubeTree;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -53,7 +54,7 @@ class LeadwoodShapeTest {
             for (int s = 0; s < 400; s++) {
                 LongOpenHashSet cells = LeadwoodShape.grown(form, s * 7919L + 3);
                 assertTrue(seen.add(cells), form + " " + s + " is another's twin");
-                assertEquals(cells.size(), LeadwoodShape.joined(cells).size(), form + " " + s + " is in pieces");
+                assertEquals(cells.size(), CubeTree.joined(cells).size(), form + " " + s + " is in pieces");
                 boolean ground = false;
                 for (long c : cells) {
                     assertTrue(BlockPos.getY(c) >= 0, "wood under the ground");
@@ -88,9 +89,9 @@ class LeadwoodShapeTest {
         for (int s = 0; s < 400; s++) {
             long seed = s * 7919L + 3;
             LongOpenHashSet standing = LeadwoodShape.grown(LeadwoodShape.standing(seed), seed);
-            LeadwoodShape.Fallen fallen = LeadwoodShape.fallen(seed);
+            CubeTree.Fallen fallen = LeadwoodShape.fallen(seed);
             assertTrue(!fallen.stump().isEmpty(), s + " left no stump");
-            assertEquals(fallen.log().size(), LeadwoodShape.joined(fallen.log()).size(), s + " lies in pieces");
+            assertEquals(fallen.log().size(), CubeTree.joined(fallen.log()).size(), s + " lies in pieces");
             for (long c : fallen.stump()) {
                 assertTrue(BlockPos.getY(c) < 7, s + "'s stump is " + BlockPos.getY(c) + " quarters high");
                 assertTrue(!fallen.log().contains(c), s + " lies in its own stump");

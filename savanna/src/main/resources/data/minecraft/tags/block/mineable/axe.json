@@ -51,6 +51,11 @@
     "antcolonies:leadwood_limb",
     "antcolonies:leadwood_dead_wood",
     "antcolonies:leadwood_dead_stump",
-    "antcolonies:leadwood_bark_curls"
+    "antcolonies:leadwood_bark_curls",
+    "antcolonies:shepherds_tree_limb",
+    "antcolonies:shepherds_tree_log",
+    "antcolonies:shepherds_tree_dead_wood",
+    "antcolonies:shepherds_tree_planks",
+    "antcolonies:shepherds_tree_fallen_branch"
   ]
 }

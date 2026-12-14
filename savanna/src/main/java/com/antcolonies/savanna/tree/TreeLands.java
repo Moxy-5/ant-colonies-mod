@@ -19,7 +19,8 @@ import net.minecraft.world.level.biome.Biome;
  * <p>The drylands (the user, 2026-12-13: no umbrella or camel thorn on the deadwood flats, and so rare on the gold grass
  * plains "so 1 really sticks out in a big field"): {@link #mayStand} answers no on both, so whatever grows trees as the
  * woodland does leaves them bare. On the plains a tree stands only alone ({@link #alone}): new land's lone trees ({@code
- * GiantTreeStructure}, {@code lone}) and a seedling with no living tree for {@link Forest#LONE_ROOM} blocks round it.
+ * GiantTreeStructure}, {@code lone}) and a seedling with no living tree for {@link Forest#LONE_ROOM} blocks round it. Only
+ * the shepherd's trees stand thicker there ({@code GiantTreeStructure}, {@code shepherd}).
  */
 public final class TreeLands {
     private TreeLands() {

@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "scorched=false,tone=top": {
+      "model": "antcolonies:block/shepherds_tree_leaves_flush"
+    },
+    "scorched=true,tone=top": {
+      "model": "antcolonies:block/shepherds_tree_leaves_scorched"
+    },
+    "scorched=false,tone=mid": {
+      "model": "antcolonies:block/shepherds_tree_leaves"
+    },
+    "scorched=true,tone=mid": {
+      "model": "antcolonies:block/shepherds_tree_leaves_scorched"
+    },
+    "scorched=false,tone=shade": {
+      "model": "antcolonies:block/shepherds_tree_leaves_shade"
+    },
+    "scorched=true,tone=shade": {
+      "model": "antcolonies:block/shepherds_tree_leaves_scorched"
+    },
+    "scorched=false,tone=dry": {
+      "model": "antcolonies:block/shepherds_tree_leaves_scorched"
+    },
+    "scorched=true,tone=dry": {
+      "model": "antcolonies:block/shepherds_tree_leaves_scorched"
+    }
+  }
+}

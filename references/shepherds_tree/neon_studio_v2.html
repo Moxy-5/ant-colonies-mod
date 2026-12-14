@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shepherd's Tree (Boscia albitrunca) v2 — Taller Forms & Dramatic Dead Snag</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .btn-pill { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease; }
+    .btn-pill:active { transform: scale(0.98); }
+    canvas.swatch { image-rendering: pixelated; image-rendering: crisp-edges; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4">
+  <div class="max-w-6xl mx-auto space-y-3">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-base sm:text-lg font-semibold tracking-tight">Shepherd's Tree v2 — Taller Stately Forms &amp; Dramatic Dead Snag</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          <strong>Option A (Kalahari Warm Ivory + Deep Olive)</strong> locked · Raised to stately <strong>9.8–11.8b</strong> savanna height · New <strong>10.2b Sun-Bleached Alabaster Dead Snag</strong> sculpted to command the Golden Grass Plains.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span id="badge-palette" class="px-2.5 py-1 rounded-full font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Option A · Kalahari Warm Ivory</span>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+      <!-- 3D Viewport -->
+      <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] bg-[var(--content)] text-xs">
+          <div class="flex flex-wrap items-center gap-1.5" id="cam-buttons">
+            <button data-cam="hero" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Taller Hero (Plains)</button>
+            <button data-cam="deadhero" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Dead Snag Hero</button>
+            <button data-cam="shade" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Under-Crown Shade</button>
+            <button data-cam="forms" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Form A vs. Form B</button>
+            <button data-cam="lifecycle" class="btn-pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">All 6 Stages</button>
+          </div>
+          <div class="flex items-center gap-2.5 text-[var(--muted-foreground)]">
+            <label class="flex items-center gap-1 cursor-pointer select-none">
+              <input id="chk-cutaway" type="checkbox" class="accent-[var(--primary)]" />
+              <span>Canopy Cutaway</span>
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer select-none">
+              <input id="chk-steve" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Steve</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="relative w-full" style="aspect-ratio: 16 / 10; min-height: 410px;">
+          <canvas id="glcanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div id="hud-overlay" class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums backdrop-blur-sm" style="background: rgba(24,19,13,0.72); color: #f8eed8;">
+            Loading Shepherd's Tree v2...
+          </div>
+          <div class="pointer-events-none absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md text-xs backdrop-blur-sm" style="background: rgba(24,19,13,0.58); color: #efe3c8;">
+            Drag: Orbit · Right/Shift-Drag: Pan · Wheel: Zoom · WASD: Walk
+          </div>
+        </div>
+
+        <!-- Texture Swatch Strip -->
+        <div class="px-3 py-2.5 border-t border-[var(--border)] bg-[var(--content)] flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">16&times;16 Option A Swatches</div>
+          <div id="swatch-strip" class="flex flex-wrap items-center gap-3 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Controls Rail -->
+      <div class="lg:col-span-4 space-y-3">
+        <!-- Hero Tree Form Selector -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 text-xs">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">1. Hero Form (Taller Silhouettes)</h2>
+          <div class="grid grid-cols-2 gap-1.5" id="form-buttons">
+            <button data-form="A" class="btn-pill px-2.5 py-2 rounded-lg border border-[var(--border)] font-medium text-center">
+              <div>Form A · Kalahari Fork</div>
+              <div class="text-[11px] opacity-80">~10.2b tall · 11.5b crown</div>
+            </button>
+            <button data-form="B" class="btn-pill px-2.5 py-2 rounded-lg border border-[var(--border)] font-medium text-center">
+              <div>Form B · Wind-Swept</div>
+              <div class="text-[11px] opacity-80">~9.8b tall · cantilevered</div>
+            </button>
+          </div>
+          <div class="space-y-1.5 pt-1 text-[var(--muted-foreground)]">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="chk-flush" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Subtle sunlit first-flush tips on crown top</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="chk-headroom" type="checkbox" class="accent-[var(--primary)]" />
+              <span>Show 3.0-block browse-line shade guide</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="chk-grass" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Show Golden Grass Plains sea</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Dead Snag Contrast Selector -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 text-xs">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">2. Dead Snag Sun-Bleach Finish</h2>
+          <div class="space-y-1.5" id="dead-buttons">
+            <button data-dead="alabaster" class="btn-pill w-full px-2.5 py-2 rounded-lg border border-[var(--border)] text-left">
+              <div class="font-semibold">Sun-Bleached Alabaster Ivory (Hero)</div>
+              <div class="text-[var(--muted-foreground)]">High-contrast chalk-white wood + crisp weathering cracks that pop dramatically against golden grass</div>
+            </button>
+            <button data-dead="silver" class="btn-pill w-full px-2.5 py-2 rounded-lg border border-[var(--border)] text-left">
+              <div class="font-semibold">Weathered Bone-Silver</div>
+              <div class="text-[var(--muted-foreground)]">Slightly cooler bone-gray tint matching Biome #2 Leadwood deadwood</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- What Changed in v2 -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1.5 text-xs">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">What's Upgraded in v2</h2>
+          <ul class="space-y-1 text-[var(--muted-foreground)] list-disc pl-4 leading-relaxed">
+            <li><strong>Taller Stately Proportions:</strong> Trunk rises to <strong>3.25–3.5b</strong> before forking so the luminous pale ivory stem &amp; limbs stand tall above the golden grass sea; mature crowns peak at <strong>~10.2b</strong> (Ancient <strong>~11.8b</strong>).</li>
+            <li><strong>Generous Shade Oasis:</strong> Open browse-line clearance is now a spacious <strong>3.0–3.5 blocks</strong> tall under the dense olive canopy.</li>
+            <li><strong>Showstopper Dead Snag:</strong> Rebuilt at <strong>~10.2b</strong> with soaring forked antler limbs, lightning-split crown spire, sun-cracked chalk-white bark, and scattered fallen ivory limbs in the golden grass!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// =============================================================================
+// 1. DETERMINISTIC PRNG + LOCKED OPTION A PALETTE + SUN-BLEACHED DEAD SNAG
+// =============================================================================
+function hash2(x, z) {
+  let h = (x * 374761393 + z * 668265263) ^ 0x5bf03635;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function hex2rgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function mixRgb(a, b, t) {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t)
+  ];
+}
+
+const LUM_VANILLA_GRASS = [
+  1.02,0.98,0.95,1.04,1.01,0.93,0.97,1.05,1.00,0.96,1.03,0.99,0.94,1.02,1.06,0.97,
+  0.96,1.05,1.01,0.97,0.92,1.00,1.04,0.98,0.95,1.03,1.01,0.94,0.99,1.05,0.98,0.93,
+  1.00,0.94,0.99,1.06,1.02,0.97,0.93,1.01,1.05,0.98,0.95,1.02,1.04,0.96,0.92,1.01,
+  1.04,0.99,0.93,0.98,1.05,1.01,0.96,0.94,1.02,1.06,0.99,0.95,0.97,1.03,1.00,0.95,
+  0.97,1.03,1.05,0.96,0.94,0.99,1.04,1.00,0.93,0.97,1.05,1.01,0.96,0.92,1.02,1.04,
+  0.93,0.98,1.02,1.00,0.95,1.04,1.06,0.97,0.96,1.01,0.99,0.93,1.00,1.05,0.99,0.95,
+  1.01,1.06,0.97,0.94,1.02,0.99,0.95,1.03,1.05,0.94,0.98,1.04,1.01,0.97,0.93,1.00,
+  1.05,0.99,0.95,1.01,1.04,0.96,0.92,0.99,1.02,1.00,0.96,0.95,1.03,1.06,0.98,0.94,
+  0.98,0.94,1.03,1.05,0.97,0.93,1.00,1.04,0.99,0.95,1.02,1.06,0.98,0.94,1.01,1.03,
+  0.95,1.01,1.04,0.99,0.96,1.02,1.05,0.97,0.93,0.98,1.04,1.00,0.95,0.99,1.05,0.97,
+  1.02,1.05,0.96,0.93,1.00,1.04,0.98,0.95,1.01,1.06,0.97,0.94,1.02,1.00,0.96,0.93,
+  1.04,0.97,0.94,1.02,1.05,0.99,0.95,1.01,1.03,0.96,0.93,1.00,1.05,0.98,0.94,1.01,
+  0.96,1.00,1.05,0.98,0.94,0.97,1.03,1.06,0.99,0.95,1.01,1.04,0.97,0.92,0.99,1.04,
+  0.94,1.03,1.01,0.95,0.99,1.05,1.00,0.96,0.94,1.02,1.05,0.98,0.93,0.98,1.03,1.01,
+  1.00,0.96,0.93,1.01,1.06,0.98,0.95,1.02,1.04,0.99,0.94,0.97,1.04,1.02,0.96,0.94,
+  1.03,0.99,0.97,1.04,1.00,0.94,0.98,1.05,1.01,0.93,0.99,1.03,0.98,0.95,1.01,1.05
+];
+
+const LUM_VANILLA_STONE = [
+  0.96,0.98,1.03,1.05,1.01,0.95,0.92,0.94,0.98,1.02,1.04,0.99,0.94,0.91,0.95,0.98,
+  1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.94,0.98,1.03,1.05,1.00,
+  0.94,0.92,0.96,1.01,1.05,1.07,1.02,0.96,0.93,0.95,1.00,1.04,1.02,0.97,0.93,0.95,
+  0.91,0.95,1.00,1.04,1.02,0.97,0.92,0.90,0.94,0.99,1.03,1.06,1.01,0.95,0.92,0.93,
+  0.97,1.02,1.05,1.01,0.96,0.93,0.95,1.00,1.04,1.02,0.97,0.93,0.91,0.96,1.01,1.04,
+  1.03,1.01,0.96,0.93,0.92,0.97,1.02,1.05,1.01,0.95,0.92,0.94,0.99,1.03,1.05,0.99,
+  0.95,0.93,0.94,0.99,1.04,1.06,1.01,0.96,0.92,0.94,0.98,1.03,1.04,0.99,0.94,0.92,
+  0.92,0.96,1.01,1.05,1.03,0.98,0.93,0.91,0.95,1.00,1.04,1.02,0.97,0.93,0.95,0.99,
+  0.98,1.03,1.06,1.01,0.96,0.92,0.94,0.99,1.03,1.05,1.00,0.95,0.91,0.95,1.00,1.04,
+  1.04,1.00,0.95,0.92,0.94,0.99,1.03,1.05,1.00,0.94,0.92,0.96,1.01,1.04,1.02,0.97,
+  0.95,0.92,0.95,1.00,1.04,1.03,0.98,0.93,0.91,0.95,1.00,1.05,1.02,0.97,0.93,0.94,
+  0.93,0.97,1.02,1.05,1.01,0.96,0.92,0.94,0.99,1.03,1.04,0.99,0.94,0.91,0.96,1.00,
+  0.99,1.04,1.02,0.97,0.93,0.92,0.97,1.02,1.06,1.01,0.96,0.93,0.95,1.00,1.04,1.02,
+  1.02,0.97,0.93,0.92,0.96,1.01,1.05,1.02,0.97,0.93,0.94,0.99,1.03,1.05,0.99,0.95,
+  0.94,0.93,0.97,1.02,1.05,1.01,0.96,0.92,0.94,0.99,1.04,1.02,0.97,0.92,0.94,0.98,
+  0.93,0.98,1.03,1.05,1.00,0.95,0.91,0.95,1.00,1.04,1.01,0.96,0.93,0.96,1.01,1.03
+];
+
+const PLAINS = {
+  turf: "#B98B42",
+  ochre: "#A5713B",
+  red: "#A04E31",
+  dirt: "#765134",
+  stone: "#978D7E",
+  grassDry: ["#795221","#94682A","#B48335","#CE9F45","#E4BA5A","#F3D278","#FCE5A0"],
+  grassDrying: ["#655E26","#7D752E","#998A39","#B89B42","#D2AE4F","#E8C669","#F8DF90"]
+};
+
+// LOCKED Option A · Kalahari Warm Ivory + Deep Olive
+const PAL_A = {
+  barkBase: "#E2D8C6",
+  barkHi: "#EFE8D9",
+  barkShadow: "#C8BCA8",
+  barkScar: "#B3A691",
+  leafDeep: "#364A1E",
+  leafDark: "#465E27",
+  leafMid: "#5B7432",
+  leafLit: "#728B3F",
+  leafFlush: "#92A852",
+  twigHint: "#8D846E"
+};
+
+// Dead Snag sun-bleached wood finishes
+const DEAD_FINISHES = {
+  alabaster: {
+    name: "Sun-Bleached Alabaster Ivory",
+    hi: "#FAF7F0",
+    base: "#EDE7DC",
+    shadow: "#D2C9BA",
+    crack: "#8D8375"
+  },
+  silver: {
+    name: "Weathered Bone-Silver",
+    hi: "#EFECE6",
+    base: "#DCD7CE",
+    shadow: "#BEB8AD",
+    crack: "#7E7970"
+  }
+};
+
+const SHORT_SPRITES = [
+  [
+    "................","...........6....","....6.....56....","...56....54..6..",
+    "..45..6..4..55..","..3..55..3.44...",".53..43.53.3..6.","442.432.4232.55.",
+    "322332233222443.",".22221222122322.","2121212121222212",".11211121112111.",
+    ".10110111011101.",".0101.00101.010.","..00..00.00..00.","..0...00.00..0.."
+  ],
+  [
+    "................","................",".......6........","..6...56...6....",
+    ".55...45..56....",".44..44..44...6.",".32.533.432..55.","432.422.322.443.",
+    "322332132213322.","221222122122212.",".12121121121211.",".11110111111110.",
+    ".01011010101100.","..010.01001.01..","..00..00.00..0..","..0...0..00..0.."
+  ],
+  [
+    "................",".....6..........","....56.....6....","...45..6..55....",
+    ".6.34.55..44..6.","55.33.44.433.55.","44222.33.322.43.",".32224223221332.",
+    ".221232122122221","221122112112121.",".12111211121112.",".01101110111011.",
+    ".010.0101010.10.","..01.0010010.0..","..00..00.00..0..","...0..00.00....."
+  ],
+  [
+    "................","................","................","....6.....6.....",
+    "...56....56..6..",".6.45.6..44.55..","55.3455..33.44..","4323343.4232326.",
+    "322223233222225.","221222222121224.",".21121212111212.",".10111111011101.",
+    ".01010101001010.","..010.01001.00..","..00..00.00..0..","..0...00..0..0.."
+  ]
+];
+
+// =============================================================================
+// 2. 16x16 TEXTURE ATLAS GENERATOR
+// =============================================================================
+const ATLAS_W = 256, ATLAS_H = 128, TILE = 16;
+const TILE_MAP = {
+  turf_top:       [0, 0],
+  turf_side:      [1, 0],
+  ochre:          [2, 0],
+  red_earth:      [3, 0],
+  dirt:           [4, 0],
+  stone:          [5, 0],
+  bark_side:      [6, 0],
+  bark_top:       [7, 0],
+  bark_dead_side: [8, 0],
+  bark_dead_top:  [9, 0],
+  leaves_main:    [10, 0],
+  leaves_flush:   [11, 0],
+  guide_wire:     [12, 0],
+  grass_0:        [0, 1],
+  grass_1:        [1, 1],
+  grass_2:        [2, 1],
+  grass_3:        [3, 1],
+  grass_d0:       [4, 1],
+  grass_d1:       [5, 1],
+  steve_skin:     [6, 1],
+  steve_hair:     [7, 1],
+  steve_shirt:    [8, 1],
+  steve_pants:    [9, 1],
+  steve_face:     [10, 1]
+};
+
+function paintTile(ctx, key, fn) {
+  const [tx, ty] = TILE_MAP[key];
+  const img = ctx.createImageData(TILE, TILE);
+  const d = img.data;
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const [r, g, b, a] = fn(x, y);
+      const i = (y * TILE + x) * 4;
+      d[i] = clamp(r, 0, 255);
+      d[i+1] = clamp(g, 0, 255);
+      d[i+2] = clamp(b, 0, 255);
+      d[i+3] = clamp(a === undefined ? 255 : a, 0, 255);
+    }
+  }
+  ctx.putImageData(img, tx * TILE, ty * TILE);
+}
+
+function buildAtlasCanvas(deadKey) {
+  const deadPal = DEAD_FINISHES[deadKey];
+  const canvas = document.createElement('canvas');
+  canvas.width = ATLAS_W;
+  canvas.height = ATLAS_H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, ATLAS_W, ATLAS_H);
+
+  const cTurf = hex2rgb(PLAINS.turf);
+  const cOchre = hex2rgb(PLAINS.ochre);
+  const cRed = hex2rgb(PLAINS.red);
+  const cDirt = hex2rgb(PLAINS.dirt);
+  const cStone = hex2rgb(PLAINS.stone);
+
+  paintTile(ctx, 'turf_top', (x, y) => {
+    const l = LUM_VANILLA_GRASS[y * 16 + x];
+    return [cTurf[0]*l, cTurf[1]*l, cTurf[2]*l, 255];
+  });
+  paintTile(ctx, 'dirt', (x, y) => {
+    const l = 0.91 + hash2(x + 11, y + 29) * 0.17;
+    return [cDirt[0]*l, cDirt[1]*l, cDirt[2]*l, 255];
+  });
+  paintTile(ctx, 'turf_side', (x, y) => {
+    const overhang = 3 + ((x * 5 + 3) % 3);
+    const l = LUM_VANILLA_GRASS[y * 16 + x];
+    if (y < overhang) return [cTurf[0]*l, cTurf[1]*l, cTurf[2]*l, 255];
+    const dl = 0.91 + hash2(x + 11, y + 29) * 0.17;
+    return [cDirt[0]*dl, cDirt[1]*dl, cDirt[2]*dl, 255];
+  });
+  paintTile(ctx, 'ochre', (x, y) => {
+    const l = 0.92 + (LUM_VANILLA_GRASS[y * 16 + x] - 0.92) * 0.85;
+    return [cOchre[0]*l, cOchre[1]*l, cOchre[2]*l, 255];
+  });
+  paintTile(ctx, 'red_earth', (x, y) => {
+    const l = 0.92 + (LUM_VANILLA_GRASS[y * 16 + x] - 0.92) * 0.85;
+    return [cRed[0]*l, cRed[1]*l, cRed[2]*l, 255];
+  });
+  paintTile(ctx, 'stone', (x, y) => {
+    const l = LUM_VANILLA_STONE[y * 16 + x];
+    return [cStone[0]*l, cStone[1]*l, cStone[2]*l, 255];
+  });
+
+  // Living Shepherd's Tree Bark (Option A · Kalahari Warm Ivory, all-around, zero pith holes!)
+  const bBase = hex2rgb(PAL_A.barkBase);
+  const bHi = hex2rgb(PAL_A.barkHi);
+  const bSh = hex2rgb(PAL_A.barkShadow);
+  const bScar = hex2rgb(PAL_A.barkScar);
+  paintTile(ctx, 'bark_side', (x, y) => {
+    const flute = Math.sin((x / 16) * Math.PI * 4 + Math.sin(y * 0.45) * 0.65);
+    const grain = hash2(x + 101, Math.floor(y / 2) * 7 + 31);
+    const fine = hash2(x * 3 + 7, y * 5 + 13);
+    let col = flute > 0.35 ? mixRgb(bBase, bHi, 0.55) : (flute < -0.45 ? mixRgb(bBase, bSh, 0.52) : bBase);
+    if (grain > 0.80) col = mixRgb(col, bHi, 0.45);
+    else if (grain < 0.16) col = mixRgb(col, bSh, 0.48);
+    const scar1 = (x === 4 || x === 5) && (y >= 4 && y <= 7) && (x + y !== 12);
+    const scar2 = (x === 12) && (y >= 10 && y <= 13);
+    const fissure = ((x === 8 && (y >= 1 && y <= 5)) || (x === 1 && (y >= 9 && y <= 13)));
+    if (scar1 || scar2) col = mixRgb(col, bScar, 0.58);
+    else if (fissure) col = mixRgb(col, bSh, 0.62);
+    const j = 0.97 + fine * 0.06;
+    return [col[0]*j, col[1]*j, col[2]*j, 255];
+  });
+  paintTile(ctx, 'bark_top', (x, y) => {
+    const wave = Math.sin((x * 0.55 + y * 0.35)) * 0.5 + 0.5;
+    const n = hash2(x + 211, y + 317);
+    let col = mixRgb(bSh, bHi, 0.35 + wave * 0.48);
+    if (n > 0.78) col = mixRgb(col, bHi, 0.4);
+    else if (n < 0.18) col = mixRgb(col, bScar, 0.32);
+    return [col[0], col[1], col[2], 255];
+  });
+
+  // Dramatic Sun-Bleached Dead Shepherd's Tree Wood (high-contrast bright chalk-alabaster + crisp sun-split weathering checks, ZERO pith holes!)
+  const dHi = hex2rgb(deadPal.hi);
+  const dBase = hex2rgb(deadPal.base);
+  const dSh = hex2rgb(deadPal.shadow);
+  const dCrack = hex2rgb(deadPal.crack);
+  paintTile(ctx, 'bark_dead_side', (x, y) => {
+    // Twisted sun-bleached heartwood grain ridges + crisp dark weathering splits
+    const twist = Math.round(Math.sin(y * 0.38) * 1.1);
+    const tx = (x + twist + 16) % 16;
+    const ridge = Math.sin((tx / 16) * Math.PI * 6);
+    const fine = hash2(x * 5 + 19, Math.floor(y / 2) * 11 + 7);
+    let col = ridge > 0.25 ? mixRgb(dBase, dHi, 0.72) : (ridge < -0.35 ? mixRgb(dBase, dSh, 0.60) : dBase);
+    if (fine > 0.76) col = mixRgb(col, dHi, 0.55);
+    // Crisp longitudinal sun-cracks that give dramatic sculptural relief against golden grass!
+    const crack1 = (tx === 3) && (y >= 1 && y <= 13) && (y !== 8);
+    const crack2 = (tx === 11) && (y >= 3 && y <= 14) && (y !== 10);
+    const crack3 = (tx === 7) && (y >= 6 && y <= 11);
+    if (crack1 || crack2 || crack3) col = mixRgb(dSh, dCrack, 0.78);
+    else if (tx === 4 && y >= 1 && y <= 13) col = mixRgb(col, dHi, 0.65); // sunlit crack rim highlight!
+    return [col[0], col[1], col[2], 255];
+  });
+  paintTile(ctx, 'bark_dead_top', (x, y) => {
+    const wave = Math.sin(x * 0.6 + y * 0.4) * 0.5 + 0.5;
+    const n = hash2(x + 601, y + 709);
+    let col = mixRgb(dSh, dHi, 0.42 + wave * 0.48);
+    // Subtle sun-check grain line (never a dark center donut hole!)
+    if ((x === 5 && y >= 2 && y <= 7) || (x === 11 && y >= 8 && y <= 13)) col = mixRgb(col, dCrack, 0.45);
+    else if (n > 0.75) col = mixRgb(col, dHi, 0.45);
+    return [col[0], col[1], col[2], 255];
+  });
+
+  // Evergreen Olive Leaves (Option A)
+  const LEAF_ART_MAIN = [
+    ".232.121.2321.1.","1233201223321012","2321012321012232","110.123210t12321",
+    ".12122101212210.","2321012321012321","3210123320123210","10.1221012210121",
+    ".123210123210122","233210t122101232","1221012321012331","010.12321012210.",
+    ".121221012321012","2321012232101232","1210123210122101",".1.1221.0121.12."
+  ];
+  const LEAF_ART_FLUSH = [
+    ".343.232.3432.2.","2344312334432123","3432123432123343","221.234321t23432",
+    ".23233212323321.","3432123432123432","4321234431234321","21.2332123321232",
+    ".234321234321233","344321t233212343","2332123432123442","121.23432123321.",
+    ".232332123432123","3432123343212343","2321234321233212",".2.2332.1232.23."
+  ];
+  const leafCols = {
+    '0': hex2rgb(PAL_A.leafDeep), '1': hex2rgb(PAL_A.leafDark),
+    '2': hex2rgb(PAL_A.leafMid),  '3': hex2rgb(PAL_A.leafLit),
+    '4': hex2rgb(PAL_A.leafFlush),'t': hex2rgb(PAL_A.twigHint)
+  };
+  function paintLeafArt(key, rows) {
+    paintTile(ctx, key, (x, y) => {
+      const ch = rows[y][x];
+      if (ch === '.') return [0, 0, 0, 0];
+      const c = leafCols[ch] || leafCols['2'];
+      const j = 0.95 + hash2(x * 7 + 3, y * 11 + 5) * 0.10;
+      return [c[0]*j, c[1]*j, c[2]*j, 255];
+    });
+  }
+  paintLeafArt('leaves_main', LEAF_ART_MAIN);
+  paintLeafArt('leaves_flush', LEAF_ART_FLUSH);
+
+  paintTile(ctx, 'guide_wire', (x, y) => {
+    const border = x === 0 || x === 15 || y === 0 || y === 15;
+    const tick = (y === 8 && (x < 4 || x > 11));
+    if (border || tick) return [90, 220, 200, 255];
+    return [0, 0, 0, 0];
+  });
+
+  const gDry = PLAINS.grassDry.map(hex2rgb);
+  const gDrying = PLAINS.grassDrying.map(hex2rgb);
+  SHORT_SPRITES.forEach((rows, idx) => {
+    paintTile(ctx, 'grass_' + idx, (x, y) => {
+      const ch = rows[y][x];
+      if (ch === '.') return [0, 0, 0, 0];
+      const c = gDry[parseInt(ch, 10)];
+      return [c[0], c[1], c[2], 255];
+    });
+  });
+  for (let idx = 0; idx < 2; idx++) {
+    paintTile(ctx, 'grass_d' + idx, (x, y) => {
+      const ch = SHORT_SPRITES[idx][y][x];
+      if (ch === '.') return [0, 0, 0, 0];
+      const c = gDrying[parseInt(ch, 10)];
+      return [c[0], c[1], c[2], 255];
+    });
+  }
+
+  paintTile(ctx, 'steve_skin', () => [198, 150, 118, 255]);
+  paintTile(ctx, 'steve_hair', () => [58, 39, 24, 255]);
+  paintTile(ctx, 'steve_shirt', () => [0, 156, 166, 255]);
+  paintTile(ctx, 'steve_pants', () => [58, 56, 134, 255]);
+  paintTile(ctx, 'steve_face', (x, y) => {
+    if (y < 4) return [58, 39, 24, 255];
+    if (y >= 8 && y <= 9 && (x === 3 || x === 4 || x === 11 || x === 12)) return [245, 245, 245, 255];
+    if (y >= 8 && y <= 9 && (x === 5 || x === 10)) return [70, 56, 140, 255];
+    if (y >= 11 && y <= 12 && x >= 6 && x <= 9) return [132, 82, 58, 255];
+    return [198, 150, 118, 255];
+  });
+
+  return canvas;
+}
+
+// =============================================================================
+// 3. MESH BUILDER (EXACT 1:1 WORLD-LOCKED UVs)
+// =============================================================================
+class MeshBuilder {
+  constructor() { this.pos = []; this.nrm = []; this.uv = []; this.col = []; this.idx = []; }
+  tileUV(key, u0, v0, u1, v1) {
+    const [tx, ty] = TILE_MAP[key];
+    const eps = 0.0006;
+    return [
+      (tx * TILE + u0 * TILE) / ATLAS_W + eps,
+      (ty * TILE + v0 * TILE) / ATLAS_H + eps,
+      (tx * TILE + u1 * TILE) / ATLAS_W - eps,
+      (ty * TILE + v1 * TILE) / ATLAS_H - eps
+    ];
+  }
+  addQuad(p0, p1, p2, p3, n, uvs, tint) {
+    const base = this.pos.length / 3;
+    const [u0, v0, u1, v1] = uvs;
+    const [r, g, b] = tint || [1, 1, 1];
+    const pts = [p0, p1, p2, p3];
+    const tcs = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]];
+    for (let i = 0; i < 4; i++) {
+      this.pos.push(pts[i][0], pts[i][1], pts[i][2]);
+      this.nrm.push(n[0], n[1], n[2]);
+      this.uv.push(tcs[i][0], tcs[i][1]);
+      this.col.push(r, g, b);
+    }
+    this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  addBox(x0, y0, z0, x1, y1, z1, mats, tint, worldLock = true) {
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+    const mTop = mats.top || mats.all;
+    const mBot = mats.bot || mats.top || mats.all;
+    const mSide = mats.side || mats.all;
+    const mFront = mats.front || mSide;
+
+    const lockU = (a, len) => {
+      if (!worldLock || len >= 0.999) return [0, 1];
+      const f = ((a % 1) + 1) % 1;
+      const e = Math.min(1, f + len);
+      return [f, e > f + 0.01 ? e : Math.min(1, len)];
+    };
+    const [ux0, ux1] = lockU(x0, dx);
+    const [uz0, uz1] = lockU(z0, dz);
+    const [uy0, uy1] = lockU(y0, dy);
+
+    if (mTop) this.addQuad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], [0,1,0], this.tileUV(mTop, ux0, uz0, ux1, uz1), tint);
+    if (mBot) this.addQuad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], [0,-1,0], this.tileUV(mBot, ux0, uz0, ux1, uz1), tint);
+    if (mFront) this.addQuad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], [0,0,1], this.tileUV(mFront, ux0, 1-uy1, ux1, 1-uy0), tint);
+    if (mSide) this.addQuad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], [0,0,-1], this.tileUV(mSide, ux0, 1-uy1, ux1, 1-uy0), tint);
+    if (mSide) this.addQuad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], [1,0,0], this.tileUV(mSide, uz0, 1-uy1, uz1, 1-uy0), tint);
+    if (mSide) this.addQuad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], [-1,0,0], this.tileUV(mSide, uz0, 1-uy1, uz1, 1-uy0), tint);
+  }
+  addPlane(cx, y0, cz, w, h, angleRad, tileKey, tint) {
+    const hw = w * 0.5, dx = Math.cos(angleRad) * hw, dz = Math.sin(angleRad) * hw;
+    const uvs = this.tileUV(tileKey, 0, 0, 1, 1);
+    const p0 = [cx - dx, y0, cz - dz], p1 = [cx + dx, y0, cz + dz];
+    const p2 = [cx + dx, y0 + h, cz + dz], p3 = [cx - dx, y0 + h, cz + dz];
+    this.addQuad(p0, p1, p2, p3, [0, 0.92, 0.25], uvs, tint);
+    this.addQuad(p1, p0, p3, p2, [0, 0.92, -0.25], uvs, tint);
+  }
+  addGrassTuft(x, y, z, tileKey, shade) {
+    const ox = (hash2(x * 13 + 5, z * 7 + 1) - 0.5) * 0.28;
+    const oz = (hash2(x * 17 + 9, z * 11 + 3) - 0.5) * 0.28;
+    const cx = x + 0.5 + ox, cz = z + 0.5 + oz;
+    const h = 0.84 + hash2(x * 3, z * 5) * 0.22;
+    const t = [shade, shade, shade];
+    this.addPlane(cx, y, cz, 1.0, h, Math.PI * 0.25, tileKey, t);
+    this.addPlane(cx, y, cz, 1.0, h, -Math.PI * 0.25, tileKey, t);
+    this.addPlane(cx, y, cz, 0.92, h * 0.94, Math.PI * 0.125, tileKey, t);
+    this.addPlane(cx, y, cz, 0.92, h * 0.94, -Math.PI * 0.125, tileKey, t);
+  }
+}
+
+// =============================================================================
+// 4. TALLER SHEPHERD'S TREE BUILDER + DRAMATIC SUN-BLEACHED DEAD SNAG
+// =============================================================================
+function addConnectedLimb(wood, x0, y0, z0, x1, y1, z1, step, isDead) {
+  const mats = isDead
+    ? { top: 'bark_dead_top', bot: 'bark_dead_top', side: 'bark_dead_side' }
+    : { top: 'bark_top', bot: 'bark_top', side: 'bark_side' };
+  let gx = Math.round(x0 / step), gy = Math.round(y0 / step), gz = Math.round(z0 / step);
+  const tx = Math.round(x1 / step), ty = Math.round(y1 / step), tz = Math.round(z1 / step);
+  const placed = new Set();
+  const put = (ix, iy, iz) => {
+    const k = ix + ',' + iy + ',' + iz;
+    if (placed.has(k)) return;
+    placed.add(k);
+    wood.addBox(ix*step, iy*step, iz*step, (ix+1)*step, (iy+1)*step, (iz+1)*step, mats, [1, 1, 1], true);
+  };
+  put(gx, gy, gz);
+  let guard = 0;
+  while ((gx !== tx || gy !== ty || gz !== tz) && guard++ < 96) {
+    const dx = tx - gx, dy = ty - gy, dz = tz - gz;
+    if (Math.abs(dy) >= Math.abs(dx) && Math.abs(dy) >= Math.abs(dz)) gy += Math.sign(dy);
+    else if (Math.abs(dx) >= Math.abs(dz)) gx += Math.sign(dx);
+    else gz += Math.sign(dz);
+    put(gx, gy, gz);
+  }
+}
+
+function buildCanopyLobes(leaves, ox, oz, lobes, showFlush, shadePoints) {
+  const occupied = new Set();
+  const blockMap = new Map();
+  for (const lobe of lobes) {
+    const [cx, cy, cz, rx, ry, rz] = lobe;
+    const xMin = Math.floor(cx - rx - 0.5), xMax = Math.ceil(cx + rx + 0.5);
+    const yMin = Math.floor(cy - ry - 0.5), yMax = Math.ceil(cy + ry + 0.5);
+    const zMin = Math.floor(cz - rz - 0.5), zMax = Math.ceil(cz + rz + 0.5);
+    for (let bx = xMin; bx <= xMax; bx++) {
+      for (let by = yMin; by <= yMax; by++) {
+        for (let bz = zMin; bz <= zMax; bz++) {
+          const dx = (bx + 0.5 - cx) / rx, dy = (by + 0.5 - cy) / ry, dz = (bz + 0.5 - cz) / rz;
+          const d2 = dx*dx + dy*dy + dz*dz;
+          const jitter = (hash2(bx * 17 + by * 31, bz * 23 + by * 7) - 0.5) * 0.26;
+          const underCut = (dy < -0.58) ? 0.22 : 0;
+          if (d2 + jitter + underCut <= 1.0) {
+            const key = bx + ',' + by + ',' + bz;
+            occupied.add(key);
+            if (!blockMap.has(key)) blockMap.set(key, [bx, by, bz]);
+          }
+        }
+      }
+    }
+  }
+  for (const [key, [bx, by, bz]] of blockMap.entries()) {
+    const wx = ox + bx, wz = oz + bz;
+    const hasTop = occupied.has(bx + ',' + (by + 1) + ',' + bz);
+    const hasBot = occupied.has(bx + ',' + (by - 1) + ',' + bz);
+    const isFlush = showFlush && !hasTop && (hash2(bx * 19 + 5, bz * 29 + 3) > 0.42);
+    const tile = isFlush ? 'leaves_flush' : 'leaves_main';
+    let shade = 1.0;
+    if (hasTop && hasBot) shade = 0.72;
+    else if (hasTop) shade = 0.83;
+    else if (!hasBot) shade = 0.96;
+    const vJit = 0.96 + hash2(bx * 7, bz * 13 + by) * 0.08;
+    const s = shade * vJit;
+    leaves.addBox(wx, by, wz, wx + 1, by + 1, wz + 1, { all: tile }, [s, s * 1.01, s * 0.98], false);
+    if (shadePoints) shadePoints.push([wx + 0.5, wz + 0.5]);
+  }
+}
+
+function buildShepherdsTree(wood, leaves, ox, oz, spec, showFlush, shadePoints) {
+  const barkMats = { top: 'bark_top', bot: 'bark_top', side: 'bark_side' };
+  const deadMats = { top: 'bark_dead_top', bot: 'bark_dead_top', side: 'bark_dead_side' };
+
+  if (spec === 'sapling') {
+    wood.addBox(ox + 0.40, 0, oz + 0.40, ox + 0.60, 1.15, oz + 0.60, barkMats, [1,1,1], true);
+    wood.addBox(ox + 0.46, 1.05, oz + 0.40, ox + 0.66, 1.50, oz + 0.60, barkMats, [1,1,1], true);
+    leaves.addBox(ox + 0.14, 1.15, oz + 0.14, ox + 0.92, 1.92, oz + 0.92, { all: 'leaves_main' }, [0.96, 0.98, 0.95], false);
+    if (showFlush) leaves.addBox(ox + 0.26, 1.78, oz + 0.24, ox + 0.80, 2.15, oz + 0.78, { all: 'leaves_flush' }, [1.0, 1.0, 0.98], false);
+    return;
+  }
+
+  if (spec === 'young') {
+    // Taller Young Shepherd's Tree (~6.0b tall!)
+    wood.addBox(ox + 0.125, 0, oz + 0.125, ox + 0.875, 1.5, oz + 0.875, barkMats, [1,1,1], true);
+    wood.addBox(ox + 0.25, 1.5, oz + 0.25, ox + 0.75, 3.0, oz + 0.75, barkMats, [1,1,1], true);
+    addConnectedLimb(wood, ox+0.25, 2.75, oz+0.25, ox-0.75, 4.25, oz-0.25, 0.25, false);
+    addConnectedLimb(wood, ox+0.5, 2.75, oz+0.5, ox+1.25, 4.5, oz+0.5, 0.25, false);
+    addConnectedLimb(wood, ox+0.25, 3.0, oz+0.5, ox+0.0, 4.5, oz+1.0, 0.25, false);
+    buildCanopyLobes(leaves, ox, oz, [
+      [0.5, 5.1, 0.5, 2.45, 1.65, 2.35],
+      [1.2, 4.8, 0.8, 1.65, 1.25, 1.75]
+    ], showFlush, shadePoints);
+    return;
+  }
+
+  if (spec === 'matureA') {
+    // TALLER FORM A: Stately Broad Kalahari Fork (~10.2b tall, ~11.5b wide, 3.25b+ open walkable shade!)
+    wood.addBox(ox + 0.0, 0.0, oz + 0.0, ox + 1.0, 1.25, oz + 1.0, barkMats, [1,1,1], true);
+    wood.addBox(ox - 0.5, 0.0, oz + 0.0, ox + 0.0, 0.5, oz + 0.5, barkMats, [1,1,1], true);
+    wood.addBox(ox + 1.0, 0.0, oz + 0.25, ox + 1.5, 0.5, oz + 0.75, barkMats, [1,1,1], true);
+    wood.addBox(ox + 0.25, 0.0, oz - 0.5, ox + 0.75, 0.5, oz + 0.0, barkMats, [1,1,1], true);
+    // Tall graceful slightly curved ivory stem rising cleanly above the golden grass sea!
+    wood.addBox(ox + 0.0, 1.25, oz + 0.0, ox + 1.0, 2.5, oz + 1.0, barkMats, [1,1,1], true);
+    wood.addBox(ox - 0.25, 2.5, oz + 0.0, ox + 0.75, 3.5, oz + 1.0, barkMats, [1,1,1], true);
+    wood.addBox(ox - 0.25, 3.5, oz + 0.25, ox + 0.75, 4.25, oz + 1.0, barkMats, [1,1,1], true);
+
+    // 4 soaring 6-connected face-to-face pale limbs (0.5b primary -> 0.25b upper branches)
+    addConnectedLimb(wood, ox-0.5, 3.75, oz+0.25, ox-2.5, 5.75, oz-1.0, 0.5, false);
+    addConnectedLimb(wood, ox-2.5, 5.75, oz-1.0, ox-3.75, 6.75, oz-1.75, 0.25, false);
+
+    addConnectedLimb(wood, ox+0.5, 3.75, oz+0.5, ox+2.5, 5.75, oz+1.25, 0.5, false);
+    addConnectedLimb(wood, ox+2.5, 5.75, oz+1.25, ox+3.75, 6.75, oz+2.0, 0.25, false);
+
+    addConnectedLimb(wood, ox+0.0, 3.75, oz+0.75, ox-0.75, 5.75, oz+2.5, 0.5, false);
+    addConnectedLimb(wood, ox-0.75, 5.75, oz+2.5, ox-1.5, 6.75, oz+3.5, 0.25, false);
+
+    addConnectedLimb(wood, ox+0.0, 3.75, oz+0.25, ox+1.25, 6.25, oz-1.75, 0.5, false);
+    addConnectedLimb(wood, ox+1.25, 6.25, oz-1.75, ox+2.0, 7.25, oz-2.5, 0.25, false);
+
+    // Central high leader supporting the billowing crown dome
+    addConnectedLimb(wood, ox+0.0, 4.25, oz+0.5, ox+0.25, 7.25, oz+0.25, 0.5, false);
+
+    // Rich billowing evergreen olive pillows peaking around ~10.2b, clean shade underside above y=4.0!
+    buildCanopyLobes(leaves, ox, oz, [
+      [0.3, 7.7, 0.2, 3.8, 2.55, 3.5],
+      [-2.6, 6.7, -0.8, 2.9, 1.95, 2.7],
+      [2.8, 6.8, 1.4, 2.8, 1.90, 2.6],
+      [-0.7, 6.5, 2.6, 2.4, 1.65, 2.2]
+    ], showFlush, shadePoints);
+    return;
+  }
+
+  if (spec === 'matureB') {
+    // TALLER FORM B: Wind-Swept Shepherd (~9.8b tall, dramatic leaning ivory trunk & cantilevered canopy!)
+    wood.addBox(ox + 0.0, 0.0, oz + 0.0, ox + 1.0, 1.25, oz + 1.0, barkMats, [1,1,1], true);
+    wood.addBox(ox - 0.5, 0.0, oz + 0.25, ox + 0.0, 0.5, oz + 0.75, barkMats, [1,1,1], true);
+    wood.addBox(ox + 0.25, 0.0, oz - 0.5, ox + 0.75, 0.5, oz + 0.0, barkMats, [1,1,1], true);
+    // Graceful rising wind-swept trunk
+    wood.addBox(ox + 0.25, 1.25, oz + 0.0, ox + 1.25, 2.5, oz + 1.0, barkMats, [1,1,1], true);
+    wood.addBox(ox + 0.75, 2.5, oz + 0.25, ox + 1.75, 3.75, oz + 1.0, barkMats, [1,1,1], true);
+    wood.addBox(ox + 1.25, 3.5, oz + 0.25, ox + 2.0, 4.25, oz + 1.0, barkMats, [1,1,1], true);
+
+    // Swept ascending boughs
+    addConnectedLimb(wood, ox+1.5, 4.0, oz+0.5, ox+3.5, 6.0, oz+1.25, 0.5, false);
+    addConnectedLimb(wood, ox+3.5, 6.0, oz+1.25, ox+4.75, 7.0, oz+1.75, 0.25, false);
+
+    addConnectedLimb(wood, ox+1.25, 4.0, oz+0.5, ox+2.5, 6.5, oz-1.75, 0.5, false);
+    addConnectedLimb(wood, ox+2.5, 6.5, oz-1.75, ox+3.25, 7.5, oz-2.5, 0.25, false);
+
+    addConnectedLimb(wood, ox+0.75, 3.5, oz+0.25, ox-0.75, 5.5, oz+0.0, 0.5, false);
+    addConnectedLimb(wood, ox-0.75, 5.5, oz+0.0, ox-1.5, 6.5, oz-0.25, 0.25, false);
+
+    buildCanopyLobes(leaves, ox, oz, [
+      [2.1, 7.4, 0.2, 3.7, 2.35, 3.2],
+      [4.2, 6.5, 1.3, 2.8, 1.80, 2.5],
+      [-0.5, 6.6, -0.2, 2.3, 1.70, 2.3]
+    ], showFlush, shadePoints);
+    return;
+  }
+
+  if (spec === 'ancient') {
+    // TALLER ANCIENT MATRIARCH (~11.8b tall, ~13.5b spread, monumental fluted pale trunk!)
+    wood.addBox(ox - 0.25, 0.0, oz - 0.25, ox + 1.25, 1.75, oz + 1.25, barkMats, [1,1,1], true);
+    wood.addBox(ox - 0.75, 0.0, oz + 0.0, ox - 0.25, 1.0, oz + 0.75, barkMats, [1,1,1], true);
+    wood.addBox(ox + 1.25, 0.0, oz + 0.25, ox + 1.75, 0.75, oz + 1.0, barkMats, [1,1,1], true);
+    wood.addBox(ox + 0.0, 0.0, oz - 0.75, ox + 0.75, 0.75, oz - 0.25, barkMats, [1,1,1], true);
+    wood.addBox(ox + 0.25, 0.0, oz + 1.25, ox + 1.0, 0.75, oz + 1.75, barkMats, [1,1,1], true);
+    wood.addBox(ox - 0.25, 1.75, oz + 0.0, ox + 1.0, 3.5, oz + 1.25, barkMats, [1,1,1], true);
+    wood.addBox(ox + 0.0, 3.5, oz + 0.0, ox + 1.0, 4.5, oz + 1.0, barkMats, [1,1,1], true);
+
+    addConnectedLimb(wood, ox-0.5, 4.0, oz+0.25, ox-3.25, 6.5, oz-1.25, 0.5, false);
+    addConnectedLimb(wood, ox-3.25, 6.5, oz-1.25, ox-4.5, 7.75, oz-2.25, 0.25, false);
+    addConnectedLimb(wood, ox+0.75, 4.0, oz+0.5, ox+3.5, 6.5, oz+1.75, 0.5, false);
+    addConnectedLimb(wood, ox+3.5, 6.5, oz+1.75, ox+4.75, 7.75, oz+2.5, 0.25, false);
+    addConnectedLimb(wood, ox+0.25, 4.25, oz+0.75, ox-1.0, 6.75, oz+3.0, 0.5, false);
+    addConnectedLimb(wood, ox+0.25, 4.25, oz+0.0, ox+1.75, 7.25, oz-2.75, 0.5, false);
+    addConnectedLimb(wood, ox+0.25, 4.5, oz+0.5, ox+0.5, 8.25, oz+0.5, 0.5, false);
+
+    buildCanopyLobes(leaves, ox, oz, [
+      [0.4, 9.0, 0.4, 4.2, 2.8, 3.9],
+      [-3.4, 7.5, -1.3, 3.2, 2.1, 2.9],
+      [3.6, 7.6, 1.8, 3.2, 2.05, 2.9],
+      [-1.0, 7.2, 3.1, 2.7, 1.85, 2.5],
+      [1.6, 7.9, -2.7, 2.7, 1.9, 2.5]
+    ], showFlush, shadePoints);
+    return;
+  }
+
+  if (spec === 'snag') {
+    // SHOWSTOPPER DEAD SHEPHERD'S TREE SNAG (~10.2b tall! Towering stark sun-bleached ivory sculpture in golden grass!)
+    // Gnarled buttressed root-grip & twisted weathered trunk
+    wood.addBox(ox + 0.0, 0.0, oz + 0.0, ox + 1.0, 1.5, oz + 1.0, deadMats, [1,1,1], true);
+    wood.addBox(ox - 0.5, 0.0, oz + 0.25, ox + 0.0, 0.75, oz + 0.75, deadMats, [1,1,1], true);
+    wood.addBox(ox + 1.0, 0.0, oz + 0.0, ox + 1.5, 0.5, oz + 0.75, deadMats, [1,1,1], true);
+    wood.addBox(ox + 0.25, 0.0, oz - 0.5, ox + 0.75, 0.5, oz + 0.0, deadMats, [1,1,1], true);
+    wood.addBox(ox + 0.25, 0.0, oz + 1.0, ox + 0.75, 0.5, oz + 1.5, deadMats, [1,1,1], true);
+    // Tall sun-bleached twisting stem rising cleanly out of the golden sea
+    wood.addBox(ox + 0.0, 1.5, oz + 0.0, ox + 1.0, 3.0, oz + 1.0, deadMats, [1,1,1], true);
+    wood.addBox(ox + 0.25, 3.0, oz + 0.0, ox + 1.0, 4.25, oz + 0.75, deadMats, [1,1,1], true);
+
+    // 1. Hero Towering Eastern Antler Bough (reaches up to y = 10.25b!)
+    addConnectedLimb(wood, ox+0.5, 3.75, oz+0.25, ox+2.5, 6.25, oz+0.75, 0.5, true);
+    addConnectedLimb(wood, ox+2.5, 6.25, oz+0.75, ox+3.5, 8.25, oz+1.25, 0.25, true);
+    addConnectedLimb(wood, ox+3.5, 8.25, oz+1.25, ox+4.25, 10.0, oz+1.5, 0.25, true);
+    // Secondary fork off the eastern antler
+    addConnectedLimb(wood, ox+2.5, 6.5, oz+0.75, ox+1.75, 8.5, oz+2.25, 0.25, true);
+    addConnectedLimb(wood, ox+3.25, 7.75, oz+1.0, ox+4.5, 8.5, oz-0.25, 0.25, true);
+
+    // 2. Dramatic Western Reaching Claw Bough (reaches to y = 9.0b)
+    addConnectedLimb(wood, ox+0.25, 3.5, oz+0.25, ox-2.0, 5.75, oz-0.75, 0.5, true);
+    addConnectedLimb(wood, ox-2.0, 5.75, oz-0.75, ox-3.5, 7.5, oz-1.5, 0.25, true);
+    addConnectedLimb(wood, ox-3.5, 7.5, oz-1.5, ox-4.25, 8.75, oz-1.75, 0.25, true);
+    addConnectedLimb(wood, ox-2.25, 6.0, oz-0.75, ox-3.25, 7.25, oz+0.75, 0.25, true);
+    addConnectedLimb(wood, ox-1.5, 5.25, oz-0.5, ox-1.25, 7.75, oz-2.25, 0.25, true);
+
+    // 3. Central Jagged Lightning-Split Spire (peaks at ~10.25b!)
+    addConnectedLimb(wood, ox+0.5, 4.0, oz+0.25, ox+0.0, 6.75, oz+0.0, 0.5, true);
+    addConnectedLimb(wood, ox+0.0, 6.75, oz+0.0, ox-0.5, 9.25, oz-0.25, 0.25, true);
+    addConnectedLimb(wood, ox-0.5, 9.25, oz-0.25, ox-0.25, 10.25, oz+0.0, 0.25, true);
+    addConnectedLimb(wood, ox+0.0, 7.25, oz+0.0, ox+1.25, 9.0, oz-1.25, 0.25, true);
+
+    // 4. Lower Broken Wind-Snapped Front Arm (adds killer 3D foreground depth!)
+    addConnectedLimb(wood, ox+0.25, 3.25, oz+0.5, ox+0.0, 4.75, oz+2.25, 0.5, true);
+    addConnectedLimb(wood, ox+0.0, 4.75, oz+2.25, ox-0.75, 6.0, oz+3.25, 0.25, true);
+    addConnectedLimb(wood, ox+0.0, 4.75, oz+2.25, ox+1.0, 5.75, oz+3.0, 0.25, true);
+
+    // 5. Fallen sun-bleached limbs lying at the base in the golden grass (tells the story!)
+    addConnectedLimb(wood, ox+1.75, 0.0, oz+1.75, ox+3.5, 0.25, oz+2.75, 0.25, true);
+    addConnectedLimb(wood, ox+2.75, 0.0, oz+2.25, ox+3.5, 0.5, oz+1.5, 0.25, true);
+    addConnectedLimb(wood, ox-2.75, 0.0, oz+1.5, ox-1.5, 0.25, oz+2.25, 0.25, true);
+    return;
+  }
+
+  if (spec === 'fallen') {
+    // Substantial sun-bleached Fallen Ivory Trunk + snapped sky-pointing dead branch
+    wood.addBox(ox - 2.5, 0.0, oz + 0.0, ox + 2.25, 0.75, oz + 0.75, deadMats, [1,1,1], true);
+    wood.addBox(ox - 3.0, 0.0, oz - 0.25, ox - 2.5, 0.5, oz + 0.5, deadMats, [1,1,1], true);
+    wood.addBox(ox - 2.5, 0.0, oz + 0.75, ox - 2.0, 0.5, oz + 1.25, deadMats, [1,1,1], true);
+    addConnectedLimb(wood, ox+2.0, 0.25, oz+0.25, ox+3.5, 1.0, oz+1.5, 0.25, true);
+    addConnectedLimb(wood, ox+1.75, 0.25, oz+0.25, ox+3.25, 0.75, oz-1.0, 0.25, true);
+    addConnectedLimb(wood, ox-0.5, 0.5, oz+0.25, ox-0.25, 1.75, oz+1.25, 0.25, true);
+  }
+}
+
+function addSunkenB1Boulder(mesh, cx, cz, rx, ry, rz) {
+  const step = 0.5;
+  const xMin = Math.floor((cx - rx - 0.5) / step), xMax = Math.ceil((cx + rx + 0.5) / step);
+  const yMin = 0, yMax = Math.ceil((ry + 0.5) / step);
+  const zMin = Math.floor((cz - rz - 0.5) / step), zMax = Math.ceil((cz + rz + 0.5) / step);
+  const mats = { all: 'stone' };
+  for (let ix = xMin; ix <= xMax; ix++) {
+    for (let iy = yMin; iy <= yMax; iy++) {
+      for (let iz = zMin; iz <= zMax; iz++) {
+        const px = (ix + 0.5) * step, py = (iy + 0.5) * step, pz = (iz + 0.5) * step;
+        const dx = (px - cx) / rx, dy = (py + 0.45 * ry) / (ry * 1.45), dz = (pz - cz) / rz;
+        if (dx*dx + dy*dy + dz*dz <= 1.0) {
+          mesh.addBox(ix*step, iy*step, iz*step, (ix+1)*step, (iy+1)*step, (iz+1)*step, mats, [1,1,1], true);
+        }
+      }
+    }
+  }
+}
+
+function addScaleSteve(mesh, x, y, z) {
+  mesh.addBox(x-0.25, y+0.00, z-0.125, x+0.00, y+0.72, z+0.125, { all: 'steve_pants' }, [1,1,1], false);
+  mesh.addBox(x+0.00, y+0.00, z-0.125, x+0.25, y+0.72, z+0.125, { all: 'steve_pants' }, [0.96,0.96,0.96], false);
+  mesh.addBox(x-0.25, y+0.72, z-0.125, x+0.25, y+1.36, z+0.125, { all: 'steve_shirt' }, [1,1,1], false);
+  mesh.addBox(x-0.44, y+0.74, z-0.10,  x-0.25, y+1.34, z+0.10,  { all: 'steve_shirt' }, [0.95,0.95,0.95], false);
+  mesh.addBox(x+0.25, y+0.74, z-0.10,  x+0.44, y+1.34, z+0.10,  { all: 'steve_shirt' }, [0.95,0.95,0.95], false);
+  mesh.addBox(x-0.22, y+1.36, z-0.22,  x+0.22, y+1.80, z+0.22,  { top: 'steve_hair', bot: 'steve_skin', side: 'steve_hair', front: 'steve_face' }, [1,1,1], false);
+}
+
+// =============================================================================
+// 5. SCENE BUILDER
+// =============================================================================
+function buildSceneGeometry(state) {
+  const opaque = new MeshBuilder();
+  const cutout = new MeshBuilder();
+  const shadePoints = [];
+  const treeCenters = [];
+
+  let minX = -17, maxX = 17, minZ = -15, maxZ = 15;
+  if (state.camMode === 'deadhero') {
+    // Dedicated Golden Grass Sea Vista featuring the towering Sun-Bleached Dead Snag!
+    buildShepherdsTree(opaque, cutout, 0, 0, 'snag', state.showFlush, shadePoints);
+    treeCenters.push([0.5, 0.5, 2.2]);
+    // Distant living Shepherd's Tree far across the golden field for contrast!
+    buildShepherdsTree(opaque, state.cutaway ? new MeshBuilder() : cutout, -13, -11, 'matureB', state.showFlush, shadePoints);
+    treeCenters.push([-11.2, -10.5, 4.2]);
+    addSunkenB1Boulder(opaque, 7.5, -5.0, 1.6, 1.1, 1.4);
+    if (state.showSteve) addScaleSteve(opaque, 2.6, 0, 2.2);
+  } else if (state.camMode === 'forms') {
+    minX = -18; maxX = 18; minZ = -12; maxZ = 12;
+    buildShepherdsTree(opaque, state.cutaway ? new MeshBuilder() : cutout, -7.5, 0, 'matureA', state.showFlush, shadePoints);
+    buildShepherdsTree(opaque, state.cutaway ? new MeshBuilder() : cutout, 6.5, 0, 'matureB', state.showFlush, shadePoints);
+    treeCenters.push([-7.0, 0.5, 4.5], [8.2, 0.5, 4.5]);
+    if (state.showSteve) {
+      addScaleSteve(opaque, -4.8, 0, 2.2);
+      addScaleSteve(opaque, 9.6, 0, 1.8);
+    }
+  } else if (state.camMode === 'lifecycle') {
+    minX = -28; maxX = 31; minZ = -11; maxZ = 11;
+    const stages = [
+      ['sapling', -24, 0, 1.2],
+      ['young',   -17.5, 0, 2.6],
+      ['matureA', -8,  0, 4.6],
+      ['ancient',  6,  0, 5.8],
+      ['snag',    18,  0, 2.5],
+      ['fallen',  25.5, 0, 2.0]
+    ];
+    for (const [st, tx, tz, rad] of stages) {
+      buildShepherdsTree(opaque, state.cutaway ? new MeshBuilder() : cutout, tx, tz, st, state.showFlush, shadePoints);
+      treeCenters.push([tx + 0.5, tz + 0.5, rad]);
+    }
+    if (state.showSteve) {
+      addScaleSteve(opaque, -21.2, 0, 2.2);
+      addScaleSteve(opaque, -5.0, 0, 2.2);
+      addScaleSteve(opaque, 9.5, 0, 2.6);
+      addScaleSteve(opaque, 20.6, 0, 2.2);
+    }
+  } else {
+    // Taller Hero Golden Grass Plains + Under-Crown Shade
+    const spec = state.heroForm === 'A' ? 'matureA' : 'matureB';
+    buildShepherdsTree(opaque, state.cutaway ? new MeshBuilder() : cutout, 0, 0, spec, state.showFlush, shadePoints);
+    treeCenters.push([state.heroForm === 'A' ? 0.5 : 1.8, 0.5, 4.8]);
+    // Distant dramatic Dead Snag standing out across the golden field!
+    buildShepherdsTree(opaque, cutout, -12.5, -10, 'snag', state.showFlush, shadePoints);
+    treeCenters.push([-12.0, -9.5, 2.2]);
+    addSunkenB1Boulder(opaque, 9.0, -5.5, 1.7, 1.15, 1.45);
+    if (state.showSteve) {
+      const sx = state.heroForm === 'A' ? 2.5 : 3.5;
+      const sz = state.heroForm === 'A' ? 1.8 : 1.5;
+      addScaleSteve(opaque, sx, 0, sz);
+      if (state.showHeadroom) {
+        for (let hy = 0; hy < 3; hy++) {
+          cutout.addBox(sx - 1.0, hy + 0.01, sz - 0.45, sx - 0.05, hy + 1.0, sz + 0.45, { all: 'guide_wire' }, [1, 1, 1], false);
+        }
+      }
+    }
+  }
+
+  for (let gx = minX; gx <= maxX; gx++) {
+    for (let gz = minZ; gz <= maxZ; gz++) {
+      let shadeCount = 0;
+      for (let i = 0; i < shadePoints.length; i++) {
+        const dx = (gx + 0.5) - shadePoints[i][0];
+        const dz = (gz + 0.5) - shadePoints[i][1];
+        if (dx*dx + dz*dz < 1.2) { shadeCount++; if (shadeCount >= 4) break; }
+      }
+      const shadeFactor = state.cutaway ? 1.0 : (shadeCount > 0 ? (1.0 - Math.min(0.32, 0.14 + shadeCount * 0.045)) : 1.0);
+
+      let nearRoot = 99;
+      for (const [cx, cz] of treeCenters) {
+        const d = Math.hypot((gx + 0.5) - cx, (gz + 0.5) - cz);
+        if (d < nearRoot) nearRoot = d;
+      }
+      const n = hash2(gx + 31, gz + 59);
+      let topTile = 'turf_top', sideTile = 'turf_side';
+      if (nearRoot < 1.65 || (nearRoot < 2.5 && n < 0.52)) {
+        topTile = 'ochre'; sideTile = 'ochre';
+      } else if (gx > 6 && gz < -3 && Math.hypot(gx - 9.0, gz + 5.5) < 3.4 && n < 0.6) {
+        topTile = n < 0.25 ? 'red_earth' : 'ochre'; sideTile = topTile;
+      }
+
+      const tint = [shadeFactor, shadeFactor * 0.99, shadeFactor * 0.97];
+      opaque.addBox(gx, -1, gz, gx + 1, 0, gz + 1, { top: topTile, bot: 'dirt', side: sideTile }, tint, false);
+
+      if (state.showGrass && topTile === 'turf_top') {
+        const gRand = hash2(gx * 5 + 17, gz * 9 + 43);
+        const density = shadeCount > 0 ? 0.34 : 0.76;
+        if (gRand < density) {
+          const isDrying = hash2(gx * 11, gz * 13) > 0.80;
+          const idx = Math.floor(hash2(gx * 23, gz * 29) * 4);
+          cutout.addGrassTuft(gx, 0, gz, isDrying ? ('grass_d' + (idx % 2)) : ('grass_' + idx), shadeFactor);
+        }
+      }
+    }
+  }
+  return { opaque, cutout };
+}
+
+// =============================================================================
+// 6. WEBGL RENDERER
+// =============================================================================
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+gl.getExtension('OES_element_index_uint');
+
+const VS_SRC = `
+  attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUv; attribute vec3 aCol;
+  uniform mat4 uProj; uniform mat4 uView;
+  varying vec3 vNrm; varying vec2 vUv; varying vec3 vCol; varying float vDist;
+  void main() {
+    vec4 vp = uView * vec4(aPos, 1.0);
+    vDist = length(vp.xyz); vNrm = aNrm; vUv = aUv; vCol = aCol;
+    gl_Position = uProj * vp;
+  }
+`;
+const FS_SRC = `
+  precision mediump float;
+  uniform sampler2D uTex; uniform int uCutout;
+  varying vec3 vNrm; varying vec2 vUv; varying vec3 vCol; varying float vDist;
+  void main() {
+    vec4 tex = texture2D(uTex, vUv);
+    if (uCutout == 1 && tex.a < 0.45) discard;
+    vec3 n = normalize(vNrm);
+    vec3 sunDir = normalize(vec3(0.58, 0.82, 0.42));
+    float ndl = max(dot(n, sunDir), 0.0);
+    float skyFill = 0.5 + 0.5 * n.y;
+    vec3 amb = mix(vec3(0.55, 0.49, 0.40), vec3(0.72, 0.77, 0.82), skyFill);
+    vec3 sun = vec3(1.06, 1.00, 0.89) * ndl * 0.58;
+    vec3 lit = tex.rgb * vCol * (amb + sun);
+    float fog = clamp((vDist - 32.0) / 62.0, 0.0, 0.65);
+    gl_FragColor = vec4(mix(lit, vec3(0.93, 0.87, 0.74), fog), 1.0);
+  }
+`;
+function compileShader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SRC));
+gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const loc = {
+  aPos: gl.getAttribLocation(prog, 'aPos'), aNrm: gl.getAttribLocation(prog, 'aNrm'),
+  aUv: gl.getAttribLocation(prog, 'aUv'),   aCol: gl.getAttribLocation(prog, 'aCol'),
+  uProj: gl.getUniformLocation(prog, 'uProj'), uView: gl.getUniformLocation(prog, 'uView'),
+  uTex: gl.getUniformLocation(prog, 'uTex'),   uCutout: gl.getUniformLocation(prog, 'uCutout')
+};
+
+function createGpuMesh(mb) {
+  const mk = (t, d) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
+  return {
+    pos: mk(gl.ARRAY_BUFFER, new Float32Array(mb.pos)),
+    nrm: mk(gl.ARRAY_BUFFER, new Float32Array(mb.nrm)),
+    uv:  mk(gl.ARRAY_BUFFER, new Float32Array(mb.uv)),
+    col: mk(gl.ARRAY_BUFFER, new Float32Array(mb.col)),
+    idx: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mb.idx)),
+    count: mb.idx.length
+  };
+}
+function drawGpuMesh(m, isCutout) {
+  if (!m || m.count === 0) return;
+  gl.uniform1i(loc.uCutout, isCutout ? 1 : 0);
+  const bind = (b, a, s) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, s, gl.FLOAT, false, 0, 0); };
+  bind(m.pos, loc.aPos, 3); bind(m.nrm, loc.aNrm, 3); bind(m.uv, loc.aUv, 2); bind(m.col, loc.aCol, 3);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx);
+  gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
+}
+function mat4Persp(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function mat4LookAt(eye, ctr, up) {
+  let zx = eye[0]-ctr[0], zy = eye[1]-ctr[1], zz = eye[2]-ctr[2];
+  let rl = 1 / Math.hypot(zx, zy, zz); zx *= rl; zy *= rl; zz *= rl;
+  let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+  rl = 1 / Math.hypot(xx, xy, xz); xx *= rl; xy *= rl; xz *= rl;
+  const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return new Float32Array([
+    xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+  ]);
+}
+
+// =============================================================================
+// 7. STATE, CAMERA PRESETS & CONTROLS
+// =============================================================================
+const CAM_PRESETS = {
+  hero:      { target: [0.5, 4.7, 0.4], yaw: 0.60, pitch: 0.22, dist: 19.5, label: "Taller Hero on Golden Grass Plains" },
+  deadhero:  { target: [0.4, 4.5, 0.4], yaw: 0.56, pitch: 0.16, dist: 18.2, label: "10.2b Sun-Bleached Dead Snag Hero" },
+  shade:     { target: [1.5, 2.3, 0.9], yaw: 0.88, pitch: 0.04, dist: 7.4,  label: "Under-Crown Shade (3.2b Headroom)" },
+  forms:     { target: [0.3, 4.6, 0.4], yaw: 0.14, pitch: 0.21, dist: 24.5, label: "Taller Form A vs. Form B" },
+  lifecycle: { target: [1.5, 4.4, 0.5], yaw: 0.05, pitch: 0.22, dist: 37.5, label: "All 6 Stages (Sapling -> Fallen Log)" }
+};
+
+const state = {
+  deadFinish: 'alabaster',
+  camMode: 'hero',
+  heroForm: 'A',
+  cutaway: false,
+  showFlush: true,
+  showHeadroom: false,
+  showGrass: true,
+  showSteve: true
+};
+
+let cam = { target: [...CAM_PRESETS.hero.target], yaw: CAM_PRESETS.hero.yaw, pitch: CAM_PRESETS.hero.pitch, dist: CAM_PRESETS.hero.dist };
+let gpuOpaque = null, gpuCutout = null, glTex = null;
+
+function updateSwatches(atlasCanvas) {
+  const strip = document.getElementById('swatch-strip');
+  strip.innerHTML = '';
+  const picks = [
+    ['bark_side', 'Living Ivory'],
+    ['bark_dead_side', 'Bleached Dead'],
+    ['bark_dead_top', 'Top (No Hole)'],
+    ['leaves_main', 'Deep Olive'],
+    ['leaves_flush', 'Sunlit Flush']
+  ];
+  for (const [key, label] of picks) {
+    const [tx, ty] = TILE_MAP[key];
+    const wrap = document.createElement('div');
+    wrap.className = 'flex items-center gap-1.5';
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    c.className = 'swatch w-7 h-7 rounded border border-[var(--border)] bg-[#231d16]';
+    c.getContext('2d').drawImage(atlasCanvas, tx * TILE, ty * TILE, TILE, TILE, 0, 0, 16, 16);
+    const sp = document.createElement('span');
+    sp.className = 'text-[var(--muted-foreground)]';
+    sp.textContent = label;
+    wrap.appendChild(c); wrap.appendChild(sp); strip.appendChild(wrap);
+  }
+}
+
+function rebuildTexture() {
+  const atlasCanvas = buildAtlasCanvas(state.deadFinish);
+  if (!glTex) glTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, glTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  updateSwatches(atlasCanvas);
+}
+
+function rebuildScene() {
+  const { opaque, cutout } = buildSceneGeometry(state);
+  gpuOpaque = createGpuMesh(opaque);
+  gpuCutout = createGpuMesh(cutout);
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('hud-overlay').textContent =
+    `${CAM_PRESETS[state.camMode].label} · Option A · Dead: ${DEAD_FINISHES[state.deadFinish].name}`;
+  document.querySelectorAll('#cam-buttons button').forEach(b => {
+    const active = b.dataset.cam === state.camMode;
+    b.style.background = active ? 'var(--primary)' : 'transparent';
+    b.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+    b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+  });
+  document.querySelectorAll('#form-buttons button').forEach(b => {
+    const active = b.dataset.form === state.heroForm;
+    b.style.background = active ? 'var(--primary)' : 'transparent';
+    b.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+    b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+  });
+  document.querySelectorAll('#dead-buttons button').forEach(b => {
+    const active = b.dataset.dead === state.deadFinish;
+    b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+    b.style.background = active ? 'var(--content)' : 'transparent';
+  });
+}
+
+document.querySelectorAll('#cam-buttons button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.camMode = b.dataset.cam;
+    const p = CAM_PRESETS[state.camMode];
+    cam = { target: [...p.target], yaw: p.yaw, pitch: p.pitch, dist: p.dist };
+    if (state.camMode === 'shade') {
+      state.showHeadroom = true;
+      document.getElementById('chk-headroom').checked = true;
+    }
+    rebuildScene();
+  });
+});
+document.querySelectorAll('#form-buttons button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.heroForm = b.dataset.form;
+    if (state.camMode !== 'hero' && state.camMode !== 'shade') {
+      state.camMode = 'hero';
+      const p = CAM_PRESETS.hero;
+      cam = { target: [...p.target], yaw: p.yaw, pitch: p.pitch, dist: p.dist };
+    }
+    rebuildScene();
+  });
+});
+document.querySelectorAll('#dead-buttons button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.deadFinish = b.dataset.dead;
+    rebuildTexture();
+    updateUI();
+  });
+});
+document.getElementById('chk-cutaway').addEventListener('change', e => { state.cutaway = e.target.checked; rebuildScene(); });
+document.getElementById('chk-steve').addEventListener('change', e => { state.showSteve = e.target.checked; rebuildScene(); });
+document.getElementById('chk-flush').addEventListener('change', e => { state.showFlush = e.target.checked; rebuildScene(); });
+document.getElementById('chk-headroom').addEventListener('change', e => { state.showHeadroom = e.target.checked; rebuildScene(); });
+document.getElementById('chk-grass').addEventListener('change', e => { state.showGrass = e.target.checked; rebuildScene(); });
+
+let dragMode = null, lastX = 0, lastY = 0;
+const keys = {};
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => { dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit'; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('mouseup', () => { dragMode = null; });
+window.addEventListener('mousemove', e => {
+  if (!dragMode) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  if (dragMode === 'orbit') {
+    cam.yaw -= dx * 0.007;
+    cam.pitch = clamp(cam.pitch + dy * 0.006, -0.35, 1.38);
+  } else {
+    const s = cam.dist * 0.0018, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    cam.target[0] -= dx * s * rx; cam.target[2] -= dx * s * rz;
+    cam.target[1] = clamp(cam.target[1] + dy * s, 0.5, 14);
+  }
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = clamp(cam.dist * (1 + Math.sign(e.deltaY) * 0.10), 3.5, 58); }, { passive: false });
+window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+function render() {
+  const spd = 0.18, fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+  if (keys['w']) { cam.target[0] += fx*spd; cam.target[2] += fz*spd; }
+  if (keys['s']) { cam.target[0] -= fx*spd; cam.target[2] -= fz*spd; }
+  if (keys['d']) { cam.target[0] += rx*spd; cam.target[2] += rz*spd; }
+  if (keys['a']) { cam.target[0] -= rx*spd; cam.target[2] -= rz*spd; }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+
+  gl.clearColor(0.75, 0.85, 0.94, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+
+  const ex = cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+  const ey = cam.target[1] + Math.sin(cam.pitch) * cam.dist;
+  const ez = cam.target[2] + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+
+  gl.uniformMatrix4fv(loc.uProj, false, mat4Persp(0.82, w / Math.max(1, h), 0.15, 170));
+  gl.uniformMatrix4fv(loc.uView, false, mat4LookAt([ex, Math.max(0.35, ey), ez], cam.target, [0, 1, 0]));
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, glTex);
+  gl.uniform1i(loc.uTex, 0);
+
+  gl.enable(gl.CULL_FACE);
+  drawGpuMesh(gpuOpaque, false);
+  gl.disable(gl.CULL_FACE);
+  drawGpuMesh(gpuCutout, true);
+  requestAnimationFrame(render);
+}
+
+rebuildTexture();
+rebuildScene();
+render();
+</script>
+</body>
+</html>
