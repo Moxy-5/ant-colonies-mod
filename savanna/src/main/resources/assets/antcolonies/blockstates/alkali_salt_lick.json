@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "stage=fresh,facing=east": {
+      "model": "antcolonies:block/alkali_salt_lick_fresh"
+    },
+    "stage=fresh,facing=south": {
+      "model": "antcolonies:block/alkali_salt_lick_fresh",
+      "y": 90
+    },
+    "stage=fresh,facing=west": {
+      "model": "antcolonies:block/alkali_salt_lick_fresh",
+      "y": 180
+    },
+    "stage=fresh,facing=north": {
+      "model": "antcolonies:block/alkali_salt_lick_fresh",
+      "y": 270
+    },
+    "stage=licked,facing=east": {
+      "model": "antcolonies:block/alkali_salt_lick_licked"
+    },
+    "stage=licked,facing=south": {
+      "model": "antcolonies:block/alkali_salt_lick_licked",
+      "y": 90
+    },
+    "stage=licked,facing=west": {
+      "model": "antcolonies:block/alkali_salt_lick_licked",
+      "y": 180
+    },
+    "stage=licked,facing=north": {
+      "model": "antcolonies:block/alkali_salt_lick_licked",
+      "y": 270
+    },
+    "stage=worn,facing=east": {
+      "model": "antcolonies:block/alkali_salt_lick_worn"
+    },
+    "stage=worn,facing=south": {
+      "model": "antcolonies:block/alkali_salt_lick_worn",
+      "y": 90
+    },
+    "stage=worn,facing=west": {
+      "model": "antcolonies:block/alkali_salt_lick_worn",
+      "y": 180
+    },
+    "stage=worn,facing=north": {
+      "model": "antcolonies:block/alkali_salt_lick_worn",
+      "y": 270
+    }
+  }
+}

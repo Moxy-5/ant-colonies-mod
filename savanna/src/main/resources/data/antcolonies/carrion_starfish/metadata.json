@@ -1,0 +1,28 @@
+{
+  "species": "carrion_starfish",
+  "scientific_name": "Stapelia gigantea",
+  "biome": "antcolonies:deadwood_flats",
+  "wall_hugger_form": 4,
+  "wall_facing_default": "east",
+  "physics": {
+    "family": "woody_shrub",
+    "max_tilt_deg": 10,
+    "stiffness": 26,
+    "damping": 0.88,
+    "breeze_deg": 1.2,
+    "shed_particle": null
+  },
+  "ecosystem": {
+    "attracts_fly_cloud": true,
+    "fly_cloud_stage": "flowering",
+    "carrion_perches": [
+      [
+        0.74,
+        0.16,
+        0.72
+      ]
+    ],
+    "placement": "boulder_and_deadwood_base",
+    "edible": false
+  }
+}

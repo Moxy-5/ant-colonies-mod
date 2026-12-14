@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "antcolonies:milkweed_silk"
+    },
+    {
+      "item": "antcolonies:milkweed_silk"
+    },
+    {
+      "item": "antcolonies:milkweed_silk"
+    },
+    {
+      "item": "antcolonies:milkweed_silk"
+    }
+  ],
+  "result": {
+    "id": "minecraft:string",
+    "count": 1
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "loader": "neoforge:composite",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/desert_rose_core"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/desert_rose_bud/p0",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -168
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/desert_rose_bud/p1",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -132
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/desert_rose_bud/p2",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -96
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/desert_rose_bud/p3",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -60
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/desert_rose_bud/p4",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -24
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/desert_rose_bud/p5"
+    },
+    "p6": {
+      "parent": "antcolonies:block/desert_rose_bud/p6",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 12
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/desert_rose_bud/p7",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 24
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/desert_rose_bud/p8",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 48
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/desert_rose_bud/p9",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 84
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/desert_rose_bud/p10",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 120
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/desert_rose_bud/p11",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 144
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/desert_rose_bud/p12",
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 156
+        }
+      }
+    }
+  }
+}

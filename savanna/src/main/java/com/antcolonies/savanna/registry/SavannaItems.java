@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.plant.WoodlandPlant;
+import com.antcolonies.savanna.block.flats.FlatsPlant;
 import com.antcolonies.savanna.block.plant.WoodlandSeedItem;
 
 import net.minecraft.world.food.FoodProperties;
@@ -97,6 +98,27 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> LEADWOOD_BARK_CURLS = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.BARK_CURLS);
     public static final DeferredItem<BlockItem> LEADWOOD_BROKEN_BOUGH = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.BROKEN_BOUGH);
     public static final DeferredItem<BlockItem> SILVER_HOLLOW_LOG = ITEMS.registerSimpleBlockItem(LeadwoodBlocks.HOLLOW_LOG);
+    /*
+     * The deadwood flats' plants and pan finds (Neon's docs/handoff/deadwood_flats_flora_and_logs.md). A plant's own block item
+     * sets it down grown (the creative list's); its seed, or the samphire's sprig, plants a sprout.
+     */
+    public static final DeferredItem<BlockItem> CARRION_STARFISH = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.of(FlatsPlant.CARRION_STARFISH));
+    public static final DeferredItem<BlockItem> ALKALI_SAMPHIRE = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.of(FlatsPlant.ALKALI_SAMPHIRE));
+    public static final DeferredItem<BlockItem> BALLOON_MILKWEED = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.of(FlatsPlant.BALLOON_MILKWEED));
+    public static final DeferredItem<Item> CARRION_STARFISH_SEEDS = flatsSeed("carrion_starfish_seeds", FlatsPlant.CARRION_STARFISH);
+    public static final DeferredItem<Item> ALKALI_SAMPHIRE_SPRIG = flatsSeed("alkali_samphire_sprig", FlatsPlant.ALKALI_SAMPHIRE);
+    public static final DeferredItem<Item> BALLOON_MILKWEED_SEEDS = flatsSeed("balloon_milkweed_seeds", FlatsPlant.BALLOON_MILKWEED);
+    public static final DeferredItem<Item> MILKWEED_SILK = ITEMS.registerSimpleItem("milkweed_silk");
+    public static final DeferredItem<BlockItem> ALKALI_SALT_LICK = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.ALKALI_SALT_LICK);
+    public static final DeferredItem<Item> PAN_SALT_CHUNK = ITEMS.registerSimpleItem("pan_salt_chunk");
+    public static final DeferredItem<BlockItem> MUD_CRUST_PLATES = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.MUD_CRUST_PLATES);
+    public static final DeferredItem<BlockItem> DESERT_ROSE = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.DESERT_ROSE);
+    public static final DeferredItem<Item> DESERT_ROSE_CRYSTAL = ITEMS.registerSimpleItem("desert_rose_crystal");
+
+    private static DeferredItem<Item> flatsSeed(String name, FlatsPlant plant) {
+        return ITEMS.registerItem(name, p -> new net.minecraft.world.item.ItemNameBlockItem(FlatsFloraBlocks.of(plant).get(), p));
+    }
+
     /** The shepherd's tree of the gold grass plains (docs/plans/dry-savanna.md, "The shepherd's tree"); a tree's own cubes have no item. */
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_SEEDLING = ITEMS.registerSimpleBlockItem(ShepherdBlocks.SEEDLING);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_LOG = ITEMS.registerSimpleBlockItem(ShepherdBlocks.LOG);

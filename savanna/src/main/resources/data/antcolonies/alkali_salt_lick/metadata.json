@@ -1,0 +1,16 @@
+{
+  "block": "antcolonies:alkali_salt_lick",
+  "biome": "antcolonies:deadwood_flats",
+  "placement": "dried_alkali_pan_floor",
+  "herd_attractant": [
+    "antcolonies:buffalo",
+    "antcolonies:african_elephant",
+    "antcolonies:impala"
+  ],
+  "wear_cycle": [
+    "fresh",
+    "licked",
+    "worn"
+  ],
+  "mine_drop": "antcolonies:pan_salt_chunk"
+}

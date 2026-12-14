@@ -1,0 +1,214 @@
+{
+  "variants": {
+    "stage=sprout,form=0,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_sprout"
+    },
+    "stage=sprout,form=0,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_sprout",
+      "y": 90
+    },
+    "stage=sprout,form=0,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_sprout",
+      "y": 180
+    },
+    "stage=sprout,form=0,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_sprout",
+      "y": 270
+    },
+    "stage=young,form=0,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_young"
+    },
+    "stage=young,form=0,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_young",
+      "y": 90
+    },
+    "stage=young,form=0,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_young",
+      "y": 180
+    },
+    "stage=young,form=0,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_young",
+      "y": 270
+    },
+    "stage=sage,form=0,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_sage_f0"
+    },
+    "stage=sage,form=0,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_sage_f0",
+      "y": 90
+    },
+    "stage=sage,form=0,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_sage_f0",
+      "y": 180
+    },
+    "stage=sage,form=0,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_sage_f0",
+      "y": 270
+    },
+    "stage=sage,form=1,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_sage_f1"
+    },
+    "stage=sage,form=1,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_sage_f1",
+      "y": 90
+    },
+    "stage=sage,form=1,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_sage_f1",
+      "y": 180
+    },
+    "stage=sage,form=1,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_sage_f1",
+      "y": 270
+    },
+    "stage=sage,form=2,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_sage_f2"
+    },
+    "stage=sage,form=2,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_sage_f2",
+      "y": 90
+    },
+    "stage=sage,form=2,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_sage_f2",
+      "y": 180
+    },
+    "stage=sage,form=2,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_sage_f2",
+      "y": 270
+    },
+    "stage=sage,form=3,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_sage_f3"
+    },
+    "stage=sage,form=3,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_sage_f3",
+      "y": 90
+    },
+    "stage=sage,form=3,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_sage_f3",
+      "y": 180
+    },
+    "stage=sage,form=3,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_sage_f3",
+      "y": 270
+    },
+    "stage=blushed,form=0,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f0"
+    },
+    "stage=blushed,form=0,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f0",
+      "y": 90
+    },
+    "stage=blushed,form=0,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f0",
+      "y": 180
+    },
+    "stage=blushed,form=0,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f0",
+      "y": 270
+    },
+    "stage=blushed,form=1,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f1"
+    },
+    "stage=blushed,form=1,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f1",
+      "y": 90
+    },
+    "stage=blushed,form=1,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f1",
+      "y": 180
+    },
+    "stage=blushed,form=1,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f1",
+      "y": 270
+    },
+    "stage=blushed,form=2,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f2"
+    },
+    "stage=blushed,form=2,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f2",
+      "y": 90
+    },
+    "stage=blushed,form=2,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f2",
+      "y": 180
+    },
+    "stage=blushed,form=2,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f2",
+      "y": 270
+    },
+    "stage=blushed,form=3,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f3"
+    },
+    "stage=blushed,form=3,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f3",
+      "y": 90
+    },
+    "stage=blushed,form=3,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f3",
+      "y": 180
+    },
+    "stage=blushed,form=3,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_blushed_f3",
+      "y": 270
+    },
+    "stage=crimson,form=0,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f0"
+    },
+    "stage=crimson,form=0,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f0",
+      "y": 90
+    },
+    "stage=crimson,form=0,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f0",
+      "y": 180
+    },
+    "stage=crimson,form=0,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f0",
+      "y": 270
+    },
+    "stage=crimson,form=1,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f1"
+    },
+    "stage=crimson,form=1,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f1",
+      "y": 90
+    },
+    "stage=crimson,form=1,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f1",
+      "y": 180
+    },
+    "stage=crimson,form=1,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f1",
+      "y": 270
+    },
+    "stage=crimson,form=2,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f2"
+    },
+    "stage=crimson,form=2,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f2",
+      "y": 90
+    },
+    "stage=crimson,form=2,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f2",
+      "y": 180
+    },
+    "stage=crimson,form=2,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f2",
+      "y": 270
+    },
+    "stage=crimson,form=3,facing=east": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f3"
+    },
+    "stage=crimson,form=3,facing=south": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f3",
+      "y": 90
+    },
+    "stage=crimson,form=3,facing=west": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f3",
+      "y": 180
+    },
+    "stage=crimson,form=3,facing=north": {
+      "model": "antcolonies:block/alkali_samphire_crimson_f3",
+      "y": 270
+    }
+  }
+}

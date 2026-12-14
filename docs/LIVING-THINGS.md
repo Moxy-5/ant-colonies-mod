@@ -193,6 +193,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - Black thorn (*Senegalia mellifera*: dark zigzag twigs, ivory hooks, 1.5 to 2 high and 3 across; a low fan, a crooked fork, a half-dead bush; cream flowers after rain; looks thorny only, no snag or damage): LOOKS.
   - Aloe (a blue-green rosette with amber teeth, an orange-red torch to 2 blocks, a dark spent stalk later): LOOKS.
   - Silver Bushman grass (*Stipagrostis*: cream plumes leaning one way; looks only, as food the same dry grass): LOOKS, not approved: it waits for the dry grass's new look, which the user makes another time (2026-12-12).
+  - The deadwood flats' plants (Neon's): the carrion starfish flower (*Stapelia gigantea*, against rocks, logs and bones), the crimson alkali samphire (ringing the dried pans, sage going ruby), the balloon milkweed (bee food in flower, silk from its burst pods): BUILT 2026-12-14 (`docs/plans/deadwood-flats.md`, "The flats' plants and pan finds"). No termite food.
   - Rose plume grass (after Natal redtop, *Melinis repens*; wine-red, dusty pink and silver plumes, one or two blocks tall, along the red thornveld's trails; Neon's): BUILT 2026-12-14 (`docs/plans/red-thornveld.md` step 1). No termite food.
   - Sansevieria (stiff banded blades in one to three fans, for the shaded side of a bush or stone): LOOKS.
   - Sickle bush (*Dichrostachys cinerea*: an airy vase, pink-over-yellow lantern flowers, curled pods): LOOKS.

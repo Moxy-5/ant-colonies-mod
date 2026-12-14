@@ -1,0 +1,7 @@
+{
+  "_note": "The deadwood flats' plants and pan finds (Neon's flora pack), after the pans, boulders, dead trees, bones, old wood and dust they go by (they go by file name).",
+  "type": "neoforge:add_features",
+  "biomes": "antcolonies:deadwood_flats",
+  "features": "antcolonies:flats_flora",
+  "step": "fluid_springs"
+}

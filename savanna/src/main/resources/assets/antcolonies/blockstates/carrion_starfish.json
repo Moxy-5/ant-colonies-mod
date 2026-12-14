@@ -1,0 +1,334 @@
+{
+  "variants": {
+    "stage=sprout,form=0,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_sprout"
+    },
+    "stage=sprout,form=0,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_sprout",
+      "y": 90
+    },
+    "stage=sprout,form=0,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_sprout",
+      "y": 180
+    },
+    "stage=sprout,form=0,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_sprout",
+      "y": 270
+    },
+    "stage=young,form=0,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_young"
+    },
+    "stage=young,form=0,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_young",
+      "y": 90
+    },
+    "stage=young,form=0,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_young",
+      "y": 180
+    },
+    "stage=young,form=0,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_young",
+      "y": 270
+    },
+    "stage=stems,form=0,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_stems_f0"
+    },
+    "stage=stems,form=0,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_stems_f0",
+      "y": 90
+    },
+    "stage=stems,form=0,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_stems_f0",
+      "y": 180
+    },
+    "stage=stems,form=0,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_stems_f0",
+      "y": 270
+    },
+    "stage=stems,form=1,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_stems_f1"
+    },
+    "stage=stems,form=1,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_stems_f1",
+      "y": 90
+    },
+    "stage=stems,form=1,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_stems_f1",
+      "y": 180
+    },
+    "stage=stems,form=1,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_stems_f1",
+      "y": 270
+    },
+    "stage=stems,form=2,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_stems_f2"
+    },
+    "stage=stems,form=2,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_stems_f2",
+      "y": 90
+    },
+    "stage=stems,form=2,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_stems_f2",
+      "y": 180
+    },
+    "stage=stems,form=2,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_stems_f2",
+      "y": 270
+    },
+    "stage=stems,form=3,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_stems_f3"
+    },
+    "stage=stems,form=3,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_stems_f3",
+      "y": 90
+    },
+    "stage=stems,form=3,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_stems_f3",
+      "y": 180
+    },
+    "stage=stems,form=3,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_stems_f3",
+      "y": 270
+    },
+    "stage=stems,form=4,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_stems_f4"
+    },
+    "stage=stems,form=4,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_stems_f4",
+      "y": 90
+    },
+    "stage=stems,form=4,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_stems_f4",
+      "y": 180
+    },
+    "stage=stems,form=4,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_stems_f4",
+      "y": 270
+    },
+    "stage=bud,form=0,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_bud_f0"
+    },
+    "stage=bud,form=0,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_bud_f0",
+      "y": 90
+    },
+    "stage=bud,form=0,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_bud_f0",
+      "y": 180
+    },
+    "stage=bud,form=0,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_bud_f0",
+      "y": 270
+    },
+    "stage=bud,form=1,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_bud_f1"
+    },
+    "stage=bud,form=1,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_bud_f1",
+      "y": 90
+    },
+    "stage=bud,form=1,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_bud_f1",
+      "y": 180
+    },
+    "stage=bud,form=1,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_bud_f1",
+      "y": 270
+    },
+    "stage=bud,form=2,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_bud_f2"
+    },
+    "stage=bud,form=2,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_bud_f2",
+      "y": 90
+    },
+    "stage=bud,form=2,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_bud_f2",
+      "y": 180
+    },
+    "stage=bud,form=2,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_bud_f2",
+      "y": 270
+    },
+    "stage=bud,form=3,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_bud_f3"
+    },
+    "stage=bud,form=3,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_bud_f3",
+      "y": 90
+    },
+    "stage=bud,form=3,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_bud_f3",
+      "y": 180
+    },
+    "stage=bud,form=3,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_bud_f3",
+      "y": 270
+    },
+    "stage=bud,form=4,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_bud_f4"
+    },
+    "stage=bud,form=4,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_bud_f4",
+      "y": 90
+    },
+    "stage=bud,form=4,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_bud_f4",
+      "y": 180
+    },
+    "stage=bud,form=4,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_bud_f4",
+      "y": 270
+    },
+    "stage=flowering,form=0,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f0"
+    },
+    "stage=flowering,form=0,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f0",
+      "y": 90
+    },
+    "stage=flowering,form=0,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f0",
+      "y": 180
+    },
+    "stage=flowering,form=0,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f0",
+      "y": 270
+    },
+    "stage=flowering,form=1,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f1"
+    },
+    "stage=flowering,form=1,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f1",
+      "y": 90
+    },
+    "stage=flowering,form=1,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f1",
+      "y": 180
+    },
+    "stage=flowering,form=1,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f1",
+      "y": 270
+    },
+    "stage=flowering,form=2,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f2"
+    },
+    "stage=flowering,form=2,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f2",
+      "y": 90
+    },
+    "stage=flowering,form=2,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f2",
+      "y": 180
+    },
+    "stage=flowering,form=2,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f2",
+      "y": 270
+    },
+    "stage=flowering,form=3,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f3"
+    },
+    "stage=flowering,form=3,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f3",
+      "y": 90
+    },
+    "stage=flowering,form=3,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f3",
+      "y": 180
+    },
+    "stage=flowering,form=3,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f3",
+      "y": 270
+    },
+    "stage=flowering,form=4,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f4"
+    },
+    "stage=flowering,form=4,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f4",
+      "y": 90
+    },
+    "stage=flowering,form=4,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f4",
+      "y": 180
+    },
+    "stage=flowering,form=4,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_flowering_f4",
+      "y": 270
+    },
+    "stage=pods,form=0,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_pods_f0"
+    },
+    "stage=pods,form=0,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_pods_f0",
+      "y": 90
+    },
+    "stage=pods,form=0,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_pods_f0",
+      "y": 180
+    },
+    "stage=pods,form=0,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_pods_f0",
+      "y": 270
+    },
+    "stage=pods,form=1,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_pods_f1"
+    },
+    "stage=pods,form=1,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_pods_f1",
+      "y": 90
+    },
+    "stage=pods,form=1,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_pods_f1",
+      "y": 180
+    },
+    "stage=pods,form=1,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_pods_f1",
+      "y": 270
+    },
+    "stage=pods,form=2,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_pods_f2"
+    },
+    "stage=pods,form=2,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_pods_f2",
+      "y": 90
+    },
+    "stage=pods,form=2,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_pods_f2",
+      "y": 180
+    },
+    "stage=pods,form=2,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_pods_f2",
+      "y": 270
+    },
+    "stage=pods,form=3,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_pods_f3"
+    },
+    "stage=pods,form=3,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_pods_f3",
+      "y": 90
+    },
+    "stage=pods,form=3,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_pods_f3",
+      "y": 180
+    },
+    "stage=pods,form=3,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_pods_f3",
+      "y": 270
+    },
+    "stage=pods,form=4,facing=east": {
+      "model": "antcolonies:block/carrion_starfish_pods_f4"
+    },
+    "stage=pods,form=4,facing=south": {
+      "model": "antcolonies:block/carrion_starfish_pods_f4",
+      "y": 90
+    },
+    "stage=pods,form=4,facing=west": {
+      "model": "antcolonies:block/carrion_starfish_pods_f4",
+      "y": 180
+    },
+    "stage=pods,form=4,facing=north": {
+      "model": "antcolonies:block/carrion_starfish_pods_f4",
+      "y": 270
+    }
+  }
+}

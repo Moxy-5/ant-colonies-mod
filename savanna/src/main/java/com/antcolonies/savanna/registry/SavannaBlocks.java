@@ -320,6 +320,7 @@ public class SavannaBlocks {
         LeadwoodBlocks.init(); // the dead leadwoods of the deadwood flats (docs/plans/deadwood-flats.md, step 2)
         ShepherdBlocks.init(); // the shepherd's tree of the gold grass plains (docs/plans/dry-savanna.md, "The shepherd's tree")
         MopaneBlocks.init(); // the mopane of the red thornveld (docs/plans/red-thornveld.md, step 2)
+        FlatsFloraBlocks.init(); // the deadwood flats' plants and pan finds (Neon's flora pack, 2026-12-14)
         BoneBlocks.init(); // the deadwood flats' old bones (docs/plans/deadwood-flats.md, step 3)
     }
 

@@ -71,7 +71,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 public class DryLandCommands {
     /** What new land lays, in its order. */
     private enum Step {
-        GROUND, SAUCERS, BOULDERS, TREES, OLD_REMAINS, DUST, GRASS
+        GROUND, SAUCERS, BOULDERS, TREES, OLD_REMAINS, DUST, FLORA, GRASS
     }
 
     @SubscribeEvent
@@ -362,7 +362,7 @@ public class DryLandCommands {
             Drylands.Corners.Into intoThornveld) {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
-        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0;
+        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0, flora = 0;
         int mopanes = intoThornveld == NONE ? 0 : MopaneGroveStructure.byCommand(level, at, 16 * chunks, intoThornveld); // (first: the ground is worn under them)
         boolean bare = full && !DeadForestFeature.woodNear(level, at, 16 * chunks);
         Drylands.Corners driest = Drylands.Corners.all(1);
@@ -382,13 +382,14 @@ public class DryLandCommands {
                         case OLD_REMAINS -> remains += bare && BonesFeature.byCommand(level, cx, cz, into) ? 1 : 0;
                         case BOULDERS -> boulders += flats && into.at(8, 8) > 0 && BoulderFeature.byCommand(level, cx, cz, into.at(8, 8)) ? 1 : 0;
                         case DUST -> dust += flats ? DustDriftFeature.lay(level, x0, z0) : 0;
+                        case FLORA -> flora += full ? com.antcolonies.savanna.worldgen.FlatsFloraFeature.byCommand(level, cx, cz, into).total() : 0;
                         case GRASS -> plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), driest, into, red, true) : 0;
                     }
                 }
             }
         }
         String said = ground + " blocks of dry ground" + (flats ? ", " + trees + " dead trees, " + saucers + " small dried pans, " + boulders + " boulders, bones or old wood in " + remains
-                + " chunks, " + dust + " blocks of piled dust" : mopanes > 0 ? ", " + mopanes + " mopanes" : "") + " and " + plants
+                + " chunks, " + dust + " blocks of piled dust, " + flora + " plants and pan finds" : mopanes > 0 ? ", " + mopanes + " mopanes" : "") + " and " + plants
                 + " grass tufts laid over " + (2 * chunks + 1) * (2 * chunks + 1) + " chunks.";
         SavannaMod.LOGGER.info("[dry land] {} Round {}", said, at.toShortString());
         source.sendSuccess(() -> Component.literal(said), true);

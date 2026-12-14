@@ -1,0 +1,11 @@
+{
+  "block": "antcolonies:desert_rose",
+  "biome": "antcolonies:deadwood_flats",
+  "placement": "alkali_pan_margins_and_dust_drifts",
+  "size_weights": {
+    "bud": 0.5,
+    "cluster": 0.38,
+    "giant": 0.12
+  },
+  "drop": "antcolonies:desert_rose_crystal"
+}
