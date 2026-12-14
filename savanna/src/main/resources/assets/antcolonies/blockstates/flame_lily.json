@@ -1,0 +1,190 @@
+{
+  "variants": {
+    "form=clump,stage=sprout,facing=north": {
+      "model": "antcolonies:block/flame_lily/sprout"
+    },
+    "form=clump,stage=young,facing=north": {
+      "model": "antcolonies:block/flame_lily/young"
+    },
+    "form=climber,stage=leafy,facing=north": {
+      "model": "antcolonies:block/flame_lily/climber_leafy"
+    },
+    "form=climber,stage=leafy,facing=east": {
+      "model": "antcolonies:block/flame_lily/climber_leafy",
+      "y": 90
+    },
+    "form=climber,stage=leafy,facing=south": {
+      "model": "antcolonies:block/flame_lily/climber_leafy",
+      "y": 180
+    },
+    "form=climber,stage=leafy,facing=west": {
+      "model": "antcolonies:block/flame_lily/climber_leafy",
+      "y": 270
+    },
+    "form=climber,stage=buds,facing=north": {
+      "model": "antcolonies:block/flame_lily/climber_buds"
+    },
+    "form=climber,stage=buds,facing=east": {
+      "model": "antcolonies:block/flame_lily/climber_buds",
+      "y": 90
+    },
+    "form=climber,stage=buds,facing=south": {
+      "model": "antcolonies:block/flame_lily/climber_buds",
+      "y": 180
+    },
+    "form=climber,stage=buds,facing=west": {
+      "model": "antcolonies:block/flame_lily/climber_buds",
+      "y": 270
+    },
+    "form=climber,stage=bloom,facing=north": {
+      "model": "antcolonies:block/flame_lily/climber_bloom"
+    },
+    "form=climber,stage=bloom,facing=east": {
+      "model": "antcolonies:block/flame_lily/climber_bloom",
+      "y": 90
+    },
+    "form=climber,stage=bloom,facing=south": {
+      "model": "antcolonies:block/flame_lily/climber_bloom",
+      "y": 180
+    },
+    "form=climber,stage=bloom,facing=west": {
+      "model": "antcolonies:block/flame_lily/climber_bloom",
+      "y": 270
+    },
+    "form=climber,stage=pods,facing=north": {
+      "model": "antcolonies:block/flame_lily/climber_pods"
+    },
+    "form=climber,stage=pods,facing=east": {
+      "model": "antcolonies:block/flame_lily/climber_pods",
+      "y": 90
+    },
+    "form=climber,stage=pods,facing=south": {
+      "model": "antcolonies:block/flame_lily/climber_pods",
+      "y": 180
+    },
+    "form=climber,stage=pods,facing=west": {
+      "model": "antcolonies:block/flame_lily/climber_pods",
+      "y": 270
+    },
+    "form=clump,stage=leafy,facing=north": {
+      "model": "antcolonies:block/flame_lily/clump_leafy"
+    },
+    "form=clump,stage=leafy,facing=east": {
+      "model": "antcolonies:block/flame_lily/clump_leafy",
+      "y": 90
+    },
+    "form=clump,stage=leafy,facing=south": {
+      "model": "antcolonies:block/flame_lily/clump_leafy",
+      "y": 180
+    },
+    "form=clump,stage=leafy,facing=west": {
+      "model": "antcolonies:block/flame_lily/clump_leafy",
+      "y": 270
+    },
+    "form=clump,stage=buds,facing=north": {
+      "model": "antcolonies:block/flame_lily/clump_buds"
+    },
+    "form=clump,stage=buds,facing=east": {
+      "model": "antcolonies:block/flame_lily/clump_buds",
+      "y": 90
+    },
+    "form=clump,stage=buds,facing=south": {
+      "model": "antcolonies:block/flame_lily/clump_buds",
+      "y": 180
+    },
+    "form=clump,stage=buds,facing=west": {
+      "model": "antcolonies:block/flame_lily/clump_buds",
+      "y": 270
+    },
+    "form=clump,stage=bloom,facing=north": {
+      "model": "antcolonies:block/flame_lily/clump_bloom"
+    },
+    "form=clump,stage=bloom,facing=east": {
+      "model": "antcolonies:block/flame_lily/clump_bloom",
+      "y": 90
+    },
+    "form=clump,stage=bloom,facing=south": {
+      "model": "antcolonies:block/flame_lily/clump_bloom",
+      "y": 180
+    },
+    "form=clump,stage=bloom,facing=west": {
+      "model": "antcolonies:block/flame_lily/clump_bloom",
+      "y": 270
+    },
+    "form=clump,stage=pods,facing=north": {
+      "model": "antcolonies:block/flame_lily/clump_pods"
+    },
+    "form=clump,stage=pods,facing=east": {
+      "model": "antcolonies:block/flame_lily/clump_pods",
+      "y": 90
+    },
+    "form=clump,stage=pods,facing=south": {
+      "model": "antcolonies:block/flame_lily/clump_pods",
+      "y": 180
+    },
+    "form=clump,stage=pods,facing=west": {
+      "model": "antcolonies:block/flame_lily/clump_pods",
+      "y": 270
+    },
+    "form=wall,stage=leafy,facing=north": {
+      "model": "antcolonies:block/flame_lily/wall_leafy"
+    },
+    "form=wall,stage=leafy,facing=east": {
+      "model": "antcolonies:block/flame_lily/wall_leafy",
+      "y": 90
+    },
+    "form=wall,stage=leafy,facing=south": {
+      "model": "antcolonies:block/flame_lily/wall_leafy",
+      "y": 180
+    },
+    "form=wall,stage=leafy,facing=west": {
+      "model": "antcolonies:block/flame_lily/wall_leafy",
+      "y": 270
+    },
+    "form=wall,stage=buds,facing=north": {
+      "model": "antcolonies:block/flame_lily/wall_buds"
+    },
+    "form=wall,stage=buds,facing=east": {
+      "model": "antcolonies:block/flame_lily/wall_buds",
+      "y": 90
+    },
+    "form=wall,stage=buds,facing=south": {
+      "model": "antcolonies:block/flame_lily/wall_buds",
+      "y": 180
+    },
+    "form=wall,stage=buds,facing=west": {
+      "model": "antcolonies:block/flame_lily/wall_buds",
+      "y": 270
+    },
+    "form=wall,stage=bloom,facing=north": {
+      "model": "antcolonies:block/flame_lily/wall_bloom"
+    },
+    "form=wall,stage=bloom,facing=east": {
+      "model": "antcolonies:block/flame_lily/wall_bloom",
+      "y": 90
+    },
+    "form=wall,stage=bloom,facing=south": {
+      "model": "antcolonies:block/flame_lily/wall_bloom",
+      "y": 180
+    },
+    "form=wall,stage=bloom,facing=west": {
+      "model": "antcolonies:block/flame_lily/wall_bloom",
+      "y": 270
+    },
+    "form=wall,stage=pods,facing=north": {
+      "model": "antcolonies:block/flame_lily/wall_pods"
+    },
+    "form=wall,stage=pods,facing=east": {
+      "model": "antcolonies:block/flame_lily/wall_pods",
+      "y": 90
+    },
+    "form=wall,stage=pods,facing=south": {
+      "model": "antcolonies:block/flame_lily/wall_pods",
+      "y": 180
+    },
+    "form=wall,stage=pods,facing=west": {
+      "model": "antcolonies:block/flame_lily/wall_pods",
+      "y": 270
+    }
+  }
+}

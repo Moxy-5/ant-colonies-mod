@@ -1,0 +1,54 @@
+{
+  "textures": {
+    "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+    "tb": "antcolonies:block/matchstick_mistletoe/tube",
+    "be": "antcolonies:block/matchstick_mistletoe/berry",
+    "kn": "antcolonies:block/matchstick_mistletoe/knot",
+    "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+    "particle": "antcolonies:block/matchstick_mistletoe/particle"
+  },
+  "elements": [
+    {
+      "from": [
+        8.521,
+        9.688,
+        9.279
+      ],
+      "to": [
+        12.321,
+        14.488,
+        9.279
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#lf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#lf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          10.421,
+          9.688,
+          9.279
+        ],
+        "axis": "x",
+        "angle": -45
+      }
+    }
+  ]
+}

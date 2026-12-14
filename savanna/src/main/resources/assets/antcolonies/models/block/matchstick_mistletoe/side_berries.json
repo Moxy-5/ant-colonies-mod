@@ -1,0 +1,258 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/matchstick_mistletoe/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p0",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p1",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 6
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p2",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 18
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p3",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 24
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p4",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 42
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p5",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 48
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p6",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 60
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p7",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 72
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p8",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 90
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p9",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 270
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p10",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 288
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p11",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 312
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p12",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 318
+        }
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p13",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 336
+        }
+      }
+    },
+    "p14": {
+      "parent": "antcolonies:block/matchstick_mistletoe/side_berries_p14",
+      "textures": {
+        "lf": "antcolonies:block/matchstick_mistletoe/leaf_oval",
+        "tb": "antcolonies:block/matchstick_mistletoe/tube",
+        "be": "antcolonies:block/matchstick_mistletoe/berry",
+        "kn": "antcolonies:block/matchstick_mistletoe/knot",
+        "sh": "antcolonies:block/matchstick_mistletoe/shoot",
+        "particle": "antcolonies:block/matchstick_mistletoe/particle"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 354
+        }
+      }
+    }
+  }
+}

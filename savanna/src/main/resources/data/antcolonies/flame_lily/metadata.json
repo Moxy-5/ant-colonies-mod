@@ -1,0 +1,36 @@
+{
+  "plant": "antcolonies:flame_lily",
+  "scientific_name": "Gloriosa superba",
+  "biome": "antcolonies:red_thornveld",
+  "physics": {
+    "family": "soft_herb",
+    "max_tilt_deg": 22,
+    "stiffness": 18,
+    "damping": 0.84,
+    "breeze_deg": 2.8,
+    "shed_particle": "flame_pollen"
+  },
+  "wall_hugger": {
+    "form": "wall",
+    "facing_deg": 0,
+    "back_z_min_px": 1.5
+  },
+  "climbs_hosts": [
+    "antcolonies:black_thorn",
+    "antcolonies:sickle_bush"
+  ],
+  "tags": [
+    "#antcolonies:nectar_flowers"
+  ],
+  "items": [
+    "antcolonies:flame_lily_tuber"
+  ],
+  "ecosystem": {
+    "flower_perches": [
+      "honey_bee",
+      "deaths_head_hawk_moth",
+      "sun_beetle"
+    ],
+    "poisonous_to_grazers": true
+  }
+}

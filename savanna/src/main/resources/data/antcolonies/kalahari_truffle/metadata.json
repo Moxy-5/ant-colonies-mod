@@ -1,0 +1,34 @@
+{
+  "block": "antcolonies:kalahari_truffle_blister",
+  "scientific_name": "Kalaharituber pfeilii",
+  "local_name": "N'abba",
+  "biome": "antcolonies:red_thornveld",
+  "placement": {
+    "substrate": [
+      "antcolonies:red_earth",
+      "antcolonies:ochre_earth"
+    ],
+    "near": [
+      "antcolonies:mopane_log",
+      "antcolonies:tsamma_melon"
+    ],
+    "post_rain_boost": true,
+    "rare": true
+  },
+  "stages": [
+    "blister",
+    "peeking",
+    "exposed"
+  ],
+  "items": [
+    "antcolonies:kalahari_truffle",
+    "antcolonies:roasted_kalahari_truffle",
+    "antcolonies:sliced_kalahari_truffle"
+  ],
+  "ecosystem": {
+    "rooted_by_future": [
+      "warthog",
+      "honey_badger"
+    ]
+  }
+}

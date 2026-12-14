@@ -1,0 +1,101 @@
+{
+  "textures": {
+    "pl": "antcolonies:block/flame_lily/petal_lower",
+    "pu": "antcolonies:block/flame_lily/petal_upper",
+    "lb": "antcolonies:block/flame_lily/leaf_base",
+    "lt": "antcolonies:block/flame_lily/leaf_tip",
+    "st": "antcolonies:block/flame_lily/stem",
+    "ov": "antcolonies:block/flame_lily/ovary",
+    "fi": "antcolonies:block/flame_lily/filament",
+    "an": "antcolonies:block/flame_lily/anther",
+    "bu": "antcolonies:block/flame_lily/bud",
+    "po": "antcolonies:block/flame_lily/pod",
+    "particle": "antcolonies:block/flame_lily/particle"
+  },
+  "elements": [
+    {
+      "from": [
+        7.549,
+        2.6,
+        7.353
+      ],
+      "to": [
+        9.392,
+        5.48,
+        7.353
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#lb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#lb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.47,
+          2.6,
+          7.353
+        ],
+        "axis": "x",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        7.606,
+        4.55,
+        9.303
+      ],
+      "to": [
+        9.334,
+        4.55,
+        12.413
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#lt",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        },
+        "down": {
+          "texture": "#lt",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.47,
+          4.55,
+          9.303
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    }
+  ]
+}

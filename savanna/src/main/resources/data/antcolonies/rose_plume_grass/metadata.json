@@ -1,0 +1,22 @@
+{
+  "plant": "antcolonies:rose_plume_grass",
+  "tall_block": "antcolonies:tall_rose_plume_grass",
+  "scientific_name": "Melinis repens",
+  "biome": "antcolonies:red_thornveld",
+  "physics": {
+    "family": "soft_herb",
+    "max_tilt_deg": 30,
+    "stiffness": 14,
+    "damping": 0.82,
+    "breeze_deg": 3.6
+  },
+  "placement": {
+    "substrate": [
+      "antcolonies:red_earth",
+      "antcolonies:ochre_earth",
+      "antcolonies:straw_turf"
+    ],
+    "sunny_trail_rims": true,
+    "never_block_lanes": true
+  }
+}

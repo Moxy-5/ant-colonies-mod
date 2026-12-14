@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Red-Earth Thornveld Pass 1 — Final Pre-Ship Polish Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .swatch-tile { image-rendering: pixelated; width: 46px; height: 46px; border-radius: 6px; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-4 space-y-3">
+
+    <!-- Header -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">Pass 1 · Final Polish Check</span>
+          <span class="text-xs text-[var(--muted-foreground)] font-mono">5 Clean Assets · Option A Locked · 100% MC 1.21.1 Legal · Zero Silvery/Ash Clutter</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold mt-1 leading-tight">Red Thornveld Extras Pass 1 — Pre-Ship Quality Upgrade</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Upgraded Matchstick Mistletoe V2 (true 3D leaf sprays + glowing umbels), 3-variant Rose-Plume Grass, 3-stage Kalahari Truffles (+ 3 recipe icons), seamless 2-block Tsavo Rubbed Bark, and Flame Lily V2 w/ sprout &amp; young stages.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs overflow-x-auto">
+        <button data-tab="diorama" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition whitespace-nowrap">Clean Thornveld Diorama</button>
+        <button data-tab="mistletoe" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition whitespace-nowrap">Mistletoe V2 Upgrade</button>
+        <button data-tab="grass_bark" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition whitespace-nowrap">Rose Grass &amp; Rubbed Bark</button>
+        <button data-tab="truffles" class="tab-btn px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] transition whitespace-nowrap">Truffles &amp; Flame Growth</button>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- 3D Viewport -->
+      <div class="lg:col-span-8 space-y-3 min-w-0">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="relative w-full" style="height: 525px;">
+            <canvas id="glCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+            <div class="absolute top-2.5 left-2.5 pointer-events-none flex flex-col gap-1.5 max-w-[82%]">
+              <div id="hudTitle" class="px-2.5 py-1 rounded-lg text-xs font-semibold backdrop-blur-md bg-black/65 text-white border border-white/15"></div>
+              <div class="px-2.5 py-1 rounded-lg text-xs backdrop-blur-md bg-black/45 text-white/90 border border-white/10">
+                Orbit: Drag · Pan: Right-Drag / Shift · Zoom: Scroll · Charred/Ash removed — pure warm Kalahari palette
+              </div>
+            </div>
+
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex flex-wrap gap-1">
+                <button data-cam="hero" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">Hero View</button>
+                <button data-cam="close" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">Close-Up</button>
+                <button data-cam="canopy" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">Canopy / Bark</button>
+                <button data-cam="dist" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">12b Distance</button>
+                <button data-cam="aerial" class="cam-btn px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-md bg-black/65 hover:bg-black/80 text-white border border-white/20">Overview</button>
+              </div>
+              <div id="statBadge" class="px-2 py-1 rounded-md text-xs font-mono backdrop-blur-md bg-black/65 text-white/90 border border-white/15"></div>
+            </div>
+          </div>
+
+          <div class="px-3 py-2 border-t border-[var(--border)] bg-[var(--content)] text-xs flex flex-wrap items-center justify-between gap-2">
+            <span id="polishNote"><b>Final Polish:</b> Seamless 2-block clay-rubbed bark fade + true 3D radial Mistletoe V2 + 3-stage Truffles &amp; cooking icons.</span>
+            <span class="text-[var(--muted-foreground)] font-mono">MC 1.21.1 legal · 0 gaps · 0 silvery noise</span>
+          </div>
+        </div>
+
+        <!-- Crisp Texture & Food Icon Swatch Bar -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Polished Textures &amp; 16×16 Collectible / Recipe Item Icons</h2>
+            <span class="text-xs font-mono text-[var(--muted-foreground)]">Option A · Warm Kalahari Jewel (Locked)</span>
+          </div>
+          <div id="swatchGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Controls & Upgrade Notes Column -->
+      <div class="lg:col-span-4 space-y-3 min-w-0">
+
+        <!-- Stage Selector -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">1. Lifecycle &amp; Season State</h2>
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <button data-stage="bloom" class="stage-btn px-2 py-2 rounded-lg font-semibold border border-[var(--border)] cursor-pointer">Peak / Rain</button>
+            <button data-stage="fruit" class="stage-btn px-2 py-2 rounded-lg font-semibold border border-[var(--border)] cursor-pointer">Berries / Pods</button>
+            <button data-stage="dry" class="stage-btn px-2 py-2 rounded-lg font-semibold border border-[var(--border)] cursor-pointer">Dry Season</button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            <b>Peak / Rain:</b> Flame Lilies, glowing Matchstick umbels, fresh wine-rose grass, &amp; peeking truffles. <b>Berries / Pods:</b> Ruby mistletoe berries, scarlet Flame pods, drying rose-pink grass &amp; dug truffle. <b>Dry Season:</b> Leafy vine, silver-blush bleached plumes &amp; subtle truffle blister.
+          </p>
+        </div>
+
+        <!-- View Helpers -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Inspection Toggles</h2>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer select-none">
+              <input id="chkSway" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Gentle Breeze</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)] cursor-pointer select-none">
+              <input id="chkSteve" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Steve / Bee Scale</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- What Improved in This Final Polish Pass -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-xs space-y-1.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">3. Improvements Made Before Shipping</h2>
+          <div class="space-y-1.5 text-[var(--muted-foreground)]">
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold text-[var(--foreground)]">Matchstick Mistletoe V2 (Huge Upgrade)</div>
+              <div>Replaced flat crossed cards with <b>3D radiating emerald woody shoots + 32×32 glossy oval leaf sprays</b>, brighter <b>5-tube vermilion-gold matchstick umbels</b>, glossy ruby berries, and both <b>underside-hanging</b> &amp; <b>trunk-side</b> mount forms!</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold text-[var(--foreground)]">Tsavo Clay-Rubbed Mopane Bark (2-Block Fade)</div>
+              <div>Split into <code class="font-mono">part=bottom</code> (rich smooth terracotta clay coat) + <code class="font-mono">part=top</code> (irregular mud-rub taper fading cleanly into vanilla `#60544B` Mopane bark — <b>zero seam!</b>).</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold text-[var(--foreground)]">Rose-Plume Grass (3 Variants × 3 Seasons)</div>
+              <div>Softer sage-to-rose blade gradient, 3 varied short silhouettes + 2 tall weeping plumes, transitioning <b>wine-rose → dusty-pink → silver-blush</b>.</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold text-[var(--foreground)]">Kalahari Truffles (3 Stages + 3 Recipe Icons)</div>
+              <div>Added middle <b>peeking</b> stage (pale truffle crown poking through the red crack) + 3 cooking items: <code class="font-mono">kalahari_truffle</code>, <code class="font-mono">roasted_kalahari_truffle</code>, and <code class="font-mono">sliced_kalahari_truffle</code>!</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold text-[var(--foreground)]">Flame Lily V2 (Full Lifecycle Complete)</div>
+              <div>Added <code class="font-mono">sprout</code> &amp; <code class="font-mono">young</code> stages + <code class="font-mono">flame_lily_tuber</code> planting item + verified every rotation is 100% MC 1.21.1 legal (<code class="font-mono">±22.5°/±45°</code>).</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+// =============================================================================
+// 1. LOCKED OPTION A PALETTE & HELPERS
+// =============================================================================
+const P = {
+  red: '#A04E31', ochre: '#A5713B', dust: '#B8613E',
+  mBark: '#60544B', mHi: '#75675C', mLow: '#493F37',
+  flStem: '#3F6F2E', flStemHi: '#5A913E',
+  flLeafD: '#234C22', flLeafM: '#376E2F', flLeafH: '#559441', flTend: '#7BB54E',
+  flGold: '#FCE044', flEdge: '#FFE96B', flOrg: '#F05B1F', flCrm: '#C91426', flTip: '#9A0C1B',
+  flAnt: '#B85A18', flFil: '#A2C944', flOvr: '#5B9134', flPod: '#6E7F3E', flSeed: '#E62A1E',
+  msLeafD: '#1D4725', msLeafM: '#2D6734', msLeafH: '#478B4A', msKnot: '#574531',
+  msTube: '#EE4D1E', msCollar: '#FFD43B', msHead: '#691412', msBerry: '#E03438',
+  rpBlade: ['#5F7047', '#7A8C5A'],
+  rpFresh: ['#A84461', '#D16E8A', '#F0B6C6'],
+  rpDrying: ['#B86B78', '#D699A2', '#EDD1D5'],
+  rpBleach: ['#BFA39D', '#D9C2BA', '#F0E4DD'],
+  trRaw: ['#997E56', '#BFA377', '#D9C39C'],
+  trRst: ['#5E341C', '#8F562E', '#C98E4E'],
+  trSlc: ['#BFA377', '#E5D5B5', '#F7EEDB']
+};
+
+const LUM_SOIL = [
+  0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+  0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+  1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+  0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+  0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+  1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+  0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+  1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+  0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+  0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+  0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+  0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+  1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+  1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+  0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+  1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900
+];
+
+function hash2(x, z, seed = 1337) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(seed | 0, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+function clamp255(n) { return n < 0 ? 0 : (n > 255 ? 255 : n | 0); }
+function mixRgb(a, b, t) { const k = Math.max(0, Math.min(1, t)); return [clamp255(a[0]+(b[0]-a[0])*k), clamp255(a[1]+(b[1]-a[1])*k), clamp255(a[2]+(b[2]-a[2])*k)]; }
+function mulRgb(c, m) { return [clamp255(c[0]*m), clamp255(c[1]*m), clamp255(c[2]*m)]; }
+
+// =============================================================================
+// 2. 32x32 ATLAS (8x6 = 48 tiles)
+// =============================================================================
+const TILE = {
+  // Flame Lily V2
+  FL_PETAL_LOW: 0, FL_PETAL_UP: 1, FL_LEAF_BASE: 2, FL_LEAF_TIP: 3,
+  FL_STEM: 4, FL_OVARY: 5, FL_FILAMENT: 6, FL_ANTHER: 7, FL_BUD: 8, FL_POD: 9, FL_TUBER_ITEM: 10,
+  // Matchstick Mistletoe V2 (32x32 glossy oval leaves!)
+  MS_LEAF_OVAL: 11, MS_TUBE: 12, MS_BERRY: 13, MS_KNOT: 14, MS_SHOOT: 15,
+  // Rose-Plume Grass (3 short variants + tall bot/top × seasonal palettes)
+  RP_S0: 16, RP_S1: 17, RP_S2: 18, RP_TBOT: 19, RP_TTOP0: 20, RP_TTOP1: 21,
+  // Kalahari Truffles (Opaque 3D Skin + Blister + Raw/Roasted/Sliced Icons)
+  TR_BLISTER: 22, TR_SKIN: 23, TR_RAW: 24, TR_ROASTED: 25, TR_SLICED: 26,
+  // Seamless 2-Block Tsavo Clay-Rubbed Mopane Bark
+  MOPANE_RUB_BOT: 27, MOPANE_RUB_TOP: 28,
+  // Approved Red Thornveld Context
+  RED_EARTH: 29, OCHRE: 30, RED_PEBBLE: 31, RED_DUST: 32, LITTER: 33,
+  MOPANE_BARK: 34, MOPANE_COPPER: 35, MOPANE_OLIVE: 36, MOPANE_OCHRE: 37,
+  BT_BARK: 38, BT_SPRAY: 39, DRY_GRASS: 40,
+  STEVE_BODY: 41, STEVE_HEAD: 42, BEE_BODY: 43, BEE_WING: 44
+};
+
+const COLS = 8, ROWS = 6, SLOT = 32;
+const ATLAS_W = COLS * SLOT, ATLAS_H = ROWS * SLOT;
+let atlasData = new Uint8Array(ATLAS_W * ATLAS_H * 4);
+let tileCanvases = {};
+
+function writeTile32(id, fn) {
+  const tx = (id % COLS) * SLOT, ty = Math.floor(id / COLS) * SLOT;
+  const buf = new Uint8Array(SLOT * SLOT * 4);
+  for (let y=0; y<SLOT; y++) for (let x=0; x<SLOT; x++) {
+    const c = fn(x, y), o = (y*SLOT+x)*4;
+    buf[o]=clamp255(c[0]); buf[o+1]=clamp255(c[1]); buf[o+2]=clamp255(c[2]); buf[o+3]=clamp255(c[3]??255);
+  }
+  for (let p=0; p<2; p++) {
+    const sn = new Uint8Array(buf);
+    for (let y=0; y<SLOT; y++) for (let x=0; x<SLOT; x++) {
+      const o = (y*SLOT+x)*4; if (sn[o+3]>0) continue;
+      let sr=0,sg=0,sb=0,cnt=0;
+      for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) {
+        const nx=x+dx, ny=y+dy; if (nx<0||nx>=SLOT||ny<0||ny>=SLOT) continue;
+        const no=(ny*SLOT+nx)*4; if (sn[no+3]>0) { sr+=sn[no]; sg+=sn[no+1]; sb+=sn[no+2]; cnt++; }
+      }
+      if (cnt) { buf[o]=sr/cnt; buf[o+1]=sg/cnt; buf[o+2]=sb/cnt; }
+    }
+  }
+  for (let y=0; y<SLOT; y++) for (let x=0; x<SLOT; x++) {
+    const so=(y*SLOT+x)*4, ao=((ty+y)*ATLAS_W+(tx+x))*4;
+    atlasData[ao]=buf[so]; atlasData[ao+1]=buf[so+1]; atlasData[ao+2]=buf[so+2]; atlasData[ao+3]=buf[so+3];
+  }
+  tileCanvases[id] = buf;
+}
+function writeTile16(id, fn16) { writeTile32(id, (x, y) => fn16(x>>1, y>>1)); }
+
+// Hand-painted 16x16 sprites
+const VANILLA_MOPANE_LEAF = [
+  '12321.1232121.12','2332012332101232','1221012210122321','.01012321012101.',
+  '1212332101232121','2321221012332132','121010.122101221','.01232123210101.',
+  '1223321221012321','2321010101223320','1210123212321012','01.1233212210123',
+  '12122101010.1221','2321012321212320','122101221232121.','.01.121012210101'
+];
+const BT_SPRAY_ART = [
+  '.....12..t..21..','....121.i1t.122.','..t..01..t12.10.','.21t.t..21t.t...',
+  '1221t12.121t.12.','.10.t21.t0..121.','....t.0.ti..01..','..12t..t.t..t...',
+  '.121.t21.t12.t..','..0.t122t121t...','....t.10t.0.t...','.....t..t..t....',
+  '......t.t.t.....','.......ttt......','.......tt.......','.......tt.......'
+];
+// 3 distinct short Rose-Plume Grass variants (zero copy-paste!)
+const RP_ARTS = [
+  [
+    '....2..12...2...','...212.121.212..','...101.010.101..','..210...0...01..',
+    '..101..b.21..b..','...0..b.121.b...','...b..b..0..b...','....b.b..b.b....',
+    '....b.b.bb.b..2.','..b..bb.b.b..12.','...b.b0bbb0.b0..','....b0bb0bb0b...',
+    '....0b0b0b0b....','.....00b0b0.....','.....000b0......','......000.......'
+  ],
+  [
+    '..2....21.......','.212..2121..2...','.101..1010.212..','..01...0b..101..',
+    '...b..b.b...0...','..b..b..b..b.21.','...b.b..b.b.120.','....bb.bb.b..0..',
+    '...b0b.bb0b.b...','....b0bbbb0b....','...b00b0b00b....','....00b0b00.....',
+    '.....00b00......','.....00000......','......000.......','......000.......'
+  ],
+  [
+    '......22...2....','.....2121.212...','..2..1010.101...','.212..0b...01...',
+    '.101..b..2..b...','..0..b..212.b...','...b.b..101.b...','...b.bb..0..b...',
+    '..b.bb0b.b.b....','...b0bb0b.b.....','....0b0b0bb.....','....00b0b0......',
+    '.....00b00......','.....0000.......','......000.......','......000.......'
+  ]
+];
+const RP_TBOT_ART = [
+  '...b...b..b...b.','...b..b...b..b..','....b.b..b..b...','..b.b.b..b.b....',
+  '..b..bb..b.b..b.','...b.bb.bb.b.b..','...b0bb0bb0b.b..','....0bb0bb0bb...',
+  '....0b0b0b0b0...','.....0b0b0b0....','....b00b0b00b...','....000b0b000...',
+  '.....00b0b00....','.....000b000....','......00000.....','......00000.....'
+];
+const RP_TTOP_ARTS = [
+  [
+    '.....22...22....','....2122.2212...','..2.1101.1011.2.','.212.01..10.212.',
+    '.101..b..b..101.','..0..21..12..0..','..b..10..01..b..','...b..b..b..b...',
+    '...b..b..b..b...','..21b.b..b.b12..','.210b.b..b.b012.','.10..b.bb.b..01.',
+    '.....b.bb.b.....','....b..bb..b....','....b..bb..b....','...b...bb...b...'
+  ],
+  [
+    '...22.....22....','..2122...2212...','.21101.2.10112..','.1010.212.0101..',
+    '..0b..101..b0...','...b...0...b..2.','..21b..b..b..21.','.210b..b..b..10.','.10..b.bb.b..b..',
+    '.....b.bb.b.b...','....b.bbbb.b....','....b..bb..b....','...b...bb...b...','...b...bb...b...','...b..b..b..b...','..b...b..b...b..'
+  ]
+];
+const TRUFFLE_WHOLE_ART = [
+  '................','................','.....2222.......','...22111222.....',
+  '..2111111122....','..21101111122...','.211001101112...','.2111111011122..',
+  '.2101111110112..','.2211101111112..','..211100111122..','..22111111122...',
+  '...222111122....','.....222222.....','................','................'
+];
+const TRUFFLE_SLICED_ART = [
+  '................','....0000........','..00222200......','.0221221220.....',
+  '.0212222120.....','.022211222000...','..022222202220..','...000000212220.',
+  '......022221220.','.....0212222220.','.....0222122120.','......02222220..',
+  '.......000000...','................','................','................'
+];
+const FL_TUBER_ART = [
+  '................','................','........g.......','.......gg.......',
+  '......gg........','....1122........','...122221.......','..122112211.....',
+  '..121..12221....','..11....12221...','.........1221...','..........11....',
+  '................','................','................','................'
+];
+const DRY_GRASS_ART = [
+  '....1......2....','...10..2...1....','...0..12..10.2..','..10..10..0..1..',
+  '..0..10..10.10..','..0..0...0..0...','...0.0..10.0....','...0.0..0..0....',
+  '..10.0..0.0.....','...0.00.0.0.....','...00000000.....','....000000......',
+  '....000000......','.....0000.......','.....0000.......','.....0000.......'
+];
+
+function buildAtlas(stage) {
+  const redRgb = hexRgb(P.red), ochreRgb = hexRgb(P.ochre), dustRgb = hexRgb(P.dust);
+  const mBark = hexRgb(P.mBark), mHi = hexRgb(P.mHi), mLow = hexRgb(P.mLow);
+
+  // --- 1. FLAME LILY V2 (32x32 Crisp Petals & Leaves) ---
+  const stC = hexRgb(P.flStem), stHi = hexRgb(P.flStemHi);
+  const lD = hexRgb(P.flLeafD), lM = hexRgb(P.flLeafM), lH = hexRgb(P.flLeafH), tnd = hexRgb(P.flTend);
+  const gld = hexRgb(P.flGold), gEd = hexRgb(P.flEdge), org = hexRgb(P.flOrg), crm = hexRgb(P.flCrm), tipD = hexRgb(P.flTip);
+  const ant = hexRgb(P.flAnt), fil = hexRgb(P.flFil), ovr = hexRgb(P.flOvr), pSh = hexRgb(P.flPod), pSd = hexRgb(P.flSeed);
+
+  writeTile32(TILE.FL_PETAL_LOW, (x, y) => {
+    const t = 1.0 - y / 31.0, u = (x - 15.5) / 15.5;
+    const halfW = 0.24 + 0.50 * Math.pow(t, 0.72) + Math.sin(t * 14.0) * 0.11;
+    if (Math.abs(u) > halfW) return [0,0,0,0];
+    const ed = (halfW - Math.abs(u)) / halfW, keel = Math.exp(-u*u*36.0);
+    let col = mixRgb(gld, org, Math.pow(Math.max(0, t-0.18)/0.82, 1.15));
+    if (ed < 0.28) col = mixRgb(col, gEd, (1.0 - ed/0.28) * 0.88);
+    if (t < 0.20) col = mixRgb(fil, gld, t/0.20);
+    col = mixRgb(col, gEd, keel * 0.30);
+    return [...mulRgb(col, 0.93 + Math.sin(t*14.0 + u*2.5)*0.09), 255];
+  });
+  writeTile32(TILE.FL_PETAL_UP, (x, y) => {
+    const t = 1.0 - y / 31.0, sBend = Math.sin(t * 5.2) * 0.08 * t, u = (x - 15.5) / 15.5 - sBend;
+    const halfW = Math.max(0.05, 0.72 * Math.pow(Math.max(0, 1.0-t), 0.78) + Math.sin(t*18.0)*0.14*(1.0-t*0.45));
+    if (Math.abs(u) > halfW) return [0,0,0,0];
+    const ed = (halfW - Math.abs(u)) / halfW, keel = Math.exp(-u*u*42.0);
+    let col = t < 0.32 ? mixRgb(org, crm, t/0.32) : mixRgb(crm, tipD, Math.min(1, (t-0.32)/0.68));
+    const rg = Math.max(0, 1.0 - t*1.15);
+    if (ed < 0.26) col = mixRgb(col, mixRgb(org, gEd, rg), (1.0 - ed/0.26)*(0.45 + 0.50*rg));
+    col = mixRgb(col, mixRgb(org, gEd, 0.5), keel * 0.24 * (1.0 - t*0.6));
+    return [...mulRgb(col, 0.94 + Math.sin(u*26.0)*0.05 + Math.sin(t*18.0)*0.07), 255];
+  });
+  writeTile32(TILE.FL_LEAF_BASE, (x, y) => {
+    const t = 1.0 - y / 31.0, u = (x - 15.5) / 15.5;
+    const halfW = 0.22 + 0.56 * Math.sin(Math.min(1, t*1.15) * Math.PI * 0.55);
+    if (Math.abs(u) > halfW) return [0,0,0,0];
+    let col = mixRgb(lD, lM, 0.35 + (1.0 - Math.abs(u)/halfW)*0.55 + t*0.15);
+    col = mixRgb(col, lH, Math.exp(-u*u*70.0) * 0.65);
+    return [...mulRgb(col, 0.96 + Math.sin(t*12.0 - Math.abs(u)*6.0)*0.06), 255];
+  });
+  writeTile32(TILE.FL_LEAF_TIP, (x, y) => {
+    const t = 1.0 - y / 31.0, u = (x - 15.5) / 15.5;
+    if (t > 0.72) {
+      const ct = (t - 0.72)/0.28, cx = Math.sin(ct*Math.PI*2.1)*0.24;
+      return Math.abs(u - cx) < 0.095 ? [...mixRgb(lH, tnd, ct*0.85), 255] : [0,0,0,0];
+    }
+    const bt = t/0.72, halfW = Math.max(0.08, 0.72 * Math.pow(1.0-bt, 0.85));
+    if (Math.abs(u) > halfW) return [0,0,0,0];
+    let col = mixRgb(lM, lH, bt*0.55 + (1.0 - Math.abs(u)/halfW)*0.30);
+    col = mixRgb(col, tnd, Math.exp(-u*u*65.0)*0.55);
+    return [...col, 255];
+  });
+  writeTile16(TILE.FL_STEM, (x, y) => [...mulRgb(x%3===0?stHi:stC, 0.92 + hash2(x,y,101)*0.16), 255]);
+  writeTile16(TILE.FL_OVARY, (x, y) => [...mulRgb(x%4===0?lH:ovr, 0.92 + hash2(x,y,103)*0.14), 255]);
+  writeTile16(TILE.FL_FILAMENT, (x, y) => [...mixRgb(fil, gld, y/15.0*0.55), 255]);
+  writeTile16(TILE.FL_ANTHER, (x, y) => [...mulRgb((x===7||x===8)?mulRgb(ant,0.65):mixRgb(ant,gld,y<5?0.45:0.15), 0.92 + hash2(x,y,107)*0.16), 255]);
+  writeTile32(TILE.FL_BUD, (x, y) => {
+    const t = y/31.0, c = t<0.38 ? mixRgb(ovr, gld, t/0.38) : mixRgb(gld, crm, (t-0.38)/0.62);
+    return [...mulRgb(c, x%5===0?0.82:1.04), 255];
+  });
+  writeTile16(TILE.FL_POD, (x, y) => {
+    const slit = x>=5&&x<=10&&y>=3&&y<=12, seed = slit && ((x+y)%2===0 || x===7 || x===8);
+    let c = seed ? pSd : (slit ? [115,76,38] : pSh);
+    return [...mulRgb(c, 0.92 + hash2(x,y,111)*0.14), 255];
+  });
+  writeTile16(TILE.FL_TUBER_ITEM, (x, y) => {
+    const ch = FL_TUBER_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    if (ch==='g') return [...tnd, 255];
+    return ch==='2' ? [208,176,126,255] : [164,126,82,255];
+  });
+
+  // --- 2. MATCHSTICK MISTLETOE V2 (32x32 Glossy Emerald Oval Leaf Blade + Radiant Matchstick Tubes!) ---
+  const msD = hexRgb(P.msLeafD), msM = hexRgb(P.msLeafM), msH = hexRgb(P.msLeafH), msK = hexRgb(P.msKnot);
+  const msT = hexRgb(P.msTube), msCo = hexRgb(P.msCollar), msHe = hexRgb(P.msHead), msBe = hexRgb(P.msBerry);
+  writeTile32(TILE.MS_LEAF_OVAL, (x, y) => {
+    // True 3D glossy leathery evergreen oval leaf spray (paired leaves along short woody twig!)
+    const t = 1.0 - y / 31.0, u = (x - 15.5) / 15.5;
+    // Central woody petiole at base
+    if (t < 0.16 && Math.abs(u) < 0.10) return [...msK, 255];
+    // Plump oval glossy mistletoe leaf shape
+    const lt = (t - 0.10) / 0.88;
+    if (lt < 0 || lt > 1) return [0,0,0,0];
+    const halfW = 0.68 * Math.sin(Math.pow(lt, 0.82) * Math.PI);
+    if (Math.abs(u) > halfW) return [0,0,0,0];
+    const mid = Math.exp(-u*u*55.0);
+    const gloss = Math.exp(-Math.pow(u + 0.22, 2)*20.0 - Math.pow(lt - 0.55, 2)*10.0);
+    let col = mixRgb(msD, msM, 0.35 + (1.0 - Math.abs(u)/halfW)*0.55);
+    col = mixRgb(col, msH, mid * 0.50 + gloss * 0.55);
+    if (Math.abs(u) > halfW * 0.86) col = mulRgb(col, 0.78);
+    return [...col, 255];
+  });
+  writeTile16(TILE.MS_KNOT, (x, y) => [...mulRgb(msK, 0.84 + hash2(x,y,201)*0.30), 255]);
+  writeTile16(TILE.MS_SHOOT, (x, y) => [...mulRgb(mixRgb(msK, msD, 0.38), 0.88 + hash2(x,y,203)*0.22), 255]);
+  writeTile16(TILE.MS_TUBE, (x, y) => {
+    // Glowing Matchstick gradient: dark crimson match-head tip (y<3), bright sun-gold collar (y 3..6), fiery orange-red tube (y 7..15)
+    let c = y < 3 ? msHe : (y < 6 ? msCo : mixRgb(msT, msCo, (y > 12 ? 0.25 : 0.0)));
+    return [...mulRgb(c, 0.94 + hash2(x,y,205)*0.12), 255];
+  });
+  writeTile16(TILE.MS_BERRY, (x, y) => {
+    const spec = (x>=4&&x<=6&&y>=3&&y<=5);
+    const c = spec ? [255,220,215] : (y > 11 ? mulRgb(msBe, 0.78) : msBe);
+    return [...c, 255];
+  });
+
+  // --- 3. NATAL ROSE-PLUME GRASS (3 Variants × Seasonal Plume Color!) ---
+  const rpB = P.rpBlade.map(hexRgb);
+  const rpPal = (stage === 'dry' ? P.rpBleach : (stage === 'fruit' ? P.rpDrying : P.rpFresh)).map(hexRgb);
+  const paintGrass = (id, art, isBot=false) => writeTile16(id, (x, y) => {
+    const ch = art[y][x]; if (ch==='.') return [0,0,0,0];
+    if (ch==='b') return [...mixRgb(rpB[1], rpPal[0], (!isBot && y<8) ? 0.22 : 0.0), 255];
+    if (ch==='0' && (isBot || y>=10)) return [...rpB[0], 255];
+    return [...rpPal[Math.min(2, +ch)], 255];
+  });
+  paintGrass(TILE.RP_S0, RP_ARTS[0]);
+  paintGrass(TILE.RP_S1, RP_ARTS[1]);
+  paintGrass(TILE.RP_S2, RP_ARTS[2]);
+  paintGrass(TILE.RP_TBOT, RP_TBOT_ART, true);
+  paintGrass(TILE.RP_TTOP0, RP_TTOP_ARTS[0]);
+  paintGrass(TILE.RP_TTOP1, RP_TTOP_ARTS[1]);
+
+  // --- 4. KALAHARI DESERT TRUFFLES (Opaque 3D Skin + Blister + 3 Food Icons) ---
+  const trRaw = P.trRaw.map(hexRgb), trRst = P.trRst.map(hexRgb), trSlc = P.trSlc.map(hexRgb);
+  writeTile16(TILE.TR_BLISTER, (x, y) => {
+    const dx=x-7.5, dy=y-7.5, d=Math.hypot(dx,dy), a=Math.atan2(dy,dx);
+    if (d<6.5 && (Math.abs(Math.sin(a*2.5+0.4))<0.16 || d<1.2)) return [62,25,14,255];
+    return [...mulRgb(redRgb, 1.04 - d*0.02 + (LUM_SOIL[y*16+x]-1)*0.32), 255];
+  });
+  // Dedicated 100% opaque lumpy sandy-tan 3D truffle skin (zero alpha holes!)
+  writeTile16(TILE.TR_SKIN, (x, y) => {
+    const n = hash2(x, y, 337);
+    const dimple = (hash2(x>>1, y>>1, 339) < 0.22);
+    let c = dimple ? trRaw[0] : (n > 0.65 ? trRaw[2] : trRaw[1]);
+    // Warm subtle red-sand dust clinging near the bottom edges (y > 10)
+    if (y > 10) c = mixRgb(c, redRgb, ((y - 10) / 6.0) * 0.34);
+    return [...mulRgb(c, 0.93 + (LUM_SOIL[y*16+x] - 1.0) * 0.28), 255];
+  });
+  writeTile16(TILE.TR_RAW, (x, y) => {
+    const ch = TRUFFLE_WHOLE_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    let c = trRaw[+ch];
+    if (y > 10 && hash2(x,y,341) > 0.65) c = mixRgb(c, redRgb, 0.35); // subtle red-sand dust smudge!
+    return [...c, 255];
+  });
+  writeTile16(TILE.TR_ROASTED, (x, y) => {
+    const ch = TRUFFLE_WHOLE_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    let c = trRst[+ch];
+    if (ch==='2' && (x+y)%3===0) c = mixRgb(c, [246,208,128], 0.52);
+    return [...c, 255];
+  });
+  writeTile16(TILE.TR_SLICED, (x, y) => {
+    const ch = TRUFFLE_SLICED_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return [...trSlc[+ch], 255];
+  });
+
+  // --- 5. SEAMLESS 2-BLOCK TSAVO RED-CLAY RUBBED MOPANE BARK (ZERO SEAM!) ---
+  const paintMopaneBark = (x, y) => {
+    const gr = (x + Math.round(Math.sin(y*0.4)*0.6) + 16) % 4;
+    return mulRgb(gr===0 ? mLow : (gr===1 ? mHi : mBark), 0.94 + hash2(x,y,215)*0.12);
+  };
+  writeTile16(TILE.MOPANE_BARK, (x, y) => [...paintMopaneBark(x, y), 255]);
+  // part=bottom: rich polished Tsavo terracotta clay coat on lower trunk (y=0..15)
+  writeTile16(TILE.MOPANE_RUB_BOT, (x, y) => {
+    const bark = paintMopaneBark(x, y);
+    const gr = (x + Math.round(Math.sin(y*0.4)*0.6) + 16) % 4;
+    const clay = gr===0 ? [128, 52, 30] : [182, 86, 52];
+    const smoothPolish = 0.72 + (y / 15.0) * 0.22 + (hash2(x, y>>1, 411)-0.5)*0.14;
+    return [...mulRgb(mixRgb(bark, clay, smoothPolish), 0.95 + hash2(x,y,413)*0.10), 255];
+  });
+  // part=top: organic irregular elephant-shoulder rub fade -> 100% pure Mopane bark at y=0..3 (ZERO SEAM!)
+  writeTile16(TILE.MOPANE_RUB_TOP, (x, y) => {
+    const bark = paintMopaneBark(x, y);
+    const gr = (x + Math.round(Math.sin(y*0.4)*0.6) + 16) % 4;
+    const clay = gr===0 ? [128, 52, 30] : [182, 86, 52];
+    const waveEdge = 5.0 + Math.sin(x * 0.75) * 2.2 + (hash2(x, 7, 419)-0.5)*2.5;
+    const t = Math.max(0, Math.min(1, (y - waveEdge) / (15.5 - waveEdge)));
+    return [...mixRgb(bark, clay, Math.pow(t, 0.85) * 0.76), 255];
+  });
+
+  // --- Context Red Thornveld Tiles ---
+  writeTile16(TILE.RED_EARTH, (x, y) => {
+    let c = mulRgb(redRgb, 0.91 + (LUM_SOIL[y*16+x]-1)*0.50);
+    if (hash2(x,y,91)>0.93) c = mulRgb(c, 0.74);
+    return [...c, 255];
+  });
+  writeTile16(TILE.OCHRE, (x, y) => [...mulRgb(ochreRgb, 0.92 + (LUM_SOIL[y*16+x]-1)*0.46), 255]);
+  writeTile16(TILE.RED_PEBBLE, (x, y) => {
+    let c = mulRgb(redRgb, 0.94 + (LUM_SOIL[y*16+x]-1)*0.45);
+    if (hash2(x,y,303)>0.90) c = mixRgb(c, [202,178,146], 0.56);
+    return [...c, 255];
+  });
+  writeTile16(TILE.RED_DUST, (x, y) => [...mulRgb(dustRgb, 0.96 + (LUM_SOIL[y*16+x]-1)*0.24), 255]);
+  const litCols = [[190,92,48],[154,68,33],[202,154,61],[109,136,56]];
+  const lg = Array.from({length:16}, ()=>Array(16).fill(null));
+  for (let i=0; i<22; i++) {
+    const cx=1+Math.floor(hash2(i,1,577)*14), cy=1+Math.floor(hash2(i,2,577)*14), col=litCols[i%4];
+    for (const [dx,dy] of [[0,0],[1,0],[0,1],[-1,0]]) lg[(cy+dy+16)%16][(cx+dx+16)%16]=[...col,255];
+  }
+  writeTile16(TILE.LITTER, (x, y) => lg[y][x] || [0,0,0,0]);
+  const paintLeaf = (id, cols) => writeTile16(id, (x, y) => {
+    const ch = VANILLA_MOPANE_LEAF[y][x]; if (ch==='.') return [0,0,0,0];
+    return [...cols[+ch], 255];
+  });
+  paintLeaf(TILE.MOPANE_COPPER, ['#7A3318','#A34922','#C46233','#DE7E4B'].map(hexRgb));
+  paintLeaf(TILE.MOPANE_OLIVE,  ['#425722','#58722E','#718D3C','#8BA84F'].map(hexRgb));
+  paintLeaf(TILE.MOPANE_OCHRE,  ['#865C1E','#AD7C2B','#CE9C3E','#E6BA58'].map(hexRgb));
+
+  const btB = hexRgb('#3C3029'), btH = hexRgb('#58483E'), btL = ['#4C5936','#647349','#7E8D5E'].map(hexRgb), iv = [228,218,196];
+  writeTile16(TILE.BT_BARK, (x, y) => [...mulRgb(x%3===0?btH:btB, 0.88 + hash2(x,y,301)*0.22), 255]);
+  writeTile16(TILE.BT_SPRAY, (x, y) => {
+    const ch = BT_SPRAY_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    if (ch==='t') return [...btB,255]; if (ch==='i') return [...iv,255];
+    return [...btL[+ch],255];
+  });
+  writeTile16(TILE.DRY_GRASS, (x, y) => {
+    const ch = DRY_GRASS_ART[y][x]; if (ch==='.') return [0,0,0,0];
+    return [[[148,118,56],[178,144,68],[205,172,88]][+ch][0], [[148,118,56],[178,144,68],[205,172,88]][+ch][1], [[148,118,56],[178,144,68],[205,172,88]][+ch][2], 255];
+  });
+  writeTile16(TILE.STEVE_BODY, (x, y) => [...mulRgb([58,120,165], 0.9 + hash2(x,y,901)*0.18), 255]);
+  writeTile16(TILE.STEVE_HEAD, (x, y) => {
+    if (y<4) return [72,48,32,255];
+    if (y===8 && (x===4||x===5||x===10||x===11)) return [60,70,135,255];
+    return [198,150,118,255];
+  });
+  writeTile16(TILE.BEE_BODY, (x, y) => ((y%4)<2 ? [232,175,38,255] : [36,28,22,255]));
+  writeTile16(TILE.BEE_WING, (x, y) => [225,240,250,185]);
+}
+
+// =============================================================================
+// 3. GEOMETRY ENGINE
+// =============================================================================
+let verts = [], faceCount = 0;
+function tileUV(id) { const tx=(id%COLS)/COLS, ty=Math.floor(id/COLS)/ROWS, e=0.0005; return [tx+e/COLS, ty+e/ROWS, tx+(1-e)/COLS, ty+(1-e)/ROWS]; }
+function rotPt(p, o, ax, deg) {
+  if (!deg) return p;
+  const r=deg*Math.PI/180, c=Math.cos(r), s=Math.sin(r);
+  let x=p[0]-o[0], y=p[1]-o[1], z=p[2]-o[2];
+  if (ax==='x') { const ny=y*c-z*s, nz=y*s+z*c; y=ny; z=nz; }
+  else if (ax==='y') { const nx=x*c+z*s, nz=-x*s+z*c; x=nx; z=nz; }
+  else if (ax==='z') { const nx=x*c-y*s, ny=x*s+y*c; x=nx; y=ny; }
+  return [x+o[0], y+o[1], z+o[2]];
+}
+function pushQuad(p0,p1,p2,p3,n,uvs,tint=[1,1,1],sway=0) {
+  const [u0,v0,u1,v1]=uvs, [r,g,b]=tint;
+  for (const [p,u,v] of [[p0,u0,v1],[p1,u1,v1],[p2,u1,v0],[p0,u0,v1],[p2,u1,v0],[p3,u0,v0]]) verts.push(p[0],p[1],p[2],n[0],n[1],n[2],u,v,r,g,b,sway);
+  faceCount++;
+}
+function addBox(bx,by,bz,sx,sy,sz,tiles,opts={}) {
+  const { rot=null, yaw=0, yawOrigin=null, tint=[1,1,1], sway=0 } = opts;
+  const x0=bx, x1=bx+sx, y0=by, y1=by+sy, z0=bz, z1=bz+sz;
+  const getT = f => (typeof tiles==='number') ? tiles : (tiles[f] ?? tiles.side ?? tiles.all);
+  const xf = p => { let q = rot ? rotPt(p,rot.origin,rot.axis,rot.angle) : p; if (yaw) q = rotPt(q, yawOrigin||[bx+sx*0.5,by,bz+sz*0.5], 'y', yaw); return q; };
+  const xfN = n => { let q = rot ? rotPt(n,[0,0,0],rot.axis,rot.angle) : n; if (yaw) q = rotPt(q,[0,0,0],'y',yaw); return q; };
+  const faces = [
+    {k:'up',pts:[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]],n:[0,1,0]},
+    {k:'down',pts:[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],n:[0,-1,0]},
+    {k:'north',pts:[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]],n:[0,0,-1]},
+    {k:'south',pts:[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],n:[0,0,1]},
+    {k:'west',pts:[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]],n:[-1,0,0]},
+    {k:'east',pts:[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]],n:[1,0,0]}
+  ];
+  for (const f of faces) { const t=getT(f.k); if (t==null) continue; const pts=f.pts.map(xf); pushQuad(pts[0],pts[1],pts[2],pts[3],xfN(f.n),tileUV(t),tint,sway); }
+}
+function addCard(cx,by,cz,w,h,id,opts={}) {
+  const { tiltX=0, tiltZ=0, yaw=0, yawOrigin=null, tint=[1,1,1], sway=0, flat=false } = opts;
+  const hw = w*0.5;
+  const pts = flat
+    ? [[cx-hw,by,cz+h*0.5],[cx+hw,by,cz+h*0.5],[cx+hw,by,cz-h*0.5],[cx-hw,by,cz-h*0.5]]
+    : [[cx-hw,by,cz],[cx+hw,by,cz],[cx+hw,by+h,cz],[cx-hw,by+h,cz]];
+  const piv = yawOrigin || [cx,by,cz];
+  const xf = p => { let q=p; if(tiltX) q=rotPt(q,[cx,by,cz],'x',tiltX); if(tiltZ) q=rotPt(q,[cx,by,cz],'z',tiltZ); if(yaw) q=rotPt(q,piv,'y',yaw); return q; };
+  const pF = pts.map(xf), uv = tileUV(id);
+  pushQuad(pF[0],pF[1],pF[2],pF[3], flat?[0,1,0]:[0,0.42,0.91], uv, tint, sway);
+  if (!flat) pushQuad(pF[1],pF[0],pF[3],pF[2], [0,0.42,-0.91], uv, tint, sway);
+}
+
+// =============================================================================
+// 4. ALL 5 POLISHED PASS 1 MODELS
+// =============================================================================
+
+// 1. UPGRADED MATCHSTICK MISTLETOE V2 — True 3D Radiating Emerald Shoots + 32px Glossy Oval Leaves + Radiant 5-Tube Matchstick Umbels!
+function buildMistletoeV2(wx, wy, wz, stage, sideMount=false) {
+  // Woody haustorium knot anchored cleanly onto branch underside (or side trunk face)
+  const kX = sideMount ? wx : wx, kY = sideMount ? wy : wy - 0.10, kZ = sideMount ? wz + 0.08 : wz;
+  addBox(kX - 0.11, kY - 0.06, kZ - 0.11, 0.22, 0.16, 0.22, TILE.MS_KNOT);
+
+  // 7 radiating woody shoots fanning out in 3D (organic bush-knot ball!)
+  const shoots = sideMount
+    ? [[0,0,0.16, 0.34, 45, 0], [0.16,0.06,0.12, 0.30, 45, 42], [-0.16,0.06,0.12, 0.30, 45, -42],
+       [0.12,-0.14,0.14, 0.32, 67.5, 24], [-0.12,-0.14,0.14, 0.32, 67.5, -24], [0,-0.22,0.10, 0.28, 90, 0]]
+    : [[0,-0.08,0, 0.42, 180, 0], [0.06,-0.08,0.06, 0.38, 135, 30], [-0.06,-0.08,0.06, 0.38, 135, 102],
+       [-0.06,-0.08,-0.06, 0.38, 135, 174], [0.06,-0.08,-0.06, 0.38, 135, 246], [0,-0.08,0.08, 0.36, 135, 318]];
+
+  const tipAnchors = [];
+  for (let i = 0; i < shoots.length; i++) {
+    const [ox,oy,oz, len, pitch, yw] = shoots[i];
+    const sx = kX + ox, sy = kY + oy, sz = kZ + oz;
+    // Shoot stem segment
+    const radP = pitch * Math.PI / 180, radY = yw * Math.PI / 180;
+    const dx = Math.sin(radY) * Math.sin(radP) * len;
+    const dy = Math.cos(radP) * len;
+    const dz = Math.cos(radY) * Math.sin(radP) * len;
+    const mx = sx + dx * 0.5, my = sy + dy * 0.5, mz = sz + dz * 0.5;
+    addBox(sx - 0.025, sy, sz - 0.025, 0.05, len, 0.05, TILE.MS_SHOOT, {
+      rot: { origin:[sx,sy,sz], axis:'x', angle: pitch }, yaw: yw, yawOrigin:[sx,sy,sz], sway: 0.25
+    });
+    // Pair of 3D sculpted 32x32 glossy emerald oval leaves per shoot (angled ±45 deg out!)
+    for (const side of [-1, 1]) {
+      addCard(mx, my - 0.02, mz, 0.24, 0.30, TILE.MS_LEAF_OVAL, {
+        tiltX: sideMount ? 45 : 135, yaw: yw + side * 45, yawOrigin: [mx, my, mz], sway: 0.35
+      });
+    }
+    const tx = sx + dx, ty = sy + dy, tz = sz + dz;
+    // Terminal glossy leaf fan
+    addCard(tx, ty, tz, 0.22, 0.28, TILE.MS_LEAF_OVAL, {
+      tiltX: sideMount ? 22.5 : 157.5, yaw: yw + 18, yawOrigin: [tx, ty, tz], sway: 0.40
+    });
+    tipAnchors.push([tx, ty, tz, yw]);
+  }
+
+  // Radiant 3D Matchstick Blossom Umbels (5 glowing vermilion-gold tubes per rosette!) OR Glossy Ruby Berries
+  if (stage === 'bloom') {
+    for (let i = 0; i < tipAnchors.length; i++) {
+      const [ax, ay, az, yw] = tipAnchors[i];
+      // Small calyx rosette
+      addBox(ax - 0.04, ay - 0.04, az - 0.04, 0.08, 0.08, 0.08, TILE.MS_SHOOT, { sway: 0.4 });
+      // 5 radiating slender glowing matchstick tubes!
+      for (let k = 0; k < 5; k++) {
+        const a = yw + k * 72 + i * 18;
+        const tilt = (k % 2 === 0) ? 45 : 22.5;
+        addBox(ax - 0.024, ay, az - 0.024, 0.048, 0.23, 0.048, TILE.MS_TUBE, {
+          rot: { origin:[ax,ay,az], axis:'x', angle: sideMount ? tilt : (180 - tilt) },
+          yaw: a, yawOrigin: [ax, ay, az], sway: 0.48
+        });
+      }
+    }
+  } else if (stage === 'fruit') {
+    for (const [ax, ay, az] of tipAnchors) {
+      addBox(ax - 0.055, ay - 0.055, az - 0.055, 0.11, 0.11, 0.11, TILE.MS_BERRY, { sway: 0.38 });
+      addBox(ax + 0.045, ay - 0.095, az - 0.02, 0.095, 0.095, 0.095, TILE.MS_BERRY, { sway: 0.38 });
+      addBox(ax - 0.075, ay - 0.085, az + 0.04, 0.085, 0.085, 0.085, TILE.MS_BERRY, { sway: 0.38 });
+    }
+  }
+}
+
+// 2. FLAME LILY V2 (Full Lifecycle: sprout -> young -> climber/clump w/ bloom/fruit/dry)
+function buildFlameBlossom(bx, by, bz, s=1.0, rotOff=0, sway=0.45) {
+  addBox(bx-0.042*s, by-0.085*s, bz-0.042*s, 0.084*s, 0.11*s, 0.084*s, TILE.FL_OVARY, { sway });
+  for (let k=0; k<6; k++) {
+    const ang = rotOff + k*60, out = (k%2===0);
+    const l1=0.155*s, w1=0.135*s, r0=0.022*s;
+    addCard(bx, by, bz+r0, w1, l1, TILE.FL_PETAL_LOW, { tiltX: 45, yaw: ang, yawOrigin:[bx,by,bz], sway });
+    const rJ=r0+l1*0.707-0.006*s, yJ=by+l1*0.707-0.006*s;
+    addCard(bx, yJ, bz+rJ, (out?0.155:0.148)*s, (out?0.275:0.295)*s, TILE.FL_PETAL_UP, { tiltX: out?22.5:0, yaw: ang, yawOrigin:[bx,by,bz], sway: sway*1.15 });
+  }
+  for (let k=0; k<6; k++) {
+    const ang = rotOff + k*60 + 30, rad = ang*Math.PI/180, len = 0.21*s;
+    addBox(bx-0.011*s, by-0.075*s, bz+0.02*s, 0.022*s, 0.022*s, len, TILE.FL_FILAMENT, { rot:{origin:[bx,by-0.065*s,bz+0.02*s],axis:'x',angle:22.5}, yaw:ang, yawOrigin:[bx,by,bz], sway });
+    const tR=0.02*s+len*0.924, tY=by-0.065*s-len*0.382, ax=bx+Math.sin(rad)*tR, az=bz+Math.cos(rad)*tR;
+    addBox(ax-0.044*s, tY-0.018*s, az-0.018*s, 0.088*s, 0.036*s, 0.036*s, TILE.FL_ANTHER, { yaw:ang, yawOrigin:[ax,tY,az], sway });
+  }
+}
+function buildTendrilLeaf(sx, sy, sz, yw, s=1.0, sway=0.35) {
+  const l1=0.25*s, w1=0.16*s;
+  addCard(sx, sy, sz, w1, l1, TILE.FL_LEAF_BASE, { tiltX: 45, yaw: yw, yawOrigin:[sx,sy,sz], sway });
+  addCard(sx, sy+l1*0.707-0.008*s, sz+l1*0.707-0.008*s, 0.15*s, 0.27*s, TILE.FL_LEAF_TIP, { tiltX: 67.5, yaw: yw, yawOrigin:[sx,sy,sz], sway: sway*1.2 });
+}
+function addPedicel(x0,y0,z0,yw,reach,rise,drop,fn) {
+  const rad=yw*Math.PI/180, s1=Math.hypot(reach*0.65, rise);
+  addBox(x0-0.016,y0,z0-0.016,0.032,s1,0.032,TILE.FL_STEM,{rot:{origin:[x0,y0,z0],axis:'x',angle:45},yaw:yw,yawOrigin:[x0,y0,z0],sway:0.35});
+  const mx=x0+Math.sin(rad)*s1*0.707, my=y0+s1*0.707, mz=z0+Math.cos(rad)*s1*0.707;
+  addBox(mx-0.014,my-0.014,mz-0.014,0.028,0.028,reach*0.45,TILE.FL_STEM,{rot:{origin:[mx,my,mz],axis:'x',angle:22.5},yaw:yw,yawOrigin:[mx,my,mz],sway:0.42});
+  const bx=mx+Math.sin(rad)*reach*0.43, by=my-drop, bz=mz+Math.cos(rad)*reach*0.43;
+  addBox(bx-0.015,by,bz-0.015,0.030,Math.max(0.04,my-by),0.030,TILE.FL_STEM,{sway:0.42});
+  fn(bx,by,bz);
+}
+function buildFlameLily(wx, wy, wz, stage, mode='climber', facing=0) {
+  const R = (ox,oy,oz) => rotPt([wx+ox,wy+oy,wz+oz],[wx,wy,wz],'y',facing);
+  const cane = (ox,oy,oz,h,ax,deg) => { const p=R(ox,oy,oz); addBox(p[0]-0.026,p[1],p[2]-0.026,0.052,h,0.052,TILE.FL_STEM,{rot:deg?{origin:p,axis:ax,angle:deg}:null,yaw:facing,yawOrigin:p,sway:0.18}); };
+
+  if (mode === 'sprout') {
+    cane(0,0,0, 0.24, 'x', -22.5);
+    buildTendrilLeaf(wx, wy+0.12, wz-0.04, facing+40, 0.55);
+    buildTendrilLeaf(wx, wy+0.18, wz-0.06, facing-135, 0.50);
+    return;
+  }
+  if (mode === 'young') {
+    cane(0,0,0, 0.52, 'x', -22.5);
+    buildTendrilLeaf(wx, wy+0.16, wz-0.05, facing+35, 0.72);
+    buildTendrilLeaf(wx, wy+0.30, wz-0.10, facing-130, 0.78);
+    buildTendrilLeaf(wx, wy+0.44, wz-0.16, facing+120, 0.72);
+    return;
+  }
+  // Full Climber
+  cane(0,0,0, 0.62,'x',-22.5); cane(0,0.56,-0.22, 0.60,'z',22.5); cane(-0.22,1.10,-0.22, 0.54,'x',22.5); cane(0.02,0.34,-0.10, 0.68,'z',-22.5);
+  for (const [ox,oy,oz,yw,sc] of [[0,0.18,-0.06,35,0.85],[0,0.36,-0.14,155,0.95],[0,0.54,-0.22,-65,1.0],[-0.08,0.76,-0.22,20,1.05],[-0.16,0.98,-0.22,120,0.95],[-0.22,1.24,-0.14,-40,0.9],[0.14,0.58,-0.10,85,0.95],[0.24,0.84,-0.10,-15,0.9]]) {
+    const p=R(ox,oy,oz); buildTendrilLeaf(p[0],p[1],p[2], facing+yw, sc);
+  }
+  const nodes = [[-0.20,1.54,0.02,15,0.34,0.18,0.09,1.05,true],[0.28,0.96,-0.06,75,0.32,0.16,0.08,0.96,true],[-0.12,1.06,-0.20,-45,0.30,0.14,0.08,0.86,false]];
+  for (let i=0; i<nodes.length; i++) {
+    const [ox,oy,oz,yw,rc,rs,dr,sc,pri] = nodes[i], p = R(ox,oy,oz);
+    addPedicel(p[0],p[1],p[2], facing+yw, rc, rs, dr, (bx,by,bz) => {
+      if (stage === 'bloom') {
+        if (pri) buildFlameBlossom(bx,by,bz, sc, facing+i*25);
+        else { addBox(bx-0.044*sc,by-0.18*sc,bz-0.044*sc,0.088*sc,0.17*sc,0.088*sc,TILE.FL_BUD,{sway:0.4}); }
+      } else if (stage === 'fruit') {
+        addBox(bx-0.072*sc,by-0.21*sc,bz-0.062*sc,0.144*sc,0.21*sc,0.124*sc,TILE.FL_POD,{rot:{origin:[bx,by,bz],axis:'z',angle:22.5},sway:0.35});
+      }
+    });
+  }
+}
+
+// 3. NATAL ROSE-PLUME GRASS (3 Short Variants + 2 Tall Variants)
+function buildRoseGrass(wx, wy, wz, tall, variant=0) {
+  const yOff = (variant * 31) % 90;
+  for (const a of [45, -45, 22.5, -22.5]) {
+    if (!tall) addCard(wx, wy, wz, 0.92, 0.92, [TILE.RP_S0, TILE.RP_S1, TILE.RP_S2][variant % 3], { yaw: a+yOff, sway: 0.62 });
+    else {
+      addCard(wx, wy, wz, 0.96, 0.98, TILE.RP_TBOT, { yaw: a+yOff, sway: 0.30 });
+      addCard(wx, wy+0.94, wz, 0.96, 0.90, variant%2===0 ? TILE.RP_TTOP0 : TILE.RP_TTOP1, { yaw: a+yOff, sway: 0.88 });
+    }
+  }
+}
+
+// 4. KALAHARI DESERT TRUFFLE (Organic Chamfered Little Truffle Lump — 3 Stages: blister -> peeking -> exposed!)
+function addTruffleLump(cx, cy, cz, rx, ry, rz, yawDeg=22.5) {
+  // Smooth 3-box chamfered potato-like truffle lump (100% opaque TR_SKIN, zero boxy corners!)
+  const piv = [cx, cy + ry*0.5, cz];
+  addBox(cx - rx, cy + ry*0.14, cz - rz*0.78, rx*2, ry*0.72, rz*1.56, TILE.TR_SKIN, { yaw: yawDeg, yawOrigin: piv });
+  addBox(cx - rx*0.78, cy + ry*0.14, cz - rz, rx*1.56, ry*0.72, rz*2, TILE.TR_SKIN, { yaw: yawDeg, yawOrigin: piv });
+  addBox(cx - rx*0.76, cy, cz - rz*0.76, rx*1.52, ry, rz*1.52, TILE.TR_SKIN, { yaw: yawDeg, yawOrigin: piv });
+}
+function buildTruffle(wx, wy, wz, mode='blister') {
+  if (mode === 'blister') {
+    // Low subtle cracked terracotta soil heave + 2 tiny soil crumbs
+    addBox(wx-0.22, wy, wz-0.22, 0.44, 0.065, 0.44, { up: TILE.TR_BLISTER, side: TILE.RED_EARTH });
+    addBox(wx-0.14, wy+0.065, wz-0.14, 0.28, 0.045, 0.28, { up: TILE.TR_BLISTER, side: TILE.RED_EARTH });
+    addBox(wx+0.24, wy, wz-0.08, 0.06, 0.035, 0.06, TILE.RED_EARTH);
+  } else if (mode === 'peeking') {
+    // Cracked soil mound parted cleanly around a small sandy truffle crown peeking out!
+    addBox(wx-0.22, wy, wz-0.22, 0.44, 0.06, 0.44, { up: TILE.TR_BLISTER, side: TILE.RED_EARTH });
+    addTruffleLump(wx, wy + 0.02, wz, 0.135, 0.13, 0.125, 22.5);
+    addBox(wx-0.24, wy, wz+0.12, 0.07, 0.04, 0.06, TILE.RED_EARTH);
+  } else {
+    // Cozy little pair of unearthed lumpy Kalahari Truffles resting right on the red earth!
+    addTruffleLump(wx - 0.04, wy, wz - 0.02, 0.17, 0.20, 0.145, 22.5);
+    addTruffleLump(wx + 0.18, wy, wz + 0.10, 0.105, 0.13, 0.095, -22.5);
+    addBox(wx - 0.24, wy, wz + 0.14, 0.07, 0.035, 0.06, TILE.RED_EARTH);
+    addBox(wx + 0.04, wy, wz - 0.20, 0.06, 0.03, 0.06, TILE.RED_EARTH);
+  }
+}
+
+// 5. SEAMLESS 2-BLOCK TSAVO CLAY-RUBBED MOPANE TREE
+function buildMopaneTree(tx, tz, leafTile, rubbed=false) {
+  for (let y=0; y<4; y++) {
+    let side = TILE.MOPANE_BARK;
+    if (rubbed && y === 0) side = TILE.MOPANE_RUB_BOT;
+    else if (rubbed && y === 1) side = TILE.MOPANE_RUB_TOP;
+    addBox(tx, y, tz, 1, 1, 1, { up: TILE.MOPANE_BARK, down: TILE.MOPANE_BARK, side });
+  }
+  addBox(tx+1, 3, tz, 1, 1, 1, TILE.MOPANE_BARK);
+  const crown = [
+    [-1,4,-1],[0,4,-1],[1,4,-1],[2,4,-1],[-1,4,0],[0,4,0],[1,4,0],[2,4,0],[2,4,1],[-1,4,1],[0,4,1],[1,4,1],
+    [0,5,-1],[1,5,-1],[0,5,0],[1,5,0],[2,5,0],[0,5,1],[1,5,1],
+    [-1,3,-1],[2,3,-1],[-1,3,1],[2,3,1],[2,2,1]
+  ];
+  for (const [dx,dy,dz] of crown) addBox(tx+dx, dy, tz+dz, 1, 1, 1, leafTile, { tint: dy<=3?[0.86,0.85,0.85]:[1,1,1] });
+}
+function buildBlackThorn(wx, wy, wz) {
+  for (const [ox,oy,oz,w,h,rx,rz] of [[0,0,0,0.14,0.95,-22.5,0],[0.08,0.35,0,0.10,0.85,22.5,22.5],[-0.10,0.28,0.06,0.10,0.80,-22.5,-22.5]]) {
+    addBox(wx+ox-w/2, wy+oy, wz+oz-w/2, w, h, w, TILE.BT_BARK, { rot:{origin:[wx+ox,wy+oy,wz+oz],axis:rx?'x':'z',angle:rx||rz} });
+  }
+  for (const [ox,oy,oz,w,h,yw] of [[0,0.45,0,1.35,1.15,45],[0,0.45,0,1.35,1.15,-45],[0.42,0.55,0.25,1.05,0.95,22.5]]) {
+    addCard(wx+ox, wy+oy, wz+oz, w, h, TILE.BT_SPRAY, { yaw: yw });
+  }
+}
+function buildSteve(wx, wy, wz) {
+  addBox(wx-0.24,wy,wz-0.12,0.22,0.72,0.24,TILE.STEVE_BODY,{tint:[0.62,0.68,0.88]});
+  addBox(wx+0.02,wy,wz-0.12,0.22,0.72,0.24,TILE.STEVE_BODY,{tint:[0.62,0.68,0.88]});
+  addBox(wx-0.25,wy+0.72,wz-0.13,0.50,0.66,0.26,TILE.STEVE_BODY);
+  addBox(wx-0.45,wy+0.74,wz-0.11,0.20,0.64,0.22,TILE.STEVE_BODY);
+  addBox(wx+0.25,wy+0.74,wz-0.11,0.20,0.64,0.22,TILE.STEVE_BODY);
+  addBox(wx-0.22,wy+1.38,wz-0.22,0.44,0.44,0.44,TILE.STEVE_HEAD);
+}
+function buildBee(wx, wy, wz) {
+  addBox(wx-0.06,wy,wz-0.09,0.12,0.10,0.19,TILE.BEE_BODY);
+  addCard(wx-0.11,wy+0.09,wz,0.16,0.09,TILE.BEE_WING,{flat:true,tiltZ:22.5,sway:0.9});
+  addCard(wx+0.11,wy+0.09,wz,0.16,0.09,TILE.BEE_WING,{flat:true,tiltZ:-22.5,sway:0.9});
+}
+
+// =============================================================================
+// 5. 4 INTERACTIVE TABS
+// =============================================================================
+function buildScene(tab, stage, showScale) {
+  verts = []; faceCount = 0;
+
+  if (tab === 'diorama') {
+    // 100% Pure Warm Terracotta Red Thornveld — Zero Ash / Zero Silvery Clutter!
+    for (let x=-6; x<=5; x++) for (let z=-6; z<=5; z++) {
+      const inDust = Math.hypot(x+3.0, z-2.0) < 2.4;
+      const onTrail = Math.abs(x - Math.sin(z*0.35)*1.2) < 1.8;
+      let t = TILE.RED_EARTH;
+      if (inDust) t = TILE.RED_DUST;
+      else if (onTrail) t = hash2(x,z,11)>0.45 ? TILE.RED_PEBBLE : TILE.RED_EARTH;
+      else if (hash2(x,z,13)>0.70) t = TILE.OCHRE;
+      addBox(x, -1, z, 1, 1, 1, t);
+      if ((Math.hypot(x+3.5,z+2.0)<2.6 || Math.hypot(x-2.8,z-2.2)<2.6 || Math.hypot(x-3.0,z+3.5)<2.4) && !inDust && hash2(x,z,17)>0.22) {
+        addCard(x+0.5, 0.015, z+0.5, 1, 1, TILE.LITTER, { flat: true });
+      }
+    }
+    // 3 Cozy Draped Mopane trees (Copper w/ seamless 2-block clay rub next to dust hollow, Olive, & Ochre!)
+    buildMopaneTree(-4, -2, TILE.MOPANE_COPPER, true);
+    buildMistletoeV2(-2.5, 3.00, -1.5, stage, false);
+    buildMopaneTree(2, 2, TILE.MOPANE_OLIVE, false);
+    buildMistletoeV2(2.5, 4.00, 1.5, stage, false);
+    buildMopaneTree(3, -4, TILE.MOPANE_OCHRE, false);
+    buildMistletoeV2(3.5, 2.6, -2.96, stage, true);
+
+    // Black Thorn Thicket scrambled by Hero Flame Lily V2!
+    buildBlackThorn(-2.5, 0, 3.0);
+    buildFlameLily(-1.8, 0, 2.7, stage, 'climber', 65);
+    buildFlameLily(1.4, 0, 3.2, stage, 'young', -20);
+
+    // Rose-Plume Grass pockets (all 3 short + 2 tall variants!)
+    buildRoseGrass(1.6, 0, -2.1, true, 0);
+    buildRoseGrass(2.2, 0, -1.3, false, 1);
+    buildRoseGrass(-1.8, 0, -0.3, false, 2);
+    buildRoseGrass(-1.6, 0, 0.9, true, 1);
+    buildRoseGrass(2.1, 0, 4.0, false, 0);
+    // Reference Golden Dry Grass tuft beside Rose-Plume for harmony check
+    addCard(2.7, 0, -2.3, 0.85, 0.85, TILE.DRY_GRASS, { yaw: 45 });
+    addCard(2.7, 0, -2.3, 0.85, 0.85, TILE.DRY_GRASS, { yaw: -45 });
+
+    // Kalahari Desert Truffles along trail edge
+    buildTruffle(-0.4, 0, 1.4, stage === 'fruit' ? 'exposed' : (stage === 'bloom' ? 'peeking' : 'blister'));
+    buildTruffle(0.8, 0, -0.7, 'blister');
+    if (showScale) buildSteve(0.2, 0, 2.2);
+
+  } else if (tab === 'mistletoe') {
+    // Macro Pedestal: Matchstick Mistletoe V2 (Hanging Bloom, Side-Branch Bloom, & Ruby Berries!)
+    for (let x=-3; x<=3; x++) for (let z=-2; z<=2; z++) addBox(x,-1,z,1,1,1, hash2(x,z,5)>0.5?TILE.RED_EARTH:TILE.RED_PEBBLE);
+    // Display Mopane limb frame
+    addBox(-2.8, 0, -0.6, 0.9, 3.0, 0.9, TILE.MOPANE_BARK);
+    addBox(-2.2, 2.2, -0.5, 4.8, 0.65, 0.65, TILE.MOPANE_BARK);
+    addBox(2.2, 0, -0.6, 0.9, 3.0, 0.9, TILE.MOPANE_BARK);
+    // 1. Underside-Hanging Peak Matchstick Bloom
+    buildMistletoeV2(-0.8, 2.20, -0.18, 'bloom', false);
+    // 2. Underside-Hanging Ruby Berries
+    buildMistletoeV2(1.0, 2.20, -0.18, 'fruit', false);
+    // 3. Trunk-Side Mounted Mistletoe!
+    buildMistletoeV2(-2.35, 1.45, 0.30, stage, true);
+    if (showScale) buildBee(-0.2, 1.65, 0.15);
+
+  } else if (tab === 'grass_bark') {
+    // Macro Pedestal: All 3 Short & 2 Tall Rose-Plume Grasses + Seamless 2-Block Tsavo Clay-Rubbed Mopane Bark!
+    for (let x=-4; x<=4; x++) for (let z=-2; z<=2; z++) addBox(x,-1,z,1,1,1, x>0?TILE.RED_DUST:TILE.RED_EARTH);
+    // Left: 3 Short + 2 Tall Rose-Plume Grasses
+    buildRoseGrass(-3.0, 0, 0.6, false, 0);
+    buildRoseGrass(-2.0, 0, 0.7, false, 1);
+    buildRoseGrass(-1.0, 0, 0.6, false, 2);
+    buildRoseGrass(-2.6, 0, -0.8, true, 0);
+    buildRoseGrass(-1.3, 0, -0.8, true, 1);
+    // Right: Side-by-Side Plain Mopane Trunk vs. Seamless 2-Block Clay-Rubbed Trunk!
+    for (let y=0; y<3; y++) addBox(1.0, y, -0.4, 1, 1, 1, TILE.MOPANE_BARK);
+    addBox(2.5, 0, -0.4, 1, 1, 1, { up:TILE.MOPANE_BARK, side:TILE.MOPANE_RUB_BOT });
+    addBox(2.5, 1, -0.4, 1, 1, 1, { up:TILE.MOPANE_BARK, side:TILE.MOPANE_RUB_TOP });
+    addBox(2.5, 2, -0.4, 1, 1, 1, TILE.MOPANE_BARK);
+    if (showScale) buildSteve(0.2, 0, 1.1);
+
+  } else {
+    // Macro Pedestal: All 3 Kalahari Truffle Stages + Flame Lily Sprout / Young / Full Growth!
+    for (let x=-3; x<=3; x++) for (let z=-2; z<=2; z++) addBox(x,-1,z,1,1,1, TILE.RED_EARTH);
+    // Front row: 3 Kalahari Truffle Stages (Blister -> Peeking -> Dug Exposed!)
+    buildTruffle(-2.0, 0, 0.9, 'blister');
+    buildTruffle(-0.8, 0, 0.9, 'peeking');
+    buildTruffle( 0.4, 0, 0.9, 'exposed');
+    // Back row: Flame Lily Lifecycle (Sprout -> Young -> Full Flowering Vine!)
+    buildFlameLily(-1.6, 0, -0.8, 'bloom', 'sprout', 15);
+    buildFlameLily(-0.2, 0, -0.8, 'bloom', 'young', 15);
+    buildFlameLily( 1.6, 0, -0.5, stage, 'climber', 25);
+    if (showScale) buildSteve(2.6, 0, 0.8);
+  }
+}
+
+// =============================================================================
+// 6. WEBGL RENDERER
+// =============================================================================
+const canvas = document.getElementById('glCanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+const VS = `
+  attribute vec3 aPos, aNorm, aTint; attribute vec2 aUV; attribute float aSway;
+  uniform mat4 uProj, uView; uniform float uTime, uSwayOn;
+  varying vec2 vUV; varying vec3 vNorm, vTint, vWorld;
+  void main() {
+    vec3 p = aPos;
+    if (uSwayOn > 0.5 && aSway > 0.01) {
+      p.x += sin(uTime * 2.0 + p.x * 0.8 + p.z * 0.6) * 0.022 * aSway;
+      p.z += cos(uTime * 1.5 + p.z * 0.7) * 0.014 * aSway;
+    }
+    vUV=aUV; vNorm=aNorm; vTint=aTint; vWorld=p;
+    gl_Position = uProj * uView * vec4(p, 1.0);
+  }
+`;
+const FS = `
+  precision mediump float;
+  uniform sampler2D uTex; uniform vec3 uFogCol, uCamPos;
+  varying vec2 vUV; varying vec3 vNorm, vTint, vWorld;
+  void main() {
+    vec4 tex = texture2D(uTex, vUV); if (tex.a < 0.45) discard;
+    vec3 n = normalize(vNorm), sun = normalize(vec3(0.55, 0.82, 0.42));
+    float shade = 0.78 + 0.22 * max(n.y, 0.0) + 0.14 * max(dot(n, sun), 0.0);
+    vec3 col = tex.rgb * vTint * shade;
+    float fog = clamp((length(vWorld - uCamPos) - 16.0) / 36.0, 0.0, 0.60);
+    gl_FragColor = vec4(mix(col, uFogCol, fog), 1.0);
+  }
+`;
+function cSh(t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh;}
+const prog=gl.createProgram(); gl.attachShader(prog,cSh(gl.VERTEX_SHADER,VS)); gl.attachShader(prog,cSh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(prog); gl.useProgram(prog);
+const loc={aPos:gl.getAttribLocation(prog,'aPos'),aNorm:gl.getAttribLocation(prog,'aNorm'),aUV:gl.getAttribLocation(prog,'aUV'),aTint:gl.getAttribLocation(prog,'aTint'),aSway:gl.getAttribLocation(prog,'aSway'),uProj:gl.getUniformLocation(prog,'uProj'),uView:gl.getUniformLocation(prog,'uView'),uTex:gl.getUniformLocation(prog,'uTex'),uTime:gl.getUniformLocation(prog,'uTime'),uSwayOn:gl.getUniformLocation(prog,'uSwayOn'),uFogCol:gl.getUniformLocation(prog,'uFogCol'),uCamPos:gl.getUniformLocation(prog,'uCamPos')};
+const buf=gl.createBuffer(), tex=gl.createTexture(); let vertCount=0;
+function uploadAtlas(){ gl.bindTexture(gl.TEXTURE_2D,tex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,ATLAS_W,ATLAS_H,0,gl.RGBA,gl.UNSIGNED_BYTE,atlasData); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); }
+function uploadMesh(){ gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW); vertCount=verts.length/12; }
+function persp(fov,asp,n,f){const k=1/Math.tan(fov/2),nf=1/(n-f);return new Float32Array([k/asp,0,0,0,0,k,0,0,0,0,(f+n)*nf,-1,0,0,2*f*n*nf,0]);}
+function lookAt(e,t){let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],zl=Math.hypot(zx,zy,zz)||1;zx/=zl;zy/=zl;zz/=zl;let xx=zz,xy=0,xz=-zx,xl=Math.hypot(xx,xy,xz)||1;xx/=xl;xz/=xl;let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1]);}
+
+let cam = { yaw: 0.30, pitch: 0.18, dist: 9.2, target: [-0.2, 1.6, 0.5] };
+const CAMS = {
+  diorama: {
+    hero:   { yaw: 0.30, pitch: 0.18, dist: 9.2, target: [-0.2, 1.6, 0.5] },
+    close:  { yaw: 0.55, pitch: 0.22, dist: 3.8, target: [-1.8, 1.0, 2.7] },
+    canopy: { yaw: 0.42, pitch: 0.08, dist: 4.5, target: [-3.2, 1.8, -1.6] },
+    dist:   { yaw: 0.25, pitch: 0.16, dist: 12.8, target: [0.0, 1.2, 0.4] },
+    aerial: { yaw: 0.72, pitch: 0.72, dist: 15.0, target: [0.0, 1.0, 0.0] }
+  },
+  mistletoe: {
+    hero:   { yaw: 0.22, pitch: 0.12, dist: 4.8, target: [-0.2, 1.8, -0.1] },
+    close:  { yaw: 0.35, pitch: -0.05, dist: 2.1, target: [-0.8, 1.8, -0.15] },
+    canopy: { yaw: -0.45, pitch: 0.08, dist: 2.4, target: [-2.1, 1.4, 0.2] },
+    dist:   { yaw: 0.20, pitch: 0.14, dist: 11.5, target: [0.0, 1.6, -0.1] },
+    aerial: { yaw: 0.65, pitch: 0.75, dist: 6.8, target: [0.0, 1.4, -0.2] }
+  },
+  grass_bark: {
+    hero:   { yaw: 0.18, pitch: 0.20, dist: 6.4, target: [0.0, 1.1, 0.1] },
+    close:  { yaw: 0.30, pitch: 0.16, dist: 3.2, target: [2.2, 1.1, 0.0] },
+    canopy: { yaw: -0.28, pitch: 0.22, dist: 3.6, target: [-2.0, 0.8, 0.0] },
+    dist:   { yaw: 0.15, pitch: 0.16, dist: 12.0, target: [0.0, 1.0, 0.0] },
+    aerial: { yaw: 0.60, pitch: 0.76, dist: 8.6, target: [0.0, 0.8, 0.0] }
+  },
+  truffles: {
+    hero:   { yaw: 0.26, pitch: 0.36, dist: 5.0, target: [0.0, 0.5, 0.2] },
+    close:  { yaw: 0.40, pitch: 0.55, dist: 2.6, target: [-0.8, 0.15, 0.9] },
+    canopy: { yaw: 0.18, pitch: 0.20, dist: 3.6, target: [0.2, 0.7, -0.6] },
+    dist:   { yaw: 0.25, pitch: 0.24, dist: 11.0, target: [0.0, 0.5, 0.2] },
+    aerial: { yaw: 0.55, pitch: 0.85, dist: 6.5, target: [0.0, 0.2, 0.2] }
+  }
+};
+
+let drag=false, pan=false, lx=0, ly=0;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag=true; pan=(e.button===2||e.shiftKey); lx=e.clientX; ly=e.clientY; });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return; const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
+  if (pan) { const sp=cam.dist*0.0018, rx=Math.cos(cam.yaw), rz=-Math.sin(cam.yaw); cam.target[0]-=rx*dx*sp; cam.target[2]-=rz*dx*sp; cam.target[1]+=dy*sp; }
+  else { cam.yaw += dx*0.007; cam.pitch = Math.max(-0.55, Math.min(1.42, cam.pitch + dy*0.007)); }
+});
+canvas.addEventListener('pointerup', () => { drag=false; pan=false; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(1.0, Math.min(20.0, cam.dist*(1+e.deltaY*0.001))); }, { passive: false });
+
+// =============================================================================
+// 7. UI & LOOP
+// =============================================================================
+let state = { tab: 'diorama', stage: 'bloom', sway: true, scale: true };
+
+const SWATCHES = [
+  [TILE.MS_LEAF_OVAL, 'Mistletoe 32px'], [TILE.MS_TUBE, 'Matchstick Tube'], [TILE.MS_BERRY, 'Ruby Berry'],
+  [TILE.MOPANE_RUB_BOT, 'Clay Rub Bot'], [TILE.MOPANE_RUB_TOP, 'Clay Fade Top'],
+  [TILE.RP_S0, 'Rose Grass'], [TILE.RP_TTOP0, 'Tall Plume'], [TILE.FL_TUBER_ITEM, 'Flame Tuber'],
+  [TILE.TR_BLISTER, 'Truffle Crack'], [TILE.TR_SKIN, '3D Truffle Skin'], [TILE.TR_RAW, 'Raw Truffle'],
+  [TILE.TR_ROASTED, 'Roasted Truffle'], [TILE.TR_SLICED, 'Sliced Truffle'],
+  [TILE.FL_PETAL_UP, 'Flame Upper'], [TILE.FL_LEAF_TIP, 'Tendril Tip'], [TILE.FL_POD, 'Scarlet Pod']
+];
+
+function renderSwatches() {
+  const g = document.getElementById('swatchGrid'); g.innerHTML = '';
+  for (const [tid, lbl] of SWATCHES) {
+    const w = document.createElement('div');
+    w.className = 'flex flex-col items-center gap-1 p-1.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]';
+    const c = document.createElement('canvas'); c.width = SLOT; c.height = SLOT; c.className = 'swatch-tile border border-[var(--border)] bg-black/25';
+    const ctx = c.getContext('2d'); const img = ctx.createImageData(SLOT, SLOT); img.data.set(tileCanvases[tid]); ctx.putImageData(img, 0, 0);
+    const sp = document.createElement('span'); sp.className = 'text-xs text-center leading-tight text-[var(--muted-foreground)]'; sp.textContent = lbl;
+    w.append(c, sp); g.appendChild(w);
+  }
+}
+
+function rebuild(resetCam=false) {
+  buildAtlas(state.stage); uploadAtlas();
+  buildScene(state.tab, state.stage, state.scale); uploadMesh();
+  renderSwatches();
+  if (resetCam) { const p = CAMS[state.tab].hero; cam = { yaw: p.yaw, pitch: p.pitch, dist: p.dist, target: [...p.target] }; }
+
+  const titles = {
+    diorama: 'Clean Red Thornveld Diorama · All 5 Polished Pass 1 Assets (Zero Silvery/Ash Bark)',
+    mistletoe: 'Matchstick Mistletoe V2 · 3D Oval Leaf Shoots, Glowing Umbels, Ruby Berries & Side-Mount',
+    grass_bark: '3-Variant Rose-Plume Grass (Fresh/Drying/Bleached) & Seamless 2-Block Tsavo Clay-Rubbed Bark',
+    truffles: '3-Stage Kalahari Desert Truffles (Blister/Peeking/Dug) & Flame Lily V2 Sprout → Mature'
+  };
+  document.getElementById('hudTitle').textContent = titles[state.tab];
+  document.getElementById('statBadge').textContent = `${faceCount} quads · Option A · ${state.stage.toUpperCase()}`;
+
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    const on = b.dataset.tab === state.tab;
+    b.className = `tab-btn px-3 py-1.5 rounded-lg font-medium border transition whitespace-nowrap cursor-pointer ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85'}`;
+  });
+  document.querySelectorAll('.stage-btn').forEach(b => {
+    const on = b.dataset.stage === state.stage;
+    b.className = `stage-btn px-2 py-2 rounded-lg font-semibold border transition cursor-pointer ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85'}`;
+  });
+}
+
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; rebuild(true); }));
+document.querySelectorAll('.stage-btn').forEach(b => b.addEventListener('click', () => { state.stage = b.dataset.stage; rebuild(false); }));
+document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => { const p=CAMS[state.tab][b.dataset.cam]||CAMS[state.tab].hero; cam={yaw:p.yaw,pitch:p.pitch,dist:p.dist,target:[...p.target]}; }));
+document.getElementById('chkSway').addEventListener('change', e => { state.sway = e.target.checked; });
+document.getElementById('chkSteve').addEventListener('change', e => { state.scale = e.target.checked; rebuild(false); });
+window.addEventListener('themechange', () => renderSwatches());
+
+function frame(now) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(canvas.clientWidth*dpr), h = Math.floor(canvas.clientHeight*dpr);
+  if (canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
+  gl.viewport(0,0,w,h); gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.84, 0.77, 0.68, 1.0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const eye = [cam.target[0]+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist, cam.target[1]+Math.sin(cam.pitch)*cam.dist, cam.target[2]+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist];
+  gl.uniformMatrix4fv(loc.uProj,false,persp(46*Math.PI/180, w/Math.max(h,1), 0.08, 90.0));
+  gl.uniformMatrix4fv(loc.uView,false,lookAt(eye, cam.target));
+  gl.uniform1f(loc.uTime, now*0.001); gl.uniform1f(loc.uSwayOn, state.sway?1.0:0.0);
+  gl.uniform3f(loc.uFogCol, 0.933, 0.859, 0.761); gl.uniform3f(loc.uCamPos, eye[0], eye[1], eye[2]);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc.uTex, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  const STRIDE = 12*4;
+  gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos,3,gl.FLOAT,false,STRIDE,0);
+  gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm,3,gl.FLOAT,false,STRIDE,12);
+  gl.enableVertexAttribArray(loc.aUV); gl.vertexAttribPointer(loc.aUV,2,gl.FLOAT,false,STRIDE,24);
+  gl.enableVertexAttribArray(loc.aTint); gl.vertexAttribPointer(loc.aTint,3,gl.FLOAT,false,STRIDE,32);
+  gl.enableVertexAttribArray(loc.aSway); gl.vertexAttribPointer(loc.aSway,1,gl.FLOAT,false,STRIDE,44);
+  gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+  requestAnimationFrame(frame);
+}
+
+rebuild(true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

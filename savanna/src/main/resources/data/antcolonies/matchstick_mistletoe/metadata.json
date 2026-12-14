@@ -1,0 +1,35 @@
+{
+  "plant": "antcolonies:matchstick_mistletoe",
+  "scientific_name": "Tapinanthus / Erianthemum dregei",
+  "biome": "antcolonies:red_thornveld",
+  "physics": {
+    "family": "woody_shrub",
+    "max_tilt_deg": 10,
+    "stiffness": 26,
+    "damping": 0.88,
+    "breeze_deg": 1.8,
+    "shed_particle": "amber_pollen"
+  },
+  "host_trees": [
+    "antcolonies:mopane_log",
+    "antcolonies:mopane_wood",
+    "antcolonies:camel_thorn_log",
+    "antcolonies:camel_thorn_limb"
+  ],
+  "mounts": [
+    "hanging",
+    "side"
+  ],
+  "tags": [
+    "#antcolonies:nectar_flowers"
+  ],
+  "ecosystem": {
+    "flower_perches": [
+      "honey_bee",
+      "sun_beetle"
+    ],
+    "berries_eaten_by": [
+      "birds"
+    ]
+  }
+}

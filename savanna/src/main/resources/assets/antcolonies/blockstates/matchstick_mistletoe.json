@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "mount=hanging,stage=leafy,facing=north": [
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_leafy"
+      },
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_leafy",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_leafy",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_leafy",
+        "y": 270
+      }
+    ],
+    "mount=side,stage=leafy,facing=north": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_leafy"
+    },
+    "mount=side,stage=leafy,facing=east": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_leafy",
+      "y": 90
+    },
+    "mount=side,stage=leafy,facing=south": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_leafy",
+      "y": 180
+    },
+    "mount=side,stage=leafy,facing=west": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_leafy",
+      "y": 270
+    },
+    "mount=hanging,stage=bloom,facing=north": [
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_bloom"
+      },
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_bloom",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_bloom",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_bloom",
+        "y": 270
+      }
+    ],
+    "mount=side,stage=bloom,facing=north": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_bloom"
+    },
+    "mount=side,stage=bloom,facing=east": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_bloom",
+      "y": 90
+    },
+    "mount=side,stage=bloom,facing=south": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_bloom",
+      "y": 180
+    },
+    "mount=side,stage=bloom,facing=west": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_bloom",
+      "y": 270
+    },
+    "mount=hanging,stage=berries,facing=north": [
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_berries"
+      },
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_berries",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_berries",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/matchstick_mistletoe/hanging_berries",
+        "y": 270
+      }
+    ],
+    "mount=side,stage=berries,facing=north": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_berries"
+    },
+    "mount=side,stage=berries,facing=east": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_berries",
+      "y": 90
+    },
+    "mount=side,stage=berries,facing=south": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_berries",
+      "y": 180
+    },
+    "mount=side,stage=berries,facing=west": {
+      "model": "antcolonies:block/matchstick_mistletoe/side_berries",
+      "y": 270
+    }
+  }
+}

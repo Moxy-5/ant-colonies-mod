@@ -1,0 +1,55 @@
+{
+  "variants": {
+    "stage=blister": [
+      {
+        "model": "antcolonies:block/kalahari_truffle_blister"
+      },
+      {
+        "model": "antcolonies:block/kalahari_truffle_blister",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/kalahari_truffle_blister",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/kalahari_truffle_blister",
+        "y": 270
+      }
+    ],
+    "stage=peeking": [
+      {
+        "model": "antcolonies:block/kalahari_truffle_peeking"
+      },
+      {
+        "model": "antcolonies:block/kalahari_truffle_peeking",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/kalahari_truffle_peeking",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/kalahari_truffle_peeking",
+        "y": 270
+      }
+    ],
+    "stage=exposed": [
+      {
+        "model": "antcolonies:block/kalahari_truffle_exposed"
+      },
+      {
+        "model": "antcolonies:block/kalahari_truffle_exposed",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/kalahari_truffle_exposed",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/kalahari_truffle_exposed",
+        "y": 270
+      }
+    ]
+  }
+}

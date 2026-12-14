@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "antcolonies:block/rose_plume_grass_short_fresh_0"
+  }
+}
