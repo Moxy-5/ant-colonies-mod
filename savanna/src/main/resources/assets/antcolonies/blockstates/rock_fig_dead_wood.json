@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/rock_fig_dead_wood",
+        "weight": 4
+      },
+      {
+        "model": "antcolonies:block/rock_fig_dead_wood_silver",
+        "weight": 1
+      }
+    ]
+  }
+}

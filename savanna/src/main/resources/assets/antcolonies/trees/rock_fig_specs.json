@@ -1,0 +1,58 @@
+{
+  "species": "rock_fig",
+  "scientific_name": "Ficus ingens (Red-Leaved Rock Fig)",
+  "approved_option": "Option A · Emerald + Copper-Apricot Flush, Seamless 16->12->8px (2026-12-15, references/rocky_steppe/trees_v2_studio.html)",
+  "primary_biome": "antcolonies:rocky_steppe",
+  "placement_rule": "Worldgen perches Rock Figs atop kopje terraces & split clefts over a 1-2 block steppe_grit crevice pocket with pale sinuous roots draping down the vertical cliff face. Player-planted rock_fig_seedling can grow on BOTH #minecraft:dirt AND kopje stone blocks (dripstone_block, tuff, andesite, cobblestone, savanna_stone, bedrock_pavement).",
+  "architecture": {
+    "stump_and_trunk": "16px (1x1x1 solid full blocks: rock_fig_wood)",
+    "fork_and_root_collars": "12px (3x3 quarter-cubes via antcolonies:acacia_limb)",
+    "branches_and_cliff_roots": "8px (2x2 quarter-cubes via antcolonies:acacia_limb, tile_2 rock_fig_root for draping roots)",
+    "leaves": "1x1x1 full cutout blocks (rock_fig_leaves: normal emerald, sunlit copper-apricot flush tips, shaded underside w/ tucked wild figs) + rock_fig_drape hanging corner crosses",
+    "edible_fruit_item": "antcolonies:rock_fig_fruit"
+  },
+  "stages": {
+    "sapling": {
+      "height_blocks": [
+        2,
+        2.5
+      ],
+      "block": "antcolonies:rock_fig_seedling",
+      "draping_roots": 1
+    },
+    "cliff_hugger": {
+      "name": "Kopje Cliff-Hugger",
+      "weight": 0.6,
+      "height_above_perch_blocks": [
+        5.5,
+        6.5
+      ],
+      "crown_width_blocks": [
+        6.8,
+        7.8
+      ],
+      "trunk_full_blocks": 3,
+      "draping_roots": [
+        3,
+        4
+      ]
+    },
+    "ancient": {
+      "name": "Monumental Kopje Crown Fig",
+      "weight": 0.4,
+      "height_above_perch_blocks": [
+        7,
+        8
+      ],
+      "crown_width_blocks": [
+        9,
+        10.4
+      ],
+      "trunk_cluster_blocks": 3,
+      "draping_roots": [
+        4,
+        5
+      ]
+    }
+  }
+}

@@ -1,0 +1,692 @@
+{
+  "biome": "antcolonies:rocky_steppe",
+  "approved_version": "Kopjes v2 · Palette A Pure Vanilla 1.21.1 (2026-12-15, references/rocky_steppe/kopjes_v2_studio.html)",
+  "player_first_rule": "Zero half-block micro-voxels on Kopjes. Built 100% from standard Minecraft 1.21.1 full blocks, top/bottom slabs, normal & upside-down stairs, stone walls, real water pools, and perched steppe_grit crevice pockets.",
+  "palette_a_blocks": {
+    "base_skirt": "minecraft:packed_mud",
+    "main_body": "minecraft:dripstone_block",
+    "sunlit_crown": "minecraft:andesite",
+    "cool_caves_overhangs_streaks": "minecraft:tuff",
+    "fractured_accents": "minecraft:cobblestone",
+    "slabs": {
+      "warm": "minecraft:andesite_slab",
+      "dark": "minecraft:tuff_slab",
+      "accent": "minecraft:cobblestone_slab"
+    },
+    "stairs": {
+      "warm": "minecraft:andesite_stairs",
+      "dark": "minecraft:tuff_stairs",
+      "accent": "minecraft:cobblestone_stairs"
+    },
+    "walls": {
+      "warm": "minecraft:andesite_wall",
+      "dark": "minecraft:tuff_wall",
+      "accent": "minecraft:cobblestone_wall"
+    },
+    "gnamma_water_pool": "minecraft:water",
+    "crevice_soil_pocket": "antcolonies:steppe_grit"
+  },
+  "builder_rules": {
+    "vertical_subsampling": "Sample y+0.25 (bot) and y+0.75 (top): bot&&top -> FULL, bot&&!top -> SLAB_BOT, !bot&&top -> SLAB_TOP.",
+    "stair_upgrade": "SLAB_BOT against 1-2 FULL cliffs -> normal STAIR facing cliff; SLAB_TOP overhang belly -> upside-down STAIR; exposed shoulder FULL corners -> ~50% STAIR_BOT / ~16% WALL.",
+    "gnamma_pools": "Carve flat terrace basins strictly surrounded by solid FULL blocks (zero leaky rims) filled with minecraft:water.",
+    "underground_roots": "Extend base footprint down 2-3 blocks in solid stone so kopjes never float on terrain slopes."
+  },
+  "archetypes": {
+    "BALANCING_TOR": {
+      "tier": "mid_tor",
+      "height_blocks": 8,
+      "footprint": [
+        14,
+        14
+      ],
+      "lumps": [
+        {
+          "x": 0,
+          "y": 1.4,
+          "z": 0,
+          "rx": 4.5,
+          "ry": 2.2,
+          "rz": 3.8,
+          "sq": 2.35,
+          "uc": false,
+          "flatTop": 0.3,
+          "nAmp": 0.14
+        },
+        {
+          "x": -0.3,
+          "y": 3.8,
+          "z": 0.1,
+          "rx": 2.4,
+          "ry": 2,
+          "rz": 2.1,
+          "sq": 2.25,
+          "uc": true,
+          "tx": -0.1,
+          "nAmp": 0.13
+        },
+        {
+          "x": 0.9,
+          "y": 6.4,
+          "z": -0.1,
+          "rx": 3.8,
+          "ry": 1.9,
+          "rz": 2.9,
+          "sq": 2.55,
+          "uc": true,
+          "tx": 0.18,
+          "flatTop": 0.38,
+          "nAmp": 0.12
+        },
+        {
+          "x": -3.8,
+          "y": 1.4,
+          "z": 1.7,
+          "rx": 2.1,
+          "ry": 1.8,
+          "rz": 1.9,
+          "sq": 2.3,
+          "uc": true,
+          "nAmp": 0.14
+        },
+        {
+          "x": 3.6,
+          "y": 1,
+          "z": -1.8,
+          "rx": 2,
+          "ry": 1.4,
+          "rz": 1.7,
+          "sq": 2.35,
+          "uc": false,
+          "flatTop": 0.25,
+          "nAmp": 0.13
+        }
+      ],
+      "carves": [
+        {
+          "x": 3,
+          "y": 4,
+          "z": 0.2,
+          "rx": 1.8,
+          "ry": 1.3,
+          "rz": 2.4,
+          "sq": 2.1
+        }
+      ],
+      "pools": [],
+      "pockets": [
+        {
+          "x": -2.4,
+          "y": 3,
+          "z": -1,
+          "rx": 1.2,
+          "rz": 1.1
+        }
+      ]
+    },
+    "SPLIT_CLEFT_TOR": {
+      "tier": "mid_tor",
+      "height_blocks": 7,
+      "footprint": [
+        16,
+        14
+      ],
+      "lumps": [
+        {
+          "x": -3.2,
+          "y": 3,
+          "z": -0.3,
+          "rx": 2.8,
+          "ry": 4.2,
+          "rz": 3.3,
+          "sq": 2.5,
+          "uc": true,
+          "tx": 0.12,
+          "flatTop": 0.3,
+          "nAmp": 0.13
+        },
+        {
+          "x": 3.3,
+          "y": 2.5,
+          "z": 0.3,
+          "rx": 2.7,
+          "ry": 3.6,
+          "rz": 3.1,
+          "sq": 2.45,
+          "uc": true,
+          "tx": -0.1,
+          "flatTop": 0.34,
+          "nAmp": 0.13
+        },
+        {
+          "x": 0.1,
+          "y": 5.8,
+          "z": -0.4,
+          "rx": 2.3,
+          "ry": 1.35,
+          "rz": 1.8,
+          "sq": 2.3,
+          "uc": true,
+          "nAmp": 0.1
+        },
+        {
+          "x": 0.4,
+          "y": 0.8,
+          "z": 3.4,
+          "rx": 4,
+          "ry": 1.2,
+          "rz": 2,
+          "sq": 2.5,
+          "uc": false,
+          "flatTop": 0.42,
+          "nAmp": 0.11
+        }
+      ],
+      "carves": [
+        {
+          "x": 0.05,
+          "y": 2,
+          "z": 0.1,
+          "rx": 1.35,
+          "ry": 3,
+          "rz": 5.5,
+          "sq": 3
+        }
+      ],
+      "pools": [],
+      "pockets": [
+        {
+          "x": -3.2,
+          "y": 6,
+          "z": -0.3,
+          "rx": 1.1,
+          "rz": 1.1
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "z": 0.2,
+          "rx": 1.1,
+          "rz": 2.6
+        }
+      ]
+    },
+    "TERRACE_OVERHANG": {
+      "tier": "mid_tor",
+      "height_blocks": 8,
+      "footprint": [
+        16,
+        14
+      ],
+      "lumps": [
+        {
+          "x": -3.4,
+          "y": 1.2,
+          "z": 0.4,
+          "rx": 3.5,
+          "ry": 1.8,
+          "rz": 3.5,
+          "sq": 2.55,
+          "uc": false,
+          "flatTop": 0.48,
+          "nAmp": 0.12
+        },
+        {
+          "x": -0.5,
+          "y": 2.8,
+          "z": 0.1,
+          "rx": 3.7,
+          "ry": 2.5,
+          "rz": 3.4,
+          "sq": 2.55,
+          "uc": false,
+          "flatTop": 0.48,
+          "nAmp": 0.11
+        },
+        {
+          "x": 2.3,
+          "y": 6,
+          "z": -0.2,
+          "rx": 3.6,
+          "ry": 2.4,
+          "rz": 3.1,
+          "sq": 2.5,
+          "uc": true,
+          "tx": 0.24,
+          "flatTop": 0.38,
+          "nAmp": 0.13
+        },
+        {
+          "x": 0.9,
+          "y": 3,
+          "z": -1.7,
+          "rx": 2.5,
+          "ry": 3.2,
+          "rz": 2.1,
+          "sq": 2.4,
+          "uc": false,
+          "nAmp": 0.13
+        }
+      ],
+      "carves": [
+        {
+          "x": 3.8,
+          "y": 1.8,
+          "z": 1,
+          "rx": 2.5,
+          "ry": 2.5,
+          "rz": 2.7,
+          "sq": 2.4
+        }
+      ],
+      "pools": [
+        {
+          "x": -0.6,
+          "y": 4.5,
+          "z": 0.2,
+          "rx": 2.1,
+          "rz": 1.8
+        }
+      ],
+      "pockets": [
+        {
+          "x": -3.8,
+          "y": 2.5,
+          "z": -1,
+          "rx": 1.2,
+          "rz": 1.1
+        }
+      ]
+    },
+    "CASTLE_KOPJE": {
+      "tier": "hero_kopje",
+      "height_blocks": 15,
+      "footprint": [
+        24,
+        22
+      ],
+      "lumps": [
+        {
+          "x": 0,
+          "y": 1.6,
+          "z": 0.5,
+          "rx": 9.6,
+          "ry": 2.8,
+          "rz": 8.2,
+          "sq": 2.45,
+          "uc": false,
+          "flatTop": 0.38,
+          "nAmp": 0.14
+        },
+        {
+          "x": -4.8,
+          "y": 3.8,
+          "z": 3,
+          "rx": 4.4,
+          "ry": 2.7,
+          "rz": 3.9,
+          "sq": 2.55,
+          "uc": false,
+          "flatTop": 0.48,
+          "nAmp": 0.12
+        },
+        {
+          "x": -2.2,
+          "y": 7,
+          "z": -0.9,
+          "rx": 4.4,
+          "ry": 5.4,
+          "rz": 4.2,
+          "sq": 2.45,
+          "uc": true,
+          "tx": 0.08,
+          "flatTop": 0.34,
+          "nAmp": 0.14
+        },
+        {
+          "x": 3.8,
+          "y": 5.6,
+          "z": -0.5,
+          "rx": 3.9,
+          "ry": 4.7,
+          "rz": 3.9,
+          "sq": 2.45,
+          "uc": true,
+          "tx": -0.06,
+          "flatTop": 0.32,
+          "nAmp": 0.14
+        },
+        {
+          "x": -1,
+          "y": 12.6,
+          "z": -1,
+          "rx": 3.9,
+          "ry": 2.5,
+          "rz": 3.1,
+          "sq": 2.55,
+          "uc": true,
+          "tx": 0.16,
+          "flatTop": 0.4,
+          "nAmp": 0.12
+        },
+        {
+          "x": 4.2,
+          "y": 10.2,
+          "z": -1.2,
+          "rx": 2.6,
+          "ry": 2,
+          "rz": 2.3,
+          "sq": 2.35,
+          "uc": true,
+          "tx": -0.1,
+          "nAmp": 0.13
+        },
+        {
+          "x": 3.5,
+          "y": 5.2,
+          "z": 3.8,
+          "rx": 4,
+          "ry": 1.9,
+          "rz": 3.1,
+          "sq": 2.6,
+          "uc": true,
+          "tx": 0.12,
+          "flatTop": 0.44,
+          "nAmp": 0.12
+        },
+        {
+          "x": -6.6,
+          "y": 2.5,
+          "z": -3.8,
+          "rx": 3.2,
+          "ry": 2.7,
+          "rz": 2.8,
+          "sq": 2.35,
+          "uc": true,
+          "nAmp": 0.14
+        }
+      ],
+      "carves": [
+        {
+          "x": 3.8,
+          "y": 1.9,
+          "z": 4.6,
+          "rx": 3,
+          "ry": 2.5,
+          "rz": 3.2,
+          "sq": 2.5
+        },
+        {
+          "x": 1.1,
+          "y": 6.4,
+          "z": -0.7,
+          "rx": 1.15,
+          "ry": 3.8,
+          "rz": 4.2,
+          "sq": 2.8
+        }
+      ],
+      "pools": [
+        {
+          "x": -4.8,
+          "y": 5.5,
+          "z": 2.9,
+          "rx": 2,
+          "rz": 1.6
+        }
+      ],
+      "pockets": [
+        {
+          "x": 3.6,
+          "y": 6.5,
+          "z": 3.5,
+          "rx": 1.5,
+          "rz": 1.2
+        },
+        {
+          "x": -6.2,
+          "y": 4.5,
+          "z": -3.2,
+          "rx": 1.4,
+          "rz": 1.3
+        }
+      ]
+    },
+    "SENTINEL_PROMONTORY": {
+      "tier": "hero_kopje",
+      "height_blocks": 14,
+      "footprint": [
+        24,
+        18
+      ],
+      "lumps": [
+        {
+          "x": -6.6,
+          "y": 1.8,
+          "z": 0.2,
+          "rx": 4.2,
+          "ry": 2.5,
+          "rz": 3.7,
+          "sq": 2.5,
+          "uc": false,
+          "flatTop": 0.44,
+          "nAmp": 0.13
+        },
+        {
+          "x": -2.5,
+          "y": 4.9,
+          "z": 0,
+          "rx": 4.8,
+          "ry": 4,
+          "rz": 4.1,
+          "sq": 2.55,
+          "uc": false,
+          "tx": 0.22,
+          "flatTop": 0.38,
+          "nAmp": 0.13
+        },
+        {
+          "x": 2.8,
+          "y": 9.6,
+          "z": -0.1,
+          "rx": 6.2,
+          "ry": 3.7,
+          "rz": 4,
+          "sq": 2.65,
+          "uc": true,
+          "tx": 0.44,
+          "flatTop": 0.5,
+          "nAmp": 0.12
+        },
+        {
+          "x": -0.2,
+          "y": 3.8,
+          "z": -2.5,
+          "rx": 4.2,
+          "ry": 4.5,
+          "rz": 2.8,
+          "sq": 2.45,
+          "uc": false,
+          "nAmp": 0.14
+        },
+        {
+          "x": -3,
+          "y": 2.7,
+          "z": -4.4,
+          "rx": 3.1,
+          "ry": 3.1,
+          "rz": 2.4,
+          "sq": 2.35,
+          "uc": true,
+          "nAmp": 0.14
+        },
+        {
+          "x": -1.6,
+          "y": 2.1,
+          "z": 4.3,
+          "rx": 3,
+          "ry": 2.5,
+          "rz": 2.3,
+          "sq": 2.4,
+          "uc": true,
+          "flatTop": 0.36,
+          "nAmp": 0.14
+        },
+        {
+          "x": -1.4,
+          "y": 11,
+          "z": -1.6,
+          "rx": 2.4,
+          "ry": 2.2,
+          "rz": 2.1,
+          "sq": 2.3,
+          "uc": true,
+          "nAmp": 0.13
+        }
+      ],
+      "carves": [
+        {
+          "x": 5,
+          "y": 2.8,
+          "z": 0.4,
+          "rx": 4.2,
+          "ry": 3.9,
+          "rz": 3.7,
+          "sq": 2.35
+        }
+      ],
+      "pools": [
+        {
+          "x": -2.7,
+          "y": 8,
+          "z": 0.6,
+          "rx": 1.7,
+          "rz": 1.4
+        }
+      ],
+      "pockets": [
+        {
+          "x": -6.2,
+          "y": 3.5,
+          "z": 0.9,
+          "rx": 1.4,
+          "rz": 1.2
+        },
+        {
+          "x": -2.8,
+          "y": 5,
+          "z": -3.9,
+          "rx": 1.3,
+          "rz": 1.1
+        }
+      ]
+    },
+    "WHALEBACK_CROWN": {
+      "tier": "hero_kopje",
+      "height_blocks": 12,
+      "footprint": [
+        26,
+        22
+      ],
+      "lumps": [
+        {
+          "x": 0,
+          "y": 2,
+          "z": 0,
+          "rx": 11.4,
+          "ry": 5.1,
+          "rz": 9.2,
+          "sq": 2.35,
+          "uc": false,
+          "flatTop": 0.4,
+          "nAmp": 0.11
+        },
+        {
+          "x": 5.4,
+          "y": 1.6,
+          "z": 2,
+          "rx": 5.8,
+          "ry": 3.3,
+          "rz": 4.9,
+          "sq": 2.4,
+          "uc": false,
+          "flatTop": 0.42,
+          "nAmp": 0.12
+        },
+        {
+          "x": -2.7,
+          "y": 8.2,
+          "z": -1.6,
+          "rx": 3.5,
+          "ry": 3.2,
+          "rz": 3,
+          "sq": 2.45,
+          "uc": true,
+          "tx": -0.1,
+          "flatTop": 0.28,
+          "nAmp": 0.13
+        },
+        {
+          "x": 1.8,
+          "y": 7.7,
+          "z": -2,
+          "rx": 2.7,
+          "ry": 2.5,
+          "rz": 2.4,
+          "sq": 2.35,
+          "uc": true,
+          "tx": 0.14,
+          "nAmp": 0.13
+        },
+        {
+          "x": -4.8,
+          "y": 6.3,
+          "z": 2.5,
+          "rx": 2.6,
+          "ry": 1.7,
+          "rz": 2.2,
+          "sq": 2.5,
+          "uc": true,
+          "flatTop": 0.44,
+          "nAmp": 0.12
+        }
+      ],
+      "carves": [
+        {
+          "x": -0.2,
+          "y": 7.4,
+          "z": -1.8,
+          "rx": 1,
+          "ry": 2.3,
+          "rz": 3,
+          "sq": 2.6
+        }
+      ],
+      "pools": [
+        {
+          "x": 1.8,
+          "y": 5.8,
+          "z": 2,
+          "rx": 2.3,
+          "rz": 1.8
+        },
+        {
+          "x": 5.8,
+          "y": 4,
+          "z": 2.4,
+          "rx": 1.6,
+          "rz": 1.3
+        }
+      ],
+      "pockets": [
+        {
+          "x": -1.4,
+          "y": 5.8,
+          "z": 3,
+          "rx": 1.5,
+          "rz": 1.2
+        }
+      ]
+    }
+  }
+}

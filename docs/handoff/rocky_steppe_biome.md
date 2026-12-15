@@ -1,60 +1,68 @@
-# Drylands Biome #3 — Rocky Boulder Steppe (`antcolonies:rocky_steppe`) + Drylands Impala Lily Remake
+# Drylands Biome #3 — Rocky Steppe Remake v2 (`antcolonies:rocky_steppe`) · Pure-Vanilla Kopjes, Seamless Corkwood v2 & Red-Leaved Rock Fig
 
-- **Author:** Neon (`neon/studio`) · **Date:** 2026-12-13
-- **Status:** **Approved by user** across all 3 live 3D studio passes (`rocky_steppe_studio.html`, `corkwood_tree_studio.html`, `rocky_steppe_plants_studio.html`).
-- **Exporters & Verifiers:**
-  - `node tools/rocky_steppe_export.js game` / `verify` → **`VERIFY PASS: 0 errors`** (`35` PNGs, `65` block models [`484` elements], `14` item models, `14` blockstates + `4` canonical specs)
-  - `python tools/savanna_lilies.py counts` & `game` → **`OVERALL LEGALITY + ZERO-CLIP CHECK: PASS`** (Drylands Option A Impala Lily updated; Scarlet River Lily untouched)
+- **Author:** Neon (`neon/studio`) · **Date:** 2026-12-15 *(supersedes 2026-12-13 v1 low-boulder & stubby-corkwood pass)*
+- **Status:** **Approved by user** across both remake 3D studio passes (`references/rocky_steppe/kopjes_v2_studio.html` & `references/rocky_steppe/trees_v2_studio.html`), plus existing approved ground/plant passes (`steppe_grit`, `bedrock_pavement`, `savanna_aloe`, `sansevieria`, `silver_bushman_grass`, and Drylands Impala Lily).
+- **Paused by user (2026-12-15):** Unique Rocky Steppe ambience and new rocky/kopje wildlife (hyrax, klipspringer, rock agama, etc.) are intentionally paused for later (unique ambience may end up coming primarily from those future animals).
+- **Exporter & Verifier:**
+  - `node tools/rocky_steppe_export.js game` / `verify` → **`VERIFY PASS: 0 errors`** (`52` PNGs, `94` block models [`501` legal MC 1.21.1 elements], `25` item models, `24` blockstates + `6` canonical specs, `CompositePartsTest` compliant: `ambientocclusion: false` on roots & `render_type: "minecraft:cutout"` on all composite parts).
 
 ---
 
-## 1. Biome Identity, Atmosphere & Tree Rules
+## 1. Biome Identity, Atmosphere & Updated Tree Rules
 
-Inspired by **Samburu, Tsavo, Ruaha & Matobo** granite boulder country (low-to-mid boulder fields — **giant Kopjes remain parked** for later with rock wildlife):
+Granite kopje & boulder country inspired by **Serengeti, Matobo, Samburu & Tsavo** — monumental climbable vanilla-block granite outcrops, shaded den overhangs, rainwater rock pools, perched cliff-hugging **Red-Leaved Rock Figs**, gnarled leaning **Corkwoods**, orange **Aloe** torches in sun, and striped **Sansevieria** in shade:
 
-- **Biome Key & Tags:** `antcolonies:rocky_steppe`, included in `#minecraft:is_savanna`.
+- **Biome Key & Tags:** `antcolonies:rocky_steppe`, included in `#minecraft:is_savanna` and `#antcolonies:drylands` (no termite mounds yet until Termites 2.0).
 - **Atmosphere (`effects`):** Bright crisp dry sky (`#64A8F2`), warm dusty-sandstone horizon haze (`#EAE0CE`), dusty olive foliage (`#9E9654`).
-- **Existing Giant Tree Rules (Approved 2026-12-13, full matrix in `docs/plans/drylands-four-biomes.md`):**
-  - **IN:** **Corkwood** (*Commiphora*, singles & pairs beside boulders) + **rare solitary Baobab** (shallow rock-gripping roots, wide negative space).
-  - **OUT:** **No Umbrella Thorns**, **No Camel Thorns** (preserves boulder/Corkwood scale and deep-sand vs. shallow-granite ecology).
-- **40-Block Gradual Intro Standard (`t = 0.0 → 1.0`, wobble `±4–6 b`):**
-  1. **0–12 blocks:** Golden Grass Plains turf thins; `pebble_grit` & `steppe_grit` fingers creep in via ragged fringes (`ground_fringe_steppe_*`); scattered `savanna_cobbles`.
-  2. **12–26 blocks:** Flush `bedrock_pavement` shelves peek cleanly through the grit; first small sunken B1 boulders & unflowered **Savanna Aloe** rosettes appear on sunny stone lips.
-  3. **26–40 blocks:** Full **Rocky Boulder Steppe** — clustered B1 boulders (`1.0–4.0 b`), leaning **Corkwood** trees, blooming **Savanna Aloe** torches in full sun, shaded **Sansevieria** fans, sparse **Silver Bushman Grass**, remade **Drylands Impala Lilies** on sunny grit aprons, and rare solitary **Baobabs**.
+- **Approved Tree Lineup (Updated 2026-12-15):**
+  - **IN:** **Remade Corkwood v2** (*Commiphora*, soil-only beside kopje aprons & boulders), **African Red-Leaved Rock Fig** (*Ficus ingens*, perched on kopje terraces & split clefts with draping cliff roots), and **rare solitary Baobab** on wide open rock.
+  - **OUT:** **No Umbrella Thorns**, **No Camel Thorns**, **No Candelabra Euphorbia** *(dropped 2026-12-15 — read too much like desert cacti in Minecraft)*.
 
 ---
 
-## 2. Exported Asset Pack (`savanna/src/main/resources/`)
+## 2. Pass 1 v2 — Player-First Pure-Vanilla Kopjes (`assets/antcolonies/worldgen/rocky_steppe_kopjes.json`)
 
-### A. Option A · Sun-Warmed Granite Ground & 4 New `BoulderShape.java` Formations
-- **Reuses from Biomes #1 & #2:** `savanna_stone`, `savanna_boulder`, `savanna_cobbles`, `pebble_grit`, `ochre_earth`, `straw_turf`.
-- **New Ground Blocks (`textures/block/` + `blockstates/` + `models/`):**
-  - `steppe_grit` (`#AE926B` sun-warmed sandstone/granite gravelly earth — keep in `#minecraft:dirt` / `colonyframework:diggable` for Termites 2.0; zero cold grey blotches!).
-  - `bedrock_pavement` (`lichen=false|true`, `#9E9384` flush weathered granite slab w/ hairline sand-filled seams + subtle orange/sage African rock lichen — solid non-diggable stone!).
-  - `ground_fringe_steppe_{0,1,2,c}.png` (4 RGBA edge-bled ragged overlays for `GroundEdgeModel`).
-- **4 New Drop-In `BoulderShape.java` Formations (`assets/antcolonies/worldgen/rocky_steppe_boulders.json`):**
-  Exact `Lump(x, y, z, rx, ry, rz, square, undercut)` + `sink` parameters matching Claude's `savanna_boulder` octant & solid-underground `savanna_stone` engine:
-  - `PAVEMENT_SHELF` (`sink: 0.54`, `~6×5×1.1 b` broad low basking granite apron)
-  - `SPLIT_CREVICE` (`sink: 0.44`, `~5×4×2.1 b` twin fractured slabs w/ `1–1.5 b` shaded cleft for Sansevieria)
-  - `SUN_LEDGE` (`sink: 0.40`, `~5×4×2.6 b` asymmetric sunny top slab w/ cool shaded undercut)
-  - `TOR_STACK` (`sink: 0.36`, `~5×4×3.8 b` compact 3-tier weathered granite mini-tor)
+**Owner Design Rule (2026-12-15):** *Zero half-block `savanna_boulder` micro-voxels on Kopjes.* Built **100% from standard Minecraft 1.21.1 blocks** (full blocks, slabs, normal & upside-down stairs, stone walls, and real water) so walking, sprinting up whalebacks, exploring overhangs, mining, and building feel genuinely native to Minecraft!
 
-### B. Option A · Copper & Olive Peel Corkwood (*Commiphora*) Tree Pack
-- **Canonical Spec:** `assets/antcolonies/trees/corkwood_specs.json` (6 stages: `sapling`, `young`, `mature_form_a` Twisted Swollen Fork `55%`, `mature_form_b` Leaning Rock-Clinger `45%`, `ancient`, `dead_snag` + `fallen_log`).
-- **Visual Craft:** Warm coppery-tan papery peeling bark (`#B87846`, `#E3C396` peel edges) revealing **photosynthetic sage-olive inner bark (`#7A844B`)**, continuous all-around bark (`corkwood_bark_top`, zero pith holes!), airy deciduous olive tip leaves (`normal`, `drying`, `shade`, `scorched` — drops bare in dry season while green inner bark stays alive!), and bleached bronze-silver **Dead Snag** + `corkwood_fallen_branch` termite debris.
-- **16 PNGs, 9 Blockstates, 28 Block Models, 9 Item Models:** `corkwood_{log,wood,dead_wood,limb,root,leaves,seedling,planks,fallen_branch}` — `corkwood_limb` pre-wired to `"loader": "antcolonies:acacia_limb"`.
+- **Canonical Studio Reference:** `references/rocky_steppe/kopjes_v2_studio.html` (`Palette A · Pure Vanilla 1.21.1`, approved!).
+- **Approved Palette A Block Mapping:**
+  - **Warm dusty base skirt:** `minecraft:packed_mud`
+  - **Main weathered granite body:** `minecraft:dripstone_block`
+  - **Sun-bleached crowns & shoulders:** `minecraft:andesite`
+  - **Cool shaded caves, overhangs & vertical rainwater streaks:** `minecraft:tuff`
+  - **Fractured crown accents:** `minecraft:cobblestone`
+  - **Sculpted slopes, walk ramps, overhang bellies & vertical ribs:** matching `andesite` / `tuff` / `cobblestone` slabs, stairs (normal & upside-down), and walls
+  - **Carved gnamma rainwater pools:** real `minecraft:water` strictly inside walled full-block stone basins
+  - **Perched crevice pockets:** `antcolonies:steppe_grit` (visual soil cue under perched Rock Figs & terrace aloes)
+  - **Ground apron:** `antcolonies:bedrock_pavement` (`lichen=false|true`), `antcolonies:steppe_grit`, `pebble_grit`, `ground_fringe_steppe_*`, vanilla full/slab rubble clusters & `savanna_cobbles`.
+- **6 Canonical Kopje Archetypes (deterministic math in `rocky_steppe_kopjes.json` & `kopjes_v2_studio.html`):**
+  - **Tier 1 · Mid-Size Tors (`7–8 b` tall):** `BALANCING_TOR` (eroded waist + cantilevered capstone), `SPLIT_CLEFT_TOR` (walkable 2.5b shaded canyon + wedged chockstone bridge), `TERRACE_OVERHANG` (walkable slab-stair ledges + real water pool + 3b overhang).
+  - **Tier 2 · Hero Kopjes (`12–15 b` tall):** `CASTLE_KOPJE` (~15b landmark w/ walk-in shaded den, split towers, balancing capstone, climbable terraces & water pool), `SENTINEL_PROMONTORY` (~14b Pride-Rock tilted prow over a deep shaded cavern), `WHALEBACK_CROWN` (~12b sweeping walkable Bornhardt dome w/ perched crown boulders & twin water pools).
 
-### C. Steppe Hero Plants (`PLANT-MAKER-ENGINE.md` Craft)
-1. **Savanna Aloe (`antcolonies:savanna_aloe`, Option A · Blue-Teal & Coral Torch):**
-   - `neoforge:composite` sculpted 3D thick toothed rosettes (`#4A7D6D` + `#D98936` amber spines) & `~1.8–1.9 b` blazing coral-orange-to-gold candelabra torches across all 6 stages (`sprout`, `young`, `rosette`, `buds`, `flowering`, `spent`) × `5` forms (`form=4` Flush Cardinal Wall-Hugger!).
-   - Metadata: `data/antcolonies/savanna_aloe/metadata.json` (`#antcolonies:nectar_flowers` for honeybees, clumps of `2–4` on sunny rock lips with `0–1` flowering per clump, `tall_stalk` sway physics).
-2. **Sansevieria (`antcolonies:sansevieria`):**
-   - `neoforge:composite` stiff upright dark emerald blades with pale silver-sage horizontal tiger bands across `sprout`, `young`, and `5` grown forms (`0` 1-fan, `1` 2-fan, `2` 3-fan, `3` leaning cluster, `4` Flush Cardinal Wall-Hugger).
-   - Metadata: `data/antcolonies/sansevieria/metadata.json` (place in `1–3` fans strictly on **shaded boulder sides** & inside `SPLIT_CREVICE` gaps).
-3. **Silver Bushman Grass (`antcolonies:silver_bushman_grass`):**
-   - Row-Free 4-Plane Star (`±45°`, `±22.5°`, `shade: false`, `cutout_mipped`) in `form=tall` (`0,1`) and `form=short` (`0,1`) feathery silvery-cream plumes tucked sparsely into gravelly grit pockets between boulders.
+---
 
-### D. Drylands Impala Lily Remake (Option A · Silver-Taupe Caudex & Arid Sage)
-- **Updated via `tools/savanna_lilies.py` (`OVERALL LEGALITY + ZERO-CLIP CHECK: PASS`):**
-  - Replaced woodland dark-walnut stems & wet forest-emerald leaves with a **sleek 2-tier swollen silver-taupe desert-rose bottle caudex** (`#B5ACA0` / `#CFC7BC` / `#877E73`) and **sun-baked arid sage-olive leaves** (`#3F532E` / `#5A7042` / `#7B935E`) so Impala Lilies fit seamlessly into Rocky Boulder Steppe, Red-Earth Thornveld, and Golden Grass Plains!
-  - Preserves exact drop-in compatibility with `ImpalaLilyBlock`, `LilyShape`, `LilyRoom`, `LilySway`, and `LilyModelsTest` (Scarlet River Lily untouched).
+## 3. Pass 2 v2 — Trees with Seamless `16 px → 12 px → 8 px` Architecture
+
+**Owner Tree Philosophy (2026-12-15):** Solid vanilla `1×1×1` full wood blocks (`16 px`) for the stump & main trunk, transitioning smoothly through `12 px` (`3×3` quarter-cube) fork/root collars into `8 px` (`2×2` quarter-cube) sweeping voxel branches & cliff-draping roots (`antcolonies:acacia_limb`, 6-connected, zero abrupt `16 → 8` jump and zero noisy `4 px` stairs!).
+
+- **Canonical Studio Reference:** `references/rocky_steppe/trees_v2_studio.html` (`TreeVoxelGrid`, `addCorkwood`, `addRockFig`).
+
+### A. Remade Corkwood v2 (*Commiphora*, `assets/antcolonies/trees/corkwood_specs.json`)
+- **Scale & Shape:** Upgraded from stubby 4b mini-umbrellas to **`6.5–9.5 b` tall** sculptural rock-clinging trees with billowing, staggered airy olive leaf domes (NOT flat pancakes!) showing off the papery copper-peel & photosynthetic sage-olive inner bark.
+- **Placement:** Soil-only (`steppe_grit` / `pebble_grit` around kopje aprons & boulders — never perched on bare stone).
+- **6 Stages:** `sapling`, `young` (`2` full-block trunk), `mature_form_a` Gnarled Bottle-Fork (`7.2–8.0 b`, `3` full-block trunk), `mature_form_b` Leaning Rock-Clinger (`6.5–7.2 b`, leans out off nearby rocks), `ancient` (`8.8–9.5 b`, clustered full-block stump), `dead_snag` + `corkwood_fallen_branch`.
+- **Blocks & Items:** `corkwood_{log,wood,dead_wood,limb,root,leaves,seedling,planks,fallen_branch}` (`16` PNGs).
+
+### B. African Red-Leaved Rock Fig (*Ficus ingens*, Option A Approved, `assets/antcolonies/trees/rock_fig_specs.json`)
+- **Visual Craft:** Smooth pale silver-buff fig bark (`rock_fig_bark`, continuous all-around top), fluted pale cream-tan **cliff-draping roots** (`rock_fig_root`, `12 px` ledge-gripping shoulders tapering smoothly into `8 px` vertical root cables hugging the Dripstone/Tuff cliff down to the ground!), lush deep-emerald shade canopy (`rock_fig_leaves` + `rock_fig_leaves_shade` w/ tiny tucked wild figs), **warm copper-apricot sunlit flush tips** (`rock_fig_leaves_flush`), and hanging cutout leafy corner drapes (`rock_fig_drape`).
+- **Player-Clarity Placement Rule (2026-12-15):**
+  - Worldgen perches Rock Figs on kopje terraces/clefts over a **`1–2` block `steppe_grit` crevice soil pocket** with pale roots visually cascading down the rock face so it reads as intentional real-world granite ecology, never a worldgen glitch.
+  - Let player-planted `rock_fig_seedling` grow on **BOTH `#minecraft:dirt` AND kopje stone blocks** (`dripstone_block`, `tuff`, `andesite`, `cobblestone`, `savanna_stone`, `bedrock_pavement`) so players can grow Rock Figs on cliffs & builds too!
+- **Blocks & Items:** `rock_fig_{log,wood,dead_wood,limb,root,leaves,drape,seedling,planks,fallen_branch}` + edible item `rock_fig_fruit` (`17` PNGs).
+
+---
+
+## 4. Steppe Ground & Hero Plants (Unchanged Approved Assets, `CompositePartsTest` Fixed)
+- **Ground:** `steppe_grit`, `bedrock_pavement` (`lichen=false|true`), `ground_fringe_steppe_{0,1,2,c}.png`.
+- **Plants:** `savanna_aloe` (Option A Blue-Teal & Coral Torch, 6 stages × 5 forms incl. Wall-Hugger), `sansevieria` (stiff tiger-banded fans in shaded overhangs & split clefts, 5 grown forms incl. Wall-Hugger), `silver_bushman_grass` (Row-Free 4-Plane Star), plus existing remade Drylands `impala_lily`.
+- **Export Fix Included:** Every `neoforge:composite` model (`savanna_aloe_*`, `sansevieria_*`) now carries `"ambientocclusion": false` at root and `"render_type": "minecraft:cutout"` on all children to pass `CompositePartsTest` cleanly.

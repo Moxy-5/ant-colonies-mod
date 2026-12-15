@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "root=false": {
+      "model": "antcolonies:block/rock_fig_wood"
+    },
+    "root=true": {
+      "model": "antcolonies:block/rock_fig_wood_root"
+    }
+  }
+}

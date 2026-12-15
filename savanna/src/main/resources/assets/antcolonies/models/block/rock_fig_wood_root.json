@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "antcolonies:block/rock_fig_root",
+    "side": "antcolonies:block/rock_fig_root"
+  }
+}

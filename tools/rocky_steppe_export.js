@@ -55,7 +55,16 @@ const PAL = {
   // Pass 3 · Sansevieria
   sansDark: '#26543E', sansMid: '#396F54', sansBand: '#9BB8A0', sansEdge: '#CED188',
   // Pass 3 · Silver Bushman Grass
-  silverRamp: ['#8D7E5D', '#A79979', '#C0B396', '#D7CCB4', '#EAE2D0', '#F7F2E6']
+  silverRamp: ['#8D7E5D', '#A79979', '#C0B396', '#D7CCB4', '#EAE2D0', '#F7F2E6'],
+  // Pass 2 v2 · Red-Leaved Rock Fig (Ficus ingens — Approved Option A)
+  figBark: '#BDB4A4', figBarkHi: '#D4CCC0', figBarkDark: '#8E8577',
+  figRoot: '#CEC5B4', figRootHi: '#E2DACB', figRootDark: '#9A9080',
+  figDead: '#D4CEC2', figDeadHi: '#E8E3DA', figDeadDark: '#8F897F',
+  figLeafDeep: '#2A4D1E', figLeafMid: '#3F6D2E', figLeafLit: '#5C8D40',
+  figShadeDeep: '#1E3A15', figShadeMid: '#2E5421', figShadeLit: '#426D2E',
+  figFlushDeep: '#526A2B', figFlushMid: '#9F5C35', figFlushLit: '#D47F47',
+  figFruitMid: '#C46838', figFruitHi: '#E09250', figFruitDark: '#8E3E22',
+  figPlank: '#D4C4A8', figPlankHi: '#E4D7BE', figPlankShadow: '#B3A286'
 };
 
 const LUM_SOIL = [
@@ -346,6 +355,120 @@ function buildAllTextures() {
     corkwood_seedling: cSeed, corkwood_planks: cPlanks
   });
 
+  // --- PASS 2 v2: Red-Leaved Rock Fig (Ficus ingens — 16 Block Textures + 1 Item Icon) ---
+  const fBark = newTex(), fBarkTop = newTex(), fLogTop = newTex(), fRoot = newTex(), fChar = newTex();
+  const fDead = newTex(), fDeadTop = newTex(), fSilver = newTex(), fDeadChar = newTex(), fPlanks = newTex();
+  const fLeaf = newTex(), fLeafFlush = newTex(), fLeafShade = newTex(), fLeafDrape = newTex(), fLeafScorch = newTex(), fSeed = newTex();
+  const fFruitIcon = newTex();
+
+  const fb = hexRgb(PAL.figBark), fbH = hexRgb(PAL.figBarkHi), fbD = hexRgb(PAL.figBarkDark);
+  const fr = hexRgb(PAL.figRoot), frH = hexRgb(PAL.figRootHi), frD = hexRgb(PAL.figRootDark);
+  const fd = hexRgb(PAL.figDead), fdH = hexRgb(PAL.figDeadHi), fdD = hexRgb(PAL.figDeadDark);
+  const fp = hexRgb(PAL.figPlank), fpH = hexRgb(PAL.figPlankHi), fpS = hexRgb(PAL.figPlankShadow);
+  const flD = hexRgb(PAL.figLeafDeep), flM = hexRgb(PAL.figLeafMid), flL = hexRgb(PAL.figLeafLit);
+  const fsD = hexRgb(PAL.figShadeDeep), fsM = hexRgb(PAL.figShadeMid), fsL = hexRgb(PAL.figShadeLit);
+  const ffD = hexRgb(PAL.figFlushDeep), ffM = hexRgb(PAL.figFlushMid), ffL = hexRgb(PAL.figFlushLit);
+  const frtM = hexRgb(PAL.figFruitMid), frtH = hexRgb(PAL.figFruitHi), frtD = hexRgb(PAL.figFruitDark);
+
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    // Smooth pale elephant-skin fig bark with horizontal lenticels
+    let c = mulRgb(fb, 0.94 + (hash2(x, y, 931) - 0.5) * 0.10);
+    if (y % 4 === 1 && hash2(x, y, 937) > 0.48) c = mixRgb(c, fbD, 0.42);
+    else if (x % 6 === 2 && hash2(x, y, 941) > 0.40) c = mixRgb(c, fbH, 0.42);
+    setPx(fBark, x, y, c[0], c[1], c[2], 255);
+
+    // Continuous all-around fig bark top (zero pith holes)
+    let ft = mulRgb(fb, 0.93 + (hash2(x, y, 943) - 0.5) * 0.12);
+    if (Math.hypot(x - 7.5, y - 7.5) < 4.5 && hash2(x, y, 945) > 0.50) ft = mixRgb(ft, fbH, 0.35);
+    setPx(fBarkTop, x, y, ft[0], ft[1], ft[2], 255);
+
+    // Cut log top
+    const dLog = Math.hypot(x - 7.5, y - 7.5);
+    const flt = dLog > 6.6 ? fb : (Math.floor(dLog) % 2 === 0 ? fpH : (dLog < 2.2 ? fpS : fp));
+    setPx(fLogTop, x, y, flt[0], flt[1], flt[2], 255);
+
+    // Pale sinuous rock-hugging roots (fluted vertical cable sheen)
+    const flute = Math.sin(x * 1.15 + y * 0.25) * 0.5 + 0.5;
+    let r = mulRgb(mixRgb(frD, frH, 0.28 + flute * 0.55), 0.94 + hash2(x, y, 947) * 0.12);
+    setPx(fRoot, x, y, r[0], r[1], r[2], 255);
+
+    // Dead & charred fig bark
+    let fdb = mulRgb(fd, 0.92 + (hash2(x, y, 949) - 0.5) * 0.14);
+    if ((x === 5 || x === 12) && hash2(x, y, 951) > 0.30) fdb = fdD;
+    else if (hash2(x, y, 953) > 0.72) fdb = fdH;
+    setPx(fDead, x, y, fdb[0], fdb[1], fdb[2], 255);
+    setPx(fDeadTop, x, y, fdb[0], fdb[1], fdb[2], 255);
+    const fsil = mixRgb(fdb, fdH, 0.40);
+    setPx(fSilver, x, y, fsil[0], fsil[1], fsil[2], 255);
+    let fch = mulRgb(chBase, 0.90 + (hash2(x, y, 955) - 0.5) * 0.18);
+    if (hash2(x, y, 957) < 0.20) fch = chDark;
+    setPx(fChar, x, y, fch[0], fch[1], fch[2], 255);
+    setPx(fDeadChar, x, y, clamp255(fch[0] + 10), clamp255(fch[1] + 9), clamp255(fch[2] + 8), 255);
+
+    // Pale honey-cream fig wood planks
+    let fpl = mulRgb(fp, 0.95 + (hash2(x, y, 959) - 0.5) * 0.10);
+    if (y % 4 === 0) fpl = fpS; else if (y % 4 === 1) fpl = mixRgb(fpl, fpH, 0.45);
+    if ((y < 4 && x === 7) || (y >= 4 && y < 8 && x === 14) || (y >= 8 && y < 12 && x === 4) || (y >= 12 && x === 11)) fpl = fpS;
+    setPx(fPlanks, x, y, fpl[0], fpl[1], fpl[2], 255);
+
+    // Lush deep emerald leaves (main, shade w/ tucked wild figs, copper-apricot flush tips, scorched)
+    const lh = hash2(x, y, 961), lcl = Math.sin(x * 0.72) * Math.cos(y * 0.72);
+    if ((lcl > -0.45 && lh > 0.14) || lh > 0.52) {
+      const lc = lh > 0.72 ? flL : (lh < 0.34 ? flD : flM);
+      setPx(fLeaf, x, y, lc[0], lc[1], lc[2], 255);
+      let lsh = lh > 0.72 ? fsL : (lh < 0.34 ? fsD : fsM);
+      if (hash2(x, y, 963) < 0.045) lsh = frtM; // tiny tucked wild figs on underside!
+      setPx(fLeafShade, x, y, lsh[0], lsh[1], lsh[2], 255);
+      let lfl = lh > 0.62 ? ffL : (lh < 0.32 ? ffD : ffM);
+      if (hash2(x, y, 965) < 0.28) lfl = flL;
+      setPx(fLeafFlush, x, y, lfl[0], lfl[1], lfl[2], 255);
+      const lsc = lh > 0.70 ? scL : (lh < 0.36 ? scD : scM);
+      setPx(fLeafScorch, x, y, lsc[0], lsc[1], lsc[2], 255);
+    }
+
+    // Hanging leafy corner drape (tapers gracefully down)
+    const drThresh = 0.20 + (y / 15) * 0.62;
+    const drN = hash2(x, y, 967) * 0.55 + (Math.sin(x * 0.65 + y * 0.45) * 0.5 + 0.5) * 0.45;
+    if (drN > drThresh && Math.abs(x - 7.5) < (8.2 - y * 0.32)) {
+      const dc = drN > drThresh + 0.26 ? flL : (drN < drThresh + 0.12 ? flD : flM);
+      setPx(fLeafDrape, x, y, dc[0], dc[1], dc[2], 255);
+    }
+
+    // Rock Fig Seedling (pale gripping roots + emerald & copper-tipped shoot!)
+    if (y >= 11 && (Math.abs(x - 6.5 - (y - 11) * 0.55) < 1.1 || Math.abs(x - 9.5 + (y - 11) * 0.55) < 1.1)) {
+      setPx(fSeed, x, y, fr[0], fr[1], fr[2], 255);
+    } else if (y >= 7 && y <= 12 && Math.abs(x - 8.0) <= 1.2) {
+      setPx(fSeed, x, y, fb[0], fb[1], fb[2], 255);
+    } else if (y >= 2 && y <= 8 && Math.hypot(x - 8.0, y - 5.2) < 4.4 && hash2(x, y, 971) > 0.24) {
+      const lc = y <= 4 ? ffL : (y <= 6 ? flL : flM);
+      setPx(fSeed, x, y, lc[0], lc[1], lc[2], 255);
+    }
+
+    // Edible Wild Rock Fig Cluster item icon (paired copper-rose tear figs + emerald leaf)
+    const dF1 = Math.hypot((x - 6.2) / 3.1, (y - 10.2) / 3.6);
+    const dF2 = Math.hypot((x - 10.6) / 2.8, (y - 9.2) / 3.3);
+    if (dF1 < 1.0 || dF2 < 1.0) {
+      const hi = (x < 6.5 && y < 10.0) || (x > 9.5 && x < 11.0 && y < 9.0);
+      const fc = hi ? frtH : ((dF1 > 0.78 && dF2 > 0.78) ? frtD : frtM);
+      setPx(fFruitIcon, x, y, fc[0], fc[1], fc[2], 255);
+    } else if (y >= 3 && y <= 7 && Math.hypot(x - 8.5, y - 5.0) < 2.8 && x >= 6) {
+      const lc = y < 5 ? flL : flM;
+      setPx(fFruitIcon, x, y, lc[0], lc[1], lc[2], 255);
+    }
+  }
+  [fLeaf, fLeafFlush, fLeafShade, fLeafDrape, fLeafScorch, fSeed].forEach(t => edgeBleed(t));
+  edgeBleed(fFruitIcon);
+
+  Object.assign(blockTex, {
+    rock_fig_bark: fBark, rock_fig_bark_top: fBarkTop, rock_fig_log_top: fLogTop,
+    rock_fig_root: fRoot, rock_fig_bark_charred: fChar,
+    rock_fig_dead_bark: fDead, rock_fig_dead_bark_top: fDeadTop, rock_fig_dead_silver: fSilver,
+    rock_fig_dead_charred: fDeadChar, rock_fig_leaves: fLeaf, rock_fig_leaves_flush: fLeafFlush,
+    rock_fig_leaves_shade: fLeafShade, rock_fig_leaves_drape: fLeafDrape,
+    rock_fig_leaves_scorched: fLeafScorch, rock_fig_seedling: fSeed, rock_fig_planks: fPlanks
+  });
+  itemTex['rock_fig_fruit'] = fFruitIcon;
+
   // --- PASS 3: Savanna Aloe (Option A), Sansevieria & Silver Bushman Grass ---
   const alLeaf = newTex(), alStalk = newTex(), alTorch = newTex(), alBud = newTex(), alSpent = newTex();
   const alM = hexRgb(PAL.aloeMid), alD = hexRgb(PAL.aloeDark), alH = hexRgb(PAL.aloeHi), alT = hexRgb(PAL.aloeTooth), alTip = hexRgb(PAL.aloeTip);
@@ -480,8 +603,8 @@ function makeRootStepModel(step, barkTex, topTex) {
   };
 }
 
-function makeFallenBranchModel(variant) {
-  const tex = `${NS}:block/corkwood_dead_bark`, top = `${NS}:block/corkwood_dead_bark_top`;
+function makeFallenBranchModel(variant, texBase = 'corkwood_dead_bark', topBase = 'corkwood_dead_bark_top') {
+  const tex = `${NS}:block/${texBase}`, top = `${NS}:block/${topBase}`;
   const elems = variant === 0 ? [
     { from: [2, 0, 6], to: [14, 3, 10], rotation: { origin: [8, 1.5, 8], axis: 'y', angle: 22.5 }, faces: allFaces('#side', '#top') },
     { from: [8, 1, 8], to: [13, 3.5, 13], rotation: { origin: [10, 2, 10], axis: 'y', angle: -22.5 }, faces: allFaces('#side', '#top') }
@@ -541,7 +664,7 @@ function makeAloeComposite(stage, formIdx) {
       }
     ];
     parts[`leaf_${i}`] = {
-      render_type: 'minecraft:cutout_mipped',
+      render_type: 'minecraft:cutout',
       textures: { leaf: `${NS}:block/savanna_aloe_leaf`, particle: `${NS}:block/savanna_aloe_leaf` },
       elements: elems
     };
@@ -579,7 +702,7 @@ function makeAloeComposite(stage, formIdx) {
       );
     }
     parts['torch'] = {
-      render_type: 'minecraft:cutout_mipped',
+      render_type: 'minecraft:cutout',
       textures: { stalk: stalkTex, head: headTex, particle: `${NS}:block/savanna_aloe_leaf` },
       elements: stalkElems
     };
@@ -587,7 +710,8 @@ function makeAloeComposite(stage, formIdx) {
 
   return {
     loader: 'neoforge:composite',
-    render_type: 'minecraft:cutout_mipped',
+    ambientocclusion: false,
+    render_type: 'minecraft:cutout',
     textures: { particle: `${NS}:block/savanna_aloe_leaf` },
     children: parts
   };
@@ -622,7 +746,7 @@ function makeSansevieriaComposite(size, formIdx) {
       });
     }
     children[`fan_${fi}`] = {
-      render_type: 'minecraft:cutout_mipped',
+      render_type: 'minecraft:cutout',
       textures: { blade: `${NS}:block/sansevieria_blade`, particle: `${NS}:block/sansevieria_blade` },
       elements: elems
     };
@@ -630,7 +754,8 @@ function makeSansevieriaComposite(size, formIdx) {
 
   return {
     loader: 'neoforge:composite',
-    render_type: 'minecraft:cutout_mipped',
+    ambientocclusion: false,
+    render_type: 'minecraft:cutout',
     textures: { particle: `${NS}:block/sansevieria_blade` },
     children
   };
@@ -801,6 +926,134 @@ function buildAllModelsAndStates() {
   };
   itemModels['corkwood_fallen_branch'] = { parent: `${NS}:block/corkwood_fallen_branch_0` };
 
+  // --- PASS 2 v2: Red-Leaved Rock Fig Tree Blocks (16px Full Trunk -> 12px Collar -> 8px Limbs & Cliff Roots!) ---
+  blockModels['rock_fig_log'] = { parent: 'minecraft:block/cube_column', textures: { end: `${NS}:block/rock_fig_log_top`, side: `${NS}:block/rock_fig_bark` } };
+  blockModels['rock_fig_log_horizontal'] = { parent: 'minecraft:block/cube_column_horizontal', textures: { end: `${NS}:block/rock_fig_log_top`, side: `${NS}:block/rock_fig_bark` } };
+  blockstates['rock_fig_log'] = {
+    variants: {
+      'axis=y': { model: `${NS}:block/rock_fig_log` },
+      'axis=z': { model: `${NS}:block/rock_fig_log_horizontal`, x: 90 },
+      'axis=x': { model: `${NS}:block/rock_fig_log_horizontal`, x: 90, y: 90 }
+    }
+  };
+  itemModels['rock_fig_log'] = { parent: `${NS}:block/rock_fig_log` };
+
+  blockModels['rock_fig_wood'] = { parent: 'minecraft:block/cube_column', textures: { end: `${NS}:block/rock_fig_bark_top`, side: `${NS}:block/rock_fig_bark` } };
+  blockModels['rock_fig_wood_root'] = { parent: 'minecraft:block/cube_column', textures: { end: `${NS}:block/rock_fig_root`, side: `${NS}:block/rock_fig_root` } };
+  blockstates['rock_fig_wood'] = {
+    variants: { 'root=false': { model: `${NS}:block/rock_fig_wood` }, 'root=true': { model: `${NS}:block/rock_fig_wood_root` } }
+  };
+  itemModels['rock_fig_wood'] = { parent: `${NS}:block/rock_fig_wood` };
+
+  blockModels['rock_fig_dead_wood'] = { parent: 'minecraft:block/cube_column', textures: { end: `${NS}:block/rock_fig_dead_bark_top`, side: `${NS}:block/rock_fig_dead_bark` } };
+  blockModels['rock_fig_dead_wood_silver'] = { parent: 'minecraft:block/cube_column', textures: { end: `${NS}:block/rock_fig_dead_bark_top`, side: `${NS}:block/rock_fig_dead_silver` } };
+  blockstates['rock_fig_dead_wood'] = {
+    variants: { '': [{ model: `${NS}:block/rock_fig_dead_wood`, weight: 4 }, { model: `${NS}:block/rock_fig_dead_wood_silver`, weight: 1 }] }
+  };
+  itemModels['rock_fig_dead_wood'] = { parent: `${NS}:block/rock_fig_dead_wood` };
+
+  blockModels['rock_fig_limb'] = {
+    loader: `${NS}:acacia_limb`,
+    textures: {
+      particle: `${NS}:block/rock_fig_bark`,
+      tile_0: `${NS}:block/rock_fig_bark`,
+      tile_1: `${NS}:block/rock_fig_bark_top`,
+      tile_2: `${NS}:block/rock_fig_root`,
+      tile_3: `${NS}:block/rock_fig_root`,
+      tile_4: `${NS}:block/rock_fig_bark`,
+      tile_10: `${NS}:block/rock_fig_dead_bark`,
+      tile_11: `${NS}:block/rock_fig_dead_silver`,
+      leaf_top: `${NS}:block/rock_fig_leaves_flush`,
+      leaf_mid: `${NS}:block/rock_fig_leaves`,
+      leaf_shade: `${NS}:block/rock_fig_leaves_shade`,
+      leaf_rim: `${NS}:block/rock_fig_leaves_flush`,
+      leaf_dry: `${NS}:block/rock_fig_leaves_scorched`,
+      leaf_dry_rim: `${NS}:block/rock_fig_leaves_scorched`,
+      charred: `${NS}:block/rock_fig_bark_charred`,
+      dead_charred: `${NS}:block/rock_fig_dead_charred`
+    }
+  };
+  blockModels['rock_fig_limb_item'] = {
+    parent: 'minecraft:block/block',
+    textures: { side: `${NS}:block/rock_fig_bark`, top: `${NS}:block/rock_fig_bark_top`, particle: `${NS}:block/rock_fig_bark` },
+    elements: [{
+      from: [4, 0, 4], to: [12, 16, 12],
+      faces: {
+        up: { texture: '#top', uv: [4, 4, 12, 12] }, down: { texture: '#top', uv: [4, 4, 12, 12] },
+        north: { texture: '#side', uv: [4, 0, 12, 16] }, south: { texture: '#side', uv: [4, 0, 12, 16] },
+        east: { texture: '#side', uv: [4, 0, 12, 16] }, west: { texture: '#side', uv: [4, 0, 12, 16] }
+      }
+    }]
+  };
+  const figLimbVars = {};
+  for (const leaf of ['none', 'top', 'mid', 'shade', 'rim']) {
+    for (const charred of ['false', 'true']) {
+      for (const scorched of ['false', 'true']) {
+        figLimbVars[`charred=${charred},leaf=${leaf},scorched=${scorched}`] = { model: `${NS}:block/rock_fig_limb` };
+      }
+    }
+  }
+  blockstates['rock_fig_limb'] = { variants: figLimbVars };
+  itemModels['rock_fig_limb'] = { parent: `${NS}:block/rock_fig_limb_item` };
+
+  const figRootVars = {};
+  for (const step of [1, 2, 3]) {
+    blockModels[`rock_fig_root_step_${step}`] = makeRootStepModel(step, `${NS}:block/rock_fig_root`, `${NS}:block/rock_fig_root`);
+    blockModels[`rock_fig_root_step_${step}_charred`] = makeRootStepModel(step, `${NS}:block/rock_fig_bark_charred`, `${NS}:block/rock_fig_bark_charred`);
+    blockModels[`rock_fig_root_step_${step}_dead`] = makeRootStepModel(step, `${NS}:block/rock_fig_dead_bark`, `${NS}:block/rock_fig_dead_bark_top`);
+    blockModels[`rock_fig_root_step_${step}_dead_charred`] = makeRootStepModel(step, `${NS}:block/rock_fig_dead_charred`, `${NS}:block/rock_fig_dead_charred`);
+    figRootVars[`charred=false,dead=false,step=${step}`] = { model: `${NS}:block/rock_fig_root_step_${step}` };
+    figRootVars[`charred=true,dead=false,step=${step}`]  = { model: `${NS}:block/rock_fig_root_step_${step}_charred` };
+    figRootVars[`charred=false,dead=true,step=${step}`]  = { model: `${NS}:block/rock_fig_root_step_${step}_dead` };
+    figRootVars[`charred=true,dead=true,step=${step}`]   = { model: `${NS}:block/rock_fig_root_step_${step}_dead_charred` };
+  }
+  blockstates['rock_fig_root'] = { variants: figRootVars };
+  itemModels['rock_fig_root'] = { parent: `${NS}:block/rock_fig_root_step_2` };
+
+  for (const [suf, tex] of [['', 'rock_fig_leaves'], ['_flush', 'rock_fig_leaves_flush'], ['_shade', 'rock_fig_leaves_shade'], ['_scorched', 'rock_fig_leaves_scorched']]) {
+    blockModels[`rock_fig_leaves${suf}`] = { parent: 'minecraft:block/leaves', render_type: 'minecraft:cutout_mipped', textures: { all: `${NS}:block/${tex}` } };
+  }
+  blockstates['rock_fig_leaves'] = {
+    variants: {
+      'variant=normal':   { model: `${NS}:block/rock_fig_leaves` },
+      'variant=flush':    { model: `${NS}:block/rock_fig_leaves_flush` },
+      'variant=shade':    { model: `${NS}:block/rock_fig_leaves_shade` },
+      'variant=scorched': { model: `${NS}:block/rock_fig_leaves_scorched` }
+    }
+  };
+  itemModels['rock_fig_leaves'] = { parent: `${NS}:block/rock_fig_leaves` };
+
+  blockModels['rock_fig_drape'] = { parent: 'minecraft:block/cross', render_type: 'minecraft:cutout_mipped', textures: { cross: `${NS}:block/rock_fig_leaves_drape` } };
+  blockstates['rock_fig_drape'] = { variants: { '': { model: `${NS}:block/rock_fig_drape` } } };
+  itemModels['rock_fig_drape'] = { parent: 'minecraft:item/generated', textures: { layer0: `${NS}:block/rock_fig_leaves_drape` } };
+
+  blockModels['rock_fig_seedling'] = { parent: 'minecraft:block/cross', render_type: 'minecraft:cutout_mipped', textures: { cross: `${NS}:block/rock_fig_seedling` } };
+  blockstates['rock_fig_seedling'] = { variants: { '': { model: `${NS}:block/rock_fig_seedling` } } };
+  itemModels['rock_fig_seedling'] = { parent: 'minecraft:item/generated', textures: { layer0: `${NS}:block/rock_fig_seedling` } };
+
+  blockModels['rock_fig_planks'] = { parent: 'minecraft:block/cube_all', textures: { all: `${NS}:block/rock_fig_planks` } };
+  blockstates['rock_fig_planks'] = { variants: { '': { model: `${NS}:block/rock_fig_planks` } } };
+  itemModels['rock_fig_planks'] = { parent: `${NS}:block/rock_fig_planks` };
+
+  blockModels['rock_fig_fallen_branch_0'] = makeFallenBranchModel(0, 'rock_fig_dead_bark', 'rock_fig_dead_bark_top');
+  blockModels['rock_fig_fallen_branch_1'] = makeFallenBranchModel(1, 'rock_fig_dead_bark', 'rock_fig_dead_bark_top');
+  blockstates['rock_fig_fallen_branch'] = {
+    variants: {
+      '': [
+        { model: `${NS}:block/rock_fig_fallen_branch_0` },
+        { model: `${NS}:block/rock_fig_fallen_branch_0`, y: 90 },
+        { model: `${NS}:block/rock_fig_fallen_branch_0`, y: 180 },
+        { model: `${NS}:block/rock_fig_fallen_branch_0`, y: 270 },
+        { model: `${NS}:block/rock_fig_fallen_branch_1` },
+        { model: `${NS}:block/rock_fig_fallen_branch_1`, y: 90 },
+        { model: `${NS}:block/rock_fig_fallen_branch_1`, y: 180 },
+        { model: `${NS}:block/rock_fig_fallen_branch_1`, y: 270 }
+      ]
+    }
+  };
+  itemModels['rock_fig_fallen_branch'] = { parent: `${NS}:block/rock_fig_fallen_branch_0` };
+  itemModels['rock_fig_fruit'] = { parent: 'minecraft:item/generated', textures: { layer0: `${NS}:item/rock_fig_fruit` } };
+
   // --- PASS 3: Savanna Aloe, Sansevieria & Silver Bushman Grass ---
   const aloeVars = {};
   for (const st of ['sprout', 'young', 'rosette', 'buds', 'flowering', 'spent']) {
@@ -924,28 +1177,159 @@ function buildCanonicalSpecs() {
         }
       }
     },
+    kopjes: {
+      biome: 'antcolonies:rocky_steppe',
+      approved_version: 'Kopjes v2 · Palette A Pure Vanilla 1.21.1 (2026-12-15, references/rocky_steppe/kopjes_v2_studio.html)',
+      player_first_rule: 'Zero half-block micro-voxels on Kopjes. Built 100% from standard Minecraft 1.21.1 full blocks, top/bottom slabs, normal & upside-down stairs, stone walls, real water pools, and perched steppe_grit crevice pockets.',
+      palette_a_blocks: {
+        base_skirt: 'minecraft:packed_mud',
+        main_body: 'minecraft:dripstone_block',
+        sunlit_crown: 'minecraft:andesite',
+        cool_caves_overhangs_streaks: 'minecraft:tuff',
+        fractured_accents: 'minecraft:cobblestone',
+        slabs: { warm: 'minecraft:andesite_slab', dark: 'minecraft:tuff_slab', accent: 'minecraft:cobblestone_slab' },
+        stairs: { warm: 'minecraft:andesite_stairs', dark: 'minecraft:tuff_stairs', accent: 'minecraft:cobblestone_stairs' },
+        walls: { warm: 'minecraft:andesite_wall', dark: 'minecraft:tuff_wall', accent: 'minecraft:cobblestone_wall' },
+        gnamma_water_pool: 'minecraft:water',
+        crevice_soil_pocket: 'antcolonies:steppe_grit'
+      },
+      builder_rules: {
+        vertical_subsampling: 'Sample y+0.25 (bot) and y+0.75 (top): bot&&top -> FULL, bot&&!top -> SLAB_BOT, !bot&&top -> SLAB_TOP.',
+        stair_upgrade: 'SLAB_BOT against 1-2 FULL cliffs -> normal STAIR facing cliff; SLAB_TOP overhang belly -> upside-down STAIR; exposed shoulder FULL corners -> ~50% STAIR_BOT / ~16% WALL.',
+        gnamma_pools: 'Carve flat terrace basins strictly surrounded by solid FULL blocks (zero leaky rims) filled with minecraft:water.',
+        underground_roots: 'Extend base footprint down 2-3 blocks in solid stone so kopjes never float on terrain slopes.'
+      },
+      archetypes: {
+        BALANCING_TOR: {
+          tier: 'mid_tor', height_blocks: 8, footprint: [14, 14],
+          lumps: [
+            { x: 0.0, y: 1.4, z: 0.0, rx: 4.5, ry: 2.2, rz: 3.8, sq: 2.35, uc: false, flatTop: 0.30, nAmp: 0.14 },
+            { x: -0.3, y: 3.8, z: 0.1, rx: 2.4, ry: 2.0, rz: 2.1, sq: 2.25, uc: true, tx: -0.10, nAmp: 0.13 },
+            { x: 0.9, y: 6.4, z: -0.1, rx: 3.8, ry: 1.9, rz: 2.9, sq: 2.55, uc: true, tx: 0.18, flatTop: 0.38, nAmp: 0.12 },
+            { x: -3.8, y: 1.4, z: 1.7, rx: 2.1, ry: 1.8, rz: 1.9, sq: 2.30, uc: true, nAmp: 0.14 },
+            { x: 3.6, y: 1.0, z: -1.8, rx: 2.0, ry: 1.4, rz: 1.7, sq: 2.35, uc: false, flatTop: 0.25, nAmp: 0.13 }
+          ],
+          carves: [{ x: 3.0, y: 4.0, z: 0.2, rx: 1.8, ry: 1.3, rz: 2.4, sq: 2.1 }],
+          pools: [],
+          pockets: [{ x: -2.4, y: 3.0, z: -1.0, rx: 1.2, rz: 1.1 }]
+        },
+        SPLIT_CLEFT_TOR: {
+          tier: 'mid_tor', height_blocks: 7, footprint: [16, 14],
+          lumps: [
+            { x: -3.2, y: 3.0, z: -0.3, rx: 2.8, ry: 4.2, rz: 3.3, sq: 2.50, uc: true, tx: 0.12, flatTop: 0.30, nAmp: 0.13 },
+            { x: 3.3, y: 2.5, z: 0.3, rx: 2.7, ry: 3.6, rz: 3.1, sq: 2.45, uc: true, tx: -0.10, flatTop: 0.34, nAmp: 0.13 },
+            { x: 0.1, y: 5.8, z: -0.4, rx: 2.3, ry: 1.35, rz: 1.8, sq: 2.30, uc: true, nAmp: 0.10 },
+            { x: 0.4, y: 0.8, z: 3.4, rx: 4.0, ry: 1.2, rz: 2.0, sq: 2.50, uc: false, flatTop: 0.42, nAmp: 0.11 }
+          ],
+          carves: [{ x: 0.05, y: 2.0, z: 0.1, rx: 1.35, ry: 3.0, rz: 5.5, sq: 3.0 }],
+          pools: [],
+          pockets: [{ x: -3.2, y: 6.0, z: -0.3, rx: 1.1, rz: 1.1 }, { x: 0.0, y: 0.0, z: 0.2, rx: 1.1, rz: 2.6 }]
+        },
+        TERRACE_OVERHANG: {
+          tier: 'mid_tor', height_blocks: 8, footprint: [16, 14],
+          lumps: [
+            { x: -3.4, y: 1.2, z: 0.4, rx: 3.5, ry: 1.8, rz: 3.5, sq: 2.55, uc: false, flatTop: 0.48, nAmp: 0.12 },
+            { x: -0.5, y: 2.8, z: 0.1, rx: 3.7, ry: 2.5, rz: 3.4, sq: 2.55, uc: false, flatTop: 0.48, nAmp: 0.11 },
+            { x: 2.3, y: 6.0, z: -0.2, rx: 3.6, ry: 2.4, rz: 3.1, sq: 2.50, uc: true, tx: 0.24, flatTop: 0.38, nAmp: 0.13 },
+            { x: 0.9, y: 3.0, z: -1.7, rx: 2.5, ry: 3.2, rz: 2.1, sq: 2.40, uc: false, nAmp: 0.13 }
+          ],
+          carves: [{ x: 3.8, y: 1.8, z: 1.0, rx: 2.5, ry: 2.5, rz: 2.7, sq: 2.4 }],
+          pools: [{ x: -0.6, y: 4.5, z: 0.2, rx: 2.1, rz: 1.8 }],
+          pockets: [{ x: -3.8, y: 2.5, z: -1.0, rx: 1.2, rz: 1.1 }]
+        },
+        CASTLE_KOPJE: {
+          tier: 'hero_kopje', height_blocks: 15, footprint: [24, 22],
+          lumps: [
+            { x: 0.0, y: 1.6, z: 0.5, rx: 9.6, ry: 2.8, rz: 8.2, sq: 2.45, uc: false, flatTop: 0.38, nAmp: 0.14 },
+            { x: -4.8, y: 3.8, z: 3.0, rx: 4.4, ry: 2.7, rz: 3.9, sq: 2.55, uc: false, flatTop: 0.48, nAmp: 0.12 },
+            { x: -2.2, y: 7.0, z: -0.9, rx: 4.4, ry: 5.4, rz: 4.2, sq: 2.45, uc: true, tx: 0.08, flatTop: 0.34, nAmp: 0.14 },
+            { x: 3.8, y: 5.6, z: -0.5, rx: 3.9, ry: 4.7, rz: 3.9, sq: 2.45, uc: true, tx: -0.06, flatTop: 0.32, nAmp: 0.14 },
+            { x: -1.0, y: 12.6, z: -1.0, rx: 3.9, ry: 2.5, rz: 3.1, sq: 2.55, uc: true, tx: 0.16, flatTop: 0.40, nAmp: 0.12 },
+            { x: 4.2, y: 10.2, z: -1.2, rx: 2.6, ry: 2.0, rz: 2.3, sq: 2.35, uc: true, tx: -0.10, nAmp: 0.13 },
+            { x: 3.5, y: 5.2, z: 3.8, rx: 4.0, ry: 1.9, rz: 3.1, sq: 2.60, uc: true, tx: 0.12, flatTop: 0.44, nAmp: 0.12 },
+            { x: -6.6, y: 2.5, z: -3.8, rx: 3.2, ry: 2.7, rz: 2.8, sq: 2.35, uc: true, nAmp: 0.14 }
+          ],
+          carves: [
+            { x: 3.8, y: 1.9, z: 4.6, rx: 3.0, ry: 2.5, rz: 3.2, sq: 2.5 },
+            { x: 1.1, y: 6.4, z: -0.7, rx: 1.15, ry: 3.8, rz: 4.2, sq: 2.8 }
+          ],
+          pools: [{ x: -4.8, y: 5.5, z: 2.9, rx: 2.0, rz: 1.6 }],
+          pockets: [{ x: 3.6, y: 6.5, z: 3.5, rx: 1.5, rz: 1.2 }, { x: -6.2, y: 4.5, z: -3.2, rx: 1.4, rz: 1.3 }]
+        },
+        SENTINEL_PROMONTORY: {
+          tier: 'hero_kopje', height_blocks: 14, footprint: [24, 18],
+          lumps: [
+            { x: -6.6, y: 1.8, z: 0.2, rx: 4.2, ry: 2.5, rz: 3.7, sq: 2.50, uc: false, flatTop: 0.44, nAmp: 0.13 },
+            { x: -2.5, y: 4.9, z: 0.0, rx: 4.8, ry: 4.0, rz: 4.1, sq: 2.55, uc: false, tx: 0.22, flatTop: 0.38, nAmp: 0.13 },
+            { x: 2.8, y: 9.6, z: -0.1, rx: 6.2, ry: 3.7, rz: 4.0, sq: 2.65, uc: true, tx: 0.44, flatTop: 0.50, nAmp: 0.12 },
+            { x: -0.2, y: 3.8, z: -2.5, rx: 4.2, ry: 4.5, rz: 2.8, sq: 2.45, uc: false, nAmp: 0.14 },
+            { x: -3.0, y: 2.7, z: -4.4, rx: 3.1, ry: 3.1, rz: 2.4, sq: 2.35, uc: true, nAmp: 0.14 },
+            { x: -1.6, y: 2.1, z: 4.3, rx: 3.0, ry: 2.5, rz: 2.3, sq: 2.40, uc: true, flatTop: 0.36, nAmp: 0.14 },
+            { x: -1.4, y: 11.0, z: -1.6, rx: 2.4, ry: 2.2, rz: 2.1, sq: 2.30, uc: true, nAmp: 0.13 }
+          ],
+          carves: [{ x: 5.0, y: 2.8, z: 0.4, rx: 4.2, ry: 3.9, rz: 3.7, sq: 2.35 }],
+          pools: [{ x: -2.7, y: 8.0, z: 0.6, rx: 1.7, rz: 1.4 }],
+          pockets: [{ x: -6.2, y: 3.5, z: 0.9, rx: 1.4, rz: 1.2 }, { x: -2.8, y: 5.0, z: -3.9, rx: 1.3, rz: 1.1 }]
+        },
+        WHALEBACK_CROWN: {
+          tier: 'hero_kopje', height_blocks: 12, footprint: [26, 22],
+          lumps: [
+            { x: 0.0, y: 2.0, z: 0.0, rx: 11.4, ry: 5.1, rz: 9.2, sq: 2.35, uc: false, flatTop: 0.40, nAmp: 0.11 },
+            { x: 5.4, y: 1.6, z: 2.0, rx: 5.8, ry: 3.3, rz: 4.9, sq: 2.40, uc: false, flatTop: 0.42, nAmp: 0.12 },
+            { x: -2.7, y: 8.2, z: -1.6, rx: 3.5, ry: 3.2, rz: 3.0, sq: 2.45, uc: true, tx: -0.10, flatTop: 0.28, nAmp: 0.13 },
+            { x: 1.8, y: 7.7, z: -2.0, rx: 2.7, ry: 2.5, rz: 2.4, sq: 2.35, uc: true, tx: 0.14, nAmp: 0.13 },
+            { x: -4.8, y: 6.3, z: 2.5, rx: 2.6, ry: 1.7, rz: 2.2, sq: 2.50, uc: true, flatTop: 0.44, nAmp: 0.12 }
+          ],
+          carves: [{ x: -0.2, y: 7.4, z: -1.8, rx: 1.0, ry: 2.3, rz: 3.0, sq: 2.6 }],
+          pools: [{ x: 1.8, y: 5.8, z: 2.0, rx: 2.3, rz: 1.8 }, { x: 5.8, y: 4.0, z: 2.4, rx: 1.6, rz: 1.3 }],
+          pockets: [{ x: -1.4, y: 5.8, z: 3.0, rx: 1.5, rz: 1.2 }]
+        }
+      }
+    },
     corkwood: {
       species: 'corkwood',
       scientific_name: 'Commiphora africana / Commiphora mollis',
-      approved_option: 'Option A · Copper & Olive Peel (2026-12-13)',
+      approved_option: 'V2 Seamless 16->12->8px Remake (2026-12-15, references/rocky_steppe/trees_v2_studio.html)',
       primary_biome: 'antcolonies:rocky_steppe',
+      placement_rule: 'Soil-only (steppe_grit / pebble_grit beside kopje aprons & boulders — never perched on bare stone).',
       architecture: {
-        limb_loader: 'antcolonies:acacia_limb',
-        six_connected_quarter_voxels: true,
+        stump_and_trunk: '16px (1x1x1 solid full blocks: corkwood_wood)',
+        fork_collar_transition: '12px (3x3 quarter-cubes via antcolonies:acacia_limb)',
+        outer_branches: '8px (2x2 quarter-cubes via antcolonies:acacia_limb)',
+        leaves: '1x1x1 full cutout blocks (billowing staggered tufts, NOT flat umbrella pancakes)',
         all_around_continuous_bark: true,
         dry_season_deciduous: true,
         photosynthetic_olive_inner_bark: true
       },
       stages: {
-        sapling: { height_blocks: [1.1, 1.4], block: 'antcolonies:corkwood_seedling' },
-        young:   { height_blocks: [2.6, 3.1], crown_width_blocks: [2.4, 3.2], fork_y: 1.45 },
-        mature_form_a: { name: 'Twisted Swollen Fork', weight: 0.55, height_blocks: [4.4, 5.0], crown_width_blocks: [4.5, 5.5], fork_y: [1.7, 2.0], primary_limbs: 4 },
-        mature_form_b: { name: 'Wind-Leaning Rock-Clinger', weight: 0.45, height_blocks: [3.8, 4.4], crown_width_blocks: [4.8, 5.8], lean_deg: [32, 40], primary_limbs: 3 },
-        ancient: { name: 'Ancient Gnarled Corkwood', height_blocks: [5.2, 5.8], crown_width_blocks: [5.8, 6.6], trunk_base_width: 1.25, flared_roots: 4 },
+        sapling: { height_blocks: [1.8, 2.3], block: 'antcolonies:corkwood_seedling' },
+        young:   { height_blocks: [4.2, 4.8], crown_width_blocks: [3.6, 4.4], trunk_full_blocks: 2, collar_px: 12, limb_px: 8 },
+        mature_form_a: { name: 'Gnarled Bottle-Fork', weight: 0.55, height_blocks: [7.2, 8.0], crown_width_blocks: [7.2, 8.4], trunk_full_blocks: 3, primary_limbs: 3 },
+        mature_form_b: { name: 'Leaning Rock-Clinger', weight: 0.45, height_blocks: [6.5, 7.2], crown_width_blocks: [6.8, 7.8], trunk_full_blocks: 2, primary_limbs: 3 },
+        ancient: { name: 'Ancient Gnarled Corkwood', height_blocks: [8.8, 9.5], crown_width_blocks: [8.8, 10.0], trunk_cluster_blocks: 3, primary_limbs: 4 },
         dead_snag: {
-          name: 'Bleached Bronze-Silver Dead Snag', height_blocks: [4.0, 4.6],
-          ground_scatter: { block: 'antcolonies:corkwood_fallen_branch', count: [2, 3], radius_blocks: [1.2, 3.0] }
+          name: 'Bleached Bronze-Silver Dead Snag', height_blocks: [6.8, 7.6],
+          ground_scatter: { block: 'antcolonies:corkwood_fallen_branch', count: [2, 3], radius_blocks: [1.5, 3.8] }
         }
+      }
+    },
+    rockFig: {
+      species: 'rock_fig',
+      scientific_name: 'Ficus ingens (Red-Leaved Rock Fig)',
+      approved_option: 'Option A · Emerald + Copper-Apricot Flush, Seamless 16->12->8px (2026-12-15, references/rocky_steppe/trees_v2_studio.html)',
+      primary_biome: 'antcolonies:rocky_steppe',
+      placement_rule: 'Worldgen perches Rock Figs atop kopje terraces & split clefts over a 1-2 block steppe_grit crevice pocket with pale sinuous roots draping down the vertical cliff face. Player-planted rock_fig_seedling can grow on BOTH #minecraft:dirt AND kopje stone blocks (dripstone_block, tuff, andesite, cobblestone, savanna_stone, bedrock_pavement).',
+      architecture: {
+        stump_and_trunk: '16px (1x1x1 solid full blocks: rock_fig_wood)',
+        fork_and_root_collars: '12px (3x3 quarter-cubes via antcolonies:acacia_limb)',
+        branches_and_cliff_roots: '8px (2x2 quarter-cubes via antcolonies:acacia_limb, tile_2 rock_fig_root for draping roots)',
+        leaves: '1x1x1 full cutout blocks (rock_fig_leaves: normal emerald, sunlit copper-apricot flush tips, shaded underside w/ tucked wild figs) + rock_fig_drape hanging corner crosses',
+        edible_fruit_item: 'antcolonies:rock_fig_fruit'
+      },
+      stages: {
+        sapling: { height_blocks: [2.0, 2.5], block: 'antcolonies:rock_fig_seedling', draping_roots: 1 },
+        cliff_hugger: { name: 'Kopje Cliff-Hugger', weight: 0.60, height_above_perch_blocks: [5.5, 6.5], crown_width_blocks: [6.8, 7.8], trunk_full_blocks: 3, draping_roots: [3, 4] },
+        ancient: { name: 'Monumental Kopje Crown Fig', weight: 0.40, height_above_perch_blocks: [7.0, 8.0], crown_width_blocks: [9.0, 10.4], trunk_cluster_blocks: 3, draping_roots: [4, 5] }
       }
     },
     aloeMeta: {
@@ -996,12 +1380,14 @@ function writeAll() {
 
   const specs = buildCanonicalSpecs();
   fs.writeFileSync(path.join(wgDir, 'rocky_steppe_boulders.json'), JSON.stringify(specs.boulders, null, 2) + '\n');
+  fs.writeFileSync(path.join(wgDir, 'rocky_steppe_kopjes.json'), JSON.stringify(specs.kopjes, null, 2) + '\n');
   fs.writeFileSync(path.join(treeDir, 'corkwood_specs.json'), JSON.stringify(specs.corkwood, null, 2) + '\n');
+  fs.writeFileSync(path.join(treeDir, 'rock_fig_specs.json'), JSON.stringify(specs.rockFig, null, 2) + '\n');
   fs.writeFileSync(path.join(aloeDataDir, 'metadata.json'), JSON.stringify(specs.aloeMeta, null, 2) + '\n');
   fs.writeFileSync(path.join(sansDataDir, 'metadata.json'), JSON.stringify(specs.sansevieriaMeta, null, 2) + '\n');
-  jsonCount += 4;
+  jsonCount += 6;
 
-  console.log(`EXPORTED Rocky Boulder Steppe: ${pngCount} PNGs, ${jsonCount} JSONs -> ${ASSETS}`);
+  console.log(`EXPORTED Rocky Steppe v2 (Kopjes + Corkwood v2 + Red-Leaved Rock Fig + Plants): ${pngCount} PNGs, ${jsonCount} JSONs -> ${ASSETS}`);
 }
 
 function verifyAll() {
@@ -1061,6 +1447,14 @@ function verifyAll() {
         }
       }
     }
+    if (m.loader === 'neoforge:composite') {
+      if (m.ambientocclusion !== false) errors.push(`CompositePartsTest: ${name} missing ambientocclusion: false`);
+      if (m.children) {
+        for (const [ck, child] of Object.entries(m.children)) {
+          if (child.render_type !== 'minecraft:cutout') errors.push(`CompositePartsTest: ${name}.${ck} render_type must be minecraft:cutout`);
+        }
+      }
+    }
     if (m.children) {
       for (const [ck, child] of Object.entries(m.children)) checkModelObj(child, `${name}.${ck}`);
     }
@@ -1100,7 +1494,9 @@ function verifyAll() {
 
   for (const sp of [
     path.join(ASSETS, 'worldgen', 'rocky_steppe_boulders.json'),
+    path.join(ASSETS, 'worldgen', 'rocky_steppe_kopjes.json'),
     path.join(ASSETS, 'trees', 'corkwood_specs.json'),
+    path.join(ASSETS, 'trees', 'rock_fig_specs.json'),
     path.join(DATA, 'savanna_aloe', 'metadata.json'),
     path.join(DATA, 'sansevieria', 'metadata.json')
   ]) {
@@ -1112,7 +1508,7 @@ function verifyAll() {
     console.error(`VERIFY FAIL: ${errors.length} errors:\n - ` + errors.join('\n - '));
     process.exit(1);
   }
-  console.log(`VERIFY PASS: 0 errors (${pngChecked} PNGs, ${modelChecked} block models [${elemChecked} elements], ${itemChecked} item models, ${bsChecked} blockstates + 4 canonical specs)`);
+  console.log(`VERIFY PASS: 0 errors (${pngChecked} PNGs, ${modelChecked} block models [${elemChecked} elements], ${itemChecked} item models, ${bsChecked} blockstates + 6 canonical specs)`);
 }
 
 const cmd = process.argv[2] || 'game';

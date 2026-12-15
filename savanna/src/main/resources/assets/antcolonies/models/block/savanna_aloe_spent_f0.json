@@ -1,12 +1,13 @@
 {
   "loader": "neoforge:composite",
-  "render_type": "minecraft:cutout_mipped",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
   "textures": {
     "particle": "antcolonies:block/savanna_aloe_leaf"
   },
   "children": {
     "leaf_0": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "leaf": "antcolonies:block/savanna_aloe_leaf",
         "particle": "antcolonies:block/savanna_aloe_leaf"
@@ -169,7 +170,7 @@
       ]
     },
     "leaf_1": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "leaf": "antcolonies:block/savanna_aloe_leaf",
         "particle": "antcolonies:block/savanna_aloe_leaf"
@@ -332,7 +333,7 @@
       ]
     },
     "leaf_2": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "leaf": "antcolonies:block/savanna_aloe_leaf",
         "particle": "antcolonies:block/savanna_aloe_leaf"
@@ -495,7 +496,7 @@
       ]
     },
     "leaf_3": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "leaf": "antcolonies:block/savanna_aloe_leaf",
         "particle": "antcolonies:block/savanna_aloe_leaf"
@@ -658,7 +659,7 @@
       ]
     },
     "leaf_4": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "leaf": "antcolonies:block/savanna_aloe_leaf",
         "particle": "antcolonies:block/savanna_aloe_leaf"
@@ -821,7 +822,7 @@
       ]
     },
     "leaf_5": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "leaf": "antcolonies:block/savanna_aloe_leaf",
         "particle": "antcolonies:block/savanna_aloe_leaf"
@@ -984,7 +985,7 @@
       ]
     },
     "leaf_6": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "leaf": "antcolonies:block/savanna_aloe_leaf",
         "particle": "antcolonies:block/savanna_aloe_leaf"
@@ -1147,7 +1148,7 @@
       ]
     },
     "leaf_7": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "leaf": "antcolonies:block/savanna_aloe_leaf",
         "particle": "antcolonies:block/savanna_aloe_leaf"
@@ -1310,7 +1311,7 @@
       ]
     },
     "torch": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "stalk": "antcolonies:block/savanna_aloe_spent",
         "head": "antcolonies:block/savanna_aloe_spent",

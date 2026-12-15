@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "variant=normal": {
+      "model": "antcolonies:block/rock_fig_leaves"
+    },
+    "variant=flush": {
+      "model": "antcolonies:block/rock_fig_leaves_flush"
+    },
+    "variant=shade": {
+      "model": "antcolonies:block/rock_fig_leaves_shade"
+    },
+    "variant=scorched": {
+      "model": "antcolonies:block/rock_fig_leaves_scorched"
+    }
+  }
+}

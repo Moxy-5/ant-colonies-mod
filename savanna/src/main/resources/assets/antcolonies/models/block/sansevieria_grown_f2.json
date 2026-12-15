@@ -1,12 +1,13 @@
 {
   "loader": "neoforge:composite",
-  "render_type": "minecraft:cutout_mipped",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
   "textures": {
     "particle": "antcolonies:block/sansevieria_blade"
   },
   "children": {
     "fan_0": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "blade": "antcolonies:block/sansevieria_blade",
         "particle": "antcolonies:block/sansevieria_blade"
@@ -225,7 +226,7 @@
       ]
     },
     "fan_1": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "blade": "antcolonies:block/sansevieria_blade",
         "particle": "antcolonies:block/sansevieria_blade"
@@ -444,7 +445,7 @@
       ]
     },
     "fan_2": {
-      "render_type": "minecraft:cutout_mipped",
+      "render_type": "minecraft:cutout",
       "textures": {
         "blade": "antcolonies:block/sansevieria_blade",
         "particle": "antcolonies:block/sansevieria_blade"
