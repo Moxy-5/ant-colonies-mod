@@ -1,22 +1,26 @@
-"""Savanna Field Cricket (Gryllus bimaculatus — African two-spotted black field cricket) — Stage 2-4 Detail & Paint.
+"""African Field Cricket (Gryllus bimaculatus) — Redesigned Model with 2-Segment Articulated Palps & Turnaround-Sheet Paint.
 
 Singing Insects Savanna Ambience (docs/plans/singing-insects.md, docs/handoff/singing_insects_request.md).
+Inspiration Reference: references/inspiration/field_cricket.jpg + Tettigonia grooming reference video.
 Entity ID: antcolonies:field_cricket (savanna, 'six_legged' family).
 
 Design & Budget:
-  - MODEL_SCALE = 0.115 (139.13 model px = 1.0 real block; 1 px = 0.0071875 b)
-  - Body length (brow to abdomen tip): ~24.9 px = 0.179 blocks
-  - Extra-long 3-segment sweeping whip antennae: ~31 px = 0.223 blocks (longer than body!)
-  - Calm, smooth, glossy silhouette — ZERO spikes (instantly distinct from Armored Ground Cricket!)
-  - Lightweight 54-55 boxes across 35 bones (0 face clashes, exact y = 0.000 ground contact)
-  - Shared 256x256 100% Opaque RGB atlas across BOTH Male (field_cricket.geo.json w/ 2-spotted
-    stridulatory harp tegmina) and Female (field_cricket_female.geo.json w/ plainer sleek tegmina
+  - MODEL_SCALE = 0.132 (121.21 model px = 1.0 real block; 1 px = 0.00825 b)
+  - Body length (brow to abdomen tip): ~25.6 px = 0.211 blocks (right in 0.20-0.22b target!)
+  - Graceful upward-sweeping 3-segment whip antennae: ~26.9 px = 0.222 blocks (longer than body!)
+  - Expressive "tiny hands" mouth rig: sculpted labrum, paired articulated mandibles, AND
+    2-segment jointed maxillary palps (palp_l1/l2, palp_r1/r2) that cradle feet & tuck food!
+  - Towering chamfered jumping hind femora w/ tidy pale tibial spurs & ochre-banded abdomen peeking under ridged tegmina
+  - Lean 71m / 72f boxes across 39 bones (0 face clashes, exact y = 0.000 ground contact)
+  - Shared 256x256 100% Opaque RGB atlas across BOTH Male (field_cricket.geo.json w/ broader stridulatory
+    harp tegmina + pale shoulder spots) and Female (field_cricket_female.geo.json w/ sleeker tegmina
     and long straight ovipositor needle)!
   - 2 Shared-Geo Coats:
-      1. classic_ebony (field_cricket.png)        — Glossy midnight-ebony Gryllus bimaculatus w/ crisp
-                                                    pale straw-yellow basal wing spots & etched harp veins
-      2. red_earth     (field_cricket_russet.png) — Warm espresso-mahogany & roasted-chestnut savanna
-                                                    red-earth morph w/ toasted-bronze wings & cream spots
+      1. savanna_walnut (field_cricket.png)       — Turnaround-sheet default: warm espresso-chocolate head &
+                                                    pronotum, white eye catchlights, toasted-bronze ridged wings,
+                                                    ochre-amber & dark-brown banded abdomen, mahogany jumping legs
+      2. classic_ebony  (field_cricket_ebony.png) — Midnight Gryllus bimaculatus morph: glossy charcoal-ebony
+                                                    shell, glowing pale straw-yellow twin basal wing spots, warm legs
 
 Run:
     python tools/field_cricket_models.py
@@ -35,76 +39,90 @@ from model_parts import (  # noqa: E402
 )
 from insect_prey_common import box_along_x, world_bounds, clamp_rgb  # noqa: E402
 
-MODEL_SCALE = 0.115  # 139.13 px = 1.0 block -> 24.9 px body = 0.179 blocks
+MODEL_SCALE = 0.132  # 121.21 px = 1.0 block -> 25.6 px body = 0.211 blocks
 TEXELS = 4.0         # crisp 256x256 100% opaque RGB atlas
 
 CRICKET_VARIANTS = [
+    ("savanna_walnut", "Savanna Walnut & Amber",
+     "Default (~65%) · Turnaround-sheet palette: warm espresso-chocolate dome head w/ bright white eye catchlights, toasted-bronze ridged wings, ochre-amber banded abdomen & pale hind tibial spurs"),
     ("classic_ebony", "Classic Two-Spotted Ebony",
-     "Default (~70%) · Glossy jet-black Gryllus bimaculatus, specular round head & pronotum, two pale straw-yellow wing spots & harp veins"),
-    ("red_earth", "Red-Earth Chestnut Morph",
-     "Thornveld Morph (~30%) · Glossy espresso-mahogany head & pronotum, toasted-bronze tegmina w/ golden-cream spots & terracotta-amber hind thighs"),
+     "Night Morph (~35%) · Glossy midnight-ebony Gryllus bimaculatus, crisp white eye catchlights, twin glowing pale straw-yellow basal wing spots & warm chestnut legs"),
 ]
 
 PALETTES = {
-    "classic_ebony": {
-        "chitin_hi":     (72, 72, 82),     # crisp glossy cool-slate specular sheen on black chitin!
-        "chitin_mid":    (34, 33, 39),     # rich midnight-ebony body
-        "chitin_dark":   (18, 17, 22),     # deep obsidian shadow
-        "pronotum_rim":  (58, 54, 62),     # subtle glossy bevel highlight along smooth pronotum edge
-        "eye_core":      (14, 14, 18),     # jet-black compound eye
-        "eye_rim":       (38, 38, 46),     # subtle dark glossy eye bezel
-        "eye_glint":     (224, 232, 244),  # crisp pinpoint moonlight eye glint!
-        "mandible":      (84, 52, 36),     # warm mahogany-chestnut chewing jaws
-        "palp":          (102, 74, 54),    # nimble tan-umber labial palps
-        "antenna_a":     (68, 54, 46),     # warm dark-umber whip feelers
-        "antenna_b":     (44, 36, 34),
-        "belly":         (74, 62, 56),     # warm dusky-taupe sternites
-        "ab_band":       (48, 44, 50),     # subtle glossy tergite shine
-        "cercus":        (76, 58, 48),     # warm dusky-brown hairy tail cerci
-        "ovipositor_hi": (118, 78, 52),    # glossy burnished chestnut-amber ovipositor needle!
-        "ovipositor_lo": (68, 44, 32),
-        "wing_base":     (54, 46, 44),     # smooth dark-umber leathery tegmina
-        "wing_hi":       (86, 74, 66),     # crisp etched stridulatory harp & file veins!
-        "wing_dark":     (34, 29, 30),     # smoky tegmina membrane cells
-        "wing_skirt":    (40, 34, 36),     # downturned glossy lateral flank skirt
-        "spot_hi":       (244, 226, 138),  # glowing pale straw-yellow Gryllus bimaculatus spots!
-        "spot_edge":     (202, 176, 94),   # warm golden-straw spot rim
-        "femur_hi":      (78, 58, 48),     # warm dark-chestnut muscular jumping thigh sheen
-        "femur_mid":     (46, 36, 34),     # glossy ebony-espresso thigh core
-        "femur_inner":   (108, 66, 44),    # authentic subtle chestnut lower jumping-thigh flush!
-        "tibia_mid":     (66, 48, 38),     # warm dark-umber tibiae
-        "tibia_tick":    (30, 22, 20),     # tiny painted tibial hair ticks (zero blocky spikes!)
-        "tarsus":        (82, 62, 48),
+    "savanna_walnut": {
+        "chitin_hi":     (110, 82, 64),    # warm sunlit walnut dome sheen (Hero & Front views!)
+        "chitin_mid":    (66, 48, 38),     # rich espresso-chocolate head & pronotum
+        "chitin_dark":   (38, 27, 22),     # deep dark-roast shadow
+        "pronotum_rim":  (132, 98, 72),    # crisp pale-taupe pronotum margin bevel!
+        "brow_bar":      (148, 114, 84),   # cute subtle pale forehead highlight bar (Front view!)
+        "eye_core":      (16, 14, 16),     # glossy jet-black eye
+        "eye_rim":       (44, 34, 30),
+        "eye_glint":     (252, 250, 246),  # iconic bright-white eye catchlight!
+        "labrum":        (118, 78, 52),    # warm chestnut rounded upper lip
+        "mandible":      (144, 92, 52),    # burnished amber-chestnut chewing jaws
+        "palp_hi":       (178, 116, 62),   # warm sunlit honey-chestnut articulated palps!
+        "palp_lo":       (112, 68, 38),
+        "antenna_a":     (146, 94, 54),    # warm banded amber-brown sweeping whips
+        "antenna_b":     (76, 48, 32),
+        "ab_band_hi":    (204, 134, 54),   # iconic warm ochre-amber abdomen band!
+        "ab_band_mid":   (156, 96, 40),    # warm caramel-ochre tergite
+        "ab_dark":       (42, 30, 24),     # crisp dark-espresso abdominal stripe!
+        "belly":         (132, 96, 66),    # warm tan ventral sternites
+        "cercus":        (134, 88, 54),    # warm russet tail cerci
+        "ovipositor_hi": (148, 94, 52),    # burnished chestnut-amber ovipositor needle
+        "ovipositor_lo": (82, 48, 30),
+        "wing_base":     (138, 96, 60),    # warm toasted-bronze ridged tegmina!
+        "wing_hi":       (188, 138, 86),   # crisp pale-bronze longitudinal & harp veins!
+        "wing_dark":     (78, 52, 36),     # warm umber recessed vein grooves
+        "wing_skirt":    (102, 68, 44),    # downturned lateral wing flank
+        "spot_hi":       (228, 184, 108),  # warm golden-ochre basal male wing glow
+        "spot_edge":     (186, 138, 76),
+        "femur_hi":      (162, 102, 58),   # sunlit warm-amber top ridge on jumping thigh!
+        "femur_mid":     (96, 58, 38),     # rich mahogany-walnut jumping femur
+        "femur_dark":    (56, 34, 24),     # deep chocolate thigh underside
+        "knee_hi":       (194, 126, 68),   # bright warm-amber knee bevel (Hero view!)
+        "tibia_mid":     (94, 58, 38),     # dark walnut-mahogany tibiae
+        "spur_hi":       (226, 184, 124),  # crisp pale cream-tan hind tibial spurs!
+        "spur_lo":       (168, 122, 74),
+        "tarsus":        (114, 74, 48),
     },
-    "red_earth": {
-        "chitin_hi":     (118, 74, 52),    # warm sunlit espresso-mahogany sheen
-        "chitin_mid":    (66, 40, 30),     # rich roasted-chestnut chitin
-        "chitin_dark":   (38, 22, 18),     # deep espresso shadow
-        "pronotum_rim":  (102, 62, 44),    # glossy bronze pronotum bevel
-        "eye_core":      (18, 14, 16),
-        "eye_rim":       (54, 36, 32),
-        "eye_glint":     (248, 232, 212),
-        "mandible":      (112, 66, 40),
-        "palp":          (134, 92, 60),
-        "antenna_a":     (108, 74, 50),
-        "antenna_b":     (72, 48, 34),
-        "belly":         (118, 86, 62),
-        "ab_band":       (86, 54, 38),
-        "cercus":        (114, 78, 54),
-        "ovipositor_hi": (146, 92, 54),
-        "ovipositor_lo": (84, 50, 32),
-        "wing_base":     (116, 82, 54),    # warm toasted-bronze tegmina!
-        "wing_hi":       (156, 118, 78),   # crisp golden-tan harp/file veins!
-        "wing_dark":     (76, 52, 36),
-        "wing_skirt":    (88, 60, 42),
-        "spot_hi":       (248, 224, 134),  # bright creamy-gold shoulder spots!
-        "spot_edge":     (208, 174, 90),
-        "femur_hi":      (152, 92, 56),    # warm terracotta-amber jumping thigh!
-        "femur_mid":     (106, 62, 38),
-        "femur_inner":   (174, 108, 62),
-        "tibia_mid":     (102, 64, 42),
-        "tibia_tick":    (46, 28, 20),
-        "tarsus":        (122, 82, 54),
+    "classic_ebony": {
+        "chitin_hi":     (76, 76, 88),     # glossy cool-slate specular sheen on black chitin
+        "chitin_mid":    (36, 35, 42),     # rich midnight-ebony head & pronotum
+        "chitin_dark":   (18, 17, 22),     # deep obsidian shadow
+        "pronotum_rim":  (68, 64, 74),     # subtle glossy bevel highlight
+        "brow_bar":      (78, 74, 84),
+        "eye_core":      (12, 12, 16),
+        "eye_rim":       (38, 38, 46),
+        "eye_glint":     (248, 250, 255),  # crisp pinpoint moonlight eye catchlight!
+        "labrum":        (64, 46, 38),
+        "mandible":      (102, 64, 42),    # warm mahogany chewing jaws
+        "palp_hi":       (122, 84, 58),    # nimble warm-umber articulated palps
+        "palp_lo":       (74, 50, 38),
+        "antenna_a":     (82, 64, 52),
+        "antenna_b":     (46, 36, 34),
+        "ab_band_hi":    (84, 66, 54),     # subtle warm dusky-umber band on dark abdomen
+        "ab_band_mid":   (54, 44, 42),
+        "ab_dark":       (24, 22, 28),
+        "belly":         (82, 68, 58),
+        "cercus":        (88, 66, 52),
+        "ovipositor_hi": (124, 82, 54),
+        "ovipositor_lo": (70, 44, 32),
+        "wing_base":     (56, 48, 46),     # dark leathery tegmina
+        "wing_hi":       (92, 80, 72),     # etched harp & file veins
+        "wing_dark":     (34, 29, 32),
+        "wing_skirt":    (42, 36, 38),
+        "spot_hi":       (246, 228, 138),  # iconic glowing pale straw-yellow Gryllus spots!
+        "spot_edge":     (204, 178, 94),
+        "femur_hi":      (94, 66, 52),     # glossy chestnut-ebony jumping thigh highlight
+        "femur_mid":     (50, 38, 36),
+        "femur_dark":    (28, 22, 24),
+        "knee_hi":       (118, 82, 58),
+        "tibia_mid":     (68, 50, 40),
+        "spur_hi":       (184, 152, 108),  # tidy pale straw-tan hind tibial spurs
+        "spur_lo":       (124, 96, 66),
+        "tarsus":        (86, 64, 50),
     },
 }
 
@@ -114,10 +132,12 @@ def _lean_leg_3(
     knee_frac, knee_y, ankle_frac, ankle_y,
     r_femur, r_tibia, r_tarsus,
     jumping_swell=False,
+    hind_spurs=False,
     part_femur="leg_femur", part_tibia="leg_tibia", part_tarsus="leg_tarsus",
     foot_y=0.0,
 ):
-    """Lean 3-bone articulated cricket leg (3-5 cubes/leg) with exact y=0 grounding."""
+    """Articulated 3-bone cricket leg with exact y=0.000 grounding, optional chamfered jumping thigh
+    and tidy pale hind tibial spurs matching references/inspiration/field_cricket.jpg."""
     hx, hy, hz = hip
     fx, fz = foot_xz
     dx, dz = fx - hx, fz - hz
@@ -154,24 +174,25 @@ def _lean_leg_3(
     ux0 = hx / s
     fem_cubes = [
         box_along_x(
-            s, ux0 - r_femur * 0.25, ux0 + L1 + r_femur * 0.28,
-            hy - r_femur * 0.92, hy + r_femur * 0.96,
-            hz - r_femur * 0.88, hz + r_femur * 0.88,
+            s, ux0 - r_femur * 0.25, ux0 + L1 + r_femur * 0.30,
+            hy - r_femur * 0.90, hy + r_femur * 0.98,
+            hz - r_femur * 0.86, hz + r_femur * 0.86,
             part_femur,
         ),
     ]
     if jumping_swell:
+        # Chamfered blocky-sculpted athletic jumping thigh + sunlit knee cap ridge!
         fem_cubes.append(box_along_x(
-            s, ux0 + L1 * 0.06, ux0 + L1 * 0.62,
-            hy - r_femur * 1.48, hy + r_femur * 1.72,
-            hz - r_femur * 1.18, hz + r_femur * 1.18,
+            s, ux0 + L1 * 0.05, ux0 + L1 * 0.64,
+            hy - r_femur * 1.46, hy + r_femur * 1.62,
+            hz - r_femur * 1.12, hz + r_femur * 1.12,
             part_femur,
         ))
         fem_cubes.append(box_along_x(
-            s, ux0 + L1 * 0.56, ux0 + L1 * 0.84,
-            hy - r_femur * 1.12, hy + r_femur * 1.24,
-            hz - r_femur * 0.98, hz + r_femur * 0.98,
-            part_femur,
+            s, ux0 + L1 * 0.62, ux0 + L1 * 0.96,
+            hy - r_femur * 1.06, hy + r_femur * 1.28,
+            hz - r_femur * 0.94, hz + r_femur * 0.94,
+            "leg_knee",
         ))
 
     tx0 = (hx + s * L1) / s
@@ -183,12 +204,22 @@ def _lean_leg_3(
             part_tibia,
         ),
     ]
+    if hind_spurs:
+        # 4 tidy pale-cream tibial spurs along the rear dorsal edge (Hero, Side & Back views!)
+        for frac in (0.20, 0.39, 0.58, 0.77):
+            u_sp = tx0 + L2 * frac
+            tib_cubes.append(box_along_x(
+                s, u_sp - 0.26, u_sp + 0.26,
+                hy + r_tibia * 0.82, hy + r_tibia * 0.82 + 0.74,
+                hz - 0.24, hz + 0.24,
+                "tibia_spur",
+            ))
 
     mx0 = (hx + s * (L1 + L2)) / s
     tar_cubes = [
         box_along_x(
             s, mx0 - r_tarsus * 0.28, mx0 + L3,
-            hy - pad_ry, hy + pad_ry * 0.86,
+            hy - pad_ry, hy + pad_ry * 0.88,
             hz - r_tarsus * 0.90, hz + r_tarsus * 0.90,
             part_tarsus,
         ),
@@ -201,11 +232,8 @@ def _lean_leg_3(
     ]
 
 
-def _antenna_chain_3(prefix, parent, pts, radii, part="antenna"):
-    """Graceful 3-segment sweeping whip antenna (longer than the cricket's body!)."""
-    p0, p1, p2, p3 = pts
-    r1, r2, r3 = radii
-
+def _chain_along_neg_z(prefix, parent, pts, radii, part):
+    """Builds an N-segment articulated bone chain along local -Z with exact parent-space alignment."""
     def seg_local(a, b, parent_mat):
         dv_w = vsub(b, a)
         L = vlen(dv_w)
@@ -217,163 +245,200 @@ def _antenna_chain_3(prefix, parent, pts, radii, part="antenna"):
         M_loc = mat_mul(turn_y(yaw), turn_x(pitch))
         return L, rot(M_loc), mat_mul(parent_mat, M_loc)
 
-    I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-    L1, rot1, M1 = seg_local(p0, p1, I)
-    L2, rot2, M2 = seg_local(p1, p2, M1)
-    L3, rot3, _M3 = seg_local(p2, p3, M2)
-
-    x0, y0, z0 = p0
-    piv1 = [round(x0, 3), round(y0, 3), round(z0, 3)]
-    piv2 = [round(x0, 3), round(y0, 3), round(z0 - L1, 3)]
-    piv3 = [round(x0, 3), round(y0, 3), round(z0 - L1 - L2, 3)]
-
-    b1 = {
-        "name": f"{prefix}1", "parent": parent, "pivot": piv1, "rotation": rot1,
-        "cubes": [cube([x0 - r1, y0 - r1, z0 - L1 - r1 * 0.2], [x0 + r1, y0 + r1, z0 + r1 * 0.25], part)],
-    }
-    b2 = {
-        "name": f"{prefix}2", "parent": f"{prefix}1", "pivot": piv2, "rotation": rot2,
-        "cubes": [cube([x0 - r2, y0 - r2, z0 - L1 - L2 - r2 * 0.2], [x0 + r2, y0 + r2, z0 - L1 + r2 * 0.25], part)],
-    }
-    b3 = {
-        "name": f"{prefix}3", "parent": f"{prefix}2", "pivot": piv3, "rotation": rot3,
-        "cubes": [cube([x0 - r3, y0 - r3, z0 - L1 - L2 - L3], [x0 + r3, y0 + r3, z0 - L1 - L2 + r3 * 0.25], part)],
-    }
-    return [b1, b2, b3]
+    M_cur = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    x0, y0, z0 = pts[0]
+    z_acc = 0.0
+    out = []
+    cur_parent = parent
+    for i in range(len(pts) - 1):
+        L, r_loc, M_cur = seg_local(pts[i], pts[i + 1], M_cur)
+        rad = radii[i]
+        piv = [round(x0, 3), round(y0, 3), round(z0 - z_acc, 3)]
+        z_hi = z0 - z_acc + rad * 0.25
+        z_lo = z0 - z_acc - L - (rad * 0.18 if i < len(pts) - 2 else 0.0)
+        bname = f"{prefix}{i + 1}"
+        out.append({
+            "name": bname, "parent": cur_parent, "pivot": piv, "rotation": r_loc,
+            "cubes": [cube([x0 - rad, y0 - rad, z_lo], [x0 + rad, y0 + rad, z_hi], part)],
+        })
+        z_acc += L
+        cur_parent = bname
+    return out
 
 
 def build_bones(sex="male"):
-    """Builds the Stage 2-4 Savanna Field Cricket skeleton.
+    """Builds the redesigned 39-bone African Field Cricket skeleton (with 2-segment articulated palps!).
     sex='both' packs ONE unified shared 256x256 RGB atlas usable identically by both
     field_cricket.geo.json (Male) and field_cricket_female.geo.json (Female)!
     """
     bones = []
     bones.append({"name": "root", "parent": None, "pivot": [0.0, 0.0, 0.0], "cubes": []})
 
-    # Smooth boxy-rounded spikeless pronotum + compact thorax
+    # =========================================================================
+    # SMOOTH BEVELLED STEPPED-BARREL PRONOTUM + COMPACT THORAX
+    # =========================================================================
     body_cubes = [
-        cube([-3.65, 3.05, -8.15], [3.65, 7.15, -3.55], "pronotum"),
-        cube([-3.10, 6.95, -7.95], [3.10, 7.55, -3.75], "pronotum"),
-        cube([-3.35, 2.75, -3.70], [3.35, 6.55, -0.35], "thorax_core"),
-        cube([-2.65, 2.35, -7.80], [2.65, 3.15, -0.60], "ab_belly"),
+        cube([-3.85, 3.05, -8.30], [3.85, 7.35, -3.45], "pronotum"),
+        cube([-3.12, 7.20, -8.10], [3.12, 8.10, -3.65], "pronotum"),
+        cube([-3.45, 2.80, -3.60], [3.45, 6.80, -0.25], "thorax_core"),
+        cube([-2.75, 2.38, -7.95], [2.75, 3.15, -0.50], "ab_belly"),
     ]
-    bones.append({"name": "body", "parent": "root", "pivot": [0.0, 4.75, -4.20], "cubes": body_cubes})
+    bones.append({"name": "body", "parent": "root", "pivot": [0.0, 4.90, -4.20], "cubes": body_cubes})
 
-    # Big smooth friendly round glossy head
+    # =========================================================================
+    # BIG ENDEARING ROUNDED-CHAMFERED HEAD + BRIGHT-GLINT EYES + LABRUM
+    # =========================================================================
     head_cubes = [
-        cube([-3.35, 3.30, -12.30], [3.35, 7.55, -8.05], "head_core"),
-        cube([-2.75, 7.35, -12.00], [2.75, 8.05, -8.35], "head_core"),
-        cube([-2.85, 3.00, -12.95], [2.85, 6.85, -12.15], "head_face"),
-        cube([3.05, 4.95, -11.95], [3.75, 7.15, -9.75], "eye"),
-        cube([-3.75, 4.95, -11.95], [-3.05, 7.15, -9.75], "eye"),
-        cube([0.85, 2.25, -13.15], [1.45, 3.25, -12.35], "palp"),
-        cube([-1.45, 2.25, -13.15], [-0.85, 3.25, -12.35], "palp"),
+        # Main blocky-rounded cranium flush with pronotum
+        cube([-3.55, 3.25, -12.40], [3.55, 7.60, -8.15], "head_core"),
+        cube([-2.82, 7.42, -12.00], [2.82, 8.28, -8.45], "head_crown"),
+        # Slightly tapered face/frons
+        cube([-2.80, 2.65, -13.10], [2.80, 6.80, -12.28], "head_face"),
+        # Rounded overhanging labrum (upper lip plate framing the animated mandibles!)
+        cube([-1.52, 2.15, -13.42], [1.52, 3.35, -12.68], "labrum"),
+        # Bold glossy oval compound eyes with crisp white catchlights!
+        cube([3.20, 4.75, -12.15], [4.02, 7.15, -9.85], "eye"),
+        cube([-4.02, 4.75, -12.15], [-3.20, 7.15, -9.85], "eye"),
     ]
-    bones.append({"name": "head", "parent": "body", "pivot": [0.0, 5.15, -8.10], "cubes": head_cubes})
+    bones.append({"name": "head", "parent": "body", "pivot": [0.0, 5.25, -8.25], "cubes": head_cubes})
 
+    # Paired articulated chewing mandibles peeking out beneath the labrum
     for s, tag in ((1, "l"), (-1, "r")):
-        x0, x1 = (0.08, 1.05) if s > 0 else (-1.05, -0.08)
+        x0, x1 = (0.08, 1.12) if s > 0 else (-1.12, -0.08)
         bones.append({
             "name": f"mandible_{tag}", "parent": "head",
-            "pivot": [s * 0.72, 3.10, -12.45],
-            "cubes": [cube([x0, 2.20, -13.02], [x1, 3.20, -12.05], "mandible")],
+            "pivot": [s * 0.85, 2.75, -12.55],
+            "cubes": [cube([x0, 1.72, -13.14], [x1, 2.85, -12.05], "mandible")],
         })
 
-    # Extra-long 3-segment sweeping whip antennae (longer than body!)
+    # =========================================================================
+    # 2-SEGMENT ARTICULATED MAXILLARY PALPS ("tiny hands" flanking the mouth!)
+    # Curving downward & slightly inward right beneath the face (y_min = 1.26 px)
+    # =========================================================================
     for s, tag in ((1, "l"), (-1, "r")):
-        pts = (
-            [s * 1.45, 6.15, -12.85],
-            [s * 5.20, 7.85, -21.20],
-            [s * 10.60, 8.95, -29.80],
-            [s * 16.40, 8.10, -37.20],
+        palp_pts = (
+            [s * 1.98, 3.15, -12.85],  # cheek socket flanking labrum
+            [s * 2.38, 2.12, -14.15],  # articulated elbow joint
+            [s * 1.65, 1.52, -14.62],  # curling fingertip in front of mandibles!
         )
-        bones.extend(_antenna_chain_3(f"antenna_{tag}", "head", pts, (0.28, 0.21, 0.15), "antenna"))
+        bones.extend(_chain_along_neg_z(f"palp_{tag}", "head", palp_pts, (0.34, 0.25), "palp"))
 
-    # Sleek oval 2-bone abdomen + twin angled cerci + Female long straight ovipositor needle
+    # =========================================================================
+    # GRACEFUL UPWARD-ARCHING 3-SEGMENT WHIP ANTENNAE (~26.9 px > 25.6 px body!)
+    # =========================================================================
+    for s, tag in ((1, "l"), (-1, "r")):
+        ant_pts = (
+            [s * 1.48, 6.45, -12.95],
+            [s * 4.20, 9.20, -20.00],
+            [s * 7.80, 12.60, -27.20],
+            [s * 12.20, 14.80, -33.60],
+        )
+        bones.extend(_chain_along_neg_z(f"antenna_{tag}", "head", ant_pts, (0.30, 0.22, 0.16), "antenna"))
+
+    # =========================================================================
+    # WARM OCHRE-AMBER & ESPRESSO BANDED ABDOMEN + CERCI + FEMALE OVIPOSITOR
+    # Clearly visible peeking out beneath & behind the ridged bronze tegmina!
+    # =========================================================================
     ab1_cubes = [
-        cube([-3.20, 2.65, -0.55], [3.20, 6.25, 5.15], "ab_seg"),
-        cube([-2.55, 2.35, -0.35], [2.55, 2.95, 4.95], "ab_belly"),
+        cube([-3.30, 2.55, -0.50], [3.30, 6.60, 5.45], "ab_seg"),
+        cube([-2.58, 2.15, -0.32], [2.58, 2.85, 5.25], "ab_belly"),
     ]
-    bones.append({"name": "abdomen_1", "parent": "body", "pivot": [0.0, 4.55, -0.45], "cubes": ab1_cubes})
+    bones.append({"name": "abdomen_1", "parent": "body", "pivot": [0.0, 4.70, -0.45], "cubes": ab1_cubes})
 
     ab2_cubes = [
-        cube([-2.75, 2.85, 5.00], [2.75, 5.95, 9.25], "ab_seg"),
-        cube([-1.95, 3.25, 9.10], [1.95, 5.45, 11.75], "ab_seg"),
-        cube([-2.10, 2.55, 5.15], [2.10, 3.10, 9.05], "ab_belly"),
+        cube([-2.80, 2.80, 5.25], [2.80, 6.20, 9.60], "ab_seg"),
+        cube([-1.95, 3.25, 9.45], [1.95, 5.60, 12.40], "ab_seg"),
+        cube([-2.10, 2.45, 5.40], [2.10, 3.05, 9.40], "ab_belly"),
     ]
     if sex in ("female", "both"):
-        ab2_cubes.append(cube([-0.34, 3.70, 11.35], [0.34, 4.38, 22.40], "ovipositor"))
-    bones.append({"name": "abdomen_2", "parent": "abdomen_1", "pivot": [0.0, 4.45, 5.10], "cubes": ab2_cubes})
+        ab2_cubes.append(cube([-0.32, 3.92, 11.95], [0.32, 4.58, 22.80], "ovipositor"))
+    bones.append({"name": "abdomen_2", "parent": "abdomen_1", "pivot": [0.0, 4.55, 5.35], "cubes": ab2_cubes})
 
     for s, tag in ((1, "l"), (-1, "r")):
         cx = s * 1.15
         bones.append({
             "name": f"cercus_{tag}", "parent": "abdomen_2",
-            "pivot": [cx, 4.35, 11.35],
-            "rotation": [12.0, s * 28.0, 0.0],
-            "cubes": [cube([cx - 0.30, 4.08, 11.20], [cx + 0.30, 4.62, 17.55], "cercus")],
+            "pivot": [cx, 4.50, 11.85],
+            "rotation": [10.0, s * 24.0, 0.0],
+            "cubes": [cube([cx - 0.30, 4.22, 11.70], [cx + 0.30, 4.78, 17.90], "cercus")],
         })
 
-    # Flat-backed tegmina wings (separate male harp+spot deck vs female plain sleek deck in shared atlas!)
+    # =========================================================================
+    # RIDGED CONVEX LEATHERY TEGMINA (Male harp+spots vs Female sleek in shared atlas!)
+    # 3 cubes/wing give the turnaround sheet's gently rounded back while revealing banded belly!
+    # =========================================================================
     for s, tag in ((1, "l"), (-1, "r")):
-        y_off = 0.00 if s > 0 else 0.24
+        y_off = 0.00 if s > 0 else 0.22
         z_start = -3.62 if s > 0 else -3.66
         z_end_off = 0.00 if s > 0 else 0.08
-        deck_in = -0.35 if s > 0 else -0.45
+        deck_in = -0.32 if s > 0 else -0.42
         wcubes = []
         if sex in ("male", "both"):
-            deck_w, w_len = 3.55, 13.45
-            x_lo, x_hi = (deck_in, deck_w) if s > 0 else (-deck_w, -deck_in)
-            sk_lo, sk_hi = (deck_w - 0.42, deck_w + 0.08) if s > 0 else (-deck_w - 0.08, -deck_w + 0.42)
-            wcubes.append(cube([x_lo, 6.45 + y_off, z_start], [x_hi, 6.88 + y_off, z_start + w_len + z_end_off], "wing_deck_m"))
-            wcubes.append(cube([sk_lo, 4.75 + y_off, z_start + 0.15], [sk_hi, 6.65 + y_off, z_start + w_len - 1.10], "wing_skirt_m"))
+            w_mid, w_out, w_len = 2.85, 3.72, 13.55
+            x0, x1 = (deck_in, w_mid) if s > 0 else (-w_mid, -deck_in)
+            r0, r1 = (w_mid - 0.14, w_out) if s > 0 else (-w_out, -(w_mid - 0.14))
+            sk0, sk1 = (w_out - 0.44, w_out + 0.04) if s > 0 else (-(w_out + 0.04), -(w_out - 0.44))
+            wcubes.append(cube([x0, 6.86 + y_off, z_start], [x1, 7.36 + y_off, z_start + w_len + z_end_off], "wing_deck_m"))
+            wcubes.append(cube([r0, 6.42 + y_off, z_start + 0.12], [r1, 7.04 + y_off, z_start + w_len - 0.55 + z_end_off], "wing_ridge_m"))
+            wcubes.append(cube([sk0, 5.20 + y_off, z_start + 0.28], [sk1, 6.56 + y_off, z_start + w_len - 2.35 + z_end_off], "wing_skirt_m"))
         if sex in ("female", "both"):
-            deck_w, w_len = 3.30, 13.05
-            x_lo, x_hi = (deck_in, deck_w) if s > 0 else (-deck_w, -deck_in)
-            sk_lo, sk_hi = (deck_w - 0.42, deck_w + 0.08) if s > 0 else (-deck_w - 0.08, -deck_w + 0.42)
-            wcubes.append(cube([x_lo, 6.45 + y_off, z_start], [x_hi, 6.88 + y_off, z_start + w_len + z_end_off], "wing_deck_f"))
-            wcubes.append(cube([sk_lo, 4.75 + y_off, z_start + 0.15], [sk_hi, 6.65 + y_off, z_start + w_len - 1.10], "wing_skirt_f"))
+            w_mid, w_out, w_len = 2.65, 3.48, 13.15
+            x0, x1 = (deck_in, w_mid) if s > 0 else (-w_mid, -deck_in)
+            r0, r1 = (w_mid - 0.14, w_out) if s > 0 else (-w_out, -(w_mid - 0.14))
+            sk0, sk1 = (w_out - 0.44, w_out + 0.04) if s > 0 else (-(w_out + 0.04), -(w_out - 0.44))
+            wcubes.append(cube([x0, 6.86 + y_off, z_start], [x1, 7.36 + y_off, z_start + w_len + z_end_off], "wing_deck_f"))
+            wcubes.append(cube([r0, 6.42 + y_off, z_start + 0.12], [r1, 7.04 + y_off, z_start + w_len - 0.55 + z_end_off], "wing_ridge_f"))
+            wcubes.append(cube([sk0, 5.20 + y_off, z_start + 0.28], [sk1, 6.56 + y_off, z_start + w_len - 2.35 + z_end_off], "wing_skirt_f"))
         bones.append({
             "name": f"wing_{tag}", "parent": "body",
-            "pivot": [s * 2.15, 6.65 + y_off, -3.65],
+            "pivot": [s * 2.15, 7.02 + y_off, -3.65],
             "cubes": wcubes,
         })
 
-    # 6 articulated 3-bone legs (nimble front/mid + smooth plump jumping hind legs)
+    # =========================================================================
+    # 6 ARTICULATED 3-BONE LEGS (exact y = 0.000, towering jumping knees + tidy pale spurs!)
+    # =========================================================================
     for s, tag in ((1, "l"), (-1, "r")):
         bones.extend(_lean_leg_3(
             f"leg_{tag}1", s, "body",
-            hip=(s * 2.75, 3.30, -6.90),
-            foot_xz=(s * 6.55, -11.45),
-            knee_frac=0.46, knee_y=4.45,
-            ankle_frac=0.78, ankle_y=1.45,
-            r_femur=0.58, r_tibia=0.42, r_tarsus=0.34,
+            hip=(s * 2.85, 3.35, -7.20),
+            foot_xz=(s * 6.65, -12.15),
+            knee_frac=0.45, knee_y=4.65,
+            ankle_frac=0.78, ankle_y=1.50,
+            r_femur=0.62, r_tibia=0.45, r_tarsus=0.36,
         ))
         bones.extend(_lean_leg_3(
             f"leg_{tag}2", s, "body",
-            hip=(s * 2.95, 3.25, -3.65),
-            foot_xz=(s * 7.80, -3.15),
-            knee_frac=0.46, knee_y=4.65,
-            ankle_frac=0.78, ankle_y=1.50,
-            r_femur=0.60, r_tibia=0.44, r_tarsus=0.35,
+            hip=(s * 3.05, 3.30, -3.70),
+            foot_xz=(s * 8.05, -3.10),
+            knee_frac=0.45, knee_y=4.85,
+            ankle_frac=0.78, ankle_y=1.55,
+            r_femur=0.64, r_tibia=0.46, r_tarsus=0.36,
         ))
         bones.extend(_lean_leg_3(
             f"leg_{tag}3", s, "body",
-            hip=(s * 3.45, 3.65, -0.95),
-            foot_xz=(s * 7.45, 12.60),
-            knee_frac=0.42, knee_y=8.95,
+            hip=(s * 3.55, 3.85, -0.85),
+            foot_xz=(s * 7.85, 13.60),
+            knee_frac=0.42, knee_y=10.65,
             ankle_frac=0.84, ankle_y=1.65,
-            r_femur=0.92, r_tibia=0.48, r_tarsus=0.38,
+            r_femur=0.98, r_tibia=0.50, r_tarsus=0.40,
             jumping_swell=True,
+            hind_spurs=True,
             part_femur="leg_femur_j",
         ))
 
     return bones
 
 
-def make_painter(variant="classic_ebony"):
+def _sstep(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / max(1e-6, b - a)))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def make_painter(variant="savanna_walnut"):
     P = PALETTES[variant]
-    FACE_BIAS = {"up": 1.09, "down": 0.76, "north": 0.99, "south": 0.92, "east": 0.95, "west": 0.95}
+    is_walnut = (variant == "savanna_walnut")
+    FACE_BIAS = {"up": 1.10, "down": 0.74, "north": 1.00, "south": 0.92, "east": 0.95, "west": 0.95}
 
     def paint(box, face, x, y, z):
         part = box.get("_part", "")
@@ -384,139 +449,189 @@ def make_painter(variant="classic_ebony"):
         bias = FACE_BIAS.get(face, 1.0)
         g = hash3(int(math.floor(x * 2.0)), int(math.floor(y * 2.0)), int(math.floor(z * 2.0)))
 
-        # 1. GLOSSY SMOOTH PRONOTUM & BIG ROUND HEAD (crisp specular sheen so black reads 3D!)
+        # 1. SMOOTH BEVELLED PRONOTUM
         if part == "pronotum":
-            col = mix(P["chitin_dark"], P["chitin_mid"], 0.45 + 0.55 * v)
+            col = mix(P["chitin_dark"], P["chitin_mid"], 0.42 + 0.58 * v)
             if face == "up":
-                # Subtle glossy dome specular streak across the smooth flat-topped pronotum!
-                sheen = math.exp(-((abs(x) - 1.35) ** 2) / 1.4) * (0.45 + 0.35 * (1.0 - w))
-                col = mix(col, P["chitin_hi"], sheen * 0.72)
-                if w < 0.14 or w > 0.88:
-                    col = mix(col, P["pronotum_rim"], 0.42)
-            elif face in ("east", "west") and v > 0.72:
-                col = mix(col, P["pronotum_rim"], 0.48)
-            return clamp_rgb(shade(col, bias * (0.96 + 0.08 * g)))
+                sheen = math.exp(-((abs(x) - 1.35) ** 2) / 1.5) * (0.45 + 0.35 * (1.0 - w))
+                col = mix(col, P["chitin_hi"], sheen * 0.78)
+                # Crisp pale walnut/slate front & rear pronotum margin rims (Hero & Top views!)
+                if w < 0.16 or w > 0.86:
+                    col = mix(col, P["pronotum_rim"], 0.56)
+            elif face in ("east", "west"):
+                if v > 0.74 or w < 0.16 or w > 0.86:
+                    col = mix(col, P["pronotum_rim"], 0.46)
+                elif v < 0.24:
+                    col = mix(col, P["femur_mid"], 0.32)
+            return clamp_rgb(shade(col, bias * (0.95 + 0.10 * g)))
 
-        if part in ("head_core", "head_face"):
-            col = mix(P["chitin_dark"], P["chitin_mid"], 0.40 + 0.60 * v)
-            # Glossy forehead dome specular highlight (big endearing round glossy cricket head!)
-            if (face == "up" and abs(x) < 1.9 and -11.4 < z < -9.2) or (face == "north" and v > 0.64 and abs(x) < 1.6):
+        # 2. ENDEARING BLOCKY-ROUNDED HEAD + SUBTLE BROW HIGHLIGHT + LABRUM
+        if part in ("head_core", "head_crown", "head_face"):
+            col = mix(P["chitin_dark"], P["chitin_mid"], 0.38 + 0.62 * v)
+            if part == "head_crown" and face == "up":
                 col = mix(col, P["chitin_hi"], 0.68)
-            if part == "head_face" and v < 0.25:
-                col = mix(col, P["mandible"], 0.35)
+            elif part == "head_face" and face == "north":
+                # Subtle horizontal brow highlight band matching Front view!
+                if 0.66 < v < 0.86 and abs(x) < 2.2:
+                    col = mix(col, P["brow_bar"], 0.62)
+                elif v < 0.32:
+                    col = mix(col, P["labrum"], 0.45)
+                # Subtle cheek highlight bars
+                if 0.28 < v < 0.56 and 1.1 < abs(x) < 2.3:
+                    col = mix(col, P["chitin_hi"], 0.36)
+            elif face == "up" and abs(x) < 2.1:
+                col = mix(col, P["chitin_hi"], 0.58)
+            return clamp_rgb(shade(col, bias * (0.95 + 0.10 * g)))
+
+        if part == "labrum":
+            col = mix(P["chitin_mid"], P["labrum"], 0.55 + 0.45 * (1.0 - v))
             return clamp_rgb(shade(col, bias * (0.96 + 0.08 * g)))
 
         if part == "eye":
-            col = mix(P["eye_core"], P["eye_rim"], 0.35 * v)
-            # Crisp pinpoint moonlight catchlight on the upper-front eye corner!
-            if face in ("north", "east", "west") and 0.64 <= v <= 0.86 and w < 0.42:
-                col = mix(col, P["eye_glint"], 0.84)
+            col = mix(P["eye_core"], P["eye_rim"], 0.32 * v)
+            # Crisp iconic bright-white specular catchlight pixel on upper-front eye corner (Hero & Front views!)
+            if face in ("north", "east", "west") and 0.56 <= v <= 0.84 and w < 0.46:
+                col = mix(col, P["eye_glint"], 0.94)
             return clamp_rgb(col)
 
         if part == "mandible":
-            return clamp_rgb(shade(P["mandible"], bias))
+            col = mix(P["chitin_dark"], P["mandible"], 0.45 + 0.55 * v)
+            return clamp_rgb(shade(col, bias))
 
         if part == "palp":
-            return clamp_rgb(shade(P["palp"], bias))
+            # Warm expressive segmented palps with bright sunlit dorsal highlight!
+            seg_ring = 1.0 if (int(math.floor(w * 3.0)) % 2 == 0) else 0.0
+            col = mix(P["palp_lo"], P["palp_hi"], 0.42 + 0.38 * v + 0.20 * seg_ring)
+            return clamp_rgb(shade(col, bias))
 
         if part == "antenna":
-            col = P["antenna_a"] if (int(math.floor(abs(z) * 1.4)) % 2 == 0) else P["antenna_b"]
+            # Crisp subtle banded whip segmentation matching Hero & Side views!
+            ring = int(math.floor(w * 9.0)) % 2
+            col = P["antenna_a"] if ring == 0 else P["antenna_b"]
             return clamp_rgb(shade(col, bias))
 
-        # 2. TEGMINA WINGS — Male (two bright pale-yellow spots + etched harp veins!) vs Female (plainer!)
-        if part in ("wing_deck_m", "wing_deck_f"):
-            is_male = (part == "wing_deck_m")
-            ax = abs(x)
-            # w in [0..1] from shoulder (-3.65) to wing tip (+9.8)
-            col = mix(P["wing_dark"], P["wing_base"], 0.45 + 0.35 * (1.0 - w) + 0.20 * g)
-            if face == "up":
-                if is_male:
-                    # Iconic Gryllus bimaculatus pale straw-yellow basal oval shoulder spot!
-                    dx_s = (ax - 1.85) / 1.15
-                    dz_s = (w - 0.14) / 0.12
-                    d2 = dx_s * dx_s + dz_s * dz_s
-                    if d2 < 1.0:
-                        col = mix(P["spot_edge"], P["spot_hi"], smooth(1.0 - d2))
-                    else:
-                        # Crisp diagonal acoustic harp & file veins across male tegmina!
-                        harp1 = abs((w - 0.38) - 0.14 * (ax - 1.5)) < 0.026
-                        harp2 = abs((w - 0.56) - 0.12 * (ax - 1.5)) < 0.024
-                        chord_v = abs(ax - 2.65) < 0.22 and 0.24 < w < 0.88
-                        apical = (w > 0.72) and (abs((ax * 0.9 + w * 4.5) % 1.0 - 0.5) < 0.14)
-                        if harp1 or harp2 or chord_v or apical:
-                            col = mix(col, P["wing_hi"], 0.74)
-                else:
-                    # Female: plainer smooth dark tegmina with delicate parallel veins & tiny subtle shoulder fleck
-                    dx_s = (ax - 2.05) / 0.55
-                    dz_s = (w - 0.11) / 0.06
-                    if dx_s * dx_s + dz_s * dz_s < 0.9:
-                        col = mix(col, P["spot_edge"], 0.52)
-                    elif abs(ax - 1.2) < 0.16 or abs(ax - 2.3) < 0.16:
-                        col = mix(col, P["wing_hi"], 0.38)
-            return clamp_rgb(shade(col, bias))
+        if part == "thorax_core":
+            return clamp_rgb(shade(mix(P["chitin_dark"], P["chitin_mid"], 0.5 + 0.5 * v), bias))
 
-        if part in ("wing_skirt_m", "wing_skirt_f"):
-            col = P["wing_skirt"]
-            if v > 0.76:
-                col = mix(col, P["wing_hi"], 0.32)
+        # 3. WARM OCHRE-AMBER & ESPRESSO BANDED ABDOMEN (Hero, Side & Back views!)
+        if part == "ab_seg":
+            # Crisp alternating dark espresso & warm ochre-amber tergite stripes!
+            stripe_pos = (z * 0.58) % 1.0
+            if stripe_pos < 0.46:
+                col = P["ab_dark"]
+            else:
+                # Warm golden-ochre peak on lower flanks & sunlit dorsal curve
+                band_hi = _sstep(0.46, 0.72, stripe_pos) * (1.0 - 0.5 * _sstep(0.84, 1.0, stripe_pos))
+                col = mix(P["ab_band_mid"], P["ab_band_hi"], band_hi * (0.65 + 0.35 * (1.0 - abs(v - 0.55))))
+            if face == "down":
+                col = mix(col, P["belly"], 0.55)
             return clamp_rgb(shade(col, bias * (0.95 + 0.10 * g)))
 
-        # 3. THORAX, ABDOMEN, CERCI & FEMALE LONG OVIPOSITOR NEEDLE
-        if part in ("thorax_core", "ab_seg"):
-            band = (int(math.floor((z + 1.0) / 1.8)) % 2 == 0)
-            col = P["ab_band"] if band else P["chitin_mid"]
-            return clamp_rgb(shade(col, bias * (0.94 + 0.12 * g)))
-
         if part == "ab_belly":
-            return clamp_rgb(shade(P["belly"], bias * (0.94 + 0.12 * g)))
+            return clamp_rgb(shade(mix(P["ab_dark"], P["belly"], 0.55 + 0.35 * g), bias))
 
         if part == "cercus":
-            col = mix(P["cercus"], P["chitin_dark"], 0.35 * w)
+            col = mix(P["ab_dark"], P["cercus"], 0.45 + 0.45 * (1.0 - w))
             return clamp_rgb(shade(col, bias))
 
         if part == "ovipositor":
-            col = mix(P["ovipositor_lo"], P["ovipositor_hi"], 0.35 + 0.55 * v)
-            if w > 0.85:
-                col = mix(col, P["chitin_dark"], 0.45)
+            col = mix(P["ovipositor_lo"], P["ovipositor_hi"], 0.38 + 0.62 * v)
+            if w > 0.86:
+                col = mix(col, P["chitin_dark"], 0.48)
             return clamp_rgb(shade(col, bias))
 
-        # 4. LEGS (plump smooth jumping thighs w/ subtle chestnut lower flush & painted tibial ticks)
+        # 4. RIDGED LEATHERY TEGMINA (Male 2-spotted harp vs Female sleek veined in shared atlas!)
+        if part in ("wing_deck_m", "wing_deck_f", "wing_ridge_m", "wing_ridge_f"):
+            is_male = part.endswith("_m")
+            is_ridge = part.startswith("wing_ridge")
+            col = mix(P["wing_dark"], P["wing_base"], 0.45 + 0.55 * (1.0 - 0.25 * w))
+
+            if face == "up" or is_ridge:
+                # Prominent longitudinal + angled rib veins matching Hero, Top & Back views!
+                if is_ridge:
+                    rib = abs(math.sin((w * 11.0 + u * 2.2) * math.pi))
+                    col = mix(col, P["wing_hi"], 0.52 if rib < 0.26 else 0.0)
+                    if u > 0.76 or u < 0.18:
+                        col = mix(col, P["wing_hi"], 0.35)
+                elif is_male:
+                    # Male stridulatory harp & diagonal file veins!
+                    dx_s = (abs(x) - 1.38) / 1.15
+                    dz_s = (w - 0.14) / 0.14
+                    spot_d2 = dx_s * dx_s + dz_s * dz_s
+                    if spot_d2 < 1.05:
+                        sp_t = 1.0 - _sstep(0.32, 1.05, spot_d2)
+                        spot_col = mix(P["spot_edge"], P["spot_hi"], sp_t)
+                        col = mix(col, spot_col, 0.74 if is_walnut else 0.94)
+                    # Crisp curved harp + longitudinal stridulatory veins
+                    diag = abs(math.sin((w * 9.5 + abs(x) * 1.15) * math.pi))
+                    long_v = abs(math.sin((abs(x) * 2.6) * math.pi))
+                    if diag < 0.18 or long_v < 0.16:
+                        col = mix(col, P["wing_hi"], 0.62)
+                    if w > 0.90:
+                        col = mix(col, P["wing_dark"], 0.45)
+                else:
+                    # Female sleek parallel longitudinal veined tegmina
+                    long_v = abs(math.sin((abs(x) * 3.1 + w * 1.4) * math.pi))
+                    if long_v < 0.20:
+                        col = mix(col, P["wing_hi"], 0.52)
+                    if w < 0.10 or w > 0.92:
+                        col = mix(col, P["wing_dark"], 0.38)
+            return clamp_rgb(shade(col, bias * (0.95 + 0.10 * g)))
+
+        if part in ("wing_skirt_m", "wing_skirt_f"):
+            col = mix(P["wing_dark"], P["wing_skirt"], 0.45 + 0.55 * v)
+            if abs(math.sin(w * 9.0 * math.pi)) < 0.18:
+                col = mix(col, P["wing_hi"], 0.32)
+            return clamp_rgb(shade(col, bias))
+
+        # 5. ATHLETIC JUMPING HIND FEMORA + KNEE CAP + PALE TIBIAL SPURS
         if part == "leg_femur_j":
-            col = mix(P["femur_mid"], P["femur_hi"], 0.30 + 0.45 * v)
-            if v < 0.32:
-                col = mix(col, P["femur_inner"], 0.65)
-            elif face in ("north", "south") and 0.32 <= v <= 0.78:
-                # Subtle smooth muscle chevron sheen (calm & clean!)
-                chev = abs(((u * 6.0 + v * 2.0) % 1.0) - 0.5) < 0.16
-                if chev:
-                    col = mix(col, P["femur_hi"], 0.38)
+            col = mix(P["femur_dark"], P["femur_mid"], 0.35 + 0.65 * v)
+            if face == "up" or v > 0.72:
+                col = mix(col, P["femur_hi"], 0.66)
+            elif face in ("east", "west", "north", "south"):
+                # Subtle chevron muscle striation on jumping thigh!
+                chev = abs(math.sin((u * 7.5 + abs(v - 0.5) * 2.6) * math.pi))
+                if chev < 0.22:
+                    col = mix(col, P["femur_dark"], 0.44)
+                elif chev > 0.84:
+                    col = mix(col, P["femur_hi"], 0.34)
+            return clamp_rgb(shade(col, bias * (0.95 + 0.10 * g)))
+
+        if part == "leg_knee":
+            col = mix(P["femur_hi"], P["knee_hi"], 0.45 + 0.55 * v)
+            return clamp_rgb(shade(col, bias))
+
+        if part == "tibia_spur":
+            # Crisp pale cream-tan hind tibial spurs matching Hero, Side & Back views!
+            col = mix(P["spur_lo"], P["spur_hi"], 0.35 + 0.65 * v)
             return clamp_rgb(shade(col, bias))
 
         if part == "leg_femur":
-            col = mix(P["chitin_mid"], P["femur_hi"], 0.35 * v + 0.15 * g)
+            col = mix(P["femur_dark"], P["femur_mid"], 0.40 + 0.60 * v)
+            if v > 0.72:
+                col = mix(col, P["femur_hi"], 0.45)
             return clamp_rgb(shade(col, bias))
 
         if part == "leg_tibia":
-            col = P["tibia_mid"]
-            # Subtle painted tibial bristle ticks on upper edge (zero blocky spikes!)
-            if v > 0.72 and (int(math.floor(u * 9.0)) % 2 == 0):
-                col = P["tibia_tick"]
-            return clamp_rgb(shade(col, bias))
+            col = mix(P["femur_dark"], P["tibia_mid"], 0.45 + 0.55 * v)
+            return clamp_rgb(shade(col, bias * (0.95 + 0.10 * g)))
 
         if part == "leg_tarsus":
-            return clamp_rgb(shade(P["tarsus"], bias))
+            col = mix(P["femur_dark"], P["tarsus"], 0.42 + 0.58 * v)
+            return clamp_rgb(shade(col, bias))
 
-        return clamp_rgb(P["chitin_mid"])
+        return clamp_rgb(shade(P["chitin_mid"], bias))
 
     return paint
 
 
-def build_painted_pair(variant="classic_ebony"):
-    """Packs ONE shared 256x256 RGB atlas for BOTH Male & Female geos!"""
-    master_bones = build_bones("both")
-    clashes_m = face_clashes(build_bones("male"))
-    clashes_f = face_clashes(build_bones("female"))
-    uv_bones, rows, tw, th = paint_faces(master_bones, TEXELS, make_painter(variant))
+def build_painted_pair(variant="savanna_walnut"):
+    """Packs ONE shared 256x256 opaque RGB atlas for BOTH Male & Female geos!"""
+    master_bones = build_bones(sex="both")
+    uv_bones, rows, tw, th = paint_faces(
+        master_bones, TEXELS, make_painter(variant), world_coords=False,
+    )
 
     def strip_for(sex):
         out = []
@@ -524,98 +639,72 @@ def build_painted_pair(variant="classic_ebony"):
             nb = dict(ub)
             kept = []
             for mc, uc in zip(mb.get("cubes", []), ub.get("cubes", [])):
-                p = mc.get("_part", "")
-                if sex == "male" and p in ("ovipositor", "wing_deck_f", "wing_skirt_f"):
+                pt = mc.get("_part", "")
+                if sex == "male" and (pt in ("ovipositor", "wing_deck_f", "wing_ridge_f", "wing_skirt_f")):
                     continue
-                if sex == "female" and p in ("wing_deck_m", "wing_skirt_m"):
+                if sex == "female" and (pt in ("wing_deck_m", "wing_ridge_m", "wing_skirt_m")):
                     continue
                 kept.append(uc)
             nb["cubes"] = kept
             out.append(nb)
         return out
 
+    male_bones = strip_for("male")
+    female_bones = strip_for("female")
     return {
-        "variant": variant,
-        "male": strip_for("male"),
-        "female": strip_for("female"),
+        "male": male_bones,
+        "female": female_bones,
         "rows": rows,
         "tex_w": tw,
         "tex_h": th,
-        "clashes_male": clashes_m,
-        "clashes_female": clashes_f,
+        "clashes_male": face_clashes(male_bones),
+        "clashes_female": face_clashes(female_bones),
     }
 
 
-STAGE2_POSTURES = {
+POSTURES = {
     "idle": {
-        "label": "Calm Idle",
-        "desc": "Glossy two-spotted field cricket at rest: smooth spikeless pronotum, big round head, sweeping antennae longer than the body, plump jumping hind legs",
+        "label": "Idle (Calm)",
+        "desc": "Expressive round head w/ bright white eye catchlights, warm 2-segment palps poised below mouth, towering jumping knees & ochre-banded abdomen",
         "bones": {},
     },
     "call": {
-        "label": "Male Dusk Call (45°)",
-        "desc": "Body held still at the edge of cover while both tegmina lift to ~45° and rub rapidly side-to-side to chirp",
+        "label": "Evening Call (45°)",
+        "desc": "Male raises ridged leathery tegmina ~45° and rubs them rapidly side-to-side while body stays calmly anchored",
         "bones": {
-            "wing_l":     {"rotation": [44.0,  5.0,  4.0]},
-            "wing_r":     {"rotation": [46.0, -3.0, -4.0]},
-            "antenna_l1": {"rotation": [-4.0,  6.0,  0.0]},
-            "antenna_r1": {"rotation": [-4.0, -6.0,  0.0]},
+            "wing_l": {"rotation": [44.0,  6.0, -4.0]},
+            "wing_r": {"rotation": [46.0, -6.0,  4.0]},
+        },
+    },
+    "groom_foot": {
+        "label": "Foot Groom (Palps!)",
+        "desc": "Straight from real cricket video: front-left leg lifts into mouth while both 2-segment maxillary palps curl inward to cradle & steady the foot!",
+        "bones": {
+            "body":       {"position": [-0.30, 0.25, 0.0], "rotation": [4.0, 2.0, -4.0]},
+            "head":       {"rotation": [12.0, -6.0, -4.0]},
+            "mandible_l": {"rotation": [0.0, 0.0,  14.0]},
+            "mandible_r": {"rotation": [0.0, 0.0, -14.0]},
+            "palp_l1":    {"rotation": [-18.0,  22.0, 0.0]},
+            "palp_l2":    {"rotation": [-24.0,  28.0, 0.0]},
+            "palp_r1":    {"rotation": [-16.0, -24.0, 0.0]},
+            "palp_r2":    {"rotation": [-22.0, -30.0, 0.0]},
+            "leg_l1_femur":  {"rotation": [0.0, 24.0, -42.0]},
+            "leg_l1_tibia":  {"rotation": [0.0,  0.0,  28.0]},
+            "leg_l1_tarsus": {"rotation": [0.0,  0.0,  20.0]},
         },
     },
     "hop": {
         "label": "Escape Hop",
-        "desc": "Calm non-aggressive escape: coiled hind legs kick straight back launching the cricket 1-3 blocks into nearby grass",
+        "desc": "Athletic towering jumping femora launch into a clean ~1-block savanna escape arc",
         "bones": {
-            "body":         {"position": [0.0, 4.6, 0.0], "rotation": [-18.0, 0.0, 0.0]},
-            "head":         {"rotation": [10.0, 0.0, 0.0]},
-            "antenna_l1":   {"rotation": [12.0, -14.0, 0.0]},
-            "antenna_r1":   {"rotation": [12.0,  14.0, 0.0]},
-            "leg_l1_femur": {"rotation": [ 8.0, -10.0,  22.0]},
-            "leg_r1_femur": {"rotation": [ 8.0,  10.0, -22.0]},
-            "leg_l2_femur": {"rotation": [ 6.0, -12.0,  26.0]},
-            "leg_r2_femur": {"rotation": [ 6.0,  12.0, -26.0]},
-            "leg_l3_femur": {"rotation": [ 0.0,  -8.0, -24.0]},
-            "leg_r3_femur": {"rotation": [ 0.0,   8.0,  24.0]},
-            "leg_l3_tibia": {"rotation": [ 0.0,   0.0, -78.0]},
-            "leg_r3_tibia": {"rotation": [ 0.0,   0.0,  78.0]},
-        },
-    },
-    "hush": {
-        "label": "Hush / Freeze Low",
-        "desc": "Footsteps nearby! Drops belly tight to the dirt, freezes silent, and sweeps its long whip feelers flat back along its flanks",
-        "bones": {
-            "body":         {"position": [0.0, -1.65, 0.0], "rotation": [-2.0, 0.0, 0.0]},
-            "head":         {"rotation": [4.0, 0.0, 0.0]},
-            "antenna_l1":   {"rotation": [-8.0, -64.0, 0.0]},
-            "antenna_l2":   {"rotation": [ 0.0, -24.0, 0.0]},
-            "antenna_r1":   {"rotation": [-8.0,  64.0, 0.0]},
-            "antenna_r2":   {"rotation": [ 0.0,  24.0, 0.0]},
-            "leg_l1_femur": {"rotation": [0.0, 0.0, -14.0]},
-            "leg_r1_femur": {"rotation": [0.0, 0.0,  14.0]},
-            "leg_l1_tibia": {"rotation": [0.0, 0.0,  18.0]},
-            "leg_r1_tibia": {"rotation": [0.0, 0.0, -18.0]},
-            "leg_l2_femur": {"rotation": [0.0, 0.0, -14.0]},
-            "leg_r2_femur": {"rotation": [0.0, 0.0,  14.0]},
-            "leg_l2_tibia": {"rotation": [0.0, 0.0,  18.0]},
-            "leg_r2_tibia": {"rotation": [0.0, 0.0, -18.0]},
-            "leg_l3_femur": {"rotation": [0.0, 0.0, -10.0]},
-            "leg_r3_femur": {"rotation": [0.0, 0.0,  10.0]},
-            "leg_l3_tibia": {"rotation": [0.0, 0.0,  14.0]},
-            "leg_r3_tibia": {"rotation": [0.0, 0.0, -14.0]},
-        },
-    },
-    "groom": {
-        "label": "Feeler Groom",
-        "desc": "Real cricket habit: bends one front leg & long whip antenna smoothly down through its mandibles to wipe it clean",
-        "bones": {
-            "head":         {"rotation": [-12.0, 14.0, -8.0]},
-            "mandible_l":   {"rotation": [0.0, -18.0, 0.0]},
-            "mandible_r":   {"rotation": [0.0,  18.0, 0.0]},
-            "antenna_l1":   {"rotation": [-46.0, 22.0, 0.0]},
-            "antenna_l2":   {"rotation": [-34.0, 16.0, 0.0]},
-            "antenna_l3":   {"rotation": [-18.0, 10.0, 0.0]},
-            "leg_l1_femur": {"rotation": [-18.0, 14.0, -18.0]},
-            "leg_l1_tibia": {"rotation": [  0.0,  0.0, -24.0]},
+            "body":       {"position": [0.0, 8.8, 0.0], "rotation": [-14.0, 0.0, 0.0]},
+            "head":       {"rotation": [8.0, 0.0, 0.0]},
+            "antenna_l1": {"rotation": [-4.0, -24.0, 0.0]},
+            "antenna_r1": {"rotation": [-4.0,  24.0, 0.0]},
+            "leg_l3_femur": {"rotation": [0.0, -10.0, -26.0]},
+            "leg_r3_femur": {"rotation": [0.0,  10.0,  26.0]},
+            "leg_l3_tibia": {"rotation": [0.0,   0.0, -64.0]},
+            "leg_r3_tibia": {"rotation": [0.0,   0.0,  64.0]},
         },
     },
 }
@@ -628,11 +717,13 @@ def summarize():
         nf = sum(len(b["cubes"]) for b in res["female"])
         mn, mx, _ = world_bounds(res["male"])
         px = MODEL_SCALE / 16.0
+        body_only = [b for b in res["male"] if b["name"] in ("root", "body", "head", "abdomen_1", "abdomen_2")]
+        bmn, bmx, _ = world_bounds(body_only)
         print(
-            f"Field Cricket [{vkey:13s}]: tex={res['tex_w']}x{res['tex_h']} RGB | "
-            f"Male={nm}c (clashes={len(res['clashes_male'])}), "
+            f"Field Cricket [{vkey:14s}]: tex={res['tex_w']}x{res['tex_h']} RGB | "
+            f"bones={len(res['male'])} | Male={nm}c (clashes={len(res['clashes_male'])}), "
             f"Female={nf}c (clashes={len(res['clashes_female'])}) | "
-            f"minY={mn[1]:.4f} px"
+            f"minY={mn[1]:.4f} px | BodyLen={(bmx[2]-bmn[2])*px:.3f}b"
         )
         for cl in res["clashes_male"] + res["clashes_female"]:
             print("  CLASH:", cl)
