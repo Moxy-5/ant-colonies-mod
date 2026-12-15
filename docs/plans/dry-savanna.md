@@ -511,7 +511,7 @@ the user's and Astra's to decide):
 
 **Since 2026-12-14** the devil's claw, the tsamma melon, the sickle bush, the black thorn and the mopane of this list belong to
 the next land, the red thornveld (`docs/plans/red-thornveld.md`; all five built that day); the corkwood, aloe and sansevieria to the rocky steppe
-after it.
+after it (planned 2026-12-15, `docs/plans/rocky-steppe.md`).
 
 ### The ground, as built
 
