@@ -1,0 +1,6 @@
+{
+  "parent": "antcolonies:block/silver_bushman_grass_star",
+  "textures": {
+    "cross": "antcolonies:block/silver_bushman_grass_short_1"
+  }
+}

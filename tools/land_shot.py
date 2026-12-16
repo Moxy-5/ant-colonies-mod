@@ -216,6 +216,11 @@ def main():
                 if "shepherd" in s["Name"] and s["Properties"]["leaf"] != "none":
                     seen.append([x, y, z, "antcolonies:block/shepherds_tree_" + SHEPHERD[s["Properties"]["leaf"]], 0])
                 continue
+            if s["Name"] == "antcolonies:granite_lichen":  # (a thin plate on each side it clings to)
+                for side, plate in {"down": (0, 0, 0, 1, .02, 1), "up": (0, .98, 0, 1, 1, 1), "north": (0, 0, 0, 1, 1, .02), "south": (0, 0, .98, 1, 1, 1), "west": (0, 0, 0, .02, 1, 1), "east": (.98, 0, 0, 1, 1, 1)}.items():
+                    if s["Properties"][side] == "true":
+                        boxes.append([x + plate[0], y + plate[1], z + plate[2], x + plate[3], y + plate[4], z + plate[5], "antcolonies:block/granite_lichen_" + s["Properties"]["tone"]])
+                continue
             model, turn = look(s)
             seen.append([x, y, z, model, turn])
     scene = {"blocks": seen, "boxes": boxes, "from": [x0, top + 12, z0], "at": [(x0 + x1) / 2, top - 6, (z0 + z1) / 2], "fov": 60}
@@ -230,7 +235,7 @@ def full(state):
     """Whether it hides what is behind it (near enough: the mod's small things and Minecraft's plants do not)."""
     name = state["Name"]
     return not any(w in name for w in ("bone", "skull", "ribcage", "grass", "cobbles", "boulder", "limb", "curls", "stump", "water", "leaves", "ramp", "slab", "stairs", "_wall", "flower", "branch", "bough", "hollow_log",
-                                       "bush", "fern", "stick", "snow", "carpet", "dust_drift", "litter", "twigs", "mistletoe", "seedling", "guard", "black_thorn", "lily", "lotus", "algae", "silk", "truffle", "tsamma", "devils_claw", "rose_plume")) or name.endswith("grass_block")
+                                       "bush", "fern", "stick", "snow", "carpet", "dust_drift", "litter", "twigs", "mistletoe", "seedling", "guard", "black_thorn", "lily", "lotus", "algae", "silk", "truffle", "tsamma", "devils_claw", "rose_plume", "aloe", "sansevieria", "shrub", "lichen")) or name.endswith("grass_block")
 
 
 if __name__ == "__main__":

@@ -364,6 +364,16 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
      */
     static List<Tree> trees(WorldGenLevel level, int x0, int z0) {
         List<Tree> out = new ArrayList<>();
+        pieces(level, x0, z0, piece -> {
+            if (piece instanceof GiantTreePiece tree) {
+                out.add(new Tree(tree.foot(), crown(tree), tree.pick().kind()));
+            }
+        });
+        return out;
+    }
+
+    /** The pieces of every structure new land has planned in the 3 by 3 chunks round this one, whether they are put up yet or not. */
+    static void pieces(WorldGenLevel level, int x0, int z0, java.util.function.Consumer<StructurePiece> each) {
         int midX = x0 >> 4, midZ = z0 >> 4;
         Map<Structure, LongSet> seen = new HashMap<>();
         for (int cx = midX - 1; cx <= midX + 1; cx++) {
@@ -380,16 +390,11 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
                         if (start == null || !start.isValid()) {
                             continue;
                         }
-                        for (StructurePiece piece : start.getPieces()) {
-                            if (piece instanceof GiantTreePiece tree) {
-                                out.add(new Tree(tree.foot(), crown(tree), tree.pick().kind()));
-                            }
-                        }
+                        start.getPieces().forEach(each);
                     }
                 }
             }
         }
-        return out;
     }
 
     /** A big standing tree's crown reach from its foot (blocks), or 0 for a young, fallen or heaped one. */

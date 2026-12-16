@@ -8,7 +8,7 @@ import javax.annotation.Nullable;
 import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
-import com.antcolonies.savanna.block.thornveld.CreepingPlantBlock;
+import com.antcolonies.savanna.block.plant.FruitPlant;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 
 import net.minecraft.core.BlockPos;
@@ -36,7 +36,7 @@ public final class Grazing {
 
     /**
      * Whether a grazer eats this plant: grass and ferns, the savanna's grass tufts while lush, green or drying (dry ones are the
-     * termites'), and ripe tsamma melons.
+     * termites'), and ripe fruit on a plant of ours.
      */
     public static boolean edible(BlockState s) {
         if (s.is(Blocks.SHORT_GRASS) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.FERN) || s.is(Blocks.LARGE_FERN) || fruit(s)) {
@@ -46,12 +46,12 @@ public final class Grazing {
                 && !s.getValue(DryGrassBlock.GROWTH).dead();
     }
 
-    /** Ripe melons on their vine (the red thornveld's tsamma melon): water and food in one, so a tortoise or a warthog that has them in reach goes to them first. */
+    /** Ripe melons on their vine (the red thornveld's tsamma melon), berries on a kopje's shrub: water and food in one, so a tortoise or a warthog that has them in reach goes to them first. */
     public static boolean fruit(BlockState s) {
-        return s.getBlock() instanceof CreepingPlantBlock plant && plant.feeds(s);
+        return s.getBlock() instanceof FruitPlant plant && plant.feeds(s);
     }
 
-    /** The nearest ripe melons on the ground within {@code reach} columns of {@code from} (its level or one off), or null. */
+    /** The nearest ripe fruit on the ground within {@code reach} columns of {@code from} (its level or one off), or null. */
     @Nullable
     public static BlockPos fruitNear(Level level, BlockPos from, int reach) {
         return nearest(level, from, reach, Grazing::fruit);
@@ -116,7 +116,7 @@ public final class Grazing {
             return false;
         }
         BlockState s = level.getBlockState(p);
-        if (s.getBlock() instanceof CreepingPlantBlock vine) {
+        if (s.getBlock() instanceof FruitPlant vine) {
             if (!vine.feeds(s)) {
                 return false;
             }

@@ -449,6 +449,14 @@ public class SavannaEvents {
             event.accept(SavannaItems.KALAHARI_TRUFFLE);
             event.accept(SavannaItems.ROASTED_KALAHARI_TRUFFLE);
             event.accept(SavannaItems.SLICED_KALAHARI_TRUFFLE);
+            event.accept(SavannaItems.SAVANNA_ALOE);
+            event.accept(SavannaItems.SANSEVIERIA);
+            event.accept(SavannaItems.RESURRECTION_BUSH);
+            event.accept(SavannaItems.KOPJE_RAIN_LILY_BULB);
+            event.accept(SavannaItems.KOPJE_BERRY_SHRUB);
+            event.accept(SavannaItems.KOPJE_BERRY);
+            event.accept(SavannaItems.SILVER_BUSHMAN_GRASS);
+            event.accept(SavannaItems.GRANITE_LICHEN);
             event.accept(SavannaItems.SHEPHERDS_TREE_SEEDLING);
             event.accept(SavannaItems.SHEPHERDS_TREE_LOG);
             event.accept(SavannaItems.SHEPHERDS_TREE_DEAD_WOOD);

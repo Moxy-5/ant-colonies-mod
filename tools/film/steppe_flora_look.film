@@ -1,0 +1,43 @@
+# The rocky steppe's plants and lichen on three kopjes (docs/plans/rocky-steppe.md, "Step 3, as built", 2026-12-15), in dry weather and after rain.
+# Each kopje with its plants is put up by the look command on the flat world's grass, 26 blocks (a hero) or 16 (a tor) south of where it is run.
+# Middles: the castle at 3800, 26; the whaleback at 3870, 26; the terrace at 3940, 16. Nothing of a hero is farther than 22 blocks from its middle nor
+# of a tor than 16; the cameras stand 24 and more from every hero's middle and 18 from the tor's, on open grass or over it, nothing between.
+#   ./gradlew runFilm -PfilmScene=tools/film/steppe_flora_look.film   pictures in run-film/screenshots/steppe_flora_look/   (WAITS for the user's word)
+scene steppe_flora_look
+cmd time set 4000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 12
+lens 70
+camera 3870 -30 -20 0 30
+wait 200
+cmd execute positioned 3800 -60 0 rotated 0 0 run antcolonies land kopje castle_kopje 42
+cmd execute positioned 3870 -60 0 rotated 0 0 run antcolonies land kopje whaleback_crown 42
+cmd execute positioned 3940 -60 0 rotated 0 0 run antcolonies land kopje terrace_overhang 42
+wait 400
+shot all_from_above
+camera 3800 -50 0 0 12
+wait 200
+shot castle_north_dry
+camera 3826 -50 26 90 12
+wait 200
+shot castle_east_lichen
+camera 3800 -52 52 180 10
+wait 200
+shot castle_south
+camera 3940 -56 -3 0 4
+wait 200
+shot terrace_shade
+camera 3826 -54 2 45 16
+wait 100
+shot foot_dry
+cmd weather rain
+cmd gamerule randomTickSpeed 200
+wait 600
+shot foot_in_the_rain
+wait 5200
+cmd gamerule randomTickSpeed 3
+cmd weather clear
+wait 200
+shot foot_after_rain

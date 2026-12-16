@@ -6,6 +6,7 @@ import java.util.List;
 import com.antcolonies.season.Seasons;
 import com.antcolonies.savanna.block.lily.GrownLilyBlock;
 import com.antcolonies.savanna.block.plant.Blooming;
+import com.antcolonies.savanna.block.plant.FruitPlant;
 import com.antcolonies.savanna.block.plant.WoodlandPlant;
 
 import net.minecraft.core.BlockPos;
@@ -43,7 +44,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * </ul>
  * Not termite food.
  */
-public class CreepingPlantBlock extends Block implements Blooming {
+public class CreepingPlantBlock extends Block implements Blooming, FruitPlant {
     private static final float TICKS_A_DAY = GrownLilyBlock.TICKS_A_DAY;
 
     private final CreepingPlant plant;
@@ -80,11 +81,13 @@ public class CreepingPlantBlock extends Block implements Blooming {
     }
 
     /** Whether a grazer finds something to eat on it now: ripe melons. */
+    @Override
     public boolean feeds(BlockState state) {
         return plant.eaten() && inFruit(state);
     }
 
     /** Its fruit is gone (picked, or eaten): leaves again. */
+    @Override
     public void bare(Level level, BlockPos pos) {
         level.setBlock(pos, at(plant.leaves()), Block.UPDATE_CLIENTS);
     }

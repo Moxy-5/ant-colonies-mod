@@ -255,6 +255,23 @@ user's word.
 - `/antcolonies land kopje [shape] [number]`; `land steppe <chunks>` stands them too. Tests: `KopjeTests` (`ground`), `KopjeShapeTest`, `KopjeTest`. Pictures of real land without the game: `tools/land_shot.py` with `BLOCK_SHOT_ASSETS` set to Minecraft's own
   unpacked assets. Films `kopjes_look`, `rocky_steppe_look` wait for the user's word. Tests: `ground`, `land` and `worldgen` (6 servers, 375 tests): 8 failed, every one already on the bug list with the same message, in code the step does not touch (BUGS 539, 559, 574, 605, 621, 650, 666).
 
+## Step 3, as built (2026-12-15, `claude/rocky-steppe-plants`; started by the timer the user asked for)
+
+- **Neon's models, taken file by file** from `62c7afdf`, unchanged. The aloe and the sansevieria are two more rows of the one-block plants' table
+  (`block/flats/FlatsPlant`); the rest is `block/steppe/` and `registry/SteppeFloraBlocks`. The rock-berry shrub is one block as Neon drew it, so it is no row of `WoodlandPlant` (those are bushes of many blocks).
+- **Where they stand** (`worldgen/SteppeFloraFeature`, after the grass; shares my picks), sun and shade by one rule read from the blocks (`RockShade`: no sky over it, or rock two blocks tall within two blocks to the south):
+  aloes in clumps of 2 to 4 on sunny lips and in the gravel pockets, at most one of a clump in flower; sansevieria in the shade against rock; silver grass in the pockets and in drifts on the open gravel; berry shrubs in thickets within two blocks of the rock;
+  sleeping fireball lilies 3 to 7 blocks out, where the rain runs; dry resurrection bushes in the cracks of the rock and of the flat granite; an impala lily in about one chunk in six;
+  lichen on sunny tops and on faces that look east and south, one colour a patch.
+- **After rain** (`RainPlantBlock`, one rule for both): rain on a sleeping plant wakes it (each is looked at about once a minute, so the land greens over a minute or two, not all at once); the bush is alive 8 to 12 seconds
+  later, the lily buds and opens in 2 to 4 minutes; awake 1 to 2 days, longer while it rains. A bucket of water wakes one too. Under a roof of rock no rain falls, so nothing wakes.
+- **Bees and animals:** the aloe, the shrub and the fireball lily in flower are bee food; the moth drinks at the lily. Tortoises and warthogs go to ripe berries as to melons and eat them; an impala grazes at them but leaves them on (it takes no plant it grazes); a
+  hare lies up in a shrub that stands on gravel. The player picks 3 berries. Nothing of it is termite food.
+- **Aloes flower all year for now:** real ones do in the dry months. Once there are seasons, `Seasons.now` says when a rosette may bud (noted on its row).
+- **Measured on real land** (seed 20261106, from 2500, -2860, 882 chunks of steppe): 0.55 ms a chunk; the 105 by 215 blocks round the castle at 2840, -2920 and the sentinel south of it hold 46 aloes, 20 sansevieria, 119 lichens, 158 shrubs, 68 lilies. **An aloe field was counted, not filmed:** 138 faces for one in flower, 78 for a rosette, so those 46 aloes are
+  5,000 faces or so, half of what the 158 shrubs are (66 each). The frame cost waits for the film.
+- Tests: `SteppeFloraTests` (`land`). Film `steppe_flora_look` waits for the user's word. `land,bees,ground` on 6 servers: 388 of 397 passed the first time; one failure was the step's own (a test that the steppe grows only the gold plain's plants, updated), the rest are tests on the bug list and one new flake (BUGS 672), in code the step does not touch.
+
 ## Real details added (my picks; say no to any)
 
 - **Pools on the ground too** (step 2): Neon's gnammas sit on kopje terraces; real ones also wear into flat ground

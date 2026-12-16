@@ -134,6 +134,20 @@ public class SavannaItems {
     public static final DeferredItem<Item> ROASTED_KALAHARI_TRUFFLE = food("roasted_kalahari_truffle", new FoodProperties.Builder().nutrition(7).saturationModifier(0.8F));
     public static final DeferredItem<Item> SLICED_KALAHARI_TRUFFLE = food("sliced_kalahari_truffle", new FoodProperties.Builder().nutrition(2).saturationModifier(0.6F).fast());
 
+    /*
+     * The rocky steppe's plants (docs/plans/rocky-steppe.md, step 3). An aloe and a sansevieria set down are grown; the bush and the lily's
+     * bulb asleep till it rains.
+     */
+    public static final DeferredItem<BlockItem> SAVANNA_ALOE = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.of(FlatsPlant.SAVANNA_ALOE));
+    public static final DeferredItem<BlockItem> SANSEVIERIA = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.of(FlatsPlant.SANSEVIERIA));
+    public static final DeferredItem<BlockItem> RESURRECTION_BUSH = ITEMS.registerSimpleBlockItem(SteppeFloraBlocks.RESURRECTION_BUSH);
+    public static final DeferredItem<Item> KOPJE_RAIN_LILY_BULB = ITEMS.registerItem("kopje_rain_lily_bulb",
+            p -> new net.minecraft.world.item.ItemNameBlockItem(SteppeFloraBlocks.RAIN_LILY.get(), p));
+    public static final DeferredItem<BlockItem> KOPJE_BERRY_SHRUB = ITEMS.registerSimpleBlockItem(SteppeFloraBlocks.BERRY_SHRUB);
+    public static final DeferredItem<Item> KOPJE_BERRY = food("kopje_berry", new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast());
+    public static final DeferredItem<BlockItem> SILVER_BUSHMAN_GRASS = ITEMS.registerSimpleBlockItem(SteppeFloraBlocks.SILVER_BUSHMAN_GRASS);
+    public static final DeferredItem<BlockItem> GRANITE_LICHEN = ITEMS.registerSimpleBlockItem(SteppeFloraBlocks.GRANITE_LICHEN);
+
     private static DeferredItem<Item> food(String name, FoodProperties.Builder food) {
         return ITEMS.registerSimpleItem(name, new Item.Properties().food(food.build()));
     }

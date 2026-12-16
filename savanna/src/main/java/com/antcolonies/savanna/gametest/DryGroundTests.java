@@ -163,9 +163,12 @@ public class DryGroundTests {
         for (var land : helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getTagOrEmpty(Drylands.DRYLANDS)) {
             helper.assertTrue(!mound.contains(land), "mounds in a dryland: " + land.unwrapKey());
         }
-        // the rocky steppe (2026-12-15): the gold plain's own plants for now, no tree, boulder or woodland bush, loose stones on its gravel; burrows and herds as on the plain
-        Set<String> inSteppe = plants(helper, "antcolonies", "rocky_steppe");
-        helper.assertTrue(inSteppe.equals(dry), "the rocky steppe lists other plants than the dry savanna: " + inSteppe + " and " + dry);
+        // the rocky steppe (2026-12-15): the gold plain's own plants and the rock's, no tree, boulder or woodland bush, loose stones on its gravel; burrows and herds as on the plain
+        List<String> onSteppe = List.copyOf(plants(helper, "antcolonies", "rocky_steppe"));
+        helper.assertTrue(onSteppe.indexOf("antcolonies:steppe_flora") > onSteppe.indexOf("antcolonies:raisin_bushes"), "the rocky steppe's own plants come too early, or never: " + onSteppe);
+        Set<String> inSteppe = new java.util.HashSet<>(onSteppe);
+        inSteppe.remove("antcolonies:steppe_flora"); // (its step 3: aloes, sansevieria, berries, the rain's plants)
+        helper.assertTrue(inSteppe.equals(dry), "the rocky steppe lists other plants than the dry savanna and its own: " + onSteppe + " and " + dry);
         var steppe = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.ROCKY_STEPPE);
         for (String tree : List.of("umbrella_thorn_v2", "camel_thorn_v2", "baobab", "fig", "doum", "shepherds_tree")) {
             helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.mayStand(tree, steppe) && !com.antcolonies.savanna.tree.TreeLands.overTheThornveld(tree, steppe),

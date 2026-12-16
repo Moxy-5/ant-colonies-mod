@@ -1,0 +1,5 @@
+{
+  "_note": "Once per chunk; the feature itself reads the rock, the shade and the gravel its plants go by (worldgen/SteppeFloraFeature).",
+  "feature": "antcolonies:steppe_flora",
+  "placement": []
+}

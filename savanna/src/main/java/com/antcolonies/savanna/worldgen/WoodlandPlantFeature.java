@@ -504,33 +504,36 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
     /** One impala lily, or two near each other, on level dry ground; how many. */
     private static int impalaLilies(WorldGenLevel level, RandomSource random, int x0, int z0, RaisinBushFeature.Area kept, Wet wet,
             boolean anyLand) {
-        ImpalaLilyBlock grown = LilyBlocks.IMPALA_LILY.get();
         List<BlockPos> laid = group(random, x0, z0, (x, z) -> kept.in(x, z) && !wet.water(x, z, IMPALA_DRY),
-                random.nextInt(IMPALA_TWO) == 0 ? 2 : 1, 4.5, (x, z, mine) -> {
-                    BlockPos feet = feet(level, x, z);
-                    if (!flat(level, feet, g -> plainSoil(g) || g.is(BlockTags.SAND)) || !anyLand && !MudSites.grassLand(level.getBiome(feet))) {
-                        return null;
-                    }
-                    ImpalaLilyStage[] stages = ImpalaLilyStage.values();
-                    float total = 0;
-                    for (ImpalaLilyStage s : stages) {
-                        total += s.days;
-                    }
-                    float r = random.nextFloat() * total;
-                    ImpalaLilyStage stage = stages[0];
-                    for (ImpalaLilyStage s : stages) {
-                        r -= s.days;
-                        if (r < 0) {
-                            stage = s;
-                            break;
-                        }
-                    }
-                    BlockState state = LilyRoom.apply(grown.defaultBlockState(), LilyRoom.chooseNew(level, feet, grown, random))
-                            .setValue(ImpalaLilyBlock.STAGE, stage);
-                    return put(level, random, feet, grown, state) ? feet : null;
-                });
+                random.nextInt(IMPALA_TWO) == 0 ? 2 : 1, 4.5, (x, z, mine) -> (anyLand || MudSites.grassLand(level.getBiome(feet(level, x, z))))
+                        && impalaLily(level, random, x, z, g -> plainSoil(g) || g.is(BlockTags.SAND)) ? feet(level, x, z) : null);
         IMPALA_LILIES.addAndGet(laid.size());
         return laid.size();
+    }
+
+    /** An impala lily at any stage of its round on this column, if it is level ground of this soil with room (the rocky steppe's too, {@link SteppeFloraFeature}). */
+    static boolean impalaLily(WorldGenLevel level, RandomSource random, int x, int z, Predicate<BlockState> soil) {
+        ImpalaLilyBlock grown = LilyBlocks.IMPALA_LILY.get();
+        BlockPos feet = feet(level, x, z);
+        if (!flat(level, feet, soil)) {
+            return false;
+        }
+        ImpalaLilyStage[] stages = ImpalaLilyStage.values();
+        float total = 0;
+        for (ImpalaLilyStage s : stages) {
+            total += s.days;
+        }
+        float r = random.nextFloat() * total;
+        ImpalaLilyStage stage = stages[0];
+        for (ImpalaLilyStage s : stages) {
+            r -= s.days;
+            if (r < 0) {
+                stage = s;
+                break;
+            }
+        }
+        BlockState state = LilyRoom.apply(grown.defaultBlockState(), LilyRoom.chooseNew(level, feet, grown, random)).setValue(ImpalaLilyBlock.STAGE, stage);
+        return put(level, random, feet, grown, state);
     }
 
     // ---- the lotus and the melon (step 4) ----

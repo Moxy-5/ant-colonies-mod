@@ -104,6 +104,7 @@ public final class SavannaTests {
         TestFilter.addCategory("land", WoodlandPlantTests.class); // the woodland flowers and bushes (2026-12-07)
         TestFilter.addCategory("land", ThornBushTests.class); // the red thornveld's thorn bushes and flame lily (2026-12-14)
         TestFilter.addCategory("land", ThornveldFindTests.class); // its melons, devil's claws and truffles (2026-12-14)
+        TestFilter.addCategory("land", SteppeFloraTests.class);   // the rocky steppe's plants (2026-12-15)
         // The honey bees (docs/plans/honey-bees-game.md): the hives as blocks (stage 1, 2026-12-08).
         TestFilter.addCategory("bees", HiveTests.class);
         TestFilter.addCategory("bees", HoneyBeeTests.class);

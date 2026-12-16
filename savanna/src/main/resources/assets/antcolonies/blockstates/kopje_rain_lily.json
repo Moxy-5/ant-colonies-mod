@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=dormant": {
+      "model": "antcolonies:block/kopje_rain_lily_dormant"
+    },
+    "stage=bud": {
+      "model": "antcolonies:block/kopje_rain_lily_bud"
+    },
+    "stage=blooming": {
+      "model": "antcolonies:block/kopje_rain_lily_blooming"
+    }
+  }
+}

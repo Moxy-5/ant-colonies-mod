@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "form=tall": [
+      {
+        "model": "antcolonies:block/silver_bushman_grass_tall_0"
+      },
+      {
+        "model": "antcolonies:block/silver_bushman_grass_tall_0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/silver_bushman_grass_tall_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/silver_bushman_grass_tall_1",
+        "y": 270
+      }
+    ],
+    "form=short": [
+      {
+        "model": "antcolonies:block/silver_bushman_grass_short_0"
+      },
+      {
+        "model": "antcolonies:block/silver_bushman_grass_short_0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/silver_bushman_grass_short_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/silver_bushman_grass_short_1",
+        "y": 270
+      }
+    ]
+  }
+}

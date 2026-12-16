@@ -29,6 +29,7 @@ import com.antcolonies.savanna.worldgen.MopaneGroveStructure;
 import com.antcolonies.savanna.worldgen.MopaneGroves;
 import com.antcolonies.savanna.worldgen.RaisinBushFeature;
 import com.antcolonies.savanna.worldgen.KopjeStructure;
+import com.antcolonies.savanna.worldgen.SteppeFloraFeature;
 import com.antcolonies.savanna.worldgen.ThornThicketFeature;
 import com.antcolonies.savanna.worldgen.kopje.KopjeShape;
 import com.antcolonies.savanna.worldgen.kopje.Kopjes;
@@ -89,7 +90,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 public class DryLandCommands {
     /** What new land lays, in its order. */
     private enum Step {
-        GROUND, SAUCERS, BOULDERS, TREES, OLD_REMAINS, DUST, FLORA, GRASS, THICKETS, FINDS
+        GROUND, SAUCERS, BOULDERS, TREES, OLD_REMAINS, DUST, FLORA, GRASS, THICKETS, FINDS, ROCK_FLORA
     }
 
     @SubscribeEvent
@@ -422,6 +423,12 @@ public class DryLandCommands {
         KopjeShape.Kind kind = named != null ? named : KopjeShape.Kind.values()[number % KopjeShape.Kind.values().length];
         BlockPos at = ahead(source, kind.hero ? 26 : 16);
         BlockPos foot = KopjeStructure.put(source.getLevel(), new Kopjes.Place(KopjeStructure.numbered(kind, number), at.getX(), at.getZ()), at.getY(), number % 2 == 0);
+        int out = kind.hero ? 26 : 18;
+        for (int cx = foot.getX() - out >> 4; cx <= foot.getX() + out >> 4; cx++) {
+            for (int cz = foot.getZ() - out >> 4; cz <= foot.getZ() + out >> 4; cz++) {
+                SteppeFloraFeature.byCommand(source.getLevel(), cx, cz, Drylands.Corners.all(60));
+            }
+        }
         String said = "A kopje (" + kind.name().toLowerCase(Locale.ROOT) + ", number " + number + ") at " + foot.toShortString() + ".";
         SavannaMod.LOGGER.info("[dry land] {}", said);
         source.sendSuccess(() -> Component.literal(said), true);
@@ -452,7 +459,7 @@ public class DryLandCommands {
             for (BlockPos at : new BlockPos[] {top.above(), top}) {
                 BlockState state = level.getBlockState(at);
                 if (state.is(SavannaBlocks.DRY_GRASS.get()) || state.is(SavannaBlocks.TALL_DRY_GRASS.get()) || state.is(SavannaBlocks.ROSE_PLUME_GRASS.get())
-                        || state.is(SavannaBlocks.TALL_ROSE_PLUME_GRASS.get()) || state.is(GroundBlocks.RED_DUST_DRIFT.get()) || state.is(com.antcolonies.savanna.registry.StoneBlocks.SAVANNA_COBBLES.get())) {
+                        || state.is(SavannaBlocks.TALL_ROSE_PLUME_GRASS.get()) || state.is(GroundBlocks.RED_DUST_DRIFT.get()) || SteppeFloraFeature.its(state) || state.is(com.antcolonies.savanna.registry.StoneBlocks.SAVANNA_COBBLES.get())) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
             }
@@ -474,7 +481,7 @@ public class DryLandCommands {
             Drylands.Corners.Into intoThornveld, Drylands.Corners.Into intoSteppe) {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
-        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0, flora = 0, thorns = 0, finds = 0, stones = 0, kopjes = 0;
+        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0, flora = 0, thorns = 0, finds = 0, stones = 0, kopjes = 0, rockFlora = 0;
         int mopanes = intoThornveld == NONE ? 0 : MopaneGroveStructure.byCommand(level, at, 16 * chunks, intoThornveld); // (first: the ground is worn under them)
         int giants = intoThornveld == NONE ? 0 : ThornveldTrees.byCommand(level, at, 16 * chunks, intoThornveld);
         RaisinBushFeature.Area offTheTrees = (x, z) -> Forest.get(level).near(new BlockPos(x, 0, z), 12).stream()
@@ -504,6 +511,7 @@ public class DryLandCommands {
                         case GRASS -> plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), driest, into, red, stony, true) : 0;
                         case THICKETS -> thorns += red.most() > 0 ? ThornThicketFeature.lay(level, RandomSource.create(level.getSeed() ^ ChunkPos.asLong(cx, cz)), level.getSeed(), x0, z0, intoThornveld,
                                 offTheTrees, true) : 0;
+                        case ROCK_FLORA -> rockFlora += stony.most() > 0 ? SteppeFloraFeature.byCommand(level, cx, cz, stony).total() : 0;
                         case FINDS -> finds += red.most() > 0 ? ThornveldFindsFeature.byCommand(level, cx, cz, intoThornveld, offTheTrees).total() : 0;
                     }
                 }
@@ -517,7 +525,7 @@ public class DryLandCommands {
         }
         String said = ground + " blocks of dry ground" + (flats ? ", " + trees + " dead trees, " + saucers + " small dried pans, " + boulders + " boulders, bones or old wood in " + remains
                 + " chunks, " + dust + " blocks of piled dust, " + flora + " plants and pan finds" : mopanes + thorns > 0 ? ", " + giants + " big trees, " + mopanes + " mopanes, " + thorns
-                + " thorn bushes and flame lilies, " + finds + " melons, devil's claws and truffles" : stones > 0 ? ", " + kopjes + " kopjes, " + stones + " loose stones" : "") + " and " + plants
+                + " thorn bushes and flame lilies, " + finds + " melons, devil's claws and truffles" : stones > 0 ? ", " + kopjes + " kopjes, " + stones + " loose stones, " + rockFlora + " of its plants and lichens" : "") + " and " + plants
                 + " grass tufts laid over " + (2 * chunks + 1) * (2 * chunks + 1) + " chunks.";
         SavannaMod.LOGGER.info("[dry land] {} Round {}", said, at.toShortString());
         source.sendSuccess(() -> Component.literal(said), true);
