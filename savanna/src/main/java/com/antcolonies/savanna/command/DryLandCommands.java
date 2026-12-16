@@ -31,6 +31,8 @@ import com.antcolonies.savanna.worldgen.RaisinBushFeature;
 import com.antcolonies.savanna.worldgen.KopjeStructure;
 import com.antcolonies.savanna.worldgen.SteppeFloraFeature;
 import com.antcolonies.savanna.worldgen.ThornThicketFeature;
+import com.antcolonies.savanna.worldgen.kopje.KopjeCavernPlacer;
+import com.antcolonies.savanna.worldgen.kopje.KopjeCavernShape;
 import com.antcolonies.savanna.worldgen.kopje.KopjeShape;
 import com.antcolonies.savanna.worldgen.kopje.Kopjes;
 import com.antcolonies.savanna.worldgen.ThornThickets;
@@ -131,6 +133,14 @@ public class DryLandCommands {
                     .then(Commands.literal(what).executes(c -> shelter(c.getSource(), what, anySeed(c.getSource())))
                             .then(Commands.argument("number", IntegerArgumentType.integer(0)).executes(c -> shelter(c.getSource(), what, IntegerArgumentType.getInteger(c, "number")))))));
         }
+        var cavern = Commands.literal("cavern").executes(c -> cavern(c.getSource(), KopjeCavernShape.Archetype.SUN_CASCADE_SYSTEM, anySeed(c.getSource())));
+        for (KopjeCavernShape.Archetype arch : KopjeCavernShape.Archetype.values()) {
+            String shortName = arch == KopjeCavernShape.Archetype.SUN_CASCADE_SYSTEM ? "sun_cascade"
+                    : arch == KopjeCavernShape.Archetype.TWIN_SINKHOLE_CROSSING ? "twin_sinkhole" : "grotto_deep";
+            cavern.then(Commands.literal(shortName).executes(c -> cavern(c.getSource(), arch, anySeed(c.getSource())))
+                    .then(Commands.argument("seed", IntegerArgumentType.integer(1)).executes(c -> cavern(c.getSource(), arch, IntegerArgumentType.getInteger(c, "seed")))));
+        }
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(cavern)));
         var leadwood = Commands.literal("leadwood").executes(c -> leadwood(c.getSource(), null, anySeed(c.getSource())));
         for (LeadwoodShape.Form form : LeadwoodShape.Form.values()) {
             leadwood.then(Commands.literal(form.name().toLowerCase(Locale.ROOT)).executes(c -> leadwood(c.getSource(), form, anySeed(c.getSource())))
@@ -643,5 +653,24 @@ public class DryLandCommands {
         SavannaMod.LOGGER.info("[dry land] {} Round {}", said, at.toShortString());
         source.sendSuccess(() -> Component.literal(said), true);
         return ground + plants;
+    }
+
+    /** {@code /antcolonies land cavern [sun_cascade|twin_sinkhole|grotto_deep] [seed]}: places a full shallow Kopje Cavern anchored at surface height. */
+    private static int cavern(CommandSourceStack source, KopjeCavernShape.Archetype arch, int seed) {
+        ServerLevel level = source.getLevel();
+        BlockPos player = BlockPos.containing(source.getPosition());
+        int cx = player.getX() + 14;
+        int cz = player.getZ();
+        int surfY = level.getHeight(Heightmap.Types.OCEAN_FLOOR, cx, cz) - 1;
+        BlockPos origin = new BlockPos(cx - KopjeCavernShape.SX / 2, surfY, cz - KopjeCavernShape.SZ / 2);
+        KopjeCavernShape shape = KopjeCavernShape.generate(arch, seed);
+        KopjeCavernPlacer.put(level, shape, origin, 0, KopjeCavernPlacer.box(origin, 0), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        var sk = shape.skylights.get(0);
+        int skX = origin.getX() + (int) Math.round(sk.cx());
+        int skZ = origin.getZ() + (int) Math.round(sk.cz());
+        String msg = "Placed Kopje Cavern (" + arch.name().toLowerCase(Locale.ROOT) + ", seed " + seed + ", "
+                + shape.rooms.size() + " rooms, " + shape.saltPillars.size() + " salt pillars) — skylight at " + skX + ", " + surfY + ", " + skZ;
+        source.sendSuccess(() -> Component.literal(msg), true);
+        return 1;
     }
 }

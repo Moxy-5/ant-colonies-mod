@@ -506,5 +506,12 @@
   "block.antcolonies.grotto_moss": "Seep Moss",
   "block.antcolonies.kopje_salt_vein": "Salt Crust",
   "item.antcolonies.kopje_mineral_salt": "Mineral Salt",
+  "block.antcolonies.travertine_rimstone": "Travertine Rimstone",
+  "block.antcolonies.travertine_rimstone_slab": "Travertine Rimstone Slab",
+  "block.antcolonies.wet_travertine": "Wet Travertine",
+  "block.antcolonies.kopje_salt_pillar": "Kitum Salt Pillar",
+  "block.antcolonies.kopje_salt_crust": "Mineral Salt Crust",
+  "block.antcolonies.cave_seep_curtain": "Travertine Seep Curtain",
+  "block.antcolonies.seep_cress": "Rimstone Seep-Cress",
   "subtitles.antcolonies.kopje_gong": "Rock gong rings"
 }

@@ -1,0 +1,253 @@
+{
+  "generator": "tools/kopje_caverns_shape.js",
+  "biome": "antcolonies:kopje_caverns",
+  "parent_surface_biome": "antcolonies:rocky_steppe",
+  "structure_grid": {
+    "spacing_chunks": 10,
+    "separation_chunks": 5,
+    "approx_per_500b_steppe": "3 to 5 caverns",
+    "placement_rule": "If within 24 blocks of a Hero Kopje Grotto, use GROTTO_DEEP_SANCTUARY and link a walkable ramp from the grotto floor; otherwise use SUN_CASCADE_SYSTEM (60%) or TWIN_SINKHOLE_CROSSING (40%) as standalone granite-rimmed Sun-Shaft Sinkholes."
+  },
+  "anti_reseal_contract": [
+    "Keep CaveRoof.java & entrances.json blocking random vanilla caves/ravines so the savanna stays flat and clean.",
+    "Place KopjeCavernStructure in structure stage (after terrain & carvers) so its skylights pierce the surface intentionally.",
+    "DryGround, SteppeFloraFeature, and RockPools must skip columns inside a cavern skylight opening mask so entrances are never re-capped."
+  ],
+  "block_palette": {
+    "0": "minecraft:air",
+    "1": "minecraft:tuff",
+    "2": "minecraft:dripstone_block",
+    "3": "minecraft:andesite",
+    "4": "minecraft:calcite",
+    "5": "minecraft:packed_mud",
+    "6": "minecraft:cobblestone",
+    "7": "minecraft:rooted_dirt",
+    "8": "minecraft:water",
+    "9": "minecraft:tuff_slab[type=bottom]",
+    "10": "minecraft:tuff_slab[type=top]",
+    "11": "minecraft:andesite_slab[type=bottom]",
+    "12": "antcolonies:steppe_grit",
+    "13": "antcolonies:bedrock_pavement",
+    "14": "antcolonies:kopje_berry_shrub[stage=fruiting]",
+    "15": "antcolonies:travertine_rimstone",
+    "16": "antcolonies:travertine_rimstone_slab[type=bottom]",
+    "17": "antcolonies:wet_travertine",
+    "18": "antcolonies:kopje_salt_pillar[part=base]",
+    "19": "antcolonies:kopje_salt_pillar[part=mid]",
+    "20": "antcolonies:kopje_salt_pillar[part=top]",
+    "21": "antcolonies:kopje_salt_pillar[part=stump]",
+    "22": "antcolonies:kopje_salt_crust[stage=thin]",
+    "23": "antcolonies:kopje_salt_crust[stage=thick]",
+    "24": "antcolonies:kopje_salt_crust[stage=cluster]",
+    "25": "antcolonies:cave_seep_curtain[part=body]",
+    "26": "antcolonies:cave_seep_curtain[part=tip]",
+    "27": "antcolonies:seep_cress",
+    "28": "antcolonies:rock_fig_cave_root[part=top]",
+    "29": "antcolonies:rock_fig_cave_root[part=mid]",
+    "30": "antcolonies:rock_fig_cave_root[part=tip]",
+    "31": "antcolonies:grotto_fern",
+    "32": "antcolonies:grotto_moss",
+    "33": "antcolonies:kopje_salt_vein",
+    "34": "antcolonies:kopje_rock_art[motif=eland]",
+    "35": "antcolonies:kopje_rock_art[motif=elephant]",
+    "36": "antcolonies:kopje_rock_art[motif=giraffe]",
+    "37": "antcolonies:granite_lichen[tone=gold]",
+    "38": "antcolonies:rock_fig_log",
+    "39": "antcolonies:rock_fig_leaves[tint=normal]",
+    "40": "antcolonies:rock_fig_leaves[tint=flush]"
+  },
+  "golden_samples": [
+    {
+      "archetype": "SUN_CASCADE_SYSTEM",
+      "seed": 137,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 4,
+      "skylights": 2,
+      "salt_pillars": 3,
+      "murals": 1,
+      "walkable_tiles": 1357,
+      "grid_fnv1a": "1f1fc872"
+    },
+    {
+      "archetype": "SUN_CASCADE_SYSTEM",
+      "seed": 274,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 4,
+      "skylights": 2,
+      "salt_pillars": 3,
+      "murals": 1,
+      "walkable_tiles": 1441,
+      "grid_fnv1a": "57d0ba38"
+    },
+    {
+      "archetype": "SUN_CASCADE_SYSTEM",
+      "seed": 411,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 4,
+      "skylights": 2,
+      "salt_pillars": 3,
+      "murals": 1,
+      "walkable_tiles": 1484,
+      "grid_fnv1a": "5e2eedd0"
+    },
+    {
+      "archetype": "SUN_CASCADE_SYSTEM",
+      "seed": 548,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 4,
+      "skylights": 2,
+      "salt_pillars": 3,
+      "murals": 1,
+      "walkable_tiles": 1456,
+      "grid_fnv1a": "329dca82"
+    },
+    {
+      "archetype": "TWIN_SINKHOLE_CROSSING",
+      "seed": 1134,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 4,
+      "skylights": 2,
+      "salt_pillars": 4,
+      "murals": 1,
+      "walkable_tiles": 1560,
+      "grid_fnv1a": "460b702e"
+    },
+    {
+      "archetype": "TWIN_SINKHOLE_CROSSING",
+      "seed": 1271,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 4,
+      "skylights": 2,
+      "salt_pillars": 4,
+      "murals": 1,
+      "walkable_tiles": 1588,
+      "grid_fnv1a": "d78b0aae"
+    },
+    {
+      "archetype": "TWIN_SINKHOLE_CROSSING",
+      "seed": 1408,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 4,
+      "skylights": 2,
+      "salt_pillars": 4,
+      "murals": 1,
+      "walkable_tiles": 1587,
+      "grid_fnv1a": "d165aaca"
+    },
+    {
+      "archetype": "TWIN_SINKHOLE_CROSSING",
+      "seed": 1545,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 4,
+      "skylights": 2,
+      "salt_pillars": 4,
+      "murals": 1,
+      "walkable_tiles": 1599,
+      "grid_fnv1a": "4b7e23fc"
+    },
+    {
+      "archetype": "GROTTO_DEEP_SANCTUARY",
+      "seed": 2131,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 3,
+      "skylights": 1,
+      "salt_pillars": 4,
+      "murals": 1,
+      "walkable_tiles": 1266,
+      "grid_fnv1a": "ec63cfb5"
+    },
+    {
+      "archetype": "GROTTO_DEEP_SANCTUARY",
+      "seed": 2268,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 3,
+      "skylights": 1,
+      "salt_pillars": 4,
+      "murals": 1,
+      "walkable_tiles": 1293,
+      "grid_fnv1a": "d7e3fead"
+    },
+    {
+      "archetype": "GROTTO_DEEP_SANCTUARY",
+      "seed": 2405,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 3,
+      "skylights": 1,
+      "salt_pillars": 4,
+      "murals": 1,
+      "walkable_tiles": 1281,
+      "grid_fnv1a": "7aa52c40"
+    },
+    {
+      "archetype": "GROTTO_DEEP_SANCTUARY",
+      "seed": 2542,
+      "dims": [
+        46,
+        24,
+        32
+      ],
+      "surface_y": 17,
+      "rooms": 3,
+      "skylights": 1,
+      "salt_pillars": 4,
+      "murals": 1,
+      "walkable_tiles": 1263,
+      "grid_fnv1a": "250aff67"
+    }
+  ]
+}

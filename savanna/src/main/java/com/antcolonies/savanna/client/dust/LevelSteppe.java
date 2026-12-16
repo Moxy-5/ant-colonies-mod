@@ -3,6 +3,7 @@ package com.antcolonies.savanna.client.dust;
 import java.util.Set;
 
 import com.antcolonies.savanna.registry.GroundBlocks;
+import com.antcolonies.savanna.registry.KopjeBlocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -58,9 +59,13 @@ public final class LevelSteppe implements SteppeAir.Land {
         return new Read(c.hotRock, c.pool, c.beamTop == c.beamTop, c.roof == c.roof, c.underRoof, c.ours, c.crown == c.crown, c.ground, c.beamTop);
     }
 
-    /** Whether this is a kopje's rock. */
+    /** Whether this is a kopje's or cavern's rock. */
     public static boolean rock(BlockState state) {
-        return ROCK.contains(state.getBlock());
+        return ROCK.contains(state.getBlock())
+                || state.is(Blocks.CALCITE)
+                || state.is(KopjeBlocks.TRAVERTINE_RIMSTONE.get())
+                || state.is(KopjeBlocks.TRAVERTINE_RIMSTONE_SLAB.get())
+                || state.is(KopjeBlocks.WET_TRAVERTINE.get());
     }
 
     @Override
@@ -91,7 +96,7 @@ public final class LevelSteppe implements SteppeAir.Land {
             if (water) {
                 BlockState under = chunk.getBlockState(at.set(x, y - 1, z));
                 c.ground = c.top = y + 0.88;
-                c.pool = under.is(GroundBlocks.ROCK_POOL.get()) || under.is(Blocks.TUFF); // (a grotto's seep pool lies on tuff)
+                c.pool = under.is(GroundBlocks.ROCK_POOL.get()) || under.is(Blocks.TUFF) || under.is(KopjeBlocks.WET_TRAVERTINE.get()); // (a grotto's or cavern's seep pool)
                 c.ours |= c.pool;
                 if (c.pool && !under.is(Blocks.TUFF)) { // (a rain pool up on a kopje may lie on a grotto's roof)
                     roof(chunk, x, y - 1, z, lowest);
@@ -183,7 +188,11 @@ public final class LevelSteppe implements SteppeAir.Land {
 
     /** The steppe's own ground: no other land has these blocks. */
     private static boolean ours(BlockState state) {
-        return state.is(GroundBlocks.STEPPE_GRIT.get()) || state.is(GroundBlocks.BEDROCK_PAVEMENT.get()) || state.is(GroundBlocks.ROCK_POOL.get());
+        return state.is(GroundBlocks.STEPPE_GRIT.get())
+                || state.is(GroundBlocks.BEDROCK_PAVEMENT.get())
+                || state.is(GroundBlocks.ROCK_POOL.get())
+                || state.is(KopjeBlocks.TRAVERTINE_RIMSTONE.get())
+                || state.is(KopjeBlocks.WET_TRAVERTINE.get());
     }
 
     /** What a roof is made of: the kopje's rock, and the floor of a rain pool worn into it. */

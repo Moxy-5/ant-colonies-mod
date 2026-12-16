@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/seep_cress"
+      },
+      {
+        "model": "antcolonies:block/seep_cress",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/seep_cress",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/seep_cress",
+        "y": 270
+      }
+    ]
+  }
+}

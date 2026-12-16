@@ -1,0 +1,190 @@
+{
+  "loader": "neoforge:composite",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "antcolonies:block/seep_cress_leaf"
+  },
+  "children": {
+    "mat": {
+      "render_type": "minecraft:cutout",
+      "textures": {
+        "leaf": "antcolonies:block/seep_cress_leaf",
+        "particle": "antcolonies:block/seep_cress_leaf"
+      },
+      "elements": [
+        {
+          "from": [
+            0.6,
+            0.8,
+            0.6
+          ],
+          "to": [
+            15.4,
+            0.8,
+            15.4
+          ],
+          "shade": false,
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            2.8,
+            1.8,
+            2.8
+          ],
+          "to": [
+            13.2,
+            1.8,
+            13.2
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              1.8,
+              8
+            ],
+            "axis": "y",
+            "angle": 22.5,
+            "rescale": false
+          },
+          "faces": {
+            "up": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "down": {
+              "texture": "#leaf",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "blossoms": {
+      "render_type": "minecraft:cutout",
+      "textures": {
+        "blos": "antcolonies:block/seep_cress_blossom",
+        "particle": "antcolonies:block/seep_cress_leaf"
+      },
+      "elements": [
+        {
+          "from": [
+            3,
+            0.6,
+            8
+          ],
+          "to": [
+            13,
+            6.8,
+            8
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              0.6,
+              8
+            ],
+            "axis": "y",
+            "angle": 45,
+            "rescale": false
+          },
+          "faces": {
+            "north": {
+              "texture": "#blos",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#blos",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            3,
+            0.6,
+            8
+          ],
+          "to": [
+            13,
+            6.8,
+            8
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              0.6,
+              8
+            ],
+            "axis": "y",
+            "angle": -45,
+            "rescale": false
+          },
+          "faces": {
+            "north": {
+              "texture": "#blos",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#blos",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

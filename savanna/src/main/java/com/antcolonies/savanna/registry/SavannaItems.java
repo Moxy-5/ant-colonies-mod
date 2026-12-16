@@ -188,6 +188,14 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> GROTTO_MOSS = ITEMS.registerSimpleBlockItem(KopjeBlocks.GROTTO_MOSS);
     public static final DeferredItem<BlockItem> KOPJE_SALT_VEIN = ITEMS.registerSimpleBlockItem(KopjeBlocks.SALT_VEIN);
     public static final DeferredItem<Item> KOPJE_MINERAL_SALT = ITEMS.registerSimpleItem("kopje_mineral_salt");
+    /** Shallow Kopje Caverns signature blocks (docs/plans/rocky-steppe.md, step 7). */
+    public static final DeferredItem<BlockItem> TRAVERTINE_RIMSTONE = ITEMS.registerSimpleBlockItem(KopjeBlocks.TRAVERTINE_RIMSTONE);
+    public static final DeferredItem<BlockItem> TRAVERTINE_RIMSTONE_SLAB = ITEMS.registerSimpleBlockItem(KopjeBlocks.TRAVERTINE_RIMSTONE_SLAB);
+    public static final DeferredItem<BlockItem> WET_TRAVERTINE = ITEMS.registerSimpleBlockItem(KopjeBlocks.WET_TRAVERTINE);
+    public static final DeferredItem<BlockItem> KOPJE_SALT_PILLAR = ITEMS.registerSimpleBlockItem(KopjeBlocks.SALT_PILLAR);
+    public static final DeferredItem<BlockItem> KOPJE_SALT_CRUST = ITEMS.registerSimpleBlockItem(KopjeBlocks.SALT_CRUST);
+    public static final DeferredItem<BlockItem> CAVE_SEEP_CURTAIN = ITEMS.registerSimpleBlockItem(KopjeBlocks.CAVE_SEEP_CURTAIN);
+    public static final DeferredItem<BlockItem> SEEP_CRESS = ITEMS.registerSimpleBlockItem(KopjeBlocks.SEEP_CRESS);
     /** The mopane of the red thornveld and what lies under it and grows on it (docs/plans/red-thornveld.md, step 2). */
     public static final DeferredItem<BlockItem> MOPANE_SEEDLING = ITEMS.registerSimpleBlockItem(MopaneBlocks.SEEDLING);
     public static final DeferredItem<BlockItem> MOPANE_LOG = ITEMS.registerSimpleBlockItem(MopaneBlocks.LOG);
