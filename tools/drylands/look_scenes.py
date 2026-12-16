@@ -99,7 +99,10 @@ class Scene:
                 continue
             if h3(x, 2, z, self.seed) < dense * max(0.0, min(1.0, (isle - 0.38) * 3.5)):
                 lk = look(x, z) if callable(look) else look
-                self.put("dry_grass", "tall" if h3(x, 3, z, self.seed) < tall else "short", x, z, lk, rot=0)
+                big = h3(x, 3, z, self.seed) < tall
+                variant = int(h3(x, 4, z, self.seed) * (2 if big else 4))
+                form = ("tall" if big else "short") + str(variant)
+                self.put("dry_grass", form, x, z, lk, rot=90 * int(h3(x, 7, z, self.seed) * 4))
 
     def scatter(self, name, forms, n, where, look="", **more):
         tries = 0
@@ -150,6 +153,7 @@ def gold_plain():
     s.grass()
     shoots(s, 60)
     s.cam("walk", "Walking in", [36, 1.75, 62], [34, 3.0, 30], 52)
+    s.cam("tufts", "Across the grass", [17.6, 1.55, 43.8], [10, 0.25, 41], 50)
     s.cam("rise", "From a rise", [30, 9, 66], [34, 1.5, 34], 50)
     s.cam("shade", "Under the shepherd's tree", [52.5, 1.7, 44.5], [43, 3.6, 36], 62)
     s.cam("above", "From above", [32, 46, 78], [32, 0, 30], 40)
@@ -365,12 +369,28 @@ def pads():
         s.cam("walk", "All of them", [w / 2, cam[0], cam[1] + w * 0.55], [w / 2, 0.9, z + 0.5], 40)
         for i, (tag, args, kw) in enumerate(items):
             if tag:
-                s.cam("c%d" % i, "Close: " + tag, [2.9 + i * step, 0.4 + near * 0.2, z + 0.5 + near], [2.5 + i * step, near * 0.19, z + 0.5], 45)
+                if args[0] == "dry_grass" and args[1].startswith("tall"):
+                    s.cam("c%d" % i, "Close: " + tag, [3 + i * step, 1.32, z + 3.5], [2.5 + i * step, 0.95, z + 0.5], 45)
+                else:
+                    s.cam("c%d" % i, "Close: " + tag, [2.9 + i * step, 0.4 + near * 0.2, z + 0.5 + near], [2.5 + i * step, near * 0.19, z + 0.5], 45)
         for n in notes:
             s.note(*n)
         out.append(s)
         return s
 
+    grasses = plant_pad("savanna_grass", "Savanna grass", (
+        ("Green", ("dry_grass", "short0", "green"), {}),
+        ("Drying", ("dry_grass", "short0", "drying"), {}),
+        ("Dry", ("dry_grass", "short0", "dry"), {}),
+        ("Cropped", ("dry_grass", "short1", "dry"), {}),
+        ("Broad", ("dry_grass", "short2", "dry"), {}),
+        ("Low", ("dry_grass", "short3", "dry"), {}),
+        ("Tall", ("dry_grass", "tall0", "dry"), {}),
+        ("Tall, open", ("dry_grass", "tall1", "dry"), {})), 2, "turf",
+        (("Savanna grass", "The first three tufts show the same plant as it dries. The others show the range of shapes in the game."),),
+        cam=(2.2, 4.5), near=2.1)
+    grasses.cam("ant", "Ant height", [11.25, 0.13, 4.52], [10.5, 0.34, 3.5], 57)
+    grasses.cam("crown", "Looking down", [10.8, 1.85, 4.05], [10.5, 0.28, 3.5], 48)
     plant_pad("black_thorn", "Black thorn", (
         ("Low fan", ("black_thorn", "fan", "leafy"), {}), ("Crooked fork", ("black_thorn", "fork", "leafy"), {}),
         ("Half dead", ("black_thorn", "dead", "leafy"), {}), ("Dry season, bare", ("black_thorn", "fan", "bare"), {}),

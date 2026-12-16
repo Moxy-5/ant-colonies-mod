@@ -1,8 +1,8 @@
 """The drylands' look: every new ground block, tree and plant for the dry savanna on one viewer page, each on its
 own and together in four savanna scenes (the user, 2026-12-12: "build all the new blocks and I'll look over them in
-the viewer, make scenes of them together on what you would see in the savannah"). Looks only: nothing is in the game.
+the viewer, make scenes of them together on what you would see in the savannah"). The scene includes both game grass and an optional second grass pack.
 
-    python tools/drylands_look.py            writes references/drylands_look.html
+    python tools/drylands_look.py            writes references/drylands_look.html and build/Savanna-Grass-V2.zip
     python tools/drylands_look.py --sheet    also references/drylands_look/textures.png, every texture eight times its size
 
 What to make comes from Astra's brief (docs/projects/termites-2 on codex/astra-colonies: Ground.md, Vegetation.md,
@@ -12,6 +12,7 @@ look_scenes.py (the scenes). Check the page with
     python tools/viewer_shot.py references/drylands_look.html --hash "view=red_thorn&cam=walk"
 """
 import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 from PIL import Image
@@ -21,13 +22,18 @@ ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 
 import viewer_page                                                    # noqa: E402
-from drylands import look_paint as P, look_plants, look_scenes, look_trees   # noqa: E402
+from drylands import grass_v2, look_paint as P, look_plants, look_scenes, look_trees   # noqa: E402
 
 
 def main():
     pictures = {**P.ground_set(), **P.tree_set(), **look_trees.game_textures()}
     data = {"tex": {k: P.uri(v) for k, v in pictures.items()}, "plants": look_plants.all_plants(),
             "trees": look_trees.all_trees(), "scenes": look_scenes.all_scenes(), "kinds": look_scenes.KINDS}
+    with TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        grass_v2.generate(folder)
+        data["plants"]["dry_grass_v2"] = look_plants.dry_grass(folder)
+        grass_v2.pack(folder)
     out = viewer_page.build("drylands_look.template.html", data, ROOT / "references/drylands_look.html")
     print("%d textures, %d plants, %d trees, %d scenes, %.1f MB" % (
         len(pictures), len(data["plants"]), len(data["trees"]), len(data["scenes"]), out.stat().st_size / 1e6))

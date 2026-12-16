@@ -41,9 +41,10 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <body>
 <header>
   <h1>The drylands: the new blocks</h1>
-  <p>Every new ground block, tree and plant for the dry savanna, drawn the way the game draws blocks. Looks only: none of it is in the game yet. Stand in a scene, or look at each block on its own. Drag to turn, scroll to zoom, right-drag to slide.</p>
+  <p>Every new ground block, tree and plant for the dry savanna, drawn the way the game draws blocks. Switch between the original grass and the experimental pack from the same camera. The surrounding drylands are a design preview. Stand in a scene, or look at each block on its own. Drag to turn, scroll to zoom, right-drag to slide.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="A piece of dry savanna drawn as the game draws blocks"></canvas><div id="labels"></div></div>
+<div class="row" id="grassStyle"><span>Savanna grass</span></div>
 <p id="what"></p>
 <div class="row" id="scenes"><span>Scenes</span></div>
 <div class="row" id="blocks"><span>Each new block</span></div>
@@ -57,7 +58,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <script>
 {
 const D = /*DATA*/null;
-const S = Viewer.settingsFromHash({view: 'red_thorn', cam: 'walk', soft: 1, turf: 'straw', rain: 0, tags: 1});
+const S = Viewer.settingsFromHash({view: 'gold_plain', cam: 'tufts', grass: 'v2', soft: 1, turf: 'straw', rain: 0, tags: 1});
 const HAZE = '#e7dec4', BLUE = '#8dbde6';
 const wrap = document.getElementById('wrap');
 const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'), sky: HAZE, fog: [60, 260], shadow: 20});
@@ -147,7 +148,7 @@ function plantGeometry(name, form) {
       const b = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]];
       const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
       const uv = e.q[face], uvs = [0, 2, 4, 6].map(i => [uv[i] / P.w, uv[i + 1] / P.h]);
-      q.quad(pts, uvs, shade(n[0], Math.abs(n[1]), n[2]));
+      q.quad(pts, uvs, name.startsWith("dry_grass") ? 1 : shade(n[0], Math.abs(n[1]), n[2]));
     }
   }
   return plantGeo[key] = q.geometry();
@@ -299,10 +300,11 @@ function build() {
     } else if (t.k === 'tag') {
       tag(t, t.x, t.y, t.z, t.th || 1);
     } else {
-      const P = D.plants[t.n];
+      const name = t.n === 'dry_grass' && S.grass === 'v2' ? 'dry_grass_v2' : t.n;
+      const P = D.plants[name];
       let look = S.rain && t.rl ? t.rl : t.l;
       if (!(look in P.sheets)) look = Object.keys(P.sheets)[0];
-      (lists[t.n + '|' + t.f + '|' + look] || (lists[t.n + '|' + t.f + '|' + look] = [])).push(t);
+      (lists[name + '|' + t.f + '|' + look] || (lists[name + '|' + t.f + '|' + look] = [])).push(t);
       tag(t, t.x, t.y, t.z, t.th || 2.4);
     }
   }
@@ -340,11 +342,12 @@ const pick = key => { S.view = key; S.cam = 'walk'; build(); view(); marks(); };
 const markScene = Viewer.buttons(document.getElementById('scenes'), D.scenes.filter(s => s.group === 'scene').map(s => [s.key, s.label]), pick);
 const markBlock = Viewer.buttons(document.getElementById('blocks'), D.scenes.filter(s => s.group === 'block').map(s => [s.key, s.label]), pick);
 const again = () => { const p = st.camera.position.clone(), t = st.controls.target.clone(); build(); st.camera.position.copy(p); st.controls.target.copy(t); st.controls.update(); markCam(S.cam); marks(); };
+const markGrass = Viewer.buttons(document.getElementById('grassStyle'), [['v1', 'V1 - Original'], ['v2', 'V2 - Folded blades']], k => { S.grass = k; again(); });
 const markEdge = Viewer.buttons(document.getElementById('edges'), [[1, 'Ragged (one ground lying over the next)'], [0, 'Hard block edges']], k => { S.soft = +k; again(); });
 const markTurf = Viewer.buttons(document.getElementById('turfs'), [['straw', 'Our own straw turf'], ['grass', "Minecraft's grass, dry savanna colour"]], k => { S.turf = k; again(); });
 const markRain = Viewer.buttons(document.getElementById('seasons'), [[0, 'Dry season'], [1, 'After the first rain']], k => { S.rain = +k; again(); });
 const markTags = Viewer.buttons(document.getElementById('extras'), [[1, 'Labels on'], [0, 'Labels off']], k => { S.tags = +k; again(); });
-function marks() { markScene(S.view); markBlock(S.view); markEdge(String(S.soft)); markTurf(S.turf); markRain(String(S.rain)); markTags(String(S.tags)); }
+function marks() { markGrass(S.grass); markScene(S.view); markBlock(S.view); markEdge(String(S.soft)); markTurf(S.turf); markRain(String(S.rain)); markTags(String(S.tags)); }
 
 build(); view(); marks();
 st.start();

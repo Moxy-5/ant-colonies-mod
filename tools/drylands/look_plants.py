@@ -579,20 +579,51 @@ def shoots():
 
 
 # --- what the mod already has, drawn from its own files -------------------------------------------------------------
-def dry_grass():
-    tex = ASSETS / "textures/block"
-    sheets = {}
-    for look in ("dry", "drying", "green"):
-        img = sheet(32, 32)
-        img.paste(Image.open(tex / ("tall_dry_grass_top_%s.png" % look)).convert("RGBA"), (0, 0))
-        img.paste(Image.open(tex / ("tall_dry_grass_bottom_%s.png" % look)).convert("RGBA"), (0, 16))
-        img.paste(Image.open(tex / ("dry_grass_%s.png" % look)).convert("RGBA"), (16, 0))
-        sheets[look] = img
-    short, tall = Model(), Model()
-    for part in (45, 135):
-        short.card(part, 0, 0, 16, 16, (16, 0, 16, 16))
-        tall.card(part, 0, 0, 16, 32, (0, 0, 16, 32))
-    return plant(32, 32, sheets, {"short": short, "tall": tall}, "The mod's dry grass, as it is in the game today.")
+def dry_grass(assets=ASSETS):
+    """Pack the game's cutout faces into a viewer sheet, keeping the model UVs and rotations."""
+    models = assets / "models/block"
+    forms, sheets = {}, {}
+    for stage in ("green", "drying", "dry"):
+        img = sheet(128, 128)
+        tiles = {}
+        for kind, block in (("short", "dry_grass"), ("tall", "tall_dry_grass")):
+            states = json.loads((assets / f"blockstates/{block}.json").read_text())["variants"]
+            halves = [("", 0)] if kind == "short" else [(",half=lower", 0), (",half=upper", 16)]
+            for suffix, y in halves:
+                choices = states[f"growth={stage}{suffix}"]
+                for i, choice in enumerate(c for c in choices if not c["y"]):
+                    name = choice["model"].split("/")[-1]
+                    model = json.loads((models / f"{name}.json").read_text())
+                    if "parent" in model:
+                        parent = model["parent"].split("/")[-1]
+                        elements = json.loads((models / f"{parent}.json").read_text())["elements"]
+                    else:
+                        elements = model["elements"]
+                    m = forms.setdefault(kind + str(i), Model())
+                    for e in elements:
+                        faces = {}
+                        for face, uv in e["faces"].items():
+                            # Viewer planes are double sided. Draw a solid stalk on all sides.
+                            if face == "north" and e["from"][2] == e["to"][2]:
+                                continue
+                            if face == "west" and e["from"][0] == e["to"][0]:
+                                continue
+                            tex = model["textures"][uv["texture"][1:]].split(":")[1]
+                            if tex not in tiles:
+                                assert len(tiles) < 16
+                                tiles[tex] = (len(tiles) % 4 * 32 + 8, len(tiles) // 4 * 32 + 8)
+                                img.paste(Image.open(assets / f"textures/{tex}.png"), tiles[tex])
+                            u, v = tiles[tex]
+                            left, top, right, bottom = uv["uv"]
+                            faces[face] = rect(u+left, v+top, right-left, bottom-top)
+                        if stage == "green":
+                            rot = e["rotation"]
+                            f, t, origin = (p.copy() for p in (e["from"], e["to"], rot["origin"]))
+                            for point in (f, t, origin):
+                                point[1] += y
+                            m.el(f, t, faces, (*origin, rot["axis"], rot["angle"]))
+        sheets[stage] = img
+    return plant(128, 128, sheets, forms, "Savanna grass at three stages of drying.")
 
 
 def from_game(folder, name, sheet_file, about):
