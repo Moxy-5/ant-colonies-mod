@@ -4,6 +4,7 @@ import static com.antcolonies.savanna.registry.SavannaBlocks.BLOCKS;
 
 import com.antcolonies.block.SoilRampBlock;
 import com.antcolonies.block.SoilRamps;
+import com.antcolonies.savanna.block.ground.BedrockPavementBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.ground.PanTracksBlock;
 import com.antcolonies.savanna.block.ground.StrawTurfBlock;
@@ -22,7 +23,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
  * The dry savanna's ground (the drylands, step 2, {@code docs/plans/dry-savanna.md}; the looks the user approved on
  * the page "The Drylands: the New Blocks"): the straw turf and three bare earths; and the deadwood flats' four
  * ({@code docs/plans/deadwood-flats.md}; Neon's pictures): dusty earth, hard flat pan, cracked pan, pebble grit; and their dried pans' pale
- * clay; and the red thornveld's ({@code docs/plans/red-thornveld.md}): pebbly red earth and the fine red dust of its hollows. All are soil: in
+ * clay; and the red thornveld's ({@code docs/plans/red-thornveld.md}): pebbly red earth and the fine red dust of its hollows; and the rocky steppe's gravelly earth
+ * and flat granite. All but the granite are soil: in
  * {@code minecraft:dirt} (plants root, animals walk and lie on them as on dirt), dug by the colonies
  * ({@code colonyframework:diggable}) and with a shovel. Their files are written by {@code python tools/drylands_game.py
  * ground}; where one ground meets a lower-ranked one level with it, its ragged edge is drawn over the lower one
@@ -58,6 +60,12 @@ public final class GroundBlocks {
     /** Small stones and grit the wind has left on the pan. */
     public static final DeferredBlock<Block> PEBBLE_GRIT = BLOCKS.registerSimpleBlock("pebble_grit", pan());
 
+    /** The rocky steppe's earth: warm, gravelly, thin over the granite ({@code docs/plans/rocky-steppe.md}; Neon's). */
+    public static final DeferredBlock<Block> STEPPE_GRIT = BLOCKS.registerSimpleBlock("steppe_grit", pan());
+    /** The granite itself where it comes through flush with the ground: rock, not soil, the one ground here that is. */
+    public static final DeferredBlock<BedrockPavementBlock> BEDROCK_PAVEMENT = BLOCKS.registerBlock("bedrock_pavement", BedrockPavementBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.STONE));
+
     /** A dried pan's floor: pale, salt-crusted clay, split as it dried ({@code worldgen/DriedPan}). */
     public static final DeferredBlock<Block> ALKALI_PAN_CLAY = BLOCKS.registerSimpleBlock("alkali_pan_clay", pan());
     /** The same clay with a buffalo's or a lion's prints baked into it. */
@@ -87,19 +95,20 @@ public final class GroundBlocks {
     public static final DeferredBlock<SoilRampBlock> HARDPAN_FLAT_RAMP = ramp("hardpan_flat_ramp", HARDPAN_FLAT);
     public static final DeferredBlock<SoilRampBlock> HARDPAN_CRACKED_RAMP = ramp("hardpan_cracked_ramp", HARDPAN_CRACKED);
     public static final DeferredBlock<SoilRampBlock> PEBBLE_GRIT_RAMP = ramp("pebble_grit_ramp", PEBBLE_GRIT);
+    public static final DeferredBlock<SoilRampBlock> STEPPE_GRIT_RAMP = BLOCKS.registerBlock("steppe_grit_ramp", SoilRampBlock::new, pan());
     public static final DeferredBlock<SoilRampBlock> ALKALI_PAN_CLAY_RAMP = ramp("alkali_pan_clay_ramp", ALKALI_PAN_CLAY);
     public static final DeferredBlock<SoilRampBlock> RED_EARTH_PEBBLE_RAMP = BLOCKS.registerBlock("red_earth_pebble_ramp", SoilRampBlock::new, red());
     public static final DeferredBlock<SoilRampBlock> RED_DUST_EARTH_RAMP = BLOCKS.registerBlock("red_dust_earth_ramp", SoilRampBlock::new, red().strength(0.5F).sound(SoundType.SAND));
 
     /**
-     * The grounds from the one lying uppermost down (turf over ochre over stony, dust over pan over red earth, as the
-     * pages drew them): where two meet level, the earlier one's ragged edge lies over the later one's top. Only the
-     * first five have an edge picture of their own. A dried pan's clay is not among them: it lies a block lower than what is round
+     * The grounds from the one lying uppermost down (turf over ochre over stony, dust over pan over red earth, the steppe's
+     * gravel over its small stones over its granite, as the pages drew them): where two meet level, the earlier one's ragged
+     * edge lies over the later one's top. Only the first six have an edge picture of their own. A dried pan's clay is not among them: it lies a block lower than what is round
      * it, and whoever lays or looks for the lands' open ground ({@code worldgen/DryGroundFeature}) leaves it alone.
      */
     public static List<Block> ranked() {
-        return List.of(STRAW_TURF.get(), OCHRE_EARTH.get(), STONY_EARTH.get(), DUST_EARTH.get(), HARDPAN_FLAT.get(), HARDPAN_CRACKED.get(),
-                PEBBLE_GRIT.get(), RED_EARTH.get(), RED_EARTH_PEBBLE.get(), RED_DUST_EARTH.get(), RED_DUST_TRACKS.get());
+        return List.of(STRAW_TURF.get(), OCHRE_EARTH.get(), STONY_EARTH.get(), DUST_EARTH.get(), HARDPAN_FLAT.get(), STEPPE_GRIT.get(),
+                HARDPAN_CRACKED.get(), PEBBLE_GRIT.get(), RED_EARTH.get(), RED_EARTH_PEBBLE.get(), RED_DUST_EARTH.get(), RED_DUST_TRACKS.get(), BEDROCK_PAVEMENT.get());
     }
 
     /** Whether this is one of the deadwood flats' own bare grounds. */
@@ -152,6 +161,7 @@ public final class GroundBlocks {
         SoilRamps.signUp(HARDPAN_FLAT.get(), HARDPAN_FLAT_RAMP);
         SoilRamps.signUp(HARDPAN_CRACKED.get(), HARDPAN_CRACKED_RAMP);
         SoilRamps.signUp(PEBBLE_GRIT.get(), PEBBLE_GRIT_RAMP);
+        SoilRamps.signUp(STEPPE_GRIT.get(), STEPPE_GRIT_RAMP);
         SoilRamps.signUp(ALKALI_PAN_CLAY.get(), ALKALI_PAN_CLAY_RAMP);
         SoilRamps.signUp(ALKALI_PAN_TRACKS_HOOF.get(), ALKALI_PAN_CLAY_RAMP);
         SoilRamps.signUp(ALKALI_PAN_TRACKS_PAW.get(), ALKALI_PAN_CLAY_RAMP);

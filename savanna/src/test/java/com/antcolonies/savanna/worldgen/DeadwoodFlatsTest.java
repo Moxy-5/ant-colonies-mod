@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 class DeadwoodFlatsTest {
     private static final long[] SEEDS = {1, 7, 424242, 20261213, -3635740773639857461L};
     /** By {@link Kind}: straw turf, ochre, red, dust, hardpan, cracked, grit. */
-    private static final int[] PAINT = {0xB98B42, 0xA5713B, 0x9F4D30, 0, 0, 0, /* (the thornveld's three) */ 0xB48A57, 0xC6A779, 0xBB9C70, 0xAF9673};
+    private static final int[] PAINT = {0xB98B42, 0xA5713B, 0x9F4D30, 0, 0, 0, 0, 0, /* (the thornveld's three, the steppe's two) */ 0xB48A57, 0xC6A779, 0xBB9C70, 0xAF9673};
     private static final int SHORT = 0xE4BA5A, TALL = 0xFCE5A0, CLIPPED = 0x8A5A1E;
 
     @Test

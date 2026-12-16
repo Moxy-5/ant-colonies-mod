@@ -65,7 +65,7 @@ public class SavannaWorldTests {
             }
         }
         helper.assertTrue(seen.contains("antcolonies:savanna_river") && seen.contains("antcolonies:savanna_floodplain")
-                && seen.contains("minecraft:savanna") && seen.contains("antcolonies:dry_savanna") && seen.contains("antcolonies:deadwood_flats") && seen.contains("antcolonies:red_thornveld")
+                && seen.contains("minecraft:savanna") && seen.contains("antcolonies:dry_savanna") && seen.contains("antcolonies:deadwood_flats") && seen.contains("antcolonies:red_thornveld") && seen.contains("antcolonies:rocky_steppe")
                 && seen.contains("antcolonies:open_woodland"), "the savanna and its waters are not all in the tag: " + seen);
         helper.assertTrue(carved.isEmpty(), "ravines or caves can still start in " + carved);
         helper.succeed();
@@ -3004,7 +3004,8 @@ public class SavannaWorldTests {
                                     : biome.is(com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND) ? 6
                                     : biome.is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 7
                                     : biome.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS) ? 8
-                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.RED_THORNVELD) ? 9 : (byte) (16 + BiomeMaps.kind(biome));
+                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.RED_THORNVELD) ? 9
+                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.ROCKY_STEPPE) ? 10 : (byte) (16 + BiomeMaps.kind(biome));
                         }
                         out.write(codes);
                     }
@@ -3111,6 +3112,8 @@ public class SavannaWorldTests {
     static final double[] DRY_SHARE = {0.52, 0.68}, WOODLAND_SHARE = {0.18, 0.36}, WATERS_SHARE = {0.07, 0.19};
     /** The deadwood flats' share of that dry savanna ({@code docs/plans/deadwood-flats.md}: 14 percent, Neon asked for 12 to 15). */
     static final double[] FLATS_SHARE = {0.10, 0.18};
+    /** The rocky steppe's share of it ({@code docs/plans/rocky-steppe.md}: 13 percent). */
+    static final double[] STEPPE_SHARE = {0.08, 0.18};
     /**
      * Spots read a seed on the land: old river lines deep in the dry savanna, as many spots of the same land that never
      * were a valley (weirdness {@link #NEVER_VALLEY} from zero, to compare: the sea's edge and low coast are under water
@@ -3141,7 +3144,7 @@ public class SavannaWorldTests {
         int side = BiomeMaps.SIDE, qy = net.minecraft.core.QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y);
         long[] all = new long[6]; // river, floodplain, woodland, open woodland, dry savanna, high ground
         long[] edge = new long[2]; // at the savanna's two temperature edges: river and floodplain cells, land cells
-        long flats = 0, flatsHere = 0, flatsDeep = 0, flatsDisagree = 0;
+        long flats = 0, flatsHere = 0, flatsDeep = 0, flatsDisagree = 0, steppe = 0, steppeDisagree = 0;
         long[] byDryness = new long[21]; // the dry savanna's cells by their dryness number, in steps of 0.05 (what the ground and the grass read)
         long wrongRivers = 0, lineSpots = 0, lineWet = 0, lineLow = 0, riverSpots = 0, riverWet = 0, besideSpots = 0, besideWet = 0;
         StringBuilder report = new StringBuilder();
@@ -3174,6 +3177,10 @@ public class SavannaWorldTests {
                     flatsDeep += bare && into >= com.antcolonies.savanna.worldgen.DryGround.FADE ? 1 : 0;
                     // (a block or two either way: the biomes read the climate in whole ten-thousandths)
                     flatsDisagree += bare ? into < -2 ? 1 : 0 : into > 2 ? 1 : 0;
+                    boolean stony = biome.is(com.antcolonies.savanna.worldgen.Drylands.ROCKY_STEPPE);
+                    double inSteppe = com.antcolonies.savanna.worldgen.Drylands.intoSteppe(sampler, x, z);
+                    steppe += stony ? 1 : 0;
+                    steppeDisagree += stony ? inSteppe < -2 ? 1 : 0 : inSteppe > 2 ? 1 : 0;
                     byDryness[(int) (20 * com.antcolonies.savanna.worldgen.Drylands.dryness(humidity))]++;
                 }
                 // (well inside the savanna: at its two temperature edges the rivers come in whole and end a little way in,
@@ -3251,6 +3258,10 @@ public class SavannaWorldTests {
         SavannaMod.LOGGER.info("[biome maps] {}", flat);
         helper.assertTrue(bare >= FLATS_SHARE[0] && bare <= FLATS_SHARE[1], "the flats' share is outside its band: " + flat + line);
         helper.assertTrue(flatsDisagree <= flats / 200, flat);
+        double stones = steppe / (double) Math.max(1, all[4]);
+        String rocky = String.format("rocky steppe %.1f%% of the dry savanna; its depth number and the biome disagree at %d of its %d cells", 100 * stones, steppeDisagree, steppe);
+        SavannaMod.LOGGER.info("[biome maps] {}", rocky);
+        helper.assertTrue(stones >= STEPPE_SHARE[0] && stones <= STEPPE_SHARE[1] && steppeDisagree <= steppe / 200, rocky);
         StringBuilder steps = new StringBuilder();
         for (int k = 0; k < byDryness.length; k++) {
             steps.append(byDryness[k] == 0 ? "" : String.format(" %.2f: %.1f%%", k / 20.0, 100.0 * byDryness[k] / all[4]));
@@ -3280,7 +3291,8 @@ public class SavannaWorldTests {
         java.util.Set<String> kept = java.util.Set.of("minecraft:chicken", "minecraft:armadillo");
         StringBuilder wrong = new StringBuilder();
         for (String id : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:savanna_river",
-                "antcolonies:savanna_floodplain", "antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:red_thornveld", "antcolonies:open_woodland")) {
+                "antcolonies:savanna_floodplain", "antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:red_thornveld", "antcolonies:rocky_steppe",
+                "antcolonies:open_woodland")) {
             var biome = biomes.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(id)));
             for (net.minecraft.world.entity.MobCategory group : net.minecraft.world.entity.MobCategory.values()) {
                 for (var spawn : biome.value().getMobSettings().getMobs(group).unwrap()) {

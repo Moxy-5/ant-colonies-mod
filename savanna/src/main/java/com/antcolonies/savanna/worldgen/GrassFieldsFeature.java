@@ -53,7 +53,7 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         Climate.Sampler sampler = level.getLevel().getChunkSource().randomState().sampler();
         return lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), Drylands.Corners.intoFlats(sampler, x0, z0),
-                Drylands.Corners.intoThornveld(sampler, x0, z0), false) > 0;
+                Drylands.Corners.intoThornveld(sampler, x0, z0), Drylands.Corners.intoSteppe(sampler, x0, z0), false) > 0;
     }
 
     /**
@@ -68,6 +68,12 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
     /** The same, and how far the chunk lies inside the red thornveld. */
     public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
             boolean anyLand) {
+        return lay(level, x0, z0, seed, dryness, intoFlats, intoThornveld, Drylands.Corners.all(0), anyLand);
+    }
+
+    /** The same, and how far the chunk lies inside the rocky steppe, whose gravel and granite stay bare (its grass is on the turf that is left). */
+    public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
+            Drylands.Corners intoSteppe, boolean anyLand) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int round = GrassFields.SHELTER;
         Cover cover = intoFlats.most() > 0 ? Cover.read(level, x0, z0, 2 * round) : null;
@@ -90,10 +96,12 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 double into = anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0;
                 boolean thorns = red > 0 && (anyLand || land.is(Drylands.RED_THORNVELD));
-                if (openRed && !thorns) {
+                double stony = anyLand || land.is(Drylands.ROCKY_STEPPE) ? intoSteppe.at(dx, dz) : 0;
+                if (openRed && !thorns || stony > 0 && !turf) {
                     continue;
                 }
-                GrassFields.Plant plant = thorns ? GrassFields.thornveld(seed, x, z, dryness.at(dx, dz), red, turf) : turf ? GrassFields.plant(seed, x, z, dryness.at(dx, dz), into)
+                GrassFields.Plant plant = thorns ? GrassFields.thornveld(seed, x, z, dryness.at(dx, dz), red, turf)
+                        : stony > 0 ? GrassFields.steppe(seed, x, z, dryness.at(dx, dz), stony) : turf ? GrassFields.plant(seed, x, z, dryness.at(dx, dz), into)
                         : cover != null && GrassFields.tucked(seed, x, z, cover.offShelter(seed, x, z, round), cover.offStep(x, z, round)) ? GrassFields.Plant.CLIPPED
                         : GrassFields.stubble(seed, x, z, into);
                 if (plant == GrassFields.Plant.NONE) {

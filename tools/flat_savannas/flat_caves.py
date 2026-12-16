@@ -19,3 +19,9 @@ for part in ("entrances", "noodle"):
 w("antcolonies/neoforge/biome_modifier/no_savanna_ravines_or_caves.json",
   {"type":"neoforge:remove_carvers","biomes":"#antcolonies:savanna_waters",
    "carvers":["minecraft:canyon","minecraft:cave","minecraft:cave_extra_underground"],"steps":"air"})
+# BUGS 660 (2026-12-15): Minecraft's own three cave files, dug by our two diggers that keep a roof over them under a savanna
+# (worldgen/CaveRoof); every number is Minecraft's
+for part in ("cave", "cave_extra_underground", "canyon"):
+    v = json.loads(z.read(f'data/minecraft/worldgen/configured_carver/{part}.json').decode())
+    v["type"] = "antcolonies:roofed_" + ("canyon" if part == "canyon" else "cave")
+    w(f"minecraft/worldgen/configured_carver/{part}.json", v)

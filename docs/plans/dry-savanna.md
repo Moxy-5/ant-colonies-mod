@@ -856,7 +856,7 @@ trees above, 11 of them seedlings). It is
 in the tree book and grows on from there.
 
 **Over caves.** The flight over new land found a tree hanging over a ravine: Minecraft still cuts ravines and caves into savannas far
-inland (BUGS 660, open). No giant tree, of any kind, is put down any more where a hole has opened under its trunk or roots.
+inland (BUGS 660, fixed 2026-12-15). No giant tree, of any kind, is put down any more where a hole has opened under its trunk or roots.
 
 **Checked:** the build; `trees`, `ground`, `worldgen` (111 tests, one flake, BUGS 661). Flown over in a new world (map seed 20261106, 75 seconds, no stall): 25 trees of 15 blocks and more and 3 seedlings
 on the plains, all on sound ground.

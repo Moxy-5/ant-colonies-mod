@@ -22,7 +22,7 @@
 2763 1107 66 forest 8ea2c59122 -
 1746 2423 71 red_thornveld ffffff2c0c47c1d2 -
 1906 -340 72 stony_shore ffffff3fe5400403 -
-1550 896 71 dry_savanna ffffff71c71ef09c 8bfecdd20a93b790
+1550 896 71 rocky_steppe ffffff71c71ef09c 8bfecdd20a93b790
 967 2475 71 desert ffffff2df17fd194 -
 -1559 204 63 deep_lukewarm_ocean 189538ac9b1 -
 -1827 -1890 63 forest fffffffd616ad6e1 -
@@ -46,7 +46,7 @@
 -2166 1904 70 red_thornveld fffffe56db6cc81e -
 -2733 805 71 dry_savanna ffffffd5f767d36e -
 -1774 -2263 65 plains fffffe72a9b26ba1 -
--258 -924 73 dry_savanna fffffe105999e8ab 9a604c102f8833f0
+-258 -924 73 rocky_steppe fffffe105999e8ab 9a604c102f8833f0
 -1093 -1196 63 river ffffffdfc9a4af1f -
 1894 -100 63 ocean ffffff85453d25dc -
 -2336 -810 63 cold_ocean a0e81a405e -
@@ -159,7 +159,7 @@
 -2304 1717 63 savanna_river ffffff4ff35385e8 -
 -1325 2363 64 desert fffffef3a8d1b942 -
 -2853 2982 63 cold_ocean 63b9b7267d 1ecfd41b1a335450
-1234 2373 72 dry_savanna ffffff5733e7ce79 -
+1234 2373 72 rocky_steppe ffffff5733e7ce79 -
 2376 2036 71 open_woodland fffffeeed28e4ebe -
 -1986 -2753 71 taiga fffffea715b9a215 -
 4 -2287 90 plains 18a0afaa4ae 7c581898a16a31b1
@@ -196,7 +196,7 @@
 21 1904 63 warm_ocean 562646cd66 -
 -709 -608 71 deadwood_flats fffffea8abb55bf5 307b8e94e541b290
 -1821 2765 63 lukewarm_ocean 12587d3a0a7 -
-440 -2532 72 dry_savanna ffffff38acee06d3 -
+440 -2532 72 rocky_steppe ffffff38acee06d3 -
 1252 160 71 dry_savanna fffffef1879af37f -
 2899 -648 66 plains fffffee6a5753022 969ba851bb386031
 103 1036 63 warm_ocean fee3db9761 -
@@ -217,7 +217,7 @@
 -2552 2101 71 beach 1ec3d4bd2a4 c7172afce3cb1bf0
 2215 -1334 63 deep_cold_ocean fffffe549131ce69 -
 783 404 63 lukewarm_ocean 1aa8f276f2b -
-1489 675 72 dry_savanna ffffffd83665b269 -
+1489 675 72 rocky_steppe ffffffd83665b269 -
 -1883 -485 63 deep_ocean fffffe8c5ac2ab47 37ad9c28dd50ce50
 2276 1402 71 dry_savanna b9388bddd8 -
 1339 2364 71 deadwood_flats 1c88150026d -
@@ -299,7 +299,7 @@
 2856 -593 63 plains 1455d9d48c2 -
 1557 -2779 63 beach fffffe4533f2d5db -
 1566 2145 72 red_thornveld 128f1864255 6730da213b39f092
-1565 877 71 dry_savanna 746966219c -
+1565 877 71 rocky_steppe 746966219c -
 -1822 2979 70 birch_forest 1e5f2aa7692 -
 2861 740 72 forest ffffff7f28f1fbda -
 80 1217 63 warm_ocean fffffea7bffd878d f0e30dab425aa2b0
@@ -318,7 +318,7 @@
 -139 1541 63 warm_ocean 6db3f91eba -
 -1969 -850 63 beach 4563ae39a0 -
 2746 1322 64 forest 7fc010796 -
--311 -877 70 dry_savanna 12259959689 8aed2404dc800871
+-311 -877 70 rocky_steppe 12259959689 8aed2404dc800871
 2978 1032 63 river fffffefc647fc289 -
 1867 2324 70 open_woodland fffffe69132ff4b7 -
 -482 -2872 63 savanna_river 19edf4b2d5b -
@@ -340,7 +340,7 @@
 1481 -725 67 beach 14c5579d7db -
 -296 922 63 warm_ocean 6c8d8b8c12 21ad93cc9a073ba0
 -1308 -1590 114 snowy_slopes 1befb090f47 -
-442 -2536 72 dry_savanna ffffffb7c7fa713b -
+442 -2536 72 rocky_steppe ffffffb7c7fa713b -
 -1919 833 71 red_thornveld fffffece9aacad97 -
 441 2223 63 warm_ocean 2e9d195f 108c33994b1bfc61
 840 -144 71 dry_savanna 41a40a70e0 -
@@ -355,7 +355,7 @@
 -2109 -1352 63 frozen_river ffffff33dd9c99d6 -
 758 -1972 64 birch_forest 13c052cac55 -
 -962 -145 72 dry_savanna fffffe42d82fab68 9449b24403ce2891
-1796 806 72 dry_savanna 7f08e8bd8e -
+1796 806 72 rocky_steppe 7f08e8bd8e -
 2096 2210 65 savanna_floodplain fffffe117e48238b -
 2010 407 65 old_growth_birch_forest 1360c5b7cd3 -
 226 1878 63 warm_ocean 83632d9fb5 36d4490a043e0d61
@@ -511,7 +511,7 @@
 -2549 -1324 68 ice_spikes ffffff1ee33b4245 -
 2212 1708 72 open_woodland fffffe6dcaa5037c -
 -1070 -2166 63 cold_ocean fffffef4d3f5d513 2cc6af6c4c25a2
-305 -2455 73 dry_savanna 14bb12dce4c -
+305 -2455 73 rocky_steppe 14bb12dce4c -
 -1145 -1477 123 meadow ffffff9357a76a1f -
 1944 2897 71 red_thornveld ffffffb054fe92f5 -
 -156 -2857 71 dry_savanna fffffe30a41df947 8223ddec78ac0d11
@@ -561,7 +561,7 @@
 1227 1768 70 dry_savanna fffffe55065c4867 8aed2404dc800871
 832 -2710 63 jungle 1983d3f7878 -
 -2447 1768 63 savanna_river ffffff7aff7119a4 -
-1519 662 72 dry_savanna ffffffd584d6daf9 -
+1519 662 72 rocky_steppe ffffffd584d6daf9 -
 -843 -878 71 sunflower_plains ffffff7465002855 8bfecdd20a93b790
 -392 181 68 desert 1082d3da4ee -
 -2352 -350 63 river b1a0e4b3da -
@@ -615,7 +615,7 @@
 -2670 -770 64 forest ffffffe1928ad83c -
 -1898 1799 64 beach 6b919a19be -
 -2423 2959 72 forest bde4bcb3e2 939d4e0447144911
-855 2858 71 dry_savanna 1e0c13962d7 -
+855 2858 71 rocky_steppe 1e0c13962d7 -
 1483 2748 71 deadwood_flats fffffff4d4a71543 -
 -337 -2859 71 dry_savanna ffffff9f5363a396 -
 2280 -442 80 forest fffffe3143896f90 a9292c02d9fac131
@@ -724,7 +724,7 @@
 1667 121 71 savanna fffffe254ad537a3 -
 42 -2862 71 dry_savanna ce1950aaa9 8bfecdd20a93b790
 2706 -2167 63 cold_ocean 1951adb1a4d -
-1464 866 71 dry_savanna 1aa6f1cac12 -
+1464 866 71 rocky_steppe 1aa6f1cac12 -
 2345 -1554 63 forest ffffffba2af375f4 -
 -2105 1052 72 dry_savanna fd969e79c2 3c241f2d3d7acef2
 -268 965 63 warm_ocean ffffff5347e7f98d -
@@ -752,7 +752,7 @@
 -1242 1393 63 desert ffffffc18f3bb8ec -
 -802 294 73 red_thornveld fffffe989a44e4e1 3ae90e940e9dc280
 1571 1809 63 savanna_river 165a1344327 -
-1162 2499 72 dry_savanna ffffffaf940cb4ab -
+1162 2499 72 rocky_steppe ffffffaf940cb4ab -
 142 -809 71 dry_savanna ffffffef29fa2c9b -
 -1717 2361 72 red_thornveld 17b63354f02 9449b24403ce2891
 -32 -17 71 red_thornveld fffffefc52561f80 -
@@ -770,7 +770,7 @@
 2756 -1812 63 cold_ocean 5fbe3f5667 -
 1805 -698 63 cold_ocean 109db2cc7c8 -
 1448 1844 63 red_thornveld 15617a8d35c -
-1443 778 72 dry_savanna 1d6578c3a51 331e7312ca482772
+1443 778 72 rocky_steppe 1d6578c3a51 331e7312ca482772
 -1468 -2592 71 forest c0231ee7f8 -
 876 -1143 63 ocean f6a9e5467e -
 1296 -1097 63 sunflower_plains ffffff6129e904c9 -
@@ -933,7 +933,7 @@
 -63 633 68 desert ffffff2adc292517 667b28f250397051
 -653 -1979 63 river f5100a05a1 -
 719 60 71 dry_savanna ffffff8915142b09 -
-1575 867 71 dry_savanna ffffffa0d3a810b4 -
+1575 867 71 rocky_steppe ffffffa0d3a810b4 -
 1557 71 71 open_woodland fffffe30a7ce42aa ebc311d1ab436dd0
 2270 2654 70 red_thornveld fffffe1135b19c92 -
 -1511 -1900 75 taiga ffffffa6e8cd7274 -
@@ -999,7 +999,7 @@
 809 1748 63 warm_ocean ffffff3e159f9170 -
 -679 -596 72 deadwood_flats 17ef637561c -
 1726 2980 72 dry_savanna 171ac395221 9449b24403ce2891
-1320 667 71 dry_savanna 1088b220d6e -
+1320 667 71 rocky_steppe 1088b220d6e -
 -1858 2550 63 lukewarm_ocean ffffff535470ff3a -
 1392 1111 72 red_thornveld 12d569a61db -
 2333 2395 63 lukewarm_ocean 310c965c8a 68cef53af8038f21
@@ -1121,7 +1121,7 @@
 -2784 1282 70 dry_savanna 17a6366b428 8aed2404dc800871
 2906 830 79 forest 164d916f852 -
 175 2760 63 warm_ocean ffffff2366d99547 -
-118 -2630 71 dry_savanna ffffff239e90303b -
+118 -2630 71 rocky_steppe ffffff239e90303b -
 2405 1302 71 dry_savanna 1e844045cac 90ffcad47492ef70
 -2861 2865 63 cold_ocean ffffffd2478ba183 -
 2289 1922 63 lukewarm_ocean 6f15258bb8 -
@@ -1140,7 +1140,7 @@
 543 565 67 desert fffffe4eee00ad76 -
 -2219 2839 63 deep_ocean 6b5fa80bf0 ff5f1d59f10341d6
 1525 1975 64 savanna_floodplain 12b8af1755 -
-1790 870 71 dry_savanna fffffea4e80e779f -
+1790 870 71 rocky_steppe fffffea4e80e779f -
 -782 -599 71 deadwood_flats fffffe2b395b23e1 -
 2821 -2864 63 ocean fe784d9d5e cf9bd19442fdee30
 349 1844 63 warm_ocean 1a777d2cc31 -
@@ -1233,7 +1233,7 @@
 2983 1204 63 river ffffff5593bc2f7b 58976813c74eacc2
 -511 -737 71 deadwood_flats 9448ceb924 -
 1159 -425 63 beach fffffff769ce6cf8 -
-158 -2731 71 dry_savanna dbb828ec10 -
+158 -2731 71 rocky_steppe dbb828ec10 -
 -1971 -1150 68 forest fffffe8540196526 667b28f250397051
 -1876 -167 63 deep_ocean 17c4baa7ff6 -
 622 -2044 66 birch_forest 1a6edd1f4ae -
@@ -1276,14 +1276,14 @@
 -2439 1178 71 dry_savanna ffffff6c3ba14a03 -
 118 -1058 72 birch_forest 14e255c674c fce02853ac626532
 971 2797 72 deadwood_flats c9be452720 -
-1198 2419 72 dry_savanna ffffffd2b8718071 -
+1198 2419 72 rocky_steppe ffffffd2b8718071 -
 -1280 1420 64 desert f3b22481e5 -
 -2654 1188 72 dry_savanna fffffe191656276e 3232bf5a4a75cd51
 -7 1971 63 warm_ocean ffffff7b0825bf3b -
 2839 -480 64 plains 194d272fbf0 -
 1692 -2852 63 lukewarm_ocean dbfa6b67f5 -
 207 -1136 67 old_growth_birch_forest ffffffc8688969b3 fffc2ced4b9167d0
--198 -501 71 dry_savanna 17333360ec2 -
+-198 -501 71 rocky_steppe 17333360ec2 -
 -2182 2556 63 lukewarm_ocean fffffe97c115cbee -
 2304 557 68 forest ddffb1c2ab -
 2794 -141 79 plains d21446579d ae2d2f38cfe1f710
@@ -1792,10 +1792,10 @@
 530 -1994 65 old_growth_birch_forest ffffffab47098405 -
 1872 97 98 sparse_jungle 14d438951fc a5d8ea839a412231
 600 -2251 72 savanna 178cc17309c -
-1810 775 72 dry_savanna 13c6aa74006 -
+1810 775 72 rocky_steppe 13c6aa74006 -
 605 -557 63 ocean 1ab45e5ec1b -
 2085 -54 63 dark_forest ffffff98ff5d6351 997324a10c318741
-418 -2510 70 dry_savanna aa888924db -
+418 -2510 70 rocky_steppe aa888924db -
 -1747 -999 65 taiga ffffff002cec9bf8 -
 -2599 -1076 69 plains cfbcbddfaf -
 -2292 1649 63 savanna_river fffffe717da2a11d 1c1b84eab273691
@@ -1871,7 +1871,7 @@
 71 520 48 desert ffffff85c660848b -
 1683 -1722 63 river ffffff9066e4d4fb -
 -291 2110 63 warm_ocean ffffff36b43ee231 be3432cb2b344f5f
-1762 924 72 dry_savanna 80e9cd8af3 -
+1762 924 72 rocky_steppe 80e9cd8af3 -
 -2886 -1001 59 snowy_plains 18e550215f5 -
 -88 -49 72 red_thornveld fffffeb5b71c190c -
 2082 2774 71 red_thornveld 72e657e514 8bfecdd20a93b790
@@ -1909,7 +1909,7 @@
 -323 1584 63 desert da2c4ee5f 97f25b4699173314
 -413 701 63 river ffffff9a7478f1b5 -
 1866 2938 71 red_thornveld ffffff1df7260c0c -
-755 2992 69 dry_savanna 154201b972b -
+755 2992 69 rocky_steppe 154201b972b -
 -1657 -999 71 taiga 11843c26bcf 8bfecdd20a93b790
 -1101 1844 65 desert ffffff8149d0582c -
 1474 2521 72 deadwood_flats 96f300df10 -

@@ -80,7 +80,10 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> HARDPAN_FLAT = ITEMS.registerSimpleBlockItem(GroundBlocks.HARDPAN_FLAT);
     public static final DeferredItem<BlockItem> HARDPAN_CRACKED = ITEMS.registerSimpleBlockItem(GroundBlocks.HARDPAN_CRACKED);
     public static final DeferredItem<BlockItem> PEBBLE_GRIT = ITEMS.registerSimpleBlockItem(GroundBlocks.PEBBLE_GRIT);
-    /** Its still dust piles (docs/plans/drylands-wind.md, part 1). */
+    /** The rocky steppe's ground (docs/plans/rocky-steppe.md). */
+    public static final DeferredItem<BlockItem> STEPPE_GRIT = ITEMS.registerSimpleBlockItem(GroundBlocks.STEPPE_GRIT);
+    public static final DeferredItem<BlockItem> BEDROCK_PAVEMENT = ITEMS.registerSimpleBlockItem(GroundBlocks.BEDROCK_PAVEMENT);
+    /** The flats' still dust piles (docs/plans/drylands-wind.md, part 1). */
     public static final DeferredItem<BlockItem> DUST_DRIFT = ITEMS.registerSimpleBlockItem(GroundBlocks.DUST_DRIFT);
     /** Its dried pans' clay, plain and with prints, and its bones (step 3). */
     public static final DeferredItem<BlockItem> ALKALI_PAN_CLAY = ITEMS.registerSimpleBlockItem(GroundBlocks.ALKALI_PAN_CLAY);

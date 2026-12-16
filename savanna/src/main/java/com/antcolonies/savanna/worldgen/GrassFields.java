@@ -44,6 +44,8 @@ public final class GrassFields {
     static final double RED_MAIN_HALF = 2.75, RED_SIDE_HALF = 1.5, RED_WANDER = 1.5;
     /** The share of the thornveld's turf with a tuft of gold grass on it (Neon's). */
     static final double POCKET = 0.62;
+    /** The same of the rocky steppe's last turf (Neon's). */
+    static final double STONY_POCKET = 0.42;
     /** The shares of the blocks along a thornveld trail with rose plume grass, by how many blocks off its edge, where a stretch of it grows. */
     private static final double[] PLUMES = {0.50, 0.80, 0.60, 0.35, 0.15};
     /** A trail that only runs round a ring less than this many blocks across is left out, and how many ways round a spot that is looked for. */
@@ -204,6 +206,14 @@ public final class GrassFields {
         }
         return DryGround.hash(seed, x, z, 421) >= POCKET ? Plant.NONE
                 : trail > 3 && DryGround.deepTurf(seed, x, z) && DryGround.hash(seed, x, z, 89) < 0.5 ? Plant.TALL : Plant.SHORT;
+    }
+
+    /** What grows on the turf at a spot {@code into} blocks inside the rocky steppe: the plain's fields giving way to thin, short grass on the turf that is left. */
+    public static Plant steppe(long seed, int x, int z, double dryness, double into) {
+        if (DryGround.hash(seed, x, z, 425) >= DryGround.fade(seed, x, z, into)) {
+            return plant(seed, x, z, dryness);
+        }
+        return DryGround.hash(seed, x, z, 426) < STONY_POCKET ? Plant.SHORT : Plant.NONE;
     }
 
     /** How far through its year the plume grass at a spot is: 0 wine red, 1 dusty pink, 2 silver; in patches, most of it fresh (the rains, till there are seasons). */

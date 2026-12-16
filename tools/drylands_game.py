@@ -3,7 +3,8 @@ dry savanna's blocks and lands.
 
     python tools/drylands_game.py ground     the ground blocks: straw turf, red earth, worn ochre earth, stony earth,
                                              the deadwood flats' hardpan, cracked hardpan, dust and grit, the red
-                                             thornveld's pebbly red earth and red dust; their ramps
+                                             thornveld's pebbly red earth and red dust, the rocky steppe's grit and its granite
+                                             (Neon's pictures, copied from neon/studio as they are); their ramps
     python tools/drylands_game.py thornveld  the red thornveld's dust with tracks in it, its dust piles' and its pink grass's
                                              loot (Neon's own files are copied from neon/studio as they are)
     python tools/drylands_game.py lush       the woodland's and the riverside's grass, our tufts in a lusher green that
@@ -28,8 +29,8 @@ dry savanna's blocks and lands.
                                              (Neon's other files are copied from neon/studio as they are)
     python tools/drylands_game.py dust       the flats' still dust piles: loot, their place in new land (Neon's block files are
                                              copied from neon/studio as they are)
-    python tools/drylands_game.py land       the dry savanna's, the open woodland's, the deadwood flats' and the red thornveld's biome files:
-                                             their colours and haze, none of Minecraft's own grass and flowers
+    python tools/drylands_game.py land       the dry savanna's, the open woodland's, the deadwood flats', the red thornveld's and the rocky
+                                             steppe's biome files: their colours and haze, none of Minecraft's own grass and flowers
 
 Written: block and item models, block states and loot tables. Not written: the ground's pictures, the ragged edges'
 (drawn by the game's client/GroundEdgeModel) and the grass tufts' other stages, which are Neon's
@@ -50,10 +51,11 @@ ASSETS = mod_paths.assets("savanna")
 DATA = mod_paths.data("savanna")
 NS = mod_paths.namespace("savanna")
 
-EARTHS = ("red_earth", "ochre_earth", "stony_earth", "dust_earth", "hardpan_flat", "hardpan_cracked", "pebble_grit", "alkali_pan_clay", "red_earth_pebble", "red_dust_earth")
+EARTHS = ("red_earth", "ochre_earth", "stony_earth", "dust_earth", "hardpan_flat", "hardpan_cracked", "pebble_grit", "alkali_pan_clay", "red_earth_pebble", "red_dust_earth",
+          "steppe_grit")
 # The dried pans' clay with an animal's prints baked into it.
 TRACKS = ("alkali_pan_tracks_hoof", "alkali_pan_tracks_paw")
-# The biome tag of the dry lands: the dry savanna, the deadwood flats and the red thornveld in it.
+# The biome tag of the dry lands: the dry savanna, and the deadwood flats, the red thornveld and the rocky steppe in it.
 DRYLANDS = "#" + NS + ":drylands"
 
 
@@ -112,7 +114,15 @@ def ground():
             for side, y in (("east", 0), ("south", 90), ("west", 180), ("north", 270))}})
         write(DATA / ("loot_table/blocks/%s.json" % ramp), {"type": "minecraft:block", "pools": [{
             "rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": "%s:blocks/%s" % (NS, name)}]}]})
-    print("ground: straw turf, %d earths and their ramps" % len(EARTHS))
+    # The steppe's flat granite: rock, so no ramp; some of it with lichen on.
+    rock = NS + ":block/bedrock_pavement"
+    for end in ("", "_lichen"):
+        write(ASSETS / ("models/block/bedrock_pavement%s.json" % end), {
+            "parent": "minecraft:block/cube_all", "render_type": "minecraft:cutout_mipped", "textures": {"all": rock + end}})
+    write(ASSETS / "blockstates/bedrock_pavement.json", {"variants": {"lichen=false": turned(rock), "lichen=true": turned(rock + "_lichen")}})
+    write(ASSETS / "models/item/bedrock_pavement.json", {"parent": rock})
+    write(DATA / "loot_table/blocks/bedrock_pavement.json", drops(NS + ":bedrock_pavement"))
+    print("ground: straw turf, %d earths and their ramps, the granite" % len(EARTHS))
 
 
 # The lush grass: what Neon's green tufts come to with their own green taken out, as bright on average as Minecraft's
@@ -217,6 +227,8 @@ NOT_IN_DRY_LAND = ("minecraft:patch_grass_savanna", "antcolonies:patch_short_gra
 FLATS_SKY, FLATS_HAZE = (0x66, 0xAB, 0xF5), (0xF0, 0xE0, 0xC2)
 # The red thornveld (docs/plans/red-thornveld.md): the same under Neon's deeper sky and rosier haze.
 THORN_SKY, THORN_HAZE = (0x6C, 0xA9, 0xEC), (0xEE, 0xDB, 0xC2)
+# The rocky steppe (docs/plans/rocky-steppe.md): the same under Neon's clear, high sky and pale stone haze.
+STEPPE_SKY, STEPPE_HAZE = (0x64, 0xA8, 0xF2), (0xEA, 0xE0, 0xCE)
 
 
 def land():
@@ -236,6 +248,10 @@ def land():
     thorns["effects"].update(sky_color=rgb(THORN_SKY), fog_color=rgb(THORN_HAZE))
     write(DATA / "worldgen/biome/red_thornveld.json", thorns)
 
+    steppe = json.loads(dry.read_text(encoding="utf-8"))
+    steppe["effects"].update(sky_color=rgb(STEPPE_SKY), fog_color=rgb(STEPPE_HAZE))
+    write(DATA / "worldgen/biome/rocky_steppe.json", steppe)
+
     wood = DATA / "worldgen/biome/open_woodland.json"
     b = json.loads(wood.read_text(encoding="utf-8"))
     half = lambda a, c: tuple((a[i] + c[i]) // 2 for i in range(3))
@@ -244,7 +260,7 @@ def land():
 
     for old in ("configured_feature", "placed_feature"):     # the thin short grass of the first build, gone
         (DATA / ("worldgen/%s/patch_short_grass_drylands.json" % old)).unlink(missing_ok=True)
-    print("land: the dry savanna's, the open woodland's, the deadwood flats' and the red thornveld's biome files")
+    print("land: the dry savanna's, the open woodland's, the deadwood flats', the red thornveld's and the rocky steppe's biome files")
 
 
 def stones():

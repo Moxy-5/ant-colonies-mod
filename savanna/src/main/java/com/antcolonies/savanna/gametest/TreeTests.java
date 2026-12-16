@@ -746,6 +746,7 @@ public class TreeTests {
         var level = helper.getLevel();
         // (the dry savanna and the open woodland, 2026-12-12, are savanna land by another name: the same rules)
         for (var key : java.util.List.of(Biomes.SAVANNA, com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA, com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS, com.antcolonies.savanna.worldgen.Drylands.RED_THORNVELD,
+                com.antcolonies.savanna.worldgen.Drylands.ROCKY_STEPPE,
                 com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND)) {
             Biome savanna = level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(key);
             for (var step : savanna.getGenerationSettings().features()) {
@@ -760,6 +761,7 @@ public class TreeTests {
         // It rains in every savanna (Minecraft's never do; real ones have a rainy season), and they stay warm (rain, not snow).
         for (var key : java.util.List.of(Biomes.SAVANNA, Biomes.SAVANNA_PLATEAU, Biomes.WINDSWEPT_SAVANNA,
                 com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA, com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS, com.antcolonies.savanna.worldgen.Drylands.RED_THORNVELD,
+                com.antcolonies.savanna.worldgen.Drylands.ROCKY_STEPPE,
                 com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND)) {
             Biome biome = level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(key);
             if (!biome.hasPrecipitation()) {

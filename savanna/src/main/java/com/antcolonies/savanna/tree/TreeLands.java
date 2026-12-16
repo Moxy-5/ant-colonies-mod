@@ -53,9 +53,11 @@ public final class TreeLands {
      * Whether ground of this biome is the savanna woodland, where the woodland's own plants grow (Neon's flowers and
      * bushes, {@code docs/plans/woodland-color.md} step 3). Every woodland thing is marked woodland from the day it is built
      * ({@code docs/plans/dry-savanna.md}): until the dry savanna is made the woodland is the whole savanna off the river and
-     * its floodplain, so the dry savanna step changes only this. Not the red thornveld: its bushes and flowers are its own.
+     * its floodplain, so the dry savanna step changes only this. Not the red thornveld or the
+     * rocky steppe: their bushes and flowers are their own.
      */
     public static boolean woodland(Holder<Biome> biome) {
-        return com.antcolonies.savanna.worldgen.MudSites.grassLand(biome) && !biome.is(com.antcolonies.savanna.worldgen.Drylands.RED_THORNVELD);
+        return com.antcolonies.savanna.worldgen.MudSites.grassLand(biome) && !biome.is(com.antcolonies.savanna.worldgen.Drylands.RED_THORNVELD)
+                && !biome.is(com.antcolonies.savanna.worldgen.Drylands.ROCKY_STEPPE);
     }
 }

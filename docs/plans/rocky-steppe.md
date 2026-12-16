@@ -209,6 +209,31 @@ monsters in the dens and grottos, which animals live there and where they drink,
 `land`, `worldgen`; 3 `land`, `bees`; 4 `trees`; 5 `ground`; 6 the build's own checks; 7 `ground`, `worldgen`; 8 a soak. Films wait for the
 user's word.
 
+## Step 1, as built (2026-12-15, `claude/rocky-steppe-land`; the user: "Yes, start step 1")
+
+- **No holes (BUGS 660, fixed).** Minecraft's two cave diggers may no longer dig in the first 12 blocks under any savanna
+  or its rivers (`worldgen/CaveRoof`; the three files in `data/minecraft/worldgen/configured_carver/`, written by
+  `tools/flat_savannas/flat_caves.py`). The caves stay, under a roof. Counted with `python -I tools/land_holes.py <world>`
+  on the bug's own flight, the 75,680 savanna columns both worlds have: 7 holes before and none after, beside a natural notch in a hillside that both have (2 of
+  the tool's entries). A flight of 308,896 savanna columns over a steppe: 9 entries, the biggest five looked at, all
+  river banks, slopes down to the water or flat ground under a fig's leaves, none a cave. New land only.
+- **The land.** Biome `antcolonies:rocky_steppe` where this plan put it (`Drylands.STEPPE_INLAND`, `intoSteppe`;
+  `SavannaRegion.addLand`): 13.1% of the dry land on the four map seeds, its depth number and its biome agreeing at every one of its 18,878
+  cells. Neon's sky and haze. In every tag the thornveld is in, so no mounds.
+- **The ground** (`DryGround.steppe`, one noise): steppe grit, flat granite in it (`BedrockPavementBlock`, rock all the way down
+  through the soil), small stones along the granite's edges, turf pockets. Deep in: gravel 49%, granite 31% (lichen on
+  two blocks in five), small stones 10%, turf 10%. The turf thins over 40 blocks, the first granite about 16 blocks in.
+  Gold grass on the turf alone, short and thin; loose stones on 3 of 100 gravel blocks; none of the plains' boulders, no trees.
+- **What the plan left unsure: deep inland does NOT stand higher.** Steppe, gold plain and flats all lie at 70 to 71 on
+  real land (the savannas' shaping flattens the rise). The steppe is stony, not rising; the kopjes must give it its
+  height. Raising it would mean changing the savannas' land shaping: not done, the user's call if wanted.
+- **Bare till step 3:** the silver grass, aloes and the rest are later steps, so deep steppe is open ground now. The gold
+  plain's raisin bushes, burrows, spiders, herds and pans are here too.
+- Tests: `theGoldFadesIntoTheRockySteppeByTheOneRule`, `noCaveOpensInTheSavannasGround` (`ground`), the share and depth in
+  `theDrySavannaIsTheBiggerHalfAndItsRiversEnd` (`worldgen`), `RockySteppeTest` (its map:
+  `references/drylands/steppe_map.png`). The land fingerprints changed by the biome's name alone, no block moved. New land's rule costs less than the gold
+  plain's own (0.05 against 0.5 ms a chunk). Film `rocky_steppe_look` waits for the user's word.
+
 ## Real details added (my picks; say no to any)
 
 - **Pools on the ground too** (step 2): Neon's gnammas sit on kopje terraces; real ones also wear into flat ground
@@ -225,7 +250,7 @@ user's word.
 
 ## Unsure, said plainly
 
-- **Does deep inland really stand higher in our savannas?** `tools/flat_savannas/` squeezes the peaks, so the rise
+- *(Answered in step 1: no, it is flat.)* **Does deep inland really stand higher in our savannas?** `tools/flat_savannas/` squeezes the peaks, so the rise
   may be gentle or nothing. Measured in step 1. If it is flat, the steppe is still stony; it just does not climb.
 - **How heavy an aloe field is to draw.** Measured in step 3 with a field of them.
 - **How the kopjes look in Minecraft's real textures.** Neon's page painted look-alikes of dripstone, andesite and

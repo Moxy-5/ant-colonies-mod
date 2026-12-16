@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.worldgen;
 
 import com.antcolonies.savanna.block.LeafLitterBlock;
+import com.antcolonies.savanna.block.ground.BedrockPavementBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.mojang.serialization.Codec;
@@ -29,11 +30,13 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  *
  * <p>The dryness number, and how far inside the deadwood flats the land lies, are read at the chunk's four corners and
  * slid between them ({@link Drylands.Corners}); so is how far inside the red thornveld, whose hollows get their rims of kicked-up
- * dust here too. Where the flats and the thornveld are is the biome's to say. A small plant already standing on a spot that turns bare (grass a neighbouring chunk laid) is taken away.
+ * dust here too, and inside the rocky steppe. Where those three are is the biome's to say. A small plant already standing on a spot that turns bare (grass a neighbouring chunk laid) is taken away.
  */
 public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
     /** How far down from the top of a column the ground is looked for (under a big tree's crown). */
     static final int DOWN = 48;
+    /** How far down under flat granite the soil is rock too (the savanna's soil is 3 to 4 deep). */
+    private static final int ROCK_DEEP = 5;
 
     public DryGroundFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -45,7 +48,8 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         Climate.Sampler sampler = level.getLevel().getChunkSource().randomState().sampler();
         Drylands.Corners intoFlats = Drylands.Corners.intoFlats(sampler, x0, z0);
-        int laid = lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), intoFlats, Drylands.Corners.intoThornveld(sampler, x0, z0), false);
+        int laid = lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), intoFlats, Drylands.Corners.intoThornveld(sampler, x0, z0),
+                Drylands.Corners.intoSteppe(sampler, x0, z0), false);
         return laid + (intoFlats.most() > 0 ? DriedPan.layNear(level, x0, z0) : 0) > 0;
     }
 
@@ -61,6 +65,12 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
     /** The same, and how far the chunk lies inside the red thornveld. */
     public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
             boolean anyLand) {
+        return lay(level, x0, z0, seed, dryness, intoFlats, intoThornveld, Drylands.Corners.all(0), anyLand);
+    }
+
+    /** The same, and how far the chunk lies inside the rocky steppe. */
+    public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
+            Drylands.Corners intoSteppe, boolean anyLand) {
         if (dryness.most() <= DryGround.STRAW_FROM) {
             return 0; // woodland: nothing to do
         }
@@ -81,7 +91,9 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                     continue; // worn bare already: the ring at a shepherd's tree's foot, a baobab's apron
                 }
                 double red = anyLand || land.is(Drylands.RED_THORNVELD) ? intoThornveld.at(dx, dz) : 0;
+                double stony = anyLand || land.is(Drylands.ROCKY_STEPPE) ? intoSteppe.at(dx, dz) : 0;
                 DryGround.Kind kind = red > 0 ? DryGround.thornveld(seed, x, z, dry, red)
+                        : stony > 0 ? DryGround.steppe(seed, x, z, dry, stony)
                         : DryGround.kind(seed, x, z, dry, anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0);
                 int drift = red > 0 && kind != DryGround.Kind.RED_DUST && kind != DryGround.Kind.TRACKS ? DryGround.redDrift(seed, x, z, red) : 0;
                 if (kind == DryGround.Kind.TURF) {
@@ -92,7 +104,11 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                     pile(level, at.set(x, y + 1, z), drift);
                     continue;
                 }
-                level.setBlock(at, earth(kind), Block.UPDATE_CLIENTS);
+                if (kind == DryGround.Kind.PAVEMENT) {
+                    pave(level, at, DryGround.lichen(seed, x, z));
+                } else {
+                    level.setBlock(at, earth(kind), Block.UPDATE_CLIENTS);
+                }
                 laid++;
                 BlockState over = level.getBlockState(at.set(x, y + 1, z));
                 boolean leaves = over.getBlock() instanceof LeafLitterBlock && kind != DryGround.Kind.RED_DUST && kind != DryGround.Kind.TRACKS; // (a dust bath is kicked clear)
@@ -106,6 +122,17 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         return laid;
+    }
+
+    /** Flat granite at a spot, and under it in place of the soil there: it is the top of the land's rock, not a slab on earth. */
+    private static void pave(WorldGenLevel level, BlockPos.MutableBlockPos at, boolean lichen) {
+        BlockState rock = GroundBlocks.BEDROCK_PAVEMENT.get().defaultBlockState();
+        int y = at.getY();
+        level.setBlock(at, rock.setValue(BedrockPavementBlock.LICHEN, lichen), Block.UPDATE_CLIENTS);
+        for (int down = 1; down <= ROCK_DEEP && level.getBlockState(at.setY(y - down)).is(BlockTags.DIRT); down++) {
+            level.setBlock(at, rock, Block.UPDATE_CLIENTS);
+        }
+        at.setY(y);
     }
 
     /** A hollow's kicked-up dust, so many layers deep, where nothing stands. */
@@ -126,6 +153,8 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
             case HARDPAN -> GroundBlocks.HARDPAN_FLAT;
             case CRACKED -> GroundBlocks.HARDPAN_CRACKED;
             case GRIT -> GroundBlocks.PEBBLE_GRIT;
+            case STEPPE -> GroundBlocks.STEPPE_GRIT;
+            case PAVEMENT -> GroundBlocks.BEDROCK_PAVEMENT;
             default -> GroundBlocks.OCHRE_EARTH;
         }).get().defaultBlockState();
     }
