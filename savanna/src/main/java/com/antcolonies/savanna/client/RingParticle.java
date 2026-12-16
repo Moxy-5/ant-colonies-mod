@@ -13,24 +13,30 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A ring of sound off a struck rock gong ({@code block/kopje/RockGongBlock}; Neon's {@code kopje_gong_wave} picture): lying flat over the
- * slab, it spreads from a third of a block to {@link #REACH} blocks across in {@link #LIFE} ticks, fading as it goes (my picks). The
- * server sends two or three, each told by its x speed how many ticks to wait first, so they follow one another out like the note's beats.
+ * A ring lying flat, spreading and fading: the ring of sound off a struck rock gong ({@code block/kopje/RockGongBlock}; Neon's
+ * {@code kopje_gong_wave}) and a ripple on a kopje's rock pool ({@code client/dust/SteppeAir}; Neon's {@code kopje_pool_ripple}). It spreads
+ * from {@link Look#start} to {@link Look#reach} blocks (half across) in {@link Look#life} ticks (my picks). The server sends a gong's two or
+ * three, each told by its x speed how many ticks to wait first, so they follow one another out like the note's beats.
  */
-public class GongWaveParticle extends TextureSheetParticle {
-    static final int LIFE = 26;
-    static final float START = 0.35F, REACH = 2.6F, ALPHA = 0.7F;
+public class RingParticle extends TextureSheetParticle {
+    /** How a kind of ring spreads: from and to so many blocks half across, in so many ticks, starting so clear. */
+    public record Look(float start, float reach, int life, float alpha) {
+    }
+
+    static final Look GONG = new Look(0.35F, 2.6F, 26, 0.7F), RIPPLE = new Look(0.06F, 0.45F, 22, 0.55F);
 
     private final int wait;
+    private final Look look;
 
-    GongWaveParticle(ClientLevel level, double x, double y, double z, int wait, SpriteSet sprites) {
+    RingParticle(ClientLevel level, double x, double y, double z, int wait, SpriteSet sprites, Look look) {
         super(level, x, y, z);
         xd = yd = zd = 0.0;
         gravity = 0.0F;
         hasPhysics = false;
         this.wait = wait;
-        lifetime = LIFE + wait;
-        quadSize = REACH;
+        this.look = look;
+        lifetime = look.life() + wait;
+        quadSize = look.reach();
         pickSprite(sprites);
         rCol = gCol = bCol = 1.0F;
         alpha = 0.0F;
@@ -48,12 +54,12 @@ public class GongWaveParticle extends TextureSheetParticle {
 
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-        float k = (age + partialTicks - wait) / LIFE;
+        float k = (age + partialTicks - wait) / look.life();
         if (k <= 0 || k >= 1) {
             return;
         }
-        float half = START + (REACH - START) * (1 - (1 - k) * (1 - k));
-        float a = ALPHA * (1 - k);
+        float half = look.start() + (look.reach() - look.start()) * (1 - (1 - k) * (1 - k));
+        float a = look.alpha() * (1 - k);
         Vec3 c = camera.getPosition();
         float px = (float) (x - c.x()), py = (float) (y - c.y()), pz = (float) (z - c.z());
         int light = getLightColor(partialTicks);
@@ -77,10 +83,19 @@ public class GongWaveParticle extends TextureSheetParticle {
         return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
-    public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
+    /** A gong's ring (its x speed: the ticks it waits). */
+    public record Gong(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xd, double yd, double zd) {
-            return new GongWaveParticle(level, x, y, z, (int) Math.max(0, Math.round(xd)), sprites);
+            return new RingParticle(level, x, y, z, (int) Math.max(0, Math.round(xd)), sprites, GONG);
+        }
+    }
+
+    /** A ripple on a pool. */
+    public record Ripple(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
+        @Override
+        public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xd, double yd, double zd) {
+            return new RingParticle(level, x, y, z, 0, sprites, RIPPLE);
         }
     }
 }

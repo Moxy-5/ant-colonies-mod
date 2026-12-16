@@ -27,6 +27,18 @@ public final class SavannaParticles {
     /** A ring of sound spreading flat from a struck rock gong (sent by the server; its x speed is how many ticks it waits). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_GONG_WAVE = PARTICLE_TYPES.register("kopje_gong_wave",
             () -> new SimpleParticleType(true));
+    /** The kopjes' air (rocky steppe, step 6; made on each player's own computer by {@code client/dust/SteppeAir}): heat shimmer off sunlit rock at midday. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_HEAT_SHIMMER = PARTICLE_TYPES.register("kopje_heat_shimmer",
+            () -> new SimpleParticleType(false));
+    /** A ripple spreading on a rock pool. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_POOL_RIPPLE = PARTICLE_TYPES.register("kopje_pool_ripple",
+            () -> new SimpleParticleType(false));
+    /** A midge of a swarm dancing over a pool at dusk. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_POOL_MIDGE = PARTICLE_TYPES.register("kopje_pool_midge",
+            () -> new SimpleParticleType(false));
+    /** A speck of dust shining in a grotto's sunbeam (its x and z speeds: the drift, blocks a second). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_SUNBEAM_MOTE = PARTICLE_TYPES.register("kopje_sunbeam_mote",
+            () -> new SimpleParticleType(false));
 
     private SavannaParticles() {
     }

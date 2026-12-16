@@ -43,7 +43,7 @@ final class GroveVoices {
     }
 
     /** A crown or a black thorn to sing from, or the ground under or beside one. */
-    private record Place(double x, double y, double z, boolean crown, long seen) {
+    record Place(double x, double y, double z, boolean crown, long seen) {
         double far(Vec3 from) {
             return Math.sqrt(from.distanceToSqr(x, y, z));
         }
@@ -60,24 +60,28 @@ final class GroveVoices {
         WIND.set(0, FAR);
     }
 
-    static void tick(ClientLevel level, LevelCanopy land, Vec3 eye, double gust, double rain) {
+    /**
+     * {@code steppe}: the rocky steppe's land as well ({@code docs/plans/rocky-steppe.md}, step 6): its trees (corkwoods, rock figs, baobabs) are crowns
+     * like the mopanes', its ground and rock a floor for the crickets; {@code open}, 0 to 1: how much of it is round the player (its wind in the open).
+     */
+    static void tick(ClientLevel level, LevelCanopy land, LevelSteppe steppe, double open, Vec3 eye, double gust, double rain) {
         long now = level.getGameTime(), day = level.getDayTime();
         if (--nextLook <= 0) {
             nextLook = LOOKS;
-            look(land, eye, now);
+            look(land, steppe, open > 0, eye, now);
             double dry = rain > 0.1 ? 0 : 1;
             choir(CICADAS, PERCHES, SavannaSounds.CICADA.get(), 0.50F, 2.5, GroveAir.cicadas(day) * dry, eye);
             choir(CRICKETS, FLOORS, SavannaSounds.CRICKET.get(), 0.55F, 4, GroveAir.crickets(day) * dry, eye);
             Place crown = nearest(eye);
-            WIND.set(gust * (1 - 0.5 * rain), crown == null ? FAR : crown.far(eye));
+            WIND.set(gust * (1 - 0.5 * rain), crown == null ? FAR : crown.far(eye)).open(gust * (1 - 0.5 * rain), open);
             if (crown != null && (rustle == null || rustle.isStopped() || lost(rustle, rustle.born))) {
-                rustle = start(new Rustle(crown));
+                rustle = start(new Rustle(crown, GroveVoices::nearest, () -> WIND.tree));
             }
             if (WIND.air > 0 && (air == null || air.isStopped() || lost(air, air.born))) {
-                air = start(new Around(SavannaSounds.WIND_AIR.get(), false));
+                air = start(new Around(SavannaSounds.WIND_AIR.get(), () -> WIND.air));
             }
             if (WIND.leaves > 0 && (leaves == null || leaves.isStopped() || lost(leaves, leaves.born))) {
-                leaves = start(new Around(SavannaSounds.WIND_LEAVES.get(), true));
+                leaves = start(new Around(SavannaSounds.WIND_LEAVES.get(), () -> WIND.leaves));
             }
         }
         if (rustle != null) {
@@ -85,13 +89,13 @@ final class GroveVoices {
         }
     }
 
-    private static <T extends AbstractTickableSoundInstance> T start(T sound) {
+    static <T extends AbstractTickableSoundInstance> T start(T sound) {
         Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
         return sound;
     }
 
     /** A few columns round the player, for places to sing from. */
-    private static void look(LevelCanopy land, Vec3 eye, long now) {
+    private static void look(LevelCanopy land, LevelSteppe steppe, boolean onSteppe, Vec3 eye, long now) {
         PERCHES.removeIf(p -> now - p.seen > REMEMBERED || p.far(eye) > FAR);
         FLOORS.removeIf(p -> now - p.seen > REMEMBERED || p.far(eye) > FAR);
         for (int n = 0; n < COLUMNS; n++) {
@@ -104,10 +108,23 @@ final class GroveVoices {
             PERCHES.add(new Place(c.x + 0.5, crown ? c.under + 0.8 : c.ground + 1.2, c.z + 0.5, crown, now));
             FLOORS.add(new Place(c.x + 0.5, c.ground + 0.1, c.z + 0.5, false, now));
         }
+        for (int n = 0; n < COLUMNS && onSteppe; n++) { // (only while the steppe is near: its reader takes any tree's leaves for a crown)
+            double r = (FAR - 3) * Math.sqrt(RANDOM.nextDouble()), a = RANDOM.nextDouble() * Math.PI * 2;
+            LevelSteppe.Found c = steppe.at(Mth.floor(eye.x + r * Math.cos(a)), Mth.floor(eye.z + r * Math.sin(a)));
+            if (c.ground != c.ground || c.pool) {
+                continue;
+            }
+            if (c.crown == c.crown) {
+                PERCHES.add(new Place(c.x + 0.5, c.crown + 0.8, c.z + 0.5, true, now));
+            }
+            if (c.ours || c.hotRock || c.crown == c.crown) { // (crickets call from the cracks in the rock and the grit and grass at its foot)
+                FLOORS.add(new Place(c.x + 0.5, c.ground + 0.1, c.z + 0.5, false, now));
+            }
+        }
     }
 
     /** Whether Minecraft plays it no longer, or never did (all sound turned off, the resources loaded anew): another takes its place. */
-    private static boolean lost(SoundInstance voice, long born) {
+    static boolean lost(SoundInstance voice, long born) {
         Minecraft mc = Minecraft.getInstance();
         return mc.level != null && mc.level.getGameTime() - born > 40 && !mc.getSoundManager().isActive(voice);
     }
@@ -121,7 +138,7 @@ final class GroveVoices {
     }
 
     /** Keeps as many singing as the hour wants, each at a place of its own. */
-    private static void choir(List<Singer> singers, List<Place> places, SoundEvent song, float loud, double shy, double hour, Vec3 eye) {
+    static void choir(List<Singer> singers, List<Place> places, SoundEvent song, float loud, double shy, double hour, Vec3 eye) {
         singers.removeIf(s -> s.isStopped() || lost(s, s.born));
         for (Singer s : singers) {
             s.hour = hour;
@@ -139,11 +156,11 @@ final class GroveVoices {
     }
 
     /** One insect singing on and on from one place: up and down with the hour, resting now and then, hushed by whoever comes near. */
-    private static final class Singer extends AbstractTickableSoundInstance {
+    static final class Singer extends AbstractTickableSoundInstance {
         private final float loud;
         private final double shy;
         private double hour;
-        private final long born;
+        final long born;
         /** Ticks left of this bout (under 0: of this rest), and of a hush. */
         private int bout, hushed;
 
@@ -195,13 +212,18 @@ final class GroveVoices {
     }
 
     /** The nearest tree in the wind, from its crown: on the side it stands, louder in the ear turned to it. */
-    private static final class Rustle extends AbstractTickableSoundInstance {
-        private final long born;
+    static final class Rustle extends AbstractTickableSoundInstance {
+        final long born;
         private Place crown;
-        private Vec3 eye = Vec3.ZERO;
+        Vec3 eye = Vec3.ZERO;
+        private final java.util.function.Function<Vec3, Place> nearest;
+        private final java.util.function.DoubleSupplier loud;
 
-        Rustle(Place crown) {
+        /** From the crown {@code nearest} finds (the nearest to the eye), as loud as {@code loud} says. */
+        Rustle(Place crown, java.util.function.Function<Vec3, Place> nearest, java.util.function.DoubleSupplier loud) {
             super(SavannaSounds.CANOPY_RUSTLE.get(), SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
+            this.nearest = nearest;
+            this.loud = loud;
             this.crown = crown;
             born = Minecraft.getInstance().level.getGameTime();
             x = crown.x;
@@ -220,7 +242,7 @@ final class GroveVoices {
         @Override
         public void tick() {
             if (eye != Vec3.ZERO) {
-                crown = nearest(eye);
+                crown = nearest.apply(eye);
             }
             if (crown == null && volume <= 0.001F) {
                 stop();
@@ -231,18 +253,19 @@ final class GroveVoices {
                 y += (crown.y - y) * 0.08;
                 z += (crown.z - z) * 0.08;
             }
-            volume += Mth.clamp((crown == null ? 0 : (float) WIND.tree) - volume, -0.02F, 0.02F);
+            volume += Mth.clamp((crown == null ? 0 : (float) loud.getAsDouble()) - volume, -0.02F, 0.02F);
         }
     }
 
     /** The air or the leaves all round, the same in neither ear: a sound of two channels, as two microphones heard it, played at the listener. */
-    private static final class Around extends AbstractTickableSoundInstance {
-        private final long born;
-        private final boolean leaves;
+    static final class Around extends AbstractTickableSoundInstance {
+        final long born;
+        private final java.util.function.DoubleSupplier loud;
 
-        Around(SoundEvent sound, boolean leaves) {
+        /** As loud as {@code loud} says. */
+        Around(SoundEvent sound, java.util.function.DoubleSupplier loud) {
             super(sound, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
-            this.leaves = leaves;
+            this.loud = loud;
             born = Minecraft.getInstance().level.getGameTime();
             relative = true;
             attenuation = Attenuation.NONE;
@@ -258,7 +281,7 @@ final class GroveVoices {
 
         @Override
         public void tick() {
-            float wanted = (float) (leaves ? WIND.leaves : WIND.air);
+            float wanted = (float) loud.getAsDouble();
             if (wanted <= 0 && volume <= 0.001F) {
                 stop();
                 return;

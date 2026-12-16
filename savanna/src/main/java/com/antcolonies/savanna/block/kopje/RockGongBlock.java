@@ -34,7 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A rock gong ({@code docs/plans/rocky-steppe.md}, step 5; Neon's model): a loose granite slab balanced on two stones on a kopje's sunny
  * terrace, as on the Moru kopjes in the Serengeti, where people struck such slabs with stones and they rang. Struck (a click, a hit, an
  * arrow) it rings at its {@link #PITCH} (low, mid or high, {@code tools/rock_gong_sound.py}), heard about {@link #HEARD} blocks away,
- * and rings of sound spread flat from it ({@code client/GongWaveParticle}). It stands on rock or ground; a pickaxe takes it.
+ * and rings of sound spread flat from it ({@code client/RingParticle}). It stands on rock or ground; a pickaxe takes it.
  */
 public class RockGongBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<RockGongBlock> CODEC = simpleCodec(RockGongBlock::new);

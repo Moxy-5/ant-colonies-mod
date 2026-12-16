@@ -263,13 +263,47 @@ public class KopjeTests {
                 helper.assertTrue(there.getBlock() == KopjePlacer.thing(thing).getBlock(), kind + " " + made + ": " + there + " for its " + thing);
                 things++;
             }
-            said.append(String.format("%s %d: %d floor cells, the darkest %d, %d of its things; ", kind, made, floors, least, things));
+            // the air of step 6 reads it from its blocks: its pool, roofs to drip from, sunlit rock on top (the sunbeams held)
+            com.antcolonies.savanna.client.dust.LevelSteppe air = new com.antcolonies.savanna.client.dust.LevelSteppe();
+            air.begin(level);
+            int pools = 0, roofs = 0, shaded = 0, hot = 0;
+            for (long c : g.floor()) {
+                int x = BlockPos.getX(c), z = BlockPos.getZ(c);
+                var read = air.read(foot.getX() + x, foot.getZ() + z);
+                pools += read.pool() ? 1 : 0;
+                boolean onTop = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, foot.getX() + x, foot.getZ() + z) > foot.getY() + 1;
+                helper.assertTrue(!read.pool() || g.pool(x, z) || onTop, kind + " " + made + ": a pool read off its pool, at " + x + ", " + z); // (or a rain pool up on its rock)
+                if (!g.shaft(x, z)) { // (under its roof, or at its mouth under the open sky)
+                    boolean sky = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, foot.getX() + x, foot.getZ() + z) <= foot.getY() + 1;
+                    helper.assertTrue(read.roof() || read.crown() || sky, kind + " " + made + ": no roof read over its floor at " + x + ", " + z + ": " + column(level, foot.offset(x, 0, z)));
+                    roofs += read.roof() ? 1 : 0;
+                    shaded += read.shaded() ? 1 : 0;
+                }
+            }
+            for (int x = -kopje.half; x <= kopje.half; x++) {
+                for (int z = -kopje.half; z <= kopje.half; z++) {
+                    hot += air.read(foot.getX() + x, foot.getZ() + z).hotRock() ? 1 : 0;
+                }
+            }
+            helper.assertTrue(hot > 0, kind + " " + made + ": no sunlit rock read on it");
+            said.append(String.format("%s %d: %d floor cells, the darkest %d, %d of its things; the air reads %d pool, %d roofed cells (%d shaded), %d of sunlit rock; ",
+                    kind, made, floors, least, things, pools, roofs, shaded, hot));
             Forest.get(level).forgetInside(net.minecraft.world.phys.AABB.of(room.inflatedBy(16)));
             for (BlockPos p : BlockPos.betweenClosed(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ())) {
                 level.setBlock(p, (p.getY() < y ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2 | 16);
             }
             grotto(helper, n + 1, said);
         });
+    }
+
+    /** The blocks of a column from its top down to {@code floor}, for a message. */
+    private static String column(ServerLevel level, BlockPos floor) {
+        StringBuilder s = new StringBuilder();
+        int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, floor.getX(), floor.getZ());
+        for (int y = top; y >= floor.getY() - 1; y--) {
+            s.append(y - floor.getY()).append('=').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(floor.atY(y)).getBlock()).getPath()).append(' ');
+        }
+        return s.toString();
     }
 
     /** Whether a grotto's floor column is trodden mud underfoot (not its pool, not a step of rock). */

@@ -208,6 +208,15 @@ final class GroveAir {
             tree = near <= 0 ? 0 : Math.sqrt(1 / (FAR_EAR * FAR_EAR) - 1) * around / near;
             return this;
         }
+
+        /** How loud the air is in open land in a full gust, against {@link #AIR} beside trees (my pick: the rocky steppe's bare rock and grass, a little less). */
+        private static final double OPEN = 0.8;
+
+        /** In open land with no trees ({@code share} of it round the player, 0 to 1): the air round both ears all the same, the tree's own sound left as {@link #set} made it. */
+        Wind open(double gust, double share) {
+            air = Math.max(air, AIR * OPEN * share * (0.25 + 0.75 * gust));
+            return this;
+        }
     }
 
     /** How thick the steam is so many ticks after the rain, 0 to 1, with the sun so high (its time of day). */
