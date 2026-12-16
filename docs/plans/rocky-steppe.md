@@ -329,6 +329,10 @@ user's word.
 
 - Replace the ribbon beams above: found uncommitted in the main folder (author not known) and taken in on the user's word. `client/dust/CaveSunbeams` (the finding and the drawing), `CaveBeamVolume` (one opening from neighbouring skylight columns, the shaft carved clear of blocks), `LevelCaveWorld` (the blocks), `Sunbeam` (the colours and strengths by the hour, moon and weather). They lean with the sun up to 0.30 and widen below the roof, unlike the straight beams above: the user's choice. Kopje grottos and every Overworld cave skylight. Tests: `SunbeamTest`, the grotto test carving each skylight at 4 times of day.
 
+## Step 7, as built (2026-12-16, `claude/kopje-caverns`, Neon's `neon/kopje-caverns`; the user: "Yes, merge them")
+
+- Built by Neon, not to the plan above: no biome of its own; their own sites (`KopjeCavernStructure`, 10 chunks apart, 24 blocks inside the steppe, level, off pans and water, 18 blocks clear of kopjes), each opening by granite-rimmed sinkholes cleared to the sky with a ramp in; three layouts, the grotto deep sanctuary near a kopje. Lit by the cave sunbeams (above). `/antcolonies land cavern`; tests `KopjeCavernTests` (`ground`). Not checked yet: how many a typical steppe gets in a real world, monsters in the dim parts, animals keeping off the sinkholes (step 8).
+
 ## Real details added (my picks; say no to any)
 
 - **Pools on the ground too** (step 2): Neon's gnammas sit on kopje terraces; real ones also wear into flat ground

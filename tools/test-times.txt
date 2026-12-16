@@ -235,6 +235,7 @@ ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.68
 ahurtottercutstheduetcleanly 0.10
 akingbaboonspidergetsbyarootsteponablock 0.14
 akingbaboonspidergoesupanddownablockonitsmoves 0.63
+akopjecavernstandswholewithskylightrimstonepoolsandsaltgallery 0.02
 akopjestandswholewhicheverchunkisfirst 0.08
 alarvathatisnotfedfortwodaysstarves 0.02
 aleapcannotsteerintheairandmisses 0.43
@@ -592,6 +593,7 @@ dragonflydartsfromaplayer 0.11
 dragonflyfliesbeatsoveritswaterandperchesbyit 0.48
 dragonflypointsitstailatthesunatmidday 0.14
 dragonflyroostsstillatnight 0.68
+driedpanslieonthedeadwoodflats 4.23
 drygrassdriesoutandtermitesonlyeatitdry 0.00
 drygrasseatenbyaholeleavesbaregroundandgrowsback 0.81
 drywallowsitescomeabout150blocksapartonopensavanna 0.26
@@ -664,6 +666,7 @@ insectscomeoutonlywherenoplayercansee 0.88
 insectsnoticemovingplayersbytheirpersonality 0.23
 insectswalktheraidsstaircaseofgrassstepswithoutslidingoff 0.28
 itwaitsoverthewaterforadiverthengoeshome 0.10
+kopjecavernsspawnacrosstherockysteppeonthesurveymaps 0.04
 kopjesstandfarapartintherockysteppe 0.35
 larvaewaitwhenthecolonyhasenoughworkers 5.84
 leavescrunchunderfoot 0.00
@@ -671,6 +674,8 @@ leopardtortoisesspawnbythemselvesonopengrass 0.00
 lightningisdrawntoabigtreeandscarsit 0.00
 lightthingssinkaquarterheavyoneshalfablock 0.51
 littletreesdieandayoungoneleavesabranch 0.00
+lonegiantsstandovertheredthornveld 0.25
+lonetreesstandfarapartonthegoldplains 0.59
 malesseerivalsofftheirwater 0.41
 manyantswithpelletsandonegapdonotjam 5.54
 matabeledefendtheirnestagainstaplayer 0.11
@@ -684,6 +689,7 @@ minorsbiteachickenthathuntstheforagerswhohurryhome 0.19
 minorsguardtheholesandlinetheforagerstrailthengoinlast 0.65
 misseddayscountbranchesoncenewlandtreesarekeptandmoundsstopafall 0.01
 monitorsspawninthewaterbybanksbythemselves 0.00
+mopanegrovesstandintheredland 0.34
 mostgrowntreeshaveaplaceforahive 0.04
 mothsspawnbythemselvesatnightintheairandbydayonbark 0.00
 moundsoilsetswhereminecraftgivesnorandomticks 0.56
@@ -791,6 +797,7 @@ sheaddsherdowntotheliningafterpreening 0.45
 shearsandabottletakefromthestore 0.01
 shecomeshomeunderthecrownandlaysinhernest 0.48
 shelinesthenestandhetopsitupbeforeheregg 0.96
+shepherdstreesstandoverthegoldplains 0.47
 shesitsonhereggturnsitandstandsuptogo 0.87
 siltingoxbowis24acrossandthreedeep 0.00
 smallcreaturesturngentlyastheywalk 1.20
@@ -856,7 +863,9 @@ thedeadarecarriedoutandtheparalysedcarriedin 0.23
 thedigsmarksfallonitsblocks 0.00
 thedrygroundsaresoilandonlytheturfisgrassground 0.00
 thedrysavannagrowsonlyitsowngrass 0.00
+thedrysavannaisthebiggerhalfanditsriversend 0.96
 thefamilygoesinatduskandoutat7 1.39
+theflatsplantsgowheretheybelong 0.01
 thefoundingbatchgrowsintoworkerswhoopentheentrance 3.30
 thegalleriesgrowtipbytipwiththecolony 4.07
 thegoldfadesintotheredthornveldbytheonerule 0.00
