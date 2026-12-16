@@ -676,13 +676,33 @@ public class CicadaEntity extends SmallCreature implements SingingInsect {
         return false;
     }
 
-    /** Looks for other bark and a way there through the air ({@link #flight} and {@link #target}, or null). */
+    /** The columns {@link #AWAY_NEAR} to {@link #AWAY_FAR} blocks off, as {x, z} from its own. */
+    private static final int[][] AROUND = around();
+
+    private static int[][] around() {
+        List<int[]> ring = new ArrayList<>();
+        int far = Mth.ceil(AWAY_FAR);
+        for (int x = -far; x <= far; x++) {
+            for (int z = -far; z <= far; z++) {
+                if (x * x + z * z >= AWAY_NEAR * AWAY_NEAR && x * x + z * z <= AWAY_FAR * AWAY_FAR) {
+                    ring.add(new int[] {x, z});
+                }
+            }
+        }
+        return ring.toArray(int[][]::new);
+    }
+
+    /**
+     * Looks for other bark and a way there through the air ({@link #flight} and {@link #target}, or null): every column in
+     * reach once, in a random order (240 random ones missed a lone slim tree 4 times in 10, 2026-12-15).
+     */
     private void flyTo(Vec3 start, @Nullable Vec3 from) {
         flight = null;
         target = null;
-        for (int n = 0, found = 0; n < 240 && found < 5; n++) {
-            double a = random.nextDouble() * Math.PI * 2, r = Mth.lerp(Math.sqrt(random.nextDouble()), AWAY_NEAR, AWAY_FAR);
-            double x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r;
+        var order = net.minecraft.Util.toShuffledList(java.util.stream.IntStream.range(0, AROUND.length), random);
+        for (int n = 0, found = 0; n < AROUND.length && found < 5; n++) {
+            int[] to = AROUND[order.getInt(n)];
+            double x = getX() + to[0], z = getZ() + to[1];
             if (from != null && (x - from.x) * (x - from.x) + (z - from.z) * (z - from.z) < AWAY_NEAR * AWAY_NEAR) {
                 continue;
             }

@@ -713,6 +713,7 @@ newlandlaysthedrygroundbytheonerule 0.01
 newlandlaysthicketsdriftsandliliesbytheirrules 0.00
 newlandpairsaresavedknowingtheirmate 0.00
 newlandreedbedsstandintheshallowsandneveronsand 0.00
+nocaveopensinthesavannasground 0.00
 nocrabcourtshipwhiletheriverisfull 0.00
 nodrytreestandsonthefloodplain 1.90
 noflatspotonthewayhomemeanstodaysambush 0.16
@@ -872,6 +873,7 @@ thefoundingbatchgrowsintoworkerswhoopentheentrance 3.30
 thegalleriesgrowtipbytipwiththecolony 4.07
 thegoldfadesintothedeadwoodflatsbytheonerule 0.01
 thegoldfadesintotheredthornveldbytheonerule 0.00
+thegoldfadesintotherockysteppebytheonerule 0.00
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.17
 thehomefindertakesalimbinacrownawayfromhives 0.00
 thehornedmelongrowsispickedbacktovineandsliced 0.00

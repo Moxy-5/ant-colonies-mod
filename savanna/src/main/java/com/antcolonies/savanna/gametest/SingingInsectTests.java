@@ -273,8 +273,12 @@ public class SingingInsectTests {
         grass(helper, 12, 12);
         grass(helper, 18, 12);
         FieldCricketEntity he = cricket(helper, Sex.MALE, 12.5, 12.5), she = cricket(helper, Sex.FEMALE, 18.5, 12.5);
-        he.callNowForTests();
-        helper.onEachTick(() -> helper.assertTrue(!she.singing(), "a female does not sing"));
+        helper.onEachTick(() -> {
+            if (he.doing() == SmallCreature.CALM) {
+                he.callNowForTests();                    // (one bout after another: a short one may end before she is there)
+            }
+            helper.assertTrue(!she.singing(), "a female does not sing");
+        });
         helper.succeedWhen(() -> {
             helper.assertTrue(he.singing(), "he should call: " + he.about());
             helper.assertTrue(she.distanceTo(he) < 0.7, "she should come to him: " + she.distanceTo(he) + " off, " + she.about());
