@@ -1,10 +1,11 @@
 # Drylands Biome #3 — Rocky Steppe Remake v2 (`antcolonies:rocky_steppe`) · Pure-Vanilla Kopjes, Seamless Corkwood v2 & Red-Leaved Rock Fig
 
 - **Author:** Neon (`neon/studio`) · **Date:** 2026-12-15 *(supersedes 2026-12-13 v1 low-boulder & stubby-corkwood pass)*
-- **Status:** **Approved by user** across both remake 3D studio passes (`references/rocky_steppe/kopjes_v2_studio.html` & `references/rocky_steppe/trees_v2_studio.html`), plus existing approved ground/plant passes (`steppe_grit`, `bedrock_pavement`, `savanna_aloe`, `sansevieria`, `silver_bushman_grass`, and Drylands Impala Lily).
-- **Paused by user (2026-12-15):** Unique Rocky Steppe ambience and new rocky/kopje wildlife (hyrax, klipspringer, rock agama, etc.) are intentionally paused for later (unique ambience may end up coming primarily from those future animals).
-- **Exporter & Verifier:**
-  - `node tools/rocky_steppe_export.js game` / `verify` → **`VERIFY PASS: 0 errors`** (`52` PNGs, `94` block models [`501` legal MC 1.21.1 elements], `25` item models, `24` blockstates + `6` canonical specs, `CompositePartsTest` compliant: `ambientocclusion: false` on roots & `render_type: "minecraft:cutout"` on all composite parts).
+- **Status:** **Approved by user** across all 3 remake 3D studio passes (`references/rocky_steppe/kopjes_v2_studio.html`, `trees_v2_studio.html`, `wonders_and_grotto_studio.html`), plus existing approved ground/plant passes (`steppe_grit`, `bedrock_pavement`, `savanna_aloe`, `sansevieria`, `silver_bushman_grass`, and Drylands Impala Lily).
+- **Next Studio Milestone (planned by user 2026-12-15):** Dedicated **Shallow Kopje Cave Biome** sitting beneath the Rocky Steppe (reusing the Pass 3 Grotto Kit below!) + future cave/kopje wildlife later.
+- **Exporters & Verifiers:**
+  - `node tools/rocky_steppe_export.js game` / `verify` → **`VERIFY PASS: 0 errors`** (`52` PNGs, `94` block models [`501` legal MC 1.21.1 elements], `25` item models, `24` blockstates + `6` canonical specs, `CompositePartsTest` compliant).
+  - `node tools/rocky_steppe_wonders_export.js game` / `verify` → **`VERIFY PASS: 0 errors`** (`27` PNGs, `22` block models [`45` legal elements], `10` item models, `9` blockstates, `5` particles + `data/antcolonies/rocky_steppe/wonders_and_ambience_spec.json`).
 
 ---
 
@@ -66,3 +67,28 @@ Granite kopje & boulder country inspired by **Serengeti, Matobo, Samburu & Tsavo
 - **Ground:** `steppe_grit`, `bedrock_pavement` (`lichen=false|true`), `ground_fringe_steppe_{0,1,2,c}.png`.
 - **Plants:** `savanna_aloe` (Option A Blue-Teal & Coral Torch, 6 stages × 5 forms incl. Wall-Hugger), `sansevieria` (stiff tiger-banded fans in shaded overhangs & split clefts, 5 grown forms incl. Wall-Hugger), `silver_bushman_grass` (Row-Free 4-Plane Star), plus existing remade Drylands `impala_lily`.
 - **Export Fix Included:** Every `neoforge:composite` model (`savanna_aloe_*`, `sansevieria_*`) now carries `"ambientocclusion": false` at root and `"render_type": "minecraft:cutout"` on all children to pass `CompositePartsTest` cleanly.
+
+---
+
+## 5. Pass 3 — Living Wonders, Ambience, Desert Bloom & Shallow Kopje Grotto Kit (`tools/rocky_steppe_wonders_export.js`)
+
+Canonical studio page: `references/rocky_steppe/wonders_and_grotto_studio.html` · Full gameplay/ambience spec: `data/antcolonies/rocky_steppe/wonders_and_ambience_spec.json`.
+
+- **New Plants & Living Rock Overlays:**
+  - **Resurrection Bush (`antcolonies:resurrection_bush`, `state=dry|waking|alive`):** Curled silver-brown twigs in dry weather; unfurls within seconds into vibrant jade fan-leaves + golden catkins when rained on or hit with a water bucket / splash water bottle, staying lush for 1–2 MC days.
+  - **African Granite Lichen Crusts (`antcolonies:granite_lichen`, multipart 6-face cling × `tone=orange|gold|sage`):** 1px flat plates clinging straight onto vanilla Dripstone/Andesite/Tuff/Cobblestone kopjes.
+  - **Kopje Fireball Rain-Lily (`antcolonies:kopje_rain_lily`, `stage=dormant|bud|blooming` + `kopje_rain_lily_bulb`):** Dormant bulb along kopje runoff aprons until rain triggers **Desert Bloom** scarlet starburst globes (`#antcolonies:nectar_flowers`).
+- **Unique Events & Rare Kopje Discoverables:**
+  - **Desert Bloom Rain Awakening:** Rain over Rocky Steppe wakes Resurrection Bushes, fills dry gnamma rock pools w/ ripples, blooms Fireball Rain-Lilies for 1–2 MC days, and briefly drips exterior overhang cracks.
+  - **Ancient Kopje Cave Paintings (`antcolonies:kopje_rock_art`, `motif=eland|elephant|giraffe|spiral`):** 1px red-ochre & chalk-white Matobo/Moru rock murals on dry sheltered entrance walls of ~1 in 4 Hero Kopje overhangs & grotto mouths.
+  - **Interactive Serengeti Rock Gong (`antcolonies:kopje_rock_gong`, `pitch=low|mid|high`):** Balanced dimpled granite slabs (`196 / 293.7 / 440 Hz` harmonic lithophone chime + `kopje_gong_wave` acoustic pulse rings when tapped/right-clicked).
+- **Ambience (`particles/kopje_*.json`):**
+  - **Midday Heat Shimmer & Real Thermal Updrafts** (`kopje_heat_shimmer`, `dayTime 4000–9000` over Hero Kopjes — real gentle upward lift for Martial Eagles & Elytra!).
+  - **Gnamma Pool Ripples & Dusk Midges** (`kopje_pool_ripple`, `kopje_pool_midge` at `11500–14500`).
+  - **Grotto Sunbeam Dust Motes & Condensation Drips** (`kopje_sunbeam_mote` + slow ceiling drips inside shaded grottos).
+- **Shallow Kopje Grotto Kit (`6–12 b` deep vaulted Tuff/Dripstone chamber inside ~1 in 2 Hero Kopjes w/ 1-block skylight sunbeams & seep-pool):**
+  - `antcolonies:rock_fig_cave_root` (`part=top|mid|tip` pale dangling taproots reaching down through ceiling cracks to the seep-pool)
+  - `antcolonies:grotto_fern` (Maidenhair shade fern around the cool pool)
+  - `antcolonies:grotto_moss` (`2 px` lush damp seep-moss cushion)
+  - `antcolonies:kopje_salt_vein` (multi-face sparkling Kitum-style mineral salt crust dropping `antcolonies:kopje_mineral_salt`)
+

@@ -1,0 +1,114 @@
+{
+  "biome": "antcolonies:rocky_steppe",
+  "approved_studio_reference": "references/rocky_steppe/wonders_and_grotto_studio.html",
+  "approved_date": "2026-12-15",
+  "plants_and_overlays": {
+    "resurrection_bush": {
+      "block": "antcolonies:resurrection_bush",
+      "substrate": [
+        "minecraft:dripstone_block",
+        "minecraft:andesite",
+        "minecraft:tuff",
+        "minecraft:cobblestone",
+        "antcolonies:steppe_grit",
+        "antcolonies:bedrock_pavement"
+      ],
+      "states": [
+        "dry",
+        "waking",
+        "alive"
+      ],
+      "hydration_rule": "Dry by default in sunny weather; when rained on or hit with a water bucket / splash water bottle, transitions dry -> waking (~3-6 s) -> alive (~8-12 s) and stays lush jade-green with golden catkins for 1-2 Minecraft days after rain before curling dry again."
+    },
+    "granite_lichen": {
+      "block": "antcolonies:granite_lichen",
+      "tones": [
+        "orange",
+        "gold",
+        "sage"
+      ],
+      "placement": "1px multi-face cling overlay (like glow_lichen) placed in natural clustered patches on sunlit upper and east/south faces of vanilla Dripstone, Andesite, Tuff, and Cobblestone Kopjes."
+    },
+    "kopje_rain_lily": {
+      "block": "antcolonies:kopje_rain_lily",
+      "item_bulb": "antcolonies:kopje_rain_lily_bulb",
+      "pollinator_tag": "antcolonies:nectar_flowers",
+      "placement": "Scattered along the greener rainwater-runoff apron at the foot of kopjes. Stays dormant until the Desert Bloom Rain Awakening, then buds and bursts into scarlet starburst globes for 1-2 Minecraft days."
+    }
+  },
+  "unique_events_and_discoverables": {
+    "desert_bloom_rain_awakening": {
+      "trigger": "Rain shower over antcolonies:rocky_steppe",
+      "effects": [
+        "Resurrection Bushes visibly unfurl dry -> waking -> alive",
+        "Dry/low gnamma rock pools fill cleanly with rainwater and ripple",
+        "Dormant Kopje Fireball Rain-Lilies wake to bud -> blooming for 1-2 MC days",
+        "Shallow exterior overhang cracks drip briefly while wet"
+      ]
+    },
+    "ancient_kopje_rock_art": {
+      "block": "antcolonies:kopje_rock_art",
+      "motifs": [
+        "eland",
+        "elephant",
+        "giraffe",
+        "spiral"
+      ],
+      "rarity": "~1 in 4 Hero Kopjes (Castle Kopje & Sentinel Promontory)",
+      "placement": "Flush on dry sheltered back/entrance walls of overhangs and shallow Kopje Grotto mouths (never deep underground)."
+    },
+    "serengeti_rock_gong": {
+      "block": "antcolonies:kopje_rock_gong",
+      "pitches": {
+        "low_hz": 196,
+        "mid_hz": 293.66,
+        "high_hz": 440,
+        "inharmonic_partials": [
+          1,
+          2.71,
+          5.15
+        ]
+      },
+      "interaction": "Right-clicking or tapping strikes the balanced granite slab, playing a resonant harmonic stone-bell ring audible across the kopje and emitting kopje_gong_wave particles.",
+      "rarity": "~1 in 3 Hero Kopjes on flat sunlit terraces or grotto mouths."
+    }
+  },
+  "ambience": {
+    "midday_heat_shimmer_and_thermals": {
+      "window_day_time": [
+        4000,
+        9000
+      ],
+      "clear_sky_only": true,
+      "particle": "antcolonies:kopje_heat_shimmer",
+      "gameplay_thermal": "Gentle upward thermal updraft column rising ~10-18 blocks above Hero Kopje crowns — natural soaring thermal for Martial Eagles and Elytra players!"
+    },
+    "gnamma_pool_ripples_and_dusk_midges": {
+      "ripple_particle": "antcolonies:kopje_pool_ripple",
+      "midge_particle": "antcolonies:kopje_pool_midge",
+      "midge_window_day_time": [
+        11500,
+        14500
+      ]
+    },
+    "grotto_sunbeams_and_drips": {
+      "mote_particle": "antcolonies:kopje_sunbeam_mote",
+      "drips": "Continuous slow condensation drips inside shaded Kopje Grottos (and briefly on shallow exterior overhangs after rain)."
+    }
+  },
+  "shallow_kopje_grotto": {
+    "depth_blocks": [
+      6,
+      12
+    ],
+    "frequency": "~1 in 2 Hero Kopjes (Castle Kopje, Sentinel Promontory, Whaleback Crown)",
+    "architecture": "Vaulted Pure-Vanilla Tuff + Dripstone + Andesite + Packed Mud chamber carved into the kopje heart with 1-2 narrow 1-block daylight skylight fissures casting sunbeams onto a cool subterranean rainwater seep-pool.",
+    "grotto_blocks": {
+      "dangling_taproot": "antcolonies:rock_fig_cave_root (drops from perched Rock Fig down through ceiling cracks to the seep-pool)",
+      "oasis_fern": "antcolonies:grotto_fern (around cool seep-pool & sunbeam patches)",
+      "seep_moss": "antcolonies:grotto_moss (damp velvet cushion rimming the pool)",
+      "mineral_salt_vein": "antcolonies:kopje_salt_vein (Kitum-style sparkling salt crust on inner Tuff walls; drops antcolonies:kopje_mineral_salt)"
+    },
+    "future_expansion_note": "All 4 grotto blocks are designed as the shared core kit for the upcoming dedicated Shallow Kopje Cave Biome (next studio pass) and future cave wildlife (bats, cave crickets, whip scorpions, salt-licking wildlife)."
+  }
+}

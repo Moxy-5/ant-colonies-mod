@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rocky Steppe Pass 3 — Plants, Ambience &amp; Unique Events Studio</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .pill-btn {
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .swatch-chip {
+    width: 14px; height: 14px; border-radius: 3px;
+    border: 1px solid rgba(128,128,128,0.45);
+    display: inline-block; flex-shrink: 0;
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 flex flex-col h-full select-none">
+
+  <!-- Top Studio Header -->
+  <header class="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Pass 3 · Wonders</span>
+      <h1 class="text-sm font-semibold leading-tight truncate">Rocky Steppe Extras <span class="font-normal text-[var(--muted-foreground)]">· Desert Bloom, Lichen, Cave Art, Rock Gongs &amp; Ambience</span></h1>
+    </div>
+
+    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+      <nav id="sceneTabs" class="flex items-center gap-1">
+        <button data-scene="vista" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">1. Living Kopje</button>
+        <button data-scene="grotto" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">2. Kopje Grotto</button>
+        <button data-scene="plants" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">3. Plants &amp; Lichen</button>
+        <button data-scene="discover" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">4. Cave Art &amp; Gongs</button>
+        <button data-scene="ambience" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">5. Ambience Lab</button>
+      </nav>
+      <button id="togPanel" class="pill-btn px-2 py-1 rounded text-xs font-medium border">Controls</button>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- 3D Viewport -->
+    <main class="relative flex-1 min-h-[300px] min-w-0 bg-[var(--content)] overflow-hidden">
+      <canvas id="glCanvas" class="absolute inset-0 w-full h-full"></canvas>
+
+      <!-- Floating Camera Presets & Live Event Status -->
+      <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div id="camPresets" class="pointer-events-auto flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1 shadow-sm"></div>
+        <div id="eventBadge" class="pointer-events-auto flex items-center gap-1.5 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1 text-xs font-medium shadow-sm"></div>
+      </div>
+
+      <!-- Bottom Caption & Controls -->
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+        <div id="sceneNote" class="pointer-events-auto max-w-2xl bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1.5 text-xs text-[var(--muted-foreground)] shadow-sm"></div>
+        <div class="bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--muted-foreground)] font-mono">
+          Drag: Orbit · Right/Shift-Drag: Pan · Wheel: Zoom
+        </div>
+      </div>
+
+      <div id="glErr" class="hidden absolute inset-0 flex items-center justify-center p-6 bg-[var(--background)]">
+        <div class="max-w-md bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 text-sm">
+          <div class="font-semibold text-[var(--error)] mb-1">WebGL Error</div>
+          <p class="text-xs text-[var(--muted-foreground)]">This 3D studio requires WebGL.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Collapsible Inspector Sidebar -->
+    <aside id="inspectorPanel" class="shrink-0 w-full max-h-[36vh] lg:max-h-none lg:w-76 border-t lg:border-t-0 lg:border-l border-[var(--border)] bg-[var(--card)] overflow-y-auto p-3 space-y-3 text-xs">
+
+      <!-- Desert Bloom Live Event Switcher -->
+      <section class="space-y-1.5">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Desert Bloom Weather &amp; Time</div>
+        <div id="modeBtns" class="grid grid-cols-1 gap-1.5">
+          <button data-mode="dry_midday" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#F2B84B"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">1. Dry Midday Heat</div>
+              <div class="text-[var(--muted-foreground)] truncate">Curled bushes, heat shimmer, thermals, cave drips</div>
+            </div>
+          </button>
+          <button data-mode="rain_bloom" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#4E9FD1"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">2. Rain Awakening <span class="text-[var(--muted-foreground)] font-normal">(Event!)</span></div>
+              <div class="text-[var(--muted-foreground)] truncate">Resurrection bushes unfurl, pool fills, rain-lilies wake</div>
+            </div>
+          </button>
+          <button data-mode="post_rain_dusk" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#D9553B"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">3. Post-Rain Desert Bloom Dusk</div>
+              <div class="text-[var(--muted-foreground)] truncate">Lush jade bushes, scarlet fireball lilies, dusk midges</div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Interactive Serengeti Rock Gong Sound Controls -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Serengeti Rock Gongs (Live Audio!)</div>
+        <div class="grid grid-cols-3 gap-1">
+          <button id="gongLow"  class="pill-btn px-2 py-1.5 rounded border font-medium">Low Gong</button>
+          <button id="gongMid"  class="pill-btn px-2 py-1.5 rounded border font-medium">Mid Gong</button>
+          <button id="gongHigh" class="pill-btn px-2 py-1.5 rounded border font-medium">High Bell</button>
+        </div>
+        <div class="text-[var(--muted-foreground)] leading-snug">Tap any button to strike the balanced granite gong slab — hears harmonic stone resonance + emits 3D acoustic waves!</div>
+      </section>
+
+      <!-- Ambience & Layer Toggles -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Feature Toggles</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="togLichen"   class="pill-btn px-2 py-1.5 rounded border font-medium">Granite Lichen</button>
+          <button id="togThermals" class="pill-btn px-2 py-1.5 rounded border font-medium">Heat &amp; Thermals</button>
+          <button id="togDrips"    class="pill-btn px-2 py-1.5 rounded border font-medium">Cave Drips</button>
+          <button id="togPoolFx"   class="pill-btn px-2 py-1.5 rounded border font-medium">Ripples &amp; Midges</button>
+          <button id="togCaveArt"  class="pill-btn px-2 py-1.5 rounded border font-medium">Cave Paintings</button>
+          <button id="togCutaway"  class="pill-btn px-2 py-1.5 rounded border font-medium">Grotto Cutaway</button>
+          <button id="togSteve"    class="pill-btn px-2 py-1.5 rounded border font-medium col-span-2">Steve Scale (1.8b)</button>
+        </div>
+      </section>
+
+      <!-- Pass 3 Feature Sheet -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-snug">
+        <div class="font-semibold uppercase tracking-wide">Pass 3 Additions</div>
+        <div><strong class="text-[var(--foreground)]">Resurrection Bush:</strong> Curled silver-brown twigs in dry sun → bursts into glossy jade fan leaves + gold catkins in rain or bucket water!</div>
+        <div><strong class="text-[var(--foreground)]">Granite Lichen Crusts:</strong> 1px flat plates (burnt-orange, sun-gold, sage-mint) clinging straight onto vanilla Dripstone/Andesite/Tuff kopjes.</div>
+        <div><strong class="text-[var(--foreground)]">Fireball Rain-Lily:</strong> Dormant nub until rain awakens vivid scarlet starburst globes along kopje runoff aprons.</div>
+        <div><strong class="text-[var(--foreground)]">Shallow Kopje Grotto (6–12b):</strong> Vaulted Tuff &amp; Dripstone chamber inside Hero Kopjes with daylight roof cracks &amp; sunbeams, dangling Rock Fig taproots reaching a cool seep-pool, oasis Maidenhair Ferns &amp; damp moss, and sparkling Kitum-style mineral salt veins!</div>
+        <div><strong class="text-[var(--foreground)]">Cave Art &amp; Rock Gongs:</strong> 4 ochre &amp; chalk-white Matobo/Moru cave murals inside rare Hero Kopje dens + musical balanced granite gong slabs!</div>
+      </section>
+
+      <!-- Stats -->
+      <section class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[var(--muted-foreground)] font-mono">
+        <span id="statTris">0 tris</span>
+        <span id="statFx">0 fx</span>
+        <span id="statFps">60 fps</span>
+      </section>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. State, Modes & WebAudio Serengeti Rock Gong Synthesizer
+  // =========================================================================
+  const MODES = {
+    dry_midday: {
+      label: 'Dry Midday Heat · Thermals Active',
+      bloomTarget: 0.0, // 0 = dry curled, 1 = lush awakened
+      poolFillTarget: 0.25,
+      rain: false,
+      thermals: true,
+      midges: false,
+      sunDir: [0.46, 0.85, 0.26], sunCol: [1.08, 1.02, 0.90],
+      skyCol: [0.52, 0.59, 0.70], gndCol: [0.47, 0.40, 0.31],
+      skyTop: [0.34, 0.64, 0.94], skyHor: [0.93, 0.88, 0.79], fogCol: [0.92, 0.87, 0.79]
+    },
+    rain_bloom: {
+      label: 'Rain Awakening · Desert Bloom Triggered!',
+      bloomTarget: 0.65, // waking -> unfurling right before your eyes!
+      poolFillTarget: 1.0,
+      rain: true,
+      thermals: false,
+      midges: false,
+      sunDir: [0.30, 0.82, 0.48], sunCol: [0.64, 0.68, 0.74],
+      skyCol: [0.48, 0.53, 0.60], gndCol: [0.34, 0.32, 0.29],
+      skyTop: [0.30, 0.38, 0.48], skyHor: [0.64, 0.67, 0.69], fogCol: [0.63, 0.66, 0.68]
+    },
+    post_rain_dusk: {
+      label: 'Post-Rain Desert Bloom Dusk · Pools Full & Midges Out',
+      bloomTarget: 1.0,
+      poolFillTarget: 1.0,
+      rain: false,
+      thermals: false,
+      midges: true,
+      sunDir: [-0.74, 0.32, 0.58], sunCol: [1.14, 0.78, 0.54],
+      skyCol: [0.36, 0.38, 0.55], gndCol: [0.35, 0.26, 0.21],
+      skyTop: [0.18, 0.27, 0.54], skyHor: [0.90, 0.66, 0.50], fogCol: [0.87, 0.66, 0.52]
+    }
+  };
+
+  const STATE = {
+    scene: 'grotto',
+    mode: 'post_rain_dusk',
+    showLichen: true,
+    showThermals: true,
+    showDrips: true,
+    showPoolFx: true,
+    showCaveArt: true,
+    grottoCutaway: true,
+    showSteve: true
+  };
+
+  // Live animated gong pulses [{x, y, z, t0, color}]
+  const gongRings = [];
+  let audioCtx = null;
+  function ringSerengetiGong(pitchKey, worldPos) {
+    // Authentic harmonic granite lithophone (Moru Kopjes Rock Gong) via WebAudio!
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const baseHz = pitchKey === 'low' ? 196.0 : (pitchKey === 'mid' ? 293.66 : 440.0); // G3, D4, A4
+      // Granite lithophones have a strong fundamental + metallic inharmonic 2.71x & 5.15x overtones!
+      const partials = [[1.0, 0.34, 2.4], [2.71, 0.16, 1.4], [5.15, 0.08, 0.75]];
+      for (const [mult, amp, dur] of partials) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = mult === 1.0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(baseHz * mult, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(amp, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + dur + 0.05);
+      }
+    } catch (_) {}
+    const col = pitchKey === 'low' ? [0.96, 0.72, 0.34] : (pitchKey === 'mid' ? [0.98, 0.85, 0.45] : [0.68, 0.90, 0.98]);
+    gongRings.push({ x: worldPos[0], y: worldPos[1], z: worldPos[2], t0: performance.now(), col });
+  }
+
+  // =========================================================================
+  // 2. Deterministic Noise & Color Helpers
+  // =========================================================================
+  const LUM_SOIL = [
+    0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+    0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+    1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+    0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+    0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+    1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+    0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+    1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+    0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+    0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+    0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+    0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+    1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+    1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+    0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+    1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900
+  ];
+  const LUM_STONE = [
+    0.96,0.98,1.03,1.05,1.01,0.95,0.92,0.94,0.98,1.02,1.04,0.99,0.94,0.91,0.95,0.98,
+    1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.94,0.98,1.03,1.05,1.00,
+    0.94,0.92,0.96,1.01,1.05,1.07,1.02,0.96,0.93,0.95,1.00,1.04,1.02,0.97,0.93,0.95,
+    0.91,0.95,1.00,1.04,1.02,0.97,0.92,0.90,0.94,0.99,1.03,1.06,1.01,0.95,0.92,0.93,
+    0.98,1.03,1.06,1.01,0.96,0.93,0.95,1.00,1.04,1.05,1.00,0.94,0.91,0.96,1.01,1.03,
+    1.04,1.01,0.96,0.92,0.95,1.00,1.05,1.07,1.03,0.97,0.93,0.95,1.00,1.04,1.02,0.97,
+    0.95,0.93,0.97,1.02,1.06,1.03,0.98,0.94,0.91,0.94,0.99,1.04,1.06,1.01,0.95,0.92,
+    0.90,0.94,0.99,1.03,1.01,0.96,0.92,0.95,1.00,1.05,1.04,0.98,0.94,0.92,0.96,1.01,
+    0.99,1.04,1.07,1.02,0.96,0.93,0.97,1.02,1.06,1.02,0.96,0.91,0.94,0.99,1.04,1.03,
+    1.03,0.99,0.94,0.91,0.95,1.01,1.05,1.03,0.98,0.94,0.92,0.96,1.02,1.06,1.01,0.96,
+    0.94,0.92,0.96,1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.93,0.95,
+    0.92,0.96,1.01,1.05,1.02,0.96,0.92,0.94,0.99,1.04,1.06,1.00,0.94,0.91,0.95,1.00,
+    1.00,1.05,1.04,0.98,0.93,0.92,0.97,1.03,1.06,1.01,0.95,0.92,0.96,1.01,1.05,1.02,
+    1.05,1.00,0.95,0.92,0.96,1.02,1.06,1.03,0.97,0.93,0.94,0.99,1.04,1.03,0.98,0.94,
+    0.96,0.93,0.97,1.03,1.05,1.00,0.94,0.91,0.95,1.01,1.05,1.02,0.96,0.93,0.96,1.01,
+    0.93,0.97,1.02,1.04,0.99,0.94,0.91,0.95,1.00,1.04,1.01,0.96,0.92,0.94,0.99,1.02
+  ];
+
+  function hash2(x, z, seed = 1337) { let h = Math.imul(x|0, 374761393) ^ Math.imul(z|0, 668265263) ^ Math.imul(seed|0, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+  function hash3(x, y, z, seed = 1337) { let h = Math.imul(x|0, 374761393) ^ Math.imul(y|0, 2654435761) ^ Math.imul(z|0, 668265263) ^ Math.imul(seed|0, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+  function vnoise2(x, z, seed = 101) { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, ux = fx*fx*(3-2*fx), uz = fz*fz*(3-2*fz); return (hash2(ix,iz,seed)+(hash2(ix+1,iz,seed)-hash2(ix,iz,seed))*ux)*(1-uz) + (hash2(ix,iz+1,seed)+(hash2(ix+1,iz+1,seed)-hash2(ix,iz+1,seed))*ux)*uz; }
+  function vnoise3(x, y, z, seed = 211) {
+    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x-ix, fy = y-iy, fz = z-iz;
+    const ux = fx*fx*(3-2*fx), uy = fy*fy*(3-2*fy), uz = fz*fz*(3-2*fz);
+    const x00 = hash3(ix,iy,iz,seed) + (hash3(ix+1,iy,iz,seed)-hash3(ix,iy,iz,seed))*ux;
+    const x10 = hash3(ix,iy+1,iz,seed) + (hash3(ix+1,iy+1,iz,seed)-hash3(ix,iy+1,iz,seed))*ux;
+    const x01 = hash3(ix,iy,iz+1,seed) + (hash3(ix+1,iy,iz+1,seed)-hash3(ix,iy,iz+1,seed))*ux;
+    const x11 = hash3(ix,iy+1,iz+1,seed) + (hash3(ix+1,iy+1,iz+1,seed)-hash3(ix,iy+1,iz+1,seed))*ux;
+    return (x00 + (x10-x00)*uy)*(1-uz) + (x01 + (x11-x01)*uy)*uz;
+  }
+  function fbm2(x, z, seed = 101) { return vnoise2(x, z, seed)*0.62 + vnoise2(x*2.1+7.3, z*2.1-4.1, seed+19)*0.28 + vnoise2(x*4.2-2.7, z*4.2+5.9, seed+37)*0.10; }
+  function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [(v>>16)&255, (v>>8)&255, v&255]; }
+  function clamp255(n) { return n < 0 ? 0 : (n > 255 ? 255 : n | 0); }
+  function mixRgb(a, b, t) { return [clamp255(a[0]+(b[0]-a[0])*t), clamp255(a[1]+(b[1]-a[1])*t), clamp255(a[2]+(b[2]-a[2])*t)]; }
+  function mulRgb(c, m) { return [clamp255(c[0]*m), clamp255(c[1]*m), clamp255(c[2]*m)]; }
+
+  // =========================================================================
+  // 3. 16x16 Crisp Minecraft Texture Atlas (8x6 = 48 tiles)
+  // =========================================================================
+  const ATLAS_COLS = 8, ATLAS_ROWS = 6, TILE_PX = 16;
+  const ATLAS_W = ATLAS_COLS * TILE_PX, ATLAS_H = ATLAS_ROWS * TILE_PX;
+
+  const T = {
+    STEPPE_GRIT: 0, PEBBLE_GRIT: 1, PAVEMENT: 2, STRAW_TURF: 3, RUNOFF_TURF: 4, TURF_SIDE: 5, WATER: 6, WATER_DRY_RIM: 7,
+    ROCK_DRIPSTONE: 8, ROCK_ANDESITE: 9, ROCK_TUFF: 10, ROCK_PACKED_MUD: 11, ROCK_COBBLE: 12,
+    // Pass 3 · 1px African Granite Lichen Crusts (cutout overlays!)
+    LICHEN_ORANGE: 13, LICHEN_GOLD: 14, LICHEN_SAGE: 15,
+    // Pass 3 · Resurrection Bush (Dry / Waking / Alive) + Fireball Rain-Lily
+    RESURR_DRY: 16, RESURR_WAKE: 17, RESURR_ALIVE: 18,
+    FIREBALL_STEM: 19, FIREBALL_GLOBE: 20, FIREBALL_DORMANT: 21,
+    // Pass 3 · 4 Ancient Ochre Cave Paintings (transparent pigment over rock!)
+    ART_ELAND: 24, ART_ELEPHANT: 25, ART_GIRAFFE: 26, ART_SPIRAL: 27,
+    // Pass 3 · Serengeti Rock Gong & Shallow Kopje Grotto Assets
+    GONG_TOP: 28, GONG_SIDE: 29,
+    GROTTO_FERN: 30, GROTTO_MOSS: 31,
+    // Trees & Flora context
+    CORK_BARK: 32, CORK_LEAF: 33, FIG_BARK: 34, FIG_ROOT: 35, FIG_LEAF: 36, FIG_FLUSH: 37, FIG_DRAPE: 38,
+    SALT_VEIN: 39,
+    ALOE_LEAF: 40, ALOE_TORCH: 41, SANSEVIERIA: 42, SILVER_GRASS: 43,
+    STEVE_SKIN: 44, STEVE_SHIRT: 45, STEVE_PANTS: 46, STEVE_HAIR: 47
+  };
+
+  function buildAtlasCanvas() {
+    const cv = document.createElement('canvas');
+    cv.width = ATLAS_W; cv.height = ATLAS_H;
+    const ctx = cv.getContext('2d');
+    const img = ctx.createImageData(ATLAS_W, ATLAS_H);
+    const data = img.data;
+
+    function putPx(tile, x, y, r, g, b, a = 255) {
+      const tx = (tile % ATLAS_COLS) * TILE_PX, ty = Math.floor(tile / ATLAS_COLS) * TILE_PX;
+      const idx = ((ty + y) * ATLAS_W + (tx + x)) * 4;
+      data[idx] = clamp255(r); data[idx + 1] = clamp255(g); data[idx + 2] = clamp255(b); data[idx + 3] = clamp255(a);
+    }
+    function fillSoil(tile, hex, seed, sA = null, sB = null) {
+      const base = hexRgb(hex), a = sA ? hexRgb(sA) : null, b = sB ? hexRgb(sB) : null;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        let c = mulRgb(base, LUM_SOIL[y * 16 + x]);
+        const h = hash2(x, y, seed);
+        if (a && h > 0.89) c = mixRgb(c, a, 0.56); else if (b && h < 0.09) c = mixRgb(c, b, 0.50);
+        putPx(tile, x, y, c[0], c[1], c[2], 255);
+      }
+    }
+
+    // Ground & Vanilla Kopje Palette A
+    fillSoil(T.STEPPE_GRIT, '#AE926B', 301, '#C7B496', '#8E795B');
+    fillSoil(T.PEBBLE_GRIT, '#B29978', 317, '#C4B7A4', '#7C7266');
+    fillSoil(T.STRAW_TURF, '#B98B42', 353, '#D4AC56', '#8E682B');
+    fillSoil(T.RUNOFF_TURF, '#8C9448', 367, '#A7B15A', '#697135');
+    fillSoil(T.TURF_SIDE, '#7C5A3B', 379, '#B98B42', '#5D4028');
+    fillSoil(T.ROCK_PACKED_MUD, '#917155', 479, '#AD8D6E', '#73553E');
+
+    const pvB = hexRgb('#9E9384'), pvC = hexRgb('#7D705D');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mulRgb(pvB, LUM_STONE[y*16+x]);
+      if (Math.abs((x*1.1 - y*0.82) - 3.4) < 0.48) c = mixRgb(c, pvC, 0.52);
+      putPx(T.PAVEMENT, x, y, c[0], c[1], c[2], 255);
+    }
+    const drD = hexRgb('#6A5346'), drH = hexRgb('#9E8674');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const n = vnoise2(x*0.45, y*0.65, 401), st = Math.sin(y*0.72 + x*0.25)*0.5+0.5;
+      let c = mulRgb(mixRgb(drD, drH, 0.30 + n*0.45 + st*0.22), 0.92 + (LUM_STONE[y*16+x]-0.98)*0.9);
+      if (hash2(x,y,430) < 0.12) c = mixRgb(c, drD, 0.50);
+      putPx(T.ROCK_DRIPSTONE, x, y, c[0], c[1], c[2], 255);
+    }
+    const anB = hexRgb('#878786'), anH = hexRgb('#9FA09F'), anD = hexRgb('#6E6F6E');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mulRgb(anB, LUM_STONE[y*16+x]);
+      const bl = vnoise2(x*0.55, y*0.55, 419), h = hash2(x,y,421);
+      if (bl > 0.68 || h > 0.86) c = mixRgb(c, anH, 0.62); else if (bl < 0.30 || h < 0.14) c = mixRgb(c, anD, 0.58);
+      putPx(T.ROCK_ANDESITE, x, y, c[0], c[1], c[2], 255);
+    }
+    const tfD = hexRgb('#51534C'), tfH = hexRgb('#85867E');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mixRgb(tfD, tfH, 0.28 + vnoise2(x*0.42, y*0.55, 449)*0.55);
+      const sp = hash2(x,y,466);
+      if (sp > 0.85) c = mixRgb(c, tfH, 0.65); else if (sp < 0.16) c = mixRgb(c, tfD, 0.65);
+      putPx(T.ROCK_TUFF, x, y, c[0], c[1], c[2], 255);
+    }
+    const cbB = hexRgb('#84827D'), cbH = mulRgb(cbB, 1.18), cbD = mulRgb(cbB, 0.64);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const gx = Math.floor((x+(y>=8?2:0))/4), gy = Math.floor(y/4), lx = (x+(y>=8?2:0))%4, ly = y%4;
+      let c = mulRgb(cbB, 0.88 + hash2(gx,gy,491)*0.24);
+      if (lx===0 || ly===0) c = cbD; else if (lx===1 && ly===1) c = mixRgb(c, cbH, 0.55);
+      putPx(T.ROCK_COBBLE, x, y, c[0], c[1], c[2], 255);
+    }
+    const wA = hexRgb('#448EC4'), wB = hexRgb('#65B0DC'), wC = hexRgb('#3572A1');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mixRgb(wC, wA, Math.sin(x*0.55 + y*0.45)*0.5+0.5);
+      if (hash2(x,y,541) > 0.78) c = mixRgb(c, wB, 0.65);
+      putPx(T.WATER, x, y, c[0], c[1], c[2], 255);
+      const dry = mulRgb(hexRgb('#7D766B'), 0.90 + hash2(x,y,555)*0.16);
+      putPx(T.WATER_DRY_RIM, x, y, dry[0], dry[1], dry[2], 255);
+    }
+
+    // --- 1px AFRICAN GRANITE LICHEN CRUSTS (Organic rosette splatter overlays, alpha cutout!) ---
+    function paintLichen(tile, cMain, cHi, cEdge, seed) {
+      const m = hexRgb(cMain), hi = hexRgb(cHi), ed = hexRgb(cEdge);
+      const blobs = [[4.6, 5.0, 3.6], [11.2, 9.8, 3.8], [10.6, 3.8, 2.3], [4.4, 12.2, 2.4]];
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        let best = 99;
+        for (const [bx, by, br] of blobs) best = Math.min(best, Math.hypot(x - bx, y - by) / br);
+        const n = (hash2(x, y, seed) - 0.5) * 0.42;
+        if (best + n < 0.96) {
+          const c = best > 0.72 ? ed : (hash2(x, y, seed + 19) > 0.62 ? hi : m);
+          putPx(tile, x, y, c[0], c[1], c[2], 255);
+        } else putPx(tile, x, y, m[0], m[1], m[2], 0);
+      }
+    }
+    paintLichen(T.LICHEN_ORANGE, '#D67128', '#EE9644', '#A84E1B', 601);
+    paintLichen(T.LICHEN_GOLD,   '#CFB13A', '#EBCE58', '#998226', 613);
+    paintLichen(T.LICHEN_SAGE,   '#8FA676', '#B2C698', '#6B7E58', 627);
+
+    // --- RESURRECTION BUSH (Dry Curled Twigs / Waking / Alive Vibrant Jade + Gold Catkins!) ---
+    const rbTwig = hexRgb('#7A6655'), rbSilver = hexRgb('#A89886'), rbDark = hexRgb('#4E3F34');
+    const rbWake = hexRgb('#7E8744'), rbJade = hexRgb('#3A8A4E'), rbJadeHi = hexRgb('#5CB368'), rbJadeD = hexRgb('#255E34'), rbGold = hexRgb('#E8C446');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dy = 15 - y, dx = x - 7.5;
+      // 1) Dry: tight clenched woody twig fan
+      const dryStem = (Math.abs(dx) < 1.3 && dy < 7) || (Math.abs(dx - dy*0.35) < 0.95 && dy > 2 && dy < 12) || (Math.abs(dx + dy*0.35) < 0.95 && dy > 2 && dy < 12) || (Math.abs(dx - dy*0.12) < 0.85 && dy > 4 && dy < 13);
+      if (dryStem) {
+        const c = y < 5 ? rbSilver : ((x+y)%2 ? rbTwig : rbDark);
+        putPx(T.RESURR_DRY, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.RESURR_DRY, x, y, rbTwig[0], rbTwig[1], rbTwig[2], 0);
+
+      // 2) Waking: branches opening + olive-jade buds unfurling
+      const wakeFan = dryStem || (dy >= 5 && dy <= 13 && Math.abs(dx) < (dy - 2) * 0.62 && hash2(x, y, 651) > 0.42);
+      if (wakeFan) {
+        const c = (dy < 6 && Math.abs(dx) < 2) ? rbTwig : (hash2(x, y, 653) > 0.55 ? rbJade : rbWake);
+        putPx(T.RESURR_WAKE, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.RESURR_WAKE, x, y, rbWake[0], rbWake[1], rbWake[2], 0);
+
+      // 3) Alive: full vibrant opened emerald fan leaves + tiny golden catkins!
+      const aliveFan = (Math.abs(dx) < 1.3 && dy < 5) || (dy >= 4 && dy <= 15 && Math.hypot(dx / 6.8, (dy - 9.5) / 5.8) < 1.0 && hash2(x, y, 661) > 0.22);
+      if (aliveFan) {
+        let c = (dy < 5 && Math.abs(dx) < 1.5) ? rbTwig : (y < 6 ? rbJadeHi : (hash2(x,y,663) < 0.30 ? rbJadeD : rbJade));
+        if (y >= 2 && y <= 6 && hash2(x, y, 667) > 0.85) c = rbGold;
+        putPx(T.RESURR_ALIVE, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.RESURR_ALIVE, x, y, rbJade[0], rbJade[1], rbJade[2], 0);
+    }
+
+    // --- KOPJE FIREBALL RAIN-LILY (Dormant Nub + Upright Green Stem + Blazing Scarlet Starburst Globe!) ---
+    const fbRed = hexRgb('#DB2F24'), fbRedHi = hexRgb('#F55936'), fbGold = hexRgb('#FCD44D'), fbSt = hexRgb('#4D7A3B'), fbDry = hexRgb('#9E8A6E');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      // Stem + basal strap leaves
+      const onSt = (Math.abs(x - 7.5) < 1.2 && y >= 3) || (y >= 9 && (Math.abs((x - 7.5) - (15 - y) * 0.55) < 1.3 || Math.abs((x - 7.5) + (15 - y) * 0.55) < 1.3));
+      if (onSt) putPx(T.FIREBALL_STEM, x, y, fbSt[0], fbSt[1], fbSt[2], 255);
+      else putPx(T.FIREBALL_STEM, x, y, fbSt[0], fbSt[1], fbSt[2], 0);
+
+      // Starburst scarlet-and-gold globe!
+      const dist = Math.hypot(x - 7.5, y - 7.5);
+      const ang = Math.atan2(y - 7.5, x - 7.5);
+      const ray = Math.abs(Math.sin(ang * 6.0));
+      if (dist < 2.8 || (dist < 7.4 && ray > 0.58)) {
+        const c = dist > 6.1 ? fbGold : (dist < 3.4 ? fbRed : fbRedHi);
+        putPx(T.FIREBALL_GLOBE, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.FIREBALL_GLOBE, x, y, fbRed[0], fbRed[1], fbRed[2], 0);
+
+      // Dormant papery bulb nub
+      if (y >= 11 && Math.abs(x - 7.5) < (16 - y) * 0.65) putPx(T.FIREBALL_DORMANT, x, y, fbDry[0], fbDry[1], fbDry[2], 255);
+      else putPx(T.FIREBALL_DORMANT, x, y, fbDry[0], fbDry[1], fbDry[2], 0);
+    }
+
+    // --- 4 ANCIENT KOPJE CAVE PAINTINGS (Authentic Matobo / Moru Ochre & Chalk-White Pixel Art!) ---
+    const ocR = hexRgb('#A84128'), ocD = hexRgb('#7D2E1D'), ocW = hexRgb('#E8DFCE');
+    const ART_GRIDS = {
+      [T.ART_ELAND]: [
+        '................',
+        '...........R.R..',
+        '..........RRRR..',
+        '.........RRR....',
+        '...RRRRRRRR.....',
+        '..RRRRRRRRR.....',
+        '..RRRRRRRR......',
+        '..RR....RR......',
+        '..R.W..W.R......',
+        '.R..W..W..R.....',
+        '....W..W........',
+        '................',
+        '......WW........',
+        '....W....W......',
+        '................',
+        '................'
+      ],
+      [T.ART_ELEPHANT]: [
+        '...........W....',
+        '.........W.R.W..',
+        '..........RRR...',
+        '.........W.R.W..',
+        '...........W....',
+        '................',
+        '....RRRRRR......',
+        '..RRRRRRRRRR....',
+        '.RRRRRRRRRRRW...',
+        '.RR.RRRRRRRR.W..',
+        '.R..RRRRRR..R...',
+        '....RR..RR..R...',
+        '....RR..RR......',
+        '....RR..RR......',
+        '................',
+        '................'
+      ],
+      [T.ART_GIRAFFE]: [
+        '..........RR....',
+        '.........RRR....',
+        '.........RR.....',
+        '........RR......',
+        '........RR......',
+        '.......RR.......',
+        '.....RRRRR......',
+        '....RRRRRR......',
+        '....RR..RR..W...',
+        '....R....R..W...',
+        '....R....R......',
+        '...R......R.....',
+        '..W.W...........',
+        '...W............',
+        '................',
+        '................'
+      ],
+      [T.ART_SPIRAL]: [
+        '................',
+        '....WWWWWW......',
+        '..WW......WW....',
+        '.W..RRRRRR..W...',
+        '.W.R......R.W...',
+        '.W.R.WWWW.R.W...',
+        '.W.R.W..W.R.W...',
+        '.W.R.W.RW.R.W...',
+        '.W.R.W....R.W...',
+        '.W.R..RRRR..W...',
+        '..WW........W...',
+        '....WWWWWWWW....',
+        '................',
+        '..R...R...R.....',
+        '.RRR.RRR.RRR....',
+        '..R...R...R.....'
+      ]
+    };
+    for (const [tileId, rows] of Object.entries(ART_GRIDS)) {
+      const tid = Number(tileId);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const ch = rows[y][x];
+        if (ch === 'R') {
+          const c = hash2(x, y, tid * 13) > 0.35 ? ocR : ocD;
+          putPx(tid, x, y, c[0], c[1], c[2], 255);
+        } else if (ch === 'W') {
+          putPx(tid, x, y, ocW[0], ocW[1], ocW[2], 255);
+        } else {
+          putPx(tid, x, y, ocR[0], ocR[1], ocR[2], 0);
+        }
+      }
+    }
+
+    // --- SERENGETI ROCK GONG (Weathered metallic-sheen granite with worn hammered cup-dimples!) ---
+    const gBase = hexRgb('#7D756A'), gHi = hexRgb('#A89E8E'), gDimple = hexRgb('#4A443D'), gRim = hexRgb('#C4B49A');
+    const dimples = [[5.0, 5.2, 2.2], [10.8, 6.2, 2.0], [7.6, 10.8, 2.3]];
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mulRgb(gBase, LUM_STONE[y*16+x]);
+      for (const [dx, dy, dr] of dimples) {
+        const d = Math.hypot(x - dx, y - dy);
+        if (d < dr * 0.72) c = mixRgb(c, gDimple, 0.78);
+        else if (d < dr * 1.05) c = mixRgb(c, gRim, 0.58);
+      }
+      putPx(T.GONG_TOP, x, y, c[0], c[1], c[2], 255);
+      let gs = mulRgb(gBase, LUM_STONE[y*16+x]);
+      if (y === 1 || y === 14) gs = mixRgb(gs, gHi, 0.40);
+      putPx(T.GONG_SIDE, x, y, gs[0], gs[1], gs[2], 255);
+    }
+
+    // --- SHALLOW KOPJE GROTTO: Maidenhair Shade Fern, Damp Seep-Moss & Kitum Mineral Salt-Crust Veins ---
+    const gfD = hexRgb('#1F5932'), gfM = hexRgb('#348046'), gfL = hexRgb('#5CB064'), gfSt = hexRgb('#3D2E24');
+    const gmD = hexRgb('#2A5E2B'), gmM = hexRgb('#447E38'), gmL = hexRgb('#6DA14D');
+    const svBase = hexRgb('#EFE8DC'), svHi = hexRgb('#FFFFFF'), svRose = hexRgb('#E2CFC4'), svEdge = hexRgb('#B8AFA2');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      // Delicate arching Maidenhair Shade Fern (cutout)
+      const dy = 15 - y, dx = x - 7.5;
+      const stem = (Math.abs(dx) < 0.7 && dy < 7) || (Math.abs(dx - dy*0.42) < 0.65 && dy < 13) || (Math.abs(dx + dy*0.42) < 0.65 && dy < 13);
+      const frond = (dy >= 4 && dy <= 14 && (Math.abs(dx - dy*0.42) < 2.4 || Math.abs(dx + dy*0.42) < 2.4 || Math.abs(dx) < 2.2) && ((x + y) % 2 === 0 || hash2(x,y,741) > 0.45));
+      if (stem && dy < 5) putPx(T.GROTTO_FERN, x, y, gfSt[0], gfSt[1], gfSt[2], 255);
+      else if (frond) {
+        const c = y < 6 ? gfL : (hash2(x,y,743) < 0.32 ? gfD : gfM);
+        putPx(T.GROTTO_FERN, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.GROTTO_FERN, x, y, gfM[0], gfM[1], gfM[2], 0);
+
+      // Lush velvety Damp Seep-Moss carpet (opaque cushion)
+      const mn = vnoise2(x * 0.52, y * 0.52, 751) * 0.6 + hash2(x, y, 757) * 0.4;
+      const mc = mn > 0.65 ? gmL : (mn < 0.34 ? gmD : gmM);
+      putPx(T.GROTTO_MOSS, x, y, mc[0], mc[1], mc[2], 255);
+
+      // Sparkling Kitum-style Mineral Salt-Crust Vein (1px crystal-streaked wall overlay, alpha cutout!)
+      const dVein1 = Math.abs((x * 0.85 - y * 0.65) - 1.5 + Math.sin(y * 0.55) * 1.4);
+      const dVein2 = Math.abs((x * 0.45 + y * 0.90) - 12.2 + Math.cos(x * 0.6) * 1.1);
+      const onCrust = (dVein1 < 1.65) || (dVein2 < 1.35 && x > 4) || (Math.hypot(x - 11.5, y - 5.2) < 2.5);
+      if (onCrust && hash2(x, y, 761) > 0.16) {
+        const sp = hash2(x, y, 769);
+        const sc = sp > 0.82 ? svHi : (sp < 0.24 ? svRose : (dVein1 > 1.25 && dVein2 > 1.0 ? svEdge : svBase));
+        putPx(T.SALT_VEIN, x, y, sc[0], sc[1], sc[2], 255);
+      } else putPx(T.SALT_VEIN, x, y, svBase[0], svBase[1], svBase[2], 0);
+    }
+
+    // --- Trees & Flora Context ---
+    fillSoil(T.CORK_BARK, '#BC7B48', 801, '#E8CA9C', '#768848');
+    fillSoil(T.FIG_BARK, '#BDB4A4', 931, '#D4CCC0', '#8E8577');
+    fillSoil(T.FIG_ROOT, '#CEC5B4', 947, '#E2DACB', '#9A9080');
+    function paintLeaf(tile, dH, mH, lH, seed, dens) {
+      const d = hexRgb(dH), m = hexRgb(mH), l = hexRgb(lH);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise2(x*0.55, y*0.55, seed)*0.55 + hash2(x,y,seed+7)*0.45;
+        if (n < 1 - dens) putPx(tile, x, y, d[0], d[1], d[2], 0);
+        else { const sh = vnoise2(x*0.42+2, y*0.42-1, seed+23); const c = sh>0.64?l:(sh<0.34?d:m); putPx(tile, x, y, c[0], c[1], c[2], 255); }
+      }
+    }
+    paintLeaf(T.CORK_LEAF, '#4B6328', '#6B853D', '#8CA654', 901, 0.68);
+    paintLeaf(T.FIG_LEAF, '#2A4D1E', '#3F6D2E', '#5C8D40', 953, 0.84);
+    paintLeaf(T.FIG_FLUSH, '#526A2B', '#9F5C35', '#D47F47', 967, 0.80);
+    paintLeaf(T.FIG_DRAPE, '#2A4D1E', '#3F6D2E', '#5C8D40', 977, 0.56);
+
+    const alM = hexRgb('#4A7D6D'), alD = hexRgb('#355F52'), alH = hexRgb('#6AA08E'), alT = hexRgb('#D98936');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x - 7.5, dy = 15 - y;
+      if ((Math.abs(dx)<2.1-dy*0.1 && dy<13) || (Math.abs(dx+dy*0.52)<1.65-dy*0.08 && dy<11) || (Math.abs(dx-dy*0.52)<1.65-dy*0.08 && dy<11)) {
+        let c = (x+y)%3===0 ? alH : (y>11 ? alD : alM); if (y%4===1 && Math.abs(dx)>1.2) c = alT;
+        putPx(T.ALOE_LEAF, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.ALOE_LEAF, x, y, alD[0], alD[1], alD[2], 0);
+    }
+    fillSoil(T.ALOE_TORCH, '#EA6222', 607, '#FBB738', '#C93819');
+    const snD = hexRgb('#26543E'), snM = hexRgb('#396F54'), snB = hexRgb('#9BB8A0');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if ((Math.abs(x-4)<1.5 && y>2) || (Math.abs(x-7.8)<1.7 && y>0) || (Math.abs(x-11.6)<1.5 && y>3)) {
+        const c = (y%4===1) ? snB : ((x+y)%2 ? snD : snM); putPx(T.SANSEVIERIA, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.SANSEVIERIA, x, y, snD[0], snD[1], snD[2], 0);
+    }
+    const sgA = hexRgb('#B4A78B'), sgC = hexRgb('#F5EFE2');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dy = 15 - y;
+      if ((Math.abs((x-7.5)-dy*0.3)<1.1 && dy<14) || (Math.abs((x-7.5)+dy*0.28)<1.1 && dy<13)) putPx(T.SILVER_GRASS, x, y, y<6?sgC[0]:sgA[0], y<6?sgC[1]:sgA[1], y<6?sgC[2]:sgA[2], 255);
+      else putPx(T.SILVER_GRASS, x, y, sgA[0], sgA[1], sgA[2], 0);
+    }
+    fillSoil(T.STEVE_SKIN, '#C69572', 801); fillSoil(T.STEVE_SHIRT, '#22A8AD', 803);
+    fillSoil(T.STEVE_PANTS, '#3E398A', 805); fillSoil(T.STEVE_HAIR, '#4A311D', 807);
+
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+
+  // =========================================================================
+  // 4. MeshBuilder + Approved Castle Kopje Generator (with Lichen Overlay Hook!)
+  // =========================================================================
+  class MeshBuilder {
+    constructor() { this.pos = []; this.norm = []; this.uv = []; this.ao = []; }
+    pushVert(p, n, uv, ao) { this.pos.push(p[0],p[1],p[2]); this.norm.push(n[0],n[1],n[2]); this.uv.push(uv[0],uv[1]); this.ao.push(ao); }
+    addQuad(p0, p1, p2, p3, n, tile, u0=0, v0=0, u1=1, v1=1, ao4=[1,1,1,1], sideUV=false, dbl=false) {
+      const tx = (tile % ATLAS_COLS)/ATLAS_COLS, ty = Math.floor(tile / ATLAS_COLS)/ATLAS_ROWS;
+      const tw = 1/ATLAS_COLS, th = 1/ATLAS_ROWS, px = 0.08/ATLAS_W, py = 0.08/ATLAS_H;
+      const su0 = tx + u0*tw + px, su1 = tx + u1*tw - px, sv0 = ty + v0*th + py, sv1 = ty + v1*th - py;
+      const pts = [p0, p1, p2, p3];
+      const uvs = sideUV ? [[su0,sv0],[su0,sv1],[su1,sv1],[su1,sv0]] : [[su0,sv0],[su1,sv0],[su1,sv1],[su0,sv1]];
+      const ord = (ao4[0]+ao4[2] > ao4[1]+ao4[3]) ? [0,1,2,0,2,3] : [1,2,3,1,3,0];
+      for (let i=0;i<6;i++) { const k=ord[i]; this.pushVert(pts[k], n, uvs[k], ao4[k]); }
+      if (dbl) { const bn=[-n[0],-n[1],-n[2]]; for (let i=5;i>=0;i--) { const k=ord[i]; this.pushVert(pts[k], bn, uvs[k], ao4[k]*0.92); } }
+    }
+    addSubBox(ox, oy, oz, x0, y0, z0, x1, y1, z1, tiles, aoVal=1.0, skip=0, dbl=false) {
+      const tT = typeof tiles==='number'?tiles:(tiles.top??tiles.all), tB = typeof tiles==='number'?tiles:(tiles.bot??tiles.all), tS = typeof tiles==='number'?tiles:(tiles.side??tiles.all);
+      const a = [aoVal,aoVal,aoVal,aoVal], X0=ox+x0,Y0=oy+y0,Z0=oz+z0,X1=ox+x1,Y1=oy+y1,Z1=oz+z1;
+      const c01 = v => Math.max(0, Math.min(1, v));
+      const ux0=c01(x0), ux1=c01(x1), uz0=c01(z0), uz1=c01(z1), vy0=c01(1-y1), vy1=c01(1-y0);
+      if (!(skip&1))  this.addQuad([X0,Y1,Z1],[X1,Y1,Z1],[X1,Y1,Z0],[X0,Y1,Z0],[0,1,0], tT, ux0,uz0,ux1,uz1, a, false, dbl);
+      if (!(skip&2))  this.addQuad([X0,Y0,Z0],[X1,Y0,Z0],[X1,Y0,Z1],[X0,Y0,Z1],[0,-1,0], tB, ux0,uz0,ux1,uz1, a, false, dbl);
+      if (!(skip&4))  this.addQuad([X0,Y1,Z1],[X0,Y0,Z1],[X1,Y0,Z1],[X1,Y1,Z1],[0,0,1], tS, ux0,vy0,ux1,vy1, a, true, dbl);
+      if (!(skip&8))  this.addQuad([X1,Y1,Z0],[X1,Y0,Z0],[X0,Y0,Z0],[X0,Y1,Z0],[0,0,-1], tS, 1-ux1,vy0,1-ux0,vy1, a, true, dbl);
+      if (!(skip&16)) this.addQuad([X1,Y1,Z1],[X1,Y0,Z1],[X1,Y0,Z0],[X1,Y1,Z0],[1,0,0], tS, 1-uz1,vy0,1-uz0,vy1, a, true, dbl);
+      if (!(skip&32)) this.addQuad([X0,Y1,Z0],[X0,Y0,Z0],[X0,Y0,Z1],[X0,Y1,Z1],[-1,0,0], tS, uz0,vy0,uz1,vy1, a, true, dbl);
+    }
+    addBox(x0, y0, z0, x1, y1, z1, tiles, aoVal=1.0) {
+      const tT = typeof tiles==='number'?tiles:(tiles.top??tiles.all), tB = typeof tiles==='number'?tiles:(tiles.bot??tiles.all), tS = typeof tiles==='number'?tiles:(tiles.side??tiles.all);
+      const a = [aoVal,aoVal,aoVal,aoVal];
+      this.addQuad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0], tT, 0,0,1,1, a, false);
+      this.addQuad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0], tB, 0,0,1,1, a, false);
+      this.addQuad([x0,y1,z1],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[0,0,1], tS, 0,0,1,1, a, true);
+      this.addQuad([x1,y1,z0],[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[0,0,-1], tS, 0,0,1,1, a, true);
+      this.addQuad([x1,y1,z1],[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[1,0,0], tS, 0,0,1,1, a, true);
+      this.addQuad([x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[-1,0,0], tS, 0,0,1,1, a, true);
+    }
+    addCross(cx, cy, cz, w, h, tile, yaw=0) {
+      const hw = w * 0.5, a = [0.96, 0.96, 0.80, 0.80];
+      for (const ang of [yaw + Math.PI*0.25, yaw - Math.PI*0.25]) {
+        const dx = Math.cos(ang)*hw, dz = Math.sin(ang)*hw;
+        this.addQuad([cx-dx,cy+h,cz-dz],[cx+dx,cy+h,cz+dz],[cx+dx,cy,cz+dz],[cx-dx,cy,cz-dz],[0,1,0], tile, 0,0,1,1, a, false, true);
+      }
+    }
+  }
+
+  // Approved Castle Kopje (Pure-Vanilla Palette A) + 1px African Granite Lichen Crust Overlays!
+  const SH_AIR=0, SH_FULL=1, SH_SLAB_BOT=2, SH_SLAB_TOP=3, SH_STAIR_BOT=4, SH_STAIR_TOP=5, SH_WALL=6, SH_WATER=7;
+  let castleCache = null;
+  function getCastleKopje() {
+    if (castleCache) return castleCache;
+    const rx=12, rz=11, wX=rx*2, wZ=rz*2, wY=17, seed=42;
+    const shape=new Uint8Array(wX*wY*wZ), facing=new Uint8Array(wX*wY*wZ), tileMap=new Uint8Array(wX*wY*wZ);
+    const idx=(x,y,z)=>(y*wZ+(z+rz))*wX+(x+rx);
+    const inB=(x,y,z)=>x>=-rx&&x<rx&&z>=-rz&&z<rz&&y>=0&&y<wY;
+    const lumps=[
+      { x:0.0, y:1.6, z:0.5, rx:9.6, ry:2.8, rz:8.2, sq:2.45, uc:false, flatTop:0.38, nAmp:0.14 },
+      { x:-4.8, y:3.8, z:3.0, rx:4.4, ry:2.7, rz:3.9, sq:2.55, uc:false, flatTop:0.48, nAmp:0.12 },
+      { x:-2.2, y:7.0, z:-0.9, rx:4.4, ry:5.4, rz:4.2, sq:2.45, uc:true, tx:0.08, flatTop:0.34, nAmp:0.14 },
+      { x:3.8, y:5.6, z:-0.5, rx:3.9, ry:4.7, rz:3.9, sq:2.45, uc:true, tx:-0.06, flatTop:0.32, nAmp:0.14 },
+      { x:-1.0, y:12.6, z:-1.0, rx:3.9, ry:2.5, rz:3.1, sq:2.55, uc:true, tx:0.16, flatTop:0.40, nAmp:0.12 },
+      { x:4.2, y:10.2, z:-1.2, rx:2.6, ry:2.0, rz:2.3, sq:2.35, uc:true, tx:-0.10, nAmp:0.13 },
+      { x:3.5, y:5.2, z:3.8, rx:4.0, ry:1.9, rz:3.1, sq:2.60, uc:true, tx:0.12, flatTop:0.44, nAmp:0.12 },
+      { x:-6.6, y:2.5, z:-3.8, rx:3.2, ry:2.7, rz:2.8, sq:2.35, uc:true, nAmp:0.14 }
+    ];
+    const carves=[
+      { x:3.8, y:1.9, z:4.6, rx:3.0, ry:2.5, rz:3.2, sq:2.5 },
+      { x:1.1, y:6.4, z:-0.7, rx:1.15, ry:3.8, rz:4.2, sq:2.8 }
+    ];
+    const evalL=(l,x,y,z)=>{
+      let lx=x-l.x, ly=y-l.y, lz=z-l.z; if (l.tx) lx-=ly*l.tx;
+      let dx=lx/l.rx, dy=ly/l.ry, dz=lz/l.rz;
+      if (l.flatTop && dy>(1-l.flatTop)) dy=(1-l.flatTop)+(dy-(1-l.flatTop))*2.1;
+      if (l.uc && dy<-0.15) { const p=1+(-dy-0.15)*0.42; dx*=p; dz*=p; }
+      const n = l.nAmp ? (vnoise3(x*0.36+4.2, y*0.42, z*0.36-4.2, seed)-0.5)*2*l.nAmp : 0;
+      const p=l.sq||2.3;
+      return (Math.pow(Math.abs(dx),p)+Math.pow(Math.abs(dy),p)+Math.pow(Math.abs(dz),p)) <= (1+n);
+    };
+    const ins=(x,y,z)=>{ let h=false; for (const l of lumps) if (evalL(l,x,y,z)){h=true;break;} if (!h) return false; for (const c of carves) if (evalL(c,x,y,z)) return false; return true; };
+
+    for (let y=0;y<wY;y++) for (let z=-rz;z<rz;z++) for (let x=-rx;x<rx;x++) {
+      const b=ins(x+0.5,y+0.25,z+0.5), t=ins(x+0.5,y+0.75,z+0.5);
+      shape[idx(x,y,z)] = (b&&t)?SH_FULL:(b?SH_SLAB_BOT:(t?SH_SLAB_TOP:SH_AIR));
+    }
+    const isFull=(x,y,z)=>inB(x,y,z)?shape[idx(x,y,z)]===SH_FULL:(y<0);
+    // Gnamma rainwater pool on SW terrace (-4.8, 5, 2.9)
+    const pl={ x:-4.8, z:2.9, rx:2.0, rz:1.6 }, ry=5;
+    for (let z=Math.floor(pl.z-pl.rz); z<=Math.ceil(pl.z+pl.rz); z++)
+      for (let x=Math.floor(pl.x-pl.rx); x<=Math.ceil(pl.x+pl.rx); x++)
+        if (inB(x,ry,z) && Math.hypot((x+0.5-pl.x)/pl.rx,(z+0.5-pl.z)/pl.rz)<=0.88 && isFull(x,ry-1,z)) {
+          for (let y=ry+1;y<wY;y++) shape[idx(x,y,z)]=SH_AIR;
+          shape[idx(x,ry,z)]=SH_WATER;
+        }
+    for (let p=0;p<2;p++) for (let z=Math.floor(pl.z-pl.rz)-1; z<=Math.ceil(pl.z+pl.rz)+1; z++)
+      for (let x=Math.floor(pl.x-pl.rx)-1; x<=Math.ceil(pl.x+pl.rx)+1; x++)
+        if (inB(x,ry,z) && shape[idx(x,ry,z)]===SH_WATER)
+          for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])
+            if (!inB(x+dx,ry,z+dz) || (shape[idx(x+dx,ry,z+dz)]!==SH_FULL && shape[idx(x+dx,ry,z+dz)]!==SH_WATER)) {
+              if (inB(x+dx,ry,z+dz) && isFull(x+dx,ry-1,z+dz)) shape[idx(x+dx,ry,z+dz)]=SH_FULL; else shape[idx(x,ry,z)]=SH_FULL;
+            }
+    const DIRS=[[0,-1],[0,1],[1,0],[-1,0]], OPP=[1,0,3,2], orig=new Uint8Array(shape);
+    const oF=(x,y,z)=>inB(x,y,z)?orig[idx(x,y,z)]===SH_FULL:(y<0), oA=(x,y,z)=>inB(x,y,z)?orig[idx(x,y,z)]===SH_AIR:(y>=0);
+    for (let y=0;y<wY;y++) for (let z=-rz;z<rz;z++) for (let x=-rx;x<rx;x++) {
+      const i=idx(x,y,z), s=orig[i];
+      if (s===SH_SLAB_BOT && oA(x,y+1,z) && oF(x,y-1,z)) {
+        let bd=-1, fc=0;
+        for (let d=0;d<4;d++) { const [dx,dz]=DIRS[d]; if (oF(x+dx,y,z+dz)) { fc++; const [ox,oz]=DIRS[OPP[d]]; if (oA(x+ox,y,z+oz)) bd=d; } }
+        if (bd>=0 && fc<=2) { shape[i]=SH_STAIR_BOT; facing[i]=bd; }
+      } else if (s===SH_SLAB_TOP && oA(x,y-1,z)) {
+        for (let d=0;d<4;d++) { const [dx,dz]=DIRS[d],[ox,oz]=DIRS[OPP[d]]; if (oF(x+dx,y,z+dz)&&oA(x+ox,y,z+oz)) { shape[i]=SH_STAIR_TOP; facing[i]=d; break; } }
+      }
+    }
+    const topY=new Int16Array(wX*wZ); topY.fill(-1);
+    for (let z=-rz;z<rz;z++) for (let x=-rx;x<rx;x++) for (let y=wY-1;y>=0;y--) if (shape[idx(x,y,z)]!==SH_AIR){topY[(z+rz)*wX+(x+rx)]=y;break;}
+    for (let y=0;y<wY;y++) for (let z=-rz;z<rz;z++) for (let x=-rx;x<rx;x++) {
+      const i=idx(x,y,z), s=shape[i]; if (s===SH_AIR) continue;
+      if (s===SH_WATER) { tileMap[i]=T.WATER; continue; }
+      const ct=topY[(z+rz)*wX+(x+rx)], under=ct>y+1, nL=fbm2(x*0.22+3.1,z*0.22-1.9,53), nV=fbm2((x+z)*0.26,(x-z)*0.08,65), hm=hash3(x,y,z,79);
+      if (under || s===SH_STAIR_TOP || s===SH_SLAB_TOP) tileMap[i]=hm>0.78?T.ROCK_DRIPSTONE:T.ROCK_TUFF;
+      else if (y===0 || (y===1 && nL<0.45)) tileMap[i]=hm>0.72?T.ROCK_DRIPSTONE:T.ROCK_PACKED_MUD;
+      else if (y===ct && y>=3) tileMap[i]=nL<0.34?T.ROCK_COBBLE:(nL>0.62?T.ROCK_DRIPSTONE:T.ROCK_ANDESITE);
+      else if (nV>0.58 && y>=2) tileMap[i]=T.ROCK_TUFF;
+      else tileMap[i]=(nL+y*0.03>0.54)?T.ROCK_ANDESITE:T.ROCK_DRIPSTONE;
+    }
+    castleCache = { rx, rz, wX, wY, wZ, shape, facing, tileMap, idx, inB, topY };
+    return castleCache;
+  }
+
+  function emitKopjeWithLichen(mb, g, ox, oy, oz) {
+    const { rx, rz, wY, shape, facing, tileMap, idx, inB, topY } = g;
+    const isF=(x,y,z)=>inB(x,y,z)?shape[idx(x,y,z)]===SH_FULL:(y<0);
+    const isO=(x,y,z)=>inB(x,y,z)?(shape[idx(x,y,z)]!==SH_AIR&&shape[idx(x,y,z)]!==SH_WATER):(y<0);
+    const AO=[1.0,0.80,0.62,0.44], vAO=(a,b,c)=>(a&&b)?AO[3]:AO[(a?1:0)+(b?1:0)+(c?1:0)];
+    const FACES=[
+      { n:[0,1,0], verts:[[0,1,1],[1,1,1],[1,1,0],[0,1,0]], ao:[[-1,1,0],[0,1,1],[1,1,0],[0,1,1],[1,1,0],[0,1,-1],[-1,1,0],[0,1,-1]] },
+      { n:[0,-1,0], verts:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]], ao:[[-1,-1,0],[0,-1,-1],[1,-1,0],[0,-1,-1],[1,-1,0],[0,-1,1],[-1,-1,0],[0,-1,1]] },
+      { n:[0,0,1], verts:[[0,1,1],[0,0,1],[1,0,1],[1,1,1]], ao:[[-1,0,1],[0,1,1],[-1,0,1],[0,-1,1],[1,0,1],[0,-1,1],[1,0,1],[0,1,1]] },
+      { n:[0,0,-1], verts:[[1,1,0],[1,0,0],[0,0,0],[0,1,0]], ao:[[1,0,-1],[0,1,-1],[1,0,-1],[0,-1,-1],[-1,0,-1],[0,-1,-1],[-1,0,-1],[0,1,-1]] },
+      { n:[1,0,0], verts:[[1,1,1],[1,0,1],[1,0,0],[1,1,0]], ao:[[1,0,1],[1,1,0],[1,0,1],[1,-1,0],[1,0,-1],[1,-1,0],[1,0,-1],[1,1,0]] },
+      { n:[-1,0,0], verts:[[0,1,0],[0,0,0],[0,0,1],[0,1,1]], ao:[[-1,0,-1],[-1,1,0],[-1,0,-1],[-1,-1,0],[-1,0,1],[-1,-1,0],[-1,0,1],[-1,1,0]] }
+    ];
+    const poolFull = MODES[STATE.mode].poolFillTarget > 0.5;
+    for (let y=0;y<wY;y++) for (let z=-rz;z<rz;z++) for (let x=-rx;x<rx;x++) {
+      const i=idx(x,y,z), s=shape[i]; if (s===SH_AIR) continue;
+      const tile=tileMap[i], bx=ox+x, by=oy+y, bz=oz+z;
+      if (s===SH_FULL) {
+        for (const f of FACES) {
+          const [nx,ny,nz]=f.n; if (isF(x+nx,y+ny,z+nz)) continue;
+          const pts=f.verts.map(v=>[bx+v[0],by+v[1],bz+v[2]]);
+          const ao4=[1,1,1,1];
+          for (let vi=0;vi<4;vi++){const d1=f.ao[vi*2],d2=f.ao[vi*2+1];ao4[vi]=vAO(isF(x+d1[0],y+d1[1],z+d1[2]),isF(x+d2[0],y+d2[1],z+d2[2]),isF(x+d1[0]+d2[0]-nx,y+d1[1]+d2[1]-ny,z+d1[2]+d2[2]-nz));}
+          if (y===0&&ny===0){ao4[1]*=0.82;ao4[2]*=0.82;}
+          mb.addQuad(pts[0],pts[1],pts[2],pts[3],f.n,tile,0,0,1,1,ao4,ny===0);
+
+          // 1px AFRICAN GRANITE LICHEN CRUST OVERLAY (clings flush 0.02b off sunlit vanilla stone faces!)
+          if (STATE.showLichen && ny >= 0 && y >= 2) {
+            const ct = topY[(z+rz)*g.wX+(x+rx)];
+            const exposed = (ny === 1 && y === ct) || (ny === 0 && (nz > 0 || nx > 0) && y >= ct - 3);
+            if (exposed) {
+              const ln = fbm2((x + nx)*0.32 + 1.4, (z + nz)*0.32 - 2.2, 881);
+              if (ln > 0.60 && hash3(x, y, z, 887) > 0.42) {
+                const lTile = ln > 0.71 ? T.LICHEN_ORANGE : (ln > 0.65 ? T.LICHEN_GOLD : T.LICHEN_SAGE);
+                const eps = 0.022;
+                const lPts = pts.map(p => [p[0] + nx*eps, p[1] + ny*eps, p[2] + nz*eps]);
+                mb.addQuad(lPts[0], lPts[1], lPts[2], lPts[3], f.n, lTile, 0, 0, 1, 1, ao4, ny === 0);
+              }
+            }
+          }
+        }
+      } else if (s===SH_SLAB_BOT) {
+        mb.addSubBox(bx,by,bz,0,0,0,1,0.5,1,tile,isO(x,y+1,z)?0.78:0.95,(isF(x,y-1,z)?2:0));
+      } else if (s===SH_SLAB_TOP) {
+        mb.addSubBox(bx,by,bz,0,0.5,0,1,1,1,tile,isO(x,y+1,z)?0.74:0.90,(isF(x,y+1,z)?1:0));
+      } else if (s===SH_STAIR_BOT || s===SH_STAIR_TOP) {
+        const f=facing[i], ab=s===SH_STAIR_TOP?0.76:0.93;
+        if (s===SH_STAIR_BOT) {
+          mb.addSubBox(bx,by,bz,0,0,0,1,0.5,1,tile,ab,2);
+          if (f===0) mb.addSubBox(bx,by,bz,0,0.5,0,1,1,0.5,tile,ab,2);
+          else if (f===1) mb.addSubBox(bx,by,bz,0,0.5,0.5,1,1,1,tile,ab,2);
+          else if (f===2) mb.addSubBox(bx,by,bz,0.5,0.5,0,1,1,1,tile,ab,2);
+          else mb.addSubBox(bx,by,bz,0,0.5,0,0.5,1,1,tile,ab,2);
+        } else {
+          mb.addSubBox(bx,by,bz,0,0.5,0,1,1,1,tile,ab,1);
+          if (f===0) mb.addSubBox(bx,by,bz,0,0,0,1,0.5,0.5,tile,ab*0.92,1);
+          else if (f===1) mb.addSubBox(bx,by,bz,0,0,0.5,1,0.5,1,tile,ab*0.92,1);
+          else if (f===2) mb.addSubBox(bx,by,bz,0.5,0,0,1,0.5,1,tile,ab*0.92,1);
+          else mb.addSubBox(bx,by,bz,0,0,0,0.5,0.5,1,tile,ab*0.92,1);
+        }
+      } else if (s===SH_WATER) {
+        // Pool level responds live to Desert Bloom Rain Awakening!
+        const wy = poolFull ? by + 0.86 : by + 0.22;
+        const wTile = poolFull ? T.WATER : T.WATER_DRY_RIM;
+        mb.addQuad([bx,wy,bz+1],[bx+1,wy,bz+1],[bx+1,wy,bz],[bx,wy,bz],[0,1,0], wTile, 0,0,1,1, [0.96,0.96,0.96,0.96], false);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. Pass 3 Hero Props: Resurrection Bush, Fireball Rain-Lily, Cave Art, Rock Gong
+  // =========================================================================
+  function addResurrectionBush(mb, x, y, z, stateName, yaw = 0) {
+    const tile = stateName === 'dry' ? T.RESURR_DRY : (stateName === 'wake' ? T.RESURR_WAKE : T.RESURR_ALIVE);
+    const w = stateName === 'dry' ? 0.68 : (stateName === 'wake' ? 0.88 : 1.05);
+    const h = stateName === 'dry' ? 0.64 : (stateName === 'wake' ? 0.78 : 0.92);
+    mb.addCross(x, y, z, w, h, tile, yaw);
+    if (stateName === 'alive') mb.addCross(x, y, z, w * 0.82, h * 0.92, tile, yaw + 0.6);
+  }
+
+  function addFireballRainLily(mb, x, y, z, bloomStage, yaw = 0) {
+    if (bloomStage === 'dormant') {
+      mb.addCross(x, y, z, 0.42, 0.28, T.FIREBALL_DORMANT, yaw);
+      return;
+    }
+    const h = bloomStage === 'bud' ? 0.68 : 1.05;
+    mb.addCross(x, y, z, 0.56, h, T.FIREBALL_STEM, yaw);
+    const gSize = bloomStage === 'bud' ? 0.34 : 0.72;
+    const gy = y + h - 0.14;
+    // True 3D multi-plane crimson starburst sphere!
+    mb.addCross(x, gy - gSize * 0.35, z, gSize, gSize, T.FIREBALL_GLOBE, yaw);
+    mb.addCross(x, gy - gSize * 0.35, z, gSize * 0.95, gSize * 0.95, T.FIREBALL_GLOBE, yaw + 0.785);
+    // Horizontal starburst crown disc
+    const hs = gSize * 0.48;
+    mb.addQuad([x-hs,gy+0.12,z+hs],[x+hs,gy+0.12,z+hs],[x+hs,gy+0.12,z-hs],[x-hs,gy+0.12,z-hs],[0,1,0], T.FIREBALL_GLOBE, 0,0,1,1, [1,1,1,1], false, true);
+  }
+
+  // Ancient Ochre Cave Painting Panel (flush 0.03b off back wall of shaded cave!)
+  function addCaveArtPanel(mb, x, y, z, faceDir, artTile) {
+    const eps = 0.035;
+    if (faceDir === '+Z') {
+      mb.addQuad([x, y+1, z+eps], [x, y, z+eps], [x+1, y, z+eps], [x+1, y+1, z+eps], [0,0,1], artTile, 0,0,1,1, [0.95,0.95,0.95,0.95], true);
+    } else if (faceDir === '+X') {
+      mb.addQuad([x+eps, y+1, z+1], [x+eps, y, z+1], [x+eps, y, z], [x+eps, y+1, z], [1,0,0], artTile, 0,0,1,1, [0.95,0.95,0.95,0.95], true);
+    } else if (faceDir === '-Z') {
+      mb.addQuad([x+1, y+1, z-eps], [x+1, y, z-eps], [x, y, z-eps], [x, y+1, z-eps], [0,0,-1], artTile, 0,0,1,1, [0.95,0.95,0.95,0.95], true);
+    }
+  }
+
+  // Interactive Serengeti Rock Gong (sculpted balanced granite slab perched on 2 tiny fulcrum points!)
+  function addRockGong(mb, cx, cy, cz, scale = 1.0) {
+    // 2 small natural rock fulcrum stones lifting the resonant slab clear so it rings!
+    mb.addBox(cx - 0.34*scale, cy, cz - 0.16*scale, cx - 0.14*scale, cy + 0.16*scale, cz + 0.16*scale, T.ROCK_TUFF, 0.78);
+    mb.addBox(cx + 0.14*scale, cy, cz - 0.14*scale, cx + 0.32*scale, cy + 0.16*scale, cz + 0.14*scale, T.ROCK_TUFF, 0.78);
+    // Broad cantilevered resonant granite slab with worn hammer-dimple top!
+    mb.addBox(cx - 0.68*scale, cy + 0.15*scale, cz - 0.56*scale, cx + 0.68*scale, cy + 0.48*scale, cz + 0.56*scale, { top: T.GONG_TOP, bot: T.GONG_SIDE, side: T.GONG_SIDE }, 0.96);
+    // Tapered resonant lip overhang
+    mb.addBox(cx - 0.56*scale, cy + 0.48*scale, cz - 0.46*scale, cx + 0.56*scale, cy + 0.56*scale, cz + 0.46*scale, { top: T.GONG_TOP, bot: T.GONG_SIDE, side: T.GONG_SIDE }, 0.98);
+  }
+
+  // Compact approved tree context helpers (Red-Leaved Rock Fig + Remade Corkwood)
+  function addCompactFig(mb, ox, oy, oz) {
+    // 1x1 full pale trunk -> 12px shoulder -> 8px branches & cliff roots + lush copper-flush crown!
+    mb.addBox(ox, oy, oz, ox+1, oy+3, oz+1, T.FIG_BARK, 0.94);
+    // Draping cliff roots
+    mb.addBox(ox+0.15, oy-0.5, oz+0.8, ox+0.85, oy+0.5, oz+1.6, T.FIG_ROOT, 0.90);
+    mb.addBox(ox+0.25, oy-5.8, oz+1.4, ox+0.75, oy-0.3, oz+1.9, T.FIG_ROOT, 0.88);
+    mb.addBox(ox-1.1, oy-5.8, oz+1.1, ox-0.6, oy-0.2, oz+1.6, T.FIG_ROOT, 0.88);
+    // Lush emerald & copper-flush canopy
+    for (let dy=0;dy<=2;dy++) for (let dz=-2;dz<=2;dz++) for (let dx=-2;dx<=2;dx++) {
+      if (Math.hypot(dx/2.5, (dy-0.8)/1.6, dz/2.4) <= 1.0) {
+        const t = dy === 2 && hash3(dx,dy,dz,41)>0.4 ? T.FIG_FLUSH : T.FIG_LEAF;
+        mb.addSubBox(ox+dx, oy+3+dy, oz+dz, 0,0,0, 1,1,1, t, 0.95, 0, true);
+      }
+    }
+    mb.addCross(ox-1.5, oy+2, oz+1.5, 0.9, 0.95, T.FIG_DRAPE, 0.1);
+    mb.addCross(ox+2.5, oy+2, oz+0.5, 0.9, 0.95, T.FIG_DRAPE, 0.4);
+  }
+  function addCompactCork(mb, ox, oy, oz) {
+    mb.addBox(ox, oy, oz, ox+1, oy+2.5, oz+1, T.CORK_BARK, 0.94);
+    mb.addBox(ox+0.2, oy+2.2, oz+0.1, ox+1.8, oy+3.5, oz+0.8, T.CORK_BARK, 0.92);
+    mb.addBox(ox-1.2, oy+2.4, oz-0.2, ox+0.5, oy+3.8, oz+0.6, T.CORK_BARK, 0.92);
+    for (const [cx,cy,cz] of [[2,4,0],[-1,4,0],[0,5,-1]]) {
+      for (let dz=-1;dz<=1;dz++) for (let dx=-1;dx<=1;dx++) if (Math.abs(dx)+Math.abs(dz)<2) {
+        mb.addSubBox(ox+cx+dx, oy+cy, oz+cz+dz, 0,0,0, 1,1,1, T.CORK_LEAF, 0.95, 0, true);
+      }
+    }
+  }
+
+  function addSteve(mb, x, y, z) {
+    mb.addBox(x-0.22,y,z-0.11,x-0.01,y+0.74,z+0.11,T.STEVE_PANTS);
+    mb.addBox(x+0.01,y,z-0.11,x+0.22,y+0.74,z+0.11,T.STEVE_PANTS);
+    mb.addBox(x-0.22,y+0.74,z-0.12,x+0.22,y+1.38,z+0.12,T.STEVE_SHIRT);
+    mb.addBox(x-0.40,y+0.74,z-0.10,x-0.22,y+1.38,z+0.10,{top:T.STEVE_SHIRT,side:T.STEVE_SKIN,bot:T.STEVE_SKIN});
+    mb.addBox(x+0.22,y+0.74,z-0.10,x+0.40,y+1.38,z+0.10,{top:T.STEVE_SHIRT,side:T.STEVE_SKIN,bot:T.STEVE_SKIN});
+    mb.addBox(x-0.21,y+1.38,z-0.21,x+0.21,y+1.80,z+0.21,{top:T.STEVE_HAIR,side:T.STEVE_SKIN,bot:T.STEVE_SKIN});
+  }
+  function addSteppeGround(mb, halfW, halfD, centers = []) {
+    for (let z=-halfD;z<halfD;z++) for (let x=-halfW;x<halfW;x++) {
+      let minD=999; for (const kc of centers){const d=Math.hypot(x+0.5-kc.x,z+0.5-kc.z)/kc.r; if(d<minD)minD=d;}
+      const dEff=minD+(fbm2(x*0.15,z*0.15,404)-0.5)*0.45, n=fbm2(x*0.11+5.2,z*0.11-3.1,202);
+      let tile=T.STEPPE_GRIT;
+      if (dEff<1.10) tile=T.PAVEMENT;
+      else if (dEff<1.48 && dEff>1.20 && n>0.48) tile=T.RUNOFF_TURF;
+      else if (n<0.34) tile=T.STRAW_TURF;
+      else if (n>0.68) tile=T.PEBBLE_GRIT;
+      const ao=dEff<1.02?0.92:1.0;
+      mb.addQuad([x,0,z+1],[x+1,0,z+1],[x+1,0,z],[x,0,z],[0,1,0],tile,0,0,1,1,[ao,ao,ao,ao],false);
+      if (z===halfD-1) mb.addQuad([x,0,z+1],[x,-1.6,z+1],[x+1,-1.6,z+1],[x+1,0,z+1],[0,0,1],T.TURF_SIDE,0,0,1,1,[1,1,1,1],true);
+      if (z===-halfD)  mb.addQuad([x+1,0,z],[x+1,-1.6,z],[x,-1.6,z],[x,0,z],[0,0,-1],T.TURF_SIDE,0,0,1,1,[1,1,1,1],true);
+      if (x===halfW-1) mb.addQuad([x+1,0,z+1],[x+1,-1.6,z+1],[x+1,-1.6,z],[x+1,0,z],[1,0,0],T.TURF_SIDE,0,0,1,1,[1,1,1,1],true);
+      if (x===-halfW)  mb.addQuad([x,0,z],[x,-1.6,z],[x,-1.6,z+1],[x,0,z+1],[-1,0,0],T.TURF_SIDE,0,0,1,1,[1,1,1,1],true);
+    }
+  }
+
+  // =========================================================================
+  // 6. Scene Builder & Camera Presets
+  // =========================================================================
+  let currentGongCenters = { low: [-4.5, 6.2, 2.8], mid: [-4.5, 6.2, 2.8], high: [-4.5, 6.2, 2.8] };
+  let activePoolCenter = [-4.8, 5.9, 2.9];
+  let activeCaveDripSpots = [[3.5, 3.8, 4.4], [2.4, 3.8, 3.8], [4.6, 3.7, 3.9]];
+  let activeThermalCenters = [[-1.0, 14.5, -1.0], [4.2, 11.5, -1.2], [-4.8, 6.5, 2.8]];
+  let activeSunbeams = [];
+
+  const SCENE_META = {
+    vista: {
+      note: 'Living Castle Kopje: switch between Dry Midday Heat, Rain Awakening, and Post-Rain Dusk on the right! Notice the 1px Granite Lichen crusts on vanilla stone, unfurling Resurrection Bushes, Scarlet Fireball Rain-Lilies, Cave Art in the den, and the terrace Rock Gong.',
+      cams: [
+        { label: 'Hero Vista', yaw: 0.52, pitch: 0.28, dist: 38, tgt: [0, 5.2, 1] },
+        { label: 'Den Cave Art', yaw: 0.28, pitch: 0.10, dist: 10, tgt: [2.0, 1.8, 2.6] },
+        { label: 'Pool & Gong', yaw: -0.58, pitch: 0.36, dist: 14, tgt: [-4.8, 5.8, 2.9] },
+        { label: 'Thermals Sky', yaw: 0.65, pitch: 0.14, dist: 32, tgt: [0, 9.0, 0] }
+      ]
+    },
+    grotto: {
+      note: 'Shallow Kopje Grotto (9 blocks deep inside a Hero Kopje): Sunbeams slant through ceiling fissures onto a cool seep-pool ringed by Maidenhair Ferns & damp moss, pale Rock Fig taproots dangle straight down from the tree above, sparkling Kitum mineral salt veins streak the inner Tuff wall, and Ochre Cave Art frames the mouth! Toggle "Grotto Cutaway" to close the full roof.',
+      cams: [
+        { label: 'Cutaway Hero', yaw: 0.62, pitch: 0.26, dist: 20, tgt: [0, 2.6, 0] },
+        { label: 'Inside Grotto', yaw: 0.14, pitch: 0.08, dist: 10.5, tgt: [0, 2.0, -1.0] },
+        { label: 'Taproots & Pool', yaw: 0.45, pitch: 0.18, dist: 9.5, tgt: [0.4, 1.6, -1.2] },
+        { label: 'Salt Veins & Art', yaw: -0.35, pitch: 0.12, dist: 10.5, tgt: [-2.2, 2.0, -0.5] }
+      ]
+    },
+    plants: {
+      note: 'Pass 3 Plants & Lichen Bench: Left = Resurrection Bush stages (Dry Curled → Waking → Alive Jade + Catkins), Center = Fireball Rain-Lily (Dormant → Bud → Scarlet Starburst), Right = 1px African Granite Lichen Crusts (Orange, Gold, Sage) clinging to vanilla Dripstone/Andesite/Tuff!',
+      cams: [
+        { label: 'Full Bench', yaw: 0.18, pitch: 0.26, dist: 18, tgt: [0, 1.4, 0] },
+        { label: 'Resurrection Bush', yaw: 0.35, pitch: 0.22, dist: 9, tgt: [-5.0, 0.8, 0] },
+        { label: 'Fireball Lily', yaw: -0.15, pitch: 0.24, dist: 8, tgt: [0.0, 0.9, 0] },
+        { label: '1px Lichen Crusts', yaw: -0.45, pitch: 0.28, dist: 9, tgt: [5.5, 1.2, 0] }
+      ]
+    },
+    discover: {
+      note: 'Rare Kopje Discoverables: All 4 Ancient Ochre Cave Paintings (Eland Herd, Elephant & Sun, Giraffe March, Rain Spiral) inside a shaded Tuff/Dripstone overhang + 3 Interactive Serengeti Rock Gongs (Low, Mid, High) — click the Gong buttons on the right to play them!',
+      cams: [
+        { label: 'Cave & Gongs', yaw: 0.24, pitch: 0.20, dist: 16, tgt: [0, 2.0, 0] },
+        { label: 'Cave Murals', yaw: 0.04, pitch: 0.10, dist: 10, tgt: [0, 2.2, -1.8] },
+        { label: 'Rock Gongs', yaw: 0.42, pitch: 0.38, dist: 10, tgt: [0, 0.7, 3.4] }
+      ]
+    },
+    ambience: {
+      note: 'Ambience & Desert Bloom Lab: focused close-up of the kopje crown, gnamma rainwater pool & shaded cavern — toggle Heat Shimmer/Thermals, Cave Drips, Pool Ripples & Dusk Midges, and flip between Dry Midday, Rain Awakening & Dusk!',
+      cams: [
+        { label: 'All Ambience', yaw: 0.46, pitch: 0.26, dist: 28, tgt: [0, 5.6, 1] },
+        { label: 'Pool & Midges', yaw: -0.62, pitch: 0.42, dist: 11, tgt: [-4.8, 5.8, 2.9] },
+        { label: 'Cave Drips', yaw: 0.28, pitch: 0.12, dist: 11, tgt: [3.2, 2.1, 4.4] }
+      ]
+    }
+  };
+
+  function buildActiveScene() {
+    const mb = new MeshBuilder();
+    const M = MODES[STATE.mode];
+    const bushStage = M.bloomTarget >= 0.9 ? 'alive' : (M.bloomTarget >= 0.4 ? 'wake' : 'dry');
+    const lilyStage = M.bloomTarget >= 0.9 ? 'bloom' : (M.bloomTarget >= 0.4 ? 'bud' : 'dormant');
+
+    if (STATE.scene === 'vista' || STATE.scene === 'ambience') {
+      addSteppeGround(mb, 20, 18, [{ x: 0, z: 0, r: 12.2 }]);
+      emitKopjeWithLichen(mb, getCastleKopje(), 0, 0, 0);
+
+      // Approved tree context
+      addCompactFig(mb, 3, 6, 3);
+      addCompactCork(mb, -11, 0, 4);
+      addCompactCork(mb, 11, 0, -4);
+
+      // Resurrection Bushes perched right on granite ledges & apron crevices!
+      addResurrectionBush(mb, -7.2, 6.0, 2.2, bushStage, 0.2);
+      addResurrectionBush(mb, -2.5, 6.0, 4.4, bushStage, 0.9);
+      addResurrectionBush(mb, 6.5, 3.0, 2.2, bushStage, 1.4);
+      addResurrectionBush(mb, -8.5, 0.0, 7.6, bushStage, 0.5);
+      addResurrectionBush(mb, 7.8, 0.0, 6.2, bushStage, 2.0);
+
+      // Fireball Rain-Lilies along the wet kopje runoff apron!
+      addFireballRainLily(mb, -3.5, 0.0, 9.6, lilyStage, 0.2);
+      addFireballRainLily(mb, -2.4, 0.0, 10.2, lilyStage, 0.9);
+      addFireballRainLily(mb, 1.8, 0.0, 9.8, lilyStage, 1.5);
+      addFireballRainLily(mb, 8.6, 0.0, 4.8, lilyStage, 0.5);
+      addFireballRainLily(mb, -9.8, 0.0, 5.2, lilyStage, 1.1);
+
+      // Interactive Serengeti Rock Gong perched on the sunlit SW terrace beside the rock pool!
+      addRockGong(mb, -6.2, 6.0, 4.6, 1.0);
+      currentGongCenters = { low: [-6.2, 6.5, 4.6], mid: [-6.2, 6.5, 4.6], high: [-6.2, 6.5, 4.6] };
+
+      // Ancient Ochre Cave Paintings flush against the solid back wall (z=1 -> +Z face at z=2.0) of the SE shaded overhang cavern!
+      if (STATE.showCaveArt) {
+        addCaveArtPanel(mb, 1.0, 1.1, 2.0, '+Z', T.ART_ELAND);
+        addCaveArtPanel(mb, 2.0, 1.1, 2.0, '+Z', T.ART_ELEPHANT);
+      }
+
+      // Aloes & Sansevieria context
+      mb.addCross(5.2, 0, 8.4, 0.72, 0.60, T.ALOE_LEAF, 0.2);
+      mb.addBox(5.15, 0.35, 8.35, 5.25, 1.38, 8.45, T.ALOE_LEAF);
+      mb.addBox(5.09, 1.24, 8.29, 5.31, 1.80, 8.51, T.ALOE_TORCH);
+      mb.addCross(0.5, 0, 6.4, 0.58, 0.80, T.SANSEVIERIA, 0.4);
+      mb.addCross(-5.5, 0, 10.8, 0.88, 0.92, T.SILVER_GRASS, 0.2);
+
+      activePoolCenter = [-4.8, 5.9, 2.9];
+      activeCaveDripSpots = [[3.6, 3.9, 4.5], [2.4, 3.8, 3.8], [4.5, 3.8, 4.1]];
+      activeThermalCenters = [[-1.0, 14.5, -1.0], [4.2, 11.5, -1.2], [-4.8, 6.6, 2.9]];
+      activeSunbeams = [];
+
+      if (STATE.showSteve) {
+        addSteve(mb, 3.6, 0, 6.8);
+        addSteve(mb, -7.8, 6.0, 3.2);
+      }
+    }
+    else if (STATE.scene === 'grotto') {
+      // SHALLOW KOPJE GROTTO (9 blocks deep vaulted Pure-Vanilla Tuff/Dripstone chamber with skylight fissures!)
+      addSteppeGround(mb, 11, 10, [{ x: 0, z: -1, r: 9.0 }]);
+      const cut = STATE.grottoCutaway;
+
+      // 1) Grotto floor: cool packed mud + sunken subterranean seep-pool + lush damp seep-moss rim!
+      for (let z = -6; z <= 3; z++) for (let x = -4; x <= 4; x++) {
+        const dPool = Math.hypot((x - 0.5) / 2.2, (z + 1.5) / 2.0);
+        if (dPool <= 1.0 && z >= -4 && z <= 1) {
+          // Clear cool subterranean rainwater seep-pool!
+          mb.addQuad([x, 0.12, z+1], [x+1, 0.12, z+1], [x+1, 0.12, z], [x, 0.12, z], [0,1,0], T.WATER, 0,0,1,1, [0.92,0.92,0.92,0.92], false);
+        } else if (dPool <= 1.52 && z >= -5 && z <= 2) {
+          // Damp velvety seep-moss cushions hugging the cool pool rim!
+          mb.addSubBox(x, 0, z, 0, 0, 0, 1, 0.14, 1, T.GROTTO_MOSS, 0.90, 2);
+        }
+      }
+
+      // 2) Vaulted Pure-Vanilla Granite Shell (Back wall z=-6, Left wall x=-5, Right wall x=4 [cutaway!], Roof y=4..6)
+      for (let z = -6; z <= 3; z++) {
+        for (let y = 0; y <= 5; y++) {
+          for (let x = -5; x <= 4; x++) {
+            const isBack = (z === -6);
+            const isLeft = (x === -5 && z <= 2);
+            const isRight = (x === 4 && z <= 1);
+            const isRoof = (y === 4 && z >= -6 && z <= 2 && x >= -5 && x <= 4) || (y === 5 && z >= -5 && z <= 1 && x >= -4 && x <= 3);
+            const isCornerArch = (y === 3 && (x === -4 || x === 3) && z >= -5 && z <= 1);
+            if (!(isBack || isLeft || isRight || isRoof || isCornerArch)) continue;
+
+            // 2 narrow 1-block daylight skylight fissures in the roof letting sunbeams strike the seep-pool!
+            if (isRoof && ((x === 0 && z === -2) || (x === 1 && z === -1))) continue;
+
+            // Optional Cutaway slicing away the front-right corner so user can orbit effortlessly into the grotto!
+            if (cut && x >= 1 && z >= -3 && (isRight || (isRoof && x >= 2 && z >= -2) || (isCornerArch && x === 3))) continue;
+
+            const t = y >= 5 ? ((x+z)%3===0 ? T.ROCK_ANDESITE : T.ROCK_DRIPSTONE)
+                    : (y === 0 ? T.ROCK_PACKED_MUD
+                    : ((x + y + z) % 4 === 0 ? T.ROCK_DRIPSTONE : T.ROCK_TUFF));
+            const ao = y >= 4 ? 0.92 : 0.80;
+            if (isCornerArch) {
+              // Sculpted vaulted overhang bevel (upside-down Tuff slab/stair feel!)
+              mb.addSubBox(x, y, z, 0, 0.5, 0, 1, 1, 1, T.ROCK_TUFF, 0.74, 0);
+            } else {
+              mb.addBox(x, y, z, x + 1, y + 1, z + 1, t, ao);
+              // 1px Lichen crusts on top sunlit exterior of the grotto roof!
+              if (STATE.showLichen && y === 5 && hash2(x, z, 881) > 0.62) {
+                const lt = hash2(x, z, 887) > 0.5 ? T.LICHEN_ORANGE : T.LICHEN_GOLD;
+                mb.addQuad([x, 6.025, z+1],[x+1, 6.025, z+1],[x+1, 6.025, z],[x, 6.025, z],[0,1,0], lt, 0,0,1,1,[0.96,0.96,0.96,0.96],false);
+              }
+            }
+          }
+        }
+      }
+
+      // 3) Perched Red-Leaved Rock Fig atop the grotto roof + PALE DANGLING TAPROOTS piercing straight down through ceiling cracks to the seep-pool!
+      addCompactFig(mb, -2, 6, -3);
+      // Thick pale ceiling-hugging taproot bundles descending into the cool seep-pool!
+      const taproots = [
+        { x: -0.2, z: -2.2, yTop: 5.5, yBot: 0.1, w: 0.28 },
+        { x:  0.4, z: -1.8, yTop: 5.2, yBot: 0.1, w: 0.22 },
+        { x: -1.4, z: -3.2, yTop: 4.2, yBot: 0.8, w: 0.20 },
+        { x:  1.2, z: -1.1, yTop: 5.4, yBot: 0.1, w: 0.24 },
+        { x: -3.8, z: -4.8, yTop: 4.2, yBot: 0.0, w: 0.30 } // Thick root hugging the cool back-left Tuff wall!
+      ];
+      for (const r of taproots) {
+        const hw = r.w * 0.5;
+        // Organic slight bend halfway down
+        const midY = (r.yTop + r.yBot) * 0.5;
+        mb.addBox(r.x - hw, midY, r.z - hw, r.x + hw, r.yTop, r.z + hw, T.FIG_ROOT, 0.88);
+        mb.addBox(r.x - hw + 0.12, r.yBot, r.z - hw + 0.10, r.x + hw + 0.12, midY + 0.2, r.z + hw + 0.10, T.FIG_ROOT, 0.84);
+      }
+
+      // 4) Secret Oasis Maidenhair Shade Ferns thriving around the cool seep-pool!
+      const ferns = [[-1.6, -1.8], [-1.2, -3.4], [2.4, -2.8], [2.6, -0.4], [-1.8, 0.6], [0.2, -3.8], [1.8, 0.8]];
+      ferns.forEach(([fx, fz], i) => mb.addCross(fx, 0.12, fz, 0.82, 0.78, T.GROTTO_FERN, i * 0.6));
+
+      // 5) Sparkling Kitum-Style Mineral Salt-Crust Veins streaking the deep inner Tuff walls!
+      const eps = 0.032;
+      // Back wall (z=-5.0 facing +Z)
+      for (const [sx, sy] of [[-3, 1], [-2, 2], [-1, 1], [1, 2], [2, 1]]) {
+        mb.addQuad([sx, sy+1, -5+eps], [sx, sy, -5+eps], [sx+1, sy, -5+eps], [sx+1, sy+1, -5+eps], [0,0,1], T.SALT_VEIN, 0,0,1,1, [0.96,0.96,0.96,0.96], true);
+      }
+      // Left wall (x=-4.0 facing +X)
+      for (const [sz, sy] of [[-4, 1], [-3, 2], [-2, 1]]) {
+        mb.addQuad([-4+eps, sy+1, sz+1], [-4+eps, sy, sz+1], [-4+eps, sy, sz], [-4+eps, sy+1, sz], [1,0,0], T.SALT_VEIN, 0,0,1,1, [0.96,0.96,0.96,0.96], true);
+      }
+
+      // 6) Ancient Ochre Cave Paintings on the dry sheltered entrance wall (left mouth x=-4.0 facing +X)!
+      if (STATE.showCaveArt) {
+        addCaveArtPanel(mb, -4.0, 1.3, 0.0, '+X', T.ART_ELAND);
+        addCaveArtPanel(mb, -4.0, 1.3, 1.1, '+X', T.ART_ELEPHANT);
+      }
+
+      // Resurrection Bush & Fireball Lily just outside the sunny grotto entrance!
+      addResurrectionBush(mb, -3.4, 0, 4.4, bushStage, 0.3);
+      addFireballRainLily(mb, 2.8, 0, 4.2, lilyStage, 0.6);
+
+      // Rock Gong right beside the grotto entrance!
+      addRockGong(mb, 4.4, 0, 3.6, 0.96);
+      currentGongCenters = { low: [4.4, 0.56, 3.6], mid: [4.4, 0.56, 3.6], high: [4.4, 0.56, 3.6] };
+
+      activePoolCenter = [0.5, 0.14, -1.5];
+      activeCaveDripSpots = [[0.2, 4.0, -1.8], [1.1, 4.0, -1.1], [-1.0, 3.9, -2.5]];
+      activeThermalCenters = [];
+      activeSunbeams = [
+        { x: 0.5, z: -1.5, yTop: 5.5, yBot: 0.15, tiltX: -0.45, tiltZ: 0.35 },
+        { x: 1.5, z: -0.5, yTop: 5.5, yBot: 0.15, tiltX: -0.45, tiltZ: 0.35 }
+      ];
+      if (STATE.showSteve) addSteve(mb, -2.2, 0, 2.6);
+    }
+    else if (STATE.scene === 'plants') {
+      addSteppeGround(mb, 11, 7, [{ x: 5.5, z: 0, r: 4.5 }]);
+      // Left: 3 Resurrection Bush states (Dry -> Waking -> Alive) on granite steps
+      for (const [bx, st] of [[-7.2, 'dry'], [-5.0, 'wake'], [-2.8, 'alive']]) {
+        mb.addBox(bx-0.6, 0, -0.6, bx+0.6, 0.5, 0.6, T.ROCK_DRIPSTONE, 0.94);
+        addResurrectionBush(mb, bx, 0.5, 0, st, 0.2);
+      }
+      // Center: 3 Fireball Rain-Lily states (Dormant -> Bud -> Scarlet Starburst Bloom)
+      addFireballRainLily(mb, -0.9, 0, 0, 'dormant', 0.2);
+      addFireballRainLily(mb, 0.4, 0, 0, 'bud', 0.5);
+      addFireballRainLily(mb, 1.8, 0, 0, 'bloom', 0.1);
+
+      // Right: 1px Granite Lichen Crusts (Orange, Gold, Sage) clinging to Dripstone, Andesite & Tuff blocks!
+      const lichenShowcase = [
+        [4.0, T.ROCK_DRIPSTONE, T.LICHEN_ORANGE],
+        [5.6, T.ROCK_ANDESITE,  T.LICHEN_GOLD],
+        [7.2, T.ROCK_TUFF,      T.LICHEN_SAGE]
+      ];
+      for (const [rx, rTile, lTile] of lichenShowcase) {
+        mb.addBox(rx, 0, -0.6, rx+1.2, 1.2, 0.6, rTile, 0.96);
+        if (STATE.showLichen) {
+          mb.addQuad([rx, 1.225, 0.6],[rx+1.2, 1.225, 0.6],[rx+1.2, 1.225, -0.6],[rx, 1.225, -0.6],[0,1,0], lTile, 0,0,1,1,[0.98,0.98,0.98,0.98],false);
+          mb.addQuad([rx, 1.2, 0.625],[rx, 0, 0.625],[rx+1.2, 0, 0.625],[rx+1.2, 1.2, 0.625],[0,0,1], lTile, 0,0,1,1,[0.96,0.96,0.96,0.96],true);
+        }
+      }
+      if (STATE.showSteve) addSteve(mb, 0.0, 0, 3.2);
+      activePoolCenter = null; activeCaveDripSpots = []; activeThermalCenters = []; activeSunbeams = [];
+    }
+    else if (STATE.scene === 'discover') {
+      addSteppeGround(mb, 10, 9, [{ x: 0, z: -2, r: 8.5 }]);
+      // Build an authentic open-front Hero Kopje shaded overhang wall (Tuff + Dripstone!)
+      for (let x = -5; x < 5; x++) {
+        for (let y = 0; y < 4; y++) {
+          const t = (y === 0) ? T.ROCK_PACKED_MUD : ((x + y) % 3 === 0 ? T.ROCK_DRIPSTONE : T.ROCK_TUFF);
+          mb.addBox(x, y, -3, x + 1, y + 1, -2, t, 0.85);
+        }
+        // Cantilevered overhang roof slab!
+        for (let z = -3; z <= 0; z++) {
+          mb.addBox(x, 4, z, x + 1, 5, z + 1, z === 0 ? T.ROCK_ANDESITE : T.ROCK_DRIPSTONE, 0.92);
+        }
+      }
+      // Side buttress pillars framing the cave mouth
+      for (let y = 0; y < 4; y++) {
+        mb.addBox(-5, y, -2, -4, y + 1, 0, T.ROCK_TUFF, 0.82);
+        mb.addBox(4, y, -2, 5, y + 1, 0, T.ROCK_TUFF, 0.82);
+      }
+
+      // All 4 Ancient Ochre Cave Paintings displayed side-by-side inside the sheltered overhang!
+      if (STATE.showCaveArt) {
+        addCaveArtPanel(mb, -3.5, 1.4, -2.0, '+Z', T.ART_ELAND);
+        addCaveArtPanel(mb, -1.5, 1.4, -2.0, '+Z', T.ART_ELEPHANT);
+        addCaveArtPanel(mb,  0.5, 1.4, -2.0, '+Z', T.ART_GIRAFFE);
+        addCaveArtPanel(mb,  2.5, 1.4, -2.0, '+Z', T.ART_SPIRAL);
+      }
+
+      // 3 Interactive Serengeti Rock Gongs (Low Bass, Mid Singing, High Bell!)
+      addRockGong(mb, -3.0, 0, 3.2, 1.15);
+      addRockGong(mb,  0.0, 0, 3.4, 0.98);
+      addRockGong(mb,  2.8, 0, 3.2, 0.82);
+      currentGongCenters = { low: [-3.0, 0.65, 3.2], mid: [0.0, 0.56, 3.4], high: [2.8, 0.48, 3.2] };
+
+      activePoolCenter = null;
+      activeCaveDripSpots = [[-2.5, 3.9, -0.5], [0.2, 3.9, -0.4], [2.8, 3.9, -0.6]];
+      activeThermalCenters = [];
+      activeSunbeams = [];
+      if (STATE.showSteve) addSteve(mb, -5.8, 0, 2.0);
+    }
+
+    return mb;
+  }
+
+  // =========================================================================
+  // 7. Live Animated Ambient FX Builder (Thermals, Heat Shimmer, Rain, Cave Drips, Pool Ripples, Dusk Midges, Gong Waves!)
+  // =========================================================================
+  function buildLiveFx(nowMs) {
+    const t = nowMs * 0.001;
+    const fxPos = [], fxCol = [];
+    const M = MODES[STATE.mode];
+
+    function pushQuad(p0, p1, p2, p3, r, g, b, a) {
+      const pts = [p0, p1, p2, p0, p2, p3];
+      for (const p of pts) { fxPos.push(p[0], p[1], p[2]); fxCol.push(r, g, b, a); }
+    }
+    function pushRing(cx, cy, cz, rad, thick, r, g, b, a, segs = 20) {
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const rIn = Math.max(0.02, rad - thick), rOut = rad;
+        pushQuad(
+          [cx + c0*rIn, cy, cz + s0*rIn], [cx + c0*rOut, cy, cz + s0*rOut],
+          [cx + c1*rOut, cy, cz + s1*rOut], [cx + c1*rIn, cy, cz + s1*rIn],
+          r, g, b, a
+        );
+      }
+    }
+
+    // 1) Midday Heat Shimmer & Soaring Thermal Updraft Ribbons over Hero Kopje Crowns!
+    if (STATE.showThermals && M.thermals && activeThermalCenters.length > 0) {
+      for (let ti = 0; ti < activeThermalCenters.length; ti++) {
+        const [tx, ty, tz] = activeThermalCenters[ti];
+        // Rising helical pale warm thermal wisps (visible soaring cues for Eagles & players!)
+        for (let k = 0; k < 10; k++) {
+          const ph = ((t * 0.24 + k * 0.1 + ti * 0.37) % 1.0);
+          const y0 = ty + ph * 9.5;
+          const ang = ph * 5.2 + k * 1.4;
+          const rad = 0.8 + ph * 2.4;
+          const x = tx + Math.cos(ang) * rad, z = tz + Math.sin(ang) * rad;
+          const env = Math.sin(ph * Math.PI);
+          const w = 0.18 + ph * 0.18, h = 0.65;
+          pushQuad([x-w,y0,z],[x+w,y0,z],[x+w,y0+h,z],[x-w,y0+h,z], 1.0, 0.96, 0.86, env * 0.26);
+          pushQuad([x,y0,z-w],[x,y0,z+w],[x,y0+h,z+w],[x,y0+h,z-w], 1.0, 0.96, 0.86, env * 0.26);
+        }
+      }
+    }
+
+    // 2) Overhang Cave Condensation Drips (slow glistening droplets + splash ring on cave floor!)
+    if (STATE.showDrips && activeCaveDripSpots.length > 0) {
+      for (let i = 0; i < activeCaveDripSpots.length; i++) {
+        const [dx, dy, dz] = activeCaveDripSpots[i];
+        const ph = (t * 0.45 + i * 0.34) % 1.0;
+        if (ph < 0.72) {
+          const u = ph / 0.72;
+          const y = dy - u * u * (dy - 0.08);
+          const w = 0.055, h = 0.16;
+          pushQuad([dx-w,y,dz],[dx+w,y,dz],[dx+w,y+h,dz],[dx-w,y+h,dz], 0.58, 0.86, 1.0, 0.88);
+          pushQuad([dx,y,dz-w],[dx,y,dz+w],[dx,y+h,dz+w],[dx,y+h,dz-w], 0.58, 0.86, 1.0, 0.88);
+        } else {
+          const su = (ph - 0.72) / 0.28;
+          pushRing(dx, 0.05, dz, 0.08 + su * 0.42, 0.04, 0.66, 0.90, 1.0, (1 - su) * 0.62, 12);
+        }
+      }
+    }
+
+    // 3) Gnamma Rock Pool Ripples + Dusk Midges/Fireflies!
+    if (STATE.showPoolFx && activePoolCenter && M.poolFillTarget > 0.5) {
+      const [px, py, pz] = activePoolCenter;
+      const ripCount = M.rain ? 5 : 2;
+      for (let i = 0; i < ripCount; i++) {
+        const ph = (t * (M.rain ? 1.1 : 0.42) + i / ripCount) % 1.0;
+        const ox = Math.sin(i * 4.3) * 0.75, oz = Math.cos(i * 3.1) * 0.60;
+        pushRing(px + ox, py + 0.02, pz + oz, 0.06 + ph * 0.78, 0.045, 0.84, 0.95, 1.0, (1 - ph) * 0.55, 16);
+      }
+      if (M.midges) {
+        // Tiny glowing dusk midges / fireflies bobbing above the rainwater pool!
+        for (let i = 0; i < 14; i++) {
+          const a = t * (0.9 + (i % 3) * 0.35) + i * 1.9;
+          const mx = px + Math.cos(a) * (0.45 + (i % 4) * 0.32);
+          const mz = pz + Math.sin(a * 1.3) * (0.40 + (i % 3) * 0.30);
+          const my = py + 0.35 + Math.sin(t * 2.2 + i) * 0.25 + (i % 3) * 0.24;
+          const pulse = 0.55 + Math.sin(t * 5.0 + i * 2.3) * 0.45;
+          const sz = 0.065;
+          const gold = i % 2 === 0;
+          pushQuad([mx-sz,my-sz,mz],[mx+sz,my-sz,mz],[mx+sz,my+sz,mz],[mx-sz,my+sz,mz], gold?1.0:0.75, gold?0.90:0.96, gold?0.42:0.86, pulse * 0.90);
+          pushQuad([mx,my-sz,mz-sz],[mx,my-sz,mz+sz],[mx,my+sz,mz+sz],[mx,my+sz,mz-sz], gold?1.0:0.75, gold?0.90:0.96, gold?0.42:0.86, pulse * 0.90);
+        }
+      }
+    }
+
+    // 4) Sweeping Rain Streaks during the Rain Awakening Event!
+    if (M.rain) {
+      for (let i = 0; i < 65; i++) {
+        const ph = (t * 2.1 + hash2(i, 19, 901)) % 1.0;
+        const rx = (hash2(i, 3, 701) - 0.5) * 32;
+        const rz = (hash2(i, 7, 709) - 0.5) * 28;
+        const ry = 22.0 * (1 - ph);
+        const w = 0.032, h = 1.25, sl = 0.24;
+        pushQuad([rx-w,ry,rz],[rx+w,ry,rz],[rx+w+sl,ry+h,rz],[rx-w+sl,ry+h,rz], 0.78, 0.88, 0.98, 0.44);
+      }
+    }
+
+    // 5) Volumetric Skylight Sunbeam Shafts + Drifting Dust Motes inside the Shallow Kopje Grotto!
+    if (activeSunbeams.length > 0 && !M.rain) {
+      const isDusk = STATE.mode === 'post_rain_dusk';
+      const br = isDusk ? 1.0 : 1.0, bg = isDusk ? 0.82 : 0.96, bb = isDusk ? 0.56 : 0.80;
+      const ba = isDusk ? 0.14 : 0.17;
+      for (let bi = 0; bi < activeSunbeams.length; bi++) {
+        const b = activeSunbeams[bi];
+        const wT = 0.42, wB = 0.92;
+        const bx1 = b.x + b.tiltX, bz1 = b.z + b.tiltZ;
+        // Two crossed angled soft sunbeam ribbons
+        pushQuad([b.x-wT,b.yTop,b.z], [b.x+wT,b.yTop,b.z], [bx1+wB,b.yBot,bz1], [bx1-wB,b.yBot,bz1], br, bg, bb, ba);
+        pushQuad([b.x,b.yTop,b.z-wT], [b.x,b.yTop,b.z+wT], [bx1,b.yBot,bz1+wB], [bx1,b.yBot,bz1-wB], br, bg, bb, ba);
+        // Slow sunlit dust motes floating lazily inside the sunbeam!
+        for (let m = 0; m < 8; m++) {
+          const u = ((t * 0.08 + m * 0.13 + bi * 0.4) % 1.0);
+          const my = b.yBot + 0.4 + u * (b.yTop - b.yBot - 0.8);
+          const prog = (b.yTop - my) / (b.yTop - b.yBot);
+          const mx = b.x + b.tiltX * prog + Math.sin(t * 0.9 + m * 2.1) * 0.35;
+          const mz = b.z + b.tiltZ * prog + Math.cos(t * 0.7 + m * 1.7) * 0.35;
+          const sz = 0.048, env = Math.sin(u * Math.PI);
+          pushQuad([mx-sz,my-sz,mz],[mx+sz,my-sz,mz],[mx+sz,my+sz,mz],[mx-sz,my+sz,mz], 1.0, 0.94, 0.72, env * 0.82);
+        }
+      }
+    }
+
+    // 6) Interactive Serengeti Rock Gong Expanding Acoustic Waves!
+    for (let i = gongRings.length - 1; i >= 0; i--) {
+      const g = gongRings[i];
+      const age = (nowMs - g.t0) * 0.001;
+      if (age > 2.2) { gongRings.splice(i, 1); continue; }
+      const u = age / 2.2;
+      const rad = 0.4 + u * 6.5;
+      const a = (1 - u) * (1 - u) * 0.78;
+      pushRing(g.x, g.y + u * 0.65, g.z, rad, 0.12, g.col[0], g.col[1], g.col[2], a, 28);
+      if (age < 1.5) {
+        const u2 = age / 1.5;
+        pushRing(g.x, g.y + 0.15 + u2 * 0.45, g.z, 0.25 + u2 * 3.8, 0.08, 1.0, 0.96, 0.82, (1 - u2) * 0.65, 24);
+      }
+    }
+
+    return { pos: fxPos, col: fxCol, vertCount: fxPos.length / 3 };
+  }
+
+  // =========================================================================
+  // 8. WebGL Renderer (World Pass + Alpha-Blended Live FX Pass!)
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) { document.getElementById('glErr').classList.remove('hidden'); return; }
+  function showErr(m) { const el = document.getElementById('glErr'); el.classList.remove('hidden'); el.querySelector('p').textContent = String(m); }
+
+  const VS_SKY = `attribute vec2 aPos; varying vec2 vUv; void main(){ vUv = aPos*0.5+0.5; gl_Position = vec4(aPos,0.999,1.0); }`;
+  const FS_SKY = `precision mediump float; varying vec2 vUv; uniform vec3 uSkyTop; uniform vec3 uSkyHor; void main(){ gl_FragColor = vec4(mix(uSkyHor, uSkyTop, pow(smoothstep(0.18,0.92,vUv.y),0.78)), 1.0); }`;
+  const VS_WORLD = `
+    attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUv; attribute float aAo;
+    uniform mat4 uProj; uniform mat4 uView;
+    varying vec3 vNorm; varying vec2 vUv; varying float vAo; varying float vDist;
+    void main(){ vec4 mv = uView * vec4(aPos,1.0); vNorm=aNorm; vUv=aUv; vAo=aAo; vDist=length(mv.xyz); gl_Position = uProj * mv; }
+  `;
+  const FS_WORLD = `
+    precision mediump float;
+    varying vec3 vNorm; varying vec2 vUv; varying float vAo; varying float vDist;
+    uniform sampler2D uAtlas; uniform vec3 uSunDir; uniform vec3 uSunCol;
+    uniform vec3 uSkyCol; uniform vec3 uGndCol; uniform vec3 uFogCol;
+    void main(){
+      vec4 tex = texture2D(uAtlas, vUv);
+      if (tex.a < 0.5) discard;
+      vec3 n = normalize(vNorm);
+      float ndl = max(dot(n, normalize(uSunDir)), 0.0);
+      vec3 hemi = mix(uGndCol, uSkyCol, n.y * 0.5 + 0.5);
+      vec3 lit = tex.rgb * (hemi * 0.74 + uSunCol * ndl * 0.66) * vAo;
+      float fogF = clamp((vDist - 42.0) / 96.0, 0.0, 0.58);
+      gl_FragColor = vec4(mix(lit, uFogCol, fogF), 1.0);
+    }
+  `;
+  const VS_FX = `
+    attribute vec3 aPos; attribute vec4 aCol;
+    uniform mat4 uProj; uniform mat4 uView;
+    varying vec4 vCol;
+    void main(){ vCol = aCol; gl_Position = uProj * uView * vec4(aPos, 1.0); }
+  `;
+  const FS_FX = `precision mediump float; varying vec4 vCol; void main(){ gl_FragColor = vCol; }`;
+
+  function compile(t,s){ const sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; }
+  function link(v,f){ const p=gl.createProgram(); gl.attachShader(p,compile(gl.VERTEX_SHADER,v)); gl.attachShader(p,compile(gl.FRAGMENT_SHADER,f)); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+
+  let progSky, progWorld, progFx;
+  try { progSky = link(VS_SKY, FS_SKY); progWorld = link(VS_WORLD, FS_WORLD); progFx = link(VS_FX, FS_FX); } catch(e){ showErr(e.message); return; }
+
+  const skyLoc = { aPos: gl.getAttribLocation(progSky,'aPos'), uSkyTop: gl.getUniformLocation(progSky,'uSkyTop'), uSkyHor: gl.getUniformLocation(progSky,'uSkyHor') };
+  const worldLoc = {
+    aPos: gl.getAttribLocation(progWorld,'aPos'), aNorm: gl.getAttribLocation(progWorld,'aNorm'),
+    aUv: gl.getAttribLocation(progWorld,'aUv'), aAo: gl.getAttribLocation(progWorld,'aAo'),
+    uProj: gl.getUniformLocation(progWorld,'uProj'), uView: gl.getUniformLocation(progWorld,'uView'),
+    uSunDir: gl.getUniformLocation(progWorld,'uSunDir'), uSunCol: gl.getUniformLocation(progWorld,'uSunCol'),
+    uSkyCol: gl.getUniformLocation(progWorld,'uSkyCol'), uGndCol: gl.getUniformLocation(progWorld,'uGndCol'),
+    uFogCol: gl.getUniformLocation(progWorld,'uFogCol'), uAtlas: gl.getUniformLocation(progWorld,'uAtlas')
+  };
+  const fxLoc = {
+    aPos: gl.getAttribLocation(progFx,'aPos'), aCol: gl.getAttribLocation(progFx,'aCol'),
+    uProj: gl.getUniformLocation(progFx,'uProj'), uView: gl.getUniformLocation(progFx,'uView')
+  };
+
+  const skyBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+  const atlasTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildAtlasCanvas());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const geo = { pos: gl.createBuffer(), norm: gl.createBuffer(), uv: gl.createBuffer(), ao: gl.createBuffer(), vertCount: 0 };
+  const fxBuf = { pos: gl.createBuffer(), col: gl.createBuffer() };
+
+  function rebuildGeometry() {
+    const mb = buildActiveScene();
+    geo.vertCount = mb.pos.length / 3;
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.pos);  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.pos), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.norm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.norm), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.uv);   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.uv), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.ao);   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.ao), gl.STATIC_DRAW);
+    document.getElementById('statTris').textContent = `${Math.round(geo.vertCount/3).toLocaleString()} tris`;
+  }
+
+  function matPerspective(fovy, asp, n, f){ const k=1/Math.tan(fovy/2), nf=1/(n-f); return new Float32Array([k/asp,0,0,0, 0,k,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]); }
+  function matLookAt(e,t,u){
+    let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],zl=Math.hypot(zx,zy,zz)||1; zx/=zl;zy/=zl;zz/=zl;
+    let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx,xl=Math.hypot(xx,xy,xz)||1; xx/=xl;xy/=xl;xz/=xl;
+    let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+    return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+  }
+
+  const cam = { yaw: 0.52, pitch: 0.28, dist: 38, tgt: [0, 5.2, 1] };
+  let camAnim = null;
+  function setCamera(p, instant = false) {
+    if (instant) { cam.yaw=p.yaw; cam.pitch=p.pitch; cam.dist=p.dist; cam.tgt=[...p.tgt]; camAnim=null; }
+    else camAnim = { t0: performance.now(), dur: 320, from: { yaw:cam.yaw, pitch:cam.pitch, dist:cam.dist, tgt:[...cam.tgt] }, to: { yaw:p.yaw, pitch:p.pitch, dist:p.dist, tgt:[...p.tgt] } };
+  }
+
+  let dragMode = null, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); camAnim=null; dragMode=(e.button===2||e.shiftKey)?'pan':'orbit'; lx=e.clientX; ly=e.clientY; });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (dragMode==='orbit') { cam.yaw -= dx*0.0068; cam.pitch = Math.max(-0.25, Math.min(1.48, cam.pitch + dy*0.0068)); }
+    else { const s = cam.dist*0.0014, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw); cam.tgt[0] -= rx*dx*s; cam.tgt[2] -= rz*dx*s; cam.tgt[1] += dy*s; }
+  });
+  canvas.addEventListener('pointerup', () => { dragMode = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); camAnim=null; cam.dist = Math.max(4.5, Math.min(110, cam.dist*(1+e.deltaY*0.0011))); }, { passive: false });
+
+  // =========================================================================
+  // 9. UI Wiring
+  // =========================================================================
+  function stylePill(btn, active) {
+    if (active) { btn.style.backgroundColor = 'var(--primary)'; btn.style.color = 'var(--primary-foreground)'; btn.style.borderColor = 'var(--primary)'; }
+    else { btn.style.backgroundColor = 'transparent'; btn.style.color = 'var(--foreground)'; btn.style.borderColor = 'var(--border)'; }
+  }
+
+  let panelOpen = true;
+  const panelEl = document.getElementById('inspectorPanel');
+  const togPanelBtn = document.getElementById('togPanel');
+  togPanelBtn.onclick = () => { panelOpen = !panelOpen; panelEl.classList.toggle('hidden', !panelOpen); stylePill(togPanelBtn, panelOpen); };
+
+  function syncUI() {
+    document.querySelectorAll('#sceneTabs button').forEach(b => stylePill(b, b.dataset.scene === STATE.scene));
+    document.querySelectorAll('#modeBtns button').forEach(b => {
+      const on = b.dataset.mode === STATE.mode;
+      b.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+      b.style.backgroundColor = on ? 'color-mix(in srgb, var(--primary) 14%, transparent)' : 'transparent';
+    });
+    stylePill(document.getElementById('togLichen'), STATE.showLichen);
+    stylePill(document.getElementById('togThermals'), STATE.showThermals);
+    stylePill(document.getElementById('togDrips'), STATE.showDrips);
+    stylePill(document.getElementById('togPoolFx'), STATE.showPoolFx);
+    stylePill(document.getElementById('togCaveArt'), STATE.showCaveArt);
+    stylePill(document.getElementById('togCutaway'), STATE.grottoCutaway);
+    stylePill(document.getElementById('togSteve'), STATE.showSteve);
+    stylePill(togPanelBtn, panelOpen);
+
+    document.getElementById('eventBadge').textContent = MODES[STATE.mode].label;
+    const meta = SCENE_META[STATE.scene];
+    document.getElementById('sceneNote').textContent = meta.note;
+    const camBar = document.getElementById('camPresets');
+    camBar.innerHTML = '';
+    meta.cams.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'pill-btn px-2 py-1 rounded text-xs font-medium border border-[var(--border)] text-[var(--foreground)]';
+      b.textContent = c.label; b.onclick = () => setCamera(c);
+      camBar.appendChild(b);
+    });
+  }
+
+  document.querySelectorAll('#sceneTabs button').forEach(b => {
+    b.onclick = () => { STATE.scene = b.dataset.scene; syncUI(); rebuildGeometry(); setCamera(SCENE_META[STATE.scene].cams[0]); };
+  });
+  document.querySelectorAll('#modeBtns button').forEach(b => {
+    b.onclick = () => { STATE.mode = b.dataset.mode; syncUI(); rebuildGeometry(); };
+  });
+  document.getElementById('gongLow').onclick  = () => ringSerengetiGong('low',  currentGongCenters.low);
+  document.getElementById('gongMid').onclick  = () => ringSerengetiGong('mid',  currentGongCenters.mid);
+  document.getElementById('gongHigh').onclick = () => ringSerengetiGong('high', currentGongCenters.high);
+
+  const bindTog = (id, key, rebuild = true) => {
+    document.getElementById(id).onclick = () => { STATE[key] = !STATE[key]; syncUI(); if (rebuild) rebuildGeometry(); };
+  };
+  bindTog('togLichen', 'showLichen', true);
+  bindTog('togThermals', 'showThermals', false);
+  bindTog('togDrips', 'showDrips', false);
+  bindTog('togPoolFx', 'showPoolFx', false);
+  bindTog('togCaveArt', 'showCaveArt', true);
+  bindTog('togCutaway', 'grottoCutaway', true);
+  bindTog('togSteve', 'showSteve', true);
+  window.addEventListener('themechange', syncUI);
+
+  // =========================================================================
+  // 10. Render Loop
+  // =========================================================================
+  let frames = 0, lastFps = performance.now();
+  function draw(now) {
+    requestAnimationFrame(draw);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+
+    if (camAnim) {
+      const u = Math.min(1, (now - camAnim.t0) / camAnim.dur), e = 1 - Math.pow(1 - u, 3);
+      cam.yaw = camAnim.from.yaw + (camAnim.to.yaw - camAnim.from.yaw) * e;
+      cam.pitch = camAnim.from.pitch + (camAnim.to.pitch - camAnim.from.pitch) * e;
+      cam.dist = camAnim.from.dist + (camAnim.to.dist - camAnim.from.dist) * e;
+      for (let i=0;i<3;i++) cam.tgt[i] = camAnim.from.tgt[i] + (camAnim.to.tgt[i] - camAnim.from.tgt[i]) * e;
+      if (u >= 1) camAnim = null;
+    }
+
+    const M = MODES[STATE.mode];
+    gl.clearColor(M.fogCol[0], M.fogCol[1], M.fogCol[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // 1) Sky pass
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    for (const loc of [worldLoc.aNorm, worldLoc.aUv, worldLoc.aAo]) if (loc >= 0 && loc !== skyLoc.aPos) gl.disableVertexAttribArray(loc);
+    gl.useProgram(progSky);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+    gl.enableVertexAttribArray(skyLoc.aPos);
+    gl.vertexAttribPointer(skyLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform3fv(skyLoc.uSkyTop, M.skyTop); gl.uniform3fv(skyLoc.uSkyHor, M.skyHor);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // 2) World voxel pass
+    gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+    gl.useProgram(progWorld);
+    const eye = [
+      cam.tgt[0] + Math.cos(cam.pitch)*Math.sin(cam.yaw)*cam.dist,
+      cam.tgt[1] + Math.sin(cam.pitch)*cam.dist,
+      cam.tgt[2] + Math.cos(cam.pitch)*Math.cos(cam.yaw)*cam.dist
+    ];
+    const proj = matPerspective(42 * Math.PI / 180, w / Math.max(1, h), 0.25, 240);
+    const view = matLookAt(eye, cam.tgt, [0, 1, 0]);
+    gl.uniformMatrix4fv(worldLoc.uProj, false, proj);
+    gl.uniformMatrix4fv(worldLoc.uView, false, view);
+    gl.uniform3fv(worldLoc.uSunDir, M.sunDir); gl.uniform3fv(worldLoc.uSunCol, M.sunCol);
+    gl.uniform3fv(worldLoc.uSkyCol, M.skyCol); gl.uniform3fv(worldLoc.uGndCol, M.gndCol);
+    gl.uniform3fv(worldLoc.uFogCol, M.fogCol);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.uniform1i(worldLoc.uAtlas, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.pos);  gl.enableVertexAttribArray(worldLoc.aPos);  gl.vertexAttribPointer(worldLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.norm); gl.enableVertexAttribArray(worldLoc.aNorm); gl.vertexAttribPointer(worldLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.uv);   gl.enableVertexAttribArray(worldLoc.aUv);   gl.vertexAttribPointer(worldLoc.aUv, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.ao);   gl.enableVertexAttribArray(worldLoc.aAo);   gl.vertexAttribPointer(worldLoc.aAo, 1, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, geo.vertCount);
+
+    // 3) Live Alpha-Blended Ambience & Gong Ripple Pass
+    const fx = buildLiveFx(now);
+    document.getElementById('statFx').textContent = `${Math.round(fx.vertCount / 6)} fx`;
+    if (fx.vertCount > 0) {
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false); gl.disable(gl.CULL_FACE);
+      for (const loc of [worldLoc.aNorm, worldLoc.aUv, worldLoc.aAo]) if (loc >= 0 && loc !== fxLoc.aPos && loc !== fxLoc.aCol) gl.disableVertexAttribArray(loc);
+      gl.useProgram(progFx);
+      gl.uniformMatrix4fv(fxLoc.uProj, false, proj);
+      gl.uniformMatrix4fv(fxLoc.uView, false, view);
+      gl.bindBuffer(gl.ARRAY_BUFFER, fxBuf.pos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(fx.pos), gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(fxLoc.aPos); gl.vertexAttribPointer(fxLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, fxBuf.col); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(fx.col), gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(fxLoc.aCol); gl.vertexAttribPointer(fxLoc.aCol, 4, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, fx.vertCount);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+
+    frames++;
+    if (now - lastFps > 500) {
+      document.getElementById('statFps').textContent = `${Math.round(frames * 1000 / (now - lastFps))} fps`;
+      frames = 0; lastFps = now;
+    }
+  }
+
+  try {
+    syncUI();
+    rebuildGeometry();
+    setCamera(SCENE_META[STATE.scene].cams[0], true);
+    requestAnimationFrame(draw);
+  } catch (e) { showErr('Boot error: ' + e.message); }
+})();
+</script>
+</body>
+</html>

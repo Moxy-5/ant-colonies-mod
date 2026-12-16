@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "part=top": {
+      "model": "antcolonies:block/rock_fig_cave_root_top"
+    },
+    "part=mid": {
+      "model": "antcolonies:block/rock_fig_cave_root_mid"
+    },
+    "part=tip": {
+      "model": "antcolonies:block/rock_fig_cave_root_tip"
+    }
+  }
+}

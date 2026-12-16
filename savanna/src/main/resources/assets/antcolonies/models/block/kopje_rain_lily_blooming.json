@@ -1,0 +1,319 @@
+{
+  "loader": "neoforge:composite",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "antcolonies:block/kopje_rain_lily_globe"
+  },
+  "children": {
+    "stem": {
+      "render_type": "minecraft:cutout",
+      "textures": {
+        "stem": "antcolonies:block/kopje_rain_lily_stem",
+        "particle": "antcolonies:block/kopje_rain_lily_stem"
+      },
+      "elements": [
+        {
+          "from": [
+            3.5,
+            0,
+            8
+          ],
+          "to": [
+            12.5,
+            16,
+            8
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              0,
+              8
+            ],
+            "axis": "y",
+            "angle": 45,
+            "rescale": false
+          },
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#stem"
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#stem"
+            }
+          }
+        },
+        {
+          "from": [
+            3.5,
+            0,
+            8
+          ],
+          "to": [
+            12.5,
+            16,
+            8
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              0,
+              8
+            ],
+            "axis": "y",
+            "angle": -45,
+            "rescale": false
+          },
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#stem"
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#stem"
+            }
+          }
+        }
+      ]
+    },
+    "globe": {
+      "render_type": "minecraft:cutout",
+      "textures": {
+        "globe": "antcolonies:block/kopje_rain_lily_globe",
+        "particle": "antcolonies:block/kopje_rain_lily_globe"
+      },
+      "elements": [
+        {
+          "from": [
+            2.4,
+            11.5,
+            8
+          ],
+          "to": [
+            13.6,
+            22.7,
+            8
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              17.1,
+              8
+            ],
+            "axis": "y",
+            "angle": 45,
+            "rescale": false
+          },
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            }
+          }
+        },
+        {
+          "from": [
+            2.4,
+            11.5,
+            8
+          ],
+          "to": [
+            13.6,
+            22.7,
+            8
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              17.1,
+              8
+            ],
+            "axis": "y",
+            "angle": -45,
+            "rescale": false
+          },
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            }
+          }
+        },
+        {
+          "from": [
+            2.4,
+            11.5,
+            8
+          ],
+          "to": [
+            13.6,
+            22.7,
+            8
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              17.1,
+              8
+            ],
+            "axis": "y",
+            "angle": 0,
+            "rescale": false
+          },
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            }
+          }
+        },
+        {
+          "from": [
+            2.4,
+            11.5,
+            8
+          ],
+          "to": [
+            13.6,
+            22.7,
+            8
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              17.1,
+              8
+            ],
+            "axis": "y",
+            "angle": 22.5,
+            "rescale": false
+          },
+          "faces": {
+            "north": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            },
+            "south": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            }
+          }
+        },
+        {
+          "from": [
+            2.4,
+            17.1,
+            2.4
+          ],
+          "to": [
+            13.6,
+            17.1,
+            13.6
+          ],
+          "shade": false,
+          "faces": {
+            "up": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            },
+            "down": {
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ],
+              "texture": "#globe"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

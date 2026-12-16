@@ -1,0 +1,196 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "tone": "orange",
+        "north": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_orange"
+      }
+    },
+    {
+      "when": {
+        "tone": "orange",
+        "east": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_orange",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "orange",
+        "south": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_orange",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "orange",
+        "west": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_orange",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "orange",
+        "up": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_orange",
+        "x": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "orange",
+        "down": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_orange",
+        "x": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "gold",
+        "north": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_gold"
+      }
+    },
+    {
+      "when": {
+        "tone": "gold",
+        "east": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_gold",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "gold",
+        "south": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_gold",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "gold",
+        "west": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_gold",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "gold",
+        "up": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_gold",
+        "x": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "gold",
+        "down": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_gold",
+        "x": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "sage",
+        "north": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_sage"
+      }
+    },
+    {
+      "when": {
+        "tone": "sage",
+        "east": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_sage",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "sage",
+        "south": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_sage",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "sage",
+        "west": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_sage",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "sage",
+        "up": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_sage",
+        "x": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "tone": "sage",
+        "down": "true"
+      },
+      "apply": {
+        "model": "antcolonies:block/granite_lichen_sage",
+        "x": 90,
+        "uvlock": true
+      }
+    }
+  ]
+}

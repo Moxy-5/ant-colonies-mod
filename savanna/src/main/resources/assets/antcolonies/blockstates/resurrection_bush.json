@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "state=dry": {
+      "model": "antcolonies:block/resurrection_bush_dry"
+    },
+    "state=waking": {
+      "model": "antcolonies:block/resurrection_bush_waking"
+    },
+    "state=alive": {
+      "model": "antcolonies:block/resurrection_bush_alive"
+    }
+  }
+}

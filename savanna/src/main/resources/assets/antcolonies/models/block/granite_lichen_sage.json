@@ -1,0 +1,43 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "lichen": "antcolonies:block/granite_lichen_sage",
+    "particle": "antcolonies:block/granite_lichen_sage"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0.15
+      ],
+      "to": [
+        16,
+        16,
+        0.15
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#lichen"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#lichen"
+        }
+      }
+    }
+  ]
+}
