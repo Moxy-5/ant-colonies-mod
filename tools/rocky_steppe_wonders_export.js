@@ -189,10 +189,13 @@ function buildAllTextures() {
     if ((Math.abs(x - 7.5) < 1.2 && y >= 3) || (y >= 9 && (Math.abs((x - 7.5) - (15 - y) * 0.55) < 1.3 || Math.abs((x - 7.5) + (15 - y) * 0.55) < 1.3))) {
       setPx(fbStem, x, y, fbSt[0], fbSt[1], fbSt[2], 255);
     }
+    // Plump organic scarlet-red Fireball Lily umbel puff (no detached outer ring!)
     const dist = Math.hypot(x - 7.5, y - 7.5);
-    const ray = Math.abs(Math.sin(Math.atan2(y - 7.5, x - 7.5) * 6.0));
-    if (dist < 2.8 || (dist < 7.4 && ray > 0.58)) {
-      const c = dist > 6.1 ? fbGold : (dist < 3.4 ? fbRed : fbRedHi);
+    const petalRipple = Math.sin(Math.atan2(y - 7.5, x - 7.5) * 8.0) * 0.65;
+    if (dist < 5.7 + petalRipple) {
+      const topHi = (y < 7) ? 1 : 0;
+      const dot = ((x * 5 + y * 7) % 13 === 0) && dist > 2.0 && dist < 4.9;
+      const c = dot ? fbGold : (dist < 2.6 ? fbRed : (topHi ? fbRedHi : fbRed));
       setPx(fbGlobe, x, y, c[0], c[1], c[2], 255);
     }
     if (y >= 11 && Math.abs(x - 7.5) < (16 - y) * 0.65) {
@@ -448,20 +451,12 @@ function makeFireballComposite(stage) {
       globe: {
         render_type: 'minecraft:cutout',
         textures: { globe: `${NS}:block/kopje_rain_lily_globe`, particle: `${NS}:block/kopje_rain_lily_globe` },
-        elements: [
-          ...[45, -45, 0, 22.5].map(ang => ({
-            from: [+(8 - gHalf).toFixed(2), gy0, 8], to: [+(8 + gHalf).toFixed(2), gy1, 8],
-            shade: false,
-            rotation: { origin: [8, gMid, 8], axis: 'y', angle: ang, rescale: false },
-            faces: { north: { uv: [0, 0, 16, 16], texture: '#globe' }, south: { uv: [0, 0, 16, 16], texture: '#globe' } }
-          })),
-          {
-            from: [+(8 - gHalf).toFixed(2), gMid, +(8 - gHalf).toFixed(2)],
-            to:   [+(8 + gHalf).toFixed(2), gMid, +(8 + gHalf).toFixed(2)],
-            shade: false,
-            faces: { up: { uv: [0, 0, 16, 16], texture: '#globe' }, down: { uv: [0, 0, 16, 16], texture: '#globe' } }
-          }
-        ]
+        elements: [45, -45].map(ang => ({
+          from: [+(8 - gHalf).toFixed(2), gy0, 8], to: [+(8 + gHalf).toFixed(2), gy1, 8],
+          shade: false,
+          rotation: { origin: [8, gMid, 8], axis: 'y', angle: ang, rescale: false },
+          faces: { north: { uv: [0, 0, 16, 16], texture: '#globe' }, south: { uv: [0, 0, 16, 16], texture: '#globe' } }
+        }))
       }
     }
   };
