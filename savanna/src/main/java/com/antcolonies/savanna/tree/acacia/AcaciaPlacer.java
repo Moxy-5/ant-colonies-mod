@@ -370,8 +370,8 @@ public final class AcaciaPlacer {
         if (limb.getBlock() instanceof com.antcolonies.savanna.block.LeadwoodLimbBlock) {
             return com.antcolonies.savanna.registry.LeadwoodBlocks.DEAD_WOOD.get().defaultBlockState();
         }
-        if (limb.getBlock() instanceof com.antcolonies.savanna.block.ShepherdLimbBlock) {
-            return (dead(tile) ? com.antcolonies.savanna.registry.ShepherdBlocks.DEAD_WOOD : com.antcolonies.savanna.registry.ShepherdBlocks.LOG).get().defaultBlockState();
+        if (limb.getBlock() instanceof com.antcolonies.savanna.block.GrownLimbBlock) {
+            return com.antcolonies.savanna.tree.cube.CubeKind.of(limb).wood(dead(tile));
         }
         AcaciaBlocks.Kind kind = AcaciaBlocks.KINDS.stream().filter(k -> limb.is(k.limb().get())).findFirst().orElse(AcaciaBlocks.UMBRELLA_THORN);
         return trunk(kind, tile, false, dead(tile)).setValue(AcaciaTrunkBlock.CHARRED, AcaciaTrunkBlock.isCharred(limb));

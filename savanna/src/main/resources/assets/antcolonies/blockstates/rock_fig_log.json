@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "antcolonies:block/rock_fig_log"
+    },
+    "axis=z": {
+      "model": "antcolonies:block/rock_fig_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "antcolonies:block/rock_fig_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

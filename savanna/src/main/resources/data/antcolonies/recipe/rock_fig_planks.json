@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    [
+      {
+        "item": "antcolonies:rock_fig_log"
+      },
+      {
+        "item": "antcolonies:rock_fig_dead_wood"
+      }
+    ]
+  ],
+  "result": {
+    "count": 4,
+    "id": "antcolonies:rock_fig_planks"
+  }
+}

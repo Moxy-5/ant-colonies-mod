@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.worldgen.kopje;
 
 import com.antcolonies.savanna.registry.GroundBlocks;
+import com.antcolonies.savanna.tree.steppe.FigRoots;
 import com.antcolonies.savanna.worldgen.DryGround;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.TreePlacer;
@@ -66,6 +67,16 @@ public final class KopjePlacer {
                 }
             }
         }
+        for (KopjeTrees.Planted tree : k.trees()) { // a fig's pocket of grit and its roots; the trees themselves are the tree book's
+            for (BlockPos soil : tree.soil()) {
+                if (box.isInside(at.setWithOffset(foot, soil))) {
+                    level.setBlock(at, GroundBlocks.STEPPE_GRIT.get().defaultBlockState(), flags);
+                }
+            }
+            if (!tree.roots().isEmpty()) {
+                TreePlacer.place(level, FigRoots.placed(tree.roots()), foot.offset(tree.x(), tree.y(), tree.z()), box, flags);
+            }
+        }
         return set;
     }
 
@@ -97,6 +108,9 @@ public final class KopjePlacer {
     static DryGround.Kind ground(Kopje k, int x, int z) {
         if (k.top(x, z) >= 0) {
             return DryGround.Kind.PAVEMENT;
+        }
+        if (KopjeTrees.grit(k, x, z)) {
+            return DryGround.Kind.GRIT; // (the soil a corkwood stands in)
         }
         double round = k.pick.kind().hero ? 12.0 : 6.8; // (the page's)
         double out = 0.9 + k.off(x, z) / round + (KopjeShape.fbm2(x * 0.15, z * 0.15, k.pick.seed() + 404) - 0.5) * 0.45;

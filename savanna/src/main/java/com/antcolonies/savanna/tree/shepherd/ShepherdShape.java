@@ -139,10 +139,10 @@ public final class ShepherdShape {
         boolean mirrored = r.nextBoolean();
         int turns = form == Form.WIND ? turnsTo(DrylandsWind.LEE) : r.nextInt(4);
         LongOpenHashSet wood = new LongOpenHashSet(), trunk = new LongOpenHashSet(), all = new LongOpenHashSet();
-        tree.wood().forEach((long c) -> wood.add(turned(c, turns, mirrored, 3)));
-        tree.trunk().forEach((long c) -> trunk.add(turned(c, turns, mirrored, 3)));
+        tree.wood().forEach((long c) -> wood.add(CubeTree.turned(c, turns, mirrored, 3)));
+        tree.trunk().forEach((long c) -> trunk.add(CubeTree.turned(c, turns, mirrored, 3)));
         Long2ObjectOpenHashMap<Leaf> leaves = new Long2ObjectOpenHashMap<>();
-        tree.leaves().long2ObjectEntrySet().forEach(e -> leaves.put(turned(e.getLongKey(), turns, mirrored, 0), e.getValue()));
+        tree.leaves().long2ObjectEntrySet().forEach(e -> leaves.put(CubeTree.turned(e.getLongKey(), turns, mirrored, 0), e.getValue()));
         LongOpenHashSet inWood = new LongOpenHashSet();
         wood.forEach((long c) -> inWood.add(BlockPos.asLong(BlockPos.getX(c) >> 2, BlockPos.getY(c) >> 2, BlockPos.getZ(c) >> 2)));
         all.addAll(leaves.keySet());
@@ -154,17 +154,6 @@ public final class ShepherdShape {
     /** How many quarter turns bring the page's lean (east) round to a way. */
     private static int turnsTo(Direction way) {
         return way == Direction.EAST ? 0 : way == Direction.SOUTH ? 1 : way == Direction.WEST ? 2 : 3;
-    }
-
-    /** A cell turned about the middle of the foot's block; {@code far}: its last cell's number (3 in quarters, 0 in blocks). */
-    private static long turned(long c, int turns, boolean mirrored, int far) {
-        int x = BlockPos.getX(c), z = mirrored ? far - BlockPos.getZ(c) : BlockPos.getZ(c);
-        for (int i = 0; i < turns; i++) {
-            int was = x;
-            x = far - z;
-            z = was;
-        }
-        return BlockPos.asLong(x, BlockPos.getY(c), z);
     }
 
     /** The trunk's cells the tree hangs by at this age ({@link CubeTree#held}). */

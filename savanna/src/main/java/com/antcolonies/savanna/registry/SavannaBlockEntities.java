@@ -27,12 +27,12 @@ public final class SavannaBlockEntities {
                     SavannaBlocks.SNAIL_EGGS.get(), SavannaBlocks.CATFISH_EGGS.get(), SavannaBlocks.CROCODILE_NEST.get(),
                     SavannaBlocks.FROG_EGGS.get(), SavannaBlocks.EAGLE_EGG.get()).build(null));
 
-    /** A new acacia's limb block (V2, the remake's step 4) a dead leadwood's or a shepherd's tree's: its quarter-block cubes. */
+    /** A new acacia's limb block (V2, the remake's step 4) , a dead leadwood's or another tree of cubes': its quarter-block cubes. */
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.antcolonies.savanna.block.AcaciaLimbBlockEntity>> ACACIA_LIMB = BLOCK_ENTITIES.register("acacia_limb",
             () -> BlockEntityType.Builder.of(com.antcolonies.savanna.block.AcaciaLimbBlockEntity::new,
                     AcaciaBlocks.UMBRELLA_THORN.limb().get(), AcaciaBlocks.CAMEL_THORN.limb().get(), LeadwoodBlocks.LIMB.get(),
-                    ShepherdBlocks.LIMB.get()).build(null));
+                    ShepherdBlocks.LIMB.get(), SteppeTreeBlocks.CORKWOOD.limb().get(), SteppeTreeBlocks.ROCK_FIG.limb().get()).build(null));
 
     /** A new acacia's trunk or dead trunk block beside a cut: its cut sides and their rings (the trunk rings, step 1). */
     @SuppressWarnings("DataFlowIssue")

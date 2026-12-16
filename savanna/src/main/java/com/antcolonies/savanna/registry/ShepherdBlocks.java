@@ -4,7 +4,7 @@ import static com.antcolonies.savanna.registry.SavannaBlocks.BLOCKS;
 
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.LitterBlock;
-import com.antcolonies.savanna.block.ShepherdLimbBlock;
+import com.antcolonies.savanna.block.GrownLimbBlock;
 import com.antcolonies.savanna.block.TreeSeedlingBlock;
 
 import net.minecraft.world.level.block.Block;
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
  */
 public final class ShepherdBlocks {
     /** A tree's wood; as the acacias' limbs, "forced solid": the height maps stop on it. */
-    public static final DeferredBlock<ShepherdLimbBlock> LIMB = BLOCKS.registerBlock("shepherds_tree_limb", ShepherdLimbBlock::new,
+    public static final DeferredBlock<GrownLimbBlock> LIMB = BLOCKS.registerBlock("shepherds_tree_limb", GrownLimbBlock::new,
             wood(1.5F).noOcclusion().dynamicShape().forceSolidOn().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)
                     .isRedstoneConductor((s, l, p) -> false).pushReaction(PushReaction.BLOCK));
     public static final DeferredBlock<AcaciaLeavesBlock> LEAVES = BLOCKS.registerBlock("shepherds_tree_leaves", p -> new AcaciaLeavesBlock(false, p),

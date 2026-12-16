@@ -465,6 +465,9 @@ public class DryGroundTests {
                     boolean rock = kind == DryGround.Kind.PAVEMENT;
                     BlockState want = kind == DryGround.Kind.TURF ? straw() : rock
                             ? DryGroundFeature.earth(kind).setValue(BedrockPavementBlock.LICHEN, DryGround.lichen(seed, x, z)) : DryGroundFeature.earth(kind);
+                    if (rock && level.getBlockState(new BlockPos(x, y - 1, z)).is(GroundBlocks.ROCK_POOL.get())) {
+                        continue; // (a rain pool is worn into the granite here, wet or dry: where they lie goes by the place on the map)
+                    }
                     helper.assertTrue(ground == want, "the rule says " + kind + ", there lies " + ground + where);
                     for (int down = 1; down <= 2; down++) {
                         BlockState under = level.getBlockState(new BlockPos(x, y - down, z));

@@ -4,6 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.antcolonies.savanna.tree.steppe.SteppeTreeShape;
+
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+
 /** The kopjes as they stand in the land ({@link Kopje}): the way up, the pools whole, no block in the air, the dens' light. */
 class KopjeTest {
     /** A player gets onto every kopje, jumping a block at a time, and to the top of the great rocks but the castle's, by a few fallen blocks; a tor's boulder goes on balancing. */
@@ -38,7 +43,11 @@ class KopjeTest {
     @Test
     void writtenOutToLookAt() throws Exception {
         for (KopjeShape.Kind kind : KopjeShape.Kind.values()) {
-            for (int seed : new int[] {42, 7}) {
+            int rooted = 1; // (the third: the first one with a fig)
+            while (Kopje.of(new Kopje.Pick(kind, rooted, 0, false)).trees().stream().noneMatch(KopjeTrees.Planted::fig)) {
+                rooted++;
+            }
+            for (int seed : new int[] {42, 7, rooted}) {
                 Kopje k = Kopje.of(new Kopje.Pick(kind, seed, 0, false));
                 StringBuilder out = new StringBuilder("{\"blocks\":[],\"boxes\":[");
                 for (int x = -k.half; x < k.half; x++) {
@@ -67,6 +76,22 @@ class KopjeTest {
                         }
                     }
                 }
+                for (KopjeTrees.Planted tree : k.trees()) {
+                    SteppeTreeShape.Tree of = tree.fig() ? SteppeTreeShape.Tree.ROCK_FIG : SteppeTreeShape.Tree.CORKWOOD;
+                    SteppeTreeShape.Shape shape = SteppeTreeShape.at(of, tree.pick().seed(), tree.pick().age());
+                    LongOpenHashSet wood = new LongOpenHashSet(shape.wood());
+                    wood.addAll(tree.roots());
+                    for (long c : wood) {
+                        double x = tree.x() + BlockPos.getX(c) / 4.0, y = tree.y() + BlockPos.getY(c) / 4.0, z = tree.z() + BlockPos.getZ(c) / 4.0;
+                        box(out, 0, 0, 0, x, y, z, x + 0.25, y + 0.25, z + 0.25, "antcolonies:block/" + of.kind + (shape.dead() ? "_dead_bark" : "_bark"));
+                    }
+                    for (var leaf : shape.leaves().long2ObjectEntrySet()) {
+                        int x = tree.x() + BlockPos.getX(leaf.getLongKey()), y = tree.y() + BlockPos.getY(leaf.getLongKey()), z = tree.z() + BlockPos.getZ(leaf.getLongKey());
+                        if (k.at(x, y, z) == KopjeShape.AIR) {
+                            box(out, x, y, z, 0, 0, 0, 1, 1, 1, "antcolonies:block/" + of.kind + "_leaves" + (leaf.getValue() == SteppeTreeShape.Leaf.FLUSH ? "_flush" : ""));
+                        }
+                    }
+                }
                 out.setCharAt(out.length() - 1, ']');
                 java.nio.file.Path root = java.nio.file.Path.of("").toAbsolutePath();
                 while (!java.nio.file.Files.exists(root.resolve("settings.gradle"))) {
@@ -74,7 +99,7 @@ class KopjeTest {
                 }
                 java.nio.file.Path build = root.resolve("savanna/build");
                 java.nio.file.Files.createDirectories(build);
-                java.nio.file.Files.writeString(build.resolve("kopje_" + kind.name().toLowerCase() + "_" + seed + ".json"), out.append('}'));
+                java.nio.file.Files.writeString(build.resolve("kopje_" + kind.name().toLowerCase() + "_" + (seed == rooted ? "fig" : seed) + ".json"), out.append('}'));
             }
         }
     }

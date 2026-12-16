@@ -68,6 +68,17 @@ public final class CubeTree {
         return out;
     }
 
+    /** A cell turned about the middle of the foot's block; {@code far}: its last cell's number (3 in quarters, 0 in blocks). */
+    public static long turned(long c, int turns, boolean mirrored, int far) {
+        int x = BlockPos.getX(c), z = mirrored ? far - BlockPos.getZ(c) : BlockPos.getZ(c);
+        for (int i = 0; i < turns; i++) {
+            int was = x;
+            x = far - z;
+            z = was;
+        }
+        return BlockPos.asLong(x, BlockPos.getY(c), z);
+    }
+
     /** The trunk's cells at {@link #HOLDS} of its height: cut off from the ground, the tree falls ({@link CubeChop}). */
     public static LongOpenHashSet held(LongOpenHashSet trunk) {
         int top = 0;
@@ -174,6 +185,22 @@ public final class CubeTree {
         BlockState[] states = new BlockState[n];
         Arrays.fill(states, limb);
         return placed(xs, ys, zs, states, cubes, lying);
+    }
+
+    /** The most the ground may rise and fall under a lying trunk for it to lie there whole (my pick: over more it would bend like a rope). */
+    private static final int UNEVEN = 2;
+
+    /** Whether a felled tree ({@link #blocks}, lying) comes to lie whole on this land; off a cliff or against a rock it breaks up. */
+    public static boolean liesWhole(TreePlacer.Placed lying, BlockPos foot, TreePlacer.Ground ground) {
+        int low = 0, high = 0;
+        for (int i = 0; i < lying.size(); i++) {
+            if (lying.lying() != null && lying.lying().slice()[i] >= 0 && lying.ys()[i] == 0) {
+                int free = ground.freeY(foot.getX() + lying.xs()[i], foot.getZ() + lying.zs()[i]) - foot.getY();
+                low = Math.min(low, free);
+                high = Math.max(high, free);
+            }
+        }
+        return high - low <= UNEVEN;
     }
 
     /** One cell put into its block, in the bark of a tile; returns the block. */

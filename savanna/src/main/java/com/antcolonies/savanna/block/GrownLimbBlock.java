@@ -2,8 +2,8 @@ package com.antcolonies.savanna.block;
 
 import java.util.List;
 
-import com.antcolonies.savanna.registry.ShepherdBlocks;
 import com.antcolonies.savanna.tree.acacia.AcaciaTiles;
+import com.antcolonies.savanna.tree.cube.CubeKind;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.world.item.ItemStack;
@@ -13,13 +13,13 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /**
- * The wood of a shepherd's tree, trunk, roots and boughs alike: quarter-block cubes, its leaves grown round its thinner
- * boughs ({@link AcaciaLimbBlock}; the trees: {@code tree/shepherd}).
+ * The wood of a tree made whole of quarter-block cubes that grows up ({@link CubeKind}: the shepherd's tree, the corkwood,
+ * the rock fig), trunk, roots and boughs alike, its leaves grown round its thinner boughs ({@link AcaciaLimbBlock}).
  */
-public class ShepherdLimbBlock extends AcaciaLimbBlock {
-    public static final MapCodec<ShepherdLimbBlock> CODEC = simpleCodec(ShepherdLimbBlock::new);
+public class GrownLimbBlock extends AcaciaLimbBlock {
+    public static final MapCodec<GrownLimbBlock> CODEC = simpleCodec(GrownLimbBlock::new);
 
-    public ShepherdLimbBlock(Properties properties) {
+    public GrownLimbBlock(Properties properties) {
         super(properties);
     }
 
@@ -31,6 +31,6 @@ public class ShepherdLimbBlock extends AcaciaLimbBlock {
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         boolean dead = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AcaciaLimbBlockEntity be && be.cubes().hasTile(AcaciaTiles.DEAD_SILVER);
-        return woodOrSticks(params, dead ? ShepherdBlocks.DEAD_WOOD : ShepherdBlocks.LOG);
+        return woodOrSticks(params, CubeKind.of(state).wood(dead).getBlock());
     }
 }

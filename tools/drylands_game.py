@@ -374,22 +374,22 @@ def leadwood():
     print("leadwood: the dead trees' cubes, loot and burning time")
 
 
-def shepherd():
-    """The shepherd's tree (docs/plans/dry-savanna.md, "The shepherd's tree"): Neon's pictures and fallen branch as they
-    come from neon/studio (docs/handoff/shepherds_tree.md); the models in the new acacias' way, whose leaves are drawn
-    from both sides."""
-    name, block = "shepherds_tree", NS + ":block/"
+def cube_tree(name, form, salt, flush, dry, barks, leaves_drop):
+    """The models and data of a tree made whole of quarter cubes (tree/cube/CubeKind) from Neon's pictures of it, as they come
+    from neon/studio: the models in the new acacias' way, whose leaves are drawn from both sides. flush, dry: the pictures
+    of its top and its dry leaves; barks: more tiles of its limb; leaves_drop: what its leaves give now and then."""
+    block = NS + ":block/"
     of = lambda part: block + name + "_" + part                                  # noqa: E731
     write(ASSETS / "models/block" / (name + "_limb.json"), {"loader": NS + ":acacia_limb", "textures": {
-        "particle": of("bark"), "tile_0": of("bark"), "top_0": of("bark_top"), "tile_3": of("bark_ancient"), "top_3": of("bark_top"),
+        "particle": of("bark"), "tile_0": of("bark"), "top_0": of("bark_top"), **{k: of(v) for k, v in barks.items()},
         "tile_10": of("dead_bark"), "top_10": of("dead_bark_top"),
-        "leaf_top": of("leaves_flush"), "leaf_mid": of("leaves"), "leaf_shade": of("leaves_shade"), "leaf_dry": of("leaves_scorched"),
+        "leaf_top": of(flush), "leaf_mid": of("leaves"), "leaf_shade": of("leaves_shade"), "leaf_dry": of(dry),
         "charred": of("bark_charred"), "dead_charred": of("dead_charred")}})
     write(ASSETS / "blockstates" / (name + "_limb.json"), {"variants": {"": {"model": of("limb")}}})
     # the leaves drawn from both sides, as the new acacias' (whose model is the pattern)
     pattern = json.loads((ASSETS / "models/block/umbrella_thorn_canopy_top.json").read_text(encoding="utf-8"))
-    tones = {"top": "leaves_flush", "mid": "leaves", "shade": "leaves_shade", "dry": "leaves_scorched"}
-    for part in tones.values():
+    tones = {"top": flush, "mid": "leaves", "shade": "leaves_shade", "dry": dry}
+    for part in {*tones.values(), "leaves_scorched"}:
         write(ASSETS / "models/block" / (name + "_" + part + ".json"), {**pattern, "textures": {k: of(part) for k in ("particle", "all")}})
     write(ASSETS / "blockstates" / (name + "_leaves.json"), {"variants": {
         "scorched=%s,tone=%s" % (burnt, tone): {"model": of("leaves_scorched" if burnt == "true" else part)}
@@ -414,15 +414,22 @@ def shepherd():
         "ingredients": [[{"item": NS + ":" + name + "_log"}, {"item": NS + ":" + name + "_dead_wood"}]],
         "result": {"count": 4, "id": NS + ":" + name + "_planks"}})
     write(DATA / "tree_kind" / (name + ".json"), {
-        "form": "shepherd", "salt": 5, "trunk": {"radius": 1.0}, "shapes": [{"name": "A"}],
+        "form": form, "salt": salt, "trunk": {"radius": 1.0}, "shapes": [{"name": "A"}],
         "blocks": {"log": NS + ":" + name + "_limb", "wood": NS + ":" + name + "_log", "branch": NS + ":" + name + "_limb",
                    "leaves": NS + ":" + name + "_leaves", "seedling": NS + ":" + name + "_seedling"}})
     # its seedling (Neon's files, as they come): what its leaves drop now and then, as the acacias' do
     write(DATA / "loot_table/blocks" / (name + "_seedling.json"), drops(NS + ":" + name + "_seedling"))
-    now_and_then = lambda item, chance: {"type": "minecraft:item", "name": item, "conditions": [           # noqa: E731
-        {"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:random_chance", "chance": chance}]}
+    now_and_then = [{"type": "minecraft:item", "name": item, "conditions": [
+        {"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:random_chance", "chance": chance}]} for item, chance in leaves_drop]
     write(DATA / "loot_table/blocks" / (name + "_leaves.json"), {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
-        {"type": "minecraft:alternatives", "children": [now_and_then(NS + ":" + name + "_seedling", 0.05), now_and_then("minecraft:stick", 0.02)]}]}]})
+        {"type": "minecraft:alternatives", "children": now_and_then}]}]})
+
+
+def shepherd():
+    """The shepherd's tree (docs/plans/dry-savanna.md, "The shepherd's tree"; docs/handoff/shepherds_tree.md)."""
+    name = "shepherds_tree"
+    cube_tree(name, "shepherd", 5, "leaves_flush", "leaves_scorched", {"tile_3": "bark_ancient", "top_3": "bark_top"},
+              [(NS + ":" + name + "_seedling", 0.05), ("minecraft:stick", 0.02)])
     write(DATA / "worldgen/structure" / (name + ".json"), {
         "type": NS + ":giant_tree", "size": "shepherd", "biomes": NS + ":dry_savanna", "spawn_overrides": {},
         "step": "surface_structures", "terrain_adaptation": "none"})
@@ -433,6 +440,24 @@ def shepherd():
         "placement": {"type": "minecraft:random_spread", "spacing": 5, "separation": 3, "salt": 482911044,
                       "exclusion_zone": {"chunk_count": 3, "other_set": NS + ":lone_savanna_trees"}}})
     print("shepherd: the shepherd's tree's models, data and place in new land")
+
+
+def steppe_trees():
+    """The rocky steppe's corkwood and rock fig (docs/plans/rocky-steppe.md, step 4; Neon's docs/handoff/rocky_steppe.md): no
+    structure of their own, the kopjes stand them (worldgen/kopje/KopjeTrees)."""
+    seedling = lambda name: (NS + ":" + name + "_seedling", 0.05)                  # noqa: E731
+    cube_tree("corkwood", "corkwood", 8, "leaves", "leaves_drying", {"tile_3": "bark_ancient", "top_3": "bark_top"},
+              [seedling("corkwood"), ("minecraft:stick", 0.02)])
+    cube_tree("rock_fig", "rock_fig", 9, "leaves_flush", "leaves_scorched", {"tile_2": "root", "top_2": "root"},
+              [seedling("rock_fig"), (NS + ":rock_fig_fruit", 0.08), ("minecraft:stick", 0.02)])
+    roots_in = ["#minecraft:dirt", "minecraft:dripstone_block", "minecraft:tuff", "minecraft:andesite", "minecraft:cobblestone", NS + ":savanna_stone", NS + ":bedrock_pavement"]
+    write(DATA / "tags/block/rock_fig_roots_in.json", {"values": roots_in})
+    # a baobab alone on the wide flat rock, far from any kopje (worldgen/SteppeBaobabs)
+    write(DATA / "worldgen/structure/steppe_baobab.json", {"type": NS + ":giant_tree", "size": "steppe", "biomes": NS + ":rocky_steppe", "spawn_overrides": {},
+        "step": "surface_structures", "terrain_adaptation": "none"})
+    write(DATA / "worldgen/structure_set/steppe_baobabs.json", {"structures": [{"structure": NS + ":steppe_baobab", "weight": 1}],
+        "placement": {"type": "minecraft:random_spread", "spacing": 18, "separation": 9, "salt": 482911048}})
+    print("steppe_trees: the corkwood's and the rock fig's models and data, the steppe's baobabs")
 
 
 def mopane():
@@ -636,9 +661,9 @@ def dust():
 
 
 def main():
-    what = sys.argv[1:] or ["ground", "thornveld", "lush", "clipped", "stones", "leadwood", "shepherd", "mopane", "bones", "old_wood", "dust", "land"]
+    what = sys.argv[1:] or ["ground", "thornveld", "lush", "clipped", "stones", "leadwood", "shepherd", "steppe_trees", "mopane", "bones", "old_wood", "dust", "land"]
     for w in what:
-        {"ground": ground, "thornveld": thornveld, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "mopane": mopane, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
+        {"ground": ground, "thornveld": thornveld, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "steppe_trees": steppe_trees, "mopane": mopane, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
 
 
 if __name__ == "__main__":

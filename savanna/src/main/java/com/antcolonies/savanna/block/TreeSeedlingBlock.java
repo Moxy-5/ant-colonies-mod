@@ -31,9 +31,9 @@ public class TreeSeedlingBlock extends BushBlock {
                             net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
             long number = server.getRandom().nextLong() & 0xFFFFFFFFL;
-            if (this == com.antcolonies.savanna.registry.ShepherdBlocks.SEEDLING.get()) {
-                com.antcolonies.savanna.tree.Forest.get(server).addSeedling(com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.KIND, pos,
-                        com.antcolonies.savanna.tree.shepherd.ShepherdShape.growing(number), com.antcolonies.savanna.tree.Forest.today(server), true);
+            com.antcolonies.savanna.tree.cube.CubeKind cubes = com.antcolonies.savanna.tree.cube.CubeKind.of(state);
+            if (cubes != null) {
+                com.antcolonies.savanna.tree.Forest.get(server).addSeedling(cubes.name(), pos, cubes.growing(number), com.antcolonies.savanna.tree.Forest.today(server), true);
                 return;
             }
             if (this == com.antcolonies.savanna.registry.MopaneBlocks.SEEDLING.get()) {

@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Wood made of quarter-block cubes: a new acacia's limbs ({@link AcaciaLimbBlock}) and the whole of a dead leadwood
- * ({@link LeadwoodLimbBlock}) or a shepherd's tree ({@link ShepherdLimbBlock}). The cubes are kept in its block entity ({@link AcaciaLimbBlockEntity}, one 64-bit mask per
+ * ({@link LeadwoodLimbBlock}) or a shepherd's tree ({@link GrownLimbBlock}). The cubes are kept in its block entity ({@link AcaciaLimbBlockEntity}, one 64-bit mask per
  * bark tile) and drawn from there ({@code client/AcaciaLimbModel}), since a tree holds hundreds of different ones. It is
  * not whole wood: what asks for a trunk block passes it by.
  */

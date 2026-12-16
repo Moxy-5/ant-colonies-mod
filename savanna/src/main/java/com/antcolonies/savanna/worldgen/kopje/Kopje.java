@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 
+import it.unimi.dsi.fastutil.longs.LongSet;
+import net.minecraft.core.BlockPos;
+
 /**
  * One kopje as it stands in the land ({@code docs/plans/rocky-steppe.md}, step 2): one of Neon's shapes ({@link KopjeShape}), turned by quarters and
  * maybe mirrored, with what has come down off it: a few blocks on its ledges that make a way up, and low heaps of rubble round its foot.
@@ -138,6 +141,17 @@ public final class Kopje {
         return -1;
     }
 
+    private volatile List<KopjeTrees.Planted> trees;
+
+    /** The trees that stand on it and round its foot ({@link KopjeTrees}), worked out once. */
+    public List<KopjeTrees.Planted> trees() {
+        List<KopjeTrees.Planted> its = trees;
+        if (its == null) {
+            trees = its = KopjeTrees.of(this);
+        }
+        return its;
+    }
+
     /** How far a column lies from the nearest rock standing on the ground, in blocks. */
     public float off(int x, int z) {
         return x >= -half && x < half && z >= -half && z < half ? off[(z + half) * wide + x + half] : half;
@@ -171,10 +185,10 @@ public final class Kopje {
         return 2 * y + (s == KopjeShape.SLAB ? 1 : s == KopjeShape.WALL ? 3 : 2);
     }
 
-    private boolean open(int x, int z, int from, int to) {
+    private boolean open(int x, int z, int from, int to, LongSet wood) {
         for (int y = Math.max(0, from / 2 - 1); y < tall && 2 * y < to; y++) {
             byte s = at(x, y, z);
-            if (s != KopjeShape.AIR && s != KopjeShape.WATER && under(s, y) < to && over(s, y) > from) {
+            if (s != KopjeShape.AIR && s != KopjeShape.WATER && under(s, y) < to && over(s, y) > from || !wood.isEmpty() && wood.contains(BlockPos.asLong(x, y, z)) && 2 * y < to && 2 * y + 2 > from) {
                 return false;
             }
         }
@@ -182,14 +196,14 @@ public final class Kopje {
     }
 
     /** The floors of a column with room over them for a player (the ground is one). */
-    private List<Integer> floors(int x, int z) {
+    private List<Integer> floors(int x, int z, LongSet wood) {
         List<Integer> out = new ArrayList<>();
-        if (open(x, z, 0, 4)) {
+        if (open(x, z, 0, 4, wood)) {
             out.add(0);
         }
         for (int y = 0; y < tall; y++) {
             byte s = at(x, y, z);
-            if (s != KopjeShape.AIR && s != KopjeShape.WATER && open(x, z, over(s, y), over(s, y) + 4)) {
+            if (s != KopjeShape.AIR && s != KopjeShape.WATER && open(x, z, over(s, y), over(s, y) + 4, wood)) {
                 out.add(over(s, y));
             }
         }
@@ -198,16 +212,16 @@ public final class Kopje {
 
     /**
      * How every floor is got at from the open ground, jumping a block at most and laying fallen blocks where that is not
-     * enough: the fewest for each.
+     * enough: the fewest for each; {@code wood}: the blocks trees take up on it.
      */
-    private Map<Spot, Step> ways() {
+    private Map<Spot, Step> ways(LongSet wood) {
         int round = half - ROUND + 2;
         Map<Spot, Step> best = new java.util.HashMap<>();
         PriorityQueue<Step> next = new PriorityQueue<>((a, b) -> Integer.compare(a.cost(), b.cost()));
         List<List<Integer>> floors = new ArrayList<>();
         for (int x = -round; x < round; x++) {
             for (int z = -round; z < round; z++) {
-                floors.add(floors(x, z));
+                floors.add(floors(x, z, wood));
                 if (x == -round || x == round - 1 || z == -round || z == round - 1) {
                     next.add(new Step(new Spot(x, z, 0, 0), null, 0));
                 }
@@ -228,8 +242,8 @@ public final class Kopje {
                     for (int laid = 0; laid <= (pick.kind().hero ? HIGH : TOR_HIGH); laid++) {
                         Spot b = new Spot(x, z, high, laid);
                         int from = a.feet(), to = b.feet();
-                        if (to - from > 2 || from - to > 6 || best.containsKey(b) || laid > 0 && !holds(x, z, high, to)
-                                || !open(a.x(), a.z(), from, Math.max(from, to) + 4) || !open(x, z, to, Math.max(from, to) + 4)) {
+                        if (to - from > 2 || from - to > 6 || best.containsKey(b) || laid > 0 && !holds(x, z, high, to, wood)
+                                || !open(a.x(), a.z(), from, Math.max(from, to) + 4, wood) || !open(x, z, to, Math.max(from, to) + 4, wood)) {
                             continue;
                         }
                         next.add(new Step(b, step, step.cost() + (laid == 0 ? 0 : 2 * laid - 1)));
@@ -241,15 +255,15 @@ public final class Kopje {
     }
 
     /** Whether blocks may lie on a floor: whole rock or the ground under them, no pool or soil. */
-    private boolean holds(int x, int z, int high, int to) {
-        return (high == 0 || high % 2 == 0 && at(x, high / 2 - 1, z) == KopjeShape.FULL) && to / 2 < tall && open(x, z, high, to + 4);
+    private boolean holds(int x, int z, int high, int to, LongSet wood) {
+        return (high == 0 || high % 2 == 0 && at(x, high / 2 - 1, z) == KopjeShape.FULL) && to / 2 < tall && open(x, z, high, to + 4, wood);
     }
 
     /** Lays the fallen blocks; how many. */
     private int wayUp() {
         int laid = 0;
         for (int round = 0; round < 8; round++) {
-            Map<Spot, Step> ways = ways();
+            Map<Spot, Step> ways = ways(LongSet.of());
             Step to = null;
             for (Map.Entry<Spot, Step> way : ways.entrySet()) {
                 Spot s = way.getKey();
@@ -300,8 +314,13 @@ public final class Kopje {
 
     /** For the tests: how many spots on the rock there are, how many a player gets to, and the highest of those in half blocks. */
     int[] climbed() {
+        return climbed(LongSet.of());
+    }
+
+    /** The same with trees standing on it, whose blocks of wood are these. */
+    int[] climbed(LongSet wood) {
         int all = 0, got = 0, high = 0;
-        for (Map.Entry<Spot, Step> way : ways().entrySet()) {
+        for (Map.Entry<Spot, Step> way : ways(wood).entrySet()) {
             if (way.getKey().laid() == 0 && way.getKey().high() > 0) {
                 all++;
                 if (way.getValue().cost() == 0) {

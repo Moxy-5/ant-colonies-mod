@@ -2,11 +2,8 @@ package com.antcolonies.savanna.tree.shepherd;
 
 import java.util.Random;
 
-import org.jetbrains.annotations.Nullable;
-
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.AcaciaLimbBlock;
-import com.antcolonies.savanna.block.ShepherdLimbBlock;
 import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.ShepherdBlocks;
@@ -15,15 +12,17 @@ import com.antcolonies.savanna.tree.TreeShapes;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.acacia.AcaciaTiles;
 import com.antcolonies.savanna.tree.acacia.LimbCubes;
+import com.antcolonies.savanna.tree.cube.CubeKind;
 import com.antcolonies.savanna.tree.cube.CubeTree;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectRBTreeMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongRBTreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -49,18 +48,68 @@ public final class ShepherdPlacer {
         return ShepherdShape.dead(seed) ? TreeStage.SHED : TreeStage.LIVING;
     }
 
-    /** The leaf block drawn round a limb of a shepherd's tree that grows through its leaves (null: no leaf, or another tree's limb). */
-    public static @Nullable BlockState leafOf(BlockState limb) {
-        if (!(limb.getBlock() instanceof ShepherdLimbBlock)) {
-            return null;
+    /** The shepherd's tree as the tree book asks for it. */
+    public static final CubeKind TREE = new CubeKind() {
+        @Override
+        public String name() {
+            return KIND;
         }
-        return switch (limb.getValue(AcaciaLimbBlock.LEAF)) {
-            case TOP -> leaf(AcaciaLeavesBlock.Tone.TOP);
-            case MID -> leaf(AcaciaLeavesBlock.Tone.MID);
-            case SHADE -> leaf(AcaciaLeavesBlock.Tone.SHADE);
-            default -> null;
-        };
-    }
+
+        @Override
+        public String form() {
+            return "shepherd";
+        }
+
+        @Override
+        public TreePlacer.Placed placed(long seed, double age, TreeStage stage) {
+            return ShepherdPlacer.placed(seed, age, stage);
+        }
+
+        @Override
+        public LongOpenHashSet held(long seed, double age) {
+            return ShepherdShape.held(seed, age);
+        }
+
+        @Override
+        public TreePlacer.Placed litter(long seed, BlockPos foot, TreePlacer.Ground ground) {
+            return ShepherdPlacer.litter(seed, foot, ground);
+        }
+
+        @Override
+        public long growing(long number) {
+            return ShepherdShape.growing(number);
+        }
+
+        @Override
+        public TreeStage stands(long seed) {
+            return ShepherdPlacer.stands(seed);
+        }
+
+        @Override
+        public Block limb() {
+            return ShepherdBlocks.LIMB.get();
+        }
+
+        @Override
+        public Block leaves() {
+            return ShepherdBlocks.LEAVES.get();
+        }
+
+        @Override
+        public Block seedling() {
+            return ShepherdBlocks.SEEDLING.get();
+        }
+
+        @Override
+        public BlockState fallenBranch() {
+            return ShepherdBlocks.FALLEN_BRANCH.get().defaultBlockState();
+        }
+
+        @Override
+        public BlockState wood(boolean dead) {
+            return (dead ? ShepherdBlocks.DEAD_WOOD : ShepherdBlocks.LOG).get().defaultBlockState();
+        }
+    };
 
     private static BlockState leaf(AcaciaLeavesBlock.Tone tone) {
         return ShepherdBlocks.LEAVES.get().defaultBlockState().setValue(AcaciaLeavesBlock.TONE, tone);

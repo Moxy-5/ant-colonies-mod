@@ -862,7 +862,7 @@ public class TreeTests {
         long shaping = 0, longestShape = 0;
         int trees = 0;
         String slowest = "";
-        for (String size : new String[] {"big", "young", "lone", "thornveld"}) {
+        for (String size : new String[] {"big", "young", "lone", "thornveld", "steppe"}) {
             for (int i = 0; i < 30; i++) {
                 var pick = com.antcolonies.savanna.worldgen.GiantTreeStructure.pick(size, random);
                 if (com.antcolonies.savanna.worldgen.GiantTreePiece.fallenYoung(pick)) {

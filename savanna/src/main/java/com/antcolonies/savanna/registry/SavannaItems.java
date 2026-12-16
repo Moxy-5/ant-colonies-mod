@@ -166,6 +166,20 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_DEAD_WOOD = ITEMS.registerSimpleBlockItem(ShepherdBlocks.DEAD_WOOD);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_PLANKS = ITEMS.registerSimpleBlockItem(ShepherdBlocks.PLANKS);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(ShepherdBlocks.FALLEN_BRANCH);
+    /** The rocky steppe's two trees (docs/plans/rocky-steppe.md, step 4), and the rock fig's little figs. */
+    public static final DeferredItem<BlockItem> CORKWOOD_SEEDLING = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.seedling());
+    public static final DeferredItem<BlockItem> CORKWOOD_LOG = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.log());
+    public static final DeferredItem<BlockItem> CORKWOOD_DEAD_WOOD = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.deadWood());
+    public static final DeferredItem<BlockItem> CORKWOOD_PLANKS = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.planks());
+    public static final DeferredItem<BlockItem> CORKWOOD_LEAVES = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.leaves());
+    public static final DeferredItem<BlockItem> CORKWOOD_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.fallenBranch());
+    public static final DeferredItem<BlockItem> ROCK_FIG_SEEDLING = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.seedling());
+    public static final DeferredItem<BlockItem> ROCK_FIG_LOG = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.log());
+    public static final DeferredItem<BlockItem> ROCK_FIG_DEAD_WOOD = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.deadWood());
+    public static final DeferredItem<BlockItem> ROCK_FIG_PLANKS = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.planks());
+    public static final DeferredItem<BlockItem> ROCK_FIG_LEAVES = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.leaves());
+    public static final DeferredItem<BlockItem> ROCK_FIG_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.fallenBranch());
+    public static final DeferredItem<Item> ROCK_FIG_FRUIT = food("rock_fig_fruit", new FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).fast());
     /** The mopane of the red thornveld and what lies under it and grows on it (docs/plans/red-thornveld.md, step 2). */
     public static final DeferredItem<BlockItem> MOPANE_SEEDLING = ITEMS.registerSimpleBlockItem(MopaneBlocks.SEEDLING);
     public static final DeferredItem<BlockItem> MOPANE_LOG = ITEMS.registerSimpleBlockItem(MopaneBlocks.LOG);

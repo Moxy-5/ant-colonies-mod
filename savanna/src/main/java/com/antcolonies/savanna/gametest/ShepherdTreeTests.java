@@ -8,7 +8,7 @@ import java.util.Set;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.AcaciaLimbBlockEntity;
-import com.antcolonies.savanna.block.ShepherdLimbBlock;
+import com.antcolonies.savanna.block.GrownLimbBlock;
 import com.antcolonies.savanna.registry.ShepherdBlocks;
 import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.tree.TreeFall;
@@ -71,12 +71,12 @@ public class ShepherdTreeTests {
     }
 
     /** All the blocks a tree can reach over the arena's ground, standing or lying. */
-    private static Iterable<BlockPos> around(BlockPos foot) {
+    static Iterable<BlockPos> around(BlockPos foot) {
         return BlockPos.betweenClosed(foot.offset(-18, 0, -18), foot.offset(18, 16, 18));
     }
 
     /** Blocks of a shape missing from the world, or with other cubes than the shape's (those of {@code except} aside). */
-    private static int wrong(ServerLevel level, TreePlacer.Placed shape, BlockPos foot, Set<BlockPos> except) {
+    static int wrong(ServerLevel level, TreePlacer.Placed shape, BlockPos foot, Set<BlockPos> except) {
         int wrong = 0;
         for (int i = 0; i < shape.size(); i++) {
             BlockPos pos = foot.offset(shape.xs()[i], shape.ys()[i], shape.zs()[i]);
@@ -98,12 +98,12 @@ public class ShepherdTreeTests {
         int n = 0;
         for (BlockPos p : around(foot)) {
             BlockState s = level.getBlockState(p);
-            n += leaves ? s.getBlock() instanceof AcaciaLeavesBlock ? 1 : 0 : s.getBlock() instanceof ShepherdLimbBlock ? 1 : 0;
+            n += leaves ? s.getBlock() instanceof AcaciaLeavesBlock ? 1 : 0 : s.getBlock() instanceof GrownLimbBlock ? 1 : 0;
         }
         return n;
     }
 
-    private static void breakAt(ServerLevel level, Forest forest, BlockPos pos) {
+    static void breakAt(ServerLevel level, Forest forest, BlockPos pos) {
         level.destroyBlock(pos, false);
         forest.brokenAt(pos);
     }
@@ -138,7 +138,7 @@ public class ShepherdTreeTests {
             SavannaMod.LOGGER.info("[trees] a shepherd's tree ({}{}): {} blocks, {} columns of shade to stand in", form, dead ? ", dead" : "", shape.size(), shaded);
             helper.assertTrue(dead || shaded >= 35, "only " + shaded + " columns of shade under the " + form + " tree");
             for (BlockPos p : around(t.foot)) {
-                if (level.getBlockState(p).getBlock() instanceof ShepherdLimbBlock || level.getBlockState(p).getBlock() instanceof AcaciaLeavesBlock) {
+                if (level.getBlockState(p).getBlock() instanceof GrownLimbBlock || level.getBlockState(p).getBlock() instanceof AcaciaLeavesBlock) {
                     level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 }
             }
@@ -188,7 +188,7 @@ public class ShepherdTreeTests {
                 helper.assertTrue(!tuft && p.distManhattan(foot.below()) <= 4, "grass on the worn ring, or the ring too wide: " + p.subtract(foot).toShortString());
                 continue;
             }
-            if (level.getBlockState(p.above()).getBlock() instanceof ShepherdLimbBlock) {
+            if (level.getBlockState(p.above()).getBlock() instanceof GrownLimbBlock) {
                 continue;
             }
             int under = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) > foot.getY() + 3 ? 1 : 0;

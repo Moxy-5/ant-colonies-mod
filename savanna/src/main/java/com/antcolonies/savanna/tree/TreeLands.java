@@ -50,6 +50,14 @@ public final class TreeLands {
     }
 
     /**
+     * Whether this kind is the rocky steppe's one big tree and the ground of this biome its land ({@code worldgen/SteppeBaobabs}): a baobab
+     * on the bare rock. Its other trees, the corkwood and the rock fig, stand by its kopjes ({@code worldgen/kopje/KopjeTrees}).
+     */
+    public static boolean overTheSteppe(String kind, Holder<Biome> biome) {
+        return biome.is(com.antcolonies.savanna.worldgen.Drylands.ROCKY_STEPPE) && kind.equals("baobab");
+    }
+
+    /**
      * Whether ground of this biome is the savanna woodland, where the woodland's own plants grow (Neon's flowers and
      * bushes, {@code docs/plans/woodland-color.md} step 3). Every woodland thing is marked woodland from the day it is built
      * ({@code docs/plans/dry-savanna.md}): until the dry savanna is made the woodland is the whole savanna off the river and

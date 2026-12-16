@@ -10,9 +10,11 @@ import com.antcolonies.debug.Perf;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaStructures;
+import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.worldgen.kopje.Kopje;
 import com.antcolonies.savanna.worldgen.kopje.KopjePlacer;
 import com.antcolonies.savanna.worldgen.kopje.KopjeShape;
+import com.antcolonies.savanna.worldgen.kopje.KopjeTrees;
 import com.antcolonies.savanna.worldgen.kopje.Kopjes;
 import com.mojang.serialization.MapCodec;
 
@@ -34,6 +36,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 
@@ -64,6 +67,25 @@ public class KopjeStructure extends Structure {
         return Kopjes.group(random, seed, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ());
     }
 
+    /** The kopjes whose places lie within so many blocks of a spot (a square), whether or not the land takes each. */
+    static List<Kopjes.Place> near(net.minecraft.core.RegistryAccess registries, long seed, int x, int z, int within) {
+        List<Kopjes.Place> out = new ArrayList<>();
+        var set = registries.registryOrThrow(Registries.STRUCTURE_SET).get(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "kopjes"));
+        if (set != null && set.placement() instanceof RandomSpreadStructurePlacement grid) {
+            int wide = 16 * grid.spacing(), far = within + Kopjes.FARTHEST;
+            for (int gx = Math.floorDiv(x - far, wide); gx <= Math.floorDiv(x + far, wide); gx++) {
+                for (int gz = Math.floorDiv(z - far, wide); gz <= Math.floorDiv(z + far, wide); gz++) {
+                    for (Kopjes.Place place : group(seed, grid.getPotentialStructureChunk(seed, gx * grid.spacing(), gz * grid.spacing()))) {
+                        if (Math.abs(place.x() - x) <= within && Math.abs(place.z() - z) <= within) {
+                            out.add(place);
+                        }
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         long start = System.nanoTime();
@@ -72,17 +94,53 @@ public class KopjeStructure extends Structure {
             if (Drylands.intoSteppe(context.randomState().sampler(), chunk.getMiddleBlockX(), chunk.getMiddleBlockZ()) < Kopjes.INSIDE - Kopjes.FARTHEST) {
                 return Optional.empty();
             }
-            List<KopjePiece> pieces = new ArrayList<>();
+            List<StructurePiece> pieces = new ArrayList<>(), trees = new ArrayList<>();
+            BlockPos first = null;
             for (Kopjes.Place place : group(context.seed(), chunk)) {
                 BlockPos foot = foot(place, context.biomeSource(), context.chunkGenerator(), context.heightAccessor(), context.randomState(), context.seed());
                 if (foot != null) {
                     pieces.add(new KopjePiece(place.pick(), foot, wet(place)));
+                    trees.addAll(trees(place, foot, context));
+                    first = first == null ? foot : first;
                 }
             }
-            return pieces.isEmpty() ? Optional.empty() : Optional.of(new GenerationStub(pieces.get(0).foot(), builder -> pieces.forEach(builder::addPiece)));
+            pieces.addAll(trees); // (after the rock they stand on)
+            return first == null ? Optional.empty() : Optional.of(new GenerationStub(first, builder -> pieces.forEach(builder::addPiece)));
         } finally {
             Perf.newLand(Perf.NewLand.PLANNING, System.nanoTime() - start);
         }
+    }
+
+    /** A kopje's trees in new land ({@link KopjeTrees}): its figs on its ledges, its corkwoods where the land round it is level enough. */
+    private static List<GiantTreePiece> trees(Kopjes.Place place, BlockPos foot, GenerationContext context) {
+        List<GiantTreePiece> out = new ArrayList<>();
+        TreePlacer.Ground ground = GroundHeights.ground(context.chunkGenerator(), context.heightAccessor(), context.randomState());
+        for (KopjeTrees.Planted tree : Kopje.of(place.pick()).trees()) {
+            BlockPos at = treeFoot(tree, foot, ground);
+            if (at != null) {
+                BoundingBox box = TreePlacer.placed(tree.pick().kind(), tree.pick().seed(), tree.pick().age(), tree.pick().stage()).box(at);
+                TreePlacer.Placed litter = GiantTreePiece.newLandLitter(tree.pick(), at, ground);
+                out.add(new GiantTreePiece(tree.pick(), at, litter.size() > 0 ? box.encapsulate(litter.box(at)) : box));
+            }
+        }
+        return out;
+    }
+
+    /** Where a kopje's tree stands, or null: the land beside the rock is too uneven for a corkwood. */
+    private static @Nullable BlockPos treeFoot(KopjeTrees.Planted tree, BlockPos foot, TreePlacer.Ground ground) {
+        int x = foot.getX() + tree.x(), z = foot.getZ() + tree.z();
+        if (tree.fig()) {
+            return new BlockPos(x, foot.getY() + tree.y(), z);
+        }
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        int[] xs = {x, x + 1, x - 1, x, x}, zs = {z, z, z, z + 1, z - 1};
+        ground.warm(xs, zs);
+        for (int i = 0; i < xs.length; i++) {
+            int free = ground.freeY(xs[i], zs[i]);
+            low = Math.min(low, free);
+            high = Math.max(high, free);
+        }
+        return high - low > 1 ? null : new BlockPos(x, low, z);
     }
 
     private static boolean wet(Kopjes.Place place) {
@@ -182,6 +240,12 @@ public class KopjeStructure extends Structure {
         }
         BlockPos foot = new BlockPos(place.x(), low, place.z());
         KopjePlacer.put(level, kopje, foot, BoundingBox.infinite(), ground, wet, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        for (KopjeTrees.Planted tree : kopje.trees()) {
+            BlockPos at = treeFoot(tree, foot, ground);
+            if (at != null && Forest.get(level).near(at, 3).isEmpty()) {
+                GiantTreePiece.put(level, tree.pick(), at);
+            }
+        }
         return foot;
     }
 

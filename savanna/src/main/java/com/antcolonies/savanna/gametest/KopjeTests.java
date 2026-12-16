@@ -121,7 +121,7 @@ public class KopjeTests {
                     } else if (want != KopjeShape.AIR) {
                         helper.assertTrue(!there.isAir() && there.getFluidState().isEmpty() && (want != KopjeShape.FULL || there.isSolidRender(level, p)), kinds[n] + ": " + there + " for cell " + want);
                     } else if (up > 0) {
-                        helper.assertTrue(there.isAir(), kinds[n] + ": " + there + " where its shape has air, " + up + " up");
+                        helper.assertTrue(there.isAir() || there.is(com.antcolonies.savanna.registry.SteppeTreeBlocks.ROCK_FIG.limb().get()), kinds[n] + ": " + there + " where its shape has air, " + up + " up");
                     }
                 }
                 BlockPos under = new BlockPos(middle.getX() + x, y - 1, middle.getZ() + z);
@@ -225,7 +225,7 @@ public class KopjeTests {
         int s = grid.spacing(), places = 0, groups = 0, planned = 0, heroes = 0, stand = 0;
         double closest = 1e9, farthest = 0;
         long nanos = 0, slowest = 0;
-        Map<String, Integer> kinds = new TreeMap<>(), fates = new TreeMap<>();
+        Map<String, Integer> kinds = new TreeMap<>(), fates = new TreeMap<>(), trees = new TreeMap<>();
         for (long seed : SavannaWorldTests.GROUND_SEEDS) {
             Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
             MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
@@ -256,6 +256,12 @@ public class KopjeTests {
                     }
                     groups++;
                     for (var piece : stub.get().getPiecesBuilder().build().pieces()) {
+                        BoundingBox box = piece.getBoundingBox();
+                        farthest = Math.max(farthest, Math.max(Math.max((box.maxX() >> 4) - chunk.x, chunk.x - (box.minX() >> 4)), Math.max((box.maxZ() >> 4) - chunk.z, chunk.z - (box.minZ() >> 4))));
+                        if (piece instanceof com.antcolonies.savanna.worldgen.GiantTreePiece tree) {
+                            trees.merge(tree.pick().kind(), 1, Integer::sum);
+                            continue;
+                        }
                         KopjePiece kopje = (KopjePiece) piece;
                         BlockPos foot = kopje.foot();
                         for (BlockPos other : feet) {
@@ -265,22 +271,81 @@ public class KopjeTests {
                         stand++;
                         heroes += kopje.pick().kind().hero ? 1 : 0;
                         kinds.merge(kopje.pick().kind().name().toLowerCase(java.util.Locale.ROOT), 1, Integer::sum);
-                        BoundingBox box = piece.getBoundingBox();
-                        farthest = Math.max(farthest, Math.max(Math.max((box.maxX() >> 4) - chunk.x, chunk.x - (box.minX() >> 4)), Math.max((box.maxZ() >> 4) - chunk.z, chunk.z - (box.minZ() >> 4))));
                     }
                 }
             }
             places += here;
         }
         double km2 = places * Math.pow(16 * s, 2) / 1e6;
-        String report = String.format("%d places in the rocky steppe (%.1f km2): %d groups; %d kopjes of %d planned (%.0f a km2), %d heroes, %s; what became of them: %s; the nearest two %.1f apart, "
+        String report = String.format("%d places in the rocky steppe (%.1f km2): %d groups; %d kopjes of %d planned (%.0f a km2), %d heroes, %s; what became of them: %s; their trees %s; the nearest two %.1f apart, "
                 + "the farthest block %.0f chunks from its start; %.1f ms a place, %.0f at most", places, km2, groups, stand, planned, stand / km2, heroes, kinds,
-                fates, closest, farthest, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
+                fates, trees, closest, farthest, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
         SavannaMod.LOGGER.info("[biome maps] kopjes: {}", report);
+        helper.assertTrue(trees.getOrDefault("rock_fig", 0) * 4 > stand && trees.getOrDefault("corkwood", 0) * 2 > stand, "too few trees at the kopjes: " + report);
         helper.assertTrue(places >= 40, "too little rocky steppe on the survey maps to judge: " + report);
         helper.assertTrue(closest >= 18 && farthest <= 8, "kopjes too near each other, or too far from their start: " + report);
         helper.assertTrue(stand == fates.getOrDefault("stands", 0) && stand * 100 >= (planned - fates.getOrDefault("outside", 0) - fates.getOrDefault("edge", 0)) * 90, "too few of the kopjes well inside their land stand: " + report);
         helper.assertTrue(heroes * 100 > stand * 25 && heroes * 100 < stand * 55 && kinds.size() == 6, "the shapes' shares are off: " + report);
+        helper.succeed();
+    }
+
+    /** The steppe's lone baobabs planned as world generation plans them on the same maps: how many stand, none within reach of a kopje, every one on the flat granite. */
+    @GameTest(template = "arena", timeoutTicks = 800, batch = "savanna_maps")
+    public static void baobabsStandAloneOnTheSteppesFlatRock(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        var sets = registries.registryOrThrow(Registries.STRUCTURE_SET);
+        var set = sets.get(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "steppe_baobabs"));
+        var kopjes = (RandomSpreadStructurePlacement) sets.get(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "kopjes")).placement();
+        var structure = set.structures().get(0).structure().value();
+        var grid = (RandomSpreadStructurePlacement) set.placement();
+        int s = grid.spacing(), places = 0, stand = 0;
+        double nearest = 1e9;
+        long nanos = 0, slowest = 0;
+        for (long seed : SavannaWorldTests.GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            int here = 0, wide = BiomeMaps.HALF / (16 * s);
+            for (int gx = -wide; gx <= wide && here < 40; gx++) {
+                for (int gz = -wide; gz <= wide && here < 40; gz++) {
+                    var chunk = grid.getPotentialStructureChunk(seed, gx * s, gz * s);
+                    if (!source.getNoiseBiome(QuartPos.fromSection(chunk.x) + 2, QuartPos.fromBlock(com.antcolonies.savanna.worldgen.SavannaSpawn.SAMPLE_Y),
+                            QuartPos.fromSection(chunk.z) + 2, sampler).is(Drylands.ROCKY_STEPPE)) {
+                        continue;
+                    }
+                    here++;
+                    var context = new Structure.GenerationContext(registries, ground.generator(), source, ground.random(), level.getStructureManager(), seed, chunk, level,
+                            structure.biomes()::contains);
+                    long start = System.nanoTime();
+                    var stub = structure.findValidGenerationPoint(context);
+                    long took = System.nanoTime() - start;
+                    nanos += took;
+                    slowest = Math.max(slowest, took);
+                    if (stub.isEmpty()) {
+                        continue;
+                    }
+                    stand++;
+                    var tree = (com.antcolonies.savanna.worldgen.GiantTreePiece) stub.get().getPiecesBuilder().build().pieces().get(0);
+                    BlockPos foot = tree.foot();
+                    helper.assertTrue(tree.pick().kind().equals("baobab") && com.antcolonies.savanna.worldgen.DryGround.steppe(seed, foot.getX(), foot.getZ(), 1, 60)
+                            == com.antcolonies.savanna.worldgen.DryGround.Kind.PAVEMENT, "a " + tree.pick().kind() + " off the flat rock at " + foot.toShortString());
+                    int ks = kopjes.spacing();
+                    for (int kx = -2; kx <= 2; kx++) {
+                        for (int kz = -2; kz <= 2; kz++) {
+                            for (Kopjes.Place k : KopjeStructure.group(seed, kopjes.getPotentialStructureChunk(seed, (foot.getX() >> 4) + kx * ks, (foot.getZ() >> 4) + kz * ks))) {
+                                nearest = Math.min(nearest, Math.hypot(k.x() - foot.getX(), k.z() - foot.getZ()));
+                            }
+                        }
+                    }
+                }
+            }
+            places += here;
+        }
+        String report = String.format("%d places in the rocky steppe (%.1f km2): %d baobabs, one to %.0f blocks square; the nearest kopje %.0f off; %.1f ms a place, %.0f at most", places,
+                places * Math.pow(16 * s, 2) / 1e6, stand, 16 * s * Math.sqrt(places / (double) Math.max(1, stand)), nearest, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
+        SavannaMod.LOGGER.info("[biome maps] the steppe's baobabs: {}", report);
+        helper.assertTrue(stand * 4 > places && nearest >= 28, "baobabs too rare, or too near a kopje: " + report);
         helper.succeed();
     }
 }

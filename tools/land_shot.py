@@ -140,10 +140,16 @@ def quarters(at, state):
     return None
 
 
+def cube_tree(state):
+    """The tree of cubes a limb belongs to whose leaves are drawn round it, or ""."""
+    return next((k for k in ("shepherds_tree", "corkwood", "rock_fig") if state["Name"] == "antcolonies:" + k + "_limb"), "")
+
+
 def drawn_by_code(land, at, state):
     """The boxes of a boulder's or limb's piece, and of the dust that runs on to it (block/ground/DustFill)."""
     (x, y, z), fill, out = at, quarters(at, state), []
-    picture = "antcolonies:block/" + ("savanna_stone" if "boulder" in state["Name"] else "shepherds_tree_" + ("dead_bark" if at in DEAD else "bark") if "shepherd" in state["Name"] else "leadwood_dead_bark")
+    tree = cube_tree(state)
+    picture = "antcolonies:block/" + (tree + ("_dead_bark" if at in DEAD else "_bark") if tree in ("corkwood", "rock_fig") else "savanna_stone" if "boulder" in state["Name"] else "shepherds_tree_" + ("dead_bark" if at in DEAD else "bark") if "shepherd" in state["Name"] else "leadwood_dead_bark")
     for ly in range(4):
         for lz in range(4):
             run = [lx for lx in range(4) if (lx, ly, lz) in fill]
@@ -213,8 +219,8 @@ def main():
         if any(p not in land and x0 <= p[0] <= x1 and z0 <= p[2] <= z1 or p in land and not full(land[p]) for p in beside) and y > top - 64:
             if quarters((x, y, z), s) is not None:
                 boxes += drawn_by_code(land, (x, y, z), s)
-                if "shepherd" in s["Name"] and s["Properties"]["leaf"] != "none":
-                    seen.append([x, y, z, "antcolonies:block/shepherds_tree_" + SHEPHERD[s["Properties"]["leaf"]], 0])
+                if cube_tree(s) and s["Properties"]["leaf"] != "none":
+                    seen.append([x, y, z, "antcolonies:block/" + cube_tree(s) + "_" + SHEPHERD[s["Properties"]["leaf"]], 0])
                 continue
             if s["Name"] == "antcolonies:granite_lichen":  # (a thin plate on each side it clings to)
                 for side, plate in {"down": (0, 0, 0, 1, .02, 1), "up": (0, .98, 0, 1, 1, 1), "north": (0, 0, 0, 1, 1, .02), "south": (0, 0, .98, 1, 1, 1), "west": (0, 0, 0, .02, 1, 1), "east": (.98, 0, 0, 1, 1, 1)}.items():

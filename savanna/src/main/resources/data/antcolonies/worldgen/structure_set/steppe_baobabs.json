@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "antcolonies:steppe_baobab",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 18,
+    "separation": 9,
+    "salt": 482911048
+  }
+}

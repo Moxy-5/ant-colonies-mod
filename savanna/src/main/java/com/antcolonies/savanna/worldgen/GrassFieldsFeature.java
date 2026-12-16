@@ -7,7 +7,7 @@ import com.antcolonies.savanna.block.TallRosePlumeGrassBlock;
 import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
-import com.antcolonies.savanna.registry.ShepherdBlocks;
+import com.antcolonies.savanna.tree.cube.CubeKind;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
@@ -109,7 +109,7 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 int over = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
                 boolean shade = over >= y + CROWN;
-                if (shade && DryGround.hash(seed, x, z, 91) >= UNDER_SHEPHERD && ShepherdBlocks.ofTree(level.getBlockState(at.set(x, over, z)))) {
+                if (shade && DryGround.hash(seed, x, z, 91) >= UNDER_SHEPHERD && CubeKind.of(level.getBlockState(at.set(x, over, z))) != null) {
                     continue;
                 }
                 if (plant.plume()) {

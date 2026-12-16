@@ -272,6 +272,22 @@ user's word.
   5,000 faces or so, half of what the 158 shrubs are (66 each). The frame cost waits for the film.
 - Tests: `SteppeFloraTests` (`land`). Film `steppe_flora_look` waits for the user's word. `land,bees,ground` on 6 servers: 388 of 397 passed the first time; one failure was the step's own (a test that the steppe grows only the gold plain's plants, updated), the rest are tests on the bug list and one new flake (BUGS 672), in code the step does not touch.
 
+## Step 4, as built (2026-12-16, `claude/rocky-steppe-trees`; the user: "Great job go to step 4")
+
+- **Both trees are Neon's pages' code in Java** (`tree/steppe/SteppeTreeShape`), equal cube for cube (`SteppeTreeShapeTest` against `steppe_trees_page.json.gz`). Change a shape on the page first, then `node tools/steppe_trees_golden.js`. Their blocks and files come from
+  `python tools/drylands_game.py` (`steppe_trees()`); `registry/SteppeTreeBlocks`. The list of trees made of cubes that the tree book keeps is now one place, `tree/cube/CubeKind.all()` (shepherd's tree, corkwood, rock fig).
+- **The corkwood:** one to three at a hero kopje, none to two at a tor, on a patch of gravel 2.5 to 6.5 blocks off the rock. A leaning one leans away from the rock. One in 8 is an old one, one in 8 stands dead and silver with its branches round it, one in 4 is still growing up.
+- **The rock fig** stands on the ledges of about a quarter of the tors (a small one) and six in ten heroes (some have two), by a drop, in a pocket of grit.
+  **Its roots** (`tree/steppe/FigRoots`) follow the rock that is there: out over the ledge, down the face pressed to the stone, 2 to 9 blocks, ending on ground or a ledge, or where the stone draws back. On level ground it has none. A kopje's trees are worked out from its numbers alone (`worldgen/kopje/KopjeTrees`), so every chunk agrees.
+- **A fig never shuts a way up** (found while checking: 20 of the test's 360 kopjes had a trunk across the only path). A place is taken only if a player still climbs as high and reaches at least 85% of the spots; hardly any fig was lost by it.
+- **Growing and falling:** from a seedling in about 27 days (a fig's on soil or on kopje stone), then it stays as it is for good, as the shepherd's tree. Cut through, it falls; one on a ledge with no room to lie comes down in pieces, nothing left hanging. Fig leaves drop rock figs to eat.
+- **The baobabs** (`worldgen/SteppeBaobabs`, structure `steppe_baobab`): alone on wide flat granite at least 40 blocks inside the land, 28 or more off any kopje; one to about 350 by 350 blocks. No umbrella or camel thorns.
+- **Not as the plan's line says:** eagles, bees and tree holes live in the baobabs only. A fig's trunk is one block thick, too thin for a hole or a nest.
+- Nothing of either tree is termite food.
+- `/antcolonies land corkwood [form_a|form_b|ancient|dead|seedling|young] [number]`, `land rock_fig [cliff_hugger|ancient_fig|seedling|young] [number]` (stand 4 blocks from a ledge's edge, looking at the drop); `land kopje` and `land steppe` stand their trees too.
+- **Measured:** 186 kopjes as far apart as before (the nearest two 20.6), with 254 corkwoods and 82 figs; new land from 2500, -2860 (seed 20261106) flown over with no stall. Finding a baobab's place takes 76 ms on average and 808 at most: the slowest part, to look at again in step 8.
+- Tests: `SteppeTreeTests` (`trees`), `KopjeTreesTest`, `SteppeTreeShapeTest`, `KopjeTests` (`ground`). `trees,ground,worldgen` on 6 servers: 136 of 138 passed; one was a fault in a new test, one a step 1 test that did not know rain pools; both mended and pass. Film `steppe_trees_look` waits for the user's word; the pictures looked at were drawn without the game.
+
 ## Real details added (my picks; say no to any)
 
 - **Pools on the ground too** (step 2): Neon's gnammas sit on kopje terraces; real ones also wear into flat ground
