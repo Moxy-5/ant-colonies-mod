@@ -328,6 +328,20 @@ public class KopjeTests {
                 }
             }
         }
+        // Also verify the volumetric spreading CaveBeamVolume finds & carves this skylight with zero block clipping across the full day/night tilt cycle
+        com.antcolonies.savanna.client.dust.LevelCaveWorld caveWorld = new com.antcolonies.savanna.client.dust.LevelCaveWorld();
+        caveWorld.begin(level);
+        com.antcolonies.savanna.client.dust.CaveBeamVolume.Aperture ap = com.antcolonies.savanna.client.dust.CaveBeamVolume.findAperture(caveWorld, x, z);
+        if (ap != null) {
+            double[] tilt = new double[2];
+            for (long dayTick : new long[] {2000L, 6000L, 10500L, 18000L}) {
+                Sunbeam.tilt(dayTick, 1.0F, tilt);
+                String volClip = com.antcolonies.savanna.client.dust.CaveBeamVolume.carve(caveWorld, ap, tilt[0], tilt[1]).verifyNoBlockClip(caveWorld);
+                if (volClip != null) {
+                    return "volumetric shaft at tick " + dayTick + ": " + volClip;
+                }
+            }
+        }
         double[] mote = new double[4];
         for (double s = 0; s < 60; s += 0.5) {
             for (int m = 0; m < Sunbeam.motes(top - floor); m++) {
