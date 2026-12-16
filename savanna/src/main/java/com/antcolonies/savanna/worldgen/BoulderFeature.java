@@ -75,7 +75,28 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
                 set += cobbles(level, x0 + random.nextInt(16), z0 + random.nextInt(16), false);
             }
         }
-        return set > 0;
+        Drylands.Corners intoSteppe = Drylands.Corners.intoSteppe(level.getLevel().getChunkSource().randomState().sampler(), x0, z0);
+        return set + stones(level, x0, z0, level.getSeed(), intoSteppe, false) > 0;
+    }
+
+    /** The rocky steppe's loose stones on its gravel ({@link DryGround#stones}) in the chunk from {@code x0, z0}; how many it set. */
+    public static int stones(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners intoSteppe, boolean anyLand) {
+        if (intoSteppe.most() <= 0) {
+            return 0;
+        }
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int set = 0;
+        for (int c = 0; c < 256; c++) {
+            int x = x0 + (c & 15), z = z0 + (c >> 4);
+            if (DryGround.stones(seed, x, z, intoSteppe.at(c & 15, c >> 4))) {
+                int y = DryGroundFeature.grassTop(level, at, x, z);
+                BlockState ground = y == Integer.MIN_VALUE ? null : level.getBlockState(at.set(x, y, z));
+                if (ground != null && (ground.is(GroundBlocks.STEPPE_GRIT.get()) || ground.is(GroundBlocks.PEBBLE_GRIT.get()))) {
+                    set += cobbles(level, x, z, anyLand);
+                }
+            }
+        }
+        return set;
     }
 
     /**
@@ -97,9 +118,14 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
         return group(level, random, cx << 4, cz << 4, (x, z) -> true, true) > 0;
     }
 
-    /** Whether boulders and loose stones lie in a land: the dry lands but the red thornveld, deep soft earth with no rock in it. */
+    /** Whether loose stones lie in a land: the dry lands but the red thornveld, deep soft earth with no rock in it. */
     private static boolean rocky(Holder<Biome> land) {
         return land.is(Drylands.DRYLANDS) && !land.is(Drylands.RED_THORNVELD);
+    }
+
+    /** Whether boulders lie in a land: where loose stones do, but for the rocky steppe, whose rocks are its kopjes ({@code docs/plans/rocky-steppe.md}). */
+    public static boolean boulders(Holder<Biome> land) {
+        return rocky(land) && !land.is(Drylands.ROCKY_STEPPE);
     }
 
     /** The share of chunks given a boulder for lying this far inside the flats, on top of the dry lands' {@link #ONE_IN}. */
@@ -189,7 +215,7 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
     public static BlockPos fits(WorldGenLevel level, BoulderShape shape, int x, int z, RaisinBushFeature.Area kept, boolean anyLand) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int ground = DryGroundFeature.grassTop(level, at, x, z) + 1, r = shape.reach(), top = shape.top();
-        if (ground == Integer.MIN_VALUE + 1 || !anyLand && !rocky(level.getBiome(at.set(x, ground, z)))) {
+        if (ground == Integer.MIN_VALUE + 1 || !anyLand && !boulders(level.getBiome(at.set(x, ground, z)))) {
             return null;
         }
         for (int dx = -r - 1; dx <= r; dx++) {

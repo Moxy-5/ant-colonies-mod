@@ -30,15 +30,18 @@ package com.antcolonies.savanna.worldgen;
  * draws all three, as heights draw a map's contour lines, so red never meets turf but through its ochre, and the share
  * each has grows evenly with the fade. The plain's game trails run on through it, wider, red and pebbly
  * ({@link GrassFields#fromTrail}); beside them lie the hollows where the animals bathe in the dust ({@link #hollow}).
+ * <p><b>The rocky steppe</b> ({@link #steppe}; {@code docs/plans/rocky-steppe.md}, Neon's ground page): over the same
+ * {@link #FADE} blocks gravelly earth comes up through the turf, then flat granite peeks through the gravel, small stones
+ * lying along its edges, till only pockets of turf are left. One noise again, so the rock lies in its gravel, never in turf.
  * <p>All the numbers are my picks, read off the page's four scenes; {@code DryGroundTest} draws the rule as a map
  * ({@code references/drylands/ground_map.png}) to look at after any change.
  */
 public final class DryGround {
     /** A spot's ground: the land's own turf (see {@link #straw}), or one of the bare earths. */
     public enum Kind {
-        TURF, OCHRE, RED, PEBBLE, RED_DUST, TRACKS, DUST, HARDPAN, CRACKED, GRIT;
+        TURF, OCHRE, RED, PEBBLE, RED_DUST, TRACKS, STEPPE, PAVEMENT, DUST, HARDPAN, CRACKED, GRIT;
 
-        /** One of the deadwood flats' own grounds. */
+        /** One of the deadwood flats' own grounds (the rocky steppe has their pebble grit too). */
         public boolean flats() {
             return ordinal() >= DUST.ordinal();
         }
@@ -73,6 +76,14 @@ public final class DryGround {
     private static final int HOLLOW_SPOTS = 5;
     /** How far into the fade a hollow may lie: where the ground round it is red already. */
     private static final double HOLLOWS_FROM = 0.7;
+
+    /**
+     * Deep in the rocky steppe: the share of the ground that is bare granite, how much more round it has small stones (with
+     * gaps), and the share that is not turf; and how far into the fade the first granite shows (Neon's, about 12 blocks in).
+     */
+    static final double ROCK = 0.27, MARGIN = 0.10, NO_STEPPE_TURF = 0.92, ROCK_FROM = 0.22;
+    /** The share of the steppe's gravel with loose stones on it. */
+    static final double STONES = 0.03;
 
     private DryGround() {
     }
@@ -134,12 +145,46 @@ public final class DryGround {
         return lie < NO_TURF * t || rim || plain == Kind.OCHRE ? Kind.OCHRE : Kind.TURF;
     }
 
-    /**
-     * How high a spot lies on {@link #thornveld}'s noise, as a share of all the land: a tenth of it lies under 0.1, half under
-     * 0.5. (The three smooth noises added up fall in a bell round a half; this is the curve of their sum, read off it.)
-     */
+    /** The ground at a spot of dry land with this dryness number, {@code into} blocks inside the rocky steppe ({@link Drylands#intoSteppe}; 0 or less: outside). */
+    public static Kind steppe(long seed, int x, int z, double dryness, double into) {
+        double t = fade(seed, x, z, into);
+        Kind plain = t < EARTHS_TO ? kind(seed, x, z, dryness) : Kind.TURF; // the plain's own small openings, at the edge
+        if (t <= 0) {
+            return plain;
+        }
+        double lie = lie(seed, x, z, 701, 13), rock = ROCK * smooth((t - ROCK_FROM) / (1 - ROCK_FROM));
+        if (lie < rock) {
+            return Kind.PAVEMENT;
+        }
+        if (lie < NO_STEPPE_TURF * t) {
+            boolean stony = lie < rock + MARGIN * t ? hash(seed, x, z, 704) < 0.62 : turned(seed, x, z, 5.4, 705, 0.9) > 0.80;
+            return stony ? Kind.GRIT : Kind.STEPPE;
+        }
+        return plain;
+    }
+
+    /** Whether lichen grows on the granite at a spot: in patches, about two blocks in five. */
+    public static boolean lichen(long seed, int x, int z) {
+        return 0.6 * noise(seed, x, z, 3.4, 706) + 0.4 * hash(seed, x, z, 707) > 0.54;
+    }
+
+    /** Whether loose stones lie on the gravel at a spot {@code into} blocks inside the rocky steppe (the first ones in its fade). */
+    public static boolean stones(long seed, int x, int z, double into) {
+        return into > 0 && hash(seed, x, z, 708) < STONES && hash(seed, x, z, 709) < 2 * fade(seed, x, z, into);
+    }
+
+    /** How high a spot lies on {@link #thornveld}'s noise (the one below). */
     static double lie(long seed, int x, int z) {
-        double n = 0.5 * turned(seed, x, z, 11, 601, 0.8) + 0.3 * turned(seed, x, z, 4.8, 602, 2.1) + 0.2 * turned(seed, x, z, STRETCH, 603, 1.2);
+        return lie(seed, x, z, 601, 11);
+    }
+
+    /**
+     * How high a spot lies on a land's noise, its lumps about {@code scale} blocks across, as a share of all the land: a
+     * tenth of it lies under 0.1, half under 0.5. (The three smooth noises added up fall in a bell round a half; this is
+     * the curve of their sum, read off it.)
+     */
+    private static double lie(long seed, int x, int z, int salt, double scale) {
+        double n = 0.5 * turned(seed, x, z, scale, salt, 0.8) + 0.3 * turned(seed, x, z, 4.8, salt + 1, 2.1) + 0.2 * turned(seed, x, z, STRETCH, salt + 2, 1.2);
         return 1 / (1 + Math.exp(-(n - 0.5) / 0.071));
     }
 

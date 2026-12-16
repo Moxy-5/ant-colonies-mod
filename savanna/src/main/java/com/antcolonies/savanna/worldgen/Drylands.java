@@ -39,6 +39,7 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
  * <li><b>The deadwood flats</b> ({@link #DEADWOOD_FLATS}, {@link #intoFlats}): the driest heart of the dry savanna, and
  *     how many blocks inside it a spot lies.</li>
  * <li><b>The red thornveld</b> ({@link #RED_THORNVELD}, {@link #intoThornveld}): the dry savanna's hot side, the same way.</li>
+ * <li><b>The rocky steppe</b> ({@link #ROCKY_STEPPE}, {@link #intoSteppe}): the gold plain far inland, the same way.</li>
  * </ul>
  */
 public final class Drylands {
@@ -52,7 +53,10 @@ public final class Drylands {
     /** The dry savanna's hot side: red earth, winding trails and thorn thickets ({@code docs/plans/red-thornveld.md}). */
     public static final ResourceKey<Biome> RED_THORNVELD = ResourceKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "red_thornveld"));
-    /** The lands with straw turf and our own gold grass: the dry savanna, the deadwood flats and the red thornveld in it. */
+    /** The gold plain far inland: gravel over flat granite, and the kopjes' country ({@code docs/plans/rocky-steppe.md}). */
+    public static final ResourceKey<Biome> ROCKY_STEPPE = ResourceKey.create(Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "rocky_steppe"));
+    /** The lands with straw turf and our own gold grass: the dry savanna, and the deadwood flats, the red thornveld and the rocky steppe in it. */
     public static final TagKey<Biome> DRYLANDS = TagKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "drylands"));
 
@@ -96,7 +100,13 @@ public final class Drylands {
      * percent). The real red bushveld lies on the Kalahari's side of the savanna too.
      */
     public static final float THORNS_HOT = 0.30F, THORNS_FROM = -0.24F;
-    /** {@link #intoFlats} and {@link #intoThornveld} stop counting here, in blocks, either way. */
+    /**
+     * Where the rocky steppe lies: what the flats and the thornveld leave of the dry savanna, this far from the sea
+     * (continentalness). My pick from the four map seeds (2026-12-15, {@code node tools/drylands/steppe.js}, {@code
+     * docs/plans/rocky-steppe.md}): 13 percent of the drylands, a typical stretch about 500 blocks across.
+     */
+    public static final float STEPPE_INLAND = 0.40F;
+    /** {@link #intoFlats}, {@link #intoThornveld} and {@link #intoSteppe} stop counting here, in blocks, either way. */
     public static final double DEEP = 64;
     /** So far past a land's humidity limit no steepness the climate has brings its border within reach: one noise read answers. */
     private static final float FAR_OFF = 0.12F;
@@ -211,6 +221,35 @@ public final class Drylands {
         return intoThornveld(level.getChunkSource().randomState().sampler(), pos.getX(), pos.getZ());
     }
 
+    /**
+     * About how many blocks inside the rocky steppe a spot lies, as {@link #intoFlats} counts them. It is bounded by what
+     * it is cut out of (the dry savanna's own edges) and by the two lands that are cut out before it: past either of two
+     * borders is out of them, so there the farther one counts.
+     */
+    public static double intoSteppe(Climate.Sampler sampler, int x, int z) {
+        double inland = at(sampler.continentalness(), x, z);
+        if (inland < STEPPE_INLAND - FAR_OFF) {
+            return -DEEP;
+        }
+        double humidity = at(sampler.humidity(), x, z);
+        if (humidity > DRY_TO + FAR_OFF) {
+            return -DEEP;
+        }
+        double temperature = at(sampler.temperature(), x, z), warmFrom = SavannaRegion.SHAPE.warmFrom(), warmTo = SavannaRegion.SHAPE.warmTo();
+        double own = Math.min(blocks(sampler.continentalness(), x, z, inland, inland - STEPPE_INLAND), Math.min(
+                blocks(sampler.humidity(), x, z, humidity, DRY_TO - humidity),
+                blocks(sampler.temperature(), x, z, temperature, Math.min(temperature - warmFrom, warmTo - temperature))));
+        double offThorns = Math.max(blocks(sampler.temperature(), x, z, temperature, THORNS_HOT - temperature),
+                blocks(sampler.humidity(), x, z, humidity, THORNS_FROM - humidity));
+        double offFlats = Math.max(blocks(sampler.humidity(), x, z, humidity, humidity - FLATS_TO),
+                blocks(sampler.temperature(), x, z, temperature, Math.max(warmFrom + FLATS_EDGE - temperature, temperature - (warmTo - FLATS_EDGE))));
+        return Math.min(own, Math.min(offThorns, offFlats));
+    }
+
+    public static double intoSteppe(ServerLevel level, BlockPos pos) {
+        return intoSteppe(level.getChunkSource().randomState().sampler(), pos.getX(), pos.getZ());
+    }
+
     private static double at(DensityFunction climate, int x, int z) {
         return climate.compute(new DensityFunction.SinglePointContext(x, 0, z));
     }
@@ -228,7 +267,7 @@ public final class Drylands {
      * {@code c01}: in z.
      */
     public record Corners(double c00, double c10, double c01, double c11) {
-        /** How many blocks inside a land a column lies, where no world says it: the command's flats and thornveld, and the tests'. */
+        /** How many blocks inside a land a column lies, where no world says it: the command's lands, and the tests'. */
         @FunctionalInterface
         public interface Into {
             double at(int x, int z);
@@ -255,6 +294,12 @@ public final class Drylands {
         public static Corners intoThornveld(Climate.Sampler sampler, int x0, int z0) {
             return new Corners(Drylands.intoThornveld(sampler, x0, z0), Drylands.intoThornveld(sampler, x0 + 16, z0),
                     Drylands.intoThornveld(sampler, x0, z0 + 16), Drylands.intoThornveld(sampler, x0 + 16, z0 + 16));
+        }
+
+        /** How far the chunk lies inside the rocky steppe ({@link Drylands#intoSteppe}). */
+        public static Corners intoSteppe(Climate.Sampler sampler, int x0, int z0) {
+            return new Corners(Drylands.intoSteppe(sampler, x0, z0), Drylands.intoSteppe(sampler, x0 + 16, z0),
+                    Drylands.intoSteppe(sampler, x0, z0 + 16), Drylands.intoSteppe(sampler, x0 + 16, z0 + 16));
         }
 
         public double most() {

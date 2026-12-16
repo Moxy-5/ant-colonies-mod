@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/steppe_grit"
+      },
+      {
+        "model": "antcolonies:block/steppe_grit",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/steppe_grit",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/steppe_grit",
+        "y": 270
+      }
+    ]
+  }
+}

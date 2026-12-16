@@ -370,7 +370,7 @@ on the server but the copper tumbleweeds.
 - The map was read every 32 blocks and no Large Biomes world was looked at.
 - The thickets' cost is counted, not filmed: about 450 faces a chunk, less than the plain's grass ("Step 3, as built").
 - The cicadas, crickets, nightjar, rustle and crunch: real recordings since step 5; how they sit together in play is for your ear.
-- Open caves (BUGS 660) will show in the red earth as on the gold plains till that bug has its own fix.
+- Open caves (BUGS 660) showed in the red earth as on the gold plains; fixed 2026-12-15 (`worldgen/CaveRoof`).
 
 ## For Termites 2.0 (Astra's; nothing of it built here)
 

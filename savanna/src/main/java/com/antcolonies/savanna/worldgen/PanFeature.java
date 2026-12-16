@@ -228,7 +228,7 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
             waterBlocks += depth;
         }
         Holder<Biome> land = level.getBiome(new BlockPos(cx, low, cz));
-        boolean flats = land.is(Drylands.DEADWOOD_FLATS); // bare already: its own ground is the ring's
+        boolean flats = land.is(Drylands.DEADWOOD_FLATS) || land.is(Drylands.ROCKY_STEPPE); // bare already: its own ground is the ring's
         boolean red = land.is(Drylands.RED_THORNVELD); // (red earth trodden, not Minecraft's brown)
         Map<Long, Double> shoreLaid = new HashMap<>();
         for (Map.Entry<Long, Double> e : cells.shore().entrySet()) {

@@ -136,7 +136,7 @@ class DrylandsTest {
                 "c/tags/worldgen/biome/is_hot/overworld.json", "c/tags/worldgen/biome/is_sparse_vegetation/overworld.json"}) {
             String text = data(tag);
             for (var biome : new net.minecraft.resources.ResourceKey<?>[] {Drylands.DRY_SAVANNA, Drylands.DEADWOOD_FLATS, Drylands.RED_THORNVELD,
-                    Drylands.OPEN_WOODLAND}) {
+                    Drylands.ROCKY_STEPPE, Drylands.OPEN_WOODLAND}) {
                 assertTrue(text.contains("\"" + biome.location() + "\""), biome.location() + " is not in " + tag);
                 assertTrue(data("antcolonies/worldgen/biome/" + biome.location().getPath() + ".json").contains("\"effects\""));
             }

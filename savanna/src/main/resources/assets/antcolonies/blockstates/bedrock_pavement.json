@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "lichen=false": [
+      {
+        "model": "antcolonies:block/bedrock_pavement"
+      },
+      {
+        "model": "antcolonies:block/bedrock_pavement",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/bedrock_pavement",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/bedrock_pavement",
+        "y": 270
+      }
+    ],
+    "lichen=true": [
+      {
+        "model": "antcolonies:block/bedrock_pavement_lichen"
+      },
+      {
+        "model": "antcolonies:block/bedrock_pavement_lichen",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/bedrock_pavement_lichen",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/bedrock_pavement_lichen",
+        "y": 270
+      }
+    ]
+  }
+}

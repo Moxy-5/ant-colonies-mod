@@ -188,7 +188,7 @@ public final class SavannaSpawn {
     }
 
     private static boolean treeless(Holder<Biome> land) {
-        return land.is(Drylands.DEADWOOD_FLATS) || land.is(Drylands.RED_THORNVELD);
+        return land.is(Drylands.DEADWOOD_FLATS) || land.is(Drylands.RED_THORNVELD) || land.is(Drylands.ROCKY_STEPPE);
     }
 
     private static boolean savannaRound(BiomeSource biomes, Climate.Sampler sampler, BlockPos at, int r) {

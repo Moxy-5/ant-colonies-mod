@@ -220,7 +220,7 @@ public final class SavannaRegion extends Region {
 
     /**
      * The savanna's land off the river and its floodplain, named by how wet it is (the drylands, 2026-12-12,
-     * {@link Drylands}): the dry savanna (its hot side the red thornveld, its driest heart the deadwood flats), the open
+     * {@link Drylands}): the dry savanna (its hot side the red thornveld, its driest heart the deadwood flats, what is left far inland the rocky steppe), the open
      * woodland, and the woodland, which is Minecraft's own savanna biome.
      * The rivers need no cut of their own here: the weirdness they are cut by is itself moved away from zero where the
      * land is dry ({@link Drylands.RiversEnd}), so the river and floodplain bands narrow and end with the water.
@@ -230,15 +230,14 @@ public final class SavannaRegion extends Region {
         for (Climate.Parameter wet : cut(humidity, Drylands.FLATS_TO, Drylands.THORNS_FROM, Drylands.DRY_TO, Drylands.WOOD_FROM)) {
             if (middle(wet) >= Climate.quantizeCoord(Drylands.THORNS_FROM) && middle(wet) < Climate.quantizeCoord(Drylands.DRY_TO)) {
                 for (Climate.Parameter warm : cut(temperature, Drylands.THORNS_HOT)) {
-                    out.add(Pair.of(new Climate.ParameterPoint(warm, wet, inland, p.erosion(), p.depth(), weirdness, p.offset()),
-                            middle(warm) >= Climate.quantizeCoord(Drylands.THORNS_HOT) ? Drylands.RED_THORNVELD : Drylands.DRY_SAVANNA));
+                    addLand(out, warm, wet, inland, p, weirdness,
+                            middle(warm) >= Climate.quantizeCoord(Drylands.THORNS_HOT) ? Drylands.RED_THORNVELD : Drylands.DRY_SAVANNA);
                 }
                 continue;
             }
             if (middle(wet) >= Climate.quantizeCoord(Drylands.FLATS_TO)) {
-                out.add(Pair.of(new Climate.ParameterPoint(temperature, wet, inland, p.erosion(), p.depth(), weirdness, p.offset()),
-                        middle(wet) < Climate.quantizeCoord(Drylands.DRY_TO) ? Drylands.DRY_SAVANNA
-                                : middle(wet) < Climate.quantizeCoord(Drylands.WOOD_FROM) ? Drylands.OPEN_WOODLAND : Biomes.SAVANNA));
+                addLand(out, temperature, wet, inland, p, weirdness, middle(wet) < Climate.quantizeCoord(Drylands.DRY_TO) ? Drylands.DRY_SAVANNA
+                        : middle(wet) < Climate.quantizeCoord(Drylands.WOOD_FROM) ? Drylands.OPEN_WOODLAND : Biomes.SAVANNA);
                 continue;
             }
             // the driest heart: the deadwood flats, but for a strip of dry savanna along the savanna's edges and the sea
@@ -247,10 +246,20 @@ public final class SavannaRegion extends Region {
                 for (Climate.Parameter away : cut(inland, Drylands.FLATS_FROM)) {
                     boolean flats = middle(warm) >= Climate.quantizeCoord(warmFrom) && middle(warm) < Climate.quantizeCoord(warmTo)
                             && middle(away) >= Climate.quantizeCoord(Drylands.FLATS_FROM);
-                    out.add(Pair.of(new Climate.ParameterPoint(warm, wet, away, p.erosion(), p.depth(), weirdness, p.offset()),
-                            flats ? Drylands.DEADWOOD_FLATS : Drylands.DRY_SAVANNA));
+                    addLand(out, warm, wet, away, p, weirdness, flats ? Drylands.DEADWOOD_FLATS : Drylands.DRY_SAVANNA);
                 }
             }
+        }
+    }
+
+    /** One piece of the climate given to its land, the dry savanna cut once more: far inland it is the rocky steppe. */
+    private static void addLand(List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> out, Climate.Parameter temperature, Climate.Parameter humidity,
+            Climate.Parameter inland, Climate.ParameterPoint p, Climate.Parameter weirdness, ResourceKey<Biome> land) {
+        boolean plain = land == Drylands.DRY_SAVANNA;
+        for (Climate.Parameter away : plain ? cut(inland, Drylands.STEPPE_INLAND) : List.of(inland)) {
+            boolean steppe = plain && middle(away) >= Climate.quantizeCoord(Drylands.STEPPE_INLAND);
+            out.add(Pair.of(new Climate.ParameterPoint(temperature, humidity, away, p.erosion(), p.depth(), weirdness, p.offset()),
+                    steppe ? Drylands.ROCKY_STEPPE : land));
         }
     }
 

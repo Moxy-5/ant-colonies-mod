@@ -66,7 +66,7 @@ public class ThornveldAirTests {
         ServerLevel level = helper.getLevel();
         var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
         BlockPos at = new BlockPos(0, 70, 0);
-        for (String land : new String[] {"antcolonies:red_thornveld", "antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:open_woodland", "minecraft:savanna"}) {
+        for (String land : new String[] {"antcolonies:red_thornveld", "antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:rocky_steppe", "antcolonies:open_woodland", "minecraft:savanna"}) {
             Biome biome = biomes.get(ResourceLocation.parse(land));
             helper.assertTrue(biome != null && biome.getPrecipitationAt(at) == Biome.Precipitation.RAIN, "no rain falls in " + land);
         }

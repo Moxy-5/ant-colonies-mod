@@ -66,7 +66,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * river's bed winding open through it from west to east), small dried pans, boulders, bones, stumps and the dust
  * piles ({@code open} after the number: the ground, the boulders and the dust alone, for the older film scenes; on the same ground again: the trees and what came with them stay, the ground and the grass are laid anew). The old savanna tufts come
  * off first each time. {@code land thornveld <chunks>} (5 at least): the red thornveld the same way, its red ground, its wide trails
- * with their dust hollows and pink grass, its mopane groves, lone giants, thorn thickets and small finds, the gold plain round it. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
+ * with their dust hollows and pink grass, its mopane groves, lone giants, thorn thickets and small finds, the gold plain round it.
+ * {@code land steppe <chunks>} (5 at least): the rocky steppe the same way, its gravel, flat granite and loose stones. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
  * land makes them. {@code land leadwood [sentinel|stag|trunk|giant|pole]}: a dead leadwood 8 blocks in front of the runner, as new land's. {@code land shepherd [fork|wind|ancient|dead]}: a shepherd's tree 10 blocks in
  * front of the runner, in the tree book as new land's (green but with {@code dead}; with none named, any as new land's);
@@ -102,6 +103,9 @@ public class DryLandCommands {
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("land").then(Commands.literal("thornveld").then(Commands.argument("chunks", IntegerArgumentType.integer(5, 16))
                         .executes(c -> thornveld(c.getSource(), IntegerArgumentType.getInteger(c, "chunks")))))));
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("land").then(Commands.literal("steppe").then(Commands.argument("chunks", IntegerArgumentType.integer(5, 16))
+                        .executes(c -> steppe(c.getSource(), IntegerArgumentType.getInteger(c, "chunks")))))));
         var boulder = Commands.literal("boulder").executes(c -> boulder(c.getSource(), null));
         for (BoulderShape.Kind kind : BoulderShape.Kind.values()) {
             boulder.then(Commands.literal(kind.name().toLowerCase(Locale.ROOT)).executes(c -> boulder(c.getSource(), kind)));
@@ -393,15 +397,19 @@ public class DryLandCommands {
     }
 
     private static int lay(CommandSourceStack source, int chunks, boolean grass) {
-        return lay(source, chunks, grass, false, false, NONE, NONE);
+        return lay(source, chunks, grass, false, false, NONE, NONE, NONE);
     }
 
     private static int flats(CommandSourceStack source, int chunks, boolean open) {
-        return lay(source, chunks, true, true, !open, inside(source, chunks), NONE);
+        return lay(source, chunks, true, true, !open, inside(source, chunks), NONE, NONE);
     }
 
     private static int thornveld(CommandSourceStack source, int chunks) {
-        return lay(source, chunks, true, false, false, NONE, inside(source, chunks));
+        return lay(source, chunks, true, false, false, NONE, inside(source, chunks), NONE);
+    }
+
+    private static int steppe(CommandSourceStack source, int chunks) {
+        return lay(source, chunks, true, false, false, NONE, NONE, inside(source, chunks));
     }
 
     private static final Drylands.Corners.Into NONE = (x, z) -> 0;
@@ -424,7 +432,7 @@ public class DryLandCommands {
             for (BlockPos at : new BlockPos[] {top.above(), top}) {
                 BlockState state = level.getBlockState(at);
                 if (state.is(SavannaBlocks.DRY_GRASS.get()) || state.is(SavannaBlocks.TALL_DRY_GRASS.get()) || state.is(SavannaBlocks.ROSE_PLUME_GRASS.get())
-                        || state.is(SavannaBlocks.TALL_ROSE_PLUME_GRASS.get()) || state.is(GroundBlocks.RED_DUST_DRIFT.get())) {
+                        || state.is(SavannaBlocks.TALL_ROSE_PLUME_GRASS.get()) || state.is(GroundBlocks.RED_DUST_DRIFT.get()) || state.is(com.antcolonies.savanna.registry.StoneBlocks.SAVANNA_COBBLES.get())) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
             }
@@ -443,10 +451,10 @@ public class DryLandCommands {
 
     /** {@code flats}: with the flats' boulders and dust; {@code full}: and all else that stands and lies there, as new land has it (where it stands already from before, no more). */
     private static int lay(CommandSourceStack source, int chunks, boolean grass, boolean flats, boolean full, Drylands.Corners.Into intoFlats,
-            Drylands.Corners.Into intoThornveld) {
+            Drylands.Corners.Into intoThornveld, Drylands.Corners.Into intoSteppe) {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
-        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0, flora = 0, thorns = 0, finds = 0;
+        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0, flora = 0, thorns = 0, finds = 0, stones = 0;
         int mopanes = intoThornveld == NONE ? 0 : MopaneGroveStructure.byCommand(level, at, 16 * chunks, intoThornveld); // (first: the ground is worn under them)
         int giants = intoThornveld == NONE ? 0 : ThornveldTrees.byCommand(level, at, 16 * chunks, intoThornveld);
         RaisinBushFeature.Area offTheTrees = (x, z) -> Forest.get(level).near(new BlockPos(x, 0, z), 12).stream()
@@ -457,20 +465,23 @@ public class DryLandCommands {
             for (int cx = (at.getX() >> 4) - chunks; cx <= (at.getX() >> 4) + chunks; cx++) {
                 for (int cz = (at.getZ() >> 4) - chunks; cz <= (at.getZ() >> 4) + chunks; cz++) {
                     int x0 = cx << 4, z0 = cz << 4;
-                    Drylands.Corners into = corners(intoFlats, x0, z0), red = corners(intoThornveld, x0, z0);
+                    Drylands.Corners into = corners(intoFlats, x0, z0), red = corners(intoThornveld, x0, z0), stony = corners(intoSteppe, x0, z0);
                     switch (step) {
                         case GROUND -> {
                             clearTufts(level, x0, z0);
-                            ground += DryGroundFeature.lay(level, x0, z0, level.getSeed(), driest, into, red, true);
+                            ground += DryGroundFeature.lay(level, x0, z0, level.getSeed(), driest, into, red, stony, true);
                         }
                         case SAUCERS -> saucers += full && DriedPan.byCommand(level, cx, cz, intoFlats) > 0 ? 1 : 0;
                         case TREES -> trees += bare ? DeadForestFeature.byCommand(level, cx, cz,
                                 (x, z) -> Math.abs(offRiver(x - at.getX(), z - at.getZ())) < DeadForest.BED ? 0 : intoFlats.at(x, z)) : 0;
                         case OLD_REMAINS -> remains += bare && BonesFeature.byCommand(level, cx, cz, into) ? 1 : 0;
-                        case BOULDERS -> boulders += flats && into.at(8, 8) > 0 && BoulderFeature.byCommand(level, cx, cz, into.at(8, 8)) ? 1 : 0;
+                        case BOULDERS -> {
+                            stones += BoulderFeature.stones(level, x0, z0, level.getSeed(), stony, true);
+                            boulders += flats && into.at(8, 8) > 0 && BoulderFeature.byCommand(level, cx, cz, into.at(8, 8)) ? 1 : 0;
+                        }
                         case DUST -> dust += flats ? DustDriftFeature.lay(level, x0, z0) : 0;
                         case FLORA -> flora += full ? com.antcolonies.savanna.worldgen.FlatsFloraFeature.byCommand(level, cx, cz, into).total() : 0;
-                        case GRASS -> plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), driest, into, red, true) : 0;
+                        case GRASS -> plants += grass ? GrassFieldsFeature.lay(level, x0, z0, level.getSeed(), driest, into, red, stony, true) : 0;
                         case THICKETS -> thorns += red.most() > 0 ? ThornThicketFeature.lay(level, RandomSource.create(level.getSeed() ^ ChunkPos.asLong(cx, cz)), level.getSeed(), x0, z0, intoThornveld,
                                 offTheTrees, true) : 0;
                         case FINDS -> finds += red.most() > 0 ? ThornveldFindsFeature.byCommand(level, cx, cz, intoThornveld, offTheTrees).total() : 0;
@@ -483,7 +494,7 @@ public class DryLandCommands {
         }
         String said = ground + " blocks of dry ground" + (flats ? ", " + trees + " dead trees, " + saucers + " small dried pans, " + boulders + " boulders, bones or old wood in " + remains
                 + " chunks, " + dust + " blocks of piled dust, " + flora + " plants and pan finds" : mopanes + thorns > 0 ? ", " + giants + " big trees, " + mopanes + " mopanes, " + thorns
-                + " thorn bushes and flame lilies, " + finds + " melons, devil's claws and truffles" : "") + " and " + plants
+                + " thorn bushes and flame lilies, " + finds + " melons, devil's claws and truffles" : stones > 0 ? ", " + stones + " loose stones" : "") + " and " + plants
                 + " grass tufts laid over " + (2 * chunks + 1) * (2 * chunks + 1) + " chunks.";
         SavannaMod.LOGGER.info("[dry land] {} Round {}", said, at.toShortString());
         source.sendSuccess(() -> Component.literal(said), true);

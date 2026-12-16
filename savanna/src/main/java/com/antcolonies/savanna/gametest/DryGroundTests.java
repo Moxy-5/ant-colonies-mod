@@ -12,6 +12,7 @@ import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.RosePlumeGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.bone.CarcassBlock;
+import com.antcolonies.savanna.block.ground.BedrockPavementBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.ground.PanTracksBlock;
 import com.antcolonies.savanna.block.ground.Turf;
@@ -51,7 +52,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * The dry savanna's ground (the drylands, step 2, {@code docs/plans/dry-savanna.md}): the straw turf and the three bare
  * earths as blocks, the one judge of grass ground ({@link Turf}), and new land laying them by the one rule
  * ({@link DryGround}, {@link DryGroundFeature}) with its fields of grass and the trails between them ({@link GrassFields},
- * {@link GrassFieldsFeature}).
+ * {@link GrassFieldsFeature}); and no cave opening in any savanna's ground ({@link com.antcolonies.savanna.worldgen.CaveRoof}).
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -68,6 +69,10 @@ public class DryGroundTests {
         WarthogBurrowTests.deepField(helper, 0, 0, 8, 8, 4);
         ServerLevel level = helper.getLevel();
         List<Block> grounds = new java.util.ArrayList<>(GroundBlocks.ranked());
+        helper.assertTrue(grounds.remove(GroundBlocks.BEDROCK_PAVEMENT.get()), "the steppe's granite has no place among the grounds' edges");
+        BlockState granite = GroundBlocks.BEDROCK_PAVEMENT.get().defaultBlockState();   // (the one that is rock)
+        helper.assertTrue(!granite.is(BlockTags.DIRT) && !granite.is(ModTags.DIGGABLE) && granite.is(BlockTags.MINEABLE_WITH_PICKAXE) && !Turf.is(granite)
+                && SoilRamps.carved(granite, Direction.NORTH) == null, "the steppe's granite is taken for soil");
         grounds.addAll(List.of(GroundBlocks.ALKALI_PAN_CLAY.get(), GroundBlocks.ALKALI_PAN_TRACKS_HOOF.get(), GroundBlocks.ALKALI_PAN_TRACKS_PAW.get()));
         for (Block ground : grounds) {
             BlockState s = ground.defaultBlockState();
@@ -158,6 +163,21 @@ public class DryGroundTests {
         for (var land : helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getTagOrEmpty(Drylands.DRYLANDS)) {
             helper.assertTrue(!mound.contains(land), "mounds in a dryland: " + land.unwrapKey());
         }
+        // the rocky steppe (2026-12-15): the gold plain's own plants for now, no tree, boulder or woodland bush, loose stones on its gravel; burrows and herds as on the plain
+        Set<String> inSteppe = plants(helper, "antcolonies", "rocky_steppe");
+        helper.assertTrue(inSteppe.equals(dry), "the rocky steppe lists other plants than the dry savanna: " + inSteppe + " and " + dry);
+        var steppe = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.ROCKY_STEPPE);
+        for (String tree : List.of("umbrella_thorn_v2", "camel_thorn_v2", "baobab", "fig", "doum", "shepherds_tree")) {
+            helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.mayStand(tree, steppe) && !com.antcolonies.savanna.tree.TreeLands.overTheThornveld(tree, steppe),
+                    "a " + tree + " may stand on the rocky steppe");
+        }
+        helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.alone(steppe) && !com.antcolonies.savanna.tree.TreeLands.woodland(steppe),
+                "the rocky steppe is land for lone trees or the woodland's bushes");
+        helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.grassLand(steppe) && com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(steppe),
+                "the rocky steppe is no land for burrows and herds");
+        helper.assertTrue(!BoulderFeature.boulders(steppe) && !BoulderFeature.boulders(red) && BoulderFeature.boulders(gold) && BoulderFeature.boulders(bare),
+                "boulders in the rocky steppe, or in the thornveld, or none on the plain");
+        helper.assertTrue(steppe.is(Drylands.DRYLANDS), "the rocky steppe is no dryland");
         helper.assertTrue(!dry.contains("antcolonies:patch_lush_grass"), "the dry savanna grows the woodland's lush grass: " + dry);
         for (String land : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:open_woodland",
                 "antcolonies:savanna_floodplain", "antcolonies:savanna_river")) {
@@ -397,6 +417,103 @@ public class DryGroundTests {
     }
 
     /**
+     * The rocky steppe on a field, its edge and deep in: each block of ground what the one rule says for its place, the
+     * granite rock all the way down through the soil, with its lichen; gold grass on the turf alone; loose stones on the
+     * gravel where they belong, and nothing else.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void theGoldFadesIntoTheRockySteppeByTheOneRule(GameTestHelper helper) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 48, 24, 4);
+        ServerLevel level = helper.getLevel();
+        BlockPos a = helper.absolutePos(new BlockPos(2, GRASS, 4)), b = helper.absolutePos(new BlockPos(17, GRASS, 19));
+        BlockPos c = helper.absolutePos(new BlockPos(26, GRASS, 4)), d = helper.absolutePos(new BlockPos(41, GRASS, 19));
+        int y = a.getY(), deepX = Math.min(c.getX(), d.getX()), deepZ = Math.min(c.getZ(), d.getZ());
+        // a seed whose deep square holds granite with and without lichen, small stones, turf with grass, and loose stones
+        long seed = 0;
+        for (long s = 1; s < 20000 && seed == 0; s++) {
+            int bare = 0, grown = 0, small = 0, grass = 0, loose = 0;
+            for (int i = 0; i < 256; i++) {
+                int x = deepX + (i & 15), z = deepZ + (i >> 4);
+                DryGround.Kind kind = DryGround.steppe(s, x, z, 1, 60);
+                boolean rock = kind == DryGround.Kind.PAVEMENT;
+                bare += rock && !DryGround.lichen(s, x, z) ? 1 : 0;
+                grown += rock && DryGround.lichen(s, x, z) ? 1 : 0;
+                small += kind == DryGround.Kind.GRIT ? 1 : 0;
+                grass += kind == DryGround.Kind.TURF && GrassFields.steppe(s, x, z, 1, 60) == GrassFields.Plant.SHORT ? 1 : 0;
+                loose += !rock && kind != DryGround.Kind.TURF && DryGround.stones(s, x, z, 60) ? 1 : 0;
+            }
+            seed = bare >= 10 && grown >= 10 && small >= 10 && grass >= 6 && loose >= 2 ? s : 0;
+        }
+        helper.assertTrue(seed != 0, "no seed under 20000 has granite, small stones, grass and loose stones in the test's square");
+        for (Drylands.Corners into : new Drylands.Corners[] {new Drylands.Corners(10, 18, 18, 26), Drylands.Corners.all(60)}) {
+            boolean edge = into.c00() < 60;
+            int x0 = edge ? Math.min(a.getX(), b.getX()) : deepX, z0 = edge ? Math.min(a.getZ(), b.getZ()) : deepZ;
+            Drylands.Corners none = Drylands.Corners.all(0), driest = Drylands.Corners.all(1);
+            DryGroundFeature.lay(level, x0, z0, seed, driest, none, none, into, true);
+            BoulderFeature.stones(level, x0, z0, seed, into, true);
+            GrassFieldsFeature.lay(level, x0, z0, seed, driest, none, none, into, true);
+            for (int dx = 0; dx < 16; dx++) {
+                for (int dz = 0; dz < 16; dz++) {
+                    int x = x0 + dx, z = z0 + dz;
+                    double in = into.at(dx, dz);
+                    BlockState ground = level.getBlockState(new BlockPos(x, y, z)), over = level.getBlockState(new BlockPos(x, y + 1, z));
+                    String where = " at " + dx + ", " + dz + (edge ? " of the edge" : " deep in") + " (seed " + seed + ")";
+                    DryGround.Kind kind = DryGround.steppe(seed, x, z, 1, in);
+                    boolean rock = kind == DryGround.Kind.PAVEMENT;
+                    BlockState want = kind == DryGround.Kind.TURF ? straw() : rock
+                            ? DryGroundFeature.earth(kind).setValue(BedrockPavementBlock.LICHEN, DryGround.lichen(seed, x, z)) : DryGroundFeature.earth(kind);
+                    helper.assertTrue(ground == want, "the rule says " + kind + ", there lies " + ground + where);
+                    for (int down = 1; down <= 2; down++) {
+                        BlockState under = level.getBlockState(new BlockPos(x, y - down, z));
+                        helper.assertTrue(under.is(GroundBlocks.BEDROCK_PAVEMENT.get()) == rock, under + " lies " + down + " under " + kind + where);
+                    }
+                    if (kind == DryGround.Kind.STEPPE || kind == DryGround.Kind.GRIT) {
+                        helper.assertTrue(DryGround.stones(seed, x, z, in) ? over.is(StoneBlocks.SAVANNA_COBBLES.get()) : over.isAir(), over + " on the gravel" + where);
+                        continue;
+                    }
+                    GrassFields.Plant plant = kind == DryGround.Kind.TURF ? GrassFields.steppe(seed, x, z, 1, in) : GrassFields.Plant.NONE;
+                    helper.assertTrue(plant == GrassFields.Plant.NONE ? over.isAir() : over.is(plant == GrassFields.Plant.TALL ? SavannaBlocks.TALL_DRY_GRASS.get()
+                            : SavannaBlocks.DRY_GRASS.get()), "the rule grows " + plant + ", there stands " + over + where);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * BUGS 660: the first {@link CaveRoof#ROOF} blocks under a savanna's ground are kept from Minecraft's cave and ravine
+     * diggers, the rock below them is not, nor any other land's ground; and all three of the overworld's diggers are ours
+     * (a ravine ran 26 deep through a savanna plain).
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true, batch = "cave_roof")
+    public static void noCaveOpensInTheSavannasGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos top = helper.absolutePos(new BlockPos(24, TermiteMoundTests.SURFACE, 24)); // (at the height the biome is set at)
+        level.setBlock(top, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+        for (int up = 1; up < 10; up++) {
+            level.setBlock(top.above(up), Blocks.AIR.defaultBlockState(), 2);
+        }
+        var chunk = level.getChunk(top);
+        net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(chunk, java.util.EnumSet.of(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG));
+        String was = level.getBiome(top).unwrapKey().orElseThrow().location().toString();
+        for (String land : List.of("antcolonies:dry_savanna", "antcolonies:rocky_steppe", "antcolonies:savanna_river", "minecraft:savanna", "minecraft:plains")) {
+            land(helper, land);
+            boolean savanna = !land.equals("minecraft:plains");
+            helper.assertTrue(com.antcolonies.savanna.worldgen.CaveRoof.keeps(chunk, top) == savanna, "the top block of " + land + " kept? " + !savanna);
+            helper.assertTrue(com.antcolonies.savanna.worldgen.CaveRoof.keeps(chunk, top.below(com.antcolonies.savanna.worldgen.CaveRoof.ROOF - 2)) == savanna, "the roof of " + land + " kept? " + !savanna);
+            helper.assertTrue(!com.antcolonies.savanna.worldgen.CaveRoof.keeps(chunk, top.below(com.antcolonies.savanna.worldgen.CaveRoof.ROOF)), "deep rock under " + land + " is kept too");
+        }
+        land(helper, was);
+        var diggers = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_CARVER);
+        for (String name : List.of("cave", "cave_extra_underground", "canyon")) {
+            var digger = diggers.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(name));
+            var kind = net.minecraft.core.registries.BuiltInRegistries.CARVER.getKey(digger.worldCarver());
+            helper.assertTrue(kind.getNamespace().equals(SavannaMod.MODID), "minecraft:" + name + " is dug by " + kind);
+        }
+        helper.succeed();
+    }
+
+    /**
      * The red thornveld on a field, its edge and deep in: each block of ground, each plant and each pile of kicked-up dust what
      * the one rule says for its place, the pink grass on bare earth too; and the pink grass is no termite's food (nothing
      * of the termites' changes before Termites 2.0), tall by bone meal, whole only to shears.
@@ -632,10 +749,11 @@ public class DryGroundTests {
                         "an impala's way past " + kind + " goes over it at " + step.subtract(at).toShortString());
             }
         }
-        for (String land : List.of("antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:open_woodland", "minecraft:savanna", "antcolonies:savanna_floodplain")) {
+        for (String land : List.of("antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:rocky_steppe", "antcolonies:open_woodland", "minecraft:savanna", "antcolonies:savanna_floodplain")) {
             List<String> ground = List.copyOf(laid(helper, land.substring(0, land.indexOf(':')), land.substring(land.indexOf(':') + 1),
                     net.minecraft.world.level.levelgen.GenerationStep.Decoration.FLUID_SPRINGS));
-            helper.assertTrue(ground.contains("antcolonies:boulders") == (land.equals("antcolonies:dry_savanna") || land.equals("antcolonies:deadwood_flats")), "boulders in " + land + ": " + ground);
+            helper.assertTrue(ground.contains("antcolonies:boulders") == (land.equals("antcolonies:dry_savanna") || land.equals("antcolonies:deadwood_flats")
+                    || land.equals("antcolonies:rocky_steppe")), "boulders in " + land + ": " + ground);
             helper.assertTrue(!ground.contains("antcolonies:boulders") || ground.indexOf("antcolonies:boulders") > ground.indexOf("antcolonies:dry_ground"),
                     "the boulders come before the ground: " + ground);
             helper.assertTrue(ground.contains("antcolonies:bones") == land.equals("antcolonies:deadwood_flats"), "old bones in " + land + ": " + ground);

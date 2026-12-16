@@ -56,8 +56,8 @@ public final class Turf {
 
     /**
      * The turf that grows at {@code pos}: straw turf where new land lays it (savanna land dry enough, by the one rule,
-     * {@link DryGround#straw}), Minecraft's grass block everywhere else. On the deadwood flats and in the red thornveld, where
-     * most ground has no turf, the bare ground that lies there ({@link DryGround#kind}, {@link DryGround#thornveld}).
+     * {@link DryGround#straw}), Minecraft's grass block everywhere else. On the deadwood flats, in the red thornveld and on the rocky steppe, where
+     * most ground has no turf, the bare ground that lies there ({@link DryGround#kind}, {@link DryGround#thornveld}, {@link DryGround#steppe}).
      */
     public static BlockState of(LevelReader level, BlockPos pos) {
         if (!(level instanceof ServerLevelAccessor world)) {
@@ -79,6 +79,12 @@ public final class Turf {
                 DryGround.Kind kind = DryGround.thornveld(server.getSeed(), pos.getX(), pos.getZ(), 1, Drylands.intoThornveld(server, pos));
                 if (kind != DryGround.Kind.TURF) {
                     return DryGroundFeature.earth(kind);
+                }
+            }
+            if (land.is(Drylands.ROCKY_STEPPE)) {
+                DryGround.Kind kind = DryGround.steppe(server.getSeed(), pos.getX(), pos.getZ(), 1, Drylands.intoSteppe(server, pos));
+                if (kind != DryGround.Kind.TURF) {
+                    return DryGroundFeature.earth(kind == DryGround.Kind.PAVEMENT ? DryGround.Kind.STEPPE : kind); // (soil is asked for, not rock)
                 }
             }
             if (DryGround.straw(server.getSeed(), pos.getX(), pos.getZ(), Drylands.dryness(server, pos))) {

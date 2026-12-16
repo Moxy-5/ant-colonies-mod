@@ -49,7 +49,7 @@ import org.jetbrains.annotations.Nullable;
 @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
 public final class GroundEdgeModel extends BakedModelWrapper<BakedModel> {
     /** The grounds that have an edge picture, by their place in {@link GroundBlocks#ranked} (those below these have none). */
-    private static final String[] PAINT = {"turf", "ochre", "stony", "dust", "hardpan"};
+    private static final String[] PAINT = {"turf", "ochre", "stony", "dust", "hardpan", "steppe"};
     /** Bits for a side (three for the higher ground, two for which picture), and the corners' first bit and their width. */
     private static final int SIDE_BITS = 5, CORNERS = 20, RANK_BITS = 3, RANK = 7;
     /** The four sides in turn (north, east, south, west); a corner lies between side {@code k - 1} and side {@code k}. */

@@ -1,0 +1,40 @@
+# The rocky steppe's ground and grass (docs/plans/rocky-steppe.md, "Step 1, as built", 2026-12-15) in the real game: the
+# look command's land on the flat world (/antcolonies land steppe 8: 17 by 17 chunks, the border 32 blocks inside it,
+# deep stony land in the middle), by the same rules as new land. (A flat world is plains, so the land's own haze is not here.)
+# The cameras: four at a player's eye from the middle, looking each way from a spot cleared of grass (so no blade stands in
+# the lens), one 24 blocks up over the middle, one at eye height out on the gold plain looking in over the border, and one
+# 30 blocks up over the border; nothing else is near, no block is higher than the tall grass.
+#   ./gradlew runFilm -PfilmScene=tools/film/rocky_steppe_look.film   pictures in run-film/screenshots/rocky_steppe_look/
+scene rocky_steppe_look
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 12
+lens 70
+camera 3400 -36 0 0 30
+wait 200
+cmd execute positioned 3400 -60 0 run antcolonies land steppe 8
+wait 200
+cmd fill 3398 -60 -2 3402 -58 2 minecraft:air
+cmd fill 3274 -60 -2 3279 -58 2 minecraft:air
+wait 400
+shot above_south
+camera 3400 -58.4 0 0 5
+wait 300
+shot south
+camera 3400 -58.4 0 90 5
+wait 300
+shot west
+camera 3400 -58.4 0 180 5
+wait 300
+shot north
+camera 3400 -58.4 0 270 5
+wait 300
+shot east
+camera 3277 -58.4 0 270 5
+wait 300
+shot border_from_the_plain
+camera 3270 -30 0 270 30
+wait 300
+shot border_above
