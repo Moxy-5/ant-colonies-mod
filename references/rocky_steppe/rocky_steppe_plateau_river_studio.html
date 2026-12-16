@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rocky Steppe Highland Plateau &amp; Granite River — 3D Vision Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 99px; }
+    label input:checked + span { font-weight: 600; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full">
+  <!-- Header -->
+  <header class="shrink-0 px-3 py-2 border-b border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="text-sm font-semibold tracking-tight truncate">Rocky Steppe Vision — Elevated Plateau &amp; Granite River</span>
+      <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap">Zero Lichens · Clear River &amp; Feeder Streams</span>
+    </div>
+    <div class="flex items-center gap-1.5 text-xs">
+      <button id="btnToggleAnim" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium transition">Water &amp; Life: Live</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+    <!-- Left Sidebar -->
+    <aside class="md:w-72 shrink-0 border-b md:border-b-0 md:border-r border-[var(--border)] bg-[var(--sidebar)] flex flex-col max-h-[42vh] md:max-h-none overflow-y-auto scroll-thin p-3 space-y-3 text-xs">
+
+      <!-- Camera Presets -->
+      <div class="space-y-1.5">
+        <div class="font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">Explore Perspectives</div>
+        <div class="grid grid-cols-2 gap-1">
+          <button data-cam="riverbank" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-left">Riverbank Walk</button>
+          <button data-cam="approach" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left">Approach Climb</button>
+          <button data-cam="plateau" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left">Plateau Vista</button>
+          <button data-cam="cascade" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left">Cascade &amp; Fig</button>
+          <button data-cam="stream" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left">Feeder Streams</button>
+          <button data-cam="aerial" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left">Aerial Overview</button>
+        </div>
+      </div>
+
+      <!-- Elevation Profile Slider -->
+      <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold">Natural Plateau Rise</span>
+          <span id="riseReadout" class="font-mono text-[var(--primary)]">+7b gentle climb</span>
+        </div>
+        <input id="riseSlider" type="range" min="0" max="10" step="1" value="7" class="w-full accent-[var(--primary)]" />
+        <p class="text-[var(--muted-foreground)] leading-snug">
+          Slide from <strong>0b</strong> (old flat steppe) up to <strong>+10b</strong> to see how a subtle gradual climb naturally creates granite shelves &amp; river rapids without ugly cliffs.
+        </p>
+      </div>
+
+      <!-- Scene Layer Toggles -->
+      <div class="space-y-1.5">
+        <div class="font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">River &amp; Plateau Layers</div>
+        <div class="space-y-1.5 bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-layer="riverPlatforms" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>River Rock Platforms <span class="text-[var(--muted-foreground)] font-normal block">Flat granite stepping stones + clear drops</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-layer="feederStreams" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>Hillside Feeder Streams <span class="text-[var(--muted-foreground)] font-normal block">Small 1–2b streams trickling down into the river</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-layer="riverFlora" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>Riverbank Flora &amp; Cliff Figs <span class="text-[var(--muted-foreground)] font-normal block">Crevice Ferns, Restios, Seep-Cress, gorge Rock Figs</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-layer="riverLife" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>River Ecosystem Preview <span class="text-[var(--muted-foreground)] font-normal block">Basking terrapins, monitor, catfish, dragonflies</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-layer="plateauStructs" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>Plateau Rock Structures <span class="text-[var(--muted-foreground)] font-normal block">Whaleback ribs, split boulders, arch, way-cairn</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-layer="plateauPlants" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>Sculptural Plants &amp; Grass Mix <span class="text-[var(--muted-foreground)] font-normal block">Quiver Aloes, Torches, cushions, burgundy grass</span></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Design Notes Card -->
+      <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-1.5">
+        <div class="font-semibold">What Changed Here</div>
+        <ul class="list-disc pl-4 space-y-1 text-[var(--muted-foreground)] leading-snug">
+          <li><strong>Clean clear water:</strong> White foam spots removed — pure crystal-clear turquoise water over river cobbles.</li>
+          <li><strong>Feeder streams:</strong> Narrow 1–2b granite-grooved streams trickle down off the elevated plateau shelves straight into the main river.</li>
+          <li><strong>Imperceptible climb:</strong> Golden savanna rises gently onto stepped highland rock shelves (zero lichens).</li>
+          <li><strong>Trees stay on the river &amp; kopjes</strong> — open granite stays bold &amp; architectural.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- 3D Viewport -->
+    <main class="flex-1 min-w-0 min-h-0 relative bg-[var(--background)]">
+      <canvas id="glCanvas"></canvas>
+      <div class="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-2 text-xs">
+        <div class="px-2.5 py-1.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur-sm shadow-sm">
+          <span class="font-semibold" id="overlayTitle">Riverbank Walk — Stepped Granite River &amp; Highland Platforms</span>
+          <span class="text-[var(--muted-foreground)] ml-2" id="overlayStats"></span>
+        </div>
+        <div class="px-2 py-1 rounded-md bg-[var(--card)]/85 border border-[var(--border)] text-[var(--muted-foreground)] backdrop-blur-sm">
+          Drag: Orbit · Right-Drag: Pan · Scroll: Zoom
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script>
+// ============================================================================
+// 1. PROCEDURAL 16x16 MINECRAFT PIXEL-ART TEXTURE ATLAS (ZERO LICHENS!)
+// ============================================================================
+const TILE_PX = 16;
+const ATLAS_COLS = 16;
+const ATLAS_ROWS = 8;
+
+const TILES = {
+  PAVEMENT: 0,       // Clean cool grey bedrock_pavement
+  GRIT: 1,           // Warm tan steppe_grit
+  GOLD_GRASS: 2,     // Golden savanna lowland turf
+  TUFF: 3,           // Cool grey-brown granite shadow
+  ANDESITE: 4,       // Sunlit exfoliating granite
+  DRIPSTONE: 5,      // Warm buff-brown granite body
+  COBBLE: 6,         // River-worn submerged & bank cobble
+  WET_ROCK: 7,       // Dark wet splash-zone granite platform
+  RIVER_BED: 8,      // Warm sandy-pebble riverbed under clear water
+  WATER: 9,          // Crystal-clear turquoise-emerald highland river water
+  FOAM: 10,          // White-water rapid foam & cascade splash
+  QUIVER_BARK: 11,   // Pale chalky silver-cream quiver aloe bark
+  ALOE_TEAL: 12,     // Dusty blue-green succulent blade
+  ALOE_BLOOM: 13,    // Coral-orange flower spike
+  TORCH_BLOOM: 14,   // Amber-crimson spear torch
+  SAGE_LEAF: 15,     // Silvery-blue ledge cushion
+  RUST_LEAF: 16,     // Warm terracotta-rust ledge cushion
+  CRASSULA: 17,      // Jade-burgundy succulent
+  WHITE_TUFT: 18,    // Tight wind-swept silver grass tuft
+  BURGUNDY_GRASS: 19,// Wine-tipped red-oat grass
+  GOLD_FOUNTAIN: 20, // Tall golden-amber fountain grass
+  CREVICE_FERN: 21,  // Lush dark-emerald crevice fern (river walls!)
+  RESTIO: 22,        // Wiry bronze-olive highland river rush
+  SEEP_CRESS: 23,    // Fresh green seep-cress with tiny white blossoms
+  RAIN_LILY: 24,     // Scarlet-gold starburst rain-lily
+  FIG_BARK: 25,      // Pale tan-grey rock-fig root & cliff bark
+  FIG_LEAF: 26,      // Emerald + copper-apricot sunlit Rock Fig foliage
+  PACKED_MUD: 27,    // Warm kopje skirt mudstone
+  OCHRE_ART: 28,     // Granite monolith with faint ancient red-ochre spiral
+  TERRAPIN_SHELL: 29,// Olive-amber helmeted river turtle shell
+  MONITOR_SKIN: 30,  // Banded charcoal-ochre water monitor scales
+  CATFISH: 31,       // Dark mottled rock-clinging suckermouth catfish
+  DRAGONFLY: 32,     // Iridescent turquoise-teal river dragonfly
+};
+
+function hash2(x, y, s) {
+  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041);
+  n = (n ^ (n >>> 13)) * 1274126177;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function buildTextureAtlas() {
+  const c = document.createElement('canvas');
+  c.width = ATLAS_COLS * TILE_PX;
+  c.height = ATLAS_ROWS * TILE_PX;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(c.width, c.height);
+  const d = img.data;
+
+  function setPx(tileIdx, px, py, r, g, b, a = 255) {
+    const tx = (tileIdx % ATLAS_COLS) * TILE_PX;
+    const ty = Math.floor(tileIdx / ATLAS_COLS) * TILE_PX;
+    const i = ((ty + py) * c.width + (tx + px)) * 4;
+    d[i] = clamp(Math.round(r), 0, 255);
+    d[i + 1] = clamp(Math.round(g), 0, 255);
+    d[i + 2] = clamp(Math.round(b), 0, 255);
+    d[i + 3] = clamp(Math.round(a), 0, 255);
+  }
+
+  function fillNoise(tile, base, spread, seed, sx = 1, sy = 1, alpha = 255) {
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const n1 = hash2(Math.floor(x / sx), Math.floor(y / sy), seed) - 0.5;
+        const n2 = (hash2(x, y, seed + 99) - 0.5) * 0.45;
+        const k = (n1 * 0.75 + n2) * spread;
+        setPx(tile, x, y, base[0] + k, base[1] + k * 0.96, base[2] + k * 0.92, alpha);
+      }
+    }
+  }
+
+  // Clean granite & ground palette (zero lichens!)
+  fillNoise(TILES.PAVEMENT, [142, 141, 136], 18, 11, 2, 1);
+  for (let x = 0; x < 16; x++) {
+    if (hash2(x, 4, 17) > 0.38) setPx(TILES.PAVEMENT, x, 5, 122, 121, 116);
+    if (hash2(x, 11, 19) > 0.48) setPx(TILES.PAVEMENT, x, 12, 156, 154, 148);
+  }
+  fillNoise(TILES.GRIT, [184, 157, 116], 30, 23, 1, 1);
+  fillNoise(TILES.GOLD_GRASS, [196, 164, 72], 26, 37, 1, 1);
+  fillNoise(TILES.TUFF, [108, 109, 103], 24, 41, 2, 1);
+  fillNoise(TILES.ANDESITE, [148, 149, 144], 22, 43, 1, 1);
+  fillNoise(TILES.DRIPSTONE, [140, 120, 105], 24, 47, 1, 2);
+  fillNoise(TILES.COBBLE, [122, 118, 111], 40, 53, 2, 2);
+  fillNoise(TILES.WET_ROCK, [88, 94, 92], 18, 59, 2, 1);
+  fillNoise(TILES.RIVER_BED, [134, 126, 104], 34, 61, 2, 2);
+
+  // Crystal-clear sunlit highland river water (clean translucent turquoise — ZERO white spots!)
+  fillNoise(TILES.WATER, [56, 152, 164], 14, 67, 3, 1, 182);
+  fillNoise(TILES.FOAM, [74, 174, 184], 14, 79, 2, 1, 192);
+
+  // Sculptural dryland flora
+  fillNoise(TILES.QUIVER_BARK, [206, 200, 188], 20, 83, 1, 3);
+  for (let y = 0; y < 16; y += 4) for (let x = 0; x < 16; x++) {
+    if (hash2(x, y, 89) > 0.38) setPx(TILES.QUIVER_BARK, x, y, 176, 168, 154);
+  }
+  fillNoise(TILES.ALOE_TEAL, [82, 136, 120], 24, 97, 1, 2);
+  fillNoise(TILES.ALOE_BLOOM, [236, 98, 42], 32, 101, 1, 1);
+  fillNoise(TILES.TORCH_BLOOM, [234, 156, 38], 34, 103, 1, 1);
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 16; x++) {
+    const k = (hash2(x, y, 107) - 0.5) * 26;
+    setPx(TILES.TORCH_BLOOM, x, y, 214 + k, 68 + k * 0.5, 38 + k * 0.3);
+  }
+  fillNoise(TILES.SAGE_LEAF, [146, 170, 162], 28, 109, 1, 1);
+  fillNoise(TILES.RUST_LEAF, [168, 86, 52], 30, 113, 1, 1);
+  fillNoise(TILES.CRASSULA, [88, 144, 92], 24, 127, 1, 1);
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 16; x++) {
+    if (hash2(x, y, 131) > 0.25) setPx(TILES.CRASSULA, x, y, 168, 56, 62);
+  }
+  fillNoise(TILES.WHITE_TUFT, [228, 224, 210], 22, 137, 1, 2);
+  for (let y = 0; y < 16; y++) {
+    const t = 1 - y / 15;
+    for (let x = 0; x < 16; x++) {
+      const k = (hash2(x, y, 139) - 0.5) * 22;
+      setPx(TILES.BURGUNDY_GRASS, x, y, 186*(1-t)+148*t+k, 148*(1-t)+54*t+k*0.6, 82*(1-t)+64*t+k*0.6);
+    }
+  }
+  fillNoise(TILES.GOLD_FOUNTAIN, [212, 166, 64], 28, 149, 1, 2);
+
+  // Riverbank flora
+  fillNoise(TILES.CREVICE_FERN, [58, 126, 62], 26, 151, 1, 1);
+  for (let y = 0; y < 16; y += 3) for (let x = 0; x < 16; x++) {
+    if (hash2(x, y, 153) > 0.55) setPx(TILES.CREVICE_FERN, x, y, 92, 164, 78);
+  }
+  // Highland river restio / rush (wiry olive-bronze stems with golden-brown tips)
+  for (let y = 0; y < 16; y++) {
+    const t = 1 - y / 15;
+    for (let x = 0; x < 16; x++) {
+      const k = (hash2(x, y, 157) - 0.5) * 22;
+      setPx(TILES.RESTIO, x, y, 86*(1-t)+154*t+k, 122*(1-t)+118*t+k, 68*(1-t)+58*t+k);
+    }
+  }
+  fillNoise(TILES.SEEP_CRESS, [76, 148, 72], 22, 163, 1, 1);
+  for (let i = 0; i < 14; i++) {
+    setPx(TILES.SEEP_CRESS, Math.floor(hash2(i,1,167)*16), Math.floor(hash2(i,2,173)*16), 244, 246, 232);
+  }
+  fillNoise(TILES.RAIN_LILY, [224, 58, 42], 30, 179, 1, 1);
+  for (let y = 5; y < 11; y++) for (let x = 5; x < 11; x++) {
+    if (hash2(x, y, 181) > 0.45) setPx(TILES.RAIN_LILY, x, y, 246, 206, 56);
+  }
+  fillNoise(TILES.FIG_BARK, [168, 156, 140], 24, 191, 1, 2);
+  fillNoise(TILES.FIG_LEAF, [76, 118, 62], 26, 193, 1, 1);
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 16; x++) {
+    if (hash2(x, y, 197) > 0.42) setPx(TILES.FIG_LEAF, x, y, 196, 114, 58);
+  }
+  fillNoise(TILES.PACKED_MUD, [148, 118, 86], 24, 199, 1, 1);
+
+  // Ancient ochre spiral monolith
+  fillNoise(TILES.OCHRE_ART, [142, 141, 136], 18, 211, 2, 1);
+  const spiral = [[8,8],[9,8],[9,7],[8,6],[7,6],[6,7],[6,8],[6,9],[7,10],[8,10],[9,10],[10,9],[11,8],[11,7],[10,5],[9,4],[7,4],[5,5],[4,7],[4,9],[5,11],[7,12],[10,12],[12,10]];
+  for (const [sx, sy] of spiral) setPx(TILES.OCHRE_ART, sx, sy, 178, 66, 42);
+
+  // River ecosystem wildlife preview tiles
+  fillNoise(TILES.TERRAPIN_SHELL, [118, 108, 68], 28, 223, 2, 2);
+  fillNoise(TILES.MONITOR_SKIN, [76, 74, 64], 24, 227, 1, 2);
+  for (let y = 2; y < 16; y += 4) for (let x = 0; x < 16; x++) {
+    if (hash2(x, y, 229) > 0.35) setPx(TILES.MONITOR_SKIN, x, y, 168, 148, 98);
+  }
+  fillNoise(TILES.CATFISH, [56, 62, 58], 18, 233, 2, 1);
+  fillNoise(TILES.DRAGONFLY, [58, 212, 224], 24, 239, 1, 1);
+
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// ============================================================================
+// 2. DUAL-PASS MESH BUILDER (OPAQUE + TRANSPARENT WATER/FOAM)
+// ============================================================================
+class MeshBuilder {
+  constructor() {
+    this.pos = []; this.uv = []; this.col = []; this.idx = []; this.vCount = 0;
+  }
+  addBox(x0, y0, z0, x1, y1, z1, tileOrFaces, opts = {}) {
+    const rotY = opts.rotY || 0, rotX = opts.rotX || 0, rotZ = opts.rotZ || 0;
+    const px = opts.px !== undefined ? opts.px : (x0 + x1) * 0.5;
+    const py = opts.py !== undefined ? opts.py : (y0 + y1) * 0.5;
+    const pz = opts.pz !== undefined ? opts.pz : (z0 + z1) * 0.5;
+    const tint = opts.tint || [1, 1, 1];
+    const hasRot = rotX !== 0 || rotY !== 0 || rotZ !== 0;
+    const cx = Math.cos(rotX), sx = Math.sin(rotX), cy = Math.cos(rotY), sy = Math.sin(rotY), cz = Math.cos(rotZ), sz = Math.sin(rotZ);
+
+    function xf(x, y, z) {
+      if (!hasRot) return [x, y, z];
+      let dx = x - px, dy = y - py, dz = z - pz;
+      if (rotZ !== 0) { const nx = dx*cz - dy*sz, ny = dx*sz + dy*cz; dx = nx; dy = ny; }
+      if (rotX !== 0) { const ny = dy*cx - dz*sx, nz = dy*sx + dz*cx; dy = ny; dz = nz; }
+      if (rotY !== 0) { const nx = dx*cy + dz*sy, nz = -dx*sy + dz*cy; dx = nx; dz = nz; }
+      return [px + dx, py + dy, pz + dz];
+    }
+
+    const getTile = (f) => typeof tileOrFaces === 'number' ? tileOrFaces : (tileOrFaces[f] ?? tileOrFaces.all ?? 0);
+    const du = 1 / ATLAS_COLS, dv = 1 / ATLAS_ROWS, eps = 0.0015;
+    const faces = [
+      { name: 'top', shade: 1.0,  v: [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]] },
+      { name: 'bot', shade: 0.58, v: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]] },
+      { name: 's',   shade: 0.86, v: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]] },
+      { name: 'n',   shade: 0.82, v: [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]] },
+      { name: 'e',   shade: 0.76, v: [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]] },
+      { name: 'w',   shade: 0.78, v: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]] },
+    ];
+    for (const f of faces) {
+      if (opts.onlyTop && f.name !== 'top') continue;
+      const t = getTile(f.name);
+      const u0 = (t % ATLAS_COLS) * du + eps, u1 = u0 + du - eps * 2;
+      const v0 = Math.floor(t / ATLAS_COLS) * dv + eps, v1 = v0 + dv - eps * 2;
+      const uvs = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]];
+      const base = this.vCount;
+      for (let i = 0; i < 4; i++) {
+        const p = xf(f.v[i][0], f.v[i][1], f.v[i][2]);
+        this.pos.push(p[0], p[1], p[2]);
+        this.uv.push(uvs[i][0], uvs[i][1]);
+        this.col.push(f.shade * tint[0], f.shade * tint[1], f.shade * tint[2]);
+      }
+      this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      this.vCount += 4;
+    }
+  }
+  addBlock(x, y, z, tile, tint) { this.addBox(x, y, z, x + 1, y + 1, z + 1, tile, tint ? { tint } : {}); }
+  addSlab(x, y, z, tile, top = false) { this.addBox(x, y + (top ? 0.5 : 0), z, x + 1, y + (top ? 1.0 : 0.5), z + 1, tile); }
+  addPebble(x, y, z, seed) {
+    const ox = 0.2 + hash2(x, z, seed) * 0.45, oz = 0.2 + hash2(z, x, seed + 7) * 0.45;
+    const w = 0.16 + hash2(x, z, seed + 13) * 0.14, h = 0.10 + hash2(x, z, seed + 19) * 0.10;
+    this.addBox(x + ox, y, z + oz, x + ox + w, y + h, z + oz + w, TILES.TUFF);
+  }
+}
+
+// ============================================================================
+// 3. PLANT, STRUCTURE & RIVER ECOSYSTEM BUILDERS (ZERO LICHENS!)
+// ============================================================================
+function buildQuiverTreeAloe(mb, cx, cy, cz, scale = 1.0, seed = 1) {
+  const s = scale;
+  mb.addBox(cx - 0.28*s, cy, cz - 0.28*s, cx + 0.28*s, cy + 0.45*s, cz + 0.28*s, TILES.QUIVER_BARK);
+  mb.addBox(cx - 0.20*s, cy + 0.42*s, cz - 0.20*s, cx + 0.20*s, cy + 1.32*s, cz + 0.20*s, TILES.QUIVER_BARK);
+  const angles = [0.2 + seed * 0.7, 2.3 + seed * 0.7, 4.4 + seed * 0.7];
+  for (let bi = 0; bi < 3; bi++) {
+    const ang = angles[bi], tilt = 0.42 + (bi % 2) * 0.12, len = (0.95 + (bi === 0 ? 0.28 : 0)) * s;
+    const bx = cx + Math.cos(ang) * len * 0.58, by = cy + (1.26 + len * 0.72) * s, bz = cz + Math.sin(ang) * len * 0.58;
+    mb.addBox(cx - 0.12*s, cy + 1.12*s, cz - 0.12*s, cx + 0.12*s, cy + 1.12*s + len, cz + 0.12*s, TILES.QUIVER_BARK, {
+      px: cx, py: cy + 1.12*s, pz: cz, rotZ: -Math.cos(ang) * tilt, rotX: Math.sin(ang) * tilt
+    });
+    for (let k = 0; k < 8; k++) {
+      const ba = (k / 8) * Math.PI * 2 + bi * 0.5, tier = k % 2;
+      mb.addBox(bx - 0.065*s, by, bz - 0.04*s, bx + 0.065*s, by + (0.48 - tier*0.08)*s, bz + 0.04*s, TILES.ALOE_TEAL, {
+        px: bx, py: by, pz: bz, rotY: ba, rotX: tier === 0 ? 0.85 : 0.48
+      });
+    }
+    if (bi < 2) {
+      mb.addBox(bx - 0.04*s, by + 0.18*s, bz - 0.04*s, bx + 0.04*s, by + 0.72*s, bz + 0.04*s, TILES.ALOE_TEAL);
+      mb.addBox(bx - 0.08*s, by + 0.52*s, bz - 0.08*s, bx + 0.08*s, by + 0.96*s, bz + 0.08*s, TILES.ALOE_BLOOM);
+    }
+  }
+}
+
+function buildSpearLeafTorch(mb, cx, cy, cz, scale = 1.0, seed = 1) {
+  const s = scale;
+  for (let i = 0; i < 10; i++) {
+    const ang = (i / 10) * Math.PI * 2 + seed * 0.4, outer = i % 2 === 0;
+    mb.addBox(cx - 0.075*s, cy, cz - 0.03*s, cx + 0.075*s, cy + (outer ? 0.82 : 0.62)*s, cz + 0.03*s, TILES.ALOE_TEAL, {
+      px: cx, py: cy, pz: cz, rotY: ang, rotX: outer ? 1.08 : 0.62
+    });
+  }
+  mb.addBox(cx - 0.05*s, cy + 0.2*s, cz - 0.05*s, cx + 0.05*s, cy + 1.85*s, cz + 0.05*s, TILES.ALOE_TEAL, { tint: [0.85, 0.92, 0.82] });
+  mb.addBox(cx - 0.11*s, cy + 1.45*s, cz - 0.11*s, cx + 0.11*s, cy + 2.18*s, cz + 0.11*s, TILES.TORCH_BLOOM);
+  mb.addBox(cx - 0.07*s, cy + 2.15*s, cz - 0.07*s, cx + 0.07*s, cy + 2.42*s, cz + 0.07*s, TILES.ALOE_BLOOM);
+}
+
+function buildCushionShrub(mb, cx, cy, cz, rust = false, scale = 1.0, seed = 1) {
+  const s = scale, tile = rust ? TILES.RUST_LEAF : TILES.SAGE_LEAF;
+  mb.addBox(cx - 0.08*s, cy, cz - 0.08*s, cx + 0.08*s, cy + 0.25*s, cz + 0.08*s, TILES.QUIVER_BARK, { tint: [0.82, 0.78, 0.72] });
+  const puffs = [
+    [0, 0.16, 0, 0.35, 0.42, 0.35, 0.12],
+    [-0.22, 0.08, 0.14, 0.25, 0.30, 0.25, -0.18],
+    [0.22, 0.10, -0.12, 0.26, 0.32, 0.26, 0.25],
+    [0.08, 0.10, 0.22, 0.24, 0.28, 0.24, -0.22],
+    [-0.14, 0.08, -0.20, 0.24, 0.27, 0.24, 0.30],
+  ];
+  for (let i = 0; i < puffs.length; i++) {
+    const [ox, oy, oz, rx, ry, rz, rot] = puffs[i];
+    mb.addBox(cx + (ox-rx)*s, cy + oy*s, cz + (oz-rz)*s, cx + (ox+rx)*s, cy + (oy+ry)*s, cz + (oz+rz)*s, tile, {
+      rotY: rot + seed, tint: i === 0 ? [1.05, 1.03, 1.01] : [0.92 + (i%2)*0.07, 0.93, 0.94]
+    });
+  }
+}
+
+function buildRockCrassula(mb, cx, cy, cz, scale = 1.0, seed = 1) {
+  const s = scale;
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2 + seed, r = 0.16 * s;
+    const px = cx + Math.cos(ang) * r, pz = cz + Math.sin(ang) * r;
+    mb.addBox(px - 0.11*s, cy, pz - 0.11*s, px + 0.11*s, cy + (0.28 + (i%2)*0.14)*s, pz + 0.11*s, TILES.CRASSULA, {
+      rotY: ang, rotX: 0.22, px, py: cy, pz
+    });
+  }
+  mb.addBox(cx - 0.13*s, cy, cz - 0.13*s, cx + 0.13*s, cy + 0.45*s, cz + 0.13*s, TILES.CRASSULA, { rotY: seed * 0.7 });
+}
+
+function buildGrassClump(mb, cx, cy, cz, kind = 'burgundy', seed = 1) {
+  const tile = kind === 'white' ? TILES.WHITE_TUFT : (kind === 'fountain' ? TILES.GOLD_FOUNTAIN : (kind === 'restio' ? TILES.RESTIO : TILES.BURGUNDY_GRASS));
+  const blades = (kind === 'fountain' || kind === 'restio') ? 7 : 5;
+  for (let i = 0; i < blades; i++) {
+    const ang = (i / blades) * Math.PI * 2 + seed * 1.3;
+    const h = kind === 'fountain' ? (0.95 + (i%3)*0.22) : (kind === 'restio' ? (0.85 + (i%3)*0.24) : (kind === 'white' ? 0.50 + (i%2)*0.15 : 0.64 + (i%3)*0.16));
+    const w = (kind === 'fountain' || kind === 'restio') ? 0.05 : 0.065;
+    const tilt = kind === 'restio' ? 0.26 : (kind === 'fountain' ? 0.38 : 0.28);
+    const ox = Math.cos(ang) * 0.12, oz = Math.sin(ang) * 0.12;
+    mb.addBox(cx + ox - w, cy, cz + oz - 0.02, cx + ox + w, cy + h, cz + oz + 0.02, tile, {
+      px: cx + ox, py: cy, pz: cz + oz, rotY: ang, rotX: tilt
+    });
+  }
+}
+
+// Remade Crevice Fern anchored flush onto damp granite river walls!
+function buildWallCreviceFern(mb, wx, wy, wz, facingX, facingZ, seed = 1) {
+  // Root anchor pad flush against rock face
+  mb.addBox(wx - 0.14, wy - 0.10, wz - 0.14, wx + 0.14, wy + 0.10, wz + 0.14, TILES.FIG_BARK, { tint: [0.7, 0.72, 0.65] });
+  const baseYaw = Math.atan2(facingX, facingZ);
+  for (let i = 0; i < 7; i++) {
+    const spread = ((i / 6) - 0.5) * 1.7 + (hash2(i, seed, 301) - 0.5) * 0.25;
+    const droop = 0.68 + (i % 3) * 0.22;
+    const len = 0.58 + (i % 2) * 0.18;
+    mb.addBox(wx - 0.08, wy, wz - 0.02, wx + 0.08, wy + len, wz + 0.02, TILES.CREVICE_FERN, {
+      px: wx, py: wy, pz: wz, rotY: baseYaw + spread, rotX: droop
+    });
+  }
+}
+
+function buildSeepCress(mb, cx, cy, cz, seed = 1) {
+  for (let i = 0; i < 4; i++) {
+    const ox = (hash2(i, 1, seed) - 0.5) * 0.45, oz = (hash2(i, 2, seed) - 0.5) * 0.45;
+    mb.addBox(cx + ox - 0.18, cy, cz + oz - 0.18, cx + ox + 0.18, cy + 0.16 + (i%2)*0.08, cz + oz + 0.18, TILES.SEEP_CRESS, { rotY: i * 0.6 });
+  }
+}
+
+function buildRainLily(mb, cx, cy, cz, seed = 1) {
+  mb.addBox(cx - 0.03, cy, cz - 0.03, cx + 0.03, cy + 0.48, cz + 0.03, TILES.CREVICE_FERN);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + seed;
+    mb.addBox(cx - 0.04, cy + 0.42, cz - 0.04, cx + 0.04, cy + 0.68, cz + 0.04, TILES.RAIN_LILY, {
+      px: cx, py: cy + 0.44, pz: cz, rotY: a, rotX: 0.72
+    });
+  }
+}
+
+// Cliff-clinging Red-Leaved Rock Fig anchored on a granite riverbank ledge! (Seamless 16->12->8px!)
+function buildRiverCliffFig(mb, cx, cy, cz, leanX, leanZ) {
+  // Pale sinuous roots draping down the granite bank into the splash zone!
+  mb.addBox(cx - 0.35, cy - 2.2, cz - 0.35, cx + 0.35, cy + 0.2, cz + 0.35, TILES.FIG_BARK);
+  mb.addBox(cx + leanX * 0.55 - 0.18, cy - 2.6, cz + leanZ * 0.55 - 0.18, cx + leanX * 0.55 + 0.18, cy - 0.1, cz + leanZ * 0.55 + 0.18, TILES.FIG_BARK);
+  mb.addBox(cx - leanZ * 0.45 - 0.15, cy - 1.9, cz + leanX * 0.45 - 0.15, cx - leanZ * 0.45 + 0.15, cy + 0.1, cz + leanX * 0.45 + 0.15, TILES.FIG_BARK);
+  // Solid 1x1 stump -> 12px fork -> 8px sweeping boughs overhanging the clear river!
+  mb.addBox(cx - 0.42, cy, cz - 0.42, cx + 0.42, cy + 1.5, cz + 0.42, TILES.FIG_BARK);
+  mb.addBox(cx + leanX*0.4 - 0.32, cy + 1.3, cz + leanZ*0.4 - 0.32, cx + leanX*0.4 + 0.32, cy + 2.8, cz + leanZ*0.4 + 0.32, TILES.FIG_BARK);
+  // 3 overhanging branches
+  const boughs = [
+    [leanX * 1.9, 3.2, leanZ * 1.9],
+    [leanX * 0.7 - leanZ * 1.4, 3.6, leanZ * 0.7 + leanX * 1.4],
+    [leanX * 0.5 + leanZ * 1.3, 3.4, leanZ * 0.5 - leanX * 1.3],
+  ];
+  for (const [bx, by, bz] of boughs) {
+    mb.addBox(cx + bx*0.5 - 0.2, cy + by - 0.9, cz + bz*0.5 - 0.2, cx + bx*0.5 + 0.2, cy + by, cz + bz*0.5 + 0.2, TILES.FIG_BARK);
+    // Airy emerald + sunlit copper-apricot canopy cushion
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      if (Math.abs(dx) + Math.abs(dz) > 1 && hash2(dx+4, dz+4, 331) > 0.55) continue;
+      mb.addBlock(Math.round(cx + bx) + dx, Math.round(cy + by), Math.round(cz + bz) + dz, TILES.FIG_LEAF);
+      if (dx === 0 && dz === 0) mb.addBlock(Math.round(cx + bx), Math.round(cy + by) + 1, Math.round(cz + bz), TILES.FIG_LEAF);
+    }
+  }
+}
+
+// --- MID-SCALE STRUCTURES (PURE VANILLA, ZERO LICHENS!) ---
+function buildWhalebackRib(mb, ox, oy, oz, len = 9, dir = 0) {
+  const cos = dir === 0 ? 1 : 0, sin = dir === 0 ? 0 : 1;
+  for (let i = 0; i < len; i++) {
+    const t = i / (len - 1), arch = Math.sin(t * Math.PI);
+    const h = Math.round(1 + arch * 2.2), halfW = arch > 0.45 ? 2 : 1;
+    for (let w = -halfW; w <= halfW; w++) {
+      const x = ox + i * cos - w * sin, z = oz + i * sin + w * cos;
+      const colH = Math.max(0, h - Math.abs(w));
+      if (colH <= 0) {
+        if (Math.abs(w) === halfW && hash2(x, z, 211) > 0.35) mb.addSlab(x, oy, z, TILES.ANDESITE);
+        continue;
+      }
+      for (let y = 0; y < colH; y++) {
+        const tile = (y === colH - 1) ? (hash2(x, z, 223) > 0.35 ? TILES.ANDESITE : TILES.DRIPSTONE) : (y === 0 && Math.abs(w) > 0 ? TILES.TUFF : TILES.DRIPSTONE);
+        mb.addBlock(x, oy + y, z, tile);
+      }
+      if (arch > 0.55 && w === 0) mb.addSlab(x, oy + colH, z, TILES.ANDESITE);
+    }
+  }
+}
+
+function buildSplitBoulderTwins(mb, cx, cy, cz) {
+  for (const side of [-1, 1]) {
+    const sx = cx + side * 2;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -2; dz <= 2; dz++) {
+      const d = Math.hypot(dx * 1.1, dz * 0.72);
+      if (d > 1.75 || (side < 0 && dx > 0) || (side > 0 && dx < 0)) continue;
+      const h = d < 0.85 ? 4 : (d < 1.35 ? 3 : 2);
+      for (let y = 0; y < h; y++) {
+        const isInner = (side < 0 && dx === 0) || (side > 0 && dx === 0);
+        mb.addBlock(sx + dx, cy + y, cz + dz, isInner ? TILES.TUFF : (y === h - 1 ? TILES.ANDESITE : TILES.DRIPSTONE));
+      }
+      if (h >= 3) mb.addSlab(sx + dx, cy + h, cz + dz, TILES.ANDESITE);
+    }
+  }
+  buildSeepCress(mb, cx + 0.5, cy, cz + 0.5, 4);
+  buildRainLily(mb, cx + 0.5, cy, cz + 1.5, 7);
+}
+
+function buildGraniteArch(mb, cx, cy, cz) {
+  for (const side of [-3, 3]) {
+    for (let y = 0; y < 3; y++) {
+      mb.addBlock(cx + side, cy + y, cz, y === 0 ? TILES.DRIPSTONE : TILES.ANDESITE);
+      if (y < 2) mb.addBlock(cx + side + (side < 0 ? -1 : 1), cy + y, cz, TILES.DRIPSTONE);
+    }
+    mb.addSlab(cx + side + (side < 0 ? -1 : 1), cy + 2, cz, TILES.ANDESITE);
+  }
+  mb.addBlock(cx - 2, cy + 3, cz, TILES.DRIPSTONE);
+  mb.addBlock(cx - 1, cy + 3, cz, TILES.TUFF);
+  mb.addBlock(cx, cy + 4, cz, TILES.ANDESITE);
+  mb.addBlock(cx + 1, cy + 3, cz, TILES.TUFF);
+  mb.addBlock(cx + 2, cy + 3, cz, TILES.DRIPSTONE);
+  mb.addSlab(cx - 1, cy + 4, cz, TILES.ANDESITE);
+  mb.addSlab(cx + 1, cy + 4, cz, TILES.ANDESITE);
+  mb.addSlab(cx, cy + 5, cz, TILES.ANDESITE);
+}
+
+function buildAncientWayCairn(mb, cx, cy, cz) {
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+    if (Math.abs(dx) + Math.abs(dz) <= 1) mb.addSlab(cx + dx, cy, cz + dz, TILES.TUFF);
+  }
+  mb.addBlock(cx, cy, cz, TILES.DRIPSTONE);
+  mb.addBlock(cx, cy + 1, cz, TILES.OCHRE_ART);
+  mb.addBlock(cx, cy + 2, cz, TILES.ANDESITE);
+  mb.addBox(cx + 0.15, cy + 3, cz + 0.15, cx + 0.85, cy + 3.85, cz + 0.85, TILES.ANDESITE);
+  mb.addBlock(cx + 2, cy, cz + 1, TILES.TUFF);
+  mb.addSlab(cx + 2, cy + 1, cz + 1, TILES.DRIPSTONE);
+  mb.addBox(cx + 2.25, cy + 1.5, cz + 1.25, cx + 2.75, cy + 1.95, cz + 1.75, TILES.ANDESITE);
+}
+
+// Distant Hero Kopje (NO lichens!)
+function buildDistantKopje(mb, cx, cy, cz) {
+  for (let dx = -5; dx <= 5; dx++) for (let dz = -4; dz <= 4; dz++) {
+    const r = Math.hypot(dx * 0.85, dz * 1.1);
+    if (r > 4.6) continue;
+    const h = Math.round(7.5 - r * 1.45 + (dx < -1 ? 1.5 : 0));
+    if (h < 1) continue;
+    for (let y = 0; y < h; y++) {
+      mb.addBlock(cx + dx, cy + y, cz + dz, y === 0 ? TILES.PACKED_MUD : (y >= h - 2 ? TILES.ANDESITE : (y % 2 === 0 ? TILES.DRIPSTONE : TILES.TUFF)));
+    }
+  }
+  // Rock Fig tucked cleanly on kopje shoulder
+  mb.addBlock(cx + 3, cy + 3, cz + 1, TILES.FIG_BARK);
+  mb.addBlock(cx + 3, cy + 4, cz + 1, TILES.FIG_BARK);
+  for (let dx = 1; dx <= 5; dx++) for (let dz = -1; dz <= 3; dz++) {
+    if (Math.hypot(dx - 3, dz - 1) <= 2.1) mb.addBlock(cx + dx, cy + 5, cz + dz, TILES.FIG_LEAF);
+  }
+  mb.addBlock(cx + 3, cy + 6, cz + 1, TILES.FIG_LEAF);
+}
+
+// --- RIVER ECOSYSTEM WILDLIFE MINI-MODELS (TERRAPINS, MONITOR, CATFISH) ---
+function buildTerrapin(mb, cx, cy, cz, yaw = 0) {
+  // Chunky dome shell + tiny head & flippers basking on flat river rock!
+  mb.addBox(cx - 0.22, cy + 0.04, cz - 0.26, cx + 0.22, cy + 0.24, cz + 0.26, TILES.TERRAPIN_SHELL, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.07, cy + 0.06, cz + 0.24, cx + 0.07, cy + 0.18, cz + 0.38, TILES.MONITOR_SKIN, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.30, cy, cz - 0.16, cx + 0.30, cy + 0.06, cz + 0.16, TILES.MONITOR_SKIN, { rotY: yaw, px: cx, py: cy, pz: cz });
+}
+
+function buildWaterMonitor(mb, cx, cy, cz, yaw = 0.4) {
+  // Sleek basking monitor lizard stretched out across a warm granite boulder!
+  mb.addBox(cx - 0.16, cy + 0.06, cz - 0.45, cx + 0.16, cy + 0.26, cz + 0.42, TILES.MONITOR_SKIN, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.10, cy + 0.10, cz + 0.40, cx + 0.10, cy + 0.26, cz + 0.72, TILES.MONITOR_SKIN, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.07, cy + 0.04, cz - 1.15, cx + 0.07, cy + 0.16, cz - 0.44, TILES.MONITOR_SKIN, { rotY: yaw, px: cx, py: cy, pz: cz });
+  // Splayed legs
+  mb.addBox(cx - 0.34, cy, cz + 0.14, cx + 0.34, cy + 0.12, cz + 0.28, TILES.MONITOR_SKIN, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.34, cy, cz - 0.34, cx + 0.34, cy + 0.12, cz - 0.20, TILES.MONITOR_SKIN, { rotY: yaw, px: cx, py: cy, pz: cz });
+}
+
+function buildCatfish(mb, cx, cy, cz, yaw = 0) {
+  mb.addBox(cx - 0.08, cy, cz - 0.22, cx + 0.08, cy + 0.10, cz + 0.20, TILES.CATFISH, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.03, cy + 0.02, cz - 0.36, cx + 0.03, cy + 0.11, cz - 0.20, TILES.CATFISH, { rotY: yaw, px: cx, py: cy, pz: cz });
+}
+
+// ============================================================================
+// 4. HIGHLAND PLATEAU + STEPPED GRANITE RIVER SCENE GENERATOR
+// ============================================================================
+const layers = {
+  riverPlatforms: true,
+  feederStreams: true,
+  riverFlora: true,
+  riverLife: true,
+  plateauStructs: true,
+  plateauPlants: true,
+};
+let plateauRise = 7; // 0..10 blocks gentle climb from foreground golden savanna to back highland!
+
+function riverCenterX(z) {
+  return Math.sin(z * 0.12) * 5.2 + z * 0.18 - 1.0;
+}
+
+function riverHalfWidth(z) {
+  // Slightly wider around sun-warmed rock-platform pools, narrower at the cascade pinch
+  return 4.4 + Math.sin(z * 0.23 + 0.8) * 1.1;
+}
+
+// Water surface steps down smoothly in 2 gentle highland granite cascades as it leaves the plateau!
+function riverWaterY(z) {
+  const drop = Math.max(0, Math.round(plateauRise * 0.42));
+  if (drop === 0) return 0;
+  // Upper plateau pool (z < -4), mid stepped rapid (-4..6), lower savanna pool (z > 6)
+  if (z < -4) return drop;
+  if (z < 6) return Math.floor(drop * 0.5);
+  return 0;
+}
+
+// Smooth imperceptible elevation climb from z = +24 (golden savanna lowland) -> z = -22 (rocky highland plateau!)
+function naturalTerrainY(x, z) {
+  // Smooth S-curve climb over ~38 blocks (feels effortless & unnoticeable!)
+  const climbT = smoothstep(22, -16, z);
+  const baseClimb = climbT * plateauRise;
+  // Broad terraced granite shelves + subtle rolling undulation
+  const shelf = Math.sin(x * 0.14 + 0.5) * Math.cos(z * 0.13) * 0.85;
+  const sideLift = smoothstep(5, 16, Math.abs(x - riverCenterX(z))) * (plateauRise > 2 ? 1.4 : 0.6);
+  return Math.round(baseClimb + shelf + sideLift);
+}
+
+function isPavementTile(x, z) {
+  if (z > 15) return false; // foreground golden savanna border
+  const v = Math.sin(x * 0.19 + 1.1) * Math.cos(z * 0.17 - 0.4) + Math.sin((x - z) * 0.11) * 0.45;
+  return v > -0.08;
+}
+
+let animatedDragonflies = [];
+
+function buildScene() {
+  const opaque = new MeshBuilder();
+  const water = new MeshBuilder();
+  const HALF = 24; // 49x49 block panoramic highland vista!
+  animatedDragonflies = [];
+
+  // Precompute ground height, river mask, and hillside feeder streams trickling down into the river!
+  const size = HALF * 2 + 1;
+  const idxOf = (x, z) => (z + HALF) * size + (x + HALF);
+  const surfY = new Int32Array(size * size);
+  const inRiver = new Uint8Array(size * size);
+  const isPlatform = new Uint8Array(size * size);
+  const inStream = new Uint8Array(size * size);
+  const streamWaterY = new Int32Array(size * size);
+
+  // Two natural narrow highland feeder streams winding downhill from plateau springs into the main river:
+  // Stream 1 (West/Left plateau): starts near high granite shelf (-19, -9) -> winds down past Split-Boulder -> joins main river around (-3, 0)
+  // Stream 2 (East/Right plateau): starts near high granite ridge (19, -8) -> trickles down past Way-Cairn -> joins main river around (4, 3)
+  function isFeederStream(x, z) {
+    if (!layers.feederStreams) return 0;
+    // West stream: x from -19 -> riverCenterX(z)
+    const rLeft = riverCenterX(z) - riverHalfWidth(z) + 0.6;
+    if (x >= -19 && x <= rLeft) {
+      const targetZ = -9.5 + ((x + 19) / Math.max(1, rLeft + 19)) * 10.5 + Math.sin(x * 0.42) * 1.3;
+      if (Math.abs(z - targetZ) < 0.85) return 1;
+    }
+    // East stream: x from +19 -> riverCenterX(z)
+    const rRight = riverCenterX(z) + riverHalfWidth(z) - 0.6;
+    if (x <= 19 && x >= rRight) {
+      const targetZ = -7.5 + ((19 - x) / Math.max(1, 19 - rRight)) * 11.0 + Math.cos(x * 0.38) * 1.4;
+      if (Math.abs(z - targetZ) < 0.85) return 2;
+    }
+    return 0;
+  }
+
+  for (let z = -HALF; z <= HALF; z++) {
+    const rcx = riverCenterX(z), rhw = riverHalfWidth(z), wy = riverWaterY(z);
+    for (let x = -HALF; x <= HALF; x++) {
+      const k = idxOf(x, z);
+      const dist = Math.abs(x - rcx);
+      const natY = naturalTerrainY(x, z);
+
+      if (dist < rhw) {
+        inRiver[k] = 1;
+        // Mid-stream flat granite rock platforms & stepping stones!
+        const platNoise = Math.sin(x * 0.46 + 0.9) * Math.cos(z * 0.34 - 0.6);
+        const nearCascade = (Math.abs(z - (-4)) < 1.3 || Math.abs(z - 6) < 1.3) && plateauRise >= 2;
+        if (layers.riverPlatforms && ((platNoise > 0.48 && dist > 0.6) || (nearCascade && hash2(x, z, 701) > 0.56))) {
+          isPlatform[k] = 1;
+          surfY[k] = wy; // Flush flat basking granite platform right at water level!
+        } else {
+          surfY[k] = wy - (dist < rhw * 0.5 ? 2 : 1);
+        }
+      } else {
+        const bankT = smoothstep(rhw, rhw + 5.5, dist);
+        const y = Math.round((wy + 1) * (1 - bankT) + Math.max(wy + 1, natY) * bankT);
+        const st = isFeederStream(x, z);
+        if (st > 0) {
+          inStream[k] = st;
+          // Carve a shallow 1-block smooth granite groove carrying the trickling stream downhill!
+          const bedY = Math.max(wy - 1, y - 1);
+          surfY[k] = bedY;
+          streamWaterY[k] = Math.max(wy, y);
+        } else {
+          surfY[k] = y;
+        }
+      }
+    }
+  }
+
+  // 1. Build terrain columns, riverbeds, flat rock platforms, and clear water!
+  for (let z = -HALF; z <= HALF; z++) {
+    const wy = riverWaterY(z);
+    for (let x = -HALF; x <= HALF; x++) {
+      const k = idxOf(x, z);
+      const y = surfY[k];
+      const riv = inRiver[k] === 1;
+      const plat = isPlatform[k] === 1;
+      const strm = inStream[k] > 0;
+
+      // Determine lowest neighbor so vertical rock walls have zero cracks!
+      let minN = y - 1;
+      for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = x + dx, nz = z + dz;
+        if (nx >= -HALF && nx <= HALF && nz >= -HALF && nz <= HALF) {
+          minN = Math.min(minN, surfY[idxOf(nx, nz)]);
+        } else {
+          minN = -3;
+        }
+      }
+      const startY = Math.max(-3, minN);
+
+      // Check if directly hugging a hillside feeder stream -> wet rock lip & lush ferns/seep-cress!
+      let adjStream = false;
+      if (!riv && !strm && layers.feederStreams) {
+        for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = x + dx, nz = z + dz;
+          if (nx >= -HALF && nx <= HALF && nz >= -HALF && nz <= HALF && inStream[idxOf(nx, nz)] > 0) {
+            adjStream = true; break;
+          }
+        }
+      }
+
+      for (let fy = startY; fy <= y; fy++) {
+        let tile = TILES.DRIPSTONE;
+        if (fy === y) {
+          if (plat) {
+            tile = hash2(x, z, 719) > 0.45 ? TILES.PAVEMENT : TILES.WET_ROCK;
+          } else if (riv || strm) {
+            tile = hash2(x, z, 727) > 0.42 ? TILES.COBBLE : (strm ? TILES.WET_ROCK : TILES.RIVER_BED);
+          } else if (adjStream) {
+            tile = hash2(x, z, 729) > 0.45 ? TILES.WET_ROCK : TILES.PAVEMENT;
+          } else {
+            const dist = Math.abs(x - riverCenterX(z)) - riverHalfWidth(z);
+            if (dist < 2.2) {
+              tile = hash2(x, z, 733) > 0.45 ? TILES.PAVEMENT : TILES.WET_ROCK;
+            } else if (z > 16 + Math.sin(x * 0.2) * 2.5) {
+              tile = TILES.GOLD_GRASS;
+            } else {
+              tile = isPavementTile(x, z) ? TILES.PAVEMENT : TILES.GRIT;
+            }
+          }
+        } else {
+          tile = (fy % 2 === 0) ? TILES.DRIPSTONE : TILES.TUFF;
+        }
+        opaque.addBlock(x, fy, z, tile);
+      }
+
+      // Soften 1-block plateau/pavement step-downs with clean granite slabs!
+      if (!riv && !strm && !adjStream && z < 16) {
+        let higher = false;
+        for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = x + dx, nz = z + dz;
+          if (nx >= -HALF && nx <= HALF && nz >= -HALF && nz <= HALF && surfY[idxOf(nx, nz)] === y + 1 && !inRiver[idxOf(nx, nz)] && !inStream[idxOf(nx, nz)]) {
+            higher = true;
+          }
+        }
+        if (higher && hash2(x, z, 751) > 0.58) {
+          opaque.addSlab(x, y + 1, z, TILES.PAVEMENT);
+        }
+      }
+
+      // Clean crystal-clear river water (NO white foam spots!) + smooth stepped drops
+      if (riv && !plat) {
+        const isCascadeEdge = plateauRise >= 2 && (z === -4 || z === 6);
+        const wTop = wy + 0.85;
+        if (isCascadeEdge) {
+          const nextWy = riverWaterY(z + 1);
+          water.addBox(x, nextWy + 0.65, z, x + 1, wTop, z + 1, TILES.WATER);
+        } else {
+          water.addBox(x, wTop - 0.04, z, x + 1, wTop, z + 1, TILES.WATER, { onlyTop: true });
+        }
+      }
+
+      // Hillside feeder stream clear trickling water stepping smoothly down the granite shelves!
+      if (strm) {
+        const swy = streamWaterY[k];
+        const wTop = swy + 0.72;
+        // Check if any downhill neighbor stream cell is lower -> draw continuous clear cascading step!
+        let lowN = swy;
+        for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = x + dx, nz = z + dz;
+          if (nx >= -HALF && nx <= HALF && nz >= -HALF && nz <= HALF) {
+            const nk = idxOf(nx, nz);
+            if (inStream[nk] > 0) lowN = Math.min(lowN, streamWaterY[nk]);
+            else if (inRiver[nk] === 1) lowN = Math.min(lowN, riverWaterY(nz));
+          }
+        }
+        if (lowN < swy) {
+          water.addBox(x, lowN + 0.62, z, x + 1, wTop, z + 1, TILES.WATER);
+        } else {
+          water.addBox(x, wTop - 0.04, z, x + 1, wTop, z + 1, TILES.WATER, { onlyTop: true });
+        }
+      }
+
+      // Lush micro-flora hugging the hillside feeder stream banks (Seep-Cress, Restios, Rain-Lilies!)
+      if (layers.riverFlora && adjStream) {
+        const r = hash2(x, z, 793);
+        if (r > 0.76) {
+          buildSeepCress(opaque, x + 0.5, y + 1, z + 0.5, x * 5 + z);
+        } else if (r > 0.58) {
+          buildGrassClump(opaque, x + 0.5, y + 1, z + 0.5, 'restio', x + z);
+        } else if (r > 0.48) {
+          buildRainLily(opaque, x + 0.5, y + 1, z + 0.5, x * 3 + z);
+        }
+      }
+
+      // Riverbank Crevice Ferns clinging right to vertical damp granite river walls!
+      if (layers.riverFlora && !riv && y >= wy + 2 && Math.abs(x - riverCenterX(z)) < riverHalfWidth(z) + 3.5) {
+        for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = x + dx, nz = z + dz;
+          if (nx >= -HALF && nx <= HALF && nz >= -HALF && nz <= HALF && surfY[idxOf(nx, nz)] <= y - 2 && hash2(x, z, 773) > 0.52) {
+            buildWallCreviceFern(opaque, x + 0.5 + dx * 0.52, y + 0.15, z + 0.5 + dz * 0.52, dx, dz, x * 7 + z);
+            break;
+          }
+        }
+      }
+
+      // Riverbank lush strip: Restios, Seep-Cress, and Rain-Lilies right beside the water!
+      if (layers.riverFlora && !riv && Math.abs(x - riverCenterX(z)) < riverHalfWidth(z) + 2.4 && y <= wy + 2) {
+        const r = hash2(x, z, 787);
+        if (r > 0.78) {
+          buildGrassClump(opaque, x + 0.5, y + 1, z + 0.5, 'restio', x + z);
+        } else if (r > 0.64) {
+          buildSeepCress(opaque, x + 0.5, y + 1, z + 0.5, x * 3 + z);
+        } else if (r > 0.56) {
+          buildRainLily(opaque, x + 0.5, y + 1, z + 0.5, x + z * 5);
+        }
+      }
+    }
+  }
+
+  // 2. Distant Hero Kopje perched on the high plateau horizon (zero lichens!)
+  const kopY = surfY[idxOf(-12, -19)] + 1;
+  buildDistantKopje(opaque, -12, kopY, -19);
+
+  // 3. Cliff-Clinging Rock Figs anchored to the granite river gorge ledges!
+  if (layers.riverFlora) {
+    const f1x = Math.round(riverCenterX(-5) - riverHalfWidth(-5) - 1), f1z = -5;
+    buildRiverCliffFig(opaque, f1x + 0.5, surfY[idxOf(f1x, f1z)] + 1, f1z + 0.5, 1, 0.2);
+
+    const f2x = Math.round(riverCenterX(8) + riverHalfWidth(8) + 1), f2z = 8;
+    buildRiverCliffFig(opaque, f2x + 0.5, surfY[idxOf(f2x, f2z)] + 1, f2z + 0.5, -1, -0.2);
+  }
+
+  // 4. River Ecosystem Life Preview (basking terrapins, water monitor, submerged catfish, hovering dragonflies!)
+  if (layers.riverLife) {
+    let terrapinCount = 0, monitorPlaced = false, catfishCount = 0;
+    for (let z = -14; z <= 14; z += 2) {
+      for (let x = -14; x <= 14; x += 2) {
+        const k = idxOf(x, z);
+        if (isPlatform[k] && terrapinCount < 4 && hash2(x, z, 811) > 0.52) {
+          buildTerrapin(opaque, x + 0.5, surfY[k] + 1, z + 0.5, hash2(x, z, 821) * 6.28);
+          if (terrapinCount === 0) buildTerrapin(opaque, x + 0.85, surfY[k] + 1.02, z + 0.35, 1.1); // stacked pair!
+          terrapinCount++;
+        } else if (isPlatform[k] && !monitorPlaced && z > -2 && z < 10) {
+          buildWaterMonitor(opaque, x + 0.5, surfY[k] + 1, z + 0.5, 0.65);
+          monitorPlaced = true;
+        } else if (inRiver[k] && !isPlatform[k] && catfishCount < 6 && hash2(x, z, 829) > 0.72) {
+          buildCatfish(opaque, x + 0.5, surfY[k] + 1.05, z + 0.5, hash2(x, z, 839) * 6.28);
+          catfishCount++;
+        }
+      }
+    }
+    // Hovering teal river dragonflies above the rapids & pools
+    for (let i = 0; i < 6; i++) {
+      const dz = -10 + i * 4;
+      const dx = riverCenterX(dz) + Math.sin(i * 2.1) * 2.2;
+      animatedDragonflies.push({ x: dx, y: riverWaterY(dz) + 1.65 + (i % 2) * 0.45, z: dz, phase: i * 1.1 });
+    }
+  }
+
+  // 5. Plateau Mid-Scale Granite Structures (well outside the river channel!)
+  if (layers.plateauStructs) {
+    const placeStruct = (sx, sz, fn) => {
+      if (sx < -HALF + 4 || sx > HALF - 4 || sz < -HALF + 4 || sz > HALF - 4) return;
+      fn(opaque, sx, surfY[idxOf(sx, sz)] + 1, sz);
+    };
+    placeStruct(-17, -13, (m, x, y, z) => buildWhalebackRib(m, x, y, z, 8, 0));
+    placeStruct(14, -12, (m, x, y, z) => buildWhalebackRib(m, x, y, z, 8, 0));
+    placeStruct(-13, 4, (m, x, y, z) => buildSplitBoulderTwins(m, x, y, z));
+    placeStruct(15, 2, (m, x, y, z) => buildGraniteArch(m, x, y, z));
+    placeStruct(10, -5, (m, x, y, z) => buildAncientWayCairn(m, x, y, z));
+  }
+
+  // 6. Sculptural Plateau Plants & Rich Warm Grasses (Zero brown trunks on bare rock!)
+  if (layers.plateauPlants) {
+    const quiverSpots = [[-17, 11], [16, -6], [-18, -11], [12, 11]];
+    for (let i = 0; i < quiverSpots.length; i++) {
+      const [qx, qz] = quiverSpots[i];
+      if (!inRiver[idxOf(qx, qz)]) buildQuiverTreeAloe(opaque, qx + 0.5, surfY[idxOf(qx, qz)] + 1, qz + 0.5, 1.05, i + 1);
+    }
+    const torchSpots = [[-11, 10], [11, 4], [-9, -11], [18, -1], [13, 14]];
+    for (let i = 0; i < torchSpots.length; i++) {
+      const [tx, tz] = torchSpots[i];
+      if (!inRiver[idxOf(tx, tz)]) buildSpearLeafTorch(opaque, tx + 0.5, surfY[idxOf(tx, tz)] + 1, tz + 0.5, 0.98, i + 2);
+    }
+
+    for (let z = -HALF + 3; z <= HALF - 3; z += 2) {
+      for (let x = -HALF + 3; x <= HALF - 3; x += 2) {
+        const k = idxOf(x, z);
+        if (inRiver[k] || inStream[k]) continue;
+        const distRiv = Math.abs(x - riverCenterX(z)) - riverHalfWidth(z);
+        if (distRiv < 2.2) continue; // riverbank flora owns the wet rim
+        if (Math.hypot(x - (-12), z - (-19)) < 7.5) continue; // kopje
+        if (layers.plateauStructs && (Math.hypot(x - (-13), z - 4) < 4.5 || Math.hypot(x - 15, z - 2) < 4.5 || Math.hypot(x - 10, z - (-5)) < 3.0)) continue;
+
+        const y = surfY[k] + 1;
+        const r = hash2(x, z, 907);
+        const pav = isPavementTile(x, z);
+
+        if (z > 16) {
+          // Golden savanna foreground border grass
+          if (r > 0.62) buildGrassClump(opaque, x + 0.5, y, z + 0.5, 'fountain', x + z);
+        } else if (pav) {
+          if (r > 0.87) buildRockCrassula(opaque, x + 0.5, y, z + 0.5, 0.88, x * 3 + z);
+          else if (r > 0.78) buildCushionShrub(opaque, x + 0.5, y, z + 0.5, r > 0.825, 0.82, x + z);
+        } else {
+          if (r > 0.80) buildGrassClump(opaque, x + 0.5, y, z + 0.5, 'burgundy', x + z * 3);
+          else if (r > 0.68) buildGrassClump(opaque, x + 0.5, y, z + 0.5, 'fountain', x * 5 + z);
+          else if (r > 0.62 && x < -4 && z > 6) buildGrassClump(opaque, x + 0.5, y, z + 0.5, 'white', x + z);
+          else if (r < 0.11) buildCushionShrub(opaque, x + 0.5, y, z + 0.5, r < 0.055, 0.85, x + z);
+          else if (r > 0.42 && r < 0.47) opaque.addPebble(x, y, z, 919);
+        }
+      }
+    }
+  }
+
+  return { opaque, water };
+}
+
+// ============================================================================
+// 5. WEBGL DUAL-PASS RENDERER (OPAQUE + CRYSTAL-CLEAR WATER + LIVE DRAGONFLIES)
+// ============================================================================
+const canvas = document.getElementById('glCanvas');
+const gl = canvas.getContext('webgl', { antialias: true });
+
+const VS = `
+attribute vec3 aPos;
+attribute vec2 aUv;
+attribute vec3 aCol;
+uniform mat4 uMvp;
+varying vec2 vUv;
+varying vec3 vCol;
+varying float vDist;
+void main() {
+  vec4 p = uMvp * vec4(aPos, 1.0);
+  gl_Position = p;
+  vUv = aUv;
+  vCol = aCol;
+  vDist = p.w;
+}`;
+
+const FS = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform vec3 uFogCol;
+uniform float uFogStart;
+uniform float uFogEnd;
+uniform float uAlphaScale;
+varying vec2 vUv;
+varying vec3 vCol;
+varying float vDist;
+void main() {
+  vec4 tex = texture2D(uTex, vUv);
+  vec3 lit = tex.rgb * vCol;
+  float f = clamp((vDist - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0);
+  gl_FragColor = vec4(mix(lit, uFogCol, f * 0.72), tex.a * uAlphaScale);
+}`;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const locPos = gl.getAttribLocation(prog, 'aPos');
+const locUv = gl.getAttribLocation(prog, 'aUv');
+const locCol = gl.getAttribLocation(prog, 'aCol');
+const uMvp = gl.getUniformLocation(prog, 'uMvp');
+const uFogCol = gl.getUniformLocation(prog, 'uFogCol');
+const uFogStart = gl.getUniformLocation(prog, 'uFogStart');
+const uFogEnd = gl.getUniformLocation(prog, 'uFogEnd');
+const uAlphaScale = gl.getUniformLocation(prog, 'uAlphaScale');
+
+const tex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildTextureAtlas());
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+const extUint = gl.getExtension('OES_element_index_uint');
+
+function makeGpuMesh() {
+  return { pos: gl.createBuffer(), uv: gl.createBuffer(), col: gl.createBuffer(), idx: gl.createBuffer(), count: 0 };
+}
+function uploadGpuMesh(gpu, mb) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, gpu.pos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.pos), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gpu.uv);  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.uv), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gpu.col); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.col), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.idx);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, extUint ? new Uint32Array(mb.idx) : new Uint16Array(mb.idx), gl.STATIC_DRAW);
+  gpu.count = mb.idx.length;
+}
+function drawGpuMesh(gpu) {
+  if (!gpu.count) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, gpu.pos); gl.enableVertexAttribArray(locPos); gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gpu.uv);  gl.enableVertexAttribArray(locUv);  gl.vertexAttribPointer(locUv, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gpu.col); gl.enableVertexAttribArray(locCol); gl.vertexAttribPointer(locCol, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.idx);
+  gl.drawElements(gl.TRIANGLES, gpu.count, extUint ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+}
+
+const gpuOpaque = makeGpuMesh();
+const gpuWater = makeGpuMesh();
+const gpuDynamic = makeGpuMesh();
+
+function mat4Persp(fov, aspect, near, far) {
+  const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function mat4LookAt(eye, ctr, up) {
+  let zx = eye[0]-ctr[0], zy = eye[1]-ctr[1], zz = eye[2]-ctr[2];
+  let l = Math.hypot(zx,zy,zz); zx/=l; zy/=l; zz/=l;
+  let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+  l = Math.hypot(xx,xy,xz); xx/=l; xy/=l; xz/=l;
+  let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return new Float32Array([
+    xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+  ]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    o[c*4+r] = a[0*4+r]*b[c*4+0] + a[1*4+r]*b[c*4+1] + a[2*4+r]*b[c*4+2] + a[3*4+r]*b[c*4+3];
+  }
+  return o;
+}
+
+const CAM_PRESETS = {
+  riverbank: { dist: 16.5, yaw: -0.22, pitch: 0.22, target: [-1.0, 4.5, 1.5], title: 'Riverbank Walk — Stepped Granite River & Highland Platforms' },
+  approach:  { dist: 18.0, yaw: 0.08,  pitch: 0.16, target: [-1.5, 4.2, 13.5], title: 'Approach Climb — Subtle Rise from Golden Savanna to Plateau' },
+  plateau:   { dist: 20.5, yaw: 0.58,  pitch: 0.20, target: [-5.5, 7.2, -4.5], title: 'Plateau Vista — Elevated Granite Shelves & Sculptural Flora' },
+  cascade:   { dist: 12.0, yaw: 0.52,  pitch: 0.28, target: [-3.5, 5.4, -3.5], title: 'Cascade & Rock Fig — Clear Stepped Drop, Crevice Ferns & Gorge Roots' },
+  stream:    { dist: 14.5, yaw: -0.68, pitch: 0.30, target: [-10.5, 5.8, -4.5], title: 'Feeder Streams — Narrow Granite-Grooved Streams Flowing Down Into the River' },
+  aerial:    { dist: 46.0, yaw: -0.35, pitch: 0.78, target: [0.0, 3.0, 0.0], title: 'Aerial Overview — Full Highland Plateau Rise, Feeder Streams & River' },
+};
+let cam = { ...CAM_PRESETS.riverbank, target: [...CAM_PRESETS.riverbank.target] };
+let animOn = true;
+let animTime = 0;
+
+function draw(ts = 0) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+  const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+
+  const sky = [0.89, 0.88, 0.84];
+  gl.clearColor(sky[0], sky[1], sky[2], 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+
+  const eye = [
+    cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+    cam.target[1] + Math.sin(cam.pitch) * cam.dist,
+    cam.target[2] + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+  ];
+  const mvp = mat4Mul(mat4Persp(50 * Math.PI / 180, w / h, 0.15, 190), mat4LookAt(eye, cam.target, [0, 1, 0]));
+
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(uMvp, false, mvp);
+  gl.uniform3fv(uFogCol, sky);
+  gl.uniform1f(uFogStart, 34.0);
+  gl.uniform1f(uFogEnd, 82.0);
+
+  // Pass 1: Opaque terrain, structures, plants & basking wildlife
+  gl.disable(gl.BLEND);
+  gl.depthMask(true);
+  gl.uniform1f(uAlphaScale, 1.0);
+  drawGpuMesh(gpuOpaque);
+
+  // Pass 2: Animated dragonflies & cascade mist droplets
+  if (layers.riverLife && animatedDragonflies.length > 0) {
+    const dyn = new MeshBuilder();
+    const t = animTime;
+    for (const df of animatedDragonflies) {
+      const dx = df.x + Math.sin(t * 1.4 + df.phase) * 0.9;
+      const dy = df.y + Math.sin(t * 2.8 + df.phase) * 0.18;
+      const dz = df.z + Math.cos(t * 1.1 + df.phase) * 0.9;
+      const yaw = t * 0.8 + df.phase;
+      dyn.addBox(dx - 0.04, dy, dz - 0.18, dx + 0.04, dy + 0.06, dz + 0.18, TILES.DRAGONFLY, { rotY: yaw, px: dx, py: dy, pz: dz });
+      const flap = Math.sin(t * 24 + df.phase) * 0.25;
+      dyn.addBox(dx - 0.24, dy + 0.04, dz - 0.05, dx + 0.24, dy + 0.06, dz + 0.05, TILES.FOAM, { rotY: yaw, rotZ: flap, px: dx, py: dy, pz: dz });
+    }
+    uploadGpuMesh(gpuDynamic, dyn);
+    drawGpuMesh(gpuDynamic);
+  }
+
+  // Pass 3: Semi-transparent crystal-clear river water + cascade foam
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  gl.uniform1f(uAlphaScale, 1.0);
+  drawGpuMesh(gpuWater);
+  gl.depthMask(true);
+}
+
+// Orbit / Pan / Zoom
+let dragging = false, panMode = false, lx = 0, ly = 0;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  dragging = true; panMode = (e.button === 2 || e.shiftKey);
+  lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+  if (panMode) {
+    const sc = cam.dist * 0.0018, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    cam.target[0] -= dx * sc * rx; cam.target[2] -= dx * sc * rz; cam.target[1] += dy * sc;
+  } else {
+    cam.yaw -= dx * 0.007; cam.pitch = clamp(cam.pitch + dy * 0.006, 0.03, 1.48);
+  }
+  if (!animOn) draw();
+});
+canvas.addEventListener('pointerup', () => { dragging = false; });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault(); cam.dist = clamp(cam.dist * (1 + e.deltaY * 0.001), 3.0, 75);
+  if (!animOn) draw();
+}, { passive: false });
+
+// UI Wiring
+function rebuild() {
+  const { opaque, water } = buildScene();
+  uploadGpuMesh(gpuOpaque, opaque);
+  uploadGpuMesh(gpuWater, water);
+  document.getElementById('overlayStats').textContent = `${Math.round((opaque.idx.length + water.idx.length) / 6)} faces · Rise +${plateauRise}b`;
+  draw();
+}
+
+document.getElementById('riseSlider').addEventListener('input', e => {
+  plateauRise = parseInt(e.target.value, 10);
+  document.getElementById('riseReadout').textContent = plateauRise === 0 ? '0b (old flat)' : `+${plateauRise}b gentle climb`;
+  rebuild();
+});
+
+document.querySelectorAll('input[data-layer]').forEach(el => {
+  el.addEventListener('change', () => { layers[el.dataset.layer] = el.checked; rebuild(); });
+});
+
+document.querySelectorAll('.cam-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = CAM_PRESETS[btn.dataset.cam];
+    cam = { dist: p.dist, yaw: p.yaw, pitch: p.pitch, target: [...p.target] };
+    document.getElementById('overlayTitle').textContent = p.title;
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      b.className = b === btn
+        ? 'cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-left'
+        : 'cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left';
+    });
+    draw();
+  });
+});
+
+document.getElementById('btnToggleAnim').addEventListener('click', e => {
+  animOn = !animOn;
+  e.target.textContent = animOn ? 'Water & Life: Live' : 'Water & Life: Paused';
+});
+
+let lastTs = 0;
+function loop(ts) {
+  if (animOn) {
+    if (lastTs) animTime += Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    draw(ts);
+  } else {
+    lastTs = 0;
+  }
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', () => draw());
+window.addEventListener('themechange', () => draw());
+
+rebuild();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

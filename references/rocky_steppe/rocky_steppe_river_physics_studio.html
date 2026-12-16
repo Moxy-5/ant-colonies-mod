@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Granite River — Real Minecraft Water Physics &amp; Waterfall Effects Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 99px; }
+    label input:checked + span { font-weight: 600; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full">
+  <header class="shrink-0 px-3 py-2 border-b border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="text-sm font-semibold tracking-tight truncate">Granite River — Flowing Water Physics &amp; Waterfall FX</span>
+      <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap">Real MC Fluid Levels · Notched Spillways</span>
+    </div>
+    <div class="flex items-center gap-1.5 text-xs">
+      <button id="btnPause" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium transition">Flow &amp; FX: Live</button>
+    </div>
+  </header>
+
+  <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+    <aside class="md:w-72 shrink-0 border-b md:border-b-0 md:border-r border-[var(--border)] bg-[var(--sidebar)] flex flex-col max-h-[42vh] md:max-h-none overflow-y-auto scroll-thin p-3 space-y-3 text-xs">
+
+      <!-- Camera Views -->
+      <div class="space-y-1.5">
+        <div class="font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">River Angles</div>
+        <div class="grid grid-cols-2 gap-1">
+          <button data-cam="hero" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-left">Spillway Close-Up</button>
+          <button data-cam="plunge" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left">Plunge Pool Eye</button>
+          <button data-cam="platform" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left">Basking Island</button>
+          <button data-cam="overview" class="cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left">Full Gorge</button>
+        </div>
+      </div>
+
+      <!-- Waterfall & Water FX Toggles -->
+      <div class="space-y-1.5">
+        <div class="font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">Waterfall &amp; River Effects</div>
+        <div class="space-y-1.5 bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-fx="mist" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>Rising Waterfall Mist <span class="text-[var(--muted-foreground)] font-normal block">Soft cool vapor drifting up from plunge pools</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-fx="rings" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>Plunge Splash Rings <span class="text-[var(--muted-foreground)] font-normal block">Expanding water ripples where falls hit the pool</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-fx="spray" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>Falling Glints &amp; Spray <span class="text-[var(--muted-foreground)] font-normal block">Arcing water droplets bouncing off wet rock</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-fx="caustics" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>Riverbed Sunlight Caustics <span class="text-[var(--muted-foreground)] font-normal block">Gentle shimmering light on submerged cobbles</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" data-fx="details" checked class="mt-0.5 accent-[var(--primary)]" />
+            <span>Sculpted Banks &amp; Life <span class="text-[var(--muted-foreground)] font-normal block">Rounded slabs, driftwood snag, ferns, terrapins</span></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- What Was Fixed From Your Screenshot -->
+      <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-1.5">
+        <div class="font-semibold">Fixed vs. Your Close-Up</div>
+        <ul class="list-disc pl-4 space-y-1 text-[var(--muted-foreground)] leading-snug">
+          <li><strong>Notched Stone Spillways:</strong> Real MC flowing water curls down carved rock notches &amp; falls in vertical sheets — no floating flat shelf or blocking wall.</li>
+          <li><strong>No Checkerboard Platforms:</strong> Dry sunny granite centers with smooth slab corners; dark wet stone only at the true splash rim.</li>
+          <li><strong>Living Waterfalls:</strong> Rising cool mist, plunge splash rings, arcing droplets &amp; sunlit riverbed depth.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 min-h-0 relative bg-[var(--background)]">
+      <canvas id="glCanvas"></canvas>
+      <div class="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-2 text-xs">
+        <div class="px-2.5 py-1.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur-sm shadow-sm">
+          <span class="font-semibold" id="overlayTitle">Spillway Close-Up — Real MC Flowing Water &amp; Waterfall FX</span>
+          <span class="text-[var(--muted-foreground)] ml-2" id="overlayStats"></span>
+        </div>
+        <div class="px-2 py-1 rounded-md bg-[var(--card)]/85 border border-[var(--border)] text-[var(--muted-foreground)] backdrop-blur-sm">
+          Drag: Orbit · Right-Drag: Pan · Scroll: Zoom
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script>
+// ============================================================================
+// 1. CRISP 16x16 MINECRAFT PIXEL-ART ATLAS (CLEAN GRANITE + FLOWING WATER)
+// ============================================================================
+const TILE_PX = 16, ATLAS_COLS = 16, ATLAS_ROWS = 4;
+const TILES = {
+  PAVEMENT: 0, ANDESITE: 1, DRIPSTONE: 2, TUFF: 3, WET_ROCK: 4, COBBLE: 5, RIVER_BED: 6, GRIT: 7,
+  WATER: 8, WATER_FALL: 9, MIST: 10, RING: 11, SPRAY: 12, CAUSTIC: 13,
+  CREVICE_FERN: 14, RESTIO: 15, SEEP_CRESS: 16, RAIN_LILY: 17, DRIFTWOOD: 18,
+  TERRAPIN: 19, MONITOR: 20, CATFISH: 21, DRAGONFLY: 22, WING: 23,
+  ALOE_TEAL: 24, RUST_LEAF: 25, SAGE_LEAF: 26, BURGUNDY_GRASS: 27,
+};
+
+function hash2(x, y, s) {
+  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041);
+  n = (n ^ (n >>> 13)) * 1274126177;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+function buildAtlas() {
+  const c = document.createElement('canvas');
+  c.width = ATLAS_COLS * TILE_PX; c.height = ATLAS_ROWS * TILE_PX;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(c.width, c.height);
+  const d = img.data;
+
+  function setPx(t, px, py, r, g, b, a = 255) {
+    const tx = (t % ATLAS_COLS) * TILE_PX, ty = Math.floor(t / ATLAS_COLS) * TILE_PX;
+    const i = ((ty + py) * c.width + (tx + px)) * 4;
+    d[i] = clamp(Math.round(r), 0, 255); d[i+1] = clamp(Math.round(g), 0, 255);
+    d[i+2] = clamp(Math.round(b), 0, 255); d[i+3] = clamp(Math.round(a), 0, 255);
+  }
+  function fillNoise(t, base, spread, seed, sx = 1, sy = 1, a = 255) {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const n1 = hash2(Math.floor(x / sx), Math.floor(y / sy), seed) - 0.5;
+      const n2 = (hash2(x, y, seed + 99) - 0.5) * 0.4;
+      const k = (n1 * 0.75 + n2) * spread;
+      setPx(t, x, y, base[0] + k, base[1] + k * 0.96, base[2] + k * 0.92, a);
+    }
+  }
+
+  fillNoise(TILES.PAVEMENT, [144, 143, 138], 16, 11, 2, 1);
+  fillNoise(TILES.ANDESITE, [152, 152, 148], 20, 17, 1, 1);
+  fillNoise(TILES.DRIPSTONE, [142, 122, 107], 22, 23, 1, 2);
+  fillNoise(TILES.TUFF, [108, 110, 104], 22, 29, 2, 1);
+  fillNoise(TILES.WET_ROCK, [86, 94, 93], 16, 31, 2, 1);
+  fillNoise(TILES.COBBLE, [120, 117, 108], 38, 37, 2, 2);
+  fillNoise(TILES.RIVER_BED, [136, 127, 105], 30, 41, 2, 2);
+  fillNoise(TILES.GRIT, [184, 157, 116], 28, 43, 1, 1);
+
+  // Smooth clear turquoise flowing water (zero polka dots!)
+  fillNoise(TILES.WATER, [52, 150, 164], 14, 47, 3, 2, 176);
+  // Falling vertical water curtain with subtle vertical motion streaks!
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const streak = hash2(x, Math.floor(y / 4), 53);
+    const bright = streak > 0.65 ? 36 : (streak < 0.25 ? -10 : 8);
+    setPx(TILES.WATER_FALL, x, y, 76 + bright, 172 + bright, 186 + bright, streak > 0.72 ? 210 : 185);
+  }
+
+  // Soft translucent rising waterfall mist puff (radial soft pixel cloud)
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const r = Math.hypot((x - 7.5) / 7.2, (y - 7.5) / 7.2);
+    const a = r < 1.0 ? Math.pow(1 - r, 1.45) * (155 + (hash2(x, y, 59) - 0.5) * 40) : 0;
+    setPx(TILES.MIST, x, y, 224, 242, 246, a);
+  }
+
+  // Concentric plunge-pool splash ring
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const r = Math.hypot((x - 7.5) / 7.0, (y - 7.5) / 7.0);
+    const band = Math.exp(-Math.pow((r - 0.78) / 0.14, 2));
+    const inner = Math.exp(-Math.pow((r - 0.42) / 0.12, 2)) * 0.45;
+    setPx(TILES.RING, x, y, 212, 242, 246, (band + inner) * 185);
+  }
+
+  // Tiny sparkling arcing spray droplet
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const r = Math.hypot((x - 7.5) / 4.5, (y - 7.5) / 4.5);
+    setPx(TILES.SPRAY, x, y, 228, 248, 252, r < 1 ? (1 - r) * 220 : 0);
+  }
+
+  // Riverbed sunlit caustic shimmer patch
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const v = Math.sin(x * 0.75 + Math.cos(y * 0.65) * 1.4) * Math.cos(y * 0.7 - x * 0.35);
+    const a = v > 0.45 ? (v - 0.45) * 160 : 0;
+    setPx(TILES.CAUSTIC, x, y, 178, 232, 226, a);
+  }
+
+  fillNoise(TILES.CREVICE_FERN, [56, 126, 62], 24, 67, 1, 1);
+  for (let y = 0; y < 16; y++) {
+    const t = 1 - y / 15;
+    for (let x = 0; x < 16; x++) {
+      const k = (hash2(x, y, 71) - 0.5) * 20;
+      setPx(TILES.RESTIO, x, y, 86*(1-t)+154*t+k, 122*(1-t)+118*t+k, 68*(1-t)+58*t+k);
+    }
+  }
+  fillNoise(TILES.SEEP_CRESS, [76, 148, 72], 20, 73, 1, 1);
+  for (let i = 0; i < 12; i++) setPx(TILES.SEEP_CRESS, Math.floor(hash2(i,1,79)*16), Math.floor(hash2(i,2,83)*16), 244, 246, 232);
+  fillNoise(TILES.RAIN_LILY, [224, 58, 42], 28, 89, 1, 1);
+  for (let y = 5; y < 11; y++) for (let x = 5; x < 11; x++) if (hash2(x,y,97) > 0.45) setPx(TILES.RAIN_LILY, x, y, 246, 206, 56);
+  // Weathered pale silver-grey driftwood (never muddy brown!)
+  fillNoise(TILES.DRIFTWOOD, [168, 162, 152], 22, 101, 4, 1);
+  fillNoise(TILES.TERRAPIN, [118, 108, 68], 26, 103, 2, 2);
+  fillNoise(TILES.MONITOR, [76, 74, 64], 22, 107, 1, 2);
+  for (let y = 2; y < 16; y += 4) for (let x = 0; x < 16; x++) if (hash2(x,y,109) > 0.35) setPx(TILES.MONITOR, x, y, 168, 148, 98);
+  fillNoise(TILES.CATFISH, [56, 62, 58], 16, 113, 2, 1);
+  fillNoise(TILES.DRAGONFLY, [58, 212, 224], 20, 127, 1, 1);
+  fillNoise(TILES.WING, [226, 244, 248], 10, 131, 1, 1, 180);
+  fillNoise(TILES.ALOE_TEAL, [82, 136, 120], 22, 137, 1, 2);
+  fillNoise(TILES.RUST_LEAF, [168, 86, 52], 28, 139, 1, 1);
+  fillNoise(TILES.SAGE_LEAF, [146, 170, 162], 26, 149, 1, 1);
+  for (let y = 0; y < 16; y++) {
+    const t = 1 - y / 15;
+    for (let x = 0; x < 16; x++) {
+      const k = (hash2(x, y, 151) - 0.5) * 20;
+      setPx(TILES.BURGUNDY_GRASS, x, y, 186*(1-t)+148*t+k, 148*(1-t)+54*t+k*0.6, 82*(1-t)+64*t+k*0.6);
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// ============================================================================
+// 2. MESH BUILDER WITH SLOPED MINECRAFT WATER QUADS & BILLBOARD PARTICLES
+// ============================================================================
+class MeshBuilder {
+  constructor() { this.pos = []; this.uv = []; this.col = []; this.idx = []; this.vCount = 0; }
+
+  addQuad(v0, v1, v2, v3, tile, shade = 1.0, uvOffV = 0) {
+    const du = 1 / ATLAS_COLS, dv = 1 / ATLAS_ROWS, eps = 0.002;
+    const u0 = (tile % ATLAS_COLS) * du + eps, u1 = u0 + du - eps * 2;
+    const v0t = Math.floor(tile / ATLAS_COLS) * dv + eps, v1t = v0t + dv - eps * 2;
+    // Note: keep uv inside tile cleanly
+    const vs = [v0, v1, v2, v3];
+    const uvs = [[u0, v1t], [u1, v1t], [u1, v0t], [u0, v0t]];
+    const base = this.vCount;
+    for (let i = 0; i < 4; i++) {
+      this.pos.push(vs[i][0], vs[i][1], vs[i][2]);
+      this.uv.push(uvs[i][0], uvs[i][1]);
+      this.col.push(shade, shade, shade);
+    }
+    this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    this.vCount += 4;
+  }
+
+  addBox(x0, y0, z0, x1, y1, z1, tile, opts = {}) {
+    const rotY = opts.rotY || 0, rotX = opts.rotX || 0, rotZ = opts.rotZ || 0;
+    const px = opts.px ?? (x0 + x1) * 0.5, py = opts.py ?? (y0 + y1) * 0.5, pz = opts.pz ?? (z0 + z1) * 0.5;
+    const hasRot = rotX !== 0 || rotY !== 0 || rotZ !== 0;
+    const cx = Math.cos(rotX), sx = Math.sin(rotX), cy = Math.cos(rotY), sy = Math.sin(rotY), cz = Math.cos(rotZ), sz = Math.sin(rotZ);
+    const xf = (x, y, z) => {
+      if (!hasRot) return [x, y, z];
+      let dx = x - px, dy = y - py, dz = z - pz;
+      if (rotZ) { const nx = dx*cz - dy*sz, ny = dx*sz + dy*cz; dx = nx; dy = ny; }
+      if (rotX) { const ny = dy*cx - dz*sx, nz = dy*sx + dz*cx; dy = ny; dz = nz; }
+      if (rotY) { const nx = dx*cy + dz*sy, nz = -dx*sy + dz*cy; dx = nx; dz = nz; }
+      return [px + dx, py + dy, pz + dz];
+    };
+    const faces = [
+      { n: 'top', s: 1.0,  v: [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]] },
+      { n: 'bot', s: 0.58, v: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]] },
+      { n: 's',   s: 0.86, v: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]] },
+      { n: 'n',   s: 0.82, v: [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]] },
+      { n: 'e',   s: 0.76, v: [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]] },
+      { n: 'w',   s: 0.78, v: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]] },
+    ];
+    for (const f of faces) {
+      if (opts.onlyTop && f.n !== 'top') continue;
+      const p = f.v.map(q => xf(q[0], q[1], q[2]));
+      this.addQuad(p[0], p[1], p[2], p[3], tile, f.s);
+    }
+  }
+  addBlock(x, y, z, tile) { this.addBox(x, y, z, x+1, y+1, z+1, tile); }
+  addSlab(x, y, z, tile, top = false) { this.addBox(x, y + (top ? 0.5 : 0), z, x+1, y + (top ? 1 : 0.5), z+1, tile); }
+
+  // Camera-facing billboard quad for soft waterfall mist & spray droplets!
+  addBillboard(cx, cy, cz, size, tile, rightVec, upVec, shade = 1.0) {
+    const hs = size * 0.5;
+    const rx = rightVec[0]*hs, ry = rightVec[1]*hs, rz = rightVec[2]*hs;
+    const ux = upVec[0]*hs, uy = upVec[1]*hs, uz = upVec[2]*hs;
+    this.addQuad(
+      [cx - rx - ux, cy - ry - uy, cz - rz - uz],
+      [cx + rx - ux, cy + ry - uy, cz + rz - uz],
+      [cx + rx + ux, cy + ry + uy, cz + rz + uz],
+      [cx - rx + ux, cy - ry + uy, cz - rz + uz],
+      tile, shade
+    );
+  }
+}
+
+// ============================================================================
+// 3. REAL MINECRAFT TERRACED GRANITE RIVER + CELLULAR FLUID PHYSICS ENGINE
+// ============================================================================
+const FX = { mist: true, rings: true, spray: true, caustics: true, details: true };
+
+const W = 24, H = 14, D = 28; // Focused ultra-detailed river canyon diorama!
+const gridIdx = (x, y, z) => (y * D + z) * W + x;
+
+let solid = new Uint8Array(W * H * D);     // 0 = air, >0 = tile+1
+let isSlabCell = new Uint8Array(W * H * D);// 1 = bottom half-slab
+let waterLvl = new Uint8Array(W * H * D);  // 0 = dry, 8 = source, 1..7 = flowing, 9 = falling vertical waterfall!
+
+// Plunge pool impact points detected AUTOMATICALLY by the water physics solver!
+let plungeSites = [];   // { x, y, z } where falling water hits lower pool/rock
+let waterfallCols = []; // { x, y0, y1, z } vertical water drop columns
+let causticTiles = [];  // { x, y, z } sunlit shallow riverbed tiles
+
+function buildFluidRiverWorld() {
+  solid.fill(0);
+  isSlabCell.fill(0);
+  waterLvl.fill(0);
+  plungeSites = [];
+  waterfallCols = [];
+  causticTiles = [];
+
+  // 3 stepped river terraces flowing from north (z=0, y=7) -> mid terrace (z=9..17, y=5) -> lower terrace (z=18..27, y=3)!
+  // Each terrace rim has NATURAL NOTCHED SPILLWAYS carved right through the granite lip so real MC water pours over!
+  function terraceWaterY(z) {
+    if (z <= 8) return 7;
+    if (z <= 17) return 5;
+    return 3;
+  }
+
+  function channelCenter(z) {
+    return 11.5 + Math.sin(z * 0.22) * 2.2;
+  }
+  function channelHalfW(z) {
+    return 5.4 + Math.cos(z * 0.28) * 0.9;
+  }
+
+  // Carved spillway notches at z=8 (dropping y=7 -> y=5) and z=17 (dropping y=5 -> y=3):
+  // Instead of a flat straight wall or floating glass edge, water channels through 2 sculpted rock spillways per tier!
+  function isSpillwayNotch(x, z) {
+    if (z === 8 || z === 9) {
+      return (x >= 8 && x <= 10) || (x >= 14 && x <= 15); // twin natural granite chutes!
+    }
+    if (z === 17 || z === 18) {
+      return (x >= 7 && x <= 9) || (x >= 13 && x <= 15); // twin cascades wrapping around the basking island!
+    }
+    return false;
+  }
+
+  // Cohesive dry-center flat granite basking platforms (ZERO checkerboard!)
+  function isBaskingPlatform(x, z) {
+    // Mid-terrace hero basking island (z = 12..16, x = 10..13) — smooth rounded shape!
+    const d1 = Math.hypot((x - 11.5) * 0.85, (z - 14.0) * 0.72);
+    if (d1 < 2.15) return 1;
+    // Upper terrace rock shelf (z = 3..6, x = 13..15)
+    const d2 = Math.hypot((x - 14.2) * 0.9, (z - 4.5) * 0.85);
+    if (d2 < 1.65) return 2;
+    // Lower terrace stepping platform (z = 21..24, x = 8..11)
+    const d3 = Math.hypot((x - 9.5) * 0.85, (z - 22.5) * 0.9);
+    if (d3 < 1.75) return 3;
+    return 0;
+  }
+
+  // 1. Sculpt bedrock, canyon walls, notched weirs & cohesive platforms
+  for (let z = 0; z < D; z++) {
+    const cx = channelCenter(z), hw = channelHalfW(z), wy = terraceWaterY(z);
+    for (let x = 0; x < W; x++) {
+      const dist = Math.abs(x - cx);
+      const plat = isBaskingPlatform(x, z);
+      const isWeirWall = (z === 8 || z === 17) && dist < hw && !isSpillwayNotch(x, z);
+
+      let topY;
+      if (dist >= hw) {
+        // Terraced canyon banks rising naturally into the highland plateau!
+        const bank = dist - hw;
+        topY = wy + 1 + Math.min(4, Math.floor(bank * 0.72 + Math.sin(x * 0.4 + z * 0.3) * 0.6));
+      } else if (isWeirWall) {
+        // Natural rock lip holding back the upper pool EXCEPT at the carved spillway notches!
+        topY = wy;
+      } else if (plat > 0) {
+        topY = wy; // Flat sun-warmed granite platform right above the waterline!
+      } else if (isSpillwayNotch(x, z) && (z === 8 || z === 17)) {
+        // Carved smooth wet spillway lip 1 block BELOW the upper water surface so water pours briskly over!
+        topY = wy - 1;
+      } else {
+        // Clear riverbed 1-2 blocks below water level
+        topY = wy - (dist < hw * 0.55 ? 2 : 1);
+      }
+
+      for (let y = 0; y <= topY && y < H; y++) {
+        let t = TILES.DRIPSTONE;
+        if (y === topY) {
+          if (plat > 0) {
+            // COHESIVE PLATFORM: sunny dry granite center, dark wet rim ONLY on exact outer waterline!
+            const edge = !isBaskingPlatform(x+1,z) || !isBaskingPlatform(x-1,z) || !isBaskingPlatform(x,z+1) || !isBaskingPlatform(x,z-1);
+            t = edge ? TILES.PAVEMENT : TILES.ANDESITE;
+          } else if (isWeirWall) {
+            t = TILES.PAVEMENT;
+          } else if (dist >= hw) {
+            t = (dist - hw < 2.2) ? TILES.PAVEMENT : (hash2(x, z, 11) > 0.45 ? TILES.PAVEMENT : TILES.GRIT);
+          } else {
+            // Submerged riverbed cobbles & warm sand
+            t = hash2(x, z, 23) > 0.48 ? TILES.COBBLE : TILES.RIVER_BED;
+          }
+        } else {
+          // Layered granite strata (no checkerboard!)
+          t = (y % 2 === 0) ? TILES.DRIPSTONE : TILES.TUFF;
+        }
+        solid[gridIdx(x, y, z)] = t + 1;
+      }
+
+      // Seed real Minecraft WATER SOURCE BLOCKS in the pools (not inside the chutes — let real physics flow through chutes!)
+      if (dist < hw && !isWeirWall && plat === 0) {
+        if (z === 8 || z === 17) {
+          // Spillway notch lip: place a source block 1 block upstream (`z-1`) so water ACTUALLY FLOWS over this lip!
+          // Leave z=8 / z=17 empty so the Minecraft fluid solver flows into it naturally!
+        } else {
+          for (let y = topY + 1; y <= wy; y++) {
+            waterLvl[gridIdx(x, y, z)] = 8; // Minecraft water source!
+          }
+        }
+      }
+    }
+  }
+
+  // 2. RUN REAL MINECRAFT CELLULAR FLUID PHYSICS SOLVER!
+  // Rules match real MC 1.21.1 FlowingFluid:
+  // - If block below is air (or water), water falls straight down with level = 9 (FALLING)
+  // - If block below is solid (or water source/flowing), water spreads horizontally with level - 1 (from 8 -> 7 -> 6 -> ... -> 1)
+  for (let iter = 0; iter < 18; iter++) {
+    let changed = false;
+    for (let y = H - 2; y >= 1; y--) {
+      for (let z = 0; z < D; z++) {
+        for (let x = 0; x < W; x++) {
+          const k = gridIdx(x, y, z);
+          const lvl = waterLvl[k];
+          if (lvl === 0) continue;
+
+          // Rule A: Fall straight down into air!
+          const belowK = gridIdx(x, y - 1, z);
+          if (solid[belowK] === 0) {
+            if (waterLvl[belowK] === 0) {
+              waterLvl[belowK] = 9; // Vertical falling water curtain!
+              changed = true;
+            }
+            // Falling water does not spread horizontally until it hits a floor or pool
+            if (lvl === 9) continue;
+          }
+
+          // Rule B: Spread horizontally onto open floor / spillway lip (level decreases by 1 per block)
+          const spreadLvl = (lvl === 9) ? 7 : (lvl - 1);
+          if (spreadLvl <= 0) continue;
+          for (const [dx, dz] of [[0,1],[1,0],[-1,0],[0,-1]]) {
+            const nx = x + dx, nz = z + dz;
+            if (nx < 0 || nx >= W || nz < 0 || nz >= D) continue;
+            const nk = gridIdx(nx, y, nz);
+            if (solid[nk] !== 0) continue;
+            // Only overwrite lower flowing water (never downgrade a source=8 or falling=9)
+            if (waterLvl[nk] < spreadLvl && waterLvl[nk] !== 9) {
+              waterLvl[nk] = spreadLvl;
+              changed = true;
+            }
+          }
+        }
+      }
+    }
+    if (!changed) break;
+  }
+
+  // 3. AUTOMATIC WET-STONE DARKENING + PLUNGE POOL & WATERFALL DETECTION!
+  // Only rocks touching falling water or directly submerged/splashed become dark WET_ROCK (zero checkerboard!)
+  for (let y = 1; y < H - 1; y++) {
+    for (let z = 0; z < D; z++) {
+      for (let x = 0; x < W; x++) {
+        const k = gridIdx(x, y, z);
+        if (waterLvl[k] === 9) {
+          // Record vertical falling water column for glints & splash
+          const belowK = gridIdx(x, y - 1, z);
+          const belowLvl = waterLvl[belowK];
+          if (solid[belowK] !== 0 || (belowLvl > 0 && belowLvl < 9)) {
+            plungeSites.push({ x: x + 0.5, y: y + (belowLvl > 0 ? 0.02 : 0.05), z: z + 0.5 });
+          }
+          waterfallCols.push({ x, y, z });
+          // Wet splash-zone darkening on adjacent solid granite walls!
+          for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            const nx = x + dx, nz = z + dz;
+            if (nx >= 0 && nx < W && nz >= 0 && nz < D) {
+              for (let dy = -1; dy <= 0; dy++) {
+                const nk = gridIdx(nx, y + dy, nz);
+                if (solid[nk] > 0) solid[nk] = TILES.WET_ROCK + 1;
+              }
+            }
+          }
+        }
+        // Detect sunlit shallow riverbed tiles for gentle underwater caustics!
+        if (waterLvl[k] > 0 && waterLvl[k] < 9 && solid[gridIdx(x, y - 1, z)] > 0 && waterLvl[gridIdx(x, y + 1, z)] === 0) {
+          if (hash2(x, z, 211) > 0.52) causticTiles.push({ x, y, z });
+        }
+      }
+    }
+  }
+
+  // Also subtly darken only the granite blocks directly beneath flowing chute lips!
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    for (let y = 1; y < H - 1; y++) {
+      const k = gridIdx(x, y, z);
+      if (solid[k] === TILES.PAVEMENT + 1 && waterLvl[gridIdx(x, y + 1, z)] > 0) {
+        solid[k] = TILES.WET_ROCK + 1;
+      }
+    }
+  }
+
+  // 4. Sculpt rounded slab edges on dry canyon ledges & basking platforms (softens harsh 90° edges!)
+  if (FX.details) {
+    for (let z = 1; z < D - 1; z++) for (let x = 1; x < W - 1; x++) {
+      for (let y = 3; y < H - 2; y++) {
+        const k = gridIdx(x, y, z);
+        if (solid[k] !== 0 || waterLvl[k] !== 0) continue;
+        if (solid[gridIdx(x, y - 1, z)] === 0) continue;
+        // Dry air cell standing on solid rock next to a 1-block higher dry ledge -> add clean slab step!
+        let adjHigh = false, adjWater = false;
+        for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          if (solid[gridIdx(x+dx, y, z+dz)] > 0 && solid[gridIdx(x+dx, y+1, z+dz)] === 0) adjHigh = true;
+          if (waterLvl[gridIdx(x+dx, y, z+dz)] > 0) adjWater = true;
+        }
+        if (adjHigh && !adjWater && hash2(x, z, 313) > 0.52) {
+          isSlabCell[k] = 1;
+        }
+      }
+    }
+  }
+}
+
+// Compute Minecraft fluid corner height (0..0.88) so flowing water slopes smoothly over spillway notches!
+function waterHeightAt(x, y, z) {
+  if (x < 0 || x >= W || y < 0 || y >= H || z < 0 || z >= D) return 0;
+  const lvl = waterLvl[gridIdx(x, y, z)];
+  if (lvl === 0) return 0;
+  if (lvl === 9 || (y + 1 < H && waterLvl[gridIdx(x, y + 1, z)] > 0)) return 1.0;
+  return (lvl / 9.0) * 0.92;
+}
+
+function cornerWaterY(vx, y, vz) {
+  // Average surrounding 4 cells just like Minecraft's LiquidBlockRenderer!
+  let sum = 0, cnt = 0;
+  for (const [dx, dz] of [[0,0],[-1,0],[0,-1],[-1,-1]]) {
+    const cx = vx + dx, cz = vz + dz;
+    if (cx < 0 || cx >= W || cz < 0 || cz >= D) continue;
+    if (y + 1 < H && waterLvl[gridIdx(cx, y + 1, cz)] > 0) return y + 1.0;
+    const lvl = waterLvl[gridIdx(cx, y, cz)];
+    if (lvl > 0) {
+      const h = waterHeightAt(cx, y, cz);
+      if (lvl === 8 || lvl === 9) { sum += h * 10; cnt += 10; }
+      else { sum += h; cnt += 1; }
+    } else if (solid[gridIdx(cx, y, cz)] === 0) {
+      cnt += 1; // air pulls edge down smoothly into a drop!
+    }
+  }
+  return y + (cnt > 0 ? sum / cnt : 0);
+}
+
+// ============================================================================
+// 4. BUILD OPAQUE TERRAIN + FLORA + BASKING WILDLIFE + SLOPED FLOWING WATER
+// ============================================================================
+function buildStaticMeshes() {
+  const op = new MeshBuilder();
+  const wat = new MeshBuilder();
+
+  // 1. Solid blocks & sculpted rounding slabs
+  for (let y = 0; y < H; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    const k = gridIdx(x, y, z);
+    if (solid[k] > 0) {
+      // Skip completely buried interior blocks for crisp FPS
+      const buried = x > 0 && x < W-1 && y > 0 && y < H-1 && z > 0 && z < D-1
+        && solid[gridIdx(x+1,y,z)] && solid[gridIdx(x-1,y,z)]
+        && solid[gridIdx(x,y+1,z)] && solid[gridIdx(x,y-1,z)]
+        && solid[gridIdx(x,y,z+1)] && solid[gridIdx(x,y,z-1)];
+      if (!buried) op.addBlock(x, y, z, solid[k] - 1);
+    } else if (isSlabCell[k]) {
+      op.addSlab(x, y, z, TILES.PAVEMENT);
+    }
+  }
+
+  // 2. Real Minecraft sloped flowing water surfaces + vertical waterfall curtains!
+  for (let y = 1; y < H - 1; y++) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    const k = gridIdx(x, y, z);
+    const lvl = waterLvl[k];
+    if (lvl === 0) continue;
+
+    // Top sloped surface whenever no water above
+    if (waterLvl[gridIdx(x, y + 1, z)] === 0) {
+      const h00 = cornerWaterY(x, y, z);
+      const h10 = cornerWaterY(x + 1, y, z);
+      const h11 = cornerWaterY(x + 1, y, z + 1);
+      const h01 = cornerWaterY(x, y, z + 1);
+      wat.addQuad([x, h01, z+1], [x+1, h11, z+1], [x+1, h10, z], [x, h00, z], TILES.WATER, 1.0);
+    }
+
+    // Side faces of falling water curtains (flowing smoothly over every carved granite lip!)
+    const sideDirs = [
+      { dx: 0, dz: 1,  s: 0.96, v: (h0, h1) => [[x, y, z+1], [x+1, y, z+1], [x+1, h1, z+1], [x, h0, z+1]] },
+      { dx: 0, dz: -1, s: 0.90, v: (h0, h1) => [[x+1, y, z], [x, y, z], [x, h0, z], [x+1, h1, z]] },
+      { dx: 1, dz: 0,  s: 0.88, v: (h0, h1) => [[x+1, y, z+1], [x+1, y, z], [x+1, h1, z], [x+1, h0, z+1]] },
+      { dx: -1, dz: 0, s: 0.90, v: (h0, h1) => [[x, y, z], [x, y, z+1], [x, h1, z+1], [x, h0, z]] },
+    ];
+    for (const d of sideDirs) {
+      const nx = x + d.dx, nz = z + d.dz;
+      if (nx < 0 || nx >= W || nz < 0 || nz >= D) continue;
+      const nk = gridIdx(nx, y, nz);
+      if (solid[nk] !== 0 || waterLvl[nk] > 0) continue;
+      // Exposed flowing waterfall side!
+      const hA = d.dx === 0 ? (d.dz > 0 ? cornerWaterY(x, y, z+1) : cornerWaterY(x, y, z)) : (d.dx > 0 ? cornerWaterY(x+1, y, z+1) : cornerWaterY(x, y, z));
+      const hB = d.dx === 0 ? (d.dz > 0 ? cornerWaterY(x+1, y, z+1) : cornerWaterY(x+1, y, z)) : (d.dx > 0 ? cornerWaterY(x+1, y, z) : cornerWaterY(x, y, z+1));
+      const p = d.v(hA, hB);
+      wat.addQuad(p[0], p[1], p[2], p[3], lvl === 9 ? TILES.WATER_FALL : TILES.WATER, d.s);
+    }
+  }
+
+  // 3. Sculpted Bank Flora, Driftwood Snag, Basking Terrapins, Water Monitor & Underwater Catfish!
+  if (FX.details) {
+    // Crevice Ferns clinging right onto the damp waterfall mist walls!
+    for (const p of plungeSites) {
+      const px = Math.floor(p.x), py = Math.floor(p.y), pz = Math.floor(p.z);
+      for (const [dx, dz] of [[1,0],[-1,0]]) {
+        const wx = px + dx, wz = pz + dz;
+        if (wx >= 1 && wx < W-1 && solid[gridIdx(wx, py+1, wz)] > 0 && solid[gridIdx(px, py+1, pz)] === 0) {
+          buildWallFern(op, wx + 0.5 - dx * 0.52, py + 1.35, wz + 0.5, -dx, 0, wx + wz);
+        }
+      }
+    }
+
+    // Bank Restios, Seep-Cress, Rain-Lilies & warm ledge cushions!
+    for (let z = 1; z < D - 1; z++) for (let x = 1; x < W - 1; x++) {
+      let topY = -1;
+      for (let y = H - 2; y >= 1; y--) { if (solid[gridIdx(x, y, z)] > 0) { topY = y; break; } }
+      if (topY < 0 || waterLvl[gridIdx(x, topY + 1, z)] > 0 || isSlabCell[gridIdx(x, topY + 1, z)]) continue;
+
+      let nearWater = false;
+      for (let dz = -2; dz <= 2 && !nearWater; dz++) for (let dx = -2; dx <= 2 && !nearWater; dx++) {
+        const nx = x + dx, nz = z + dz;
+        if (nx >= 0 && nx < W && nz >= 0 && nz < D && waterLvl[gridIdx(nx, topY, nz)] > 0) nearWater = true;
+      }
+      const r = hash2(x, z, 401);
+      if (nearWater && topY <= 8) {
+        if (r > 0.84) buildRestio(op, x + 0.5, topY + 1, z + 0.5, x + z);
+        else if (r > 0.72) buildSeepCress(op, x + 0.5, topY + 1, z + 0.5, x * 3 + z);
+        else if (r > 0.65) buildRainLily(op, x + 0.5, topY + 1, z + 0.5, x + z * 5);
+      } else if (!nearWater && r > 0.88) {
+        buildBurgundyGrass(op, x + 0.5, topY + 1, z + 0.5, x + z);
+      } else if (!nearWater && r < 0.06) {
+        buildCushion(op, x + 0.5, topY + 1, z + 0.5, r < 0.03, x + z);
+      }
+    }
+
+    // Weathered pale silver-grey driftwood log wedged naturally against the basking island!
+    op.addBox(12.2, 5.85, 11.4, 14.4, 6.22, 11.78, TILES.DRIFTWOOD, { rotY: 0.42, rotZ: -0.14 });
+    op.addBox(13.1, 6.0, 11.6, 13.7, 6.25, 12.4, TILES.DRIFTWOOD, { rotY: 0.25 });
+
+    // Basking River Wildlife on the dry sunny granite platforms!
+    buildTerrapin(op, 11.4, 6.0, 13.8, 0.5);
+    buildTerrapin(op, 11.8, 6.02, 14.1, 1.3); // stacked sunbathing pair!
+    buildWaterMonitor(op, 10.6, 6.0, 14.8, -0.75);
+    buildTerrapin(op, 9.5, 4.0, 22.3, -0.4);
+    buildTerrapin(op, 14.2, 8.0, 4.5, 2.1);
+
+    // Submerged rock-clinging catfish gliding over the clear cobble riverbed!
+    buildCatfish(op, 9.2, 4.08, 12.2, 0.4);
+    buildCatfish(op, 13.6, 4.08, 15.3, -0.8);
+    buildCatfish(op, 11.5, 2.08, 20.6, 0.2);
+    buildCatfish(op, 14.2, 2.08, 23.2, 1.4);
+  }
+
+  return { op, wat };
+}
+
+function buildWallFern(mb, wx, wy, wz, fx, fz, seed) {
+  const yaw = Math.atan2(fx, fz);
+  for (let i = 0; i < 6; i++) {
+    const sp = ((i / 5) - 0.5) * 1.5;
+    mb.addBox(wx - 0.07, wy, wz - 0.02, wx + 0.07, wy + 0.52 + (i%2)*0.14, wz + 0.02, TILES.CREVICE_FERN, {
+      px: wx, py: wy, pz: wz, rotY: yaw + sp, rotX: 0.72 + (i%2)*0.18
+    });
+  }
+}
+function buildRestio(mb, cx, cy, cz, seed) {
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + seed;
+    mb.addBox(cx - 0.04, cy, cz - 0.02, cx + 0.04, cy + 0.78 + (i%3)*0.18, cz + 0.02, TILES.RESTIO, {
+      px: cx, py: cy, pz: cz, rotY: a, rotX: 0.24
+    });
+  }
+}
+function buildSeepCress(mb, cx, cy, cz, seed) {
+  for (let i = 0; i < 3; i++) {
+    const ox = (hash2(i, 1, seed) - 0.5) * 0.4, oz = (hash2(i, 2, seed) - 0.5) * 0.4;
+    mb.addBox(cx + ox - 0.16, cy, cz + oz - 0.16, cx + ox + 0.16, cy + 0.14 + (i%2)*0.07, cz + oz + 0.16, TILES.SEEP_CRESS, { rotY: i * 0.7 });
+  }
+}
+function buildRainLily(mb, cx, cy, cz, seed) {
+  mb.addBox(cx - 0.025, cy, cz - 0.025, cx + 0.025, cy + 0.46, cz + 0.025, TILES.CREVICE_FERN);
+  for (let i = 0; i < 6; i++) {
+    mb.addBox(cx - 0.035, cy + 0.40, cz - 0.035, cx + 0.035, cy + 0.64, cz + 0.035, TILES.RAIN_LILY, {
+      px: cx, py: cy + 0.42, pz: cz, rotY: (i / 6) * Math.PI * 2 + seed, rotX: 0.72
+    });
+  }
+}
+function buildBurgundyGrass(mb, cx, cy, cz, seed) {
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + seed;
+    mb.addBox(cx - 0.055, cy, cz - 0.02, cx + 0.055, cy + 0.58 + (i%2)*0.18, cz + 0.02, TILES.BURGUNDY_GRASS, {
+      px: cx, py: cy, pz: cz, rotY: a, rotX: 0.30
+    });
+  }
+}
+function buildCushion(mb, cx, cy, cz, rust, seed) {
+  const t = rust ? TILES.RUST_LEAF : TILES.SAGE_LEAF;
+  mb.addBox(cx - 0.28, cy, cz - 0.28, cx + 0.28, cy + 0.42, cz + 0.28, t, { rotY: seed });
+  mb.addBox(cx - 0.18, cy + 0.1, cz + 0.12, cx + 0.22, cy + 0.36, cz + 0.38, t, { rotY: seed + 0.5 });
+}
+function buildTerrapin(mb, cx, cy, cz, yaw) {
+  mb.addBox(cx - 0.22, cy + 0.04, cz - 0.26, cx + 0.22, cy + 0.24, cz + 0.26, TILES.TERRAPIN, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.07, cy + 0.06, cz + 0.24, cx + 0.07, cy + 0.17, cz + 0.37, TILES.MONITOR, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.29, cy, cz - 0.16, cx + 0.29, cy + 0.06, cz + 0.16, TILES.MONITOR, { rotY: yaw, px: cx, py: cy, pz: cz });
+}
+function buildWaterMonitor(mb, cx, cy, cz, yaw) {
+  mb.addBox(cx - 0.15, cy + 0.06, cz - 0.44, cx + 0.15, cy + 0.25, cz + 0.40, TILES.MONITOR, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.09, cy + 0.10, cz + 0.38, cx + 0.09, cy + 0.24, cz + 0.68, TILES.MONITOR, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.06, cy + 0.04, cz - 1.08, cx + 0.06, cy + 0.15, cz - 0.42, TILES.MONITOR, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.32, cy, cz + 0.12, cx + 0.32, cy + 0.11, cz + 0.26, TILES.MONITOR, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.32, cy, cz - 0.32, cx + 0.32, cy + 0.11, cz - 0.18, TILES.MONITOR, { rotY: yaw, px: cx, py: cy, pz: cz });
+}
+function buildCatfish(mb, cx, cy, cz, yaw) {
+  mb.addBox(cx - 0.07, cy, cz - 0.20, cx + 0.07, cy + 0.09, cz + 0.18, TILES.CATFISH, { rotY: yaw, px: cx, py: cy, pz: cz });
+  mb.addBox(cx - 0.03, cy + 0.02, cz - 0.33, cx + 0.03, cy + 0.10, cz - 0.18, TILES.CATFISH, { rotY: yaw, px: cx, py: cy, pz: cz });
+}
+
+// ============================================================================
+// 5. LIVE ANIMATED WATERFALL PARTICLES (MIST, SPLASH RINGS, SPRAY, CAUSTICS)
+// ============================================================================
+function buildDynamicEffects(t, rightVec, upVec) {
+  const fx = new MeshBuilder();
+
+  // 1. Riverbed sunlit caustics shimmering gently over submerged cobbles!
+  if (FX.caustics) {
+    for (let i = 0; i < causticTiles.length; i++) {
+      const c = causticTiles[i];
+      const pulse = 0.55 + 0.45 * Math.sin(t * 2.2 + i * 1.3);
+      const pad = 0.08 + (1 - pulse) * 0.18;
+      fx.addQuad(
+        [c.x + pad, c.y + 0.03, c.z + 1 - pad],
+        [c.x + 1 - pad, c.y + 0.03, c.z + 1 - pad],
+        [c.x + 1 - pad, c.y + 0.03, c.z + pad],
+        [c.x + pad, c.y + 0.03, c.z + pad],
+        TILES.CAUSTIC, pulse * 0.95
+      );
+    }
+  }
+
+  // 2. Plunge-pool expanding splash rings right where falling water hits the lower pool!
+  if (FX.rings) {
+    for (let i = 0; i < plungeSites.length; i++) {
+      const p = plungeSites[i];
+      for (let k = 0; k < 2; k++) {
+        const life = ((t * 0.72 + i * 0.37 + k * 0.5) % 1.0);
+        const rad = 0.22 + life * 0.82;
+        const fade = Math.sin(life * Math.PI);
+        fx.addQuad(
+          [p.x - rad, p.y + 0.02, p.z + rad],
+          [p.x + rad, p.y + 0.02, p.z + rad],
+          [p.x + rad, p.y + 0.02, p.z - rad],
+          [p.x - rad, p.y + 0.02, p.z - rad],
+          TILES.RING, fade * 1.05
+        );
+      }
+    }
+  }
+
+  // 3. Soft rising waterfall mist plumes drifting gently upward from each plunge base!
+  if (FX.mist) {
+    for (let i = 0; i < plungeSites.length; i++) {
+      const p = plungeSites[i];
+      for (let k = 0; k < 3; k++) {
+        const life = ((t * 0.38 + i * 0.29 + k * 0.333) % 1.0);
+        const mx = p.x + Math.sin(t * 0.9 + i + k * 2.1) * 0.38 + (k - 1) * 0.22;
+        const my = p.y + 0.15 + life * 1.45;
+        const mz = p.z + 0.25 + life * 0.55;
+        const sz = 0.55 + life * 0.95;
+        const fade = Math.sin(life * Math.PI) * 0.88;
+        fx.addBillboard(mx, my, mz, sz, TILES.MIST, rightVec, upVec, fade);
+      }
+    }
+  }
+
+  // 4. Sparkling arcing spray droplets & falling water glints!
+  if (FX.spray) {
+    for (let i = 0; i < plungeSites.length; i++) {
+      const p = plungeSites[i];
+      for (let k = 0; k < 4; k++) {
+        const life = ((t * 1.45 + i * 0.41 + k * 0.25) % 1.0);
+        const ang = i * 1.7 + k * 1.55;
+        const dx = Math.cos(ang) * (0.18 + life * 0.65);
+        const dz = Math.sin(ang) * (0.18 + life * 0.65) + life * 0.28;
+        const dy = 0.06 + (life * 1.15 - life * life * 1.15) * 2.4;
+        if (dy > 0) fx.addBillboard(p.x + dx, p.y + dy, p.z + dz, 0.14, TILES.SPRAY, rightVec, upVec, 1.0);
+      }
+    }
+    // Falling sparkling droplets inside the vertical waterfall curtain itself
+    for (let i = 0; i < waterfallCols.length; i += 2) {
+      const wc = waterfallCols[i];
+      const life = ((t * 2.1 + i * 0.31) % 1.0);
+      fx.addBillboard(wc.x + 0.25 + (i%3)*0.25, wc.y + 1.0 - life, wc.z + 0.85, 0.13, TILES.SPRAY, rightVec, upVec, 0.95);
+    }
+  }
+
+  // 5. Hovering turquoise dragonflies over the sunlit pools
+  if (FX.details) {
+    const spots = [[10.5, 6.8, 12.2], [13.4, 6.7, 15.2], [9.8, 4.9, 20.5], [12.5, 8.7, 5.2]];
+    for (let i = 0; i < spots.length; i++) {
+      const [bx, by, bz] = spots[i];
+      const x = bx + Math.sin(t * 1.3 + i * 2) * 0.7;
+      const y = by + Math.sin(t * 2.7 + i) * 0.14;
+      const z = bz + Math.cos(t * 1.1 + i * 1.7) * 0.7;
+      const yaw = t * 0.9 + i;
+      fx.addBox(x - 0.035, y, z - 0.16, x + 0.035, y + 0.05, z + 0.16, TILES.DRAGONFLY, { rotY: yaw, px: x, py: y, pz: z });
+      fx.addBox(x - 0.22, y + 0.03, z - 0.045, x + 0.22, y + 0.05, z + 0.045, TILES.WING, { rotY: yaw, rotZ: Math.sin(t * 26 + i) * 0.25, px: x, py: y, pz: z });
+    }
+  }
+
+  return fx;
+}
+
+// ============================================================================
+// 6. WEBGL RENDERER
+// ============================================================================
+const canvas = document.getElementById('glCanvas');
+const gl = canvas.getContext('webgl', { antialias: true });
+
+const VS = `
+attribute vec3 aPos; attribute vec2 aUv; attribute vec3 aCol;
+uniform mat4 uMvp;
+varying vec2 vUv; varying vec3 vCol; varying float vDist;
+void main() { vec4 p = uMvp * vec4(aPos, 1.0); gl_Position = p; vUv = aUv; vCol = aCol; vDist = p.w; }`;
+
+const FS = `
+precision mediump float;
+uniform sampler2D uTex; uniform vec3 uFogCol; uniform float uFogStart; uniform float uFogEnd;
+varying vec2 vUv; varying vec3 vCol; varying float vDist;
+void main() {
+  vec4 tex = texture2D(uTex, vUv);
+  if (tex.a < 0.03) discard;
+  vec3 lit = tex.rgb * vCol;
+  float f = clamp((vDist - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0);
+  gl_FragColor = vec4(mix(lit, uFogCol, f * 0.65), tex.a);
+}`;
+
+function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+
+const locPos = gl.getAttribLocation(prog, 'aPos'), locUv = gl.getAttribLocation(prog, 'aUv'), locCol = gl.getAttribLocation(prog, 'aCol');
+const uMvp = gl.getUniformLocation(prog, 'uMvp'), uFogCol = gl.getUniformLocation(prog, 'uFogCol'), uFogStart = gl.getUniformLocation(prog, 'uFogStart'), uFogEnd = gl.getUniformLocation(prog, 'uFogEnd');
+
+const tex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildAtlas());
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+const extUint = gl.getExtension('OES_element_index_uint');
+function makeGpu() { return { p: gl.createBuffer(), u: gl.createBuffer(), c: gl.createBuffer(), i: gl.createBuffer(), n: 0 }; }
+function upGpu(g, mb) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.pos), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.u); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.uv), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.col), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, extUint ? new Uint32Array(mb.idx) : new Uint16Array(mb.idx), gl.STATIC_DRAW);
+  g.n = mb.idx.length;
+}
+function drawGpu(g) {
+  if (!g.n) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.enableVertexAttribArray(locPos); gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.u); gl.enableVertexAttribArray(locUv);  gl.vertexAttribPointer(locUv, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.c); gl.enableVertexAttribArray(locCol); gl.vertexAttribPointer(locCol, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
+  gl.drawElements(gl.TRIANGLES, g.n, extUint ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+}
+const gpuOp = makeGpu(), gpuWat = makeGpu(), gpuFx = makeGpu();
+
+function mat4Persp(fov, aspect, near, far) {
+  const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function mat4LookAt(eye, ctr, up) {
+  let zx = eye[0]-ctr[0], zy = eye[1]-ctr[1], zz = eye[2]-ctr[2], l = Math.hypot(zx,zy,zz); zx/=l; zy/=l; zz/=l;
+  let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx; l = Math.hypot(xx,xy,xz); xx/=l; xy/=l; xz/=l;
+  let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return {
+    mat: new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]),
+    right: [xx, xy, xz], up: [yx, yy, yz]
+  };
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c*4+r] = a[0*4+r]*b[c*4+0]+a[1*4+r]*b[c*4+1]+a[2*4+r]*b[c*4+2]+a[3*4+r]*b[c*4+3];
+  return o;
+}
+
+const CAMS = {
+  hero:     { dist: 14.5, yaw: 0.32,  pitch: 0.44, target: [11.5, 5.4, 15.0], title: 'Spillway Close-Up — Real MC Flowing Water & Waterfall FX' },
+  plunge:   { dist: 9.2,  yaw: -0.25, pitch: 0.16, target: [11.0, 5.0, 18.0], title: 'Plunge Pool Eye — Rising Mist, Splash Rings & Falling Curtains' },
+  platform: { dist: 8.8,  yaw: 0.62,  pitch: 0.34, target: [11.5, 6.2, 14.0], title: 'Basking Island — Cohesive Granite Platform, Driftwood & Terrapins' },
+  overview: { dist: 24.0, yaw: 0.42,  pitch: 0.56, target: [11.5, 5.5, 13.5], title: 'Full Gorge — 3 Stepped Granite Terraces & Twin Spillways' },
+};
+let cam = { ...CAMS.hero, target: [...CAMS.hero.target] };
+let animOn = true, animT = 0;
+
+function draw() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.floor(canvas.clientWidth * dpr)), h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+
+  const sky = [0.89, 0.88, 0.84];
+  gl.clearColor(sky[0], sky[1], sky[2], 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+
+  const eye = [
+    cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+    cam.target[1] + Math.sin(cam.pitch) * cam.dist,
+    cam.target[2] + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+  ];
+  const view = mat4LookAt(eye, cam.target, [0, 1, 0]);
+  const mvp = mat4Mul(mat4Persp(48 * Math.PI / 180, w / h, 0.15, 140), view.mat);
+
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(uMvp, false, mvp);
+  gl.uniform3fv(uFogCol, sky); gl.uniform1f(uFogStart, 24.0); gl.uniform1f(uFogEnd, 60.0);
+
+  // Pass 1: Opaque sculpted granite, flora & wildlife
+  gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.depthMask(true);
+  drawGpu(gpuOp);
+
+  // Pass 2: Sloped flowing turquoise water & vertical waterfall curtains
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.disable(gl.CULL_FACE); gl.depthMask(false);
+  drawGpu(gpuWat);
+
+  // Pass 3: Live mist, plunge splash rings, spray droplets, caustics & dragonflies
+  upGpu(gpuFx, buildDynamicEffects(animT, view.right, view.up));
+  drawGpu(gpuFx);
+  gl.depthMask(true);
+}
+
+let dragging = false, pan = false, lx = 0, ly = 0;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { dragging = true; pan = (e.button === 2 || e.shiftKey); lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+  if (pan) {
+    const sc = cam.dist * 0.0018, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    cam.target[0] -= dx * sc * rx; cam.target[2] -= dx * sc * rz; cam.target[1] += dy * sc;
+  } else {
+    cam.yaw -= dx * 0.007; cam.pitch = clamp(cam.pitch + dy * 0.006, 0.04, 1.48);
+  }
+  if (!animOn) draw();
+});
+canvas.addEventListener('pointerup', () => { dragging = false; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = clamp(cam.dist * (1 + e.deltaY * 0.001), 3.0, 50); if (!animOn) draw(); }, { passive: false });
+
+function rebuild() {
+  buildFluidRiverWorld();
+  const { op, wat } = buildStaticMeshes();
+  upGpu(gpuOp, op); upGpu(gpuWat, wat);
+  document.getElementById('overlayStats').textContent = `${plungeSites.length} plunge pools · ${waterfallCols.length} falling water blocks`;
+  draw();
+}
+
+document.querySelectorAll('input[data-fx]').forEach(el => {
+  el.addEventListener('change', () => {
+    FX[el.dataset.fx] = el.checked;
+    if (el.dataset.fx === 'details') rebuild();
+    else draw();
+  });
+});
+
+document.querySelectorAll('.cam-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = CAMS[btn.dataset.cam];
+    cam = { dist: p.dist, yaw: p.yaw, pitch: p.pitch, target: [...p.target] };
+    document.getElementById('overlayTitle').textContent = p.title;
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      b.className = b === btn
+        ? 'cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-left'
+        : 'cam-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-left';
+    });
+    draw();
+  });
+});
+
+document.getElementById('btnPause').addEventListener('click', e => {
+  animOn = !animOn; e.target.textContent = animOn ? 'Flow & FX: Live' : 'Flow & FX: Paused';
+});
+
+let last = 0;
+function loop(ts) {
+  if (animOn) {
+    if (last) animT += Math.min(0.05, (ts - last) / 1000);
+    last = ts;
+    draw();
+  } else { last = 0; }
+  requestAnimationFrame(loop);
+}
+window.addEventListener('resize', draw);
+
+rebuild();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
