@@ -63,6 +63,7 @@ public final class SavannaMudClient {
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.BLOOD_MIST.get(), BloodMistParticle.Provider::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.MUD_FOOTPRINT.get(), MudFootprintParticle.Provider::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.MOPANE_FALLING_LEAF.get(), MopaneLeafParticle.Provider::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_GONG_WAVE.get(), GongWaveParticle.Provider::new);
     }
 
     /**

@@ -180,6 +180,14 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> ROCK_FIG_LEAVES = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.leaves());
     public static final DeferredItem<BlockItem> ROCK_FIG_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.fallenBranch());
     public static final DeferredItem<Item> ROCK_FIG_FRUIT = food("rock_fig_fruit", new FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).fast());
+    /** The kopjes' shelters (docs/plans/rocky-steppe.md, step 5): the grotto's kit, the rock paintings and the gong. */
+    public static final DeferredItem<BlockItem> KOPJE_ROCK_ART = ITEMS.registerSimpleBlockItem(KopjeBlocks.ROCK_ART);
+    public static final DeferredItem<BlockItem> KOPJE_ROCK_GONG = ITEMS.registerSimpleBlockItem(KopjeBlocks.ROCK_GONG);
+    public static final DeferredItem<BlockItem> ROCK_FIG_CAVE_ROOT = ITEMS.registerSimpleBlockItem(KopjeBlocks.CAVE_ROOT);
+    public static final DeferredItem<BlockItem> GROTTO_FERN = ITEMS.registerSimpleBlockItem(KopjeBlocks.GROTTO_FERN);
+    public static final DeferredItem<BlockItem> GROTTO_MOSS = ITEMS.registerSimpleBlockItem(KopjeBlocks.GROTTO_MOSS);
+    public static final DeferredItem<BlockItem> KOPJE_SALT_VEIN = ITEMS.registerSimpleBlockItem(KopjeBlocks.SALT_VEIN);
+    public static final DeferredItem<Item> KOPJE_MINERAL_SALT = ITEMS.registerSimpleItem("kopje_mineral_salt");
     /** The mopane of the red thornveld and what lies under it and grows on it (docs/plans/red-thornveld.md, step 2). */
     public static final DeferredItem<BlockItem> MOPANE_SEEDLING = ITEMS.registerSimpleBlockItem(MopaneBlocks.SEEDLING);
     public static final DeferredItem<BlockItem> MOPANE_LOG = ITEMS.registerSimpleBlockItem(MopaneBlocks.LOG);

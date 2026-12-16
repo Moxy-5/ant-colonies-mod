@@ -16,7 +16,7 @@ public final class KopjeShape {
     /** Which rock it is: the page's tiles. */
     public static final byte GRIT = 0, MAIN = 7, WARM = 8, CROWN = 9, DARK = 10, STREAK = 11, BASE = 12, ACCENT = 13, WET = 14, POOL = 15;
     /** The four ways (x, z): north, south, east, west; and each one's opposite. */
-    static final int[][] WAYS = {{0, -1}, {0, 1}, {1, 0}, {-1, 0}};
+    public static final int[][] WAYS = {{0, -1}, {0, 1}, {1, 0}, {-1, 0}};
     static final int[] BACK = {1, 0, 3, 2};
 
     /** One lump of rock, or one hollow: an egg with squared sides, leaning ({@code tx}), its top flattened, its foot pinched in. */

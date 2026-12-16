@@ -231,5 +231,32 @@
     "sounds": [
       "antcolonies:ambient/thornveld/wind_leaves"
     ]
+  },
+  "kopje_gong_low": {
+    "subtitle": "subtitles.antcolonies.kopje_gong",
+    "sounds": [
+      {
+        "name": "antcolonies:entity/kopje_gong_low",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kopje_gong_mid": {
+    "subtitle": "subtitles.antcolonies.kopje_gong",
+    "sounds": [
+      {
+        "name": "antcolonies:entity/kopje_gong_mid",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kopje_gong_high": {
+    "subtitle": "subtitles.antcolonies.kopje_gong",
+    "sounds": [
+      {
+        "name": "antcolonies:entity/kopje_gong_high",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

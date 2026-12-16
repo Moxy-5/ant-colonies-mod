@@ -42,6 +42,8 @@ public final class Kopje {
     final int fallen;
     /** How far out the shape reaches, but for its last few blocks. */
     final double reach;
+    /** Its grotto ({@link Grotto}), or null: a hero kopje in two has one. */
+    public final @org.jetbrains.annotations.Nullable Grotto grotto;
 
     private Kopje(Pick pick) {
         this.pick = pick;
@@ -78,8 +80,12 @@ public final class Kopje {
         }
         Collections.sort(out);
         reach = out.get(out.size() * 97 / 100);
+        grotto = Grotto.carve(this); // (before its way up, which may take a way through it)
         fallen = wayUp();
         rubble();
+        if (grotto != null) {
+            grotto.skylights(this); // (last: what is laid round it may shade it)
+        }
         off = offRock();
     }
 
@@ -142,6 +148,16 @@ public final class Kopje {
     }
 
     private volatile List<KopjeTrees.Planted> trees;
+    private volatile List<KopjeThings.Thing> things;
+
+    /** What else is on it and in its grotto ({@link KopjeThings}): paintings, a gong, the grotto's moss, ferns, salt and the figs' roots; worked out once. */
+    public List<KopjeThings.Thing> things() {
+        List<KopjeThings.Thing> its = things;
+        if (its == null) {
+            things = its = KopjeThings.of(this);
+        }
+        return its;
+    }
 
     /** The trees that stand on it and round its foot ({@link KopjeTrees}), worked out once. */
     public List<KopjeTrees.Planted> trees() {
@@ -155,6 +171,11 @@ public final class Kopje {
     /** How far a column lies from the nearest rock standing on the ground, in blocks. */
     public float off(int x, int z) {
         return x >= -half && x < half && z >= -half && z < half ? off[(z + half) * wide + x + half] : half;
+    }
+
+    /** For its grotto: a cell carved out, or the rock left round it. */
+    void carve(int x, int y, int z, byte what, byte which) {
+        put(x, y, z, what, which);
     }
 
     private void put(int x, int y, int z, byte what, byte which) {
@@ -256,10 +277,14 @@ public final class Kopje {
 
     /** Whether blocks may lie on a floor: whole rock or the ground under them, no pool or soil. */
     private boolean holds(int x, int z, int high, int to, LongSet wood) {
-        return (high == 0 || high % 2 == 0 && at(x, high / 2 - 1, z) == KopjeShape.FULL) && to / 2 < tall && open(x, z, high, to + 4, wood);
+        return (high == 0 || high % 2 == 0 && at(x, high / 2 - 1, z) == KopjeShape.FULL) && to / 2 < tall && open(x, z, high, to + 4, wood)
+                && (grotto == null || !grotto.hollow(x, high / 2, z)); // (nothing fallen in its grotto)
     }
 
     /** Lays the fallen blocks; how many. */
+    /** The cells of its fallen blocks (its way up), which a grotto's skylight never cuts through. */
+    final it.unimi.dsi.fastutil.longs.LongOpenHashSet fell = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+
     private int wayUp() {
         int laid = 0;
         for (int round = 0; round < 8; round++) {
@@ -282,6 +307,7 @@ public final class Kopje {
                     int y = s.high() / 2 + up;
                     byte on = y > 0 ? rock(s.x(), y - 1, s.z()) : KopjeShape.MAIN;
                     put(s.x(), y, s.z(), KopjeShape.FULL, on == KopjeShape.BASE ? KopjeShape.MAIN : on);
+                    fell.add(net.minecraft.core.BlockPos.asLong(s.x(), y, s.z()));
                     laid++;
                 }
             }
@@ -310,6 +336,19 @@ public final class Kopje {
             }
         }
         return seen.size();
+    }
+
+    /** The spots on the rock a player gets to with nothing laid ({x, its floor in half blocks, z}), with trees standing whose blocks of wood are these. */
+    List<int[]> standing(LongSet wood) {
+        List<int[]> out = new ArrayList<>();
+        for (Map.Entry<Spot, Step> way : ways(wood).entrySet()) {
+            Spot s = way.getKey();
+            if (s.laid() == 0 && s.high() > 0 && way.getValue().cost() == 0) {
+                out.add(new int[] {s.x(), s.high(), s.z()});
+            }
+        }
+        out.sort(java.util.Comparator.comparingInt((int[] a) -> a[0]).thenComparingInt(a -> a[2]).thenComparingInt(a -> a[1]));
+        return out;
     }
 
     /** For the tests: how many spots on the rock there are, how many a player gets to, and the highest of those in half blocks. */

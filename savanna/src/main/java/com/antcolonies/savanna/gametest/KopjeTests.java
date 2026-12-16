@@ -10,14 +10,20 @@ import java.util.TreeMap;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.ground.RockPoolBlock;
+import com.antcolonies.savanna.block.kopje.CaveRootBlock;
+import com.antcolonies.savanna.block.kopje.RockGongBlock;
 import com.antcolonies.savanna.registry.GroundBlocks;
+import com.antcolonies.savanna.registry.KopjeBlocks;
+import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
 import com.antcolonies.savanna.worldgen.KopjePiece;
 import com.antcolonies.savanna.worldgen.KopjeStructure;
+import com.antcolonies.savanna.worldgen.kopje.Grotto;
 import com.antcolonies.savanna.worldgen.kopje.Kopje;
 import com.antcolonies.savanna.worldgen.kopje.KopjePlacer;
 import com.antcolonies.savanna.worldgen.kopje.KopjeShape;
+import com.antcolonies.savanna.worldgen.kopje.KopjeThings;
 import com.antcolonies.savanna.worldgen.kopje.Kopjes;
 
 import net.minecraft.core.BlockPos;
@@ -32,7 +38,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SculkSensorBlock;
+import net.minecraft.world.level.block.state.properties.SculkSensorPhase;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -120,12 +129,15 @@ public class KopjeTests {
                         helper.assertTrue(there.getFluidState().isSource() && level.getBlockState(p.below()).is(GroundBlocks.ROCK_POOL.get()), kinds[n] + ": a pool of " + there);
                     } else if (want != KopjeShape.AIR) {
                         helper.assertTrue(!there.isAir() && there.getFluidState().isEmpty() && (want != KopjeShape.FULL || there.isSolidRender(level, p)), kinds[n] + ": " + there + " for cell " + want);
-                    } else if (up > 0) {
-                        helper.assertTrue(there.isAir() || there.is(com.antcolonies.savanna.registry.SteppeTreeBlocks.ROCK_FIG.limb().get()), kinds[n] + ": " + there + " where its shape has air, " + up + " up");
+                    } else if (up > 0 || k.grotto != null && k.grotto.floor(x, z)) {
+                        helper.assertTrue(there.isAir() || there.is(com.antcolonies.savanna.registry.SteppeTreeBlocks.ROCK_FIG.limb().get()) || kopjeThing(there),
+                                kinds[n] + ": " + there + " where its shape has air, " + up + " up");
                     }
                 }
                 BlockPos under = new BlockPos(middle.getX() + x, y - 1, middle.getZ() + z);
-                if (k.at(x, 0, z) != KopjeShape.AIR) {
+                if (k.grotto != null && k.grotto.floor(x, z)) {
+                    helper.assertTrue(level.getBlockState(under).is(Blocks.PACKED_MUD) || level.getBlockState(under).getFluidState().isSource(), kinds[n] + "'s grotto floor is " + level.getBlockState(under));
+                } else if (k.at(x, 0, z) != KopjeShape.AIR) {
                     helper.assertTrue(level.getBlockState(under).is(Blocks.DRIPSTONE_BLOCK), kinds[n] + " stands on " + level.getBlockState(under));
                 } else {
                     granite += level.getBlockState(under).is(GroundBlocks.BEDROCK_PAVEMENT.get()) || level.getBlockState(under.above()).is(GroundBlocks.BEDROCK_PAVEMENT.get()) ? 1 : 0;
@@ -158,6 +170,163 @@ public class KopjeTests {
                 level.setBlock(p, (p.getY() < y ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2 | 16);
             }
             next(helper, n + 1, dark);
+        });
+    }
+
+    /** Whether a block is one of a kopje's grotto, paintings or gong ({@code worldgen/kopje/KopjeThings}). */
+    static boolean kopjeThing(BlockState state) {
+        return state.is(KopjeBlocks.GROTTO_MOSS.get()) || state.is(KopjeBlocks.GROTTO_FERN.get()) || state.is(KopjeBlocks.SALT_VEIN.get())
+                || state.is(KopjeBlocks.CAVE_ROOT.get()) || state.is(KopjeBlocks.ROCK_ART.get()) || state.is(KopjeBlocks.ROCK_GONG.get());
+    }
+
+    /** The hero kopjes the grotto test stands, each the first of its shape from 0 on whose grotto has a fig's roots hanging in it. */
+    private static final KopjeShape.Kind[] GROTTOS = {KopjeShape.Kind.CASTLE_KOPJE, KopjeShape.Kind.WHALEBACK_CROWN, KopjeShape.Kind.SENTINEL_PROMONTORY};
+
+    /**
+     * A grotto ({@code docs/plans/rocky-steppe.md}, step 5) put up by the command's way, with its figs, on land rising on one side: its chamber
+     * clear, its floor trodden mud with daylight 8 or more on every cell of it but its pool (no monster can stay there by day), its pool full and
+     * held, its mouth open with the land cut down before it, and every fig root, fern, moss and salt crust in place.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aGrottoIsLitWithItsPoolHeldAndItsMouthOpen(GameTestHelper helper) {
+        grotto(helper, 0, new StringBuilder());
+    }
+
+    private static void grotto(GameTestHelper helper, int n, StringBuilder said) {
+        if (n == GROTTOS.length) {
+            SavannaMod.LOGGER.info("[kopjes] grottos: {}", said);
+            helper.succeed();
+            return;
+        }
+        ServerLevel level = helper.getLevel();
+        KopjeShape.Kind kind = GROTTOS[n];
+        int number = -1;
+        Kopje k = null;
+        for (int i = n; i < 3000 && number < 0; i += KopjeShape.Kind.values().length) {
+            Kopje maybe = Kopje.of(KopjeStructure.numbered(kind, i));
+            if (maybe.grotto != null && maybe.things().stream().anyMatch(t -> t.kind() == KopjeThings.Kind.ROOT)) {
+                number = i;
+                k = maybe;
+            }
+        }
+        helper.assertTrue(k != null, kind + ": no grotto with fig roots among 3000 numbers");
+        Kopje kopje = k;
+        BlockPos middle = helper.absolutePos(new BlockPos(32, GRASS + 1, 32));
+        int y = middle.getY() - 1;
+        BoundingBox room = new BoundingBox(middle.getX() - kopje.half - 6, y - 10, middle.getZ() - kopje.half - 6, middle.getX() + kopje.half + 6, y + kopje.tall + 24, middle.getZ() + kopje.half + 6);
+        for (BlockPos p : BlockPos.betweenClosed(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ())) {
+            int top = p.getZ() < middle.getZ() ? y + 1 : y; // (half the land two blocks higher than its foot)
+            level.setBlock(p, (p.getY() > top ? Blocks.AIR : p.getY() == top ? Blocks.GRASS_BLOCK : p.getY() > y - 4 ? Blocks.DIRT : Blocks.STONE).defaultBlockState(), 2 | 16);
+        }
+        BlockPos foot = KopjeStructure.put(level, new Kopjes.Place(KopjeStructure.numbered(kind, number), middle.getX(), middle.getZ()), y + 2, true);
+        int made = number;
+        helper.runAfterDelay(40, () -> {
+            var g = kopje.grotto;
+            int floors = 0, least = 15;
+            for (long c : g.floor()) {
+                int x = BlockPos.getX(c), z = BlockPos.getZ(c);
+                BlockPos p = foot.offset(x, 0, z);
+                for (int up = 0; up < kopje.tall; up++) {
+                    BlockState there = level.getBlockState(foot.offset(x, up, z));
+                    if (g.hollow(x, up, z)) {
+                        helper.assertTrue(there.isAir() || kopjeThing(there) || there.is(BlockTags.LEAVES) || there.is(BlockTags.LOGS),
+                                kind + " " + made + ": " + there + " in its grotto, " + up + " up at " + x + ", " + z);
+                    }
+                }
+                helper.assertTrue(level.getBlockState(p).getFluidState().isEmpty(), kind + " " + made + ": water on its floor at " + x + ", " + z);
+                if (kopjeFloor(kopje, x, z)) {
+                    helper.assertTrue(level.getBlockState(p.below()).is(Blocks.PACKED_MUD), kind + " " + made + ": its floor is " + level.getBlockState(p.below()));
+                    int sky = level.getBrightness(LightLayer.SKY, p);
+                    floors++;
+                    least = Math.min(least, sky);
+                    helper.assertTrue(sky >= Grotto.LIT, kind + " " + made + ": its floor at " + x + ", " + z + " has only " + sky + " of daylight");
+                } else if (kopje.at(x, 0, z) == KopjeShape.AIR) {
+                    helper.assertTrue(level.getBlockState(p.below()).getFluidState().isSource() && level.getBlockState(p.below(2)).is(Blocks.TUFF),
+                            kind + " " + made + ": its pool at " + x + ", " + z + " is " + level.getBlockState(p.below()) + " on " + level.getBlockState(p.below(2)));
+                }
+            }
+            for (long m : g.mouth()) { // the way in: room to stand, and the land before it no higher than its floor
+                int x = BlockPos.getX(m), z = BlockPos.getZ(m);
+                int[] out = KopjeShape.WAYS[g.way];
+                helper.assertTrue(!level.getBlockState(foot.offset(x, 1, z)).isSolid(), kind + " " + made + ": its mouth is shut at " + x + ", " + z);
+                if (kopje.at(x + out[0], 0, z + out[1]) == KopjeShape.AIR && !g.floor(x + out[0], z + out[1])) {
+                    BlockState before = level.getBlockState(foot.offset(x + out[0], 0, z + out[1]));
+                    helper.assertTrue(!before.isCollisionShapeFullBlock(level, foot.offset(x + out[0], 0, z + out[1])), kind + " " + made + ": " + before + " before its mouth");
+                }
+            }
+            int things = 0;
+            for (KopjeThings.Thing thing : kopje.things()) {
+                if (thing.kind() == KopjeThings.Kind.GONG || thing.kind() == KopjeThings.Kind.ART) {
+                    continue; // (the paintings and the gong: the other test)
+                }
+                BlockState there = level.getBlockState(foot.offset(thing.x(), thing.y(), thing.z()));
+                helper.assertTrue(there.getBlock() == KopjePlacer.thing(thing).getBlock(), kind + " " + made + ": " + there + " for its " + thing);
+                things++;
+            }
+            said.append(String.format("%s %d: %d floor cells, the darkest %d, %d of its things; ", kind, made, floors, least, things));
+            Forest.get(level).forgetInside(net.minecraft.world.phys.AABB.of(room.inflatedBy(16)));
+            for (BlockPos p : BlockPos.betweenClosed(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ())) {
+                level.setBlock(p, (p.getY() < y ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2 | 16);
+            }
+            grotto(helper, n + 1, said);
+        });
+    }
+
+    /** Whether a grotto's floor column is trodden mud underfoot (not its pool, not a step of rock). */
+    private static boolean kopjeFloor(Kopje k, int x, int z) {
+        return k.at(x, 0, z) == KopjeShape.AIR && !(k.grotto.pool(x, z) && KopjePlacer.holds(k, x, z));
+    }
+
+    /**
+     * The paintings and the gong: every kopje of the first 60 numbers with paintings has each on a wall of whole rock facing open air, and
+     * a gong stands on whole rock; struck, a gong is heard (a sculk sensor 6 blocks off hears it), and a fig root falls with the rock it hung from.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void paintingsHangOnRockAndAGongRings(GameTestHelper helper) {
+        int art = 0, gongs = 0;
+        for (int i = 0; i < 60; i++) {
+            KopjeShape.Kind kind = KopjeShape.Kind.values()[i % KopjeShape.Kind.values().length];
+            Kopje k = Kopje.of(KopjeStructure.numbered(kind, i));
+            for (KopjeThings.Thing t : k.things()) {
+                if (t.kind() == KopjeThings.Kind.ART) {
+                    int[] w = KopjeShape.WAYS[t.way()];
+                    helper.assertTrue(k.at(t.x() - w[0], t.y(), t.z() - w[1]) == KopjeShape.FULL && k.at(t.x(), t.y(), t.z()) == KopjeShape.AIR
+                            && k.at(t.x() + w[0], t.y(), t.z() + w[1]) == KopjeShape.AIR, kind + " " + i + ": a painting not on a wall, " + t);
+                    art++;
+                } else if (t.kind() == KopjeThings.Kind.GONG) {
+                    helper.assertTrue(k.at(t.x(), t.y() - 1, t.z()) == KopjeShape.FULL && k.at(t.x(), t.y(), t.z()) == KopjeShape.AIR, kind + " " + i + ": a gong not on rock, " + t);
+                    gongs++;
+                }
+            }
+        }
+        helper.assertTrue(art > 0 && gongs > 0, "the first 60 kopjes have " + art + " paintings and " + gongs + " gongs");
+        int paintings = art, rang = gongs;
+        for (int x = 0; x < 12; x++) {
+            for (int z = 0; z < 12; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+        BlockPos gong = new BlockPos(3, 2, 3), sensor = new BlockPos(9, 2, 3);
+        helper.setBlock(gong, KopjeBlocks.ROCK_GONG.get().lying(Direction.NORTH, RockGongBlock.Pitch.LOW));
+        helper.setBlock(sensor, Blocks.SCULK_SENSOR);
+        helper.setBlock(new BlockPos(6, 6, 8), Blocks.STONE);
+        for (int y = 5; y >= 3; y--) {
+            BlockPos p = new BlockPos(6, y, 8);
+            helper.setBlock(p, KopjeBlocks.CAVE_ROOT.get().defaultBlockState().setValue(CaveRootBlock.PART, y == 3 ? CaveRootBlock.Part.TIP : y == 5 ? CaveRootBlock.Part.TOP : CaveRootBlock.Part.MID));
+        }
+        helper.runAfterDelay(25, () -> {
+            helper.useBlock(gong);
+            helper.runAfterDelay(15, () -> {
+                helper.assertTrue(helper.getBlockState(sensor).getValue(SculkSensorBlock.PHASE) != SculkSensorPhase.INACTIVE, "nobody heard the gong");
+                helper.setBlock(new BlockPos(6, 6, 8), Blocks.AIR);
+                helper.runAfterDelay(5, () -> {
+                    for (int y = 3; y <= 5; y++) {
+                        helper.assertBlockNotPresent(KopjeBlocks.CAVE_ROOT.get(), new BlockPos(6, y, 8));
+                    }
+                    SavannaMod.LOGGER.info("[kopjes] in the first 60: {} paintings, {} gongs", paintings, rang);
+                    helper.succeed();
+                });
+            });
         });
     }
 

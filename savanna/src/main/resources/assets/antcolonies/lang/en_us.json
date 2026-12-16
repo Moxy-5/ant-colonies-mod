@@ -498,5 +498,13 @@
   "block.antcolonies.spider_silk": "Spider Silk",
   "block.antcolonies.spider_burrow_guard": "Spider Burrow Guard",
   "block.antcolonies.spider_dig": "Spider Dig",
-  "block.antcolonies.spider_spoil": "Spider Spoil"
+  "block.antcolonies.spider_spoil": "Spider Spoil",
+  "block.antcolonies.kopje_rock_art": "Rock Painting",
+  "block.antcolonies.kopje_rock_gong": "Rock Gong",
+  "block.antcolonies.rock_fig_cave_root": "Rock Fig Cave Root",
+  "block.antcolonies.grotto_fern": "Maidenhair Fern",
+  "block.antcolonies.grotto_moss": "Seep Moss",
+  "block.antcolonies.kopje_salt_vein": "Salt Crust",
+  "item.antcolonies.kopje_mineral_salt": "Mineral Salt",
+  "subtitles.antcolonies.kopje_gong": "Rock gong rings"
 }

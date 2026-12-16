@@ -104,12 +104,12 @@ class KopjeTest {
         }
     }
 
-    private static void box(StringBuilder to, int x, int y, int z, double x0, double y0, double z0, double x1, double y1, double z1, String of) {
+    static void box(StringBuilder to, int x, int y, int z, double x0, double y0, double z0, double x1, double y1, double z1, String of) {
         to.append('[').append(x + x0).append(',').append(y + y0).append(',').append(z + z0).append(',').append(x + x1).append(',').append(y + y1).append(',')
                 .append(z + z1).append(",\"").append(of).append("\"],");
     }
 
-    private static String picture(byte rock, boolean cut) {
+    static String picture(byte rock, boolean cut) {
         return switch (rock) {
             case KopjeShape.GRIT -> "antcolonies:block/steppe_grit";
             case KopjeShape.POOL -> "minecraft:block/brown_terracotta";

@@ -36,6 +36,9 @@ public final class SavannaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LITTER_STEP = own("mopane_litter_step"), LITTER_BREAK = own("mopane_litter_break"),
             CICADA = own("thornveld_cicada"), CRICKET = own("thornveld_cricket"), CANOPY_RUSTLE = own("mopane_canopy_rustle"),
             WIND_AIR = own("thornveld_wind_air"), WIND_LEAVES = own("thornveld_wind_leaves");
+    /** The kopjes' rock gongs, low, mid and high (the rocky steppe's step 5, 2026-12-16; made by {@code tools/rock_gong_sound.py}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GONG_LOW = own("kopje_gong_low"), GONG_MID = own("kopje_gong_mid"),
+            GONG_HIGH = own("kopje_gong_high");
 
     private static DeferredHolder<SoundEvent, SoundEvent> own(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name)));

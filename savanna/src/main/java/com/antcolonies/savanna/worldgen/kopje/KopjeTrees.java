@@ -38,6 +38,8 @@ public final class KopjeTrees {
     private static final double PASSABLE = 0.85;
     /** How far round a corkwood's foot its grit reaches. */
     private static final double GRIT = 1.7;
+    /** How much better a ledge over a grotto suits a fig. */
+    private static final int OVER_GROTTO = 30;
     private static final int[][] RING = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
 
     private KopjeTrees() {
@@ -131,12 +133,30 @@ public final class KopjeTrees {
                     }
                 }
                 if (drop > 0) {
-                    out.add(new int[] {x, y + 1, z, drop + (pocket ? 24 : 0) + (int) (12 * KopjeShape.hash2(x * 7 + y, z * 11, k.pick.seed() + 902))});
+                    out.add(new int[] {x, y + 1, z, drop + (pocket ? 24 : 0) + (overGrotto(k, x, z) ? OVER_GROTTO : 0) + (int) (12 * KopjeShape.hash2(x * 7 + y, z * 11, k.pick.seed() + 902))});
                 }
             }
         }
         out.sort(Comparator.comparingInt((int[] a) -> -a[3]).thenComparingInt(a -> a[0]).thenComparingInt(a -> a[2]));
         return out;
+    }
+
+    /**
+     * Whether a ledge stands over a kopje's grotto: a fig takes such a place first (step 5; real: figs root where water seeps through the
+     * rock's joints, and send their roots down through them to it).
+     */
+    private static boolean overGrotto(Kopje k, int x, int z) {
+        if (k.grotto == null) {
+            return false;
+        }
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (k.grotto.floor(x + dx, z + dz)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** A fig that would do, where, and how well. */
@@ -174,7 +194,7 @@ public final class KopjeTrees {
                 long seed = hero ? number : SteppeTreeShape.growing(Tree.ROCK_FIG, number);
                 int down = FigRoots.down(seed, age, rock);
                 double lost = down == 0 ? 1 : lost(k, SteppeTreeShape.at(Tree.ROCK_FIG, seed, age), at[0], at[1], at[2], LOST_WOOD);
-                double good = lost > LOST ? 0 : down + at[3] / 8.0 - 20 * lost;
+                double good = lost > LOST || shades(k, SteppeTreeShape.at(Tree.ROCK_FIG, seed, age), at[0], at[1], at[2]) ? 0 : down + at[3] / 8.0 - 20 * lost;
                 if (good > 0) {
                     spots.add(new Spot(new GiantTreeStructure.Pick(Tree.ROCK_FIG.kind, seed, age, TreeStage.LIVING), at, good));
                 }
@@ -220,7 +240,8 @@ public final class KopjeTrees {
         return new FigRoots.Rock() {
             @Override
             public boolean open(int x, int y, int z) {
-                return foot[1] + y >= 0 && k.at(foot[0] + x, foot[1] + y, foot[2] + z) == KopjeShape.AIR;
+                return foot[1] + y >= 0 && k.at(foot[0] + x, foot[1] + y, foot[2] + z) == KopjeShape.AIR
+                        && (k.grotto == null || !k.grotto.shaft(foot[0] + x, foot[2] + z)); // (never down a grotto's skylight)
             }
 
             @Override
@@ -229,6 +250,32 @@ public final class KopjeTrees {
                 return foot[1] + y < 0 || s == KopjeShape.FULL || s == KopjeShape.SOIL;
             }
         };
+    }
+
+    /**
+     * Whether any of a tree's wood or leaves would stand over a grotto's skylight ({@link Grotto}): its sunbeam must come down whole, for
+     * daylight weakens a step a block once anything has dimmed it, and the grotto's floor would be dark enough for monsters.
+     */
+    private static boolean shades(Kopje k, Shape shape, int x, int y, int z) {
+        if (k.grotto == null || k.grotto.shafts.isEmpty()) {
+            return false;
+        }
+        for (long c : shape.wood()) {
+            if (k.grotto.shaft(x + (BlockPos.getX(c) >> 2), z + (BlockPos.getZ(c) >> 2))) {
+                return true;
+            }
+        }
+        for (long l : shape.leaves().keySet()) {
+            if (k.grotto.shaft(x + BlockPos.getX(l), z + BlockPos.getZ(l))) {
+                return true;
+            }
+        }
+        for (long l : shape.hanging()) {
+            if (k.grotto.shaft(x + BlockPos.getX(l), z + BlockPos.getZ(l))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The share of a tree's leaves with no room in the rock; all of it where its trunk has none, or more than {@code most} of its wood. */
@@ -276,7 +323,7 @@ public final class KopjeTrees {
                 }
             }
             Shape shape = SteppeTreeShape.at(Tree.CORKWOOD, tree, age);
-            if (lost(k, shape, x, 0, z, 0) < 0.1 && lost(k, shape, x, 2, z, 0) < 0.1) { // (the land may lie a little over the kopje's foot)
+            if (lost(k, shape, x, 0, z, 0) < 0.1 && lost(k, shape, x, 2, z, 0) < 0.1 && !shades(k, shape, x, 0, z) && !shades(k, shape, x, 2, z)) { // (the land may lie a little over the kopje's foot)
                 TreeStage stage = !little && SteppeTreeShape.dead(Tree.CORKWOOD, tree) ? TreeStage.SHED : TreeStage.LIVING;
                 return new Planted(new GiantTreeStructure.Pick(Tree.CORKWOOD.kind, tree, age, stage), x, 0, z, new LongOpenHashSet(), List.of());
             }

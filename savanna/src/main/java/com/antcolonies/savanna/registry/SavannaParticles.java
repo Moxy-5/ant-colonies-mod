@@ -24,6 +24,9 @@ public final class SavannaParticles {
     /** A mopane leaf coming down in the red thornveld (made on each player's own computer, by its Particles setting). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MOPANE_FALLING_LEAF = PARTICLE_TYPES.register("mopane_falling_leaf",
             () -> new SimpleParticleType(false));
+    /** A ring of sound spreading flat from a struck rock gong (sent by the server; its x speed is how many ticks it waits). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_GONG_WAVE = PARTICLE_TYPES.register("kopje_gong_wave",
+            () -> new SimpleParticleType(true));
 
     private SavannaParticles() {
     }

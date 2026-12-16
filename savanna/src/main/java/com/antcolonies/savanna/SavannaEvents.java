@@ -474,6 +474,13 @@ public class SavannaEvents {
             event.accept(SavannaItems.ROCK_FIG_PLANKS);
             event.accept(SavannaItems.ROCK_FIG_LEAVES);
             event.accept(SavannaItems.ROCK_FIG_FALLEN_BRANCH);
+            event.accept(SavannaItems.KOPJE_ROCK_ART);
+            event.accept(SavannaItems.KOPJE_ROCK_GONG);
+            event.accept(SavannaItems.ROCK_FIG_CAVE_ROOT);
+            event.accept(SavannaItems.GROTTO_FERN);
+            event.accept(SavannaItems.GROTTO_MOSS);
+            event.accept(SavannaItems.KOPJE_SALT_VEIN);
+            event.accept(SavannaItems.KOPJE_MINERAL_SALT);
             event.accept(SavannaItems.ROCK_FIG_FRUIT);
             event.accept(SavannaItems.MOPANE_SEEDLING);
             event.accept(SavannaItems.MOPANE_LOG);

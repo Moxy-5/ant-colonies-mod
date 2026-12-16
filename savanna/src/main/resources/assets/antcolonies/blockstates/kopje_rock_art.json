@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=south,motif=eland": {
+      "model": "antcolonies:block/kopje_rock_art_eland"
+    },
+    "facing=west,motif=eland": {
+      "model": "antcolonies:block/kopje_rock_art_eland",
+      "y": 90
+    },
+    "facing=north,motif=eland": {
+      "model": "antcolonies:block/kopje_rock_art_eland",
+      "y": 180
+    },
+    "facing=east,motif=eland": {
+      "model": "antcolonies:block/kopje_rock_art_eland",
+      "y": 270
+    },
+    "facing=south,motif=elephant": {
+      "model": "antcolonies:block/kopje_rock_art_elephant"
+    },
+    "facing=west,motif=elephant": {
+      "model": "antcolonies:block/kopje_rock_art_elephant",
+      "y": 90
+    },
+    "facing=north,motif=elephant": {
+      "model": "antcolonies:block/kopje_rock_art_elephant",
+      "y": 180
+    },
+    "facing=east,motif=elephant": {
+      "model": "antcolonies:block/kopje_rock_art_elephant",
+      "y": 270
+    },
+    "facing=south,motif=giraffe": {
+      "model": "antcolonies:block/kopje_rock_art_giraffe"
+    },
+    "facing=west,motif=giraffe": {
+      "model": "antcolonies:block/kopje_rock_art_giraffe",
+      "y": 90
+    },
+    "facing=north,motif=giraffe": {
+      "model": "antcolonies:block/kopje_rock_art_giraffe",
+      "y": 180
+    },
+    "facing=east,motif=giraffe": {
+      "model": "antcolonies:block/kopje_rock_art_giraffe",
+      "y": 270
+    },
+    "facing=south,motif=spiral": {
+      "model": "antcolonies:block/kopje_rock_art_spiral"
+    },
+    "facing=west,motif=spiral": {
+      "model": "antcolonies:block/kopje_rock_art_spiral",
+      "y": 90
+    },
+    "facing=north,motif=spiral": {
+      "model": "antcolonies:block/kopje_rock_art_spiral",
+      "y": 180
+    },
+    "facing=east,motif=spiral": {
+      "model": "antcolonies:block/kopje_rock_art_spiral",
+      "y": 270
+    }
+  }
+}
