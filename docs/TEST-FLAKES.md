@@ -6,7 +6,7 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 `python tools/open_bugs.py`; never edit it by hand.** Each number is an entry in `docs/BUGS.md` tagged
 `[flake]`, one per test: a new failure of a listed test is a line on its entry.
 
-**115 flaky tests.**
+**116 flaky tests.**
 
 - **62** The fallen tree up a bowl fails beside other tests (`aFallenTreeLiesOnTheSlopeUphill`)
 - **75** The minors at the holes test failed once beside the fight tests (`minorsGuardTheHolesAndLineTheForagersTrailThenGoInLast`)
@@ -121,5 +121,6 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 - **668** `WarthogBirthTests.aBoarVisitsAReadySowOnAnAfternoon` failed once, "the boar should have come to her side, 7.286442"
 - **672** a herd test measures one moment and once caught an impala 1 to 2 blocks too far out.
 - **673** a tumbleweed test in the dead forest once found them held too long, beside other tests only.
+- **674** a test of the flats' plants failed once, and once in three alone.
 - **R5-47** The new-land tests set a static fence and read the world's "last" things, the leak BUGS 363 traced a flake to *(code review; not started)*
 - **R9-39** The mid-climb tests fail now and then because the monitor's own idle goals take it off the test's route (BUGS 255, 290, 292) *(code review; half fixed)*

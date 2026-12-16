@@ -68,6 +68,7 @@ public final class SavannaMudClient {
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_HEAT_SHIMMER.get(), KopjeAirParticle.Shimmer::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_POOL_MIDGE.get(), KopjeAirParticle.Midge::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_SUNBEAM_MOTE.get(), KopjeAirParticle.Mote::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_SUNBEAM.get(), SunbeamParticle.Provider::new);
     }
 
     /**

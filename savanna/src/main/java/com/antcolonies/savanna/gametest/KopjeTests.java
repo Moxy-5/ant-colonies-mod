@@ -19,6 +19,7 @@ import com.antcolonies.savanna.worldgen.DryGroundFeature;
 import com.antcolonies.savanna.worldgen.Drylands;
 import com.antcolonies.savanna.worldgen.KopjePiece;
 import com.antcolonies.savanna.worldgen.KopjeStructure;
+import com.antcolonies.savanna.client.dust.Sunbeam;
 import com.antcolonies.savanna.worldgen.kopje.Grotto;
 import com.antcolonies.savanna.worldgen.kopje.Kopje;
 import com.antcolonies.savanna.worldgen.kopje.KopjePlacer;
@@ -263,7 +264,7 @@ public class KopjeTests {
                 helper.assertTrue(there.getBlock() == KopjePlacer.thing(thing).getBlock(), kind + " " + made + ": " + there + " for its " + thing);
                 things++;
             }
-            // the air of step 6 reads it from its blocks: its pool, roofs to drip from, sunlit rock on top (the sunbeams held)
+            // the air of step 6 reads it from its blocks: its pool, roofs to drip from, sunlit rock on top, its sunbeams
             com.antcolonies.savanna.client.dust.LevelSteppe air = new com.antcolonies.savanna.client.dust.LevelSteppe();
             air.begin(level);
             int pools = 0, roofs = 0, shaded = 0, hot = 0;
@@ -280,20 +281,73 @@ public class KopjeTests {
                     shaded += read.shaded() ? 1 : 0;
                 }
             }
-            for (int x = -kopje.half; x <= kopje.half; x++) {
-                for (int z = -kopje.half; z <= kopje.half; z++) {
-                    hot += air.read(foot.getX() + x, foot.getZ() + z).hotRock() ? 1 : 0;
+            int beams = 0, inGrotto = 0;
+            StringBuilder outside = new StringBuilder();
+            for (int x = -kopje.half - 2; x <= kopje.half + 2; x++) {
+                for (int z = -kopje.half - 2; z <= kopje.half + 2; z++) {
+                    var read = air.read(foot.getX() + x, foot.getZ() + z);
+                    hot += read.hotRock() ? 1 : 0;
+                    if (read.beam()) { // (the user: "make sure it doesnt clip through any blocks")
+                        beams++;
+                        inGrotto += g.floor(x, z) ? 1 : 0;
+                        if (!g.floor(x, z)) {
+                            outside.append(String.format(" [%d, %d: %.1f to %.0f up, %s]", x, z, read.ground() - foot.getY(), read.beamTop() - foot.getY(),
+                                    column(level, BlockPos.containing(foot.getX() + x, read.ground(), foot.getZ() + z))));
+                        }
+                        String clips = sunbeamClips(level, foot.getX() + x, foot.getZ() + z, read);
+                        helper.assertTrue(clips == null, kind + " " + made + ": the sunbeam at " + x + ", " + z + " shows in " + clips + "; its floor "
+                                + (read.ground() - foot.getY()) + ", top " + (read.beamTop() - foot.getY()) + "; the column " + column(level, foot.offset(x, 0, z)) + "; west " + column(level, foot.offset(x - 1, 0, z)) + "; west 2 "
+                                + column(level, foot.offset(x - 2, 0, z)));
+                    }
                 }
             }
             helper.assertTrue(hot > 0, kind + " " + made + ": no sunlit rock read on it");
-            said.append(String.format("%s %d: %d floor cells, the darkest %d, %d of its things; the air reads %d pool, %d roofed cells (%d shaded), %d of sunlit rock; ",
-                    kind, made, floors, least, things, pools, roofs, shaded, hot));
+            said.append(String.format("%s %d: %d floor cells, the darkest %d, %d of its things; the air reads %d pool, %d roofed cells (%d shaded), %d of sunlit rock, "
+                    + "%d sunbeams (%d on its floor; elsewhere:%s), none in a block at any hour; ", kind, made, floors, least, things, pools, roofs, shaded, hot, beams,
+                    inGrotto, outside));
             Forest.get(level).forgetInside(net.minecraft.world.phys.AABB.of(room.inflatedBy(16)));
             for (BlockPos p : BlockPos.betweenClosed(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ())) {
                 level.setBlock(p, (p.getY() < y ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2 | 16);
             }
             grotto(helper, n + 1, said);
         });
+    }
+
+    /**
+     * Where a sunbeam would show inside a block, or null: a grid of points over its two ribbons and the corners round every speck over a minute, each
+     * looked up among the real blocks (as {@code client/SunbeamParticle} draws it, from the same numbers).
+     */
+    private static String sunbeamClips(ServerLevel level, int x, int z, com.antcolonies.savanna.client.dust.LevelSteppe.Read read) {
+        double floor = read.ground(), top = read.beamTop(), cx = x + 0.5, cz = z + 0.5, h = Sunbeam.HALF;
+        int steps = (int) Math.ceil((top - floor - Sunbeam.FOOT) * 8);
+        for (int k = 0; k <= steps; k++) {
+            double y = Math.min(top - 1e-4, floor + Sunbeam.FOOT + k / 8.0); // (every eighth of a block, and its very top)
+            for (double s = -h; s <= h + 1e-9; s += h / 4) {
+                if (!lit(level, cx + s, y, cz) || !lit(level, cx, y, cz + s)) {
+                    return String.format("its ribbons at %.2f, %.2f up", s, y - floor);
+                }
+            }
+        }
+        double[] mote = new double[4];
+        for (double s = 0; s < 60; s += 0.5) {
+            for (int m = 0; m < Sunbeam.motes(top - floor); m++) {
+                Sunbeam.mote(m, 7, s, floor, top, mote);
+                for (int c = 0; c < 8; c++) {
+                    double r = Sunbeam.MOTE_REACH;
+                    if (!lit(level, cx + mote[0] + ((c & 1) == 0 ? -r : r), mote[1] + ((c & 2) == 0 ? -r : r), cz + mote[2] + ((c & 4) == 0 ? -r : r))) {
+                        return String.format("a speck at %.2f, %.2f, %.2f", mote[0], mote[1] - floor, mote[2]);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether light may show at a point: in no block, no water. */
+    private static boolean lit(ServerLevel level, double x, double y, double z) {
+        BlockPos p = BlockPos.containing(x, y, z);
+        BlockState s = level.getBlockState(p);
+        return s.getFluidState().isEmpty() && !s.isSolidRender(level, p) && s.getCollisionShape(level, p).isEmpty();
     }
 
     /** The blocks of a column from its top down to {@code floor}, for a message. */

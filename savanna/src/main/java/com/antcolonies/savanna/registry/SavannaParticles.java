@@ -40,6 +40,10 @@ public final class SavannaParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_SUNBEAM_MOTE = PARTICLE_TYPES.register("kopje_sunbeam_mote",
             () -> new SimpleParticleType(false));
 
+    /** A sunbeam falling into a kopje's grotto (rocky steppe, "The grotto's sunbeams"; made by {@code client/dust/KopjeAir}, which keeps it up while its beam is there). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_SUNBEAM = PARTICLE_TYPES.register("kopje_sunbeam",
+            () -> new SimpleParticleType(true));
+
     private SavannaParticles() {
     }
 }

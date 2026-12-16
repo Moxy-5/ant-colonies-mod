@@ -21,7 +21,8 @@ class SteppeAirTest {
 
     /** What came up, as numbers: kind, x, y, z, tick. */
     private static final class Seen implements SteppeAir.Out {
-        final List<double[]> shimmer = new ArrayList<>(), ripples = new ArrayList<>(), midges = new ArrayList<>(), motes = new ArrayList<>(), drips = new ArrayList<>();
+        final List<double[]> shimmer = new ArrayList<>(), ripples = new ArrayList<>(), midges = new ArrayList<>(), drips = new ArrayList<>();
+        int beams;
         int now;
 
         @Override
@@ -40,11 +41,6 @@ class SteppeAirTest {
         }
 
         @Override
-        public void mote(double x, double y, double z, double vx, double vz) {
-            motes.add(new double[] {x, y, z, now});
-        }
-
-        @Override
         public void drip(double x, double y, double z) {
             drips.add(new double[] {x, y, z, now});
         }
@@ -57,17 +53,20 @@ class SteppeAirTest {
 
     /** {@code seconds} of air round an eye at 0, 70, 0 over {@code land} at a time of day, all wanted as given. */
     private static Seen run(SteppeAir.Land land, long day, double wanted, boolean wetRoofs, int seconds) {
-        SteppeAir air = new SteppeAir(new Random(7));
+        return run(new SteppeAir(new Random(7)), land, day, wanted, wetRoofs, seconds);
+    }
+
+    private static Seen run(SteppeAir air, SteppeAir.Land land, long day, double wanted, boolean wetRoofs, int seconds) {
         Seen seen = new Seen();
         SteppeAir.Up up = new SteppeAir.Up();
         for (int t = 0; t < seconds * 20; t++, seen.now++) {
             up.shimmer = seen.up(seen.shimmer, 55);
             up.ripples = seen.up(seen.ripples, 22);
             up.midges = seen.up(seen.midges, 120);
-            up.motes = seen.up(seen.motes, 140);
-            air.tick(land, seen, up, 0, 70, 0, 1, 0, 0.5, wanted * SteppeAir.shimmer(day), wanted, wanted * SteppeAir.midges(day), wanted * SteppeAir.motes(day), wanted,
+            air.tick(land, seen, up, 0, 70, 0, 1, 0, 0.5, wanted * SteppeAir.shimmer(day), wanted, wanted * SteppeAir.midges(day), wanted > 0, wanted,
                     wetRoofs ? 1 : SteppeAir.wet(SteppeAir.WET_FOR));
         }
+        seen.beams = air.beams().size();
         return seen;
     }
 
@@ -132,11 +131,18 @@ class SteppeAirTest {
     }
 
     @Test
-    void theSunbeamShowsItsSpecksByDayOnly() {
-        Seen noon = run(land(6, (x, z) -> beam()), NOON, 1, false, 30);
-        assertTrue(noon.motes.size() > 20, "specks at noon: " + noon.motes.size());
-        assertTrue(noon.motes.stream().allMatch(p -> p[1] >= 64.3 && p[1] <= 74), "in the beam, floor to the rock's top");
-        assertEquals(0, run(land(6, (x, z) -> beam()), NIGHT, 1, false, 30).motes.size(), "none at night");
+    void theSunbeamsAreFoundTogetherAndDroppedWhenShut() {
+        boolean[] open = {true};
+        SteppeAir.Land land = land(40, (x, z) -> open[0] && Math.abs(x - 3) <= 1 && z == 2 ? beam() : roof(6)); // (an opening three blocks long)
+        SteppeAir air = new SteppeAir(new Random(3));
+        Seen found = run(air, land, NOON, 1, false, 40);
+        assertEquals(3, found.beams, "the opening's three columns");
+        assertTrue(air.beams().stream().allMatch(b -> b.floor == 64 && b.top == 74), "floor to the rock's top");
+        open[0] = false;
+        assertEquals(0, run(air, land, NOON, 1, false, 5).beams, "a block put over its opening: gone");
+        assertEquals(0, run(land(40, (x, z) -> Math.abs(x - 35) <= 1 && z == 0 ? beam() : roof(6)), NOON, 1, false, 40).beams, "none past 28 blocks");
+        assertEquals(0, run(land, NOON, 0, false, 40).beams, "none with Minimal particles");
+        assertTrue(run(land(40, (x, z) -> beam()), NOON, 1, false, 60).beams <= SteppeAir.MOST_BEAMS, "no more than the most kept");
     }
 
     @Test

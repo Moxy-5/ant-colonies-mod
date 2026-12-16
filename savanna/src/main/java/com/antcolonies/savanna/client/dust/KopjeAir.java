@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import com.antcolonies.savanna.client.SunbeamParticle;
 import com.antcolonies.savanna.registry.SavannaParticles;
 
 import net.minecraft.client.Minecraft;
@@ -15,13 +16,14 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The rocky steppe's air in the game ({@code docs/plans/rocky-steppe.md}, step 6): {@link SteppeAir} moved on each tick round this player with the
- * hour, the rain and the Particles setting, what it lets go made into Minecraft's particles (Neon's four, and Minecraft's own water drip, which hangs,
- * falls and splashes). {@link ThornveldAir} ticks it, and its voices hear the steppe through {@link #land()} and {@link #open()}.
+ * hour, the rain and the Particles setting, what it lets go made into Minecraft's particles (Neon's, and Minecraft's own water drip, which hangs,
+ * falls and splashes), and a {@link SunbeamParticle} kept up for each sunbeam it has found. {@link ThornveldAir} ticks it, and its voices hear the steppe through {@link #land()} and {@link #open()}.
  */
 final class KopjeAir {
     private static final SteppeAir AIR = new SteppeAir(new Random());
     private static final LevelSteppe LAND = new LevelSteppe();
-    private static final List<Particle> SHIMMER = new ArrayList<>(), RIPPLES = new ArrayList<>(), MIDGES = new ArrayList<>(), MOTES = new ArrayList<>();
+    private static final List<Particle> SHIMMER = new ArrayList<>(), RIPPLES = new ArrayList<>(), MIDGES = new ArrayList<>();
+    private static final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<SunbeamParticle> BEAMS = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
     private static final SteppeAir.Up UP = new SteppeAir.Up();
     /** Ticks since the rain stopped (long ago to begin with). */
     private static int sinceRain = SteppeAir.WET_FOR;
@@ -33,7 +35,8 @@ final class KopjeAir {
         SHIMMER.clear();
         RIPPLES.clear();
         MIDGES.clear();
-        MOTES.clear();
+        BEAMS.values().forEach(SunbeamParticle::end);
+        BEAMS.clear();
         sinceRain = SteppeAir.WET_FOR;
     }
 
@@ -53,12 +56,37 @@ final class KopjeAir {
         UP.shimmer = alive(SHIMMER);
         UP.ripples = alive(RIPPLES);
         UP.midges = alive(MIDGES);
-        UP.motes = alive(MOTES);
         long day = level.getDayTime();
         LAND.begin(level);
         double clear = rain > 0.05 || level.isThundering() ? 0 : 1;
         AIR.tick(LAND, new Out(level), UP, eye.x, eye.y, eye.z, wx, wz, gust, wanted * clear * SteppeAir.shimmer(day), wanted,
-                wanted * dry * dry * SteppeAir.midges(day), wanted * clear * SteppeAir.motes(day), wanted, SteppeAir.wet(sinceRain));
+                wanted * dry * dry * SteppeAir.midges(day), wanted > 0, wanted, SteppeAir.wet(sinceRain));
+        beams(level);
+    }
+
+    /** One sunbeam particle for each sunbeam kept, set where it stands now; one whose beam is gone fades out. */
+    private static void beams(ClientLevel level) {
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet now = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (SteppeAir.Beam b : AIR.beams()) {
+            long key = net.minecraft.core.BlockPos.asLong(b.x, 0, b.z);
+            now.add(key);
+            SunbeamParticle p = BEAMS.get(key);
+            if (p == null || !p.isAlive()) {
+                p = (SunbeamParticle) Minecraft.getInstance().particleEngine.createParticle(SavannaParticles.KOPJE_SUNBEAM.get(), b.x + 0.5, b.floor, b.z + 0.5, 0, 0, 0);
+                if (p == null) {
+                    continue;
+                }
+                BEAMS.put(key, p);
+            }
+            p.set(b.floor, b.top);
+        }
+        BEAMS.long2ObjectEntrySet().removeIf(e -> {
+            if (now.contains(e.getLongKey())) {
+                return false;
+            }
+            e.getValue().end();
+            return true;
+        });
     }
 
     private static int alive(List<Particle> up) {
@@ -80,11 +108,6 @@ final class KopjeAir {
         @Override
         public void midge(double x, double y, double z) {
             let(MIDGES, SavannaParticles.KOPJE_POOL_MIDGE.get(), x, y, z, 0, 0);
-        }
-
-        @Override
-        public void mote(double x, double y, double z, double vx, double vz) {
-            let(MOTES, SavannaParticles.KOPJE_SUNBEAM_MOTE.get(), x, y, z, vx, vz);
         }
 
         @Override
