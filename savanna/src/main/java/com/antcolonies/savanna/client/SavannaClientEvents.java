@@ -31,6 +31,8 @@ public class SavannaClientEvents {
      */
     static final float MATABELE_MAJOR_FAR = 7.0F;
     static final float MATABELE_MINOR_FAR = 4.5F;
+    // At normal FOV the worker switches from 146 cubes to 39, keeping the same animated joints.
+    static final float TERMITE_WORKER_FAR = 6.0F;
     static final float MATABELE_QUEEN_SCALE = 0.76F;
     /** Carried termite leftovers are drawn this big (as a fraction of a full block). */
     private static final float REMAINS_SIZE = 0.3F;
@@ -156,6 +158,9 @@ public class SavannaClientEvents {
         event.registerEntityRenderer(SavannaEntities.TERMITE_WORKER.get(), context -> new AntRenderer<>(
                 context, new InsectModel<TermiteWorkerEntity>(
                         ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "termite_worker")))
+                .withFarLook(context, InsectModel.farLook(
+                        ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "termite_worker"),
+                        ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "termite_worker_far")), TERMITE_WORKER_FAR)
                 .withScale(TermiteQueenModel.RENDER_SCALE));
         event.registerEntityRenderer(SavannaEntities.TERMITE_NYMPH.get(), context -> new TermiteNymphRenderer(context,
                 SpeciesBodies.of(SavannaSpecies.MACROTERMES).youngLook()));

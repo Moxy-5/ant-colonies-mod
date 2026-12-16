@@ -67,9 +67,9 @@
    ],
    "max_pitch": 15,
    "max_yaw": 6,
-   "hinge": 0.37,
-   "from": 0.37,
-   "to": 0.86
+   "hinge": 0.33,
+   "from": 0.33,
+   "to": 0.92
   },
   {
    "joints": [
@@ -77,9 +77,9 @@
    ],
    "max_pitch": 15,
    "max_yaw": 6,
-   "hinge": 0.88,
-   "from": 0.88,
-   "to": 1.37
+   "hinge": 0.84,
+   "from": 0.84,
+   "to": 1.43
   },
   {
    "joints": [
@@ -87,9 +87,9 @@
    ],
    "max_pitch": 15,
    "max_yaw": 6,
-   "hinge": 1.39,
-   "from": 1.39,
-   "to": 1.88
+   "hinge": 1.35,
+   "from": 1.35,
+   "to": 1.94
   },
   {
    "joints": [
@@ -97,9 +97,9 @@
    ],
    "max_pitch": 15,
    "max_yaw": 6,
-   "hinge": 1.9,
-   "from": 1.9,
-   "to": 2.39
+   "hinge": 1.86,
+   "from": 1.86,
+   "to": 2.45
   },
   {
    "joints": [
@@ -107,9 +107,9 @@
    ],
    "max_pitch": 15,
    "max_yaw": 6,
-   "hinge": 2.41,
-   "from": 2.41,
-   "to": 2.9
+   "hinge": 2.37,
+   "from": 2.37,
+   "to": 2.96
   },
   {
    "joints": [
@@ -117,8 +117,8 @@
    ],
    "max_pitch": 15,
    "max_yaw": 6,
-   "hinge": 2.92,
-   "from": 2.92,
+   "hinge": 2.88,
+   "from": 2.88,
    "to": 3.41
   }
  ],
@@ -129,5 +129,9 @@
   "rear_end": 3.41,
   "tightest_curve": 2.06
  },
-  "checks": {"working_feet": {"paralysed*": "*"}}
+ "checks": {
+  "working_feet": {
+   "paralysed*": "*"
+  }
+ }
 }

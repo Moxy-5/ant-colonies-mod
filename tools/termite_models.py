@@ -1,6 +1,6 @@
 """
 Builds the placeholder termite king and queen: GeckoLib models, animations and textures, plus a preview picture.
-Run from the project folder:  python tools/termite_models.py
+Run from the project folder:  python tools/termite_models.py  (append worker for just the worker and its far look)
 
 Units are model pixels (16 = 1 block before the renderer's scale); the head points to -Z.
 The queen's head, thorax and legs are the king's; her abdomen is six segments (seg_1 .. seg_6), each with a pale
@@ -8,7 +8,7 @@ skin (seg_N_skin), a dark back plate (seg_N_plate) and a lighter belly plate (se
 (TermiteQueenModel) stretches the skin as she grows and keeps the plates their size, so they drift apart.
 'carry' (no boxes) marks where a load is held in the mandibles. Keep these bone names: the Java code looks them up.
 
-The worker (termite_worker) is the king's skeleton made pale, blind and wingless, a little smaller. The soldiers
+The worker has its own stepped shell, keeping the shared leg rig and six flexible abdomen joints. The soldiers
 (termite_minor_soldier, termite_major_soldier) are the worker's pale body with a big orange-brown armoured head and long
 black crossing jaws, their legs set further forward under the head's weight. Each model has its own animation file of
 the same name (2026-10-18): idle, its walks and turns made by the motion library for its own legs (see walk_clips), and
@@ -74,17 +74,34 @@ def write_png(path, width, height, pixels):
     with open(path, 'wb') as f:
         f.write(png)
 
+# Worker-only palette. Separate tiles for the lit rims, flanks and recessed folds.
+WORKER_PAINT = {
+    'honey': (242, 169, 54), 'amber': (215, 135, 37), 'crown': (255, 199, 83),
+    'neck': (209, 145, 68), 'shield': (233, 173, 91), 'rim': (250, 201, 126),
+    'milk': (252, 237, 205), 'ivory': (247, 223, 181), 'fold': (213, 180, 132),
+    'cream': (255, 245, 223), 'belly_soft': (234, 206, 164), 'leg_gold': (234, 183, 106),
+    'knee': (249, 208, 140), 'bead': (246, 188, 94), 'link': (212, 149, 65),
+    'chestnut': (128, 63, 31), 'jaw_tip': (89, 42, 25),
+}
+for index, (tile, rgb) in enumerate(WORKER_PAINT.items()):
+    SWATCH[tile] = (index % 8, 4 + index // 8, rgb)
+
 def make_texture(path, soldier=False):
     """The 64x64 swatch texture. The soldiers' colours (s_...) are only drawn into the soldiers' texture, so the
     other textures stay exactly as they were."""
     rnd = random.Random(7)
     pixels = [(0, 0, 0, 0)] * (64 * 64)
     for name, (col, row, rgb) in SWATCH.items():
+        if name in WORKER_PAINT and os.path.basename(path) not in ('termite_worker.png', 'termite_worker_far.png'):
+            continue
         if name.startswith('s_') and not soldier:
             continue
         for y in range(8):
             for x in range(8):
                 k = rnd.uniform(-0.09, 0.09) if name != 'eye' else rnd.uniform(-0.03, 0.12)
+                if name in WORKER_PAINT:
+                    # Broad, quiet colour clusters with a little pixel grain.
+                    k = k * 0.36 + ((x // 2 * 3 + y // 2 * 7 + col) % 5 - 2) * 0.018 + (3.5-y)*.009
                 if name == 'skin':
                     k = rnd.uniform(-0.04, 0.03)
                 c = tuple(max(0, min(255, int(v * (1 + k)))) for v in rgb)
@@ -276,31 +293,117 @@ def queen_pose(size):
     return pose
 
 WORKER_SCALE = 0.85
-WORKER_COLOURS = {'head': 'w_head', 'thorax': 'w_body', 'back': 'w_body', 'belly': 'w_belly', 'leg': 'w_leg',
-                  'antenna': 'w_antenna', 'jaw': 'w_jaw', 'joint': 'w_body'}
-WORKER_ABDOMEN_COLOURS = {'back': 'w_gut', 'belly': 'w_belly', 'joint': 'w_body'}
 
-def worker_model():
-    """The worker: the king's bones and boxes, a little smaller, pale, blind (no eyes) and wingless."""
-    name_of = {(c * 8 + 1, r * 8 + 1): name for name, (c, r, _) in SWATCH.items()}
-    bones = []
-    for b in front_half() + king_abdomen():
-        if b['name'] == 'wing_stubs':
+
+def strut(start, end, width, tile, overlap=.04):
+    """A square rod aimed along two joint positions, in the game's X then Z rotation order."""
+    dx, dy, dz = (b-a for a, b in zip(start, end))
+    length = math.dist(start, end)
+    mid = [(a+b)/2 for a, b in zip(start, end)]
+    c = centered(*mid, width, length+overlap, width, tile)
+    c['pivot'] = mid
+    c['rotation'] = [round(math.degrees(math.asin(-dz/length)), 3), 0,
+                     round(math.degrees(math.atan2(dx, dy)), 3)]
+    return c
+
+
+def worker_model(far=False):
+    """Same animated joints in both looks. Only the geometry changes at distance."""
+    bones = [b for b in front_half() + king_abdomen() if b['name'] != 'wing_stubs']
+    parts = {b['name']: b for b in bones}
+    # Successively narrower horizontal courses shape the crown and underside.
+    head = [centered(0, 1.89, -3.40, 2.28, 1.05, 2.00, 'honey'),
+            centered(0, 2.59, -3.39, 1.85, .39, 1.80, 'crown'),
+            centered(0, 1.88, -4.50, 1.73, 1.04, .25, 'honey'),
+            centered(0, 1.22, -3.43, 1.78, .25, 1.86, 'amber')] if far else [
+        centered(0, 1.89, -3.40, 2.28, .94, 2.00, 'honey'),
+        centered(0, 2.46, -3.40, 2.10, .25, 1.97, 'honey'),
+        centered(0, 2.65, -3.39, 1.88, .18, 1.83, 'crown'),
+        centered(0, 2.78, -3.36, 1.52, .11, 1.57, 'crown'),
+        centered(0, 1.32, -3.40, 2.06, .24, 1.94, 'honey'),
+        centered(0, 1.14, -3.42, 1.79, .15, 1.76, 'amber'),
+        centered(0, 1.88, -4.46, 1.99, 1.18, .17, 'honey'),
+        centered(0, 1.87, -4.57, 1.66, .96, .13, 'honey'),
+        centered(0, 2.50, -4.35, 1.73, .23, .25, 'crown'),
+        centered(0, 1.32, -4.49, 1.30, .26, .33, 'amber'),
+        centered(0, 1.88, -2.36, 2.04, 1.21, .22, 'honey'),
+        centered(0, 2.51, -2.44, 1.74, .19, .26, 'crown')]
+    parts['head']['cubes'] = head
+    for side, sign in (('l', 1), ('r', -1)):
+        if not far:
+            head.extend([centered(sign*1.15, 1.89, -3.37, .16, .69, 1.60, 'honey'),
+                         centered(sign*1.05, 2.37, -3.39, .13, .18, 1.66, 'honey'),
+                         centered(sign*1.03, 1.42, -3.41, .15, .22, 1.63, 'amber')])
+        jaw = [centered(sign*.36, 1.10, -4.60, .32, .33, .57, 'chestnut')]
+        if not far:
+            jaw.extend([centered(sign*.28, 1.04, -4.86, .28, .25, .18, 'jaw_tip'),
+                        centered(sign*.41, 1.22, -4.47, .39, .34, .33, 'chestnut')])
+        parts['mandible_' + side]['cubes'] = jaw
+
+        # Start at the face rather than burying the first beads under the forehead.
+        base, tip = [parts[f'antenna_{side}_{i}'] for i in (1, 2)]
+        start = (.78*sign, 2.04, -4.56)
+        bend = (1.30*sign, 2.32, -5.48)
+        end = (2.37*sign, 1.91, -7.15)
+        base['pivot'], tip['pivot'] = start, bend
+        for b, a, d, count in [(base,start,bend,4), (tip,bend,end,8)]:
+            def point(t):
+                x,y,z = [u+(v-u)*t for u,v in zip(a,d)]
+                return (x,y+(.16 if b is tip else .04)*4*t*(1-t),z)
+            if far:
+                b['cubes'] = ([strut(a, point(.5), .19, 'bead'), strut(point(.5), d, .19, 'bead')]
+                              if b is tip else [strut(a, d, .19, 'bead')])
+            else:
+                b['cubes'] = [strut(point(i/count), point((i+1)/count),
+                                    .175 if i%2 else .235, 'link' if i%2 else 'bead', .025)
+                              for i in range(count)]
+        if not far:
+            base['cubes'].append(centered(*start,.31,.30,.32,'amber'))
+
+        for n in range(1,4):
+            leg = f'leg_{side}{n}'
+            thigh, shin, foot = [parts[leg+s] for s in ('','_lower','_foot')]
+            h, a = thigh['pivot'], foot['pivot']
+            # Raise and draw in the knee. Leave the foot endpoints fixed for climbing.
+            k = [h[0]+.73*(a[0]-h[0]), h[1]+.38, h[2]+.73*(a[2]-h[2])]
+            shin['pivot'] = k
+            thigh['cubes'] = [strut(h,k,.27,'leg_gold')]
+            shin['cubes'] = [strut(k,a,.205,'leg_gold')]
+            foot['cubes'][0]['uv'] = centered(0,0,0,1,1,1,'leg_gold')['uv']
+            if not far:
+                thigh['cubes'].append(centered(*h,.39,.38,.40,'neck'))
+                shin['cubes'].extend([centered(*k,.34,.34,.34,'knee'),
+                                      centered(*a,.27,.29,.27,'knee')])
+
+    thorax = []
+    for z,length,w,h in [(-1.83,.96,2.09,1.44),(-.89,.96,2.03,1.38),(.01,.90,2.24,1.62)]:
+        thorax.append(centered(0,1.73,z,w,h,length,'shield' if z<0 else 'ivory'))
+        if not far:
+            thorax.extend([centered(0,1.73+h/2+.06,z,w*.86,.17,length-.11,'rim' if z<0 else 'milk'),
+                           centered(0,1.73+h/2+.17,z,w*.66,.09,length-.24,'rim' if z<0 else 'cream'),
+                           centered(0,1.73-h/2-.06,z,w*.80,.17,length-.09,'neck' if z<0 else 'belly_soft')])
+    parts['thorax']['cubes'] = thorax
+    # Seven horizontal courses per ring, with recessed skin behind each flexible joint.
+    for i,(w,h) in enumerate([(2.53,2.07),(2.77,2.30),(2.87,2.40),(2.76,2.31),(2.39,2.00),(1.82,1.54)]):
+        b = parts[abdomen_bone(i)]
+        _,y,z = b['pivot']
+        if far:
+            b['cubes'] = [centered(0,y,z+.30,w*.94,h*.92,.62,'milk')]
             continue
-        colours = WORKER_ABDOMEN_COLOURS if b['name'].startswith('abdomen') else WORKER_COLOURS
-        nb = {k: v for k, v in b.items() if k != 'cubes'}
-        nb['pivot'] = [round(v * WORKER_SCALE, 3) for v in b['pivot']]
-        cubes = []
+        b['cubes'] = [centered(0,y+h*dy,z+.28,w*width,h*height,depth,tile)
+                      for dy,width,height,depth,tile in [
+                          (0,1,.36,.58,'milk'), (.255,.935,.17,.56,'milk'),
+                          (.39,.795,.12,.53,'milk'), (.468,.56,.07,.48,'cream'),
+                          (-.25,.93,.16,.55,'ivory'), (-.38,.77,.12,.52,'ivory'),
+                          (-.456,.54,.065,.47,'belly_soft')]]
+        b['cubes'].append(centered(0,y,z+.56,w*.78,h*.73,.24,'fold') if i<5 else
+                          centered(0,y,z+.55,w*.70,h*.68,.12,'ivory'))
+    for b in bones:
+        b['pivot'] = [round(v * WORKER_SCALE, 3) for v in b['pivot']]
         for c in b.get('cubes', []):
-            swatch = name_of[tuple(c['uv']['north']['uv'])]
-            if swatch == 'eye':
-                continue
-            nc = cube([v * WORKER_SCALE for v in c['origin']], [v * WORKER_SCALE for v in c['size']], colours.get(swatch, swatch),
-                      [v * WORKER_SCALE for v in c['pivot']] if 'pivot' in c else None, c['rotation'][1] if 'rotation' in c else 0.0)
-            cubes.append(nc)
-        if cubes:
-            nb['cubes'] = cubes
-        bones.append(nb)
+            for key in ('origin', 'size', 'pivot'):
+                if key in c:
+                    c[key] = [round(v * WORKER_SCALE, 3) for v in c[key]]
     return bones
 
 # --- the soldiers: the worker's pale body with a big armoured head and long crossing jaws ---------------------
@@ -748,6 +851,9 @@ def animations(name='termite_king', bones=None):
     wiggle = lambda a: {'0': [0, 0, 0], '0.6': [a, 0, 0], '1.2': [0, 0, 0], '1.8': [-a, 0, 0], '2.4': [0, 0, 0]}
     idle = {'antenna_l_1': {'rotation': wiggle(10)}, 'antenna_r_1': {'rotation': wiggle(-10)},
             'head': {'rotation': {'0': [0, 0, 0], '1.2': [0, 5, 0], '2.4': [0, 0, 0]}}}
+    if name == 'termite_worker':
+        for side, angles in [('l',(21,30,14,24,21)),('r',(16,12,28,19,16))]:
+            idle[f'antenna_{side}_1']['rotation'] = {f'{i*.6:.1f}':[v,0,0] for i,v in enumerate(angles)}
     clips = {'idle': {'loop': True, 'animation_length': 2.4, 'bones': idle}}
     if bones is not None:
         clips.update(walk_clips(name, bones))
@@ -755,6 +861,20 @@ def animations(name='termite_king', bones=None):
     clips['freeze'] = {'loop': True, 'animation_length': FREEZE_SECONDS, 'bones': freeze()}
     clips['paralysed_fall'] = {'loop': False, 'animation_length': FALL_SECONDS, 'bones': paralysed_fall(name)}
     clips['paralysed'] = {'loop': True, 'animation_length': PARALYSED_SECONDS, 'bones': paralysed(name)}
+    if name == 'termite_worker':
+        # The worker is vertical during peek. Past the chimney rim there is no wall
+        # under the antennae. Convert DoorwayMotion.PEEK_DEPTH minus BodyPlans.liftFor
+        # into model pixels, using the worker's 0.2 high box and 0.75 renderer scale.
+        margin = .25 - 5.57/16 + .1/.65
+        lift = 4.21/16 - .1/.75 + margin
+        rim = -(.2/.75 - lift)*16
+        clips['peek']['timeline'] = {'0': f'hole {rim:.3f}'}
+        # Fold the front legs back while the head swings out of the vertical chimney.
+        for side, sign in [('l',1),('r',-1)]:
+            clips['peek']['bones'][f'leg_{side}1'] = {'rotation': {
+                '0':[0,0,0], '0.12':[0,0,-sign*9], '0.45':[0,-sign*31,-sign*9],
+                '2.3':[0,-sign*31,-sign*9], '2.68':[0,0,-sign*9], '2.8':[0,0,0]}}
+        clips['paralysed_fall']['bones']['body']['position']['0.12'] = [0,.46,0]
     # (the swollen queen and the soldiers are cleaned by the workers, never themselves: M8 step 3Q)
     if bones is not None and name in ('termite_worker', 'termite_king'):
         clips.update(cleaning_clips(name, bones))
@@ -767,7 +887,11 @@ def cleaning_clips(name, bones):
     made by tools/groom_motion.py, each checked. Termites rest standing: no nap clip."""
     import groom_motion as gm
     rig = rig_of(name, bones)
-    clips = gm.groom_clips(rig, gm.TERMITE)
+    grooming = gm.TERMITE
+    if name == 'termite_worker':
+        # The worker's sockets sit farther forward. Sweep out to meet the forefoot.
+        grooming = dict(grooming, comb=dict(grooming['comb'], a1=(60, -68, 0)))
+    clips = gm.groom_clips(rig, grooming)
     if name == 'termite_worker':   # (only workers clean nestmates: AllogroomGoal; soldiers and royals are cleaned)
         made, miss = gm.groom_nestmate(rig)
         if miss > 0.05:
@@ -830,9 +954,14 @@ def model_boxes(bones, pose=None, anim=None):
             (ox, oy, oz), (sx, sy, sz) = c['origin'], c['size']
             corners = [(ox + dx * sx, oy + dy * sy, oz + dz * sz) for dx in (0, 1) for dy in (0, 1) for dz in (0, 1)]
             if 'rotation' in c:
-                px, _, pz = c['pivot']
+                px, py, pz = c['pivot']
                 turned = []
                 for x, y, z in corners:
+                    if c['rotation'][0] or c['rotation'][2]:
+                        import anim_lab
+                        d = anim_lab.turn((x-px, y-py, z-pz), c['rotation'])
+                        turned.append((px+d[0],py+d[1],pz+d[2]))
+                        continue
                     tx, tz = turn(x - px, z - pz, c['rotation'][1])
                     turned.append((px + tx, y, pz + tz))
                 corners = turned
@@ -1023,7 +1152,20 @@ def write_clips():
     dump_clips('termite_minor_soldier', soldier_animations('termite_minor_soldier', minor))
     dump_clips('termite_major_soldier', soldier_animations('termite_major_soldier', major))
 
-if __name__ == '__main__' and sys.argv[1:] == ['clips']:
+def write_worker():
+    import young_textures
+    worker = worker_model()
+    for name, model in [('termite_worker', worker), ('termite_worker_far', worker_model(far=True))]:
+        dump(f'geo/entity/{name}.geo.json', geo('geometry.'+name, model))
+        make_texture(os.path.join(ROOT, 'textures', 'entity', name+'.png'))
+        young_textures.pale(name, *young_textures.YOUNG['termite_worker'])
+    dump_clips('termite_worker', animations('termite_worker', worker))
+    return worker
+
+
+if __name__ == '__main__' and sys.argv[1:] == ['worker']:
+    write_worker()
+elif __name__ == '__main__' and sys.argv[1:] == ['clips']:
     write_clips()
     print('termite clips written')
 elif __name__ == '__main__':
@@ -1034,9 +1176,7 @@ elif __name__ == '__main__':
     os.makedirs(os.path.join(ROOT, 'textures', 'entity'), exist_ok=True)
     make_texture(os.path.join(ROOT, 'textures', 'entity', 'termite_king.png'))
     make_texture(os.path.join(ROOT, 'textures', 'entity', 'termite_queen.png'))
-    worker = worker_model()
-    dump('geo/entity/termite_worker.geo.json', geo('geometry.termite_worker', worker))
-    make_texture(os.path.join(ROOT, 'textures', 'entity', 'termite_worker.png'))
+    worker = write_worker()
     make_nymph_texture(os.path.join(ROOT, 'textures', 'entity', 'termite_nymph.png'))
     minor, major = soldier_model(False), soldier_model(True)
     for rank, model in (('minor', minor), ('major', major)):
@@ -1045,7 +1185,6 @@ elif __name__ == '__main__':
     # One clip file for each model (B11, 2026-10-18), so each walk's stride note fits its own body.
     dump_clips('termite_king', animations('termite_king', king))
     dump_clips('termite_queen', animations('termite_queen', queen))
-    dump_clips('termite_worker', animations('termite_worker', worker))
     dump_clips('termite_minor_soldier', soldier_animations('termite_minor_soldier', minor))
     dump_clips('termite_major_soldier', soldier_animations('termite_major_soldier', major))
     render([('KING', model_boxes(king)), ('WORKER', model_boxes(worker)), ('MINOR SOLDIER', model_boxes(minor)),
