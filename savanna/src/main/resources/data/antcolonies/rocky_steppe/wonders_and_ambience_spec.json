@@ -34,6 +34,22 @@
       "item_bulb": "antcolonies:kopje_rain_lily_bulb",
       "pollinator_tag": "antcolonies:nectar_flowers",
       "placement": "Scattered along the greener rainwater-runoff apron at the foot of kopjes. Stays dormant until the Desert Bloom Rain Awakening, then buds and bursts into scarlet starburst globes for 1-2 Minecraft days."
+    },
+    "kopje_berry_shrub": {
+      "block": "antcolonies:kopje_berry_shrub",
+      "item_berry": "antcolonies:kopje_berry",
+      "states": [
+        "leafy",
+        "flowering",
+        "fruiting"
+      ],
+      "substrate": [
+        "antcolonies:steppe_grit",
+        "antcolonies:bedrock_pavement",
+        "minecraft:packed_mud",
+        "minecraft:coarse_dirt"
+      ],
+      "placement": "Gnarled dusty-olive Grewia rock-berry shrub hugging kopje bases & runoff aprons. Daily browse/berry food for future Rock Hyraxes, Klipspringers, Olive Baboons & birds; waist-high cover for Scrub Hares, Rock Agamas & Leopards; drops edible antcolonies:kopje_berry when fruiting."
     }
   },
   "unique_events_and_discoverables": {

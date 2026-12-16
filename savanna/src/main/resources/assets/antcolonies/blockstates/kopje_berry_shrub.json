@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=leafy": {
+      "model": "antcolonies:block/kopje_berry_shrub_leafy"
+    },
+    "stage=flowering": {
+      "model": "antcolonies:block/kopje_berry_shrub_flowering"
+    },
+    "stage=fruiting": {
+      "model": "antcolonies:block/kopje_berry_shrub_fruiting"
+    }
+  }
+}
