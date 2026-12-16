@@ -103,17 +103,19 @@ small savanna may have none.** `/locate biome` finds it.
    some dry days it dries again. Rain is weather, not season, so reading it does not break the one-season-source
    rule.
 
-## The kopjes' spacing (2026-12-15, waits for the user's look)
+## The kopjes' spacing (the user's pick, 2026-12-15: far apart)
 
 The user: "I want them to feel spread out but always at least 1 or 2 in view ... you tell me what feels natural".
+Then, after walking the page: "lets do far apart", "what you showed in the simulation for far apart is perfect". **So build
+exactly the page's `far apart` layout; change none of its numbers unasked.**
 **The page to walk through it:** `references/rocky_steppe/kopje_walk.html` (the artifact "Walk among the kopjes",
 made by `node tools/drylands/kopje_walk.js`), Neon's kopjes on a steppe 500 across, at a player's eye height.
 
-**The rule (my pick; `tools/drylands/kopje_layout.js`, shared by the page and the measuring):**
-- **One group in every 128 by 128 blocks**, at random inside its square but never nearer than 80 to the next group
-  (Minecraft's structure grid, spacing 8 chunks, separation 4). No square is left empty: that is what keeps rock in view.
-- **Three groups in four have a hero kopje** (12 to 15 tall), with 0 to 3 tors round it, mostly 1 or 2, 27 to 42 blocks
-  off. The fourth is tors alone, 1 to 3 of them.
+**The rule (`far apart` in `tools/drylands/kopje_layout.js`, shared by the page and the measuring):**
+- **One group in every 176 by 176 blocks**, at random inside its square but never nearer than 112 to the next group
+  (Minecraft's structure grid, spacing 11 chunks, separation 6). No square is left empty.
+- **Six groups in ten have a hero kopje** (11 to 15 tall), with 0, 1 or 2 tors round it, mostly 1, 27 to 42 blocks
+  off. The others are tors alone, 1 or 2 of them.
 - **The tors trail off along one line, the land's grain**, the same for a whole steppe and bent a little a group. Real
   granite breaks along its joints, so real kopjes run in lines; it also hides the grid.
 - **No two alike side by side:** each of Neon's six shapes is turned four ways, mirrored, and roughened by its own seed.
@@ -122,19 +124,22 @@ made by `node tools/drylands/kopje_walk.js`), Neon's kopjes on a steppe 500 acro
 **Measured** on the steppes of four real maps, 2,500 places a layout (`node tools/drylands/kopje_spacing.js <folder of
 dumps>`). In view: half of it clear of the rocks before it and 3 degrees tall or more, so a hero kopje to about 250
 blocks and a tor to about 130, at the user's render distance of 16 chunks. Ahead: in what the screen shows, any way you
-look. At 10 chunks one ahead is 89% for my pick.
+look.
 
 | Layout | One a square of | One ahead | Two ahead | Two places, turning round | Nearest rock, middle (most) | On a steppe 500 across |
 |---|---|---|---|---|---|---|
-| Far apart | 176 | 68% | 28% | 88% | 55 (105) | 4 heroes, 8 tors |
+| **Far apart (the user's pick)** | **176** | **68%** | **28%** | **88%** | **55 (105)** | **4 heroes, 8 tors** |
 | A little wider | 144 | 86% | 55% | 99% | 40 (75) | 7, 15 |
-| **My pick** | **128** | **92%** | **69%** | **100%** | **36 (68)** | **9, 19** |
+| My pick | 128 | 92% | 69% | 100% | 36 (68) | 9, 19 |
 | A hero in every group (the plan's first guess) | 128 | 95% | 75% | 100% | 34 (67) | 12, 18 |
 | A little closer | 112 | 95% | 74% | 100% | 31 (57) | 10, 20 |
 | Close together | 96 | 97% | 80% | 100% | 25 (50) | 11, 26 |
 
-Wider, and one look in seven to one in three is empty; closer, and the open ground goes (the next rock is never 50
-blocks off). At the very edge of the land one is in view 88 times in 100. **Not in these numbers:** real land is not
+So turning round there is always one in view well inside the land (70 times in 100 at its very edge), and one look in
+three straight ahead is open plain. Tried and dropped: a hero in every group at this spacing (79% ahead); the user wants
+it as shown. **With about 4 heroes to a steppe, whatever is dealt out a hero at a time is rare** (a grotto in 2 is 2,
+art in 4 is 1, caverns in 3 is 1): those shares are looked at again in steps 5 and 7, so a steppe is not left without.
+**Not in these numbers:** real land is not
 flat as the page is, and a place where the ground will not take a kopje stays empty; counted again in new land in step 2.
 
 ## The steps (each one small, seen and tested before the next)
@@ -190,7 +195,7 @@ change to how the game plays, not a look.
 under the steppe, 8 to 40 blocks down, with its turquoise water and cool haze, and in it Neon's three chambers joined by
 short dim passages: the sinkhole dome (10 to 16 wide, open to the sky by a hole 4 to 7 across, roots and seep curtains
 hanging into the light, a mossy island in a ring of water), the stepped rimstone pools, the salt gallery with its
-tusk-worn pillars. **Our own structure, under about one hero group in 3** (about 3 to a typical steppe), with Minecraft's
+tusk-worn pillars. **Our own structure, under about one hero group in 3** (one or two to a typical steppe; looked at again when its turn comes), with Minecraft's
 own caves kept from breaking into it. You come in by a kopje's grotto or down a sinkhole. The sinkhole is the only hole in
 the steppe's ground, rimmed with rock so it shows; land animals' routes keep off it. The dim passages and salt galleries
 have monsters at night and by day, as any Minecraft cave; the sunlit domes do not. The chambers' shapes go on a page
