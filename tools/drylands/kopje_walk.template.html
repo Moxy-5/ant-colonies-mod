@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Walk among the kopjes</title>
+<meta name="claude:search" content="A walk-through 3D page of a rocky steppe in Minecraft blocks, seen at a player's eye height, to choose how far apart its granite kopjes stand. Switch between far apart, the pick and close together, walk or let it walk for you, and see the map from above.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* one screen: the land fills it, a bar of choices at the top, the map and the walking buttons at the foot. One look, daylight. */
+:root { --ink:#2b2a26; --paper:#f2ede2; --line:#b9ae98; --sky:#64a8f2; --haze:#eae0ce; --rust:#a3431f; --display:'Bitter',Georgia,serif; --body:'Public Sans',system-ui,sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--haze); color: var(--ink); font: 15px/1.4 var(--body); overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.panel { position: absolute; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
+#top { left: 16px; right: 16px; top: 16px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+h1 { font: 600 18px/1.2 var(--display); margin: 0; }
+#picks { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: 600 14px/1 var(--body); color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 3px; padding: 10px 12px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+button:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+#says { flex: 1 1 320px; margin: 0; max-width: 72ch; }
+#foot { left: 16px; bottom: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+#map { width: 190px; height: 190px; display: block; }
+#now { font-variant-numeric: tabular-nums; max-width: 190px; min-height: 2.8em; }
+#go { right: 16px; bottom: 16px; padding: 10px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 330px; }
+#go p { margin: 0; flex: 1 1 100%; font-size: 13px; }
+@media (max-width: 620px) { #top { left: 8px; right: 8px; top: 8px; padding: 10px; } h1 { font-size: 16px; } #says { font-size: 13px; } #foot { left: 8px; bottom: 8px; padding: 8px; } #map { width: 120px; height: 120px; } #now { max-width: 120px; font-size: 12px; } #go { right: 8px; bottom: 8px; max-width: 190px; } #go p { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="The steppe at eye height"></canvas>
+<div class="panel" id="top"><h1>Walk among the kopjes</h1><div id="picks"></div><p id="says"></p></div>
+<div class="panel" id="foot"><canvas id="map" width="380" height="380" aria-label="The same steppe from above"></canvas><div id="now"></div></div>
+<div class="panel" id="go">
+  <p>Drag to look round. W, A, S, D or the arrows walk, Shift sprints.</p>
+  <button id="walk">Hold to walk</button><button id="self" aria-pressed="false">Walk for me</button><button id="hop">Stand somewhere else</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/*LAYOUT*/
+</script>
+<script>
+// Neon's kopjes: the code of the approved page (references/rocky_steppe/neon_kopjes_v2_studio.html), as it is
+const Neon = (() => {
+/*NEON*/
+  return {KOPJE_SPECS, T, ATLAS_COLS, ATLAS_ROWS, buildAtlasCanvas, generateKopjeBlocks, emitKopjeBlocks, MeshBuilder, fbm2, hash2};
+})();
+</script>
+<script>
+(() => {
+  const R = 250, SIZE = 720, HALF = SIZE / 2, SEED = /*SEED*/41, EYE = 1.62;   // a typical steppe, 500 blocks across
+  const CHOICES = {
+    far: ['Far apart', 'far apart', 'A group every 176 blocks or so. Lots of open ground, but one look in three has no kopje in it.'],
+    pick: ['My pick', 'my pick', 'A group every 128 blocks or so. At least two places to walk to wherever you stand, one in 92 of 100 looks straight ahead, and open ground between them.'],
+    close: ['Close together', 'close together', 'A group every 96 blocks or so. There is always rock ahead, and it starts to read as one rock field.'],
+  };
+  const $ = id => document.getElementById(id), sky = new THREE.Color('#64a8f2'), haze = new THREE.Color('#dfe3e2');
+  const renderer = new THREE.WebGLRenderer({canvas: $('view'), antialias: true, preserveDrawingBuffer: true});
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.1, 900);
+  const atlas = new THREE.CanvasTexture(Neon.buildAtlasCanvas('VANILLA_PURE'));
+  atlas.magFilter = atlas.minFilter = THREE.NearestFilter; atlas.flipY = false; atlas.generateMipmaps = false;
+  const common = `uniform sampler2D atlas; uniform vec3 haze; uniform vec3 tint; varying vec3 vAt;
+    vec3 far(vec3 c) { float vFar = distance(vAt, cameraPosition), f = clamp((vFar - 130.0) / 130.0, 0.0, 1.0); return mix(c, haze, f * f * 0.9); }`;   // (the game's haze at 16 chunks: thin till the last of it)
+  const uniforms = {atlas: {value: atlas}, haze: {value: haze}, land: {value: null}, means: {value: null}, tint: {value: new THREE.Color(1, 1, 1)}};
+  const rock = new THREE.ShaderMaterial({uniforms, side: THREE.DoubleSide, vertexShader: `attribute float ao; varying vec2 vUv; varying float vAo; varying vec3 vN; varying vec3 vAt;
+      void main() { vUv = uv; vAo = ao; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: common + ` varying vec2 vUv; varying float vAo; varying vec3 vN;
+      void main() { vec4 t = texture2D(atlas, vUv); if (t.a < 0.5) discard; float s = vN.y > 0.5 ? 1.0 : vN.y < -0.5 ? 0.5 : abs(vN.x) > 0.5 ? 0.66 : 0.82; gl_FragColor = vec4(far(min(vec3(1.0), t.rgb * tint * s * vAo * 1.15)), 1.0); }`});
+  const grass = rock.clone(); grass.uniforms = {...uniforms, tint: {value: new THREE.Color(0.95, 0.78, 0.5)}};
+  const floor = new THREE.ShaderMaterial({uniforms, extensions: {derivatives: true}, vertexShader: `varying vec3 vAt; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: common + ` uniform sampler2D land; uniform sampler2D means;
+      void main() { vec2 p = vAt.xz, cell = floor(p); float id = floor(texture2D(land, (cell + ${HALF}.5) / ${SIZE}.0).r * 255.0 + 0.5);
+        vec2 at = (floor(fract(p) * 16.0) + 0.5) / 16.0, tile = vec2(mod(id, ${Neon.ATLAS_COLS}.0), floor(id / ${Neon.ATLAS_COLS}.0));
+        vec3 c = texture2D(atlas, (tile + at) / vec2(${Neon.ATLAS_COLS}.0, ${Neon.ATLAS_ROWS}.0)).rgb, m = texture2D(means, vec2((id + 0.5) / 32.0, 0.5)).rgb;
+        gl_FragColor = vec4(far(mix(c, m, smoothstep(12.0, 46.0, distance(vAt, cameraPosition)))), 1.0); }`});
+  { // each tile's middle colour, for ground too far off to show its pixels
+    const ctx = atlas.image.getContext('2d'), out = new Uint8Array(32 * 4);
+    for (let t = 0; t < 32; t++) { const d = ctx.getImageData((t % Neon.ATLAS_COLS) * 16, Math.floor(t / Neon.ATLAS_COLS) * 16, 16, 16).data; for (let c = 0; c < 3; c++) { let s = 0; for (let i = 0; i < 256; i++) s += d[i * 4 + c]; out[t * 4 + c] = s / 256; } out[t * 4 + 3] = 255; }
+    uniforms.means.value = new THREE.DataTexture(out, 32, 1, THREE.RGBAFormat); uniforms.means.value.needsUpdate = true;
+  }
+  const heaven = new THREE.Mesh(new THREE.SphereGeometry(800, 24, 12), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, uniforms: {a: {value: sky}, b: {value: haze}}, vertexShader: 'varying vec3 v; void main() { v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 a; uniform vec3 b; varying vec3 v; void main() { gl_FragColor = vec4(mix(b, a, smoothstep(0.0, 0.35, normalize(v).y)), 1.0); }'}));
+  scene.add(heaven);
+  const plain = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), floor); plain.rotation.x = -Math.PI / 2; scene.add(plain);
+
+  const shapes = {}, meshes = {};
+  function geometry(mb) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(mb.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(mb.norm, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(mb.uv, 2)); g.setAttribute('ao', new THREE.Float32BufferAttribute(mb.ao, 1)); return g;
+  }
+  for (const key of Object.keys(Neon.KOPJE_SPECS)) {
+    const grid = Neon.generateKopjeBlocks(key, 42, {useDetailShapes: true, useGradient: true, pools: true}), mb = new Neon.MeshBuilder();
+    Neon.emitKopjeBlocks(mb, grid, 0, 0, 0, {full: 0, slab: 0, stair: 0, wall: 0, water: 0});
+    shapes[key] = KopjeLayout.columns(grid); meshes[key] = geometry(mb);
+  }
+  const T = Neon.T, edge = (x, z) => R + 34 * (Neon.fbm2(x * 0.012 + 40, z * 0.012 + 40, 77) - 0.5) * 2 - Math.hypot(x, z);   // blocks inside the steppe
+  let kopjes = [], tops = new Uint8Array(SIZE * SIZE), things = new THREE.Group(), me = {x: 0, y: 0, z: 0, yaw: 0, pitch: 0.02}, choice = 'pick', stops = 0, mapLand;
+  scene.add(things);
+  const top = (x, z) => { const i = Math.floor(x) + HALF, j = Math.floor(z) + HALF; return i < 0 || j < 0 || i >= SIZE || j >= SIZE ? 0 : tops[j * SIZE + i]; };
+  function lay() {
+    const layout = KopjeLayout.LAYOUTS[CHOICES[choice][1]];
+    kopjes = KopjeLayout.within(layout, SEED, -R - 40, -R - 40, R + 40, R + 40, (x, z) => edge(x, z) > 28);
+    tops = new Uint8Array(SIZE * SIZE); scene.remove(things); things = new THREE.Group(); scene.add(things);
+    for (const k of kopjes) {
+      const mesh = new THREE.Mesh(meshes[k.shape], rock); mesh.position.set(k.x, 0, k.z); mesh.rotation.y = -k.turn * Math.PI / 2; if (k.mirror) mesh.scale.x = -1;
+      things.add(mesh);
+      for (const [bx, bz, t] of shapes[k.shape].tops) { const [x, z] = KopjeLayout.placed(k, bx, bz), at = (Math.floor(z) + HALF) * SIZE + Math.floor(x) + HALF; tops[at] = Math.max(tops[at], t); }
+    }
+    const land = new Uint8Array(SIZE * SIZE * 4), tufts = new Neon.MeshBuilder();
+    for (let z = -HALF; z < HALF; z++) for (let x = -HALF; x < HALF; x++) { // the ground, by the page's own words: pavement at a kopje's foot, grit, gold turf in the fade
+      const into = edge(x, z), n = Neon.fbm2(x * 0.11 + 5.2, z * 0.11 - 3.1, 202), wide = Neon.fbm2(x * 0.03, z * 0.03, 303), dice = Neon.hash2(x, z, 511);
+      let foot = 9; for (const k of kopjes) { const dx = x - k.x, dz = z - k.z; if (dx * dx + dz * dz < 900) foot = Math.min(foot, Math.hypot(dx, dz) / (shapes[k.shape].reach + 2)); }
+      foot += (Neon.fbm2(x * 0.15, z * 0.15, 404) - 0.5) * 0.45;
+      let t = T.STEPPE_GRIT;
+      if (into < 40 * wide * 1.6) t = T.STRAW_TURF;
+      else if (foot < 1.1) t = dice > 0.74 ? T.PAVEMENT_LICHEN : T.PAVEMENT;
+      else if (foot < 1.35 && n > 0.46) t = T.PEBBLE_GRIT;
+      else if (wide > 0.66) t = dice > 0.8 ? T.PAVEMENT_LICHEN : T.PAVEMENT;
+      else if (n < 0.34) t = T.STRAW_TURF;
+      else if (n > 0.70) t = T.PEBBLE_GRIT;
+      const at = ((z + HALF) * SIZE + x + HALF) * 4; land[at] = t; land[at + 3] = 255;
+      if (!tops[at / 4] && (t === T.STRAW_TURF ? dice < 0.09 : t === T.STEPPE_GRIT && dice < 0.012)) {
+        const tall = 0.5 + 0.5 * Neon.hash2(x, z, 9);
+        for (const way of [dice * 60, dice * 60 + Math.PI / 2]) { const dx = Math.cos(way) * 0.47, dz = Math.sin(way) * 0.47, X = x + 0.5, Z = z + 0.5; tufts.addQuad([X - dx, tall, Z - dz], [X + dx, tall, Z + dz], [X + dx, 0, Z + dz], [X - dx, 0, Z - dz], [0, 1, 0], T.SILVER_GRASS, 0.07, 0.07, 0.93, 0.93); }
+      }
+    }
+    if (uniforms.land.value) uniforms.land.value.dispose();
+    uniforms.land.value = new THREE.DataTexture(land, SIZE, SIZE, THREE.RGBAFormat); uniforms.land.value.needsUpdate = true;
+    things.add(new THREE.Mesh(geometry(tufts), grass));
+    const means = uniforms.means.value.image.data, cv = mapLand = document.createElement('canvas'); cv.width = cv.height = SIZE;
+    const c = cv.getContext('2d'), img = c.createImageData(SIZE, SIZE);
+    for (let i = 0; i < SIZE * SIZE; i++) { const t = land[i * 4] * 4, h = tops[i]; for (let q = 0; q < 3; q++) img.data[i * 4 + q] = h ? (h > 9 ? 60 : 95) : means[t + q]; img.data[i * 4 + 3] = 255; }
+    c.putImageData(img, 0, 0);
+    for (const b of document.querySelectorAll('#picks button')) b.setAttribute('aria-pressed', b.dataset.key === choice);
+    $('says').textContent = CHOICES[choice][2];
+  }
+  const SPOTS = [[-40, 130, 0.35], [60, -60, 2.5], [-150, -30, 4.4], [140, 60, 1.2], [0, 0, 3.6], [-90, -140, 5.3]];
+  function stand() { // on open ground
+    const [x, z, yaw] = SPOTS[stops % SPOTS.length];
+    for (let r = 0; r < 60; r++) { const a = r * 2.4, px = x + r * Math.cos(a), pz = z + r * Math.sin(a); if (kopjes.every(k => Math.hypot(k.x - px, k.z - pz) > 34)) { Object.assign(me, {x: px, z: pz, y: 0, yaw, pitch: 0.02}); return; } }
+  }
+  for (const [key, c] of Object.entries(CHOICES)) { const b = document.createElement('button'); b.textContent = c[0]; b.dataset.key = key; b.id = 'pick-' + key; b.onclick = () => { history.replaceState(null, '', '#' + key); choice = key; lay(); if (top(me.x, me.z)) stand(); }; $('picks').append(b); }
+  $('hop').onclick = () => { stops++; stand(); };
+
+  const keys = new Set(); let held = false, self = false, goal = null, been = [];
+  addEventListener('keydown', e => { keys.add(e.code); if (/Arrow|Space/.test(e.code) && e.target === document.body) e.preventDefault(); }); addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+  $('walk').addEventListener('pointerdown', e => { held = true; e.target.setPointerCapture(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) $('walk').addEventListener(n, () => held = false);
+  $('walk').addEventListener('contextmenu', e => e.preventDefault());
+  $('self').onclick = () => { self = !self; goal = null; $('self').setAttribute('aria-pressed', self); };
+  let drag = null; $('view').addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; $('view').setPointerCapture(e.pointerId); });
+  $('view').addEventListener('pointermove', e => { if (!drag) return; me.yaw -= (e.clientX - drag[0]) * 0.004; me.pitch = Math.max(-1.4, Math.min(1.4, me.pitch + (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; });
+  for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, () => drag = null);
+
+  function step(dt) {
+    let f = (keys.has('KeyW') || keys.has('ArrowUp') || held ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), s = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    if (self) { // on to the nearest group not seen yet, passing by its side
+      if (!goal || Math.hypot(goal.x - me.x, goal.z - me.z) < 26) { if (goal) been.push(goal.group); let left = kopjes.filter(k => !been.includes(k.group)); if (!left.length) { been = []; left = kopjes; } goal = left.sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; }
+      const want = Math.atan2(-(goal.x - me.x), -(goal.z - me.z)), off = ((want - me.yaw + 3 * Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+      if (!drag) me.yaw += off * Math.min(1, dt * 1.2); f = 1;
+    }
+    const n = Math.hypot(f, s) || 1, v = (keys.has('ShiftLeft') || keys.has('ShiftRight') || self ? 5.6 : 4.3) * dt / n;   // the game's walk and sprint
+    const dx = (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * v, dz = (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * v;
+    let stuck = true;
+    for (const [a, b] of [[dx, 0], [0, dz]]) { const x = me.x + a, z = me.z + b; if (Math.abs(x) < HALF - 20 && Math.abs(z) < HALF - 20 && top(x + Math.sign(a) * 0.3, z + Math.sign(b) * 0.3) <= me.y + 1.3) { if (Math.abs(a) + Math.abs(b) > 1e-6) stuck = false; me.x = x; me.z = z; } }
+    if (self && stuck) { me.x += Math.cos(me.yaw) * v; me.z -= Math.sin(me.yaw) * v; been.push(goal.group); goal = null; }
+    const ground = top(me.x, me.z); me.y = ground > me.y ? Math.min(ground, me.y + 8 * dt) : Math.max(ground, me.y - 12 * dt);
+  }
+  function map() {
+    const c = $('map').getContext('2d'), w = 380, s = w / (2 * R + 60); c.imageSmoothingEnabled = true; c.drawImage(mapLand, HALF - R - 30, HALF - R - 30, 2 * R + 60, 2 * R + 60, 0, 0, w, w);
+    const x = (me.x + R + 30) * s, z = (me.z + R + 30) * s, half = Math.atan(Math.tan(35 * Math.PI / 180) * camera.aspect), way = -me.yaw - Math.PI / 2;
+    c.fillStyle = 'rgba(163,67,31,.28)'; c.beginPath(); c.moveTo(x, z); c.arc(x, z, 120 * s, way - half, way + half); c.fill(); c.fillStyle = '#a3431f'; c.beginPath(); c.arc(x, z, 6, 0, 7); c.fill();
+    const seen = KopjeLayout.view(kopjes, shapes, me.x, me.z, 256, me.y + EYE), look = way * 180 / Math.PI, deg = half * 180 / Math.PI;
+    const ahead = seen.filter(o => Math.abs((((o.way - look) % 360) + 540) % 360 - 180) < deg).length, near = Math.min(...kopjes.map(k => Math.max(0, Math.hypot(k.x - me.x, k.z - me.z) - shapes[k.shape].reach)));
+    $('now').textContent = `${ahead} clearly ahead, ${seen.length} all round. Nearest ${Math.round(near)} blocks off.`;
+  }
+  function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  addEventListener('resize', size); size();
+  function route() { const key = location.hash.slice(1); if (CHOICES[key]) choice = key; lay(); }
+  addEventListener('hashchange', route); route(); stand();
+  let last = performance.now(), drawn = 0;
+  (function frame(now) {
+    const dt = Math.min(0.1, Math.max(0, ((now || last) - last) / 1000)); last = now || last; step(dt);
+    camera.position.set(me.x, me.y + EYE, me.z); camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); heaven.position.copy(camera.position);
+    renderer.render(scene, camera); if (drawn++ % 12 === 0) map(); requestAnimationFrame(frame);
+  })();
+  window.kopjeWalk = {me, lay, view: () => kopjes};
+})();
+</script>
+</body>
+</html>

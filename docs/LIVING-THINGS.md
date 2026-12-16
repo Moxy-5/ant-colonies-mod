@@ -190,6 +190,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - Mopane (*Colophospermum mopane*: slender dark stems from one foot, butterfly leaves turning olive to copper through the dry season; a cut-low sprouting form): BUILT (2026-12-14, the red thornveld's groves, in Neon's later approved shape).
   - Matchstick mistletoe (*Tapinanthus*: a green clump in the mopanes, orange flowers for the bees, red berries): BUILT (2026-12-14).
   - Corkwood (*Commiphora*: a short swollen bent trunk, peeling tan bark, blunt forks, bare most of the dry season): LOOKS.
+  - Rock-berry shrub (low dusty-olive bush round the kopjes' feet, berries to pick; hares' cover, impala's browse) and, in the caves under them, seep-cress (a wet green mat with white flowers on the pools' rims): PLANNED 2026-12-15, `docs/plans/rocky-steppe.md`, Neon's models.
   - Black thorn (*Senegalia mellifera*: dark zigzag twigs, ivory hooks, 1.5 to 2 high and 3 across; a low fan, a crooked fork, a half-dead bush; cream flowers after rain; it holds back who walks in, no damage): BUILT (2026-12-14, the red thornveld's thickets, in Neon's approved shape).
   - Aloe (a blue-green rosette with amber teeth, an orange-red torch to 2 blocks, a dark spent stalk later): LOOKS.
   - Silver Bushman grass (*Stipagrostis*: cream plumes leaning one way; looks only, as food the same dry grass): LOOKS, not approved: it waits for the dry grass's new look, which the user makes another time (2026-12-12).

@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rocky Steppe &amp; Kopje Caverns — Proposed Ecosystem Plants Studio</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .pill-btn { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+  .swatch-chip { width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(128,128,128,0.45); display: inline-block; flex-shrink: 0; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 flex flex-col h-full select-none">
+
+  <!-- Top Header -->
+  <header class="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Ecosystem Plants</span>
+      <h1 class="text-sm font-semibold leading-tight truncate">Proposed Rocky Steppe &amp; Cave Flora <span class="font-normal text-[var(--muted-foreground)]">+ Fixed Fireball Rain-Lily</span></h1>
+    </div>
+    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+      <nav id="viewTabs" class="flex items-center gap-1">
+        <button data-view="lineup"  class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">1. All Proposals + Fixed Lily</button>
+        <button data-view="surface" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">2. On Kopje Apron</button>
+        <button data-view="cave"    class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">3. Inside Kopje Caverns</button>
+        <button data-view="solo"    class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">4. Solo Turntable</button>
+      </nav>
+      <button id="togPanel" class="pill-btn px-2 py-1 rounded text-xs font-medium border">Controls</button>
+    </div>
+  </header>
+
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+    <!-- 3D Viewport -->
+    <main class="relative flex-1 min-h-[300px] min-w-0 bg-[var(--content)] overflow-hidden">
+      <canvas id="glCanvas" class="absolute inset-0 w-full h-full"></canvas>
+
+      <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div id="camPresets" class="pointer-events-auto flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1 shadow-sm"></div>
+        <div id="modeBadge" class="pointer-events-auto flex items-center gap-1.5 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1 text-xs font-medium shadow-sm"></div>
+      </div>
+
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+        <div id="sceneNote" class="pointer-events-auto max-w-2xl bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1.5 text-xs text-[var(--muted-foreground)] shadow-sm"></div>
+        <div class="bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--muted-foreground)] font-mono">
+          Drag: Orbit · Right/Shift-Drag: Pan · Wheel: Zoom
+        </div>
+      </div>
+
+      <div id="glErr" class="hidden absolute inset-0 flex items-center justify-center p-6 bg-[var(--background)]">
+        <div class="max-w-md bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 text-sm">
+          <div class="font-semibold text-[var(--error)] mb-1">WebGL Error</div>
+          <p id="glErrMsg" class="text-xs text-[var(--muted-foreground)]"></p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Collapsible Inspector Sidebar -->
+    <aside id="inspectorPanel" class="shrink-0 w-full max-h-[36vh] lg:max-h-none lg:w-80 border-t lg:border-t-0 lg:border-l border-[var(--border)] bg-[var(--card)] overflow-y-auto p-3 space-y-3 text-xs">
+
+      <!-- Weather / Season Trigger -->
+      <section class="space-y-1.5">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Weather State (Watch Living Stones!)</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btnDry"   class="pill-btn px-2 py-1.5 rounded border font-medium flex items-center gap-1.5 justify-center"><span class="swatch-chip" style="background:#E6B75C"></span>Dry Sun</button>
+          <button id="btnBloom" class="pill-btn px-2 py-1.5 rounded border font-medium flex items-center gap-1.5 justify-center"><span class="swatch-chip" style="background:#54B368"></span>Desert Bloom</button>
+        </div>
+      </section>
+
+      <!-- Rock-Berry Stage Switcher -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Kopje Rock-Berry Stage</div>
+        <div id="berryStageBtns" class="grid grid-cols-3 gap-1">
+          <button data-bs="leafy"     class="pill-btn px-2 py-1 rounded border font-medium">Leafy</button>
+          <button data-bs="flowering" class="pill-btn px-2 py-1 rounded border font-medium">Flowering</button>
+          <button data-bs="fruiting"  class="pill-btn px-2 py-1 rounded border font-medium">Fruiting</button>
+        </div>
+      </section>
+
+      <!-- Plant Selector for Solo Turntable -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Inspect Plant Solo</div>
+        <div id="plantList" class="grid grid-cols-1 gap-1"></div>
+      </section>
+
+      <!-- Display Toggles -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="togSteve" class="pill-btn px-2 py-1.5 rounded border font-medium">Steve (1.8b)</button>
+          <button id="togSpin"  class="pill-btn px-2 py-1.5 rounded border font-medium">Auto-Orbit</button>
+        </div>
+      </section>
+
+      <!-- Ecosystem Role Card -->
+      <section id="ecoCard" class="space-y-1.5 pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-snug"></section>
+
+      <section class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[var(--muted-foreground)] font-mono">
+        <span id="statTris">0 tris</span>
+        <span id="statFps">60 fps</span>
+      </section>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const PLANTS = [
+    {
+      id: 'berry_shrub',
+      name: '1. Kopje Rock-Berry Shrub',
+      sub: 'Grewia · Woody Apron Bush',
+      color: '#D95A2B',
+      desc: 'Gnarled pale-wood shrub (~0.9b tall) with dusty olive-sage leaves, starry cream-yellow blossoms, and glossy amber/ruby berries hugging kopje bases.',
+      eco: 'Daily browse & berry food for Rock Hyraxes, Klipspringers, Olive Baboons & birds; waist-high ambush/hiding cover for Scrub Hares, Rock Agamas & Leopards; edible kopje_berry for players.'
+    },
+    {
+      id: 'living_stones',
+      name: '2. African Living Stones',
+      sub: 'Lithops · Pebble Camouflage',
+      color: '#F2CC49',
+      desc: 'Clusters of split speckled granite-buff pebbles hidden on steppe grit & bedrock pavement. Toggle Dry Sun vs Desert Bloom to watch golden & white daisies burst straight out of the "rocks"!',
+      eco: 'Signature Rocky Steppe discovery! Beloved snack for Leopard Tortoises & Rock Hyraxes; post-rain nectar bursts for Honeybees; zero cactus silhouette.'
+    },
+    {
+      id: 'crevice_fern',
+      name: '3A. Kopje Crevice Fern',
+      sub: 'Wall-Clinging Cave & Cliff Fern',
+      color: '#468E4E',
+      desc: 'Arching fan of feathery emerald fronds with dark bronze stems sprouting horizontally out of shaded vertical kopje cracks and Kopje Caverns tuff walls.',
+      eco: 'Brings vertical life to shaded cave walls where floor-only grotto ferns cannot grow; shelter for Cave Crickets, Whipspiders & resting Rock Agamas.'
+    },
+    {
+      id: 'seep_cress',
+      name: '3B. Rimstone Seep-Cress',
+      sub: 'Cave Water-Edge Micro-Flora',
+      color: '#63B882',
+      desc: 'Low glistening emerald cushion leaves with tiny ivory mineral blossoms hugging the wet outer lip of Travertine Rimstone Pools.',
+      eco: 'Underground water-edge food mat for future Cave Crickets, Snails & Frogs; visually softens the stone-to-water edge in Kopje Caverns.'
+    },
+    {
+      id: 'rain_lily_fixed',
+      name: 'Fixed: Fireball Rain-Lily',
+      sub: 'Outer Ring Removed (Pushed)',
+      color: '#E8422C',
+      desc: 'Cleaned up per your screenshot! Removed the awkward horizontal ring & detached outer halo — now a crisp, plump scarlet Minecraft flower puff with tiny golden pollen dots.',
+      eco: 'Already updated & pushed to neon/studio (6327ca28). Awakens during Desert Bloom rain as a pollinator magnet (#antcolonies:nectar_flowers).'
+    }
+  ];
+
+  const state = {
+    view: 'lineup',
+    bloom: true,
+    berryStage: 'fruiting',
+    selectedId: 'berry_shrub',
+    showSteve: true,
+    autoSpin: false,
+    panelOpen: true,
+  };
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function hash2(x, y) {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  // =========================================================================
+  // 1. Crisp 16x16 Pixel-Art Atlas (6x6 = 96x96 NEAREST)
+  // =========================================================================
+  const GRID = 6, ATLAS = 96;
+  const T = {
+    STEPPE_GRIT: 0,
+    BEDROCK_PAVEMENT: 1,
+    DRIPSTONE: 2,
+    ANDESITE: 3,
+    TUFF: 4,
+    TRAVERTINE_SIDE: 5,
+    TRAVERTINE_TOP: 6,
+    WET_TRAVERTINE: 7,
+    WATER: 8,
+    // 1. Kopje Rock-Berry Shrub
+    SHRUB_WOOD: 9,
+    SHRUB_LEAF: 10,
+    SHRUB_FLOWER: 11,
+    SHRUB_BERRY: 12,
+    // 2. African Living Stones (Lithops)
+    LITHOPS_BODY: 13,
+    LITHOPS_TOP: 14,
+    LITHOPS_GOLD_FLOWER: 15,
+    LITHOPS_WHITE_FLOWER: 16,
+    // 3A. Kopje Crevice Fern & 3B. Rimstone Seep-Cress
+    CREVICE_FERN: 17,
+    SEEP_CRESS_LEAF: 18,
+    SEEP_CRESS_BLOSSOM: 19,
+    // Fixed Fireball Rain-Lily
+    LILY_STEM: 20,
+    LILY_GLOBE_FIXED: 21,
+    LILY_DORMANT: 22,
+    // Steve
+    SKIN: 23, SHIRT: 24, PANTS: 25,
+  };
+
+  function buildAtlas() {
+    const cvs = document.createElement('canvas');
+    cvs.width = ATLAS; cvs.height = ATLAS;
+    const ctx = cvs.getContext('2d');
+    const img = ctx.createImageData(ATLAS, ATLAS);
+    const d = img.data;
+
+    function px(t, x, y, r, g, b, a = 255) {
+      if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
+      const ox = (t % GRID) * 16 + x, oy = Math.floor(t / GRID) * 16 + y;
+      const i = (oy * ATLAS + ox) * 4;
+      d[i] = clamp(Math.round(r), 0, 255);
+      d[i+1] = clamp(Math.round(g), 0, 255);
+      d[i+2] = clamp(Math.round(b), 0, 255);
+      d[i+3] = clamp(Math.round(a), 0, 255);
+    }
+    function fillNoise(t, rgb, amp, seed) {
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = (hash2(x + seed, y + seed * 3) - 0.5) * amp;
+        px(t, x, y, rgb[0] + n, rgb[1] + n * 0.96, rgb[2] + n * 0.92, 255);
+      }
+    }
+
+    // Substrates
+    fillNoise(T.STEPPE_GRIT, [174, 146, 107], 26, 11);
+    fillNoise(T.BEDROCK_PAVEMENT, [158, 147, 132], 22, 23);
+    fillNoise(T.DRIPSTONE, [136, 114, 96], 24, 37);
+    fillNoise(T.ANDESITE, [148, 146, 142], 22, 41);
+    fillNoise(T.TUFF, [104, 108, 102], 22, 53);
+    for (let y = 0; y < 16; y++) {
+      const wv = Math.sin(y * 0.95) * 15;
+      for (let x = 0; x < 16; x++) {
+        const n = (hash2(x + 19, y + 5) - 0.5) * 12;
+        px(T.TRAVERTINE_SIDE, x, y, 212 + wv + n, 192 + wv * 0.9 + n, 156 + wv * 0.7 + n, 255);
+        const rg = Math.sin(Math.hypot(x - 7.5, y - 7.5) * 1.1) * 12;
+        px(T.TRAVERTINE_TOP, x, y, 224 + rg + n, 208 + rg + n, 174 + rg * 0.8 + n, 255);
+        px(T.WET_TRAVERTINE, x, y, 166 + n, 186 + n, 168 + n, 255);
+        px(T.WATER, x, y, 125 + n, 212 + n, 204 + n, 195);
+      }
+    }
+
+    // 1. Kopje Rock-Berry Shrub (Grewia): pale woody bark + dusty olive-sage leaf spray + yellow star blossoms + ruby/amber berries
+    fillNoise(T.SHRUB_WOOD, [124, 110, 96], 24, 91);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dist = Math.hypot((x - 7.5) * 0.92, (y - 7.5) * 1.05);
+      const n = hash2(x + 17, y + 29);
+      const keep = dist < 5.6 + n * 2.4 && !(dist > 4.2 && n < 0.25);
+      if (keep) {
+        const shade = (y < 6 ? 16 : (y > 10 ? -16 : 0)) + (n - 0.5) * 26;
+        // Dusty sun-warmed sage-olive (distinct from bright woodland green!)
+        px(T.SHRUB_LEAF, x, y, 102 + shade * 0.8, 122 + shade, 66 + shade * 0.65, 255);
+      }
+      // Flowering variant: same dusty olive spray + 4 starry butter-cream blossoms
+      if (keep) {
+        const shade = (y < 6 ? 16 : (y > 10 ? -16 : 0)) + (n - 0.5) * 24;
+        px(T.SHRUB_FLOWER, x, y, 102 + shade * 0.8, 122 + shade, 66 + shade * 0.65, 255);
+      }
+      // Fruiting variant: same olive spray + plump amber-orange & ruby berries!
+      if (keep) {
+        const shade = (y < 6 ? 16 : (y > 10 ? -16 : 0)) + (n - 0.5) * 24;
+        px(T.SHRUB_BERRY, x, y, 102 + shade * 0.8, 122 + shade, 66 + shade * 0.65, 255);
+      }
+    }
+    // Paint starry cream-yellow Grewia blossoms on SHRUB_FLOWER
+    for (const [bx, by] of [[5,5],[11,6],[7,11],[10,10]]) {
+      px(T.SHRUB_FLOWER, bx, by, 245, 206, 72, 255);
+      px(T.SHRUB_FLOWER, bx-1, by, 250, 236, 152, 255);
+      px(T.SHRUB_FLOWER, bx+1, by, 250, 236, 152, 255);
+      px(T.SHRUB_FLOWER, bx, by-1, 250, 236, 152, 255);
+      px(T.SHRUB_FLOWER, bx, by+1, 245, 224, 126, 255);
+    }
+    // Paint glossy twin amber-orange & ruby Kopje berries on SHRUB_BERRY
+    const berries = [[5,6,true],[10,5,false],[6,10,false],[11,10,true],[8,8,true]];
+    for (const [bx, by, ruby] of berries) {
+      const c1 = ruby ? [216, 62, 44] : [234, 128, 38];
+      const c2 = ruby ? [246, 120, 88] : [252, 178, 72];
+      const cd = ruby ? [156, 36, 28] : [180, 84, 24];
+      px(T.SHRUB_BERRY, bx, by, c2[0], c2[1], c2[2], 255);
+      px(T.SHRUB_BERRY, bx+1, by, c1[0], c1[1], c1[2], 255);
+      px(T.SHRUB_BERRY, bx, by+1, c1[0], c1[1], c1[2], 255);
+      px(T.SHRUB_BERRY, bx+1, by+1, cd[0], cd[1], cd[2], 255);
+    }
+
+    // 2. African Living Stones (Lithops): mottled warm granite-buff pebble sides & split marbled top!
+    fillNoise(T.LITHOPS_BODY, [154, 140, 120], 20, 131);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const n = (hash2(x + 71, y + 19) - 0.5) * 24;
+      const vein = Math.sin(x * 1.1 + y * 0.7) > 0.65 ? -22 : 0;
+      // Split center cleft down the middle (y = 7..8)
+      if (y === 7 || y === 8) {
+        px(T.LITHOPS_TOP, x, y, 76 + n * 0.4, 68 + n * 0.4, 58 + n * 0.4, 255);
+      } else {
+        px(T.LITHOPS_TOP, x, y, 166 + n + vein, 150 + n + vein, 126 + n + vein, 255);
+      }
+    }
+    // Lithops blooming daisies (butter-yellow & crisp snow-white)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dist = Math.hypot(x - 7.5, y - 7.5);
+      const ang = Math.atan2(y - 7.5, x - 7.5);
+      const pet = Math.abs(Math.cos(ang * 6.0));
+      if (dist < 2.2) {
+        px(T.LITHOPS_GOLD_FLOWER, x, y, 224, 136, 26, 255);
+        px(T.LITHOPS_WHITE_FLOWER, x, y, 242, 186, 48, 255);
+      } else if (dist < 6.8 && pet > 0.35) {
+        px(T.LITHOPS_GOLD_FLOWER, x, y, 250, 218, 64, 255);
+        px(T.LITHOPS_WHITE_FLOWER, x, y, 246, 244, 236, 255);
+      }
+    }
+
+    // 3A. Kopje Crevice Fern (horizontal feathery arching frond with dark bronze midrib!)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      // Midrib along y = 7..8 from x=0 (wall base) to x=14 (tip)
+      const distY = Math.abs(y - 7.5);
+      const maxW = Math.sin((x / 15) * Math.PI) * 6.2;
+      if (x < 15 && distY < 0.75) {
+        px(T.CREVICE_FERN, x, y, 74, 56, 42, 255); // dark bronze rachis
+      } else if (x >= 2 && x <= 14 && distY <= maxW && (x % 2 === 0 || distY < maxW * 0.55)) {
+        const hi = y < 7 ? 16 : -10;
+        const n = (hash2(x + 3, y + 9) - 0.5) * 18 + hi;
+        px(T.CREVICE_FERN, x, y, 54 + n * 0.6, 128 + n, 64 + n * 0.6, 255);
+      }
+    }
+
+    // 3B. Rimstone Seep-Cress (glistening jade micro-leaves + tiny ivory mineral blossoms)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dist = Math.hypot(x - 7.5, y - 7.5);
+      const n = hash2(x + 43, y + 61);
+      if (dist < 6.2 + n * 1.8 && n > 0.16) {
+        const sh = (n - 0.5) * 26;
+        px(T.SEEP_CRESS_LEAF, x, y, 56 + sh * 0.6, 148 + sh, 92 + sh * 0.7, 255);
+      }
+    }
+    for (const [bx, by] of [[5,5],[11,6],[7,11],[10,11]]) {
+      px(T.SEEP_CRESS_LEAF, bx, by, 238, 244, 236, 255);
+      px(T.SEEP_CRESS_LEAF, bx+1, by, 214, 232, 218, 255);
+    }
+    // Seep cress tiny upright blossom cross
+    for (let y = 8; y < 16; y++) { px(T.SEEP_CRESS_BLOSSOM, 5, y, 58, 134, 82, 255); px(T.SEEP_CRESS_BLOSSOM, 11, y, 58, 134, 82, 255); }
+    for (const [bx, by] of [[5,7],[11,8]]) {
+      px(T.SEEP_CRESS_BLOSSOM, bx, by, 245, 248, 240, 255);
+      px(T.SEEP_CRESS_BLOSSOM, bx-1, by, 224, 236, 224, 255);
+      px(T.SEEP_CRESS_BLOSSOM, bx+1, by, 224, 236, 224, 255);
+      px(T.SEEP_CRESS_BLOSSOM, bx, by-1, 245, 248, 240, 255);
+    }
+
+    // Fixed Fireball Rain-Lily (exact match to newly exported 6327ca28 — ZERO detached outer ring!)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if ((Math.abs(x - 7.5) < 1.2 && y >= 3) || (y >= 9 && (Math.abs((x - 7.5) - (15 - y) * 0.55) < 1.3 || Math.abs((x - 7.5) + (15 - y) * 0.55) < 1.3))) {
+        px(T.LILY_STEM, x, y, 77, 122, 59, 255);
+      }
+      const dist = Math.hypot(x - 7.5, y - 7.5);
+      const rip = Math.sin(Math.atan2(y - 7.5, x - 7.5) * 8.0) * 0.65;
+      if (dist < 5.7 + rip) {
+        const topHi = y < 7;
+        const dot = ((x * 5 + y * 7) % 13 === 0) && dist > 2.0 && dist < 4.9;
+        if (dot) px(T.LILY_GLOBE_FIXED, x, y, 252, 212, 77, 255);
+        else if (dist < 2.6 || !topHi) px(T.LILY_GLOBE_FIXED, x, y, 219, 47, 36, 255);
+        else px(T.LILY_GLOBE_FIXED, x, y, 245, 89, 54, 255);
+      }
+      if (y >= 11 && Math.abs(x - 7.5) < (16 - y) * 0.65) {
+        px(T.LILY_DORMANT, x, y, 158, 138, 110, 255);
+      }
+    }
+
+    fillNoise(T.SKIN, [202, 154, 118], 10, 201);
+    fillNoise(T.SHIRT, [44, 154, 166], 12, 202);
+    fillNoise(T.PANTS, [58, 66, 134], 12, 203);
+
+    ctx.putImageData(img, 0, 0);
+    return cvs;
+  }
+
+  // =========================================================================
+  // 2. Mesh Builder + All 4 Plant Sculptors
+  // =========================================================================
+  class MB {
+    constructor() { this.v = []; }
+    uvTile(t, u0=0, v0=0, u1=1, v1=1) {
+      const tx = t % GRID, ty = Math.floor(t / GRID), s = 1 / GRID, eps = 0.0014;
+      return [tx*s + lerp(eps, s-eps, u0), ty*s + lerp(eps, s-eps, v0), tx*s + lerp(eps, s-eps, u1), ty*s + lerp(eps, s-eps, v1)];
+    }
+    quad(p0, p1, p2, p3, n, t, sideUV = false, doubleSided = false) {
+      const [u0,v0,u1,v1] = this.uvTile(t);
+      const uvs = sideUV ? [[u0,v0],[u0,v1],[u1,v1],[u1,v0]] : [[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+      const push = (p, uv, nm) => this.v.push(p[0],p[1],p[2], nm[0],nm[1],nm[2], uv[0],uv[1]);
+      push(p0,uvs[0],n); push(p1,uvs[1],n); push(p2,uvs[2],n);
+      push(p0,uvs[0],n); push(p2,uvs[2],n); push(p3,uvs[3],n);
+      if (doubleSided) {
+        const rn = [-n[0],-n[1],-n[2]];
+        push(p0,uvs[0],rn); push(p2,uvs[2],rn); push(p1,uvs[1],rn);
+        push(p0,uvs[0],rn); push(p3,uvs[3],rn); push(p2,uvs[2],rn);
+      }
+    }
+    box(x0,y0,z0, x1,y1,z1, tTop, tSide = tTop) {
+      this.quad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0], [0,1,0], tTop);
+      this.quad([x0,y0,z1],[x0,y0,z0],[x1,y0,z0],[x1,y0,z1], [0,-1,0], tTop);
+      this.quad([x0,y1,z1],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1], [0,0,1], tSide, true);
+      this.quad([x1,y1,z0],[x1,y0,z0],[x0,y0,z0],[x0,y1,z0], [0,0,-1], tSide, true);
+      this.quad([x1,y1,z1],[x1,y0,z1],[x1,y0,z0],[x1,y1,z0], [1,0,0], tSide, true);
+      this.quad([x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1], [-1,0,0], tSide, true);
+    }
+    cross(cx, y0, cz, w, h, t) {
+      const r = w * 0.5;
+      this.quad([cx-r,y0+h,cz-r],[cx-r,y0,cz-r],[cx+r,y0,cz+r],[cx+r,y0+h,cz+r], [0.7,0.2,-0.7], t, true, true);
+      this.quad([cx+r,y0+h,cz-r],[cx+r,y0,cz-r],[cx-r,y0,cz+r],[cx-r,y0+h,cz+r], [0.7,0.2,0.7], t, true, true);
+    }
+    rotBox(cx, cy, cz, sx, sy, sz, rxDeg, ryDeg, rzDeg, tTop, tSide = tTop) {
+      const rx = rxDeg*Math.PI/180, ry = ryDeg*Math.PI/180, rz = rzDeg*Math.PI/180;
+      const hx = sx/2, hy = sy/2, hz = sz/2;
+      const xf = (x,y,z) => {
+        let a = y*Math.cos(rx) - z*Math.sin(rx), b = y*Math.sin(rx) + z*Math.cos(rx); y=a; z=b;
+        a = x*Math.cos(rz) - y*Math.sin(rz); b = x*Math.sin(rz) + y*Math.cos(rz); x=a; y=b;
+        a = x*Math.cos(ry) + z*Math.sin(ry); b = -x*Math.sin(ry) + z*Math.cos(ry); x=a; z=b;
+        return [cx+x, cy+y, cz+z];
+      };
+      const pts = [
+        xf(-hx,-hy,-hz), xf(hx,-hy,-hz), xf(hx,hy,-hz), xf(-hx,hy,-hz),
+        xf(-hx,-hy, hz), xf(hx,-hy, hz), xf(hx,hy, hz), xf(-hx,hy, hz),
+      ];
+      const face = (i0,i1,i2,i3, t, side) => {
+        const a=pts[i0], b=pts[i1], c=pts[i2];
+        const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+        let nx=e1[1]*e2[2]-e1[2]*e2[1], ny=e1[2]*e2[0]-e1[0]*e2[2], nz=e1[0]*e2[1]-e1[1]*e2[0];
+        const l=Math.hypot(nx,ny,nz)||1;
+        this.quad(pts[i0],pts[i1],pts[i2],pts[i3], [nx/l,ny/l,nz/l], t, side, false);
+      };
+      face(3,7,6,2, tTop, false); // up
+      face(4,0,1,5, tTop, false); // down
+      face(7,4,5,6, tSide, true); // +z
+      face(2,1,0,3, tSide, true); // -z
+      face(6,5,1,2, tSide, true); // +x
+      face(3,0,4,7, tSide, true); // -x
+    }
+
+    // -----------------------------------------------------------------------
+    // PLANT 1: KOPJE ROCK-BERRY SHRUB (Grewia) — gnarled pale wood + airy olive sprays + flowers/berries
+    // -----------------------------------------------------------------------
+    addBerryShrub(cx, y, cz, stage = 'fruiting') {
+      const leafTile = stage === 'flowering' ? T.SHRUB_FLOWER : (stage === 'fruiting' ? T.SHRUB_BERRY : T.SHRUB_LEAF);
+      // Gnarled woody basal trunk & 4 crooked splayed boughs
+      this.rotBox(cx, y + 0.14, cz, 0.16, 0.30, 0.16, 4, 12, -5, T.SHRUB_WOOD);
+      this.rotBox(cx - 0.14, y + 0.34, cz - 0.06, 0.10, 0.38, 0.10, -14, 20, 28, T.SHRUB_WOOD);
+      this.rotBox(cx + 0.15, y + 0.36, cz + 0.08, 0.10, 0.42, 0.10, 16, -15, -30, T.SHRUB_WOOD);
+      this.rotBox(cx + 0.03, y + 0.38, cz - 0.14, 0.09, 0.38, 0.09, -26, 8, -8, T.SHRUB_WOOD);
+      this.rotBox(cx - 0.06, y + 0.32, cz + 0.15, 0.09, 0.34, 0.09, 26, -12, 14, T.SHRUB_WOOD);
+
+      // Stepped airy crossed leaf sprays (Raisin-Bush / Woodland-Bush spray craft, scaled for rocky steppe!)
+      const sprays = [
+        [ 0.00, 0.42,  0.00, 0.62, 0.50],
+        [-0.24, 0.36, -0.10, 0.56, 0.46],
+        [ 0.26, 0.40,  0.12, 0.58, 0.46],
+        [ 0.06, 0.44, -0.24, 0.54, 0.44],
+        [-0.12, 0.34,  0.24, 0.54, 0.44],
+        [ 0.02, 0.62,  0.02, 0.54, 0.40], // airy crown puff
+      ];
+      for (const [dx, dy, dz, w, h] of sprays) {
+        this.cross(cx + dx, y + dy, cz + dz, w, h, leafTile);
+        // Subtle tilted horizontal canopy cap plane so it looks lush from above too
+        const r = w * 0.42, py = y + dy + h * 0.62;
+        this.quad(
+          [cx+dx-r, py, cz+dz-r], [cx+dx-r, py, cz+dz+r],
+          [cx+dx+r, py, cz+dz+r], [cx+dx+r, py, cz+dz-r],
+          [0, 1, 0], leafTile, false, true
+        );
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // PLANT 2: AFRICAN LIVING STONES (Lithops) — camouflaged split granite pebbles -> pop daisies in rain!
+    // -----------------------------------------------------------------------
+    addLivingStones(cx, y, cz, blooming = true) {
+      const stones = [
+        { dx: -0.22, dz: -0.14, w: 0.22, h: 0.19, d: 0.20, yaw: 18, gold: true },
+        { dx:  0.18, dz: -0.18, w: 0.19, h: 0.16, d: 0.18, yaw: -32, gold: false },
+        { dx:  0.02, dz:  0.04, w: 0.25, h: 0.22, d: 0.23, yaw: 6, gold: true },
+        { dx: -0.16, dz:  0.22, w: 0.18, h: 0.15, d: 0.17, yaw: 44, gold: false },
+        { dx:  0.24, dz:  0.16, w: 0.20, h: 0.17, d: 0.19, yaw: -16, gold: true },
+      ];
+      for (const s of stones) {
+        // Plump split granite-marbled pebble pair!
+        this.rotBox(cx + s.dx, y + s.h * 0.5, cz + s.dz, s.w, s.h, s.d, 0, s.yaw, 0, T.LITHOPS_TOP, T.LITHOPS_BODY);
+        // When Desert Bloom rain hits, bright daisy bursts right out of the center cleft!
+        if (blooming) {
+          const ft = s.gold ? T.LITHOPS_GOLD_FLOWER : T.LITHOPS_WHITE_FLOWER;
+          const fy = y + s.h + 0.07;
+          // Tiny stem
+          this.box(cx + s.dx - 0.02, y + s.h, cz + s.dz - 0.02, cx + s.dx + 0.02, fy, cz + s.dz + 0.02, T.LILY_STEM);
+          // Cupped 2-layer daisy rosette popping right out of the stone!
+          const r = s.w * 0.72;
+          this.quad([cx+s.dx-r, fy, cz+s.dz-r], [cx+s.dx-r, fy, cz+s.dz+r], [cx+s.dx+r, fy, cz+s.dz+r], [cx+s.dx+r, fy, cz+s.dz-r], [0,1,0], ft, false, true);
+          this.quad([cx+s.dx-r*0.75, fy+0.03, cz+s.dz-r*0.75], [cx+s.dx-r*0.75, fy+0.03, cz+s.dz+r*0.75], [cx+s.dx+r*0.75, fy+0.03, cz+s.dz+r*0.75], [cx+s.dx+r*0.75, fy+0.03, cz+s.dz-r*0.75], [0,1,0], ft, false, true);
+        }
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // PLANT 3A: KOPJE CREVICE FERN — horizontal arching fan sprouting from vertical rock wall (+Z face)
+    // -----------------------------------------------------------------------
+    addCreviceFern(wx, wy, wz) {
+      // Sprouts out in +Z direction from wall at wz!
+      const fronds = [
+        { yaw: -42, pitch: 18, len: 0.62, w: 0.28 },
+        { yaw: -18, pitch: 26, len: 0.74, w: 0.32 },
+        { yaw:   4, pitch: 30, len: 0.78, w: 0.34 },
+        { yaw:  24, pitch: 22, len: 0.70, w: 0.30 },
+        { yaw:  46, pitch: 12, len: 0.58, w: 0.26 },
+      ];
+      for (const f of fronds) {
+        const yr = f.yaw * Math.PI / 180, pr = f.pitch * Math.PI / 180;
+        const dx = Math.sin(yr) * Math.cos(pr), dy = Math.sin(pr), dz = Math.cos(yr) * Math.cos(pr);
+        // Drooping arch tip
+        const px = Math.cos(yr) * (f.w * 0.5), pz = -Math.sin(yr) * (f.w * 0.5);
+        const mid = [wx + dx * f.len * 0.52, wy + dy * f.len * 0.65, wz + dz * f.len * 0.52];
+        const tip = [wx + dx * f.len, wy + dy * f.len * 0.35 - 0.14, wz + dz * f.len];
+        const b0 = [wx - px*0.5, wy, wz - pz*0.5], b1 = [wx + px*0.5, wy, wz + pz*0.5];
+        const m0 = [mid[0] - px, mid[1], mid[2] - pz], m1 = [mid[0] + px, mid[1], mid[2] + pz];
+        const t0 = [tip[0] - px*0.45, tip[1], tip[2] - pz*0.45], t1 = [tip[0] + px*0.45, tip[1], tip[2] + pz*0.45];
+        this.quad(b0, b1, m1, m0, [0, 0.9, 0.4], T.CREVICE_FERN, false, true);
+        this.quad(m0, m1, t1, t0, [0, 0.7, 0.7], T.CREVICE_FERN, false, true);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // PLANT 3B: RIMSTONE SEEP-CRESS — glistening emerald water-edge leaf mat + tiny ivory blossoms
+    // -----------------------------------------------------------------------
+    addSeepCress(cx, y, cz) {
+      const r = 0.46;
+      this.quad([cx-r, y+0.05, cz-r], [cx-r, y+0.05, cz+r], [cx+r, y+0.05, cz+r], [cx+r, y+0.05, cz-r], [0,1,0], T.SEEP_CRESS_LEAF, false, true);
+      this.quad([cx-r*0.7, y+0.11, cz-r*0.7], [cx-r*0.7, y+0.11, cz+r*0.7], [cx+r*0.7, y+0.11, cz+r*0.7], [cx+r*0.7, y+0.11, cz-r*0.7], [0,1,0], T.SEEP_CRESS_LEAF, false, true);
+      this.cross(cx, y + 0.04, cz, 0.62, 0.38, T.SEEP_CRESS_BLOSSOM);
+    }
+
+    // -----------------------------------------------------------------------
+    // FIXED FIREBALL RAIN-LILY (exact 6327ca28 — clean plump scarlet puff, ZERO outer ring!)
+    // -----------------------------------------------------------------------
+    addFixedRainLily(cx, y, cz, blooming = true) {
+      if (!blooming) {
+        this.cross(cx, y, cz, 0.75, 0.65, T.LILY_DORMANT);
+        return;
+      }
+      this.cross(cx, y, cz, 0.56, 1.0, T.LILY_STEM);
+      this.cross(cx, y + 0.72, cz, 0.70, 0.70, T.LILY_GLOBE_FIXED);
+    }
+
+    addSteve(x, y, z) {
+      const b = (x0,y0,z0,x1,y1,z1,t) => this.box(x+x0,y+y0,z+z0,x+x1,y+y1,z+z1,t,t);
+      b(-0.22,0,-0.11,-0.01,0.72,0.11,T.PANTS);
+      b( 0.01,0,-0.11, 0.22,0.72,0.11,T.PANTS);
+      b(-0.23,0.72,-0.12,0.23,1.38,0.12,T.SHIRT);
+      b(-0.42,0.74,-0.10,-0.23,1.36,0.10,T.SKIN);
+      b( 0.23,0.74,-0.10, 0.42,1.36,0.10,T.SKIN);
+      b(-0.21,1.38,-0.21,0.21,1.80,0.21,T.SKIN);
+    }
+    toFloat32() { return new Float32Array(this.v); }
+    tris() { return Math.floor(this.v.length / 24); }
+  }
+
+  // =========================================================================
+  // 3. Four Studio Views
+  // =========================================================================
+  const VIEW_META = {
+    lineup: {
+      note: 'Left → Right: 1) Kopje Rock-Berry Shrub, 2) Camouflaged African Living Stones (toggle Dry Sun vs Desert Bloom!), 3A) Wall-Clinging Crevice Fern, 3B) Rimstone Seep-Cress, and 4) Fixed Fireball Rain-Lily (flat ring gone!).',
+      presets: [
+        { name: 'Full Lineup', yaw: 0.0, pitch: 0.24, dist: 10.2, target: [0, 1.25, 0] },
+        { name: 'Berry Shrub + Lithops', yaw: -0.32, pitch: 0.26, dist: 5.5, target: [-2.4, 1.15, 0] },
+        { name: 'Cave Fern + Cress', yaw: 0.22, pitch: 0.24, dist: 5.5, target: [1.1, 1.25, 0] },
+        { name: 'Fixed Rain-Lily', yaw: 0.35, pitch: 0.20, dist: 3.8, target: [3.6, 1.35, 0] },
+      ]
+    },
+    surface: {
+      note: 'Rocky Steppe Kopje Apron: Watch how Rock-Berry Shrubs soften the granite base, Crevice Ferns arch from cool clefts, Fixed Rain-Lilies pop after rain, and Living Stones vanish into the gravel until Desert Bloom!',
+      presets: [
+        { name: 'Kopje Apron 3/4', yaw: -0.44, pitch: 0.28, dist: 10.6, target: [0, 1.6, 0] },
+        { name: 'Spot the Living Stones!', yaw: 0.16, pitch: 0.56, dist: 4.8, target: [1.2, 1.0, 1.4] },
+        { name: 'Player Eye', yaw: 0.26, pitch: 0.12, dist: 6.2, target: [0, 1.5, 0.8] },
+      ]
+    },
+    cave: {
+      note: 'Kopje Caverns Rimstone Edge: Crevice Ferns arching out of vertical Tuff & Dripstone cavern walls above Travertine Rimstone Pools lined with glistening Seep-Cress.',
+      presets: [
+        { name: 'Rimstone Corner', yaw: -0.48, pitch: 0.30, dist: 8.8, target: [0, 1.7, 0] },
+        { name: 'Water-Level Close-Up', yaw: -0.18, pitch: 0.16, dist: 5.2, target: [0.4, 1.4, 0.5] },
+      ]
+    },
+    solo: {
+      note: 'Solo Turntable: Click any plant in the sidebar to inspect its silhouette, pixel craft, and Dry Sun vs Desert Bloom transformation up close.',
+      presets: [
+        { name: 'Hero 3/4', yaw: -0.42, pitch: 0.24, dist: 3.4, target: [0, 1.1, 0] },
+        { name: 'Top-Down', yaw: 0.0, pitch: 1.15, dist: 3.2, target: [0, 1.0, 0] },
+      ]
+    }
+  };
+
+  function buildGeometry() {
+    const mb = new MB();
+    const wmb = new MB();
+
+    if (state.view === 'lineup') {
+      for (let x = -5; x <= 5; x++) for (let z = -2; z <= 2; z++) {
+        mb.box(x, 0, z, x+1, 0.5, z+1, (x+z)%2===0 ? T.STEPPE_GRIT : T.BEDROCK_PAVEMENT, T.DRIPSTONE);
+      }
+      // 1. Kopje Rock-Berry Shrub (x=-3.5)
+      mb.box(-4.0, 0.5, -0.5, -3.0, 1.0, 0.5, T.STEPPE_GRIT, T.DRIPSTONE);
+      mb.addBerryShrub(-3.5, 1.0, 0.0, state.berryStage);
+
+      // 2. Living Stones (x=-1.6)
+      mb.box(-2.1, 0.5, -0.5, -1.1, 1.0, 0.5, T.BEDROCK_PAVEMENT, T.DRIPSTONE);
+      mb.addLivingStones(-1.6, 1.0, 0.0, state.bloom);
+
+      // 3A. Kopje Crevice Fern sprouting from a vertical kopje stone pillar (x=+0.3)
+      mb.box(-0.2, 0.5, -0.9, 0.8, 2.3, 0.1, T.TUFF, T.TUFF);
+      mb.addCreviceFern(0.3, 1.45, 0.12);
+
+      // 3B. Rimstone Seep-Cress on Travertine Rimstone + mini pool cup (x=+2.0)
+      mb.box(1.5, 0.5, -0.5, 2.5, 1.0, 0.5, T.TRAVERTINE_TOP, T.TRAVERTINE_SIDE);
+      mb.box(1.5, 0.5, 0.5, 2.5, 0.72, 1.5, T.WET_TRAVERTINE, T.TRAVERTINE_SIDE);
+      wmb.box(1.5, 0.72, 0.5, 2.5, 0.96, 1.5, T.WATER);
+      mb.addSeepCress(2.0, 1.0, 0.0);
+
+      // 4. Fixed Fireball Rain-Lily (x=+3.6)
+      mb.box(3.1, 0.5, -0.5, 4.1, 1.0, 0.5, T.STEPPE_GRIT, T.DRIPSTONE);
+      mb.addFixedRainLily(3.6, 1.0, 0.0, state.bloom);
+
+      if (state.showSteve) mb.addSteve(-4.8, 0.5, 0.9);
+    }
+    else if (state.view === 'surface') {
+      for (let x = -4; x <= 4; x++) for (let z = -4; z <= 3; z++) {
+        const isRock = z < -1 || (z === -1 && Math.abs(x) < 3);
+        mb.box(x, 0, z, x+1, 1.0, z+1, isRock ? T.BEDROCK_PAVEMENT : T.STEPPE_GRIT, T.DRIPSTONE);
+      }
+      // Kopje rocks in back
+      const rocks = [
+        [-3,1,-3,T.DRIPSTONE],[-2,1,-3,T.TUFF],[-1,1,-3,T.DRIPSTONE],[0,1,-3,T.DRIPSTONE],[1,1,-3,T.ANDESITE],[2,1,-3,T.DRIPSTONE],
+        [-2,2,-3,T.DRIPSTONE],[-1,2,-3,T.ANDESITE],[0,2,-3,T.DRIPSTONE],[1,2,-3,T.ANDESITE],
+        [-1,3,-3,T.ANDESITE],[0,3,-3,T.ANDESITE],
+        [-3,1,-2,T.DRIPSTONE],[2,1,-2,T.TUFF],[-2,1,-2,T.TUFF],
+      ];
+      for (const [rx,ry,rz,rt] of rocks) mb.box(rx,ry,rz, rx+1,ry+1,rz+1, rt);
+
+      // Rock-Berry Shrubs hugging kopje apron!
+      mb.addBerryShrub(-2.5, 1.0, -0.5, state.berryStage);
+      mb.addBerryShrub( 2.4, 1.0, -0.6, state.berryStage === 'fruiting' ? 'flowering' : state.berryStage);
+      // Living Stones camouflaged on gravel & bedrock apron!
+      mb.addLivingStones( 0.8, 1.0,  1.2, state.bloom);
+      mb.addLivingStones( 1.9, 1.0,  1.6, state.bloom);
+      mb.addLivingStones(-0.6, 1.0,  0.4, state.bloom);
+      // Crevice Ferns arching from shaded rock clefts!
+      mb.addCreviceFern(-1.5, 1.65, -0.98);
+      mb.addCreviceFern( 1.5, 2.35, -1.98);
+      // Fixed Fireball Rain-Lilies along runoff apron!
+      mb.addFixedRainLily(-1.3, 1.0, 1.7, state.bloom);
+      mb.addFixedRainLily( 0.0, 1.0, 1.8, state.bloom);
+      mb.addFixedRainLily( 2.8, 1.0, 0.9, state.bloom);
+
+      if (state.showSteve) mb.addSteve(-3.0, 1.0, 1.8);
+    }
+    else if (state.view === 'cave') {
+      // Cool Kopje Caverns corner: Tuff/Dripstone wall + 2 stepped Travertine Rimstone Pools!
+      for (let x = -4; x <= 4; x++) for (let z = -4; z <= 3; z++) {
+        mb.box(x, 0, z, x+1, 0.5, z+1, T.TUFF);
+      }
+      // Back & left cavern walls
+      for (let x = -4; x <= 3; x++) for (let y = 0; y < 5; y++) mb.box(x, 0.5+y, -4, x+1, 1.5+y, -3, y>2 ? T.DRIPSTONE : T.TUFF);
+      for (let z = -3; z <= 2; z++) for (let y = 0; y < 5; y++) mb.box(-4, 0.5+y, z, -3, 1.5+y, z+1, y>2 ? T.DRIPSTONE : T.TUFF);
+
+      // Upper Rimstone Pool (y=1.5)
+      for (let x = -3; x <= 0; x++) for (let z = -3; z <= -1; z++) {
+        mb.box(x, 0.5, z, x+1, 1.5, z+1, T.WET_TRAVERTINE, T.TRAVERTINE_SIDE);
+        wmb.box(x, 1.5, z, x+1, 2.35, z+1, T.WATER);
+      }
+      // Upper Travertine rim dam
+      for (const [rx, rz] of [[1,-3],[1,-2],[1,-1],[0,0],[-1,0],[-2,0],[-3,0]]) {
+        mb.box(rx, 0.5, rz, rx+1, 2.45, rz+1, T.TRAVERTINE_TOP, T.TRAVERTINE_SIDE);
+      }
+      // Lower Rimstone Pool (y=0.5)
+      for (let x = -2; x <= 2; x++) for (let z = 1; z <= 2; z++) {
+        mb.box(x, 0.5, z, x+1, 0.8, z+1, T.WET_TRAVERTINE, T.TRAVERTINE_SIDE);
+        wmb.box(x, 0.8, z, x+1, 1.45, z+1, T.WATER);
+      }
+      for (const [rx, rz] of [[3,1],[3,2],[2,3],[1,3],[0,3],[-1,3],[-2,3]]) {
+        mb.box(rx, 0.5, rz, rx+1, 1.55, rz+1, T.TRAVERTINE_TOP, T.TRAVERTINE_SIDE);
+      }
+
+      // Crevice Ferns arching out of vertical cavern walls!
+      mb.addCreviceFern(-2.0, 3.3, -2.98);
+      mb.addCreviceFern( 0.5, 3.8, -2.98);
+      mb.addCreviceFern( 2.2, 2.7, -2.98);
+      // Rimstone Seep-Cress hugging wet Travertine pool lips!
+      mb.addSeepCress(1.5, 2.45, -1.5);
+      mb.addSeepCress(-0.5, 2.45, 0.5);
+      mb.addSeepCress(-2.5, 2.45, 0.5);
+      mb.addSeepCress(3.5, 1.55, 1.5);
+      mb.addSeepCress(0.5, 1.55, 3.5);
+
+      if (state.showSteve) mb.addSteve(2.5, 0.5, -1.5);
+    }
+    else if (state.view === 'solo') {
+      for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) {
+        mb.box(x-0.5, 0, z-0.5, x+0.5, 0.6, z+0.5, (x===0 && z===0) ? T.STEPPE_GRIT : T.BEDROCK_PAVEMENT, T.DRIPSTONE);
+      }
+      if (state.selectedId === 'berry_shrub') mb.addBerryShrub(0, 0.6, 0, state.berryStage);
+      else if (state.selectedId === 'living_stones') mb.addLivingStones(0, 0.6, 0, state.bloom);
+      else if (state.selectedId === 'crevice_fern') {
+        mb.box(-0.5, 0.6, -1.0, 0.5, 2.3, 0.0, T.TUFF);
+        mb.addCreviceFern(0, 1.45, 0.02);
+      } else if (state.selectedId === 'seep_cress') {
+        mb.box(-0.5, 0.6, -0.5, 0.5, 1.0, 0.5, T.TRAVERTINE_TOP, T.TRAVERTINE_SIDE);
+        wmb.box(-0.5, 0.6, 0.5, 0.5, 0.94, 1.4, T.WATER);
+        mb.addSeepCress(0, 1.0, 0);
+      } else {
+        mb.addFixedRainLily(0, 0.6, 0, state.bloom);
+      }
+      if (state.showSteve) mb.addSteve(-1.3, 0.6, 0.2);
+    }
+
+    return { solid: mb.toFloat32(), solidTris: mb.tris(), water: wmb.toFloat32(), waterTris: wmb.tris() };
+  }
+
+  // =========================================================================
+  // 4. WebGL Engine & UI
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  let gl = null, R = null, geom = null;
+
+  function mat4Perspective(fov, asp, near, far) {
+    const f = 1/Math.tan(fov/2), nf = 1/(near-far);
+    return new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  }
+  function mat4LookAt(eye, t, up) {
+    let zx=eye[0]-t[0], zy=eye[1]-t[1], zz=eye[2]-t[2], zl=Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+    let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx, xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+    const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+    return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+  }
+  function mat4Mul(a,b) {
+    const o = new Float32Array(16);
+    for (let c=0;c<4;c++) for (let r=0;r<4;r++) o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+    return o;
+  }
+
+  const cam = { yaw: 0, pitch: 0.24, dist: 10.2, target: [0, 1.25, 0], tYaw: 0, tPitch: 0.24, tDist: 10.2, tTarget: [0, 1.25, 0] };
+  function applyPreset(p, instant = false) {
+    cam.tYaw=p.yaw; cam.tPitch=p.pitch; cam.tDist=p.dist; cam.tTarget=[...p.target];
+    if (instant) { cam.yaw=p.yaw; cam.pitch=p.pitch; cam.dist=p.dist; cam.target=[...p.target]; }
+  }
+
+  function setBtn(btn, on) {
+    btn.style.backgroundColor = on ? 'var(--primary)' : 'transparent';
+    btn.style.color = on ? 'var(--primary-foreground)' : 'var(--foreground)';
+    btn.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+  }
+
+  function refreshUI() {
+    document.querySelectorAll('#viewTabs button').forEach(b => setBtn(b, b.dataset.view === state.view));
+    setBtn(document.getElementById('btnDry'), !state.bloom);
+    setBtn(document.getElementById('btnBloom'), state.bloom);
+    document.querySelectorAll('#berryStageBtns button').forEach(b => setBtn(b, b.dataset.bs === state.berryStage));
+    setBtn(document.getElementById('togSteve'), state.showSteve);
+    setBtn(document.getElementById('togSpin'), state.autoSpin);
+    setBtn(document.getElementById('togPanel'), state.panelOpen);
+    document.getElementById('inspectorPanel').classList.toggle('hidden', !state.panelOpen);
+
+    document.getElementById('modeBadge').innerHTML = state.bloom
+      ? '<span class="swatch-chip" style="background:#54B368"></span><span>Desert Bloom · Living Stones &amp; Lilies Open</span>'
+      : '<span class="swatch-chip" style="background:#E6B75C"></span><span>Dry Sun · Living Stones Camouflaged!</span>';
+    document.getElementById('sceneNote').textContent = VIEW_META[state.view].note;
+
+    const pEl = document.getElementById('camPresets');
+    pEl.innerHTML = '';
+    for (const p of VIEW_META[state.view].presets) {
+      const b = document.createElement('button');
+      b.className = 'pill-btn px-2 py-0.5 rounded text-xs font-medium border border-[var(--border)]';
+      b.textContent = p.name;
+      b.onclick = () => applyPreset(p, false);
+      pEl.appendChild(b);
+    }
+
+    const listEl = document.getElementById('plantList');
+    listEl.innerHTML = '';
+    for (const p of PLANTS) {
+      const b = document.createElement('button');
+      const on = p.id === state.selectedId;
+      b.className = 'pill-btn text-left px-2 py-1.5 rounded border flex items-center gap-2';
+      b.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+      b.style.backgroundColor = on ? 'rgba(128,128,128,0.16)' : 'transparent';
+      b.innerHTML = '<span class="swatch-chip" style="background:' + p.color + '"></span><div class="min-w-0"><div class="font-semibold leading-tight truncate">' + p.name + '</div><div class="text-[10px] text-[var(--muted-foreground)] truncate">' + p.sub + '</div></div>';
+      b.onclick = () => {
+        state.selectedId = p.id;
+        if (state.view !== 'solo') { state.view = 'solo'; applyPreset(VIEW_META.solo.presets[0], false); }
+        rebuild();
+      };
+      listEl.appendChild(b);
+    }
+
+    const cur = PLANTS.find(x => x.id === state.selectedId);
+    document.getElementById('ecoCard').innerHTML =
+      '<div class="font-semibold text-[var(--foreground)]">' + cur.name + '</div>' +
+      '<div>' + cur.desc + '</div>' +
+      '<div class="pt-1 border-t border-[var(--border)]"><strong class="text-[var(--foreground)]">Ecosystem Role:</strong> ' + cur.eco + '</div>';
+  }
+
+  function rebuild() {
+    geom = buildGeometry();
+    gl.bindBuffer(gl.ARRAY_BUFFER, R.bufSolid); gl.bufferData(gl.ARRAY_BUFFER, geom.solid, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, R.bufWater); gl.bufferData(gl.ARRAY_BUFFER, geom.water, gl.STATIC_DRAW);
+    document.getElementById('statTris').textContent = (geom.solidTris + geom.waterTris).toLocaleString() + ' tris';
+    refreshUI();
+  }
+
+  // Pointer controls
+  let drag = null, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag = (e.button===2||e.shiftKey)?'pan':'orbit'; lx=e.clientX; ly=e.clientY; });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (drag === 'orbit') { cam.tYaw -= dx * 0.008; cam.tPitch = clamp(cam.tPitch + dy * 0.007, -0.7, 1.42); }
+    else { const s = cam.tDist * 0.0018, rx = Math.cos(cam.tYaw), rz = -Math.sin(cam.tYaw); cam.tTarget[0]-=rx*dx*s; cam.tTarget[2]-=rz*dx*s; cam.tTarget[1]+=dy*s; }
+  });
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.tDist = clamp(cam.tDist * (1 + e.deltaY * 0.001), 1.8, 24.0); }, { passive: false });
+
+  document.querySelectorAll('#viewTabs button').forEach(b => b.onclick = () => { state.view = b.dataset.view; applyPreset(VIEW_META[state.view].presets[0], false); rebuild(); });
+  document.getElementById('btnDry').onclick = () => { state.bloom = false; rebuild(); };
+  document.getElementById('btnBloom').onclick = () => { state.bloom = true; rebuild(); };
+  document.querySelectorAll('#berryStageBtns button').forEach(b => b.onclick = () => { state.berryStage = b.dataset.bs; rebuild(); });
+  document.getElementById('togSteve').onclick = () => { state.showSteve = !state.showSteve; rebuild(); };
+  document.getElementById('togSpin').onclick = () => { state.autoSpin = !state.autoSpin; refreshUI(); };
+  document.getElementById('togPanel').onclick = () => { state.panelOpen = !state.panelOpen; refreshUI(); };
+
+  function initGL() {
+    gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+    if (!gl) throw new Error('WebGL unavailable.');
+    const mkSh = (tp, src) => { const s = gl.createShader(tp); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const mkP = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, mkSh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mkSh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+    const progSky = mkP(
+      'attribute vec2 aPos; varying vec2 vUv; void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.999,1.0); }',
+      'precision mediump float; varying vec2 vUv; uniform vec3 uTop,uBot; void main(){ gl_FragColor=vec4(mix(uBot,uTop,smoothstep(0.0,1.0,vUv.y)),1.0); }'
+    );
+    const progMesh = mkP(
+      'attribute vec3 aPos,aNorm; attribute vec2 aUv; uniform mat4 uVP; varying vec3 vNorm; varying vec2 vUv; void main(){ vNorm=aNorm; vUv=aUv; gl_Position=uVP*vec4(aPos,1.0); }',
+      'precision mediump float; varying vec3 vNorm; varying vec2 vUv; uniform sampler2D uTex; uniform vec3 uSunDir,uSunCol,uAmbCol; uniform float uCut,uAlpha; void main(){ vec4 t=texture2D(uTex,vUv); if(t.a<uCut) discard; vec3 n=normalize(vNorm); float ndl=max(dot(n,normalize(uSunDir)),0.0); float hemi=0.58+0.42*abs(n.y); gl_FragColor=vec4(t.rgb*(uAmbCol*hemi+uSunCol*(0.30+0.70*ndl)), t.a*uAlpha); }'
+    );
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildAtlas());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    const bufSky = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufSky);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]), gl.STATIC_DRAW);
+
+    return {
+      progSky, progMesh, tex, bufSky, bufSolid: gl.createBuffer(), bufWater: gl.createBuffer(),
+      ls: { aPos: gl.getAttribLocation(progSky,'aPos'), uTop: gl.getUniformLocation(progSky,'uTop'), uBot: gl.getUniformLocation(progSky,'uBot') },
+      lm: {
+        aPos: gl.getAttribLocation(progMesh,'aPos'), aNorm: gl.getAttribLocation(progMesh,'aNorm'), aUv: gl.getAttribLocation(progMesh,'aUv'),
+        uVP: gl.getUniformLocation(progMesh,'uVP'), uTex: gl.getUniformLocation(progMesh,'uTex'),
+        uSunDir: gl.getUniformLocation(progMesh,'uSunDir'), uSunCol: gl.getUniformLocation(progMesh,'uSunCol'), uAmbCol: gl.getUniformLocation(progMesh,'uAmbCol'),
+        uCut: gl.getUniformLocation(progMesh,'uCut'), uAlpha: gl.getUniformLocation(progMesh,'uAlpha')
+      }
+    };
+  }
+
+  let lastTs = performance.now(), fpsAcc = 0, fpsFrames = 0;
+  function frame(ts) {
+    const dt = Math.min((ts - lastTs) * 0.001, 0.05); lastTs = ts;
+    fpsAcc += dt; fpsFrames++;
+    if (fpsAcc >= 0.5) { document.getElementById('statFps').textContent = Math.round(fpsFrames/fpsAcc) + ' fps'; fpsAcc = 0; fpsFrames = 0; }
+    if (state.autoSpin && !drag) cam.tYaw += dt * 0.55;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr)), h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+
+    const k = 1 - Math.exp(-dt * 10);
+    cam.yaw = lerp(cam.yaw, cam.tYaw, k); cam.pitch = lerp(cam.pitch, cam.tPitch, k); cam.dist = lerp(cam.dist, cam.tDist, k);
+    for (let i=0;i<3;i++) cam.target[i] = lerp(cam.target[i], cam.tTarget[i], k);
+
+    const eye = [cam.target[0]+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist, cam.target[1]+Math.sin(cam.pitch)*cam.dist, cam.target[2]+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist];
+    const vp = mat4Mul(mat4Perspective(0.80, w/h, 0.1, 100), mat4LookAt(eye, cam.target, [0,1,0]));
+
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    gl.useProgram(R.progSky);
+    gl.bindBuffer(gl.ARRAY_BUFFER, R.bufSky);
+    gl.enableVertexAttribArray(R.ls.aPos); gl.vertexAttribPointer(R.ls.aPos, 2, gl.FLOAT, false, 0, 0);
+    const isCave = state.view === 'cave';
+    gl.uniform3fv(R.ls.uTop, isCave ? [0.16, 0.22, 0.28] : [0.54, 0.75, 0.92]);
+    gl.uniform3fv(R.ls.uBot, isCave ? [0.09, 0.11, 0.14] : [0.88, 0.80, 0.66]);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(R.ls.aPos);
+
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+    gl.useProgram(R.progMesh);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.tex);
+    const L = R.lm;
+    gl.uniformMatrix4fv(L.uVP, false, vp);
+    gl.uniform1i(L.uTex, 0);
+    gl.uniform3fv(L.uSunDir, [0.45, 0.84, 0.32]);
+    gl.uniform3fv(L.uSunCol, isCave ? [0.70, 0.78, 0.80] : [0.85, 0.78, 0.66]);
+    gl.uniform3fv(L.uAmbCol, isCave ? [0.32, 0.38, 0.42] : [0.42, 0.40, 0.38]);
+
+    const drawBuf = (buf, verts, cut, alpha) => {
+      if (verts <= 0) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.enableVertexAttribArray(L.aPos);  gl.vertexAttribPointer(L.aPos,  3, gl.FLOAT, false, 32, 0);
+      gl.enableVertexAttribArray(L.aNorm); gl.vertexAttribPointer(L.aNorm, 3, gl.FLOAT, false, 32, 12);
+      gl.enableVertexAttribArray(L.aUv);   gl.vertexAttribPointer(L.aUv,   2, gl.FLOAT, false, 32, 24);
+      gl.uniform1f(L.uCut, cut); gl.uniform1f(L.uAlpha, alpha);
+      gl.drawArrays(gl.TRIANGLES, 0, verts);
+    };
+    drawBuf(R.bufSolid, geom.solidTris * 3, 0.45, 1.0);
+    if (geom.waterTris > 0) {
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      drawBuf(R.bufWater, geom.waterTris * 3, 0.05, 0.76);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+    gl.disableVertexAttribArray(L.aPos); gl.disableVertexAttribArray(L.aNorm); gl.disableVertexAttribArray(L.aUv);
+    requestAnimationFrame(frame);
+  }
+
+  try {
+    R = initGL();
+    applyPreset(VIEW_META.lineup.presets[0], true);
+    rebuild();
+    requestAnimationFrame(frame);
+  } catch (err) {
+    document.getElementById('glErr').classList.remove('hidden');
+    document.getElementById('glErrMsg').textContent = String(err && err.message || err);
+  }
+})();
+</script>
+</body>
+</html>
