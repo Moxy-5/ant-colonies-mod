@@ -189,13 +189,11 @@ function buildAllTextures() {
     if ((Math.abs(x - 7.5) < 1.2 && y >= 3) || (y >= 9 && (Math.abs((x - 7.5) - (15 - y) * 0.55) < 1.3 || Math.abs((x - 7.5) + (15 - y) * 0.55) < 1.3))) {
       setPx(fbStem, x, y, fbSt[0], fbSt[1], fbSt[2], 255);
     }
-    // Plump organic scarlet-red Fireball Lily umbel puff (no detached outer ring!)
+    // Original pretty scarlet-and-gold starburst globe (with flat equatorial ring kept removed!)
     const dist = Math.hypot(x - 7.5, y - 7.5);
-    const petalRipple = Math.sin(Math.atan2(y - 7.5, x - 7.5) * 8.0) * 0.65;
-    if (dist < 5.7 + petalRipple) {
-      const topHi = (y < 7) ? 1 : 0;
-      const dot = ((x * 5 + y * 7) % 13 === 0) && dist > 2.0 && dist < 4.9;
-      const c = dot ? fbGold : (dist < 2.6 ? fbRed : (topHi ? fbRedHi : fbRed));
+    const ray = Math.abs(Math.sin(Math.atan2(y - 7.5, x - 7.5) * 6.0));
+    if (dist < 2.8 || (dist < 7.4 && ray > 0.58)) {
+      const c = dist > 6.1 ? fbGold : (dist < 3.4 ? fbRed : fbRedHi);
       setPx(fbGlobe, x, y, c[0], c[1], c[2], 255);
     }
     if (y >= 11 && Math.abs(x - 7.5) < (16 - y) * 0.65) {
