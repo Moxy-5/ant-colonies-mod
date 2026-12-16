@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rocky Steppe Remake — Pass 2 v2 · Seamless 16→12→8px Trees Studio</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .pill-btn {
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .swatch-chip {
+    width: 14px; height: 14px; border-radius: 3px;
+    border: 1px solid rgba(128,128,128,0.45);
+    display: inline-block; flex-shrink: 0;
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 flex flex-col h-full select-none">
+
+  <!-- Top Header -->
+  <header class="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Trees v2</span>
+      <h1 class="text-sm font-semibold leading-tight truncate">Corkwood &amp; Red-Leaved Rock Fig <span class="font-normal text-[var(--muted-foreground)]">· 16px Full Trunk → 12px Collar → 8px Limbs</span></h1>
+    </div>
+
+    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+      <nav id="sceneTabs" class="flex items-center gap-1">
+        <button data-scene="vista" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">1. Full Steppe Vista</button>
+        <button data-scene="corkwood" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">2. Corkwood (6)</button>
+        <button data-scene="rockfig" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">3. Red-Leaved Rock Fig</button>
+        <button data-scene="joints" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">4. Trunk→Branch Close-Up</button>
+      </nav>
+      <button id="togPanel" class="pill-btn px-2 py-1 rounded text-xs font-medium border">Controls</button>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- 3D Viewport -->
+    <main class="relative flex-1 min-h-[300px] min-w-0 bg-[var(--content)] overflow-hidden">
+      <canvas id="glCanvas" class="absolute inset-0 w-full h-full"></canvas>
+
+      <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div id="camPresets" class="pointer-events-auto flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1 shadow-sm"></div>
+      </div>
+
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+        <div id="sceneNote" class="pointer-events-auto max-w-2xl bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1.5 text-xs text-[var(--muted-foreground)] shadow-sm"></div>
+        <div class="bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--muted-foreground)] font-mono">
+          Drag: Orbit · Right/Shift-Drag: Pan · Wheel: Zoom
+        </div>
+      </div>
+
+      <div id="glErr" class="hidden absolute inset-0 flex items-center justify-center p-6 bg-[var(--background)]">
+        <div class="max-w-md bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 text-sm">
+          <div class="font-semibold text-[var(--error)] mb-1">WebGL Error</div>
+          <p class="text-xs text-[var(--muted-foreground)]">This 3D studio requires WebGL.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Collapsible Inspector Sidebar -->
+    <aside id="inspectorPanel" class="shrink-0 w-full max-h-[36vh] lg:max-h-none lg:w-76 border-t lg:border-t-0 lg:border-l border-[var(--border)] bg-[var(--card)] overflow-y-auto p-3 space-y-3 text-xs">
+
+      <!-- Transition Inspection Toggle -->
+      <section class="space-y-1.5">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Trunk → Branch Craft</div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button id="togTierColors" class="pill-btn px-2.5 py-2 rounded-md border font-medium text-left">
+            Highlight Voxel Tiers (16 / 12 / 8 px)
+          </button>
+        </div>
+        <div class="space-y-1 text-[var(--muted-foreground)] leading-snug pt-0.5">
+          <div class="flex items-center gap-2"><span class="swatch-chip" style="background:#D96B38"></span><span><strong class="text-[var(--foreground)]">16 px (1.00 b):</strong> Solid vanilla full-block stump &amp; trunk</span></div>
+          <div class="flex items-center gap-2"><span class="swatch-chip" style="background:#E6B84C"></span><span><strong class="text-[var(--foreground)]">12 px (0.75 b):</strong> Smooth 3/4-block fork &amp; root collars</span></div>
+          <div class="flex items-center gap-2"><span class="swatch-chip" style="background:#4E9FD1"></span><span><strong class="text-[var(--foreground)]">8 px (0.50 b):</strong> Sweeping half-block limbs &amp; cliff roots</span></div>
+        </div>
+      </section>
+
+      <!-- Corkwood Season -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Corkwood Foliage State</div>
+        <div id="corkSeasonBtns" class="grid grid-cols-3 gap-1">
+          <button data-season="rains" class="pill-btn px-2 py-1 rounded border font-medium">Rains</button>
+          <button data-season="drying" class="pill-btn px-2 py-1 rounded border font-medium">Drying</button>
+          <button data-season="bare" class="pill-btn px-2 py-1 rounded border font-medium">Dry Bare</button>
+        </div>
+      </section>
+
+      <!-- Display Toggles -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Studio Toggles</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="togLeaves" class="pill-btn px-2 py-1.5 rounded border font-medium">Show Leaves</button>
+          <button id="togFigRoots" class="pill-btn px-2 py-1.5 rounded border font-medium">Draping Fig Roots</button>
+          <button id="togFlora" class="pill-btn px-2 py-1.5 rounded border font-medium">Aloe &amp; Ground</button>
+          <button id="togSteve" class="pill-btn px-2 py-1.5 rounded border font-medium">Steve (1.8b)</button>
+        </div>
+      </section>
+
+      <!-- Lighting -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Lighting</div>
+        <div id="lightBtns" class="grid grid-cols-3 gap-1">
+          <button data-light="golden" class="pill-btn px-2 py-1 rounded border font-medium">Golden Hr</button>
+          <button data-light="noon" class="pill-btn px-2 py-1 rounded border font-medium">Midday</button>
+          <button data-light="dusk" class="pill-btn px-2 py-1 rounded border font-medium">Warm Dusk</button>
+        </div>
+      </section>
+
+      <!-- Approved Tree Lineup Summary -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-snug">
+        <div class="font-semibold uppercase tracking-wide">Rocky Steppe Tree Lineup</div>
+        <div><strong class="text-[var(--foreground)]">Corkwood (*Commiphora*):</strong> Full `1×1` copper-peel trunk → `12 px` shoulder forks → `8 px` gnarled boughs + airy billowing olive crowns.</div>
+        <div><strong class="text-[var(--foreground)]">Red-Leaved Rock Fig (*Ficus ingens*):</strong> Full `1×1` pale stump anchored on kopje terraces → `12 px` ledge-gripping root shoulders → `8 px` sinuous roots cascading down the granite cliff + emerald &amp; copper-apricot canopy.</div>
+        <div><strong class="text-[var(--foreground)]">Rare Baobab:</strong> Existing savanna giant on wide open rock. *(Candelabra Euphorbia dropped.)*</div>
+      </section>
+
+      <!-- Stats -->
+      <section class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[var(--muted-foreground)] font-mono">
+        <span id="statTris">0 tris</span>
+        <span id="statFps">60 fps</span>
+      </section>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. State & Lighting
+  // =========================================================================
+  const LIGHTS = {
+    golden: {
+      sunDir: [0.68, 0.56, 0.48], sunCol: [1.06, 0.95, 0.79],
+      skyCol: [0.46, 0.53, 0.66], gndCol: [0.46, 0.37, 0.27],
+      skyTop: [0.27, 0.53, 0.84], skyHor: [0.94, 0.85, 0.72], fogCol: [0.93, 0.85, 0.73]
+    },
+    noon: {
+      sunDir: [0.45, 0.84, 0.30], sunCol: [1.02, 1.00, 0.94],
+      skyCol: [0.52, 0.59, 0.69], gndCol: [0.44, 0.39, 0.31],
+      skyTop: [0.36, 0.65, 0.94], skyHor: [0.92, 0.88, 0.81], fogCol: [0.91, 0.87, 0.80]
+    },
+    dusk: {
+      sunDir: [-0.74, 0.34, 0.58], sunCol: [1.12, 0.78, 0.56],
+      skyCol: [0.36, 0.38, 0.54], gndCol: [0.36, 0.27, 0.22],
+      skyTop: [0.20, 0.30, 0.56], skyHor: [0.89, 0.68, 0.54], fogCol: [0.87, 0.69, 0.56]
+    }
+  };
+
+  const STATE = {
+    scene: 'vista',
+    corkSeason: 'rains',
+    showLeaves: true,
+    figRoots: true,
+    flora: true,
+    steve: true,
+    tierColors: false,
+    light: 'golden'
+  };
+
+  // =========================================================================
+  // 2. Deterministic Noise & Pixel Helpers
+  // =========================================================================
+  const LUM_SOIL = [
+    0.957,0.761,1.131,0.928,0.915,0.935,1.015,1.072,0.950,0.863,0.972,0.907,0.907,0.998,1.324,1.006,
+    0.943,0.915,0.950,1.324,0.998,1.128,1.146,0.863,0.883,1.037,0.869,1.037,1.022,1.087,0.950,1.009,
+    1.237,0.869,0.807,0.915,1.174,1.137,1.078,1.006,0.978,0.978,0.922,0.928,0.894,0.848,0.957,1.106,
+    0.848,1.131,0.943,0.972,1.022,0.957,0.891,0.863,0.991,0.848,1.037,0.985,1.022,0.935,0.900,0.800,
+    0.957,0.922,0.856,1.159,1.131,0.869,0.791,1.261,1.165,0.922,1.180,1.165,0.891,1.174,0.891,1.100,
+    1.006,0.963,0.922,0.813,0.891,0.922,1.009,0.915,1.050,1.009,1.015,0.876,1.128,0.813,1.030,1.037,
+    0.972,1.022,1.131,0.985,1.165,1.228,0.915,0.894,0.863,0.935,0.891,0.991,0.978,1.122,1.059,0.856,
+    1.146,0.863,1.087,0.972,0.876,0.915,1.174,1.022,0.894,1.113,0.841,0.978,0.943,1.065,0.915,0.972,
+    0.856,1.072,0.998,0.900,0.991,0.883,1.152,1.215,1.059,1.174,0.876,1.165,1.152,1.237,1.050,1.131,
+    0.876,0.972,1.215,0.963,1.146,0.991,0.985,0.915,0.869,1.152,1.030,0.950,0.957,1.243,0.883,1.022,
+    0.972,1.022,0.922,0.972,0.891,1.131,0.820,1.302,0.998,0.963,1.237,0.883,1.122,1.022,1.072,1.050,
+    0.935,0.848,0.863,1.215,0.835,0.950,0.991,1.022,0.928,0.991,0.894,1.022,1.106,0.907,1.174,0.894,
+    1.022,0.820,1.122,1.078,0.848,0.935,0.985,0.935,0.828,0.900,0.985,1.037,0.935,0.876,1.022,1.261,
+    1.180,1.137,0.922,1.087,1.050,1.137,0.998,1.093,1.324,0.876,1.037,0.848,0.991,0.800,1.137,0.876,
+    0.820,0.943,1.065,1.146,0.915,1.009,1.009,0.856,0.998,1.006,1.159,1.215,0.835,1.302,1.093,1.106,
+    1.072,0.922,0.978,0.894,1.146,0.841,1.296,0.963,0.998,1.006,1.030,1.113,0.928,0.922,1.015,0.900
+  ];
+  const LUM_STONE = [
+    0.96,0.98,1.03,1.05,1.01,0.95,0.92,0.94,0.98,1.02,1.04,0.99,0.94,0.91,0.95,0.98,
+    1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.94,0.98,1.03,1.05,1.00,
+    0.94,0.92,0.96,1.01,1.05,1.07,1.02,0.96,0.93,0.95,1.00,1.04,1.02,0.97,0.93,0.95,
+    0.91,0.95,1.00,1.04,1.02,0.97,0.92,0.90,0.94,0.99,1.03,1.06,1.01,0.95,0.92,0.93,
+    0.98,1.03,1.06,1.01,0.96,0.93,0.95,1.00,1.04,1.05,1.00,0.94,0.91,0.96,1.01,1.03,
+    1.04,1.01,0.96,0.92,0.95,1.00,1.05,1.07,1.03,0.97,0.93,0.95,1.00,1.04,1.02,0.97,
+    0.95,0.93,0.97,1.02,1.06,1.03,0.98,0.94,0.91,0.94,0.99,1.04,1.06,1.01,0.95,0.92,
+    0.90,0.94,0.99,1.03,1.01,0.96,0.92,0.95,1.00,1.05,1.04,0.98,0.94,0.92,0.96,1.01,
+    0.99,1.04,1.07,1.02,0.96,0.93,0.97,1.02,1.06,1.02,0.96,0.91,0.94,0.99,1.04,1.03,
+    1.03,0.99,0.94,0.91,0.95,1.01,1.05,1.03,0.98,0.94,0.92,0.96,1.02,1.06,1.01,0.96,
+    0.94,0.92,0.96,1.02,1.06,1.04,0.98,0.93,0.91,0.96,1.01,1.05,1.03,0.97,0.93,0.95,
+    0.92,0.96,1.01,1.05,1.02,0.96,0.92,0.94,0.99,1.04,1.06,1.00,0.94,0.91,0.95,1.00,
+    1.00,1.05,1.04,0.98,0.93,0.92,0.97,1.03,1.06,1.01,0.95,0.92,0.96,1.01,1.05,1.02,
+    1.05,1.00,0.95,0.92,0.96,1.02,1.06,1.03,0.97,0.93,0.94,0.99,1.04,1.03,0.98,0.94,
+    0.96,0.93,0.97,1.03,1.05,1.00,0.94,0.91,0.95,1.01,1.05,1.02,0.96,0.93,0.96,1.01,
+    0.93,0.97,1.02,1.04,0.99,0.94,0.91,0.95,1.00,1.04,1.01,0.96,0.92,0.94,0.99,1.02
+  ];
+
+  function hash2(x, z, seed = 1337) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(seed | 0, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  }
+  function hash3(x, y, z, seed = 1337) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 2654435761) ^ Math.imul(z | 0, 668265263) ^ Math.imul(seed | 0, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  }
+  function vnoise2(x, z, seed = 101) {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed), c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
+    return (a + (b - a) * ux) * (1 - uz) + (c + (d - c) * ux) * uz;
+  }
+  function vnoise3(x, y, z, seed = 211) {
+    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+    const fx = x - ix, fy = y - iy, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+    const c000 = hash3(ix, iy, iz, seed), c100 = hash3(ix + 1, iy, iz, seed);
+    const c010 = hash3(ix, iy + 1, iz, seed), c110 = hash3(ix + 1, iy + 1, iz, seed);
+    const c001 = hash3(ix, iy, iz + 1, seed), c101 = hash3(ix + 1, iy, iz + 1, seed);
+    const c011 = hash3(ix, iy + 1, iz + 1, seed), c111 = hash3(ix + 1, iy + 1, iz + 1, seed);
+    const x00 = c000 + (c100 - c000) * ux, x10 = c010 + (c110 - c010) * ux;
+    const x01 = c001 + (c101 - c001) * ux, x11 = c011 + (c111 - c011) * ux;
+    return (x00 + (x10 - x00) * uy) * (1 - uz) + (x01 + (x11 - x01) * uy) * uz;
+  }
+  function fbm2(x, z, seed = 101) {
+    return vnoise2(x, z, seed) * 0.62 + vnoise2(x * 2.1 + 7.3, z * 2.1 - 4.1, seed + 19) * 0.28 + vnoise2(x * 4.2 - 2.7, z * 4.2 + 5.9, seed + 37) * 0.10;
+  }
+  function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+  function clamp255(n) { return n < 0 ? 0 : (n > 255 ? 255 : n | 0); }
+  function mixRgb(a, b, t) { return [clamp255(a[0] + (b[0] - a[0]) * t), clamp255(a[1] + (b[1] - a[1]) * t), clamp255(a[2] + (b[2] - a[2]) * t)]; }
+  function mulRgb(c, m) { return [clamp255(c[0] * m), clamp255(c[1] * m), clamp255(c[2] * m)]; }
+
+  // =========================================================================
+  // 3. 16x16 Crisp Minecraft Texture Atlas (8x6 = 48 tiles)
+  // =========================================================================
+  const ATLAS_COLS = 8, ATLAS_ROWS = 6, TILE_PX = 16;
+  const ATLAS_W = ATLAS_COLS * TILE_PX, ATLAS_H = ATLAS_ROWS * TILE_PX;
+
+  const T = {
+    STEPPE_GRIT: 0, PEBBLE_GRIT: 1, PAVEMENT: 2, PAVEMENT_LICHEN: 3,
+    STRAW_TURF: 4, RUNOFF_TURF: 5, TURF_SIDE: 6, WATER: 7,
+    ROCK_DRIPSTONE: 8, ROCK_ANDESITE: 9, ROCK_TUFF: 10, ROCK_PACKED_MUD: 11, ROCK_COBBLE: 12,
+    // Corkwood
+    CORK_BARK: 16, CORK_BARK_TOP: 17, CORK_ANCIENT: 18, CORK_DEAD: 19,
+    CORK_LEAF_RAINS: 20, CORK_LEAF_SHADE: 21, CORK_LEAF_DRYING: 22,
+    // Red-Leaved Rock Fig (Approved Option A)
+    FIG_BARK: 24, FIG_ROOT: 25, FIG_LEAF_MAIN: 26, FIG_LEAF_SHADE: 27,
+    FIG_LEAF_FLUSH: 28, FIG_LEAF_DRAPE: 29,
+    // Tier Diagnostic Highlight Tiles (16px / 12px / 8px)
+    TIER_16: 32, TIER_12: 33, TIER_8: 34,
+    // Flora & Scale
+    ALOE_LEAF: 40, ALOE_TORCH: 41, SANSEVIERIA: 42, SILVER_GRASS: 43,
+    STEVE_SKIN: 44, STEVE_SHIRT: 45, STEVE_PANTS: 46, STEVE_HAIR: 47
+  };
+
+  function buildAtlasCanvas() {
+    const cv = document.createElement('canvas');
+    cv.width = ATLAS_W; cv.height = ATLAS_H;
+    const ctx = cv.getContext('2d');
+    const img = ctx.createImageData(ATLAS_W, ATLAS_H);
+    const data = img.data;
+
+    function putPx(tile, x, y, r, g, b, a = 255) {
+      const tx = (tile % ATLAS_COLS) * TILE_PX, ty = Math.floor(tile / ATLAS_COLS) * TILE_PX;
+      const idx = ((ty + y) * ATLAS_W + (tx + x)) * 4;
+      data[idx] = clamp255(r); data[idx + 1] = clamp255(g); data[idx + 2] = clamp255(b); data[idx + 3] = clamp255(a);
+    }
+    function fillSoil(tile, hex, seed, speckA = null, speckB = null) {
+      const base = hexRgb(hex), sA = speckA ? hexRgb(speckA) : null, sB = speckB ? hexRgb(speckB) : null;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        let c = mulRgb(base, LUM_SOIL[y * 16 + x]);
+        const h = hash2(x, y, seed);
+        if (sA && h > 0.89) c = mixRgb(c, sA, 0.56); else if (sB && h < 0.09) c = mixRgb(c, sB, 0.50);
+        putPx(tile, x, y, c[0], c[1], c[2], 255);
+      }
+    }
+
+    // Ground + Approved Pure-Vanilla Kopje Palette A
+    fillSoil(T.STEPPE_GRIT, '#AE926B', 301, '#C7B496', '#8E795B');
+    fillSoil(T.PEBBLE_GRIT, '#B29978', 317, '#C4B7A4', '#7C7266');
+    fillSoil(T.STRAW_TURF, '#B98B42', 353, '#D4AC56', '#8E682B');
+    fillSoil(T.RUNOFF_TURF, '#8C9448', 367, '#A7B15A', '#697135');
+    fillSoil(T.TURF_SIDE, '#7C5A3B', 379, '#B98B42', '#5D4028');
+
+    const pvB = hexRgb('#9E9384'), pvC = hexRgb('#7D705D'), pvO = hexRgb('#CF7D38'), pvS = hexRgb('#8B9A68');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mulRgb(pvB, LUM_STONE[y * 16 + x]);
+      if (Math.abs((x * 1.1 - y * 0.82) - 3.4) < 0.48) c = mixRgb(c, pvC, 0.52);
+      putPx(T.PAVEMENT, x, y, c[0], c[1], c[2], 255);
+      let cl = c;
+      if (Math.hypot(x - 4.4, y - 4.8) < 2.8 && hash2(x, y, 21) > 0.25) cl = mixRgb(cl, pvO, 0.65);
+      if (Math.hypot(x - 11.8, y - 10.6) < 2.6 && hash2(x, y, 33) > 0.28) cl = mixRgb(cl, pvS, 0.58);
+      putPx(T.PAVEMENT_LICHEN, x, y, cl[0], cl[1], cl[2], 255);
+    }
+
+    const drD = hexRgb('#6A5346'), drH = hexRgb('#9E8674');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const n = vnoise2(x * 0.45, y * 0.65, 401), strat = Math.sin(y * 0.72 + x * 0.25) * 0.5 + 0.5;
+      let c = mulRgb(mixRgb(drD, drH, 0.30 + n * 0.45 + strat * 0.22), 0.92 + (LUM_STONE[y * 16 + x] - 0.98) * 0.9);
+      if (hash2(x, y, 430) < 0.12) c = mixRgb(c, drD, 0.50);
+      putPx(T.ROCK_DRIPSTONE, x, y, c[0], c[1], c[2], 255);
+    }
+    const anB = hexRgb('#878786'), anH = hexRgb('#9FA09F'), anD = hexRgb('#6E6F6E');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mulRgb(anB, LUM_STONE[y * 16 + x]);
+      const bl = vnoise2(x * 0.55, y * 0.55, 419), h = hash2(x, y, 421);
+      if (bl > 0.68 || h > 0.86) c = mixRgb(c, anH, 0.62); else if (bl < 0.30 || h < 0.14) c = mixRgb(c, anD, 0.58);
+      putPx(T.ROCK_ANDESITE, x, y, c[0], c[1], c[2], 255);
+    }
+    const tfD = hexRgb('#51534C'), tfH = hexRgb('#85867E');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mixRgb(tfD, tfH, 0.28 + vnoise2(x * 0.42, y * 0.55, 449) * 0.55);
+      const sp = hash2(x, y, 466);
+      if (sp > 0.85) c = mixRgb(c, tfH, 0.65); else if (sp < 0.16) c = mixRgb(c, tfD, 0.65);
+      putPx(T.ROCK_TUFF, x, y, c[0], c[1], c[2], 255);
+    }
+    fillSoil(T.ROCK_PACKED_MUD, '#917155', 479, '#AD8D6E', '#73553E');
+    const cbB = hexRgb('#84827D'), cbH = mulRgb(cbB, 1.18), cbD = mulRgb(cbB, 0.64);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const gx = Math.floor((x + (y >= 8 ? 2 : 0)) / 4), gy = Math.floor(y / 4);
+      const lx = (x + (y >= 8 ? 2 : 0)) % 4, ly = y % 4;
+      let c = mulRgb(cbB, 0.88 + hash2(gx, gy, 491) * 0.24);
+      if (lx === 0 || ly === 0) c = cbD; else if (lx === 1 && ly === 1) c = mixRgb(c, cbH, 0.55);
+      putPx(T.ROCK_COBBLE, x, y, c[0], c[1], c[2], 255);
+    }
+    const wA = hexRgb('#448EC4'), wB = hexRgb('#65B0DC'), wC = hexRgb('#3572A1');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mixRgb(wC, wA, Math.sin(x * 0.55 + y * 0.45) * 0.5 + 0.5);
+      if (hash2(x, y, 541) > 0.78) c = mixRgb(c, wB, 0.65);
+      putPx(T.WATER, x, y, c[0], c[1], c[2], 255);
+    }
+
+    // --- CORKWOOD BARK & LEAVES ---
+    const ckOut = hexRgb('#BC7B48'), ckHi = hexRgb('#D79A66'), ckDark = hexRgb('#7D4C29');
+    const ckPeel = hexRgb('#E8CA9C'), ckIn = hexRgb('#768848'), ckInHi = hexRgb('#92A45E');
+    const ckDead = hexRgb('#C8BAA4'), ckDeadH = hexRgb('#E2D7C6'), ckDeadD = hexRgb('#7C6F5E');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mulRgb(ckOut, 0.90 + Math.sin(x * 0.42 + y * 0.14) * 0.06 + (hash2(x, y, 801) - 0.5) * 0.14);
+      if (x % 5 === 1 && hash2(x, y, 803) > 0.45) c = mixRgb(c, ckHi, 0.45);
+      if (y >= 2 && y <= 5 && x >= 1 && x <= 8) c = y === 2 ? ckPeel : (y === 5 ? ckDark : ((x === 1 || x === 8) ? ckPeel : (x % 2 ? ckInHi : ckIn)));
+      else if (y >= 9 && y <= 12 && x >= 7 && x <= 14) c = y === 9 ? ckPeel : (y === 12 ? ckDark : ((x === 7 || x === 14) ? ckPeel : (x % 2 ? ckIn : ckInHi)));
+      putPx(T.CORK_BARK, x, y, c[0], c[1], c[2], 255);
+
+      let ct = mulRgb(ckOut, 0.92 + (hash2(x, y, 811) - 0.5) * 0.14);
+      if (Math.hypot(x - 7.5, y - 7.5) < 4.0 && hash2(x, y, 813) > 0.45) ct = mixRgb(ct, ckIn, 0.52);
+      putPx(T.CORK_BARK_TOP, x, y, ct[0], ct[1], ct[2], 255);
+
+      let ca = mulRgb(ckOut, 0.84 + (hash2(x, y, 817) - 0.5) * 0.16);
+      if (x % 4 === 0 && hash2(x, y, 819) > 0.30) ca = ckDark;
+      else if (y >= 5 && y <= 7 && x >= 4 && x <= 10) ca = y === 5 ? ckPeel : ckIn;
+      putPx(T.CORK_ANCIENT, x, y, ca[0], ca[1], ca[2], 255);
+
+      let cd = mulRgb(ckDead, 0.92 + (hash2(x, y, 823) - 0.5) * 0.14);
+      if (x % 5 === 2 && hash2(x, y, 827) > 0.35) cd = ckDeadD;
+      else if (x % 5 === 3) cd = mixRgb(cd, ckDeadH, 0.48);
+      putPx(T.CORK_DEAD, x, y, cd[0], cd[1], cd[2], 255);
+    }
+
+    function paintLeaves(tile, cDeep, cMid, cLit, seed, density = 0.72, accentHex = null, accentChance = 0) {
+      const d = hexRgb(cDeep), m = hexRgb(cMid), l = hexRgb(cLit), ac = accentHex ? hexRgb(accentHex) : null;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise2(x * 0.55, y * 0.55, seed) * 0.55 + hash2(x, y, seed + 7) * 0.45;
+        if (n < (1.0 - density)) putPx(tile, x, y, d[0], d[1], d[2], 0);
+        else {
+          const sh = vnoise2(x * 0.42 + 2.1, y * 0.42 - 1.3, seed + 23);
+          let c = sh > 0.64 ? l : (sh < 0.34 ? d : m);
+          if (ac && hash2(x, y, seed + 41) < accentChance) c = ac;
+          putPx(tile, x, y, c[0], c[1], c[2], 255);
+        }
+      }
+    }
+    paintLeaves(T.CORK_LEAF_RAINS, '#4B6328', '#6B853D', '#8CA654', 901, 0.68);
+    paintLeaves(T.CORK_LEAF_SHADE, '#384C1E', '#536A2E', '#6E853F', 907, 0.72);
+    paintLeaves(T.CORK_LEAF_DRYING, '#7E7230', '#A49240', '#C4AF52', 913, 0.64);
+
+    // --- RED-LEAVED ROCK FIG (Approved Option A: Emerald + Warm Copper-Apricot Flush) ---
+    const fgB = hexRgb('#BDB4A4'), fgH = hexRgb('#D4CCC0'), fgD = hexRgb('#8E8577');
+    const rtB = hexRgb('#CEC5B4'), rtH = hexRgb('#E2DACB'), rtD = hexRgb('#9A9080');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let c = mulRgb(fgB, 0.94 + (hash2(x, y, 931) - 0.5) * 0.10);
+      if (y % 4 === 1 && hash2(x, y, 937) > 0.48) c = mixRgb(c, fgD, 0.42);
+      else if (x % 6 === 2 && hash2(x, y, 941) > 0.40) c = mixRgb(c, fgH, 0.42);
+      putPx(T.FIG_BARK, x, y, c[0], c[1], c[2], 255);
+
+      const flute = Math.sin(x * 1.15 + y * 0.25) * 0.5 + 0.5;
+      let r = mulRgb(mixRgb(rtD, rtH, 0.28 + flute * 0.55), 0.94 + hash2(x, y, 947) * 0.12);
+      putPx(T.FIG_ROOT, x, y, r[0], r[1], r[2], 255);
+    }
+    paintLeaves(T.FIG_LEAF_MAIN, '#2A4D1E', '#3F6D2E', '#5C8D40', 953, 0.84);
+    paintLeaves(T.FIG_LEAF_SHADE, '#1E3A15', '#2E5421', '#426D2E', 961, 0.86, '#B86A3A', 0.04);
+    paintLeaves(T.FIG_LEAF_FLUSH, '#526A2B', '#9F5C35', '#D47F47', 967, 0.80, '#6B8F41', 0.30);
+
+    const fdD = hexRgb('#2A4D1E'), fdM = hexRgb('#3F6D2E'), fdL = hexRgb('#5C8D40');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const thresh = 0.22 + (y / 15) * 0.62;
+      const n = vnoise2(x * 0.55, y * 0.45, 977) * 0.6 + hash2(x, y, 983) * 0.4;
+      if (n > thresh && Math.abs(x - 7.5) < (8.2 - y * 0.32)) {
+        const c = n > thresh + 0.28 ? fdL : (n < thresh + 0.12 ? fdD : fdM);
+        putPx(T.FIG_LEAF_DRAPE, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.FIG_LEAF_DRAPE, x, y, fdD[0], fdD[1], fdD[2], 0);
+    }
+
+    // Tier highlight swatches (16px orange, 12px gold, 8px sky blue)
+    fillSoil(T.TIER_16, '#D96B38', 1101, '#F08E5C', '#A64B22');
+    fillSoil(T.TIER_12, '#E6B84C', 1107, '#F7D47A', '#B58A2A');
+    fillSoil(T.TIER_8,  '#4E9FD1', 1113, '#7BC0EB', '#31739E');
+
+    // Aloe, Sansevieria, Silver Grass + Steve
+    const alM = hexRgb('#4A7D6D'), alD = hexRgb('#355F52'), alH = hexRgb('#6AA08E'), alT = hexRgb('#D98936');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x - 7.5, dy = 15 - y;
+      if ((Math.abs(dx) < 2.1 - dy * 0.10 && dy < 13) || (Math.abs(dx + dy * 0.52) < 1.65 - dy * 0.08 && dy < 11) || (Math.abs(dx - dy * 0.52) < 1.65 - dy * 0.08 && dy < 11)) {
+        let c = (x + y) % 3 === 0 ? alH : (y > 11 ? alD : alM);
+        if (y % 4 === 1 && Math.abs(dx) > 1.2) c = alT;
+        putPx(T.ALOE_LEAF, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.ALOE_LEAF, x, y, alD[0], alD[1], alD[2], 0);
+    }
+    fillSoil(T.ALOE_TORCH, '#EA6222', 607, '#FBB738', '#C93819');
+
+    const snD = hexRgb('#26543E'), snM = hexRgb('#396F54'), snB = hexRgb('#9BB8A0'), snE = hexRgb('#CED188');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if ((Math.abs(x - 4.0 + (15 - y) * 0.08) < (y < 3 ? 0.9 : 1.55) && y > 2) || (Math.abs(x - 7.8) < (y < 2 ? 1.0 : 1.75) && y > 0) || (Math.abs(x - 11.6 - (15 - y) * 0.08) < (y < 4 ? 0.9 : 1.55) && y > 3)) {
+        let c = (y % 4 === 1 || (y % 4 === 2 && x % 3 !== 0)) ? snB : ((x + y) % 2 ? snD : snM);
+        if (y < 3) c = snE;
+        putPx(T.SANSEVIERIA, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.SANSEVIERIA, x, y, snD[0], snD[1], snD[2], 0);
+    }
+
+    const sgA = hexRgb('#B4A78B'), sgB = hexRgb('#DDD3BE'), sgC = hexRgb('#F5EFE2');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dy = 15 - y;
+      if ((Math.abs((x - 7.5) - dy * 0.32) < 1.15 && dy < 14) || (Math.abs((x - 7.5) + dy * 0.28) < 1.10 && dy < 13) || (Math.abs((x - 7.5) - dy * 0.06) < 1.05 && dy < 15)) {
+        const c = y < 5 ? sgC : (y < 10 ? sgB : sgA);
+        putPx(T.SILVER_GRASS, x, y, c[0], c[1], c[2], 255);
+      } else putPx(T.SILVER_GRASS, x, y, sgB[0], sgB[1], sgB[2], 0);
+    }
+
+    fillSoil(T.STEVE_SKIN, '#C69572', 801); fillSoil(T.STEVE_SHIRT, '#22A8AD', 803);
+    fillSoil(T.STEVE_PANTS, '#3E398A', 805); fillSoil(T.STEVE_HAIR, '#4A311D', 807);
+
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+
+  // =========================================================================
+  // 4. WebGL Mesh Builder (Direct drawArrays + World-Locked 1:1 Pixel UVs)
+  // =========================================================================
+  class MeshBuilder {
+    constructor() { this.pos = []; this.norm = []; this.uv = []; this.ao = []; }
+    pushVert(p, n, uv, ao) {
+      this.pos.push(p[0], p[1], p[2]); this.norm.push(n[0], n[1], n[2]); this.uv.push(uv[0], uv[1]); this.ao.push(ao);
+    }
+    addQuad(p0, p1, p2, p3, n, tile, u0 = 0, v0 = 0, u1 = 1, v1 = 1, ao4 = [1, 1, 1, 1], sideUV = false, doubleSided = false) {
+      const tx = (tile % ATLAS_COLS) / ATLAS_COLS, ty = Math.floor(tile / ATLAS_COLS) / ATLAS_ROWS;
+      const tw = 1 / ATLAS_COLS, th = 1 / ATLAS_ROWS;
+      const padX = 0.08 / ATLAS_W, padY = 0.08 / ATLAS_H;
+      const su0 = tx + u0 * tw + padX, su1 = tx + u1 * tw - padX;
+      const sv0 = ty + v0 * th + padY, sv1 = ty + v1 * th - padY;
+      const pts = [p0, p1, p2, p3];
+      const uvs = sideUV ? [[su0, sv0], [su0, sv1], [su1, sv1], [su1, sv0]] : [[su0, sv0], [su1, sv0], [su1, sv1], [su0, sv1]];
+      const order = (ao4[0] + ao4[2] > ao4[1] + ao4[3]) ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0];
+      for (let i = 0; i < 6; i++) { const k = order[i]; this.pushVert(pts[k], n, uvs[k], ao4[k]); }
+      if (doubleSided) {
+        const bn = [-n[0], -n[1], -n[2]];
+        for (let i = 5; i >= 0; i--) { const k = order[i]; this.pushVert(pts[k], bn, uvs[k], ao4[k] * 0.92); }
+      }
+    }
+    addSubBox(ox, oy, oz, x0, y0, z0, x1, y1, z1, tiles, aoVal = 1.0, skipMask = 0, doubleSided = false) {
+      const tTop = typeof tiles === 'number' ? tiles : (tiles.top ?? tiles.all);
+      const tBot = typeof tiles === 'number' ? tiles : (tiles.bot ?? tiles.all);
+      const tSide = typeof tiles === 'number' ? tiles : (tiles.side ?? tiles.all);
+      const a = [aoVal, aoVal, aoVal, aoVal];
+      const X0 = ox + x0, Y0 = oy + y0, Z0 = oz + z0, X1 = ox + x1, Y1 = oy + y1, Z1 = oz + z1;
+      const c01 = v => Math.max(0, Math.min(1, v));
+      const ux0 = c01(x0), ux1 = c01(x1), uz0 = c01(z0), uz1 = c01(z1), vy0 = c01(1 - y1), vy1 = c01(1 - y0);
+      if (!(skipMask & 1))  this.addQuad([X0, Y1, Z1], [X1, Y1, Z1], [X1, Y1, Z0], [X0, Y1, Z0], [0, 1, 0], tTop, ux0, uz0, ux1, uz1, a, false, doubleSided);
+      if (!(skipMask & 2))  this.addQuad([X0, Y0, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [X0, Y0, Z1], [0, -1, 0], tBot, ux0, uz0, ux1, uz1, a, false, doubleSided);
+      if (!(skipMask & 4))  this.addQuad([X0, Y1, Z1], [X0, Y0, Z1], [X1, Y0, Z1], [X1, Y1, Z1], [0, 0, 1], tSide, ux0, vy0, ux1, vy1, a, true, doubleSided);
+      if (!(skipMask & 8))  this.addQuad([X1, Y1, Z0], [X1, Y0, Z0], [X0, Y0, Z0], [X0, Y1, Z0], [0, 0, -1], tSide, 1 - ux1, vy0, 1 - ux0, vy1, a, true, doubleSided);
+      if (!(skipMask & 16)) this.addQuad([X1, Y1, Z1], [X1, Y0, Z1], [X1, Y0, Z0], [X1, Y1, Z0], [1, 0, 0], tSide, 1 - uz1, vy0, 1 - uz0, vy1, a, true, doubleSided);
+      if (!(skipMask & 32)) this.addQuad([X0, Y1, Z0], [X0, Y0, Z0], [X0, Y0, Z1], [X0, Y1, Z1], [-1, 0, 0], tSide, uz0, vy0, uz1, vy1, a, true, doubleSided);
+    }
+    addBox(x0, y0, z0, x1, y1, z1, tiles, aoVal = 1.0) {
+      const tTop = typeof tiles === 'number' ? tiles : (tiles.top ?? tiles.all);
+      const tBot = typeof tiles === 'number' ? tiles : (tiles.bot ?? tiles.all);
+      const tSide = typeof tiles === 'number' ? tiles : (tiles.side ?? tiles.all);
+      const a = [aoVal, aoVal, aoVal, aoVal];
+      this.addQuad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], tTop, 0, 0, 1, 1, a, false);
+      this.addQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], tBot, 0, 0, 1, 1, a, false);
+      this.addQuad([x0, y1, z1], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [0, 0, 1], tSide, 0, 0, 1, 1, a, true);
+      this.addQuad([x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [0, 0, -1], tSide, 0, 0, 1, 1, a, true);
+      this.addQuad([x1, y1, z1], [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [1, 0, 0], tSide, 0, 0, 1, 1, a, true);
+      this.addQuad([x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [-1, 0, 0], tSide, 0, 0, 1, 1, a, true);
+    }
+    addCross(cx, cy, cz, w, h, tile, yaw = 0) {
+      const hw = w * 0.5, a = [0.96, 0.96, 0.78, 0.78];
+      for (const ang of [yaw + Math.PI * 0.25, yaw - Math.PI * 0.25]) {
+        const dx = Math.cos(ang) * hw, dz = Math.sin(ang) * hw;
+        const p0 = [cx - dx, cy + h, cz - dz], p1 = [cx + dx, cy + h, cz + dz];
+        const p2 = [cx + dx, cy, cz + dz], p3 = [cx - dx, cy, cz - dz];
+        this.addQuad(p0, p1, p2, p3, [0, 1, 0], tile, 0, 0, 1, 1, a, false, true);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. Unified 4px-Quarter-Grid Tree Builder (16px Full Trunk -> 12px Collar -> 8px Limbs!)
+  //    100% compatible with antcolonies:acacia_limb (4x4x4 quarter-cubes per block)
+  //    + vanilla full 1x1x1 blocks for every 16px stump/trunk cell!
+  // =========================================================================
+  class TreeVoxelGrid {
+    constructor() {
+      // Map of "qx,qy,qz" -> { tier: 16|12|8, role: 'bark'|'root' }
+      this.cells = new Map();
+    }
+    // Stamp a solid 1x1x1 full vanilla block at integer block (bx, by, bz)
+    stampFullBlock(bx, by, bz, role = 'bark') {
+      const qx0 = bx * 4, qy0 = by * 4, qz0 = bz * 4;
+      for (let dy = 0; dy < 4; dy++) for (let dz = 0; dz < 4; dz++) for (let dx = 0; dx < 4; dx++) {
+        this.cells.set(`${qx0 + dx},${qy0 + dy},${qz0 + dz}`, { tier: 16, role });
+      }
+    }
+    // Stamp a centered NxNxN quarter-cube brush (N=3 for 12px collar, N=2 for 8px limb)
+    stampBrush(cx, cy, cz, sizeQ, tier, role = 'bark') {
+      const qx0 = Math.round(cx * 4 - sizeQ * 0.5);
+      const qy0 = Math.round(cy * 4 - sizeQ * 0.5);
+      const qz0 = Math.round(cz * 4 - sizeQ * 0.5);
+      for (let dy = 0; dy < sizeQ; dy++) for (let dz = 0; dz < sizeQ; dz++) for (let dx = 0; dx < sizeQ; dx++) {
+        const key = `${qx0 + dx},${qy0 + dy},${qz0 + dz}`;
+        const prev = this.cells.get(key);
+        // Never overwrite a thicker tier (e.g., 16px full trunk keeps priority!)
+        if (!prev || prev.tier < tier) {
+          this.cells.set(key, { tier, role });
+        }
+      }
+    }
+    // Tapered organic branch/root path: smoothly steps from sizeStart (e.g. 3=12px) -> sizeEnd (2=8px)!
+    taperPath(pts, sizeStart, sizeEnd, role = 'bark', splitT = 0.38) {
+      let totalLen = 0;
+      const segLens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i+1][0] - pts[i][0], pts[i+1][1] - pts[i][1], pts[i+1][2] - pts[i][2]);
+        segLens.push(l); totalLen += l;
+      }
+      if (totalLen < 0.01) return;
+      let acc = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], sl = segLens[i];
+        const steps = Math.max(3, Math.ceil(sl * 8));
+        for (let s = 0; s <= steps; s++) {
+          const u = s / steps;
+          const tGlobal = (acc + sl * u) / totalLen;
+          const sz = (tGlobal <= splitT) ? sizeStart : sizeEnd;
+          const tier = sz >= 4 ? 16 : (sz === 3 ? 12 : 8);
+          this.stampBrush(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, sz, tier, role);
+        }
+        acc += sl;
+      }
+    }
+    // Emit with crisp face culling, world-locked 1:1 16px/block UVs, and smooth voxel AO!
+    emit(mb, ox, oy, oz, barkTile, topTile, rootTile) {
+      const has = (qx, qy, qz) => this.cells.has(`${qx},${qy},${qz}`);
+      const AO = [1.0, 0.84, 0.70, 0.56];
+      const vAO = (a, b, c) => (a && b) ? AO[3] : AO[(a?1:0) + (b?1:0) + (c?1:0)];
+      const FACES = [
+        { n:[0,1,0], verts:[[0,1,1],[1,1,1],[1,1,0],[0,1,0]], ao:[[-1,1,0],[0,1,1],[1,1,0],[0,1,1],[1,1,0],[0,1,-1],[-1,1,0],[0,1,-1]] },
+        { n:[0,-1,0], verts:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]], ao:[[-1,-1,0],[0,-1,-1],[1,-1,0],[0,-1,-1],[1,-1,0],[0,-1,1],[-1,-1,0],[0,-1,1]] },
+        { n:[0,0,1], verts:[[0,1,1],[0,0,1],[1,0,1],[1,1,1]], ao:[[-1,0,1],[0,1,1],[-1,0,1],[0,-1,1],[1,0,1],[0,-1,1],[1,0,1],[0,1,1]] },
+        { n:[0,0,-1], verts:[[1,1,0],[1,0,0],[0,0,0],[0,1,0]], ao:[[1,0,-1],[0,1,-1],[1,0,-1],[0,-1,-1],[-1,0,-1],[0,-1,-1],[-1,0,-1],[0,1,-1]] },
+        { n:[1,0,0], verts:[[1,1,1],[1,0,1],[1,0,0],[1,1,0]], ao:[[1,0,1],[1,1,0],[1,0,1],[1,-1,0],[1,0,-1],[1,-1,0],[1,0,-1],[1,1,0]] },
+        { n:[-1,0,0], verts:[[0,1,0],[0,0,0],[0,0,1],[0,1,1]], ao:[[-1,0,-1],[-1,1,0],[-1,0,-1],[-1,-1,0],[-1,0,1],[-1,-1,0],[-1,0,1],[-1,1,0]] }
+      ];
+
+      for (const [key, info] of this.cells.entries()) {
+        const [qx, qy, qz] = key.split(',').map(Number);
+        const wx = ox + qx * 0.25, wy = oy + qy * 0.25, wz = oz + qz * 0.25;
+        let sideT = info.role === 'root' ? rootTile : barkTile;
+        let capT = info.role === 'root' ? rootTile : topTile;
+        if (STATE.tierColors) {
+          sideT = capT = info.tier === 16 ? T.TIER_16 : (info.tier === 12 ? T.TIER_12 : T.TIER_8);
+        }
+        const ux = (((qx % 4) + 4) % 4) * 0.25;
+        const uz = (((qz % 4) + 4) % 4) * 0.25;
+        const vy = (3 - (((qy % 4) + 4) % 4)) * 0.25;
+
+        for (const f of FACES) {
+          const [nx, ny, nz] = f.n;
+          if (has(qx + nx, qy + ny, qz + nz)) continue;
+          const pts = f.verts.map(v => [wx + v[0] * 0.25, wy + v[1] * 0.25, wz + v[2] * 0.25]);
+          const ao4 = [1, 1, 1, 1];
+          for (let vi = 0; vi < 4; vi++) {
+            const d1 = f.ao[vi * 2], d2 = f.ao[vi * 2 + 1];
+            ao4[vi] = vAO(has(qx + d1[0], qy + d1[1], qz + d1[2]), has(qx + d2[0], qy + d2[1], qz + d2[2]), has(qx + d1[0] + d2[0] - nx, qy + d1[1] + d2[1] - ny, qz + d1[2] + d2[2] - nz));
+          }
+          let u0 = ux, v0 = uz;
+          if (ny === 0) {
+            u0 = (nx !== 0) ? uz : ux;
+            v0 = vy;
+          }
+          mb.addQuad(pts[0], pts[1], pts[2], pts[3], f.n, ny !== 0 ? capT : sideT, u0, v0, u0 + 0.25, v0 + 0.25, ao4, ny === 0);
+        }
+      }
+    }
+  }
+
+  function emitLeafCloud(mb, leafMap, ox, oy, oz) {
+    if (!STATE.showLeaves) return;
+    const has = (x, y, z) => leafMap.has(`${x},${y},${z}`);
+    for (const [key, tile] of leafMap.entries()) {
+      const [x, y, z] = key.split(',').map(Number);
+      const skip = (has(x,y+1,z)?1:0)|(has(x,y-1,z)?2:0)|(has(x,y,z+1)?4:0)|(has(x,y,z-1)?8:0)|(has(x+1,y,z)?16:0)|(has(x-1,y,z)?32:0);
+      if (skip === 63) continue;
+      mb.addSubBox(ox + x, oy + y, oz + z, 0, 0, 0, 1, 1, 1, tile, 0.95, skip, true);
+    }
+  }
+
+  // =========================================================================
+  // 6. Approved Pass 1 Pure-Vanilla Kopjes (Palette A)
+  // =========================================================================
+  const SH_AIR = 0, SH_FULL = 1, SH_SLAB_BOT = 2, SH_SLAB_TOP = 3, SH_STAIR_BOT = 4, SH_STAIR_TOP = 5, SH_WALL = 6, SH_WATER = 7;
+
+  const KOPJE_SPECS = {
+    BALANCING_TOR: {
+      rx: 7, rz: 7, topH: 10,
+      lumps: [
+        { x: 0.0, y: 1.4, z: 0.0, rx: 4.5, ry: 2.2, rz: 3.8, sq: 2.35, uc: false, flatTop: 0.30, nAmp: 0.14 },
+        { x: -0.3, y: 3.8, z: 0.1, rx: 2.4, ry: 2.0, rz: 2.1, sq: 2.25, uc: true, tx: -0.10, nAmp: 0.13 },
+        { x: 0.9, y: 6.4, z: -0.1, rx: 3.8, ry: 1.9, rz: 2.9, sq: 2.55, uc: true, tx: 0.18, flatTop: 0.38, nAmp: 0.12 },
+        { x: -3.8, y: 1.4, z: 1.7, rx: 2.1, ry: 1.8, rz: 1.9, sq: 2.30, uc: true, nAmp: 0.14 },
+        { x: 3.6, y: 1.0, z: -1.8, rx: 2.0, ry: 1.4, rz: 1.7, sq: 2.35, uc: false, flatTop: 0.25, nAmp: 0.13 }
+      ],
+      carves: [{ x: 3.0, y: 4.0, z: 0.2, rx: 1.8, ry: 1.3, rz: 2.4, sq: 2.1 }],
+      pools: []
+    },
+    SPLIT_CLEFT_TOR: {
+      rx: 8, rz: 7, topH: 9,
+      lumps: [
+        { x: -3.2, y: 3.0, z: -0.3, rx: 2.8, ry: 4.2, rz: 3.3, sq: 2.50, uc: true, tx: 0.12, flatTop: 0.30, nAmp: 0.13 },
+        { x: 3.3, y: 2.5, z: 0.3, rx: 2.7, ry: 3.6, rz: 3.1, sq: 2.45, uc: true, tx: -0.10, flatTop: 0.34, nAmp: 0.13 },
+        { x: 0.1, y: 5.8, z: -0.4, rx: 2.3, ry: 1.35, rz: 1.8, sq: 2.30, uc: true, nAmp: 0.10 },
+        { x: 0.4, y: 0.8, z: 3.4, rx: 4.0, ry: 1.2, rz: 2.0, sq: 2.50, uc: false, flatTop: 0.42, nAmp: 0.11 }
+      ],
+      carves: [{ x: 0.05, y: 2.0, z: 0.1, rx: 1.35, ry: 3.0, rz: 5.5, sq: 3.0 }],
+      pools: []
+    },
+    CASTLE_KOPJE: {
+      rx: 12, rz: 11, topH: 17,
+      lumps: [
+        { x: 0.0, y: 1.6, z: 0.5, rx: 9.6, ry: 2.8, rz: 8.2, sq: 2.45, uc: false, flatTop: 0.38, nAmp: 0.14 },
+        { x: -4.8, y: 3.8, z: 3.0, rx: 4.4, ry: 2.7, rz: 3.9, sq: 2.55, uc: false, flatTop: 0.48, nAmp: 0.12 },
+        { x: -2.2, y: 7.0, z: -0.9, rx: 4.4, ry: 5.4, rz: 4.2, sq: 2.45, uc: true, tx: 0.08, flatTop: 0.34, nAmp: 0.14 },
+        { x: 3.8, y: 5.6, z: -0.5, rx: 3.9, ry: 4.7, rz: 3.9, sq: 2.45, uc: true, tx: -0.06, flatTop: 0.32, nAmp: 0.14 },
+        { x: -1.0, y: 12.6, z: -1.0, rx: 3.9, ry: 2.5, rz: 3.1, sq: 2.55, uc: true, tx: 0.16, flatTop: 0.40, nAmp: 0.12 },
+        { x: 4.2, y: 10.2, z: -1.2, rx: 2.6, ry: 2.0, rz: 2.3, sq: 2.35, uc: true, tx: -0.10, nAmp: 0.13 },
+        { x: 3.5, y: 5.2, z: 3.8, rx: 4.0, ry: 1.9, rz: 3.1, sq: 2.60, uc: true, tx: 0.12, flatTop: 0.44, nAmp: 0.12 },
+        { x: -6.6, y: 2.5, z: -3.8, rx: 3.2, ry: 2.7, rz: 2.8, sq: 2.35, uc: true, nAmp: 0.14 }
+      ],
+      carves: [
+        { x: 3.8, y: 1.9, z: 4.6, rx: 3.0, ry: 2.5, rz: 3.2, sq: 2.5 },
+        { x: 1.1, y: 6.4, z: -0.7, rx: 1.15, ry: 3.8, rz: 4.2, sq: 2.8 }
+      ],
+      pools: [{ x: -4.8, y: 5.5, z: 2.9, rx: 2.0, rz: 1.6 }]
+    }
+  };
+
+  const KOPJE_CACHE = new Map();
+  function getKopje(specKey) {
+    if (KOPJE_CACHE.has(specKey)) return KOPJE_CACHE.get(specKey);
+    const S = KOPJE_SPECS[specKey], rx = S.rx, rz = S.rz, wX = rx * 2, wZ = rz * 2, wY = S.topH, seed = 42;
+    const shape = new Uint8Array(wX * wY * wZ), facing = new Uint8Array(wX * wY * wZ), tileMap = new Uint8Array(wX * wY * wZ);
+    const idx = (x, y, z) => (y * wZ + (z + rz)) * wX + (x + rx);
+    const inB = (x, y, z) => x >= -rx && x < rx && z >= -rz && z < rz && y >= 0 && y < wY;
+
+    const evalL = (l, x, y, z) => {
+      let lx = x - l.x, ly = y - l.y, lz = z - l.z;
+      if (l.tx) lx -= ly * l.tx; if (l.tz) lz -= ly * l.tz;
+      let dx = lx / l.rx, dy = ly / l.ry, dz = lz / l.rz;
+      if (l.flatTop && dy > (1 - l.flatTop)) dy = (1 - l.flatTop) + (dy - (1 - l.flatTop)) * 2.1;
+      if (l.uc && dy < -0.15) { const p = 1 + (-dy - 0.15) * 0.42; dx *= p; dz *= p; }
+      const n = l.nAmp ? (vnoise3(x * 0.36 + seed * 0.1, y * 0.42, z * 0.36 - seed * 0.1, seed) - 0.5) * 2 * l.nAmp : 0;
+      const p = l.sq || 2.3;
+      return (Math.pow(Math.abs(dx), p) + Math.pow(Math.abs(dy), p) + Math.pow(Math.abs(dz), p)) <= (1 + n);
+    };
+    const ins = (x, y, z) => {
+      let hit = false; for (const l of S.lumps) if (evalL(l, x, y, z)) { hit = true; break; }
+      if (!hit) return false;
+      if (S.carves) for (const c of S.carves) if (evalL(c, x, y, z)) return false;
+      return true;
+    };
+
+    for (let y = 0; y < wY; y++) for (let z = -rz; z < rz; z++) for (let x = -rx; x < rx; x++) {
+      const b = ins(x + 0.5, y + 0.25, z + 0.5), t = ins(x + 0.5, y + 0.75, z + 0.5);
+      shape[idx(x, y, z)] = (b && t) ? SH_FULL : (b ? SH_SLAB_BOT : (t ? SH_SLAB_TOP : SH_AIR));
+    }
+    const isRock = (x, y, z) => inB(x, y, z) ? (shape[idx(x, y, z)] !== SH_AIR && shape[idx(x, y, z)] !== SH_WATER) : (y < 0);
+    const isFull = (x, y, z) => inB(x, y, z) ? (shape[idx(x, y, z)] === SH_FULL) : (y < 0);
+    for (let y = 0; y < wY; y++) for (let z = -rz; z < rz; z++) for (let x = -rx; x < rx; x++) {
+      const i = idx(x, y, z); if (shape[i] === SH_AIR) continue;
+      let nb = 0;
+      if (isRock(x+1,y,z)) nb++; if (isRock(x-1,y,z)) nb++; if (isRock(x,y,z+1)) nb++; if (isRock(x,y,z-1)) nb++; if (isRock(x,y+1,z)) nb++; if (isRock(x,y-1,z)) nb++;
+      if (nb < 2) shape[i] = SH_AIR;
+    }
+    for (const pl of S.pools || []) {
+      const cx = Math.round(pl.x), cz = Math.round(pl.z);
+      let ry = -1; for (let y = wY - 1; y >= 2; y--) if (inB(cx, y, cz) && isRock(cx, y, cz)) { ry = y; break; }
+      if (ry < 2) continue;
+      for (let z = Math.floor(pl.z - pl.rz); z <= Math.ceil(pl.z + pl.rz); z++)
+        for (let x = Math.floor(pl.x - pl.rx); x <= Math.ceil(pl.x + pl.rx); x++)
+          if (inB(x, ry, z) && Math.hypot((x + 0.5 - pl.x) / pl.rx, (z + 0.5 - pl.z) / pl.rz) <= 0.88 && isFull(x, ry - 1, z)) {
+            for (let y = ry + 1; y < wY; y++) shape[idx(x, y, z)] = SH_AIR;
+            shape[idx(x, ry, z)] = SH_WATER;
+          }
+      for (let p = 0; p < 2; p++) for (let z = Math.floor(pl.z - pl.rz) - 1; z <= Math.ceil(pl.z + pl.rz) + 1; z++)
+        for (let x = Math.floor(pl.x - pl.rx) - 1; x <= Math.ceil(pl.x + pl.rx) + 1; x++) {
+          if (!inB(x, ry, z) || shape[idx(x, ry, z)] !== SH_WATER) continue;
+          for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            if (!inB(x+dx, ry, z+dz)) { shape[idx(x, ry, z)] = SH_FULL; break; }
+            const ns = shape[idx(x+dx, ry, z+dz)];
+            if (ns !== SH_FULL && ns !== SH_WATER) {
+              if (isFull(x+dx, ry-1, z+dz)) shape[idx(x+dx, ry, z+dz)] = SH_FULL; else shape[idx(x, ry, z)] = SH_FULL;
+            }
+          }
+        }
+    }
+    const DIRS = [[0,-1],[0,1],[1,0],[-1,0]], OPP = [1,0,3,2];
+    const orig = new Uint8Array(shape);
+    const oFull = (x,y,z) => inB(x,y,z) ? orig[idx(x,y,z)] === SH_FULL : (y < 0);
+    const oAir = (x,y,z) => inB(x,y,z) ? orig[idx(x,y,z)] === SH_AIR : (y >= 0);
+    for (let y = 0; y < wY; y++) for (let z = -rz; z < rz; z++) for (let x = -rx; x < rx; x++) {
+      const i = idx(x,y,z), s = orig[i];
+      if (s === SH_SLAB_BOT && oAir(x,y+1,z) && oFull(x,y-1,z)) {
+        let bd = -1, fc = 0;
+        for (let d = 0; d < 4; d++) { const [dx,dz] = DIRS[d]; if (oFull(x+dx,y,z+dz)) { fc++; const [ox,oz] = DIRS[OPP[d]]; if (oAir(x+ox,y,z+oz)) bd = d; } }
+        if (bd >= 0 && fc <= 2) { shape[i] = SH_STAIR_BOT; facing[i] = bd; }
+      } else if (s === SH_SLAB_TOP && oAir(x,y-1,z)) {
+        for (let d = 0; d < 4; d++) { const [dx,dz] = DIRS[d], [ox,oz] = DIRS[OPP[d]]; if (oFull(x+dx,y,z+dz) && oAir(x+ox,y,z+oz)) { shape[i] = SH_STAIR_TOP; facing[i] = d; break; } }
+      } else if (s === SH_FULL && y >= 1 && oAir(x,y+1,z) && oFull(x,y-1,z)) {
+        let nw = false; for (const [dx,dz] of DIRS) if (inB(x+dx,y,z+dz) && orig[idx(x+dx,y,z+dz)] === SH_WATER) nw = true;
+        if (!nw) {
+          const fd = []; for (let d = 0; d < 4; d++) if (oFull(x+DIRS[d][0],y,z+DIRS[d][1])) fd.push(d);
+          if (fd.length === 1) { const r = hash3(x,y,z,seed+77); if (r > 0.84 && y <= wY-3) shape[i] = SH_WALL; else if (r > 0.34) { shape[i] = SH_STAIR_BOT; facing[i] = fd[0]; } }
+        }
+      } else if (s === SH_FULL && y >= 2 && oAir(x,y-1,z) && oFull(x,y+1,z)) {
+        const fd = []; for (let d = 0; d < 4; d++) if (oFull(x+DIRS[d][0],y,z+DIRS[d][1])) fd.push(d);
+        if (fd.length === 1 && hash3(x,y,z,seed+88) > 0.25) { shape[i] = SH_STAIR_TOP; facing[i] = fd[0]; }
+      }
+    }
+    const topY = new Int16Array(wX * wZ); topY.fill(-1);
+    for (let z = -rz; z < rz; z++) for (let x = -rx; x < rx; x++)
+      for (let y = wY - 1; y >= 0; y--) if (shape[idx(x, y, z)] !== SH_AIR) { topY[(z + rz) * wX + (x + rx)] = y; break; }
+    for (let y = 0; y < wY; y++) for (let z = -rz; z < rz; z++) for (let x = -rx; x < rx; x++) {
+      const i = idx(x, y, z), s = shape[i]; if (s === SH_AIR) continue;
+      if (s === SH_WATER) { tileMap[i] = T.WATER; continue; }
+      const ct = topY[(z + rz) * wX + (x + rx)], under = ct > y + 1;
+      const nL = fbm2(x * 0.22 + 3.1, z * 0.22 - 1.9, seed + 11);
+      const nV = fbm2((x + z) * 0.26, (x - z) * 0.08, seed + 23);
+      const hm = hash3(x, y, z, seed + 37);
+      if (under || s === SH_STAIR_TOP || s === SH_SLAB_TOP) tileMap[i] = hm > 0.78 ? T.ROCK_DRIPSTONE : T.ROCK_TUFF;
+      else if (y === 0 || (y === 1 && nL < 0.45)) tileMap[i] = hm > 0.72 ? T.ROCK_DRIPSTONE : T.ROCK_PACKED_MUD;
+      else if (y === ct && y >= 3) tileMap[i] = nL < 0.34 ? T.ROCK_COBBLE : (nL > 0.62 ? T.ROCK_DRIPSTONE : T.ROCK_ANDESITE);
+      else if (nV > 0.58 && y >= 2) tileMap[i] = T.ROCK_TUFF;
+      else tileMap[i] = (nL + y * 0.03 > 0.54) ? T.ROCK_ANDESITE : T.ROCK_DRIPSTONE;
+    }
+    const res = { rx, rz, wX, wY, wZ, shape, facing, tileMap, idx, inB };
+    KOPJE_CACHE.set(specKey, res);
+    return res;
+  }
+
+  function emitKopje(mb, g, ox, oy, oz) {
+    const { rx, rz, wY, shape, facing, tileMap, idx, inB } = g;
+    const isF = (x,y,z) => inB(x,y,z) ? shape[idx(x,y,z)] === SH_FULL : (y < 0);
+    const isO = (x,y,z) => inB(x,y,z) ? (shape[idx(x,y,z)] !== SH_AIR && shape[idx(x,y,z)] !== SH_WATER) : (y < 0);
+    const AO = [1.0, 0.80, 0.62, 0.44];
+    const vAO = (a,b,c) => (a && b) ? AO[3] : AO[(a?1:0)+(b?1:0)+(c?1:0)];
+    const FACES = [
+      { n:[0,1,0], verts:[[0,1,1],[1,1,1],[1,1,0],[0,1,0]], ao:[[-1,1,0],[0,1,1],[1,1,0],[0,1,1],[1,1,0],[0,1,-1],[-1,1,0],[0,1,-1]] },
+      { n:[0,-1,0], verts:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]], ao:[[-1,-1,0],[0,-1,-1],[1,-1,0],[0,-1,-1],[1,-1,0],[0,-1,1],[-1,-1,0],[0,-1,1]] },
+      { n:[0,0,1], verts:[[0,1,1],[0,0,1],[1,0,1],[1,1,1]], ao:[[-1,0,1],[0,1,1],[-1,0,1],[0,-1,1],[1,0,1],[0,-1,1],[1,0,1],[0,1,1]] },
+      { n:[0,0,-1], verts:[[1,1,0],[1,0,0],[0,0,0],[0,1,0]], ao:[[1,0,-1],[0,1,-1],[1,0,-1],[0,-1,-1],[-1,0,-1],[0,-1,-1],[-1,0,-1],[0,1,-1]] },
+      { n:[1,0,0], verts:[[1,1,1],[1,0,1],[1,0,0],[1,1,0]], ao:[[1,0,1],[1,1,0],[1,0,1],[1,-1,0],[1,0,-1],[1,-1,0],[1,0,-1],[1,1,0]] },
+      { n:[-1,0,0], verts:[[0,1,0],[0,0,0],[0,0,1],[0,1,1]], ao:[[-1,0,-1],[-1,1,0],[-1,0,-1],[-1,-1,0],[-1,0,1],[-1,-1,0],[-1,0,1],[-1,1,0]] }
+    ];
+    for (let y = 0; y < wY; y++) for (let z = -rz; z < rz; z++) for (let x = -rx; x < rx; x++) {
+      const i = idx(x,y,z), s = shape[i]; if (s === SH_AIR) continue;
+      const tile = tileMap[i], bx = ox + x, by = oy + y, bz = oz + z;
+      if (s === SH_FULL) {
+        for (const f of FACES) {
+          const [nx,ny,nz] = f.n; if (isF(x+nx,y+ny,z+nz)) continue;
+          const pts = f.verts.map(v => [bx+v[0], by+v[1], bz+v[2]]);
+          const ao4 = [1,1,1,1];
+          for (let vi = 0; vi < 4; vi++) {
+            const d1 = f.ao[vi*2], d2 = f.ao[vi*2+1];
+            ao4[vi] = vAO(isF(x+d1[0],y+d1[1],z+d1[2]), isF(x+d2[0],y+d2[1],z+d2[2]), isF(x+d1[0]+d2[0]-nx,y+d1[1]+d2[1]-ny,z+d1[2]+d2[2]-nz));
+          }
+          if (y === 0 && ny === 0) { ao4[1] *= 0.82; ao4[2] *= 0.82; }
+          mb.addQuad(pts[0], pts[1], pts[2], pts[3], f.n, tile, 0, 0, 1, 1, ao4, ny === 0);
+        }
+      } else if (s === SH_SLAB_BOT) {
+        const sk = (isF(x,y-1,z)?2:0)|(isF(x,y,z+1)?4:0)|(isF(x,y,z-1)?8:0)|(isF(x+1,y,z)?16:0)|(isF(x-1,y,z)?32:0);
+        mb.addSubBox(bx,by,bz, 0,0,0, 1,0.5,1, tile, isO(x,y+1,z)?0.78:0.95, sk);
+      } else if (s === SH_SLAB_TOP) {
+        const sk = (isF(x,y+1,z)?1:0)|(isF(x,y,z+1)?4:0)|(isF(x,y,z-1)?8:0)|(isF(x+1,y,z)?16:0)|(isF(x-1,y,z)?32:0);
+        mb.addSubBox(bx,by,bz, 0,0.5,0, 1,1,1, tile, isO(x,y+1,z)?0.74:0.90, sk);
+      } else if (s === SH_STAIR_BOT || s === SH_STAIR_TOP) {
+        const f = facing[i], ab = s === SH_STAIR_TOP ? 0.76 : 0.93;
+        const sm = (isF(x,y,z+1)?4:0)|(isF(x,y,z-1)?8:0)|(isF(x+1,y,z)?16:0)|(isF(x-1,y,z)?32:0);
+        if (s === SH_STAIR_BOT) {
+          mb.addSubBox(bx,by,bz, 0,0,0, 1,0.5,1, tile, ab, sm|(isF(x,y-1,z)?2:0));
+          if (f===0) mb.addSubBox(bx,by,bz, 0,0.5,0, 1,1,0.5, tile, ab, 2|(isF(x,y,z-1)?8:0));
+          else if (f===1) mb.addSubBox(bx,by,bz, 0,0.5,0.5, 1,1,1, tile, ab, 2|(isF(x,y,z+1)?4:0));
+          else if (f===2) mb.addSubBox(bx,by,bz, 0.5,0.5,0, 1,1,1, tile, ab, 2|(isF(x+1,y,z)?16:0));
+          else mb.addSubBox(bx,by,bz, 0,0.5,0, 0.5,1,1, tile, ab, 2|(isF(x-1,y,z)?32:0));
+        } else {
+          mb.addSubBox(bx,by,bz, 0,0.5,0, 1,1,1, tile, ab, sm|(isF(x,y+1,z)?1:0));
+          if (f===0) mb.addSubBox(bx,by,bz, 0,0,0, 1,0.5,0.5, tile, ab*0.92, 1|(isF(x,y,z-1)?8:0));
+          else if (f===1) mb.addSubBox(bx,by,bz, 0,0,0.5, 1,0.5,1, tile, ab*0.92, 1|(isF(x,y,z+1)?4:0));
+          else if (f===2) mb.addSubBox(bx,by,bz, 0.5,0,0, 1,0.5,1, tile, ab*0.92, 1|(isF(x+1,y,z)?16:0));
+          else mb.addSubBox(bx,by,bz, 0,0,0, 0.5,0.5,1, tile, ab*0.92, 1|(isF(x-1,y,z)?32:0));
+        }
+      } else if (s === SH_WALL) {
+        mb.addSubBox(bx,by,bz, 0.25,0,0.25, 0.75,1,0.75, tile, 0.90, 2);
+        if (isO(x,y,z-1)) mb.addSubBox(bx,by,bz, 0.3125,0,0, 0.6875,0.875,0.25, tile, 0.88, 2);
+        if (isO(x,y,z+1)) mb.addSubBox(bx,by,bz, 0.3125,0,0.75, 0.6875,0.875,1, tile, 0.88, 2);
+        if (isO(x+1,y,z)) mb.addSubBox(bx,by,bz, 0.75,0,0.3125, 1,0.875,0.6875, tile, 0.88, 2);
+        if (isO(x-1,y,z)) mb.addSubBox(bx,by,bz, 0,0,0.3125, 0.25,0.875,0.6875, tile, 0.88, 2);
+      } else if (s === SH_WATER) {
+        mb.addQuad([bx,by+0.86,bz+1],[bx+1,by+0.86,bz+1],[bx+1,by+0.86,bz],[bx,by+0.86,bz],[0,1,0], T.WATER, 0,0,1,1, [0.96,0.96,0.96,0.96], false);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 7. TREE 1: REMADE CORKWOOD (16px Full-Block Stump -> 12px Collar -> 8px Limbs!)
+  // =========================================================================
+  function addCorkwood(mb, stage, ox, oy, oz, yawRad = 0) {
+    const season = STATE.corkSeason;
+    const dead = (stage === 'dead');
+    const barkT = dead ? T.CORK_DEAD : (stage === 'ancient' ? T.CORK_ANCIENT : T.CORK_BARK);
+    const topT = dead ? T.CORK_DEAD : T.CORK_BARK_TOP;
+    const leafTop = season === 'drying' ? T.CORK_LEAF_DRYING : T.CORK_LEAF_RAINS;
+    const leafBot = season === 'drying' ? T.CORK_LEAF_DRYING : T.CORK_LEAF_SHADE;
+
+    const cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
+    const rotPt = ([x, y, z]) => [x * cosY - z * sinY + 0.5, y, x * sinY + z * cosY + 0.5];
+
+    const tg = new TreeVoxelGrid();
+    const leaves = new Map();
+
+    const addTuft = (cx, cy, cz, rx, ry, rz, seed) => {
+      if (dead || season === 'bare') return;
+      const [rcx, _, rcz] = rotPt([cx, cy, cz]);
+      for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++)
+        for (let dz = -Math.ceil(rz); dz <= Math.ceil(rz); dz++)
+          for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
+            const d = Math.hypot(dx / rx, dy / ry, dz / rz);
+            const j = (hash3(dx + Math.round(rcx), dy + Math.round(cy), dz + Math.round(rcz), seed) - 0.5) * 0.34;
+            if (d + j <= 1.0) {
+              const lx = Math.floor(rcx + dx), ly = Math.floor(cy + dy), lz = Math.floor(rcz + dz);
+              if (dy < 0 && d > 0.72 && hash3(lx, ly, lz, seed + 17) > 0.52) continue;
+              leaves.set(`${lx},${ly},${lz}`, dy < 0 ? leafBot : leafTop);
+            }
+          }
+    };
+
+    const bough = (pts, sStart = 3, sEnd = 2, splitT = 0.42) => tg.taperPath(pts.map(rotPt), sStart, sEnd, 'bark', splitT);
+
+    if (stage === 'sapling') {
+      tg.stampBrush(0.5, 0.375, 0.5, 3, 12, 'bark'); // stout 12px seedling base
+      bough([[0, 0.4, 0], [0.15, 1.5, 0.05], [0.55, 2.0, 0.2]], 2, 2, 0.0);
+      addTuft(0.35, 2.3, 0.1, 1.1, 0.85, 1.1, 11);
+    }
+    else if (stage === 'young') {
+      // Solid 1x1 full-block base (2 blocks tall) -> smooth 12px fork collar -> 8px branches!
+      tg.stampFullBlock(0, 0, 0);
+      tg.stampFullBlock(0, 1, 0);
+      tg.stampBrush(0.5, 2.125, 0.5, 3, 12, 'bark'); // 12px crown collar sitting flush atop full block!
+      bough([[0, 1.9, 0], [0.5, 2.6, 0.2], [1.6, 3.8, 0.5]], 3, 2, 0.40);
+      bough([[0, 1.9, 0], [-0.4, 2.5, -0.2], [-1.3, 3.6, -0.5]], 3, 2, 0.40);
+      addTuft(1.6, 4.3, 0.5, 1.7, 1.25, 1.6, 21);
+      addTuft(-1.3, 4.0, -0.5, 1.5, 1.15, 1.4, 29);
+    }
+    else if (stage === 'form_a' || stage === 'dead') {
+      // Mature Form A · Sculptural Bottle-Fork (~7.8b tall)
+      // 1) Solid 1x1 Vanilla Full-Block Stump & Trunk (y=0, 1, 2) + grounded 12px root flares!
+      tg.stampFullBlock(0, 0, 0);
+      tg.stampFullBlock(0, 1, 0);
+      tg.stampFullBlock(0, 2, 0);
+      bough([[-0.7, 0.25, 0.35], [0, 0.6, 0]], 2, 3, 0.5);
+      bough([[0.75, 0.25, -0.35], [0, 0.6, 0]], 2, 3, 0.5);
+      bough([[0.15, 0.25, 0.72], [0, 0.6, 0]], 2, 3, 0.5);
+
+      // 2) Smooth 12px -> 8px Primary Sculptural Boughs radiating organically from the 1x1 trunk top!
+      bough([[0, 2.5, 0], [0.85, 3.3, 0.35], [2.4, 4.5, 0.9], [3.4, 5.7, 1.3]], 3, 2, 0.42);
+      bough([[1.7, 4.0, 0.65], [2.1, 5.3, -0.85]], 2, 2, 0.0);
+
+      bough([[0, 2.6, 0], [-0.75, 3.4, -0.25], [-2.0, 4.8, -0.7], [-3.0, 6.2, -1.0]], 3, 2, 0.42);
+      bough([[-1.4, 4.4, -0.5], [-1.6, 5.9, 1.0]], 2, 2, 0.0);
+
+      bough([[0, 2.7, 0], [0.15, 3.8, -0.75], [0.45, 5.5, -1.9], [0.8, 6.7, -2.5]], 3, 2, 0.38);
+
+      // 3) Billowing airy tufts (showing the copper-and-olive transitions cleanly!)
+      addTuft(3.2, 6.0, 1.1, 2.1, 1.45, 1.9, 41);
+      addTuft(2.1, 5.7, -0.9, 1.6, 1.25, 1.5, 47);
+      addTuft(-2.8, 6.5, -0.8, 2.2, 1.55, 2.0, 53);
+      addTuft(-1.5, 6.3, 0.9, 1.6, 1.25, 1.6, 59);
+      addTuft(0.7, 7.1, -2.3, 2.0, 1.45, 1.8, 67);
+    }
+    else if (stage === 'form_b') {
+      // Mature Form B · Leaning Rock-Clinger (~7.0b tall)
+      // Solid 1x1 full-block base (y=0, 1) leaning smoothly via a 12px shoulder into sweeping 8px limbs!
+      tg.stampFullBlock(0, 0, 0);
+      tg.stampFullBlock(0, 1, 0);
+      bough([[-0.8, 0.25, -0.35], [0, 0.7, 0]], 2, 3, 0.5);
+      // Leaning 12px main trunk extension -> tapering to 8px sweeping outer crown!
+      bough([[0, 1.6, 0], [0.85, 2.5, 0.15], [1.9, 3.5, 0.35], [3.5, 4.8, 0.7], [4.5, 5.7, 0.9]], 3, 2, 0.46);
+      bough([[2.1, 3.7, 0.4], [2.6, 5.4, -1.3]], 2, 2, 0.0);
+      bough([[0.6, 2.3, 0.1], [-0.4, 3.5, 0.8], [-1.3, 5.2, 1.5]], 3, 2, 0.35);
+
+      addTuft(4.3, 6.0, 0.8, 2.2, 1.45, 2.0, 71);
+      addTuft(2.5, 5.8, -1.2, 1.9, 1.35, 1.7, 79);
+      addTuft(-1.2, 5.7, 1.4, 1.8, 1.35, 1.7, 83);
+    }
+    else if (stage === 'ancient') {
+      // Ancient Gnarled Commiphora (~9.2b tall): broad grounded 1x1 vanilla stump cluster -> 12px shoulders -> 8px canopy arms!
+      tg.stampFullBlock(0, 0, 0); tg.stampFullBlock(1, 0, 0); tg.stampFullBlock(0, 0, 1);
+      tg.stampFullBlock(0, 1, 0); tg.stampFullBlock(0, 2, 0); tg.stampFullBlock(0, 3, 0);
+      bough([[1.1, 0.3, 0.2], [0.3, 1.6, 0.1]], 3, 3, 0.5);
+      bough([[0.1, 0.3, 1.1], [0.1, 1.6, 0.2]], 3, 3, 0.5);
+      bough([[-0.85, 0.25, -0.5], [0, 1.2, 0]], 2, 3, 0.5);
+
+      bough([[0, 3.4, 0], [1.1, 4.3, 0.4], [3.0, 5.7, 1.1], [4.2, 7.1, 1.6]], 3, 2, 0.44);
+      bough([[0, 3.5, 0], [-0.9, 4.4, -0.35], [-2.5, 5.8, -0.9], [-3.7, 7.3, -1.4]], 3, 2, 0.44);
+      bough([[0, 3.5, 0], [0.1, 4.7, -1.0], [0.4, 6.4, -2.4], [0.7, 7.9, -3.1]], 3, 2, 0.40);
+      bough([[0, 3.4, 0], [-0.2, 4.5, 1.0], [-0.5, 6.0, 2.3], [-0.8, 7.2, 3.1]], 3, 2, 0.40);
+
+      addTuft(4.0, 7.4, 1.5, 2.4, 1.65, 2.2, 101);
+      addTuft(-3.5, 7.7, -1.3, 2.5, 1.70, 2.2, 107);
+      addTuft(0.7, 8.3, -2.9, 2.3, 1.60, 2.1, 113);
+      addTuft(-0.8, 7.7, 3.0, 2.1, 1.50, 2.0, 127);
+      addTuft(0.4, 8.0, 0.0, 2.0, 1.55, 2.0, 131);
+    }
+
+    tg.emit(mb, ox, oy, oz, barkT, topT, barkT);
+    emitLeafCloud(mb, leaves, ox, oy, oz);
+  }
+
+  // =========================================================================
+  // 8. TREE 2: RED-LEAVED ROCK FIG (Ficus ingens — Approved Option A!)
+  //    Full 1x1 vanilla stump perched on kopje -> 12px ledge-gripping root
+  //    shoulders -> 8px sinuous roots cascading down the cliff + 12->8px boughs!
+  // =========================================================================
+  function addRockFig(mb, form, ox, oy, oz, dropRoots = [], yawRad = 0) {
+    const cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
+    const rotPt = ([x, y, z]) => [x * cosY - z * sinY + 0.5, y, x * sinY + z * cosY + 0.5];
+
+    const tg = new TreeVoxelGrid();
+    const leaves = new Map();
+    const drapes = [];
+
+    const bough = (pts, sStart = 3, sEnd = 2, splitT = 0.42) => tg.taperPath(pts.map(rotPt), sStart, sEnd, 'bark', splitT);
+
+    // Draping sinuous rock-hugging roots: leave the 1x1 stump at 12px (3/4 block) -> taper cleanly to 8px hugging the cliff!
+    if (STATE.figRoots && dropRoots.length > 0) {
+      for (const path of dropRoots) {
+        const shifted = path.map(([x, y, z]) => [x + 0.5, y, z + 0.5]);
+        tg.taperPath(shifted, 3, 2, 'root', 0.28);
+      }
+    }
+
+    const addCanopy = (cx, cy, cz, rx, ry, rz, seed) => {
+      const [rcx, _, rcz] = rotPt([cx, cy, cz]);
+      for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++)
+        for (let dz = -Math.ceil(rz); dz <= Math.ceil(rz); dz++)
+          for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
+            const d = Math.hypot(dx / rx, dy / ry, dz / rz);
+            const j = (hash3(dx + Math.round(rcx), dy + Math.round(cy), dz + Math.round(rcz), seed) - 0.5) * 0.28;
+            if (d + j <= 1.0) {
+              const lx = Math.floor(rcx + dx), ly = Math.floor(cy + dy), lz = Math.floor(rcz + dz);
+              let tile = T.FIG_LEAF_MAIN;
+              if (dy < 0) tile = T.FIG_LEAF_SHADE;
+              else if (dy >= Math.floor(ry) - 0.5 && hash3(lx, ly, lz, seed + 31) > 0.36) tile = T.FIG_LEAF_FLUSH;
+              leaves.set(`${lx},${ly},${lz}`, tile);
+              if (dy === -Math.floor(ry) && d > 0.58 && hash3(lx, ly, lz, seed + 53) > 0.64) drapes.push([lx, ly - 1, lz]);
+            }
+          }
+    };
+
+    if (form === 'sapling') {
+      tg.stampBrush(0.5, 0.375, 0.5, 3, 12, 'bark');
+      bough([[0, 0.4, 0], [0.2, 1.6, 0.1]], 2, 2, 0.0);
+      addCanopy(0.2, 2.1, 0.1, 1.3, 1.0, 1.3, 201);
+    }
+    else if (form === 'cliff_hugger') {
+      // Solid 1x1 full-block trunk (y=0, 1, 2) -> 12px fork shoulders -> 8px wide spreading shade arms!
+      tg.stampFullBlock(0, 0, 0);
+      tg.stampFullBlock(0, 1, 0);
+      tg.stampFullBlock(0, 2, 0);
+      bough([[0, 2.4, 0], [0.85, 3.0, 0.3], [2.4, 3.8, 0.8]], 3, 2, 0.45);
+      bough([[0, 2.4, 0], [-0.8, 3.0, -0.3], [-2.1, 3.7, -0.7]], 3, 2, 0.45);
+      bough([[0, 2.5, 0], [0.1, 3.1, -0.8], [0.2, 3.9, -2.1]], 3, 2, 0.45);
+      bough([[0, 2.3, 0], [0.2, 2.9, 0.8], [0.6, 3.6, 2.2]], 3, 2, 0.45);
+
+      addCanopy(2.3, 4.3, 0.8, 2.4, 1.5, 2.2, 211);
+      addCanopy(-1.9, 4.2, -0.7, 2.2, 1.4, 2.1, 223);
+      addCanopy(0.2, 4.6, -1.9, 2.1, 1.4, 2.0, 229);
+      addCanopy(0.5, 4.1, 2.0, 2.1, 1.3, 1.9, 233);
+      addCanopy(0.3, 5.1, 0.1, 2.5, 1.4, 2.3, 241);
+    }
+    else if (form === 'ancient') {
+      // Monumental Kopje Crown Fig: broad full-block 1x1 stump base + 12px shoulders -> 8px sprawling canopy limbs!
+      tg.stampFullBlock(0, 0, 0); tg.stampFullBlock(1, 0, 0); tg.stampFullBlock(0, 0, 1);
+      tg.stampFullBlock(0, 1, 0); tg.stampFullBlock(0, 2, 0); tg.stampFullBlock(0, 3, 0);
+      bough([[1.0, 0.5, 0.0], [0.25, 1.8, 0.0]], 3, 3, 0.5);
+      bough([[0.0, 0.5, 1.0], [0.0, 1.8, 0.25]], 3, 3, 0.5);
+
+      bough([[0, 3.3, 0], [1.1, 4.0, 0.35], [3.2, 4.8, 1.0]], 3, 2, 0.45);
+      bough([[0, 3.4, 0], [-1.0, 4.1, -0.35], [-3.0, 4.9, -1.0]], 3, 2, 0.45);
+      bough([[0, 3.4, 0], [0.15, 4.2, -1.0], [0.4, 5.0, -3.0]], 3, 2, 0.45);
+      bough([[0, 3.2, 0], [-0.2, 3.9, 1.0], [-0.5, 4.7, 3.0]], 3, 2, 0.45);
+
+      addCanopy(3.2, 5.4, 1.0, 2.9, 1.7, 2.6, 251);
+      addCanopy(-2.9, 5.5, -0.9, 2.8, 1.7, 2.5, 257);
+      addCanopy(0.4, 5.7, -2.8, 2.6, 1.6, 2.4, 263);
+      addCanopy(-0.5, 5.2, 2.8, 2.6, 1.6, 2.4, 269);
+      addCanopy(0.2, 6.4, 0.0, 3.2, 1.7, 3.0, 271);
+    }
+
+    tg.emit(mb, ox, oy, oz, T.FIG_BARK, T.FIG_BARK, T.FIG_ROOT);
+    emitLeafCloud(mb, leaves, ox, oy, oz);
+
+    if (STATE.showLeaves) {
+      for (const [lx, ly, lz] of drapes) {
+        if (leaves.has(`${lx},${ly},${lz}`)) continue;
+        mb.addCross(ox + lx + 0.5, oy + ly, oz + lz + 0.5, 0.92, 0.96, T.FIG_LEAF_DRAPE, 0.1);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 9. Ground, Flora & Scale Helpers
+  // =========================================================================
+  function addMiniAloe(mb, x, y, z, flw = true) {
+    mb.addCross(x, y, z, 0.76, 0.62, T.ALOE_LEAF, 0.2);
+    if (flw) {
+      mb.addBox(x - 0.05, y + 0.35, z - 0.05, x + 0.05, y + 1.38, z + 0.05, T.ALOE_LEAF, 0.95);
+      mb.addBox(x - 0.11, y + 1.24, z - 0.11, x + 0.11, y + 1.82, z + 0.11, T.ALOE_TORCH, 1.0);
+    }
+  }
+  function addMiniSans(mb, x, y, z) { mb.addCross(x, y, z, 0.58, 0.82, T.SANSEVIERIA, 0.45); }
+  function addSteve(mb, x, y, z) {
+    mb.addBox(x - 0.22, y, z - 0.11, x - 0.01, y + 0.74, z + 0.11, T.STEVE_PANTS);
+    mb.addBox(x + 0.01, y, z - 0.11, x + 0.22, y + 0.74, z + 0.11, T.STEVE_PANTS);
+    mb.addBox(x - 0.22, y + 0.74, z - 0.12, x + 0.22, y + 1.38, z + 0.12, T.STEVE_SHIRT);
+    mb.addBox(x - 0.40, y + 0.74, z - 0.10, x - 0.22, y + 1.38, z + 0.10, { top: T.STEVE_SHIRT, side: T.STEVE_SKIN, bot: T.STEVE_SKIN });
+    mb.addBox(x + 0.22, y + 0.74, z - 0.10, x + 0.40, y + 1.38, z + 0.10, { top: T.STEVE_SHIRT, side: T.STEVE_SKIN, bot: T.STEVE_SKIN });
+    mb.addBox(x - 0.21, y + 1.38, z - 0.21, x + 0.21, y + 1.80, z + 0.21, { top: T.STEVE_HAIR, side: T.STEVE_SKIN, bot: T.STEVE_SKIN });
+  }
+  function addSteppeGround(mb, halfW, halfD, centers = []) {
+    for (let z = -halfD; z < halfD; z++) for (let x = -halfW; x < halfW; x++) {
+      let minD = 999;
+      for (const kc of centers) { const d = Math.hypot(x + 0.5 - kc.x, z + 0.5 - kc.z) / kc.r; if (d < minD) minD = d; }
+      const dEff = minD + (fbm2(x * 0.15, z * 0.15, 404) - 0.5) * 0.45;
+      const n = fbm2(x * 0.11 + 5.2, z * 0.11 - 3.1, 202);
+      let tile = T.STEPPE_GRIT;
+      if (dEff < 1.10) tile = hash2(x, z, 511) > 0.74 ? T.PAVEMENT_LICHEN : T.PAVEMENT;
+      else if (dEff < 1.30 && n > 0.46) tile = T.PEBBLE_GRIT;
+      else if (dEff < 1.48 && dEff > 1.24 && n > 0.55) tile = T.RUNOFF_TURF;
+      else if (n < 0.34) tile = T.STRAW_TURF;
+      else if (n > 0.70) tile = T.PEBBLE_GRIT;
+      const ao = dEff < 1.02 ? 0.92 : 1.0;
+      mb.addQuad([x, 0, z + 1], [x + 1, 0, z + 1], [x + 1, 0, z], [x, 0, z], [0, 1, 0], tile, 0, 0, 1, 1, [ao, ao, ao, ao], false);
+      if (z === halfD - 1) mb.addQuad([x, 0, z + 1], [x, -1.6, z + 1], [x + 1, -1.6, z + 1], [x + 1, 0, z + 1], [0, 0, 1], T.TURF_SIDE, 0, 0, 1, 1, [1, 1, 1, 1], true);
+      if (z === -halfD) mb.addQuad([x + 1, 0, z], [x + 1, -1.6, z], [x, -1.6, z], [x, 0, z], [0, 0, -1], T.TURF_SIDE, 0, 0, 1, 1, [1, 1, 1, 1], true);
+      if (x === halfW - 1) mb.addQuad([x + 1, 0, z + 1], [x + 1, -1.6, z + 1], [x + 1, -1.6, z], [x + 1, 0, z], [1, 0, 0], T.TURF_SIDE, 0, 0, 1, 1, [1, 1, 1, 1], true);
+      if (x === -halfW) mb.addQuad([x, 0, z], [x, -1.6, z], [x, -1.6, z + 1], [x, 0, z + 1], [-1, 0, 0], T.TURF_SIDE, 0, 0, 1, 1, [1, 1, 1, 1], true);
+    }
+  }
+
+  // =========================================================================
+  // 10. Scenes & Camera Presets
+  // =========================================================================
+  const SCENE_META = {
+    vista: {
+      note: 'Complete Remade Rocky Steppe (100% African granite country — no cactus-like Euphorbias!): Pure-Vanilla Castle Kopje & Balancing Tor paired with perched Red-Leaved Rock Fig + remade Corkwoods built on seamless 16px → 12px → 8px transitions.',
+      cams: [
+        { label: 'Hero Vista', yaw: 0.56, pitch: 0.28, dist: 45, tgt: [1, 5.0, 1] },
+        { label: 'Rock Fig & Den', yaw: 0.34, pitch: 0.16, dist: 20, tgt: [-1.5, 5.2, 2.0] },
+        { label: 'Player Walk', yaw: 0.92, pitch: 0.08, dist: 22, tgt: [4, 2.8, 5] },
+        { label: 'Aerial', yaw: 0.72, pitch: 1.05, dist: 56, tgt: [1, 2.0, 1] }
+      ]
+    },
+    corkwood: {
+      note: 'Remade Corkwood (Commiphora) — 6 Stages Left → Right: Sapling, Young, Form A Bottle-Fork, Form B Leaning Rock-Clinger, Ancient, Dead Snag. Every mature tree stands on a solid 1×1 vanilla stump transitioning via 12px collars into 8px boughs!',
+      cams: [
+        { label: 'All 6 Stages', yaw: 0.14, pitch: 0.22, dist: 38, tgt: [0, 3.8, 0] },
+        { label: 'Trunk Transition', yaw: 0.42, pitch: 0.14, dist: 12, tgt: [-4.5, 3.0, 0] },
+        { label: 'Rock Clinger', yaw: -0.32, pitch: 0.18, dist: 15, tgt: [4.2, 3.2, 0] },
+        { label: 'Canopy Top', yaw: 0.20, pitch: 1.02, dist: 36, tgt: [0, 3.0, 0] }
+      ]
+    },
+    rockfig: {
+      note: 'Red-Leaved Rock Fig (Ficus ingens) gripping our Pure-Vanilla Split Cleft Tor: solid 1×1 pale stump atop the granite monolith, 12px ledge-gripping root shoulders tapering cleanly into 8px cliff-draping root cables + emerald & copper-apricot canopy!',
+      cams: [
+        { label: 'Kopje Hugger', yaw: 0.54, pitch: 0.26, dist: 28, tgt: [0, 5.2, 0] },
+        { label: 'Draping Roots', yaw: 0.22, pitch: 0.12, dist: 15, tgt: [-1.5, 3.4, 2.0] },
+        { label: 'Under Shade', yaw: -0.68, pitch: 0.08, dist: 16, tgt: [-2, 4.5, 0] },
+        { label: 'Crown Canopy', yaw: 0.45, pitch: 0.95, dist: 30, tgt: [0, 5.0, 0] }
+      ]
+    },
+    joints: {
+      note: 'Trunk → Branch Transition Close-Up (Left: Corkwood Form A · Right: Red-Leaved Rock Fig): inspect the seamless 16px full-block stump → 12px fork/root collar → 8px limb taper! Click "Highlight Voxel Tiers" on the right to color-code every tier.',
+      cams: [
+        { label: 'Joint Close-Up', yaw: 0.28, pitch: 0.16, dist: 15, tgt: [0, 3.1, 0] },
+        { label: 'Corkwood Fork', yaw: 0.55, pitch: 0.14, dist: 10, tgt: [-4.0, 3.1, 0] },
+        { label: 'Fig Stump & Roots', yaw: -0.45, pitch: 0.14, dist: 10, tgt: [4.0, 2.8, 0] },
+        { label: 'Back Angle', yaw: 3.14, pitch: 0.18, dist: 16, tgt: [0, 3.1, 0] }
+      ]
+    }
+  };
+
+  function buildActiveScene() {
+    const mb = new MeshBuilder();
+
+    if (STATE.scene === 'vista') {
+      addSteppeGround(mb, 26, 22, [{ x: -5, z: -2, r: 12.5 }, { x: 14, z: 6, r: 6.5 }]);
+      emitKopje(mb, getKopje('CASTLE_KOPJE'), -5, 0, -2);
+      emitKopje(mb, getKopje('BALANCING_TOR'), 14, 0, 6);
+
+      // Red-Leaved Rock Fig perched on Castle Kopje's SE den terrace with 12->8px draping roots!
+      addRockFig(mb, 'cliff_hugger', -2, 6, 1, [
+        [[0.0, 0.5, 0.4], [0.2, 0.2, 1.8], [0.5, -1.8, 2.4], [0.9, -4.4, 2.6], [1.1, -5.8, 2.9]],
+        [[-0.3, 0.5, 0.3], [-1.3, 0.1, 1.4], [-2.0, -2.5, 2.0], [-2.3, -5.8, 2.4]],
+        [[0.4, 0.4, -0.1], [1.9, -0.6, 0.4], [2.6, -3.4, 0.7], [3.0, -5.8, 1.0]],
+        [[-0.2, 0.4, -0.4], [-0.4, -0.6, -1.6], [-0.5, -2.8, -2.0]]
+      ], 0.3);
+
+      // Remade Corkwoods hugging the kopje flanks & Balancing Tor apron
+      addCorkwood(mb, 'form_b', -12, 3, -5, 2.35);
+      addCorkwood(mb, 'form_a', 9, 0, 3, -0.55);
+      addCorkwood(mb, 'ancient', -15, 0, 6, 0.9);
+      addCorkwood(mb, 'young', 18, 0, 2, 0.6);
+
+      if (STATE.flora) {
+        addMiniAloe(mb, 2.5, 0, 9.5, true); addMiniAloe(mb, 3.4, 0, 9.9, false);
+        addMiniAloe(mb, -11.5, 0, 8.8, true); addMiniAloe(mb, 9.5, 0, 10.5, true);
+        addMiniAloe(mb, -9.8, 6.0, 0.8, true);
+        addMiniSans(mb, -0.6, 0, 5.2); addMiniSans(mb, 1.4, 0, 4.9); addMiniSans(mb, 11.4, 0, 3.6);
+        mb.addCross(6.4, 0, 11.2, 0.9, 0.95, T.SILVER_GRASS, 0.2);
+        mb.addCross(-7.8, 0, 11.8, 0.9, 0.95, T.SILVER_GRASS, 0.8);
+      }
+      if (STATE.steve) {
+        addSteve(mb, 5.5, 0, 5.2);
+        addSteve(mb, -9.8, 6.0, 2.4);
+      }
+    }
+    else if (STATE.scene === 'corkwood') {
+      addSteppeGround(mb, 23, 10, [{ x: 4.5, z: -2.2, r: 4.2 }]);
+      mb.addSubBox(2, 0, -3, 0, 0, 0, 2, 2, 2, T.ROCK_DRIPSTONE, 0.92, 2);
+      mb.addSubBox(2, 2, -3, 0, 0, 0, 2, 0.5, 1.5, T.ROCK_ANDESITE, 0.95, 2);
+      mb.addSubBox(1, 0, -2, 0, 0, 0, 1, 1, 1.5, T.ROCK_TUFF, 0.88, 2);
+
+      addCorkwood(mb, 'sapling',  -17, 0, 0, 0.1);
+      addCorkwood(mb, 'young',    -12, 0, 0, 0.25);
+      addCorkwood(mb, 'form_a',    -5, 0, 0, 0.2);
+      addCorkwood(mb, 'form_b',     4, 0, -1, 0.35);
+      addCorkwood(mb, 'ancient',   12, 0, 0, -0.2);
+      addCorkwood(mb, 'dead',      19, 0, 0, 0.45);
+      if (STATE.steve) addSteve(mb, -0.5, 0, 4.5);
+    }
+    else if (STATE.scene === 'rockfig') {
+      addSteppeGround(mb, 16, 14, [{ x: 0, z: 0, r: 9.0 }]);
+      emitKopje(mb, getKopje('SPLIT_CLEFT_TOR'), 0, 0, 0);
+
+      addRockFig(mb, 'ancient', -3, 6, 0, [
+        [[0.0, 0.5, 0.5], [0.2, 0.1, 2.1], [0.5, -2.2, 2.8], [0.8, -4.6, 3.2], [1.0, -5.8, 3.6]],
+        [[-0.4, 0.5, 0.3], [-1.6, -0.4, 1.8], [-2.2, -3.1, 2.2], [-2.5, -5.8, 2.5]],
+        [[0.5, 0.4, 0.0], [1.8, -0.4, 0.2], [2.1, -3.0, 0.4], [2.2, -5.8, 0.6]],
+        [[0.4, 0.4, -0.4], [1.8, -0.6, -1.2], [2.0, -3.6, -1.4], [2.1, -5.8, -1.6]],
+        [[-0.3, 0.3, -0.5], [-1.0, -1.2, -2.4], [-1.4, -4.0, -2.8], [-1.6, -5.8, -3.1]]
+      ], 0.25);
+
+      addRockFig(mb, 'sapling', 3, 5, 0, [
+        [[0, 0.2, 0.3], [0.2, -1.2, 1.2], [0.4, -3.0, 1.6]]
+      ], -0.4);
+
+      if (STATE.flora) {
+        addMiniSans(mb, 0.0, 0, 0.5); addMiniSans(mb, 0.2, 0, 2.1);
+        addMiniAloe(mb, 4.6, 0, 4.5, true); addMiniAloe(mb, -4.8, 0, 5.2, true);
+      }
+      if (STATE.steve) addSteve(mb, 0.2, 0, 6.5);
+    }
+    else if (STATE.scene === 'joints') {
+      // Dedicated close-up inspection bench: Corkwood Form A (left) & Rock Fig on a granite plinth (right)
+      addSteppeGround(mb, 11, 9, [{ x: 4, z: 0, r: 4.5 }]);
+      // Left: Corkwood Form A
+      addCorkwood(mb, 'form_a', -4, 0, 0, 0.25);
+      // Right: Small 2-block granite rock pedestal with Rock Fig draping 12->8px roots over its edge!
+      for (let y = 0; y < 2; y++) for (let z = -1; z <= 1; z++) for (let x = 3; x <= 5; x++) {
+        mb.addSubBox(x, y, z, 0, 0, 0, 1, 1, 1, (x + y + z) % 2 ? T.ROCK_DRIPSTONE : T.ROCK_TUFF, 0.94, 0);
+      }
+      addRockFig(mb, 'cliff_hugger', 4, 2, 0, [
+        [[0.0, 0.4, 0.5], [0.1, 0.1, 1.5], [0.2, -1.8, 1.8]],
+        [[-0.3, 0.4, 0.3], [-1.2, 0.0, 1.2], [-1.5, -1.8, 1.5]],
+        [[0.4, 0.4, 0.0], [1.4, -0.1, 0.4], [1.7, -1.8, 0.6]]
+      ], 0.2);
+
+      if (STATE.steve) addSteve(mb, 0.0, 0, 2.5);
+    }
+
+    return mb;
+  }
+
+  // =========================================================================
+  // 11. WebGL Renderer (Bulletproof drawArrays + Clean Sky State)
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) { document.getElementById('glErr').classList.remove('hidden'); return; }
+
+  function showErr(msg) { const el = document.getElementById('glErr'); el.classList.remove('hidden'); el.querySelector('p').textContent = String(msg); }
+
+  const VS_SKY = `attribute vec2 aPos; varying vec2 vUv; void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.999, 1.0); }`;
+  const FS_SKY = `precision mediump float; varying vec2 vUv; uniform vec3 uSkyTop; uniform vec3 uSkyHor; void main(){ float t = smoothstep(0.18, 0.92, vUv.y); gl_FragColor = vec4(mix(uSkyHor, uSkyTop, pow(t, 0.78)), 1.0); }`;
+  const VS_WORLD = `
+    attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUv; attribute float aAo;
+    uniform mat4 uProj; uniform mat4 uView;
+    varying vec3 vNorm; varying vec2 vUv; varying float vAo; varying float vDist;
+    void main(){ vec4 mv = uView * vec4(aPos, 1.0); vNorm = aNorm; vUv = aUv; vAo = aAo; vDist = length(mv.xyz); gl_Position = uProj * mv; }
+  `;
+  const FS_WORLD = `
+    precision mediump float;
+    varying vec3 vNorm; varying vec2 vUv; varying float vAo; varying float vDist;
+    uniform sampler2D uAtlas; uniform vec3 uSunDir; uniform vec3 uSunCol;
+    uniform vec3 uSkyCol; uniform vec3 uGndCol; uniform vec3 uFogCol;
+    void main(){
+      vec4 tex = texture2D(uAtlas, vUv);
+      if (tex.a < 0.5) discard;
+      vec3 n = normalize(vNorm);
+      float ndl = max(dot(n, normalize(uSunDir)), 0.0);
+      vec3 hemi = mix(uGndCol, uSkyCol, n.y * 0.5 + 0.5);
+      vec3 lit = tex.rgb * (hemi * 0.74 + uSunCol * ndl * 0.66) * vAo;
+      float fogF = clamp((vDist - 46.0) / 100.0, 0.0, 0.58);
+      gl_FragColor = vec4(mix(lit, uFogCol, fogF), 1.0);
+    }
+  `;
+
+  function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; }
+  function link(v, f) { const p = gl.createProgram(); gl.attachShader(p, compile(gl.VERTEX_SHADER, v)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+
+  let progSky, progWorld;
+  try { progSky = link(VS_SKY, FS_SKY); progWorld = link(VS_WORLD, FS_WORLD); } catch (e) { showErr(e.message); return; }
+
+  const skyLoc = { aPos: gl.getAttribLocation(progSky, 'aPos'), uSkyTop: gl.getUniformLocation(progSky, 'uSkyTop'), uSkyHor: gl.getUniformLocation(progSky, 'uSkyHor') };
+  const worldLoc = {
+    aPos: gl.getAttribLocation(progWorld, 'aPos'), aNorm: gl.getAttribLocation(progWorld, 'aNorm'),
+    aUv: gl.getAttribLocation(progWorld, 'aUv'), aAo: gl.getAttribLocation(progWorld, 'aAo'),
+    uProj: gl.getUniformLocation(progWorld, 'uProj'), uView: gl.getUniformLocation(progWorld, 'uView'),
+    uSunDir: gl.getUniformLocation(progWorld, 'uSunDir'), uSunCol: gl.getUniformLocation(progWorld, 'uSunCol'),
+    uSkyCol: gl.getUniformLocation(progWorld, 'uSkyCol'), uGndCol: gl.getUniformLocation(progWorld, 'uGndCol'),
+    uFogCol: gl.getUniformLocation(progWorld, 'uFogCol'), uAtlas: gl.getUniformLocation(progWorld, 'uAtlas')
+  };
+
+  const skyBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+  const atlasTex = gl.createTexture();
+  function uploadAtlas() {
+    const cv = buildAtlasCanvas();
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+
+  const geo = { pos: gl.createBuffer(), norm: gl.createBuffer(), uv: gl.createBuffer(), ao: gl.createBuffer(), vertCount: 0 };
+  function rebuildGeometry() {
+    const mb = buildActiveScene();
+    geo.vertCount = mb.pos.length / 3;
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.pos);  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.pos), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.norm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.norm), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.uv);   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.uv), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.ao);   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.ao), gl.STATIC_DRAW);
+    document.getElementById('statTris').textContent = `${Math.round(geo.vertCount / 3).toLocaleString()} tris`;
+  }
+
+  function matPerspective(fovy, aspect, near, far) {
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+  }
+  function matLookAt(eye, tgt, up) {
+    let zx = eye[0] - tgt[0], zy = eye[1] - tgt[1], zz = eye[2] - tgt[2], zl = Math.hypot(zx, zy, zz) || 1;
+    zx /= zl; zy /= zl; zz /= zl;
+    let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx, xl = Math.hypot(xx, xy, xz) || 1;
+    xx /= xl; xy /= xl; xz /= xl;
+    let yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+  }
+
+  const cam = { yaw: 0.56, pitch: 0.28, dist: 45, tgt: [1, 5.0, 1] };
+  let camAnim = null;
+  function setCamera(preset, instant = false) {
+    if (instant) { cam.yaw = preset.yaw; cam.pitch = preset.pitch; cam.dist = preset.dist; cam.tgt = [...preset.tgt]; camAnim = null; }
+    else camAnim = { t0: performance.now(), dur: 320, from: { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, tgt: [...cam.tgt] }, to: { yaw: preset.yaw, pitch: preset.pitch, dist: preset.dist, tgt: [...preset.tgt] } };
+  }
+
+  let dragMode = null, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId); camAnim = null;
+    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit'; lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (dragMode === 'orbit') { cam.yaw -= dx * 0.0068; cam.pitch = Math.max(-0.25, Math.min(1.48, cam.pitch + dy * 0.0068)); }
+    else { const s = cam.dist * 0.0014, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw); cam.tgt[0] -= rx * dx * s; cam.tgt[2] -= rz * dx * s; cam.tgt[1] += dy * s; }
+  });
+  canvas.addEventListener('pointerup', () => { dragMode = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); camAnim = null; cam.dist = Math.max(4.5, Math.min(115, cam.dist * (1 + e.deltaY * 0.0011))); }, { passive: false });
+
+  // =========================================================================
+  // 12. UI Wiring
+  // =========================================================================
+  function stylePill(btn, active) {
+    if (active) { btn.style.backgroundColor = 'var(--primary)'; btn.style.color = 'var(--primary-foreground)'; btn.style.borderColor = 'var(--primary)'; }
+    else { btn.style.backgroundColor = 'transparent'; btn.style.color = 'var(--foreground)'; btn.style.borderColor = 'var(--border)'; }
+  }
+
+  let panelOpen = true;
+  const panelEl = document.getElementById('inspectorPanel');
+  const togPanelBtn = document.getElementById('togPanel');
+  togPanelBtn.onclick = () => { panelOpen = !panelOpen; panelEl.classList.toggle('hidden', !panelOpen); stylePill(togPanelBtn, panelOpen); };
+
+  function syncUI() {
+    document.querySelectorAll('#sceneTabs button').forEach(b => stylePill(b, b.dataset.scene === STATE.scene));
+    document.querySelectorAll('#corkSeasonBtns button').forEach(b => stylePill(b, b.dataset.season === STATE.corkSeason));
+    document.querySelectorAll('#lightBtns button').forEach(b => stylePill(b, b.dataset.light === STATE.light));
+    stylePill(document.getElementById('togTierColors'), STATE.tierColors);
+    stylePill(document.getElementById('togLeaves'), STATE.showLeaves);
+    stylePill(document.getElementById('togFigRoots'), STATE.figRoots);
+    stylePill(document.getElementById('togFlora'), STATE.flora);
+    stylePill(document.getElementById('togSteve'), STATE.steve);
+    stylePill(togPanelBtn, panelOpen);
+
+    const meta = SCENE_META[STATE.scene];
+    document.getElementById('sceneNote').textContent = meta.note;
+    const camBar = document.getElementById('camPresets');
+    camBar.innerHTML = '';
+    meta.cams.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'pill-btn px-2 py-1 rounded text-xs font-medium border border-[var(--border)] text-[var(--foreground)]';
+      b.textContent = c.label; b.onclick = () => setCamera(c);
+      camBar.appendChild(b);
+    });
+  }
+
+  document.querySelectorAll('#sceneTabs button').forEach(b => {
+    b.onclick = () => {
+      STATE.scene = b.dataset.scene;
+      // In Joint Close-Up tab, hide leaves automatically on entry if user hasn't toggled, or keep convenient
+      if (STATE.scene === 'joints') STATE.showLeaves = false;
+      else STATE.showLeaves = true;
+      syncUI(); rebuildGeometry(); setCamera(SCENE_META[STATE.scene].cams[0]);
+    };
+  });
+  document.querySelectorAll('#corkSeasonBtns button').forEach(b => {
+    b.onclick = () => { STATE.corkSeason = b.dataset.season; syncUI(); rebuildGeometry(); };
+  });
+  document.querySelectorAll('#lightBtns button').forEach(b => {
+    b.onclick = () => { STATE.light = b.dataset.light; syncUI(); };
+  });
+  const bindTog = (id, key) => { document.getElementById(id).onclick = () => { STATE[key] = !STATE[key]; syncUI(); rebuildGeometry(); }; };
+  bindTog('togTierColors', 'tierColors');
+  bindTog('togLeaves', 'showLeaves');
+  bindTog('togFigRoots', 'figRoots');
+  bindTog('togFlora', 'flora');
+  bindTog('togSteve', 'steve');
+  window.addEventListener('themechange', syncUI);
+
+  // =========================================================================
+  // 13. Render Loop
+  // =========================================================================
+  let frames = 0, lastFps = performance.now();
+  function draw(now) {
+    requestAnimationFrame(draw);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+
+    if (camAnim) {
+      const t = Math.min(1, (now - camAnim.t0) / camAnim.dur), e = 1 - Math.pow(1 - t, 3);
+      cam.yaw = camAnim.from.yaw + (camAnim.to.yaw - camAnim.from.yaw) * e;
+      cam.pitch = camAnim.from.pitch + (camAnim.to.pitch - camAnim.from.pitch) * e;
+      cam.dist = camAnim.from.dist + (camAnim.to.dist - camAnim.from.dist) * e;
+      for (let i = 0; i < 3; i++) cam.tgt[i] = camAnim.from.tgt[i] + (camAnim.to.tgt[i] - camAnim.from.tgt[i]) * e;
+      if (t >= 1) camAnim = null;
+    }
+
+    const L = LIGHTS[STATE.light];
+    gl.clearColor(L.fogCol[0], L.fogCol[1], L.fogCol[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    for (const locIdx of [worldLoc.aNorm, worldLoc.aUv, worldLoc.aAo]) {
+      if (locIdx >= 0 && locIdx !== skyLoc.aPos) gl.disableVertexAttribArray(locIdx);
+    }
+    gl.useProgram(progSky);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+    gl.enableVertexAttribArray(skyLoc.aPos);
+    gl.vertexAttribPointer(skyLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform3fv(skyLoc.uSkyTop, L.skyTop);
+    gl.uniform3fv(skyLoc.uSkyHor, L.skyHor);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+    gl.useProgram(progWorld);
+    const eye = [
+      cam.tgt[0] + Math.cos(cam.pitch) * Math.sin(cam.yaw) * cam.dist,
+      cam.tgt[1] + Math.sin(cam.pitch) * cam.dist,
+      cam.tgt[2] + Math.cos(cam.pitch) * Math.cos(cam.yaw) * cam.dist
+    ];
+    gl.uniformMatrix4fv(worldLoc.uProj, false, matPerspective(42 * Math.PI / 180, w / Math.max(1, h), 0.25, 250));
+    gl.uniformMatrix4fv(worldLoc.uView, false, matLookAt(eye, cam.tgt, [0, 1, 0]));
+    gl.uniform3fv(worldLoc.uSunDir, L.sunDir); gl.uniform3fv(worldLoc.uSunCol, L.sunCol);
+    gl.uniform3fv(worldLoc.uSkyCol, L.skyCol); gl.uniform3fv(worldLoc.uGndCol, L.gndCol);
+    gl.uniform3fv(worldLoc.uFogCol, L.fogCol);
+
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.uniform1i(worldLoc.uAtlas, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.pos);  gl.enableVertexAttribArray(worldLoc.aPos);  gl.vertexAttribPointer(worldLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.norm); gl.enableVertexAttribArray(worldLoc.aNorm); gl.vertexAttribPointer(worldLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.uv);   gl.enableVertexAttribArray(worldLoc.aUv);   gl.vertexAttribPointer(worldLoc.aUv, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.ao);   gl.enableVertexAttribArray(worldLoc.aAo);   gl.vertexAttribPointer(worldLoc.aAo, 1, gl.FLOAT, false, 0, 0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, geo.vertCount);
+
+    frames++;
+    if (now - lastFps > 500) {
+      document.getElementById('statFps').textContent = `${Math.round(frames * 1000 / (now - lastFps))} fps`;
+      frames = 0; lastFps = now;
+    }
+  }
+
+  try {
+    uploadAtlas();
+    syncUI();
+    rebuildGeometry();
+    setCamera(SCENE_META.vista.cams[0], true);
+    requestAnimationFrame(draw);
+  } catch (e) { showErr('Boot error: ' + e.message); }
+})();
+</script>
+</body>
+</html>
