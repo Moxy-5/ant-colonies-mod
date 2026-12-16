@@ -28,7 +28,10 @@ import com.antcolonies.savanna.worldgen.GrassFieldsFeature;
 import com.antcolonies.savanna.worldgen.MopaneGroveStructure;
 import com.antcolonies.savanna.worldgen.MopaneGroves;
 import com.antcolonies.savanna.worldgen.RaisinBushFeature;
+import com.antcolonies.savanna.worldgen.KopjeStructure;
 import com.antcolonies.savanna.worldgen.ThornThicketFeature;
+import com.antcolonies.savanna.worldgen.kopje.KopjeShape;
+import com.antcolonies.savanna.worldgen.kopje.Kopjes;
 import com.antcolonies.savanna.worldgen.ThornThickets;
 import com.antcolonies.savanna.weather.TumbleweedEntity;
 import com.antcolonies.savanna.worldgen.ThornveldFindsFeature;
@@ -67,7 +70,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * piles ({@code open} after the number: the ground, the boulders and the dust alone, for the older film scenes; on the same ground again: the trees and what came with them stay, the ground and the grass are laid anew). The old savanna tufts come
  * off first each time. {@code land thornveld <chunks>} (5 at least): the red thornveld the same way, its red ground, its wide trails
  * with their dust hollows and pink grass, its mopane groves, lone giants, thorn thickets and small finds, the gold plain round it.
- * {@code land steppe <chunks>} (5 at least): the rocky steppe the same way, its gravel, flat granite and loose stones. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
+ * {@code land steppe <chunks>} (5 at least): the rocky steppe the same way, its gravel, flat granite, loose stones and its kopjes, far apart as new land's (8 or more to meet a few);
+ * {@code land kopje [shape] [number]}: one kopje in front of the runner (an even number: its rain pools full). The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
  * land makes them. {@code land leadwood [sentinel|stag|trunk|giant|pole]}: a dead leadwood 8 blocks in front of the runner, as new land's. {@code land shepherd [fork|wind|ancient|dead]}: a shepherd's tree 10 blocks in
  * front of the runner, in the tree book as new land's (green but with {@code dead}; with none named, any as new land's);
@@ -111,6 +115,12 @@ public class DryLandCommands {
             boulder.then(Commands.literal(kind.name().toLowerCase(Locale.ROOT)).executes(c -> boulder(c.getSource(), kind)));
         }
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(boulder)));
+        var kopje = Commands.literal("kopje").executes(c -> kopje(c.getSource(), null, anySeed(c.getSource())));
+        for (KopjeShape.Kind kind : KopjeShape.Kind.values()) {
+            kopje.then(Commands.literal(kind.name().toLowerCase(Locale.ROOT)).executes(c -> kopje(c.getSource(), kind, anySeed(c.getSource())))
+                    .then(Commands.argument("number", IntegerArgumentType.integer(0)).executes(c -> kopje(c.getSource(), kind, IntegerArgumentType.getInteger(c, "number")))));
+        }
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(kopje)));
         var leadwood = Commands.literal("leadwood").executes(c -> leadwood(c.getSource(), null, anySeed(c.getSource())));
         for (LeadwoodShape.Form form : LeadwoodShape.Form.values()) {
             leadwood.then(Commands.literal(form.name().toLowerCase(Locale.ROOT)).executes(c -> leadwood(c.getSource(), form, anySeed(c.getSource())))
@@ -408,6 +418,16 @@ public class DryLandCommands {
         return lay(source, chunks, true, false, false, NONE, inside(source, chunks), NONE);
     }
 
+    private static int kopje(CommandSourceStack source, @Nullable KopjeShape.Kind named, int number) {
+        KopjeShape.Kind kind = named != null ? named : KopjeShape.Kind.values()[number % KopjeShape.Kind.values().length];
+        BlockPos at = ahead(source, kind.hero ? 26 : 16);
+        BlockPos foot = KopjeStructure.put(source.getLevel(), new Kopjes.Place(KopjeStructure.numbered(kind, number), at.getX(), at.getZ()), at.getY(), number % 2 == 0);
+        String said = "A kopje (" + kind.name().toLowerCase(Locale.ROOT) + ", number " + number + ") at " + foot.toShortString() + ".";
+        SavannaMod.LOGGER.info("[dry land] {}", said);
+        source.sendSuccess(() -> Component.literal(said), true);
+        return 1;
+    }
+
     private static int steppe(CommandSourceStack source, int chunks) {
         return lay(source, chunks, true, false, false, NONE, NONE, inside(source, chunks));
     }
@@ -454,7 +474,7 @@ public class DryLandCommands {
             Drylands.Corners.Into intoThornveld, Drylands.Corners.Into intoSteppe) {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
-        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0, flora = 0, thorns = 0, finds = 0, stones = 0;
+        int ground = 0, plants = 0, boulders = 0, dust = 0, saucers = 0, remains = 0, trees = 0, flora = 0, thorns = 0, finds = 0, stones = 0, kopjes = 0;
         int mopanes = intoThornveld == NONE ? 0 : MopaneGroveStructure.byCommand(level, at, 16 * chunks, intoThornveld); // (first: the ground is worn under them)
         int giants = intoThornveld == NONE ? 0 : ThornveldTrees.byCommand(level, at, 16 * chunks, intoThornveld);
         RaisinBushFeature.Area offTheTrees = (x, z) -> Forest.get(level).near(new BlockPos(x, 0, z), 12).stream()
@@ -491,10 +511,13 @@ public class DryLandCommands {
             if (step == Step.GROUND && intoThornveld != NONE) {
                 ThornveldTrees.aprons(level, at, 16 * chunks);
             }
+            if (step == Step.GROUND && intoSteppe != NONE) {
+                kopjes = KopjeStructure.byCommand(level, at, 16 * chunks, intoSteppe); // (with their own ground round them)
+            }
         }
         String said = ground + " blocks of dry ground" + (flats ? ", " + trees + " dead trees, " + saucers + " small dried pans, " + boulders + " boulders, bones or old wood in " + remains
                 + " chunks, " + dust + " blocks of piled dust, " + flora + " plants and pan finds" : mopanes + thorns > 0 ? ", " + giants + " big trees, " + mopanes + " mopanes, " + thorns
-                + " thorn bushes and flame lilies, " + finds + " melons, devil's claws and truffles" : stones > 0 ? ", " + stones + " loose stones" : "") + " and " + plants
+                + " thorn bushes and flame lilies, " + finds + " melons, devil's claws and truffles" : stones > 0 ? ", " + kopjes + " kopjes, " + stones + " loose stones" : "") + " and " + plants
                 + " grass tufts laid over " + (2 * chunks + 1) * (2 * chunks + 1) + " chunks.";
         SavannaMod.LOGGER.info("[dry land] {} Round {}", said, at.toShortString());
         source.sendSuccess(() -> Component.literal(said), true);

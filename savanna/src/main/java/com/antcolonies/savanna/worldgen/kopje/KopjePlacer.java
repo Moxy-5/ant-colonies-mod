@@ -1,0 +1,156 @@
+package com.antcolonies.savanna.worldgen.kopje;
+
+import com.antcolonies.savanna.registry.GroundBlocks;
+import com.antcolonies.savanna.worldgen.DryGround;
+import com.antcolonies.savanna.worldgen.DryGroundFeature;
+import com.antcolonies.savanna.worldgen.TreePlacer;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.WallSide;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+
+/**
+ * Puts a kopje ({@link Kopje}) into a world, in Minecraft's own stone (Neon's palette A): its rock, its roots going on down into the land so
+ * none floats, its rain pools wet or dry, and the ground round its foot, flat granite first, then small stones and the turf the rain
+ * running off it feeds (the page's {@code addSteppeGround}).
+ */
+public final class KopjePlacer {
+    /** How deep its rock goes on under its foot, and how far at most where the land falls away. */
+    static final int ROOT = 3, ROOT_MOST = 8;
+    private static final Direction[] WAYS = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+
+    private KopjePlacer() {
+    }
+
+    /** The box it may put blocks in, its middle column's corner and its lowest rock at {@code foot}. */
+    public static BoundingBox box(Kopje k, BlockPos foot) {
+        return new BoundingBox(foot.getX() - k.half, foot.getY() - ROOT_MOST, foot.getZ() - k.half, foot.getX() + k.half - 1, foot.getY() + k.tall, foot.getZ() + k.half - 1);
+    }
+
+    /** Puts in the part of it inside {@code box}; how many blocks of rock. {@code ground}: the first free height of a column. */
+    public static int put(WorldGenLevel level, Kopje k, BlockPos foot, BoundingBox box, TreePlacer.Ground ground, boolean wet, int flags) {
+        int x0 = Math.max(box.minX(), foot.getX() - k.half), x1 = Math.min(box.maxX(), foot.getX() + k.half - 1);
+        int z0 = Math.max(box.minZ(), foot.getZ() - k.half), z1 = Math.min(box.maxZ(), foot.getZ() + k.half - 1);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int set = 0;
+        for (int wx = x0; wx <= x1; wx++) {
+            for (int wz = z0; wz <= z1; wz++) {
+                int x = wx - foot.getX(), z = wz - foot.getZ();
+                lay(level, at, k, x, z, wx, ground.freeY(wx, wz), wz);
+                for (int y = 0; y < k.tall; y++) {
+                    if (k.at(x, y, z) != KopjeShape.AIR) {
+                        BlockState state = k.at(x, y + 1, z) == KopjeShape.WATER ? GroundBlocks.ROCK_POOL.get().defaultBlockState() : state(k, x, y, z, wet);
+                        level.setBlock(at.set(wx, foot.getY() + y, wz), state, flags);
+                        set++;
+                    }
+                }
+                if (k.at(x, 0, z) != KopjeShape.AIR) {
+                    for (int down = 1; down <= ROOT_MOST; down++) {
+                        at.set(wx, foot.getY() - down, wz);
+                        if (down > ROOT && level.getBlockState(at).isSolidRender(level, at)) {
+                            break;
+                        }
+                        level.setBlock(at, Blocks.DRIPSTONE_BLOCK.defaultBlockState(), flags);
+                    }
+                }
+            }
+        }
+        return set;
+    }
+
+    /** The ground of a column round its foot or under its overhangs. */
+    private static void lay(WorldGenLevel level, BlockPos.MutableBlockPos at, Kopje k, int x, int z, int wx, int free, int wz) {
+        DryGround.Kind kind = ground(k, x, z);
+        if (kind == null) {
+            return;
+        }
+        BlockState was = level.getBlockState(at.set(wx, free - 1, wz));
+        if (!was.is(BlockTags.DIRT) && !GroundBlocks.ranked().contains(was.getBlock())) {
+            return;
+        }
+        for (int up = 1; up >= 0; up--) { // (what grows there already: only where a command lays it)
+            BlockState over = level.getBlockState(at.set(wx, free + up, wz));
+            if (!over.isAir() && over.canBeReplaced() && over.getFluidState().isEmpty()) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        at.set(wx, free - 1, wz);
+        if (kind == DryGround.Kind.PAVEMENT) {
+            DryGroundFeature.pave(level, at, DryGround.lichen(k.pick.seed(), wx, wz));
+        } else {
+            level.setBlock(at, kind == DryGround.Kind.TURF ? GroundBlocks.STRAW_TURF.get().defaultBlockState() : DryGroundFeature.earth(kind), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** What the ground of a column is made of, or null where the kopje has no say and the land's own rule goes on. */
+    static DryGround.Kind ground(Kopje k, int x, int z) {
+        if (k.top(x, z) >= 0) {
+            return DryGround.Kind.PAVEMENT;
+        }
+        double round = k.pick.kind().hero ? 12.0 : 6.8; // (the page's)
+        double out = 0.9 + k.off(x, z) / round + (KopjeShape.fbm2(x * 0.15, z * 0.15, k.pick.seed() + 404) - 0.5) * 0.45;
+        double n = KopjeShape.fbm2(x * 0.11 + 5.2, z * 0.11 - 3.1, k.pick.seed() + 202);
+        return out < 1.10 ? DryGround.Kind.PAVEMENT : out < 1.30 && n > 0.46 ? DryGround.Kind.GRIT : out > 1.24 && out < 1.48 && n > 0.55 ? DryGround.Kind.TURF : null;
+    }
+
+    private static BlockState state(Kopje k, int x, int y, int z, boolean wet) {
+        byte rock = k.rock(x, y, z);
+        return switch (k.at(x, y, z)) {
+            case KopjeShape.WATER -> (wet ? Blocks.WATER : Blocks.AIR).defaultBlockState();
+            case KopjeShape.SOIL -> GroundBlocks.STEPPE_GRIT.get().defaultBlockState();
+            case KopjeShape.SLAB -> cut(rock, Blocks.ANDESITE_SLAB, Blocks.TUFF_SLAB, Blocks.COBBLESTONE_SLAB).setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+            case KopjeShape.TOP_SLAB -> cut(rock, Blocks.ANDESITE_SLAB, Blocks.TUFF_SLAB, Blocks.COBBLESTONE_SLAB).setValue(SlabBlock.TYPE, SlabType.TOP);
+            case KopjeShape.STAIR -> stair(k, x, y, z, rock, Half.BOTTOM);
+            case KopjeShape.TOP_STAIR -> stair(k, x, y, z, rock, Half.TOP);
+            case KopjeShape.WALL -> wall(k, x, y, z, cut(rock, Blocks.ANDESITE_WALL, Blocks.TUFF_WALL, Blocks.COBBLESTONE_WALL));
+            default -> (switch (rock) {
+                case KopjeShape.WARM -> Blocks.ANDESITE;
+                case KopjeShape.DARK, KopjeShape.STREAK, KopjeShape.WET -> Blocks.TUFF;
+                case KopjeShape.BASE -> Blocks.PACKED_MUD;
+                case KopjeShape.ACCENT -> Blocks.COBBLESTONE;
+                default -> Blocks.DRIPSTONE_BLOCK;
+            }).defaultBlockState();
+        };
+    }
+
+    /** A cut piece's stone: dripstone and packed mud have none of their own, and are cut in andesite (Neon's card). */
+    private static BlockState cut(byte rock, Block pale, Block dark, Block broken) {
+        return (switch (rock) {
+            case KopjeShape.DARK, KopjeShape.STREAK, KopjeShape.WET -> dark;
+            case KopjeShape.ACCENT -> broken;
+            default -> pale;
+        }).defaultBlockState();
+    }
+
+    private static BlockState stair(Kopje k, int x, int y, int z, byte rock, Half half) {
+        return cut(rock, Blocks.ANDESITE_STAIRS, Blocks.TUFF_STAIRS, Blocks.COBBLESTONE_STAIRS).setValue(StairBlock.HALF, half)
+                .setValue(StairBlock.FACING, WAYS[k.facing(x, y, z)]);
+    }
+
+    /** A wall joined to the whole rock and the walls beside it, as Minecraft joins one. */
+    private static BlockState wall(Kopje k, int x, int y, int z, BlockState wall) {
+        byte over = k.at(x, y + 1, z);
+        boolean covered = over == KopjeShape.FULL || over == KopjeShape.SOIL || over == KopjeShape.SLAB || over == KopjeShape.STAIR;
+        boolean[] joined = new boolean[4];
+        for (int w = 0; w < 4; w++) {
+            byte beside = k.at(x + KopjeShape.WAYS[w][0], y, z + KopjeShape.WAYS[w][1]);
+            joined[w] = beside == KopjeShape.FULL || beside == KopjeShape.SOIL || beside == KopjeShape.WALL;
+        }
+        WallSide side = covered ? WallSide.TALL : WallSide.LOW;
+        boolean straight = joined[0] == joined[1] && joined[2] == joined[3] && joined[0] != joined[2];
+        return wall.setValue(WallBlock.NORTH_WALL, joined[0] ? side : WallSide.NONE).setValue(WallBlock.SOUTH_WALL, joined[1] ? side : WallSide.NONE)
+                .setValue(WallBlock.EAST_WALL, joined[2] ? side : WallSide.NONE).setValue(WallBlock.WEST_WALL, joined[3] ? side : WallSide.NONE)
+                .setValue(WallBlock.UP, !straight);
+    }
+}

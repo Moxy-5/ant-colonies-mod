@@ -113,6 +113,7 @@ public final class SavannaTests {
         TestFilter.addCategory("bees", WildHiveTests.class);      // wild hives in new land (stage 7)
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("ground", DryGroundTests.class);     // the dry savanna's ground (the drylands, step 2, 2026-12-12)
+        TestFilter.addCategory("ground", KopjeTests.class);        // the rocky steppe's kopjes and rain pools (2026-12-15)
         TestFilter.addCategory("ground", TumbleweedTests.class);    // the drylands' wind, part 3 (2026-12-13)
         TestFilter.addCategory("ground", DustDevilTests.class);     // the drylands' wind, part 4 (2026-12-13)
         TestFilter.addCategory("ground", ThornveldAirTests.class);  // the red thornveld's air and sounds, its copper tumbleweeds (2026-12-14)

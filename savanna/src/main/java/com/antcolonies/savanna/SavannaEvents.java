@@ -413,6 +413,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.PEBBLE_GRIT);
             event.accept(SavannaItems.STEPPE_GRIT);
             event.accept(SavannaItems.BEDROCK_PAVEMENT);
+            event.accept(SavannaItems.ROCK_POOL);
             event.accept(SavannaItems.DUST_DRIFT);
             event.accept(SavannaItems.ALKALI_PAN_CLAY);
             event.accept(SavannaItems.ALKALI_PAN_TRACKS_HOOF);

@@ -1,6 +1,7 @@
 # The rocky steppe's ground and grass (docs/plans/rocky-steppe.md, "Step 1, as built", 2026-12-15) in the real game: the
 # look command's land on the flat world (/antcolonies land steppe 8: 17 by 17 chunks, the border 32 blocks inside it,
 # deep stony land in the middle), by the same rules as new land. (A flat world is plains, so the land's own haze is not here.)
+# Since step 2 the command also stands the kopjes of the grid: before filming, read where they stand from the command's log and clear the cameras of them.
 # The cameras: four at a player's eye from the middle, looking each way from a spot cleared of grass (so no blade stands in
 # the lens), one 24 blocks up over the middle, one at eye height out on the gold plain looking in over the border, and one
 # 30 blocks up over the border; nothing else is near, no block is higher than the tall grass.

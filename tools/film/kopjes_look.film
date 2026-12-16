@@ -1,0 +1,44 @@
+# The rocky steppe's six kopjes (docs/plans/rocky-steppe.md, "Step 2, as built", 2026-12-15) in the real game, each put up by the
+# look command on the flat world's grass: /antcolonies land kopje <shape> <number>, 26 blocks (a hero) or 16 (a tor) south of where it is run.
+# Middles: the castle at 3600, 26; the sentinel at 3660, 26; the whaleback at 3720, 26; the tors at 3600, 86 / 3640, 86 / 3680, 86.
+# Nothing of a hero is farther than 22 blocks from its middle nor of a tor than 16 (its rubble and ground); the cameras stand 24
+# and more from every hero's middle and 17 and more from every tor's, on open grass or over it, nothing between: the two rows lie 60 apart.
+#   ./gradlew runFilm -PfilmScene=tools/film/kopjes_look.film   pictures in run-film/screenshots/kopjes_look/   (WAITS for the user's word)
+scene kopjes_look
+cmd time set 9000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 12
+lens 70
+camera 3660 -20 -30 0 30
+wait 200
+cmd execute positioned 3600 -60 0 rotated 0 0 run antcolonies land kopje castle_kopje 42
+cmd execute positioned 3660 -60 0 rotated 0 0 run antcolonies land kopje sentinel_promontory 42
+cmd execute positioned 3720 -60 0 rotated 0 0 run antcolonies land kopje whaleback_crown 42
+cmd execute positioned 3600 -60 70 rotated 0 0 run antcolonies land kopje balancing_tor 42
+cmd execute positioned 3640 -60 70 rotated 0 0 run antcolonies land kopje split_cleft_tor 42
+cmd execute positioned 3680 -60 70 rotated 0 0 run antcolonies land kopje terrace_overhang 42
+wait 400
+shot all_heroes_from_above
+camera 3600 -58.4 0 0 -8
+wait 300
+shot castle
+camera 3660 -58.4 0 0 -8
+wait 300
+shot sentinel
+camera 3720 -58.4 0 0 -8
+wait 300
+shot whaleback
+camera 3720 -44 0 0 25
+wait 300
+shot whaleback_pool_from_above
+camera 3600 -58.4 68 0 -5
+wait 300
+shot balancing_tor
+camera 3640 -58.4 68 0 -5
+wait 300
+shot split_cleft_tor
+camera 3680 -58.4 68 0 -5
+wait 300
+shot terrace_overhang

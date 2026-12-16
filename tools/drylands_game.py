@@ -122,6 +122,11 @@ def ground():
     write(ASSETS / "blockstates/bedrock_pavement.json", {"variants": {"lichen=false": turned(rock), "lichen=true": turned(rock + "_lichen")}})
     write(ASSETS / "models/item/bedrock_pavement.json", {"parent": rock})
     write(DATA / "loot_table/blocks/bedrock_pavement.json", drops(NS + ":bedrock_pavement"))
+    # A rain pool's floor: Minecraft's tuff, as the rock round it (block/ground/RockPoolBlock); broken, it gives that.
+    write(ASSETS / "models/block/rock_pool.json", {"parent": "minecraft:block/cube_all", "textures": {"all": "minecraft:block/tuff"}})
+    write(ASSETS / "blockstates/rock_pool.json", {"variants": {"": {"model": NS + ":block/rock_pool"}}})
+    write(ASSETS / "models/item/rock_pool.json", {"parent": NS + ":block/rock_pool"})
+    write(DATA / "loot_table/blocks/rock_pool.json", drops("minecraft:tuff"))
     print("ground: straw turf, %d earths and their ramps, the granite" % len(EARTHS))
 
 

@@ -234,6 +234,27 @@ user's word.
   `references/drylands/steppe_map.png`). The land fingerprints changed by the biome's name alone, no block moved. New land's rule costs less than the gold
   plain's own (0.05 against 0.5 ms a chunk). Film `rocky_steppe_look` waits for the user's word.
 
+## Step 2, as built (2026-12-15, `claude/rocky-steppe-kopjes`; the user: "Yes, start step 2")
+
+- **Neon's shapes, block for block.** `worldgen/kopje/KopjeShape` is the page's own code in Java, its 30 sample kopjes equal in every block, way
+  round and rock (`KopjeShapeTest`; change a shape on Neon's page first, then `node tools/kopje_golden.js`). In Minecraft's own stone: dripstone block, andesite, tuff,
+  packed mud, cobblestone. Dripstone and packed mud have no slabs or stairs, so those pieces are andesite (tried beside granite, which stood out as red patches).
+- **A way up (mine, not on the page).** Neon's ledges lie 1.5 to 3.5 blocks over each other and a player jumps one, so nothing could be climbed. `Kopje.wayUp` lays the fewest
+  fallen blocks that make a ledge reachable: a hero 1 to 25, a tor 0 to 7. One gets to the top of every whaleback and of 39 sentinels in 40, to the castle's terraces
+  (6 blocks up at the least) and to its keep in about one in four; a balancing tor's boulder has no stair, so it goes on balancing.
+- **In new land** (`Kopjes` the rule, `KopjeStructure`, `KopjePiece`, `KopjePlacer`): the user's "far apart" exactly (a group to every 176 by 176 blocks, six in ten with a hero, tors trailing along one line for the whole world).
+  Each foot at the lowest ground round it, its rock 3 blocks down into the soil. On three map seeds, 180 places: 329 kopjes planned, 138 of them past the land's edge or within 28 blocks of it (the page's rule), **186 of
+  the other 191 stand** (4 beside a pan, 1 on uneven ground), the nearest two 20.6 apart. So well inside the land it is the page's spacing; the land's ragged edge is emptier. 12 ms a place to plan. Wallows and burrows look at the real ground and
+  keep out of the rock themselves; herds and prides are not laid where one stands.
+- **On a real world** (seed 20261106, a flight from 2500, -2860): 7 kopjes in the steppe flown over, the first at 2840, 72, -2920; the land made as fast as flown.
+- **The ground round a foot:** flat granite with lichen, then small stones, then turf (the page's bands), one to three low heaps of rubble.
+- **Rain pools** (`block/ground/RockPoolBlock`, the one rule; `RockPools` the ground's): real water one block deep on a bed of its own; rain fills a whole pool at once, some
+  two and a half days without rain dry it; half are full in new land. On the kopjes' terraces, and small ones worn in the flat granite, about one to every 48 by 48 blocks.
+- **The dens:** the sky's light is 9 or more on every floor under rock, so no monster spawns or stays there by day.
+- **Soil pockets** (steppe grit) lie on the terraces where Neon has them, for step 3's aloes and step 4's figs.
+- `/antcolonies land kopje [shape] [number]`; `land steppe <chunks>` stands them too. Tests: `KopjeTests` (`ground`), `KopjeShapeTest`, `KopjeTest`. Pictures of real land without the game: `tools/land_shot.py` with `BLOCK_SHOT_ASSETS` set to Minecraft's own
+  unpacked assets. Films `kopjes_look`, `rocky_steppe_look` wait for the user's word. Tests: `ground`, `land` and `worldgen` (6 servers, 375 tests): 8 failed, every one already on the bug list with the same message, in code the step does not touch (BUGS 539, 559, 574, 605, 621, 650, 666).
+
 ## Real details added (my picks; say no to any)
 
 - **Pools on the ground too** (step 2): Neon's gnammas sit on kopje terraces; real ones also wear into flat ground
@@ -253,9 +274,9 @@ user's word.
 - *(Answered in step 1: no, it is flat.)* **Does deep inland really stand higher in our savannas?** `tools/flat_savannas/` squeezes the peaks, so the rise
   may be gentle or nothing. Measured in step 1. If it is flat, the steppe is still stony; it just does not climb.
 - **How heavy an aloe field is to draw.** Measured in step 3 with a field of them.
-- **How the kopjes look in Minecraft's real textures.** Neon's page painted look-alikes of dripstone, andesite and
+- *(Answered in step 2: as grey granite, warm brown in places.)* **How the kopjes look in Minecraft's real textures.** Neon's page painted look-alikes of dripstone, andesite and
   tuff. The first look in the game is in step 2.
-- **Whether the dens and grottos spawn monsters**, and how many dark cells they have. Measured in step 2.
+- **Whether the grottos spawn monsters**, and how many dark cells they have. (The dens: no, measured in step 2.)
 - The map dumps date from 2026-12-14 (before the thornveld was built). The thornveld was cut out by its built rule,
   so the numbers should hold, but step 1 checks them on a real map.
 

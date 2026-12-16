@@ -11,6 +11,7 @@ Without --from it looks from over the north-west corner. Made 2026-12-13 for the
 really laid, looked at while films wait for the user's word. Save the world first (save-all flush).
 """
 import json
+import os
 import pathlib
 import struct
 import subprocess
@@ -19,6 +20,8 @@ import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = [ROOT / m / "src/main/resources/assets" for m in ("savanna", "framework")]
+if os.environ.get("BLOCK_SHOT_ASSETS"):  # Minecraft's own blocks drawn true: the assets folder taken out of its resources (models/block, blockstates, textures/block)
+    ASSETS.append(pathlib.Path(os.environ["BLOCK_SHOT_ASSETS"]))
 
 
 def nbt(data):
@@ -226,7 +229,7 @@ def main():
 def full(state):
     """Whether it hides what is behind it (near enough: the mod's small things and Minecraft's plants do not)."""
     name = state["Name"]
-    return not any(w in name for w in ("bone", "skull", "ribcage", "grass", "cobbles", "boulder", "limb", "curls", "stump", "water", "leaves", "ramp", "slab", "flower", "branch", "bough", "hollow_log",
+    return not any(w in name for w in ("bone", "skull", "ribcage", "grass", "cobbles", "boulder", "limb", "curls", "stump", "water", "leaves", "ramp", "slab", "stairs", "_wall", "flower", "branch", "bough", "hollow_log",
                                        "bush", "fern", "stick", "snow", "carpet", "dust_drift", "litter", "twigs", "mistletoe", "seedling", "guard", "black_thorn", "lily", "lotus", "algae", "silk", "truffle", "tsamma", "devils_claw", "rose_plume")) or name.endswith("grass_block")
 
 

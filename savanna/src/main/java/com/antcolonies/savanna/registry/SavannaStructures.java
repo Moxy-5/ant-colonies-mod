@@ -29,6 +29,12 @@ public final class SavannaStructures {
     public static final DeferredHolder<StructureType<?>, StructureType<com.antcolonies.savanna.worldgen.MopaneGroveStructure>> MOPANE_GROVE =
             STRUCTURE_TYPES.register("mopane_grove", () -> () -> com.antcolonies.savanna.worldgen.MopaneGroveStructure.CODEC);
 
+    /** The rocky steppe's kopjes, a hero and its tors at a place, each a piece; placed by data/antcolonies/worldgen/structure/kopjes.json. */
+    public static final DeferredHolder<StructureType<?>, StructureType<com.antcolonies.savanna.worldgen.KopjeStructure>> KOPJE =
+            STRUCTURE_TYPES.register("kopjes", () -> () -> com.antcolonies.savanna.worldgen.KopjeStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> KOPJE_PIECE =
+            STRUCTURE_PIECES.register("kopje", () -> (StructurePieceType.ContextlessType) com.antcolonies.savanna.worldgen.KopjePiece::new);
+
     /** A sycamore fig or a doum palm grove of the floodplain; placed by data/antcolonies/worldgen/structure/floodplain_*.json. */
     public static final DeferredHolder<StructureType<?>, StructureType<FloodplainTreeStructure>> FLOODPLAIN_TREE =
             STRUCTURE_TYPES.register("floodplain_tree", () -> () -> FloodplainTreeStructure.CODEC);

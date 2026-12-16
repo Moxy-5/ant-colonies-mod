@@ -247,7 +247,7 @@ public final class BuffaloHerds {
                             continue;
                         }
                         for (StructurePiece piece : start.getPieces()) {
-                            if (piece instanceof GiantTreePiece || piece instanceof FloodplainTreePiece) {
+                            if (piece instanceof GiantTreePiece || piece instanceof FloodplainTreePiece || piece instanceof KopjePiece) {
                                 boxes.add(piece.getBoundingBox());
                             }
                         }

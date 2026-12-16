@@ -92,6 +92,9 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 double red = anyLand || land.is(Drylands.RED_THORNVELD) ? intoThornveld.at(dx, dz) : 0;
                 double stony = anyLand || land.is(Drylands.ROCKY_STEPPE) ? intoSteppe.at(dx, dz) : 0;
+                if (!anyLand && stony > 0 && !level.getBlockState(at.set(x, y, z)).is(Blocks.GRASS_BLOCK)) {
+                    continue; // a kopje's own ground, laid with it (its granite, small stones and turf; the grit on its ledges)
+                }
                 DryGround.Kind kind = red > 0 ? DryGround.thornveld(seed, x, z, dry, red)
                         : stony > 0 ? DryGround.steppe(seed, x, z, dry, stony)
                         : DryGround.kind(seed, x, z, dry, anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0);
@@ -121,11 +124,14 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 pile(level, at.set(x, y + 1, z), drift);
             }
         }
+        if (intoSteppe.most() > 0) {
+            RockPools.lay(level, x0, z0, seed);
+        }
         return laid;
     }
 
     /** Flat granite at a spot, and under it in place of the soil there: it is the top of the land's rock, not a slab on earth. */
-    private static void pave(WorldGenLevel level, BlockPos.MutableBlockPos at, boolean lichen) {
+    public static void pave(WorldGenLevel level, BlockPos.MutableBlockPos at, boolean lichen) {
         BlockState rock = GroundBlocks.BEDROCK_PAVEMENT.get().defaultBlockState();
         int y = at.getY();
         level.setBlock(at, rock.setValue(BedrockPavementBlock.LICHEN, lichen), Block.UPDATE_CLIENTS);
@@ -175,7 +181,7 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 continue;
             }
             if (!state.getFluidState().isEmpty() || state.is(BlockTags.DIRT) || state.is(BlockTags.SAND)
-                    || state.is(BlockTags.BASE_STONE_OVERWORLD)) {
+                    || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(GroundBlocks.ROCK_POOL.get())) {
                 break;
             }
             // wood, a mound, a nest: on down, the ground may lie under it (a limb over open grass)

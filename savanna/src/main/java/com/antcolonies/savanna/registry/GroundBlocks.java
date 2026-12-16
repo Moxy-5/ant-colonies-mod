@@ -7,6 +7,7 @@ import com.antcolonies.block.SoilRamps;
 import com.antcolonies.savanna.block.ground.BedrockPavementBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.ground.PanTracksBlock;
+import com.antcolonies.savanna.block.ground.RockPoolBlock;
 import com.antcolonies.savanna.block.ground.StrawTurfBlock;
 
 import java.util.List;
@@ -65,6 +66,10 @@ public final class GroundBlocks {
     /** The granite itself where it comes through flush with the ground: rock, not soil, the one ground here that is. */
     public static final DeferredBlock<BedrockPavementBlock> BEDROCK_PAVEMENT = BLOCKS.registerBlock("bedrock_pavement", BedrockPavementBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.STONE));
+
+    /** The floor of a rain pool worn into granite, on a kopje or in the flat rock; the rain fills it (see {@link RockPoolBlock}). Looks as the wet rock round it, Minecraft's tuff. */
+    public static final DeferredBlock<RockPoolBlock> ROCK_POOL = BLOCKS.registerBlock("rock_pool", RockPoolBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GRAY).requiresCorrectToolForDrops().randomTicks().strength(1.5F, 6.0F).sound(SoundType.TUFF));
 
     /** A dried pan's floor: pale, salt-crusted clay, split as it dried ({@code worldgen/DriedPan}). */
     public static final DeferredBlock<Block> ALKALI_PAN_CLAY = BLOCKS.registerSimpleBlock("alkali_pan_clay", pan());
