@@ -48,7 +48,7 @@ public class SmallCreatureModel<T extends SmallCreature> extends DefaultedEntity
 
     @Override
     public ResourceLocation getTextureResource(T creature) {
-        String name = creature.look() + coats[Mth.clamp(creature.coat(), 0, coats.length - 1)];
+        String name = creature.coatLook() + coats[Mth.clamp(creature.coat(), 0, coats.length - 1)];
         return textures.computeIfAbsent(name, n -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/" + n + ".png"));
     }
 

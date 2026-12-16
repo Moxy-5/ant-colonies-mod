@@ -1,0 +1,7 @@
+{
+  "_note": "The singing insects (docs/plans/singing-insects.md): the male sings, the female listens. No young; sizes a tenth either way (my pick).",
+  "sexes": "two",
+  "size": [0.9, 1.1],
+  "young_at_spawn": 0.0,
+  "breeds": false
+}

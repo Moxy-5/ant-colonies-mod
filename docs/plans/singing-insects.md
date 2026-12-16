@@ -1,4 +1,4 @@
-# The singing insects: real cicadas and the field cricket (planned 2026-12-14)
+# The singing insects: real cicadas and the field cricket (planned 2026-12-14; steps 1 to 3 built 2026-12-15, "As built" at the end)
 
 The user, after hearing the thornveld's new wind and voices: "I want to add real cicadas to the game and a new type of
 cricket thats the less agressive and normal cricket and I want the sounds to properly come from them ill have neon cook
@@ -59,7 +59,7 @@ small insects a player, a few hundredths of a millisecond a tick.
 
 Spawn eggs for both, as always.
 
-## Where: the open call
+## Where: all the savanna lands (the user's call, 2026-12-15)
 
 The voices are only in the red thornveld's groves today. Real cicadas and field crickets live all over the savanna. My
 pick: **all the savanna lands**, cicadas wherever there are living trees, crickets in grass everywhere at night; the
@@ -83,3 +83,31 @@ waits for the user's word.
 
 The cicada (male and female, one or two coats) and the field cricket (male and female), with the clips their lives above
 need. The looks are Neon's and the user's.
+
+## As built (steps 1 to 3, 2026-12-15, `claude/singing-insects`)
+
+Neon's two insects (`docs/handoff/cicada.md`, `field_cricket.md`) taken as they are; every clip and every clip change the
+game plays checked offline, none flagged. All numbers my picks.
+
+- **The field cricket** (`animal/FieldCricketEntity`, a `PreyInsect`): in a plant by day; from 17:45 a male walks to the
+  edge of the nearest plant within 6 and calls in bouts of 15 to 50 s; a female within 12 walks up beside him and stays half
+  a minute. A player within 4 (crouching 1.5), the spider or a big animal moving within 2.5: silent, flat, head first into
+  the plant, then 10 to 20 s later a look out. Touched or hit, one to three hops of a block; it hops over a 1-block step too
+  (no block moves). Cleans a foot after a meal, a feeler after hiding. One in 3 the Ebony coat. The honey badger eats it.
+- **The cicada** (`animal/CicadaEntity`, placed by its doings as the hawk moth): sits on real bark of living trees only
+  (the tag `cicada_wood`; umbrella and camel thorn, baobab, fig, doum, mopane, shepherd's tree; flat wood under its feet, felt
+  with short lines, so thin limbs work). Sings in bouts 9:00 to 17:30 when dry, climbs to fresh bark and drinks between.
+  Hushes at 4 blocks (crouching 1.5), sidles round the trunk at 2.5 (1), squawks and flies to another tree 8 to 20 off at 1.2
+  (0.5) or when hit. Leaves a tree that dies. One in 3 the Amber coat.
+- **Keeping still** (`animal/Wariness`): a player who has not moved for 10 s is minded no more, by both, so whoever sits down
+  hears them strike up again.
+- **The voices** (`client/InsectVoices`, `animal/SingingInsect`, `SongHours`): one sound for each singing insect, following
+  it, as long as it sings; the nearest 3 of a kind. The made-up singers are out of `GroveVoices` (the wind left as it is). The
+  trill is the armored ground cricket's: a fed, calm male trills at night.
+- **Kept round each player** (`animal/InsectStock`): up to 6 cicadas within 30 blocks (most at most 7 over the player's feet)
+  and 8 crickets within 22, one in 3 a female, put out of sight, gone past 48, never saved; the savanna biomes that are lived
+  in (`BigSavanna.lives`); not with `doMobSpawning` off.
+- **Tests:** `SingingInsectTests` (`land`, 11). Film `tools/film/singing_insects_frames.film` waits for the user's word.
+- **Left out for now:** cicadas on black thorns and bushes (no flat bark to sit on); the king baboon spider catching the field
+  cricket (its catch is made offline for each prey's own body); the cricket fight and the cicada nymphs (step 4); the soak and
+  the cost in a real world (step 5).

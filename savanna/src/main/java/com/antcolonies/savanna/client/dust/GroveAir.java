@@ -170,18 +170,6 @@ final class GroveAir {
     /** How long the clay steams after the rain, in ticks (Neon's two minutes), and how long it must have rained for that. */
     static final int STEAMS = 2400, SOAKS = 200;
 
-    /** How loud the cicadas are, 0 to 1: they strike up from 9:00 in the heat, are loudest at noon and fall silent by 17:30. */
-    static double cicadas(long dayTime) {
-        double t = Math.floorMod(dayTime, 24000L);
-        return DustBits.smooth(3000, 5500, t) * (1 - DustBits.smooth(9500, 11500, t));
-    }
-
-    /** How loud the crickets are: from 17:45 on, loudest through the dusk, fewer voices' worth in the small hours, silent by sunrise. */
-    static double crickets(long dayTime) {
-        double t = Math.floorMod(dayTime, 24000L);
-        return DustBits.smooth(11750, 13000, t) * (1 - 0.45 * DustBits.smooth(15500, 18000, t)) * (1 - DustBits.smooth(22000, 23300, t));
-    }
-
     /**
      * The wind in the groves, in three parts (the user, 2026-12-14: today's "just sounds far away and it just gets louder while still being far away"): the deep air round both ears,
      * the leaves overhead round both ears, near trees only, and the nearest tree in its own place. A gust swells the air a little and the leaves a lot, as in the real recordings

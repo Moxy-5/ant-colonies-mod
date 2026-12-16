@@ -135,6 +135,30 @@
   ],
   "switches": [
    [
+    "sing_in",
+    "sing_out"
+   ],
+   [
+    "climb",
+    "feed"
+   ],
+   [
+    "sing",
+    "squawk"
+   ],
+   [
+    "feed",
+    "squawk"
+   ],
+   [
+    "sidle_left",
+    "squawk"
+   ],
+   [
+    "climb",
+    "squawk"
+   ],
+   [
     "perch",
     "sing_in"
    ],

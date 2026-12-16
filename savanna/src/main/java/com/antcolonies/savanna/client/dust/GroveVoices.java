@@ -13,27 +13,20 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What is heard in the red thornveld ({@code docs/plans/red-thornveld.md}, step 5), each from a place of its own: cicadas up in the mopanes and the black thorns through the heat of the day,
- * crickets on the ground under them from dusk on, and the wind in the crowns: round both ears and from the nearest tree ({@link GroveAir.Wind}). (The nightjars were taken out
- * the same day: the user, "it just doesnt fit minecraft".) A singer keeps its place, sings
- * a while and rests a while, and falls silent when somebody comes close, as they do. Where there are no such trees there is none of it, and nothing is heard past {@link #FAR} blocks
- * ({@code sounds.json}: each fades out evenly to there). Minecraft's Ambient/Environment slider turns them down. How loud, how many and how long are my picks; nobody has heard them yet.
+ * The wind in the red thornveld's trees ({@code docs/plans/red-thornveld.md}, step 5): round both ears and from the nearest tree ({@link GroveAir.Wind}). Where there are no such trees
+ * there is none of it, and nothing is heard past {@link #FAR} blocks. Minecraft's Ambient/Environment slider turns it down. How loud is my pick. (Its first cicadas and crickets, sounds at
+ * places made up round the player, went 2026-12-15: every voice now comes from an insect one can walk up to, {@code client/InsectVoices}.)
  */
 final class GroveVoices {
     private static final double FAR = 27;
     /** Every so many ticks the places round the player are looked for, so many columns at once, and each is remembered this long. */
     private static final int LOOKS = 5, COLUMNS = 12, REMEMBERED = 200;
-    /** How far apart two of a kind sing, and how many at most. */
-    private static final double APART = 7;
-    private static final int MOST = 3;
 
     private static final Random RANDOM = new Random();
-    private static final List<Place> PERCHES = new ArrayList<>(), FLOORS = new ArrayList<>();
-    private static final List<Singer> CICADAS = new ArrayList<>(), CRICKETS = new ArrayList<>();
+    private static final List<Place> CROWNS = new ArrayList<>();
     private static final GroveAir.Wind WIND = new GroveAir.Wind();
     private static Rustle rustle;
     private static Around air, leaves;
@@ -42,18 +35,15 @@ final class GroveVoices {
     private GroveVoices() {
     }
 
-    /** A crown or a black thorn to sing from, or the ground under or beside one. */
-    private record Place(double x, double y, double z, boolean crown, long seen) {
+    /** The underside of a crown. */
+    private record Place(double x, double y, double z, long seen) {
         double far(Vec3 from) {
             return Math.sqrt(from.distanceToSqr(x, y, z));
         }
     }
 
     static void clear() { // (their sounds end by themselves with the world)
-        PERCHES.clear();
-        FLOORS.clear();
-        CICADAS.clear();
-        CRICKETS.clear();
+        CROWNS.clear();
         rustle = null;
         air = leaves = null;
         nextLook = 0;
@@ -61,13 +51,10 @@ final class GroveVoices {
     }
 
     static void tick(ClientLevel level, LevelCanopy land, Vec3 eye, double gust, double rain) {
-        long now = level.getGameTime(), day = level.getDayTime();
+        long now = level.getGameTime();
         if (--nextLook <= 0) {
             nextLook = LOOKS;
             look(land, eye, now);
-            double dry = rain > 0.1 ? 0 : 1;
-            choir(CICADAS, PERCHES, SavannaSounds.CICADA.get(), 0.50F, 2.5, GroveAir.cicadas(day) * dry, eye);
-            choir(CRICKETS, FLOORS, SavannaSounds.CRICKET.get(), 0.55F, 4, GroveAir.crickets(day) * dry, eye);
             Place crown = nearest(eye);
             WIND.set(gust * (1 - 0.5 * rain), crown == null ? FAR : crown.far(eye));
             if (crown != null && (rustle == null || rustle.isStopped() || lost(rustle, rustle.born))) {
@@ -90,19 +77,15 @@ final class GroveVoices {
         return sound;
     }
 
-    /** A few columns round the player, for places to sing from. */
+    /** A few columns round the player, for crowns. */
     private static void look(LevelCanopy land, Vec3 eye, long now) {
-        PERCHES.removeIf(p -> now - p.seen > REMEMBERED || p.far(eye) > FAR);
-        FLOORS.removeIf(p -> now - p.seen > REMEMBERED || p.far(eye) > FAR);
+        CROWNS.removeIf(p -> now - p.seen > REMEMBERED || p.far(eye) > FAR);
         for (int n = 0; n < COLUMNS; n++) {
             double r = (FAR - 3) * Math.sqrt(RANDOM.nextDouble()), a = RANDOM.nextDouble() * Math.PI * 2;
             LevelCanopy.Found c = land.at(Mth.floor(eye.x + r * Math.cos(a)), Mth.floor(eye.z + r * Math.sin(a)));
-            boolean crown = c.crown != null;
-            if (c.ground != c.ground || !crown && !c.thorn) {
-                continue;
+            if (c.ground == c.ground && c.crown != null) { // (NaN: no ground found)
+                CROWNS.add(new Place(c.x + 0.5, c.under + 0.8, c.z + 0.5, now));
             }
-            PERCHES.add(new Place(c.x + 0.5, crown ? c.under + 0.8 : c.ground + 1.2, c.z + 0.5, crown, now));
-            FLOORS.add(new Place(c.x + 0.5, c.ground + 0.1, c.z + 0.5, false, now));
         }
     }
 
@@ -114,84 +97,10 @@ final class GroveVoices {
 
     private static Place nearest(Vec3 eye) {
         Place best = null;
-        for (Place p : PERCHES) {
-            best = p.crown && (best == null || p.far(eye) < best.far(eye)) ? p : best;
+        for (Place p : CROWNS) {
+            best = best == null || p.far(eye) < best.far(eye) ? p : best;
         }
         return best;
-    }
-
-    /** Keeps as many singing as the hour wants, each at a place of its own. */
-    private static void choir(List<Singer> singers, List<Place> places, SoundEvent song, float loud, double shy, double hour, Vec3 eye) {
-        singers.removeIf(s -> s.isStopped() || lost(s, s.born));
-        for (Singer s : singers) {
-            s.hour = hour;
-        }
-        if (hour <= 0 || singers.size() >= MOST || places.isEmpty() || RANDOM.nextInt(6) != 0) { // (they strike up one after another)
-            return;
-        }
-        Place at = places.get(RANDOM.nextInt(places.size()));
-        if (at.far(eye) < shy + 1 || singers.stream().anyMatch(s -> Mth.square(s.getX() - at.x) + Mth.square(s.getZ() - at.z) < APART * APART)) {
-            return;
-        }
-        Singer singer = new Singer(song, at, loud * (0.75F + 0.25F * RANDOM.nextFloat()), shy, hour);
-        singers.add(singer);
-        Minecraft.getInstance().getSoundManager().queueTickingSound(singer);
-    }
-
-    /** One insect singing on and on from one place: up and down with the hour, resting now and then, hushed by whoever comes near. */
-    private static final class Singer extends AbstractTickableSoundInstance {
-        private final float loud;
-        private final double shy;
-        private double hour;
-        private final long born;
-        /** Ticks left of this bout (under 0: of this rest), and of a hush. */
-        private int bout, hushed;
-
-        Singer(SoundEvent song, Place at, float loud, double shy, double hour) {
-            super(song, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
-            x = at.x;
-            y = at.y;
-            z = at.z;
-            this.loud = loud;
-            born = Minecraft.getInstance().level.getGameTime();
-            this.shy = shy;
-            this.hour = hour;
-            looping = true;
-            delay = 0;
-            volume = 0;
-            pitch = 0.94F + random.nextFloat() * 0.12F;
-            bout = 300 + random.nextInt(700);
-        }
-
-        @Override
-        public boolean canStartSilent() {
-            return true;
-        }
-
-        @Override
-        public void tick() {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.level == null || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) > (FAR + 4) * (FAR + 4) || hour <= 0 && volume <= 0.001F) {
-                stop();
-                return;
-            }
-            if (--hushed <= 0) {
-                hushed = 0;
-                for (Player p : mc.level.players()) {
-                    if (!p.isSpectator() && p.distanceToSqr(x, p.getY(), z) < shy * shy && Math.abs(p.getY() - y) < 4) {
-                        hushed = 80 + random.nextInt(100);
-                        break;
-                    }
-                }
-            }
-            if (bout > 0 && --bout == 0) {
-                bout = -60 - random.nextInt(240);
-            } else if (bout < 0 && ++bout == 0) {
-                bout = 300 + random.nextInt(700);
-            }
-            float wanted = bout < 0 || hushed > 0 ? 0 : loud * (float) hour;
-            volume += Mth.clamp(wanted - volume, hushed > 0 ? -0.12F : -0.02F, 0.012F); // (it stops short, it strikes up slowly)
-        }
     }
 
     /** The nearest tree in the wind, from its crown: on the side it stands, louder in the ear turned to it. */

@@ -363,6 +363,14 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> DEATHS_HEAD_HAWK_MOTH_SPAWN_EGG =
             ITEMS.register("deaths_head_hawk_moth_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.DEATHS_HEAD_HAWK_MOTH, 0x4A3526, 0xE8B23A, new Item.Properties()));
+    // The cicada's bark grey-brown with its amber (my pick).
+    public static final DeferredItem<DeferredSpawnEggItem> CICADA_SPAWN_EGG =
+            ITEMS.register("cicada_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.CICADA, 0x6B5B45, 0xD9963A, new Item.Properties()));
+    // The field cricket's near-black body with its two yellow wing spots (my pick).
+    public static final DeferredItem<DeferredSpawnEggItem> FIELD_CRICKET_SPAWN_EGG =
+            ITEMS.register("field_cricket_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.FIELD_CRICKET, 0x2E1E14, 0xE0B040, new Item.Properties()));
     // The olive-tan dead leaf with its amber beak tip and back (the giant water bug's), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> GIANT_WATER_BUG_SPAWN_EGG =
             ITEMS.register("giant_water_bug_spawn_egg",

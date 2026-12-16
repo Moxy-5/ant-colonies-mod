@@ -8,6 +8,9 @@ import com.antcolonies.entity.body.BlockMoves;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -37,7 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * hit it squirts yellow blood from its sides (the real one bleeds on purpose, a bitter defence) and nips a survival player
  * (half a heart), then scuttles off ({@code walk_fast}); kept near 4 s, it scuttles off too.
  */
-public class ArmoredGroundCricketEntity extends PreyInsect {
+public class ArmoredGroundCricketEntity extends PreyInsect implements SingingInsect {
     public static final byte GRAZE = 1, HUNKER = 2;
     static final String[] CLIPS = {"idle", "graze_chomp", "threat_hunker"};
     /** Neon's drawn scale (0.30 blocks long). */
@@ -52,8 +55,53 @@ public class ArmoredGroundCricketEntity extends PreyInsect {
     static final float NIP = 1.0F;
     static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.86F, 0.78F, 0.22F), 0.45F);
 
+    /** A male trills in bouts through the night when calm (2026-12-15: one of the thornveld's recorded voices, given to its insect), with rests between (ticks). */
+    static final int BOUT_SHORTEST = 200, BOUT_LONGEST = 600, REST_SHORTEST = 300, REST_LONGEST = 900;
+    private static final EntityDataAccessor<Boolean> DATA_TRILLS = SynchedEntityData.defineId(ArmoredGroundCricketEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Till when it trills or rests (its tick). */
+    private int trillTurn;
+
     public ArmoredGroundCricketEntity(EntityType<? extends ArmoredGroundCricketEntity> type, Level level) {
         super(type, level);
+        trillTurn = random.nextInt(REST_LONGEST);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_TRILLS, false);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        boolean trills = singing();
+        boolean may = life().isMale() && doing() == CALM && !onTheWay() && danger == null && free() && SongHours.crickets(dayTime()) > 0.02
+                && !level().isRainingAt(blockPosition().above());
+        if (trills ? !may || tickCount >= trillTurn : may && tickCount >= trillTurn) {
+            entityData.set(DATA_TRILLS, !trills);
+            trillTurn = tickCount + (trills ? Mth.nextInt(random, REST_SHORTEST, REST_LONGEST) : Mth.nextInt(random, BOUT_SHORTEST, BOUT_LONGEST));
+        }
+    }
+
+    @Override
+    public boolean singing() {
+        return entityData.get(DATA_TRILLS) && isAlive();
+    }
+
+    @Override
+    public SoundEvent song() {
+        return com.antcolonies.savanna.registry.SavannaSounds.ARMORED_TRILL.get();
+    }
+
+    @Override
+    public float songLoud() {
+        return 0.35F;
+    }
+
+    @Override
+    public double songHour(long dayTime) {
+        return SongHours.crickets(dayTime);
     }
 
     public static AttributeSupplier.Builder createAttributes() {

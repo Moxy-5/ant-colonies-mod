@@ -15,6 +15,8 @@ import java.util.Random;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import com.antcolonies.savanna.animal.SongHours;
+
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -197,12 +199,12 @@ class GroveAirTest {
     @Test
     void eachHasItsHours() {
         assertTrue(GroveAir.specks(10500) == 1 && GroveAir.specks(6000) > 0.6 && GroveAir.specks(6000) < 0.7 && GroveAir.specks(18000) == 0 && GroveAir.specks(0) == 0, "the sun specks");
-        assertTrue(GroveAir.cicadas(6500) == 1 && GroveAir.cicadas(2500) == 0 && GroveAir.cicadas(12000) == 0 && GroveAir.cicadas(18000) == 0, "the cicadas");
-        assertTrue(GroveAir.crickets(13500) == 1 && GroveAir.crickets(6000) == 0 && GroveAir.crickets(20000) > 0.4 && GroveAir.crickets(20000) < 0.7 && GroveAir.crickets(23500) == 0, "the crickets");
+        assertTrue(SongHours.cicadas(6500) == 1 && SongHours.cicadas(2500) == 0 && SongHours.cicadas(12000) == 0 && SongHours.cicadas(18000) == 0, "the cicadas");
+        assertTrue(SongHours.crickets(13500) == 1 && SongHours.crickets(6000) == 0 && SongHours.crickets(20000) > 0.4 && SongHours.crickets(20000) < 0.7 && SongHours.crickets(23500) == 0, "the crickets");
         for (long t = 0; t < 24000; t += 10) { // (none of them begins or ends with a jolt)
-            assertTrue(Math.abs(GroveAir.specks(t + 10) - GroveAir.specks(t)) < 0.04 && Math.abs(GroveAir.cicadas(t + 10) - GroveAir.cicadas(t)) < 0.02
-                    && Math.abs(GroveAir.crickets(t + 10) - GroveAir.crickets(t)) < 0.02, "a jump at " + t);
-            assertTrue(GroveAir.cicadas(t) == 0 || GroveAir.crickets(t) == 0, "cicadas and crickets together at " + t);
+            assertTrue(Math.abs(GroveAir.specks(t + 10) - GroveAir.specks(t)) < 0.04 && Math.abs(SongHours.cicadas(t + 10) - SongHours.cicadas(t)) < 0.02
+                    && Math.abs(SongHours.crickets(t + 10) - SongHours.crickets(t)) < 0.02, "a jump at " + t);
+            assertTrue(SongHours.cicadas(t) == 0 || SongHours.crickets(t) == 0, "cicadas and crickets together at " + t);
         }
         assertTrue(GroveAir.steam(0, 6000) == 0 && GroveAir.steam(600, 6000) == 1 && GroveAir.steam(GroveAir.STEAMS, 6000) == 0 && GroveAir.steam(600, 15000) == 0, "the steam");
     }

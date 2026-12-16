@@ -556,6 +556,34 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return onGround() || isInLiquid() || isPassenger();
     }
 
+    /**
+     * The next step up or down on its route, for a kind that leaps over one instead of climbing it ({@link PreyFlier},
+     * moved here 2026-12-15 for the field cricket's hop): its feet's place past the step, when the step's far square is
+     * within {@code reach} (blocks) of it, else null. {@code on} true: a square further on, where the route goes on level.
+     */
+    @Nullable
+    Vec3 pastStep(double reach, boolean on) {
+        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
+        if (path == null || path.isDone()) {
+            return null;
+        }
+        int floor = Mth.floor(getY() + 1.0E-3), next = path.getNextNodeIndex();
+        for (int i = Math.max(0, next - 1); i <= Math.min(path.getNodeCount() - 2, next + 1); i++) {
+            var a = path.getNode(i);
+            var b = path.getNode(i + 1);
+            if (a.y != floor || b.y == a.y) {
+                continue;
+            }
+            double ex = b.x + 0.5 - getX(), ez = b.z + 0.5 - getZ();
+            if (ex * ex + ez * ez > reach * reach) {
+                return null;                             // the step still a way off: it walks on
+            }
+            var land = on && i + 2 < path.getNodeCount() && path.getNode(i + 2).y == b.y ? path.getNode(i + 2) : b;
+            return new Vec3(land.x + 0.5, land.y, land.z + 0.5);
+        }
+        return null;
+    }
+
     /** Stops on its route. */
     void halt() {
         getNavigation().stop();
@@ -1012,6 +1040,11 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
      */
     public String look() {
         return model();
+    }
+
+    /** Drawing only: the first part of its coat's file name: its look's, unless its looks share their coats (the cicada's and the field cricket's female wears the male's). */
+    public String coatLook() {
+        return look();
     }
 
     /** Drawing only: its coat, a place in its kind's list of coats (0: the first; the shield bug's eight, the rhinoceros beetle's two). */

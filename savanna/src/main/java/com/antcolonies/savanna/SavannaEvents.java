@@ -75,6 +75,8 @@ public class SavannaEvents {
         event.put(SavannaEntities.RHINOCEROS_BEETLE.get(), com.antcolonies.savanna.animal.RhinocerosBeetleEntity.createAttributes().build());
         event.put(SavannaEntities.DRAGONFLY.get(), com.antcolonies.savanna.animal.DragonflyEntity.createAttributes().build());
         event.put(SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get(), com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity.createAttributes().build());
+        event.put(SavannaEntities.CICADA.get(), com.antcolonies.savanna.animal.CicadaEntity.createAttributes().build());
+        event.put(SavannaEntities.FIELD_CRICKET.get(), com.antcolonies.savanna.animal.FieldCricketEntity.createAttributes().build());
         event.put(SavannaEntities.GIANT_WATER_BUG.get(), com.antcolonies.savanna.animal.GiantWaterBugEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BEE.get(), com.antcolonies.savanna.animal.HoneyBeeEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BEE_QUEEN.get(), com.antcolonies.savanna.animal.HoneyBeeQueenEntity.createAttributes().build());
@@ -236,6 +238,7 @@ public class SavannaEvents {
             com.antcolonies.savanna.bee.HiveBook.tick(level);   // the hives' lives (the bees' plan, stage 2)
             com.antcolonies.savanna.bee.HiveDefence.tick(level); // their tempers: the warning and the eruption (stage 4)
             com.antcolonies.savanna.bee.HiveBees.tick(level);   // the real bees they send out (stage 3; stingers, stage 4)
+            com.antcolonies.savanna.animal.InsectStock.tick(level); // the cicadas and field crickets kept round players
             com.antcolonies.savanna.weather.DrylandsWeather.tick(level); // the tumbleweeds and dust devils the drylands' wind sends past players
             long started = System.nanoTime();
             com.antcolonies.savanna.colony.DeadMounds.tick(level);
@@ -321,6 +324,7 @@ public class SavannaEvents {
         com.antcolonies.savanna.bee.HiveBees.clear();
         com.antcolonies.savanna.bee.HiveDefence.clear();
         com.antcolonies.savanna.weather.DrylandsWeather.clear();
+        com.antcolonies.savanna.animal.InsectStock.clear();
     }
 
     /** Bone meal on a giant savanna tree's seedling or young tree grows it a day's step (M7.5 step 4, {@code Forest}). */
@@ -536,6 +540,8 @@ public class SavannaEvents {
             event.accept(SavannaItems.RHINOCEROS_BEETLE_SPAWN_EGG);
             event.accept(SavannaItems.DRAGONFLY_SPAWN_EGG);
             event.accept(SavannaItems.DEATHS_HEAD_HAWK_MOTH_SPAWN_EGG);
+            event.accept(SavannaItems.CICADA_SPAWN_EGG);
+            event.accept(SavannaItems.FIELD_CRICKET_SPAWN_EGG);
             event.accept(SavannaItems.GIANT_WATER_BUG_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_CHICK_SPAWN_EGG);

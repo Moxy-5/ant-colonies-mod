@@ -31,11 +31,14 @@ import com.google.gson.JsonParser;
  * {@code crocodile_hatchling} to {@code crocodile}). Mud coats are drawn over the solid picture and may have holes; the
  * fly and the tumbleweed (all lace) are not drawn through {@code BoneMesh}. A card, a box thinner than {@code BoneMesh.CARD} on some side (2026-12-03:
  * the king baboon spider's bristle combs, the sun beetle's wings), may have see-through pixels: {@code BoneMesh} lets it
- * hide no other face and draws both its sides.
+ * hide no other face and draws both its sides. So may a thin box alone in its bone ({@link #ALONE}; 2026-12-15, the
+ * cicada's glassy wings, 0.3 px): there is no other box for it to hide.
  */
 class BoneMeshTexturesTest {
     /** Alpha below this is thrown away by the entity cutout drawing (a tenth). */
     private static final int SEE_THROUGH = 26;
+    /** A box the only one of its bone may be see-through when thinner than this on some side (model pixels): its far side shows through the near one's holes hardly shifted. */
+    private static final double ALONE = 0.5;
     /** Models not drawn through BoneMesh. */
     private static final Set<String> NOT_MESHED = Set.of("fly", "tumbleweed");
 
@@ -82,14 +85,14 @@ class BoneMeshTexturesTest {
         return faces;
     }
 
-    /** Whether a box is a card: thinner than {@code BoneMesh.CARD} on some side (model pixels). */
-    private static boolean card(JsonObject cube) {
+    /** Whether a box is a card: thinner than {@code BoneMesh.CARD} on some side (model pixels), or than {@link #ALONE} and the only box of its bone. */
+    private static boolean card(JsonObject cube, boolean alone) {
         JsonArray size = cube.getAsJsonArray("size");
         double thinnest = Double.MAX_VALUE;
         for (JsonElement e : size) {
             thinnest = Math.min(thinnest, Math.abs(e.getAsDouble()));
         }
-        return thinnest < com.antcolonies.client.BoneMesh.CARD;
+        return thinnest < (alone ? ALONE : com.antcolonies.client.BoneMesh.CARD);
     }
 
     @Test
@@ -127,7 +130,7 @@ class BoneMeshTexturesTest {
                     continue;
                 }
                 for (JsonElement c : bone.getAsJsonArray("cubes")) {
-                    if (card(c.getAsJsonObject())) {
+                    if (card(c.getAsJsonObject(), bone.getAsJsonArray("cubes").size() == 1)) {
                         continue;       // a card may be see-through
                     }
                     for (double[] face : faces(c.getAsJsonObject())) {

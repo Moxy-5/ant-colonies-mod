@@ -483,6 +483,28 @@ public class SavannaEntities {
                     .updateInterval(1)
                     .build("deaths_head_hawk_moth"));
 
+    // The African bark cicada (Neon's singing insects, 2026-12-15, docs/plans/singing-insects.md): 0.30 blocks long; the
+    // card's box; placed by its doing every tick, so its place is sent every tick (as the hawk moth's). No spawning group: a
+    // few are kept round each player in the savanna lands (animal/InsectStock), so they never fill the other insects' cap.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.CicadaEntity>> CICADA =
+            ENTITY_TYPES.register("cicada", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.CicadaEntity::new, MobCategory.MISC)
+                    .sized(0.30F, 0.18F)
+                    .eyeHeight(0.1F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .build("cicada"));
+
+    // The African field cricket (the same plan): 0.21 blocks long; kept round players as the cicada is.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.FieldCricketEntity>> FIELD_CRICKET =
+            ENTITY_TYPES.register("field_cricket", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.FieldCricketEntity::new, MobCategory.MISC)
+                    .sized(0.24F, 0.16F)
+                    .eyeHeight(0.1F)
+                    .clientTrackingRange(4)
+                    .updateInterval(2)
+                    .build("field_cricket"));
+
     // The giant water bug (2026-12-10, docs/plans/giant-water-bug-game.md step 1): 0.51 blocks long, 0.22 across its body; the
     // card's box 0.50 by 0.22; placed by its own phases every tick in the water, so its place is sent every tick (as the
     // dragonfly's). Its own spawn group since step 5 (SavannaMobCategories.waterBug, cap 2), at hang spots in still water.

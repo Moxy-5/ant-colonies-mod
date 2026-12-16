@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "antcolonies:umbrella_thorn_trunk",
+    "antcolonies:camel_thorn_trunk",
+    "antcolonies:umbrella_thorn_limb",
+    "antcolonies:camel_thorn_limb",
+    "antcolonies:baobab_log",
+    "antcolonies:baobab_wood",
+    "antcolonies:fig_log",
+    "antcolonies:fig_wood",
+    "antcolonies:doum_log",
+    "antcolonies:doum_wood",
+    "antcolonies:shepherds_tree_log",
+    "antcolonies:shepherds_tree_limb",
+    "antcolonies:mopane_log",
+    "antcolonies:mopane_wood",
+    "antcolonies:mopane_log_rubbed",
+    "minecraft:acacia_log",
+    "minecraft:acacia_wood"
+  ]
+}

@@ -1,0 +1,280 @@
+# The singing insects in the game, frame by frame (2026-12-15, docs/plans/singing-insects.md; CLAUDE.md's hard rule: every
+# clip filmed in the real game, frozen and stepped, from three sides). Waits for the user's word (no films till told).
+# Each clip on a still one named film:<clip> on flat grass (cameras "sized": in its box), each burst covering the whole clip;
+# then a male cicada living on a trunk's west face at noon (the trunk x 47 to 49, so every camera stands west of x 47 in open
+# air, nothing between it and him), and a male field cricket at his tuft at 19:30 (the cameras out on the open side).
+#   ./gradlew runFilm -PfilmScene=tools/film/singing_insects_frames.film
+scene cicada_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:perch"'}
+aim film:perch
+wait 10
+cmd tick freeze
+burst perch 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:sing_in"'}
+aim film:sing_in
+wait 10
+cmd tick freeze
+burst sing_in 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:sing"'}
+aim film:sing
+wait 10
+cmd tick freeze
+burst sing 12 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:sing_out"'}
+aim film:sing_out
+wait 10
+cmd tick freeze
+burst sing_out 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:climb"'}
+aim film:climb
+wait 10
+cmd tick freeze
+burst climb 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:sidle_left"'}
+aim film:sidle_left
+wait 10
+cmd tick freeze
+burst sidle_left 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:sidle_right"'}
+aim film:sidle_right
+wait 10
+cmd tick freeze
+burst sidle_right 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:feed"'}
+aim film:feed
+wait 10
+cmd tick freeze
+burst feed 16 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:takeoff"'}
+aim film:takeoff
+wait 10
+cmd tick freeze
+burst takeoff 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:fly"'}
+aim film:fly
+wait 10
+cmd tick freeze
+burst fly 5 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:land"'}
+aim film:land
+wait 10
+cmd tick freeze
+burst land 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:cicada 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:squawk"'}
+aim film:squawk
+wait 10
+cmd tick freeze
+burst squawk 15 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:cicada] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd fill 47 -61 0 48 -54 1 antcolonies:umbrella_thorn_trunk
+cam barkside -1.5 0.8 -3.2 sized
+cam barkthree -2.6 1.6 -2.0 sized
+cam barkfront -3.4 0.5 0 sized
+cmd summon antcolonies:cicada 46.9 -59.5 1.0 {CustomName:'"singer"'}
+aim singer
+wait 60
+cmd tick freeze
+burst bark 12 4
+cmd tick unfreeze
+scene field_cricket_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 15 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:groom"'}
+aim film:groom
+wait 10
+cmd tick freeze
+burst groom 16 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:groom_right"'}
+aim film:groom_right
+wait 10
+cmd tick freeze
+burst groom_right 16 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:groom_antenna"'}
+aim film:groom_antenna
+wait 10
+cmd tick freeze
+burst groom_antenna 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:groom_antenna_right"'}
+aim film:groom_antenna_right
+wait 10
+cmd tick freeze
+burst groom_antenna_right 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:hop"'}
+aim film:hop
+wait 10
+cmd tick freeze
+burst hop 10 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:call_in"'}
+aim film:call_in
+wait 10
+cmd tick freeze
+burst call_in 11 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:call"'}
+aim film:call
+wait 10
+cmd tick freeze
+burst call 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:call_out"'}
+aim film:call_out
+wait 10
+cmd tick freeze
+burst call_out 11 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:hush"'}
+aim film:hush
+wait 10
+cmd tick freeze
+burst hush 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:slip_in"'}
+aim film:slip_in
+wait 10
+cmd tick freeze
+burst slip_in 10 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:peek"'}
+aim film:peek
+wait 10
+cmd tick freeze
+burst peek 13 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:eat"'}
+aim film:eat
+wait 10
+cmd tick freeze
+burst eat 18 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:field_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd time set 13500
+cmd setblock 46 -61 0 minecraft:short_grass
+cmd summon antcolonies:field_cricket 46.5 -61 0.5 {CustomName:'"singer"'}
+aim singer
+wait 60
+cmd tick freeze
+burst tuft 12 4
+cmd tick unfreeze

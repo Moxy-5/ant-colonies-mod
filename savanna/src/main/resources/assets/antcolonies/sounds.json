@@ -65,6 +65,16 @@
       }
     ]
   },
+  "cicada_squawk": {
+    "subtitle": "subtitles.antcolonies.cicada_squawk",
+    "sounds": [
+      {
+        "name": "antcolonies:entity/cicada_squawk",
+        "volume": 0.8,
+        "attenuation_distance": 14
+      }
+    ]
+  },
   "moth_squeak": {
     "subtitle": "subtitles.antcolonies.moth_squeak",
     "sounds": [
@@ -202,11 +212,16 @@
         "attenuation_distance": 28
       },
       {
-        "name": "antcolonies:ambient/thornveld/cricket2",
-        "attenuation_distance": 28
-      },
-      {
         "name": "antcolonies:ambient/thornveld/cricket3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "armored_cricket_trill": {
+    "subtitle": "subtitles.antcolonies.armored_cricket_trill",
+    "sounds": [
+      {
+        "name": "antcolonies:ambient/thornveld/cricket2",
         "attenuation_distance": 28
       }
     ]

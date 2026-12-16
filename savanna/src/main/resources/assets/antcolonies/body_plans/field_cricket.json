@@ -61,6 +61,16 @@
    "leg_r3_tarsus"
   ]
  },
+ "gaits": {
+  "about": "The game's gait (Claude, 2026-12-15, docs/plans/singing-insects.md step 1; keep it when re-exporting): its walk only, played at the speed its stride needs within its limits (my picks); over a step and away from danger it hops.",
+  "order": [
+   "walk"
+  ],
+  "walk": {
+   "min": 0.4,
+   "max": 1.6
+  }
+ },
  "bones": {
   "root": "root",
   "body": "body",
@@ -157,6 +167,50 @@
    "body"
   ],
   "switches": [
+   [
+    "hop",
+    "hop"
+   ],
+   [
+    "call_out",
+    "hush"
+   ],
+   [
+    "call_in",
+    "call_out"
+   ],
+   [
+    "peek",
+    "hush"
+   ],
+   [
+    "eat",
+    "hush"
+   ],
+   [
+    "walk",
+    "hush"
+   ],
+   [
+    "hush",
+    "hop"
+   ],
+   [
+    "slip_in",
+    "hop"
+   ],
+   [
+    "call",
+    "hop"
+   ],
+   [
+    "eat",
+    "hop"
+   ],
+   [
+    "walk",
+    "hop"
+   ],
    [
     "idle",
     "walk"

@@ -4,14 +4,11 @@ import javax.annotation.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.pathfinder.Node;
-import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -199,33 +196,10 @@ public abstract class PreyFlier extends PreyInsect {
         if (moves() != null || flight != null || doing() != CALM || !onTheWay() || !mayFly() || !standing()) {
             return;
         }
-        Vec3 past = pastStep();
+        Vec3 past = pastStep(1.6, true);
         if (past != null) {
             takeOff(past);
         }
-    }
-
-    /** Where it lands past the next step on its route (its feet's place), when the step is within reach; else null. */
-    @Nullable
-    private Vec3 pastStep() {
-        Path path = getNavigation().getPath();
-        if (path == null || path.isDone()) {
-            return null;
-        }
-        int floor = Mth.floor(getY() + 1.0E-3), next = path.getNextNodeIndex();
-        for (int i = Math.max(0, next - 1); i <= Math.min(path.getNodeCount() - 2, next + 1); i++) {
-            Node a = path.getNode(i), b = path.getNode(i + 1);
-            if (a.y != floor || b.y == a.y) {
-                continue;
-            }
-            double ex = b.x + 0.5 - getX(), ez = b.z + 0.5 - getZ();
-            if (ex * ex + ez * ez > 1.6 * 1.6) {
-                return null;                             // the step still a way off: it walks on
-            }
-            Node land = i + 2 < path.getNodeCount() && path.getNode(i + 2).y == b.y ? path.getNode(i + 2) : b;
-            return new Vec3(land.x + 0.5, land.y, land.z + 0.5);
-        }
-        return null;
     }
 
     @Override
