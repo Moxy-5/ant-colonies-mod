@@ -1,0 +1,285 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "top": "antcolonies:block/kopje_salt_crust_top",
+    "side": "antcolonies:block/kopje_salt_crust_side",
+    "crystal": "antcolonies:block/kopje_salt_pillar_side",
+    "ctop": "antcolonies:block/kopje_salt_pillar_top",
+    "particle": "antcolonies:block/kopje_salt_crust_side"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        2.9,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            1,
+            13.1,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            1,
+            13.1,
+            15,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            1,
+            13.1,
+            15,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            1,
+            13.1,
+            15,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2.9,
+        2.9,
+        3.2
+      ],
+      "to": [
+        7.7,
+        9,
+        7.7
+      ],
+      "faces": {
+        "up": {
+          "texture": "#ctop",
+          "uv": [
+            2.9,
+            3.2,
+            7.7,
+            7.7
+          ]
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            2.9,
+            3.2,
+            7.7,
+            7.7
+          ]
+        },
+        "north": {
+          "texture": "#crystal",
+          "uv": [
+            2.9,
+            7,
+            7.7,
+            13.1
+          ]
+        },
+        "south": {
+          "texture": "#crystal",
+          "uv": [
+            2.9,
+            7,
+            7.7,
+            13.1
+          ]
+        },
+        "east": {
+          "texture": "#crystal",
+          "uv": [
+            3.2,
+            7,
+            7.7,
+            13.1
+          ]
+        },
+        "west": {
+          "texture": "#crystal",
+          "uv": [
+            3.2,
+            7,
+            7.7,
+            13.1
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        8.3,
+        2.9,
+        7.4
+      ],
+      "to": [
+        12.8,
+        7,
+        12.2
+      ],
+      "faces": {
+        "up": {
+          "texture": "#ctop",
+          "uv": [
+            8.3,
+            7.4,
+            12.8,
+            12.2
+          ]
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            8.3,
+            7.4,
+            12.8,
+            12.2
+          ]
+        },
+        "north": {
+          "texture": "#crystal",
+          "uv": [
+            8.3,
+            9,
+            12.8,
+            13.1
+          ]
+        },
+        "south": {
+          "texture": "#crystal",
+          "uv": [
+            8.3,
+            9,
+            12.8,
+            13.1
+          ]
+        },
+        "east": {
+          "texture": "#crystal",
+          "uv": [
+            7.4,
+            9,
+            12.2,
+            13.1
+          ]
+        },
+        "west": {
+          "texture": "#crystal",
+          "uv": [
+            7.4,
+            9,
+            12.2,
+            13.1
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.4,
+        2.9,
+        9.3
+      ],
+      "to": [
+        8.3,
+        6.1,
+        12.2
+      ],
+      "faces": {
+        "up": {
+          "texture": "#ctop",
+          "uv": [
+            5.4,
+            9.3,
+            8.3,
+            12.2
+          ]
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            5.4,
+            9.3,
+            8.3,
+            12.2
+          ]
+        },
+        "north": {
+          "texture": "#crystal",
+          "uv": [
+            5.4,
+            9.9,
+            8.3,
+            13.1
+          ]
+        },
+        "south": {
+          "texture": "#crystal",
+          "uv": [
+            5.4,
+            9.9,
+            8.3,
+            13.1
+          ]
+        },
+        "east": {
+          "texture": "#crystal",
+          "uv": [
+            9.3,
+            9.9,
+            12.2,
+            13.1
+          ]
+        },
+        "west": {
+          "texture": "#crystal",
+          "uv": [
+            9.3,
+            9.9,
+            12.2,
+            13.1
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "part=body": {
+      "model": "antcolonies:block/cave_seep_curtain_body"
+    },
+    "part=tip": {
+      "model": "antcolonies:block/cave_seep_curtain_tip"
+    }
+  }
+}
