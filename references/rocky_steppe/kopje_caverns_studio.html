@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kopje Caverns — Shallow Cave Biome 3D Studio</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .pill-btn {
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .swatch-chip {
+    width: 14px; height: 14px; border-radius: 3px;
+    border: 1px solid rgba(128,128,128,0.45);
+    display: inline-block; flex-shrink: 0;
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 flex flex-col h-full select-none">
+
+  <!-- Top Studio Header -->
+  <header class="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Cave Biome · Pass 1</span>
+      <h1 class="text-sm font-semibold leading-tight truncate">Kopje Caverns <span class="font-normal text-[var(--muted-foreground)]">· Sun-Shaft Sinkholes, Rimstone Pools &amp; Kitum Salt Galleries</span></h1>
+    </div>
+
+    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+      <nav id="sceneTabs" class="flex items-center gap-1">
+        <button data-scene="biome"    class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">1. Full Biome Slice</button>
+        <button data-scene="sinkhole" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">2. Sun-Shaft Sinkhole</button>
+        <button data-scene="rimstone" class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">3. Rimstone Pools</button>
+        <button data-scene="salt"     class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">4. Kitum Salt Gallery</button>
+        <button data-scene="kit"      class="pill-btn px-2.5 py-1 rounded text-xs font-medium border">5. Cave Block Kit</button>
+      </nav>
+      <button id="togPanel" class="pill-btn px-2 py-1 rounded text-xs font-medium border">Controls</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- 3D Viewport -->
+    <main class="relative flex-1 min-h-[300px] min-w-0 bg-[var(--content)] overflow-hidden">
+      <canvas id="glCanvas" class="absolute inset-0 w-full h-full"></canvas>
+
+      <!-- Floating Camera Presets & Live Biome Status -->
+      <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div id="camPresets" class="pointer-events-auto flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md p-1 shadow-sm"></div>
+        <div id="lightBadge" class="pointer-events-auto flex items-center gap-1.5 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1 text-xs font-medium shadow-sm"></div>
+      </div>
+
+      <!-- Bottom Caption & Hint -->
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+        <div id="sceneNote" class="pointer-events-auto max-w-2xl bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1.5 text-xs text-[var(--muted-foreground)] shadow-sm"></div>
+        <div class="bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] rounded-md px-2 py-1 text-xs text-[var(--muted-foreground)] font-mono">
+          Drag: Orbit · Right/Shift-Drag: Pan · Wheel: Zoom
+        </div>
+      </div>
+
+      <div id="glErr" class="hidden absolute inset-0 flex items-center justify-center p-6 bg-[var(--background)]">
+        <div class="max-w-md bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 text-sm">
+          <div class="font-semibold text-[var(--error)] mb-1">WebGL Error</div>
+          <p id="glErrMsg" class="text-xs text-[var(--muted-foreground)]">This 3D studio requires WebGL.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Collapsible Inspector Sidebar -->
+    <aside id="inspectorPanel" class="shrink-0 w-full max-h-[36vh] lg:max-h-none lg:w-76 border-t lg:border-t-0 lg:border-l border-[var(--border)] bg-[var(--card)] overflow-y-auto p-3 space-y-3 text-xs">
+
+      <!-- Lighting & Time Switcher -->
+      <section class="space-y-1.5">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Cavern Lighting &amp; Time</div>
+        <div id="modeBtns" class="grid grid-cols-1 gap-1.5">
+          <button data-mode="midday" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#F7D57E"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">1. Midday Sun-Shafts</div>
+              <div class="text-[var(--muted-foreground)] truncate">Steep golden skylights, turquoise pools, cool tuff shade</div>
+            </div>
+          </button>
+          <button data-mode="afternoon" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#E69A4C"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">2. Golden Afternoon Slant</div>
+              <div class="text-[var(--muted-foreground)] truncate">Angled amber beams raking roots &amp; travertine dams</div>
+            </div>
+          </button>
+          <button data-mode="moon_torch" class="pill-btn text-left px-2.5 py-1.5 rounded-md border flex items-center gap-2">
+            <span class="swatch-chip" style="background:#6B8EC4"></span>
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">3. Moonlit Sinkhole &amp; Torch</div>
+              <div class="text-[var(--muted-foreground)] truncate">Silver-blue skylight + warm player torch in salt gallery</div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Layer & Atmosphere Toggles -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Biome &amp; Studio Layers</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="togSunbeams" class="pill-btn px-2 py-1.5 rounded border font-medium">Sun-Shafts</button>
+          <button id="togDrips"    class="pill-btn px-2 py-1.5 rounded border font-medium">Drips &amp; Ripples</button>
+          <button id="togTorch"    class="pill-btn px-2 py-1.5 rounded border font-medium">Torch Glow</button>
+          <button id="togSurface"  class="pill-btn px-2 py-1.5 rounded border font-medium">Surface Cap</button>
+          <button id="togCutaway"  class="pill-btn px-2 py-1.5 rounded border font-medium">Open Cutaway</button>
+          <button id="togSteve"    class="pill-btn px-2 py-1.5 rounded border font-medium">Steve (1.8b)</button>
+        </div>
+      </section>
+
+      <!-- New Cave Biome Blocks Sheet -->
+      <section class="space-y-1.5 pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-snug">
+        <div class="font-semibold uppercase tracking-wide">5 New Cave Blocks + Pass 3 Kit</div>
+        <div><strong class="text-[var(--foreground)]">Travertine Rimstone (+ Slab):</strong> Warm ivory-ochre banded mineral limestone forming curved natural dams around terraced seep-pools.</div>
+        <div><strong class="text-[var(--foreground)]">Wet Travertine:</strong> Glistening damp basin floor that gives shallow `1b` rainwater pools a luminous turquoise-jade bounce under skylights (zero fake glow!).</div>
+        <div><strong class="text-[var(--foreground)]">Kitum Salt-Lick Pillar:</strong> Sculpted pale mineral-salt columns (`base/mid/top`) with fluted crystal facets and tusk-scoured bases — landmark + future elephant/hyrax/buffalo lure.</div>
+        <div><strong class="text-[var(--foreground)]">Mineral Salt Crust:</strong> Layered crystalline floor crust (`thin/thick/cluster`) ringing salt pillars and dry rimstone edges.</div>
+        <div><strong class="text-[var(--foreground)]">Travertine Seep Curtain:</strong> Pale cream soda-straw mineral icicles hanging beside `rock_fig_cave_root` curtains around skylight domes.</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong class="text-[var(--foreground)]">Depth &amp; Shell:</strong> Shallow `y = 32–64` under Rocky Steppe, 100% pure-vanilla `tuff`, `dripstone_block`, `andesite`, `calcite`, `packed_mud`, slabs, stairs &amp; real water.</div>
+      </section>
+
+      <!-- Live Telemetry -->
+      <section class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[var(--muted-foreground)] font-mono">
+        <span id="statTris">0 tris</span>
+        <span id="statFx">0 fx</span>
+        <span id="statFps">60 fps</span>
+      </section>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. State, Lighting Modes & Biome Presets
+  // =========================================================================
+  const MODES = {
+    midday: {
+      label: 'Midday Sun-Shafts · Skylight Vaults Bright',
+      skyTop: [0.46, 0.72, 0.92],
+      skyBot: [0.22, 0.27, 0.33],
+      sunDir: [0.22, 0.95, 0.21],
+      sunCol: [1.06, 0.98, 0.84],
+      ambCol: [0.26, 0.30, 0.36],
+      beamCol: [1.00, 0.92, 0.68],
+      beamAlpha: 0.23,
+      beamTiltX: 1.1,
+      beamTiltZ: 0.7,
+      torchBase: 0.45,
+      waterTint: [0.24, 0.68, 0.64],
+      fogCol: [0.16, 0.20, 0.24],
+      dot: '#F7D57E',
+    },
+    afternoon: {
+      label: 'Golden Afternoon Slant · Warm Amber Raking Beams',
+      skyTop: [0.44, 0.50, 0.66],
+      skyBot: [0.34, 0.24, 0.20],
+      sunDir: [0.58, 0.72, 0.38],
+      sunCol: [1.14, 0.82, 0.54],
+      ambCol: [0.24, 0.23, 0.27],
+      beamCol: [1.00, 0.76, 0.42],
+      beamAlpha: 0.26,
+      beamTiltX: 3.1,
+      beamTiltZ: 1.2,
+      torchBase: 0.70,
+      waterTint: [0.28, 0.62, 0.56],
+      fogCol: [0.18, 0.16, 0.18],
+      dot: '#E69A4C',
+    },
+    moon_torch: {
+      label: 'Moonlit Sinkhole & Player Torch · Salt Gallery Lit',
+      skyTop: [0.10, 0.14, 0.24],
+      skyBot: [0.06, 0.08, 0.13],
+      sunDir: [-0.25, 0.92, -0.28],
+      sunCol: [0.42, 0.56, 0.82],
+      ambCol: [0.14, 0.17, 0.24],
+      beamCol: [0.58, 0.76, 1.00],
+      beamAlpha: 0.18,
+      beamTiltX: -1.4,
+      beamTiltZ: -0.9,
+      torchBase: 1.45,
+      waterTint: [0.16, 0.42, 0.52],
+      fogCol: [0.07, 0.09, 0.13],
+      dot: '#6B8EC4',
+    },
+  };
+
+  const state = {
+    scene: 'biome',
+    mode: 'midday',
+    showSunbeams: true,
+    showDrips: true,
+    showTorch: true,
+    showSurface: true,
+    openCutaway: true,
+    showSteve: true,
+    panelOpen: true,
+    time: 0,
+  };
+
+  // =========================================================================
+  // 2. Deterministic RNG & Procedural 16x16 Minecraft Texture Atlas (384x384 -> 6x6 grid = 36 tiles)
+  // =========================================================================
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function hash2(x, y) {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    n = (n ^ (n >>> 13)) * 1274126177;
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  const TILE = 16;
+  const GRID = 6;
+  const ATLAS_PX = TILE * GRID; // 96 -> upscale crisp 16px per tile (exact 96x96 with NEAREST!)
+
+  const TILES = {
+    // Vanilla Rocky Steppe & Cavern Shell
+    TUFF: 0,
+    DRIPSTONE: 1,
+    ANDESITE: 2,
+    CALCITE: 3,
+    PACKED_MUD: 4,
+    COBBLESTONE: 5,
+    STEPPE_GRIT: 6,
+    WATER: 7,
+    // Trees & Pass 3 Grotto Kit
+    FIG_BARK: 8,
+    FIG_LEAF_SHADE: 9,
+    FIG_LEAF_SUN: 10,
+    CAVE_ROOT: 11,
+    GROTTO_MOSS: 12,
+    GROTTO_FERN: 13,
+    SALT_VEIN: 14,
+    ROCK_ART_ELAND: 15,
+    // NEW Cave Biome Signature Blocks (Pass 1)
+    TRAVERTINE_SIDE: 16,
+    TRAVERTINE_TOP: 17,
+    WET_TRAVERTINE: 18,
+    SALT_PILLAR_SIDE: 19,
+    SALT_PILLAR_BASE: 20,
+    SALT_PILLAR_TOP: 21,
+    SALT_CRUST_TOP: 22,
+    SALT_CRUST_SIDE: 23,
+    SEEP_CURTAIN: 24,
+    // Details & Scale
+    ROOTED_DIRT: 25,
+    LICHEN_GOLD: 26,
+    TORCH_WOOD: 27,
+    TORCH_FLAME: 28,
+    STEVE_SKIN: 29,
+    STEVE_SHIRT: 30,
+    STEVE_PANTS: 31,
+    DARK_BEDROCK: 32,
+  };
+
+  function buildAtlasCanvas() {
+    const cvs = document.createElement('canvas');
+    cvs.width = ATLAS_PX;
+    cvs.height = ATLAS_PX;
+    const ctx = cvs.getContext('2d');
+    const img = ctx.createImageData(ATLAS_PX, ATLAS_PX);
+    const data = img.data;
+
+    function setPx(tileIdx, x, y, r, g, b, a = 255) {
+      if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
+      const tx = (tileIdx % GRID) * 16 + x;
+      const ty = Math.floor(tileIdx / GRID) * 16 + y;
+      const i = (ty * ATLAS_PX + tx) * 4;
+      data[i] = clamp(Math.round(r), 0, 255);
+      data[i + 1] = clamp(Math.round(g), 0, 255);
+      data[i + 2] = clamp(Math.round(b), 0, 255);
+      data[i + 3] = clamp(Math.round(a), 0, 255);
+    }
+
+    function fillNoise(tileIdx, base, varAmp, seed, streakX = 0, streakY = 0) {
+      const rnd = mulberry32(seed);
+      for (let y = 0; y < 16; y++) {
+        const rowBias = (rnd() - 0.5) * streakX;
+        for (let x = 0; x < 16; x++) {
+          const n = (rnd() - 0.5) * varAmp + rowBias + (hash2(x, Math.floor(y / 3)) - 0.5) * streakY;
+          setPx(tileIdx, x, y, base[0] + n, base[1] + n * 0.96, base[2] + n * 0.92, 255);
+        }
+      }
+    }
+
+    // 0: Tuff (cool olive-slate granite cavern stone)
+    fillNoise(TILES.TUFF, [104, 108, 102], 24, 101, 8, 6);
+    {
+      const rnd = mulberry32(102);
+      for (let i = 0; i < 24; i++) {
+        const x = Math.floor(rnd() * 15), y = Math.floor(rnd() * 15);
+        const dark = rnd() > 0.45 ? -18 : 16;
+        setPx(TILES.TUFF, x, y, 104 + dark, 108 + dark, 102 + dark);
+        setPx(TILES.TUFF, x + 1, y, 104 + dark * 0.7, 108 + dark * 0.7, 102 + dark * 0.7);
+      }
+    }
+
+    // 1: Dripstone Block (warm tan-brown weathered granite bedrock)
+    fillNoise(TILES.DRIPSTONE, [136, 114, 96], 24, 201, 14, 6);
+    for (let y = 0; y < 16; y++) {
+      const band = Math.sin(y * 0.8) * 9;
+      for (let x = 0; x < 16; x++) {
+        const n = (hash2(x + 7, y + 3) - 0.5) * 18 + band;
+        setPx(TILES.DRIPSTONE, x, y, 134 + n, 112 + n * 0.92, 95 + n * 0.88);
+      }
+    }
+
+    // 2: Andesite (sunlit pale warm-grey kopje granite)
+    fillNoise(TILES.ANDESITE, [148, 146, 142], 24, 301, 4, 4);
+
+    // 3: Calcite (crisp pale mineral cream-white with subtle crystalline veins)
+    fillNoise(TILES.CALCITE, [224, 222, 214], 14, 401, 8, 4);
+    for (let i = 0; i < 16; i++) {
+      const vx = (i + Math.floor(Math.sin(i * 0.6) * 2) + 16) % 16;
+      setPx(TILES.CALCITE, vx, i, 200, 198, 190);
+      setPx(TILES.CALCITE, (vx + 1) % 16, i, 240, 239, 234);
+    }
+
+    // 4: Packed Mud (warm ochre-brown earthen tunnel floor)
+    fillNoise(TILES.PACKED_MUD, [142, 108, 78], 22, 501, 6, 8);
+
+    // 5: Cobblestone (talus boulders below sinkholes)
+    fillNoise(TILES.COBBLESTONE, [120, 118, 114], 26, 601, 0, 0);
+    for (let x = 0; x < 16; x++) {
+      setPx(TILES.COBBLESTONE, x, 5, 80, 79, 77);
+      setPx(TILES.COBBLESTONE, x, 11, 82, 80, 78);
+    }
+    for (let y = 0; y < 16; y++) {
+      const cx = y < 5 ? 7 : (y < 11 ? 12 : 4);
+      setPx(TILES.COBBLESTONE, cx, y, 78, 77, 75);
+    }
+
+    // 6: Steppe Grit (golden drylands surface grit)
+    fillNoise(TILES.STEPPE_GRIT, [180, 146, 98], 26, 701, 6, 4);
+
+    // 7: Water (clear luminous mineral pool surface — tinted by shader/vertex color)
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const w = Math.sin(x * 0.7 + y * 0.4) * 10 + (hash2(x, y) - 0.5) * 10;
+        setPx(TILES.WATER, x, y, 165 + w, 224 + w, 222 + w, 210);
+      }
+    }
+
+    // 8: Rock Fig Bark (pale silver-tan sinuous fig bark)
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const ridge = Math.sin(x * 1.4 + Math.sin(y * 0.5)) * 12;
+        const n = (hash2(x + 2, y + 9) - 0.5) * 14 + ridge;
+        setPx(TILES.FIG_BARK, x, y, 170 + n, 152 + n * 0.95, 128 + n * 0.9);
+      }
+    }
+
+    // 9 & 10: Rock Fig Leaves (emerald shade + warm copper-apricot sunlit flush)
+    {
+      const r1 = mulberry32(901), r2 = mulberry32(902);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const v1 = r1(), v2 = r2();
+        const a1 = v1 < 0.16 ? 0 : 255;
+        setPx(TILES.FIG_LEAF_SHADE, x, y, 56 + v1 * 38, 108 + v1 * 48, 52 + v1 * 28, a1);
+        const a2 = v2 < 0.16 ? 0 : 255;
+        if (v2 > 0.62) setPx(TILES.FIG_LEAF_SUN, x, y, 186 + v2 * 36, 102 + v2 * 36, 54 + v2 * 24, a2);
+        else setPx(TILES.FIG_LEAF_SUN, x, y, 82 + v2 * 44, 124 + v2 * 38, 52 + v2 * 24, a2);
+      }
+    }
+
+    // 11: Rock Fig Cave Root (Pass 3 sinuous pale hanging root curtain, cutout)
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const c1 = 4.2 + Math.sin(y * 0.45) * 1.4;
+        const c2 = 11.4 + Math.cos(y * 0.38 + 1.2) * 1.6;
+        const d1 = Math.abs(x - c1), d2 = Math.abs(x - c2);
+        if (d1 < 1.35 || d2 < 1.15 || (y % 5 === 2 && x > Math.min(c1, c2) && x < Math.max(c1, c2))) {
+          const edge = (d1 < 0.6 || d2 < 0.55) ? 14 : -14;
+          const n = (hash2(x, y) - 0.5) * 12 + edge;
+          setPx(TILES.CAVE_ROOT, x, y, 174 + n, 150 + n * 0.9, 114 + n * 0.85, 255);
+        } else {
+          setPx(TILES.CAVE_ROOT, x, y, 0, 0, 0, 0);
+        }
+      }
+    }
+
+    // 12: Grotto Moss (Pass 3 lush damp emerald carpet, organic cutout edge)
+    {
+      const rnd = mulberry32(1201);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const d = Math.hypot(x - 7.5, y - 7.5);
+        const keep = d < 7.2 + (rnd() - 0.4) * 2.2;
+        if (keep) {
+          const n = (rnd() - 0.5) * 28;
+          setPx(TILES.GROTTO_MOSS, x, y, 56 + n * 0.6, 126 + n, 58 + n * 0.6, 255);
+        } else {
+          setPx(TILES.GROTTO_MOSS, x, y, 0, 0, 0, 0);
+        }
+      }
+    }
+
+    // 13: Grotto Fern (Pass 3 delicate Maidenhair oasis fern, cutout)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) setPx(TILES.GROTTO_FERN, x, y, 0, 0, 0, 0);
+    {
+      const stems = [
+        { bx: 8, by: 15, tx: 3, ty: 4 },
+        { bx: 8, by: 15, tx: 8, ty: 2 },
+        { bx: 8, by: 15, tx: 13, ty: 5 },
+        { bx: 8, by: 15, tx: 5, ty: 8 },
+        { bx: 8, by: 15, tx: 12, ty: 9 },
+      ];
+      for (const s of stems) {
+        for (let t = 0; t <= 12; t++) {
+          const f = t / 12;
+          const px = Math.round(lerp(s.bx, s.tx, f));
+          const py = Math.round(lerp(s.by, s.ty, f) - Math.sin(f * Math.PI) * 1.5);
+          setPx(TILES.GROTTO_FERN, px, py, 46, 86, 44, 255);
+          if (f > 0.25 && t % 2 === 0) {
+            setPx(TILES.GROTTO_FERN, px - 1, py, 74, 152, 68, 255);
+            setPx(TILES.GROTTO_FERN, px + 1, py, 86, 166, 76, 255);
+            setPx(TILES.GROTTO_FERN, px, py - 1, 98, 178, 84, 255);
+          }
+        }
+      }
+    }
+
+    // 14: Kopje Salt Vein (Pass 3 tuff embedded with sparkling pale pinkish-white salt streaks)
+    fillNoise(TILES.SALT_VEIN, [104, 108, 102], 22, 1401, 6, 4);
+    {
+      const veins = [
+        [2,3],[3,3],[4,4],[5,4],[6,5],[7,5],[8,6],[9,6],[10,7],[11,7],
+        [4,10],[5,10],[6,11],[7,11],[8,12],[9,12],[10,12],[11,11],[12,11],
+        [11,3],[12,3],[12,4],[2,12],[3,13]
+      ];
+      for (const [x, y] of veins) {
+        setPx(TILES.SALT_VEIN, x, y, 236, 228, 218, 255);
+        setPx(TILES.SALT_VEIN, x, clamp(y + 1, 0, 15), 208, 198, 188, 255);
+      }
+    }
+
+    // 15: Ancient Ochre Cave Art (Eland mural on transparent cutout)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) setPx(TILES.ROCK_ART_ELAND, x, y, 0, 0, 0, 0);
+    {
+      const ochre = [178, 72, 42], chalk = [232, 224, 206];
+      const body = [
+        [4,7],[5,6],[6,6],[7,6],[8,6],[9,6],[10,7],
+        [4,8],[5,7],[6,7],[7,7],[8,7],[9,7],[10,8],
+        [5,8],[6,8],[7,8],[8,8],[9,8],
+        [11,6],[12,5],[13,5],[12,6],[11,7], // neck & head
+        [5,9],[5,10],[5,11],[6,9],[6,10],   // hind legs
+        [9,9],[9,10],[9,11],[10,9],[10,10], // front legs
+        [3,7],[2,8]                          // tail
+      ];
+      for (const [x, y] of body) setPx(TILES.ROCK_ART_ELAND, x, y, ochre[0], ochre[1], ochre[2], 235);
+      // Horns & chalk stripe accents
+      for (const [x, y] of [[12,4],[11,3],[13,4],[7,7],[8,7],[6,8]]) {
+        setPx(TILES.ROCK_ART_ELAND, x, y, chalk[0], chalk[1], chalk[2], 230);
+      }
+    }
+
+    // 16: NEW — Travertine Rimstone Side (warm cream, ochre & ivory mineral flowstone bands!)
+    for (let y = 0; y < 16; y++) {
+      const wave = Math.sin(y * 0.95) * 16 + Math.sin(y * 2.1) * 7;
+      for (let x = 0; x < 16; x++) {
+        const ripple = Math.sin(x * 0.55 + y * 0.35) * 6;
+        const n = (hash2(x + 19, y + 5) - 0.5) * 12;
+        // Creamy ivory top bands transitioning to warm honey-ochre ledges
+        const r = 212 + wave * 0.85 + ripple + n;
+        const g = 192 + wave * 0.88 + ripple * 0.9 + n;
+        const b = 156 + wave * 0.72 + ripple * 0.7 + n;
+        setPx(TILES.TRAVERTINE_SIDE, x, y, r, g, b, 255);
+      }
+    }
+
+    // 17: NEW — Travertine Rimstone Top (concentric mineral pool-lip terraces!)
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const ring = Math.sin(Math.hypot(x - 7.5, y - 7.5) * 1.15) * 12;
+        const n = (hash2(x + 31, y + 11) - 0.5) * 11;
+        setPx(TILES.TRAVERTINE_TOP, x, y, 224 + ring + n, 208 + ring * 0.95 + n, 174 + ring * 0.85 + n, 255);
+      }
+    }
+
+    // 18: NEW — Wet Travertine (glistening warm-ivory & turquoise-mineral seep basin bed)
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const swirl = Math.sin(x * 0.7 - y * 0.5) * 11;
+        const n = (hash2(x + 41, y + 17) - 0.5) * 12;
+        setPx(TILES.WET_TRAVERTINE, x, y, 166 + swirl + n, 186 + swirl + n, 168 + swirl + n, 255);
+      }
+    }
+
+    // 19: NEW — Kitum Salt-Lick Pillar Side (fluted pale pinkish-cream crystalline salt!)
+    for (let y = 0; y < 16; y++) {
+      const strata = Math.sin(y * 0.85) * 8;
+      for (let x = 0; x < 16; x++) {
+        const flute = Math.sin(x * 1.57) * 14; // vertical crystalline flutes
+        const sparkle = hash2(x + 53, y + 29) > 0.91 ? 22 : 0;
+        const n = (hash2(x + 13, y + 7) - 0.5) * 10;
+        setPx(TILES.SALT_PILLAR_SIDE, x, y, 228 + flute + strata + sparkle + n, 219 + flute * 0.95 + strata + sparkle + n, 210 + flute * 0.9 + strata + sparkle + n, 255);
+      }
+    }
+
+    // 20: NEW — Kitum Salt-Lick Pillar Base (warm mineral base with subtle horizontal tusk-lick grooves!)
+    for (let y = 0; y < 16; y++) {
+      const groove = (y === 6 || y === 10 || y === 11) ? -20 : 0;
+      const earthTint = y > 12 ? (y - 12) * 8 : 0;
+      for (let x = 0; x < 16; x++) {
+        const flute = Math.sin(x * 1.57) * 10;
+        const n = (hash2(x + 61, y + 3) - 0.5) * 12;
+        setPx(TILES.SALT_PILLAR_BASE, x, y, 220 + flute + groove - earthTint * 0.6 + n, 208 + flute + groove - earthTint * 0.9 + n, 195 + flute + groove - earthTint * 1.1 + n, 255);
+      }
+    }
+
+    // 21: NEW — Kitum Salt Pillar Top (crystalline cleaved salt cross-section)
+    fillNoise(TILES.SALT_PILLAR_TOP, [234, 228, 220], 16, 2101, 4, 4);
+    for (let i = 2; i < 14; i++) {
+      setPx(TILES.SALT_PILLAR_TOP, i, 2, 206, 198, 190);
+      setPx(TILES.SALT_PILLAR_TOP, i, 13, 206, 198, 190);
+      setPx(TILES.SALT_PILLAR_TOP, 2, i, 206, 198, 190);
+      setPx(TILES.SALT_PILLAR_TOP, 13, i, 206, 198, 190);
+    }
+
+    // 22: NEW — Mineral Salt Crust Top (sparkling crystalline evaporating crust)
+    {
+      const rnd = mulberry32(2201);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const edge = Math.hypot(x - 7.5, y - 7.5);
+        const alpha = edge < 7.6 + (rnd() - 0.4) * 1.8 ? 255 : 0;
+        const spark = rnd() > 0.84 ? 22 : (rnd() - 0.5) * 16;
+        setPx(TILES.SALT_CRUST_TOP, x, y, 232 + spark, 226 + spark, 218 + spark, alpha);
+      }
+    }
+
+    // 23: NEW — Mineral Salt Crust Side
+    fillNoise(TILES.SALT_CRUST_SIDE, [224, 216, 206], 18, 2301, 8, 2);
+
+    // 24: NEW — Travertine Seep Curtain (pale cream soda-straw mineral icicles, cutout)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) setPx(TILES.SEEP_CURTAIN, x, y, 0, 0, 0, 0);
+    {
+      const straws = [
+        { x: 2, len: 11, w: 1 },
+        { x: 5, len: 15, w: 2 },
+        { x: 9, len: 9,  w: 1 },
+        { x: 12, len: 14, w: 2 },
+        { x: 14, len: 7, w: 1 },
+      ];
+      for (const s of straws) {
+        for (let y = 0; y < s.len; y++) {
+          const w = y > s.len - 4 ? 1 : s.w;
+          for (let dx = 0; dx < w; dx++) {
+            const hi = dx === 0 ? 12 : -10;
+            const n = (hash2(s.x + dx, y) - 0.5) * 10 + hi;
+            setPx(TILES.SEEP_CURTAIN, s.x + dx, y, 226 + n, 214 + n, 186 + n, 255);
+          }
+        }
+      }
+    }
+
+    // 25: Rooted Dirt (under skylight oasis)
+    fillNoise(TILES.ROOTED_DIRT, [118, 86, 62], 20, 2501, 4, 4);
+    for (let i = 0; i < 16; i += 3) {
+      setPx(TILES.ROOTED_DIRT, (i * 5) % 15, i, 166, 144, 108);
+      setPx(TILES.ROOTED_DIRT, (i * 5 + 1) % 15, (i + 1) % 16, 156, 132, 98);
+    }
+
+    // 26: Golden Lichen (on surface kopje rim)
+    {
+      const rnd = mulberry32(2601);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const d = Math.hypot(x - 7.5, y - 7.5);
+        if (d < 6.4 + (rnd() - 0.5) * 2.5) {
+          const n = (rnd() - 0.5) * 24;
+          setPx(TILES.LICHEN_GOLD, x, y, 222 + n, 174 + n, 52 + n * 0.6, 255);
+        } else setPx(TILES.LICHEN_GOLD, x, y, 0, 0, 0, 0);
+      }
+    }
+
+    // 27 & 28: Torch Wood & Flame
+    fillNoise(TILES.TORCH_WOOD, [112, 82, 52], 14, 2701, 0, 6);
+    fillNoise(TILES.TORCH_FLAME, [255, 206, 92], 24, 2801, 0, 0);
+
+    // 29-31: Steve scale figure colors
+    fillNoise(TILES.STEVE_SKIN, [202, 154, 118], 10, 2901);
+    fillNoise(TILES.STEVE_SHIRT, [44, 154, 166], 12, 3001);
+    fillNoise(TILES.STEVE_PANTS, [58, 66, 134], 12, 3101);
+
+    // 32: Deep Base Rock (dark cutaway underside framing)
+    fillNoise(TILES.DARK_BEDROCK, [54, 56, 58], 14, 3201);
+
+    ctx.putImageData(img, 0, 0);
+    return cvs;
+  }
+
+  // =========================================================================
+  // 3. WebGL Mesh Builder (Direct gl.drawArrays, Dual Lighting + Skylight Factor)
+  // =========================================================================
+  // Vertex format (13 floats): pos(3), norm(3), uv(2), col(3), ao(1), skyBoost(1)
+  // skyBoost: 0..1 how strongly sunlit skylight reaches this vertex (gives authentic cave depth!)
+  class MeshBuilder {
+    constructor(skylightFn = null) {
+      this.verts = [];
+      this.skylightFn = skylightFn || (() => 0.85);
+    }
+
+    tileUV(tileIdx, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
+      const tx = tileIdx % GRID;
+      const ty = Math.floor(tileIdx / GRID);
+      const eps = 0.0012;
+      const s = 1 / GRID;
+      return [
+        tx * s + lerp(eps, s - eps, u0),
+        ty * s + lerp(eps, s - eps, v0),
+        tx * s + lerp(eps, s - eps, u1),
+        ty * s + lerp(eps, s - eps, v1),
+      ];
+    }
+
+    pushTri(p0, p1, p2, n, uv0, uv1, uv2, col, ao, sky0, sky1, sky2) {
+      const v = this.verts;
+      v.push(
+        p0[0], p0[1], p0[2], n[0], n[1], n[2], uv0[0], uv0[1], col[0], col[1], col[2], ao, sky0,
+        p1[0], p1[1], p1[2], n[0], n[1], n[2], uv1[0], uv1[1], col[0], col[1], col[2], ao, sky1,
+        p2[0], p2[1], p2[2], n[0], n[1], n[2], uv2[0], uv2[1], col[0], col[1], col[2], ao, sky2
+      );
+    }
+
+    addQuad(p0, p1, p2, p3, n, tileIdx, col = [1, 1, 1], ao = 1.0, uvRect = [0, 0, 1, 1], sideUV = false, forceSky = null) {
+      const [su0, sv0, su1, sv1] = this.tileUV(tileIdx, uvRect[0], uvRect[1], uvRect[2], uvRect[3]);
+      let uvs;
+      if (sideUV) {
+        uvs = [[su0, sv0], [su0, sv1], [su1, sv1], [su1, sv0]];
+      } else {
+        uvs = [[su0, sv0], [su1, sv0], [su1, sv1], [su0, sv1]];
+      }
+      const s0 = forceSky !== null ? forceSky : this.skylightFn(p0[0], p0[1], p0[2], n);
+      const s1 = forceSky !== null ? forceSky : this.skylightFn(p1[0], p1[1], p1[2], n);
+      const s2 = forceSky !== null ? forceSky : this.skylightFn(p2[0], p2[1], p2[2], n);
+      const s3 = forceSky !== null ? forceSky : this.skylightFn(p3[0], p3[1], p3[2], n);
+      this.pushTri(p0, p1, p2, n, uvs[0], uvs[1], uvs[2], col, ao, s0, s1, s2);
+      this.pushTri(p0, p2, p3, n, uvs[0], uvs[2], uvs[3], col, ao, s0, s2, s3);
+    }
+
+    // Axis-aligned box with optional face culling mask {top,bot,px,nx,pz,nz}
+    addBox(x0, y0, z0, x1, y1, z1, tiles, col = [1, 1, 1], mask = null, ao = 1.0, forceSky = null) {
+      const tTop = typeof tiles === 'number' ? tiles : (tiles.top ?? tiles.all);
+      const tBot = typeof tiles === 'number' ? tiles : (tiles.bot ?? tiles.all);
+      const tSide = typeof tiles === 'number' ? tiles : (tiles.side ?? tiles.all);
+      const uX = clamp(Math.abs(x1 - x0), 0.06, 1.0);
+      const uY = clamp(Math.abs(y1 - y0), 0.06, 1.0);
+      const uZ = clamp(Math.abs(z1 - z0), 0.06, 1.0);
+
+      if (!mask || mask.top) {
+        this.addQuad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [0, 1, 0], tTop, col, ao, [0, 0, uX, uZ], false, forceSky);
+      }
+      if (!mask || mask.bot) {
+        this.addQuad([x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [0, -1, 0], tBot, col, ao * 0.72, [0, 0, uX, uZ], false, forceSky);
+      }
+      if (!mask || mask.pz) {
+        this.addQuad([x0, y1, z1], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [0, 0, 1], tSide, col, ao * 0.90, [0, 0, uX, uY], true, forceSky);
+      }
+      if (!mask || mask.nz) {
+        this.addQuad([x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [0, 0, -1], tSide, col, ao * 0.86, [0, 0, uX, uY], true, forceSky);
+      }
+      if (!mask || mask.px) {
+        this.addQuad([x1, y1, z1], [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [1, 0, 0], tSide, col, ao * 0.94, [0, 0, uZ, uY], true, forceSky);
+      }
+      if (!mask || mask.nx) {
+        this.addQuad([x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [-1, 0, 0], tSide, col, ao * 0.82, [0, 0, uZ, uY], true, forceSky);
+      }
+    }
+
+    // Crossed plant/curtain billboard (two diagonal double-sided quads)
+    addCross(x, y, z, w, h, tileIdx, col = [1, 1, 1], forceSky = null) {
+      const cx = x + 0.5, cz = z + 0.5, r = w * 0.5;
+      // Plane 1
+      this.addQuad([cx - r, y + h, cz - r], [cx - r, y, cz - r], [cx + r, y, cz + r], [cx + r, y + h, cz + r], [0.7, 0.25, -0.7], tileIdx, col, 1.0, [0, 0, 1, 1], true, forceSky);
+      this.addQuad([cx + r, y + h, cz + r], [cx + r, y, cz + r], [cx - r, y, cz - r], [cx - r, y + h, cz - r], [-0.7, 0.25, 0.7], tileIdx, col, 1.0, [0, 0, 1, 1], true, forceSky);
+      // Plane 2
+      this.addQuad([cx + r, y + h, cz - r], [cx + r, y, cz - r], [cx - r, y, cz + r], [cx - r, y + h, cz + r], [0.7, 0.25, 0.7], tileIdx, col, 1.0, [0, 0, 1, 1], true, forceSky);
+      this.addQuad([cx - r, y + h, cz + r], [cx - r, y, cz + r], [cx + r, y, cz - r], [cx + r, y + h, cz - r], [-0.7, 0.25, -0.7], tileIdx, col, 1.0, [0, 0, 1, 1], true, forceSky);
+    }
+
+    // Pure-vanilla Minecraft stair (bottom or top/upside-down) facing +X, -X, +Z, -Z
+    addStair(x, y, z, tiles, facing, upsideDown = false, col = [1, 1, 1]) {
+      const yBase0 = upsideDown ? y + 0.5 : y;
+      const yBase1 = upsideDown ? y + 1.0 : y + 0.5;
+      this.addBox(x, yBase0, z, x + 1, yBase1, z + 1, tiles, col);
+      const yStep0 = upsideDown ? y : y + 0.5;
+      const yStep1 = upsideDown ? y + 0.5 : y + 1.0;
+      if (facing === '+x') this.addBox(x + 0.5, yStep0, z, x + 1, yStep1, z + 1, tiles, col);
+      else if (facing === '-x') this.addBox(x, yStep0, z, x + 0.5, yStep1, z + 1, tiles, col);
+      else if (facing === '+z') this.addBox(x, yStep0, z + 0.5, x + 1, yStep1, z + 1, tiles, col);
+      else this.addBox(x, yStep0, z, x + 1, yStep1, z + 0.5, tiles, col);
+    }
+
+    // Kitum Salt-Lick Pillar voxel segment ('base' | 'mid' | 'top' | 'stump')
+    addSaltPillar(x, y, z, part = 'mid') {
+      const sTiles = { top: TILES.SALT_PILLAR_TOP, bot: TILES.SALT_PILLAR_TOP, side: part === 'base' ? TILES.SALT_PILLAR_BASE : TILES.SALT_PILLAR_SIDE };
+      if (part === 'base') {
+        // Flared mineral base + slightly inset tusk-licked waist
+        this.addBox(x + 0.04, y, z + 0.04, x + 0.96, y + 0.35, z + 0.96, sTiles);
+        this.addBox(x + 0.12, y + 0.35, z + 0.12, x + 0.88, y + 1.0, z + 0.88, sTiles);
+        // Subtle salt crystal buttresses on two corners
+        this.addBox(x + 0.0, y, z + 0.32, x + 0.14, y + 0.45, z + 0.68, sTiles);
+        this.addBox(x + 0.32, y, z + 0.86, x + 0.68, y + 0.38, z + 1.0, sTiles);
+      } else if (part === 'mid') {
+        // Sculpted 12px (0.75b) fluted mineral-salt shaft with slight crystalline ribs
+        this.addBox(x + 0.125, y, z + 0.125, x + 0.875, y + 1.0, z + 0.875, sTiles);
+        this.addBox(x + 0.08, y + 0.15, z + 0.35, x + 0.92, y + 0.85, z + 0.65, sTiles);
+      } else if (part === 'top') {
+        // Flared capital anchoring into cavern roof
+        this.addBox(x + 0.12, y, z + 0.12, x + 0.88, y + 0.62, z + 0.88, sTiles);
+        this.addBox(x + 0.03, y + 0.62, z + 0.03, x + 0.97, y + 1.0, z + 0.97, sTiles);
+      } else if (part === 'stump') {
+        // Tusk-gouged broken salt-lick column!
+        this.addBox(x + 0.06, y, z + 0.06, x + 0.94, y + 0.42, z + 0.94, { top: TILES.SALT_PILLAR_TOP, bot: TILES.SALT_PILLAR_TOP, side: TILES.SALT_PILLAR_BASE });
+        this.addBox(x + 0.16, y + 0.42, z + 0.18, x + 0.82, y + 0.78, z + 0.80, sTiles);
+        this.addBox(x + 0.24, y + 0.78, z + 0.24, x + 0.62, y + 0.96, z + 0.62, sTiles);
+      }
+    }
+
+    // Mineral Salt Floor Crust ('thin' | 'thick' | 'cluster')
+    addSaltCrust(x, y, z, stage = 'thin') {
+      const cTiles = { top: TILES.SALT_CRUST_TOP, bot: TILES.SALT_CRUST_SIDE, side: TILES.SALT_CRUST_SIDE };
+      if (stage === 'thin') {
+        this.addBox(x + 0.06, y, z + 0.06, x + 0.94, y + 0.12, z + 0.94, cTiles);
+      } else if (stage === 'thick') {
+        this.addBox(x + 0.02, y, z + 0.02, x + 0.98, y + 0.24, z + 0.98, cTiles);
+        this.addBox(x + 0.18, y + 0.24, z + 0.22, x + 0.78, y + 0.36, z + 0.76, cTiles);
+      } else {
+        // Crystalline salt cluster nubs
+        this.addBox(x + 0.06, y, z + 0.06, x + 0.94, y + 0.18, z + 0.94, cTiles);
+        this.addBox(x + 0.18, y + 0.18, z + 0.20, x + 0.48, y + 0.56, z + 0.48, { top: TILES.SALT_PILLAR_TOP, bot: TILES.SALT_CRUST_SIDE, side: TILES.SALT_PILLAR_SIDE });
+        this.addBox(x + 0.52, y + 0.18, z + 0.46, x + 0.80, y + 0.44, z + 0.76, { top: TILES.SALT_PILLAR_TOP, bot: TILES.SALT_CRUST_SIDE, side: TILES.SALT_PILLAR_SIDE });
+        this.addBox(x + 0.34, y + 0.18, z + 0.58, x + 0.52, y + 0.38, z + 0.76, { top: TILES.SALT_PILLAR_TOP, bot: TILES.SALT_CRUST_SIDE, side: TILES.SALT_PILLAR_SIDE });
+      }
+    }
+
+    // Player Torch (standard 2x10px Minecraft torch)
+    addTorch(x, y, z) {
+      this.addBox(x + 0.43, y, z + 0.43, x + 0.57, y + 0.56, z + 0.57, TILES.TORCH_WOOD, [1, 1, 1], null, 1.0, 1.0);
+      this.addBox(x + 0.42, y + 0.56, z + 0.42, x + 0.58, y + 0.72, z + 0.58, TILES.TORCH_FLAME, [1.3, 1.15, 0.8], null, 1.0, 1.0);
+    }
+
+    // Player-scale Steve (1.8b tall)
+    addSteve(x, y, z, yaw = 0.4) {
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const rot = (dx, dy, dz) => [x + dx * c - dz * s, y + dy, z + dx * s + dz * c];
+      const box = (x0, y0, z0, x1, y1, z1, tile) => {
+        // Simple axis-aligned around x,z for clean pixel look
+        this.addBox(x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, tile);
+      };
+      // Legs (0..0.72)
+      box(-0.22, 0.0, -0.11, -0.01, 0.72, 0.11, TILES.STEVE_PANTS);
+      box( 0.01, 0.0, -0.11,  0.22, 0.72, 0.11, TILES.STEVE_PANTS);
+      // Torso (0.72..1.38)
+      box(-0.23, 0.72, -0.12, 0.23, 1.38, 0.12, TILES.STEVE_SHIRT);
+      // Arms
+      box(-0.42, 0.74, -0.10, -0.23, 1.36, 0.10, TILES.STEVE_SKIN);
+      box( 0.23, 0.74, -0.10,  0.42, 1.36, 0.10, TILES.STEVE_SKIN);
+      // Head (1.38..1.80)
+      box(-0.21, 1.38, -0.21, 0.21, 1.80, 0.21, TILES.STEVE_SKIN);
+    }
+
+    // Mini Red-Leaved Rock Fig on Surface Rim (16px trunk -> 12px fork -> 8px branches + lush emerald/copper crown)
+    addSurfaceRockFig(bx, by, bz) {
+      // Solid 1x1 full-block vanilla trunk (16px)
+      this.addBox(bx, by, bz, bx + 1, by + 1, bz + 1, TILES.FIG_BARK);
+      this.addBox(bx, by + 1, bz, bx + 1, by + 2, bz + 1, TILES.FIG_BARK);
+      // 12px collar & sweeping roots hugging the skylight rim
+      this.addBox(bx - 0.55, by - 0.7, bz + 0.15, bx + 0.2, by + 0.1, bz + 0.85, TILES.FIG_BARK);
+      this.addBox(bx + 0.75, by - 0.5, bz + 0.2, bx + 1.45, by + 0.2, bz + 0.8, TILES.FIG_BARK);
+      this.addBox(bx + 0.12, by + 2.0, bz + 0.12, bx + 0.88, by + 2.85, bz + 0.88, TILES.FIG_BARK);
+      // 8px voxel boughs
+      this.addBox(bx - 1.2, by + 2.6, bz + 0.25, bx + 0.3, by + 3.1, bz + 0.75, TILES.FIG_BARK);
+      this.addBox(bx + 0.6, by + 2.7, bz + 0.25, bx + 2.1, by + 3.2, bz + 0.75, TILES.FIG_BARK);
+      this.addBox(bx + 0.25, by + 2.7, bz - 1.0, bx + 0.75, by + 3.2, bz + 0.3, TILES.FIG_BARK);
+      // Wide spreading African fig canopy (emerald underside + warm copper-apricot sunlit tips)
+      const blobs = [
+        [-1.8, 3.1, -0.4, 0.6, 4.1, 1.4, TILES.FIG_LEAF_SHADE],
+        [-0.2, 3.3, -1.5, 2.2, 4.3, 1.6, TILES.FIG_LEAF_SHADE],
+        [ 1.2, 3.1, -0.6, 3.0, 4.1, 1.5, TILES.FIG_LEAF_SHADE],
+        [-1.2, 4.0, -0.8, 2.4, 4.8, 1.3, TILES.FIG_LEAF_SUN],
+        [-0.4, 4.6, -0.3, 1.6, 5.2, 0.9, TILES.FIG_LEAF_SUN],
+      ];
+      for (const b of blobs) {
+        this.addBox(bx + b[0], by + b[1], bz + b[2], bx + b[3], by + b[4], bz + b[5], b[6], [1, 1, 1], null, 1.0, 1.0);
+      }
+    }
+
+    toFloat32() {
+      return new Float32Array(this.verts);
+    }
+    triCount() {
+      return Math.floor(this.verts.length / (13 * 3));
+    }
+  }
+
+  // Voxel grid helper so cave shells are 100% crisp, face-culled, watertight Minecraft blocks!
+  class VoxelGrid {
+    constructor(sx, sy, sz) {
+      this.sx = sx; this.sy = sy; this.sz = sz;
+      this.data = new Int16Array(sx * sy * sz).fill(-1);
+    }
+    inBounds(x, y, z) {
+      return x >= 0 && x < this.sx && y >= 0 && y < this.sy && z >= 0 && z < this.sz;
+    }
+    idx(x, y, z) { return (y * this.sz + z) * this.sx + x; }
+    set(x, y, z, mat) {
+      x = Math.floor(x); y = Math.floor(y); z = Math.floor(z);
+      if (!this.inBounds(x, y, z)) return;
+      this.data[this.idx(x, y, z)] = mat;
+    }
+    get(x, y, z) {
+      x = Math.floor(x); y = Math.floor(y); z = Math.floor(z);
+      if (!this.inBounds(x, y, z)) return -1;
+      return this.data[this.idx(x, y, z)];
+    }
+    isOpaque(x, y, z) {
+      const m = this.get(x, y, z);
+      return m >= 0 && m !== TILES.WATER;
+    }
+    emitTo(solidMB, waterMB, ox = 0, oy = 0, oz = 0) {
+      for (let y = 0; y < this.sy; y++) {
+        for (let z = 0; z < this.sz; z++) {
+          for (let x = 0; x < this.sx; x++) {
+            const m = this.get(x, y, z);
+            if (m < 0) continue;
+            if (m === TILES.WATER) {
+              // Real Minecraft water surface sitting 2px below block top (0.875)
+              const topAir = this.get(x, y + 1, z) < 0;
+              const mask = {
+                top: topAir,
+                bot: false,
+                px: this.get(x + 1, y, z) < 0,
+                nx: this.get(x - 1, y, z) < 0,
+                pz: this.get(x, y, z + 1) < 0,
+                nz: this.get(x, y, z - 1) < 0,
+              };
+              if (mask.top || mask.px || mask.nx || mask.pz || mask.nz) {
+                const topY = topAir ? y + oy + 0.87 : y + oy + 1.0;
+                waterMB.addBox(x + ox, y + oy, z + oz, x + ox + 1, topY, z + oz + 1, TILES.WATER, [1, 1, 1], mask, 1.0);
+              }
+              continue;
+            }
+            const mask = {
+              top: !this.isOpaque(x, y + 1, z),
+              bot: !this.isOpaque(x, y - 1, z),
+              px:  !this.isOpaque(x + 1, y, z),
+              nx:  !this.isOpaque(x - 1, y, z),
+              pz:  !this.isOpaque(x, y, z + 1),
+              nz:  !this.isOpaque(x, y, z - 1),
+            };
+            if (!mask.top && !mask.bot && !mask.px && !mask.nx && !mask.pz && !mask.nz) continue;
+            const tiles = m === TILES.TRAVERTINE_SIDE
+              ? { top: TILES.TRAVERTINE_TOP, bot: TILES.TRAVERTINE_TOP, side: TILES.TRAVERTINE_SIDE }
+              : m;
+            // Subtle cave AO on blocks with overhead neighbors
+            const ao = this.isOpaque(x, y + 1, z) ? 0.90 : 1.0;
+            solidMB.addBox(x + ox, y + oy, z + oz, x + ox + 1, y + oy + 1, z + oz + 1, tiles, [1, 1, 1], mask, ao);
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. Five Interactive Cave Biome Dioramas
+  // =========================================================================
+  const SCENE_META = {
+    biome: {
+      note: 'Full Shallow Kopje Cave Biome Slice (y = 32–64): Rocky Steppe kopje rim & Rock Fig above → Sun-Shaft Sinkhole Dome → 3 Stepped Travertine Rimstone Pools → Dim Tuff Arch → Kitum Salt-Lick Gallery.',
+      presets: [
+        { name: 'Cutaway Overview', yaw: -0.46, pitch: 0.25, dist: 31, target: [0.0, 6.2, -1.0] },
+        { name: 'Player Eye (Pools)', yaw: 0.42, pitch: 0.08, dist: 9.2, target: [-4.5, 4.0, 1.5] },
+        { name: 'Looking Up Skylight', yaw: -0.25, pitch: -0.42, dist: 10.5, target: [-7.0, 9.2, -2.5] },
+        { name: 'Salt Gallery', yaw: -0.78, pitch: 0.14, dist: 12.5, target: [8.0, 4.6, -1.8] },
+        { name: 'Surface Skylight Rim', yaw: 0.52, pitch: 0.44, dist: 18.0, target: [-6.5, 14.5, -2.5] },
+      ],
+    },
+    sinkhole: {
+      note: 'Sun-Shaft Sinkhole Cathedral: Natural granite skylight piercing from a Rocky Steppe kopje crown, pouring golden sunbeams down hanging Rock Fig taproots & pale Travertine Seep Curtains onto a damp fern oasis.',
+      presets: [
+        { name: 'Cathedral Cutaway', yaw: -0.52, pitch: 0.22, dist: 23, target: [0, 7.0, -1.0] },
+        { name: 'Player Eye Inside', yaw: 0.30, pitch: -0.12, dist: 8.5, target: [0, 5.2, -1.2] },
+        { name: 'Surface Opening', yaw: 0.62, pitch: 0.56, dist: 17, target: [0, 13.0, -1.0] },
+      ],
+    },
+    rimstone: {
+      note: 'Stepped Calcite & Travertine Rimstone Pools: 4 cascading crescent water basins built from vanilla calcite, dripstone, and new Travertine Rimstone blocks + slabs over Wet Travertine beds.',
+      presets: [
+        { name: 'Cascade 3/4 View', yaw: -0.55, pitch: 0.38, dist: 18, target: [0, 3.2, 0] },
+        { name: 'Low Water-Level', yaw: -0.18, pitch: 0.15, dist: 13.5, target: [0.5, 2.5, 0.5] },
+        { name: 'Top-Down Terraces', yaw: -0.35, pitch: 0.88, dist: 17.5, target: [0, 2.5, 0] },
+      ],
+    },
+    salt: {
+      note: 'Kitum-Style Mineral Salt-Lick Gallery: Cool tuff chamber with fluted Salt-Lick Pillars (showing tusk-scoured bases!), 3 stages of sparkling Salt Crust, embedded Salt Veins, and ancient ochre eland cave art.',
+      presets: [
+        { name: 'Gallery Cutaway', yaw: -0.42, pitch: 0.20, dist: 19, target: [0, 4.2, -1.0] },
+        { name: 'Player Torch View', yaw: 0.36, pitch: 0.10, dist: 10.5, target: [0.5, 3.2, -0.5] },
+        { name: 'Tusk-Scoured Base', yaw: -0.15, pitch: 0.18, dist: 7.2, target: [-1.5, 2.2, 0.0] },
+      ],
+    },
+    kit: {
+      note: 'Cave Biome Block Kit Turntable: All 5 NEW Kopje Caverns blocks (front row) alongside the 4 reused Pass 3 Grotto Kit blocks (back row) on standard vanilla tuff pedestals.',
+      presets: [
+        { name: 'Studio Showcase', yaw: -0.34, pitch: 0.32, dist: 14.5, target: [0, 1.8, 0] },
+        { name: 'Front Row (5 New)', yaw: 0.02, pitch: 0.22, dist: 10.5, target: [0, 1.7, 2.2] },
+        { name: 'Back Row (Pass 3 Kit)', yaw: 0.02, pitch: 0.24, dist: 10.5, target: [0, 2.2, -2.2] },
+      ],
+    },
+  };
+
+  function buildSceneData(sceneName) {
+    const beams = [];    // { x, yTop, yBot, z, rTop, rBot }
+    const drips = [];    // { x, yTop, yBot, z, phase, speed }
+    const ripples = [];  // { x, y, z, phase }
+    let torchPos = [8.5, 3.4, 1.2];
+    let torchFlame = null;
+    let skylightFn = () => 0.9;
+
+    if (sceneName === 'biome') {
+      // Skylight centered at world (-7, y, -2.5)
+      skylightFn = (wx, wy, wz, n) => {
+        if (wy > 13.4) return 1.0; // Surface Rocky Steppe
+        const dSink = Math.hypot(wx + 7.0, wz + 2.5);
+        const sinkLight = clamp(1.0 - (dSink - 2.6) / 10.5, 0.0, 1.0);
+        // Secondary small crack over center rimstone cascade at (0.5, y, -3.5)
+        const dCrack = Math.hypot(wx - 0.5, wz + 3.5);
+        const crackLight = clamp(0.75 - dCrack / 8.0, 0.0, 0.75);
+        const upBonus = n[1] > 0.3 ? 0.14 : 0.0;
+        const heightFade = clamp((wy - 0.5) / 12.0, 0.18, 1.0);
+        return clamp(0.14 + Math.max(sinkLight, crackLight) * (0.72 + 0.28 * heightFade) + upBonus * sinkLight, 0.14, 1.0);
+      };
+      torchPos = [8.5, 3.6, 1.0];
+    } else if (sceneName === 'sinkhole') {
+      skylightFn = (wx, wy, wz, n) => {
+        if (wy > 12.5) return 1.0;
+        const d = Math.hypot(wx, wz + 1.0);
+        const s = clamp(1.0 - (d - 2.8) / 9.2, 0.0, 1.0);
+        return clamp(0.18 + s * 0.82 + (n[1] > 0.4 ? 0.1 * s : 0), 0.18, 1.0);
+      };
+      torchPos = [4.5, 3.2, 3.5];
+    } else if (sceneName === 'rimstone') {
+      skylightFn = (wx, wy, wz, n) => {
+        const d = Math.hypot(wx + 3.0, wz + 1.0);
+        return clamp(0.38 + clamp(1.0 - d / 14.0, 0, 1) * 0.62, 0.35, 1.0);
+      };
+      torchPos = [6.0, 3.0, 3.0];
+    } else if (sceneName === 'salt') {
+      skylightFn = (wx, wy, wz, n) => {
+        // Dim dramatic Kitum gallery lit gently from left entrance + player torch!
+        const dEnt = Math.hypot(wx + 8.0, wz - 2.0);
+        return clamp(0.16 + clamp(1.0 - dEnt / 12.5, 0, 1) * 0.46, 0.16, 0.68);
+      };
+      torchPos = [1.8, 3.3, 2.6];
+    } else {
+      skylightFn = () => 0.96;
+      torchPos = [0, 5.5, 5.5];
+    }
+
+    const solidMB = new MeshBuilder(skylightFn);
+    const cutoutMB = new MeshBuilder(skylightFn);
+    const waterMB = new MeshBuilder(skylightFn);
+
+    // -----------------------------------------------------------------------
+    // SCENE 1: FULL SHALLOW KOPJE CAVE BIOME SLICE (32 x 19 x 18)
+    // -----------------------------------------------------------------------
+    if (sceneName === 'biome') {
+      const SX = 32, SY = 18, SZ = 17;
+      const ox = -16, oy = 0, oz = -9;
+      const g = new VoxelGrid(SX, SY, SZ);
+
+      // Carve organic shallow vaulted cavern + 3 zones:
+      // Left (x 3..13): Sun-Shaft Sinkhole Dome (skylight open to surface!)
+      // Mid  (x 11..20): Stepped Travertine Rimstone Pool Cascade
+      // Right(x 19..29): Cool Tuff Arch -> Kitum Salt-Lick Gallery
+      for (let x = 0; x < SX; x++) {
+        for (let z = 0; z < SZ; z++) {
+          const wx = x + ox, wz = z + oz;
+          const nNoise = (hash2(x * 3 + 11, z * 3 + 5) - 0.5) * 1.4;
+
+          // Surface height (y=13..15)
+          const surfY = 14 + (wx < -2 && wz < 0 ? 1 : 0);
+
+          for (let y = 0; y < SY; y++) {
+            if (!state.showSurface && y >= 13) continue;
+
+            // Default solid rock stratigraphy:
+            // y 0: dark cutaway base, y 1..9: tuff + dripstone veins, y 10..12: dripstone/andesite vault, y 13..surf: steppe grit / kopje crown
+            let mat = TILES.TUFF;
+            if (y === 0) mat = TILES.DARK_BEDROCK;
+            else if (y >= 13 && y <= surfY) {
+              mat = (y === surfY) ? TILES.STEPPE_GRIT : TILES.DRIPSTONE;
+            } else if (y >= 10) {
+              mat = ((x + z * 2 + y) % 5 === 0) ? TILES.ANDESITE : TILES.DRIPSTONE;
+            } else if (((x * 3 + y * 5 + z) % 7) === 0) {
+              mat = TILES.DRIPSTONE;
+            }
+
+            if (y <= surfY) g.set(x, y, z, mat);
+          }
+
+          // Carve Dome 1: Sun-Shaft Sinkhole (center wx=-7, wz=-2.5)
+          const dSink = Math.hypot((wx + 7.0) * 0.92, (wz + 2.2) * 1.05);
+          if (dSink < 7.2 + nNoise * 0.6) {
+            const ceilH = Math.round(12.2 - (dSink * dSink) * 0.085);
+            const floorH = 3;
+            for (let y = floorH; y <= Math.min(13, ceilH); y++) g.set(x, y, z, -1);
+            // Punch open skylight shaft straight through roof!
+            if (dSink < 3.25 + nNoise * 0.35) {
+              for (let y = floorH; y < SY; y++) g.set(x, y, z, -1);
+            }
+          }
+
+          // Carve Central Cascade Hall (connecting Sinkhole -> Salt Gallery, wx=-3..6, wz=-4..4)
+          const dMidZ = Math.abs(wz + 1.0);
+          if (wx >= -4 && wx <= 6 && dMidZ < 5.6 + nNoise * 0.5) {
+            const archH = Math.round(10.6 - dMidZ * dMidZ * 0.14);
+            const fl = wx < -1 ? 3 : (wx < 2 ? 2 : 1);
+            for (let y = fl; y <= archH; y++) g.set(x, y, z, -1);
+            // Small narrow skylight crack above mid cascade (wx=0..1, wz=-4..-3)
+            if (Math.hypot(wx - 0.5, wz + 3.5) < 1.35) {
+              for (let y = fl; y < SY; y++) g.set(x, y, z, -1);
+            }
+          }
+
+          // Carve Dome 2: Kitum Salt-Lick Gallery (center wx=8.5, wz=-1.5)
+          const dSalt = Math.hypot((wx - 8.5) * 0.9, (wz + 1.5) * 1.05);
+          if (dSalt < 6.4 + nNoise * 0.5) {
+            const ceilH = Math.round(11.4 - dSalt * dSalt * 0.11);
+            const floorH = 1;
+            for (let y = floorH; y <= ceilH; y++) g.set(x, y, z, -1);
+          }
+
+          // Open front cutaway wall (wz > 3.5) so user sees straight into all 3 chambers!
+          if (state.openCutaway && wz > 3.2 && yCutAllowed(wx)) {
+            for (let y = 1; y < 14; y++) {
+              if (y >= (wx < -1 ? 4 : (wx < 2 ? 3 : 2)) && y < 13) g.set(x, y, z, -1);
+            }
+          }
+        }
+      }
+
+      function yCutAllowed(wx) { return wx >= -13 && wx <= 13; }
+
+      // Add surface Kopje Granite Crown boulders around the skylight rim (if showSurface)
+      if (state.showSurface) {
+        const kopjeRocks = [
+          [-12,15,-5,TILES.DRIPSTONE],[-11,15,-5,TILES.ANDESITE],[-11,16,-5,TILES.ANDESITE],
+          [-12,15,-4,TILES.DRIPSTONE],[-10,15,-6,TILES.DRIPSTONE],[-9,15,-6,TILES.ANDESITE],
+          [-9,16,-6,TILES.ANDESITE],[-8,15,-6,TILES.ANDESITE],[-3,15,-5,TILES.DRIPSTONE],
+          [-2,15,-5,TILES.ANDESITE],[-2,16,-5,TILES.ANDESITE],[-3,15,-4,TILES.DRIPSTONE],
+          [5,15,-5,TILES.DRIPSTONE],[6,15,-5,TILES.ANDESITE],[7,15,-6,TILES.DRIPSTONE],
+          [8,15,-5,TILES.ANDESITE],[9,15,-5,TILES.DRIPSTONE],
+        ];
+        for (const [wx, wy, wz, m] of kopjeRocks) {
+          g.set(wx - ox, wy - oy, wz - oz, m);
+        }
+        // Surface Red-Leaved Rock Fig perched beside the skylight!
+        solidMB.addSurfaceRockFig(-11, 16, -5);
+        // Surface golden lichen crusts on kopje boulders
+        cutoutMB.addQuad([-9, 17.02, -6], [-9, 17.02, -5], [-8, 17.02, -5], [-8, 17.02, -6], [0, 1, 0], TILES.LICHEN_GOLD, [1, 1, 1], 1.0, [0, 0, 1, 1], false, 1.0);
+        cutoutMB.addQuad([-2, 17.02, -5], [-2, 17.02, -4], [-1, 17.02, -4], [-1, 17.02, -5], [0, 1, 0], TILES.LICHEN_GOLD, [1, 1, 1], 1.0, [0, 0, 1, 1], false, 1.0);
+      }
+
+      // Build Sinkhole Oasis Island (rooted_dirt + moss) + 3 Stepped Travertine Rimstone Pools!
+      for (let x = 3; x < 24; x++) {
+        for (let z = 2; z < 14; z++) {
+          const wx = x + ox, wz = z + oz;
+          // Sunlit Oasis Island under skylight (wx=-10..-7, wz=-4..-1)
+          const dIsl = Math.hypot(wx + 8.5, wz + 2.5);
+          if (dIsl < 2.5) {
+            g.set(x, 3, z, TILES.ROOTED_DIRT);
+            continue;
+          }
+          // Pool Tier 1 (y=3 water over y=2 wet travertine, dam at wx=-3..-2)
+          const dP1 = Math.hypot((wx + 5.2) * 0.9, (wz + 1.2) * 0.85);
+          if (dP1 < 3.6 && wx <= -2) {
+            g.set(x, 2, z, TILES.WET_TRAVERTINE);
+            g.set(x, 3, z, TILES.WATER);
+          } else if (dP1 < 4.5 && wx <= -1 && g.get(x, 3, z) < 0) {
+            g.set(x, 3, z, ((x + z) % 3 === 0) ? TILES.CALCITE : TILES.TRAVERTINE_SIDE);
+          }
+
+          // Pool Tier 2 (y=2 water over y=1 wet travertine, dam at wx=1..2)
+          const dP2 = Math.hypot((wx + 0.4) * 0.95, (wz + 1.0) * 0.8);
+          if (dP2 < 3.2 && wx >= -2 && wx <= 1) {
+            g.set(x, 1, z, TILES.WET_TRAVERTINE);
+            g.set(x, 2, z, TILES.WATER);
+            g.set(x, 3, z, -1);
+          } else if (dP2 < 4.1 && wx >= -1 && wx <= 2 && g.get(x, 2, z) < 0) {
+            g.set(x, 2, z, ((x + z) % 2 === 0) ? TILES.TRAVERTINE_SIDE : TILES.CALCITE);
+          }
+
+          // Pool Tier 3 (y=1 water over y=0 wet travertine, spilling toward Salt Gallery)
+          const dP3 = Math.hypot((wx - 3.3) * 0.95, (wz + 0.8) * 0.85);
+          if (dP3 < 2.7 && wx >= 2 && wx <= 5) {
+            g.set(x, 0, z, TILES.WET_TRAVERTINE);
+            g.set(x, 1, z, TILES.WATER);
+            g.set(x, 2, z, -1);
+          } else if (dP3 < 3.5 && wx >= 2 && wx <= 6 && g.get(x, 1, z) < 0) {
+            g.set(x, 1, z, TILES.TRAVERTINE_SIDE);
+          }
+        }
+      }
+
+      // Add smooth travertine slab steps on rimstone dams + waterfall spill sheets!
+      const damSlabs = [
+        [-2, 3, -3], [-2, 3, -2], [-2, 3, -1], [-2, 3, 0],
+        [ 2, 2, -3], [ 2, 2, -2], [ 2, 2, -1], [ 2, 2, 0],
+        [ 5, 1, -2], [ 5, 1, -1], [ 5, 1, 0],
+      ];
+      for (const [wx, wy, wz] of damSlabs) {
+        if (g.get(wx - ox, wy - oy, wz - oz) < 0 || g.get(wx - ox, wy - oy, wz - oz) === TILES.TRAVERTINE_SIDE) {
+          g.set(wx - ox, wy - oy, wz - oz, -1);
+          solidMB.addBox(wx, wy, wz, wx + 1, wy + 0.5, wz + 1, { top: TILES.TRAVERTINE_TOP, bot: TILES.TRAVERTINE_TOP, side: TILES.TRAVERTINE_SIDE });
+        }
+      }
+      // Cascading water lips spilling from Tier 1 -> 2 and Tier 2 -> 3
+      waterMB.addBox(-1.98, 2.0, -2.2, -1.78, 3.55, -0.6, TILES.WATER, [1.1, 1.15, 1.15]);
+      waterMB.addBox( 2.02, 1.0, -1.8,  2.22, 2.55, -0.3, TILES.WATER, [1.1, 1.15, 1.15]);
+
+      // Embed Kitum Salt Veins in the right-hand Salt Gallery tuff walls!
+      const saltVeinCoords = [
+        [7, 3, -7], [8, 4, -7], [9, 3, -7], [10, 5, -6], [11, 4, -6],
+        [12, 3, -5], [13, 4, -4], [13, 3, -3], [13, 5, -2], [12, 6, -5],
+        [6, 5, -6], [7, 6, -6], [11, 2, -6],
+      ];
+      for (const [wx, wy, wz] of saltVeinCoords) {
+        const gx = wx - ox, gy = wy - oy, gz = wz - oz;
+        if (g.isOpaque(gx, gy, gz)) g.set(gx, gy, gz, TILES.SALT_VEIN);
+      }
+      // Dry packed-mud & travertine floor inside Kitum Salt Gallery
+      for (let wx = 6; wx <= 13; wx++) {
+        for (let wz = -6; wz <= 3; wz++) {
+          const gx = wx - ox, gz = wz - oz;
+          if (g.get(gx, 1, gz) < 0 && g.isOpaque(gx, 0, gz)) {
+            g.set(gx, 0, gz, ((wx + wz) % 3 === 0) ? TILES.PACKED_MUD : TILES.TUFF);
+          }
+        }
+      }
+
+      // Emit face-culled Minecraft shell & water!
+      g.emitTo(solidMB, waterMB, ox, oy, oz);
+
+      // Vanilla upside-down tuff stairs rounding out the central archways (zero micro-voxels!)
+      solidMB.addStair(4, 9, -4, TILES.TUFF, '-x', true);
+      solidMB.addStair(4, 8, -5, TILES.TUFF, '-x', true);
+      solidMB.addStair(-4, 11, -5, TILES.DRIPSTONE, '+x', true);
+      solidMB.addStair(-10, 11, -5, TILES.DRIPSTONE, '-x', true);
+
+      // Hanging Rock Fig Cave Root Curtains + Travertine Seep Curtains around the Skylight Dome!
+      const rootCols = [
+        [-9, 13, -4, 7], [-8, 13, -5, 8], [-6, 13, -5, 6], [-5, 13, -4, 7],
+        [-10, 12, -2, 6], [-4, 12, -1, 5], [-7, 13, 0, 5], [0, 13, -4, 5],
+      ];
+      for (const [rx, ryTop, rz, len] of rootCols) {
+        for (let i = 0; i < len; i++) {
+          cutoutMB.addCross(rx, ryTop - i, rz, 0.88, 1.0, TILES.CAVE_ROOT);
+        }
+        drips.push({ x: rx + 0.5, yTop: ryTop - len + 0.2, yBot: 3.9, z: rz + 0.5, phase: hash2(rx, rz) * 6.28, speed: 0.55 + hash2(rz, rx) * 0.35 });
+      }
+      // Pale Travertine Seep Curtains flanking the skylight & central arch
+      const seepCoords = [
+        [-11, 11, -4, 2], [-5, 11, -5, 2], [-2, 10, -4, 2], [1, 10, -4, 2],
+        [3, 9, -4, 2], [6, 9, -5, 2], [9, 10, -4, 2],
+      ];
+      for (const [sx, syTop, sz, len] of seepCoords) {
+        for (let i = 0; i < len; i++) {
+          cutoutMB.addCross(sx, syTop - i, sz, 0.86, 1.0, TILES.SEEP_CURTAIN);
+        }
+        drips.push({ x: sx + 0.5, yTop: syTop - len + 0.1, yBot: sx < 2 ? 2.9 : 1.9, z: sz + 0.5, phase: hash2(sx * 2, sz) * 6.28, speed: 0.45 + hash2(sz, sx) * 0.3 });
+      }
+
+      // Lush Grotto Moss & Maidenhair Ferns on the Sunlit Sinkhole Oasis!
+      const mossSpots = [
+        [-10, 4, -3], [-9, 4, -3], [-8, 4, -3], [-9, 4, -2], [-8, 4, -2],
+        [-7, 4, -3], [-10, 4, -2], [-9, 4, -4], [-8, 4, -1],
+      ];
+      for (const [mx, my, mz] of mossSpots) {
+        cutoutMB.addQuad([mx, my + 0.04, mz], [mx, my + 0.04, mz + 1], [mx + 1, my + 0.04, mz + 1], [mx + 1, my + 0.04, mz], [0, 1, 0], TILES.GROTTO_MOSS);
+      }
+      const fernSpots = [[-9, 4, -3], [-8, 4, -2], [-10, 4, -2], [-8, 4, -4], [-4, 4, -4]];
+      for (const [fx, fy, fz] of fernSpots) {
+        cutoutMB.addCross(fx, fy, fz, 0.82, 0.88, TILES.GROTTO_FERN);
+      }
+
+      // Kitum-Style Salt-Lick Pillars (Full Sculpted Floor-to-Ceiling + Tusk-Scoured Stump!)
+      // Pillar A (tall 8b column at wx=8, wz=-3)
+      solidMB.addSaltPillar(8, 1, -3, 'base');
+      for (let py = 2; py <= 7; py++) solidMB.addSaltPillar(8, py, -3, 'mid');
+      solidMB.addSaltPillar(8, 8, -3, 'top');
+      // Pillar B (stout 7b column at wx=11, wz=-1)
+      solidMB.addSaltPillar(11, 1, -1, 'base');
+      for (let py = 2; py <= 6; py++) solidMB.addSaltPillar(11, py, -1, 'mid');
+      solidMB.addSaltPillar(11, 7, -1, 'top');
+      // Pillar C (tusk-scoured salt stump at wx=7, wz=0)
+      solidMB.addSaltPillar(7, 1, 0, 'stump');
+
+      // Sparkling Mineral Salt Floor Crusts ringing the Kitum Pillars & dry pool rims
+      const crusts = [
+        [7, 1, -3, 'thick'], [9, 1, -3, 'cluster'], [8, 1, -2, 'thick'], [8, 1, -4, 'thin'],
+        [10, 1, -1, 'cluster'], [11, 1, -2, 'thick'], [10, 1, 0, 'thin'], [6, 1, 0, 'thin'],
+        [9, 1, -1, 'thin'], [12, 1, -1, 'thin'], [5, 1, -3, 'thin'],
+      ];
+      for (const [cx, cy, cz, st] of crusts) solidMB.addSaltCrust(cx, cy, cz, st);
+
+      // Ancient Ochre Eland Cave Art flush against a sheltered dry tuff wall shelf
+      solidMB.addBox(9, 2, -7, 10, 4, -6, TILES.TUFF);
+      cutoutMB.addQuad([9, 4.0, -5.97], [9, 3.0, -5.97], [10, 3.0, -5.97], [10, 4.0, -5.97], [0, 0, 1], TILES.ROCK_ART_ELAND, [1, 1, 1], 1.0, [0, 0, 1, 1], true);
+
+      // Player Torch & Steve scale figure exploring the rimstone / salt transition!
+      if (state.showTorch) { solidMB.addTorch(8.0, 1.0, 1.0); torchFlame = [8.5, 1.66, 1.5]; }
+      if (state.showSteve) solidMB.addSteve(5.8, 1.0, 1.4, -0.5);
+
+      // Volumetric Sun-Shaft Beams + Pool Ripples
+      beams.push({ x: -7.0, yTop: 15.8, yBot: 3.4, z: -2.4, rTop: 2.6, rBot: 4.3 });
+      beams.push({ x: 0.5, yTop: 15.2, yBot: 2.5, z: -3.4, rTop: 0.85, rBot: 2.0 });
+      ripples.push({ x: -5.2, y: 3.90, z: -1.3, phase: 0.0 });
+      ripples.push({ x: -3.5, y: 3.90, z: -2.0, phase: 2.1 });
+      ripples.push({ x: -0.6, y: 2.90, z: -1.1, phase: 1.0 });
+      ripples.push({ x:  3.2, y: 1.90, z: -0.9, phase: 3.7 });
+    }
+
+    // -----------------------------------------------------------------------
+    // SCENE 2: SUN-SHAFT SINKHOLE CATHEDRAL CLOSE-UP
+    // -----------------------------------------------------------------------
+    else if (sceneName === 'sinkhole') {
+      const SX = 18, SY = 17, SZ = 16;
+      const ox = -9, oy = 0, oz = -8;
+      const g = new VoxelGrid(SX, SY, SZ);
+
+      for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++) {
+        const wx = x + ox, wz = z + oz;
+        const d = Math.hypot(wx * 0.95, (wz + 1.0) * 1.02);
+        const n = (hash2(x * 5, z * 5) - 0.5) * 1.2;
+        for (let y = 0; y < SY; y++) {
+          if (!state.showSurface && y >= 13) continue;
+          let m = y === 0 ? TILES.DARK_BEDROCK : (y >= 13 ? (y === 14 ? TILES.STEPPE_GRIT : TILES.DRIPSTONE) : (y >= 9 ? TILES.DRIPSTONE : TILES.TUFF));
+          if (y === 11 && (x + z) % 3 === 0) m = TILES.ANDESITE;
+          if (y <= 14) g.set(x, y, z, m);
+        }
+        // Vaulted cathedral chamber
+        if (d < 7.2 + n * 0.5) {
+          const ceilH = Math.round(12.6 - d * d * 0.08);
+          for (let y = 2; y <= Math.min(13, ceilH); y++) g.set(x, y, z, -1);
+          // Skylight opening
+          if (d < 3.4 + n * 0.4) {
+            for (let y = 2; y < SY; y++) g.set(x, y, z, -1);
+          }
+        }
+        if (state.openCutaway && wz > 2.6 && Math.abs(wx) < 7.5) {
+          for (let y = 2; y < 13; y++) g.set(x, y, z, -1);
+        }
+      }
+
+      // Oasis ring pool around a raised verdant fern & moss island!
+      for (let x = 2; x < 16; x++) for (let z = 2; z < 14; z++) {
+        const wx = x + ox, wz = z + oz;
+        const d = Math.hypot(wx, wz + 1.0);
+        if (d < 2.4) {
+          g.set(x, 2, z, TILES.ROOTED_DIRT);
+        } else if (d < 5.1) {
+          g.set(x, 1, z, TILES.WET_TRAVERTINE);
+          g.set(x, 2, z, TILES.WATER);
+        } else if (d < 6.1 && g.get(x, 2, z) < 0) {
+          g.set(x, 2, z, (x + z) % 2 === 0 ? TILES.TRAVERTINE_SIDE : TILES.CALCITE);
+        }
+      }
+
+      if (state.showSurface) {
+        // Surface Kopje boulders + perched Red-Leaved Rock Fig!
+        const rocks = [[-5,15,-4,TILES.DRIPSTONE],[-4,15,-4,TILES.ANDESITE],[-4,16,-4,TILES.ANDESITE],[3,15,-4,TILES.DRIPSTONE],[4,15,-4,TILES.ANDESITE],[4,16,-4,TILES.ANDESITE],[-5,15,-3,TILES.DRIPSTONE]];
+        for (const [wx, wy, wz, m] of rocks) g.set(wx - ox, wy - oy, wz - oz, m);
+        solidMB.addSurfaceRockFig(-4, 16, -4);
+      }
+
+      g.emitTo(solidMB, waterMB, ox, oy, oz);
+
+      // Curtain of hanging Rock Fig roots + pale Travertine Seep Curtains
+      const roots = [
+        [-3,13,-2,9],[-2,13,-4,8],[0,13,-4,9],[2,13,-3,7],[3,13,-1,8],
+        [-2,13,1,6],[1,13,1,7],[-3,12,0,5],[3,12,-3,6]
+      ];
+      for (const [rx, ryTop, rz, len] of roots) {
+        for (let i = 0; i < len; i++) cutoutMB.addCross(rx, ryTop - i, rz, 0.9, 1.0, TILES.CAVE_ROOT);
+        drips.push({ x: rx + 0.5, yTop: ryTop - len + 0.2, yBot: 2.9, z: rz + 0.5, phase: hash2(rx, rz) * 6.28, speed: 0.5 + hash2(rz, rx) * 0.3 });
+      }
+      const seeps = [[-5,11,-3,3],[4,11,-3,3],[-4,11,1,2],[4,11,1,2],[0,12,-5,3]];
+      for (const [sx, syTop, sz, len] of seeps) {
+        for (let i = 0; i < len; i++) cutoutMB.addCross(sx, syTop - i, sz, 0.88, 1.0, TILES.SEEP_CURTAIN);
+      }
+
+      // Moss & Maidenhair Ferns on central island
+      for (let wx = -2; wx <= 1; wx++) for (let wz = -3; wz <= 0; wz++) {
+        if (Math.hypot(wx + 0.5, wz + 1.5) < 2.2) {
+          cutoutMB.addQuad([wx, 3.04, wz], [wx, 3.04, wz + 1], [wx + 1, 3.04, wz + 1], [wx + 1, 3.04, wz], [0, 1, 0], TILES.GROTTO_MOSS);
+        }
+      }
+      for (const [fx, fz] of [[-1, -2], [0, -1], [-1, 0], [1, -2], [-2, -1]]) {
+        cutoutMB.addCross(fx, 3, fz, 0.85, 0.92, TILES.GROTTO_FERN);
+      }
+
+      if (state.showTorch) { solidMB.addTorch(4.0, 2.0, 2.0); torchFlame = [4.5, 2.66, 2.5]; }
+      if (state.showSteve) solidMB.addSteve(3.0, 2.0, 2.6, -0.7);
+      beams.push({ x: 0.0, yTop: 15.8, yBot: 2.6, z: -1.0, rTop: 2.9, rBot: 4.9 });
+      ripples.push({ x: -3.2, y: 2.90, z: -0.5, phase: 0.0 }, { x: 2.8, y: 2.90, z: -1.5, phase: 1.9 }, { x: 0.4, y: 2.90, z: 2.0, phase: 3.4 });
+    }
+
+    // -----------------------------------------------------------------------
+    // SCENE 3: STEPPED CALCITE & TRAVERTINE RIMSTONE POOLS
+    // -----------------------------------------------------------------------
+    else if (sceneName === 'rimstone') {
+      const SX = 18, SY = 10, SZ = 16;
+      const ox = -9, oy = 0, oz = -8;
+      const g = new VoxelGrid(SX, SY, SZ);
+
+      // Base cutaway slab + gentle back cavern wall framing the cascading terraces
+      for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++) {
+        const wx = x + ox, wz = z + oz;
+        g.set(x, 0, z, TILES.DARK_BEDROCK);
+        // Back curved tuff/dripstone wall behind upper terrace
+        if (wz <= -6 || (wx <= -7 && wz <= 1)) {
+          const wallH = 7 + Math.floor(hash2(x, z) * 2);
+          for (let y = 1; y <= wallH; y++) {
+            g.set(x, y, z, y > 5 ? TILES.DRIPSTONE : TILES.TUFF);
+          }
+        }
+      }
+
+      // 4 Crescent Rimstone Pool Tiers descending from (-5,-3) -> (+5,+3)
+      const tiers = [
+        { cx: -4.5, cz: -2.5, r: 3.8, y: 4 },
+        { cx: -1.5, cz: -0.5, r: 4.2, y: 3 },
+        { cx:  1.8, cz:  1.2, r: 4.1, y: 2 },
+        { cx:  4.5, cz:  2.8, r: 3.4, y: 1 },
+      ];
+
+      for (let x = 1; x < SX - 1; x++) for (let z = 1; z < SZ - 1; z++) {
+        const wx = x + ox, wz = z + oz;
+        if (g.isOpaque(x, 5, z)) continue;
+        // Pick highest tier that covers (wx, wz)
+        let assigned = false;
+        for (const t of tiers) {
+          const d = Math.hypot(wx - t.cx, wz - t.cz);
+          if (d < t.r - 0.75) {
+            for (let y = 1; y < t.y; y++) g.set(x, y, z, TILES.TRAVERTINE_SIDE);
+            g.set(x, t.y, z, TILES.WET_TRAVERTINE);
+            g.set(x, t.y + 1, z, TILES.WATER);
+            assigned = true;
+            break;
+          } else if (d < t.r + 0.35) {
+            for (let y = 1; y <= t.y + 1; y++) {
+              const rimMat = (y === t.y + 1 && (x + z) % 3 === 0) ? TILES.CALCITE : TILES.TRAVERTINE_SIDE;
+              g.set(x, y, z, rimMat);
+            }
+            assigned = true;
+            break;
+          }
+        }
+        if (!assigned) {
+          g.set(x, 1, z, (x + z) % 4 === 0 ? TILES.PACKED_MUD : TILES.TUFF);
+        }
+      }
+
+      // Soften rimstone lips with Travertine Slabs (half-height retaining rims so water reads right up to the edge!)
+      for (let x = 2; x < SX - 2; x++) for (let z = 2; z < SZ - 2; z++) {
+        for (let y = 5; y >= 2; y--) {
+          const m = g.get(x, y, z);
+          if (m === TILES.TRAVERTINE_SIDE || m === TILES.CALCITE) {
+            // If adjacent to water on same level, turn top block into sleek travertine slab lip!
+            const adjW = g.get(x + 1, y, z) === TILES.WATER || g.get(x - 1, y, z) === TILES.WATER || g.get(x, y, z + 1) === TILES.WATER || g.get(x, y, z - 1) === TILES.WATER;
+            const aboveEmpty = g.get(x, y + 1, z) < 0;
+            if (adjW && aboveEmpty && (x + z) % 2 === 0) {
+              g.set(x, y, z, -1);
+              solidMB.addBox(x + ox, y + oy, z + oz, x + ox + 1, y + oy + 0.56, z + oz + 1, { top: TILES.TRAVERTINE_TOP, bot: TILES.TRAVERTINE_TOP, side: TILES.TRAVERTINE_SIDE });
+            }
+          }
+        }
+      }
+
+      g.emitTo(solidMB, waterMB, ox, oy, oz);
+
+      // Shimmering water overflow curtains between terraces!
+      waterMB.addBox(-2.2, 3.85, -1.2, -1.98, 4.90, 0.2, TILES.WATER, [1.1, 1.15, 1.15]);
+      waterMB.addBox( 1.0, 2.85,  0.4,  1.22, 3.90, 1.8, TILES.WATER, [1.1, 1.15, 1.15]);
+      waterMB.addBox( 3.6, 1.85,  1.8,  3.82, 2.90, 3.0, TILES.WATER, [1.1, 1.15, 1.15]);
+
+      // Evaporating salt crusts & oasis ferns along the outer travertine edges
+      solidMB.addSaltCrust(5, 2, -2, 'thin');
+      solidMB.addSaltCrust(6, 2, -1, 'cluster');
+      solidMB.addSaltCrust(4, 2, -3, 'thick');
+      cutoutMB.addCross(-6, 6, -4, 0.85, 0.9, TILES.GROTTO_FERN);
+      cutoutMB.addCross(-5, 6, -5, 0.82, 0.85, TILES.GROTTO_FERN);
+      cutoutMB.addCross(-3, 6, -5, 0.85, 0.9, TILES.GROTTO_FERN);
+      cutoutMB.addCross(-6, 8, -4, 0.9, 1.0, TILES.SEEP_CURTAIN);
+      cutoutMB.addCross(-4, 8, -5, 0.9, 1.0, TILES.SEEP_CURTAIN);
+
+      if (state.showSteve) solidMB.addSteve(-5.4, 2.0, 3.8, 0.6);
+      if (state.showTorch) { solidMB.addTorch(6.0, 2.0, 0.0); torchFlame = [6.5, 2.66, 0.5]; }
+
+      beams.push({ x: -3.0, yTop: 11.5, yBot: 4.8, z: -1.5, rTop: 2.1, rBot: 3.6 });
+      ripples.push(
+        { x: -4.2, y: 4.90, z: -2.2, phase: 0.2 },
+        { x: -1.2, y: 3.90, z: -0.3, phase: 1.8 },
+        { x:  2.0, y: 2.90, z:  1.1, phase: 3.1 },
+        { x:  4.5, y: 1.90, z:  2.8, phase: 4.6 }
+      );
+      drips.push(
+        { x: -4.5, yTop: 8.2, yBot: 4.9, z: -2.5, phase: 0.4, speed: 0.6 },
+        { x: -1.5, yTop: 8.5, yBot: 3.9, z: -0.5, phase: 2.7, speed: 0.5 }
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    // SCENE 4: KITUM-STYLE MINERAL SALT-LICK GALLERY
+    // -----------------------------------------------------------------------
+    else if (sceneName === 'salt') {
+      const SX = 18, SY = 12, SZ = 16;
+      const ox = -9, oy = 0, oz = -8;
+      const g = new VoxelGrid(SX, SY, SZ);
+
+      for (let x = 0; x < SX; x++) for (let z = 0; z < SZ; z++) {
+        const wx = x + ox, wz = z + oz;
+        const d = Math.hypot(wx * 0.92, (wz + 1.0) * 1.05);
+        for (let y = 0; y < SY; y++) {
+          let m = y === 0 ? TILES.DARK_BEDROCK : (y >= 9 ? TILES.DRIPSTONE : TILES.TUFF);
+          if (y === 1 && (x + z) % 3 === 0) m = TILES.PACKED_MUD;
+          g.set(x, y, z, m);
+        }
+        if (d < 7.5) {
+          const ceilH = Math.round(10.4 - d * d * 0.08);
+          for (let y = 2; y <= ceilH; y++) g.set(x, y, z, -1);
+        }
+        if (state.openCutaway && wz > 2.8 && Math.abs(wx) < 7.5) {
+          for (let y = 2; y < 10; y++) g.set(x, y, z, -1);
+        }
+      }
+
+      // Rich Kitum Salt Veins streaking across the back and right tuff walls!
+      const veins = [
+        [-4,3,-6],[-3,4,-6],[-2,4,-7],[-1,5,-7],[0,4,-7],[1,5,-7],[2,3,-7],[3,4,-7],[4,5,-6],
+        [5,3,-5],[5,4,-4],[6,5,-3],[6,3,-2],[6,4,-1],[5,3,0],[-5,4,-5],[-6,3,-4],
+        [1,3,-7],[0,6,-6],[3,6,-6],[5,6,-4]
+      ];
+      for (const [wx, wy, wz] of veins) {
+        if (g.isOpaque(wx - ox, wy - oy, wz - oz)) g.set(wx - ox, wy - oy, wz - oz, TILES.SALT_VEIN);
+      }
+
+      // Small mineral seep puddle on left corner
+      for (const [wx, wz] of [[-5, 0], [-4, 0], [-5, 1], [-4, 1]]) {
+        g.set(wx - ox, 1, wz - oz, TILES.WET_TRAVERTINE);
+        g.set(wx - ox, 2, wz - oz, TILES.WATER);
+      }
+      g.set(-3 - ox, 2, 0 - oz, TILES.TRAVERTINE_SIDE);
+      g.set(-3 - ox, 2, 1 - oz, TILES.CALCITE);
+
+      g.emitTo(solidMB, waterMB, ox, oy, oz);
+
+      // 4 Sculpted Kitum Salt-Lick Pillars (varied heights + tusk-scoured stump!)
+      // Main Hero Pillar
+      solidMB.addSaltPillar(-2, 2, -2, 'base');
+      for (let py = 3; py <= 8; py++) solidMB.addSaltPillar(-2, py, -2, 'mid');
+      solidMB.addSaltPillar(-2, 9, -2, 'top');
+      // Secondary Pillar
+      solidMB.addSaltPillar(3, 2, -3, 'base');
+      for (let py = 3; py <= 7; py++) solidMB.addSaltPillar(3, py, -3, 'mid');
+      solidMB.addSaltPillar(3, 8, -3, 'top');
+      // Corner Pillar
+      solidMB.addSaltPillar(4, 2, 1, 'base');
+      for (let py = 3; py <= 6; py++) solidMB.addSaltPillar(4, py, 1, 'mid');
+      solidMB.addSaltPillar(4, 7, 1, 'top');
+      // Tusk-gouged Salt-Lick Stump in foreground!
+      solidMB.addSaltPillar(0, 2, 0, 'stump');
+
+      // Crystalline Mineral Salt Crusts (all 3 growth stages!)
+      const crusts = [
+        [-3,2,-2,'thick'], [-1,2,-2,'cluster'], [-2,2,-1,'thick'], [-2,2,-3,'thin'],
+        [2,2,-3,'cluster'], [3,2,-2,'thick'], [4,2,-3,'thin'], [1,2,-2,'thin'],
+        [-1,2,0,'thin'], [1,2,0,'cluster'], [0,2,1,'thick'], [3,2,1,'cluster'],
+        [4,2,0,'thick'], [2,2,-1,'thin'], [5,2,-1,'thin'],
+      ];
+      for (const [cx, cy, cz, st] of crusts) solidMB.addSaltCrust(cx, cy, cz, st);
+
+      // Ancient Ochre Eland mural flush against a dry sheltered tuff wall shelf
+      solidMB.addBox(0, 3, -7, 1, 5, -6, TILES.TUFF);
+      cutoutMB.addQuad([0, 5.0, -5.97], [0, 4.0, -5.97], [1, 4.0, -5.97], [1, 5.0, -5.97], [0, 0, 1], TILES.ROCK_ART_ELAND, [1, 1, 1], 1.0, [0, 0, 1, 1], true);
+
+      // Seep curtains from vault ceiling
+      for (const [sx, sy, sz] of [[-4, 8, -3], [1, 9, -4], [4, 7, -1]]) {
+        cutoutMB.addCross(sx, sy, sz, 0.85, 1.0, TILES.SEEP_CURTAIN);
+      }
+
+      if (state.showTorch) { solidMB.addTorch(1.8, 2.0, 2.4); torchFlame = [2.3, 2.66, 2.9]; }
+      if (state.showSteve) solidMB.addSteve(-1.0, 2.0, 2.4, 0.3);
+      ripples.push({ x: -4.5, y: 2.90, z: 0.5, phase: 0.7 });
+      drips.push({ x: -4.5, yTop: 8.2, yBot: 2.9, z: 0.5, phase: 1.2, speed: 0.45 });
+    }
+
+    // -----------------------------------------------------------------------
+    // SCENE 5: NEW CAVE BLOCK KIT + PASS 3 GROTTO KIT TURNTABLE
+    // -----------------------------------------------------------------------
+    else if (sceneName === 'kit') {
+      // Studio tuff display floor
+      for (let x = -6; x <= 6; x++) for (let z = -4; z <= 4; z++) {
+        solidMB.addBox(x, 0, z, x + 1, 0.5, z + 1, (x + z) % 2 === 0 ? TILES.TUFF : TILES.ANDESITE);
+      }
+      // Front Row (z = +2): 5 NEW Cave Biome Signature Blocks!
+      // 1. Travertine Rimstone Full + Slab
+      solidMB.addBox(-5, 0.5, 1.5, -4, 1.5, 2.5, { top: TILES.TRAVERTINE_TOP, bot: TILES.TRAVERTINE_TOP, side: TILES.TRAVERTINE_SIDE });
+      solidMB.addBox(-4, 0.5, 1.5, -3, 1.0, 2.5, { top: TILES.TRAVERTINE_TOP, bot: TILES.TRAVERTINE_TOP, side: TILES.TRAVERTINE_SIDE });
+
+      // 2. Wet Travertine + shallow 1b water test cup
+      solidMB.addBox(-2, 0.5, 1.5, -1, 1.5, 2.5, TILES.WET_TRAVERTINE);
+      waterMB.addBox(-2, 1.5, 1.5, -1, 2.25, 2.5, TILES.WATER);
+
+      // 3. Kitum Salt-Lick Pillar (Base + Mid + Top full 3-block showcase)
+      solidMB.addSaltPillar(0, 0.5, 1.5, 'base');
+      solidMB.addSaltPillar(0, 1.5, 1.5, 'mid');
+      solidMB.addSaltPillar(0, 2.5, 1.5, 'top');
+
+      // 4. Mineral Salt Crust (thin, thick, cluster)
+      solidMB.addSaltCrust(2, 0.5, 1.5, 'cluster');
+      solidMB.addSaltCrust(3, 0.5, 1.5, 'thick');
+
+      // 5. Travertine Seep Curtain hanging from a dripstone arch block
+      solidMB.addBox(4.5, 2.5, 1.5, 5.5, 3.5, 2.5, TILES.DRIPSTONE);
+      cutoutMB.addCross(4.5, 1.5, 1.5, 0.9, 1.0, TILES.SEEP_CURTAIN);
+      cutoutMB.addCross(4.5, 0.5, 1.5, 0.9, 1.0, TILES.SEEP_CURTAIN);
+
+      // Back Row (z = -2): 4 Reused Pass 3 Grotto Kit Blocks!
+      // A. Hanging Rock Fig Cave Root
+      solidMB.addBox(-4, 3.0, -2.5, -3, 4.0, -1.5, TILES.DRIPSTONE);
+      cutoutMB.addCross(-4, 2.0, -2.5, 0.9, 1.0, TILES.CAVE_ROOT);
+      cutoutMB.addCross(-4, 1.0, -2.5, 0.9, 1.0, TILES.CAVE_ROOT);
+
+      // B. Grotto Moss + Grotto Fern on rooted dirt
+      solidMB.addBox(-1.5, 0.5, -2.5, -0.5, 1.5, -1.5, TILES.ROOTED_DIRT);
+      cutoutMB.addQuad([-1.5, 1.54, -2.5], [-1.5, 1.54, -1.5], [-0.5, 1.54, -1.5], [-0.5, 1.54, -2.5], [0, 1, 0], TILES.GROTTO_MOSS);
+      cutoutMB.addCross(-1.5, 1.5, -2.5, 0.88, 0.95, TILES.GROTTO_FERN);
+
+      // C. Kopje Salt Vein block
+      solidMB.addBox(1.0, 0.5, -2.5, 2.0, 1.5, -1.5, TILES.SALT_VEIN);
+      solidMB.addBox(1.0, 1.5, -2.5, 2.0, 2.5, -1.5, TILES.SALT_VEIN);
+
+      // D. Ancient Ochre Eland Rock Art on tuff slab
+      solidMB.addBox(3.5, 0.5, -2.5, 4.5, 2.5, -1.5, TILES.TUFF);
+      cutoutMB.addQuad([3.5, 2.2, -1.46], [3.5, 1.2, -1.46], [4.5, 1.2, -1.46], [4.5, 2.2, -1.46], [0, 0, 1], TILES.ROCK_ART_ELAND, [1, 1, 1], 1.0, [0, 0, 1, 1], true);
+
+      if (state.showSteve) solidMB.addSteve(-5.8, 0.5, -1.2, 0.4);
+    }
+
+    return {
+      solid: solidMB.toFloat32(),
+      solidTris: solidMB.triCount(),
+      cutout: cutoutMB.toFloat32(),
+      cutoutTris: cutoutMB.triCount(),
+      water: waterMB.toFloat32(),
+      waterTris: waterMB.triCount(),
+      beams,
+      drips,
+      ripples,
+      torchPos,
+      torchFlame,
+    };
+  }
+
+  // =========================================================================
+  // 5. Matrix Math & Orbit Camera
+  // =========================================================================
+  function mat4Perspective(fovRad, aspect, near, far) {
+    const f = 1 / Math.tan(fovRad / 2);
+    const nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0,
+    ]);
+  }
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let zl = Math.hypot(zx, zy, zz) || 1;
+    zx /= zl; zy /= zl; zz /= zl;
+    let xx = up[1] * zz - up[2] * zy;
+    let xy = up[2] * zx - up[0] * zz;
+    let xz = up[0] * zy - up[1] * zx;
+    let xl = Math.hypot(xx, xy, xz) || 1;
+    xx /= xl; xy /= xl; xz /= xl;
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+      -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+      -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+      1,
+    ]);
+  }
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] =
+          a[0 * 4 + r] * b[c * 4 + 0] +
+          a[1 * 4 + r] * b[c * 4 + 1] +
+          a[2 * 4 + r] * b[c * 4 + 2] +
+          a[3 * 4 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+
+  const cam = {
+    yaw: -0.46, pitch: 0.25, dist: 31, target: [0, 6.2, -1.0],
+    tYaw: -0.46, tPitch: 0.25, tDist: 31, tTarget: [0, 6.2, -1.0],
+  };
+
+  function applyPreset(p, instant = false) {
+    cam.tYaw = p.yaw; cam.tPitch = p.pitch; cam.tDist = p.dist; cam.tTarget = [...p.target];
+    if (instant) {
+      cam.yaw = p.yaw; cam.pitch = p.pitch; cam.dist = p.dist; cam.target = [...p.target];
+    }
+  }
+
+  // =========================================================================
+  // 6. WebGL Renderer Initialization & Shaders
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  let gl = null;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(sh));
+    }
+    return sh;
+  }
+  function createProgram(vs, fs) {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(prog));
+    }
+    return prog;
+  }
+
+  function initWebGL() {
+    gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) throw new Error('WebGL context unavailable.');
+
+    // Sky gradient shader
+    const progSky = createProgram(
+      `attribute vec2 aPos;
+       varying vec2 vUv;
+       void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.999, 1.0); }`,
+      `precision mediump float;
+       varying vec2 vUv;
+       uniform vec3 uTop, uBot;
+       void main() {
+         vec3 col = mix(uBot, uTop, smoothstep(0.0, 1.0, vUv.y));
+         gl_FragColor = vec4(col, 1.0);
+       }`
+    );
+
+    // Main Minecraft voxel + skylight-falloff + warm dynamic torchlight shader
+    const progMesh = createProgram(
+      `attribute vec3 aPos, aNorm, aCol;
+       attribute vec2 aUv;
+       attribute float aAo, aSky;
+       uniform mat4 uVP;
+       varying vec3 vPos, vNorm, vCol;
+       varying vec2 vUv;
+       varying float vAo, vSky;
+       void main() {
+         vPos = aPos; vNorm = aNorm; vCol = aCol; vUv = aUv; vAo = aAo; vSky = aSky;
+         gl_Position = uVP * vec4(aPos, 1.0);
+       }`,
+      `precision mediump float;
+       varying vec3 vPos, vNorm, vCol;
+       varying vec2 vUv;
+       varying float vAo, vSky;
+       uniform sampler2D uTex;
+       uniform vec3 uSunDir, uSunCol, uAmbCol, uFogCol, uCamPos, uTorchPos, uTint;
+       uniform float uAlphaCutoff, uAlphaMul, uTorchStr;
+       void main() {
+         vec4 tex = texture2D(uTex, vUv);
+         if (tex.a < uAlphaCutoff) discard;
+         vec3 n = normalize(vNorm);
+         float ndl = max(dot(n, normalize(uSunDir)), 0.0);
+         float hemi = 0.55 + 0.45 * n.y;
+         // Skylight-modulated directional sunlight (bright in sinkholes, cool & dim in deep tuff vaults)
+         vec3 skyLit = (uAmbCol * hemi + uSunCol * ndl * (0.28 + 0.72 * vSky)) * (0.48 + 0.58 * vSky);
+         // Warm player torchlight point bounce inside Kitum Salt Gallery
+         vec3 toT = uTorchPos - vPos;
+         float dT = length(toT);
+         float att = uTorchStr / (1.0 + 0.095 * dT * dT);
+         float tDot = 0.42 + 0.58 * max(dot(n, toT / max(dT, 0.001)), 0.0);
+         vec3 torchLit = vec3(1.08, 0.66, 0.30) * att * tDot;
+
+         vec3 col = tex.rgb * vCol * uTint * (skyLit + torchLit) * vAo;
+         // Subtle depth atmosphere
+         float dist = length(uCamPos - vPos);
+         float fog = clamp((dist - 24.0) / 58.0, 0.0, 0.52);
+         col = mix(col, uFogCol, fog);
+         gl_FragColor = vec4(col, tex.a * uAlphaMul);
+       }`
+    );
+
+    // Volumetric Sunbeams, Water Drips, Ripples & Floating Motes shader (untextured colored alpha)
+    const progFx = createProgram(
+      `attribute vec3 aPos;
+       attribute vec4 aCol;
+       uniform mat4 uVP;
+       varying vec4 vCol;
+       void main() { vCol = aCol; gl_Position = uVP * vec4(aPos, 1.0); }`,
+      `precision mediump float;
+       varying vec4 vCol;
+       void main() { gl_FragColor = vCol; }`
+    );
+
+    // Upload crisp pixel-art atlas
+    const atlasCvs = buildAtlasCanvas();
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCvs);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    const bufSky = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufSky);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1]), gl.STATIC_DRAW);
+
+    return {
+      progSky, progMesh, progFx, tex, bufSky,
+      bufSolid: gl.createBuffer(),
+      bufCutout: gl.createBuffer(),
+      bufWater: gl.createBuffer(),
+      bufFx: gl.createBuffer(),
+      locSky: {
+        aPos: gl.getAttribLocation(progSky, 'aPos'),
+        uTop: gl.getUniformLocation(progSky, 'uTop'),
+        uBot: gl.getUniformLocation(progSky, 'uBot'),
+      },
+      locMesh: {
+        aPos: gl.getAttribLocation(progMesh, 'aPos'),
+        aNorm: gl.getAttribLocation(progMesh, 'aNorm'),
+        aUv: gl.getAttribLocation(progMesh, 'aUv'),
+        aCol: gl.getAttribLocation(progMesh, 'aCol'),
+        aAo: gl.getAttribLocation(progMesh, 'aAo'),
+        aSky: gl.getAttribLocation(progMesh, 'aSky'),
+        uVP: gl.getUniformLocation(progMesh, 'uVP'),
+        uTex: gl.getUniformLocation(progMesh, 'uTex'),
+        uSunDir: gl.getUniformLocation(progMesh, 'uSunDir'),
+        uSunCol: gl.getUniformLocation(progMesh, 'uSunCol'),
+        uAmbCol: gl.getUniformLocation(progMesh, 'uAmbCol'),
+        uFogCol: gl.getUniformLocation(progMesh, 'uFogCol'),
+        uCamPos: gl.getUniformLocation(progMesh, 'uCamPos'),
+        uTorchPos: gl.getUniformLocation(progMesh, 'uTorchPos'),
+        uTint: gl.getUniformLocation(progMesh, 'uTint'),
+        uAlphaCutoff: gl.getUniformLocation(progMesh, 'uAlphaCutoff'),
+        uAlphaMul: gl.getUniformLocation(progMesh, 'uAlphaMul'),
+        uTorchStr: gl.getUniformLocation(progMesh, 'uTorchStr'),
+      },
+      locFx: {
+        aPos: gl.getAttribLocation(progFx, 'aPos'),
+        aCol: gl.getAttribLocation(progFx, 'aCol'),
+        uVP: gl.getUniformLocation(progFx, 'uVP'),
+      },
+    };
+  }
+
+  // =========================================================================
+  // 7. Dynamic Atmospheric FX Builder (Sun-Shaft Cones, Floating Motes, Drips, Pool Ripples)
+  // =========================================================================
+  function buildFxVerts(sceneData, t, mode) {
+    const out = []; // 7 floats per vertex: x,y,z, r,g,b,a
+    const pushTri = (a, b, c, ca, cb, cc) => {
+      out.push(
+        a[0], a[1], a[2], ca[0], ca[1], ca[2], ca[3],
+        b[0], b[1], b[2], cb[0], cb[1], cb[2], cb[3],
+        c[0], c[1], c[2], cc[0], cc[1], cc[2], cc[3]
+      );
+    };
+    const pushQuad = (p0, p1, p2, p3, c0, c1, c2, c3) => {
+      pushTri(p0, p1, p2, c0, c1, c2);
+      pushTri(p0, p2, p3, c0, c2, c3);
+    };
+    const pushDot = (cx, cy, cz, s, col) => {
+      pushQuad([cx - s, cy - s, cz], [cx + s, cy - s, cz], [cx + s, cy + s, cz], [cx - s, cy + s, cz], col, col, col, col);
+      pushQuad([cx, cy - s, cz - s], [cx, cy - s, cz + s], [cx, cy + s, cz + s], [cx, cy + s, cz - s], col, col, col, col);
+    };
+
+    // 1. Volumetric Skylight Sun-Shafts + Drifting Golden Motes
+    if (state.showSunbeams && sceneData.beams.length) {
+      const bc = mode.beamCol;
+      const ba = mode.beamAlpha;
+      const segs = 14;
+      for (const bm of sceneData.beams) {
+        const tx = mode.beamTiltX, tz = mode.beamTiltZ;
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          const pT0 = [bm.x + Math.cos(a0) * bm.rTop, bm.yTop, bm.z + Math.sin(a0) * bm.rTop];
+          const pT1 = [bm.x + Math.cos(a1) * bm.rTop, bm.yTop, bm.z + Math.sin(a1) * bm.rTop];
+          const pB0 = [bm.x + tx + Math.cos(a0) * bm.rBot, bm.yBot, bm.z + tz + Math.sin(a0) * bm.rBot];
+          const pB1 = [bm.x + tx + Math.cos(a1) * bm.rBot, bm.yBot, bm.z + tz + Math.sin(a1) * bm.rBot];
+          const shimmer = 0.85 + 0.15 * Math.sin(t * 0.9 + i * 1.1);
+          const cTop = [bc[0], bc[1], bc[2], ba * shimmer];
+          const cBot = [bc[0], bc[1], bc[2], 0.0];
+          pushQuad(pT0, pB0, pB1, pT1, cTop, cBot, cBot, cTop);
+        }
+        // Floating golden sunbeam dust motes drifting down the shaft
+        const moteCount = Math.round(bm.rTop * 8);
+        for (let m = 0; m < moteCount; m++) {
+          const seed = m * 17.31 + bm.x * 3.1;
+          const frac = ((t * 0.045 + hash2(m, 3)) % 1.0);
+          const y = lerp(bm.yTop - 0.5, bm.yBot + 0.4, frac);
+          const r = lerp(bm.rTop, bm.rBot, frac) * (0.2 + 0.72 * hash2(m, 7));
+          const ang = seed + t * 0.18;
+          const mx = bm.x + tx * frac + Math.cos(ang) * r;
+          const mz = bm.z + tz * frac + Math.sin(ang) * r;
+          const fade = Math.sin(frac * Math.PI);
+          pushDot(mx, y, mz, 0.065, [bc[0], bc[1], bc[2], 0.78 * fade]);
+        }
+      }
+    }
+
+    // 2. Falling Cave Condensation Water Drips + Expanding Seep-Pool Ripple Rings!
+    if (state.showDrips) {
+      for (const dr of sceneData.drips) {
+        const cycle = (t * dr.speed + dr.phase) % 1.0;
+        if (cycle < 0.78) {
+          const f = cycle / 0.78;
+          const y = lerp(dr.yTop, dr.yBot, f * f);
+          pushDot(dr.x, y, dr.z, 0.055, [0.58, 0.88, 0.92, 0.88]);
+        } else {
+          // Splash ring where drip hits water!
+          const rf = (cycle - 0.78) / 0.22;
+          const rad = 0.08 + rf * 0.58;
+          const alpha = (1.0 - rf) * 0.65;
+          const rSegs = 10;
+          for (let i = 0; i < rSegs; i++) {
+            const a0 = (i / rSegs) * Math.PI * 2, a1 = ((i + 1) / rSegs) * Math.PI * 2;
+            const p0 = [dr.x + Math.cos(a0) * rad, dr.yBot + 0.03, dr.z + Math.sin(a0) * rad];
+            const p1 = [dr.x + Math.cos(a1) * rad, dr.yBot + 0.03, dr.z + Math.sin(a1) * rad];
+            const p2 = [dr.x + Math.cos(a1) * (rad + 0.05), dr.yBot + 0.03, dr.z + Math.sin(a1) * (rad + 0.05)];
+            const p3 = [dr.x + Math.cos(a0) * (rad + 0.05), dr.yBot + 0.03, dr.z + Math.sin(a0) * (rad + 0.05)];
+            const c = [0.76, 0.96, 0.98, alpha];
+            pushQuad(p0, p1, p2, p3, c, c, c, c);
+          }
+        }
+      }
+      // Ambient gentle pool ripples on Rimstone Basins
+      for (const rp of sceneData.ripples) {
+        const rf = ((t * 0.38 + rp.phase) % 1.0);
+        const rad = 0.14 + rf * 0.85;
+        const alpha = (1.0 - rf) * 0.44;
+        const rSegs = 12;
+        for (let i = 0; i < rSegs; i++) {
+          const a0 = (i / rSegs) * Math.PI * 2, a1 = ((i + 1) / rSegs) * Math.PI * 2;
+          const p0 = [rp.x + Math.cos(a0) * rad, rp.y, rp.z + Math.sin(a0) * rad];
+          const p1 = [rp.x + Math.cos(a1) * rad, rp.y, rp.z + Math.sin(a1) * rad];
+          const p2 = [rp.x + Math.cos(a1) * (rad + 0.045), rp.y, rp.z + Math.sin(a1) * (rad + 0.045)];
+          const p3 = [rp.x + Math.cos(a0) * (rad + 0.045), rp.y, rp.z + Math.sin(a0) * (rad + 0.045)];
+          const c = [0.82, 0.98, 0.98, alpha];
+          pushQuad(p0, p1, p2, p3, c, c, c, c);
+        }
+      }
+    }
+
+    // 3. Torch Flame Glow Halo (when Torch Glow active)
+    if (state.showTorch && sceneData.torchFlame) {
+      const tf = sceneData.torchFlame;
+      const flick = 0.9 + 0.12 * Math.sin(t * 14.0) + 0.08 * Math.cos(t * 23.0);
+      pushDot(tf[0], tf[1], tf[2], 0.22 * flick, [1.0, 0.72, 0.24, 0.42]);
+    }
+
+    return new Float32Array(out);
+  }
+
+  // =========================================================================
+  // 8. UI Wiring, Scene Rebuild & Main Render Loop
+  // =========================================================================
+  let R = null;
+  let curScene = null;
+
+  function setBtnActive(btn, active) {
+    if (active) {
+      btn.style.backgroundColor = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.backgroundColor = 'transparent';
+      btn.style.color = 'var(--foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  }
+
+  function refreshUI() {
+    document.querySelectorAll('#sceneTabs button').forEach(b => setBtnActive(b, b.dataset.scene === state.scene));
+    document.querySelectorAll('#modeBtns button').forEach(b => {
+      const on = b.dataset.mode === state.mode;
+      b.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
+      b.style.backgroundColor = on ? 'rgba(128,128,128,0.14)' : 'transparent';
+    });
+    setBtnActive(document.getElementById('togSunbeams'), state.showSunbeams);
+    setBtnActive(document.getElementById('togDrips'), state.showDrips);
+    setBtnActive(document.getElementById('togTorch'), state.showTorch);
+    setBtnActive(document.getElementById('togSurface'), state.showSurface);
+    setBtnActive(document.getElementById('togCutaway'), state.openCutaway);
+    setBtnActive(document.getElementById('togSteve'), state.showSteve);
+    setBtnActive(document.getElementById('togPanel'), state.panelOpen);
+
+    const panel = document.getElementById('inspectorPanel');
+    panel.classList.toggle('hidden', !state.panelOpen);
+
+    const m = MODES[state.mode];
+    document.getElementById('lightBadge').innerHTML =
+      `<span class="swatch-chip" style="background:${m.dot}"></span><span>${m.label}</span>`;
+    document.getElementById('sceneNote').textContent = SCENE_META[state.scene].note;
+
+    const presetsEl = document.getElementById('camPresets');
+    presetsEl.innerHTML = '';
+    for (const p of SCENE_META[state.scene].presets) {
+      const btn = document.createElement('button');
+      btn.className = 'pill-btn px-2 py-0.5 rounded text-xs font-medium border border-[var(--border)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)]';
+      btn.textContent = p.name;
+      btn.onclick = () => applyPreset(p, false);
+      presetsEl.appendChild(btn);
+    }
+  }
+
+  function rebuildScene(resetCam = false) {
+    curScene = buildSceneData(state.scene);
+    gl.bindBuffer(gl.ARRAY_BUFFER, R.bufSolid);
+    gl.bufferData(gl.ARRAY_BUFFER, curScene.solid, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, R.bufCutout);
+    gl.bufferData(gl.ARRAY_BUFFER, curScene.cutout, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, R.bufWater);
+    gl.bufferData(gl.ARRAY_BUFFER, curScene.water, gl.STATIC_DRAW);
+
+    const totalTris = curScene.solidTris + curScene.cutoutTris + curScene.waterTris;
+    document.getElementById('statTris').textContent = `${totalTris.toLocaleString()} tris`;
+
+    if (resetCam) applyPreset(SCENE_META[state.scene].presets[0], false);
+    refreshUI();
+  }
+
+  // Pointer Orbit / Pan / Zoom controls
+  let dragMode = null, lastX = 0, lastY = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (dragMode === 'orbit') {
+      cam.tYaw -= dx * 0.008;
+      cam.tPitch = clamp(cam.tPitch + dy * 0.007, -1.15, 1.38);
+    } else {
+      const scale = cam.tDist * 0.0018;
+      const rx = Math.cos(cam.tYaw), rz = -Math.sin(cam.tYaw);
+      cam.tTarget[0] -= rx * dx * scale;
+      cam.tTarget[2] -= rz * dx * scale;
+      cam.tTarget[1] += dy * scale;
+    }
+  });
+  canvas.addEventListener('pointerup', () => { dragMode = null; });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    cam.tDist = clamp(cam.tDist * (1 + e.deltaY * 0.001), 4.0, 52.0);
+  }, { passive: false });
+
+  // Bind UI buttons
+  document.querySelectorAll('#sceneTabs button').forEach(btn => {
+    btn.onclick = () => {
+      state.scene = btn.dataset.scene;
+      rebuildScene(true);
+    };
+  });
+  document.querySelectorAll('#modeBtns button').forEach(btn => {
+    btn.onclick = () => {
+      state.mode = btn.dataset.mode;
+      refreshUI();
+    };
+  });
+  document.getElementById('togSunbeams').onclick = () => { state.showSunbeams = !state.showSunbeams; refreshUI(); };
+  document.getElementById('togDrips').onclick    = () => { state.showDrips = !state.showDrips; refreshUI(); };
+  document.getElementById('togTorch').onclick    = () => { state.showTorch = !state.showTorch; rebuildScene(false); };
+  document.getElementById('togSurface').onclick  = () => { state.showSurface = !state.showSurface; rebuildScene(false); };
+  document.getElementById('togCutaway').onclick  = () => { state.openCutaway = !state.openCutaway; rebuildScene(false); };
+  document.getElementById('togSteve').onclick    = () => { state.showSteve = !state.showSteve; rebuildScene(false); };
+  document.getElementById('togPanel').onclick    = () => { state.panelOpen = !state.panelOpen; refreshUI(); };
+
+  function drawMeshBuffer(buf, vertCount, cutoff, alphaMul, tint, cullFace) {
+    if (vertCount <= 0) return;
+    if (cullFace) gl.enable(gl.CULL_FACE); else gl.disable(gl.CULL_FACE);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    const L = R.locMesh;
+    const stride = 13 * 4;
+    gl.enableVertexAttribArray(L.aPos);  gl.vertexAttribPointer(L.aPos,  3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(L.aNorm); gl.vertexAttribPointer(L.aNorm, 3, gl.FLOAT, false, stride, 12);
+    gl.enableVertexAttribArray(L.aUv);   gl.vertexAttribPointer(L.aUv,   2, gl.FLOAT, false, stride, 24);
+    gl.enableVertexAttribArray(L.aCol);  gl.vertexAttribPointer(L.aCol,  3, gl.FLOAT, false, stride, 32);
+    gl.enableVertexAttribArray(L.aAo);   gl.vertexAttribPointer(L.aAo,   1, gl.FLOAT, false, stride, 44);
+    gl.enableVertexAttribArray(L.aSky);  gl.vertexAttribPointer(L.aSky,  1, gl.FLOAT, false, stride, 48);
+    gl.uniform1f(L.uAlphaCutoff, cutoff);
+    gl.uniform1f(L.uAlphaMul, alphaMul);
+    gl.uniform3fv(L.uTint, tint);
+    gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+  }
+
+  function disableMeshAttribs() {
+    const L = R.locMesh;
+    gl.disableVertexAttribArray(L.aPos);
+    gl.disableVertexAttribArray(L.aNorm);
+    gl.disableVertexAttribArray(L.aUv);
+    gl.disableVertexAttribArray(L.aCol);
+    gl.disableVertexAttribArray(L.aAo);
+    gl.disableVertexAttribArray(L.aSky);
+  }
+
+  let lastTs = performance.now(), fpsAcc = 0, fpsFrames = 0;
+
+  function frame(ts) {
+    const dt = Math.min((ts - lastTs) * 0.001, 0.05);
+    lastTs = ts;
+    state.time += dt;
+    fpsAcc += dt; fpsFrames++;
+    if (fpsAcc >= 0.5) {
+      document.getElementById('statFps').textContent = `${Math.round(fpsFrames / fpsAcc)} fps`;
+      fpsAcc = 0; fpsFrames = 0;
+    }
+
+    // Resize canvas crisply
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+    gl.viewport(0, 0, w, h);
+
+    // Smooth camera interpolation
+    const k = 1 - Math.exp(-dt * 9.5);
+    cam.yaw = lerp(cam.yaw, cam.tYaw, k);
+    cam.pitch = lerp(cam.pitch, cam.tPitch, k);
+    cam.dist = lerp(cam.dist, cam.tDist, k);
+    for (let i = 0; i < 3; i++) cam.target[i] = lerp(cam.target[i], cam.tTarget[i], k);
+
+    const eye = [
+      cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+      cam.target[1] + Math.sin(cam.pitch) * cam.dist,
+      cam.target[2] + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+    ];
+    const vp = mat4Mul(mat4Perspective(0.84, w / h, 0.25, 160), mat4LookAt(eye, cam.target, [0, 1, 0]));
+    const mode = MODES[state.mode];
+
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // 1. Sky backdrop
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.BLEND);
+    gl.useProgram(R.progSky);
+    gl.bindBuffer(gl.ARRAY_BUFFER, R.bufSky);
+    gl.enableVertexAttribArray(R.locSky.aPos);
+    gl.vertexAttribPointer(R.locSky.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform3fv(R.locSky.uTop, mode.skyTop);
+    gl.uniform3fv(R.locSky.uBot, mode.skyBot);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(R.locSky.aPos);
+
+    // 2. Opaque & Cutout Voxel Geometry
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.useProgram(R.progMesh);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, R.tex);
+    const L = R.locMesh;
+    gl.uniformMatrix4fv(L.uVP, false, vp);
+    gl.uniform1i(L.uTex, 0);
+    gl.uniform3fv(L.uSunDir, mode.sunDir);
+    gl.uniform3fv(L.uSunCol, mode.sunCol);
+    gl.uniform3fv(L.uAmbCol, mode.ambCol);
+    gl.uniform3fv(L.uFogCol, mode.fogCol);
+    gl.uniform3fv(L.uCamPos, eye);
+    gl.uniform3fv(L.uTorchPos, curScene.torchPos);
+    const torchFlicker = 0.92 + 0.08 * Math.sin(state.time * 11.5);
+    gl.uniform1f(L.uTorchStr, state.showTorch ? mode.torchBase * torchFlicker : 0.0);
+
+    drawMeshBuffer(R.bufSolid, curScene.solidTris * 3, 0.5, 1.0, [1, 1, 1], true);
+    drawMeshBuffer(R.bufCutout, curScene.cutoutTris * 3, 0.45, 1.0, [1, 1, 1], false);
+
+    // 3. Translucent Rimstone Seep-Pool Water
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    drawMeshBuffer(R.bufWater, curScene.waterTris * 3, 0.05, 0.78, mode.waterTint, false);
+    disableMeshAttribs();
+
+    // 4. Volumetric Sun-Shafts, Floating Motes, Drips & Pool Ripples
+    const fxArr = buildFxVerts(curScene, state.time, mode);
+    const fxVerts = Math.floor(fxArr.length / 7);
+    document.getElementById('statFx').textContent = `${Math.floor(fxVerts / 3)} fx`;
+    if (fxVerts > 0) {
+      gl.useProgram(R.progFx);
+      gl.uniformMatrix4fv(R.locFx.uVP, false, vp);
+      gl.bindBuffer(gl.ARRAY_BUFFER, R.bufFx);
+      gl.bufferData(gl.ARRAY_BUFFER, fxArr, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(R.locFx.aPos);
+      gl.vertexAttribPointer(R.locFx.aPos, 3, gl.FLOAT, false, 28, 0);
+      gl.enableVertexAttribArray(R.locFx.aCol);
+      gl.vertexAttribPointer(R.locFx.aCol, 4, gl.FLOAT, false, 28, 12);
+      gl.drawArrays(gl.TRIANGLES, 0, fxVerts);
+      gl.disableVertexAttribArray(R.locFx.aPos);
+      gl.disableVertexAttribArray(R.locFx.aCol);
+    }
+
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    requestAnimationFrame(frame);
+  }
+
+  // Boot safely
+  try {
+    R = initWebGL();
+    applyPreset(SCENE_META[state.scene].presets[0], true);
+    rebuildScene(false);
+    requestAnimationFrame(frame);
+  } catch (err) {
+    document.getElementById('glErr').classList.remove('hidden');
+    document.getElementById('glErrMsg').textContent = String(err && err.message || err);
+  }
+})();
+</script>
+</body>
+</html>

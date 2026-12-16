@@ -92,3 +92,24 @@ Canonical studio page: `references/rocky_steppe/wonders_and_grotto_studio.html` 
   - `antcolonies:grotto_moss` (`2 px` lush damp seep-moss cushion)
   - `antcolonies:kopje_salt_vein` (multi-face sparkling Kitum-style mineral salt crust dropping `antcolonies:kopje_mineral_salt`)
 
+---
+
+## 6. Pass 4 — Shallow Kopje Cave Biome (`antcolonies:kopje_caverns`, `tools/kopje_caverns_export.js`)
+
+Canonical studio page: `references/rocky_steppe/kopje_caverns_studio.html` · Full cave biome & chamber spec: `data/antcolonies/rocky_steppe/kopje_caverns_spec.json` · Verifier: `node tools/kopje_caverns_export.js verify` (**`VERIFY PASS: 0 errors`** across **`10` PNGs, `13` block models [`18` elements], `6` item models, `6` blockstates + `1` spec**).
+
+- **Identity & Vertical Zone (`y = 32..64`, beneath `antcolonies:rocky_steppe`):**
+  - **Sun-Shaft & Seep-Pool Vaults** — shallow subterranean biome piercing directly up to Rocky Steppe via open **Sun-Shaft Sinkholes** and Hero Kopje grotto mouths (never deep deepslate grind, zero fantasy glow-fungi!).
+  - **Pure-Vanilla 1.21.1 Shell:** `tuff`, `dripstone_block`, `andesite`, `calcite`, `packed_mud`, `rooted_dirt`, `cobblestone`, slabs, upside-down stairs, walls & real `minecraft:water` (water tint `#3EB0A4`, water fog `#1E5450`, cave fog `#263038`).
+- **5 New Cave Biome Signature Blocks (pairing directly with the 4 reused Pass 3 Grotto Kit blocks):**
+  - **Travertine Rimstone (+ Slab) (`antcolonies:travertine_rimstone`, `antcolonies:travertine_rimstone_slab`):** Warm ivory-ochre banded mineral limestone forming curved natural retaining dams around terraced cave seep-pools.
+  - **Wet Travertine (`antcolonies:wet_travertine`):** Damp glistening mineral basin floor giving shallow `1b` rainwater pools a luminous turquoise-jade bounce under skylight domes naturally.
+  - **Kitum Salt-Lick Pillar (`antcolonies:kopje_salt_pillar`, `part=base|mid|top|stump`):** Sculpted pale pinkish-white crystalline mineral-salt columns inspired by Kenya's Mount Elgon Kitum Cave, featuring horizontal tusk-scoured bases and a broken `stump` variant (drops `2–4` `kopje_mineral_salt` or silk-touch; future wildlife salt-lick lure!).
+  - **Mineral Salt Crust (`antcolonies:kopje_salt_crust`, `stage=thin|thick|cluster`):** Sparkling crystalline floor crust ringing Kitum pillars and evaporating outer rimstone edges (drops `1–2` `kopje_mineral_salt`).
+  - **Travertine Seep Curtain (`antcolonies:cave_seep_curtain`, `part=body|tip`):** Delicate pale cream soda-straw mineral icicles hanging `1–3` blocks beside `rock_fig_cave_root` curtains around skylight rims & arches (non-damaging, occasional water drips).
+- **3 Signature Chambers:**
+  1. **Sun-Shaft Sinkhole Dome (`10–16 b` wide, `4–7 b` skylight opening):** Natural granite skylight with golden `kopje_sunbeam_mote` beams pouring down through `rock_fig_cave_root` + `cave_seep_curtain` curtains onto a `rooted_dirt` + `grotto_moss` + `grotto_fern` oasis island ringed by a clear seep pool.
+  2. **Stepped Calcite & Travertine Rimstone Terraces (`3–4` crescent tiers, `1 b` drops):** Cascading shallow pools walled by `travertine_rimstone`, `travertine_rimstone_slab`, and `calcite` over `wet_travertine` beds with live `kopje_pool_ripple` water lips.
+  3. **Kitum-Style Salt-Lick Gallery (`10–14 b` shaded cool tuff chamber):** Walls streaked with `kopje_salt_vein`, `2–4` towering `kopje_salt_pillar` columns + tusk-scoured `stump`s, clustered `kopje_salt_crust`, and rare dry-shelf `kopje_rock_art` murals (~1 in 3 galleries).
+
+
