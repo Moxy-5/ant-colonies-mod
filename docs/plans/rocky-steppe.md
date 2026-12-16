@@ -325,6 +325,10 @@ user's word.
 - **The air keeps them** (`SteppeAir`): a list of the beams found (32 at most), a found beam's 8 neighbours looked at at once (a wider opening lights together), 2 looked at again each tick and dropped when shut or past 32 blocks; `KopjeAir` keeps one beam particle up for each. Neon's `kopje_sunbeam_mote` particle is no longer let go on its own; its picture is the beam's specks.
 - Tests: `SunbeamTest` (offline: specks inside the column on dry ground and on a pool's surface, strength and warmth by the hour, and the picture `references/rocky_steppe/sunbeam_check.png`, Neon's beam beside ours at 8:00, 10:00, noon, 14:00 and 16:30); `SteppeAirTest`'s `theSunbeamsAreFoundTogetherAndDroppedWhenShut`; the grotto test now looks up every beam's ribbons (every eighth of a block) and the corners of its specks over a minute among the real blocks: none in a block. Film `steppe_air_look` waits for the user's word.
 
+## The cave sunbeams, as built (2026-12-16, `claude/rocky-steppe-air`; the user: "those are the ones I want")
+
+- Replace the ribbon beams above: found uncommitted in the main folder (author not known) and taken in on the user's word. `client/dust/CaveSunbeams` (the finding and the drawing), `CaveBeamVolume` (one opening from neighbouring skylight columns, the shaft carved clear of blocks), `LevelCaveWorld` (the blocks), `Sunbeam` (the colours and strengths by the hour, moon and weather). They lean with the sun up to 0.30 and widen below the roof, unlike the straight beams above: the user's choice. Kopje grottos and every Overworld cave skylight. Tests: `SunbeamTest`, the grotto test carving each skylight at 4 times of day.
+
 ## Real details added (my picks; say no to any)
 
 - **Pools on the ground too** (step 2): Neon's gnammas sit on kopje terraces; real ones also wear into flat ground
