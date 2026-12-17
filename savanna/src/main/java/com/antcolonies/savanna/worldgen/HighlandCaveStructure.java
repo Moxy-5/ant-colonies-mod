@@ -73,8 +73,14 @@ public class HighlandCaveStructure extends Structure {
         return caves != null && caves.under(x, z, within, deep, around(registries, biomes, random, seed));
     }
 
+    /** For the tests: the big cave of the 640 by 640 blocks a spot lies in, or null. */
+    public static HighlandCaves.@Nullable Cave big(RegistryAccess registries, BiomeSource biomes, RandomState random, long seed, int x, int z) {
+        HighlandCaves caves = Highland.caves(random);
+        return caves == null ? null : caves.big(x, z, around(registries, biomes, random, seed));
+    }
+
     /** The caves of one chunk: its hollows, and the big cave whose hall has its middle there. */
-    static List<HighlandCaves.Cave> in(RegistryAccess registries, BiomeSource biomes, RandomState random, long seed, ChunkPos chunk) {
+    public static List<HighlandCaves.Cave> in(RegistryAccess registries, BiomeSource biomes, RandomState random, long seed, ChunkPos chunk) {
         HighlandCaves caves = Highland.caves(random);
         HighlandRivers rivers = Highland.rivers(random);
         int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();

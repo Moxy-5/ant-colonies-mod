@@ -7,6 +7,7 @@ import java.util.List;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.worldgen.Drylands;
 import com.antcolonies.savanna.worldgen.Highland;
+import com.antcolonies.savanna.worldgen.HighlandCaves;
 import com.antcolonies.savanna.worldgen.HighlandRivers;
 import com.antcolonies.savanna.worldgen.SiteBiomes;
 
@@ -167,7 +168,7 @@ public class HighlandTests {
     private static final int CHUNKS = 3;
 
     /**
-     * The highland's rivers on real seeds (step 3): found by looking over the steppes; round a big fall and round a lake real
+     * The highland's rivers on real seeds (step 3): found by looking over the steppes; round a big fall, a lake and a river's mouth real
      * chunks are made as the world makes them, each cut by itself, and looked at block by block: the water stands where it was
      * put (no still water beside air or over it, also where chunks meet), a fall comes down into water, and the pools hold
      * different levels. How long the rivers take is in the log; a picture of each goes to {@code biome-maps/}.
@@ -184,7 +185,7 @@ public class HighlandTests {
             BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
             HighlandRivers all = Highland.rivers(ground.random());
             helper.assertTrue(all != null, "no rivers in this world at all");
-            net.minecraft.world.level.ChunkPos fall = null, calm = null;
+            net.minecraft.world.level.ChunkPos fall = null, calm = null, mouth = null;
             int asked = 0, wet = 0, most = 0;
             long start = System.nanoTime(), longest = 0;
             for (int cx = -BiomeMaps.HALF / 16; cx < BiomeMaps.HALF / 16; cx += 4) {
@@ -197,7 +198,9 @@ public class HighlandTests {
                         continue;
                     }
                     int low = 999, high = 0, count = 0;
+                    boolean sea = false;
                     for (short w : square.water()) {
+                        sea |= w == HighlandRivers.SEA;
                         if (w > HighlandRivers.SEA) {
                             low = Math.min(low, w);
                             high = Math.max(high, w);
@@ -205,6 +208,9 @@ public class HighlandTests {
                         }
                     }
                     wet += count > 0 ? 1 : 0;
+                    if (sea && count > 20) {
+                        mouth = new net.minecraft.world.level.ChunkPos(cx, cz); // (where it comes down into the savanna's own river)
+                    }
                     if (count > 0 && high - low > most) {
                         most = high - low;
                         fall = new net.minecraft.world.level.ChunkPos(cx, cz);
@@ -217,9 +223,9 @@ public class HighlandTests {
                     (System.nanoTime() - start) / 1e6 / asked, longest / 1e6));
             rivers += wet > 0 ? 1 : 0;
             falls += most >= 8 ? 1 : 0;
-            for (var at : new net.minecraft.world.level.ChunkPos[] {fall, calm}) {
+            for (var at : new net.minecraft.world.level.ChunkPos[] {fall, calm, mouth}) {
                 if (at != null) {
-                    stretch(registries, ground, all, level, seed, at, at == fall ? "fall" : "pool", report, wrong);
+                    stretch(registries, ground, all, level, seed, at, at == fall ? "fall" : at == calm ? "pool" : "mouth", report, wrong);
                 }
             }
         }
@@ -313,6 +319,148 @@ public class HighlandTests {
             javax.imageio.ImageIO.write(image, "png", folder.resolve("highland_river_" + name + "_" + seed + ".png").toFile());
         } catch (java.io.IOException e) {
             SavannaMod.LOGGER.warn("[highland] no picture: {}", e.toString());
+        }
+    }
+
+    /** How far round each big cave the hollows are counted, in chunks. */
+    private static final int ROUND = 20;
+
+    /**
+     * The highland's caves on real seeds (step 4), as they are planned before any chunk is made: every chunk of a steppe is asked as
+     * the world asks it. No still water beside or over air; from a big cave's door in the gorge a player can walk to its hall, its
+     * rooms and its way out on top; none opens into a kopje. How many there are and how long they take is in the log.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void theHighlandsCavesHoldTogether(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        StringBuilder report = new StringBuilder("[highland caves]");
+        List<String> wrong = new ArrayList<>();
+        int big = 0, hollows = 0, behind = 0, streams = 0;
+        for (long seed : SavannaWorldTests.GROUND_SEEDS) {
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            HighlandRivers rivers = Highland.rivers(ground.random());
+            helper.assertTrue(rivers != null, "no rivers in this world at all");
+            long start = System.nanoTime(), longest = 0;
+            int asked = 0;
+            List<HighlandCaves.Cave> caves = new ArrayList<>();
+            for (int a = -5; a <= 5; a++) {
+                for (int b = -5; b <= 5; b++) {
+                    HighlandCaves.Cave cave = com.antcolonies.savanna.worldgen.HighlandCaveStructure.big(registries, source, ground.random(), seed, a * 640 + 320, b * 640 + 320);
+                    if (cave != null) {
+                        caves.add(cave);
+                    }
+                }
+            }
+            double finding = (System.nanoTime() - start) / 1e6;
+            report.append(String.format("%n  seed %d: %d big caves in 7040 by 7040 blocks, %.0f ms to find", seed, caves.size(), finding));
+            big += caves.size();
+            for (HighlandCaves.Cave cave : caves) {
+                streams += cave.out() != null ? 1 : 0;
+                look(rivers, cave, seed, report, wrong);
+            }
+            if (caves.isEmpty()) {
+                continue;
+            }
+            int cx = caves.get(0).x() >> 4, cz = caves.get(0).z() >> 4, here = 0, falls = 0;
+            start = System.nanoTime();
+            for (int dx = -ROUND; dx <= ROUND; dx++) {
+                for (int dz = -ROUND; dz <= ROUND; dz++) {
+                    long from = System.nanoTime();
+                    var found = com.antcolonies.savanna.worldgen.HighlandCaveStructure.in(registries, source, ground.random(), seed, new net.minecraft.world.level.ChunkPos(cx + dx, cz + dz));
+                    longest = Math.max(longest, System.nanoTime() - from);
+                    asked++;
+                    for (HighlandCaves.Cave cave : found) {
+                        here += cave.kind() == HighlandCaves.Kind.HOLLOW ? 1 : 0;
+                        falls += cave.kind() == HighlandCaves.Kind.BEHIND ? 1 : 0;
+                        if (cave.kind() != HighlandCaves.Kind.BIG) {
+                            look(rivers, cave, seed, report, wrong);
+                        }
+                    }
+                }
+            }
+            hollows += here;
+            behind += falls;
+            report.append(String.format("%n    round the first, %d chunks: %d hollows, %d behind falls; %.2f ms a chunk, the longest %.0f ms", asked, here, falls, (System.nanoTime() - start) / 1e6 / asked, longest / 1e6));
+        }
+        SavannaMod.LOGGER.info(report.toString());
+        helper.assertTrue(big >= 3 && hollows >= 20 && streams >= 1, big + " big caves, " + hollows + " hollows, " + behind + " behind falls, " + streams + " streams: " + report);
+        helper.assertTrue(wrong.isEmpty(), wrong + " " + report);
+        helper.succeed();
+    }
+
+    /** One cave looked over: its water, and the way through a big one. */
+    private static void look(HighlandRivers rivers, HighlandCaves.Cave cave, long seed, StringBuilder report, List<String> wrong) {
+        java.util.Map<BlockPos, Integer> cut = new java.util.HashMap<>();
+        int[] r = cave.runs();
+        for (int i = 0; i < r.length; i += HighlandCaves.EACH) {
+            for (int y = r[i + 2]; r[i + 4] != HighlandCaves.SKIN && r[i + 4] != HighlandCaves.SPILL && y <= r[i + 3]; y++) {
+                cut.put(new BlockPos(r[i], y, r[i + 1]), r[i + 4] == HighlandCaves.OPEN ? HighlandCaves.AIR : r[i + 4]);
+            }
+        }
+        java.util.function.ToIntFunction<BlockPos> top = at -> {
+            HighlandRivers.Square square = rivers.chunk(at.getX() >> 4, at.getZ() >> 4);
+            return square == null ? rivers.top(at.getX(), at.getZ()) : square.ground()[square.at(at.getX(), at.getZ())];
+        };
+        int leaks = 0;
+        for (var e : cut.entrySet()) {
+            if (e.getValue() == HighlandCaves.WATER) {
+                leaks += cut.getOrDefault(e.getKey().below(), 0) == HighlandCaves.AIR ? 1 : 0;
+                for (var way : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    leaks += cut.getOrDefault(e.getKey().relative(way), 0) == HighlandCaves.AIR ? 1 : 0;
+                }
+            }
+        }
+        String name = cave.kind() + " at " + cave.x() + " " + cave.floor() + " " + cave.z();
+        if (leaks > 0) {
+            wrong.add("seed " + seed + " " + name + ": " + leaks + " leaks");
+        }
+        if (cave.kind() != HighlandCaves.Kind.BIG) {
+            return;
+        }
+        java.util.function.Predicate<BlockPos> free = at -> cut.containsKey(at) || at.getY() > top.applyAsInt(at);
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        int dx = (int) Math.round(cave.door().x() - cave.door().nx()), dz = (int) Math.round(cave.door().z() - cave.door().nz());
+        for (int y = cave.door().level(); y < cave.door().level() + 6; y++) {
+            BlockPos at = new BlockPos(dx, y, dz);
+            if (free.test(at) && !free.test(at.below())) {
+                queue.add(at);
+            }
+        }
+        boolean hall = false, out = cave.exit() == null;
+        boolean[] rooms = new boolean[cave.rooms().size()];
+        while (!queue.isEmpty()) {
+            BlockPos at = queue.poll();
+            if (!seen.add(at) || Math.hypot(at.getX() - cave.x(), at.getZ() - cave.z()) > 112) {
+                continue;
+            }
+            hall |= Math.hypot(at.getX() - cave.x(), at.getZ() - cave.z()) < 12 && at.getY() < cave.floor() + 4;
+            out |= cave.exit() != null && Math.hypot(at.getX() - cave.exit().x(), at.getZ() - cave.exit().z()) < 4 && at.getY() >= top.applyAsInt(at);
+            for (int i = 0; i < rooms.length; i++) {
+                rooms[i] |= Math.hypot(at.getX() - cave.rooms().get(i).x(), at.getZ() - cave.rooms().get(i).z()) < 5 && Math.abs(at.getY() - cave.rooms().get(i).y()) < 5;
+            }
+            for (var way : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                for (int up : new int[] {0, 1, -1, -2}) {
+                    BlockPos to = at.relative(way).above(up);
+                    if (free.test(to) && free.test(to.above()) && (!free.test(to.below()) || cut.getOrDefault(to.below(), 0) > HighlandCaves.AIR) && (up < 1 || free.test(at.above(2))) && (up >= 0 || free.test(at.relative(way).above()))) {
+                        queue.add(to);
+                        break;
+                    }
+                }
+            }
+        }
+        boolean all = hall && out;
+        for (boolean room : rooms) {
+            all &= room;
+        }
+        String line = String.format("%s: door %d %d %d, %s, %d rooms, %s, %d blocks cut, %d numbers kept%s", name, cave.door().x(), cave.door().level() + 2, cave.door().z(),
+                cave.exit() == null ? "no way out on top" : "out at " + (int) cave.exit().x() + " " + (int) cave.exit().y() + " " + (int) cave.exit().z(), rooms.length,
+                cave.out() == null ? "no stream" : "its stream out at " + cave.out().x() + " " + cave.out().z(), cut.size(), r.length, all ? "" : " NOT WALKED THROUGH: hall " + hall + ", out " + out + ", rooms " + java.util.Arrays.toString(rooms));
+        report.append("\n    ").append(line);
+        if (!all) {
+            wrong.add("seed " + seed + " " + line);
         }
     }
 }

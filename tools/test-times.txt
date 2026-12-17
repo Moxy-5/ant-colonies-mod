@@ -872,6 +872,7 @@ thegoldfadesintothedeadwoodflatsbytheonerule 0.00
 thegoldfadesintotheredthornveldbytheonerule 0.00
 thegoldfadesintotherockysteppebytheonerule 0.00
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.17
+thehighlandscavesholdtogether 0.32
 thehighlandsriversholdtheirwater 2.15
 thehomefindertakesalimbinacrownawayfromhives 0.00
 thehornedmelongrowsispickedbacktovineandsliced 0.00

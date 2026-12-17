@@ -59,7 +59,7 @@ public final class HighlandRivers {
     }
 
     /** One river, a point every {@link #STEP} blocks, or (one point) a lake. */
-    static final class River {
+    public static final class River {
         final double[] x, z;
         /** The land along it, smoothed; how wide it is to either side; how near the foot of a big fall, 0 to 1. */
         final double[] land, half, pool;
@@ -636,8 +636,9 @@ public final class HighlandRivers {
         for (int x = 3; x < n - 3; x++) { // no water without a bank
             for (int z = 3; z < n - 3; z++) {
                 int i = x * n + z, hi = Math.max(Math.max(water[i + n], water[i - n]), Math.max(water[i + 1], water[i - 1]));
-                if (water[i] == 0 && ground[i] < hi && hi > SEA) {
-                    ground[i] = (short) hi;
+                if (water[i] == 0 && hi > SEA) {
+                    ground[i] = (short) Math.max(ground[i], hi);
+                    kind[i] = kind[i] == LAND ? BANK : kind[i]; // (plain land keeps the world's own height, which may be a block lower)
                 }
             }
         }
@@ -688,7 +689,7 @@ public final class HighlandRivers {
     }
 
     /** The top block of the land's own ground, no river cut into it. */
-    int top(int x, int z) {
+    public int top(int x, int z) {
         return (int) Math.round(land.high(x, z) + land.roll(x, z));
     }
 

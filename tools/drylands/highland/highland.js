@@ -131,8 +131,8 @@
     for (let q = 0; q < rib.length; q += 2) { g[rib[q]] = rib[q + 1]; w[rib[q]] = 0; kd[rib[q]] = 3; e0[rib[q]] = 1; }
     // a fall's lip is rock, the water one deep over it (and in the game still water at a lip any deeper would creep over the pool below)
     for (let x = 3; x < N - 3; x++) for (let z = 3; z < N - 3; z++) { const i = x * N + z; if (w[i] && WAYS.some(([a, b]) => w[i + a * N + b] && w[i + a * N + b] < w[i])) g[i] = w[i] - 1; }
-    // no water without a bank
-    for (let x = 3; x < N - 3; x++) for (let z = 3; z < N - 3; z++) { const i = x * N + z; if (w[i]) continue; let hi = 0; for (const [a, b] of WAYS) hi = Math.max(hi, w[i + a * N + b]); if (g[i] < hi && hi > SEA) g[i] = hi; }
+    // no water without a bank (the game keeps plain land at its own height, which may be a block lower: BANK, so it does not)
+    for (let x = 3; x < N - 3; x++) for (let z = 3; z < N - 3; z++) { const i = x * N + z; if (w[i]) continue; let hi = 0; for (const [a, b] of WAYS) hi = Math.max(hi, w[i + a * N + b]); if (hi > SEA) { g[i] = Math.max(g[i], hi); if (kd[i] === 0) kd[i] = 3; } }
     const cut = (a, T) => { const t = new T(side * side); for (let x = 0; x < side; x++) for (let z = 0; z < side; z++) t[x * side + z] = a[(x + SEE) * N + z + SEE]; return t; };
     return {ground: cut(g, Int16Array), water: cut(w, Int16Array), away: cut(e0, Float32Array), kind: cut(kd, Uint8Array), who: cut(near, Int32Array), all};
   }

@@ -25,11 +25,11 @@ import org.jetbrains.annotations.Nullable;
  * {@code node tools/drylands/highland/golden.js}; {@code HighlandCavesTest} holds this to it). Heights in here are the page's: a block at
  * {@code y} is the world's block at {@code y + 1}.
  */
-final class HighlandCaves {
+public final class HighlandCaves {
     /** What a cut block is: air, still water, falling water; and (in {@link Cave#runs}) the rock round it, air open to the sky, water falling outside over a cliff's lip. */
-    static final int AIR = 1, WATER = 2, FALL = 3, SKIN = 4, OPEN = 5, SPILL = 6;
+    public static final int AIR = 1, WATER = 2, FALL = 3, SKIN = 4, OPEN = 5, SPILL = 6;
     /** The numbers of one run of blocks: x, z, its lowest and highest block in the world, what it is. */
-    static final int EACH = 5;
+    public static final int EACH = 5;
 
     private static final int LOW = 20, TALL = 112, SLOT = 48, CELL = 640, EDGE = 110, TRIES = 24, WIDEST = 104, HALL = 15, HIGH = 14, ROOF = 8, PASSAGE_ROOF = 4;
     private static final double FALL_HOLLOW = .34;
@@ -47,12 +47,12 @@ final class HighlandCaves {
         Taken of(int x, int z);
     }
 
-    enum Kind {
+    public enum Kind {
         BIG, BEHIND, HOLLOW
     }
 
     /** A spot the caves' light, plants and tests ask for. */
-    record Spot(double x, double y, double z) {
+    public record Spot(double x, double y, double z) {
     }
 
     /**
@@ -60,7 +60,7 @@ final class HighlandCaves {
      * ends in outside, if any; {@code keep}: the spots no hollow may open by; {@code runs}: its blocks as runs in the world ({@link #EACH}
      * numbers each), the rock round them last.
      */
-    record Cave(Kind kind, int x, int z, int floor, Door door, @Nullable Spot sky, @Nullable Spot exit, List<Spot> rooms, KopjeSpring.@Nullable Spring out, List<Spot> keep, int[] runs) {
+    public record Cave(Kind kind, int x, int z, int floor, Door door, @Nullable Spot sky, @Nullable Spot exit, List<Spot> rooms, KopjeSpring.@Nullable Spring out, List<Spot> keep, int[] runs) {
         /** Whether any of it lies within so many blocks of a spot (a square), less than so deep under a height. */
         boolean under(int px, int pz, int within, int above) {
             for (int i = 0; i < runs.length; i += EACH) {
@@ -73,7 +73,7 @@ final class HighlandCaves {
     }
 
     /** Where a gorge's wall stands up by the water: the way in (nx, nz), the water's level, how deep the rock is behind it. */
-    record Door(int x, int z, double nx, double nz, int level, HighlandRivers.River river, int k, int side, int deep) {
+    public record Door(int x, int z, double nx, double nz, int level, int deep, HighlandRivers.River river, int k, int side) {
     }
 
     private final HighlandRivers rivers;
@@ -332,7 +332,7 @@ final class HighlandCaves {
         for (double q = r.half[k]; q < r.half[k] + 11; q++) {
             int x = round(r.x[k] + nx * q), z = round(r.z[k] + nz * q);
             if (c.ground(x, z) >= level + 5 && c.water(x, z) == 0) {
-                return new Door(x, z, nx, nz, level, r, k, side, c.ground(x + nx * 6, z + nz * 6) - level - 1);
+                return new Door(x, z, nx, nz, level, c.ground(x + nx * 6, z + nz * 6) - level - 1, r, k, side);
             }
         }
         return null;
@@ -875,7 +875,7 @@ final class HighlandCaves {
                 }
             }
         }
-        Door door = new Door(round(x), round(z), ux, uz, lo, r, k, 0, (int) deep);
+        Door door = new Door(round(x), round(z), ux, uz, lo, (int) deep, r, k, 0);
         return cut > 60 ? new Cave(Kind.BEHIND, door.x, door.z, f + 1, door, null, null, List.of(), null, List.of(), c.runs()) : null;
     }
 

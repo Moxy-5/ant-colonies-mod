@@ -126,7 +126,7 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
   Minecraft has its cave biomes; read at 128 since (`SavannaSpawn.SAMPLE_Y`).
 - Not on an Amplified world.
 
-## Step 3, as built (2026-12-17: the river; the springs at kopjes are left)
+## Step 3, as built (2026-12-17)
 
 - **Where:** along the line Minecraft's own river would take, had the dry land not ended it (`worldgen/HighlandRivers`, the page's
   `Rivers` and `block`; change it there first, then `node tools/drylands/highland/golden.js`; `HighlandRiversTest` holds the two
@@ -155,6 +155,22 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
   where the search gave up was counted as a crossing a billion blocks off, and the river was laid all the way there
   (`HighlandRiversTest.aRiverEndsWhereItsLandDoes`).
 - Foam, spray, rainbows and sound are step 6, the hollow behind a fall step 4.
+
+## Step 4, where it stands (2026-12-17, unfinished)
+
+- The caves are in new land (`worldgen/HighlandCaves`, `HighlandCaveStructure`, `HighlandCavePiece`; `/antcolonies land cave`). One real new
+  world looked at (seed 1, the cave at 888, 1037): hall, lake, rooms and stream as the page has them, no leak.
+- Found there: at a river's mouth (819, 64, 1055) water stood beside air. The column next to the upper water counted as plain land and kept the
+  world's own height, a block too low. Now it is a bank (`HighlandRivers.square`, the same on the page), and the leak test also looks at a mouth.
+  **This fix and that test are not compiled or run yet.**
+- Left: `./gradlew build`, `ANTCOLONIES_TESTS=worldgen,ground`, the page's artifact, the caves' `.film`, the notes (HISTORY, status-log, CLAUDE.md).
+
+## Step 5, what was found for it (nothing built)
+
+- Neon's card `docs/handoff/rocky_steppe_river_groves.md` is the newest (`3cdb92eff`). The shapes' rule is `buildTree` on its pass 2 page.
+- The five fit our own way for trees of cubes: rows of `tree/cube/CubeKind`, files by `cube_tree` in `tools/drylands_game.py`, put down by `GiantTreePiece`.
+- Their places: the rule already on our page (`page.template.html`, "Neon's five trees in their places").
+- To watch: `GiantTreePiece.cutAway` and its ground read the land before the river is cut, so a tree down in a gorge would be dropped or float.
 
 ## What it meets (to check in its step)
 

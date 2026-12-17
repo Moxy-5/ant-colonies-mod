@@ -298,8 +298,8 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
     for (let q = 0; q < rib.length; q += 2) { g[rib[q]] = rib[q + 1]; w[rib[q]] = 0; kd[rib[q]] = 3; e0[rib[q]] = 1; }
     // a fall's lip is rock, the water one deep over it (and in the game still water at a lip any deeper would creep over the pool below)
     for (let x = 3; x < N - 3; x++) for (let z = 3; z < N - 3; z++) { const i = x * N + z; if (w[i] && WAYS.some(([a, b]) => w[i + a * N + b] && w[i + a * N + b] < w[i])) g[i] = w[i] - 1; }
-    // no water without a bank
-    for (let x = 3; x < N - 3; x++) for (let z = 3; z < N - 3; z++) { const i = x * N + z; if (w[i]) continue; let hi = 0; for (const [a, b] of WAYS) hi = Math.max(hi, w[i + a * N + b]); if (g[i] < hi && hi > SEA) g[i] = hi; }
+    // no water without a bank (the game keeps plain land at its own height, which may be a block lower: BANK, so it does not)
+    for (let x = 3; x < N - 3; x++) for (let z = 3; z < N - 3; z++) { const i = x * N + z; if (w[i]) continue; let hi = 0; for (const [a, b] of WAYS) hi = Math.max(hi, w[i + a * N + b]); if (hi > SEA) { g[i] = Math.max(g[i], hi); if (kd[i] === 0) kd[i] = 3; } }
     const cut = (a, T) => { const t = new T(side * side); for (let x = 0; x < side; x++) for (let z = 0; z < side; z++) t[x * side + z] = a[(x + SEE) * N + z + SEE]; return t; };
     return {ground: cut(g, Int16Array), water: cut(w, Int16Array), away: cut(e0, Float32Array), kind: cut(kd, Uint8Array), who: cut(near, Int32Array), all};
   }
@@ -386,7 +386,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
 (function (r, m) { if (typeof module === 'object') module.exports = m(require('./highland.js')); else r.Caves = m(r.Highland); })(this, H => {
   const {noise, hash, clamp, WAYS, STEP} = H, LOW = 20, TALL = 112; // a cut column's cells, y 20 to 131
   const AIR = 1, WATER = 2, FALL = 3;
-  const HOLLOW_EVERY = 60, FALL_HOLLOW = .34, CELL = 640, HALL = 15, HIGH = 14, ROOF = 8, PASSAGE_ROOF = 4;
+  const SLOT = 48, FALL_HOLLOW = .34, CELL = 640, EDGE = 110, TRIES = 24, WIDEST = 104, HALL = 15, HIGH = 14, ROOF = 8, PASSAGE_ROOF = 4;
 
   function make(w, taken = () => false) {
     const {S, ground, water, away} = w, slots = new Int32Array(S * S).fill(-1), cols = [], cells = [], light = [];
@@ -412,25 +412,38 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
     }
     const route = (x, y, z, X, Y, Z, bend, seed, r, h, roof) => { const n = Math.ceil(Math.hypot(X - x, Z - z)), nx = -(Z - z) / n, nz = (X - x) / n, out = []; for (let k = 0; k <= n; k++) { const t = k / n, b = Math.sin(t * Math.PI) * bend + (noise(k * .12, seed, 401) - .5) * 5 * Math.sin(t * Math.PI); out.push([x + (X - x) * t + nx * b, y + (Y - y) * t, z + (Z - z) * t + nz * b, r * (.85 + .5 * noise(k * .15, seed, 402)), h * (.85 + .4 * noise(k * .13, seed, 403)), roof]); } return out; };
 
-    // the doors there could be: places where a gorge's wall stands up by the water
-    const doors = [];
-    for (const r of w.rivers) { if (r.lake) continue; for (let k = 6; k < r.p.length - 6; k += 3) for (const s of [1, -1]) {
-      const [ax, az] = r.p[k - 4], [bx, bz] = r.p[k + 4], d = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / d * s, nz = (bx - ax) / d * s, [x, z] = r.p[k], W = 69 + r.v[k]; if (r.v[k - 5] !== r.v[k + 5]) continue;
-      for (let q = r.half[k]; q < r.half[k] + 11; q++) { const X = Math.round(x + nx * q), Z = Math.round(z + nz * q); if (X < 12 || Z < 12 || X > S - 13 || Z > S - 13) break; if (g(X, Z) >= W + 5 && !water[X * S + Z]) { doors.push({x: X, z: Z, nx, nz, W, r, k, s, deep: g(X + nx * 6, Z + nz * 6) - W - 1}); break; } }
-    } }
+    // Every cave is found from the river beside it alone, never from the whole land, so the game finds the same ones from any chunk: the
+    // river is traced whole wherever it is met, its points numbered from the same end.
+    const steppe = w.steppe || ((x, z) => w.at(w.f.steppe, x, z) > 0), land = w.land || ((x, z) => x < 0 || z < 0 || x >= S || z >= S ? 0 : 70 + ledgesOf(x, z) + H.swell(x, z)), ledgesOf = (x, z) => H.ledges(x, z, w.at(w.f.L, x, z), w.o);
+    /** The door there could be at point k of a river, on one side (s): where the gorge's wall stands up by the water; null: none. */
+    function door(r, k, s) {
+      if (r.lake || k < 6 || k >= r.p.length - 6 || r.v[k - 5] !== r.v[k + 5]) return null;
+      const [ax, az] = r.p[k - 4], [bx, bz] = r.p[k + 4], d = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / d * s, nz = (bx - ax) / d * s, [x, z] = r.p[k], W = 69 + r.v[k];
+      for (let q = r.half[k]; q < r.half[k] + 11; q++) { const X = Math.round(x + nx * q), Z = Math.round(z + nz * q); if (X < 12 || Z < 12 || X > S - 13 || Z > S - 13) return null; if (g(X, Z) >= W + 5 && !wat(X, Z)) return {x: X, z: Z, nx, nz, W, r, k, s, deep: g(X + nx * 6, Z + nz * 6) - W - 1}; }
+      return null;
+    }
 
-    // the big caves: the best spot in every 640 by 640 blocks
-    const best = new Map();
-    for (const d of doors) {
-      if (d.deep < 7 || w.at(w.f.steppe, d.x, d.z) <= 0) continue;
-      for (const turn of [0, .6, -.6, 1, -1]) {
-        const a = Math.atan2(d.nz, d.nx) + turn, far = 46 + 8 * hash(d.x, d.z, 411), x = Math.round(d.x + Math.cos(a) * far), z = Math.round(d.z + Math.sin(a) * far); if (x < 80 || z < 80 || x > S - 80 || z > S - 80) continue;
-        let lo = 999, wet = false; for (let p = -20; p <= 20; p += 4) for (let q = -20; q <= 20; q += 4) { const i = (x + p) * S + z + q; lo = Math.min(lo, ground[i]); if (water[i] || away[i] < 8) wet = true; }
-        if (wet || lo < d.W + 7) continue; const key = (x / CELL | 0) + '|' + (z / CELL | 0), score = Math.min(14, lo - d.W) + 2 * hash(d.x, d.z, 412); if (!best.has(key) || best.get(key).score < score) best.set(key, {d, x, z, lo, a, score});
+    // the big caves: the best spot in the middle of every 640 by 640 blocks, judged by the land before the river is cut (cheap), then looked at closely
+    const sites = [];
+    for (let a = 0; a * CELL < S; a++) for (let b = 0; b * CELL < S; b++) {
+      const list = [], x0 = a * CELL + EDGE, x1 = (a + 1) * CELL - EDGE, z0 = b * CELL + EDGE, z1 = (b + 1) * CELL - EDGE;
+      for (const r of w.rivers) { if (r.lake) continue; for (let k = 8; k < r.p.length - 6; k += 8) for (const s of [1, -1]) {
+        const [px, pz] = r.p[k]; if (px < x0 - 80 || px > x1 + 80 || pz < z0 - 80 || pz > z1 + 80 || r.v[k - 5] !== r.v[k + 5] || !steppe(px, pz)) continue;
+        const [ax, az] = r.p[k - 4], [bx, bz] = r.p[k + 4], d = Math.hypot(bx - ax, bz - az) || 1, way = Math.atan2((bx - ax) / d * s, -(bz - az) / d * s), W = 69 + r.v[k];
+        for (const turn of [0, .6, -.6, 1, -1]) {
+          const far = r.half[k] + 50 + 8 * hash(k, s, 411), x = Math.round(px + Math.cos(way + turn) * far), z = Math.round(pz + Math.sin(way + turn) * far); if (x < x0 || x >= x1 || z < z0 || z >= z1 || x < 80 || z < 80 || x > S - 80 || z > S - 80) continue;
+          const lo = Math.min(land(x, z), land(x + 16, z), land(x - 16, z), land(x, z + 16), land(x, z - 16)); if (lo < W + 8) continue;
+          list.push({r, k, s, x, z, score: Math.min(14, lo - W) + 2 * hash(x, z, 412)});
+        }
+      } }
+      list.sort((p, q) => q.score - p.score || p.x - q.x || p.z - q.z);
+      for (const t of list.slice(0, TRIES)) {
+        const d = door(t.r, t.k, t.s); if (!d || d.deep < 7) continue;
+        let lo = 999, wet = false; for (let p = -20; p <= 20 && !wet; p += 4) for (let q = -20; q <= 20; q += 4) { const i = (t.x + p) * S + t.z + q; lo = Math.min(lo, ground[i]); if (water[i] || away[i] < 8 || taken(t.x + p, t.z + q)) wet = true; }
+        if (wet || lo < d.W + 7) continue; sites.push({d, x: t.x, z: t.z, lo}); break;
       }
     }
-    const sites = [...best.values()].sort((p, q) => q.score - p.score);
-    for (const t of sites) { if (c.big.some(b => Math.hypot(b.x - t.x, b.z - t.z) < 380)) continue; const b = hall(t); if (b) c.big.push(b); }
+    for (const t of sites) { const b = hall(t); if (b) c.big.push(b); }
 
     function hall({d, x: cx, z: cz, lo}) {
       const seed = cx * 31 + cz, top = Math.min(lo - ROOF - 1, d.W + 6), F = top - HIGH, lakeA = hash(cx, cz, 421) * 6.283, lx = cx + Math.cos(lakeA) * 5, lz = cz + Math.sin(lakeA) * 5; if (F < LOW + 8) return null;
@@ -452,7 +465,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
       // the second way out: winding up to the top among the rocks
       const used = [ea]; for (let i = 0; i < 16 && !b.exit; i++) {
         const a = gap(ia + Math.PI + (i + 1 >> 1) * (i & 1 ? .35 : -.35), q => used.every(u => Math.abs(Math.atan2(Math.sin(q - u), Math.cos(q - u))) > .7)), list = []; let x = cx + Math.cos(a) * 11, z = cz + Math.sin(a) * 11, y = F, h = a, ok = false;
-        for (let k = 0; k < 110; k++) { x += Math.cos(h); z += Math.sin(h); h += (noise(k * .07, seed + i, 431) - .5) * .12; if (k > 4) y += .46; const up = g(x, z); if (x < 12 || z < 12 || x > S - 13 || z > S - 13 || w.away[(x | 0) * S + (z | 0)] < 8 || taken(x | 0, z | 0)) break; list.push([x, Math.min(y, up), z, 2.1, 4, up - y < 9 ? 0 : PASSAGE_ROOF]); if (y >= up) { ok = true; break; } }
+        for (let k = 0; k < 110; k++) { x += Math.cos(h); z += Math.sin(h); h += (noise(k * .07, seed + i, 431) - .5) * .12; if (k > 4) y += .46; const up = g(x, z); if (x < 12 || z < 12 || x > S - 13 || z > S - 13 || Math.hypot(x - cx, z - cz) > WIDEST || w.away[(x | 0) * S + (z | 0)] < 8 || taken(x | 0, z | 0)) break; list.push([x, Math.min(y, up), z, 2.1, 4, up - y < 9 ? 0 : PASSAGE_ROOF]); if (y >= up) { ok = true; break; } }
         if (!ok) continue; used.push(a); passage(list, seed + 8); b.exit = list[list.length - 1]; b.up = list;
       }
       // side galleries, each ending in a room of its own: one dry and dark, one with a still pool
@@ -463,7 +476,8 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
         b.rooms.push({x: X, y: Y, z: Z, wet: !!i});
       }
       // the stream: a spring high in the hall's wall, falling to the lake one way and bursting out of the cliff the other
-      const outs = doors.filter(o => o.r === d.r && Math.hypot(o.x - d.x, o.z - d.z) > 16 && Math.hypot(o.x - cx, o.z - cz) < 90 && o.deep >= 6).sort((p, q) => Math.hypot(p.x - cx, p.z - cz) - Math.hypot(q.x - cx, q.z - cz));
+      const near = []; for (let k = 6; k < d.r.p.length - 6; k += 3) if (Math.hypot(d.r.p[k][0] - cx, d.r.p[k][1] - cz) < WIDEST) for (const s of [1, -1]) { const o = door(d.r, k, s); if (o) near.push(o); }
+      const outs = near.filter(o => Math.hypot(o.x - d.x, o.z - d.z) > 16 && Math.hypot(o.x - cx, o.z - cz) < 84 && o.deep >= 6).sort((p, q) => Math.hypot(p.x - cx, p.z - cz) - Math.hypot(q.x - cx, q.z - cz));
       for (const o of outs) {
         let a = Math.atan2(o.z - cz, o.x - cx); const off = Math.atan2(Math.sin(a - ea), Math.cos(a - ea)); if (Math.abs(off) < .75) a = ea + (off < 0 ? -.75 : .75); // clear of the way in
         const sx = Math.round(cx + Math.cos(a) * 11), sz = Math.round(cz + Math.sin(a) * 11), most = Math.min(o.W + 8, o.W + o.deep - 2, g(sx, sz) - 6);
@@ -487,25 +501,29 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
         const {y: Y, bed, from} = b.spring; for (const i of bed) { const X = i / S | 0, Z = i % S; if (c.get(X, Y - 2, Z)) { if (Math.hypot(X - cx, Z - cz) < 16) for (let y = Y - 1; c.get(X, y, Z) && y >= F - 5; y--) put(X, y, Z, c.get(X, y, Z) === WATER && y < F ? WATER : FALL); else put(X, Y - 2, Z, 0); } }
         for (const i of bed) { const X = i / S | 0, Z = i % S; if (c.get(X, Y - 1, Z) !== WATER) continue; for (const [p, q] of WAYS) if (c.get(X + p, Y - 1, Z + q) === AIR) { if (c.get(X + p, Y - 2, Z + q)) for (let y = Y - 1; c.get(X + p, y, Z + q) === AIR; y--) put(X + p, y, Z + q, FALL); else put(X + p, Y - 1, Z + q, 0); } }
         for (const [x, z] of [[cx + Math.cos(from) * 9, cz + Math.sin(from) * 9]]) b.spring.foot = [x, F, z]; }
+      if (b.spring) for (let a = -20; a <= 20; a++) for (let e = -20; e <= 20; e++) for (let y = F - 1; y <= F + 4; y++) if (c.get(cx + a, y, cz + e) === FALL && !c.get(cx + a, y - 1, cz + e)) put(cx + a, y - 1, cz + e, WATER); // where it comes down on the floor it stands in a basin a block deep
       return b;
     }
 
     // hollows behind great falls: you walk in through the water
-    const groups = []; for (const f of w.falls) { if (f[4] - f[5] < 8 || w.streams && w.streams[f[0] * S + f[1]]) continue; let q = groups.find(q => Math.hypot(q.x - f[0], q.z - f[1]) < 26 && q.lo === f[5]); if (!q) groups.push(q = {lo: f[5], hi: f[4], n: 0, sx: 0, sz: 0, dx: 0, dz: 0, f: []}); q.n++; q.sx += f[0]; q.sz += f[1]; q.dx += f[2]; q.dz += f[3]; q.x = q.sx / q.n; q.z = q.sz / q.n; q.f.push(f); }
-    for (const q of groups) {
-      const hidden = q.n >= 5 && hash(q.x | 0, q.z | 0, 451) < FALL_HOLLOW; if (!hidden || c.big.some(b => Math.hypot(b.x - q.x, b.z - q.z) < 26)) continue;
-      const d = Math.hypot(q.dx, q.dz) || 1, ux = -q.dx / d, uz = -q.dz / d, deep = 7 + 4 * hash(q.x | 0, q.z | 0, 452), half = Math.min(5.5, q.n / 3.2), F = q.lo + 1, high = Math.min(6, q.hi - q.lo - 5); let n = 0;
-      for (let a = -14; a <= 14; a++) for (let b = -14; b <= 14; b++) { const x = Math.round(q.x) + a, z = Math.round(q.z) + b, t = (x - q.x) * ux + (z - q.z) * uz, s = Math.abs((x - q.x) * -uz + (z - q.z) * ux), k = t / deep, e = s / (half * (1 + .35 * Math.sin(Math.min(1, Math.max(0, k)) * 3) + .3 * (noise(x * .3, z * .3, 453) - .5))); if (t < -4 || k > 1 || e > 1) continue; const h = Math.max(2, Math.round(high * Math.sqrt(1 - e * e * .6) * Math.sqrt(1 - Math.max(0, k) ** 3))); for (let y = F; y < F + h; y++) if (carve(x, y, z, 1)) n++; }
+    for (const r of w.rivers) for (let k = 6; !r.lake && k < r.p.length - 6; k++) {
+      const hi = 69 + Math.max(r.v[k], r.v[k - 1]), lo = 69 + Math.min(r.v[k], r.v[k - 1]); if (hi - lo < 8 || hash(k, r.p.length, 451) >= FALL_HOLLOW) continue;
+      const up = r.v[k] > r.v[k - 1] ? 1 : -1, [ax, az] = r.p[k - 4 * up], [bx, bz] = r.p[k + 4 * up], q = {lo, hi, dx: ax - bx, dz: az - bz, half: r.half[k]}; // (dx, dz: the way the water falls)
+      for (let a = -5; a <= 5 && q.x === undefined; a++) { const [x, z] = r.p[clamp(k + a * up, 0, r.p.length - 1)]; if (wat(Math.round(x), Math.round(z)) === hi) { q.x = x; q.z = z; } } // where its lip is
+      if (q.x === undefined || c.big.some(b => Math.hypot(b.x - q.x, b.z - q.z) < 26)) continue;
+      const d = Math.hypot(q.dx, q.dz) || 1, ux = -q.dx / d, uz = -q.dz / d, deep = 7 + 4 * hash(k, r.p.length, 452), half = Math.min(5.5, q.half * .6), F = q.lo + 1, high = Math.min(6, q.hi - q.lo - 5); let n = 0;
+      for (let a = -14; a <= 14; a++) for (let b = -14; b <= 14; b++) { const x = Math.round(q.x) + a, z = Math.round(q.z) + b, t = (x - q.x) * ux + (z - q.z) * uz, s = Math.abs((x - q.x) * -uz + (z - q.z) * ux), u = t / deep, e = s / (half * (1 + .35 * Math.sin(Math.min(1, Math.max(0, u)) * 3) + .3 * (noise(x * .3, z * .3, 453) - .5))); if (t < -4 || u > 1 || e > 1) continue; const h = Math.max(2, Math.round(high * Math.sqrt(1 - e * e * .6) * Math.sqrt(1 - Math.max(0, u) ** 3))); for (let y = F; y < F + h; y++) if (carve(x, y, z, 1)) n++; }
       if (n > 60) c.behind.push({x: q.x, z: q.z, ux, uz, F, deep, hi: q.hi, lo: q.lo});
     }
     // and the small hollows in the gorge walls
-    for (const r of w.rivers) for (const s of [1, -1]) { let last = -HOLLOW_EVERY * .8 * (1 + hash(r.p.length, s, 461)); for (const d of doors) {
-      if (d.r !== r || d.s !== s || d.deep < 5) continue; const along = d.k * STEP; if (along - last < HOLLOW_EVERY * 2 * (.6 + .8 * hash(d.k, s, 462))) continue; // each wall its own, so about one in 60 blocks of gorge
-      if (c.big.some(b => Math.hypot(b.door.x - d.x, b.door.z - d.z) < 18 || b.spring && Math.hypot(b.spring.out[0] - d.x, b.spring.out[1] - d.z) < 14) || c.behind.some(b => Math.hypot(b.x - d.x, b.z - d.z) < 16)) continue;
+    for (const r of w.rivers) for (const s of [1, -1]) for (let m = 0; !r.lake && m * SLOT < r.p.length; m++) { // each wall has one to every 96 blocks of it at most
+      let d = null; for (let t = 0; t < 6 && !d; t++) { d = door(r, m * SLOT + (hash(m, s, 461) * (SLOT - 20) | 0) + t * 4, s); if (d && d.deep < 5) d = null; } if (!d) continue;
+      if (c.big.some(b => [[b.door.x, b.door.z], b.lake, ...(b.spring ? [[b.spring.o.x, b.spring.o.z]] : []), ...(b.exit ? [[b.exit[0], b.exit[2]]] : [])].some(([x, z]) => Math.hypot(x - d.x, z - d.z) < 18))) continue;
+      let by = false; for (let k = Math.max(6, d.k - 12); k < Math.min(r.p.length - 6, d.k + 12); k++) if (Math.abs(r.v[k] - r.v[k - 1]) >= 8 && hash(k, r.p.length, 451) < FALL_HOLLOW && Math.hypot(r.p[k][0] - d.x, r.p[k][1] - d.z) < 18) by = true; if (by) continue; // (nor beside one behind a fall)
       const deep = 3 + 5 * hash(d.x, d.z, 463), half = 1.7 + 1.8 * hash(d.x, d.z, 464), high = Math.min(d.deep - 2, 2.6 + 2 * hash(d.x, d.z, 465)), F = d.W + 1; let n = 0;
-      for (let t = -4; t <= deep; t += .5) for (let e = -1; e <= 1; e += .1) { const k = t / deep, q = half * (k < 0 ? 1 : Math.sqrt(1 - k * k * .9)), x = Math.round(d.x + d.nx * t - d.nz * e * q), z = Math.round(d.z + d.nz * t + d.nx * e * q), h = Math.max(t < 1 ? 3 : 2, Math.round(high * Math.sqrt(1 - e * e * .7))); for (let y = F; y < F + h; y++) if (carve(x, y, z, t < 1 ? 0 : 1)) n++; }
-      if (n > 20) { last = along; c.hollows.push({x: d.x, z: d.z, nx: d.nx, nz: d.nz, F, deep}); }
-    } }
+      for (let t = -4; t <= deep; t += .5) for (let j = -10; j <= 10; j++) { const e = j / 10; const k = t / deep, q = half * (k < 0 ? 1 : Math.sqrt(1 - k * k * .9)), x = Math.round(d.x + d.nx * t - d.nz * e * q), z = Math.round(d.z + d.nz * t + d.nx * e * q), h = Math.max(t < 1 ? 3 : 2, Math.round(high * Math.sqrt(1 - e * e * .7))); for (let y = F; y < F + h; y++) if (carve(x, y, z, t < 1 ? 0 : 1)) n++; }
+      if (n > 20) c.hollows.push({x: d.x, z: d.z, nx: d.nx, nz: d.nz, F, deep});
+    }
     shine(); return c;
 
     /** Daylight as Minecraft spreads it: whole under the open sky, one less for every block further in. */
