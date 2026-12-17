@@ -209,5 +209,5 @@
       for (const [a, b] of WAYS) { const X = x + a, Z = z + b, low = water[X * S + Z]; if (!low || low >= water[i]) continue; const drop = water[i] - low, R = Math.min(9, 2 + drop * .7) | 0; falls.push([x, z, a, b, water[i], low]);
         for (let p = -R; p <= R; p++) for (let q = -R; q <= R; q++) { const n = Math.hypot(p, q), k = (X + p) * S + Z + q; if (n <= R && X + p >= 0 && X + p < S && Z + q >= 0 && Z + q < S && water[k] === low) foam[k] = Math.max(foam[k], 255 * (1 - n / (R + 1))); } } }
   }
-  return {make, Rivers, block, swell, streams, stream, finish, level, risen, cubic, ledges, inside, sm, noise, fbm, hash, clamp, DEF, WAYS, STEP};
+  return {make, Rivers, run, block, swell, streams, stream, finish, level, risen, cubic, ledges, inside, sm, noise, fbm, hash, clamp, DEF, WAYS, STEP};
 });

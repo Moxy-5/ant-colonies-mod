@@ -5,20 +5,22 @@
 // Why it stands over the lands and is not cut out of them: the dry land comes in patches mostly 500 to 700 wide (Minecraft's humidity turns
 // over about every 1,000 blocks), so a whole steppe fits in one at only 1 to 2 places in 100, and cut out of them it came in scraps.
 //   node tools/drylands/highland/steppes.js [seed ...]   measures today's rule and this one on 12,800 by 12,800 blocks a seed
-const noise = require('./mcnoise.js'), H = require('./highland.js'), {sm, hash, clamp} = H;
+const H = require('./highland.js'), {sm, hash, clamp} = H;
 const SQUARE = 2048, SMALL = 370, LARGE = 520;   // the squares; a steppe's radius
 const UP = 32, IN = 260, OUT = 430;              // the rise: whole this far inside the edge, gone this far outside
 const FAR = 1000, APART = 1500, RIVER_IN = 420, RIVER_MOST = 1800;  // the longest way a river runs outside its steppe; between two steppes' middles; the least and the most river in one
 const WET = .05;                                 // humidity from which the savanna's own river has its water (half whole)
+const FLATS = 2.5;                               // how much a place loses for standing on the deadwood flats (.7 took twice as much of them, for no more steppes)
 const STEEP = 1 / 15;                            // how steeply the rise may climb away from the savanna's river or the sea
 const savanna = v => v.t > .05 && v.t < .6 && v.h < .3 && v.c > -.05, dry = v => savanna(v) && v.h < .02;
 const flats = v => v.h < -.32 && v.t > .09 && v.t < .56 && v.c > -.08, thorns = v => v.t > .30 && v.h > -.24 && v.h < .02;
 
 /** A land's climate kept on a 16-block grid and drawn straight between, so looking twice costs nothing. */
-function land(seed) {
-  const f = noise(seed), kept = new Map(), at = (i, j) => { const k = i * 1048576 + j; let v = kept.get(k); if (!v) kept.set(k, v = f(i * 16, j * 16)); return v; };
+function land(seed, f = require('./mcnoise.js')(seed)) {
+  const kept = new Map(), at = (i, j) => { const k = i * 1048576 + j; let v = kept.get(k); if (!v) kept.set(k, v = f(i * 16, j * 16)); return v; };
   const w = (x, z) => { const i = Math.floor(x / 16), j = Math.floor(z / 16), p = x / 16 - i, q = z / 16 - j; return (at(i, j).w * (1 - p) + at(i + 1, j).w * p) * (1 - q) + (at(i, j + 1).w * (1 - p) + at(i + 1, j + 1).w * p) * q; };
-  return {seed: Number(BigInt.asIntN(32, BigInt(seed))), at: (x, z) => at(Math.round(x / 16), Math.round(z / 16)), w};
+  const soft = (x, z, k) => { const i = Math.floor(x / 16), j = Math.floor(z / 16), p = x / 16 - i, q = z / 16 - j; return (at(i, j)[k] * (1 - p) + at(i + 1, j)[k] * p) * (1 - q) + (at(i, j + 1)[k] * (1 - p) + at(i + 1, j + 1)[k] * p) * q; };
+  return {soft, seed: Number(BigInt.asIntN(32, BigInt(seed))), at: (x, z) => at(Math.round(x / 16), Math.round(z / 16)), w};
 }
 /** How many blocks outside a steppe's edge a spot lies (under 0: inside): a round land with bays and points. */
 function outside(s, x, z) {
@@ -61,7 +63,7 @@ function find(L, a, b) {
     for (let q = 0; q < 24; q++) for (const f of [.45, .85, 1.15]) { const v = L.at(x + Math.cos(q * .2618) * s.r * f, z + Math.sin(q * .2618) * s.r * f); const k = name(v); n++; if (!savanna(v)) bad++; else if (k > 6 && k < 9) water++; if (v.h > .02) wet++; if (k === 6) pan++; }
     if (bad / n > .05 || water / n > .12) continue;
     for (let q = 0; q < 24; q++) { const v = L.at(x + Math.cos(q * .2618) * (s.r + 260), z + Math.sin(q * .2618) * (s.r + 260)), k = name(v); if (k === 1 || k === 7 || k === 8) round++; }
-    s.score = 1 - 2 * bad / n - .5 * wet / n - .7 * pan / n - 2 * water / n - .6 * round / 24 + .1 * hash(x, z, L.seed + 4); list.push(s);
+    s.score = 1 - 2 * bad / n - .5 * wet / n - FLATS * pan / n - 2 * water / n - .6 * round / 24 + .1 * hash(x, z, L.seed + 4); list.push(s);
   }
   list.sort((p, q) => q.score - p.score);
   let best = null; // of the dozen best places the one whose river also runs a good way on through the other lands and reaches the savanna's
@@ -92,9 +94,10 @@ function lows(L, s) {
   const out = new Float32Array(n * n); for (let i = 1; i < n - 1; i++) for (let j = 1; j < n - 1; j++) { let t = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) t += v[(i + a) * n + j + b] * (2 - Math.abs(a)) * (2 - Math.abs(b)); out[i * n + j] = d[i * n + j] ? t / 16 : 0; }
   return {n, v: out};
 }
-module.exports = {land, steppes, outside, rise, flats, thorns, dry, UP, IN, OUT, SQUARE, WET};
+module.exports = {land, steppes, outside, rise, flats, thorns, dry, savanna, UP, IN, OUT, SQUARE, WET};
 
 const SLICE = [-.19, -.11, .03, .12, .21, .30], RIVER = [.05, .15, .17, .125, .10, .07, .05], FLOOD = [.15, .24, .26, .22, .19, .165, .15];
+Object.assign(module.exports, {SLICE, RIVER, FLOOD});
 /** The land's name at a spot without any steppe: 0 other land, 1 sea, 2 woodland, 3 open woodland, 4 gold plain, 5 thornveld, 6 flats, 7 floodplain, 8 the savanna's river, 9 today's steppe. */
 const name = module.exports.name = v => {
   if (v.c < -.19) return 1; if (!(v.t > .05 && v.t < .6 && v.h < .3)) return 0;

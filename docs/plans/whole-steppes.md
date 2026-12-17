@@ -1,4 +1,4 @@
-# Whole steppes: the rocky steppe as its own biome with its own river (planned 2026-12-17; nothing in the game yet)
+# Whole steppes: the rocky steppe as its own biome with its own river (planned 2026-12-17, checked again and step 1 begun the same day; nothing in the game yet)
 
 The user, after walking the highland: "its not its own biome at all the surrounding biomes just become deformed"; "i simply want it to be its own
 rocky biome with its own river"; "its own grass its rock like look to neons model viewers"; about 750 blocks, and about one to a big savanna ("that sounds good").
@@ -23,9 +23,10 @@ over where four climate limits meet.
 ## What it will be
 
 1. **The land.** One whole round steppe, 650 to 800 across, about one to a big savanna, none in small ones. It stands over what was there; the flats are spared where it can be.
-2. **The hill.** The climbing is done **inside** the steppe: about 10 high at its edge, about 32 at its top, which lies toward the side its river is born on.
-   Outside, the land leans up over some 200 blocks, with its own turf and grass, no ledge, no granite; flat again before the savanna's river or the sea.
-   *(Changed from the map's first rise, whole 260 inside and gone 430 outside: that had the edge 22 high, so the falls would have stood outside the steppe.)*
+2. **The hill.** All the climbing is done **inside** the steppe, by its own rock: the plain stays as flat as today up to the edge, the rock climbs some 12 high in its
+   first 80 blocks, then gently on to about 32 at the top, which lies where its river is born. Where the savanna's river or the sea lies at its foot the climb is gentler there.
+   *(Changed on the page, my pick, 2026-12-17: with the plain leaning up to an edge 10 high the gold grass did the climbing and hid the steppe; seen from the plain there was no rock at
+   all. Now it stands up as a grey rise, nothing outside it has to change, and both great falls came to stand inside the edge everywhere.)*
 3. **The edge.** About 30 blocks: gravel showing through, then flat granite, then the first low shelf.
 4. **The ground, as on the look page.** Pale silver turf, silver grass thick between the rocks, dark wine-red grass in patches (fewer and darker than the thornveld's
    pink), granite shelves a block at a time, big grey rocks standing out, mostly warm grey with darker stone in the shade. No gold grass or straw turf in it.
@@ -34,7 +35,7 @@ over where four climate limits meet.
    With none within 1,000 blocks it ends in a pool. Rings of the river line inside the steppe stay lakes ("turn the river loops into lakes").
 6. **The caves, found by walking.** Every steppe: at least one big cave whose skylight is a wide sinkhole with a fig leaning over it, and two or three of Neon's
    caverns with their rimmed sinkholes. The grotto kopjes get a wide dark mouth at their foot, seen from the plain. The hollows in the gorge stay.
-7. **The kopjes** stay exactly as they are, spacing too ("perfect"). With whole land round them far fewer are lost at edges: about ten groups to a steppe (to be counted).
+7. **The kopjes** stay exactly as they are, spacing too ("perfect"). With whole land round them far fewer are lost at edges: 11 to 22 groups to a steppe, 19 to 41 kopjes (counted in step 1).
 8. **Not in this:** the kopjes' animals (hyrax, klipspringer, agama, the lions' lookout), their own job next; the small river plants, the user's to rebuild; nothing of the termites (no mounds here, as today).
 
 ## How it goes into the game
@@ -46,14 +47,19 @@ over where four climate limits meet.
   number no other land has, and `SavannaRegion` gives that number the steppe. `ridges_folded` (ours too) keeps the land flat there. The old cut by `STEPPE_INLAND` goes; that land is
   gold plain again. *The one part never done before: built and proved first.* Beside Biomes O' Plenty its own regions still cut a steppe, as they cut savannas today.
 - **How dry it is inside:** `Drylands.dryness` answers "dry" in a steppe, wherever it stands.
-- **The hill:** `Highland.Rise` reads the steppe's place in place of its soft disc; `highland_ledged` becomes "inside the steppe", and the ledges 3 high become shelves one high.
+- **The other lands stop at its edge** (found 2026-12-17): `Drylands.intoFlats` and `intoThornveld` answer by the climate, and a steppe stands on them (8 of 21 on more than
+  two fifths thornveld, 7 on more than a quarter flats), so both must answer "outside" in a steppe, never deeper in than its edge allows; `DriedPan` asks `intoFlats` with no look at the
+  biome. The same for whoever reads the savanna's river line where none runs now (`RiverBends.weirdness`: the sand banks, the nest sites, the dead forest).
+- **The marker stays out of the land's shape** (found 2026-12-17): Minecraft's `factor` reads the weirdness in 34 places and `jaggedness` in 7, beside `ridges_folded`, so a number no land has
+  would make a wall of odd land along the edge. In normal worlds both must read the weirdness without the marker (two more files of ours, as Large Biomes worlds have already). Proved first in step 2.
+- **The hill:** `Highland.Rise` reads the steppe's place in place of its soft disc, and nothing more than 50 blocks outside one is raised; `highland_ledged` becomes "inside the steppe", and the ledges 3 high become shelves one high.
 - **The river:** `HighlandRivers` keeps its tracing, levels, falls, banks; `Land.here` becomes "this steppe's own river". The falls' foam, spray and sound follow.
 - **The grass:** two blocks, the turf (in the tag `colonyframework:turf`) and the wine-red grass, food for the grazers as the silver grass is; no termite food.
 - **Taken out:** the soft disc, the climate cut of the steppe, the ledges outside it, the steppe's leftover straw turf, the colour bands that jump every 9 blocks. Fewer rules than today.
 
 ## The steps (each seen before the next)
 
-1. **One whole steppe, offline.** A page to walk: the hill, the shelves, the river from its spring to the savanna's, the edge, the cave mouths, the kopjes, in the approved look. *The user looks before any game code.*
+1. **One whole steppe, offline.** A page to walk: the hill, the shelves, the river from its spring to the savanna's, the edge, the cave mouths, the kopjes, in the approved look. *The user looks before any game code.* **Built 2026-12-17, below; waits for the user's look.**
 2. **The land in the game.** The places, the biome, the hill, the edge, the ground and the two grasses; the other lands cleared of ledges and granite.
 3. **The river in the game.** Spring, falls, gorge, the run through other lands, the one meeting.
 4. **The caves' openings.** Sinkholes, the kopje mouths, the caverns back; tests that count them to a steppe.
@@ -68,6 +74,21 @@ savanna's valley beyond that; all falls inside; at least one big cave with a sin
 
 ## Not sure yet
 
-- The steepest climb: 32 high inside a 750 block land means about 1 in 12 in places. Step 1 shows whether it walks well; a lower top (26) is the answer if not.
-- How the hill's top sits so the river always runs down: tried on the page first, on all the steppes of the four seeds.
-- A few steppes may have no room for two caverns beside the river; those keep the big cave.
+- How steep the rocky rise at the edge should be: a block up every 4 or 5 now, always one block at a time (inside it is one in 13 to 19). `RISE` and `BROW` in `steppe.js` say it.
+- *Settled in step 1:* the river always runs down, every steppe has room for three caverns, and the top can stay at 32.
+
+## Step 1, as built (2026-12-17, offline only, nothing in the game)
+
+The page "Walk one whole steppe" (`references/rocky_steppe/whole_steppe.html`, the artifact of that name): three steppes of the user's own world seed, each 1,408 blocks square with the
+lands round it. Made by `python tools/drylands/steppe_land/pictures.py`, then `node tools/drylands/steppe_land/build.js`. The rule, for step 2 to copy into Java:
+
+- **`steppe_land/steppe.js`**, the land: the hill on a 16-block grid; the one river, born where its way lies deepest inside the steppe, between 15 and 45 in 100 of the way along, its great
+  falls as high as its spring needs (8 to 11), narrower beyond the edge; granite shelves three high a block at a time; the big grey rocks. A last pass lets no open ground step more than one block.
+- **`steppe_land/openings.js`**, what opens into it: the kopjes spaced as picked; a mouth in about two hero kopjes in three, chosen by how much of it shows from the plain, with level ground
+  before it; up to two big caves, the skylight a sinkhole 16 across with a fig over it; three of Neon's caverns by his own generator (`tools/kopje_caverns_shape.js`), each with its rim.
+- **`highland/steppes.js`**, the places: the deadwood flats weigh more (0.7 to 2.5): as many steppes, less than half the flats covered. `highland/caves.js` takes two new settings
+  (`best`, `sink`); without them it makes what it made, and `golden.js` still writes the same files.
+- **`steppe_land/check.js`** makes and walks every steppe of the four seeds. All 22, in one piece, 645 to 857 across and 27 to 34 high at the top: no step over a block on open ground, no water leaking or rising, one river each, always down, both great falls inside the edge; all 125 kopje mouths, 34 big caves and 66 caverns walked into from the plain. One steppe in the 22 (20261106, by 2254 -3426) has no room for a big cave.
+
+**Not drawn on the page:** the savanna's own trees and mounds outside, the baobabs on the granite, lichen, rain pools and the rock paintings (all in the game already, all staying). The river
+trees are Neon's, placed by the page's simple rule and not the game's.

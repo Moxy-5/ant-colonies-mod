@@ -83,13 +83,24 @@ def faces(model, out):
     return out
 
 
-plants = {name: faces(load(name), []) for name in PLANTS}
-side = math.ceil(math.sqrt(len(sheet)))
-picture = Image.new('RGBA', (side * 16, side * 16))
-for name, at in sheet.items():
-    im = Image.open(ASSETS / f'textures/block/{name}.png').convert('RGBA')
-    picture.paste(im.crop((0, 0, im.width, im.width)).resize((16, 16), 0), (at % side * 16, at // side * 16))
-raw = io.BytesIO()
-picture.save(raw, 'PNG')
-(HERE / 'plants.json').write_text(json.dumps({'side': side, 'png': 'data:image/png;base64,' + base64.b64encode(raw.getvalue()).decode(), 'plants': plants}, separators=(',', ':')), encoding='utf8')
-print(len(sheet), 'pictures;', ', '.join(f'{k} {len(v)}' for k, v in plants.items()), ';', (HERE / 'plants.json').stat().st_size // 1024, 'KB')
+def pack(names, out, painted=None):
+    """The plants' faces and their picture sheet into one file; painted: pictures of no file of the game's, by name."""
+    sheet.clear()
+    plants = {name: faces(load(name), []) for name in names}
+    for name in painted or {}:  # (a star of cards, as the silver grass stands)
+        star = load('silver_bushman_grass_star')
+        star['textures'] = {k: 'antcolonies:block/' + name for k in star.get('textures', {'cross': 0})} | {'cross': 'antcolonies:block/' + name}
+        plants[name] = faces(star, [])
+    side = math.ceil(math.sqrt(len(sheet)))
+    picture = Image.new('RGBA', (side * 16, side * 16))
+    for name, at in sheet.items():
+        im = (painted or {}).get(name) or Image.open(ASSETS / f'textures/block/{name}.png').convert('RGBA')
+        picture.paste(im.crop((0, 0, im.width, im.width)).resize((16, 16), 0), (at % side * 16, at // side * 16))
+    raw = io.BytesIO()
+    picture.save(raw, 'PNG')
+    out.write_text(json.dumps({'side': side, 'png': 'data:image/png;base64,' + base64.b64encode(raw.getvalue()).decode(), 'plants': plants}, separators=(',', ':')), encoding='utf8')
+    print(len(sheet), 'pictures;', ', '.join(f'{k} {len(v)}' for k, v in plants.items()), ';', out.stat().st_size // 1024, 'KB')
+
+
+if __name__ == '__main__':
+    pack(PLANTS, HERE / 'plants.json')

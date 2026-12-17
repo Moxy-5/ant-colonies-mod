@@ -17,11 +17,10 @@ world, assets, out = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.ar
 os.environ["BLOCK_SHOT_ASSETS"] = str(assets)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 import land_shot as L  # noqa: E402
-from PIL import Image  # noqa: E402
+from drylands.steppe_look import painted  # noqa: E402
 
 X0, Z0, X1, Z1 = 1200, -200, 1299, -101  # a hero kopje over the steppe's river, New World (32)
 KOPJE, KOPJE_R = (1269, -151), 18
-OURS = L.ROOT / "savanna/src/main/resources/assets/antcolonies/textures/block"
 
 
 # ---------------------------------------------------------------- the noises
@@ -48,33 +47,12 @@ def paint():
     tex, models = assets / "antcolonies/textures/block", assets / "antcolonies/models/block"
     tex.mkdir(parents=True, exist_ok=True)
     models.mkdir(parents=True, exist_ok=True)
-    for side in ("top", "side"):  # the gold turf's own weave in a pale silver straw
-        im = Image.open(OURS / ("straw_turf_%s.png" % side)).convert("RGBA")
-        px = im.load()
-        for y in range(im.height):
-            for x in range(im.width):
-                r, g, b, a = px[x, y]
-                if r - b > 70 or side == "top":  # (the straw, not the soil under it)
-                    t = (r * .5 + g * .5 - 161) * .9
-                    px[x, y] = tuple(max(0, min(255, round(c + t))) for c in (196, 186, 152)) + (a,)
-                else:  # (its soil the steppe's own gravelly tan, so no dark lines run along the slopes)
-                    t = (r + g + b) / 3 - 80
-                    px[x, y] = tuple(max(0, min(255, round(c + t * .8))) for c in (158, 133, 100)) + (a,)
-        im.save(tex / ("steppe_turf_%s.png" % side))
+    for side in ("top", "side"):
+        painted.turf(side).save(tex / ("steppe_turf_%s.png" % side))
     turf = json.loads((L.ROOT / "savanna/src/main/resources/assets/antcolonies/models/block/straw_turf.json").read_text())
     (models / "steppe_turf.json").write_text(json.dumps(turf).replace("straw_turf", "steppe_turf"))
-    for n in range(4):  # red oat grass: the plains' own blades, gold at the foot and wine red above, each blade its own red
-        im = Image.open(OURS / ("dry_grass_dry%s.png" % ("_%d" % n if n else ""))).convert("RGBA")
-        px = im.load()
-        for x in range(16):
-            for y in range(16):
-                r, g, b, a = px[x, y]
-                if a:
-                    t, tone = (15 - y) / 15, ((r + g + b) / 3 - 125) * .46 + (hash2(x, n, 3) - .5) * 26
-                    mix = min(1, max(0, (t - .08) / .42))
-                    tip = (160, 84, 64) if t > .72 and hash2(x, y, n) > .62 else (112, 42, 48)
-                    px[x, y] = tuple(max(0, min(255, round(p + (q - p) * mix + tone))) for p, q in zip((178, 138, 78), tip)) + (a,)
-        im.save(tex / ("wine_grass_%d.png" % n))
+    for n in range(4):
+        painted.wine(n).save(tex / ("wine_grass_%d.png" % n))
         (models / ("wine_grass_%d.json" % n)).write_text(json.dumps({"parent": "antcolonies:block/silver_bushman_grass_star", "textures": {"cross": "antcolonies:block/wine_grass_%d" % n}}))
 
 

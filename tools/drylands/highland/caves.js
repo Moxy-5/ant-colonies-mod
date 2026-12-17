@@ -9,7 +9,7 @@
 
   function make(w, taken = () => false) {
     const {S, ground, water, away} = w, slots = new Int32Array(S * S).fill(-1), cols = [], cells = [], light = [];
-    const c = {slots, cols, cells, light, hollows: [], behind: [], big: [], LOW, TALL};
+    const c = {put: (x, y, z, v) => put(x, y, z, v), shine: () => { for (const l of light) l.fill(0); shine(); }, slots, cols, cells, light, hollows: [], behind: [], big: [], LOW, TALL};
     const g = (x, z) => x < 0 || z < 0 || x >= S || z >= S ? 0 : ground[(x | 0) * S + (z | 0)], wat = (x, z) => x < 0 || z < 0 || x >= S || z >= S ? 0 : water[(x | 0) * S + (z | 0)];
     c.get = (x, y, z) => { if (x < 0 || z < 0 || x >= S || z >= S || y < LOW || y >= LOW + TALL) return 0; const s = slots[x * S + z]; return s < 0 ? 0 : cells[s][y - LOW]; };
     c.solid = (x, y, z) => y < g(x, z) && !c.get(x, y, z);
@@ -43,9 +43,10 @@
     }
 
     // the big caves: the best spot in the middle of every 640 by 640 blocks, judged by the land before the river is cut (cheap), then looked at closely
-    const sites = [];
-    for (let a = 0; a * CELL < S; a++) for (let b = 0; b * CELL < S; b++) {
-      const list = [], x0 = a * CELL + EDGE, x1 = (a + 1) * CELL - EDGE, z0 = b * CELL + EDGE, z1 = (b + 1) * CELL - EDGE;
+    // (or, w.best: the best so many of a whole steppe, 240 apart; its one river is known whole: tools/drylands/steppe_land)
+    const sites = [], squares = []; if (w.best) squares.push([80, S - 80, 80, S - 80]); else for (let a = 0; a * CELL < S; a++) for (let b = 0; b * CELL < S; b++) squares.push([a * CELL + EDGE, (a + 1) * CELL - EDGE, b * CELL + EDGE, (b + 1) * CELL - EDGE]);
+    for (const [x0, x1, z0, z1] of squares) {
+      const list = [];
       for (const r of w.rivers) { if (r.lake) continue; for (let k = 8; k < r.p.length - 6; k += 8) for (const s of [1, -1]) {
         const [px, pz] = r.p[k]; if (px < x0 - 80 || px > x1 + 80 || pz < z0 - 80 || pz > z1 + 80 || r.v[k - 5] !== r.v[k + 5] || !steppe(px, pz)) continue;
         const [ax, az] = r.p[k - 4], [bx, bz] = r.p[k + 4], d = Math.hypot(bx - ax, bz - az) || 1, way = Math.atan2((bx - ax) / d * s, -(bz - az) / d * s), W = 69 + r.v[k];
@@ -56,10 +57,11 @@
         }
       } }
       list.sort((p, q) => q.score - p.score || p.x - q.x || p.z - q.z);
-      for (const t of list.slice(0, TRIES)) {
+      for (const t of w.best ? list : list.slice(0, TRIES)) {
+        if (w.best && sites.some(o => Math.hypot(o.x - t.x, o.z - t.z) < 240)) continue;
         const d = door(t.r, t.k, t.s); if (!d || d.deep < 7) continue;
         let lo = 999, wet = false; for (let p = -20; p <= 20 && !wet; p += 4) for (let q = -20; q <= 20; q += 4) { const i = (t.x + p) * S + t.z + q; lo = Math.min(lo, ground[i]); if (water[i] || away[i] < 8 || taken(t.x + p, t.z + q)) wet = true; }
-        if (wet || lo < d.W + 7) continue; sites.push({d, x: t.x, z: t.z, lo}); break;
+        if (wet || lo < d.W + 7) continue; sites.push({d, x: t.x, z: t.z, lo}); if (w.best && sites.length < w.best) continue; break;
       }
     }
     for (const t of sites) { const b = hall(t); if (b) c.big.push(b); }
@@ -79,7 +81,9 @@
       const ia = Math.atan2(d.z - cz, d.x - cx), gap = (h, o) => { for (let i = 0; i < 24; i++) { const a = h + (i + 1 >> 1) * (i & 1 ? .22 : -.22), x = cx + Math.cos(a) * 11.5, z = cz + Math.sin(a) * 11.5; if (lake(x, z) > 1.3 && (!o || o(a))) return a; } return h; }, ea = gap(ia), ex = cx + Math.cos(ea) * 11, ez = cz + Math.sin(ea) * 11;
       const way = route(d.x + d.nx * 6, d.W + 1, d.z + d.nz * 6, ex, F, ez, 8 * (hash(cx, cz, 422) > .5 ? 1 : -1), seed, 2.6, 5, PASSAGE_ROOF), mouth = []; for (let k = -4; k <= 6; k++) mouth.push([d.x + d.nx * k, d.W + 1, d.z + d.nz * k, 2.7, 5, k < 2 ? 0 : 1]); passage(mouth, seed); passage(way, seed); b.way = way;
       // the light from above: a shaft over the lake
-      for (let a = -5; a <= 5; a++) for (let e = -5; e <= 5; e++) { const x = Math.round(lx) + a, z = Math.round(lz) + e, q = Math.hypot(a, e) / (3 + 1.6 * (noise(x * .4, z * .4, seed + 6) - .5)), up = g(x, z); if (q < 1) { for (let y = F + 5; y < up; y++) carve(x, y, z, -1); } }
+      // (w.sink: a wide sinkhole there, so far across at the top, for one to find it walking)
+      if (w.sink) for (let a = -w.sink - 2; a <= w.sink + 2; a++) for (let e = -w.sink - 2; e <= w.sink + 2; e++) { const x = Math.round(lx) + a, z = Math.round(lz) + e, up = g(x, z), far = Math.hypot(a, e), n = noise(x * .25, z * .25, seed + 6) - .5; for (let y = F + 5; y < up; y++) if (far < 4.6 + (w.sink - 4.6) * H.sm(up - 8, up - 1, y + n * 3) + n * 2.2) carve(x, y, z, -1); }
+      else for (let a = -5; a <= 5; a++) for (let e = -5; e <= 5; e++) { const x = Math.round(lx) + a, z = Math.round(lz) + e, q = Math.hypot(a, e) / (3 + 1.6 * (noise(x * .4, z * .4, seed + 6) - .5)), up = g(x, z); if (q < 1) { for (let y = F + 5; y < up; y++) carve(x, y, z, -1); } }
       b.sky = [lx, lz];
       // the second way out: winding up to the top among the rocks
       const used = [ea]; for (let i = 0; i < 16 && !b.exit; i++) {
