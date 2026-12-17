@@ -88,7 +88,9 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 5. **Neon's five trees (built 2026-12-17, "Step 5, as built")**, grown and placed by their zones, with the waterberry to eat.
 6. **The falls alive (built 2026-12-17, "Step 6, as built").** Foam, spray, rainbows with the sun behind you, and the sound: a far rumble first, then the roar.
    Free-licence recordings, credited.
-7. **The small plants**: quiver aloe, spear torch, ferns, reeds (once Neon has exported them).
+7. **The small plants**: quiver aloe, spear torch, ferns, reeds. **On hold (the user, 2026-12-17):** Neon's shapes from the river page were built as blocks and turned
+   down before any game test ("pretty ugly"); taken out of the game, the user rebuilds them later. Do not remake them unasked. The code (blocks, growing, where they
+   stand along the rivers, tests not run) is kept on the branch `claude/highland-small-plants`; only the looks need replacing.
 8. **The check.** A new world walked, the time new land takes, the frames at a fall, animals at the gorge.
 
 ## Step 1, as built (2026-12-17, offline only)
