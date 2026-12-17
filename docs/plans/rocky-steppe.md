@@ -1,5 +1,7 @@
 # The rocky steppe (planned 2026-12-15, remade to Neon's v2, then to its finished set with the caves; nothing built yet)
 
+**The land itself is being made again (the user, 2026-12-17): `docs/plans/highland.md`. The kopjes, plants and air below stay.**
+
 The user, 2026-12-15: "Lets plan out adding the next biome to the game". This is the last of Neon's four dryland biomes,
 the **rocky steppe** (number 3 on Neon's list). Granite country like the Serengeti's kopjes, Matobo, Samburu and Tsavo.
 **Remade to Neon's v2 the same day** (the user: "I wasnt happy with the rocky steppe yet so I had neon make the kopjes

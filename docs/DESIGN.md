@@ -556,6 +556,13 @@ The user plans "something like it", contents not decided. The flood itself comes
 - **The gold grass plains' lone trees (the user, 2026-12-13: umbrella and camel thorns "rare in the golden grass plains so 1 really sticks out in a big field"; `docs/plans/dry-savanna.md`, "The lone trees"):** one big tree by itself to about 270 by 270 blocks, never two within about 125; half of them camel thorns, a quarter umbrella thorns, a quarter baobabs or a little less. The woodland's trees, big and young, stop at the plains' edge. A seedling comes up out there only with no living tree within 160 blocks, so a dead lone tree is replaced and the plain never fills up. The dead tree by a termite mound is always a fallen log there (the colony's wood kept, nothing standing). One place says which land takes trees: `tree/TreeLands`.
 - **How the rivers end** (my pick): Minecraft's river line is where its weirdness noise crosses zero, read by both the land's shape and the biome table, so the mod moves that one number out of its valley by the dryness (`antcolonies:rivers_end` over `minecraft:overworld/ridges`); water and river biomes then end together, with no second rule to keep in step. Only inside a savanna and only on land.
 
+### The highland (the rocky steppe's land, the user, 2026-12-17)
+
+The rocky steppe is a highland: the land climbs to it gradually (about 32 blocks, 1 in 21) over gold grass benches and broken
+granite ledges; a turquoise river crosses it in whole waterfalls and gorges, born at a kopje; Neon's five river trees line
+it; a few big caves and small hollows between open in the gorges, their own ecosystem to come later. The kopjes and their
+spacing stay as they were. The plan: `docs/plans/highland.md`.
+
 ## Core systems
 
 ### Architecture: a framework and species mods (the split, Project Apex part 2, built 2026-10-22 to 2026-10-23; plan `docs/plans/mod-split.md`)

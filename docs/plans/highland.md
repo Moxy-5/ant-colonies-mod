@@ -1,0 +1,112 @@
+# The highland: the rocky steppe's land sculpted again (planned 2026-12-17; nothing in the game yet)
+
+The user: the rocky steppe's kopjes are great, "it was just how the land was made"; "maybe have full water falls we would
+need to gradually raise it higher"; of the page, "that looks beautiful and I love your ideas those are perfect".
+
+**Read with:** the artifact "Sculpt the highland" (`node tools/drylands/highland/build.js`; the rule is
+`tools/drylands/highland/highland.js`), Neon's card `docs/handoff/rocky_steppe_river_groves.md` (on `neon/studio`,
+`3cdb92ef`), `docs/plans/rocky-steppe.md` (the steppe as it is in the game).
+
+## What the user picked
+
+| Question | Pick |
+|---|---|
+| The kopjes and their spacing | Stay exactly as they are ("The kopjes are great"); one that would stand by the river moves aside |
+| The land | Rises gradually, higher than Neon's 12 blocks, with full waterfalls; the climb spread out |
+| The land in between | **Broken ledges**: gold grass benches with low granite ledges through them, rockier the higher you go |
+| The extras | All four: rivers born at a kopje, a hollow behind one big waterfall, falls heard before they are seen, rainbows in the spray |
+| Our own caves | **A few big ones, with small hollows in between**; their own ecosystem comes later |
+
+Heights, falls, width and spread below are the page's settings the user looked at, my picks until the user says
+otherwise: 32 up, falls of 10 with two cascades of 2 below each, the river 11 wide.
+
+## What it is
+
+The gold plain climbs almost unseen, about one block in 21, breaking into ledges and bare granite as it goes. On top
+lies the kopjes' country. A clear turquoise river crosses it: long calm pools, then the whole river drops ten blocks off
+a granite lip into a gorge, steps down two small cascades, runs out shallow, and comes to the next brink. Neon's five
+trees stand along it, each in its place. Behind some falls and in the gorge walls are hollows, and a few times in a big
+highland, a cave you can get lost in.
+
+## Neon's card against this plan
+
+Kept as Neon made it: the trees and their zones, the water's colour, the foam and spray, `wet_granite` and the river
+bed, the basking rocks, no lichen on the ground, the oasis where the river ends on dry plains and the merge into the
+savanna's river on wet land, few corkwoods, the river's line (Minecraft's own unmoved weirdness at zero).
+Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to whole falls), the climb (1 in 32 to 1 in 21).
+
+## The rule for the land
+
+1. **The rise.** How much steppe lies round a spot, a soft disc 576 blocks in radius. So each steppe is the top of its
+   own hill, and the climb begins outside it, in the land before it. Measured on four seeds (2026-12-17): a typical big
+   steppe stands 32 high, most 25 to 38, the largest 46; a small one about 15. The climb is 1 in 21 in the middle, 1 in 14
+   for its steepest tenth, 1 in 10 at the very worst.
+   *Replaces the page's first rule* (inland and dryness averaged), which the same check found wrong away from the page's
+   own steppe: a typical steppe only 19 high, and the deadwood flats lifted into hills.
+2. **The ledges.** On the way up, benches and granite ledges about 3 high, ragged, giving out every so often into an easy
+   ramp, so nobody is ever shut out.
+3. **The river.** It holds its level, drops whole at a ledge, and its gorge grows shallow till the next. Its level comes
+   from the land at the nearest point of its own middle line, so every chunk works it out alone and no seam can show.
+4. **The caves** are cut by the same kind of rule (below).
+
+## How it goes into the game (checked in the files, 2026-12-17)
+
+- **The rise** joins the land's height (`tools/flat_savannas/flat_offset.py`) as a density function of our own in Java,
+  worked out on a wide 32-block grid, kept, and drawn smooth between, so its cost is small.
+- **The ledges, gorges and caves** are cut block by block. Minecraft's `overworld/caves/noodle` is the one part of the
+  land's shape that stands outside the blurring between points and is joined by "whichever is less", so it can cut, never
+  add, at the size of one block. The mod already owns that file (`flat_caves.py`). So the land is raised smooth and cut down.
+  Why it matters: kopjes, trees, herds and animals ask Minecraft for the ground before it is made, and they will all get
+  the true answer, gorge and all. No second place that judges the ground.
+- **The water** is set after, still: pools as whole water blocks, falls as falling water, none of it told to flow, so new
+  land stays quiet.
+- **`steppe_river`**, Neon's river biome, is chosen beside the steppe in `worldgen/SavannaRegion`.
+
+## The caves
+
+- **Where.** Doors in the gorge walls at the water's edge, so you find them by following the river.
+- **Small hollows:** in the walls about every 60 blocks of gorge, 3 to 8 deep, daylight all the way in. Behind about one
+  great fall in three, a hollow you reach by walking through the water.
+- **Big caves:** one to about every big highland, two in the largest, never near each other. A door in the gorge or behind
+  a fall; a passage down; a hall about 30 across and 14 high with a lake; a skylight letting the sunbeams we already have
+  down into it; two or three side galleries; a second way out on top among the rocks; and a stream that leaves it by
+  bursting out of the cliff into the gorge.
+- **The room there is, said plainly:** a gorge is at most about 14 deep, so a hall cannot lie level with the river under a
+  thick roof. The halls go **down**: the floor 10 to 15 under the river, the roof at least 8 thick.
+- **Kept for the ecosystem later:** each cave has four kinds of place, lit, dim, wet and dark, named in one rule
+  (`CavePlace`), so plants and animals can be put in by place. Nothing living goes in now.
+- Neon's caverns stay as the shallow ones under the steppe, clear of the gorges and the big caves.
+
+## The steps (each one seen and tested before the next)
+
+1. **The shape finished, offline.** The new rise on the page; the river's small closed rings made into highland lakes;
+   stray water and crowded falls cured; the springs at kopjes, the endings, the hollows and one big cave to walk into.
+   Then measured on the four seeds: falls, gorges, kopjes moved, caves to a highland. *The user looks before any game code.*
+2. **The climb.** The rise and the ledges in the game, the ground's look going rockier upward, the lichen off the ground.
+3. **The river.** The gorge, the pools, the falls, the springs, lakes and endings, `steppe_river`; kopjes and caverns clear of it.
+4. **The caves.** Hollows, the ones behind falls, the big caves.
+5. **Neon's five trees**, grown and placed by their zones, with the waterberry to eat.
+6. **The falls alive.** Foam, spray, rainbows with the sun behind you, and the sound: a far rumble first, then the roar.
+   Free-licence recordings, credited.
+7. **The small plants**: quiver aloe, spear torch, ferns, reeds (once Neon has exported them).
+8. **The check.** A new world walked, the time new land takes, the frames at a fall, animals at the gorge.
+
+## What it meets (to check in its step)
+
+- **Old worlds:** new land only, with a step where it meets land made before. A new world is best.
+- **The deadwood flats** beside a steppe are lifted at that side (a tenth of them by 20 blocks or more). The dried pans
+  need level ground: step 2 measures it, and the rise is held off the flats if pans get lost.
+- **Animals at the edges:** routes round falls and ledges; nothing lays herds, burrows or nests in a gorge (step 3).
+- **Water life:** crocodiles, hippos and fish take to rivers. My pick: none in the highland river at first, except as
+  drinking water for the herds.
+- **Caves and Minecraft's own:** `CaveRoof` keeps Minecraft's caves 12 blocks under a savanna's ground; ours open on purpose.
+  Water Minecraft itself puts in caves under the raised land is not checked yet (step 2).
+- **Monsters** spawn in the big caves' dark parts as in any cave (my pick); the hollows are lit.
+- **No termites:** no mounds here, and the new trees' dead wood is not termite food until Termites 2.0.
+- **Large Biomes** worlds, and other mods that change the same land files, are not checked.
+
+## Tests
+
+`worldgen` and `ground` for steps 2 to 4 (the same land whichever chunk is made first; the river never runs uphill; no
+water without a floor and walls; a way up every ledge; roofs at least 8 thick; kopjes clear of the river), `trees` for
+step 5. The land's rule in Java held to the page's by a build check, as the kopjes are: change the page first.
