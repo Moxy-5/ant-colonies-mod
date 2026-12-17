@@ -1,0 +1,123 @@
+# The highland rivers' five trees (docs/plans/highland.md, "Step 5, as built", 2026-12-17) in the real game, on the flat world's grass: a row
+# to each kind, its two forms, an old one and a dead one; then a waterberry at the edge of a cliff of dripstone, its roots down the face.
+# Waits for the user's word to film. (The film world has no highland: the groves by a river are looked at in a new world.)
+# Rows 60 apart in z from 4040; feet at x 4000, 4030, 4060, 4090; no tree reaches further than 10 blocks from its foot. The cameras stand 24 north of
+# the feet at a player's eye, the row north of them 36 further off and behind them: nothing between.
+# The cliff: x 4140 to 4152, z 4040 to 4052, 6 high (y -60 to -55); the tree's foot a block in from its north edge; its camera 20 and 11 north.
+#   ./gradlew runFilm -PfilmScene=tools/film/river_trees_look.film   pictures in run-film/screenshots/river_trees_look/   (WAITS for the user's word)
+scene river_trees_look
+cmd time set 9000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 12
+lens 70
+camera 4045 -30 4010 0 30
+wait 200
+camera 4045 -35 4005 0 30
+wait 200
+cmd execute positioned 4000 -60 4031 rotated 0 0 run antcolonies land river_willow form_a 1
+cmd execute positioned 4030 -60 4031 rotated 0 0 run antcolonies land river_willow form_b 2
+cmd execute positioned 4060 -60 4031 rotated 0 0 run antcolonies land river_willow ancient 3
+cmd execute positioned 4090 -60 4031 rotated 0 0 run antcolonies land river_willow dead 4
+wait 300
+camera 4000 -58.4 4016 0 -8
+wait 100
+shot river_willow_form_a
+camera 4030 -58.4 4016 0 -8
+wait 100
+shot river_willow_form_b
+camera 4060 -58.4 4016 0 -8
+wait 100
+shot river_willow_ancient
+camera 4090 -58.4 4016 0 -8
+wait 100
+shot river_willow_dead
+camera 4045 -35 4065 0 30
+wait 200
+cmd execute positioned 4000 -60 4096 rotated 0 0 run antcolonies land waterberry form_a 1
+cmd execute positioned 4030 -60 4096 rotated 0 0 run antcolonies land waterberry form_b 2
+cmd execute positioned 4060 -60 4096 rotated 0 0 run antcolonies land waterberry ancient 3
+cmd execute positioned 4090 -60 4096 rotated 0 0 run antcolonies land waterberry dead 4
+wait 300
+camera 4000 -58.4 4076 0 -8
+wait 100
+shot waterberry_form_a
+camera 4030 -58.4 4076 0 -8
+wait 100
+shot waterberry_form_b
+camera 4060 -58.4 4076 0 -8
+wait 100
+shot waterberry_ancient
+camera 4090 -58.4 4076 0 -8
+wait 100
+shot waterberry_dead
+camera 4045 -35 4125 0 30
+wait 200
+cmd execute positioned 4000 -60 4151 rotated 0 0 run antcolonies land wild_olive form_a 1
+cmd execute positioned 4030 -60 4151 rotated 0 0 run antcolonies land wild_olive form_b 2
+cmd execute positioned 4060 -60 4151 rotated 0 0 run antcolonies land wild_olive ancient 3
+cmd execute positioned 4090 -60 4151 rotated 0 0 run antcolonies land wild_olive dead 4
+wait 300
+camera 4000 -58.4 4136 0 -8
+wait 100
+shot wild_olive_form_a
+camera 4030 -58.4 4136 0 -8
+wait 100
+shot wild_olive_form_b
+camera 4060 -58.4 4136 0 -8
+wait 100
+shot wild_olive_ancient
+camera 4090 -58.4 4136 0 -8
+wait 100
+shot wild_olive_dead
+camera 4045 -35 4185 0 30
+wait 200
+cmd execute positioned 4000 -60 4211 rotated 0 0 run antcolonies land river_bushwillow form_a 1
+cmd execute positioned 4030 -60 4211 rotated 0 0 run antcolonies land river_bushwillow form_b 2
+cmd execute positioned 4060 -60 4211 rotated 0 0 run antcolonies land river_bushwillow ancient 3
+cmd execute positioned 4090 -60 4211 rotated 0 0 run antcolonies land river_bushwillow dead 4
+wait 300
+camera 4000 -58.4 4196 0 -8
+wait 100
+shot river_bushwillow_form_a
+camera 4030 -58.4 4196 0 -8
+wait 100
+shot river_bushwillow_form_b
+camera 4060 -58.4 4196 0 -8
+wait 100
+shot river_bushwillow_ancient
+camera 4090 -58.4 4196 0 -8
+wait 100
+shot river_bushwillow_dead
+camera 4045 -35 4245 0 30
+wait 200
+cmd execute positioned 4000 -60 4271 rotated 0 0 run antcolonies land fever_tree form_a 1
+cmd execute positioned 4030 -60 4271 rotated 0 0 run antcolonies land fever_tree form_b 2
+cmd execute positioned 4060 -60 4271 rotated 0 0 run antcolonies land fever_tree ancient 3
+cmd execute positioned 4090 -60 4271 rotated 0 0 run antcolonies land fever_tree dead 4
+wait 300
+camera 4000 -58.4 4256 0 -8
+wait 100
+shot fever_tree_form_a
+camera 4030 -58.4 4256 0 -8
+wait 100
+shot fever_tree_form_b
+camera 4060 -58.4 4256 0 -8
+wait 100
+shot fever_tree_ancient
+camera 4090 -58.4 4256 0 -8
+wait 100
+shot fever_tree_dead
+camera 4146 -50 4015 0 10
+wait 200
+cmd fill 4140 -60 4040 4152 -55 4052 minecraft:dripstone_block
+wait 20
+cmd execute positioned 4146 -54 4037 rotated 0 0 run antcolonies land waterberry form_a 5
+wait 300
+camera 4146 -58.4 4020 0 -12
+wait 100
+shot waterberry_at_an_edge
+camera 4146 -58.4 4029 0 -5
+wait 100
+shot waterberry_roots

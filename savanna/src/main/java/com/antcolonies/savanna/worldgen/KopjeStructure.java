@@ -188,6 +188,28 @@ public class KopjeStructure extends Structure {
         return false;
     }
 
+    /** The streams of new land born at the kopjes round a spot, worked out once a world. */
+    static List<KopjeSpring.Spring> springs(net.minecraft.core.RegistryAccess registries, BiomeSource biomes, ChunkGenerator generator, LevelHeightAccessor heights, RandomState random, long seed, int x, int z) {
+        HighlandRivers rivers = Highland.rivers(random);
+        List<KopjeSpring.Spring> out = new ArrayList<>();
+        for (ChunkPos chunk : rivers == null ? List.<ChunkPos>of() : grid(registries, seed, "kopjes", x, z, KopjeSpring.FAR + Kopjes.FARTHEST + ASIDE)) {
+            List<KopjeSpring.Spring> kept = rivers.springs.get(chunk.toLong());
+            if (kept == null) {
+                kept = new ArrayList<>();
+                for (Kopjes.Place place : group(seed, chunk, random)) {
+                    KopjeSpring.Spring spring = KopjeSpring.maybe(rivers, place.x(), place.z(), Kopje.of(place.pick()).reach)
+                            && foot(place, biomes, generator, heights, random, seed) != null ? spring(place, chunk, registries, biomes, generator, heights, random, seed) : null;
+                    if (spring != null) {
+                        kept.add(spring);
+                    }
+                }
+                rivers.springs.put(chunk.toLong(), kept);
+            }
+            out.addAll(kept);
+        }
+        return out;
+    }
+
     /** The river born at a kopje that stands ({@link KopjeSpring}), or null: none near, or another kopje has it. */
     private static @Nullable KopjeSpring.Spring spring(Kopjes.Place place, ChunkPos chunk, GenerationContext context) {
         return spring(place, chunk, context.registryAccess(), context.biomeSource(), context.chunkGenerator(), context.heightAccessor(), context.randomState(), context.seed());

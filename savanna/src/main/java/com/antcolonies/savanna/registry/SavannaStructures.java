@@ -44,6 +44,10 @@ public final class SavannaStructures {
     public static final DeferredHolder<StructurePieceType, StructurePieceType> HIGHLAND_CAVE_PIECE =
             STRUCTURE_PIECES.register("highland_cave", () -> (StructurePieceType.ContextlessType) com.antcolonies.savanna.worldgen.HighlandCavePiece::new);
 
+    /** The highland rivers' trees, each a giant tree piece; placed by data/antcolonies/worldgen/structure/river_groves.json. */
+    public static final DeferredHolder<StructureType<?>, StructureType<com.antcolonies.savanna.worldgen.RiverGroveStructure>> RIVER_GROVE =
+            STRUCTURE_TYPES.register("river_groves", () -> () -> com.antcolonies.savanna.worldgen.RiverGroveStructure.CODEC);
+
     /** Shallow Kopje Caverns beneath the rocky steppe (Step 7); placed by data/antcolonies/worldgen/structure/kopje_caverns.json. */
     public static final DeferredHolder<StructureType<?>, StructureType<com.antcolonies.savanna.worldgen.KopjeCavernStructure>> KOPJE_CAVERN =
             STRUCTURE_TYPES.register("kopje_caverns", () -> () -> com.antcolonies.savanna.worldgen.KopjeCavernStructure.CODEC);

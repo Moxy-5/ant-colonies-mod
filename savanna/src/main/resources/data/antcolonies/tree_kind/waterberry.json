@@ -1,0 +1,19 @@
+{
+  "form": "waterberry",
+  "salt": 11,
+  "trunk": {
+    "radius": 1.0
+  },
+  "shapes": [
+    {
+      "name": "A"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:waterberry_limb",
+    "wood": "antcolonies:waterberry_log",
+    "branch": "antcolonies:waterberry_limb",
+    "leaves": "antcolonies:waterberry_leaves",
+    "seedling": "antcolonies:waterberry_seedling"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "picked=false,scorched=false,tone=top": {
+      "model": "antcolonies:block/waterberry_leaves_fruiting"
+    },
+    "picked=true,scorched=false,tone=top": {
+      "model": "antcolonies:block/waterberry_leaves"
+    },
+    "picked=false,scorched=true,tone=top": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    },
+    "picked=true,scorched=true,tone=top": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    },
+    "picked=false,scorched=false,tone=mid": {
+      "model": "antcolonies:block/waterberry_leaves"
+    },
+    "picked=true,scorched=false,tone=mid": {
+      "model": "antcolonies:block/waterberry_leaves"
+    },
+    "picked=false,scorched=true,tone=mid": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    },
+    "picked=true,scorched=true,tone=mid": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    },
+    "picked=false,scorched=false,tone=shade": {
+      "model": "antcolonies:block/waterberry_leaves_shade"
+    },
+    "picked=true,scorched=false,tone=shade": {
+      "model": "antcolonies:block/waterberry_leaves_shade"
+    },
+    "picked=false,scorched=true,tone=shade": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    },
+    "picked=true,scorched=true,tone=shade": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    },
+    "picked=false,scorched=false,tone=dry": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    },
+    "picked=true,scorched=false,tone=dry": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    },
+    "picked=false,scorched=true,tone=dry": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    },
+    "picked=true,scorched=true,tone=dry": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    }
+  }
+}

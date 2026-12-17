@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "scorched=false,tone=top": {
+      "model": "antcolonies:block/river_bushwillow_leaves_russet"
+    },
+    "scorched=true,tone=top": {
+      "model": "antcolonies:block/river_bushwillow_leaves_scorched"
+    },
+    "scorched=false,tone=mid": {
+      "model": "antcolonies:block/river_bushwillow_leaves_gold"
+    },
+    "scorched=true,tone=mid": {
+      "model": "antcolonies:block/river_bushwillow_leaves_scorched"
+    },
+    "scorched=false,tone=shade": {
+      "model": "antcolonies:block/river_bushwillow_leaves"
+    },
+    "scorched=true,tone=shade": {
+      "model": "antcolonies:block/river_bushwillow_leaves_scorched"
+    },
+    "scorched=false,tone=dry": {
+      "model": "antcolonies:block/river_bushwillow_leaves_scorched"
+    },
+    "scorched=true,tone=dry": {
+      "model": "antcolonies:block/river_bushwillow_leaves_scorched"
+    }
+  }
+}

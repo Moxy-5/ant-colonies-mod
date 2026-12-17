@@ -54,7 +54,7 @@ public class SteppeTreeTests {
     private static final int MIDDLE = 32, CLIFF = 6;
 
     /** The arena's grass with nothing on it, and a block of stone {@code CLIFF} high with a level top if {@code cliff}; the tree's foot: on the grass, or on the stone one block from its east edge. */
-    private static BlockPos land(GameTestHelper helper, boolean cliff) {
+    static BlockPos land(GameTestHelper helper, boolean cliff) {
         ServerLevel level = helper.getLevel();
         NewAcaciaTests.grassland(helper);
         Forest.shapesAtOnce = true;
@@ -68,7 +68,7 @@ public class SteppeTreeTests {
     }
 
     /** The trees of the arena out of the book, those up on the rock too (its own bounds end below them). */
-    private static void forget(GameTestHelper helper) {
+    static void forget(GameTestHelper helper) {
         Forest.get(helper.getLevel()).forgetInside(helper.getBounds().expandTowards(0, 40, 0));
     }
 
@@ -223,7 +223,7 @@ public class SteppeTreeTests {
         helper.succeed();
     }
 
-    private static long lives(SteppeTreePlacer kind, long today) {
+    static long lives(com.antcolonies.savanna.tree.cube.CubeKind kind, long today) {
         for (long seed = 1; ; seed++) {
             double a = 0;
             boolean lives = kind.growing(seed) == seed;

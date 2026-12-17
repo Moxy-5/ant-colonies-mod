@@ -7,6 +7,7 @@ import java.util.Random;
 import com.antcolonies.savanna.tree.TreeLife;
 import com.antcolonies.savanna.tree.TreeShapes;
 import com.antcolonies.savanna.tree.acacia.JsMath;
+import com.antcolonies.savanna.tree.cube.CubeBrush;
 import com.antcolonies.savanna.tree.cube.CubeTree;
 
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -305,45 +306,7 @@ public final class SteppeTreeShape {
     }
 
     private void brush(double x, double y, double z, int quarters, int tier) {
-        brush(cells, x, y, z, quarters, tier);
-    }
-
-    /** The page's {@code stampBrush}: a cube so many quarters wide round a place, a thicker piece already there kept. */
-    private static void brush(Long2IntOpenHashMap cells, double x, double y, double z, int quarters, int tier) {
-        int x0 = JsMath.round(x * 4 - quarters * 0.5), y0 = JsMath.round(y * 4 - quarters * 0.5), z0 = JsMath.round(z * 4 - quarters * 0.5);
-        for (int dy = 0; dy < quarters; dy++) {
-            for (int dz = 0; dz < quarters; dz++) {
-                for (int dx = 0; dx < quarters; dx++) {
-                    long c = BlockPos.asLong(x0 + dx, y0 + dy, z0 + dz);
-                    if (cells.get(c) < tier) {
-                        cells.put(c, tier);
-                    }
-                }
-            }
-        }
-    }
-
-    /** The page's {@code taperPath}: brushes along bent lines, thick up to {@code split} of the way, then thin. */
-    static void taper(Long2IntOpenHashMap cells, List<double[]> at, int thick, int thin, double split) {
-        double whole = 0, done = 0;
-        double[] long_ = new double[at.size() - 1];
-        for (int i = 0; i < long_.length; i++) {
-            double[] a = at.get(i), b = at.get(i + 1);
-            whole += long_[i] = JsMath.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-        }
-        if (whole < 0.01) {
-            return;
-        }
-        for (int i = 0; i < long_.length; i++) {
-            double[] a = at.get(i), b = at.get(i + 1);
-            int steps = Math.max(3, (int) Math.ceil(long_[i] * 8));
-            for (int s = 0; s <= steps; s++) {
-                double u = s / (double) steps;
-                int quarters = (done + long_[i] * u) / whole <= split ? thick : thin;
-                brush(cells, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, quarters, quarters >= 4 ? 16 : quarters == 3 ? 12 : 8);
-            }
-            done += long_[i];
-        }
+        CubeBrush.brush(cells, x, y, z, quarters, tier);
     }
 
     private double[] turned(double x, double y, double z) {
@@ -361,13 +324,13 @@ public final class SteppeTreeShape {
             double[] p = drawn(at[i], at[i + 1], at[i + 2]);
             line.add(turned(p[0], p[1], p[2]));
         }
-        taper(cells, line, thick, thin, split);
+        CubeBrush.taper(cells, line, thick, thin, split);
     }
 
     /** A flare of the trunk's foot (a growing tree gets them last). */
     private void flare(int thick, int thin, double x, double y, double z, double tx, double ty, double tz) {
         if (size >= 0.8) {
-            taper(cells, List.of(turned(x, y, z), turned(tx, ty, tz)), thick, thin, 0.5);
+            CubeBrush.taper(cells, List.of(turned(x, y, z), turned(tx, ty, tz)), thick, thin, 0.5);
         }
     }
 
@@ -390,17 +353,17 @@ public final class SteppeTreeShape {
             for (int dz = -(int) Math.ceil(rz); dz <= Math.ceil(rz); dz++) {
                 for (int dx = -(int) Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
                     double d = JsMath.hypot(dx / rx, dy / ry, dz / rz);
-                    double jitter = (hash(dx + JsMath.round(c[0]), dy + JsMath.round(cy), dz + JsMath.round(c[2]), seed) - 0.5) * (fig ? 0.28 : 0.34);
+                    double jitter = (CubeBrush.hash(dx + JsMath.round(c[0]), dy + JsMath.round(cy), dz + JsMath.round(c[2]), seed) - 0.5) * (fig ? 0.28 : 0.34);
                     if (d + jitter > 1) {
                         continue;
                     }
                     int lx = (int) Math.floor(c[0] + dx), ly = (int) Math.floor(cy + dy), lz = (int) Math.floor(c[2] + dz);
-                    if (!fig && dy < 0 && d > 0.72 && hash(lx, ly, lz, seed + 17) > 0.52) {
+                    if (!fig && dy < 0 && d > 0.72 && CubeBrush.hash(lx, ly, lz, seed + 17) > 0.52) {
                         continue;
                     }
                     leaves.put(BlockPos.asLong(lx, ly, lz), dy < 0 ? Leaf.SHADE
-                            : fig && dy >= Math.floor(ry) - 0.5 && hash(lx, ly, lz, seed + 31) > 0.36 ? Leaf.FLUSH : Leaf.MAIN);
-                    if (fig && dy == -(int) Math.floor(ry) && d > 0.58 && hash(lx, ly, lz, seed + 53) > 0.64) {
+                            : fig && dy >= Math.floor(ry) - 0.5 && CubeBrush.hash(lx, ly, lz, seed + 31) > 0.36 ? Leaf.FLUSH : Leaf.MAIN);
+                    if (fig && dy == -(int) Math.floor(ry) && d > 0.58 && CubeBrush.hash(lx, ly, lz, seed + 53) > 0.64) {
                         hanging.add(BlockPos.asLong(lx, ly - 1, lz));
                     }
                 }
@@ -411,12 +374,5 @@ public final class SteppeTreeShape {
     /** A growing crown's balls shrink less than its boughs, so it stays leafy. */
     private double grown() {
         return size == 1 ? 1 : 0.35 + 0.65 * size;
-    }
-
-    /** The page's own {@code hash3}: a number from 0 to 1 for a place. */
-    static double hash(int x, int y, int z, int seed) {
-        int h = x * 374761393 ^ y * (int) 2654435761L ^ z * 668265263 ^ seed * 1442695041;
-        h = (h ^ h >>> 13) * 1274126177;
-        return Integer.toUnsignedLong(h ^ h >>> 16) / 4294967295.0;
     }
 }

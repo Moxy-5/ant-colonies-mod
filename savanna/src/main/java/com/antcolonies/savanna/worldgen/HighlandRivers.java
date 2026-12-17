@@ -132,6 +132,9 @@ public final class HighlandRivers {
     /** The kopjes' groups by the chunk of their grid, each moved aside for these rivers ({@link KopjeStructure#group}), so they are worked out once a world. */
     final Map<Long, List<com.antcolonies.savanna.worldgen.kopje.Kopjes.Place>> kopjes = new ConcurrentHashMap<>();
 
+    /** The streams born at those groups, the same way ({@link KopjeStructure#springs}). */
+    final Map<Long, List<KopjeSpring.Spring>> springs = new ConcurrentHashMap<>();
+
     HighlandRivers(Land land) {
         this.land = land;
         rivers.defaultReturnValue(Double.NaN);
@@ -686,6 +689,11 @@ public final class HighlandRivers {
             }
         }
         return who == null ? 999 : (float) ((who.lake ? Math.hypot(x - who.x[0], z - who.z[0]) : Math.sqrt(far)) - half(who, point, x, z));
+    }
+
+    /** Whether the land stands this high over the plain, read at the nearest of its points. */
+    boolean raised(int x, int z, double up) {
+        return land.over(Math.floorDiv(x, GRID) * GRID, Math.floorDiv(z, GRID) * GRID) >= up;
     }
 
     /** The top block of the land's own ground, no river cut into it. */

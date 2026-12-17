@@ -322,6 +322,123 @@ public class HighlandTests {
         }
     }
 
+    /**
+     * The highland rivers' trees on real seeds (step 5), as they are planned before any chunk is made, by a river's biggest fall: every
+     * kind has its place, each stands dry on its own ground beside water, none too near another, and a chunk gives the same trees
+     * whichever was asked first. How many, and how long it takes, is in the log; a picture goes to {@code biome-maps/}.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void theHighlandsRiversHaveTheirTrees(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        StringBuilder report = new StringBuilder("[highland trees]");
+        List<String> wrong = new ArrayList<>();
+        java.util.Map<String, Integer> all = new java.util.TreeMap<>();
+        for (long seed : SavannaWorldTests.GROUND_SEEDS) {
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            HighlandRivers rivers = Highland.rivers(ground.random());
+            helper.assertTrue(rivers != null, "no rivers in this world at all");
+            net.minecraft.world.level.ChunkPos fall = null;
+            int most = 0;
+            for (int cx = -BiomeMaps.HALF / 16; cx < BiomeMaps.HALF / 16; cx += 4) {
+                for (int cz = -BiomeMaps.HALF / 16; cz < BiomeMaps.HALF / 16; cz += 4) {
+                    HighlandRivers.Square square = rivers.chunk(cx, cz);
+                    int low = 999, high = 0;
+                    for (int i = 0; square != null && i < square.water().length; i++) {
+                        int w = square.water()[i];
+                        low = w > HighlandRivers.SEA ? Math.min(low, w) : low;
+                        high = Math.max(high, w);
+                    }
+                    if (high - low > most) {
+                        most = high - low;
+                        fall = new net.minecraft.world.level.ChunkPos(cx, cz);
+                    }
+                }
+            }
+            if (fall == null) {
+                report.append(String.format("%n  seed %d: no fall", seed));
+                continue;
+            }
+            int wet = 0, asked = 0;
+            long longest = 0, start = System.nanoTime();
+            java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+            List<com.antcolonies.savanna.worldgen.RiverGroves.Spot> trees = new ArrayList<>();
+            for (int dx = -ROUND; dx <= ROUND; dx++) {
+                for (int dz = -ROUND; dz <= ROUND; dz++) {
+                    var chunk = new net.minecraft.world.level.ChunkPos(fall.x + dx, fall.z + dz);
+                    long from = System.nanoTime();
+                    var found = com.antcolonies.savanna.worldgen.RiverGroveStructure.in(registries, source, ground.generator(), level, ground.random(), seed, chunk);
+                    longest = Math.max(longest, System.nanoTime() - from);
+                    asked++;
+                    trees.addAll(found);
+                    HighlandRivers.Square square = rivers.chunk(chunk.x, chunk.z);
+                    for (int i = 0; square != null && i < square.water().length; i++) {
+                        if (square.water()[i] > 0) {
+                            wet++;
+                            break;
+                        }
+                    }
+                }
+            }
+            double ms = (System.nanoTime() - start) / 1e6 / asked;
+            var land = com.antcolonies.savanna.worldgen.GroundHeights.ground(ground.generator(), level, ground.random());
+            var backwards = new com.antcolonies.savanna.worldgen.RiverGroves(rivers, seed);
+            for (int i = trees.size() - 1; i >= 0; i--) {
+                var t = trees.get(i);
+                String name = t.kind().name() + " at " + t.x() + " " + t.z() + " of seed " + seed;
+                kinds.merge(t.kind().name(), 1, Integer::sum);
+                all.merge(t.kind().name(), 1, Integer::sum);
+                if (land.freeY(t.x(), t.z()) != t.ground() + 1 || land.wet(t.x(), t.z())) {
+                    wrong.add(name + " does not stand on its ground: " + land.freeY(t.x(), t.z()) + " for " + (t.ground() + 1));
+                }
+                if (!backwards.in(t.x() >> 4, t.z() >> 4).contains(t)) {
+                    wrong.add(name + " is not there when the chunks are asked the other way round");
+                }
+                for (int k = 0; k < i; k++) {
+                    if (Math.hypot(trees.get(k).x() - t.x(), trees.get(k).z() - t.z()) < 9) {
+                        wrong.add(name + " crowds another");
+                    }
+                }
+            }
+            report.append(String.format("%n  seed %d round %d %d: %s, %d chunks with water; %.2f ms a chunk, the longest %.0f ms", seed, fall.getMiddleBlockX(), fall.getMiddleBlockZ(), kinds, wet, ms, longest / 1e6));
+            picture(rivers, trees, fall, seed);
+        }
+        SavannaMod.LOGGER.info(report.toString());
+        helper.assertTrue(wrong.isEmpty(), wrong.subList(0, Math.min(8, wrong.size())) + " (" + wrong.size() + ") " + report);
+        helper.assertTrue(all.size() == 5, "not all five kinds: " + report);
+        helper.succeed();
+    }
+
+    /** Seen from above: the water by its height, the banks, a disc to each tree in its kind's colour. */
+    private static void picture(HighlandRivers rivers, List<com.antcolonies.savanna.worldgen.RiverGroves.Spot> trees, net.minecraft.world.level.ChunkPos middle, long seed) {
+        int side = (2 * ROUND + 1) * 16, x0 = (middle.x - ROUND) * 16, z0 = (middle.z - ROUND) * 16;
+        var image = new java.awt.image.BufferedImage(side * 2, side * 2, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var draw = image.createGraphics();
+        for (int x = 0; x < side; x++) {
+            for (int z = 0; z < side; z++) {
+                HighlandRivers.Square s = rivers.chunk(x0 + x >> 4, z0 + z >> 4);
+                int i = s == null ? 0 : s.at(x0 + x, z0 + z), y = s == null ? rivers.top(x0 + x, z0 + z) : s.water()[i] > 0 ? s.water()[i] : s.ground()[i];
+                int light = Math.max(0, Math.min(255, 60 + (y - 60) * 4));
+                draw.setColor(s != null && s.water()[i] > 0 ? new java.awt.Color(20, light / 2 + 40, light / 2 + 120) : new java.awt.Color(light * 9 / 10, light * 8 / 10, light * 5 / 10));
+                draw.fillRect(x * 2, z * 2, 2, 2);
+            }
+        }
+        java.util.Map<String, java.awt.Color> colours = java.util.Map.of("waterberry", java.awt.Color.MAGENTA, "fever_tree", java.awt.Color.YELLOW, "river_willow", java.awt.Color.GREEN,
+                "river_bushwillow", java.awt.Color.ORANGE, "wild_olive", java.awt.Color.WHITE);
+        for (var t : trees) {
+            draw.setColor(colours.get(t.kind().name()));
+            draw.fillOval((t.x() - x0) * 2 - 5, (t.z() - z0) * 2 - 5, 10, 10);
+        }
+        try {
+            var folder = FMLPaths.GAMEDIR.get().resolve("biome-maps");
+            java.nio.file.Files.createDirectories(folder);
+            javax.imageio.ImageIO.write(image, "png", folder.resolve("highland_trees_" + seed + ".png").toFile());
+        } catch (java.io.IOException e) {
+            SavannaMod.LOGGER.warn("[highland] no picture: {}", e.toString());
+        }
+    }
+
     /** How far round each big cave the hollows are counted, in chunks. */
     private static final int ROUND = 20;
 

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.registry;
 
+import java.util.stream.Stream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -183,6 +184,10 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> ROCK_FIG_LEAVES = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.leaves());
     public static final DeferredItem<BlockItem> ROCK_FIG_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.fallenBranch());
     public static final DeferredItem<Item> ROCK_FIG_FRUIT = food("rock_fig_fruit", new FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).fast());
+    /** The highland rivers' five trees (docs/plans/highland.md, step 5): each its seedling, log, dead wood, planks, leaves and branch; and the waterberry's berries. */
+    public static final List<DeferredItem<BlockItem>> RIVER_TREES = RiverTreeBlocks.ALL.stream().flatMap(k -> Stream.of(k.seedling(), k.log(), k.deadWood(), k.planks(), k.leaves(), k.fallenBranch()))
+            .map(block -> ITEMS.registerSimpleBlockItem(block)).toList();
+    public static final DeferredItem<Item> WATERBERRY = food("waterberry", new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast());
     /** The kopjes' shelters (docs/plans/rocky-steppe.md, step 5): the grotto's kit, the rock paintings and the gong. */
     public static final DeferredItem<BlockItem> KOPJE_ROCK_ART = ITEMS.registerSimpleBlockItem(KopjeBlocks.ROCK_ART);
     public static final DeferredItem<BlockItem> KOPJE_ROCK_GONG = ITEMS.registerSimpleBlockItem(KopjeBlocks.ROCK_GONG);

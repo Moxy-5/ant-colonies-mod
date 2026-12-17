@@ -477,6 +477,8 @@ public class SavannaEvents {
             event.accept(SavannaItems.ROCK_FIG_PLANKS);
             event.accept(SavannaItems.ROCK_FIG_LEAVES);
             event.accept(SavannaItems.ROCK_FIG_FALLEN_BRANCH);
+            SavannaItems.RIVER_TREES.forEach(event::accept);
+            event.accept(SavannaItems.WATERBERRY);
             event.accept(SavannaItems.KOPJE_ROCK_ART);
             event.accept(SavannaItems.KOPJE_ROCK_GONG);
             event.accept(SavannaItems.ROCK_FIG_CAVE_ROOT);

@@ -106,7 +106,7 @@ public record SteppeTreePlacer(Tree tree, String name, SteppeTreeBlocks.Kind blo
 
     /** Round a dead corkwood some of its branches; round a green tree nothing. */
     @Override
-    public TreePlacer.Placed litter(long seed, BlockPos foot, TreePlacer.Ground ground) {
+    public TreePlacer.Placed litter(long seed, double age, BlockPos foot, TreePlacer.Ground ground) {
         CubeTree.Loose round = new CubeTree.Loose(placed(seed, TreeShapes.GROWN, TreeStage.LIVING));
         if (SteppeTreeShape.dead(tree, seed)) {
             Random r = TreeLife.dice(seed, -504);
@@ -121,9 +121,9 @@ public record SteppeTreePlacer(Tree tree, String name, SteppeTreeBlocks.Kind blo
     @Override
     public void grown(ServerLevel level, BlockPos foot, long seed, double age) {
         if (tree == Tree.ROCK_FIG && age >= TreeLife.YOUNG) {
-            LongOpenHashSet roots = FigRoots.cells(seed, age, FigRoots.world(level, foot));
+            LongOpenHashSet roots = FigRoots.ROOTS.cells(seed, age, FigRoots.ROOTS.world(level, foot));
             if (!roots.isEmpty()) {
-                TreePlacer.place(level, FigRoots.placed(roots), foot, BoundingBox.infinite(), Block.UPDATE_ALL);
+                TreePlacer.place(level, FigRoots.ROOTS.placed(roots), foot, BoundingBox.infinite(), Block.UPDATE_ALL);
             }
         }
     }

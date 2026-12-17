@@ -1,0 +1,16 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/wild_olive_bark",
+    "tile_0": "antcolonies:block/wild_olive_bark",
+    "top_0": "antcolonies:block/wild_olive_bark_top",
+    "tile_10": "antcolonies:block/wild_olive_dead_bark",
+    "top_10": "antcolonies:block/wild_olive_dead_bark_top",
+    "leaf_top": "antcolonies:block/wild_olive_leaves",
+    "leaf_mid": "antcolonies:block/wild_olive_leaves",
+    "leaf_shade": "antcolonies:block/wild_olive_leaves_silver",
+    "leaf_dry": "antcolonies:block/wild_olive_leaves_scorched",
+    "charred": "antcolonies:block/wild_olive_bark_charred",
+    "dead_charred": "antcolonies:block/wild_olive_dead_charred"
+  }
+}

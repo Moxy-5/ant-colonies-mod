@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.savanna.tree.TreeShapes;
 import com.antcolonies.savanna.tree.TreeStage;
+import com.antcolonies.savanna.tree.cube.RockRoots;
 import com.antcolonies.savanna.tree.steppe.FigRoots;
 import com.antcolonies.savanna.tree.steppe.SteppeTreeShape;
 import com.antcolonies.savanna.tree.steppe.SteppeTreeShape.Form;
@@ -188,11 +189,11 @@ public final class KopjeTrees {
                 continue;
             }
             tried.add(at);
-            FigRoots.Rock rock = rock(k, at);
+            RockRoots.Rock rock = rock(k, at);
             for (int i = 0; i < TRIES; i++) {
                 long number = number(k, 100 * which + 10 * tried.size() + i);
                 long seed = hero ? number : SteppeTreeShape.growing(Tree.ROCK_FIG, number);
-                int down = FigRoots.down(seed, age, rock);
+                int down = FigRoots.ROOTS.down(seed, age, rock);
                 double lost = down == 0 ? 1 : lost(k, SteppeTreeShape.at(Tree.ROCK_FIG, seed, age), at[0], at[1], at[2], LOST_WOOD);
                 double good = lost > LOST || shades(k, SteppeTreeShape.at(Tree.ROCK_FIG, seed, age), at[0], at[1], at[2]) ? 0 : down + at[3] / 8.0 - 20 * lost;
                 if (good > 0) {
@@ -232,12 +233,12 @@ public final class KopjeTrees {
                 soil.add(at);
             }
         }
-        return new Planted(best, on[0], on[1], on[2], FigRoots.cells(best.seed(), age, rock(k, on)), soil);
+        return new Planted(best, on[0], on[1], on[2], FigRoots.ROOTS.cells(best.seed(), age, rock(k, on)), soil);
     }
 
     /** A kopje's rock as the roots of a fig standing there meet it. */
-    private static FigRoots.Rock rock(Kopje k, int[] foot) {
-        return new FigRoots.Rock() {
+    private static RockRoots.Rock rock(Kopje k, int[] foot) {
+        return new RockRoots.Rock() {
             @Override
             public boolean open(int x, int y, int z) {
                 return foot[1] + y >= 0 && k.at(foot[0] + x, foot[1] + y, foot[2] + z) == KopjeShape.AIR

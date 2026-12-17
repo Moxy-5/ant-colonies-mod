@@ -71,7 +71,7 @@ public final class ShepherdPlacer {
         }
 
         @Override
-        public TreePlacer.Placed litter(long seed, BlockPos foot, TreePlacer.Ground ground) {
+        public TreePlacer.Placed litter(long seed, double age, BlockPos foot, TreePlacer.Ground ground) {
             return ShepherdPlacer.litter(seed, foot, ground);
         }
 

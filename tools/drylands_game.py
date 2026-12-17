@@ -20,6 +20,9 @@ dry savanna's blocks and lands.
     python tools/drylands_game.py shepherd   the shepherd's tree of the gold grass plains: its pictures (from the approved looks
                                              page's maker, tools/drylands/look_paint.py), models, block states, loot,
                                              recipe, its kind in the tree book and its place in new land
+    python tools/drylands_game.py river_trees  the highland rivers' five trees: models, block states, loot, recipes, their kinds in the
+                                             tree book, their groves in new land (Neon's pictures, branches and seedlings are
+                                             copied from neon/studio as they are)
     python tools/drylands_game.py mopane     the red thornveld's mopane: its leaves' models (light on top, shaded below, as Neon's
                                              page draws them), its block states where Neon's leave some out, loot, recipe,
                                              its kind in the tree book and its groves in new land (Neon's other files are
@@ -374,21 +377,21 @@ def leadwood():
     print("leadwood: the dead trees' cubes, loot and burning time")
 
 
-def cube_tree(name, form, salt, flush, dry, barks, leaves_drop):
+def cube_tree(name, form, salt, flush, dry, barks, leaves_drop, main="leaves", shade="leaves_shade"):
     """The models and data of a tree made whole of quarter cubes (tree/cube/CubeKind) from Neon's pictures of it, as they come
     from neon/studio: the models in the new acacias' way, whose leaves are drawn from both sides. flush, dry: the pictures
-    of its top and its dry leaves; barks: more tiles of its limb; leaves_drop: what its leaves give now and then."""
+    of its top and its dry leaves, main, shade those of its crown and the crown's underside; barks: more tiles of its limb; leaves_drop: what its leaves give now and then."""
     block = NS + ":block/"
     of = lambda part: block + name + "_" + part                                  # noqa: E731
     write(ASSETS / "models/block" / (name + "_limb.json"), {"loader": NS + ":acacia_limb", "textures": {
         "particle": of("bark"), "tile_0": of("bark"), "top_0": of("bark_top"), **{k: of(v) for k, v in barks.items()},
         "tile_10": of("dead_bark"), "top_10": of("dead_bark_top"),
-        "leaf_top": of(flush), "leaf_mid": of("leaves"), "leaf_shade": of("leaves_shade"), "leaf_dry": of(dry),
+        "leaf_top": of(flush), "leaf_mid": of(main), "leaf_shade": of(shade), "leaf_dry": of(dry),
         "charred": of("bark_charred"), "dead_charred": of("dead_charred")}})
     write(ASSETS / "blockstates" / (name + "_limb.json"), {"variants": {"": {"model": of("limb")}}})
     # the leaves drawn from both sides, as the new acacias' (whose model is the pattern)
     pattern = json.loads((ASSETS / "models/block/umbrella_thorn_canopy_top.json").read_text(encoding="utf-8"))
-    tones = {"top": flush, "mid": "leaves", "shade": "leaves_shade", "dry": dry}
+    tones = {"top": flush, "mid": main, "shade": shade, "dry": dry}
     for part in {*tones.values(), "leaves_scorched"}:
         write(ASSETS / "models/block" / (name + "_" + part + ".json"), {**pattern, "textures": {k: of(part) for k in ("particle", "all")}})
     write(ASSETS / "blockstates" / (name + "_leaves.json"), {"variants": {
@@ -458,6 +461,27 @@ def steppe_trees():
     write(DATA / "worldgen/structure_set/steppe_baobabs.json", {"structures": [{"structure": NS + ":steppe_baobab", "weight": 1}],
         "placement": {"type": "minecraft:random_spread", "spacing": 18, "separation": 9, "salt": 482911048}})
     print("steppe_trees: the corkwood's and the rock fig's models and data, the steppe's baobabs")
+
+
+def river_trees():
+    """The highland rivers' five trees (docs/plans/highland.md, step 5; Neon's docs/handoff/rocky_steppe_river_groves.md): Neon's
+    pictures, branches and seedlings as they come; their shapes are tools/river_trees_golden.js's, their places worldgen/RiverGroves."""
+    for salt, name, flush, main, shade, more in ((10, "river_willow", "leaves", "leaves", "leaves_shade", []),
+                                                 (11, "waterberry", "leaves_fruiting", "leaves", "leaves_shade", [(NS + ":waterberry", 0.08)]),
+                                                 (12, "wild_olive", "leaves", "leaves", "leaves_silver", []),
+                                                 (13, "river_bushwillow", "leaves_russet", "leaves_gold", "leaves", []),
+                                                 (14, "fever_tree", "leaves", "leaves", "leaves_shade", [])):
+        cube_tree(name, name, salt, flush, "leaves_scorched", {}, [(NS + ":" + name + "_seedling", 0.05), *more, ("minecraft:stick", 0.02)], main, shade)
+    # a fruiting leaf that was picked shows plain leaves till it fruits again (block/WaterberryLeavesBlock)
+    path = ASSETS / "blockstates/waterberry_leaves.json"
+    states = json.loads(path.read_text(encoding="utf-8"))["variants"]
+    write(path, {"variants": {"picked=%s,%s" % (picked, key): states[key.replace("tone=top", "tone=mid")] if picked == "true" else model
+                              for key, model in states.items() for picked in ("false", "true")}})
+    write(DATA / "worldgen/structure/river_groves.json", {"type": NS + ":river_groves", "biomes": "#minecraft:is_savanna", "spawn_overrides": {},
+        "step": "surface_structures", "terrain_adaptation": "none"})
+    write(DATA / "worldgen/structure_set/river_groves.json", {"structures": [{"structure": NS + ":river_groves", "weight": 1}],
+        "placement": {"type": "minecraft:random_spread", "spacing": 1, "separation": 0, "salt": 731942617}})
+    print("river_trees: the highland rivers' five trees' models and data")
 
 
 def mopane():
@@ -661,9 +685,9 @@ def dust():
 
 
 def main():
-    what = sys.argv[1:] or ["ground", "thornveld", "lush", "clipped", "stones", "leadwood", "shepherd", "steppe_trees", "mopane", "bones", "old_wood", "dust", "land"]
+    what = sys.argv[1:] or ["ground", "thornveld", "lush", "clipped", "stones", "leadwood", "shepherd", "steppe_trees", "river_trees", "mopane", "bones", "old_wood", "dust", "land"]
     for w in what:
-        {"ground": ground, "thornveld": thornveld, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "steppe_trees": steppe_trees, "mopane": mopane, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
+        {"ground": ground, "thornveld": thornveld, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "steppe_trees": steppe_trees, "river_trees": river_trees, "mopane": mopane, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
 
 
 if __name__ == "__main__":

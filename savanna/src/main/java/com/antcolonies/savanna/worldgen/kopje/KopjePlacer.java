@@ -94,7 +94,7 @@ public final class KopjePlacer {
                 }
             }
             if (!tree.roots().isEmpty()) {
-                TreePlacer.place(level, FigRoots.placed(tree.roots()), foot.offset(tree.x(), tree.y(), tree.z()), box, flags);
+                TreePlacer.place(level, FigRoots.ROOTS.placed(tree.roots()), foot.offset(tree.x(), tree.y(), tree.z()), box, flags);
             }
         }
         if (k.grotto != null) {

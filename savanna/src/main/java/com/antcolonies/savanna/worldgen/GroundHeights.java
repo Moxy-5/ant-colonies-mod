@@ -74,6 +74,11 @@ public final class GroundHeights {
             public void warm(int[] xs, int[] zs) {
                 GroundHeights.warm(generator, heights, random, xs, zs);
             }
+
+            @Override
+            public boolean wet(int x, int z) {
+                return at(generator, x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, random) < freeY(x, z);
+            }
         };
     }
 

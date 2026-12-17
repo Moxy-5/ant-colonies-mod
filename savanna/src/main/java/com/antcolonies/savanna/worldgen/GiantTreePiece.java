@@ -125,7 +125,7 @@ public class GiantTreePiece extends StructurePiece {
     public static TreePlacer.Placed litter(GiantTreeStructure.Pick pick, BlockPos foot, TreePlacer.Ground ground) {
         com.antcolonies.savanna.tree.TreeVoxels v;
         if (TreePlacer.kind(pick.kind()).cubes() != null) {
-            return TreePlacer.kind(pick.kind()).cubes().litter(pick.seed(), foot, ground);
+            return TreePlacer.kind(pick.kind()).cubes().litter(pick.seed(), pick.age(), foot, ground);
         }
         if (TreePlacer.kind(pick.kind()).isMopane()) {
             return com.antcolonies.savanna.tree.mopane.MopanePlacer.litter(pick.seed(), pick.age(), foot, ground);
@@ -261,6 +261,10 @@ public class GiantTreePiece extends StructurePiece {
         }
         if (tree.lying() != null) {
             tree = lying(level, generator, tree);
+        }
+        if (TreePlacer.kind(pick.kind()).cubes() instanceof com.antcolonies.savanna.tree.river.RiverTreePlacer && box.isInside(foot.below())
+                && !TreePlacer.isSoil(level.getBlockState(foot.below()))) {
+            level.setBlock(foot.below(), com.antcolonies.savanna.registry.GroundBlocks.STEPPE_GRIT.get().defaultBlockState(), Block.UPDATE_CLIENTS); // (a pocket of soil in a ledge's rock)
         }
         TreePlacer.place(level, tree, foot, box, Block.UPDATE_CLIENTS);
         TreePlacer.place(level, litter, foot, box, Block.UPDATE_CLIENTS);

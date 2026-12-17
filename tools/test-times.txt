@@ -10,6 +10,7 @@ abiggermonitorswalkintothewaterisnotcutshort 0.00
 abiggerrivalstandssparsandloses 0.01
 abigpanis3deeponslopinggroundandholds 0.01
 abigtermitecolonyshowsnomorethanthecap 1.21
+ablastbringsadeadtreedown 0.11
 ablockoveragapisbuiltoutfromsetsoilbesideit 0.00
 aboarsvisitcutshortisgivenupfortheday 0.15
 aboarvisitsareadysowonanafternoon 0.14
@@ -133,10 +134,12 @@ afedcombgrowstomatureandtakestheblockunderit 0.00
 afedmatabelequeenlayshereggwhileaplayerisnear 2.33
 afedprideandasmallherdofgrownmeannohunt 0.02
 afeedingplaceinlandnotloadedisneverread 0.05
+afiggrowsupontherockanditsrootsfollowtheface 0.00
 afirebesideabushburnsitanditsproutsagain 0.00
 afireburnsaflowertoasproutandtopkillsabush 0.00
 afireburnsariverlilytoastubandsparestheimpalalily 0.00
 afiredrivesahiveoutatanyhour 0.13
+afirescorchesashepherdstreeanddoesnotkillit 0.00
 aflycloudhangsoverthewater 0.89
 afootonthesilkorataponitgetsthelunge 0.03
 aforagerfindsitswayoutofaleafycrowntoitsflowers 0.62
@@ -156,6 +159,7 @@ agalleryblocknotermitedigsdoesnotstoptheweb 0.04
 agallopinglionsendstheherdrunningandahurtcalfbringsitsmother 0.01
 agardenawayknowseverypiecebroughtinasfreshcombthoughasmanyoldlayersareeaten 0.42
 agiantpythonbyafamilyswayhometakesateen 0.28
+agiantsseedlingcomesupamongthemopanes 0.00
 agrazingcricketisstalkedtakenandcarrieddown 0.21
 agrazingherdkeepsoneheadup 1.38
 agrottoislitwithitspoolheldanditsmouthopen 0.11
@@ -236,8 +240,11 @@ ahurtottercutstheduetcleanly 0.10
 akingbaboonspidergetsbyarootsteponablock 0.14
 akingbaboonspidergoesupanddownablockonitsmoves 0.63
 akopjecavernstandswholewithskylightrimstonepoolsandsaltgallery 0.02
+akopjehasitstrees 0.02
 akopjestandswholewhicheverchunkisfirst 0.08
 alarvathatisnotfedfortwodaysstarves 0.02
+aleadwoodcutthroughfallsandaboughcomesdownalone 0.15
+aleadwoodstandsasitisforgoodandisnofood 0.00
 aleapcannotsteerintheairandmisses 0.43
 aleapcarriesitselfontoitsspotandbites 0.01
 algaegrowsbydepthspreadsandisgrazed 0.00
@@ -259,6 +266,7 @@ alionpantslyinginthemiddaysunorafterarunandrestsoncecool 0.55
 alionsdeathclipplaysoutbeforeitsbodygoes 0.23
 alionwalksataboutoneandafifthblocksasecond 1.01
 alionwalksupanddownablockonitsmoves 0.85
+alittleshepherdstreecutorburnedleavesnothinghanging 0.19
 aloadfallswhenitsnestislost 0.51
 aloneotterswimmingfastporpoises 0.53
 alonequeenfoundshercolonyandraisesherfirstworkers 5.74
@@ -283,6 +291,10 @@ amonitorhurtmidclimbissetdownandwalkson 0.51
 amonitorknockedintothewatersettlesintotheswim 0.54
 amonitorwatchestrailsandbitesaplayer 0.56
 amonitorwhosestepisbrokenmidclimbfallsback 0.84
+amopanecutthroughfallsandaboughcomesdownalone 0.18
+amopanecutyoungleavesnothingandagrownonelivesthroughfire 0.05
+amopanegrowsupfromitsseedling 0.00
+amopanestandsforgoodonitsleafcarpet 0.00
 amothcirclesalightthenrestsbyit 0.25
 amothfeedsatripefruitwithouttakingit 0.26
 amothfliesoffwhenitsholeisbrokenorfilled 0.20
@@ -428,6 +440,7 @@ ascoutstrailoveraridgeandroundapondleadstheraidthereandhome 0.24
 ascoutwithnowayonasksforarouteonlynowandthen 0.06
 ascrubharegetsbyarootsteponablock 0.36
 asecondholdertakesafreespotclearofthefirst 0.24
+aseedlingofthegoldplainsstandsalone 0.00
 aseedtakesongrassandgrowsintoagrownplant 0.00
 asharkbreachesatpreynearthesurface 0.03
 asharkbumpsaswimmerfirstthenwarnsandbites 0.01
@@ -438,6 +451,10 @@ asharkneverfollowsintoshallowwater 0.02
 asharkshakesacatfishapartandleavesremains 0.00
 asharkspyhopsataplayeronthebank 0.02
 asharkwarnsoffacrocodile 0.00
+ashepherdstreecutthroughfallsandaboughcomesdownalone 0.19
+ashepherdstreegrowsupfromitsseedling 0.00
+ashepherdstreestaysgreenforgoodandgivesshade 0.00
+ashepherdstreewearsthegroundunderitbare 0.00
 ashieldbugisspatoutandleftalonetonight 0.41
 ashieldbugstruckatthemouthisletgoandleftalone 0.79
 asittingspiderstrikespreyatitsmouthanddragsitdown 1.41
@@ -531,6 +548,7 @@ atreeholegoeswithitstreeasitfallsinsight 0.01
 atreeholegoeswithitstreewhenitfallsoutofsight 0.00
 atreeholeisputwholeandlistedandcutsnothing 0.00
 atreeholeswapswithabeehollowkeepingbothhalves 0.00
+atreeonastepstandstillitiscut 0.07
 atreeopensitsholeonlyoutofsight 0.00
 atumbleweedisopenedbrokenorburnt 0.08
 atumbleweedrollshopsastepandisheldbyrocksandtrunks 0.03
@@ -552,6 +570,7 @@ awatchernearanantoutinthefieldwatchesitscolony 0.09
 awaterbugsmissedstriketakesitbacktoitsspot 0.01
 awaterbugwithnomealforadayfliestootherwater 0.04
 awatercarrierdrinksatthebankinthehothours 0.60
+awillowfallswhencutthrough 0.11
 aworkeratabreaksmouthisstungandonedeeperinisleft 0.08
 aworkerfindsahaybaleandtheforagersgoforitratherthanthegrass 0.42
 ayounglilygrowsintoagrownoneonlywithroom 0.00
@@ -607,6 +626,7 @@ everyanimalwithalifegrowsupandrestsafterbreeding 0.12
 everyplantgoesrounditsstages 0.00
 everyplantstandsineveryformandbreakswhole 0.00
 everyriveranimalkeepsitslifethroughasaveandload 0.00
+everysizefallsandleaveswhatitsboughscross 0.08
 everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.16
 everyyoungoutofitsburrowfitssomepython 0.00
 fawnskeeptotheirmothersintheircoats 1.00
@@ -688,6 +708,7 @@ matesgrazeapartandcroptallgrassshort 0.12
 minorsbiteachickenthathuntstheforagerswhohurryhome 0.19
 minorsguardtheholesandlinetheforagerstrailthengoinlast 0.65
 misseddayscountbranchesoncenewlandtreesarekeptandmoundsstopafall 0.01
+mistletoeholdstoitstreeandgoesround 0.00
 monitorsspawninthewaterbybanksbythemselves 0.00
 mopanegrovesstandintheredland 0.34
 mostgrowntreeshaveaplaceforahive 0.04
@@ -723,6 +744,7 @@ noraidsetsouttoaspotwherenotermiteisnowandthefindisforgotten 0.15
 noraidsetsouttotermitestheraidershavenowayinto 0.08
 noravinesorcavesstartinthesavannaoritswaters 0.00
 notilapianestwhiletheriverisfull 0.01
+notreeisputoveraravine 0.00
 nymphsgrowintosoldierswhenthecolonyneedsthem 0.67
 nymphswaitwhenthecolonyhasenoughworkers 1.25
 oldcoloniesyieldtoneighboursandyoungonespushon 0.36
@@ -866,6 +888,7 @@ thedrysavannagrowsonlyitsowngrass 0.00
 thedrysavannaisthebiggerhalfanditsriversend 0.96
 thefamilygoesinatduskandoutat7 1.39
 theflatsplantsgowheretheybelong 0.01
+theforeststandswhole 0.00
 thefoundingbatchgrowsintoworkerswhoopentheentrance 3.30
 thegalleriesgrowtipbytipwiththecolony 4.07
 thegoldfadesintothedeadwoodflatsbytheonerule 0.00
@@ -873,6 +896,7 @@ thegoldfadesintotheredthornveldbytheonerule 0.00
 thegoldfadesintotherockysteppebytheonerule 0.00
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.17
 thehighlandscavesholdtogether 0.32
+thehighlandsrivershavetheirtrees 1.91
 thehighlandsriversholdtheirwater 2.15
 thehomefindertakesalimbinacrownawayfromhives 0.00
 thehornedmelongrowsispickedbacktovineandsliced 0.00
@@ -897,6 +921,8 @@ thenestplanisthesameafterareload 0.02
 thenightendsfortermitesbeforedawn 0.00
 thepairbuildstheirneststickbystick 0.65
 thepairholdsoffthenestwhileaplayerstandsbyit 3.11
+theriverstreesgrowup 0.01
+theriverstreesstandforgood 0.01
 therulescatchahangingraidandsaveareport 0.20
 theschoolswimsonafterahunt 1.65
 theseabesideasavannastayssea 0.87
@@ -904,6 +930,8 @@ theshieldbugflattensthenrunswhenkeptnear 0.11
 thesoilcrumblesandneedsground 0.00
 thespawnerleaveshalfofabreedingkindscounttobreeding 0.00
 thespiderrearsataplayerandbitesonewhostays 0.76
+thesteppestreesfallwhencutthrough 0.17
+thesteppestreesstandforgood 0.00
 thesunbeetlefliesofffromaplayer 0.38
 thesunbeetlefliestoaflowerandlandsonit 0.52
 thetermitenestplanisthesameafterareload 0.07
@@ -935,6 +963,7 @@ warthogsitescomeabout110blocksapartnearmud 1.11
 warthogslookandmeasurebyageandsex 0.16
 warthogswalkpastastillpythonbutseeamovingone 0.27
 warthogswallowinwetmudatmidday 0.17
+waterberriesarepickedandgrowback 0.00
 waterbugcoatsaremostlyolivesomemahogany 0.00
 waterbughangsbythebankwithnoplants 0.01
 waterbughangsunderapadsedge 0.01

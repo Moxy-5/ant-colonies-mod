@@ -8,6 +8,7 @@ import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.AcaciaLimbBlock;
 import com.antcolonies.savanna.block.GrownLimbBlock;
 import com.antcolonies.savanna.tree.TreeStage;
+import com.antcolonies.savanna.tree.river.RiverTreePlacer;
 import com.antcolonies.savanna.tree.shepherd.ShepherdPlacer;
 import com.antcolonies.savanna.tree.steppe.SteppeTreePlacer;
 import com.antcolonies.savanna.worldgen.TreePlacer;
@@ -20,13 +21,14 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * What the tree book, new land and the falling tree ask of a kind of tree made whole of cubes ({@link CubeTree}) that grows
- * up from a seedling: the shepherd's tree, the corkwood and the rock fig, one row each in {@link Kinds}. Past its young look
+ * up from a seedling: the shepherd's tree, the steppe's corkwood and rock fig, the highland rivers' five, one row each in {@link Kinds}. Past its young look
  * such a tree stands as long as nothing cuts it ({@code Forest.Tree#stays}).
  */
 public interface CubeKind {
     /** In a class of its own: loading a kind loads this interface first, before the kind is there to be listed. */
     final class Kinds {
-        private static final List<CubeKind> ALL = List.of(ShepherdPlacer.TREE, SteppeTreePlacer.CORKWOOD, SteppeTreePlacer.ROCK_FIG);
+        private static final List<CubeKind> ALL = List.of(ShepherdPlacer.TREE, SteppeTreePlacer.CORKWOOD, SteppeTreePlacer.ROCK_FIG,
+                RiverTreePlacer.WILLOW, RiverTreePlacer.WATERBERRY, RiverTreePlacer.OLIVE, RiverTreePlacer.BUSHWILLOW, RiverTreePlacer.FEVER_TREE);
 
         private Kinds() {
         }
@@ -51,8 +53,8 @@ public interface CubeKind {
     /** The cells of its trunk it hangs by ({@link CubeTree#held}). */
     LongOpenHashSet held(long seed, double age);
 
-    /** What lies round one of new land, on the land given. */
-    TreePlacer.Placed litter(long seed, BlockPos foot, TreePlacer.Ground ground);
+    /** What lies round one of new land of this age, on the land given. */
+    TreePlacer.Placed litter(long seed, double age, BlockPos foot, TreePlacer.Ground ground);
 
     /** A number like this one whose tree can grow up from a seedling. */
     long growing(long number);

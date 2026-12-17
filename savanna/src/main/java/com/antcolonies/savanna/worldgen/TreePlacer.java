@@ -168,6 +168,11 @@ public final class TreePlacer {
         /** These columns are about to be asked for: a ground that is slow to read may work them out side by side first. */
         default void warm(int[] xs, int[] zs) {
         }
+
+        /** Whether what is first met there from above is water. */
+        default boolean wet(int x, int z) {
+            return false;
+        }
     }
 
     /**

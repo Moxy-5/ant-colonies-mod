@@ -1,0 +1,19 @@
+{
+  "form": "fever_tree",
+  "salt": 14,
+  "trunk": {
+    "radius": 1.0
+  },
+  "shapes": [
+    {
+      "name": "A"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:fever_tree_limb",
+    "wood": "antcolonies:fever_tree_log",
+    "branch": "antcolonies:fever_tree_limb",
+    "leaves": "antcolonies:fever_tree_leaves",
+    "seedling": "antcolonies:fever_tree_seedling"
+  }
+}

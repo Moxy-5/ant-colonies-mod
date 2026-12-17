@@ -319,6 +319,7 @@ public class SavannaBlocks {
         StoneBlocks.init(); // the dry savanna's boulders and loose stones (docs/plans/dry-savanna.md, "The boulders")
         LeadwoodBlocks.init(); // the dead leadwoods of the deadwood flats (docs/plans/deadwood-flats.md, step 2)
         ShepherdBlocks.init(); // the shepherd's tree of the gold grass plains (docs/plans/dry-savanna.md, "The shepherd's tree")
+        RiverTreeBlocks.init(); // the highland rivers' five trees (docs/plans/highland.md, step 5)
         SteppeTreeBlocks.init(); // the rocky steppe's corkwoods and rock figs (docs/plans/rocky-steppe.md, step 4)
         MopaneBlocks.init(); // the mopane of the red thornveld (docs/plans/red-thornveld.md, step 2)
         SteppeFloraBlocks.init(); // the rocky steppe's plants (docs/plans/rocky-steppe.md, step 3)

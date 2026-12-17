@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    [
+      {
+        "item": "antcolonies:river_bushwillow_log"
+      },
+      {
+        "item": "antcolonies:river_bushwillow_dead_wood"
+      }
+    ]
+  ],
+  "result": {
+    "count": 4,
+    "id": "antcolonies:river_bushwillow_planks"
+  }
+}

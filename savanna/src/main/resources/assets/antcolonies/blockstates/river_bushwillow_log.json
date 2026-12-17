@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "antcolonies:block/river_bushwillow_log"
+    },
+    "axis=z": {
+      "model": "antcolonies:block/river_bushwillow_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "antcolonies:block/river_bushwillow_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

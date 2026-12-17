@@ -32,7 +32,9 @@ public final class SavannaBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.antcolonies.savanna.block.AcaciaLimbBlockEntity>> ACACIA_LIMB = BLOCK_ENTITIES.register("acacia_limb",
             () -> BlockEntityType.Builder.of(com.antcolonies.savanna.block.AcaciaLimbBlockEntity::new,
                     AcaciaBlocks.UMBRELLA_THORN.limb().get(), AcaciaBlocks.CAMEL_THORN.limb().get(), LeadwoodBlocks.LIMB.get(),
-                    ShepherdBlocks.LIMB.get(), SteppeTreeBlocks.CORKWOOD.limb().get(), SteppeTreeBlocks.ROCK_FIG.limb().get()).build(null));
+                    ShepherdBlocks.LIMB.get(), SteppeTreeBlocks.CORKWOOD.limb().get(), SteppeTreeBlocks.ROCK_FIG.limb().get(),
+                    RiverTreeBlocks.RIVER_WILLOW.limb().get(), RiverTreeBlocks.WATERBERRY.limb().get(), RiverTreeBlocks.WILD_OLIVE.limb().get(),
+                    RiverTreeBlocks.RIVER_BUSHWILLOW.limb().get(), RiverTreeBlocks.FEVER_TREE.limb().get()).build(null));
 
     /** A new acacia's trunk or dead trunk block beside a cut: its cut sides and their rings (the trunk rings, step 1). */
     @SuppressWarnings("DataFlowIssue")

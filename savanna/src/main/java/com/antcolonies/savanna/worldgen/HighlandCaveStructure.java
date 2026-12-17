@@ -31,6 +31,8 @@ public class HighlandCaveStructure extends Structure {
     public static final MapCodec<HighlandCaveStructure> CODEC = simpleCodec(HighlandCaveStructure::new);
     /** How far a cave's openings keep off a kopje's rock (its trees stand there). */
     private static final int OFF_KOPJE = 6;
+    /** How far off a big cave its stream is looked for. */
+    private static final int STREAM = 96;
 
     public HighlandCaveStructure(StructureSettings settings) {
         super(settings);
@@ -42,7 +44,7 @@ public class HighlandCaveStructure extends Structure {
     }
 
     /** What no cave may open into: the kopjes round it, the pans. */
-    private static HighlandCaves.Around around(RegistryAccess registries, BiomeSource biomes, RandomState random, long seed) {
+    static HighlandCaves.Around around(RegistryAccess registries, BiomeSource biomes, RandomState random, long seed) {
         return (x, z) -> {
             List<Kopjes.Place> kopjes = KopjeStructure.near(registries, seed, random, x, z, 192);
             Map<Long, Boolean> pans = new HashMap<>();
@@ -71,6 +73,12 @@ public class HighlandCaveStructure extends Structure {
     static boolean under(RegistryAccess registries, BiomeSource biomes, RandomState random, long seed, int x, int z, int within, int deep) {
         HighlandCaves caves = Highland.caves(random);
         return caves != null && caves.under(x, z, within, deep, around(registries, biomes, random, seed));
+    }
+
+    /** The streams that burst out of the big caves near a spot. */
+    static List<KopjeSpring.Spring> streams(RegistryAccess registries, BiomeSource biomes, RandomState random, long seed, int x, int z) {
+        HighlandCaves caves = Highland.caves(random);
+        return caves == null ? List.of() : caves.bigs(x, z, STREAM, around(registries, biomes, random, seed)).stream().filter(c -> c.out() != null).map(HighlandCaves.Cave::out).toList();
     }
 
     /** For the tests: the big cave of the 640 by 640 blocks a spot lies in, or null. */

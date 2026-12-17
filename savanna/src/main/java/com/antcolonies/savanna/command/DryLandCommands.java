@@ -39,6 +39,9 @@ import com.antcolonies.savanna.worldgen.ThornThickets;
 import com.antcolonies.savanna.weather.TumbleweedEntity;
 import com.antcolonies.savanna.worldgen.ThornveldFindsFeature;
 import com.antcolonies.savanna.worldgen.ThornveldTrees;
+import com.antcolonies.savanna.tree.cube.CubeKind;
+import com.antcolonies.savanna.tree.river.RiverTreePlacer;
+import com.antcolonies.savanna.tree.river.RiverTreeShape;
 import com.antcolonies.savanna.tree.steppe.SteppeTreePlacer;
 import com.antcolonies.savanna.tree.steppe.SteppeTreeShape;
 import com.antcolonies.savanna.worldgen.TreePlacer;
@@ -78,6 +81,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code land steppe <chunks>} (5 at least): the rocky steppe the same way, its gravel, flat granite, loose stones and its kopjes, far apart as new land's (8 or more to meet a few);
  * {@code land corkwood [form_a|form_b|ancient|dead|seedling|young] [number]} and {@code land rock_fig [cliff_hugger|ancient_fig|seedling|young] [number]}: one of
  * the steppe's two trees (a fig goes on top of what stands four blocks in front of the runner: at an edge its roots pour over it);
+ * {@code land river_willow|waterberry|wild_olive|river_bushwillow|fever_tree [form_a|form_b|ancient|dead|seedling|young] [number]}: one of the highland
+ * rivers' trees (a waterberry as a fig, at an edge);
  * {@code land kopje [shape] [number]}: one kopje in front of the runner (an even number: its rain pools full); {@code land grotto|rock_art|gong [number]}: the first from that number on with a grotto (its mouth towards the runner), paintings or a rock gong. The same place in the same world always gets the same trails. {@code land boulder [dome|balancing|whaleback]}:
  * a boulder 6 blocks in front of the runner on grass or bare earth, one of Neon's three at their own size, or any as new
  * land makes them. {@code land leadwood [sentinel|stag|trunk|giant|pole]}: a dead leadwood 8 blocks in front of the runner, as new land's. {@code land shepherd [fork|wind|ancient|dead]}: a shepherd's tree 10 blocks in
@@ -163,7 +168,8 @@ public class DryLandCommands {
                                     IntegerArgumentType.getInteger(c, "seed"))))));
         }
         var steppeTrees = Commands.literal("antcolonies").requires(source -> source.hasPermission(2));
-        for (SteppeTreePlacer kind : List.of(SteppeTreePlacer.CORKWOOD, SteppeTreePlacer.ROCK_FIG)) {
+        for (CubeKind kind : List.of(SteppeTreePlacer.CORKWOOD, SteppeTreePlacer.ROCK_FIG, RiverTreePlacer.WILLOW, RiverTreePlacer.WATERBERRY, RiverTreePlacer.OLIVE,
+                RiverTreePlacer.BUSHWILLOW, RiverTreePlacer.FEVER_TREE)) {
             var tree = Commands.literal(kind.name()).executes(c -> steppeTree(c.getSource(), kind, null, anySeed(c.getSource())));
             for (String what : steppeLooks(kind)) {
                 tree.then(Commands.literal(what).executes(c -> steppeTree(c.getSource(), kind, what, anySeed(c.getSource())))
@@ -323,35 +329,42 @@ public class DryLandCommands {
         return 1;
     }
 
-    /** What {@code land corkwood} and {@code land rock_fig} can put down: the kind's grown forms, a dead one (corkwoods only), and one still growing up. */
-    private static List<String> steppeLooks(SteppeTreePlacer kind) {
-        return kind == SteppeTreePlacer.CORKWOOD ? List.of("form_a", "form_b", "ancient", "dead", "seedling", "young") : List.of("cliff_hugger", "ancient_fig", "seedling", "young");
+    /** What {@code land corkwood}, {@code land rock_fig} and the five river trees can put down: the kind's grown forms, a dead one (no fig), and one still growing up. */
+    private static List<String> steppeLooks(CubeKind kind) {
+        return kind != SteppeTreePlacer.ROCK_FIG ? List.of("form_a", "form_b", "ancient", "dead", "seedling", "young") : List.of("cliff_hugger", "ancient_fig", "seedling", "young");
+    }
+
+    /** Which of those the grown tree of this number is. */
+    private static String steppeLook(CubeKind kind, long seed) {
+        Enum<?> form = kind instanceof SteppeTreePlacer steppe ? SteppeTreeShape.dead(steppe.tree(), seed) ? null : SteppeTreeShape.form(steppe.tree(), seed) : RiverTreeShape.form(seed);
+        return form == null ? "dead" : form.name().toLowerCase(Locale.ROOT);
     }
 
     /**
-     * A corkwood nine blocks in front of the runner on level ground, or a rock fig on the top of whatever stands four blocks in front of them, its
-     * roots down the rock if there is a drop beside it; in the tree book as new land's ({@code what} null: any grown one).
+     * A corkwood or a river tree nine blocks in front of the runner on level ground, or a rock fig or a waterberry on the top of whatever stands four
+     * blocks in front of them, its roots down the rock if there is a drop beside it; in the tree book as new land's ({@code what} null: any grown one).
      */
-    private static int steppeTree(CommandSourceStack source, SteppeTreePlacer kind, @Nullable String what, int number) {
+    private static int steppeTree(CommandSourceStack source, CubeKind kind, @Nullable String what, int number) {
         ServerLevel level = source.getLevel();
-        boolean fig = kind == SteppeTreePlacer.ROCK_FIG, little = "seedling".equals(what) || "young".equals(what), dead = "dead".equals(what);
+        boolean fig = kind == SteppeTreePlacer.ROCK_FIG || kind == RiverTreePlacer.WATERBERRY, little = "seedling".equals(what) || "young".equals(what);
+        String named = kind.name().replace('_', ' ');
         BlockPos at = ahead(source, fig ? 4 : 9);
         int top = dryTop(level).applyAsInt(at.getX(), at.getZ());
         BlockPos foot = !fig ? GiantTreeStructure.levelFoot(dryTop(level), at.getX(), at.getZ()) : top == Integer.MIN_VALUE ? null : at.atY(top);
         if (foot == null || Forest.get(level).near(foot, 3).stream().anyMatch(t -> t.foot.distSqr(foot) < 9)) {
-            source.sendFailure(Component.literal(fig ? "No room for a rock fig there: it wants dry ground or rock with no tree on it." : "No room for a corkwood there: it wants level, dry ground with no tree on it."));
+            source.sendFailure(Component.literal("No room for a " + named + " there: it wants " + (fig ? "dry ground or rock" : "level, dry ground") + " with no tree on it."));
             return 0;
         }
         RandomSource random = RandomSource.create(number);
         long seed;
         do {
             seed = random.nextLong() & 0xFFFFFFFFL;
-        } while (!little && what != null && (SteppeTreeShape.dead(kind.tree(), seed) != dead || !dead && SteppeTreeShape.form(kind.tree(), seed) != SteppeTreeShape.Form.valueOf(what.toUpperCase(Locale.ROOT))));
+        } while (!little && what != null && !steppeLook(kind, seed).equals(what));
         GiantTreeStructure.Pick pick = little ? new GiantTreeStructure.Pick(kind.name(), kind.growing(seed), "seedling".equals(what) ? 0 : 0.4, TreeStage.LIVING)
                 : new GiantTreeStructure.Pick(kind.name(), seed, 1, kind.stands(seed));
         GiantTreePiece.put(level, pick, foot);
         kind.grown(level, foot, pick.seed(), pick.age());
-        String said = "A " + (pick.stage() == TreeStage.LIVING ? "" : "dead ") + kind.name().replace('_', ' ') + " (" + (little ? what : SteppeTreeShape.form(kind.tree(), pick.seed()).name().toLowerCase(Locale.ROOT))
+        String said = "A " + (pick.stage() == TreeStage.LIVING ? "" : "dead ") + named + " (" + (little ? what : steppeLook(kind, pick.seed()))
                 + ", number " + number + ") at " + foot.toShortString() + ".";
         source.sendSuccess(() -> Component.literal(said), true);
         return 1;

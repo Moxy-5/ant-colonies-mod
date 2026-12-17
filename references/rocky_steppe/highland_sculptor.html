@@ -3555,8 +3555,8 @@ function buildSpearTorch(mb, cx, cy, cz, s, seed) {
       const x = Math.floor((a + hash(a, b, 71)) * 5), z = Math.floor((b + hash(a, b, 72)) * 5), i = x * S + z; if (x < 14 || z < 14 || x > S - 15 || z > S - 15) continue;
       const e = W.away[i], d = hash(a, b, 73); if (e < 2 || e > 26 || tops[i] !== g[i] || W.at(W.f.L, x, z) < 2) continue;
       let wl = 0, wild = 0, broad = 0;
-      for (let q = 2; q < 12; q += 2) for (const [p, r] of WAYS) { const k = (x + p * q) * S + z + r * q; if (W.water[k]) { wl = wl || W.water[k]; wild = Math.max(wild, W.foam[k]); broad = Math.min(broad, W.away[k]); } }
-      const low = wl && g[i] - wl < 4, kind = low && wild > 40 ? 'waterberry' : low && broad < -8 && d < .3 ? 'fever' : low && e < 5 && d < .55 ? 'willow' : low && e < 9 ? 'bushwillow' : e > 7 && d < .22 ? 'olive' : null;
+      for (let q = 2; q < 20; q += 2) for (const [p, r] of WAYS) { const X = x + p * q, Z = z + r * q, k = X * S + Z; if (X < 0 || Z < 0 || X >= S || Z >= S) continue; if (W.water[k]) { broad = Math.min(broad, W.away[k]); if (q > 10) continue; wl = wl || W.water[k]; wild = Math.max(wild, W.foam[k]); } }
+      const low = wl && g[i] - wl < 4, kind = low && wild > 40 ? 'waterberry' : low && broad < -8 && e < 7.5 && d < .3 ? 'fever' : low && e < 5 && d < .55 ? 'willow' : low && e < 9 ? 'bushwillow' : e > 7 && d < .22 ? 'olive' : null;
       if (!kind || !level(x, z) || stood.some(s => Math.hypot(s[0] - x, s[1] - z) < (low ? 9 : 14))) continue;
       stood.push([x, z]); const f = hash(a, b, 74), form = f < .14 ? 'young' : f < .5 ? 'form_a' : f < .84 ? 'form_b' : f < .96 ? 'ancient' : 'dead', q = Math.floor(hash(a, b, 75) * 4);
       const m = new THREE.Mesh(treeOf(kind, form), bark); m.position.set(x + (q === 2 || q === 3 ? 1 : 0), g[i], z + (q === 1 || q === 2 ? 1 : 0)); m.rotation.y = q * Math.PI / 2; m.userData = {reach: 420, x, z}; things.add(m);

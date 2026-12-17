@@ -85,7 +85,7 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 2. **The climb (built 2026-12-17, "Step 2, as built").** The rise and the ledges in the game, the ground's look going rockier upward, the lichen off the ground.
 3. **The river (built 2026-12-17, "Step 3, as built").** The gorge, the pools, the falls, the springs, lakes and endings, `steppe_river`; kopjes and caverns clear of it.
 4. **The caves (built 2026-12-17, "Step 4, as built").** Hollows, the ones behind falls, the big caves.
-5. **Neon's five trees**, grown and placed by their zones, with the waterberry to eat.
+5. **Neon's five trees (built 2026-12-17, "Step 5, as built")**, grown and placed by their zones, with the waterberry to eat.
 6. **The falls alive.** Foam, spray, rainbows with the sun behind you, and the sound: a far rumble first, then the roar.
    Free-licence recordings, credited.
 7. **The small plants**: quiver aloe, spear torch, ferns, reeds (once Neon has exported them).
@@ -171,12 +171,23 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
   no highland.
 - Tests: `theHighlandsCavesHoldTogether` (`worldgen`): every big cave walkable from its door to its hall, rooms and way out, no leak.
 
-## Step 5, what was found for it (nothing built)
+## Step 5, as built (2026-12-17)
 
-- Neon's card `docs/handoff/rocky_steppe_river_groves.md` is the newest (`3cdb92eff`). The shapes' rule is `buildTree` on its pass 2 page.
-- The five fit our own way for trees of cubes: rows of `tree/cube/CubeKind`, files by `cube_tree` in `tools/drylands_game.py`, put down by `GiantTreePiece`.
-- Their places: the rule already on our page (`page.template.html`, "Neon's five trees in their places").
-- To watch: `GiantTreePiece.cutAway` and its ground read the land before the river is cut, so a tree down in a gorge would be dropped or float.
+- **The shapes** are Neon's (`tree/river/RiverTreeShape`; change one on Neon's page `references/rocky_steppe/river_groves_pass2_studio.html` first,
+  then `node tools/river_trees_golden.js`): river willow, waterberry, wild olive, river bushwillow, fever tree, each in two forms, an old one and a dead
+  one. `RiverTreeShapeTest` holds 240 of them to the page block for block, and checks they are sound at every age. Shared with the steppe's trees:
+  `tree/cube/CubeBrush`, and `tree/cube/RockRoots` (the fig's roots, now the waterberry's too).
+- **Their places** (`worldgen/RiverGroves` the rule, `RiverGroveStructure`): waterberries by the falls, fever trees by broad water, willows over calm
+  water leaning out over it, bushwillows on the banks, olives up on the rims. 9 blocks apart by the water, 14 on the rims. One in 7 is young. They keep off kopjes,
+  pans, springs' streams and thin cave roofs.
+- **Changed from our page:** it looked for broad water only 10 blocks out, where a tree on the bank never sees the river's middle, so no fever tree grew
+  on three seeds. Now 18 out. And Neon's order of rank holds: where two are too near, a waterberry stands before a fever tree, and both before the rest.
+- **Measured** round the biggest fall of three seeds (656 by 656 blocks each): 116, 167 and 103 trees; waterberries 5, 8 and 4, fever trees 1, 23 and 5. 2 to 3 ms a
+  chunk of new land, the longest 869. A real new world (seed 1, -184, -7672) looked at from above: every kind there, no wood in the water.
+- **The waterberry's berries:** a hand on a fruiting leaf block takes 1 to 3, ripe again in time (my picks); food 2, eaten fast (Neon's).
+- **In the tree book** like the steppe's trees: they grow from seedlings, stand for good, fall when cut through. No termite food. No animal's home in them yet.
+- `/antcolonies land river_willow|waterberry|wild_olive|river_bushwillow|fever_tree [form_a|form_b|ancient|dead|seedling|young] [number]`.
+- Tests `RiverTreeTests` (`trees`), `theHighlandsRiversHaveTheirTrees` (`worldgen`). Film `river_trees_look` waits for the user's word.
 
 ## What it meets (to check in its step)
 
