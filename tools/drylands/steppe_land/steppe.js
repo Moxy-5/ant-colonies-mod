@@ -1,13 +1,13 @@
 // One whole rocky steppe's land (docs/plans/whole-steppes.md, step 1; offline only, nothing in the game yet): the one rule shared by the page
 // "Walk one whole steppe" and the measuring (check.js). Where the steppes lie is ../highland/steppes.js; the cutting of the river ../highland/highland.js.
-//  hill   : the plain stays as it is up to the edge; there the rock itself climbs, 12 high within 80 blocks, then gently on to 32 at the top,
+//  hill   : the land before the steppe leans up to it from 200 blocks out, hardly seen (the user, 2026-12-17: "seamless and barely noticeable"), about 9 high at the edge, then gently on to 32 at the top,
 //           which lies where the river is born; level with the savanna's river or the sea at its foot
 //  shelves: the climb comes in granite shelves three high, a block at a time; nothing of them outside
 //  river  : one, born a third of the way in, always down, its falls inside; beyond the edge narrower, till it meets the savanna's
 // Everything is in blocks of the world until make(), which gives one square of it counted from its own corner.
 (function (r, m) { if (typeof module === 'object') module.exports = m(require('../highland/highland.js'), require('../highland/steppes.js')); else r.Steppe = m(r.Highland, r.Steppes); })(this, (H, P) => {
   const {sm, noise, fbm, hash, clamp, WAYS} = H, {outside} = P || {};
-  const EDGE = 2, RISE = 10, BROW = 80, TOP = 32, LEAN = 50; // how high at the edge; the rocky rise behind it and how wide that is; the top; how far out the plain leans up to the edge
+  const FOOT_UP = 12, LEAN = 200, BROW = 80, TOP = 32; // the first climb: so high, begun this far out in the land before the steppe and done this far inside it, one even swell with no bench at the edge; the top
   const FLAT_TOP = 45, BORN = [.15, .45];      // the top's flat middle, half across; how far along its way in the steppe the river is born: the spot between these farthest from the edge
   const FOOT = 24, CLIMB = 1 / 11;             // the climb away from the savanna's river or the sea: from this far off, no steeper than this
   const CELL = 16, WIDE = 1120;                // the hill is kept on a grid
@@ -34,7 +34,7 @@
     for (const way of [1, -1]) for (let a = 0; a < n * n; a++) { const k = way > 0 ? a : n * n - 1 - a, i = k / n | 0, j = k % n; for (const [a, b, f] of [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.414], [-1, 1, 1.414]]) { const I = i + a * way, J = j + b * way; if (I >= 0 && J >= 0 && I < n && J < n) d[k] = Math.min(d[k], d[I * n + J] + f * CELL); } }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
       const x = X(i), z = Z(j), out = outside(s, x, z); let own;
-      if (out > 0) own = EDGE * sm(LEAN, 0, out); else { const far = Math.max(0, Math.hypot(x - top[0], z - top[1]) - FLAT_TOP), t = -out / (-out + far); own = EDGE + RISE * sm(0, BROW, -out) + (TOP - EDGE - RISE) * (.6 * t + .4 * sm(0, 1, t)); }
+      const foot = FOOT_UP * sm(LEAN, -BROW, out); if (out > 0) own = foot; else { const far = Math.max(0, Math.hypot(x - top[0], z - top[1]) - FLAT_TOP), t = -out / (-out + far); own = foot + (TOP - FOOT_UP) * (.6 * t + .4 * sm(0, 1, t)); }
       const most = Math.max(0, d[i * n + j] - FOOT) * CLIMB; v[i * n + j] = own * most / Math.pow(own ** 4 + most ** 4, .25) || 0;
     }
     for (let pass = 0; pass < 2; pass++) { const was = v.slice(); for (let i = 1; i < n - 1; i++) for (let j = 1; j < n - 1; j++) { let t = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) t += was[(i + a) * n + j + b] * (2 - Math.abs(a)) * (2 - Math.abs(b)); v[i * n + j] = t / 16; } }
@@ -98,5 +98,5 @@
     }
     return out;
   }
-  return {whole, pack, make, rocks, shelves, valley, EDGE, TOP, LEAN};
+  return {whole, pack, make, rocks, shelves, valley, FOOT_UP, TOP, LEAN};
 });
