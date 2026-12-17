@@ -225,3 +225,19 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 `worldgen` and `ground` for steps 2 to 4 (the same land whichever chunk is made first; the river never runs uphill; no
 water without a floor and walls; a way up every ledge; roofs at least 8 thick; kopjes clear of the river), `trees` for
 step 5. The land's rule in Java held to the page's by a build check, as the kopjes are: change the page first.
+
+## The bigger steppes (2026-12-17, offline only; the look agreed, the map waiting for the user's yes)
+
+The user: "i simply want it to be its own rocky biome with its own river", about 750 blocks across, rare; the look on "The rocky steppe's own look" ("that look amazing").
+The map: `node tools/drylands/highland/map.js` (`references/rocky_steppe/steppe_map.html`, the artifact "Map of the bigger steppes"), the rule `steppes.js` beside it.
+
+- **Why today's steppe came in scraps:** it is cut out of the dry land, which itself comes in patches mostly 500 to 700 wide; a whole 750 block land fits in a patch at
+  1 or 2 places in 100. So no tuning of the climate numbers can give it. The steppe has to stand over the lands, at a place chosen for it.
+- **The rule:** one place to a square of 2,048 blocks at most, where a whole round land fits in savanna, the drier the better, little of the savanna's river in it, the
+  flats spared; its river runs on Minecraft's own river line, born by one edge, through it and on as itself till it meets the savanna's river (else a pool).
+  The rise is smooth, whole 260 inside the edge, gone 430 outside, down to nothing at the savanna's river and the sea; no ledge outside the steppe.
+- **Measured, four seeds, 12,800 blocks square each:** 21 steppes, 650 to 800 across, 3 to 9 percent of the savanna (today 4 to 10 in scraps); 20 of 21 rivers reach the
+  savanna's, beyond the steppe 8 to 820 blocks (8 of the 20 under 110: there the savanna's river lies at the steppe's foot). On the user's map 86 percent of today's ledged land and 77
+  percent of the steppe river are outside the steppe. The offline map agrees with the saved world's biomes at 98.8 percent of its spots.
+- **To settle in the plan:** how the game names the biome at a chosen place (the world's weirdness is already our own function, `Drylands.RiversEnd`: a place's steppe could
+  be told through it), the dryness inside a steppe, the kopjes and caverns by the new edge, the steepest climb (1 in 8 at the worst spot).

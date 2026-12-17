@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map of the bigger steppes</title>
+<meta name="claude:search" content="A map of one piece of a Minecraft savanna world, 8,192 blocks across, comparing the rocky steppe biome as it is today (small scraps, with rock ledges and its river across other lands) with the plan (rare whole steppes about 750 blocks wide, each with one river). Drag a divider, pan and zoom.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500&display=swap">
+<style>
+/* the sister of "The rocky steppe's own look": one full-screen map, the bar to compare, views on top, the key and choices below */
+:root { --ink: #2b2925; --granite: #57534c; --plume: #f6f2e6; --wine: #963a3e; --head: "Barlow Condensed", "Arial Narrow", sans-serif; color-scheme: light; }
+* { box-sizing: border-box; } html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: #cfc5ae; color: var(--ink); font: 400 15px/1.4 "Barlow", "Segoe UI", sans-serif; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; } canvas:active { cursor: grabbing; }
+header, footer { position: fixed; left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; pointer-events: none; }
+header { top: 14px; } footer { bottom: 14px; align-items: end; justify-content: space-between; } header > *, footer > * { pointer-events: auto; }
+h1 { font: 600 24px/1.1 var(--head); margin: 0; background: #2b2925cc; color: var(--plume); padding: 8px 12px; border-radius: 6px; }
+.set { display: flex; flex-wrap: wrap; gap: 2px; background: var(--plume); padding: 3px; border-radius: 6px; box-shadow: 0 1px 4px #0004; }
+button { font: 500 16px/1 var(--head); letter-spacing: .02em; color: var(--ink); background: none; border: 0; border-radius: 4px; padding: 9px 12px; min-height: 36px; cursor: pointer; }
+button:hover { background: #0001; } button:focus-visible, #split:focus-visible { outline: 3px solid var(--wine); outline-offset: 1px; } button[aria-pressed="true"] { background: var(--granite); color: var(--plume); }
+.note { background: var(--plume); border-radius: 6px; padding: 10px 13px; max-width: 560px; box-shadow: 0 1px 4px #0004; } .note p { margin: 0 0 8px; }
+ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 14px; } li { display: flex; align-items: center; gap: 6px; } li i { width: 14px; height: 14px; border-radius: 3px; flex: none; } li i.line { height: 4px; }
+#split { position: fixed; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; }
+#split::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: var(--plume); box-shadow: 0 0 4px #0008; }
+#split::after { content: "\2194"; position: absolute; left: 4px; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 50%; background: var(--plume); display: grid; place-items: center; font-size: 20px; box-shadow: 0 1px 5px #0007; }
+.tag { position: fixed; top: 50%; margin-top: -74px; font: 600 17px/1 var(--head); color: var(--plume); background: #2b2925cc; border-radius: 4px; padding: 7px 10px; pointer-events: none; white-space: nowrap; } [hidden] { display: none !important; }
+@media (max-width: 720px) { h1 { font-size: 20px; } button { padding: 9px; font-size: 15px; } .note { font-size: 13px; padding: 8px 10px; } ul { font-size: 12px; gap: 2px 10px; } }
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="Map of the land, today and planned"></canvas>
+<div id="split" role="slider" tabindex="0" aria-label="Today to the left, the plan to the right" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+<div class="tag" id="tag-today">Today</div><div class="tag" id="tag-new">Plan</div>
+<header><h1>Map of the bigger steppes</h1><div class="set" id="views" role="group" aria-label="Where to look"></div></header>
+<footer>
+  <div class="note"><p id="note"></p><ul id="key"></ul></div>
+  <div class="set" id="modes" role="group" aria-label="What to show"><button data-mode="today" aria-pressed="false">Today</button><button data-mode="split" aria-pressed="true">Both</button><button data-mode="new" aria-pressed="false">Plan</button></div>
+</footer>
+<script>
+const D = /*DATA*/;
+const $ = i => document.getElementById(i), map = $('map'), g = map.getContext('2d'), HERE = [1269, -151];
+const pics = [D.today, D.fresh].map(u => { const i = new Image(); i.onload = () => dirty = true; i.src = u; return i; });
+let mode = 'split', cut = .5, dirty = true, view = {x: 0, z: 0, s: .2}; // the middle of the screen, and pixels a block
+const near = [...D.steppes].sort((a, b) => Math.hypot(a.x - HERE[0], a.z - HERE[1]) - Math.hypot(b.x - HERE[0], b.z - HERE[1]));
+const fit = blocks => Math.min(innerWidth, innerHeight) / blocks;
+const VIEWS = {
+  'Whole map': [() => [D.X0 + D.SIZE / 2, D.Z0 + D.SIZE / 2, fit(D.SIZE * .98)], 'Your own world, ' + D.SIZE.toLocaleString('en') + ' blocks across. Drag the bar to compare, drag the map to move, scroll to zoom.'],
+  'Where you were': [() => [1300, -150, fit(2600)], 'The kopje from the last page is marked. Today its steppe is scraps, with rock ledges across the lands around.'],
+  'Nearest new steppe': [() => [near[0].x - 480, near[0].z, fit(1900)], 'One whole steppe, about ' + near[0].across + ' blocks across, ' + Math.round(Math.hypot(near[0].x - HERE[0], near[0].z - HERE[1]) / 10) * 10 + ' blocks from that kopje.'],
+};
+const river = [...D.steppes].filter(s => s.met && s.x > D.X0 + 800 && s.z > D.Z0 + 800).sort((a, b) => b.beyond - a.beyond)[0];
+VIEWS['A long river'] = [() => [river.x - 560, river.z - 200, fit(2400)], 'Its river is born in the steppe, crosses it, and runs on about ' + Math.round(river.beyond / 10) * 10 + ' blocks through other lands until it meets the savanna\'s river.'];
+for (const n in VIEWS) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { const [x, z, s] = VIEWS[n][0](); view = {x, z, s}; for (const o of $('views').children) o.setAttribute('aria-pressed', o === b); $('note').textContent = VIEWS[n][1]; dirty = true; }; $('views').append(b); }
+for (const [c, n, line] of [['#8c8488', 'rocky steppe'], ['#19b8cc', 'steppe river', 1], ['#766c68', 'rock ledges in other lands (today)'], ['#deb85c', 'gold plains'], ['#be704e', 'red thornveld'], ['#d6caac', 'deadwood flats'], ['#9aa654', 'open woodland'], ['#68883e', 'woodland'], ['#5c9e6c', 'floodplain'], ['#3e6886', 'savanna river'], ['#56809e', 'sea'], ['#788a70', 'other lands']]) { const l = document.createElement('li'), i = document.createElement('i'); i.style.background = c; if (line) i.className = 'line'; l.append(i, n); $('key').append(l); }
+for (const b of $('modes').children) b.onclick = () => { mode = b.dataset.mode; for (const o of $('modes').children) o.setAttribute('aria-pressed', o === b); bar(); };
+function bar() { const on = mode === 'split', x = cut * innerWidth; for (const i of ['split', 'tag-today', 'tag-new']) $(i).hidden = !on; $('split').style.left = x + 'px'; $('split').setAttribute('aria-valuenow', Math.round(cut * 100)); $('tag-today').style.right = innerWidth - x + 14 + 'px'; $('tag-new').style.left = x + 14 + 'px'; dirty = true; }
+const slide = x => { cut = Math.max(.04, Math.min(.96, x / innerWidth)); bar(); };
+$('split').onpointerdown = e => $('split').setPointerCapture(e.pointerId);
+$('split').onpointermove = e => { if ($('split').hasPointerCapture(e.pointerId)) slide(e.clientX); };
+$('split').onkeydown = e => { if (/^Arrow(Left|Right)$/.test(e.key)) { slide((cut + (e.key === 'ArrowLeft' ? -.03 : .03)) * innerWidth); e.preventDefault(); } };
+const held = new Map(), zoom = (k, x, y) => { const s = Math.max(.05, Math.min(3, view.s * k)), a = x - innerWidth / 2, b = y - innerHeight / 2; view.x += a / view.s - a / s; view.z += b / view.s - b / s; view.s = s; dirty = true; };
+map.onpointerdown = e => { map.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.clientX, e.clientY]); };
+map.onpointerup = map.onpointercancel = e => held.delete(e.pointerId);
+map.onpointermove = e => { const w = held.get(e.pointerId); if (!w) return; const gap = () => { const [a, b] = [...held.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, was = held.size > 1 ? gap() : 0; held.set(e.pointerId, [e.clientX, e.clientY]); if (held.size > 1) { const [a, b] = [...held.values()]; zoom(gap() / Math.max(1, was), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } else { view.x -= (e.clientX - w[0]) / view.s; view.z -= (e.clientY - w[1]) / view.s; dirty = true; } };
+map.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); }, {passive: false});
+addEventListener('resize', size); function size() { const r = Math.min(2, devicePixelRatio); map.width = innerWidth * r; map.height = innerHeight * r; bar(); }
+const X = x => (x - view.x) * view.s + innerWidth / 2, Y = z => (z - view.z) * view.s + innerHeight / 2;
+function label(t, x, y) { g.font = '600 15px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#2b2925'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = '#f6f2e6'; g.fillText(t, x, y); }
+function half(now, a, b) {
+  g.save(); g.beginPath(); g.rect(a, 0, b - a, innerHeight); g.clip(); g.imageSmoothingEnabled = view.s < .13; g.drawImage(pics[now ? 0 : 1], X(D.X0), Y(D.Z0), D.SIZE * view.s, D.SIZE * view.s);
+  g.lineCap = g.lineJoin = 'round'; for (const r of now ? D.oldRivers : D.newRivers) { g.beginPath(); if (r.lake) { g.arc(X(r.p[0][0]), Y(r.p[0][1]), Math.max(2, r.lake * view.s), 0, 7); g.fillStyle = '#19b8cc'; g.fill(); continue; } r.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); g.strokeStyle = '#0f6c7a'; g.lineWidth = Math.max(3, 18 * view.s); g.stroke(); g.strokeStyle = '#19b8cc'; g.lineWidth = Math.max(1.8, 12 * view.s); g.stroke(); }
+  if (!now) for (const s of D.steppes) { const R = s.across * .56 * view.s; label(s.across + ' across', X(s.x), Y(s.z) - Math.max(0, R > 60 ? 0 : R + 8)); }
+  const x = X(HERE[0]), y = Y(HERE[1]); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = '#963a3e'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#f6f2e6'; g.stroke(); label('your kopje', x, y - 13); g.restore();
+}
+function frame() { if (dirty) { dirty = false; const r = map.width / innerWidth, x = mode === 'split' ? cut * innerWidth : mode === 'today' ? innerWidth : 0; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); if (x > 0) half(true, 0, x); if (x < innerWidth) half(false, x, innerWidth); } requestAnimationFrame(frame); }
+size(); const first = [...$('views').children].find(b => b.textContent.toLowerCase().replace(/\W+/g, '-') === location.hash.slice(1)); (first || $('views').children[0]).click(); if (document.fonts) document.fonts.ready.then(() => dirty = true); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
