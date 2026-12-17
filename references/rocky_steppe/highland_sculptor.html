@@ -178,6 +178,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
   const DEF = {up: 32, big: 10, small: 2, width: 11, between: 1};
   const G = 4, STEP = 2; // the climate is worked out every 4 blocks and drawn smooth between; a river is a point every 2 blocks
   const DISC = 576, HALF = .45, TYPICAL = .70; // the rise: the disc, how soon a steppe counts as big, a typical big steppe's share (lift.js)
+  const LAKE = 44; // the biggest lake, from its middle
   const WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   function cubic(a, n, x, y) { // Catmull-Rom
     const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, w = t => [(-t + 2 * t * t - t * t * t) / 2, (2 - 5 * t * t + 3 * t * t * t) / 2, (t + 4 * t * t - 3 * t * t * t) / 2, (t * t * t - t * t) / 2], wx = w(fx), wy = w(fy); let s = 0;
@@ -240,6 +241,18 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
     }
     return v;
   }
+  /** The lake that stands where a river would run in a ring: in the ring's roomiest place, as big as it has room for; null where the land is low and dry. */
+  function pond(p, at, f) {
+    const x0 = Math.min(...p.map(q => q[0])), x1 = Math.max(...p.map(q => q[0])), z0 = Math.min(...p.map(q => q[1])), z1 = Math.max(...p.map(q => q[1])), n = p.length, step = Math.max(2, (x1 - x0 + z1 - z0) / 40); if (n * STEP < 60) return null; let room = 0, X = 0, Z = 0;
+    for (let x = x0; x <= x1; x += step) for (let z = z0; z <= z1; z += step) {
+      let is = false, d = 1e9; for (let i = 0, j = n - 1; i < n; j = i++) { const [ax, az] = p[i], [bx, bz] = p[j]; if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) is = !is; d = Math.min(d, (ax - x) ** 2 + (az - z) ** 2); }
+      if (is && d > room) { room = d; X = x; Z = z; }
+    }
+    const half = clamp(Math.sqrt(room) * .8, 9, LAKE); let lo = 1e9; for (let a = 0; a < 24; a++) for (let r = 6; r <= half * 1.25 + 4; r += 6) lo = Math.min(lo, at(f.L, X + Math.cos(a * .2618) * r, Z + Math.sin(a * .2618) * r));
+    return lo > 4 || at(f.h, X, Z) > 0 ? {p: [[X, Z]], l: [lo], v: [Math.floor(lo) - 1], half: [half], lake: true} : null;
+  }
+  /** How far a lake reaches from its middle on the side (dx, dz): bays and points, never a plain round. */
+  const shore = (r, dx, dz) => { const d = Math.hypot(dx, dz) || 1, [x, z] = r.p[0]; return r.half[0] * (.72 + .62 * noise(dx / d * 1.5 + x * .37 + 9, dz / d * 1.5 + z * .37 + 9, 63)); };
   function make(d, opt) { // d: {n, cell, c, h, t, w, wide}; the land is (n-5)*cell across
     const o = {...DEF, ...opt}, CELL = d.cell, S = (d.n - 5) * CELL, M = S / G + 3, f = {}, rise = risen(d), T = o.big + 2 * o.small; for (const k of ['c', 'h', 'w', 'L', 'steppe']) f[k] = new Float32Array(M * M);
     for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) {
@@ -252,10 +265,7 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
     const rivers = [], edge = ([x, z]) => x < 6 || z < 6 || x > S - 6 || z > S - 6;
     for (const line of lines(f.w, M)) {
       const p = line.p, n = p.length, raw = p.map(([x, z]) => at(f.L, x, z)), l = raw.map((_, i) => { let s = 0, w = 0; for (let k = -14; k <= 14; k++) { const q = line.closed ? (i + k + n) % n : clamp(i + k, 0, n - 1), g = 15 - Math.abs(k); s += raw[q] * g; w += g; } return s / w; });
-      if (line.closed && n * STEP < 360) { // a small ring cannot be a river: a round highland lake
-        let x = 0, z = 0; for (const q of p) { x += q[0] / n; z += q[1] / n; } let lo = 1e9; for (let a = 0; a < 16; a++) for (const r of [6, 16, 24]) lo = Math.min(lo, at(f.L, x + Math.cos(a * .3927) * r, z + Math.sin(a * .3927) * r));
-        if (lo > 4 && n * STEP > 60) rivers.push({p: [[x, z]], l: [lo], v: [Math.floor(lo) - 1], half: [clamp(n * STEP / 6.283 * .8, 9, 22)], lake: true}); continue;
-      }
+      if (line.closed) { const lake = pond(p, at, f); if (lake) rivers.push(lake); continue; } // a river never runs in a ring: a highland lake in its middle
       const run = raw.map((_, i) => l[i] > 2.6 || at(f.h, ...p[i]) > .0); // it runs on the highland and on the wet land; on the dry plain between it ends
       for (const [was, most] of [[false, 40], [true, 100]]) for (let i = 0; i < n;) { let j = i; while (j < n && run[j] === run[i]) j++; if (run[i] === was && j - i < most && i > 0 && j < n) run.fill(!was, i, j); i = j; }
       for (let i = 0; i < n;) {
@@ -273,15 +283,15 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
     }
     // every column's nearest point of a river
     const far = new Float32Array(S * S).fill(1e9), who = new Int32Array(S * S).fill(-1), all = []; let id = 0;
-    for (const r of rivers) { r.from = id; for (let k = 0; k < r.p.length; k++, id++) { all.push(r); const [px, pz] = r.p[k], R = 64; for (let x = Math.max(0, Math.ceil(px - R)); x < Math.min(S, px + R); x++) for (let z = Math.max(0, Math.ceil(pz - R)); z < Math.min(S, pz + R); z++) { const q = (x - px) ** 2 + (z - pz) ** 2 - r.half[k] * r.half[k] * .0, i = x * S + z; if (q < far[i]) { far[i] = q; who[i] = id; } } } }
+    for (const r of rivers) { r.from = id; for (let k = 0; k < r.p.length; k++, id++) { all.push(r); const [px, pz] = r.p[k], R = r.lake ? r.half[k] + 60 : 64; for (let x = Math.max(0, Math.ceil(px - R)); x < Math.min(S, px + R); x++) for (let z = Math.max(0, Math.ceil(pz - R)); z < Math.min(S, pz + R); z++) { const q = r.lake ? Math.max(0, Math.hypot(x - px, z - pz) - shore(r, x - px, z - pz) + 6) ** 2 : (x - px) ** 2 + (z - pz) ** 2, i = x * S + z; if (q < far[i]) { far[i] = q; who[i] = id; } } } }
     const ground = new Int16Array(S * S), water = new Int16Array(S * S), away = new Float32Array(S * S).fill(999), foam = new Uint8Array(S * S), kind = new Uint8Array(S * S);
     for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) {
       const i = x * S + z, L = at(f.L, x, z), swell = (fbm(x * .012, z * .012, 29) - .5) * 4.4 + (noise(x * .035, z * .035, 43) - .5) * 1.5, land = 70 + ledges(x, z, L, o);
       if (who[i] < 0) { ground[i] = Math.round(land + swell); continue; }
-      const r = all[who[i]], k = who[i] - r.from, n = r.p.length, a = Math.sqrt(far[i]), half = r.half[k] + (noise(x * .23, z * .23, 62) - .5) * 1.2, e = a - half, up = Math.sign(r.l[Math.min(n - 1, k + 8)] - r.l[Math.max(0, k - 8)]) || 1;
+      const r = all[who[i]], k = who[i] - r.from, n = r.p.length, a = r.lake ? Math.hypot(x - r.p[0][0], z - r.p[0][1]) : Math.sqrt(far[i]), half = (r.lake ? shore(r, x - r.p[0][0], z - r.p[0][1]) : r.half[k]) + (noise(x * .23, z * .23, 62) - .5) * 1.2, e = a - half, up = Math.sign(r.l[Math.min(n - 1, k + 8)] - r.l[Math.max(0, k - 8)]) || 1;
       const bow = 1.6 * (1 - Math.min(1, (a / half) ** 2)) + (noise(x * .5, z * .5, 71) - .5) * 1.4, v = r.v[clamp(Math.round(k - up * bow), 0, n - 1)], W = 69 + (e < 0 ? v : r.v[k]); away[i] = e;
       if (e < 0) {
-        const pool = r.near ? r.near[k] : 0, rock = noise(x * .21, z * .21, 83); water[i] = W; ground[i] = W - Math.max(1, Math.round((2 + pool * 3) * Math.min(1, -e / 2.2 + .35))); kind[i] = 1;
+        const pool = r.near ? r.near[k] : 0, rock = noise(x * .21, z * .21, 83); water[i] = W; ground[i] = W - Math.max(1, Math.round((2 + pool * 3 + (r.lake ? 3 * sm(4, 20, -e) : 0)) * Math.min(1, -e / 2.2 + .35))); kind[i] = 1;
         if (pool < .05 && !r.lake && rock > .83 && a > half * .25) { ground[i] = W + (rock > .9 ? 1 : 0); water[i] = 0; kind[i] = 2; }
         continue;
       }
