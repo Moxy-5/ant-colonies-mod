@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sculpt the highland</title>
-<meta name="claude:search" content="A 3D Minecraft-style landscape to walk, fly and reshape: a rocky highland rising out of golden plains, with a turquoise river, tall waterfalls, gorges, lakes, granite kopjes and riverside trees. Sliders change how high the land stands and how tall the falls are.">
+<meta name="claude:search" content="A 3D Minecraft-style landscape to walk, fly and reshape: a rocky highland rising out of golden plains, with a turquoise river, tall waterfalls, gorges, lakes, caves, granite kopjes and riverside trees. Sliders change how high the land stands and how tall the falls are.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
 <style>
 /* layout: the land fills the screen; a shaping panel on the left, places to stand along the bottom */
@@ -34,9 +34,10 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
 #busy { left: 50%; top: 45%; transform: translate(-50%, -50%); font: 600 17px var(--display); }
 #busy[hidden] { display: none; }
 @media (max-width: 760px) {
-  #shape { left: 8px; right: 8px; top: 8px; width: auto; padding: 10px 12px; gap: 6px; max-height: 42%; }
+  #shape { left: 8px; right: 8px; top: 8px; width: auto; padding: 10px 12px; gap: 6px; max-height: 25%; }
   #map { display: none; }
-  #places { left: 8px; right: 8px; bottom: 8px; width: auto; }
+  #places { left: 8px; right: 8px; bottom: 8px; width: auto; flex-wrap: nowrap; overflow-x: auto; }
+  #places button { flex: none; } #how { display: none; }
   h1 { font-size: 17px; }
   button { padding: 9px 8px; font-size: 13px; }
 }
@@ -47,19 +48,27 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
 <div class="panel" id="shape">
   <h1>Sculpt the highland</h1>
   <label for="up">Highland rises <output id="up-o"></output><input id="up" type="range" min="10" max="64" step="2"></label>
-  <label for="spread">Climb spread out <output id="spread-o"></output><input id="spread" type="range" min="0" max="480" step="80"></label>
   <fieldset><legend>The land in between</legend>
     <button type="button" data-between="0">Gold grass</button><button type="button" data-between="1">Broken ledges</button><button type="button" data-between="2">Rocky</button>
   </fieldset>
   <label for="big">Great falls <output id="big-o"></output><input id="big" type="range" min="2" max="22" step="2"></label>
   <label for="small">Small cascades below each <output id="small-o"></output><input id="small" type="range" min="0" max="4" step="1"></label>
   <label for="width">River width <output id="width-o"></output><input id="width" type="range" min="6" max="22" step="1"></label>
+  <fieldset><legend>Which highland</legend>
+    <button type="button" data-land="0">First</button><button type="button" data-land="1">Second</button><button type="button" data-land="2">Third</button>
+  </fieldset>
   <p id="facts"></p>
   <canvas id="map" width="512" height="512" aria-label="The land from above. Click to go there."></canvas>
 </div>
 <div class="panel" id="places">
   <button id="go-falls">Next great falls</button>
   <button id="go-brink">Stand on the brink</button>
+  <button id="go-behind">Behind the water</button>
+  <button id="go-cave">Into a big cave</button>
+  <button id="go-hall">The cave hall</button>
+  <button id="go-hollow">A small hollow</button>
+  <button id="go-spring">Where a river is born</button>
+  <button id="go-end">Where a river ends</button>
   <button id="go-lake">The lake</button>
   <button id="go-climb">Out on the plain</button>
   <button id="go-mid">Halfway up</button>
@@ -67,12 +76,14 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
   <button id="go-above">From above</button>
   <button id="ride" aria-pressed="false">Ride the river</button>
   <button id="walk" aria-pressed="false">Walk</button>
+  <button id="torch" aria-pressed="true">Torch</button>
   <p id="how">Drag to look. W A S D moves, E and Q go up and down, Shift is faster. Click the map to jump there.</p>
 </div>
 <div class="panel" id="busy">Shaping the land</div>
 <script src="/*THREE*/"></script>
 <script>/*LAYOUT*/</script>
 <script>/*HIGHLAND*/</script>
+<script>/*CAVES*/</script>
 <script>
 // the kopjes: the code of Neon's approved page, as it is
 const Rock = (() => {
@@ -103,10 +114,9 @@ const Stream = (() => {
   const PLANTS = /*PLANTS*/;
   const DATA = /*DATA*/, FX = '/*FX*/';
   const $ = id => document.getElementById(id), H = Highland, {noise, fbm, hash, clamp} = H;
-  const opt = {up: 32, spread: 320, between: 1, big: 10, small: 2, width: 11};
-  const raw = Uint8Array.from(atob(DATA.b64), c => c.charCodeAt(0)), ints = new Int16Array(raw.buffer), n2 = DATA.n * DATA.n, climate = {n: DATA.n, cell: DATA.cell, wide: {n: DATA.wide.n, at: DATA.wide.at}};
-  { const w = new Int16Array(Uint8Array.from(atob(DATA.wide.b64), c => c.charCodeAt(0)).buffer), m = DATA.wide.n ** 2; climate.wide.c = Float32Array.from(w.subarray(0, m), v => v / 20000); climate.wide.h = Float32Array.from(w.subarray(m), v => v / 20000); }
-  ['c', 'h', 't', 'w'].forEach((k, p) => climate[k] = Float32Array.from(ints.subarray(p * n2, (p + 1) * n2), v => v / 20000));
+  const opt = {up: 32, between: 1, big: 10, small: 2, width: 11};
+  const unpack = (b64, o) => { const v = new Int16Array(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer), m = o.n * o.n; ['c', 'h', 't', 'w'].forEach((k, p) => o[k] = Float32Array.from(v.subarray(p * m, (p + 1) * m), q => q / 20000)); return o; };
+  const climates = DATA.map(d => ({...unpack(d.b64, {n: d.n, cell: d.cell}), wide: unpack(d.wide.b64, {n: d.wide.n, at: d.wide.at})})); let which = 0;
 
   const renderer = new THREE.WebGLRenderer({canvas: $('view'), antialias: true, preserveDrawingBuffer: true});
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1800);
@@ -168,6 +178,37 @@ const Stream = (() => {
         float f = l.a * l.a * 1.1 + (s(p * 2.6 + vec2(time * .7, -time * .5)) - .5) * .8 * step(.02, l.a), k = smoothstep(.46, .6, f) * .88;
         gl_FragColor = vec4(far(mix(c, white, k) * (.62 + .46 * l.g)), mix(.80, .97, k));
       }`});
+  const torch = {value: 1}; // what the caves are drawn with: each corner's own daylight (as Minecraft spreads it) and the torch in your hand
+  const LIGHT = `uniform float torch; varying float vLit; vec3 lit(vec3 c) { float d = distance(vAt, cameraPosition), day = pow(clamp(vLit, 0.0, 1.0), 1.7), t = torch * pow(max(0.0, 1.0 - d / 24.0), 1.5); return c * min(vec3(1.15), day * vec3(.98, 1.04, 1.1) + t * vec3(1.0, .80, .56) + vec3(.035, .042, .055)); }`;
+  const inner = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms: {haze: {value: haze}, means, torch, atlas: {value: rockAtlas}},
+    vertexShader: `attribute float top, lit; varying float vTop, vLit; ${VERT} void main() { vTop = top; vLit = lit; ${TO} }`,
+    fragmentShader: `uniform sampler2D means, atlas; varying float vTop; varying vec3 vN; ${FAR} ${FACE} ${RND} ${LIGHT}
+      void main() {
+        vec3 q = vAt - vN * .02; vec2 cell = floor(q.xz), p = vAt.xz; float id, k = h(cell), m = s(cell * .13);
+        if (vTop > 90.0) id = vTop - 100.0;
+        else if (vN.y > .5) id = m > .62 ? 8.0 : m > .4 ? 10.0 : k > .8 ? 8.0 : 7.0;
+        else if (vN.y < -.5) id = m > .5 ? 8.0 : 10.0;
+        else { p = abs(vN.x) > .5 ? vec2(vAt.z, -vAt.y) : vec2(vAt.x, -vAt.y); float y = floor(q.y), b = h(vec2(floor(y / 2.0), floor((cell.x + cell.y) / 9.0))); id = b > .6 ? 8.0 : b > .28 ? 7.0 : 10.0; }
+        vec2 at = (floor(fract(p) * 16.0) + .5) / 16.0, tile = vec2(mod(id, 8.0), floor(id / 8.0));
+        vec3 c = mix(texture2D(atlas, (tile + at) / vec2(8.0, 4.0)).rgb, texture2D(means, vec2((id + .5) / 32.0, .5)).rgb, smoothstep(22.0, 70.0, distance(vAt, cameraPosition)));
+        gl_FragColor = vec4(far(lit(c * (.94 + .12 * k) * (.35 + .65 * face(vN)))), 1.0);
+      }`});
+  const pond = new THREE.ShaderMaterial({
+    transparent: true, side: THREE.DoubleSide, uniforms: {haze: {value: haze}, torch, time},
+    vertexShader: `attribute float top, lit; varying float vTop, vLit; ${VERT} void main() { vTop = top; vLit = lit; ${TO} }`,
+    fragmentShader: `uniform float time; varying float vTop; varying vec3 vN; ${FAR} ${RND} ${LIGHT}
+      void main() {
+        vec3 c; float a = .74;
+        if (vN.y < .5) { vec2 p = floor(vec2(abs(vN.x) > .5 ? vAt.z : vAt.x, vAt.y) * 16.0) / 16.0; float k = smoothstep(.34, .78, s(vec2(p.x * 5.0, p.y * .55 + time * 3.4)) * .62 + s(vec2(p.x * 11.0 + 7.0, p.y * 1.1 + time * 5.2)) * .5); c = mix(vec3(.28, .70, .74), vec3(.95, .985, 1.0), k * .88 + .08); a = .9; }
+        else { vec2 p = floor(vAt.xz * 16.0) / 16.0; float r = s(p * .9 + vec2(time * .16, time * .1)) * .6 + s(p * 2.6 - vec2(time * .2, -time * .13)) * .4; c = mix(vec3(.05, .36, .44), vec3(.20, .62, .68), r); if (r > .78) c += .12; }
+        c *= vec3(.86, 1.0, 1.14);
+        gl_FragColor = vec4(far(mix(lit(c), c * .75, .25 * min(1.0, vLit * 2.0 + .3) )), a);
+      }`});
+  const beam = new THREE.ShaderMaterial({ // the sun down a cave's skylight
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: {time},
+    vertexShader: 'varying vec2 vUv; varying vec3 vAt, vN; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float time; varying vec2 vUv; varying vec3 vAt, vN; ${RND} void main() { float rim = abs(dot(normalize(cameraPosition - vAt), vN)), dust = .75 + .5 * s(vec2(vUv.x * 40.0, vAt.y * .5 - time * .12)); gl_FragColor = vec4(vec3(1.0, .95, .80) * pow(rim, 1.6) * smoothstep(0.0, .10, vUv.y) * (.45 + .55 * vUv.y) * .62 * dust, 1.0); }`});
   const blocks = atlas => new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: {haze: {value: haze}, atlas: {value: atlas}, tint: {value: new THREE.Color(1, 1, 1)}},
     vertexShader: `attribute float ao; varying float vAo; varying vec2 vUv; ${VERT} void main() { vAo = ao; vUv = uv; ${TO.replace('modelMatrix * vec4(position, 1.0)', 'modelMatrix * AT * vec4(position, 1.0)')} }`.replace('varying float vAo;', '\n#ifdef USE_INSTANCING\n#define AT instanceMatrix\n#else\n#define AT mat4(1.0)\n#endif\nvarying float vAo;'),
@@ -244,8 +285,38 @@ const Stream = (() => {
   }
   const WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
+  /** The caves' insides, block by block, each corner lit by the four blocks of air it touches. */
+  function caveMesh(C, hole) {
+    const S = W.S, g = W.ground, skin = new Map(), room = new Map(), wet = new Map(), bin = (m, x, z) => { const k = (x >> 6) + '|' + (z >> 6); let l = m.get(k); if (!l) m.set(k, l = {v: [], lit: []}); return l; };
+    const six = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], solid = (x, y, z) => C.solid(x, y, z);
+    const corner = (x, y, z, n, u, v) => { let l = 0, shut = 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = x + (a ? u[0] : 0) + (b ? v[0] : 0), Y = y + (a ? u[1] : 0) + (b ? v[1] : 0), Z = z + (a ? u[2] : 0) + (b ? v[2] : 0); if (solid(X, Y, Z)) shut++; else l += C.lightAt(X, Y, Z); } return l / Math.max(1, 4 - shut) / 15 * (1 - shut * .19); };
+    const face = (out, x, y, z, n, top, how, lo = 0, hi = 1) => { // the face of block (x, y, z) that looks n, lit from the air before it
+      const u = n[0] ? [0, 1, 0] : [1, 0, 0], v = n[2] ? [0, 1, 0] : [0, 0, 1], ax = x + n[0], ay = y + n[1], az = z + n[2];
+      for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+        const p = [x + (n[0] > 0 ? 1 : 0), y + (n[1] > 0 ? 1 : 0), z + (n[2] > 0 ? 1 : 0)]; for (let q = 0; q < 3; q++) p[q] += a * u[q] + b * v[q]; if (!n[1]) p[1] = y + (p[1] > y ? hi : lo); else if (how) p[1] += hi - 1; if (lo < 0) { p[0] += n[0] * .1; p[2] += n[2] * .1; }
+        out.v.push(...p); out.lit.push(corner(ax, ay, az, n, u.map(q => q * (a ? 1 : -1)), v.map(q => q * (b ? 1 : -1))));
+      }
+      out.v.push(...n, top);
+    };
+    for (let i = 0; i < S * S; i++) {
+      if (!hole[i]) continue; const x = i / S | 0, z = i % S; let lo = g[i] - 1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = i + a * S + b; lo = Math.min(lo, g[k] - 1); const s = C.slots[k]; if (s >= 0) { let y = 0; while (y < C.TALL && !C.cells[s][y]) y++; lo = Math.min(lo, y + C.LOW - 1); } }
+      for (let y = lo; y < g[i]; y++) {
+        const v = C.get(x, y, z);
+        if (v > 1) { if (v === 2) for (const n of six) { const k = (x + n[0]) * S + z + n[2], low = W.water[k]; if (!n[1] && low && low <= y && g[k] <= y) face(bin(wet, x, z), x, y, z, n, 0, 1, low - y - .12, .88); } for (const n of six) { if (n[1] < 0) continue; const o = C.get(x + n[0], y + n[1], z + n[2]); if (n[1] ? v === 2 && o < 2 && !solid(x, y + 1, z) : v === 3 && o < 2 && !solid(x + n[0], y, z + n[2])) face(bin(wet, x, z), x, y, z, n, 0, 1, 0, n[1] ? .88 : 1); } continue; }
+        if (v) continue;
+        for (const n of six) { const X = x + n[0], Y = y + n[1], Z = z + n[2]; if (solid(X, Y, Z)) continue; if (C.get(X, Y, Z)) face(bin(room, x, z), x, y, z, n, 0); else if (n[1] >= 0 && Y >= g[X * S + Z]) face(bin(skin, x, z), x, y, z, n, g[i]); }
+      }
+    }
+    // dripstone: spikes from the roofs and stumps under them, longest over the halls
+    const spike = (x, z, y, len, up) => { const out = bin(room, x, z), l = C.lightAt(x, up ? y : y - 1, z) / 15 * .9; for (let k = 0, w = .34; k < len; k += .5, w = Math.max(.07, .34 * (1 - k / len))) { const a = up ? y + k : y - k - .5, X = x + .5, Z = z + .5; for (const n of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) { const p = n[0] ? [[0, -1], [0, 1]] : [[-1, 0], [1, 0]]; for (const [e, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { out.v.push(X + n[0] * w + p[e][0] * w, a + b * .5, Z + n[2] * w + p[e][1] * w); out.lit.push(l); } out.v.push(...n, 100 + T.ROCK_MAIN); } } };
+    for (const i of C.cols) { const x = i / S | 0, z = i % S, d = hash(x, z, 701); if (d > .12 * H.sm(.35, .7, noise(x * .12, z * .12, 702)) + .015) continue; const s = C.slots[i]; for (let y = C.LOW + 2; y < g[i] - 4; y++) if (C.cells[s][y - C.LOW] === 1 && solid(x, y + 1, z)) { let h = 0; while (C.get(x, y - h, z) === 1) h++; if (h < 4) continue; const len = Math.min(h * .45, 1 + d * 55 % 4); spike(x, z, y + 1, len, false); if (h < 99 && d < .05 && solid(x, y - h, z)) spike(x, z, y - h + 1, len * .6, true); } }
+    const build = (m, mat, order) => { for (const {v, lit} of m.values()) { const q = v.length / 16, geo = quads(v); geo.setAttribute('lit', new THREE.BufferAttribute(Float32Array.from(lit), 1)); const mesh = new THREE.Mesh(geo, mat); mesh.userData.own = true; if (order) mesh.renderOrder = order; things.add(mesh); } };
+    ground.side = THREE.DoubleSide; build(skin, ground); build(room, inner); build(wet, pond, 2);
+    for (const b of C.big) { const y0 = b.F, y1 = g[(b.sky[0] | 0) * S + (b.sky[1] | 0)], t = new THREE.CylinderGeometry(2.6, 5, y1 - y0, 20, 1, true), m = new THREE.Mesh(t, beam); m.position.set(b.sky[0] + .5, (y0 + y1) / 2, b.sky[1] + .5); m.renderOrder = 4; m.userData.own = true; things.add(m); }
+  }
+
   function shape() {
-    const t0 = performance.now(); W = H.make(climate, opt); const S = W.S, g = W.ground; size.value = S; tops = Int16Array.from(g);
+    const t0 = performance.now(); W = H.make(climates[which], opt); const S = W.S, g = W.ground; size.value = S; spots = {};
     if (things) { scene.remove(things); for (const o of things.children) if (o.userData.own) o.geometry.dispose(); else if (o.userData.beds) o.dispose(); }
     things = new THREE.Group(); scene.add(things);
     const steppe = (x, z) => W.at(W.f.steppe, x, z);
@@ -262,6 +333,11 @@ const Stream = (() => {
         if (clear(x, z, r) && kopjes.every(o => Math.hypot(o.x - x, o.z - z) > (o.hero || k.hero ? 27 : 20))) { k.x = x; k.z = z; kopjes.push(k); break; }
       }
     }
+    // then the rivers born at their feet, the falls, and the caves
+    H.streams(W, kopjes.map(k => ({x: k.x, z: k.z, r: shapes[k.shape].reach}))); H.finish(W);
+    const C = window.caves = Caves.make(W, (x, z) => kopjes.some(k => Math.hypot(k.x - x, k.z - z) < shapes[k.shape].reach + 3)), hole = new Uint8Array(S * S); tops = Int16Array.from(g);
+    for (const i of C.cols) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) hole[i + a * S + b] = 1; }
+    for (const i of C.cols) { const x = i / S | 0, z = i % S; while (C.get(x, tops[i] - 1, z) && tops[i] > C.LOW + 1) tops[i]--; }
     const near = new Float32Array(S * S).fill(9);
     for (const k of kopjes) {
       let y = 999; const reach = shapes[k.shape].reach + 2, R = Math.ceil(reach * 1.6);
@@ -278,7 +354,7 @@ const Stream = (() => {
     for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) {
       const i = x * S + z, j = (z * S + x) * 4, y = W.water[i] || g[i]; let lit = 1, shut = 0;
       for (let s = 1.5; s < 64; s *= 1.22) { const X = (x + .5 + sx * s) | 0, Z = (z + .5 + sz * s) | 0; if (X < 0 || Z < 0 || X >= S || Z >= S) break; if (tops[X * S + Z] > y + s * rise + .6) { lit = .42; break; } }
-      for (const [a, b] of WAYS) for (const r of [1, 3]) { const X = x + a * r, Z = z + b * r; if (X >= 0 && Z >= 0 && X < S && Z < S) shut += clamp(g[X * S + Z] - y, 0, 4) / 4; }
+      if (W.water[i] || tops[i] === g[i]) for (const [a, b] of WAYS) for (const r of [1, 3]) { const X = x + a * r, Z = z + b * r; if (X >= 0 && Z >= 0 && X < S && Z < S) shut += clamp(g[X * S + Z] - y, 0, 4) / 4; }
       lit *= 1 - .055 * shut;
       const into = steppe(x, z) * 900, n = fbm(x * .11, z * .11, 202), wide = fbm(x * .028, z * .028, 303), dice = hash(x, z, 511), foot = near[i] + (fbm(x * .15, z * .15, 404) - .5) * .45, e = W.away[i]; let t;
       if (W.kind[i] === 1) t = dice > .55 ? T.COBBLE_ROCK : T.PEBBLE_GRIT;
@@ -295,24 +371,26 @@ const Stream = (() => {
     }
     if (land.value) land.value.dispose(); land.value = new THREE.DataTexture(px, S, S, THREE.RGBAFormat); land.value.needsUpdate = true;
 
-    const C = 128;
-    for (let cx = 0; cx < S; cx += C) for (let cz = 0; cz < S; cz += C) {
-      const x1 = Math.min(S, cx + C), z1 = Math.min(S, cz + C), solid = [], wet = [];
-      flat(solid, g, 0, cx, cz, x1, z1); flat(wet, W.water, -.12, cx, cz, x1, z1);
+    const B = 128, skin = new Int16Array(S * S); for (let i = 0; i < S * S; i++) skin[i] = hole[i] ? 0 : g[i];
+    for (let cx = 0; cx < S; cx += B) for (let cz = 0; cz < S; cz += B) {
+      const x1 = Math.min(S, cx + B), z1 = Math.min(S, cz + B), solid = [], wet = [];
+      flat(solid, skin, 0, cx, cz, x1, z1); flat(wet, W.water, -.12, cx, cz, x1, z1);
       for (let x = cx; x < x1; x++) for (let z = cz; z < z1; z++) {
         const i = x * S + z, y = g[i], wy = W.water[i];
         for (const [a, b] of WAYS) {
           const X = x + a, Z = z + b; if (X < 0 || Z < 0 || X >= S || Z >= S) { side(solid, x, z, a, b, 50, y, y); continue; }
-          const k = X * S + Z; if (g[k] < y) side(solid, x, z, a, b, g[k], y, y);
+          const k = X * S + Z; if (g[k] < y && !hole[i]) side(solid, x, z, a, b, g[k], y, y);
           if (wy && W.water[k] && W.water[k] < wy) side(wet, x, z, a, b, W.water[k] - .12, wy - .12, 1), wide(wet);
         }
       }
       for (const [l, m] of [[solid, ground], [wet, water]]) if (l.length) { const mesh = new THREE.Mesh(quads(l), m); mesh.userData.own = true; if (m === water) mesh.renderOrder = 2; things.add(mesh); }
     }
 
+    caveMesh(C, hole);
+
     // Neon's five trees in their places: waterberry by the falls, willow over calm water, bushwillow on the banks,
     // olive up on the gorge rims, fever tree by broad water
-    const stood = [], level = (x, z) => { const y = g[x * S + z]; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (x + a) * S + z + b; if (Math.abs(g[k] - y) > 1 || W.water[k]) return false; } return true; };
+    const stood = [], level = (x, z) => { const y = g[x * S + z]; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (x + a) * S + z + b; if (Math.abs(g[k] - y) > 1 || W.water[k] || hole[k]) return false; } return true; };
     for (let a = 1; a < S / 5 - 1; a++) for (let b = 1; b < S / 5 - 1; b++) {
       const x = Math.floor((a + hash(a, b, 71)) * 5), z = Math.floor((b + hash(a, b, 72)) * 5), i = x * S + z; if (x < 14 || z < 14 || x > S - 15 || z > S - 15) continue;
       const e = W.away[i], d = hash(a, b, 73); if (e < 2 || e > 26 || tops[i] !== g[i] || W.at(W.f.L, x, z) < 2) continue;
@@ -342,17 +420,10 @@ const Stream = (() => {
     spots.falls = full.map(q => ({...q, below: front(q), above: water_at(q, q.hi, 2, 9)})).filter(q => q.below && q.above);
     let lake = 0, high = 0; for (let x = 60; x < S - 60; x += 2) for (let z = 60; z < S - 60; z += 2) { const i = x * S + z; if (W.water[i] && W.away[i] < lake && steppe(x, z) > 0) { lake = W.away[i]; spots.lake = [x, z]; } if (g[i] > high) { high = g[i]; spots.high = [x, z]; } }
 
-    // the river's middle line, both ways from the first falls, for the ride
-    const from = spots.falls[0] || {x: S / 2, z: S / 2}, trace = s => {
-      let x = from.x, z = from.z; const out = [];
-      for (let k = 0; k < 1400; k++) {
-        for (let r = 0; r < 3; r++) { const gx = W.at(W.f.gx, x, z), gz = W.at(W.f.gz, x, z), d = W.at(W.f.w, x, z) / (gx * gx + gz * gz + 1e-7), m = Math.hypot(d * gx, d * gz), f = m > 2 ? 2 / m : 1; x -= d * gx * f; z -= d * gz * f; }
-        const gx = W.at(W.f.gx, x, z), gz = W.at(W.f.gz, x, z), q = Math.hypot(gx, gz) + 1e-7; x -= gz / q * s * 1.5; z += gx / q * s * 1.5;
-        if (x < 12 || z < 12 || x > S - 12 || z > S - 12) break; out.push([x, z]);
-      }
-      return out;
-    };
-    path = [...trace(1).reverse(), ...trace(-1)];
+    // the river's middle line, for the ride: the longest one
+    path = W.rivers.filter(r => !r.lake).sort((a, b) => b.p.length - a.p.length)[0].p.filter(([x, z]) => x > 12 && z > 12 && x < S - 12 && z < S - 12);
+    spots.ends = W.rivers.filter(r => !r.lake).flatMap(r => [0, 1].filter(k => r.ends[k]).map(k => r.p[k ? r.p.length - 1 : 0])).filter(([x, z]) => x > 50 && z > 50 && x < S - 50 && z < S - 50); $('go-end').hidden = !spots.ends.length;
+    spots.caves = C.big; spots.behind = C.behind; spots.hollows = C.hollows.slice().sort((a, b) => b.deep - a.deep); spots.springs = W.springs;
 
     const p = [], o = [];
     for (const f of W.falls) { const drop = f[4] - f[5]; for (let k = 0; k < Math.min(4, .6 + drop * .32); k++) { p.push(f[0] + .5 + f[2] * (1 + hash(f[0], k, f[1])), f[5], f[1] + .5 + f[3] * (1 + hash(f[1], k, f[0]))); o.push(hash(f[0], f[1], k + 5), drop, f[2], f[3]); } }
@@ -388,7 +459,7 @@ const Stream = (() => {
       const f = hash(x, z, 77), m = new THREE.Mesh(kopTree('cork', f < .2 ? 'young' : f < .55 ? 'form_a' : f < .88 ? 'form_b' : 'ancient'), kopMat); m.position.set(x, g[i], z); m.userData = {reach: 420, x, z}; things.add(m);
     }
     const slopes = []; for (let x = 20; x < S - 20; x += 9) for (let z = 20; z < S - 20; z += 9) { const a = Math.hypot(W.at(W.f.L, x + 8, z) - W.at(W.f.L, x - 8, z), W.at(W.f.L, x, z + 8) - W.at(W.f.L, x, z - 8)) / 16; if (a > .004) slopes.push(a); } slopes.sort((a, b) => a - b);
-    $('facts').textContent = `Highest ground ${high - 70} blocks over the plain. ${full.length} great falls on this stretch of land. The climb is about one block in every ${Math.round(1 / slopes[slopes.length >> 1])}, one in ${Math.round(1 / slopes[Math.floor(slopes.length * .9)])} where it is steepest.`;
+    $('facts').textContent = `Highest ground ${high - 70} blocks over the plain. ${full.length} great falls, ${C.big.length} big caves, ${C.hollows.length} small hollows and ${C.behind.length} behind falls on this stretch of land. The climb is about one block in every ${Math.round(1 / slopes[slopes.length >> 1])}, one in ${Math.round(1 / slopes[Math.floor(slopes.length * .9)])} where it is steepest.`;
     mapLand = document.createElement('canvas'); mapLand.width = mapLand.height = S; const c2 = mapLand.getContext('2d'), img = c2.createImageData(S, S), mm = means.value.image.data;
     for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) { const i = x * S + z, j = (z * S + x) * 4, t = px[j] * 4, s = (px[j + 1] / 255) * (.72 + (g[i] - 68) / 90) + clamp((g[i] - g[Math.min(S - 1, x + 2) * S + z]) * .05, -.25, .25); for (let q = 0; q < 3; q++) img.data[j + q] = W.foam[i] > 70 ? 250 : W.water[i] ? [44, 146, 160][q] : tops[i] > g[i] ? [78, 74, 72][q] : mm[t + q] * s; img.data[j + 3] = 255; }
     c2.putImageData(img, 0, 0);
@@ -399,6 +470,18 @@ const Stream = (() => {
   let turn = -1, ride = false, walk = false, where = 0;
   const look = (x, y, z, X, Y, Z) => { me.x = x; me.y = y; me.z = z; me.yaw = Math.atan2(-(X - x), -(Z - z)); me.pitch = Math.atan2(Y - y, Math.hypot(X - x, Z - z)); };
   const stop = () => { ride = false; $('ride').setAttribute('aria-pressed', false); }, foot = on => { walk = on; $('walk').setAttribute('aria-pressed', on); };
+  const open = (x, y, z) => { x = Math.floor(x); y = Math.floor(y); z = Math.floor(z); return !(y >= W.ground[x * W.S + z] && y < tops[x * W.S + z]) && !caves.solid(x, y, z); };
+  const under = (x, y, z) => { const i = Math.floor(x) * W.S + Math.floor(z); return y < W.ground[i] && !!caves.get(Math.floor(x), Math.floor(y), Math.floor(z)); };
+  /** The floor you would stand on at (x, z) with your feet about y: the highest you can step up to, or the next below. */
+  const floor = (x, z, y) => { let k = Math.floor(y + 1.3); if (x < 1 || z < 1 || x > W.S - 1 || z > W.S - 1) return 1e9; if (at(tops, x, z) <= k) return at(tops, x, z); for (; k > 21; k--) if (open(x, k, z) && !open(x, k - 1, z)) return open(x, k + 1, z) ? k : 1e9; return 1e9; };
+  const turns = {}, next = (k, l) => l && l.length ? l[turns[k] = ((turns[k] ?? -1) + 1) % l.length] : null, stand = (x, y, z, X, Y, Z) => { look(x, y, z, X, Y, Z); foot(true); };
+  $('go-cave').onclick = () => { stop(); const b = next('cave', spots.caves); if (!b) return; turns.hall = turns.cave - 1; const d = b.door; let k = 3; while (k < 14 && !W.water[Math.round(d.x - d.nx * k) * W.S + Math.round(d.z - d.nz * k)]) k++; k += 5; foot(false); look(d.x + .5 - d.nx * k, d.W + 3.6, d.z + .5 - d.nz * k, d.x + d.nx * 4, d.W + 3, d.z + d.nz * 4); };
+  $('go-hall').onclick = () => { stop(); const b = next('hall', spots.caves); if (!b) return; turns.cave = turns.hall - 1; const w = b.way[b.way.length - 1], q = b.spring ? b.spring.foot : [b.x, b.F, b.z]; stand(w[0] + .5, b.F + 3, w[2] + .5, b.sky[0] * .7 + q[0] * .3, b.F + 5.5, b.sky[1] * .7 + q[2] * .3); };
+  $('go-behind').onclick = () => { stop(); const b = next('behind', spots.behind); if (!b) return; stand(b.x + b.ux * (b.deep - 2.5) + .5, b.F + 1.7, b.z + b.uz * (b.deep - 2.5) + .5, b.x - b.ux * 4, b.F + 2.4, b.z - b.uz * 4); };
+  $('go-hollow').onclick = () => { stop(); foot(false); const b = next('hollow', spots.hollows); if (b) look(b.x - b.nx * 9 + .5, b.F + 3.4, b.z - b.nz * 9 + .5, b.x, b.F + 1.4, b.z); };
+  $('go-spring').onclick = () => { stop(); foot(false); const s = next('spring', spots.springs); if (!s) return; const e = s.way[Math.min(s.way.length - 1, 24)], d = Math.hypot(e[0] - s.x, e[1] - s.z) || 1, x = e[0] + (e[0] - s.x) / d * 4, z = e[1] + (e[1] - s.z) / d * 4; look(x, at(tops, x, z) + 7, z, s.x, at(W.water, s.x, s.z) || at(tops, s.x, s.z), s.z); };
+  $('go-end').onclick = () => { stop(); foot(false); const e = next('end', spots.ends); if (!e) return; let x = e[0], z = e[1], v = -1; for (let a = 0; a < 6.28; a += .2) { const X = e[0] + Math.cos(a) * 40, Z = e[1] + Math.sin(a) * 40, q = at(W.away, X, Z) + (at(tops, X, Z) > at(W.ground, X, Z) ? -99 : 0); if (q > v) { v = q; x = X; z = Z; } } look(x, 86, z, e[0], 69, e[1]); };
+  $('torch').onclick = () => { torch.value = 1 - torch.value; $('torch').setAttribute('aria-pressed', !!torch.value); };
   const falls = () => spots.falls[turn % spots.falls.length];
   $('go-falls').onclick = () => { stop(); foot(false); if (!spots.falls.length) return; turn++; const f = falls(); look(f.below[0], f.lo + 5, f.below[1], f.x, (f.hi + f.lo) / 2 + 1, f.z); };
   $('go-brink').onclick = () => { stop(); foot(false); if (!spots.falls.length) return; turn = Math.max(0, turn); const f = falls(); look(f.above[0], f.hi + 3.2, f.above[1], f.below[0], f.lo, f.below[1]); };
@@ -411,7 +494,7 @@ const Stream = (() => {
   $('go-mid').onclick = () => { // where the land stands half as high, the highland ahead
     stop(); foot(false); let b = [W.S / 2, W.S / 2], v = 1e9;
     for (let x = 60; x < W.S - 60; x += 6) for (let z = 60; z < W.S - 60; z += 6) { const s = Math.abs(W.at(W.f.L, x, z) - opt.up * .42) * 12 + Math.abs(Math.hypot(x - spots.high[0], z - spots.high[1]) - 260) * .1; if (W.away[x * W.S + z] < 45 || s - 40 > v) continue; let seen = 0; const d = Math.hypot(spots.high[0] - x, spots.high[1] - z) || 1, p = (spots.high[0] - x) / d, q = (spots.high[1] - z) / d; for (let k = 8; k < 34; k += 2) for (let w = -14; w < 15; w += 2) { const X = x + p * k - q * w, Z = z + q * k + p * w; if (at(W.away, X, Z) < 24) seen -= 1; else if (at(W.ground, X + p * 2, Z + q * 2) - at(W.ground, X, Z) > 1) seen++; } if (s - Math.min(40, seen) < v) { v = s - Math.min(40, seen); b = [x, z]; } }
-    b = spots.mid = spots.mid && midFor === opt.up + '|' + opt.spread ? spots.mid : b; midFor = opt.up + '|' + opt.spread;
+    b = spots.mid = spots.mid && midFor === opt.up + '|' + opt.between + which ? spots.mid : b; midFor = opt.up + '|' + opt.between + which;
     const y = at(tops, ...b) + 6, d = Math.hypot(spots.high[0] - b[0], spots.high[1] - b[1]) || 1; look(b[0], y, b[1], b[0] + (spots.high[0] - b[0]) / d * 60, y - 5, b[1] + (spots.high[1] - b[1]) / d * 60);
   };
   let midFor = ''; let turnK = -1; $('go-kopje').onclick = () => { stop(); foot(false); if (!spots.kopjes.length) return; const k = spots.kopjes[++turnK % spots.kopjes.length], r = k.r + 16; let a = 0; for (let q = 0; q < 8; q++) if (at(tops, k.x + Math.cos(q * .785) * r, k.z + Math.sin(q * .785) * r) < k.y + 6) { a = q * .785; break; } look(k.x + Math.cos(a) * r, k.y + 8, k.z + Math.sin(a) * r, k.x, k.y + 4, k.z); };
@@ -420,13 +503,15 @@ const Stream = (() => {
   $('ride').onclick = () => { ride = !ride; foot(false); $('ride').setAttribute('aria-pressed', ride); if (ride) { let v = 1e9; path.forEach((p, i) => { const d = Math.hypot(p[0] - me.x, p[1] - me.z); if (d < v) { v = d; where = i; } }); if (where > path.length - 60) where = 0; aboard(); } };
   $('walk').onclick = () => { stop(); foot(!walk); };
   $('map').onclick = e => { stop(); const r = e.target.getBoundingClientRect(); me.x = (e.clientX - r.left) / r.width * W.S; me.z = (e.clientY - r.top) / r.height * W.S; me.y = Math.max(at(tops, me.x, me.z), at(W.water, me.x, me.z)) + (walk ? 1.62 : 8); };
-  const UNIT = {up: v => v + ' blocks', spread: v => +v ? v + ' blocks' : 'none', big: v => v + ' blocks', small: v => v, width: v => v + ' blocks'};
+  const UNIT = {up: v => v + ' blocks', big: v => v + ' blocks', small: v => v, width: v => v + ' blocks'};
   for (const k of Object.keys(UNIT)) {
     const i = $(k), say = () => $(k + '-o').textContent = UNIT[k](i.value); i.value = opt[k]; say(); i.oninput = say;
     i.onchange = () => { opt[k] = +i.value; reshape(); };
   }
-  const reshape = () => { $('busy').hidden = false; setTimeout(() => { shape(); $('busy').hidden = true; me.y = Math.max(me.y, at(tops, me.x, me.z) + 1.62); }, 40); }, ways = [...document.querySelectorAll('[data-between]')];
+  const reshape = then => { $('busy').hidden = false; setTimeout(() => { shape(); $('busy').hidden = true; me.y = Math.max(me.y, at(tops, me.x, me.z) + 1.62); for (const k in turns) delete turns[k]; if (then) { turn = -1; then(); } }, 40); }, ways = [...document.querySelectorAll('[data-between]')];
   for (const b of ways) { const say = () => ways.forEach(o => o.setAttribute('aria-pressed', +o.dataset.between === opt.between)); say(); b.onclick = () => { opt.between = +b.dataset.between; say(); reshape(); }; }
+  const which3 = [...document.querySelectorAll('[data-land]')];
+  for (const b of which3) { const say = () => which3.forEach(o => o.setAttribute('aria-pressed', +o.dataset.land === which)); say(); b.onclick = () => { which = +b.dataset.land; which3.forEach(o => o.setAttribute('aria-pressed', +o.dataset.land === which)); stop(); foot(false); reshape(() => $('go-falls').click()); }; }
   const keys = new Set();
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys.add(e.code); if (/Arrow|Space/.test(e.code) && e.target.tagName !== 'BUTTON') e.preventDefault(); if (/Key[WASD]|Arrow/.test(e.code)) stop(); });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
@@ -445,18 +530,20 @@ const Stream = (() => {
     const on = (...k) => k.some(c => keys.has(c)) ? 1 : 0, f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown'), s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), n = Math.hypot(f, s) || 1, q = (walk ? 5 : 22) * (on('ShiftLeft', 'ShiftRight') ? 2.4 : 1) * dt / n;
     const dx = (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * q, dz = (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * q;
     if (walk) {
-      for (const [a, b] of [[dx, 0], [0, dz]]) if (at(tops, me.x + a + Math.sign(a) * .3, me.z + b + Math.sign(b) * .3) <= me.y - 1.62 + 1.3) { me.x += a; me.z += b; }
-      const y = Math.max(at(tops, me.x, me.z), at(W.water, me.x, me.z) - .7) + 1.62; me.y = y > me.y ? Math.min(y, me.y + 8 * dt) : Math.max(y, me.y - 14 * dt);
-    } else { me.x += dx; me.z += dz; me.y += (on('KeyE', 'Space') - on('KeyQ')) * 18 * dt + Math.sin(me.pitch) * f * q; me.y = Math.max(me.y, at(tops, me.x, me.z) + .6); }
+      for (const [a, b] of [[dx, 0], [0, dz]]) if (floor(me.x + a + Math.sign(a) * .3, me.z + b + Math.sign(b) * .3, me.y - 1.62) <= me.y - 1.62 + 1.3) { me.x += a; me.z += b; }
+      const f = floor(me.x, me.z, me.y - 1.62), wl = at(W.water, me.x, me.z), y = Math.max(f > 1e8 ? me.y - 1.62 : f, wl && me.y - 1.62 > wl - 4 ? wl - .7 : 0) + 1.62; me.y = y > me.y ? Math.min(y, me.y + 8 * dt) : Math.max(y, me.y - 14 * dt);
+    } else { const slow = under(me.x, me.y, me.z) ? .45 : 1, go = (a, e, b) => { const X = clamp(me.x + a, 2, W.S - 2), Y = me.y + e, Z = clamp(me.z + b, 2, W.S - 2), c = .25; if ([-c, c].every(p => [-c, c].every(q => [-.4, c].every(r => open(X + p, Y + r, Z + q))))) { me.x = X; me.y = Y; me.z = Z; } else if (!under(me.x, me.y, me.z) && me.y > at(W.ground, me.x, me.z) - 1 && !e) { me.x = X; me.z = Z; me.y = Math.max(me.y, at(tops, X, Z) + .6); } };
+      go(dx * slow, 0, 0); go(0, 0, dz * slow); go(0, ((on('KeyE', 'Space') - on('KeyQ')) * 18 * dt + Math.sin(me.pitch) * f * q) * slow, 0); }
     me.x = clamp(me.x, 2, W.S - 2); me.z = clamp(me.z, 2, W.S - 2);
   }
   function map() {
+    $('torch').hidden = !under(me.x, me.y, me.z);
     const c = $('map').getContext('2d'), s = 512 / W.S, x = me.x * s, z = me.z * s, a = -me.yaw - Math.PI / 2; c.drawImage(mapLand, 0, 0, 512, 512);
     c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.moveTo(x, z); c.arc(x, z, 60, a - .6, a + .6); c.fill(); c.fillStyle = '#c22f1c'; c.beginPath(); c.arc(x, z, 7, 0, 7); c.fill();
   }
   function fit() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(1.5, devicePixelRatio)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); spray.uniforms.scale.value = h * renderer.getPixelRatio() / 1.4; }
   addEventListener('resize', fit); fit();
-  window.highland = {me, opt, spots, shape, look, W: () => W, path: () => path};
+  window.highland = {me, opt, step, get spots() { return spots; }, shape, look, W: () => W, path: () => path};
   setTimeout(() => {
     shape(); $('busy').hidden = true; $('go-falls').click(); let last = performance.now(), drawn = 0;
     (function frame(now) {

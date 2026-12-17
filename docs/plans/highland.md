@@ -1,4 +1,4 @@
-# The highland: the rocky steppe's land sculpted again (planned 2026-12-17; nothing in the game yet)
+# The highland: the rocky steppe's land sculpted again (planned 2026-12-17; step 1 built offline; nothing in the game yet)
 
 The user: the rocky steppe's kopjes are great, "it was just how the land was made"; "maybe have full water falls we would
 need to gradually raise it higher"; of the page, "that looks beautiful and I love your ideas those are perfect".
@@ -68,18 +68,18 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 - **Small hollows:** in the walls about every 60 blocks of gorge, 3 to 8 deep, daylight all the way in. Behind about one
   great fall in three, a hollow you reach by walking through the water.
 - **Big caves:** one to about every big highland, two in the largest, never near each other. A door in the gorge or behind
-  a fall; a passage down; a hall about 30 across and 14 high with a lake; a skylight letting the sunbeams we already have
+  a fall; a passage down; a hall about 30 across and 14 high with a lake (and often a spring falling into it); a skylight letting the sunbeams we already have
   down into it; two or three side galleries; a second way out on top among the rocks; and a stream that leaves it by
   bursting out of the cliff into the gorge.
 - **The room there is, said plainly:** a gorge is at most about 14 deep, so a hall cannot lie level with the river under a
-  thick roof. The halls go **down**: the floor 10 to 15 under the river, the roof at least 8 thick.
+  thick roof. The halls go **down**: the floor 10 to 15 under the river, the roof at least 8 thick (6 over the spring's alcove).
 - **Kept for the ecosystem later:** each cave has four kinds of place, lit, dim, wet and dark, named in one rule
   (`CavePlace`), so plants and animals can be put in by place. Nothing living goes in now.
 - Neon's caverns stay as the shallow ones under the steppe, clear of the gorges and the big caves.
 
 ## The steps (each one seen and tested before the next)
 
-1. **The shape finished, offline.** The new rise on the page; the river's small closed rings made into highland lakes;
+1. **The shape finished, offline (built 2026-12-17, "Step 1, as built" below; waiting for the user's look).** The new rise on the page; the river's small closed rings made into highland lakes;
    stray water and crowded falls cured; the springs at kopjes, the endings, the hollows and one big cave to walk into.
    Then measured on the four seeds: falls, gorges, kopjes moved, caves to a highland. *The user looks before any game code.*
 2. **The climb.** The rise and the ledges in the game, the ground's look going rockier upward, the lichen off the ground.
@@ -90,6 +90,28 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
    Free-licence recordings, credited.
 7. **The small plants**: quiver aloe, spear torch, ferns, reeds (once Neon has exported them).
 8. **The check.** A new world walked, the time new land takes, the frames at a fall, animals at the gorge.
+
+## Step 1, as built (2026-12-17, offline only)
+
+`highland.js` (the land and rivers), `caves.js` (the caves), `real.js` (a real land's climate from its seed), `check.js`
+(`node tools/drylands/highland/check.js [seed x z]`, the checks below), the page with three real highlands to pick from.
+
+- **The river is traced as lines now**, each stretch with its own level. Its closed rings under 360 blocks round become
+  round lakes; **bigger loops stay rivers that meet themselves** (seen on the second highland). It ends on the dry plain in an oasis
+  about 35 across. On wet land its level steps down as the land sinks; how it meets the savanna's own river at 63 is
+  step 3's. Where two arms lie side by side at different heights, rock stands between them.
+- **The rise** keeps only the steppe's own disc: pressing it down again by the humidity made slopes of 1 in 5.
+- **The water's edge is level with the water** (95 percent of it), so a player can wade out and animals can drink; a full
+  block's step, as first made, cannot be climbed out of in Minecraft.
+- **Springs:** 2 to 8 streams born at a kopje's foot on each piece of land, none on the one low land.
+- **Measured on 13 pieces of highland, 1,280 blocks across, four seeds:** 1 to 4 big caves each; the halls 10 to 16 under
+  the river; 52 to 88 small hollows; up to 7 behind falls. In every big cave a flood of steps from the river's side
+  reaches the hall, the side rooms and the way out on top; no water without a floor and walls. On the page a walker went
+  in from the river to the hall of all 8 big caves of the three lands. Every piece has at least one stream bursting
+  from a cliff; 20 of the 25 caves have one, the others find no cliff for it.
+- **For step 4:** the page picks big caves by the best spot in each 640 by 640 blocks, kept 380 apart, knowing the whole
+  land at once. The game needs the same choice from a few chunks alone, so this part must change form there.
+- **Not shown on the page:** rainbows, sounds, rock figs.
 
 ## What it meets (to check in its step)
 
