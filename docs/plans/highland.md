@@ -108,7 +108,7 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
   the river; 52 to 88 small hollows; up to 7 behind falls. In every big cave a flood of steps from the river's side
   reaches the hall, the side rooms and the way out on top; no water without a floor and walls. On the page a walker went
   in from the river to the hall of all 8 big caves of the three lands. Every piece has at least one stream bursting
-  from a cliff; 20 of the 25 caves have one, the others find no cliff for it.
+  from a cliff; 21 of the 25 caves have one, the others find no cliff for it.
 - **For step 4:** the page picks big caves by the best spot in each 640 by 640 blocks, kept 380 apart, knowing the whole
   land at once. The game needs the same choice from a few chunks alone, so this part must change form there.
 - **Not shown on the page:** rainbows, sounds, rock figs.
