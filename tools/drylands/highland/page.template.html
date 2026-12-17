@@ -23,6 +23,9 @@ label input { grid-column: 1 / -1; width: 100%; accent-color: var(--river); marg
 #facts { border-top: 1px solid var(--line); padding-top: 10px; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 #map { width: 100%; aspect-ratio: 1; display: block; cursor: crosshair; border-radius: 2px; }
 #places { left: 324px; right: 16px; bottom: 16px; padding: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: fit-content; }
+fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 4px; }
+legend { font-weight: 600; padding: 0 0 5px; }
+fieldset button { flex: 1 1 auto; padding: 8px 6px; font-size: 13px; }
 button { font: 600 14px/1 var(--body); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 3px; padding: 10px 12px; cursor: pointer; }
 button:hover { border-color: var(--river); }
 button[aria-pressed="true"] { background: var(--river); border-color: var(--river); color: #fff; }
@@ -44,7 +47,10 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
 <div class="panel" id="shape">
   <h1>Sculpt the highland</h1>
   <label for="up">Highland rises <output id="up-o"></output><input id="up" type="range" min="10" max="64" step="2"></label>
-  <label for="gentle">How gentle the climb <output id="gentle-o"></output><input id="gentle" type="range" min="0" max="10" step="1"></label>
+  <label for="spread">Climb spread out <output id="spread-o"></output><input id="spread" type="range" min="0" max="480" step="80"></label>
+  <fieldset><legend>The land in between</legend>
+    <button type="button" data-between="0">Gold grass</button><button type="button" data-between="1">Broken ledges</button><button type="button" data-between="2">Rocky</button>
+  </fieldset>
   <label for="big">Great falls <output id="big-o"></output><input id="big" type="range" min="2" max="22" step="2"></label>
   <label for="small">Small cascades below each <output id="small-o"></output><input id="small" type="range" min="0" max="4" step="1"></label>
   <label for="width">River width <output id="width-o"></output><input id="width" type="range" min="6" max="22" step="1"></label>
@@ -56,6 +62,8 @@ button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px s
   <button id="go-brink">Stand on the brink</button>
   <button id="go-lake">The lake</button>
   <button id="go-climb">Out on the plain</button>
+  <button id="go-mid">Halfway up</button>
+  <button id="go-kopje">Among the kopjes</button>
   <button id="go-above">From above</button>
   <button id="ride" aria-pressed="false">Ride the river</button>
   <button id="walk" aria-pressed="false">Walk</button>
@@ -77,13 +85,27 @@ const Tree = (() => {
 /*TREES*/
   return {buildAtlas, MeshBuilder, buildTree, T};
 })();
+// Neon's corkwood and rock fig
+const Kop = (() => {
+  const STATE = {corkSeason: 'rains', showLeaves: true, figRoots: true};
+/*KOP*/
+  return {buildAtlasCanvas, MeshBuilder, addCorkwood, addRockFig};
+})();
+// Neon's new stream plants
+const Stream = (() => {
+  const renderSpritePreviews = () => {};
+/*STREAM*/
+  return {buildAtlas, MeshBuilder, buildWallFern, buildGrass, buildQuiverAloe, buildSpearTorch};
+})();
 </script>
 <script>
 (() => {
+  const PLANTS = /*PLANTS*/;
   const DATA = /*DATA*/, FX = '/*FX*/';
   const $ = id => document.getElementById(id), H = Highland, {noise, fbm, hash, clamp} = H;
-  const opt = {up: 32, gentle: 8, big: 10, small: 2, width: 11};
-  const raw = Uint8Array.from(atob(DATA.b64), c => c.charCodeAt(0)), ints = new Int16Array(raw.buffer), n2 = DATA.n * DATA.n, climate = {n: DATA.n, cell: DATA.cell};
+  const opt = {up: 32, spread: 320, between: 1, big: 10, small: 2, width: 11};
+  const raw = Uint8Array.from(atob(DATA.b64), c => c.charCodeAt(0)), ints = new Int16Array(raw.buffer), n2 = DATA.n * DATA.n, climate = {n: DATA.n, cell: DATA.cell, wide: {n: DATA.wide.n, at: DATA.wide.at}};
+  { const w = new Int16Array(Uint8Array.from(atob(DATA.wide.b64), c => c.charCodeAt(0)).buffer), m = DATA.wide.n ** 2; climate.wide.c = Float32Array.from(w.subarray(0, m), v => v / 20000); climate.wide.h = Float32Array.from(w.subarray(m), v => v / 20000); }
   ['c', 'h', 't', 'w'].forEach((k, p) => climate[k] = Float32Array.from(ints.subarray(p * n2, (p + 1) * n2), v => v / 20000));
 
   const renderer = new THREE.WebGLRenderer({canvas: $('view'), antialias: true, preserveDrawingBuffer: true});
@@ -148,10 +170,10 @@ const Tree = (() => {
       }`});
   const blocks = atlas => new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: {haze: {value: haze}, atlas: {value: atlas}, tint: {value: new THREE.Color(1, 1, 1)}},
-    vertexShader: `attribute float ao; varying float vAo; varying vec2 vUv; ${VERT} void main() { vAo = ao; vUv = uv; ${TO} }`,
+    vertexShader: `attribute float ao; varying float vAo; varying vec2 vUv; ${VERT} void main() { vAo = ao; vUv = uv; ${TO.replace('modelMatrix * vec4(position, 1.0)', 'modelMatrix * AT * vec4(position, 1.0)')} }`.replace('varying float vAo;', '\n#ifdef USE_INSTANCING\n#define AT instanceMatrix\n#else\n#define AT mat4(1.0)\n#endif\nvarying float vAo;'),
     fragmentShader: `uniform sampler2D atlas; uniform vec3 tint; varying float vAo; varying vec2 vUv; varying vec3 vN; ${FAR} ${FACE}
       void main() { vec4 t = texture2D(atlas, vUv); if (t.a < .5) discard; gl_FragColor = vec4(far(min(vec3(1.0), t.rgb * tint * face(vN) * vAo * vec3(1.14, 1.1, 1.04))), 1.0); }`});
-  const rock = blocks(rockAtlas), bark = blocks(treeAtlas), gold = blocks(rockAtlas); gold.uniforms.tint.value = new THREE.Color(1.0, .80, .46);
+  const rock = blocks(rockAtlas), bark = blocks(treeAtlas);
   const fxImage = new Image(), fxTex = new THREE.Texture(fxImage); fxTex.magFilter = fxTex.minFilter = THREE.NearestFilter; fxTex.flipY = false; fxTex.generateMipmaps = false;
   fxImage.onload = () => fxTex.needsUpdate = true; fxImage.src = FX;
   const spray = new THREE.ShaderMaterial({ // Neon's foam (6 pictures) and spray (4), boiling at each fall's foot
@@ -177,6 +199,21 @@ const Tree = (() => {
     Rock.emitKopjeBlocks(mb, grid, 0, 0, 0, {full: 0, slab: 0, stair: 0, wall: 0, water: 0}); shapes[key] = KopjeLayout.columns(grid); rocks[key] = geometry(mb);
   }
   const treeOf = (kind, form) => { const k = kind + form; if (!trees[k]) { const mb = new Tree.MeshBuilder(); Tree.buildTree(mb, kind, form, 0, 0, 0, 0); trees[k] = geometry(mb); } return trees[k]; };
+
+  const kopMat = blocks(tex(Kop.buildAtlasCanvas())), streamMat = blocks(tex(Stream.buildAtlas())), sheetImage = new Image(), sheet = new THREE.Texture(sheetImage), leafMat = blocks(sheet);
+  sheet.magFilter = sheet.minFilter = THREE.NearestFilter; sheet.flipY = false; sheet.generateMipmaps = false; sheetImage.onload = () => sheet.needsUpdate = true; sheetImage.src = PLANTS.png;
+  const kopTree = (kind, form) => { const k = kind + form; if (!trees[k]) { const mb = new Kop.MeshBuilder(); kind === 'cork' ? Kop.addCorkwood(mb, form, 0, 0, 0, 0) : Kop.addRockFig(mb, form, 0, 0, 0, [], 0); trees[k] = geometry(mb); } return trees[k]; };
+  const plants = {};
+  for (const [name, quads] of Object.entries(PLANTS.plants)) { // the game's own models
+    const mb = {pos: [], norm: [], uv: [], ao: []}, cell = 1 / PLANTS.side;
+    for (const q of quads) for (const v of [0, 3, 2, 0, 2, 1]) { const o = 1 + v * 5; mb.pos.push(q[o] / 16 - .5, q[o + 1] / 16, q[o + 2] / 16 - .5); mb.norm.push(0, 1, 0); mb.uv.push((q[0] % PLANTS.side + .002 + q[o + 3] / 16 * .996) * cell, (Math.floor(q[0] / PLANTS.side) + .002 + q[o + 4] / 16 * .996) * cell); mb.ao.push(.72 + .28 * Math.min(1, q[o + 1] / 12)); }
+    plants[name] = [geometry(mb), leafMat];
+  }
+  for (const [name, grow] of [['fern', m => Stream.buildWallFern(m, 0, 0, -.35, 0, 1, 1)], ['restio', m => Stream.buildGrass(m, 0, 0, 0, 'restio', 1)], ['burgundy', m => Stream.buildGrass(m, 0, 0, 0, 'burgundy', 1)], ['fountain', m => Stream.buildGrass(m, 0, 0, 0, 'fountain', 1)], ['quiver', m => Stream.buildQuiverAloe(m, 0, 0, 0, 1.5, 1)], ['torch', m => Stream.buildSpearTorch(m, 0, 0, 0, .8, 1)]]) {
+    const m = new Stream.MeshBuilder(), mb = {pos: [], norm: [], uv: [], ao: []}; grow(m);
+    for (const v of m.idx) { mb.pos.push(...m.pos.slice(v * 3, v * 3 + 3)); mb.norm.push(0, 1, 0); mb.uv.push(m.uv[v * 2], m.uv[v * 2 + 1]); mb.ao.push(m.col[v * 4]); }
+    plants[name] = [geometry(mb), streamMat];
+  }
 
   let W, tops, things, spots = {}, path = [], mapLand, me = {x: 500, y: 120, z: 500, yaw: 0, pitch: -.2};
   const at = (a, x, z) => { const i = Math.floor(x), j = Math.floor(z); return i < 0 || j < 0 || i >= W.S || j >= W.S ? 70 : a[i * W.S + j]; };
@@ -209,7 +246,7 @@ const Tree = (() => {
 
   function shape() {
     const t0 = performance.now(); W = H.make(climate, opt); const S = W.S, g = W.ground; size.value = S; tops = Int16Array.from(g);
-    if (things) { scene.remove(things); for (const o of things.children) if (o.userData.own) o.geometry.dispose(); }
+    if (things) { scene.remove(things); for (const o of things.children) if (o.userData.own) o.geometry.dispose(); else if (o.userData.beds) o.dispose(); }
     things = new THREE.Group(); scene.add(things);
     const steppe = (x, z) => W.at(W.f.steppe, x, z);
 
@@ -230,9 +267,11 @@ const Tree = (() => {
       let y = 999; const reach = shapes[k.shape].reach + 2, R = Math.ceil(reach * 1.6);
       const cols = shapes[k.shape].tops.map(([bx, bz, t]) => { const [x, z] = KopjeLayout.placed(k, bx, bz); return [Math.floor(x) * S + Math.floor(z), t]; });
       for (const [i] of cols) y = Math.min(y, g[i]); for (const [i, t] of cols) tops[i] = Math.max(tops[i], y + t);
-      const m = new THREE.Mesh(rocks[k.shape], rock); m.position.set(k.x, y, k.z); m.rotation.y = -k.turn * Math.PI / 2; if (k.mirror) m.scale.x = -1; things.add(m);
+      const m = new THREE.Mesh(rocks[k.shape], rock); m.position.set(k.x, y, k.z); m.rotation.y = -k.turn * Math.PI / 2; if (k.mirror) m.scale.x = -1; k.y = y; things.add(m);
       for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { const X = k.x + a, Z = k.z + b; if (X >= 0 && Z >= 0 && X < S && Z < S) near[X * S + Z] = Math.min(near[X * S + Z], Math.hypot(a, b) / reach); }
     }
+
+    spots.kopjes = kopjes.filter(k => k.hero).concat(kopjes.filter(k => !k.hero)).map(k => ({x: k.x, y: k.y, z: k.z, r: shapes[k.shape].reach}));
 
     // the ground's skin, with its sun and shade
     const px = new Uint8Array(S * S * 4), flatSun = Math.hypot(SUN.x, SUN.z), sx = SUN.x / flatSun, sz = SUN.z / flatSun, rise = SUN.y / flatSun;
@@ -245,18 +284,20 @@ const Tree = (() => {
       if (W.kind[i] === 1) t = dice > .55 ? T.COBBLE_ROCK : T.PEBBLE_GRIT;
       else if (W.kind[i] === 2) t = T.ROCK_MAIN;
       else if (W.kind[i] === 3) t = e < 3 ? T.PAVEMENT : n > .56 ? T.ROCK_MAIN : n > .36 ? T.PAVEMENT : T.STEPPE_GRIT;
-      else if (into < 70 * wide && !(into > 0 && n > .62)) t = into > -46 * (1 - wide) && n > .68 ? T.PAVEMENT : T.STRAW_TURF;
+      else if (tops[i] === g[i] && foot > 1.35 && WAYS.some(([a, b]) => x + a >= 0 && z + b >= 0 && x + a < S && z + b < S && g[i] - g[(x + a) * S + z + b] > 1)) t = T.ROCK_MAIN; // a ledge's lip
       else if (foot < 1.1) t = T.PAVEMENT;
       else if (foot < 1.35 && n > .46) t = T.PEBBLE_GRIT;
-      else if (wide > .56 && n > .34) t = T.PAVEMENT;
-      else t = n < .34 ? T.STRAW_TURF : n > .66 ? T.PEBBLE_GRIT : T.STEPPE_GRIT;
+      else { // how rocky: by how high you are on the climb, as picked, and always on the steppe itself
+        const u = W.at(W.f.L, x, z) / opt.up, way = opt.between === 0 ? 0 : opt.between === 1 ? H.sm(.15, .9, u) : H.sm(.02, .4, u), rocky = Math.max(way, H.sm(-40, 70, into) * .8), grow = .62 * wide + .38 * n;
+        t = grow > .27 + .42 * rocky ? T.STRAW_TURF : n > .58 ? T.PEBBLE_GRIT : hash(x >> 1, z >> 1, 12) < .16 + (wide < .46 ? .5 : 0) ? T.PAVEMENT : T.STEPPE_GRIT;
+      }
       px[j] = t; px[j + 1] = lit * 255; px[j + 2] = W.kind[i] === 1 || (e < 1.4 && e >= 0) ? 255 : 0; px[j + 3] = W.foam[i];
     }
     if (land.value) land.value.dispose(); land.value = new THREE.DataTexture(px, S, S, THREE.RGBAFormat); land.value.needsUpdate = true;
 
     const C = 128;
     for (let cx = 0; cx < S; cx += C) for (let cz = 0; cz < S; cz += C) {
-      const x1 = Math.min(S, cx + C), z1 = Math.min(S, cz + C), solid = [], wet = [], tuft = new Rock.MeshBuilder();
+      const x1 = Math.min(S, cx + C), z1 = Math.min(S, cz + C), solid = [], wet = [];
       flat(solid, g, 0, cx, cz, x1, z1); flat(wet, W.water, -.12, cx, cz, x1, z1);
       for (let x = cx; x < x1; x++) for (let z = cz; z < z1; z++) {
         const i = x * S + z, y = g[i], wy = W.water[i];
@@ -265,14 +306,8 @@ const Tree = (() => {
           const k = X * S + Z; if (g[k] < y) side(solid, x, z, a, b, g[k], y, y);
           if (wy && W.water[k] && W.water[k] < wy) side(wet, x, z, a, b, W.water[k] - .12, wy - .12, 1), wide(wet);
         }
-        const t = px[(z * S + x) * 4], d = hash(x, z, 9);
-        if (tops[i] === y && !wy && (t === T.STRAW_TURF ? d < .085 : t === T.STEPPE_GRIT && d < .014)) {
-          const tall = .45 + .75 * hash(x, z, 10);
-          for (const way of [d * 900, d * 900 + Math.PI / 2]) { const dx = Math.cos(way) * .47, dz = Math.sin(way) * .47, X = x + .5, Z = z + .5; tuft.addQuad([X - dx, y + tall, Z - dz], [X + dx, y + tall, Z + dz], [X + dx, y, Z + dz], [X - dx, y, Z - dz], [0, 1, 0], T.SILVER_GRASS, .07, .07, .93, .93); }
-        }
       }
       for (const [l, m] of [[solid, ground], [wet, water]]) if (l.length) { const mesh = new THREE.Mesh(quads(l), m); mesh.userData.own = true; if (m === water) mesh.renderOrder = 2; things.add(mesh); }
-      if (tuft.pos.length) { const mesh = new THREE.Mesh(geometry(tuft), gold); mesh.userData = {own: true, reach: 240, x: cx + 64, z: cz + 64}; things.add(mesh); }
     }
 
     // Neon's five trees in their places: waterberry by the falls, willow over calm water, bushwillow on the banks,
@@ -324,8 +359,36 @@ const Tree = (() => {
     const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); mg.setAttribute('o', new THREE.Float32BufferAttribute(o, 4));
     const mist = new THREE.Points(mg, spray); mist.userData.own = true; mist.renderOrder = 3; mist.frustumCulled = false; things.add(mist);
 
+    // the plants, each standing where it belongs; drawn only near you
+    const beds = new Map(), put = (kind, x, z, y, yaw, s = 1) => { const k = kind + '|' + (x >> 6) + '|' + (z >> 6); let l = beds.get(k); if (!l) beds.set(k, l = []); l.push(x + .5, y, z + .5, yaw, s); };
+    const pick = (l, d) => l[Math.floor(d * 997) % l.length];
+    for (let x = 2; x < S - 2; x++) for (let z = 2; z < S - 2; z++) {
+      const i = x * S + z, y = g[i]; if (W.water[i] || tops[i] !== y) continue;
+      const t = px[(z * S + x) * 4], d = hash(x, z, 9), e = hash(x, z, 10), a = W.away[i], yaw = Math.floor(e * 8) * Math.PI / 4, turf = t === T.STRAW_TURF;
+      let wall = null, spray = 0; if (a < 12) for (const [p, r] of WAYS) { if (g[i + p * S + r] >= y + 2) wall = [-p, -r]; for (let q = 1; q < 5; q++) { const k = (x + p * q) * S + z + r * q; if (k > 0 && k < S * S) spray = Math.max(spray, W.foam[k]); } }
+      if (a < 12 && wall && d < (spray ? .45 : .09)) put('fern', x, z, y + .1, Math.atan2(wall[0], wall[1]), 1 + e * .5);
+      else if (a < 3 && d < .10) put('restio', x, z, y, yaw, 1 + e * .5);
+      else if (a < 7 && spray && d < .2) put('kopje_rain_lily_blooming', x, z, y, yaw);
+      else if (a < 9 && turf) { if (d < .4) put(pick(['dry_grass_green_1', 'dry_grass_green_2'], e), x, z, y, yaw); }
+      else if (a > 5 && a < 46 && !turf && y - 70 > opt.up * .25 && d < .006) put(d < .0018 ? 'quiver' : 'torch', x, z, y, yaw, 1.2 + e * .9);
+      else if (near[i] < 1.9 && !turf && d < .085) put(pick(['savanna_aloe_flowering_f0', 'savanna_aloe_flowering_f2', 'savanna_aloe_flowering_f4', 'sansevieria_grown_f0', 'sansevieria_grown_f2', 'sansevieria_grown_f4', 'kopje_berry_shrub_fruiting', 'kopje_berry_shrub_leafy', 'silver_bushman_grass_tall_0', 'silver_bushman_grass_tall_1'], e), x, z, y, yaw);
+      else if (turf) { const field = fbm(x * .035, z * .035, 606); if (d < H.sm(.38, .6, field) * .5 + .03) put(pick(['dry_grass_dry', 'dry_grass_dry_1', 'dry_grass_dry_2'], e), x, z, y, yaw); }
+      else if (d < .022) put(pick(['silver_bushman_grass_short_0', 'silver_bushman_grass_tall_0', 'silver_bushman_grass_tall_1', 'resurrection_bush_dry', 'dry_grass_dry_1', 'burgundy', 'fountain'], e), x, z, y, yaw);
+    }
+    const mat = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), qt = new THREE.Quaternion(), v3 = new THREE.Vector3(), one = new THREE.Vector3();
+    for (const [key, l] of beds) {
+      const [kind, bx, bz] = key.split('|'), [geo, how] = plants[kind], n = l.length / 5, m = new THREE.InstancedMesh(geo, how, n);
+      for (let k = 0; k < n; k++) m.setMatrixAt(k, mat.compose(v3.set(l[k * 5], l[k * 5 + 1], l[k * 5 + 2]), qt.setFromAxisAngle(up, l[k * 5 + 3]), one.setScalar(l[k * 5 + 4])));
+      m.frustumCulled = false; m.userData = {reach: /grass|silver/.test(kind) ? 130 : 230, x: bx * 64 + 32, z: bz * 64 + 32, beds: true}; things.add(m);
+    }
+    // corkwoods at the kopjes' feet, rock figs on the rims of the gorge
+    for (const k of kopjes) for (let q = 0; q < (k.hero ? 4 : 2); q++) {
+      const a = hash(k.x, k.z, 80 + q) * 6.283, r = shapes[k.shape].reach + 3 + hash(k.x, k.z, 90 + q) * 6, x = Math.round(k.x + Math.cos(a) * r), z = Math.round(k.z + Math.sin(a) * r), i = x * S + z;
+      if (x < 12 || z < 12 || x > S - 13 || z > S - 13 || tops[i] !== g[i] || W.away[i] < 16 || !level(x, z)) continue;
+      const f = hash(x, z, 77), m = new THREE.Mesh(kopTree('cork', f < .2 ? 'young' : f < .55 ? 'form_a' : f < .88 ? 'form_b' : 'ancient'), kopMat); m.position.set(x, g[i], z); m.userData = {reach: 420, x, z}; things.add(m);
+    }
     const slopes = []; for (let x = 20; x < S - 20; x += 9) for (let z = 20; z < S - 20; z += 9) { const a = Math.hypot(W.at(W.f.L, x + 8, z) - W.at(W.f.L, x - 8, z), W.at(W.f.L, x, z + 8) - W.at(W.f.L, x, z - 8)) / 16; if (a > .004) slopes.push(a); } slopes.sort((a, b) => a - b);
-    $('facts').textContent = `Highest ground ${high - 70} blocks over the plain. ${full.length} great falls on this stretch of land. You climb about one block in every ${Math.round(1 / slopes[slopes.length >> 1])}.`;
+    $('facts').textContent = `Highest ground ${high - 70} blocks over the plain. ${full.length} great falls on this stretch of land. The climb is about one block in every ${Math.round(1 / slopes[slopes.length >> 1])}, one in ${Math.round(1 / slopes[Math.floor(slopes.length * .9)])} where it is steepest.`;
     mapLand = document.createElement('canvas'); mapLand.width = mapLand.height = S; const c2 = mapLand.getContext('2d'), img = c2.createImageData(S, S), mm = means.value.image.data;
     for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) { const i = x * S + z, j = (z * S + x) * 4, t = px[j] * 4, s = (px[j + 1] / 255) * (.72 + (g[i] - 68) / 90) + clamp((g[i] - g[Math.min(S - 1, x + 2) * S + z]) * .05, -.25, .25); for (let q = 0; q < 3; q++) img.data[j + q] = W.foam[i] > 70 ? 250 : W.water[i] ? [44, 146, 160][q] : tops[i] > g[i] ? [78, 74, 72][q] : mm[t + q] * s; img.data[j + 3] = 255; }
     c2.putImageData(img, 0, 0);
@@ -339,22 +402,31 @@ const Tree = (() => {
   const falls = () => spots.falls[turn % spots.falls.length];
   $('go-falls').onclick = () => { stop(); foot(false); if (!spots.falls.length) return; turn++; const f = falls(); look(f.below[0], f.lo + 5, f.below[1], f.x, (f.hi + f.lo) / 2 + 1, f.z); };
   $('go-brink').onclick = () => { stop(); foot(false); if (!spots.falls.length) return; turn = Math.max(0, turn); const f = falls(); look(f.above[0], f.hi + 3.2, f.above[1], f.below[0], f.lo, f.below[1]); };
-  $('go-lake').onclick = () => { stop(); foot(false); const [x, z] = spots.lake || [W.S / 2, W.S / 2], y = at(W.water, x, z) || at(W.ground, x, z), a = Math.atan2(spots.high[1] - z, spots.high[0] - x) + Math.PI; look(x + Math.cos(a) * 34, y + 13, z + Math.sin(a) * 34, x, y, z); };
+  $('go-lake').onclick = () => { stop(); foot(false); const [x, z] = spots.lake || [W.S / 2, W.S / 2], y = at(W.water, x, z) || at(W.ground, x, z), a = Math.atan2(spots.high[1] - z, spots.high[0] - x) + Math.PI; const X = x + Math.cos(a) * 26, Z = z + Math.sin(a) * 26; look(X, Math.max(y + 14, at(tops, X, Z) + 12), Z, x, y, z); };
   $('go-climb').onclick = () => {
     stop(); let b = [40, 40], v = 1e9;
     for (let x = 20; x < W.S - 20; x += 8) for (let z = 20; z < W.S - 20; z += 8) { const l = W.at(W.f.L, x, z), d = Math.hypot(x - spots.high[0], z - spots.high[1]); if (W.away[x * W.S + z] > 40 && d > 260 && l + d * .01 < v) { v = l + d * .01; b = [x, z]; } }
     look(b[0], at(tops, ...b) + 1.62, b[1], spots.high[0], at(tops, ...spots.high), spots.high[1]); me.pitch = .03; foot(true);
   };
+  $('go-mid').onclick = () => { // where the land stands half as high, the highland ahead
+    stop(); foot(false); let b = [W.S / 2, W.S / 2], v = 1e9;
+    for (let x = 60; x < W.S - 60; x += 6) for (let z = 60; z < W.S - 60; z += 6) { const s = Math.abs(W.at(W.f.L, x, z) - opt.up * .42) * 12 + Math.abs(Math.hypot(x - spots.high[0], z - spots.high[1]) - 260) * .1; if (W.away[x * W.S + z] < 45 || s - 40 > v) continue; let seen = 0; const d = Math.hypot(spots.high[0] - x, spots.high[1] - z) || 1, p = (spots.high[0] - x) / d, q = (spots.high[1] - z) / d; for (let k = 8; k < 34; k += 2) for (let w = -14; w < 15; w += 2) { const X = x + p * k - q * w, Z = z + q * k + p * w; if (at(W.away, X, Z) < 24) seen -= 1; else if (at(W.ground, X + p * 2, Z + q * 2) - at(W.ground, X, Z) > 1) seen++; } if (s - Math.min(40, seen) < v) { v = s - Math.min(40, seen); b = [x, z]; } }
+    b = spots.mid = spots.mid && midFor === opt.up + '|' + opt.spread ? spots.mid : b; midFor = opt.up + '|' + opt.spread;
+    const y = at(tops, ...b) + 6, d = Math.hypot(spots.high[0] - b[0], spots.high[1] - b[1]) || 1; look(b[0], y, b[1], b[0] + (spots.high[0] - b[0]) / d * 60, y - 5, b[1] + (spots.high[1] - b[1]) / d * 60);
+  };
+  let midFor = ''; let turnK = -1; $('go-kopje').onclick = () => { stop(); foot(false); if (!spots.kopjes.length) return; const k = spots.kopjes[++turnK % spots.kopjes.length], r = k.r + 16; let a = 0; for (let q = 0; q < 8; q++) if (at(tops, k.x + Math.cos(q * .785) * r, k.z + Math.sin(q * .785) * r) < k.y + 6) { a = q * .785; break; } look(k.x + Math.cos(a) * r, k.y + 8, k.z + Math.sin(a) * r, k.x, k.y + 4, k.z); };
   $('go-above').onclick = () => { stop(); foot(false); const c = W.S / 2, f = spots.falls[0] || {x: c, z: c - 1, hi: 90}, a = Math.atan2(c - f.z, c - f.x); look(f.x - Math.cos(a) * 190, f.hi + 120, f.z - Math.sin(a) * 190, f.x + Math.cos(a) * 60, f.hi - 10, f.z + Math.sin(a) * 60); };
   const aboard = () => { const p = path[where | 0], q = path[Math.min(path.length - 1, (where | 0) + 14)]; if (p) look(p[0], (at(W.water, ...p) || at(tops, ...p)) + 4.5, p[1], q[0], (at(W.water, ...p) || at(tops, ...p)) + 4, q[1]); };
   $('ride').onclick = () => { ride = !ride; foot(false); $('ride').setAttribute('aria-pressed', ride); if (ride) { let v = 1e9; path.forEach((p, i) => { const d = Math.hypot(p[0] - me.x, p[1] - me.z); if (d < v) { v = d; where = i; } }); if (where > path.length - 60) where = 0; aboard(); } };
   $('walk').onclick = () => { stop(); foot(!walk); };
   $('map').onclick = e => { stop(); const r = e.target.getBoundingClientRect(); me.x = (e.clientX - r.left) / r.width * W.S; me.z = (e.clientY - r.top) / r.height * W.S; me.y = Math.max(at(tops, me.x, me.z), at(W.water, me.x, me.z)) + (walk ? 1.62 : 8); };
-  const UNIT = {up: v => v + ' blocks', gentle: v => v < 3 ? 'steep' : v < 6 ? 'even' : v < 9 ? 'gentle' : 'very gentle', big: v => v + ' blocks', small: v => v, width: v => v + ' blocks'};
+  const UNIT = {up: v => v + ' blocks', spread: v => +v ? v + ' blocks' : 'none', big: v => v + ' blocks', small: v => v, width: v => v + ' blocks'};
   for (const k of Object.keys(UNIT)) {
     const i = $(k), say = () => $(k + '-o').textContent = UNIT[k](i.value); i.value = opt[k]; say(); i.oninput = say;
-    i.onchange = () => { opt[k] = +i.value; $('busy').hidden = false; setTimeout(() => { shape(); $('busy').hidden = true; me.y = Math.max(me.y, at(tops, me.x, me.z) + 1.62); }, 40); };
+    i.onchange = () => { opt[k] = +i.value; reshape(); };
   }
+  const reshape = () => { $('busy').hidden = false; setTimeout(() => { shape(); $('busy').hidden = true; me.y = Math.max(me.y, at(tops, me.x, me.z) + 1.62); }, 40); }, ways = [...document.querySelectorAll('[data-between]')];
+  for (const b of ways) { const say = () => ways.forEach(o => o.setAttribute('aria-pressed', +o.dataset.between === opt.between)); say(); b.onclick = () => { opt.between = +b.dataset.between; say(); reshape(); }; }
   const keys = new Set();
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys.add(e.code); if (/Arrow|Space/.test(e.code) && e.target.tagName !== 'BUTTON') e.preventDefault(); if (/Key[WASD]|Arrow/.test(e.code)) stop(); });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
