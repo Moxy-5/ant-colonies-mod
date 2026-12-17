@@ -281,4 +281,4 @@ if (require.main === module) {
   writePng(plain[0], w, h, draw(scene, w, h));
   console.log(`${plain[0]}: ${scene.blocks.length} blocks`);
 }
-module.exports = { draw, writePng, model, picture };
+module.exports = { draw, writePng, model, picture, pictures, boxModel };

@@ -191,6 +191,28 @@ def look(state, kept={}):
     return kept[key]
 
 
+def scene_of(land, x0, z0, x1, z1):
+    """What tools/block_shot.js draws of a piece of land: the blocks that show, and the boxes of what the game draws with code."""
+    sides = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1)]
+    seen, boxes, top = [], [], max(y for _, y, _ in land)
+    for (x, y, z), s in land.items():
+        beside = [(x + a, y + b, z + c) for a, b, c in sides]
+        if any(p not in land and x0 <= p[0] <= x1 and z0 <= p[2] <= z1 or p in land and not full(land[p]) for p in beside) and y > top - 64:
+            if quarters((x, y, z), s) is not None:
+                boxes += drawn_by_code(land, (x, y, z), s)
+                if cube_tree(s) and s["Properties"]["leaf"] != "none":
+                    seen.append([x, y, z, "antcolonies:block/" + cube_tree(s) + "_" + SHEPHERD[s["Properties"]["leaf"]], 0])
+                continue
+            if s["Name"] == "antcolonies:granite_lichen":  # (a thin plate on each side it clings to)
+                for side, plate in {"down": (0, 0, 0, 1, .02, 1), "up": (0, .98, 0, 1, 1, 1), "north": (0, 0, 0, 1, 1, .02), "south": (0, 0, .98, 1, 1, 1), "west": (0, 0, 0, .02, 1, 1), "east": (.98, 0, 0, 1, 1, 1)}.items():
+                    if s["Properties"][side] == "true":
+                        boxes.append([x + plate[0], y + plate[1], z + plate[2], x + plate[3], y + plate[4], z + plate[5], "antcolonies:block/granite_lichen_" + s["Properties"]["tone"]])
+                continue
+            model, turn = look(s)
+            seen.append([x, y, z, model, turn])
+    return {"blocks": seen, "boxes": boxes, "from": [x0, top + 12, z0], "at": [(x0 + x1) / 2, top - 6, (z0 + z1) / 2], "fov": 60}
+
+
 def main():
     args, opt = [], {}
     rest = iter(sys.argv[1:])
@@ -212,24 +234,7 @@ def main():
         for name, n in sorted(counts.items(), key=lambda e: -e[1]):
             print("%7d  %s" % (n, name))
         return
-    sides = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1)]
-    seen, boxes, top = [], [], max(y for _, y, _ in land)
-    for (x, y, z), s in land.items():
-        beside = [(x + a, y + b, z + c) for a, b, c in sides]
-        if any(p not in land and x0 <= p[0] <= x1 and z0 <= p[2] <= z1 or p in land and not full(land[p]) for p in beside) and y > top - 64:
-            if quarters((x, y, z), s) is not None:
-                boxes += drawn_by_code(land, (x, y, z), s)
-                if cube_tree(s) and s["Properties"]["leaf"] != "none":
-                    seen.append([x, y, z, "antcolonies:block/" + cube_tree(s) + "_" + SHEPHERD[s["Properties"]["leaf"]], 0])
-                continue
-            if s["Name"] == "antcolonies:granite_lichen":  # (a thin plate on each side it clings to)
-                for side, plate in {"down": (0, 0, 0, 1, .02, 1), "up": (0, .98, 0, 1, 1, 1), "north": (0, 0, 0, 1, 1, .02), "south": (0, 0, .98, 1, 1, 1), "west": (0, 0, 0, .02, 1, 1), "east": (.98, 0, 0, 1, 1, 1)}.items():
-                    if s["Properties"][side] == "true":
-                        boxes.append([x + plate[0], y + plate[1], z + plate[2], x + plate[3], y + plate[4], z + plate[5], "antcolonies:block/granite_lichen_" + s["Properties"]["tone"]])
-                continue
-            model, turn = look(s)
-            seen.append([x, y, z, model, turn])
-    scene = {"blocks": seen, "boxes": boxes, "from": [x0, top + 12, z0], "at": [(x0 + x1) / 2, top - 6, (z0 + z1) / 2], "fov": 60}
+    scene = scene_of(land, x0, z0, x1, z1)
     file = ROOT / "savanna/build/land_shot.json"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(scene))
