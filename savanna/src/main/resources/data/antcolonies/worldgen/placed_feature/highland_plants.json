@@ -1,0 +1,5 @@
+{
+  "_note": "Once per chunk; the feature itself asks the highland rivers where its plants go (worldgen/HighlandPlantFeature).",
+  "feature": "antcolonies:highland_plants",
+  "placement": []
+}

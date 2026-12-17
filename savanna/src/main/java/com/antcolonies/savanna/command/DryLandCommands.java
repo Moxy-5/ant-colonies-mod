@@ -1,9 +1,11 @@
 package com.antcolonies.savanna.command;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.river.QuiverAloeBlock;
 import com.antcolonies.savanna.block.thornveld.CreepingPlant;
 import com.antcolonies.savanna.block.thornveld.TruffleBlock;
 import com.antcolonies.savanna.registry.GroundBlocks;
+import com.antcolonies.savanna.registry.RiverPlantBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.ThornveldFindBlocks;
 import com.antcolonies.savanna.tree.Forest;
@@ -29,6 +31,7 @@ import com.antcolonies.savanna.worldgen.MopaneGroveStructure;
 import com.antcolonies.savanna.worldgen.MopaneGroves;
 import com.antcolonies.savanna.worldgen.RaisinBushFeature;
 import com.antcolonies.savanna.worldgen.KopjeStructure;
+import com.antcolonies.savanna.worldgen.HighlandPlantFeature;
 import com.antcolonies.savanna.worldgen.SteppeFloraFeature;
 import com.antcolonies.savanna.worldgen.ThornThicketFeature;
 import com.antcolonies.savanna.worldgen.kopje.KopjeCavernPlacer;
@@ -55,6 +58,7 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -167,6 +171,13 @@ public class DryLandCommands {
                             .then(Commands.argument("age", IntegerArgumentType.integer(0, 99)).executes(c -> little(c.getSource(), IntegerArgumentType.getInteger(c, "age") / 100.0,
                                     IntegerArgumentType.getInteger(c, "seed"))))));
         }
+        var aloe = Commands.literal("quiver_aloe").executes(c -> quiverAloe(c.getSource(), QuiverAloeBlock.Size.OLD));
+        for (QuiverAloeBlock.Size size : QuiverAloeBlock.Size.values()) {
+            aloe.then(Commands.literal(size.getSerializedName()).executes(c -> quiverAloe(c.getSource(), size)));
+        }
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(aloe)));
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(Commands.literal("river_plants")
+                .executes(c -> riverPlants(c.getSource())))));
         var steppeTrees = Commands.literal("antcolonies").requires(source -> source.hasPermission(2));
         for (CubeKind kind : List.of(SteppeTreePlacer.CORKWOOD, SteppeTreePlacer.ROCK_FIG, RiverTreePlacer.WILLOW, RiverTreePlacer.WATERBERRY, RiverTreePlacer.OLIVE,
                 RiverTreePlacer.BUSHWILLOW, RiverTreePlacer.FEVER_TREE)) {
@@ -368,6 +379,42 @@ public class DryLandCommands {
                 + ", number " + number + ") at " + foot.toShortString() + ".";
         source.sendSuccess(() -> Component.literal(said), true);
         return 1;
+    }
+
+    /** A quiver aloe in front of the runner. */
+    private static int quiverAloe(CommandSourceStack source, QuiverAloeBlock.Size size) {
+        BlockPos at = ahead(source, size == QuiverAloeBlock.Size.OLD ? 7 : 4);
+        BlockPos foot = source.getLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+        QuiverAloeBlock aloe = RiverPlantBlocks.QUIVER_ALOE.get();
+        if (!aloe.fits(source.getLevel(), foot, size)) {
+            source.sendFailure(Component.literal("No room for a quiver aloe at " + foot.toShortString() + ": it wants earth, gravel or rock under it and " + size.blocks + " free blocks."));
+            return 0;
+        }
+        aloe.stand(source.getLevel(), foot, size, Direction.fromYRot(source.getRotation().y).getOpposite());
+        source.sendSuccess(() -> Component.literal("A " + size.getSerializedName() + " quiver aloe at " + foot.toShortString() + "."), true);
+        return 1;
+    }
+
+    /** How many chunks each way {@code land river_plants} lays. */
+    private static final int PLANTS_ROUND = 5;
+
+    /** The small plants new land would have along a highland river, laid round the runner (for land made before they were). */
+    private static int riverPlants(CommandSourceStack source) {
+        ChunkPos middle = new ChunkPos(BlockPos.containing(source.getPosition()));
+        HighlandPlantFeature.Laid laid = HighlandPlantFeature.Laid.NONE;
+        for (int cx = middle.x - PLANTS_ROUND; cx <= middle.x + PLANTS_ROUND; cx++) {
+            for (int cz = middle.z - PLANTS_ROUND; cz <= middle.z + PLANTS_ROUND; cz++) {
+                laid = laid.and(HighlandPlantFeature.inWorld(source.getLevel(), cx, cz));
+            }
+        }
+        HighlandPlantFeature.Laid all = laid;
+        if (all.total() == 0) {
+            source.sendFailure(Component.literal("Nothing to lay: no river of the highland here, or its plants stand already."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Laid along the river: " + all.ferns() + " crevice ferns, " + all.reeds() + " restio reeds, " + all.torches() + " spear torches, "
+                + all.quivers() + " quiver aloes."), true);
+        return all.total();
     }
 
     /** What {@code land mopane} can put down: Neon's three forms, a dead one, one beside a dust hollow (its bark rubbed red), one still growing up, and a whole grove. */

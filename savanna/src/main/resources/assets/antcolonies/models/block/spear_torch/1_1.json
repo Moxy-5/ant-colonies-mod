@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "render_type": "minecraft:cutout",
+  "model": "antcolonies:models/block/spear_torch/1_1.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/river_plants/aloe_teal",
+    "aloe_teal": "antcolonies:block/river_plants/aloe_teal",
+    "torch_bloom": "antcolonies:block/river_plants/torch_bloom"
+  }
+}

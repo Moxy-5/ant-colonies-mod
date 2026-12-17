@@ -197,6 +197,19 @@ public final class RiverGroves {
         return true;
     }
 
+    /** Whether a fall's spray reaches this column: foaming water within four blocks straight out (the page's, for its ferns). */
+    boolean sprayed(int x, int z) {
+        for (int[] way : WAYS) {
+            for (int off = 1; off <= 4; off++) {
+                int level = water(x + way[0] * off, z + way[1] * off);
+                if (level > 0 && foams(x + way[0] * off, z + way[1] * off, level)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Whether water here is white with a fall's foam: higher water stands beside this pool's within a few blocks, the farther the higher it falls (the page's {@code finish}). */
     private boolean foams(int x, int z, int level) {
         for (int dx = -7; dx <= 7; dx++) {

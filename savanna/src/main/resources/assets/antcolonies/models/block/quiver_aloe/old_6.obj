@@ -1,0 +1,18 @@
+# written by tools/river_plants.js from Neon's page (do not edit)
+mtllib quiver_aloe.mtl
+v 1.234 0.472 1.788
+v 1.555 0.472 1.788
+v 1.555 0.472 1.467
+v 1.234 0.472 1.467
+v -0.789 0.078 0.821
+v -0.467 0.078 0.821
+v -0.467 0.078 0.5
+v -0.789 0.078 0.5
+vt 0.003 0.997
+vt 0.997 0.997
+vt 0.997 0.003
+vt 0.003 0.003
+g plant
+usemtl aloe_bloom
+f 1/1 2/2 3/3 4/4
+f 5/1 6/2 7/3 8/4

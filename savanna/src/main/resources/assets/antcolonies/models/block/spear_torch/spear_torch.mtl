@@ -1,0 +1,5 @@
+# written by tools/river_plants.js: each picture is named in the model
+newmtl aloe_teal
+map_Kd #aloe_teal
+newmtl torch_bloom
+map_Kd #torch_bloom

@@ -1,0 +1,7 @@
+{
+  "_note": "The small plants along the highland's rivers: last (by file name after the steppe's plants), on what is left bare, in every land such a river crosses.",
+  "type": "neoforge:add_features",
+  "biomes": "#antcolonies:living_falls",
+  "features": "antcolonies:highland_plants",
+  "step": "vegetal_decoration"
+}

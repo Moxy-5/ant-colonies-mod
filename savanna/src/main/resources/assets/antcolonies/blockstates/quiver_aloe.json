@@ -1,0 +1,319 @@
+{
+  "variants": {
+    "facing=south,part=0,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_0"
+    },
+    "facing=west,part=0,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_0",
+      "y": 90
+    },
+    "facing=north,part=0,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_0",
+      "y": 180
+    },
+    "facing=east,part=0,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_0",
+      "y": 270
+    },
+    "facing=south,part=1,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1"
+    },
+    "facing=west,part=1,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 90
+    },
+    "facing=north,part=1,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 180
+    },
+    "facing=east,part=1,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 270
+    },
+    "facing=south,part=2,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1"
+    },
+    "facing=west,part=2,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 90
+    },
+    "facing=north,part=2,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 180
+    },
+    "facing=east,part=2,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 270
+    },
+    "facing=south,part=3,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1"
+    },
+    "facing=west,part=3,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 90
+    },
+    "facing=north,part=3,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 180
+    },
+    "facing=east,part=3,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 270
+    },
+    "facing=south,part=4,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1"
+    },
+    "facing=west,part=4,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 90
+    },
+    "facing=north,part=4,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 180
+    },
+    "facing=east,part=4,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 270
+    },
+    "facing=south,part=5,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1"
+    },
+    "facing=west,part=5,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 90
+    },
+    "facing=north,part=5,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 180
+    },
+    "facing=east,part=5,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 270
+    },
+    "facing=south,part=6,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1"
+    },
+    "facing=west,part=6,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 90
+    },
+    "facing=north,part=6,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 180
+    },
+    "facing=east,part=6,size=young": {
+      "model": "antcolonies:block/quiver_aloe/young_1",
+      "y": 270
+    },
+    "facing=south,part=0,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_0"
+    },
+    "facing=west,part=0,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_0",
+      "y": 90
+    },
+    "facing=north,part=0,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_0",
+      "y": 180
+    },
+    "facing=east,part=0,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_0",
+      "y": 270
+    },
+    "facing=south,part=1,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_1"
+    },
+    "facing=west,part=1,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_1",
+      "y": 90
+    },
+    "facing=north,part=1,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_1",
+      "y": 180
+    },
+    "facing=east,part=1,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_1",
+      "y": 270
+    },
+    "facing=south,part=2,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_2"
+    },
+    "facing=west,part=2,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_2",
+      "y": 90
+    },
+    "facing=north,part=2,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_2",
+      "y": 180
+    },
+    "facing=east,part=2,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_2",
+      "y": 270
+    },
+    "facing=south,part=3,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3"
+    },
+    "facing=west,part=3,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 90
+    },
+    "facing=north,part=3,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 180
+    },
+    "facing=east,part=3,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 270
+    },
+    "facing=south,part=4,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3"
+    },
+    "facing=west,part=4,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 90
+    },
+    "facing=north,part=4,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 180
+    },
+    "facing=east,part=4,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 270
+    },
+    "facing=south,part=5,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3"
+    },
+    "facing=west,part=5,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 90
+    },
+    "facing=north,part=5,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 180
+    },
+    "facing=east,part=5,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 270
+    },
+    "facing=south,part=6,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3"
+    },
+    "facing=west,part=6,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 90
+    },
+    "facing=north,part=6,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 180
+    },
+    "facing=east,part=6,size=grown": {
+      "model": "antcolonies:block/quiver_aloe/grown_3",
+      "y": 270
+    },
+    "facing=south,part=0,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_0"
+    },
+    "facing=west,part=0,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_0",
+      "y": 90
+    },
+    "facing=north,part=0,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_0",
+      "y": 180
+    },
+    "facing=east,part=0,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_0",
+      "y": 270
+    },
+    "facing=south,part=1,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_1"
+    },
+    "facing=west,part=1,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_1",
+      "y": 90
+    },
+    "facing=north,part=1,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_1",
+      "y": 180
+    },
+    "facing=east,part=1,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_1",
+      "y": 270
+    },
+    "facing=south,part=2,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_2"
+    },
+    "facing=west,part=2,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_2",
+      "y": 90
+    },
+    "facing=north,part=2,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_2",
+      "y": 180
+    },
+    "facing=east,part=2,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_2",
+      "y": 270
+    },
+    "facing=south,part=3,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_3"
+    },
+    "facing=west,part=3,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_3",
+      "y": 90
+    },
+    "facing=north,part=3,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_3",
+      "y": 180
+    },
+    "facing=east,part=3,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_3",
+      "y": 270
+    },
+    "facing=south,part=4,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_4"
+    },
+    "facing=west,part=4,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_4",
+      "y": 90
+    },
+    "facing=north,part=4,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_4",
+      "y": 180
+    },
+    "facing=east,part=4,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_4",
+      "y": 270
+    },
+    "facing=south,part=5,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_5"
+    },
+    "facing=west,part=5,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_5",
+      "y": 90
+    },
+    "facing=north,part=5,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_5",
+      "y": 180
+    },
+    "facing=east,part=5,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_5",
+      "y": 270
+    },
+    "facing=south,part=6,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_6"
+    },
+    "facing=west,part=6,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_6",
+      "y": 90
+    },
+    "facing=north,part=6,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_6",
+      "y": 180
+    },
+    "facing=east,part=6,size=old": {
+      "model": "antcolonies:block/quiver_aloe/old_6",
+      "y": 270
+    }
+  }
+}

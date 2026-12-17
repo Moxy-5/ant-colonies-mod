@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "half=lower,variant=0": {
+      "model": "antcolonies:block/spear_torch/0_0"
+    },
+    "half=upper,variant=0": {
+      "model": "antcolonies:block/spear_torch/0_1"
+    },
+    "half=lower,variant=1": {
+      "model": "antcolonies:block/spear_torch/1_0"
+    },
+    "half=upper,variant=1": {
+      "model": "antcolonies:block/spear_torch/1_1"
+    }
+  }
+}

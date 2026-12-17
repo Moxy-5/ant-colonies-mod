@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "render_type": "minecraft:cutout",
+  "model": "antcolonies:models/block/quiver_aloe/grown_2.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/river_plants/quiver_bark",
+    "aloe_teal": "antcolonies:block/river_plants/aloe_teal",
+    "quiver_bark": "antcolonies:block/river_plants/quiver_bark"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "render_type": "minecraft:cutout",
+  "model": "antcolonies:models/block/crevice_fern/1.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/river_plants/crevice_fern",
+    "crevice_fern": "antcolonies:block/river_plants/crevice_fern"
+  }
+}

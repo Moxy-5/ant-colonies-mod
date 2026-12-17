@@ -323,6 +323,7 @@ public class SavannaBlocks {
         SteppeTreeBlocks.init(); // the rocky steppe's corkwoods and rock figs (docs/plans/rocky-steppe.md, step 4)
         MopaneBlocks.init(); // the mopane of the red thornveld (docs/plans/red-thornveld.md, step 2)
         SteppeFloraBlocks.init(); // the rocky steppe's plants (docs/plans/rocky-steppe.md, step 3)
+        RiverPlantBlocks.init(); // the highland rivers' small plants (docs/plans/highland.md, step 7)
         KopjeBlocks.init(); // the kopjes' grottos, rock paintings and gongs (docs/plans/rocky-steppe.md, step 5)
         FlatsFloraBlocks.init(); // the deadwood flats' plants and pan finds (Neon's flora pack, 2026-12-14)
         ThornveldFindBlocks.init(); // the red thornveld's melons, devil's claws and truffles (docs/plans/red-thornveld.md, step 4)

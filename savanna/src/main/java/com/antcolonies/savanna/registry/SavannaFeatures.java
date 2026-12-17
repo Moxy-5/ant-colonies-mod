@@ -79,6 +79,9 @@ public class SavannaFeatures {
     /** The rocky steppe's plants and the kopjes' lichen (2026-12-15; .../biome_modifier/rocky_steppe_flora.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.SteppeFloraFeature> STEPPE_FLORA =
             FEATURES.register("steppe_flora", () -> new com.antcolonies.savanna.worldgen.SteppeFloraFeature(NoneFeatureConfiguration.CODEC));
+    /** The small plants along the highland's rivers (2026-12-17; .../biome_modifier/steppe_river_small_plants.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.HighlandPlantFeature> HIGHLAND_PLANTS =
+            FEATURES.register("highland_plants", () -> new com.antcolonies.savanna.worldgen.HighlandPlantFeature(NoneFeatureConfiguration.CODEC));
     /** The deadwood flats' still dust piles, behind boulders, dead trunks and steps (2026-12-13; .../biome_modifier/dry_ground_dust.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DustDriftFeature> DUST_DRIFTS =
             FEATURES.register("dust_drifts", () -> new com.antcolonies.savanna.worldgen.DustDriftFeature(NoneFeatureConfiguration.CODEC));

@@ -76,4 +76,8 @@ public class SavannaTags {
     /** Rock with cracks the rocky steppe's plants root in: a kopje's stones, flat granite, Minecraft's own stone (2026-12-15; tags/block/plants_root_in_rock.json). */
     public static final TagKey<Block> PLANTS_ROOT_IN_ROCK = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "plants_root_in_rock"));
+
+    /** What the highland rivers' small plants root in: earth, sand and gravel, and all the rock of the steppe and its rivers (2026-12-17; tags/block/river_plants_root_in.json). */
+    public static final TagKey<Block> RIVER_PLANTS_ROOT_IN = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "river_plants_root_in"));
 }

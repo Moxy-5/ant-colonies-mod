@@ -188,6 +188,11 @@ public class SavannaItems {
     public static final List<DeferredItem<BlockItem>> RIVER_TREES = RiverTreeBlocks.ALL.stream().flatMap(k -> Stream.of(k.seedling(), k.log(), k.deadWood(), k.planks(), k.leaves(), k.fallenBranch()))
             .map(block -> ITEMS.registerSimpleBlockItem(block)).toList();
     public static final DeferredItem<Item> WATERBERRY = food("waterberry", new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast());
+    /** The highland rivers' small plants (docs/plans/highland.md, step 7); a quiver aloe set down is a young one. */
+    public static final DeferredItem<BlockItem> QUIVER_ALOE = ITEMS.registerSimpleBlockItem(RiverPlantBlocks.QUIVER_ALOE);
+    public static final DeferredItem<BlockItem> SPEAR_TORCH = ITEMS.registerSimpleBlockItem(RiverPlantBlocks.SPEAR_TORCH);
+    public static final DeferredItem<BlockItem> RESTIO_REED = ITEMS.registerSimpleBlockItem(RiverPlantBlocks.RESTIO_REED);
+    public static final DeferredItem<BlockItem> CREVICE_FERN = ITEMS.registerSimpleBlockItem(RiverPlantBlocks.CREVICE_FERN);
     /** The kopjes' shelters (docs/plans/rocky-steppe.md, step 5): the grotto's kit, the rock paintings and the gong. */
     public static final DeferredItem<BlockItem> KOPJE_ROCK_ART = ITEMS.registerSimpleBlockItem(KopjeBlocks.ROCK_ART);
     public static final DeferredItem<BlockItem> KOPJE_ROCK_GONG = ITEMS.registerSimpleBlockItem(KopjeBlocks.ROCK_GONG);
