@@ -258,5 +258,23 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "falls_rumble": {
+    "subtitle": "subtitles.antcolonies.falls",
+    "sounds": [
+      "antcolonies:ambient/falls/falls_rumble"
+    ]
+  },
+  "falls_roar": {
+    "subtitle": "subtitles.antcolonies.falls",
+    "sounds": [
+      "antcolonies:ambient/falls/falls_roar"
+    ]
+  },
+  "falls_near": {
+    "subtitle": "subtitles.antcolonies.falls",
+    "sounds": [
+      "antcolonies:ambient/falls/falls_near"
+    ]
   }
 }

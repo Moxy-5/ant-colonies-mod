@@ -44,6 +44,19 @@ public final class SavannaParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_SUNBEAM = PARTICLE_TYPES.register("kopje_sunbeam",
             () -> new SimpleParticleType(true));
 
+    /** The highland's falls (step 6; made on each player's own computer by {@code client/dust/FallsAir}): foam at a fall's foot (its speeds: the way the water leaps, and how big the fall is). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_FOAM = PARTICLE_TYPES.register("cascade_foam",
+            () -> new SimpleParticleType(false));
+    /** The spray rising there. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_SPRAY = PARTICLE_TYPES.register("cascade_spray",
+            () -> new SimpleParticleType(false));
+    /** Froth drifting over the pool. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_SURFACE = PARTICLE_TYPES.register("cascade_surface",
+            () -> new SimpleParticleType(false));
+    /** A ring spreading on it. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_RING = PARTICLE_TYPES.register("cascade_ring",
+            () -> new SimpleParticleType(false));
+
     private SavannaParticles() {
     }
 }

@@ -652,4 +652,42 @@ public class KopjeTests {
         helper.assertTrue(stand * 4 > places && nearest >= 28, "baobabs too rare, or too near a kopje: " + report);
         helper.succeed();
     }
+
+    /**
+     * The highland's falls (docs/plans/highland.md, step 6) are found from their blocks as they stand: water let over a wall of rock falls 7 into a pool, every column of it
+     * one foot, its way out from the rock, on the pool's top, under the open sky; a step of one block is no fall, still water none.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aFallIsFoundFromItsWater(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(10, GRASS, 10));
+        BlockState rock = Blocks.STONE.defaultBlockState(), water = Blocks.WATER.defaultBlockState();
+        for (int x = -1; x <= 4; x++) {
+            for (int z = 0; z <= 6; z++) {
+                boolean pool = x >= 0 && x <= 3 && z >= 2 && z <= 5;
+                level.setBlock(at.offset(x, 1, z), pool ? water : rock, 3);
+                for (int y = 2; y <= 8 && z < 2; y++) {
+                    level.setBlock(at.offset(x, y, z), rock, 3);
+                }
+                if (z < 2) {
+                    level.setBlock(at.offset(x, 9, z), x >= 0 && x <= 3 && z == 1 ? water : rock, 3);
+                }
+            }
+            level.setBlock(at.offset(x, 9, 2), x < 0 || x > 3 ? rock : Blocks.AIR.defaultBlockState(), 3); // (its sides hold it in over the lip)
+        }
+        helper.runAfterDelay(120, () -> {
+            List<com.antcolonies.savanna.client.dust.FallsAir.Foot> feet = new ArrayList<>();
+            for (int cx = at.getX() - 1 >> 4; cx <= at.getX() + 4 >> 4; cx++) {
+                for (int cz = at.getZ() >> 4; cz <= at.getZ() + 6 >> 4; cz++) {
+                    feet.addAll(com.antcolonies.savanna.client.dust.LevelFalls.read(level, level.getChunk(cx, cz)));
+                }
+            }
+            feet.removeIf(f -> f.x() < at.getX() - 1 || f.x() > at.getX() + 4 || f.z() < at.getZ() || f.z() > at.getZ() + 6 || f.low() < at.getY() || f.low() > at.getY() + 12); // (other tests' water)
+            helper.assertTrue(feet.size() == 4, "feet of 4 columns found: " + feet + "; the first column " + column(level, at.offset(0, 1, 2)));
+            for (var f : feet) {
+                helper.assertTrue(f.drop() == 7 && f.wayX() == 0 && f.wayZ() == 1 && f.pool() && f.open() && Math.abs(f.low() - (at.getY() + 1.89)) < 1e-6 && f.z() == at.getZ() + 2, "a foot read as " + f);
+            }
+            helper.succeed();
+        });
+    }
 }

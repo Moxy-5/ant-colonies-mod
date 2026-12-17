@@ -127,6 +127,7 @@ afallentreeliesontheslopedownhill 0.63
 afallentreeliesontheslopeuphill 0.05
 afallentreeupaslopekeepsitsholewhenitslowestblockiseaten 4.37
 afallingtreecrusheswhatisunderit 0.50
+afallisfoundfromitswater 0.01
 afarmatabelecolonyraidsoutofsightintheraidhours 0.13
 afarmeadowpastthetrailstipisfoundrecruitedtoandpullsthetrailout 1.99
 afartermitecolonylivesasnumbersandcomesoutwhenaplayerisnear 0.50

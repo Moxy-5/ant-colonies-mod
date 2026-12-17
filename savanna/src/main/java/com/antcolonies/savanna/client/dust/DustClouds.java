@@ -81,6 +81,7 @@ public final class DustClouds {
             DustDevils.clear();
             ThornveldAir.clear();
             CaveSunbeams.clear();
+            Falls.clear();
         }
         if (level == null || mc.isPaused() || !level.tickRateManager().runsNormally()) {
             return;
@@ -100,6 +101,7 @@ public final class DustClouds {
         long then = COST ? System.nanoTime() : 0;
         ThornveldAir.tick(level, DUST.bits, eye, wx, wz, gust, wanted);
         CaveSunbeams.tick(level, eye, wanted);
+        Falls.tick(level, eye, wanted);
         if (COST) {
             tickNanos += then - start;
             airNanos += System.nanoTime() - then;
@@ -180,6 +182,7 @@ public final class DustClouds {
         ParticleStatus asked = mc.options.particles().get();
         double wanted = asked == ParticleStatus.ALL ? 1 : asked == ParticleStatus.DECREASED ? 0.5 : 0;
         CaveSunbeams.render(mc.level, camera, event.getFrustum(), partial, wanted);
+        Falls.render(partial);
         FUNNELS.clear();
         for (DustDevil devil : DustDevils.here()) {
             if (FUNNELS.size() < 16 && event.getFrustum().isVisible(new AABB(devil.x - 4, devil.y, devil.z - 4, devil.x + 4, devil.y + devil.height + 1, devil.z + 4))) {

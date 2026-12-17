@@ -86,7 +86,7 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 3. **The river (built 2026-12-17, "Step 3, as built").** The gorge, the pools, the falls, the springs, lakes and endings, `steppe_river`; kopjes and caverns clear of it.
 4. **The caves (built 2026-12-17, "Step 4, as built").** Hollows, the ones behind falls, the big caves.
 5. **Neon's five trees (built 2026-12-17, "Step 5, as built")**, grown and placed by their zones, with the waterberry to eat.
-6. **The falls alive.** Foam, spray, rainbows with the sun behind you, and the sound: a far rumble first, then the roar.
+6. **The falls alive (built 2026-12-17, "Step 6, as built").** Foam, spray, rainbows with the sun behind you, and the sound: a far rumble first, then the roar.
    Free-licence recordings, credited.
 7. **The small plants**: quiver aloe, spear torch, ferns, reeds (once Neon has exported them).
 8. **The check.** A new world walked, the time new land takes, the frames at a fall, animals at the gorge.
@@ -188,6 +188,21 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 - **In the tree book** like the steppe's trees: they grow from seedlings, stand for good, fall when cut through. No termite food. No animal's home in them yet.
 - `/antcolonies land river_willow|waterberry|wild_olive|river_bushwillow|fever_tree [form_a|form_b|ancient|dead|seedling|young] [number]`.
 - Tests `RiverTreeTests` (`trees`), `theHighlandsRiversHaveTheirTrees` (`worldgen`). Film `river_trees_look` waits for the user's word.
+
+## Step 6, as built (2026-12-17)
+
+- **Finding the falls:** each player's own computer looks one chunk a tick over, round and round within 6 chunks, for the feet of falling water (`client/dust/LevelFalls`):
+  a drop of 2 or more, in the drylands or the highland's river (the biome tag `living_falls`). A fall a player makes there comes alive too. Nothing runs on the server.
+- **Foam and spray** (`client/dust/FallsAir` the rule, `client/FallParticle`, Neon's pictures) by the approved page's own numbers: about 4 puffs to a foot of a great fall, rising about 6
+  blocks, 1 to a cascade's. Froth and rings drift on the pool as far as the page's foam lay. Whole within 26 blocks, gone at 72; 480 puffs and 160 of froth at most; by the
+  Particles setting. Neon's dapples of light on the bed (`cascade_caustic`) left out (my pick: hidden under the froth).
+- **The rainbow** (`client/dust/FallBow`): the real rule, a ring 42 degrees round the point straight opposite the sun, seen only where a fall of 5 or more has its mist in
+  the open. So it needs the sun behind you, goes along as you walk, and is low at noon, seen looking down from the brink. None in rain. **Added (my pick):** a pale moonbow on
+  clear nights round the full moon, as at the Victoria Falls.
+- **The sound** (`tools/falls_sounds.py`, two CC0 recordings, credited beside the files): the rumble from 96 blocks, the roar from 50, and within 18 the rush all round both
+  ears. Great falls thunder, cascades hardly. The volume is the Ambient slider. Chosen by their pictures: the user's ear has the last word.
+- Tests: `FallsAirTest` (counts, the sound's evenness, the bow's angle and when it shows; 300 feet cost the bow 0.14 ms a tick), `aFallIsFoundFromItsWater` (`ground`). The drawing cost is not
+  measured in the running game. Film `highland_falls_look` waits for the user's word.
 
 ## What it meets (to check in its step)
 

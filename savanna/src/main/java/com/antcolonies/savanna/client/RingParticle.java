@@ -23,7 +23,7 @@ public class RingParticle extends TextureSheetParticle {
     public record Look(float start, float reach, int life, float alpha) {
     }
 
-    static final Look GONG = new Look(0.35F, 2.6F, 26, 0.7F), RIPPLE = new Look(0.06F, 0.45F, 22, 0.55F);
+    static final Look GONG = new Look(0.35F, 2.6F, 26, 0.7F), RIPPLE = new Look(0.06F, 0.45F, 22, 0.55F), PLUNGE = new Look(0.25F, 1.5F, 32, 0.5F);
 
     private final int wait;
     private final Look look;
@@ -88,6 +88,14 @@ public class RingParticle extends TextureSheetParticle {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xd, double yd, double zd) {
             return new RingParticle(level, x, y, z, (int) Math.max(0, Math.round(xd)), sprites, GONG);
+        }
+    }
+
+    /** A ring on the pool under a fall. */
+    public record Plunge(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
+        @Override
+        public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xd, double yd, double zd) {
+            return new RingParticle(level, x, y, z, 0, sprites, PLUNGE);
         }
     }
 
