@@ -226,7 +226,7 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 water without a floor and walls; a way up every ledge; roofs at least 8 thick; kopjes clear of the river), `trees` for
 step 5. The land's rule in Java held to the page's by a build check, as the kopjes are: change the page first.
 
-## The bigger steppes (2026-12-17, offline only; the look agreed, the map waiting for the user's yes)
+## The bigger steppes (2026-12-17, offline only; the look and the map agreed; the plan is `docs/plans/whole-steppes.md`)
 
 The user: "i simply want it to be its own rocky biome with its own river", about 750 blocks across, rare; the look on "The rocky steppe's own look" ("that look amazing").
 The map: `node tools/drylands/highland/map.js` (`references/rocky_steppe/steppe_map.html`, the artifact "Map of the bigger steppes"), the rule `steppes.js` beside it.
