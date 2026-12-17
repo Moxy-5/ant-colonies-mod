@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rocky Steppe River Groves — Pass 2 Full Lifecycle Studio (30 Trees)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    canvas#glCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas#glCanvas:active { cursor: grabbing; }
+    canvas.pix { image-rendering: pixelated; }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 99px; }
+    .pill { transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(128,128,128,0.45); display: inline-block; flex-shrink: 0; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full select-none">
+
+  <!-- Slim Single-Row Header -->
+  <header class="shrink-0 px-2.5 py-1.5 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between gap-2 text-xs overflow-x-auto whitespace-nowrap">
+    <div class="flex items-center gap-1">
+      <span class="px-2 py-0.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Pass 2 · 30 Trees</span>
+      <button data-tab="willow" class="tab-btn pill px-2 py-1 rounded border font-medium">1. River Willow (6)</button>
+      <button data-tab="waterberry" class="tab-btn pill px-2 py-1 rounded border font-medium">2. Waterberry (6)</button>
+      <button data-tab="olive" class="tab-btn pill px-2 py-1 rounded border font-medium">3. Wild Olive (6)</button>
+      <button data-tab="bushwillow" class="tab-btn pill px-2 py-1 rounded border font-medium">4. Bushwillow (6)</button>
+      <button data-tab="fever" class="tab-btn pill px-2 py-1 rounded border font-medium">5. Fever Tree (6)</button>
+      <span class="text-[var(--muted-foreground)] px-0.5">|</span>
+      <button data-tab="grove" class="tab-btn pill px-2 py-1 rounded border font-medium">★ Full Zoned Grove</button>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button id="btnTiers" class="pill px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium">16/12/8px Tiers</button>
+      <button id="btnLeaves" class="pill px-2.5 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">Leaves: On</button>
+      <button id="btnDrawer" class="pill px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium">⚙ Textures &amp; Info</button>
+    </div>
+  </header>
+
+  <!-- Full-Bleed 100% 3D Viewport -->
+  <div class="relative flex-1 min-h-0 overflow-hidden bg-[var(--background)]">
+    <canvas id="glCanvas"></canvas>
+
+    <!-- Floating Top-Left Camera Preset Pills -->
+    <div class="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1 text-xs" id="camBar">
+      <button data-cam="gallery" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">Full 6-Stage Lineup</button>
+      <button data-cam="mature" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">Form A + B</button>
+      <button data-cam="joint" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">Trunk→Branch Close-Up</button>
+      <button data-cam="ancient" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">Ancient + Dead Snag</button>
+      <button data-cam="walk" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">Player Walk (1.8b)</button>
+    </div>
+
+    <!-- Bottom-Left Stage Legend & HUD -->
+    <div class="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end justify-between gap-2 text-xs">
+      <div class="px-2.5 py-1.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur-sm shadow-sm max-w-2xl">
+        <div class="font-semibold" id="hudTitle">1. African River Willow (Salix mucronata) — 6 Lifecycle Stages</div>
+        <div class="text-[var(--muted-foreground)] mt-0.5" id="hudSub">Left → Right: Sapling · Young · Form A (Bank Arch) · Form B (Twin Leaner) · Ancient Elder · Dead Snag + Fallen Branch</div>
+      </div>
+      <div class="px-2 py-1 rounded-md bg-[var(--card)]/85 border border-[var(--border)] text-[var(--muted-foreground)] backdrop-blur-sm font-mono">
+        <span id="hudStats"></span> · Drag: Orbit · Right-Drag: Pan · Scroll: Zoom
+      </div>
+    </div>
+
+    <!-- Collapsible Floating Inspector Drawer (Textures, Planks, Items, Lighting!) -->
+    <aside id="drawer" class="hidden absolute top-2.5 right-2.5 bottom-2.5 w-80 max-w-[90vw] rounded-lg border border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-md shadow-xl overflow-y-auto scroll-thin p-3 space-y-3 text-xs z-20">
+      <div class="flex items-center justify-between pb-1.5 border-b border-[var(--border)]">
+        <span class="font-semibold text-sm">Pass 2 Asset Sheet &amp; Controls</span>
+        <button id="btnCloseDrawer" class="px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--secondary)]">✕</button>
+      </div>
+
+      <!-- 16x16 Block & Item Texture Strip -->
+      <div class="space-y-1.5">
+        <div class="font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">16×16 Minecraft Textures</div>
+        <canvas id="texPreview" width="288" height="48" class="pix w-full rounded border border-[var(--border)] bg-[#23272a]"></canvas>
+        <div class="grid grid-cols-6 gap-1 text-[11px] text-center text-[var(--muted-foreground)]" id="texLabels">
+          <span>Bark</span><span>Planks</span><span>Dead</span><span>Leaf</span><span>Accent</span><span>Item</span>
+        </div>
+      </div>
+
+      <!-- Species Spec Summary -->
+      <div class="p-2.5 rounded-md bg-[var(--background)] border border-[var(--border)] space-y-1.5 leading-snug" id="specCard"></div>
+
+      <!-- Lighting -->
+      <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Lighting</div>
+        <div class="grid grid-cols-3 gap-1" id="lightBtns">
+          <button data-light="golden" class="lgt-btn pill px-2 py-1 rounded border font-medium">Golden Hr</button>
+          <button data-light="noon" class="lgt-btn pill px-2 py-1 rounded border font-medium">Midday</button>
+          <button data-light="dusk" class="lgt-btn pill px-2 py-1 rounded border font-medium">Warm Dusk</button>
+        </div>
+      </div>
+
+      <!-- Voxel Tier Legend -->
+      <div class="space-y-1 pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)]">
+        <div class="font-semibold uppercase tracking-wider mb-1">16 → 12 → 8 px Craft</div>
+        <div class="flex items-center gap-2"><span class="swatch" style="background:#D96B38"></span><span><strong class="text-[var(--foreground)]">16 px (1.00 b):</strong> Player-breakable solid trunk blocks</span></div>
+        <div class="flex items-center gap-2"><span class="swatch" style="background:#E6B84C"></span><span><strong class="text-[var(--foreground)]">12 px (0.75 b):</strong> Smooth fork shoulders &amp; root flares</span></div>
+        <div class="flex items-center gap-2"><span class="swatch" style="background:#4E9FD1"></span><span><strong class="text-[var(--foreground)]">8 px (0.50 b):</strong> Sculpted outer limbs (`acacia_limb`)</span></div>
+      </div>
+
+      <!-- Extra Toggles -->
+      <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkSteve" checked class="accent-[var(--primary)]" /><span>Show Steve (1.8 b Scale Reference)</span></label>
+        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkPlanks" checked class="accent-[var(--primary)]" /><span>Show Plank &amp; Fallen-Log Display Blocks</span></label>
+      </div>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. STATE, LIGHTING & SPECIES METADATA
+  // =========================================================================
+  const LIGHTS = {
+    golden: { sun: [0.64, 0.62, 0.45], sunC: [1.06, 0.96, 0.82], amb: [0.48, 0.51, 0.54], sky: [0.90, 0.87, 0.80] },
+    noon:   { sun: [0.40, 0.86, 0.30], sunC: [1.02, 1.01, 0.97], amb: [0.54, 0.58, 0.63], sky: [0.87, 0.90, 0.92] },
+    dusk:   { sun: [-0.72, 0.36, 0.58], sunC: [1.10, 0.78, 0.56], amb: [0.38, 0.38, 0.48], sky: [0.85, 0.72, 0.62] }
+  };
+
+  const STATE = {
+    tab: 'willow',
+    camKey: 'gallery',
+    light: 'golden',
+    showLeaves: true,
+    tierColors: false,
+    showSteve: true,
+    showPlanks: true
+  };
+
+  const SPECIES_INFO = {
+    willow: {
+      title: '1. African River Willow (Salix mucronata) — 6 Lifecycle Stages',
+      sub: 'Left → Right: Sapling · Young · Form A (Bank Arch) · Form B (Twin Leaner) · Ancient Elder · Dead Snag + Fallen Log',
+      zone: 'Calm turquoise river pools (bankDist 2.2–3.8 b, away from waterfall drops)',
+      blocks: 'river_willow_{log,wood,dead_wood,planks,limb,leaves,leaves_shade,drape,drape_tip,seedling,fallen_branch}',
+      forms: 'Sapling (2.4b), Young (5.8b), Form A Bank Arch (9.5b), Form B Twin Leaner (8.8b), Ancient Elder (11.2b), Dead Snag + Driftwood Log',
+      texLabels: ['Bark', 'Planks', 'Dead', 'Leaf', 'Drape', 'Seedling']
+    },
+    waterberry: {
+      title: '2. African Waterberry (Syzygium cordatum) — 6 Lifecycle Stages',
+      sub: 'Left → Right: Sapling · Young · Form A (Gorge Cloud) · Form B (Cliff-Root Ledge Clinger) · Ancient Elder · Dead Snag + Fallen Log',
+      zone: 'Right beside 2-block granite waterfall drops (nearDrop <= 6 b)',
+      blocks: 'waterberry_{log,wood,dead_wood,planks,limb,leaves,leaves_shade,leaves_fruiting,seedling,fallen_branch} + edible waterberry item',
+      forms: 'Sapling (2.3b), Young (5.8b), Form A Gorge Cloud (9.8b), Form B Cliff-Ledge Clinger (9.4b, stepped roots!), Ancient Elder (11.6b), Dead Snag',
+      texLabels: ['Bark', 'Planks', 'Dead', 'Jade Leaf', 'Berries', 'Berry Item']
+    },
+    olive: {
+      title: '3. African Wild Olive (Olea europaea cuspidata) — 6 Lifecycle Stages',
+      sub: 'Left → Right: Sapling · Young · Form A (Sculpted Tiered Dome) · Form B (Twin-Fork Highland) · Ancient Elder · Dead Snag + Fallen Log',
+      zone: 'Drier upper granite benches along outer grove rim (bankDist 4.5–8.0 b)',
+      blocks: 'wild_olive_{log,wood,dead_wood,planks,limb,leaves,leaves_silver,seedling,fallen_branch}',
+      forms: 'Sapling (2.3b), Young (5.5b), Form A Tiered Highland (9.0b), Form B Twin-Fork Bonsai (9.2b), Ancient Elder (10.8b), Gnarled Dead Snag',
+      texLabels: ['Bark', 'Planks', 'Dead', 'Olive Top', 'Silver Bot', 'Seedling']
+    },
+    bushwillow: {
+      title: '4. River Bushwillow (Combretum erythrophyllum) — 6 Lifecycle Stages',
+      sub: 'Left → Right: Sapling · Young · Form A (Sunlit V-Arch) · Form B (Spreading Bend Canopy) · Ancient Elder · Dead Snag + Fallen Log',
+      zone: 'Wide sunny inside bends & gravel terraces (mid-to-lower highland river)',
+      blocks: 'river_bushwillow_{log,wood,dead_wood,planks,limb,leaves,leaves_gold,leaves_russet,seedling,fallen_branch}',
+      forms: 'Sapling (2.4b), Young (5.8b), Form A Sunlit V-Arch (9.8b), Form B Spreading Bend (9.2b), Ancient Elder (11.4b), Pale Dead Snag',
+      texLabels: ['Pale Bark', 'Planks', 'Dead', 'Spring Grn', 'Gold/Rust', 'Seedling']
+    },
+    fever: {
+      title: '5. African Fever Tree (Vachellia xanthophloea) — 6 Lifecycle Stages',
+      sub: 'Left → Right: Sapling · Young · Form A (High Umbrella Pillar) · Form B (Double-Tier Spire) · Ancient Elder · Dead Snag + Fallen Log',
+      zone: 'Rare tall skyline sentinel at lower plateau mouth & Plunge-Pool Oasis',
+      blocks: 'fever_tree_{log,wood,dead_wood,planks,limb,leaves,leaves_shade,seedling,fallen_branch}',
+      forms: 'Sapling (2.8b), Young (7.2b), Form A Umbrella Pillar (13.5b), Form B Double-Tier Spire (14.4b), Ancient Cathedral (15.4b), Tall Dead Snag',
+      texLabels: ['Gold Bark', 'Planks', 'Dead', 'Feathery', 'Shade', 'Seedling']
+    },
+    grove: {
+      title: '★ Full Zoned River Grove — All 5 Species (Mixed Ages, Forms & Dead Snags)',
+      sub: 'Waterberries gripping the 2-block waterfall drop · Willows overhanging calm pools · Wild Olives on upper benches · Bushwillow on sunny bend · Tall Fever Tree at lower mouth',
+      zone: 'Complete Rocky Steppe Highland River ecosystem preview',
+      blocks: 'All 5 species sharing the seamless 16px trunk → 12px collar → 8px acacia_limb system',
+      forms: '12 mixed-age specimens + fallen riverside driftwood logs + basking terrapins & granite shelves',
+      texLabels: ['Willow', 'Waterberry', 'Wild Olive', 'Bushwillow', 'Fever Tree', 'Waterberry']
+    }
+  };
+
+  // =========================================================================
+  // 2. HASH, NOISE & COLOR HELPERS
+  // =========================================================================
+  function hash2(x, y, s) {
+    let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  }
+  function hash3(x, y, z, s) {
+    let n = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 2654435761) ^ Math.imul(z | 0, 668265263) ^ Math.imul(s | 0, 1442695041);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  }
+  function vnoise2(x, z, seed = 101) {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed), c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
+    return (a + (b - a) * ux) * (1 - uz) + (c + (d - c) * ux) * uz;
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function hexRgb(h) { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+  function mixRgb(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function mulRgb(c, m) { return [c[0] * m, c[1] * m, c[2] * m]; }
+
+  // =========================================================================
+  // 3. CRISP 16x16 MINECRAFT ATLAS (16 x 8 = 128 TILES)
+  //    Every species gets: Bark, Top Bark, Dead Bark, Planks, Leaves, Accent/Drape, Item!
+  // =========================================================================
+  const TILE_PX = 16, ATLAS_COLS = 16, ATLAS_ROWS = 8;
+  const ATLAS_W = ATLAS_COLS * TILE_PX, ATLAS_H = ATLAS_ROWS * TILE_PX;
+
+  const T = {
+    // Row 0: Rocky Steppe granite, water & ground
+    PAVEMENT: 0, ANDESITE: 1, DRIPSTONE: 2, TUFF: 3, WET_ROCK: 4, COBBLE: 5, RIVER_BED: 6, GRIT: 7,
+    WATER: 8, FOAM: 9,
+    TIER_16: 10, TIER_12: 11, TIER_8: 12,
+    STEVE_SKIN: 13, STEVE_SHIRT: 14, STEVE_PANTS: 15,
+
+    // Row 1: 1. African River Willow
+    W_BARK: 16, W_TOP: 17, W_DEAD: 18, W_PLANK: 19, W_LEAF: 20, W_SHADE: 21, W_DRAPE: 22, W_DRAPE_TIP: 23, W_ITEM: 24,
+
+    // Row 2: 2. African Waterberry
+    B_BARK: 32, B_TOP: 33, B_DEAD: 34, B_PLANK: 35, B_LEAF: 36, B_SHADE: 37, B_BERRY: 38, B_ITEM: 39,
+
+    // Row 3: 3. African Wild Olive
+    O_BARK: 48, O_TOP: 49, O_DEAD: 50, O_PLANK: 51, O_LEAF: 52, O_SILVER: 53, O_ITEM: 54,
+
+    // Row 4: 4. River Bushwillow
+    R_BARK: 64, R_TOP: 65, R_DEAD: 66, R_PLANK: 67, R_LEAF: 68, R_GOLD: 69, R_RUSSET: 70, R_ITEM: 71,
+
+    // Row 5: 5. African Fever Tree
+    F_BARK: 80, F_TOP: 81, F_DEAD: 82, F_PLANK: 83, F_LEAF: 84, F_SHADE: 85, F_ITEM: 86,
+
+    // Row 6: Extras (Steve Hair, Quiver Aloe, Fern, Restio)
+    STEVE_HAIR: 96, FERN: 97, RESTIO: 98, GOLD_GRASS: 99
+  };
+
+  let atlasCanvas = null;
+
+  function buildAtlas() {
+    const c = document.createElement('canvas');
+    c.width = ATLAS_W; c.height = ATLAS_H;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(ATLAS_W, ATLAS_H), d = img.data;
+
+    function setPx(t, px, py, r, g, b, a = 255) {
+      if (px < 0 || px >= 16 || py < 0 || py >= 16) return;
+      const tx = (t % ATLAS_COLS) * TILE_PX, ty = Math.floor(t / ATLAS_COLS) * TILE_PX;
+      const i = ((ty + py) * ATLAS_W + (tx + px)) * 4;
+      d[i] = clamp(Math.round(r), 0, 255); d[i+1] = clamp(Math.round(g), 0, 255);
+      d[i+2] = clamp(Math.round(b), 0, 255); d[i+3] = clamp(Math.round(a), 0, 255);
+    }
+    function fillNoise(t, base, spread, seed, sx = 1, sy = 1, a = 255) {
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n1 = hash2(Math.floor(x / sx), Math.floor(y / sy), seed) - 0.5;
+        const n2 = (hash2(x, y, seed + 99) - 0.5) * 0.4;
+        const k = (n1 * 0.75 + n2) * spread;
+        setPx(t, x, y, base[0] + k, base[1] + k * 0.96, base[2] + k * 0.92, a);
+      }
+    }
+    function paintBark(tileSide, tileTop, baseHex, hiHex, darkHex, seed, flute = 1.1, smooth = false) {
+      const b = hexRgb(baseHex), hi = hexRgb(hiHex), dk = hexRgb(darkHex);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const wave = Math.sin(x * flute + Math.sin(y * 0.35 + seed) * 0.7) * 0.5 + 0.5;
+        const grain = (hash2(x, Math.floor(y / 2), seed) - 0.5) * (smooth ? 0.10 : 0.18);
+        let col = mixRgb(dk, hi, smooth ? (0.36 + wave * 0.34) : (0.18 + wave * 0.62));
+        col = mulRgb(mixRgb(col, b, 0.38), 1.0 + grain);
+        if (!smooth && (x + Math.floor(y / 5)) % 4 === 0 && hash2(x, y, seed + 7) > 0.38) col = mixRgb(col, dk, 0.52);
+        if (smooth && y % 5 === 2 && hash2(Math.floor(x / 2), y, seed + 13) > 0.68) col = mixRgb(col, dk, 0.28);
+        setPx(tileSide, x, y, col[0], col[1], col[2], 255);
+
+        const nt = vnoise2(x * 0.5, y * 0.5, seed + 31);
+        let ct = mulRgb(mixRgb(mixRgb(dk, hi, 0.30 + nt * 0.48), b, 0.42), 0.94 + (hash2(x, y, seed + 41) - 0.5) * 0.14);
+        setPx(tileTop, x, y, ct[0], ct[1], ct[2], 255);
+      }
+    }
+    function paintPlanks(tile, baseHex, hiHex, darkHex, seed) {
+      const b = hexRgb(baseHex), hi = hexRgb(hiHex), dk = hexRgb(darkHex);
+      const splits = [3, 10, 6, 13]; // Mojang-native staggered plank seams!
+      for (let y = 0; y < 16; y++) {
+        const row = Math.floor(y / 4), ly = y % 4, seamX = splits[row];
+        for (let x = 0; x < 16; x++) {
+          const grain = (hash2(Math.floor(x / 2), y, seed) - 0.5) * 0.14 + (hash2(x, y, seed + 17) - 0.5) * 0.08;
+          let col = mulRgb(b, 1.0 + grain);
+          if (ly === 0) col = mixRgb(col, dk, 0.62);
+          else if (ly === 1) col = mixRgb(col, hi, 0.34);
+          else if (ly === 3) col = mixRgb(col, dk, 0.24);
+          if (x === seamX) col = mixRgb(col, dk, 0.60);
+          else if (x === (seamX + 1) % 16) col = mixRgb(col, hi, 0.25);
+          setPx(tile, x, y, col[0], col[1], col[2], 255);
+        }
+      }
+    }
+    function paintLeaves(tile, deepHex, midHex, litHex, seed, density = 0.78, accentHex = null, accentChance = 0) {
+      const dC = hexRgb(deepHex), mC = hexRgb(midHex), lC = hexRgb(litHex), ac = accentHex ? hexRgb(accentHex) : null;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise2(x * 0.58, y * 0.58, seed) * 0.54 + hash2(x, y, seed + 7) * 0.46;
+        if (n < (1.0 - density)) setPx(tile, x, y, dC[0], dC[1], dC[2], 0);
+        else {
+          const sh = vnoise2(x * 0.44 + 2.3, y * 0.44 - 1.5, seed + 23);
+          let col = sh > 0.63 ? lC : (sh < 0.34 ? dC : mC);
+          if (ac && hash2(x, y, seed + 53) < accentChance) col = ac;
+          setPx(tile, x, y, col[0], col[1], col[2], 255);
+        }
+      }
+    }
+    function paintSeedlingIcon(tile, stemHex, leafHex, hiHex) {
+      const st = hexRgb(stemHex), lf = hexRgb(leafHex), hi = hexRgb(hiHex);
+      for (let y = 8; y < 15; y++) { setPx(tile, 7, y, st[0], st[1], st[2]); setPx(tile, 8, y, st[0]*0.85, st[1]*0.85, st[2]*0.85); }
+      setPx(tile, 6, 14, st[0]*0.8, st[1]*0.8, st[2]*0.8); setPx(tile, 9, 14, st[0]*0.8, st[1]*0.8, st[2]*0.8);
+      for (let y = 2; y <= 9; y++) for (let x = 3; x <= 12; x++) {
+        const r = Math.hypot((x - 7.5) / 4.4, (y - 5.5) / 3.6);
+        if (r < 1.0 && hash2(x, y, tile * 17) > 0.22) {
+          const c = y < 5 ? hi : lf;
+          setPx(tile, x, y, c[0], c[1], c[2], 255);
+        }
+      }
+    }
+
+    // Row 0: Granite, water, tiers, Steve
+    fillNoise(T.PAVEMENT, [144, 143, 138], 16, 11, 2, 1);
+    fillNoise(T.ANDESITE, [152, 152, 148], 20, 17, 1, 1);
+    fillNoise(T.DRIPSTONE, [142, 122, 107], 22, 23, 1, 2);
+    fillNoise(T.TUFF, [108, 110, 104], 22, 29, 2, 1);
+    fillNoise(T.WET_ROCK, [86, 94, 93], 16, 31, 2, 1);
+    fillNoise(T.COBBLE, [120, 117, 108], 34, 37, 2, 2);
+    fillNoise(T.RIVER_BED, [138, 129, 106], 28, 41, 2, 2);
+    fillNoise(T.GRIT, [184, 157, 116], 26, 43, 1, 1);
+    fillNoise(T.WATER, [52, 162, 174], 16, 47, 2, 1, 210);
+    fillNoise(T.FOAM, [238, 250, 253], 14, 53, 2, 2, 235);
+    fillNoise(T.TIER_16, [217, 107, 56], 22, 1501);
+    fillNoise(T.TIER_12, [230, 184, 76], 22, 1507);
+    fillNoise(T.TIER_8,  [78, 159, 209], 22, 1513);
+    fillNoise(T.STEVE_SKIN, [198, 149, 114], 12, 1601);
+    fillNoise(T.STEVE_SHIRT, [34, 168, 173], 14, 1603);
+    fillNoise(T.STEVE_PANTS, [62, 57, 138], 14, 1605);
+    fillNoise(T.STEVE_HAIR, [74, 49, 29], 10, 1607);
+    fillNoise(T.FERN, [56, 126, 62], 24, 73);
+    fillNoise(T.RESTIO, [118, 120, 64], 24, 83);
+    fillNoise(T.GOLD_GRASS, [196, 164, 72], 24, 47);
+
+    // Row 1: 1. AFRICAN RIVER WILLOW
+    paintBark(T.W_BARK, T.W_TOP, '#5A5045', '#786B5D', '#3D352D', 1001, 1.35, false);
+    paintBark(T.W_DEAD, T.W_DEAD, '#ABA296', '#C8C0B4', '#746C61', 1005, 1.25, false);
+    paintPlanks(T.W_PLANK, '#968773', '#B2A38F', '#6B5E4E', 1009); // Cool driftwood-taupe planks!
+    paintLeaves(T.W_LEAF, '#45723D', '#629452', '#82B36C', 1011, 0.78, '#95B596', 0.18);
+    paintLeaves(T.W_SHADE, '#4F7054', '#6E9172', '#90B094', 1019, 0.80, '#A6C2A8', 0.14);
+    const wdD = hexRgb('#497343'), wdM = hexRgb('#69975A'), wdS = hexRgb('#92B094');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const col = x % 4;
+      const strand = (col === 1 || col === 2) && (hash2(x, Math.floor(y / 2), 1031) > 0.16);
+      const tick = (col === 0 || col === 3) && ((y + Math.floor(x / 4) * 2) % 3 === 1) && hash2(x, y, 1033) > 0.35;
+      if (strand || tick) {
+        const co = (x % 8 < 4) ? ((y % 3 === 0) ? wdS : wdM) : ((y % 4 === 0) ? wdD : wdM);
+        setPx(T.W_DRAPE, x, y, co[0], co[1], co[2], 255);
+      }
+      const tipMax = 11 + Math.floor(hash2(Math.floor(x / 4), 1, 1039) * 5);
+      if ((strand || (tick && y < tipMax - 3)) && y < tipMax) {
+        const co = y > tipMax - 4 ? wdS : ((y % 3 === 0) ? wdS : wdM);
+        setPx(T.W_DRAPE_TIP, x, y, co[0], co[1], co[2], 255);
+      }
+    }
+    paintSeedlingIcon(T.W_ITEM, '#5A5045', '#629452', '#92B094');
+
+    // Row 2: 2. AFRICAN WATERBERRY
+    paintBark(T.B_BARK, T.B_TOP, '#7D776E', '#9B9489', '#57514A', 1101, 1.05, false);
+    paintBark(T.B_DEAD, T.B_DEAD, '#BCB6AC', '#D4CFC6', '#827C73', 1105, 1.05, false);
+    paintPlanks(T.B_PLANK, '#A17C6B', '#BD9987', '#735345', 1109); // Warm rosy-granite waterberry timber!
+    paintLeaves(T.B_LEAF, '#255849', '#387662', '#52967D', 1111, 0.85);
+    paintLeaves(T.B_SHADE, '#1B4438', '#2C6150', '#3F7C67', 1119, 0.88);
+    paintLeaves(T.B_BERRY, '#245446', '#36725E', '#4F9279', 1129, 0.86);
+    for (const [bx, by] of [[3,4],[4,4],[3,5],[10,3],[11,3],[11,4],[6,10],[7,10],[7,11],[12,11],[13,11]]) {
+      setPx(T.B_BERRY, bx, by, (bx+by)%2 ? 124 : 88, (bx+by)%2 ? 62 : 42, (bx+by)%2 ? 152 : 116, 255);
+    }
+    // Crisp 16x16 edible Waterberry cluster item!
+    const vDark = [78, 34, 102], vMid = [118, 56, 148], vHi = [168, 106, 198], gSt = [56, 118, 96];
+    for (const [sx, sy] of [[8,2],[7,3],[8,3],[9,4],[6,4],[8,5]]) setPx(T.B_ITEM, sx, sy, gSt[0], gSt[1], gSt[2], 255);
+    for (const [cx, cy] of [[6,7],[10,7],[8,9],[5,10],[11,10],[8,12]]) {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) === 2) continue;
+        const co = (dx === 0 && dy === -1) ? vHi : (dy === 1 ? vDark : vMid);
+        setPx(T.B_ITEM, cx + dx, cy + dy, co[0], co[1], co[2], 255);
+      }
+    }
+
+    // Row 3: 3. AFRICAN WILD OLIVE
+    paintBark(T.O_BARK, T.O_TOP, '#71675A', '#908576', '#4E463C', 1201, 1.45, false);
+    paintBark(T.O_DEAD, T.O_DEAD, '#C0B7A7', '#DAD2C4', '#867D70', 1205, 1.40, false);
+    paintPlanks(T.O_PLANK, '#B4915C', '#CFAF7A', '#806338', 1209); // Rich golden-veined olivewood planks!
+    paintLeaves(T.O_LEAF, '#3D572E', '#54733F', '#709054', 1211, 0.84, '#90A68B', 0.12);
+    paintLeaves(T.O_SILVER, '#6A846B', '#88A286', '#A7BFA4', 1219, 0.84, '#54733F', 0.16);
+    paintSeedlingIcon(T.O_ITEM, '#71675A', '#54733F', '#A7BFA4');
+
+    // Row 4: 4. RIVER BUSHWILLOW
+    paintBark(T.R_BARK, T.R_TOP, '#B3ACA0', '#CEC8BD', '#857E73', 1301, 0.80, true);
+    paintBark(T.R_DEAD, T.R_DEAD, '#CFCBC2', '#E4E0D8', '#99948B', 1305, 0.80, true);
+    paintPlanks(T.R_PLANK, '#C4B38A', '#DDD0AA', '#94835C', 1309); // Sunlit pale honey-ash planks!
+    paintLeaves(T.R_LEAF, '#4B7732', '#689944', '#89B85B', 1311, 0.78);
+    paintLeaves(T.R_GOLD, '#7E963B', '#B89E40', '#DCB952', 1319, 0.78, '#689944', 0.28);
+    paintLeaves(T.R_RUSSET, '#8B5A34', '#B5693C', '#D68D4A', 1327, 0.76, '#C4A042', 0.30);
+    paintSeedlingIcon(T.R_ITEM, '#B3ACA0', '#689944', '#DCB952');
+
+    // Row 5: 5. AFRICAN FEVER TREE
+    paintBark(T.F_BARK, T.F_TOP, '#C2C162', '#DCDA80', '#939644', 1401, 0.65, true);
+    paintBark(T.F_DEAD, T.F_DEAD, '#CCC7AD', '#E2DEC8', '#969179', 1405, 0.70, true);
+    paintPlanks(T.F_PLANK, '#B8AF74', '#D2CA92', '#877F4C', 1409); // Warm sunlit olive-gold timber!
+    paintLeaves(T.F_LEAF, '#3E7232', '#5A9446', '#7CB55E', 1411, 0.70);
+    paintLeaves(T.F_SHADE, '#305B27', '#487B39', '#64984D', 1419, 0.74);
+    paintSeedlingIcon(T.F_ITEM, '#C2C162', '#5A9446', '#7CB55E');
+
+    ctx.putImageData(img, 0, 0);
+    atlasCanvas = c;
+    return c;
+  }
+
+  function renderTexPreview() {
+    if (!atlasCanvas) return;
+    const cv = document.getElementById('texPreview');
+    const ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const map = {
+      willow:     [T.W_BARK, T.W_PLANK, T.W_DEAD, T.W_LEAF, T.W_DRAPE, T.W_ITEM],
+      waterberry: [T.B_BARK, T.B_PLANK, T.B_DEAD, T.B_LEAF, T.B_BERRY, T.B_ITEM],
+      olive:      [T.O_BARK, T.O_PLANK, T.O_DEAD, T.O_LEAF, T.O_SILVER, T.O_ITEM],
+      bushwillow: [T.R_BARK, T.R_PLANK, T.R_DEAD, T.R_LEAF, T.R_GOLD, T.R_ITEM],
+      fever:      [T.F_BARK, T.F_PLANK, T.F_DEAD, T.F_LEAF, T.F_SHADE, T.F_ITEM],
+      grove:      [T.W_BARK, T.B_BARK,  T.O_BARK, T.R_BARK, T.F_BARK, T.B_ITEM]
+    };
+    const tiles = map[STATE.tab];
+    const cw = cv.width / 6;
+    for (let i = 0; i < 6; i++) {
+      const t = tiles[i], sx = (t % ATLAS_COLS) * 16, sy = Math.floor(t / ATLAS_COLS) * 16;
+      ctx.drawImage(atlasCanvas, sx, sy, 16, 16, i * cw + 2, 2, cw - 4, cv.height - 4);
+    }
+    const labels = SPECIES_INFO[STATE.tab].texLabels;
+    document.getElementById('texLabels').innerHTML = labels.map(l => `<span>${l}</span>`).join('');
+  }
+
+  // =========================================================================
+  // 4. MESH BUILDER & SEAMLESS 16 -> 12 -> 8 px TREE VOXEL GRID
+  // =========================================================================
+  class MeshBuilder {
+    constructor() { this.pos = []; this.norm = []; this.uv = []; this.ao = []; }
+    push(p, n, uv, ao) { this.pos.push(p[0],p[1],p[2]); this.norm.push(n[0],n[1],n[2]); this.uv.push(uv[0],uv[1]); this.ao.push(ao); }
+    addQuad(p0, p1, p2, p3, n, tile, u0=0, v0=0, u1=1, v1=1, ao4=[1,1,1,1], sideUV=false, dbl=false) {
+      const du = 1 / ATLAS_COLS, dv = 1 / ATLAS_ROWS;
+      const px = 0.08 / ATLAS_W, py = 0.08 / ATLAS_H;
+      const tx = (tile % ATLAS_COLS) * du, ty = Math.floor(tile / ATLAS_COLS) * dv;
+      const su0 = tx + u0*du + px, su1 = tx + u1*du - px, sv0 = ty + v0*dv + py, sv1 = ty + v1*dv - py;
+      const pts = [p0, p1, p2, p3];
+      const uvs = sideUV ? [[su0,sv0],[su0,sv1],[su1,sv1],[su1,sv0]] : [[su0,sv0],[su1,sv0],[su1,sv1],[su0,sv1]];
+      const ord = (ao4[0]+ao4[2] > ao4[1]+ao4[3]) ? [0,1,2,0,2,3] : [1,2,3,1,3,0];
+      for (let i = 0; i < 6; i++) { const k = ord[i]; this.push(pts[k], n, uvs[k], ao4[k]); }
+      if (dbl) {
+        const bn = [-n[0], -n[1], -n[2]];
+        for (let i = 5; i >= 0; i--) { const k = ord[i]; this.push(pts[k], bn, uvs[k], ao4[k] * 0.90); }
+      }
+    }
+    addBox(x0, y0, z0, x1, y1, z1, tile, ao = 1.0, skip = 0, dbl = false) {
+      const a = [ao, ao, ao, ao];
+      if (!(skip & 1))  this.addQuad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], [0,1,0],  tile, 0,0,1,1, a, false, dbl);
+      if (!(skip & 2))  this.addQuad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], [0,-1,0], tile, 0,0,1,1, a, false, dbl);
+      if (!(skip & 4))  this.addQuad([x0,y1,z1],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1], [0,0,1],  tile, 0,0,1,1, a, true, dbl);
+      if (!(skip & 8))  this.addQuad([x1,y1,z0],[x1,y0,z0],[x0,y0,z0],[x0,y1,z0], [0,0,-1], tile, 0,0,1,1, a, true, dbl);
+      if (!(skip & 16)) this.addQuad([x1,y1,z1],[x1,y0,z1],[x1,y0,z0],[x1,y1,z0], [1,0,0],  tile, 0,0,1,1, a, true, dbl);
+      if (!(skip & 32)) this.addQuad([x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1], [-1,0,0], tile, 0,0,1,1, a, true, dbl);
+    }
+    addDrape(x, y, z, tile) {
+      const cx = x + 0.5, cz = z + 0.5, r = 0.44;
+      for (const [dx, dz] of [[r, r], [r, -r]]) {
+        this.addQuad([cx-dx,y+1,cz-dz],[cx-dx,y,cz-dz],[cx+dx,y,cz+dz],[cx+dx,y+1,cz+dz], [0,1,0], tile, 0,0,1,1, [0.95,0.95,0.88,0.88], true, true);
+      }
+    }
+  }
+
+  class TreeVoxelGrid {
+    constructor() { this.cells = new Map(); }
+    stampFullBlock(bx, by, bz) {
+      const qx0 = bx*4, qy0 = by*4, qz0 = bz*4;
+      for (let dy=0;dy<4;dy++) for (let dz=0;dz<4;dz++) for (let dx=0;dx<4;dx++) this.cells.set(`${qx0+dx},${qy0+dy},${qz0+dz}`, 16);
+    }
+    stampBrush(cx, cy, cz, sizeQ, tier) {
+      const qx0 = Math.round(cx*4 - sizeQ*0.5), qy0 = Math.round(cy*4 - sizeQ*0.5), qz0 = Math.round(cz*4 - sizeQ*0.5);
+      for (let dy=0;dy<sizeQ;dy++) for (let dz=0;dz<sizeQ;dz++) for (let dx=0;dx<sizeQ;dx++) {
+        const k = `${qx0+dx},${qy0+dy},${qz0+dz}`, prev = this.cells.get(k);
+        if (!prev || prev < tier) this.cells.set(k, tier);
+      }
+    }
+    taperPath(pts, sizeStart, sizeEnd, splitT = 0.42) {
+      let tot = 0; const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1], pts[i+1][2]-pts[i][2]); lens.push(l); tot += l; }
+      if (tot < 0.01) return;
+      let acc = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i+1], sl = lens[i], steps = Math.max(3, Math.ceil(sl * 8));
+        for (let s = 0; s <= steps; s++) {
+          const u = s / steps, tG = (acc + sl * u) / tot;
+          const sz = (tG <= splitT) ? sizeStart : sizeEnd;
+          this.stampBrush(a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u, sz, sz >= 4 ? 16 : (sz === 3 ? 12 : 8));
+        }
+        acc += sl;
+      }
+    }
+    emit(mb, ox, oy, oz, barkTile, topTile) {
+      const has = (qx,qy,qz) => this.cells.has(`${qx},${qy},${qz}`);
+      const AO = [1.0, 0.84, 0.70, 0.56];
+      const vAO = (a,b,c) => (a && b) ? AO[3] : AO[(a?1:0)+(b?1:0)+(c?1:0)];
+      const FACES = [
+        { n:[0,1,0],  v:[[0,1,1],[1,1,1],[1,1,0],[0,1,0]], ao:[[-1,1,0],[0,1,1],[1,1,0],[0,1,1],[1,1,0],[0,1,-1],[-1,1,0],[0,1,-1]] },
+        { n:[0,-1,0], v:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]], ao:[[-1,-1,0],[0,-1,-1],[1,-1,0],[0,-1,-1],[1,-1,0],[0,-1,1],[-1,-1,0],[0,-1,1]] },
+        { n:[0,0,1],  v:[[0,1,1],[0,0,1],[1,0,1],[1,1,1]], ao:[[-1,0,1],[0,1,1],[-1,0,1],[0,-1,1],[1,0,1],[0,-1,1],[1,0,1],[0,1,1]] },
+        { n:[0,0,-1], v:[[1,1,0],[1,0,0],[0,0,0],[0,1,0]], ao:[[1,0,-1],[0,1,-1],[1,0,-1],[0,-1,-1],[-1,0,-1],[0,-1,-1],[-1,0,-1],[0,1,-1]] },
+        { n:[1,0,0],  v:[[1,1,1],[1,0,1],[1,0,0],[1,1,0]], ao:[[1,0,1],[1,1,0],[1,0,1],[1,-1,0],[1,0,-1],[1,-1,0],[1,0,-1],[1,1,0]] },
+        { n:[-1,0,0], v:[[0,1,0],[0,0,0],[0,0,1],[0,1,1]], ao:[[-1,0,-1],[-1,1,0],[-1,0,-1],[-1,-1,0],[-1,0,1],[-1,-1,0],[-1,0,1],[-1,1,0]] }
+      ];
+      for (const [k, tier] of this.cells.entries()) {
+        const [qx, qy, qz] = k.split(',').map(Number);
+        const wx = ox + qx*0.25, wy = oy + qy*0.25, wz = oz + qz*0.25;
+        let sideT = barkTile, capT = topTile;
+        if (STATE.tierColors) sideT = capT = tier === 16 ? T.TIER_16 : (tier === 12 ? T.TIER_12 : T.TIER_8);
+        const ux = (((qx%4)+4)%4)*0.25, uz = (((qz%4)+4)%4)*0.25, vy = (3-(((qy%4)+4)%4))*0.25;
+        for (const f of FACES) {
+          const [nx,ny,nz] = f.n; if (has(qx+nx, qy+ny, qz+nz)) continue;
+          const pts = f.v.map(q => [wx + q[0]*0.25, wy + q[1]*0.25, wz + q[2]*0.25]);
+          const ao4 = [1,1,1,1];
+          for (let vi = 0; vi < 4; vi++) {
+            const d1 = f.ao[vi*2], d2 = f.ao[vi*2+1];
+            ao4[vi] = vAO(has(qx+d1[0],qy+d1[1],qz+d1[2]), has(qx+d2[0],qy+d2[1],qz+d2[2]), has(qx+d1[0]+d2[0]-nx,qy+d1[1]+d2[1]-ny,qz+d1[2]+d2[2]-nz));
+          }
+          let u0 = ux, v0 = uz; if (ny === 0) { u0 = nx !== 0 ? uz : ux; v0 = vy; }
+          mb.addQuad(pts[0], pts[1], pts[2], pts[3], f.n, ny !== 0 ? capT : sideT, u0, v0, u0+0.25, v0+0.25, ao4, ny === 0, false);
+        }
+      }
+    }
+  }
+
+  function emitLeaves(mb, leafMap, ox, oy, oz) {
+    if (!STATE.showLeaves) return;
+    const has = (x,y,z) => leafMap.has(`${x},${y},${z}`);
+    for (const [k, tile] of leafMap.entries()) {
+      const [x,y,z] = k.split(',').map(Number);
+      const skip = (has(x,y+1,z)?1:0)|(has(x,y-1,z)?2:0)|(has(x,y,z+1)?4:0)|(has(x,y,z-1)?8:0)|(has(x+1,y,z)?16:0)|(has(x-1,y,z)?32:0);
+      if (skip === 63) continue;
+      mb.addBox(ox+x, oy+y, oz+z, ox+x+1, oy+y+1, oz+z+1, tile, 0.96, skip, true);
+    }
+  }
+
+  // =========================================================================
+  // 5. ALL 30 SCULPTED TREES (5 SPECIES × 6 LIFECYCLE STAGES!)
+  //    Stages: 'sapling' | 'young' | 'form_a' | 'form_b' | 'ancient' | 'dead'
+  // =========================================================================
+  const PAL = {
+    willow:     { bark: T.W_BARK, top: T.W_TOP, dead: T.W_DEAD, plank: T.W_PLANK, lTop: T.W_LEAF, lBot: T.W_SHADE },
+    waterberry: { bark: T.B_BARK, top: T.B_TOP, dead: T.B_DEAD, plank: T.B_PLANK, lTop: T.B_LEAF, lBot: T.B_SHADE, alt: T.B_BERRY },
+    olive:      { bark: T.O_BARK, top: T.O_TOP, dead: T.O_DEAD, plank: T.O_PLANK, lTop: T.O_LEAF, lBot: T.O_SILVER },
+    bushwillow: { bark: T.R_BARK, top: T.R_TOP, dead: T.R_DEAD, plank: T.R_PLANK, lTop: T.R_GOLD, lBot: T.R_LEAF, alt: T.R_RUSSET },
+    fever:      { bark: T.F_BARK, top: T.F_TOP, dead: T.F_DEAD, plank: T.F_PLANK, lTop: T.F_LEAF, lBot: T.F_SHADE }
+  };
+
+  function buildTree(mb, kind, stage, ox, oy, oz, yawRad = 0) {
+    const p = PAL[kind], dead = (stage === 'dead');
+    const barkT = dead ? p.dead : p.bark, topT = dead ? p.dead : p.top;
+    const cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
+    const rotPt = ([x,y,z]) => [x*cosY - z*sinY + 0.5, y, x*sinY + z*cosY + 0.5];
+
+    const tg = new TreeVoxelGrid(), leaves = new Map(), drapes = [];
+    const bough = (pts, sA = 3, sB = 2, split = 0.42) => tg.taperPath(pts.map(rotPt), sA, sB, split);
+
+    const dome = (cx, cy, cz, rx, ry, rz, topT, botT, seed, opts = {}) => {
+      if (dead) return;
+      const [rcx, , rcz] = rotPt([cx, cy, cz]);
+      const flat = opts.flat ?? false, alt = opts.alt ?? null, altP = opts.altP ?? 0, air = opts.air ?? 0.34;
+      for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++) {
+        if (flat && dy < -Math.floor(ry * 0.55)) continue;
+        for (let dz = -Math.ceil(rz); dz <= Math.ceil(rz); dz++) for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
+          const d = Math.hypot(dx/rx, dy/ry, dz/rz);
+          const j = (hash3(dx+Math.round(rcx), dy+Math.round(cy), dz+Math.round(rcz), seed) - 0.5) * air;
+          if (d + j <= 1.0) {
+            const lx = Math.floor(rcx+dx), ly = Math.floor(cy+dy), lz = Math.floor(rcz+dz);
+            if (dy < 0 && d > 0.72 && hash3(lx,ly,lz,seed+17) > 0.55) continue;
+            let t = dy < 0 ? botT : topT;
+            if (alt && dy >= 0 && hash3(lx,ly,lz,seed+41) < altP) t = alt;
+            leaves.set(`${lx},${ly},${lz}`, t);
+          }
+        }
+      }
+    };
+
+    const addWillowDrapes = (minY = 2, seed = 149) => {
+      if (dead || kind !== 'willow') return;
+      for (const [k] of leaves.entries()) {
+        const [lx, ly, lz] = k.split(',').map(Number);
+        if (leaves.has(`${lx},${ly-1},${lz}`)) continue;
+        const hn = (leaves.has(`${lx+1},${ly},${lz}`)?1:0)+(leaves.has(`${lx-1},${ly},${lz}`)?1:0)+(leaves.has(`${lx},${ly},${lz+1}`)?1:0)+(leaves.has(`${lx},${ly},${lz-1}`)?1:0);
+        if (hn >= 4) continue;
+        const r = hash3(lx, ly, lz, seed);
+        if (r > 0.42 && ly >= minY + 1) {
+          const dl = r > 0.80 ? 3 : (r > 0.58 ? 2 : 1);
+          for (let d = 1; d <= dl; d++) {
+            if (ly - d < minY) break;
+            drapes.push({ x: lx, y: ly - d, z: lz, tile: d === dl ? T.W_DRAPE_TIP : T.W_DRAPE });
+          }
+        }
+      }
+    };
+
+    // --- 1. SAPLING (every species has its own miniature silhouette!) ---
+    if (stage === 'sapling') {
+      tg.stampBrush(0.5, 0.375, 0.5, 3, 12);
+      const tall = kind === 'fever' ? 2.5 : 1.9;
+      bough([[0, 0.35, 0], [0.15, tall * 0.65, 0.05], [0.55, tall, 0.15]], 2, 2, 0.0);
+      bough([[0.12, tall * 0.55, 0.05], [-0.40, tall * 0.92, -0.15]], 2, 2, 0.0);
+      dome(0.2, tall + 0.35, 0.0, 1.15, 0.85, 1.15, p.lTop, p.lBot, 11, { alt: p.alt, altP: 0.18 });
+      if (kind === 'willow') addWillowDrapes(1, 17);
+    }
+
+    // --- 2. YOUNG (solid 1x1 trunk -> 12px collar -> 8px limbs!) ---
+    else if (stage === 'young') {
+      const th = kind === 'fever' ? 3 : 2;
+      for (let y = 0; y < th; y++) tg.stampFullBlock(0, y, 0);
+      tg.stampBrush(0.5, th + 0.125, 0.5, 3, 12);
+      bough([[-0.65, 0.25, 0.25], [0, 0.65, 0]], 2, 3, 0.5);
+      const lift = kind === 'fever' ? 2.6 : 1.9;
+      bough([[0, th - 0.1, 0], [0.65, th + lift*0.45, 0.2], [1.7, th + lift, 0.5]], 3, 2, 0.42);
+      bough([[0, th - 0.1, 0], [-0.55, th + lift*0.45, -0.2], [-1.5, th + lift*0.95, -0.5]], 3, 2, 0.42);
+      bough([[0, th, 0], [0.1, th + lift*0.6, -0.7], [0.3, th + lift*1.1, -1.4]], 3, 2, 0.38);
+      const flat = (kind === 'fever' || kind === 'olive' || kind === 'waterberry');
+      dome(1.6, th + lift + 0.4, 0.4, 1.65, flat ? 1.1 : 1.3, 1.55, p.lTop, p.lBot, 21, { flat, alt: p.alt, altP: 0.20 });
+      dome(-1.4, th + lift + 0.3, -0.4, 1.55, flat ? 1.05 : 1.25, 1.50, p.lTop, p.lBot, 29, { flat, alt: p.alt, altP: 0.18 });
+      dome(0.2, th + lift + 0.9, -0.9, 1.60, flat ? 1.1 : 1.3, 1.55, p.lTop, p.lBot, 37, { flat, alt: p.alt, altP: 0.18 });
+      addWillowDrapes(2, 43);
+    }
+
+    // --- 3. FORM A (Signature Mature Hero) & DEAD SNAG ---
+    else if (stage === 'form_a' || stage === 'dead') {
+      if (kind === 'willow') {
+        for (let y = 0; y < 4; y++) tg.stampFullBlock(0, y, 0);
+        bough([[-0.9, 0.25, 0.4], [0, 0.85, 0]], 2, 3, 0.48);
+        bough([[0.85, 0.25, -0.35], [0, 0.85, 0]], 2, 3, 0.48);
+        bough([[0.2, 0.25, -0.8], [0, 0.75, 0]], 2, 3, 0.50);
+        tg.stampBrush(0.5, 4.125, 0.5, 3, 12);
+        bough([[0, 3.7, 0], [1.0, 4.7, 0.2], [2.6, 5.8, 0.5], [4.2, 6.1, 0.7], [5.0, 5.6, 0.8]], 3, 2, 0.42);
+        bough([[2.1, 5.4, 0.4], [3.3, 6.5, -1.2], [4.1, 6.4, -1.8]], 2, 2, 0.0);
+        bough([[0, 3.8, 0], [-0.8, 4.9, -0.4], [-2.1, 6.2, -1.0], [-2.9, 6.7, -1.3]], 3, 2, 0.40);
+        bough([[0, 3.8, 0], [0.4, 5.0, 1.0], [1.3, 6.5, 2.4], [2.1, 6.6, 3.1]], 3, 2, 0.40);
+        dome(4.1, 6.2, 0.6, 2.4, 1.5, 2.3, p.lTop, p.lBot, 101);
+        dome(3.4, 6.7, -1.4, 2.0, 1.4, 1.9, p.lTop, p.lBot, 107);
+        dome(1.8, 7.0, 2.5, 2.1, 1.4, 2.0, p.lTop, p.lBot, 113);
+        dome(-2.4, 7.0, -1.1, 2.2, 1.5, 2.1, p.lTop, p.lBot, 127);
+        dome(0.6, 7.5, 0.1, 2.6, 1.6, 2.4, p.lTop, p.lBot, 131);
+        addWillowDrapes(2, 149);
+      } else if (kind === 'waterberry') {
+        for (let y = 0; y < 4; y++) tg.stampFullBlock(0, y, 0);
+        tg.stampFullBlock(1, 0, 0);
+        bough([[-1.2, 0.18, 0.55], [-0.35, 0.70, 0.15], [0, 1.15, 0]], 2, 3, 0.52);
+        bough([[1.3, 0.18, -0.55], [0.40, 0.75, -0.15], [0, 1.25, 0]], 2, 3, 0.52);
+        bough([[0.35, 0.18, 1.10], [0.10, 0.65, 0.35], [0, 1.0, 0]], 2, 3, 0.50);
+        tg.stampBrush(0.5, 4.125, 0.5, 3, 12);
+        bough([[0, 3.8, 0], [1.0, 4.9, 0.3], [2.6, 6.2, 0.7], [3.8, 7.0, 1.0]], 3, 2, 0.45);
+        bough([[0, 3.8, 0], [-0.9, 4.9, -0.3], [-2.4, 6.3, -0.8], [-3.5, 7.2, -1.1]], 3, 2, 0.45);
+        bough([[0, 3.9, 0], [0.2, 5.1, -1.0], [0.6, 6.6, -2.4], [1.0, 7.5, -3.1]], 3, 2, 0.42);
+        bough([[0, 3.9, 0], [-0.2, 5.0, 1.0], [-0.7, 6.4, 2.3], [-1.1, 7.1, 3.0]], 3, 2, 0.42);
+        bough([[0, 4.0, 0], [0.15, 5.8, 0.05], [0.3, 7.5, -0.1]], 3, 2, 0.45);
+        dome(3.6, 7.3, 0.9, 2.3, 1.5, 2.1, p.lTop, p.lBot, 201, { flat: true, alt: p.alt, altP: 0.24 });
+        dome(-3.2, 7.5, -1.0, 2.4, 1.5, 2.2, p.lTop, p.lBot, 207, { flat: true, alt: p.alt, altP: 0.22 });
+        dome(0.9, 7.8, -2.9, 2.2, 1.5, 2.1, p.lTop, p.lBot, 213, { flat: true, alt: p.alt, altP: 0.20 });
+        dome(-0.9, 7.4, 2.7, 2.1, 1.4, 2.0, p.lTop, p.lBot, 223, { flat: true, alt: p.alt, altP: 0.24 });
+        dome(0.2, 8.4, 0.0, 2.7, 1.7, 2.5, p.lTop, p.lBot, 229, { flat: false, alt: p.alt, altP: 0.16 });
+      } else if (kind === 'olive') {
+        for (let y = 0; y < 3; y++) tg.stampFullBlock(0, y, 0);
+        bough([[-0.95, 0.20, -0.35], [0, 0.80, 0]], 2, 3, 0.50);
+        bough([[0.95, 0.20, 0.40], [0, 0.80, 0]], 2, 3, 0.50);
+        bough([[0.15, 0.20, -0.90], [0, 0.70, 0]], 2, 3, 0.50);
+        tg.stampBrush(0.5, 3.125, 0.5, 3, 12);
+        bough([[0, 2.7, 0], [0.9, 3.7, 0.3], [2.4, 4.6, 0.8], [3.9, 5.3, 1.1]], 3, 2, 0.45);
+        bough([[2.1, 4.4, 0.7], [2.8, 5.9, -0.9]], 2, 2, 0.0);
+        bough([[0, 2.8, 0], [-0.9, 3.8, -0.2], [-2.5, 4.9, -0.6], [-3.8, 5.8, -0.9]], 3, 2, 0.45);
+        bough([[0, 2.8, 0], [0.2, 4.0, -1.0], [0.5, 5.4, -2.5], [0.9, 6.2, -3.2]], 3, 2, 0.42);
+        bough([[0, 2.8, 0], [-0.3, 3.9, 0.9], [-0.9, 5.3, 2.3], [-1.5, 6.0, 3.0]], 3, 2, 0.42);
+        bough([[0, 3.0, 0], [0.2, 4.7, 0.1], [-0.2, 6.4, 0.2]], 3, 2, 0.46);
+        dome(3.7, 5.6, 1.0, 2.3, 1.35, 2.1, p.lTop, p.lBot, 301, { flat: true });
+        dome(2.7, 6.3, -1.0, 1.9, 1.25, 1.8, p.lTop, p.lBot, 307, { flat: true });
+        dome(-3.6, 6.1, -0.8, 2.4, 1.40, 2.1, p.lTop, p.lBot, 313, { flat: true });
+        dome(0.8, 6.6, -3.0, 2.2, 1.35, 2.0, p.lTop, p.lBot, 317, { flat: true });
+        dome(-1.4, 6.4, 2.8, 2.1, 1.35, 1.9, p.lTop, p.lBot, 331, { flat: true });
+        dome(-0.1, 7.1, 0.1, 2.6, 1.50, 2.4, p.lTop, p.lBot, 337, { flat: false });
+      } else if (kind === 'bushwillow') {
+        for (let y = 0; y < 4; y++) tg.stampFullBlock(0, y, 0);
+        bough([[-0.85, 0.25, 0.35], [0, 0.80, 0]], 2, 3, 0.48);
+        bough([[0.85, 0.25, -0.35], [0, 0.80, 0]], 2, 3, 0.48);
+        tg.stampBrush(0.5, 4.125, 0.5, 3, 12);
+        bough([[0, 3.7, 0], [0.9, 4.8, 0.2], [2.4, 6.1, 0.5], [4.0, 7.0, 0.8], [4.7, 7.2, 1.0]], 3, 2, 0.42);
+        bough([[2.1, 5.8, 0.4], [2.9, 7.3, -1.4]], 2, 2, 0.0);
+        bough([[0, 3.8, 0], [-0.9, 4.9, -0.3], [-2.3, 6.4, -0.8], [-3.4, 7.5, -1.2]], 3, 2, 0.42);
+        bough([[0, 3.8, 0], [0.3, 5.1, 1.0], [1.0, 6.6, 2.4], [1.6, 7.4, 3.1]], 3, 2, 0.40);
+        bough([[0, 3.8, 0], [-0.2, 5.1, -1.0], [-0.6, 6.7, -2.3]], 3, 2, 0.38);
+        dome(4.3, 7.4, 0.9, 2.3, 1.4, 2.1, p.lTop, p.lBot, 401, { alt: p.alt, altP: 0.28 });
+        dome(2.9, 7.6, -1.4, 2.0, 1.3, 1.9, p.lBot, p.lBot, 409, { alt: p.lTop, altP: 0.48 });
+        dome(-3.2, 7.8, -1.1, 2.3, 1.45, 2.1, p.lTop, p.lBot, 419, { alt: p.alt, altP: 0.24 });
+        dome(1.5, 7.7, 2.9, 2.1, 1.35, 1.9, p.lBot, p.lBot, 421, { alt: p.lTop, altP: 0.42 });
+        dome(-0.6, 7.2, -2.2, 2.0, 1.35, 1.9, p.lBot, p.lBot, 431, { alt: p.lTop, altP: 0.38 });
+        dome(0.4, 8.3, 0.2, 2.5, 1.5, 2.3, p.lTop, p.lBot, 439, { alt: p.alt, altP: 0.18 });
+      } else if (kind === 'fever') {
+        for (let y = 0; y < 6; y++) tg.stampFullBlock(0, y, 0);
+        bough([[-0.75, 0.25, 0.30], [0, 0.85, 0]], 2, 3, 0.48);
+        bough([[0.75, 0.25, -0.30], [0, 0.85, 0]], 2, 3, 0.48);
+        tg.stampBrush(0.5, 6.125, 0.5, 3, 12);
+        bough([[0, 5.7, 0], [0.85, 7.0, 0.3], [2.3, 8.8, 0.8], [3.8, 10.3, 1.3], [4.5, 10.7, 1.5]], 3, 2, 0.42);
+        bough([[2.2, 8.6, 0.7], [3.1, 10.3, -1.2]], 2, 2, 0.0);
+        bough([[0, 5.7, 0], [-0.85, 7.0, -0.3], [-2.2, 8.9, -0.7], [-3.6, 10.4, -1.1], [-4.3, 10.8, -1.3]], 3, 2, 0.42);
+        bough([[0, 5.8, 0], [0.2, 7.2, -0.9], [0.6, 9.2, -2.5], [1.1, 10.7, -3.5]], 3, 2, 0.40);
+        bough([[0, 5.8, 0], [-0.2, 7.1, 0.9], [-0.6, 9.0, 2.4], [-1.1, 10.4, 3.4]], 3, 2, 0.40);
+        dome(4.1, 10.9, 1.4, 2.7, 1.15, 2.4, p.lTop, p.lBot, 501, { flat: true, air: 0.44 });
+        dome(3.0, 10.7, -1.2, 2.2, 1.10, 2.0, p.lTop, p.lBot, 509, { flat: true, air: 0.44 });
+        dome(-3.8, 11.0, -1.2, 2.7, 1.15, 2.4, p.lTop, p.lBot, 521, { flat: true, air: 0.44 });
+        dome(1.0, 11.1, -3.3, 2.5, 1.15, 2.3, p.lTop, p.lBot, 523, { flat: true, air: 0.44 });
+        dome(-1.0, 10.8, 3.2, 2.4, 1.15, 2.2, p.lTop, p.lBot, 541, { flat: true, air: 0.44 });
+        dome(0.2, 11.5, 0.1, 3.0, 1.25, 2.8, p.lTop, p.lBot, 547, { flat: true, air: 0.44 });
+      }
+      // Dead Snag snapped spire + broken crown feel
+      if (dead) {
+        const sh = kind === 'fever' ? 7.8 : 5.4;
+        bough([[0, sh - 1.4, 0], [0.25, sh + 1.0, -0.15]], 2, 2, 0.0);
+      }
+    }
+
+    // --- 4. FORM B (Distinct Natural Grove Variant!) ---
+    else if (stage === 'form_b') {
+      if (kind === 'willow') {
+        // Twin-Arch Low Bank Leaner (sweeps wide left & right over pool!)
+        for (let y = 0; y < 3; y++) tg.stampFullBlock(0, y, 0);
+        tg.stampBrush(0.5, 3.125, 0.5, 3, 12);
+        bough([[-0.9, 0.25, 0.2], [0, 0.8, 0]], 2, 3, 0.5);
+        bough([[0, 2.7, 0], [1.1, 3.7, 0.8], [2.7, 4.9, 1.8], [4.3, 5.2, 2.5], [5.0, 4.7, 2.8]], 3, 2, 0.44);
+        bough([[0, 2.7, 0], [1.0, 3.9, -0.9], [2.5, 5.2, -2.0], [3.9, 5.4, -2.7]], 3, 2, 0.44);
+        bough([[0, 2.8, 0], [-0.9, 4.2, 0.1], [-2.1, 5.7, 0.3]], 3, 2, 0.40);
+        dome(4.2, 5.4, 2.3, 2.3, 1.45, 2.2, p.lTop, p.lBot, 161);
+        dome(3.5, 5.8, -2.3, 2.2, 1.45, 2.1, p.lTop, p.lBot, 167);
+        dome(-1.8, 6.2, 0.2, 2.2, 1.5, 2.1, p.lTop, p.lBot, 173);
+        dome(1.2, 6.6, 0.0, 2.5, 1.55, 2.4, p.lTop, p.lBot, 179);
+        addWillowDrapes(2, 181);
+      } else if (kind === 'waterberry') {
+        // Cascade Cliff-Ledge Clinger (cascading 12->8px roots gripping a 2-block granite drop!)
+        for (let y = 0; y < 3; y++) tg.stampFullBlock(0, y, 0);
+        tg.stampBrush(0.5, 3.125, 0.5, 3, 12);
+        // Deep stepped waterfall-ledge roots pouring 2 blocks down the front!
+        bough([[0, 0.8, 0], [0.9, 0.3, 0.5], [1.5, -0.8, 0.9], [1.8, -2.0, 1.1]], 3, 2, 0.42);
+        bough([[0, 0.8, 0], [0.8, 0.2, -0.6], [1.4, -1.0, -0.9], [1.7, -2.0, -1.1]], 3, 2, 0.42);
+        bough([[-1.1, 0.2, 0.1], [0, 0.8, 0]], 2, 3, 0.50);
+        bough([[0, 2.8, 0], [1.0, 4.0, 0.2], [2.7, 5.5, 0.5], [4.1, 6.3, 0.8]], 3, 2, 0.44);
+        bough([[0, 2.9, 0], [-0.9, 4.2, -0.5], [-2.2, 5.9, -1.3]], 3, 2, 0.42);
+        bough([[0, 2.9, 0], [0.2, 4.5, -1.1], [0.6, 6.3, -2.5]], 3, 2, 0.40);
+        bough([[0, 2.9, 0], [0.3, 4.4, 1.1], [0.8, 6.1, 2.5]], 3, 2, 0.40);
+        dome(3.7, 6.6, 0.7, 2.4, 1.5, 2.2, p.lTop, p.lBot, 241, { flat: true, alt: p.alt, altP: 0.26 });
+        dome(-2.0, 6.4, -1.2, 2.2, 1.45, 2.0, p.lTop, p.lBot, 251, { flat: true, alt: p.alt, altP: 0.22 });
+        dome(0.6, 6.8, -2.3, 2.1, 1.4, 2.0, p.lTop, p.lBot, 257, { flat: true, alt: p.alt, altP: 0.20 });
+        dome(0.8, 6.6, 2.3, 2.1, 1.4, 2.0, p.lTop, p.lBot, 263, { flat: true, alt: p.alt, altP: 0.24 });
+        dome(0.6, 7.6, 0.1, 2.6, 1.6, 2.4, p.lTop, p.lBot, 269, { flat: false, alt: p.alt, altP: 0.18 });
+      } else if (kind === 'olive') {
+        // Twin-Trunk Highland Bonsai Fork
+        tg.stampFullBlock(0, 0, 0); tg.stampFullBlock(0, 1, 0);
+        tg.stampFullBlock(1, 0, 0);
+        bough([[-0.9, 0.2, 0.3], [0, 0.7, 0]], 2, 3, 0.5);
+        bough([[0, 1.7, 0], [-0.8, 2.8, -0.3], [-2.1, 4.2, -0.8], [-3.4, 5.4, -1.2]], 3, 2, 0.48);
+        bough([[1.0, 0.9, 0], [1.4, 2.2, 0.3], [2.4, 3.8, 0.9], [3.6, 5.0, 1.3]], 3, 2, 0.48);
+        bough([[1.4, 2.4, 0.3], [1.1, 4.4, -1.5], [1.0, 5.9, -2.6]], 3, 2, 0.40);
+        bough([[-0.8, 2.9, -0.3], [-0.4, 4.8, 1.5], [-0.3, 6.2, 2.5]], 3, 2, 0.40);
+        dome(-3.1, 5.8, -1.1, 2.4, 1.4, 2.2, p.lTop, p.lBot, 347, { flat: true });
+        dome(3.4, 5.4, 1.2, 2.4, 1.4, 2.2, p.lTop, p.lBot, 353, { flat: true });
+        dome(1.0, 6.3, -2.4, 2.2, 1.35, 2.0, p.lTop, p.lBot, 359, { flat: true });
+        dome(-0.3, 6.6, 2.3, 2.2, 1.35, 2.0, p.lTop, p.lBot, 367, { flat: true });
+        dome(0.2, 7.1, 0.0, 2.5, 1.5, 2.3, p.lTop, p.lBot, 373, { flat: false });
+      } else if (kind === 'bushwillow') {
+        // Low Spreading Sunny-Bend Canopy (warm golden-russet flush!)
+        for (let y = 0; y < 3; y++) tg.stampFullBlock(0, y, 0);
+        tg.stampBrush(0.5, 3.125, 0.5, 3, 12);
+        bough([[-0.9, 0.25, -0.3], [0, 0.75, 0]], 2, 3, 0.5);
+        bough([[0, 2.7, 0], [1.2, 3.7, 0.4], [3.1, 5.0, 1.0], [4.6, 5.8, 1.4]], 3, 2, 0.44);
+        bough([[0, 2.7, 0], [-1.1, 3.8, -0.5], [-2.8, 5.3, -1.3], [-4.0, 6.2, -1.8]], 3, 2, 0.44);
+        bough([[0, 2.8, 0], [0.3, 4.1, -1.2], [0.8, 5.7, -2.8]], 3, 2, 0.40);
+        bough([[0, 2.8, 0], [-0.3, 4.0, 1.2], [-0.8, 5.6, 2.8]], 3, 2, 0.40);
+        dome(4.2, 6.1, 1.3, 2.5, 1.4, 2.2, p.lTop, p.lBot, 449, { alt: p.alt, altP: 0.36 });
+        dome(-3.7, 6.5, -1.6, 2.5, 1.45, 2.2, p.lTop, p.lBot, 457, { alt: p.alt, altP: 0.32 });
+        dome(0.8, 6.2, -2.6, 2.2, 1.35, 2.1, p.lBot, p.lBot, 461, { alt: p.lTop, altP: 0.55 });
+        dome(-0.8, 6.1, 2.6, 2.2, 1.35, 2.1, p.lBot, p.lBot, 463, { alt: p.lTop, altP: 0.55 });
+        dome(0.2, 7.2, 0.0, 2.7, 1.5, 2.5, p.lTop, p.lBot, 467, { alt: p.alt, altP: 0.24 });
+      } else if (kind === 'fever') {
+        // Extra-Tall Double-Tier Grove Spire (14.4b!)
+        for (let y = 0; y < 7; y++) tg.stampFullBlock(0, y, 0);
+        tg.stampBrush(0.5, 7.125, 0.5, 3, 12);
+        bough([[-0.7, 0.25, 0.25], [0, 0.85, 0]], 2, 3, 0.5);
+        bough([[0, 5.4, 0], [1.1, 6.7, 0.4], [2.8, 8.2, 1.0], [3.9, 8.7, 1.3]], 3, 2, 0.42);
+        bough([[0, 6.8, 0], [-0.9, 8.2, -0.3], [-2.5, 10.2, -0.8], [-3.8, 11.6, -1.2]], 3, 2, 0.42);
+        bough([[0, 6.8, 0], [0.8, 8.4, -0.8], [2.2, 10.6, -2.2], [3.3, 12.0, -3.0]], 3, 2, 0.42);
+        bough([[0, 6.9, 0], [-0.2, 8.6, 1.0], [-0.6, 10.8, 2.6], [-1.0, 12.1, 3.4]], 3, 2, 0.40);
+        dome(3.6, 9.0, 1.2, 2.5, 1.05, 2.2, p.lTop, p.lBot, 557, { flat: true, air: 0.45 });
+        dome(-3.5, 11.9, -1.1, 2.7, 1.15, 2.4, p.lTop, p.lBot, 563, { flat: true, air: 0.44 });
+        dome(3.0, 12.3, -2.8, 2.5, 1.15, 2.3, p.lTop, p.lBot, 569, { flat: true, air: 0.44 });
+        dome(-0.9, 12.4, 3.1, 2.5, 1.15, 2.3, p.lTop, p.lBot, 571, { flat: true, air: 0.44 });
+        dome(0.1, 13.0, -0.2, 3.0, 1.25, 2.7, p.lTop, p.lBot, 577, { flat: true, air: 0.44 });
+      }
+    }
+
+    // --- 5. ANCIENT ELDER (Broad grounded buttress 1x1 base -> thick 12px forks -> grand elder crown!) ---
+    else if (stage === 'ancient') {
+      const h = kind === 'fever' ? 7 : (kind === 'olive' ? 4 : 5);
+      // Buttressed player-breakable full-block base!
+      tg.stampFullBlock(0, 0, 0); tg.stampFullBlock(1, 0, 0); tg.stampFullBlock(0, 0, 1);
+      for (let y = 1; y < h; y++) tg.stampFullBlock(0, y, 0);
+      tg.stampBrush(0.5, h + 0.125, 0.5, 3, 12);
+      // Thick 12px -> 8px ancient root knees
+      bough([[1.6, 0.2, 0.2], [0.4, 1.5, 0.1]], 2, 3, 0.45);
+      bough([[0.2, 0.2, 1.6], [0.1, 1.5, 0.4]], 2, 3, 0.45);
+      bough([[-1.3, 0.2, -0.6], [0, 1.3, 0]], 2, 3, 0.48);
+      bough([[0.3, 0.2, -1.3], [0, 1.2, 0]], 2, 3, 0.48);
+
+      const sp = kind === 'fever' ? 5.2 : 4.6;
+      const lift = kind === 'fever' ? 5.2 : 3.6;
+      bough([[0, h-0.3, 0], [1.2, h+1.0, 0.4], [3.2, h+2.6, 1.0], [sp, h+lift, 1.4]], 3, 2, 0.46);
+      bough([[2.6, h+2.2, 0.8], [3.7, h+lift+0.4, -1.5]], 2, 2, 0.0);
+      bough([[0, h-0.3, 0], [-1.1, h+1.1, -0.3], [-3.0, h+2.8, -0.9], [-sp+0.3, h+lift+0.2, -1.3]], 3, 2, 0.46);
+      bough([[0, h-0.2, 0], [0.2, h+1.3, -1.2], [0.7, h+3.0, -3.0], [1.2, h+lift+0.4, -4.1]], 3, 2, 0.44);
+      bough([[0, h-0.2, 0], [-0.3, h+1.2, 1.2], [-0.8, h+2.8, 2.9], [-1.3, h+lift, 3.9]], 3, 2, 0.44);
+      bough([[0, h, 0], [0.2, h+2.0, 0.1], [0.1, h+lift+0.8, -0.1]], 3, 2, 0.48);
+
+      const flat = (kind === 'fever' || kind === 'olive' || kind === 'waterberry');
+      const ry = kind === 'fever' ? 1.25 : 1.65;
+      const altP = kind === 'waterberry' ? 0.24 : (kind === 'bushwillow' ? 0.30 : 0);
+      dome(sp-0.3, h+lift+0.4, 1.3, 2.8, ry, 2.6, p.lTop, p.lBot, 601, { flat, alt: p.alt, altP });
+      dome(3.5, h+lift+0.7, -1.5, 2.4, ry-0.1, 2.2, p.lTop, p.lBot, 607, { flat, alt: p.alt, altP });
+      dome(-sp+0.6, h+lift+0.6, -1.2, 2.9, ry, 2.6, p.lTop, p.lBot, 613, { flat, alt: p.alt, altP });
+      dome(1.1, h+lift+0.8, -3.8, 2.7, ry, 2.5, p.lTop, p.lBot, 619, { flat, alt: p.alt, altP });
+      dome(-1.2, h+lift+0.5, 3.6, 2.6, ry, 2.4, p.lTop, p.lBot, 631, { flat, alt: p.alt, altP });
+      dome(0.1, h+lift+1.3, 0.0, 3.2, ry+0.2, 3.0, p.lTop, p.lBot, 641, { flat: kind==='fever', alt: p.alt, altP: altP*0.75 });
+      addWillowDrapes(2, 647);
+    }
+
+    tg.emit(mb, ox, oy, oz, barkT, topT);
+    emitLeaves(mb, leaves, ox, oy, oz);
+    if (STATE.showLeaves) for (const dr of drapes) mb.addDrape(ox + dr.x, oy + dr.y, oz + dr.z, dr.tile);
+  }
+
+  // Fallen riverside driftwood log (12px -> 8px smooth taper lying on granite!)
+  function buildFallenBranch(mb, kind, ox, oy, oz) {
+    const p = PAL[kind];
+    const tg = new TreeVoxelGrid();
+    tg.taperPath([[0, 0.375, 0], [1.4, 0.375, 0.25], [3.1, 0.35, 0.55], [4.2, 0.32, 0.2]], 3, 2, 0.52);
+    tg.taperPath([[2.0, 0.35, 0.35], [2.9, 0.72, -0.55]], 2, 2, 0.0);
+    tg.emit(mb, ox, oy, oz, p.dead, p.dead);
+  }
+
+  function buildSteve(mb, cx, cy, cz) {
+    if (!STATE.showSteve) return;
+    mb.addBox(cx-0.23, cy, cz-0.11, cx-0.01, cy+0.72, cz+0.11, T.STEVE_PANTS);
+    mb.addBox(cx+0.01, cy, cz-0.11, cx+0.23, cy+0.72, cz+0.11, T.STEVE_PANTS);
+    mb.addBox(cx-0.24, cy+0.72, cz-0.12, cx+0.24, cy+1.38, cz+0.12, T.STEVE_SHIRT);
+    mb.addBox(cx-0.43, cy+0.76, cz-0.10, cx-0.24, cy+1.38, cz+0.10, T.STEVE_SKIN);
+    mb.addBox(cx+0.24, cy+0.76, cz-0.10, cx+0.43, cy+1.38, cz+0.10, T.STEVE_SKIN);
+    mb.addBox(cx-0.22, cy+1.38, cz-0.22, cx+0.22, cy+1.82, cz+0.22, T.STEVE_SKIN);
+    mb.addBox(cx-0.23, cy+1.66, cz-0.23, cx+0.23, cy+1.84, cz+0.23, T.STEVE_HAIR);
+  }
+
+  // =========================================================================
+  // 6. SCENE BUILDER (6-STAGE SPECIES GALLERY OR FULL ZONED GROVE)
+  // =========================================================================
+  function buildScene() {
+    const op = new MeshBuilder(), wat = new MeshBuilder();
+
+    if (STATE.tab !== 'grove') {
+      const kind = STATE.tab, p = PAL[kind];
+      // Clean sunlit Rocky Steppe granite display terrace (68 x 24 blocks) with turquoise stream channel in front!
+      for (let z = -10; z <= 13; z++) {
+        for (let x = -30; x <= 37; x++) {
+          const isWater = (z >= 8 && z <= 11);
+          // Raised 2-block granite waterfall ledge right under Form B when inspecting Waterberry!
+          const isLedge = (kind === 'waterberry' && x >= 1 && x <= 11 && z <= 2 && z >= -6);
+          const topY = isWater ? -2 : (isLedge ? 2 : 0);
+          let tile = T.PAVEMENT;
+          if (isWater) tile = hash2(x, z, 23) > 0.5 ? T.COBBLE : T.RIVER_BED;
+          else if (isLedge) tile = (z === 2) ? T.WET_ROCK : T.ANDESITE;
+          else if (z < -4) tile = (hash2(Math.floor(x/2), Math.floor(z/2), 41) > 0.45) ? T.GRIT : T.PAVEMENT;
+          op.addBox(x, topY - 1, z, x + 1, topY, z + 1, tile);
+          if (isLedge) {
+            for (let y = 0; y < topY; y++) op.addBox(x, y - 1, z, x + 1, y, z + 1, y === 0 ? T.DRIPSTONE : T.TUFF);
+          }
+          if (isWater) {
+            wat.addQuad([x, -0.12, z+1], [x+1, -0.12, z+1], [x+1, -0.12, z], [x, -0.12, z], [0,1,0], T.WATER, 0,0,1,1, [1,1,1,1], false, false);
+          }
+        }
+      }
+
+      // 6 Lifecycle Stages left -> right!
+      // Sapling (-24), Young (-16), Form A (-5), Form B (+6), Ancient (+19), Dead Snag (+31)
+      buildTree(op, kind, 'sapling', -24, 0, 0, Math.PI * 0.5);
+      buildTree(op, kind, 'young',   -16, 0, 0, Math.PI * 0.5);
+      buildTree(op, kind, 'form_a',   -5, 0, 0, Math.PI * 0.5);
+      buildTree(op, kind, 'form_b',    6, kind === 'waterberry' ? 2 : 0, 0, Math.PI * 0.5);
+      buildTree(op, kind, 'ancient',  19, 0, 0, Math.PI * 0.5);
+      buildTree(op, kind, 'dead',     31, 0, 0, Math.PI * 0.5);
+
+      // Fallen riverside driftwood branch + Plank/Log showcase cubes!
+      if (STATE.showPlanks) {
+        buildFallenBranch(op, kind, 28, 0, 5);
+        // Log + Planks + Dead Wood display pedestal beside Steve!
+        op.addBox(-11, 0, 5, -10, 1, 6, p.bark);
+        op.addBox(-10, 0, 5,  -9, 1, 6, p.plank);
+        op.addBox( -9, 0, 5,  -8, 1, 6, p.dead);
+      }
+      buildSteve(op, -1.2, 0, 5.2);
+      buildSteve(op, 14.5, 0, 5.2);
+      return { op, wat };
+    }
+
+    // ★ FULL ZONED RIVER GROVE SCENE (all 5 species in their exact natural river zones!)
+    for (let z = -22; z <= 24; z++) {
+      const rcx = Math.sin(z * 0.10) * 3.8;
+      const rhw = 4.2 + Math.sin(z * 0.16) * 0.5;
+      const dropZ = Math.round(Math.sin(rcx * 0.25) * 0.8); // 2-block waterfall drop at z ≈ 0!
+      const wy = z <= dropZ ? 2 : 0;
+      for (let x = -22; x <= 22; x++) {
+        const dist = Math.abs(x - rcx);
+        const inW = dist < rhw;
+        const isPlunge = (z === dropZ + 1);
+        let topY;
+        if (inW) topY = isPlunge ? wy - 2 : (dist < rhw * 0.65 ? wy - 2 : wy - 1);
+        else {
+          const bd = dist - rhw;
+          const baseB = z <= dropZ ? 2 : (z === dropZ + 1 ? 1 : 0);
+          topY = baseB + (bd > 4.5 ? Math.min(3, Math.floor((bd - 3.5) * 0.45)) : 0);
+        }
+        let tile = inW ? (z === dropZ ? T.WET_ROCK : (hash2(x,z,17)>0.5 ? T.COBBLE : T.RIVER_BED))
+                       : (dist - rhw < 2.8 ? T.PAVEMENT : (z > 16 ? T.GOLD_GRASS : (hash2(Math.floor(x/2),Math.floor(z/2),31)>0.45 ? T.PAVEMENT : T.GRIT)));
+        for (let y = topY - 2; y <= topY; y++) {
+          if (y < topY && !inW && dist - rhw > 1.5 && z !== dropZ && z !== dropZ + 1) continue;
+          op.addBox(x, y - 1, z, x + 1, y, z + 1, y === topY ? tile : (y % 2 ? T.TUFF : T.DRIPSTONE));
+        }
+        if (inW) {
+          wat.addQuad([x, wy - 0.12, z+1], [x+1, wy - 0.12, z+1], [x+1, wy - 0.12, z], [x, wy - 0.12, z], [0,1,0], T.WATER, 0,0,1,1, [1,1,1,1], false, false);
+          if (isPlunge) {
+            wat.addQuad([x, wy - 0.12, z], [x+1, wy - 0.12, z], [x+1, wy + 1.88, z], [x, wy + 1.88, z], [0,0,1], T.FOAM, 0,0,1,1, [1,1,1,1], false, true);
+            wat.addBox(x + 0.08, wy - 0.1, z, x + 0.92, wy + 0.55, z + 1.2, T.FOAM, 1.0);
+          }
+        }
+      }
+    }
+
+    // Zoned placement of ALL 5 species in mixed ages & forms!
+    buildTree(op, 'waterberry', 'form_b', -8, 2, -1, 0.1);        // Gripping the 2-block waterfall ledge!
+    buildTree(op, 'waterberry', 'ancient', 8, 2, -2, Math.PI-0.2);// Opposite waterfall anchor!
+    buildTree(op, 'willow',     'form_a', -9, 0, 10, 0.15);       // Leaning over calm lower turquoise pool!
+    buildTree(op, 'willow',     'form_b',  8, 2, -12, Math.PI+0.1);// Leaning over upper pool!
+    buildTree(op, 'olive',      'form_a', -14, 3, -9, 0.6);       // Drier upper granite bench!
+    buildTree(op, 'olive',      'form_b',  14, 3, -15, -0.4);     // Upper outer grove anchor!
+    buildTree(op, 'bushwillow', 'form_a',  10, 0, 11, Math.PI-0.1);// Sunny inside bend warmth!
+    buildTree(op, 'bushwillow', 'young',  -12, 0, 18, 0.4);       // Young bend sapling!
+    buildTree(op, 'fever',      'form_a',  12, 0, 20, Math.PI);   // Tall skyline sentinel at golden savanna mouth!
+    buildTree(op, 'willow',     'dead',   -13, 2, -17, 0.3);      // Weathered dead snag!
+    buildFallenBranch(op, 'waterberry', 7, 0, 4);                 // Fallen driftwood log by the plunge!
+    buildSteve(op, -6.5, 0, 7.5);
+    return { op, wat };
+  }
+
+  // =========================================================================
+  // 7. WEBGL RENDERER
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl', { antialias: true });
+  const VS = `
+    attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUv; attribute float aAo;
+    uniform mat4 uMvp; varying vec3 vNorm; varying vec2 vUv; varying float vAo; varying float vDist;
+    void main() { vec4 p = uMvp * vec4(aPos, 1.0); gl_Position = p; vNorm = aNorm; vUv = aUv; vAo = aAo; vDist = p.w; }`;
+  const FS = `
+    precision mediump float;
+    uniform sampler2D uTex; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uAmbCol; uniform vec3 uFogCol;
+    varying vec3 vNorm; varying vec2 vUv; varying float vAo; varying float vDist;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      if (tex.a < 0.15) discard;
+      float ndl = max(dot(normalize(vNorm), normalize(uSunDir)), 0.0);
+      vec3 lit = tex.rgb * (uAmbCol + uSunCol * (0.28 + ndl * 0.72)) * vAo;
+      float f = clamp((vDist - 65.0) / 135.0, 0.0, 1.0);
+      gl_FragColor = vec4(mix(lit, uFogCol, f * 0.55), tex.a);
+    }`;
+  function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+
+  const locPos = gl.getAttribLocation(prog, 'aPos'), locNorm = gl.getAttribLocation(prog, 'aNorm');
+  const locUv = gl.getAttribLocation(prog, 'aUv'), locAo = gl.getAttribLocation(prog, 'aAo');
+  const uMvp = gl.getUniformLocation(prog, 'uMvp'), uSunDir = gl.getUniformLocation(prog, 'uSunDir');
+  const uSunCol = gl.getUniformLocation(prog, 'uSunCol'), uAmbCol = gl.getUniformLocation(prog, 'uAmbCol'), uFogCol = gl.getUniformLocation(prog, 'uFogCol');
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildAtlas());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const mkGpu = () => ({ p: gl.createBuffer(), n: gl.createBuffer(), u: gl.createBuffer(), a: gl.createBuffer(), cnt: 0 });
+  function upGpu(g, mb) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.pos), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.norm), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.u); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.uv), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.a); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mb.ao), gl.STATIC_DRAW);
+    g.cnt = mb.pos.length / 3;
+  }
+  function drawGpu(g) {
+    if (!g.cnt) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.enableVertexAttribArray(locPos); gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.enableVertexAttribArray(locNorm); gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.u); gl.enableVertexAttribArray(locUv); gl.vertexAttribPointer(locUv, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.a); gl.enableVertexAttribArray(locAo); gl.vertexAttribPointer(locAo, 1, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, g.cnt);
+  }
+  const gpuOp = mkGpu(), gpuWat = mkGpu();
+
+  function mat4Persp(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  }
+  function mat4LookAt(eye, ctr, up) {
+    let zx = eye[0]-ctr[0], zy = eye[1]-ctr[1], zz = eye[2]-ctr[2], l = Math.hypot(zx,zy,zz); zx/=l; zy/=l; zz/=l;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx; l = Math.hypot(xx,xy,xz); xx/=l; xy/=l; xz/=l;
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+  }
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c=0;c<4;c++) for (let r=0;r<4;r++) o[c*4+r] = a[0*4+r]*b[c*4+0]+a[1*4+r]*b[c*4+1]+a[2*4+r]*b[c*4+2]+a[3*4+r]*b[c*4+3];
+    return o;
+  }
+
+  const CAMS = {
+    gallery: { dist: 46, yaw: 0.05, pitch: 0.22, target: [4.0, 4.8, 0.5] },
+    mature:  { dist: 21, yaw: 0.22, pitch: 0.20, target: [0.5, 4.8, 0.5] },
+    joint:   { dist: 9.2, yaw: 0.42, pitch: 0.14, target: [-4.5, 4.1, 0.5] },
+    ancient: { dist: 24, yaw: -0.20, pitch: 0.22, target: [24.5, 5.2, 0.5] },
+    walk:    { dist: 14, yaw: 0.35, pitch: 0.09, target: [-1.5, 2.5, 2.5] },
+    grove:   { dist: 38, yaw: 0.42, pitch: 0.34, target: [0.0, 5.5, 1.0] }
+  };
+  let cam = { ...CAMS.gallery, target: [...CAMS.gallery.target] };
+
+  function draw() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr)), h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+
+    const L = LIGHTS[STATE.light];
+    gl.clearColor(L.sky[0], L.sky[1], L.sky[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    const eye = [
+      cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+      cam.target[1] + Math.sin(cam.pitch) * cam.dist,
+      cam.target[2] + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+    ];
+    const mvp = mat4Mul(mat4Persp(46 * Math.PI / 180, w / h, 0.15, 260), mat4LookAt(eye, cam.target, [0, 1, 0]));
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(uMvp, false, mvp);
+    gl.uniform3fv(uSunDir, L.sun); gl.uniform3fv(uSunCol, L.sunC);
+    gl.uniform3fv(uAmbCol, L.amb); gl.uniform3fv(uFogCol, L.sky);
+
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.depthMask(true);
+    drawGpu(gpuOp);
+
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.CULL_FACE); gl.depthMask(false);
+    drawGpu(gpuWat);
+    gl.depthMask(true);
+  }
+
+  // =========================================================================
+  // 8. UI SYNC & INTERACTION
+  // =========================================================================
+  function syncUI() {
+    const info = SPECIES_INFO[STATE.tab];
+    document.getElementById('hudTitle').textContent = info.title;
+    document.getElementById('hudSub').textContent = info.sub;
+    document.getElementById('specCard').innerHTML = `
+      <div><strong class="text-[var(--foreground)]">Natural Zone:</strong> <span class="text-[var(--muted-foreground)]">${info.zone}</span></div>
+      <div><strong class="text-[var(--foreground)]">6 Stages:</strong> <span class="text-[var(--muted-foreground)]">${info.forms}</span></div>
+      <div><strong class="text-[var(--foreground)]">Asset Kit:</strong> <code class="text-[11px] text-[var(--primary)] break-all">${info.blocks}</code></div>
+    `;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      const on = b.dataset.tab === STATE.tab;
+      b.className = on
+        ? 'tab-btn pill px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+        : 'tab-btn pill px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium';
+    });
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      const on = b.dataset.cam === STATE.camKey;
+      b.className = on
+        ? 'cam-btn pill px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] backdrop-blur-sm shadow-sm font-semibold'
+        : 'cam-btn pill px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)]/90 hover:bg-[var(--secondary)] backdrop-blur-sm shadow-sm font-medium';
+    });
+    document.querySelectorAll('.lgt-btn').forEach(b => {
+      const on = b.dataset.light === STATE.light;
+      b.className = on
+        ? 'lgt-btn pill px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+        : 'lgt-btn pill px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium';
+    });
+    const tb = document.getElementById('btnTiers');
+    tb.className = STATE.tierColors
+      ? 'pill px-2.5 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+      : 'pill px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium';
+    const lb = document.getElementById('btnLeaves');
+    lb.textContent = STATE.showLeaves ? 'Leaves: On' : 'Leaves: Off';
+    lb.className = STATE.showLeaves
+      ? 'pill px-2.5 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium'
+      : 'pill px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium';
+    renderTexPreview();
+  }
+
+  function setCam(key) {
+    STATE.camKey = key;
+    let p = (STATE.tab === 'grove' && key === 'gallery') ? CAMS.grove : CAMS[key];
+    if (STATE.tab === 'fever' && key === 'joint') p = { dist: 10.5, yaw: 0.42, pitch: 0.14, target: [-4.5, 6.2, 0.5] };
+    if (STATE.tab === 'grove' && key === 'joint') p = { dist: 10.5, yaw: 0.42, pitch: 0.14, target: [-7.5, 5.2, -0.5] };
+    if (STATE.tab === 'grove' && key === 'walk')  p = { dist: 15.0, yaw: 0.18, pitch: 0.10, target: [0.0, 2.8, 7.5] };
+    cam = { dist: p.dist, yaw: p.yaw, pitch: p.pitch, target: [...p.target] };
+    syncUI(); draw();
+  }
+
+  function rebuild() {
+    const { op, wat } = buildScene();
+    upGpu(gpuOp, op); upGpu(gpuWat, wat);
+    document.getElementById('hudStats').textContent = `${Math.round((op.pos.length + wat.pos.length) / 9).toLocaleString()} tris`;
+    syncUI(); draw();
+  }
+
+  let drag = false, pan = false, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { drag = true; pan = (e.button === 2 || e.shiftKey); lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (pan) {
+      const sc = cam.dist * 0.0018, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+      cam.target[0] -= dx * sc * rx; cam.target[2] -= dx * sc * rz; cam.target[1] += dy * sc;
+    } else {
+      cam.yaw -= dx * 0.007; cam.pitch = clamp(cam.pitch + dy * 0.006, 0.03, 1.48);
+    }
+    draw();
+  });
+  canvas.addEventListener('pointerup', () => { drag = false; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = clamp(cam.dist * (1 + e.deltaY * 0.001), 3.0, 96); draw(); }, { passive: false });
+
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { STATE.tab = b.dataset.tab; setCam('gallery'); rebuild(); }));
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => setCam(b.dataset.cam)));
+  document.querySelectorAll('.lgt-btn').forEach(b => b.addEventListener('click', () => { STATE.light = b.dataset.light; syncUI(); draw(); }));
+  document.getElementById('btnTiers').addEventListener('click', () => { STATE.tierColors = !STATE.tierColors; rebuild(); });
+  document.getElementById('btnLeaves').addEventListener('click', () => { STATE.showLeaves = !STATE.showLeaves; rebuild(); });
+  document.getElementById('btnDrawer').addEventListener('click', () => document.getElementById('drawer').classList.toggle('hidden'));
+  document.getElementById('btnCloseDrawer').addEventListener('click', () => document.getElementById('drawer').classList.add('hidden'));
+  document.getElementById('chkSteve').addEventListener('change', e => { STATE.showSteve = e.target.checked; rebuild(); });
+  document.getElementById('chkPlanks').addEventListener('change', e => { STATE.showPlanks = e.target.checked; rebuild(); });
+  window.addEventListener('resize', draw);
+  window.addEventListener('themechange', draw);
+
+  rebuild();
+})();
+</script>
+</body>
+</html>

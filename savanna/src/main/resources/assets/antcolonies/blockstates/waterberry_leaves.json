@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "variant=normal": {
+      "model": "antcolonies:block/waterberry_leaves"
+    },
+    "variant=shade": {
+      "model": "antcolonies:block/waterberry_leaves_shade"
+    },
+    "variant=fruiting": {
+      "model": "antcolonies:block/waterberry_leaves_fruiting"
+    },
+    "variant=scorched": {
+      "model": "antcolonies:block/waterberry_leaves_scorched"
+    }
+  }
+}

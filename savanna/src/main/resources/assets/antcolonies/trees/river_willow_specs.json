@@ -1,0 +1,105 @@
+{
+  "species": "river_willow",
+  "display_name": "African River Willow",
+  "scientific_name": "Salix mucronata",
+  "approved_studio": "references/rocky_steppe/river_groves_pass2_studio.html (2026-12-17)",
+  "primary_biome": "antcolonies:rocky_steppe",
+  "river_sub_biome": "antcolonies:steppe_river",
+  "natural_zone": "Calm turquoise river pools (bankDist 2.2-3.8b, away from waterfall drops), leaning toward the water with >=2.8b bank headroom.",
+  "architecture": {
+    "player_breakable_trunk": "16px (1x1x1 solid vanilla full blocks: antcolonies:river_willow_wood; drops river_willow_log)",
+    "smooth_transition_collars": "12px (3x3 quarter-cubes via antcolonies:acacia_limb on antcolonies:river_willow_limb)",
+    "sculpted_branches_and_roots": "8px (2x2 quarter-cubes via antcolonies:acacia_limb, splitT 0.40-0.48 so branches taper smoothly out of 12px collars — never a sudden 16px->8px jump!)",
+    "all_around_continuous_bark": true,
+    "leaves_block": "antcolonies:river_willow_leaves",
+    "hanging_drape_block": "antcolonies:river_willow_drape (tip=false|true, min headroom 2.8b over bank)",
+    "dead_wood_note": "Keep off Termites 2.0 food list until Astra integrates Drylands deadwood."
+  },
+  "stages": {
+    "sapling": {
+      "height_blocks": [
+        2.2,
+        2.6
+      ],
+      "block": "antcolonies:river_willow_seedling"
+    },
+    "young": {
+      "height_blocks": [
+        5.4,
+        6.2
+      ],
+      "crown_width_blocks": [
+        4.2,
+        5.2
+      ],
+      "trunk_full_blocks": 2
+    },
+    "form_a": {
+      "name": "Bank-Arching Curtain",
+      "weight": 0.58,
+      "height_blocks": [
+        9,
+        9.8
+      ],
+      "crown_width_blocks": [
+        8.8,
+        10.2
+      ],
+      "trunk_full_blocks": 4,
+      "drape_drop_blocks": [
+        1,
+        3
+      ]
+    },
+    "form_b": {
+      "name": "Twin-Arch Pool Leaner",
+      "weight": 0.42,
+      "height_blocks": [
+        8.4,
+        9.2
+      ],
+      "crown_width_blocks": [
+        8.4,
+        9.6
+      ],
+      "trunk_full_blocks": 3,
+      "drape_drop_blocks": [
+        1,
+        3
+      ]
+    },
+    "ancient": {
+      "name": "Ancient River Willow Elder",
+      "height_blocks": [
+        10.6,
+        11.6
+      ],
+      "crown_width_blocks": [
+        10.6,
+        12
+      ],
+      "trunk_cluster_blocks": 3,
+      "drape_drop_blocks": [
+        1,
+        3
+      ]
+    },
+    "dead_snag": {
+      "height_blocks": [
+        7.8,
+        8.8
+      ],
+      "ground_scatter": {
+        "block": "antcolonies:river_willow_fallen_branch",
+        "count": [
+          2,
+          3
+        ],
+        "radius_blocks": [
+          1.5,
+          4
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/waterberry_bark",
+    "tile_0": "antcolonies:block/waterberry_bark",
+    "tile_1": "antcolonies:block/waterberry_bark_top",
+    "tile_2": "antcolonies:block/waterberry_bark",
+    "tile_3": "antcolonies:block/waterberry_bark_top",
+    "tile_4": "antcolonies:block/waterberry_bark",
+    "tile_10": "antcolonies:block/waterberry_dead_bark",
+    "tile_11": "antcolonies:block/waterberry_dead_silver",
+    "leaf_top": "antcolonies:block/waterberry_leaves",
+    "leaf_mid": "antcolonies:block/waterberry_leaves",
+    "leaf_shade": "antcolonies:block/waterberry_leaves_shade",
+    "leaf_rim": "antcolonies:block/waterberry_leaves_fruiting",
+    "leaf_dry": "antcolonies:block/waterberry_leaves_scorched",
+    "leaf_dry_rim": "antcolonies:block/waterberry_leaves_scorched",
+    "charred": "antcolonies:block/waterberry_bark_charred",
+    "dead_charred": "antcolonies:block/waterberry_dead_charred"
+  }
+}

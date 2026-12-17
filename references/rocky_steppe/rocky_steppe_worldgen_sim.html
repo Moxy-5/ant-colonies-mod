@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rocky Steppe Remake — 900×900 Imperceptible 1-in-30 Climb &amp; Stepped River Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    canvas#glCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    canvas#glCanvas:active { cursor: grabbing; }
+    canvas#miniMap, canvas#fullMap { display: block; image-rendering: pixelated; cursor: crosshair; }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 99px; }
+    .dot { width: 10px; height: 10px; border-radius: 99px; display: inline-block; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.35); }
+    .pill { transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full select-none">
+
+  <!-- Slim Single-Row Header -->
+  <header class="shrink-0 px-2.5 py-1.5 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between gap-2 text-xs overflow-x-auto whitespace-nowrap">
+    <div class="flex items-center gap-1.5">
+      <span class="px-2 py-0.5 rounded font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">900×900 · 1-in-32 Climb</span>
+      <button data-seed="oasis" class="seed-btn pill px-2 py-1 rounded border font-medium">1. Plunge Oasis</button>
+      <button data-seed="merge" class="seed-btn pill px-2 py-1 rounded border font-medium">2. River Merge</button>
+      <button data-seed="gorge" class="seed-btn pill px-2 py-1 rounded border font-medium">3. Twin Feeders</button>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button id="btnMode3D" class="pill px-2.5 py-1 rounded border font-semibold">3D World</button>
+      <button id="btnMode2D" class="pill px-2.5 py-1 rounded border font-medium">2D Map</button>
+      <button id="btnWalk" class="pill px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium">▶ Walk Approach</button>
+      <button id="btnTour" class="pill px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium">▶ Ride River</button>
+      <button id="btnDrawer" class="pill px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium">⚙ Controls</button>
+    </div>
+  </header>
+
+  <!-- Full-Bleed Main Viewport -->
+  <div class="relative flex-1 min-h-0 overflow-hidden bg-[var(--background)]">
+
+    <!-- MODE A: FULL-SCREEN 100% 3D VIEWPORT -->
+    <section id="view3d" class="absolute inset-0">
+      <canvas id="glCanvas"></canvas>
+
+      <!-- Top-Left Camera Pills -->
+      <div class="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1 text-xs pointer-events-auto">
+        <button data-cam="approachEye" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">Approach Eye-Height</button>
+        <button data-cam="cascadeHero" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">Cascade Valley</button>
+        <button data-cam="eyeWalk" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">Riverbank Walk</button>
+        <button data-cam="ending" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">River Ending</button>
+        <button data-cam="overview" class="cam-btn pill px-2.5 py-1 rounded-md border backdrop-blur-sm shadow-sm font-medium">High Overview</button>
+      </div>
+
+      <!-- Bottom-Left Live Readout -->
+      <div class="pointer-events-none absolute bottom-2.5 left-2.5 max-w-[66vw] px-2.5 py-1.5 rounded-md bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur-sm shadow-sm text-xs">
+        <span class="font-semibold" id="hudTitle">Approach Eye-Height — Seamless 1-in-32 Savanna-to-Steppe Climb</span>
+        <span class="text-[var(--primary)] ml-2 font-mono font-semibold" id="hudElev"></span>
+        <div class="text-[var(--muted-foreground)] mt-0.5">Drag: Orbit · Right/Shift-Drag: Pan · Scroll: Zoom · Click minimap to teleport anywhere</div>
+      </div>
+
+      <!-- Bottom-Right Corner Minimap -->
+      <div class="absolute bottom-2.5 right-2.5 rounded-lg bg-[var(--card)]/92 border border-[var(--border)] backdrop-blur-sm shadow-md p-1.5 flex flex-col gap-1 text-xs">
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <span class="font-semibold">900×900 Map</span>
+          <button id="btnExpandMap" class="text-[var(--primary)] hover:underline font-medium">Expand ⤢</button>
+        </div>
+        <canvas id="miniMap" width="180" height="180" class="w-[164px] h-[164px] sm:w-[184px] sm:h-[184px] rounded border border-[var(--border)]"></canvas>
+      </div>
+    </section>
+
+    <!-- MODE B: FULL-SCREEN 2D 900x900 BIOME & ELEVATION MAP -->
+    <section id="view2d" class="hidden absolute inset-0 flex flex-col p-3 gap-2.5 bg-[var(--background)]">
+      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs px-1">
+        <span class="font-semibold text-sm">900×900 Biome, Gentle-Climb Contours &amp; 5-Tree Zoning Map <span class="font-normal text-[var(--muted-foreground)]">(Click any spot to teleport in 3D!)</span></span>
+        <span class="font-mono text-[var(--primary)]" id="mapHover">Hover over map to inspect coordinates, Y height &amp; biome</span>
+      </div>
+      <div class="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+        <canvas id="fullMap" width="450" height="450" class="max-w-full max-h-full aspect-square rounded-lg border border-[var(--border)] shadow-md"></canvas>
+      </div>
+      <div class="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-[var(--muted-foreground)]">Stepped River Longitudinal Profile (Long 40–60b Pools + 2-Block Waterfall Drops)</span>
+          <span class="font-mono text-[var(--primary)]" id="profileSummary"></span>
+        </div>
+        <canvas id="profileCanvas" width="800" height="84" class="w-full h-[84px] rounded border border-[var(--border)] bg-[var(--background)]"></canvas>
+      </div>
+    </section>
+
+    <!-- COLLAPSIBLE FLOATING CONTROLS DRAWER -->
+    <aside id="controlsDrawer" class="hidden absolute top-2.5 right-2.5 bottom-2.5 w-76 max-w-[88vw] rounded-lg border border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-md shadow-xl overflow-y-auto scroll-thin p-3 space-y-3 text-xs z-20">
+      <div class="flex items-center justify-between pb-1.5 border-b border-[var(--border)]">
+        <span class="font-semibold text-sm">Climb Formula &amp; Worldgen</span>
+        <button id="btnCloseDrawer" class="px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--secondary)]">✕</button>
+      </div>
+
+      <!-- Imperceptible Climb Formula Sliders -->
+      <div class="space-y-2.5">
+        <div class="space-y-1">
+          <div class="flex justify-between"><span>Plateau Total Lift</span><span id="valLift" class="font-mono text-[var(--primary)]">+12 b (Y 70→82)</span></div>
+          <input id="slLift" type="range" min="8" max="16" step="2" value="12" class="w-full accent-[var(--primary)]" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between"><span>Climb Spread Span</span><span id="valSpan" class="font-mono text-[var(--primary)]">380 b (~1b / 32b)</span></div>
+          <input id="slSpan" type="range" min="240" max="460" step="20" value="380" class="w-full accent-[var(--primary)]" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between"><span>River Channel Width</span><span id="valWidth" class="font-mono text-[var(--primary)]">11 b</span></div>
+          <input id="slWidth" type="range" min="8" max="16" step="1" value="11" class="w-full accent-[var(--primary)]" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between"><span>River Grove Density</span><span id="valGrove" class="font-mono text-[var(--primary)]">Balanced</span></div>
+          <input id="slGrove" type="range" min="1" max="3" step="1" value="2" class="w-full accent-[var(--primary)]" />
+        </div>
+      </div>
+
+      <!-- Layers -->
+      <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
+        <div class="font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Terrain &amp; Layers</div>
+        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkSwell" checked class="accent-[var(--primary)]" /><span>Minecraft Organic Swell Noise (0.4 lumps)</span></label>
+        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkContours" checked class="accent-[var(--primary)]" /><span>2-Block Elevation Contours (2D Map)</span></label>
+        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkDrops" checked class="accent-[var(--primary)]" /><span>2-Block Waterfall Foam &amp; Drops</span></label>
+        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkBuffers" checked class="accent-[var(--primary)]" /><span>Kopjes &amp; Cavern Skylights</span></label>
+        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkTrees" checked class="accent-[var(--primary)]" /><span>All 5 Zoned River Trees + Sparse Corkwood</span></label>
+      </div>
+
+      <!-- Live Census -->
+      <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
+        <div class="font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">900×900 Live Census</div>
+        <div class="space-y-1" id="censusList"></div>
+      </div>
+
+      <div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-snug" id="seedNotes"></div>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. REAL-SCALE 900 x 900 WORLD + 320 x 320 DYNAMIC 1:1 3D WINDOW
+  //    Spread: ~220b of gently rising Golden Plains BEFORE Rocky Steppe begins,
+  //    then ~160b continuing gently inside Rocky Steppe -> ~1 block per 32b!
+  // =========================================================================
+  const WORLD_N = 900;
+  const VIEW3D_N = 320;
+  let viewOffX = 290, viewOffZ = 340;
+  const PLAIN_Y = 70;
+  const SEA_RIVER_Y = 63;
+
+  const STATE = {
+    seedKey: 'oasis',
+    peakLift: 12,       // +12b total (Y 70 -> Y 82)
+    climbSpan: 380,     // 380 blocks total rise -> ~1 block every 32 blocks (imperceptible!)
+    riverWidth: 11,
+    groveDensity: 2,
+    kopjeBuffer: 28,
+    organicSwell: true, // Minecraft 0.4 base_3d_noise swells eliminate parallel stripes!
+    showContours: true,
+    showDrops: true,
+    showBuffers: true,
+    showTrees: true,
+    viewMode: '3d',
+    tourMode: 'none',   // 'none' | 'approach' | 'river'
+    tourT: 0
+  };
+
+  const B_GOLD_PLAIN = 0, B_STEPPE = 1, B_STEPPE_RIVER = 2, B_OPEN_WOODLAND = 3, B_FLOODPLAIN = 4, B_SAVANNA_RIVER = 5;
+  const BIOME_NAMES = [
+    'dry_savanna (Golden Plains)',
+    'rocky_steppe (Highland Plateau)',
+    'steppe_river (Clear Turquoise)',
+    'open_woodland (Fade)',
+    'savanna_floodplain (Lowland)',
+    'savanna_river (Murky Olive)'
+  ];
+
+  const TR_WILLOW = 0, TR_WATERBERRY = 1, TR_OLIVE = 2, TR_BUSHWILLOW = 3, TR_FEVER = 4;
+  const TR_CORKWOOD = 5, TR_ROCKFIG = 6, TR_SYCAMORE = 7, TR_DOUM = 8;
+  const TREE_META = [
+    { id: TR_WILLOW,     name: '1. African River Willow', zone: 'Calm 40-60b pools',       col: '#6EA864', bark: '#584E43' },
+    { id: TR_WATERBERRY, name: '2. African Waterberry',   zone: '2-block waterfall drops', col: '#347A63', bark: '#7D776E' },
+    { id: TR_OLIVE,      name: '3. African Wild Olive',   zone: 'Upper granite benches',   col: '#7E9970', bark: '#706659' },
+    { id: TR_BUSHWILLOW, name: '4. River Bushwillow',     zone: 'Sunny inside bends',      col: '#C7A243', bark: '#B5AEA2' },
+    { id: TR_FEVER,      name: '5. African Fever Tree',   zone: 'Lower mouth & oasis',     col: '#B8C44F', bark: '#C6C564' },
+    { id: TR_CORKWOOD,   name: 'Sparse Corkwood (kept)',  zone: 'Kopje dry skirts',        col: '#768B42', bark: '#B97A47' },
+    { id: TR_ROCKFIG,    name: 'Red-Leaved Rock Fig',     zone: 'Hero Kopje cliff ledges', col: '#B8693B', bark: '#BEB5A6' },
+    { id: TR_SYCAMORE,   name: 'Lowland Sycamore Fig',    zone: 'Floodplain merge only',   col: '#4C7A33', bark: '#9E8C68' },
+    { id: TR_DOUM,       name: 'Lowland Doum Palm',       zone: 'Floodplain merge only',   col: '#6E8F46', bark: '#7D6A54' }
+  ];
+
+  function hash2(x, y, s) {
+    let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  }
+  function vnoise2(x, z, s) {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz, s), b = hash2(ix + 1, iz, s), c = hash2(ix, iz + 1, s), d = hash2(ix + 1, iz + 1, s);
+    return (a + (b - a) * ux) * (1 - uz) + (c + (d - c) * ux) * uz;
+  }
+  function fbm2(x, z, s) {
+    return vnoise2(x, z, s) * 0.56 + vnoise2(x * 2.03 + 11.3, z * 2.03 - 5.7, s + 31) * 0.29 + vnoise2(x * 4.11 - 3.9, z * 4.11 + 9.1, s + 67) * 0.15;
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function smoothstep(e0, e1, x) { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
+  function hex01(hex) { const v = parseInt(hex.slice(1), 16); return [((v>>16)&255)/255, ((v>>8)&255)/255, (v&255)/255]; }
+
+  // =========================================================================
+  // 2. GENERATE 900 x 900 IMPERCEPTIBLE 1-IN-32 CLIMB + STEPPED HIGHLAND RIVER
+  // =========================================================================
+  let W = null;
+
+  function generateWorld() {
+    const N = WORLD_N;
+    const seedNum = STATE.seedKey === 'oasis' ? 101 : (STATE.seedKey === 'merge' ? 202 : 303);
+    const biome = new Uint8Array(N * N);
+    const groundY = new Int16Array(N * N);
+    const waterY = new Int16Array(N * N);
+    const isDrop = new Uint8Array(N * N);
+    const isBask = new Uint8Array(N * N);
+    const isPavement = new Uint8Array(N * N);
+    const isFadePatch = new Uint8Array(N * N); // 40-block ragged steppe border fade
+    const riverDistArr = new Float32Array(N * N);
+
+    const peakLift = STATE.peakLift;
+    const halfWBase = STATE.riverWidth * 0.5;
+    // Map climbSpan (240..460b) directly onto continentalness range!
+    // Typical Minecraft continentalness slope ~0.00095/b -> 380b ~ 0.36 continentalness span
+    const contStart = clamp(0.56 - STATE.climbSpan * 0.00105, 0.08, 0.34);
+    const contPeak = 0.59;
+
+    const riverCenterAtZ = (z) => {
+      if (STATE.seedKey === 'oasis') return 446 + Math.sin(z * 0.0115 + 0.5) * 76 + Math.cos(z * 0.0058 - 0.4) * 34;
+      if (STATE.seedKey === 'merge') return 420 + (z - 450) * 0.14 + Math.sin(z * 0.0108 + 1.2) * 68 + Math.cos(z * 0.022) * 18;
+      return 456 + Math.sin(z * 0.013 - 0.5) * 72 + Math.cos(z * 0.0065 + 0.6) * 36;
+    };
+
+    const feeders = STATE.seedKey === 'gorge'
+      ? [
+          { startX: 255, startZ: 285, joinZ: 385 },
+          { startX: 645, startZ: 330, joinZ: 450 },
+          { startX: 270, startZ: 495, joinZ: 560 }
+        ]
+      : [
+          { startX: 272, startZ: 310, joinZ: 405 },
+          { startX: 628, startZ: 410, joinZ: 500 }
+        ];
+
+    const riverZMin = 210;
+    const riverZMax = STATE.seedKey === 'merge' ? 865 : 655;
+    const oasisCX = riverCenterAtZ(660), oasisCZ = 674, oasisRX = 26, oasisRZ = 20;
+
+    // Realistic slow continentalness lobe (~430b Rocky Steppe patch inside a 900b savanna!)
+    function rawContinentalness(x, z) {
+      const cx = STATE.seedKey === 'merge' ? 425 : 450;
+      const cz = STATE.seedKey === 'merge' ? 390 : 415;
+      // Multi-scale irregular organic shape (NEVER a clean circle!)
+      const wob = (fbm2(x * 0.0042, z * 0.0042, seedNum + 5) - 0.5) * 0.24
+                + (fbm2(x * 0.011 + 4.1, z * 0.011 - 2.3, seedNum + 13) - 0.5) * 0.07;
+      const r = Math.hypot((x - cx) / 260, (z - cz) / 245);
+      return 0.64 - r * 0.30 + wob;
+    }
+
+    // THE APPROVED IMPERCEPTIBLE CLIMB FORMULA:
+    // 1) Super-gentle continentalness lift starting ~200+ blocks BEFORE Rocky Steppe (~1b per 30-35b!)
+    // 2) Broken up by Minecraft's natural wavy base_3d_noise (0.4 lumps = ±1.9b organic rolling swells)
+    //    so every single 1-block step curves and wanders organically — ZERO parallel staircase rows!
+    function rawElev(x, z) {
+      const c = rawContinentalness(x, z);
+      const liftT = smoothstep(contStart, contPeak, c);
+      // Slight gentle N->S regional drainage gradient so the river flows smoothly downhill
+      const drainT = smoothstep(700, 210, z) * 0.24 + 0.76;
+      const baseRise = PLAIN_Y + liftT * peakLift * drainT;
+      if (!STATE.organicSwell) return baseRise;
+      // Multi-frequency Minecraft rolling savanna swells (breaks up ALL contour rings into organic curves!)
+      const bigSwell = (fbm2(x * 0.012 + 7.2, z * 0.012 - 3.4, seedNum + 29) - 0.5) * 3.8;
+      const medSwell = (vnoise2(x * 0.032 - 5.1, z * 0.032 + 8.3, seedNum + 43) - 0.5) * 1.4;
+      return baseRise + bigSwell + medSwell;
+    }
+
+    // Build quantized 2-block waterfall staircase along the river centerline!
+    // Long scenic 40-60b pools + occasional 18b double-cascade granite shelf!
+    const centerWaterY = new Int16Array(N);
+    const dropZs = [];
+    const riverPath = [];
+    let curY = Math.round(rawElev(riverCenterAtZ(riverZMin), riverZMin) / 2) * 2;
+    curY = Math.max(PLAIN_Y + 6, Math.min(PLAIN_Y + peakLift, curY));
+    let lastDropZ = riverZMin - 20;
+    let doubleDone = false;
+
+    for (let z = riverZMin; z <= riverZMax; z++) {
+      const cx = riverCenterAtZ(z);
+      let targetY = rawElev(cx, z) - 0.8;
+      if (STATE.seedKey === 'merge' && z > 600) {
+        const mT = smoothstep(600, 745, z);
+        targetY = targetY * (1 - mT) + SEA_RIVER_Y * mT;
+      } else if (STATE.seedKey !== 'merge' && z > 620) {
+        targetY = PLAIN_Y;
+      }
+
+      // Scenic double-cascade rock sill right around mid-river (2 drops 18b apart!)
+      const isDoubleSpot = (!doubleDone && z > 435 && z < 475 && (z - lastDropZ) >= 18 && curY >= PLAIN_Y + 4);
+      const minPoolLen = isDoubleSpot ? 18 : 42;
+
+      if ((curY - targetY >= 1.65 && (z - lastDropZ) >= minPoolLen) || (isDoubleSpot && curY - targetY >= 1.1)) {
+        const nextY = (STATE.seedKey === 'merge' && curY === 65) ? SEA_RIVER_Y : (curY - 2);
+        if (nextY >= (STATE.seedKey === 'merge' ? SEA_RIVER_Y : PLAIN_Y)) {
+          curY = nextY;
+          lastDropZ = z;
+          if (isDoubleSpot) doubleDone = true;
+          dropZs.push({ z, x: cx, fromY: curY + 2, toY: curY });
+        }
+      }
+      if (STATE.seedKey === 'merge' && z >= 755) curY = SEA_RIVER_Y;
+      centerWaterY[z] = curY;
+      riverPath.push({ x: cx, z, y: curY });
+    }
+
+    // Mid-stream basking granite islands
+    const baskingRocks = [];
+    for (let z = riverZMin + 24; z < riverZMax - 28; z += 38) {
+      if (dropZs.some(d => Math.abs(z - d.z) < 9) || centerWaterY[z] <= SEA_RIVER_Y) continue;
+      const side = hash2(z, 3, seedNum) > 0.5 ? 1 : -1;
+      baskingRocks.push({ x: riverCenterAtZ(z) + side * (halfWBase * 0.38), z, rx: 2.3 + hash2(z, 7, seedNum) * 1.4, rz: 2.8 + hash2(z, 9, seedNum) * 1.6 });
+    }
+
+    // Fill 900 x 900 grids
+    for (let z = 0; z < N; z++) {
+      const rcx = riverCenterAtZ(z);
+      const rhw = halfWBase + Math.sin(z * 0.042 + seedNum) * 1.3;
+      const inRiverZ = (z >= riverZMin && z <= riverZMax);
+      const wyHere = inRiverZ ? centerWaterY[z] : 0;
+
+      let nearDropDist = 999;
+      for (const d of dropZs) nearDropDist = Math.min(nearDropDist, Math.abs(z - d.z));
+
+      for (let x = 0; x < N; x++) {
+        const idx = z * N + x;
+        const c = rawContinentalness(x, z);
+        const wetNoise = (fbm2(x * 0.006, z * 0.006, seedNum + 77) - 0.5) * 60;
+        const isWetZone = (STATE.seedKey === 'merge') && (z + (x - 450) * 0.30 + wetNoise > 665);
+
+        let yF = rawElev(x, z);
+        let b = c >= 0.40 ? B_STEPPE : B_GOLD_PLAIN;
+        // 40-block ragged biome fade around cont = 0.40 (ragged granite/grit fingers creeping into golden grass!)
+        const borderBand = (c - 0.365) / 0.055; // 0..1 over ~40-55 blocks
+        const ragged = fbm2(x * 0.045, z * 0.045, seedNum + 61);
+        if (borderBand > 0 && borderBand < 1 && ragged < borderBand) isFadePatch[idx] = 1;
+
+        if (isWetZone) {
+          const flT = smoothstep(660, 735, z + (x - 450) * 0.30 + wetNoise);
+          yF = yF * (1 - flT) + (SEA_RIVER_Y + 1) * flT;
+          b = flT > 0.55 ? B_FLOODPLAIN : B_OPEN_WOODLAND;
+        }
+
+        let distToWater = 999, inChannel = false, inOasis = false;
+        if (inRiverZ) {
+          const dX = Math.abs(x - rcx);
+          const extraW = (STATE.seedKey === 'merge' && z > 700) ? smoothstep(700, 810, z) * 8.0 : 0;
+          const effHW = rhw + extraW;
+          distToWater = Math.max(0, dX - effHW);
+          if (dX < effHW) inChannel = true;
+        }
+        if (STATE.seedKey !== 'merge') {
+          const od = Math.hypot((x - oasisCX) / oasisRX, (z - oasisCZ) / oasisRZ) + (fbm2(x * 0.045, z * 0.045, seedNum + 88) - 0.5) * 0.16;
+          if (od < 1.0) { inOasis = true; distToWater = 0; }
+          else distToWater = Math.min(distToWater, (od - 1.0) * 23);
+        }
+
+        let feederHit = false;
+        for (const f of feeders) {
+          if (z >= Math.min(f.startZ, f.joinZ) - 1 && z <= Math.max(f.startZ, f.joinZ) + 1) {
+            const ft = clamp((z - f.startZ) / (f.joinZ - f.startZ), 0, 1);
+            const fx = f.startX + (riverCenterAtZ(f.joinZ) - f.startX) * ft + Math.sin(ft * Math.PI * 2.5) * 7.5;
+            if (Math.abs(x - fx) < 1.4 && !inChannel) { feederHit = true; distToWater = Math.min(distToWater, 0.4); }
+          }
+        }
+        riverDistArr[idx] = distToWater;
+
+        if (inChannel || inOasis) {
+          const curWY = inOasis ? PLAIN_Y : wyHere;
+          let bask = false;
+          if (!inOasis && nearDropDist > 3 && curWY > SEA_RIVER_Y) {
+            for (const br of baskingRocks) if (Math.hypot((x - br.x) / br.rx, (z - br.z) / br.rz) < 1.0) { bask = true; break; }
+          }
+          if (bask) {
+            groundY[idx] = curWY; waterY[idx] = 0; isBask[idx] = 1; biome[idx] = B_STEPPE_RIVER;
+          } else {
+            const dropLip = !inOasis && dropZs.some(d => z === d.z + Math.round(Math.sin(x * 0.25) * 1.0));
+            const dropPlunge = !inOasis && dropZs.some(d => z === d.z + 1 + Math.round(Math.sin(x * 0.25) * 1.0));
+            const depth = dropPlunge ? 2 : (inOasis ? 2 : (Math.abs(x - rcx) < rhw * 0.65 ? 2 : 1));
+            groundY[idx] = curWY - depth;
+            waterY[idx] = curWY;
+            if (dropLip || dropPlunge) isDrop[idx] = 1;
+            biome[idx] = (curWY <= SEA_RIVER_Y) ? B_SAVANNA_RIVER : B_STEPPE_RIVER;
+          }
+        } else if (feederHit) {
+          const fy = Math.round(yF);
+          groundY[idx] = fy - 1; waterY[idx] = fy; biome[idx] = B_STEPPE_RIVER;
+        } else {
+          if ((inRiverZ || STATE.seedKey !== 'merge') && distToWater < 22) {
+            const refWY = (inOasis || (STATE.seedKey !== 'merge' && z > riverZMax - 12)) ? PLAIN_Y : (inRiverZ ? wyHere : PLAIN_Y);
+            const bankBlend = smoothstep(2.6, 20.0, distToWater);
+            const targetBank = refWY + (refWY <= SEA_RIVER_Y ? 1 : 0);
+            yF = targetBank * (1 - bankBlend) + Math.max(targetBank, yF) * bankBlend;
+          }
+          groundY[idx] = Math.round(yF);
+          biome[idx] = b;
+          const pvN = fbm2(x * 0.042, z * 0.042, seedNum + 41);
+          if ((b === B_STEPPE || isFadePatch[idx]) && (distToWater < 3.5 || pvN > 0.49)) isPavement[idx] = 1;
+        }
+      }
+    }
+
+    // Far-apart Kopjes (real 176b spacing, Hero Kopjes 14-16b tall, clear of river!)
+    const kopjes = [], caverns = [], trees = [], quivers = [];
+    for (let gy = 175; gy < N - 175; gy += 176) {
+      for (let gx = 175; gx < N - 175; gx += 176) {
+        const kx = Math.round(gx + (hash2(gx, gy, seedNum + 501) - 0.5) * 68);
+        const kz = Math.round(gy + (hash2(gx, gy, seedNum + 509) - 0.5) * 68);
+        const idx = kz * N + kx;
+        if (biome[idx] !== B_STEPPE || riverDistArr[idx] < STATE.kopjeBuffer) continue;
+        const hero = hash2(kx, kz, seedNum + 521) > 0.35;
+        const rad = hero ? 13 : 8, kh = hero ? 15 : 8;
+        kopjes.push({ x: kx, z: kz, y: groundY[idx], rad, h: kh, hero });
+        if (hero) trees.push({ kind: TR_ROCKFIG, x: kx + 2, z: kz - 1, y: groundY[idx] + kh - 2 });
+        const corkN = hero ? 2 : 1;
+        for (let ci = 0; ci < corkN; ci++) {
+          const ang = hash2(kx + ci, kz, seedNum + 557) * Math.PI * 2;
+          const dist = rad + 6 + hash2(kx, kz + ci, seedNum + 563) * 10;
+          const cx = Math.round(kx + Math.cos(ang) * dist), cz = Math.round(kz + Math.sin(ang) * dist);
+          if (cx > 20 && cx < N - 20 && cz > 20 && cz < N - 20) {
+            const cIdx = cz * N + cx;
+            if (biome[cIdx] === B_STEPPE && riverDistArr[cIdx] > 18) trees.push({ kind: TR_CORKWOOD, x: cx, z: cz, y: groundY[cIdx] });
+          }
+        }
+      }
+    }
+
+    // Kopje Cavern Skylights
+    for (let i = 0; i < 6; i++) {
+      const cx = Math.round(240 + hash2(i, 1, seedNum + 601) * 420);
+      const cz = Math.round(230 + hash2(i, 2, seedNum + 607) * 400);
+      const idx = cz * N + cx;
+      if (biome[idx] !== B_STEPPE || riverDistArr[idx] < 30) continue;
+      if (kopjes.some(k => Math.hypot(cx - k.x, cz - k.z) < k.rad + 18)) continue;
+      caverns.push({ x: cx, z: cz, y: groundY[idx] });
+    }
+
+    // All 5 Zoned River Grove Trees!
+    const minSpacing = STATE.groveDensity === 1 ? 16 : (STATE.groveDensity === 3 ? 9.5 : 12);
+    const canPlaceTree = (tx, tz, minD = minSpacing) => {
+      if (tx < 20 || tx >= N - 20 || tz < 20 || tz >= N - 20) return false;
+      const idx = tz * N + tx;
+      if (waterY[idx] > 0 || isBask[idx]) return false;
+      if (kopjes.some(k => Math.hypot(tx - k.x, tz - k.z) < k.rad + 6)) return false;
+      if (trees.some(t => Math.hypot(tx - t.x, tz - t.z) < minD)) return false;
+      return true;
+    };
+
+    const zStep = STATE.groveDensity === 1 ? 11 : (STATE.groveDensity === 3 ? 6.5 : 8.5);
+    for (let z = riverZMin + 8; z <= riverZMax - 8; z += zStep) {
+      const zi = Math.round(z);
+      const rcx = riverCenterAtZ(zi), rhw = halfWBase + Math.sin(zi * 0.042 + seedNum) * 1.3;
+      const wy = centerWaterY[zi], pProgress = 1.0 - (zi - riverZMin) / (riverZMax - riverZMin);
+      let nearDrop = 999;
+      for (const d of dropZs) nearDrop = Math.min(nearDrop, Math.abs(zi - d.z));
+      const curve = riverCenterAtZ(Math.min(N - 1, zi + 10)) + riverCenterAtZ(Math.max(0, zi - 10)) - 2 * rcx;
+
+      for (const side of [-1, 1]) {
+        const r = hash2(zi, side + 5, seedNum + 701);
+        if (r > (STATE.groveDensity === 1 ? 0.56 : (STATE.groveDensity === 3 ? 0.88 : 0.74))) continue;
+        if (wy <= SEA_RIVER_Y) {
+          const dist = 6 + hash2(zi, side + 11, seedNum + 709) * 18;
+          const tx = Math.round(rcx + side * (rhw + 5 + dist)), tz = zi + Math.round((hash2(zi, side, seedNum + 713) - 0.5) * 5);
+          if (canPlaceTree(tx, tz, 15)) trees.push({ kind: hash2(tx, tz, 719) > 0.62 ? TR_SYCAMORE : TR_DOUM, x: tx, z: tz, y: groundY[tz * N + tx] });
+          continue;
+        }
+        let kind = TR_WILLOW, bankDist = 2.8 + hash2(zi, side + 19, seedNum + 733) * 1.6;
+        if (nearDrop <= 7) { kind = TR_WATERBERRY; bankDist = 2.8 + hash2(zi, side + 23, seedNum + 739) * 2.0; }
+        else if (pProgress < 0.24 && hash2(zi, side + 29, seedNum + 743) > 0.44) { kind = TR_FEVER; bankDist = 4.2 + hash2(zi, side + 31, seedNum + 751) * 3.8; }
+        else if ((side * curve > 0.35 && hash2(zi, side + 37, seedNum + 757) > 0.30) || hash2(zi, side + 41, seedNum + 761) > 0.78) { kind = TR_BUSHWILLOW; bankDist = 3.0 + hash2(zi, side + 43, seedNum + 769) * 2.8; }
+        else if (pProgress > 0.28 && hash2(zi, side + 47, seedNum + 773) > 0.54) { kind = TR_OLIVE; bankDist = 5.4 + hash2(zi, side + 53, seedNum + 787) * 4.0; }
+
+        const tx = Math.round(rcx + side * (rhw + bankDist)), tz = zi + Math.round((hash2(zi, side + 61, seedNum + 809) - 0.5) * 4);
+        if (canPlaceTree(tx, tz)) trees.push({ kind, x: tx, z: tz, y: groundY[tz * N + tx], side });
+      }
+    }
+
+    if (STATE.seedKey !== 'merge') {
+      const ringN = STATE.groveDensity === 1 ? 8 : (STATE.groveDensity === 3 ? 16 : 12);
+      for (let i = 0; i < ringN; i++) {
+        const ang = (i / ringN) * Math.PI * 2 + 0.3;
+        const tx = Math.round(oasisCX + Math.cos(ang) * (oasisRX + 4.2 + (i % 2) * 3.0));
+        const tz = Math.round(oasisCZ + Math.sin(ang) * (oasisRZ + 3.8 + (i % 2) * 2.5));
+        if (!canPlaceTree(tx, tz, 11)) continue;
+        trees.push({ kind: (i % 3 === 0) ? TR_FEVER : (i % 3 === 1 ? TR_WILLOW : TR_BUSHWILLOW), x: tx, z: tz, y: groundY[tz * N + tx] });
+      }
+    }
+
+    // Quiver Aloes on open granite shelves
+    for (let z = 140; z < N - 140; z += 22) for (let x = 140; x < N - 140; x += 22) {
+      const jx = x + Math.round((hash2(x, z, seedNum + 901) - 0.5) * 14);
+      const jz = z + Math.round((hash2(x, z, seedNum + 907) - 0.5) * 14);
+      const idx = jz * N + jx;
+      if (biome[idx] !== B_STEPPE || riverDistArr[idx] < 16) continue;
+      if (kopjes.some(k => Math.hypot(jx - k.x, jz - k.z) < k.rad + 5)) continue;
+      if (hash2(jx, jz, seedNum + 919) > 0.68) quivers.push({ x: jx, z: jz, y: groundY[idx] });
+    }
+
+    // Approach path: starts out on flat Golden Plains (W/SW, ~130b outside steppe) and walks right up to the river!
+    const appStart = [190, 565], appEnd = [riverCenterAtZ(455) - 16, 455];
+
+    W = { N, biome, groundY, waterY, isDrop, isBask, isPavement, isFadePatch, riverDistArr, dropZs, kopjes, caverns, trees, quivers, riverPath, oasisCX, oasisCZ, appStart, appEnd };
+  }
+
+  // =========================================================================
+  // 3. 2D MAP (450x450 DISPLAY RESOLUTION FOR 900x900 WORLD = 2x2 SUPER-CRISP!)
+  // =========================================================================
+  let baseMapCanvas = null;
+
+  function bakeBaseMap() {
+    const M = 450, N = W.N;
+    if (!baseMapCanvas) { baseMapCanvas = document.createElement('canvas'); baseMapCanvas.width = M; baseMapCanvas.height = M; }
+    const ctx = baseMapCanvas.getContext('2d');
+    const img = ctx.createImageData(M, M), d = img.data;
+    for (let mz = 0; mz < M; mz++) {
+      const z = mz * 2;
+      for (let mx = 0; mx < M; mx++) {
+        const x = mx * 2, i = z * N + x, b = W.biome[i], gy = W.groundY[i], wy = W.waterY[i];
+        let r, g, bl;
+        if (wy > 0) {
+          if (b === B_SAVANNA_RIVER) { r = 92; g = 112; bl = 70; }
+          else { const deep = (wy - gy) >= 2 ? 0.88 : 1.04; r = 52*deep; g = 166*deep; bl = 178*deep; }
+          if (STATE.showDrops && W.isDrop[i]) { r = 238; g = 252; bl = 255; }
+        } else if (W.isBask[i]) { r = 160; g = 160; bl = 154; }
+        else if (b === B_GOLD_PLAIN && !W.isFadePatch[i]) { const n = (hash2(x,z,11)-0.5)*14; r = 194+n; g = 155+n*0.8; bl = 76+n*0.5; }
+        else if (b === B_OPEN_WOODLAND) { r = 154; g = 158; bl = 78; }
+        else if (b === B_FLOODPLAIN) { r = 111; g = 155; bl = 69; }
+        else {
+          const elevShade = 0.88 + clamp((gy - PLAIN_Y) / 16, 0, 1) * 0.22;
+          if (W.isPavement[i]) { r = 148*elevShade; g = 147*elevShade; bl = 142*elevShade; }
+          else { r = 182*elevShade; g = 156*elevShade; bl = 116*elevShade; }
+          if (x > 2 && z > 2) {
+            const hs = clamp(((gy - W.groundY[i-2]) + (gy - W.groundY[i-N*2])) * 10, -18, 18);
+            r += hs; g += hs; bl += hs;
+          }
+        }
+        if (STATE.showContours && wy === 0 && x > 2 && z > 2) {
+          const band = Math.floor(gy / 2);
+          if (band !== Math.floor(W.groundY[i-2]/2) || band !== Math.floor(W.groundY[i-N*2]/2)) { r *= 0.82; g *= 0.82; bl *= 0.82; }
+        }
+        const p = (mz * M + mx) * 4;
+        d[p] = clamp(r,0,255); d[p+1] = clamp(g,0,255); d[p+2] = clamp(bl,0,255); d[p+3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    // Draw approach arrow line (Golden Plains -> Rocky Steppe)
+    ctx.strokeStyle = 'rgba(255,235,140,0.65)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(W.appStart[0]*0.5, W.appStart[1]*0.5); ctx.lineTo(W.appEnd[0]*0.5, W.appEnd[1]*0.5); ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (const k of W.kopjes) {
+      ctx.beginPath(); ctx.arc(k.x*0.5, k.z*0.5, k.rad*0.5, 0, Math.PI * 2);
+      ctx.fillStyle = k.hero ? '#7B6D62' : '#95897E'; ctx.fill();
+      ctx.strokeStyle = '#3F3731'; ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    if (STATE.showBuffers) {
+      for (const c of W.caverns) {
+        ctx.beginPath(); ctx.arc(c.x*0.5, c.z*0.5, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#1D2B2C'; ctx.fill(); ctx.strokeStyle = '#7CE0EA'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    }
+    if (STATE.showTrees) {
+      for (const t of W.trees) {
+        const meta = TREE_META[t.kind];
+        ctx.beginPath(); ctx.arc(t.x*0.5, t.z*0.5, t.kind === TR_FEVER ? 3.5 : 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = meta.col; ctx.fill();
+        ctx.strokeStyle = 'rgba(18,22,18,0.75)'; ctx.lineWidth = 0.7; ctx.stroke();
+      }
+    }
+  }
+
+  function paintMapOverlay(cv) {
+    if (!baseMapCanvas) return;
+    const ctx = cv.getContext('2d'), s = cv.width / WORLD_N;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(baseMapCanvas, 0, 0, cv.width, cv.height);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = Math.max(1, s * 2); ctx.setLineDash([4, 3]);
+    ctx.strokeRect(viewOffX * s, viewOffZ * s, VIEW3D_N * s, VIEW3D_N * s);
+    ctx.setLineDash([]);
+    const tx = (viewOffX + cam.target[0]) * s, tz = (viewOffZ + cam.target[2]) * s, r = Math.max(4, s * 12);
+    ctx.strokeStyle = '#FF4242'; ctx.lineWidth = Math.max(1.5, s * 2.6);
+    ctx.beginPath(); ctx.arc(tx, tz, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx - r*1.5, tz); ctx.lineTo(tx + r*1.5, tz); ctx.moveTo(tx, tz - r*1.5); ctx.lineTo(tx, tz + r*1.5); ctx.stroke();
+  }
+  function renderMaps() {
+    paintMapOverlay(document.getElementById('miniMap'));
+    if (STATE.viewMode === '2d') paintMapOverlay(document.getElementById('fullMap'));
+  }
+
+  function renderProfileChart() {
+    const cv = document.getElementById('profileCanvas'), ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    const path = W.riverPath; if (!path.length) return;
+    const yMin = 60, yMax = PLAIN_Y + STATE.peakLift + 4;
+    const toX = (i) => 30 + (i / (path.length - 1)) * (w - 46);
+    const toY = (y) => h - 14 - ((y - yMin) / (yMax - yMin)) * (h - 24);
+    ctx.strokeStyle = 'rgba(150,150,150,0.34)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    for (const refY of [PLAIN_Y, SEA_RIVER_Y]) {
+      const py = toY(refY); ctx.beginPath(); ctx.moveTo(28, py); ctx.lineTo(w - 14, py); ctx.stroke();
+      ctx.fillStyle = 'rgba(150,150,150,0.9)'; ctx.font = '11px monospace'; ctx.fillText(`Y${refY}`, 2, py + 4);
+    }
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(toX(0), h - 10);
+    for (let i = 0; i < path.length; i++) ctx.lineTo(toX(i), toY(path[i].y - 1.5));
+    ctx.lineTo(toX(path.length - 1), h - 10); ctx.closePath();
+    ctx.fillStyle = 'rgba(138,125,112,0.40)'; ctx.fill();
+    ctx.beginPath();
+    for (let i = 0; i < path.length; i++) { const px = toX(i), py = toY(path[i].y); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+    ctx.strokeStyle = '#32B6C4'; ctx.lineWidth = 2.6; ctx.stroke();
+    for (const d of W.dropZs) {
+      const idx = d.z - path[0].z; if (idx < 0 || idx >= path.length) continue;
+      ctx.beginPath(); ctx.arc(toX(idx), toY(d.toY + 1), 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#1A8594'; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    document.getElementById('profileSummary').textContent = `Y${path[0].y} → Y${path[path.length - 1].y} · ${W.dropZs.length} two-block drops · ${path.length} b long`;
+  }
+
+  // =========================================================================
+  // 4. 3D WEBGL 1:1 BLOCK TERRAIN + ZONED TREES (320 x 320 WINDOW)
+  // =========================================================================
+  class ColorMesh {
+    constructor() { this.pos = []; this.col = []; this.idx = []; this.n = 0; }
+    addQuad(v0, v1, v2, v3, r, g, b, a = 1.0) {
+      const b0 = this.n;
+      this.pos.push(v0[0],v0[1],v0[2], v1[0],v1[1],v1[2], v2[0],v2[1],v2[2], v3[0],v3[1],v3[2]);
+      this.col.push(r,g,b,a, r,g,b,a, r,g,b,a, r,g,b,a);
+      this.idx.push(b0, b0+1, b0+2, b0, b0+2, b0+3);
+      this.n += 4;
+    }
+    addBox(x0, y0, z0, x1, y1, z1, rgb, a = 1.0) {
+      const [r, g, b] = rgb;
+      this.addQuad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], r, g, b, a);
+      this.addQuad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], r*0.56, g*0.56, b*0.56, a);
+      this.addQuad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], r*0.86, g*0.86, b*0.86, a);
+      this.addQuad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], r*0.80, g*0.80, b*0.80, a);
+      this.addQuad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], r*0.74, g*0.74, b*0.74, a);
+      this.addQuad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], r*0.78, g*0.78, b*0.78, a);
+    }
+  }
+
+  function build3DMeshes() {
+    const op = new ColorMesh(), wat = new ColorMesh();
+    const N = W.N, ox = viewOffX, oz = viewOffZ, V = VIEW3D_N;
+
+    const topCol = (x, z) => {
+      const i = z * N + x, b = W.biome[i], wy = W.waterY[i], n = (hash2(x, z, 19) - 0.5) * 0.055;
+      if (W.isBask[i]) return [0.60 + n, 0.60 + n, 0.58 + n];
+      if (wy > 0) return [0.49 + n, 0.46 + n, 0.39 + n];
+      if (b === B_GOLD_PLAIN && !W.isFadePatch[i]) return [0.75 + n, 0.60 + n, 0.29 + n];
+      if (b === B_OPEN_WOODLAND) return [0.58 + n, 0.61 + n, 0.30 + n];
+      if (b === B_FLOODPLAIN) return [0.43 + n, 0.60 + n, 0.27 + n];
+      if (W.isPavement[i]) return [0.57 + n, 0.57 + n, 0.55 + n];
+      return [0.71 + n, 0.61 + n, 0.45 + n];
+    };
+
+    const dirs = [[1,0,0.75],[-1,0,0.80],[0,1,0.86],[0,-1,0.82]];
+    for (let lz = 0; lz < V; lz++) {
+      const gz = oz + lz;
+      for (let lx = 0; lx < V; lx++) {
+        const gx = ox + lx, i = gz * N + gx, y = W.groundY[i] - 60, c = topCol(gx, gz);
+        op.addQuad([lx, y, lz+1], [lx+1, y, lz+1], [lx+1, y, lz], [lx, y, lz], c[0], c[1], c[2], 1.0);
+
+        for (const [dx, dz, sh] of dirs) {
+          const nx = gx + dx, nz = gz + dz;
+          if (nx < ox || nx >= ox + V || nz < oz || nz >= oz + V) continue;
+          const ny = W.groundY[nz * N + nx] - 60;
+          if (ny < y) {
+            const wet = W.waterY[nz * N + nx] > 0 && W.isDrop[nz * N + nx];
+            const isGold = W.biome[i] === B_GOLD_PLAIN && !W.isFadePatch[i];
+            const wc = wet ? [0.34, 0.37, 0.37] : (isGold ? [0.55, 0.42, 0.26] : [0.54, 0.47, 0.41]);
+            const r = wc[0]*sh, g = wc[1]*sh, b = wc[2]*sh;
+            if (dx === 1)  op.addQuad([lx+1, ny, lz+1],[lx+1, ny, lz],[lx+1, y, lz],[lx+1, y, lz+1], r,g,b,1);
+            if (dx === -1) op.addQuad([lx, ny, lz],[lx, ny, lz+1],[lx, y, lz+1],[lx, y, lz], r,g,b,1);
+            if (dz === 1)  op.addQuad([lx, ny, lz+1],[lx+1, ny, lz+1],[lx+1, y, lz+1],[lx, y, lz+1], r,g,b,1);
+            if (dz === -1) op.addQuad([lx+1, ny, lz],[lx, ny, lz],[lx, y, lz],[lx+1, y, lz], r,g,b,1);
+          }
+        }
+
+        const wy = W.waterY[i];
+        if (wy > 0) {
+          const ly = wy - 60 - 0.12, isLow = W.biome[i] === B_SAVANNA_RIVER;
+          const wc = isLow ? [0.36, 0.44, 0.27] : [0.20, 0.64, 0.69];
+          wat.addQuad([lx, ly, lz+1], [lx+1, ly, lz+1], [lx+1, ly, lz], [lx, ly, lz], wc[0], wc[1], wc[2], isLow ? 0.82 : 0.72);
+          const nz = gz + 1;
+          if (nz < oz + V && W.waterY[nz * N + gx] > 0 && W.waterY[nz * N + gx] < wy) {
+            const ny = W.waterY[nz * N + gx] - 60 - 0.12;
+            wat.addQuad([lx, ny, lz+1], [lx+1, ny, lz+1], [lx+1, ly, lz+1], [lx, ly, lz+1], 0.58, 0.88, 0.94, 0.90);
+            if (STATE.showDrops) wat.addBox(lx + 0.08, ny, lz + 1.0, lx + 0.92, ny + 0.72, lz + 2.35, [0.93, 0.98, 1.00], 0.90);
+          }
+        }
+      }
+    }
+
+    for (const k of W.kopjes) {
+      const lx = k.x - ox, lz = k.z - oz;
+      if (lx < -16 || lx > V + 16 || lz < -16 || lz > V + 16) continue;
+      const baseY = k.y - 60, rMax = k.rad;
+      for (let dz = -rMax; dz <= rMax; dz += 2) for (let dx = -rMax; dx <= rMax; dx += 2) {
+        const d = Math.hypot(dx, dz) / rMax; if (d > 1.0) continue;
+        const h = Math.round((1 - d * d) * k.h + (hash2(dx + k.x, dz + k.z, 31) - 0.5) * 2.5);
+        if (h < 1) continue;
+        const c = d < 0.45 ? [0.60, 0.60, 0.58] : (d < 0.78 ? [0.55, 0.47, 0.41] : [0.44, 0.44, 0.41]);
+        op.addBox(lx + dx, baseY - 1, lz + dz, lx + dx + 2, baseY + h, lz + dz + 2, c);
+      }
+    }
+
+    if (STATE.showBuffers) {
+      for (const c of W.caverns) {
+        const lx = c.x - ox, lz = c.z - oz;
+        if (lx < 4 || lx > V - 4 || lz < 4 || lz > V - 4) continue;
+        const y = c.y - 60;
+        op.addBox(lx - 2.6, y + 0.02, lz - 2.6, lx + 2.6, y + 0.35, lz + 2.6, [0.12, 0.16, 0.17]);
+        wat.addQuad([lx - 1.8, y + 0.38, lz + 1.8], [lx + 1.8, y + 0.38, lz + 1.8], [lx + 1.8, y + 0.38, lz - 1.8], [lx - 1.8, y + 0.38, lz - 1.8], 0.40, 0.85, 0.90, 0.85);
+      }
+    }
+
+    for (const q of W.quivers) {
+      const lx = q.x - ox, lz = q.z - oz;
+      if (lx < 2 || lx > V - 2 || lz < 2 || lz > V - 2) continue;
+      const y = q.y - 60;
+      op.addBox(lx + 0.25, y, lz + 0.25, lx + 0.75, y + 2.4, lz + 0.75, [0.80, 0.78, 0.73]);
+      op.addBox(lx - 0.45, y + 2.3, lz - 0.45, lx + 1.45, y + 3.1, lz + 1.45, [0.33, 0.54, 0.47]);
+      op.addBox(lx + 0.3, y + 3.1, lz + 0.3, lx + 0.7, y + 3.9, lz + 0.7, [0.92, 0.39, 0.17]);
+    }
+
+    if (STATE.showTrees) {
+      for (const t of W.trees) {
+        const lx = t.x - ox, lz = t.z - oz;
+        if (lx < 5 || lx > V - 5 || lz < 5 || lz > V - 5) continue;
+        const y = t.y - 60, meta = TREE_META[t.kind], bark = hex01(meta.bark), leaf = hex01(meta.col);
+        const leanX = (t.side || 0) * -1.6;
+
+        if (t.kind === TR_WILLOW) {
+          op.addBox(lx, y - 1, lz, lx + 1, y + 4.2, lz + 1, bark);
+          op.addBox(lx + 0.12 + leanX*0.35, y + 3.8, lz + 0.12, lx + 0.88 + leanX*0.35, y + 5.8, lz + 0.88, bark);
+          op.addBox(lx - 2.8 + leanX, y + 5.4, lz - 2.8, lx + 3.8 + leanX, y + 8.0, lz + 3.8, leaf);
+          op.addBox(lx - 1.8 + leanX, y + 7.8, lz - 1.8, lx + 2.8 + leanX, y + 9.4, lz + 2.8, [0.50, 0.68, 0.44]);
+          for (const [dx, dz] of [[-2.5, -1], [3.4, 0], [0.5, -2.6], [0.5, 3.4], [2.5, 2.3]]) {
+            op.addBox(lx + dx + leanX, y + 3.0, lz + dz, lx + dx + leanX + 0.48, y + 5.5, lz + dz + 0.48, [0.56, 0.68, 0.56]);
+          }
+        } else if (t.kind === TR_WATERBERRY) {
+          op.addBox(lx, y - 1, lz, lx + 1, y + 4.4, lz + 1, bark);
+          op.addBox(lx - 0.7, y, lz + 0.1, lx + 1.7, y + 1.0, lz + 0.9, bark);
+          op.addBox(lx - 3.0, y + 5.0, lz - 2.8, lx + 4.0, y + 7.8, lz + 3.8, leaf);
+          op.addBox(lx - 2.0, y + 7.6, lz - 1.9, lx + 3.0, y + 9.6, lz + 2.9, [0.28, 0.56, 0.46]);
+          op.addBox(lx + 2.0, y + 5.2, lz + 2.2, lx + 2.7, y + 5.9, lz + 2.9, [0.46, 0.25, 0.55]);
+        } else if (t.kind === TR_OLIVE) {
+          op.addBox(lx, y - 1, lz, lx + 1, y + 3.6, lz + 1, bark);
+          op.addBox(lx - 2.9, y + 4.2, lz - 2.7, lx + 3.9, y + 5.5, lz + 3.7, [0.58, 0.67, 0.56]);
+          op.addBox(lx - 2.7, y + 5.5, lz - 2.5, lx + 3.7, y + 7.9, lz + 3.5, [0.34, 0.46, 0.26]);
+          op.addBox(lx - 1.5, y + 7.8, lz - 1.5, lx + 2.5, y + 9.0, lz + 2.5, [0.40, 0.53, 0.30]);
+        } else if (t.kind === TR_BUSHWILLOW) {
+          op.addBox(lx, y - 1, lz, lx + 1, y + 4.4, lz + 1, bark);
+          op.addBox(lx - 2.9 + leanX*0.7, y + 5.2, lz - 2.7, lx + 3.9 + leanX*0.7, y + 7.6, lz + 3.7, [0.42, 0.60, 0.27]);
+          op.addBox(lx - 2.1 + leanX*0.7, y + 7.4, lz - 1.9, lx + 3.1 + leanX*0.7, y + 9.3, lz + 2.9, leaf);
+          op.addBox(lx + 0.6 + leanX*0.7, y + 8.0, lz + 0.4, lx + 3.0 + leanX*0.7, y + 9.7, lz + 2.6, [0.74, 0.40, 0.24]);
+        } else if (t.kind === TR_FEVER) {
+          op.addBox(lx, y - 1, lz, lx + 1, y + 7.0, lz + 1, bark);
+          op.addBox(lx - 0.7, y + 6.8, lz - 0.7, lx + 1.7, y + 9.8, lz + 1.7, bark);
+          op.addBox(lx - 4.4, y + 10.0, lz - 4.0, lx + 5.4, y + 12.2, lz + 5.0, [0.36, 0.59, 0.28]);
+          op.addBox(lx - 2.8, y + 12.0, lz - 2.6, lx + 3.8, y + 13.8, lz + 3.6, [0.46, 0.70, 0.34]);
+        } else if (t.kind === TR_CORKWOOD) {
+          op.addBox(lx, y - 1, lz, lx + 1, y + 3.4, lz + 1, bark);
+          op.addBox(lx - 2.4, y + 4.0, lz - 2.2, lx + 3.4, y + 6.8, lz + 3.2, leaf);
+        } else if (t.kind === TR_ROCKFIG) {
+          op.addBox(lx, y - 3, lz, lx + 1, y + 2.6, lz + 1, bark);
+          op.addBox(lx - 2.4, y + 2.6, lz - 2.4, lx + 3.4, y + 5.2, lz + 3.4, [0.25, 0.44, 0.19]);
+          op.addBox(lx - 1.5, y + 4.8, lz - 1.3, lx + 2.5, y + 6.2, lz + 2.3, leaf);
+        } else if (t.kind === TR_SYCAMORE) {
+          op.addBox(lx - 0.5, y - 1, lz - 0.5, lx + 1.5, y + 6.0, lz + 1.5, bark);
+          op.addBox(lx - 4.8, y + 6.0, lz - 4.6, lx + 5.8, y + 11.0, lz + 5.6, leaf);
+        } else if (t.kind === TR_DOUM) {
+          op.addBox(lx + 0.15, y - 1, lz + 0.15, lx + 0.85, y + 5.5, lz + 0.85, bark);
+          op.addBox(lx - 1.5, y + 5.3, lz - 0.4, lx - 0.6, y + 9.0, lz + 0.4, bark);
+          op.addBox(lx + 1.5, y + 5.3, lz + 0.2, lx + 2.4, y + 9.3, lz + 1.0, bark);
+          op.addBox(lx - 2.6, y + 8.8, lz - 1.5, lx + 0.5, y + 10.0, lz + 1.5, leaf);
+          op.addBox(lx + 0.5, y + 9.1, lz - 0.9, lx + 3.5, y + 10.3, lz + 2.1, leaf);
+        }
+      }
+    }
+
+    return { op, wat };
+  }
+
+  // =========================================================================
+  // 5. WEBGL ENGINE
+  // =========================================================================
+  const glCanvas = document.getElementById('glCanvas');
+  const gl = glCanvas.getContext('webgl', { antialias: true });
+  const VS = `attribute vec3 aPos; attribute vec4 aCol; uniform mat4 uMvp; varying vec4 vCol; varying float vDist;
+    void main() { vec4 p = uMvp * vec4(aPos, 1.0); gl_Position = p; vCol = aCol; vDist = p.w; }`;
+  const FS = `precision mediump float; uniform vec3 uFogCol; uniform float uFogStart; uniform float uFogEnd; varying vec4 vCol; varying float vDist;
+    void main() { float f = clamp((vDist - uFogStart) / (uFogEnd - uFogStart), 0.0, 1.0); gl_FragColor = vec4(mix(vCol.rgb, uFogCol, f * 0.60), vCol.a); }`;
+  function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const locPos = gl.getAttribLocation(prog, 'aPos'), locCol = gl.getAttribLocation(prog, 'aCol');
+  const uMvp = gl.getUniformLocation(prog, 'uMvp'), uFogCol = gl.getUniformLocation(prog, 'uFogCol');
+  const uFogStart = gl.getUniformLocation(prog, 'uFogStart'), uFogEnd = gl.getUniformLocation(prog, 'uFogEnd');
+  const extUint = gl.getExtension('OES_element_index_uint');
+
+  const mkGpu = () => ({ p: gl.createBuffer(), c: gl.createBuffer(), i: gl.createBuffer(), n: 0 });
+  function upGpu(g, m) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.pos), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.col), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, extUint ? new Uint32Array(m.idx) : new Uint16Array(m.idx), gl.STATIC_DRAW);
+    g.n = m.idx.length;
+  }
+  function drawGpu(g) {
+    if (!g.n) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.enableVertexAttribArray(locPos); gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.c); gl.enableVertexAttribArray(locCol); gl.vertexAttribPointer(locCol, 4, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
+    gl.drawElements(gl.TRIANGLES, g.n, extUint ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+  }
+  const gpuOp = mkGpu(), gpuWat = mkGpu();
+
+  function mat4Persp(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  }
+  function mat4LookAt(eye, ctr, up) {
+    let zx = eye[0]-ctr[0], zy = eye[1]-ctr[1], zz = eye[2]-ctr[2], l = Math.hypot(zx,zy,zz); zx/=l; zy/=l; zz/=l;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx; l = Math.hypot(xx,xy,xz); xx/=l; xy/=l; xz/=l;
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+  }
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c*4+r] = a[0*4+r]*b[c*4+0]+a[1*4+r]*b[c*4+1]+a[2*4+r]*b[c*4+2]+a[3*4+r]*b[c*4+3];
+    return o;
+  }
+
+  let cam = { dist: 24, yaw: -1.12, pitch: 0.08, target: [160, 15, 160] };
+  let activeCam = 'approachEye';
+
+  function updateElevHUD() {
+    if (!W) return;
+    const gx = clamp(Math.round(viewOffX + cam.target[0]), 0, WORLD_N - 1);
+    const gz = clamp(Math.round(viewOffZ + cam.target[2]), 0, WORLD_N - 1);
+    const i = gz * WORLD_N + gx;
+    const gy = W.groundY[i], wy = W.waterY[i];
+    document.getElementById('hudElev').textContent = wy > 0 ? `Water Y=${wy} · ${BIOME_NAMES[W.biome[i]]}` : `Ground Y=${gy} · ${BIOME_NAMES[W.biome[i]]}`;
+  }
+
+  function draw3D() {
+    if (STATE.viewMode !== '3d') return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(glCanvas.clientWidth * dpr)), h = Math.max(1, Math.floor(glCanvas.clientHeight * dpr));
+    if (glCanvas.width !== w || glCanvas.height !== h) { glCanvas.width = w; glCanvas.height = h; }
+    gl.viewport(0, 0, w, h);
+
+    const sky = [0.89, 0.88, 0.83];
+    gl.clearColor(sky[0], sky[1], sky[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    const eye = [
+      cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+      cam.target[1] + Math.sin(cam.pitch) * cam.dist,
+      cam.target[2] + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+    ];
+    const mvp = mat4Mul(mat4Persp(50 * Math.PI / 180, w / h, 0.4, 620), mat4LookAt(eye, cam.target, [0, 1, 0]));
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(uMvp, false, mvp);
+    gl.uniform3fv(uFogCol, sky); gl.uniform1f(uFogStart, 165.0); gl.uniform1f(uFogEnd, 390.0);
+
+    gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.depthMask(true);
+    drawGpu(gpuOp);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.CULL_FACE); gl.depthMask(false);
+    drawGpu(gpuWat);
+    gl.depthMask(true);
+    updateElevHUD();
+  }
+
+  function ensureWindowAround(gx, gz, force = false) {
+    const newOX = clamp(Math.round(gx - VIEW3D_N * 0.5), 0, WORLD_N - VIEW3D_N);
+    const newOZ = clamp(Math.round(gz - VIEW3D_N * 0.5), 0, WORLD_N - VIEW3D_N);
+    if (force || Math.abs(newOX - viewOffX) > 42 || Math.abs(newOZ - viewOffZ) > 42) {
+      viewOffX = newOX; viewOffZ = newOZ;
+      const { op, wat } = build3DMeshes();
+      upGpu(gpuOp, op); upGpu(gpuWat, wat);
+    }
+  }
+
+  function stopTours() {
+    STATE.tourMode = 'none';
+    document.getElementById('btnWalk').textContent = '▶ Walk Approach';
+    document.getElementById('btnTour').textContent = '▶ Ride River';
+  }
+
+  function setCamPreset(key) {
+    stopTours();
+    activeCam = key;
+    const midPt = W.riverPath[Math.floor(W.riverPath.length * 0.52)] || { x: 450, z: 450, y: 76 };
+    const endPt = W.riverPath[W.riverPath.length - 18] || { x: 450, z: 650, y: 70 };
+
+    if (key === 'approachEye') {
+      // Exact player eye-height view standing on Golden Grass Plains looking toward Rocky Steppe!
+      const px = 265, pz = 532;
+      ensureWindowAround(px + 55, pz - 30);
+      const gy = W.groundY[pz * WORLD_N + px];
+      // Look NE toward the steppe transition & river grove!
+      cam = { dist: 16, yaw: -1.10, pitch: 0.08, target: [px - viewOffX + 14, gy - 60 + 2.4, pz - viewOffZ - 7] };
+      document.getElementById('hudTitle').textContent = 'Approach Eye-Height — Seamless 1-in-32 Savanna Climb (Zero Staircase!)';
+    } else if (key === 'cascadeHero') {
+      ensureWindowAround(midPt.x, midPt.z);
+      cam = { dist: 84, yaw: 0.34, pitch: 0.32, target: [midPt.x - viewOffX, midPt.y - 60 + 2.5, midPt.z - viewOffZ] };
+      document.getElementById('hudTitle').textContent = `Cascade Valley — 40–60b Pools & 2-Block Drops (Y 70→${70 + STATE.peakLift})`;
+    } else if (key === 'eyeWalk') {
+      ensureWindowAround(midPt.x, midPt.z);
+      cam = { dist: 24, yaw: 0.16, pitch: 0.10, target: [midPt.x - viewOffX, midPt.y - 60 + 2.2, midPt.z - viewOffZ] };
+      document.getElementById('hudTitle').textContent = 'Riverbank Walk — Player Eye-Height Under the 5-Tree Groves';
+    } else if (key === 'ending') {
+      const gx = STATE.seedKey === 'merge' ? endPt.x : W.oasisCX;
+      const gz = STATE.seedKey === 'merge' ? endPt.z : W.oasisCZ;
+      ensureWindowAround(gx, gz);
+      cam = { dist: 76, yaw: -0.42, pitch: 0.28, target: [gx - viewOffX, 11.5, gz - viewOffZ] };
+      document.getElementById('hudTitle').textContent = STATE.seedKey === 'merge' ? 'Hybrid Ending: Lowland Savanna River Merge (Y 63)' : 'Hybrid Ending: Plunge-Pool Oasis & Fever Trees (Y 70)';
+    } else if (key === 'overview') {
+      ensureWindowAround(450, 440);
+      cam = { dist: 215, yaw: 0.48, pitch: 0.54, target: [160, 17, 160] };
+      document.getElementById('hudTitle').textContent = 'High Overview (320×320 Window of 900×900 World)';
+    }
+    syncUI(); renderMaps(); draw3D();
+  }
+
+  function updateCensus() {
+    const counts = new Array(TREE_META.length).fill(0);
+    for (const t of W.trees) counts[t.kind]++;
+    let html = '';
+    for (const m of TREE_META) {
+      if ((m.id === TR_SYCAMORE || m.id === TR_DOUM) && counts[m.id] === 0) continue;
+      html += `<div class="flex items-center justify-between gap-1.5">
+        <span class="flex items-center gap-1.5 min-w-0 truncate"><span class="dot" style="background:${m.col}"></span><span class="truncate" title="${m.zone}">${m.name}</span></span>
+        <span class="font-mono font-semibold">${counts[m.id]}</span>
+      </div>`;
+    }
+    html += `<div class="pt-1 mt-1 border-t border-[var(--border)] flex justify-between text-[var(--muted-foreground)]"><span>Kopjes (176b spacing)</span><span class="font-mono text-[var(--foreground)]">${W.kopjes.length}</span></div>`;
+    html += `<div class="flex justify-between text-[var(--muted-foreground)]"><span>Kopje Cavern Skylights</span><span class="font-mono text-[var(--foreground)]">${W.caverns.length}</span></div>`;
+    html += `<div class="flex justify-between text-[var(--muted-foreground)]"><span>2-Block Waterfall Drops</span><span class="font-mono text-[var(--primary)]">${W.dropZs.length}</span></div>`;
+    document.getElementById('censusList').innerHTML = html;
+
+    const grade = Math.round(STATE.climbSpan / STATE.peakLift);
+    document.getElementById('seedNotes').innerHTML =
+      `<strong>Imperceptible Climb Formula:</strong> Starts climbing gently ~200+ blocks BEFORE Rocky Steppe across surrounding savanna (~<strong>1 block every ${grade} blocks</strong>) with Minecraft's 0.4 organic swell noise breaking up every step. Try unchecking <em>Organic Swell Noise</em> to compare!`;
+  }
+
+  function syncUI() {
+    document.querySelectorAll('.seed-btn').forEach(b => {
+      const on = b.dataset.seed === STATE.seedKey;
+      b.className = on
+        ? 'seed-btn pill px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+        : 'seed-btn pill px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium';
+    });
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      const on = b.dataset.cam === activeCam;
+      b.className = on
+        ? 'cam-btn pill px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] backdrop-blur-sm shadow-sm font-semibold'
+        : 'cam-btn pill px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)]/90 hover:bg-[var(--secondary)] backdrop-blur-sm shadow-sm font-medium';
+    });
+    const b3 = document.getElementById('btnMode3D'), b2 = document.getElementById('btnMode2D');
+    b3.className = STATE.viewMode === '3d'
+      ? 'pill px-2.5 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+      : 'pill px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium';
+    b2.className = STATE.viewMode === '2d'
+      ? 'pill px-2.5 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+      : 'pill px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] font-medium';
+    document.getElementById('view3d').classList.toggle('hidden', STATE.viewMode !== '3d');
+    document.getElementById('view2d').classList.toggle('hidden', STATE.viewMode !== '2d');
+  }
+
+  function rebuildAll(resetCam = false) {
+    generateWorld();
+    bakeBaseMap();
+    ensureWindowAround(viewOffX + VIEW3D_N * 0.5, viewOffZ + VIEW3D_N * 0.5, true);
+    updateCensus();
+    renderProfileChart();
+    if (resetCam) setCamPreset('approachEye');
+    else { syncUI(); renderMaps(); draw3D(); }
+  }
+
+  // --- Interaction: 3D Orbit/Pan/Zoom ---
+  let drag = false, pan = false, lx = 0, ly = 0;
+  glCanvas.addEventListener('contextmenu', e => e.preventDefault());
+  glCanvas.addEventListener('pointerdown', e => { stopTours(); drag = true; pan = (e.button === 2 || e.shiftKey); lx = e.clientX; ly = e.clientY; glCanvas.setPointerCapture(e.pointerId); });
+  glCanvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (pan) {
+      const sc = cam.dist * 0.0018, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+      cam.target[0] = clamp(cam.target[0] - dx * sc * rx, 8, VIEW3D_N - 8);
+      cam.target[2] = clamp(cam.target[2] - dx * sc * rz, 8, VIEW3D_N - 8);
+      cam.target[1] = clamp(cam.target[1] + dy * sc, 2, 48);
+      renderMaps();
+    } else {
+      cam.yaw -= dx * 0.0065; cam.pitch = clamp(cam.pitch + dy * 0.0055, 0.03, 1.48);
+    }
+    draw3D();
+  });
+  glCanvas.addEventListener('pointerup', () => { drag = false; });
+  glCanvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = clamp(cam.dist * (1 + e.deltaY * 0.001), 6, 300); draw3D(); }, { passive: false });
+
+  // --- Minimap & Full Map Teleport ---
+  function bindMap(cv, switchTo3D) {
+    const getXY = (e) => {
+      const r = cv.getBoundingClientRect();
+      return [clamp(Math.floor((e.clientX - r.left) / r.width * WORLD_N), 0, WORLD_N - 1),
+              clamp(Math.floor((e.clientY - r.top) / r.height * WORLD_N), 0, WORLD_N - 1)];
+    };
+    cv.addEventListener('pointermove', e => {
+      if (cv.id !== 'fullMap') return;
+      const [x, z] = getXY(e), i = z * WORLD_N + x;
+      const yStr = W.waterY[i] > 0 ? `Water Y=${W.waterY[i]} (bed ${W.groundY[i]})` : `Y=${W.groundY[i]}`;
+      document.getElementById('mapHover').textContent = `(${x}, ${z}) · ${yStr} · ${BIOME_NAMES[W.biome[i]]}`;
+    });
+    cv.addEventListener('click', e => {
+      const [x, z] = getXY(e);
+      stopTours();
+      ensureWindowAround(x, z);
+      const ty = Math.max(W.groundY[z * WORLD_N + x], W.waterY[z * WORLD_N + x]) - 60 + 2.4;
+      cam = { dist: 38, yaw: cam.yaw, pitch: 0.20, target: [x - viewOffX, ty, z - viewOffZ] };
+      document.getElementById('hudTitle').textContent = `Teleported to (${x}, ${z})`;
+      if (switchTo3D) STATE.viewMode = '3d';
+      syncUI(); renderMaps(); draw3D();
+    });
+  }
+  bindMap(document.getElementById('miniMap'), false);
+  bindMap(document.getElementById('fullMap'), true);
+
+  // --- Controls ---
+  document.querySelectorAll('.seed-btn').forEach(b => b.addEventListener('click', () => { STATE.seedKey = b.dataset.seed; rebuildAll(true); }));
+  document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => setCamPreset(b.dataset.cam)));
+  document.getElementById('btnMode3D').addEventListener('click', () => { STATE.viewMode = '3d'; syncUI(); renderMaps(); draw3D(); });
+  document.getElementById('btnMode2D').addEventListener('click', () => { STATE.viewMode = '2d'; syncUI(); renderMaps(); renderProfileChart(); });
+  document.getElementById('btnExpandMap').addEventListener('click', () => { STATE.viewMode = '2d'; syncUI(); renderMaps(); renderProfileChart(); });
+  document.getElementById('btnDrawer').addEventListener('click', () => document.getElementById('controlsDrawer').classList.toggle('hidden'));
+  document.getElementById('btnCloseDrawer').addEventListener('click', () => document.getElementById('controlsDrawer').classList.add('hidden'));
+
+  function updateSpanLabel() {
+    const grade = Math.round(STATE.climbSpan / STATE.peakLift);
+    document.getElementById('valSpan').textContent = `${STATE.climbSpan} b (~1b / ${grade}b)`;
+  }
+  document.getElementById('slLift').addEventListener('input', e => { STATE.peakLift = +e.target.value; document.getElementById('valLift').textContent = `+${STATE.peakLift} b (Y 70→${70 + STATE.peakLift})`; updateSpanLabel(); rebuildAll(false); });
+  document.getElementById('slSpan').addEventListener('input', e => { STATE.climbSpan = +e.target.value; updateSpanLabel(); rebuildAll(false); });
+  document.getElementById('slWidth').addEventListener('input', e => { STATE.riverWidth = +e.target.value; document.getElementById('valWidth').textContent = `${STATE.riverWidth} b`; rebuildAll(false); });
+  document.getElementById('slGrove').addEventListener('input', e => { STATE.groveDensity = +e.target.value; document.getElementById('valGrove').textContent = STATE.groveDensity === 1 ? 'Sparse' : (STATE.groveDensity === 3 ? 'Lush' : 'Balanced'); rebuildAll(false); });
+
+  document.getElementById('chkSwell').addEventListener('change', e => { STATE.organicSwell = e.target.checked; rebuildAll(false); });
+  document.getElementById('chkContours').addEventListener('change', e => { STATE.showContours = e.target.checked; bakeBaseMap(); renderMaps(); });
+  document.getElementById('chkDrops').addEventListener('change', e => { STATE.showDrops = e.target.checked; rebuildAll(false); });
+  document.getElementById('chkBuffers').addEventListener('change', e => { STATE.showBuffers = e.target.checked; rebuildAll(false); });
+  document.getElementById('chkTrees').addEventListener('change', e => { STATE.showTrees = e.target.checked; rebuildAll(false); });
+
+  document.getElementById('btnWalk').addEventListener('click', () => {
+    const on = STATE.tourMode !== 'approach';
+    stopTours();
+    if (on) {
+      STATE.tourMode = 'approach'; STATE.tourT = 0; STATE.viewMode = '3d'; syncUI();
+      document.getElementById('btnWalk').textContent = '⏹ Stop Walk';
+      document.getElementById('hudTitle').textContent = 'Walking Approach — Watch Ground Y Climb Invisibly from Golden Plains → River!';
+    }
+  });
+  document.getElementById('btnTour').addEventListener('click', () => {
+    const on = STATE.tourMode !== 'river';
+    stopTours();
+    if (on) {
+      STATE.tourMode = 'river'; STATE.tourT = 0; STATE.viewMode = '3d'; syncUI();
+      document.getElementById('btnTour').textContent = '⏹ Stop Ride';
+      document.getElementById('hudTitle').textContent = 'Riding the Stepped River — 40–60b Calm Pools & 2-Block Waterfall Drops';
+    }
+  });
+
+  let lastTs = 0;
+  function tick(ts) {
+    if (STATE.tourMode !== 'none' && W) {
+      if (lastTs) STATE.tourT = (STATE.tourT + Math.min(0.05, (ts - lastTs) / 1000) * (STATE.tourMode === 'approach' ? 0.075 : 0.045)) % 1.0;
+      lastTs = ts;
+      if (STATE.tourMode === 'approach') {
+        const ax = W.appStart[0] + (W.appEnd[0] - W.appStart[0]) * STATE.tourT;
+        const az = W.appStart[1] + (W.appEnd[1] - W.appStart[1]) * STATE.tourT;
+        const ix = clamp(Math.round(ax), 0, WORLD_N - 1), iz = clamp(Math.round(az), 0, WORLD_N - 1);
+        const gy = W.groundY[iz * WORLD_N + ix];
+        ensureWindowAround(ax + 30, az - 15);
+        const dx = W.appEnd[0] - W.appStart[0], dz = W.appEnd[1] - W.appStart[1], len = Math.hypot(dx, dz);
+        const fwdX = dx / len, fwdZ = dz / len;
+        cam.target = [ax - viewOffX + fwdX * 14, gy - 60 + 2.2, az - viewOffZ + fwdZ * 14];
+        cam.dist = 15; cam.pitch = 0.08; cam.yaw = Math.atan2(-fwdX, -fwdZ);
+      } else if (STATE.tourMode === 'river' && W.riverPath.length > 2) {
+        const p = W.riverPath[Math.floor(STATE.tourT * (W.riverPath.length - 1))];
+        ensureWindowAround(p.x, p.z);
+        cam.target = [p.x - viewOffX, p.y - 60 + 2.8, p.z - viewOffZ];
+        cam.dist = 36; cam.pitch = 0.22; cam.yaw = Math.sin(STATE.tourT * Math.PI * 2) * 0.36;
+      }
+      draw3D(); renderMaps();
+    } else lastTs = 0;
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', () => { draw3D(); renderMaps(); });
+  window.addEventListener('themechange', () => { draw3D(); renderMaps(); });
+
+  rebuildAll(true);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

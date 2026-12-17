@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "antcolonies:block/wild_olive_log_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "antcolonies:block/wild_olive_log"
+    },
+    "axis=z": {
+      "model": "antcolonies:block/wild_olive_log_horizontal",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "antcolonies:block/river_willow_dead_bark",
+    "top": "antcolonies:block/river_willow_dead_bark_top",
+    "particle": "antcolonies:block/river_willow_dead_bark"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        5
+      ],
+      "to": [
+        14,
+        4,
+        9
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          2,
+          7
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "up": {
+          "texture": "#side",
+          "uv": [
+            2,
+            5,
+            14,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            2,
+            5,
+            14,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            2,
+            12,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            2,
+            12,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#top",
+          "uv": [
+            5,
+            12,
+            9,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#top",
+          "uv": [
+            5,
+            12,
+            9,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        9
+      ],
+      "to": [
+        12,
+        3,
+        14
+      ],
+      "rotation": {
+        "origin": [
+          10,
+          1.5,
+          10
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "up": {
+          "texture": "#side",
+          "uv": [
+            8,
+            9,
+            12,
+            14
+          ]
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            8,
+            9,
+            12,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#top",
+          "uv": [
+            8,
+            13,
+            12,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#top",
+          "uv": [
+            8,
+            13,
+            12,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            9,
+            13,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            9,
+            13,
+            14,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

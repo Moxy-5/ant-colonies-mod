@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/steppe_riverbed"
+      },
+      {
+        "model": "antcolonies:block/steppe_riverbed",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/steppe_riverbed",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/steppe_riverbed",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "project": "Rocky Steppe Remake — Imperceptible Highland Climb, Stepped Granite Rivers & 5-Tree River Groves",
+  "approved_date": "2026-12-17",
+  "approved_studios": [
+    "references/rocky_steppe/rocky_steppe_river_studio.html",
+    "references/rocky_steppe/river_groves_stage1_studio.html",
+    "references/rocky_steppe/rocky_steppe_worldgen_sim.html",
+    "references/rocky_steppe/river_groves_pass2_studio.html"
+  ],
+  "terrain_lift_formula": {
+    "goal": "Imperceptible seamless block-by-block rise (~1 block per 30-35 blocks) starting deep inside surrounding savanna biomes so players never see a staircase ramp.",
+    "where_implemented": "tools/flat_savannas/flat_offset.py (inside the existing river_lift multiplier so lowland savanna rivers & floodplains stay cleanly locked at Y 63/64!)",
+    "continentalness_ramp": {
+      "start": 0.18,
+      "rocky_steppe_border": 0.4,
+      "peak": 0.58
+    },
+    "total_lift_blocks": 12,
+    "offset_delta_at_peak": 0.094,
+    "target_elevation_range": {
+      "surrounding_plains_y": 70,
+      "steppe_border_y": 76,
+      "steppe_plateau_peak_y": 82
+    },
+    "organic_swell_noise": "Keep existing flat_lumps.py KEEP = 0.40 base_3d_noise swells across drylands & steppe so every 1-block elevation step curves naturally — zero parallel contour stripes.",
+    "surface_cleanup": {
+      "remove_lichens": true,
+      "keep_clean_granite": [
+        "antcolonies:bedrock_pavement",
+        "minecraft:andesite",
+        "minecraft:dripstone_block",
+        "minecraft:tuff",
+        "antcolonies:steppe_grit"
+      ]
+    }
+  },
+  "stepped_highland_river": {
+    "biome_id": "antcolonies:steppe_river",
+    "water_color_hex": "#329AA6",
+    "water_fog_color_hex": "#143D44",
+    "centerline_source": "Read Minecraft raw unmoved weirdness == 0 ridge line inside continentalness >= 0.40 (before Drylands.RiversEnd hides it) for 100% chunk-order-deterministic continuous meandering rivers.",
+    "channel_width_blocks": [
+      9,
+      13
+    ],
+    "channel_depth_blocks": [
+      1,
+      2
+    ],
+    "bank_apron": "Flush 1-block walkable bedrock_pavement apron (1.8-2.5b wide) on both banks, stepping down 1 block per block alongside every 2-block waterfall drop.",
+    "waterfall_staircase": {
+      "drop_height_blocks": 2,
+      "typical_pool_length_blocks": [
+        40,
+        60
+      ],
+      "scenic_double_cascade_spacing_blocks": [
+        16,
+        20
+      ],
+      "lip_block": "antcolonies:wet_granite",
+      "bed_blocks": [
+        "antcolonies:steppe_riverbed",
+        "minecraft:cobblestone"
+      ],
+      "plunge_pool_depth_blocks": 2,
+      "basking_rocks": "Cohesive dry-center andesite/pavement granite islands every ~30-45b on calm pools (terrains for terrapins & water monitors)."
+    },
+    "feeder_streams": "Narrow 1-2b granite-grooved hillside streams trickling off higher plateau shelves into the main river.",
+    "hybrid_river_endings": {
+      "rule": "Automatic based on surrounding biome at plateau exit (continentalness < 0.40):",
+      "dry_plains_ending": "Terminal wide crystal-turquoise Plunge-Pool Oasis (~36-48b wide) flush at Y=70 surrounded by Golden Grass Plains, ringed by African Fever Trees, River Bushwillows & River Willows.",
+      "wet_woodland_ending": "When the river line reaches Open Woodland / Savanna Floodplain, continue stepping down in 2-block drops all the way to Y=63 and merge seamlessly into murky olive antcolonies:savanna_river."
+    },
+    "client_cascade_fx": {
+      "handler": "SteppeAir.java (zero server cost — client detects 2-block falling water cells in antcolonies:steppe_river)",
+      "particles": [
+        "antcolonies:cascade_foam",
+        "antcolonies:cascade_spray",
+        "antcolonies:cascade_surface",
+        "antcolonies:cascade_ring",
+        "antcolonies:cascade_caustic"
+      ]
+    }
+  },
+  "landmarks_and_zoning": {
+    "kopjes": {
+      "keep_far_apart_176b_grid": true,
+      "min_river_buffer_blocks": 28,
+      "keep_rock_fig_on_cliffs": true
+    },
+    "kopje_caverns": {
+      "keep": true,
+      "min_river_buffer_blocks": 28
+    },
+    "corkwood": {
+      "keep_sparse_near_kopje_skirts_only": true,
+      "min_river_buffer_blocks": 16
+    },
+    "river_grove_zoning": [
+      {
+        "species": "waterberry",
+        "priority": 1,
+        "condition": "nearDrop <= 6b, bankDist 2.5-4.8b"
+      },
+      {
+        "species": "fever_tree",
+        "priority": 2,
+        "condition": "lower plateau mouth (plateauT < 0.25) or Plunge-Pool Oasis rim, bankDist 3.8-7.5b (rare tall sentinel)"
+      },
+      {
+        "species": "river_bushwillow",
+        "priority": 3,
+        "condition": "wide sunny inside river bends & oasis rim, bankDist 2.8-5.8b"
+      },
+      {
+        "species": "wild_olive",
+        "priority": 4,
+        "condition": "outer drier granite benches (mid/upper plateau), bankDist 4.5-8.0b"
+      },
+      {
+        "species": "river_willow",
+        "priority": 5,
+        "condition": "calm pool banks (away from drops), bankDist 2.2-3.8b, oriented leaning toward water"
+      }
+    ]
+  }
+}

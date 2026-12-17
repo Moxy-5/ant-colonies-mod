@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "variant=normal": {
+      "model": "antcolonies:block/wild_olive_leaves"
+    },
+    "variant=silver": {
+      "model": "antcolonies:block/wild_olive_leaves_silver"
+    },
+    "variant=scorched": {
+      "model": "antcolonies:block/wild_olive_leaves_scorched"
+    }
+  }
+}

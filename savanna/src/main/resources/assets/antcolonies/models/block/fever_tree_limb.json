@@ -1,0 +1,21 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/fever_tree_bark",
+    "tile_0": "antcolonies:block/fever_tree_bark",
+    "tile_1": "antcolonies:block/fever_tree_bark_top",
+    "tile_2": "antcolonies:block/fever_tree_bark",
+    "tile_3": "antcolonies:block/fever_tree_bark_top",
+    "tile_4": "antcolonies:block/fever_tree_bark",
+    "tile_10": "antcolonies:block/fever_tree_dead_bark",
+    "tile_11": "antcolonies:block/fever_tree_dead_silver",
+    "leaf_top": "antcolonies:block/fever_tree_leaves",
+    "leaf_mid": "antcolonies:block/fever_tree_leaves",
+    "leaf_shade": "antcolonies:block/fever_tree_leaves_shade",
+    "leaf_rim": "antcolonies:block/fever_tree_leaves",
+    "leaf_dry": "antcolonies:block/fever_tree_leaves_scorched",
+    "leaf_dry_rim": "antcolonies:block/fever_tree_leaves_scorched",
+    "charred": "antcolonies:block/fever_tree_bark_charred",
+    "dead_charred": "antcolonies:block/fever_tree_dead_charred"
+  }
+}

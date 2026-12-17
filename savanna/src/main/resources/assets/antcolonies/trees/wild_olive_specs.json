@@ -1,0 +1,92 @@
+{
+  "species": "wild_olive",
+  "display_name": "African Wild Olive",
+  "scientific_name": "Olea europaea subsp. cuspidata",
+  "approved_studio": "references/rocky_steppe/river_groves_pass2_studio.html (2026-12-17)",
+  "primary_biome": "antcolonies:rocky_steppe",
+  "river_sub_biome": "antcolonies:steppe_river",
+  "natural_zone": "Drier upper granite benches along the outer river-grove rim (bankDist 4.5-8.0b, mid-to-upper plateau), framing the transition to open Quiver Aloe granite.",
+  "architecture": {
+    "player_breakable_trunk": "16px (1x1x1 solid vanilla full blocks: antcolonies:wild_olive_wood; drops wild_olive_log)",
+    "smooth_transition_collars": "12px (3x3 quarter-cubes via antcolonies:acacia_limb on antcolonies:wild_olive_limb)",
+    "sculpted_branches_and_roots": "8px (2x2 quarter-cubes via antcolonies:acacia_limb, splitT 0.40-0.48 so branches taper smoothly out of 12px collars — never a sudden 16px->8px jump!)",
+    "all_around_continuous_bark": true,
+    "leaves_block": "antcolonies:wild_olive_leaves",
+    "dead_wood_note": "Keep off Termites 2.0 food list until Astra integrates Drylands deadwood."
+  },
+  "stages": {
+    "sapling": {
+      "height_blocks": [
+        2.1,
+        2.5
+      ],
+      "block": "antcolonies:wild_olive_seedling"
+    },
+    "young": {
+      "height_blocks": [
+        5,
+        5.8
+      ],
+      "crown_width_blocks": [
+        4.2,
+        5
+      ],
+      "trunk_full_blocks": 2
+    },
+    "form_a": {
+      "name": "Sculpted Tiered Highland",
+      "weight": 0.55,
+      "height_blocks": [
+        8.6,
+        9.4
+      ],
+      "crown_width_blocks": [
+        8.4,
+        9.6
+      ],
+      "trunk_full_blocks": 3
+    },
+    "form_b": {
+      "name": "Twin-Fork Bonsai Olive",
+      "weight": 0.45,
+      "height_blocks": [
+        8.8,
+        9.6
+      ],
+      "crown_width_blocks": [
+        8.6,
+        9.8
+      ],
+      "trunk_cluster_blocks": 2
+    },
+    "ancient": {
+      "name": "Ancient Fluted Wild Olive",
+      "height_blocks": [
+        10.4,
+        11.2
+      ],
+      "crown_width_blocks": [
+        10.4,
+        11.6
+      ],
+      "trunk_cluster_blocks": 3
+    },
+    "dead_snag": {
+      "height_blocks": [
+        7.6,
+        8.6
+      ],
+      "ground_scatter": {
+        "block": "antcolonies:wild_olive_fallen_branch",
+        "count": [
+          2,
+          3
+        ],
+        "radius_blocks": [
+          1.5,
+          4
+        ]
+      }
+    }
+  }
+}

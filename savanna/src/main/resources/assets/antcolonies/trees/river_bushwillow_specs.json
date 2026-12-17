@@ -1,0 +1,92 @@
+{
+  "species": "river_bushwillow",
+  "display_name": "River Bushwillow",
+  "scientific_name": "Combretum erythrophyllum",
+  "approved_studio": "references/rocky_steppe/river_groves_pass2_studio.html (2026-12-17)",
+  "primary_biome": "antcolonies:rocky_steppe",
+  "river_sub_biome": "antcolonies:steppe_river",
+  "natural_zone": "Wide sunny inside bends & gravel terraces (bankDist 2.8-5.8b), bringing golden-green & warm russet foliage across sunlit river bends.",
+  "architecture": {
+    "player_breakable_trunk": "16px (1x1x1 solid vanilla full blocks: antcolonies:river_bushwillow_wood; drops river_bushwillow_log)",
+    "smooth_transition_collars": "12px (3x3 quarter-cubes via antcolonies:acacia_limb on antcolonies:river_bushwillow_limb)",
+    "sculpted_branches_and_roots": "8px (2x2 quarter-cubes via antcolonies:acacia_limb, splitT 0.40-0.48 so branches taper smoothly out of 12px collars — never a sudden 16px->8px jump!)",
+    "all_around_continuous_bark": true,
+    "leaves_block": "antcolonies:river_bushwillow_leaves",
+    "dead_wood_note": "Keep off Termites 2.0 food list until Astra integrates Drylands deadwood."
+  },
+  "stages": {
+    "sapling": {
+      "height_blocks": [
+        2.2,
+        2.6
+      ],
+      "block": "antcolonies:river_bushwillow_seedling"
+    },
+    "young": {
+      "height_blocks": [
+        5.4,
+        6.2
+      ],
+      "crown_width_blocks": [
+        4.4,
+        5.4
+      ],
+      "trunk_full_blocks": 2
+    },
+    "form_a": {
+      "name": "Sunlit V-Arch Bend Tree",
+      "weight": 0.55,
+      "height_blocks": [
+        9.4,
+        10.2
+      ],
+      "crown_width_blocks": [
+        8.8,
+        10
+      ],
+      "trunk_full_blocks": 4
+    },
+    "form_b": {
+      "name": "Low Spreading Golden Canopy",
+      "weight": 0.45,
+      "height_blocks": [
+        8.8,
+        9.6
+      ],
+      "crown_width_blocks": [
+        9,
+        10.2
+      ],
+      "trunk_full_blocks": 3
+    },
+    "ancient": {
+      "name": "Ancient River Bushwillow",
+      "height_blocks": [
+        11,
+        11.8
+      ],
+      "crown_width_blocks": [
+        10.8,
+        12
+      ],
+      "trunk_cluster_blocks": 3
+    },
+    "dead_snag": {
+      "height_blocks": [
+        8,
+        9
+      ],
+      "ground_scatter": {
+        "block": "antcolonies:river_bushwillow_fallen_branch",
+        "count": [
+          2,
+          3
+        ],
+        "radius_blocks": [
+          1.5,
+          4
+        ]
+      }
+    }
+  }
+}

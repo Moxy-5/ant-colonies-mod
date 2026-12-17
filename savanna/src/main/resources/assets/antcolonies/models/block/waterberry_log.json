@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "antcolonies:block/waterberry_log_top",
+    "side": "antcolonies:block/waterberry_bark"
+  }
+}

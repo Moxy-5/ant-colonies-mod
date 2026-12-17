@@ -1,0 +1,98 @@
+{
+  "species": "waterberry",
+  "display_name": "African Waterberry",
+  "scientific_name": "Syzygium cordatum",
+  "approved_studio": "references/rocky_steppe/river_groves_pass2_studio.html (2026-12-17)",
+  "primary_biome": "antcolonies:rocky_steppe",
+  "river_sub_biome": "antcolonies:steppe_river",
+  "natural_zone": "Directly beside 2-block granite waterfall drops & cascade ledges (nearDrop <= 6b, bankDist 2.5-4.8b). Flared 12->8px roots grip stepped granite!",
+  "architecture": {
+    "player_breakable_trunk": "16px (1x1x1 solid vanilla full blocks: antcolonies:waterberry_wood; drops waterberry_log)",
+    "smooth_transition_collars": "12px (3x3 quarter-cubes via antcolonies:acacia_limb on antcolonies:waterberry_limb)",
+    "sculpted_branches_and_roots": "8px (2x2 quarter-cubes via antcolonies:acacia_limb, splitT 0.40-0.48 so branches taper smoothly out of 12px collars — never a sudden 16px->8px jump!)",
+    "all_around_continuous_bark": true,
+    "leaves_block": "antcolonies:waterberry_leaves",
+    "edible_fruit_item": "antcolonies:waterberry (2 hunger, fast berry bite; right-click fruiting leaves or break)",
+    "dead_wood_note": "Keep off Termites 2.0 food list until Astra integrates Drylands deadwood."
+  },
+  "stages": {
+    "sapling": {
+      "height_blocks": [
+        2.1,
+        2.5
+      ],
+      "block": "antcolonies:waterberry_seedling"
+    },
+    "young": {
+      "height_blocks": [
+        5.4,
+        6.2
+      ],
+      "crown_width_blocks": [
+        4.2,
+        5.2
+      ],
+      "trunk_full_blocks": 2
+    },
+    "form_a": {
+      "name": "Granite Gorge Cloud",
+      "weight": 0.55,
+      "height_blocks": [
+        9.4,
+        10.2
+      ],
+      "crown_width_blocks": [
+        8.6,
+        9.8
+      ],
+      "trunk_full_blocks": 4,
+      "buttress_blocks": 1
+    },
+    "form_b": {
+      "name": "Cascade Cliff-Ledge Clinger",
+      "weight": 0.45,
+      "height_blocks": [
+        8.8,
+        9.6
+      ],
+      "crown_width_blocks": [
+        8.2,
+        9.4
+      ],
+      "trunk_full_blocks": 3,
+      "ledge_draping_roots": [
+        2,
+        3
+      ]
+    },
+    "ancient": {
+      "name": "Ancient Cascade Waterberry",
+      "height_blocks": [
+        11,
+        12
+      ],
+      "crown_width_blocks": [
+        10.6,
+        11.8
+      ],
+      "trunk_cluster_blocks": 3
+    },
+    "dead_snag": {
+      "height_blocks": [
+        8,
+        9
+      ],
+      "ground_scatter": {
+        "block": "antcolonies:waterberry_fallen_branch",
+        "count": [
+          2,
+          3
+        ],
+        "radius_blocks": [
+          1.5,
+          4
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "variant=normal": {
+      "model": "antcolonies:block/river_willow_leaves"
+    },
+    "variant=shade": {
+      "model": "antcolonies:block/river_willow_leaves_shade"
+    },
+    "variant=scorched": {
+      "model": "antcolonies:block/river_willow_leaves_scorched"
+    }
+  }
+}

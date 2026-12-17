@@ -1,0 +1,92 @@
+{
+  "species": "fever_tree",
+  "display_name": "African Fever Tree",
+  "scientific_name": "Vachellia xanthophloea",
+  "approved_studio": "references/rocky_steppe/river_groves_pass2_studio.html (2026-12-17)",
+  "primary_biome": "antcolonies:rocky_steppe",
+  "river_sub_biome": "antcolonies:steppe_river",
+  "natural_zone": "Rare tall skyline sentinel at the lower plateau mouth (plateauT < 0.25) & ringing the terminal Plunge-Pool Oasis on dry plains.",
+  "architecture": {
+    "player_breakable_trunk": "16px (1x1x1 solid vanilla full blocks: antcolonies:fever_tree_wood; drops fever_tree_log)",
+    "smooth_transition_collars": "12px (3x3 quarter-cubes via antcolonies:acacia_limb on antcolonies:fever_tree_limb)",
+    "sculpted_branches_and_roots": "8px (2x2 quarter-cubes via antcolonies:acacia_limb, splitT 0.40-0.48 so branches taper smoothly out of 12px collars — never a sudden 16px->8px jump!)",
+    "all_around_continuous_bark": true,
+    "leaves_block": "antcolonies:fever_tree_leaves",
+    "dead_wood_note": "Keep off Termites 2.0 food list until Astra integrates Drylands deadwood."
+  },
+  "stages": {
+    "sapling": {
+      "height_blocks": [
+        2.6,
+        3
+      ],
+      "block": "antcolonies:fever_tree_seedling"
+    },
+    "young": {
+      "height_blocks": [
+        6.8,
+        7.6
+      ],
+      "crown_width_blocks": [
+        4.8,
+        5.8
+      ],
+      "trunk_full_blocks": 3
+    },
+    "form_a": {
+      "name": "Luminous Umbrella Pillar",
+      "weight": 0.55,
+      "height_blocks": [
+        13,
+        14
+      ],
+      "crown_width_blocks": [
+        9.6,
+        11
+      ],
+      "trunk_full_blocks": 6
+    },
+    "form_b": {
+      "name": "Double-Tier Grove Spire",
+      "weight": 0.45,
+      "height_blocks": [
+        13.8,
+        14.8
+      ],
+      "crown_width_blocks": [
+        9.2,
+        10.6
+      ],
+      "trunk_full_blocks": 7
+    },
+    "ancient": {
+      "name": "Cathedral Fever Tree",
+      "height_blocks": [
+        14.8,
+        16
+      ],
+      "crown_width_blocks": [
+        11.2,
+        12.6
+      ],
+      "trunk_cluster_blocks": 3
+    },
+    "dead_snag": {
+      "height_blocks": [
+        11.5,
+        13
+      ],
+      "ground_scatter": {
+        "block": "antcolonies:fever_tree_fallen_branch",
+        "count": [
+          2,
+          3
+        ],
+        "radius_blocks": [
+          1.8,
+          4.5
+        ]
+      }
+    }
+  }
+}

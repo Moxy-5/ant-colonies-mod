@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "variant=normal": {
+      "model": "antcolonies:block/fever_tree_leaves"
+    },
+    "variant=shade": {
+      "model": "antcolonies:block/fever_tree_leaves_shade"
+    },
+    "variant=scorched": {
+      "model": "antcolonies:block/fever_tree_leaves_scorched"
+    }
+  }
+}

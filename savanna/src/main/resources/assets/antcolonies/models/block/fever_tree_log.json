@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "antcolonies:block/fever_tree_log_top",
+    "side": "antcolonies:block/fever_tree_bark"
+  }
+}
