@@ -84,7 +84,7 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
    Then measured on the four seeds: falls, gorges, kopjes moved, caves to a highland. *The user looks before any game code.*
 2. **The climb (built 2026-12-17, "Step 2, as built").** The rise and the ledges in the game, the ground's look going rockier upward, the lichen off the ground.
 3. **The river (built 2026-12-17, "Step 3, as built").** The gorge, the pools, the falls, the springs, lakes and endings, `steppe_river`; kopjes and caverns clear of it.
-4. **The caves.** Hollows, the ones behind falls, the big caves.
+4. **The caves (built 2026-12-17, "Step 4, as built").** Hollows, the ones behind falls, the big caves.
 5. **Neon's five trees**, grown and placed by their zones, with the waterberry to eat.
 6. **The falls alive.** Foam, spray, rainbows with the sun behind you, and the sound: a far rumble first, then the roar.
    Free-licence recordings, credited.
@@ -156,14 +156,20 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
   (`HighlandRiversTest.aRiverEndsWhereItsLandDoes`).
 - Foam, spray, rainbows and sound are step 6, the hollow behind a fall step 4.
 
-## Step 4, where it stands (2026-12-17, unfinished)
+## Step 4, as built (2026-12-17)
 
-- The caves are in new land (`worldgen/HighlandCaves`, `HighlandCaveStructure`, `HighlandCavePiece`; `/antcolonies land cave`). One real new
-  world looked at (seed 1, the cave at 888, 1037): hall, lake, rooms and stream as the page has them, no leak.
-- Found there: at a river's mouth (819, 64, 1055) water stood beside air. The column next to the upper water counted as plain land and kept the
-  world's own height, a block too low. Now it is a bank (`HighlandRivers.square`, the same on the page), and the leak test also looks at a mouth.
-  **This fix and that test are not compiled or run yet.**
-- Left: `./gradlew build`, `ANTCOLONIES_TESTS=worldgen,ground`, the page's artifact, the caves' `.film`, the notes (HISTORY, status-log, CLAUDE.md).
+- **The rule** is `worldgen/HighlandCaves`, held to the page's `caves.js` block by block (`HighlandCavesTest`: 138 caves, 76,697 blocks, none
+  different). `HighlandCaveStructure` is asked by every chunk near a river; `HighlandCavePiece` lays the cave. Change the page first.
+- **How many:** 4, 3 and 2 big caves on three seeds (7040 by 7040 blocks each), 6 of the 9 with a stream that bursts out of the cliff into the
+  gorge; hollows in the walls, some behind falls. About 0.1 to 0.3 ms a chunk of new land, the longest 109 ms.
+- **Kept clear:** kopjes (6 blocks off their rock), pans, Neon's caverns, the lone baobabs. Minecraft's own caves opened into none looked at; its
+  ores and a few dripstones are in the walls.
+- **To find one:** `/antcolonies land cave` names the nearest big cave within 3000 blocks. Seed 1: its door at 844 66 1065, its hall at 888, 1037.
+- **Found on the way and fixed:** at a river's mouth water stood beside air; the column beside the upper water counted as plain land, a block
+  low. It is a bank now, the leak test looks at a mouth as well, and the spot (819, 64, 1055 on seed 1) was looked at again in a real world.
+- **Left for later:** the four kinds of place (lit, dim, wet, dark) get their names with the ecosystem. No `.film`: the film world is flat and has
+  no highland.
+- Tests: `theHighlandsCavesHoldTogether` (`worldgen`): every big cave walkable from its door to its hall, rooms and way out, no leak.
 
 ## Step 5, what was found for it (nothing built)
 
