@@ -39,6 +39,7 @@ public final class CaveRoof {
     static {
         CARVERS.register("roofed_cave", Cave::new);
         CARVERS.register("roofed_canyon", Canyon::new);
+        CARVERS.register("steppe_river", SteppeRiverCarver::new);
     }
 
     /** How many blocks of ground stay over a cave: more than a pan, a burrow or a tree's roots reach down (my pick). */
@@ -50,8 +51,11 @@ public final class CaveRoof {
     /** Whether this block belongs to the roof the savanna keeps over its caves. Only a chunk's own columns may be asked for. */
     public static boolean keeps(ChunkAccess chunk, BlockPos pos) {
         int ground = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, pos.getX(), pos.getZ());
-        return pos.getY() > ground - ROOF && chunk.getNoiseBiome(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(ground), QuartPos.fromBlock(pos.getZ()))
-                .is(RiverBankFeature.WATERS);
+        if (pos.getY() <= ground - ROOF) {
+            return false;
+        }
+        var land = chunk.getNoiseBiome(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(ground), QuartPos.fromBlock(pos.getZ()));
+        return land.is(RiverBankFeature.WATERS) || land.is(Drylands.STEPPE_RIVER);
     }
 
     private static final class Cave extends CaveWorldCarver {

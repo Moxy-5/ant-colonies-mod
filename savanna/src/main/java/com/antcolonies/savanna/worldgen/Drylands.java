@@ -56,6 +56,9 @@ public final class Drylands {
     /** The gold plain far inland: gravel over flat granite, and the kopjes' country ({@code docs/plans/rocky-steppe.md}). */
     public static final ResourceKey<Biome> ROCKY_STEPPE = ResourceKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "rocky_steppe"));
+    /** The rocky steppe's rivers: only their water and what lies close by it, put there with them ({@link SteppeRiverCarver}); no climate has it. */
+    public static final ResourceKey<Biome> STEPPE_RIVER = ResourceKey.create(Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "steppe_river"));
     /** The lands with straw turf and our own gold grass: the dry savanna, and the deadwood flats, the red thornveld and the rocky steppe in it. */
     public static final TagKey<Biome> DRYLANDS = TagKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "drylands"));

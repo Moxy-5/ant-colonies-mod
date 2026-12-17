@@ -41,7 +41,7 @@ public final class Kopje {
     /** How many fallen blocks make its way up. */
     final int fallen;
     /** How far out the shape reaches, but for its last few blocks. */
-    final double reach;
+    public final double reach;
     /** Its grotto ({@link Grotto}), or null: a hero kopje in two has one. */
     public final @org.jetbrains.annotations.Nullable Grotto grotto;
 

@@ -84,6 +84,9 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> STEPPE_GRIT = ITEMS.registerSimpleBlockItem(GroundBlocks.STEPPE_GRIT);
     public static final DeferredItem<BlockItem> ROCK_POOL = ITEMS.registerSimpleBlockItem(GroundBlocks.ROCK_POOL);
     public static final DeferredItem<BlockItem> BEDROCK_PAVEMENT = ITEMS.registerSimpleBlockItem(GroundBlocks.BEDROCK_PAVEMENT);
+    /** The highland's rivers (docs/plans/highland.md, step 3). */
+    public static final DeferredItem<BlockItem> WET_GRANITE = ITEMS.registerSimpleBlockItem(GroundBlocks.WET_GRANITE);
+    public static final DeferredItem<BlockItem> STEPPE_RIVERBED = ITEMS.registerSimpleBlockItem(GroundBlocks.STEPPE_RIVERBED);
     /** The flats' still dust piles (docs/plans/drylands-wind.md, part 1). */
     public static final DeferredItem<BlockItem> DUST_DRIFT = ITEMS.registerSimpleBlockItem(GroundBlocks.DUST_DRIFT);
     /** Its dried pans' clay, plain and with prints, and its bones (step 3). */

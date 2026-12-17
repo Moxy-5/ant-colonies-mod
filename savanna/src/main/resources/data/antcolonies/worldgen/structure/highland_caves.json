@@ -1,0 +1,8 @@
+{
+  "_note": "After the kopjes, their springs and the trees (surface_structures), before the ground is laid (fluid_springs).",
+  "type": "antcolonies:highland_caves",
+  "biomes": "#minecraft:is_savanna",
+  "spawn_overrides": {},
+  "step": "strongholds",
+  "terrain_adaptation": "none"
+}

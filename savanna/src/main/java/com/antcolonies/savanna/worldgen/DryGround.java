@@ -147,7 +147,15 @@ public final class DryGround {
 
     /** The ground at a spot of dry land with this dryness number, {@code into} blocks inside the rocky steppe ({@link Drylands#intoSteppe}; 0 or less: outside). */
     public static Kind steppe(long seed, int x, int z, double dryness, double into) {
-        double t = fade(seed, x, z, into);
+        return steppe(seed, x, z, dryness, into, 0);
+    }
+
+    /**
+     * The same on the climb to it ({@link Highland}), {@code rocky} 0 to 1: the gold plain turns to the steppe's ground little by
+     * little the higher it lies, so gravel and granite come up between the benches long before the steppe itself.
+     */
+    public static Kind steppe(long seed, int x, int z, double dryness, double into, double rocky) {
+        double t = Math.max(fade(seed, x, z, into), rocky);
         Kind plain = t < EARTHS_TO ? kind(seed, x, z, dryness) : Kind.TURF; // the plain's own small openings, at the edge
         if (t <= 0) {
             return plain;
@@ -161,11 +169,6 @@ public final class DryGround {
             return stony ? Kind.GRIT : Kind.STEPPE;
         }
         return plain;
-    }
-
-    /** Whether lichen grows on the granite at a spot: in patches, about two blocks in five. */
-    public static boolean lichen(long seed, int x, int z) {
-        return 0.6 * noise(seed, x, z, 3.4, 706) + 0.4 * hash(seed, x, z, 707) > 0.54;
     }
 
     /** Whether loose stones lie on the gravel at a spot {@code into} blocks inside the rocky steppe (the first ones in its fade). */

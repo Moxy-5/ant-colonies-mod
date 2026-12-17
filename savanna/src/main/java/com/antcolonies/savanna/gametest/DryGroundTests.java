@@ -12,7 +12,6 @@ import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.RosePlumeGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.bone.CarcassBlock;
-import com.antcolonies.savanna.block.ground.BedrockPavementBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.ground.PanTracksBlock;
 import com.antcolonies.savanna.block.ground.Turf;
@@ -421,7 +420,7 @@ public class DryGroundTests {
 
     /**
      * The rocky steppe on a field, its edge and deep in: each block of ground what the one rule says for its place, the
-     * granite rock all the way down through the soil, with its lichen; gold grass on the turf alone; loose stones on the
+     * granite rock all the way down through the soil, bare of lichen (the highland, 2026-12-18); gold grass on the turf alone; loose stones on the
      * gravel where they belong, and nothing else.
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
@@ -431,21 +430,20 @@ public class DryGroundTests {
         BlockPos a = helper.absolutePos(new BlockPos(2, GRASS, 4)), b = helper.absolutePos(new BlockPos(17, GRASS, 19));
         BlockPos c = helper.absolutePos(new BlockPos(26, GRASS, 4)), d = helper.absolutePos(new BlockPos(41, GRASS, 19));
         int y = a.getY(), deepX = Math.min(c.getX(), d.getX()), deepZ = Math.min(c.getZ(), d.getZ());
-        // a seed whose deep square holds granite with and without lichen, small stones, turf with grass, and loose stones
+        // a seed whose deep square holds granite, small stones, turf with grass, and loose stones
         long seed = 0;
         for (long s = 1; s < 20000 && seed == 0; s++) {
-            int bare = 0, grown = 0, small = 0, grass = 0, loose = 0;
+            int bare = 0, small = 0, grass = 0, loose = 0;
             for (int i = 0; i < 256; i++) {
                 int x = deepX + (i & 15), z = deepZ + (i >> 4);
                 DryGround.Kind kind = DryGround.steppe(s, x, z, 1, 60);
                 boolean rock = kind == DryGround.Kind.PAVEMENT;
-                bare += rock && !DryGround.lichen(s, x, z) ? 1 : 0;
-                grown += rock && DryGround.lichen(s, x, z) ? 1 : 0;
+                bare += rock ? 1 : 0;
                 small += kind == DryGround.Kind.GRIT ? 1 : 0;
                 grass += kind == DryGround.Kind.TURF && GrassFields.steppe(s, x, z, 1, 60) == GrassFields.Plant.SHORT ? 1 : 0;
                 loose += !rock && kind != DryGround.Kind.TURF && DryGround.stones(s, x, z, 60) ? 1 : 0;
             }
-            seed = bare >= 10 && grown >= 10 && small >= 10 && grass >= 6 && loose >= 2 ? s : 0;
+            seed = bare >= 20 && small >= 10 && grass >= 6 && loose >= 2 ? s : 0;
         }
         helper.assertTrue(seed != 0, "no seed under 20000 has granite, small stones, grass and loose stones in the test's square");
         for (Drylands.Corners into : new Drylands.Corners[] {new Drylands.Corners(10, 18, 18, 26), Drylands.Corners.all(60)}) {
@@ -463,8 +461,7 @@ public class DryGroundTests {
                     String where = " at " + dx + ", " + dz + (edge ? " of the edge" : " deep in") + " (seed " + seed + ")";
                     DryGround.Kind kind = DryGround.steppe(seed, x, z, 1, in);
                     boolean rock = kind == DryGround.Kind.PAVEMENT;
-                    BlockState want = kind == DryGround.Kind.TURF ? straw() : rock
-                            ? DryGroundFeature.earth(kind).setValue(BedrockPavementBlock.LICHEN, DryGround.lichen(seed, x, z)) : DryGroundFeature.earth(kind);
+                    BlockState want = kind == DryGround.Kind.TURF ? straw() : DryGroundFeature.earth(kind);
                     if (rock && level.getBlockState(new BlockPos(x, y - 1, z)).is(GroundBlocks.ROCK_POOL.get())) {
                         continue; // (a rain pool is worn into the granite here, wet or dry: where they lie goes by the place on the map)
                     }

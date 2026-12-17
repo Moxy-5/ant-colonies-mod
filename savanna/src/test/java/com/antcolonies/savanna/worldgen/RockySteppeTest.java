@@ -57,7 +57,7 @@ class RockySteppeTest {
                     case RED -> 0xA04E31;
                     case STEPPE -> 0xA5845B;
                     case GRIT -> 0xAF9673;
-                    case PAVEMENT -> DryGround.lichen(SEED, x, z) ? 0x9A8A62 : 0x8C857C;
+                    case PAVEMENT -> 0x8C857C;
                     default -> 0xFF00FF;
                 };
                 Plant plant = plant(SEED, x, z, into, kind);
@@ -93,7 +93,7 @@ class RockySteppeTest {
                     case OCHRE -> "ochre_earth";
                     case STEPPE -> "steppe_grit";
                     case GRIT -> "pebble_grit";
-                    case PAVEMENT -> DryGround.lichen(SEED, wx, wz) ? "bedrock_pavement_lichen" : "bedrock_pavement";
+                    case PAVEMENT -> "bedrock_pavement";
                     default -> "red_earth";
                 }, 90 * dice.nextInt(4));
                 int turn = 90 * dice.nextInt(4), shape = dice.nextInt(4);
@@ -192,7 +192,7 @@ class RockySteppeTest {
         int bands = 12;
         double[] turf = new double[bands], rock = new double[bands];
         long[] deep = new long[Kind.values().length];
-        long all = 0, lichen = 0, grass = 0, stones = 0, rockByTurf = 0, rocks = 0;
+        long all = 0, grass = 0, stones = 0, rockByTurf = 0, rocks = 0;
         for (long seed : new long[] {1, 7, SEED}) {
             for (int band = 0; band < bands; band++) {
                 double into = band == bands - 1 ? 60 : band * 4;
@@ -208,7 +208,6 @@ class RockySteppeTest {
                             stones += kind != Kind.TURF && kind != Kind.PAVEMENT && DryGround.stones(seed, x, z, into) ? 1 : 0;
                             if (kind == Kind.PAVEMENT) {
                                 rocks++;
-                                lichen += DryGround.lichen(seed, x, z) ? 1 : 0;
                                 rockByTurf += DryGround.steppe(seed, x + 1, z, 1, into) == Kind.TURF || DryGround.steppe(seed, x, z + 1, 1, into) == Kind.TURF ? 1 : 0;
                             }
                         }
@@ -221,15 +220,14 @@ class RockySteppeTest {
             said.append(String.format(" %.0f/%.0f", 100 * turf[b], 100 * rock[b]));
         }
         double pave = deep[Kind.PAVEMENT.ordinal()] / (double) all, gravel = deep[Kind.STEPPE.ordinal()] / (double) all, small = deep[Kind.GRIT.ordinal()] / (double) all;
-        said.append(String.format("; deep in: granite %.1f%% (lichen on %.0f%% of it), gravel %.1f%%, small stones %.1f%%, turf %.1f%%, grass on %.1f%%, loose stones on %.1f%%",
-                100 * pave, 100.0 * lichen / rocks, 100 * gravel, 100 * small, 100 * turf[bands - 1], 100.0 * grass / all, 100.0 * stones / all));
+        said.append(String.format("; deep in: granite %.1f%%, gravel %.1f%%, small stones %.1f%%, turf %.1f%%, grass on %.1f%%, loose stones on %.1f%%",
+                100 * pave, 100 * gravel, 100 * small, 100 * turf[bands - 1], 100.0 * grass / all, 100.0 * stones / all));
         System.out.println(said);
         for (int b = 1; b < bands; b++) {
             assertTrue(turf[b] <= turf[b - 1] + 0.01 && turf[b - 1] - turf[b] < 0.2, "the turf does not go softly: " + said);
         }
         assertTrue(rock[1] < 0.005 && rock[bands - 1] > 0.18 && rock[bands - 1] < 0.36, "the granite: " + said);
         assertTrue(gravel > 0.4 && small > 0.06 && small < 0.25 && turf[bands - 1] > 0.02 && turf[bands - 1] < 0.15, "the deep land: " + said);
-        assertTrue(lichen > 0.25 * rocks && lichen < 0.55 * rocks, "the lichen: " + said);
         assertTrue(rockByTurf < rocks / 200, rockByTurf + " of " + rocks + " granite blocks lie against turf");
     }
 

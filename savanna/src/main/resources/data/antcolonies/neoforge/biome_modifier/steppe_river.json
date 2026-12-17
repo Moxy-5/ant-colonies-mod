@@ -1,0 +1,7 @@
+{
+  "_note": "The highland's rivers (worldgen/SteppeRiverCarver): cut and filled at the digging stage, before any plant, tree or animal is laid. In every biome, as Minecraft asks for the digger of the land at height 0, which may be a cave's.",
+  "type": "neoforge:add_carvers",
+  "biomes": "#minecraft:is_overworld",
+  "carvers": "antcolonies:steppe_river",
+  "step": "air"
+}

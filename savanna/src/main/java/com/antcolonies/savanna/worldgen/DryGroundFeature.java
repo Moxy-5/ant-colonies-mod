@@ -1,7 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
 import com.antcolonies.savanna.block.LeafLitterBlock;
-import com.antcolonies.savanna.block.ground.BedrockPavementBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.mojang.serialization.Codec;
@@ -49,7 +48,7 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         Climate.Sampler sampler = level.getLevel().getChunkSource().randomState().sampler();
         Drylands.Corners intoFlats = Drylands.Corners.intoFlats(sampler, x0, z0);
         int laid = lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), intoFlats, Drylands.Corners.intoThornveld(sampler, x0, z0),
-                Drylands.Corners.intoSteppe(sampler, x0, z0), false);
+                Drylands.Corners.intoSteppe(sampler, x0, z0), Highland.Columns.of(level.getLevel().getChunkSource().randomState(), x0, z0), false);
         return laid + (intoFlats.most() > 0 ? DriedPan.layNear(level, x0, z0) : 0) > 0;
     }
 
@@ -71,9 +70,17 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
     /** The same, and how far the chunk lies inside the rocky steppe. */
     public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
             Drylands.Corners intoSteppe, boolean anyLand) {
+        return lay(level, x0, z0, seed, dryness, intoFlats, intoThornveld, intoSteppe, Highland.Columns.NONE, anyLand);
+    }
+
+    /** The same, and the climb to the highland over the chunk: rockier the higher it lies, its ledges bare granite. */
+    public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
+            Drylands.Corners intoSteppe, Highland.Columns climb, boolean anyLand) {
         if (dryness.most() <= DryGround.STRAW_FROM) {
             return 0; // woodland: nothing to do
         }
+        HighlandRivers rivers = anyLand ? null : Highland.rivers(level.getLevel().getChunkSource().randomState());
+        HighlandRivers.Square river = rivers == null ? null : rivers.chunk(x0 >> 4, z0 >> 4);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int laid = 0;
         for (int dx = 0; dx < 16; dx++) {
@@ -95,8 +102,18 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                 if (!anyLand && stony > 0 && !level.getBlockState(at.set(x, y, z)).is(Blocks.GRASS_BLOCK)) {
                     continue; // a kopje's own ground, laid with it (its granite, small stones and turf; the grit on its ledges)
                 }
+                if (river != null && river.river(x, z)) {
+                    continue; // the river's own banks and gorge, laid with it
+                }
+                if (climb.lip(x, z)) {
+                    ledge(level, at.set(x, y, z), seed);
+                    laid++;
+                    clear(level, at, x, y + 1, z);
+                    continue;
+                }
+                double rocky = stony > 0 || land.is(Drylands.DRY_SAVANNA) ? Highland.rocky(climb.up(x, z)) : 0;
                 DryGround.Kind kind = red > 0 ? DryGround.thornveld(seed, x, z, dry, red)
-                        : stony > 0 ? DryGround.steppe(seed, x, z, dry, stony)
+                        : stony > 0 || rocky > 0 ? DryGround.steppe(seed, x, z, dry, stony, rocky)
                         : DryGround.kind(seed, x, z, dry, anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0);
                 int drift = red > 0 && kind != DryGround.Kind.RED_DUST && kind != DryGround.Kind.TRACKS ? DryGround.redDrift(seed, x, z, red) : 0;
                 if (kind == DryGround.Kind.TURF) {
@@ -108,18 +125,15 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                     continue;
                 }
                 if (kind == DryGround.Kind.PAVEMENT) {
-                    pave(level, at, DryGround.lichen(seed, x, z));
+                    pave(level, at);
                 } else {
                     level.setBlock(at, earth(kind), Block.UPDATE_CLIENTS);
                 }
                 laid++;
                 BlockState over = level.getBlockState(at.set(x, y + 1, z));
                 boolean leaves = over.getBlock() instanceof LeafLitterBlock && kind != DryGround.Kind.RED_DUST && kind != DryGround.Kind.TRACKS; // (a dust bath is kicked clear)
-                if (!over.isAir() && !leaves && over.canBeReplaced() && over.getFluidState().isEmpty()) {
-                    level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    if (level.getBlockState(at.set(x, y + 2, z)).is(over.getBlock())) {
-                        level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS); // a tall plant's upper half
-                    }
+                if (!leaves) {
+                    clear(level, at, x, y + 1, z);
                 }
                 pile(level, at.set(x, y + 1, z), drift);
             }
@@ -130,11 +144,32 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         return laid;
     }
 
-    /** Flat granite at a spot, and under it in place of the soil there: it is the top of the land's rock, not a slab on earth. */
-    public static void pave(WorldGenLevel level, BlockPos.MutableBlockPos at, boolean lichen) {
+    /** A small plant on ground that has turned bare is taken away, both halves of a tall one. */
+    private static void clear(WorldGenLevel level, BlockPos.MutableBlockPos at, int x, int y, int z) {
+        BlockState over = level.getBlockState(at.set(x, y, z));
+        if (!over.isAir() && over.canBeReplaced() && over.getFluidState().isEmpty()) {
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (level.getBlockState(at.set(x, y + 1, z)).is(over.getBlock())) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** One of the highland's granite ledges at its lip: the kopjes' own rock in level bands, as granite splits, down through the soil its face cuts. */
+    private static void ledge(WorldGenLevel level, BlockPos.MutableBlockPos at, long seed) {
+        int x = at.getX(), y = at.getY(), z = at.getZ();
+        for (int down = 0; down <= ROCK_DEEP && (down == 0 || level.getBlockState(at.setY(y - down)).is(BlockTags.DIRT)); down++) {
+            double band = DryGround.hash(seed, Math.floorDiv(y - down, 2), Math.floorDiv(x + z, 9), 721);
+            level.setBlock(at.setY(y - down), (band > 0.62 ? Blocks.ANDESITE : band > 0.24 ? Blocks.DRIPSTONE_BLOCK : Blocks.TUFF).defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        at.setY(y);
+    }
+
+    /** Flat granite at a spot, and under it in place of the soil there: it is the top of the land's rock, not a slab on earth. No lichen on the ground (Neon's card for the highland). */
+    public static void pave(WorldGenLevel level, BlockPos.MutableBlockPos at) {
         BlockState rock = GroundBlocks.BEDROCK_PAVEMENT.get().defaultBlockState();
         int y = at.getY();
-        level.setBlock(at, rock.setValue(BedrockPavementBlock.LICHEN, lichen), Block.UPDATE_CLIENTS);
+        level.setBlock(at, rock, Block.UPDATE_CLIENTS);
         for (int down = 1; down <= ROCK_DEEP && level.getBlockState(at.setY(y - down)).is(BlockTags.DIRT); down++) {
             level.setBlock(at, rock, Block.UPDATE_CLIENTS);
         }

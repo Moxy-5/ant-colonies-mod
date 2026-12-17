@@ -67,6 +67,11 @@ public final class GroundBlocks {
     public static final DeferredBlock<BedrockPavementBlock> BEDROCK_PAVEMENT = BLOCKS.registerBlock("bedrock_pavement", BedrockPavementBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.STONE));
 
+    /** The highland's rivers (Neon's): the granite the water keeps wet, at the falls and the rocks in the stream, and the gravel of the bed. */
+    public static final DeferredBlock<Block> WET_GRANITE = BLOCKS.registerSimpleBlock("wet_granite",
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.STONE));
+    public static final DeferredBlock<Block> STEPPE_RIVERBED = BLOCKS.registerSimpleBlock("steppe_riverbed", pan());
+
     /** The floor of a rain pool worn into granite, on a kopje or in the flat rock; the rain fills it (see {@link RockPoolBlock}). Looks as the wet rock round it, Minecraft's tuff. */
     public static final DeferredBlock<RockPoolBlock> ROCK_POOL = BLOCKS.registerBlock("rock_pool", RockPoolBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GRAY).requiresCorrectToolForDrops().randomTicks().strength(1.5F, 6.0F).sound(SoundType.TUFF));

@@ -46,8 +46,11 @@ public class KopjeCavernStructure extends Structure {
             int cx = chunk.getMiddleBlockX();
             int cz = chunk.getMiddleBlockZ();
             var sampler = context.randomState().sampler();
-            if (Drylands.intoSteppe(sampler, cx, cz) < MIN_INTO_STEPPE) {
-                return Optional.empty();
+            if (Drylands.intoSteppe(sampler, cx, cz) < MIN_INTO_STEPPE || Highland.riverWithin(context.randomState(), cx, cz, 28 + 14)) {
+                return Optional.empty(); // (not under a river either)
+            }
+            if (HighlandCaveStructure.under(context.registryAccess(), context.biomeSource(), context.randomState(), context.seed(), cx, cz, 28, 60)) {
+                return Optional.empty(); // (nor into one of the highland's own caves)
             }
 
             // Confirm biome stays rocky_steppe across the cavern footprint and avoids pans/water
@@ -73,7 +76,7 @@ public class KopjeCavernStructure extends Structure {
 
             // Avoid colliding directly with a Kopje's boulder footprint (< 18b), and pick Grotto Deep Sanctuary when near one (18..40b)
             double closestKopje = Double.POSITIVE_INFINITY;
-            for (var kp : KopjeStructure.near(context.registryAccess(), context.seed(), cx, cz, 40)) {
+            for (var kp : KopjeStructure.near(context.registryAccess(), context.seed(), context.randomState(), cx, cz, 40)) {
                 closestKopje = Math.min(closestKopje, Math.hypot(kp.x() - cx, kp.z() - cz));
             }
             if (closestKopje < 18.0) {

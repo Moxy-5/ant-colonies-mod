@@ -112,7 +112,7 @@ public final class SavannaTests {
         TestFilter.addCategory("bees", HiveHarvestTests.class);
         TestFilter.addCategory("bees", HiveSwarmTests.class);     // swarming and leaving (stage 6)
         TestFilter.addCategory("bees", WildHiveTests.class);      // wild hives in new land (stage 7)
-        TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
+        TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class, HighlandTests.class);
         TestFilter.addCategory("ground", DryGroundTests.class);     // the dry savanna's ground (the drylands, step 2, 2026-12-12)
         TestFilter.addCategory("ground", KopjeTests.class);        // the rocky steppe's kopjes and rain pools (2026-12-15)
         TestFilter.addCategory("ground", KopjeCavernTests.class);  // Neon's kopje caverns under the steppe (2026-12-16)

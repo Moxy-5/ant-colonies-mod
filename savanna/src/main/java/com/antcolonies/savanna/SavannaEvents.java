@@ -199,7 +199,8 @@ public class SavannaEvents {
      */
     @SubscribeEvent
     public static void onPhantoms(net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent event) {
-        if (event.getEntity().level().getBiome(event.getEntity().blockPosition()).is(com.antcolonies.savanna.worldgen.RiverBankFeature.WATERS)) {
+        var land = event.getEntity().level().getBiome(event.getEntity().blockPosition());
+        if (land.is(com.antcolonies.savanna.worldgen.RiverBankFeature.WATERS) || land.is(com.antcolonies.savanna.worldgen.Drylands.STEPPE_RIVER)) {
             event.setResult(net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent.Result.DENY);
         }
     }
@@ -413,6 +414,8 @@ public class SavannaEvents {
             event.accept(SavannaItems.PEBBLE_GRIT);
             event.accept(SavannaItems.STEPPE_GRIT);
             event.accept(SavannaItems.BEDROCK_PAVEMENT);
+            event.accept(SavannaItems.WET_GRANITE);
+            event.accept(SavannaItems.STEPPE_RIVERBED);
             event.accept(SavannaItems.ROCK_POOL);
             event.accept(SavannaItems.DUST_DRIFT);
             event.accept(SavannaItems.ALKALI_PAN_CLAY);

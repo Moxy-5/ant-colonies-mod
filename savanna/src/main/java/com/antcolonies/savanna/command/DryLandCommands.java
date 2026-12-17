@@ -122,6 +122,8 @@ public class DryLandCommands {
             boulder.then(Commands.literal(kind.name().toLowerCase(Locale.ROOT)).executes(c -> boulder(c.getSource(), kind)));
         }
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(boulder)));
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("land").then(Commands.literal("cave")
+                .executes(c -> cave(c.getSource())))));
         var kopje = Commands.literal("kopje").executes(c -> kopje(c.getSource(), null, anySeed(c.getSource())));
         for (KopjeShape.Kind kind : KopjeShape.Kind.values()) {
             kopje.then(Commands.literal(kind.name().toLowerCase(Locale.ROOT)).executes(c -> kopje(c.getSource(), kind, anySeed(c.getSource())))
@@ -480,6 +482,20 @@ public class DryLandCommands {
 
     private static int thornveld(CommandSourceStack source, int chunks) {
         return lay(source, chunks, true, false, false, NONE, inside(source, chunks), NONE);
+    }
+
+    /** How far round the player a big cave of the highland is looked for. */
+    private static final int CAVES_WITHIN = 3000;
+
+    /** Says where the highland's nearest big cave lies (its door in the gorge, the middle of its hall); digs nothing. */
+    private static int cave(CommandSourceStack source) {
+        BlockPos[] at = com.antcolonies.savanna.worldgen.HighlandCaveStructure.nearest(source.getLevel(), BlockPos.containing(source.getPosition()), CAVES_WITHIN);
+        if (at == null) {
+            source.sendFailure(Component.literal("No big cave of the highland within " + CAVES_WITHIN + " blocks. Go to a rocky steppe first: /locate biome antcolonies:rocky_steppe"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("The nearest big cave: its door in the gorge is at " + at[0].toShortString() + ", its hall and lake at " + at[1].toShortString() + " (in new land only)."), false);
+        return 1;
     }
 
     private static int kopje(CommandSourceStack source, @Nullable KopjeShape.Kind named, int number) {

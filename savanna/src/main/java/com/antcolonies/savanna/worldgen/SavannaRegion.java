@@ -120,6 +120,9 @@ public final class SavannaRegion extends Region {
     @Override
     public void addBiomes(Registry<Biome> registry, Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> mapper) {
         table(SHAPE).forEach(mapper);
+        // the highland's rivers are put into the land with their water (SteppeRiverCarver): here only so the world knows the biome, farther off than any climate
+        Climate.Parameter none = Climate.Parameter.point(0);
+        mapper.accept(Pair.of(new Climate.ParameterPoint(none, none, none, none, none, none, Climate.quantizeCoord(100)), Drylands.STEPPE_RIVER));
     }
 
     /** Minecraft's overworld table with the savanna's climate stretched by a shape. */

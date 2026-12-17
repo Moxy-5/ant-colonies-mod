@@ -35,6 +35,15 @@ public final class SavannaStructures {
     public static final DeferredHolder<StructurePieceType, StructurePieceType> KOPJE_PIECE =
             STRUCTURE_PIECES.register("kopje", () -> (StructurePieceType.ContextlessType) com.antcolonies.savanna.worldgen.KopjePiece::new);
 
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> KOPJE_SPRING_PIECE =
+            STRUCTURE_PIECES.register("kopje_spring", () -> (StructurePieceType.ContextlessType) com.antcolonies.savanna.worldgen.KopjeSpringPiece::new);
+
+    /** The highland's caves, big ones and hollows, each a piece; placed by data/antcolonies/worldgen/structure/highland_caves.json. */
+    public static final DeferredHolder<StructureType<?>, StructureType<com.antcolonies.savanna.worldgen.HighlandCaveStructure>> HIGHLAND_CAVE =
+            STRUCTURE_TYPES.register("highland_caves", () -> () -> com.antcolonies.savanna.worldgen.HighlandCaveStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> HIGHLAND_CAVE_PIECE =
+            STRUCTURE_PIECES.register("highland_cave", () -> (StructurePieceType.ContextlessType) com.antcolonies.savanna.worldgen.HighlandCavePiece::new);
+
     /** Shallow Kopje Caverns beneath the rocky steppe (Step 7); placed by data/antcolonies/worldgen/structure/kopje_caverns.json. */
     public static final DeferredHolder<StructureType<?>, StructureType<com.antcolonies.savanna.worldgen.KopjeCavernStructure>> KOPJE_CAVERN =
             STRUCTURE_TYPES.register("kopje_caverns", () -> () -> com.antcolonies.savanna.worldgen.KopjeCavernStructure.CODEC);

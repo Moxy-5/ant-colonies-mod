@@ -16,7 +16,7 @@ public final class Kopjes {
     /** The weights of none, one, two tors more: round a hero, and round a tor. */
     static final int[] TORS = {1, 2, 1}, ALONE = {2, 2};
     /** How near another one's middle may come to a hero's, and to a tor's. */
-    static final int FROM_HERO = 26, FROM_TOR = 19;
+    public static final int FROM_HERO = 26, FROM_TOR = 19;
     /** None stands nearer the land's edge than this. */
     public static final int INSIDE = 28;
     /** The farthest a tor stands from its group's middle. */

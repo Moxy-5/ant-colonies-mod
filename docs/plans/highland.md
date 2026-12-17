@@ -82,8 +82,8 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 1. **The shape finished, offline (built 2026-12-17, "Step 1, as built" below; waiting for the user's look).** The new rise on the page; the river's small closed rings made into highland lakes;
    stray water and crowded falls cured; the springs at kopjes, the endings, the hollows and one big cave to walk into.
    Then measured on the four seeds: falls, gorges, kopjes moved, caves to a highland. *The user looks before any game code.*
-2. **The climb.** The rise and the ledges in the game, the ground's look going rockier upward, the lichen off the ground.
-3. **The river.** The gorge, the pools, the falls, the springs, lakes and endings, `steppe_river`; kopjes and caverns clear of it.
+2. **The climb (built 2026-12-17, "Step 2, as built").** The rise and the ledges in the game, the ground's look going rockier upward, the lichen off the ground.
+3. **The river (built 2026-12-17, "Step 3, as built").** The gorge, the pools, the falls, the springs, lakes and endings, `steppe_river`; kopjes and caverns clear of it.
 4. **The caves.** Hollows, the ones behind falls, the big caves.
 5. **Neon's five trees**, grown and placed by their zones, with the waterberry to eat.
 6. **The falls alive.** Foam, spray, rainbows with the sun behind you, and the sound: a far rumble first, then the roar.
@@ -96,8 +96,10 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 `highland.js` (the land and rivers), `caves.js` (the caves), `real.js` (a real land's climate from its seed), `check.js`
 (`node tools/drylands/highland/check.js [seed x z]`, the checks below), the page with three real highlands to pick from.
 
-- **The river is traced as lines now**, each stretch with its own level. Its closed rings under 360 blocks round become
-  round lakes; **bigger loops stay rivers that meet themselves** (seen on the second highland). It ends on the dry plain in an oasis
+- **The river is traced as lines now**, each stretch with its own level. Every closed ring
+  becomes **a highland lake** in the ring's roomiest place, up to 88 across with bays, deeper in the middle (the user,
+  2026-12-17: "turn the river loops into lakes"; a ring is up to 1,400 blocks round, one or two a highland, so step 3
+  must trace a line that far to know it for a ring; none on low dry land). It ends on the dry plain in an oasis
   about 35 across. On wet land its level steps down as the land sinks; how it meets the savanna's own river at 63 is
   step 3's. Where two arms lie side by side at different heights, rock stands between them.
 - **The rise** keeps only the steppe's own disc: pressing it down again by the humidity made slopes of 1 in 5.
@@ -112,6 +114,47 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 - **For step 4:** the page picks big caves by the best spot in each 640 by 640 blocks, kept 380 apart, knowing the whole
   land at once. The game needs the same choice from a few chunks alone, so this part must change form there.
 - **Not shown on the page:** rainbows, sounds, rock figs.
+
+## Step 2, as built (2026-12-17, `claude/highland-sculpt`: the climb in the game)
+
+- The land's own height recipe has the rise in it (`worldgen/Highland`, the page's rule held to it by `HighlandTest`): a steppe's
+  middle stands about 15 to 40 over the plain, and the land round it climbs to it. The ledges, about 3 high, are cut block by
+  block. Everything that asks for the ground gets the new one. The ground goes rockier upward; lichen is off the open ground.
+- New land only. Measured against the saved land on three seeds: never lower anywhere, the steppe 4 to 31 higher, other lands up to
+  26 higher where they lie beside a steppe. The way up can be walked everywhere, a block at a time (`HighlandTests`).
+- Found on the way: the biomes of our structures were read at height 80, which is inside the highest steppe now, where
+  Minecraft has its cave biomes; read at 128 since (`SavannaSpawn.SAMPLE_Y`).
+- Not on an Amplified world.
+
+## Step 3, as built (2026-12-17: the river; the springs at kopjes are left)
+
+- **Where:** along the line Minecraft's own river would take, had the dry land not ended it (`worldgen/HighlandRivers`, the page's
+  `Rivers` and `block`; change it there first, then `node tools/drylands/highland/golden.js`; `HighlandRiversTest` holds the two
+  together). A river is traced whole from wherever it is first met, so every chunk finds the same one. Rings up to 1,600 blocks
+  round hold a lake; under 200 blocks long there is none; a dry gap up to 80 is crossed.
+- **What:** pools that hold their level, falls of 10 (and small ones of 2) in one drop, a gorge that grows shallow till the next fall. It runs
+  into the savanna's river, or a forest's, where one begins within 80 blocks of its end; else it ends in a broad pool.
+- **Cut by a digger of its own** (`worldgen/SteppeRiverCarver`) at the stage Minecraft digs caves, before any plant, tree or
+  animal is laid. Holes and caves within 14 blocks under it are filled. The water is put as it would come to rest, so nothing
+  has to flow when the land loads: a fall's lip is rock with water one deep over it, the fall is falling water.
+- **Its biome, `antcolonies:steppe_river`** (Neon's water colours), only where the water stands over 62, put there with the water. No
+  animal lives in it yet, and no monster spawns there.
+- **Neon's two blocks:** wet granite (lips, spray, rocks in the stream) and the steppe riverbed.
+- **Kept off it:** kopjes (28 blocks from their edge), caverns, pans, the lone baobabs. A kopje in the way moves aside, as the table
+  above says: to the nearest free place up to 48 blocks off (the distance is my pick), as far from its group's others as the spacing the user picked asks; one with no
+  room there is left out. (First built as "left out": that lost 68 kopjes on three seeds, and tore holes in their spacing. Now 8.)
+- **Measured:** 0.5 to 0.75 ms a chunk to find, about 3 ms to cut one. On three seeds no still water beside air, also where
+  chunks meet (`theHighlandsRiversHoldTheirWater`); and on real new worlds run two minutes on a server with no player, seeds 1 and
+  20261106, the river lay still but for 3 blocks of water trickling at one bank.
+- My pick: a narrow strip of green grass stands along parts of the bank, as the dry ground is not laid in the river's own biome.
+- **The rivers born at a kopje** (`worldgen/KopjeSpring` the rule, `KopjeSpringPiece` lays it): a spring pool at the rock's foot and a
+  stream one deep, always down, into the river's highest reach nearby; one spring a reach, at the kopje nearest it that stands.
+  Worked out whole with its kopje, so every chunk lays its own part. 12 on three seeds, streams of 104 to 251 blocks, no open side.
+- **What it costs:** planning a group of kopjes 69 ms on average, 520 at most (31 before the rivers; 221 before it was made lighter).
+- **A bug that ate the memory, found by the tests and fixed before any commit:** where a river ran on over a dry gap, the spot
+  where the search gave up was counted as a crossing a billion blocks off, and the river was laid all the way there
+  (`HighlandRiversTest.aRiverEndsWhereItsLandDoes`).
+- Foam, spray, rainbows and sound are step 6, the hollow behind a fall step 4.
 
 ## What it meets (to check in its step)
 

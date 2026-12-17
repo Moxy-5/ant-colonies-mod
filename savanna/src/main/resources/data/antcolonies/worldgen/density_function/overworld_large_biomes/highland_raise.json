@@ -1,0 +1,11 @@
+{
+  "type": "antcolonies:shared",
+  "argument": {
+    "type": "minecraft:flat_cache",
+    "argument": {
+      "type": "antcolonies:highland_raise",
+      "up": "antcolonies:overworld_large_biomes/highland_up",
+      "ledged": "antcolonies:overworld_large_biomes/highland_ledged"
+    }
+  }
+}

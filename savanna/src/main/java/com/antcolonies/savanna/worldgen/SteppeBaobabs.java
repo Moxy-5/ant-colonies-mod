@@ -102,7 +102,7 @@ public final class SteppeBaobabs {
             for (int gx = Math.floorDiv(middle.getX() - reach, wide); gx <= Math.floorDiv(middle.getX() + reach, wide); gx++) {
                 for (int gz = Math.floorDiv(middle.getZ() - reach, wide); gz <= Math.floorDiv(middle.getZ() + reach, wide); gz++) {
                     ChunkPos from = grid.getPotentialStructureChunk(level.getSeed(), gx * grid.spacing(), gz * grid.spacing());
-                    Place p = at(level.getSeed(), from, into, KopjeStructure.near(level.registryAccess(), level.getSeed(), from.getMiddleBlockX(), from.getMiddleBlockZ(), KOPJES_WITHIN));
+                    Place p = at(level.getSeed(), from, into, KopjeStructure.near(level.registryAccess(), level.getSeed(), level.getChunkSource().randomState(), from.getMiddleBlockX(), from.getMiddleBlockZ(), KOPJES_WITHIN));
                     stood += p != null && ThornveldTrees.stand(level, p.pick, new BlockPos(p.x, middle.getY(), p.z)) != null ? 1 : 0;
                 }
             }

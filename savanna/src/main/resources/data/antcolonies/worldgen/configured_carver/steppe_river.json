@@ -1,0 +1,17 @@
+{
+  "type": "antcolonies:steppe_river",
+  "config": {
+    "probability": 1.0,
+    "y": {
+      "type": "minecraft:constant",
+      "value": {
+        "absolute": 0
+      }
+    },
+    "yScale": 1.0,
+    "lava_level": {
+      "above_bottom": 0
+    },
+    "replaceable": "#minecraft:overworld_carver_replaceables"
+  }
+}

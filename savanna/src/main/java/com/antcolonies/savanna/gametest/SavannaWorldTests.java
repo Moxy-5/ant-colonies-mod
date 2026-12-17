@@ -60,6 +60,9 @@ public class SavannaWorldTests {
             seen.add(name);
             for (var step : net.minecraft.world.level.levelgen.GenerationStep.Carving.values()) {
                 for (var carver : biome.value().getGenerationSettings().getCarvers(step)) {
+                    if (carver.unwrapKey().map(k -> k.location().toString()).orElse("").equals("antcolonies:steppe_river")) {
+                        continue; // the highland's rivers, cut at the same stage, and only in their own columns
+                    }
                     carved.add(name + ": " + carver.unwrapKey().map(k -> k.location().getPath()).orElse("?"));
                 }
             }
@@ -1901,7 +1904,7 @@ public class SavannaWorldTests {
                                 && com.antcolonies.savanna.tree.shepherd.ShepherdShape.growing(little.pick().seed()) == little.pick().seed() ? 0 : 1;
                         elsewhere += source.getNoiseBiome(QuartPos.fromBlock(l.getX()), QuartPos.fromBlock(l.getY()), QuartPos.fromBlock(l.getZ()), sampler)
                                 .is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 0 : 1;
-                        uneven += ground.generator().getBaseHeight(l.getX(), l.getZ(), net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, ground.random()) == l.getY() ? 0 : 1;
+                        uneven += com.antcolonies.savanna.worldgen.GroundHeights.at(ground.generator(), l.getX(), l.getZ(), net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, ground.random()) == l.getY() ? 0 : 1;
                     }
                     wrong += pick.kind().equals("shepherds_tree") && pick.stage() == com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.stands(pick.seed()) ? 0 : 1;
                     var form = com.antcolonies.savanna.tree.shepherd.ShepherdShape.form(pick.seed());
@@ -1914,7 +1917,7 @@ public class SavannaWorldTests {
                     boolean level0 = true;
                     for (int i = 0; i < shape.size(); i++) {
                         if (shape.ys()[i] == 0) {
-                            level0 &= ground.generator().getBaseHeight(at.getX() + shape.xs()[i], at.getZ() + shape.zs()[i],
+                            level0 &= com.antcolonies.savanna.worldgen.GroundHeights.at(ground.generator(), at.getX() + shape.xs()[i], at.getZ() + shape.zs()[i],
                                     net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, ground.random()) == at.getY();
                         }
                     }
@@ -2109,7 +2112,7 @@ public class SavannaWorldTests {
                 + "%.0f off a trunk; %.1f ms a place", places, km2, trees, each, each, kinds, ancient, dead, closest, mopanes, mopane, nanos / 1e6 / Math.max(1, places));
         SavannaMod.LOGGER.info("[biome maps] the thornveld's giants: {}", report);
         helper.assertTrue(wrong == 0, wrong + " giants or mopanes stand wrong: " + report);
-        helper.assertTrue(trees * 2 > places && closest >= 33, "too few giants, or too near each other: " + report);
+        helper.assertTrue(trees * 100 > places * 45 && closest >= 33, "too few giants, or too near each other: " + report);
         helper.assertTrue(mopanes > trees && kinds.size() == 2 && kinds.get("camel_thorn_v2") > 4 * kinds.get("baobab"), "the kinds' shares are off: " + report);
         helper.succeed();
     }

@@ -105,6 +105,9 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
         if (!PanSites.wet(source.getGenerator().getBiomeSource(), sampler, level.getSeed(), x0 >> 4, z0 >> 4)) {
             return false;
         }
+        if (Highland.riverWithin(source.randomState(), x0 + 8, z0 + 8, 28)) {
+            return false; // a river of the highland runs here
+        }
         int sea = level.getSeaLevel() - 1;
         if (!BigSavanna.lives(level.getLevel(), level.getBiome(new BlockPos(x0 + 8, sea, z0 + 8)), x0 + 8, z0 + 8)) {
             return false;

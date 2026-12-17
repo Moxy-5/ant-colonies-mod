@@ -496,6 +496,7 @@ public class KopjeTests {
         int s = grid.spacing(), places = 0, groups = 0, planned = 0, heroes = 0, stand = 0;
         double closest = 1e9, farthest = 0;
         long nanos = 0, slowest = 0;
+        List<String> springs = new ArrayList<>();
         Map<String, Integer> kinds = new TreeMap<>(), fates = new TreeMap<>(), trees = new TreeMap<>();
         for (long seed : SavannaWorldTests.GROUND_SEEDS) {
             Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
@@ -511,7 +512,7 @@ public class KopjeTests {
                         continue;
                     }
                     here++;
-                    for (Kopjes.Place place : KopjeStructure.group(seed, chunk)) {
+                    for (Kopjes.Place place : KopjeStructure.group(seed, chunk, ground.random())) {
                         planned++;
                         fates.merge(KopjeStructure.fate(place, source, ground.generator(), level, ground.random(), seed), 1, Integer::sum);
                     }
@@ -533,8 +534,13 @@ public class KopjeTests {
                             trees.merge(tree.pick().kind(), 1, Integer::sum);
                             continue;
                         }
+                        if (piece instanceof com.antcolonies.savanna.worldgen.KopjeSpringPiece spring) {
+                            springs.add(spring(spring.columns()) + " (seed " + seed + ", " + box.getCenter().toShortString() + ")");
+                            continue;
+                        }
                         KopjePiece kopje = (KopjePiece) piece;
                         BlockPos foot = kopje.foot();
+                        helper.assertTrue(Kopje.of(kopje.pick()).reach + 3 <= com.antcolonies.savanna.worldgen.KopjeSpring.ROCK, "a kopje wider than a spring's stream keeps off");
                         for (BlockPos other : feet) {
                             closest = Math.min(closest, Math.hypot(foot.getX() - other.getX(), foot.getZ() - other.getZ()));
                         }
@@ -552,12 +558,39 @@ public class KopjeTests {
                 + "the farthest block %.0f chunks from its start; %.1f ms a place, %.0f at most", places, km2, groups, stand, planned, stand / km2, heroes, kinds,
                 fates, trees, closest, farthest, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
         SavannaMod.LOGGER.info("[biome maps] kopjes: {}", report);
+        SavannaMod.LOGGER.info("[biome maps] springs: {} born at a kopje: {}", springs.size(), String.join("; ", springs));
+        helper.assertTrue(springs.size() >= 3, "hardly a river is born at a kopje: " + springs);
+        helper.assertTrue(springs.stream().noneMatch(line -> line.startsWith("WRONG")), "a stream that would not hold its water: " + springs);
         helper.assertTrue(trees.getOrDefault("rock_fig", 0) * 4 > stand && trees.getOrDefault("corkwood", 0) * 2 > stand, "too few trees at the kopjes: " + report);
         helper.assertTrue(places >= 40, "too little rocky steppe on the survey maps to judge: " + report);
         helper.assertTrue(closest >= 18 && farthest <= 8, "kopjes too near each other, or too far from their start: " + report);
-        helper.assertTrue(stand == fates.getOrDefault("stands", 0) && stand * 100 >= (planned - fates.getOrDefault("outside", 0) - fates.getOrDefault("edge", 0)) * 90, "too few of the kopjes well inside their land stand: " + report);
+        helper.assertTrue(stand == fates.getOrDefault("stands", 0) && stand * 100 >= (planned - fates.getOrDefault("outside", 0) - fates.getOrDefault("edge", 0) - fates.getOrDefault("by a river", 0)) * 90, "too few of the kopjes well inside their land stand: " + report);
         helper.assertTrue(heroes * 100 > stand * 25 && heroes * 100 < stand * 55 && kinds.size() == 6, "the shapes' shares are off: " + report);
         helper.succeed();
+    }
+
+    /** One spring's columns in words, "WRONG" first if its water would run off: no still water beside lower ground with no fall in it, and it ends in a river. */
+    private static String spring(int[] c) {
+        Map<Long, Integer> at = new java.util.HashMap<>();
+        int each = com.antcolonies.savanna.worldgen.KopjeSpring.EACH, wet = 0, into = 0, low = 999, high = 0, open = 0;
+        for (int i = 0; i < c.length; i += each) {
+            at.put((long) c[i] << 32 | c[i + 1] & 0xFFFFFFFFL, i);
+        }
+        for (int i = 0; i < c.length; i += each) {
+            into += c[i + 5] == com.antcolonies.savanna.worldgen.KopjeSpring.INTO ? 1 : 0;
+            if (c[i + 5] != com.antcolonies.savanna.worldgen.KopjeSpring.STREAM) {
+                continue;
+            }
+            wet++;
+            low = Math.min(low, c[i + 3]);
+            high = Math.max(high, c[i + 3]);
+            for (int[] way : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                Integer k = at.get((long) (c[i] + way[0]) << 32 | c[i + 1] + way[1] & 0xFFFFFFFFL);
+                // (a river's water as high as the stream is not in the list: its neighbour is then missing, and counted apart)
+                open += k != null && Math.max(c[k + 2], Math.max(c[k + 3], c[k + 4])) < c[i + 3] ? 1 : 0;
+            }
+        }
+        return (open > 0 || wet < 12 ? "WRONG " : "") + wet + " blocks of stream from " + high + " down to " + low + ", " + into + " falling into the river, " + open + " open sides";
     }
 
     /** The steppe's lone baobabs planned as world generation plans them on the same maps: how many stand, none within reach of a kopje, every one on the flat granite. */
@@ -604,7 +637,7 @@ public class KopjeTests {
                     int ks = kopjes.spacing();
                     for (int kx = -2; kx <= 2; kx++) {
                         for (int kz = -2; kz <= 2; kz++) {
-                            for (Kopjes.Place k : KopjeStructure.group(seed, kopjes.getPotentialStructureChunk(seed, (foot.getX() >> 4) + kx * ks, (foot.getZ() >> 4) + kz * ks))) {
+                            for (Kopjes.Place k : KopjeStructure.group(seed, kopjes.getPotentialStructureChunk(seed, (foot.getX() >> 4) + kx * ks, (foot.getZ() >> 4) + kz * ks), ground.random())) {
                                 nearest = Math.min(nearest, Math.hypot(k.x() - foot.getX(), k.z() - foot.getZ()));
                             }
                         }

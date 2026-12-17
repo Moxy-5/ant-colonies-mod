@@ -1,0 +1,318 @@
+package com.antcolonies.savanna.gametest;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.worldgen.Drylands;
+import com.antcolonies.savanna.worldgen.Highland;
+import com.antcolonies.savanna.worldgen.HighlandRivers;
+import com.antcolonies.savanna.worldgen.SiteBiomes;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The highland's land ({@link Highland}, {@code docs/plans/highland.md}, step 2) on real seeds, read as world generation works it out. */
+@GameTestHolder(SavannaMod.MODID)
+@PrefixGameTestTemplate(false)
+public class HighlandTests {
+    /** A looked-at square's side in blocks. */
+    private static final int SIDE = 112;
+
+    /**
+     * On each survey seed the rocky steppes stand well over the plain, the highest about as high as the page's; and on a square
+     * of the way up, column by column: ledges stand in it, nothing is steeper than a ledge, no hole and no water, and all of it
+     * can be walked, a block up or down at a time. Pictures of the squares go to {@code biome-maps/}.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void theLandClimbsToTheRockySteppe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        StringBuilder report = new StringBuilder("[highland]");
+        List<String> wrong = new ArrayList<>();
+        int squares = 0, ledges = 0;
+        for (long seed : SavannaWorldTests.GROUND_SEEDS) {
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            Climate.Sampler sampler = ground.random().sampler();
+            List<Double> ups = new ArrayList<>(), plain = new ArrayList<>();
+            List<BlockPos> climbs = new ArrayList<>();
+            BlockPos top = null;
+            double most = 0;
+            for (int x = -BiomeMaps.HALF; x < BiomeMaps.HALF; x += 128) {
+                for (int z = -BiomeMaps.HALF; z < BiomeMaps.HALF; z += 128) {
+                    var land = SiteBiomes.at(source, sampler, x, z);
+                    if (!land.is(Drylands.DRYLANDS)) {
+                        continue;
+                    }
+                    double up = Highland.Columns.of(ground.random(), x, z).up(x, z);
+                    if (land.is(Drylands.ROCKY_STEPPE)) {
+                        ups.add(up);
+                        if (up > most) {
+                            most = up;
+                            top = new BlockPos(x, 0, z);
+                        }
+                    } else if (up > 10 && up < 18) {
+                        climbs.add(new BlockPos(x, 0, z));
+                    } else if (up == 0) {
+                        plain.add((double) ground.height(x, z));
+                    }
+                }
+            }
+            if (top == null || climbs.isEmpty()) {
+                report.append(String.format("%n  seed %d: %d steppe spots, %d on the way up", seed, ups.size(), climbs.size()));
+                continue;
+            }
+            ups.sort(null);
+            plain.sort(null);
+            BlockPos on = climbs.get(climbs.size() / 2);
+            report.append(String.format("%n  seed %d: %d steppe spots up %.0f, middle %.0f, most %.0f (height %d at %s; the plain about %.0f)", seed, ups.size(),
+                    ups.get(0), ups.get(ups.size() / 2), most, ground.height(top.getX(), top.getZ()), top.toShortString(), plain.isEmpty() ? 0 : plain.get(plain.size() / 2)));
+            if (!plain.isEmpty() && Math.abs(ground.height(top.getX(), top.getZ()) - plain.get(plain.size() / 2) - most) > 9) {
+                wrong.add("seed " + seed + ": the top does not stand as high as the rule says");
+            }
+            ledges += square(ground, seed, "climb", on, report, wrong);
+            squares++;
+        }
+        SavannaMod.LOGGER.info(report.toString());
+        helper.assertTrue(squares >= 2, "too few highlands: " + report);
+        helper.assertTrue(ledges >= 60, "hardly a ledge on the way up: " + report);
+        helper.assertTrue(wrong.isEmpty(), wrong + " " + report);
+        helper.succeed();
+    }
+
+    private static int square(BiomeMaps.Ground ground, long seed, String name, BlockPos middle, StringBuilder report, List<String> wrong) {
+        int x0 = middle.getX() - SIDE / 2, z0 = middle.getZ() - SIDE / 2, wet = 0, steep = 0, stepped = 0, low = 999, high = -999;
+        int[][] h = new int[SIDE][SIDE];
+        long start = System.nanoTime();
+        for (int i = 0; i < SIDE; i++) {
+            for (int j = 0; j < SIDE; j++) {
+                h[i][j] = ground.height(x0 + i, z0 + j);
+                low = Math.min(low, h[i][j]);
+                high = Math.max(high, h[i][j]);
+                if ((i & 7) == 0 && (j & 7) == 0) {
+                    wet += ground.generator().getBaseHeight(x0 + i, z0 + j, Heightmap.Types.WORLD_SURFACE_WG, ground.level(), ground.random()) != h[i][j] ? 1 : 0;
+                }
+            }
+        }
+        double ms = (System.nanoTime() - start) / 1e6 / SIDE / SIDE;
+        int[] drops = new int[8];
+        for (int i = 1; i < SIDE; i++) {
+            for (int j = 1; j < SIDE; j++) {
+                int d = Math.max(Math.abs(h[i][j] - h[i - 1][j]), Math.abs(h[i][j] - h[i][j - 1]));
+                drops[Math.min(7, d)]++;
+                steep = Math.max(steep, d);
+                stepped += d >= 2 ? 1 : 0;
+            }
+        }
+        // walked from its middle and its edges, a block up or down at a time: what is left is shut in by ledges
+        boolean[][] seen = new boolean[SIDE][SIDE];
+        ArrayDeque<int[]> queue = new ArrayDeque<>();
+        for (int i = 0; i < SIDE; i++) {
+            for (int[] from : new int[][] {{SIDE / 2, i}, {0, i}, {SIDE - 1, i}, {i, 0}, {i, SIDE - 1}}) {
+                if (!seen[from[0]][from[1]]) {
+                    seen[from[0]][from[1]] = true;
+                    queue.add(from);
+                }
+            }
+        }
+        int walked = 0;
+        while (!queue.isEmpty()) {
+            int[] at = queue.poll();
+            walked++;
+            for (int[] to : new int[][] {{at[0] + 1, at[1]}, {at[0] - 1, at[1]}, {at[0], at[1] + 1}, {at[0], at[1] - 1}}) {
+                if (to[0] >= 0 && to[1] >= 0 && to[0] < SIDE && to[1] < SIDE && !seen[to[0]][to[1]] && Math.abs(h[to[0]][to[1]] - h[at[0]][at[1]]) <= 1) {
+                    seen[to[0]][to[1]] = true;
+                    queue.add(to);
+                }
+            }
+        }
+        String line = String.format("%s at %s: heights %d to %d, steps %s, %d columns under a ledge, walked %.1f%%, %d wet, %.2f ms a column", name,
+                middle.toShortString(), low, high, java.util.Arrays.toString(drops), stepped, 100.0 * walked / SIDE / SIDE, wet, ms);
+        report.append("\n    ").append(line);
+        if (steep > 4 || wet > 0 || walked < 0.99 * SIDE * SIDE) {
+            wrong.add("seed " + seed + " " + line);
+        }
+        int big = 4;
+        var image = new java.awt.image.BufferedImage(SIDE * big, SIDE * big, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < SIDE; i++) {
+            for (int j = 0; j < SIDE; j++) {
+                int slope = h[Math.max(0, i - 1)][j] + h[i][Math.max(0, j - 1)] - 2 * h[i][j];
+                double light = Math.max(0.3, Math.min(1.3, 0.75 + 0.02 * (h[i][j] - (low + high) / 2.0) - 0.16 * slope));
+                int rgb = (int) Math.min(255, 0xc0 * light) << 16 | (int) Math.min(255, 0x9c * light) << 8 | (int) (0x58 * light);
+                for (int k = 0; k < big * big; k++) {
+                    image.setRGB(i * big + k % big, j * big + k / big, rgb);
+                }
+            }
+        }
+        try {
+            var folder = FMLPaths.GAMEDIR.get().resolve("biome-maps");
+            java.nio.file.Files.createDirectories(folder);
+            javax.imageio.ImageIO.write(image, "png", folder.resolve("highland_" + name + "_" + seed + ".png").toFile());
+        } catch (java.io.IOException e) {
+            SavannaMod.LOGGER.warn("[highland] no picture: {}", e.toString());
+        }
+        return stepped;
+    }
+
+    /** A looked-at stretch of river: so many chunks to each side of its middle one. */
+    private static final int CHUNKS = 3;
+
+    /**
+     * The highland's rivers on real seeds (step 3): found by looking over the steppes; round a big fall and round a lake real
+     * chunks are made as the world makes them, each cut by itself, and looked at block by block: the water stands where it was
+     * put (no still water beside air or over it, also where chunks meet), a fall comes down into water, and the pools hold
+     * different levels. How long the rivers take is in the log; a picture of each goes to {@code biome-maps/}.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void theHighlandsRiversHoldTheirWater(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        StringBuilder report = new StringBuilder("[highland rivers]");
+        List<String> wrong = new ArrayList<>();
+        int rivers = 0, falls = 0;
+        for (long seed : SavannaWorldTests.GROUND_SEEDS) {
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            HighlandRivers all = Highland.rivers(ground.random());
+            helper.assertTrue(all != null, "no rivers in this world at all");
+            net.minecraft.world.level.ChunkPos fall = null, calm = null;
+            int asked = 0, wet = 0, most = 0;
+            long start = System.nanoTime(), longest = 0;
+            for (int cx = -BiomeMaps.HALF / 16; cx < BiomeMaps.HALF / 16; cx += 4) {
+                for (int cz = -BiomeMaps.HALF / 16; cz < BiomeMaps.HALF / 16; cz += 4) {
+                    long from = System.nanoTime();
+                    HighlandRivers.Square square = all.chunk(cx, cz);
+                    longest = Math.max(longest, System.nanoTime() - from);
+                    asked++;
+                    if (square == null) {
+                        continue;
+                    }
+                    int low = 999, high = 0, count = 0;
+                    for (short w : square.water()) {
+                        if (w > HighlandRivers.SEA) {
+                            low = Math.min(low, w);
+                            high = Math.max(high, w);
+                            count++;
+                        }
+                    }
+                    wet += count > 0 ? 1 : 0;
+                    if (count > 0 && high - low > most) {
+                        most = high - low;
+                        fall = new net.minecraft.world.level.ChunkPos(cx, cz);
+                    } else if (count > 250 && high == low) {
+                        calm = new net.minecraft.world.level.ChunkPos(cx, cz);
+                    }
+                }
+            }
+            report.append(String.format("%n  seed %d: %d of %d chunks looked at have water over the sea, the biggest drop %d; %.2f ms a chunk, the longest %.0f ms", seed, wet, asked, most,
+                    (System.nanoTime() - start) / 1e6 / asked, longest / 1e6));
+            rivers += wet > 0 ? 1 : 0;
+            falls += most >= 8 ? 1 : 0;
+            for (var at : new net.minecraft.world.level.ChunkPos[] {fall, calm}) {
+                if (at != null) {
+                    stretch(registries, ground, all, level, seed, at, at == fall ? "fall" : "pool", report, wrong);
+                }
+            }
+        }
+        SavannaMod.LOGGER.info(report.toString());
+        helper.assertTrue(rivers >= 2 && falls >= 1, "too few rivers or no big fall: " + report);
+        helper.assertTrue(wrong.isEmpty(), wrong + " " + report);
+        helper.succeed();
+    }
+
+    private static void stretch(net.minecraft.core.RegistryAccess registries, BiomeMaps.Ground ground, HighlandRivers rivers, net.minecraft.server.level.ServerLevel level, long seed,
+            net.minecraft.world.level.ChunkPos middle, String name, StringBuilder report, List<String> wrong) {
+        int n = 2 * CHUNKS + 1, side = n * 16, x0 = (middle.x - CHUNKS) * 16, z0 = (middle.z - CHUNKS) * 16;
+        var chunks = new net.minecraft.world.level.chunk.ProtoChunk[n][n];
+        var settings = ground.generator().generatorSettings().value();
+        var lava = new net.minecraft.world.level.levelgen.Aquifer.FluidStatus(-54, net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState());
+        var sea = new net.minecraft.world.level.levelgen.Aquifer.FluidStatus(settings.seaLevel(), settings.defaultFluid());
+        double cutting = 0;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                var chunk = new net.minecraft.world.level.chunk.ProtoChunk(new net.minecraft.world.level.ChunkPos(middle.x - CHUNKS + i, middle.z - CHUNKS + j),
+                        net.minecraft.world.level.chunk.UpgradeData.EMPTY, level, registries.registryOrThrow(net.minecraft.core.registries.Registries.BIOME), null);
+                // (no structures: the land alone)
+                chunk.getOrCreateNoiseChunk(c -> net.minecraft.world.level.levelgen.NoiseChunk.forChunk(c, ground.random(),
+                        new net.minecraft.world.level.levelgen.Beardifier(new it.unimi.dsi.fastutil.objects.ObjectArrayList<net.minecraft.world.level.levelgen.Beardifier.Rigid>().iterator(), new it.unimi.dsi.fastutil.objects.ObjectArrayList<net.minecraft.world.level.levelgen.structure.pools.JigsawJunction>().iterator()),
+                        settings, (x, y, z) -> y < -54 ? lava : sea, net.minecraft.world.level.levelgen.blending.Blender.empty()));
+                ground.generator().fillFromNoise(net.minecraft.world.level.levelgen.blending.Blender.empty(), ground.random(), level.structureManager(), chunk).join();
+                long start = System.nanoTime();
+                HighlandRivers.Square square = rivers.chunk(chunk.getPos().x, chunk.getPos().z);
+                if (square != null) {
+                    com.antcolonies.savanna.worldgen.SteppeRiverCarver.cut(chunk, square);
+                }
+                cutting += (System.nanoTime() - start) / 1e6;
+                chunks[i][j] = chunk;
+            }
+        }
+        int still = 0, falling = 0, leaks = 0, low = 999, high = 0;
+        String where = "";
+        int[][] tops = new int[side][side];
+        boolean[][] wets = new boolean[side][side];
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = 1; x < side - 1; x++) {
+            for (int z = 1; z < side - 1; z++) {
+                int y = chunks[x >> 4][z >> 4].getHeight(Heightmap.Types.WORLD_SURFACE_WG, x0 + x, z0 + z);
+                tops[x][z] = y;
+                wets[x][z] = !chunks[x >> 4][z >> 4].getFluidState(at.set(x0 + x, y, z0 + z)).isEmpty();
+                for (; y > HighlandRivers.SEA; y--) {
+                    var fluid = chunks[x >> 4][z >> 4].getFluidState(at.set(x0 + x, y, z0 + z));
+                    if (fluid.isEmpty()) {
+                        break;
+                    }
+                    boolean open = chunks[x >> 4][z >> 4].getBlockState(at.set(x0 + x, y - 1, z0 + z)).isAir();
+                    if (fluid.isSource()) {
+                        still++;
+                        low = Math.min(low, y);
+                        high = Math.max(high, y);
+                        for (int[] way : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                            int nx = x + way[0], nz = z + way[1];
+                            open |= chunks[nx >> 4][nz >> 4].getBlockState(at.set(x0 + nx, y, z0 + nz)).isAir();
+                        }
+                    } else {
+                        falling++;
+                    }
+                    if (open) {
+                        leaks++;
+                        where = (x0 + x) + " " + y + " " + (z0 + z);
+                    }
+                }
+            }
+        }
+        String line = String.format("%s at %d %d: %d still water blocks between %d and %d, %d falling, %d leaks %s, cut in %.1f ms a chunk", name, middle.getMiddleBlockX(), middle.getMiddleBlockZ(),
+                still, low, high, falling, leaks, where, cutting / n / n);
+        report.append("\n    ").append(line);
+        if (leaks > 0 || still == 0 || name.equals("fall") && high - low >= 8 && falling == 0) {
+            wrong.add("seed " + seed + " " + line);
+        }
+        int big = 6;
+        var image = new java.awt.image.BufferedImage(side * big, side * big, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int x = 1; x < side - 1; x++) {
+            for (int z = 1; z < side - 1; z++) {
+                double light = Math.max(0.25, Math.min(1.3, 0.7 + 0.02 * (tops[x][z] - 85) - 0.12 * (tops[x - 1][z] + tops[x][z - 1] - 2 * tops[x][z])));
+                int[] c = wets[x][z] ? new int[] {0x32, 0x9a, 0xc6} : new int[] {0xc0, 0x9c, 0x58};
+                int rgb = (int) Math.min(255, c[0] * light) << 16 | (int) Math.min(255, c[1] * light) << 8 | (int) Math.min(255, c[2] * light);
+                for (int k = 0; k < big * big; k++) {
+                    image.setRGB(x * big + k % big, z * big + k / big, rgb);
+                }
+            }
+        }
+        try {
+            var folder = FMLPaths.GAMEDIR.get().resolve("biome-maps");
+            java.nio.file.Files.createDirectories(folder);
+            javax.imageio.ImageIO.write(image, "png", folder.resolve("highland_river_" + name + "_" + seed + ".png").toFile());
+        } catch (java.io.IOException e) {
+            SavannaMod.LOGGER.warn("[highland] no picture: {}", e.toString());
+        }
+    }
+}

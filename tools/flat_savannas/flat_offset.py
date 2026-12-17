@@ -104,5 +104,8 @@ for pre in ("overworld", "overworld_large_biomes"):
     w(f"antcolonies/worldgen/density_function/{pre}/shore.json",
       {"type":"minecraft:flat_cache","argument":spline(cont, [(SEA_AT, 0.0), (WIDE_FROM, 1.0)])})
     inner = {"type":"minecraft:mul","argument1":f"antcolonies:{pre}/shore","argument2":inner}
+    # HIGHLAND (2026-12-18, docs/plans/highland.md, step 2): the land climbs toward a rocky steppe, over everything above
+    # (the parts are flat_highland.py's, the rule worldgen/Highland)
+    inner = {"type":"minecraft:add","argument1":inner,"argument2":f"antcolonies:{pre}/highland_raise"}
     w(f"minecraft/worldgen/density_function/{pre}/offset.json",
       {"type":"minecraft:flat_cache","argument":{"type":"minecraft:cache_2d","argument":{"type":"minecraft:add","argument1":raw,"argument2":inner}}})

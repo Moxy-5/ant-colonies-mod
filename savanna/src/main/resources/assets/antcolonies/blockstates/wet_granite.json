@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/wet_granite"
+      },
+      {
+        "model": "antcolonies:block/wet_granite",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/wet_granite",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/wet_granite",
+        "y": 270
+      }
+    ]
+  }
+}
