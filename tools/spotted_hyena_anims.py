@@ -309,40 +309,6 @@ def _build_idle(rig):
     return _bake_clip(rig, "idle", L, steps, frame, loop=True)
 
 
-def _build_whoop(rig):
-    """Iconic Spotted Hyena rising 'oooo-WHOOOP!' synced to spotted_hyena_whoop_1/2 (1.58s/1.34s).
-
-    0.00-0.20s quick breath dip -> 0.20s (tick 4) fires `call` -> 0.20-0.75s hollow low 'oooo' ->
-    0.75-1.55s soaring skyward howl climax (peaks 1.00-1.45s) -> 1.55-2.00s clean settle.
-    """
-    L, steps = 2.00, 28
-
-    def frame(t):
-        # 0.00-0.25 dip inhale -> 0.20-0.80 low hollow 'oo' -> 0.72-1.62 rising whoop arch -> settle
-        dip = math.sin(math.pi * _clamp(t / 0.65, 0.0, 1.0)) * (1.0 - ease(_clamp((t - 0.55) / 0.35, 0.0, 1.0)))
-        low_hold = math.sin(math.pi * _clamp((t - 0.15) / 0.75, 0.0, 1.0))
-        rise = math.sin(math.pi * _clamp((t - 0.62) / 1.18, 0.0, 1.0))
-        climax = math.sin(math.pi * _clamp((t - 0.88) / 0.72, 0.0, 1.0))
-        body_y = -0.60 * dip - 0.25 * rise
-        pose = {
-            "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-            "body": {"position": [0.0, body_y, 0.0], "rotation": [4.5 * dip - 4.0 * rise, 0.0, 0.0]},
-            "chest": {"rotation": [3.5 * dip - 2.5 * rise, 0.0, 0.0]},
-            "hips":  {"rotation": [-2.5 * dip + 2.5 * rise, 0.0, 0.0]},
-            "neck":  {"rotation": [16.0 * dip - 24.0 * rise, 0.0, 0.0]},
-        }
-        rig.set_gyro_head(pose, target_pitch=15.0 * dip - 30.0 * rise)
-        jaw_deg = 4.0 + 9.0 * low_hold + 21.0 * climax
-        rig.set_face(pose, jaw=jaw_deg, ear_back=12.0 * rise, hackle=1.0 + 0.16 * rise)
-        rig.set_tail(pose, pitch0=14.0 * rise, sway0=math.sin(t * math.pi) * 4.0)
-        rig.solve_legs(pose, {tag: {} for tag in ("fl", "fr", "bl", "br")})
-        return pose
-
-    made = _bake_clip(rig, "whoop", L, steps, frame, loop=False)
-    made["timeline"] = {"0.20": "call"}
-    return made
-
-
 def _build_laugh(rig):
     """Spotted Hyena cackle/giggle synced to spotted_hyena_laugh_1/2 (2.10s/2.07s): 2 energetic bouts + 1.05s gasp!"""
     L, steps = 2.25, 36
@@ -373,34 +339,6 @@ def _build_laugh(rig):
 
     made = _bake_clip(rig, "laugh", L, steps, frame, loop=False)
     made["timeline"] = {"0.05": "laugh"}
-    return made
-
-
-def _build_groan(rig):
-    """Warm close-range clan greeting murmur synced to spotted_hyena_groan.ogg (0.88s, peaks 0.45-0.55s)."""
-    L, steps = 1.20, 20
-
-    def frame(t):
-        # 0.10s fires groan -> warm friendly forward head-nod & chest swell 0.15-0.95s -> settle
-        env = math.sin(math.pi * _clamp((t - 0.06) / 0.98, 0.0, 1.0))
-        peak = math.sin(math.pi * _clamp((t - 0.20) / 0.65, 0.0, 1.0))
-        wag = math.sin(t * 9.0) * env
-        pose = {
-            "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-            "body": {"position": [0.0, -0.35 * env, -0.35 * peak], "rotation": [2.2 * env, 0.0, 0.0]},
-            "chest": {"rotation": [2.0 * env, wag * 2.0, 0.0]},
-            "hips":  {"rotation": [-1.5 * env, -wag * 2.5, 0.0]},
-            "neck":  {"rotation": [8.5 * env - 3.0 * peak, wag * 3.5, 0.0]},
-        }
-        rig.set_gyro_head(pose, target_pitch=6.0 * env - 4.0 * peak, target_yaw=wag * 5.5)
-        # Closed-mouth warm nasal hum (jaw barely parted 8 deg), relaxed ears perked slightly forward!
-        rig.set_face(pose, jaw=4.0 + 4.5 * peak, ear_back=-4.0 * env, ear_out=3.0 * env)
-        rig.set_tail(pose, pitch0=8.0 * env, sway0=wag * 11.0, sway1=wag * 13.0, sway2=wag * 14.0)
-        rig.solve_legs(pose, {tag: {} for tag in ("fl", "fr", "bl", "br")})
-        return pose
-
-    made = _bake_clip(rig, "groan", L, steps, frame, loop=False)
-    made["timeline"] = {"0.10": "groan"}
     return made
 
 
@@ -880,9 +818,7 @@ def build_all_clips(raw_bones=None):
         "trot":           _build_gait_clip(rig, "trot"),
         "lope":           _build_gait_clip(rig, "lope"),
         "sprint":         _build_gait_clip(rig, "sprint"),
-        "whoop":          _build_whoop(rig),
         "laugh":          _build_laugh(rig),
-        "groan":          _build_groan(rig),
         "threat_bristle": _build_threat_bristle(rig),
         "sniff":          _build_sniff(rig),
         "bite":           _build_bite(rig),
@@ -964,9 +900,7 @@ def build_body_plan(raw_bones):
                 ["walk", "trot"], ["trot", "walk"],
                 ["trot", "lope"], ["lope", "trot"],
                 ["lope", "sprint"], ["sprint", "lope"],
-                ["idle", "whoop"], ["whoop", "idle"],
                 ["idle", "laugh"], ["laugh", "idle"],
-                ["idle", "groan"], ["groan", "idle"],
                 ["idle", "threat_bristle"], ["threat_bristle", "idle"],
                 ["idle", "sniff"], ["sniff", "idle"],
                 ["idle", "bite"], ["bite", "idle"],

@@ -5,8 +5,8 @@
 - **Biome Focus:** **Bleached Deadwood & Boulder Flats (`antcolonies:deadwood_flats`)** primary apex clan hunter & bone-crusher (also roams Golden Grass Plains & Red-Earth Thornveld near pans and kills!)
 - **Makers (never hand-edit exported files):**
   - `python tools/spotted_hyena_models.py game` — Approved Classic Blocky 28-bone geo + 3 opaque RGB `256×128` coats (`Savuti Ochre`, `Etosha Ash`, `Dark Chocolate Cub`)
-  - `python tools/spotted_hyena_anims.py game` — 24 audio-synced solo & life clips + `spotted_hyena_carcass` + `body_plans/spotted_hyena.json` + `block_moves/spotted_hyena.json`
-  - `python tools/spotted_hyena_sounds.py` — 9 mono 44.1 kHz studio-dry Ogg Vorbis vocalizations & crunch effects mastered from curated ElevenLabs SFX + dry Mathevon et al. real giggles (`sounds/entity/spotted_hyena_*.ogg`; `spotted_hyena_hurt` uses vanilla `minecraft:entity.wolf.hurt` at `0.82–0.88×` pitch)
+  - `python tools/spotted_hyena_anims.py game` — 22 audio-synced solo & life clips + `spotted_hyena_carcass` + `body_plans/spotted_hyena.json` + `block_moves/spotted_hyena.json`
+  - `python tools/spotted_hyena_sounds.py` — 6 mono 44.1 kHz studio-dry Ogg Vorbis vocalizations & crunch effects mastered from curated ElevenLabs SFX + dry Mathevon et al. real giggles (`sounds/entity/spotted_hyena_*.ogg`; `spotted_hyena_hurt` uses vanilla `minecraft:entity.wolf.hurt` at `0.82–0.88×` pitch)
 
 ## Asset Paths
 - **Geo (`28` bones, `70/400` cubes, `0` face clashes, `game_faces=True`, `minY = 0.000`):**
@@ -15,7 +15,7 @@
   - **Savuti Ochre (Primary Adult ~65%):** `savanna/src/main/resources/assets/antcolonies/textures/entity/spotted_hyena.png` — sunlit sandy-gold base coat w/ bold espresso-black blotches, fiery ginger-ochre spiky dorsal mane, dark charcoal muzzle & socks.
   - **Etosha Ash (Arid-Flats Adult ~35%):** `savanna/src/main/resources/assets/antcolonies/textures/entity/spotted_hyena_ash.png` — pale arid-flats silver-buff coat w/ stark jet-black spots & smoky silver-taupe mane.
   - **Dark Chocolate Cub (Young Clan Cub ~0.55× scale):** `savanna/src/main/resources/assets/antcolonies/textures/entity/spotted_hyena_cub.png` — authentic dark espresso-chocolate young cub coat sharing the exact same rig & clips!
-- **Animations (`24` clips + carcass):**
+- **Animations (`22` clips + carcass):**
   - `savanna/src/main/resources/assets/antcolonies/animations/entity/spotted_hyena.animation.json`
   - `savanna/src/main/resources/assets/antcolonies/animations/entity/spotted_hyena_carcass.animation.json` (`carcass`, exact final frame of `death`)
 - **Body plan:** `savanna/src/main/resources/assets/antcolonies/body_plans/spotted_hyena.json` (registered in `body_plans/index.json`)
@@ -32,7 +32,7 @@
   - `sprint`: `3.53 b/s` (`56.43 px/s`, `from: 56.531 px/s`, scales up to `1.8×` ≈ `6.35 b/s`) — flat-out clan chase / lion-escape gallop
 - **Transition blend:** `blend: 6` ticks (`0.30 s`) configured in `body_plans/spotted_hyena.json`.
 
-## Full Animation Table (`24` Clips — Audio-Synced!)
+## Full Animation Table (`22` Clips — Audio-Synced!)
 | Clip | Length | Loop | Notes / Gameplay & Sound Event Ticks (20 tps) |
 |---|---|---|---|
 | `idle` | `3.20 s` | `true` | Calm alert breathing, horizon scan, ear twitches, gentle tail sway |
@@ -40,9 +40,7 @@
 | `trot` | `0.72 s` | `true` | `30.00 px/s` — endurance marathon trot |
 | `lope` | `0.64 s` | `true` | `41.88 px/s` — rocking pursuit canter |
 | `sprint` | `0.56 s` | `true` | `56.43 px/s` — flat-out chase / fleeing lions |
-| `whoop` | `2.00 s` | `false` | Dusk/night rising contact call (**`call` at `0.20 s` / tick 4** — synced to `spotted_hyena_whoop_1/2` climax at `1.00–1.45 s`) |
 | `laugh` | `2.25 s` | `false` | Excited 2-bout cackle/giggle w/ mid-gasp (**`laugh` at `0.05 s` / tick 1** — synced to `spotted_hyena_laugh_1/2`) |
-| `groan` | `1.20 s` | `false` | Warm close-range clan greeting murmur, low head-nod & friendly tail wag (**`groan` at `0.10 s` / tick 2** — synced to `spotted_hyena_groan`) |
 | `threat_bristle` | `1.45 s` | `true` | Facing down lions/rivals: `1.34×` bristled hackles, pinned ears, wide snarl surge (**`growl` at `0.05 s` / tick 1** — synced to `spotted_hyena_growl`) |
 | `sniff` | `2.20 s` | `true` | Nose-down scavenging & carcass-trail tracking |
 | `bite` | `0.60 s` | `false` | Explosive forward lunge snap (**`bite` at `0.15 s` / tick 3**, **`hit` jaw-clamp at `0.30 s` / tick 6** matching exact snap peak!) |
@@ -56,13 +54,11 @@
 | `step_up_1000` / `step_down_1000` | `0.95 / 0.95 s` | `hold` | 1-block climbs & descents (`ahead_px: 19.0 / 9.5`, verified zero wall/ground clipping in `block_moves/spotted_hyena.json`) |
 
 ## Vocalizations & Sound Events (`sounds.json` + `lang/en_us.json`)
-9 custom mono 44.1 kHz Ogg Vorbis files are mastered in `tools/spotted_hyena_sounds.py` from curated studio-dry ElevenLabs SFX (`references/audio/spotted_hyena/elevenlabs/hyena_elevenlabs_master.wav`) + dry noise-gated real *Crocuta crocuta* giggles (Mathevon et al., *BMC Ecology* 2010 CC BY 2.0 in `references/audio/spotted_hyena/`), and all 8 sound events are registered under `antcolonies`:
+6 custom mono 44.1 kHz Ogg Vorbis files are mastered in `tools/spotted_hyena_sounds.py` from curated studio-dry ElevenLabs SFX (`references/audio/spotted_hyena/elevenlabs/hyena_elevenlabs_master.wav`) + dry noise-gated real *Crocuta crocuta* giggles (Mathevon et al., *BMC Ecology* 2010 CC BY 2.0 in `references/audio/spotted_hyena/`), and all 6 sound events are registered under `antcolonies`:
 
 | Sound Event | Files | Attenuation | Clip / Gameplay Trigger |
 |---|---|---|---|
-| `antcolonies:spotted_hyena_whoop` | `spotted_hyena_whoop_1.ogg`, `whoop_2.ogg` | `64` blocks | `whoop` clip (`call` at `0.20 s` / tick 4) — iconic dusk/night rising contact & clan-rally call |
 | `antcolonies:spotted_hyena_laugh` | `spotted_hyena_laugh_1.ogg`, `laugh_2.ogg` | `32` blocks | `laugh` clip (`laugh` at `0.05 s` / tick 1) — 2-bout staccato cackle/giggle over kills or mobbing |
-| `antcolonies:spotted_hyena_groan` | `spotted_hyena_groan.ogg` | `16` blocks | `groan` clip (`groan` at `0.10 s` / tick 2) — close-range ambient & nose-to-nose clan greeting murmur |
 | `antcolonies:spotted_hyena_growl` | `spotted_hyena_growl.ogg` | `24` blocks | `threat_bristle` clip (`growl` at `0.05 s` / tick 1) — deep rattling defensive snarl-growl |
 | `antcolonies:spotted_hyena_bite` | `spotted_hyena_bite.ogg` | `16` blocks | `bite` clip (`bite` at `0.15 s` / tick 3, jaw `hit` at `0.30 s` / tick 6) — explosive lunge bark + snap |
 | `antcolonies:spotted_hyena_bone_crunch` | `spotted_hyena_bone_crunch.ogg` | `16` blocks | `bone_crunch` clip (`crunch` at `0.15 s` / tick 3 -> main crack `0.30 s` + 3 chews) |
