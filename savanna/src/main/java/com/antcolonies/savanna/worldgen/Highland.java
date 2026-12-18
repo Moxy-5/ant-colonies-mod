@@ -468,6 +468,7 @@ public final class Highland {
         private final Rise rise;
         private final DensityFunction river, dryness;
         private final Climate.Sampler climate;
+        private final @Nullable Steppes steppes;
         /** By a cell's corner: what the shelves are cut from ({@link Corners}). By a cell: its ground ({@link Highland#tops}). */
         private final Map<Long, double[]> corners = new ConcurrentHashMap<>(), cells = new ConcurrentHashMap<>();
 
@@ -477,6 +478,7 @@ public final class Highland {
             this.river = river;
             this.dryness = dryness;
             this.climate = climate;
+            this.steppes = Steppes.of(climate);
         }
 
         private final Corners asCorners = new Corners() {
@@ -519,11 +521,14 @@ public final class Highland {
         }
 
         @Override
-        public boolean here(double x, double z) {
-            DensityFunction.FunctionContext at = spot((int) Math.floor(x), (int) Math.floor(z));
-            double warm = climate.temperature().compute(at);
-            return rise.compute(at) > 1 && warm > SavannaRegion.SHAPE.warmFrom() && warm < SavannaRegion.SHAPE.warmTo()
-                    && climate.humidity().compute(at) < SavannaRegion.SHAPE.dryTo();
+        public boolean here(double x, double z) { // (only the lakes are looked for along the line now: well inside a steppe)
+            Steppes steppes = steppes();
+            return steppes != null && steppes.into((int) Math.floor(x), (int) Math.floor(z)) > 40;
+        }
+
+        @Override
+        public @Nullable Steppes steppes() {
+            return steppes;
         }
 
         @Override
@@ -562,7 +567,7 @@ public final class Highland {
                 cells.put(key, tops = tops(asCorners, cx, cz));
             }
             double top = tops[(x - cx * CELL) * CELL + z - cz * CELL], land = read(4, x, z);
-            return Math.min(land, top) - read(5, x, z) - 0.5;
+            return (top == OPEN ? land : Math.min(land, top)) - read(5, x, z) - 0.5; // (OPEN: no shelf is cut here, the land is as it lies)
         }
 
         @Override

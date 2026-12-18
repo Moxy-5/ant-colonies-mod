@@ -169,6 +169,59 @@ public class HighlandTests {
     private static final int CHUNKS = 3;
 
     /**
+     * Whole steppes, step 3: on each survey seed every rocky steppe has its one river, born high on its hill, always down, its
+     * great falls inside the steppe; one that runs on to the savanna's river comes down to its water (level with it, where the
+     * world's own land lies low), the others end in a pool. Nearly all: a fall just past the edge and an end on higher land are counted and told.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void everySteppeHasItsOneRiver(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        StringBuilder report = new StringBuilder("[steppe rivers]");
+        List<String> wrong = new ArrayList<>();
+        int all = 0, met = 0, low = 0, outside = 0, falls = 0;
+        for (long seed : SavannaWorldTests.GROUND_SEEDS) {
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            HighlandRivers rivers = Highland.rivers(ground.random());
+            com.antcolonies.savanna.worldgen.Steppes steppes = com.antcolonies.savanna.worldgen.Steppes.of(ground.random().sampler());
+            helper.assertTrue(rivers != null && steppes != null, "no steppes in this world at all");
+            java.util.Set<com.antcolonies.savanna.worldgen.Steppes.Steppe> found = new java.util.LinkedHashSet<>();
+            for (int x = -BiomeMaps.HALF; x <= BiomeMaps.HALF; x += 1024) {
+                for (int z = -BiomeMaps.HALF; z <= BiomeMaps.HALF; z += 1024) {
+                    found.addAll(steppes.within(x, z, 1024));
+                }
+            }
+            for (var s : found) {
+                HighlandRivers.Own own = rivers.ownOf(s);
+                String name = "the river of the steppe at " + s.x + " " + s.z + " of seed " + seed;
+                int landAtEnd = rivers.top(own.endX(), own.endZ());
+                all++;
+                falls += own.falls();
+                outside += own.fallsOutside();
+                if (own.rises()) {
+                    wrong.add(name + " runs up");
+                }
+                if (own.spring() < 15 || own.falls() < 2) {
+                    wrong.add(name + " is born at " + own.spring() + " over the plain and has " + own.falls() + " great falls");
+                }
+                if (own.met()) {
+                    met++;
+                    low += own.end() == HighlandRivers.SEA - 69 ? 1 : 0;
+                }
+                report.append(String.format("%n  seed %d steppe %d %d: %d blocks, from %d down to %d, %d great falls (%d outside), %s, the land at its end %d", seed, s.x, s.z,
+                        own.blocks(), 69 + own.spring(), 69 + own.end(), own.falls(), own.fallsOutside(), own.met() ? "meets the savanna's river" : "ends in a pool", landAtEnd));
+            }
+        }
+        report.append(String.format("%n  %d steppes, %d rivers meet the savanna's (%d of them down at its water), %d great falls, %d outside a steppe", all, met, low, falls, outside));
+        SavannaMod.LOGGER.info(report.toString());
+        helper.assertTrue(all >= 6, "too few steppes: " + report);
+        helper.assertTrue(wrong.isEmpty(), wrong + " " + report);
+        helper.assertTrue(low >= met * 0.8 && outside <= Math.max(1, falls / 20), "rivers that do not come down to the savanna's, or falls outside the steppes: " + report);
+        helper.succeed();
+    }
+
+    /**
      * The highland's rivers on real seeds (step 3): found by looking over the steppes; round a big fall, a lake and a river's mouth real
      * chunks are made as the world makes them, each cut by itself, and looked at block by block: the water stands where it was
      * put (no still water beside air or over it, also where chunks meet), a fall comes down into water, and the pools hold
@@ -390,7 +443,9 @@ public class HighlandTests {
                 String name = t.kind().name() + " at " + t.x() + " " + t.z() + " of seed " + seed;
                 kinds.merge(t.kind().name(), 1, Integer::sum);
                 all.merge(t.kind().name(), 1, Integer::sum);
-                if (land.freeY(t.x(), t.z()) != t.ground() + 1 || land.wet(t.x(), t.z())) {
+                // (outside a steppe no shelf is cut, and Minecraft's land lies up to two and a half blocks over its own measure, which is all the groves know of it: the tree is set on the ground as it is)
+                int off = land.freeY(t.x(), t.z()) - t.ground() - 1, loose = com.antcolonies.savanna.worldgen.Drylands.intoSteppe(ground.random().sampler(), t.x(), t.z()) > 0 ? 0 : 3;
+                if (off < 0 || off > loose || land.wet(t.x(), t.z())) {
                     wrong.add(name + " does not stand on its ground: " + land.freeY(t.x(), t.z()) + " for " + (t.ground() + 1));
                 }
                 if (!backwards.in(t.x() >> 4, t.z() >> 4).contains(t)) {
@@ -503,7 +558,8 @@ public class HighlandTests {
             report.append(String.format("%n    round the first, %d chunks: %d hollows, %d behind falls; %.2f ms a chunk, the longest %.0f ms", asked, here, falls, (System.nanoTime() - start) / 1e6 / asked, longest / 1e6));
         }
         SavannaMod.LOGGER.info(report.toString());
-        helper.assertTrue(big >= 3 && hollows >= 20 && streams >= 1, big + " big caves, " + hollows + " hollows, " + behind + " behind falls, " + streams + " streams: " + report);
+        // (hollows: 20 till whole steppes, each with its one river)
+        helper.assertTrue(big >= 3 && hollows >= 10 && streams >= 1, big + " big caves, " + hollows + " hollows, " + behind + " behind falls, " + streams + " streams: " + report);
         helper.assertTrue(wrong.isEmpty(), wrong + " " + report);
         helper.succeed();
     }

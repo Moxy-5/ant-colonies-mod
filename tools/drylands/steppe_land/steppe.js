@@ -48,7 +48,7 @@
     }
     for (let q = 1; q < way.length; q++) { let [ax, az] = way[q - 1]; const [bx, bz] = way[q]; let e = Math.hypot(bx - ax, bz - az); while (e >= left) { const f = left / e; ax += (bx - ax) * f; az += (bz - az) * f; raw.push([ax, az]); e -= left; left = H.STEP; } left -= e; }
     const land = raw.map(q => up(...q)), low = []; let least = 1e9; for (const l of land) low.push(least = Math.min(least, l));
-    for (let k = low.length - 2; k >= 0; k--) if (low[k] < 4) low[k] = Math.min(low[k], Math.max(low[k + 1], -7.5) + .2); // down into the savanna's valley by small steps, not one fall
+    for (let k = low.length - 2; k >= 0; k--) { const out = outside(s, ...raw[k]) > 0; if (low[k] < 4 || out) low[k] = Math.min(low[k], Math.max(low[k + 1], -7.5) + (out ? .12 : .2)); } // down into the savanna's valley by small steps, not one fall; and beyond the edge no faster than 1 in 17, so every great fall stands inside
     const o = {...H.DEF, up: TOP, sea: true, big: clamp(Math.floor(low[Math.min(14, low.length - 1)] / 2) - 4, 4, 11)}; // two great falls, so high that it is born level with its land
     const river = H.run(raw, low, [true, !s.river.met], o); river.land = land; river.key = [0, 0, 0];
     for (let k = 0; k < raw.length; k++) river.half[k] = Math.min(river.half[k], 9 - 4.5 * sm(0, 70, outside(s, ...raw[k]))) + (k < 22 ? 1.5 : 0);

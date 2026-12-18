@@ -78,6 +78,8 @@ public final class Steppes {
         double[][] river;
         boolean met;
         int inside, beyond;
+        /** Which point of {@link #river} it is born at ({@link Steppes#born}). */
+        int born;
         private float @Nullable [] hill;
         private double @Nullable [] top;
 
@@ -135,7 +137,8 @@ public final class Steppes {
         return (point(i, j)[which] * (1 - p) + point(i + 1, j)[which] * p) * (1 - q) + (point(i, j + 1)[which] * (1 - p) + point(i + 1, j + 1)[which] * p) * q;
     }
 
-    private double w(double x, double z) {
+    /** Minecraft's river noise as it was, drawn straight between the grid's points. */
+    double w(double x, double z) {
         return soft(x, z, 3);
     }
 
@@ -406,7 +409,7 @@ public final class Steppes {
     // ---------------------------------------------------------------- the hill
 
     /** The savanna's own river valley at a spot outside a steppe: 0 plain, to -7 at the water's edge, to -12 in its bed. */
-    private double valley(Steppe s, double x, double z) {
+    double valley(Steppe s, double x, double z) {
         double out = s.outside(x, z);
         if (out < 0) {
             return 0;
@@ -507,6 +510,7 @@ public final class Steppes {
                 }
             }
             s.top = top;
+            s.born = born;
             return s.hill = v;
         }
     }
@@ -549,6 +553,32 @@ public final class Steppes {
             }
         }
         return up;
+    }
+
+    /** The land over the plain as one steppe's page has it: its hill, and the savanna's own valleys outside it. */
+    double up(Steppe s, double x, double z) {
+        return hill(s, x, z) + valley(s, x, z);
+    }
+
+    /** Which point of a steppe's river line it is born at. */
+    int born(Steppe s) {
+        hill(s);
+        return s.born;
+    }
+
+    /** Every steppe whose middle lies within so many blocks of a spot each way (no more than a {@link #SQUARE}). */
+    public List<Steppe> within(int x, int z, int far) {
+        int a = Math.floorDiv(x, SQUARE), b = Math.floorDiv(z, SQUARE);
+        List<Steppe> out = new ArrayList<>(2);
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                Steppe s = kept(a + i, b + j);
+                if (s != null && Math.abs(s.x - x) <= far && Math.abs(s.z - z) <= far) {
+                    out.add(s);
+                }
+            }
+        }
+        return out;
     }
 
     /** Where a steppe's river is born: the top of its hill. */

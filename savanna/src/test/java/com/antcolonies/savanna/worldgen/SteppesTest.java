@@ -24,6 +24,42 @@ class SteppesTest {
                 Highland.noise(x / 620, z / 620, 23) - 0.5 + 0.3 * (Highland.noise(x / 190, z / 190, 24) - 0.5)};
     }
 
+    /** Each steppe's one river as the page has it: as long, its great falls as high, the same levels stretch by stretch, as wide. */
+    @Test
+    void thePagesRivers() throws Exception {
+        JsonObject page;
+        try (var in = new InputStreamReader(getClass().getResourceAsStream("/steppes_page.json"), StandardCharsets.UTF_8)) {
+            page = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        Steppes world = new Steppes(SteppesTest::climate, page.get("seed").getAsLong());
+        JsonArray steppes = page.getAsJsonArray("steppes"), rivers = page.getAsJsonArray("rivers");
+        int falls = 0;
+        for (int q = 0; q < steppes.size(); q++) {
+            JsonArray place = steppes.get(q).getAsJsonArray(), want = rivers.get(q).getAsJsonArray();
+            int x = place.get(0).getAsInt(), z = place.get(1).getAsInt();
+            String at = " of the river of the steppe at " + x + ", " + z;
+            Steppes.Steppe s = world.near(x, z).stream().filter(o -> o.x == x && o.z == z).findFirst().orElseThrow();
+            HighlandRivers.River river = HighlandRivers.own(world, s, null);
+            int n = river.x.length;
+            assertEquals(want.get(0).getAsInt(), n, "the length" + at);
+            assertEquals(want.get(1).getAsInt(), river.big, "the great falls' height" + at);
+            assertEquals(want.get(2).getAsDouble(), river.x[n - 1], 0.02, "the end" + at);
+            assertEquals(want.get(3).getAsDouble(), river.z[n - 1], 0.02, "the end" + at);
+            JsonArray runs = want.get(4).getAsJsonArray(), half = want.get(5).getAsJsonArray();
+            for (int r = 0, k = 0; r < runs.size(); r += 2) {
+                for (int end = k + runs.get(r + 1).getAsInt(); k < end; k++) {
+                    assertEquals(runs.get(r).getAsInt(), river.level[k], "the level at point " + k + at);
+                }
+                falls += r > 0 && runs.get(r - 2).getAsInt() - runs.get(r).getAsInt() >= 4 ? 1 : 0;
+                assertTrue(r == 0 || runs.get(r).getAsInt() < runs.get(r - 2).getAsInt(), "it runs up" + at);
+            }
+            for (int k = 0; k < half.size(); k++) {
+                assertEquals(half.get(k).getAsDouble(), river.half[k * 25], 0.002, "the width at point " + k * 25 + at);
+            }
+        }
+        assertTrue(falls >= steppes.size(), falls + " great falls on " + steppes.size() + " rivers");
+    }
+
     @Test
     void thePagesSteppes() throws Exception {
         JsonObject page;

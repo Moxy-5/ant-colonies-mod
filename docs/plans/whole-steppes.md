@@ -126,3 +126,30 @@ The silver turf has no ragged edge picture yet (the edge drawing holds six groun
 stand as before, on the new ground (step 4 looks at them). The sansevieria is one clump to 4 shaded spots (was 12): its spots round a kopje are few
 now that the land there is turf. Tests: `worldgen`, `ground`, and the kopje, steppe plant and steppe tree tests, 6 servers; all pass but the two of BUGS 676.
 A world from before this step keeps its old chunks; new chunks beside them will not line up. Not looked at by me in a running world.
+
+## Step 3, as built (2026-12-17, the one river in the game; new worlds only)
+
+**The rule.** `HighlandRivers.own` is the page's river (`steppe_land/steppe.js`, `whole`) in Java: the steppe's line from where it is born (the top of its hill), on to where
+the savanna's river is whole, a point every 2 blocks, the land along it never rising again; two great falls as high as its spring needs (8 to 11); at most 9 wide inside,
+4.5 beyond the edge. `SteppesTest.thePagesRivers` holds it to the page on 18 steppes (length, the falls' height, where it ends, every level, the width), from
+`steppes_page.json` (`node tools/drylands/steppe_land/golden.js`). Everything after that is the highland's river code as it was: the gorge, the banks, the falls, the cut into
+the chunk, the caves, the kopjes' springs, the river trees, the falls' foam and sound.
+
+**No other river.** With whole steppes (`HighlandRivers.Land.steppes`) the line is no longer followed for rivers at all; only its rings well inside a steppe (40 blocks) are
+still looked for, and one deep inside (70) and clear of the river stays a lake.
+
+**Two things the game does that the page does not** (the page's land is made up, the game's is real):
+- The river reads the world's own land too and takes the lower of the two, so it never stands over real ground.
+- Beyond the edge it comes down no faster than 1 in 17 (on the page too now, where it changes almost nothing), so a sudden dip in the real land makes no great fall out there.
+- A river whose way would run more than 2,000 blocks from its steppe's middle ends in a pool there (never seen on the survey seeds; it keeps the search for rivers near a chunk small).
+
+**A fault of step 2 found and fixed (BUGS 676).** Where no shelf is cut the rivers took the land for 64 high, so banks and trees outside the shelves were worked out against
+ground 10 to 14 blocks too low. And where no shelf is cut Minecraft's real ground lies up to two and a half blocks over its own measure, so a soft bank now runs out into
+the ground as it really is (`HighlandRivers.Square.bank`), with no step 16 blocks from the water.
+
+**Counted on the three survey seeds** (`HighlandTests.everySteppeHasItsOneRiver`): 27 steppes, 27 rivers, 430 to 1,820 blocks long, born 18 to 28 over the plain, never
+running up; 69 great falls, 2 of them outside a steppe (each just past the edge); 25 run on to the savanna's river and all 25 come down level with its water, where the
+world's own river bed lies; 2 end in a pool. No leak at a fall, a lake or a mouth (`theHighlandsRiversHoldTheirWater`). The caves: 6 big ones, 16 hollows, 5 streams on
+the three seeds (fewer hollows than the old highland's many rivers gave; the test asks 10).
+
+**Left.** Step 4, the caves' openings (the sinkholes, the kopje mouths). The big grey rocks of the page are not in the game yet. Not looked at by me in a running world.

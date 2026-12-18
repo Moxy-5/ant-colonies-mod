@@ -56,6 +56,19 @@ public final class HighlandRivers {
 
         /** Whether a spot lies inside the rocky steppe itself (the big caves' land). */
         boolean steppe(double x, double z);
+
+        /**
+         * The whole steppes of this land, each with its one river ({@link #own}): then no other river runs, and the line's rings
+         * deep in a steppe are its lakes. Null (the page's made-up land of {@code highland/golden.js}): rivers run wherever the line does.
+         */
+        default @Nullable Steppes steppes() {
+            return null;
+        }
+    }
+
+    /** How high a land stands over the plain at a spot. */
+    interface Lie {
+        double at(double x, double z);
     }
 
     /** One river, a point every {@link #STEP} blocks, or (one point) a lake. */
@@ -66,10 +79,17 @@ public final class HighlandRivers {
         /** The level of its water over 69. */
         final int[] level;
         final boolean lake;
+        /** How high its great falls are. */
+        final int big;
         /** Its first crossing: what orders the rivers the same for everyone. */
         long key;
 
         River(double[] x, double[] z, double[] land, int[] level, double[] half, double[] pool, boolean lake) {
+            this(x, z, land, level, half, pool, lake, BIG);
+        }
+
+        River(double[] x, double[] z, double[] land, int[] level, double[] half, double[] pool, boolean lake, int big) {
+            this.big = big;
             this.x = x;
             this.z = z;
             this.land = land;
@@ -97,9 +117,19 @@ public final class HighlandRivers {
         int top(int i, int top) {
             return switch (kind[i]) {
                 case WATER -> water[i] <= SEA ? Math.min(top, ground[i]) : ground[i]; // (the savanna's own river keeps its bed)
-                case LAND -> ground[i] < was[i] ? Math.min(top, ground[i]) : ground[i] > was[i] ? Math.max(top, ground[i]) : top;
+                case LAND -> ground[i] < was[i] ? Math.min(top, bank(i, top)) : ground[i] > was[i] ? Math.max(top, ground[i]) : top;
                 default -> ground[i];
             };
+        }
+
+        /**
+         * A soft bank's height where the world's ground stands higher than this square took it for (where no shelf is cut Minecraft's
+         * land lies up to two and a half blocks over its own measure): the same share of the way up from the water, to the ground as
+         * it really is, so the bank runs out into it with no step.
+         */
+        private int bank(int i, int top) {
+            int foot = level[i] + 1;
+            return top > was[i] && was[i] > foot && ground[i] >= foot ? foot + (int) Math.round((ground[i] - foot) * (double) (top - foot) / (was[i] - foot)) : ground[i];
         }
 
         /** Whether a column is the river's own: its water, the rocks in it, its banks and its gorge. */
@@ -302,6 +332,11 @@ public final class HighlandRivers {
             return;
         }
         LongArrayList back = new LongArrayList();
+        if (land.steppes() != null) { // (a whole steppe has its one river, and the line's rings are its lakes: nothing else runs)
+            found(null, on);
+            known.put(e, null);
+            return;
+        }
         along(e, false, back);
         Collections.reverse(back);
         back.add(e);
@@ -341,6 +376,18 @@ public final class HighlandRivers {
             ring.add(all[Math.floorMod(first + way * k, n)]);
         }
         River lake = pond(even(ring, true));
+        Steppes steppes = land.steppes();
+        if (lake != null && steppes != null) { // deep in a steppe, and clear of its river
+            int x = (int) Math.floor(lake.x[0]), z = (int) Math.floor(lake.z[0]);
+            boolean clear = steppes.into(x, z) > 70;
+            for (Steppes.Steppe s : clear ? steppes.near(x, z) : List.<Steppes.Steppe>of()) {
+                River river = own(s);
+                for (int k = 0; k < river.x.length && clear; k++) {
+                    clear = Math.hypot(river.x[k] - lake.x[0], river.z[k] - lake.z[0]) > lake.half[0] * 1.4 + 40;
+                }
+            }
+            lake = clear ? lake : null;
+        }
         if (lake != null) {
             lake.key = ring.getLong(0);
         }
@@ -375,20 +422,25 @@ public final class HighlandRivers {
 
     /** The level over 69 where the land along a river's middle stands {@code l} up: the sawtooth that makes falls and gorges. */
     static int level(double l) {
+        return level(l, BIG);
+    }
+
+    /** That, for a river whose great falls are {@code big} high. */
+    static int level(double l, int big) {
         if (l < 0) {
             return l < -5 ? SEA - 69 : l < -3 ? -5 : -3; // (down through the lower land, and level with the savanna's own rivers)
         }
-        int t = BIG + 2 * SMALL, k = (int) Math.floor(l / t);
+        int t = big + 2 * SMALL, k = (int) Math.floor(l / t);
         double r = l - k * t;
         return k * t + 2 * (int) Math.min(SMALL, Math.floor(r / (t / (SMALL + 1.0))));
     }
 
     /** The levels along a river: short bumps and dips taken out, so its falls stand apart. */
-    private static int[] levels(double[] l) {
+    private static int[] levels(double[] l, int big) {
         int n = l.length;
         int[] v = new int[n];
         for (int i = 0; i < n; i++) {
-            v[i] = level(l[i]);
+            v[i] = level(l[i], big);
         }
         for (int pass = 0; pass < 40; pass++) {
             boolean done = true;
@@ -406,7 +458,7 @@ public final class HighlandRivers {
                     int g = (int) Math.ceil((40 - len) / (double) STEP / 2);
                     Arrays.fill(v, Math.max(0, a - g), Math.min(n, b + g), here);
                     done = false;
-                } else if (here > p != here > q && Math.abs(p - q) <= BIG + 3 * SMALL && len < (Math.abs(p - q) > 4 ? 22 : 14)) { // two falls on each other's heels made one
+                } else if (here > p != here > q && Math.abs(p - q) <= big + 3 * SMALL && len < (Math.abs(p - q) > 4 ? 22 : 14)) { // two falls on each other's heels made one
                     Arrays.fill(v, a, b, Math.min(p, q));
                     done = false;
                 }
@@ -430,6 +482,10 @@ public final class HighlandRivers {
 
     /** One stretch of river from the land along it. {@code poolFirst}, {@code poolLast}: which of its ends die out in an oasis. */
     private static River run(double[][] p, double[] raw, boolean poolFirst, boolean poolLast) {
+        return run(p, raw, poolFirst, poolLast, BIG);
+    }
+
+    private static River run(double[][] p, double[] raw, boolean poolFirst, boolean poolLast, int big) {
         int m = p.length;
         double[] l = new double[m], body = new double[m], half = new double[m], pool = new double[m], x = new double[m], z = new double[m];
         for (int i = 0; i < m; i++) {
@@ -443,9 +499,9 @@ public final class HighlandRivers {
             x[i] = p[i][0];
             z[i] = p[i][1];
         }
-        int[] v = levels(l);
+        int[] v = levels(l, big);
         for (int k = 1; k < m; k++) {
-            if (Math.abs(v[k] - v[k - 1]) >= BIG - 1) {
+            if (Math.abs(v[k] - v[k - 1]) >= Math.max(4, big - 1)) {
                 int down = v[k] < v[k - 1] ? 1 : -1;
                 for (int a = 0; a < 14; a++) {
                     int b = (down > 0 ? k : k - 1) + down * a;
@@ -458,7 +514,7 @@ public final class HighlandRivers {
         for (int k = 0; k < m; k++) {
             double slope = Math.abs(l[Math.min(m - 1, k + 20)] - l[Math.max(0, k - 20)]) / (STEP * 40), last = Math.min(poolFirst ? k : 999, poolLast ? m - 1 - k : 999) * STEP;
             body[k] = WIDTH / 2 + (Highland.noise(x[k] * .05, z[k] * .05, 61) - .5) * 2.4 + 8 * Highland.smooth(.020, .004, slope) * Highland.smooth(1, 5, l[k])
-                    + pool[k] * BIG * .55 + Highland.smooth(44, 12, last) * 11;
+                    + pool[k] * big * .55 + Highland.smooth(44, 12, last) * 11;
         }
         for (int k = 0; k < m; k++) {
             double s = 0;
@@ -469,7 +525,117 @@ public final class HighlandRivers {
             }
             half[k] = s / w;
         }
-        return new River(x, z, l, v, half, pool, false);
+        return new River(x, z, l, v, half, pool, false, big);
+    }
+
+    // ---------------------------------------------------------------- a whole steppe's one river
+
+    /** No point of a steppe's river lies farther from its middle than this, each way (a river that would is ended in a pool there). */
+    static final int OWN_REACH = 2000;
+
+    /**
+     * A whole steppe's one river (the page's {@code steppe_land/steppe.js}, {@code whole}): born at the top of its hill, down
+     * through it and out, on as itself to where the savanna's river is whole, the land along it never rising again; its two
+     * great falls as high as its spring needs, narrower beyond the edge. {@code real}: the world's own land where there is one,
+     * so the river never stands over it.
+     */
+    static River own(Steppes all, Steppes.Steppe s, @Nullable Lie real) {
+        double[][] line = s.river;
+        List<double[]> way = new ArrayList<>(Arrays.asList(line).subList(all.born(s), line.length));
+        double[] last = way.get(way.size() - 1);
+        if (s.met && all.valley(s, last[0], last[1]) > -8) { // on to where the savanna's river is whole
+            double[] dir = way.size() > 1 ? way.get(way.size() - 2) : last;
+            double x = last[0], z = last[1], hx = x - dir[0], hz = z - dir[1];
+            for (int k = 0; k < 60 && all.valley(s, x, z) > -9; k++) {
+                double gx = all.w(x + 6, z) - all.w(x - 6, z), gz = all.w(x, z + 6) - all.w(x, z - 6), g = Math.hypot(gx, gz);
+                g = g == 0 ? 1e-9 : g;
+                int f = -gz * hx + gx * hz < 0 ? -1 : 1;
+                hx = -gz / g * 8 * f;
+                hz = gx / g * 8 * f;
+                x += hx;
+                z += hz;
+                double m = Math.max(-4, Math.min(4, all.w(x, z) / (g / 12)));
+                x -= gx / g * m;
+                z -= gz / g * m;
+                way.add(new double[] {x, z});
+            }
+        }
+        List<double[]> raw = new ArrayList<>();
+        raw.add(way.get(0));
+        double left = STEP;
+        boolean cut = false;
+        for (int q = 1; q < way.size() && !cut; q++) {
+            double ax = way.get(q - 1)[0], az = way.get(q - 1)[1], bx = way.get(q)[0], bz = way.get(q)[1], e = Math.hypot(bx - ax, bz - az);
+            while (e >= left) {
+                double f = left / e;
+                ax += (bx - ax) * f;
+                az += (bz - az) * f;
+                if (Math.abs(ax - s.x) > OWN_REACH - 8 || Math.abs(az - s.z) > OWN_REACH - 8) {
+                    cut = true;
+                    break;
+                }
+                raw.add(new double[] {ax, az});
+                e -= left;
+                left = STEP;
+            }
+            left -= e;
+        }
+        int n = raw.size();
+        double[][] p = raw.toArray(double[][]::new);
+        double[] low = new double[n];
+        double least = 1e9;
+        for (int k = 0; k < n; k++) {
+            double l = all.up(s, p[k][0], p[k][1]);
+            least = Math.min(least, real == null ? l : Math.min(l, real.at(p[k][0], p[k][1])));
+            low[k] = least;
+        }
+        for (int k = n - 2; k >= 0; k--) { // down into the savanna's valley by small steps, not one fall; and beyond the edge no faster than 1 in 17, so every great fall stands inside
+            boolean out = s.outside(p[k][0], p[k][1]) > 0;
+            if (low[k] < 4 || out) {
+                low[k] = Math.min(low[k], Math.max(low[k + 1], -7.5) + (out ? .12 : .2));
+            }
+        }
+        int big = Math.max(4, Math.min(11, (int) Math.floor(low[Math.min(14, n - 1)] / 2) - 4)); // two great falls, so high that it is born level with its land
+        River river = run(p, low, true, !s.met || cut, big);
+        for (int k = 0; k < n; k++) {
+            river.half[k] = Math.min(river.half[k], 9 - 4.5 * Highland.smooth(0, 70, s.outside(p[k][0], p[k][1]))) + (k < 22 ? 1.5 : 0);
+        }
+        river.key = (long) s.x << 32 ^ s.z & 0xFFFFFFFFL; // (far under every crossing's)
+        return river;
+    }
+
+    private final Map<Steppes.Steppe, River> owned = new ConcurrentHashMap<>();
+
+    /** A steppe's one river, kept. */
+    River own(Steppes.Steppe s) {
+        River river = owned.get(s);
+        if (river == null) {
+            River made = own(land.steppes(), s, this::over), was = owned.putIfAbsent(s, made);
+            river = was != null ? was : made;
+        }
+        return river;
+    }
+
+    /**
+     * A steppe's one river in numbers (the tests'): how long in blocks, the level of its spring and of its end (as {@link River#level}),
+     * its great falls (4 or more), how many of them outside the steppe, whether it ever rises, whether it runs on into the savanna's
+     * river, and where it ends.
+     */
+    public record Own(int blocks, int spring, int end, int falls, int fallsOutside, boolean rises, boolean met, int endX, int endZ) {
+    }
+
+    public synchronized Own ownOf(Steppes.Steppe s) {
+        River r = own(s);
+        int n = r.x.length, falls = 0, outside = 0;
+        boolean rises = false;
+        for (int k = 1; k < n; k++) {
+            rises |= r.level[k] > r.level[k - 1];
+            if (r.level[k - 1] - r.level[k] >= 4) {
+                falls++;
+                outside += s.outside(r.x[k], r.z[k]) > 0 ? 1 : 0;
+            }
+        }
+        return new Own(n * STEP, r.level[0], r.level[n - 1], falls, outside, rises, s.met, (int) Math.floor(r.x[n - 1]), (int) Math.floor(r.z[n - 1]));
     }
 
     /** The lake that stands where a river would run in a ring: in the ring's roomiest place, as big as it has room for; null where the land is low and dry. */
@@ -530,7 +696,9 @@ public final class HighlandRivers {
         if (out != null) {
             return out;
         }
-        if (!land.any(a * TILE, b * TILE, TILE)) {
+        Steppes steppes = land.steppes();
+        List<Steppes.Steppe> reach = steppes == null ? List.of() : steppes.within(a * TILE + TILE / 2, b * TILE + TILE / 2, OWN_REACH + TILE / 2);
+        if (steppes == null ? !land.any(a * TILE, b * TILE, TILE) : reach.isEmpty()) {
             tiles.put(key, List.of());
             return List.of();
         }
@@ -540,6 +708,15 @@ public final class HighlandRivers {
                 return out;
             }
             Set<River> all = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            for (Steppes.Steppe s : reach) {
+                River river = own(s);
+                for (int k = 0; k < river.x.length; k++) {
+                    if (Math.floorDiv((int) Math.floor(river.x[k]), TILE) == a && Math.floorDiv((int) Math.floor(river.z[k]), TILE) == b) {
+                        all.add(river);
+                        break;
+                    }
+                }
+            }
             int n = TILE / GRID;
             for (int i = a * n; i < a * n + n; i++) {
                 for (int j = b * n; j < b * n + n; j++) {
