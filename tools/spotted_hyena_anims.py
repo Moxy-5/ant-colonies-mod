@@ -310,81 +310,125 @@ def _build_idle(rig):
 
 
 def _build_whoop(rig):
-    """Iconic Spotted Hyena dusk/night rising 'WHOOOOOP!' contact call (head dips low -> sweeps up howling!)."""
-    L, steps = 2.60, 28
+    """Iconic Spotted Hyena rising 'oooo-WHOOOP!' synced to spotted_hyena_whoop_1/2 (1.58s/1.34s).
+
+    0.00-0.20s quick breath dip -> 0.20s (tick 4) fires `call` -> 0.20-0.75s hollow low 'oooo' ->
+    0.75-1.55s soaring skyward howl climax (peaks 1.00-1.45s) -> 1.55-2.00s clean settle.
+    """
+    L, steps = 2.00, 28
 
     def frame(t):
-        u = t / L
-        # 0.00-0.25 dip inhale -> 0.25-0.75 rising whoop -> 0.75-1.00 settle
-        dip = math.sin(math.pi * _clamp(u / 0.30, 0.0, 1.0))
-        rise = math.sin(math.pi * _clamp((u - 0.22) / 0.68, 0.0, 1.0))
-        whoop_env = rise * (1.0 - 0.35 * dip)
-        body_y = -0.55 * dip + 0.30 * rise
+        # 0.00-0.25 dip inhale -> 0.20-0.80 low hollow 'oo' -> 0.72-1.62 rising whoop arch -> settle
+        dip = math.sin(math.pi * _clamp(t / 0.65, 0.0, 1.0)) * (1.0 - ease(_clamp((t - 0.55) / 0.35, 0.0, 1.0)))
+        low_hold = math.sin(math.pi * _clamp((t - 0.15) / 0.75, 0.0, 1.0))
+        rise = math.sin(math.pi * _clamp((t - 0.62) / 1.18, 0.0, 1.0))
+        climax = math.sin(math.pi * _clamp((t - 0.88) / 0.72, 0.0, 1.0))
+        body_y = -0.60 * dip - 0.25 * rise
         pose = {
             "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-            "body": {"position": [0.0, body_y, 0.0], "rotation": [4.0 * dip - 5.5 * rise, 0.0, 0.0]},
-            "chest": {"rotation": [3.0 * dip - 4.0 * rise, 0.0, 0.0]},
-            "hips":  {"rotation": [-2.0 * dip + 3.0 * rise, 0.0, 0.0]},
-            "neck":  {"rotation": [16.0 * dip - 20.0 * rise, 0.0, 0.0]},
+            "body": {"position": [0.0, body_y, 0.0], "rotation": [4.5 * dip - 4.0 * rise, 0.0, 0.0]},
+            "chest": {"rotation": [3.5 * dip - 2.5 * rise, 0.0, 0.0]},
+            "hips":  {"rotation": [-2.5 * dip + 2.5 * rise, 0.0, 0.0]},
+            "neck":  {"rotation": [16.0 * dip - 24.0 * rise, 0.0, 0.0]},
         }
-        rig.set_gyro_head(pose, target_pitch=14.0 * dip - 26.0 * rise)
-        rig.set_face(pose, jaw=4.0 + 22.0 * whoop_env, ear_back=10.0 * rise, hackle=1.0 + 0.14 * rise)
-        rig.set_tail(pose, pitch0=12.0 * rise, sway0=math.sin(u * 2.0 * math.pi) * 4.0)
+        rig.set_gyro_head(pose, target_pitch=15.0 * dip - 30.0 * rise)
+        jaw_deg = 4.0 + 9.0 * low_hold + 21.0 * climax
+        rig.set_face(pose, jaw=jaw_deg, ear_back=12.0 * rise, hackle=1.0 + 0.16 * rise)
+        rig.set_tail(pose, pitch0=14.0 * rise, sway0=math.sin(t * math.pi) * 4.0)
         rig.solve_legs(pose, {tag: {} for tag in ("fl", "fr", "bl", "br")})
         return pose
 
     made = _bake_clip(rig, "whoop", L, steps, frame, loop=False)
-    made["timeline"] = {"0.70": "call"}
+    made["timeline"] = {"0.20": "call"}
     return made
 
 
 def _build_laugh(rig):
-    """Spotted Hyena cackle/giggle (head tossed high, rhythmic laughing jaw pulses, bristled hackles, flagged tail)."""
-    L, steps = 2.20, 28
+    """Spotted Hyena cackle/giggle synced to spotted_hyena_laugh_1/2 (2.10s/2.07s): 2 energetic bouts + 1.05s gasp!"""
+    L, steps = 2.25, 36
 
     def frame(t):
-        u = t / L
-        env = math.sin(math.pi * _clamp(u / 0.20, 0.0, 0.5)) * math.sin(math.pi * _clamp((1.0 - u) / 0.25, 0.0, 0.5))
-        pulse_l = math.sin(t * 22.0) * env
+        # Bout 1: 0.05-1.00s (cackle!) -> 1.00-1.15s quick inhaled gasp -> Bout 2: 1.15-2.05s (excited giggle!)
+        b1 = math.sin(math.pi * _clamp((t - 0.04) / 0.96, 0.0, 1.0))
+        gasp = math.sin(math.pi * _clamp((t - 0.96) / 0.22, 0.0, 1.0))
+        b2 = math.sin(math.pi * _clamp((t - 1.12) / 0.96, 0.0, 1.0))
+        env = max(b1, b2)
+        overall = ease(_clamp(t / 0.32, 0.0, 1.0)) * (1.0 - ease(_clamp((t - 1.92) / 0.33, 0.0, 1.0)))
+        # Rapid staccato ~6.5 Hz cackle beats synced to real giggle syllables
+        pulse = math.sin(t * 40.0) * env
+        pulse_pos = max(0.0, pulse)
         pose = {
             "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-            "body": {"position": [0.0, -0.40 * env + abs(pulse_l) * 0.20, 0.0], "rotation": [-5.5 * env, 0.0, 0.0]},
-            "chest": {"rotation": [-4.5 * env, math.sin(t * 5.0) * 3.0 * env, 0.0]},
-            "hips":  {"rotation": [3.5 * env, 0.0, 0.0]},
-            "neck":  {"rotation": [-16.0 * env + pulse_l * 2.8, math.sin(t * 4.0) * 5.0 * env, 0.0]},
+            "body": {"position": [0.0, -0.50 * overall - 0.20 * gasp + pulse_pos * 0.18, 0.0], "rotation": [-4.0 * overall + 2.0 * gasp, 0.0, 0.0]},
+            "chest": {"rotation": [-3.0 * overall + 1.5 * gasp, math.sin(t * 5.2) * 3.5 * overall, 0.0]},
+            "hips":  {"rotation": [2.5 * overall, 0.0, 0.0]},
+            "neck":  {"rotation": [-16.0 * overall + 5.0 * gasp + pulse * 3.0, math.sin(t * 4.5) * 6.0 * overall, 0.0]},
         }
-        rig.set_gyro_head(pose, target_pitch=-22.0 * env + pulse_l * 4.0, target_yaw=math.sin(t * 4.2) * 8.0 * env)
-        rig.set_face(pose, jaw=8.0 + 26.0 * env + pulse_l * 5.5, ear_back=12.0 * env, ear_out=8.0 * env, hackle=1.0 + 0.22 * env)
-        rig.set_tail(pose, pitch0=28.0 * env + pulse_l * 4.0, pitch1=12.0 * env, sway0=math.sin(t * 7.0) * 10.0 * env)
+        rig.set_gyro_head(pose, target_pitch=-21.0 * overall + 6.0 * gasp + pulse * 4.2, target_yaw=math.sin(t * 4.8) * 9.0 * overall)
+        jaw_deg = 5.0 + 18.0 * env + 11.0 * pulse_pos + 6.0 * gasp
+        rig.set_face(pose, jaw=jaw_deg, ear_back=13.0 * overall, ear_out=9.0 * overall, hackle=1.0 + 0.22 * overall)
+        rig.set_tail(pose, pitch0=22.0 * overall + pulse * 3.0, pitch1=12.0 * overall, sway0=math.sin(t * 7.0) * 8.0 * overall)
         rig.solve_legs(pose, {tag: {} for tag in ("fl", "fr", "bl", "br")})
         return pose
 
     made = _bake_clip(rig, "laugh", L, steps, frame, loop=False)
-    made["timeline"] = {"0.40": "laugh"}
+    made["timeline"] = {"0.05": "laugh"}
+    return made
+
+
+def _build_groan(rig):
+    """Warm close-range clan greeting murmur synced to spotted_hyena_groan.ogg (0.88s, peaks 0.45-0.55s)."""
+    L, steps = 1.20, 20
+
+    def frame(t):
+        # 0.10s fires groan -> warm friendly forward head-nod & chest swell 0.15-0.95s -> settle
+        env = math.sin(math.pi * _clamp((t - 0.06) / 0.98, 0.0, 1.0))
+        peak = math.sin(math.pi * _clamp((t - 0.20) / 0.65, 0.0, 1.0))
+        wag = math.sin(t * 9.0) * env
+        pose = {
+            "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
+            "body": {"position": [0.0, -0.35 * env, -0.35 * peak], "rotation": [2.2 * env, 0.0, 0.0]},
+            "chest": {"rotation": [2.0 * env, wag * 2.0, 0.0]},
+            "hips":  {"rotation": [-1.5 * env, -wag * 2.5, 0.0]},
+            "neck":  {"rotation": [8.5 * env - 3.0 * peak, wag * 3.5, 0.0]},
+        }
+        rig.set_gyro_head(pose, target_pitch=6.0 * env - 4.0 * peak, target_yaw=wag * 5.5)
+        # Closed-mouth warm nasal hum (jaw barely parted 8 deg), relaxed ears perked slightly forward!
+        rig.set_face(pose, jaw=4.0 + 4.5 * peak, ear_back=-4.0 * env, ear_out=3.0 * env)
+        rig.set_tail(pose, pitch0=8.0 * env, sway0=wag * 11.0, sway1=wag * 13.0, sway2=wag * 14.0)
+        rig.solve_legs(pose, {tag: {} for tag in ("fl", "fr", "bl", "br")})
+        return pose
+
+    made = _bake_clip(rig, "groan", L, steps, frame, loop=False)
+    made["timeline"] = {"0.10": "groan"}
     return made
 
 
 def _build_threat_bristle(rig):
-    """Facing down lions or rivals: lowered hunched shoulders, hackles bristled 1.28x, pinned ears, wide snarl!"""
-    L, steps = 2.00, 22
+    """Defensive snarl-growl loop synced to spotted_hyena_growl.ogg (1.27s: big snarl 0.15-0.55s + deep rumble 0.60-1.20s)."""
+    L, steps = 1.45, 24
 
     def frame(t):
         w = 2.0 * math.pi * (t / L)
-        heave = math.sin(w)
+        # Sharp aggressive snarl surge peaking right at 0.25-0.55s, tapering into vibrating warning rumble
+        surge = math.sin(math.pi * _clamp((t - 0.08) / 0.60, 0.0, 1.0))
+        rumble = math.sin(w * 2.0) * 0.35
         pose = {
             "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-            "body": {"position": [0.0, -1.1 + heave * 0.22, 0.0], "rotation": [4.0, 0.0, 0.0]},
-            "chest": {"rotation": [5.0 + heave * 1.2, 0.0, 0.0]},
-            "hips":  {"rotation": [-4.0, 0.0, 0.0]},
-            "neck":  {"rotation": [12.0 + heave * 1.5, 0.0, 0.0]},
+            "body": {"position": [0.0, -1.05 - 0.35 * surge + 0.12 * rumble, -0.45 * surge], "rotation": [4.0 + 2.5 * surge, 0.0, 0.0]},
+            "chest": {"rotation": [4.5 + 3.0 * surge + rumble * 1.2, 0.0, 0.0]},
+            "hips":  {"rotation": [-4.0 - 1.5 * surge, 0.0, 0.0]},
+            "neck":  {"rotation": [11.0 + 4.0 * surge, 0.0, 0.0]},
         }
-        rig.set_gyro_head(pose, target_pitch=-4.0 + heave * 1.5, target_yaw=math.sin(w) * 4.0)
-        rig.set_face(pose, jaw=28.0 + heave * 3.5, ear_back=24.0, ear_out=14.0, hackle=1.28 + heave * 0.04)
-        rig.set_tail(pose, pitch0=42.0 + heave * 4.0, pitch1=18.0, pitch2=10.0, sway0=math.sin(w * 2.0) * 6.0)
+        rig.set_gyro_head(pose, target_pitch=-3.0 - 3.5 * surge, target_yaw=math.sin(w) * 3.5)
+        rig.set_face(pose, jaw=20.0 + 13.0 * surge + 2.0 * rumble, ear_back=22.0 + 6.0 * surge, ear_out=14.0, hackle=1.24 + 0.10 * surge)
+        rig.set_tail(pose, pitch0=42.0 + 6.0 * surge, pitch1=18.0 + 4.0 * surge, pitch2=10.0, sway0=math.sin(w * 2.0) * 6.0)
         rig.solve_legs(pose, {tag: {} for tag in ("fl", "fr", "bl", "br")})
         return pose
 
-    return _bake_clip(rig, "threat_bristle", L, steps, frame, loop=True)
+    made = _bake_clip(rig, "threat_bristle", L, steps, frame, loop=True)
+    made["timeline"] = {"0.05": "growl"}
+    return made
 
 
 def _build_sniff(rig):
@@ -412,63 +456,104 @@ def _build_sniff(rig):
 
 
 def _build_bite(rig):
-    """Explosive bone-crushing lunge snap (hit peak at tick 6 = 0.30s)."""
-    L, steps = 0.60, 16
+    """Explosive lunge snap synced to spotted_hyena_bite.ogg (0.42s, snap peak at +0.15s):
+
+    0.00-0.15s coil & gape wide -> 0.15s (tick 3) fires `bite` sound ->
+    0.30s (tick 6) jaw SNAPS SHUT on `hit` (exact 0.15+0.15s sound peak!) -> 0.30-0.60s recoil to idle.
+    """
+    L, steps = 0.60, 18
 
     def frame(t):
         u = t / L
-        # 0.00-0.28 coil back -> 0.28-0.52 explosive lunge + clamp -> 0.52-1.00 recoil back to idle
-        coil = math.sin(math.pi * _clamp(u / 0.30, 0.0, 1.0))
-        lunge = math.sin(math.pi * _clamp((u - 0.24) / 0.42, 0.0, 1.0))
-        snap_open = math.sin(math.pi * _clamp((u - 0.14) / 0.34, 0.0, 1.0))
+        coil = math.sin(math.pi * _clamp(u / 0.28, 0.0, 1.0))
+        lunge = math.sin(math.pi * _clamp((u - 0.20) / 0.48, 0.0, 1.0))
+        # Gape wide on approach (peaks at 0.22s = u=0.36), then SNAP SHUT hard at 0.30s (u=0.50)!
+        gape = math.sin(math.pi * _clamp((t - 0.06) / 0.24, 0.0, 1.0))
         pose = {
             "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-            "body": {"position": [0.0, -0.8 * coil - 0.5 * lunge, 1.2 * coil - 2.4 * lunge], "rotation": [-4.0 * coil + 5.0 * lunge, 0.0, 0.0]},
+            "body": {"position": [0.0, -0.8 * coil - 0.55 * lunge, 1.1 * coil - 2.5 * lunge], "rotation": [-4.0 * coil + 5.5 * lunge, 0.0, 0.0]},
             "chest": {"rotation": [-3.0 * coil + 4.0 * lunge, 0.0, 0.0]},
             "hips":  {"rotation": [3.0 * coil - 4.0 * lunge, 0.0, 0.0]},
-            "neck":  {"rotation": [-10.0 * coil + 12.0 * lunge, 0.0, 0.0]},
+            "neck":  {"rotation": [-10.0 * coil + 13.0 * lunge, 0.0, 0.0]},
         }
         rig.set_gyro_head(pose, target_pitch=-8.0 * coil + 6.0 * lunge)
-        rig.set_face(pose, jaw=4.0 + 36.0 * snap_open, ear_back=20.0 * (coil + lunge), hackle=1.0 + 0.18 * lunge)
+        rig.set_face(pose, jaw=4.0 + 36.0 * gape, ear_back=22.0 * max(coil, lunge), hackle=1.0 + 0.20 * lunge)
         rig.set_tail(pose, pitch0=24.0 * lunge)
         rig.solve_legs(pose, {tag: {} for tag in ("fl", "fr", "bl", "br")})
         return pose
 
     made = _bake_clip(rig, "bite", L, steps, frame, loop=False)
-    made["timeline"] = {"0.30": "hit"}
+    made["timeline"] = {"0.15": "bite", "0.30": "hit"}
     return made
 
 
 def _build_bone_crunch(rig):
-    """Deadwood Flats signature: sideways carnassial-molar bone-cracking over buffalo skeletons & carcasses!"""
-    L, steps = 2.40, 28
+    """Deadwood Flats signature synced to spotted_hyena_bone_crunch.ogg (1.28s):
+
+    0.15s fires `crunch` sound -> 0.30s MASSIVE sideways carnassial molar fracture clamp ->
+    0.60s, 0.90s, 1.15s three rhythmic splintering crunches matching the exact audio peaks!
+    """
+    L, steps = 1.60, 28
 
     def frame(t):
         u = t / L
         w = 2.0 * math.pi * u
-        # Two forceful crunch bites per loop (at u=0.25 and u=0.67), alternating sideways jaw roll!
-        c1 = math.sin(math.pi * _clamp((u - 0.10) / 0.28, 0.0, 1.0))
-        c2 = math.sin(math.pi * _clamp((u - 0.52) / 0.28, 0.0, 1.0))
-        clamp_pow = max(c1, c2)
-        side_roll = 24.0 * math.sin(w)
-        tug = math.sin(w * 2.0) * 1.4
+        # Big open gape right before 0.30s -> violent clamp at 0.30s -> 3 rhythmic splinter crunches (0.60, 0.90, 1.15s)
+        open_big = math.sin(math.pi * _clamp((t - 0.04) / 0.25, 0.0, 1.0))
+        clamp_big = math.sin(math.pi * _clamp((t - 0.25) / 0.20, 0.0, 1.0))
+        chew1 = math.sin(math.pi * _clamp((t - 0.46) / 0.22, 0.0, 1.0))
+        chew2 = math.sin(math.pi * _clamp((t - 0.76) / 0.22, 0.0, 1.0))
+        chew3 = math.sin(math.pi * _clamp((t - 1.02) / 0.22, 0.0, 1.0))
+        # Open slightly BEFORE each chew, clamp DOWN right on the splinter peak!
+        gape_chew = (
+            math.sin(math.pi * _clamp((t - 0.42) / 0.16, 0.0, 1.0)) * 0.55
+            + math.sin(math.pi * _clamp((t - 0.72) / 0.16, 0.0, 1.0)) * 0.50
+            + math.sin(math.pi * _clamp((t - 0.98) / 0.16, 0.0, 1.0)) * 0.45
+        )
+        crunch_force = max(clamp_big, 0.65 * chew1, 0.60 * chew2, 0.55 * chew3)
+        side_roll = 26.0 * math.sin(w)
         pose = {
             "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-            "body": {"position": [0.0, -1.2 - 0.35 * clamp_pow, 0.30 * clamp_pow], "rotation": [9.0, 0.0, 0.0]},
-            "chest": {"rotation": [6.5 + tug, 0.0, 0.0]},
-            "hips":  {"rotation": [-6.5, 0.0, 0.0]},
-            "neck":  {"rotation": [28.0 - 4.0 * clamp_pow, 0.0, side_roll * 0.35]},
+            "body": {"position": [0.0, -1.15 - 0.35 * crunch_force, 0.30 * clamp_big], "rotation": [8.5, 0.0, 0.0]},
+            "chest": {"rotation": [6.0 + 2.0 * clamp_big, 0.0, 0.0]},
+            "hips":  {"rotation": [-6.0, 0.0, 0.0]},
+            "neck":  {"rotation": [28.0 - 4.5 * clamp_big + 2.0 * open_big, 0.0, side_roll * 0.38]},
         }
-        rig.set_gyro_head(pose, target_pitch=42.0 - 6.0 * clamp_pow, target_roll=side_roll)
-        # Jaw opens wide right before crunch then clamps down hard!
-        jaw_open = 24.0 * max(0.0, math.sin(w * 2.0 - 0.6)) + 5.0
-        rig.set_face(pose, jaw=jaw_open, ear_back=12.0 + 6.0 * clamp_pow, hackle=1.08)
+        rig.set_gyro_head(pose, target_pitch=41.0 - 7.0 * clamp_big + 4.0 * open_big, target_roll=side_roll)
+        jaw_open = 4.0 + 28.0 * open_big + 18.0 * gape_chew
+        rig.set_face(pose, jaw=jaw_open, ear_back=12.0 + 8.0 * crunch_force, hackle=1.08 + 0.06 * clamp_big)
         rig.set_tail(pose, pitch0=8.0, sway0=math.sin(w) * 7.0)
         rig.solve_legs(pose, {tag: {} for tag in ("fl", "fr", "bl", "br")})
         return pose
 
     made = _bake_clip(rig, "bone_crunch", L, steps, frame, loop=True)
-    made["timeline"] = {"0.60": "crunch", "1.60": "crunch"}
+    made["timeline"] = {"0.15": "crunch"}
+    return made
+
+
+def _build_hurt(rig):
+    """Snappy hit-reaction flinch synced to spotted_hyena_hurt (vanilla wolf hurt 0.82x, ~0.45s)."""
+    L, steps = 0.45, 14
+
+    def frame(t):
+        # Sharp instant recoil peak around t=0.10-0.14s, springy recovery back to idle by 0.45s!
+        hit = math.sin(math.pi * _clamp(t / 0.38, 0.0, 1.0)) ** 0.75
+        yelp = math.sin(math.pi * _clamp(t / 0.30, 0.0, 1.0))
+        pose = {
+            "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
+            "body": {"position": [0.0, -1.05 * hit, 1.55 * hit], "rotation": [-6.5 * hit, 0.0, 5.0 * hit]},
+            "chest": {"rotation": [-4.0 * hit, 10.0 * hit, 0.0]},
+            "hips":  {"rotation": [5.0 * hit, -5.0 * hit, 0.0]},
+            "neck":  {"rotation": [-12.0 * hit, 14.0 * hit, 0.0]},
+        }
+        rig.set_gyro_head(pose, target_pitch=-16.0 * hit, target_yaw=16.0 * hit, target_roll=-10.0 * hit)
+        rig.set_face(pose, jaw=4.0 + 24.0 * yelp, ear_back=26.0 * hit, ear_out=14.0 * hit, hackle=1.0 + 0.14 * hit)
+        rig.set_tail(pose, pitch0=-14.0 * hit, sway0=-12.0 * hit)
+        rig.solve_legs(pose, {tag: {} for tag in ("fl", "fr", "bl", "br")})
+        return pose
+
+    made = _bake_clip(rig, "hurt", L, steps, frame, loop=False)
+    made["timeline"] = {"0.00": "hurt"}
     return made
 
 
@@ -586,20 +671,22 @@ def _rest_pose(rig, a, t=0.0, loop_breath=False):
 
 
 def _build_death(rig):
-    """Grounded side collapse onto y = 0 (carcass loop matches exact final frame)."""
-    L, steps = 1.00, 20
+    """Grounded side collapse synced to spotted_hyena_death.ogg (1.05s: falling groan peaks 0.50-0.65s -> final exhale 0.95s)."""
+    L, steps = 1.05, 22
 
     def frame(t):
         a = ease(_clamp(t / L, 0.0, 1.0))
+        groan_peak = math.sin(math.pi * _clamp((t - 0.18) / 0.72, 0.0, 1.0))
         pose = {
             "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
             "body": {"position": [0.0, -9.8 * a, 0.0], "rotation": [0.0, 0.0, 86.0 * a]},
-            "chest": {"rotation": [4.0 * a, -5.0 * a, 0.0]},
+            "chest": {"rotation": [4.0 * a - 3.0 * groan_peak, -5.0 * a, 0.0]},
             "hips":  {"rotation": [-4.0 * a, 5.0 * a, 0.0]},
-            "neck":  {"rotation": [12.0 * a, -8.0 * a, 0.0]},
-            "head":  {"rotation": [8.0 * a, -6.0 * a, 0.0]},
+            "neck":  {"rotation": [12.0 * a - 12.0 * groan_peak, -8.0 * a, 0.0]},
+            "head":  {"rotation": [8.0 * a - 14.0 * groan_peak, -6.0 * a, 0.0]},
         }
-        rig.set_face(pose, jaw=16.0 * a, ear_back=16.0 * a, ear_out=18.0 * a)
+        # Jaw opens wider right on the 0.50-0.65s falling groan peak, then slackens on final exhale
+        rig.set_face(pose, jaw=14.0 * a + 12.0 * groan_peak, ear_back=16.0 * a, ear_out=18.0 * a)
         rig.set_tail(pose, pitch0=18.0 * a, pitch1=10.0 * a, pitch2=8.0 * a)
         targets = {
             "fl": {"fk": ([18.0 * a, 0.0, -10.0 * a], [18.0 * a, 0.0, 0.0], [12.0 * a, 0.0, 0.0]), "fk_blend": 1.0},
@@ -610,7 +697,9 @@ def _build_death(rig):
         rig.solve_legs(pose, targets)
         return pose
 
-    return _bake_clip(rig, "death", L, steps, frame, loop="hold")
+    made = _bake_clip(rig, "death", L, steps, frame, loop="hold")
+    made["timeline"] = {"0.00": "death"}
+    return made
 
 
 # ==============================================================================
@@ -793,10 +882,12 @@ def build_all_clips(raw_bones=None):
         "sprint":         _build_gait_clip(rig, "sprint"),
         "whoop":          _build_whoop(rig),
         "laugh":          _build_laugh(rig),
+        "groan":          _build_groan(rig),
         "threat_bristle": _build_threat_bristle(rig),
         "sniff":          _build_sniff(rig),
         "bite":           _build_bite(rig),
         "bone_crunch":    _build_bone_crunch(rig),
+        "hurt":           _build_hurt(rig),
         "feed":           _build_feed(rig),
         "drink":          _build_drink(rig),
         "sit_down":       _bake_clip(rig, "sit_down",  0.65, 16, lambda t: _sit_pose(rig, t / 0.65), loop=False),
@@ -875,10 +966,12 @@ def build_body_plan(raw_bones):
                 ["lope", "sprint"], ["sprint", "lope"],
                 ["idle", "whoop"], ["whoop", "idle"],
                 ["idle", "laugh"], ["laugh", "idle"],
+                ["idle", "groan"], ["groan", "idle"],
                 ["idle", "threat_bristle"], ["threat_bristle", "idle"],
                 ["idle", "sniff"], ["sniff", "idle"],
                 ["idle", "bite"], ["bite", "idle"],
                 ["threat_bristle", "bite"], ["bite", "threat_bristle"],
+                ["idle", "hurt"], ["hurt", "idle"],
                 ["idle", "bone_crunch"], ["bone_crunch", "idle"],
                 ["idle", "feed"], ["feed", "idle"],
                 ["idle", "drink"], ["drink", "idle"],
@@ -939,7 +1032,7 @@ def export_all(draft=False):
         "block_moves/spotted_hyena.json": bm,
     }, mod="savanna", faces=True, draft=draft)
 
-    print("\n--- African Spotted Hyena Game Clip Suite (22 clips) ---")
+    print(f"\n--- African Spotted Hyena Game Clip Suite ({len(clips)} clips) ---")
     for name, c in clips.items():
         spd = f"  v={gait_speed_px_s(name):6.2f} px/s ({gait_speed_px_s(name)/16:.2f} b/s)" if name in GAIT_SPECS else ""
         print(f"  {name:16s}  len={c['animation_length']:.2f}s  loop={str(c.get('loop', False)):18s}{spd}")

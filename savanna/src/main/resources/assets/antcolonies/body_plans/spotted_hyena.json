@@ -224,6 +224,14 @@
    ],
    [
     "idle",
+    "groan"
+   ],
+   [
+    "groan",
+    "idle"
+   ],
+   [
+    "idle",
     "threat_bristle"
    ],
    [
@@ -253,6 +261,14 @@
    [
     "bite",
     "threat_bristle"
+   ],
+   [
+    "idle",
+    "hurt"
+   ],
+   [
+    "hurt",
+    "idle"
    ],
    [
     "idle",
