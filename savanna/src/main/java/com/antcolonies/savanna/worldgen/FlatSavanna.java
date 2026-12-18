@@ -38,6 +38,8 @@ public final class FlatSavanna {
         DENSITY_FUNCTION_TYPES.register("highland_rise", () -> Highland.Rise.CODEC.codec()); // the highland, 2026-12-18
         DENSITY_FUNCTION_TYPES.register("highland_raise", () -> Highland.Raise.CODEC.codec());
         DENSITY_FUNCTION_TYPES.register("highland_cut", () -> Highland.Cut.CODEC.codec());
+        DENSITY_FUNCTION_TYPES.register("steppes", () -> Steppes.Source.CODEC.codec()); // whole steppes, 2026-12-17
+        DENSITY_FUNCTION_TYPES.register("steppe_mark", () -> Steppes.Mark.CODEC.codec());
     }
 
     /** True while the running world is one biome, a savanna: the mask is 1 everywhere. */
@@ -61,6 +63,7 @@ public final class FlatSavanna {
         wholeWorld = isSingleBiomeSavanna(event.getServer());
         Drylands.setLargeWorld(isOverworld(event.getServer(), net.minecraft.world.level.levelgen.NoiseGeneratorSettings.LARGE_BIOMES));
         Highland.setOff(isOverworld(event.getServer(), net.minecraft.world.level.levelgen.NoiseGeneratorSettings.AMPLIFIED));
+        Steppes.setSeed(event.getServer().getWorldData().worldGenOptions().seed());
         if (wholeWorld) {
             SavannaMod.LOGGER.info("[flat savannas] single-biome savanna world: the whole world is flattened");
         }

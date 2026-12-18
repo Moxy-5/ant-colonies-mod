@@ -671,6 +671,37 @@ def thornveld():
     print("thornveld: the tracks' model, the dust piles' and the pink grass's loot")
 
 
+def whole_steppe():
+    """The rocky steppe's silver turf and wine-red grass (whole steppes, step 2), painted as the user approved them
+    (tools/drylands/steppe_look/painted.py, from the straw turf's and the gold grass's own pictures)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "drylands" / "steppe_look"))
+    import painted
+    tex = ASSETS / "textures/block"
+    for side in ("top", "side"):
+        painted.turf(side).save(tex / ("steppe_turf_%s.png" % side))
+    for snow, side in (("", NS + ":block/steppe_turf_side"), ("_snow", "minecraft:block/grass_block_snow")):
+        write(ASSETS / ("models/block/steppe_turf%s.json" % snow), {
+            "parent": "minecraft:block/cube_bottom_top",
+            "textures": {"particle": "minecraft:block/dirt", "bottom": "minecraft:block/dirt", "top": NS + ":block/steppe_turf_top", "side": side}})
+    write(ASSETS / "blockstates/steppe_turf.json", {"variants": {
+        "snowy=false": turned(NS + ":block/steppe_turf"), "snowy=true": {"model": NS + ":block/steppe_turf_snow"}}})
+    write(ASSETS / "models/item/steppe_turf.json", {"parent": NS + ":block/steppe_turf"})
+    silk = (DATA / "loot_table/blocks/straw_turf.json").read_text()
+    write(DATA / "loot_table/blocks/steppe_turf.json", json.loads(silk.replace("straw_turf", "steppe_turf")))
+    variants = {}
+    for n in range(4):
+        painted.wine(n).save(tex / ("wine_grass_%d.png" % n))
+        write(ASSETS / ("models/block/wine_grass_%d.json" % n), {"parent": NS + ":block/rose_plume_star_base", "textures": {
+            "cross": NS + ":block/wine_grass_%d" % n, "particle": NS + ":block/wine_grass_%d" % n}})
+        variants["variant=%d" % n] = [{"model": NS + ":block/wine_grass_%d" % n, **({"y": y} if y else {})} for y in (0, 90, 180, 270)]
+    write(ASSETS / "blockstates/wine_grass.json", {"variants": variants})
+    write(ASSETS / "models/item/wine_grass.json", {"parent": "minecraft:item/generated", "textures": {"layer0": NS + ":block/wine_grass_0"}})
+    write(DATA / "loot_table/blocks/wine_grass.json", {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
+        {"type": "minecraft:item", "name": NS + ":wine_grass",
+         "conditions": [{"condition": "minecraft:match_tool", "predicate": {"items": "minecraft:shears"}}]}]}]})
+    print("whole steppe: the silver turf and the wine-red grass, their pictures, models and loot")
+
+
 def dust():
     pile("dust_drift")
     write(DATA / "worldgen/configured_feature/dust_drifts.json", {"type": NS + ":dust_drifts", "config": {}})
@@ -685,9 +716,9 @@ def dust():
 
 
 def main():
-    what = sys.argv[1:] or ["ground", "thornveld", "lush", "clipped", "stones", "leadwood", "shepherd", "steppe_trees", "river_trees", "mopane", "bones", "old_wood", "dust", "land"]
+    what = sys.argv[1:] or ["ground", "thornveld", "lush", "clipped", "stones", "leadwood", "shepherd", "steppe_trees", "river_trees", "mopane", "bones", "old_wood", "dust", "whole_steppe", "land"]
     for w in what:
-        {"ground": ground, "thornveld": thornveld, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "steppe_trees": steppe_trees, "river_trees": river_trees, "mopane": mopane, "bones": bones, "old_wood": old_wood, "dust": dust, "land": land}[w]()
+        {"ground": ground, "thornveld": thornveld, "lush": lush, "clipped": clipped, "stones": stones, "leadwood": leadwood, "shepherd": shepherd, "steppe_trees": steppe_trees, "river_trees": river_trees, "mopane": mopane, "bones": bones, "old_wood": old_wood, "dust": dust, "whole_steppe": whole_steppe, "land": land}[w]()
 
 
 if __name__ == "__main__":

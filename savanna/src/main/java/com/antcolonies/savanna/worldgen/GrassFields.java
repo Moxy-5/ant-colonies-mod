@@ -29,7 +29,7 @@ package com.antcolonies.savanna.worldgen;
 public final class GrassFields {
     /** What grows on a block of turf; the plumes, pink rose plume grass, on the red thornveld's bare earth too. */
     public enum Plant {
-        NONE, SHORT, TALL, CLIPPED, PLUME, TALL_PLUME;
+        NONE, SHORT, TALL, CLIPPED, PLUME, TALL_PLUME, /** The rocky steppe's: wine-red grass, and silver grass tall and short. */ WINE, SILVER_TALL, SILVER_SHORT;
 
         public boolean plume() {
             return this == PLUME || this == TALL_PLUME;
@@ -208,12 +208,16 @@ public final class GrassFields {
                 : trail > 3 && DryGround.deepTurf(seed, x, z) && DryGround.hash(seed, x, z, 89) < 0.5 ? Plant.TALL : Plant.SHORT;
     }
 
-    /** What grows on the turf at a spot {@code into} blocks inside the rocky steppe: the plain's fields giving way to thin, short grass on the turf that is left. */
+    /**
+     * What grows on a rocky steppe's silver turf at a spot (the page's rule, the user's approved look): wine-red grass in patches,
+     * silver grass everywhere else, thicker here and thinner there, most of it tall. None of the plain's gold grass.
+     */
     public static Plant steppe(long seed, int x, int z, double dryness, double into) {
-        if (DryGround.hash(seed, x, z, 425) >= DryGround.fade(seed, x, z, into)) {
-            return plant(seed, x, z, dryness);
+        double sx = x + Math.floorMod(seed, 4099), sz = z + Math.floorMod(seed >> 13, 4099), dice = DryGround.hash(seed, x, z, 425);
+        if (Highland.fbm(sx * 0.11, sz * 0.11, 411) > 0.66) {
+            return dice < 0.62 ? Plant.WINE : Plant.NONE;
         }
-        return DryGround.hash(seed, x, z, 426) < STONY_POCKET ? Plant.SHORT : Plant.NONE;
+        return dice >= 0.30 + 0.5 * Highland.noise(sx * 0.07, sz * 0.07, 421) ? Plant.NONE : DryGround.hash(seed, x, z, 426) < 0.62 ? Plant.SILVER_TALL : Plant.SILVER_SHORT;
     }
 
     /** How far through its year the plume grass at a spot is: 0 wine red, 1 dusty pink, 2 silver; in patches, most of it fresh (the rains, till there are seasons). */

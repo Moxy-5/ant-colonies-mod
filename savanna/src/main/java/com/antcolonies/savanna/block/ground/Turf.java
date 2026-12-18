@@ -83,9 +83,8 @@ public final class Turf {
             }
             if (land.is(Drylands.ROCKY_STEPPE)) {
                 DryGround.Kind kind = DryGround.steppe(server.getSeed(), pos.getX(), pos.getZ(), 1, Drylands.intoSteppe(server, pos));
-                if (kind != DryGround.Kind.TURF) {
-                    return DryGroundFeature.earth(kind == DryGround.Kind.PAVEMENT ? DryGround.Kind.STEPPE : kind); // (soil is asked for, not rock)
-                }
+                return kind == DryGround.Kind.TURF ? GroundBlocks.STEPPE_TURF.get().defaultBlockState()
+                        : DryGroundFeature.earth(kind == DryGround.Kind.PAVEMENT ? DryGround.Kind.STEPPE : kind); // (soil is asked for, not rock)
             }
             if (DryGround.straw(server.getSeed(), pos.getX(), pos.getZ(), Drylands.dryness(server, pos))) {
                 return GroundBlocks.STRAW_TURF.get().defaultBlockState();

@@ -206,7 +206,7 @@ public final class KopjePlacer {
         if (kind == DryGround.Kind.PAVEMENT) {
             DryGroundFeature.pave(level, at);
         } else {
-            level.setBlock(at, kind == DryGround.Kind.TURF ? GroundBlocks.STRAW_TURF.get().defaultBlockState() : DryGroundFeature.earth(kind), Block.UPDATE_CLIENTS);
+            level.setBlock(at, kind == DryGround.Kind.TURF ? GroundBlocks.STEPPE_TURF.get().defaultBlockState() : DryGroundFeature.earth(kind), Block.UPDATE_CLIENTS);
         }
     }
 

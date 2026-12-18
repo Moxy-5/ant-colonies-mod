@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "antcolonies:straw_turf"
+    "antcolonies:straw_turf",
+    "antcolonies:steppe_turf"
   ]
 }

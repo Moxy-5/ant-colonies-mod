@@ -39,7 +39,8 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
  * <li><b>The deadwood flats</b> ({@link #DEADWOOD_FLATS}, {@link #intoFlats}): the driest heart of the dry savanna, and
  *     how many blocks inside it a spot lies.</li>
  * <li><b>The red thornveld</b> ({@link #RED_THORNVELD}, {@link #intoThornveld}): the dry savanna's hot side, the same way.</li>
- * <li><b>The rocky steppe</b> ({@link #ROCKY_STEPPE}, {@link #intoSteppe}): the gold plain far inland, the same way.</li>
+ * <li><b>The rocky steppe</b> ({@link #ROCKY_STEPPE}, {@link #intoSteppe}): whole lands of their own, each at a place chosen for it
+ *     ({@link Steppes}); the other lands stop at its edge, whatever the climate there, and inside one it is dry.</li>
  * </ul>
  */
 public final class Drylands {
@@ -53,7 +54,7 @@ public final class Drylands {
     /** The dry savanna's hot side: red earth, winding trails and thorn thickets ({@code docs/plans/red-thornveld.md}). */
     public static final ResourceKey<Biome> RED_THORNVELD = ResourceKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "red_thornveld"));
-    /** The gold plain far inland: gravel over flat granite, and the kopjes' country ({@code docs/plans/rocky-steppe.md}). */
+    /** A whole land of its own, placed ({@link Steppes}): silver turf over flat granite, and the kopjes' country ({@code docs/plans/whole-steppes.md}). */
     public static final ResourceKey<Biome> ROCKY_STEPPE = ResourceKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "rocky_steppe"));
     /** The rocky steppe's rivers: only their water and what lies close by it, put there with them ({@link SteppeRiverCarver}); no climate has it. */
@@ -103,12 +104,8 @@ public final class Drylands {
      * percent). The real red bushveld lies on the Kalahari's side of the savanna too.
      */
     public static final float THORNS_HOT = 0.30F, THORNS_FROM = -0.24F;
-    /**
-     * Where the rocky steppe lies: what the flats and the thornveld leave of the dry savanna, this far from the sea
-     * (continentalness). My pick from the four map seeds (2026-12-15, {@code node tools/drylands/steppe.js}, {@code
-     * docs/plans/rocky-steppe.md}): 13 percent of the drylands, a typical stretch about 500 blocks across.
-     */
-    public static final float STEPPE_INLAND = 0.40F;
+    /** How far outside a steppe's edge the savanna's own rivers end and the land is as dry as inside it, in blocks. */
+    public static final double STEPPE_DRY = 60;
     /** {@link #intoFlats}, {@link #intoThornveld} and {@link #intoSteppe} stop counting here, in blocks, either way. */
     public static final double DEEP = 64;
     /** So far past a land's humidity limit no steepness the climate has brings its border within reach: one noise read answers. */
@@ -173,9 +170,25 @@ public final class Drylands {
         return 1 - smooth((humidity - DRIEST) / (WETTEST - DRIEST));
     }
 
-    /** The dryness number at a spot, by the world's own humidity noise. */
+    /** The dryness number at a spot, by the world's own humidity noise; dry in a steppe, wherever it stands. */
     public static double dryness(Climate.Sampler sampler, int x, int z) {
-        return dryness(sampler.humidity().compute(new DensityFunction.SinglePointContext(x, 0, z)));
+        double dry = dryness(sampler.humidity().compute(new DensityFunction.SinglePointContext(x, 0, z)));
+        Steppes steppes = dry >= 1 ? null : Steppes.of(sampler);
+        return steppes == null ? dry : Math.max(dry, nearSteppe(steppes.into(x, z)));
+    }
+
+    /** How much a spot is a steppe's for the rivers and the dryness: 1 inside one, fading to 0 over {@link #STEPPE_DRY} blocks outside. */
+    static double nearSteppe(double into) {
+        return smooth((into + STEPPE_DRY) / STEPPE_DRY);
+    }
+
+    /** A land's own count of blocks inside it, cut off at a steppe's edge: the steppe stands over whatever the climate says. */
+    private static double offSteppe(Climate.Sampler sampler, int x, int z, double into) {
+        if (into <= -DEEP) {
+            return into;
+        }
+        Steppes steppes = Steppes.of(sampler);
+        return steppes == null ? into : Math.max(-DEEP, Math.min(into, -steppes.into(x, z)));
     }
 
     public static double dryness(ServerLevel level, BlockPos pos) {
@@ -202,7 +215,7 @@ public final class Drylands {
         double warm = blocks(sampler.temperature(), x, z, temperature, Math.min(
                 temperature - (SavannaRegion.SHAPE.warmFrom() + FLATS_EDGE), SavannaRegion.SHAPE.warmTo() - FLATS_EDGE - temperature));
         double inland = at(sampler.continentalness(), x, z);
-        return Math.min(Math.min(dry, warm), blocks(sampler.continentalness(), x, z, inland, inland - FLATS_FROM));
+        return offSteppe(sampler, x, z, Math.min(Math.min(dry, warm), blocks(sampler.continentalness(), x, z, inland, inland - FLATS_FROM)));
     }
 
     public static double intoFlats(ServerLevel level, BlockPos pos) {
@@ -217,36 +230,17 @@ public final class Drylands {
         }
         double temperature = at(sampler.temperature(), x, z);
         double hot = blocks(sampler.temperature(), x, z, temperature, Math.min(temperature - THORNS_HOT, SavannaRegion.SHAPE.warmTo() - temperature));
-        return Math.min(hot, blocks(sampler.humidity(), x, z, humidity, Math.min(humidity - THORNS_FROM, DRY_TO - humidity)));
+        return offSteppe(sampler, x, z, Math.min(hot, blocks(sampler.humidity(), x, z, humidity, Math.min(humidity - THORNS_FROM, DRY_TO - humidity))));
     }
 
     public static double intoThornveld(ServerLevel level, BlockPos pos) {
         return intoThornveld(level.getChunkSource().randomState().sampler(), pos.getX(), pos.getZ());
     }
 
-    /**
-     * About how many blocks inside the rocky steppe a spot lies, as {@link #intoFlats} counts them. It is bounded by what
-     * it is cut out of (the dry savanna's own edges) and by the two lands that are cut out before it: past either of two
-     * borders is out of them, so there the farther one counts.
-     */
+    /** How many blocks inside a rocky steppe a spot lies ({@link Steppes#into}), from -{@link #DEEP} to {@link #DEEP}; outside where the world has none. */
     public static double intoSteppe(Climate.Sampler sampler, int x, int z) {
-        double inland = at(sampler.continentalness(), x, z);
-        if (inland < STEPPE_INLAND - FAR_OFF) {
-            return -DEEP;
-        }
-        double humidity = at(sampler.humidity(), x, z);
-        if (humidity > DRY_TO + FAR_OFF) {
-            return -DEEP;
-        }
-        double temperature = at(sampler.temperature(), x, z), warmFrom = SavannaRegion.SHAPE.warmFrom(), warmTo = SavannaRegion.SHAPE.warmTo();
-        double own = Math.min(blocks(sampler.continentalness(), x, z, inland, inland - STEPPE_INLAND), Math.min(
-                blocks(sampler.humidity(), x, z, humidity, DRY_TO - humidity),
-                blocks(sampler.temperature(), x, z, temperature, Math.min(temperature - warmFrom, warmTo - temperature))));
-        double offThorns = Math.max(blocks(sampler.temperature(), x, z, temperature, THORNS_HOT - temperature),
-                blocks(sampler.humidity(), x, z, humidity, THORNS_FROM - humidity));
-        double offFlats = Math.max(blocks(sampler.humidity(), x, z, humidity, humidity - FLATS_TO),
-                blocks(sampler.temperature(), x, z, temperature, Math.max(warmFrom + FLATS_EDGE - temperature, temperature - (warmTo - FLATS_EDGE))));
-        return Math.min(own, Math.min(offThorns, offFlats));
+        Steppes steppes = Steppes.of(sampler);
+        return steppes == null ? -DEEP : Math.max(-DEEP, Math.min(DEEP, steppes.into(x, z)));
     }
 
     public static double intoSteppe(ServerLevel level, BlockPos pos) {
@@ -330,6 +324,8 @@ public final class Drylands {
         for (int depth = 0; depth < 8; depth++) {
             if (f instanceof RiversEnd ends) {
                 return ends.ridges();
+            } else if (f instanceof Steppes.Mark mark) {
+                f = mark.ridges();
             } else if (f instanceof FlatSavanna.Shared shared) {
                 f = shared.argument();
             } else if (f instanceof DensityFunctions.MarkerOrMarked marked) {
@@ -346,15 +342,24 @@ public final class Drylands {
      * ({@link #moved}). It holds the dryness of both world sizes, as Minecraft's Large Biomes worlds share one weirdness
      * with normal ones while their climate is another noise; the running world's is the one wired in and read.
      */
-    public record RiversEnd(DensityFunction ridges, DensityFunction dryness, DensityFunction drynessLarge) implements DensityFunction {
+    public record RiversEnd(DensityFunction ridges, DensityFunction dryness, DensityFunction drynessLarge, DensityFunction steppes, DensityFunction steppesLarge)
+            implements DensityFunction {
         static final KeyDispatchDataCodec<RiversEnd> CODEC = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(i -> i.group(
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("ridges").forGetter(RiversEnd::ridges),
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("dryness").forGetter(RiversEnd::dryness),
-                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("dryness_large").forGetter(RiversEnd::drynessLarge))
+                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("dryness_large").forGetter(RiversEnd::drynessLarge),
+                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("steppes").forGetter(RiversEnd::steppes),
+                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("steppes_large").forGetter(RiversEnd::steppesLarge))
                 .apply(i, RiversEnd::new)));
 
         private DensityFunction here() {
             return largeWorld ? drynessLarge : dryness;
+        }
+
+        /** How far the savanna's own rivers are gone at a spot: by the humidity, and whole in a steppe and close round it (it has its own river). */
+        private double dry(FunctionContext context) {
+            double dry = here().compute(context);
+            return dry >= 1 ? dry : Math.max(dry, nearSteppe((largeWorld ? steppesLarge : steppes).compute(context)));
         }
 
         /** A thread's last answer: whose, where and what. */
@@ -382,7 +387,7 @@ public final class Drylands {
                 return last.value;
             }
             double weirdness = ridges.compute(context);
-            double value = Math.abs(weirdness) >= VALLEY ? weirdness : moved(weirdness, here().compute(context));
+            double value = Math.abs(weirdness) >= VALLEY ? weirdness : moved(weirdness, dry(context));
             last.of = this;
             last.x = x;
             last.z = z;
@@ -398,8 +403,8 @@ public final class Drylands {
         /** Wired with the running world's dryness alone, so the other size's noise is never worked out. */
         @Override
         public DensityFunction mapAll(Visitor visitor) {
-            DensityFunction dry = here().mapAll(visitor);
-            return visitor.apply(new RiversEnd(ridges.mapAll(visitor), dry, dry));
+            DensityFunction dry = here().mapAll(visitor), in = (largeWorld ? steppesLarge : steppes).mapAll(visitor);
+            return visitor.apply(new RiversEnd(ridges.mapAll(visitor), dry, dry, in, in));
         }
 
         @Override

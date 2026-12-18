@@ -16,35 +16,28 @@ import net.minecraft.world.level.levelgen.RandomState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The highland (the user, 2026-12-17: "gradually raise it higher"; {@code docs/plans/highland.md}, step 2): the land climbs
- * toward each rocky steppe, about a block in 21, in gold benches with broken granite ledges through them.
+ * The highland (the user, 2026-12-17: "gradually raise it higher"; {@code docs/plans/highland.md}; made over for whole steppes,
+ * {@code docs/plans/whole-steppes.md}, step 2): the land leans up to each rocky steppe from about 200 blocks out in the land
+ * before it, hardly seen, and climbs on inside it in granite shelves to about 32 at its top.
  *
- * <p>The rule is the page's the user shaped ({@code tools/drylands/highland/highland.js}; change it there first, then
- * {@code node tools/drylands/highland/golden.js}; {@code HighlandTest} holds this to it):
- * <ul>
- * <li><b>The rise</b> ({@link Grid}): how much steppe lies round a spot, a soft disc {@link #DISC} blocks in radius, so each
- *     steppe is the top of its own hill and the climb begins well outside it.</li>
- * <li><b>The ledges</b> ({@link #step}): benches and ledges about 3 high, giving out every so often into an easy ramp.</li>
- * </ul>
- *
- * <p>In the land's data ({@code tools/flat_savannas/flat_highland.py}) it is three of Minecraft's land functions, so
- * everything that asks for the ground before a chunk is made (kopjes, trees, herds) is told the true height:
- * {@link Rise}; {@link Raise}, which lifts the land; and {@link Cut}, which cuts the ledges into it block by block.
- * All of it is worked out from the world's climate and the place alone, so it is the same whichever chunk comes first.
+ * <p>Where the steppes are and how high their hills stand is {@link Steppes}'s to say. Here are the shelves ({@link #shelves};
+ * the page's, {@code tools/drylands/steppe_land/steppe.js}, held to it by {@code HighlandTest}) and the three land functions of
+ * the data ({@code tools/flat_savannas/flat_highland.py}), so everything that asks for the ground before a chunk is made
+ * (kopjes, trees, herds) is told the true height: {@link Rise}; {@link Raise}, which lifts the land; and {@link Cut}, which
+ * cuts the shelves into it block by block. All of it is worked out from the world's climate and the place alone, so it is the
+ * same whichever chunk comes first.
  */
 public final class Highland {
     /** How high a typical big steppe stands, in blocks (the user looked at 32 on the page). */
     public static final double UP = 32;
-    /** The disc's radius; the rise is worked out every {@link #WIDE} blocks and drawn smooth between. */
-    static final int DISC = 576, WIDE = 32;
-    /** How soon a steppe counts as big, and a typical big one's share of the most there is ({@code lift.js}). */
-    private static final double HALF = 0.45, TYPICAL = 0.70;
-    /** No land stands higher than this over the plain (a steppe without end would come to 41). */
+    /** No land stands higher than this over the plain. */
     static final double MOST = 48;
-    /** Half a ledge: the land is lifted by it, then cut down by up to twice as much. */
-    static final double LEDGE = 1.5;
-    /** The rise between one ledge and the next. */
-    private static final double BENCH = 6;
+    /** How far the steppe's land is lifted over its hill, to cut the shelves from: they stand up to this far over it, and more below. */
+    static final double LEDGE = 1.6;
+    /** A shelf's height. */
+    private static final double SHELF = 3;
+    /** How much of the page's gentle roll the steppe's land has. */
+    private static final double ROLL = 0.8;
     /** The land's shape is blurred by Minecraft between points this far apart. */
     private static final int CELL = 4;
 
@@ -56,6 +49,10 @@ public final class Highland {
 
     static void setOff(boolean amplified) {
         off = amplified;
+    }
+
+    static boolean off() {
+        return off;
     }
 
     // ---------------------------------------------------------------- the rule, as the page has it
@@ -82,140 +79,33 @@ public final class Highland {
         return noise(x, z, salt) * 0.55 + noise(x * 2.03, z * 2.03, salt + 1) * 0.3 + noise(x * 4.1, z * 4.1, salt + 2) * 0.15;
     }
 
-    /** How far inside the rocky steppe a climate lies (over 0 in it), as {@link Drylands} cuts it. */
-    static double inside(double inland, double humidity, double temperature) {
-        double thorns = Math.min(temperature - 0.30, humidity + 0.24), flats = Math.min(-0.32 - humidity, Math.min(temperature - 0.09, 0.56 - temperature));
-        return Math.min(Math.min((inland - 0.40) * 0.8, 0.02 - humidity), Math.min(Math.min(-thorns, -flats), Math.min(temperature - 0.05, 0.6 - temperature)));
-    }
-
     /** The gentle roll of the land up here, in blocks. */
     static double swell(double x, double z) {
         return (fbm(x * 0.012, z * 0.012, 29) - 0.5) * 4.4 + (noise(x * 0.035, z * 0.035, 43) - 0.5) * 1.5;
     }
 
     /**
-     * How far a spot stands over (or under) the even climb, in blocks, {@link #LEDGE} at most either way: the land climbs less
-     * than it should along a bench, then makes it up in one ledge. {@code up}: the even climb there; {@code ledged}: 0 to 1.
+     * How far a spot of a steppe stands over (or under) its even hill, in blocks: the climb comes in granite shelves three high,
+     * and a first low shelf stands just inside the edge. {@code up}: the hill there; {@code into}: blocks inside the steppe.
+     * Never more than {@link #LEDGE} over the hill.
      */
-    static double step(int x, int z, double up, double ledged) {
-        if (ledged <= 0 || up > UP * 1.2) {
+    static double shelves(int x, int z, double up, double into) {
+        if (into < 0) {
             return 0;
         }
-        double v = up + (noise(x * 0.13, z * 0.13, 141) - 0.5) * 1.3 + (noise(x * 0.03, z * 0.03, 142) - 0.5) * 4, f = v / BENCH - Math.floor(v / BENCH);
-        double there = smooth(0.40, 0.56, noise(x * 0.021, z * 0.021, 143)) * ledged * smooth(1.2, 1, up / UP) * 0.9;
-        return there * 2 * LEDGE * (f > 0.5 ? 1 - f : -f);
+        double v = up + (noise(x * 0.05, z * 0.05, 141) - 0.5) * 5 + (noise(x * 0.016, z * 0.016, 142) - 0.5) * 5, k = Math.floor(v / SHELF), f = v / SHELF - k;
+        double there = smooth(0.34, 0.50, noise(x * 0.019, z * 0.019, 143)) * smooth(4, 34, into);
+        double rim = 1.4 * smooth(9, 15, into + (noise(x * 0.07, z * 0.07, 144) - 0.5) * 22) * smooth(60, 25, into); // the first low shelf, at the edge
+        return there * (k * SHELF + SHELF * smooth(0.76, 1, f) - v) + rim;
     }
 
-    /** How much rockier than the gold plain the ground is at this height, 0 to 1 (the page's "broken ledges"). */
-    static double rocky(double up) {
-        return 0.8 * smooth(0.15, 0.9, up / UP);
-    }
-
-    /** How high the land stands over the plain, kept in squares of {@link #SIDE} by {@link #SIDE} points as they are asked for. */
-    static final class Grid {
-        private static final int SIDE = 16, R = DISC / WIDE;
-        /** The disc's points: how far off in x and z, and how much each counts (together 1). */
-        private static final int[] DX, DZ;
-        private static final float[] WEIGHT;
-
-        static {
-            int n = 0;
-            int[] dx = new int[(2 * R + 1) * (2 * R + 1)], dz = new int[dx.length];
-            double[] weight = new double[dx.length];
-            double sum = 0;
-            for (int a = -R; a <= R; a++) {
-                for (int b = -R; b <= R; b++) {
-                    double q = (a * a + b * b) / (double) (R * R);
-                    if (q < 1) {
-                        dx[n] = a;
-                        dz[n] = b;
-                        sum += weight[n++] = (1 - q) * (1 - q);
-                    }
-                }
-            }
-            DX = java.util.Arrays.copyOf(dx, n);
-            DZ = java.util.Arrays.copyOf(dz, n);
-            WEIGHT = new float[n];
-            for (int i = 0; i < n; i++) {
-                WEIGHT[i] = (float) (weight[i] / sum);
-            }
+    /** Whether a spot of a steppe is the face of one of its shelves (where the granite shows). */
+    static boolean face(int x, int z, double up, double into) {
+        if (into < 4) {
+            return false;
         }
-
-        /** How far inside the steppe ({@link Highland#inside}) the land is at a spot. */
-        interface Steppe {
-            double inside(int x, int z);
-        }
-
-        private final Steppe land;
-        private final Map<Long, float[]> steppe = new ConcurrentHashMap<>(), risen = new ConcurrentHashMap<>();
-
-        Grid(Steppe land) {
-            this.land = land;
-        }
-
-        private static long key(int i, int j) {
-            return (long) i << 32 | j & 0xFFFFFFFFL;
-        }
-
-        private float[] steppe(int si, int sj) {
-            return steppe.computeIfAbsent(key(si, sj), k -> {
-                float[] out = new float[SIDE * SIDE];
-                for (int n = 0; n < out.length; n++) {
-                    out[n] = (float) smooth(0, 1, 0.5 + land.inside((si * SIDE + n / SIDE) * WIDE, (sj * SIDE + n % SIDE) * WIDE) / 0.06);
-                }
-                return out;
-            });
-        }
-
-        private float[] risen(int si, int sj) {
-            return risen.computeIfAbsent(key(si, sj), k -> {
-                int wide = SIDE + 2 * R, i0 = si * SIDE - R, j0 = sj * SIDE - R;
-                float[] all = new float[wide * wide], out = new float[SIDE * SIDE];
-                boolean any = false;
-                for (int n = 0; n < all.length; n++) {
-                    int a = i0 + n / wide, b = j0 + n % wide;
-                    all[n] = steppe(Math.floorDiv(a, SIDE), Math.floorDiv(b, SIDE))[Math.floorMod(a, SIDE) * SIDE + Math.floorMod(b, SIDE)];
-                    any |= all[n] > 0;
-                }
-                for (int n = 0; any && n < out.length; n++) {
-                    int at = (n / SIDE + R) * wide + n % SIDE + R;
-                    double v = 0;
-                    for (int d = 0; d < WEIGHT.length; d++) {
-                        v += all[at + DX[d] * wide + DZ[d]] * WEIGHT[d];
-                    }
-                    out[n] = (float) (UP * (1 - Math.exp(-v / HALF)) / TYPICAL);
-                }
-                return out;
-            });
-        }
-
-        private double point(int i, int j) {
-            return risen(Math.floorDiv(i, SIDE), Math.floorDiv(j, SIDE))[Math.floorMod(i, SIDE) * SIDE + Math.floorMod(j, SIDE)];
-        }
-
-        /** How many blocks the land stands over the plain at a spot. */
-        double at(int x, int z) {
-            int i = Math.floorDiv(x, WIDE), j = Math.floorDiv(z, WIDE);
-            double fx = Math.floorMod(x, WIDE) / (double) WIDE, fz = Math.floorMod(z, WIDE) / (double) WIDE, sum = 0;
-            for (int a = 0; a < 4; a++) {
-                double wx = curve(a, fx);
-                for (int b = 0; wx != 0 && b < 4; b++) {
-                    double wz = curve(b, fz);
-                    sum += wz == 0 ? 0 : wx * wz * point(i + a - 1, j + b - 1);
-                }
-            }
-            return Math.max(0, Math.min(MOST, sum));
-        }
-
-        /** How much each of four points in a row counts between the middle two (a Catmull-Rom curve). */
-        private static double curve(int k, double t) {
-            return switch (k) {
-                case 0 -> (-t + 2 * t * t - t * t * t) / 2;
-                case 1 -> (2 - 5 * t * t + 3 * t * t * t) / 2;
-                case 2 -> (t + 4 * t * t - 3 * t * t * t) / 2;
-                default -> (t * t * t - t * t) / 2;
-            };
-        }
+        double v = up + (noise(x * 0.05, z * 0.05, 141) - 0.5) * 5 + (noise(x * 0.016, z * 0.016, 142) - 0.5) * 5, f = v / SHELF - Math.floor(v / SHELF);
+        return f > 0.72 && smooth(0.34, 0.50, noise(x * 0.019, z * 0.019, 143)) * smooth(4, 34, into) > 0.35;
     }
 
     // ---------------------------------------------------------------- the land's functions
@@ -224,34 +114,20 @@ public final class Highland {
         return new DensityFunction.SinglePointContext(x, 0, z);
     }
 
-    /** {@code antcolonies:highland_rise}: {@link Grid} over the running world's climate, in blocks. None in a single-biome savanna world. */
-    public static final class Rise implements DensityFunction.SimpleFunction {
-        static final KeyDispatchDataCodec<Rise> CODEC = KeyDispatchDataCodec.of(RecordCodecBuilder.mapCodec(i -> i.group(
-                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("continentalness").forGetter(r -> r.inland),
-                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("humidity").forGetter(r -> r.humidity),
-                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("temperature").forGetter(r -> r.temperature))
-                .apply(i, (inland, humidity, temperature) -> new Rise(inland, humidity, temperature, false))));
-
-        private final DensityFunction inland, humidity, temperature;
-        /** The world's points, once it has its noises; null in the data as read. */
-        private final @Nullable Grid grid;
-
-        private Rise(DensityFunction inland, DensityFunction humidity, DensityFunction temperature, boolean wired) {
-            this.inland = inland;
-            this.humidity = humidity;
-            this.temperature = temperature;
-            this.grid = !wired ? null : new Grid((x, z) -> inside(inland.compute(spot(x, z)), humidity.compute(spot(x, z)), temperature.compute(spot(x, z))));
-        }
+    /** {@code antcolonies:highland_rise}: how many blocks the steppes' hills stand over the plain ({@link Steppes#hill}). None in a single-biome savanna world. */
+    public record Rise(DensityFunction steppes) implements DensityFunction.SimpleFunction {
+        static final KeyDispatchDataCodec<Rise> CODEC = KeyDispatchDataCodec.of(
+                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("steppes").xmap(Rise::new, Rise::steppes));
 
         @Override
         public double compute(FunctionContext context) {
-            return grid == null || FlatSavanna.wholeWorld() ? 0 : grid.at(context.blockX(), context.blockZ());
+            Steppes world = FlatSavanna.wholeWorld() || off ? null : Steppes.of(steppes);
+            return world == null ? 0 : Math.min(MOST, world.hill(context.blockX(), context.blockZ()));
         }
 
-        /** Wired once, with the world's noises; every chunk's own wiring after that is handed this same one, and its points. */
         @Override
         public DensityFunction mapAll(Visitor visitor) {
-            return grid != null ? visitor.apply(this) : visitor.apply(new Rise(inland.mapAll(visitor), humidity.mapAll(visitor), temperature.mapAll(visitor), true));
+            return visitor.apply(new Rise(steppes.mapAll(visitor)));
         }
 
         @Override
@@ -283,7 +159,7 @@ public final class Highland {
                 return 0;
             }
             double there = ledged.compute(context);
-            return (rise + (there <= 0 ? 0 : there * (LEDGE + swell(context.blockX(), context.blockZ())))) / 128;
+            return (rise + (there <= 0 ? 0 : there * (LEDGE + ROLL * swell(context.blockX(), context.blockZ())))) / 128;
         }
 
         @Override
@@ -307,9 +183,94 @@ public final class Highland {
         }
     }
 
+    /** What the shelves are cut from at one corner of Minecraft's cells: the land's top (blocks), the hill, how far it is the steppe's (0 to 1), blocks inside. */
+    interface Corners {
+        double[] at(int cx, int cz);
+
+        /** Only how far it is the steppe's (the quick look: nearly all the world is not). */
+        double there(int cx, int cz);
+    }
+
+    /** No ground to cut here: more than any part of the land's shape comes to. */
+    private static final double OPEN = 64;
+    /** How far over the land the cut still lies where the steppe has only begun. */
+    private static final double BEGINS = 8;
+    /** How far round a column its shelves are looked at, so the ground never steps more than a block at a time. */
+    private static final int ROUND = 4;
+
+    static double between(double[] c, double fx, double fz) {
+        return (c[0] * (1 - fx) + c[2] * fx) * (1 - fz) + (c[1] * (1 - fx) + c[3] * fx) * fz;
+    }
+
     /**
-     * {@code antcolonies:highland_cut}: under 0 (air) over the highland's ground, so its ledges are cut sharp. The ground is
-     * worked out from the land's own height, so it goes wherever that goes; where the ledges begin the cut comes down from
+     * The ground's height over the 16 columns of one of Minecraft's cells, its shelves cut; {@link #OPEN} where nothing is cut.
+     * A shelf's face is eased so no column stands more than a block over one beside it (the page's last pass): each is as high as
+     * its shelf says, and no higher than any column near it plus the steps to it.
+     */
+    static double[] tops(Corners corners, int cx, int cz) {
+        double[] out = new double[CELL * CELL];
+        java.util.Arrays.fill(out, OPEN);
+        double[][] own = cell(corners, cx, cz);
+        if (own == null) {
+            return out;
+        }
+        int wide = CELL + 2 * ROUND;
+        double[] raw = new double[wide * wide];
+        java.util.Arrays.fill(raw, OPEN);
+        for (int a = -1; a <= 1; a++) {
+            for (int b = -1; b <= 1; b++) {
+                double[][] c = a == 0 && b == 0 ? own : cell(corners, cx + a, cz + b);
+                if (c == null) {
+                    continue;
+                }
+                for (int i = 0; i < CELL * CELL; i++) {
+                    int dx = a * CELL + i / CELL, dz = b * CELL + i % CELL;
+                    double fx = (i / CELL) / (double) CELL, fz = (i % CELL) / (double) CELL, there = between(c[2], fx, fz);
+                    if (there > 0) {
+                        raw[(dx + ROUND) * wide + dz + ROUND] = between(c[0], fx, fz) - LEDGE * there + BEGINS * (1 - there)
+                                + shelves((cx + a) * CELL + i / CELL, (cz + b) * CELL + i % CELL, between(c[1], fx, fz), between(c[3], fx, fz));
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < out.length; i++) {
+            int px = i / CELL + ROUND, pz = i % CELL + ROUND;
+            double top = raw[px * wide + pz];
+            for (int dx = -ROUND; top != OPEN && dx <= ROUND; dx++) {
+                for (int dz = Math.abs(dx) - ROUND; dz <= ROUND - Math.abs(dx); dz++) {
+                    double there = raw[(px + dx) * wide + pz + dz];
+                    if (there != OPEN) {
+                        top = Math.min(top, there + Math.abs(dx) + Math.abs(dz));
+                    }
+                }
+            }
+            out[i] = top;
+        }
+        return out;
+    }
+
+    /** A cell's four corners turned into its four numbers' corners; null where none of it is the steppe's. */
+    private static double[] @Nullable [] cell(Corners corners, int cx, int cz) {
+        boolean any = false;
+        for (int i = 0; i < 4 && !any; i++) {
+            any = corners.there(cx + (i >> 1), cz + (i & 1)) > 0;
+        }
+        if (!any) {
+            return null;
+        }
+        double[][] c = new double[4][4];
+        for (int i = 0; i < 4; i++) {
+            double[] at = corners.at(cx + (i >> 1), cz + (i & 1));
+            for (int k = 0; k < 4; k++) {
+                c[k][i] = at[k];
+            }
+        }
+        return c;
+    }
+
+    /**
+     * {@code antcolonies:highland_cut}: under 0 (air) over the steppe's ground, so its shelves are cut sharp. The ground is
+     * worked out from the land's own height, so it goes wherever that goes; where the steppe begins the cut comes down from
      * above over the same stretch, so no seam shows. Anywhere else it never cuts.
      */
     public static final class Cut implements DensityFunction.SimpleFunction {
@@ -317,33 +278,80 @@ public final class Highland {
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("offset").forGetter(c -> c.offset),
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("up").forGetter(c -> c.up),
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("ledged").forGetter(c -> c.ledged),
+                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("steppes").forGetter(c -> c.into),
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("offset_large").forGetter(c -> c.offsetLarge),
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("up_large").forGetter(c -> c.upLarge),
-                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("ledged_large").forGetter(c -> c.ledgedLarge))
-                .apply(i, (o, u, l, ol, ul, ll) -> new Cut(o, u, l, ol, ul, ll, 0))));
-        /** No ground to cut here: more than any part of the land's shape comes to. */
-        private static final double OPEN = 64;
-        /** How far over the land the cut still lies where the ledges have only begun. */
-        private static final double BEGINS = 8;
+                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("ledged_large").forGetter(c -> c.ledgedLarge),
+                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("steppes_large").forGetter(c -> c.intoLarge))
+                .apply(i, (o, u, l, s, ol, ul, ll, sl) -> new Cut(o, u, l, s, ol, ul, ll, sl, 0))));
         /** How fast the land turns from rock to air, about as Minecraft's own does, so a structure's ground still fits itself to it. */
         private static final double STEEP = 0.1;
 
-        private final DensityFunction offset, up, ledged, offsetLarge, upLarge, ledgedLarge;
+        private final DensityFunction offset, up, ledged, into, offsetLarge, upLarge, ledgedLarge, intoLarge;
         /** 0 as read from the data, 1 with a world's noises, 2 wired into one chunk's making (one thread's own: it remembers). */
         private final int wired;
-        private final @Nullable Long2ObjectOpenHashMap<double[]> cells;
+        private final @Nullable Long2ObjectOpenHashMap<double[]> cells, corners;
         private long lastKey = Long.MIN_VALUE;
         private double @Nullable [] last;
+        private final Corners asked;
+        private final ThreadLocal<Object[]> lastAsked = ThreadLocal.withInitial(() -> new Object[2]);
 
-        private Cut(DensityFunction offset, DensityFunction up, DensityFunction ledged, DensityFunction offsetLarge, DensityFunction upLarge, DensityFunction ledgedLarge, int wired) {
+        private Cut(DensityFunction offset, DensityFunction up, DensityFunction ledged, DensityFunction into, DensityFunction offsetLarge, DensityFunction upLarge,
+                DensityFunction ledgedLarge, DensityFunction intoLarge, int wired) {
             this.offset = offset;
             this.up = up;
             this.ledged = ledged;
+            this.into = into;
             this.offsetLarge = offsetLarge;
             this.upLarge = upLarge;
             this.ledgedLarge = ledgedLarge;
+            this.intoLarge = intoLarge;
             this.wired = wired;
             this.cells = wired == 2 ? new Long2ObjectOpenHashMap<>() : null;
+            this.corners = wired == 2 ? new Long2ObjectOpenHashMap<>() : null;
+            this.asked = asked();
+        }
+
+        /** This cut for many threads to ask: it remembers nothing. */
+        Cut shared() {
+            return new Cut(offset, up, ledged, into, offset, up, ledged, into, 1);
+        }
+
+        /** One corner's numbers, straight from the land ({@link Corners}). */
+        private double[] corner(int cx, int cz) {
+            FunctionContext at = spot(cx * CELL, cz * CELL);
+            return new double[] {128 + 128 * offset.compute(at), up.compute(at), Math.max(0, ledged.compute(at)), into.compute(at)};
+        }
+
+        /** Asked afresh every time (many threads), or remembered for the one chunk being made. */
+        private Corners asked() {
+            return corners == null ? new Corners() {
+                @Override
+                public double[] at(int cx, int cz) {
+                    return corner(cx, cz);
+                }
+
+                @Override
+                public double there(int cx, int cz) {
+                    return ledged.compute(spot(cx * CELL, cz * CELL));
+                }
+            } : new Corners() {
+                @Override
+                public double[] at(int cx, int cz) {
+                    long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
+                    double[] c = corners.get(key);
+                    if (c == null) {
+                        corners.put(key, c = corner(cx, cz));
+                    }
+                    return c;
+                }
+
+                @Override
+                public double there(int cx, int cz) {
+                    double[] c = corners.get((long) cx << 32 | cz & 0xFFFFFFFFL);
+                    return c != null ? c[2] : ledged.compute(spot(cx * CELL, cz * CELL));
+                }
+            };
         }
 
         @Override
@@ -353,14 +361,20 @@ public final class Highland {
             }
             int x = context.blockX(), z = context.blockZ(), cx = Math.floorDiv(x, CELL), cz = Math.floorDiv(z, CELL);
             double[] tops;
-            if (cells == null) {
-                tops = tops(cx, cz);
+            if (cells == null) { // (asked by many threads: each remembers the cell it asked last, as a column is asked block by block)
+                long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
+                Object[] kept = lastAsked.get();
+                if (kept[0] == null || (Long) kept[0] != key) {
+                    kept[1] = tops(asked, cx, cz);
+                    kept[0] = key;
+                }
+                tops = (double[]) kept[1];
             } else {
                 long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
                 if (key != lastKey || last == null) {
                     last = cells.get(key);
                     if (last == null) {
-                        cells.put(key, last = tops(cx, cz));
+                        cells.put(key, last = tops(asked, cx, cz));
                     }
                     lastKey = key;
                 }
@@ -370,44 +384,13 @@ public final class Highland {
             return top == OPEN ? OPEN : Math.min(OPEN, (top - context.blockY()) * STEEP);
         }
 
-        /** The ground's height over the 16 columns of one of Minecraft's cells; {@link #OPEN} where nothing is cut. */
-        private double[] tops(int cx, int cz) {
-            double[] out = new double[CELL * CELL], o = new double[4], u = new double[4], l = new double[4];
-            java.util.Arrays.fill(out, OPEN);
-            boolean any = false;
-            for (int i = 0; i < 4; i++) {
-                l[i] = ledged.compute(spot((cx + (i >> 1)) * CELL, (cz + (i & 1)) * CELL));
-                any |= l[i] > 0;
-            }
-            if (!any) {
-                return out;
-            }
-            for (int i = 0; i < 4; i++) {
-                FunctionContext at = spot((cx + (i >> 1)) * CELL, (cz + (i & 1)) * CELL);
-                o[i] = offset.compute(at);
-                u[i] = up.compute(at);
-            }
-            for (int i = 0; i < out.length; i++) {
-                double fx = (i / CELL) / (double) CELL, fz = (i % CELL) / (double) CELL, there = between(l, fx, fz);
-                if (there > 0) {
-                    out[i] = 128 + 128 * between(o, fx, fz) - LEDGE * there + BEGINS * (1 - there)
-                            + step(cx * CELL + i / CELL, cz * CELL + i % CELL, between(u, fx, fz), there);
-                }
-            }
-            return out;
-        }
-
-        /** Between a cell's corners: {@code c} in the order near, on in z, on in x, on in both. */
-        static double between(double[] c, double fx, double fz) {
-            return (c[0] * (1 - fx) + c[2] * fx) * (1 - fz) + (c[1] * (1 - fx) + c[3] * fx) * fz;
-        }
-
         /** Wired with the running world's size alone (as {@link Drylands.RiversEnd}). */
         @Override
         public DensityFunction mapAll(Visitor visitor) {
             boolean large = wired == 0 && Drylands.largeWorld();
-            DensityFunction o = (large ? offsetLarge : offset).mapAll(visitor), u = (large ? upLarge : up).mapAll(visitor), l = (large ? ledgedLarge : ledged).mapAll(visitor);
-            return visitor.apply(new Cut(o, u, l, o, u, l, Math.min(2, wired + 1)));
+            DensityFunction o = (large ? offsetLarge : offset).mapAll(visitor), u = (large ? upLarge : up).mapAll(visitor), l = (large ? ledgedLarge : ledged).mapAll(visitor),
+                    s = (large ? intoLarge : into).mapAll(visitor);
+            return visitor.apply(new Cut(o, u, l, s, o, u, l, s, Math.min(2, wired + 1)));
         }
 
         @Override
@@ -443,7 +426,7 @@ public final class Highland {
                 Drylands.RiversEnd[] ends = {null};
                 r.router().finalDensity().mapAll(f -> {
                     if (f instanceof Cut cut) {
-                        cuts[0] = new Cut(cut.offset, cut.up, cut.ledged, cut.offset, cut.up, cut.ledged, 1); // (asked by many threads: it remembers nothing)
+                        cuts[0] = cut.shared();
                     } else if (f instanceof Rise rise) {
                         rises[0] = rise;
                     } else if (f instanceof Drylands.RiversEnd end) {
@@ -479,14 +462,14 @@ public final class Highland {
 
     /** What the highland's rivers read of the running world. */
     private static final class Running implements HighlandRivers.Land {
-        /** Corners of Minecraft's cells kept before all are let go. */
+        /** Corners and cells of Minecraft's kept before all are let go. */
         private static final int CORNERS = 1 << 16;
         private final Cut cut;
         private final Rise rise;
         private final DensityFunction river, dryness;
         private final Climate.Sampler climate;
-        /** By a cell's corner: the land over 70, the roll on it, how far it stands in ledges, the even climb. */
-        private final Map<Long, double[]> corners = new ConcurrentHashMap<>();
+        /** By a cell's corner: what the shelves are cut from ({@link Corners}). By a cell: its ground ({@link Highland#tops}). */
+        private final Map<Long, double[]> corners = new ConcurrentHashMap<>(), cells = new ConcurrentHashMap<>();
 
         Running(Cut cut, Rise rise, DensityFunction river, DensityFunction dryness, Climate.Sampler climate) {
             this.cut = cut;
@@ -496,13 +479,26 @@ public final class Highland {
             this.climate = climate;
         }
 
+        private final Corners asCorners = new Corners() {
+            @Override
+            public double[] at(int cx, int cz) {
+                return corner(cx, cz);
+            }
+
+            @Override
+            public double there(int cx, int cz) {
+                return corner(cx, cz)[2];
+            }
+        };
+
+        /** {@link Corners}, and after them the land's top whether or not it is the steppe's, and the roll in it. */
         private double[] corner(int cx, int cz) {
             long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
             double[] kept = corners.get(key);
             if (kept == null) {
                 DensityFunction.FunctionContext at = spot(cx * CELL, cz * CELL);
-                double up = cut.up.compute(at), there = up <= 0 ? 0 : cut.ledged.compute(at), roll = there <= 0 ? 0 : there * swell(cx * CELL, cz * CELL);
-                kept = new double[] {128 + 128 * cut.offset.compute(at) - 70 - Math.max(0, there) * LEDGE - roll, roll, Math.max(0, there), up};
+                double up = cut.up.compute(at), there = up <= 0 ? 0 : Math.max(0, cut.ledged.compute(at)), top = 128 + 128 * cut.offset.compute(at);
+                kept = new double[] {top, up, there, there <= 0 ? 0 : cut.into.compute(at), top, there <= 0 ? 0 : there * ROLL * swell(cx * CELL, cz * CELL)};
                 if (corners.size() > CORNERS) {
                     corners.clear();
                 }
@@ -518,7 +514,8 @@ public final class Highland {
 
         @Override
         public double over(int x, int z) {
-            return corner(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL))[0];
+            double[] c = corner(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL));
+            return c[4] - 70 - c[2] * LEDGE - c[5];
         }
 
         @Override
@@ -536,8 +533,8 @@ public final class Highland {
 
         @Override
         public boolean any(int x0, int z0, int side) {
-            for (int dx = 0; dx <= side; dx += WIDE) {
-                for (int dz = 0; dz <= side; dz += WIDE) {
+            for (int dx = 0; dx <= side; dx += 32) {
+                for (int dz = 0; dz <= side; dz += 32) {
                     if (rise.compute(spot(x0 + dx, z0 + dz)) > 0.5) {
                         return true;
                     }
@@ -548,21 +545,29 @@ public final class Highland {
 
         private double read(int which, int x, int z) {
             int cx = Math.floorDiv(x, CELL), cz = Math.floorDiv(z, CELL);
-            return Cut.between(new double[] {corner(cx, cz)[which], corner(cx, cz + 1)[which], corner(cx + 1, cz)[which], corner(cx + 1, cz + 1)[which]},
+            return between(new double[] {corner(cx, cz)[which], corner(cx, cz + 1)[which], corner(cx + 1, cz)[which], corner(cx + 1, cz + 1)[which]},
                     Math.floorMod(x, CELL) / (double) CELL, Math.floorMod(z, CELL) / (double) CELL);
         }
 
         /** As {@link Cut} leaves the land; half a block less, as its top block's middle lies under its top. */
         @Override
         public double high(int x, int z) {
-            double there = read(2, x, z);
-            double ledge = there <= 0 ? 0 : Math.min(LEDGE * there, Cut.BEGINS * (1 - there) + step(x, z, read(3, x, z), there));
-            return 70 + read(0, x, z) + ledge - 0.5;
+            int cx = Math.floorDiv(x, CELL), cz = Math.floorDiv(z, CELL);
+            long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
+            double[] tops = cells.get(key);
+            if (tops == null) {
+                if (cells.size() > CORNERS) {
+                    cells.clear();
+                }
+                cells.put(key, tops = tops(asCorners, cx, cz));
+            }
+            double top = tops[(x - cx * CELL) * CELL + z - cz * CELL], land = read(4, x, z);
+            return Math.min(land, top) - read(5, x, z) - 0.5;
         }
 
         @Override
         public double roll(int x, int z) {
-            return read(1, x, z);
+            return read(5, x, z);
         }
 
         @Override
@@ -577,7 +582,7 @@ public final class Highland {
         public static final Columns NONE = new Columns(0, 0);
         private static final int POINTS = 7;
         private final int x0, z0;
-        private final double[] up = new double[POINTS * POINTS], ledged = new double[POINTS * POINTS];
+        private final double[] up = new double[POINTS * POINTS], into = new double[POINTS * POINTS];
         private boolean any;
 
         private Columns(int x0, int z0) {
@@ -595,7 +600,7 @@ public final class Highland {
             for (int i = 0; i < POINTS * POINTS; i++) {
                 DensityFunction.FunctionContext at = spot(out.x0 + i / POINTS * CELL, out.z0 + i % POINTS * CELL);
                 out.up[i] = cut.up.compute(at);
-                out.ledged[i] = out.up[i] <= 0 ? 0 : cut.ledged.compute(at);
+                out.into[i] = out.up[i] <= 0 ? -1 : cut.into.compute(at);
                 out.any |= out.up[i] > 0;
             }
             return out.any ? out : NONE;
@@ -603,25 +608,17 @@ public final class Highland {
 
         private double read(double[] from, int x, int z) {
             int dx = x - x0, dz = z - z0, i = dx / CELL * POINTS + dz / CELL;
-            return Cut.between(new double[] {from[i], from[i + 1], from[i + POINTS], from[i + POINTS + 1]}, dx % CELL / (double) CELL, dz % CELL / (double) CELL);
+            return between(new double[] {from[i], from[i + 1], from[i + POINTS], from[i + POINTS + 1]}, dx % CELL / (double) CELL, dz % CELL / (double) CELL);
         }
 
-        /** How many blocks the land stands over the plain here, its ledges left out. */
+        /** How many blocks the land stands over the plain here, its shelves left out. */
         public double up(int x, int z) {
             return any ? read(up, x, z) : 0;
         }
 
-        private double step(int x, int z) {
-            return Highland.step(x, z, read(up, x, z), read(ledged, x, z));
-        }
-
-        /** Whether a spot of the chunk is a ledge's lip: the land drops more than a block and a half beside it. */
+        /** Whether a spot of the chunk is the face of a granite shelf. */
         public boolean lip(int x, int z) {
-            if (!any) {
-                return false;
-            }
-            double here = step(x, z);
-            return here > 0 && here - Math.min(Math.min(step(x + 1, z), step(x - 1, z)), Math.min(step(x, z + 1), step(x, z - 1))) > LEDGE;
+            return any && face(x, z, read(up, x, z), read(into, x, z));
         }
     }
 }

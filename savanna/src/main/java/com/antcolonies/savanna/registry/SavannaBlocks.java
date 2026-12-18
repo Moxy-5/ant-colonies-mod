@@ -12,6 +12,7 @@ import com.antcolonies.block.SeedPileBlock;
 import com.antcolonies.savanna.block.RosePlumeGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.TallRosePlumeGrassBlock;
+import com.antcolonies.savanna.block.WineGrassBlock;
 import com.antcolonies.savanna.block.TermiteHoleBlock;
 import com.antcolonies.savanna.block.TermiteMoundBlock;
 import com.antcolonies.savanna.block.TermiteMouthBlock;
@@ -124,6 +125,9 @@ public class SavannaBlocks {
     public static final DeferredBlock<RosePlumeGrassBlock> ROSE_PLUME_GRASS = BLOCKS.registerBlock("rose_plume_grass", RosePlumeGrassBlock::new,
             tuftProperties().mapColor(MapColor.COLOR_PINK));
     public static final DeferredBlock<TallRosePlumeGrassBlock> TALL_ROSE_PLUME_GRASS = BLOCKS.registerBlock("tall_rose_plume_grass", TallRosePlumeGrassBlock::new,
+            tuftProperties().mapColor(MapColor.COLOR_PINK));
+    /** Wine-red oat grass, in patches on the rocky steppe's silver turf (see {@link WineGrassBlock}). */
+    public static final DeferredBlock<WineGrassBlock> WINE_GRASS = BLOCKS.registerBlock("wine_grass", WineGrassBlock::new,
             tuftProperties().mapColor(MapColor.COLOR_PINK));
 
     /** A block of a dead branch lying on the ground, eaten by termites in stages (see FallenBranchBlock). */

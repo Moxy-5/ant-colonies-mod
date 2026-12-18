@@ -30,8 +30,8 @@ public class HighlandTests {
 
     /**
      * On each survey seed the rocky steppes stand well over the plain, the highest about as high as the page's; and on a square
-     * of the way up, column by column: ledges stand in it, nothing is steeper than a ledge, no hole and no water, and all of it
-     * can be walked, a block up or down at a time. Pictures of the squares go to {@code biome-maps/}.
+     * of the way up inside one, column by column: no hole and no water, and all of it can be walked, never more than a block up
+     * or down at a time (whole steppes: the shelves are stairs). Pictures of the squares go to {@code biome-maps/}.
      */
     @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
     public static void theLandClimbsToTheRockySteppe(GameTestHelper helper) {
@@ -61,8 +61,9 @@ public class HighlandTests {
                             most = up;
                             top = new BlockPos(x, 0, z);
                         }
-                    } else if (up > 10 && up < 18) {
-                        climbs.add(new BlockPos(x, 0, z));
+                        if (up > 16 && up < 24) {
+                            climbs.add(new BlockPos(x, 0, z)); // (whole steppes: the shelves are inside it)
+                        }
                     } else if (up == 0) {
                         plain.add((double) ground.height(x, z));
                     }
@@ -85,7 +86,7 @@ public class HighlandTests {
         }
         SavannaMod.LOGGER.info(report.toString());
         helper.assertTrue(squares >= 2, "too few highlands: " + report);
-        helper.assertTrue(ledges >= 60, "hardly a ledge on the way up: " + report);
+        helper.assertTrue(ledges == 0, "the shelves step two blocks or more at once (they are stairs, a block at a time): " + report);
         helper.assertTrue(wrong.isEmpty(), wrong + " " + report);
         helper.succeed();
     }

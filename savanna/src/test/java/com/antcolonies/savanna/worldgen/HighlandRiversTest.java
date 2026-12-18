@@ -57,7 +57,7 @@ class HighlandRiversTest {
         @Override
         public double high(int x, int z) {
             double l = flat(this::over, x, z);
-            return 70 + l + Highland.step(x, z, l, Highland.smooth(2, 6, l));
+            return 70 + l + step(x, z, l, Highland.smooth(2, 6, l));
         }
 
         @Override
@@ -175,5 +175,15 @@ class HighlandRiversTest {
             double[] z = rivers.get(0).z;
             assertTrue(z.length < 400 && Math.min(z[0], z[z.length - 1]) > -120 && Math.max(z[0], z[z.length - 1]) < 520, "water from " + wet + ": a river of " + z.length + " spots");
         }
+    }
+
+    /** The ledges of the page's made-up land (the highland's first ledges, as {@code tools/drylands/highland/highland.js} keeps them for its rivers' checks). */
+    private static double step(int x, int z, double up, double ledged) {
+        if (ledged <= 0 || up > Highland.UP * 1.2) {
+            return 0;
+        }
+        double v = up + (Highland.noise(x * 0.13, z * 0.13, 141) - 0.5) * 1.3 + (Highland.noise(x * 0.03, z * 0.03, 142) - 0.5) * 4, f = v / 6 - Math.floor(v / 6);
+        double there = Highland.smooth(0.40, 0.56, Highland.noise(x * 0.021, z * 0.021, 143)) * ledged * Highland.smooth(1.2, 1, up / Highland.UP) * 0.9;
+        return there * 2 * 1.5 * (f > 0.5 ? 1 - f : -f);
     }
 }

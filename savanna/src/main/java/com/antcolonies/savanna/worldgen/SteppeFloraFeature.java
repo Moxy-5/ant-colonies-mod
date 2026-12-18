@@ -55,8 +55,12 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 public class SteppeFloraFeature extends Feature<NoneFeatureConfiguration> {
     /** Plants begin so far inside the steppe, in blocks. */
     private static final double FIRST = 4;
-    /** One clump of aloes to so many sunny spots of rock, one of sansevieria to so many shaded ones. */
-    private static final double ALOE_PER = 9, SANSEVIERIA_PER = 12;
+    /**
+     * One clump of aloes to so many sunny spots of rock, one of sansevieria to so many shaded ones (4, was 12, with whole steppes,
+     * 2026-12-17: the land round a kopje is silver turf now where it was gravel, so a kopje has only 5 or 6 shaded spots by a wall
+     * and half the kopjes had none; my pick).
+     */
+    private static final double ALOE_PER = 9, SANSEVIERIA_PER = 4;
     /** How far out from a kopje's rock its foot reaches: the shrubs, and the gravel the rain runs over. */
     private static final int SHRUBS = 2, RUNOFF = 7;
     private static final double SHRUB_THICKETS = 0.42, SHRUB = 0.4, LILY = 0.035;
@@ -264,7 +268,14 @@ public class SteppeFloraFeature extends Feature<NoneFeatureConfiguration> {
             boolean soil = under.is(GroundBlocks.STEPPE_GRIT.get()) || under.is(GroundBlocks.PEBBLE_GRIT.get()), flat = under.is(GroundBlocks.BEDROCK_PAVEMENT.get());
             if (!here.isAir() || !soil && !flat && !under.is(SavannaTags.PLANTS_ROOT_IN_ROCK)) {
                 if (here.isAir() && under.is(BlockTags.DIRT)) {
-                    return; // the land's turf: the gold grass's own
+                    for (Direction way : Direction.Plane.HORIZONTAL) { // the land's turf, the grass's own; but right against rock it is a spot for what grows at a rock's foot
+                        if (stone(level.getBlockState(at.set(x + way.getStepX(), y, z + way.getStepZ())))) {
+                            BlockPos spot = new BlockPos(x, y, z);
+                            out.add(new Spot(spot, false, true, RockShade.sunny(level, spot), Math.max(1, foot), false, true));
+                            break;
+                        }
+                    }
+                    return;
                 }
                 continue;
             }

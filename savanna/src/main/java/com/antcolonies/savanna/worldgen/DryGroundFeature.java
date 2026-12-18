@@ -6,6 +6,7 @@ import com.antcolonies.savanna.registry.GroundBlocks;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
@@ -48,7 +49,7 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
         Climate.Sampler sampler = level.getLevel().getChunkSource().randomState().sampler();
         Drylands.Corners intoFlats = Drylands.Corners.intoFlats(sampler, x0, z0);
         int laid = lay(level, x0, z0, level.getSeed(), Drylands.Corners.dryness(sampler, x0, z0), intoFlats, Drylands.Corners.intoThornveld(sampler, x0, z0),
-                Drylands.Corners.intoSteppe(sampler, x0, z0), Highland.Columns.of(level.getLevel().getChunkSource().randomState(), x0, z0), false);
+                Drylands.Corners.intoSteppe(sampler, x0, z0), false);
         return laid + (intoFlats.most() > 0 ? DriedPan.layNear(level, x0, z0) : 0) > 0;
     }
 
@@ -58,24 +59,18 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
      * in, whose land has no savanna).
      */
     public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, boolean anyLand) {
-        return lay(level, x0, z0, seed, dryness, intoFlats, Drylands.Corners.all(0), anyLand);
+        return lay(level, x0, z0, seed, dryness, intoFlats, Drylands.Corners.all(0), Drylands.Corners.all(-Drylands.DEEP), anyLand);
     }
 
     /** The same, and how far the chunk lies inside the red thornveld. */
     public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
             boolean anyLand) {
-        return lay(level, x0, z0, seed, dryness, intoFlats, intoThornveld, Drylands.Corners.all(0), anyLand);
+        return lay(level, x0, z0, seed, dryness, intoFlats, intoThornveld, Drylands.Corners.all(-Drylands.DEEP), anyLand);
     }
 
-    /** The same, and how far the chunk lies inside the rocky steppe. */
+    /** The same, and how far the chunk lies inside a rocky steppe (its fringe of gravel and flat rock reaches a little way out of it, into any dry land). */
     public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
             Drylands.Corners intoSteppe, boolean anyLand) {
-        return lay(level, x0, z0, seed, dryness, intoFlats, intoThornveld, intoSteppe, Highland.Columns.NONE, anyLand);
-    }
-
-    /** The same, and the climb to the highland over the chunk: rockier the higher it lies, its ledges bare granite. */
-    public static int lay(WorldGenLevel level, int x0, int z0, long seed, Drylands.Corners dryness, Drylands.Corners intoFlats, Drylands.Corners intoThornveld,
-            Drylands.Corners intoSteppe, Highland.Columns climb, boolean anyLand) {
         if (dryness.most() <= DryGround.STRAW_FROM) {
             return 0; // woodland: nothing to do
         }
@@ -98,23 +93,25 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                     continue; // worn bare already: the ring at a shepherd's tree's foot, a baobab's apron
                 }
                 double red = anyLand || land.is(Drylands.RED_THORNVELD) ? intoThornveld.at(dx, dz) : 0;
-                double stony = anyLand || land.is(Drylands.ROCKY_STEPPE) ? intoSteppe.at(dx, dz) : 0;
-                if (!anyLand && stony > 0 && !level.getBlockState(at.set(x, y, z)).is(Blocks.GRASS_BLOCK)) {
+                double stony = intoSteppe.at(dx, dz);
+                boolean inside = stony > 0 && (anyLand || land.is(Drylands.ROCKY_STEPPE));
+                if (!anyLand && inside && !level.getBlockState(at.set(x, y, z)).is(Blocks.GRASS_BLOCK)) {
                     continue; // a kopje's own ground, laid with it (its granite, small stones and turf; the grit on its ledges)
                 }
                 if (river != null && river.river(x, z)) {
                     continue; // the river's own banks and gorge, laid with it
                 }
-                if (climb.lip(x, z)) {
-                    ledge(level, at.set(x, y, z), seed);
+                DryGround.Kind kind = inside || !anyLand && stony > -DryGround.STEPPE_FRINGE ? DryGround.steppe(seed, x, z, dry, stony, inside ? slope(level, x, y, z) : 0) : DryGround.Kind.TURF;
+                if (inside && kind == DryGround.Kind.TURF) {
+                    level.setBlock(at.set(x, y, z), GroundBlocks.STEPPE_TURF.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                     laid++;
-                    clear(level, at, x, y + 1, z);
                     continue;
                 }
-                double rocky = stony > 0 || land.is(Drylands.DRY_SAVANNA) ? Highland.rocky(climb.up(x, z)) : 0;
-                DryGround.Kind kind = red > 0 ? DryGround.thornveld(seed, x, z, dry, red)
-                        : stony > 0 || rocky > 0 ? DryGround.steppe(seed, x, z, dry, stony, rocky)
-                        : DryGround.kind(seed, x, z, dry, anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0);
+                if (kind == DryGround.Kind.TURF) { // none of a steppe's ground here: the land's own
+                    kind = red > 0 ? DryGround.thornveld(seed, x, z, dry, red)
+                            : DryGround.kind(seed, x, z, dry, anyLand || land.is(Drylands.DEADWOOD_FLATS) ? intoFlats.at(dx, dz) : 0);
+                }
+                at.set(x, y, z);
                 int drift = red > 0 && kind != DryGround.Kind.RED_DUST && kind != DryGround.Kind.TRACKS ? DryGround.redDrift(seed, x, z, red) : 0;
                 if (kind == DryGround.Kind.TURF) {
                     if (DryGround.straw(seed, x, z, dry)) {
@@ -124,7 +121,9 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
                     pile(level, at.set(x, y + 1, z), drift);
                     continue;
                 }
-                if (kind == DryGround.Kind.PAVEMENT) {
+                if (kind == DryGround.Kind.ROCK) {
+                    ledge(level, at, seed);
+                } else if (kind == DryGround.Kind.PAVEMENT) {
                     pave(level, at);
                 } else {
                     level.setBlock(at, earth(kind), Block.UPDATE_CLIENTS);
@@ -142,6 +141,16 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
             RockPools.lay(level, x0, z0, seed);
         }
         return laid;
+    }
+
+    /** How many blocks the ground at a spot stands over the lowest ground beside it: over 0 on the edge of a step. */
+    private static int slope(WorldGenLevel level, int x, int y, int z) {
+        int low = y;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            int nx = x + side.getStepX(), nz = z + side.getStepZ();
+            low = level.getBlockState(new BlockPos(nx, y, nz)).isAir() ? Math.min(low, level.getBlockState(new BlockPos(nx, y - 1, nz)).isAir() ? y - 2 : y - 1) : low;
+        }
+        return y - low;
     }
 
     /** A small plant on ground that has turned bare is taken away, both halves of a tall one. */
@@ -196,6 +205,7 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
             case GRIT -> GroundBlocks.PEBBLE_GRIT;
             case STEPPE -> GroundBlocks.STEPPE_GRIT;
             case PAVEMENT -> GroundBlocks.BEDROCK_PAVEMENT;
+            case ROCK -> GroundBlocks.STEPPE_GRIT; // (asked for as soil: its rock is laid by ledge)
             default -> GroundBlocks.OCHRE_EARTH;
         }).get().defaultBlockState();
     }
@@ -226,6 +236,6 @@ public class DryGroundFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Whether this is one of the dry grounds (straw turf or a bare earth; stony earth lies in land made before 2026-12-13). */
     private static boolean laid(BlockState state) {
-        return GroundBlocks.ranked().contains(state.getBlock());
+        return GroundBlocks.ranked().contains(state.getBlock()) || state.is(GroundBlocks.STEPPE_TURF.get());
     }
 }

@@ -35,6 +35,9 @@ public final class GroundBlocks {
     /** The dry savanna's grass block, straw gold (see {@link StrawTurfBlock}). Breaks to dirt. */
     public static final DeferredBlock<StrawTurfBlock> STRAW_TURF = BLOCKS.registerBlock("straw_turf", StrawTurfBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.SAND).randomTicks().strength(0.6F).sound(SoundType.GRASS));
+    /** The rocky steppe's grass block, a pale silver straw (the user's approved look, 2026-12-17; {@code docs/plans/whole-steppes.md}). Lives as the straw turf does. */
+    public static final DeferredBlock<StrawTurfBlock> STEPPE_TURF = BLOCKS.registerBlock("steppe_turf", StrawTurfBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).randomTicks().strength(0.6F).sound(SoundType.GRASS));
     /** Bare red earth: the hard red soil of the openings in the turf. */
     public static final DeferredBlock<Block> RED_EARTH = BLOCKS.registerSimpleBlock("red_earth",
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.6F).sound(SoundType.GRAVEL));
@@ -161,6 +164,7 @@ public final class GroundBlocks {
     /** Which ramp each ground is carved into; called once the blocks exist (the mod's common setup). */
     public static void signUpRamps() {
         SoilRamps.signUp(STRAW_TURF.get(), SoilRamps.DIRT); // a carved slope shows the soil under the turf, as grass does
+        SoilRamps.signUp(STEPPE_TURF.get(), SoilRamps.DIRT);
         SoilRamps.signUp(RED_EARTH.get(), RED_EARTH_RAMP);
         SoilRamps.signUp(RED_EARTH_PEBBLE.get(), RED_EARTH_PEBBLE_RAMP);
         SoilRamps.signUp(RED_DUST_EARTH.get(), RED_DUST_EARTH_RAMP);

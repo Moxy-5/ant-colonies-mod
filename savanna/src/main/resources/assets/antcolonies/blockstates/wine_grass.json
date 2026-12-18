@@ -1,0 +1,72 @@
+{
+  "variants": {
+    "variant=0": [
+      {
+        "model": "antcolonies:block/wine_grass_0"
+      },
+      {
+        "model": "antcolonies:block/wine_grass_0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/wine_grass_0",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/wine_grass_0",
+        "y": 270
+      }
+    ],
+    "variant=1": [
+      {
+        "model": "antcolonies:block/wine_grass_1"
+      },
+      {
+        "model": "antcolonies:block/wine_grass_1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/wine_grass_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/wine_grass_1",
+        "y": 270
+      }
+    ],
+    "variant=2": [
+      {
+        "model": "antcolonies:block/wine_grass_2"
+      },
+      {
+        "model": "antcolonies:block/wine_grass_2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/wine_grass_2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/wine_grass_2",
+        "y": 270
+      }
+    ],
+    "variant=3": [
+      {
+        "model": "antcolonies:block/wine_grass_3"
+      },
+      {
+        "model": "antcolonies:block/wine_grass_3",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/wine_grass_3",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/wine_grass_3",
+        "y": 270
+      }
+    ]
+  }
+}

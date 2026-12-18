@@ -1,0 +1,7 @@
+{
+  "parent": "antcolonies:block/rose_plume_star_base",
+  "textures": {
+    "cross": "antcolonies:block/wine_grass_2",
+    "particle": "antcolonies:block/wine_grass_2"
+  }
+}

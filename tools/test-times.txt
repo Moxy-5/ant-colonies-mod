@@ -269,6 +269,7 @@ alionwalksataboutoneandafifthblocksasecond 1.01
 alionwalksupanddownablockonitsmoves 0.85
 alittleshepherdstreecutorburnedleavesnothinghanging 0.19
 aloadfallswhenitsnestislost 0.51
+aloessansevieriaandberriesgrow 0.00
 aloneotterswimmingfastporpoises 0.53
 alonequeenfoundshercolonyandraisesherfirstworkers 5.74
 alyingpridestaresataplayerandstaysdown 0.39
@@ -922,6 +923,8 @@ thenestplanisthesameafterareload 0.02
 thenightendsfortermitesbeforedawn 0.00
 thepairbuildstheirneststickbystick 0.65
 thepairholdsoffthenestwhileaplayerstandsbyit 3.11
+theplantsstandwheretheirrockandshadesay 0.03
+therainwakesthebushandthelily 0.01
 theriverstreesgrowup 0.01
 theriverstreesstandforgood 0.01
 therulescatchahangingraidandsaveareport 0.20

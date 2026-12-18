@@ -21,8 +21,9 @@ for part in ("entrances", "noodle"):
         # Normal and Large Biomes worlds share this file, so it holds both sizes' parts; the running world picks.
         closed = {"type":"minecraft:min","argument1":closed,"argument2":{"type":"antcolonies:highland_cut",
             "offset":"minecraft:overworld/offset","up":"antcolonies:overworld/highland_up","ledged":"antcolonies:overworld/highland_ledged",
+            "steppes":"antcolonies:overworld/steppes",
             "offset_large":"minecraft:overworld_large_biomes/offset","up_large":"antcolonies:overworld_large_biomes/highland_up",
-            "ledged_large":"antcolonies:overworld_large_biomes/highland_ledged"}}
+            "ledged_large":"antcolonies:overworld_large_biomes/highland_ledged","steppes_large":"antcolonies:overworld_large_biomes/steppes"}}
     w(f"minecraft/worldgen/density_function/overworld/caves/{part}.json", closed)
     print(part, "vanilla top:", v["type"])
 w("antcolonies/neoforge/biome_modifier/no_savanna_ravines_or_caves.json",

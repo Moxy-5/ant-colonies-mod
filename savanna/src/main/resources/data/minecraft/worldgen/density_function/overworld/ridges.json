@@ -3,10 +3,10 @@
   "argument": {
     "type": "minecraft:flat_cache",
     "argument": {
-      "type": "antcolonies:rivers_end",
-      "ridges": "antcolonies:overworld/raw_ridges",
-      "dryness": "antcolonies:overworld/river_dryness",
-      "dryness_large": "antcolonies:overworld_large_biomes/river_dryness"
+      "type": "antcolonies:steppe_mark",
+      "ridges": "antcolonies:overworld/land_ridges",
+      "steppes": "antcolonies:overworld/steppes",
+      "steppes_large": "antcolonies:overworld_large_biomes/steppes"
     }
   }
 }

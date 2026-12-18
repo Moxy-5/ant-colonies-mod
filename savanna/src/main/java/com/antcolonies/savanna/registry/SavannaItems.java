@@ -66,6 +66,7 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> SAVANNA_MUD = ITEMS.registerSimpleBlockItem(SavannaBlocks.SAVANNA_MUD);
     /** The dry savanna's ground (docs/plans/dry-savanna.md, step 2). */
     public static final DeferredItem<BlockItem> STRAW_TURF = ITEMS.registerSimpleBlockItem(GroundBlocks.STRAW_TURF);
+    public static final DeferredItem<BlockItem> STEPPE_TURF = ITEMS.registerSimpleBlockItem(GroundBlocks.STEPPE_TURF);
     public static final DeferredItem<BlockItem> OCHRE_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.OCHRE_EARTH);
     public static final DeferredItem<BlockItem> STONY_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.STONY_EARTH);
     public static final DeferredItem<BlockItem> RED_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_EARTH);
@@ -76,6 +77,7 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> RED_DUST_DRIFT = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_DUST_DRIFT);
     public static final DeferredItem<BlockItem> ROSE_PLUME_GRASS = ITEMS.registerSimpleBlockItem(SavannaBlocks.ROSE_PLUME_GRASS);
     public static final DeferredItem<BlockItem> TALL_ROSE_PLUME_GRASS = ITEMS.registerSimpleBlockItem(SavannaBlocks.TALL_ROSE_PLUME_GRASS);
+    public static final DeferredItem<BlockItem> WINE_GRASS = ITEMS.registerSimpleBlockItem(SavannaBlocks.WINE_GRASS);
     /** The deadwood flats' ground (docs/plans/deadwood-flats.md). */
     public static final DeferredItem<BlockItem> DUST_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.DUST_EARTH);
     public static final DeferredItem<BlockItem> HARDPAN_FLAT = ITEMS.registerSimpleBlockItem(GroundBlocks.HARDPAN_FLAT);

@@ -93,3 +93,36 @@ lands round it. Made by `python tools/drylands/steppe_land/pictures.py`, then `n
 
 **Not drawn on the page:** the savanna's own trees and mounds outside, the baobabs on the granite, lichen, rain pools and the rock paintings (all in the game already, all staying). The river
 trees are Neon's, placed by the page's simple rule and not the game's.
+
+## Step 2, as built (2026-12-17, the land in the game; new worlds only)
+
+**The places.** `worldgen/Steppes` is `tools/drylands/highland/steppes.js` and the hill of `tools/drylands/steppe_land/steppe.js` in Java, held to the
+page by `SteppesTest` and `HighlandTest` against `savanna/src/test/resources/steppes_page.json` (`node tools/drylands/steppe_land/golden.js`: 18
+steppes of a made-up climate, their rivers' lengths, 4,680 spots' depth, hill and shelf). Change the page first, then the golden file, then Java.
+`Drylands.intoSteppe` now asks it; the flats' and the thornveld's own depth numbers stop at a steppe's edge; inside a steppe the dryness is 1.
+
+**The biome by place (the one new trick).** Minecraft gives a biome by climate, never by place. The weirdness is already our own function, so inside a
+steppe the weirdness the biomes read answers 3.0, a number no land has (`Steppes.Mark`, `antcolonies:steppe_mark`, in `minecraft:overworld/ridges`), and
+the biome table has one more entry, the rocky steppe at weirdness 3.0 whatever the rest (`SavannaRegion.table`). The land's own shape reads the weirdness
+without the mark (`antcolonies:overworld/land_ridges`; Minecraft's `factor` and `jaggedness` are written out for that alone, every number Minecraft's;
+`tools/flat_savannas/flat_json.py`). The old cut of the dry savanna far inland (`STEPPE_INLAND`) is gone: that land is gold plain again.
+**Not solved, said plainly:** beside another biome mod (Biomes O' Plenty) a steppe that falls in that mod's zone gets the mark but not our table, so
+that mod's table picks some biome of its own there under our hill. With no other biome mod every zone is ours and it cannot happen.
+
+**The hill and the shelves.** `Highland.Rise` is the steppes' hill; `Highland.Cut` cuts the page's shelves (`Highland.shelves`), eased so the ground
+never steps more than a block from one column to the next (the page's last pass, here "no higher than any column within 4 steps plus the steps to it").
+The old highland (a climb by how much steppe climate lay round a spot, with ledges and granite in other lands) is gone, so the lands round a steppe are
+clear of ledges and granite. Measured on the three survey seeds: the highest steppe spot 30 over the plain (ground 98, the plain 71), a square on the way
+up all walked, no step over one block, no water. In a steppe and 60 blocks round it the savanna's own rivers end (`Drylands.RiversEnd`, `nearSteppe`).
+
+**The ground and the two grasses.** New blocks: `steppe_turf` (the silver turf, a `StrawTurfBlock`, in every tag the straw turf is in) and `wine_grass`
+(`block/WineGrassBlock`, four shapes); pictures and files by `python tools/drylands_game.py whole_steppe` from the approved paints
+(`tools/drylands/steppe_look/painted.py`). `DryGround.steppe` is the page's rule: silver turf, gravel, flat granite, broken rock (`Kind.ROCK`) on every
+step's edge and in stony patches, a frayed fringe of gravel and flat rock reaching at most 24 blocks out. `GrassFields.steppe`: wine grass in patches,
+silver Bushman grass elsewhere, no gold grass inside. Deep in, counted: silver turf 52%, rock and granite 33%, gravel 16%; wine grass on 4% of the land, silver grass on 25%.
+The silver turf has no ragged edge picture yet (the edge drawing holds six grounds; a seventh is a small step of its own).
+
+**Left for the next steps.** The rivers are still the old highland's and do not fit the new hill (BUGS 676; step 3). Kopjes, caves, trees and plants
+stand as before, on the new ground (step 4 looks at them). The sansevieria is one clump to 4 shaded spots (was 12): its spots round a kopje are few
+now that the land there is turf. Tests: `worldgen`, `ground`, and the kopje, steppe plant and steppe tree tests, 6 servers; all pass but the two of BUGS 676.
+A world from before this step keeps its old chunks; new chunks beside them will not line up. Not looked at by me in a running world.

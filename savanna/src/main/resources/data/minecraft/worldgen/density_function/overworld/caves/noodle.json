@@ -18,7 +18,9 @@
       "ledged": "antcolonies:overworld/highland_ledged",
       "offset_large": "minecraft:overworld_large_biomes/offset",
       "up_large": "antcolonies:overworld_large_biomes/highland_up",
-      "ledged_large": "antcolonies:overworld_large_biomes/highland_ledged"
+      "ledged_large": "antcolonies:overworld_large_biomes/highland_ledged",
+      "steppes": "antcolonies:overworld/steppes",
+      "steppes_large": "antcolonies:overworld_large_biomes/steppes"
     }
   }
 }

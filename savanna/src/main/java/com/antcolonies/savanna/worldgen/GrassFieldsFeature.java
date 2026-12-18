@@ -4,6 +4,9 @@ import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.RosePlumeGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.TallRosePlumeGrassBlock;
+import com.antcolonies.savanna.block.WineGrassBlock;
+import com.antcolonies.savanna.block.steppe.SilverBushmanGrassBlock;
+import com.antcolonies.savanna.registry.SteppeFloraBlocks;
 import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
@@ -110,6 +113,18 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
                 int over = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
                 boolean shade = over >= y + CROWN;
                 if (shade && DryGround.hash(seed, x, z, 91) >= UNDER_SHEPHERD && CubeKind.of(level.getBlockState(at.set(x, over, z))) != null) {
+                    continue;
+                }
+                if (plant == GrassFields.Plant.WINE) {
+                    level.setBlock(at.set(x, y + 1, z), SavannaBlocks.WINE_GRASS.get().defaultBlockState()
+                            .setValue(WineGrassBlock.VARIANT, (int) (4 * DryGround.hash(seed, x, z, 427))), Block.UPDATE_CLIENTS);
+                    set++;
+                    continue;
+                }
+                if (plant == GrassFields.Plant.SILVER_TALL || plant == GrassFields.Plant.SILVER_SHORT) {
+                    level.setBlock(at.set(x, y + 1, z), SteppeFloraBlocks.SILVER_BUSHMAN_GRASS.get().defaultBlockState().setValue(SilverBushmanGrassBlock.FORM,
+                            plant == GrassFields.Plant.SILVER_TALL ? SilverBushmanGrassBlock.Form.TALL : SilverBushmanGrassBlock.Form.SHORT), Block.UPDATE_CLIENTS);
+                    set++;
                     continue;
                 }
                 if (plant.plume()) {

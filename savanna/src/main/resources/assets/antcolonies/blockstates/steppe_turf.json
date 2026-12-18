@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "snowy=false": [
+      {
+        "model": "antcolonies:block/steppe_turf"
+      },
+      {
+        "model": "antcolonies:block/steppe_turf",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/steppe_turf",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/steppe_turf",
+        "y": 270
+      }
+    ],
+    "snowy=true": {
+      "model": "antcolonies:block/steppe_turf_snow"
+    }
+  }
+}

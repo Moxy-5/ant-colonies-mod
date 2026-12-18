@@ -39,11 +39,11 @@ package com.antcolonies.savanna.worldgen;
 public final class DryGround {
     /** A spot's ground: the land's own turf (see {@link #straw}), or one of the bare earths. */
     public enum Kind {
-        TURF, OCHRE, RED, PEBBLE, RED_DUST, TRACKS, STEPPE, PAVEMENT, DUST, HARDPAN, CRACKED, GRIT;
+        TURF, OCHRE, RED, PEBBLE, RED_DUST, TRACKS, STEPPE, PAVEMENT, DUST, HARDPAN, CRACKED, GRIT, /** The steppe's broken rock, on its shelves' faces and in its stony patches. */ ROCK;
 
         /** One of the deadwood flats' own grounds (the rocky steppe has their pebble grit too). */
         public boolean flats() {
-            return ordinal() >= DUST.ordinal();
+            return ordinal() >= DUST.ordinal() && this != ROCK;
         }
     }
 
@@ -145,30 +145,42 @@ public final class DryGround {
         return lie < NO_TURF * t || rim || plain == Kind.OCHRE ? Kind.OCHRE : Kind.TURF;
     }
 
-    /** The ground at a spot of dry land with this dryness number, {@code into} blocks inside the rocky steppe ({@link Drylands#intoSteppe}; 0 or less: outside). */
+    /** How far outside a steppe's edge its gravel and flat granite still lie, at most, in blocks. */
+    public static final double STEPPE_FRINGE = 24;
+
+    /** {@link #steppe(long, int, int, double, double, double)} on level ground. */
     public static Kind steppe(long seed, int x, int z, double dryness, double into) {
         return steppe(seed, x, z, dryness, into, 0);
     }
 
     /**
-     * The same on the climb to it ({@link Highland}), {@code rocky} 0 to 1: the gold plain turns to the steppe's ground little by
-     * little the higher it lies, so gravel and granite come up between the benches long before the steppe itself.
+     * The ground at a spot {@code into} blocks inside a rocky steppe ({@link Drylands#intoSteppe}; under 0: so far outside), as
+     * the user approved it on the page ({@code tools/drylands/steppe_land/page.template.html}, 2026-12-17): inside, silver turf
+     * ({@link Kind#TURF}: the steppe's own) with gravel and bare granite in patches, the granite showing on every step of its
+     * shelves ({@code slope}: how many blocks the spot stands over the lowest ground beside it); round its edge a frayed fringe
+     * of gravel and flat rock, which reaches a little way out into the land before it. Outside, {@link Kind#TURF} says: none of
+     * the steppe's ground here, the land's own rule goes on. {@code dryness} is not asked (a steppe is dry all through).
      */
-    public static Kind steppe(long seed, int x, int z, double dryness, double into, double rocky) {
-        double t = Math.max(fade(seed, x, z, into), rocky);
-        Kind plain = t < EARTHS_TO ? kind(seed, x, z, dryness) : Kind.TURF; // the plain's own small openings, at the edge
-        if (t <= 0) {
-            return plain;
+    public static Kind steppe(long seed, int x, int z, double dryness, double into, double slope) {
+        if (into < -STEPPE_FRINGE) {
+            return Kind.TURF;
         }
-        double lie = lie(seed, x, z, 701, 13), rock = ROCK * smooth((t - ROCK_FROM) / (1 - ROCK_FROM));
-        if (lie < rock) {
-            return Kind.PAVEMENT;
+        double sx = x + Math.floorMod(seed, 4099), sz = z + Math.floorMod(seed >> 13, 4099); // (the page's noise, moved by the world's seed)
+        int ix = (int) sx, iz = (int) sz;
+        double fray = into + (Highland.fbm(sx * 0.055, sz * 0.055, 821) - 0.5) * 44, lie = Highland.fbm(sx * 0.075, sz * 0.075, 301) - 0.10 * slope;
+        if (fray < -6) {
+            return Kind.TURF;
         }
-        if (lie < NO_STEPPE_TURF * t) {
-            boolean stony = lie < rock + MARGIN * t ? hash(seed, x, z, 704) < 0.62 : turned(seed, x, z, 5.4, 705, 0.9) > 0.80;
-            return stony ? Kind.GRIT : Kind.STEPPE;
+        if (fray < 12) { // the frayed edge: gravel and flat rock among the turf, more of them the further in
+            return Highland.hash(ix, iz, 822) < 0.5 + fray * 0.03 ? lie < 0.42 ? Kind.PAVEMENT : Kind.STEPPE : Kind.TURF;
         }
-        return plain;
+        if (fray < 30 && lie < 0.56) {
+            return lie < 0.46 ? Kind.PAVEMENT : Kind.STEPPE;
+        }
+        if (lie < 0.43 || slope > 0 && Highland.noise(sx * 0.16, sz * 0.16, 317) > 0.62) {
+            return slope > 0 || Highland.noise(sx * 0.2, sz * 0.2, 333) <= 0.38 ? Kind.ROCK : Kind.PAVEMENT;
+        }
+        return lie < 0.485 || Highland.hash(ix, iz, 511) < 0.03 ? Kind.STEPPE : Kind.TURF;
     }
 
     /** Whether loose stones lie on the gravel at a spot {@code into} blocks inside the rocky steppe (the first ones in its fade). */

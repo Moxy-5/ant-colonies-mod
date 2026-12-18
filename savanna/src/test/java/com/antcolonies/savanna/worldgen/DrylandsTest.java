@@ -122,8 +122,13 @@ class DrylandsTest {
             assertEquals(0.0, points.get(1).getAsJsonObject().get("value").getAsDouble(), 0);
         }
         String ridges = data("minecraft/worldgen/density_function/overworld/ridges.json");
-        assertTrue(ridges.contains("\"antcolonies:rivers_end\"") && ridges.contains("\"antcolonies:overworld/raw_ridges\"")
-                && ridges.contains("\"antcolonies:overworld_large_biomes/river_dryness\""), "Minecraft's weirdness is not the rivers-end function");
+        assertTrue(ridges.contains("\"antcolonies:steppe_mark\"") && ridges.contains("\"antcolonies:overworld/land_ridges\""), "Minecraft's weirdness is not the steppes' mark over the land's own");
+        String land = data("antcolonies/worldgen/density_function/overworld/land_ridges.json");
+        assertTrue(land.contains("\"antcolonies:rivers_end\"") && land.contains("\"antcolonies:overworld/raw_ridges\"")
+                && land.contains("\"antcolonies:overworld_large_biomes/river_dryness\""), "the land's weirdness is not the rivers-end function");
+        for (String part : new String[] {"overworld/factor", "overworld/jaggedness", "overworld_large_biomes/factor", "overworld_large_biomes/jaggedness"}) {
+            assertTrue(!data("minecraft/worldgen/density_function/" + part + ".json").contains("\"minecraft:overworld/ridges\""), part + " shapes the land by the steppes' mark");
+        }
     }
 
     /** The new lands are in every tag the savanna's own biome is in, so what grows and lives in savannas follows them. */
