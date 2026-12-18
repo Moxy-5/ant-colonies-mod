@@ -1,0 +1,189 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "carcass": {
+   "loop": true,
+   "animation_length": 0.05,
+   "bones": {
+    "root": {
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "body": {
+     "position": [
+      0.0,
+      -9.8,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      86.0
+     ]
+    },
+    "chest": {
+     "rotation": [
+      4.0,
+      -5.0,
+      0.0
+     ]
+    },
+    "hips": {
+     "rotation": [
+      -4.0,
+      5.0,
+      0.0
+     ]
+    },
+    "neck": {
+     "rotation": [
+      12.0,
+      -8.0,
+      0.0
+     ]
+    },
+    "head": {
+     "rotation": [
+      8.0,
+      -6.0,
+      0.0
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      16.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ear_l": {
+     "rotation": [
+      -16.0,
+      -7.2,
+      18.0
+     ]
+    },
+    "ear_r": {
+     "rotation": [
+      -16.0,
+      7.2,
+      -18.0
+     ]
+    },
+    "tail_1": {
+     "rotation": [
+      18.0,
+      0.0,
+      0.0
+     ]
+    },
+    "tail_2": {
+     "rotation": [
+      10.0,
+      0.0,
+      0.0
+     ]
+    },
+    "tail_3": {
+     "rotation": [
+      8.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fl_1": {
+     "rotation": [
+      18.0,
+      0.0,
+      -10.0
+     ]
+    },
+    "leg_fl_2": {
+     "rotation": [
+      18.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fl_paw": {
+     "rotation": [
+      12.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fr_1": {
+     "rotation": [
+      32.0,
+      0.0,
+      8.0
+     ]
+    },
+    "leg_fr_2": {
+     "rotation": [
+      12.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fr_paw": {
+     "rotation": [
+      14.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_bl_1": {
+     "rotation": [
+      -12.0,
+      0.0,
+      -10.0
+     ]
+    },
+    "leg_bl_2": {
+     "rotation": [
+      20.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_bl_paw": {
+     "rotation": [
+      12.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_br_1": {
+     "rotation": [
+      -24.0,
+      0.0,
+      8.0
+     ]
+    },
+    "leg_br_2": {
+     "rotation": [
+      16.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_br_paw": {
+     "rotation": [
+      12.0,
+      0.0,
+      0.0
+     ]
+    }
+   }
+  }
+ }
+}

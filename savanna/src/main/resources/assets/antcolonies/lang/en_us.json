@@ -262,5 +262,13 @@
   "block.antcolonies.spider_burrow_mouth": "Spider Burrow Mouth",
   "block.antcolonies.spider_burrow_shaft": "Spider Burrow Shaft",
   "block.antcolonies.spider_silk": "Spider Silk",
-  "block.antcolonies.spider_burrow_guard": "Spider Burrow Guard"
+  "block.antcolonies.spider_burrow_guard": "Spider Burrow Guard",
+  "subtitles.antcolonies.spotted_hyena_whoop": "Spotted hyena whoops",
+  "subtitles.antcolonies.spotted_hyena_laugh": "Spotted hyena cackles",
+  "subtitles.antcolonies.spotted_hyena_groan": "Spotted hyena groans",
+  "subtitles.antcolonies.spotted_hyena_growl": "Spotted hyena growls",
+  "subtitles.antcolonies.spotted_hyena_bite": "Spotted hyena snaps",
+  "subtitles.antcolonies.spotted_hyena_bone_crunch": "Spotted hyena crunches bone",
+  "subtitles.antcolonies.spotted_hyena_hurt": "Spotted hyena yelps",
+  "subtitles.antcolonies.spotted_hyena_death": "Spotted hyena dies"
 }
