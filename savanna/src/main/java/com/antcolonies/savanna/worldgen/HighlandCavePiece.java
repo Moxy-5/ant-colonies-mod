@@ -84,6 +84,7 @@ public class HighlandCavePiece extends StructurePiece {
                     }
                 }
                 case HighlandCaves.SKIN -> level.setBlock(at, skin(level, at, by, x, y, z), FLAGS);
+                case HighlandCaves.RIM -> level.setBlock(at, SteppeRiverCarver.band(x, y, z), FLAGS);
                 default -> level.setBlock(at, air, FLAGS);
             }
         }

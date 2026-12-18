@@ -507,7 +507,7 @@ public class DryLandCommands {
             source.sendFailure(Component.literal("No big cave of the highland within " + CAVES_WITHIN + " blocks. Go to a rocky steppe first: /locate biome antcolonies:rocky_steppe"));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("The nearest big cave: its door in the gorge is at " + at[0].toShortString() + ", its hall and lake at " + at[1].toShortString() + " (in new land only)."), false);
+        source.sendSuccess(() -> Component.literal("The nearest big cave: its door in the gorge is at " + at[0].toShortString() + ", its hall and lake at " + at[1].toShortString() + ", and in a whole steppe its sinkhole and fig up on the plain right over them (in new land only)."), false);
         return 1;
     }
 

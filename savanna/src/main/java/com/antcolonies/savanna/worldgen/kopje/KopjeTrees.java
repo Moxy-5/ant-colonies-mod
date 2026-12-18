@@ -41,6 +41,8 @@ public final class KopjeTrees {
     private static final double GRIT = 1.7;
     /** How much better a ledge over a grotto suits a fig. */
     private static final int OVER_GROTTO = 30;
+    /** No corkwood stands this near the line straight out of a grotto's mouth. */
+    private static final int BEFORE_MOUTH = 7;
     private static final int[][] RING = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
 
     private KopjeTrees() {
@@ -311,6 +313,10 @@ public final class KopjeTrees {
         if (Math.max(Math.abs(x), Math.abs(z)) > k.half - 2 || off < FROM_ROCK || off > TO_ROCK || k.top(x, z) >= 0
                 || others.stream().anyMatch(t -> Math.hypot(t.x() - x, t.z() - z) < (t.fig() ? OFF_FIG : CORKWOODS_APART))) {
             return null;
+        }
+        int[] before = k.grotto == null ? null : k.grotto.before(x, z);
+        if (before != null && Math.abs(before[1]) <= BEFORE_MOUTH) {
+            return null; // (never before its mouth: it is to be seen from the plain, and the land there is levelled)
         }
         boolean little = KopjeShape.hash2(tries, 913, seed) < 0.25; // (one in four still growing up)
         double age = little ? 0.1 + 0.05 * (int) (9 * KopjeShape.hash2(tries, 914, seed)) : TreeShapes.GROWN;

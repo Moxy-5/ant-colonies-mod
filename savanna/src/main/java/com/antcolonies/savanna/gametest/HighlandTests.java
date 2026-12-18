@@ -499,6 +499,119 @@ public class HighlandTests {
     private static final int ROUND = 20;
 
     /**
+     * The ways in, counted to a steppe (docs/plans/whole-steppes.md, step 4): on the survey maps every whole steppe within 3,000 blocks has a big
+     * cave whose skylight is a sinkhole with a fig by it, two or three of Neon's caverns apart from each other and from the big caves, and
+     * kopjes with a wide mouth at their foot.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
+    public static void everySteppeHasItsWaysIn(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        var sets = registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+        StringBuilder report = new StringBuilder("[steppe openings]");
+        List<String> wrong = new ArrayList<>();
+        int all = 0, noCave = 0, fewCaverns = 0, noMouth = 0, caves = 0, figs = 0, caverns = 0, mouths = 0, heroes = 0;
+        java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+        for (long seed : SavannaWorldTests.GROUND_SEEDS) {
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
+            com.antcolonies.savanna.worldgen.Steppes whole = com.antcolonies.savanna.worldgen.Steppes.of(ground.random().sampler());
+            helper.assertTrue(whole != null, "no steppes in this world at all");
+            java.util.Set<com.antcolonies.savanna.worldgen.Steppes.Steppe> steppes = new java.util.LinkedHashSet<>();
+            for (int x = -3072; x <= 3072; x += 1024) {
+                for (int z = -3072; z <= 3072; z += 1024) {
+                    steppes.addAll(whole.within(x, z, 1024));
+                }
+            }
+            for (var s : steppes) {
+                all++;
+                long from = System.nanoTime();
+                var big = com.antcolonies.savanna.worldgen.HighlandCaveStructure.of(registries, source, ground.random(), seed, s);
+                double first = (System.nanoTime() - from) / 1e6;
+                long longest = 0, sum = 0;
+                int asked = 0;
+                int withFig = 0;
+                for (HighlandCaves.Cave cave : big) {
+                    withFig += cave.fig() != null ? 1 : 0;
+                    if (cave.sky() == null) {
+                        wrong.add("a big cave with no skylight at " + cave.x() + " " + cave.z());
+                    }
+                    if (!com.antcolonies.savanna.worldgen.HighlandCaveStructure.in(registries, source, ground.random(), seed, new net.minecraft.world.level.ChunkPos(cave.x() >> 4, cave.z() >> 4))
+                            .contains(cave)) {
+                        wrong.add("new land would not make the big cave at " + cave.x() + " " + cave.z());
+                    }
+                }
+                int[] counts = new int[3]; // caverns, kopjes with a mouth, hero kopjes
+                List<int[]> at = new ArrayList<>();
+                for (String name : new String[] {"kopje_caverns", "kopjes"}) {
+                    var set = sets.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name));
+                    var structure = set.structures().get(0).structure().value();
+                    var grid = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) set.placement();
+                    int wide = 16 * grid.spacing(), far = 760;
+                    for (int gx = Math.floorDiv(s.x - far, wide); gx <= Math.floorDiv(s.x + far, wide); gx++) {
+                        for (int gz = Math.floorDiv(s.z - far, wide); gz <= Math.floorDiv(s.z + far, wide); gz++) {
+                            var chunk = grid.getPotentialStructureChunk(seed, gx * grid.spacing(), gz * grid.spacing());
+                            if (s.outside(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ()) > 40) {
+                                continue;
+                            }
+                            long began = System.nanoTime();
+                            var stub = structure.findValidGenerationPoint(new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(registries, ground.generator(), source,
+                                    ground.random(), level.getStructureManager(), seed, chunk, level, structure.biomes()::contains));
+                            long took = System.nanoTime() - began;
+                            sum += took;
+                            longest = Math.max(longest, took);
+                            asked++;
+                            if (stub.isEmpty()) {
+                                continue;
+                            }
+                            for (var piece : stub.get().getPiecesBuilder().build().pieces()) {
+                                if (piece instanceof com.antcolonies.savanna.worldgen.KopjeCavernPiece cavern) {
+                                    counts[0]++;
+                                    kinds.merge(cavern.archetype().name().toLowerCase(java.util.Locale.ROOT), 1, Integer::sum);
+                                    int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
+                                    for (int[] o : at) {
+                                        if (Math.hypot(o[0] - x, o[1] - z) < com.antcolonies.savanna.worldgen.KopjeCavernStructure.APART) {
+                                            wrong.add("two caverns " + (int) Math.hypot(o[0] - x, o[1] - z) + " apart at " + x + " " + z);
+                                        }
+                                    }
+                                    for (HighlandCaves.Cave cave : big) {
+                                        if (Math.hypot(cave.x() - x, cave.z() - z) < com.antcolonies.savanna.worldgen.KopjeCavernStructure.FROM_CAVE) {
+                                            wrong.add("a cavern by a big cave at " + x + " " + z);
+                                        }
+                                    }
+                                    at.add(new int[] {x, z});
+                                } else if (piece instanceof com.antcolonies.savanna.worldgen.KopjePiece kopje && kopje.pick().kind().hero) {
+                                    counts[2]++;
+                                    counts[1] += com.antcolonies.savanna.worldgen.kopje.Kopje.of(kopje.pick()).grotto != null ? 1 : 0;
+                                }
+                            }
+                        }
+                    }
+                }
+                report.append(String.format("%n  seed %d steppe %d %d: %d big caves (%d with a fig), %d caverns, %d of %d hero kopjes with a mouth; its big caves found in %.0f ms, its %d kopje and cavern places %.1f ms each, the longest %.0f ms",
+                        seed, s.x, s.z, big.size(), withFig, counts[0], counts[1], counts[2], first, asked, sum / 1e6 / Math.max(1, asked), longest / 1e6));
+                caves += big.size();
+                figs += withFig;
+                caverns += counts[0];
+                mouths += counts[1];
+                heroes += counts[2];
+                noCave += big.isEmpty() ? 1 : 0;
+                fewCaverns += counts[0] < 2 ? 1 : 0;
+                noMouth += counts[1] == 0 ? 1 : 0;
+                if (counts[0] > com.antcolonies.savanna.worldgen.KopjeCavernStructure.A_STEPPE) {
+                    wrong.add(counts[0] + " caverns in the steppe at " + s.x + " " + s.z);
+                }
+            }
+        }
+        report.append(String.format("%n  %d steppes: %d big caves (%d with a fig), %d caverns %s, %d of %d hero kopjes with a mouth; %d steppes with no big cave, %d with under 2 caverns, %d with no mouth",
+                all, caves, figs, caverns, kinds, mouths, heroes, noCave, fewCaverns, noMouth));
+        SavannaMod.LOGGER.info(report.toString());
+        helper.assertTrue(wrong.isEmpty(), wrong + " " + report);
+        helper.assertTrue(all >= 6 && noCave <= all / 6 && fewCaverns <= all / 6 && noMouth <= all / 6 && figs >= caves * 3 / 4 && kinds.size() == 3, report.toString());
+        helper.succeed();
+    }
+
+    /**
      * The highland's caves on real seeds (step 4), as they are planned before any chunk is made: every chunk of a steppe is asked as
      * the world asks it. No still water beside or over air; from a big cave's door in the gorge a player can walk to its hall, its
      * rooms and its way out on top; none opens into a kopje. How many there are and how long they take is in the log.
@@ -509,7 +622,7 @@ public class HighlandTests {
         var registries = level.registryAccess();
         StringBuilder report = new StringBuilder("[highland caves]");
         List<String> wrong = new ArrayList<>();
-        int big = 0, hollows = 0, behind = 0, streams = 0;
+        int big = 0, hollows = 0, behind = 0, streams = 0, all = 0, none = 0;
         for (long seed : SavannaWorldTests.GROUND_SEEDS) {
             MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
             BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, level);
@@ -518,16 +631,22 @@ public class HighlandTests {
             long start = System.nanoTime(), longest = 0;
             int asked = 0;
             List<HighlandCaves.Cave> caves = new ArrayList<>();
-            for (int a = -5; a <= 5; a++) {
-                for (int b = -5; b <= 5; b++) {
-                    HighlandCaves.Cave cave = com.antcolonies.savanna.worldgen.HighlandCaveStructure.big(registries, source, ground.random(), seed, a * 640 + 320, b * 640 + 320);
-                    if (cave != null) {
-                        caves.add(cave);
-                    }
+            com.antcolonies.savanna.worldgen.Steppes whole = com.antcolonies.savanna.worldgen.Steppes.of(ground.random().sampler());
+            java.util.Set<com.antcolonies.savanna.worldgen.Steppes.Steppe> steppes = new java.util.LinkedHashSet<>();
+            for (int x = -3072; x <= 3072; x += 1024) {
+                for (int z = -3072; z <= 3072; z += 1024) {
+                    steppes.addAll(whole.within(x, z, 1024));
                 }
             }
+            for (var s : steppes) { // whole steppes: up to two a steppe, by its one river
+                var its = com.antcolonies.savanna.worldgen.HighlandCaveStructure.of(registries, source, ground.random(), seed, s);
+                caves.addAll(its);
+                none += its.isEmpty() ? 1 : 0;
+                report.append(String.format("%n  seed %d steppe %d %d: %d big caves", seed, s.x, s.z, its.size()));
+            }
+            all += steppes.size();
             double finding = (System.nanoTime() - start) / 1e6;
-            report.append(String.format("%n  seed %d: %d big caves in 7040 by 7040 blocks, %.0f ms to find", seed, caves.size(), finding));
+            report.append(String.format("%n  seed %d: %d big caves in the steppes within 3,000 blocks, %.0f ms to find", seed, caves.size(), finding));
             big += caves.size();
             for (HighlandCaves.Cave cave : caves) {
                 streams += cave.out() != null ? 1 : 0;
@@ -558,6 +677,8 @@ public class HighlandTests {
             report.append(String.format("%n    round the first, %d chunks: %d hollows, %d behind falls; %.2f ms a chunk, the longest %.0f ms", asked, here, falls, (System.nanoTime() - start) / 1e6 / asked, longest / 1e6));
         }
         SavannaMod.LOGGER.info(report.toString());
+        report.append(String.format("%n  %d steppes, %d with no big cave", all, none));
+        helper.assertTrue(none <= all / 6, "steppes with no big cave: " + report);
         // (hollows: 20 till whole steppes, each with its one river)
         helper.assertTrue(big >= 3 && hollows >= 10 && streams >= 1, big + " big caves, " + hollows + " hollows, " + behind + " behind falls, " + streams + " streams: " + report);
         helper.assertTrue(wrong.isEmpty(), wrong + " " + report);

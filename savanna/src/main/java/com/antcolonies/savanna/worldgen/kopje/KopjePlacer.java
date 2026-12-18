@@ -40,7 +40,8 @@ public final class KopjePlacer {
 
     /** The box it may put blocks in, its middle column's corner and its lowest rock at {@code foot}. */
     public static BoundingBox box(Kopje k, BlockPos foot) {
-        return new BoundingBox(foot.getX() - k.half, foot.getY() - ROOT_MOST, foot.getZ() - k.half, foot.getX() + k.half - 1, foot.getY() + k.tall, foot.getZ() + k.half - 1);
+        int more = k.grotto == null ? 0 : APRON; // (the land levelled before its mouth)
+        return new BoundingBox(foot.getX() - k.half - more, foot.getY() - ROOT_MOST, foot.getZ() - k.half - more, foot.getX() + k.half - 1 + more, foot.getY() + k.tall, foot.getZ() + k.half - 1 + more);
     }
 
     /** Puts in the part of it inside {@code box}; how many blocks of rock. {@code ground}: the first free height of a column. */
@@ -119,51 +120,76 @@ public final class KopjePlacer {
         return true;
     }
 
-    /** How far out in front of a grotto's mouth the land is cut down so it can be walked into ({@link #apron}), and how wide either side. */
-    static final int APRON = 4, APRON_WIDE = 1;
+    /** How far out in front of a grotto's mouth the land is levelled so it is seen and walked into from the plain ({@link #apron}), and how wide either side. */
+    static final int APRON = 16, APRON_WIDE = 9;
+    /** Before the mouth the land is level this far out and this far to either side, and brought up to the floor where it lies lower nearer than that. */
+    private static final int LEVEL_OUT = 3, LEVEL_WIDE = 5, FILLED = 6;
 
     /**
-     * The land in front of a grotto's mouth, cut down where it rises (its foot lies at the lowest ground round it, so the land on its other
-     * sides may stand higher than its floor): {@code d} blocks out its top is at most {@code d - 1} above the floor's mud, a ramp of a
-     * block a step up to the land, its top block what lay on top there before.
+     * The land in front of a grotto's mouth (the page's rule, {@code tools/drylands/steppe_land/openings.js}): its foot lies at the lowest
+     * ground round it, so the land on its other sides may stand higher than its floor and hide the mouth. Level with the floor's mud 3 blocks
+     * out and 5 to either side, then rising 3 blocks in 5 to the land as it was; right before the mouth land lying lower is brought up to the
+     * floor. Its top block is what lay on top there before. Never by water.
      */
     private static void apron(WorldGenLevel level, Kopje k, BlockPos foot, BoundingBox box, BlockPos.MutableBlockPos at, int flags) {
         Grotto g = k.grotto;
-        int[] out = KopjeShape.WAYS[g.way], side = {out[1], -out[0]};
-        it.unimi.dsi.fastutil.longs.LongOpenHashSet done = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
-        g.mouth.forEach((long m) -> {
-            int mx = BlockPos.getX(m), mz = BlockPos.getZ(m);
-            for (int d = 1; d <= APRON; d++) {
-                for (int s = -APRON_WIDE; s <= APRON_WIDE; s++) {
-                    int x = mx + out[0] * d + side[0] * s, z = mz + out[1] * d + side[1] * s;
-                    if (k.at(x, 0, z) != KopjeShape.AIR || g.floor(x, z) || !done.add(BlockPos.asLong(x, 0, z))) {
-                        continue;
+        int[] out = KopjeShape.WAYS[g.way];
+        int floor = foot.getY() - 1;
+        for (int x = -k.half - APRON; x < k.half + APRON; x++) {
+            for (int z = -k.half - APRON; z < k.half + APRON; z++) {
+                int[] b = g.before(x, z);
+                if (b == null || b[0] >= APRON || Math.abs(b[1]) > APRON_WIDE || k.at(x, 0, z) != KopjeShape.AIR || g.floor(x, z)) {
+                    continue;
+                }
+                int wx = foot.getX() + x, wz = foot.getZ() + z, most = floor + (int) Math.floor(Math.max(0, Math.max(b[0] - LEVEL_OUT, Math.abs(b[1]) - LEVEL_WIDE)) * 0.6);
+                if (!box.isInside(at.set(wx, most, wz))) {
+                    continue;
+                }
+                int land = Integer.MIN_VALUE; // the land's top under anything of the kopje's own (an overhang over the mouth)
+                boolean wet = false;
+                for (int y = foot.getY() + APRON; y > floor - 6 && !wet; y--) {
+                    BlockState there = level.getBlockState(at.set(wx, y, wz));
+                    wet = !there.getFluidState().isEmpty();
+                    if (k.at(x, y - foot.getY(), z) == KopjeShape.AIR && there.isSolid() && !there.is(BlockTags.LEAVES) && !there.is(BlockTags.LOGS)) {
+                        land = y;
+                        break;
                     }
-                    int wx = foot.getX() + x, wz = foot.getZ() + z, most = foot.getY() + d - 2;
-                    if (!box.isInside(at.set(wx, most, wz))) {
-                        continue;
+                }
+                if (wet || land == Integer.MIN_VALUE || land == most) {
+                    continue;
+                }
+                for (int[] d : KopjeShape.WAYS) { // (nor beside water that would run into the cut)
+                    for (int y = Math.min(most, land) + 1; !wet && y <= Math.max(most, land) + 1; y++) {
+                        wet = !level.getFluidState(at.set(wx + d[0], y, wz + d[1])).isEmpty();
                     }
-                    int land = Integer.MIN_VALUE; // the land's top under anything of the kopje's own (an overhang over the mouth)
-                    for (int y = foot.getY() + APRON + 3; y > most; y--) {
-                        BlockState there = level.getBlockState(at.set(wx, y, wz));
-                        if (k.at(x, y - foot.getY(), z) == KopjeShape.AIR && there.isSolid() && !there.is(BlockTags.LEAVES) && !there.is(BlockTags.LOGS)) {
-                            land = y;
-                            break;
-                        }
-                    }
-                    if (land <= most) {
-                        continue;
-                    }
-                    BlockState top = level.getBlockState(at.set(wx, land, wz));
+                }
+                if (wet || land == Integer.MIN_VALUE || land == most) {
+                    continue;
+                }
+                BlockState top = level.getBlockState(at.set(wx, land, wz));
+                top = top.isCollisionShapeFullBlock(level, at) ? top : Blocks.PACKED_MUD.defaultBlockState();
+                if (land > most) {
                     for (int y = land + 1; y > most; y--) {
                         if (k.at(x, y - foot.getY(), z) == KopjeShape.AIR) {
                             level.setBlock(at.set(wx, y, wz), Blocks.AIR.defaultBlockState(), flags);
                         }
                     }
-                    level.setBlock(at.set(wx, most, wz), top.isCollisionShapeFullBlock(level, at) ? top : Blocks.PACKED_MUD.defaultBlockState(), flags);
+                    level.setBlock(at.set(wx, most, wz), top, flags);
+                } else if (b[0] < FILLED && Math.abs(b[1]) < FILLED && most == floor) {
+                    BlockState under = level.getBlockState(at.set(wx, land - 1, wz));
+                    under = under.isCollisionShapeFullBlock(level, at) ? under : top;
+                    for (int y = land; y < floor; y++) {
+                        level.setBlock(at.set(wx, y, wz), under, flags);
+                    }
+                    for (int y = floor + 1; y <= floor + 2; y++) { // (a plant that stood on it)
+                        if (k.at(x, y - foot.getY(), z) == KopjeShape.AIR && !level.getBlockState(at.set(wx, y, wz)).isSolid()) {
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), flags);
+                        }
+                    }
+                    level.setBlock(at.set(wx, floor, wz), top, flags);
                 }
             }
-        });
+        }
     }
 
     /** A grotto's, a painting's or a gong's block. */

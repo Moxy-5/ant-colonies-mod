@@ -7,6 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.antcolonies.debug.Perf;
+import com.antcolonies.savanna.tree.TreeShapes;
+import com.antcolonies.savanna.tree.TreeStage;
+import com.antcolonies.savanna.tree.steppe.SteppeTreeShape;
 import com.antcolonies.savanna.registry.SavannaStructures;
 import com.antcolonies.savanna.worldgen.kopje.Kopje;
 import com.antcolonies.savanna.worldgen.kopje.Kopjes;
@@ -81,10 +84,10 @@ public class HighlandCaveStructure extends Structure {
         return caves == null ? List.of() : caves.bigs(x, z, STREAM, around(registries, biomes, random, seed)).stream().filter(c -> c.out() != null).map(HighlandCaves.Cave::out).toList();
     }
 
-    /** For the tests: the big cave of the 640 by 640 blocks a spot lies in, or null. */
-    public static HighlandCaves.@Nullable Cave big(RegistryAccess registries, BiomeSource biomes, RandomState random, long seed, int x, int z) {
+    /** For the tests: a whole steppe's big caves. */
+    public static List<HighlandCaves.Cave> of(RegistryAccess registries, BiomeSource biomes, RandomState random, long seed, Steppes.Steppe steppe) {
         HighlandCaves caves = Highland.caves(random);
-        return caves == null ? null : caves.big(x, z, around(registries, biomes, random, seed));
+        return caves == null ? List.of() : caves.of(steppe, around(registries, biomes, random, seed));
     }
 
     /** The caves of one chunk: its hollows, and the big cave whose hall has its middle there. */
@@ -97,9 +100,10 @@ public class HighlandCaveStructure extends Structure {
         }
         HighlandCaves.Around around = around(registries, biomes, random, seed);
         List<HighlandCaves.Cave> out = new ArrayList<>();
-        HighlandCaves.Cave big = caves.big(x, z, around);
-        if (big != null && big.x() >> 4 == chunk.x && big.z() >> 4 == chunk.z) {
-            out.add(big);
+        for (HighlandCaves.Cave big : caves.bigs(x + 8, z + 8, 0, around)) {
+            if (big.x() >> 4 == chunk.x && big.z() >> 4 == chunk.z) {
+                out.add(big);
+            }
         }
         out.addAll(caves.hollows(chunk.x, chunk.z, around));
         return out;
@@ -119,6 +123,17 @@ public class HighlandCaveStructure extends Structure {
         return best == null ? null : new BlockPos[] {new BlockPos(best.door().x(), best.door().level() + 2, best.door().z()), new BlockPos(best.x(), best.floor(), best.z())};
     }
 
+    /** The old rock fig leaning over a big cave's sinkhole. */
+    private static GiantTreePiece fig(HighlandCaves.Cave cave) {
+        long seed = (long) cave.x() * 341873128712L + cave.z() * 132897987541L & 0xFFFFFFFFL;
+        while (SteppeTreeShape.form(SteppeTreeShape.Tree.ROCK_FIG, seed) != SteppeTreeShape.Form.ANCIENT_FIG) {
+            seed = seed * 1103515245L + 12345 & 0xFFFFFFFFL;
+        }
+        GiantTreeStructure.Pick pick = new GiantTreeStructure.Pick(SteppeTreeShape.Tree.ROCK_FIG.kind, seed, TreeShapes.GROWN, TreeStage.LIVING);
+        BlockPos at = BlockPos.containing(cave.fig().x(), cave.fig().y(), cave.fig().z());
+        return new GiantTreePiece(pick, at, TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage()).box(at));
+    }
+
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         long start = System.nanoTime();
@@ -134,6 +149,9 @@ public class HighlandCaveStructure extends Structure {
                         builder.addPiece(new KopjeSpringPiece(cave.out()));
                     }
                     builder.addPiece(new HighlandCavePiece(cave.runs()));
+                    if (cave.fig() != null) {
+                        builder.addPiece(fig(cave));
+                    }
                 }
             }));
         } finally {

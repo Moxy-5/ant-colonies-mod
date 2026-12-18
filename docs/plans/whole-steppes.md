@@ -152,4 +152,38 @@ running up; 69 great falls, 2 of them outside a steppe (each just past the edge)
 world's own river bed lies; 2 end in a pool. No leak at a fall, a lake or a mouth (`theHighlandsRiversHoldTheirWater`). The caves: 6 big ones, 16 hollows, 5 streams on
 the three seeds (fewer hollows than the old highland's many rivers gave; the test asks 10).
 
-**Left.** Step 4, the caves' openings (the sinkholes, the kopje mouths). The big grey rocks of the page are not in the game yet. Not looked at by me in a running world.
+**Left (then).** Step 4, the caves' openings: below.
+
+## Step 4, as built (2026-12-17): the caves' openings
+
+**In plain words.** Every whole steppe now has ways in that are found by walking. One or two big caves by its river, each with a sinkhole 16 blocks across over its
+lake, a broken ring of rock round the hole and an old rock fig beside it. Three of Neon's caverns, one of each kind, at least 170 blocks from each other and 110 from a
+big cave. And the grotto kopjes' mouths are 6 to 9 blocks across and about 5 high, chosen so that they show from the plain, with the land before them levelled.
+
+**The code.**
+- `worldgen/HighlandCaves`: `of(Steppe, Around)`, a whole steppe's big caves (the page's `w.best`: the best places beside its one river, `BEST` 2, `APART` 240),
+  worked out once a steppe; `Hall` takes `sink` (`SINK` 8: the page's `w.sink`); `Cut.rim` (the page's `rim`, block runs of the new kind `RIM`); `Hall.fig`, the fig's
+  place 12 blocks from the sinkhole's middle (`Cave.fig`); `bigs` answers from the steppes. `HighlandCaveStructure` adds the fig as a tree piece (an old rock fig) and
+  takes each chunk's big cave from its steppe.
+- `worldgen/kopje/Grotto`: the page's sizes (half its width 3.1 to 4.6, 4.6 or 5.4 high), its `SEEN` rule (9 open lines from 7 blocks out to 2 blocks in) and its
+  score; never hollowed under a pocket of soil; `before(x, z)`, where a column lies before the mouth. `KopjePlacer.apron` is the page's rule (level 3 out and 5 aside,
+  then up 3 in 5, 16 out and 9 aside; land lying lower brought up to the floor right before the mouth; never by water). No corkwood before a mouth (`KopjeTrees`).
+- `worldgen/KopjeCavernStructure`: `chosen`, a steppe's three caverns: of the grid's chunks 45 blocks or more inside it, in an order of their own, the first three
+  where one fits, apart, one of each kind (was: any grid chunk that fitted, the kind by dice).
+
+**Where the game differs from the page.** The page picks the side of a kopje its mouth opens to by the land before it. In the game a kopje is worked out from its
+number alone, before the land is known, so the side is the one where most of the mouth shows, and the land is levelled before it whatever side that is (my pick).
+The big grey rocks of the page are still not in the game.
+
+**Counted on the three survey seeds** (`HighlandTests.everySteppeHasItsWaysIn`, the 8 steppes within 3,000 blocks): 12 big caves, every steppe with one or two, all 12
+with a sinkhole and a fig, each one made by new land where it lies; 24 caverns, three to every steppe, 8 of each kind; 36 of 59 hero kopjes with a mouth (one
+steppe's 5 hero kopjes have none). Grottos fit every hero kopje picked for one but some sentinels (115 of 130, was 49 of 130), every floor still lit (`GrottoTest`).
+
+**Time (step 5 was cut to this by the user, 2026-12-17: "Yes, timing only").** Measured in the tests, not in a running world. The first time new land comes near a
+steppe its big caves are worked out once: 0.8 to 1.8 seconds a steppe, on a worker thread. After that nothing new is paid: a kopje or cavern place takes 26 to 46 ms
+(the kopje's own shape, 34 ms before this step and 34 ms now by `GrottoTest`), the longest 342 ms. Not measured: frames in a real world while this happens.
+
+**Tests run:** `worldgen`, `ground`, `trees` on 6 servers. From the first run the grotto test found three things, all fixed: the land before a mouth column that
+lies behind the outermost one, a grotto hollowed under a soil pocket, and a fig's limb in a grotto (the test now takes it as tree wood). Flakes: BUGS 657 again, and
+two tree-cutting tests once (BUGS, the last entry).
+

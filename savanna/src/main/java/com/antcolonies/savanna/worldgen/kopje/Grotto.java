@@ -32,13 +32,19 @@ public final class Grotto {
     static final double SHARE = 0.65;
     /** The sky light a floor needs by day so no monster spawns on it: Minecraft spawns one only where it is 7 or less. */
     public static final int LIT = 8;
-    /** The egg: its length, half its width, its height (blocks), and how square its sides are (the page's lumps: 2.3 to 2.6). */
-    private static final double[] LENGTH = {9, 11, 13}, WIDTH = {2.6, 3.1, 3.6}, HIGH = {4.6, 3.7};
+    /**
+     * The egg: its length, half its width, its height (blocks), and how square its sides are (the page's lumps: 2.3 to 2.6). Wide and high since
+     * whole steppes ({@code docs/plans/whole-steppes.md}, step 4; {@code tools/drylands/steppe_land/openings.js}): a dark mouth 6 to 9 across,
+     * seen from the plain.
+     */
+    private static final double[] LENGTH = {9, 11, 13}, WIDTH = {3.1, 3.8, 4.6}, HIGH = {5.4, 4.6};
     private static final double SQUARE = 2.4, ROUGH = 0.12;
     /** How many of the smallest sizes are tried where its own does not fit. */
     private static final int SMALL = 4;
     /** How much of a floor must lie under rock, how far in it must reach on foot, how many holes off its mouth it may have. */
-    private static final int ROOFED = 14, DEEP = 5, LEAKS = 6;
+    private static final int ROOFED = 20, DEEP = 5, LEAKS = 10;
+    /** How much of its mouth must show from the plain before it: the open lines, of 13 across and 5 high, from 7 blocks out to 2 blocks in. */
+    private static final int SEEN = 9;
     /** The most skylights, and the longest one through the rock. */
     private static final int SHAFTS = 2, SHAFT_MOST = 12;
 
@@ -95,6 +101,28 @@ public final class Grotto {
     public LongSet floor() {
         return floor.keySet();
     }
+
+    /**
+     * Where a column lies before its mouth: how far out from its outermost mouth column (0: the first outside) and how far to the side of
+     * the mouth's middle; null well behind the mouth's line.
+     */
+    public int @Nullable [] before(int x, int z) {
+        int[] out = KopjeShape.WAYS[way];
+        if (front == Integer.MIN_VALUE) {
+            long across = 0;
+            for (long m : mouth) {
+                front = Math.max(front, BlockPos.getX(m) * out[0] + BlockPos.getZ(m) * out[1]);
+                across += BlockPos.getX(m) * out[1] - BlockPos.getZ(m) * out[0];
+            }
+            middle = (int) Math.round((double) across / mouth.size());
+        }
+        int e = x * out[0] + z * out[1] - front - 1;
+        // (a ragged face: a mouth column may lie a little behind the outermost one, and the land before it is levelled as well)
+        return e < -BEHIND ? null : new int[] {Math.max(0, e), x * out[1] - z * out[0] - middle};
+    }
+
+    private int front = Integer.MIN_VALUE, middle;
+    private static final int BEHIND = 6;
 
     // ---------------------------------------------------------------- where it goes
 
@@ -196,7 +224,7 @@ public final class Grotto {
                         break; // (the egg narrows upward)
                     }
                     byte was = k.at(x, y, z);
-                    if (was == KopjeShape.SOIL || was == KopjeShape.WATER || k.at(x, y + 1, z) == KopjeShape.WATER) {
+                    if (was == KopjeShape.SOIL || was == KopjeShape.WATER || k.at(x, y + 1, z) == KopjeShape.WATER || k.at(x, y + 1, z) == KopjeShape.SOIL) { // (nor is a pocket's soil left hanging as a roof)
                         return no("pocket or pool"); // a pocket or a pool is never broken into
                     }
                     if (was == KopjeShape.AIR) {
@@ -275,7 +303,21 @@ public final class Grotto {
         if (roofed < ROOFED || deep < DEEP || leaks > LEAKS) {
             return no(leaks > LEAKS ? "leaks" : roofed < ROOFED ? "roofed" : "deep");
         }
-        double good = roofed + 3 * Math.min(deep, 10) - 6 * leaks + 4 * KopjeShape.hash2(w * 31 + s, 502, seed);
+        // what of it shows from the plain before it
+        int seen = 0, u0 = (int) Math.round(face - .5 * (ix + iz));
+        for (int v = -6; v <= 6; v++) {
+            for (int y = 0; y < 5; y++) {
+                boolean clear = true;
+                for (int o = 2; o > -8 && clear; o--) {
+                    clear = open(k, carved, (s + v) * lx + (u0 + o) * ix, y, (s + v) * lz + (u0 + o) * iz);
+                }
+                seen += clear ? 1 : 0;
+            }
+        }
+        if (seen < SEEN) {
+            return no("hidden");
+        }
+        double good = roofed + 4 * Math.min(deep, 10) + 3 * seen - 5 * leaks + 4 * KopjeShape.hash2(w * 31 + s, 502, seed);
         return new Try(w, carved, floor, mouth, deep, good);
     }
 

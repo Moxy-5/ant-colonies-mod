@@ -209,7 +209,8 @@ public class KopjeCavernTests {
         String report = String.format("%d places in the rocky steppe (%.1f km2): %d caverns (%.1f per 500x500 steppe), archetypes=%s; %.1f ms a place, %.0f at most",
                 places, km2, stand, per500, archetypes, nanos / 1e6 / Math.max(1, places), slowest / 1e6);
         SavannaMod.LOGGER.info("[biome maps] kopje caverns: {}", report);
-        helper.assertTrue(places >= 20 && stand >= 8, "too few kopje caverns spawned in rocky steppe: " + report);
+        // (three to a whole steppe since whole steppes, step 4: HighlandTests.everySteppeHasItsWaysIn counts them steppe by steppe)
+        helper.assertTrue(places >= 20 && stand >= 3, "too few kopje caverns spawned in rocky steppe: " + report);
         helper.assertTrue(archetypes.size() >= 2, "missing cavern archetype variety: " + report);
         helper.succeed();
     }

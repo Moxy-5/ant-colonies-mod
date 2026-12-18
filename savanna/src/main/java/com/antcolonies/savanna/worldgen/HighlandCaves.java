@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class HighlandCaves {
     /** What a cut block is: air, still water, falling water; and (in {@link Cave#runs}) the rock round it, air open to the sky, water falling outside over a cliff's lip. */
-    public static final int AIR = 1, WATER = 2, FALL = 3, SKIN = 4, OPEN = 5, SPILL = 6;
+    public static final int AIR = 1, WATER = 2, FALL = 3, SKIN = 4, OPEN = 5, SPILL = 6, RIM = 7;
     /** The numbers of one run of blocks: x, z, its lowest and highest block in the world, what it is. */
     public static final int EACH = 5;
 
@@ -60,11 +60,11 @@ public final class HighlandCaves {
      * ends in outside, if any; {@code keep}: the spots no hollow may open by; {@code runs}: its blocks as runs in the world ({@link #EACH}
      * numbers each), the rock round them last.
      */
-    public record Cave(Kind kind, int x, int z, int floor, Door door, @Nullable Spot sky, @Nullable Spot exit, List<Spot> rooms, KopjeSpring.@Nullable Spring out, List<Spot> keep, int[] runs) {
+    public record Cave(Kind kind, int x, int z, int floor, Door door, @Nullable Spot sky, @Nullable Spot exit, List<Spot> rooms, KopjeSpring.@Nullable Spring out, List<Spot> keep, int[] runs, @Nullable Spot fig) {
         /** Whether any of it lies within so many blocks of a spot (a square), less than so deep under a height. */
         boolean under(int px, int pz, int within, int above) {
             for (int i = 0; i < runs.length; i += EACH) {
-                if (Math.abs(runs[i] - px) <= within && Math.abs(runs[i + 1] - pz) <= within && runs[i + 4] != SKIN && runs[i + 3] > above) {
+                if (Math.abs(runs[i] - px) <= within && Math.abs(runs[i + 1] - pz) <= within && runs[i + 4] != SKIN && runs[i + 4] != RIM && runs[i + 3] > above) {
                     return true;
                 }
             }
@@ -124,6 +124,8 @@ public final class HighlandCaves {
         private final Int2ObjectLinkedOpenHashMap<byte[]> cells = new Int2ObjectLinkedOpenHashMap<>();
         /** Water falling outside, over the lip of a cliff: x, z, from, to (the page's heights, {@code to} left out). */
         private final IntArrayList outside = new IntArrayList();
+        /** The rock set on the land round a sinkhole, as runs. */
+        private final IntArrayList rims = new IntArrayList();
 
         Cut(int x, int z, int reach, Taken taken) {
             x0 = Math.floorDiv(x - reach, 16) * 16;
@@ -242,6 +244,21 @@ public final class HighlandCaves {
             }
         }
 
+        /** A broken ring of rock round a sinkhole, a block or so high (the page's {@code rim}). */
+        void rim(double sx, double sz, int r, int high) {
+            for (int a = -r - 3; a <= r + 3; a++) {
+                for (int b = -r - 3; b <= r + 3; b++) {
+                    int x = round(sx) + a, z = round(sz) + b, i = at(x, z);
+                    double d = Math.hypot(a, b) + (noise(x * .31, z * .31, 307) - .5) * 1.6;
+                    if (i >= 0 && d > r + .2 && d < r + 2.4 && hash(x, z, 401) > .3 && !cells.containsKey(i)) {
+                        for (int n : new int[] {x, z, ground[i] + 1, ground[i] + (d < r + 1.3 && hash(x, z, 402) > .5 ? high : 1), RIM}) {
+                            rims.add(n);
+                        }
+                    }
+                }
+            }
+        }
+
         /** The stream outside is part of the land from now on. */
         private void with(KopjeSpring.Spring stream) {
             int[] c = stream.columns();
@@ -279,6 +296,7 @@ public final class HighlandCaves {
                     out.add(n);
                 }
             }
+            out.addAll(rims);
             for (var e : skin.int2ObjectEntrySet()) {
                 add(out, x0 + e.getIntKey() / side, z0 + e.getIntKey() % side, e.getValue(), SKIN, 0);
             }
@@ -363,55 +381,111 @@ public final class HighlandCaves {
         return land.high(x, z) + land.roll(x, z);
     }
 
-    private @Nullable Cave find(int a, int b, Around around) {
-        record Try(HighlandRivers.River r, int k, int side, int x, int z, double score) {
-        }
+    private record Try(HighlandRivers.River r, int k, int side, int x, int z, double score) {
+    }
+
+    /** The places a big cave might lie beside one river, the best first: in the box, or anywhere along it (null). */
+    private List<Try> tries(HighlandRivers.River r, int @Nullable [] box) {
         List<Try> list = new ArrayList<>();
-        int x0 = a * CELL + EDGE, x1 = (a + 1) * CELL - EDGE, z0 = b * CELL + EDGE, z1 = (b + 1) * CELL - EDGE;
-        for (HighlandRivers.River r : rivers.near(x0 - 80, z0 - 80, x1 + 80, z1 + 80)) {
-            for (int k = 8; !r.lake && k < r.x.length - 6; k += 8) {
-                double px = r.x[k], pz = r.z[k];
-                if (px < x0 - 80 || px > x1 + 80 || pz < z0 - 80 || pz > z1 + 80 || r.level[k - 5] != r.level[k + 5] || !land.steppe(px, pz)) {
-                    continue;
-                }
-                for (int side = 1; side >= -1; side -= 2) {
-                    double ax = r.x[k - 4], az = r.z[k - 4], bx = r.x[k + 4], bz = r.z[k + 4], d = Math.hypot(bx - ax, bz - az);
-                    d = d == 0 ? 1 : d;
-                    double way = Math.atan2((bx - ax) / d * side, -(bz - az) / d * side), far = r.half[k] + 50 + 8 * hash(k, side, 411);
-                    int level = 69 + r.level[k];
-                    for (double turn : new double[] {0, .6, -.6, 1, -1}) {
-                        int x = round(px + Math.cos(way + turn) * far), z = round(pz + Math.sin(way + turn) * far);
-                        if (x < x0 || x >= x1 || z < z0 || z >= z1) {
-                            continue;
-                        }
-                        double lo = Math.min(high(x, z), Math.min(Math.min(high(x + 16, z), high(x - 16, z)), Math.min(high(x, z + 16), high(x, z - 16))));
-                        if (lo >= level + 8) {
-                            list.add(new Try(r, k, side, x, z, Math.min(14, lo - level) + 2 * hash(x, z, 412)));
-                        }
+        for (int k = 8; !r.lake && k < r.x.length - 6; k += 8) {
+            double px = r.x[k], pz = r.z[k];
+            if (box != null && (px < box[0] - 80 || px > box[1] + 80 || pz < box[2] - 80 || pz > box[3] + 80) || r.level[k - 5] != r.level[k + 5] || !land.steppe(px, pz)) {
+                continue;
+            }
+            for (int side = 1; side >= -1; side -= 2) {
+                double ax = r.x[k - 4], az = r.z[k - 4], bx = r.x[k + 4], bz = r.z[k + 4], d = Math.hypot(bx - ax, bz - az);
+                d = d == 0 ? 1 : d;
+                double way = Math.atan2((bx - ax) / d * side, -(bz - az) / d * side), far = r.half[k] + 50 + 8 * hash(k, side, 411);
+                int level = 69 + r.level[k];
+                for (double turn : new double[] {0, .6, -.6, 1, -1}) {
+                    int x = round(px + Math.cos(way + turn) * far), z = round(pz + Math.sin(way + turn) * far);
+                    if (box != null && (x < box[0] || x >= box[1] || z < box[2] || z >= box[3])) {
+                        continue;
+                    }
+                    double lo = Math.min(high(x, z), Math.min(Math.min(high(x + 16, z), high(x - 16, z)), Math.min(high(x, z + 16), high(x, z - 16))));
+                    if (lo >= level + 8) {
+                        list.add(new Try(r, k, side, x, z, Math.min(14, lo - level) + 2 * hash(x, z, 412)));
                     }
                 }
             }
         }
-        list.sort(Comparator.comparingDouble((Try t) -> -t.score).thenComparingInt(t -> t.x).thenComparingInt(t -> t.z));
+        return list;
+    }
+
+    /** The cave at one such place, if its door, its roof and its room are there. */
+    private @Nullable Cave at(Try t, Around around, int sink) {
+        Cut c = new Cut(t.x, t.z, WIDEST + 24, around.of(t.x, t.z));
+        Door d = door(c, t.r, t.k, t.side);
+        if (d == null || d.deep < 7) {
+            return null;
+        }
+        int lo = 999;
+        boolean wet = false;
+        for (int p = -20; p <= 20 && !wet; p += 4) {
+            for (int q = -20; q <= 20; q += 4) {
+                lo = Math.min(lo, c.ground(t.x + p, t.z + q));
+                wet |= c.water(t.x + p, t.z + q) != 0 || c.away(t.x + p, t.z + q) < 8 || c.taken(t.x + p, t.z + q);
+            }
+        }
+        return !wet && lo >= d.level + 7 ? new Hall(c, d, t.x, t.z, lo, sink).make() : null;
+    }
+
+    private static final Comparator<Try> BEST_FIRST = Comparator.comparingDouble((Try t) -> -t.score).thenComparingInt(t -> t.x).thenComparingInt(t -> t.z);
+
+    private @Nullable Cave find(int a, int b, Around around) {
+        List<Try> list = new ArrayList<>();
+        int[] box = {a * CELL + EDGE, (a + 1) * CELL - EDGE, b * CELL + EDGE, (b + 1) * CELL - EDGE};
+        for (HighlandRivers.River r : rivers.near(box[0] - 80, box[2] - 80, box[1] + 80, box[3] + 80)) {
+            list.addAll(tries(r, box));
+        }
+        list.sort(BEST_FIRST);
         for (Try t : list.subList(0, Math.min(TRIES, list.size()))) {
-            Cut c = new Cut(t.x, t.z, WIDEST + 24, around.of(t.x, t.z));
-            Door d = door(c, t.r, t.k, t.side);
-            if (d == null || d.deep < 7) {
-                continue;
-            }
-            int lo = 999;
-            boolean wet = false;
-            for (int p = -20; p <= 20 && !wet; p += 4) {
-                for (int q = -20; q <= 20; q += 4) {
-                    lo = Math.min(lo, c.ground(t.x + p, t.z + q));
-                    wet |= c.water(t.x + p, t.z + q) != 0 || c.away(t.x + p, t.z + q) < 8 || c.taken(t.x + p, t.z + q);
-                }
-            }
-            if (!wet && lo >= d.level + 7) {
-                return new Hall(c, d, t.x, t.z, lo).make();
+            Cave cave = at(t, around, 0);
+            if (cave != null) {
+                return cave;
             }
         }
         return null;
+    }
+
+    // ---------------------------------------------------------------- a whole steppe's big caves
+
+    /** A whole steppe has so many big caves at most, so far apart; the skylight of each is a sinkhole so far across at the top, from its middle, for one to find it walking. */
+    static final int BEST = 2, APART = 240, SINK = 8;
+    /** No big cave's middle lies farther from its steppe's than this. */
+    private static final int STEPPE_REACH = 1000;
+    private final Map<Steppes.Steppe, List<Cave>> steppes = new ConcurrentHashMap<>();
+    /** Each steppe's caverns of Neon's ({@link KopjeCavernStructure}), kept here as this is the running world's. */
+    final Map<Steppes.Steppe, List<KopjeCavernStructure.Chosen>> caverns = new ConcurrentHashMap<>();
+
+    /** A whole steppe's big caves (the page's {@code w.best}): the best places beside its one river, apart. */
+    public List<Cave> of(Steppes.Steppe s, Around around) {
+        List<Cave> kept = steppes.get(s);
+        if (kept == null) {
+            synchronized (steppes) {
+                kept = steppes.get(s);
+                if (kept == null) {
+                    List<Try> list = tries(rivers.ownRiver(s), null);
+                    list.removeIf(t -> Math.abs(t.x - s.x) > STEPPE_REACH || Math.abs(t.z - s.z) > STEPPE_REACH);
+                    list.sort(BEST_FIRST);
+                    List<Cave> made = new ArrayList<>();
+                    for (Try t : list) {
+                        if (made.size() >= BEST) {
+                            break;
+                        }
+                        if (made.stream().anyMatch(o -> Math.hypot(o.x - t.x, o.z - t.z) < APART)) {
+                            continue;
+                        }
+                        Cave cave = at(t, around, SINK);
+                        if (cave != null) {
+                            made.add(cave);
+                        }
+                    }
+                    steppes.put(s, kept = List.copyOf(made));
+                }
+            }
+        }
+        return kept;
     }
 
     /** One big cave as it is being cut. */
@@ -420,8 +494,11 @@ public final class HighlandCaves {
         final Door d;
         final int cx, cz, seed, top, f;
         final double lx, lz;
+        /** 0: a shaft over the lake; more: a sinkhole so far across at the top, from its middle. */
+        final int sink;
 
-        Hall(Cut c, Door d, int cx, int cz, int lo) {
+        Hall(Cut c, Door d, int cx, int cz, int lo, int sink) {
+            this.sink = sink;
             this.c = c;
             this.d = d;
             this.cx = cx;
@@ -488,8 +565,19 @@ public final class HighlandCaves {
             }
             c.passage(mouth, seed);
             c.passage(way, seed);
-            // the light from above: a shaft over the lake
-            for (int a = -5; a <= 5; a++) {
+            // the light from above: a shaft over the lake; in a whole steppe a wide sinkhole, for one to find it walking
+            for (int a = -sink - 2; sink > 0 && a <= sink + 2; a++) {
+                for (int e = -sink - 2; e <= sink + 2; e++) {
+                    int x = round(lx) + a, z = round(lz) + e, up = c.ground(x, z);
+                    double far = Math.hypot(a, e), n = noise(x * .25, z * .25, seed + 6) - .5;
+                    for (int y = f + 5; y < up; y++) {
+                        if (far < 4.6 + (sink - 4.6) * Highland.smooth(up - 8, up - 1, y + n * 3) + n * 2.2) {
+                            c.carve(x, y, z, -1);
+                        }
+                    }
+                }
+            }
+            for (int a = -5; sink == 0 && a <= 5; a++) {
                 for (int e = -5; e <= 5; e++) {
                     int x = round(lx) + a, z = round(lz) + e;
                     if (Math.hypot(a, e) / (3 + 1.6 * (noise(x * .4, z * .4, seed + 6) - .5)) < 1) {
@@ -507,7 +595,28 @@ public final class HighlandCaves {
                 keep.add(exit);
             }
             basins();
-            return new Cave(Kind.BIG, cx, cz, f + 1, d, new Spot(lx, f, lz), exit, rooms, out, List.copyOf(keep), c.runs());
+            Spot fig = null;
+            if (sink > 0) { // a broken ring of rock round the sinkhole, and an old fig leaning over it
+                c.rim(lx, lz, sink, 2);
+                fig = fig();
+            }
+            return new Cave(Kind.BIG, cx, cz, f + 1, d, new Spot(lx, f, lz), exit, rooms, out, List.copyOf(keep), c.runs(), fig);
+        }
+
+        /** Where the sinkhole's fig stands: 12 blocks from its middle on whole ground, the first such place going round; its height is the world's (the block it stands in). */
+        private @Nullable Spot fig() {
+            for (int q = 0; q < 16; q++) {
+                double a = hash(cx, cz, 91) * 6.283 + q * .393;
+                int x = round(lx + Math.cos(a) * 12), z = round(lz + Math.sin(a) * 12), g = c.ground(x, z);
+                boolean whole = c.water(x, z) == 0 && c.away(x, z) >= 6 && !c.taken(x, z);
+                for (int k = 1; whole && k <= 5; k++) {
+                    whole = c.get(x, g - k, z) == 0;
+                }
+                if (whole) {
+                    return new Spot(x, g + 1, z);
+                }
+            }
+            return null;
         }
 
         private boolean clear(List<Double> used, double q, double by) {
@@ -802,6 +911,17 @@ public final class HighlandCaves {
     /** The big caves whose parts may lie within so many blocks of a spot. */
     List<Cave> bigs(int x, int z, int within, Around around) {
         List<Cave> out = new ArrayList<>();
+        Steppes whole = land.steppes();
+        if (whole != null) {
+            for (Steppes.Steppe s : whole.within(x, z, within + WIDEST + 8 + STEPPE_REACH)) {
+                for (Cave cave : of(s, around)) {
+                    if (Math.abs(cave.x - x) <= within + WIDEST + 8 && Math.abs(cave.z - z) <= within + WIDEST + 8) {
+                        out.add(cave);
+                    }
+                }
+            }
+            return out;
+        }
         int far = Math.max(0, within + WIDEST + 8 - EDGE);
         for (int a = Math.floorDiv(x - far, CELL); a <= Math.floorDiv(x + far, CELL); a++) {
             for (int b = Math.floorDiv(z - far, CELL); b <= Math.floorDiv(z + far, CELL); b++) {
@@ -876,7 +996,7 @@ public final class HighlandCaves {
             }
         }
         Door door = new Door(round(x), round(z), ux, uz, lo, (int) deep, r, k, 0);
-        return cut > 60 ? new Cave(Kind.BEHIND, door.x, door.z, f + 1, door, null, null, List.of(), null, List.of(), c.runs()) : null;
+        return cut > 60 ? new Cave(Kind.BEHIND, door.x, door.z, f + 1, door, null, null, List.of(), null, List.of(), c.runs(), null) : null;
     }
 
     /** A small hollow in a gorge's wall. */
@@ -914,6 +1034,6 @@ public final class HighlandCaves {
                 }
             }
         }
-        return cut > 20 ? new Cave(Kind.HOLLOW, d.x, d.z, f + 1, d, null, null, List.of(), null, List.of(), c.runs()) : null;
+        return cut > 20 ? new Cave(Kind.HOLLOW, d.x, d.z, f + 1, d, null, null, List.of(), null, List.of(), c.runs(), null) : null;
     }
 }

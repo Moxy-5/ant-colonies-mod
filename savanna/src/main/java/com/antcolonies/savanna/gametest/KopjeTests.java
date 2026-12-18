@@ -230,7 +230,7 @@ public class KopjeTests {
                 for (int up = 0; up < kopje.tall; up++) {
                     BlockState there = level.getBlockState(foot.offset(x, up, z));
                     if (g.hollow(x, up, z)) {
-                        helper.assertTrue(there.isAir() || kopjeThing(there) || there.is(BlockTags.LEAVES) || there.is(BlockTags.LOGS),
+                        helper.assertTrue(there.isAir() || kopjeThing(there) || there.is(BlockTags.LEAVES) || there.is(BlockTags.LOGS) || there.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD), // (a fig's limb is its wood too)
                                 kind + " " + made + ": " + there + " in its grotto, " + up + " up at " + x + ", " + z);
                     }
                 }

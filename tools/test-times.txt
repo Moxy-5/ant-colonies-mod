@@ -630,6 +630,7 @@ everyplantstandsineveryformandbreakswhole 0.00
 everyriveranimalkeepsitslifethroughasaveandload 0.00
 everysizefallsandleaveswhatitsboughscross 0.08
 everysteppehasitsoneriver 0.20
+everysteppehasitswaysin 0.51
 everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.16
 everyyoungoutofitsburrowfitssomepython 0.00
 fawnskeeptotheirmothersintheircoats 1.00

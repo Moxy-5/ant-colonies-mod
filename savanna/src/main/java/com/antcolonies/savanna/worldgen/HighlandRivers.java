@@ -624,6 +624,16 @@ public final class HighlandRivers {
     public record Own(int blocks, int spring, int end, int falls, int fallsOutside, boolean rises, boolean met, int endX, int endZ) {
     }
 
+    /** A steppe's one river, for the caves. */
+    synchronized River ownRiver(Steppes.Steppe s) {
+        return own(s);
+    }
+
+    /** What the rivers read of the land. */
+    Land land() {
+        return land;
+    }
+
     public synchronized Own ownOf(Steppes.Steppe s) {
         River r = own(s);
         int n = r.x.length, falls = 0, outside = 0;
