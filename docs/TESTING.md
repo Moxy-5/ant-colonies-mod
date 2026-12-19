@@ -32,6 +32,19 @@ one, and this table gets its name.
 **Older notes say "tests `land`" for insects and plants too: that was the old meaning.** Use the animal's or plant's own
 category from the table. `worldgen` no longer holds the highland's tests (`highland`).
 
+## What a new animal or plant gets tested for (the user, 2026-12-19)
+
+About five game tests, no more ("it takes 2 hours to put anything into the game"; the impala had 28):
+
+1. **It spawns or is laid by itself**, by the world's own checks (the spawning check list in `CLAUDE.md`), if it should.
+2. **It survives save and load** with what it remembers (age, sex, home, what it holds).
+3. **One test for each behaviour that could break without the user seeing it:** what happens away from the player or
+   over days (births, growing up, hunger, a food chain's sums), and anything that could crash or hang the game.
+
+**No game test for what the user sees at a glance in play:** which clip plays, poses, looks, paces, the daily routine,
+exact numbers. The user tests in the game all the time and reports what looks wrong. More than about five needs a
+reason said in the report. Tests already written stay; soaks only when the user asks.
+
 **No flaky tests are kept (the user, 2026-12-19).** The 129 tests on the flaky list were deleted (and one replay); 837
 are left. A test that starts failing now and then with the game right is deleted, not listed and rerun: the flaky list
 (`docs/TEST-FLAKES.md`, `[flake]` in `docs/BUGS.md`) is closed.
