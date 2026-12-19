@@ -692,7 +692,9 @@ public class DryGroundTests {
                 boolean low = ground.equals(limb);
                 Block want = (plant == GrassFields.Plant.TALL && !low ? SavannaBlocks.TALL_DRY_GRASS : SavannaBlocks.DRY_GRASS).get();
                 helper.assertTrue(over.is(want), "the rule grows " + plant + (low ? " under a limb" : "") + ", there stands " + over + where);
-                int dried = GrassFields.dried(seed, ground.getX(), ground.getZ(), shade.contains(ground));
+                // (a lasting green tuft, 2026-12-19, stands lush; every other as dry as the old rule says)
+                int dried = GrassFields.lasting(seed, ground.getX(), ground.getZ(), shade.contains(ground)) ? DryGrassBlock.Growth.LUSH.ordinal()
+                        : GrassFields.dried(seed, ground.getX(), ground.getZ(), shade.contains(ground));
                 helper.assertTrue(over.getValue(DryGrassBlock.GROWTH).ordinal() == dried, "its growth is " + over.getValue(DryGrassBlock.GROWTH)
                         + ", the rule says " + dried + where);
                 if (want == SavannaBlocks.TALL_DRY_GRASS.get()) {
