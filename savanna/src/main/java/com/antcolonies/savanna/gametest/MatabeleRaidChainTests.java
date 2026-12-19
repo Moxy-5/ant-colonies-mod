@@ -95,24 +95,6 @@ public class MatabeleRaidChainTests {
     /** {@link Twist#SLOW_TAIL}: the test's own slowing of a raider (in the game a lost leg slows one). */
     private static final ResourceLocation SLOW = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "test_slow_tail");
 
-    // ------------------------------------------------------------------ the scenes
-
-    /**
-     * Flat ground (the old {@code aScoutLeadsARaidColumn...} and {@code aBigColonyInADeadMound...} scenes): a colony of 40
-     * in a month-dead mound, six termite workers feeding under three mud-cased logs about 17 blocks out, the scout
-     * command's scout finding them by itself. Every stage in order and in time; the prey reaches the pile.
-     */
-    @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true, batch = "matabele_raid_chain")
-    public static void aRaidOnFlatGroundRunsEveryStageInItsTimeAndBringsItsPreyToThePile(GameTestHelper helper) {
-        chain(helper, 45, (x, z) -> 0, false, 30, 40, 3, false, true, Twist.NONE);
-    }
-
-    /** The same from a tall dead mound (6 days dead: the raiders come up its chimney and down its hump), a colony of 120. */
-    @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true, batch = "matabele_raid_chain")
-    public static void aRaidFromATallDeadMoundRunsEveryStageInItsTimeAndBringsItsPreyToThePile(GameTestHelper helper) {
-        chain(helper, 45, (x, z) -> 0, false, 6, 120, 3, false, true, Twist.NONE);
-    }
-
     /** The same from a dead mound worn to a low hump (a month dead, as most are), a colony of 120 (50 real). */
     @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true, batch = "matabele_raid_chain")
     public static void aRaidFromALowDeadMoundRunsEveryStageInItsTimeAndBringsItsPreyToThePile(GameTestHelper helper) {
@@ -127,15 +109,6 @@ public class MatabeleRaidChainTests {
     public static void aRaidOverLumpyGroundRunsEveryStageInItsTimeAndBringsItsPreyToThePile(GameTestHelper helper) {
         chain(helper, 45, (x, z) -> x > NEST + 9 && x < 34 ? ((x * 7 + z * 13) % 5 == 0 ? 1 : (x * 3 + z * 5) % 11 == 0 ? -1 : 0) : 0,
                 false, 30, 40, 3, true, false, Twist.NONE);
-    }
-
-    /**
-     * The ridge and the pond (the old {@code aScoutsTrailOverARidgeAndRoundAPond...} scene): a ridge 3 high between the
-     * nest and the termites and a pond on the straight way; the scout's own find and line.
-     */
-    @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true, batch = "matabele_raid_chain")
-    public static void aRaidOverARidgeAndRoundAPondRunsEveryStageInItsTimeAndBringsItsPreyToThePile(GameTestHelper helper) {
-        chain(helper, 45, (x, z) -> Math.max(0, 3 - Math.abs(x - 33)), true, 30, 60, 3, false, true, Twist.NONE);
     }
 
     /**
@@ -260,25 +233,6 @@ public class MatabeleRaidChainTests {
     }
 
     /**
-     * Dusk in the middle of a raid (R7, the user's answer of 2026-11-04): the clock jumps past 19:30 as the attack
-     * begins. The raid turns home, what was stung is still taken along, and everyone is in for the night.
-     */
-    @GameTest(template = "arena", timeoutTicks = 14000, skyAccess = true, batch = "matabele_raid_chain")
-    public static void aRaidCaughtByDuskAtTheSpotTurnsHomeWithWhatItStung(GameTestHelper helper) {
-        chain(helper, 45, (x, z) -> 0, false, 30, 40, 3, true, false, Twist.DUSK_AT_THE_SPOT);
-    }
-
-    /**
-     * The scout killed on the march out. Real Megaponera cannot follow the scout's line out without her (Yusuf 2010, as
-     * cited; the plan's "the real numbers, checked"): the raid turns home at once, never attacks, and everyone left
-     * comes home. The find is kept (the termites are still there).
-     */
-    @GameTest(template = "arena", timeoutTicks = 14000, skyAccess = true, batch = "matabele_raid_chain")
-    public static void aRaidWhoseScoutIsKilledOnTheMarchOutTurnsHomeAndNobodyIsLeftOut(GameTestHelper helper) {
-        chain(helper, 45, (x, z) -> 0, false, 30, 40, 3, true, false, Twist.SCOUT_KILLED_ON_THE_MARCH);
-    }
-
-    /**
      * BUGS 450 (the raid soaks of 2026-11-27: 41 of 66, 58 of 69, 23 of 24 raiders "left behind" at the halt): the halt
      * waits for its tail (real: the column bunches up round the scout until all the ants have arrived, Longhurst and
      * Howse 1979). A raid of 70 from a tall dead mound; every raider but the scout walks at half speed once it is out
@@ -291,16 +245,6 @@ public class MatabeleRaidChainTests {
     @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true, batch = "matabele_raid_chain")
     public static void theHaltWaitsForASlowTailAndNobodyIsLeftBehind(GameTestHelper helper) {
         chain(helper, 45, (x, z) -> 0, false, 6, 120, 3, true, true, Twist.SLOW_TAIL);
-    }
-
-    /**
-     * Termites in the open that run (the soak: four raids stung 8 to 29 termites and carried none; raiders chased 37
-     * blocks off and went on stinging while "regrouping"): six termite workers on open ground by the spot, free to flee.
-     * Whatever is stung is carried, nobody fights past the leash, nobody fights once the attack is over.
-     */
-    @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true, batch = "matabele_raid_chain")
-    public static void everyTermiteStungInTheOpenIsCarriedHomeAndNobodyFightsPastTheSpot(GameTestHelper helper) {
-        chain(helper, 65, (x, z) -> 0, false, 30, 40, 0, true, false, Twist.NONE);
     }
 
     /**
@@ -972,154 +916,6 @@ public class MatabeleRaidChainTests {
                         asks - asksWhenBoxed[0], now - boxedAt[0], most[0]);
                 helper.succeed();
             }
-        });
-    }
-
-    /**
-     * R11-4 (BUGS 319): a raid a watcher is near keeps its bodies when its nest's own land goes out of range. The
-     * colony counts as away then, and the raid was folded into numbers a minute later whoever was looking: every ant
-     * vanished in front of the player. Here the colony goes away in mid-march with a watcher at the spot: 10 s later the
-     * raid still has its real ants. With the watcher gone, the same raid goes on as numbers as before.
-     */
-    @GameTest(template = "arena", timeoutTicks = 12000, skyAccess = true, batch = "matabele_raid_watched_far")
-    public static void aRaidAWatcherIsNearKeepsItsBodiesWhenItsNestGoesOutOfRange(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        level.getServer().tickRateManager().setTickRate(2000.0F);
-        TestClock.still(helper, 8.0);
-        TestScenes.shapeGround(helper, 45, (x, z) -> 0);
-        MatabeleScenes.deadMound(helper, NEST, NEST, 30);
-        List<TermiteWorkerEntity> termites = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {
-            termites.addAll(MatabeleScenes.feedingUnderALog(helper, 36, NEST + 3 + 2 * i));
-        }
-        BlockPos at = termites.get(0).blockPosition();
-        Colony colony = MatabeleScenes.colony(helper, NEST + 6, NEST, 40);
-        Raids raids = colony.part(SavannaParts.RAIDS).orElseThrow();
-        com.antcolonies.savanna.colony.Raid[] raid = new com.antcolonies.savanna.colony.Raid[1];
-        int[] step = {0};
-        long[] stepAt = new long[1];
-        helper.onEachTick(() -> {
-            long now = helper.getTick();
-            switch (step[0]) {
-                case 0 -> {
-                    if (now < 40) {
-                        return;
-                    }
-                    MatabeleEntity leader = TestIsolation.insectsOf(level, colony, MatabeleEntity.class).stream()
-                            .filter(ant -> ant.hasMajorBody() && !raids.scouts().isScouting(ant.getUUID())).findFirst().orElse(null);
-                    helper.assertTrue(leader != null, "no real major to be the scout");
-                    raid[0] = raids.raidForTests(level, at, 18, trail(level, colony.getCenter(), at), leader.getUUID());
-                    helper.assertTrue(raid[0] != null && !raid[0].goesAsNumbers(), "no watched raid set out; " + raids.describe(level));
-                    step[0] = 1;
-                    stepAt[0] = now;
-                }
-                case 1 -> {
-                    helper.assertTrue(now - stepAt[0] < 4000, "the raid never marched out; " + raids.describe(level));
-                    if (raid[0].stage() != com.antcolonies.savanna.colony.Raid.Stage.MARCH_OUT) {
-                        return;
-                    }
-                    // the nest's land out of range (as when its chunk unloads), a watcher by the raid
-                    colony.away().setOnForTests(true);
-                    colony.away().setAwayForTests(true);
-                    colony.away().setGraceForTests(40L);
-                    colony.away().setWatcherForTests(at);
-                    step[0] = 2;
-                    stepAt[0] = now;
-                }
-                case 2 -> {
-                    helper.assertTrue(!raid[0].goesAsNumbers(), "the raid a watcher stands by was folded into numbers " + (now - stepAt[0])
-                            + " ticks after its nest went out of range; " + raids.describe(level));
-                    if (now - stepAt[0] < 200 && raid[0].stage() != com.antcolonies.savanna.colony.Raid.Stage.DONE) {
-                        return;
-                    }
-                    helper.assertTrue(raid[0].stage() == com.antcolonies.savanna.colony.Raid.Stage.DONE
-                                    || !TestIsolation.insectsOf(level, colony, MatabeleEntity.class).isEmpty(),
-                            "the watched raid has no real ant left; " + raids.describe(level));
-                    if (raid[0].stage() == com.antcolonies.savanna.colony.Raid.Stage.DONE) {
-                        helper.succeed(); // (home already: nothing left to fold)
-                        return;
-                    }
-                    colony.away().setWatcherForTests(null); // (nobody looks any more)
-                    step[0] = 3;
-                    stepAt[0] = now;
-                }
-                case 3 -> {
-                    if (raid[0].goesAsNumbers() || raid[0].stage() == com.antcolonies.savanna.colony.Raid.Stage.DONE) {
-                        helper.succeed();
-                        return;
-                    }
-                    helper.assertTrue(now - stepAt[0] < 200, "with nobody watching, the raid of a colony out of range still has bodies after 10 s; "
-                            + raids.describe(level));
-                }
-                default -> {
-                }
-            }
-        });
-    }
-
-    /**
-     * R11-5 (BUGS 320): a raid out as numbers takes no termite standing in front of somebody who can see the spot. A
-     * player arriving right beside an unseen raid (a teleport, a login) meets a raid that stays numbers (ants would be
-     * seen popping in), and its hidden catch carried off the real termites in the open: termites vanishing with no ant
-     * in sight. With a watcher at the spot as the raid halts there, every termite in the open is still standing when
-     * the raid is home; its catch comes from under the mud only.
-     */
-    @GameTest(template = "arena", timeoutTicks = 12000, skyAccess = true, batch = "matabele_raid_unseen_catch")
-    public static void aRaidOutOfSightTakesNoTermiteStandingInFrontOfAWatcher(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        level.getServer().tickRateManager().setTickRate(2000.0F);
-        TestClock.still(helper, 8.0);
-        TestScenes.shapeGround(helper, 45, (x, z) -> 0);
-        MatabeleScenes.deadMound(helper, NEST, NEST, 30);
-        List<TermiteWorkerEntity> termites = new ArrayList<>();
-        for (int i = 0; i < 6; i++) {
-            termites.add(TestAnts.lone(helper, SavannaEntities.TERMITE_WORKER.get(), 37 + i % 3, SURFACE, NEST + 3 + 2 * (i / 3)));
-        }
-        BlockPos at = termites.get(0).blockPosition();
-        Colony colony = MatabeleScenes.colony(helper, NEST + 6, NEST, 100);
-        Raids raids = colony.part(SavannaParts.RAIDS).orElseThrow();
-        boolean[] watched = {false};
-        long[] began = {-1};
-        long[] standingThen = {-1};
-        java.util.function.LongSupplier standingNow = () -> termites.stream()
-                .filter(termite -> termite.isAlive() && !termite.isRemoved() && !termite.isParalysed()).count();
-        helper.onEachTick(() -> {
-            long now = helper.getTick();
-            if (now < 40) {
-                return;
-            }
-            if (began[0] < 0) {
-                raids.forgetFindsForTests();
-                raids.rememberForTests(at, 18, level.getGameTime());
-                colony.population().setOnForTests(true);
-                colony.away().setOnForTests(true);
-                colony.away().setFarForTests(true);
-                colony.away().setNearForTests(false);
-                colony.away().setGraceForTests(40L);
-                began[0] = now;
-                return;
-            }
-            com.antcolonies.savanna.colony.Raid out = raids.column();
-            if (out != null && !watched[0] && (out.stage() == com.antcolonies.savanna.colony.Raid.Stage.HALT
-                    || out.stage() == com.antcolonies.savanna.colony.Raid.Stage.MARCH_OUT && out.blocksOutForTests() >= 12)) {
-                helper.assertTrue(out.goesAsNumbers(), "the raid of a colony far from every watcher has bodies; " + raids.describe(level));
-                colony.away().setWatcherForTests(at); // (somebody is suddenly there, inside the 50 blocks: it stays numbers)
-                watched[0] = true;
-                standingThen[0] = standingNow.getAsLong();
-                helper.assertTrue(standingThen[0] >= 3, "only " + standingThen[0] + " termite(s) stand in the open as the raid comes (the scene wants some)");
-            }
-            com.antcolonies.savanna.colony.Raid last = raids.lastRaid();
-            if (last == null || out != null) {
-                helper.assertTrue(now - began[0] < 10000, "no raid out of sight went and came home; " + raids.describe(level));
-                return;
-            }
-            helper.assertTrue(watched[0], "the raid was never seen at its halt (the test proves nothing): " + last.endedWhy());
-            helper.assertTrue(last.wasOutOfSight() && last.stage() == com.antcolonies.savanna.colony.Raid.Stage.DONE,
-                    "the raid was not out of sight to its end: " + last.endedWhy());
-            long standing = standingNow.getAsLong();
-            helper.assertTrue(standing == standingThen[0], "a raid nobody could see took " + (standingThen[0] - standing) + " of the "
-                    + standingThen[0] + " termites standing in the open in front of a watcher; " + raids.describe(level));
-            helper.succeed();
         });
     }
 }

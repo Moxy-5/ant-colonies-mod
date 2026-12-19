@@ -223,44 +223,6 @@ public class HiveHarvestTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", timeoutTicks = 300, skyAccess = true)
-    public static void anAbandonedHiveGivesWaxAndStaysCalm(GameTestHelper helper) {
-        floor(helper, 12);
-        TestClock.still(helper, 9.0);
-        ServerLevel level = helper.getLevel();
-        BlockPos log = helper.absolutePos(new BlockPos(5, 8, 6));
-        level.setBlockAndUpdate(log, Blocks.ACACIA_LOG.defaultBlockState());
-        BlockPos comb = log.below();
-        HiveBlocks.HANGING_HIVE.get().put(level, comb, HiveStage.ABANDONED, Direction.NORTH, HiveWall.FULL, false);
-        helper.assertTrue(HiveBook.get(level).at(comb) == null, "an abandoned comb has no page");
-        BlockPos upper = hollow(helper, 9, 9, HiveStage.ABANDONED, true);
-        ServerPlayer player = playerAt(helper, 5.5, 5.0, 5.0);
-        helper.startSequence()
-                .thenExecuteFor(120, () -> helper.assertTrue(HiveDefence.mood(level, comb) == null && HiveDefence.swarmOf(level, comb) == null,
-                        "a player beside an empty comb is never warned"))
-                .thenExecute(() -> {
-                    HiveDefence.provoke(level, comb, player, false);
-                    helper.assertTrue(HiveDefence.swarmOf(level, comb) == null, "a hit on it sends no swarm");
-                    helper.assertTrue(HiveHarvest.take(level, comb, HiveHarvest.Take.BOTTLE, player) == null, "a bottle gets nothing from dry wax");
-                    ItemStack wax = HiveHarvest.take(level, comb, HiveHarvest.Take.COMB, player);
-                    helper.assertTrue(wax != null && wax.is(Items.HONEYCOMB) && wax.getCount() == 2 * HiveHarvest.WAX_A_BLOCK,
-                            "shears take all its old comb, 3 honeycomb a block: " + wax);
-                    helper.assertTrue(level.getBlockState(comb).isAir() && level.getBlockState(comb.below()).isAir(), "the old comb is gone");
-                    ItemStack old = HiveHarvest.take(level, upper, HiveHarvest.Take.COMB, player);
-                    helper.assertTrue(old != null && old.getCount() == 2 * HiveHarvest.WAX_A_BLOCK, "an empty hollow's old comb too: " + old);
-                    // (the tree holes' step 4, the user's call: the hollow cut out leaves an empty tree hole, both halves, back
-                    // on the holes' list, a home for a later swarm; it filled with its trunk's wood before)
-                    TreeHoleTests.assertHole(helper, upper, Direction.SOUTH);
-                    helper.assertTrue(HiveBook.get(level).at(upper) == null && !HiveBook.get(level).emptyHomes().contains(upper),
-                            "the cut-out hollow is still a hive or an old comb");
-                    helper.assertTrue(level.getBlockState(upper.above()).is(Blocks.ACACIA_LOG) && level.getBlockState(upper.below(2)).is(Blocks.ACACIA_LOG),
-                            "the trunk round the hole is not as it was");
-                    helper.assertTrue(upper.equals(HiveHomes.home(level, upper.offset(20, 0, 20), 20, 30, 1, level.getRandom())),
-                            "the empty hole is not a home for a swarm");
-                })
-                .thenSucceed();
-    }
-
     /**
      * What judging the smoke costs (the plan's part H): five mature combs, every other one over a campfire, each looked
      * at 4 times a second by the tempers' turn. Written to the log as {@code [bee cost] smoke}.

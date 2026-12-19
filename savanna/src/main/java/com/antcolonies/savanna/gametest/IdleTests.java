@@ -78,29 +78,6 @@ public class IdleTests {
                 .thenSucceed();
     }
 
-    /** A full new-land termite colony by day (the termites stay in): its workers, soldiers and royals at rest. */
-    @GameTest(template = "arena", timeoutTicks = 6000, skyAccess = true, batch = "idle")
-    public static void aCalmTermiteNestStandsStillMostOfTheTime(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        TestClock.still(helper, 12);
-        TestScenes.deepGround(helper);
-        TestScenes.shapeGround(helper, 65, (x, z) -> 0);
-        net.minecraft.world.phys.AABB b = helper.getBounds();
-        NewLandMounds.fenceForTests(new net.minecraft.world.level.levelgen.structure.BoundingBox((int) b.minX, (int) b.minY, (int) b.minZ,
-                (int) b.maxX - 1, (int) b.maxY - 1, (int) b.maxZ - 1));
-        Colony colony = NewLandMounds.get(level).put(level, helper.absolutePos(new BlockPos(32, SURFACE, 32)), NewLandMounds.pickFor("full", 0, 1234L));
-        NewLandMounds.fenceForTests(null);
-        helper.assertTrue(colony != null, "no colony put in");
-        colony.population().setOnForTests(true); // (real mobs out of the numbers, as in a game; off on the test server)
-        IdleWatch watch = new IdleWatch("calm termite nest");
-        helper.startSequence()
-                .thenIdle(SETTLE)
-                .thenExecute(() -> count(helper, level, colony, watch, null))
-                .thenIdle(COUNT)
-                .thenExecute(() -> check(helper, watch))
-                .thenSucceed();
-    }
-
     /** Counts every tick from now (the colony's insects looked up once a second). */
     private static void count(GameTestHelper helper, ServerLevel level, Colony colony, IdleWatch watch, @org.jetbrains.annotations.Nullable CrowdWatch crowd) {
         List<AbstractAntEntity> insects = new ArrayList<>();

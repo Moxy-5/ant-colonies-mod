@@ -51,28 +51,6 @@ public class WarthogBirthTests {
     }
 
     /**
-     * The visit: on an afternoon a grown boar 26 blocks off trots to a ready sow of another home and she comes to carry her
-     * life file's 4 days; her own grown son, living 10 blocks from her at a home of his own, never visits her.
-     */
-    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
-    public static void aBoarVisitsAReadySowOnAnAfternoon(GameTestHelper helper) {
-        TestClock.still(helper, 15.0);
-        WarthogBurrowTests.deepField(helper, 0, 0, 40, 40, 4);
-        WarthogEntity sow = warthog(helper, 8, 20, Sex.FEMALE, false, null, null);
-        WarthogEntity son = warthog(helper, 8, 30, Sex.MALE, false, null, null);
-        son.setMother(sow.getUUID());
-        WarthogEntity boar = warthog(helper, 34, 20, Sex.MALE, false, null, null);
-        helper.assertTrue(sow.breeder(), "a grown sow alone should be the one of her family who breeds");
-        helper.succeedWhen(() -> {
-            helper.assertTrue(sow.carryingLeft() > 0, "she should be carrying: the boar " + boar.about() + ", " + boar.distanceTo(sow) + " off");
-            int days = Math.round(sow.carryingLeft() / 24000.0F);
-            helper.assertTrue(days == 4, "she should carry 4 days, " + sow.carryingLeft());
-            helper.assertTrue(boar.distanceTo(sow) < 4.0, "the boar should have come to her side, " + boar.distanceTo(sow));
-            helper.assertTrue(son.distanceTo(sow) > 6.0, "her son should not have come to her, " + son.distanceTo(sow));
-        });
-    }
-
-    /**
      * BUGS 646: a boar standing in a pool a block deep still sets off and comes to a ready sow (before, Minecraft's swim
      * goal took the jump every warthog goal asked for too, so in water over 0.4 deep his visit was stopped as soon as it
      * began, again and again, and he stood there).

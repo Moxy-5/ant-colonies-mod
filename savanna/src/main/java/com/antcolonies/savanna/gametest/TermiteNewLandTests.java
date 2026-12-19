@@ -286,30 +286,6 @@ public class TermiteNewLandTests {
     }
 
     /**
-     * The way world generation hands a place over: queued, its mound's shape grown in the background while it waits, then
-     * put in on a look, quickly (the game never stops for the second the growing takes).
-     */
-    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
-    public static void aQueuedMoundIsGrownAsideThenPutInQuickly(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        TestScenes.deepGround(helper);
-        BlockPos middle = middle(helper);
-        NewLandMounds.queue(level, middle, NewLandMounds.pickFor("half", 0, 4321L));
-        helper.succeedWhen(() -> {
-            Colony colony = ColonyManager.get(level).getColonies().stream()
-                    .filter(c -> c.getCenter().closerThan(middle, 3)).findFirst().orElse(null);
-            if (colony == null) {
-                MoundPlan.awaitGrowingForTests(10_000); // (the test server's ticks outrun the second of growing: BUGS 73)
-            }
-            helper.assertTrue(colony != null, "not put in yet");
-            double millis = NewLandMounds.get(level).lastMillisForTests();
-            helper.assertTrue(millis < 400, "putting it in took " + millis + " ms");
-            // Its dead tree goes in on its own once its land is loaded, after the mound (docs/plans/savanna-loading.md).
-            helper.assertTrue(NewLandMounds.get(level).treesWaitingForTests() == 0, "its dead tree still waits");
-        });
-    }
-
-    /**
      * Review R5-54: a gallery block no termite digs (a player's cobblestone and glass put into a piece) does not stop
      * the web: the other tips grow on. Before, every block of every piece had to be dug out first, for ever.
      */

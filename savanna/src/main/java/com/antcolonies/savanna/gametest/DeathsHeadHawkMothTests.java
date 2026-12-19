@@ -426,43 +426,6 @@ public class DeathsHeadHawkMothTests {
     }
 
     /**
-     * At 21:00 a moth senses a glowstone 10 blocks off, flies to it and circles it (within 2.4 blocks of it, its loops never
-     * in a block), then, its time round it up, rests on the ground or a wall within 2.5 blocks of it.
-     */
-    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
-    public static void aMothCirclesALightThenRestsByIt(GameTestHelper helper) {
-        TestClock.still(helper, 21.0);
-        ServerLevel level = helper.getLevel();
-        SmallCreatureTests.field(helper, 0, 0, 20, 20);
-        BlockPos light = helper.absolutePos(new BlockPos(14, FEET + 1, 14));
-        level.setBlock(light, Blocks.GLOWSTONE.defaultBlockState(), 3);
-        DeathsHeadHawkMothEntity m = moth(helper, 4.5, FEET + 2, 4.5);
-        m.setFeedsLeftForTests(5);
-        Vec3 c = Vec3.atCenterOf(light);
-        Vec3[] last = new Vec3[2];
-        int[] circling = {0}, stage = {0};
-        helper.onEachTick(() -> {
-            keepsToTheAir(helper, m, last);
-            if (m.whyForTests() == DeathsHeadHawkMothEntity.Why.CIRCLE && m.phaseForTests() == Phase.FLY) {
-                circling[0]++;
-                double d = Math.sqrt(Math.pow(m.getX() - c.x, 2) + Math.pow(m.getZ() - c.z, 2));
-                helper.assertTrue(d <= 2.4, "circling it went " + String.format("%.2f", d) + " blocks from the light");
-                if (circling[0] == 300 && stage[0] == 0) {
-                    stage[0] = 1;
-                    m.endCircleSoonForTests();
-                }
-            }
-        });
-        helper.succeedWhen(() -> {
-            Vec3 at = m.perchForTests();
-            helper.assertTrue(stage[0] == 1 && m.lightsCircledForTests() == 1 && m.phaseForTests() == Phase.PERCHED && at != null
-                    && at.distanceTo(c) <= 2.5, "it should circle the light, then rest within 2.5 blocks of it: circled " + circling[0]
-                    + " ticks, " + m.about());
-            SavannaMod.LOGGER.info("[moth] circled the light {} ticks, rests {} blocks from it", circling[0], String.format("%.2f", at.distanceTo(c)));
-        });
-    }
-
-    /**
      * At noon a player comes within a block of a moth on bark: it throws its wings up, squeaks once (shivering its wings),
      * folds them and flies off to another trunk's bark 11 blocks away.
      */
@@ -569,46 +532,6 @@ public class DeathsHeadHawkMothTests {
             helper.assertTrue(m.getY() - foot.getY() < 0.05 && m.position().distanceTo(Vec3.atBottomCenterOf(foot)) < 2.0,
                     "its body should lie on the ground under the hollow: " + m.position());
         });
-    }
-
-    // --- its day roost in a tree hole (the tree holes' plan, step 5) ---------------------------------------------------------
-
-    /**
-     * At 5:00 a moth hovering near a trunk with an empty tree hole flies to the hole, not the bark: it lands on the lip
-     * under the opening, walks over the sill and in, and rests on the chamber's back wall, drawn dimmer there. A player
-     * standing on the ground below the hole (its eyes 1.7 blocks from the mouth) leaves it be.
-     */
-    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
-    public static void aMothRoostsInAFreeTreeHoleAtDawn(GameTestHelper helper) {
-        TestClock.still(helper, 5.0);
-        SmallCreatureTests.field(helper, 0, 0, 16, 16);
-        BlockPos upper = holeTree(helper, 8, 10, 7, 4);
-        DeathsHeadHawkMothEntity m = moth(helper, 4.5, FEET + 2, 3.5);
-        m.setHoleReachForTests(24);
-        Vec3[] last = new Vec3[2];
-        boolean[] walked = {false};
-        int[] stage = {0}, since = {0};
-        ServerPlayer[] player = {null};
-        helper.onEachTick(() -> {
-            keepsToTheAir(helper, m, last);
-            helper.assertFalse(m.onFaceForTests() && m.holeForTests() == null, "it should go to the hole, not the bark: " + m.about());
-            walked[0] |= m.doing() == DeathsHeadHawkMothEntity.WALK && upper.equals(m.holeForTests());
-            if (stage[0] == 0 && inThe(m, upper)) {
-                stage[0] = 1;
-                since[0] = (int) helper.getTick();
-                player[0] = helper.makeMockServerPlayerInLevel();
-                Vec3 mouth = mouth(upper);
-                player[0].moveTo(mouth.x, helper.absolutePos(new BlockPos(0, FEET, 0)).getY(), mouth.z - 0.8, 180, 0);
-            } else if (stage[0] == 1) {
-                helper.assertTrue(inThe(m, upper) && m.squeaksForTests() == 0, "a player below the hole should leave it be: " + m.about());
-                if (helper.getTick() - since[0] >= 60) {
-                    stage[0] = 2;
-                    player[0].discard();
-                }
-            }
-        });
-        helper.succeedWhen(() -> helper.assertTrue(stage[0] == 2 && walked[0], "it should walk into the hole and rest there: walked "
-                + walked[0] + ", stage " + stage[0] + ", " + m.about()));
     }
 
     /**

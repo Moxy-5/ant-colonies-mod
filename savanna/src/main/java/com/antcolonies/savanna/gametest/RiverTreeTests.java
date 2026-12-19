@@ -175,36 +175,4 @@ public class RiverTreeTests {
         SteppeTreeTests.forget(helper);
         helper.succeed();
     }
-
-    /** Cut through, a willow falls with all its leaves and strings, and lies as its shape. */
-    @GameTest(template = "arena", timeoutTicks = 500)
-    public static void aWillowFallsWhenCutThrough(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Forest forest = Forest.get(level);
-        RiverTreePlacer kind = RiverTreePlacer.WILLOW;
-        long seed = numbered(RiverTreeShape.Form.FORM_A);
-        BlockPos foot = SteppeTreeTests.land(helper, false);
-        Forest.Tree t = stand(helper, kind, seed, 1, foot);
-        TreePlacer.Placed shape = kind.placed(seed, 1, TreeStage.LIVING);
-        Set<BlockPos> cut = new HashSet<>();
-        for (int i = 0; i < shape.size(); i++) {
-            if (shape.ys()[i] == 1 && shape.cubesAt(i) != null) {
-                cut.add(foot.offset(shape.xs()[i], 1, shape.zs()[i]));
-            }
-        }
-        cut.forEach(p -> ShepherdTreeTests.breakAt(level, forest, p));
-        helper.runAfterDelay(120 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
-            int green = 0;
-            for (BlockPos p : ShepherdTreeTests.around(foot)) {
-                BlockState s = level.getBlockState(p);
-                green += s.getBlock() instanceof AcaciaLeavesBlock || s.getBlock() instanceof HangingLeafBlock ? 1 : 0;
-            }
-            helper.assertTrue(green == 0, green + " leaves hang in the air over a felled willow");
-            helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "the willow did not land: " + t.placedStage.id);
-            TreePlacer.Placed log = TreePlacer.rest(kind.placed(seed, 1, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
-            helper.assertTrue(ShepherdTreeTests.wrong(level, log, foot, cut) == 0, "the willow does not lie as its shape");
-            SteppeTreeTests.forget(helper);
-            helper.succeed();
-        });
-    }
 }

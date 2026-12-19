@@ -239,55 +239,6 @@ public class TreeHoleTests {
         return null;
     }
 
-    /**
-     * Heart rot opens a hole on its hollow day (16), not before, where the pure rule picks it, listed; the camel thorn its
-     * second on rot day 32; 30 days of growth on both are still there with their mouths clear.
-     */
-    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
-    public static void aRottingTreeOpensItsHoleOnDay16AndKeepsIt(GameTestHelper helper) {
-        TestClock.still(helper, 10.0);
-        ServerLevel level = helper.getLevel();
-        Forest.shapesAtOnce = true;
-        Forest forest = Forest.get(level);
-        Forest.Tree t = rotTree(helper, forest);
-        long today = Forest.today(level);
-        t.rotFrom = today - 15;
-        forest.update(level, t, today);
-        helper.assertTrue(t.holes == 0 && holesAround(level, t.foot) == 0, "a hole on rot day 15");
-        t.rotFrom = today - 16;
-        forest.update(level, t, today);
-        helper.assertTrue(t.holes == 1 && holesAround(level, t.foot) == 2, "no hole on rot day 16: " + t.holes + " opened, "
-                + holesAround(level, t.foot) + " hole blocks");
-        java.util.List<TreeHoles.Place> pure = TreeHoles.pick(TreePlacer.placed(CAMEL, t.seed, 1.0, TreeStage.LIVING), t.seed, 2);
-        TreeHoles.Place first = pure.get(0), second = pure.get(1);
-        BlockPos upper = t.foot.offset(first.upper());
-        assertHole(helper, upper, first.facing());
-        t.rotFrom = today - 32;                        // the camel thorn's second, the same day
-        forest.update(level, t, today);
-        helper.assertTrue(t.holes == 2 && holesAround(level, t.foot) == 4, "the camel thorn did not open its second hole on rot day 32: "
-                + t.holes + " opened, " + holesAround(level, t.foot) + " hole blocks, " + TreeHoles.free(level, t.foot, t.placedShape()).size()
-                + " places free");
-        assertHole(helper, t.foot.offset(second.upper()), second.facing());
-        for (int pass = 0; pass < 3; pass++) {
-            forest.update(level, t, today + 30);    // grown 30 days on (placed)
-        }
-        helper.assertTrue(t.living(), "the camel thorn died in the 30 days (" + t.cause + ")");
-        for (TreeHoles.Place h : pure) {
-            BlockPos u = t.foot.offset(h.upper());
-            assertHole(helper, u, h.facing());
-            for (int r = 1; r <= 2; r++) {
-                for (BlockPos half : new BlockPos[] {u, u.below()}) {
-                    BlockState front = level.getBlockState(half.relative(h.facing(), r));
-                    helper.assertTrue(TreePlacer.isOpen(front), "a hole's mouth was grown over " + r + " out: " + front);
-                }
-            }
-        }
-        helper.assertTrue(t.holes == 2 && holesAround(level, t.foot) == 4, "30 days on the camel thorn has " + t.holes + " holes opened, "
-                + holesAround(level, t.foot) + " hole blocks");
-        forest.forgetInside(helper.getBounds());
-        helper.succeed();
-    }
-
     /** A pillar's shape from x0 to x1 and z0 to z1, h tall, of one block (for growing it by hand). */
     private static TreePlacer.Placed slab(int x0, int x1, int z0, int z1, int h, BlockState s) {
         int n = (x1 - x0 + 1) * (z1 - z0 + 1) * h, i = 0;

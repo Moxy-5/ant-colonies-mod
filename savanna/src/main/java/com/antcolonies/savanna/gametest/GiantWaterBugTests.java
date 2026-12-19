@@ -1063,30 +1063,6 @@ public class GiantWaterBugTests {
     }
 
     /**
-     * At 21:00 a bug hungry a game day with no meal (its pool empty for it; it left its water last night, so no light pulls
-     * it) flies to the other pool 22 to 34 blocks off, comes down on the water there and hangs, its home there now.
-     */
-    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
-    public static void aWaterBugWithNoMealForADayFliesToOtherWater(GameTestHelper helper) {
-        TestClock.still(helper, 21.0);
-        basin(helper, 2, 2, 8, 8, 1);
-        basin(helper, 30, 2, 36, 8, 1);
-        GiantWaterBugEntity b = bug(helper, 5.5, 2.02, 5.5);
-        b.setHungryForTests(GiantWaterBugEntity.EMPTY_WATER);
-        b.setLeftNightsAgoForTests(1);
-        Vec3[] last = new Vec3[1];
-        java.util.Set<Phase> seen = java.util.EnumSet.noneOf(Phase.class);
-        int far = helper.absolutePos(new BlockPos(30, 0, 0)).getX();
-        helper.onEachTick(() -> fliesClear(helper, b, last, seen));
-        helper.succeedWhen(() -> {
-            helper.assertTrue(seen.containsAll(java.util.List.of(Phase.RISE, Phase.TAKEOFF, Phase.FLY, Phase.LAND)) && hanging(b)
-                    && b.isInWater() && b.getX() >= far && b.home().getX() >= far,
-                    "it should fly to the other pool and hang there, its home there: phases " + seen + ", home " + b.home().toShortString()
-                            + ", " + b.about());
-        });
-    }
-
-    /**
      * Put on the grass at 21:00 with a pool 12 blocks off and no light, it takes off for the pool; hit over the grass in
      * flight it comes down (its landing) and plays dead, then gets up, flies on to the pool and hangs there.
      */

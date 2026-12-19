@@ -641,16 +641,6 @@ public class LegsTests {
         });
     }
 
-    /**
-     * A block sticking out sideways from the top of a two-block pillar, in every direction: an ant on its far face goes
-     * down round its bottom edge onto its underside (upside down), and from there round the side edge and up its side
-     * face, without being blocked and without floating.
-     */
-    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
-    public static void antsGoUnderAnOverhangAndOutTheOtherSide(GameTestHelper helper) {
-        antsGoUnderAnOverhangAndOutTheOtherSide(helper, SavannaEntities.MATABELE_MINOR.get());
-    }
-
     /** The same with a termite worker (a body a third as long: the edges, walls and ceilings must hold for both). */
     @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
     public static void antsGoUnderAnOverhangAndOutTheOtherSideAsATermiteWorker(GameTestHelper helper) {

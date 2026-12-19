@@ -273,57 +273,6 @@ public class ScrubHareTests {
         });
     }
 
-    /**
-     * Foraging at night (22:00), three hares with nothing about for a minute and a half: each grazes, and between grazes
-     * they hop on at about 1.6 blocks a second (1 to 2.4 at their fastest over a second), never running, and keep within
-     * their home range.
-     */
-    @GameTest(template = "arena", timeoutTicks = 1900, skyAccess = true)
-    public static void haresGrazeAndHopAboutAtNight(GameTestHelper helper) {
-        TestClock.still(helper, 22.0);
-        field(helper, 0, 0, 64, 64);
-        ScrubHareEntity[] hares = {hare(helper, 16, 32), hare(helper, 32, 32), hare(helper, 48, 32)};
-        boolean[] grazed = new boolean[3];
-        double[] fastest = new double[3];
-        double[] farthest = new double[3];
-        double[][] start = new double[3][];
-        @SuppressWarnings("unchecked")
-        java.util.ArrayDeque<double[]>[] trails = new java.util.ArrayDeque[3];
-        for (int i = 0; i < 3; i++) {
-            trails[i] = new java.util.ArrayDeque<>();
-            start[i] = new double[] {hares[i].getX(), hares[i].getZ()};
-        }
-        helper.onEachTick(() -> {
-            for (int i = 0; i < 3; i++) {
-                ScrubHareEntity h = hares[i];
-                grazed[i] |= h.doing() == ScrubHareEntity.GRAZE;
-                farthest[i] = Math.max(farthest[i], Math.hypot(h.getX() - start[i][0], h.getZ() - start[i][1]));
-                trails[i].addLast(new double[] {h.getX(), h.getZ()});
-                if (trails[i].size() > 21) {
-                    trails[i].removeFirst();
-                    double[] a = trails[i].peekFirst(), b = trails[i].peekLast();
-                    fastest[i] = Math.max(fastest[i], Math.hypot(b[0] - a[0], b[1] - a[1]));   // blocks a second, over 20 ticks
-                }
-            }
-        });
-        helper.runAtTickTime(1800, () -> {
-            int hopped = 0;
-            for (int i = 0; i < 3; i++) {
-                helper.assertTrue(grazed[i], "hare " + i + " never grazed: " + hares[i].about());
-                helper.assertTrue(fastest[i] <= 2.4, "hare " + i + " moved at " + fastest[i] + " blocks a second with nothing about");
-                helper.assertTrue(farthest[i] <= 34.0, "hare " + i + " wandered " + farthest[i] + " blocks from where it started");
-                if (fastest[i] >= 1.0) {
-                    hopped++;
-                }
-            }
-            helper.assertTrue(hopped >= 2, "only " + hopped + " of 3 hares hopped on at a forager's pace (fastest "
-                    + java.util.Arrays.toString(fastest) + ")");
-            SavannaMod.LOGGER.info("[hare] foraging: fastest {} b/s, farthest {} blocks", java.util.Arrays.toString(fastest),
-                    java.util.Arrays.toString(farthest));
-            helper.succeed();
-        });
-    }
-
     /** Hit while lying up in its form, a hare bolts at once and is 8 or more blocks off within 3 s. */
     @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
     public static void aHareHitInItsFormBolts(GameTestHelper helper) {

@@ -1,5 +1,41 @@
 # Testing tips (full text)
 
+## The test categories (2026-12-19: start here)
+
+The user, 2026-12-19: "delete every flaky test, keep the working ones ... filter them out into specific categories and
+broader categories". Before, one category `land` held 360 tests of 30 classes, so every new animal ran every other
+animal's tests. Now a broad category is only a name for the categories in it, and **a change runs the narrowest
+category that covers it**: a new animal runs its own category and nothing else.
+
+    ANTCOLONIES_TESTS=impala tools/run_game_tests.sh         # one animal
+    ANTCOLONIES_TESTS=impala,lion tools/run_game_tests.sh    # two
+    ANTCOLONIES_TESTS=land tools/run_game_tests.sh           # every land animal (only when shared animal code changed)
+
+| Broad | Holds | Categories (the ones to run) |
+|---|---|---|
+| `colonies` | the termites and the Matabele ants | `legs`, `body`, `mound`, `termitefood`, `soldiers`, `raids`, `colony`, `away`, `hills`, `replays` |
+| `animals` | every animal | `land`, `insects`, `river`, `bees`, `life` (the shared life kit) |
+| `land` | the land animals | `buffalo`, `lion`, `hare`, `eagle`, `python`, `warthog`, `impala`, `tortoise`, `badger`, `routes` (every land animal past a root step) |
+| `insects` | the spider and the small insects | `spider`, `locust`, `beetle`, `dragonfly`, `singers` (cicada, field cricket), `moth` |
+| `river` | river life | `riverlife` (the older river animals' one class), `shark`, `waterbug`, `riverplants`; inside `riverlife`, one animal at a time: `otter`, `hippo`, `crocodile`, `monitor`, `crab` (and snail), `fish` (and algae) |
+| `bees` | the honey bees | `hives`, `honeybees`, `hivedefence`, `harvest`, `swarms`, `wildhives` |
+| `plants` | every plant | `trees`, `flowers` |
+| `trees` | the trees | `treelife` (blocks, growth, fall), `acacia`, `treeholes`, `shepherd`, `steppetrees`, `rivertrees`, `mopane` |
+| `flowers` | bushes, flowers, small plants | `raisin`, `lilies`, `woodland`, `thorns`, `finds`, `steppeflora`, `riverplants` |
+| `world` | new land, the ground, its weather | `worldgen`, `highland`, `ground`, `mud` |
+| `ground` | the drylands' ground | `dryground`, `kopje`, `wind` (tumbleweeds, dust devils), `air` |
+
+`stress` (the soaks) runs only when named. The list lives in `SavannaTests.signUp` (`TestFilter.addGroup`,
+`addCategory`, `addCategoryNames`). **A new animal or plant gets a category of its own** there, added to its broad
+one, and this table gets its name.
+
+**Older notes say "tests `land`" for insects and plants too: that was the old meaning.** Use the animal's or plant's own
+category from the table. `worldgen` no longer holds the highland's tests (`highland`).
+
+**No flaky tests are kept (the user, 2026-12-19).** The 129 tests on the flaky list were deleted (and one replay); 922
+are left. A test that starts failing now and then with the game right is deleted, not listed and rerun: the flaky list
+(`docs/TEST-FLAKES.md`, `[flake]` in `docs/BUGS.md`) is closed.
+
 (Moved out of CLAUDE.md on 2026-11-19; CLAUDE.md keeps the rules in short.)
 
 ## Testing tips
@@ -13,7 +49,7 @@
   - Every run, quick or full, uses **6 servers** (`tools/run_game_tests.sh`, the default; the user, 2026-10-22: "do 6 servers for testing and put that as default"). Drop to 4 when the user says they are busy on the PC (8 servers plus a video once ran it out of memory).
   - **(Replaced 2026-12-10 by the hard rule above.) Rule: a full run every 3 steps (the user, 2026-11-05, "could we do a full every 3 steps").** In a plan built step by step, a step runs only the categories it touches (and `away` where colony life changes), even when it changes a shared system such as `AntNavigator`; the full run comes once every 3 steps (or in the plan's own last check step, if sooner) and before any merge into `master`. This replaces "full run after changing shared systems" above for steps of a plan.
   - **Hung test servers (the user, 2026-11-05; the watchdog since 2026-11-06):** `tools/hang_watch.sh` (started by the test and soak scripts) catches a server silent 12 minutes (10 in a soak), takes a thread dump, stops it and writes `hangs.txt`; rerun what did not finish and write a new hang down in `docs/BUGS.md`. This replaces the old 31-minute check.
-- **Test categories and no duplicate tests (user's rule, 2026-10-14):** every game test class belongs to one category (`TestFilter.CATEGORIES`): `trees` (the giant savanna trees, M7.5), `legs` (walking, climbing, termite tunnels; a Matabele minor walks the shared scenes since the harvester ant left, 2026-11-23, when `antnest` went too), `body` (naps, cleaning, body language), `mound` (termite mound, cathedral, doorways, repairs), `termitefood` (foraging, garden, new holes, dead wood, runways, bare patches, mushrooms), `soldiers` (soldiers and the alarm), `colony` (founding, jobs by age, population), `away` (colonies living while the player is away, `AwayTests`), `hills` (uneven ground), `ground` (the dry savanna's ground blocks and new land laying them, 2026-12-12), `stress` (speed, only when named). Run a category by name, for example `ANTCOLONIES_TESTS=termitefood ./gradlew runGameTestServer`; after a change run the category (or categories) it touches.
+- **(The category list here is replaced by the table at the top, 2026-12-19.) Test categories and no duplicate tests (user's rule, 2026-10-14):** every game test class belongs to one category (`TestFilter.CATEGORIES`): `trees` (the giant savanna trees, M7.5), `legs` (walking, climbing, termite tunnels; a Matabele minor walks the shared scenes since the harvester ant left, 2026-11-23, when `antnest` went too), `body` (naps, cleaning, body language), `mound` (termite mound, cathedral, doorways, repairs), `termitefood` (foraging, garden, new holes, dead wood, runways, bare patches, mushrooms), `soldiers` (soldiers and the alarm), `colony` (founding, jobs by age, population), `away` (colonies living while the player is away, `AwayTests`), `hills` (uneven ground), `ground` (the dry savanna's ground blocks and new land laying them, 2026-12-12), `stress` (speed, only when named). Run a category by name, for example `ANTCOLONIES_TESTS=termitefood ./gradlew runGameTestServer`; after a change run the category (or categories) it touches.
   - **Before adding a new game test, check whether an existing test already builds the same scene; if so, add the new check to that test instead** (one world built, one more check). Only write a new test for a new scene. A new test class must be added to a category in `TestFilter`.
   - Never delete a check that once caught a real bug; when two tests are merged, keep every check of both.
   - Long tests with a whole working colony get a batch of their own (`batch = "..."`), so they don't get in each other's way.

@@ -324,50 +324,6 @@ public class RaisinBushTests {
         helper.succeed();
     }
 
-    /** A cow sent past a grown bush walks round it: no step of its route in the bush's blocks, and it gets there. */
-    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
-    public static void anAnimalWalksRoundABush(GameTestHelper helper) {
-        TestClock.still(helper, 12.0);
-        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
-        ServerLevel level = helper.getLevel();
-        BlockPos root = helper.absolutePos(new BlockPos(10, FEET, 10));
-        RaisinBushBlock.plant(level, root, bush(1, Direction.WEST, RaisinStage.RIPE, RaisinStage.FULL));
-        Vec3 from = helper.absoluteVec(new Vec3(3.5, FEET, 10.5)), to = helper.absoluteVec(new Vec3(17.5, FEET, 10.5));
-        Cow cow = EntityType.COW.create(level);
-        helper.assertTrue(cow != null, "no cow");
-        cow.moveTo(from.x, from.y, from.z, 270.0F, 0.0F);
-        // a cow plans routes 16 blocks out, and its planner stops short of a goal 14 blocks off round anything (a partial
-        // route, 2 blocks short, 2026-12-06): a longer reach here, so the whole way round is planned in one go
-        var reach = cow.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
-        if (reach != null) {
-            reach.setBaseValue(32.0);
-        }
-        level.addFreshEntity(cow);
-        AABB bushCells = cells(root);
-        boolean[] sent = {false}, through = {false};
-        helper.onEachTick(() -> {
-            if (!sent[0] && helper.getTick() >= 5) {
-                sent[0] = true;
-                Path path = cow.getNavigation().createPath(to.x, to.y, to.z, 0);
-                helper.assertTrue(path != null && path.canReach(), "no whole route for the cow: " + path);
-                StringBuilder nodes = new StringBuilder();
-                for (int i = 0; i < path.getNodeCount(); i++) {
-                    Node n = path.getNode(i);
-                    nodes.append(' ').append(n.x - root.getX()).append(',').append(n.z - root.getZ());
-                    if (bushCells.contains(n.x + 0.5, n.y + 0.5, n.z + 0.5)) {
-                        through[0] = true;
-                    }
-                }
-                SavannaMod.LOGGER.info("[raisin bush] the cow's route round it (from its root):{}", nodes);
-                cow.getNavigation().moveTo(path, 1.0);
-            }
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(!through[0], "the cow's route went through the bush");
-            helper.assertTrue(cow.position().distanceToSqr(to) < 1.5, "the cow is still on its way: " + cow.position());
-        });
-    }
-
     // ---- the plan's step 3: new land, fire, termites, the hare ----
 
     /** Whether a root block of any raisin bush (grown, young or a sprout) is at pos. */

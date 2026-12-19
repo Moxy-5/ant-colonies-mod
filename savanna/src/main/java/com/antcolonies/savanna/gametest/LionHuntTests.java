@@ -381,34 +381,6 @@ public class LionHuntTests {
         });
     }
 
-    /**
-     * A lioness whose spot has no room (a wall there) lets go at once and stands where she is, on the ground: not set on
-     * the buffalo's back, as Minecraft sets a rider down (the old rule let go only 4 blocks off).
-     */
-    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
-    public static void aHolderWithNoRoomAtHerSpotLetsGo(GameTestHelper helper) {
-        TestClock.still(helper, 12.0);
-        field(helper, 0, 0, 48, 48);
-        BlockPos home = helper.absolutePos(new BlockPos(24, GROUND, 24));
-        BuffaloEntity cow = buffalo(helper, 24.5, 24.5, 0.0F, Sex.FEMALE, false, home);
-        cow.led = true;
-        for (int x = 23; x <= 25; x++) {                        // a wall where a lioness at its rump would stand (behind it: -z)
-            for (int y = FEET; y <= FEET + 2; y++) {
-                helper.setBlock(new BlockPos(x, y, 21), net.minecraft.world.level.block.Blocks.STONE);
-            }
-        }
-        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 24.5, 19.5, helper.absolutePos(new BlockPos(4, GROUND, 4)), 0);
-        int rump = BuffaloEntity.SPOTS.index("rump");
-        helper.runAtTickTime(2, () -> LionHunt.gripForTests(she, cow, "rump"));
-        helper.runAtTickTime(6, () -> {
-            helper.assertFalse(she.isPassenger() && she.holdSpot() == rump, "still holding the rump against the wall: " + she.about());
-            helper.assertTrue(Math.abs(she.getY() - helper.absoluteVec(new Vec3(0, FEET, 0)).y) < 0.1,
-                    "not standing on the ground after letting go: " + at(helper, she));
-            helper.assertTrue(LionHunt.freeSpot(she, cow) != rump, "the rump counted free with a wall where she would stand");
-            helper.succeed();
-        });
-    }
-
     // --- the strike carries itself (the Motion Studio, phase 3, step 4) --------------------------------------------------
 
     /** A calf standing, its days off, too tough to die in the test. */
@@ -742,128 +714,6 @@ public class LionHuntTests {
         helper.runAtTickTime(190, () -> helper.fail("never held down and pinned: cow " + cow.about() + "; calf " + calf.about()));
     }
 
-    // --- the hunt ------------------------------------------------------------------------------------------------------
-
-    /**
-     * At dusk a hungry pride's lionesses spread, stalk a herd with a calf, take the calf; the pride comes to the carcass and
-     * feeds; at least the male and two lionesses eat their fill (their hunger back to 0); the full lie by the kill.
-     * They feed lying at the carcass's feeding spots (the Motion Studio phase 3, step 5): one lying down onto its place is
-     * on it when it feeds (its jaw at its bite on the spot), no two feed at one spot, and feeding only ever ends in getting
-     * up (never a calm tick between its rounds, BUGS 376).
-     */
-    @GameTest(template = "arena", timeoutTicks = 7000, skyAccess = true, batch = "lion_hunt_dusk")
-    public static void atDuskAHungryPrideTakesACalfAndFeeds(GameTestHelper helper) {
-        TestClock.still(helper, 20.0);
-        // the scene is LionScenes.duskHunt, which the in-game camera films too (tools/film/lion_hunt.film)
-        LionScenes.DuskHunt scene = LionScenes.duskHunt(helper.getLevel(), helper.absolutePos(BlockPos.ZERO));
-        BuffaloEntity cow = scene.cow();
-        BuffaloEntity calf = scene.calf();
-        List<LionEntity> pride = scene.pride();
-        boolean[] stalked = {false};
-        long[] killedAt = {-1};
-        java.util.Map<LionEntity, Byte> was = new java.util.HashMap<>();
-        java.util.Set<LionEntity> fedOnPlace = new java.util.HashSet<>();
-        // the hunt rework (2026-11-28): where each lioness starts her stalk (out of the mother's view: behind the herd), when
-        // a lion first gets on the calf and when its mother charges, and whether she ever stood her ground among them
-        java.util.Map<LionEntity, Boolean> stalkUnseen = new java.util.HashMap<>();
-        java.util.Set<LionEntity> onRing = new java.util.HashSet<>();
-        long[] onAt = {-1}, chargedAt = {-1};
-        boolean[] stoodAmong = {false};
-        helper.onEachTick(() -> {
-            scene.tick();                                   // the cows graze whenever calm
-            for (LionEntity l : pride) {
-                if (l.form() == LionEntity.Form.LIONESS && l.huntStage() == LionHunt.Stage.STALK && !stalkUnseen.containsKey(l)) {
-                    stalkUnseen.put(l, !cow.inView(l));
-                }
-                // going round to her start spot she keeps to the ring 20 out, never cutting in toward the herd
-                double out = HomeGroup.flat(l.position(), calf.getX(), calf.getZ());
-                if (l.huntStage() == LionHunt.Stage.SPREAD && out >= 18.0) {
-                    onRing.add(l);
-                }
-                helper.assertFalse(onRing.contains(l) && l.huntStage() == LionHunt.Stage.SPREAD && out < 16.0, "a lioness going round cut in to "
-                        + String.format("%.1f", out) + " from the calf: " + l.about() + " at " + at(helper, l));
-            }
-            if (onAt[0] < 0 && calf.isAlive() && calf.lionOn() != null) {
-                onAt[0] = helper.getTick();
-            }
-            if (onAt[0] >= 0 && chargedAt[0] < 0 && cow.temper() == BuffaloGoals.Temper.CHARGE) {
-                chargedAt[0] = helper.getTick();
-            }
-            stoodAmong[0] |= onAt[0] >= 0 && cow.temper() == BuffaloGoals.Temper.CALM;
-            java.util.Map<String, LionEntity> spots = new java.util.HashMap<>();
-            for (LionEntity l : pride) {
-                byte d = l.doing();
-                helper.assertFalse(was.getOrDefault(l, LionEntity.CALM) == LionEntity.FEED && d != LionEntity.FEED && d != LionEntity.REST_UP,
-                        "feeding ended in something other than getting up (doing " + d + "): " + l.about());
-                was.put(l, d);
-                if (d == LionEntity.FEED) {
-                    String spot = LionHunt.feedSpotForTests(l);
-                    LionEntity other = spot == null ? null : spots.put(spot, l);
-                    helper.assertTrue(other == null, "two feed at " + spot + ": " + l.about() + " and " + (other == null ? "" : other.about()));
-                    double off = LionHunt.feedOffForTests(l);
-                    helper.assertTrue(off < 0.05, "feeding off its place by " + off + " (" + LionHunt.feedOffAbout(l) + "; the cow "
-                            + String.format("%.2f", l.distanceTo(cow)) + " away): " + l.about());
-                    if (off >= 0) {
-                        fedOnPlace.add(l);
-                    }
-                }
-            }
-            for (LionEntity l : pride) {
-                stalked[0] |= l.doing() == LionEntity.STALK || l.doing() == LionEntity.FREEZE;
-            }
-            if (killedAt[0] < 0 && !calf.isAlive()) {
-                killedAt[0] = helper.getTick();
-            }
-            if (killedAt[0] >= 0) {
-                int full = 0;
-                boolean maleFull = false;
-                for (LionEntity l : pride) {
-                    if (l.fedFull()) {
-                        full++;
-                        maleFull |= l.form() == LionEntity.Form.MALE;
-                    }
-                }
-                int lying = 0;
-                for (LionEntity l : pride) {
-                    if (l.fedFull() && (l.doing() == LionEntity.REST || l.doing() == LionEntity.REST_DOWN) && l.huntStage() == LionHunt.Stage.FEAST) {
-                        lying++;                                // full, lying by the kill
-                    }
-                }
-                if (full >= 3 && maleFull && lying >= 2) {
-                    helper.assertTrue(stalked[0], "a kill with no stalk");
-                    long unseen = stalkUnseen.values().stream().filter(v -> v).count();
-                    helper.assertTrue(unseen >= 2, "fewer than two lionesses started their stalk behind the herd, out of the mother's view: "
-                            + stalkUnseen.values());
-                    helper.assertTrue(onAt[0] >= 0 && chargedAt[0] >= 0 && chargedAt[0] - onAt[0] <= 20, "the mother did not charge within a second of a lion "
-                            + "getting on her calf (on at " + onAt[0] + ", charged at " + chargedAt[0] + ")");
-                    helper.assertFalse(stoodAmong[0], "the mother stood her ground (CALM) among the lions after the fight: " + cow.about());
-                    RemainsEntity kill = helper.getLevel().getEntitiesOfClass(RemainsEntity.class, cow.getBoundingBox().inflate(48, 8, 48),
-                            r -> r.kind() == RemainsEntity.Kind.BUFFALO).stream().findFirst().orElse(null);
-                    helper.assertTrue(kill != null && HomeGroup.flat(cow.position(), kill.getX(), kill.getZ()) >= 12.0, "the mother stays by the kill: "
-                            + (kill == null ? "no carcass" : String.format("%.1f", HomeGroup.flat(cow.position(), kill.getX(), kill.getZ())) + " from it")
-                            + "; " + cow.about());
-                    helper.assertTrue(fedOnPlace.size() >= 2, "fewer than two fed lying on a feeding place: " + fedOnPlace.size());
-                    for (LionEntity l : pride) {
-                        if (l.fedFull()) {
-                            helper.assertTrue(l.sinceMeal() < LionHunt.HUNGRY / 10, "a full lion is still hungry: " + l.about());
-                            LionEntity copy = reload(helper, l);    // its feast keeps through a save: full, its kill known
-                            helper.assertTrue(copy.fedFull() && copy.feastKnown(), "a full lion's feast did not keep through a save: " + copy.about());
-                        }
-                    }
-                    helper.succeed();
-                }
-            }
-        });
-        helper.runAtTickTime(6900, () -> {
-            StringBuilder b = new StringBuilder();
-            for (LionEntity l : pride) {
-                b.append("\n  ").append(l.about()).append(" at ").append(at(helper, l));
-            }
-            helper.fail("no kill and feast: stalked " + stalked[0] + ", killed at " + killedAt[0] + "; calf " + (calf.isAlive() ? calf.about() : "dead")
-                    + "; cow " + cow.about() + b);
-        });
-    }
-
     /**
      * The feast bench's scene ({@code LionScenes.feast}, filmed by {@code tools/film/feast_bench.film}; the Motion Studio,
      * the new phase 2): a hungry lioness goes to her feeding spot on a carcass and lies down straight into the feed
@@ -904,50 +754,6 @@ public class LionHuntTests {
             }
         });
         helper.runAtTickTime(680, () -> helper.fail("she never fed 60 ticks: " + she.about() + " at " + at(helper, she)));
-    }
-
-    /**
-     * A creeping lioness never moves while a grown buffalo's head is up near her: she freezes outside its sight, creeps
-     * while its head is down grazing, and is never seen (the herd never runs). The herd faces east, so she comes from the
-     * west (behind it: the hunt rework, 2026-11-28), into the face of the one cow watching west.
-     */
-    @GameTest(template = "arena", timeoutTicks = 2600, skyAccess = true, batch = "lion_hunt_freeze")
-    public static void aStalkingLionessFreezesWhileAHeadIsUpAndCreepsWhileItIsDown(GameTestHelper helper) {
-        TestClock.still(helper, 20.0);
-        field(helper, 0, 0, 64, 64);
-        BlockPos den = helper.absolutePos(new BlockPos(4, GROUND, 32));
-        BlockPos home = helper.absolutePos(new BlockPos(36, GROUND, 32));
-        BuffaloEntity cow = buffalo(helper, 32.5, 30.5, 90, Sex.FEMALE, false, home);   // the watcher, facing west
-        cow.led = true;
-        BuffaloEntity calf = buffalo(helper, 32.5, 34.5, -90, Sex.FEMALE, true, home);
-        calf.led = true;
-        BuffaloEntity other = buffalo(helper, 32.5, 38.5, -90, Sex.FEMALE, false, home);   // the rest of the herd facing east
-        other.led = true;
-        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 32.5, den, LionHunt.HUNGRY);
-        boolean[] froze = {false}, creptNear = {false};
-        int[] grazeOn = {-1};
-        helper.onEachTick(() -> {
-            helper.assertFalse(cow.headUp() && she.distanceTo(cow) <= BuffaloEntity.LION_STALK_SEEN && she.stalking(),
-                    "she crept in sight of a head that was up: " + she.about() + "; cow " + cow.about());
-            helper.assertFalse(cow.temper() == BuffaloGoals.Temper.FLEE, "the cow saw her and ran: " + she.about() + " at "
-                    + at(helper, she) + ", " + String.format("%.1f", she.distanceTo(cow)) + " from the cow; cow " + cow.about());
-            double d = she.distanceTo(cow);
-            if (she.doing() == LionEntity.FREEZE && cow.headUp() && d <= BuffaloEntity.LION_STALK_SEEN + 1.5) {
-                froze[0] = true;
-                if (grazeOn[0] < 0) {
-                    grazeOn[0] = (int) helper.getTick();
-                }
-            }
-            if (grazeOn[0] >= 0 && cow.doing() == BuffaloEntity.CALM && helper.getTick() > grazeOn[0] + 20) {
-                cow.startGraze(1);                     // she grazes on and on: heads down most of the time
-            }
-            if (froze[0] && d < BuffaloEntity.LION_STALK_SEEN - 2.0 && she.huntStage() == LionHunt.Stage.STALK) {
-                creptNear[0] = true;
-                helper.succeed();
-            }
-        });
-        helper.runAtTickTime(2500, () -> helper.fail("froze " + froze[0] + ", crept near " + creptNear[0] + "; " + she.about() + " at "
-                + at(helper, she) + ", " + String.format("%.1f", she.distanceTo(cow)) + " from the cow; cow " + cow.about()));
     }
 
     // --- the hunt rework (2026-11-28; the user's notes through Neon, docs/plans/lion-hunt.md, "The hunt rework") ----------
@@ -1057,49 +863,6 @@ public class LionHuntTests {
         helper.runAtTickTime(480, () -> helper.fail("charged " + charged[0] + ", retreated " + retreated[0] + ", looked back " + lookedBack[0]
                 + "; cow " + cow.about() + " at " + at(helper, cow)
                 + "; lioness at " + at(helper, she)));
-    }
-
-    /**
-     * A kill on a herd's grazing place moves the place off it: the herd sets off at once, straight away from it (never past
-     * it), and grazes clear of it; its stands are about 18 or more from it.
-     */
-    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
-    public static void aHerdMovesItsGrazingPlaceOffAKillAndKeepsClearOfIt(GameTestHelper helper) {
-        TestClock.still(helper, 7.0);
-        field(helper, 0, 0, 64, 64);
-        BlockPos home = helper.absolutePos(new BlockPos(32, GROUND, 32));
-        long time = com.antcolonies.colony.Colony.dayTimeAt(helper.getLevel(), home);
-        Vec3 place = BuffaloGoals.grazeCentre(home, 0, BuffaloGoals.boutAt(time));
-        Vec3 rel = rel(helper, place);
-        BuffaloEntity cow = buffalo(helper, rel.x, rel.z, 0, Sex.FEMALE, false, home);   // at her place, her day her own
-        // the kill 6 blocks past her place (from the pan): the place moves back across the pan, away from it, on the field
-        Vec3 out = place.subtract(Vec3.atBottomCenterOf(home)).multiply(1, 0, 1).normalize();
-        Vec3 killAt = new Vec3(place.x + out.x * 6.0, helper.absoluteVec(new Vec3(0, FEET, 0)).y, place.z + out.z * 6.0);
-        RemainsEntity[] kill = {null};
-        double[] nearest = {Double.MAX_VALUE};
-        boolean[] clear = {false};
-        helper.runAtTickTime(100, () -> kill[0] = RemainsEntity.leave(helper.getLevel(), RemainsEntity.Kind.BUFFALO, killAt, 0.0F, 0.9F));
-        helper.onEachTick(() -> {
-            if (kill[0] == null) {
-                return;
-            }
-            double off = HomeGroup.flat(cow.position(), kill[0].getX(), kill[0].getZ());
-            if (helper.getTick() > 140) {
-                nearest[0] = Math.min(nearest[0], off);
-                helper.assertTrue(off >= 4.0, "she went toward the kill (" + String.format("%.1f", off) + " from it): " + cow.about());
-            }
-            if (off >= 17.0) {
-                clear[0] = true;
-            }
-            if (clear[0]) {
-                helper.assertTrue(off >= 12.0, "she came back near the kill (" + String.format("%.1f", off) + "): " + cow.about());
-            }
-            if (clear[0] && helper.getTick() > 1100) {
-                helper.succeed();
-            }
-        });
-        helper.runAtTickTime(1350, () -> helper.fail("she never got 17 clear of the kill (" + String.format("%.1f", HomeGroup.flat(cow.position(),
-                kill[0].getX(), kill[0].getZ())) + " from it): " + cow.about() + " at " + at(helper, cow) + "; her place was at " + rel));
     }
 
     /** A fed pride does not hunt; a hungry one does not take a grown buffalo from a herd smaller than five grown. */

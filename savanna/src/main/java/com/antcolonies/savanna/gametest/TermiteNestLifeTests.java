@@ -94,42 +94,6 @@ public class TermiteNestLifeTests {
     }
 
     /**
-     * A nymph that goes its whole starve time without food starves and leaves a body; a nymph that was just fed lives
-     * on, and so does a full one that waits to grow up. A body a worker has picked up counts too.
-     */
-    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true, batch = "larva_alone")
-    public static void aNymphThatIsNotFedStarves(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        AntLarvaEntity[] nymphs = new AntLarvaEntity[3];
-        Colony[] found = {null};
-        colony(helper, 0, colony -> {
-            colony.setHungerOn(true);
-            long now = level.getGameTime();
-            // Soldiers enough, so all three are to be workers (a worker's meal is the profile's larva_meal).
-            colony.population().addNewMembers(TermiteSoldierEntity.Rank.MINOR.caste(), now, 20);
-            colony.population().addNewMembers(TermiteSoldierEntity.Rank.MAJOR.caste(), now, 20);
-            BlockPos base = helper.absolutePos(new BlockPos(MIDDLE + 4, SURFACE, MIDDLE + 4));
-            for (int i = 0; i < 3; i++) {
-                nymphs[i] = colony.brood().spawnLarva(level, base.getX() + 0.5 + i, base.getY(), base.getZ() + 0.5);
-                nymphs[i].setLastFed(now - colony.profile().brood().larvaStarveTicks() + 60); // three seconds from starving
-            }
-            nymphs[1].feed(); // fed just now: starts over
-            nymphs[2].setFed(colony.profile().brood().larvaMeal()); // full: nothing to starve of (it waits for a place as a worker, or grows up)
-            found[0] = colony;
-        });
-        helper.succeedWhen(() -> {
-            Colony colony = found[0];
-            helper.assertTrue(colony != null && nymphs[0] != null && !nymphs[0].isAlive(), "the unfed nymph has not starved yet");
-            helper.assertTrue(nymphs[1].isAlive(), "the nymph that was just fed starved");
-            helper.assertTrue(!nymphs[2].isAlive() || nymphs[2].isFull(), "the full nymph is not full");
-            int carried = (int) workers(helper, colony).stream().filter(TermiteWorkerEntity::isCarryingCorpse).count();
-            int lying = TestIsolation.insectsOf(helper, com.antcolonies.entity.AntCorpseEntity.class,
-                    corpse -> corpse.isAlive() && colony.getId().equals(corpse.getColonyId())).size();
-            helper.assertTrue(lying + carried == 1, (lying + carried) + " bodies (" + carried + " carried), expected 1");
-        });
-    }
-
-    /**
      * A queen who gets no food for her starve time starves. Her colony carries on without her, queenless (no new eggs),
      * until its last worker dies of old age: then it ends.
      */

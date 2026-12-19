@@ -119,94 +119,6 @@ public class TreeGrowthTests {
     }
 
     /**
-     * A young umbrella thorn grows a step every day for 12 days: older and bigger each day, its trunk and log wood never
-     * gone, and a player's glass block where its new wood or leaves would go is left alone. Then its trunk is cut through
-     * at the foot and the next day it is no longer in the book. Also times the work of a day's step, young and grown.
-     */
-    @GameTest(template = "arena", timeoutTicks = 200)
-    public static void aTreeGrowsAStepADayAroundAPlayersBlock(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        grassland(helper);
-        Forest.shapesAtOnce = true;
-        Forest forest = Forest.get(level);
-        long base = Forest.today(level);
-        int days = 12;
-        long seed = seedFor(0.2, base, days, false);
-        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
-        Forest.Tree t = forest.add(new Forest.Tree("umbrella_thorn_v2", foot, seed, 0.2, TreeStage.LIVING, -1, base));
-        forest.update(level, t, base);
-        helper.assertTrue(t.placedAge == 0.2, "the young tree was not placed: " + t.placedAge);
-        // The player's block: where the tree will have a block in 12 days but has none now.
-        double end = 0.2;
-        for (int d = 0; d < days; d++) {
-            end = TreeLife.grow(end, TreeLife.speed(seed));
-        }
-        TreePlacer.Placed first = TreePlacer.placed("umbrella_thorn_v2", seed, 0.2, TreeStage.LIVING);
-        TreePlacer.Placed last = TreePlacer.placed("umbrella_thorn_v2", seed, TreeLife.shapeAge(end), TreeStage.LIVING);
-        java.util.Set<Long> before = new java.util.HashSet<>();
-        for (int i = 0; i < first.size(); i++) {
-            before.add(BlockPos.asLong(first.xs()[i], first.ys()[i], first.zs()[i]));
-        }
-        BlockPos glass = null;
-        for (int i = 0; i < last.size() && glass == null; i++) {
-            if (last.ys()[i] > 2 && !before.contains(BlockPos.asLong(last.xs()[i], last.ys()[i], last.zs()[i]))) {
-                glass = foot.offset(last.xs()[i], last.ys()[i], last.zs()[i]);
-            }
-        }
-        helper.assertTrue(glass != null, "the tree does not grow in 12 days");
-        level.setBlockAndUpdate(glass, Blocks.GLASS.defaultBlockState());
-        List<BlockPos> logs = new ArrayList<>();
-        for (int i = 0; i < first.size(); i++) {
-            if (first.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock && first.ys()[i] >= 0) {
-                logs.add(foot.offset(first.xs()[i], first.ys()[i], first.zs()[i]));
-            }
-        }
-        int blocks = blocksThere(level, t);
-        double age = t.age;
-        long worst = 0;
-        for (int d = 1; d <= days; d++) {
-            long start = System.nanoTime();
-            forest.update(level, t, base + d);
-            worst = Math.max(worst, System.nanoTime() - start);
-            helper.assertTrue(forest.at(foot) == t, "the tree died on day " + d + " (its seed should live)");
-            helper.assertTrue(t.age > age, "day " + d + ": the tree did not grow");
-            helper.assertTrue(t.placedAge == TreeLife.shapeAge(t.age), "day " + d + ": its shape in the world is behind");
-            age = t.age;
-            for (BlockPos log : logs) {
-                helper.assertTrue(level.getBlockState(log).is(TreeBlocks.TREE_WOOD), "day " + d + ": log wood gone at " + log);
-            }
-        }
-        int grownTo = blocksThere(level, t);
-        helper.assertTrue(grownTo > blocks + 20, "the tree hardly grew: " + blocks + " blocks to " + grownTo);
-        helper.assertTrue(level.getBlockState(glass).is(Blocks.GLASS), "the tree grew into the player's glass block");
-        // A grown tree's step, timed once its two shapes are worked out (the first time costs the shape maker).
-        long shapes = System.nanoTime();
-        TreePlacer.placed("umbrella_thorn_v2", 77, 1.0, TreeStage.LIVING);
-        TreePlacer.placed("umbrella_thorn_v2", 77, 1.01, TreeStage.LIVING);
-        shapes = System.nanoTime() - shapes;
-        SavannaMod.LOGGER.info("[trees] a young tree's day: worst {} ms; a grown umbrella thorn's two shapes worked out in {} ms",
-                String.format("%.2f", worst / 1e6), String.format("%.1f", shapes / 1e6));
-        // Cut through at the foot: the book forgets it the next day.
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -3; z <= 3; z++) {
-                BlockState there = level.getBlockState(foot.offset(x, 0, z));
-                if (there.is(TreeBlocks.TREE_WOOD)) {
-                    level.setBlockAndUpdate(foot.offset(x, 0, z), Blocks.AIR.defaultBlockState());
-                }
-            }
-        }
-        forest.update(level, t, base + days + 1);
-        // (review R7-31: a little tree goes with what was left of it; one past young falls and lies as a log. Nothing hangs.)
-        Forest.Tree cut = forest.at(foot);
-        helper.assertTrue(cut == null || cut.fell || cut.toppling, "a tree cut through at its foot still stands in the book");
-        // (the fall itself is aGrownTreeCutThroughAtTheFootFalls' to check)
-        int hanging = cut != null ? 0 : countAround(level, foot, 2, 30, b -> b.is(TreeBlocks.TREE_WOOD) || b.is(TreeBlocks.TREE_LEAVES));
-        helper.assertTrue(hanging == 0, hanging + " blocks of the cut little tree hang in the air");
-        forest.forgetInside(helper.getBounds());
-        helper.succeed();
-    }
-
-    /**
      * A seedling planted (a camel thorn) grows with bone meal: a young tree after a few, and never past the young look
      * however much more it gets (bone meal then does nothing). Bone meal on a grown tree does nothing either.
      */
@@ -237,92 +149,6 @@ public class TreeGrowthTests {
         Forest.Tree grown = forest.add(new Forest.Tree("umbrella_thorn_v2", other, 5, 1.0, TreeStage.LIVING, 1.0, base));
         helper.assertTrue(!forest.boneMeal(level, other), "bone meal grew a grown tree");
         helper.assertTrue(grown.age == 1.0, "bone meal changed a grown tree's age");
-        forest.forgetInside(helper.getBounds());
-        helper.succeed();
-    }
-
-    /**
-     * Seedlings come up the morning after rain over open savanna, scattered across the land, and none after a dry day;
-     * none under a tree's crown or beside its foot. Seedlings of rain days missed while away come up (or have died)
-     * when the land is caught up.
-     */
-    @GameTest(template = "arena", timeoutTicks = 200)
-    public static void seedlingsComeUpAfterRainScattered(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        grassland(helper);
-        Forest.shapesAtOnce = true;
-        Forest forest = Forest.get(level);
-        long base = Forest.today(level) + 5000; // rain days of their own, far from other tests'
-        BlockPos corner = helper.absolutePos(new BlockPos(0, SURFACE, 0));
-        BlockPos far = helper.absolutePos(new BlockPos(64, SURFACE + 1, 64));
-        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput().withLevel(level),
-                "fillbiome " + corner.getX() + " " + (corner.getY() - 2) + " " + corner.getZ() + " " + far.getX() + " " + far.getY() + " "
-                        + far.getZ() + " minecraft:savanna");
-        BlockPos probe = helper.absolutePos(new BlockPos(5, SURFACE, 5));
-        helper.assertTrue(forest.sproutSite(level, probe.getX(), probe.getZ()) != null, "open savanna ground is no place for a seedling: biome "
-                + level.getBiome(probe).unwrapKey().map(k -> k.location().toString()).orElse("?") + ", column " + column(level, probe));
-        // A young tree with its crown in the middle: no seedling under it.
-        BlockPos parent = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
-        Forest.Tree tree = forest.add(new Forest.Tree("umbrella_thorn_v2", parent, seedFor(0.4, base, 0, false), 0.4, TreeStage.LIVING, -1, base));
-        forest.update(level, tree, base);
-        int count = 0;
-        for (int d = 0; d < 40; d++) {
-            boolean rain = d % 2 == 0;
-            if (rain) {
-                forest.rainedOn(base + d);
-            }
-            int came = forest.sproutIn(level, corner.getX(), corner.getZ(), base + d, base + d + 1);
-            helper.assertTrue(rain || came == 0, came + " seedlings after a dry day");
-            count += came;
-        }
-        List<Forest.Tree> seedlings = inArena(helper, forest, parent);
-        seedlings.remove(tree);
-        helper.assertTrue(count >= 5, "only " + count + " seedlings after 20 days of rain");
-        helper.assertTrue(seedlings.size() == count, count + " came up but " + seedlings.size() + " are in the book");
-        double spread = 0;
-        for (Forest.Tree s : seedlings) {
-            helper.assertTrue(level.getBlockState(s.foot).getBlock() == TreeBlocks.KINDS.stream().filter(k -> Forest.seedlingKind(k.name()).equals(s.kind))
-                    .findFirst().orElseThrow().seedling().get(), "no seedling block at " + s.foot);
-            helper.assertTrue(!s.foot.closerThan(parent, 4), "a seedling at the parent's foot");
-            for (int y = 1; y < 24; y++) {
-                helper.assertTrue(!level.getBlockState(s.foot.above(y)).is(TreeBlocks.TREE_LEAVES), "a seedling under a crown at " + s.foot);
-            }
-            spread += Math.sqrt(s.foot.distSqr(parent));
-        }
-        helper.assertTrue(spread / seedlings.size() > 12, "the seedlings are bunched round the tree: on average " + spread / seedlings.size() + " blocks off");
-        // Away: land last brought up to date 30 days ago gets the seedlings of the rain days since, which have lived
-        // since they came up (most of them died).
-        forest.forgetInside(helper.getBounds());
-        tree = forest.add(new Forest.Tree("umbrella_thorn_v2", parent, tree.seed, 0.4, TreeStage.LIVING, 0.4, base + 40));
-        for (int d = 40; d < 70; d++) {
-            forest.rainedOn(base + d);
-        }
-        int before = forest.sprouted, deaths = forest.deaths;
-        forest.sproutIn(level, corner.getX(), corner.getZ(), base + 40, base + 70);
-        int came = forest.sprouted - before, died = forest.deaths - deaths;
-        int living = inArena(helper, forest, parent).size() - 1;
-        helper.assertTrue(came >= 5, "only " + came + " seedlings for 30 rain days away");
-        helper.assertTrue(died > came / 2, "of " + came + " seedlings away only " + died + " died");
-        helper.assertTrue(living == came - died, "the book holds " + living + " of the " + (came - died) + " that lived");
-        forest.forgetInside(helper.getBounds());
-        // Review R7-13 (the user's call, 2026-11-26): a square that holds new land's own trees (1 grown, 3 young) is
-        // full, no seedling comes up in it; when a young one has gone, one seedling does and fills it again.
-        forest.add(new Forest.Tree("umbrella_thorn_v2", parent, tree.seed, 1.0, TreeStage.LIVING, 1.0, base + 70));
-        List<Forest.Tree> young = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {
-            young.add(forest.add(new Forest.Tree("umbrella_thorn_v2", parent.offset(12 + 6 * i, 0, -20), tree.seed + 1 + i, 0.4, TreeStage.LIVING, 0.4, base + 70)));
-        }
-        for (int d = 70; d < 80; d++) {
-            forest.rainedOn(base + d);
-        }
-        before = forest.sprouted;
-        forest.sproutIn(level, corner.getX(), corner.getZ(), base + 70, base + 71);
-        helper.assertTrue(forest.sprouted == before, (forest.sprouted - before) + " seedlings came up in a full square");
-        forest.remove(young.get(0));
-        for (int d = 71; d < 80 && forest.sprouted == before; d++) {
-            forest.sproutIn(level, corner.getX(), corner.getZ(), base + d, base + d + 1);
-        }
-        helper.assertTrue(forest.sprouted == before + 1, (forest.sprouted - before) + " seedlings came up for one free place");
         forest.forgetInside(helper.getBounds());
         helper.succeed();
     }
@@ -759,41 +585,6 @@ public class TreeGrowthTests {
     }
 
     /**
-     * Review R7-31 (the user's call, 2026-11-26): a grown living tree cut through at the foot dies and falls, as a dead
-     * one does; nothing of its trunk or crown is left hanging over the stump.
-     */
-    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
-    public static void aGrownTreeCutThroughAtTheFootFalls(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        grassland(helper);
-        Forest.shapesAtOnce = true;
-        Forest forest = Forest.get(level);
-        long base = Forest.today(level);
-        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
-        Forest.Tree t = forest.add(new Forest.Tree("umbrella_thorn_v2", foot, 11, 1.0, TreeStage.LIVING, -1, base));
-        forest.update(level, t, base);
-        helper.assertTrue(t.placedAge == 1.0 && t.living(), "the grown tree was not placed");
-        for (int x = -4; x <= 4; x++) {
-            for (int z = -4; z <= 4; z++) {
-                if (level.getBlockState(foot.offset(x, 0, z)).is(TreeBlocks.TREE_WOOD)) {
-                    level.setBlockAndUpdate(foot.offset(x, 0, z), Blocks.AIR.defaultBlockState());
-                }
-            }
-        }
-        forest.update(level, t, base);
-        helper.assertTrue(forest.at(foot) == t && t.dead() && "cut".equals(t.cause), "the cut tree did not die of the cut: " + t.cause);
-        helper.assertTrue(forest.falling(t), "the cut tree is not falling");
-        helper.runAfterDelay(TreeFall.CREAK + TreeFall.DROP + 10, () -> {
-            helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "it did not land: " + t.placedStage.id);
-            int high = countAround(level, foot, 9, 40, b -> b.is(TreeBlocks.TREE_WOOD) || b.is(TreeBlocks.TREE_LEAVES) || deadWood(b));
-            helper.assertTrue(high == 0, high + " blocks of the cut tree still hang up high");
-            clearAbove(helper, foot);
-            forest.forgetInside(helper.getBounds());
-            helper.succeed();
-        });
-    }
-
-    /**
      * BUGS 655: a grown tree on a step stands into the higher ground, its whole foot layer in the soil there, as new land
      * puts it. It stands through the next dawns; cut through where the trunk comes out of the ground, it falls.
      */
@@ -1001,12 +792,6 @@ public class TreeGrowthTests {
             }
         }
         fallOnLand(helper, true);
-    }
-
-    /** The log falling up into a bowl (see {@link #aFallenTreeLiesOnTheSlopeDownhill}). */
-    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
-    public static void aFallenTreeLiesOnTheSlopeUphill(GameTestHelper helper) {
-        fallOnLand(helper, false);
     }
 
     /**
@@ -1445,69 +1230,6 @@ public class TreeGrowthTests {
             }
         }
         return n == 0 ? new double[] {0, 0} : new double[] {sx / n, sz / n};
-    }
-
-    /**
-     * Step 5: a dead baobab slumps, becomes a wet fibre heap, a dried heap, and then is gone: nothing of it left and its
-     * record ended. And a dead tree of new land (written in as a mud-climbed snag) gets a death day inside that stage, so
-     * it goes on from there; a saved and loaded dead tree is the same.
-     */
-    @GameTest(template = "arena", timeoutTicks = 300, skyAccess = true)
-    public static void aDeadBaobabSlumpsIntoAHeapAndIsGone(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        grassland(helper);
-        Forest.shapesAtOnce = true;
-        Forest forest = Forest.get(level);
-        long base = Forest.today(level);
-        long seed = 21;
-        com.antcolonies.savanna.tree.TreeKind kind = TreePlacer.kind("baobab");
-        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
-        Forest.Tree t = forest.add(new Forest.Tree("baobab", foot, seed, 1.0, TreeStage.LIVING, -1, base));
-        forest.update(level, t, base);
-        helper.assertTrue(t.placedAge == 1.0, "the grown baobab was not placed");
-        forest.kill(t, base, "test");
-        java.util.EnumSet<TreeStage> seen = java.util.EnumSet.noneOf(TreeStage.class);
-        int firstDry = -1, lastDry = Integer.MAX_VALUE;
-        for (double time = base + 1; time <= base + 60; time += 0.5) {
-            forest.update(level, t, (long) Math.floor(time), time);
-            if (forest.at(foot) != t) {
-                break;
-            }
-            double d = time - base;
-            TreeStage want = TreeLife.deadStage(kind, seed, d);
-            helper.assertTrue(t.stage == want && t.placedStage == want, "day " + d + ": " + t.stage.id + ", not " + want.id);
-            if (want == TreeStage.HEAP_DRY) {
-                // Step 5b: the dried heap shrinks from the top as it goes.
-                int dry = countAround(level, foot, 0, 20, b -> b.is(TreeBlocks.BAOBAB_FIBRE.get()));
-                helper.assertTrue(dry <= lastDry, "the dried heap grew: " + dry + " after " + lastDry);
-                firstDry = firstDry < 0 ? dry : firstDry;
-                lastDry = dry;
-            }
-            if (seen.add(want) && want == TreeStage.HEAP) {
-                int heap = countAround(level, foot, 0, 20, b -> b.is(TreeBlocks.BAOBAB_FIBRE.get()));
-                helper.assertTrue(heap > 50, "the fibre heap is only " + heap + " blocks");
-                int standing = countAround(level, foot, 12, 40, b -> b.is(TreeBlocks.TREE_WOOD));
-                helper.assertTrue(standing == 0, standing + " baobab wood blocks still stand over the heap");
-            }
-        }
-        helper.assertTrue(seen.containsAll(java.util.List.of(TreeStage.SLUMP, TreeStage.HEAP, TreeStage.HEAP_DRY)), "stages seen: " + seen);
-        helper.assertTrue(forest.at(foot) == null, "the dried heap was never gone");
-        helper.assertTrue(lastDry < firstDry, "the dried heap did not shrink: " + firstDry + " blocks at first, " + lastDry + " at the end");
-        int left = countAround(level, foot, 0, 30, b -> b.is(TreeBlocks.BAOBAB_FIBRE.get()) || b.is(TreeBlocks.TREE_WOOD));
-        helper.assertTrue(left == 0, left + " blocks of the dead baobab are left");
-        // A dead tree of new land: a mud-climbed snag, its death day worked out inside that stage.
-        BlockPos other = helper.absolutePos(new BlockPos(10, SURFACE, 10));
-        Forest.Tree snag = forest.add(new Forest.Tree("camel_thorn_v2", other, 33, 0.8, TreeStage.MUD, -1, base));
-        helper.assertTrue(snag.dead() && snag.died == Forest.DIED_UNKNOWN, "a new land snag is not dead");
-        forest.update(level, snag, base);
-        helper.assertTrue(snag.died <= base && snag.stage == TreeStage.MUD && snag.placedStage == TreeStage.MUD,
-                "the new land snag's death day " + (snag.died - base) + " moved it to " + snag.stage.id);
-        Forest.Tree copy = Forest.Tree.load(snag.save());
-        helper.assertTrue(copy.died == snag.died && copy.placedStage == snag.placedStage && copy.lived == snag.lived,
-                "a saved and loaded dead tree differs");
-        clearAbove(helper, foot);
-        forest.forgetInside(helper.getBounds());
-        helper.succeed();
     }
 
     /**

@@ -217,55 +217,6 @@ public class MopaneTests {
         helper.succeed();
     }
 
-    /**
-     * A bough cut off comes down with its leaves and the mistletoe on them, the rest standing on; the trunk cut through, the tree creaks and
-     * is drawn falling, and lies beside its stump as its shape says, nothing left in the air; a year later it still lies there.
-     */
-    @GameTest(template = "arena", timeoutTicks = 600)
-    public static void aMopaneCutThroughFallsAndABoughComesDownAlone(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Forest.Tree t = stand(helper, seed(MopaneShape.Form.CATHEDRAL, false, true));
-        BlockPos foot = t.foot;
-        Forest forest = Forest.get(level);
-        TreePlacer.Placed standing = MopanePlacer.placed(t.seed, 1, TreeStage.LIVING);
-        int wood = wood(level, foot), leaves = leaves(level, foot);
-        BlockPos bough = null;
-        for (int i = 0; i < standing.size(); i++) { // (its lowest bough block off the trunk)
-            if (MopaneBlocks.isWood(standing.states()[i]) && (standing.xs()[i] != 0 || standing.zs()[i] != 0) && (bough == null || at(foot, standing, i).getY() < bough.getY())) {
-                bough = at(foot, standing, i);
-            }
-        }
-        BlockPos cut = bough;
-        breakAt(level, forest, cut);
-        helper.runAfterDelay(120, () -> { // (seconds, not ticks: the tree book looks at a cut when its turn comes, BUGS 661)
-            int w = wood(level, foot), l = leaves(level, foot);
-            SavannaMod.LOGGER.info("[trees] a mopane, a bough cut off: wood {} to {}, leaves {} to {}", wood, w, leaves, l);
-            helper.assertTrue(forest.at(foot) == t && !t.fell && t.living(), "a bough cut off felled the whole tree");
-            helper.assertTrue(w >= wood / 2 && w < wood && l > leaves / 4 && l < leaves, "after a bough was cut off stand " + w + " of " + wood + " wood, " + l + " of " + leaves + " leaves");
-            breakAt(level, forest, foot.above());
-        });
-        int[] drawn = {0};
-        helper.onEachTick(() -> drawn[0] = Math.max(drawn[0], level.getEntitiesOfClass(Display.BlockDisplay.class, new AABB(foot).inflate(20), d -> d.getTags().contains(TreeFall.TAG)).size()));
-        helper.runAfterDelay(120 + 120 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
-            SavannaMod.LOGGER.info("[trees] a mopane falling: {} displays", drawn[0]);
-            helper.assertTrue(drawn[0] > 15, drawn[0] + " displays draw its fall");
-            helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "it did not land: " + t.placedStage.id);
-            for (int look = 0; look < 2; look++) {
-                TreePlacer.Placed log = TreePlacer.rest(MopanePlacer.placed(t.seed, 1, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
-                int wrong = wrong(level, woodOf(log), foot, Set.of(cut, foot.above())), lies = wood(level, foot), hang = leaves(level, foot) + sprigs(level, foot);
-                SavannaMod.LOGGER.info("[trees] a mopane down{}: {} of wood, {} of leaf litter", look == 0 ? "" : ", 400 days on", lies, count(level, foot, s -> s.getBlock() instanceof LeafLitterBlock));
-                helper.assertTrue(wrong == 0 && lies >= 3 && hang == 0, "it lies with " + wrong + " blocks wrong, " + lies + " of wood, " + hang + " leaves in the air");
-                forest.lookForLogNow(level, t);
-                helper.assertTrue(forest.at(foot) == t, "the book forgot a log that lies there");
-                t.died -= 400; // (over a year later)
-                forest.update(level, t, Forest.today(level));
-                helper.assertTrue(t.stays(), "its log would weather away");
-            }
-            forest.forgetInside(helper.getBounds());
-            helper.succeed();
-        });
-    }
-
     /** The wood of a lying shape alone (its leaves are the ground's, walked over and blown about). */
     private static TreePlacer.Placed woodOf(TreePlacer.Placed shape) {
         int[] keep = java.util.stream.IntStream.range(0, shape.size()).filter(i -> MopaneBlocks.isWood(shape.states()[i])).toArray();

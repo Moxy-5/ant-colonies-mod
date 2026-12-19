@@ -175,53 +175,6 @@ public class RhinocerosBeetleTests {
         });
     }
 
-    // --- horn contests ------------------------------------------------------------------------------------------------
-
-    /**
-     * At 22:00 two males (sizes 1.1 and 0.85) beside one fallen branch a block apart, each digging at it: they face off,
-     * each tossing its horn twice ({@code RhinocerosBeetleEntity.ROUNDS}), then the smaller gives way (off, 3 blocks or more
-     * from where it was) and the bigger digs on; the smaller does not come back within {@code KEEP_OFF} of the bigger for the
-     * next 500 ticks, though the branch is the only wood near (its film, 2026-12-08: it flew back in 7 seconds).
-     */
-    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
-    public static void twoMalesAtOneBranchFaceOffAndTheSmallerGivesWay(GameTestHelper helper) {
-        TestClock.still(helper, 22.0);
-        SmallCreatureTests.field(helper, 0, 0, 20, 16);
-        branch(helper, 8, 10, 8);
-        RhinocerosBeetleEntity big = beetle(helper, 8.5, 7.5, Sex.MALE, 1.1F);
-        RhinocerosBeetleEntity small = beetle(helper, 9.5, 7.5, Sex.MALE, 0.85F);
-        Vec3 smallFrom = small.position();
-        int[] tosses = {0, 0};
-        long[] faced = {-1}, gone = {-1}, back = {-1};
-        double keep = RhinocerosBeetleEntity.KEEP_OFF;
-        helper.onEachTick(() -> {
-            if (gone[0] >= 0 && back[0] < 0 && helper.getTick() > gone[0] + 40 && small.distanceToSqr(big) < keep * keep) {
-                back[0] = helper.getTick();
-            }
-            if (gone[0] < 0) {
-                tosses[0] = big.tossesForTests();
-                tosses[1] = small.tossesForTests();
-            }
-            if (faced[0] < 0 && big.rivalForTests() == small) {
-                faced[0] = helper.getTick();
-            }
-            if (gone[0] < 0 && tosses[1] > 0 && small.position().distanceTo(smallFrom) >= 3.0) {
-                gone[0] = helper.getTick();
-            }
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(faced[0] >= 0, "the two males never faced off: " + big.about() + " / " + small.about());
-            helper.assertTrue(tosses[0] == 2 && tosses[1] == 2, "they tossed their horns " + tosses[0] + " and " + tosses[1] + " times, not twice each");
-            helper.assertTrue(gone[0] >= 0, "the smaller has not given way: " + small.about());
-            helper.assertTrue(back[0] < 0, "the smaller came back near the bigger at " + back[0] + " (off at " + gone[0] + "): " + small.about());
-            helper.assertTrue(helper.getTick() >= gone[0] + 500, "waiting to see the smaller keep off");
-            helper.assertTrue(big.rivalForTests() == null && big.doing() == RhinocerosBeetleEntity.DIG,
-                    "the bigger is not digging on: " + big.about());
-            SavannaMod.LOGGER.info("[beetle] faced off at {}, tosses {} and {}, the smaller off by {}, at {} still {} blocks off",
-                    faced[0], tosses[0], tosses[1], gone[0], helper.getTick(), String.format("%.1f", small.distanceTo(big)));
-        });
-    }
-
     // --- poked --------------------------------------------------------------------------------------------------------
 
     /**

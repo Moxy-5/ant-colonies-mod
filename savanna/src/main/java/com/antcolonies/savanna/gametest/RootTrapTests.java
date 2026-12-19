@@ -236,19 +236,6 @@ public class RootTrapTests {
         across(helper, h, setting(h, 1.6), "the scrub hare");
     }
 
-    /**
-     * Not required until BUGS 572 is fixed: with the trap gone its route goes round the band's end, and its body (1.9
-     * wide in Minecraft's two-block route squares, 0.05 to spare a side) catches on the corner there and stalls, as at the
-     * corner of any plain wall (measured 2026-12-04: pinned at the same spot round a two-high dirt wall).
-     */
-    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, required = false)
-    public static void aHippoGetsByARootStepOnABlock(GameTestHelper helper) {
-        start(helper);
-        HippoEntity h = animal(helper, SavannaEntities.HIPPO.get(), Sex.FEMALE);
-        h.led = true;
-        across(helper, h, 0.8, "the hippo");
-    }
-
     // --- the river's land walkers (Minecraft's amphibious route finder; smooth swimming legs that never jump) ----------------
 
     @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)

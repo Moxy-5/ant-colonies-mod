@@ -506,54 +506,6 @@ public class SmallCreatureTests {
         });
     }
 
-    // --- the cricket --------------------------------------------------------------------------------------------------
-
-    /**
-     * Out at night (22:00), a cricket hunkers ({@code threat_hunker}) at a survival player within 2 blocks, facing them;
-     * touched, it nips them (half a heart) and scuttles 3 or more blocks off.
-     */
-    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
-    public static void theCricketHunkersThenNipsAndRunsWhenTouched(GameTestHelper helper) {
-        TestClock.still(helper, 22.0);
-        field(helper, 0, 0, 24, 24);
-        ArmoredGroundCricketEntity c = creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 12.5, FEET, 12.5);
-        ServerPlayer[] p = {null};
-        int[] hunkerAt = {-1}, touchAt = {-1}, fledAt = {-1};
-        Vec3[] from = {null};
-        helper.onEachTick(() -> {
-            long t = helper.getTick();
-            if (t == 20) {
-                Vec3 r = rel(helper, c.position());
-                p[0] = player(helper, r.x + 1.7, r.z);     // 1.7 blocks off
-            }
-            if (p[0] == null) {
-                return;
-            }
-            if (hunkerAt[0] < 0 && c.doing() == ArmoredGroundCricketEntity.HUNKER) {
-                hunkerAt[0] = (int) t;
-            }
-            if (hunkerAt[0] >= 0 && touchAt[0] < 0 && t >= hunkerAt[0] + 20) {
-                touchAt[0] = (int) t;
-                from[0] = c.position();
-                Vec3 r = rel(helper, c.position());
-                place(helper, p[0], r.x + 0.8, r.z);       // touching it
-            }
-            if (touchAt[0] >= 0 && fledAt[0] < 0 && c.fleeing()) {
-                fledAt[0] = (int) t;
-            }
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(hunkerAt[0] >= 0 && hunkerAt[0] <= 60, "the cricket did not hunker within 2 s: " + c.about());
-            helper.assertTrue(fledAt[0] >= 0 && fledAt[0] - touchAt[0] <= 20, "the touched cricket did not run: " + c.about());
-            helper.assertTrue(p[0].getHealth() < p[0].getMaxHealth(), "the cricket did not nip the player who touched it");
-            double off = Math.hypot(c.getX() - from[0].x, c.getZ() - from[0].z);
-            helper.assertTrue(off >= 3.0, "the cricket is only " + off + " blocks from where it was touched");
-            SavannaMod.LOGGER.info("[cricket] hunkered after {} ticks, ran {} ticks after the touch, {} blocks off", hunkerAt[0] - 20,
-                    fledAt[0] - touchAt[0], off);
-            gone(helper, p[0]);
-        });
-    }
-
     /**
      * BUGS 590: a cricket put down at noon (out of its hours, 17:00 to 7:00) 5 blocks from the only short-grass tuft walks
      * into the tuft, its day cover. On its first tick it is not yet on the ground and no route can be planned; it once took

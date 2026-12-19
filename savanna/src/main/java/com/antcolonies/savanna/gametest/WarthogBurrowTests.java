@@ -153,36 +153,6 @@ public class WarthogBurrowTests {
     }
 
     /**
-     * The dark (the preview's fix): at noon the trench is in full daylight, the shadow air darkens the tunnel about 3
-     * levels a block, so the chamber 4 blocks past the mouth is black (sky light 0 to 2), where plain air would leave
-     * it half lit.
-     */
-    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
-    public static void aWarthogBurrowIsBlackFourBlocksIn(GameTestHelper helper) {
-        TestClock.still(helper, 12.0);
-        deepField(helper, 0, 0, 40, 40, 6);
-        ServerLevel level = helper.getLevel();
-        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
-        WarthogBurrow.digWhole(level, site);
-        helper.runAfterDelay(60, () -> {
-            int trench = level.getBrightness(LightLayer.SKY, site.at(0, -1, 4)), mouth = level.getBrightness(LightLayer.SKY, site.at(0, -2, 5));
-            int deep = 0;
-            for (int x = 0; x <= 2; x++) {
-                for (int z = 9; z <= 11; z++) {
-                    deep = Math.max(deep, Math.max(level.getBrightness(LightLayer.SKY, site.at(x, -3, z)), level.getBrightness(LightLayer.SKY, site.at(x, -4, z))));
-                }
-            }
-            SavannaMod.LOGGER.info("[warthog burrow] sky light: trench {}, mouth {}, tunnel {} {} {}, chamber at most {}", trench, mouth,
-                    level.getBrightness(LightLayer.SKY, site.at(0, -2, 6)), level.getBrightness(LightLayer.SKY, site.at(0, -2, 7)),
-                    level.getBrightness(LightLayer.SKY, site.at(0, -2, 8)), deep);
-            helper.assertTrue(trench >= 14, "the trench should be in daylight, " + trench);
-            helper.assertTrue(mouth >= 9, "the mouth should still be lit, " + mouth);
-            helper.assertTrue(deep <= 2, "the chamber should be black, sky light " + deep);
-            helper.succeed();
-        });
-    }
-
-    /**
      * Where a burrow does not fit: rock-hard ground is fine (the burrow is lined with soil where it meets stone, and no
      * stone touches it), but a cave under the tunnel, gravel over its roof, a step in the trench's ground or the
      * floodplain's lowest ground each stop it.

@@ -33,8 +33,25 @@ public final class SavannaTests {
 
     /** Signs up the savanna's tests (once, from {@code SavannaMod}). */
     public static void signUp() {
+        // The categories, broad to narrow (the user, 2026-12-19). A change runs the narrowest one that covers it: a new
+        // animal its own category, never the whole of "land". The list for people is in docs/TESTING.md.
+        TestFilter.addGroup("colonies", "legs", "body", "mound", "termitefood", "soldiers", "raids", "colony", "away", "hills", "replays");
+        TestFilter.addGroup("animals", "land", "insects", "river", "bees", "life");
+        TestFilter.addGroup("land", "buffalo", "lion", "hare", "eagle", "python", "warthog", "impala", "tortoise", "badger", "routes");
+        TestFilter.addGroup("insects", "spider", "locust", "beetle", "dragonfly", "singers", "moth");
+        TestFilter.addGroup("river", "riverlife", "shark", "waterbug", "riverplants");
+        TestFilter.addGroup("bees", "hives", "honeybees", "hivedefence", "harvest", "swarms", "wildhives");
+        TestFilter.addGroup("plants", "trees", "flowers");
+        TestFilter.addGroup("trees", "treelife", "acacia", "treeholes", "shepherd", "steppetrees", "rivertrees", "mopane");
+        TestFilter.addGroup("flowers", "raisin", "lilies", "woodland", "thorns", "finds", "steppeflora", "riverplants");
+        TestFilter.addGroup("world", "worldgen", "highland", "ground", "mud");
+        TestFilter.addGroup("ground", "dryground", "kopje", "wind", "air");
+
+        // --- colonies: the termites and the Matabele ants ---
         // The legs: climbing, crawling through termite tunnels, reloads of climbing insects, the Matabele up a pillar.
         TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class);
+        // The body (the animation engine): what the server decides about how a termite holds itself.
+        TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
         // The termite mound: its blocks, the cathedral, doorways and chimney mouths, mending the nest.
         TestFilter.addCategory("mound", TermiteMoundTests.class, TermiteCathedralTests.class, TermiteRepairTests.class, TermiteNewLandTests.class);
         // Termite food: foraging and its holes, the garden, new holes, dead wood, runways, bare patches, mushrooms.
@@ -43,83 +60,96 @@ public final class SavannaTests {
         // The longest test (about 13 minutes, 2026-11-23, the user's rule): out of full runs, checked by its category's
         // run (termitefood) when a change touches termite foraging or its holes.
         TestFilter.skipInFullRuns("termitesOpenTheirForagingHolesAtNightAndPlugThemByDay");
-        // Soldiers and the alarm; the fights (M8 step 2).
+        // Soldiers and the alarm; the fights.
         TestFilter.addCategory("soldiers", TermiteSoldierTests.class, TermiteAlarmTests.class, MatabeleFightTests.class, TermiteRaidDefenceTests.class,
                 MatabeleDefenceTests.class);
-        // The Matabele raids (M8 step 3): the scouts, then the raids; and the raid rewrite's whole-chain tests (step 2 of
-        // docs/plans/raid-rewrite.md, written before the new raid; in this category and in full runs since step 3 built it).
+        // The Matabele raids: the scouts, the raids, the whole-chain tests.
         TestFilter.addCategory("raids", MatabeleRaidTests.class, MatabeleRaidChainTests.class);
         // The colony: founding, jobs by age, the virtual population, neighbours.
         TestFilter.addCategory("colony", TermiteTests.class, TermiteJobsByAgeTests.class, TermitePopulationTests.class,
                 TermiteNeighbourTests.class, MatabeleColonyTests.class, MatabeleNestTests.class, MatabeleFoodTests.class,
                 MatabeleNewLandTests.class, IdleTests.class, TermiteNestLifeTests.class);
-        // Colonies that live while the player is away: the termites' life while away; the Matabele raids out of sight (M8 step 3f).
+        // Colonies that live while the player is away.
         TestFilter.addCategory("away", TermiteAwayTests.class, MatabeleAwayTests.class);
         // Hills and uneven ground: the side tunnels, the mound on a slope.
         TestFilter.addCategory("hills", TermiteHillTests.class);
-        // The body (the animation engine): what the server decides about how a termite holds itself.
-        TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
-        // The giant savanna trees (M7.5): their blocks, shapes, growth and fall.
-        TestFilter.addCategory("trees", TreeTests.class, TreeGrowthTests.class, NewAcaciaTests.class, TrunkRingsTests.class,
-                TreeHoleTests.class, DeadTreeTests.class, ShepherdTreeTests.class, SteppeTreeTests.class, RiverTreeTests.class, MopaneTests.class);
-        // The raid test bench's replays (round 2, B3): saved reports put back and run again (ReplayTests, one test each).
+        // The raid test bench's replays: saved reports put back and run again (ReplayTests, one test each).
         TestFilter.addCategory("replays", ReplayTests.class);
         TestFilter.addCategoryPrefix("replays", "replay_");
-        // Performance (only when named, never in a full run).
-        // big savannas in normal worlds (2026-11-06): biome maps measured against the agreed size and rarity
-        // River life (M9): the algae on the bed, later the fish.
-        TestFilter.addCategory("river", RiverLifeTests.class, RiverPlantTests.class);
-        TestFilter.addCategory("river", BullSharkTests.class);      // the bull shark (2026-11-22)
-        TestFilter.addCategory("river", GiantWaterBugTests.class);  // the giant water bug (2026-12-10)
-        // Savanna mud (docs/plans/savanna-mud.md): sinking, drag, walking out, wetting and drying.
-        TestFilter.addCategory("mud", MudTests.class);
-        // The animal life kit (M9, docs/plans/animal-life-cycle.md): sex, age, own size, saving, breeding later.
+
+        // --- animals: the land animals, one category each ---
+        TestFilter.addCategory("buffalo", BuffaloTests.class);
+        TestFilter.addCategory("lion", LionTests.class, LionHuntTests.class);
+        TestFilter.addCategory("hare", ScrubHareTests.class);
+        TestFilter.addCategory("eagle", MartialEagleTests.class, EagleNestTests.class);
+        TestFilter.addCategory("python", RockPythonTests.class, PythonHuntTests.class);
+        TestFilter.addCategory("warthog", WarthogTests.class, WarthogBirthTests.class, WarthogBurrowTests.class);
+        TestFilter.addCategory("impala", ImpalaTests.class);
+        TestFilter.addCategory("tortoise", LeopardTortoiseTests.class);
+        TestFilter.addCategory("badger", HoneyBadgerTests.class);
+        // Every land animal's routes past a root step on a raised block (BUGS 567): run it when the shared route
+        // reading (animal/TrueFloors) changes.
+        TestFilter.addCategory("routes", RootTrapTests.class);
+
+        // --- animals: the insects and the spider ---
+        TestFilter.addCategory("spider", SmallCreatureTests.class, SpiderBurrowTests.class, SpiderHuntTests.class, SpiderDigTests.class);
+        TestFilter.addCategory("locust", SavannaLocustTests.class);
+        TestFilter.addCategory("beetle", RhinocerosBeetleTests.class);
+        TestFilter.addCategory("dragonfly", DragonflyTests.class);
+        TestFilter.addCategory("singers", SingingInsectTests.class);   // the cicada and the field cricket
+        TestFilter.addCategory("moth", DeathsHeadHawkMothTests.class);
+
+        // --- animals: river life ---
+        // The river's own class holds every older river animal; the narrow categories pick one animal's tests out of it.
+        TestFilter.addCategory("riverlife", RiverLifeTests.class);
+        TestFilter.addCategoryNames("otter", RiverLifeTests.class, "otter");
+        TestFilter.addCategoryNames("hippo", RiverLifeTests.class, "hippo");
+        TestFilter.addCategoryNames("crocodile", RiverLifeTests.class, "crocodile");
+        TestFilter.addCategoryNames("monitor", RiverLifeTests.class, "monitor");
+        TestFilter.addCategoryNames("crab", RiverLifeTests.class, "crab", "snail");
+        TestFilter.addCategoryNames("fish", RiverLifeTests.class, "tilapia", "catfish", "barb", "fish", "algae");
+        TestFilter.addCategory("shark", BullSharkTests.class);
+        TestFilter.addCategory("waterbug", GiantWaterBugTests.class);
+
+        // --- animals: the honey bees ---
+        TestFilter.addCategory("hives", HiveTests.class);              // the hives as blocks
+        TestFilter.addCategory("honeybees", HoneyBeeTests.class);      // the real bees
+        TestFilter.addCategory("hivedefence", HiveDefenceTests.class);
+        TestFilter.addCategory("harvest", HiveHarvestTests.class);     // smoke and the harvest
+        TestFilter.addCategory("swarms", HiveSwarmTests.class);        // swarming and leaving
+        TestFilter.addCategory("wildhives", WildHiveTests.class);      // wild hives in new land
+
+        // --- animals: the shared life kit (sex, age, own size, saving) ---
         TestFilter.addCategory("life", AnimalLifeTests.class);
-        // Savanna land animals (M9; docs/plans/buffalo.md): the Cape buffalo's herds, day, temper and paces.
-        TestFilter.addCategory("land", BuffaloTests.class);
-        TestFilter.addCategory("land", LionTests.class);
-        TestFilter.addCategory("land", LionHuntTests.class);
-        TestFilter.addCategory("land", ScrubHareTests.class);     // the scrub hare (2026-11-28)
-        TestFilter.addCategory("land", MartialEagleTests.class);  // the martial eagle and its swoop on the hare (2026-11-29)
-        TestFilter.addCategory("land", EagleNestTests.class);     // its nest, egg and chick (2026-11-30)
-        TestFilter.addCategory("land", RockPythonTests.class);    // the African rock python (2026-12-02)
-        TestFilter.addCategory("land", WarthogTests.class);       // the warthog (2026-12-03)
-        TestFilter.addCategory("land", WarthogBirthTests.class);  // warthog births (2026-12-10)
-        TestFilter.addCategory("land", PythonHuntTests.class);    // the rock python's hunt (2026-12-10)
-        TestFilter.addCategory("land", WarthogBurrowTests.class); // the warthog's burrow (2026-12-03)
-        TestFilter.addCategory("land", SmallCreatureTests.class); // the King Baboon spider and three prey insects (2026-12-03)
-        TestFilter.addCategory("land", SavannaLocustTests.class); // the savanna locust (2026-12-08)
-        TestFilter.addCategory("land", RhinocerosBeetleTests.class); // the rhinoceros beetle (2026-12-08)
-        TestFilter.addCategory("land", DragonflyTests.class);     // the dragonfly (2026-12-09)
-        TestFilter.addCategory("land", SingingInsectTests.class); // the cicada and the field cricket (2026-12-15)
-        TestFilter.addCategory("land", DeathsHeadHawkMothTests.class);   // the death's-head hawk moth (2026-12-09)
-        TestFilter.addCategory("land", RootTrapTests.class);      // every land animal past a root step on a block (2026-12-04, BUGS 567)
-        TestFilter.addCategory("land", ImpalaTests.class);        // the impala (2026-12-04)
-        TestFilter.addCategory("land", LeopardTortoiseTests.class);   // the leopard tortoise (2026-12-10)
-        TestFilter.addCategory("land", HoneyBadgerTests.class);       // the honey badger (2026-12-12)
-        TestFilter.addCategory("land", SpiderBurrowTests.class);  // the spider's burrow (2026-12-03)
-        TestFilter.addCategory("land", SpiderHuntTests.class);    // the spider's hunt (2026-12-04)
-        TestFilter.addCategory("land", SpiderDigTests.class);     // the spider's dig, its blocks (2026-12-05)
-        TestFilter.addCategory("land", RaisinBushTests.class);    // the raisin bush (2026-12-06)
-        TestFilter.addCategory("land", LilyTests.class);          // the savanna lilies (2026-12-06)
-        TestFilter.addCategory("land", WoodlandPlantTests.class); // the woodland flowers and bushes (2026-12-07)
-        TestFilter.addCategory("land", ThornBushTests.class); // the red thornveld's thorn bushes and flame lily (2026-12-14)
-        TestFilter.addCategory("land", ThornveldFindTests.class); // its melons, devil's claws and truffles (2026-12-14)
-        TestFilter.addCategory("land", SteppeFloraTests.class);   // the rocky steppe's plants (2026-12-15)
-        // The honey bees (docs/plans/honey-bees-game.md): the hives as blocks (stage 1, 2026-12-08).
-        TestFilter.addCategory("bees", HiveTests.class);
-        TestFilter.addCategory("bees", HoneyBeeTests.class);
-        TestFilter.addCategory("bees", HiveDefenceTests.class);
-        TestFilter.addCategory("bees", HiveHarvestTests.class);
-        TestFilter.addCategory("bees", HiveSwarmTests.class);     // swarming and leaving (stage 6)
-        TestFilter.addCategory("bees", WildHiveTests.class);      // wild hives in new land (stage 7)
-        TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class, HighlandTests.class);
-        TestFilter.addCategory("ground", DryGroundTests.class);     // the dry savanna's ground (the drylands, step 2, 2026-12-12)
-        TestFilter.addCategory("ground", KopjeTests.class);        // the rocky steppe's kopjes and rain pools (2026-12-15)
-        TestFilter.addCategory("ground", KopjeCavernTests.class);  // Neon's kopje caverns under the steppe (2026-12-16)
-        TestFilter.addCategory("ground", TumbleweedTests.class);    // the drylands' wind, part 3 (2026-12-13)
-        TestFilter.addCategory("ground", DustDevilTests.class);     // the drylands' wind, part 4 (2026-12-13)
-        TestFilter.addCategory("ground", ThornveldAirTests.class);  // the red thornveld's air and sounds, its copper tumbleweeds (2026-12-14)
+
+        // --- plants: the trees ---
+        TestFilter.addCategory("treelife", TreeTests.class, TreeGrowthTests.class, DeadTreeTests.class);   // blocks, shapes, growth, fall
+        TestFilter.addCategory("acacia", NewAcaciaTests.class, TrunkRingsTests.class);
+        TestFilter.addCategory("treeholes", TreeHoleTests.class);
+        TestFilter.addCategory("shepherd", ShepherdTreeTests.class);
+        TestFilter.addCategory("steppetrees", SteppeTreeTests.class);
+        TestFilter.addCategory("rivertrees", RiverTreeTests.class);
+        TestFilter.addCategory("mopane", MopaneTests.class);
+
+        // --- plants: the bushes, flowers and small plants ---
+        TestFilter.addCategory("raisin", RaisinBushTests.class);
+        TestFilter.addCategory("lilies", LilyTests.class);
+        TestFilter.addCategory("woodland", WoodlandPlantTests.class);
+        TestFilter.addCategory("thorns", ThornBushTests.class);        // the thorn bushes and the flame lily
+        TestFilter.addCategory("finds", ThornveldFindTests.class);     // melons, devil's claws, truffles
+        TestFilter.addCategory("steppeflora", SteppeFloraTests.class);
+        TestFilter.addCategory("riverplants", RiverPlantTests.class);
+
+        // --- world: new land, the ground and its weather ---
+        TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
+        TestFilter.addCategory("highland", HighlandTests.class);
+        TestFilter.addCategory("dryground", DryGroundTests.class);
+        TestFilter.addCategory("kopje", KopjeTests.class, KopjeCavernTests.class);
+        TestFilter.addCategory("wind", TumbleweedTests.class, DustDevilTests.class);
+        TestFilter.addCategory("air", ThornveldAirTests.class);
+        TestFilter.addCategory("mud", MudTests.class);
+
+        // Performance (only when named, never in a full run).
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 
         AwayKit.addPartsCheck(SavannaTests::partsAreTheSavannas);

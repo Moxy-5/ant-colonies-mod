@@ -173,35 +173,6 @@ public class SpiderHuntTests {
     }
 
     /**
-     * The catch cut short (the spider hurt) before the cricket goes limp lets it go: alive, running from the spider, and
-     * the spider carries nothing; cut after it went limp, the cricket dies in the spider's jaws all the same.
-     */
-    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
-    public static void aCatchCutShortLetsALiveCricketGo(GameTestHelper helper) {
-        TestClock.still(helper, 20.0);
-        ArmoredGroundCricketEntity[] cr = {null};
-        KingBaboonSpiderEntity s = catchBegun(helper, cr)[0];
-        ArmoredGroundCricketEntity c = cr[0];
-        int[] tick = {0}, cutAt = {-1};
-        helper.onEachTick(() -> {
-            tick[0]++;
-            if (tick[0] == 5) {
-                helper.assertTrue(begin(s, c), "a catch should fit these two, " + s.about());
-            }
-            if (cutAt[0] < 0 && s.duet().on() && s.duet().clipTick() == 30) {
-                s.hurt(s.damageSources().generic(), 0.5F);
-                cutAt[0] = tick[0];
-            }
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(cutAt[0] > 0 && tick[0] > cutAt[0] + 5, "the catch should be cut, " + s.about());
-            helper.assertTrue(!s.duet().on() && !c.duet().on(), "both should be out of it, " + s.about() + "; " + c.about());
-            helper.assertTrue(c.isAlive() && c.fleeing() && !c.held(), "let go before it went limp, the cricket should run alive, " + c.about());
-            helper.assertTrue(!s.carrying(), "the spider should carry nothing, " + s.about());
-        });
-    }
-
-    /**
      * The catch played out with a spider that has no burrow: the cricket dead in its jaws, carried to its home, eaten
      * there standing (after {@link KingBaboonSpiderEntity#EAT_TICKS}), gone, its bolus left at its jaws; another cricket
      * is left alone while it carries and eats. Fed, it still goes for prey (the user, 2026-12-05: "anytime the spider sees

@@ -16,8 +16,10 @@ import net.minecraft.server.MinecraftServer;
 
 /**
  * Runs only some of the game tests, for quick checks while working: start the test server with the environment
- * variable {@code ANTCOLONIES_TESTS} set to a comma-separated list of words. A word can be a category (see
- * {@link #CATEGORIES}, such as {@code termitefood}): every test of it runs but its soaks (named {@code stress...}, which
+ * variable {@code ANTCOLONIES_TESTS} set to a comma-separated list of words. A word can be a broad category (see
+ * {@link #GROUPS}, such as {@code animals} or {@code land}: it stands for every category in it), a category (see
+ * {@link #CATEGORIES}, such as {@code impala} or {@code termitefood}) or a narrow one inside a big test class (see
+ * {@link #NAME_PARTS}, such as {@code otter}): every test of it runs but its soaks (named {@code stress...}, which
  * run only when named or with the {@code stress} category; BUGS 647: a 69-minute impala soak ran in every {@code land}
  * run and held one server an hour). Otherwise the tests whose name (the method's
  * name in lower case, such as {@code termitesroamalloveracathedralmound}) contains the word, or whose class is named by
@@ -28,7 +30,8 @@ import net.minecraft.server.MinecraftServer;
 public final class TestFilter {
     /**
      * The categories (the user's idea, 2026-10-14): every test class belongs to exactly one, so a change can be checked
-     * by running the category it touches. A new test class must be added to one of them.
+     * by running the category it touches. A new test class must be added to one of them, and its category to a broad
+     * one ({@link #GROUPS}); a new animal or plant gets a category of its own.
      */
     static final Map<String, List<Class<?>>> CATEGORIES = new LinkedHashMap<>();
 
@@ -41,6 +44,56 @@ public final class TestFilter {
      */
     public static synchronized void addCategory(String name, Class<?>... classes) {
         CATEGORIES.computeIfAbsent(name, key -> new java.util.ArrayList<>()).addAll(List.of(classes));
+    }
+
+    /**
+     * The broad categories (the user, 2026-12-19: "filter them out into specific categories and broader categories", after
+     * one {@code land} category of 360 tests made every new animal run every other animal's tests): a broad category
+     * is only a name for several categories, which may be broad ones themselves ({@code animals} holds {@code land},
+     * which holds {@code impala}). A change runs the narrowest one that covers it.
+     */
+    static final Map<String, List<String>> GROUPS = new LinkedHashMap<>();
+
+    /** Makes {@code name} stand for these categories (broad or not); adding to a name that exists adds to it. */
+    public static synchronized void addGroup(String name, String... members) {
+        GROUPS.computeIfAbsent(name, key -> new java.util.ArrayList<>()).addAll(List.of(members));
+    }
+
+    /** A narrow category inside one big test class: the tests of the class whose names hold one of the words. */
+    record NameParts(Class<?> testClass, List<String> parts) {
+    }
+
+    /** The narrow categories (see {@link #addCategoryNames}). */
+    static final Map<String, List<NameParts>> NAME_PARTS = new LinkedHashMap<>();
+
+    /**
+     * A narrow category inside one big test class (such as {@code otter} in the river's one class of 81 tests): the
+     * tests of {@code testClass} whose names hold one of {@code parts} (compared in lower case). The class still
+     * belongs whole to its own category.
+     */
+    public static synchronized void addCategoryNames(String name, Class<?> testClass, String... parts) {
+        List<String> lower = Arrays.stream(parts).map(part -> part.toLowerCase(Locale.ROOT)).toList();
+        NAME_PARTS.computeIfAbsent(name, key -> new java.util.ArrayList<>()).add(new NameParts(testClass, lower));
+    }
+
+    /** The words with every broad category among them replaced by the categories it stands for. */
+    static List<String> expand(List<String> words) {
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(words);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String word = todo.removeFirst();
+            if (!seen.add(word)) {
+                continue;
+            }
+            List<String> members = GROUPS.get(word);
+            if (members == null) {
+                out.add(word);
+            } else {
+                todo.addAll(members);
+            }
+        }
+        return List.copyOf(out);
     }
 
     /**
@@ -106,7 +159,7 @@ public final class TestFilter {
     /** Leaves only the tests named by the words of {@code ANTCOLONIES_TESTS} (see the class comment). */
     @SuppressWarnings("unchecked")
     private static void onlyNamed(MinecraftServer server, String only) {
-        List<String> words = Arrays.stream(only.toLowerCase(Locale.ROOT).split(",")).map(String::trim).filter(w -> !w.isEmpty()).toList();
+        List<String> words = expand(Arrays.stream(only.toLowerCase(Locale.ROOT).split(",")).map(String::trim).filter(w -> !w.isEmpty()).toList());
         try {
             Field field = GameTestServer.class.getDeclaredField("testFunctions");
             field.setAccessible(true);
@@ -131,7 +184,16 @@ public final class TestFilter {
                 for (String prefix : prefixes) {
                     tests.stream().map(TestFunction::testName).filter(name -> name.startsWith(prefix)).forEach(named::add);
                 }
-                if (classes.isEmpty() && prefixes.isEmpty()) {
+                List<NameParts> narrow = NAME_PARTS.getOrDefault(word, List.of());
+                for (NameParts some : narrow) {
+                    for (java.lang.reflect.Method method : some.testClass().getDeclaredMethods()) {
+                        String name = method.getName().toLowerCase(Locale.ROOT);
+                        if (!name.startsWith("stress") && some.parts().stream().anyMatch(name::contains)) {
+                            named.add(name);
+                        }
+                    }
+                }
+                if (classes.isEmpty() && prefixes.isEmpty() && narrow.isEmpty()) {
                     plainWords.add(word); // part of a test's name
                 }
                 for (Class<?> testClass : classes) {

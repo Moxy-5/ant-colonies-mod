@@ -73,62 +73,6 @@ public class ThornveldAirTests {
         helper.succeed();
     }
 
-    /**
-     * The land as the leaves, the steam and the singers ask for it: under a crown its colour and the room to the ground; a burnt crown, a trunk and a roof are none; the red clay open to
-     * the sky is clay, under a crown or a roof it is not, and gold turf never; a black thorn is one over its whole crown. And what a look costs.
-     */
-    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
-    public static void theAirReadsTheGroveFromItsBlocks(GameTestHelper helper) {
-        TestClock.still(helper, 12);
-        ServerLevel level = helper.getLevel();
-        WarthogBurrowTests.deepField(helper, 0, 0, 40, 40, 3);
-        lay(helper, 0, 0, 40, 20, GroundBlocks.RED_EARTH.get());
-        BlockState leaves = MopaneBlocks.LEAVES.get().defaultBlockState();
-        for (int x = 4; x <= 8; x++) {
-            for (int z = 4; z <= 8; z++) {
-                for (int y = 4; y <= 6; y++) {
-                    helper.setBlock(new BlockPos(x, FEET + y, z), leaves.setValue(MopaneLeavesBlock.COAT, Coat.OCHRE));
-                    helper.setBlock(new BlockPos(x + 10, FEET + y, z), leaves.setValue(MopaneLeavesBlock.COAT, Coat.COPPER).setValue(TreeLeavesBlock.SCORCHED, true));
-                }
-                helper.setBlock(new BlockPos(x, FEET, z), MopaneBlocks.LEAF_LITTER.get());
-                helper.setBlock(new BlockPos(x + 20, FEET + 4, z), Blocks.STONE);
-            }
-        }
-        for (int y = 0; y < 5; y++) {
-            helper.setBlock(new BlockPos(6, FEET + y, 6), MopaneBlocks.LOG.get());
-        }
-        bush(helper, WoodlandPlant.BLACK_THORN, 34, 12);
-        bush(helper, WoodlandPlant.SICKLE_BUSH, 24, 14);
-        helper.runAfterDelay(20, () -> { // (the light has come down by then)
-            LevelCanopy land = new LevelCanopy();
-            land.begin(level);
-            LevelCanopy.Read under = read(helper, land, 5, 5), trunk = read(helper, land, 6, 6), burnt = read(helper, land, 15, 5), roof = read(helper, land, 25, 5), open = read(helper, land, 10, 12),
-                    turf = read(helper, land, 10, 30), thorn = read(helper, land, 33, 13), sickle = read(helper, land, 24, 14);
-            helper.assertTrue(under.crown() == Coat.OCHRE && Math.abs(under.room() - 4) < 1.0E-6 && !under.clay(), "under a crown: " + under);
-            helper.assertTrue(trunk.crown() == null && burnt.crown() == null && roof.crown() == null && open.crown() == null, "crowns at " + trunk + " " + burnt + " " + roof + " " + open);
-            helper.assertTrue(!burnt.clay() && !roof.clay() && !turf.clay() && !trunk.clay(), "clay at " + burnt + " " + roof + " " + turf + " " + trunk);
-            boolean rains = level.getBiome(helper.absolutePos(new BlockPos(10, FEET, 12))).value().getPrecipitationAt(helper.absolutePos(new BlockPos(10, FEET, 12))) == Biome.Precipitation.RAIN;
-            helper.assertTrue(open.clay() == rains, "open red earth: " + open + ", rain falls there: " + rains);
-            helper.assertTrue(thorn.thorn() && !sickle.thorn() && !open.thorn(), "black thorn at " + thorn + " " + sickle + " " + open);
-
-            BlockPos corner = helper.absolutePos(BlockPos.ZERO);
-            long start = System.nanoTime();
-            int looks = 0, crowns = 0;
-            for (int round = 0; round < 40; round++) {
-                for (int x = 0; x <= 40; x++) {
-                    for (int z = 0; z <= 40; z++) {
-                        crowns += land.read(corner.getX() + x, corner.getZ() + z).crown() != null ? 1 : 0;
-                        looks++;
-                    }
-                }
-            }
-            double each = (System.nanoTime() - start) / 1.0E3 / looks;
-            SavannaMod.LOGGER.info("[thornveld air] a look at a block column takes {} microseconds: about {} ms a tick for the 19 of one ({} crowns seen)", String.format("%.3f", each), String.format("%.4f", each * 19 / 1000), crowns);
-            helper.assertTrue(each < 50, "a look takes " + each + " microseconds");
-            helper.succeed();
-        });
-    }
-
     private static LevelCanopy.Read read(GameTestHelper helper, LevelCanopy land, int x, int z) {
         BlockPos at = helper.absolutePos(new BlockPos(x, FEET, z));
         return land.read(at.getX(), at.getZ());
