@@ -62,7 +62,7 @@ Shares: **lots**, **some**, **few**, **none**. A share is the part of the animal
 | Picasso shield bug | lots | some | some | few | none | lots | none |
 | Sun beetle | lots | some | some | few | none | some | few (aloes) |
 | Savanna locust | some | lots | some | lots | none | few | none |
-| Rhinoceros beetle | where rotting wood lies | same | same | none (no rotting wood) | none | none | none |
+| Rhinoceros beetle | where rotting wood lies | same | same | same (measured: fallen branches lie there) | none | same | same |
 | Death's-head hawk moth | some | few | some (river lilies) | none | none | lots (thorn flowers, flame lily) | few |
 | Cicada, field cricket | follow living bark and grass, as built: no change |
 | Dragonfly, water bug, bullfrog, snail, flies | follow still water in every land, as built; the flats' wet pans too |
@@ -146,6 +146,65 @@ ochre earths, steppe grit and steppe turf. Flat granite is rock, so nothing spaw
 5. **The notes:** a "Lands" column in `docs/LIVING-THINGS.md` for every animal, built and planned.
 6. **The check:** a soak of each land (herds hold their size, hives live, nothing starves or piles up), the `land`,
    `river`, `bees` and `worldgen` tests, the frame and tick cost in the busiest land.
+
+## Step 1, as measured (2026-12-19, `claude/land-survey`)
+
+**The tool:** `tools/land_survey.sh [servers] [patches a land]` (3 and 3; about 12 minutes). Headless servers on new worlds
+find patches of each land from the biome noise, make each (17 by 17 chunks), count it and let it go (`watch/LandSurvey`);
+`tools/land_survey.py` adds the counts up. The first run's whole table is `docs/soaks/land-survey-2026-12-19.txt`: 3 seeds,
+9 patches a land, about 0.7 of a 1,000 by 1,000 square of each land (the floodplain 0.29).
+
+**What it found (per 1,000 by 1,000 blocks unless said):**
+
+| | Woodland | Open wood | Floodplain | Gold plains | Flats | Thornveld | Steppe |
+|---|---|---|---|---|---|---|---|
+| Fresh grass (share of the land) | 37% | 37% | 40% | 13% (the new green) | 0.6% | 1.5% | 0% |
+| Gold grass | 3.5% | 3.5% | 3.6% | 41% | 6.5% | 10% | 0.1% |
+| Land further than 96 blocks from water | 18% | 21% | 14% | 52% | 80% | 31% | 13% |
+| Impala | 190 | 168 | 140 | 185 | 0 | 147 | 172 |
+| Warthog | 126 | 110 | 229 | 146 | 3 | 145 | 94 |
+| Buffalo | 110 | 81 | 0 | 94 | 20 | 72 | 84 |
+| Lions (all three) | 37 | 48 | 0 | 26 | 24 | 35 | 23 |
+| King baboon spider | 159 | 148 | 31 | 157 | 0 | 101 | 127 |
+| Martial eagle | 74 | 68 | 3 | 6 | 0 | 29 | 10 |
+| Hives | 25 | 30 | 34 | 6 | 0 | 22 | 13 |
+| Flower points round a hive (middle) | 72 | 79 | 15 | 41 | - | 35 | 174 |
+| Rotting wood (blocks) | 7,900 | 8,200 | 3,200 | 3,200 | 8 | 3,300 | 3,100 |
+| Ground the insects may spawn on | 46% | 45% | 51% | 56% | 8% | 13% | 1% |
+
+**What that changes in this plan:**
+- **The laid animals are spread evenly, whatever the land.** Impala, warthogs, buffalo and spiders are as many on the
+  thornveld and the steppe as in the woodland. So "today" is worse than "nobody chose": about 170 impala and 84 buffalo
+  to a square of rocky steppe **with no fresh grass at all**, and as many on the thornveld with 1.5%. This is now the
+  biggest gap (G13 below), bigger than the plains' was.
+- **The gold plains already hold as many impala as the woodland** (185 against 190), and with the new green 13% of the
+  land is fresh grass. The user's ask ("I need impalas to be there") is met; no more herds are needed.
+- **Buffalo and lions live on the deadwood flats** (20 buffalo, 24 lions to a square), at its wet pans, though no land
+  animal spawns there. If the flats are to stay empty (call 1), their pans' herds and prides go.
+- **Bees, G2, measured.** A woodland hive has about 72 flower points in reach (the bees' sums call 52 well fed, 12 the
+  point where a hive stops growing). Thornveld hives have 35 and plains hives 41: enough to live, slow to grow. Steppe
+  hives have 174, the richest of all (berry shrubs and aloes). **Floodplain hives have only 15**: they are the starving
+  ones, not the dry lands'. That was not on the list (G14).
+- **Bees, G3, half measured.** Shepherd's trees stand about 70 blocks apart, so a plains swarm does find a limb. The
+  count is thin (only trees deep inside a patch are asked); enough to drop "no hives on the plains".
+- **Water, G7.** Half the plains lie more than 96 blocks from any water, the flats four fifths. Herds are laid near
+  water, so they have it; a roaming tortoise or badger on the plains may not find a drink.
+- **The rhinoceros beetle lives in every land but the flats:** fallen branches lie everywhere (3,000 blocks of rotting
+  wood to a square of plains). The cast table's "none" was wrong.
+- **Eagles are rare off the woodland** (6 on the plains, 10 on the steppe, against 74): right as it is; the table's
+  "1 lone tree in 2" stays a wish for later.
+- **One termite mound start was counted on the gold plains** (1.4 to a square, with a king, queen and a Matabele queen).
+  Most likely a mound on the land's border whose middle falls just inside the plains; to look at, and to tell Astra.
+- **Shade was not measured:** the first run's shade count was wrong (0% everywhere; a crown's leaves are in no movement
+  height map). The count is fixed for the next run. G5 and G6 wait for it.
+- **The steppe river** got only 0.05 of a square; too little to say anything.
+
+**Two new gaps:**
+
+| # | The gap | Who it hits | Where | What to do (my pick) |
+|---|---|---|---|---|
+| G13 | Herds and families are laid where there is nothing to graze | impala, buffalo, warthog | steppe, thornveld | Step 3's shares: no herds on the steppe; on the thornveld only warthogs (the melons). Or grass for them there, as the plains got: the user's call |
+| G14 | Floodplain hives have 15 flower points | bees | floodplain | Fewer hives there, or let the river lily patches be bigger; to weigh in step 4 |
 
 ## G1, as built (2026-12-19, `claude/plains-green-grass`)
 
