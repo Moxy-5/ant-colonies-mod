@@ -1,0 +1,26 @@
+# The rocky steppe's air (docs/plans/rocky-steppe.md, "Step 6, as built", 2026-12-16) in the real game: a hero kopje with a grotto (/antcolonies land
+# grotto 0, 26 blocks south of where it is run on the flat world's grass, its middle at 3800, 26), filmed at noon for the heat shimmer off its sunlit
+# rock and at dusk for the midges. Nothing of a hero is farther than 22 blocks from its middle and kopje and fig crowns reach about 30 up; the cameras
+# stand at the run spot, 26 north of the middle, and 48 over the ground: open grass or open air, nothing between (the rule on clear cameras).
+# The grotto's inside (its sunbeam's specks, its drips) is not filmed here: where its chamber lies depends on the number the command picks, so a
+# camera in it is set once the first pictures show the mouth, as in grotto_look.
+#   ./gradlew runFilm -PfilmScene=tools/film/steppe_air_look.film   pictures in run-film/screenshots/steppe_air_look/   (WAITS for the user's word)
+scene steppe_air_look
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 12
+lens 70
+camera 3800 -58.4 0 0 -4
+wait 200
+cmd execute positioned 3800 -60 0 rotated 0 0 run antcolonies land grotto 0
+wait 400
+shot noon_shimmer_from_the_grass
+camera 3800 -12 26 0 90
+wait 200
+shot noon_from_over
+cmd time set 12900
+camera 3800 -58.4 0 0 -4
+wait 300
+shot dusk_from_the_grass

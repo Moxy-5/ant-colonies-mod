@@ -1,0 +1,16 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/river_bushwillow_bark",
+    "tile_0": "antcolonies:block/river_bushwillow_bark",
+    "top_0": "antcolonies:block/river_bushwillow_bark_top",
+    "tile_10": "antcolonies:block/river_bushwillow_dead_bark",
+    "top_10": "antcolonies:block/river_bushwillow_dead_bark_top",
+    "leaf_top": "antcolonies:block/river_bushwillow_leaves_russet",
+    "leaf_mid": "antcolonies:block/river_bushwillow_leaves_gold",
+    "leaf_shade": "antcolonies:block/river_bushwillow_leaves",
+    "leaf_dry": "antcolonies:block/river_bushwillow_leaves_scorched",
+    "charred": "antcolonies:block/river_bushwillow_bark_charred",
+    "dead_charred": "antcolonies:block/river_bushwillow_dead_charred"
+  }
+}

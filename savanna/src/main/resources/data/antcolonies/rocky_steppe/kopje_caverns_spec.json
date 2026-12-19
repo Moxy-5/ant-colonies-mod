@@ -1,0 +1,148 @@
+{
+  "biome": "antcolonies:kopje_caverns",
+  "parent_surface_biome": "antcolonies:rocky_steppe",
+  "approved_studio_reference": "references/rocky_steppe/kopje_caverns_studio.html",
+  "approved_date": "2026-12-15",
+  "vertical_zone": {
+    "y_min": 32,
+    "y_max": 64,
+    "skylight_sinkhole_pierce_to_surface": true,
+    "note": "Shallow sunlit subterranean biome sitting directly beneath Rocky Steppe (never deep deepslate). Accessible via Hero Kopje grotto mouths, sloped granite fissures, and open Sun-Shaft Sinkholes."
+  },
+  "atmosphere_and_lighting": {
+    "theme": "Sun-Shaft & Seep-Pool Vaults (grounded African geology; ZERO fantasy glow-fungi or glowing spores)",
+    "skylight_rule": "Bright natural sky light enters through Sun-Shaft Sinkholes and narrow roof cracks; connecting Tuff passages and Kitum Salt Galleries stay naturally cool and dim so torches feel atmospheric.",
+    "water_color": "#3EB0A4",
+    "water_fog_color": "#1E5450",
+    "fog_color": "#263038",
+    "ambience_particles": [
+      "antcolonies:kopje_sunbeam_mote (drifting down skylight sinkhole shafts)",
+      "antcolonies:kopje_pool_ripple (ripples on terraced rimstone basins & drip impacts)"
+    ]
+  },
+  "pure_vanilla_shell_palette": {
+    "cavern_walls": [
+      "minecraft:tuff",
+      "minecraft:dripstone_block"
+    ],
+    "sunlit_skylight_lips": [
+      "minecraft:andesite",
+      "minecraft:dripstone_block"
+    ],
+    "rimstone_accents": [
+      "minecraft:calcite"
+    ],
+    "dry_tunnel_floors": [
+      "minecraft:packed_mud",
+      "minecraft:tuff"
+    ],
+    "sinkhole_oasis_soil": [
+      "minecraft:rooted_dirt"
+    ],
+    "structural_trim": [
+      "minecraft:tuff_stairs",
+      "minecraft:tuff_slab",
+      "minecraft:andesite_stairs",
+      "minecraft:andesite_wall",
+      "minecraft:cobblestone"
+    ],
+    "water": "minecraft:water (1-block shallow clear pools over antcolonies:wet_travertine)"
+  },
+  "new_blocks": {
+    "travertine_rimstone": {
+      "id": "antcolonies:travertine_rimstone",
+      "slab_id": "antcolonies:travertine_rimstone_slab",
+      "role": "Warm banded ivory-ochre mineral limestone forming curved retaining dams around terraced cave seep-pools."
+    },
+    "wet_travertine": {
+      "id": "antcolonies:wet_travertine",
+      "role": "Damp glistening mineral limestone lining 1-block-deep rimstone pool beds; brightens shallow turquoise water under skylights naturally."
+    },
+    "kopje_salt_pillar": {
+      "id": "antcolonies:kopje_salt_pillar",
+      "states": [
+        "part=base",
+        "part=mid",
+        "part=top",
+        "part=stump"
+      ],
+      "drops": "antcolonies:kopje_mineral_salt (2-4) or self with Silk Touch",
+      "role": "Kitum-Cave-inspired sculpted mineral-salt columns (floor-to-ceiling + tusk-scoured stump). Landmark + future wildlife salt-lick lure (elephants, hyraxes, cape buffalo)."
+    },
+    "kopje_salt_crust": {
+      "id": "antcolonies:kopje_salt_crust",
+      "states": [
+        "stage=thin",
+        "stage=thick",
+        "stage=cluster"
+      ],
+      "drops": "antcolonies:kopje_mineral_salt (1-2) or self with Silk Touch",
+      "role": "Sparkling crystalline salt floor crusts ringing Kitum Salt Pillars and evaporating outer rimstone edges."
+    },
+    "cave_seep_curtain": {
+      "id": "antcolonies:cave_seep_curtain",
+      "states": [
+        "part=body",
+        "part=tip"
+      ],
+      "role": "Delicate pale cream travertine soda-straw icicles hanging 1-3 blocks from skylight rims and cavern arches; emits occasional water drips (non-damaging)."
+    },
+    "seep_cress": {
+      "id": "antcolonies:seep_cress",
+      "role": "Low glistening emerald leaf cushion with tiny upright ivory blossoms hugging wet outer rims of Travertine Rimstone Pools; underground water-edge food mat for future cave crickets, snails, and frogs."
+    }
+  },
+  "reused_pass3_grotto_kit": [
+    "antcolonies:rock_fig_cave_root",
+    "antcolonies:grotto_fern",
+    "antcolonies:grotto_moss",
+    "antcolonies:kopje_salt_vein",
+    "antcolonies:kopje_rock_art",
+    "antcolonies:kopje_mineral_salt",
+    "antcolonies:kopje_sunbeam_mote",
+    "antcolonies:kopje_pool_ripple"
+  ],
+  "signature_chambers": {
+    "sun_shaft_sinkhole_dome": {
+      "diameter_blocks": [
+        10,
+        16
+      ],
+      "skylight_opening_blocks": [
+        4,
+        7
+      ],
+      "features": [
+        "Opens straight up into Rocky Steppe surface (preferentially beside a Kopje rim & perched Red-Leaved Rock Fig)",
+        "Hanging curtains of antcolonies:rock_fig_cave_root (4-9b) + antcolonies:cave_seep_curtain (1-3b)",
+        "Sunlit central minecraft:rooted_dirt oasis island blanketed in antcolonies:grotto_moss & antcolonies:grotto_fern",
+        "Surrounding 1-block rainwater ring pool feeding downhill into Rimstone Terraces"
+      ]
+    },
+    "stepped_rimstone_terraces": {
+      "tiers": [
+        3,
+        4
+      ],
+      "step_drop_blocks": 1,
+      "features": [
+        "Curved crescent dams of antcolonies:travertine_rimstone + antcolonies:travertine_rimstone_slab + minecraft:calcite",
+        "1-block-deep minecraft:water basins over antcolonies:wet_travertine beds with spilling waterfall lips",
+        "Evaporating antcolonies:kopje_salt_crust along dry outer shelves"
+      ]
+    },
+    "kitum_salt_lick_gallery": {
+      "diameter_blocks": [
+        10,
+        14
+      ],
+      "lighting": "Dim shaded cool tuff chamber connected off sunlit sinkholes/terraces",
+      "features": [
+        "Walls streaked with antcolonies:kopje_salt_vein on minecraft:tuff",
+        "2-4 floor-to-ceiling antcolonies:kopje_salt_pillar columns + 1-2 tusk-scoured part=stump columns",
+        "Clustered antcolonies:kopje_salt_crust (thin/thick/cluster) across dry packed-mud/tuff floor",
+        "Rare sheltered antcolonies:kopje_rock_art ochre mural on dry back ledges (~1 in 3 galleries)"
+      ]
+    }
+  }
+}

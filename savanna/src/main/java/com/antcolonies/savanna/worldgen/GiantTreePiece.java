@@ -124,8 +124,8 @@ public class GiantTreePiece extends StructurePiece {
      */
     public static TreePlacer.Placed litter(GiantTreeStructure.Pick pick, BlockPos foot, TreePlacer.Ground ground) {
         com.antcolonies.savanna.tree.TreeVoxels v;
-        if (TreePlacer.kind(pick.kind()).isShepherd()) {
-            return com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.litter(pick.seed(), foot, ground);
+        if (TreePlacer.kind(pick.kind()).cubes() != null) {
+            return TreePlacer.kind(pick.kind()).cubes().litter(pick.seed(), pick.age(), foot, ground);
         }
         if (TreePlacer.kind(pick.kind()).isMopane()) {
             return com.antcolonies.savanna.tree.mopane.MopanePlacer.litter(pick.seed(), pick.age(), foot, ground);
@@ -262,6 +262,10 @@ public class GiantTreePiece extends StructurePiece {
         if (tree.lying() != null) {
             tree = lying(level, generator, tree);
         }
+        if (TreePlacer.kind(pick.kind()).cubes() instanceof com.antcolonies.savanna.tree.river.RiverTreePlacer && box.isInside(foot.below())
+                && !TreePlacer.isSoil(level.getBlockState(foot.below()))) {
+            level.setBlock(foot.below(), com.antcolonies.savanna.registry.GroundBlocks.STEPPE_GRIT.get().defaultBlockState(), Block.UPDATE_CLIENTS); // (a pocket of soil in a ledge's rock)
+        }
         TreePlacer.place(level, tree, foot, box, Block.UPDATE_CLIENTS);
         TreePlacer.place(level, litter, foot, box, Block.UPDATE_CLIENTS);
         if (pick.stage() == com.antcolonies.savanna.tree.TreeStage.LIVING && tree.lying() == null) {
@@ -273,8 +277,8 @@ public class GiantTreePiece extends StructurePiece {
         if (shepherd && pick.age() >= com.antcolonies.savanna.tree.TreeShapes.GROWN) { // (worn by what rests in its shade: none under a little one)
             com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.ring(level, foot, box, Block.UPDATE_CLIENTS);
         }
-        if (shepherd || TreePlacer.kind(pick.kind()).isMopane()) {
-            // no eagle, no hole and no bees in a shepherd's tree or a mopane, the plains' lone giants the only landmarks with a nest in them
+        if (TreePlacer.kind(pick.kind()).cubes() != null || TreePlacer.kind(pick.kind()).isMopane()) {
+            // no eagle, no hole and no bees in a small tree of cubes or a mopane, the plains' lone giants the only landmarks with a nest in them
             com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());
             return;
         }

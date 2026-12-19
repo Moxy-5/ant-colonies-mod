@@ -1,0 +1,18 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/corkwood_bark",
+    "tile_0": "antcolonies:block/corkwood_bark",
+    "top_0": "antcolonies:block/corkwood_bark_top",
+    "tile_3": "antcolonies:block/corkwood_bark_ancient",
+    "top_3": "antcolonies:block/corkwood_bark_top",
+    "tile_10": "antcolonies:block/corkwood_dead_bark",
+    "top_10": "antcolonies:block/corkwood_dead_bark_top",
+    "leaf_top": "antcolonies:block/corkwood_leaves",
+    "leaf_mid": "antcolonies:block/corkwood_leaves",
+    "leaf_shade": "antcolonies:block/corkwood_leaves_shade",
+    "leaf_dry": "antcolonies:block/corkwood_leaves_drying",
+    "charred": "antcolonies:block/corkwood_bark_charred",
+    "dead_charred": "antcolonies:block/corkwood_dead_charred"
+  }
+}

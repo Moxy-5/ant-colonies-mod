@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "scorched=false,tone=top": {
+      "model": "antcolonies:block/corkwood_leaves"
+    },
+    "scorched=true,tone=top": {
+      "model": "antcolonies:block/corkwood_leaves_scorched"
+    },
+    "scorched=false,tone=mid": {
+      "model": "antcolonies:block/corkwood_leaves"
+    },
+    "scorched=true,tone=mid": {
+      "model": "antcolonies:block/corkwood_leaves_scorched"
+    },
+    "scorched=false,tone=shade": {
+      "model": "antcolonies:block/corkwood_leaves_shade"
+    },
+    "scorched=true,tone=shade": {
+      "model": "antcolonies:block/corkwood_leaves_scorched"
+    },
+    "scorched=false,tone=dry": {
+      "model": "antcolonies:block/corkwood_leaves_drying"
+    },
+    "scorched=true,tone=dry": {
+      "model": "antcolonies:block/corkwood_leaves_scorched"
+    }
+  }
+}

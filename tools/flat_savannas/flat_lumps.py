@@ -21,6 +21,9 @@ for pre in ("overworld", "overworld_large_biomes"):
     if FLOOD_KEEP is not None:
         shrink = {"type":"minecraft:add","argument1":shrink,"argument2":{"type":"minecraft:mul","argument1":FLOOD_KEEP-KEEP,
             "argument2":{"type":"minecraft:mul","argument1":M,"argument2":f"antcolonies:{pre}/floodplain"}}}
+    # The highland's broken ledges are cut to the exact block (flat_caves.py), so the lumps lie as low there as on the floodplain.
+    if FLOOD_KEEP is not None:
+        shrink = {"type":"minecraft:add","argument1":shrink,"argument2":{"type":"minecraft:mul","argument1":FLOOD_KEEP-KEEP,"argument2":f"antcolonies:{pre}/highland_ledged"}}
     v["argument2"] = {"type":"minecraft:mul","argument1":"minecraft:overworld/base_3d_noise",
         "argument2":{"type":"minecraft:add","argument1":1.0,"argument2":shrink}}
     w(f"minecraft/worldgen/density_function/{pre}/sloped_cheese.json", v)

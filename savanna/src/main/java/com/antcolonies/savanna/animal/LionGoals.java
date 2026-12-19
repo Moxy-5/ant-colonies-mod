@@ -630,11 +630,12 @@ public final class LionGoals {
             return best;
         }
 
-        /** Whether its box fits standing at s (its columns clear of blocks and water). */
+        /** Whether its box fits standing at s (its columns clear of blocks and water), all of it in loaded land: asking next door would wait for that land to be made (BUGS 671). */
         private boolean clear(BlockPos s) {
             Vec3 at = Vec3.atBottomCenterOf(s);
             var box = l.getType().getDimensions().makeBoundingBox(at).deflate(0.05);
-            return l.level().noBlockCollision(l, box) && !l.level().containsAnyLiquid(box);
+            return l.level().hasChunksAt(Mth.floor(box.minX), Mth.floor(box.minZ), Mth.floor(box.maxX), Mth.floor(box.maxZ))
+                    && l.level().noBlockCollision(l, box) && !l.level().containsAnyLiquid(box);
         }
 
         /**

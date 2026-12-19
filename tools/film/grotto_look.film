@@ -1,0 +1,37 @@
+# The rocky steppe's shelters (docs/plans/rocky-steppe.md, "Step 5, as built", 2026-12-16) in the real game: a hero kopje with a grotto, its
+# mouth turned north toward where the command is run (/antcolonies land grotto 0), one with paintings and one with a rock gong, each 26 blocks
+# south of where it is run on the flat world's grass. Middles: the grotto's kopje at 3800, 26; the paintings' at 3870, 26; the gong's at 3940, 26.
+# Nothing of a hero is farther than 22 blocks from its middle (its rubble and ground; its figs' crowns up to about 4 more on the rock); the
+# cameras stand at the run spots, 26 north of each middle, or 48 over the ground (kopje and fig crowns reach about 30): open grass or open air, nothing between. The kopjes lie 70 apart.
+# The inside of the grotto is not filmed here: where its chamber lies depends on the number the command picks, so a camera in it is set once
+# the first pictures show the mouth (the rule on clear cameras).
+#   ./gradlew runFilm -PfilmScene=tools/film/grotto_look.film   pictures in run-film/screenshots/grotto_look/   (WAITS for the user's word)
+scene grotto_look
+cmd time set 4000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 12
+lens 70
+camera 3870 -20 -30 0 30
+wait 200
+cmd execute positioned 3800 -60 0 rotated 0 0 run antcolonies land grotto 0
+cmd execute positioned 3870 -60 0 rotated 0 0 run antcolonies land rock_art 0
+cmd execute positioned 3940 -60 0 rotated 0 0 run antcolonies land gong 0
+wait 400
+shot all_three_from_above
+camera 3800 -58.4 0 0 -4
+wait 300
+shot grotto_mouth
+camera 3800 -12 26 0 90
+wait 200
+shot grotto_kopje_from_over
+camera 3870 -58.4 0 0 -6
+wait 300
+shot paintings_kopje
+camera 3940 -58.4 0 0 -8
+wait 300
+shot gong_kopje
+camera 3940 -12 26 0 90
+wait 200
+shot gong_from_over

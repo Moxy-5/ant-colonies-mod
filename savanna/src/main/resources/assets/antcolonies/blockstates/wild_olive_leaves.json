@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "scorched=false,tone=top": {
+      "model": "antcolonies:block/wild_olive_leaves"
+    },
+    "scorched=true,tone=top": {
+      "model": "antcolonies:block/wild_olive_leaves_scorched"
+    },
+    "scorched=false,tone=mid": {
+      "model": "antcolonies:block/wild_olive_leaves"
+    },
+    "scorched=true,tone=mid": {
+      "model": "antcolonies:block/wild_olive_leaves_scorched"
+    },
+    "scorched=false,tone=shade": {
+      "model": "antcolonies:block/wild_olive_leaves_silver"
+    },
+    "scorched=true,tone=shade": {
+      "model": "antcolonies:block/wild_olive_leaves_scorched"
+    },
+    "scorched=false,tone=dry": {
+      "model": "antcolonies:block/wild_olive_leaves_scorched"
+    },
+    "scorched=true,tone=dry": {
+      "model": "antcolonies:block/wild_olive_leaves_scorched"
+    }
+  }
+}

@@ -24,6 +24,38 @@ public final class SavannaParticles {
     /** A mopane leaf coming down in the red thornveld (made on each player's own computer, by its Particles setting). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MOPANE_FALLING_LEAF = PARTICLE_TYPES.register("mopane_falling_leaf",
             () -> new SimpleParticleType(false));
+    /** A ring of sound spreading flat from a struck rock gong (sent by the server; its x speed is how many ticks it waits). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_GONG_WAVE = PARTICLE_TYPES.register("kopje_gong_wave",
+            () -> new SimpleParticleType(true));
+    /** The kopjes' air (rocky steppe, step 6; made on each player's own computer by {@code client/dust/SteppeAir}): heat shimmer off sunlit rock at midday. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_HEAT_SHIMMER = PARTICLE_TYPES.register("kopje_heat_shimmer",
+            () -> new SimpleParticleType(false));
+    /** A ripple spreading on a rock pool. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_POOL_RIPPLE = PARTICLE_TYPES.register("kopje_pool_ripple",
+            () -> new SimpleParticleType(false));
+    /** A midge of a swarm dancing over a pool at dusk. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_POOL_MIDGE = PARTICLE_TYPES.register("kopje_pool_midge",
+            () -> new SimpleParticleType(false));
+    /** A speck of dust shining in a grotto's sunbeam (its x and z speeds: the drift, blocks a second). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_SUNBEAM_MOTE = PARTICLE_TYPES.register("kopje_sunbeam_mote",
+            () -> new SimpleParticleType(false));
+
+    /** A sunbeam falling into a kopje's grotto (rocky steppe, "The grotto's sunbeams"; made by {@code client/dust/KopjeAir}, which keeps it up while its beam is there). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_SUNBEAM = PARTICLE_TYPES.register("kopje_sunbeam",
+            () -> new SimpleParticleType(true));
+
+    /** The highland's falls (step 6; made on each player's own computer by {@code client/dust/FallsAir}): foam at a fall's foot (its speeds: the way the water leaps, and how big the fall is). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_FOAM = PARTICLE_TYPES.register("cascade_foam",
+            () -> new SimpleParticleType(false));
+    /** The spray rising there. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_SPRAY = PARTICLE_TYPES.register("cascade_spray",
+            () -> new SimpleParticleType(false));
+    /** Froth drifting over the pool. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_SURFACE = PARTICLE_TYPES.register("cascade_surface",
+            () -> new SimpleParticleType(false));
+    /** A ring spreading on it. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_RING = PARTICLE_TYPES.register("cascade_ring",
+            () -> new SimpleParticleType(false));
 
     private SavannaParticles() {
     }

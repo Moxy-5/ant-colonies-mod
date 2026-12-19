@@ -203,7 +203,7 @@ public final class TreeFall {
             pieces.add(new Piece(rel, state, new Vector3f(), new Vector3f(1, 1, 1)));
             return;
         }
-        BlockState leaf = com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.leafOf(state);
+        BlockState leaf = com.antcolonies.savanna.tree.cube.CubeKind.leafOf(state);
         if (leaf != null) {
             pieces.add(new Piece(rel, leaf, new Vector3f(), new Vector3f(1, 1, 1)));
         }

@@ -1,0 +1,19 @@
+{
+  "form": "corkwood",
+  "salt": 8,
+  "trunk": {
+    "radius": 1.0
+  },
+  "shapes": [
+    {
+      "name": "A"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:corkwood_limb",
+    "wood": "antcolonies:corkwood_log",
+    "branch": "antcolonies:corkwood_limb",
+    "leaves": "antcolonies:corkwood_leaves",
+    "seedling": "antcolonies:corkwood_seedling"
+  }
+}

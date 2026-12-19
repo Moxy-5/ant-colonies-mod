@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "#antcolonies:savanna_waters"
+    "#antcolonies:savanna_waters",
+    "antcolonies:steppe_river"
   ]
 }

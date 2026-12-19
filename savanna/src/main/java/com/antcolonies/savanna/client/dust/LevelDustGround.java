@@ -102,6 +102,19 @@ public final class LevelDustGround implements DustGround {
         }
     }
 
+    /**
+     * Whether the rocky steppe's grit gives dust here ({@code docs/plans/rocky-steppe.md}, step 6): one block in {@link #GRIT_DUSTY}, in patches. Real gravel
+     * plains have lost their fine soil to the wind long ago, so far less blows off them than off a pan (my pick).
+     */
+    static boolean gritty(int x, int z) {
+        long h = (long) (x >> 1) * 0x9E3779B97F4A7C15L ^ (long) (z >> 1) * 0xC2B2AE3D27D4EB4FL;
+        h ^= h >>> 31;
+        return Math.floorMod(h * 0x165667B19E3779F9L >>> 33, GRIT_DUSTY) == 0;
+    }
+
+    /** One block of the steppe's grit in so many gives dust (in 2 by 2 patches). */
+    static final int GRIT_DUSTY = 3;
+
     /** The ground in block {@code y}, what lies on it, and how many blocks of dead wood stand on it one over the other. */
     private void ground(Kept c, int x, int y, int z, BlockState state, BlockState above, int boughs) {
         VoxelShape shape = state.getShape(level, at);
@@ -115,7 +128,7 @@ public final class LevelDustGround implements DustGround {
         }
         c.red = GroundBlocks.redDusty(state) || above != null && above.is(GroundBlocks.RED_DUST_DRIFT.get());
         c.open = c.red || GroundBlocks.openRed(state);
-        if (!c.red && !GroundBlocks.onFlats(state) && !GroundBlocks.driedPan(state)) {
+        if (!c.red && !GroundBlocks.onFlats(state) && !GroundBlocks.driedPan(state) && !(state.is(GroundBlocks.STEPPE_GRIT.get()) && gritty(x, z))) {
             return;
         }
         c.dusty = true;

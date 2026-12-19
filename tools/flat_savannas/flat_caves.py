@@ -12,9 +12,19 @@ def w(path, obj):
 for part in ("entrances", "noodle"):
     v = json.loads(z.read(f'data/minecraft/worldgen/density_function/overworld/caves/{part}.json').decode())
     w(f"antcolonies/worldgen/density_function/overworld/caves/raw_{part}.json", v)
-    w(f"minecraft/worldgen/density_function/overworld/caves/{part}.json",
-      {"type":"minecraft:add","argument1":f"antcolonies:overworld/caves/raw_{part}",
-       "argument2":{"type":"minecraft:mul","argument1":K,"argument2":"antcolonies:overworld/savanna_flatness"}})
+    closed = {"type":"minecraft:add","argument1":f"antcolonies:overworld/caves/raw_{part}",
+       "argument2":{"type":"minecraft:mul","argument1":K,"argument2":"antcolonies:overworld/savanna_flatness"}}
+    if part == "noodle":
+        # HIGHLAND (2026-12-18, docs/plans/highland.md, step 2): the noodle caves are the one part of the land's shape
+        # Minecraft works out for every single block (the rest is blurred between points 4 apart) and joins by "whichever
+        # is less", so here the highland's ledges are cut into the raised land, a block at a time (worldgen/Highland.Cut).
+        # Normal and Large Biomes worlds share this file, so it holds both sizes' parts; the running world picks.
+        closed = {"type":"minecraft:min","argument1":closed,"argument2":{"type":"antcolonies:highland_cut",
+            "offset":"minecraft:overworld/offset","up":"antcolonies:overworld/highland_up","ledged":"antcolonies:overworld/highland_ledged",
+            "steppes":"antcolonies:overworld/steppes",
+            "offset_large":"minecraft:overworld_large_biomes/offset","up_large":"antcolonies:overworld_large_biomes/highland_up",
+            "ledged_large":"antcolonies:overworld_large_biomes/highland_ledged","steppes_large":"antcolonies:overworld_large_biomes/steppes"}}
+    w(f"minecraft/worldgen/density_function/overworld/caves/{part}.json", closed)
     print(part, "vanilla top:", v["type"])
 w("antcolonies/neoforge/biome_modifier/no_savanna_ravines_or_caves.json",
   {"type":"neoforge:remove_carvers","biomes":"#antcolonies:savanna_waters",

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.registry;
 
+import java.util.stream.Stream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -65,6 +66,7 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> SAVANNA_MUD = ITEMS.registerSimpleBlockItem(SavannaBlocks.SAVANNA_MUD);
     /** The dry savanna's ground (docs/plans/dry-savanna.md, step 2). */
     public static final DeferredItem<BlockItem> STRAW_TURF = ITEMS.registerSimpleBlockItem(GroundBlocks.STRAW_TURF);
+    public static final DeferredItem<BlockItem> STEPPE_TURF = ITEMS.registerSimpleBlockItem(GroundBlocks.STEPPE_TURF);
     public static final DeferredItem<BlockItem> OCHRE_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.OCHRE_EARTH);
     public static final DeferredItem<BlockItem> STONY_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.STONY_EARTH);
     public static final DeferredItem<BlockItem> RED_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_EARTH);
@@ -75,6 +77,7 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> RED_DUST_DRIFT = ITEMS.registerSimpleBlockItem(GroundBlocks.RED_DUST_DRIFT);
     public static final DeferredItem<BlockItem> ROSE_PLUME_GRASS = ITEMS.registerSimpleBlockItem(SavannaBlocks.ROSE_PLUME_GRASS);
     public static final DeferredItem<BlockItem> TALL_ROSE_PLUME_GRASS = ITEMS.registerSimpleBlockItem(SavannaBlocks.TALL_ROSE_PLUME_GRASS);
+    public static final DeferredItem<BlockItem> WINE_GRASS = ITEMS.registerSimpleBlockItem(SavannaBlocks.WINE_GRASS);
     /** The deadwood flats' ground (docs/plans/deadwood-flats.md). */
     public static final DeferredItem<BlockItem> DUST_EARTH = ITEMS.registerSimpleBlockItem(GroundBlocks.DUST_EARTH);
     public static final DeferredItem<BlockItem> HARDPAN_FLAT = ITEMS.registerSimpleBlockItem(GroundBlocks.HARDPAN_FLAT);
@@ -82,7 +85,11 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> PEBBLE_GRIT = ITEMS.registerSimpleBlockItem(GroundBlocks.PEBBLE_GRIT);
     /** The rocky steppe's ground (docs/plans/rocky-steppe.md). */
     public static final DeferredItem<BlockItem> STEPPE_GRIT = ITEMS.registerSimpleBlockItem(GroundBlocks.STEPPE_GRIT);
+    public static final DeferredItem<BlockItem> ROCK_POOL = ITEMS.registerSimpleBlockItem(GroundBlocks.ROCK_POOL);
     public static final DeferredItem<BlockItem> BEDROCK_PAVEMENT = ITEMS.registerSimpleBlockItem(GroundBlocks.BEDROCK_PAVEMENT);
+    /** The highland's rivers (docs/plans/highland.md, step 3). */
+    public static final DeferredItem<BlockItem> WET_GRANITE = ITEMS.registerSimpleBlockItem(GroundBlocks.WET_GRANITE);
+    public static final DeferredItem<BlockItem> STEPPE_RIVERBED = ITEMS.registerSimpleBlockItem(GroundBlocks.STEPPE_RIVERBED);
     /** The flats' still dust piles (docs/plans/drylands-wind.md, part 1). */
     public static final DeferredItem<BlockItem> DUST_DRIFT = ITEMS.registerSimpleBlockItem(GroundBlocks.DUST_DRIFT);
     /** Its dried pans' clay, plain and with prints, and its bones (step 3). */
@@ -133,6 +140,20 @@ public class SavannaItems {
     public static final DeferredItem<Item> ROASTED_KALAHARI_TRUFFLE = food("roasted_kalahari_truffle", new FoodProperties.Builder().nutrition(7).saturationModifier(0.8F));
     public static final DeferredItem<Item> SLICED_KALAHARI_TRUFFLE = food("sliced_kalahari_truffle", new FoodProperties.Builder().nutrition(2).saturationModifier(0.6F).fast());
 
+    /*
+     * The rocky steppe's plants (docs/plans/rocky-steppe.md, step 3). An aloe and a sansevieria set down are grown; the bush and the lily's
+     * bulb asleep till it rains.
+     */
+    public static final DeferredItem<BlockItem> SAVANNA_ALOE = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.of(FlatsPlant.SAVANNA_ALOE));
+    public static final DeferredItem<BlockItem> SANSEVIERIA = ITEMS.registerSimpleBlockItem(FlatsFloraBlocks.of(FlatsPlant.SANSEVIERIA));
+    public static final DeferredItem<BlockItem> RESURRECTION_BUSH = ITEMS.registerSimpleBlockItem(SteppeFloraBlocks.RESURRECTION_BUSH);
+    public static final DeferredItem<Item> KOPJE_RAIN_LILY_BULB = ITEMS.registerItem("kopje_rain_lily_bulb",
+            p -> new net.minecraft.world.item.ItemNameBlockItem(SteppeFloraBlocks.RAIN_LILY.get(), p));
+    public static final DeferredItem<BlockItem> KOPJE_BERRY_SHRUB = ITEMS.registerSimpleBlockItem(SteppeFloraBlocks.BERRY_SHRUB);
+    public static final DeferredItem<Item> KOPJE_BERRY = food("kopje_berry", new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast());
+    public static final DeferredItem<BlockItem> SILVER_BUSHMAN_GRASS = ITEMS.registerSimpleBlockItem(SteppeFloraBlocks.SILVER_BUSHMAN_GRASS);
+    public static final DeferredItem<BlockItem> GRANITE_LICHEN = ITEMS.registerSimpleBlockItem(SteppeFloraBlocks.GRANITE_LICHEN);
+
     private static DeferredItem<Item> food(String name, FoodProperties.Builder food) {
         return ITEMS.registerSimpleItem(name, new Item.Properties().food(food.build()));
     }
@@ -151,6 +172,40 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_DEAD_WOOD = ITEMS.registerSimpleBlockItem(ShepherdBlocks.DEAD_WOOD);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_PLANKS = ITEMS.registerSimpleBlockItem(ShepherdBlocks.PLANKS);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(ShepherdBlocks.FALLEN_BRANCH);
+    /** The rocky steppe's two trees (docs/plans/rocky-steppe.md, step 4), and the rock fig's little figs. */
+    public static final DeferredItem<BlockItem> CORKWOOD_SEEDLING = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.seedling());
+    public static final DeferredItem<BlockItem> CORKWOOD_LOG = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.log());
+    public static final DeferredItem<BlockItem> CORKWOOD_DEAD_WOOD = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.deadWood());
+    public static final DeferredItem<BlockItem> CORKWOOD_PLANKS = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.planks());
+    public static final DeferredItem<BlockItem> CORKWOOD_LEAVES = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.leaves());
+    public static final DeferredItem<BlockItem> CORKWOOD_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.fallenBranch());
+    public static final DeferredItem<BlockItem> ROCK_FIG_SEEDLING = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.seedling());
+    public static final DeferredItem<BlockItem> ROCK_FIG_LOG = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.log());
+    public static final DeferredItem<BlockItem> ROCK_FIG_DEAD_WOOD = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.deadWood());
+    public static final DeferredItem<BlockItem> ROCK_FIG_PLANKS = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.planks());
+    public static final DeferredItem<BlockItem> ROCK_FIG_LEAVES = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.leaves());
+    public static final DeferredItem<BlockItem> ROCK_FIG_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.ROCK_FIG.fallenBranch());
+    public static final DeferredItem<Item> ROCK_FIG_FRUIT = food("rock_fig_fruit", new FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).fast());
+    /** The highland rivers' five trees (docs/plans/highland.md, step 5): each its seedling, log, dead wood, planks, leaves and branch; and the waterberry's berries. */
+    public static final List<DeferredItem<BlockItem>> RIVER_TREES = RiverTreeBlocks.ALL.stream().flatMap(k -> Stream.of(k.seedling(), k.log(), k.deadWood(), k.planks(), k.leaves(), k.fallenBranch()))
+            .map(block -> ITEMS.registerSimpleBlockItem(block)).toList();
+    public static final DeferredItem<Item> WATERBERRY = food("waterberry", new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast());
+    /** The kopjes' shelters (docs/plans/rocky-steppe.md, step 5): the grotto's kit, the rock paintings and the gong. */
+    public static final DeferredItem<BlockItem> KOPJE_ROCK_ART = ITEMS.registerSimpleBlockItem(KopjeBlocks.ROCK_ART);
+    public static final DeferredItem<BlockItem> KOPJE_ROCK_GONG = ITEMS.registerSimpleBlockItem(KopjeBlocks.ROCK_GONG);
+    public static final DeferredItem<BlockItem> ROCK_FIG_CAVE_ROOT = ITEMS.registerSimpleBlockItem(KopjeBlocks.CAVE_ROOT);
+    public static final DeferredItem<BlockItem> GROTTO_FERN = ITEMS.registerSimpleBlockItem(KopjeBlocks.GROTTO_FERN);
+    public static final DeferredItem<BlockItem> GROTTO_MOSS = ITEMS.registerSimpleBlockItem(KopjeBlocks.GROTTO_MOSS);
+    public static final DeferredItem<BlockItem> KOPJE_SALT_VEIN = ITEMS.registerSimpleBlockItem(KopjeBlocks.SALT_VEIN);
+    public static final DeferredItem<Item> KOPJE_MINERAL_SALT = ITEMS.registerSimpleItem("kopje_mineral_salt");
+    /** Shallow Kopje Caverns signature blocks (docs/plans/rocky-steppe.md, step 7). */
+    public static final DeferredItem<BlockItem> TRAVERTINE_RIMSTONE = ITEMS.registerSimpleBlockItem(KopjeBlocks.TRAVERTINE_RIMSTONE);
+    public static final DeferredItem<BlockItem> TRAVERTINE_RIMSTONE_SLAB = ITEMS.registerSimpleBlockItem(KopjeBlocks.TRAVERTINE_RIMSTONE_SLAB);
+    public static final DeferredItem<BlockItem> WET_TRAVERTINE = ITEMS.registerSimpleBlockItem(KopjeBlocks.WET_TRAVERTINE);
+    public static final DeferredItem<BlockItem> KOPJE_SALT_PILLAR = ITEMS.registerSimpleBlockItem(KopjeBlocks.SALT_PILLAR);
+    public static final DeferredItem<BlockItem> KOPJE_SALT_CRUST = ITEMS.registerSimpleBlockItem(KopjeBlocks.SALT_CRUST);
+    public static final DeferredItem<BlockItem> CAVE_SEEP_CURTAIN = ITEMS.registerSimpleBlockItem(KopjeBlocks.CAVE_SEEP_CURTAIN);
+    public static final DeferredItem<BlockItem> SEEP_CRESS = ITEMS.registerSimpleBlockItem(KopjeBlocks.SEEP_CRESS);
     /** The mopane of the red thornveld and what lies under it and grows on it (docs/plans/red-thornveld.md, step 2). */
     public static final DeferredItem<BlockItem> MOPANE_SEEDLING = ITEMS.registerSimpleBlockItem(MopaneBlocks.SEEDLING);
     public static final DeferredItem<BlockItem> MOPANE_LOG = ITEMS.registerSimpleBlockItem(MopaneBlocks.LOG);

@@ -16,9 +16,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The wind in the red thornveld's trees ({@code docs/plans/red-thornveld.md}, step 5): round both ears and from the nearest tree ({@link GroveAir.Wind}). Where there are no such trees
- * there is none of it, and nothing is heard past {@link #FAR} blocks. Minecraft's Ambient/Environment slider turns it down. How loud is my pick. (Its first cicadas and crickets, sounds at
- * places made up round the player, went 2026-12-15: every voice now comes from an insect one can walk up to, {@code client/InsectVoices}.)
+ * The wind in the red thornveld's and the rocky steppe's trees ({@code docs/plans/red-thornveld.md}, step 5; {@code docs/plans/rocky-steppe.md}, step 6): round both ears and from the
+ * nearest tree ({@link GroveAir.Wind}). Where there are no such trees there is none of it, and nothing is heard past {@link #FAR} blocks. Minecraft's Ambient/Environment slider turns it
+ * down. How loud is my pick. (Its first cicadas and crickets, sounds at places made up round the player, went 2026-12-15: every voice now comes from an insect one can walk up to,
+ * {@code client/InsectVoices}.)
  */
 final class GroveVoices {
     private static final double FAR = 27;
@@ -36,7 +37,7 @@ final class GroveVoices {
     }
 
     /** The underside of a crown. */
-    private record Place(double x, double y, double z, long seen) {
+    record Place(double x, double y, double z, long seen) {
         double far(Vec3 from) {
             return Math.sqrt(from.distanceToSqr(x, y, z));
         }
@@ -50,21 +51,25 @@ final class GroveVoices {
         WIND.set(0, FAR);
     }
 
-    static void tick(ClientLevel level, LevelCanopy land, Vec3 eye, double gust, double rain) {
+    /**
+     * {@code steppe}: the rocky steppe's land as well ({@code docs/plans/rocky-steppe.md}, step 6): its trees (corkwoods, rock figs, baobabs) are crowns
+     * like the mopanes'; {@code open}, 0 to 1: how much of it is round the player (its wind in the open).
+     */
+    static void tick(ClientLevel level, LevelCanopy land, LevelSteppe steppe, double open, Vec3 eye, double gust, double rain) {
         long now = level.getGameTime();
         if (--nextLook <= 0) {
             nextLook = LOOKS;
-            look(land, eye, now);
+            look(land, steppe, open > 0, eye, now);
             Place crown = nearest(eye);
-            WIND.set(gust * (1 - 0.5 * rain), crown == null ? FAR : crown.far(eye));
+            WIND.set(gust * (1 - 0.5 * rain), crown == null ? FAR : crown.far(eye)).open(gust * (1 - 0.5 * rain), open);
             if (crown != null && (rustle == null || rustle.isStopped() || lost(rustle, rustle.born))) {
-                rustle = start(new Rustle(crown));
+                rustle = start(new Rustle(crown, GroveVoices::nearest, () -> WIND.tree));
             }
             if (WIND.air > 0 && (air == null || air.isStopped() || lost(air, air.born))) {
-                air = start(new Around(SavannaSounds.WIND_AIR.get(), false));
+                air = start(new Around(SavannaSounds.WIND_AIR.get(), () -> WIND.air));
             }
             if (WIND.leaves > 0 && (leaves == null || leaves.isStopped() || lost(leaves, leaves.born))) {
-                leaves = start(new Around(SavannaSounds.WIND_LEAVES.get(), true));
+                leaves = start(new Around(SavannaSounds.WIND_LEAVES.get(), () -> WIND.leaves));
             }
         }
         if (rustle != null) {
@@ -72,13 +77,13 @@ final class GroveVoices {
         }
     }
 
-    private static <T extends AbstractTickableSoundInstance> T start(T sound) {
+    static <T extends AbstractTickableSoundInstance> T start(T sound) {
         Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
         return sound;
     }
 
     /** A few columns round the player, for crowns. */
-    private static void look(LevelCanopy land, Vec3 eye, long now) {
+    private static void look(LevelCanopy land, LevelSteppe steppe, boolean onSteppe, Vec3 eye, long now) {
         CROWNS.removeIf(p -> now - p.seen > REMEMBERED || p.far(eye) > FAR);
         for (int n = 0; n < COLUMNS; n++) {
             double r = (FAR - 3) * Math.sqrt(RANDOM.nextDouble()), a = RANDOM.nextDouble() * Math.PI * 2;
@@ -87,10 +92,17 @@ final class GroveVoices {
                 CROWNS.add(new Place(c.x + 0.5, c.under + 0.8, c.z + 0.5, now));
             }
         }
+        for (int n = 0; n < COLUMNS && onSteppe; n++) { // (only while the steppe is near: its reader takes any tree's leaves for a crown)
+            double r = (FAR - 3) * Math.sqrt(RANDOM.nextDouble()), a = RANDOM.nextDouble() * Math.PI * 2;
+            LevelSteppe.Found c = steppe.at(Mth.floor(eye.x + r * Math.cos(a)), Mth.floor(eye.z + r * Math.sin(a)));
+            if (c.ground == c.ground && !c.pool && c.crown == c.crown) {
+                CROWNS.add(new Place(c.x + 0.5, c.crown + 0.8, c.z + 0.5, now));
+            }
+        }
     }
 
     /** Whether Minecraft plays it no longer, or never did (all sound turned off, the resources loaded anew): another takes its place. */
-    private static boolean lost(SoundInstance voice, long born) {
+    static boolean lost(SoundInstance voice, long born) {
         Minecraft mc = Minecraft.getInstance();
         return mc.level != null && mc.level.getGameTime() - born > 40 && !mc.getSoundManager().isActive(voice);
     }
@@ -98,19 +110,24 @@ final class GroveVoices {
     private static Place nearest(Vec3 eye) {
         Place best = null;
         for (Place p : CROWNS) {
-            best = best == null || p.far(eye) < best.far(eye) ? p : best;
+            best = (best == null || p.far(eye) < best.far(eye)) ? p : best;
         }
         return best;
     }
 
     /** The nearest tree in the wind, from its crown: on the side it stands, louder in the ear turned to it. */
-    private static final class Rustle extends AbstractTickableSoundInstance {
-        private final long born;
+    static final class Rustle extends AbstractTickableSoundInstance {
+        final long born;
         private Place crown;
-        private Vec3 eye = Vec3.ZERO;
+        Vec3 eye = Vec3.ZERO;
+        private final java.util.function.Function<Vec3, Place> nearest;
+        private final java.util.function.DoubleSupplier loud;
 
-        Rustle(Place crown) {
+        /** From the crown {@code nearest} finds (the nearest to the eye), as loud as {@code loud} says. */
+        Rustle(Place crown, java.util.function.Function<Vec3, Place> nearest, java.util.function.DoubleSupplier loud) {
             super(SavannaSounds.CANOPY_RUSTLE.get(), SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
+            this.nearest = nearest;
+            this.loud = loud;
             this.crown = crown;
             born = Minecraft.getInstance().level.getGameTime();
             x = crown.x;
@@ -129,7 +146,7 @@ final class GroveVoices {
         @Override
         public void tick() {
             if (eye != Vec3.ZERO) {
-                crown = nearest(eye);
+                crown = nearest.apply(eye);
             }
             if (crown == null && volume <= 0.001F) {
                 stop();
@@ -140,18 +157,19 @@ final class GroveVoices {
                 y += (crown.y - y) * 0.08;
                 z += (crown.z - z) * 0.08;
             }
-            volume += Mth.clamp((crown == null ? 0 : (float) WIND.tree) - volume, -0.02F, 0.02F);
+            volume += Mth.clamp((crown == null ? 0 : (float) loud.getAsDouble()) - volume, -0.02F, 0.02F);
         }
     }
 
     /** The air or the leaves all round, the same in neither ear: a sound of two channels, as two microphones heard it, played at the listener. */
-    private static final class Around extends AbstractTickableSoundInstance {
-        private final long born;
-        private final boolean leaves;
+    static final class Around extends AbstractTickableSoundInstance {
+        final long born;
+        private final java.util.function.DoubleSupplier loud;
 
-        Around(SoundEvent sound, boolean leaves) {
+        /** As loud as {@code loud} says. */
+        Around(SoundEvent sound, java.util.function.DoubleSupplier loud) {
             super(sound, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
-            this.leaves = leaves;
+            this.loud = loud;
             born = Minecraft.getInstance().level.getGameTime();
             relative = true;
             attenuation = Attenuation.NONE;
@@ -167,7 +185,7 @@ final class GroveVoices {
 
         @Override
         public void tick() {
-            float wanted = (float) (leaves ? WIND.leaves : WIND.air);
+            float wanted = (float) loud.getAsDouble();
             if (wanted <= 0 && volume <= 0.001F) {
                 stop();
                 return;

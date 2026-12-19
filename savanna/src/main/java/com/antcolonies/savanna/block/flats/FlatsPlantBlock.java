@@ -6,12 +6,10 @@ import java.util.List;
 import com.antcolonies.savanna.block.SwayingPlant;
 import com.antcolonies.savanna.block.plant.Blooming;
 import com.antcolonies.savanna.block.plant.WoodlandPlant;
-import com.antcolonies.savanna.registry.GroundBlocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -33,8 +31,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A plant of the deadwood flats ({@link FlatsPlant}; Neon's {@code docs/handoff/deadwood_flats_flora_and_logs.md}): the carrion
- * starfish flower, the alkali samphire, the balloon milkweed. One block from sprout to its grown round, walked through, bending
+ * A one-block plant of the drylands ({@link FlatsPlant}): the deadwood flats' carrion starfish flower, alkali samphire and balloon
+ * milkweed, the rocky steppe's aloe and sansevieria. One block from sprout to its grown round, walked through, bending
  * when brushed ({@code client/LilySway}).
  * <ul>
  * <li><b>Its round:</b> Minecraft's random ticks move it on, each stage its row's days. Growing up from a young one it takes one of
@@ -77,10 +75,9 @@ public class FlatsPlantBlock extends Block implements SwayingPlant, Blooming {
 
     // ---- where it stands ----
 
-    /** Whether the ground under pos holds it: earth, sand, the flats' bare grounds or a dried pan's clay. */
-    public static boolean soil(LevelReader level, BlockPos pos) {
-        BlockState under = level.getBlockState(pos.below());
-        return under.is(BlockTags.DIRT) || under.is(BlockTags.SAND) || GroundBlocks.onFlats(under) || GroundBlocks.driedPan(under);
+    /** Whether the ground under pos holds it ({@link FlatsPlant#ground}). */
+    public boolean soil(LevelReader level, BlockPos pos) {
+        return plant.ground().test(level.getBlockState(pos.below()));
     }
 
     @Override

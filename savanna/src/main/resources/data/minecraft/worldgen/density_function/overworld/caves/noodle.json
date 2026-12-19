@@ -1,12 +1,26 @@
 {
   "type": "antcolonies:shared",
   "argument": {
-    "type": "minecraft:add",
-    "argument1": "antcolonies:overworld/caves/raw_noodle",
+    "type": "minecraft:min",
+    "argument1": {
+      "type": "minecraft:add",
+      "argument1": "antcolonies:overworld/caves/raw_noodle",
+      "argument2": {
+        "type": "minecraft:mul",
+        "argument1": 3.0,
+        "argument2": "antcolonies:overworld/savanna_flatness"
+      }
+    },
     "argument2": {
-      "type": "minecraft:mul",
-      "argument1": 3.0,
-      "argument2": "antcolonies:overworld/savanna_flatness"
+      "type": "antcolonies:highland_cut",
+      "offset": "minecraft:overworld/offset",
+      "up": "antcolonies:overworld/highland_up",
+      "ledged": "antcolonies:overworld/highland_ledged",
+      "offset_large": "minecraft:overworld_large_biomes/offset",
+      "up_large": "antcolonies:overworld_large_biomes/highland_up",
+      "ledged_large": "antcolonies:overworld_large_biomes/highland_ledged",
+      "steppes": "antcolonies:overworld/steppes",
+      "steppes_large": "antcolonies:overworld_large_biomes/steppes"
     }
   }
 }

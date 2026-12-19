@@ -1,0 +1,28 @@
+# The highland's falls alive (docs/plans/highland.md, "Step 6, as built", 2026-12-17) in the real game. The film world is flat and has no highland, so a fall of 9 is
+# built here: rock 12 wide (3796 to 3807) and 10 high (-60 to -51) in z 20 to 24, water let over its lip to the north, into a pool 12 by 12 (z 8 to 19) sunk a block in the grass; the
+# biome made the highland's river. Cameras: one 18 north of the pool's rim looking south at it, one west of it looking east in the afternoon (the
+# sun at its back: the rainbow), one over the pool looking down. Nothing stands between any of them and the fall.
+#   ./gradlew runFilm -PfilmScene=tools/film/highland_falls_look.film   pictures in run-film/screenshots/highland_falls_look/   (WAITS for the user's word)
+scene highland_falls_look
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 12
+lens 70
+camera 3802 -56 -10 0 2
+wait 200
+cmd fillbiome 3780 -64 -8 3824 -40 32 antcolonies:steppe_river
+cmd fill 3795 -62 7 3808 -61 24 minecraft:stone
+cmd fill 3796 -61 8 3807 -61 19 minecraft:water
+cmd fill 3795 -60 20 3808 -51 24 minecraft:stone
+cmd fill 3796 -51 20 3807 -51 22 minecraft:water
+wait 300
+shot noon_from_the_grass
+camera 3802 -48 8 0 50
+wait 60
+shot over_the_pool
+cmd time set 9500
+camera 3785 -54 14 -90 0
+wait 200
+shot afternoon_sun_at_ones_back

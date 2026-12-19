@@ -1,0 +1,15 @@
+{
+  "type": "antcolonies:shared",
+  "argument": {
+    "type": "minecraft:flat_cache",
+    "argument": {
+      "type": "minecraft:mul",
+      "argument1": "antcolonies:overworld/highland_rise",
+      "argument2": {
+        "type": "minecraft:mul",
+        "argument1": "antcolonies:overworld/river_lift",
+        "argument2": "antcolonies:overworld/shore"
+      }
+    }
+  }
+}

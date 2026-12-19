@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "part=base": {
+      "model": "antcolonies:block/kopje_salt_pillar_base"
+    },
+    "part=mid": {
+      "model": "antcolonies:block/kopje_salt_pillar_mid"
+    },
+    "part=top": {
+      "model": "antcolonies:block/kopje_salt_pillar_top"
+    },
+    "part=stump": {
+      "model": "antcolonies:block/kopje_salt_pillar_stump"
+    }
+  }
+}

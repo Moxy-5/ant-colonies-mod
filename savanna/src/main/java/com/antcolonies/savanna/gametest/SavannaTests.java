@@ -61,7 +61,7 @@ public final class SavannaTests {
         TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
         // The giant savanna trees (M7.5): their blocks, shapes, growth and fall.
         TestFilter.addCategory("trees", TreeTests.class, TreeGrowthTests.class, NewAcaciaTests.class, TrunkRingsTests.class,
-                TreeHoleTests.class, DeadTreeTests.class, ShepherdTreeTests.class, MopaneTests.class);
+                TreeHoleTests.class, DeadTreeTests.class, ShepherdTreeTests.class, SteppeTreeTests.class, RiverTreeTests.class, MopaneTests.class);
         // The raid test bench's replays (round 2, B3): saved reports put back and run again (ReplayTests, one test each).
         TestFilter.addCategory("replays", ReplayTests.class);
         TestFilter.addCategoryPrefix("replays", "replay_");
@@ -105,6 +105,7 @@ public final class SavannaTests {
         TestFilter.addCategory("land", WoodlandPlantTests.class); // the woodland flowers and bushes (2026-12-07)
         TestFilter.addCategory("land", ThornBushTests.class); // the red thornveld's thorn bushes and flame lily (2026-12-14)
         TestFilter.addCategory("land", ThornveldFindTests.class); // its melons, devil's claws and truffles (2026-12-14)
+        TestFilter.addCategory("land", SteppeFloraTests.class);   // the rocky steppe's plants (2026-12-15)
         // The honey bees (docs/plans/honey-bees-game.md): the hives as blocks (stage 1, 2026-12-08).
         TestFilter.addCategory("bees", HiveTests.class);
         TestFilter.addCategory("bees", HoneyBeeTests.class);
@@ -112,8 +113,10 @@ public final class SavannaTests {
         TestFilter.addCategory("bees", HiveHarvestTests.class);
         TestFilter.addCategory("bees", HiveSwarmTests.class);     // swarming and leaving (stage 6)
         TestFilter.addCategory("bees", WildHiveTests.class);      // wild hives in new land (stage 7)
-        TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
+        TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class, HighlandTests.class);
         TestFilter.addCategory("ground", DryGroundTests.class);     // the dry savanna's ground (the drylands, step 2, 2026-12-12)
+        TestFilter.addCategory("ground", KopjeTests.class);        // the rocky steppe's kopjes and rain pools (2026-12-15)
+        TestFilter.addCategory("ground", KopjeCavernTests.class);  // Neon's kopje caverns under the steppe (2026-12-16)
         TestFilter.addCategory("ground", TumbleweedTests.class);    // the drylands' wind, part 3 (2026-12-13)
         TestFilter.addCategory("ground", DustDevilTests.class);     // the drylands' wind, part 4 (2026-12-13)
         TestFilter.addCategory("ground", ThornveldAirTests.class);  // the red thornveld's air and sounds, its copper tumbleweeds (2026-12-14)

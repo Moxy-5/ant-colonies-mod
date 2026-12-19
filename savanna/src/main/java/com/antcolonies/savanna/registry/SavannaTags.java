@@ -72,4 +72,8 @@ public class SavannaTags {
      */
     public static final TagKey<Block> HARE_COVER = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "hare_cover"));
+
+    /** Rock with cracks the rocky steppe's plants root in: a kopje's stones, flat granite, Minecraft's own stone (2026-12-15; tags/block/plants_root_in_rock.json). */
+    public static final TagKey<Block> PLANTS_ROOT_IN_ROCK = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "plants_root_in_rock"));
 }

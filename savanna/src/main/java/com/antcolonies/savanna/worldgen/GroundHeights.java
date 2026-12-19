@@ -74,6 +74,11 @@ public final class GroundHeights {
             public void warm(int[] xs, int[] zs) {
                 GroundHeights.warm(generator, heights, random, xs, zs);
             }
+
+            @Override
+            public boolean wet(int x, int z) {
+                return at(generator, x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, random) < freeY(x, z);
+            }
         };
     }
 
@@ -89,6 +94,14 @@ public final class GroundHeights {
             NoiseColumn column = generator.getBaseColumn(x, z, heights, random);
             int top = first(column, heights, Heightmap.Types.WORLD_SURFACE_WG);
             int bed = first(column, heights, Heightmap.Types.OCEAN_FLOOR_WG);
+            // the highland's rivers are cut after the land's shape is made (SteppeRiverCarver): as they will leave this column
+            HighlandRivers rivers = Highland.rivers(random);
+            HighlandRivers.Square river = rivers == null ? null : rivers.chunk(x >> 4, z >> 4);
+            if (river != null) {
+                int at = river.at(x, z), water = Math.max(top > bed ? top : 0, river.water()[at] > 0 ? river.water()[at] + 1 : 0);
+                bed = river.top(at, bed - 1) + 1;
+                top = Math.max(bed, water);
+            }
             page(random, Heightmap.Types.WORLD_SURFACE_WG, x >> 4, z >> 4)[i] = top;
             page(random, Heightmap.Types.OCEAN_FLOOR_WG, x >> 4, z >> 4)[i] = bed;
             h = surface ? top : bed;

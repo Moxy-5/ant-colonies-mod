@@ -1,0 +1,310 @@
+{
+  "variants": {
+    "form=0,stage=sprout": {
+      "model": "antcolonies:block/savanna_aloe_sprout"
+    },
+    "form=0,stage=young": {
+      "model": "antcolonies:block/savanna_aloe_young"
+    },
+    "facing=east,form=0,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f0"
+    },
+    "facing=south,form=0,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f0",
+      "y": 90
+    },
+    "facing=west,form=0,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f0",
+      "y": 180
+    },
+    "facing=north,form=0,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f0",
+      "y": 270
+    },
+    "facing=east,form=1,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f1"
+    },
+    "facing=south,form=1,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f1",
+      "y": 90
+    },
+    "facing=west,form=1,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f1",
+      "y": 180
+    },
+    "facing=north,form=1,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f1",
+      "y": 270
+    },
+    "facing=east,form=2,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f2"
+    },
+    "facing=south,form=2,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f2",
+      "y": 90
+    },
+    "facing=west,form=2,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f2",
+      "y": 180
+    },
+    "facing=north,form=2,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f2",
+      "y": 270
+    },
+    "facing=east,form=3,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f3"
+    },
+    "facing=south,form=3,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f3",
+      "y": 90
+    },
+    "facing=west,form=3,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f3",
+      "y": 180
+    },
+    "facing=north,form=3,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f3",
+      "y": 270
+    },
+    "facing=east,form=4,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f4"
+    },
+    "facing=south,form=4,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f4",
+      "y": 90
+    },
+    "facing=west,form=4,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f4",
+      "y": 180
+    },
+    "facing=north,form=4,stage=rosette": {
+      "model": "antcolonies:block/savanna_aloe_rosette_f4",
+      "y": 270
+    },
+    "facing=east,form=0,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f0"
+    },
+    "facing=south,form=0,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f0",
+      "y": 90
+    },
+    "facing=west,form=0,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f0",
+      "y": 180
+    },
+    "facing=north,form=0,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f0",
+      "y": 270
+    },
+    "facing=east,form=1,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f1"
+    },
+    "facing=south,form=1,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f1",
+      "y": 90
+    },
+    "facing=west,form=1,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f1",
+      "y": 180
+    },
+    "facing=north,form=1,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f1",
+      "y": 270
+    },
+    "facing=east,form=2,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f2"
+    },
+    "facing=south,form=2,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f2",
+      "y": 90
+    },
+    "facing=west,form=2,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f2",
+      "y": 180
+    },
+    "facing=north,form=2,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f2",
+      "y": 270
+    },
+    "facing=east,form=3,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f3"
+    },
+    "facing=south,form=3,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f3",
+      "y": 90
+    },
+    "facing=west,form=3,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f3",
+      "y": 180
+    },
+    "facing=north,form=3,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f3",
+      "y": 270
+    },
+    "facing=east,form=4,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f4"
+    },
+    "facing=south,form=4,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f4",
+      "y": 90
+    },
+    "facing=west,form=4,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f4",
+      "y": 180
+    },
+    "facing=north,form=4,stage=buds": {
+      "model": "antcolonies:block/savanna_aloe_buds_f4",
+      "y": 270
+    },
+    "facing=east,form=0,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f0"
+    },
+    "facing=south,form=0,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f0",
+      "y": 90
+    },
+    "facing=west,form=0,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f0",
+      "y": 180
+    },
+    "facing=north,form=0,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f0",
+      "y": 270
+    },
+    "facing=east,form=1,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f1"
+    },
+    "facing=south,form=1,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f1",
+      "y": 90
+    },
+    "facing=west,form=1,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f1",
+      "y": 180
+    },
+    "facing=north,form=1,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f1",
+      "y": 270
+    },
+    "facing=east,form=2,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f2"
+    },
+    "facing=south,form=2,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f2",
+      "y": 90
+    },
+    "facing=west,form=2,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f2",
+      "y": 180
+    },
+    "facing=north,form=2,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f2",
+      "y": 270
+    },
+    "facing=east,form=3,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f3"
+    },
+    "facing=south,form=3,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f3",
+      "y": 90
+    },
+    "facing=west,form=3,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f3",
+      "y": 180
+    },
+    "facing=north,form=3,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f3",
+      "y": 270
+    },
+    "facing=east,form=4,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f4"
+    },
+    "facing=south,form=4,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f4",
+      "y": 90
+    },
+    "facing=west,form=4,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f4",
+      "y": 180
+    },
+    "facing=north,form=4,stage=flowering": {
+      "model": "antcolonies:block/savanna_aloe_flowering_f4",
+      "y": 270
+    },
+    "facing=east,form=0,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f0"
+    },
+    "facing=south,form=0,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f0",
+      "y": 90
+    },
+    "facing=west,form=0,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f0",
+      "y": 180
+    },
+    "facing=north,form=0,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f0",
+      "y": 270
+    },
+    "facing=east,form=1,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f1"
+    },
+    "facing=south,form=1,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f1",
+      "y": 90
+    },
+    "facing=west,form=1,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f1",
+      "y": 180
+    },
+    "facing=north,form=1,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f1",
+      "y": 270
+    },
+    "facing=east,form=2,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f2"
+    },
+    "facing=south,form=2,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f2",
+      "y": 90
+    },
+    "facing=west,form=2,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f2",
+      "y": 180
+    },
+    "facing=north,form=2,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f2",
+      "y": 270
+    },
+    "facing=east,form=3,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f3"
+    },
+    "facing=south,form=3,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f3",
+      "y": 90
+    },
+    "facing=west,form=3,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f3",
+      "y": 180
+    },
+    "facing=north,form=3,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f3",
+      "y": 270
+    },
+    "facing=east,form=4,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f4"
+    },
+    "facing=south,form=4,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f4",
+      "y": 90
+    },
+    "facing=west,form=4,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f4",
+      "y": 180
+    },
+    "facing=north,form=4,stage=spent": {
+      "model": "antcolonies:block/savanna_aloe_spent_f4",
+      "y": 270
+    }
+  }
+}

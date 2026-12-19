@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#antcolonies:drylands",
+    "antcolonies:steppe_river"
+  ]
+}

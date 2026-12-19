@@ -1,5 +1,7 @@
 # The rocky steppe (planned 2026-12-15, remade to Neon's v2, then to its finished set with the caves; nothing built yet)
 
+**The land itself is being made again (the user, 2026-12-17): `docs/plans/highland.md`. The kopjes, plants and air below stay.**
+
 The user, 2026-12-15: "Lets plan out adding the next biome to the game". This is the last of Neon's four dryland biomes,
 the **rocky steppe** (number 3 on Neon's list). Granite country like the Serengeti's kopjes, Matobo, Samburu and Tsavo.
 **Remade to Neon's v2 the same day** (the user: "I wasnt happy with the rocky steppe yet so I had neon make the kopjes
@@ -234,6 +236,105 @@ user's word.
   `references/drylands/steppe_map.png`). The land fingerprints changed by the biome's name alone, no block moved. New land's rule costs less than the gold
   plain's own (0.05 against 0.5 ms a chunk). Film `rocky_steppe_look` waits for the user's word.
 
+## Step 2, as built (2026-12-15, `claude/rocky-steppe-kopjes`; the user: "Yes, start step 2")
+
+- **Neon's shapes, block for block.** `worldgen/kopje/KopjeShape` is the page's own code in Java, its 30 sample kopjes equal in every block, way
+  round and rock (`KopjeShapeTest`; change a shape on Neon's page first, then `node tools/kopje_golden.js`). In Minecraft's own stone: dripstone block, andesite, tuff,
+  packed mud, cobblestone. Dripstone and packed mud have no slabs or stairs, so those pieces are andesite (tried beside granite, which stood out as red patches).
+- **A way up (mine, not on the page).** Neon's ledges lie 1.5 to 3.5 blocks over each other and a player jumps one, so nothing could be climbed. `Kopje.wayUp` lays the fewest
+  fallen blocks that make a ledge reachable: a hero 1 to 25, a tor 0 to 7. One gets to the top of every whaleback and of 39 sentinels in 40, to the castle's terraces
+  (6 blocks up at the least) and to its keep in about one in four; a balancing tor's boulder has no stair, so it goes on balancing.
+- **In new land** (`Kopjes` the rule, `KopjeStructure`, `KopjePiece`, `KopjePlacer`): the user's "far apart" exactly (a group to every 176 by 176 blocks, six in ten with a hero, tors trailing along one line for the whole world).
+  Each foot at the lowest ground round it, its rock 3 blocks down into the soil. On three map seeds, 180 places: 329 kopjes planned, 138 of them past the land's edge or within 28 blocks of it (the page's rule), **186 of
+  the other 191 stand** (4 beside a pan, 1 on uneven ground), the nearest two 20.6 apart. So well inside the land it is the page's spacing; the land's ragged edge is emptier. 12 ms a place to plan. Wallows and burrows look at the real ground and
+  keep out of the rock themselves; herds and prides are not laid where one stands.
+- **On a real world** (seed 20261106, a flight from 2500, -2860): 7 kopjes in the steppe flown over, the first at 2840, 72, -2920; the land made as fast as flown.
+- **The ground round a foot:** flat granite with lichen, then small stones, then turf (the page's bands), one to three low heaps of rubble.
+- **Rain pools** (`block/ground/RockPoolBlock`, the one rule; `RockPools` the ground's): real water one block deep on a bed of its own; rain fills a whole pool at once, some
+  two and a half days without rain dry it; half are full in new land. On the kopjes' terraces, and small ones worn in the flat granite, about one to every 48 by 48 blocks.
+- **The dens:** the sky's light is 9 or more on every floor under rock, so no monster spawns or stays there by day.
+- **Soil pockets** (steppe grit) lie on the terraces where Neon has them, for step 3's aloes and step 4's figs.
+- `/antcolonies land kopje [shape] [number]`; `land steppe <chunks>` stands them too. Tests: `KopjeTests` (`ground`), `KopjeShapeTest`, `KopjeTest`. Pictures of real land without the game: `tools/land_shot.py` with `BLOCK_SHOT_ASSETS` set to Minecraft's own
+  unpacked assets. Films `kopjes_look`, `rocky_steppe_look` wait for the user's word. Tests: `ground`, `land` and `worldgen` (6 servers, 375 tests): 8 failed, every one already on the bug list with the same message, in code the step does not touch (BUGS 539, 559, 574, 605, 621, 650, 666).
+
+## Step 3, as built (2026-12-15, `claude/rocky-steppe-plants`; started by the timer the user asked for)
+
+- **Neon's models, taken file by file** from `62c7afdf`, unchanged. The aloe and the sansevieria are two more rows of the one-block plants' table
+  (`block/flats/FlatsPlant`); the rest is `block/steppe/` and `registry/SteppeFloraBlocks`. The rock-berry shrub is one block as Neon drew it, so it is no row of `WoodlandPlant` (those are bushes of many blocks).
+- **Where they stand** (`worldgen/SteppeFloraFeature`, after the grass; shares my picks), sun and shade by one rule read from the blocks (`RockShade`: no sky over it, or rock two blocks tall within two blocks to the south):
+  aloes in clumps of 2 to 4 on sunny lips and in the gravel pockets, at most one of a clump in flower; sansevieria in the shade against rock; silver grass in the pockets and in drifts on the open gravel; berry shrubs in thickets within two blocks of the rock;
+  sleeping fireball lilies 3 to 7 blocks out, where the rain runs; dry resurrection bushes in the cracks of the rock and of the flat granite; an impala lily in about one chunk in six;
+  lichen on sunny tops and on faces that look east and south, one colour a patch.
+- **After rain** (`RainPlantBlock`, one rule for both): rain on a sleeping plant wakes it (each is looked at about once a minute, so the land greens over a minute or two, not all at once); the bush is alive 8 to 12 seconds
+  later, the lily buds and opens in 2 to 4 minutes; awake 1 to 2 days, longer while it rains. A bucket of water wakes one too. Under a roof of rock no rain falls, so nothing wakes.
+- **Bees and animals:** the aloe, the shrub and the fireball lily in flower are bee food; the moth drinks at the lily. Tortoises and warthogs go to ripe berries as to melons and eat them; an impala grazes at them but leaves them on (it takes no plant it grazes); a
+  hare lies up in a shrub that stands on gravel. The player picks 3 berries. Nothing of it is termite food.
+- **Aloes flower all year for now:** real ones do in the dry months. Once there are seasons, `Seasons.now` says when a rosette may bud (noted on its row).
+- **Measured on real land** (seed 20261106, from 2500, -2860, 882 chunks of steppe): 0.55 ms a chunk; the 105 by 215 blocks round the castle at 2840, -2920 and the sentinel south of it hold 46 aloes, 20 sansevieria, 119 lichens, 158 shrubs, 68 lilies. **An aloe field was counted, not filmed:** 138 faces for one in flower, 78 for a rosette, so those 46 aloes are
+  5,000 faces or so, half of what the 158 shrubs are (66 each). The frame cost waits for the film.
+- Tests: `SteppeFloraTests` (`land`). Film `steppe_flora_look` waits for the user's word. `land,bees,ground` on 6 servers: 388 of 397 passed the first time; one failure was the step's own (a test that the steppe grows only the gold plain's plants, updated), the rest are tests on the bug list and one new flake (BUGS 672), in code the step does not touch.
+
+## Step 4, as built (2026-12-16, `claude/rocky-steppe-trees`; the user: "Great job go to step 4")
+
+- **Both trees are Neon's pages' code in Java** (`tree/steppe/SteppeTreeShape`), equal cube for cube (`SteppeTreeShapeTest` against `steppe_trees_page.json.gz`). Change a shape on the page first, then `node tools/steppe_trees_golden.js`. Their blocks and files come from
+  `python tools/drylands_game.py` (`steppe_trees()`); `registry/SteppeTreeBlocks`. The list of trees made of cubes that the tree book keeps is now one place, `tree/cube/CubeKind.all()` (shepherd's tree, corkwood, rock fig).
+- **The corkwood:** one to three at a hero kopje, none to two at a tor, on a patch of gravel 2.5 to 6.5 blocks off the rock. A leaning one leans away from the rock. One in 8 is an old one, one in 8 stands dead and silver with its branches round it, one in 4 is still growing up.
+- **The rock fig** stands on the ledges of about a quarter of the tors (a small one) and six in ten heroes (some have two), by a drop, in a pocket of grit.
+  **Its roots** (`tree/steppe/FigRoots`) follow the rock that is there: out over the ledge, down the face pressed to the stone, 2 to 9 blocks, ending on ground or a ledge, or where the stone draws back. On level ground it has none. A kopje's trees are worked out from its numbers alone (`worldgen/kopje/KopjeTrees`), so every chunk agrees.
+- **A fig never shuts a way up** (found while checking: 20 of the test's 360 kopjes had a trunk across the only path). A place is taken only if a player still climbs as high and reaches at least 85% of the spots; hardly any fig was lost by it.
+- **Growing and falling:** from a seedling in about 27 days (a fig's on soil or on kopje stone), then it stays as it is for good, as the shepherd's tree. Cut through, it falls; one on a ledge with no room to lie comes down in pieces, nothing left hanging. Fig leaves drop rock figs to eat.
+- **The baobabs** (`worldgen/SteppeBaobabs`, structure `steppe_baobab`): alone on wide flat granite at least 40 blocks inside the land, 28 or more off any kopje; one to about 350 by 350 blocks. No umbrella or camel thorns.
+- **Not as the plan's line says:** eagles, bees and tree holes live in the baobabs only. A fig's trunk is one block thick, too thin for a hole or a nest.
+- Nothing of either tree is termite food.
+- `/antcolonies land corkwood [form_a|form_b|ancient|dead|seedling|young] [number]`, `land rock_fig [cliff_hugger|ancient_fig|seedling|young] [number]` (stand 4 blocks from a ledge's edge, looking at the drop); `land kopje` and `land steppe` stand their trees too.
+- **Measured:** 186 kopjes as far apart as before (the nearest two 20.6), with 254 corkwoods and 82 figs; new land from 2500, -2860 (seed 20261106) flown over with no stall. Finding a baobab's place takes 76 ms on average and 808 at most: the slowest part, to look at again in step 8.
+- Tests: `SteppeTreeTests` (`trees`), `KopjeTreesTest`, `SteppeTreeShapeTest`, `KopjeTests` (`ground`). `trees,ground,worldgen` on 6 servers: 136 of 138 passed; one was a fault in a new test, one a step 1 test that did not know rain pools; both mended and pass. Film `steppe_trees_look` waits for the user's word; the pictures looked at were drawn without the game.
+
+## Step 5, as built (2026-12-16, `claude/rocky-steppe-shelters`; the user: "Lets go to adding step 5 of the rocke steppe")
+
+- **The grotto** (`worldgen/kopje/Grotto`, numbers only like the rest of a kopje): about one hero kopje in 2 (a castle or whaleback nearly always fits one when picked; a sentinel's thin foot fits one in three). A long low vault, 7 to 14 blocks deep, carved from the kopje's own rock as an egg of rough stone opening at the foot of its face; floor of trodden packed mud, a seep pool sunk a block in it (water on tuff), one skylight shaft up through the roof onto the pool, a second where the floor is still dim. **Every floor cell has daylight 8 or more**, so no monster stays in one by day (worked out with Minecraft's own sky-light rule, every rock cell taken as stopping light; a cell still too dark becomes a step of rock). Its shape was drawn without the game first (`GrottoTest` writes scenes, `tools/block_shot.js` draws them), not put on a page for the user: my pick, as the card only describes it.
+- **In it** (`worldgen/kopje/KopjeThings`): seep moss round the pool, maidenhair ferns in its light near the water, salt crust on the shaded walls, and, under a fig standing within 2 of its floor, 1 to 3 of the fig's pale cave roots hanging from the roof (down into the pool when over it). Figs choose a ledge over a grotto first (real: figs root where water seeps).
+- **The paintings** (eland most, elephant, giraffe, spiral; Neon's pictures): a third of kopjes of any size (my pick, as the San painted any dry shelter; the balancing tor has no wall for one), a frieze of 1 to 3 panels at a standing person's height on a dry wall of whole rock, sheltered and lit (daylight 9 to 13). They drop nothing.
+- **The rock gong** (Neon's slab on two stones): a quarter of kopjes of any size (my pick), on a level terrace a player can reach, at the highest such spot. Struck (a click, a hit or an arrow) it rings low, mid or high, heard 48 blocks off, with rings of sound spreading flat from it (`client/RingParticle`); a sculk sensor hears it. The three notes are made by `tools/rock_gong_sound.py` from Neon's pitches and partials (step 6 may find a real recording).
+- **The blocks** (`block/kopje/`, `registry/KopjeBlocks`; Neon's models and pictures taken whole from `neon/studio`): `kopje_rock_art`, `kopje_rock_gong` (a pickaxe takes it), `rock_fig_cave_root` (top, mid, tip worked out from its neighbours; climbable; falls with what it hangs from), `grotto_fern`, `grotto_moss`, `kopje_salt_vein` (on any side, each side a lump of `kopje_mineral_salt`, an item for later). All in the creative tab.
+- **Putting it in** (`KopjePlacer`): the chamber cleared (a kopje's foot is the lowest land round it, so the land may rise into it), the floor and pool laid, the land in front of its mouth cut down a block a step for 4 blocks (read under any overhang of the kopje's own rock).
+- **Found on the way:** the grotto first stopped the climb up 6 of 40 sentinels (no fallen block was let lie on any column over the grotto, its roof's top too). Now only the chamber itself is kept clear, and a skylight never cuts through a fallen block of the way up. And in the game test a fig's crown over a skylight left a grotto floor at daylight 1 (light dims a step a block below anything that dims it): no tree's wood, leaves or roots now stand over a skylight.
+- `/antcolonies land grotto|rock_art|gong [number]`: the first kopje from that number with one (a grotto's mouth turned toward you as far as the numbers allow); `land kopje` says what shelters its kopje has.
+- **Measured:** 25 to 35 ms to work out a hero kopje (the grotto about 7 of it; its way up already took about 14).
+- Tests: `GrottoTest` (offline), `KopjeTests` (`ground`): `aGrottoIsLitWithItsPoolHeldAndItsMouthOpen`, `paintingsHangOnRockAndAGongRings`, and the old whole-kopje test told about grottos. Film `grotto_look` (`tools/film/grotto_look.film`) waits for the user's word.
+
+## Step 6, as built (2026-12-16, `claude/rocky-steppe-air`; the user: "sounds good go to step 6")
+
+- **The kopjes' air** (`client/dust/SteppeAir` the rule, numbers only and counted offline by `SteppeAirTest`; `LevelSteppe` reads the blocks; `KopjeAir` makes the particles, ticked with the thornveld's air): it asks the blocks, never the biome, on each player's own computer, as thick as wanted near and gone by 28 blocks, by the Particles setting, and only once the steppe's own ground (its grit, flat granite or a rock pool) has been met in the last 5 seconds. Neon's four particles (`kopje_heat_shimmer`, `kopje_pool_ripple`, `kopje_pool_midge`, `kopje_sunbeam_mote`, taken whole from `neon/studio`; `client/KopjeAirParticle`, the ripple a `client/RingParticle` like the gong's):
+  - **heat shimmer** rising off a kopje's rock in full sun, Neon's window 10:00 to 15:00, never in rain or under a crown (my pick: off any kopje's sunlit rock, not only a hero's crown, as real rock shimmers wherever the sun bakes it; at most 60 wisps at once);
+  - **ripples** on every rock pool and a grotto's seep pool at any hour, more in a gust (at most 24);
+  - **midges** in swarms of 6 to 11 dancing over the pools at dusk, Neon's 17:30 to 20:30 (at most 60 midges);
+  - **specks** shining in a grotto's sunbeam by day: **held, then built a new way the same day (below, "The grotto's sunbeams, as built").** At first: The rule and Neon's particle are built and counted offline, but the game test showed a skylight cannot be told from the blocks: the first try took the mouth's sunlit floor for one (its specks would have floated up the kopje's face outside), the second found parts of a grotto's floor open to the sky that are neither skylight nor mouth (where its vault broke out through the rock). Two fails on that idea, so it stopped there (the two-fails rule); a new way waits for the user's yes (the report of 2026-12-16);
+  - **drips** (Minecraft's own dripping water: it hangs, falls and splashes) off the underside of any kopje rock over open air where it is dim under it (daylight 10 or less: a grotto's roof, a den's), and off brighter overhangs for 2 minutes after rain.
+- **The sounds** (`GroveVoices`, now hearing the steppe as well as the thornveld; its sound pieces made shareable): the wind in the open round both ears while the steppe is near (my pick: 0.8 of the air beside trees, `GroveAir.Wind.open`), the nearest crown (corkwood, rock fig, baobab) rustling from its place, crickets at dusk from the grit and the rock's cracks, and cicadas in the steppe's trees through the heat as in the mopanes (my pick, a detail added: real cicadas sing in corkwoods too).
+- **Dust off the grit** (`LevelDustGround.gritty`): the blowing dust now gets up off the steppe's grit too, but off one block in 3 only, in patches (my pick: real gravel plains have lost their fine soil to the wind, so far less blows off them than off a pan). The shared rule for the flats' ground (`GroundBlocks.onFlats`, which the tumbleweeds and dust devils use) is not changed.
+- **The gong's ring:** no free-licence recording of a real rock gong was found (searched 2026-12-16: only metal gongs, a tam-tam and a pickaxe on granite), so it keeps the ring made from Neon's pitches and partials in step 5.
+- **The thermals** wait for the user's word, as planned.
+- **Found by the game test on the way:** a rain pool lying on a grotto's roof hid the roof under it, a roof with grit or a tree's wood on top was never looked under, and salt crust hanging under a roof was taken for its floor; the reader now looks under any solid top that holds a kopje's rock, and a walk-through thing hanging under a roof is no floor.
+- **Measured:** the air's rule 19 microseconds a tick on made-up land thick with every kind (`SteppeAirTest`); the blocks are read 16 columns a tick for the air and 12 every 5 ticks for the voices.
+- Tests: `SteppeAirTest` (offline: each thing only at its hours, in its place, nothing past 28 blocks, with Minimal or off the steppe); `KopjeTests`' `aGrottoIsLitWithItsPoolHeldAndItsMouthOpen` (`ground`) now also reads each grotto with the air's own reader: its pool, a roof over every floor cell that is not open to the sky, sunlit rock on top (castle 30: 63 roofed cells, 10 dim enough to drip when dry; whaleback 1: 68 and 12; sentinel 44: 26 and 6). Film `steppe_air_look` (`tools/film/steppe_air_look.film`) waits for the user's word.
+
+## The grotto's sunbeams, as built (2026-12-16, `claude/rocky-steppe-air`; the user: "that sounds perfect start take your time", then "make sure it doesnt clip through any blocks" and "make it so the beam just never curves it goes straight down with the block")
+
+- **The new starting idea:** not "find the skylight" (two fails, above) but "the sun falls on a floor beside a kopje's shade": a column open to the sky whose floor has at least 3 of its 4 sides in roofed shade (air with a kopje's rock over it), the beam standing from that floor up as high as shade still stands beside it, so from where the light comes out of the rock into the shade (`LevelSteppe.beam`, `SHADED_SIDES`). The grotto test's three grottos: 2, 2 and 1 beams, every one on a grotto's floor under a skylight. With 2 sides (the first number tried) four beams stood out on the open turf beside the sentinel promontory's overhanging nose and two on the castle's ledges, where a shaft of light in full day would look wrong.
+- **The look** (`client/dust/Sunbeam` the numbers, `client/SunbeamParticle` the drawing): Neon's two crossed see-through ribbons of gold light and its rising specks (its grotto page's part 5, the numbers taken from it: colours, clearness, 8 specks to a 5.35-block beam, their rise and sway), but **straight down its own block column and as wide as it** (the user's ask; half width 0.49): that column is open air from its floor to where the light comes in, so the beam and its specks never show inside a block. The ribbons fade out to their sides and ends (the picture `kopje_sunbeam`, made by `tools/sunbeam_texture.py`), drawn 1.5 times as clear as Neon's flat ones to give as much light (my pick). Strong while the sun stands high (full to 40 degrees from overhead, gone at 65: about 7:30 to 16:45), warm in colour as it gets low (Neon's dusk colour), none at night or in rain (my picks). Drawn last of the particles and without hiding what lies behind it, full bright, fading in and out over 1.5 s.
+- **Tried and dropped the same day:** leaning with the sun (east in the morning, west in the afternoon, up to 20 degrees, its foot within a block of the lit floor) and Neon's taper, trimmed at the walls by the air measured round each beam: it worked (4,000 made-up grottos and the real ones checked), but the user wanted it straight; the straight beam needs no measuring or trimming at all.
+- **The air keeps them** (`SteppeAir`): a list of the beams found (32 at most), a found beam's 8 neighbours looked at at once (a wider opening lights together), 2 looked at again each tick and dropped when shut or past 32 blocks; `KopjeAir` keeps one beam particle up for each. Neon's `kopje_sunbeam_mote` particle is no longer let go on its own; its picture is the beam's specks.
+- Tests: `SunbeamTest` (offline: specks inside the column on dry ground and on a pool's surface, strength and warmth by the hour, and the picture `references/rocky_steppe/sunbeam_check.png`, Neon's beam beside ours at 8:00, 10:00, noon, 14:00 and 16:30); `SteppeAirTest`'s `theSunbeamsAreFoundTogetherAndDroppedWhenShut`; the grotto test now looks up every beam's ribbons (every eighth of a block) and the corners of its specks over a minute among the real blocks: none in a block. Film `steppe_air_look` waits for the user's word.
+
+## The cave sunbeams, as built (2026-12-16, `claude/rocky-steppe-air`; the user: "those are the ones I want")
+
+- Replace the ribbon beams above: found uncommitted in the main folder (author not known) and taken in on the user's word. `client/dust/CaveSunbeams` (the finding and the drawing), `CaveBeamVolume` (one opening from neighbouring skylight columns, the shaft carved clear of blocks), `LevelCaveWorld` (the blocks), `Sunbeam` (the colours and strengths by the hour, moon and weather). They lean with the sun up to 0.30 and widen below the roof, unlike the straight beams above: the user's choice. Kopje grottos and every Overworld cave skylight. Tests: `SunbeamTest`, the grotto test carving each skylight at 4 times of day.
+
+## Step 7, as built (2026-12-16, `claude/kopje-caverns`, Neon's `neon/kopje-caverns`; the user: "Yes, merge them")
+
+- Built by Neon, not to the plan above: no biome of its own; their own sites (`KopjeCavernStructure`, 10 chunks apart, 24 blocks inside the steppe, level, off pans and water, 18 blocks clear of kopjes), each opening by granite-rimmed sinkholes cleared to the sky with a ramp in; three layouts, the grotto deep sanctuary near a kopje. Lit by the cave sunbeams (above). `/antcolonies land cavern`; tests `KopjeCavernTests` (`ground`). Not checked yet: how many a typical steppe gets in a real world, monsters in the dim parts, animals keeping off the sinkholes (step 8).
+
 ## Real details added (my picks; say no to any)
 
 - **Pools on the ground too** (step 2): Neon's gnammas sit on kopje terraces; real ones also wear into flat ground
@@ -253,9 +354,9 @@ user's word.
 - *(Answered in step 1: no, it is flat.)* **Does deep inland really stand higher in our savannas?** `tools/flat_savannas/` squeezes the peaks, so the rise
   may be gentle or nothing. Measured in step 1. If it is flat, the steppe is still stony; it just does not climb.
 - **How heavy an aloe field is to draw.** Measured in step 3 with a field of them.
-- **How the kopjes look in Minecraft's real textures.** Neon's page painted look-alikes of dripstone, andesite and
+- *(Answered in step 2: as grey granite, warm brown in places.)* **How the kopjes look in Minecraft's real textures.** Neon's page painted look-alikes of dripstone, andesite and
   tuff. The first look in the game is in step 2.
-- **Whether the dens and grottos spawn monsters**, and how many dark cells they have. Measured in step 2.
+- **Whether the grottos spawn monsters**, and how many dark cells they have. (The dens: no, measured in step 2.)
 - The map dumps date from 2026-12-14 (before the thornveld was built). The thornveld was cut out by its built rule,
   so the numbers should hold, but step 1 checks them on a real map.
 

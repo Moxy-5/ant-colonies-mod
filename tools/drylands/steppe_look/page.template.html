@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The rocky steppe's own look</title>
+<meta name="claude:search" content="A 3D viewer of one piece of Minecraft land, 100 by 100 blocks, with a granite hill over a river: the rocky steppe biome as it is today beside its proposed new look. Drag a divider to compare, orbit and zoom, walk through it, and turn the red grass on or off.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500&display=swap">
+<style>
+/* one full-screen scene; a strip of views on top, the comparison's handle in the scene, the choices below */
+:root { --sky: #6fa9e4; --haze: #eae0ce; --ink: #2b2925; --granite: #57534c; --plume: #f6f2e6; --wine: #963a3e;
+  --head: "Barlow Condensed", "Arial Narrow", sans-serif; --body: "Barlow", "Segoe UI", sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: linear-gradient(var(--sky), var(--haze) 70%); color: var(--ink); font: 400 15px/1.4 var(--body); }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+header, footer { position: fixed; left: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; pointer-events: none; }
+header { top: 14px; } footer { bottom: 14px; align-items: end; justify-content: space-between; }
+header > *, footer > * { pointer-events: auto; }
+h1 { font: 600 24px/1.1 var(--head); margin: 0; color: var(--plume); text-shadow: 0 1px 3px #0007; text-wrap: balance; }
+.set { display: flex; flex-wrap: wrap; gap: 2px; background: var(--plume); padding: 3px; border-radius: 6px; box-shadow: 0 1px 4px #0004; }
+button { font: 500 16px/1 var(--head); letter-spacing: .02em; color: var(--ink); background: none; border: 0; border-radius: 4px; padding: 9px 12px; min-height: 36px; cursor: pointer; }
+button:hover { background: #0001; } button:focus-visible, #split:focus-visible { outline: 3px solid var(--wine); outline-offset: 1px; }
+button[aria-pressed="true"] { background: var(--granite); color: var(--plume); }
+.note { background: var(--plume); border-radius: 6px; padding: 9px 13px; max-width: 46ch; box-shadow: 0 1px 4px #0004; margin: 0; }
+#split { position: fixed; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; }
+#split::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: var(--plume); box-shadow: 0 0 4px #0008; }
+#split::after { content: "\2194"; position: absolute; left: 4px; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 50%; background: var(--plume); display: grid; place-items: center; font-size: 20px; box-shadow: 0 1px 5px #0007; }
+.tag { position: fixed; top: 50%; margin-top: -74px; font: 600 17px/1 var(--head); color: var(--plume); background: #2b2925cc; border-radius: 4px; padding: 7px 10px; pointer-events: none; white-space: nowrap; }
+#wait { position: fixed; inset: 0; display: grid; place-items: center; font: 600 22px var(--head); color: var(--ink); pointer-events: none; }
+[hidden] { display: none !important; }
+@media (max-width: 720px) { h1 { font-size: 20px; width: 100%; } button { padding: 9px 9px; font-size: 15px; } .note { font-size: 13px; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="The same piece of steppe, today and new"></canvas>
+<div id="split" role="slider" tabindex="0" aria-label="Today to the left, new to the right" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+<div class="tag" id="tag-today">Today</div><div class="tag" id="tag-new">New</div>
+<div id="wait">Building the land…</div>
+<header>
+  <h1>The rocky steppe's own look</h1>
+  <div class="set" id="views" role="group" aria-label="Where to look from"></div>
+</header>
+<footer>
+  <p class="note" id="note"></p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <div class="set" role="group" aria-label="Red grass"><button id="red-on" aria-pressed="true">Silver and red grass</button><button id="red-off" aria-pressed="false">Silver only</button></div>
+    <div class="set" id="modes" role="group" aria-label="What to show"><button data-mode="today" aria-pressed="false">Today</button><button data-mode="split" aria-pressed="true">Both</button><button data-mode="new" aria-pressed="false">New</button></div>
+  </div>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const DATA = /*DATA*/;
+const $ = i => document.getElementById(i), SIZE = 100;
+const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)), shorts = b => new Int16Array(bytes(b).buffer);
+const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+const camera = new THREE.PerspectiveCamera(60, 1, .1, 600);
+const tiles = new THREE.DataTexture2DArray(bytes(DATA.px), 16, 16, DATA.layers);
+Object.assign(tiles, { format: THREE.RGBAFormat, magFilter: THREE.NearestFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, needsUpdate: true });
+const blocks = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { tiles: { value: tiles } },
+  vertexShader: 'in vec3 at; in float lit; out vec3 t; out float l; out float far; void main() { t = at; l = lit; vec4 p = modelViewMatrix * vec4(position, 1.); far = -p.z; gl_Position = projectionMatrix * p; }',
+  fragmentShader: 'precision highp sampler2DArray; uniform sampler2DArray tiles; in vec3 t; in float l; in float far; out vec4 c; void main() { vec4 p = texture(tiles, t); if (p.a < .42) discard; c = vec4(mix(p.rgb * l, vec3(.89, .89, .86), .34 * smoothstep(40., 240., far)), 1.); }' });
+const water = new THREE.MeshBasicMaterial({ color: 0x3aa3b0, transparent: true, opacity: .74, depthWrite: false, side: THREE.DoubleSide });
+const STEP = { up: [0, 1, 0], down: [0, -1, 0], north: [0, 0, -1], south: [0, 0, 1], west: [-1, 0, 0], east: [1, 0, 0] };
+const key = (x, y, z) => (y * 256 + z + 8) * 256 + x + 8;
+
+function build(scene) {
+  const list = shorts(scene.blocks), solid = new Set(), hidden = new Set(), ground = new Int16Array(SIZE * SIZE).fill(-1);
+  for (let i = 0; i < list.length; i += 5) {
+    const m = DATA.models[list[i + 3]], x = list[i], y = list[i + 1], z = list[i + 2];
+    if (m.full) { solid.add(key(x, y, z)); hidden.add(key(x, y, z)); }
+    if (m.full && !m.leaf) ground[x * SIZE + z] = Math.max(ground[x * SIZE + z], y + 1);
+  }
+  const deep = shorts(scene.buried);
+  for (let i = 0; i < deep.length; i += 3) hidden.add(key(deep[i], deep[i + 1], deep[i + 2]));
+  const parts = { land: [], red: [], plain: [] };
+  for (const p in parts) parts[p] = { pos: [], at: [], lit: [] };
+  const put = (o, x, y, z, m, turn) => {
+    const c = [1, 0, -1, 0][turn], s = [0, 1, 0, -1][turn];
+    for (const [pts, uv, layer, cull, bright] of m.q) {
+      let n = null;
+      if (cull) {
+        const d = STEP[cull];
+        n = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c];
+        if (hidden.has(key(x + n[0], y + n[1], z + n[2]))) continue;
+      }
+      const v = [];
+      for (let k = 0; k < 4; k++) { const a = pts[k * 3] / 16 - .5, b = pts[k * 3 + 2] / 16 - .5; v.push([x + .5 + a * c - b * s, y + pts[k * 3 + 1] / 16, z + .5 + a * s + b * c]); }
+      const e = v[1].map((q, k) => q - v[0][k]), f = v[2].map((q, k) => q - v[0][k]), w = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...w) || 1;
+      const light = bright ? 1 : !cull && !m.full && Math.abs(w[1] / l) < .9 ? .92 : (w[0] * w[0] * .62 + w[2] * w[2] * .8 + w[1] * w[1] * (w[1] > 0 ? 1 : .5)) / l / l;
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        let shade = light;
+        if (n && m.full) { // the corner darkened by what stands round it, as the game does
+          const q = v[k], base = [x + n[0], y + n[1], z + n[2]], ax = [0, 1, 2].filter(i => !n[i]), go = ax.map(i => q[i] - [x, y, z][i] > .5 ? 1 : -1);
+          const A = base.slice(), B = base.slice(), C = base.slice();
+          A[ax[0]] += go[0]; B[ax[1]] += go[1]; C[ax[0]] += go[0]; C[ax[1]] += go[1];
+          const a = solid.has(key(...A)), b = solid.has(key(...B));
+          shade *= 1 - .17 * (a && b ? 3 : a + b + solid.has(key(...C)));
+        }
+        o.pos.push(...v[k]); o.at.push(uv[k * 2], uv[k * 2 + 1], layer); o.lit.push(shade);
+      }
+    }
+  };
+  for (let i = 0; i < list.length; i += 5) {
+    const m = DATA.models[list[i + 3]], at = [list[i], list[i + 1], list[i + 2]];
+    put(m.red ? parts.red : parts.land, ...at, m, list[i + 4]);
+    if (m.red) put(parts.plain, ...at, DATA.models[DATA.silver[(at[0] * 7 + at[2]) & 1]], list[i + 4]);
+  }
+  const root = new THREE.Scene(), meshes = {};
+  for (const [name, o] of Object.entries(parts)) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(o.pos), 3));
+    g.setAttribute('at', new THREE.BufferAttribute(new Float32Array(o.at), 3));
+    g.setAttribute('lit', new THREE.BufferAttribute(new Float32Array(o.lit), 1));
+    root.add(meshes[name] = new THREE.Mesh(g, blocks));
+    meshes[name].frustumCulled = false;
+  }
+  const w = shorts(scene.water), pos = [];
+  for (let i = 0; i < w.length; i += 3) { const x = w[i], y = w[i + 1] + .89, z = w[i + 2]; pos.push(x, y, z, x, y, z + 1, x + 1, y, z + 1, x, y, z, x + 1, y, z + 1, x + 1, y, z); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  root.add(new THREE.Mesh(g, water));
+  return { root, meshes, ground };
+}
+
+let today, fresh, mode = 'split', cut = .5, walking = false, dirty = true;
+const cam = { x: 58, y: 80, z: 52, yaw: 2.5, pitch: .62, far: 88 }, me = { x: 40, z: 70, yaw: 0, pitch: 0 };
+const VIEWS = {
+  'From above': () => orbit(57, 80, 52, -.82, .60, 92),
+  'The kopje': () => orbit(69, 84, 49, .95, .30, 46),
+  'The slope': () => orbit(48, 79, 68, -1.15, .26, 30),
+  'The grass': () => orbit(81, 84.5, 67, 2.2, .26, 17),
+  'Walk': () => walk(88, 74, 69, 49),
+};
+const NOTES = {
+  'From above': 'The same real spot in your world, by the kopje at 1269, -151. Drag the bar to compare.',
+  'The kopje': 'The kopje stays as it is. Only the ground and grass round it change.',
+  'The slope': 'Today: walls of soil. New: broken granite you step up a block at a time.',
+  'The grass': 'Pale silver turf and plumes, with dark red grass in patches, in place of the plains\' gold.',
+  'Walk': 'Drag to look, W A S D or the arrow keys to walk.',
+};
+function orbit(x, y, z, yaw, pitch, far) { walking = false; Object.assign(cam, { x, y, z, yaw, pitch, far }); }
+function walk(x, z, X, Z) { walking = true; Object.assign(me, { x, z, yaw: Math.atan2(X - x, Z - z), pitch: .05 }); }
+for (const name in VIEWS) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => { VIEWS[name](); for (const o of $('views').children) o.setAttribute('aria-pressed', o === b); $('note').textContent = NOTES[name]; eye.today = eye.fresh = 0; dirty = true; };
+  $('views').append(b);
+}
+for (const b of $('modes').children) b.onclick = () => { mode = b.dataset.mode; for (const o of $('modes').children) o.setAttribute('aria-pressed', o === b); bar(); };
+function red(on) { fresh.meshes.red.visible = on; fresh.meshes.plain.visible = !on; $('red-on').setAttribute('aria-pressed', on); $('red-off').setAttribute('aria-pressed', !on); dirty = true; }
+$('red-on').onclick = () => red(true);
+$('red-off').onclick = () => red(false);
+function bar() {
+  const on = mode === 'split', x = cut * innerWidth;
+  for (const i of ['split', 'tag-today', 'tag-new']) $(i).hidden = !on;
+  $('split').style.left = x + 'px'; $('split').setAttribute('aria-valuenow', Math.round(cut * 100));
+  $('tag-today').style.right = innerWidth - x + 14 + 'px'; $('tag-new').style.left = x + 14 + 'px';
+  dirty = true;
+}
+const slide = x => { cut = Math.max(.04, Math.min(.96, x / innerWidth)); bar(); };
+$('split').onpointerdown = e => $('split').setPointerCapture(e.pointerId);
+$('split').onpointermove = e => { if ($('split').hasPointerCapture(e.pointerId)) slide(e.clientX); };
+$('split').onkeydown = e => { if (/^Arrow(Left|Right)$/.test(e.key)) { slide((cut + (e.key === 'ArrowLeft' ? -.03 : .03)) * innerWidth); e.preventDefault(); e.stopPropagation(); } };
+const held = new Map();
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.clientX, e.clientY]); };
+canvas.onpointerup = canvas.onpointercancel = e => held.delete(e.pointerId);
+canvas.onpointermove = e => {
+  const was = held.get(e.pointerId);
+  if (!was) return;
+  const dx = e.clientX - was[0], dy = e.clientY - was[1], gap = () => { const [a, b] = [...held.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, before = held.size > 1 ? gap() : 0;
+  held.set(e.pointerId, [e.clientX, e.clientY]);
+  if (held.size > 1) zoom(before / Math.max(1, gap()));
+  else if (walking) { me.yaw += dx * .004; me.pitch = Math.max(-1.4, Math.min(1.4, me.pitch + dy * .004)); }
+  else if (e.buttons & 2 || e.shiftKey) { const k = cam.far * .0016; cam.x -= (Math.cos(cam.yaw) * dx + Math.sin(cam.yaw) * dy) * k; cam.z -= (-Math.sin(cam.yaw) * dx + Math.cos(cam.yaw) * dy) * k; }
+  else { cam.yaw -= dx * .005; cam.pitch = Math.max(.03, Math.min(1.5, cam.pitch + dy * .005)); }
+  dirty = true;
+};
+canvas.oncontextmenu = e => e.preventDefault();
+const zoom = k => { cam.far = Math.max(5, Math.min(170, cam.far * k)); dirty = true; };
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
+const keys = new Set();
+addEventListener('keydown', e => { if (/^(Key[WASD]|Arrow)/.test(e.code)) { keys.add(e.code); if (!e.target.closest('button')) e.preventDefault(); } });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+addEventListener('resize', size);
+function size() { renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); bar(); }
+const height = (w, x, z) => w.ground[Math.max(0, Math.min(SIZE - 1, Math.floor(x))) * SIZE + Math.max(0, Math.min(SIZE - 1, Math.floor(z)))];
+const eye = { today: 0, fresh: 0 };
+function place(w, name) {
+  if (walking) {
+    const want = height(w, me.x, me.z) + 1.62;
+    eye[name] = eye[name] ? eye[name] + (want - eye[name]) * .25 : want;
+    if (Math.abs(want - eye[name]) > .01) dirty = true;
+    camera.position.set(me.x, eye[name], me.z);
+    camera.lookAt(me.x + Math.sin(me.yaw) * Math.cos(me.pitch), eye[name] + Math.sin(me.pitch), me.z + Math.cos(me.yaw) * Math.cos(me.pitch));
+  } else {
+    const f = Math.cos(cam.pitch) * cam.far;
+    camera.position.set(cam.x + Math.sin(cam.yaw) * f, cam.y + Math.sin(cam.pitch) * cam.far, cam.z + Math.cos(cam.yaw) * f);
+    camera.lookAt(cam.x, cam.y, cam.z);
+  }
+}
+function show(w, name, a, b) { place(w, name); renderer.setScissor(a, 0, b - a, innerHeight); renderer.render(w.root, camera); }
+let last = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const on = (...k) => k.some(c => keys.has(c)) ? 1 : 0, f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown'), s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft');
+  if (f || s) {
+    const o = walking ? me : cam, yaw = walking ? me.yaw : cam.yaw + Math.PI, v = (walking ? 5.5 : cam.far * .6) * dt;
+    o.x = Math.max(1, Math.min(SIZE - 1, o.x + (Math.sin(yaw) * f - Math.cos(yaw) * s) * v)); o.z = Math.max(1, Math.min(SIZE - 1, o.z + (Math.cos(yaw) * f + Math.sin(yaw) * s) * v));
+    dirty = true;
+  }
+  if (dirty) {
+    dirty = false;
+    const x = mode === 'split' ? Math.round(cut * innerWidth) : mode === 'today' ? innerWidth : 0;
+    renderer.setScissorTest(true);
+    if (x > 0) show(today, 'today', 0, x);
+    if (x < innerWidth) show(fresh, 'fresh', x, innerWidth);
+  }
+  requestAnimationFrame(frame);
+}
+setTimeout(() => {
+  today = build(DATA.scenes[0]); fresh = build(DATA.scenes[1]);
+  size(); red(true);
+  const want = [...$('views').children].find(b => b.textContent.toLowerCase().replace(/\W+/g, '-') === location.hash.slice(1));
+  (want || $('views').children[0]).click();
+  $('wait').hidden = true;
+  requestAnimationFrame(frame);
+}, 30);
+</script>
+</body>
+</html>

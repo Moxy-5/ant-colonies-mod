@@ -29,6 +29,7 @@
     "antcolonies:spider_dig",
     "antcolonies:spider_spoil",
     "antcolonies:straw_turf",
+    "antcolonies:steppe_turf",
     "antcolonies:red_earth",
     "antcolonies:ochre_earth",
     "antcolonies:stony_earth",
@@ -55,6 +56,7 @@
     "antcolonies:red_dust_tracks",
     "antcolonies:red_dust_drift",
     "antcolonies:red_earth_pebble_ramp",
-    "antcolonies:red_dust_earth_ramp"
+    "antcolonies:red_dust_earth_ramp",
+    "antcolonies:steppe_riverbed"
   ]
 }

@@ -201,7 +201,8 @@ public class SavannaEvents {
      */
     @SubscribeEvent
     public static void onPhantoms(net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent event) {
-        if (event.getEntity().level().getBiome(event.getEntity().blockPosition()).is(com.antcolonies.savanna.worldgen.RiverBankFeature.WATERS)) {
+        var land = event.getEntity().level().getBiome(event.getEntity().blockPosition());
+        if (land.is(com.antcolonies.savanna.worldgen.RiverBankFeature.WATERS) || land.is(com.antcolonies.savanna.worldgen.Drylands.STEPPE_RIVER)) {
             event.setResult(net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent.Result.DENY);
         }
     }
@@ -374,6 +375,7 @@ public class SavannaEvents {
             event.accept(freshGrass(SavannaItems.TALL_DRY_GRASS.toStack(), DryGrassBlock.Growth.LUSH, "block.antcolonies.tall_dry_grass.lush"));
             event.accept(SavannaItems.ROSE_PLUME_GRASS);
             event.accept(SavannaItems.TALL_ROSE_PLUME_GRASS);
+            event.accept(SavannaItems.WINE_GRASS);
         });
         ModEvents.addToCreativeTab(CreativeModeTabs.NATURAL_BLOCKS, 40, event -> {
             event.accept(SavannaItems.RIVER_LILY_CORM);
@@ -404,6 +406,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.BAOBAB_CAVITY_HIVE);
             event.accept(SavannaItems.SAVANNA_MUD);
             event.accept(SavannaItems.STRAW_TURF);
+            event.accept(SavannaItems.STEPPE_TURF);
             event.accept(SavannaItems.OCHRE_EARTH);
             event.accept(SavannaItems.STONY_EARTH);
             event.accept(SavannaItems.RED_EARTH);
@@ -417,6 +420,9 @@ public class SavannaEvents {
             event.accept(SavannaItems.PEBBLE_GRIT);
             event.accept(SavannaItems.STEPPE_GRIT);
             event.accept(SavannaItems.BEDROCK_PAVEMENT);
+            event.accept(SavannaItems.WET_GRANITE);
+            event.accept(SavannaItems.STEPPE_RIVERBED);
+            event.accept(SavannaItems.ROCK_POOL);
             event.accept(SavannaItems.DUST_DRIFT);
             event.accept(SavannaItems.ALKALI_PAN_CLAY);
             event.accept(SavannaItems.ALKALI_PAN_TRACKS_HOOF);
@@ -452,11 +458,48 @@ public class SavannaEvents {
             event.accept(SavannaItems.KALAHARI_TRUFFLE);
             event.accept(SavannaItems.ROASTED_KALAHARI_TRUFFLE);
             event.accept(SavannaItems.SLICED_KALAHARI_TRUFFLE);
+            event.accept(SavannaItems.SAVANNA_ALOE);
+            event.accept(SavannaItems.SANSEVIERIA);
+            event.accept(SavannaItems.RESURRECTION_BUSH);
+            event.accept(SavannaItems.KOPJE_RAIN_LILY_BULB);
+            event.accept(SavannaItems.KOPJE_BERRY_SHRUB);
+            event.accept(SavannaItems.KOPJE_BERRY);
+            event.accept(SavannaItems.SILVER_BUSHMAN_GRASS);
+            event.accept(SavannaItems.GRANITE_LICHEN);
             event.accept(SavannaItems.SHEPHERDS_TREE_SEEDLING);
             event.accept(SavannaItems.SHEPHERDS_TREE_LOG);
             event.accept(SavannaItems.SHEPHERDS_TREE_DEAD_WOOD);
             event.accept(SavannaItems.SHEPHERDS_TREE_PLANKS);
             event.accept(SavannaItems.SHEPHERDS_TREE_FALLEN_BRANCH);
+            event.accept(SavannaItems.CORKWOOD_SEEDLING);
+            event.accept(SavannaItems.CORKWOOD_LOG);
+            event.accept(SavannaItems.CORKWOOD_DEAD_WOOD);
+            event.accept(SavannaItems.CORKWOOD_PLANKS);
+            event.accept(SavannaItems.CORKWOOD_LEAVES);
+            event.accept(SavannaItems.CORKWOOD_FALLEN_BRANCH);
+            event.accept(SavannaItems.ROCK_FIG_SEEDLING);
+            event.accept(SavannaItems.ROCK_FIG_LOG);
+            event.accept(SavannaItems.ROCK_FIG_DEAD_WOOD);
+            event.accept(SavannaItems.ROCK_FIG_PLANKS);
+            event.accept(SavannaItems.ROCK_FIG_LEAVES);
+            event.accept(SavannaItems.ROCK_FIG_FALLEN_BRANCH);
+            SavannaItems.RIVER_TREES.forEach(event::accept);
+            event.accept(SavannaItems.WATERBERRY);
+            event.accept(SavannaItems.KOPJE_ROCK_ART);
+            event.accept(SavannaItems.KOPJE_ROCK_GONG);
+            event.accept(SavannaItems.ROCK_FIG_CAVE_ROOT);
+            event.accept(SavannaItems.GROTTO_FERN);
+            event.accept(SavannaItems.GROTTO_MOSS);
+            event.accept(SavannaItems.KOPJE_SALT_VEIN);
+            event.accept(SavannaItems.KOPJE_MINERAL_SALT);
+            event.accept(SavannaItems.TRAVERTINE_RIMSTONE);
+            event.accept(SavannaItems.TRAVERTINE_RIMSTONE_SLAB);
+            event.accept(SavannaItems.WET_TRAVERTINE);
+            event.accept(SavannaItems.KOPJE_SALT_PILLAR);
+            event.accept(SavannaItems.KOPJE_SALT_CRUST);
+            event.accept(SavannaItems.CAVE_SEEP_CURTAIN);
+            event.accept(SavannaItems.SEEP_CRESS);
+            event.accept(SavannaItems.ROCK_FIG_FRUIT);
             event.accept(SavannaItems.MOPANE_SEEDLING);
             event.accept(SavannaItems.MOPANE_LOG);
             event.accept(SavannaItems.MOPANE_WOOD);

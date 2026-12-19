@@ -1,0 +1,18 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/rock_fig_bark",
+    "tile_0": "antcolonies:block/rock_fig_bark",
+    "top_0": "antcolonies:block/rock_fig_bark_top",
+    "tile_2": "antcolonies:block/rock_fig_root",
+    "top_2": "antcolonies:block/rock_fig_root",
+    "tile_10": "antcolonies:block/rock_fig_dead_bark",
+    "top_10": "antcolonies:block/rock_fig_dead_bark_top",
+    "leaf_top": "antcolonies:block/rock_fig_leaves_flush",
+    "leaf_mid": "antcolonies:block/rock_fig_leaves",
+    "leaf_shade": "antcolonies:block/rock_fig_leaves_shade",
+    "leaf_dry": "antcolonies:block/rock_fig_leaves_scorched",
+    "charred": "antcolonies:block/rock_fig_bark_charred",
+    "dead_charred": "antcolonies:block/rock_fig_dead_charred"
+  }
+}

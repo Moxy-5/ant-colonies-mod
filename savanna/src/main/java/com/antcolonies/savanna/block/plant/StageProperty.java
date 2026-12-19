@@ -14,7 +14,12 @@ public final class StageProperty extends Property<String> {
     private final List<String> names;
 
     public StageProperty(List<String> names) {
-        super("stage", String.class);
+        this("stage", names);
+    }
+
+    /** (Where Neon's file calls it something else: the sansevieria's {@code size}, the resurrection bush's {@code state}.) */
+    public StageProperty(String property, List<String> names) {
+        super(property, String.class);
         this.names = List.copyOf(names);
     }
 

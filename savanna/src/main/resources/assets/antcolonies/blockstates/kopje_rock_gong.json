@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,pitch=low": {
+      "model": "antcolonies:block/kopje_rock_gong_low"
+    },
+    "facing=east,pitch=low": {
+      "model": "antcolonies:block/kopje_rock_gong_low",
+      "y": 90
+    },
+    "facing=south,pitch=low": {
+      "model": "antcolonies:block/kopje_rock_gong_low",
+      "y": 180
+    },
+    "facing=west,pitch=low": {
+      "model": "antcolonies:block/kopje_rock_gong_low",
+      "y": 270
+    },
+    "facing=north,pitch=mid": {
+      "model": "antcolonies:block/kopje_rock_gong_mid"
+    },
+    "facing=east,pitch=mid": {
+      "model": "antcolonies:block/kopje_rock_gong_mid",
+      "y": 90
+    },
+    "facing=south,pitch=mid": {
+      "model": "antcolonies:block/kopje_rock_gong_mid",
+      "y": 180
+    },
+    "facing=west,pitch=mid": {
+      "model": "antcolonies:block/kopje_rock_gong_mid",
+      "y": 270
+    },
+    "facing=north,pitch=high": {
+      "model": "antcolonies:block/kopje_rock_gong_high"
+    },
+    "facing=east,pitch=high": {
+      "model": "antcolonies:block/kopje_rock_gong_high",
+      "y": 90
+    },
+    "facing=south,pitch=high": {
+      "model": "antcolonies:block/kopje_rock_gong_high",
+      "y": 180
+    },
+    "facing=west,pitch=high": {
+      "model": "antcolonies:block/kopje_rock_gong_high",
+      "y": 270
+    }
+  }
+}

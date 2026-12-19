@@ -76,6 +76,9 @@ public class SavannaFeatures {
     /** The deadwood flats' plants and pan finds, Neon's flora pack (2026-12-14; .../biome_modifier/dry_ground_flora.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.FlatsFloraFeature> FLATS_FLORA =
             FEATURES.register("flats_flora", () -> new com.antcolonies.savanna.worldgen.FlatsFloraFeature(NoneFeatureConfiguration.CODEC));
+    /** The rocky steppe's plants and the kopjes' lichen (2026-12-15; .../biome_modifier/rocky_steppe_flora.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.SteppeFloraFeature> STEPPE_FLORA =
+            FEATURES.register("steppe_flora", () -> new com.antcolonies.savanna.worldgen.SteppeFloraFeature(NoneFeatureConfiguration.CODEC));
     /** The deadwood flats' still dust piles, behind boulders, dead trunks and steps (2026-12-13; .../biome_modifier/dry_ground_dust.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DustDriftFeature> DUST_DRIFTS =
             FEATURES.register("dust_drifts", () -> new com.antcolonies.savanna.worldgen.DustDriftFeature(NoneFeatureConfiguration.CODEC));

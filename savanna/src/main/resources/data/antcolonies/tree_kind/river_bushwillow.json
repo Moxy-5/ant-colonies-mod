@@ -1,0 +1,19 @@
+{
+  "form": "river_bushwillow",
+  "salt": 13,
+  "trunk": {
+    "radius": 1.0
+  },
+  "shapes": [
+    {
+      "name": "A"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:river_bushwillow_limb",
+    "wood": "antcolonies:river_bushwillow_log",
+    "branch": "antcolonies:river_bushwillow_limb",
+    "leaves": "antcolonies:river_bushwillow_leaves",
+    "seedling": "antcolonies:river_bushwillow_seedling"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/fever_tree_fallen_branch_0"
+      },
+      {
+        "model": "antcolonies:block/fever_tree_fallen_branch_0",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/fever_tree_fallen_branch_0",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/fever_tree_fallen_branch_0",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/fever_tree_fallen_branch_1"
+      },
+      {
+        "model": "antcolonies:block/fever_tree_fallen_branch_1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/fever_tree_fallen_branch_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/fever_tree_fallen_branch_1",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "antcolonies:shared",
+  "argument": {
+    "type": "minecraft:flat_cache",
+    "argument": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": "antcolonies:overworld_large_biomes/steppes",
+        "points": [
+          {
+            "location": -12.0,
+            "value": 0.0,
+            "derivative": 0.0
+          },
+          {
+            "location": 0.0,
+            "value": 1.0,
+            "derivative": 0.0
+          }
+        ]
+      }
+    }
+  }
+}

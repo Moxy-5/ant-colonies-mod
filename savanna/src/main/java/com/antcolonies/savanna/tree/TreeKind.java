@@ -99,6 +99,16 @@ public record TreeKind(String form, int salt, Trunk trunk, Crown crown, List<Sha
     }
 
     /**
+     * A tree of cubes that grows up from a seedling (the shepherd's tree, the rocky steppe's corkwood and rock fig), or null:
+     * past its young look nothing but an axe ends it ({@code Forest.Tree#stays}).
+     */
+    public @org.jetbrains.annotations.Nullable com.antcolonies.savanna.tree.cube.CubeKind cubes() {
+        return CUBES.computeIfAbsent(form, f -> java.util.Optional.ofNullable(com.antcolonies.savanna.tree.cube.CubeKind.drawn(f))).orElse(null);
+    }
+
+    private static final java.util.Map<String, java.util.Optional<com.antcolonies.savanna.tree.cube.CubeKind>> CUBES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
      * The mopane of the red thornveld ({@code docs/plans/red-thornveld.md}, step 2): drawn by {@code tree/mopane} in whole
      * blocks, growing up from a seedling; past its young look nothing but an axe ends it, and its log lies for good.
      */
@@ -108,7 +118,7 @@ public record TreeKind(String form, int salt, Trunk trunk, Crown crown, List<Sha
 
     /** Whether it is made whole of quarter-block cubes ({@code tree/cube}). */
     public boolean isCubeWood() {
-        return isLeadwood() || isShepherd();
+        return isLeadwood() || cubes() != null;
     }
 
     /** Whether a cut anywhere brings down what hung by it ({@code tree/cube/CubeChop}, {@code tree/mopane/MopaneChop}): the drylands' trees. */

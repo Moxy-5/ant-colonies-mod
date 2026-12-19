@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tip=false": {
+      "model": "antcolonies:block/river_willow_drape"
+    },
+    "tip=true": {
+      "model": "antcolonies:block/river_willow_drape_tip"
+    }
+  }
+}

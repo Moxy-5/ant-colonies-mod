@@ -6,10 +6,21 @@
     "antcolonies:savanna_boulder",
     "antcolonies:savanna_cobbles",
     "antcolonies:bedrock_pavement",
+    "antcolonies:rock_pool",
     "antcolonies:buffalo_skull",
     "antcolonies:buffalo_ribcage",
     "antcolonies:savanna_bones_scatter",
     "antcolonies:alkali_salt_lick",
-    "antcolonies:desert_rose"
+    "antcolonies:desert_rose",
+    "antcolonies:kopje_rock_gong",
+    "antcolonies:kopje_salt_vein",
+    "antcolonies:kopje_rock_art",
+    "antcolonies:travertine_rimstone",
+    "antcolonies:travertine_rimstone_slab",
+    "antcolonies:wet_travertine",
+    "antcolonies:kopje_salt_pillar",
+    "antcolonies:kopje_salt_crust",
+    "antcolonies:cave_seep_curtain",
+    "antcolonies:wet_granite"
   ]
 }

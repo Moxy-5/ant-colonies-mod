@@ -57,7 +57,7 @@ class RockySteppeTest {
                     case RED -> 0xA04E31;
                     case STEPPE -> 0xA5845B;
                     case GRIT -> 0xAF9673;
-                    case PAVEMENT -> DryGround.lichen(SEED, x, z) ? 0x9A8A62 : 0x8C857C;
+                    case PAVEMENT -> 0x8C857C;
                     default -> 0xFF00FF;
                 };
                 Plant plant = plant(SEED, x, z, into, kind);
@@ -93,7 +93,7 @@ class RockySteppeTest {
                     case OCHRE -> "ochre_earth";
                     case STEPPE -> "steppe_grit";
                     case GRIT -> "pebble_grit";
-                    case PAVEMENT -> DryGround.lichen(SEED, wx, wz) ? "bedrock_pavement_lichen" : "bedrock_pavement";
+                    case PAVEMENT -> "bedrock_pavement";
                     default -> "red_earth";
                 }, 90 * dice.nextInt(4));
                 int turn = 90 * dice.nextInt(4), shape = dice.nextInt(4);
@@ -123,114 +123,64 @@ class RockySteppeTest {
         to.append('[').append(x).append(',').append(y).append(',').append(z).append(",\"antcolonies:block/").append(model).append("\",").append(turn).append("],");
     }
 
-    /** The depth is in blocks by the nearest border, whichever it is, and round the corner of the flats and of the thornveld the farther of their two. */
+    /** The biome table names the steppe by the place's mark alone ({@link Steppes.Mark}): whatever the climate under it, and no climate without it. */
     @Test
-    void theDepthIsCountedInBlocks() {
-        float cool = 0.27F, mild = (Drylands.FLATS_TO + Drylands.DRY_TO) / 2, thorny = -0.1F;
-        for (double slope : new double[] {0.0004, 0.0015}) {
-            var sea = DeadwoodFlatsTest.climate((x, z) -> cool, (x, z) -> mild, (x, z) -> Drylands.STEPPE_INLAND + slope * x);
-            var wood = DeadwoodFlatsTest.climate((x, z) -> 0.25, (x, z) -> Drylands.DRY_TO - slope * z, (x, z) -> 0.8);
-            var flats = DeadwoodFlatsTest.climate((x, z) -> cool, (x, z) -> Drylands.FLATS_TO + slope * z, (x, z) -> 0.8);
-            var thorns = DeadwoodFlatsTest.climate((x, z) -> Drylands.THORNS_HOT - slope * x, (x, z) -> thorny, (x, z) -> 0.8);
-            for (int d = -60; d <= 60; d += 10) {
-                assertEquals(d, Drylands.intoSteppe(sea, d, 5), 1.5, "by the way inland, " + slope + " a block");
-                assertEquals(d, Drylands.intoSteppe(wood, 5, d), 1.5, "by the woodland, " + slope + " a block");
-                assertEquals(d, Drylands.intoSteppe(flats, 5, d), 1.5, "by the flats, " + slope + " a block");
-                assertEquals(d, Drylands.intoSteppe(thorns, d, 5), 1.5, "by the thornveld, " + slope + " a block");
-            }
-        }
-        var coast = DeadwoodFlatsTest.climate((x, z) -> cool, (x, z) -> mild, (x, z) -> 0.1);
-        assertEquals(-Drylands.DEEP, Drylands.intoSteppe(coast, 0, 0), "steppe near the sea");
-    }
-
-    /** The biome table names steppe exactly where its number says, over the whole climate of the dry savanna. */
-    @Test
-    void theBiomeLiesWhereTheDepthNumberSays() {
+    void theBiomeIsGivenByTheMarkAlone() {
         var table = new Climate.ParameterList<>(SavannaRegion.table(SavannaRegion.SHAPE));
         Random random = new Random(11);
-        int steppe = 0, gold = 0;
-        for (int i = 0; i < 60000; i++) {
-            float t = random.nextFloat() * 0.7F, h = 0.1F - random.nextFloat() * 0.9F, c = 0.1F + random.nextFloat() * 0.8F;
-            if (Math.min(Math.min(Math.abs(t - SavannaRegion.SHAPE.warmTo()), Math.abs(t - SavannaRegion.SHAPE.warmFrom())), Math.abs(c - Drylands.STEPPE_INLAND)) < 0.001F
-                    || Math.min(Math.abs(t - Drylands.THORNS_HOT), Math.min(Math.abs(h - Drylands.THORNS_FROM), Math.abs(h - Drylands.DRY_TO))) < 0.001F
-                    || Math.min(Math.abs(h - Drylands.FLATS_TO), Math.min(Math.abs(t - SavannaRegion.SHAPE.warmFrom() - Drylands.FLATS_EDGE),
-                            Math.abs(t - SavannaRegion.SHAPE.warmTo() + Drylands.FLATS_EDGE))) < 0.001F) {
-                continue; // (on a border: the table reads the climate in whole ten-thousandths)
-            }
-            var biome = table.findValue(Climate.target(t, h, c, -0.2F + random.nextFloat() * 0.9F, 0, -1 + 2 * random.nextFloat()));
-            double in = Drylands.intoSteppe(DeadwoodFlatsTest.climate((x, z) -> t, (x, z) -> h, (x, z) -> c), 0, 0); // (flat climate: far in or far out)
-            if (biome == Drylands.ROCKY_STEPPE) {
-                steppe++;
-                assertTrue(in > 0, "steppe at temperature " + t + ", humidity " + h + ", inland " + c);
-            } else if (biome == Drylands.DRY_SAVANNA || biome == Drylands.DEADWOOD_FLATS || biome == Drylands.RED_THORNVELD || biome == Drylands.OPEN_WOODLAND) {
-                gold += biome == Drylands.DRY_SAVANNA ? 1 : 0;
-                assertTrue(in <= 0, biome.location() + " where the steppe lies: temperature " + t + ", humidity " + h + ", inland " + c);
-            }
+        for (int i = 0; i < 40000; i++) {
+            float t = -1 + 2 * random.nextFloat(), h = -1 + 2 * random.nextFloat(), c = -1.1F + 2.1F * random.nextFloat(), e = -1 + 2 * random.nextFloat();
+            assertEquals(Drylands.ROCKY_STEPPE, table.findValue(Climate.target(t, h, c, e, 0, Steppes.MARKED)), "marked, at temperature " + t + ", humidity " + h + ", inland " + c);
+            assertTrue(table.findValue(Climate.target(t, h, c, e, 0, -1.3F + 2.6F * random.nextFloat())) != Drylands.ROCKY_STEPPE,
+                    "steppe with no mark at temperature " + t + ", humidity " + h + ", inland " + c);
         }
-        assertTrue(steppe > 2000 && gold > 1000, steppe + " looks found steppe, " + gold + " dry savanna");
     }
 
-    /** Outside the land nothing changes. */
+    /** Away from a steppe nothing of it lies; round its edge a fringe of gravel and flat rock, never further out than {@link DryGround#STEPPE_FRINGE}. */
     @Test
-    void thePlainIsUntouchedUpToTheBorder() {
+    void itsFringeReachesALittleWayOut() {
+        long fringe = 0, edge = 0;
         for (long seed : new long[] {1, 7, SEED}) {
             for (int x = -150; x < 150; x++) {
                 for (int z = -150; z < 150; z++) {
-                    for (double into : new double[] {0, -5}) {
-                        assertEquals(DryGround.kind(seed, x, z, 0.9), DryGround.steppe(seed, x, z, 0.9, into), "the plain's ground changed");
-                        assertEquals(GrassFields.plant(seed, x, z, 0.9), GrassFields.steppe(seed, x, z, 0.9, into), "the plain's grass changed");
-                        assertTrue(!DryGround.stones(seed, x, z, into), "the steppe's stones on the plain");
-                    }
+                    assertEquals(Kind.TURF, DryGround.steppe(seed, x, z, 0.9, -DryGround.STEPPE_FRINGE - 1), "the steppe's ground far outside it");
+                    assertEquals(Kind.TURF, DryGround.steppe(seed, x, z, 0.9, -Drylands.DEEP), "the steppe's ground far outside it");
+                    fringe += DryGround.steppe(seed, x, z, 0.9, -8) != Kind.TURF ? 1 : 0;
+                    edge += DryGround.steppe(seed, x, z, 0.9, 3) != Kind.TURF ? 1 : 0;
                 }
             }
         }
+        assertTrue(fringe > 2700 && fringe < 81000 && edge > fringe, fringe + " of 270000 spots 8 blocks outside are gravel or rock, " + edge + " of them 3 blocks inside");
     }
 
-    /** The ground's shares by how far in: turf goes softly over the fade, the granite comes last, always in its gravel. */
+    /** Deep inside: mostly silver turf, stony patches and gravel between; rock on every step's edge more than on the level; both grasses on the turf. */
     @Test
-    void itFadesOverFortyBlocksIntoGravelAndGranite() {
-        int bands = 12;
-        double[] turf = new double[bands], rock = new double[bands];
-        long[] deep = new long[Kind.values().length];
-        long all = 0, lichen = 0, grass = 0, stones = 0, rockByTurf = 0, rocks = 0;
+    void deepInsideItIsSilverTurfAndStone() {
+        long all = 0, turf = 0, rock = 0, gravel = 0, steps = 0, wine = 0, silver = 0, loose = 0;
         for (long seed : new long[] {1, 7, SEED}) {
-            for (int band = 0; band < bands; band++) {
-                double into = band == bands - 1 ? 60 : band * 4;
-                for (int x = 0; x < 320; x++) {
-                    for (int z = 0; z < 320; z++) {
-                        Kind kind = DryGround.steppe(seed, x, z, 1, into);
-                        turf[band] += (kind == Kind.TURF || kind == Kind.OCHRE || kind == Kind.RED) ? 1 / 307200.0 : 0;
-                        rock[band] += kind == Kind.PAVEMENT ? 1 / 307200.0 : 0;
-                        if (band == bands - 1) {
-                            all++;
-                            deep[kind.ordinal()]++;
-                            grass += plant(seed, x, z, into, kind) != Plant.NONE ? 1 : 0;
-                            stones += kind != Kind.TURF && kind != Kind.PAVEMENT && DryGround.stones(seed, x, z, into) ? 1 : 0;
-                            if (kind == Kind.PAVEMENT) {
-                                rocks++;
-                                lichen += DryGround.lichen(seed, x, z) ? 1 : 0;
-                                rockByTurf += DryGround.steppe(seed, x + 1, z, 1, into) == Kind.TURF || DryGround.steppe(seed, x, z + 1, 1, into) == Kind.TURF ? 1 : 0;
-                            }
-                        }
-                    }
+            for (int x = 0; x < 320; x++) {
+                for (int z = 0; z < 320; z++) {
+                    Kind kind = DryGround.steppe(seed, x, z, 1, 200);
+                    all++;
+                    turf += kind == Kind.TURF ? 1 : 0;
+                    rock += kind == Kind.PAVEMENT || kind == Kind.ROCK ? 1 : 0;
+                    gravel += kind == Kind.STEPPE ? 1 : 0;
+                    Kind onStep = DryGround.steppe(seed, x, z, 1, 200, 2);
+                    steps += onStep == Kind.ROCK ? 1 : 0;
+                    assertTrue(onStep != Kind.PAVEMENT, "flat granite on a step's edge");
+                    Plant plant = plant(seed, x, z, 200, kind);
+                    wine += plant == Plant.WINE ? 1 : 0;
+                    silver += plant == Plant.SILVER_TALL || plant == Plant.SILVER_SHORT ? 1 : 0;
+                    assertTrue(plant != Plant.SHORT && plant != Plant.TALL, "the plain's gold grass inside a steppe");
+                    loose += kind == Kind.STEPPE && DryGround.stones(seed, x, z, 200) ? 1 : 0;
                 }
             }
         }
-        StringBuilder said = new StringBuilder("[rocky steppe] every 4 blocks in, the plain's own ground / granite:");
-        for (int b = 0; b < bands; b++) {
-            said.append(String.format(" %.0f/%.0f", 100 * turf[b], 100 * rock[b]));
-        }
-        double pave = deep[Kind.PAVEMENT.ordinal()] / (double) all, gravel = deep[Kind.STEPPE.ordinal()] / (double) all, small = deep[Kind.GRIT.ordinal()] / (double) all;
-        said.append(String.format("; deep in: granite %.1f%% (lichen on %.0f%% of it), gravel %.1f%%, small stones %.1f%%, turf %.1f%%, grass on %.1f%%, loose stones on %.1f%%",
-                100 * pave, 100.0 * lichen / rocks, 100 * gravel, 100 * small, 100 * turf[bands - 1], 100.0 * grass / all, 100.0 * stones / all));
+        String said = String.format("[rocky steppe] deep in: silver turf %.1f%%, rock %.1f%%, gravel %.1f%%; rock on %.1f%% of steps' edges; wine grass on %.1f%%, silver grass on %.1f%%",
+                100.0 * turf / all, 100.0 * rock / all, 100.0 * gravel / all, 100.0 * steps / all, 100.0 * wine / all, 100.0 * silver / all);
         System.out.println(said);
-        for (int b = 1; b < bands; b++) {
-            assertTrue(turf[b] <= turf[b - 1] + 0.01 && turf[b - 1] - turf[b] < 0.2, "the turf does not go softly: " + said);
-        }
-        assertTrue(rock[1] < 0.005 && rock[bands - 1] > 0.18 && rock[bands - 1] < 0.36, "the granite: " + said);
-        assertTrue(gravel > 0.4 && small > 0.06 && small < 0.25 && turf[bands - 1] > 0.02 && turf[bands - 1] < 0.15, "the deep land: " + said);
-        assertTrue(lichen > 0.25 * rocks && lichen < 0.55 * rocks, "the lichen: " + said);
-        assertTrue(rockByTurf < rocks / 200, rockByTurf + " of " + rocks + " granite blocks lie against turf");
+        assertTrue(turf > 0.45 * all && turf < 0.9 * all && rock > 0.04 * all && rock < 0.4 * all && gravel > 0.02 * all, said);
+        assertTrue(steps > 1.5 * rock && wine > 0.005 * all && silver > 0.1 * all && silver > wine, said);
     }
 
     /** What the rule costs a chunk of new land, beside the gold plain's own (said, not judged: the machine may be busy). */

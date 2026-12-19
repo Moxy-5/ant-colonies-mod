@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:dripstone_block",
+    "minecraft:cobblestone",
+    "minecraft:packed_mud",
+    "antcolonies:bedrock_pavement",
+    "#minecraft:base_stone_overworld"
+  ]
+}

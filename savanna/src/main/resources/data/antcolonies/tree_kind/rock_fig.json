@@ -1,0 +1,19 @@
+{
+  "form": "rock_fig",
+  "salt": 9,
+  "trunk": {
+    "radius": 1.0
+  },
+  "shapes": [
+    {
+      "name": "A"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:rock_fig_limb",
+    "wood": "antcolonies:rock_fig_log",
+    "branch": "antcolonies:rock_fig_limb",
+    "leaves": "antcolonies:rock_fig_leaves",
+    "seedling": "antcolonies:rock_fig_seedling"
+  }
+}

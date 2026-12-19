@@ -1,0 +1,229 @@
+{
+  "loader": "neoforge:composite",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "antcolonies:block/sansevieria_blade"
+  },
+  "children": {
+    "fan_0": {
+      "render_type": "minecraft:cutout",
+      "textures": {
+        "blade": "antcolonies:block/sansevieria_blade",
+        "particle": "antcolonies:block/sansevieria_blade"
+      },
+      "elements": [
+        {
+          "from": [
+            5.99,
+            0,
+            7.57
+          ],
+          "to": [
+            8.44,
+            7.56,
+            7.58
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              7.21,
+              0,
+              7.57
+            ],
+            "axis": "y",
+            "angle": 45
+          },
+          "faces": {
+            "north": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            6.78,
+            0,
+            7.57
+          ],
+          "to": [
+            9.23,
+            9.43,
+            7.58
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              0,
+              7.57
+            ],
+            "axis": "y",
+            "angle": -45
+          },
+          "faces": {
+            "north": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            7.57,
+            0,
+            7.57
+          ],
+          "to": [
+            10.01,
+            11.3,
+            7.58
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8.79,
+              0,
+              7.57
+            ],
+            "axis": "y",
+            "angle": 22.5
+          },
+          "faces": {
+            "north": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            5.99,
+            0,
+            8.43
+          ],
+          "to": [
+            8.44,
+            7.56,
+            8.44
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              7.21,
+              0,
+              8.43
+            ],
+            "axis": "y",
+            "angle": -22.5
+          },
+          "faces": {
+            "north": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        },
+        {
+          "from": [
+            6.78,
+            0,
+            8.43
+          ],
+          "to": [
+            9.23,
+            9.43,
+            8.44
+          ],
+          "shade": false,
+          "rotation": {
+            "origin": [
+              8,
+              0,
+              8.43
+            ],
+            "axis": "y",
+            "angle": 22.5
+          },
+          "faces": {
+            "north": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            },
+            "south": {
+              "texture": "#blade",
+              "uv": [
+                0,
+                0,
+                16,
+                16
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

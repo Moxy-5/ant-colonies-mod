@@ -1,0 +1,11 @@
+{
+  "values": [
+    "#minecraft:dirt",
+    "minecraft:dripstone_block",
+    "minecraft:tuff",
+    "minecraft:andesite",
+    "minecraft:cobblestone",
+    "antcolonies:savanna_stone",
+    "antcolonies:bedrock_pavement"
+  ]
+}

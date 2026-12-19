@@ -32,12 +32,36 @@ def noise(n):
 def spline(coord, pts):
     return {"type":"minecraft:spline","spline":{"coordinate":coord,"points":[{"location":l,"value":v,"derivative":0.0} for l,v in pts]}}
 z = zipfile.ZipFile(jar)
-vanilla_folded = json.loads(z.read('data/minecraft/worldgen/density_function/overworld/ridges_folded.json'))
 w("antcolonies/worldgen/density_function/overworld/raw_ridges.json", json.loads(z.read('data/minecraft/worldgen/density_function/overworld/ridges.json')))
-w("minecraft/worldgen/density_function/overworld/ridges.json", {"type":"minecraft:flat_cache","argument":{"type":"antcolonies:rivers_end",
+# WHOLE STEPPES (2026-12-17, docs/plans/whole-steppes.md, step 2): a rocky steppe is a place chosen for it (worldgen/Steppes), and
+# Minecraft gives a biome by climate, never by place. So the weirdness the BIOMES read (minecraft:overworld/ridges) answers a number
+# no land has inside a steppe (antcolonies:steppe_mark), by which the biome table knows it; the LAND's own shape reads the weirdness
+# without that mark (antcolonies:overworld/land_ridges: its peaks and valleys below, and Minecraft's factor and jaggedness, which
+# read the weirdness in 34 and 7 places and are written here for that alone, every number Minecraft's). In a steppe and 60 blocks
+# round it the savanna's own rivers are ended as in dry land (rivers_end's "steppes"): the steppe has its own river.
+#   antcolonies:<pre>/steppes   how many blocks inside a steppe a spot lies, by the running world's climate (worldgen/Steppes.Source)
+LAND = "antcolonies:overworld/land_ridges"
+for pre, sfx in (("overworld", ""), ("overworld_large_biomes", "_large")):
+    w(f"antcolonies/worldgen/density_function/{pre}/steppes.json", {"type":"minecraft:flat_cache","argument":{"type":"antcolonies:steppes",
+        "temperature":noise("minecraft:temperature"+sfx), "humidity":noise("minecraft:vegetation"+sfx),
+        "continentalness":f"minecraft:{pre}/continents", "ridges":"antcolonies:overworld/raw_ridges"}})
+w("antcolonies/worldgen/density_function/overworld/land_ridges.json", {"type":"minecraft:flat_cache","argument":{"type":"antcolonies:rivers_end",
     "ridges":"antcolonies:overworld/raw_ridges",
     "dryness":"antcolonies:overworld/river_dryness",
-    "dryness_large":"antcolonies:overworld_large_biomes/river_dryness"}})
+    "dryness_large":"antcolonies:overworld_large_biomes/river_dryness",
+    "steppes":"antcolonies:overworld/steppes",
+    "steppes_large":"antcolonies:overworld_large_biomes/steppes"}})
+w("minecraft/worldgen/density_function/overworld/ridges.json", {"type":"minecraft:flat_cache","argument":{"type":"antcolonies:steppe_mark",
+    "ridges":LAND, "steppes":"antcolonies:overworld/steppes", "steppes_large":"antcolonies:overworld_large_biomes/steppes"}})
+def unmarked(txt):
+    return txt.replace('"minecraft:overworld/ridges"', '"' + LAND + '"'), txt.count('"minecraft:overworld/ridges"')
+vanilla_folded, n = unmarked(z.read('data/minecraft/worldgen/density_function/overworld/ridges_folded.json').decode())
+assert n == 1
+vanilla_folded = json.loads(vanilla_folded)
+for part in ("factor", "jaggedness"):
+    txt, n = unmarked(z.read(f'data/minecraft/worldgen/density_function/overworld/{part}.json').decode())
+    w(f"minecraft/worldgen/density_function/overworld/{part}.json", json.loads(txt))
+    print("overworld", part, n, "reads of the weirdness moved off the steppes' mark")
 for pre, sfx in (("overworld", ""), ("overworld_large_biomes", "_large")):
     ns = "antcolonies:" + pre + "/"
     w(f"antcolonies/worldgen/density_function/{pre}/raw_erosion.json", {"type":"minecraft:flat_cache","argument":noise("minecraft:erosion"+sfx)})
@@ -69,6 +93,7 @@ for pre, sfx in (("overworld", ""), ("overworld_large_biomes", "_large")):
             txt = z.read(f'data/minecraft/worldgen/density_function/{pre}/{part}.json').decode()
             n = txt.count('"minecraft:overworld/ridges_folded"')
             txt = txt.replace('"minecraft:overworld/ridges_folded"', '"antcolonies:overworld_large_biomes/ridges_folded"')
+            txt = unmarked(txt)[0]
             w(f"minecraft/worldgen/density_function/{pre}/{part}.json", json.loads(txt))
             print(pre, part, n, "references moved")
 print("A", A, "B", B)

@@ -23,11 +23,11 @@ import com.google.gson.JsonParser;
 
 /**
  * The mod's sounds are all there: each one signed up in {@code SavannaSounds} has its entry in {@code sounds.json}, each entry its files and its subtitle's words, each file one channel
- * (Minecraft plays a sound of two at full strength everywhere, never from a place) but the wind all round the player ({@link #AROUND}), which is two, and each recording of the red thornveld its recorder's name in {@code credits.txt}.
+ * (Minecraft plays a sound of two at full strength everywhere, never from a place) but the wind and a near fall all round the player ({@link #AROUND}), which is two, and each recording of the red thornveld and the falls its recorder's name in {@code credits.txt}.
  */
 class SoundFilesTest {
     /** The sounds heard all round, the same in neither ear: two channels each. */
-    private static final Set<String> AROUND = Set.of("wind_air.ogg", "wind_leaves.ogg");
+    private static final Set<String> AROUND = Set.of("wind_air.ogg", "wind_leaves.ogg", "falls_near.ogg");
 
     private static Path savanna() {
         Path root = Path.of("").toAbsolutePath();
@@ -66,20 +66,23 @@ class SoundFilesTest {
                 assertEquals(AROUND.contains(file.getFileName().toString()) ? 2 : 1, ogg[head + 11], file + "'s channels");
             }
         }
-        Path thornveld = assets.resolve("sounds/ambient/thornveld");
-        try (Stream<Path> files = Files.list(thornveld)) {
-            files.map(f -> f.getFileName().toString()).forEach(f -> {
-                assertEquals(f.toLowerCase(Locale.ROOT), f, "Minecraft takes no capitals");
-                assertTrue(f.equals("credits.txt") || used.contains(f), f + " is played by nothing");
-            });
+        for (Map.Entry<String, Integer> folder : Map.of("thornveld", 8, "falls", 2).entrySet()) { // (its tool, and how many recordings that reads)
+            Path here = assets.resolve("sounds/ambient/" + folder.getKey());
+            try (Stream<Path> files = Files.list(here)) {
+                files.map(f -> f.getFileName().toString()).forEach(f -> {
+                    assertEquals(f.toLowerCase(Locale.ROOT), f, "Minecraft takes no capitals");
+                    assertTrue(f.equals("credits.txt") || used.contains(f), f + " is played by nothing");
+                });
+            }
+            Matcher who = Pattern.compile("\"(?:fs|in)_[^\"]+\", [\\w.]+ \\+ \"[^\"]+\", \"[^\"]+\", \"([^\"]+)\"")
+                    .matcher(Files.readString(savanna().getParent().getParent().getParent().resolve("tools/" + folder.getKey() + "_sounds.py")));
+            String credits = Files.readString(here.resolve("credits.txt"));
+            int recordings = 0;
+            while (who.find()) {
+                recordings++;
+                assertTrue(credits.contains("Recorded by " + who.group(1) + "."), who.group(1) + " is not thanked");
+            }
+            assertEquals(folder.getValue(), recordings, "recordings read from the tool of the " + folder.getKey());
         }
-        Matcher who = Pattern.compile("\"(?:fs|in)_[^\"]+\", \\w+ \\+ \"[^\"]+\", \"[^\"]+\", \"([^\"]+)\"").matcher(Files.readString(savanna().getParent().getParent().getParent().resolve("tools/thornveld_sounds.py")));
-        String credits = Files.readString(thornveld.resolve("credits.txt"));
-        int recordings = 0;
-        while (who.find()) {
-            recordings++;
-            assertTrue(credits.contains("Recorded by " + who.group(1) + "."), who.group(1) + " is not thanked");
-        }
-        assertEquals(8, recordings, "recordings read from the tool");
     }
 }

@@ -19,6 +19,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { objFaces } = require('./obj_model.js');
 const ROOT = path.resolve(__dirname, '..');
 const ASSETS = ['savanna', 'framework'].map(m => path.join(ROOT, m, 'src', 'main', 'resources', 'assets'));
+if (process.env.BLOCK_SHOT_ASSETS) ASSETS.push(process.env.BLOCK_SHOT_ASSETS); // (an assets folder taken out of Minecraft's own resources, for its blocks' pictures)
 
 function find(id, kind, ext) {
   const [ns, p] = id.includes(':') ? id.split(':') : ['minecraft', id];
@@ -280,4 +281,4 @@ if (require.main === module) {
   writePng(plain[0], w, h, draw(scene, w, h));
   console.log(`${plain[0]}: ${scene.blocks.length} blocks`);
 }
-module.exports = { draw, writePng, model, picture };
+module.exports = { draw, writePng, model, picture, pictures, boxModel };

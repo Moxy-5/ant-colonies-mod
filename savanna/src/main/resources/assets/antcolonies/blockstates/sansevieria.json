@@ -1,0 +1,85 @@
+{
+  "variants": {
+    "form=0,size=sprout": {
+      "model": "antcolonies:block/sansevieria_sprout"
+    },
+    "form=0,size=young": {
+      "model": "antcolonies:block/sansevieria_young"
+    },
+    "facing=east,form=0,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f0"
+    },
+    "facing=south,form=0,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f0",
+      "y": 90
+    },
+    "facing=west,form=0,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f0",
+      "y": 180
+    },
+    "facing=north,form=0,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f0",
+      "y": 270
+    },
+    "facing=east,form=1,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f1"
+    },
+    "facing=south,form=1,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f1",
+      "y": 90
+    },
+    "facing=west,form=1,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f1",
+      "y": 180
+    },
+    "facing=north,form=1,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f1",
+      "y": 270
+    },
+    "facing=east,form=2,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f2"
+    },
+    "facing=south,form=2,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f2",
+      "y": 90
+    },
+    "facing=west,form=2,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f2",
+      "y": 180
+    },
+    "facing=north,form=2,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f2",
+      "y": 270
+    },
+    "facing=east,form=3,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f3"
+    },
+    "facing=south,form=3,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f3",
+      "y": 90
+    },
+    "facing=west,form=3,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f3",
+      "y": 180
+    },
+    "facing=north,form=3,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f3",
+      "y": 270
+    },
+    "facing=east,form=4,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f4"
+    },
+    "facing=south,form=4,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f4",
+      "y": 90
+    },
+    "facing=west,form=4,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f4",
+      "y": 180
+    },
+    "facing=north,form=4,size=grown": {
+      "model": "antcolonies:block/sansevieria_grown_f4",
+      "y": 270
+    }
+  }
+}

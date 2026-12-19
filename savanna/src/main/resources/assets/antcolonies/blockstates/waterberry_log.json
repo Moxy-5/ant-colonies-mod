@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "antcolonies:block/waterberry_log"
+    },
+    "axis=z": {
+      "model": "antcolonies:block/waterberry_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "antcolonies:block/waterberry_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "antcolonies:shared",
+  "argument": {
+    "type": "minecraft:flat_cache",
+    "argument": {
+      "type": "antcolonies:highland_raise",
+      "up": "antcolonies:overworld/highland_up",
+      "ledged": "antcolonies:overworld/highland_ledged"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "_note": "Every chunk is asked: the caves lie where their river has them (HighlandCaves), not on a grid.",
+  "structures": [
+    {
+      "structure": "antcolonies:highland_caves",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 1,
+    "separation": 0,
+    "salt": 731942616
+  }
+}

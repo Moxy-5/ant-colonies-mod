@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "bark": "antcolonies:block/rock_fig_cave_root",
+    "particle": "antcolonies:block/rock_fig_cave_root"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        3,
+        6.5
+      ],
+      "to": [
+        9.5,
+        16,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bark",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        },
+        "down": {
+          "texture": "#bark",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        },
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#bark",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#bark",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            13
+          ]
+        }
+      }
+    }
+  ]
+}

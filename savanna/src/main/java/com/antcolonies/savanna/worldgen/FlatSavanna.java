@@ -35,6 +35,11 @@ public final class FlatSavanna {
         DENSITY_FUNCTION_TYPES.register("whole_savanna", () -> WholeSavanna.CODEC.codec());
         DENSITY_FUNCTION_TYPES.register("shared", () -> Shared.CODEC.codec());
         DENSITY_FUNCTION_TYPES.register("rivers_end", () -> Drylands.RiversEnd.CODEC.codec()); // the drylands, 2026-12-12
+        DENSITY_FUNCTION_TYPES.register("highland_rise", () -> Highland.Rise.CODEC.codec()); // the highland, 2026-12-18
+        DENSITY_FUNCTION_TYPES.register("highland_raise", () -> Highland.Raise.CODEC.codec());
+        DENSITY_FUNCTION_TYPES.register("highland_cut", () -> Highland.Cut.CODEC.codec());
+        DENSITY_FUNCTION_TYPES.register("steppes", () -> Steppes.Source.CODEC.codec()); // whole steppes, 2026-12-17
+        DENSITY_FUNCTION_TYPES.register("steppe_mark", () -> Steppes.Mark.CODEC.codec());
     }
 
     /** True while the running world is one biome, a savanna: the mask is 1 everywhere. */
@@ -56,7 +61,9 @@ public final class FlatSavanna {
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         wholeWorld = isSingleBiomeSavanna(event.getServer());
-        Drylands.setLargeWorld(isLargeBiomes(event.getServer()));
+        Drylands.setLargeWorld(isOverworld(event.getServer(), net.minecraft.world.level.levelgen.NoiseGeneratorSettings.LARGE_BIOMES));
+        Highland.setOff(isOverworld(event.getServer(), net.minecraft.world.level.levelgen.NoiseGeneratorSettings.AMPLIFIED));
+        Steppes.setSeed(event.getServer().getWorldData().worldGenOptions().seed());
         if (wholeWorld) {
             SavannaMod.LOGGER.info("[flat savannas] single-biome savanna world: the whole world is flattened");
         }
@@ -66,6 +73,7 @@ public final class FlatSavanna {
     public static void onServerStopped(ServerStoppedEvent event) {
         wholeWorld = false;
         Drylands.setLargeWorld(false);
+        Highland.setOff(false);
     }
 
     private static boolean isSingleBiomeSavanna(MinecraftServer server) {
@@ -76,12 +84,12 @@ public final class FlatSavanna {
                 .orElse(false);
     }
 
-    /** Whether the overworld is a Large Biomes world: its climate is another noise ({@link Drylands.RiversEnd}). */
-    private static boolean isLargeBiomes(MinecraftServer server) {
+    /** Whether the overworld's land is this recipe of Minecraft's (Large Biomes: its climate is another noise, {@link Drylands.RiversEnd}). */
+    private static boolean isOverworld(MinecraftServer server, net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.NoiseGeneratorSettings> recipe) {
         return server.registryAccess().registry(Registries.LEVEL_STEM)
                 .map(stems -> stems.get(LevelStem.OVERWORLD))
                 .map(stem -> stem.generator() instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noise
-                        && noise.generatorSettings().is(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.LARGE_BIOMES))
+                        && noise.generatorSettings().is(recipe))
                 .orElse(false);
     }
 

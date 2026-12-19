@@ -51,7 +51,7 @@
                                 "derivative": 0.0,
                                 "location": 1.0,
                                 "value": {
-                                  "coordinate": "minecraft:overworld/ridges",
+                                  "coordinate": "antcolonies:overworld/land_ridges",
                                   "points": [
                                     {
                                       "derivative": 0.0,
@@ -89,7 +89,7 @@
                                 "derivative": 0.0,
                                 "location": 1.0,
                                 "value": {
-                                  "coordinate": "minecraft:overworld/ridges",
+                                  "coordinate": "antcolonies:overworld/land_ridges",
                                   "points": [
                                     {
                                       "derivative": 0.0,
@@ -127,7 +127,7 @@
                                 "derivative": 0.0,
                                 "location": 1.0,
                                 "value": {
-                                  "coordinate": "minecraft:overworld/ridges",
+                                  "coordinate": "antcolonies:overworld/land_ridges",
                                   "points": [
                                     {
                                       "derivative": 0.0,
@@ -174,7 +174,7 @@
                                 "derivative": 0.0,
                                 "location": 0.44999996,
                                 "value": {
-                                  "coordinate": "minecraft:overworld/ridges",
+                                  "coordinate": "antcolonies:overworld/land_ridges",
                                   "points": [
                                     {
                                       "derivative": 0.0,
@@ -193,7 +193,7 @@
                                 "derivative": 0.0,
                                 "location": 1.0,
                                 "value": {
-                                  "coordinate": "minecraft:overworld/ridges",
+                                  "coordinate": "antcolonies:overworld/land_ridges",
                                   "points": [
                                     {
                                       "derivative": 0.0,
@@ -231,7 +231,7 @@
                                 "derivative": 0.0,
                                 "location": 1.0,
                                 "value": {
-                                  "coordinate": "minecraft:overworld/ridges",
+                                  "coordinate": "antcolonies:overworld/land_ridges",
                                   "points": [
                                     {
                                       "derivative": 0.0,
@@ -269,7 +269,7 @@
                                 "derivative": 0.0,
                                 "location": 1.0,
                                 "value": {
-                                  "coordinate": "minecraft:overworld/ridges",
+                                  "coordinate": "antcolonies:overworld/land_ridges",
                                   "points": [
                                     {
                                       "derivative": 0.0,

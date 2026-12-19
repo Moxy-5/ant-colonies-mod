@@ -63,6 +63,16 @@ public final class SavannaMudClient {
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.BLOOD_MIST.get(), BloodMistParticle.Provider::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.MUD_FOOTPRINT.get(), MudFootprintParticle.Provider::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.MOPANE_FALLING_LEAF.get(), MopaneLeafParticle.Provider::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_GONG_WAVE.get(), RingParticle.Gong::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_POOL_RIPPLE.get(), RingParticle.Ripple::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_HEAT_SHIMMER.get(), KopjeAirParticle.Shimmer::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_POOL_MIDGE.get(), KopjeAirParticle.Midge::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_SUNBEAM_MOTE.get(), KopjeAirParticle.Mote::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_SUNBEAM.get(), SunbeamParticle.Provider::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.CASCADE_FOAM.get(), FallParticle::foam);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.CASCADE_SPRAY.get(), FallParticle::spray);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.CASCADE_SURFACE.get(), FallParticle::froth);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.CASCADE_RING.get(), RingParticle.Plunge::new);
     }
 
     /**

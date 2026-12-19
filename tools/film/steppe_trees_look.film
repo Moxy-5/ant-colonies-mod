@@ -1,0 +1,57 @@
+# The rocky steppe's two trees (docs/plans/rocky-steppe.md, "Step 4, as built", 2026-12-16) in the real game: the corkwoods in a row on the
+# flat world's grass (bottle fork, wind lean, old one, dead with its branches, a little one), two rock figs at the edge of a cliff of
+# dripstone with their roots down its face, and a fig cut through there. Waits for the user's word to film.
+# The corkwoods' feet, all at z 40: x 3500, 3522, 3544, 3566, and the little one x 3586; none reaches further than 8 blocks from its foot nor over
+# 11 high. Their cameras stand 20 north of each foot at a player's eye, nothing between.
+# The cliffs: x 3620 to 3632 and 3660 to 3672, z 40 to 52, 6 high (y -60 to -55); the figs' feet a block in from the north edge, at
+# x 3626 and x 3666, z 41; their crowns reach 7 out at most (z 34). The cameras look south from z 20 and, for the roots, from z 29, 5 clear of any
+# leaf, at a player's eye under the crown.
+#   ./gradlew runFilm -PfilmScene=tools/film/steppe_trees_look.film   pictures in run-film/screenshots/steppe_trees_look/   (WAITS for the user's word)
+scene steppe_trees_look
+cmd time set 9000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 12
+lens 70
+camera 3580 -30 -20 0 30
+wait 200
+cmd execute positioned 3500 -60 31 rotated 0 0 run antcolonies land corkwood form_a 3
+cmd execute positioned 3522 -60 31 rotated 0 0 run antcolonies land corkwood form_b 5
+cmd execute positioned 3544 -60 31 rotated 0 0 run antcolonies land corkwood ancient 8
+cmd execute positioned 3566 -60 31 rotated 0 0 run antcolonies land corkwood dead 2
+cmd execute positioned 3586 -60 31 rotated 0 0 run antcolonies land corkwood young 4
+cmd fill 3620 -60 40 3632 -55 52 minecraft:dripstone_block
+cmd fill 3660 -60 40 3672 -55 52 minecraft:dripstone_block
+wait 20
+cmd execute positioned 3626 -54 37 rotated 0 0 run antcolonies land rock_fig cliff_hugger 3
+cmd execute positioned 3666 -54 37 rotated 0 0 run antcolonies land rock_fig ancient_fig 6
+wait 300
+shot all_from_above
+camera 3500 -58.4 20 0 -8
+wait 200
+shot corkwood_fork
+camera 3522 -58.4 20 0 -8
+wait 200
+shot corkwood_lean
+camera 3544 -58.4 20 0 -8
+wait 200
+shot corkwood_old
+camera 3566 -58.4 20 0 -8
+wait 200
+shot corkwood_dead
+camera 3586 -58.4 26 0 -5
+wait 200
+shot corkwood_young
+camera 3626 -58.4 20 0 -12
+wait 200
+shot fig
+camera 3626 -58.4 29 0 -5
+wait 200
+shot fig_roots
+camera 3666 -58.4 20 0 -12
+wait 200
+shot old_fig
+camera 3666 -58.4 29 0 -5
+wait 200
+shot old_fig_roots

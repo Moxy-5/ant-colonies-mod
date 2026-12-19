@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=thin": {
+      "model": "antcolonies:block/kopje_salt_crust_thin"
+    },
+    "stage=thick": {
+      "model": "antcolonies:block/kopje_salt_crust_thick"
+    },
+    "stage=cluster": {
+      "model": "antcolonies:block/kopje_salt_crust_cluster"
+    }
+  }
+}

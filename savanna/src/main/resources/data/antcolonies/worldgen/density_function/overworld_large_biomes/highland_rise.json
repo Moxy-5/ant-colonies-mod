@@ -1,0 +1,7 @@
+{
+  "type": "antcolonies:shared",
+  "argument": {
+    "type": "antcolonies:highland_rise",
+    "steppes": "antcolonies:overworld_large_biomes/steppes"
+  }
+}

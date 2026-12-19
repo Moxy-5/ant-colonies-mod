@@ -111,3 +111,5 @@ game plays checked offline, none flagged. All numbers my picks.
 - **Left out for now:** cicadas on black thorns and bushes (no flat bark to sit on); the king baboon spider catching the field
   cricket (its catch is made offline for each prey's own body); the cricket fight and the cicada nymphs (step 4); the soak and
   the cost in a real world (step 5).
+
+**Merged into the game folder's line (2026-12-18):** with the rocky steppe and the highland; the cicada also sits on the corkwood, the rock fig and the five river trees; the steppe's made-up cricket and cicada voices (its step 6) are out, its singers are the stocked insects.

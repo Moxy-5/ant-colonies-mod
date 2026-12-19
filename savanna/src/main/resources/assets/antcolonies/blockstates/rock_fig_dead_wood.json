@@ -1,0 +1,37 @@
+{
+  "variants": {
+    "axis=y": [
+      {
+        "model": "antcolonies:block/rock_fig_dead_wood",
+        "weight": 4
+      },
+      {
+        "model": "antcolonies:block/rock_fig_dead_wood_silver"
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "antcolonies:block/rock_fig_dead_wood",
+        "x": 90,
+        "weight": 4
+      },
+      {
+        "model": "antcolonies:block/rock_fig_dead_wood_silver",
+        "x": 90
+      }
+    ],
+    "axis=x": [
+      {
+        "model": "antcolonies:block/rock_fig_dead_wood",
+        "x": 90,
+        "y": 90,
+        "weight": 4
+      },
+      {
+        "model": "antcolonies:block/rock_fig_dead_wood_silver",
+        "x": 90,
+        "y": 90
+      }
+    ]
+  }
+}

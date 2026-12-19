@@ -1,0 +1,6 @@
+The sounds in this folder are cut from these recordings (cleaned, levelled and made into loops, by tools/falls_sounds.py):
+
+- A waterfall in Estonia, freesound.org/s/321886. Recorded by nsmusic. CC0 1.0 (public domain).
+- Water rushing like a waterfall, freesound.org/s/274259. Recorded by kwahmah_02. CC0 1.0 (public domain).
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

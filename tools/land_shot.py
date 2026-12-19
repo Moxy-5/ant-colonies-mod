@@ -11,6 +11,7 @@ Without --from it looks from over the north-west corner. Made 2026-12-13 for the
 really laid, looked at while films wait for the user's word. Save the world first (save-all flush).
 """
 import json
+import os
 import pathlib
 import struct
 import subprocess
@@ -19,6 +20,8 @@ import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = [ROOT / m / "src/main/resources/assets" for m in ("savanna", "framework")]
+if os.environ.get("BLOCK_SHOT_ASSETS"):  # Minecraft's own blocks drawn true: the assets folder taken out of its resources (models/block, blockstates, textures/block)
+    ASSETS.append(pathlib.Path(os.environ["BLOCK_SHOT_ASSETS"]))
 
 
 def nbt(data):
@@ -137,10 +140,16 @@ def quarters(at, state):
     return None
 
 
+def cube_tree(state):
+    """The tree of cubes a limb belongs to whose leaves are drawn round it, or ""."""
+    return next((k for k in ("shepherds_tree", "corkwood", "rock_fig") if state["Name"] == "antcolonies:" + k + "_limb"), "")
+
+
 def drawn_by_code(land, at, state):
     """The boxes of a boulder's or limb's piece, and of the dust that runs on to it (block/ground/DustFill)."""
     (x, y, z), fill, out = at, quarters(at, state), []
-    picture = "antcolonies:block/" + ("savanna_stone" if "boulder" in state["Name"] else "shepherds_tree_" + ("dead_bark" if at in DEAD else "bark") if "shepherd" in state["Name"] else "leadwood_dead_bark")
+    tree = cube_tree(state)
+    picture = "antcolonies:block/" + (tree + ("_dead_bark" if at in DEAD else "_bark") if tree in ("corkwood", "rock_fig") else "savanna_stone" if "boulder" in state["Name"] else "shepherds_tree_" + ("dead_bark" if at in DEAD else "bark") if "shepherd" in state["Name"] else "leadwood_dead_bark")
     for ly in range(4):
         for lz in range(4):
             run = [lx for lx in range(4) if (lx, ly, lz) in fill]
@@ -182,6 +191,28 @@ def look(state, kept={}):
     return kept[key]
 
 
+def scene_of(land, x0, z0, x1, z1):
+    """What tools/block_shot.js draws of a piece of land: the blocks that show, and the boxes of what the game draws with code."""
+    sides = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1)]
+    seen, boxes, top = [], [], max(y for _, y, _ in land)
+    for (x, y, z), s in land.items():
+        beside = [(x + a, y + b, z + c) for a, b, c in sides]
+        if any(p not in land and x0 <= p[0] <= x1 and z0 <= p[2] <= z1 or p in land and not full(land[p]) for p in beside) and y > top - 64:
+            if quarters((x, y, z), s) is not None:
+                boxes += drawn_by_code(land, (x, y, z), s)
+                if cube_tree(s) and s["Properties"]["leaf"] != "none":
+                    seen.append([x, y, z, "antcolonies:block/" + cube_tree(s) + "_" + SHEPHERD[s["Properties"]["leaf"]], 0])
+                continue
+            if s["Name"] == "antcolonies:granite_lichen":  # (a thin plate on each side it clings to)
+                for side, plate in {"down": (0, 0, 0, 1, .02, 1), "up": (0, .98, 0, 1, 1, 1), "north": (0, 0, 0, 1, 1, .02), "south": (0, 0, .98, 1, 1, 1), "west": (0, 0, 0, .02, 1, 1), "east": (.98, 0, 0, 1, 1, 1)}.items():
+                    if s["Properties"][side] == "true":
+                        boxes.append([x + plate[0], y + plate[1], z + plate[2], x + plate[3], y + plate[4], z + plate[5], "antcolonies:block/granite_lichen_" + s["Properties"]["tone"]])
+                continue
+            model, turn = look(s)
+            seen.append([x, y, z, model, turn])
+    return {"blocks": seen, "boxes": boxes, "from": [x0, top + 12, z0], "at": [(x0 + x1) / 2, top - 6, (z0 + z1) / 2], "fov": 60}
+
+
 def main():
     args, opt = [], {}
     rest = iter(sys.argv[1:])
@@ -203,19 +234,7 @@ def main():
         for name, n in sorted(counts.items(), key=lambda e: -e[1]):
             print("%7d  %s" % (n, name))
         return
-    sides = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1)]
-    seen, boxes, top = [], [], max(y for _, y, _ in land)
-    for (x, y, z), s in land.items():
-        beside = [(x + a, y + b, z + c) for a, b, c in sides]
-        if any(p not in land and x0 <= p[0] <= x1 and z0 <= p[2] <= z1 or p in land and not full(land[p]) for p in beside) and y > top - 64:
-            if quarters((x, y, z), s) is not None:
-                boxes += drawn_by_code(land, (x, y, z), s)
-                if "shepherd" in s["Name"] and s["Properties"]["leaf"] != "none":
-                    seen.append([x, y, z, "antcolonies:block/shepherds_tree_" + SHEPHERD[s["Properties"]["leaf"]], 0])
-                continue
-            model, turn = look(s)
-            seen.append([x, y, z, model, turn])
-    scene = {"blocks": seen, "boxes": boxes, "from": [x0, top + 12, z0], "at": [(x0 + x1) / 2, top - 6, (z0 + z1) / 2], "fov": 60}
+    scene = scene_of(land, x0, z0, x1, z1)
     file = ROOT / "savanna/build/land_shot.json"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(scene))
@@ -226,8 +245,8 @@ def main():
 def full(state):
     """Whether it hides what is behind it (near enough: the mod's small things and Minecraft's plants do not)."""
     name = state["Name"]
-    return not any(w in name for w in ("bone", "skull", "ribcage", "grass", "cobbles", "boulder", "limb", "curls", "stump", "water", "leaves", "ramp", "slab", "flower", "branch", "bough", "hollow_log",
-                                       "bush", "fern", "stick", "snow", "carpet", "dust_drift", "litter", "twigs", "mistletoe", "seedling", "guard", "black_thorn", "lily", "lotus", "algae", "silk", "truffle", "tsamma", "devils_claw", "rose_plume")) or name.endswith("grass_block")
+    return not any(w in name for w in ("bone", "skull", "ribcage", "grass", "cobbles", "boulder", "limb", "curls", "stump", "water", "leaves", "ramp", "slab", "stairs", "_wall", "flower", "branch", "bough", "hollow_log",
+                                       "bush", "fern", "stick", "snow", "carpet", "dust_drift", "litter", "twigs", "mistletoe", "seedling", "guard", "black_thorn", "lily", "lotus", "algae", "silk", "truffle", "tsamma", "devils_claw", "rose_plume", "aloe", "sansevieria", "shrub", "lichen")) or name.endswith("grass_block")
 
 
 if __name__ == "__main__":

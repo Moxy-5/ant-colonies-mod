@@ -1,0 +1,19 @@
+{
+  "form": "wild_olive",
+  "salt": 12,
+  "trunk": {
+    "radius": 1.0
+  },
+  "shapes": [
+    {
+      "name": "A"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:wild_olive_limb",
+    "wood": "antcolonies:wild_olive_log",
+    "branch": "antcolonies:wild_olive_limb",
+    "leaves": "antcolonies:wild_olive_leaves",
+    "seedling": "antcolonies:wild_olive_seedling"
+  }
+}

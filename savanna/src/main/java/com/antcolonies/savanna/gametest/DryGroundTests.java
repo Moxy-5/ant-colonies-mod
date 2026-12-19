@@ -12,7 +12,6 @@ import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.RosePlumeGrassBlock;
 import com.antcolonies.savanna.block.TallDryGrassBlock;
 import com.antcolonies.savanna.block.bone.CarcassBlock;
-import com.antcolonies.savanna.block.ground.BedrockPavementBlock;
 import com.antcolonies.savanna.block.ground.DustDriftBlock;
 import com.antcolonies.savanna.block.ground.PanTracksBlock;
 import com.antcolonies.savanna.block.ground.Turf;
@@ -163,9 +162,12 @@ public class DryGroundTests {
         for (var land : helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getTagOrEmpty(Drylands.DRYLANDS)) {
             helper.assertTrue(!mound.contains(land), "mounds in a dryland: " + land.unwrapKey());
         }
-        // the rocky steppe (2026-12-15): the gold plain's own plants for now, no tree, boulder or woodland bush, loose stones on its gravel; burrows and herds as on the plain
-        Set<String> inSteppe = plants(helper, "antcolonies", "rocky_steppe");
-        helper.assertTrue(inSteppe.equals(dry), "the rocky steppe lists other plants than the dry savanna: " + inSteppe + " and " + dry);
+        // the rocky steppe (2026-12-15): the gold plain's own plants and the rock's, no tree, boulder or woodland bush, loose stones on its gravel; burrows and herds as on the plain
+        List<String> onSteppe = List.copyOf(plants(helper, "antcolonies", "rocky_steppe"));
+        helper.assertTrue(onSteppe.indexOf("antcolonies:steppe_flora") > onSteppe.indexOf("antcolonies:raisin_bushes"), "the rocky steppe's own plants come too early, or never: " + onSteppe);
+        Set<String> inSteppe = new java.util.HashSet<>(onSteppe);
+        inSteppe.remove("antcolonies:steppe_flora"); // (its step 3: aloes, sansevieria, berries, the rain's plants)
+        helper.assertTrue(inSteppe.equals(dry), "the rocky steppe lists other plants than the dry savanna and its own: " + onSteppe + " and " + dry);
         var steppe = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(Drylands.ROCKY_STEPPE);
         for (String tree : List.of("umbrella_thorn_v2", "camel_thorn_v2", "baobab", "fig", "doum", "shepherds_tree")) {
             helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.mayStand(tree, steppe) && !com.antcolonies.savanna.tree.TreeLands.overTheThornveld(tree, steppe),
@@ -417,9 +419,9 @@ public class DryGroundTests {
     }
 
     /**
-     * The rocky steppe on a field, its edge and deep in: each block of ground what the one rule says for its place, the
-     * granite rock all the way down through the soil, with its lichen; gold grass on the turf alone; loose stones on the
-     * gravel where they belong, and nothing else.
+     * The rocky steppe on a field, its edge and deep in: each block of ground what the one rule says for its place (whole steppes,
+     * 2026-12-17: silver turf, gravel, flat granite and broken rock), the rock all the way down through the soil; wine-red and silver
+     * grass on the turf alone, none of the plain's gold; loose stones on the gravel where they belong, and nothing else.
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void theGoldFadesIntoTheRockySteppeByTheOneRule(GameTestHelper helper) {
@@ -428,23 +430,24 @@ public class DryGroundTests {
         BlockPos a = helper.absolutePos(new BlockPos(2, GRASS, 4)), b = helper.absolutePos(new BlockPos(17, GRASS, 19));
         BlockPos c = helper.absolutePos(new BlockPos(26, GRASS, 4)), d = helper.absolutePos(new BlockPos(41, GRASS, 19));
         int y = a.getY(), deepX = Math.min(c.getX(), d.getX()), deepZ = Math.min(c.getZ(), d.getZ());
-        // a seed whose deep square holds granite with and without lichen, small stones, turf with grass, and loose stones
+        // a seed whose deep square holds granite, small stones, turf with grass, and loose stones
         long seed = 0;
         for (long s = 1; s < 20000 && seed == 0; s++) {
-            int bare = 0, grown = 0, small = 0, grass = 0, loose = 0;
+            int bare = 0, small = 0, grass = 0, wine = 0, loose = 0;
             for (int i = 0; i < 256; i++) {
                 int x = deepX + (i & 15), z = deepZ + (i >> 4);
                 DryGround.Kind kind = DryGround.steppe(s, x, z, 1, 60);
-                boolean rock = kind == DryGround.Kind.PAVEMENT;
-                bare += rock && !DryGround.lichen(s, x, z) ? 1 : 0;
-                grown += rock && DryGround.lichen(s, x, z) ? 1 : 0;
-                small += kind == DryGround.Kind.GRIT ? 1 : 0;
-                grass += kind == DryGround.Kind.TURF && GrassFields.steppe(s, x, z, 1, 60) == GrassFields.Plant.SHORT ? 1 : 0;
-                loose += !rock && kind != DryGround.Kind.TURF && DryGround.stones(s, x, z, 60) ? 1 : 0;
+                boolean rock = kind == DryGround.Kind.PAVEMENT || kind == DryGround.Kind.ROCK;
+                GrassFields.Plant plant = kind == DryGround.Kind.TURF ? GrassFields.steppe(s, x, z, 1, 60) : GrassFields.Plant.NONE;
+                bare += rock ? 1 : 0;
+                small += kind == DryGround.Kind.STEPPE ? 1 : 0;
+                grass += plant == GrassFields.Plant.SILVER_TALL || plant == GrassFields.Plant.SILVER_SHORT ? 1 : 0;
+                wine += plant == GrassFields.Plant.WINE ? 1 : 0;
+                loose += kind == DryGround.Kind.STEPPE && DryGround.stones(s, x, z, 60) ? 1 : 0;
             }
-            seed = bare >= 10 && grown >= 10 && small >= 10 && grass >= 6 && loose >= 2 ? s : 0;
+            seed = bare >= 10 && small >= 5 && grass >= 6 && wine >= 3 && loose >= 1 ? s : 0;
         }
-        helper.assertTrue(seed != 0, "no seed under 20000 has granite, small stones, grass and loose stones in the test's square");
+        helper.assertTrue(seed != 0, "no seed under 20000 has rock, gravel, both grasses and loose stones in the test's square");
         for (Drylands.Corners into : new Drylands.Corners[] {new Drylands.Corners(10, 18, 18, 26), Drylands.Corners.all(60)}) {
             boolean edge = into.c00() < 60;
             int x0 = edge ? Math.min(a.getX(), b.getX()) : deepX, z0 = edge ? Math.min(a.getZ(), b.getZ()) : deepZ;
@@ -459,21 +462,25 @@ public class DryGroundTests {
                     BlockState ground = level.getBlockState(new BlockPos(x, y, z)), over = level.getBlockState(new BlockPos(x, y + 1, z));
                     String where = " at " + dx + ", " + dz + (edge ? " of the edge" : " deep in") + " (seed " + seed + ")";
                     DryGround.Kind kind = DryGround.steppe(seed, x, z, 1, in);
-                    boolean rock = kind == DryGround.Kind.PAVEMENT;
-                    BlockState want = kind == DryGround.Kind.TURF ? straw() : rock
-                            ? DryGroundFeature.earth(kind).setValue(BedrockPavementBlock.LICHEN, DryGround.lichen(seed, x, z)) : DryGroundFeature.earth(kind);
-                    helper.assertTrue(ground == want, "the rule says " + kind + ", there lies " + ground + where);
+                    boolean rock = kind == DryGround.Kind.PAVEMENT, broken = kind == DryGround.Kind.ROCK;
+                    BlockState want = kind == DryGround.Kind.TURF ? GroundBlocks.STEPPE_TURF.get().defaultBlockState() : DryGroundFeature.earth(kind);
+                    if (rock && level.getBlockState(new BlockPos(x, y - 1, z)).is(GroundBlocks.ROCK_POOL.get())) {
+                        continue; // (a rain pool is worn into the granite here, wet or dry: where they lie goes by the place on the map)
+                    }
+                    helper.assertTrue(broken ? ground.is(Blocks.ANDESITE) || ground.is(Blocks.TUFF) || ground.is(Blocks.DRIPSTONE_BLOCK) : ground == want,
+                            "the rule says " + kind + ", there lies " + ground + where);
                     for (int down = 1; down <= 2; down++) {
                         BlockState under = level.getBlockState(new BlockPos(x, y - down, z));
                         helper.assertTrue(under.is(GroundBlocks.BEDROCK_PAVEMENT.get()) == rock, under + " lies " + down + " under " + kind + where);
                     }
-                    if (kind == DryGround.Kind.STEPPE || kind == DryGround.Kind.GRIT) {
+                    if (kind == DryGround.Kind.STEPPE) {
                         helper.assertTrue(DryGround.stones(seed, x, z, in) ? over.is(StoneBlocks.SAVANNA_COBBLES.get()) : over.isAir(), over + " on the gravel" + where);
                         continue;
                     }
                     GrassFields.Plant plant = kind == DryGround.Kind.TURF ? GrassFields.steppe(seed, x, z, 1, in) : GrassFields.Plant.NONE;
-                    helper.assertTrue(plant == GrassFields.Plant.NONE ? over.isAir() : over.is(plant == GrassFields.Plant.TALL ? SavannaBlocks.TALL_DRY_GRASS.get()
-                            : SavannaBlocks.DRY_GRASS.get()), "the rule grows " + plant + ", there stands " + over + where);
+                    helper.assertTrue(plant == GrassFields.Plant.NONE ? over.isAir() : over.is(plant == GrassFields.Plant.WINE ? SavannaBlocks.WINE_GRASS.get()
+                            : com.antcolonies.savanna.registry.SteppeFloraBlocks.SILVER_BUSHMAN_GRASS.get()), "the rule grows " + plant + ", there stands " + over + where);
+                    helper.assertTrue(over.isAir() || over.canSurvive(level, new BlockPos(x, y + 1, z)), over + " cannot stand on " + ground + where);
                 }
             }
         }
@@ -571,7 +578,7 @@ public class DryGroundTests {
                         case TALL -> SavannaBlocks.TALL_DRY_GRASS.get();
                         case PLUME -> SavannaBlocks.ROSE_PLUME_GRASS.get();
                         case TALL_PLUME -> SavannaBlocks.TALL_ROSE_PLUME_GRASS.get();
-                        case NONE -> Blocks.AIR;
+                        default -> Blocks.AIR;
                     };
                     helper.assertTrue(over.is(want), "the rule grows " + plant + ", there stands " + over + where);
                     helper.assertTrue(over.isAir() || over.canSurvive(level, new BlockPos(x, y + 1, z)), over + " cannot stand on " + ground + where);

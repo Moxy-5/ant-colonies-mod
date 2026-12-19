@@ -54,8 +54,8 @@ public final class SavannaSpawn {
     /** A big savanna: savanna all round a place out to this many blocks (my pick: at least 1,000 across), looked for on this grid. */
     public static final int BIG_ROUND = 500;
     static final int BIG_STEP = 128;
-    /** The height the biome noise is read at: just over sea level, the surface biome. */
-    public static final int SAMPLE_Y = 80;
+    /** The height the biome noise is read at: over the highest highland ({@link Highland}; at 80 its top read as the caves under it), so the surface biome. */
+    public static final int SAMPLE_Y = 128;
 
     /** What to tell the first player in this game (null: nothing). */
     private static Component pendingMessage;

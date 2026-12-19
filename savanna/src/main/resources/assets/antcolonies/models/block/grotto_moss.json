@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/carpet",
+  "textures": {
+    "wool": "antcolonies:block/grotto_moss",
+    "particle": "antcolonies:block/grotto_moss"
+  }
+}
