@@ -53,6 +53,8 @@ public final class GrassFields {
     /** How much greener a big tree's shade is (on the 0 to 1 noise the green patches are cut from). */
     static final double SHADE = 0.12;
     private static final double GREEN = 0.79, DRYING = 0.715;
+    /** The plains' lasting green ({@link #lasting}) begins where the wet noise passes the first number and is whole this much further on. */
+    static final double LASTING = 0.60, LASTING_RIM = 0.08;
     /** The share of the open pan's blocks with a lone clipped tuft, and what more the fade holds at its outer edge. */
     static final double LONE = 0.0025, LAST = 0.08;
     /** How far from a rock, a trunk or a step sheltered grass grows. */
@@ -228,8 +230,26 @@ public final class GrassFields {
 
     /** How dry the plant at a spot is: 0 green, 1 drying, 2 dry (gold, nearly all of it). */
     public static int dried(long seed, int x, int z, boolean shade) {
-        double wet = 0.7 * turned(seed, x, z, 17, 413, 1.3) + 0.3 * DryGround.noise(seed, x, z, 4, 414) + (shade ? SHADE : 0);
+        double wet = wet(seed, x, z, shade);
         return wet > GREEN ? 0 : wet > DRYING || DryGround.hash(seed, x, z, 90) < 0.03 ? 1 : 2;
+    }
+
+    /**
+     * Whether the tuft at a spot of the gold grass plains is one of their lasting green ones (the user, 2026-12-19: "add more
+     * green grass to the golden fields, just not a bright green ... I need impalas to be there"): grass that stays a soft
+     * olive green for good ({@code DryGrassBlock.Growth.LUSH}), so the plains' grazers always find fresh grass. The green
+     * tufts of {@link #dried} dry to gold in about three game days and never come back, so the plains held no lasting food.
+     * In soft-edged patches where the same slow noise runs wettest (so the old green patches are their hearts), thinning
+     * out tuft by tuft over their rims, and more of them in a tree's shade. About a fifth of the plains' grass (my pick;
+     * {@code GrassFieldsTest} counts it).
+     */
+    public static boolean lasting(long seed, int x, int z, boolean shade) {
+        return DryGround.hash(seed, x, z, 92) < smooth((wet(seed, x, z, shade) - LASTING) / LASTING_RIM);
+    }
+
+    /** How wet a spot of the fields is, 0 to about 1, a tree's shade wetter: what the green patches are cut from. */
+    private static double wet(long seed, int x, int z, boolean shade) {
+        return 0.7 * turned(seed, x, z, 17, 413, 1.3) + 0.3 * DryGround.noise(seed, x, z, 4, 414) + (shade ? SHADE : 0);
     }
 
     private static double turned(long seed, double x, double z, double scale, int salt, double angle) {

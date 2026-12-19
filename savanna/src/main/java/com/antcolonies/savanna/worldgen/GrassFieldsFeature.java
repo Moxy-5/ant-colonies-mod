@@ -131,7 +131,9 @@ public class GrassFieldsFeature extends Feature<NoneFeatureConfiguration> {
                     set += shade ? 0 : plume(level, at, x, y + 1, z, seed, plant); // (it lives in the sun)
                     continue;
                 }
+                // (the gold grass plains' lasting green patches, the grazers' food there: not the flats', the thornveld's or the steppe's)
                 DryGrassBlock.Growth growth = plant == GrassFields.Plant.CLIPPED ? DryGrassBlock.Growth.CLIPPED
+                        : (anyLand || land.is(Drylands.DRY_SAVANNA)) && !thorns && GrassFields.lasting(seed, x, z, shade) ? DryGrassBlock.Growth.LUSH
                         : DryGrassBlock.Growth.values()[GrassFields.dried(seed, x, z, shade)];
                 if (plant == GrassFields.Plant.TALL && level.getBlockState(at.set(x, y + 2, z)).isAir()) {
                     BlockState tall = SavannaBlocks.TALL_DRY_GRASS.get().defaultBlockState().setValue(DryGrassBlock.GROWTH, growth);

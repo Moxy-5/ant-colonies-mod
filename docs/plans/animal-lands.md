@@ -47,7 +47,7 @@ Shares: **lots**, **some**, **few**, **none**. A share is the part of the animal
 
 | Animal | Woodland | Open woodland | Floodplain | Gold plains | Deadwood flats | Red thornveld | Rocky steppe |
 |---|---|---|---|---|---|---|---|
-| Impala | lots | lots | some | few (only near water) | none | some | none |
+| Impala | lots | lots | some | lots (the user, 2026-12-19: cheetahs come next and need them) | none | some | none |
 | Warthog | some | lots | some | some | none | some (the melons) | none |
 | Cape buffalo | lots | lots | later (river herds) | some (wet pans) | none | none | none |
 | Lion | some | some | none | few | none | none | none (a kopje pride is an idea) |
@@ -89,7 +89,7 @@ Read from the code, not measured yet. Step 1 measures every line marked *measure
 
 | # | The gap | Who it hits | Where | What to do (my pick) |
 |---|---|---|---|---|
-| G1 | **Grazers eat no gold grass.** `Grazing.edible` takes only green grass; the plains are nearly all gold | hare, tortoise, impala, warthog, buffalo, locust | gold plains, thornveld, steppe | In the drylands grazers eat gold grass too, cropping it to the clipped look that already exists. No termites live there, so no termite food is touched. **Call 2 for the user.** |
+| G1 | **Grazers eat no gold grass.** `Grazing.edible` takes only green grass; the plains were nearly all gold, and their few green tufts dried to gold in three game days | hare, tortoise, impala, warthog, buffalo, locust | gold plains | **Built 2026-12-19, the user's answer: more green grass in the gold fields, "just not a bright green".** Patches of lasting soft olive grass, about a fifth of the plains' tufts ("G1, as built" below). The thornveld and the steppe are still open |
 | G2 | **Bees need flowers within 48 blocks.** Fed well a hive matures; on about 12 points it stops at stage 3; on none it dies in about 12 days | bees | plains, thornveld, steppe | *Measure* the flower points round each land's big trees. Thornveld has black thorn, sickle bush, flame lily, mistletoe, devil's claw; steppe has aloes, fireball lilies, berry shrubs; the plains only impala lilies and raisin bushes |
 | G3 | **A swarm needs a new home 40 to 120 blocks off** (a limb, a hole, an old comb) | bees | plains (trees 270 apart) | A plains hive could never swarm. So: no hives on the deep plains, unless the measure shows shepherd's trees can carry them. This is the tree worry the user had, and it is real |
 | G4 | **The spider's burrow needs grass ground** (`Turf`) | spider | thornveld's red earth | Let a burrow be dug in the red and ochre earths; check its mouth's look on red ground |
@@ -147,10 +147,27 @@ ochre earths, steppe grit and steppe turf. Flat granite is rock, so nothing spaw
 6. **The check:** a soak of each land (herds hold their size, hives live, nothing starves or piles up), the `land`,
    `river`, `bees` and `worldgen` tests, the frame and tick cost in the busiest land.
 
+## G1, as built (2026-12-19, `claude/plains-green-grass`)
+
+- **The lasting green** (`worldgen/GrassFields.lasting`, laid by `GrassFieldsFeature` on the gold grass plains only):
+  soft-edged patches of grass that stays green for good (the woodland's `LUSH` growth: it never dries, grazers eat it,
+  it is no termite food). They are cut from the same slow noise as the old green patches, so those are their hearts;
+  a tree's shade has twice as much. Counted by `GrassFieldsTest`: 21.7% of the plains' grass, 35 tufts a chunk, patches
+  15 to 40 blocks across about every 40 blocks (the map `references/drylands/fields_map.png`); gold is still 76%.
+- **Its colour** (`client/LushGrassClient.PLAINS`, 0xD6DC78): a pale sage olive, my pick by eye beside the gold grass's
+  own picture. The savanna's own green came out dark and hard among the gold.
+- **The impala find it** (`ImpalaGoals`, `GRASS_HERE`, `GRASS_REACH`): a herd's leader with no fresh grass within 4 blocks
+  walks toward the nearest within 24, the herd grazing along behind. In the woodland grass is always near, so nothing
+  changes there.
+- **Impala herds were already laid on the plains** (near a wet pan, river or oxbow, as everywhere); they only had nothing
+  to eat. How many herds the plains get is not counted yet: that is the survey's job (step 1, parked for this).
+- New land only. Old land keeps its gold fields.
+- Not filmed (the rule). Tests: `GrassFieldsTest`, `DryGroundTests` (`ground`), `ImpalaTests` (`land`).
+
 ## The user's calls
 
 1. **The deadwood flats stay empty** but for their wet pans. My pick: yes. Its bones and silence are its character.
-2. **Grazers eat gold grass in the dry lands** (G1). My pick: yes. Without it most plains grazers find little food.
+2. ~~Grazers eat gold grass in the dry lands~~ **Call made (2026-12-19):** no; the user: "lets just add more green grass to the golden fields just not a bright green a pleasant look I need impalas to be there im gonna add cheetahs and other things there pivotal to the ecosystem". Built the same day.
 
 ## Not sure yet
 

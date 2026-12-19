@@ -40,6 +40,11 @@ final class ImpalaGoals {
     /** How far from its home its herd grazes before the leader turns back (blocks), and how far it looks for water and shade. */
     static final double HOME_RANGE = 48.0;
     static final int WATER_REACH = 64, SHADE_REACH = 32, OPEN_REACH = 24;
+    /**
+     * A grazing leader with no fresh grass within the first walks toward the nearest within the second (2026-12-19, the gold
+     * grass plains: green patches about 40 blocks apart in gold grass no grazer eats; my picks).
+     */
+    static final int GRASS_HERE = 4, GRASS_REACH = 24;
     /** Its watch is looked at this often (ticks). */
     static final int LOOK_EVERY = 4;
     /** With its head down it sees this share of its reach (its ears still hear): the herd's head up sees for it. */
@@ -1313,6 +1318,15 @@ final class ImpalaGoals {
                 if (i.home != null && HomeGroup.flat(i.position(), i.home) > HOME_RANGE) {
                     // far from home: trotting back 16 blocks a leg, no stop to graze (ImpalaRams.travelling)
                     return LandRandomPos.getPosTowards(i, 16, 3, Vec3.atBottomCenterOf(i.home));
+                }
+                // no fresh grass where it stands (the gold grass plains, whose food is their green patches): the herd's
+                // leader heads for the nearest it can make out, the herd grazing along behind; in grass it wanders as ever
+                if (Grazing.plantNear(i.level(), i.blockPosition(), GRASS_HERE) == null) {
+                    BlockPos fresh = Grazing.plantNear(i.level(), i.blockPosition(), GRASS_REACH);
+                    Vec3 toward = fresh == null ? null : LandRandomPos.getPosTowards(i, 6, 3, Vec3.atBottomCenterOf(fresh));
+                    if (toward != null) {
+                        return toward;
+                    }
                 }
                 Vec3 to = LandRandomPos.getPos(i, 6, 2);
                 return to != null && to.distanceToSqr(i.position()) >= 9.0 ? to : LandRandomPos.getPos(i, 6, 2);

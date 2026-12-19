@@ -38,6 +38,7 @@ class GrassFieldsTest {
                 DryGround.Kind kind = DryGround.kind(20261212L, x, z, dry);
                 Plant plant = kind == DryGround.Kind.TURF ? GrassFields.plant(20261212L, x, z, dry) : Plant.NONE;
                 map.setRGB(x, z, plant == Plant.NONE ? GROUND[kind.ordinal()]
+                        : GrassFields.lasting(20261212L, x, z, false) ? (plant == Plant.TALL ? 0x9CA860 : 0x848F4E)
                         : (plant == Plant.TALL ? TALL : SHORT)[GrassFields.dried(20261212L, x, z, false)]);
             }
         }
@@ -53,12 +54,13 @@ class GrassFieldsTest {
     @Test
     void theFieldsCoverAboutTwoThirdsOfTheTurfNearlyAllOfItGold() {
         int n = 768;
-        long turf = 0, shorts = 0, talls = 0, gold = 0, green = 0, shadeGreen = 0, all = 0;
+        long turf = 0, shorts = 0, talls = 0, gold = 0, green = 0, shadeGreen = 0, all = 0, lasting = 0, shadeLasting = 0, tallLasting = 0;
+        double leastGreen = 1, mostGreen = 0;
         double least = 1, most = 0;
         for (long seed : SEEDS) {
             for (int ox = 0; ox < n; ox += 64) {
                 for (int oz = 0; oz < n; oz += 64) {
-                    int here = 0, grass = 0;
+                    int here = 0, grass = 0, fresh = 0;
                     for (int x = ox; x < ox + 64; x++) {
                         for (int z = oz; z < oz + 64; z++) {
                             all++;
@@ -73,8 +75,13 @@ class GrassFieldsTest {
                             grass++;
                             shorts += plant == Plant.SHORT ? 1 : 0;
                             talls += plant == Plant.TALL ? 1 : 0;
+                            boolean stays = GrassFields.lasting(seed, x, z, false);
+                            lasting += stays ? 1 : 0;
+                            fresh += stays ? 1 : 0;
+                            tallLasting += stays && plant == Plant.TALL ? 1 : 0;
+                            shadeLasting += GrassFields.lasting(seed, x, z, true) ? 1 : 0;
                             int dried = GrassFields.dried(seed, x, z, false);
-                            gold += dried == 2 ? 1 : 0;
+                            gold += !stays && dried == 2 ? 1 : 0;
                             green += dried == 0 ? 1 : 0;
                             shadeGreen += GrassFields.dried(seed, x, z, true) == 0 ? 1 : 0;
                         }
@@ -82,6 +89,8 @@ class GrassFieldsTest {
                     turf += here;
                     least = Math.min(least, grass / (double) here);
                     most = Math.max(most, grass / (double) here);
+                    leastGreen = Math.min(leastGreen, fresh / (double) Math.max(1, grass));
+                    mostGreen = Math.max(mostGreen, fresh / (double) Math.max(1, grass));
                 }
             }
         }
@@ -89,10 +98,16 @@ class GrassFieldsTest {
         System.out.printf("[grass fields] grass on %.1f%% of the turf (64 block squares: %.0f to %.0f%%); a chunk: %.0f short, %.1f tall;"
                 + " gold %.1f%%, green %.1f%% (in shade %.1f%%)%n", 100 * cover, 100 * least, 100 * most, shorts * chunk, talls * chunk,
                 100 * gold / plants, 100 * green / plants, 100 * shadeGreen / plants);
+        System.out.printf("[grass fields] lasting green %.1f%% of the grass (in shade %.1f%%; 64 block squares: %.0f to %.0f%%), %.1f tufts a chunk, %.1f of them tall%n",
+                100 * lasting / plants, 100 * shadeLasting / plants, 100 * leastGreen, 100 * mostGreen, lasting * chunk, tallLasting * chunk);
         assertTrue(cover > 0.55 && cover < 0.75, "grass on this much of the turf: " + cover);
         assertTrue(least < 0.45 && most > 0.75, "no thin land or no sea of grass: 64 block squares from " + least + " to " + most);
         assertTrue(talls / plants > 0.04 && talls / plants < 0.15, "tall plants among the grass: " + talls / plants);
-        assertTrue(gold / plants > 0.83 && gold / plants < 0.95, "gold among the grass: " + gold / plants);
+        assertTrue(gold / plants > 0.70 && gold / plants < 0.85, "gold among the grass: " + gold / plants);
+        // the plains' lasting green, the grazers' food there: about a fifth of the grass, in patches (some squares nearly none, some a third and more)
+        assertTrue(lasting / plants > 0.15 && lasting / plants < 0.25, "lasting green among the grass: " + lasting / plants);
+        assertTrue(leastGreen < 0.05 && mostGreen > 0.33, "the lasting green is not in patches: 64 block squares from " + leastGreen + " to " + mostGreen);
+        assertTrue(shadeLasting > 1.5 * lasting, "a tree's shade has no more lasting green");
         assertTrue(shadeGreen > 2 * green, "a tree's shade is not greener");
     }
 

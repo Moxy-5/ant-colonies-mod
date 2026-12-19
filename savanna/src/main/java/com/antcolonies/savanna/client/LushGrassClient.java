@@ -22,6 +22,12 @@ public final class LushGrassClient {
     /** Minecraft's savanna's grass colour. */
     private static final int SAVANNA = 0xBFB755;
     private static final float RED = 0.90F, GREEN = 1.04F, BLUE = 0.86F;
+    /**
+     * The lasting green grass of the gold grass plains ({@code worldgen/GrassFields.lasting}; the user, 2026-12-19: "not a
+     * bright green, a pleasant look"): a pale sage olive that sits soft among the honey-gold tufts (my pick, by eye beside
+     * the gold grass's own picture; the savanna's own green came out dark and hard there).
+     */
+    static final int PLAINS = 0xD6DC78;
 
     private LushGrassClient() {
     }
@@ -37,9 +43,7 @@ public final class LushGrassClient {
     static int lush(int land) {
         int r = land >> 16 & 255, g = land >> 8 & 255, b = land & 255;
         if (r > g * 1.1F) {
-            r = SAVANNA >> 16 & 255;
-            g = SAVANNA >> 8 & 255;
-            b = SAVANNA & 255;
+            return PLAINS; // gold land, the gold grass plains: their lasting green patches' own soft olive
         }
         return Math.round(r * RED) << 16 | Math.min(255, Math.round(g * GREEN)) << 8 | Math.round(b * BLUE);
     }

@@ -401,6 +401,14 @@ public class DryGroundTests {
                                 "a clipped tuft is " + over + where);
                         clippedOnPan += kind.flats() ? 1 : 0;
                     }
+                    if (plant == GrassFields.Plant.SHORT || plant == GrassFields.Plant.TALL) {
+                        // the plains' lasting green (2026-12-19): the tufts the rule names stand lush, fresh food that never dries
+                        boolean stays = GrassFields.lasting(seed, x, z, false);
+                        helper.assertTrue((over.getValue(DryGrassBlock.GROWTH) == DryGrassBlock.Growth.LUSH) == stays,
+                                "the rule says lasting green " + stays + ", there stands " + over + where);
+                        helper.assertTrue(!stays || com.antcolonies.savanna.animal.Grazing.edible(over) && !over.isRandomlyTicking(),
+                                "a lasting green tuft is no lasting food: " + over + where);
+                    }
                     turf += kind == DryGround.Kind.TURF ? 1 : 0;
                     helper.assertTrue(edge || kind != DryGround.Kind.TURF && plant != GrassFields.Plant.TALL && plant != GrassFields.Plant.SHORT, kind + " with " + plant + where);
                 }
