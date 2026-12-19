@@ -53,16 +53,20 @@ public final class LevelFalls {
                 if (drop < FallsAir.LEAST) {
                     continue;
                 }
-                int wayX = 0, wayZ = 0;
+                int wayX = 0, wayZ = 0, beside = 0;
                 for (Direction d : Direction.Plane.HORIZONTAL) { // (away from the rock it comes down)
                     at.set(x + d.getStepX(), y + drop - 2, z + d.getStepZ());
                     if (level.getBlockState(at).blocksMotion()) {
                         wayX -= d.getStepX();
                         wayZ -= d.getStepZ();
                     }
+                    if (falls(level.getBlockState(at.set(x + d.getStepX(), y, z + d.getStepZ())))) {
+                        beside++;
+                    }
                 }
                 boolean pool = under.getFluidState().is(FluidTags.WATER);
-                out.add(new FallsAir.Foot(x, pool ? y - 0.11 : y, z, drop, wayX, wayZ, pool, level.canSeeSky(at.set(x, y + drop + 1, z)))); // (over the water that runs out over the lip)
+                double edge = beside >= 2 ? 1 : beside == 1 ? 0.7 : 0.5; // (a wide fall is strongest in its middle)
+                out.add(new FallsAir.Foot(x, pool ? y - 0.11 : y, z, drop, wayX, wayZ, pool, level.canSeeSky(at.set(x, y + drop + 1, z)), edge)); // (over the water that runs out over the lip)
             }
         }
         return out;

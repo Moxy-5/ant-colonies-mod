@@ -206,6 +206,28 @@ Changed by the user's picks: the rise (12 to 32), the falls (2-block steps to wh
 - Tests: `FallsAirTest` (counts, the sound's evenness, the bow's angle and when it shows; 300 feet cost the bow 0.14 ms a tick), `aFallIsFoundFromItsWater` (`ground`). The drawing cost is not
   measured in the running game. Film `highland_falls_look` waits for the user's word.
 
+## Step 6 rebuilt from Neon's page (2026-12-18, `claude/falls-rebuild`)
+
+The user: the falls in the game look nothing like Neon's. Found: step 6 used Neon's pictures but a rule of our own highland page, about a tenth of Neon's foam, sliding in a
+straight line and fading from its first tick. Rebuilt from Neon's page itself (`references/rocky_steppe/rocky_steppe_river_studio.html` in Neon's folder, `buildCascadeFX`;
+not yet saved to git there, asked in `docs/HANDOFF.md`).
+
+- **The rule** (`client/dust/FallsAir`, its `Part`s): at every foot of a cascade, up at once, the page's own numbers: 8 puffs of foam, 3 of mist, 5 drops, 3 patches of
+  froth and 2 rings on the pool, one beat of froth at the lip; each lives as long as on the page. One number for a fall's size, `Foot.power` (1 at a drop of 2, about 2.2 at
+  10, my pick: the page knows only drops of 2): half as many again of foam, mist, drops and froth, and all of it leaps further, rises higher and is bigger. `Foot.edge`
+  (the page's `edgeFactor`): a wide fall is strongest in its middle. One cap, 1,500 of everything; the small parts are seen within 16 blocks, gone at 44.
+- **The motion** (`client/FallParticle`, one particle for every part, the page's formulas with its seconds as 20 ticks): foam bursts up and out of the foot, the air
+  slows it, it settles back onto the water swelling, whole for most of its life; mist rises behind it; drops hop out as little cubes, white and turquoise; froth and
+  rings lie flat and drift down the pool; the lip's froth lies on the water just before the brink.
+- **The light streaks** down the falling water: Neon's falling-water picture with only its light columns kept, slid down the open face of Minecraft's own water (0.9 a
+  block of the fall's height, at the page's 1.45 blocks a second, faster on a great fall).
+- **New pictures** Neon's exporter left out, painted by the page's formulas: `python tools/falls_pictures.py` (the two drops, the lip, the streaks).
+- **Left out:** the dapples of light on the bed. Minecraft draws the water's top before particles, so anything drawn under it afterwards is hidden from above; they
+  would have to be part of the bed's own blocks. The rainbow and the sounds are as they were.
+- **Counted** (`FallsAirTest.theFootHoldsThePagesBank`): a cascade 4 wide holds about 114 pieces at once (was about 5), a great fall 10 wide about 421 (was about 40); the
+  rule costs 0.09 ms a tick at 400 feet. The drawing cost in the running game is not measured; film `highland_falls_look` waits for the user's word.
+- A fall is still counted from 2 blocks of falling water, which is a step of 3 in the land: a step of 2 has only one falling block and stays plain.
+
 ## What it meets (to check in its step)
 
 - **Old worlds:** new land only, with a step where it meets land made before. A new world is best.

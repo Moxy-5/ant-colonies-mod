@@ -6,44 +6,97 @@ import java.util.Random;
 import net.minecraft.util.Mth;
 
 /**
- * The highland's falls alive ({@code docs/plans/highland.md}, step 6), as plain numbers: foam boiling and spray rising at the foot of each, by the
- * rule of the page the user approved ({@code tools/drylands/highland/page.template.html}, "Neon's foam and spray"), froth drifting off over the pool,
- * and how loud they are: a low rumble first, from far, then the roar. It draws nothing itself ({@link Falls} does), so it is counted offline ({@code FallsAirTest}).
- * How far each reaches and how loud it is are my picks.
+ * The highland's falls alive ({@code docs/plans/highland.md}, step 6, rebuilt 2026-12-18), as plain numbers: what stands at the foot of each column of falling water,
+ * by Neon's own page ({@code references/rocky_steppe/rocky_steppe_river_studio.html} on {@code neon/studio}, {@code buildCascadeFX}): how many of each {@link Part} are
+ * up at once at one foot of a cascade and how long each lives are that page's numbers; a greater fall has more ({@link Foot#power}, my pick: the page knows only
+ * drops of 2). And how loud the falls are: a low rumble first, from far, then the roar. It draws nothing itself ({@link Falls} and {@code client/FallParticle} do),
+ * so it is counted offline ({@code FallsAirTest}). How far each reaches and how loud it is are my picks.
  *
  * <p>Real: a fall's high hiss dies in the air and behind the land within a short way, its deep thunder carries for miles, so it is heard before it is seen.
  */
 public final class FallsAir {
-    /** Foam and spray as thick as wanted this near, gone by there; froth and rings on the pool. */
-    static final double FULL = 26, FAR = 72, FROTH_FULL = 16, FROTH_FAR = 44;
+    /** Foam and spray as thick as the page's this near, gone by there; the small parts (droplets, streaks, froth, rings, the lip). */
+    static final double FULL = 26, FAR = 72, FINE_FULL = 16, FINE_FAR = 44;
     /** The roar is whole this near and gone by there; the rumble. */
     static final double ROAR_FULL = 18, ROAR_FAR = 50, RUMBLE_FULL = 70, RUMBLE_FAR = 96;
-    /** The most of foam and spray together, and of froth and rings, at once. */
-    static final int MOST = 480, MOST_FROTH = 160;
+    /** The most of everything together at once. */
+    static final int MOST = 1500;
     /** How high a fall drops to count at all, and to have a mist a rainbow shows in. */
     static final int LEAST = 2, GREAT = 5;
 
-    /** The foot of one column of falling water: where it meets the pool, how far it fell, the way it leaps out, whether on water, whether under the open sky. */
-    public record Foot(int x, double low, int z, int drop, int wayX, int wayZ, boolean pool, boolean open) {
+    /**
+     * What stands at a foot (the page's five, and the streaks its falling water is painted with): {@code each} up at once at a cascade's foot,
+     * each living {@code least} to {@code most} ticks; {@code grows}: more of it at a greater fall; {@code pool}: on water only; {@code fine}: seen only near by.
+     */
+    public enum Part {
+        /** The bank of foam boiling out of the foot. */
+        FOAM(8, 19, 28, true, false, false),
+        /** The mist rising behind it. */
+        SPRAY(3, 43, 63, true, false, false),
+        /** Drops of water and froth hopping out. */
+        DROP(5, 10, 16, true, false, true),
+        /** A light streak running down the falling water (as many as it is high). */
+        STREAK(0.9, 14, 14, false, false, true),
+        /** The froth where the water curls over the lip, one beat of it. */
+        LIP(1, 28, 28, false, false, true),
+        /** Lacy froth drifting off over the pool. */
+        FROTH(3, 34, 48, true, true, true),
+        /** A ring spreading on the pool before the foam. */
+        RING(2, 29, 29, false, true, true);
+
+        public final double each;
+        public final int least, most;
+        final boolean grows, pool, fine;
+
+        Part(double each, int least, int most, boolean grows, boolean pool, boolean fine) {
+            this.each = each;
+            this.least = least;
+            this.most = most;
+            this.grows = grows;
+            this.pool = pool;
+            this.fine = fine;
+        }
+
+        /** How many are up at once at this foot, near by. */
+        double up(Foot f) {
+            return this == STREAK ? Math.min(10, each * f.drop()) : each * (grows ? Math.min(1.5, f.power()) : 1);
+        }
+
+        /** Ticks one lives there, the shortest and the longest. */
+        int least(Foot f) {
+            return this == STREAK ? f.streak() : least;
+        }
+
+        int most(Foot f) {
+            return this == STREAK ? f.streak() : most;
+        }
+    }
+
+    private static final Part[] PARTS = Part.values();
+
+    /**
+     * The foot of one column of falling water: where it meets the pool, how far it fell, the way it leaps out, whether on water, whether under the open sky,
+     * and {@code edge}: 1 in the middle of a wide fall, less at its sides and for a single thread (the page's {@code edgeFactor}).
+     */
+    public record Foot(int x, double low, int z, int drop, int wayX, int wayZ, boolean pool, boolean open, double edge) {
         double far(double ex, double ey, double ez) {
             return Math.sqrt(Mth.square(x + 0.5 - ex) + Mth.square(Mth.clamp(ey, low, low + drop) - ey) + Mth.square(z + 0.5 - ez));
         }
 
-        /** How big its foam is: the page's. */
-        double big() {
-            return Mth.clamp(drop / 10.0, 0.15, 1.6);
+        /** How strong it is: 1 at a cascade of 2 (the page's own), about 2.2 at a fall of 10. Its foam leaps and its mist rises so much more. */
+        public double power() {
+            return Mth.clamp(Math.sqrt(drop / 2.0), 1, 2.3);
+        }
+
+        /** Ticks a streak takes down it: the page's 1.45 blocks a second, faster on a greater fall. */
+        int streak() {
+            return (int) Math.max(10, Math.round((drop - 1) / (1.45 * power()) * 20));
         }
     }
 
-    /** What it lets go; the game makes particles of them. {@code big}: how high the fall; {@code wayX, wayZ}: the way it leaps. */
+    /** What it lets go; the game makes a particle of it, living {@code life} ticks. */
     interface Out {
-        void foam(double x, double y, double z, double wayX, double wayZ, double big);
-
-        void spray(double x, double y, double z, double wayX, double wayZ, double big);
-
-        void froth(double x, double y, double z, double wayX, double wayZ);
-
-        void ring(double x, double y, double z);
+        void let(Part part, Foot foot, int life);
     }
 
     private final Random random;
@@ -52,50 +105,30 @@ public final class FallsAir {
         this.random = random;
     }
 
-    /** Ticks a puff lives at a fall so big (the page's). */
-    static int lives(double big) {
-        return (int) Math.round(20 / (0.55 - 0.16 * big));
-    }
-
-    /** How far from its foot a fall's froth lies (the page's). */
-    static double reach(int drop) {
-        return Math.min(9, 2 + drop * 0.7);
-    }
-
     private static double near(double off, double full, double far) {
         return 1 - DustBits.smooth(full, far, off);
     }
 
-    /** One tick round an eye: {@code up} puffs and {@code froth} are there already; {@code wanted} by the Particles setting. */
-    void tick(List<Foot> feet, Out out, int up, int froth, double ex, double ey, double ez, double wanted) {
+    /** One tick round an eye: {@code up} of everything are there already; {@code wanted} by the Particles setting. */
+    void tick(List<Foot> feet, Out out, int up, double ex, double ey, double ez, double wanted) {
         if (feet.isEmpty() || wanted <= 0) {
             return;
         }
-        for (int n = feet.size(), from = random.nextInt(n), k = 0; k < n; k++) { // (from another one each time: none goes short where there are too many)
+        for (int n = feet.size(), from = random.nextInt(n), k = 0; k < n && up < MOST; k++) { // (from another one each time: none goes short where there are too many)
             Foot f = feet.get((from + k) % n);
-            double off = f.far(ex, ey, ez), near = near(off, FULL, FAR) * wanted, big = f.big();
+            double off = f.far(ex, ey, ez), near = near(off, FULL, FAR) * wanted, fine = near(off, FINE_FULL, FINE_FAR) * wanted;
             if (near <= 0) {
                 continue;
             }
-            if (up < MOST && random.nextDouble() < Math.min(4, 0.6 + f.drop() * 0.32) * near / lives(big)) {
-                up++;
-                double x = f.x() + 0.5 + f.wayX() * (0.5 + random.nextDouble()) + random.nextDouble() - 0.5;
-                double z = f.z() + 0.5 + f.wayZ() * (0.5 + random.nextDouble()) + random.nextDouble() - 0.5;
-                if (random.nextDouble() < 0.55 || !f.pool()) {
-                    out.spray(x, f.low(), z, f.wayX(), f.wayZ(), big);
-                } else {
-                    out.foam(x, f.low(), z, f.wayX(), f.wayZ(), big);
+            for (Part part : PARTS) {
+                double share = part.fine ? fine : near;
+                if (share <= 0 || part.pool && !f.pool()) {
+                    continue;
                 }
-            }
-            double still = f.pool() ? near(off, FROTH_FULL, FROTH_FAR) * wanted : 0;
-            if (froth < MOST_FROTH && random.nextDouble() < 0.02 * still) {
-                double r = reach(f.drop()) * Math.pow(random.nextDouble(), 0.8), a = random.nextDouble() * Math.PI * 2;
-                double x = f.x() + 0.5 + f.wayX() + r * Math.cos(a), z = f.z() + 0.5 + f.wayZ() + r * Math.sin(a);
-                froth++;
-                if (random.nextInt(6) == 0) {
-                    out.ring(x, f.low(), z);
-                } else {
-                    out.froth(x, f.low(), z, f.wayX(), f.wayZ());
+                int least = part.least(f), most = part.most(f);
+                double born = part.up(f) * share * 2 / (least + most); // (so many a tick keep that many up)
+                for (int go = (int) born + (random.nextDouble() < born - (int) born ? 1 : 0); go > 0 && up < MOST; go--, up++) {
+                    out.let(part, f, least + random.nextInt(most - least + 1));
                 }
             }
         }

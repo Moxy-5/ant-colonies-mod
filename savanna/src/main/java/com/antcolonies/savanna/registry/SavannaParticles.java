@@ -44,7 +44,7 @@ public final class SavannaParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> KOPJE_SUNBEAM = PARTICLE_TYPES.register("kopje_sunbeam",
             () -> new SimpleParticleType(true));
 
-    /** The highland's falls (step 6; made on each player's own computer by {@code client/dust/FallsAir}): foam at a fall's foot (its speeds: the way the water leaps, and how big the fall is). */
+    /** The highland's falls (step 6; made on each player's own computer by {@code client/dust/FallsAir}): foam at a fall's foot (by command: its x and z speeds the way the water leaps). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_FOAM = PARTICLE_TYPES.register("cascade_foam",
             () -> new SimpleParticleType(false));
     /** The spray rising there. */
@@ -55,6 +55,15 @@ public final class SavannaParticles {
             () -> new SimpleParticleType(false));
     /** A ring spreading on it. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_RING = PARTICLE_TYPES.register("cascade_ring",
+            () -> new SimpleParticleType(false));
+    /** A drop of water or froth hopping out of the foot (the falls rebuilt from Neon's page, 2026-12-18). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_DROPLET = PARTICLE_TYPES.register("cascade_droplet",
+            () -> new SimpleParticleType(false));
+    /** The froth where the water curls over the lip. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_LIP = PARTICLE_TYPES.register("cascade_lip",
+            () -> new SimpleParticleType(false));
+    /** A light streak running down the falling water. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_STREAK = PARTICLE_TYPES.register("cascade_streak",
             () -> new SimpleParticleType(false));
 
     private SavannaParticles() {

@@ -8,7 +8,7 @@ import java.util.Random;
 import java.util.function.DoubleSupplier;
 
 import com.antcolonies.savanna.SavannaMod;
-import com.antcolonies.savanna.registry.SavannaParticles;
+import com.antcolonies.savanna.client.FallParticle;
 import com.antcolonies.savanna.registry.SavannaSounds;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -27,7 +27,6 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -41,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The falls of the highland and the drylands in the game ({@code docs/plans/highland.md}, step 6), on each player's own computer: one chunk a tick is looked over for the feet of
- * falling water ({@link LevelFalls}), round and round within 6 chunks; {@link FallsAir} lets go the foam and spray and says how loud they are, {@link FallBow}
+ * falling water ({@link LevelFalls}), round and round within 6 chunks; {@link FallsAir} lets go the foam, spray and the rest of a foot ({@code client/FallParticle} moves them) and says how loud they are, {@link FallBow}
  * where a rainbow stands. A fall a player makes there counts as well (the tag {@code living_falls}: the lands where they do). {@link DustClouds} calls it.
  */
 final class Falls {
@@ -54,7 +53,7 @@ final class Falls {
     private static final FallsAir.Heard HEARD = new FallsAir.Heard();
     private static final Long2ObjectOpenHashMap<List<FallsAir.Foot>> FOUND = new Long2ObjectOpenHashMap<>();
     private static final List<FallsAir.Foot> FEET = new ArrayList<>();
-    private static final List<Particle> PUFFS = new ArrayList<>(), FROTH = new ArrayList<>();
+    private static final List<Particle> UP = new ArrayList<>();
     private static int turn;
     private static boolean bow;
     private static Voice rumble, roar;
@@ -77,8 +76,7 @@ final class Falls {
     static void clear() { // (their sounds end by themselves with the world)
         FOUND.clear();
         FEET.clear();
-        PUFFS.clear();
-        FROTH.clear();
+        UP.clear();
         turn = 0;
         bow = false;
         Arrays.fill(BOW.bright, 0);
@@ -89,9 +87,8 @@ final class Falls {
 
     static void tick(ClientLevel level, Vec3 eye, double wanted) {
         look(level, Mth.floor(eye.x) >> 4, Mth.floor(eye.z) >> 4);
-        PUFFS.removeIf(p -> !p.isAlive());
-        FROTH.removeIf(p -> !p.isAlive());
-        AIR.tick(FEET, OUT, PUFFS.size(), FROTH.size(), eye.x, eye.y, eye.z, wanted);
+        UP.removeIf(p -> !p.isAlive());
+        AIR.tick(FEET, OUT, UP.size(), eye.x, eye.y, eye.z, wanted);
         bow = (bow || !FEET.isEmpty()) && BOW.tick(FEET, eye.x, eye.y, eye.z, level.getTimeOfDay(1), 1 - level.getRainLevel(1), level.getMoonBrightness(), wanted);
         FallsAir.heard(FEET, eye.x, eye.y, eye.z, HEARD);
         if (HEARD.rumble > 0.01 && gone(rumble)) {
@@ -130,45 +127,14 @@ final class Falls {
         }
     }
 
-    private static final FallsAir.Out OUT = new FallsAir.Out() {
-        @Override
-        public void foam(double x, double y, double z, double wayX, double wayZ, double big) {
-            let(PUFFS, SavannaParticles.CASCADE_FOAM.get(), x, y, z, wayX, big, wayZ);
-        }
-
-        @Override
-        public void spray(double x, double y, double z, double wayX, double wayZ, double big) {
-            let(PUFFS, SavannaParticles.CASCADE_SPRAY.get(), x, y, z, wayX, big, wayZ);
-        }
-
-        @Override
-        public void froth(double x, double y, double z, double wayX, double wayZ) {
-            if (water(x, y, z)) {
-                let(FROTH, SavannaParticles.CASCADE_SURFACE.get(), x, y + 0.02, z, wayX, 0, wayZ);
-            }
-        }
-
-        @Override
-        public void ring(double x, double y, double z) {
-            if (water(x, y, z)) {
-                let(FROTH, SavannaParticles.CASCADE_RING.get(), x, y + 0.03, z, 0, 0, 0);
-            }
+    private static final FallsAir.Out OUT = (part, foot, life) -> {
+        Minecraft mc = Minecraft.getInstance();
+        Particle p = mc.level == null ? null : FallParticle.make(mc.level, part, foot, life);
+        if (p != null) {
+            mc.particleEngine.add(p);
+            UP.add(p);
         }
     };
-
-    /** Open water's top lies there. */
-    private static boolean water(double x, double y, double z) {
-        ClientLevel level = Minecraft.getInstance().level;
-        BlockPos at = BlockPos.containing(x, y, z);
-        return level != null && level.getFluidState(at).isSource() && level.getBlockState(at.above()).isAir();
-    }
-
-    private static void let(List<Particle> up, ParticleOptions type, double x, double y, double z, double vx, double vy, double vz) {
-        Particle p = Minecraft.getInstance().particleEngine.createParticle(type, x, y, z, vx, vy, vz);
-        if (p != null) {
-            up.add(p);
-        }
-    }
 
     // ---------------------------------------------------------------- the rainbow
 

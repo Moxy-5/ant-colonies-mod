@@ -69,10 +69,18 @@ public final class SavannaMudClient {
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_POOL_MIDGE.get(), KopjeAirParticle.Midge::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_SUNBEAM_MOTE.get(), KopjeAirParticle.Mote::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_SUNBEAM.get(), SunbeamParticle.Provider::new);
-        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.CASCADE_FOAM.get(), FallParticle::foam);
-        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.CASCADE_SPRAY.get(), FallParticle::spray);
-        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.CASCADE_SURFACE.get(), FallParticle::froth);
-        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.CASCADE_RING.get(), RingParticle.Plunge::new);
+        falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_FOAM.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.FOAM);
+        falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_SPRAY.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.SPRAY);
+        falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_DROPLET.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.DROP);
+        falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_STREAK.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.STREAK);
+        falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_LIP.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.LIP);
+        falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_SURFACE.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.FROTH);
+        falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_RING.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.RING);
+    }
+
+    private static void falls(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event, net.minecraft.core.particles.SimpleParticleType type,
+            com.antcolonies.savanna.client.dust.FallsAir.Part part) {
+        event.registerSpriteSet(type, sprites -> FallParticle.pictures(part, sprites));
     }
 
     /**

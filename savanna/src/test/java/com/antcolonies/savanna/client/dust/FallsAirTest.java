@@ -21,41 +21,38 @@ class FallsAirTest {
     private static List<FallsAir.Foot> fall(int wide, int drop) {
         List<FallsAir.Foot> out = new ArrayList<>();
         for (int x = 0; x < wide; x++) {
-            out.add(new FallsAir.Foot(x - wide / 2, 64.89, 0, drop, 0, 1, true, true));
+            out.add(new FallsAir.Foot(x - wide / 2, 64.89, 0, drop, 0, 1, true, true, x == 0 || x == wide - 1 ? 0.7 : 1));
         }
         return out;
     }
 
     private static final class Seen implements FallsAir.Out {
-        final List<double[]> puffs = new ArrayList<>(), froth = new ArrayList<>();
-        int foam, spray, now, most, mostFroth;
+        final List<int[]> up = new ArrayList<>();
+        final int[] let = new int[FallsAir.Part.values().length], most = new int[let.length];
+        int now, mostUp;
 
-        private static int up(List<double[]> all, int now) {
-            all.removeIf(p -> p[0] <= now);
-            return all.size();
+        int foam() {
+            return most[FallsAir.Part.FOAM.ordinal()];
         }
 
         @Override
-        public void foam(double x, double y, double z, double wayX, double wayZ, double big) {
-            foam++;
-            puffs.add(new double[] {now + FallsAir.lives(big)});
+        public void let(FallsAir.Part part, FallsAir.Foot foot, int life) {
+            assertTrue(life >= part.least(foot) && life <= part.most(foot) && life >= 10, part + " lives " + life);
+            assertTrue(foot.pool() || !part.pool, part + " on rock");
+            let[part.ordinal()]++;
+            up.add(new int[] {now + life, part.ordinal()});
         }
 
-        @Override
-        public void spray(double x, double y, double z, double wayX, double wayZ, double big) {
-            spray++;
-            puffs.add(new double[] {now + FallsAir.lives(big)});
-        }
-
-        @Override
-        public void froth(double x, double y, double z, double wayX, double wayZ) {
-            assertTrue(Math.abs(z - 1.5) <= 9, "froth far from its fall");
-            froth.add(new double[] {now + 70});
-        }
-
-        @Override
-        public void ring(double x, double y, double z) {
-            froth.add(new double[] {now + 32});
+        /** Counts what is up now. */
+        int count() {
+            up.removeIf(p -> p[0] <= now);
+            int[] of = new int[let.length];
+            up.forEach(p -> of[p[1]]++);
+            for (int i = 0; i < of.length; i++) {
+                most[i] = Math.max(most[i], of[i]);
+            }
+            mostUp = Math.max(mostUp, up.size());
+            return up.size();
         }
     }
 
@@ -63,27 +60,40 @@ class FallsAirTest {
         FallsAir air = new FallsAir(new Random(5));
         Seen seen = new Seen();
         for (; seen.now < 400; seen.now++) {
-            int up = Seen.up(seen.puffs, seen.now), froth = Seen.up(seen.froth, seen.now);
-            seen.most = Math.max(seen.most, up);
-            seen.mostFroth = Math.max(seen.mostFroth, froth);
-            air.tick(feet, seen, up, froth, 0, 66, z, wanted);
+            air.tick(feet, seen, seen.count(), 0, 66, z, wanted);
         }
         return seen;
     }
 
+    private static int most(Seen seen, FallsAir.Part part) {
+        return seen.most[part.ordinal()];
+    }
+
+    /** Neon's page keeps 8 puffs of foam, 3 of mist, 5 drops, 3 patches of froth and 2 rings up at every block of a cascade's foot; a great fall has half as many again. */
     @Test
-    void foamAndSprayStandAtTheFootNearby() {
+    void theFootHoldsThePagesBank() {
+        Seen little = run(fall(4, 2), 6, 1);
+        int[] page = {32, 12, 20, 7, 4, 12, 8}; // (4 feet: foam, mist, drops, streaks 0.9 a block of drop, a lip each, froth, rings)
+        for (FallsAir.Part part : FallsAir.Part.values()) {
+            int want = page[part.ordinal()], got = most(little, part);
+            assertTrue(got >= want * 0.9 && got <= want * 1.7 + 6, "a cascade's " + part + ": " + got + " up at most, the page has " + want);
+        }
         List<FallsAir.Foot> great = fall(10, 10);
         Seen near = run(great, 12, 1), off = run(great, 50, 1), gone = run(great, 80, 1), half = run(great, 12, 0.5), none = run(great, 12, 0);
-        assertTrue(near.foam > 100 && near.spray > near.foam && near.mostFroth > 3, "a great fall near by: " + near.foam + " of foam, " + near.spray + " of spray, froth " + near.mostFroth);
-        assertTrue(near.most > 25 && near.most < 60, "the page's 3.8 a foot, so about 38: " + near.most);
-        assertTrue(off.most < near.most * 0.7 && off.most > 0 && half.most < near.most * 0.75, "thinner: " + off.most + ", " + half.most);
-        assertEquals(0, gone.foam + gone.spray + gone.mostFroth);
-        assertEquals(0, none.foam + none.spray + none.mostFroth);
-        Seen little = run(fall(4, 2), 12, 1);
-        assertTrue(little.most > 0 && little.most < 14, "a cascade: " + little.most);
+        assertTrue(near.foam() >= 108 && near.foam() <= 190, "a great fall's foam, 12 a foot: " + near.foam());
+        assertTrue(most(near, FallsAir.Part.STREAK) >= 75 && most(near, FallsAir.Part.SPRAY) >= 40, "its streaks and mist: " + most(near, FallsAir.Part.STREAK) + ", " + most(near, FallsAir.Part.SPRAY));
+        assertTrue(off.foam() < near.foam() * 0.7 && off.foam() > 0 && half.foam() < near.foam() * 0.75, "thinner far off and at Decreased: " + off.foam() + ", " + half.foam());
+        assertEquals(0, most(off, FallsAir.Part.DROP) + most(off, FallsAir.Part.STREAK) + most(off, FallsAir.Part.RING), "the small parts are seen only near by");
+        assertEquals(0, gone.mostUp + none.mostUp);
+        List<FallsAir.Foot> rock = new ArrayList<>();
+        fall(4, 6).forEach(f -> rock.add(new FallsAir.Foot(f.x(), 65, f.z(), f.drop(), 0, 1, false, true, 1)));
+        Seen dry = run(rock, 6, 1);
+        assertTrue(dry.foam() > 20 && most(dry, FallsAir.Part.FROTH) + most(dry, FallsAir.Part.RING) == 0, "on rock: foam, no froth or rings");
+        long from = System.nanoTime();
         Seen huge = run(fall(400, 10), 12, 1);
-        assertTrue(huge.most <= FallsAir.MOST && huge.mostFroth <= FallsAir.MOST_FROTH, "the most: " + huge.most + ", " + huge.mostFroth);
+        assertTrue(huge.mostUp <= FallsAir.MOST && huge.mostUp > FallsAir.MOST * 0.9, "the most: " + huge.mostUp);
+        System.out.println(String.format(Locale.ROOT, "[falls] up at once: a cascade 4 wide %d, a great fall 10 wide %d (foam %d); 400 feet cost the rule %.3f ms a tick",
+                little.mostUp, near.mostUp, near.foam(), (System.nanoTime() - from) / 4e8));
     }
 
     @Test
