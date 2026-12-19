@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.Comparator;
 import java.util.List;
 
@@ -527,7 +528,7 @@ final class EagleMind {
         down = false;
         wanted = 0;
         Level level = e.level();
-        if (e.young() || e.leaving || e.nest == null || !level.hasChunkAt(e.nest)) {
+        if (e.young() || e.leaving || e.nest == null || !LandReady.at(level, e.nest)) {
             return;
         }
         BlockState s = level.getBlockState(e.nest);
@@ -584,7 +585,7 @@ final class EagleMind {
     private boolean rebuildable() {
         Level level = e.level();
         BlockPos n = e.nest;
-        if (n == null || !level.hasChunkAt(n)) {
+        if (n == null || !LandReady.at(level, n)) {
             return false;
         }
         BlockState here = level.getBlockState(n);
@@ -662,7 +663,7 @@ final class EagleMind {
                 lookRing++;
             }
             int x = n.getX() + dx, z = n.getZ() + dz;
-            if (dx * dx + dz * dz > reach * reach || !level.hasChunkAt(new BlockPos(x, n.getY(), z))) {
+            if (dx * dx + dz * dz > reach * reach || !LandReady.at(level, new BlockPos(x, n.getY(), z))) {
                 continue;
             }
             BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
@@ -1735,7 +1736,7 @@ final class EagleMind {
 
     /** Whether this kill goes home to its chick: a male with a chick in his nest and a way in, under his hares a day. */
     private boolean huntsForChick() {
-        return e.life().isMale() && e.nest != null && e.level().hasChunkAt(e.nest) && chickIn() && nestLane() != null
+        return e.life().isMale() && e.nest != null && LandReady.at(e.level(), e.nest) && chickIn() && nestLane() != null
                 && (e.broughtDay != e.day() || e.brought < CHICK_MEALS);
     }
 
@@ -1890,7 +1891,7 @@ final class EagleMind {
         if (e.tickCount >= nestCheckAt) {
             nestCheckAt = e.tickCount + 20;
             Level level = e.level();
-            keeps = level.hasChunkAt(e.nest) && level.getBlockState(e.nest).getBlock() instanceof com.antcolonies.savanna.block.EagleNestBlock
+            keeps = LandReady.at(level, e.nest) && level.getBlockState(e.nest).getBlock() instanceof com.antcolonies.savanna.block.EagleNestBlock
                     && (com.antcolonies.savanna.block.EagleEggBlock.egg(level, e.nest) || chickIn() || wantsToLay());
         }
         return keeps;
@@ -1903,7 +1904,7 @@ final class EagleMind {
      */
     private boolean wantsToLay() {
         Level level = e.level();
-        if (e.nest == null || e.leaving || e.life().isMale() || !e.life().readyToBreed() || roosting() || !level.hasChunkAt(e.nest)
+        if (e.nest == null || e.leaving || e.life().isMale() || !e.life().readyToBreed() || roosting() || !LandReady.at(level, e.nest)
                 || !com.antcolonies.savanna.block.EagleNestBlock.lined(level.getBlockState(e.nest))) {
             return false;
         }
@@ -1956,7 +1957,7 @@ final class EagleMind {
         int top = nest.getY() + 1;
         for (int x = nest.getX() - TREE_REACH; x <= nest.getX() + TREE_REACH; x++) {
             for (int z = nest.getZ() - TREE_REACH; z <= nest.getZ() + TREE_REACH; z++) {
-                if (level.hasChunkAt(new BlockPos(x, nest.getY(), z))) {
+                if (LandReady.at(level, new BlockPos(x, nest.getY(), z))) {
                     top = Math.max(top, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z));
                 }
             }
@@ -1967,7 +1968,7 @@ final class EagleMind {
     /** Whether all the land a nest's way in is read from ({@link NestLane#REACH} round it) is loaded: only then is it judged. */
     static boolean laneLand(Level level, BlockPos nest) {
         int r = NestLane.REACH;
-        return level.hasChunksAt(nest.offset(-r, 0, -r), nest.offset(r, 0, r));
+        return LandReady.round(level, nest, r);
     }
 
     /** A nest's way in, read from the world by the rule the nest was placed by ({@link NestLane}). */
@@ -1978,12 +1979,12 @@ final class EagleMind {
             @Override
             public boolean solid(int x, int y, int z) {
                 p.set(x, y, z);
-                return !level.hasChunkAt(p) || !level.getBlockState(p).getCollisionShape(level, p).isEmpty();
+                return !LandReady.at(level, p) || !level.getBlockState(p).getCollisionShape(level, p).isEmpty();
             }
 
             @Override
             public boolean skyOver(int x, int y, int z) {
-                return level.hasChunkAt(p.set(x, y, z)) && level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) <= y;
+                return LandReady.at(level, p.set(x, y, z)) && level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) <= y;
             }
         }, nest.getX(), nest.getY(), nest.getZ());
     }
@@ -2191,13 +2192,13 @@ final class EagleMind {
      */
     static Vec3 spot(Level level, BlockPos perch) {
         double top = 1.0;
-        if (level.hasChunkAt(perch) && level.getBlockState(perch).getBlock() instanceof com.antcolonies.savanna.block.EagleNestBlock) {
+        if (LandReady.at(level, perch) && level.getBlockState(perch).getBlock() instanceof com.antcolonies.savanna.block.EagleNestBlock) {
             // on a nest: the middle of the cup's floor (an eagle's own nest: beside it, standOn)
             return new Vec3(perch.getX() + 0.5, perch.getY() + com.antcolonies.savanna.block.EagleNestBlock.floor(level.getBlockState(perch)),
                     perch.getZ() + 0.5);
         }
         double x = 0.5, z = 0.5;
-        if (level.hasChunkAt(perch)) {
+        if (LandReady.at(level, perch)) {
             var shape = level.getBlockState(perch).getCollisionShape(level, perch);
             if (!shape.isEmpty()) {
                 top = shape.max(net.minecraft.core.Direction.Axis.Y);
@@ -2249,7 +2250,7 @@ final class EagleMind {
 
     /** Whether a perch block still stands: a tree's log or leaves, open over it. */
     static boolean perchStands(Level level, BlockPos p) {
-        if (!level.hasChunkAt(p)) {
+        if (!LandReady.at(level, p)) {
             return true;                                    // (not loaded: it cannot have changed)
         }
         BlockState s = level.getBlockState(p);
@@ -2274,7 +2275,7 @@ final class EagleMind {
                     continue;
                 }
                 int x = around.getX() + dx, z = around.getZ() + dz;
-                if (!level.hasChunkAt(p.set(x, around.getY(), z))) {
+                if (!LandReady.at(level, p.set(x, around.getY(), z))) {
                     continue;
                 }
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
@@ -2308,7 +2309,7 @@ final class EagleMind {
     private double groundAt(double x, double z) {
         Level level = e.level();
         int bx = Mth.floor(x), bz = Mth.floor(z);
-        if (!level.hasChunkAt(new BlockPos(bx, (int) e.getY(), bz))) {
+        if (!LandReady.at(level, new BlockPos(bx, (int) e.getY(), bz))) {
             return e.getY() - height;
         }
         return level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -614,7 +615,7 @@ public class DragonflyEntity extends SmallCreature {
     @Nullable
     static BlockPos openWater(LevelReader level, int x, int z) {
         BlockPos col = new BlockPos(x, 0, z);
-        if (!level.hasChunkAt(col)) {
+        if (!LandReady.at(level, col)) {
             return null;
         }
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
@@ -724,7 +725,7 @@ public class DragonflyEntity extends SmallCreature {
      * (anywhere, for one with no water).
      */
     static List<Spot> perchesIn(LevelReader level, List<BlockPos> water, int x, int z) {
-        if (!level.hasChunkAt(new BlockPos(x, 0, z))) {
+        if (!LandReady.at(level, new BlockPos(x, 0, z))) {
             return List.of();
         }
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;

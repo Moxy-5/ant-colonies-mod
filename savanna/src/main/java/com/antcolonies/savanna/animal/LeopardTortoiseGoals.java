@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.EnumSet;
 
 import javax.annotation.Nullable;
@@ -449,7 +450,7 @@ final class LeopardTortoiseGoals {
                         continue;
                     }
                     int x = here.getX() + dx, z = here.getZ() + dz;
-                    if (!level.hasChunkAt(new BlockPos(x, here.getY(), z))) {
+                    if (!LandReady.at(level, new BlockPos(x, here.getY(), z))) {
                         continue;
                     }
                     BlockPos cell = GroundTop.cell(level, x, z);
@@ -489,7 +490,7 @@ final class LeopardTortoiseGoals {
                         continue;
                     }
                     int x = from.getX() + dx, z = from.getZ() + dz;
-                    if (!level.hasChunkAt(new BlockPos(x, from.getY(), z))) {
+                    if (!LandReady.at(level, new BlockPos(x, from.getY(), z))) {
                         continue;
                     }
                     BlockPos cell = GroundTop.cell(level, x, z);

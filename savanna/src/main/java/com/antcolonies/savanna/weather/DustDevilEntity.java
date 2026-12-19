@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.weather;
 
+import com.antcolonies.colony.LandReady;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -182,7 +183,7 @@ public class DustDevilEntity extends Entity {
 
     private Ground ground(double x, double z) {
         BlockPos at = BlockPos.containing(x, getY(), z);
-        if (!level().isLoaded(at)) {
+        if (!LandReady.at(level(), at)) {
             return new Ground(getY(), false, false);
         }
         BlockPos top = level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, at);

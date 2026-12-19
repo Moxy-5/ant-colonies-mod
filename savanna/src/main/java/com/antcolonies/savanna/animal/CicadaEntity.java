@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -348,7 +349,7 @@ public class CicadaEntity extends SmallCreature implements SingingInsect {
      */
     @Nullable
     public static Bark inColumn(Level level, int x, int z, RandomSource random) {
-        if (!level.hasChunk(x >> 4, z >> 4)) {
+        if (!LandReady.chunk(level, x >> 4, z >> 4)) {
             return null;
         }
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, ground = top - 32;

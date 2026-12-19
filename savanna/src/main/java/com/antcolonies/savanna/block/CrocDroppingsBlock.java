@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.colony.LandReady;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
@@ -81,7 +82,7 @@ public class CrocDroppingsBlock extends Block {
     public static boolean drop(ServerLevel level, BlockPos pos) {
         BlockState fresh = SavannaBlocks.CROC_DROPPINGS.get().defaultBlockState();
         for (BlockPos at : new BlockPos[] {pos, pos.above()}) {
-            if (level.isLoaded(at) && level.getBlockState(at).isAir() && fresh.canSurvive(level, at)) {
+            if (LandReady.at(level, at) && level.getBlockState(at).isAir() && fresh.canSurvive(level, at)) {
                 level.setBlock(at, fresh, Block.UPDATE_ALL);
                 return true;
             }

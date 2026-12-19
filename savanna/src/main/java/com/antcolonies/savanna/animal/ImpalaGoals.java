@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -481,7 +482,7 @@ final class ImpalaGoals {
                 for (int dy = -1; dy <= 1; dy++) {
                     BlockPos p = born.offset(dx, dy, dz);
                     double d = dx * dx + dz * dz;
-                    if (d > reach * reach || !level.isLoaded(p)) {
+                    if (d > reach * reach || !LandReady.at(level, p)) {
                         continue;
                     }
                     BlockState s = level.getBlockState(p);
@@ -1103,7 +1104,7 @@ final class ImpalaGoals {
             float off = (k + 1) / 2 * 15.0F * (k % 2 == 1 ? -1.0F : 1.0F);
             float a = (yaw + off) * Mth.DEG_TO_RAD;
             int x = Mth.floor(i.getX() - Mth.sin(a) * far), z = Mth.floor(i.getZ() + Mth.cos(a) * far);
-            if (!level.hasChunkAt(new BlockPos(x, i.getBlockY(), z))) {
+            if (!LandReady.at(level, new BlockPos(x, i.getBlockY(), z))) {
                 continue;
             }
             BlockPos cell = GroundTop.cell(level, x, z);
@@ -1427,7 +1428,7 @@ final class ImpalaGoals {
                         continue;
                     }
                     int x = from.getX() + dx, z = from.getZ() + dz;
-                    if (!level.hasChunkAt(new BlockPos(x, from.getY(), z))) {
+                    if (!LandReady.at(level, new BlockPos(x, from.getY(), z))) {
                         continue;
                     }
                     BlockPos cell = GroundTop.cell(level, x, z);
@@ -1459,7 +1460,7 @@ final class ImpalaGoals {
         for (int dx = -clear; dx <= clear; dx += 2) {
             for (int dz = -clear; dz <= clear; dz += 2) {
                 int x = cell.getX() + dx, z = cell.getZ() + dz;
-                if (!level.hasChunkAt(new BlockPos(x, cell.getY(), z))) {
+                if (!LandReady.at(level, new BlockPos(x, cell.getY(), z))) {
                     continue;
                 }
                 if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) > cell.getY() + OPEN_TALL) {

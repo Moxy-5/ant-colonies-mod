@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.tree.acacia;
 
+import com.antcolonies.colony.LandReady;
 import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
@@ -76,7 +77,7 @@ public final class TrunkCuts {
         }
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);
-            if (!level.isLoaded(n)) {
+            if (!LandReady.at(level, n)) {
                 continue;
             }
             BlockState ns = level.getBlockState(n);
@@ -290,7 +291,7 @@ public final class TrunkCuts {
                         || wood.contains(o.asLong())) {
                     continue;
                 }
-                if (o.equals(removed) || level.isLoaded(o) && level.getBlockState(o).getBlock() == block) {
+                if (o.equals(removed) || LandReady.at(level, o) && level.getBlockState(o).getBlock() == block) {
                     wood.add(o.asLong());
                     queue.add(o);
                 }
@@ -407,7 +408,7 @@ public final class TrunkCuts {
                         continue;
                     }
                     p.set(at.getX() + nx, at.getY(), at.getZ() + nz);
-                    boolean wood = remembered.contains(k) || level.isLoaded(p) && kindOf(level.getBlockState(p).getBlock()) == kind
+                    boolean wood = remembered.contains(k) || LandReady.at(level, p) && kindOf(level.getBlockState(p).getBlock()) == kind
                             && (owner == null || owner.trunk.contains(BlockPos.asLong(p.getX() - owner.foot.getX(), p.getY() - owner.foot.getY(),
                                     p.getZ() - owner.foot.getZ())));
                     if (wood) {

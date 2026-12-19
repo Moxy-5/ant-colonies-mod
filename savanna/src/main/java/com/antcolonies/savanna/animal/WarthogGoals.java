@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.entity.body.Duets;
 
 import java.util.EnumSet;
@@ -1109,7 +1110,7 @@ final class WarthogGoals {
                         continue;
                     }
                     int x = from.getX() + dx, z = from.getZ() + dz;
-                    if (!level.hasChunkAt(new BlockPos(x, y, z))) {
+                    if (!LandReady.at(level, new BlockPos(x, y, z))) {
                         continue;
                     }
                     BlockPos cell = GroundTop.cell(level, x, z);
@@ -1140,7 +1141,7 @@ final class WarthogGoals {
                         continue;
                     }
                     int x = from.getX() + dx, z = from.getZ() + dz;
-                    if (!level.hasChunkAt(new BlockPos(x, from.getY(), z))) {
+                    if (!LandReady.at(level, new BlockPos(x, from.getY(), z))) {
                         continue;
                     }
                     BlockPos cell = GroundTop.cell(level, x, z);
@@ -1173,7 +1174,7 @@ final class WarthogGoals {
                         continue;
                     }
                     int x = from.getX() + dx, z = from.getZ() + dz;
-                    if (!level.hasChunkAt(new BlockPos(x, from.getY(), z))) {
+                    if (!LandReady.at(level, new BlockPos(x, from.getY(), z))) {
                         continue;
                     }
                     BlockPos cell = GroundTop.cell(level, x, z);

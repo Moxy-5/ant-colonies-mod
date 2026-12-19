@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.block.ground;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -62,7 +63,7 @@ public class RockPoolBlock extends Block {
         for (int i = 0; i < out.size() && out.size() < MOST; i++) {
             for (Direction way : Direction.Plane.HORIZONTAL) {
                 BlockPos next = out.get(i).relative(way);
-                if (!out.contains(next) && level.isLoaded(next) && level.getBlockState(next).getBlock() instanceof RockPoolBlock) {
+                if (!out.contains(next) && LandReady.at(level, next) && level.getBlockState(next).getBlock() instanceof RockPoolBlock) {
                     out.add(next);
                 }
             }

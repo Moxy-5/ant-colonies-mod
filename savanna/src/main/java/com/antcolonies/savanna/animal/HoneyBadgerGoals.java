@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.savanna.block.ground.Turf;
 import java.util.EnumSet;
 
@@ -861,7 +862,7 @@ final class HoneyBadgerGoals {
                             continue;
                         }
                         int x = here.getX() + dx, z = here.getZ() + dz;
-                        if (!level.hasChunkAt(new BlockPos(x, here.getY(), z))) {
+                        if (!LandReady.at(level, new BlockPos(x, here.getY(), z))) {
                             continue;
                         }
                         BlockPos ground = GroundTop.cell(level, x, z).below();
@@ -908,7 +909,7 @@ final class HoneyBadgerGoals {
                 float way = heading + (b.getRandom().nextFloat() - 0.5F) * (90.0F + i * 30.0F);
                 double far = (b.full() ? 16.0 : 7.0) + b.getRandom().nextDouble() * (b.full() ? 8.0 : 5.0);
                 int x = Mth.floor(b.getX() - Mth.sin(way * Mth.DEG_TO_RAD) * far), z = Mth.floor(b.getZ() + Mth.cos(way * Mth.DEG_TO_RAD) * far);
-                if (!level.hasChunkAt(new BlockPos(x, b.getBlockY(), z))) {
+                if (!LandReady.at(level, new BlockPos(x, b.getBlockY(), z))) {
                     continue;
                 }
                 BlockPos cell = GroundTop.cell(level, x, z);

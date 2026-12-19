@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.watch;
 
+import com.antcolonies.colony.LandReady;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -197,7 +198,7 @@ public final class PythonSoak {
                 double a = random.nextDouble() * Math.PI * 2.0, r = NEAR + random.nextDouble() * (FAR - NEAR);
                 int x = top.getX() + (int) Math.round(Math.cos(a) * r), z = top.getZ() + (int) Math.round(Math.sin(a) * r);
                 BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-                if (!level.isLoaded(at) || !RockPythonEntity.canSpawn(type, level, MobSpawnType.NATURAL, at, random)) {
+                if (!LandReady.at(level, at) || !RockPythonEntity.canSpawn(type, level, MobSpawnType.NATURAL, at, random)) {
                     continue;
                 }
                 RockPythonEntity p = type.spawn(level, at, MobSpawnType.NATURAL);

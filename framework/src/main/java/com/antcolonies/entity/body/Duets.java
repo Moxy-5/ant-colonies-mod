@@ -1,5 +1,6 @@
 package com.antcolonies.entity.body;
 
+import com.antcolonies.colony.LandReady;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -522,7 +523,7 @@ public final class Duets {
                 if (nx * nx + nz * nz > reach * reach) {
                     continue;                               // (this column lies outside the ring)
                 }
-                if (!level.hasChunkAt(p.set(cx, floor, cz))) {
+                if (!LandReady.at(level, p.set(cx, floor, cz))) {
                     return "not loaded: " + p.toShortString();
                 }
                 if (!open(level, p.set(cx, floor, cz), d.waterOk()) || !open(level, p.set(cx, floor + 1, cz), false)

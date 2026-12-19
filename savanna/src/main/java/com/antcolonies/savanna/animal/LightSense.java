@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,7 +46,7 @@ public final class LightSense {
             }
         }
         for (BlockPos s : samples) {
-            if (!level.isLoaded(s)) {
+            if (!LandReady.at(level, s)) {
                 continue;
             }
             int l = level.getBrightness(LightLayer.BLOCK, s);
@@ -63,7 +64,7 @@ public final class LightSense {
             int upLight = bestLight;
             for (Direction d : Direction.values()) {
                 BlockPos n = p.relative(d);
-                if (level.isLoaded(n)) {
+                if (LandReady.at(level, n)) {
                     int l = level.getBrightness(LightLayer.BLOCK, n);
                     if (l > upLight) {
                         upLight = l;

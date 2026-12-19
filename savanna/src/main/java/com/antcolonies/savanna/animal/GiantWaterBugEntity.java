@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -1226,7 +1227,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
      */
     private boolean knockedDown(ServerLevel level, @Nullable Vec3 from) {
         BlockPos.MutableBlockPos p = BlockPos.containing(getX(), getY(), getZ()).mutable();
-        for (int i = 0; i < 16 && level.isLoaded(p); i++, p.move(Direction.DOWN)) {
+        for (int i = 0; i < 16 && LandReady.at(level, p); i++, p.move(Direction.DOWN)) {
             BlockState s = level.getBlockState(p);
             if (s.getFluidState().is(FluidTags.WATER)) {
                 BlockPos w = topWater(level, p.getX(), p.getZ());
@@ -1314,7 +1315,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
      */
     private void atLight(ServerLevel level) {
         long t = dayTime(level);
-        if (!level.isLoaded(light) || !LightSense.shines(level, light) || t >= LIGHT_TILL || t < FLIGHT_FROM) {
+        if (!LandReady.at(level, light) || !LightSense.shines(level, light) || t >= LIGHT_TILL || t < FLIGHT_FROM) {
             light = null;                                // back to water next
             underLight = null;
             return;
@@ -1363,7 +1364,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
                 }
                 for (int y = l.getY() + 1; y >= l.getY() - LIGHT_DROP; y--) {
                     BlockPos p = new BlockPos(l.getX() + dx, y, l.getZ() + dz);
-                    if (!level.isLoaded(p)) {
+                    if (!LandReady.at(level, p)) {
                         break;
                     }
                     BlockState s = level.getBlockState(p);
@@ -1843,7 +1844,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     @Nullable
     public static BlockPos topWater(LevelReader level, int x, int z) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
-        if (!level.hasChunkAt(p)) {
+        if (!LandReady.at(level, p)) {
             return null;
         }
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;

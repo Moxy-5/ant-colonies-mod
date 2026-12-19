@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.List;
 import java.util.UUID;
 
@@ -1124,7 +1125,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
                     }
                     for (int dy = -1; dy <= 2; dy++) {
                         BlockPos p = at.offset(dx, dy, dz);
-                        if (!level().isLoaded(p)) {
+                        if (!LandReady.at(level(), p)) {
                             continue;
                         }
                         double x = p.getX() + 0.5, y = p.getY(), z = p.getZ() + 0.5;

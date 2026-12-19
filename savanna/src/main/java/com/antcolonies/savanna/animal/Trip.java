@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import javax.annotation.Nullable;
 
 import com.antcolonies.colony.GroundTop;
@@ -131,7 +132,7 @@ public final class Trip {
             double a = Math.toRadians(t[0]), far = LEG * t[1], cos = Math.cos(a), sin = Math.sin(a);
             double x = mob.getX() + (ux * cos - uz * sin) * far, z = mob.getZ() + (ux * sin + uz * cos) * far;
             BlockPos column = BlockPos.containing(x, mob.getY(), z);
-            if (!level.hasChunkAt(column)) {
+            if (!LandReady.at(level, column)) {
                 if (straight == null) {
                     return null;                        // the way straight on is not loaded: it waits
                 }

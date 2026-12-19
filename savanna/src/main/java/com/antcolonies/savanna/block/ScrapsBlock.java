@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.colony.LandReady;
 import javax.annotation.Nullable;
 
 import com.mojang.serialization.MapCodec;
@@ -208,7 +209,7 @@ public class ScrapsBlock extends BushBlock implements LiquidBlockContainer {
     }
 
     private static boolean place(ServerLevel level, BlockPos pos, BlockState fresh) {
-        if (!level.isLoaded(pos)) {
+        if (!LandReady.at(level, pos)) {
             return false;
         }
         BlockState there = level.getBlockState(pos);

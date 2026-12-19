@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -915,7 +916,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         for (int dx = -reach; dx <= reach; dx++) {
             for (int dz = -reach; dz <= reach; dz++) {
                 int x = cx + dx, z = cz + dz;
-                if (dx * dx + dz * dz > reach * reach || !level.hasChunk(x >> 4, z >> 4)) {
+                if (dx * dx + dz * dz > reach * reach || !LandReady.chunk(level, x >> 4, z >> 4)) {
                     continue;
                 }
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
@@ -990,7 +991,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         if (hole == null) {
             return 0;
         }
-        if (!level.isLoaded(hole)) {
+        if (!LandReady.at(level, hole)) {
             return 1;
         }
         BlockState s = level.getBlockState(hole);
@@ -1027,7 +1028,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         Set<BlockPos> taken = holesTaken(level);
         List<BlockPos> out = new ArrayList<>();
         for (BlockPos h : near) {
-            if (taken.contains(h) || h.equals(refusedHole) || !level.isLoaded(h)
+            if (taken.contains(h) || h.equals(refusedHole) || !LandReady.at(level, h)
                     || awayFrom != null && Vec3.atCenterOf(h).distanceTo(awayFrom) < AWAY_NEAR) {
                 continue;
             }
@@ -1695,7 +1696,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         double bestD = REACH_HIVE * REACH_HIVE;
         for (Hive h : HiveBook.get(level).all()) {
             double d = h.pos.distToCenterSqr(position());
-            if (d >= bestD || !level.isLoaded(h.pos) || h.bivouac || h.honey < HONEY_LEAST) {
+            if (d >= bestD || !LandReady.at(level, h.pos) || h.bivouac || h.honey < HONEY_LEAST) {
                 continue;
             }
             BlockState s = level.getBlockState(h.pos);

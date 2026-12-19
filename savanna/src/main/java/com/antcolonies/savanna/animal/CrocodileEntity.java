@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.SteadyController;
 import java.util.EnumSet;
@@ -439,7 +440,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         if (gravid || !carried.isEmpty() || hatchSite != null) {
             return true;
         }
-        if (nestAt == null || !level().isLoaded(nestAt)) {
+        if (nestAt == null || !LandReady.at(level(), nestAt)) {
             return false; // (a mother led or boated far from her nest never loads its land, review R9-10)
         }
         var state = level().getBlockState(nestAt);
@@ -500,7 +501,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             return null;
         }
         if (nestAt != null) {
-            return level().isLoaded(nestAt) ? nestAt : null; // taken far from it she guards nothing and plans no way home (review R9-10)
+            return LandReady.at(level(), nestAt) ? nestAt : null; // taken far from it she guards nothing and plans no way home (review R9-10)
         }
         return crecheAt != null && level().getGameTime() < crecheUntil ? BlockPos.containing(crecheAt) : null;
     }
@@ -965,7 +966,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         for (int i = 0; i < 10; i++) {
             double a = random.nextDouble() * Math.PI * 2, d = 10 + random.nextDouble() * 6;
             BlockPos at = BlockPos.containing(getX() + Math.cos(a) * d, getY(), getZ() + Math.sin(a) * d);
-            if (level().isLoaded(at) && level().getFluidState(at).is(FluidTags.WATER) && Vec3.atCenterOf(at).distanceToSqr(danger) > far) {
+            if (LandReady.at(level(), at) && level().getFluidState(at).is(FluidTags.WATER) && Vec3.atCenterOf(at).distanceToSqr(danger) > far) {
                 far = Vec3.atCenterOf(at).distanceToSqr(danger);
                 best = Vec3.atCenterOf(at);
             }
@@ -1278,7 +1279,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         java.util.List<CrocodileEntity> all = level.getEntitiesOfClass(CrocodileEntity.class,
                 getBoundingBox().inflate(SAND_REACH + 4.0, 12.0, SAND_REACH + 4.0), c -> c != this);
         java.util.List<HippoEntity> hippos = hipposWithin(SAND_REACH);
-        if (sandAt != null && level.isLoaded(sandAt) && sandBank(level, sandAt) && !taken(all, sandAt.getX() + 0.5, sandAt.getZ() + 0.5)
+        if (sandAt != null && LandReady.at(level, sandAt) && sandBank(level, sandAt) && !taken(all, sandAt.getX() + 0.5, sandAt.getZ() + 0.5)
                 && !byHippo(hippos, sandAt.getX() + 0.5, sandAt.getZ() + 0.5)) {
             return true;
         }
@@ -1301,7 +1302,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
                 }
                 for (int dy = 0; dy <= 3; dy++) {   // a bank flush with the water or a block or two over it
                     p.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
-                    if (!level.isLoaded(p)) {
+                    if (!LandReady.at(level, p)) {
                         break;
                     }
                     if (sandBank(level, p) && !taken(all, p.getX() + 0.5, p.getZ() + 0.5) && !byHippo(hippos, p.getX() + 0.5, p.getZ() + 0.5)) {

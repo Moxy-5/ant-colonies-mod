@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -610,7 +611,7 @@ final class ImpalaRams {
                 double t = a + Math.toRadians(turn);
                 int x = Mth.floor(home.getX() + 0.5 + Math.cos(t) * far), z = Mth.floor(home.getZ() + 0.5 + Math.sin(t) * far);
                 BlockPos col = new BlockPos(x, son.getBlockY(), z);
-                if (!level.hasChunkAt(col)) {
+                if (!LandReady.at(level, col)) {
                     if (pick == null) {
                         pick = col;                          // (far land not loaded: the first try, at his own height)
                     }

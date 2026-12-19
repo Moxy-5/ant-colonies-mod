@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -72,7 +73,7 @@ public final class Grazing {
     public static BlockPos plantAt(Level level, double jawX, double feetY, double jawZ) {
         BlockPos at = BlockPos.containing(jawX, feetY + 0.2, jawZ);
         for (BlockPos p : List.of(at, at.above())) {
-            if (level.isLoaded(p) && edible(level.getBlockState(p))) {
+            if (LandReady.at(level, p) && edible(level.getBlockState(p))) {
                 return p;
             }
         }
@@ -94,7 +95,7 @@ public final class Grazing {
                 for (int dy = -1; dy <= 1; dy++) {
                     BlockPos p = stand.offset(dx, dy, dz);
                     double d = dx * dx + dz * dz;
-                    if (d < bestD && level.isLoaded(p) && what.test(level.getBlockState(p))) {
+                    if (d < bestD && LandReady.at(level, p) && what.test(level.getBlockState(p))) {
                         bestD = d;
                         best = p;
                     }
@@ -152,7 +153,7 @@ public final class Grazing {
      */
     @Nullable
     public static BlockPos grassStand(Level level, int x, int z, int y, int dy) {
-        if (!level.hasChunkAt(new BlockPos(x, y, z))) {
+        if (!LandReady.at(level, new BlockPos(x, y, z))) {
             return null;
         }
         BlockPos stand = GroundTop.cell(level, x, z);
@@ -168,7 +169,7 @@ public final class Grazing {
      * not loaded (an animal led far from home never loads it, review R9-17) or it holds no water (at its block or the one over it).
      */
     public static int waterTop(Level level, @Nullable BlockPos pool) {
-        if (pool == null || !level.isLoaded(pool)) {
+        if (pool == null || !LandReady.at(level, pool)) {
             return Integer.MIN_VALUE;
         }
         BlockPos.MutableBlockPos p = pool.mutable();
@@ -189,7 +190,7 @@ public final class Grazing {
     /** Where a grazer would stand on dry bank in the column x, z: its ground's top level with the water's top {@code w} or a block over; else null. */
     @Nullable
     public static BlockPos bankStand(Level level, int x, int z, int w) {
-        if (!level.hasChunkAt(new BlockPos(x, w, z))) {
+        if (!LandReady.at(level, new BlockPos(x, w, z))) {
             return null;
         }
         BlockPos stand = GroundTop.cell(level, x, z);

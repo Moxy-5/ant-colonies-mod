@@ -86,7 +86,7 @@ public class SavannaLoadingTests {
                 int height = ground.generator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ground.level(), ground.random());
                 long t2 = System.nanoTime();
                 var rivers = com.antcolonies.savanna.worldgen.Highland.rivers(ground.random());
-                if (i % 4 == 0 && (rivers == null || rivers.chunk(x >> 4, z >> 4) == null)) { // (the highland's rivers are cut after Minecraft's own answer)
+                if ((rivers == null || rivers.chunk(x >> 4, z >> 4) == null)) { // (the highland's rivers are cut after Minecraft's own answer)
                     // Loading time, 2026-11-10: the remembered ground heights (both kinds from one look down the column)
                     // must be exactly Minecraft's own answers.
                     int keptTop = com.antcolonies.savanna.worldgen.GroundHeights.at(ground.generator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, ground.level(), ground.random());

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.watch;
 
+import com.antcolonies.colony.LandReady;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -308,7 +309,7 @@ public final class HoleSoak {
 
     private static DeathsHeadHawkMothEntity spawnMoth(ServerLevel level, BlockPos pos) {
         EntityType<DeathsHeadHawkMothEntity> type = SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get();
-        if (!level.isLoaded(pos) || !DeathsHeadHawkMothEntity.canSpawn(type, level, MobSpawnType.NATURAL, pos, random)) {
+        if (!LandReady.at(level, pos) || !DeathsHeadHawkMothEntity.canSpawn(type, level, MobSpawnType.NATURAL, pos, random)) {
             return null;
         }
         return type.spawn(level, pos, MobSpawnType.NATURAL);
@@ -336,7 +337,7 @@ public final class HoleSoak {
         List<BlockPos> holes = new ArrayList<>();
         int stale = 0;
         for (BlockPos upper : list.near(site, CHUNKS * 16 * 1.5)) {
-            if (!inPatch(upper) || !level.isLoaded(upper)) {
+            if (!inPatch(upper) || !LandReady.at(level, upper)) {
                 continue;
             }
             BlockState s = level.getBlockState(upper);
@@ -351,7 +352,7 @@ public final class HoleSoak {
         // The hives in the book, against the blocks.
         int hives = 0, inHoles = 0, hanging = 0, staleHives = 0;
         for (Hive h : HiveBook.get(level).all()) {
-            if (!inPatch(h.pos) || !level.isLoaded(h.pos)) {
+            if (!inPatch(h.pos) || !LandReady.at(level, h.pos)) {
                 continue;
             }
             BlockState s = level.getBlockState(h.pos);

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.colony.LandReady;
 import javax.annotation.Nullable;
 
 import com.mojang.serialization.MapCodec;
@@ -122,7 +123,7 @@ public class HippoGrassBlock extends BushBlock {
 
     /** Lays a new mat of {@code stage} at {@code pos} lying {@code reach} out, if it is open water there. */
     public static boolean sendOut(ServerLevel level, BlockPos pos, int stage, int reach) {
-        if (!level.isLoaded(pos) || !level.isEmptyBlock(pos) || reach > FARTHEST
+        if (!LandReady.at(level, pos) || !level.isEmptyBlock(pos) || reach > FARTHEST
                 || stage == HippoGrassClumpBlock.YOUNG && reach > 1 || reach > mostReachAt(pos)) {
             return false;
         }

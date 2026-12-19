@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -929,7 +930,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             BlockPos best = null;
             double bestD = Double.MAX_VALUE;
             for (BlockPos p : BlockPos.betweenClosed(home.offset(-COVER_REACH, -1, -COVER_REACH), home.offset(COVER_REACH, 1, COVER_REACH))) {
-                if (!s.level().isLoaded(p)) {
+                if (!LandReady.at(s.level(), p)) {
                     continue;
                 }
                 BlockState st = s.level().getBlockState(p);
@@ -1120,7 +1121,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             double bestD = Double.MAX_VALUE;
             for (BlockPos p : BlockPos.betweenClosed(middle.offset(-SEARCH_REACH, -2, -SEARCH_REACH), middle.offset(SEARCH_REACH, 2, SEARCH_REACH))) {
                 if (p.distSqr(middle) > SEARCH_REACH * SEARCH_REACH || p.distSqr(middle) < PATCHES_APART * PATCHES_APART
-                        || !s.level().isLoaded(p) || !cover(s.level().getBlockState(p))
+                        || !LandReady.at(s.level(), p) || !cover(s.level().getBlockState(p))
                         || !s.level().getBlockState(p.below()).isFaceSturdy(s.level(), p.below(), net.minecraft.core.Direction.UP)) {
                     continue;
                 }

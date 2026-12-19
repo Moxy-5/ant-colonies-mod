@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.BlockPos;
@@ -249,7 +250,7 @@ final class EagleFlight {
             for (int y = Mth.floor(box.minY); y <= Mth.floor(box.maxY); y++) {
                 for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ); z++) {
                     p.set(x, y, z);
-                    if (!level.hasChunkAt(p)) {
+                    if (!LandReady.at(level, p)) {
                         return false;
                     }
                     BlockState state = level.getBlockState(p);

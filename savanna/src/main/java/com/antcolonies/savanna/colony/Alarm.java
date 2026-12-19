@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.colony;
 
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.colony.ForagingHoles;
@@ -761,13 +762,13 @@ public class Alarm {
 
     /** Open to walk through: loaded, nothing solid, no water. */
     private static boolean passable(Level world, BlockPos cell) {
-        return world.isLoaded(cell) && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()
+        return LandReady.at(world, cell) && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()
                 && world.getBlockState(cell).getFluidState().isEmpty();
     }
 
     static boolean standable(Level world, BlockPos cell) {
         BlockPos floor = cell.below();
-        return world.isLoaded(cell) && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()
+        return LandReady.at(world, cell) && world.getBlockState(cell).getCollisionShape(world, cell).isEmpty()
                 && world.getBlockState(cell).getFluidState().isEmpty() && world.getBlockState(floor).isFaceSturdy(world, floor, Direction.UP);
     }
 

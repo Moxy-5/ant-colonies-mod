@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.weather;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -229,6 +230,6 @@ public final class DrylandsWeather {
     @Nullable
     private static BlockPos top(ServerLevel level, double x, double z) {
         BlockPos at = BlockPos.containing(x, level.getSeaLevel(), z);
-        return level.isLoaded(at) ? level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, at) : null;
+        return LandReady.at(level, at) ? level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, at) : null;
     }
 }

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -130,7 +131,7 @@ public final class InsectStock {
     /** A plant a cricket can sit in, in this column near this height; or null. */
     @Nullable
     private static BlockPos plant(ServerLevel level, BlockPos at) {
-        if (!level.isLoaded(at)) {
+        if (!LandReady.at(level, at)) {
             return null;
         }
         BlockPos.MutableBlockPos p = at.mutable();

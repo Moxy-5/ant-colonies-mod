@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import javax.annotation.Nullable;
 
 import com.antcolonies.animal.AnimalLife;
@@ -659,7 +660,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-reach, -1, -reach), at.offset(reach, 1, reach))) {
-            if (!level().isLoaded(p) || !cover(level().getBlockState(p)) || !level().getBlockState(p.below()).isFaceSturdy(level(), p.below(), net.minecraft.core.Direction.UP)) {
+            if (!LandReady.at(level(), p) || !cover(level().getBlockState(p)) || !level().getBlockState(p.below()).isFaceSturdy(level(), p.below(), net.minecraft.core.Direction.UP)) {
                 continue;
             }
             double d = p.distSqr(at);

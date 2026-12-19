@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.BlockPos;
@@ -75,6 +76,6 @@ public record Shore(BlockPos stand, Direction facing, Vec3 spot) {
 
     private static boolean water(Level level, int x, int z, int w) {
         BlockPos p = new BlockPos(x, w, z);
-        return level.isLoaded(p) && level.getFluidState(p).is(FluidTags.WATER);
+        return LandReady.at(level, p) && level.getFluidState(p).is(FluidTags.WATER);
     }
 }

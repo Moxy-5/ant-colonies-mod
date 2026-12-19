@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -201,7 +202,7 @@ public final class HoverFlight {
     /** The ground's top in a column (its first free height, water counted as ground), or {@code otherwise} where the land is not loaded. */
     public static double ground(LevelReader level, double x, double z, double otherwise) {
         int bx = Mth.floor(x), bz = Mth.floor(z);
-        if (!level.hasChunk(bx >> 4, bz >> 4)) {
+        if (!LandReady.chunk(level, bx >> 4, bz >> 4)) {
             return otherwise;
         }
         return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
@@ -282,7 +283,7 @@ public final class HoverFlight {
             for (int y = y0; y <= y1; y++) {
                 for (int z = z0; z <= z1; z++) {
                     p.set(x, y, z);
-                    if (!level.hasChunkAt(p)) {
+                    if (!LandReady.at(level, p)) {
                         return false;
                     }
                     BlockState s = level.getBlockState(p);
@@ -321,7 +322,7 @@ public final class HoverFlight {
             for (int y = y0; y <= y1; y++) {
                 for (int z = z0; z <= z1; z++) {
                     p.set(x, y, z);
-                    if (!level.hasChunkAt(p)) {
+                    if (!LandReady.at(level, p)) {
                         return false;
                     }
                     FluidState f = level.getFluidState(p);

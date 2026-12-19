@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumSet;
@@ -183,7 +184,7 @@ public abstract class PreyInsect extends SmallCreature {
         double bestD = BUSH_REACH * BUSH_REACH + 1;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-BUSH_REACH, -2, -BUSH_REACH), at.offset(BUSH_REACH, 2, BUSH_REACH))) {
             double d = p.distSqr(at);
-            if (d >= bestD || !level().isLoaded(p)) {
+            if (d >= bestD || !LandReady.at(level(), p)) {
                 continue;
             }
             BlockState s = level().getBlockState(p);
@@ -469,7 +470,7 @@ public abstract class PreyInsect extends SmallCreature {
 
     /** Whether it may eat at this spot now: food, not one of its last spots, its feet on firm ground. */
     boolean freshFood(BlockPos p) {
-        if (ate.contains(p) || !level().isLoaded(p)) {
+        if (ate.contains(p) || !LandReady.at(level(), p)) {
             return false;
         }
         BlockState s = level().getBlockState(p);

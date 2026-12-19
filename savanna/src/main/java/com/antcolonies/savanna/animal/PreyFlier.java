@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.BlockPos;
@@ -81,7 +82,7 @@ public abstract class PreyFlier extends PreyInsect {
     @Nullable
     Vec3 landingAt(double x, double z) {
         BlockPos col = BlockPos.containing(x, 0, z);
-        if (!level().isLoaded(col)) {
+        if (!LandReady.at(level(), col)) {
             return null;
         }
         BlockPos top = level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, col);

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.EnumSet;
 
 import javax.annotation.Nullable;
@@ -463,7 +464,7 @@ public final class BuffaloGoals {
                 spot = centre.add(offset(rank, LIE_RADIUS));
             } else if (act == Act.MIDDAY) {
                 centre = Vec3.atBottomCenterOf(home);
-                if (!b.level().hasChunkAt(home)) {
+                if (!LandReady.at(b.level(), home)) {
                     return false;
                 }
                 BlockPos shore = shoreStand(rank);
@@ -479,7 +480,7 @@ public final class BuffaloGoals {
                 spot = centre.add(offset(rank, act == Act.GRAZE ? GRAZE_RADIUS : LIE_RADIUS));
             }
             int r = Mth.ceil(STAND_REACH);
-            if (!b.level().hasChunksAt(BlockPos.containing(spot.x - r, b.getY(), spot.z - r), BlockPos.containing(spot.x + r, b.getY(), spot.z + r))) {
+            if (!LandReady.box(b.level(), Mth.floor(spot.x - r), Mth.floor(spot.z - r), Mth.floor(spot.x + r), Mth.floor(spot.z + r))) {
                 return false;
             }
             BlockPos s = standNear(spot.x, spot.z, STAND_REACH, home.getY(), GROUND_DY);

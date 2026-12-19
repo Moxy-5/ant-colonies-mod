@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -116,7 +117,7 @@ final class BeetleFlight {
         for (double s = 0.0; s <= flat; s += 0.5) {
             double x = from.x + dx * s / flat, z = from.z + dz * s / flat;
             BlockPos col = BlockPos.containing(x, 0, z);
-            if (!level.isLoaded(col)) {
+            if (!LandReady.at(level, col)) {
                 return null;
             }
             top = Math.max(top, level.getHeight(Heightmap.Types.MOTION_BLOCKING, col.getX(), col.getZ()));

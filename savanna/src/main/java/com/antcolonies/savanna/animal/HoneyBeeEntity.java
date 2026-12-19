@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -688,7 +689,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
         }
         for (int t = 0; t < 3 && !choice.isEmpty(); t++) {
             BlockPos p = choice.remove(random.nextInt(choice.size()));
-            if (!level.isLoaded(p)) {
+            if (!LandReady.at(level, p)) {
                 continue;
             }
             Perch f = flowerAt(level, p, yawToward(Vec3.atCenterOf(p)));

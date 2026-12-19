@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.colony.LandReady;
 import javax.annotation.Nullable;
 
 import com.mojang.serialization.MapCodec;
@@ -203,7 +204,7 @@ public class AlgaeBlock extends BushBlock implements LiquidBlockContainer, Bonem
         }
         int mats = 0;
         for (BlockPos near : BlockPos.betweenClosed(to.offset(-2, -1, -2), to.offset(2, 1, 2))) {
-            if (level.isLoaded(near) && level.getBlockState(near).getBlock() instanceof AlgaeBlock && ++mats > PATCH_MOST) {
+            if (LandReady.at(level, near) && level.getBlockState(near).getBlock() instanceof AlgaeBlock && ++mats > PATCH_MOST) {
                 return false;
             }
         }
@@ -217,7 +218,7 @@ public class AlgaeBlock extends BushBlock implements LiquidBlockContainer, Bonem
     static void spread(ServerLevel level, BlockPos pos, RandomSource random) {
         Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(random);
         BlockPos to = pos.relative(side).above(random.nextInt(3) - 1);
-        if (!level.isLoaded(to)) {
+        if (!LandReady.at(level, to)) {
             return;
         }
         BlockState there = level.getBlockState(to);

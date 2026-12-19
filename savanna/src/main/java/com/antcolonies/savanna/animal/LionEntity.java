@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.Comparator;
 import java.util.List;
 
@@ -1128,7 +1129,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
                     }
                     for (int oy = -1; oy <= 2; oy++) {
                         BlockPos p = at.offset(ox, oy, oz);
-                        if (!level().isLoaded(p)) {
+                        if (!LandReady.at(level(), p)) {
                             continue;
                         }
                         double x = p.getX() + 0.5, y = p.getY(), z = p.getZ() + 0.5;

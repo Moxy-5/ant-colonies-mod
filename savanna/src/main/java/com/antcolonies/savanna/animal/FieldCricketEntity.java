@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.EnumSet;
 
 import javax.annotation.Nullable;
@@ -425,7 +426,7 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         int y = Mth.floor(getY() + 1.0E-3);
         for (int up : new int[] {0, 1, -1}) {
             BlockPos p = BlockPos.containing(x, y + up, z), under = p.below();
-            if (!level().isLoaded(p) || !level().getFluidState(p).isEmpty() || !level().getBlockState(under).isFaceSturdy(level(), under, Direction.UP)) {
+            if (!LandReady.at(level(), p) || !level().getFluidState(p).isEmpty() || !level().getBlockState(under).isFaceSturdy(level(), under, Direction.UP)) {
                 continue;
             }
             Vec3 to = new Vec3(x, p.getY(), z);

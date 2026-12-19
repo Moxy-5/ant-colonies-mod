@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -551,7 +552,7 @@ public final class LionGoals {
                     l.drankEvening = evening;                   // nothing to drink: done
                     return true;
                 }
-                if (!level.hasChunkAt(w)) {
+                if (!LandReady.at(level, w)) {
                     return false;
                 }
                 Shore shore = Shore.find(level, w, l.waterAcross(), rank, this::crowded);
@@ -568,7 +569,7 @@ public final class LionGoals {
                 Vec3 middle = patrolPoint(den, evening, point);
                 Vec3 off = HomeGroup.offset(rank, SPIRAL * Math.sqrt(rank + 1.0));
                 Vec3 spot = middle.add(off);
-                if (!level.hasChunkAt(BlockPos.containing(spot))) {
+                if (!LandReady.at(level, BlockPos.containing(spot))) {
                     return false;
                 }
                 BlockPos s = standNear(spot.x, spot.z, STAND_REACH, den.getY());
@@ -580,7 +581,7 @@ public final class LionGoals {
             }
             // rest and the night's last point: its bed at the den
             Vec3 bed = bed();
-            if (!level.hasChunkAt(BlockPos.containing(bed))) {
+            if (!LandReady.at(level, BlockPos.containing(bed))) {
                 return false;
             }
             BlockPos s = bedStand(bed);
@@ -634,7 +635,7 @@ public final class LionGoals {
         private boolean clear(BlockPos s) {
             Vec3 at = Vec3.atBottomCenterOf(s);
             var box = l.getType().getDimensions().makeBoundingBox(at).deflate(0.05);
-            return l.level().hasChunksAt(Mth.floor(box.minX), Mth.floor(box.minZ), Mth.floor(box.maxX), Mth.floor(box.maxZ))
+            return LandReady.box(l.level(), Mth.floor(box.minX), Mth.floor(box.minZ), Mth.floor(box.maxX), Mth.floor(box.maxZ))
                     && l.level().noBlockCollision(l, box) && !l.level().containsAnyLiquid(box);
         }
 

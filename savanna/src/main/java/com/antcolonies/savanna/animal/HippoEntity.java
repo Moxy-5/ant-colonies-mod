@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.savanna.block.ground.Turf;
 import java.util.EnumSet;
 import java.util.List;
@@ -1294,7 +1295,7 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
         for (int dx = -NIBBLE_REACH; dx <= NIBBLE_REACH; dx++) {
             for (int dz = -NIBBLE_REACH; dz <= NIBBLE_REACH; dz++) {
                 BlockPos p = new BlockPos(pool.getX() + dx, w + 1, pool.getZ() + dz);
-                if (!level().hasChunkAt(p) || !edibleMat(level().getBlockState(p))) {
+                if (!LandReady.at(level(), p) || !edibleMat(level().getBlockState(p))) {
                     continue;
                 }
                 double d = distanceToSqr(Vec3.atCenterOf(p));
@@ -1989,7 +1990,7 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
     /** Whether its pool is gone: no water left at it. */
     boolean poolGone() {
         // (land not loaded is not "gone": a hippo led far off never loads its pool, review R9-17; the same judge as waterTop, R9-18)
-        return pool != null && level().isLoaded(pool) && waterTop() == Integer.MIN_VALUE;
+        return pool != null && LandReady.at(level(), pool) && waterTop() == Integer.MIN_VALUE;
     }
 
     /** How deep the water is where it stands (blocks). */

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -269,7 +270,7 @@ public final class CrocodileBreeding {
             if (!croc.carried.isEmpty()) {
                 return Job.DELIVER;
             }
-            if (croc.nestAt != null && level.isLoaded(croc.nestAt)) {
+            if (croc.nestAt != null && LandReady.at(level, croc.nestAt)) {
                 var state = level.getBlockState(croc.nestAt);
                 if (!(state.getBlock() instanceof CrocodileNestBlock)) {
                     croc.nestAt = null;         // gone (dug up, broken): nothing to guard
@@ -558,7 +559,7 @@ public final class CrocodileBreeding {
                 }
                 for (int dy = 3; dy >= -1; dy--) {      // a bank a little over the water, up to 3 blocks
                     p.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
-                    if (!level.isLoaded(p) || !level.getBlockState(p).isAir() || !CrocodileEntity.isBank(level, p)
+                    if (!LandReady.at(level, p) || !level.getBlockState(p).isAir() || !CrocodileEntity.isBank(level, p)
                             || level.getFluidState(p.below()).is(FluidTags.WATER)
                             || !CrocodileEntity.AshoreGoal.waterBeside(level, p, 3) || CrocodileEntity.AshoreGoal.waterBeside(level, p, 1)) {
                         continue;

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.colony.LandReady;
 import javax.annotation.Nullable;
 
 import com.mojang.serialization.MapCodec;
@@ -129,7 +130,7 @@ public class CrabShellBlock extends Block implements SimpleWaterloggedBlock {
 
     private static boolean open(ServerLevel level, BlockPos pos) {
         BlockState there = level.getBlockState(pos);
-        return level.isLoaded(pos) && (there.isAir() || (there.is(Blocks.WATER) && there.getFluidState().isSource()));
+        return LandReady.at(level, pos) && (there.isAir() || (there.is(Blocks.WATER) && there.getFluidState().isSource()));
     }
 
     private static boolean place(ServerLevel level, BlockPos pos) {

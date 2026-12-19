@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.LandReady;
 import java.util.EnumSet;
 
 import javax.annotation.Nullable;
@@ -97,7 +98,7 @@ public final class SwimOutGoal extends Goal {
         for (int dx = -SHORE_REACH; dx <= SHORE_REACH; dx++) {
             for (int dz = -SHORE_REACH; dz <= SHORE_REACH; dz++) {
                 BlockPos column = at.offset(dx, 0, dz);
-                if (!level.isLoaded(column)) {
+                if (!LandReady.at(level, column)) {
                     continue;
                 }
                 BlockPos cell = GroundTop.cell(level, column);
