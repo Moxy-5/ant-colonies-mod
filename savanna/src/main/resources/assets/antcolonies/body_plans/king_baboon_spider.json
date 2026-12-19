@@ -881,6 +881,147 @@
      "kind": "event"
     }
    ]
+  },
+  "spider_take_field_cricket": {
+   "about": "The king baboon spider takes a field cricket sitting, eating or singing (tools/spider_cricket_duet.py game field_cricket; the spider 1 times the approved look's size against the cricket): the armored cricket's catch on the field cricket's own body: the palps tap, the wind-up, the pounce, the bite with the front legs as a cage, the kicks of its jumping legs, the venom, limp, the lift onto the carry.",
+   "partner": "field_cricket",
+   "clip_a": "duet_take_field_cricket",
+   "clip_b": "duet_taken",
+   "size_a": 0.35,
+   "size_b": 0.132,
+   "arena_radius": 14.0,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": [
+    "idle",
+    "eat",
+    "call"
+   ],
+   "exit_clip_a": "carry_hold",
+   "exit_clip_b": "in_fangs",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 3.6,
+     "name": "dead",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_take_field_cricket_small": {
+   "about": "The king baboon spider takes a field cricket sitting, eating or singing (tools/spider_cricket_duet.py game field_cricket; the spider 0.79 times the approved look's size against the cricket): the armored cricket's catch on the field cricket's own body: the palps tap, the wind-up, the pounce, the bite with the front legs as a cage, the kicks of its jumping legs, the venom, limp, the lift onto the carry.",
+   "partner": "field_cricket",
+   "clip_a": "duet_take_field_cricket_small",
+   "clip_b": "duet_taken_small",
+   "size_a": 0.2765,
+   "size_b": 0.132,
+   "arena_radius": 14.0,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": [
+    "idle",
+    "eat",
+    "call"
+   ],
+   "exit_clip_a": "carry_hold",
+   "exit_clip_b": "in_fangs",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 3.6,
+     "name": "dead",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_take_field_cricket_big": {
+   "about": "The king baboon spider takes a field cricket sitting, eating or singing (tools/spider_cricket_duet.py game field_cricket; the spider 1.2 times the approved look's size against the cricket): the armored cricket's catch on the field cricket's own body: the palps tap, the wind-up, the pounce, the bite with the front legs as a cage, the kicks of its jumping legs, the venom, limp, the lift onto the carry.",
+   "partner": "field_cricket",
+   "clip_a": "duet_take_field_cricket_big",
+   "clip_b": "duet_taken_big",
+   "size_a": 0.42,
+   "size_b": 0.132,
+   "arena_radius": 16.8,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": [
+    "idle",
+    "eat",
+    "call"
+   ],
+   "exit_clip_a": "carry_hold",
+   "exit_clip_b": "in_fangs",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 3.6,
+     "name": "dead",
+     "kind": "event"
+    }
+   ]
   }
  }
 }

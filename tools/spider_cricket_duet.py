@@ -64,7 +64,13 @@ from motion_kit import ease, pulse, stage_note, stage_to_world, world_to_stage  
 # game plays the bake nearest a pair's sizes; tools/duets.py matches each within 12 %); set by the "game" command
 PROPORTION = float(os.environ.get("SPIDER_DUET_PROPORTION", "1.0"))
 SPIDER = 0.35 * PROPORTION     # stage px a spider px (its drawn size)
-CRICKET = 0.160                # stage px a cricket px
+# which cricket (2026-12-18, the user: "make the spider catch the field cricket"): the same catch on the field cricket's
+# own body (SPIDER_DUET_PREY=field_cricket, set by the "game field_cricket" command): its own bite point and cage, its
+# struggle on its own bones, no yellow blood (only the armored one bleeds), hanging as Neon's in_fangs clip has it; the
+# lift ends on the armored catch's carry pose (the carry clips are made once, from that catch)
+PREY = os.environ.get("SPIDER_DUET_PREY", "armored_ground_cricket")
+FIELD = PREY == "field_cricket"
+CRICKET = 0.132 if FIELD else 0.160    # stage px a cricket px
 LEN = 4.4                      # the duet (s)
 STEPS = 88                     # a frame a game tick
 
@@ -83,8 +89,8 @@ LIFT = (3.80, 4.20)
 JUMP = 12.0                    # how far it flies (spider px: half its body length)
 YAW_START, YAW_HOLD = -75.0, -90.0     # the spider's heading on the stage (+ left; -90 faces stage -x)
 ARC = 2.0                      # its body's rise in the air (spider px)
-BITE_C = (5.6, 8.8, -3.4)      # the bite point on the cricket (cricket px): its near side, half way up its thorax
-CAGE = {"l1": (-8.0, 0.0, -18.0), "r1": (-8.0, 0.0, 20.0)}   # the front legs' feet on the ground round the cricket's
+BITE_C = (3.3, 5.6, -6.0) if FIELD else (5.6, 8.8, -3.4)   # the bite point on the cricket (cricket px): its near side, half way up its thorax
+CAGE = {"l1": (-7.0, 0.0, -17.0), "r1": (-7.0, 0.0, 17.0)} if FIELD else {"l1": (-8.0, 0.0, -18.0), "r1": (-8.0, 0.0, 20.0)}   # the front legs' feet on the ground round the cricket's
                                # head and tail ends, on its far side (cricket px): a cage of legs (the slow-motion video)
 SPREAD = {"l2": (1.2, 0.0, -0.6), "r2": (-1.2, 0.0, -0.6), "l3": (1.4, 0.0, 0.0), "r3": (-1.4, 0.0, 0.0),
           "l4": (1.0, 0.0, 0.8), "r4": (-1.0, 0.0, 0.8)}   # where legs II to IV land against their rest spots
@@ -155,10 +161,19 @@ TIPS = _fang_tips()
 
 
 # --- the cricket ----------------------------------------------------------------------------------------------------
-cm.WORKSHOP_LOOK = "rich"
-CR = pa.SixLegRig(cm.build_bones())
-_CLIPS = lab.load_clips("armored_ground_cricket")
-GRAZE, DEATH = _CLIPS["graze_chomp"], _CLIPS["death"]
+_CLIPS = lab.load_clips(PREY)
+if FIELD:
+    import field_cricket_models as fm  # noqa: E402
+    CR = pa.SixLegRig(fm.build_bones("male"))
+    GRAZE, DEATH, FANGS = _CLIPS["idle"], _CLIPS["death"], _CLIPS["in_fangs"]   # (its seam is its idle: it sits or sings)
+else:
+    cm.WORKSHOP_LOOK = "rich"
+    CR = pa.SixLegRig(cm.build_bones())
+    GRAZE, DEATH = _CLIPS["graze_chomp"], _CLIPS["death"]
+# its bones' names, and how far it may be pressed down and rolled before its jaw meets the ground
+JAWS = ("mandible_l", "mandible_r") if FIELD else ("mandible_left", "mandible_right")
+ABDOMEN = "abdomen_1" if FIELD else "abdomen"
+PRESS, PRESS_SHOVE, PRESS_SQ, ROLL = (0.45, 0.55, 0.2, 9.0) if FIELD else (0.85, 0.9, 0.35, 12.0)
 
 
 def _squeeze(t):
@@ -183,11 +198,14 @@ def _alert(p, w):
     q = {b: {c: list(v) for c, v in ch.items()} for b, ch in p.items()}
     for bone, rot in (("head", (-12.0, 10.0, 0.0)), ("antenna_l1", (-24.0, 26.0, 0.0)), ("antenna_l2", (-8.0, 10.0, 0.0)),
                       ("antenna_r1", (-22.0, 30.0, 0.0)), ("antenna_r2", (-6.0, 8.0, 0.0)),
-                      ("mandible_left", (0.0, 0.0, -4.0)), ("mandible_right", (0.0, 0.0, 4.0))):
+                      (JAWS[0], (0.0, 0.0, -4.0)), (JAWS[1], (0.0, 0.0, 4.0))):
         q.setdefault(bone, {})["rotation"] = rot
     q["body"]["position"] = [0.0, -0.15, -0.45]       # (sinking 0.55 put a hind foot 1 px into the ground)
     q["body"]["rotation"] = [4.0, 0.0, 0.0]
     return _mix(p, q, w)
+
+
+KICK_LEG = (-10.0, 16.0, 44.0, 30.0) if FIELD else (-12.0, 34.0, 62.0, 40.0)   # a hind leg thrown up and back in a kick
 
 
 def _struggle(t):
@@ -198,13 +216,13 @@ def _struggle(t):
     p = CR.empty_pose()
     # (no sink as it goes limp: pressed down 1.75 px and rolled 12 degrees by the bite, any more put its jaw in the
     # ground; its loose legs and antennae show it limp)
-    p["body"]["position"] = [0.0, -0.85 - 0.9 * shove - 0.35 * sq, -0.2]
-    p["body"]["rotation"] = [3.0 + 3.0 * jolt, 2.0 * thr * math.sin(9.0 * t), -12.0 * shove - 3.0 * thr * math.sin(13.0 * t)]
+    p["body"]["position"] = [0.0, -PRESS - PRESS_SHOVE * shove - PRESS_SQ * sq, -0.2]
+    p["body"]["rotation"] = [3.0 + 3.0 * jolt, 2.0 * thr * math.sin(9.0 * t), -ROLL * shove - 3.0 * thr * math.sin(13.0 * t)]
     p["head"]["rotation"] = [-4.0 + 9.0 * thr * math.sin(25.0 * t) + 8.0 * limp, 12.0 * thr * math.sin(19.0 * t), 0.0]
-    p["abdomen"]["rotation"] = [-4.0 + 9.0 * thr * math.sin(17.0 * t) + 4.0 * kick, 7.0 * thr * math.sin(9.0 * t), 0.0]
+    p[ABDOMEN]["rotation"] = [-4.0 + 9.0 * thr * math.sin(17.0 * t) + 4.0 * kick, 7.0 * thr * math.sin(9.0 * t), 0.0]
     snap = 8.0 + 16.0 * thr * abs(math.sin(31.0 * t))
-    p["mandible_left"]["rotation"] = [0.0, 0.0, snap * (1.0 - limp)]
-    p["mandible_right"]["rotation"] = [0.0, 0.0, -snap * (1.0 - limp)]
+    p[JAWS[0]]["rotation"] = [0.0, 0.0, snap * (1.0 - limp)]
+    p[JAWS[1]]["rotation"] = [0.0, 0.0, -snap * (1.0 - limp)]
     for side, sgn, ph in (("l", 1.0, 0.0), ("r", -1.0, 1.7)):
         p[f"antenna_{side}1"]["rotation"] = [-6.0 + 26.0 * thr * math.sin(13.0 * t + ph) + 20.0 * limp,
                                              sgn * (14.0 + 22.0 * thr * math.sin(11.0 * t + ph)), 0.0]
@@ -216,7 +234,7 @@ def _struggle(t):
     if kick > 0.0:
         k = CR.empty_pose()
         for key in ("l3", "r3"):
-            CR.set_leg_fk(k, key, -12.0, 34.0, 62.0, 40.0, body_comp=True)
+            CR.set_leg_fk(k, key, *KICK_LEG, body_comp=True)
         for key in ("l3", "r3"):
             for b in CR.legs[key]["names"]:
                 p[b]["rotation"] = _lerp(p[b]["rotation"], k[b]["rotation"], _clamp(kick))
@@ -234,6 +252,8 @@ def _dangle(p, w):
     """Hanging from the fangs: the legs hang down loose, the antennae droop."""
     if w <= 0.0:
         return p
+    if FIELD:
+        return _mix(p, _from_lab(FANGS.pose(0.0)), w)      # (Neon's own carried pose: the game plays that clip in the jaws)
     q = CR.empty_pose()
     q.update({b: {c: list(v) for c, v in ch.items()} for b, ch in p.items()})
     for key in pa.LEG_KEYS:
@@ -286,6 +306,9 @@ def _front_legs_fk(p, t):
         sa._set_leg_fk_radial(p, key, psi, a1, a2, a3, body_comp=False)
 
 
+PALP_DOWN = 10.0 if FIELD else 28.0    # how far the palps come down round the prey (the field cricket lies lower: 28 put a palp in the ground)
+
+
 def _spider_upper(t):
     """The spider's body, jaws, fangs and palps (no legs yet), before its body is moved onto the bite."""
     w, sq, u = _wind(t), _squeeze(t), _jump(t)
@@ -309,7 +332,7 @@ def _spider_upper(t):
         turn = math.sin(9.0 * t) * (_ss(LIMP[0], LIMP[0] + 0.3, t) - _ss(LIFT[0] - 0.2, LIFT[0], t))
         for side, ph in (("l", 0.0), ("r", 1.3)):
             yaw = -8.0 * w + 4.0 * air + 8.0 * hold + 3.0 * turn
-            rise = 6.0 * tap + 38.0 * w + 20.0 * air - 28.0 * hold + 6.0 * turn * math.sin(ph)
+            rise = 6.0 * tap + 38.0 * w + 20.0 * air - PALP_DOWN * hold + 6.0 * turn * math.sin(ph)
             bend = -10.0 * tap - 22.0 * w - 14.0 * air - 12.0 * hold
             sa._set_palp_fk(p, side, yaw, rise, bend)
     return p
@@ -396,7 +419,7 @@ def _legs(p, t):
 
 # --- the two together, frame by frame -------------------------------------------------------------------------------
 def _bite_stage(cpose, lift=(0.0, 0.0, 0.0)):
-    q = _at("armored_ground_cricket", cpose, "body", BITE_C)
+    q = _at(PREY, cpose, "body", BITE_C)
     w = stage_to_world((0.0, 0.0), 0.0, q, CRICKET)
     return [w[0] + lift[0], w[1], w[2] + lift[2]]
 
@@ -421,6 +444,9 @@ def frame(t):
     cpose = cricket_own(t)
     root = spider_root(t)
     feet = (root[0], root[1])
+    if FIELD:
+        _FRAMES[key] = _frame_field(t, cpose, root)
+        return _FRAMES[key]
     p = _onto(_spider_upper(t), t)
     lift = [0.0, 0.0, 0.0]
     if t > LIFT[0]:
@@ -437,6 +463,32 @@ def frame(t):
     p = _legs(p, t)
     _FRAMES[key] = (p, cpose, lift)
     return _FRAMES[key]
+
+
+_CARRY = []
+
+
+def _carry_file():
+    """The spider's carry_hold pose as the game has it (made by the armored cricket's catch): every catch ends on it."""
+    if not _CARRY:
+        _CARRY.append(_from_lab(lab.load_clips("king_baboon_spider")["carry_hold"].pose(0.0)))
+    return _copy(_CARRY[0])
+
+
+def _frame_field(t, cpose, root):
+    """The field cricket's frame: as the armored one's to the lift; in the lift the spider eases onto the carry clips'
+    own first pose and the cricket, easing into Neon's carried pose, keeps its bite point on the fang tips' middle."""
+    w = _ss(*LIFT, t)
+    p = _legs(_onto(_spider_upper(t), t), t)
+    if w > 0.0:
+        p = _mix(p, _carry_file(), w)
+    cpose = _dangle(cpose, w)
+    lift = [0.0, 0.0, 0.0]
+    if t > LIFT[0]:
+        lift = _gap(p, cpose, root)
+        lift[1] = max(0.0, lift[1])
+        cpose["root"] = {"position": [0.0, lift[1] / CRICKET, 0.0], "rotation": [0.0, 0.0, 0.0]}
+    return (p, cpose, lift)
 
 
 def _place():
@@ -557,6 +609,8 @@ def carry_walk_pose(t):
 
 def carried_pose(t=0.0):
     """The cricket as it hangs in the spider's jaws (the catch's last frame, its own root on its feet)."""
+    if FIELD:
+        return _from_lab(FANGS.pose(0.0))
     c = _copy(frame(LEN)[1])
     c.pop("root", None)
     return c
@@ -568,7 +622,7 @@ BITE_CARRIED = None
 def _bite_carried():
     global BITE_CARRIED
     if BITE_CARRIED is None:
-        BITE_CARRIED = _at("armored_ground_cricket", carried_pose(), "body", BITE_C)
+        BITE_CARRIED = _at(PREY, carried_pose(), "body", BITE_C)
     return BITE_CARRIED
 
 
@@ -601,7 +655,7 @@ def _seq(tau):
 
 def carry_probe():
     """The carry's checks: the cricket's lowest point, the spider's feet on the ground, the two not cutting each other."""
-    C = _model("armored_ground_cricket")
+    C = _model(PREY)
     for name, fn, L in (("carry_hold", carry_hold_pose, HOLD_LEN), ("carry_walk", carry_walk_pose, CARRY_LEN)):
         low_c, cut, feet = 9.0, {}, []
         for k in range(24):
@@ -614,7 +668,7 @@ def carry_probe():
                 pts = [stage_to_world((x, z), yaw, q, CRICKET) for q in cs]
                 pts = [[a, b + y, c] for a, b, c in pts]
                 low_c = min(low_c, min(q[1] for q in pts))
-                if bn in ("body", "head", "abdomen"):
+                if bn in ("body", "head", ABDOMEN):
                     boxes.append(pts)
             for bn, cs, _ in _model("king_baboon_spider").posed(_tuples(p)):
                 if bn.startswith("fang"):
@@ -651,7 +705,7 @@ def _foot_slide(a, b):
 
 def _cricket_pts(cpose, x, z, yaw, y):
     out = []
-    for _bn, cs, _ in _model("armored_ground_cricket").posed(_tuples(cpose)):
+    for _bn, cs, _ in _model(PREY).posed(_tuples(cpose)):
         out += [[a, b + y, c] for a, b, c in (stage_to_world((x, z), yaw, q, CRICKET) for q in cs)]
     return out
 
@@ -794,7 +848,7 @@ def overlap(t):
     root = spider_root(t)
     hit = {}
     boxes = [[stage_to_world((lift[0], lift[2]), 0.0, q, CRICKET) for q in cs]
-             for bn, cs, _ in _model("armored_ground_cricket").posed(_tuples(c)) if bn in ("body", "head", "abdomen")]
+             for bn, cs, _ in _model(PREY).posed(_tuples(c)) if bn in ("body", "head", ABDOMEN)]
     for bn, cs, _ in _model("king_baboon_spider").posed(_tuples(p)):
         pts = [stage_to_world((root[0], root[1]), root[2], q, SPIDER) for q in cs]
         pts.append([sum(v) / 8.0 for v in zip(*pts)])
@@ -816,10 +870,16 @@ CRICKET_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/animations/
 PLAN_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/body_plans/king_baboon_spider.json"
 
 
+TAKE = "duet_take_field_cricket" if FIELD else "duet_take_cricket"
+DUET = "spider_take_field_cricket" if FIELD else "spider_take_cricket"
+
+
 def bake(out):
     """This proportion's two catch clips (and, at 1.0, the carry's) into a file, for the game command."""
-    made = {"spider": {"duet_take_cricket": spider_clip()}, "cricket": {"duet_taken": cricket_clip()}}
-    if PROPORTION == 1.0:
+    made = {"spider": {TAKE: spider_clip()}, "cricket": {"duet_taken": cricket_clip()}}
+    if FIELD:
+        made["hold"] = hold_spec() if PROPORTION == 1.0 else None
+    elif PROPORTION == 1.0:
         made["spider"]["carry_hold"] = clip(HOLD_LEN, carry_hold_pose, round(HOLD_LEN * 20), loop=True)
         made["spider"]["carry_walk"] = clip(CARRY_LEN, carry_walk_pose, round(CARRY_LEN * 20), loop=True)
         made["cricket"]["in_fangs"] = clip(1.0, carried_pose, 2, loop="hold")
@@ -827,6 +887,27 @@ def bake(out):
 
 
 def duet_spec(suffix, k):
+    if FIELD:
+        return {
+            "about": (f"The king baboon spider takes a field cricket sitting, eating or singing (tools/spider_cricket_duet.py game "
+                      f"field_cricket; the spider {k:g} times the approved look's size against the cricket): the armored "
+                      f"cricket's catch on the field cricket's own body: the palps tap, the wind-up, the pounce, the bite "
+                      f"with the front legs as a cage, the kicks of its jumping legs, the venom, limp, the lift onto the "
+                      f"carry."),
+            "partner": "field_cricket",
+            "clip_a": f"{TAKE}{suffix}", "clip_b": f"duet_taken{suffix}",
+            "size_a": round(0.35 * k, 4), "size_b": CRICKET,
+            "arena_radius": round(ARENA * max(1.0, k), 1), "water_ok": False,
+            "entry_clip_a": "creep", "entry_clip_b": ["idle", "eat", "call"],
+            "exit_clip_a": "carry_hold", "exit_clip_b": "in_fangs",
+            "soft_bones": ["fang_left", "fang_right", "chelicera_left", "chelicera_right", "pedipalp_l1", "pedipalp_l2",
+                           "pedipalp_r1", "pedipalp_r2", "leg_l1_tarsus", "leg_r1_tarsus"],
+            "beats": [
+                {"t": T_JUMP, "name": "pounce", "kind": "event"},
+                {"t": T_BITE, "name": "bite", "kind": "event"},
+                {"t": LIMP[1], "name": "dead", "kind": "event"},
+            ],
+        }
     return {
         "about": (f"The king baboon spider takes an armored ground cricket chewing or resting still (tools/spider_cricket_duet.py; the "
                   f"spider {k:g} times the approved look's size against the cricket): the palps tap, the wind-up, the "
@@ -865,7 +946,7 @@ def hold_spec():
     def det(a, b, c):
         return a[0] * (b[1] * c[2] - b[2] * c[1]) - b[0] * (a[1] * c[2] - a[2] * c[1]) + c[0] * (a[1] * b[2] - a[2] * b[1])
 
-    p = carry_hold_pose(0.0)
+    p = _carry_file() if FIELD else carry_hold_pose(0.0)
     spider = _model("king_baboon_spider")
     tp = _tuples(p)
 
@@ -896,7 +977,7 @@ def write_holds():
     data = {"about": ("How the king baboon spider carries its prey in its jaws (tools/spider_cricket_duet.py game, never by "
                       "hand): each prey rigid in the frame of the spider's '" + HOLD_BONE + "' bone as its carry clips "
                       "hold it. Geo frame (x to the animal's left), model px at size 1."),
-            "bone": HOLD_BONE, "prey": {"armored_ground_cricket": hold_spec()}}
+            "bone": HOLD_BONE, "prey": {PREY: hold_spec()}}
     if HOLD_FILE.exists():
         # what the other tools put in it (the sun beetle's hold, the dig's ball of soil) stays: only the cricket's is ours
         old = json.loads(HOLD_FILE.read_text(encoding="utf-8"))
@@ -907,10 +988,15 @@ def write_holds():
         f.write("\n")
 
 
-def game():
+def game(prey="armored_ground_cricket"):
     import tempfile
+    global PREY, FIELD, CRICKET, TAKE, DUET
+    if prey != PREY:                                  # (the specs below are this prey's; the poses come from the bakes)
+        PREY, FIELD, CRICKET = prey, prey == "field_cricket", 0.132
+        TAKE, DUET = "duet_take_field_cricket", "spider_take_field_cricket"
+    cricket_file = CRICKET_FILE.with_name(f"{PREY}.animation.json")
     spider = json.loads(SPIDER_FILE.read_text(encoding="utf-8"))
-    cricket = json.loads(CRICKET_FILE.read_text(encoding="utf-8"))
+    cricket = json.loads(cricket_file.read_text(encoding="utf-8"))
     plan = json.loads(PLAN_FILE.read_text(encoding="utf-8"))
     duets = plan.setdefault("duets", {})
     duets["about"] = ("The king baboon spider's catches (docs/plans/spider-hunt.md, parts B and C): each played where "
@@ -919,29 +1005,38 @@ def game():
     for suffix, k in BAKES.items():
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / "bake.json"
-            env = dict(os.environ, SPIDER_DUET_PROPORTION=str(k))
+            env = dict(os.environ, SPIDER_DUET_PROPORTION=str(k), SPIDER_DUET_PREY=PREY)
             subprocess.run([sys.executable, str(Path(__file__)), "bake", str(out)], env=env, check=True)
             made = json.loads(out.read_text(encoding="utf-8"))
         for name, c in made["spider"].items():
             spider["animations"][name + suffix if name.startswith("duet") else name] = c
         for name, c in made["cricket"].items():
             cricket["animations"][name + suffix if name.startswith("duet") else name] = c
-        duets[f"spider_take_cricket{suffix}"] = duet_spec(suffix, k)
-        print(f"baked spider_take_cricket{suffix}: the spider {k:g} times the approved look's size")
-    for path, data in ((SPIDER_FILE, spider), (CRICKET_FILE, cricket)):
+        duets[f"{DUET}{suffix}"] = duet_spec(suffix, k)
+        if made.get("hold"):
+            held = made["hold"]
+        print(f"baked {DUET}{suffix}: the spider {k:g} times the approved look's size")
+    for path, data in ((SPIDER_FILE, spider), (cricket_file, cricket)):
         dump_json(path, data)
     with open(PLAN_FILE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(plan, f, indent=1)
         f.write("\n")
-    write_holds()
-    print(f"wrote {SPIDER_FILE.name}, {CRICKET_FILE.name}, {HOLD_FILE.name} and the plan's duets; now: python tools/duets.py write "
+    if FIELD:
+        old = json.loads(HOLD_FILE.read_text(encoding="utf-8"))
+        old["prey"][PREY] = held
+        with open(HOLD_FILE, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(old, f, indent=1)
+            f.write("\n")
+    else:
+        write_holds()
+    print(f"wrote {SPIDER_FILE.name}, {cricket_file.name}, {HOLD_FILE.name} and the plan's duets; now: python tools/duets.py write "
           f"king_baboon_spider")
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "probe"
     if cmd == "game":
-        game()
+        game(*sys.argv[2:3])
     elif cmd == "bake":
         bake(sys.argv[2])
     elif cmd == "page":

@@ -1,0 +1,44 @@
+# The king baboon spider takes a field cricket in the game, frame by frame (2026-12-18, the user: "make the spider catch
+# the field cricket"; tools/spider_cricket_duet.py game field_cricket; CLAUDE.md's hard rule: every move checked in the
+# game, frozen and stepped, from three sides). Waits for the user's word to film (no films until the user says so).
+# A spider with no burrow ("film-spider") put down at 20:00 on bare grass, hungry; a field cricket ("film-cricket") at
+# two tufts 5 blocks north-west (only two, taken away as the catch begins, so no grass hides the two in the pictures).
+# It stalks and takes the cricket where it sits or sings, and carries it in its fangs. Five cameras on the spider, 1.4
+# blocks off it: the four sides and three quarters from above; nothing else stands in the scene. The camera is a
+# spectator (Duets.fits leaves spectators out of a duet's ring). Recorded (record on 1 all) for the replay tools.
+#   the catch (every 2 ticks), the carry (every 8)
+#   ./gradlew runFilm -PfilmScene=tools/film/spider_field_cricket_frames.film   pictures in run-film/screenshots/spider_field_cricket_frames/
+scene spider_field_cricket_frames
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd time set 14000
+cmd weather clear
+cmd effect give @p minecraft:night_vision 99999 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -56 -16 56 -46 4 minecraft:air
+cmd fill 36 -63 -16 56 -58 4 minecraft:dirt
+cmd fill 36 -57 -16 56 -57 4 minecraft:grass_block
+cmd setblock 42 -56 -9 minecraft:short_grass
+cmd setblock 41 -56 -9 minecraft:short_grass
+cmd summon antcolonies:field_cricket 42.5 -56 -8.5 {CustomName:'"film-cricket"'}
+cmd summon antcolonies:king_baboon_spider 46.5 -56 -5.5 {CustomName:'"film-spider"'}
+cmd tp @p 40.5 -53 -1.5 facing 44 -56 -7
+lens 50
+wait 40
+record on 1 all
+aim film-spider
+cam west -1.4 0.5 0
+cam east 1.4 0.5 0
+cam north 0 0.5 -1.4
+cam south 0 0.5 1.4
+cam three -1.0 1.1 1.0
+until in_duet=true,name=film-spider 3000 freeze
+cmd setblock 41 -56 -9 minecraft:air
+cmd setblock 42 -56 -9 minecraft:air
+burst catch 45 2
+cmd tick unfreeze
+until carrying=true,name=film-spider 200 freeze
+burst carry 16 8
+cmd tick unfreeze
+cam off
+cmd gamerule doDaylightCycle true

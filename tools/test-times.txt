@@ -136,6 +136,7 @@ afedcombgrowstomatureandtakestheblockunderit 0.00
 afedmatabelequeenlayshereggwhileaplayerisnear 2.33
 afedprideandasmallherdofgrownmeannohunt 0.02
 afeedingplaceinlandnotloadedisneverread 0.05
+afieldcricketistakencarriedandeaten 0.11
 afiggrowsupontherockanditsrootsfollowtheface 0.00
 afirebesideabushburnsitanditsproutsagain 0.00
 afireburnsaflowertoasproutandtopkillsabush 0.00

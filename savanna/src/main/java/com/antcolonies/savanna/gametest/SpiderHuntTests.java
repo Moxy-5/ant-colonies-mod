@@ -500,4 +500,41 @@ public class SpiderHuntTests {
             helper.assertTrue(eatenAt[0] > 0 && eatenAt[0] - carriedAt[0] >= KingBaboonSpiderEntity.EAT_TICKS, "and eat it at its home, " + s.about());
         });
     }
+
+    /**
+     * The field cricket's catch played out (2026-12-18, the user: "make the spider catch the field cricket"): it is the
+     * spider's prey, a singing male counts as unaware, it dies in the spider's jaws, is carried in them and eaten at the
+     * spider's home, its bolus left.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true)
+    public static void aFieldCricketIsTakenCarriedAndEaten(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
+        com.antcolonies.savanna.animal.FieldCricketEntity c = SmallCreatureTests.creature(helper, SavannaEntities.FIELD_CRICKET.get(), 10.5, FEET, 10.5);
+        KingBaboonSpiderEntity s = SmallCreatureTests.creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 6.5, FEET, 10.5);
+        int[] tick = {0}, carriedAt = {-1}, eatenAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            if (tick[0] == 5) {
+                helper.assertTrue(begin(s, c), "the field cricket's catch should fit these two, " + s.about());
+            }
+            if (s.duet().on()) {
+                helper.assertTrue(!c.singing(), "it should not sing in the spider's jaws, " + c.about());
+            }
+            if (carriedAt[0] < 0 && s.carrying()) {
+                carriedAt[0] = tick[0];
+                helper.assertTrue(!c.isAlive() && c.held() && c.heldBy() == s, "the cricket should be dead in its jaws, " + c.about());
+            }
+            if (carriedAt[0] > 0 && eatenAt[0] < 0 && c.isRemoved()) {
+                eatenAt[0] = tick[0];
+                var balls = helper.getLevel().getEntitiesOfClass(RemainsEntity.class, s.getBoundingBox().inflate(0.5),
+                        r -> r.kind() == RemainsEntity.Kind.BOLUS);
+                helper.assertTrue(balls.size() == 1, "its bolus should be left at its jaws, " + balls);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(carriedAt[0] > 0, "it should carry the cricket, " + s.about());
+            helper.assertTrue(eatenAt[0] > 0 && eatenAt[0] - carriedAt[0] >= KingBaboonSpiderEntity.EAT_TICKS, "and eat it at its home, " + s.about());
+        });
+    }
 }

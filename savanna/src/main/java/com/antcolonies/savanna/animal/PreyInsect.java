@@ -91,6 +91,11 @@ public abstract class PreyInsect extends SmallCreature {
     /** Its feeding clip's doing, how long a meal at one spot lasts and how long it rests full after (ticks). */
     protected abstract byte feedDoing();
 
+    /** Whether it is so taken up with a doing of its kind's own that the spider can take it unaware (the field cricket singing). */
+    protected boolean absorbed() {
+        return false;
+    }
+
     protected abstract int feedTicks();
 
     protected abstract int fullTicks();

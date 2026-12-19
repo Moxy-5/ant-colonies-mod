@@ -127,7 +127,7 @@ final class SpiderHunt {
     /** Whether its prey is unaware and still: chewing or resting, nothing near it, not moving. */
     static boolean unaware(PreyInsect p) {
         byte d = p.doing();
-        return p.danger == null && !p.fleeing() && !PreyInsect.moving(p) && !p.walking() && (d == SmallCreature.CALM || d == p.feedDoing());
+        return p.danger == null && !p.fleeing() && !PreyInsect.moving(p) && !p.walking() && (d == SmallCreature.CALM || d == p.feedDoing() || p.absorbed());
     }
 
     /**

@@ -207,7 +207,13 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
 
     @Override
     public boolean singing() {
-        return doing() == CALL && isAlive();
+        return doing() == CALL && isAlive() && !duet().on() && !held();   // (its song stops short as the spider lands on it)
+    }
+
+    /** Singing it minds nothing that creeps: the king baboon spider takes a calling male where he sits (2026-12-18). */
+    @Override
+    protected boolean absorbed() {
+        return doing() == CALL;
     }
 
     @Override
