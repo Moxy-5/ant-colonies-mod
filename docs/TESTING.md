@@ -32,7 +32,7 @@ one, and this table gets its name.
 **Older notes say "tests `land`" for insects and plants too: that was the old meaning.** Use the animal's or plant's own
 category from the table. `worldgen` no longer holds the highland's tests (`highland`).
 
-**No flaky tests are kept (the user, 2026-12-19).** The 129 tests on the flaky list were deleted (and one replay); 922
+**No flaky tests are kept (the user, 2026-12-19).** The 129 tests on the flaky list were deleted (and one replay); 837
 are left. A test that starts failing now and then with the game right is deleted, not listed and rerun: the flaky list
 (`docs/TEST-FLAKES.md`, `[flake]` in `docs/BUGS.md`) is closed.
 
