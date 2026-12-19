@@ -61,8 +61,75 @@ public final class Flight {
     private static long ticks;
     private static long worstTickNanos;
     private static boolean done;
+    /** New chunks finished since the flight began (counted on the server thread as each is loaded for the first time), and that count at each second. */
+    private static int made;
+    private static final List<Integer> madeBy = new ArrayList<>();
 
     private Flight() {
+    }
+
+    @SubscribeEvent
+    public static void onChunkLoad(net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
+        if (server != null && !done && event.isNewChunk() && event.getLevel() == server.overworld()) {
+            made++;
+        }
+    }
+
+    /**
+     * A square of chunks off to the north-west of the start, each made only as far as its surface, and every block and biome of each
+     * summed into one line of {@code surface-check.txt} (FLIGHT_SURFACE_CHECK=side in tools/flight.sh). Two runs' files are
+     * compared to prove a change to how the surface is made (worldgen/SurfaceAside) leaves the land the same block for block;
+     * a chunk whose biomes differ between two runs is Minecraft's own (a spot on the exact edge of two biomes may read as
+     * either, BUGS 649), one whose blocks differ over the same biomes is a fault.
+     */
+    private static void surfaceCheck(ServerLevel level, int side) {
+        StringBuilder out = new StringBuilder();
+        int cx0 = (start.getX() >> 4) - 40 - side, cz0 = (start.getZ() >> 4) - 40 - side;
+        for (int i = 0; i < side; i++) {
+            for (int k = 0; k < side; k++) {
+                net.minecraft.world.level.chunk.ChunkAccess chunk = level.getChunkSource().getChunk(cx0 + i, cz0 + k,
+                        net.minecraft.world.level.chunk.status.ChunkStatus.SURFACE, true);
+                long blocks = 1125899906842597L, biomes = 1125899906842597L;
+                for (net.minecraft.world.level.chunk.LevelChunkSection section : chunk.getSections()) {
+                    for (int y = 0; y < 16; y++) {
+                        for (int z = 0; z < 16; z++) {
+                            for (int x = 0; x < 16; x++) {
+                                blocks = blocks * 31 + net.minecraft.world.level.block.Block.getId(section.getBlockState(x, y, z));
+                            }
+                        }
+                    }
+                    for (int y = 0; y < 4; y++) {
+                        for (int z = 0; z < 4; z++) {
+                            for (int x = 0; x < 4; x++) {
+                                biomes = biomes * 31 + section.getNoiseBiome(x, y, z).unwrapKey().map(key -> key.location().hashCode()).orElse(0);
+                            }
+                        }
+                    }
+                }
+                out.append(cx0 + i).append(' ').append(cz0 + k).append(' ').append(chunk.getPersistedStatus()).append(' ')
+                        .append(Long.toHexString(blocks)).append(' ').append(Long.toHexString(biomes)).append('\n');
+            }
+        }
+        try {
+            java.nio.file.Files.writeString(java.nio.file.Path.of("surface-check.txt"), out);
+        } catch (java.io.IOException e) {
+            ColonyFrameworkMod.LOGGER.warn("[flight] the surface check was not written: {}", e.toString());
+        }
+        ColonyFrameworkMod.LOGGER.info("[flight] surface check: {} chunks summed into surface-check.txt", side * side);
+    }
+
+    /** A field by name, of the class or one it extends, opened. */
+    private static java.lang.reflect.Field field(Class<?> type, String name) throws NoSuchFieldException {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException e) {
+                // (look in the class it extends)
+            }
+        }
+        throw new NoSuchFieldException(type.getName() + "." + name);
     }
 
     @SubscribeEvent
@@ -77,6 +144,27 @@ public final class Flight {
         if (from != null && from.contains(",")) {
             String[] xz = from.split(",");
             start = new BlockPos(Integer.parseInt(xz[0].trim()), start.getY(), Integer.parseInt(xz[1].trim()));
+        }
+        int check = Integer.getInteger("antcolonies.flight.surfaceCheck", 0);
+        if (check > 0) {
+            surfaceCheck(level, check);
+        }
+        int tickets = Integer.getInteger("antcolonies.flight.tickets", 0);
+        if (tickets > 0) {
+            // A measuring switch (FLIGHT_TICKETS in tools/flight.sh): Minecraft lets a world have only 4 chunks of a player's
+            // view "in the making" at once (DistanceManager's player ticket throttler); this many in their place, to see
+            // how far that limit, and not the work, sets the pace of new land.
+            try {
+                Object map = level.getChunkSource().chunkMap;
+                Object manager = field(map.getClass(), "distanceManager").get(map);
+                Object sorter = field(manager.getClass(), "ticketThrottler").get(manager);
+                for (Object queue : ((java.util.Map<?, ?>) field(sorter.getClass(), "queues").get(sorter)).values()) {
+                    field(queue.getClass(), "maxTasks").setInt(queue, tickets);
+                }
+                ColonyFrameworkMod.LOGGER.info("[flight] chunks of a player's view in the making at once: {} (Minecraft's own: 4)", tickets);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                ColonyFrameworkMod.LOGGER.warn("[flight] the tickets switch did not take: {}", e.toString());
+            }
         }
         startNanos = System.nanoTime();
         ColonyFrameworkMod.LOGGER.info("[flight] from {} east at {} blocks a second, view {}, for {} s", start.toShortString(), SPEED, VIEW, SECONDS);
@@ -110,6 +198,7 @@ public final class Flight {
         int second = (int) t;
         if (second != lastSecond) {
             lastSecond = second;
+            madeBy.add(made);
             double shown = shown(level, at);
             shownSum += shown;
             shownLeast = Math.min(shownLeast, shown);
@@ -267,6 +356,10 @@ public final class Flight {
                 shownLeast * 100));
         out.add(String.format("Server tick: %.1f ms on average, worst %.0f ms (%d ticks; 50 ms is the game's own pace)",
                 tickNanosSum / 1e6 / Math.max(1, ticks), worstTickNanos / 1e6, ticks));
+        // How fast new land is made: the whole flight, and its second half alone (Java has warmed up by then)
+        int half = madeBy.size() / 2;
+        out.add(String.format("New chunks made: %d, %.1f a second; in the second half %.1f a second (surfaces built on the spare threads: " + com.antcolonies.worldgen.SurfaceAside.built() + ")", made, made / (double) Math.max(1, SECONDS),
+                (made - (madeBy.isEmpty() ? 0 : madeBy.get(half))) / (double) Math.max(1, madeBy.size() - half)));
         out.add(String.format("Stalls (a tick over %d ms): %d, %d ms in all, longest %d ms", StallWatch.STALL_MS,
                 StallWatch.STALLS.get(), StallWatch.STALL_TOTAL_MS.get(), StallWatch.STALL_LONGEST_MS.get()));
         synchronized (StallWatch.SEEN) {

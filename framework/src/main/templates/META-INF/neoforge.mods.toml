@@ -51,8 +51,9 @@ animations, species profiles, foraging, trails, digging and the test kit.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
-#[[mixins]]
-#config="${mod_id}.mixins.json"
+# (new land's surface step on the spare threads: worldgen/SurfaceAside)
+[[mixins]]
+config="${framework_mod_id}.mixins.json"
 
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg

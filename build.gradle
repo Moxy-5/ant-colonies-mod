@@ -234,6 +234,26 @@ neoForge {
             // python tools/film_profile.py server)
             if (project.hasProperty('flightProfile')) {
                 jvmArguments.add '-XX:StartFlightRecording=filename=flight.jfr,settings=profile,dumponexit=true'
+                jvmArguments.add '-XX:FlightRecorderOptions:stackdepth=192' // (the land's shape maths nests deep: 64 loses which step a sample is in)
+            }
+            // -PflightView=16 -PflightSpeed=22: the pretend player's view distance and speed (12 and 10.9, creative flying;
+            // a view and speed the builder cannot keep up with measure how many chunks a second it makes)
+            if (project.hasProperty('flightView')) {
+                systemProperty 'antcolonies.flight.view', project.findProperty('flightView').toString()
+            }
+            if (project.hasProperty('flightSpeed')) {
+                systemProperty 'antcolonies.flight.speed', project.findProperty('flightSpeed').toString()
+            }
+            // -PflightTickets=n: n chunks of a player's view in the making at once in place of Minecraft's 4 (a measuring switch)
+            // -PflightSurface=lane: the surface step on Minecraft's one lane again (worldgen/SurfaceAside), to compare
+            if (project.findProperty('flightSurface') == 'lane') {
+                systemProperty 'antcolonies.surfaceOnLane', 'true'
+            }
+            if (project.hasProperty('flightSurfaceCheck')) {
+                systemProperty 'antcolonies.flight.surfaceCheck', project.findProperty('flightSurfaceCheck').toString()
+            }
+            if (project.hasProperty('flightTickets')) {
+                systemProperty 'antcolonies.flight.tickets', project.findProperty('flightTickets').toString()
             }
             if (project.hasProperty('flightStand')) {
                 // (Far colonies' speed: the pretend player stands at one colony and the stopwatch is averaged.)

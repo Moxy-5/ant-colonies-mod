@@ -198,10 +198,22 @@ public final class TreePlacer {
         it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap heights = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
         java.util.function.IntBinaryOperator at = (x, z) -> heights.computeIfAbsent(BlockPos.asLong(x, 0, z),
                 c -> ground.freeY(foot.getX() + x, foot.getZ() + z) - foot.getY());
-        // every column the lying wood covers, told to the ground first (new land works them out side by side)
-        it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet columns = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+        // The underside of each slice's columns, then how far each must move to sit on the ground.
+        it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap bottom = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        bottom.defaultReturnValue(Integer.MAX_VALUE);
         for (int i = 0; i < tree.size(); i++) {
             if (slice[i] >= 0) {
+                long key = column(slice[i], tree.xs()[i], tree.zs()[i]);
+                bottom.put(key, Math.min(bottom.get(key), tree.ys()[i]));
+            }
+        }
+        // Every column whose ground is asked below, told to the ground first (new land works them out side by side): the
+        // lying wood's own, and the loose pieces' too (BUGS 685: a dead tree's broken boughs asked for theirs one by one, a
+        // third of the heights new land's one-at-a-time builder worked out itself). Not a stiff log's boughs in the air:
+        // their ground is never asked, and working it out held the builder up for nothing.
+        it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet columns = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+        for (int i = 0; i < tree.size(); i++) {
+            if (slice[i] == LOOSE || slice[i] >= 0 && !(stiff && bottom.get(column(slice[i], tree.xs()[i], tree.zs()[i])) > 0)) {
                 columns.add(BlockPos.asLong(foot.getX() + tree.xs()[i], 0, foot.getZ() + tree.zs()[i]));
             }
         }
@@ -212,15 +224,6 @@ public final class TreePlacer {
             warmZ[w++] = BlockPos.getZ(c);
         }
         ground.warm(warmX, warmZ);
-        // The underside of each slice's columns, then how far each must move to sit on the ground.
-        it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap bottom = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
-        bottom.defaultReturnValue(Integer.MAX_VALUE);
-        for (int i = 0; i < tree.size(); i++) {
-            if (slice[i] >= 0) {
-                long key = column(slice[i], tree.xs()[i], tree.zs()[i]);
-                bottom.put(key, Math.min(bottom.get(key), tree.ys()[i]));
-            }
-        }
         int[] lowest = new int[slices], highest = new int[slices];
         java.util.Arrays.fill(lowest, Integer.MAX_VALUE);
         java.util.Arrays.fill(highest, Integer.MIN_VALUE);

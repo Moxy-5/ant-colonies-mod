@@ -55,6 +55,33 @@ public class SavannaLoadingTests {
     static final int[] CLIMATE_Y = {-40, SavannaSpawn.SAMPLE_Y, 160};
     static final String CHECK_FOLDER = "land_check";
 
+    /**
+     * New land's surface step is done on the world builder's spare threads (the framework's {@code worldgen/SurfaceAside}, BUGS 685):
+     * the one change to Minecraft's own code is switched in, and a chunk made that way comes out whole. Minecraft's own way had the
+     * surface on its one-at-a-time lane, 47% of that lane's work; were the change to drop out without a word (a new Minecraft, another
+     * mod remaking the step), new land would be a third slower again and nothing else would say so.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "savanna_loading")
+    public static void newLandsSurfaceIsBuiltOnTheSpareThreads(GameTestHelper helper) {
+        if (!com.antcolonies.worldgen.SurfaceAside.ON) {
+            helper.succeed(); // (switched off for a measurement)
+            return;
+        }
+        long before = com.antcolonies.worldgen.SurfaceAside.built();
+        net.minecraft.core.BlockPos here = helper.absolutePos(net.minecraft.core.BlockPos.ZERO);
+        // a chunk no test stands near and none has made: far off, at a spot of its own each run
+        int cx = (here.getX() >> 4) + 3000 + helper.getLevel().getRandom().nextInt(2000), cz = (here.getZ() >> 4) - 3000 - helper.getLevel().getRandom().nextInt(2000);
+        net.minecraft.world.level.chunk.ChunkAccess chunk = helper.getLevel().getChunkSource().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.SURFACE, true);
+        if (chunk == null || chunk.getPersistedStatus().isBefore(net.minecraft.world.level.chunk.status.ChunkStatus.SURFACE)) {
+            helper.fail("the chunk " + cx + ", " + cz + " was not made as far as its surface: " + (chunk == null ? "none" : chunk.getPersistedStatus()));
+        }
+        long built = com.antcolonies.worldgen.SurfaceAside.built() - before;
+        if (built < 1) {
+            helper.fail("a chunk's surface was made, but not on the spare threads: the change to Minecraft's surface step (mixin/SurfaceAsideMixin) is not switched in");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "arena", timeoutTicks = 100, batch = "savanna_loading")
     public static void theLandIsQuickToWorkOutAndNeverMoves(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
@@ -96,6 +123,16 @@ public class SavannaLoadingTests {
                         mismatches.add("seed " + seed + " column " + x + ", " + z + ": the remembered heights " + keptTop + " and " + keptBed
                                 + " are not Minecraft's " + height + " and " + bed);
                     }
+                }
+                // BUGS 685: the tree planners ask whether a place is their land overhead, before its ground is worked out. That
+                // holds only while the biome at the ground is the one overhead or one of Minecraft's cave biomes (overhead gives
+                // no answer where it cannot tell: a steppe up there, which wins over land it does not hold).
+                Holder<Biome> atGround = source.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(height), QuartPos.fromBlock(z), sampler);
+                Holder<Biome> overhead = com.antcolonies.savanna.worldgen.SiteBiomes.overhead(source, sampler, ground.level(), x, z);
+                if (overhead != null && atGround != overhead && !atGround.is(net.minecraft.world.level.biome.Biomes.LUSH_CAVES) && !atGround.is(net.minecraft.world.level.biome.Biomes.DRIPSTONE_CAVES)
+                        && !atGround.is(net.minecraft.world.level.biome.Biomes.DEEP_DARK) && mismatches.size() < 8) {
+                    mismatches.add("seed " + seed + " column " + x + ", " + z + ": the biome at the ground (" + height + ") is " + atGround.unwrapKey().map(k -> k.location().toString()).orElse("?")
+                            + ", overhead " + overhead.unwrapKey().map(k -> k.location().toString()).orElse("?"));
                 }
                 int kind = biome.is(BiomeTags.IS_SAVANNA) ? 1 : 0;
                 biomeNanos += t1 - t0;

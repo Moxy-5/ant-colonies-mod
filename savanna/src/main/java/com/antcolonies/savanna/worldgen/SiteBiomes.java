@@ -43,6 +43,23 @@ public final class SiteBiomes {
         STORES.clear();
     }
 
+    /**
+     * The land over block {@code x, z}, read at the top of the world, or null where that tells nothing. For asking "is this
+     * its land at all?" before a place's ground is worked out (BUGS 685: a ground height costs about 3 ms, this about a
+     * hundredth of one): a place whose land is surely not the asker's needs no ground. Not kept: asked once a place.
+     * <p>
+     * Why it is the ground's own biome: only the depth of a spot changes with its height, every surface biome of Minecraft's
+     * table asks for the same depths, so the same one wins at any height; from the ground down a column reads that biome or a
+     * cave biome (lush caves, dripstone caves, the deep dark), never another land. The one land that asks for no depth is the
+     * rocky steppe (a place, not a climate: {@code SavannaRegion}): far above the ground, where every other land is a long way
+     * off its depth, it wins over land it does not hold (found by {@code SavannaLoadingTests}: steppe overhead, ocean at the
+     * ground). So a steppe overhead is no answer, and the asker works out its ground as before.
+     */
+    public static @org.jetbrains.annotations.Nullable Holder<Biome> overhead(BiomeSource biomes, Climate.Sampler sampler, net.minecraft.world.level.LevelHeightAccessor heights, int x, int z) {
+        Holder<Biome> land = biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(heights.getMaxBuildHeight() - 1), QuartPos.fromBlock(z), sampler);
+        return land.is(Drylands.ROCKY_STEPPE) ? null : land;
+    }
+
     /** The surface biome at block {@code x, z} by the noise, the same answer every time in this world. */
     public static Holder<Biome> at(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {
         Store s = STORES.get(biomes);

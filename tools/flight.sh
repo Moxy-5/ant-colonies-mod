@@ -47,7 +47,19 @@ extra=""
 # FLIGHT_FROM=x,z: fly east from there in place of the spawn (to look over a place a player reported; the world is
 # kept in run-flight/world for tools that read its region files).
 [ -n "${FLIGHT_FROM:-}" ] && extra="$extra -PflightFrom=$FLIGHT_FROM"
+# FLIGHT_VIEW=16 FLIGHT_SPEED=22: the pretend player's view distance and speed (12 and 10.9); a view and speed the
+# builder cannot keep up with measure how many chunks a second it makes ("New chunks made" in the report).
+[ -n "${FLIGHT_VIEW:-}" ] && extra="$extra -PflightView=$FLIGHT_VIEW"
+[ -n "${FLIGHT_SPEED:-}" ] && extra="$extra -PflightSpeed=$FLIGHT_SPEED"
+# FLIGHT_MODS=, : the framework alone (Minecraft's own land), to compare with; FLIGHT_TICKETS=n: n chunks in the making at once in place of Minecraft's 4;
+# FLIGHT_SURFACE=lane: the surface step on Minecraft's one lane again (worldgen/SurfaceAside), to compare
+[ -n "${FLIGHT_MODS:-}" ] && extra="$extra -PspeciesMods=$FLIGHT_MODS"
+[ -n "${FLIGHT_TICKETS:-}" ] && extra="$extra -PflightTickets=$FLIGHT_TICKETS"
+[ -n "${FLIGHT_SURFACE:-}" ] && extra="$extra -PflightSurface=$FLIGHT_SURFACE"
+# FLIGHT_SURFACE_CHECK=side: a square of side by side chunks made only to their surface and summed into
+# run-flight/surface-check.txt (two runs' files compared prove the surface comes out the same block for block)
+[ -n "${FLIGHT_SURFACE_CHECK:-}" ] && extra="$extra -PflightSurfaceCheck=$FLIGHT_SURFACE_CHECK"
 echo "Flight: seed $seed, $seconds s${old:+, the land wired the old way}; Gradle's output in run-flight/gradle.log"
 ./gradlew runFlight -PflightSeconds="$seconds" $extra > run-flight/gradle.log 2>&1
 grep -h "\[savanna spawn\]\|Preparing spawn area: 100\|Time elapsed\|Done (" run-flight/logs/latest.log | sed 's/^.*: \[/[/' | head -5
-cat run-flight/flight-report.txt 2>/dev/null || echo "no report: see run-flight/logs/latest.log"
+grep -v ' s: x ' run-flight/flight-report.txt 2>/dev/null || echo "no report: see run-flight/logs/latest.log"

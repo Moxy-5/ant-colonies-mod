@@ -212,6 +212,17 @@ public class GiantTreePiece extends StructurePiece {
      * reaches in.
      */
     static boolean cutAway(WorldGenLevel level, BlockPos foot, TreePlacer.Placed tree, TreePlacer.Ground land, BoundingBox box) {
+        // the trunk's columns told to the ground first, worked out side by side (BUGS 685; the same answers, sooner)
+        it.unimi.dsi.fastutil.ints.IntArrayList wx = new it.unimi.dsi.fastutil.ints.IntArrayList(), wz = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        for (int i = 0; i < tree.size(); i++) {
+            int x = foot.getX() + tree.xs()[i], z = foot.getZ() + tree.zs()[i];
+            if (tree.ys()[i] == 0 && Math.abs(tree.xs()[i]) <= 2 && Math.abs(tree.zs()[i]) <= 2
+                    && Math.abs((x >> 4) - (box.minX() >> 4)) <= 1 && Math.abs((z >> 4) - (box.minZ() >> 4)) <= 1) {
+                wx.add(x);
+                wz.add(z);
+            }
+        }
+        land.warm(wx.toIntArray(), wz.toIntArray());
         for (int i = 0; i < tree.size(); i++) {
             if (tree.ys()[i] != 0 || Math.abs(tree.xs()[i]) > 2 || Math.abs(tree.zs()[i]) > 2) {
                 continue;

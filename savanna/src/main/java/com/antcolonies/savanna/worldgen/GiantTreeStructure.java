@@ -199,7 +199,9 @@ public class GiantTreeStructure extends Structure {
                 x = context.chunkPos().getMiddleBlockX() + random.nextInt(2 * move + 1) - move;
                 z = context.chunkPos().getMiddleBlockZ() + random.nextInt(2 * move + 1) - move;
             }
-            BlockPos ground = kind.isShepherd() ? levelFoot(context, x, z) : foot(context, x, z, reach);
+            // Its land first, its ground after (BUGS 685): a spot outside the tree's own land is no place, as water is none,
+            // and its ground is never worked out (a shepherd's tree tried 8 spots of 25 columns in every land of the world).
+            BlockPos ground = !itsLand(context, pick.kind(), x, z) ? null : kind.isShepherd() ? levelFoot(context, x, z) : foot(context, x, z, reach);
             // the floodplain: no dry tree there (floodplain trees step 2), and none moved to its edge; the drylands: a lone
             // tree only on the gold grass plains, the others only off them
             BlockPos foot = ground != null && mayStand(pick.kind(), context.biomeSource().getNoiseBiome(
@@ -261,7 +263,8 @@ public class GiantTreeStructure extends Structure {
                 round(0.03 + (LITTLE_OLDEST - 0.03) * u * Math.sqrt(u)), TreeStage.LIVING);
         for (int i = 0; i < LITTLE_TRIES; i++) {
             double way = random.nextDouble() * 2 * Math.PI, off = LITTLE_FROM + random.nextDouble() * (LITTLE_TO - LITTLE_FROM);
-            BlockPos foot = levelFoot(context, by.getX() + (int) Math.round(Math.cos(way) * off), by.getZ() + (int) Math.round(Math.sin(way) * off));
+            int lx = by.getX() + (int) Math.round(Math.cos(way) * off), lz = by.getZ() + (int) Math.round(Math.sin(way) * off);
+            BlockPos foot = !itsLand(context, pick.kind(), lx, lz) ? null : levelFoot(context, lx, lz);
             if (foot != null && mayStand(pick.kind(), context.biomeSource().getNoiseBiome(QuartPos.fromBlock(foot.getX()), QuartPos.fromBlock(foot.getY()),
                     QuartPos.fromBlock(foot.getZ()), context.randomState().sampler()))
                     && !TermiteMoundStructure.crowds(context, TreePlacer.placed(pick.kind(), pick.seed(), TreeShapes.GROWN, pick.stage()).box(foot))) {
@@ -269,6 +272,15 @@ public class GiantTreeStructure extends Structure {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether the land at (x, z) is this tree's at all: the biomes its structure is for and the lands its kind may stand in,
+     * read overhead ({@link SiteBiomes#overhead}) before any ground is worked out.
+     */
+    private boolean itsLand(GenerationContext context, String kind, int x, int z) {
+        net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> land = SiteBiomes.overhead(context.biomeSource(), context.randomState().sampler(), context.heightAccessor(), x, z);
+        return land == null || context.validBiome().test(land) && mayStand(kind, land); // (null: not known from up there, its ground says)
     }
 
     private boolean mayStand(String kind, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {

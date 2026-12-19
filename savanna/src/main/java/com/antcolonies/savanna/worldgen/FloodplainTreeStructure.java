@@ -321,6 +321,11 @@ public class FloodplainTreeStructure extends Structure {
      * least a block over the water (never the low strip flush with the river), never in water or on a slope; else null.
      */
     static BlockPos foot(GenerationContext context, String kind, int x, int z, int reach) {
+        // its land first, its ground after (BUGS 685): off the floodplain there is no foot, and no ground is worked out
+        net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> above = SiteBiomes.overhead(context.biomeSource(), context.randomState().sampler(), context.heightAccessor(), x, z);
+        if (above != null && !TreeLands.mayStand(kind, above)) { // (null: not known from up there, its ground says)
+            return null;
+        }
         int lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE;
         int[][] around = {{0, 0}, {reach, 0}, {-reach, 0}, {0, reach}, {0, -reach}};
         if (reach > 0) {
