@@ -1,0 +1,125 @@
+# The gemsbok's look in the game (2026-12-19): bull, cow and calf standing, and a few clips, to compare with Neon's model.
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 50
+wait 40
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"male",CustomName:'"film:idle"'}
+camera 52.00 -58.50 -5.00 45 10
+wait 12
+cmd tick freeze
+burst bull_threeq 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"male",CustomName:'"film:idle"'}
+camera 46.50 -59.50 -7.00 0 4
+wait 12
+cmd tick freeze
+burst bull_side 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"male",CustomName:'"film:idle"'}
+camera 53.00 -59.50 0.50 90 4
+wait 12
+cmd tick freeze
+burst bull_front 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"female",CustomName:'"film:idle"'}
+camera 52.00 -58.50 -5.00 45 10
+wait 12
+cmd tick freeze
+burst cow_threeq 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"female",CustomName:'"film:idle"'}
+camera 46.50 -59.50 -7.00 0 4
+wait 12
+cmd tick freeze
+burst cow_side 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],young:1b,CustomName:'"film:idle"'}
+camera 52.00 -58.50 -5.00 45 10
+wait 12
+cmd tick freeze
+burst calf_threeq 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],young:1b,CustomName:'"film:idle"'}
+camera 46.50 -59.50 -7.00 0 4
+wait 12
+cmd tick freeze
+burst calf_side 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"male"}
+camera 52.00 -58.50 -5.00 45 10
+wait 12
+cmd tick freeze
+burst bull_plain_threeq 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"male",CustomName:'"film:walk"'}
+camera 52.00 -58.50 -5.00 45 10
+wait 12
+cmd tick freeze
+burst bull_walk_threeq 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"male",CustomName:'"film:graze"'}
+camera 52.00 -58.50 -5.00 45 10
+wait 12
+cmd tick freeze
+burst bull_graze_threeq 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"male",CustomName:'"film:rest_loop"'}
+camera 52.00 -58.50 -5.00 45 10
+wait 12
+cmd tick freeze
+burst bull_rest_loop_threeq 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"male",CustomName:'"film:gallop"'}
+camera 52.00 -58.50 -5.00 45 10
+wait 12
+cmd tick freeze
+burst bull_gallop_threeq 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
+cmd summon antcolonies:gemsbok 46.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],sex:"male",CustomName:'"film:horn_threat"'}
+camera 52.00 -58.50 -5.00 45 10
+wait 12
+cmd tick freeze
+burst bull_horn_threat_threeq 1 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:gemsbok] 0 -300 0
+cmd kill @e[type=antcolonies:gemsbok]
+wait 3
