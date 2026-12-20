@@ -31,7 +31,7 @@ This file is ten rules and a page of facts. Keep it that way: no status, no date
 
 8. **Report in plain words.** A few sentences on what changed, exactly how to test it in the game (what to summon, where to go, what to look for), which branch `C:\Ant Mod` is on, and what is unsure. Explain any technical term. Never present a guess as a fact.
 
-9. **The user's play folder always has the newest work.** The user launches the game from `C:\Ant Mod`. Commit finished work with a clear message and push it. Never compile in a folder the game or a test run is using; when another session is working in `C:\Ant Mod`, work in a copy under `.claude\worktrees\` and end by switching `C:\Ant Mod` to your branch and removing your copy.
+9. **The user's play folder always has the newest work.** The user launches the game from `C:\Ant Mod`, which stays on `master`; `master` holds everything. Commit finished work with a clear message and push it. A piece of work that needs a branch gets a short-lived one, merged back into `master` when done and then deleted; never stack branch on branch. Never compile in a folder the game or a test run is using; when another session is working in `C:\Ant Mod`, work in a copy under `.claude\worktrees\` and end by merging your branch into `master` in `C:\Ant Mod` and removing your copy.
 
 10. **Stay out of the other agents' lanes.** Neon (models, clips, looks) works only in `C:\Ant Mod\neon-studio` on `neon/studio`; Astra (Termites 2.0: the termite and Matabele redesign) only in its own folder on `codex/astra-colonies`. Read them, never edit them. Before building an approved look, check `neon/studio` for Neon's newest card. Until Termites 2.0 is done, change nothing of the termites: no mounds in new lands (the biome tag `no_mounds_yet`), no termite food or number changes; notes for Astra go in `docs/reviews/`.
 
@@ -49,11 +49,11 @@ This file is ten rules and a page of facts. Keep it that way: no status, no date
 
 **Notes: write a thing down once.**
 - `docs/STATUS.md`: one screen. What is in work, what is next, what waits for the user. Rewrite it in place; it never grows.
-- `docs/BUGS.md`: the bug list. A new bug's number comes from `python tools/bug_number.py`; run `python tools/open_bugs.py` after editing it (the build checks it).
+- `docs/BUGS.md`: the open bugs only; a fixed bug is deleted from it. A new bug's number comes from `python tools/bug_number.py`. The build writes the readable list, `docs/OPEN-BUGS.md`. Closed bugs and their lessons: `docs/archive/BUGS-all-before-2026-12-19.md` (a code comment's "BUGS 123" is entry 123 there).
 - `docs/DESIGN.md`: design decisions. `docs/plans/`: one plan per feature, with how it was built. `docs/LIVING-THINGS.md`: every animal and plant and its spawning group. `docs/HANDOFF.md` and `docs/handoff/`: Neon's cards.
 - The commit message is the change log. `docs/HISTORY.md` and `docs/status-log.md` are closed: do not add to them.
 - What a session working on one feature must know (for example "change the shape on Neon's page first, then run the golden script") goes in that feature's plan or a comment on its class, not here.
 
-**Git.** Backup: `origin`, a private GitHub repository; push after every commit. Switching `C:\Ant Mod` to a branch made in a copy: `git -C <the copy> checkout --detach`, then `git checkout <branch>` in `C:\Ant Mod`. Uncommitted changes there are another session's: switch only if none of those files differs between the two branches, and never commit them.
+**Git.** Backup: `origin`, a private GitHub repository; push after every commit. Merging a copy's branch in: `git merge <branch>` in `C:\Ant Mod` (on `master`), then `git worktree remove <the copy>` and `git branch -d <branch>`. Uncommitted changes in `C:\Ant Mod` are another session's: never commit them, and if the merge would touch one of those files, stop and tell the user.
 
 **Commands for the user** are written for PowerShell 5.1, and say which folder to run them in.

@@ -5,9 +5,9 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## In work
 
-- **The clean-out of rules, notes and tests (2026-12-19).** Done: flaky tests deleted, test categories broad to narrow,
-  about five tests for a new animal, `CLAUDE.md` cut to ten rules. Left: merge the line of branches into `master` and
-  delete the merged ones; prune Claude's memory files; simplify the bug pages' tooling.
+- **The clean-out of rules, notes and tests (2026-12-19): done.** Flaky tests deleted, test categories broad to
+  narrow, about five tests for a new animal, `CLAUDE.md` cut to ten rules, Claude's memory notes pruned, the bug list
+  cut to open bugs (the build writes `docs/OPEN-BUGS.md`), `master` brought up to date and the merged branches deleted.
 - **The gemsbok.** Unsaved work by another session in `C:\Ant Mod` (entity, model, renderer, spawn egg).
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): the survey is run; next is step 2, the one table.
 
@@ -28,4 +28,5 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## Branch
 
-`C:\Ant Mod` is on `claude/test-cleanup`. `master` is weeks behind and should be brought up to date.
+`C:\Ant Mod` is on `master`, which holds everything. New work: a short-lived branch, merged back into `master` when it
+is done, then deleted.

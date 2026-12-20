@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BUGS = ROOT / "docs" / "BUGS.md"
+ARCHIVE = ROOT / "docs" / "archive" / "BUGS-all-before-2026-12-19.md"  # every entry up to the day the list was cut to open bugs
 NUMBER = re.compile(r"^(\d+)([a-z]?)\. ", re.MULTILINE)
 TAKEN = "refs/bug-numbers/"
 
@@ -34,6 +35,8 @@ def numbers_in(text):
 def highest_used():
     git("fetch", "--quiet", "origin", f"+{TAKEN}*:{TAKEN}*")  # numbers taken on other computers; fine if offline
     used = numbers_in(BUGS.read_text(encoding="utf-8")) if BUGS.exists() else []
+    if ARCHIVE.exists():
+        used += numbers_in(ARCHIVE.read_text(encoding="utf-8"))
     refs = git("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes", TAKEN).stdout.split()
     for ref in refs:
         if ref.startswith(TAKEN):

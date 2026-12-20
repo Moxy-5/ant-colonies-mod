@@ -38,7 +38,6 @@ import review_bugs  # noqa: E402  (the review findings and their state)
 ROOT = Path(__file__).resolve().parent.parent
 BUGS = ROOT / "docs" / "BUGS.md"
 OUT = ROOT / "docs" / "OPEN-BUGS.md"
-FLAKES = ROOT / "docs" / "TEST-FLAKES.md"
 
 GRADES = {"A": "A: it breaks play", "B": "B: it looks or plays wrong", "C": "C: small or rare"}
 GRADE_WORDS = {
@@ -149,7 +148,7 @@ def build():
     behind = [f for f in left if not f["play"] and not f["call"]]
     for f in left:
         if f["play"] == "flake" and not f["call"]:  # a finding about a flaky test: with the flakes, its own words
-            rows["flake"].append(f"- **{f['id']}** {capital(f['title'])} *(code review; {'half fixed' if f['state'] == 'half' else f['state']})*")
+            rows["tools"].append(f"- **{f['id']}** {capital(f['title'])} *(code review; {'half fixed' if f['state'] == 'half' else f['state']})*")
         elif f["play"] and not f["call"]:
             half = " *(half fixed)*" if f["state"] == "half" else ""
             rows[f["play"]].append(f"- **{f['id']}** {capital(f['play_note'])}{half}")
@@ -159,9 +158,8 @@ def build():
     in_game = sum(len(rows[g]) for g in "ABC")
     out = ["# Bugs left", "",
            "Every bug still left in one list: the ones in the game graded by how much they hurt play, then the calls",
-           "waiting for you, the code review's findings that work behind the scenes, and the faults in the tools. The",
-           "tests that fail now and then are kept apart, in `docs/TEST-FLAKES.md`. **This file is written by",
-           "`python tools/open_bugs.py`; never edit it by hand.** A plain number (**306**) is an entry in",
+           "waiting for you, the code review's findings that work behind the scenes, and the faults in the tools.",
+           "**The build writes this file (`python tools/open_bugs.py`); never edit it by hand.** A plain number (**306**) is an entry in",
            "`docs/BUGS.md`; an R number (**R6-20**) is a code review finding, in full in `docs/reviews/full/` (search",
            "for the number there).", "",
            "| Part | Left |", "|---|---|",
@@ -170,8 +168,7 @@ def build():
            f"| In the game: C, small or rare | {len(rows['C'])} |",
            f"| Waiting for your call | {len(waiting)} |",
            f"| Behind the scenes (code review) | {len(behind)} |",
-           f"| Tool faults | {len(rows['tools'])} |",
-           f"| *Test flakes, in `docs/TEST-FLAKES.md`* | *{len(rows['flake'])}* |", ""]
+           f"| Tool faults | {len(rows['tools'])} |", ""]
     for g in "ABC":
         out += [f"## {GRADES[g]} ({len(rows[g])})", "", GRADE_WORDS[g], ""]
         out += rows[g] or ["None."]
@@ -237,30 +234,19 @@ def build():
     if warnings:
         out += ["## Check these", ""] + [f"- {w}" for w in warnings] + [""]
 
-    flakes = ["# Test flakes", "",
-              "Tests that fail now and then, mostly beside other tests, and pass when run alone. As far as is known the",
-              "game is right and the test is not; each is looked into when its part of the game is worked on. Kept apart",
-              "from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written by",
-              "`python tools/open_bugs.py`; never edit it by hand.** Each number is an entry in `docs/BUGS.md` tagged",
-              "`[flake]`, one per test: a new failure of a listed test is a line on its entry.", "",
-              f"**{len(rows['flake'])} flaky tests.**", ""]
-    flakes += rows["flake"] or ["None."]
-    return "\n".join(out).rstrip() + "\n", "\n".join(flakes).rstrip() + "\n", warnings
+    return "\n".join(out).rstrip() + "\n", warnings
 
 
 def main():
-    text, flakes, warnings = build()
+    text, warnings = build()
     if "--check" in sys.argv:
-        behind = [path.relative_to(ROOT).as_posix() for path, new in ((OUT, text), (FLAKES, flakes))
-                  if (path.read_text(encoding="utf-8").replace("\r\n", "\n") if path.exists() else "") != new]
-        if behind:
-            print(f"{' and '.join(behind)} behind docs/BUGS.md or the review files: run 'python tools/open_bugs.py'.")
+        if (OUT.read_text(encoding="utf-8").replace("\r\n", "\n") if OUT.exists() else "") != text:
+            print("docs/OPEN-BUGS.md is behind docs/BUGS.md or the review files: run 'python tools/open_bugs.py'.")
             sys.exit(1)
         return
     OUT.write_text(text, encoding="utf-8", newline="\n")
-    FLAKES.write_text(flakes, encoding="utf-8", newline="\n")
     counts = [line for line in text.splitlines() if line.startswith("| In the game") or line.startswith("| Waiting")]
-    print(f"Wrote {OUT.relative_to(ROOT)} and {FLAKES.relative_to(ROOT)}: "
+    print(f"Wrote {OUT.relative_to(ROOT)}: "
           + "; ".join(c.strip("| ").replace(" | ", ": ") for c in counts))
     for w in warnings:
         print("  " + w)

@@ -2,6 +2,9 @@
 
 Read `CLAUDE.md`, `docs/HANDOFF.md`, `docs/ANIMAL-MAKER-ENGINE.md`, and `docs/plans/model-workshop.md` before starting any animal model, texture, or animation work.
 
+## We are a team (the user, 2026-12-19: the most important rule)
+`CLAUDE.md` was cut to ten rules on 2026-12-19. Its rules 1 to 4 and 8 are yours too: give your honest view and criticism unasked and never just agree (the user decides); ants and termites strictly real, every other animal and plant fun first; decide the small things yourself; find the cause before fixing and stop after two fails; report in plain words. Older rules you remember from the long `CLAUDE.md` (frame-by-frame films of every clip, status logs, the flaky test list) are gone: do not follow them.
+
 ## Where you work in git (the user, 2026-11-25: "I don't want commits to keep being pushed back")
 - **Your own folder and branch:** work only in `C:\Ant Mod\neon-studio`, on the branch `neon/studio`. Best: open that folder as your workspace. If you were opened on `C:\Ant Mod`, do every read, write and command inside `C:\Ant Mod\neon-studio` (run the tools from there: `cd "C:\Ant Mod\neon-studio"` first). Never edit, commit or switch branches in `C:\Ant Mod` itself: Claude's sessions switch its branch, and work left there lands on the wrong branch or is lost. If the folder is missing: `git -C "C:\Ant Mod" worktree add neon-studio neon/studio`.
 - **Commit after every stage the user approves** (brief, outline, plain shape, detail, paint, each set of clips), and push: `git add <your files>`, `git commit -m "<animal>: <stage>"`, `git push origin neon/studio`. Never end a session with work not committed.

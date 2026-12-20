@@ -1,9 +1,8 @@
 # Bugs left
 
 Every bug still left in one list: the ones in the game graded by how much they hurt play, then the calls
-waiting for you, the code review's findings that work behind the scenes, and the faults in the tools. The
-tests that fail now and then are kept apart, in `docs/TEST-FLAKES.md`. **This file is written by
-`python tools/open_bugs.py`; never edit it by hand.** A plain number (**306**) is an entry in
+waiting for you, the code review's findings that work behind the scenes, and the faults in the tools.
+**The build writes this file (`python tools/open_bugs.py`); never edit it by hand.** A plain number (**306**) is an entry in
 `docs/BUGS.md`; an R number (**R6-20**) is a code review finding, in full in `docs/reviews/full/` (search
 for the number there).
 
@@ -14,8 +13,7 @@ for the number there).
 | In the game: C, small or rare | 91 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 226 |
-| Tool faults | 16 |
-| *Test flakes, in `docs/TEST-FLAKES.md`* | *2* |
+| Tool faults | 18 |
 
 ## A: it breaks play (1)
 
@@ -563,7 +561,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
   - *Open:* . The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note). Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing (the 72 percent living and ...
 - **R13-27** When one of a pair dies, the other never takes a new mate
 
-## Tool faults (16)
+## Tool faults (18)
 
 Faults in the test and film tools, not in the game.
 
@@ -583,6 +581,8 @@ Faults in the test and film tools, not in the game.
 - **586** The film-reading tool calls a spider's back feet in its burrow "sliding" when they are only stepping on the shaft's walls.
 - **594** A film's first picture taken before its first `aim` camera has settled
 - **642** a Minecraft test helper flips positions, so some of our game tests may check the wrong spot without failing.
+- **R5-47** The new-land tests set a static fence and read the world's "last" things, the leak BUGS 363 traced a flake to *(code review; not started)*
+- **R9-39** The mid-climb tests fail now and then because the monitor's own idle goals take it off the test's route (BUGS 255, 290, 292) *(code review; half fixed)*
 
 ## The code review so far
 

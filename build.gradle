@@ -51,7 +51,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.named('jar') { enabled = false }
 
 // No bug number used twice in docs/BUGS.md (branches merge the notes by keeping both sides' lines, .gitattributes;
-// new numbers come from tools/bug_number.py, the rule in CLAUDE.md, "Notes on branches").
+// new numbers come from tools/bug_number.py).
 def checkBugNumbers = tasks.register('checkBugNumbers') {
     def bugs = file('docs/BUGS.md')
     inputs.file(bugs)
@@ -67,11 +67,11 @@ def checkBugNumbers = tasks.register('checkBugNumbers') {
 }
 tasks.named('check') { dependsOn checkBugNumbers }
 
-// The one list of every bug left (docs/OPEN-BUGS.md, the code review's findings included since 2026-11-27) and the
-// test flakes (docs/TEST-FLAKES.md) are written by tools/open_bugs.py from the tags in docs/BUGS.md and the review
-// files; this fails when an entry, a tag, a finding or a status line changed and the two were not written again.
+// The readable list of every bug left (docs/OPEN-BUGS.md: the open entries of docs/BUGS.md and the code review's
+// findings) is written by the build itself, so nobody has to keep it in step by hand (2026-12-19; before, the build
+// failed when it was behind).
 def checkOpenBugs = tasks.register('checkOpenBugs', Exec) {
-    commandLine 'python', 'tools/open_bugs.py', '--check'
+    commandLine 'python', 'tools/open_bugs.py'
 }
 tasks.named('check') { dependsOn checkOpenBugs }
 

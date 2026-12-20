@@ -1,0 +1,44 @@
+- [Idea partner mode](idea-partner-mode.md) — only when the user says they are away/idea mode: brainstorm, no code
+- [Realism first](realism-first.md) — real behaviour first for ants and termites only; animals are generalized, fun, inspired by real life
+- [Perf targets](perf-targets.md) — 50-60 termites ok; leafcutters/army ants want 100-120; ~0.02 ms per insect measured
+- [Moving on = passed](record-confirmations.md) — no "not tried in-game" list; user tests often, reports only bugs; moving on means OK
+- [Lively ants](lively-ants.md) — animation goal: personality, whole-body motion, the little things; real body language, not cartoon
+- [Animation making speed](anim-making-speed.md) — making animations faster comes first (3-4 h for climbing/idle), never at the cost of quality; fps second
+- [Quiet waiting](quiet-waiting.md) — no "Waiting" reply per background event; wait for the run to finish
+- [PowerShell commands](powershell-commands.md) — commands for the user: PowerShell 5.1 syntax, say which copy (folder) to launch
+- [Test servers](test-servers-while-gaming.md) — 6 servers for any tests (user, 2026-11-05, back from 4; the script default); kill leftover gameTestShard servers after a stop
+- [Push without waiting for tests](push-without-waiting-for-tests.md) — push finished work at once; only catastrophic test failures block it; report results after
+- [Apex aims](apex-aims.md) — optimizing means quick to build on, fast in-game, fewer bugs; code size never the goal
+- [Batch steps](batch-three-steps.md) — Apex: in-game test every 5 steps; split: 5 rounds, one test at the end, one merge
+- [Harvester taken out](harvester-cut-later.md) — desert mod removed 2026-11-23 (tag harvester-last); Deep Soil now the framework's; check what a mod puts in every world before deleting it
+- [Test worlds disposable](test-worlds-disposable.md) — old test worlds need not keep loading; deleting run/saves worlds is fine
+- [Bugs to linked sessions](bugs-to-linked-sessions.md) — any bug found mid-task gets its own linked session
+- [Main folder newest](main-folder-newest.md) — after committing on a worktree branch, switch C:\Ant Mod to it (user runs runClient there)
+- [Decide, don't ask](decide-dont-ask.md) — Claude picks by real biology; ask only big calls; finish line M8 playable
+- [Test bugs to the list](test-bugs-to-list.md) — real bugs from test runs go into docs/BUGS.md; a flaky test is deleted, never listed; run the narrowest category
+- [Game balancer](game-balancer.md) — also check numbers fit together in play (scout reach vs mound spacing vs food), not just real one by one
+- [Hang watchdog](stuck-test-31-minutes.md) — tools/hang_watch.sh catches silent test/soak servers (dump, stop, hangs.txt); no 31-min limit
+- [Judge the code](judge-the-code.md) — Claude judges code and rule interactions, pushes back on asks off the vision, prefers fewer rules
+- [Full runs only when told](full-run-every-3-steps.md) — HARD RULE: full game test runs only on the user's word (ANTCOLONIES_FULL_RUN=yes); else only the categories the change affects
+- [No Blockbench by hand](no-blockbench-by-hand.md) — user won't use Blockbench; skip the both-ways link; M2 dropped
+- [Spectator: no spawns](spectator-no-spawns.md) — user explores in spectator; Minecraft spawns nothing near a spectator; check the log first
+- [Unique animals, shared methods](unique-animals-parts.md) — parts library shares building methods only; each animal keeps its own shape, new part when one doesn't fit
+- [Animal motion: looks first](animal-motion-looks-first.md) — animals: real ideas, but the motion is whatever looks good in Minecraft (block steps)
+- [Guard films: only touched](guard-films-only-touched.md) — run only guard scenes a change can move; animal-only work runs none; ants/termites on hold
+- [Two fails, then rethink](two-strikes-rethink.md) — two failed tries on one starting idea (the user's, a test's or my own check): stop, name its assumption, propose a new approach before code
+- [Animation checks](animation-checks-rule.md) — one offline clip check, only for clips Claude made or changed; no films unless asked (2026-12-19)
+- [No PowerShell file edits](no-powershell-file-edits.md) — PS 5.1 Get/Set-Content breaks UTF-8; edit with Edit or Python
+- [Agent budget](agent-budget.md) — quota tight: ~4 critics per plan, ≤6 agents per review, none for code; overrides ultracode's 'cost no limit'
+- [No films till told](films-ask-first.md) — no in-game filming until the user says so (2026-12-09); then one at a time, never in parallel
+- [Neon back at work](neon-out-claude-covers.md) — Neon was out from 2026-11-25 but commits on neon/studio again by 11-28; Claude merges its clips, never edits neon-studio
+- [Night jobs need a mode](night-jobs-permission-mode.md) — scheduled jobs stall at the first approval prompt: use linked sessions started now (they keep Auto); else settle the job's mode before the user leaves
+- [Animations need reasons](animations-need-reasons.md) — every clip plays for a real sensed reason (hunger, low, rival, home, meal), never a random roll
+- [No box limits](no-box-limits.md) — user doesn't care about model box budgets; looks win
+- [Model from the picture](model-from-the-picture.md) — a user's design picture sets the model's proportions and details exactly; no real-animal swaps or guesses
+- [Reference video frames](reference-video-frames.md) — read real-animal video in the browser pane: mute first, seek by time, slow-mo has no real timing
+- [Astra, the second agent](astra-second-agent.md) — Astra (Codex) owns Termites 2.0 on codex/astra-colonies; user wants its second opinion on big changes; Claude checks its code step by step; write-ups in docs/reviews
+- [Not now is not never](not-now-is-not-never.md) — a dropped feature (the plants' breeze) is "not for now", never a rule; keep it open in notes and code
+- [Neon's card first](check-neons-card-first.md) — before building any approved look, check neon/studio for a newer card; the shepherd's tree was built from a superseded page
+
+- [Termites hands off](termites-hands-off.md) — until Termites 2.0 is done: no mounds in any dryland or future new biome (tag no_mounds_yet), no termite food or number changes; notes go to Astra
+- [Online sounds allowed](online-sounds-allowed.md) — sounds must be realistic; free-licence recordings found online are fine, credited
