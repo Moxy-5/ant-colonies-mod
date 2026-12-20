@@ -26,6 +26,16 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   redesigns them.
 - Open calls on code review findings: listed in `docs/OPEN-BUGS.md`, "Waiting for your call".
 
+## Branches kept beside `master`
+
+- `claude/ground-under-crowns`: the fix for BUGS 639 (a moth cannot reach a far tree hole) and the moth under leaves by
+  day; never merged, needs a check against today's code.
+- `claude/hare-more-clips-2e904c`: eight more scrub hare clips the game does not play yet.
+- `claude/badger-raid-tools`: the honey badger's hive raid tools, saved unchecked from an old copy.
+- `claude/highland-small-plants`: the highland's small plants, looks turned down; the user rebuilds them later.
+- `claude/park-termite-worker-model`, `claude/park-drylands-grass-v2`: probably Astra's; ask Astra.
+- `claude/neon-spider-kit`: a hand-over branch for Neon; drop once Neon's branch is seen to hold it.
+
 ## Branch
 
 `C:\Ant Mod` is on `master`, which holds everything. New work: a short-lived branch, merged back into `master` when it
