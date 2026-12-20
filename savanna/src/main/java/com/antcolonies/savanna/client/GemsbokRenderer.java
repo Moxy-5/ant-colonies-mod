@@ -3,6 +3,8 @@ package com.antcolonies.savanna.client;
 import com.antcolonies.client.BoneMeshRenderer;
 import com.antcolonies.savanna.animal.GemsbokEntity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
 /**
@@ -16,6 +18,13 @@ public class GemsbokRenderer extends BoneMeshRenderer<GemsbokEntity> {
         shadowRadius = 0.65F;
     }
 
+    /** Each model is drawn at the gemsbok's size over the model's own share (the calf's small model is made at a calf's size). */
+    @Override
+    protected void draw(GemsbokEntity gemsbok, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
+        withScale((float) (GemsbokEntity.MODEL_SCALE / gemsbok.look().share));
+        super.draw(gemsbok, yaw, partialTick, poseStack, buffers, packedLight);
+    }
+
     @Override
     protected float getDeathMaxRotation(GemsbokEntity gemsbok) {
         return 0;
@@ -23,6 +32,6 @@ public class GemsbokRenderer extends BoneMeshRenderer<GemsbokEntity> {
 
     @Override
     protected float getShadowRadius(GemsbokEntity gemsbok) {
-        return gemsbok.isCalf() ? 0.42F : 0.65F;
+        return 0.65F * gemsbok.getScale();
     }
 }

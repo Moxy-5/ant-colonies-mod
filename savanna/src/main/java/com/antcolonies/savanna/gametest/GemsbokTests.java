@@ -18,8 +18,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The gemsbok: the two things nobody sees by looking. It spawns by itself, and only on the deadwood flats; it keeps
- * what it is (bull, cow or calf) over a save and load. Its clips and behaviour are checked by eye in the game.
+ * The gemsbok: what nobody sees by looking. It spawns by itself, and only on the deadwood flats; it keeps what it is
+ * (bull, cow or calf, carrying) over a save and load; a herd keeps together; a cow beside a bull has a calf that grows
+ * up. Its clips, its day and its flight and fight are checked by eye in the game.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -59,20 +60,76 @@ public class GemsbokTests {
         helper.succeed();
     }
 
-    /** A calf saved and loaded is still a calf, with a calf's health and size. */
+    /** A calf saved and loaded is still a calf, with a calf's health and size; a carrying cow still carries. */
     @GameTest(template = "arena", timeoutTicks = 40)
     public static void aGemsbokStaysWhatItIsOverASaveAndLoad(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         GemsbokEntity calf = SavannaEntities.GEMSBOK.get().create(level);
-        calf.setLook(GemsbokEntity.Look.CALF);
-        CompoundTag saved = new CompoundTag();
-        calf.saveWithoutId(saved);
-        GemsbokEntity loaded = SavannaEntities.GEMSBOK.get().create(level);
-        loaded.load(saved);
+        calf.become(GemsbokEntity.Look.CALF);
+        GemsbokEntity loaded = savedAndLoaded(level, calf);
         helper.assertTrue(loaded.look() == GemsbokEntity.Look.CALF, "a saved calf loaded as a " + loaded.look());
         helper.assertTrue(loaded.getMaxHealth() == (float) GemsbokEntity.Look.CALF.maxHealth, "the loaded calf has " + loaded.getMaxHealth() + " health");
         helper.assertTrue(loaded.getBbHeight() < 1.5F, "the loaded calf is " + loaded.getBbHeight() + " blocks tall, a grown one's box");
+        GemsbokEntity cow = SavannaEntities.GEMSBOK.get().create(level);
+        cow.become(GemsbokEntity.Look.COW);
+        cow.setCarrying(777);
+        GemsbokEntity cowLoaded = savedAndLoaded(level, cow);
+        helper.assertTrue(cowLoaded.look() == GemsbokEntity.Look.COW, "a saved cow loaded as a " + cowLoaded.look());
+        helper.assertTrue(cowLoaded.carryingLeft() == 777, "a carrying cow loaded carrying " + cowLoaded.carryingLeft());
         helper.succeed();
+    }
+
+    private static GemsbokEntity savedAndLoaded(ServerLevel level, GemsbokEntity one) {
+        CompoundTag saved = new CompoundTag();
+        one.saveWithoutId(saved);
+        GemsbokEntity loaded = SavannaEntities.GEMSBOK.get().create(level);
+        loaded.load(saved);
+        return loaded;
+    }
+
+    /**
+     * Births, which nobody waits days to see: a cow beside a bull comes to carry and a cow alone does not; due, she waits
+     * for the midday rest and drops one calf there; the calf lies hidden, then grows up into a bull or a cow.
+     */
+    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
+    public static void aCowBesideABullCarriesAndDropsACalfAtMidday(GameTestHelper helper) {
+        LeopardTortoiseTests.field(helper, 0, 0, 30, 14);
+        com.antcolonies.gametest.TestClock clock = com.antcolonies.gametest.TestClock.still(helper, 9.0);
+        GemsbokEntity bull = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(6, FEET, 7));
+        GemsbokEntity cow = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(9, FEET, 7));
+        bull.become(GemsbokEntity.Look.BULL);
+        cow.become(GemsbokEntity.Look.COW);
+        bull.setNoAi(true);                                  // he stands; she lives her day beside him (a calf is born on the ground)
+        GemsbokEntity[] calf = {null};
+        helper.runAtTickTime(230, () -> {
+            helper.assertTrue(cow.carryingLeft() > 0, "the cow beside her bull did not come to carry");
+            helper.assertTrue(bull.carryingLeft() < 0, "the bull carries");
+            cow.setCarrying(1);                              // due now, at 9:00
+        });
+        helper.runAtTickTime(300, () -> {
+            helper.assertTrue(cow.carryingLeft() == 0, "a due cow should wait for midday, carrying " + cow.carryingLeft());
+            helper.assertTrue(near(helper, cow).size() == 2, "a calf was born at 9:00");
+            clock.skipTo(12.0);
+        });
+        helper.runAtTickTime(380, () -> {
+            java.util.List<GemsbokEntity> all = near(helper, cow);
+            helper.assertTrue(all.size() == 3, (all.size() - 2) + " calves born at midday, 1 wanted");
+            calf[0] = all.stream().filter(g -> g != bull && g != cow).findFirst().orElseThrow();
+            helper.assertTrue(cow.carryingLeft() < 0, "she still carries after the birth");
+            helper.assertTrue(calf[0].isCalf() && calf[0].hiddenLeft() > 0, "the newborn is no hidden calf");
+            helper.assertTrue(calf[0].isResting(), "the hidden newborn does not lie down");
+            calf[0].life().setAge(calf[0].life().numbers().grownAge() - 2);
+        });
+        helper.runAtTickTime(400, () -> {
+            helper.assertTrue(calf[0].grown() && !calf[0].isCalf(), "the calf did not grow up");
+            helper.assertTrue(calf[0].getMaxHealth() == (float) calf[0].look().maxHealth, "the grown calf kept a calf's health");
+            helper.assertTrue(calf[0].getBbHeight() > 1.7F, "the grown calf is only " + calf[0].getBbHeight() + " blocks tall");
+            helper.succeed();
+        });
+    }
+
+    private static java.util.List<GemsbokEntity> near(GameTestHelper helper, GemsbokEntity one) {
+        return helper.getLevel().getEntitiesOfClass(GemsbokEntity.class, one.getBoundingBox().inflate(12.0), GemsbokEntity::isAlive);
     }
 
     /** A cow and a calf left 20 blocks from their bull walk back to him: the herd keeps together. */
@@ -82,9 +139,9 @@ public class GemsbokTests {
         GemsbokEntity bull = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(4, FEET, 7));
         GemsbokEntity cow = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(24, FEET, 5));
         GemsbokEntity calf = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(24, FEET, 9));
-        bull.setLook(GemsbokEntity.Look.BULL);
-        cow.setLook(GemsbokEntity.Look.COW);
-        calf.setLook(GemsbokEntity.Look.CALF);
+        bull.become(GemsbokEntity.Look.BULL);
+        cow.become(GemsbokEntity.Look.COW);
+        calf.become(GemsbokEntity.Look.CALF);
         bull.setNoAi(true); // he stands, so the test measures only the others coming to him
         helper.succeedWhen(() -> {
             helper.assertTrue(cow.leader() == bull && calf.leader() == bull, "the bull does not lead the cow and the calf");

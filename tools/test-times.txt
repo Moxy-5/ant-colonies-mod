@@ -70,6 +70,7 @@ acombhangsunderacrownlimbwithitspage 0.00
 acormtakesonlybywaterandalopsidedlilyleansoverit 0.00
 acourtedanimalwhosesuitordiesorvanishesisfreeagain 0.00
 acowamongsevenbuffalonevercarries 0.01
+acowbesideabullcarriesanddropsacalfatmidday 0.03
 acowletsacrocodilebe 0.28
 acowshotfrom20blockschargesthebulljoinsandthecowsbunch 0.33
 acowtrotsupanddownablockonhermoves 0.37

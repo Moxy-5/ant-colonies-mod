@@ -1,0 +1,31 @@
+# The gemsbok (oryx): how it lives
+
+Fun first, inspired by the real gemsbok; every number is Claude's pick. Models and 14 clips are Neon's
+(`docs/handoff/gemsbok.md`). Code: `animal/GemsbokEntity` (life, herd, danger, births) and `animal/GemsbokGoals`
+(its goals); numbers of its life in `data/antcolonies/animal_life/gemsbok.json`. Tests: category `gemsbok`.
+
+## Built (2026-12-19, the user's picks: a herd's day, danger, calves; "runs, fights if cornered")
+
+- **Herd.** The gemsbok within 32 blocks are one herd; a grown bull leads, else a cow. The others keep within 10 blocks
+  of the leader (a calf within 5 of its mother).
+- **Day** (`GemsbokGoals.DayGoal`, by the day clock). Morning and afternoon: grazing, a pause with the head up, a few
+  steps on, then the nearest grass within 5 blocks (tall grass is cropped short, never bared). Afternoon, once a day:
+  a drink at water within 16 blocks. 11:00 to 14:30: the leader walks to shade within 20 blocks, if any, and lies down;
+  the others lie down when it does. 18:30 to 5:00: all sleep but one grown one on watch, a minute each in turn.
+- **Danger** (`GemsbokEntity.mind`). It fears players (creative ones too; never spectators), grown lions and crocodiles
+  out of the water. Noticed (a walking player at 20 blocks, crouching 8, sprinting 28; less when grazing, lying or
+  asleep): it snorts, the herd stands up, watches and bunches. Within its flee reach (a player 10, crouching 4,
+  sprinting 16): the herd gallops off and keeps running while the danger is within 28. A player who stands still ten
+  seconds is minded no more.
+- **Fight.** A grown one that is hurt turns on what hurt it (the others run); a hurt calf runs and every grown one within
+  16 blocks turns on what did it; a grown one that has run 1.5 s and still has the danger within 3.5 blocks is cornered
+  and fights. A fight is a moment's horn warning, then charges, for 12 s after the last hurt; then it makes off.
+- **Calves.** On the animal life kit: a calf (the calf model) 4 days, a teen (the grown model, small) 3 days. A grown cow
+  with a grown bull within 16 carries 2 days and drops one calf at the midday rest, only while fewer than 6 gemsbok live
+  within 48 blocks (the spawn group's cap). The newborn lies hidden for 3,000 ticks, its mother keeping within 10 blocks.
+
+## Not built (not for now)
+
+- Nothing hunts it yet (lions do not take gemsbok).
+- Bulls sparring, lone bulls, teens leaving the herd.
+- Clips it has none of: an alert pose, a snort, nursing, a calf's play.

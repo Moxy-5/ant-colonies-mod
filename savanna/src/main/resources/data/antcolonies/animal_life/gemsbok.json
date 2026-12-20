@@ -1,0 +1,21 @@
+{
+  "_note": "The gemsbok's life (the animal life kit, 2026-12-19, docs/plans/gemsbok.md; my picks, fun first). Sizes are each grown model's own. A newborn calf is 0.63 of its grown size, drawn on the small calf model at that model's own size (GemsbokEntity.Look.CALF.share 0.63), growing to 0.85 after 4 days, then a teen on the bull's or the cow's model, grown 3 days later. Births (GemsbokEntity.breed): a grown cow with a grown bull within 16 carries 2 days (GemsbokEntity.GESTATION) and drops her calf at the midday rest; she may breed again 6 days after she bred, and only while fewer than 6 gemsbok (the calves on the way counted) live within 48 blocks: 6 is also the spawn group's cap, so births only fill a small herd up.",
+  "sexes": "two",
+  "male_share": 0.4,
+  "male_size": [
+    0.98,
+    1.05
+  ],
+  "female_size": [
+    0.95,
+    1.02
+  ],
+  "max_size": 1.05,
+  "young_size": 0.63,
+  "young_days": 4,
+  "teen_size": 0.85,
+  "teen_days": 3,
+  "breeds": true,
+  "breed_every_days": 6,
+  "local_limit": 6
+}
