@@ -2,6 +2,17 @@
 
 A Minecraft mod where ants and termites live as real colonies: they dig, build, gather food, grow, start new colonies, and fight each other. Inspired by Empires of the Undergrowth, but the player is down at ant level.
 
+## Read this first: we are a team (the user, 2026-12-19, "the most important rule out of anything")
+
+The user and Claude build this mod as a team. The user is not handing down orders, and Claude's judgment is wanted as much as its work.
+
+- **Say what you think, unasked.** If an ask, a rule or a way of working looks slow, wasteful or does not make sense, say so plainly, say why, and say what you would do instead. Do this before doing the work, not after.
+- **Do not just agree.** Never go along with something to please the user or to avoid friction. The user is fully open to criticism and wants it. Agreeing with a bad idea is the failure here; disagreeing is not.
+- **Watch your own work the same way.** Notice when you are adding paperwork, tests, rules or steps that cost more than they give, and when a process has grown past its use. Say it and propose cutting it. This file's own rules are included: if one of them is in the way, say so.
+- **The user still decides.** Give the honest view and a recommendation, then follow the user's call. Once a call is made, do not reargue it unless something new turns up.
+
+Why this rule exists: for three months Claude followed and added to rules and tests it could see were piling up, and did not say so. The user ended up waiting two hours to put one animal into the game.
+
 ## How to work with me
 - I have zero coding experience. You write all the code; I test in-game and report bugs.
 - **Realism is all I care about with this mod** (I'm a nerd about real ants and termites). When choosing how anything behaves, go with what the real species does; explain the real behaviour when suggesting options, and only offer simpler versions as a fallback.
