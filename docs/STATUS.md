@@ -9,8 +9,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   narrow, about five tests for a new animal, `CLAUDE.md` cut to ten rules, Claude's memory notes pruned, the bug list
   cut to open bugs (the build writes `docs/OPEN-BUGS.md`), `master` brought up to date and the merged branches deleted.
 - **The gemsbok** is in the game (Neon's bull, cow and calf; `animal/GemsbokEntity`): it spawns by itself only on the
-  deadwood flats, in twos to fours, its own spawn group (cap 6). A simple animal so far: no herd, no births, no day
-  routine. Tests: `gemsbok`.
+  deadwood flats, in twos to fours, its own spawn group (cap 6). It keeps a herd (a bull leads; the others stay near him and graze or lie
+  down when he does). Still no births and no day routine. Tests: `gemsbok`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): the survey is run; next is step 2, the one table.
 
 ## Next

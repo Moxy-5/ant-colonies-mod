@@ -74,4 +74,22 @@ public class GemsbokTests {
         helper.assertTrue(loaded.getBbHeight() < 1.5F, "the loaded calf is " + loaded.getBbHeight() + " blocks tall, a grown one's box");
         helper.succeed();
     }
+
+    /** A cow and a calf left 20 blocks from their bull walk back to him: the herd keeps together. */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true)
+    public static void aStrayedCowAndCalfWalkBackToTheirBull(GameTestHelper helper) {
+        LeopardTortoiseTests.field(helper, 0, 0, 30, 14);
+        GemsbokEntity bull = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(4, FEET, 7));
+        GemsbokEntity cow = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(24, FEET, 5));
+        GemsbokEntity calf = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(24, FEET, 9));
+        bull.setLook(GemsbokEntity.Look.BULL);
+        cow.setLook(GemsbokEntity.Look.COW);
+        calf.setLook(GemsbokEntity.Look.CALF);
+        bull.setNoAi(true); // he stands, so the test measures only the others coming to him
+        helper.succeedWhen(() -> {
+            helper.assertTrue(cow.leader() == bull && calf.leader() == bull, "the bull does not lead the cow and the calf");
+            helper.assertTrue(cow.distanceTo(bull) < 9.0, "the cow is still " + cow.distanceTo(bull) + " blocks from the bull");
+            helper.assertTrue(calf.distanceTo(bull) < 9.0, "the calf is still " + calf.distanceTo(bull) + " blocks from the bull");
+        });
+    }
 }

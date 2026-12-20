@@ -500,6 +500,7 @@ astarvingworkerslowsdownanddies 0.40
 astooptheharehearsendsinastrikeatemptyground 0.02
 astrandedsharkflopsbackintothewater 0.00
 astrandedsharksuffocatesslowly 0.00
+astrayedcowandcalfwalkbacktotheirbull 0.01
 asummonedbuffalonexttoaherdtakesitshome 0.05
 asummonedlionjoinsaprideanditscoatsurvivesasave 0.10
 asunbeetleasleepisstalkedunnoticed 0.61

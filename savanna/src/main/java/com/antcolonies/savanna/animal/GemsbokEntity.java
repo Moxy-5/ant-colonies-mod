@@ -60,6 +60,11 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity {
     private static final int WALK_HOLD = 3;
     /** Kept while a player is within this many blocks; past it, it may be removed. */
     public static final double KEEP_NEAR = 96.0;
+    /** Gemsbok within this many blocks of each other are one herd. */
+    public static final double HERD_REACH = 24.0;
+    /** The herd's leader: a bull before a cow, then the lower id, so every member picks the same one. */
+    private static final java.util.Comparator<GemsbokEntity> LEADS = java.util.Comparator
+            .comparing((GemsbokEntity g) -> g.look() != Look.BULL).thenComparing(Entity::getUUID);
 
     /** Synced activity states driving the non-locomotion GeckoLib clips. */
     public static final byte CALM = 0, GRAZE = 1, DRINK = 2, REST_START = 3, REST_LOOP = 4,
@@ -101,6 +106,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity {
     private int doingTicks;
     private int goreTimer;
     private int shownDoingId = -1;
+    @Nullable
+    private GemsbokEntity leader;
+    private int leaderCheck;
 
     private static final Map<String, RawAnimation> FILM_CLIPS = new ConcurrentHashMap<>();
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.gemsbok.idle");
@@ -145,20 +153,21 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new CalfPanicGoal(this, 1.6));
         goalSelector.addGoal(2, new HornAttackGoal(this, 1.55));
-        goalSelector.addGoal(3, new CalmActivityGoal(this));
-        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.85) {
+        goalSelector.addGoal(3, new FollowHerdGoal(this));
+        goalSelector.addGoal(4, new CalmActivityGoal(this));
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.85) {
             @Override
             public boolean canUse() {
                 return !isResting() && super.canUse();
             }
         });
-        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 10.0F) {
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F) {
             @Override
             public boolean canUse() {
                 return !isSleeping() && super.canUse();
             }
         });
-        goalSelector.addGoal(6, new RandomLookAroundGoal(this) {
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this) {
             @Override
             public boolean canUse() {
                 return !isResting() && super.canUse();
@@ -186,6 +195,30 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity {
             }
         }
         refreshDimensions();
+    }
+
+    /**
+     * The herd's leader: the grown gemsbok that leads among those within {@link #HERD_REACH} (itself, if it is that
+     * one), or none for a calf with no grown one near. Looked for again every two seconds. The others keep near it and
+     * graze or lie down when it does.
+     */
+    @Nullable
+    public GemsbokEntity leader() {
+        if (level().isClientSide) {
+            return null;
+        }
+        if (tickCount >= leaderCheck || leader != null && !leader.isAlive()) {
+            leaderCheck = tickCount + 40;
+            GemsbokEntity best = isCalf() ? null : this;
+            for (GemsbokEntity other : level().getEntitiesOfClass(GemsbokEntity.class, getBoundingBox().inflate(HERD_REACH),
+                    o -> o != this && o.isAlive() && !o.isCalf())) {
+                if (best == null || LEADS.compare(other, best) < 0) {
+                    best = other;
+                }
+            }
+            leader = best;
+        }
+        return leader;
     }
 
     public boolean isCalf() {
@@ -525,6 +558,62 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity {
         }
     }
 
+    /**
+     * Keeping with the herd: a gemsbok that has strayed from its leader (10 blocks, a calf 5) walks back to it, trotting
+     * when it is far behind, and stops once it is close again (5 blocks, a calf 3). Not while it lies or fights.
+     */
+    private static final class FollowHerdGoal extends Goal {
+        private final GemsbokEntity gemsbok;
+        private GemsbokEntity lead;
+        private int repath;
+
+        FollowHerdGoal(GemsbokEntity gemsbok) {
+            this.gemsbok = gemsbok;
+            setFlags(java.util.EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (gemsbok.isResting() || gemsbok.getTarget() != null) {
+                return false;
+            }
+            GemsbokEntity found = gemsbok.leader();
+            double far = gemsbok.isCalf() ? 5.0 : 10.0;
+            if (found == null || found == gemsbok || gemsbok.distanceToSqr(found) < far * far) {
+                return false;
+            }
+            lead = found;
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            double near = gemsbok.isCalf() ? 3.0 : 5.0;
+            return lead != null && lead.isAlive() && gemsbok.getTarget() == null && !gemsbok.isResting()
+                    && gemsbok.distanceToSqr(lead) > near * near && gemsbok.distanceToSqr(lead) < 64.0 * 64.0;
+        }
+
+        @Override
+        public void start() {
+            gemsbok.setDoing(CALM);
+            repath = 0;
+        }
+
+        @Override
+        public void tick() {
+            if (--repath <= 0) {
+                repath = 10;
+                gemsbok.getNavigation().moveTo(lead, gemsbok.distanceToSqr(lead) > 18.0 * 18.0 ? 1.3 : 0.9);
+            }
+        }
+
+        @Override
+        public void stop() {
+            gemsbok.getNavigation().stop();
+            lead = null;
+        }
+    }
+
     private static final class CalmActivityGoal extends Goal {
         private final GemsbokEntity gemsbok;
         private int timer;
@@ -554,9 +643,16 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity {
         @Override
         public void start() {
             gemsbok.getNavigation().stop();
+            GemsbokEntity lead = gemsbok.leader();
             if (nearWater()) {
                 gemsbok.setDoing(DRINK);
                 timer = 70 + gemsbok.getRandom().nextInt(60);
+            } else if (lead != null && lead != gemsbok && lead.isResting()) {
+                gemsbok.setDoing(REST_START); // the herd lies down with its leader
+                timer = 160 + gemsbok.getRandom().nextInt(160);
+            } else if (lead != null && lead != gemsbok && lead.doing() == GRAZE) {
+                gemsbok.setDoing(GRAZE); // and grazes when it grazes
+                timer = 80 + gemsbok.getRandom().nextInt(100);
             } else if (gemsbok.level().isNight() || gemsbok.getRandom().nextFloat() < 0.25F) {
                 gemsbok.setDoing(REST_START);
                 timer = 160 + gemsbok.getRandom().nextInt(160);
