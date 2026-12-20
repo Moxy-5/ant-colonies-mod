@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Badger Raids the Hive</title>
+<meta name="claude:search" content="A honey badger raiding a wild honeycomb, as ready-made animation clips: hanging off a limb's side by his hind claws, tearing a chunk of comb with one paw, eating it on the limb bite by bite and licking his paws clean; and clinging to the trunk beside the comb, ripping a chunk off, carrying it down in his jaws and eating it at the tree's foot. Every tick checked.">
+<style>
+  /* VOICE: an animator's playback desk: what plays, how fast, and every fault where it happens.
+     IDEA: the raid played as the game will play it, the honey getting less with every lick.
+     PICTURE: the live 3D badger at the comb, big.
+     COLOUR and TYPE: bark brown, leaf green, honey amber; system sans.
+     LAYOUT: title, the view, play and speed, the raid and camera buttons, then the words (a phone sees the view first). */
+  :root { color-scheme: light dark;
+          --bg: light-dark(#f0ede6, #17171a); --panel: light-dark(#fbfaf7, #222226); --ink: light-dark(#1d1d20, #ecebe6);
+          --muted: light-dark(#5f5d57, #a9a7a0); --line: light-dark(#d6d1c6, #3a3a40); --accent: light-dark(#8c5a1c, #e3ad62);
+          --bad: light-dark(#b3261e, #ff7b72); }
+  :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
+  h1 { margin: 16px 16px 8px; font-size: clamp(24px, 4vw, 34px); line-height: 1.1; }
+  .pane { position: relative; height: 62vh; min-height: 340px; margin: 0 16px 8px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #say { position: absolute; left: 10px; bottom: 8px; right: 10px; width: fit-content; max-width: calc(100% - 20px); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; font-size: 15px; pointer-events: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px; align-items: center; }
+  .row > b { color: var(--muted); font-size: 14px; font-weight: 500; width: 5em; flex: none; }
+  .row > span { display: contents; }
+  button { font: inherit; font-size: 15px; min-height: 42px; padding: 6px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  #play { min-width: 5.2em; background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .track { position: relative; flex: 1 1 300px; height: 42px; }
+  .track input { position: absolute; left: 0; right: 0; top: 2px; width: 100%; height: 24px; margin: 0; accent-color: var(--accent); }
+  .track canvas { position: absolute; left: 0; top: 28px; height: 7px; width: 100%; border-radius: 4px; }
+  #joins { position: relative; height: 20px; margin: 0 16px; font-size: 12.5px; color: var(--muted); overflow: hidden; }
+  #joins span { position: absolute; top: 0; white-space: nowrap; border-left: 1px solid var(--line); padding-left: 3px; }
+  #tick { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+  .words { margin: 12px 16px 0; max-width: 80ch; } .words p { margin: 0 0 10px; } .words b { color: var(--accent); }
+  #faults { color: var(--bad); }
+  details { margin: 4px 16px 28px; max-width: 86ch; color: var(--muted); font-size: 14.5px; }
+  @media (max-width: 600px) { .pane { height: 52vh; margin: 0 8px 6px; } h1 { margin: 12px 12px 8px; } .row { padding: 4px 10px; } .row > b { width: 100%; margin-bottom: -6px; }
+    .track { flex-basis: 100%; } #joins { margin: 0 10px; } .words, details { margin-left: 12px; margin-right: 12px; } button { min-height: 44px; } }
+</style>
+</head>
+<body>
+<h1>The badger raids the hive</h1>
+<div class="pane"><canvas></canvas><div class="labels"></div><div id="say"></div></div>
+<div class="row"><button id="play">Play</button><span id="speeds"></span>
+  <div class="track"><input id="slider" type="range" min="0" max="0" value="0" aria-label="Moment"><canvas id="strip" height="7"></canvas></div></div>
+<div id="joins"></div>
+<div class="row"><b>Raid</b><span id="clips"></span></div>
+<div class="row"><b>Look from</b><span id="cams"></span></div>
+<div class="words"><p id="note"></p></div>
+<details id="more"><summary>Checks</summary><p><span id="tick"></span> <span id="faults"></span></p><p id="checks"></p></details>
+<pre id="viewer-state" hidden></pre>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const S = Viewer.settingsFromHash(Object.assign({clip: DATA.clips[0].name, cam: 'auto', tick: 0, speed: 1, play: 0, balls: 0, eye: ''}, DATA.start || {}));
+const WOOD = new THREE.MeshLambertMaterial({color: '#a68461'});
+const LEAF = new THREE.MeshLambertMaterial({color: '#6f8f3a', transparent: true, opacity: 0.22, depthWrite: false});
+// the comb's own pictures (32 to a block), laid over each wax box at their true size
+const WAX = {};
+Object.entries(DATA.wax).forEach(([k, uri]) => {
+  const t = Viewer.loadTexture(uri); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  WAX[k] = new THREE.MeshLambertMaterial({map: t, alphaTest: 0.5, side: THREE.DoubleSide});
+});
+const PLAIN = new THREE.MeshLambertMaterial({color: '#d8b250'});
+function waxBox(lo, hi, paint, scale) {   // scale: how much of the picture a unit of length takes
+  const s = [0, 1, 2].map(i => Math.max(hi[i] - lo[i], 0.002));
+  const g = new THREE.BoxGeometry(...s), uv = g.attributes.uv, dim = [[2, 1], [2, 1], [0, 2], [0, 2], [0, 1], [0, 1]];
+  const off = Math.floor(16 * Math.abs(Math.sin(lo[0] * 12.9 + lo[1] * 78.2 + lo[2] * 37.7))) / 16;
+  for (let f = 0; f < 6; f++) for (let j = 4 * f; j < 4 * f + 4; j++)
+    uv.setXY(j, off + uv.getX(j) * s[dim[f][0]] * scale, off + uv.getY(j) * s[dim[f][1]] * scale);
+  const m = new THREE.Mesh(g, WAX[paint] || PLAIN);
+  m.position.set(...[0, 1, 2].map(i => (lo[i] + hi[i]) / 2)); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+const combGroup = boxes => { const g = new THREE.Group(); boxes.forEach(b => g.add(waxBox(b.slice(0, 3), b.slice(3, 6), b[6], 1))); return g; };
+const box1 = new THREE.BoxGeometry(1, 1, 1), box4 = new THREE.BoxGeometry(0.25, 0.25, 0.25), dummy = new THREE.Object3D();
+function treeGroup(c) {
+  const g = new THREE.Group();
+  (c.boxes || []).forEach(([centre, ax, size]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), WOOD);
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(...ax.map(a => new THREE.Vector3(...a)))); m.position.set(...centre);
+    m.castShadow = true; m.receiveShadow = true; g.add(m);
+  });
+  if (c.cells) {
+    const full = [], quarters = [], leaves = [];
+    c.cells.forEach(([x, y, z, k, m]) => {
+      if (k === 1 || k === 5) full.push([x, y, z]);
+      else if (k === 2 || k === 4) {
+        const b = m ? BigInt('0x' + m) : 1n << 21n;
+        for (let i = 0; i < 64; i++) if ((b >> BigInt(i)) & 1n) quarters.push([x + ((i & 3) + 0.5) / 4, y + ((i >> 4) + 0.5) / 4, z + (((i >> 2) & 3) + 0.5) / 4]);
+        if (k === 4) leaves.push([x, y, z]);
+      } else if (k === 3) leaves.push([x, y, z]);
+    });
+    const inst = (geo, mat, list, c0, shadow) => {
+      const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
+      list.forEach((p, j) => { dummy.position.set(p[0] + c0, p[1] + c0, p[2] + c0); dummy.updateMatrix(); m.setMatrixAt(j, dummy.matrix); });
+      m.count = list.length; m.castShadow = shadow; m.receiveShadow = shadow; g.add(m);
+    };
+    inst(box1, WOOD, full, 0.5, true); inst(box4, WOOD, quarters, 0, true); inst(box1, LEAF, leaves, 0.5, false);
+  }
+  return g;
+}
+const st = Viewer.stage({canvas: document.querySelector('.pane canvas'), wrap: document.querySelector('.pane'), labels: document.querySelector('.labels'),
+                         sky: '#c3d8e2', fog: [40, 120], shadow: 5});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({color: '#a8966e'}));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; st.prop(ground);
+const look = {bones: DATA.badger.bones, texture: DATA.badger.texture, w: DATA.badger.w, h: DATA.badger.h, soft: DATA.badger.soft};
+const badger = Viewer.buildModel(look, st.scene, {centre: [0, 0]});
+badger.matrixAutoUpdate = false;
+// the honey: the paws' and the muzzle's own boxes drawn once more with a picture of honey over them (Neon's model as it is)
+const HONEY = {};
+Object.entries(DATA.honey.pictures).forEach(([part, uris]) => {
+  const mats = uris.map(uri => new THREE.MeshPhongMaterial({map: Viewer.loadTexture(uri), alphaTest: 0.5, shininess: 70, specular: '#8a6a30',
+                                                           polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
+  const skins = badger.userData.meshes.filter(m => DATA.honey.bones[part].includes(m.userData.bone)).map(m => {
+    const k = new THREE.Mesh(m.geometry, mats[0]); k.visible = false; m.add(k); return k;
+  });
+  HONEY[part] = {mats, skins};
+});
+// the chunk: its boxes, fewer at each bite
+const CH = DATA.chunk.map(boxes => { const g = new THREE.Group(); boxes.forEach(([lo, hi, c]) => g.add(waxBox(lo, hi, c, 1 / 16)));
+  const w = new THREE.Group(); w.add(g); g.scale.setScalar(1 / 16); w.matrixAutoUpdate = false; w.visible = false; st.scene.add(w); return w; });
+const balls = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), new THREE.MeshBasicMaterial({color: '#3fbf5a'})); st.scene.add(m); return m; });
+const built = {};
+let clip = DATA.clips.find(c => c.name === S.clip) || DATA.clips[0], scene = null;
+let cam = S.cam, tick = Math.max(0, Math.min(clip.ticks.length - 1, +S.tick || 0)), speed = +S.speed || 1, playing = S.play === 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches, acc = 0, follow = true;
+st.controls.addEventListener('start', () => { follow = false; });
+const add = (a, b) => a.map((v, i) => v + b[i]), mul = (a, k) => a.map(v => v * k);
+function view(t) {
+  const m = t.m, col = i => [m[0][i], m[1][i], m[2][i]], x = col(0), y = col(1), z = col(2);
+  const mid = add(t.at, mul(y, 6 / 16)), head = add(add(t.at, mul(y, 5.5 / 16)), mul(z, -9 / 16));
+  const eye = (c, a, b, d, h) => add(c, add(add(mul(x, a), mul(y, b)), add(mul(z, d), [0, h, 0])));
+  const views = clip.views || {};
+  if (S.eye) { const e = S.eye.slice(1).split(',').map(Number); return [e.slice(0, 3), e.slice(3)]; }   // eye=at plus six numbers, its place and what it looks at (@x,y,z,x,y,z): for looking closely
+  if (cam === 'auto' && views.auto) {   // a camera that goes where there is something to see: [tick, its place, what it looks at]
+    const ks = views.auto, at = t.n === undefined ? tick : t.n; let i = 0;
+    while (i + 2 < ks.length && ks[i + 1][0] <= at) i++;
+    const a = ks[i], b = ks[Math.min(i + 1, ks.length - 1)], u = b[0] > a[0] ? Math.max(0, Math.min(1, (at - a[0]) / (b[0] - a[0]))) : 0, w = u * u * (3 - 2 * u);
+    return [mix(a[1], b[1], w), mix(a[2], b[2], w)];
+  }
+  if (views[cam]) { const v = views[cam]; return v.follow ? [add(mid, v.eye), add(mid, v.at || [0, 0, 0])] : [v.eye, v.at]; }
+  if (cam === 'side') return [eye(mid, 2.6, 1.0, 0.2, 0.3), mid];
+  if (cam === 'other') return [eye(mid, -2.6, 1.0, 0.2, 0.3), mid];
+  if (cam === 'back') return [eye(mid, 0, 2.9, 0.6, 0.3), mid];
+  if (cam === 'face') return [eye(head, -0.75, 0.55, -1.25, 0.3), head];
+  if (cam === 'paws') return [eye(head, 0.9, 0.5, -1.0, 0.2), head];
+  return [eye(mid, 3, 3, 3, 0), mid];
+}
+function strip() {
+  const cv = $('strip'), n = clip.ticks.length, g = cv.getContext('2d');
+  cv.width = Math.max(300, n); g.fillStyle = '#8fb573'; g.fillRect(0, 0, cv.width, 7);
+  g.fillStyle = '#e0342b'; clip.ticks.forEach((t, i) => { if (t.bad.length) g.fillRect(i * cv.width / n, 0, Math.max(1, cv.width / n), 7); });
+  $('joins').innerHTML = '';
+  let last = -99; const wide = $('joins').clientWidth || 800;
+  (clip.marks || []).forEach(([i, name]) => {
+    const px = wide * i / n; if (px - last < 46) return;
+    const sp = document.createElement('span'); sp.style.left = px + 'px'; sp.textContent = name; $('joins').appendChild(sp); last = px;
+  });
+}
+const Q = m => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(...m[0], 0, ...m[1], 0, ...m[2], 0, 0, 0, 0, 1));
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+function turned(a, b, k) { const e = new THREE.Matrix4().makeRotationFromQuaternion(Q(a).slerp(Q(b), k)).elements; return [[e[0], e[4], e[8]], [e[1], e[5], e[9]], [e[2], e[6], e[10]]]; }
+// a bone's turn part way to the next tick's, the short way round (as the game draws between two ticks)
+const _e = new THREE.Euler(), _a = new THREE.Quaternion(), _b = new THREE.Quaternion(), D = Math.PI / 180;
+function bend(a, b, k) {
+  if (a.every((v, i) => Math.abs(v - b[i]) < 20)) return mix(a, b, k);
+  _a.setFromEuler(_e.set(-a[0] * D, a[1] * D, -a[2] * D, 'ZYX')); _b.setFromEuler(_e.set(-b[0] * D, b[1] * D, -b[2] * D, 'ZYX'));
+  _e.setFromQuaternion(_a.slerp(_b, k), 'ZYX'); return [-_e.x / D, _e.y / D, -_e.z / D];
+}
+function between(t, u, k) {
+  if (!u || k < 1e-3 || t.cut) return t;
+  return Object.assign({}, t, {at: mix(t.at, u.at, k), m: turned(t.m, u.m, k), r: t.r.map((a, i) => bend(a, u.r[i], k)), p: t.p.map((a, i) => mix(a, u.p[i], k)),
+    c: t.c && u.c ? {at: mix(t.c.at, u.c.at, k), m: turned(t.c.m, u.c.m, k), b: t.c.b} : t.c, w: t.w.map((p, i) => mix(p, u.w[i], k))});
+}
+function set(obj, a, m) { obj.matrix.set(m[0][0], m[0][1], m[0][2], a[0], m[1][0], m[1][1], m[1][2], a[1], m[2][0], m[2][1], m[2][2], a[2], 0, 0, 0, 1); obj.matrixWorldNeedsUpdate = true; }
+let told = null;
+function show(k = 0) {
+  const t0 = clip.ticks[tick], t = Object.assign({}, between(t0, clip.ticks[tick + 1], k), {n: tick + k});
+  const bones = {};
+  DATA.bones.forEach((b, i) => { bones[b] = {rotation: [[0, t.r[i]]]}; });
+  DATA.shifts.forEach((b, i) => { (bones[b] = bones[b] || {}).position = [[0, t.p[i]]]; });
+  Viewer.pose(badger, {bones}, 0);
+  set(badger, t.at, t.m);
+  CH.forEach((g, i) => { g.visible = !!t.c && t.c.b === i; if (g.visible) set(g, t.c.at, t.c.m); });
+  ['fr', 'fl', 'face'].forEach((part, i) => { const h = HONEY[part]; if (!h) return; const v = t0.h[i]; h.skins.forEach(s => { s.visible = v > 0; if (v) s.material = h.mats[v - 1]; }); });
+  if (scene.combs) scene.combs.forEach((g, i) => { g.visible = i === t0.k; });
+  balls.forEach((b, i) => { b.visible = !!+S.balls && t0.g[i] > 0; b.position.set(...t.w[i]); });
+  if (follow) {   // (a narrow screen, a phone: the camera steps back, so he is whole in it)
+    const [e, at] = view(t), pane = document.querySelector('.pane'), back = Math.max(1, Math.min(1.75, 1.35 * pane.clientHeight / pane.clientWidth));
+    st.setView(null, [at.map((v, i) => v + (e[i] - v) * back), at]);
+  }
+  if (told === t0) return;
+  told = t0;
+  $('slider').value = tick;
+  $('say').textContent = t0.s;
+  $('tick').textContent = 'Tick ' + tick + ' of ' + (clip.ticks.length - 1) + ', ' + (tick / 20).toFixed(2) + ' s.';
+  $('faults').textContent = t0.bad.join('; ');
+  $('viewer-state').textContent = JSON.stringify({clip: clip.name, cam, tick, faults: t0.bad.length, ticks: clip.ticks.length});
+}
+function pick(name) {
+  clip = DATA.clips.find(c => c.name === name) || DATA.clips[0];
+  if (scene) { st.scene.remove(scene.wood); (scene.combs || []).forEach(g => st.scene.remove(g)); }
+  scene = built[clip.name] || (built[clip.name] = {wood: treeGroup(clip), combs: (clip.combs || []).map(combGroup)});
+  st.scene.add(scene.wood); scene.combs.forEach(g => st.scene.add(g));
+  tick = Math.min(tick, clip.ticks.length - 1); $('slider').max = clip.ticks.length - 1;
+  $('note').innerHTML = clip.note; $('checks').textContent = clip.checks || '';
+  told = null; follow = true; markClip(clip.name); strip(); show();
+}
+$('slider').addEventListener('input', e => { tick = +e.target.value; acc = 0; show(); });
+function setPlay(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; }
+$('play').onclick = () => setPlay(!playing);
+st.onFrame.push(dt => {
+  if (!playing) return;
+  acc += dt * 20 * speed;
+  while (acc >= 1) { acc -= 1; tick = (tick + 1) % clip.ticks.length; }
+  show(acc);
+});
+const markClip = Viewer.buttons($('clips'), DATA.clips.map(c => [c.name, c.label]), n => { tick = 0; acc = 0; pick(n); });
+const markCam = Viewer.buttons($('cams'), [['auto', 'Best view'], ['side', 'His left side'], ['other', 'His right side'], ['back', 'Over his back'], ['face', 'His face'], ['paws', 'His paws'], ['comb', 'At the comb'], ['wide', 'Wide']],
+                               k => { cam = k; S.eye = ''; follow = true; markCam(k); show(); });
+const markSpeed = Viewer.buttons($('speeds'), [['1', 'Real speed'], ['0.25', 'Quarter speed']], k => { speed = +k; markSpeed(k); });
+markCam(cam); markSpeed(String(speed)); setPlay(playing);
+window.addEventListener('resize', strip);
+st.start(); pick(clip.name);
+}
+</script>
+</body>
+</html>
