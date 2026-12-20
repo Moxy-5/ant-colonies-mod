@@ -1,0 +1,82 @@
+{
+  "entity_id": "antcolonies:gemsbok",
+  "common_name": "Gemsbok (Southern Oryx)",
+  "scientific_name": "Oryx gazella",
+  "biome": "savanna",
+  "family": "upright_four_legs",
+  "model_scale": 1.0,
+  "head_style": "option_b_sculpted_regal_v6",
+  "game_faces": true,
+  "opaque_rgb_textures": true,
+  "soft": {
+    "chest": 1.2,
+    "hips": 1.2,
+    "neck_base": 1.2
+  },
+  "variants": {
+    "bull": {
+      "geo": "geo/gemsbok.geo.json",
+      "texture": "textures/entity/gemsbok/gemsbok.png",
+      "identifier": "geometry.gemsbok",
+      "bones": 31,
+      "cubes": 155,
+      "texture_size": [
+        512,
+        512
+      ],
+      "min_y_px": 0.0,
+      "scale": 1.0,
+      "hitbox_width_blocks": 1.15,
+      "hitbox_height_blocks": 1.95,
+      "eye_height_blocks": 1.82
+    },
+    "cow": {
+      "geo": "geo/gemsbok_female.geo.json",
+      "texture": "textures/entity/gemsbok/gemsbok_female.png",
+      "identifier": "geometry.gemsbok_female",
+      "bones": 31,
+      "cubes": 155,
+      "texture_size": [
+        512,
+        512
+      ],
+      "min_y_px": 0.0,
+      "scale": 0.96,
+      "hitbox_width_blocks": 1.08,
+      "hitbox_height_blocks": 1.88,
+      "eye_height_blocks": 1.75
+    },
+    "calf": {
+      "geo": "geo/gemsbok_baby.geo.json",
+      "texture": "textures/entity/gemsbok/gemsbok_baby.png",
+      "identifier": "geometry.gemsbok_baby",
+      "bones": 31,
+      "cubes": 147,
+      "texture_size": [
+        512,
+        256
+      ],
+      "min_y_px": 0.0,
+      "scale": 0.63,
+      "hitbox_width_blocks": 0.72,
+      "hitbox_height_blocks": 1.22,
+      "eye_height_blocks": 1.15
+    }
+  },
+  "animations": [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.walk",
+    "animation.gemsbok.trot",
+    "animation.gemsbok.gallop",
+    "animation.gemsbok.graze",
+    "animation.gemsbok.drink",
+    "animation.gemsbok.horn_threat",
+    "animation.gemsbok.horn_charge",
+    "animation.gemsbok.horn_gore",
+    "animation.gemsbok.rest_start",
+    "animation.gemsbok.rest_loop",
+    "animation.gemsbok.sleep_loop",
+    "animation.gemsbok.rest_end",
+    "animation.gemsbok.death"
+  ]
+}

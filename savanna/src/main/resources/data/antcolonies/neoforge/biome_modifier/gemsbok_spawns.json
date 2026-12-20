@@ -1,0 +1,12 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "antcolonies:deadwood_flats",
+  "spawners": [
+    {
+      "type": "antcolonies:gemsbok",
+      "weight": 10,
+      "minCount": 2,
+      "maxCount": 4
+    }
+  ]
+}

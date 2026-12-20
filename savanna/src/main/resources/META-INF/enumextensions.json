@@ -248,6 +248,18 @@
     },
     {
       "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_GEMSBOK",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:gemsbok",
+        6,
+        true,
+        false,
+        128
+      ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
       "name": "ANTCOLONIES_WATER_BUG",
       "constructor": "(Ljava/lang/String;IZZI)V",
       "parameters": [

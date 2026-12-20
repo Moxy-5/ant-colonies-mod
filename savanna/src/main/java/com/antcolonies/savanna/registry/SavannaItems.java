@@ -389,6 +389,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> IMPALA_SPAWN_EGG =
             ITEMS.register("impala_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.IMPALA, 0xA65A2A, 0xF1E4C8, new Item.Properties()));
+    // Warm fawn-tan with jet-black facial mask and flank stripe (the gemsbok).
+    public static final DeferredItem<DeferredSpawnEggItem> GEMSBOK_SPAWN_EGG =
+            ITEMS.register("gemsbok_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.GEMSBOK, 0xB89B7A, 0x1E1B18, new Item.Properties()));
     // Near-black velvet with rust-orange (the King Baboon spider's legs and body), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> KING_BABOON_SPIDER_SPAWN_EGG =
             ITEMS.register("king_baboon_spider_spawn_egg",

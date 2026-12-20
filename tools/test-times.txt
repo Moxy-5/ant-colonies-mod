@@ -162,6 +162,7 @@ afullwaterbugletspreypass 0.18
 agalleryblocknotermitedigsdoesnotstoptheweb 0.03
 agallopinglionsendstheherdrunningandahurtcalfbringsitsmother 0.00
 agardenawayknowseverypiecebroughtinasfreshcombthoughasmanyoldlayersareeaten 0.08
+agemsbokstayswhatitisoverasaveandload 0.00
 agiantpythonbyafamilyswayhometakesateen 0.21
 agiantsseedlingcomesupamongthemopanes 0.00
 agrazingcricketisstalkedtakenandcarrieddown 0.41
@@ -660,6 +661,7 @@ foragerswalkalonggalleryoutandback 4.26
 foragerswearlastingtrunktrailsthatfadeandgrowback 2.23
 freshoxbowis32acrossandfourdeep 0.01
 frogeggshatchintoaschoolthefatherguardsandnevereats 0.00
+gemsbokspawnbythemselvesonlyonthedeadwoodflats 0.00
 gianttreesstandinnewland 0.03
 giantwaterbugsspawnbythemselvesinstillwaterbesidehangspots 0.00
 growthkeepscutsandleaveschopsopen 0.00

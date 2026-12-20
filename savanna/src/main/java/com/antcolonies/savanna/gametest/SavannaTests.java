@@ -37,7 +37,7 @@ public final class SavannaTests {
         // animal its own category, never the whole of "land". The list for people is in docs/TESTING.md.
         TestFilter.addGroup("colonies", "legs", "body", "mound", "termitefood", "soldiers", "raids", "colony", "away", "hills", "replays");
         TestFilter.addGroup("animals", "land", "insects", "river", "bees", "life");
-        TestFilter.addGroup("land", "buffalo", "lion", "hare", "eagle", "python", "warthog", "impala", "tortoise", "badger", "routes");
+        TestFilter.addGroup("land", "buffalo", "lion", "hare", "eagle", "python", "warthog", "impala", "gemsbok", "tortoise", "badger", "routes");
         TestFilter.addGroup("insects", "spider", "locust", "beetle", "dragonfly", "singers", "moth");
         TestFilter.addGroup("river", "riverlife", "shark", "waterbug", "riverplants");
         TestFilter.addGroup("bees", "hives", "honeybees", "hivedefence", "harvest", "swarms", "wildhives");
@@ -85,6 +85,7 @@ public final class SavannaTests {
         TestFilter.addCategory("python", RockPythonTests.class, PythonHuntTests.class);
         TestFilter.addCategory("warthog", WarthogTests.class, WarthogBirthTests.class, WarthogBurrowTests.class);
         TestFilter.addCategory("impala", ImpalaTests.class);
+        TestFilter.addCategory("gemsbok", GemsbokTests.class);
         TestFilter.addCategory("tortoise", LeopardTortoiseTests.class);
         TestFilter.addCategory("badger", HoneyBadgerTests.class);
         // Every land animal's routes past a root step on a raised block (BUGS 567): run it when the shared route

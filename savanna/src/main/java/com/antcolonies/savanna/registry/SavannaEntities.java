@@ -343,6 +343,15 @@ public class SavannaEntities {
                     .clientTrackingRange(10)
                     .build("impala"));
 
+    // The Gemsbok / Southern Oryx (Oryx gazella): Bull, Cow, and Calf variants on a shared 31-bone rig at 1.0 scale.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.GemsbokEntity>> GEMSBOK =
+            ENTITY_TYPES.register("gemsbok", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.GemsbokEntity::new, SavannaMobCategories.gemsbok())
+                    .sized(1.15F, 1.95F)
+                    .eyeHeight(1.82F)
+                    .clientTrackingRange(10)
+                    .build("gemsbok"));
+
     // The King Baboon spider and three prey insects (2026-12-03, docs/plans/tarantula-and-prey-game.md, Neon's models): each
     // at its real length on Neon's scale (the spider 0.70 blocks across its legs, the cricket 0.30 long, the shield bug 0.17,
     // the sun beetle 0.23); boxes my picks, a little smaller than their legs' reach. The spider never from the spawner

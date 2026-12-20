@@ -227,6 +227,20 @@ public final class SavannaMobCategories {
         return leopardTortoise;
     }
 
+    private static MobCategory gemsbok;
+
+    /**
+     * The gemsboks' group: its own, so no other kind fills its places. Cap 6 round a player (one small herd in sight),
+     * spawned in twos to fours, friendly, removed past 128 blocks (kept within 96, {@code GemsbokEntity.KEEP_NEAR}).
+     * Only the deadwood flats' spawn list holds it (the user, 2026-12-19).
+     */
+    public static MobCategory gemsbok() {
+        if (gemsbok == null) {
+            gemsbok = MobCategory.valueOf("ANTCOLONIES_GEMSBOK");
+        }
+        return gemsbok;
+    }
+
     private static MobCategory honeyBadger;
 
     /**
