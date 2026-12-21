@@ -984,6 +984,7 @@ thenestgrowsdeeperonlyasthecolonygrows 6.85
 thenesthasfewerlevelswhenthesoilisthin 3.80
 thenestplanisthesameafterareload 0.02
 thenightendsfortermitesbeforedawn 0.00
+theonetableleaveseveryanimalwhereitwas 0.00
 thepairbuildstheirneststickbystick 0.44
 thepairholdsoffthenestwhileaplayerstandsbyit 2.14
 theplantsstandwheretheirrockandshadesay 0.02
