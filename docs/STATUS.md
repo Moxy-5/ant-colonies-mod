@@ -12,7 +12,11 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   shade, the night asleep with a watch), danger (alarm, flight, a fight when hurt or cornered or for a calf) and calves
   (born at midday, hidden, growing up). Not yet: anything hunting it, bulls sparring. Tests: `gemsbok`.
 - **The cheetah** (`docs/plans/cheetah.md`) hunts the impala of the gold plains: the stalk, the sprint, the catch, the
-  carcass, the rest. Not yet: cubs, an eating clip. Tests: `cheetah`. The spotted hyena and the vulture come next.
+  carcass, the rest. Not yet: cubs, an eating clip. Tests: `cheetah`.
+- **The spotted hyena** (`docs/plans/spotted-hyena.md`) lives on the deadwood flats in clans, up by night, eating
+  carcasses bones and all. Not yet: hunting, births, a den. Tests: `hyena`.
+- **The vulture** (`docs/plans/vulture.md`) circles over the deadwood flats in flocks and comes down to carcasses, which
+  are rare there. Not yet: nests, young. Tests: `vulture`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): the survey is run; next is step 2, the one table.
 
 ## Next
@@ -27,6 +31,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 - A call on the animal lands (the deadwood flats are settled: hyenas and vultures live there, 2026-12-21): herds off the steppe and thornveld, or grass there.
 - The raids: still the one grade A bug (`docs/BUGS.md` 306), waiting for the user's own watch; Astra's Termites 2.0
   redesigns them.
+- Code review rounds 14 to 19 are read (2026-12-21): of their 9 grade A findings 8 are fixed; the ninth is a call:
+  should the new acacias give wood when chopped (R18-1; today nothing drops).
 - Open calls on code review findings: listed in `docs/OPEN-BUGS.md`, "Waiting for your call".
 
 ## Branches kept beside `master`

@@ -241,6 +241,33 @@ public final class SavannaMobCategories {
         return gemsbok;
     }
 
+    private static MobCategory spottedHyena;
+
+    /**
+     * The spotted hyenas' group: its own, friendly, removed past 128 blocks (kept within 96, {@code
+     * SpottedHyenaEntity.KEEP_NEAR}). The world sends one hyena and it brings its clan ({@code SpottedHyenaEntity.bringClan},
+     * 3 to 5 grown and up to 2 cubs), so its cap of 2 round a player means: a new clan only when one or none is left.
+     */
+    public static MobCategory spottedHyena() {
+        if (spottedHyena == null) {
+            spottedHyena = MobCategory.valueOf("ANTCOLONIES_SPOTTED_HYENA");
+        }
+        return spottedHyena;
+    }
+
+    private static MobCategory vulture;
+
+    /**
+     * The vultures' group: its own, friendly, removed past 128 blocks (kept within 112, {@code VultureEntity.KEEP_NEAR}).
+     * They come in flocks of 2 to 4; the cap of 2 round a player means a new flock only when one bird or none is left.
+     */
+    public static MobCategory vulture() {
+        if (vulture == null) {
+            vulture = MobCategory.valueOf("ANTCOLONIES_VULTURE");
+        }
+        return vulture;
+    }
+
     private static MobCategory cheetah;
 
     /**

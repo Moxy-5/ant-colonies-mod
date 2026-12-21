@@ -282,6 +282,34 @@ public class ShepherdTreeTests {
         });
     }
 
+    /**
+     * As after a restart, its shape not worked out yet when it is cut: the look waits for the shape and the tree falls. It
+     * was broken to pieces where it stood, and at dawn its log lay there as well (review R18-2). Its own batch: the
+     * other tests want every shape at once.
+     */
+    @GameTest(template = "arena", timeoutTicks = 800, batch = "shepherd_shape_not_ready")
+    public static void aShepherdsTreeCutBeforeItsShapeIsReadyFallsWhole(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Forest.Tree t = stand(helper, ShepherdShape.Form.FORK, 5);
+        Forest forest = Forest.get(level);
+        TreePlacer.Placed standing = ShepherdPlacer.placed(t.seed, 1, TreeStage.LIVING);
+        Forest.shapesAtOnce = false;
+        TreePlacer.forgetShapes();
+        for (int i = 0; i < standing.size(); i++) {
+            if (standing.ys()[i] == 1) {
+                breakAt(level, forest, foot(t, standing, i));
+            }
+        }
+        int[] items = {0};
+        helper.onEachTick(() -> items[0] = Math.max(items[0], forest.falling(t) || t.fell ? 0
+                : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(t.foot).inflate(20)).size()));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(items[0] == 0, "it broke to pieces where it stood: " + items[0] + " items");
+            helper.assertTrue(t.placedStage == TreeStage.FALLEN && !forest.falling(t), "it has not fallen yet: " + t.placedStage.id);
+            Forest.shapesAtOnce = true;
+        });
+    }
+
     /** A grass fire at its trunk that would kill an acacia blackens the bark and browns the leaves over it; the tree lives on, and the leaf greens again. */
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void aFireScorchesAShepherdsTreeAndDoesNotKillIt(GameTestHelper helper) {

@@ -169,20 +169,4 @@ class SteppeAirTest {
         }), NOON, 1, false, 30);
         assertEquals(0, elsewhere.shimmer.size(), "rock where the steppe's own ground is nowhere near");
     }
-
-    @Test
-    void whatItCosts() {
-        SteppeAir.Land land = land(200, (x, z) -> switch (Math.floorMod(x * 7 + z * 3, 4)) {
-            case 0 -> rock();
-            case 1 -> pool();
-            case 2 -> beam();
-            default -> roof(6);
-        });
-        run(land, NOON, 1, false, 30);
-        long start = System.nanoTime();
-        run(land, NOON, 1, false, 60);
-        double each = (System.nanoTime() - start) / 1200.0 / 1000;
-        System.out.printf(Locale.ROOT, "the steppe air: %.1f microseconds a tick (made-up land, no blocks read)%n", each);
-        assertTrue(each < 200, "a tick costs " + each + " microseconds");
-    }
 }

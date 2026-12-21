@@ -1,0 +1,154 @@
+{
+ "_note": "African Savanna Vulture (antcolonies:vulture) \u2014 flier family + gaits, exported by tools/vulture_anims.py",
+ "model": "vulture",
+ "family": "flier",
+ "root": "root",
+ "forebody": "body",
+ "chain": ["head", "neck_2", "neck_1", "body", "tail_base", "tail_c"],
+ "legs": {
+  "l1": ["leg_upper_left", "leg_tarsus_left", "leg_foot_left"],
+  "r1": ["leg_upper_right", "leg_tarsus_right", "leg_foot_right"]
+ },
+ "wings": {
+  "l": ["wing_upper_left", "wing_fore_left", "wing_hand_left", "wing_tips_left"],
+  "r": ["wing_upper_right", "wing_fore_right", "wing_hand_right", "wing_tips_right"]
+ },
+ "head": {
+  "bone": "head",
+  "jaws": ["jaw"],
+  "lids": ["lid_left", "lid_right"]
+ },
+ "head_player": ["head", "jaw", "lid_left", "lid_right"],
+ "gaits": {
+  "order": ["walk", "hop_run"],
+  "walk": {
+   "from": 0.0,
+   "min": 0.5,
+   "max": 1.6,
+   "change": {
+    "hop_run": 0.86
+   }
+  },
+  "hop_run": {
+   "from": 15.0,
+   "min": 0.6,
+   "max": 1.8,
+   "change": {
+    "walk": 0.54
+   }
+  }
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "ruff": "ruff",
+  "neck_1": "neck_1",
+  "neck_2": "neck_2",
+  "head": "head",
+  "lid_left": "lid_left",
+  "lid_right": "lid_right",
+  "jaw": "jaw",
+  "wing_fold_left": "wing_fold_left",
+  "wing_fold_tip_left": "wing_fold_tip_left",
+  "wing_upper_left": "wing_upper_left",
+  "wing_fore_left": "wing_fore_left",
+  "wing_hand_left": "wing_hand_left",
+  "alula_left": "alula_left",
+  "wing_tips_left": "wing_tips_left",
+  "wing_fold_right": "wing_fold_right",
+  "wing_fold_tip_right": "wing_fold_tip_right",
+  "wing_upper_right": "wing_upper_right",
+  "wing_fore_right": "wing_fore_right",
+  "wing_hand_right": "wing_hand_right",
+  "alula_right": "alula_right",
+  "wing_tips_right": "wing_tips_right",
+  "tail_base": "tail_base",
+  "tail_c": "tail_c",
+  "tail_left": "tail_left",
+  "tail_right": "tail_right",
+  "leg_upper_left": "leg_upper_left",
+  "leg_tarsus_left": "leg_tarsus_left",
+  "leg_foot_left": "leg_foot_left",
+  "leg_upper_right": "leg_upper_right",
+  "leg_tarsus_right": "leg_tarsus_right",
+  "leg_foot_right": "leg_foot_right"
+ },
+ "checks": {
+  "px": 0.0390625,
+  "blend": 8,
+  "air": ["takeoff", "fly_climb", "fly_flap", "soar_glide", "bank_left", "bank_right", "land", "death_air"],
+  "perch": ["perch_*", "sun_bask"],
+  "perch_bar": {
+   "y": 0.0,
+   "r": 1.8,
+   "z": -0.45
+  },
+  "wing_wave": ["fly_flap", "fly_climb"],
+  "wing_tuck_ok": ["perch_*", "idle", "walk", "hop_run", "peck_feed", "threaten_in", "threaten", "threaten_out", "sun_bask", "takeoff", "land", "death", "death_air"],
+  "tuck_ok": ["takeoff", "fly_climb", "fly_flap", "soar_glide", "bank_left", "bank_right", "land", "death", "death_air"],
+  "feet_free": ["hop_run", "death"],
+  "feet_parts": ["foot"],
+  "body_bones": ["body", "neck_1", "neck_2"],
+  "jaw": {
+   "bone": "jaw",
+   "flag_below": -0.5
+  },
+  "walks": {
+   "walk": 9.821,
+   "hop_run": 19.231
+  },
+  "switches": [
+   ["idle", "walk"],
+   ["walk", "idle"],
+   ["idle", "hop_run"],
+   ["hop_run", "idle"],
+   ["idle", "peck_feed"],
+   ["peck_feed", "idle"],
+   ["peck_feed", "peck_feed"],
+   ["idle", "perch_idle"],
+   ["perch_idle", "idle"],
+   ["perch_idle", "sun_bask"],
+   ["sun_bask", "perch_idle"],
+   ["idle", "threaten_in"],
+   ["threaten_in", "threaten"],
+   ["threaten", "threaten_out"],
+   ["threaten_out", "idle"],
+   ["peck_feed", "threaten_in"],
+   ["threaten_out", "peck_feed"],
+   ["threaten_out", "hop_run"],
+   ["threaten_out", "takeoff"],
+   ["idle", "takeoff"],
+   ["perch_idle", "takeoff"],
+   ["peck_feed", "takeoff"],
+   ["takeoff", "fly_flap"],
+   ["takeoff", "fly_climb"],
+   ["fly_climb", "fly_flap"],
+   ["fly_flap", "fly_climb"],
+   ["fly_climb", "soar_glide"],
+   ["soar_glide", "fly_climb"],
+   ["fly_flap", "soar_glide"],
+   ["soar_glide", "fly_flap"],
+   ["soar_glide", "bank_left"],
+   ["bank_left", "soar_glide"],
+   ["soar_glide", "bank_right"],
+   ["bank_right", "soar_glide"],
+   ["fly_flap", "bank_left"],
+   ["fly_flap", "bank_right"],
+   ["fly_climb", "bank_left"],
+   ["fly_climb", "bank_right"],
+   ["soar_glide", "land"],
+   ["fly_flap", "land"],
+   ["fly_climb", "land"],
+   ["bank_left", "land"],
+   ["bank_right", "land"],
+   ["land", "idle"],
+   ["land", "perch_idle"],
+   ["idle", "death"],
+   ["perch_idle", "death"],
+   ["peck_feed", "death"],
+   ["fly_flap", "death_air"],
+   ["fly_climb", "death_air"],
+   ["soar_glide", "death_air"]
+  ]
+ }
+}

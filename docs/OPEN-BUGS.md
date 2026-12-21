@@ -9,10 +9,10 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 35 |
-| In the game: C, small or rare | 105 |
-| Waiting for your call | 26 |
-| Behind the scenes (code review) | 222 |
+| In the game: B, it looks or plays wrong | 57 |
+| In the game: C, small or rare | 133 |
+| Waiting for your call | 29 |
+| Behind the scenes (code review) | 226 |
 | Tool faults | 18 |
 
 ## A: it breaks play (1)
@@ -21,7 +21,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (35)
+## B: it looks or plays wrong (57)
 
 A player will likely see it, and the game goes on.
 
@@ -35,10 +35,13 @@ A player will likely see it, and the game goes on.
 - **491** In a soak a full termite mound beside a Matabele nest whose raids worked lost half its workers in three days; whether the termites should hold up better is a balance call.
 - **497** A Matabele colony with one termite mound in reach can give up its only raid spot after two empty raids and starve; seen once in four colonies in the soak of the combined fixes.
 - **510** A scrub hare's feet slide a little on the ground while it hops or runs, and its hind feet dip into the ground for a moment as it sets off.
+- **538** the eagles catch a hare about once in two to four days, so the chick-feeding is rarely seen.
+- **539** an eagle waiting to come into its nest can fly through its tree's trunk.
 - **563** Lying down, getting up and dying, the impala's hooves sink a quarter block into the ground; a fawn lying down has its front legs in the ground.
 - **572** A hippo walking round the corner of a block on land can get stuck on the corner.
 - **591** A big spider's legs poke into its burrow's walls on the way down and up; a small one's barely touch them.
 - **639** Moths only reach tree holes about 40 blocks away in woodland (trees block their flight), so most rest on bark though a hole is free farther off.
+- **640** crocodiles never catch impala (or any of our land animals) at the water: their prey rule only counts Minecraft's own animals.
 - **643** pythons in the world almost never hunt: young warthogs out of the burrow are always too big for the python's swallowing animation.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
@@ -46,6 +49,16 @@ A player will likely see it, and the game goes on.
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 - **R12-94** At the start of a sharp turn her planted paws skid briefly, typically about 0.7 px a tick (up to 1.5, about 3 px in all).
 - **R12-96** On a gentle bend the lioness's tail swings round from its root far harder than when she walks a sharp turn clip (about 127 degrees off the trunk against the clips' 74 at the tightest).
+- **R13-5** A nest (with its egg) hangs in the air where a fallen or burnt tree's fork was, and the
+- **R13-6** Whenever she is not keeping the nest (no egg, chick or laying due) and every night, the
+- **R13-8** An eagle landing on the crown jumps several blocks down into its nest at touchdown (or
+- **R13-9** Hit the eagle (or the hare) during the 5 s catch: the eagle rises slowly off the hare on
+- **R13-10** Standing by an eagle's tree (or flying near it in creative), the eagle lands, takes off,
+- **R13-11** One stoop in three misses (the hare bolts, the strike hits the ground) for no reason the
+- **R13-12** An eagle breaking off a low stoop sinks a few blocks more and can pass into the ground,
+- **R13-13** An eagle whose tree has fallen (R13-5), and from day one an eagle laid at a fallen tree or *(half fixed)*
+- **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
+- **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 - **R14-2** A herd that runs from the player or a lion through a river or a pool stops fleeing in the middle of it, bobs there, stands "watching" for up to 20 s, and then dithers for a long while before it gets out.
 - **R14-3** Kill a sow (or let lions do it) and stay near: her piglets race down the hole, turn round inside and trot back out to you, run down again, and so on. At night the orphans stand beside the hole till morning instead of going in. It also happens once per flight while the sow is still outside fighting you.
 - **R14-4** Fence in, leash or trap a warthog within 40 blocks of its burrow, or wall the burrow's top off. After its first fright it runs against the fence for good: no grazing, drinking, sleep or watching. A sow who can never get to the top at dusk stands awake every night, and if she carries a litter it is never born.
@@ -60,8 +73,17 @@ A player will likely see it, and the game goes on.
 - **R16-5** In woodland, or by a flower behind glass, moths wander and do not feed at the fruit bushes or acacias right beside them; each try also costs a search (finding 1).
 - **R16-6** Chop or fell a tree with a moth on it by day, from more than 1.5 blocks off: the moth clings to nothing until dusk. A block put in its place leaves it inside the block.
 - **R16-8** A shield bug, cricket or beetle beside a fenced garden, or under a two-block ledge with grass on it, walks to the fence or the foot of the ledge and stands there till its hours end, not eating. Each one costs a full route search every tick, so a few of them make the server slower.
+- **R17-1** At some grotto kopjes a straight column of pale root blocks rises from the mouth's floor through the fig's crown and out over its top, hanging from nothing. It is climbable, and drops to pieces when touched.
+- **R17-3** In a rainstorm in the highland the rain stops in a clean strip about 20 blocks wide along every river: no rain drawn, no splashes on the water, no rain sound from it. A dry rain pool or a sleeping rain plant within that strip does not fill or wake.
+- **R18-4** An animal heading for something behind a shepherd's tree, corkwood, rock fig, river tree, dead leadwood (standing or lying) or a very young acacia walks into the trunk and pushes against it until its route times out, then may do it again.
+- **R18-5** The player cuts the thin stem of a young acacia. The crown stays floating, for up to about 4 game days, and then the tree grows a new trunk through the gap as if nothing had happened. (The tree book means a little tree cut through to go at once: "a little tree: what is left of it goes".)
+- **R18-7** Chop the boughs and the top of a shepherd's tree, corkwood, fig, river tree, mopane or leadwood first (they drop their wood), then cut the trunk: it falls without them, but the log that lands has every bough again, to be chopped a second time.
+- **R18-8** A carrion starfish seed, a balloon milkweed seed or a samphire sprig stands there full grown the moment it is planted; the growing up is never seen. The samphire's sprigs double for nothing: plant one, pick it (1 back), break the young one left (1 more). The creative item that should set down a grown plant gives a tiny sprout.
+- **R19-1** In a mine or cave anywhere under the rocky steppe, however deep, the open wind blows round both ears, in gusts, as if one stood on top.
+- **R19-2** Change a resource pack, the language or the mipmap level (or press F3+T) while in a mopane grove or by a big fall: from then on fewer leaves fall or less foam stands, less again after each reload, until the world is left and entered again (or another dimension).
+- **R19-3** While a python swallows a young warthog, and as it lies on full afterwards, its body swells out sideways only; from the side the lump hardly shows. Neon's clip makes it up to 1.56 times (piglet) and 1.88 times (teen) as high.
 
-## C: small or rare (105)
+## C: small or rare (133)
 
 Hard to notice, or it needs an unusual case.
 
@@ -105,7 +127,9 @@ Hard to notice, or it needs an unusual case.
 - **621** a dragonfly chasing a rival sometimes stops short in a single tick (a jerk); the test catches it 2 runs in 3.
 - **635** In raids, four or five ants sometimes go for the same termite where at most three should; now seen in three tests.
 - **651** the water bug's feet shuffle along the ground when it crawls on land; a small looks fault in its crawl animation, asked of Neon.
+- **682** `MartialEagleTests`' `thePairBuildsTheirNestStickByStick` fails alone 3 of 3, also on the code before BUGS 681's fix
 - **684** The log fills with "Tried to load a block entity for block antcolonies:camel_thorn_trunk ... but failed" while new land is made
+- **690** Where the boughs of two trees cross, new land is probably short of a block of wood now and then
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
@@ -144,8 +168,17 @@ Hard to notice, or it needs an unusual case.
 - **R12-101** When her goal changes mid-turn she may finish up to about 2.7 s of the old turn, then turn back.
 - **R12-102** On a gentle curve the tail's tip wavers about 5 degrees on a beat of 3 to 6 ticks.
 - **R12-103** Near the walk and trot's border a turn starts from a trot pose with a 2-tick blend, a quick leg snap.
-- **R13-19** Watching a catch up close in spectator, the eagle never goes for that hare, or a stoop on *(half fixed)*
+- **R13-16** Rarely, an eagle that has already eaten today stoops on a far hare, or one near a player.
+- **R13-17** Rarely at 18:30, an eagle lands on its perch, plays `stick_gather`, and a stick up to 64
+- **R13-18** In a pair most calls are for its mate coming back into sight; a real rival does not make
+- **R13-19** Watching a catch up close in spectator, the eagle never goes for that hare, or a stoop on
+- **R13-20** Save and reload while an eagle feeds, carries a hare home or has one lying on its nest: the
+- **R13-21** After the male tops up an old nest, the egg shells in it are drawn sunk under the cup's
+- **R13-28** Breaking a one-stick nest gives up to 8 sticks.
 - **R13-29** With a simulation distance under about 10 chunks, far eagles are drawn but frozen mid-air,
+- **R13-30** Now and then the male circles out past his nest tree for a minute with a hare, then lets
+- **R13-31** Flushed off the nest just after dropping a hare, he later flies back to the nest once for
+- **R13-32** Watched from more than about 128 blocks off, the male flies home with empty talons, or the
 - **R14-9** Kill a herd's ram and the bachelor who should take it over walks to and fro near his own herd; the ewes have no ram, so no fawns, until a bachelor herd's afternoon visit happens to come within 64 blocks.
 - **R14-10** Shoot one of two sparring rams dead with a single strong arrow from far off and the other stands there, not grazing, drinking or lying down, until something frightens or hurts it or the world is loaded again.
 - **R14-11** A grown bull born in the herd dies in half the hits of one the world spawned.
@@ -170,8 +203,25 @@ Hard to notice, or it needs an unusual case.
 - **R16-15** Break the grass, reed or lily under a resting dragonfly at dusk, at night or in rain, and it sits on nothing in mid-air until the morning or the end of the rain. By day it darts off from you first.
 - **R16-16** Touched, it should hop away one to three times. With you still within 4 blocks it often hops once and lies flat beside you.
 - **R16-17** Rare: a cricket lies flat and silent in the open and never moves again until something comes near it.
+- **R17-4** The command says "No big cave of the highland within 3000 blocks", or names a farther one, though a steppe with caves lies 2,050 to 3,000 blocks off. The first time it is used far from any steppe already seen, everything stands still for about 1 to 2 seconds for every steppe near.
+- **R17-5** Now and then a hero kopje's rock fills a cavern's sinkhole or part of its rooms, or a baobab stands on its thin roof or in its hole. By my estimate about 1 cavern in 35 for kopjes, and 1 or 2 in 100 for baobabs.
+- **R17-6** A player breaks the lowest bit of a short hanging root and the whole strand drops; put back under the same roof, a root will not stay.
+- **R17-7** An explosion in the dead forest can make one hitch, bigger the more dead wood it takes. One axe chop costs little.
+- **R17-8** With a base on the flats, doors or traps on wooden plates or tripwire go off by themselves as the weeds roll by all day. A lit portal in their way takes them into the Nether, each one loading (or making) the land at the other end, where it lies until it falls to pieces (at most 3 minutes).
+- **R18-9** The player breaks an acacia's outer leaves and the hanging thorns, pods or leaf wisps under them stay in the air.
+- **R18-10** A rare short stop as a young fig grows at the edge of the loaded land.
+- **R18-11** The tree is gone, its roots still run down the rock with nothing over them.
+- **R18-12** Cutting tall rose plume grass with shears gives the grass only when the lower block is hit. Hit at the plumes, the half in front of a standing player's eyes, the whole plant is gone and nothing drops.
+- **R18-13** Dig up a green resurrection bush (or a blooming fireball lily), set it back in the same block and pour water on it: it stays at its middle look, not green in a quarter of a minute, till the old plant's time is up.
+- **R18-14** Plant a river lily corm, an impala lily seed or any woodland seed or rhizome in the wrong spot and break it again: the item is gone. Every crop and sapling of Minecraft gives it back, and so do the mod's own horned melon, lotus, tsamma melon and flats plants.
+- **R18-15** Pick-block on a woodland bush, black thorn, impala lily and the like does nothing from almost every side, though pointing at the plant outlines the whole of it.
+- **R19-4** Play a little with Ambient at 0, turn it up beside a waterfall or in a grove: no sound until one has gone out of its hearing and come back.
+- **R19-5** Nothing seen; after leaving a world its client-side chunks stay in memory until another world is entered (matters only with little memory).
+- **R19-6** With the Blindness or Darkness effect (or a very short view distance) everything goes black, but light shafts up to 44 blocks off and the falls' rainbow (up to 80) still glow in the black.
+- **R19-7** After a resource pack change (or F3+T) that moves the block pictures about, some earth edges may show bits of other blocks, till the next reload. Needs chunks being built during the reload, so mostly while land is still loading or on a server (single player is paused meanwhile).
+- **R19-8** When a trunk turns dead or burnt, one hole in sixteen (its halves in two chunk sections) can keep the old bark on its lower half until something near it changes.
 
-## Waiting for your call (26)
+## Waiting for your call (29)
 
 Code review findings whose fix changes how the game looks or plays, or a balance number, so nothing is
 built until you say. Each has what happens today and my pick. Answer whenever you like: tell Claude the
@@ -229,8 +279,14 @@ number and what you want.
   - *Your call:* The monitor in water and on mud. Two looks: hunting in the water it leaves by Minecraft's plain hop, not its own climbing-out move, and on soft mud it steps and hops the plain way because its moves never start there. Worth the work to give both its own moves? My pick: not now (small, and only a look); say if you have seen it and it bothers you.
 - **R11-22** (the new raid code) Numbers
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
+- **R17-2** (the making of new land) A cavern is set at the lowest ground round it and the land is never let down to it, so its rim lies buried and its way out ends at a wall
+  - *Your call:* On a slope, a cavern's rock rim lies partly under earth, and one who falls in may have to dig to get out. Shall the ground be let down to the rim, as on the page you approved? My pick: yes. It changes only new land, and I would look at some caverns in the game first, for how often it happens is the reader's estimate.
+- **R18-1** (trees, plants and blocks) Chopping an umbrella thorn or camel thorn gives nothing at all, and an axe is no faster than a hand
+  - *Your call:* Chopping an umbrella thorn or a camel thorn gives nothing today: no log, no stick, no seedling, and an axe is no faster than a hand. Should they give wood now? My pick: yes, as the acacia plan already says (a block at least a third wood gives a log of its kind, less gives sticks; leaves give what the old leaves gave; dead trunks give bleached logs), and an axe cuts them faster.
+- **R18-6** (trees, plants and blocks) A seedling planted where a felled tree stood never grows
+  - *Your call:* A seedling planted on a felled tree's spot never grows while any of the old log lies about. The simple fix forgets the old log the moment the seedling is planted, so that log lies there for good and does not weather away by itself. My pick: that; the player who cleared the stump mostly takes the log too.
 
-## Behind the scenes (222)
+## Behind the scenes (226)
 
 Code review findings no player sees: code that will cost us when building on it (speed not yet measured,
 rules in two places, gaps in the checks) and tidy-ups. *Open* means looked at and left for the reason
@@ -357,7 +413,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-98** The turn report's new "curving" line counts turn-clip ticks as the walk, and gentle steered bends as straight going
 - **R12-99** The new tests cannot see the faults found here
 
-### Tidy-ups (170)
+### Tidy-ups (174)
 
 **Round 1, the colony brain** (`docs/reviews/full/round-01-colony-brain.md`)
 
@@ -567,10 +623,14 @@ given; *half fixed* says what is left; no word means nobody has started it.
 
 **Round 13, the martial eagle** (`docs/reviews/full/round-13-eagle.md`)
 
+- **R13-22** A trip's claim is not saved, so after a reload her lining tuft can be built in as step 32
+- **R13-23** The two birds can claim the same step for up to a second
+- **R13-24** A few block reads can load land on the game's own thread
 - **R13-25** Where the eagle's cost sits
-  - *Open:* to measure.
+  - *Open:* to measure. The stick scan is unchanged (`LOOK_COLUMNS` 2,048 a tick). New and small: while she stands on her nest with a chick she runs two entity searches every tick (`feedChick`: `nestFood`, `chickNow`, ...
+- **R13-26** Eagles are denser than their notes say
+  - *Open:* . The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note). Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing (the 72 percent living and ...
 - **R13-27** When one of a pair dies, the other never takes a new mate
-  - *Open:* on purpose: a step of its own.
 
 ## Tool faults (18)
 
@@ -597,7 +657,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-631 findings: 334 left (above), 297 done (below). The plan: `docs/plans/code-review.md`.
+662 findings: 386 left (above), 276 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -613,7 +673,13 @@ Faults in the test and film tools, not in the game.
 | 10 | the river's small life | 19 | 8 | 11 |
 | 11 | the new raid code | 22 | 6 | 16 |
 | 12 | the animation engine | 107 | 46 | 61 |
-| 13 | the martial eagle | 32 | 4 | 28 |
+| 13 | the martial eagle | 32 | 27 | 5 |
+| 14 | the land animals | 18 | 17 | 1 |
+| 15 | the bees | 11 | 6 | 5 |
+| 16 | the spider and small insects | 17 | 15 | 2 |
+| 17 | the making of new land | 8 | 8 | 0 |
+| 18 | trees, plants and blocks | 15 | 13 | 2 |
+| 19 | drawing and sounds | 8 | 8 | 0 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -920,31 +986,26 @@ Faults in the test and film tools, not in the game.
 - **R13-2** (A) An eagle that loses its nest while carrying a stick keeps it for good and never hunts again
 - **R13-3** (A) The nest is given up for good when its way in is judged while part of that land is not loaded
 - **R13-4** (A) After `/time set`, every eagle that has eaten stops hunting for as many days as the world had run
-- **R13-5** (B) When an eagle tree falls, is cut or burns, its nest and egg stay floating in the air
-- **R13-6** (B) Both eagles of a pair perch on the very same block, drawn inside each other
 - **R13-7** (B) Both birds of a pair land on the same spot on the nest (BUGS 539)
-- **R13-8** (B) The eagle snaps between its crown perch and its nest at the end of a landing
-- **R13-9** (B) A catch cut short on the ground floats up on the climb clip, with no takeoff
-- **R13-10** (B) Flushed by a player, it comes straight back and is flushed again, over and over
-- **R13-11** (B) Whether the hare hears the stoop is a dice roll, against the project's rule
-- **R13-12** (B) Flight that is not planned is blind to blocks near the ground (BUGS 539, 682)
-- **R13-13** (B) An eagle never leaves its tree, so once the tree is down it lives on the ground (BUGS 540)
-- **R13-14** (B) A young eagle leaving home vanishes in front of a spectator
-- **R13-15** (B) The sticks the eagles can reach run out
-- **R13-16** (C) A hunt pushed aside by a stick trip leaves an old target that is stooped on later with no checks
-- **R13-17** (C) Landing on its perch can "gather" a stick lying far away
-- **R13-18** (C) Its own mate counts as a rival in sight for calls
-- **R13-20** (C) Saved mid-meal, the taken hare plays its death again and vanishes
-- **R13-21** (C) Shells sink into an old nest after his top-up to step 32
-- **R13-22** (C) A trip's claim is not saved, so after a reload her lining tuft can be built in as step 32
-- **R13-23** (C) The two birds can claim the same step for up to a second
-- **R13-24** (C) A few block reads can load land on the game's own thread
-- **R13-26** (C) Eagles are denser than their notes say (BUGS 538)
-- **R13-28** (C) A nest drops 4 to 8 sticks at any build
-- **R13-30** (C) She gets off the nest for his hare only when he comes within 32 blocks, and his wait can keep him farther
-- **R13-31** (C) Two of step 6's marks outlive a flush or a hit
-- **R13-32** (C) The chick's hare is taken away by Minecraft's far-off rule
 
-## Check these
+*Round 14, the land animals*
 
-- Review status line not read clearly (counted as half fixed; add a clearer line): R13-19: was already fixed (`ce42e2c33`)**: `Duets.misfit` leaves spectators out.
+- **R14-1** (A) A gemsbok leader, or one alone, that is calm in water never leaves it, and its herd stays with it
+
+*Round 15, the bees*
+
+- **R15-1** (A) After `/time set day` the hives stop swarming, stop looking for flowers and stop leaving, for as many days as the world had run
+- **R15-2** (A) Hives laid in the last moments before the game is left never get a page: a dead hive for good
+- **R15-3** (A) A calm swarm in the air when its land goes out of memory can crash the world, or break "Save and Quit"
+- **R15-4** (A) Break the wood over a comb during its warning and 20 bees follow you with no end
+- **R15-6** (B) A swarm in the air is lost on save and quit; its "settles by the sums" never runs
+
+*Round 16, the spider and small insects*
+
+- **R16-1** (A) A locust or beetle saved in mid-flight hangs in the air for good after the world is loaded
+- **R16-7** (B) A locust or beetle killed as it crouches to take off flies away dead
+
+*Round 18, trees, plants and blocks*
+
+- **R18-2** (A) The first chop through a small tree's trunk shatters it instead of felling it, and a whole log appears out of nothing later
+- **R18-3** (A) Build on the spot of a cleared new-land tree and the tree comes back as a ghost that falls on the house

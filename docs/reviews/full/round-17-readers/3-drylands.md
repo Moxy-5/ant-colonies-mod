@@ -1,0 +1,36 @@
+Round 17, reader 3: the making of the drylands (worldgen), their weather, their ground blocks. Every file of the lane read from top to bottom (list at the end). S = `savanna/src/main/java/com/antcolonies/savanna`, D = `savanna/src/main/resources/data`.
+
+### 1 (B, proven): It never rains on the rocky steppe's rivers, while it pours on both banks
+**In play:** in a rainstorm in the highland the rain stops in a clean strip about 20 blocks wide along every river: no rain drawn, no splashes on the water, no rain sound from it. A dry rain pool or a sleeping rain plant within that strip does not fill or wake.
+**Where:** `D/antcolonies/worldgen/biome/steppe_river.json:72`, `D/antcolonies/neoforge/biome_modifier/savanna_rain.json`, `D/minecraft/tags/worldgen/biome/is_savanna.json`
+**Proof:** `steppe_river.json:72` has `has_precipitation: false`. The one thing that turns rain on is `RainModifier`, for `#minecraft:is_savanna`, and that tag lists the floodplain, the dry savanna, the flats, the thornveld, the rocky steppe and the open woodland, not `steppe_river` (no other modifier uses `antcolonies:rain`). The lowland's `savanna_river.json` says true for itself, so this looks forgotten. `S/worldgen/SteppeRiverCarver.java:67-70` gives that biome to all river water and what lies within 4 blocks of it (`TINTED`, line 39). Minecraft asks column by column: `LevelRenderer.java:299` draws rain only where `hasPrecipitation()`, `Level.isRainingAt` (1087) says no there, and `RockPoolBlock.java:37` and `RainPlantBlock.java:133` go by that.
+**Fix:** `"has_precipitation": true` in `steppe_river.json`, as `savanna_river` has it. Changes the look only in rain. Not checked: whether anything counts on the river being dry.
+
+### 2 (C, proven for the path, the time is an estimate): TNT or a creeper among the dead trees works the same trees out again for every block it breaks
+**In play:** an explosion in the dead forest can make one hitch, bigger the more dead wood it takes. One axe chop costs little.
+**Where:** `S/block/LeadwoodLimbBlock.java:40`, `S/worldgen/DeadForestFeature.java:300` (`wake`), `:282` (`round`), `:163` (`shape`)
+**Proof:** Minecraft calls `onBlockExploded` once for each block it breaks (`Explosion.java:354`, `BlockBehaviour.java:218`). Each call runs `wake`, which copies all block entities of the 4 to 9 chunks within 12 blocks and, for EVERY standing dead tree near that is in no tree book yet, builds its whole shape with `shape(seed)`. That goes straight to `LeadwoodPlacer.placed`, past the kept shapes of `TreePlacer.placed` (`TreePlacer.java:383-388`). A tree that is hit goes into the book and drops out, but trees near that are NOT hit are built again for each block. The code never stops early or remembers one. Not measured: perhaps 0.5 to 1 ms a tree.
+**Fix:** in `shape`, for a standing tree ask `TreePlacer.placed(LeadwoodPlacer.KIND, tree, 1, TreeStage.SHED)`, which keeps it. No change in play.
+
+### 3 (C, proven): Tumbleweeds set off the player's tripwires and wooden pressure plates, and roll through nether portals
+**In play:** with a base on the flats, doors or traps on wooden plates or tripwire go off by themselves as the weeds roll by all day. A lit portal in their way takes them into the Nether, each one loading (or making) the land at the other end, where it lies until it falls to pieces (at most 3 minutes).
+**Where:** `S/weather/TumbleweedEntity.java` (no `isIgnoringBlockTriggers`, no `canUsePortal`); the dust devil beside it has the first (`S/weather/DustDevilEntity.java:337`)
+**Proof:** `Entity.isIgnoringBlockTriggers` is false unless overridden; `BasePressurePlateBlock.java:167` and `TripWireBlock.java:159-166` count every such entity, and a wooden plate asks for `Entity.class` (`PressurePlateBlock.java:56`). `NetherPortalBlock.java:107` takes any entity whose `canUsePortal(false)` is true, which is any that is there and rides nothing (`Entity.java:2781`). About one weed to every 16 blocks is kept round a player, day and night (`DrylandsWeather.APART`), so it is not a rare visitor. `docs/plans/drylands-wind.md` says nothing of either.
+**Fix:** override both in `TumbleweedEntity`: `isIgnoringBlockTriggers` true, `canUsePortal` false. A small change in play; if weeds on plates are liked, only the portal.
+
+## Checked and sound
+- **Kept answers between world making threads:** `GroundHeights` (all page reads locked, 4,096 pages a kind, by `RandomState`, weak), `SiteBiomes` (concurrent, emptied at 400,000, by biome source, forgotten when the server stops), `AcaciaLimbBlockEntity`'s shapes (locked, 4,096). `ThornThickets.Middles` lives for one call only. The counters are atomic and set back at the stop.
+- **Reach of the features:** everything written stays in the chunk or within the 3 by 3: dust 3 blocks west and 1 aside, tufts 2, a dead tree 12, its stump 8. Bushes, finds, bones, logs, pools, pans and flora stay in their own chunk. No feature uses the real ServerLevel for blocks (only for its seed, noise and structures).
+- **`Turf.of` while new land is made** asks the spot's own chunk (BUGS 656), not two blocks off.
+- **Loops:** the pan's shrinking, the mopane's and thornveld giant's dice, `ThornThickets.one` and the `Cover` look down all end; the command's giant kinds are names the dice can give.
+- **Dried pans** are the same from every chunk (one plan by the seed), only dig, never write next door, and leave out columns with something on them.
+- **Dead trees:** the seed is kept in the lowest trunk block and saved; the first chop or blast enters the tree once and wipes the seed; only loaded chunks are looked at.
+- **Turf** spreads and dies by Minecraft's own code, only onto and back to plain dirt; it does not creep over red earth, dust or pan. Dust piles have no random tick: they never grow, spread or move.
+- **Rock pools:** at most about 50 floor blocks looked at, only loaded land, filled or dried whole, evenly for wide and small ones.
+- **Tumbleweeds** are bounded by the ground round each player, gone past 96 blocks, unseen after 90 seconds, or at 3 minutes whatever happens; never saved (`noSave`, and Minecraft drops them as their chunk unloads), never in unloaded land (`LandReady`), do no harm, trample nothing, light nothing. Alight they burn out in 4 seconds.
+- **Dust devils** live 16 to 24 seconds by the game's clock (`/time set` does not touch it), at most two near a player, are ended even where their land has stopped, never move an animal or insect, break nothing. Both lists are cleared when the server stops.
+- **The wind** is worked out from the clock alone: nothing kept for a player or a world.
+- **All ground blocks** have a drop and a tool.
+
+## Read in full
+`S/worldgen`: WoodlandPlantFeature, RaisinBushFeature, DriedPan, DryGround, DryGroundFeature, DeadForest, DeadForestFeature, GrassFields, GrassFieldsFeature, ThornThickets, ThornThicketFeature, FlatsFloraFeature, MopaneGroves, MopaneGroveStructure, ThornveldFindsFeature, ThornveldTrees, BonesFeature, OldWoodFeature, Cover, DustDrifts, DustDriftFeature, DrylandsWind; also Drylands, GroundHeights, SiteBiomes, PanSites, RockPools, RainModifier. `S/weather`: all four. `S/block/ground`: all seven. `S/registry/GroundBlocks`.
