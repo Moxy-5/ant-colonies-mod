@@ -35,6 +35,8 @@ S = `savanna/src/main/java/com/antcolonies/savanna`, F = `framework/src/main/jav
 
 ### R21-3 (B, proven): in a pen, a grown young impala ram is now driven off by the herd ram again and again, all day
 
+**Status (2026-12-21): fixed (e9350b22f): a grown ram no longer joins a herd that has a ram; he makes his own home where he stands (test `ImpalaTests.aPennedSonMakesHisOwnHome`).**
+
 **In play (2026-12-21):** B. you keep impala in a pen (or a herd lives where a river or cliff stops him). A ram born there grows up. The herd ram chases him off, he trots or gallops to the fence, stands there half a minute or more, then the herd ram comes for him again, and so on every one to three minutes by day. The herd ram hardly grazes either. Before the fix he was driven off once and then left alone.
 **Where:** `S/animal/ImpalaEntity.java:1155-1172` (`settleHere`), `S/animal/ImpalaRams.java:389-390`, `:252`, `:590-598`, `:606-637`; `S/animal/ImpalaGoals.java` `onHome`.
 **Proof:**
@@ -48,6 +50,8 @@ S = `savanna/src/main/java/com/antcolonies/savanna`, F = `framework/src/main/jav
 (Reader's file 01 no. 1.)
 
 ### R21-4 (B, proven): a mother who has just dug out her young runs away from anyone standing within 6 blocks, and never carries them to the water
+
+**Status (2026-12-21): fixed (afef2ca32): fetching her young she stands her ground.**
 
 **In play (2026-12-21):** B. you stand by a crocodile's nest to watch it hatch (in creative, where she does not see you off; or in survival a few blocks outside the 5 she
 guards). She guards it boldly, digs it open, the hatchlings crawl out, and at that moment she bolts into the water. Five seconds later she comes out, sees you, bolts again, and so on.
@@ -65,6 +69,8 @@ Every time a player stands that near. A hit on her in that stretch does the same
 
 ### R21-5 (B, proven): the courting male never comes to lie beside the female: the pair play their 21 second show with one body through the other
 
+**Status (2026-12-21): fixed (afef2ca32): he is pushed gently to her side; not seen in the game.**
+
 **In play (2026-12-21):** B. the courtship (head slaps, dancing water, the roll) is played with the two middles about 1.3 blocks or less apart, at whatever angle he arrived, so two bodies of 5.5 and 7.5 blocks lie through each other. The plan says he lies alongside, facing her way.
 **Where:** `S/animal/CrocodileBreeding.java:109-126`; `F/animal/SeekMateGoal.java:95-118`; `S/animal/CrocodileEntity.java:322`.
 **Proof:** 1. The kit starts the show once the middles are within `touch` = half of both widths + 0.5: for a 0.9 wide box at sizes about 1.02 and 0.78 that is 1.3 blocks (`SeekMateGoal:95`). 2. `alongside` wants him 1.87 x 1.11 x 0.9 = 1.9 blocks to her side. It stops his route
@@ -77,6 +83,8 @@ Every time a player stands that near. A hit on her in that stretch does the same
 (Reader's file 03 no. 2.)
 
 ### R21-6 (B, proven): once a crocodile has you, no command or item gets you out: not creative, not spectator, not /tp, an ender pearl or chorus fruit
+
+**Status (2026-12-21): fixed (afef2ca32): a teleport, pearl, fruit, change of mode or world frees at once, sneaking does not (test `aTeleportTakesAPlayerOutOfACrocodilesJawsButSneakingDoesNot`).**
 
 **In play (2026-12-21):** B. seized while testing or playing, you type `/gamemode creative`: nothing can hurt you any more, but you stay in the jaws and are rolled up to 12 times (about 42 seconds) unless you hit it hard enough. `/gamemode spectator` leaves you, a spectator, in the jaws.
 `/tp` (your own, or a friend's to save you), an ender pearl (used up) and chorus fruit put you back in the mouth the next tick. A `/tp` to another dimension while held leaves you there at the crocodile's coordinates, inside rock or over lava, still held.
@@ -92,6 +100,8 @@ get you off by `stopRiding`/`unRide` and then only move you (`ServerPlayer.java`
 
 ### R21-7 (B, proven for the number): a charging hippo moves about ten times faster than it was meant to
 
+**Status (2026-12-21): fixed (f98e2b07f): `CHARGE_SPEED` 1.7, about 5 blocks a second (test `aHippoChargesAtAboutFiveBlocksASecond`).**
+
 **In play (2026-12-21):** B. you stay too near a hippo after its yawn, or shoot one, and it does not run at you: it is simply on you, two or three blocks per tick (the notes want 4 blocks a second; the setting gives about 50). Nobody can run away (a sprint is 5.6 blocks a second), so its "gives up past 16 blocks" never happens on foot. Shot from up to 32 blocks away it arrives in about a second, and it overshoots and jerks about on the way.
 **Where:** `S/animal/HippoEntity.java:122-123` (the number and the wish), `:281` (its base speed), `:1518` (used), `:650-659` (its own movement in water); compare `S/animal/BuffaloEntity.java:207-214`.
 **Proof:**
@@ -106,6 +116,8 @@ get you off by `stopRiding`/`unRide` and then only move you (`ServerPlayer.java`
 
 ### R21-8 (B, proven): a hippo cannot reach a swimmer in water four or more blocks deep: it sinks out of sight under them and never bites
 
+**Status (2026-12-21): fixed (f98e2b07f): in deep water it swims at them and bites (test `aHippoBitesASwimmerInDeepWater`).**
+
 **In play (2026-12-21):** B. you swim over a hippo pool. The hippo yawns at you, then drops to the river bed below you and stands there for up to 12 seconds, harmless, then rests and does it again. You can hit it or shoot it while it floats and it answers the same way. The river's most dangerous animal is safe to swim over exactly where it lives: a pod is laid in the deepest water of its chunk and the rivers near the coast are a median 7 deep.
 **Where:** `S/animal/HippoEntity.java:706-711` (sinks while charging), `:277` (its routes run on the bed only), `:345-355` (where the jaws are and how far they reach), `:1500-1520` (the charge), `S/worldgen/HippoPodFeature.java` (`lay`: deepest first), `docs/plans/savanna-rivers.md:66` (median depth 7).
 **Proof:**
@@ -119,6 +131,8 @@ get you off by `stopRiding`/`unRide` and then only move you (`ServerPlayer.java`
 (Reader's file 04 no. 2.)
 
 ### R21-9 (B, proven): Snails almost never breed in the waters that suit them best, because the world's own spawning fills them past the number at which breeding stops
+
+**Status (2026-12-21): fixed (b98ce0cd4): the world's own spawning stops at two thirds of the number where breeding stops.**
 
 **In play (2026-12-21):** B. In a pan or an oxbow you see grown snails and hardly ever pink egg patches or baby snails. An egg patch laid
 earlier waits and then turns to empty shells. The user's wish ("breeding refills") does not happen for snails; new
@@ -145,6 +159,8 @@ are seen instead. The owner should be told, as the river may look a little empti
 
 ### R21-10 (B, proven): Tadpole schools do not appear by themselves in pans that lie more than 6 blocks over the sea
 
+**Status (2026-12-21): fixed (b98ce0cd4): they spawn up to the highest pans, as the bullfrog.**
+
 **In play (2026-12-21):** B. Most pans on the open plain have snails, frogs and flies but no black tadpole schools, unless frogs there
 laid eggs that lived. The algae -> tadpole -> frog link is missing exactly where bullfrogs are at home.
 **Where:** `S/animal/TadpoleEntity.java:331` (`sea + 6`); compare `RiverZones.HIGHEST_POOL` = 24 used by
@@ -165,6 +181,8 @@ as it is: no barbs live in pans.)
 
 ### R21-11 (B, proven): an otter eats the player's own fish, the ones from a bucket or with a name tag
 
+**Status (2026-12-21): fixed (96f7f4f33 and 67d8e72c6): one shared rule for the player's own, `PlayersOwn`, which every hunter asks.**
+
 **In play (2026-12-21):** B. the player carries tilapia home in buckets, or names one, and lets them go in the river or a pool beside it. Crocodiles, catfish, bull sharks, frogs and water bugs leave them alone. The first otter within 12 blocks catches and eats them, with no drops. The same for a named barb, crab or bullfrog.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/OtterEntity.java:1136-1138` (what it hunts), `:1639-1640` (picking its prey), `:1200-1206` (the meal: the fish is removed).
 **Proof:** `isPrey` asks only for the kind (crab, barb, tilapia, bullfrog). The search at 1640 adds: alive, not the one it gave up on, not held by another, not hidden in the reeds. Nothing asks for `fromBucket()` or a name. The catch is then made unable to be hurt, carried and removed. Every other hunter of fish has the rule: `CrocodileEntity.isFish` (2753-2757, which says "the player's own fish"; the shark uses it too, `BullSharkEntity.java:1001`), `HuntTilapiaGoal.java:244`, `BullfrogGoals.java:291-297`, `GiantWaterBugEntity.java:1467-1468`. A hungry otter looks about every half second and is full for 5 to 7.5 minutes after a meal (a third of that after a small fish), so one otter living near takes two or three a game day, or more when they are small.
@@ -174,6 +192,8 @@ as it is: no barbs live in pans.)
 (Reader's file 06 no. 1.)
 
 ### R21-12 (B, proven): an eagle whose perch disappears while it is in the air never looks for another one, and drops out of the air every time it comes home
+
+**Status (2026-12-21): fixed (62d471e4b): it looks for another perch as its trip home begins.**
 
 **In play (2026-12-21):** B. An eagle's branch goes while the bird is away: the tree falls, sheds the limb, burns, or the player cuts it. The eagle glides home, lands on nothing at the height of the old crown, and drops to the ground. By night it stays standing on the ground. By day it flies up again after 10 to 20 seconds and does the same on its next trip home, for good, also after leaving the game and coming back. It never moves to the next tree. (If instead something solid now stands over the old perch, such as a player's roof or a grown limb, it finds no way in and circles there, at night too.)
 **Where:** `S/animal/EagleMind.java:1697`, `:1885-1890`, `:1716`, `:1790-1795`, `:285-296`, `:2389-2422`, `:2448-2456`
@@ -193,6 +213,8 @@ It needs the perch to go while the bird is flying, or while its land is unloaded
 
 ### R21-13 (B, proven): a lioness or a grown buffalo you first look at in the middle of a sharp turn is drawn turned the wrong way, and then snaps round
 
+**Status (2026-12-21): fixed (8c880c575): a turn that began unseen gets no turn clip.**
+
 **In play (2026-12-21):** B. a lioness or a buffalo walks round a sharp corner of its way (60 degrees or more; about 3.5 seconds). You turn your view onto it, or it comes into sight, when the turn is already under way. Its body then turns too late: it goes sideways, up to about 40 degrees off the way it moves, and at the end jumps straight in one frame (a lioness up to 37 degrees, a buffalo up to 19).
 **Where:** `framework/src/main/java/com/antcolonies/entity/body/Turns.java:542-549` (`Shown.clip`), `:868-879` (`Hand.drawn`), `:793-800` and `:826` (`Hand.heading`, `start`); used at `savanna/.../animal/LionEntity.java:1510-1516`, `BuffaloEntity.java:1455-1460`, drawn at `client/LionModel.java:92`, `client/BuffaloModel.java:84`.
 **Proof:**
@@ -209,6 +231,8 @@ How often: each time the view falls on one inside about the first two and a half
 (Reader's file 08 no. 1.)
 
 ### R21-14 (B, proven by reading, how often it shows not measured): hippos wear away their own climbs: after a crossing or two of a step, they and every other animal pop up and down it in one jump
+
+**Status (2026-12-21): half fixed (8c880c575): no new path within 4 blocks of a step; **left:** steps already worn in old worlds, village paths and fields.**
 
 **In play (2026-12-21):** B. a pod's hippo comes up its bank, or a step on its way to its lawn, with the big made climb (7 to 8 seconds, forelegs up first). Its feet leave path blocks behind. The next time it, or the next hippo in the same track, does not climb there any more: the whole 5 block body is a block higher in one tick, like a plain Minecraft mob. Path blocks never heal, so the oldest pools with the best worn trails show it most. Lions, buffalo and monitors crossing such a trail (or a village path, or a field) lose their climbs there too.
 **Where:** `savanna/.../animal/HippoEntity.java:1170-1207` (`wearPath`, `wear`), `:518-528` (`roomUp`), `:556-568` (`roomDown`), `:438` (`floor`); the same rule for the others in `framework/.../entity/body/MoveRider.java:359` and `:421` (`floor`), `:538-552` (`roomLong`'s feet) and in `MonitorEntity.java` `startMove`, `roomToClimb`.
@@ -277,6 +301,8 @@ Counted with the project's own page script of the same shape (`tools/kopje_caver
 
 ### R21-20 (B, proven): a bull shark vanishes at the screen's edge while up to half of it is still in view
 
+**Status (2026-12-21): fixed (b98ce0cd4): its whole body counts for being in view.**
+
 **In play (2026-12-21):** B. the player watches a shark pass and turns the camera, or stands on a bank with the shark's middle just off the side of the screen: its whole head or tail, 1.4 to 2.4 blocks of it, still well in view, pops out of sight, and pops back when its middle comes back. The bigger the shark the more.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/BullSharkEntity.java` (no `getBoundingBoxForCulling`; only `shouldRenderAtSqrDistance` at `:770`; its hit chain at `:198`); its box `registry/SavannaEntities.java:201` (1.2 wide).
 **Proof:** Minecraft draws an animal only if its culling box, half a block wider all round, is in sight (`EntityRenderer.shouldRender`), and that box is the walking box unless the animal says otherwise. The shark's reaches 1.1 blocks from its middle; I measured its model at 2.75 blocks each way at size 1 (5.5 long; the biggest are 7.5, so 3.75 against 1.3). It happens every time its middle leaves the picture sideways.
@@ -287,6 +313,8 @@ Counted with the project's own page script of the same shape (`tools/kopje_caver
 
 ### R21-21 (B, likely): the impala and the gemsbok were left out of the fix that keeps animals from being pinned against a tree's roots
 
+**Status (2026-12-21): fixed (e9350b22f): both take the shared legs.**
+
 **In play (2026-12-21):** B. An impala (or gemsbok) walking to the shade at midday, home, or fleeing past a big tree walks into a low root lying on a raised dirt block and presses against it, legs going, for about five seconds. Then it plans the same way again. An impala going to a spot of its own does this up to six times (about half a minute) before it gives up.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/ImpalaEntity.java:294-299` (no route finder of its own, step height 1), `GemsbokEntity.java:206-207` (the same, step height 1.1), `framework/src/main/java/com/antcolonies/animal/TrueFloors.java:66` (the fix they lack), `ImpalaGoals.java:1128-1163` (six routes, then it gives up).
 **Proof:** The archived bug 567 measured it: a root 5 to 9 pixels high on a full block is 1.3 to 1.6 blocks up, Minecraft plans it as a climb of one block, and all 17 kinds tried were sent into it and none got up. The fix is a route finder each animal must take in `createNavigation`. Every other walking animal has that line (buffalo, lion, warthog, cheetah, hyena, hare, tortoise, badger, vulture, hippo, crab, snail, crocodile, monitor, otter, bullfrog, all small insects; the python has its own copy). The impala and the gemsbok have none, so they get Minecraft's own (`Mob.java:163`). The impala came into the game on another branch the same day as the fix (commit a871fc33d), which is how it was missed. Its legs are the lion's: steps one block, and Minecraft's move control only jumps when the next point of the route is higher than its step, which here reads exactly 1.0.
@@ -296,6 +324,8 @@ Counted with the project's own page script of the same shape (`tools/kopje_caver
 (Reader's file 15 no. 1.)
 
 ### R21-22 (C, proven): a buffalo calf within 3 blocks of its place still walks on the spot against a fence, never round it (R20-34 half fixed)
+
+**Status (2026-12-21): fixed (8c880c575): near its place too it goes round.**
 
 **In play (2026-12-21):** C. the cow stands just beyond a fence, wall or wide trunk with an open way round. The calf pushes its face against it for 10 seconds, stands a minute, and pushes again, as long as she stays.
 **Where:** `S/animal/BuffaloGoals.java:934-949`.
@@ -311,6 +341,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 
 ### R21-23 (C, proven): a fence or wall 3 to 5 blocks before the burrow is still walked through (R20-49 half fixed)
 
+**Status (2026-12-21): fixed (8c880c575): it stops at a fence and walks on as any animal.**
+
 **In play (2026-12-21):** C. you fence the burrow in, but not right at its top. In the morning the sow and her piglets glide through the fence, or end their way inside it.
 **Where:** `S/animal/WarthogBurrow.java:598-607`; `S/animal/WarthogDen.java:82`, `:279-282`, `:326-328`, `:381-387`.
 **Proof:** `open` looks at one row of cells only: the middle column, from 2 blocks before the top on. The ways out run on without touching blocks: the sow's to 4.8 blocks before the top, the young's to spots 2.6 to 4.4 blocks out and up to 1.7 to the side. Nothing looks at those cells. (Behind such a fence they are then outside it, so it also does not hold them.)
@@ -320,6 +352,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 (Reader's file 01 no. 3.)
 
 ### R21-24 (C, proven): a newborn piglet can be laid on the bed where an older one is already lying (R20-44 half fixed)
+
+**Status (2026-12-21): fixed (8c880c575): the older young get their places anew after a birth.**
 
 **In play (2026-12-21):** C. only if you look into the chamber: when a second litter is born, one newborn lies inside a half grown one till morning.
 **Where:** `S/animal/WarthogBirths.java:182-186`; `S/animal/WarthogDen.java:211-231`, `:742-750`.
@@ -331,6 +365,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 
 ### R21-25 (C, proven that it reads the land; seldom): the burrow's new look reads two blocks more than it checks are loaded (R14-6 partly back)
 
+**Status (2026-12-21): fixed (8c880c575): the check takes in the two front blocks.**
+
 **In play (2026-12-21):** C. small server stutters when a warthog is far from its burrow and the edge of the loaded land runs just before the hole.
 **Where:** `S/animal/WarthogBurrow.java:592-599`; `S/animal/WarthogDen.java:246-247`.
 **Proof:** `ready` asks for the land from the trench's top inward (0 to 11). `open`, run right after it, starts 2 blocks before the top (`z = -2`). If the chunk border lies between, that front chunk is not checked, and `getBlockState` on the server waits for it to be read from disk, once a second.
@@ -340,6 +376,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 (Reader's file 01 no. 5.)
 
 ### R21-26 (C, proven): penned bachelor impala still spend every afternoon walking at the fence (R20-10 half fixed)
+
+**Status (2026-12-21): fixed (e9350b22f): the visit is given up for the day after 30 legs that bring them no nearer.**
 
 **In play (2026-12-21):** C. you keep one ram, or only rams, in a pen, and a herd with ewes lives within 200 blocks outside. From 15:00 to 18:30 (about 3 minutes) every day they push along the fence toward that herd and do not graze.
 **Where:** `S/animal/ImpalaGoals.java:1398-1404`; `S/animal/ImpalaRams.java:693-737`, `:743-760`.
@@ -390,6 +428,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 
 ### R21-30 (C, proven): hatchlings let out by a player's hit are strangers to their own mother: she does not fetch them, and may eat one
 
+**Status (2026-12-21): fixed (afef2ca32): they are the young of the mother guarding that nest.**
+
 **In play (2026-12-21):** C. you hit a nest whose eggs are calling, with the mother beside it. The young crawl out as planned, but she pays them no mind: no carrying, no nursery. Hungry from days of guarding, she hunts at once, and a hatchling in the water by her is fair prey. The same when a blast opens the nest, or when she had not come after three calls.
 **Where:** `S/block/CrocodileNestBlock.java:175`, `:225`, `:240`; `S/animal/CrocodileEntity.java:472-477`, `:2632-2635`, `:2015-2016`.
 **Proof:** 1. All three ways call `letOut(level, pos, null)`, so `hatchedBy(null)` leaves `motherId` empty. 2. Her fetching asks for young with her id (`CrocodileBreeding:414-415`): none. 3. With the nest gone her `nestAt` is cleared (`:275-276`), `guardPlace` is null and she may hunt; her hunger ran down while she guarded (`:935-937`). 4. `isPrey` spares only young whose `motherId` is hers. A hatchling feeds her half a day (`FED_SMALL`), so she takes one, not the clutch.
@@ -399,6 +439,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 (Reader's file 03 no. 6.)
 
 ### R21-31 (C, proven in the code; how often is for play to show): a mother starts her two days of care over again each time she meets one of her older young on a bank
+
+**Status (2026-12-21): fixed (afef2ca32): an older young one on a bank does not start her days again; with it, the old pit is forgotten after the last trip.**
 
 **In play (2026-12-21):** C. two days after the hatching her care should end. But the young stay hatchlings for four days more and go ashore to sun themselves; when she comes within 8 blocks of one lying there, she picks it up, carries it to the water and guards a new nursery there for two more days, attacking players and not hunting or mating. It can repeat until they are six days old.
 **Where:** `S/animal/CrocodileBreeding.java:283-285`, `:412-416`, `:494-497`; `data/antcolonies/animal_life/crocodile.json` (`young_days` 6, `care_days` 2).
@@ -410,6 +452,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 
 ### R21-32 (C, proven): shot while it is stalking, the crocodile sinks on the spot in place of making off
 
+**Status (2026-12-21): fixed (afef2ca32): it makes off once the hunt has ended.**
+
 **In play (2026-12-21):** C. you shoot, from the bank, the crocodile creeping up on you. It should dive and swim off out of reach (your call, R9-24). It does when it was idling. When it was hunting, it only goes under where it is for five seconds, an easy target, and then hunts you again.
 **Where:** `S/animal/CrocodileEntity.java:1030-1036`, `:1041-1055`, `:2073`, `:2597-2600`.
 **Proof:** 1. The hit startles it and plans the way off (`:1034-1035`). 2. Within two ticks the hunt's own check fails because it is startled (`:2073`), and the hunt's `stop` ends the route just made (`:2600`). In the tick between, the stalk may already plan its way back to the prey (`:2174-2175`). 3. Nothing plans the way off again. 4. No hunting pause is set (only an escape from its jaws sets one, `:1024`), so when the fright is over it hunts again at once.
@@ -419,6 +463,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 (Reader's file 03 no. 8.)
 
 ### R21-33 (C, likely): a mother with a hippo resting by her nest goes to and fro between the two
+
+**Status (2026-12-21): fixed (afef2ca32): a guarding mother minds only a charging hippo.**
 
 **In play (2026-12-21):** C. a pod's pool or resting bank lies within about 7 blocks of a nest: the mother swims off 12 blocks, comes back to within 6 of her nest, turns away again, for as long as the hippo stays; a bull bites her now and then (5 hearts, at most about once a minute). A female on her way to dig a nest there keeps setting off for the same spot.
 **Where:** `S/animal/CrocodileEntity.java:342-349`, `:1586-1639`; `F/animal/GuardPlaceGoal.java:52-56`; `S/animal/CrocodileBreeding.java:293-298`, `:314-316`, `:545-584`.
@@ -440,6 +486,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 
 ### R21-35 (C, likely): after a reload, and from its spawn until its first swim, nothing keeps an otter near its water (the monitor had this fault and was mended; the otter was not)
 
+**Status (2026-12-21): fixed (b98ce0cd4): its water is known from its spawn and saved.**
+
 **In play (2026-12-21):** C. now and then an otter well out in the grass with no river near, wandering for good. It cannot find its way back (it looks for water within 10 blocks only), finds nothing to eat, and since it is kept while a player is within 96 blocks it holds one of the two otter places round the player, so the river itself has one otter fewer.
 **Where:** `S/animal/OtterEntity.java:936-938` (the only place its home is set: while it is in the water), `:1053-1065` (set down on the bank at spawn, no home), `:1100-1116` (what is saved: its life and its hunger, not its home), `:364` (the stroll), `:3135` on (`SwimAboutGoal`), `:3028` (the skitter asks "is it within my home" only if it has one). The mended twin: `S/animal/MonitorEntity.java:1044`, `:1080`, `:1090-1091`.
 **Proof:**
@@ -452,6 +500,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 (Reader's file 04 no. 3.)
 
 ### R21-36 (C, proven): An otter, a monitor lizard and a crab kill crabs, snails and frogs the player has named
+
+**Status (2026-12-21): fixed (96f7f4f33): the same shared rule.**
 
 **In play (2026-12-21):** C. You put a name tag on a pet snail, crab or bullfrog; it is gone some time later, eaten.
 **Where:** `S/animal/CrabPickGoal.java:344-346` and `190` (crab takes any snail), `S/animal/MonitorEntity.java:1416`
@@ -468,6 +518,8 @@ Changes nothing for wild animals.
 
 ### R21-37 (C, proven): A fly cloud stops the player from placing a block where it hangs
 
+**Status (2026-12-21): fixed (b98ce0cd4): a fly cloud stops no block.**
+
 **In play (2026-12-21):** C. At a bank or a pan you click to place a block at about head height and nothing happens, with only a few flies
 there. A step aside or a moment later it works.
 **Where:** `S/animal/FlyCloudEntity.java:106-115` (the constructor), size 0.6 by 0.6 in `S/registry/SavannaEntities.java:157`.
@@ -482,6 +534,8 @@ without a solid shape (torches, plants) are not affected.
 (Reader's file 05 no. 4.)
 
 ### R21-38 (C, proven): About 1 in 20 of the second frogs of a spawned pair is a hidden Minecraft "baby" for its first 20 minutes
+
+**Status (2026-12-21): fixed (b98ce0cd4): never a hidden baby.**
 
 **In play (2026-12-21):** C. It looks like any grown frog, but its body for hitting and bumping is half size (arrows and swords pass
 through its outer half), and killing it gives no experience.
@@ -498,6 +552,8 @@ the mod's own size, so it cannot be seen by eye.
 
 ### R21-39 (C, proven): A named tadpole loses its name when it becomes a froglet, or simply vanishes
 
+**Status (2026-12-21): fixed (b98ce0cd4): a kept one always becomes a froglet and keeps its name.**
+
 **In play (2026-12-21):** C. You name a tadpole. At the end of its third day it is a nameless froglet, or, with 4 bullfrogs near, it is
 gone. A tadpole held on to with a name tag is the only kind a player would miss.
 **Where:** `S/animal/TadpoleEntity.java:217-234`.
@@ -511,6 +567,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 
 ### R21-40 (C, proven): young fish born in the player's own pond vanish as soon as the player goes on a trip
 
+**Status (2026-12-21): fixed (b98ce0cd4): the fry of a kept mother are kept.**
+
 **In play (2026-12-21):** C. the player lets two or more tilapia from buckets go in a pond at home. They dig a nest and breed, and the pond has young. The player walks more than 128 blocks away and comes back: every fish born there is gone, only the ones that came out of a bucket are left. The pond never fills.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/TilapiaEntity.java:469-483` (the young are made), `:630-633` (who may be removed).
 **Proof:** a tilapia is kept only if it came from a bucket or has a name (`AbstractFish.java:45-52` and line 632). `letOutFry` makes each young fish with its size, age and mother, but never marks it as kept, whatever its mother is. So a fish born of two kept parents counts as wild: from 96 blocks it may go, past 128 it goes at once.
@@ -520,6 +578,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 (Reader's file 06 no. 2.)
 
 ### R21-41 (C, proven): a mother tilapia scooped into a bucket loses her eggs, and will not breed again for days
+
+**Status (2026-12-21): fixed (b98ce0cd4): her eggs go through the bucket.**
 
 **In play (2026-12-21):** C. a female with a swollen throat (eggs in her mouth) looks like the best one to take home. Let out of the bucket, her throat is flat, no young come, and she waits out the rest of her four days before she can breed again.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/TilapiaEntity.java:590-600`; what an ordinary save keeps besides: `:565-573`.
@@ -531,6 +591,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 
 ### R21-42 (C, proven in the code; how it looks is not seen): the catfish male never takes his place at the female's tail while they court
 
+**Status (2026-12-21): fixed (b98ce0cd4): he is pushed gently to his place; not seen in the game.**
+
 **In play (2026-12-21):** C. on a rainy night she leads him to the shallows. The plan has him curled round her tail. He plays the curled clip wherever he happens to have stopped, up to about 1.3 blocks from her, then swims after her when she gets farther off, and stops again.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/CatfishEntity.java:237-240`; `framework/src/main/java/com/antcolonies/animal/SeekMateGoal.java:104-112`.
 **Proof:** each turn he is told to go to a point beside her tail with `getMoveControl().setWantedPosition`. Minecraft's fish obey that only while they are following a route (`AbstractFish.java:181`: not when the route "is done"; else the speed is set to 0, line 198). The courtship itself stops his route as it begins (`SeekMateGoal.java:110-112`), and while he does have a route, chasing her, the route sets its own point over this one. So the line never moves him. The kit's "last bit straight in" (104-107) has no effect for a tilapia or catfish for the same reason. The other fish goals know this and push the fish by hand (`BarbFeedGoal`, `DungPickGoal`, `GrazeAlgaeGoal`).
@@ -540,6 +602,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 (Reader's file 06 no. 4.)
 
 ### R21-43 (C, proven): a catfish eats a fish out of a crocodile's or otter's jaws, or out of a water bug's claws
+
+**Status (2026-12-21): fixed (96f7f4f33): nobody takes what another holds.**
 
 **In play (2026-12-21):** C. an otter swims to the bank with a tilapia, a crocodile is gulping one, or a water bug hangs feeding on a barb. A hungry catfish within 14 blocks heads for that same fish, snaps, and it is gone from the other's mouth.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/HuntTilapiaGoal.java:243-246` (which fish it may hunt), `:206-221` (the swallow removes the fish).
@@ -551,6 +615,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 
 ### R21-44 (C, likely): a distichodus frightened close to the bank throws itself onto land and can die there
 
+**Status (2026-12-21): fixed (b98ce0cd4): it leaps only where water lies ahead.**
+
 **In play (2026-12-21):** C. hit one, or watch a crocodile or catfish strike beside it, where the water meets a low bank: it leaps clear of the water, lands on the grass and flops. If it does not flop back in, it dies after about 20 seconds.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/DistichodusEntity.java:168-187`; called at `:201-206` (hit) and `HuntTilapiaGoal.java:183-188` (half the strikes near it).
 **Proof:** the leap goes straight away from whatever frightened it, 0.3 sideways and 0.55 up a tick, which carries it about 2 blocks. Nothing looks whether there is water where it comes down. A hunter comes from the deep middle and the fish feeds by reeds and mats at the edge, so "away" is often toward the bank. On land Minecraft's fish hop on the spot, 0.05 sideways at random (`AbstractFish.java:118-128`), and lose 2 of their 6 health a second once 15 seconds of air are gone (`WaterAnimal.java:36-46`).
@@ -560,6 +626,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 (Reader's file 06 no. 6.)
 
 ### R21-45 (C, proven): vultures still go back to a carcass they cannot reach, because its rotting is taken for another animal eating it (R20-83 is only half fixed)
+
+**Status (2026-12-21): fixed (bee3830c2): only bites eaten count, not rotting.**
 
 **In play (2026-12-21):** C. A carcass lies behind a fence. The vultures come down, stand about for half a minute, leave, and come back to the same one again and again, while a carcass they could reach lies near it.
 **Where:** `S/animal/VultureGoals.java:85`, `:97-101`; `S/animal/RemainsEntity.java:331-335`; `S/animal/VultureFlight.java:152-156`
@@ -576,6 +644,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 
 ### R21-46 (C, proven): a hare laid on an eagle's nest hangs in the air when the nest goes from under it
 
+**Status (2026-12-21): fixed (bee3830c2): it falls when the nest goes.**
+
 **In play (2026-12-21):** C. The male has dropped a hare on the nest and it is not eaten yet. The player breaks the nest, or its tree falls. The dead hare stays floating high up where the nest was, for up to 5 minutes, then vanishes.
 **Where:** `S/animal/ScrubHareEntity.java:283-297`, `:558-563`, `:110`
 **Proof:** `dropOnNest` turns its weight off (285) and marks it as nest food (295). From then on its only ending is "eaten" or 6000 ticks gone by (558-562). Nothing looks whether a nest is still under it, and with the nest gone no eagle comes to eat it there.
@@ -586,6 +656,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 
 ### R21-47 (C, proven): a vulture shut in under a roof never rests by day, but hops about without end
 
+**Status (2026-12-21): fixed (bee3830c2): it rests between tries.**
+
 **In play (2026-12-21):** C. The player keeps a vulture in a roofed pen, or one ends up in a closed cave. Once its first rest is over it hops from place to place all day, with no rest between; where it finds nowhere to walk to, it switches between two poses every tick.
 **Where:** `S/animal/VultureGoals.java:264-282`; `S/animal/VultureEntity.java:297-305`, `:171-178`; `S/animal/VultureFlight.java:221`
 **Proof:** When its rest is over (`spellUntil`, 280) it tries to fly up. Under a roof `takeOff` says no (221), so it walks up to 8 blocks instead (300-302). `spellUntil` is not set again, so the tick it arrives it tries again. With no place found, `up` sets it to calm (299) and the next tick sets it back to perching (268); each change starts a new clip (176-177).
@@ -595,6 +667,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 (Reader's file 07 no. 4.)
 
 ### R21-48 (C, proven): a python that is still growing jumps into another shape every two or three minutes
+
+**Status (2026-12-21): fixed (c852fb567): its laid line is kept as it grows.**
 
 **In play (2026-12-21):** C. you watch a young or half-grown rock python (about one in six pythons that come by themselves) crawl or lie stretched out round a bend. Once every two to three and a half minutes its whole body, all but the head, is somewhere else from one moment to the next: in a straight wavy line behind its head, through a bush, a wall or over a ledge if one is there, instead of along the way it came.
 **Where:** `framework/.../entity/body/RailedSnake.java:70-84` and `:101-103`; `framework/.../animal/AnimalLife.java:137-153`; `RockPythonEntity.java:872-874`; `data/antcolonies/animal_life/african_rock_python.json`.
@@ -702,6 +776,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-58 (C, proven by reading): animals smaller than their kind's full size drop through wet mud to the block's bottom each time the land is loaded
 
+**Status (2026-12-21): fixed (c852fb567): its box has its own size from the first tick; a player crawling in wet mud is not covered.**
+
 **In play (2026-12-21):** C. leave and come back (or reload the world) where a grown female crocodile, a buffalo calf or a half-grown warthog stands or lies in wet mud. It drops about two thirds of a block and is drawn deep in the ground, a small one or a lying crocodile nearly out of sight and out of reach of a hit, until it next walks and steps out. (Young born beside a mother are measured at once since R20-37, `HomeGroup.java:111`, so birth is fine; loading is not.)
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/block/SavannaMudBlock.java:128-170` (the mud's floor goes by the body's size: `weightSink`, `getCollisionShape`), `framework/src/main/java/com/antcolonies/animal/AnimalLife.java:145-156` (`apply` sets the size but does not have the body's box made anew) and its `load`.
 **Proof:**
@@ -797,6 +873,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-67 (C, proven): singing insects fall silent and stay silent after the Ambient slider has been at 0 for a while
 
+**Status (2026-12-21): fixed (0d58e8471): the insects sing again; a dust devil already there when the Weather slider was at 0 stays silent for its last seconds: left, not worth a moving part.**
+
 **In play (2026-12-21):** C. the player turns "Ambient/Environment" all the way down, plays on, and later turns it up again. The cicadas and crickets that were singing the whole time stay silent (up to three of each kind) until each stops its song or the player walks more than 31 blocks away; while they are "in the list" no other insect of that kind may take their place either, so the savanna is mute round him. The same with a dust devil and the Weather slider, but one lives only 16 to 24 seconds.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/client/InsectVoices.java:59`, `:65`, `:111`; `client/dust/DustDevils.java:51` (its sound is started once, when it is first met).
 **Proof:** Minecraft, with a slider at 0, drops the sound's channel but leaves it in its two other lists (`SoundEngine.java:326-328`: only `instanceToChannel` is cleaned), so `isActive` (`:400-407`) stays true for ever and the sound's `tick` still runs. `InsectVoices` line 59 drops a voice only if it `isStopped` or not `isActive`: neither happens. Line 65 then refuses that insect a new voice and counts it to the three.
@@ -806,6 +884,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 14 no. 1.)
 
 ### R21-68 (C, proven): far from the world's middle the cave light beams tremble as one walks
+
+**Status (2026-12-21): fixed (0d58e8471): the beams keep exact places.**
 
 **In play (2026-12-21):** C. past some hundred thousand blocks from the middle, the light shafts in caves and their pools of light on the floor jitter in small steps against the rock while the player moves (steps of 0.8 cm at 100,000 blocks, 3 cm at 500,000, 6 cm at 1,000,000). The dust motes in the same beam stand steady.
 **Where:** `client/dust/CaveBeamVolume.java:145-155` (the shape is kept as `float` world places), `client/dust/CaveSunbeams.java:245`, `:456-463`, `:486-502`.
@@ -817,6 +897,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-69 (C, proven): mud never shows on the outer layer of a player's skin
 
+**Status (2026-12-21): fixed (9fedf22b6 and c2e0fab9a): the outer layer carries the mud, the picture script paints it so.**
+
 **In play (2026-12-21):** C. a player whose skin has a painted outer layer (jacket, sleeves, trouser legs, as most downloaded skins do) wades through mud and looks clean, or muddy only where the outer layer has holes, both to others and on his own arm in first person.
 **Where:** `savanna/src/main/resources/assets/antcolonies/textures/entity/player_mud_full.png` and `player_mud_low.png`; drawn by `client/MudPlayerLayer.java` and `client/SavannaMudClient.java` (`onRenderArm`, only `rightArm`/`leftArm`).
 **Proof:** I measured the pictures: the inner arm, body and leg areas are about 63% painted; the areas of the hat, jacket, both sleeves and both trouser legs are 0 pixels, all of them, in both pictures. The outer layer stands a quarter pixel off the body, so it covers the mud beneath.
@@ -826,6 +908,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 14 no. 3.)
 
 ### R21-70 (C, proven): the mud on an invisible animal stays in sight
+
+**Status (2026-12-21): fixed (9fedf22b6): no mud on an invisible animal.**
 
 **In play (2026-12-21):** C. a muddy buffalo, hippo, warthog, crocodile, monitor, otter, bullfrog or crab hit by a splash potion of invisibility goes, but its coat of mud is still drawn, an empty muddy shell walking about.
 **Where:** `framework/src/main/java/com/antcolonies/client/MudCoatLayer.java:33-60`; `MudCoatLook.shows` asks only for mud and distance.
@@ -837,6 +921,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-71 (C, proven): a buffalo calf, a lion cub and an otter pup stand in a grown animal's shadow
 
+**Status (2026-12-21): fixed (9fedf22b6): each has its own shadow.**
+
 **In play (2026-12-21):** C. a new calf, 0.4 of a bull's size, stands in the middle of a round shadow two blocks wide, more than twice its share; a cub has the grown lion's shadow (1.6 blocks wide under a body 0.6 wide), an otter pup the grown otter's.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/client/BuffaloRenderer.java:18`, `LionRenderer.java:15`, `OtterRenderer.java:60`: a fixed shadow, and no `getShadowRadius` of their own.
 **Proof:** Minecraft's own animal renderers make the shadow follow the size (`LivingEntityRenderer.java:282`), but GeckoLib's renderer is not one of them: it takes the plain fixed number (`EntityRenderer.java:216`; GeckoLib 4.9.3's `GeoEntityRenderer` has no shadow code). That is why eighteen of the mod's renderers multiply by the size themselves. The calf starts at 0.4 of a bull (`animal_life/buffalo.json`), the pup at 0.55 (`otter.json`), and all lions share one renderer. Always so, for every young one within 16 blocks with shadows on.
@@ -846,6 +932,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 14 no. 6.)
 
 ### R21-72 (C, proven that it still searches at every turn; the cost is reckoned, not measured): the fix for "plan again when the route is done" (R20-32) does not reach the impala, the gemsbok and the python
+
+**Status (2026-12-21): fixed (e9350b22f): impala and python take the legs that remember "no way"; a cornered gemsbok waits half a second.**
 
 **In play (2026-12-21):** C. Nothing to see by itself; a slower game while such an animal is cornered. Worst: you stand by a pen of impalas (or a cornered herd) and each one that flees plans its way again ten times a second.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/ImpalaGoals.java:308-315` (the flight), `GemsbokGoals.java:72-82`, `RockPythonMind.java:194-204`; the memory they lack is in `framework/src/main/java/com/antcolonies/animal/TrueFloors.java:120-180`.
@@ -857,6 +945,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-73 (C, proven): with a friend in creative mode standing nearer, a crab and a bullfrog do not notice the survival player beside them
 
+**Status (2026-12-21): fixed (b98ce0cd4 and 9fedf22b6): crab, bullfrog, otter and lion look for the nearest player they mind.**
+
 **In play (2026-12-21):** C. two players in one world, one in creative mode. While the creative one is the nearer of the two, a crab does not raise its claws at the survival player who walks right up to it, and a bullfrog does not puff up at them, and may dig itself in beside them as if nobody were there. Alone, or with both in survival, it works.
 **Where:** `savanna/.../animal/CrabThreatGoal.java:49-50`, `savanna/.../animal/BullfrogGoals.java:138-141` (used at `:741` and `:915`); the same pattern in `OtterEntity.java:1914-1915` (rests next to a survival player when a creative one is nearer) and `LionEntity.java:1019-1020` (a lying lion does not lift its head at them).
 **Proof:** all four ask Minecraft for "the nearest player" and only then throw the answer away if that player is in creative mode. Minecraft's `getNearestPlayer(entity, distance)` leaves out spectators only, not creative players (`EntityGetter.java:102-109`: the last word is `false`, which picks `NO_SPECTATORS`). So a creative player who is nearer is the only one ever looked at, and the second player is never asked about. Every look, as long as the creative one is nearer.
@@ -866,6 +956,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 15 no. 3.)
 
 ### R21-74 (C, proven): with two players near the river, the bull shark's look out of the water only ever considers the first of them
+
+**Status (2026-12-21): fixed (b98ce0cd4): it tries each player near in turn.**
 
 **In play (2026-12-21):** C. two players, one standing on the bank back from the deep water, the other in a boat over it. If the one on the bank joined the world first, the shark never lifts its head to look at the one in the boat while the first stays there. With one player it is right.
 **Where:** `savanna/.../animal/BullSharkGoals.java:932-945` (class `SpyHopGoal`).
