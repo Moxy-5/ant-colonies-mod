@@ -300,6 +300,12 @@ public class SavannaEvents {
     @SubscribeEvent
     public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         com.antcolonies.savanna.command.RaidView.clear();
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            for (com.antcolonies.savanna.animal.BeeSwarm swarm : level.getEntities(
+                    net.minecraft.world.level.entity.EntityTypeTest.forClass(com.antcolonies.savanna.animal.BeeSwarm.class), s -> true)) {
+                swarm.settleNow(level);
+            }
+        }
     }
 
     /** A world closes (after its last save): the mounds of new land still on their way go into its book (review R8-11). */
