@@ -1272,13 +1272,11 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     /** To the nearest food: an open moth flower with nectar, else a fruiting raisin bush, else a living acacia's sap. */
     private boolean toFood(ServerLevel level) {
         scan(level);
-        Food f = lily(level, null);
-        if (f == null) {
-            f = fruit(level);
-        }
-        if (f == null) {
-            f = sap(level);
-        }
+        return toFood(level, lily(level, null)) || toFood(level, fruit(level)) || toFood(level, sap(level));
+    }
+
+    /** To this food (null: none); with no way there it is passed over for a while, as one it has fed at (R16-5). */
+    private boolean toFood(ServerLevel level, @Nullable Food f) {
         if (f == null) {
             return false;
         }
@@ -1291,6 +1289,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             return true;
         }
         food = null;
+        remember(f.block);
         return false;
     }
 

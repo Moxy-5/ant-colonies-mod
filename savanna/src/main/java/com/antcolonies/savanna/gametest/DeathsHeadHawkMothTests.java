@@ -390,6 +390,35 @@ public class DeathsHeadHawkMothTests {
     }
 
     /**
+     * R16-5: at 21:00 the nearest open flower (a river lily full of nectar) stands shut in by glass and leaves, a ripe raisin bush
+     * beside it in the open: the moth passes over the flower it finds no way to and feeds at the fruit.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aMothWithNoWayToAFlowerFeedsAtFruit(GameTestHelper helper) {
+        TestClock.still(helper, 21.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 20, 16);
+        BlockPos lily = helper.absolutePos(new BlockPos(6, FEET, 8)), bush = helper.absolutePos(new BlockPos(15, FEET, 8));
+        command(level, lily, "antcolonies bush river_lily full 1 north");
+        command(level, bush, "antcolonies bush raisin ripe 1 north");
+        helper.assertTrue(level.getBlockState(lily).getBlock() instanceof RiverLilyBlock
+                && level.getBlockState(bush).getBlock() instanceof RaisinBushBlock, "a river lily and a raisin bush stand there");
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (BlockPos p : BlockPos.betweenClosed(lily.offset(-3, 0, -3), lily.offset(3, 4, 3))) {
+            if (p.getY() == lily.getY() + 4) {
+                level.setBlock(p, leaves, 2);            // (its look round sees a flower under leaves, never one under glass)
+            } else if (Math.abs(p.getX() - lily.getX()) == 3 || Math.abs(p.getZ() - lily.getZ()) == 3) {
+                level.setBlock(p, Blocks.GLASS.defaultBlockState(), 2);
+            }
+        }
+        DeathsHeadHawkMothEntity m = moth(helper, 10.8, FEET + 2, 8.5);
+        m.setFoodsOnlyForTests(true);
+        m.setFeedsLeftForTests(5);
+        helper.succeedWhen(() -> helper.assertTrue(m.fruitFeedsForTests() >= 1 && m.sipsForTests() == 0,
+                "it should feed at the fruit beside the flower it cannot reach: " + m.about()));
+    }
+
+    /**
      * At 22:00 a moth between a dead trunk (near it) and a living acacia's trunk (farther) feeds at the living one's sap,
      * its tongue on the bark, never at the dead one; nothing else is near to feed at.
      */
