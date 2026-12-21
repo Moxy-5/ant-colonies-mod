@@ -1016,8 +1016,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             return CONTENT;
         }
         if (lying()) {
-            Player p = level().getNearestPlayer(this, 24.0);
-            if (p != null && !p.isSpectator() && !p.isCreative() && Attention.playerInReach(p, distanceTo(p), 24.0, 12.0)) {
+            // (the nearest of those it minds: a nearer one in creative hid the next from it, review R21-73)
+            if (level().getNearestPlayer(getX(), getY(), getZ(), 24.0, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative()
+                    && Attention.playerInReach(p, distanceTo(p), 24.0, 12.0)) != null) {
                 return ALERT;                           // a lying lion watched: it lifts its head and stares, and stays down
             }
             return act == LionGoals.Act.REST ? SLEEPY : CONTENT;
