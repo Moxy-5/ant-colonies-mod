@@ -20,6 +20,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R20-1 (A, proven): the game crashes when a hyena at (or on its way to) a carcass is frightened off it
 
+**Status (2026-12-21): fixed (bcf4516c3): a hyena frightened off its meal runs; test `aHyenaFrightenedOffItsMealRuns`.**
+
 **In play (2026-12-21):** A. hyenas are eating a carcass, or walking to one. The player walks up to them (7 blocks for one or two hyenas, 3.5 for a clan of three or more), or a lion comes near a lone hyena at a carcass. The world crashes ("Ticking entity") on the very next tick. Hitting a hyena at its meal does it about every other time.
 
 **Where:** `S/animal/SpottedHyenaGoals.java:344-351` (FeedGoal.tick), `:383-388` (walkUp), `:324-325` (middle), `:334-336` (placeAt);
@@ -44,6 +46,8 @@ the other goals of the hyena (Flee, Snap, Stand) do check for null; the cheetah'
 
 ### R20-2 (A, proven): a calm cheetah that gets into water never leaves it
 
+**Status (2026-12-21): fixed (bcf4516c3): a cheetah in water swims out; test `aCalmCheetahComesOutOfAPool`.**
+
 **In play (2026-12-21):** A. a cheetah wandering across a stream, or ending a run in one, stops at the first wet step and stays there, bobbing on the spot day and night, never hunting, resting or drinking again.
 
 **Where:** `S/animal/CheetahGoals.java:229-231` (DayGoal), `:31-37` (its goals), `S/animal/CheetahHunt.java:58`.
@@ -65,6 +69,8 @@ how it plays otherwise.
 (Reader's file 03 no. 2, also 15 no. 1.)
 
 ### R20-3 (A, proven): after `/time set day` in an older world, every thorn tree and baobab stops growing, ageing and dying for as many days as the world had run
+
+**Status (2026-12-21): fixed (65d55963e): the days are counted on and never go back (`WorldDays`; its rule in `WorldDaysTest`), and a world already hit has its trees' days put right once as it loads.**
 
 **In play (2026-12-21):** A. in a world on day 30 the owner types `/time set day`. Young trees stay the size they are, grown ones never age, die, or drop branches and sticks (termite food, the eagles' nest sticks), until the world's day number has passed 30 again. Someone who types `/time set day` each evening instead of sleeping keeps the world on day 0, and there no tree ever grows at all. Nothing in the game says so.
 
@@ -93,6 +99,8 @@ same whole days (`lastDay`, `died`, `rotFrom`, and the book's rain days, land sq
 
 ### R20-4 (B, proven): the world sends two or three cheetahs at once, and two or three hyena clans on one spot
 
+**Status (2026-12-21): fixed (bcf4516c3): they spawn one group a spot.**
+
 **In play (2026-12-21):** B. on the gold plains, often a pair or trio of cheetahs where the plan says one. On the deadwood flats, a crowd of up to about 20 hyenas in one place, where the plan says 3 to 5 grown and up to 2 cubs. They then stay as long as a player is near.
 
 **Where:** `S/animal/CheetahEntity.java` and `S/animal/SpottedHyenaEntity.java` (neither has `getMaxSpawnClusterSize`), `SpottedHyenaEntity.java:680-683` (bringClan);
@@ -116,6 +124,8 @@ and the leopard tortoise, "spawned alone", have no such line either; not in my s
 
 ### R20-5 (B, proven): a hyena that cannot reach its leader plans a route every tick, without end
 
+**Status (2026-12-21): fixed (bcf4516c3): it lets its leader be for 20 seconds after five ways that came no nearer.**
+
 **In play (2026-12-21):** B. fence in, pit or carry off by boat the leading female, or let her lie on a ledge or island the others cannot get to: the rest of the clan press at the nearest point, never lie down, patrol or drink, and the game slows for as long as it lasts.
 
 **Where:** `S/animal/SpottedHyenaGoals.java:431-443` (FollowGoal), `:45-46`.
@@ -134,6 +144,8 @@ leader who is free walks on and frees them; one shut in does not. The leader is 
 (Reader's file 03 no. 4, also 14 no. 2.)
 
 ### R20-6 (B, proven): a lioness who lets go of a grown (or half-grown) buffalo stays in her holding pose; she slides about in it, cannot fight back, and can stand frozen in it for hours
+
+**Status (2026-12-21): fixed (c261704dc): it stands up when its hold is lost.**
 
 **In play (2026-12-21):** B. (a) A pride pulls down a grown buffalo. When it dies the lionesses do not stand up: they keep clamping or pressing down on thin air, and then slide to the carcass in that pose until they lie down to eat. (b) You shoot the buffalo they are holding (or it dies in deep water): no carcass is theirs, and each lioness then stands rearing or crouched in her hold for the rest of the night: no walk, no drink, no roar. (c) You hit a lioness while she holds a buffalo: she lets go, turns to you, and never strikes; afterwards she is stuck as in (b).
 
@@ -164,6 +176,8 @@ HOLD_DOWN, set it to CALM. One place covers every way out. No change to how the 
 
 ### R20-7 (B, proven that nothing heals a lion; how fast a pride shrinks is likely): a lion never gets back any health, so every horn hit of its life adds up until it dies, and nothing replaces it
 
+**Status (2026-12-21): fixed (c261704dc): fed, it is whole again in about two days.**
+
 **In play (2026-12-21):** B. a pride near you hunts every couple of days. The buffalo's bull and the calf's mother toss a lioness now and then. Each toss stays on her for good: after about six in her whole life she drops dead, however long ago the others were and however well she has eaten. Lions do not breed yet and are only laid in new land, so a pride you leave living beside you loses its lionesses one by one, and with the last of them it never hunts again. A lion you once hit is as weak a month later, and only a healing potion helps it.
 
 **Where:** `S/animal/LionHunt.java:1417-1422` (a bite of the feast) and `1442-1449` (`eaten`), `S/animal/LionEntity.java:741-757`,
@@ -185,6 +199,8 @@ slow healing while it rests. It changes play a little: prides last. The amount i
 
 ### R20-8 (B, proven): a buffalo taken far from its pan stands like a statue for good
 
+**Status (2026-12-21): fixed (f24ca8e50): it grazes and lies down where it is; it takes no new home there.**
+
 **In play (2026-12-21):** B. lead a buffalo away to a pen at your base. Once its pan is far enough away not to be loaded, it never grazes, drinks or lies down again, day or night. It still warns, charges and runs. A smaller form: fenced in near its pan, it stands for the rest of that part of the day.
 
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/BuffaloGoals.java:364-366`, `:456-485`, `:423-438`; `BuffaloEntity.java:960`.
@@ -205,6 +221,8 @@ should also take a new home there is the owner's call: that changes how it plays
 
 ### R20-9 (B, proven by reading; how often was not measured): a fleeing impala herd can choose the middle of a river as its meeting place, and then stays there
 
+**Status (2026-12-21): fixed (2aaa5784a): the herd meets on dry ground, and one left in water walks out.**
+
 **In play (2026-12-21):** B. you come at a herd from the land side, with a river behind it. The herd scatters, then gathers again in the open water: all of them bobbing, looking back for 20 seconds, then "grazing" on the water with heads down. If the bank is more than 6 blocks off they stay until the next drink (10:30), the night, or a new fright. That can be several minutes, in crocodile water. This is the half of R14-2 that its fix did not reach.
 
 **Where:** `S/animal/ImpalaEntity.java:862` (the meeting place); `S/animal/ImpalaGoals.java:264-271` (going there), `:279` (the watch), `:1285` and `:1331` (the leader's next patch)
@@ -222,6 +240,8 @@ should also take a new home there is the owner's call: that changes how it plays
 
 ### R20-10 (B, proven by reading; only for impala that are fenced in or moved): an impala that cannot get back to its home range never grazes again, it walks at the fence all day
 
+**Status (2026-12-21): fixed (2aaa5784a): it makes its home where it is.**
+
 **In play (2026-12-21):** B. you lead a few impala home and pen them more than 48 blocks from where they came from: every morning and afternoon the leader pushes along the side of the pen that faces its old home, and none of them settles to graze. It also happens in a pen built round a herd where it lives: each young ram, once a teen, takes a bachelor herd up to 160 blocks away as his home and spends his life at the fence.
 
 **Where:** `S/animal/ImpalaGoals.java:1265`, `:1320`; `S/animal/ImpalaRams.java:669`, `:732-753`; `S/animal/ImpalaEntity.java:1127`
@@ -236,6 +256,8 @@ should also take a new home there is the owner's call: that changes how it plays
 (Reader's file 04 no. 2.)
 
 ### R20-11 (B, proven): a warthog struck in its burrow does nothing: it lies there till it is dead
+
+**Status (2026-12-21): fixed (9deb83348): the whole family runs out; test `aFamilyStruckInItsBurrowRunsOut`.**
 
 **In play (2026-12-21):** B. go down the hole at night (you have to crouch in the tunnel, so the sow never notices you), or dig down into the chamber, and hit them. No warthog wakes, runs or turns its tusks. You can kill the whole family one after another in their beds. By day the same goes for a family hiding after a flight.
 
@@ -254,6 +276,8 @@ should also take a new home there is the owner's call: that changes how it plays
 
 ### R20-12 (B, proven): the piglets laid with new land never know their mother, so about when they are grown the sow is mostly put out of her own burrow, and a son at its head stops the births
 
+**Status (2026-12-21): half fixed (9deb83348): new land's young know their mothers, and in an older world a growing one takes the family's only sow (test `aPigletThatNeverKnewItsMotherTakesTheOnlySow`). Left: litters already grown in older worlds cannot be told.**
+
 **In play (2026-12-21):** B. a week or so after you find a new family, its sow sleeps out on the grass at night while one of her grown children lies in the burrow. If that one is a son, no boar comes to the family any more, though the sow is alive and well.
 
 **Where:** `S/worldgen/WarthogFamilyFeature.java:167-169`, `:243`; `S/animal/WarthogBirths.java:65-83`; `S/animal/WarthogDen.java:172-190`
@@ -269,6 +293,8 @@ should also take a new home there is the owner's call: that changes how it plays
 (Reader's file 05 no. 2.)
 
 ### R20-13 (B, proven): a tortoise whose bed, shade or water lies just past a fence walks against the fence for hours
+
+**Status (2026-12-21): fixed (9deb83348): it gives up a place just past a fence.**
 
 **In play (2026-12-21):** B. pen a leopard tortoise in with tall grass or a bush right outside the fence. At dusk it walks up to the fence and goes on walking on the spot all night instead of pulling into its shell. The same happens at midday with a tree's shade just outside, and from 15:00 to 18:30 with water just outside. The same again next day.
 
@@ -286,6 +312,8 @@ should also take a new home there is the owner's call: that changes how it plays
 
 ### R20-14 (B, proven): a piglet killed at one blow alarms nobody
 
+**Status (2026-12-21): fixed (9deb83348): the family runs and the mother comes; test `aPigletKilledAtOneBlowAlarmsItsMother`.**
+
 **In play (2026-12-21):** B. shoot a piglet dead with a full-drawn arrow from 15 blocks: its mother and the others graze on beside the body. Kill one with an iron sword: the sow never turns her tusks on you, she only runs because you stand near.
 
 **Where:** `S/animal/WarthogEntity.java:763`, `:770-776`, `:484-495`
@@ -299,6 +327,8 @@ should also take a new home there is the owner's call: that changes how it plays
 (Reader's file 05 no. 4.)
 
 ### R20-15 (B, proven): a coiled or sleeping python that is hit snaps straight in about half a second instead of uncoiling
+
+**Status (2026-12-21): fixed (c70431aa1): it unwinds, then flees; checked in `aPythonThatFledToWaterRestsAtANewSpot`.**
 
 **In play (2026-12-21):** B. hit a python that lies basking, in its shade coil, or asleep after a meal. The whole snake goes from a coil to a straight line in about half a second (its head comes out 2.5 to 5.5 blocks away, by its size) and is off. It should unwind first with its uncoiling clip, which lasts 2 seconds. When it is only pressed, not hit, it does unwind properly.
 
@@ -322,6 +352,8 @@ once or twice more.
 
 ### R20-16 (B, proven): the python threatens and flees from people far above or below it
 
+**Status (2026-12-21): fixed (c70431aa1): height counts in how far off it feels somebody.**
+
 **In play (2026-12-21):** B. stand on a roof, a cliff or in a tree up to about 14 blocks over a python, fly over it in creative, or mine under it: it rears up and hisses at you as if you stood beside it, and after 10 seconds it leaves its rest and flees. Right above or below its coil it retreats almost at once. Beside a base with a cellar or a mine it gets no rest and its evening hunt is broken off.
 
 **Where:** `S/animal/RockPythonMind.java:100-106`, `:249-255`, `:296-303`, `:318-320`; `S/animal/RockPythonEntity.java:624-630`
@@ -338,6 +370,8 @@ level ground nothing changes.
 (Reader's file 06 no. 2.)
 
 ### R20-17 (B, likely): a second cause of BUGS 643: the python picks its ambush for where the warthogs stand at 16:00, but they only walk home at 17:30
+
+**Your call (2026-12-21):** should the python choose its ambush later, at 17:30 as the family sets off home, or look at its plan again while it waits? My pick: look again while it waits, every half minute.
 
 **In play (2026-12-21):** B. even where the ground is flat enough, the family often comes home another way and walks past out of reach.
 
@@ -364,6 +398,8 @@ home meet. It makes hunts more frequent, nothing else.
 
 ### R20-18 (B, proven): take away what a hanging comb hangs from and the whole colony is gone in silence: no angry bees, no swarm, no wax
 
+**Status (2026-12-21): fixed (85ce19360): the colony flies off to a new home; test `aCombWhoseLogIsChoppedSendsItsColonyOff`.**
+
 **In play (2026-12-21):** B. you chop the log or limb over a hanging hive (or a piston or a blast takes it, or its tree falls). The comb pops, its bees fly up and are gone, and the colony is dead. Hitting the comb itself brings out up to 120 angry bees, so chopping one block higher is the safe way to be rid of any hanging hive. When a tree falls, a hive in its trunk sends its bees off as a swarm to a new home; one hanging from its bough simply dies.
 
 **Where:** `S/block/hive/HiveBlock.java:96-111`, `:123-129`, `:165-181`; `S/bee/HiveBook.java:120-124`; `S/bee/HiveDefence.java:374-405`; `S/worldgen/TreePlacer.java:1270-1273`; `S/tree/TreeFall.java:300-315`
@@ -374,6 +410,8 @@ home meet. It makes hunts more frequent, nothing else.
 (Reader's file 07 no. 1.)
 
 ### R20-19 (B, proven): a spider killed at its burrow (or in its display) goes on for two seconds: the dead body turns, rises and rasps, and can still bite
+
+**Status (2026-12-21): fixed (1a526b6ef): a dead one does nothing more.**
 
 **In play (2026-12-21):** B. fight a spider at its hole, the usual way to kill one. After the killing blow its body, already playing its death clip, keeps swinging round to face you or slides up out of the hole onto the rim, and it goes on rasping. Standing right at the hole without creative mode, you can also be struck and poisoned by the dead spider. It then disappears.
 
@@ -399,6 +437,8 @@ burrow clip held where it was, so it does not fall). No other change to play.
 
 ### R20-20 (B, proven): after its burrow is broken, a spider still calls the hole its home: it stands in the pit all night, never eats what it catches, or is trapped in it for good
 
+**Status (2026-12-21): fixed (1a526b6ef): its home moves beside the hole; checked in `aCarpetOverTheHoleNeverCostsTheSpiderItsBurrow`.**
+
 **In play (2026-12-21):** B. break the top block of a spider's burrow. The spider comes out (as the new fix wants) and lives on without one. But at night it climbs down into the hole you left and stands there; it never crouches in ambush, and the first insect it catches it holds in its jaws without end, hunting no more, until something scares it. Break the block under it too, as anyone digging the burrow out does, and it walks into the two-deep pit that same night and cannot get out again.
 
 **Where:** `animal/SpiderDen.java:357`, `:403-407`, `:1052-1074`; `animal/KingBaboonSpiderEntity.java:875-912`
@@ -422,6 +462,8 @@ as home when it can get no nearer. Play changes only for a spider whose burrow w
 (Reader's file 08 no. 2.)
 
 ### R20-21 (B, proven; how much it is hurt: likely): one block placed on, or dug out of, the ground just behind the hole and the spider can never go home again
+
+**Status (2026-12-21): fixed (1a526b6ef): it stays down while its way out is blocked.**
 
 **In play (2026-12-21):** B. put a block on the silk on the side away from the chamber (one of the eight squares round the hole; you cannot see which). At 19:00 the spider climbs out into the inside of that block and is hurt; afterwards it climbs on top of the block and stands there day and night. Dig that square out instead and it stands down in the dent. Its burrow is whole and empty beside it. What it catches out there it carries without end.
 
@@ -449,6 +491,8 @@ where it stands. That second half would close the rest of R16-10 for home as wel
 
 ### R20-22 (B, proven): a moth caught over open water by rain, or by the morning, hangs in the air on one spot until the rain or the day is over
 
+**Status (2026-12-21): fixed (126265189): it hops on toward land.**
+
 **In play (2026-12-21):** B. by a broad river on a rainy night, moths that wander out over the water stop there one by one and hover on the spot for the whole rain. One that is out over open water at 4:30 in the morning, with no tree near, hovers there all day. The plan says it rests on the nearest perch in rain and goes to a roost at dawn.
 
 
@@ -470,6 +514,8 @@ where it stands. That second half would close the rest of R16-10 for home as wel
 
 ### R20-23 (B, proven): the player who fells a big acacia is hit for 15 hearts at its foot when it lands, even on the side away from the fall
 
+**Status (2026-12-21): fixed (82a73fbd8): one standing clear of the falling log is not hit; one under it is.**
+
 **In play (2026-12-21):** B. The player chops through the foot of a grown acacia. It creaks 2 seconds and swings over for 3, away from him. The moment it lands he dies (15 hearts of damage without armour) if he still stands on one of the low root steps round the trunk or in the notch he chopped, though nothing fell on him. An animal resting on the root steps dies the same way.
 
 **Where:** `S/tree/TreeFall.java:395`, `:510-523`, `:62`; `S/tree/acacia/AcaciaPlacer.java:216-223`, `:270-287`; `S/tree/acacia/AcaciaTree.java:990-1010`; `S/tree/Forest.java:1423`
@@ -480,6 +526,8 @@ where it stands. That second half would close the rest of R16-10 for home as wel
 (Reader's file 11 no. 1.)
 
 ### R20-24 (B, proven): a grown acacia or baobab cut right through above its lowest layer never falls: the whole tree hangs in the air for good
+
+**Status (2026-12-21): fixed (82a73fbd8): sawn through up to 7 blocks over its foot it falls; test `aTreeSawnThroughOverItsFootFalls`.**
 
 **In play (2026-12-21):** B. The player saws the trunk of an umbrella thorn, camel thorn or baobab right through at the height of his eyes, one block above the ground, and leaves the lowest layer. Trunk and crown stay in the air, and stay there for days. The shepherd's tree, fig, corkwood, river trees, leadwood and mopane do fall when cut at any height, so it looks like a mistake.
 
@@ -492,6 +540,8 @@ where it stands. That second half would close the rest of R16-10 for home as wel
 
 ### R20-25 (B, proven): a felled acacia gives bleached logs, and nothing can be crafted from them: no planks, no sticks, no doors
 
+**Status (2026-12-21): fixed (82a73fbd8): they make acacia planks.**
+
 **In play (2026-12-21):** B. The player chops through a camel thorn or umbrella thorn to get wood. The few trunk blocks he chops out of the foot give camel thorn or umbrella thorn logs. Then the tree falls, and the whole log, all the rest of its wood, gives "Bleached Log" and "Peeling Bleached Log". Put in a crafting table they make nothing. They burn in a furnace and make charcoal, no more. The same for every dead acacia of new land.
 
 **Where:** `savanna/src/main/resources/data/antcolonies/recipe/` (57 recipes, none names a bleached log), `data/antcolonies/tags/item/camel_thorn_logs.json`, `umbrella_thorn_logs.json`; `loot_table/blocks/camel_thorn_dead_trunk.json`, `umbrella_thorn_dead_trunk.json`; `S/tree/Forest.java:1073-1099`; `S/block/AcaciaLimbBlock.java:113-118`
@@ -502,6 +552,8 @@ where it stands. That second half would close the rest of R16-10 for home as wel
 (Reader's file 11 no. 6.)
 
 ### R20-26 (B, proven): dead trees turn green again after `/time set day`, and die all over again weeks later
+
+**Status (2026-12-21): fixed (65d55963e): dead trees keep their days dead, with R20-3's count.**
 
 **In play (2026-12-21):** B. a bare dead thorn, one covered in mud, or a baobab fallen into a heap stands there as a full green tree after `/time set day`. A bare one can do it before the player's eyes; the others when nobody looks. It is still "dead" in the book, so it does not grow, and when the old day number comes round again it loses its leaves a second time.
 
@@ -525,6 +577,8 @@ the clock was set. Finding 1's mending moves `lastDay` only, not `died`.
 
 ### R20-27 (B, proven): with the same `/time set` typed again and again, animals never again do what they do once a day
 
+**Status (2026-12-21): fixed (65d55963e): a clock set back is a new day to every animal, with R20-3's count.**
+
 **In play (2026-12-21):** B. the owner types `/time set day` each evening, or `/time set 9000` three times to watch the eagle. The first time the eagle hunts, the python lies in wait, the lions hunt at dusk, the warthogs wallow. After that, none of them ever does it again, also after quitting and coming back, until the day number is another one.
 
 
@@ -547,6 +601,8 @@ The births that wait for midday, and all hunger that counts ticks (cheetah, hyen
 (Reader's file 12 no. 3, also 01 no. 3.)
 
 ### R20-28 (B, proven): an animal of ours tied to a fence with a lead vanishes when the player walks about 130 blocks away
+
+**Status (2026-12-21): fixed (65d55963e): an animal of ours on a lead is kept from then on, as with a name tag.**
 
 **In play (2026-12-21):** B. the player puts a lead on a gemsbok, tortoise, otter, cheetah, hare, vulture, crocodile and so on, ties it to a fence at home and goes off. Beyond 128 blocks it is gone at once; between 96 and 128 blocks (64 for the insects) it goes within a minute or so. Only the knot is left on the fence. A cow or a horse stays. (A name tag does keep it.)
 
@@ -576,6 +632,8 @@ stays when the lead is taken off inside a pen. Changes play only as the player e
 
 ### R20-29 (B, proven): a piglet or a fawn that cannot get to its mother stands at the obstacle for good and searches ten times a second
 
+**Status (2026-12-21): fixed (9deb83348): a young one cut off has its own day for a minute, then tries again (the fawn in 2aaa5784a with test `aFencedOffFawnGrazesOnItsOwn`, the otter pup in 14224ef38).**
+
 **In play (2026-12-21):** B. put a fence between a sow and her piglets (or an impala ewe and her fawn), or let one drop into a hole two deep, or put the mother in a boat. The young one walks to the nearest point and stands there, day and night; it never grazes or lies down while she is in reach of its search (48 blocks piglet, 64 fawn). Each such young one asks for a full route search every second tick, and a sow's whole litter does it together.
 
 **Where:** `S/animal/WarthogGoals.java:668-685`, `S/animal/ImpalaGoals.java:443-455`; the same line without the timer in the
@@ -596,6 +654,8 @@ no nearer for 10 s, for a minute, so the young one grazes and lies down where it
 
 ### R20-30 (B, proven): a gemsbok cut off from its herd never grazes, drinks or lies down again
 
+**Status (2026-12-21): fixed (2aaa5784a): it has its own day for a minute, then tries again.**
+
 **In play (2026-12-21):** B. lead one gemsbok into a pen, or fence off a piece of the plain: the one whose herd stands more than 10 blocks beyond the fence (a calf 5) stands at the fence for as long as they are within 32 blocks. No tick cost worth naming (one search a second).
 
 **Where:** `S/animal/GemsbokGoals.java:136-169`.
@@ -610,6 +670,8 @@ far limit and `canContinueToUse` has one; give `canUse` the same 64.)
 
 ### R20-31 (B, proven): a boar whose sow is behind a fence spends every afternoon at that fence, searching ten times a second
 
+**Status (2026-12-21): fixed (9deb83348): he gives up till tomorrow.**
+
 **In play (2026-12-21):** B. a player who pens one sow sees the wild boar stand at the fence from about 14:00 until dusk, every day, neither grazing nor drinking.
 
 **Where:** `S/animal/WarthogBirths.java:365-382`.
@@ -622,6 +684,8 @@ his day is over (`stop`, 386-390), and he tries again the next day.
 (Reader's file 14 no. 4.)
 
 ### R20-32 (B, proven that it searches at every turn; what that costs was not measured): "plan again when the route is done" is in over thirty places, and one shared fix covers them all
+
+**Status (2026-12-21): fixed (65d55963e): the shared walking legs and the fish's remember for half a second a search that led nowhere. The cost was not measured.**
 
 **In play (2026-12-21):** B. nothing to see by itself: a slower game for as long as an animal stands at a fence. Worst when several do at once: a cheetah after your penned impala (1024 squares, 20 times a second, for up to a minute and a half), a clan of hyenas at a carcass behind a wall (896 each, 45 s), a sow's litter (finding 1).
 
@@ -640,6 +704,8 @@ searching. The fish use Minecraft's own water legs and need the same few lines t
 
 ### R20-33 (C, likely): lions called to a kill they cannot walk to keep trying for up to a day
 
+**Status (2026-12-21): fixed (c261704dc): it gives that feast up after a minute.**
+
 **In play (2026-12-21):** C. the lionesses kill across a pan's arm, a ravine or your fence from the den. The male and the cubs set off, stop at the nearest point on their side and stand there, facing the kill, through the night and the next day: no patrol, no drink, no resting, until the meat is gone.
 
 **Where:** `S/animal/LionHunt.java:852-866, 1332-1333, 1369-1376, 1429-1436`
@@ -653,6 +719,8 @@ the ground leads there. Unsettled: how often a kill really lies out of reach of 
 (Reader's file 01 no. 4.)
 
 ### R20-34 (C, proven): a calf goes straight at its mother and never round anything
+
+**Status (2026-12-21): fixed (f24ca8e50): a big animal in deep water swims for a bank level with the water.**
 
 **In play (2026-12-21):** C. put a fence or a wall between a calf and its mother, or let her stand behind a 2-high ledge or a wide trunk: the calf walks on the spot with its face against it for as long as she stays there, even with an open way round. If she is penned and it is not, that is until it grows up.
 
@@ -669,6 +737,8 @@ Needs something in the way within 10 blocks, so in open country it is seldom see
 (Reader's file 02 no. 2, also 14 no. 8.)
 
 ### R20-35 (C, proven): a herd that loses its bull never has calves again
+
+**Status (2026-12-21): half fixed (f24ca8e50): a cow calves by a bull of another herd within 128 blocks. Left: with none that near the herd still dwindles.**
 
 **In play (2026-12-21):** C. the bull is killed, by you or by lions. The cows live on but no calf is ever born, and the herd only gets smaller. New buffalo come only with new land.
 
@@ -687,6 +757,8 @@ Only a male calf already born, or one a cow is already carrying, can take his pl
 
 ### R20-36 (C, likely): a buffalo or lion in deep water can stay there, bobbing at a bank one block too high
 
+**Status (2026-12-21): fixed (f24ca8e50): the calf goes round.**
+
 **In play (2026-12-21):** C. it falls into a dug pool, or a river bend with a raised bank. It swims to the nearest bank, pushes against it and bobs there, though there is a low bank a few blocks along.
 
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/SwimOutGoal.java:85-88`, `:93-117`.
@@ -703,6 +775,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 
 ### R20-37 (C, proven; how often was not measured): a newborn can be born inside the ground or a tree trunk
 
+**Status (2026-12-21): fixed (f24ca8e50): young are born on a side with room (the impala and gemsbok in 2aaa5784a).**
+
 **In play (2026-12-21):** C. on a slope or beside a trunk (they rest under trees at midday, when births come) the fawn appears inside the block at its mother's left. It is hurt at once, and the whole herd bolts with nothing there. The fawn's hidden first day is over before it began. A gemsbok calf beside a one-block step is not hurt, but lies sunk in the ground for its first 2.5 minutes; beside a trunk or a two-block step it can suffocate.
 
 **Where:** `S/animal/ImpalaEntity.java:1073` (the place), `:896` (the hurt); `S/animal/GemsbokEntity.java:787`. The buffalo's `giveBirth` (`S/animal/BuffaloEntity.java:1061`) is written the same way.
@@ -717,6 +791,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 
 ### R20-38 (C, proven): two bachelor herds in reach keep a lone grown ram walking to and fro between them
 
+**Status (2026-12-21): fixed (2aaa5784a): a ram on his way to a new home keeps to it.**
+
 **In play (2026-12-21):** C. a grown son driven out by his father never joins anybody: he turns round every 10 seconds.
 
 **Where:** `S/animal/ImpalaEntity.java:1102-1129` (`alone` at `:1105`)
@@ -727,6 +803,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 (Reader's file 04 no. 4.)
 
 ### R20-39 (C, proven): when the lead ewe's own fawn lies hidden far from home, she pulls the herd back and forth
+
+**Status (2026-12-21): fixed (2aaa5784a): she stays near her hidden fawn.**
 
 **In play (2026-12-21):** C. for the fawn's first day (about 7 minutes of daylight) the herd walks toward home, back to the fawn, toward home again, and hardly grazes.
 
@@ -739,6 +817,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 
 ### R20-40 (C, proven): a herd ram never gives up on a ewe he cannot reach
 
+**Status (2026-12-21): fixed (2aaa5784a): the ram rests between herdings.**
+
 **In play (2026-12-21):** C. a ewe in a pit or behind a fence, over 12 blocks from the lead ewe: the ram trots at the obstacle most of the morning and afternoon, every day, instead of grazing.
 
 **Where:** `S/animal/ImpalaRams.java:193`, `:209`, `:301`
@@ -749,6 +829,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 (Reader's file 04 no. 6, also 14 no. 5.)
 
 ### R20-41 (C, proven): a newborn that cannot reach its hiding place never lies down
+
+**Status (2026-12-21): fixed (2aaa5784a): it hides where it is.**
 
 **In play (2026-12-21):** C. a fawn whose nearest tall grass is behind a fence stands and walks at it all day instead of lying hidden.
 
@@ -761,6 +843,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 
 ### R20-42 (C, proven): an impala killed by one blow while it grazes drops through its lying pose
 
+**Status (2026-12-21): fixed (2aaa5784a): it falls from its feet, and a dead one does nothing more.**
+
 **In play (2026-12-21):** C. kill a grazing impala outright: in a quarter of a second it is on its belly, then rolls over, instead of falling from its feet. If you are within 8 blocks it may then switch to the standing death half way.
 
 **Where:** `S/animal/ImpalaEntity.java:669`, `:1188`, `:1554`
@@ -771,6 +855,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 (Reader's file 04 no. 8.)
 
 ### R20-43 (C, proven): warthogs that become grown while they sleep in the burrow walk out through the earth and over its roof
+
+**Status (2026-12-21): fixed (9deb83348): those grown overnight come out by the tunnel.**
 
 **In play (2026-12-21):** C. on the morning after a litter has grown up in the night, the young ones pop up on the grass over the burrow, walk a step or two there, drop back into the tunnel, and come out of the hole in one clump with their mother. The same happens that night if something comes to the mouth.
 
@@ -788,6 +874,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 
 ### R20-44 (C, proven): with five or more young in a family, two of them share one bed and come out of the hole as one
 
+**Status (2026-12-21): fixed (9deb83348): eight sleeping places, and they come out one by one.**
+
 **In play (2026-12-21):** C. in the days when a first litter is half grown and a second one is born, two young warthogs come up the tunnel exactly inside each other and part only on the grass.
 
 **Where:** `S/animal/WarthogDen.java:193-201`, `:317-332`, `:374-376`
@@ -802,6 +890,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 
 ### R20-45 (C, proven): a sow who loses the burrow's doorway while she carries never drops her litter, and can never be bred again
 
+**Status (2026-12-21): fixed (9deb83348): a sow sleeping outside gives birth.**
+
 **In play (2026-12-21):** C. nothing to see but a family that stays small: a sow the boar did visit never has piglets.
 
 **Where:** `S/animal/WarthogBirths.java:124`, `:133-140`, `:90`, `:109`; `S/animal/WarthogDen.java:188-190`
@@ -815,6 +905,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 (Reader's file 05 no. 7.)
 
 ### R20-46 (C, proven): two boars of one home end up in one bed after a visit
+
+**Status (2026-12-21): fixed (9deb83348): the one inside keeps the doorway.**
 
 **In play (2026-12-21):** C. a boar who comes home late from a sow backs down into the burrow where his mate already lies, and in the morning the two come out as one.
 
@@ -831,6 +923,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 
 ### R20-47 (C, proven by the numbers, how often not settled): a tortoise afloat hardly moves
 
+**Status (2026-12-21): fixed (9deb83348): it paddles.**
+
 **In play (2026-12-21):** C. a leopard tortoise that has walked or been pushed into water over its depth floats there almost on the spot, a block in about half a minute, and may spend its night there.
 
 **Where:** `S/animal/LeopardTortoiseEntity.java:104`, `:348-359`, `:504-508`; `S/animal/SlowWalk.java:19-26`
@@ -846,6 +940,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 
 ### R20-48 (C, proven): a warthog on a lead is dragged through the earth while it sleeps in its burrow
 
+**Status (2026-12-21): half fixed (9deb83348): it is put back on its bed each tick. Left: the lead still pulls, so it may twitch.**
+
 **In play (2026-12-21):** C. tie a warthog to a fence post 7 to 10 blocks from its chamber, or stand at the mouth holding its lead at dusk: once it lies down inside it is pulled up through the ground and hangs there lying, asleep, till morning.
 
 **Where:** `S/animal/WarthogDen.java:357-362`; `S/animal/WarthogEntity.java:315-319`
@@ -860,6 +956,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 
 ### R20-49 (C, proven): a burrow covered over does not hold them: they walk out through the planks
 
+**Status (2026-12-21): fixed (9deb83348): a covered burrow counts as gone.**
+
 **In play (2026-12-21):** C. lay planks or a floor over the trench, or put a fence across its top, with the family inside. In the morning they come out through it.
 
 **Where:** `S/animal/WarthogBurrow.java:296-306`, `:598-610`; `S/animal/WarthogDen.java:221-233`, `:659-667`
@@ -870,6 +968,8 @@ Not settled: the sums in step 3 were not tried in the game. Rare: the mod's pans
 (Reader's file 05 no. 11.)
 
 ### R20-50 (C, proven): the python swallows a young warthog the player has named or has on a lead
+
+**Status (2026-12-21): fixed (c70431aa1): named and led young are left alone.**
 
 **In play (2026-12-21):** C. a piglet you gave a name tag, or lead about, is drawn off and swallowed whole: no drops, no death message.
 
@@ -883,6 +983,8 @@ only the crocodile uses it.
 (Reader's file 06 no. 4.)
 
 ### R20-51 (C, proven): a fence or wall built round a coiled python does not hold it
+
+**Status (2026-12-21): fixed (c70431aa1): a fence built round it holds it.**
 
 **In play (2026-12-21):** C. build a pen close round a coiled python. When it uncoils, its head is put 2.5 to 5.5 blocks away (by its size), past the fence, or inside the wall, where it takes damage until it is out. Leaving the world while it lies coiled does the same.
 
@@ -898,6 +1000,8 @@ middle; the same place for the save. No change in the open.
 
 ### R20-52 (C, proven): the python and the badger bite through walls, doors and glass
 
+**Status (2026-12-21): fixed (c70431aa1): the bite and its start need a line of sight.**
+
 **In play (2026-12-21):** C. stand right against the inside of your one-block wall with a python facing you just outside: it hisses at you through the wall and bites you through it. The badger snarls and snaps the same way; through a door, a pane or a fence more easily still.
 
 **Where:** `S/animal/RockPythonEntity.java:644-654`, `:664-682`; `S/animal/HoneyBadgerEntity.java:380-400`;
@@ -911,6 +1015,8 @@ wall: from its middle to the player's near side 0.3 + 1 = 1.3 blocks; the strike
 (Reader's file 06 no. 6.)
 
 ### R20-53 (C, proven): dig the ground away under a python lying stretched out, and its body stays hanging in the air
+
+**Status (2026-12-21): fixed (c70431aa1): it looks at its ground again each second.**
 
 **In play (2026-12-21):** C. dig under, or put a block into, the back half of a python lying uncoiled: the body does not sink or give way until the snake crawls off.
 
@@ -926,6 +1032,8 @@ coiled snake, by another cause.
 
 ### R20-54 (C, proven): a python killed while it hisses goes on hissing dead
 
+**Status (2026-12-21): fixed (c70431aa1): a dead one bites no more.**
+
 **In play (2026-12-21):** C. kill it in its hiss or its coiled fortress: one or two more hisses come from the dead body.
 
 **Where:** `S/animal/RockPythonEntity.java:764-767`, `:1022-1028`
@@ -938,6 +1046,8 @@ played every round of the clip (56 ticks for the open hiss) with no look at whet
 
 ### R20-55 (C, proven): a hive robbed six times without smoke sends its bees out twice, and the angry ones then go home into a dead comb
 
+**Status (2026-12-21): fixed (85ce19360): the colony waits for its bees.**
+
 **In play (2026-12-21):** C. hold the shears on a ripe hive for six or seven cuts, no fire under it. Its angry cloud pours out at you. Within two seconds (between 9:00 and 15:00, dry), while they chase you, the whole colony pours off the same comb a second time as a calm swarm, more bees than there were, and flies off; the comb turns old and empty. When you get away, the angry cloud flies back, settles on the empty comb and vanishes into it.
 
 **Where:** `S/bee/HiveHarvest.java` (`take`: `h.robbed++`), `S/bee/HiveLife.java` (`due`: `robbed >= ROBBED`), `S/bee/HiveBook.java:378-399`, `S/bee/HiveSwarming.java:151-196`, `S/animal/AngryBeeSwarm.java` (`tick`, HOME and LAND), `S/client/bee/SwarmRenderer.java:176-180`
@@ -948,6 +1058,8 @@ played every round of the clip (56 ticks for the open hiss) with no look at whet
 (Reader's file 07 no. 2.)
 
 ### R20-56 (C, proven): a hollow hive is wood, but an axe cuts it no faster than a bare hand
+
+**Status (2026-12-21): fixed (85ce19360): an axe works on both.**
 
 **In play (2026-12-21):** C. breaking into a hollow hive, and breaking it away once open, takes 3 seconds each with any tool, a diamond axe too, while the trunk round it and an empty tree hole go quickly.
 
@@ -960,6 +1072,8 @@ played every round of the clip (56 ticks for the open hiss) with no look at whet
 
 ### R20-57 (C, proven): a lead or a name tag used on a honey bee or the queen is lost
 
+**Status (2026-12-21): fixed (85ce19360): bees take no lead, and a name is kept.**
+
 **In play (2026-12-21):** C. right-click one of the real bees (or the queen in an opened hollow) with a lead or a named name tag. It takes it. A little later the bee goes into its hive, or you walk away, and the item is gone for good.
 
 **Where:** `S/animal/HoneyBeeEntity.java` and `S/animal/HoneyBeeQueenEntity.java` (neither says it cannot be led or named); `S/bee/HiveBees.java` (`send`, `queens`: `discard`)
@@ -970,6 +1084,8 @@ played every round of the clip (56 ticks for the open hiss) with no look at whet
 (Reader's file 07 no. 4.)
 
 ### R20-58 (C, likely): changing the language or a resource pack beside a hive can, rarely, crash the game
+
+**Status (2026-12-21): fixed (85ce19360): the ready poses are made anew from the new model.**
 
 **In play (2026-12-21):** C. stand within 16 blocks of a hive (or near a flying swarm), change the language or a resource pack, or press F3+T. Nearly always fine; now and then the game stops with a crash report.
 
@@ -982,6 +1098,8 @@ played every round of the clip (56 ticks for the open hiss) with no look at whet
 
 ### R20-59 (C, proven): `/time set` back to the same night: it goes out, but still passes over every plant it searched before
 
+**Status (2026-12-21): fixed (65d55963e): a clock set back is a new night, so its search begins afresh, with R20-3's count.**
+
 **In play (2026-12-21):** C. the fix of R16-3 sends it out again after `/time set night`. Each time it skips the patches of the times before, going further off, and when all within 12 blocks are used up (sooner where plants are few) it climbs out and goes straight home.
 
 **Where:** `animal/KingBaboonSpiderEntity.java:1091-1095`; `animal/SpiderDen.java:260-271`
@@ -993,6 +1111,8 @@ which is why R16-3 was a bug at all; `forgetNights()` clears the nights searched
 (Reader's file 08 no. 4.)
 
 ### R20-60 (C, proven): two insects it cannot reach hold it at a fence or a ledge, in turn, as long as they stay
+
+**Status (2026-12-21): fixed (1a526b6ef): every prey given up on is remembered.**
 
 **In play (2026-12-21):** C. two crickets on the far side of a fence, or up a two-block ledge, within 6 blocks: the spider stands there turning from one to the other, and neither searches on nor goes home, dawn or not.
 
@@ -1007,6 +1127,8 @@ no at once at the nearest point, so it now swaps every second or so.
 
 ### R20-61 (C, proven): found in its chamber by digging in from the side, it lies still while it is killed
 
+**Status (2026-12-21): fixed (1a526b6ef): dug in to, it comes up at once.**
+
 **In play (2026-12-21):** C. dig down beside the hole and in from the side. The spider lies there and does not react to being hit.
 
 **Where:** `animal/SpiderDen.java:417-427`, `:450-461`
@@ -1019,6 +1141,8 @@ to play, for the better.
 (Reader's file 08 no. 6.)
 
 ### R20-62 (C, proven): hit the spider in the last second of a catch and the dead insect vanishes for two seconds, then lies there
+
+**Status (2026-12-21): fixed (1a526b6ef): a catch cut short leaves the prey dead where it lies.**
 
 **In play (2026-12-21):** C. hit it just before it picks its prey up: the prey is gone, and two seconds later its body is back on the ground.
 
@@ -1033,6 +1157,8 @@ ticks unheld.
 
 ### R20-63 (C, proven): the monster limit counts the steppe's river as land where monsters may spawn, though none do
 
+**Status (2026-12-21): fixed (1a526b6ef): the steppe's river is left out of the monsters' land.**
+
 **In play (2026-12-21):** C. at the edge of a savanna with a rocky steppe river near, the strip outside gets somewhat more monsters at night than the rule means (each 4 chunks of river in reach allow about one more).
 
 **Where:** `worldgen/MonsterCap.java`, `open`; `data/antcolonies/tags/worldgen/biome/savanna_waters.json`; `SavannaEvents.java:221`
@@ -1044,6 +1170,8 @@ its own biome file has no monsters at all. `SavannaEvents` 221 (the phantoms) al
 (Reader's file 08 no. 8.)
 
 ### R20-64 (C, proven): a moth goes on circling a lamp that has been taken away
+
+**Status (2026-12-21): fixed (126265189): it leaves a lamp that is gone.**
 
 **In play (2026-12-21):** C. a moth circles your torch or lantern. Break it or carry it off: the moth goes on flying round the empty spot for up to 2 minutes, then rests 2 to 4 minutes beside where it was.
 
@@ -1059,6 +1187,8 @@ its own biome file has no monsters at all. `SavannaEvents` 221 (the phantoms) al
 (Reader's file 09 no. 2.)
 
 ### R20-65 (C, proven): hit while it crawls into or out of a hive, a moth walks on the spot there for good
+
+**Status (2026-12-21): fixed (126265189): it flies off.**
 
 **In play (2026-12-21):** C. a moth is crawling in among a comb's bees or over a hollow's sill, and you punch it once, or your sword's sweep touches it as you fight the bees. If it lives, it stays there with its legs walking, day and night. It does not squeak, fly off or react to you.
 
@@ -1080,6 +1210,8 @@ its own biome file has no monsters at all. `SavannaEvents` 221 (the phantoms) al
 
 ### R20-66 (C, proven): break the hive a moth is in, and the moth stays in the empty air for up to a minute
 
+**Status (2026-12-21): fixed (126265189): it leaves a broken hive.**
+
 **In play (2026-12-21):** C. at night you break a wild comb with a moth on it: the moth goes on sitting where the comb was. From a felled or broken hollow the moth is unseen; up to a minute later it appears in the air and walks a few steps on nothing. In 1 of 6 raids it drops dead there, "stung" by bees that are gone.
 
 
@@ -1094,6 +1226,8 @@ its own biome file has no monsters at all. `SavannaEvents` 221 (the phantoms) al
 (Reader's file 09 no. 4.)
 
 ### R20-67 (C, proven): a cicada with no other tree to fly to squawks again and again, about once a second, while you are at its trunk
+
+**Status (2026-12-21): fixed (182c841a6): it squawks once and sidles round its trunk.**
 
 **In play (2026-12-21):** C. you walk about or build round a lone tree (common in the open savanna). A cicada low on the trunk gives its frightened squawk, stays where it is, and squawks again about every 15 to 19 ticks (just under a second), until you step away or stand quite still for 10 seconds.
 
@@ -1115,6 +1249,8 @@ the trunk as it does at 2.5 blocks. Plays the same but for the repeats.
 
 ### R20-68 (C, likely): a cicada killed on its trunk goes into the wood instead of dropping to the ground
 
+**Status (2026-12-21): fixed (182c841a6): it drops in front of the trunk.**
+
 **In play (2026-12-21):** C. you hit a cicada on a trunk. Its body slides into the tree and is gone from sight, or (a trunk one block thick) comes out behind it; killed by something that does not push it, it lies on its back in the air at the bark, its half in the wood. It never drops at the foot of the tree in front of you, as the code means it to.
 
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/CicadaEntity.java:424-428` (`die`), `:103` (`CLING`),
@@ -1135,6 +1271,8 @@ sideways speed; then it falls down the front of the trunk. No change to how the 
 
 ### R20-69 (C, proven; perhaps a choice): cicadas settle and sing on a house built of acacia logs
 
+**Status (2026-12-21): half fixed (182c841a6): not on Minecraft's own acacia logs any more. Left: a house of the mod's own trunk blocks still counts.**
+
 **In play (2026-12-21):** C. in the savanna by day, cicadas come to sit and sing on the log walls or pillars of a player's house, inside too where a log stands to the top of its column with a free side. The plan says "real bark of living trees only".
 
 **Where:** `savanna/src/main/resources/data/antcolonies/tags/block/cicada_wood.json` (`minecraft:acacia_log`,
@@ -1153,6 +1291,8 @@ house are liked.
 (Reader's file 10 no. 3.)
 
 ### R20-70 (C, likely): armored ground crickets walk into the river after a dead fish on its bed, and are then minutes in the water
+
+**Status (2026-12-21): fixed (182c841a6): remains in water are left alone.**
 
 **In play (2026-12-21):** C. in the evening or at night at a river bank with half-eaten fish on the shallow bed, an armored cricket leaves the grass, walks into the water and creeps along the top at about a block in 36 seconds. Over a fish one block down it "eats", floating above it; over one two blocks down it gives up there and creeps back out.
 
@@ -1175,6 +1315,8 @@ should get out again (Minecraft's own hop at the bank; read, not seen in the gam
 
 ### R20-71 (C, proven): leave the game in the 5 seconds a chopped acacia creaks and falls, and it never lands: no log, or a dead tree left hanging over its cut foot
 
+**Status (2026-12-21): fixed (82a73fbd8): it is laid down whatever is left of its foot.**
+
 **In play (2026-12-21):** C. The player chops an acacia through and quits (or dies and wakes far away) while it creaks or falls. Back in the world: if it was already swinging, the whole tree is gone and no log lies there; if it was still creaking, the bare dead tree hangs over its cut foot for good and no longer rots, falls or answers to the axe.
 
 **Where:** `S/tree/Forest.java:869-874`, `:1617-1624`, `:1048-1053`, `:1092-1099`; `S/tree/TreeFall.java:240-245`, `:299-315`
@@ -1185,6 +1327,8 @@ should get out again (Minecraft's own hop at the bank; read, not seen in the gam
 (Reader's file 11 no. 3.)
 
 ### R20-72 (C, proven): boughs blown loose by a creeper stay hanging in the air on the drylands' and river trees
+
+**Status (2026-12-21): fixed (82a73fbd8): it falls within about a second.**
 
 **In play (2026-12-21):** C. A creeper goes off in or beside a shepherd's tree, corkwood, rock fig, river tree, fever tree or mopane and takes the middle of a bough: the outer half with its leaves stays in the air. Cut by hand it would come down within a second.
 
@@ -1197,6 +1341,8 @@ should get out again (Minecraft's own hop at the bank; read, not seen in the gam
 
 ### R20-73 (C, likely): a crumbling log takes a neighbour tree's trunk, or a player's logs, with it
 
+**Status (2026-12-21): fixed (82a73fbd8): it takes only its own kind of wood.**
+
 **In play (2026-12-21):** C. A fallen log that lies against another giant tree crumbles after its time (days for a rotten one, some months for a sound one) and eats the lowest blocks of the living tree beside it, which may then fall. The same for a player's build of this mod's logs standing where the log's shape reaches.
 
 **Where:** `S/tree/HeartRot.java:328-350`, `S/tree/Forest.java:1118-1134`
@@ -1208,6 +1354,8 @@ should get out again (Minecraft's own hop at the bank; read, not seen in the gam
 
 ### R20-74 (C, proven): a mopane grown up close beside another tree or under a roof topples by itself, though its trunk was never touched
 
+**Status (2026-12-21): fixed (82a73fbd8): it topples no more by itself.**
+
 **In play (2026-12-21):** C. The player plants a mopane seedling within about two blocks of another mopane, or under a ceiling 2 or 3 blocks up. Days later, as one gets its taller trunk, it falls over with a crash and lies there as a log.
 
 **Where:** `S/tree/mopane/MopaneChop.java:27-35`, `:96-112`; `S/worldgen/TreePlacer.java:1420-1422`, `:1535-1537`; `S/tree/Forest.java:869-895`
@@ -1218,6 +1366,8 @@ should get out again (Minecraft's own hop at the bank; read, not seen in the gam
 (Reader's file 11 no. 7.)
 
 ### R20-75 (C, proven): no seedlings come up after rain for as many days as the world had run
+
+**Status (2026-12-21): fixed (65d55963e): rain days and land squares go by R20-3's count.**
 
 **In play (2026-12-21):** C. after `/time set day` in an old world no young trees come up in land the player had already been to, however much it rains.
 
@@ -1235,6 +1385,8 @@ rain days from its own last day on.
 
 ### R20-76 (C, proven): figs and doum nuts bear once and never again while the clock stays on one day or stands still
 
+**Status (2026-12-21): fixed (65d55963e): the crops go by R20-3's count. With the daylight cycle off there are no days and so no crops, as the finding says.**
+
 **In play (2026-12-21):** C. with `doDaylightCycle` off, or `/time set day` each evening, a picked or fallen bunch stays bare for good. After one `/time set` some trees may wait up to one round (10 days for figs, 30 for doum nuts).
 
 
@@ -1249,6 +1401,8 @@ rain days from its own last day on.
 (Reader's file 12 no. 5.)
 
 ### R20-77 (C, proven): a python lying in wait stays there all day if the clock is set to the morning
+
+**Status (2026-12-21): fixed (65d55963e): its wait ends too when it is earlier than its hour.**
 
 **In play (2026-12-21):** C. the python waits by the warthogs' burrow in the late afternoon; the owner types `/time set day`. It lies there until 18:30 of the new day instead of living its day.
 
@@ -1265,6 +1419,8 @@ rain days from its own last day on.
 
 ### R20-78 (C, proven): trunks smoke for weeks, and trees are safe from fire, after `/time set day`
 
+**Status (2026-12-21): fixed (65d55963e): smoke, fire days and crumbling go by R20-3's count.**
+
 **In play (2026-12-21):** C. a hollow trunk killed by fire, which should smoke for a short while, smokes on until the old day number comes again. A tree that has once been through a fire is not touched by the next. Both end when the world is closed and opened, as neither is saved. A fallen log also waits that long with crumbling away, and that does not end with a restart.
 
 
@@ -1279,6 +1435,8 @@ rain days from its own last day on.
 (Reader's file 12 no. 7.)
 
 ### R20-79 (C, proven): a giant water bug saved in the middle of its strike keeps its catch frozen on its claws
+
+**Status (2026-12-21): fixed (126265189): the catch is let go after a load.**
 
 **In play (2026-12-21):** C. quit in the half second to second between the bug's grab and its first sip, and come back: the tadpole or small fish hangs on it without moving, cannot be hurt, and is neither eaten nor freed until the bug hunts again, is hurt or dies. Rare.
 
@@ -1296,6 +1454,8 @@ water `settleWhereItIs` sends it to its spot without letting go (on land it does
 (Reader's file 13 no. 2.)
 
 ### R20-80 (C, proven): a muddy player who quits and comes back sees clean arms for up to 20 to 40 seconds, then the mud jumps back
+
+**Status (2026-12-21): fixed (631d79b30): each player is sent their own mud.**
 
 **In play (2026-12-21):** C. wade through mud, quit with muddy arms and legs, open the world again: your own arms, your body in third person and your muddy footprints are clean, though the game (and other players) still has you muddy. When the mud next dries or washes a step it is suddenly all there again.
 
@@ -1315,6 +1475,8 @@ Dry mud changes every 400 ticks, wholly dry mud every 800.
 
 ### R20-81 (C, proven): a mother crocodile more than 6 blocks from her nest, and shut off from it, stands at the obstacle for good
 
+**Status (2026-12-21): fixed (14224ef38): the guard lets the place be for a minute, and a dug-up nest is guarded no more.**
+
 **In play (2026-12-21):** C. build a wall or fence between a crocodile and her nest while she is off it, or lead her out: she presses at the nearest point day and night. She does not sun herself or go to the water, and (as any guarding mother) does not hunt. If the nest is dug up meanwhile she goes on guarding the empty spot. The hatchlings kept from their nursery place and the bullfrog father kept from his eggs stand the same way, only until their days of care are over.
 
 **Where:** `F/animal/GuardPlaceGoal.java:41-64`; used at `S/animal/CrocodileEntity.java:342` and `:358`, `S/animal/BullfrogGoals.java:97`.
@@ -1330,6 +1492,8 @@ once the next; only a nest *spot* is remembered as failed).
 
 ### R20-82 (C, proven): a courting animal that cannot reach its nearest mate tries that same one for ever, and never one it could reach
 
+**Status (2026-12-21): fixed (14224ef38): a mate out of reach is left out for five minutes.**
+
 **In play (2026-12-21):** C. two crocodiles, monitors, bullfrogs, crabs, snails, catfish or tilapia with the nearest ready mate behind a fence or in the next pool: the suitor stands at the fence two minutes at a time, a two-second pause between. A second mate beside it, a block farther than the first, is never asked, so the pair you expect does not breed. A male crocodile does not hunt meanwhile.
 
 **Where:** `F/animal/SeekMateGoal.java:48`, `:54` (`GIVE_UP`), `:69-76`, `:118-136`.
@@ -1341,6 +1505,8 @@ lasts both are marked as each other's partner, and `findMate` passes over anyone
 (Reader's file 14 no. 10.)
 
 ### R20-83 (C, proven): fish, crabs, snails, monitors, hyenas and vultures go back to the same food out of reach and pass over the food beside it
+
+**Status (2026-12-21): fixed (14224ef38): food out of reach is left out for a while (`GivenUp`; the hyena's a commit later).**
 
 **In play (2026-12-21):** C. a tilapia in a pond with a second pool of thick algae beside it swims at the bank between, waits 5 to 15 s and swims at it again: it never feeds on the thinner algae in its own pond. A crab, a snail, a monitor, a bullfrog, a hyena or a flock of vultures does the same with food behind a fence or glass. None starves (hunger kills none of them); the player sees an animal busy at a wall.
 
@@ -1355,6 +1521,8 @@ otter's `gaveUpOn`, the eagle's `leftHare`, the spider's `leftPrey`, the moth's 
 
 ### R20-84 (C, likely): an eagle fetching a stick it has no clear glide down to circles over it until dark, and picks the same one the next day
 
+**Status (2026-12-21): fixed (14224ef38): that stick or tuft is left out for a day.**
+
 **In play (2026-12-21):** C. a stick or dry tuft on the ground in a walled yard or a narrow gully near a nest being built: an eagle circles low over it for hours, does not hunt, and the nest is not finished while that stick lies there.
 
 **Where:** `S/animal/EagleMind.java:1719-1752` (`flyTo`), `:1657-1664` and `:1682-1690`, `:669-721` (`searchForLoad`).
@@ -1367,6 +1535,8 @@ the highest top of its tree, open above, so the same loop on the way home needs 
 (Reader's file 14 no. 12.)
 
 ### R20-85 (C, proven): a hippo whose pool is gone or left far behind never takes the water beside it as its new pool
+
+**Status (2026-12-21): fixed (14224ef38): it takes water near it for its pool.**
 
 **In play (2026-12-21):** C. (a) You drain or fill a hippo pool while the pod is out grazing at night. In the morning every hippo stands on the grass, even with a lake 15 blocks away, and never goes to water again; it only grazes by night. (b) You bring a hippo to your own lake far away (a lead, a boat, `/tp`). It never swims about there and never goes out to graze: it floats at one spot. If it is put down on land beside the lake it does not go in.
 
@@ -1387,6 +1557,8 @@ pool; in `PoolGoal`, a pool more than, say, 64 blocks away counts as left behind
 
 ### R20-86 (C, proven): a frog father taken far from his eggs loads their land from disk every second, for good
 
+**Status (2026-12-21): fixed (14224ef38): the eggs' land is no longer loaded.**
+
 **In play (2026-12-21):** C. a male bullfrog that has laid with a female guards the eggs. Lead him, boat him or send him away (another base, the Nether) before they hatch: from then on the game loads the eggs' land on the spot once a second as long as he lives in loaded land, a small hitch each time; if that land was never made (the same numbers in the Nether), it is made.
 
 **Where:** `S/animal/BullfrogEntity.java:783-785`, `:796-802` (`findGuardSpot`), `:914`, `:936` (saved)
@@ -1399,6 +1571,8 @@ warthog's (R14-6, fixed) and the crocodile's nest (R9-10, fixed), in the one ani
 (Reader's file 15 no. 3.)
 
 ### R20-87 (C, proven): a warthog killed as it hooks with its tusks still throws you, up to half a second after its death
+
+**Status (2026-12-21): fixed (9deb83348): a dead one hooks and snaps no more.**
 
 **In play (2026-12-21):** C. hit a grown warthog; it charges and hooks. Kill it in that moment and the dying body still takes two hearts and tosses you. The tortoise's snap has the same gap (half a heart), but only if your second blow kills it.
 

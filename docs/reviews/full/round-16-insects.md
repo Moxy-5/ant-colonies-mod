@@ -132,6 +132,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R16-9 (C, proven): saved or unloaded while it eats in its chamber, its meal ends at once and leaves nothing
 
+**Status (2026-12-21): fixed (1a526b6ef): its prey is found again before its meal looks for it.**
+
 **In play (2026-12-21):** C. leave (or quit) in the 50 seconds a spider eats below ground; back again, the prey's body lies in the chamber some 10 seconds and is gone, and no ball of hard bits is pushed out that night.
 
 **Where:** `animal/KingBaboonSpiderEntity.java:686-687`, `:1251`, `:265-278`; `animal/SpiderDen.java:482-487`
@@ -141,6 +143,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** call `holdPrey()` before `den.tick()` on the first tick after loading (or let `EAT` wait while `preyId` is not null). Also a spider with no burrow saves none of its nights (`SpiderDen.save`, 1040-1042), so after a reload it searches a second time the same night; saving those numbers before the early return cures it. No other change.
 
 ### R16-10 (C, proven): a place it cannot reach is never given up; it stands there planning the same route again and again
+
+**Status (2026-12-21): fixed (1a526b6ef): shut out for 30 seconds, it lives in the open for two minutes.**
 
 **In play (2026-12-21):** C. a spider whose next plant is up a two-block ledge stands at its foot for the whole search (up to 3 game hours) and visits no other plant. One whose burrow is fenced off while it is out stands at the fence for good. An insect up on such a ledge holds it 90 s, then again after 30 s.
 
@@ -152,6 +156,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R16-11 (C, proven; only with the command `/antcolonies spider dig start`): a digging spider deletes a block the player puts on its half-dug hole
 
+**Status (2026-12-21): fixed (1a526b6ef): the dig leaves a player's block alone.**
+
 **In play (2026-12-21):** C. put a block on the hole while the spider digs, and at its next load of soil the block is gone, with no drop. (A chest spills what is in it, but is lost itself.)
 
 **Where:** `animal/SpiderDig.java:206-227` (224-225), called from `animal/SpiderDigging.java:228`
@@ -161,6 +167,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** set the guard only where it is air or already the guard (as `SpiderBurrow.guard` does), or stop the dig when the hole is covered. No other change.
 
 ### R16-12 (C, proven): a water bug whose water is taken away hangs in the air for good
+
+**Status (2026-12-21): fixed (126265189): it drops when its water is gone.**
 
 **In play (2026-12-21):** C. drain or fill the water where one hangs: it stays there in the air or inside the block until it is killed or the player goes 64 blocks away.
 
@@ -172,6 +180,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R16-13 (C, proven): setting the clock back stops the "once a night" things
 
+**Status (2026-12-21): fixed (126265189): with R20-3's count of days, which never goes back.**
+
 **In play (2026-12-21):** C. after `/time set night` in an older world, water bugs that have flown before may not go to lights again for many nights. Setting the same night again and again gives a moth one hive visit and one turn round each lamp in all.
 
 **Where:** `S/animal/GiantWaterBugEntity.java:1051` (`nightFlight`); `S/animal/DeathsHeadHawkMothEntity.java:1690` (`toHive`), `:1528` (`lightsTonight`).
@@ -181,6 +191,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** bug: treat `leftOn > tonight` as long ago. The moth can stay as it is. Mostly matters when testing with `/time set`.
 
 ### R16-14 (C, proven): A cicada that is saved falls off its tree at every load
+
+**Status (2026-12-21): fixed (182c841a6): its bark is kept over a load.**
 
 **In play (2026-12-21):** C. a cicada from a spawn egg, or one you named, is on the ground at the foot of its tree each time you load the world, and flies to another tree two seconds later. The ones that come by themselves are never saved, so they are not touched.
 
@@ -192,6 +204,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R16-15 (C, proven): A dragonfly goes on sitting on a perch that is gone
 
+**Status (2026-12-21): fixed (182c841a6): it leaves a perch that is gone.**
+
 **In play (2026-12-21):** C. break the grass, reed or lily under a resting dragonfly at dusk, at night or in rain, and it sits on nothing in mid-air until the morning or the end of the rain. By day it darts off from you first.
 
 **Where:** `A/DragonflyEntity.java:349-365`
@@ -202,6 +216,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R16-16 (C, proven): The field cricket's second and third hop are often lost while you stand near
 
+**Status (2026-12-21): fixed (182c841a6): it makes all its hops.**
+
 **In play (2026-12-21):** C. touched, it should hop away one to three times. With you still within 4 blocks it often hops once and lies flat beside you.
 
 **Where:** `A/FieldCricketEntity.java:507-509`, `:346-357`, `:290`
@@ -211,6 +227,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** let `busy()` also say true while `doing() == HOP && hopsLeft > 0`. It then hops as written.
 
 ### R16-17 (C, proven): A field cricket touched while slipping into its plant can later freeze flat for good
+
+**Status (2026-12-21): fixed (182c841a6): it no longer stands frozen.**
 
 **In play (2026-12-21):** C. rare: a cricket lies flat and silent in the open and never moves again until something comes near it.
 

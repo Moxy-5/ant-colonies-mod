@@ -65,6 +65,8 @@ The steppe rises about 12 to 34 from its edge to its middle (`docs/plans/whole-s
 
 ### R17-4 (C, proven): `/antcolonies land cave` misses caves it says it looks for, and can stop the game for seconds
 
+**Status (2026-12-21): fixed (84ea87e7d): it looks 3,000 blocks out.**
+
 **In play (2026-12-21):** C. the command says "No big cave of the highland within 3000 blocks", or names a farther one, though a steppe with caves lies 2,050 to 3,000 blocks off. The first time it is used far from any steppe already seen, everything stands still for about 1 to 2 seconds for every steppe near.
 
 **Where:** `savanna/.../command/DryLandCommands.java:501,505`, `worldgen/HighlandCaveStructure.java:113-124`, `worldgen/HighlandCaves.java:912-923`, `worldgen/Steppes.java:569-582`
@@ -74,6 +76,8 @@ The steppe rises about 12 to 34 from its edge to its middle (`docs/plans/whole-s
 **Fix:** let `Steppes.within` walk as many squares as `far` needs, and in `nearest` take the steppes nearest first and stop when the next steppe lies farther than the best cave could. No change to play or land.
 
 ### R17-5 (C, proven): A kopje or a lone baobab may stand on top of a cavern
+
+**Status (2026-12-21): fixed (84ea87e7d): for new land.**
 
 **In play (2026-12-21):** C. now and then a hero kopje's rock fills a cavern's sinkhole or part of its rooms, or a baobab stands on its thin roof or in its hole. By my estimate about 1 cavern in 35 for kopjes, and 1 or 2 in 100 for baobabs.
 
@@ -85,6 +89,8 @@ The steppe rises about 12 to 34 from its edge to its middle (`docs/plans/whole-s
 
 ### R17-6 (C, proven): A grotto's fig roots hung under a half block of rock all fall when one of them is touched
 
+**Status (2026-12-21): fixed (34710c748): it holds under an upper half slab or an upside-down stair.**
+
 **In play (2026-12-21):** C. a player breaks the lowest bit of a short hanging root and the whole strand drops; put back under the same roof, a root will not stay.
 
 **Where:** `S/block/kopje/CaveRootBlock.java` `canSurvive`; `S/worldgen/kopje/KopjeThings.java:85-89`; `S/worldgen/kopje/Grotto.java:233`
@@ -95,6 +101,8 @@ The steppe rises about 12 to 34 from its edge to its middle (`docs/plans/whole-s
 
 ### R17-7 (C, proven for the path, the time is an estimate): TNT or a creeper among the dead trees works the same trees out again for every block it breaks
 
+**Status (2026-12-21): fixed (82a73fbd8): each tree's shape is worked out once.**
+
 **In play (2026-12-21):** C. an explosion in the dead forest can make one hitch, bigger the more dead wood it takes. One axe chop costs little.
 
 **Where:** `S/block/LeadwoodLimbBlock.java:40`, `S/worldgen/DeadForestFeature.java:300` (`wake`), `:282` (`round`), `:163` (`shape`)
@@ -104,6 +112,8 @@ The steppe rises about 12 to 34 from its edge to its middle (`docs/plans/whole-s
 **Fix:** in `shape`, for a standing tree ask `TreePlacer.placed(LeadwoodPlacer.KIND, tree, 1, TreeStage.SHED)`, which keeps it. No change in play.
 
 ### R17-8 (C, proven): Tumbleweeds set off the player's tripwires and wooden pressure plates, and roll through nether portals
+
+**Status (2026-12-21): fixed (84ea87e7d): they set off no plates or tripwires and take no portals.**
 
 **In play (2026-12-21):** C. with a base on the flats, doors or traps on wooden plates or tripwire go off by themselves as the weeds roll by all day. A lit portal in their way takes them into the Nether, each one loading (or making) the land at the other end, where it lies until it falls to pieces (at most 3 minutes).
 
