@@ -92,7 +92,10 @@ acrocodilemotherseesoffamonitorfromhernest 0.00
 acrocodilenevertakesagrownbuffalo 0.18
 acrocodilesnapsupfishandcallsotherstotheschool 0.53
 acrocodileswimstoasandbanktobask 0.69
+acrocodiletakesabuffalocalfatthewater 0.04
 acrocodiletakesadistichodus 0.16
+acrocodiletakesanimpalaatthewater 0.06
+acrocodiletakesawarthogatthewater 0.06
 acrouchingplayerbesidethewaterbugisleftbestandingupsendsitoff 0.11
 acubhopsupanddownablockonitsmoves 0.34
 acubstalksitssiblingstailandswatsit 1.12
@@ -905,6 +908,7 @@ thecommandputseverystageofeveryplant 0.00
 thecommandstellandlivethehivelookedat 0.00
 thecrickethunkersthennipsandrunswhentouched 0.55
 thecrocodileleavestheplayersownanimalsalone 0.00
+thecrocodiletakesthesavannasanimalsbutleavesaherditsbreeders 0.00
 thedeadarecarriedoutandtheparalysedcarriedin 0.11
 thedigsmarksfallonitsblocks 0.00
 thedrygroundsaresoilandonlytheturfisgrassground 0.00

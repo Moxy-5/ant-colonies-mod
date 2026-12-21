@@ -3837,6 +3837,132 @@ public class RiverLifeTests {
         helper.succeed();
     }
 
+    /** One of the savanna's own animals standing at a spot, of this sex, a newborn when young (its own mind off: it stands). */
+    private static <T extends net.minecraft.world.entity.Mob & com.antcolonies.animal.HasLife> T standing(GameTestHelper helper,
+            net.minecraft.world.entity.EntityType<T> kind, BlockPos at, com.antcolonies.animal.Sex sex, boolean young) {
+        T e = helper.spawn(kind, at);
+        e.life().setUp(young, sex, e.getRandom());
+        if (young) {
+            e.life().setAge(0);
+        }
+        e.life().apply();
+        e.grew();
+        e.setHealth(e.getMaxHealth());
+        e.refreshDimensions();
+        e.setPersistenceRequired();
+        return e;
+    }
+
+    /**
+     * BUGS 640: which of the savanna's own animals a grown crocodile takes at the water, and that it leaves a herd enough
+     * to breed: any fawn, one of five grown impala, a stray quite alone, a buffalo calf, a hare; never one of three grown
+     * impala, the last ewe, a grown buffalo, or a named one.
+     */
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void theCrocodileTakesTheSavannasAnimalsButLeavesAHerdItsBreeders(GameTestHelper helper) {
+        buildPond(helper);
+        reviewFloor(helper, X1 + 1, Z0 - 1, X1 + 20, Z1 + 1);
+        var F = com.antcolonies.animal.Sex.FEMALE;
+        var M = com.antcolonies.animal.Sex.MALE;
+        var croc = helper.spawnWithNoFreeWill(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, SURFACE + 4, Z0 + 4));
+        BlockPos edge = new BlockPos(X1 + 2, TOP + 1, Z0 + 3), back = new BlockPos(X1 + 9, TOP + 1, Z0 + 3);
+        var ewe = standing(helper, SavannaEntities.IMPALA.get(), edge, F, false);
+        helper.assertTrue(croc.hunts(ewe), "a lone impala at the water is not prey");
+        java.util.List<com.antcolonies.savanna.animal.ImpalaEntity> mates = new java.util.ArrayList<>();
+        for (int k = 0; k < 2; k++) {
+            mates.add(standing(helper, SavannaEntities.IMPALA.get(), back.east(k * 2), k == 0 ? M : F, false));
+        }
+        helper.assertFalse(croc.hunts(ewe), "one of a herd of three grown impala is prey: the herd would be emptied");
+        var fawn = standing(helper, SavannaEntities.IMPALA.get(), edge.south(2), F, true);
+        helper.assertTrue(croc.hunts(fawn), "a fawn of a small herd is not prey");
+        for (int k = 2; k < 4; k++) {
+            mates.add(standing(helper, SavannaEntities.IMPALA.get(), back.east(k * 2), M, false));
+        }
+        helper.assertTrue(croc.hunts(ewe), "one of five grown impala is not prey");
+        mates.remove(1).discard();                          // the other ewe gone (three rams left with her)
+        helper.assertFalse(croc.hunts(ewe), "a herd's last ewe is prey");
+        ewe.discard();
+        var bull = standing(helper, SavannaEntities.BUFFALO.get(), edge, M, false);
+        var calf = standing(helper, SavannaEntities.BUFFALO.get(), edge.south(4), F, true);
+        var hare = standing(helper, SavannaEntities.SCRUB_HARE.get(), edge.south(2).east(), F, false);
+        var piglet = standing(helper, SavannaEntities.WARTHOG.get(), edge.south(3).east(), F, true);
+        helper.assertFalse(croc.hunts(bull), "a grown buffalo is prey");
+        helper.assertTrue(croc.hunts(calf), "a buffalo calf is not prey");
+        helper.assertTrue(croc.hunts(hare), "a scrub hare is not prey");
+        helper.assertTrue(croc.hunts(piglet), "a warthog piglet is not prey");
+        calf.setCustomName(net.minecraft.network.chat.Component.literal("Daisy"));
+        helper.assertFalse(croc.hunts(calf), "a named calf is prey");
+        for (var e : java.util.List.of(fawn, bull, calf, hare, piglet, croc)) {
+            e.discard();
+        }
+        mates.forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
+
+    /** A hungry crocodile and one animal on the bank beside the pond's deep end, level with its rim: a first slips free, the next is eaten. */
+    private static void crocodileTakes(GameTestHelper helper, java.util.function.Function<BlockPos, ? extends net.minecraft.world.entity.Mob> maker,
+            boolean swallowed) {
+        buildPond(helper);
+        reviewFloor(helper, X1 + 1, Z0 - 1, X1 + 26, Z1 + 1);
+        com.antcolonies.gametest.TestClock.still(helper, 0.0);   // midnight, this arena only: no wish to bask
+        var croc = helper.spawn(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, SURFACE + 4, Z0 + 4));
+        croc.setPersistenceRequired();
+        croc.strikeLuck = (byte) (swallowed ? 1 : -1);
+        croc.makeHungry();
+        BlockPos bank = new BlockPos(X1 + 1, TOP + 1, Z0 + 4);
+        net.minecraft.world.entity.Mob[] prey = {maker.apply(bank)};
+        prey[0].setNoAi(true);                                   // it stands at the water till it is seized
+        boolean[] slipped = {swallowed}, rolled = {false};
+        helper.onEachTick(() -> {
+            if (!slipped[0]) {
+                helper.assertTrue(prey[0].isAlive(), "the one that was to slip free died");
+                if (croc.misses > 0 && prey[0].getVehicle() == null) {
+                    net.minecraft.nbt.CompoundTag saved = prey[0].saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                    helper.assertFalse(saved.getBoolean("Led"), "it slipped free but its own mind did not come back");
+                    prey[0].discard();
+                    prey[0] = maker.apply(bank);                 // (another at the water, not one hurt and off its place)
+                    prey[0].setNoAi(true);
+                    slipped[0] = true;
+                    croc.strikeLuck = 1;
+                    croc.makeHungry();
+                }
+                return;
+            }
+            if (!croc.holds(prey[0])) {
+                return;
+            }
+            rolled[0] |= croc.rollAngle(0.0F) != 0.0F;
+            helper.assertTrue(croc.distanceTo(prey[0]) < 5.0, "it is held " + croc.distanceTo(prey[0]) + " blocks from the crocodile");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(slipped[0], "none has slipped free yet (hunting " + croc.huntingNow() + ", held " + croc.held() + ", hungry " + croc.isHungry()
+                    + ", misses " + croc.misses + ", the crocodile at " + croc.position().subtract(helper.absoluteVec(net.minecraft.world.phys.Vec3.ZERO)) + " in water " + croc.isInWater()
+                    + ", the prey at " + prey[0].position().subtract(helper.absoluteVec(net.minecraft.world.phys.Vec3.ZERO)) + ", prey " + croc.hunts(prey[0]) + ")");
+            helper.assertTrue(!prey[0].isAlive() && croc.held() == null && !croc.isHungry(), "not eaten yet (health " + prey[0].getHealth()
+                    + ", held " + croc.holds(prey[0]) + ", hungry " + croc.isHungry() + ")");
+            helper.assertTrue(rolled[0] != swallowed, swallowed ? "it was rolled, not swallowed" : "it died without a death roll");
+            croc.discard();
+        });
+    }
+
+    /** BUGS 640: a stray impala at the water: seized, one slips free with its own mind, the next is hauled in, rolled and eaten. */
+    @GameTest(template = "arena", timeoutTicks = 4800)
+    public static void aCrocodileTakesAnImpalaAtTheWater(GameTestHelper helper) {
+        crocodileTakes(helper, at -> standing(helper, SavannaEntities.IMPALA.get(), at, com.antcolonies.animal.Sex.MALE, false), false);
+    }
+
+    /** The same for a warthog: heavier, its box low. */
+    @GameTest(template = "arena", timeoutTicks = 4800)
+    public static void aCrocodileTakesAWarthogAtTheWater(GameTestHelper helper) {
+        crocodileTakes(helper, at -> standing(helper, SavannaEntities.WARTHOG.get(), at, com.antcolonies.animal.Sex.MALE, false), false);
+    }
+
+    /** The same for a newborn buffalo calf: small by its box but a block and a half long, so hauled and rolled, not swallowed. */
+    @GameTest(template = "arena", timeoutTicks = 4800)
+    public static void aCrocodileTakesABuffaloCalfAtTheWater(GameTestHelper helper) {
+        crocodileTakes(helper, at -> standing(helper, SavannaEntities.BUFFALO.get(), at, com.antcolonies.animal.Sex.FEMALE, true), false);
+    }
+
     /**
      * Review R9-27: a catch saved in an otter's jaws (Minecraft saves a rider with its mount, helpless as it was held)
      * is let go properly after the load: off the otter, its will back, able to be hurt.

@@ -127,6 +127,15 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
     /** How long it stays fed after a big kill and after something small (ticks; my picks: a day, half a day). */
     static final int FED_BIG = 24000, FED_SMALL = 12000;
     /**
+     * The savanna's own land animals (2026-12-21, BUGS 640; my picks, {@link #landPrey}). They live in herds that are
+     * never topped up by the world, only by their own births, so a crocodile must take fewer than are born: one of them
+     * feeds it three days (a third of an animal a day; a herd's six ewes drop about six fawns in ten days), and it never
+     * takes a grown one from a herd with fewer than {@link #HERD_LEAVES} other grown ones within {@link #HERD_NEAR}
+     * blocks, so however many crocodiles share a bank, the herd is always left enough to breed. One quite alone is fair prey.
+     */
+    static final int FED_HERD = 72000, HERD_LEAVES = 3;
+    static final double HERD_NEAR = 48.0;
+    /**
      * Hunting fish (the crocodile's life step 4, 2026-11-15, the user's ask; my picks, fun first): wild tilapia and
      * catfish in the water are prey too, tilapia swallowed whole, a catfish torn in two (the front half left as remains). A tilapia feeds it 5 minutes, a catfish half a day (as
      * anything small). With the river fish group refilling to 60 round a player and crocodiles rare, the river is not
@@ -639,6 +648,16 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         return held;
     }
 
+    /** For tests: whether it would hunt this one, where it stands now. */
+    public boolean hunts(LivingEntity e) {
+        return isPrey(this, e);
+    }
+
+    /** For tests: whether a hunt is on. */
+    public boolean huntingNow() {
+        return hunting;
+    }
+
     /** For tests and films: hungry now, and ready to hunt at once. */
     public void makeHungry() {
         hungerIn = 0;
@@ -666,6 +685,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         if (!prey.startRiding(this, true)) {
             return false;
         }
+        led(prey, true);
         held = prey;
         heldHurt = 0.0F;
         setJaws(JAWS_HOLD);
@@ -680,7 +700,57 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         endRoll();
         if (was != null && was.getVehicle() == this) {
             was.stopRiding();
+            if (was.isAlive() && isAlive()) {           // let go or torn loose: away from it, its herd with it
+                if (was instanceof ImpalaEntity i) {
+                    i.flee(this, null);
+                } else if (was instanceof WarthogEntity w) {
+                    w.flee(this, null);
+                } else if (was instanceof ScrubHareEntity h) {
+                    h.bolt(this, null);
+                }
+            }
         }
+    }
+
+    /**
+     * One of the savanna's own animals in its jaws has no mind of its own (its {@code led} mark: it would graze, lie down
+     * or start a climb there), and one held by the head has its head down where the jaws are (standing,
+     * an impala's head is a block over the crocodile's snout, so the jaws were at its forelegs). Its mind comes back with
+     * its feet ({@link #removePassenger}), also after a load, which finds it still riding.
+     */
+    private static void led(Entity prey, boolean on) {
+        if (prey instanceof ImpalaEntity i) {
+            i.led = on;
+            i.setDoing(on && !isSmall(i) ? ImpalaEntity.GRAZE_LOOP : ImpalaEntity.CALM);
+        } else if (prey instanceof WarthogEntity w) {
+            w.led = on;
+            w.setDoing(on && !isSmall(w) ? WarthogEntity.GRAZE_STAND : WarthogEntity.CALM);
+        } else if (prey instanceof ScrubHareEntity h) {
+            h.led = on;
+            h.setDoing(ScrubHareEntity.CALM);
+        } else if (prey instanceof BuffaloEntity b && !b.grownUp()) {
+            b.led = on;
+            b.setDoing(on ? BuffaloEntity.HELD_DOWN : BuffaloEntity.CALM);     // (a calf's own struggle on the ground, the lions')
+        }
+    }
+
+    /** Whatever takes an animal out of its jaws (let go, eaten, the crocodile gone, a load): its own mind back. */
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (!level().isClientSide && passenger instanceof LivingEntity living && living.isAlive()) {
+            led(living, false);
+        }
+    }
+
+    /**
+     * How far ahead of its teeth the middle of what it holds by the head is, in the prey's own widths: to the neck, just
+     * behind the head. Minecraft's animals are short in the neck; the savanna's were measured on their models in the
+     * poses they are held in ({@link #led}; 2026-12-21).
+     */
+    private static double neckAhead(Entity prey) {
+        return prey instanceof ImpalaEntity || prey instanceof WarthogEntity ? 1.0
+                : prey instanceof BuffaloEntity b && !b.grownUp() ? 0.85 : 0.6;
     }
 
     /** Nobody steers a crocodile: an animal in its jaws rides it but must not drive it (Minecraft lets a mob steer the mob it rides). */
@@ -715,7 +785,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
     protected void positionRider(Entity passenger, Entity.MoveFunction callback) {
         float yaw = yBodyRot * Mth.DEG_TO_RAD;
         boolean big = passenger instanceof LivingEntity l && !isSmall(l);
-        double ahead = HOLD_AHEAD * getScale() + passenger.getBbWidth() * (big ? 0.6 : 0.3);
+        double ahead = HOLD_AHEAD * getScale() + passenger.getBbWidth() * (big ? neckAhead(passenger) : 0.3);
         double px = getX() - Mth.sin(yaw) * ahead, pz = getZ() + Mth.cos(yaw) * ahead;
         double want = Math.max(getY() + ROLL_AXIS * getScale() - passenger.getBbHeight() * 0.5, floorAt(px, pz));
         heldY = Double.isNaN(heldY) || Math.abs(want - heldY) > 3.0 ? want : heldY + Mth.clamp(want - heldY, -0.2, 0.2);
@@ -1461,7 +1531,12 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         @Override
         public void tick() {
             left--;
-            if (croc.getNavigation().isDone() && left % 20 == 0) {
+            double dx = water.getX() + 0.5 - croc.getX(), dz = water.getZ() + 0.5 - croc.getZ(), d = Math.sqrt(dx * dx + dz * dz);
+            if (croc.getNavigation().isDone() && d < 1.5 && d > 0.05) {
+                // over the edge already but held up by the rim under its flank: its route counts itself there, so it stood on
+                // the rim for good, too dry to hunt (2026-12-21, after a rush at a calf): it slides in
+                croc.setDeltaMovement(dx / d * 0.08, croc.getDeltaMovement().y, dz / d * 0.08);
+            } else if (croc.getNavigation().isDone() && left % 20 == 0) {
                 croc.getNavigation().moveTo(water.getX() + 0.5, water.getY(), water.getZ() + 0.5, 1.0);
             }
         }
@@ -2053,7 +2128,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
                         }
                         croc.release();
                         prey.discard();         // swallowed whole
-                        eat(prey instanceof TilapiaEntity || prey instanceof DistichodusEntity ? FED_TILAPIA : FED_SMALL, 30);
+                        eat(prey instanceof TilapiaEntity || prey instanceof DistichodusEntity ? FED_TILAPIA : fedBy(FED_SMALL), 30);
                     }
                 }
                 case EAT -> {
@@ -2102,7 +2177,14 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             }
             Vec3 jaws = croc.jawPoint();
             double dx = prey.getX() - jaws.x, dz = prey.getZ() - jaws.z, dy = prey.getY() - croc.getY();
-            if (Math.sqrt(dx * dx + dz * dz) < STRIKE_REACH + prey.getBbWidth() * 0.5 && Math.abs(dy) < 1.5) {
+            double bx = prey.getX() - croc.getX(), bz = prey.getZ() - croc.getZ(), own = Math.sqrt(bx * bx + bz * bz);
+            if (own < JAWS_AHEAD * croc.getScale() - 0.5 - prey.getBbWidth() * 0.5 && own > 0.05) {
+                // it ran past it: the prey is beside its neck, behind its jaws (a low calf, 2026-12-21; it stood there till
+                // its rush timed out): it draws back, its head to the prey, till its jaws reach it
+                croc.getNavigation().stop();
+                face(prey);
+                croc.setDeltaMovement(-bx / own * 0.15, croc.getDeltaMovement().y, -bz / own * 0.15);
+            } else if (Math.sqrt(dx * dx + dz * dz) < STRIKE_REACH + prey.getBbWidth() * 0.5 && Math.abs(dy) < 1.5) {
                 lunge();
             } else if (t % 5 == 0 || croc.getNavigation().isDone()) {
                 croc.getNavigation().moveTo(prey, CHARGE_PACE);
@@ -2361,7 +2443,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
                 prey.hurt(croc.damageSources().mobAttack(croc), BITE);
             }
             if (!prey.isAlive()) {
-                eat(small ? FED_SMALL : FED_BIG, 80);
+                eat(fedBy(small ? FED_SMALL : FED_BIG), 80);
                 return;
             }
             boolean ashore = !prey.isInWater();
@@ -2388,12 +2470,15 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
                 if (prey.isAlive()) {
                     giveUp(600);        // it got away
                 } else {
-                    eat(FED_BIG, 80);
+                    eat(fedBy(FED_BIG), 80);
                 }
                 return;
             }
             if (!prey.isAlive()) {
-                eat(FED_BIG, 80);
+                if (croc.level() instanceof net.minecraft.server.level.ServerLevel level) {
+                    com.antcolonies.savanna.block.ScrapsBlock.leave(level, prey.position());   // flecks sinking (in water only)
+                }
+                eat(fedBy(FED_BIG), 80);
                 return;
             }
             croc.getNavigation().stop();
@@ -2458,6 +2543,11 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             }
         }
 
+        /** How long this prey feeds it: one of the savanna's herds three days, whatever its size ({@link #FED_HERD}); else as given. */
+        private int fedBy(int other) {
+            return prey instanceof ImpalaEntity || prey instanceof WarthogEntity || prey instanceof BuffaloEntity ? FED_HERD : other;
+        }
+
         /** Tears at its kill (or gulps down the small one) a few seconds, then it is fed. */
         private void eat(int fed, int ticks) {
             croc.release();
@@ -2506,7 +2596,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
     }
 
     /**
-     * Whether a crocodile hunts this: an animal (no tame pets) or a player (not in creative, not a spectator), not riding
+     * Whether a crocodile hunts this: one of Minecraft's animals (no tame pets), one of the savanna's ({@link #landPrey}) or a player (not in creative, not a spectator), not riding
      * or ridden, in the water or within 4 blocks of it (2 until the crocodile came out onto the bank after big prey, 2026-11-15).
      */
     static boolean isPrey(CrocodileEntity croc, LivingEntity e) {
@@ -2539,10 +2629,48 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             }
         } else if (isFish(e)) {
             return e.isInWater();       // a fish, in the water (never one the player brought in a bucket or named)
-        } else if (!(e instanceof Animal) || playersOwn(e)) {
+        } else if (playersOwn(e) || !(e instanceof Animal) && !landPrey(e)) {
             return false;
         }
-        return atWater(croc.level(), e, 4);
+        return atWater(croc.level(), e, 4) && (e instanceof Player || e instanceof Animal || spared(e) == null);
+    }
+
+    /**
+     * The savanna's own land animals a grown crocodile takes at the water (2026-12-21, BUGS 640; my picks): impala,
+     * warthogs and scrub hares of every age, and buffalo calves and half-grown ones (never a grown buffalo: a horned ton
+     * of it). Not the gemsbok (its flats hold no crocodiles, and a herd turns its horns on what takes a calf), the lion,
+     * the hippo, the otter, the monitor, the honey badger, the tortoise. Not one lying hidden, down a burrow, or already
+     * in another hunter's hold.
+     */
+    static boolean landPrey(LivingEntity e) {
+        if (e instanceof com.antcolonies.entity.body.Duets.Dancer dancer && dancer.duet().on()) {
+            return false;
+        }
+        return e instanceof ImpalaEntity i && !i.hidden() || e instanceof WarthogEntity w && w.den() == WarthogDen.OUT
+                || e instanceof ScrubHareEntity || e instanceof BuffaloEntity b && !b.grownUp();
+    }
+
+    /**
+     * Why it leaves a grown one of a herd be (null: it does not): the herd has too few left ({@link #HERD_LEAVES}), or it
+     * is the last grown female. The young are always fair prey: a herd of grown ones never dies out by losing them.
+     */
+    @Nullable
+    static String spared(LivingEntity e) {
+        if (!(e instanceof ImpalaEntity || e instanceof WarthogEntity) || !((HasLife) e).life().stage().grown()) {
+            return null;
+        }
+        int mates = 0, grown = 0, females = 0;
+        for (LivingEntity m : e.level().getEntitiesOfClass(e.getClass(), e.getBoundingBox().inflate(HERD_NEAR, 24.0, HERD_NEAR))) {
+            if (m == e || !m.isAlive()) {
+                continue;
+            }
+            mates++;
+            if (((HasLife) m).life().stage().grown()) {
+                grown++;
+                females += ((HasLife) m).life().isMale() ? 0 : 1;
+            }
+        }
+        return mates == 0 ? null : grown < HERD_LEAVES ? "its herd is small" : females == 0 && !((HasLife) e).life().isMale() ? "the last grown female" : null;
     }
 
     /**
@@ -2602,9 +2730,10 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         return best;
     }
 
-    /** Small enough to swallow whole (a chicken, a rabbit, a calf, any river fish; never a player). */
+    /** Small enough to swallow whole (a chicken, a rabbit, a calf, any river fish; never a player, nor a buffalo calf: a block and a half long). */
     static boolean isSmall(LivingEntity e) {
-        return e instanceof net.minecraft.world.entity.animal.AbstractFish || !(e instanceof Player) && e.getBbWidth() < 0.75F && e.getBbHeight() < 0.95F;
+        return e instanceof net.minecraft.world.entity.animal.AbstractFish
+                || !(e instanceof Player) && !(e instanceof BuffaloEntity) && e.getBbWidth() < 0.75F && e.getBbHeight() < 0.95F;
     }
 
     /**

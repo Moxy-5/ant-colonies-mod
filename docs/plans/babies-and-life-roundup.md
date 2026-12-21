@@ -28,7 +28,7 @@ surprising findings in the code myself (the crocodile's prey rule, the otter pup
 | **River** | | | | | |
 | Nile tilapia | fry in her mouth, young fish | yes | young paint; the brooding mother | catfish, crocodiles, otters, bull shark | small: the fry are nobody's food yet |
 | River catfish | dark young | yes, rainy nights | young paint | crocodiles, bull shark | its young never eat |
-| Nile crocodile | hatchlings, teens | yes, sand bank nests | teen model, hatchling paint | other crocodiles (hatchlings only) | the old giant; cannot take land animals (**bug**) |
+| Nile crocodile | hatchlings, teens | yes, sand bank nests | teen model, hatchling paint | other crocodiles (hatchlings only) | the old giant |
 | River crab | babies riding their mother | yes | none (grown model small) | monitor, otters, bullfrogs | its burrow |
 | River snail | babies | yes | none | crabs, monitor, bullfrogs | nothing big |
 | Bullfrog and tadpole | tadpoles, froglets | yes, in rain | the tadpole's own model | crocodiles, monitor, otters, catfish | froglets go for prey bigger than themselves |
@@ -68,10 +68,10 @@ surprising findings in the code myself (the crocodile's prey rule, the otter pup
 2. **Hunters with nothing to hunt, animals nothing hunts.** The python has no prey at all (the warthogs and impala run
    from it for nothing). Lions hunt only buffalo, the eagle only hares (and rarely, BUGS 538), the spider crickets and
    sun beetles. Nothing eats the impala, warthog, monitor, otter, locust, rhinoceros beetle, dragonfly, moth or bees.
-3. **A bug: crocodiles cannot take any of our land animals.** A crocodile only hunts Minecraft's own kind of animal
-   (`CrocodileEntity.isPrey` asks for Minecraft's `Animal`); the impala, warthog, buffalo and hare are built on another
-   base (`PathfinderMob`), so they never count. BUGS 603 was marked fixed (the herd now drinks near a crocodile hidden
-   under the water) but the crocodile still cannot take one. Written down as **BUGS 640**; its fix is phase 0 (Part 6).
+3. **Crocodiles could not take any of our land animals (BUGS 640): fixed 2026-12-21.** A hungry grown one now takes impala,
+   warthogs, scrub hares and buffalo calves at the water (`CrocodileEntity.landPrey`). A hoofed kill feeds it three days, and
+   it leaves a herd its last grown animals (`spared`). Measured: 72 drinks by a herd of 7 beside one hungry crocodile lost
+   49 impala, so with the old one-day hunger a herd (at most about 0.6 births a day) would have shrunk to nothing.
 4. **Babies that never eat.** Otter pups and young catfish are kept from hunting; buffalo calves, impala fawns and
    warthog piglets play a grazing clip that eats nothing; hares eat nothing at any age; no baby ever suckles. Nothing in
    the mod starves (an animal's hunger only decides what it does), so this is about what you see, not deaths.
@@ -215,7 +215,7 @@ barb, bullfrog, tadpole, distichodus and hare with its own tools), and the **bug
 - *Animations (Claude):* backing into the hole and coming out.
 
 **Nile crocodile:** its babies are done. Left: the old giant (1 or 2 to a river system, planned 2026-11-18, its own
-step); the prey fix for land animals (phase 0) and then taking impala, warthogs and buffalo calves at the water (phase 1);
+step); (taking impala, warthogs and buffalo calves at the water is done, 2026-12-21);
 hatchlings eating crickets and locusts at the bank. Bugs 243 and 256 (climbing, heads and tails in steps).
 
 **Nile tilapia, river snail:** done. Small: crabs eat a straying fry; world eggs step 2 (tilapia nesting grounds and snail
@@ -433,8 +433,8 @@ rhinoceros beetle grub; the shield bug nymph; the spider's egg sac; the bull sha
 Each phase is several steps, each built, tested, committed and pushed; a full run every 3 steps; a soak at the end of each
 phase. Films wait for your say-so (the rule), so each step says which scenes wait.
 
-0. **Now:** the crocodile's prey bug (BUGS 640, its own linked session on your go); the stale notes the check found (below) cleaned in passing.
-1. **Hunters get prey** (the food chain first): the crocodile at the drink (impala, warthogs, buffalo calves); the python's
+0. **Now:** the crocodile's prey bug (done 2026-12-21); the stale notes the check found (below) cleaned in passing.
+1. **Hunters get prey** (the food chain first): the crocodile at the drink (done 2026-12-21); the python's
    prey and constriction; lions on impala and warthogs; the eagle on piglets and fawns; frogs and young monitors on
    insects; the spider's new catches; warthogs and sun beetles at fallen fruit.
 2. **The five shared pieces** (A to E); nothing changes in the game but the buffalo and impala moved onto them.
