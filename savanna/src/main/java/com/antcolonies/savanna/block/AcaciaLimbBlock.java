@@ -3,15 +3,18 @@ package com.antcolonies.savanna.block;
 import java.util.List;
 
 import com.antcolonies.savanna.registry.AcaciaBlocks;
-import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.tree.acacia.AcaciaTiles;
 import com.mojang.serialization.MapCodec;
+
+import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -111,9 +114,13 @@ public class AcaciaLimbBlock extends CubeWoodBlock {
     /** Chopped, it gives a log of its kind where at least a third of the block is wood (dead: a bleached log; burnt: a charred one), else sticks. */
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        boolean dead = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AcaciaLimbBlockEntity be
+        return woodOrSticks(params, wood(state, params.getOptionalParameter(LootContextParams.BLOCK_ENTITY)), A_LOG);
+    }
+
+    @Override
+    protected ItemLike wood(BlockState state, @Nullable BlockEntity cubes) {
+        boolean dead = cubes instanceof AcaciaLimbBlockEntity be
                 && (be.cubes().hasTile(AcaciaTiles.DEAD_SILVER) || be.cubes().hasTile(AcaciaTiles.DEAD_PEEL));
-        return woodOrSticks(params, AcaciaTrunkBlock.isCharred(state) ? TreeBlocks.CHARRED_LOG : dead ? TreeBlocks.BLEACHED_LOG
-                : state.is(AcaciaBlocks.UMBRELLA_THORN.limb().get()) ? TreeBlocks.UMBRELLA_THORN.log() : TreeBlocks.CAMEL_THORN.log(), A_LOG);
+        return AcaciaBlocks.log(state.is(AcaciaBlocks.UMBRELLA_THORN.limb().get()), dead, AcaciaTrunkBlock.isCharred(state));
     }
 }
