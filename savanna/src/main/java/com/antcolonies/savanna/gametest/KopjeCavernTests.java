@@ -74,8 +74,10 @@ public class KopjeCavernTests {
             List<Map<BlockPos, BlockState>> runs = new ArrayList<>();
             for (int order = 0; order < 2; order++) {
                 for (BlockPos p : BlockPos.betweenClosed(box.minX() - 1, box.minY() - 1, box.minZ() - 1, box.maxX() + 1, surfaceY + 4, box.maxZ() + 1)) {
-                    BlockState fill = p.getY() > surfaceY ? Blocks.AIR.defaultBlockState()
-                            : p.getY() == surfaceY ? GroundBlocks.STEPPE_GRIT.get().defaultBlockState()
+                    // (on a slope: the land rises 4 blocks along it, as it may where one is set, review R17-2)
+                    int land = surfaceY + Math.min(4, (p.getZ() - box.minZ() + 1) / 8);
+                    BlockState fill = p.getY() > land ? Blocks.AIR.defaultBlockState()
+                            : p.getY() == land ? GroundBlocks.STEPPE_GRIT.get().defaultBlockState()
                             : Blocks.STONE.defaultBlockState();
                     level.setBlock(p, fill, 2 | 16);
                 }
@@ -134,6 +136,11 @@ public class KopjeCavernTests {
                 for (int gx = 0; gx < KopjeCavernShape.SX; gx++) {
                     int wx = KopjeCavernPlacer.worldX(origin, gx, gz, turn);
                     int wz = KopjeCavernPlacer.worldZ(origin, gx, gz, turn);
+                    if (shape.inShell(gx, KopjeCavernShape.SURF_Y, gz) && shape.at(gx, KopjeCavernShape.SURF_Y, gz) == KopjeCavernShape.AIR) {
+                        for (BlockPos p : BlockPos.betweenClosed(wx - 1, surfaceY + 1, wz - 1, wx + 1, surfaceY + 4, wz + 1)) {
+                            helper.assertTrue(!level.getBlockState(p).is(GroundBlocks.STEPPE_GRIT.get()), arch + ": the land stands over its opening at " + p.toShortString());
+                        }
+                    }
                     if (shape.isSkylightColumn(gx, gz)) {
                         boolean clear = true;
                         for (int wy = surfaceY; wy <= surfaceY + 4; wy++) {

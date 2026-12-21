@@ -18,6 +18,7 @@ import com.antcolonies.savanna.registry.SteppeTreeBlocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -36,6 +37,9 @@ public final class KopjeCavernPlacer {
     /** Extra blocks cleared above skylight columns so minor surface rises never cap an open Sun-Shaft Sinkhole. */
     private static final int SKY_CLEAR_ABOVE = 8;
 
+    /** How far round it the land is let down to its openings ({@link #letDown}). */
+    private static final int ROUND = 8;
+
     private KopjeCavernPlacer() {
     }
 
@@ -44,8 +48,8 @@ public final class KopjeCavernPlacer {
         int maxX = (turn & 1) == 0 ? KopjeCavernShape.SX - 1 : KopjeCavernShape.SZ - 1;
         int maxZ = (turn & 1) == 0 ? KopjeCavernShape.SZ - 1 : KopjeCavernShape.SX - 1;
         return new BoundingBox(
-                origin.getX(), origin.getY() - KopjeCavernShape.SURF_Y, origin.getZ(),
-                origin.getX() + maxX, origin.getY() + (KopjeCavernShape.SY - KopjeCavernShape.SURF_Y) + SKY_CLEAR_ABOVE, origin.getZ() + maxZ);
+                origin.getX() - ROUND, origin.getY() - KopjeCavernShape.SURF_Y, origin.getZ() - ROUND,
+                origin.getX() + maxX + ROUND, origin.getY() + (KopjeCavernShape.SY - KopjeCavernShape.SURF_Y) + SKY_CLEAR_ABOVE, origin.getZ() + maxZ + ROUND);
     }
 
     /** Transforms local cavern grid coords (x, z) by 0..3 clockwise 90-degree turns into world offsets. */
@@ -75,8 +79,71 @@ public final class KopjeCavernPlacer {
         return out;
     }
 
+    /**
+     * The land round its openings (the way in, the sinkholes) let down to their rim a block at a time, as on the approved
+     * page ({@code tools/drylands/steppe_land/openings.js}): it is set at the lowest ground of its footprint, so on a slope
+     * the land stood up to 5 blocks over its way in and hid it, a pit with walls (review R17-2). Only earth is taken off,
+     * never a kopje's rock, and none beside water. Each column goes by its own land alone, so the chunks' order changes
+     * nothing.
+     */
+    private static void letDown(WorldGenLevel level, KopjeCavernShape cavern, BlockPos origin, int turn, BoundingBox bounds, int flags) {
+        List<int[]> open = new ArrayList<>();
+        for (int z = 0; z < KopjeCavernShape.SZ; z++) {
+            for (int x = 0; x < KopjeCavernShape.SX; x++) {
+                if (cavern.inShell(x, KopjeCavernShape.SURF_Y, z) && cavern.at(x, KopjeCavernShape.SURF_Y, z) == KopjeCavernShape.AIR) {
+                    open.add(new int[] {x, z});
+                }
+            }
+        }
+        int rim = origin.getY(), top = rim + ROUND + SKY_CLEAR_ABOVE;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int z = -ROUND; z < KopjeCavernShape.SZ + ROUND; z++) {
+            for (int x = -ROUND; x < KopjeCavernShape.SX + ROUND; x++) {
+                int wx = worldX(origin, x, z, turn), wz = worldZ(origin, x, z, turn);
+                if (!bounds.isInside(wx, rim, wz)) {
+                    continue;
+                }
+                int off = Integer.MAX_VALUE;
+                for (int[] o : open) {
+                    off = Math.min(off, Math.abs(o[0] - x) + Math.abs(o[1] - z));
+                }
+                int most = rim + Math.max(0, off - 2);
+                if (off > ROUND + 2) {
+                    continue;
+                }
+                int land = top;
+                boolean wet = false;
+                while (land > most && !wet) {
+                    BlockState there = level.getBlockState(pos.set(wx, land, wz));
+                    wet = !there.getFluidState().isEmpty();
+                    if (there.isSolid() && !there.is(BlockTags.LEAVES) && !there.is(BlockTags.LOGS)) {
+                        break;
+                    }
+                    land--;
+                }
+                BlockState turf = level.getBlockState(pos.set(wx, land, wz));
+                if (wet || land <= most || !turf.is(BlockTags.DIRT) && !turf.is(GroundBlocks.STEPPE_GRIT.get())) {
+                    continue;
+                }
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    for (int y = most + 1; !wet && y <= land; y++) {
+                        wet = !level.getFluidState(pos.set(wx + d.getStepX(), y, wz + d.getStepZ())).isEmpty();
+                    }
+                }
+                if (wet) {
+                    continue;
+                }
+                for (int y = land + 1; y > most; y--) {
+                    level.setBlock(pos.set(wx, y, wz), Blocks.AIR.defaultBlockState(), flags);
+                }
+                level.setBlock(pos.set(wx, most, wz), turf, flags);
+            }
+        }
+    }
+
     /** Places the portion of {@code cavern} lying inside {@code bounds}. */
     public static void put(WorldGenLevel level, KopjeCavernShape cavern, BlockPos origin, int turn, BoundingBox bounds, int flags) {
+        letDown(level, cavern, origin, turn, bounds, flags);
         int baseY = origin.getY() - KopjeCavernShape.SURF_Y;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
