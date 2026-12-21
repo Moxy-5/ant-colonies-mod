@@ -5,6 +5,7 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.savanna.bee.HiveBook;
 import com.antcolonies.savanna.bee.HiveSwarming;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
@@ -290,8 +291,10 @@ public class BeeSwarm extends Entity implements SwarmCloud, com.antcolonies.debu
             to(SCATTER);
             return;
         }
-        Vec3 at = HiveSwarming.landingPoint(level, goal);
         Vec3 here = position();
+        // the goal's block is read only once it is near and its land is there (a far one's chunk was loaded for it on the spot)
+        double off = Math.hypot(goal.getX() + 0.5 - here.x, goal.getZ() + 0.5 - here.z);
+        Vec3 at = off <= DESCENT && HiveBook.landReady(level, goal) ? HiveSwarming.landingPoint(level, goal) : Vec3.atCenterOf(goal);
         double across = Math.sqrt((at.x - here.x) * (at.x - here.x) + (at.z - here.z) * (at.z - here.z));
         Vec3 aim = at;
         if (across > DESCENT) {

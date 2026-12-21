@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 import com.antcolonies.savanna.bee.HiveBees;
+import com.antcolonies.savanna.bee.HiveBook;
 import com.antcolonies.savanna.bee.HiveDefence;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -343,7 +344,8 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
                 targetSpeed = Math.max(targetSpeed, RUNNING + 0.01);
             }
         }
-        boolean hive = level.getBlockState(home()).getBlock() instanceof HiveBlock;
+        // (a comb its colony has left since, for a fire, is no home either)
+        boolean hive = level.getBlockState(home()).getBlock() instanceof HiveBlock && HiveBook.get(level).at(home()) != null;
         switch (state()) {
             case WARN -> {
                 if (t == null) {
@@ -413,6 +415,10 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
             }
             waitAt = new Vec3(t.getX(), at.getY() + 1.2, t.getZ());
             to(WAIT);
+            return;
+        }
+        if (bees() == 0 && HiveBees.outOf(level, home()).stream().noneMatch(b -> b.role() == HoneyBeeEntity.Role.DEFENDER)) {
+            to(HOME);             // every bee of it has stung: nothing left to chase with
             return;
         }
         Vec3 eye = t.getEyePosition();

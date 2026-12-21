@@ -372,7 +372,7 @@ public final class HiveBook extends SavedData {
 
     /**
      * Lives a hive {@code days} days, acting on each swarm or leaving that comes due on the way (stage 6): seen by a player
-     * ({@code mayFly}), it waits for the hours a swarm flies and goes out as a real swarm, the rest lived on its next turns;
+     * ({@code mayFly}), it waits for the hours a swarm flies (and its angry bees home) and goes out as a real swarm, the rest lived on its next turns;
      * unseen, it is done by the sums and the rest lived on. False when its page is gone (it left).
      */
     private boolean liveFor(ServerLevel level, Hive h, double days, boolean mayFly) {
@@ -384,7 +384,8 @@ public final class HiveBook extends SavedData {
             }
             HiveSwarming.Why why = HiveLife.due(h, h.flowers, season) == HiveLife.Due.SWARM ? HiveSwarming.Why.SWARM : HiveSwarming.Why.LEAVE;
             if (mayFly && HiveSwarming.watched(level, h.pos)) {
-                if (HiveSwarming.flyingWeather(level, h.pos)) {
+                // (an angry hive's bees are out: it waits till they are home, or they were seen twice, review R20-55)
+                if (HiveSwarming.flyingWeather(level, h.pos) && !HiveDefence.holdsWall(level, h.pos)) {
                     HiveSwarming.go(level, h, why, true);
                 }
                 return at(h.pos) == h;

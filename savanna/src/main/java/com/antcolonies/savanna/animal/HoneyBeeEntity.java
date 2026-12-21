@@ -891,6 +891,12 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     protected void doPush(Entity other) {
     }
 
+    /** Never on a lead: it is not saved and goes into its hive for good, the lead with it (review R20-57). */
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
     @Override
     public boolean canBeCollidedWith() {
         return false;
