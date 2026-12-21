@@ -437,7 +437,7 @@ public class RiverLifeTests {
             }
         }
         com.antcolonies.gametest.TestClock.still(helper, 0.0);   // midnight, this arena only: no wish to bask
-        com.antcolonies.savanna.animal.CrocodileEntity croc = helper.spawn(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, SURFACE + 4, Z0 + 4));
+        com.antcolonies.savanna.animal.CrocodileEntity croc = helper.spawn(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, TOP - 1, Z0 + 4));
         croc.setPersistenceRequired();
         croc.makeHungry();
         croc.strikeLuck = -1;
@@ -3864,7 +3864,7 @@ public class RiverLifeTests {
         reviewFloor(helper, X1 + 1, Z0 - 1, X1 + 20, Z1 + 1);
         var F = com.antcolonies.animal.Sex.FEMALE;
         var M = com.antcolonies.animal.Sex.MALE;
-        var croc = helper.spawnWithNoFreeWill(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, SURFACE + 4, Z0 + 4));
+        var croc = helper.spawnWithNoFreeWill(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, TOP - 1, Z0 + 4));
         BlockPos edge = new BlockPos(X1 + 2, TOP + 1, Z0 + 3), back = new BlockPos(X1 + 9, TOP + 1, Z0 + 3);
         var ewe = standing(helper, SavannaEntities.IMPALA.get(), edge, F, false);
         helper.assertTrue(croc.hunts(ewe), "a lone impala at the water is not prey");
@@ -3905,7 +3905,7 @@ public class RiverLifeTests {
         buildPond(helper);
         reviewFloor(helper, X1 + 1, Z0 - 1, X1 + 26, Z1 + 1);
         com.antcolonies.gametest.TestClock.still(helper, 0.0);   // midnight, this arena only: no wish to bask
-        var croc = helper.spawn(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, SURFACE + 4, Z0 + 4));
+        var croc = helper.spawn(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, TOP - 1, Z0 + 4));
         croc.setPersistenceRequired();
         croc.strikeLuck = (byte) (swallowed ? 1 : -1);
         croc.makeHungry();

@@ -236,4 +236,4 @@ Done another way (2026-11-30): the look by Neon, the nest in today's trees with 
 7. **Checks:** `land` and `termitefood` tests, every new clip filmed frame by frame in the game (the animation rule), a
    soak for the hares. A full run after steps 3 and 6. Done 2026-12-01: the film `tools/film/eagle_chick_food_frames.film`;
    the hare soak as a game test (`EagleNestTests.stressEagleHares`, run only when named): 1 hare in 8 days, far under the
-   guess of 2 more a day, so the hares are safe, but the eagles hardly ever hunt (BUGS 538, its own step).
+   guess of 2 more a day, so the hares are safe, but the eagles hardly ever hunt (BUGS 538, fixed 2026-12-21).

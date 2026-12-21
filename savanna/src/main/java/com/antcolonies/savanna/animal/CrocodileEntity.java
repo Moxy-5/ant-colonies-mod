@@ -2234,8 +2234,10 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
                 dz = aim.getZ() + 0.5 - croc.getZ();
                 len = Math.sqrt(dx * dx + dz * dz);
             }
-            if (slipAt > 0 && prey.isInWater()) {
-                miss(true);     // one that was to slip free and is at the water already (seized right at the edge): it tears loose there
+            if (slipAt > 0 && (prey.isInWater() || len < 0.5)) {
+                // one that was to slip free and is at the water already (seized right at the edge), or whose crocodile is
+                // out where it hauls to already (2026-12-21: that one was rolled and eaten): it tears loose there
+                miss(true);
                 return;
             }
             if (len < 0.5 || hauled > 600 || prey.isInWater() && deepEnough()) {

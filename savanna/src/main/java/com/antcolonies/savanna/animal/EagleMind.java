@@ -631,7 +631,8 @@ final class EagleMind {
             return false;
         }
         BlockState here = level.getBlockState(n);
-        return (here.isAir() || here.canBeReplaced() && here.getFluidState().isEmpty()) && wood(level.getBlockState(n.below()))
+        return (here.isAir() || here.canBeReplaced() && here.getFluidState().isEmpty())
+                && com.antcolonies.savanna.worldgen.EagleNests.wood(level.getBlockState(n.below()))
                 && level.getBlockState(n.above()).getCollisionShape(level, n.above()).isEmpty()
                 && level.getBlockState(n.above(2)).getCollisionShape(level, n.above(2)).isEmpty()
                 && lane(level, n) != null;

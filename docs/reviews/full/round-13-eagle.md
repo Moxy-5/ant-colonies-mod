@@ -457,7 +457,7 @@ filter, which keeps spectators (only the two-argument call adds `NO_SPECTATORS`,
 
 **Fix proposed.** Skip spectators in `Duets.fits` (shared: the lions' and otters' duets get the same fix).
 
-**Status (2026-12-21): was already fixed (`ce42e2c33`)**: `Duets.misfit` leaves spectators out.
+**Status (2026-12-21): fixed** (before this work, `ce42e2c33`): `Duets.misfit` leaves spectators out.
 
 ### R13-20 (C, proven): saved mid-meal, the taken hare plays its death again and vanishes
 
@@ -569,7 +569,7 @@ Since step 8 and the quiet savannas there are a little fewer eagles than counted
 blocks (18 to 22 before), so the stick reach still covers 2 to 4 acacias. BUGS 538 (eagles hardly ever hunt) means the
 hares are in no danger for now.
 
-**Status (2026-12-21): the notes are right now (`EagleHomes`)**. The hares under the better hunt (BUGS 538's fix) are
+**Status (2026-12-21): fixed** (the notes, `EagleHomes`). The hares under the better hunt (BUGS 538's fix) are
 not soaked: see the report in `docs/plans/martial-eagle-game.md`.
 
 ### R13-27 (C, proven): when one of a pair dies, the other never takes a new mate
