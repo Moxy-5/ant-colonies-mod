@@ -94,6 +94,12 @@ public class DistichodusEntity extends AbstractSchoolingFish implements GeoEntit
         return AbstractSchoolingFish.createAttributes().add(Attributes.MAX_HEALTH, 6.0);
     }
 
+    /** Minecraft's water legs that remember a search that led nowhere (review R20-32). */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(net.minecraft.world.level.Level level) {
+        return com.antcolonies.animal.TrueFloors.water(this, level);
+    }
+
     @Override
     protected void registerGoals() {
         super.registerGoals();

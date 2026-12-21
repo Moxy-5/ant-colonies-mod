@@ -320,7 +320,7 @@ final class RockPythonHunt {
             end();
             return;
         }
-        if (!forced && dayTime() >= WAIT_UNTIL) {
+        if (!forced && (dayTime() >= WAIT_UNTIL || dayTime() < RockPythonMind.OUT_FROM)) {   // (or a new morning: the clock was set, review R20-77)
             huntedDay = day();                               // its evening over: it tries again tomorrow
             tally(phase == Phase.WAITING ? "nobody came" : "too late to lie in wait");
             com.antcolonies.savanna.SavannaMod.LOGGER.info("[python] {} at {}: its evening over ({}); it tries again tomorrow",

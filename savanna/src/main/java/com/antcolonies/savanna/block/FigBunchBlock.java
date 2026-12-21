@@ -50,7 +50,7 @@ public class FigBunchBlock extends HangingPodsBlock implements BonemealableBlock
      */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return HangingFruit.hungByHand(HangingFruit.Fruit.FIG, defaultBlockState(), context.getClickedPos(), context.getLevel().getDayTime());
+        return HangingFruit.hungByHand(HangingFruit.Fruit.FIG, defaultBlockState(), context.getClickedPos(), com.antcolonies.colony.WorldDays.clock(context.getLevel()));
     }
 
     @Override

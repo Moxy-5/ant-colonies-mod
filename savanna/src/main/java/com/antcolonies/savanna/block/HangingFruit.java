@@ -181,8 +181,8 @@ public final class HangingFruit {
     public static void randomTick(Fruit fruit, int ripeMin, int ripeMax, BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         int stage = state.getValue(STAGE);
         if (stage == BARE) {
-            int phase = state.getValue(PHASE), crop = cropNow(fruit, phase, level.getDayTime());
-            int now = cropStage(fruit, phase, level.getDayTime());
+            int phase = state.getValue(PHASE), crop = cropNow(fruit, phase, com.antcolonies.colony.WorldDays.clock(level));
+            int now = cropStage(fruit, phase, com.antcolonies.colony.WorldDays.clock(level));
             if (state.getValue(CROP) != crop && now != BARE) {
                 level.setBlock(pos, state.setValue(STAGE, now).setValue(CROP, crop), Block.UPDATE_CLIENTS);
             }
@@ -196,7 +196,7 @@ public final class HangingFruit {
             level.setBlock(pos, state.setValue(STAGE, stage + 1), Block.UPDATE_CLIENTS);
         } else {
             fall(fruit, level, pos, Mth.nextInt(random, ripeMin, ripeMax));
-            level.setBlock(pos, borne(fruit, state, level.getDayTime()), Block.UPDATE_CLIENTS);
+            level.setBlock(pos, borne(fruit, state, com.antcolonies.colony.WorldDays.clock(level)), Block.UPDATE_CLIENTS);
         }
     }
 
@@ -283,7 +283,7 @@ public final class HangingFruit {
         if (!level.isClientSide) {
             Block.popResource(level, pos, new ItemStack(fruit.ripe(), Mth.nextInt(level.random, ripeMin, ripeMax)));
             level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, 0.8F + level.random.nextFloat() * 0.4F);
-            BlockState bare = borne(fruit, state, level.getDayTime());
+            BlockState bare = borne(fruit, state, com.antcolonies.colony.WorldDays.clock(level));
             level.setBlock(pos, bare, Block.UPDATE_CLIENTS);
             level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, bare));
         }

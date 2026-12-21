@@ -110,6 +110,12 @@ public class TadpoleEntity extends AbstractSchoolingFish implements GeoEntity {
         return AbstractSchoolingFish.createAttributes().add(Attributes.MAX_HEALTH, 1.0).add(Attributes.MOVEMENT_SPEED, 0.6);
     }
 
+    /** Minecraft's water legs that remember a search that led nowhere (review R20-32). */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(net.minecraft.world.level.Level level) {
+        return com.antcolonies.animal.TrueFloors.water(this, level);
+    }
+
     @Override
     protected void registerGoals() {
         super.registerGoals();

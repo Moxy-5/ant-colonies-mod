@@ -429,6 +429,40 @@ public class Forest extends SavedData {
     /** How long a hollow trunk killed by fire smoulders (my pick: half a day). */
     static final double SMOULDER_DAYS = 0.5;
 
+    /** Read from the save and not yet lived a second: {@link #backTo} is due. */
+    private boolean justLoaded;
+
+    /**
+     * A world whose clock was set back before the days were counted on (review R20-3, 26, 75): what its trees and its land
+     * have written down for days still to come goes back with it, once, each tree by its own days, so they live on.
+     */
+    private void backTo(long today) {
+        for (Tree t : trees.values()) {
+            long by = t.lastDay - today;
+            if (by <= 0) {
+                continue;
+            }
+            t.lastDay = today;
+            if (t.died != DIED_UNKNOWN) {
+                t.died -= by;
+            }
+            if (t.rotFrom != HeartRot.NONE) {
+                t.rotFrom -= by;
+            }
+            setDirty();
+        }
+        for (Long2LongOpenHashMap.Entry e : regionDays.long2LongEntrySet()) {
+            if (e.getLongValue() > today) {
+                e.setValue(today);
+                setDirty();
+            }
+        }
+        while (!rainDays.isEmpty() && rainDays.lastLong() > today) {
+            rainDays.remove(rainDays.lastLong());
+            setDirty();
+        }
+    }
+
     /** The game tests: shapes are worked out at once rather than in the background. */
     public static boolean shapesAtOnce;
 
@@ -436,9 +470,9 @@ public class Forest extends SavedData {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Forest::new, Forest::load, null), DATA_NAME);
     }
 
-    /** The in-game day (whole days since the world began, by the world's own clock). */
+    /** The in-game day (whole days since the world began, by the count that never goes back, {@link com.antcolonies.colony.WorldDays}). */
     public static long today(ServerLevel level) {
-        return Math.floorDiv(level.getDayTime(), 24000L);
+        return Math.floorDiv(com.antcolonies.colony.WorldDays.clock(level), 24000L);
     }
 
     // ---------------------------------------------------------------- 4a, the book
@@ -590,6 +624,10 @@ public class Forest extends SavedData {
     }
 
     void second(ServerLevel level, long today) {
+        if (justLoaded) {
+            justLoaded = false;
+            backTo(today);
+        }
         if (level.isRaining() && rainDays.add(today)) {
             while (rainDays.size() > RAIN_MEMORY) {
                 rainDays.remove(rainDays.firstLong());
@@ -791,7 +829,7 @@ public class Forest extends SavedData {
 
     /** The game's clock in days, with the part of today gone by (a dead tree's slow changes go by it). */
     public static double time(ServerLevel level) {
-        return level.getDayTime() / 24000.0;
+        return com.antcolonies.colony.WorldDays.clock(level) / 24000.0;
     }
 
     /** Whether a dead tree's stage or slow change has moved on since it was last brought up to date. */
@@ -1964,6 +2002,7 @@ public class Forest extends SavedData {
         for (int i = 0; i + 1 < regions.length; i += 2) {
             forest.regionDays.put(regions[i], regions[i + 1]);
         }
+        forest.justLoaded = true;
         return forest;
     }
 }

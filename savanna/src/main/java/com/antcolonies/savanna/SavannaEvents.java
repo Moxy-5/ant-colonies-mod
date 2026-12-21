@@ -226,6 +226,19 @@ public class SavannaEvents {
     }
 
     /**
+     * An animal of ours a player puts on a lead is theirs: it is kept from then on, as one with a name tag is, also when it
+     * is let off the lead in its pen (review R20-28: tied to a fence it was gone as soon as the player was 128 blocks off).
+     */
+    @SubscribeEvent
+    public static void onDespawnCheck(net.neoforged.neoforge.event.entity.living.MobDespawnEvent event) {
+        net.minecraft.world.entity.Mob mob = event.getEntity();
+        if (mob.isLeashed() && !mob.isPersistenceRequired() && SavannaMod.MODID.equals(
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getNamespace())) {
+            mob.setPersistenceRequired();
+        }
+    }
+
+    /**
      * A falling tree left mid-fall, and lightning drawn to a big tree. (Chickens hunting termite workers, step 6c, were
      * taken out of the game by the user, 2026-11-25.)
      */

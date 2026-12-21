@@ -1,5 +1,8 @@
 package com.antcolonies.animal;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
@@ -9,10 +12,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.AmphibiousNodeEvaluator;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
@@ -36,6 +43,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * into (a cricket under a bush, 2026-12-09): {@link #ground(Mob, Level, Predicate)}. Minecraft keeps one reading of each
  * block for every animal (its route types are asked of a block with no animal named, and kept for the whole world), so
  * the difference is made in that animal's own route finder.
+ * <p>
+ * These legs, and a fish's ({@link #water}), also remember a search that led nowhere ({@link NoWay}).
  */
 public final class TrueFloors {
     private TrueFloors() {
@@ -73,10 +82,89 @@ public final class TrueFloors {
         return new Amphibious(mob, level);
     }
 
+    /** Minecraft's water route finder (a fish's default), remembering a search that led nowhere. */
+    public static PathNavigation water(Mob mob, Level level) {
+        return new Water(mob, level);
+    }
+
+    /**
+     * The last search that led nowhere: the animal already stood on the nearest square it can reach. A goal that asks for a
+     * way each time its route is done then asks at every turn, and each time the whole land round was searched again
+     * (review R20-32). Asked again from the same square within {@link #HOLDS}, for a target no more than a block off the
+     * one before, it gets the same answer without a search: it stands there either way.
+     */
+    private static final class NoWay {
+        /** How long the answer holds (ticks; my pick): a gate opened is found half a second late at most. */
+        private static final int HOLDS = 10;
+        @Nullable
+        private BlockPos from;
+        private BlockPos target = BlockPos.ZERO;
+        private int accuracy, until;
+        private float range;
+        private List<Node> nodes = List.of();
+
+        /** The same answer again, or null: it must be searched. */
+        @Nullable
+        Path again(Mob mob, Set<BlockPos> targets, int accuracy, float range) {
+            if (from == null || mob.tickCount >= until || targets.size() != 1 || accuracy != this.accuracy || range != this.range
+                    || !from.equals(mob.blockPosition())) {
+                return null;
+            }
+            BlockPos to = targets.iterator().next();
+            boolean near = Math.abs(to.getX() - target.getX()) <= 1 && Math.abs(to.getY() - target.getY()) <= 1 && Math.abs(to.getZ() - target.getZ()) <= 1;
+            return near ? new Path(new ArrayList<>(nodes), to, false) : null;
+        }
+
+        /** Remembers this answer if it led nowhere (forgets the one before if there was a search). */
+        @Nullable
+        Path keep(boolean searched, Mob mob, Set<BlockPos> targets, int accuracy, float range, @Nullable Path found) {
+            if (searched) {
+                from = null;
+                if (found != null && !found.canReach() && found.getNodeCount() == 1 && targets.size() == 1) {
+                    from = mob.blockPosition();
+                    target = targets.iterator().next().immutable();
+                    this.accuracy = accuracy;
+                    this.range = range;
+                    until = mob.tickCount + HOLDS;
+                    nodes = List.of(found.getNode(0));
+                }
+            }
+            return found;
+        }
+    }
+
+    private static final class Water extends WaterBoundPathNavigation {
+        private final NoWay noWay = new NoWay();
+
+        Water(Mob mob, Level level) {
+            super(mob, level);
+        }
+
+        @Override
+        @Nullable
+        protected Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy, float followRange) {
+            boolean searches = canUpdatePath() && (path == null || path.isDone());
+            Path same = searches ? noWay.again(mob, targets, accuracy, followRange) : null;
+            return same != null ? same
+                    : noWay.keep(searches, mob, targets, accuracy, followRange, super.createPath(targets, regionOffset, offsetUpward, accuracy, followRange));
+        }
+    }
+
     private static final class Ground extends GroundPathNavigation {
+        private final NoWay noWay = new NoWay();
+
         Ground(Mob mob, Level level, @Nullable Predicate<BlockState> slipsThrough) {
             super(mob, level);                            // (makes its route finder, below, before anything of its own is set)
             ((WalkSquares) nodeEvaluator).slipsThrough = slipsThrough;
+        }
+
+        @Override
+        @Nullable
+        protected Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy, float followRange) {
+            boolean searches = canUpdatePath() && (path == null || path.isDone());
+            Path same = searches ? noWay.again(mob, targets, accuracy, followRange) : null;
+            return same != null ? same
+                    : noWay.keep(searches, mob, targets, accuracy, followRange, super.createPath(targets, regionOffset, offsetUpward, accuracy, followRange));
         }
 
         @Override
@@ -128,8 +216,19 @@ public final class TrueFloors {
     }
 
     private static final class Amphibious extends AmphibiousPathNavigation {
+        private final NoWay noWay = new NoWay();
+
         Amphibious(Mob mob, Level level) {
             super(mob, level);
+        }
+
+        @Override
+        @Nullable
+        protected Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy, float followRange) {
+            boolean searches = canUpdatePath() && (path == null || path.isDone());
+            Path same = searches ? noWay.again(mob, targets, accuracy, followRange) : null;
+            return same != null ? same
+                    : noWay.keep(searches, mob, targets, accuracy, followRange, super.createPath(targets, regionOffset, offsetUpward, accuracy, followRange));
         }
 
         @Override
