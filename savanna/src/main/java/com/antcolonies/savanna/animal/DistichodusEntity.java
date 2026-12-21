@@ -163,7 +163,8 @@ public class DistichodusEntity extends AbstractSchoolingFish implements GeoEntit
 
     /**
      * A hard scare from {@code from}: near the surface it leaps clear of the water, up and away (real distichodus are
-     * strong jumpers), and is scared into cover after; deeper, or just after a leap, it only bolts. Whether it leapt.
+     * strong jumpers), and is scared into cover after; deeper, or just after a leap, it only bolts. With no water to come
+     * down in that way (a bank) it leaps as far to the side as it must, or only bolts (review R21-44). Whether it leapt.
      */
     public boolean leap(Vec3 from) {
         hiding().scare(level().getGameTime());
@@ -174,7 +175,10 @@ public class DistichodusEntity extends AbstractSchoolingFish implements GeoEntit
         if (away.lengthSqr() < 1.0E-4) {
             away = new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
         }
-        away = away.normalize();
+        away = overWater(away.normalize());
+        if (away == null) {
+            return false;
+        }
         setDeltaMovement(away.x * LEAP_AWAY, LEAP_UP, away.z * LEAP_AWAY);
         setYRot((float) Math.toDegrees(Math.atan2(away.z, away.x)) - 90.0F);
         yBodyRot = getYRot();
@@ -184,6 +188,23 @@ public class DistichodusEntity extends AbstractSchoolingFish implements GeoEntit
         leapAgain = level().getGameTime() + LEAP_REST;
         playSound(SoundEvents.FISH_SWIM, 0.8F, 0.8F);
         return true;
+    }
+
+    /** This way, or the way nearest to it (up to straight sideways), with water at the surface where a leap comes down; null: none. */
+    @Nullable
+    private Vec3 overWater(Vec3 away) {
+        int top = getBlockY() + waterOver();
+        for (int turn : new int[] {0, 45, -45, 90, -90}) {
+            Vec3 way = away.yRot(turn * Mth.DEG_TO_RAD);
+            if (waterAt(way, 1.0, top) && waterAt(way, 2.0, top) && waterAt(way, 3.0, top)) {
+                return way;
+            }
+        }
+        return null;
+    }
+
+    private boolean waterAt(Vec3 way, double far, int y) {
+        return level().getFluidState(BlockPos.containing(getX() + way.x * far, y, getZ() + way.z * far)).is(FluidTags.WATER);
     }
 
     /** Blocks of water over it (0 at the surface). */

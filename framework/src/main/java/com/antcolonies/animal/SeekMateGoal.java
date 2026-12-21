@@ -92,7 +92,7 @@ public class SeekMateGoal<T extends Mob & HasLife> extends Goal {
             return;
         }
         animal.getLookControl().setLookAt(mate, 30, 30);
-        double touch = (animal.getBbWidth() + mate.getBbWidth()) * 0.5 + 0.5;
+        double touch = animal.courtingReach(mate, (animal.getBbWidth() + mate.getBbWidth()) * 0.5 + 0.5);
         if (animal.distanceTo(mate) > touch) {
             walked++;
             // A new route every second, or when the route has run out, but then at most twice a second (review R10-15:

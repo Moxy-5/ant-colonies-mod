@@ -119,8 +119,14 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
     static final double WALK_CLIP_SPEED = 0.434 / 20.0, CHARGE_CLIP_SPEED = 1.395 / 20.0;
     /** Faster than this (blocks a tick, at size 1) its run is drawn with the charge clip. */
     static final double CHARGE_DRAWN = 0.05;
-    /** Its strolling and charging speeds (the move control's share of its speed: about 0.5 and 4 blocks a second). */
-    static final double STROLL = 0.8, CHARGE_SPEED = 6.0;
+    /**
+     * Its strolling and charging speeds (the move control's share of its speed). Minecraft's push goes with the square of
+     * it: about 1.73 blocks a second times the setting squared at this base speed (measured on the buffalo, which has the
+     * same; its own way through water comes to the same). So it strolls at about 1.1 and charges at about 5 blocks a
+     * second: a walking player (4.3) is caught, a sprinting one (5.6) gets away (my pick; review R21-7: it was 6.0, some
+     * 50 blocks a second). Measured in {@code RiverLifeTests.aHippoChargesAtAboutFiveBlocksASecond}.
+     */
+    static final double STROLL = 0.8, CHARGE_SPEED = 1.7;
     /** The clips' lengths and moments (ticks): the bite's crushing hit, the yawn, the ear flick, the dung flick, a graze loop. */
     static final int BITE_TICKS = 15, BITE_HIT = 8, YAWN_TICKS = 52, EAR_TICKS = 22, DUNG_TICKS = 32, GRAZE_LOOP = 48, RISE_TICKS = 18;
     /**
@@ -186,6 +192,9 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
     @Nullable
     LivingEntity angryAt;
     int angryUntil;
+    /** Whom it swims at now, charging in water deep enough to float in (null: nobody, it walks the bed). */
+    @Nullable
+    private LivingEntity swimsAt;
     /** Ticks before it may charge again, or mind a crocodile again. */
     int chargeWait, crocWait;
     /**
@@ -369,6 +378,11 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
     /** Afloat: in water and off the bed. */
     public boolean afloat() {
         return isInWater() && !onGround();
+    }
+
+    /** Whether it is in water deep enough to float in: off the bed, or standing on it with more over it than it floats in. */
+    private boolean deepWater() {
+        return isInWater() && (!onGround() || surface() - getY() > AFLOAT * getScale() + 0.1);
     }
 
     /** The surface of the water over its feet (blocks), or NaN if it is not in water. */
@@ -707,7 +721,11 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
             double surface = surface();
             boolean going = !getNavigation().isDone() || charging() || walking();
             Vec3 v = getDeltaMovement();
-            if (going || Double.isNaN(surface)) {
+            if (swimsAt != null && !Double.isNaN(surface)) {
+                // charging a swimmer it keeps up with them, afloat or as deep as they are (review R21-8: it sank to the bed)
+                double want = Math.min(surface - AFLOAT * getScale(), swimsAt.getY());
+                setDeltaMovement(v.x, Mth.clamp((want - getY()) * 0.2, -0.1, 0.1) + v.y * 0.5, v.z);
+            } else if (going || Double.isNaN(surface)) {
                 setDeltaMovement(v.x, Math.min(v.y, 0.0) - 0.03, v.z);
             } else {
                 double want = surface - AFLOAT * getScale();
@@ -1410,7 +1428,8 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
     /**
      * Its territory: a survival player coming within {@link #WARN_REACH} blocks gets a yawn as a warning (facing them);
      * still within {@link #CHARGE_REACH} after it, or coming nearer, or whoever hurt it, is charged: it runs at them and
-     * bites (the crushing hit at the clip's {@link #BITE_HIT}) until they are {@link #CHARGE_GIVE_UP} blocks off or
+     * bites (the crushing hit at the clip's {@link #BITE_HIT}; in deep water it swims straight at one in the water,
+     * {@link #swimsAt}) until they are {@link #CHARGE_GIVE_UP} blocks off or
      * {@link #CHARGE_TICKS} have passed; then it rests a while before another. A grown crocodile is minded by bulls only,
      * and only within {@link #CROC_REACH}: the yawn first, then, if it stays, a bluff charge that ends once it is
      * {@link #CROC_GIVE_UP} off, with one bite at most, after which he lets crocodiles be for {@link #CROC_CALM} ticks
@@ -1527,30 +1546,57 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
                 return;
             }
             h.getLookControl().setLookAt(target);
+            h.swimsAt = target.isInWater() && h.deepWater() ? target : null;
             if (h.doing() == BITE) {
                 h.face(target.getX(), target.getZ(), 10.0F);
                 if (h.doingFor() == BITE_HIT) {
                     h.biteHits(target);
                     bitten = true;
                 }
+                if (h.doingFor() < BITE_HIT && !h.atJaws(target)) {
+                    runAt();                        // its jaws open, it keeps up with one walking off
+                } else {
+                    h.getNavigation().stop();
+                    repath = 0;
+                }
                 return;
             }
             h.setCharging(true);
             if (h.atJaws(target)) {
-                h.getNavigation().stop();
                 h.setDoing(BITE);
                 h.playSound(SoundEvents.RAVAGER_ROAR, 0.5F, 1.8F);
                 return;
             }
-            if (--repath <= 0) {
-                repath = 8;
-                h.getNavigation().moveTo(target, CHARGE_SPEED);
+            runAt();
+        }
+
+        /** On at its target: swimming straight at one in deep water, else by a route (a new one every 8 ticks). */
+        private void runAt() {
+            if (h.swimsAt == null) {
+                if (--repath <= 0) {
+                    repath = 8;
+                    h.getNavigation().moveTo(target, CHARGE_SPEED);
+                }
+                return;
+            }
+            h.getNavigation().stop();
+            repath = 0;
+            double dx = target.getX() - h.getX(), dz = target.getZ() - h.getZ(), d = Math.sqrt(dx * dx + dz * dz);
+            if (d > JAWS_AHEAD * h.getScale() - 0.6) {
+                h.getMoveControl().setWantedPosition(target.getX(), h.getY(), target.getZ(), CHARGE_SPEED);
+                return;
+            }
+            // come over them, its jaws past them: it draws back, its head to them, till its jaws reach
+            h.face(target.getX(), target.getZ(), 20.0F);
+            if (d > 0.05) {
+                h.setDeltaMovement(-dx / d * 0.15, h.getDeltaMovement().y, -dz / d * 0.15);
             }
         }
 
         @Override
         public void stop() {
             h.setCharging(false);
+            h.swimsAt = null;
             if (h.doing() == YAWN || h.doing() == BITE) {
                 h.setDoing(CALM);
             }

@@ -168,26 +168,33 @@ public class CrocodileNestBlock extends EggClutchBlock {
     @Override
     protected void hatch(ServerLevel level, BlockPos pos, BlockState state, EggClutchBlockEntity clutch, EntityType<?> kind, RandomSource random) {
         int chirps = state.getValue(CHIRPS);
-        if (chirps < 3 && motherNear(level, pos)) {
+        if (chirps < 3 && motherNear(level, pos) != null) {
             level.setBlock(pos, state.setValue(CHIRPS, chirps + 1), Block.UPDATE_ALL);
             return;
         }
         letOut(level, pos, null);
     }
 
-    /** Whether a mother guarding this nest is near enough to come to it. */
-    private static boolean motherNear(ServerLevel level, BlockPos pos) {
-        return !level.getEntitiesOfClass(CrocodileEntity.class, new AABB(pos).inflate(32), c -> c.isAlive() && pos.equals(c.nestAt())).isEmpty();
+    /** The mother guarding this nest, if she is near enough to come to it (null: none). */
+    @Nullable
+    private static CrocodileEntity motherNear(ServerLevel level, BlockPos pos) {
+        List<CrocodileEntity> near = level.getEntitiesOfClass(CrocodileEntity.class, new AABB(pos).inflate(32), c -> c.isAlive() && pos.equals(c.nestAt()));
+        return near.isEmpty() ? null : near.get(0);
     }
 
     /**
      * The eggs hatch now: as many hatchlings as there is room for crawl out of the nest (a mother's young know her),
-     * and the nest is gone, only the sand left. The young that came out (none if the nest held no eggs).
+     * and the nest is gone, only the sand left. The young that came out (none if the nest held no eggs). With no mother
+     * given (a player's hit, a blast, or she did not come when they called) they are still the young of the one guarding
+     * this nest near by, who comes to fetch them (review R21-30: as strangers to her, she ate one).
      */
     public static List<CrocodileEntity> letOut(ServerLevel level, BlockPos pos, @Nullable CrocodileEntity mother) {
         List<CrocodileEntity> out = new ArrayList<>();
         if (!(level.getBlockEntity(pos) instanceof EggClutchBlockEntity clutch) || !(level.getBlockState(pos).getBlock() instanceof CrocodileNestBlock)) {
             return out;
+        }
+        if (mother == null) {
+            mother = motherNear(level, pos);
         }
         EntityType<CrocodileEntity> kind = SavannaEntities.CROCODILE.get();
         // no room left (crocodiles came while the eggs called): none hatch, the eggs fail (code review 2026-11-21: it was at least one)
@@ -209,6 +216,9 @@ public class CrocodileNestBlock extends EggClutchBlock {
         }
         level.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 0.8F, 0.8F);
         level.removeBlock(pos, false);
+        if (mother != null) {
+            mother.nestHatched(pos);
+        }
         return out;
     }
 

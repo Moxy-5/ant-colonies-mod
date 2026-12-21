@@ -307,6 +307,19 @@ public class RiverLifeTests {
                 || Math.abs(poured.getAttributeBaseValue(Attributes.SCALE) - caught.getAttributeBaseValue(Attributes.SCALE)) > 0.001) {
             helper.fail("out of the bucket: look " + poured.look() + ", size " + poured.ownSize() + " (was " + caught.ownSize() + ")");
         }
+        // and a mother's mouthful of eggs (review R21-41)
+        TilapiaEntity mother = new TilapiaEntity(SavannaEntities.TILAPIA.get(), level);
+        mother.setUp(false, level.random);
+        net.minecraft.nbt.CompoundTag her = new net.minecraft.nbt.CompoundTag();
+        her.putString("sex", "female");
+        mother.life().load(her);
+        mother.mated(mother);
+        ItemStack motherBucket = mother.getBucketItemStack();
+        mother.saveToBucketTag(motherBucket);
+        poured.loadFromBucketTag(motherBucket.get(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA).copyTag());
+        if (mother.eggsInMouth() == 0 || poured.eggsInMouth() != mother.eggsInMouth()) {
+            helper.fail("out of the bucket: " + poured.eggsInMouth() + " eggs in her mouth (was " + mother.eggsInMouth() + ")");
+        }
         // spawning: in the pond's water (when its height is in the spawn band), never in the air
         BlockPos water = helper.absolutePos(new BlockPos(X1 - 1, SURFACE + 3, Z1 - 1));
         BlockPos air = helper.absolutePos(new BlockPos(X1 - 1, TOP + 1, Z1 - 1));
@@ -422,6 +435,57 @@ public class RiverLifeTests {
             helper.assertTrue(catfish.isAlive() && catfish.isInWater(), "the catfish is out of the water");
             SavannaMod.LOGGER.info("[catfish] gulped air after {} ticks, {} under the surface; depths every second:{}",
                     tick[0], String.format(java.util.Locale.ROOT, "%.2f", top - gulpY[0]), path);
+        });
+    }
+
+    /**
+     * A player in a crocodile's jaws cannot step off (sneaking), but anything that takes them away does: teleported, they
+     * are let go at once, the crocodile's hold is over and it does not fetch them back (review R21-6).
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400)
+    public static void aTeleportTakesAPlayerOutOfACrocodilesJawsButSneakingDoesNot(GameTestHelper helper) {
+        buildPond(helper);
+        for (int x = X1 + 1; x <= X1 + 24; x++) {            // a bank beside the deep end, level with the pond's rim
+            for (int z = Z0 - 1; z <= Z1 + 1; z++) {
+                helper.setBlock(new BlockPos(x, TOP, z), Blocks.STONE);
+                helper.setBlock(new BlockPos(x, TOP + 1, z), Blocks.AIR);
+                helper.setBlock(new BlockPos(x, TOP + 2, z), Blocks.AIR);
+            }
+        }
+        com.antcolonies.gametest.TestClock.still(helper, 0.0);   // midnight, this arena only: no wish to bask
+        var croc = helper.spawn(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, TOP - 1, Z0 + 4));
+        croc.setPersistenceRequired();
+        croc.makeHungry();
+        croc.strikeLuck = 1;
+        net.minecraft.server.level.ServerPlayer player = MatabeleDefenceTests.survivalPlayer(helper);
+        BlockPos bank = helper.absolutePos(new BlockPos(X1 + 1, TOP + 1, Z0 + 4));
+        BlockPos away = helper.absolutePos(new BlockPos(X1 + 22, TOP + 1, Z0 + 4));
+        player.moveTo(bank.getX() + 0.5, bank.getY(), bank.getZ() + 0.5, 90.0F, 0.0F);
+        long[] heldAt = {-1};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (heldAt[0] < 0) {
+                if (croc.holds(player)) {
+                    heldAt[0] = now;
+                }
+                return;
+            }
+            long since = now - heldAt[0];
+            if (since <= 5) {
+                helper.assertTrue(croc.holds(player) && player.getVehicle() == croc, "sneaking took the player out of the jaws");
+                player.setShiftKeyDown(true);
+            } else if (since == 6) {
+                player.setShiftKeyDown(false);
+                player.teleportTo(helper.getLevel(), away.getX() + 0.5, away.getY(), away.getZ() + 0.5, 0.0F, 0.0F);
+                helper.assertTrue(player.getVehicle() == null, "the teleport left the player in the jaws");
+            } else if (since == 20) {
+                boolean free = croc.held() == null && player.getVehicle() == null;
+                double off = player.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(away));
+                helper.getLevel().getServer().getPlayerList().remove(player);
+                helper.assertTrue(free, "the crocodile still holds the teleported player");
+                helper.assertTrue(off < 2.0, "the teleported player is " + String.format("%.1f", off) + " blocks from where they went");
+                helper.succeed();
+            }
         });
     }
 
@@ -2286,6 +2350,67 @@ public class RiverLifeTests {
             helper.assertTrue(player.getHealth() <= health - 8.0F, "the hippo has not bitten the player: health " + player.getHealth()
                     + ", doing " + hippo.doing() + ", charging " + hippo.charging() + ", " + String.format("%.1f", player.distanceTo(hippo)) + " away");
         });
+    }
+
+    /**
+     * Its charge runs at about 5 blocks a second (4.5 to 5.5: faster than a walking player, slower than a sprint; review
+     * R21-7), measured over 10 blocks of flat ground at a player who hurt it from 18 blocks off. The pace is logged
+     * ({@code [hippo] charge pace}) for tuning {@code HippoEntity.CHARGE_SPEED}.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400)
+    public static void aHippoChargesAtAboutFiveBlocksASecond(GameTestHelper helper) {
+        hippoGround(helper, HippoGround.STEP);
+        for (int x = STEP_X; x <= MX1; x++) {
+            for (int z = MZ0; z <= MZ1; z++) {
+                helper.setBlock(new BlockPos(x, TOP + 1, z), Blocks.AIR);       // (no step: one flat floor)
+            }
+        }
+        var hippo = hippoAt(helper, MX0 + 2.5, TOP + 1, -90.0F);
+        net.minecraft.server.level.ServerPlayer player = MatabeleDefenceTests.survivalPlayer(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(MX0 + 20, TOP + 1, MZ0 + 5));
+        player.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90.0F, 0.0F);
+        double startX = hippo.getX();
+        long[] from = {-1};
+        helper.runAtTickTime(5, () -> hippo.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0F));
+        helper.onEachTick(() -> {
+            double ran = hippo.getX() - startX;
+            if (from[0] < 0 && ran >= 3.0) {
+                from[0] = helper.getTick();
+            }
+            if (ran >= 13.0) {
+                double pace = 10.0 / (Math.max(1, helper.getTick() - from[0]) / 20.0);
+                SavannaMod.LOGGER.info("[hippo] charge pace {} blocks a second", String.format("%.2f", pace));
+                helper.getLevel().getServer().getPlayerList().remove(player);
+                helper.assertTrue(pace >= 4.5 && pace <= 5.5, "the hippo charged at " + String.format("%.2f", pace)
+                        + " blocks a second, not 4.5 to 5.5 (tune HippoEntity.CHARGE_SPEED)");
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * A hippo hurt by one swimming at the top of water 6 deep swims up to it and bites (review R21-8: it charged along the
+     * bed, its jaws blocks under any swimmer). A still cow stands in for the player: a test player never knows it is wet.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600)
+    public static void aHippoBitesASwimmerInDeepWater(GameTestHelper helper) {
+        for (int x = MX0 - 1; x <= MX1 + 1; x++) {
+            for (int z = MZ0 - 1; z <= MZ1 + 1; z++) {
+                boolean wall = x < MX0 || x > MX1 || z < MZ0 || z > MZ1;
+                for (int y = TOP - 6; y <= TOP + 4; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), wall && y <= TOP + 1 || y == TOP - 6 ? Blocks.STONE
+                            : !wall && y <= TOP ? Blocks.WATER : Blocks.AIR);
+                }
+            }
+        }
+        var hippo = hippoAt(helper, MX0 + 3.5, TOP - 2, -90.0F);
+        net.minecraft.world.entity.animal.Cow cow = helper.spawn(net.minecraft.world.entity.EntityType.COW,
+                new net.minecraft.world.phys.Vec3(MX0 + 14.5, TOP - 0.3, MZ0 + 5.5));
+        cow.setNoAi(true);
+        helper.runAtTickTime(40, () -> hippo.hurt(helper.getLevel().damageSources().mobAttack(cow), 1.0F));
+        helper.succeedWhen(() -> helper.assertTrue(cow.getLastHurtByMob() == hippo, "the hippo has not bitten the swimmer: doing "
+                + hippo.doing() + ", charging " + hippo.charging() + ", " + String.format("%.1f", cow.distanceTo(hippo)) + " away, "
+                + String.format("%.1f", cow.getY() - hippo.getY()) + " above it"));
     }
 
     /**

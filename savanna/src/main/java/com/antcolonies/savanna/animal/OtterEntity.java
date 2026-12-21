@@ -9,6 +9,7 @@ import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.HitChain;
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.Duets;
@@ -31,6 +32,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -1055,6 +1057,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Du
         SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
         boolean world = spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION;
         if (world) {
+            restrictTo(blockPosition(), NEAR_WATER);       // the water it was spawned in is its home from the start (review R21-35)
             BlockPos bank = MonitorEntity.bankNear(level, blockPosition(), BANK_REACH);    // spawned in the water by a bank: onto the bank
             if (bank != null) {
                 moveTo(bank.getX() + 0.5, bank.getY(), bank.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
@@ -1102,6 +1105,9 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Du
         super.addAdditionalSaveData(tag);
         life.save(tag);
         tag.putInt("HungryIn", hungryIn);
+        if (hasRestriction()) {
+            tag.putLong("Home", getRestrictCenter().asLong()); // Minecraft does not save a mob's home spot
+        }
     }
 
     @Override
@@ -1110,6 +1116,9 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Du
         life.load(tag);
         life.apply();
         hungryIn = tag.getInt("HungryIn");
+        if (tag.contains("Home")) {
+            restrictTo(BlockPos.of(tag.getLong("Home")), NEAR_WATER);
+        }
         if (tag.contains("ContentFor")) {
             contentUntil = tickCount + tag.getInt("ContentFor");   // (a film's summon: it lounges content this long; never saved)
         }
@@ -1132,9 +1141,9 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Du
         return held;
     }
 
-    /** What it hunts: crabs, barbs, tilapia and bullfrogs. */
+    /** What it hunts: wild crabs, barbs, tilapia and bullfrogs (never the player's own). */
     static boolean isPrey(Entity e) {
-        return e instanceof CrabEntity || e instanceof BarbEntity || e instanceof TilapiaEntity || e instanceof BullfrogEntity;
+        return (e instanceof CrabEntity || e instanceof BarbEntity || e instanceof TilapiaEntity || e instanceof BullfrogEntity) && !PlayersOwn.is(e);
     }
 
     /** Where its jaws close: the snout's front (its carry socket). */
@@ -1911,8 +1920,8 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Du
         private boolean shortOne;
 
         private boolean playerNear() {
-            Player p = otter.level().getNearestPlayer(otter, 5.0);
-            return p != null && !p.isCrouching() && !p.isSpectator() && !p.isCreative();
+            return otter.level().getNearestPlayer(otter.getX(), otter.getY(), otter.getZ(), 5.0,
+                    e -> !e.isCrouching() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(e)) != null;
         }
 
         /** Resting beside its playmate: the spot to walk to first, and ticks left to get there and turn its way (or 0). */

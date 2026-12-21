@@ -4,6 +4,7 @@ import java.util.EnumSet;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
@@ -46,8 +47,9 @@ public class CrabThreatGoal extends Goal {
             foe = hitBy;
             return true;
         }
-        Player player = crab.level().getNearestPlayer(crab, TOO_NEAR);
-        if (player != null && !player.isCreative() && !player.isSpectator() && crab.tickCount >= notBefore) {
+        Player player = crab.tickCount < notBefore ? null
+                : crab.level().getNearestPlayer(crab.getX(), crab.getY(), crab.getZ(), TOO_NEAR, EntitySelector.NO_CREATIVE_OR_SPECTATOR);
+        if (player != null) {
             foe = player;
             return true;
         }

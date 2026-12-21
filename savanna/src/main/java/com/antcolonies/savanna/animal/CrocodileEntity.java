@@ -13,6 +13,7 @@ import com.antcolonies.animal.Carried;
 import com.antcolonies.animal.GuardPlaceGoal;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.LifeStage;
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.animal.SeekMateGoal;
 
 import com.antcolonies.entity.body.GroundBend;
@@ -411,6 +412,12 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         CrocodileBreeding.court(this, mate, ticks);
     }
 
+    /** The pair lies side by side, farther off than their narrow walking boxes touching (review R21-5). */
+    @Override
+    public double courtingReach(net.minecraft.world.entity.Mob mate, double touching) {
+        return Math.max(touching, CrocodileBreeding.sideBySide(this, mate) + 1.0);
+    }
+
     @Override
     public void mated(net.minecraft.world.entity.Mob mate) {
         if (!life.isMale()) {
@@ -463,6 +470,12 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         gravid = false;
     }
 
+    /** Her nest hatched: it is a nest no more, and she fetches her young from there. */
+    public void nestHatched(BlockPos nest) {
+        nestAt = null;
+        hatchSite = nest.immutable();
+    }
+
     /** Whether she has eggs to lay, a nest, young in her mouth or a crèche to see to. */
     boolean busyMother() {
         return gravid || nestAt != null || !carried.isEmpty() || hatchSite != null || guardPlace() != null;
@@ -503,7 +516,10 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         waitForMother = 0;
     }
 
-    /** What a grown female guards now: her nest, else her crèche while her care lasts (null: nothing). */
+    /**
+     * What a grown female guards now: her nest, else her crèche while her care lasts, else the pit her young came out of
+     * till she has them in the water (review R21-4: guarding nothing just then, she fled from whoever watched). Null: nothing.
+     */
     @Nullable
     public BlockPos guardPlace() {
         if (life.isMale() || !life.stage().grown()) {
@@ -512,13 +528,24 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         if (nestAt != null) {
             return LandReady.at(level(), nestAt) ? nestAt : null; // taken far from it she guards nothing and plans no way home (review R9-10)
         }
-        return crecheAt != null && level().getGameTime() < crecheUntil ? BlockPos.containing(crecheAt) : null;
+        return crecheAt != null && level().getGameTime() < crecheUntil ? BlockPos.containing(crecheAt) : hatchSite;
     }
 
-    /** The place she goes back to: what she guards, but not a nest that was dug up while she was away (review R20-81). */
+    /** Whether she stands her ground when a player comes near or something hits her: guarding, or with young in her mouth. */
+    private boolean standsGround() {
+        return guardPlace() != null || !carried.isEmpty();
+    }
+
+    /**
+     * The place she goes back to: what she guards, but not a nest that was dug up while she was away (review R20-81), nor
+     * the empty pit (she is on her way from it to the water).
+     */
     @Nullable
     private BlockPos placeToKeep() {
         BlockPos at = guardPlace();
+        if (at != null && at == hatchSite) {
+            return null;
+        }
         return at != null && at.equals(nestAt)
                 && !(level().getBlockState(at).getBlock() instanceof com.antcolonies.savanna.block.CrocodileNestBlock) ? null : at;
     }
@@ -683,9 +710,26 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         return schoolAt != null;
     }
 
-    /** For tests: whether it holds its jaws on this (the dismount check reads it too). */
+    /** For tests: whether it holds its jaws on this. */
     public boolean holds(Entity entity) {
         return held != null && held == entity;
+    }
+
+    /**
+     * Whether what it holds has its own turn now: from the end of the crocodile's tick till it is set in the jaws again.
+     * Minecraft asks a rider's sneaking (its step off) only then; a teleport, a pearl, a fruit and a change of game mode
+     * take a player off at any other time.
+     */
+    private boolean riderTurn;
+
+    /**
+     * Whether this one getting off now is what it holds trying to step off, which its jaws do not allow (the dismount
+     * event asks). Everything else that takes a rider away is let through, and the hold is over (review R21-6).
+     */
+    public boolean stopsStepOff(Entity rider) {
+        boolean stops = riderTurn && holds(rider) && isAlive() && !isRemoved() && rider.isAlive();
+        riderTurn = false;      // (a refused step off ends the rider's turn: it is not set in the jaws that tick)
+        return stops;
     }
 
     /** Clamps its jaws on its prey: the prey rides it from now on, carried in its mouth wherever it goes. */
@@ -791,6 +835,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
      */
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction callback) {
+        riderTurn = false;
         float yaw = yBodyRot * Mth.DEG_TO_RAD;
         boolean big = passenger instanceof LivingEntity l && !isSmall(l);
         double ahead = HOLD_AHEAD * getScale() + passenger.getBbWidth() * (big ? neckAhead(passenger) : 0.3);
@@ -954,9 +999,13 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         if (sunIn > 0 && isInWater() && --sunIn == 0) {
             restHalfOut = random.nextFloat() < HALF_OUT_SHARE;
         }
+        if (makeOffFrom != null && !hunting) {
+            swimOffFrom(makeOffFrom);
+            makeOffFrom = null;
+        }
         if (startled > 0) {
             startled--;
-        } else if (tickCount % 10 == 0 && !hunting && guardPlace() == null && (!isInWater() || isBasking()) && playerTooNear()) {
+        } else if (tickCount % 10 == 0 && !hunting && !standsGround() && (!isInWater() || isBasking()) && playerTooNear()) {
             startle();
         }
         // resting in the water it rises to hang at the surface, eyes and back out (startled, it sinks out of sight)
@@ -966,6 +1015,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             Vec3 v = getDeltaMovement();
             setDeltaMovement(v.x, Mth.clamp(depth * 0.1, -0.02, held != null ? 0.1 : 0.03) + v.y * 0.5, v.z);
         }
+        riderTurn = held != null;
     }
 
     /**
@@ -1006,8 +1056,8 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
         if (hurt && source.getEntity() instanceof LivingEntity attacker && attacker != this) {
-            if (guardPlace() != null && held == null) {
-                setTarget(attacker);        // a mother hit at her nest or crèche turns on what hit her, she does not flee
+            if (standsGround() && held == null) {
+                setTarget(attacker);        // a mother hit at her nest, crèche or young turns on what hit her, she does not flee
                 return true;
             }
             CrocodileEntity mother = life.isYoung() ? mother() : null;
@@ -1032,10 +1082,20 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             // Afloat, hit by something it cannot get at (a bow on the bank, a boat; the user's call 2026-11-26, review
             // R9-24, and R9-11's first half): it sinks out of sight and makes off under water, away from the hit.
             startle();
-            swimOffFrom(by.position());
+            makeOffFrom = by.position();
+            if (hunting) {
+                huntWait = 600;         // (as after a miss: it was seen)
+            }
         }
         return hurt;
     }
+
+    /**
+     * Where it was hit from, till it has set off away from there ({@link #tick}): once no hunt runs, as an ending hunt
+     * stops whatever way it is on (review R21-32: shot while stalking, it only sank where it was). Null: nothing.
+     */
+    @Nullable
+    private Vec3 makeOffFrom;
 
     /** Under water away from a place: the farthest of a few points of water 10 to 16 blocks off (none: it only sinks). */
     private void swimOffFrom(Vec3 danger) {
@@ -1566,6 +1626,8 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
      * hippo or a little to one side, to water or out onto a bank, until it is {@link #CLEAR} off. (Minecraft's
      * own avoid goal looked for a land spot to run to and often found none in the river, so the crocodile stayed by the
      * pod and was bitten again and again.) Pods let crocodiles rest close by in real rivers, so it keeps only this far.
+     * A mother with a place to guard minds only a charging one (review R21-33: with a hippo resting by her nest she
+     * went to and fro between the two).
      */
     static class KeepClearGoal extends Goal {
         static final double NEAR = 7.0, CHARGING = 14.0, CLEAR = 10.0;
@@ -1589,9 +1651,10 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             }
             wait = 10;
             hippo = null;
+            boolean guards = croc.guardPlace() != null;
             for (HippoEntity h : croc.level().getEntitiesOfClass(HippoEntity.class, croc.getBoundingBox().inflate(CHARGING))) {
                 double d = h.distanceTo(croc);
-                if (h.isAlive() && (d < NEAR * h.getScale() || h.charging() && d < CHARGING) && (hippo == null || d < hippo.distanceTo(croc))) {
+                if (h.isAlive() && (!guards && d < NEAR * h.getScale() || h.charging() && d < CHARGING) && (hippo == null || d < hippo.distanceTo(croc))) {
                     hippo = h;
                 }
             }
@@ -2078,8 +2141,25 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             return croc.held == null;      // a hunt with prey in its jaws runs to its end (or the prey's escape)
         }
 
+        /**
+         * Whether the hunt is over whatever it was doing (review R21-6): what it held was taken out of its jaws alive (a
+         * teleport), or a player it hunts or holds is fair prey no more (creative, a spectator, Peaceful, another world).
+         */
+        private boolean preyGone() {
+            if (phase == Phase.EAT || phase == Phase.DONE) {
+                return false;
+            }
+            return croc.held != null && croc.held.isAlive() && croc.held.getVehicle() != croc
+                    || prey instanceof Player player && (!huntable(player) || player.level() != croc.level());
+        }
+
         @Override
         public void tick() {
+            if (preyGone()) {
+                croc.release();
+                giveUp(600);
+                return;
+            }
             switch (phase) {
                 case STALK -> stalk();
                 case CHARGE -> charge();
@@ -2619,7 +2699,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         }
         if (e instanceof TadpoleEntity tadpole) {
             // the young's food too (2026-11-23, the river tie-up), as a barb
-            return !croc.life().stage().grown() && tadpole.isInWater() && !tadpole.hasCustomName();
+            return !croc.life().stage().grown() && tadpole.isInWater() && !PlayersOwn.is(tadpole);
         }
         if (croc.life().isYoung()) {
             return false;           // a hatchling hunts barbs and tadpoles only
@@ -2627,22 +2707,27 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         if (!croc.life().stage().grown()) {
             // a teen hunts fish (animal life cycle step 4) and bullfrogs in the water (2026-11-23, the river tie-up: frogs
             // are a big share of young crocodiles' food); a hatchling (above) is too small for a grown frog
-            return e.isInWater() && (isFish(e) || e instanceof BullfrogEntity frog && !frog.hasCustomName());
+            return e.isInWater() && (isFish(e) || e instanceof BullfrogEntity && !PlayersOwn.is(e));
         }
         if (e instanceof CrocodileEntity young) {
             // a grown crocodile eats another's hatchlings in the water (real crocodiles do; their mother guards them)
             return young.life().isYoung() && !croc.getUUID().equals(young.motherId) && young.isInWater();
         }
         if (e instanceof Player player) {
-            if (player.isCreative() || player.isSpectator() || peaceful(croc.level())) {
+            if (!huntable(player)) {
                 return false;
             }
         } else if (isFish(e)) {
             return e.isInWater();       // a fish, in the water (never one the player brought in a bucket or named)
-        } else if (playersOwn(e) || !(e instanceof Animal) && !landPrey(e)) {
+        } else if (PlayersOwn.is(e) || !(e instanceof Animal) && !landPrey(e)) {
             return false;
         }
         return atWater(croc.level(), e, 4) && (e instanceof Player || e instanceof Animal || spared(e) == null);
+    }
+
+    /** Whether a player is fair prey: not in creative, not a spectator, not in Peaceful. */
+    private static boolean huntable(Player player) {
+        return !player.isCreative() && !player.isSpectator() && !peaceful(player.level());
     }
 
     /**
@@ -2683,15 +2768,9 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         return mates == 0 ? null : grown < HERD_LEAVES ? "its herd is small" : females == 0 && !((HasLife) e).life().isMale() ? "the last grown female" : null;
     }
 
-    /**
-     * The player's own animal (review R9-5), which no river hunter takes: tamed or otherwise owned (a wolf, a cat, and a
-     * tamed horse, donkey, mule, llama or camel, which Minecraft keeps as a different kind of "tame"), named with a name
-     * tag, on a lead, or saddled.
-     */
+    /** The shared rule, {@link PlayersOwn} (the python and the tests still ask it here). */
     public static boolean playersOwn(LivingEntity e) {
-        return e.hasCustomName() || e instanceof net.minecraft.world.entity.OwnableEntity owned && owned.getOwnerUUID() != null
-                || e instanceof net.minecraft.world.entity.Mob mob && mob.isLeashed()
-                || e instanceof net.minecraft.world.entity.Saddleable ridden && ridden.isSaddled();
+        return PlayersOwn.is(e);
     }
 
     /**
@@ -2752,8 +2831,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
      */
     static boolean isFish(LivingEntity e) {
         return (e instanceof TilapiaEntity || e instanceof CatfishEntity || e instanceof BarbEntity || e instanceof TadpoleEntity
-                || e instanceof DistichodusEntity) && !((net.minecraft.world.entity.animal.AbstractFish) e).fromBucket()
-                && !e.hasCustomName();
+                || e instanceof DistichodusEntity) && !PlayersOwn.is(e);
     }
 
     /** A strike at fish here: every other hungry crocodile in the water within {@link #CALL_REACH} heads for the place to hunt them too. */

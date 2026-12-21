@@ -217,6 +217,9 @@ public class CatfishEntity extends AbstractFish implements GeoEntity, HasLife {
         return shallows;
     }
 
+    /** Courting, he is pushed toward his place at her tail by this share of how far off it is, and at most this much (blocks a tick; my picks). */
+    private static final double COURT_PUSH = 0.08, COURT_PUSH_MOST = 0.03;
+
     /**
      * The pair's courtship (animal life cycle step 3): she leads him to the shallows (her spot, {@link #findShallows})
      * and slowly circles there; he keeps alongside her tail, curled round it (the court clip), and now and then the two
@@ -237,7 +240,16 @@ public class CatfishEntity extends AbstractFish implements GeoEntity, HasLife {
         float yaw = mate.getYRot() * Mth.DEG_TO_RAD;
         double fx = -Mth.sin(yaw), fz = Mth.cos(yaw);          // her heading
         double back = 0.5 * mate.getScale(), aside = 0.3 * mate.getScale();
-        getMoveControl().setWantedPosition(mate.getX() - fx * back + fz * aside, mate.getY(), mate.getZ() - fz * back - fx * aside, 1.0);
+        // pushed there gently, turning her way: a fish's move control swims only along a route (review R21-42)
+        getNavigation().stop();
+        Vec3 to = new Vec3(mate.getX() - fx * back + fz * aside - getX(), mate.getY() - getY(), mate.getZ() - fz * back - fx * aside - getZ());
+        Vec3 push = to.scale(COURT_PUSH);
+        if (push.lengthSqr() > COURT_PUSH_MOST * COURT_PUSH_MOST) {
+            push = push.normalize().scale(COURT_PUSH_MOST);
+        }
+        setDeltaMovement(getDeltaMovement().scale(0.8).add(push));
+        setYRot(Mth.approachDegrees(getYRot(), mate.getYRot(), 10.0F));
+        yBodyRot = getYRot();
         getLookControl().setLookAt(mate, 30, 30);
         if (ticks % 15 == 0 && level() instanceof net.minecraft.server.level.ServerLevel server) {
             BlockPos top = blockPosition();
