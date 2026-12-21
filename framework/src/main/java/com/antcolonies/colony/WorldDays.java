@@ -36,6 +36,8 @@ public final class WorldDays extends SavedData {
 
     /** The time added now (whole days; read by any thread, world making's too). */
     private static volatile long added;
+    /** The clock as last read, days added. */
+    private static volatile long seen = Long.MIN_VALUE;
 
     private long ahead;
     /** The clock as last seen, days added. */
@@ -43,7 +45,13 @@ public final class WorldDays extends SavedData {
 
     /** The day time now ({@link Level#getDayTime}'s scale: 0 is 6:00, 24,000 a day), which never loses a day. A player's own side: Minecraft's. */
     public static long clock(Level level) {
-        return level.isClientSide ? level.getDayTime() : level.getDayTime() + added;
+        if (level.isClientSide) {
+            return level.getDayTime();
+        }
+        if (level.getDayTime() + added + SMALL < seen && level instanceof ServerLevel server && server.getServer().isSameThread()) {
+            read(server.getServer());                    // (set back inside this very tick, by a command block or a data pack)
+        }
+        return level.getDayTime() + added;
     }
 
     /** The time to add from here on, the clock last read as {@code last} and now showing {@code raw}. */
@@ -59,6 +67,7 @@ public final class WorldDays extends SavedData {
             last = raw + ahead;
             setDirty();
         }
+        seen = last;
     }
 
     private static void read(MinecraftServer server) {
@@ -83,6 +92,7 @@ public final class WorldDays extends SavedData {
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent event) {
         added = 0;
+        seen = Long.MIN_VALUE;
     }
 
     @Override

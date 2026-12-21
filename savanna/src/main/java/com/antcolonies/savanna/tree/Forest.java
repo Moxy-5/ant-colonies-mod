@@ -281,6 +281,17 @@ public class Forest extends SavedData {
             }
         }
 
+        /** Every day it has written down goes back by so many; the marks that are no day (alive, not known, no rot) stay. */
+        void daysBack(long by) {
+            lastDay -= by;
+            if (died != ALIVE && died != DIED_UNKNOWN) {
+                died -= by;
+            }
+            if (rotFrom != HeartRot.NONE) {
+                rotFrom -= by;
+            }
+        }
+
         public boolean living() {
             return stage == TreeStage.LIVING && died == ALIVE;
         }
@@ -438,18 +449,10 @@ public class Forest extends SavedData {
      */
     private void backTo(long today) {
         for (Tree t : trees.values()) {
-            long by = t.lastDay - today;
-            if (by <= 0) {
-                continue;
+            if (t.lastDay > today) {
+                t.daysBack(t.lastDay - today);
+                setDirty();
             }
-            t.lastDay = today;
-            if (t.died != DIED_UNKNOWN) {
-                t.died -= by;
-            }
-            if (t.rotFrom != HeartRot.NONE) {
-                t.rotFrom -= by;
-            }
-            setDirty();
         }
         for (Long2LongOpenHashMap.Entry e : regionDays.long2LongEntrySet()) {
             if (e.getLongValue() > today) {
