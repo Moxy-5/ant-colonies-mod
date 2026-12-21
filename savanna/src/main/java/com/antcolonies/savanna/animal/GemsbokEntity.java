@@ -270,10 +270,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         var hp = getAttribute(Attributes.MAX_HEALTH);
         double max = look().maxHealth;
         if (hp != null && hp.getBaseValue() != max) {
+            float share = getHealth() / getMaxHealth();      // (growing up it keeps its share of health, review R14-11)
             hp.setBaseValue(max);
-            if (getHealth() > max) {
-                setHealth((float) max);
-            }
+            setHealth((float) (max * share));
         }
     }
 
@@ -783,12 +782,12 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         if (born == null) {
             return null;
         }
-        float yaw = getYRot() * Mth.DEG_TO_RAD;
-        born.moveTo(getX() + Mth.cos(yaw) * 1.2, getY(), getZ() + Mth.sin(yaw) * 1.2, getYRot(), 0.0F);
+        born.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
         born.life.setUp(true, level.getRandom());
         born.life.setAge(0);
         born.grew();
         born.setHealth(born.getMaxHealth());
+        HomeGroup.bornBeside(this, born, 1.2);
         born.mother = getUUID();
         born.hidden = HIDE_TICKS;
         level.addFreshEntity(born);
