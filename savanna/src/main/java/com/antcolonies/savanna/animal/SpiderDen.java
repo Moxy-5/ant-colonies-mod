@@ -149,6 +149,8 @@ public final class SpiderDen {
     long start;
     /** The night it went out on and the night it was fed (nights counted from 18:00; none: {@link Long#MIN_VALUE}). */
     long searchedNight = Long.MIN_VALUE, fedNight = Long.MIN_VALUE;
+    /** The shared day clock as it last saw it (Minecraft's day time, counted on past a day): {@link #watchClock}. */
+    long clock = Long.MIN_VALUE;
     /** Out searching until this game tick. */
     long searchUntil;
     /** The bolus it holds in its jaws, at this size (0: none; synced, the players' side draws it). */
@@ -249,6 +251,23 @@ public final class SpiderDen {
     /** The night counted from 18:00 (each runs from one 18:00 to the next; at its burrow, or where it is with none). */
     long night() {
         return Math.floorDiv(Colony.dayTimeAt(s.level(), site != null ? site.mouth() : s.blockPosition()) - UP_AT, 24000L);
+    }
+
+    /**
+     * The clock set back ({@code /time set} puts it back to the first day's hour): the nights are counted afresh, so the
+     * one it searched, fed or spat on is forgotten, else the same number come again kept it in all night (R16-3).
+     */
+    private void watchClock() {
+        long now = Colony.dayTimeAt(s.level(), site != null ? site.mouth() : s.blockPosition());
+        if (now < clock) {
+            forgetNights();
+        }
+        clock = now;
+    }
+
+    /** No night searched, fed or spat on. */
+    void forgetNights() {
+        searchedNight = fedNight = s.spatNight = Long.MIN_VALUE;
     }
 
     /** The time of day at its burrow, or where it is with none (Minecraft's scale). */
@@ -412,6 +431,7 @@ public final class SpiderDen {
      * the mouth. False when it is not in its burrow (its own mind runs).
      */
     boolean tick() {
+        watchClock();
         if (!inside()) {
             return false;
         }

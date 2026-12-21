@@ -1247,6 +1247,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         if (!d.isEmpty()) {
             tag.put("Den", d);
         }
+        tag.putLong("NightClock", den.clock);
         if (spat != null) {
             tag.putString("Spat", spat);
             tag.putLong("SpatNight", spatNight);
@@ -1262,6 +1263,11 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         denChanged();
         spat = tag.contains("Spat") ? tag.getString("Spat") : null;
         spatNight = tag.contains("SpatNight") ? tag.getLong("SpatNight") : Long.MIN_VALUE;
+        if (tag.contains("NightClock")) {
+            den.clock = tag.getLong("NightClock");
+        } else {
+            den.forgetNights();                          // (saved before the clock was: its nights may be from before it was set back)
+        }
     }
 
     @Override

@@ -374,14 +374,15 @@ public class SpiderBurrowTests {
     /**
      * From 19:00, hungry, it climbs out over the rim onto the silk and searches the plant patches round its burrow (it is
      * seen more than 2 blocks from its mouth); its search over, it walks home, goes down head first, turns round in its
-     * chamber and comes back up to sit, and stays sitting the rest of the night (one search a night).
+     * chamber and comes back up to sit, and stays sitting the rest of the night (one search a night). The clock then set back
+     * to the same night's 19:00 (as {@code /time set} does), it is a new night to it and it climbs out again (R16-3).
      */
-    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true)
     public static void aHungrySpiderSearchesAtNightAndComesHome(GameTestHelper helper) {
         TestClock.still(helper, 19.5);
         SpiderBurrow.Site[] site = {null};
         KingBaboonSpiderEntity s = spiderAtHome(helper, site, true);
-        int[] tick = {0}, outAt = {-1}, downAt = {-1}, backAt = {-1};
+        int[] tick = {0}, outAt = {-1}, downAt = {-1}, backAt = {-1}, againAt = {-1};
         double[] farthest = {0};
         helper.onEachTick(() -> {
             tick[0]++;
@@ -406,8 +407,14 @@ public class SpiderBurrowTests {
             if (downAt[0] > 0 && backAt[0] < 0 && den.clip() == SpiderDen.SIT) {
                 backAt[0] = tick[0];
             }
-            if (backAt[0] > 0 && tick[0] > backAt[0]) {
+            if (backAt[0] > 0 && tick[0] > backAt[0] && tick[0] <= backAt[0] + 100) {
                 helper.assertTrue(den.clip() == SpiderDen.SIT, "back up, it should sit the rest of the night, " + s.about());
+            }
+            if (backAt[0] > 0 && tick[0] == backAt[0] + 100) {
+                TestClock.still(helper, 19.0);
+            }
+            if (backAt[0] > 0 && againAt[0] < 0 && tick[0] > backAt[0] + 100 && !den.inside()) {
+                againAt[0] = tick[0];
             }
         });
         helper.succeedWhen(() -> {
@@ -415,6 +422,7 @@ public class SpiderBurrowTests {
             helper.assertTrue(farthest[0] > 2.0, "it should search away from its mouth, at most " + farthest[0]);
             helper.assertTrue(downAt[0] > 0, "its search over it should go down head first, " + s.about());
             helper.assertTrue(backAt[0] > 0 && tick[0] > backAt[0] + 100, "and come back up to sit, " + s.about());
+            helper.assertTrue(againAt[0] > 0, "the clock set back, it should climb out again, " + s.about());
             SavannaMod.LOGGER.info("[spider den] out at tick {} (as far as {} blocks), down at {}, sitting again at {}", outAt[0],
                     String.format("%.1f", farthest[0]), downAt[0], backAt[0]);
         });
