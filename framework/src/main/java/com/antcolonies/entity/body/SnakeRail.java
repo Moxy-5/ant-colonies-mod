@@ -105,7 +105,7 @@ public final class SnakeRail {
     private World world;
     private final Body body;
     private final Rules o;
-    private final double wide, thick;
+    private double wide, thick;
     private int cap, n, laid, firm, born, shownN, readTo = -1, actStart;
     private double headS, lastX = Double.NaN, lastZ;
     private byte[] actH, actX, actZ;
@@ -127,6 +127,18 @@ public final class SnakeRail {
 
     public Rules rules() {
         return o;
+    }
+
+    /**
+     * It has grown a little: the same laid track at its new size, read again at the next {@link #update} (as after
+     * {@link #lookAgain}), the drawn line easing onto it.
+     */
+    public void grown(double scale) {
+        o.scale = scale;
+        wide = body.widePx / 16.0 * scale;
+        thick = body.thickPx / 16.0 * scale;
+        readTo = -1;
+        firm = 0;
     }
 
     public void world(World world) {

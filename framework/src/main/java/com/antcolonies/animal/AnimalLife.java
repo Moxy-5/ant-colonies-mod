@@ -152,6 +152,9 @@ public final class AnimalLife {
         if (attribute != null && Math.abs(attribute.getBaseValue() - scale) > 0.005) {
             attribute.setBaseValue(scale);
         }
+        // its box at that size now: Minecraft makes a loaded animal with its kind's full box and measures it again only at
+        // the end of its first tick, after it has moved (a small one fell through wet mud's floor then, review R21-58)
+        mob.refreshDimensions();
         sync();
     }
 
