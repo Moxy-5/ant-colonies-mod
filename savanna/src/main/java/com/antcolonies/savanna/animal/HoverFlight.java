@@ -2,9 +2,7 @@ package com.antcolonies.savanna.animal;
 
 import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.PriorityQueue;
 
 import javax.annotation.Nullable;
@@ -12,6 +10,8 @@ import javax.annotation.Nullable;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hole.TreeHoleBlock;
 
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -348,10 +348,17 @@ public final class HoverFlight {
     }
 
     /** Whether a cell is open for its body, air or water as it needs (the cell's own middle, low in it). */
-    private static boolean open(Level level, Wings wings, BlockPos cell, Map<Long, Boolean> known) {
-        return known.computeIfAbsent(cell.asLong(),
-                c -> wings.room(level, wings.body(new Vec3(cell.getX() + 0.5, cell.getY() + 0.35, cell.getZ() + 0.5))));
+    private static boolean open(Level level, Wings wings, int x, int y, int z, Long2ByteOpenHashMap known) {
+        long cell = BlockPos.asLong(x, y, z);
+        byte k = known.get(cell);
+        if (k == 0) {                                    // (not looked at yet)
+            k = wings.room(level, wings.body(new Vec3(x + 0.5, y + 0.35, z + 0.5))) ? OPEN : SHUT;
+            known.put(cell, k);
+        }
+        return k == OPEN;
     }
+
+    private static final byte OPEN = 1, SHUT = 2;
 
     private record Node(BlockPos cell, double cost, double guess, @Nullable Node from) {
     }
@@ -368,10 +375,13 @@ public final class HoverFlight {
         int y0 = Math.max(level.getMinBuildHeight(), Math.min(start.getY(), goal.getY()) - ROOM);
         int y1 = Math.min(level.getMaxBuildHeight() - 1, Math.max(start.getY(), goal.getY()) + ROOM);
         int z0 = Math.min(start.getZ(), goal.getZ()) - ROOM, z1 = Math.max(start.getZ(), goal.getZ()) + ROOM;
-        Map<Long, Boolean> known = new HashMap<>();
-        known.put(start.asLong(), true);
-        known.put(goal.asLong(), true);
-        Map<Long, Double> best = new HashMap<>();
+        // (plain number maps, and a cell's corners looked at only when the step to it is a shorter one: a search that finds
+        // no way looks at every cell it may, and cost 48 ms in the server's tick, R16-4)
+        Long2ByteOpenHashMap known = new Long2ByteOpenHashMap();
+        known.put(start.asLong(), OPEN);
+        known.put(goal.asLong(), OPEN);
+        Long2DoubleOpenHashMap best = new Long2DoubleOpenHashMap();
+        best.defaultReturnValue(Double.MAX_VALUE);
         PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> Double.compare(a.cost + a.guess, b.cost + b.guess));
         open.add(new Node(start, 0, Math.sqrt(start.distSqr(goal)), null));
         best.put(start.asLong(), 0.0);
@@ -385,7 +395,7 @@ public final class HoverFlight {
                 }
                 return out;
             }
-            if (n.cost > best.getOrDefault(n.cell.asLong(), Double.MAX_VALUE)) {
+            if (n.cost > best.get(n.cell.asLong())) {
                 continue;
             }
             for (int dx = -1; dx <= 1; dx++) {
@@ -394,15 +404,13 @@ public final class HoverFlight {
                         if (dx == 0 && dy == 0 && dz == 0) {
                             continue;
                         }
-                        BlockPos c = n.cell.offset(dx, dy, dz);
-                        if (c.getX() < x0 || c.getX() > x1 || c.getY() < y0 || c.getY() > y1 || c.getZ() < z0 || c.getZ() > z1) {
-                            continue;
-                        }
-                        if (!cornersOpen(level, wings, n.cell, dx, dy, dz, known)) {
+                        int x = n.cell.getX() + dx, y = n.cell.getY() + dy, z = n.cell.getZ() + dz;
+                        if (x < x0 || x > x1 || y < y0 || y > y1 || z < z0 || z > z1) {
                             continue;
                         }
                         double cost = n.cost + Math.sqrt(dx * dx + dy * dy + dz * dz);
-                        if (cost < best.getOrDefault(c.asLong(), Double.MAX_VALUE)) {
+                        if (cost < best.get(BlockPos.asLong(x, y, z)) && cornersOpen(level, wings, n.cell, dx, dy, dz, known)) {
+                            BlockPos c = new BlockPos(x, y, z);
                             best.put(c.asLong(), cost);
                             open.add(new Node(c, cost, Math.sqrt(c.distSqr(goal)), n));
                         }
@@ -414,11 +422,11 @@ public final class HoverFlight {
     }
 
     /** Whether every cell a step from {@code cell} by (dx, dy, dz) brushes is open (the step's own cell and its corners). */
-    private static boolean cornersOpen(Level level, Wings wings, BlockPos cell, int dx, int dy, int dz, Map<Long, Boolean> known) {
+    private static boolean cornersOpen(Level level, Wings wings, BlockPos cell, int dx, int dy, int dz, Long2ByteOpenHashMap known) {
         for (int ax = Math.min(0, dx); ax <= Math.max(0, dx); ax++) {
             for (int ay = Math.min(0, dy); ay <= Math.max(0, dy); ay++) {
                 for (int az = Math.min(0, dz); az <= Math.max(0, dz); az++) {
-                    if ((ax != 0 || ay != 0 || az != 0) && !open(level, wings, cell.offset(ax, ay, az), known)) {
+                    if ((ax != 0 || ay != 0 || az != 0) && !open(level, wings, cell.getX() + ax, cell.getY() + ay, cell.getZ() + az, known)) {
                         return false;
                     }
                 }

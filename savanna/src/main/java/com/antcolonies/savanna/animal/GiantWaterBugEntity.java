@@ -347,6 +347,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     private int hungryFor;
     /** On land with no water found to fly to, it looks again at this tick. */
     private int lookAgainAt;
+    /** With no way found out of its water, or to slow prey, it looks for one again only from these ticks (R16-4: a search for no way is dear). */
+    private int flyAgainAt, stalkAgainAt;
 
     public GiantWaterBugEntity(EntityType<? extends GiantWaterBugEntity> type, Level level) {
         super(type, level);
@@ -698,10 +700,13 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             strikeAt(level, near);
             return;
         }
-        if (phaseTicks % 10 == 0) {
+        if (phaseTicks % 10 == 0 && tickCount >= stalkAgainAt) {
             LivingEntity slow = stalkable(level);
-            if (slow != null && stalkTo(level, slow)) {
-                return;
+            if (slow != null) {
+                if (stalkTo(level, slow)) {
+                    return;
+                }
+                stalkAgainAt = tickCount + FLIGHT_LOOK;
             }
         }
         if (phaseTicks > MOVE_ON) {
@@ -1049,7 +1054,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
      * a game day with no meal (its water empty for it), it flies to other water. True when it sets off (swimming up first).
      */
     private boolean nightFlight(ServerLevel level) {
-        if (!dryNight(level, FLIGHT_FROM, FLIGHT_TO) || Seasons.now(level, blockPosition()) != Seasons.Season.RAINS) {
+        if (tickCount < flyAgainAt || !dryNight(level, FLIGHT_FROM, FLIGHT_TO) || Seasons.now(level, blockPosition()) != Seasons.Season.RAINS) {
             return false;
         }
         long tonight = night(level);
@@ -1076,15 +1081,19 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
                         leftOn = tonight;
                         return true;
                     }
+                    flyAgainAt = tickCount + LOOK_AGAIN;
                 }
             }
         }
         if (hungryFor >= EMPTY_WATER) {
             BlockPos w = waterToComeDownOn(level, home(), NEW_WATER_NEAR, NEW_WATER_FAR);
-            if (w != null && leaveWater(level, onWater(level, w), true)) {
-                leftOn = tonight;
-                hungryFor = 0;
-                return true;
+            if (w != null) {
+                if (leaveWater(level, onWater(level, w), true)) {
+                    leftOn = tonight;
+                    hungryFor = 0;
+                    return true;
+                }
+                flyAgainAt = tickCount + LOOK_AGAIN;
             }
         }
         return false;

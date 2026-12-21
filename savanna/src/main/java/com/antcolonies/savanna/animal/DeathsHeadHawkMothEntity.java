@@ -121,6 +121,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     static final int FEEDS_FEWEST = 3, FEEDS_MOST = 5, REST_SHORTEST = 1200, REST_LONGEST = 3600;
     /** It never feeds at one of its last this many places. */
     static final int REMEMBERS = 4;
+    /** Resting, it looks whether what it sits on is still there this often; at dawn each goes to its roost within this long (ticks). */
+    static final int PERCH_CHECK = 10, ROOST_SPREAD = 200;
     /** A light ({@link LightSense}) within this of one circled tonight pulls it no more. */
     static final double LIGHT_APART = 8.0;
     /**
@@ -239,6 +241,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     private boolean onBark;
     /** It has looked for a day roost this day already (none found). */
     private boolean roostTried;
+    /** The tick it goes to its day roost at (-1: not morning yet), its own within {@link #ROOST_SPREAD} of dawn (R16-4). */
+    private int roostAt = -1;
     /** Its hover's coasting speed after a fast flight (blocks a tick). */
     private Vec3 coast = Vec3.ZERO;
     /** The feed it is at or going to; for a lily, its flowers sipped and how many more. */
@@ -562,7 +566,11 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             return;
         }
         if (!outNow()) {
-            if (!night() && !inHole && !roostTried) {
+            if (!night() && !inHole && !roostTried && roostAt < 0) {
+                roostAt = tickCount + random.nextInt(ROOST_SPREAD);   // (its own moment: dawn comes to every moth in one tick)
+            }
+            if (!night() && !inHole && !roostTried && tickCount >= roostAt) {
+                roostAt = -1;
                 roostTried = true;                       // morning: to a day roost, once (on bark: to a free hole if
                 if (onBark) {                            // there is one, else it stays)
                     goHole(level, REACH_HOLE, null);
@@ -576,6 +584,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             return;
         }
         roostTried = false;
+        roostAt = -1;
         refusedHole = null;
         if (phaseTicks >= phaseFor) {
             if (inHole) {
@@ -1556,10 +1565,14 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             double a = a0 + (i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * Math.PI / 4;
             double r = (LOOP_NEAR + LOOP_FAR) / 2;
             Vec3 start = new Vec3(c.x + Math.cos(a) * r, c.y - 0.17, c.z + Math.sin(a) * r);
-            if (HoverFlight.fits(level, WINGS.body(start)) && fly(level, start, Why.LIGHT, WINGS.cruise())) {
-                light = src;
-                return true;
+            if (!HoverFlight.fits(level, WINGS.body(start))) {
+                continue;
             }
+            if (!fly(level, start, Why.LIGHT, WINGS.cruise())) {
+                return false;                            // no way there (a lamp behind a window): none to the other sides (R16-4)
+            }
+            light = src;
+            return true;
         }
         return false;
     }
