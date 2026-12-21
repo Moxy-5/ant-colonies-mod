@@ -64,6 +64,8 @@ public final class FlowerSurvey {
         final long[] chunks;
         int next;
         int points;
+        /** How many of its chunks were not loaded as it came to them. */
+        int missed;
         final List<BlockPos> found = new ArrayList<>();
         BlockPos water;
 
@@ -85,8 +87,14 @@ public final class FlowerSurvey {
             return next >= chunks.length;
         }
 
+        /** The flower points of its land; the land not loaded is taken to be as rich as what was seen. */
         public int points() {
-            return points;
+            return missed == 0 ? points : Math.round((float) points * chunks.length / Math.max(1, chunks.length - missed));
+        }
+
+        /** Whether it saw enough of its land to go by: at least three quarters (a player's view may never take in all of it). */
+        public boolean enough() {
+            return missed * 4 <= chunks.length;
         }
 
         /** The nearest open water with a bank (null: none in reach). */
@@ -114,6 +122,8 @@ public final class FlowerSurvey {
                     net.minecraft.world.level.ChunkPos.getZ(c));
             if (chunk != null) {
                 chunk(chunk, look);
+            } else {
+                look.missed++;
             }
         }
         return look.done();

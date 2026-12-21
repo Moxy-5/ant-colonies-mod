@@ -335,6 +335,9 @@ public class HiveTests {
         helper.assertTrue(look.points() == 7, "flower points " + look.points() + ", plants " + look.spots());
         helper.assertTrue(look.spots().size() == 5 && look.spots().get(0).equals(helper.absolutePos(new BlockPos(4, y, 5))),
                 "the plants in flower, nearest first: " + look.spots());
+        // land not loaded is no land without flowers (review R15-5: a hive the player flew past starved on it)
+        FlowerSurvey.Look away = FlowerSurvey.all(level, middle.offset(200000, 0, 200000), FlowerSurvey.REACH);
+        helper.assertTrue(look.enough() && !away.enough(), "a look counts where it saw nothing: " + look.enough() + ", " + away.enough());
         helper.succeed();
     }
 
