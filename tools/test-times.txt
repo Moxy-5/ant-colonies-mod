@@ -61,6 +61,7 @@ acheetahkeepsitscoatandhungeroverasaveandload 0.00
 acheetahthatcannotcatchitspreygivesup 0.06
 achickbegswhenitsmotherlandsandsleepsatnight 0.65
 aclampedanthomeiscaredforintheroomsbyonenestmate 1.40
+aclanfindsacarcassandeatsitbonesandall 0.06
 aclosedhollowsalarmisfeltfromitsholesmouth 0.13
 acloudwithnobodynearlosesnolandedflies 0.72
 acolonyawayeatsmillsbreadandraisesitsyoungasnumbers 0.55
@@ -140,6 +141,8 @@ afedcombgrowstomatureandtakestheblockunderit 0.00
 afedmatabelequeenlayshereggwhileaplayerisnear 0.54
 afedprideandasmallherdofgrownmeannohunt 0.00
 afeedingplaceinlandnotloadedisneverread 0.04
+afeedingvultureleavesforalion 0.02
+afeedingvultureleavesforaplayer 0.04
 afieldcricketistakencarriedandeaten 0.52
 afiggrowsupontherockanditsrootsfollowtheface 0.00
 afirebesideabushburnsitanditsproutsagain 0.00
@@ -148,6 +151,7 @@ afireburnsariverlilytoastubandsparestheimpalalily 0.00
 afiredrivesahiveoutatanyhour 0.42
 afirescorchesashepherdstreeanddoesnotkillit 0.00
 aflamelilyclimbsthebushbesideit 0.00
+aflockcirclestogetheratitsheight 0.04
 aflycloudhangsoverthewater 0.44
 afootonthesilkorataponitgetsthelunge 0.03
 aforagerfindsitswayoutofaleafycrowntoitsflowers 0.33
@@ -234,6 +238,7 @@ ahoneybadgerwarnsthensnapsataplayerwhostays 0.08
 ahungrybullfroglungesatabarb 0.02
 ahungrybullfroglungesatatadpole 0.01
 ahungrycatfishhuntsandswallowsatilapia 0.32
+ahungrycheetahtakesanimpalaandeatsit 0.06
 ahungrycheetahtakesanimpalaandeatsit 0.05
 ahungrycrabpicksremainsbeforealgae 0.40
 ahungrycrocodilegrabsdrownsandrollsitsprey 0.44
@@ -248,6 +253,7 @@ ahungryworkereatsoneseedfromthefoodstore 9.13
 ahurtcubcutstheduetcleanly 0.74
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.12
 ahurtottercutstheduetcleanly 0.11
+ahyenastayswhatitisoverasaveandload 0.00
 akingbaboonspidergetsbyarootsteponablock 0.19
 akingbaboonspidergoesupanddownablockonitsmoves 0.51
 akopjecavernstandswholewithskylightrimstonepoolsandsaltgallery 0.01
@@ -281,6 +287,7 @@ alittleshepherdstreecutorburnedleavesnothinghanging 0.26
 aloadfallswhenitsnestislost 0.35
 alocustsavedintheaircomesdownaftertheload 0.01
 aloessansevieriaandberriesgrow 0.00
+alonehyenarunsfromalion 0.01
 aloneotterswimmingfastporpoises 0.36
 alonequeenfoundshercolonyandraisesherfirstworkers 5.74
 alyingpridestaresataplayerandstaysdown 0.30
@@ -572,6 +579,7 @@ atreeonastepstandstillitiscut 0.38
 atreeopensitsholeonlyoutofsight 0.00
 atumbleweedisopenedbrokenorburnt 0.14
 atumbleweedrollshopsastepandisheldbyrocksandtrunks 0.27
+avulturekeepsitscoathungerandflightoverasaveandload 0.00
 awalkingandatrottingbuffalowheelontheirturnclips 0.53
 awalkingplayeriswarnedbluffedthenstruckforsteppingin 0.65
 awalkingplayeriswarnedthenchargedandasecondgetstheirownwarning 0.09
@@ -701,7 +709,10 @@ holestaketurnsnearfoodfirstandmoreintherain 0.77
 honeybadgersspawnbythemselvesonopenground 0.00
 hungrybullfrogshuntsnailsonthepondbed 0.78
 hungrydragonflytakesaflyfromacloud 0.12
+hungryvulturescomedowntoacarcassandeat 0.03
 hungrywaterbugmovesontowardprey 0.03
+hyenasareupbynightandliebyday 0.02
+hyenasspawnbythemselvesonlyonthedeadwoodflatsasaclan 0.00
 idlematabelenapandwakewhenhurt 0.33
 idletermitesnevernapbutcleantheirantennae 0.10
 idleworkersnapandwakewhenhurt 0.13
@@ -985,6 +996,7 @@ thetreeholeshalvesgotogether 0.00
 thewindgetsthroughthedeadforest 0.03
 thornscatchtumbleweedstillastronggust 0.08
 thornytwigsprickbiganimalsbutnotinsects 0.44
+threehyenasstanduptoalion 0.02
 tilapiaandcrabseattheeggs 0.00
 tilapiaandcrabsnibbleanunguardedfrogeggmat 0.01
 tilapiabreedinanestpitandthemotherkeepsherfryinhermouth 0.00
@@ -1003,6 +1015,7 @@ twomothsnevershareaholeandneithergoesintoahollow 0.46
 twoottersplaytherearsparduettoitsend 0.33
 twoottersplaytherollandtangleondryground 0.08
 twootterssparintheshallows 0.54
+vulturesspawnbythemselvesonlyonthedeadwoodflats 0.00
 walkingoffinthewarningcalmsit 0.33
 warthogsitescomeabout110blocksapartnearmud 0.20
 warthogslookandmeasurebyageandsex 0.12

@@ -69,6 +69,8 @@ public class SavannaEvents {
         event.put(SavannaEntities.IMPALA.get(), com.antcolonies.savanna.animal.ImpalaEntity.createAttributes().build());
         event.put(SavannaEntities.GEMSBOK.get(), com.antcolonies.savanna.animal.GemsbokEntity.createAttributes().build());
         event.put(SavannaEntities.CHEETAH.get(), com.antcolonies.savanna.animal.CheetahEntity.createAttributes().build());
+        event.put(SavannaEntities.VULTURE.get(), com.antcolonies.savanna.animal.VultureEntity.createAttributes().build());
+        event.put(SavannaEntities.SPOTTED_HYENA.get(), com.antcolonies.savanna.animal.SpottedHyenaEntity.createAttributes().build());
         event.put(SavannaEntities.KING_BABOON_SPIDER.get(), com.antcolonies.savanna.animal.KingBaboonSpiderEntity.createAttributes().build());
         event.put(SavannaEntities.ARMORED_GROUND_CRICKET.get(), com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.createAttributes().build());
         event.put(SavannaEntities.PICASSO_SHIELD_BUG.get(), com.antcolonies.savanna.animal.PicassoShieldBugEntity.createAttributes().build());
@@ -146,6 +148,12 @@ public class SavannaEvents {
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(SavannaEntities.GEMSBOK.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.GemsbokEntity::canSpawn),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SavannaEntities.SPOTTED_HYENA.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.SpottedHyenaEntity::canSpawn),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SavannaEntities.VULTURE.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.VultureEntity::canSpawn),
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(SavannaEntities.CHEETAH.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.CheetahEntity::canSpawn),
@@ -597,6 +605,8 @@ public class SavannaEvents {
             event.accept(SavannaItems.IMPALA_SPAWN_EGG);
             event.accept(SavannaItems.GEMSBOK_SPAWN_EGG);
             event.accept(SavannaItems.CHEETAH_SPAWN_EGG);
+            event.accept(SavannaItems.VULTURE_SPAWN_EGG);
+            event.accept(SavannaItems.SPOTTED_HYENA_SPAWN_EGG);
             event.accept(SavannaItems.KING_BABOON_SPIDER_SPAWN_EGG);
             event.accept(SavannaItems.ARMORED_GROUND_CRICKET_SPAWN_EGG);
             event.accept(SavannaItems.PICASSO_SHIELD_BUG_SPAWN_EGG);

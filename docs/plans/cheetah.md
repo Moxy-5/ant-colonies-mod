@@ -19,7 +19,7 @@ duets are Neon's (`docs/handoff/cheetah.md`). Code: `animal/CheetahEntity` (body
   A duet needs flat open ground 9 to 12 blocks across; on rougher ground it leaps (`pounce`) and the impala falls; never through a fence or a wall.
 - **The meal.** The impala's body stays as a carcass (16 bites; it rots in a day, its bones crumble in another). The
   cheetah lies panting beside it 15 seconds, then eats 8 bites; the rest is left for others.
-- **Fears.** Grown lions within 16 blocks, a player walking within 7 (crouching 3; one who keeps still is minded no more),
+- **Fears.** Grown lions within 16 blocks, a grown hyena within 6 (it leaves its carcass to one), a player walking within 7 (crouching 3; one who keeps still is minded no more),
   and whoever hurts it. It runs, never fights, and may come back to its meal.
 - **The impala's side.** It notices a cheetah in the open at 32 blocks and runs at 14; one creeping up, at 14 and 5 (2 with
   its own head down); one chasing, at 24. The whole herd explodes as for a lion.

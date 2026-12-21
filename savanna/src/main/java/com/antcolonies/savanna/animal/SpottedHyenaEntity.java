@@ -1,0 +1,876 @@
+package com.antcolonies.savanna.animal;
+
+import java.util.Comparator;
+import java.util.List;
+
+import javax.annotation.Nullable;
+
+import com.antcolonies.animal.AnimalLife;
+import com.antcolonies.animal.Attention;
+import com.antcolonies.animal.HasLife;
+import com.antcolonies.animal.TrueFloors;
+import com.antcolonies.colony.Colony;
+import com.antcolonies.colony.GroundTop;
+import com.antcolonies.colony.LandReady;
+import com.antcolonies.entity.body.BlockMoves;
+import com.antcolonies.entity.body.BodyPlans;
+import com.antcolonies.entity.body.ClipMap;
+import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.GaitShift;
+import com.antcolonies.entity.body.Gaits;
+import com.antcolonies.entity.body.MoveRider;
+import com.antcolonies.entity.body.SteadyController;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.registry.SavannaSounds;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * The spotted hyena (2026-12-21, {@code docs/plans/spotted-hyena.md}; Neon's model, two coats, the dark cub's coat, 22 clips
+ * and voice, {@code docs/handoff/spotted_hyena.md}): the clan that comes out at dusk and eats what others killed, bones and
+ * all. Animals are fun first: every number my pick.
+ * <p>
+ * A clan is the hyenas within {@link #CLAN_REACH}, led by a grown female ({@link #leader}); the world sends one and it brings
+ * its clan ({@link #bringClan}). Alone it runs from lions; three grown ones or more stand their ground ({@link #stands}) in a
+ * bluff, till a lion comes at them in earnest and they scatter. The rest of its nights and days: {@link SpottedHyenaGoals}.
+ */
+public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+    /** What it is doing (synced). Calm is standing, or on the move. */
+    public static final byte CALM = 0, SIT_DOWN = 1, SIT = 2, SIT_UP = 3, REST_DOWN = 4, REST = 5, REST_UP = 6, DRINK = 7,
+            BITE = 8, SNIFF = 9, LAUGH = 10, BRISTLE = 11, FEED = 12, CRUNCH = 13, HURT = 14;
+    /** Each doing's clip, by its number (calm: standing, {@code idle}). */
+    static final String[] DOING_CLIPS = {"idle", "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "drink", "bite",
+            "sniff", "laugh", "threat_bristle", "feed", "bone_crunch", "hurt"};
+    /** The clips' beats (clip ticks, Neon's card): the voice, the jaws' snap, a bone's crack, the tear of meat; and two loops' lengths. */
+    static final int LAUGH_AT = 1, GROWL_AT = 1, BARK_AT = 3, SNAP_AT = 6, CRACK_AT = 3, TEAR_AT = 18, FEED_LOOP = 48, CRUNCH_LOOP = 32;
+
+    /** Its two grown coats (synced, saved): sandy ochre, and about one in three pale ash. A cub wears the dark cub's. */
+    public static final byte COAT_OCHRE = 0, COAT_ASH = 1;
+    static final float ASH_SHARE = 0.35F;
+
+    /** Drawn at the model's 16 px a block; a cub at its life's size of it (0.55, {@code animal_life/spotted_hyena.json}). */
+    public static final float MODEL_SCALE = 1.0F;
+    /** The clips' blend (ticks), read by {@code tools/clip_check.py} (its plan's {@code checks.blend}). */
+    public static final int BLEND = 6;
+    /** Within this many blocks of a player it is never removed. */
+    static final double KEEP_NEAR = 96.0;
+    /** Its paces on level land (blocks a second): walking, trotting, loping, and running for its life. */
+    public static final double WALK_PACE = 0.9, TROT_PACE = 2.1, LOPE_PACE = 3.2, FLEE_PACE = 6.0;
+    /** It moved within this many ticks: it is drawn on the move. */
+    static final int WALK_HOLD = 3;
+    /** It turns at most this much a tick (degrees) on the move, and on the spot to face something. */
+    static final float MAX_TURN = 40.0F, FACE_TURN = 14.0F;
+
+    /** Hyenas within this many blocks are one clan; those within {@link #TOGETHER} count when it comes to standing up to a lion. */
+    static final double CLAN_REACH = 32.0, TOGETHER = 12.0;
+    /** This many grown ones together stand their ground. */
+    public static final int BOLD_CLAN = 3;
+    /** It minds a grown lion within this many blocks. */
+    static final double LION_REACH = 16.0;
+    /** Ticks a clan that a lion came at has lost its nerve for, it lets a lion be after its bluff for, and it snaps back at whoever hurt it. */
+    static final int NERVE_TICKS = 1200, BLUFFED_TICKS = 1200, SNAP_TICKS = 160;
+    /** A meal (bites), and how long it is full after one (ticks: three quarters of a day). */
+    static final int MEAL = 10, FULL_TICKS = 18000;
+    /** Its day's rest: from 5:30 to 18:00 (the day clock: 0 is 6:00); each its own few minutes later. */
+    static final int REST_FROM = 23500, REST_TO = 12000;
+
+    private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(SpottedHyenaEntity.class);
+    private static final EntityDataAccessor<Byte> DATA_DOING = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.BYTE);
+    /** Counted up at every doing started, so the same one-shot started again plays from its start. */
+    private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
+    /** Its block moves (Neon's {@code step_up} and {@code step_down}, at a walk). */
+    public static final BlockMoves MOVES = BlockMoves.of(SpottedHyenaEntity.class, SavannaMod.MODID, "spotted_hyena");
+    /** Who leads a clan: a grown female before a grown male before a cub, then the lower id, so every member picks the same one. */
+    private static final Comparator<SpottedHyenaEntity> LEADS = Comparator.comparing(SpottedHyenaEntity::isCub)
+            .thenComparing(h -> h.life.isMale()).thenComparing(Entity::getUUID);
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final AnimalLife life;
+    /** Its gaits from its body plan, and its postures and the clips between them. */
+    final Gaits gaits = BodyPlans.gaitsOf("spotted_hyena");
+    final ClipMap clipMap = BodyPlans.clipMapOf("spotted_hyena");
+    /** The gait drawn (client): a change waits for the stride's matching moment. */
+    private final GaitShift gaitShift = new GaitShift();
+    /**
+     * Rides a grown one up and down a block at a walk; faster, or smaller, it takes Minecraft's own step. Its body 1.15 blocks
+     * ahead of its box's middle to the nose, 0.85 behind to the tail and 1.34 tall, its paws 2.72 px out (its geo, 2026-12-21).
+     */
+    private final MoveRider rider = new MoveRider(this, new MoveRider.Setup(MOVES, DATA_MOVE)
+            .edge(MoveRider.Edge.UP, "step_up").edge(MoveRider.Edge.DOWN, "step_down")
+            .modelScale(MODEL_SCALE).feetOut(2.72).body(1.15, 0.85, 1.34).smallest(0.9));
+
+    /** The game tick its doing started. */
+    private int doingSince;
+    /** The last tick it moved, and how far a tick, eased (for the clips). */
+    private int movedTick = -100;
+    private double stride;
+    /** Drawing only: the doing whose clip was last started. */
+    private int shownDoingId = -1;
+
+    /** Its clan as last looked for, its leader, and the tick it looks again. */
+    private List<SpottedHyenaEntity> clan = List.of();
+    @Nullable
+    private SpottedHyenaEntity leader;
+    private int clanCheck;
+
+    /** What it runs from (or, not in a panic, only backs off from), till it is this far off or till this tick. */
+    @Nullable
+    Entity fright;
+    boolean panic;
+    double clearAt;
+    private int frightUntil;
+    /** The lion or cheetah it stands up to now, and since when. */
+    @Nullable
+    LivingEntity rival;
+    int rivalSince;
+    /** Till when (its tick) it lets lions, and cheetahs, be after its bluff; and till when a clan scattered by a lion does not stand again. */
+    private int lionsLetBe, cheetahsLetBe, nerveLost;
+    /** Whom it snaps back at, and until when. */
+    @Nullable
+    LivingEntity foe;
+    int foeUntil;
+    /** The carcass it is going to or eats at, and which place round it is its own (-1: none). */
+    @Nullable
+    RemainsEntity food;
+    int place = -1;
+    /** Bites eaten of this meal, and the world's time it is hungry again from. */
+    int eaten;
+    long hungryAt;
+    /** The night it last drank. */
+    long drankNight = -1;
+    private final Wariness players = new Wariness();
+    /** Led by a game test or the film camera ("Led:1b"): its own goals are off, so only where it is sent moves it. */
+    public boolean led;
+
+    /** Where its eyes go (drawn only, {@code client/SpottedHyenaModel}): a lion or a cheetah near, a player within 10, else anything stirring within 8. */
+    public final Attention attention = new Attention(20.0, SpottedHyenaEntity::catchesEye);
+
+    public SpottedHyenaEntity(EntityType<? extends SpottedHyenaEntity> type, Level level) {
+        super(type, level);
+        life = new AnimalLife(this, DATA_LIFE);
+        moveControl = new HeavyTurn(this, MAX_TURN);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 24.0).add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.STEP_HEIGHT, 1.0).add(Attributes.ATTACK_DAMAGE, 4.0).add(Attributes.FOLLOW_RANGE, 56.0);
+    }
+
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
+    }
+
+    @Override
+    protected void registerGoals() {
+        SpottedHyenaGoals.register(this, goalSelector);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        AnimalLife.define(builder, DATA_LIFE);
+        builder.define(DATA_DOING, CALM);
+        builder.define(DATA_DOING_ID, 0);
+        builder.define(DATA_COAT, COAT_OCHRE);
+        MoveRider.define(builder, DATA_MOVE);
+    }
+
+    // --- its life and look --------------------------------------------------------------------------------------------
+
+    @Override
+    public AnimalLife life() {
+        return life;
+    }
+
+    /** Whether it is a cub: small, in the dark coat (after that a teen is a small grown one). */
+    public boolean isCub() {
+        return life.isYoung();
+    }
+
+    @Override
+    public void grew() {
+        var hp = getAttribute(Attributes.MAX_HEALTH);
+        double max = isCub() ? 10.0 : 24.0;
+        if (hp != null && hp.getBaseValue() != max) {
+            boolean whole = getHealth() >= getMaxHealth();
+            hp.setBaseValue(max);
+            setHealth(whole ? (float) max : Math.min(getHealth(), (float) max));
+        }
+        refreshDimensions();                                 // (its box takes its size at once, not a tick after a load)
+    }
+
+    /** Makes it a cub (a clan's own, and tests). */
+    public void becomeCub() {
+        life.setUp(true, random);
+        grew();
+    }
+
+    public byte coat() {
+        return entityData.get(DATA_COAT);
+    }
+
+    public void setCoat(byte coat) {
+        entityData.set(DATA_COAT, coat == COAT_ASH ? COAT_ASH : COAT_OCHRE);
+    }
+
+    // --- its clan -----------------------------------------------------------------------------------------------------
+
+    /** The other living hyenas within {@link #CLAN_REACH} (looked for again every two seconds). Server side. */
+    List<SpottedHyenaEntity> clan() {
+        if (tickCount >= clanCheck || leader != null && !leader.isAlive()) {
+            clanCheck = tickCount + 40;
+            clan = level().getEntitiesOfClass(SpottedHyenaEntity.class, getBoundingBox().inflate(CLAN_REACH, 12.0, CLAN_REACH),
+                    o -> o != this && o.isAlive());
+            leader = this;
+            for (SpottedHyenaEntity o : clan) {
+                if (LEADS.compare(o, leader) < 0) {
+                    leader = o;
+                }
+            }
+        }
+        return clan;
+    }
+
+    /** The one its clan keeps near (itself, if it leads or is alone). */
+    SpottedHyenaEntity leader() {
+        clan();
+        return leader == null ? this : leader;
+    }
+
+    /** How many grown ones stand together here, itself counted. */
+    public int strength() {
+        int n = isCub() ? 0 : 1;
+        for (SpottedHyenaEntity o : clan()) {
+            if (o.isAlive() && !o.isCub() && distanceToSqr(o) < TOGETHER * TOGETHER) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Whether it would stand up to this many lions: a grown one, three or more together and more than they, its nerve not just lost. */
+    boolean stands(int lions) {
+        int n = strength();
+        return !isCub() && tickCount >= nerveLost && n >= BOLD_CLAN && n > lions;
+    }
+
+    // --- its night and day (the one shared day clock) -----------------------------------------------------------------
+
+    /** The day clock where it is, its own few minutes behind (0 is 6:00, 24,000 a day, counting on over the days). */
+    private long clock() {
+        return Colony.dayTimeAt(level(), blockPosition()) - Math.floorMod(getUUID().hashCode(), 300);
+    }
+
+    /** Whether it is its time to lie up: from first light to dusk. */
+    public boolean restTime() {
+        long t = Math.floorMod(clock(), 24000L);
+        return t >= REST_FROM || t < REST_TO;
+    }
+
+    /** Which night it is (one number from 18:00 to 18:00). */
+    long night() {
+        return Math.floorDiv(clock() + 12000L, 24000L);
+    }
+
+    public boolean hungry() {
+        return level().getGameTime() >= hungryAt;
+    }
+
+    /** It has eaten its fill. */
+    void full() {
+        eaten = 0;
+        hungryAt = level().getGameTime() + FULL_TICKS;
+    }
+
+    // --- what it does -------------------------------------------------------------------------------------------------
+
+    boolean free() {
+        return !led;
+    }
+
+    public byte doing() {
+        return entityData.get(DATA_DOING);
+    }
+
+    /** Starts a doing and its clip; the one it is on already goes on, unless it is a one-shot that has played out (it plays again). */
+    public void setDoing(byte doing) {
+        byte now = doing();
+        if (doing == now && !(oneShot(now) && playedOut())) {
+            return;
+        }
+        doingSince = tickCount;
+        entityData.set(DATA_DOING, doing);
+        entityData.set(DATA_DOING_ID, entityData.get(DATA_DOING_ID) + 1);
+    }
+
+    /** How far into its doing's clip it is (clip ticks; below 0 while the clip is still being eased into). */
+    int clipTick() {
+        return tickCount - doingSince - BLEND;
+    }
+
+    /** A doing whose clip plays once (its clip file says so). */
+    static boolean oneShot(byte doing) {
+        return doing > CALM && doing < DOING_CLIPS.length && !clips().loops(DOING_CLIPS[doing]);
+    }
+
+    /** Whether its doing is a one-shot that has played out. */
+    boolean playedOut() {
+        byte d = doing();
+        return oneShot(d) && clipTick() >= clips().ticks(DOING_CLIPS[d]);
+    }
+
+    /** The doing whose clip this is (calm: a clip that is none of them). */
+    private static byte doingOf(String clip) {
+        return (byte) Math.max(CALM, List.of(DOING_CLIPS).indexOf(clip));
+    }
+
+    /** Asks for a doing: its clip map walks the way there (up first, or down, then the clip). True once on it. */
+    boolean want(byte doing) {
+        setDoing(doingOf(clipMap.toward(DOING_CLIPS[doing()], playedOut(), DOING_CLIPS[doing])));
+        return doing() == doing;
+    }
+
+    /** Asks to be on its feet to move off: up from lying or sitting first, a standing clip stopped. True once it may. */
+    boolean onFeet() {
+        String way = clipMap.way(DOING_CLIPS[doing()], playedOut(), ClipMap.STANDING);
+        setDoing(way == null ? CALM : doingOf(way));
+        return way == null;
+    }
+
+    /** Whether it lies or sits (or is on its way down or up). */
+    public boolean down() {
+        byte d = doing();
+        return d >= SIT_DOWN && d <= REST_UP;
+    }
+
+    /** The speed setting that moves it this many blocks a second on level land (the honey badger's sum); a cub's legs are shorter. */
+    double speedFor(double blocksPerSecond) {
+        return Math.sqrt(blocksPerSecond * Mth.clamp(getScale(), 0.6F, 1.0F) / 20.0 * 0.454) / getAttributeValue(Attributes.MOVEMENT_SPEED);
+    }
+
+    // --- what it fears, and what it stands up to ----------------------------------------------------------------------
+
+    private static double catchesEye(Entity seen, double distance, boolean moving) {
+        if (seen instanceof Player p) {
+            return Attention.playerInReach(p, distance, 10.0, 5.0) && !p.isSpectator() ? 0.6 : 0;
+        }
+        if (seen instanceof LionEntity || seen instanceof CheetahEntity) {
+            return 0.4;
+        }
+        return moving && distance < 8.0 ? 1.5 : 0;
+    }
+
+    /** Whether it runs or backs off from something now. */
+    public boolean frightened() {
+        return fright != null && fright.isAlive() && tickCount < frightUntil;
+    }
+
+    /** Runs for its life till it is 28 blocks off; whatever it was at is dropped. */
+    void runFrom(Entity from) {
+        fright(from, true, 28.0);
+    }
+
+    /** Backs off at a lope till it is this far off. */
+    void backOff(Entity from, double clear) {
+        fright(from, false, clear);
+    }
+
+    private void fright(Entity from, boolean inPanic, double clear) {
+        fright = from;
+        panic = inPanic;
+        clearAt = clear;
+        frightUntil = tickCount + 240;
+        rival = null;
+        foe = null;
+        food = null;
+    }
+
+    /** It has bluffed long enough: it lets this one be for a while, and with nothing here to hold it moves off. */
+    void bluffed(LivingEntity by) {
+        if (by instanceof LionEntity) {
+            lionsLetBe = tickCount + BLUFFED_TICKS;
+        } else {
+            cheetahsLetBe = tickCount + BLUFFED_TICKS;
+        }
+        rival = null;
+        if (food == null) {
+            backOff(by, 26.0);
+        }
+    }
+
+    /**
+     * Looks about twice a second. A lion that is after a hyena scatters the clan; another grown one within
+     * {@link #LION_REACH} sends it running if it is alone, a cub or outnumbered, and else is stood up to; so is a cheetah near
+     * the carcass it is after, even by one alone. A player coming near (7 blocks, crouching 3; one who keeps still a while is
+     * minded no more) it backs off from, but a clan at its meal lets them come to 3 and a half.
+     */
+    private void watch() {
+        if ((tickCount + getId()) % 10 != 0) {
+            return;
+        }
+        LionEntity lion = null;
+        CheetahEntity cheetah = null;
+        Player player = null;
+        int lions = 0;
+        for (Entity e : level().getEntities(this, getBoundingBox().inflate(LION_REACH, 6.0, LION_REACH))) {
+            if (e instanceof LionEntity l && l.isAlive() && !l.isCub() && !l.frozen()) {
+                if (l.angryAt() instanceof SpottedHyenaEntity) {
+                    scatter(l);
+                    return;
+                }
+                lions++;
+                lion = nearer(lion, l);
+            } else if (e instanceof CheetahEntity c && c.isAlive()) {
+                cheetah = nearer(cheetah, c);
+            } else if (e instanceof Player p && !p.isSpectator() && !p.isInvisible() && players.minds(p, tickCount)
+                    && distanceTo(p) < (p.isCrouching() ? 3.0 : food != null && strength() >= BOLD_CLAN ? 3.5 : 7.0)) {
+                player = nearer(player, p);
+            }
+        }
+        if (foe != null) {
+            return;
+        }
+        if (lion != null) {
+            if (isCub() && leader() != this && leader().stands(lions)) {
+                if (distanceTo(lion) < 8.0) {
+                    backOff(lion, 14.0);                     // behind the grown ones
+                }
+            } else if (!stands(lions)) {
+                runFrom(lion);
+            } else if (rival == null && !frightened() && (tickCount >= lionsLetBe || distanceTo(lion) < 2.5)) {
+                standUpTo(lion);
+            }
+        } else if (cheetah != null && food != null && rival == null && !isCub() && tickCount >= cheetahsLetBe) {
+            standUpTo(cheetah);
+        }
+        if (player != null && rival == null && !frightened()) {
+            backOff(player, 14.0);
+        }
+    }
+
+    @Nullable
+    private <T extends Entity> T nearer(@Nullable T a, T b) {
+        return a == null || distanceToSqr(b) < distanceToSqr(a) ? b : a;
+    }
+
+    private void standUpTo(LivingEntity e) {
+        rival = e;
+        rivalSince = tickCount;
+    }
+
+    /** A lion comes at them in earnest: the whole clan runs, and does not stand up to a lion again for a minute. */
+    private void scatter(LivingEntity from) {
+        lostNerve(from);
+        for (SpottedHyenaEntity o : clan()) {
+            o.lostNerve(from);
+        }
+    }
+
+    private void lostNerve(LivingEntity from) {
+        nerveLost = tickCount + NERVE_TICKS;
+        if (free()) {
+            runFrom(from);
+        }
+    }
+
+    /**
+     * Hurt by a lion, the clan scatters. By anything else: three or more grown ones together snap back for eight seconds;
+     * fewer (or a cub, or at one that cannot be hurt) run, and those near with it.
+     */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (!hit || level().isClientSide || !isAlive() || !free() || !(source.getEntity() instanceof LivingEntity by) || by instanceof SpottedHyenaEntity) {
+            return hit;
+        }
+        if (!down()) {
+            setDoing(HURT);
+        }
+        if (by instanceof LionEntity) {
+            scatter(by);
+            return true;
+        }
+        boolean back = Anger.canBeFoe(by) && strength() >= BOLD_CLAN;
+        meet(by, back);
+        for (SpottedHyenaEntity o : clan()) {
+            if (o.free() && distanceToSqr(o) < 16.0 * 16.0) {
+                o.meet(by, back);
+            }
+        }
+        return true;
+    }
+
+    /** A clan mate or itself is hurt by this one: it snaps back, or runs. */
+    private void meet(LivingEntity by, boolean back) {
+        if (!back || isCub()) {
+            runFrom(by);
+            return;
+        }
+        fright = null;
+        rival = null;
+        food = null;
+        foe = by;
+        foeUntil = tickCount + SNAP_TICKS;
+    }
+
+    // --- its body -----------------------------------------------------------------------------------------------------
+
+    /** Its block moves' rider (both sides). */
+    public MoveRider rider() {
+        return rider;
+    }
+
+    /** On a block move its move places it; else it walks as any animal. */
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (!rider.travel(mayStartMove())) {
+            super.travel(travelVector);
+        }
+    }
+
+    /** Whether a block move may start: calm at a walk (faster: Minecraft's own step). */
+    private boolean mayStartMove() {
+        return doing() == CALM && !frightened() && foe == null && !isDeadOrDying()
+                && "walk".equals(gaits.pick(Gaits.perSize(stride, drawnSize())).clip());
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        rider.noteMoved();
+        double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
+        if (moved > 0.004) {
+            // a start from standing takes its real first move (BUGS 486)
+            stride = tickCount - movedTick > WALK_HOLD ? moved : stride + (moved - stride) * 0.5;
+            movedTick = tickCount;
+        }
+        if (level().isClientSide) {
+            attention.tick(this);
+            return;
+        }
+        if (rider.play() != null && (hurtTime > 0 || doing() != CALM)) {
+            rider.cut();                                     // hurt, or a doing of its own: it stops where it is
+        }
+        if (!isAlive()) {
+            return;
+        }
+        voice();
+        if (led) {
+            return;
+        }
+        watch();
+        if (playedOut()) {
+            setDoing(doingOf(clipMap.after(DOING_CLIPS[doing()])));   // what its clip map says it leads into
+        }
+    }
+
+    /** Its voice and its jaws, at its clips' own beats (a loop's growl every third time round). */
+    private void voice() {
+        int t = clipTick();
+        switch (doing()) {
+            case LAUGH -> sound(t == LAUGH_AT, SavannaSounds.HYENA_LAUGH.get(), 2.0F);
+            case BRISTLE -> sound(t >= 0 && t % (3 * clips().ticks("threat_bristle")) == GROWL_AT, SavannaSounds.HYENA_GROWL.get(), 1.5F);
+            case BITE -> sound(t == BARK_AT, SavannaSounds.HYENA_BITE.get(), 1.0F);
+            case CRUNCH -> sound(t >= 0 && t % CRUNCH_LOOP == CRACK_AT, SavannaSounds.HYENA_BONE_CRUNCH.get(), 1.0F);
+            default -> {
+            }
+        }
+    }
+
+    private void sound(boolean now, SoundEvent sound, float volume) {
+        if (now) {
+            playSound(sound, volume, getVoicePitch());
+        }
+    }
+
+    /** Whether it is on the move (drawing only): it moved within the last {@link #WALK_HOLD} ticks. */
+    public boolean walking() {
+        return tickCount - movedTick <= WALK_HOLD;
+    }
+
+    /** Its drawn size (its life's size times its model's scale): its stride's yardstick. */
+    private double drawnSize() {
+        return getScale() * MODEL_SCALE;
+    }
+
+    /** The death clip is played to its end, and it lies a second more before the body goes. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime >= clips().ticks("death") + BLEND + 20 && !level().isClientSide() && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(Entity.RemovalReason.KILLED);
+        }
+    }
+
+    /** Kept near a player, else removed far away (Minecraft's own rule past 128). */
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led;
+    }
+
+    /** Lying or sitting, nothing pushes it about. */
+    @Override
+    public boolean isPushable() {
+        return !down() && super.isPushable();
+    }
+
+    /** Drawn while its nose or tail is still in sight. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(1.0, 0.5, 1.0);
+    }
+
+    // --- spawning by itself (the spawning check list) -----------------------------------------------------------------
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData data) {
+        SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
+        var follow = getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow != null) {
+            follow.removeModifiers();                        // Minecraft's random bonus off: its reaches are rules
+        }
+        RandomSource dice = level.getRandom();
+        life.setUp(false, dice);
+        grew();
+        setCoat(dice.nextFloat() < ASH_SHARE ? COAT_ASH : COAT_OCHRE);
+        if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
+            hungryAt = level.getLevel().getGameTime() + dice.nextInt(12000);   // (one from an egg is hungry at once)
+            bringClan(level, difficulty);
+        }
+        return out;
+    }
+
+    /** The one the world sends brings its clan: 2 to 4 more grown ones and up to 2 cubs, each on ground of its own within 5 blocks. */
+    private void bringClan(ServerLevelAccessor level, DifficultyInstance difficulty) {
+        RandomSource dice = level.getRandom();
+        int grown = 2 + dice.nextInt(3), all = grown + dice.nextInt(3);
+        BlockPos at = blockPosition();
+        for (int tries = 0, placed = 0; placed < all && tries < 80; tries++) {
+            int x = at.getX() + dice.nextInt(11) - 5, z = at.getZ() + dice.nextInt(11) - 5;
+            if (x == at.getX() && z == at.getZ() || !LandReady.at(level, x, z)) {
+                continue;
+            }
+            BlockPos cell = GroundTop.cell(level, x, z);
+            if (Math.abs(cell.getY() - at.getY()) > 3 || !canSpawn(SavannaEntities.SPOTTED_HYENA.get(), level, MobSpawnType.NATURAL, cell, dice)
+                    || !level.noCollision(getType().getSpawnAABB(x + 0.5, cell.getY(), z + 0.5))) {
+                continue;
+            }
+            SpottedHyenaEntity mate = SavannaEntities.SPOTTED_HYENA.get().create(level.getLevel());
+            if (mate == null) {
+                return;
+            }
+            mate.moveTo(x + 0.5, cell.getY(), z + 0.5, dice.nextFloat() * 360.0F, 0.0F);
+            mate.finalizeSpawn(level, difficulty, MobSpawnType.EVENT, null);
+            if (placed >= grown) {
+                mate.becomeCub();
+            }
+            mate.hungryAt = hungryAt;
+            level.addFreshEntityWithPassengers(mate);
+            placed++;
+        }
+    }
+
+    /**
+     * Where it may spawn by itself: on grass, earth or the flats' hard pan (never mud), out of water, at the ground's top in its
+     * column with nothing over it but leaves (the honey badger's rule).
+     */
+    public static boolean canSpawn(EntityType<SpottedHyenaEntity> type, LevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
+        BlockState ground = level.getBlockState(pos.below());
+        return ground.is(BlockTags.DIRT) && !ground.is(Blocks.MUD) && level.getFluidState(pos).isEmpty()
+                && !level.getFluidState(pos.below()).is(FluidTags.WATER) && pos.getY() == GroundTop.y(level, pos.getX(), pos.getZ());
+    }
+
+    /** The world's own rules (light, grass blocks only) do not apply: its spawn rule has said where it may be. */
+    @Override
+    public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
+        return true;
+    }
+
+    // --- saving -------------------------------------------------------------------------------------------------------
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        life.save(tag);
+        tag.putByte("Coat", coat());
+        tag.putLong("HungryAt", hungryAt);
+        tag.putInt("Eaten", eaten);
+        tag.putLong("DrankNight", drankNight);
+        if (led) {
+            tag.putBoolean("Led", true);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        life.load(tag);
+        grew();
+        setCoat(tag.getByte("Coat"));
+        hungryAt = tag.getLong("HungryAt");
+        eaten = tag.getInt("Eaten");
+        drankNight = tag.contains("DrankNight") ? tag.getLong("DrankNight") : -1;
+        led = tag.getBoolean("Led");
+    }
+
+    /** For the in-game camera's recordings: its doing, whom it stands up to, its meal, its block move. */
+    @Override
+    public void filmFacts(java.util.Map<String, Object> out) {
+        out.put("doing", DOING_CLIPS[doing()]);
+        out.put("rival", rival == null ? "" : String.format("%s at %.1f", rival.getName().getString(), distanceTo(rival)));
+        out.put("food", food == null ? "" : String.format("%d bites at %.1f", food.bitesLeft(), distanceTo(food)));
+        out.put("move", rider.clip());
+    }
+
+    /** For game tests: it has just eaten its fill. */
+    public void eatFillForTests() {
+        full();
+    }
+
+    /** What it is about, for tests' messages. */
+    public String about() {
+        return "doing " + DOING_CLIPS[doing()] + (isCub() ? ", a cub" : "") + ", " + strength() + " together, fright "
+                + (frightened() ? fright.getName().getString() : "-") + ", rival " + (rival == null ? "-" : rival.getName().getString())
+                + ", food " + (food == null ? "-" : String.format("%.1f off", distanceTo(food))) + ", eaten " + eaten + ", hungry " + hungry()
+                + ", rest time " + restTime() + ", at " + blockPosition();
+    }
+
+    // --- sounds (Neon's; its voice: {@link #voice}) -------------------------------------------------------------------
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SavannaSounds.HYENA_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SavannaSounds.HYENA_DEATH.get();
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return (isCub() ? 1.4F : 1.0F) + (random.nextFloat() - 0.5F) * 0.08F;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(SoundEvents.WOLF_STEP, 0.1F, 0.85F);
+    }
+
+    // --- clips --------------------------------------------------------------------------------------------------------
+
+    /** Its clips as its clip file says them (each one's length and whether it loops). */
+    static Clips clips() {
+        return Clips.of(SpottedHyenaEntity.class, SavannaMod.MODID, "spotted_hyena");
+    }
+
+    /** Clips named by the film camera ({@code film:<clip>}, played looped), and its block moves' clips. */
+    private static final java.util.Map<String, RawAnimation> FILM_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, RawAnimation> MOVE_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((h, clip, tick) -> h.rider.clock(clip, tick)));
+    }
+
+    /** How fast its idling, sitting, lying and sniffing play: 0.92 to 1.08 of their speed, fixed for each hyena. */
+    private double loopRate() {
+        long bits = getUUID().getLeastSignificantBits() ^ getUUID().getMostSignificantBits();
+        return 0.92 + 0.16 * (Math.floorMod(bits, 1000L) / 999.0);
+    }
+
+    private PlayState animate(AnimationState<SpottedHyenaEntity> state) {
+        AnimationController<SpottedHyenaEntity> player = state.getController();
+        player.setAnimationSpeed(1.0);
+        Component film = getCustomName();
+        if (film != null && film.getString().startsWith("film:")) {
+            return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
+        }
+        if (isDeadOrDying()) {
+            return state.setAndContinue(DEATH);
+        }
+        BlockMoves.Play move = rider.play();
+        if (move != null) {
+            if (move.turning(level().getGameTime())) {
+                // turning square to the step on the spot first: its walk at half its pace, its paws stepping round
+                player.setAnimationSpeed(0.5);
+                return state.setAndContinue(gaits.of("walk").loop());
+            }
+            return state.setAndContinue(MOVE_CLIPS.computeIfAbsent(MOVES.clip(move), n -> RawAnimation.begin().thenPlayAndHold(n)));
+        }
+        byte d = doing();
+        int id = entityData.get(DATA_DOING_ID);
+        if (id != shownDoingId) {
+            shownDoingId = id;
+            if (d != CALM) {
+                player.forceAnimationReset();                // a new doing: its clip from the start
+            }
+        }
+        if (d > CALM && d < DOING_CLIPS.length) {
+            if (d == SIT || d == REST || d == SNIFF) {
+                player.setAnimationSpeed(loopRate());        // (the others keep time with their sounds and bites)
+            }
+            return state.setAndContinue(clips().anim(DOING_CLIPS[d]));
+        }
+        if (walking()) {
+            // its gait by how fast it goes, each clip's pace following its stride so its paws never slide
+            double s = Gaits.perSize(stride, drawnSize());
+            Gaits.Gait gait = gaitShift.shown(gaits.pick(s), s, player);
+            player.setAnimationSpeed(gait.rate(s));
+            return state.setAndContinue(gait.loop());
+        }
+        player.setAnimationSpeed(loopRate());
+        return state.setAndContinue(IDLE);
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+}

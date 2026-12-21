@@ -361,6 +361,26 @@ public class SavannaEntities {
                     .clientTrackingRange(10)
                     .build("cheetah"));
 
+    // The vulture (2026-12-21, docs/plans/vulture.md): Neon's card's perched box, one always (flying, its wings overhang it).
+    // Seen and tracked far (it soars high), its place sent every 2 ticks (smooth flight), as the martial eagle's.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.VultureEntity>> VULTURE =
+            ENTITY_TYPES.register("vulture", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.VultureEntity::new, SavannaMobCategories.vulture())
+                    .sized(0.65F, 1.05F)
+                    .eyeHeight(0.95F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("vulture"));
+
+    // The spotted hyena (2026-12-21, docs/plans/spotted-hyena.md): Neon's card's box; a cub's is its life's size of it.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.SpottedHyenaEntity>> SPOTTED_HYENA =
+            ENTITY_TYPES.register("spotted_hyena", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.SpottedHyenaEntity::new, SavannaMobCategories.spottedHyena())
+                    .sized(0.9F, 1.15F)
+                    .eyeHeight(1.05F)
+                    .clientTrackingRange(10)
+                    .build("spotted_hyena"));
+
     // The King Baboon spider and three prey insects (2026-12-03, docs/plans/tarantula-and-prey-game.md, Neon's models): each
     // at its real length on Neon's scale (the spider 0.70 blocks across its legs, the cricket 0.30 long, the shield bug 0.17,
     // the sun beetle 0.23); boxes my picks, a little smaller than their legs' reach. The spider never from the spawner

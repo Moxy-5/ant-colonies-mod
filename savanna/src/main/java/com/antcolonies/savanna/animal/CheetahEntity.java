@@ -388,7 +388,8 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
 
     /**
      * Looks about for what it fears, twice a second: a grown lion within 16 blocks, a player walking within 7 (crouching 3;
-     * one who keeps still a while is minded no more). In a hunt it minds only what comes within half of that.
+     * one who keeps still a while is minded no more), a grown hyena within 6 (it gives up its carcass to one, as the real one
+     * does). In a hunt it minds only what comes within half of that.
      */
     private void watch() {
         if ((tickCount + getId()) % 10 != 0 || duet.on()) {
@@ -399,6 +400,8 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
             double reach = 0.0;
             if (e instanceof LionEntity lion) {
                 reach = lion.isCub() || !lion.isAlive() ? 0.0 : 16.0;
+            } else if (e instanceof SpottedHyenaEntity hyena) {
+                reach = hyena.isCub() || !hyena.isAlive() ? 0.0 : 6.0;
             } else if (e instanceof Player p && !p.isSpectator() && !p.isInvisible() && players.minds(p, tickCount)) {
                 reach = p.isCrouching() ? 3.0 : 7.0;
             }
@@ -580,6 +583,11 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
         out.put("prey", prey == null ? "" : String.format("%d at %.1f", prey.getId(), distanceTo(prey)));
         out.put("duet", duet.clip());
         out.put("move", rider.clip());
+    }
+
+    /** Whether it has a kill it has not eaten its fill of (vultures keep off it till then). */
+    boolean hasMeal() {
+        return meal > 0;
     }
 
     /** For game tests: hungry as one the world sent (never eager), from now on. */
