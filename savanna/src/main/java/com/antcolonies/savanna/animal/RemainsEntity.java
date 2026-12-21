@@ -414,7 +414,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
                         : kind() == Kind.IMPALA ? state.setAndContinue(DEAD) : PlayState.STOP));
     }
 
-    private static final RawAnimation CARCASS = RawAnimation.begin().thenLoop("carcass"), DEAD = RawAnimation.begin().thenLoop("dead");
+    private static final RawAnimation CARCASS = RawAnimation.begin().thenLoop("carcass"), DEAD = RawAnimation.begin().thenPlayAndHold("dead");
 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {

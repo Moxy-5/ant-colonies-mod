@@ -308,6 +308,12 @@ public class SavannaEvents {
     @SubscribeEvent
     public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         com.antcolonies.savanna.command.RaidView.clear();
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            for (com.antcolonies.savanna.animal.BeeSwarm swarm : level.getEntities(
+                    net.minecraft.world.level.entity.EntityTypeTest.forClass(com.antcolonies.savanna.animal.BeeSwarm.class), s -> true)) {
+                swarm.settleNow(level);
+            }
+        }
     }
 
     /** A world closes (after its last save): the mounds of new land still on their way go into its book (review R8-11). */
@@ -316,6 +322,8 @@ public class SavannaEvents {
         if (event.getLevel() instanceof ServerLevel level) {
             com.antcolonies.savanna.colony.NewLandMounds.closing(level);
             com.antcolonies.savanna.tree.Forest.closing(level);
+            com.antcolonies.savanna.bee.HiveBook.closing(level);
+            com.antcolonies.savanna.tree.TreeHoles.closing(level);
         }
     }
 
@@ -334,6 +342,8 @@ public class SavannaEvents {
         com.antcolonies.savanna.worldgen.RiverSites.forgetAll();
         com.antcolonies.savanna.worldgen.BigSavanna.forget();
         com.antcolonies.savanna.worldgen.SiteBiomes.forget();
+        com.antcolonies.savanna.bee.HiveBook.forgetAll();
+        com.antcolonies.savanna.tree.TreeHoles.forgetAll();
         com.antcolonies.savanna.bee.HiveBees.clear();
         com.antcolonies.savanna.bee.HiveDefence.clear();
         com.antcolonies.savanna.weather.DrylandsWeather.clear();

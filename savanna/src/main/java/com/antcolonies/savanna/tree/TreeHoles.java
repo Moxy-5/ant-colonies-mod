@@ -375,16 +375,35 @@ public final class TreeHoles extends SavedData {
         }
     }
 
-    /** Each server second: new land's holes onto the waiting list, and those whose land is ready onto the list. */
-    public void second(ServerLevel level) {
+    /** A world is closing, after its last save: the holes laid since the last look go onto the saved list (review R15-2). */
+    public static void closing(ServerLevel level) {
+        if (get(level).takeLaid(level)) {
+            level.getDataStorage().save();
+        }
+    }
+
+    /** The server has stopped: nothing laid is kept for the next world opened. */
+    public static void forgetAll() {
+        LAID.clear();
+    }
+
+    private boolean takeLaid(ServerLevel level) {
+        boolean any = false;
         for (java.util.Iterator<Laid> it = LAID.iterator(); it.hasNext(); ) {
             Laid l = it.next();
             if (l.dimension() == level.dimension()) {
                 it.remove();
                 pending.put(l.upper(), l.facing());
                 setDirty();
+                any = true;
             }
         }
+        return any;
+    }
+
+    /** Each server second: new land's holes onto the waiting list, and those whose land is ready onto the list. */
+    public void second(ServerLevel level) {
+        takeLaid(level);
         if (pending.isEmpty()) {
             return;
         }

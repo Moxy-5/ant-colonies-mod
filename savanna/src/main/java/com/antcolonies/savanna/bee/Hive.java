@@ -125,4 +125,16 @@ public final class Hive {
         cupsSince = cupsSince == Long.MIN_VALUE ? cupsSince : cupsSince + ticks;
         lastCut = lastCut == Long.MIN_VALUE ? lastCut : lastCut + ticks;
     }
+
+    /**
+     * The day clock was set back to {@code now} ({@code /time set day}): its whole page goes back with it. With only its
+     * {@link #time} put back, its other clocks stood in the future and it neither looked round, swarmed nor left for as
+     * many days as the world had run (review R15-1).
+     */
+    void clockBack(long now) {
+        long by = now - time;
+        shift(by);
+        leaveAt += by;
+        lookedDay = lookedDay == Long.MIN_VALUE ? lookedDay : lookedDay + Math.floorDiv(by, 24000L);
+    }
 }

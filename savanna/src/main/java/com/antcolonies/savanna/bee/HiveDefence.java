@@ -274,13 +274,16 @@ public final class HiveDefence {
         }
         Map<Long, Temper> tempers = tempers(level);
         long now = level.getGameTime();
-        // tempers that ended by themselves: a swarm unloaded with its land, a touchy hive calmed down
+        // tempers that ended by themselves: a swarm unloaded with its land, a touchy hive calmed down; and a hive gone
+        // in the middle of its warning (its log chopped, a fire) calls its guards off, or they followed for good
         for (Iterator<Map.Entry<Long, Temper>> it = tempers.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Long, Temper> e = it.next();
             Temper t = e.getValue();
             BlockPos hive = BlockPos.of(e.getKey());
             if (t.mood == Mood.TOUCHY && now - t.since >= TOUCHY_TICKS) {
                 it.remove();
+            } else if (t.mood == Mood.WARNING && t.swarm != null && !t.swarm.isRemoved() && HiveBook.get(level).at(hive) == null) {
+                t.swarm.calm();
             } else if (t.mood != Mood.TOUCHY && (t.swarm == null || t.swarm.isRemoved())) {
                 it.remove();             // (its swarm is gone without coming home: the hive book judges the wall again)
                 if (t.mood == Mood.ANGRY && HiveBook.landReady(level, hive)) {
