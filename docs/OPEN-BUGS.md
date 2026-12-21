@@ -9,8 +9,8 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 42 |
-| In the game: C, small or rare | 106 |
+| In the game: B, it looks or plays wrong | 48 |
+| In the game: C, small or rare | 115 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 226 |
 | Tool faults | 18 |
@@ -21,7 +21,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (42)
+## B: it looks or plays wrong (48)
 
 A player will likely see it, and the game goes on.
 
@@ -67,8 +67,14 @@ A player will likely see it, and the game goes on.
 - **R14-7** A tortoise by a fence, a wall or a ledge with grass (6 blocks) or ripe fruit (12 blocks) behind it plods to the nearest point and stays there for the rest of its grazing time, each day again.
 - **R14-8** Walk up to a python resting in its coil until it slips away. It flees (to water first, if any is within 16 blocks) and then curls up right there: floating coiled on the river, on a slope or half inside a bank, and stays so until its part of the day is over (basking up to 2.5 minutes, the shade rest up to 5; much longer after a meal, when the night counts as shade too).
 - **R15-5** You fly or ride past a hive; days later you come back and find an empty old comb, though it stands among flowers. Most likely with a short view distance, at speed, or for a hive well to the side of your way.
+- **R16-2** Put a torch, a carpet or a bucket of water on a spider's hole and take it away again. The burrow still looks whole, but its spider never comes up again: by day it is walled in in its chamber for good, by night it is out and never uses the hole again. The burrow stays empty for ever, as new spiders come only with new land.
+- **R16-3** `/time set night`, watch the spider go out to search; `/time set night` again (or `/time set day` and wait for the evening), and it only sits in its mouth all night. The same after a meal. Only with time commands; sleeping and normal days are right.
+- **R16-4** Short server hitches near a lit house at night, and in woodland at 4:30 each morning.
+- **R16-5** In woodland, or by a flower behind glass, moths wander and do not feed at the fruit bushes or acacias right beside them; each try also costs a search (finding 1).
+- **R16-6** Chop or fell a tree with a moth on it by day, from more than 1.5 blocks off: the moth clings to nothing until dusk. A block put in its place leaves it inside the block.
+- **R16-8** A shield bug, cricket or beetle beside a fenced garden, or under a two-block ledge with grass on it, walks to the fence or the foot of the ledge and stands there till its hours end, not eating. Each one costs a full route search every tick, so a few of them make the server slower.
 
-## C: small or rare (106)
+## C: small or rare (115)
 
 Hard to notice, or it needs an unusual case.
 
@@ -178,6 +184,15 @@ Hard to notice, or it needs an unusual case.
 - **R15-9** Change a resource pack or the language, or press F3+T, in a world where a real bee was drawn before: the still bees on hives keep the wing and leg pose that bee last had, until the next reload.
 - **R15-10** Walk away from a swarm that flies the other way and there may be one short hitch.
 - **R15-11** A little frame time lost for each swarm in view.
+- **R16-9** Leave (or quit) in the 50 seconds a spider eats below ground; back again, the prey's body lies in the chamber some 10 seconds and is gone, and no ball of hard bits is pushed out that night.
+- **R16-10** A spider whose next plant is up a two-block ledge stands at its foot for the whole search (up to 3 game hours) and visits no other plant. One whose burrow is fenced off while it is out stands at the fence for good. An insect up on such a ledge holds it 90 s, then again after 30 s.
+- **R16-11** Put a block on the hole while the spider digs, and at its next load of soil the block is gone, with no drop. (A chest spills what is in it, but is lost itself.)
+- **R16-12** Drain or fill the water where one hangs: it stays there in the air or inside the block until it is killed or the player goes 64 blocks away.
+- **R16-13** After `/time set night` in an older world, water bugs that have flown before may not go to lights again for many nights. Setting the same night again and again gives a moth one hive visit and one turn round each lamp in all.
+- **R16-14** A cicada from a spawn egg, or one you named, is on the ground at the foot of its tree each time you load the world, and flies to another tree two seconds later. The ones that come by themselves are never saved, so they are not touched.
+- **R16-15** Break the grass, reed or lily under a resting dragonfly at dusk, at night or in rain, and it sits on nothing in mid-air until the morning or the end of the rain. By day it darts off from you first.
+- **R16-16** Touched, it should hop away one to three times. With you still within 4 blocks it often hops once and lies flat beside you.
+- **R16-17** Rare: a cricket lies flat and silent in the open and never moves again until something comes near it.
 
 ## Waiting for your call (26)
 
@@ -609,7 +624,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-614 findings: 342 left (above), 272 done (below). The plan: `docs/plans/code-review.md`.
+631 findings: 357 left (above), 274 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|

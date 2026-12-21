@@ -276,6 +276,7 @@ alionwalksataboutoneandafifthblocksasecond 0.47
 alionwalksupanddownablockonitsmoves 0.40
 alittleshepherdstreecutorburnedleavesnothinghanging 0.26
 aloadfallswhenitsnestislost 0.35
+alocustsavedintheaircomesdownaftertheload 0.01
 aloessansevieriaandberriesgrow 0.00
 aloneotterswimmingfastporpoises 0.36
 alonequeenfoundshercolonyandraisesherfirstworkers 5.74
