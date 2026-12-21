@@ -339,7 +339,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(-1, new CrocodileBreeding.ChaseOffGoal(this));
-        goalSelector.addGoal(0, new GuardPlaceGoal(this, this::guardPlace, CrocodileBreeding.GUARD_STAY, CrocodileBreeding.GUARD_SEE_OFF,
+        goalSelector.addGoal(0, new GuardPlaceGoal(this, this::placeToKeep, CrocodileBreeding.GUARD_STAY, CrocodileBreeding.GUARD_SEE_OFF,
                 e -> CrocodileBreeding.intruder(this, e), 1.0));
         goalSelector.addGoal(0, new CrocodileBreeding.HeldForMateGoal(this));
         goalSelector.addGoal(0, new CrocodileBreeding.WaitForMotherGoal(this));
@@ -513,6 +513,14 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             return LandReady.at(level(), nestAt) ? nestAt : null; // taken far from it she guards nothing and plans no way home (review R9-10)
         }
         return crecheAt != null && level().getGameTime() < crecheUntil ? BlockPos.containing(crecheAt) : null;
+    }
+
+    /** The place she goes back to: what she guards, but not a nest that was dug up while she was away (review R20-81). */
+    @Nullable
+    private BlockPos placeToKeep() {
+        BlockPos at = guardPlace();
+        return at != null && at.equals(nestAt)
+                && !(level().getBlockState(at).getBlock() instanceof com.antcolonies.savanna.block.CrocodileNestBlock) ? null : at;
     }
 
     /** A young one's resting spot in the reeds by its crèche, the crèche it was found for, and when it looks again. */

@@ -1393,6 +1393,8 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
         private final MonitorEntity m;
         private Entity prey;
         private int left, biting, eating, bites, repath;
+        /** The prey it gave up on, left out for a while (review R20-83). */
+        private final GivenUp noWay = new GivenUp();
 
         HuntGoal(MonitorEntity m) {
             this.m = m;
@@ -1410,7 +1412,7 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
 
         @Nullable
         private Entity nearest() {
-            List<Entity> near = m.level().getEntities(m, m.getBoundingBox().inflate(HUNT_REACH, 4.0, HUNT_REACH), e -> e.isAlive()
+            List<Entity> near = m.level().getEntities(m, m.getBoundingBox().inflate(HUNT_REACH, 4.0, HUNT_REACH), e -> e.isAlive() && !noWay.has(e.getUUID(), m.tickCount)
                     && (e instanceof CrabEntity || e instanceof SnailEntity || e instanceof BullfrogEntity f && !f.hasCustomName()
                     || e instanceof RemainsEntity r && r.bitesLeft() > 0 && r.kind() != RemainsEntity.Kind.BOLUS));   // (a spider's bolus: too small to bother)
             Entity best = null;
@@ -1528,6 +1530,9 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
 
         @Override
         public void stop() {
+            if (prey != null && prey.isAlive() && bites == 0 && left <= 0) {
+                noWay.leave(prey.getUUID(), m.tickCount, GivenUp.A_WHILE);
+            }
             prey = null;
             m.hunting = false;
             if (bites == 0) {

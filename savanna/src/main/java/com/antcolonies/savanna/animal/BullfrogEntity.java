@@ -794,8 +794,8 @@ public class BullfrogEntity extends Animal implements GeoEntity, HasLife {
     /** What a father guards now: his eggs while they lie, then his nearest tadpole through its first days; else null. */
     @Nullable
     private BlockPos findGuardSpot() {
-        if (guardAt == null) {
-            return null;
+        if (guardAt == null || !com.antcolonies.colony.LandReady.at(level(), guardAt)) {
+            return null;                                     // (its land away, never loaded for a look: review R20-86)
         }
         if (level().getBlockState(guardAt).getBlock() instanceof FrogEggsBlock) {
             return guardAt;

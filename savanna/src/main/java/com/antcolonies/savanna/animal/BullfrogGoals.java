@@ -273,6 +273,8 @@ final class BullfrogGoals {
         @Nullable
         private LivingEntity prey;
         private int stalked, hunted, restUntil, noRoute;
+        /** The prey it found no way to, not chased for a while (review R20-83); it still lunges at it close by. */
+        private final GivenUp noWay = new GivenUp();
         private double startFar;
         private boolean chasing;
 
@@ -342,7 +344,7 @@ final class BullfrogGoals {
                     e -> isPrey(e) && !frog.isFatherOf(e) && !RiverCover.hiddenFrom(frog, e))) {      // (never his own tadpoles; a barb still in the reeds unseen)
                 double d = middle(e).distanceTo(mouth);
                 boolean wanted = d < reach && clearFromMouth(frog, middle(e)) || d < far && stalkable(e) && clearFromMouth(frog, middle(e))
-                        || hunting && d < HUNT_REACH && chased(e) && sees(e);
+                        || hunting && d < HUNT_REACH && chased(e) && !noWay.has(e.getUUID(), frog.tickCount) && sees(e);
                 if (wanted && d < best) {
                     best = d;
                     prey = e;
@@ -383,6 +385,9 @@ final class BullfrogGoals {
         private void giveUp() {
             if (prey != null && prey.isAlive()) {
                 restUntil = frog.tickCount + HUNT_REST;
+                if (hunted > HUNT_TICKS || noRoute > 4) {
+                    noWay.leave(prey.getUUID(), frog.tickCount, GivenUp.A_WHILE);
+                }
             }
             chasing = false;
             prey = null;

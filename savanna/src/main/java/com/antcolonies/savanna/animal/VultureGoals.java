@@ -43,6 +43,8 @@ final class VultureGoals {
         private LivingEntity rival;
         private int threatFor, nextSquabble, lastBite;
         private boolean bitten;
+        /** The bites on its carcass when it came: fewer later, others get at it. */
+        private int bitesThen;
 
         FeedGoal(VultureEntity v) {
             this.v = v;
@@ -80,6 +82,7 @@ final class VultureGoals {
         @Override
         public void start() {
             lastBite = v.tickCount;
+            bitesThen = carcass == null ? 0 : carcass.bitesLeft();
             nextSquabble = v.tickCount + 40;
         }
 
@@ -93,6 +96,9 @@ final class VultureGoals {
                 v.spellUntil = v.tickCount + 60 + v.getRandom().nextInt(100);
                 if (v.tickCount - lastBite >= 700) {
                     v.waryUntil = v.tickCount + 1200;        // no way to it: left for a minute
+                    if (carcass != null && carcass.isAlive() && carcass.bitesLeft() >= bitesThen) {
+                        v.flight.leave(carcass);             // (nor has another eaten of it: the flock looks for another, R20-83)
+                    }
                 }
             }
         }

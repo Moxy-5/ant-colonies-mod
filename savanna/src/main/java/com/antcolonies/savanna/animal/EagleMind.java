@@ -138,6 +138,11 @@ final class EagleMind {
     private int huntRest, replanAt, lineUpUntil;
     /** The hare it could not get behind, left be till this tick. */
     private int leftHare = -1, leftUntil;
+    /** Its tries in a row to plan a glide down to its load with none clear, and the loads left out for a day (review R20-84). */
+    private int noGlide;
+    private final GivenUp leftLoads = new GivenUp();
+    /** So many tries (10 ticks each: 30 s), and a day. */
+    private static final int NO_GLIDE_MOST = 60, LOAD_LEFT_FOR = 24000;
     /** Where a takeoff goes (level, or null: ahead), and whether a hunt waits for it in the air. */
     @Nullable
     private Vec3 away;
@@ -711,7 +716,7 @@ final class EagleMind {
             }
             BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
             BlockPos at = isLoad(level, top, grass) ? top : grass && isLoad(level, top.below(), true) ? top.below() : null;
-            if (at != null && !at.equals(taken) && nearestTooNear(Vec3.atCenterOf(at)) == null) {
+            if (at != null && !at.equals(taken) && !leftLoads.near(at, e.tickCount) && nearestTooNear(Vec3.atCenterOf(at)) == null) {
                 lookRing = -1;
                 if (step > 0 && mate != null && mate.mind.claim == step) {
                     wantedAt = 0;                           // (its mate claimed this step since it was worked out)
@@ -738,6 +743,7 @@ final class EagleMind {
         quarry = null;
         to(Phase.FETCHING);
         planAt = e.tickCount;
+        noGlide = 0;
         nestLeg = 0;
         bank(MartialEagleEntity.GLIDE_FAST);
     }
@@ -1742,6 +1748,12 @@ final class EagleMind {
                     nestLeg = 0;
                     return;
                 }
+            }
+            if (phase == Phase.FETCHING && loadAt != null && ++noGlide >= NO_GLIDE_MOST) {
+                leftLoads.leave(loadAt, e.tickCount, LOAD_LEFT_FOR);   // (walled in: it circled over it till dark)
+                endTrip();
+                climb();
+                return;
             }
         }
         // no clear smooth way in from here: out to a point 16 blocks off its perch and 8 over it, and try again

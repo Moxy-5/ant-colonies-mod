@@ -1520,6 +1520,9 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Du
         @Nullable
         private OtterEntity parent;
         private int again;
+        /** Where it last got on from and when; cut off from the grown one (a fence), till when it lets it be, and where that one was then. */
+        private Vec3 spot = Vec3.ZERO, leftAt = Vec3.ZERO;
+        private int spotAt, letBeUntil;
 
         FollowFamilyGoal(OtterEntity otter) {
             this.otter = otter;
@@ -1541,23 +1544,38 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Du
                     parent = o;
                 }
             }
-            return parent != null && best > 9.0;
+            // (cut off from it lately, it lives on where it is for a minute, or till the grown one has moved on: review R20-29)
+            return parent != null && best > 9.0 && (otter.tickCount >= letBeUntil || parent.distanceToSqr(leftAt) > 64.0);
         }
 
         @Override
         public boolean canContinueToUse() {
             return parent != null && parent.isAlive() && otter.distanceToSqr(parent) > 4.0 && otter.doing() == CALM
-                    && otter.bout == null;
+                    && otter.bout == null && otter.tickCount >= letBeUntil;
         }
 
         @Override
         public void start() {
             again = 0;
+            letBeUntil = 0;
+            spot = otter.position();
+            spotAt = otter.tickCount;
         }
 
         @Override
         public void tick() {
-            if (--again <= 0 && parent != null) {
+            if (parent == null) {
+                return;
+            }
+            if (otter.distanceToSqr(parent) < 9.0 || otter.distanceToSqr(spot) > 4.0) {
+                spot = otter.position();                     // (beside it, or getting on)
+                spotAt = otter.tickCount;
+            } else if (otter.tickCount - spotAt > 200) {     // 10 s at one spot, short of it
+                letBeUntil = otter.tickCount + 1200;
+                leftAt = parent.position();
+                return;
+            }
+            if (--again <= 0) {
                 again = 10;
                 double speed = otter.distanceToSqr(parent) > 64.0 ? DASH : BOUND;
                 otter.getNavigation().moveTo(parent, speed);

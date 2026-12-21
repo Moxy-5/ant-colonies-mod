@@ -1565,8 +1565,14 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
             if (h.led || h.night() || h.isInWater() || h.climb() != null || h.tickCount < h.homeNotBefore || h.getRandom().nextInt(10) != 0) {
                 return false;
             }
-            BlockPos from = h.pool != null ? h.pool : h.blockPosition();
-            to = h.poolNear(from, h.pool != null ? 6 : 24);
+            boolean lost = h.pool == null || h.poolGone() || h.poolLeftBehind();
+            to = h.pool != null && !h.poolLeftBehind() ? h.poolNear(h.pool, 6) : null;
+            if (to == null && lost) {
+                to = h.poolNear(h.blockPosition(), 24);
+                if (to != null && h.pool != null) {
+                    h.setPool(to);                      // its old one dried up or far away: this is its pool now (review R20-85)
+                }
+            }
             return to != null;
         }
 
@@ -1828,7 +1834,7 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
             if (h.led || !h.night() || h.climb() != null || h.getRandom().nextInt(10) != 0) {
                 return false;
             }
-            if (h.pool == null && h.isInWater()) {
+            if ((h.pool == null || h.poolLeftBehind()) && h.isInWater()) {
                 h.setPool(h.blockPosition());
             }
             List<BlockPos> lawns = h.lawns();
@@ -1967,8 +1973,8 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
                 return;
             }
             if (h.doing() == CALM && --restFor <= 0) {
-                if (h.pool == null || h.poolGone()) {
-                    h.setPool(h.blockPosition());       // its pool dried or filled in: here is its pool now
+                if (h.pool == null || h.poolGone() || h.poolLeftBehind()) {
+                    h.setPool(h.blockPosition());       // its pool dried, filled in or left far behind: here is its pool now
                 }
                 if (h.dungNext || h.getRandom().nextInt(DUNG_IN_POOL) == 0) {
                     h.dungNext = false;
@@ -1991,6 +1997,14 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
     boolean poolGone() {
         // (land not loaded is not "gone": a hippo led far off never loads its pool, review R9-17; the same judge as waterTop, R9-18)
         return pool != null && LandReady.at(level(), pool) && waterTop() == Integer.MIN_VALUE;
+    }
+
+    /** Farther from its pool than this (blocks), it was taken away from it: its own nights take it nowhere near so far. */
+    static final int POOL_LEFT = 64;
+
+    /** Whether its pool is far behind it (led, boated or sent away). */
+    boolean poolLeftBehind() {
+        return pool != null && horizontalSqr(pool, blockPosition()) > POOL_LEFT * POOL_LEFT;
     }
 
     /** How deep the water is where it stands (blocks). */

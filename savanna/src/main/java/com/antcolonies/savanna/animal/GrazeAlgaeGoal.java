@@ -33,6 +33,8 @@ public class GrazeAlgaeGoal extends Goal {
     @Nullable
     private BlockPos mat;
     private int ticks, grazing;
+    /** The mats it could not get to, left out for a while (review R20-83). */
+    private final GivenUp noWay = new GivenUp();
 
     public GrazeAlgaeGoal(TilapiaEntity fish) {
         this.fish = fish;
@@ -92,6 +94,7 @@ public class GrazeAlgaeGoal extends Goal {
         if (!there) {
             fish.setGrazing(false);
             if (ticks > GIVE_UP_TICKS) {
+                noWay.leave(mat, fish.tickCount, GivenUp.A_WHILE);
                 mat = null;
                 return;
             }
@@ -167,7 +170,7 @@ public class GrazeAlgaeGoal extends Goal {
         for (BlockPos at : BlockPos.betweenClosed(home.offset(-LOOK_ACROSS, -LOOK_UP_DOWN, -LOOK_ACROSS),
                 home.offset(LOOK_ACROSS, LOOK_UP_DOWN, LOOK_ACROSS))) {
             int g = growth(at);
-            if (g <= AlgaeBlock.BARE || g < bestGrowth) {
+            if (g <= AlgaeBlock.BARE || g < bestGrowth || noWay.near(at, fish.tickCount)) {
                 continue;
             }
             double d = at.distSqr(home);

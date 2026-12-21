@@ -1,7 +1,10 @@
 package com.antcolonies.animal;
 
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -23,6 +26,8 @@ public class SeekMateGoal<T extends Mob & HasLife> extends Goal {
     private static final int LOOK_EVERY = 40;
     /** Give up a mate it has not reached in this long (ticks). */
     private static final int GIVE_UP = 1200;
+    /** One given up on is left out this long (ticks: 5 minutes), so it tries the next (review R20-82). */
+    private static final int LEAVE = 6000;
 
     private final T animal;
     private final double speed;
@@ -30,6 +35,8 @@ public class SeekMateGoal<T extends Mob & HasLife> extends Goal {
     private Mob mate;
     private int courted;
     private int walked, planned;
+    /** The mates it gave up on, and till when (its tick) each is left out. */
+    private final Map<UUID, Integer> left = new HashMap<>();
 
     public SeekMateGoal(T animal, double speed) {
         this.animal = animal;
@@ -67,6 +74,10 @@ public class SeekMateGoal<T extends Mob & HasLife> extends Goal {
 
     @Override
     public void stop() {
+        if (mate != null && walked >= GIVE_UP) {
+            left.values().removeIf(until -> animal.tickCount >= until);
+            left.put(mate.getUUID(), animal.tickCount + LEAVE);
+        }
         if (mate instanceof HasLife other && animal.getUUID().equals(other.life().partner())) {
             other.life().setPartner(null);
         }
@@ -114,13 +125,14 @@ public class SeekMateGoal<T extends Mob & HasLife> extends Goal {
         }
     }
 
-    /** The nearest ready mate within reach that is not courting another. */
+    /** The nearest ready mate within reach that is not courting another, nor one it gave up on lately. */
     @Nullable
     private Mob findMate() {
         LifeNumbers numbers = animal.life().numbers();
         Sex sex = animal.life().sex();
         List<Mob> near = animal.level().getEntitiesOfClass(Mob.class, animal.getBoundingBox().inflate(numbers.mateReach()),
                 m -> m != animal && m.getType() == animal.getType() && m instanceof HasLife other
+                        && animal.tickCount >= left.getOrDefault(m.getUUID(), Integer.MIN_VALUE)
                         && other.life().readyToBreed() && other.takesMate() && sex.matesWith(other.life().sex())
                         && (other.life().partner() == null || other.life().partner().equals(animal.getUUID())));
         Mob best = null;
