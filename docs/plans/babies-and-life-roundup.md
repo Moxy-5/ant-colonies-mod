@@ -47,7 +47,7 @@ surprising findings in the code myself (the crocodile's prey rule, the otter pup
 | Scrub hare | leverets, from the spawner only | no | none | martial eagle (rarely) | breeding; eats nothing at any age |
 | **Others** | | | | | |
 | Rock python | young, from the spawner only | no | none | nothing | **no prey at all**; no eggs |
-| Martial eagle | egg, chick, pale juvenile | yes | hatchling, brancher, juvenile coat | nothing | hares only and rarely (BUGS 538); its young fly off and vanish |
+| Martial eagle | egg, chick, pale juvenile | yes | hatchling, brancher, juvenile coat | nothing | hares only; its young fly off and vanish |
 | Honey bees | brood only as a number | hives grow and swarm | - | nothing (the moth robs honey) | brood never seen; nothing eats bees |
 | King baboon spider | spiderlings from spawn eggs only | no | none | nothing | never comes back once killed; spiderlings cannot hunt |
 | Armored ground cricket | none | no | none | spider | nymphs |
@@ -66,7 +66,7 @@ surprising findings in the code myself (the crocodile's prey rule, the otter pup
    pod or a spider and that land stays empty forever. Hares, otters, the python and the insects are refilled by the
    spawner but never breed, so you never see a birth.
 2. **Hunters with nothing to hunt, animals nothing hunts.** The python has no prey at all (the warthogs and impala run
-   from it for nothing). Lions hunt only buffalo, the eagle only hares (and rarely, BUGS 538), the spider crickets and
+   from it for nothing). Lions hunt only buffalo, the eagle only hares, the spider crickets and
    sun beetles. Nothing eats the impala, warthog, monitor, otter, locust, rhinoceros beetle, dragonfly, moth or bees.
 3. **Crocodiles could not take any of our land animals (BUGS 640): fixed 2026-12-21.** A hungry grown one now takes impala,
    warthogs, scrub hares and buffalo calves at the water (`CrocodileEntity.landPrey`). A hoofed kill feeds it three days, and
@@ -310,7 +310,7 @@ away from the river too (its own plan's "later").
 
 **Martial eagle: more prey, young that stay**
 - *Prey:* a warthog piglet, a hidden impala fawn, a young monitor and python hatchlings, each its own snatch duet like
-  the hare's (real: its usual prey). More prey is also the real cure for BUGS 538 (eagles hardly ever hunt).
+  the hare's (real: its usual prey).
 - *The juvenile:* its 3 days round the tree it begs from its parents and the male drops a hare at the nest for it (real:
   juveniles beg for months), instead of being "fed unseen". Then it leaves to settle at an empty tall tree in big
   savanna with no eagle near (piece E): a land whose eagle was killed gets one back.

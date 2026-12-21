@@ -312,7 +312,8 @@ back by more than about 35 degrees (the stage's heading against the eagle's way 
 earlier bolt (`jumpyUntil`). Keep the films' and tests' `hunt.miss` / `hunt.hit` tags.
 
 **Status (2026-12-21): fixed**: no dice. The hare hears a stoop that starts more than 50 degrees off its back, or when
-still jumpy; none is begun from in front of it.
+still jumpy; none is begun from more
+than 65 off. Measured: 19 of 46 stoops caught.
 
 ### R13-12 (B, likely): flight that is not planned is blind to blocks near the ground
 
@@ -547,7 +548,7 @@ small: while she stands on her nest with a chick she runs two entity searches ev
 tree crosses, but a new acacia has about half the blocks of an old one (1,500 to 1,900 against about 3,300), so it costs
 about half.
 
-**Status (2026-12-21): open, to measure (left**: no fault seen).
+**Status (2026-12-21): open, to measure**.
 
 ### R13-26 (C, proven): eagles are denser than their notes say
 
@@ -662,7 +663,7 @@ often farther than 128. The kill an eagle eats on the spot goes the same way, bu
 **Fix proposed.** A taken hare (under its eagle, carried, or on the nest) is never removed for being far:
 `removeWhenFarAway` false while `taken()`; its own timers already remove it.
 
-**Status (2026-12-21): fixed as proposed (`ScrubHareEntity**.removeWhenFarAway`).
+**Status (2026-12-21): fixed as proposed** (`ScrubHareEntity.removeWhenFarAway`).
 
 ---
 

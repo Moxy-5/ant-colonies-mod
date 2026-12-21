@@ -24,10 +24,14 @@ inspired by the real martial eagle (*Polemaetus bellicosus*), no source checking
   the eagle roosts from 18:30, so its hunts fall from 17:00 to 18:30 and from 6:30 to 7:00 by themselves (the real
   eagle's dawn and dusk kills, fun as a sight at sunset; no hunting hours of its own: one rule fewer). From the soar or
   its perch it picks a grazing hare within 40
-  blocks, out in the open, on flat dry ground (the duet's arena), coming at it from behind; it folds into its stoop
+  blocks, out in the open, on flat dry ground (the duet's arena), and comes round to a point 18 blocks behind and 10 over
+  it (2026-12-21; it also looks as it climbs and glides home); as soon as a clear stoop fits, it folds into it
   (`stoop_dive`) and dives along one smooth curve that ends behind the hare at the duet's first spot, at its height and at
-  the duet's own speed. One hunt in three the hare hears it first and bolts: the eagle strikes the empty ground
-  (`stoop_strike`) and climbs away. Fed, it hunts no more till the next day.
+  the duet's own speed. A hare hears a stoop that starts more than 50 degrees off its back, or one that comes while it is
+  still jumpy from its last fright, and bolts: the eagle strikes the empty ground (`stoop_strike`) and climbs away.
+  Measured 2026-12-21 (BUGS 538's fix; a pair at its tree, 6 hares kept grazing, the clock held at 17:30, both kept
+  hungry, 6 runs of 4 minutes): 46 stoops, 19 hares, so about 1.3 hares in the 2,000 ticks a day when eagles and hares are
+  both up (0.25 before). Not soaked over real days with the hares' own spawning. Fed, it hunts no more till the next day.
 - **The kill:** the approved duet (5 s): the hare hears, bolts one bound, is struck and pinned, kicks and goes still; the
   eagle mantles over it. Then it mantles a few seconds more, tears at the hare for 40 s (`eat_tear` over and over) and
   flies home; the hare's body is gone (eaten). Nothing drops from a hare an eagle took.

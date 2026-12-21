@@ -584,6 +584,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         }
         if (load() != LOAD_NONE) {
             tag.putByte("Load", load());
+            tag.putInt("Claim", mind.claim());
         }
         tag.putBoolean("Relined", relined);
         tag.putBoolean("ToppedUp", toppedUp);
@@ -608,6 +609,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         mate = tag.hasUUID("Mate") ? tag.getUUID("Mate") : null;
         leaving = tag.getBoolean("Leaving");
         setLoad(tag.getByte("Load"));
+        mind.claim(tag.getInt("Claim"));
         relined = tag.getBoolean("Relined");
         toppedUp = tag.getBoolean("ToppedUp");
         preyId = tag.hasUUID("Prey") ? tag.getUUID("Prey") : null;

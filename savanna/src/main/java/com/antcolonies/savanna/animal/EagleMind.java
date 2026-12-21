@@ -71,12 +71,15 @@ final class EagleMind {
     static final double HUNT_REACH = 40.0;
     /**
      * To stoop it comes round to a point this far behind the hare and this far over it (blocks), trying its stoop as it
-     * goes; not down on it within this long, it gives that hare up (ticks). My picks.
+     * goes; not down on it within this long, it gives that hare up, and leaves it be this long (ticks). My picks.
      */
     static final double RUN_IN = 18.0, RUN_UP = 10.0;
-    static final int LINE_UP_TICKS = 600;
-    /** The hare hears a stoop that starts more than this off its back (degrees; my pick): it bolts, and the strike misses. */
-    static final double HEARD_OFF = 50.0;
+    static final int LINE_UP_TICKS = 300, LEAVE_BE = 2400;
+    /**
+     * The hare hears a stoop that starts more than this off its back (degrees): it bolts, and the strike misses. None is
+     * begun from wider than the second. My picks: about two stoops in five catch (measured 2026-12-21).
+     */
+    static final double HEARD_OFF = 50.0, WIDEST_OFF = 65.0;
     /** A stoop that loses its hare lower than this over the ground is flown to its end, a miss; higher, it breaks off. */
     static final double TOO_LOW = 10.0;
     /** After a missed or broken-off hunt it waits this long before the next (ticks). */
@@ -133,6 +136,8 @@ final class EagleMind {
     private Duets.Stage stage;
     private boolean missed, warned;
     private int huntRest, replanAt, lineUpUntil;
+    /** The hare it could not get behind, left be till this tick. */
+    private int leftHare = -1, leftUntil;
     /** Where a takeoff goes (level, or null: ahead), and whether a hunt waits for it in the air. */
     @Nullable
     private Vec3 away;
@@ -226,7 +231,12 @@ final class EagleMind {
         double onIt = on != null && on.equals(e.nest) ? 1.5 : 0.3;
         if (on != null && e.position().distanceTo(standOn(on)) < onIt && perchStands(e.level(), on)) {
             e.flight.placeAt(standOn(on), e.getYRot());
-            perch(on);
+            if (e.carriesHare()) {
+                e.setNoGravity(true);
+                takeOff(null);                              // (saved as he landed with it: out and in again, to drop it)
+            } else {
+                perch(on);
+            }
         } else if (onFoot()) {
             ground();
         } else {
@@ -1242,6 +1252,7 @@ final class EagleMind {
                 e.getZ() + HUNT_REACH);
         BlockPos h0 = home();
         List<ScrubHareEntity> hares = level.getEntitiesOfClass(ScrubHareEntity.class, box, h -> h.isAlive() && grazing(h)
+                && (h.getId() != leftHare || e.tickCount >= leftUntil)
                 && h.distanceToSqr(h0.getX() + 0.5, h.getY(), h0.getZ() + 0.5) < e.range * e.range);
         hares.sort(Comparator.comparingDouble(h -> h.distanceToSqr(e)));
         for (ScrubHareEntity h : hares) {
@@ -1307,6 +1318,10 @@ final class EagleMind {
         Duets.Duet d = MartialEagleEntity.DUETS.duet("eagle_snatch");
         if (h == null || d == null || !h.isAlive() || h.bolting() || h.duet().on() || h.taken() || e.tickCount >= lineUpUntil
                 || nearestTooNear(h.position()) != null) {
+            if (h != null && e.tickCount >= lineUpUntil) {
+                leftHare = h.getId();                       // (no way in behind it: another first)
+                leftUntil = e.tickCount + LEAVE_BE;
+            }
             giveUp();
             return;
         }
@@ -1348,7 +1363,7 @@ final class EagleMind {
         Duets.Stage st = stageAt(d, e, h);
         Vec3 in = st.flyIn(d, false), run = st.flyInVelocity(d, false);
         double off = Math.abs(Mth.wrapDegrees(EagleFlight.yawOf(in.x - e.getX(), in.z - e.getZ()) - EagleFlight.yawOf(run.x, run.z)));
-        if (off > 90.0 || !e.flight.plan(in, run, STOOP_CRUISE, false)) {   // (never down on a hare that faces it)
+        if (off > WIDEST_OFF || !e.flight.plan(in, run, STOOP_CRUISE, false)) {
             return false;
         }
         duet = d;
