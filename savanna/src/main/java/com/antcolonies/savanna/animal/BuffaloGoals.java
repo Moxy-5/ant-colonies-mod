@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import javax.annotation.Nullable;
 
 import com.antcolonies.animal.Attention;
+import com.antcolonies.animal.Nearing;
 import com.antcolonies.colony.Colony;
 
 import net.minecraft.core.BlockPos;
@@ -175,6 +176,8 @@ public final class BuffaloGoals {
     static final double TROT_BEHIND = 8.0;
     /** After a place it could not reach it waits this long before trying again (ticks; review R9-16); land not loaded, this long. */
     static final int UNREACHABLE_WAIT = 600, UNLOADED_WAIT = 40;
+    /** Staying where it is because its land is not loaded, a grazing one looks again this often (ticks: a minute; my pick). */
+    static final int LOOK_AGAIN = 1200;
     /** Graze clips on one stand before a step to the next plant. */
     static final int GRAZES_FEWEST = 2, GRAZES_MOST = 3;
     /** A grazing step goes to a plant this far from its jaws (blocks). */
@@ -202,8 +205,8 @@ public final class BuffaloGoals {
      * little thing now and then between them, then a step of 1 to 3 blocks to the nearest green plant near its spot; the
      * plant at its jaws is cropped at the chewing part of each graze, tall to short, a short one left. Midday: it turns to
      * the water, drinks once or twice, then lies down; night: it lies down; lying long it gets up now and then and lies down
-     * again. A place it cannot reach: it waits 30 s by its nearest mate before trying again. Land not loaded: it waits and
-     * never rolls another place (that would split the herd).
+     * again. A place it cannot reach: it waits 30 s by its nearest mate and tries once more. Land not loaded: it waits and
+     * never rolls another place (that would split the herd). Still no way there: it does this part of the day where it is.
      */
     static final class DayGoal extends Goal {
         private final BuffaloEntity b;
@@ -225,6 +228,13 @@ public final class BuffaloGoals {
         private boolean grazeOn;
         /** Its turn to set off, and until when it waits (its own ticks). */
         private int departAt, waitUntil;
+        /**
+         * How often this part of the day its land was not loaded, and its place out of reach; from {@link #WAITS} and
+         * {@link #NO_WAYS} on it does this part where it is ({@link #stayHere}), and when it looks again whether it can go.
+         */
+        private int waits, noWays, lookAgainAt;
+        private boolean stays;
+        private static final int WAITS = 5, NO_WAYS = 2;
         /** Its way to its stand (the shared {@link Trip}: legs, routes, the last few blocks straight). */
         private final Trip trip = new Trip();
         /** What its way to its stand is: a trip, a grazing step (it stops as soon as a plant is at its jaws), a few steps aside. */
@@ -316,6 +326,12 @@ public final class BuffaloGoals {
             if (now < waitUntil) {
                 return;
             }
+            if (there && stays && act == Act.GRAZE && now >= lookAgainAt && b.doing() == BuffaloEntity.CALM) {
+                stays = false;                          // its land may be loaded by now: it looks for its place again
+                there = false;
+                stand = null;
+                trip.drop();
+            }
             if (there) {
                 atStand(now);
             } else {
@@ -340,7 +356,33 @@ public final class BuffaloGoals {
             trip.drop();
             going = TRIP;
             waitUntil = 0;
+            waits = 0;
+            noWays = 0;
+            stays = false;
             departAt = now + b.rank() * DEPART_GAP;
+        }
+
+        /** Its land is not loaded: it waits a moment and asks again, never another place; for long, it stays where it is. */
+        private void notLoaded(int now) {
+            if (++waits < WAITS) {
+                waitUntil = now + UNLOADED_WAIT;
+            } else {
+                stayHere(now + LOOK_AGAIN);
+            }
+        }
+
+        /**
+         * It cannot get to its place (led off, fenced in; review R20-8): it grazes or lies down where it stands. Grazing, it
+         * looks for its place again from {@code again} on.
+         */
+        private void stayHere(int again) {
+            setStand(b.blockPosition());
+            spot = b.position();
+            drinkFacing = null;
+            drinksLeft = 0;
+            arrive();
+            stays = true;
+            lookAgainAt = again;
         }
 
         // --- on its way --------------------------------------------------------------------------------------------------
@@ -362,7 +404,7 @@ public final class BuffaloGoals {
                     return;                                         // a clip plays out first, never cut
                 }
                 if (!chooseStand()) {
-                    waitUntil = now + UNLOADED_WAIT;                // its land is not loaded: it waits, never another place
+                    notLoaded(now);
                     return;
                 }
             }
@@ -391,7 +433,7 @@ public final class BuffaloGoals {
             switch (trip.step(b, pace(), ARRIVE, ARRIVE_DONE)) {
                 case ARRIVED -> arrive();
                 case CANNOT_REACH -> cannotReach(now);
-                case UNLOADED -> waitUntil = now + UNLOADED_WAIT;
+                case UNLOADED -> notLoaded(now);
                 default -> {
                 }
             }
@@ -419,13 +461,17 @@ public final class BuffaloGoals {
             return own - sum / n;
         }
 
-        /** A place it cannot reach: it waits {@link #UNREACHABLE_WAIT} by its nearest mate, then tries again. */
+        /** A place it cannot reach: it waits {@link #UNREACHABLE_WAIT} by its nearest mate, then tries once more. */
         private void cannotReach(int now) {
             trip.drop();
             if (going != TRIP) {
                 stand = b.blockPosition();                  // a step that cannot be made: it grazes (or lies) where it is
                 b.standAt = stand;
                 going = TRIP;
+                return;
+            }
+            if (++noWays >= NO_WAYS) {
+                stayHere(Integer.MAX_VALUE);                // tried again and no way: here for this part of the day
                 return;
             }
             waitUntil = now + UNREACHABLE_WAIT;
@@ -764,6 +810,8 @@ public final class BuffaloGoals {
     static final double CALF_BESIDE = 1.8, CALF_THERE = 0.7;
     /** Farther than this from its spot it takes a route, not a straight line (blocks). */
     static final double CALF_ROUTE = 10.0;
+    /** Walking straight against something this long (ticks) it takes a route round it, for so long at most. */
+    static final int CALF_BUMPS = 20, CALF_ROUND = 100;
     /** One in this many quiet seconds at her side while she grazes, it grazes too. */
     static final int CALF_GRAZE_ONE_IN = 4;
 
@@ -776,7 +824,8 @@ public final class BuffaloGoals {
      */
     static final class CalfGoal extends Goal {
         private final BuffaloEntity b;
-        private int repath;
+        private int repath, bumped, roundUntil;
+        private final Nearing keeping = new Nearing();
 
         CalfGoal(BuffaloEntity b) {
             this.b = b;
@@ -863,7 +912,9 @@ public final class BuffaloGoals {
             Vec3 spot = mom.position().add(side.scale(off));
             double dist = flat(b.position(), spot.x, spot.z);
             boolean momDown = mom.doing() == BuffaloEntity.REST || mom.doing() == BuffaloEntity.REST_DOWN;
-            if (dist > CALF_THERE && !(momDown && dist < CALF_THERE * 2 && b.doing() == BuffaloEntity.REST)) {
+            // (cut off from her it steps aside for a while: it lies and grazes with her where it is, unless there is danger)
+            boolean aside = danger == null && keeping.aside(b);
+            if (!aside && dist > CALF_THERE && !(momDown && dist < CALF_THERE * 2 && b.doing() == BuffaloEntity.REST)) {
                 if (d == BuffaloEntity.REST || d == BuffaloEntity.REST_DOWN) {
                     b.setDoing(BuffaloEntity.REST_UP);
                     return;
@@ -877,7 +928,13 @@ public final class BuffaloGoals {
                 }
                 double pace = mom.stride() > mom.gaits.of("charge").from() ? BuffaloEntity.CHARGE
                         : dist > 3.0 || mom.stride() > mom.gaits.of("trot").from() ? BuffaloEntity.TROT : BuffaloEntity.TRAVEL;
-                if (dist > CALF_ROUTE) {
+                if (keeping.givesUp(b, spot)) {
+                    return;
+                }
+                if (b.tickCount < roundUntil && dist <= 3.0 && b.getNavigation().isDone()) {
+                    roundUntil = 0;                             // round it: the last blocks straight
+                }
+                if (dist > CALF_ROUTE || b.tickCount < roundUntil) {
                     if (--repath <= 0) {
                         repath = 20;
                         b.getNavigation().moveTo(spot.x, spot.y, spot.z, pace);
@@ -885,8 +942,17 @@ public final class BuffaloGoals {
                 } else {
                     b.getNavigation().stop();
                     b.getMoveControl().setWantedPosition(spot.x, mom.getY(), spot.z, pace);
+                    bumped = b.horizontalCollision ? bumped + 1 : 0;
+                    if (bumped > CALF_BUMPS) {
+                        bumped = 0;                             // a fence, a wall, a trunk: a way round it
+                        repath = 0;
+                        roundUntil = b.tickCount + CALF_ROUND;
+                    }
                 }
                 return;
+            }
+            if (!aside) {
+                keeping.reset();
             }
             b.getNavigation().stop();
             if (d == BuffaloEntity.CALM) {
