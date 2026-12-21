@@ -360,5 +360,8 @@ public final class AnimalLife {
         ownSize = Mth.clamp(ownSize, 0.5F, numbers.maxSize());
         age = Mth.clamp(age, 0, numbers.grownAge());
         apply();
+        if (!mob.level().isClientSide) {
+            mob.refreshDimensions(); // its own size at once, not after its first tick: with its kind's full body it sank through soft ground (review R21-58)
+        }
     }
 }
