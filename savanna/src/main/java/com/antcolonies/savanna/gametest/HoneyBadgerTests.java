@@ -14,7 +14,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.MobSpawnType;
@@ -97,9 +96,9 @@ public class HoneyBadgerTests {
         level.registryAccess().registryOrThrow(Registries.BIOME).holders().forEach(b -> {
             var list = b.value().getMobSettings().getMobs(SavannaMobCategories.honeyBadger()).unwrap();
             helper.assertTrue(list.stream().allMatch(d -> d.type == type), b.key().location() + " spawns another kind in the badgers' group");
-            if (b.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)) { // bare pan: only the insects and the birds live out there
-                helper.assertTrue(list.isEmpty(), "a honey badger would spawn on the bare deadwood flats");
-            } else if (b.is(BiomeTags.IS_SAVANNA)) {
+            if (!com.antcolonies.savanna.animal.LandShares.lives(type, b)) { // (the lands' one table)
+                helper.assertTrue(list.isEmpty(), "a honey badger would spawn in " + b.key().location() + ", no land of its");
+            } else {
                 savannas[0]++;
                 helper.assertTrue(list.stream().anyMatch(d -> d.type == type && d.minCount == 1 && d.maxCount == 1),
                         b.key().location() + " has no honey badger (alone) in its spawn list");
