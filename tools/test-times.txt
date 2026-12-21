@@ -141,6 +141,8 @@ afedcombgrowstomatureandtakestheblockunderit 0.00
 afedmatabelequeenlayshereggwhileaplayerisnear 0.54
 afedprideandasmallherdofgrownmeannohunt 0.00
 afeedingplaceinlandnotloadedisneverread 0.04
+afeedingvultureleavesforalion 0.02
+afeedingvultureleavesforaplayer 0.04
 afieldcricketistakencarriedandeaten 0.52
 afiggrowsupontherockanditsrootsfollowtheface 0.00
 afirebesideabushburnsitanditsproutsagain 0.00
@@ -149,6 +151,7 @@ afireburnsariverlilytoastubandsparestheimpalalily 0.00
 afiredrivesahiveoutatanyhour 0.42
 afirescorchesashepherdstreeanddoesnotkillit 0.00
 aflamelilyclimbsthebushbesideit 0.00
+aflockcirclestogetheratitsheight 0.04
 aflycloudhangsoverthewater 0.44
 afootonthesilkorataponitgetsthelunge 0.03
 aforagerfindsitswayoutofaleafycrowntoitsflowers 0.33
@@ -572,6 +575,7 @@ atreeonastepstandstillitiscut 0.38
 atreeopensitsholeonlyoutofsight 0.00
 atumbleweedisopenedbrokenorburnt 0.14
 atumbleweedrollshopsastepandisheldbyrocksandtrunks 0.27
+avulturekeepsitscoathungerandflightoverasaveandload 0.00
 awalkingandatrottingbuffalowheelontheirturnclips 0.53
 awalkingplayeriswarnedbluffedthenstruckforsteppingin 0.65
 awalkingplayeriswarnedthenchargedandasecondgetstheirownwarning 0.09
@@ -701,6 +705,7 @@ holestaketurnsnearfoodfirstandmoreintherain 0.77
 honeybadgersspawnbythemselvesonopenground 0.00
 hungrybullfrogshuntsnailsonthepondbed 0.78
 hungrydragonflytakesaflyfromacloud 0.12
+hungryvulturescomedowntoacarcassandeat 0.03
 hungrywaterbugmovesontowardprey 0.03
 hyenasareupbynightandliebyday 0.02
 hyenasspawnbythemselvesonlyonthedeadwoodflatsasaclan 0.00
@@ -1006,6 +1011,7 @@ twomothsnevershareaholeandneithergoesintoahollow 0.46
 twoottersplaytherearsparduettoitsend 0.33
 twoottersplaytherollandtangleondryground 0.08
 twootterssparintheshallows 0.54
+vulturesspawnbythemselvesonlyonthedeadwoodflats 0.00
 walkingoffinthewarningcalmsit 0.33
 warthogsitescomeabout110blocksapartnearmud 0.20
 warthogslookandmeasurebyageandsex 0.12
