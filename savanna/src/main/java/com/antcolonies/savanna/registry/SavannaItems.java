@@ -574,6 +574,19 @@ public class SavannaItems {
     public static final WoodItems BAOBAB_ITEMS = woodItems(TreeBlocks.BAOBAB_SET, () -> SavannaBoats.BAOBAB.getValue());
     public static final List<WoodItems> WOOD_ITEMS = List.of(CAMEL_THORN_ITEMS, BAOBAB_ITEMS);
 
+    /** A dispenser sets the mod's boats on the water and lets its bucketed fish swim, as Minecraft's own (called once, at start; review R21-63). */
+    public static void signUpDispensers() {
+        boatsFromDispensers(CAMEL_THORN_ITEMS, SavannaBoats.CAMEL_THORN.getValue());
+        boatsFromDispensers(BAOBAB_ITEMS, SavannaBoats.BAOBAB.getValue());
+        net.minecraft.world.level.block.DispenserBlock.registerBehavior(TILAPIA_BUCKET,
+                net.minecraft.world.level.block.DispenserBlock.DISPENSER_REGISTRY.get(net.minecraft.world.item.Items.COD_BUCKET));
+    }
+
+    private static void boatsFromDispensers(WoodItems wood, Boat.Type type) {
+        net.minecraft.world.level.block.DispenserBlock.registerBehavior(wood.boat(), new net.minecraft.core.dispenser.BoatDispenseItemBehavior(type));
+        net.minecraft.world.level.block.DispenserBlock.registerBehavior(wood.chestBoat(), new net.minecraft.core.dispenser.BoatDispenseItemBehavior(type, true));
+    }
+
     private static WoodItems woodItems(TreeBlocks.WoodSet set, java.util.function.Supplier<Boat.Type> boatType) {
         String name = set.name();
         var sign = ITEMS.registerItem(name + "_sign",
