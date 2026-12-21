@@ -206,6 +206,19 @@ find patches of each land from the biome noise, make each (17 by 17 chunks), cou
 | G13 | Herds and families are laid where there is nothing to graze | impala, buffalo, warthog | steppe, thornveld | Step 3's shares: no herds on the steppe; on the thornveld only warthogs (the melons). Or grass for them there, as the plains got: the user's call |
 | G14 | Floodplain hives have 15 flower points | bees | floodplain | Fewer hives there, or let the river lily patches be bigger; to weigh in step 4 |
 
+## Step 2, as built (2026-12-21)
+
+- **The judge:** `worldgen/SavannaLands` (`of` a biome, `at` a spot by the noise, `inLand` for a tree's foot).
+- **The table:** `animal/LandShares`, a row an animal, a share a land. **To change where an animal lives, change its row and
+  nothing else.** A missing row for a kind that asks is an error at once.
+- **Animals from the spawner:** their files (`neoforge/biome_modifier/*_spawns.json`, type `antcolonies:land_animals`) say
+  only how they come (weight, group size). A share under 1 is that part of the group's cap within 64 blocks
+  (`LandShares.room`), and what is left over a whole number is a dice for each 128-block square of land, so a rare
+  animal with a cap of 2 is in some squares and never in others.
+- **Laid animals:** each site, pan or tree rolls a dice against its land's share. New land only.
+- **Plants** that grow in every land but the flats read one tag, `#antcolonies:grassy_lands`.
+- Every share began as it was; `LandSharesTests` held every biome's lists against the old rules (tests: `lands`).
+
 ## G1, as built (2026-12-19, `claude/plains-green-grass`)
 
 - **The lasting green** (`worldgen/GrassFields.lasting`, laid by `GrassFieldsFeature` on the gold grass plains only):
