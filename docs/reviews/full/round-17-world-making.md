@@ -21,6 +21,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R17-1 (B, proven): A fig's cave roots stand as a bare pole in the open air, up to 17 blocks high, before a grotto's mouth
 
+**Status (2026-12-21): fixed (d0d0aee81; a check in `GrottoTest`): a root hangs only from rock.**
+
 **In play (2026-12-21):** B. at some grotto kopjes a straight column of pale root blocks rises from the mouth's floor through the fig's crown and out over its top, hanging from nothing. It is climbable, and drops to pieces when touched.
 
 **Where:** `S/worldgen/kopje/KopjeThings.java:79`, `:85-89`, `:127-134`
@@ -32,7 +34,9 @@ It is in the unit test's own last output: `savanna/build/grotto_castle_kopje_11_
 
 ### R17-2 (B, proven for the rule, how often is my estimate): A cavern is set at the lowest ground round it and the land is never let down to it, so its rim lies buried and its way out ends at a wall
 
-**Your call (2026-12-21):** On a slope, a cavern's rock rim lies partly under earth, and one who falls in may have to dig to get out. Shall the ground be let down to the rim, as on the page you approved? My pick: yes. It changes only new land, and I would look at some caverns in the game first, for how often it happens is the reader's estimate.
+**Status (2026-12-21): fixed (a269ed2f8; `aKopjeCavernStandsWholeWithSkylightRimstonePoolsAndSaltGallery` now stands on a slope): the land round the way in and the sinkholes comes down to their rim a block at a time, in new land only.**
+
+**Call made (2026-12-21):** "fix the medium bugs", said the user of these findings: the ground is let down, as on the approved page.
 
 **In play (2026-12-21):** B. on the steppe's slope a sinkhole is a plain hole in the grit with part or all of its granite rim hidden, and a player (or an animal) that goes in cannot walk out again: the spiral path stops two or more blocks under the edge and he must dig. The sloped entry of the third kind can be shut with earth the same way.
 
@@ -46,6 +50,8 @@ The steppe rises about 12 to 34 from its edge to its middle (`docs/plans/whole-s
 **Lead's check:** by the rule read here; not seen in the game.
 
 ### R17-3 (B, proven): It never rains on the rocky steppe's rivers, while it pours on both banks
+
+**Status (2026-12-21): fixed (d0d0aee81).**
 
 **In play (2026-12-21):** B. in a rainstorm in the highland the rain stops in a clean strip about 20 blocks wide along every river: no rain drawn, no splashes on the water, no rain sound from it. A dry rain pool or a sleeping rain plant within that strip does not fill or wake.
 

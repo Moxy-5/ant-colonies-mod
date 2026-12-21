@@ -21,6 +21,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R19-1 (B, proven): the wind of the rocky steppe is heard deep underground
 
+**Status (2026-12-21): fixed (fa4c932c0; heard in the game only): the steppe's wind dies down with the daylight that reaches a cave.**
+
 **In play (2026-12-21):** B. in a mine or cave anywhere under the rocky steppe, however deep, the open wind blows round both ears, in gusts, as if one stood on top.
 
 **Where:** `D/SteppeAir.java:120`, `D/KopjeAir.java:44-46`, `D/GroveVoices.java:64`, `D/GroveAir.java:204-207`
@@ -31,6 +33,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R19-2 (B, proven): after a resource reload, falling leaves, falls' foam and spray, shimmer, ripples and midges come back thin or not at all
 
+**Status (2026-12-21): fixed (fa4c932c0; seen in the game only): a resource reload empties the airs' lists too.**
+
 **In play (2026-12-21):** B. change a resource pack, the language or the mipmap level (or press F3+T) while in a mopane grove or by a big fall: from then on fewer leaves fall or less foam stands, less again after each reload, until the world is left and entered again (or another dimension).
 
 **Where:** `D/ThornveldAir.java:49,52,60`, `D/Falls.java:90-91,135`, `D/KopjeAir.java:52-54,62-65`
@@ -40,6 +44,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** clear these lists on a resource reload (a small client reload listener calling one `forget()` in the three classes). No change to looks.
 
 ### R19-3 (B, proven): the lump in a feeding rock python is wide but never tall
+
+**Status (2026-12-21): fixed (b8905daa7; seen in the game only): the rail's pressing goes on top of the clip's own height.**
 
 **In play (2026-12-21):** B. while a python swallows a young warthog, and as it lies on full afterwards, its body swells out sideways only; from the side the lump hardly shows. Neon's clip makes it up to 1.56 times (piglet) and 1.88 times (teen) as high.
 

@@ -63,6 +63,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R18-4 (B, the route reading proven, how often it is seen likely): animals plan their routes straight through trees made of cubes
 
+**Status (2026-12-21): fixed (8c0b81599; a check in `aShepherdsTreeCutThroughFallsAndABoughComesDownAlone`): wood of cubes is a wall to a route; a root no higher than half a block is still stepped over.**
+
 **In play (2026-12-21):** B. An animal heading for something behind a shepherd's tree, corkwood, rock fig, river tree, dead leadwood (standing or lying) or a very young acacia walks into the trunk and pushes against it until its route times out, then may do it again.
 
 **Where:** `S/block/CubeWoodBlock.java:28-69` (no `isPathfindable`), used by `GrownLimbBlock`, `LeadwoodLimbBlock`, `AcaciaLimbBlock`.
@@ -72,6 +74,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** In `CubeWoodBlock`: `isPathfindable` returns false (the state cannot know its cubes). Routes then go round, also round a block with only a thin twig in it. No change to looks. A leaf rim (`umbrella_thorn_leaves_rim`) reads open the same way but hangs high, so it does not matter.
 
 ### R18-5 (B, proven): a very young acacia chopped at its stem leaves its little crown hanging in the air
+
+**Status (2026-12-21): fixed (8c0b81599; checks in `boneMealGrowsLittleTreesButNotPastYoung`): its limb cubes on the ground are its foot, and with them cut the rest goes.**
 
 **In play (2026-12-21):** B. The player cuts the thin stem of a young acacia. The crown stays floating, for up to about 4 game days, and then the tree grows a new trunk through the gap as if nothing had happened. (The tree book means a little tree cut through to go at once: "a little tree: what is left of it goes".)
 
@@ -83,7 +87,9 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R18-6 (B, proven): a seedling planted where a felled tree stood never grows
 
-**Your call (2026-12-21):** A seedling planted on a felled tree's spot never grows while any of the old log lies about. The simple fix forgets the old log the moment the seedling is planted, so that log lies there for good and does not weather away by itself. My pick: that; the player who cleared the stump mostly takes the log too.
+**Status (2026-12-21): fixed (8c0b81599; a check in `boneMealGrowsLittleTreesButNotPastYoung`): the seedling takes the felled tree's place in the tree book.**
+
+**Call made (2026-12-21):** "fix the medium bugs", said the user of these findings: the old log is forgotten the moment a seedling is planted on its spot, and what is left of it lies there till it is cleared.
 
 **In play (2026-12-21):** B. fell a tree, clear the stump and plant a seedling on that very spot (the natural thing to do) while any of its log still lies about, or before the log's daily look. It stays a seedling for good, bone meal does nothing, nothing says why. The same when a seedling is broken and another kind is planted on the spot before the next dawn.
 
@@ -95,6 +101,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R18-7 (B, proven): boughs chopped off before the tree falls are back on the fallen log, so their wood comes twice
 
+**Status (2026-12-21): fixed (8c0b81599; checks in the shepherd's tree's, leadwood's, steppe trees' and mopane's tests): the log is laid without the wood no longer on the tree.**
+
 **In play (2026-12-21):** B. chop the boughs and the top of a shepherd's tree, corkwood, fig, river tree, mopane or leadwood first (they drop their wood), then cut the trunk: it falls without them, but the log that lands has every bough again, to be chopped a second time.
 
 **Where:** `tree/Forest.java:1028-1050`; `worldgen/TreePlacer.java:1330-1418`
@@ -104,6 +112,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** before `topple`, note which boughs of the standing shape are missing (`CubeChop.boughs` groups them) and drop those from the lying shape; for that the lying shape must know which bough a cell came from. If that is too much, a cheaper pick: when more than about a third of the standing wood is gone, let it break up (`bringDownLoose` and `die`, as over a cliff's edge). The cheaper one changes play a little: such a tree leaves no log.
 
 ### R18-8 (B, proven): The seeds of the flats' three plants put down a grown plant at once, and the creative list's grown plant puts down a sprout
+
+**Status (2026-12-21): fixed (0bc27a3a1; checks in `aloesSansevieriaAndBerriesGrow`).**
 
 **In play (2026-12-21):** B. a carrion starfish seed, a balloon milkweed seed or a samphire sprig stands there full grown the moment it is planted; the growing up is never seen. The samphire's sprigs double for nothing: plant one, pick it (1 back), break the young one left (1 more). The creative item that should set down a grown plant gives a tiny sprout.
 
