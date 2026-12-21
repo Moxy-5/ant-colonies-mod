@@ -1618,6 +1618,10 @@ final class EagleMind {
         if (e.load() == MartialEagleEntity.LOAD_NONE) {
             endTrip();                                      // (a load it had found but not gone for: left)
         }
+        if (e.perch != null && !perchStands(e.level(), e.perch)) {
+            e.perch = null;                                 // (its branch went while it was out: it looks for another, R21-12)
+            nextPerchLook = 0;
+        }
         BlockPos hers = matesPerch();
         if (e.life().isMale() && hers != null && e.perch != null && beside(e.perch, hers)) {
             e.perch = null;                                 // (a pair on one perch: he finds another)
