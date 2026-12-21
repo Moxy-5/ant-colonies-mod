@@ -47,6 +47,7 @@ abullsharkpatrolsthedeepwaterandkeepsofftheshelf 0.01
 abullunderalowbranchstepstheoldway 0.23
 abullwalksupanddownablockonhismoves 0.34
 abushgoesrounditsstagesonrandomticks 0.00
+acalmgemsbokwalksoutofapool 0.07
 acalmmatabeleneststandsstillmostofthetime 0.10
 acalmtermiteneststandsstillmostofthetime 0.21
 acatchcutshortletsalivecricketgo 0.30
@@ -209,6 +210,7 @@ ahippowearsapathwalkingthesameway 0.52
 ahippoyawnsataplayerthenchargesandbites 0.15
 ahiterupts 0.49
 ahivecatchesupitstimeawayonitsnextturn 0.21
+ahivegoesonaftertheclockissetback 0.05
 ahiveputdowngetsapageandlosesitwhentakenaway 0.00
 ahivesendsitsbeesoutbydaynearaplayerandtakestheminatdusk 0.36
 ahivestwohalvesgotogether 0.00
@@ -510,6 +512,7 @@ asunbeetlegoesupanddownablockonitsmoves 0.44
 asunbeetleistakencarriedandeaten 0.46
 asurvivalplayersfeetatthewaterbugsclawsarebittenonce 0.08
 aswarmclustersonalimbthenfliestoitshome 0.81
+aswarmintheairastheworldclosessettlesbythesums 0.04
 aswarmintheairunloadedsettlesbythesums 0.31
 aswarmmovesintoanemptytreehole 0.59
 aswarmtakesoveranemptyoldcomb 0.00
@@ -922,6 +925,7 @@ thegalleriesgrowtipbytipwiththecolony 3.19
 thegoldfadesintothedeadwoodflatsbytheonerule 0.00
 thegoldfadesintotheredthornveldbytheonerule 0.00
 thegoldfadesintotherockysteppebytheonerule 0.00
+theguardsgowhentheirhiveisgonemidwarning 0.03
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.19
 thehighlandscavesholdtogether 0.30
 thehighlandsrivershavetheirtrees 1.00
