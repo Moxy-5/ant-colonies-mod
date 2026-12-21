@@ -55,6 +55,9 @@ public final class InsectVoices {
             return;
         }
         nextLook = LOOKS;
+        if (muted()) {
+            return;                                      // (the voices end themselves; new ones start once it is up again)
+        }
         long now = level.getGameTime();
         VOICES.removeIf(v -> v.isStopped() || now - v.born > 40 && !mc.getSoundManager().isActive(v));
         Vec3 ear = mc.gameRenderer.getMainCamera().getPosition();
@@ -69,6 +72,11 @@ public final class InsectVoices {
             VOICES.add(voice);
             mc.getSoundManager().queueTickingSound(voice);
         }
+    }
+
+    /** The slider all the way down: Minecraft would call a voice active ever after and play nothing, so it ends itself (R19-4, R21-67). */
+    private static boolean muted() {
+        return Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.AMBIENT) <= 0;
     }
 
     /** One insect's song, following it. */
@@ -108,7 +116,7 @@ public final class InsectVoices {
         public void tick() {
             Minecraft mc = Minecraft.getInstance();
             boolean sings = insect.singing();
-            if (entity.isRemoved() || mc.level != entity.level() || !sings && volume <= 0.001F
+            if (entity.isRemoved() || muted() || mc.level != entity.level() || !sings && volume <= 0.001F
                     || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) > (FAR + 4) * (FAR + 4)) {
                 stop();
                 return;
