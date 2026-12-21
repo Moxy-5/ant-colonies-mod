@@ -9,7 +9,7 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 28 |
+| In the game: B, it looks or plays wrong | 21 |
 | In the game: C, small or rare | 123 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 222 |
@@ -21,7 +21,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (28)
+## B: it looks or plays wrong (21)
 
 A player will likely see it, and the game goes on.
 
@@ -46,13 +46,6 @@ A player will likely see it, and the game goes on.
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 - **R12-94** At the start of a sharp turn her planted paws skid briefly, typically about 0.7 px a tick (up to 1.5, about 3 px in all).
 - **R12-96** On a gentle bend the lioness's tail swings round from its root far harder than when she walks a sharp turn clip (about 127 degrees off the trunk against the clips' 74 at the tightest).
-- **R14-2** A herd that runs from the player or a lion through a river or a pool stops fleeing in the middle of it, bobs there, stands "watching" for up to 20 s, and then dithers for a long while before it gets out.
-- **R14-3** Kill a sow (or let lions do it) and stay near: her piglets race down the hole, turn round inside and trot back out to you, run down again, and so on. At night the orphans stand beside the hole till morning instead of going in. It also happens once per flight while the sow is still outside fighting you.
-- **R14-4** Fence in, leash or trap a warthog within 40 blocks of its burrow, or wall the burrow's top off. After its first fright it runs against the fence for good: no grazing, drinking, sleep or watching. A sow who can never get to the top at dusk stands awake every night, and if she carries a litter it is never born.
-- **R14-5** About half the time a warthog walks up to the mud or the pool and turns away: it lies down beside the mud instead of rolling, or goes back to grazing without a drink, and does not try again that day.
-- **R14-6** Small server stutters, all night long, while a family or a visiting boar is near the edge of the loaded land and its burrow lies past it.
-- **R14-7** A tortoise by a fence, a wall or a ledge with grass (6 blocks) or ripe fruit (12 blocks) behind it plods to the nearest point and stays there for the rest of its grazing time, each day again.
-- **R14-8** Walk up to a python resting in its coil until it slips away. It flees (to water first, if any is within 16 blocks) and then curls up right there: floating coiled on the river, on a slope or half inside a bank, and stays so until its part of the day is over (basking up to 2.5 minutes, the shade rest up to 5; much longer after a meal, when the night counts as shade too).
 
 ## C: small or rare (123)
 
@@ -608,7 +601,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-662 findings: 343 left (above), 319 done (below). The plan: `docs/plans/code-review.md`.
+662 findings: 336 left (above), 326 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -625,7 +618,7 @@ Faults in the test and film tools, not in the game.
 | 11 | the new raid code | 22 | 6 | 16 |
 | 12 | the animation engine | 107 | 46 | 61 |
 | 13 | the martial eagle | 32 | 3 | 29 |
-| 14 | the land animals | 18 | 17 | 1 |
+| 14 | the land animals | 18 | 10 | 8 |
 | 15 | the bees | 11 | 5 | 6 |
 | 16 | the spider and small insects | 17 | 9 | 8 |
 | 17 | the making of new land | 8 | 5 | 3 |
@@ -966,6 +959,13 @@ Faults in the test and film tools, not in the game.
 *Round 14, the land animals*
 
 - **R14-1** (A) A gemsbok leader, or one alone, that is calm in water never leaves it, and its herd stays with it
+- **R14-2** (B) In water over 0.4 deep an impala's own goals are cut off again and again (the warthog's BUGS 646, still in the impala)
+- **R14-3** (B) Piglets without their mother dive into the burrow and walk straight back out to the danger, over and over; at night they stand awake at its mouth
+- **R14-4** (B) A warthog that cannot reach its burrow runs (or stands trying) without end
+- **R14-5** (B) A grown warthog coming from the east or south gives up at the edge of its wallow or water
+- **R14-6** (B) A warthog far from home loads its burrow's land from disk every second
+- **R14-7** (B) A tortoise that sees grass or fruit it cannot reach stands staring at it and plans routes non-stop
+- **R14-8** (B) After a flight the python takes up its old rest wherever the flight ended, even afloat in the river
 
 *Round 15, the bees*
 

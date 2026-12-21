@@ -41,6 +41,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R14-2 (B, proven): in water over 0.4 deep an impala's own goals are cut off again and again (the warthog's BUGS 646, still in the impala)
 
+**Status (2026-12-21): fixed (6c7b885b5; test `anImpalaFleesThroughARiver`): the impala's, rams' and hare's goals no longer take the jump the swim goal needs.**
+
 **In play (2026-12-21):** B. a herd that runs from the player or a lion through a river or a pool stops fleeing in the middle of it, bobs there, stands "watching" for up to 20 s, and then dithers for a long while before it gets out.
 
 **Where:** `S/animal/ImpalaGoals.java:71`, `:183`, `:339`, `:409`, `:526`, `:597`, `:666`, `:758`, `:987`, `:1186`; `S/animal/ImpalaRams.java:175`, `:453`, `:512`, `:763`, `:976`
@@ -58,6 +60,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R14-3 (B, proven): piglets without their mother dive into the burrow and walk straight back out to the danger, over and over; at night they stand awake at its mouth
 
+**Status (2026-12-21): fixed (9c569d37d; test `orphansHideAndSleepInTheirBurrow`).**
+
 **In play (2026-12-21):** B. kill a sow (or let lions do it) and stay near: her piglets race down the hole, turn round inside and trot back out to you, run down again, and so on. At night the orphans stand beside the hole till morning instead of going in. It also happens once per flight while the sow is still outside fighting you.
 
 **Where:** `S/animal/WarthogDen.java:368-373`, `:472-477`, `:480-484`; `S/animal/WarthogGoals.java:468`, `:522-533`
@@ -69,6 +73,8 @@ Night: `NightGoal.canUse` is true through `onItsOwn` (no mother), `toBurrow` bri
 
 ### R14-4 (B, proven): a warthog that cannot reach its burrow runs (or stands trying) without end
 
+**Status (2026-12-21): fixed (8f9789220; test `aWalledInSowGivesUpHerWayHome`): no nearer its burrow for 5 seconds it flees another way, for 15 on its way to bed it sleeps where it is.**
+
 **In play (2026-12-21):** B. fence in, leash or trap a warthog within 40 blocks of its burrow, or wall the burrow's top off. After its first fright it runs against the fence for good: no grazing, drinking, sleep or watching. A sow who can never get to the top at dusk stands awake every night, and if she carries a litter it is never born.
 
 **Where:** `S/animal/WarthogGoals.java:242-254`, `:536-542`; `S/animal/WarthogBirths.java:133-137`
@@ -79,6 +85,8 @@ Night: `NightGoal.canUse` is true through `onItsOwn` (no mother), `toBurrow` bri
 **Fix:** count failed routes in both. After about 5 that got no nearer, the flight goes on as a flight with no burrow, and the night (and `lyingIn`) falls back to lying down where it is. Nothing changes for a warthog that can get home.
 
 ### R14-5 (B, likely): a grown warthog coming from the east or south gives up at the edge of its wallow or water
+
+**Status (2026-12-21): fixed (79e8e576f; checks in `warthogsWallowInWetMudAtMidday` and `aWarthogDrinksOnceADay`): the last 2.5 blocks it walks straight onto its spot.**
 
 **In play (2026-12-21):** B. about half the time a warthog walks up to the mud or the pool and turns away: it lies down beside the mud instead of rolling, or goes back to grazing without a drink, and does not try again that day.
 
@@ -92,6 +100,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 
 ### R14-6 (B, proven that it loads land; the stutter likely): a warthog far from home loads its burrow's land from disk every second
 
+**Status (2026-12-21): fixed (dec006adc; test `aBurrowInUnloadedLandIsNotLookedAt`).**
+
 **In play (2026-12-21):** B. small server stutters, all night long, while a family or a visiting boar is near the edge of the loaded land and its burrow lies past it.
 
 **Where:** `S/animal/WarthogDen.java:215-225`, `:472-477`; `S/animal/WarthogBurrow.java:591-603`; callers `S/animal/WarthogGoals.java:473`, `:493`, `S/animal/WarthogBirths.java:135`
@@ -102,6 +112,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 
 ### R14-7 (B, proven): a tortoise that sees grass or fruit it cannot reach stands staring at it and plans routes non-stop
 
+**Status (2026-12-21): fixed (91f596e55; test `aTortoiseGrazesAndPlods`): a plant it cannot get to is left alone.**
+
 **In play (2026-12-21):** B. a tortoise by a fence, a wall or a ledge with grass (6 blocks) or ripe fruit (12 blocks) behind it plods to the nearest point and stays there for the rest of its grazing time, each day again.
 
 **Where:** `S/animal/LeopardTortoiseGoals.java:361-375`, `:395-407`
@@ -111,6 +123,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 **Fix:** at 374, when `plant != null`, set `grazed = plant` before `seek()`; and remember the last few it missed (two unreachable plants more than 2 blocks apart would otherwise take turns), or walk a few blocks on after a miss. The warthog's melons already do this (`missed`).
 
 ### R14-8 (B, proven): after a flight the python takes up its old rest wherever the flight ended, even afloat in the river
+
+**Status (2026-12-21): fixed (e72706634; test `aPythonThatFledToWaterRestsAtANewSpot`): moved off its spot it looks for a new one, and never coils on water.**
 
 **In play (2026-12-21):** B. walk up to a python resting in its coil until it slips away. It flees (to water first, if any is within 16 blocks) and then curls up right there: floating coiled on the river, on a slope or half inside a bank, and stays so until its part of the day is over (basking up to 2.5 minutes, the shade rest up to 5; much longer after a meal, when the night counts as shade too).
 
