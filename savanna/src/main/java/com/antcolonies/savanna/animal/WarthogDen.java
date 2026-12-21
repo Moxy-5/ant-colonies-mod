@@ -360,19 +360,15 @@ public final class WarthogDen {
                     if (!hiding) {
                         leading = true;
                         start(w, site, leadOut());
-                    } else {
-                        if (dangerNear(w, site, WATCH_REACH, false) != null) {
-                            dangerAt = w.tickCount;
-                        }
-                        if (w.tickCount - dangerAt >= CLEAR_FOR) {
-                            start(w, site, peekOut());       // clear for 30 s: a look out
-                        }
+                    } else if (clear(w, site)) {
+                        start(w, site, peekOut());           // clear for 30 s: a look out
                     }
                 } else if (!WarthogBirths.nestling(w)) {     // a newborn stays below its first days
                     WarthogEntity lead = leader(w);
-                    if (lead == null || lead.den() == OUT || lead.den.leading) {
+                    boolean led = lead != null && lead.den.leading;
+                    if (led || (lead == null || lead.den() == OUT) && (!hiding || clear(w, site))) {
                         hiding = false;
-                        start(w, site, followOut(w));        // its mother is going out (or gone): it gets up too
+                        start(w, site, followOut(w));        // its mother is going out (or gone, and it is clear): it gets up too
                     }
                 }
             } else {
@@ -410,6 +406,14 @@ public final class WarthogDen {
                 start(w, site, backIn(w));
             }
         }
+    }
+
+    /** Hidden: whether no danger has been near its burrow's mouth for {@link #CLEAR_FOR}. */
+    private boolean clear(WarthogEntity w, WarthogBurrow.Site site) {
+        if (dangerNear(w, site, WATCH_REACH, false) != null) {
+            dangerAt = w.tickCount;
+        }
+        return w.tickCount - dangerAt >= CLEAR_FOR;
     }
 
     /**
@@ -479,10 +483,10 @@ public final class WarthogDen {
                 && site.top().getCenter().distanceTo(w.position()) <= RUN_HOME_FROM;
     }
 
-    /** Whether a young one may start in now: its leader waits at the top (or is in), and no young one started this second. */
+    /** Whether a young one may start in now: its leader waits at the top (or is in, or it has none left), and no young one started this second. */
     static boolean mayGoIn(WarthogEntity w) {
         WarthogEntity lead = leader(w);
-        if (lead == null || !(lead.den.waiting || lead.den() != OUT)) {
+        if (lead != null && !lead.den.waiting && lead.den() == OUT) {
             return false;
         }
         for (WarthogEntity o : w.family()) {

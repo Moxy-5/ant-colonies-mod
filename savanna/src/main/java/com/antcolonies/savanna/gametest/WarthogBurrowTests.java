@@ -461,6 +461,48 @@ public class WarthogBurrowTests {
     }
 
     /**
+     * Review R14-3: piglets left without their mother, frightened, dive into their burrow and stay in while the danger is by
+     * the top and for 30 s after (they came straight back out to it); at dusk they go in by themselves and lie down.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void orphansHideAndSleepInTheirBurrow(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 8.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        List<WarthogEntity> family = familyAtBurrow(helper, site, 2);
+        family.get(0).discard();
+        List<WarthogEntity> orphans = family.subList(1, 3);
+        net.minecraft.server.level.ServerPlayer p = playerAt(helper, site, -9.5, -3.5, false);
+        orphans.get(0).flee(p, null);
+        int[] inAt = {-1}, goneAt = {-1}, outAt = {-1};
+        helper.onEachTick(() -> {
+            int t = (int) helper.getTick();
+            if (inAt[0] < 0 && orphans.stream().allMatch(w -> w.den() == WarthogDen.INSIDE)) {
+                inAt[0] = t;
+            }
+            if (inAt[0] >= 0 && t < inAt[0] + 700) {
+                for (WarthogEntity w : orphans) {
+                    helper.assertTrue(w.den() == WarthogDen.INSIDE, "an orphan came out " + (t - inAt[0]) + " ticks after hiding, " + w.about());
+                }
+            }
+            if (inAt[0] >= 0 && goneAt[0] < 0 && t >= inAt[0] + 200) {
+                goneAt[0] = t;
+                helper.getLevel().getServer().getPlayerList().remove(p);
+            }
+            if (goneAt[0] >= 0 && outAt[0] < 0 && orphans.stream().allMatch(w -> w.den() == WarthogDen.OUT)) {
+                outAt[0] = t;
+                clock.skipTo(18.0);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(outAt[0] >= 0, "not hidden and out again yet, in at " + inAt[0] + ": " + orphans.stream().map(w -> w.den() + " " + w.about()).toList());
+            for (WarthogEntity w : orphans) {
+                helper.assertTrue(w.den() == WarthogDen.INSIDE && w.doing() == WarthogEntity.REST, "an orphan is not asleep below, " + w.den() + " " + w.about());
+            }
+        });
+    }
+
+    /**
      * Review R14-4: a sow walled in within sight of her burrow does not run at the wall for good after a fright (she stops
      * within half a minute), and at night she lies down where she is; her litter due, it is born there.
      */
