@@ -594,6 +594,18 @@ public final class WarthogBurrow {
         return LandReady.box(level, a.getX(), a.getZ(), b.getX(), b.getZ());
     }
 
+    /** Whether its way in is open: nothing solid over the trench or on the two blocks before its top (a floor laid over it, a fence). */
+    static boolean open(LevelAccessor level, Site site) {
+        for (int z = -2; z < TRENCH_LENGTH; z++) {
+            BlockPos at = site.at(0, 0, z);
+            BlockState s = level.getBlockState(at);
+            if (!s.is(BlockTags.LEAVES) && !s.getCollisionShape(level, at).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Whether the burrow stands whole: every piece and trench cell dug, the shadow air in place (a broken roof turns it to air). */
     public static boolean whole(LevelAccessor level, Site site) {
         for (int z = 0; z < TRENCH_LENGTH; z++) {

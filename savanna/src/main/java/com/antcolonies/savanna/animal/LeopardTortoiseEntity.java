@@ -102,6 +102,8 @@ public class LeopardTortoiseEntity extends PathfinderMob implements GeoEntity, H
      * length a second).
      */
     static final double WALK_PACE = 0.24;
+    /** Its paddle afloat (blocks a second at size 1; my pick): Minecraft's water leaves next to nothing of so slow a walk's push. */
+    static final double SWIM_PACE = 0.4;
     /** It moved within this many ticks: it is drawn walking. */
     static final int WALK_HOLD = 4;
     /** It turns at most this much a tick (degrees) when it turns on the spot to face something. */
@@ -453,6 +455,9 @@ public class LeopardTortoiseEntity extends PathfinderMob implements GeoEntity, H
         if (led) {
             return;
         }
+        if (!isAlive()) {
+            return;                                          // dead: it fears nothing and snaps at nobody
+        }
         LeopardTortoiseGoals.look(this);
         byte d = doing();
         // its snap lands on the clip's tick, on whoever struck it if they are still close in front
@@ -499,10 +504,18 @@ public class LeopardTortoiseEntity extends PathfinderMob implements GeoEntity, H
         }
     }
 
-    /** It walks as any animal, its plod's speed kept from tick to tick ({@link SlowWalk}). */
+    /** It walks as any animal, its plod's speed kept from tick to tick ({@link SlowWalk}); afloat it paddles at {@link #SWIM_PACE}. */
     @Override
     public void travel(Vec3 travelVector) {
         slowWalk.keep(this, zza != 0.0F);
+        if (isInWater() && !onGround() && zza > 0.0F) {
+            double yaw = Math.toRadians(getYRot()), x = -Math.sin(yaw), z = Math.cos(yaw);
+            Vec3 d = getDeltaMovement();
+            double more = SWIM_PACE * getScale() / 20.0 - (d.x * x + d.z * z);
+            if (more > 0.0) {
+                setDeltaMovement(d.add(x * more, 0.0, z * more));
+            }
+        }
         super.travel(travelVector);
         slowWalk.carried(this);
     }

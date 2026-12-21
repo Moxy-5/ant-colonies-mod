@@ -9,6 +9,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 
 import com.antcolonies.animal.LifeNumbers;
+import com.antcolonies.animal.Nearing;
 import com.antcolonies.animal.RoomToBreed;
 import com.antcolonies.gametest.TestIsolation;
 import com.antcolonies.savanna.SavannaMod;
@@ -49,6 +50,8 @@ final class WarthogBirths {
     static final long VISIT_FROM = WarthogEntity.MIDDAY_TO;
     /** He travels 16 blocks a leg at a trot until this near her (blocks), then walks to her side. */
     static final double VISIT_CLOSE = 10.0;
+    /** No nearer to her for this long (ticks: 15 s; a fence, a river) he gives the visit up till tomorrow. */
+    static final int VISIT_NO_NEARER = 300;
     /** She is bred with him this near (blocks, at his size). */
     static final double MATE_NEAR = 2.5;
     /** A boar looks for a ready sow, and a grown son for a boar home, this often (ticks). */
@@ -129,10 +132,10 @@ final class WarthogBirths {
         }
     }
 
-    /** Whether she lies in for the night now: in her chamber, at her place; with no whole burrow, at home at night lying down; with no way home, where she lies. */
+    /** Whether she lies in for the night now: in her chamber, at her place; with no whole burrow, or one another sow sleeps in, at home at night lying down; with no way home, where she lies. */
     static boolean lyingIn(WarthogEntity w) {
         WarthogBurrow.Site site = w.burrow();
-        if (site != null && w.den.whole(w) && !w.den.sleepsOut) {
+        if (site != null && w.den.whole(w) && !w.den.sleepsOut && WarthogDen.sleepsIn(w)) {
             return w.den() == WarthogDen.INSIDE && w.den.line == null;
         }
         return w.free() && !w.outTime() && w.doing() == WarthogEntity.REST && w.home() != null
@@ -268,13 +271,15 @@ final class WarthogBirths {
      * by walking out of it himself and standing still there too, BUGS 646): 16 blocks a leg at a trot, the last
      * {@link #VISIT_CLOSE} at a walk to her side; within {@link #MATE_NEAR} both sniff and she is bred (carrying her life
      * file's {@code hatch_days}). One try a day: setting off is the day's visit, so one that stops short (she is no longer
-     * ready, he runs, the day ends) is given up till tomorrow, never begun again at once (my pick).
+     * ready, he runs, he finds no way to her, the day ends) is given up till tomorrow, never begun again at once (my pick).
      */
     static final class VisitGoal extends Goal {
         private final WarthogEntity w;
         @Nullable
         private WarthogEntity sow;
-        private int checked, until;
+        private int checked;
+        private final Nearing way = new Nearing();
+        private boolean noWay;
 
         VisitGoal(WarthogEntity w) {
             this.w = w;
@@ -316,7 +321,7 @@ final class WarthogBirths {
 
         @Override
         public boolean canContinueToUse() {
-            if (sow == null || !sow.isAlive() || !mayGo()) {
+            if (sow == null || noWay || !sow.isAlive() || !mayGo()) {
                 return false;
             }
             if (w.tickCount - checked >= 20) {
@@ -329,7 +334,8 @@ final class WarthogBirths {
         @Override
         public void start() {
             checked = w.tickCount;
-            until = 0;
+            way.reset();
+            noWay = false;
             w.visitedDay = w.day();                          // the day's one try
             if (sow != null) {
                 SavannaMod.LOGGER.info("[warthog] a boar at {} sets off to visit a sow {} blocks off", w.blockPosition().toShortString(),
@@ -365,20 +371,22 @@ final class WarthogBirths {
             if (!w.onFeet()) {
                 return;
             }
+            if (way.notFor(w, s.position()) > VISIT_NO_NEARER) {
+                noWay = true;
+                return;
+            }
             if (off <= VISIT_CLOSE) {
-                if (w.tickCount >= until || w.getNavigation().isDone()) {
-                    until = w.tickCount + 20;                // to her side, after her as she grazes on
+                if (way.lookAgain(w, 20)) {                  // to her side, after her as she grazes on
                     w.getNavigation().moveTo(s, w.speedFor(WarthogEntity.WALK_PACE));
                 }
                 return;
             }
-            if (w.getNavigation().isDone() || w.tickCount >= until) {
+            if (way.lookAgain(w, w.getNavigation().isDone() ? 20 : 200)) {
                 Vec3 to = LandRandomPos.getPosTowards(w, 16, 4, s.position());
                 if (to == null) {
                     to = s.position();
                 }
                 w.getNavigation().moveTo(to.x, to.y, to.z, w.speedFor(WarthogEntity.TROT_PACE));
-                until = w.tickCount + 200;
             }
         }
 
@@ -386,7 +394,7 @@ final class WarthogBirths {
         public void stop() {
             if (sow != null) {                               // stopped short: given up till tomorrow
                 SavannaMod.LOGGER.info("[warthog] a boar at {} gave up his visit to a sow {} blocks off till tomorrow ({})",
-                        w.blockPosition().toShortString(), Math.round(w.distanceTo(sow)), !sow.isAlive() ? "she is gone"
+                        w.blockPosition().toShortString(), Math.round(w.distanceTo(sow)), !sow.isAlive() ? "she is gone" : noWay ? "he found no way to her"
                                 : !ready(sow, w) ? "she is not ready" : !w.outTime() ? "his day is over" : "he had to stop");
             }
             w.getNavigation().stop();

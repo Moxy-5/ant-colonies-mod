@@ -144,9 +144,9 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos familyHome = burrow != null ? burrow.top() : home;
         float heading = random.nextFloat() * 360.0F;
         if (random.nextInt(BOAR_ONE_IN) == 0) {
-            return add(level, random, home, familyHome, burrow, heading, false, Sex.MALE, -1) != null ? 1 : 0;
+            return add(level, random, home, familyHome, burrow, heading, false, Sex.MALE, -1, null) != null ? 1 : 0;
         }
-        WarthogEntity sow = add(level, random, home, familyHome, burrow, heading, false, Sex.FEMALE, -1);
+        WarthogEntity sow = add(level, random, home, familyHome, burrow, heading, false, Sex.FEMALE, -1, null);
         if (sow == null) {
             return 0;
         }
@@ -165,9 +165,8 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
                     || taken.stream().anyMatch(t -> flat(s, t) < YOUNG_APART)) {
                 continue;
             }
-            WarthogEntity piglet = add(level, random, s, familyHome, burrow, heading, true, null, age);
+            WarthogEntity piglet = add(level, random, s, familyHome, burrow, heading, true, null, age, sow.getUUID());
             if (piglet != null) {
-                piglet.setMother(sow.getUUID());                    // her litter knows her (step 3: a daughter never leads over her)
                 age = piglet.life().age();                          // one litter: every piglet the first one's age
                 taken.add(s);
                 laid++;
@@ -222,7 +221,8 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
 
     /** One warthog on its stand, facing about the family's way, its home the family's. */
     private static WarthogEntity add(WorldGenLevel level, RandomSource random, BlockPos at, BlockPos home,
-            @org.jetbrains.annotations.Nullable WarthogBurrow.Site burrow, float heading, boolean young, Sex sex, int age) {
+            @org.jetbrains.annotations.Nullable WarthogBurrow.Site burrow, float heading, boolean young, Sex sex, int age,
+            @org.jetbrains.annotations.Nullable java.util.UUID mother) {
         WarthogEntity w = SavannaEntities.WARTHOG.get().create(level.getLevel());
         if (w == null) {
             return null;
@@ -241,7 +241,8 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         w.setHealth(w.getMaxHealth());
         w.setHome(home);
         w.setBurrow(burrow);
-        level.addFreshEntity(w);
+        w.setMother(mother);                                        // her litter knows her (step 3: a daughter never leads over her);
+        level.addFreshEntity(w);                                    // before it is added: new land writes it down there and then
         return w;
     }
 
