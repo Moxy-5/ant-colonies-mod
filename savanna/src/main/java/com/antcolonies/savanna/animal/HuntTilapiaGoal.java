@@ -5,6 +5,8 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.animal.PlayersOwn;
+
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -237,11 +239,12 @@ public class HuntTilapiaGoal extends Goal {
 
     /**
      * A wild tilapia, barb or tadpole (a snack, as a barb: 2026-11-23) in the water near it (never the player's own fish,
-     * from a bucket or named), not keeping still in the reeds out of its sight ({@link RiverCover#hiddenFrom}: a chase is
+     * from a bucket or named, nor one another hunter holds), not keeping still in the reeds out of its sight ({@link RiverCover#hiddenFrom}: a chase is
      * lost when the fish hides).
      */
     private boolean huntable(AbstractSchoolingFish t) {
-        return (t instanceof TilapiaEntity || t instanceof BarbEntity || t instanceof TadpoleEntity) && t.isAlive() && t.isInWater() && !t.fromBucket() && !t.hasCustomName()
+        return (t instanceof TilapiaEntity || t instanceof BarbEntity || t instanceof TadpoleEntity) && t.isAlive() && t.isInWater()
+                && !t.isPassenger() && !PlayersOwn.is(t)
                 && t.distanceToSqr(fish) < (LOOK_ACROSS + 4) * (LOOK_ACROSS + 4) && !RiverCover.hiddenFrom(fish, t);
     }
 }

@@ -13,6 +13,7 @@ import com.antcolonies.animal.Carried;
 import com.antcolonies.animal.GuardPlaceGoal;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.LifeStage;
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.animal.SeekMateGoal;
 
 import com.antcolonies.entity.body.GroundBend;
@@ -2698,7 +2699,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         }
         if (e instanceof TadpoleEntity tadpole) {
             // the young's food too (2026-11-23, the river tie-up), as a barb
-            return !croc.life().stage().grown() && tadpole.isInWater() && !tadpole.hasCustomName();
+            return !croc.life().stage().grown() && tadpole.isInWater() && !PlayersOwn.is(tadpole);
         }
         if (croc.life().isYoung()) {
             return false;           // a hatchling hunts barbs and tadpoles only
@@ -2706,7 +2707,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         if (!croc.life().stage().grown()) {
             // a teen hunts fish (animal life cycle step 4) and bullfrogs in the water (2026-11-23, the river tie-up: frogs
             // are a big share of young crocodiles' food); a hatchling (above) is too small for a grown frog
-            return e.isInWater() && (isFish(e) || e instanceof BullfrogEntity frog && !frog.hasCustomName());
+            return e.isInWater() && (isFish(e) || e instanceof BullfrogEntity && !PlayersOwn.is(e));
         }
         if (e instanceof CrocodileEntity young) {
             // a grown crocodile eats another's hatchlings in the water (real crocodiles do; their mother guards them)
@@ -2718,7 +2719,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
             }
         } else if (isFish(e)) {
             return e.isInWater();       // a fish, in the water (never one the player brought in a bucket or named)
-        } else if (playersOwn(e) || !(e instanceof Animal) && !landPrey(e)) {
+        } else if (PlayersOwn.is(e) || !(e instanceof Animal) && !landPrey(e)) {
             return false;
         }
         return atWater(croc.level(), e, 4) && (e instanceof Player || e instanceof Animal || spared(e) == null);
@@ -2767,15 +2768,9 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         return mates == 0 ? null : grown < HERD_LEAVES ? "its herd is small" : females == 0 && !((HasLife) e).life().isMale() ? "the last grown female" : null;
     }
 
-    /**
-     * The player's own animal (review R9-5), which no river hunter takes: tamed or otherwise owned (a wolf, a cat, and a
-     * tamed horse, donkey, mule, llama or camel, which Minecraft keeps as a different kind of "tame"), named with a name
-     * tag, on a lead, or saddled.
-     */
+    /** The shared rule, {@link PlayersOwn} (the python and the tests still ask it here). */
     public static boolean playersOwn(LivingEntity e) {
-        return e.hasCustomName() || e instanceof net.minecraft.world.entity.OwnableEntity owned && owned.getOwnerUUID() != null
-                || e instanceof net.minecraft.world.entity.Mob mob && mob.isLeashed()
-                || e instanceof net.minecraft.world.entity.Saddleable ridden && ridden.isSaddled();
+        return PlayersOwn.is(e);
     }
 
     /**
@@ -2836,8 +2831,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
      */
     static boolean isFish(LivingEntity e) {
         return (e instanceof TilapiaEntity || e instanceof CatfishEntity || e instanceof BarbEntity || e instanceof TadpoleEntity
-                || e instanceof DistichodusEntity) && !((net.minecraft.world.entity.animal.AbstractFish) e).fromBucket()
-                && !e.hasCustomName();
+                || e instanceof DistichodusEntity) && !PlayersOwn.is(e);
     }
 
     /** A strike at fish here: every other hungry crocodile in the water within {@link #CALL_REACH} heads for the place to hunt them too. */

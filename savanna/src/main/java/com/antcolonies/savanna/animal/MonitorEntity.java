@@ -10,6 +10,7 @@ import javax.annotation.Nullable;
 
 import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.HasLife;
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.animal.SeekMateGoal;
 
 import com.antcolonies.entity.body.GroundBend;
@@ -1413,7 +1414,7 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
         @Nullable
         private Entity nearest() {
             List<Entity> near = m.level().getEntities(m, m.getBoundingBox().inflate(HUNT_REACH, 4.0, HUNT_REACH), e -> e.isAlive() && !noWay.has(e.getUUID(), m.tickCount)
-                    && (e instanceof CrabEntity || e instanceof SnailEntity || e instanceof BullfrogEntity f && !f.hasCustomName()
+                    && ((e instanceof CrabEntity || e instanceof SnailEntity || e instanceof BullfrogEntity) && !e.isPassenger() && !PlayersOwn.is(e)
                     || e instanceof RemainsEntity r && r.bitesLeft() > 0 && r.kind() != RemainsEntity.Kind.BOLUS));   // (a spider's bolus: too small to bother)
             Entity best = null;
             double bestD = Double.MAX_VALUE;

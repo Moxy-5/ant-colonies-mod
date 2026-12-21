@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,7 +44,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -1464,8 +1464,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
      * one from a bucket.
      */
     public static boolean takes(Entity e) {
-        if (!(e instanceof LivingEntity l) || !l.isAlive() || l.isRemoved() || l.isPassenger() || l.isVehicle() || l.hasCustomName()
-                || l.isInvulnerable() || l instanceof Bucketable b && b.fromBucket()
+        if (!(e instanceof LivingEntity l) || !l.isAlive() || l.isRemoved() || l.isPassenger() || l.isVehicle() || PlayersOwn.is(l)
+                || l.isInvulnerable()
                 || !l.level().getFluidState(BlockPos.containing(middle(l))).is(FluidTags.WATER)) {
             return false;
         }

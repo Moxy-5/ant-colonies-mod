@@ -9,6 +9,7 @@ import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.HitChain;
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.Duets;
@@ -1132,9 +1133,9 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Du
         return held;
     }
 
-    /** What it hunts: crabs, barbs, tilapia and bullfrogs. */
+    /** What it hunts: wild crabs, barbs, tilapia and bullfrogs (never the player's own). */
     static boolean isPrey(Entity e) {
-        return e instanceof CrabEntity || e instanceof BarbEntity || e instanceof TilapiaEntity || e instanceof BullfrogEntity;
+        return (e instanceof CrabEntity || e instanceof BarbEntity || e instanceof TilapiaEntity || e instanceof BullfrogEntity) && !PlayersOwn.is(e);
     }
 
     /** Where its jaws close: the snout's front (its carry socket). */

@@ -4,6 +4,7 @@ import java.util.EnumSet;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.savanna.block.AlgaeBlock;
 import com.antcolonies.savanna.block.CrabShellBlock;
 import com.antcolonies.savanna.block.ScrapsBlock;
@@ -343,7 +344,7 @@ public class CrabPickGoal extends Goal {
         best = Double.MAX_VALUE;
         for (SnailEntity s : crab.level().getEntitiesOfClass(SnailEntity.class,
                 crab.getBoundingBox().inflate(LOOK_ACROSS, LOOK_UP_DOWN, LOOK_ACROSS),
-                s -> s.isAlive() && !noWay.has(s.getUUID(), crab.tickCount))) {
+                s -> s.isAlive() && !s.isPassenger() && !PlayersOwn.is(s) && !noWay.has(s.getUUID(), crab.tickCount))) {
             double d = s.distanceToSqr(crab);
             if (d < best) {
                 best = d;
