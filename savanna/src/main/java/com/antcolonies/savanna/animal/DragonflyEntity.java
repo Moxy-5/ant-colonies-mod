@@ -346,7 +346,24 @@ public class DragonflyEntity extends SmallCreature {
         phaseFor = lasts;
     }
 
+    /** Whether what it sits on is still there under it (review R16-15: it sat on in the air till the morning). */
+    private boolean perchThere(ServerLevel level) {
+        BlockPos p = BlockPos.containing(perch.x, perch.y - 0.01, perch.z);
+        BlockState s = level.getBlockState(p);
+        if (!s.isAir() && s.getFluidState().isEmpty() || s.getBlock() instanceof GrownLilyBlock
+                || level.getBlockState(p.above()).getBlock() instanceof GrownLilyBlock) {
+            return true;
+        }
+        VoxelShape low = level.getBlockState(p.below()).getShape(level, p.below());   // (an outline higher than its block)
+        return !low.isEmpty() && p.getY() - 1 + low.max(Direction.Axis.Y) >= perch.y - 0.05;
+    }
+
     private void perched(ServerLevel level) {
+        if (perch != null && (tickCount + getId()) % 20 == 0 && !perchThere(level)) {
+            perch = null;
+            hold(HOLD_SHORTEST);                         // off, and to another perch
+            return;
+        }
         if (perch != null) {
             setPos(perch.x, perch.y, perch.z);
         }

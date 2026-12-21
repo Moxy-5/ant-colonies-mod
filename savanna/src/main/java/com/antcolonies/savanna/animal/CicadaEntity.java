@@ -134,6 +134,10 @@ public class CicadaEntity extends SmallCreature implements SingingInsect {
     @Nullable
     private Player danger;
     private int hushedUntil;
+    /** Frightened with no other tree to fly to, it neither squawks nor looks again until this tick (review R20-67). */
+    private int nowhereUntil;
+    /** That long (ticks; my pick: 20 s). */
+    static final int NOWHERE_FOR = 400;
     /** Its bout of song or of drinking left, when the next may begin (its tick), and whether it drinks next. */
     private int left, next;
     private boolean thirsty;
@@ -423,6 +427,10 @@ public class CicadaEntity extends SmallCreature implements SingingInsect {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        if (bark != null && !level().isClientSide) {     // (off the bark first: its box reaches into the trunk, R20-68)
+            setPos(bark.off());
+            setDeltaMovement(Vec3.ZERO);
+        }
         noPhysics = false;
         setNoGravity(false);                             // it drops where it died
     }
@@ -569,7 +577,7 @@ public class CicadaEntity extends SmallCreature implements SingingInsect {
         boolean low = nearest.isCrouching();
         double far = far(nearest);
         byte d = doing();
-        if (far < (low ? OFF_CROUCHING : OFF)) {
+        if (far < (low ? OFF_CROUCHING : OFF) && tickCount >= nowhereUntil) {
             return burstOff(nearest.position(), true);
         }
         if (far < (low ? HIDES_CROUCHING : HIDES) && bark != null && (d == CALM || d == CLIMB || d == FEED) && !hiddenFrom(nearest)) {
@@ -663,8 +671,9 @@ public class CicadaEntity extends SmallCreature implements SingingInsect {
         Vec3 start = bark != null ? bark.off() : position().add(0, 0.2, 0);
         flyTo(start, from);
         if (squawk) {
+            nowhereUntil = flight == null ? tickCount + NOWHERE_FOR : 0;
             playSound(SavannaSounds.CICADA_SQUAWK.get(), 0.7F, 0.95F + random.nextFloat() * 0.1F);
-            setDoing(SQUAWK);                            // (with nowhere to go it squawks and stays)
+            setDoing(SQUAWK);                            // (with nowhere to go it squawks once and stays, going round the trunk)
             return true;
         }
         if (flight != null) {
@@ -785,8 +794,9 @@ public class CicadaEntity extends SmallCreature implements SingingInsect {
         settle = false;
         Bark best = null;
         for (Direction out : Direction.Plane.HORIZONTAL) {
-            for (double up : new double[] {0.0, 0.3}) {
-                Bark b = barkAt(level(), position().add(0, up, 0).subtract(way(out).scale(0.5)), out);
+            for (double[] at : new double[][] {{0.0, 0.0}, {0.0, 0.5}, {0.3, 0.5}}) {
+                // (felt for from where it is too: loaded on its bark, a line from half a block in began inside the wood, R16-14)
+                Bark b = barkAt(level(), position().add(0, at[0], 0).subtract(way(out).scale(at[1])), out);
                 if (b != null && (best == null || b.at.distanceToSqr(position()) < best.at.distanceToSqr(position()))) {
                     best = b;
                 }
