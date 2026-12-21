@@ -58,6 +58,8 @@ public abstract class PreyInsect extends SmallCreature {
     Vec3 fleeFrom;
     /** The spots it ate at lately, newest first, and until when it is full (its tick). */
     final Deque<BlockPos> ate = new ArrayDeque<>();
+    /** Food spots (and the places of remains) it found no way to, passed over till its hours end. */
+    private final java.util.Set<BlockPos> noWay = new java.util.HashSet<>();
     int fullUntil;
     /** Where it hides outside its hours (found once for each time out): its block, and the very place it sits. */
     @Nullable
@@ -362,6 +364,9 @@ public abstract class PreyInsect extends SmallCreature {
         return tickCount < fleeUntil;
     }
 
+    /** A place to run to with no way there costs this much of its running time (ticks), so it tries only a few. */
+    static final int FLEE_TRY = 20;
+
     /** Runs from this place (and gives up the spot it was on, {@link #leaveSpot}). */
     void flee(Vec3 from) {
         fleeFrom = from;
@@ -470,7 +475,7 @@ public abstract class PreyInsect extends SmallCreature {
 
     /** Whether it may eat at this spot now: food, not one of its last spots, its feet on firm ground. */
     boolean freshFood(BlockPos p) {
-        if (ate.contains(p) || !LandReady.at(level(), p)) {
+        if (ate.contains(p) || noWay.contains(p) || !LandReady.at(level(), p)) {
             return false;
         }
         BlockState s = level().getBlockState(p);
@@ -577,8 +582,10 @@ public abstract class PreyInsect extends SmallCreature {
                 }
                 if (!b.onTheWay()) {
                     Vec3 away = b.fleeFrom == null ? null : LandRandomPos.getPosAway(b, b.fleeFar(), 2, b.fleeFrom);
-                    if (away == null || !b.go(away.x, away.y, away.z, b.pace(b.fleeGait()))) {
+                    if (away == null) {
                         b.fleeUntil = b.tickCount;       // nowhere to go: it stands its ground
+                    } else if (!b.go(away.x, away.y, away.z, b.pace(b.fleeGait()))) {
+                        b.fleeUntil -= FLEE_TRY;         // no way there (a fence): another place, a few tries
                     }
                 }
                 return;
@@ -646,6 +653,7 @@ public abstract class PreyInsect extends SmallCreature {
 
         @Override
         public void start() {
+            b.noWay.clear();                             // (by its next hours a gate may stand open)
             b.pickHide();
             bushCheck = 0;
         }
@@ -775,6 +783,9 @@ public abstract class PreyInsect extends SmallCreature {
                     return;
                 }
                 at = b.foodEntity();
+                if (at != null && b.noWay.contains(at.blockPosition())) {
+                    at = null;
+                }
                 spot = at == null ? b.foodNear() : null;
                 fedFor = 0;
                 if (spot == null && at == null) {
@@ -804,12 +815,8 @@ public abstract class PreyInsect extends SmallCreature {
                     return;
                 }
                 if (!b.onTheWay() && !b.goTo(spot != null ? spot : BlockPos.containing(there))) {
-                    if (spot != null) {
-                        b.ate.addFirst(spot);            // no way there: given up for a while
-                        while (b.ate.size() > REMEMBERED) {
-                            b.ate.removeLast();
-                        }
-                    }
+                    // no way there: given up (not among its few last meals: a fenced garden holds more plants than those)
+                    b.noWay.add(spot != null ? spot : at.blockPosition());
                     spot = null;
                     at = null;
                     lookAt = b.tickCount + 20;

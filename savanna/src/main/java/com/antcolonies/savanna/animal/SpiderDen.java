@@ -149,6 +149,8 @@ public final class SpiderDen {
     long start;
     /** The night it went out on and the night it was fed (nights counted from 18:00; none: {@link Long#MIN_VALUE}). */
     long searchedNight = Long.MIN_VALUE, fedNight = Long.MIN_VALUE;
+    /** The shared day clock as it last saw it (Minecraft's day time, counted on past a day): {@link #watchClock}. */
+    long clock = Long.MIN_VALUE;
     /** Out searching until this game tick. */
     long searchUntil;
     /** The bolus it holds in its jaws, at this size (0: none; synced, the players' side draws it). */
@@ -249,6 +251,23 @@ public final class SpiderDen {
     /** The night counted from 18:00 (each runs from one 18:00 to the next; at its burrow, or where it is with none). */
     long night() {
         return Math.floorDiv(Colony.dayTimeAt(s.level(), site != null ? site.mouth() : s.blockPosition()) - UP_AT, 24000L);
+    }
+
+    /**
+     * The clock set back ({@code /time set} puts it back to the first day's hour): the nights are counted afresh, so the
+     * one it searched, fed or spat on is forgotten, else the same number come again kept it in all night (R16-3).
+     */
+    private void watchClock() {
+        long now = Colony.dayTimeAt(s.level(), site != null ? site.mouth() : s.blockPosition());
+        if (now < clock) {
+            forgetNights();
+        }
+        clock = now;
+    }
+
+    /** No night searched, fed or spat on. */
+    void forgetNights() {
+        searchedNight = fedNight = s.spatNight = Long.MIN_VALUE;
     }
 
     /** The time of day at its burrow, or where it is with none (Minecraft's scale). */
@@ -412,6 +431,7 @@ public final class SpiderDen {
      * the mouth. False when it is not in its burrow (its own mind runs).
      */
     boolean tick() {
+        watchClock();
         if (!inside()) {
             return false;
         }
@@ -428,7 +448,9 @@ public final class SpiderDen {
         boolean done = !s.clips().loops(name) && t >= length;
         switch (clip) {
             case REST -> {
-                if (upTime()) {
+                if (covered()) {
+                    wokenFor = 0;                        // something stands over its hole: it waits down here
+                } else if (upTime()) {
                     set(UP);                             // (fed tonight, it sits in the mouth and goes out no more)
                 } else if (woken()) {
                     set(UP);
@@ -529,6 +551,11 @@ public final class SpiderDen {
         return true;
     }
 
+    /** Whether something stands over its hole ({@link SpiderBurrow#covered}): it keeps to its chamber till that is gone. */
+    boolean covered() {
+        return SpiderBurrow.covered(s.level(), site);
+    }
+
     /** Sits in the mouth at the heading it is at now (its nearest of the 12). */
     private void sitDown() {
         int k = sitIndex(Math.round(heading() / 30.0F) * 30.0F);
@@ -551,9 +578,10 @@ public final class SpiderDen {
             bolt();
             return;
         }
-        if (s.carrying()) {
+        if (s.carrying() || covered()) {
             if (!twistToward(0.0F, 1.0F)) {
-                set(BACK_DOWN);                          // its prey in its jaws: down with it (only the burrow's way: the shaft)
+                set(BACK_DOWN);                          // its prey in its jaws: down with it (only the burrow's way: the shaft);
+                                                         // or its hole covered over: down out of the way
                 rate = WAKE_RATE;                        // quickly, before anything takes it (my pick, BUGS 589)
                 s.denChanged();
             }
@@ -629,7 +657,8 @@ public final class SpiderDen {
             }
             return;
         }
-        Entity target = strikeTarget(now);
+        boolean covered = covered();                     // (something put over the hole: down out of it)
+        Entity target = covered ? null : strikeTarget(now);
         if (target != null) {
             if (!threatTurnToward(headingTo(target), FACING)) {
                 aim = target;
@@ -639,7 +668,7 @@ public final class SpiderDen {
             }
             return;
         }
-        if (s.threat != null) {
+        if (s.threat != null && !covered) {
             threatTurnToward(headingTo(s.threat), FACING);
             return;
         }
@@ -652,7 +681,7 @@ public final class SpiderDen {
     /** Hiding a block down: up again slowly once nothing has come near for {@link #QUIET_FOR}. */
     private void hide() {
         if ((s.tickCount + s.getId()) % 4 == 0) {      // (heavyBeside's ticks)
-            boolean near = hurtBad || heavyBeside();
+            boolean near = hurtBad || heavyBeside() || covered();
             for (Entity e : s.level().getEntities(s, new AABB(anchor(), anchor()).inflate(QUIET_REACH, 3.0, QUIET_REACH))) {
                 near |= s.threatReach(e) > 0.0 && near(e, QUIET_REACH);
             }
@@ -1015,8 +1044,15 @@ public final class SpiderDen {
         s.yHeadRot = yaw;
     }
 
-    /** Its burrow broken: out where its box is, living as one with none, lifted out of any block it is in (its bolus dropped there). */
+    /**
+     * Its burrow broken: living as one with none, out where its box is, or beside the hole when it was under the ground
+     * (the blocks round its chamber still stand: it was shut in there for good, R16-2), lifted out of any block it is in
+     * (its bolus dropped there).
+     */
     void loseHere() {
+        if (s.getY() < anchor().y - 0.1) {
+            out();
+        }
         Vec3 at = s.position();
         float held = bolus;
         bolus = 0.0F;

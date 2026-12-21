@@ -374,14 +374,15 @@ public class SpiderBurrowTests {
     /**
      * From 19:00, hungry, it climbs out over the rim onto the silk and searches the plant patches round its burrow (it is
      * seen more than 2 blocks from its mouth); its search over, it walks home, goes down head first, turns round in its
-     * chamber and comes back up to sit, and stays sitting the rest of the night (one search a night).
+     * chamber and comes back up to sit, and stays sitting the rest of the night (one search a night). The clock then set back
+     * to the same night's 19:00 (as {@code /time set} does), it is a new night to it and it climbs out again (R16-3).
      */
-    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true)
     public static void aHungrySpiderSearchesAtNightAndComesHome(GameTestHelper helper) {
         TestClock.still(helper, 19.5);
         SpiderBurrow.Site[] site = {null};
         KingBaboonSpiderEntity s = spiderAtHome(helper, site, true);
-        int[] tick = {0}, outAt = {-1}, downAt = {-1}, backAt = {-1};
+        int[] tick = {0}, outAt = {-1}, downAt = {-1}, backAt = {-1}, againAt = {-1};
         double[] farthest = {0};
         helper.onEachTick(() -> {
             tick[0]++;
@@ -406,8 +407,14 @@ public class SpiderBurrowTests {
             if (downAt[0] > 0 && backAt[0] < 0 && den.clip() == SpiderDen.SIT) {
                 backAt[0] = tick[0];
             }
-            if (backAt[0] > 0 && tick[0] > backAt[0]) {
+            if (backAt[0] > 0 && tick[0] > backAt[0] && tick[0] <= backAt[0] + 100) {
                 helper.assertTrue(den.clip() == SpiderDen.SIT, "back up, it should sit the rest of the night, " + s.about());
+            }
+            if (backAt[0] > 0 && tick[0] == backAt[0] + 100) {
+                TestClock.still(helper, 19.0);
+            }
+            if (backAt[0] > 0 && againAt[0] < 0 && tick[0] > backAt[0] + 100 && !den.inside()) {
+                againAt[0] = tick[0];
             }
         });
         helper.succeedWhen(() -> {
@@ -415,8 +422,48 @@ public class SpiderBurrowTests {
             helper.assertTrue(farthest[0] > 2.0, "it should search away from its mouth, at most " + farthest[0]);
             helper.assertTrue(downAt[0] > 0, "its search over it should go down head first, " + s.about());
             helper.assertTrue(backAt[0] > 0 && tick[0] > backAt[0] + 100, "and come back up to sit, " + s.about());
+            helper.assertTrue(againAt[0] > 0, "the clock set back, it should climb out again, " + s.about());
             SavannaMod.LOGGER.info("[spider den] out at tick {} (as far as {} blocks), down at {}, sitting again at {}", outAt[0],
                     String.format("%.1f", farthest[0]), downAt[0], backAt[0]);
+        });
+    }
+
+    /**
+     * R16-2: something put over the hole for a while never costs the spider its burrow. By day a carpet lies over it for
+     * three seconds of the day's end: at 18:00 the spider waits in its chamber till it is taken away, then comes up to sit.
+     * Then its mouth is dug away: the burrow is lost, and the spider stands on the ground beside the hole, not shut in.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
+    public static void aCarpetOverTheHoleNeverCostsTheSpiderItsBurrow(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 17.5);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = spiderAtHome(helper, site, false);
+        ServerLevel level = helper.getLevel();
+        int[] tick = {0}, satAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            SpiderDen den = s.den();
+            if (tick[0] == 10) {
+                level.setBlock(site[0].guardAt(), Blocks.WHITE_CARPET.defaultBlockState(), Block.UPDATE_ALL);
+            } else if (tick[0] == 40) {
+                clock.skipTo(18.0);
+            } else if (tick[0] == 100) {
+                helper.assertTrue(den.clip() == SpiderDen.REST, "its hole covered, it should wait in its chamber, " + s.about());
+                level.setBlock(site[0].guardAt(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            if (satAt[0] < 0 && den.clip() == SpiderDen.SIT) {
+                satAt[0] = tick[0];
+                clock.skipTo(5.5);
+            }
+            if (satAt[0] > 0 && den.clip() == SpiderDen.REST) {
+                level.setBlock(site[0].mouth(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(satAt[0] > 0, "the carpet gone, it should come up to sit, " + s.about());
+            helper.assertTrue(s.den().site() == null, "its mouth dug away, its burrow is lost, " + s.about());
+            helper.assertTrue(s.onGround() && s.getY() >= site[0].guardAt().getY() - 0.05 && level.noCollision(s, s.getBoundingBox()),
+                    "and it should stand on the ground outside, " + s.about());
         });
     }
 

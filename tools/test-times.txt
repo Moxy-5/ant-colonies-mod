@@ -50,6 +50,7 @@ abushgoesrounditsstagesonrandomticks 0.00
 acalmgemsbokwalksoutofapool 0.07
 acalmmatabeleneststandsstillmostofthetime 0.10
 acalmtermiteneststandsstillmostofthetime 0.21
+acarpetovertheholenevercoststhespideritsburrow 0.07
 acarriedharesurvivesasaveineitherorder 0.11
 acatchcutshortletsalivecricketgo 0.30
 acatchsavedinanottersjawsisletgoafteraload 0.03
@@ -87,6 +88,7 @@ acrabwhosefirstbitetakesthelastofthefoodisfed 0.58
 acreativeplayerisstruckbythewaterbugbutneverhurt 0.17
 acreepingspiderisnotnoticedbutawalkingoneis 0.50
 acrewworkswhilenobodyisnearandmorecomeoutwhenaplayeris 2.30
+acricketgivesupgrassonaledgeandeatsanother 0.10
 acricketputdownatnightwalkstothegrass 0.61
 acricketputdownatnoonwalksintoitscover 0.11
 acricketwalksroundaspiderburrowandneverfallsin 0.46
@@ -334,6 +336,7 @@ amothsipsnectaratanopenriverlily 0.54
 amothsipssapatalivingacacianeveradeadone 0.20
 amothstungtodeathinahollowfallsoutandlies 0.40
 amothwarnsaplayerthenfliesoff 0.15
+amothwithnowaytoaflowerfeedsatfruit 0.04
 amoundaskedwithnoplankeptnevergrowsitonthegamesownthread 0.27
 amoundblockisbuiltinlayersandmustsetbeforemoreisstackedonit 0.00
 amoundhandedoverastheworldclosesisnotlost 0.00

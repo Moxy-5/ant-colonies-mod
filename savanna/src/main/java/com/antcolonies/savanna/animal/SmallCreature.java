@@ -521,7 +521,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     static final double LAST_STRETCH = 0.9;
 
     /**
-     * Sends it walking (its route) to a place at this pace (blocks a second at size 1). False when no route was found.
+     * Sends it walking (its route) to a place at this pace (blocks a second at size 1). False when there is no way there:
+     * no route was found, or only one to the nearest spot it can get to and it is there already ({@link #cannotGetNearer};
+     * a far place is still walked to in such parts).
      * Off its feet ({@link #footed}) no route can be planned yet, which is not "no way there": it stops and says true, so
      * its mind, finding it not on its way ({@link #onTheWay}), sends it again next tick, and once it stands the route is
      * planned (BUGS 590: a cricket put down at noon found no route to its cover on its first tick, before Minecraft had
@@ -544,8 +546,25 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         settingOff = found;
         if (!found) {
             sentTo = null;
+        } else if (cannotGetNearer()) {
+            halt();
+            return false;
         }
         return found;
+    }
+
+    /**
+     * Whether its route ends short of where it is sent and it stands at that end already, too far off for the last of the
+     * way on its own. Minecraft's route finder gives the route to the nearest spot it can get to when a place cannot be
+     * reached, and calls it found: an insect at a fence stood there all day, planning it again each tick (R16-8). (A route
+     * ends up to 0.65 from its last square's middle, so in the next square at times: within a block is there.)
+     */
+    private boolean cannotGetNearer() {
+        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
+        var end = path == null || path.canReach() ? null : path.getEndNode();
+        return end != null && Math.abs(end.x + 0.5 - getX()) < 1.0 && Math.abs(end.z + 0.5 - getZ()) < 1.0
+                && Math.abs(end.y - getY()) < 1.0
+                && (Math.hypot(sentTo.x - getX(), sentTo.z - getZ()) > sentReach || Math.abs(sentTo.y - getY()) > 0.6);
     }
 
     /**
