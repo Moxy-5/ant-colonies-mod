@@ -18,7 +18,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -148,7 +147,7 @@ public final class InsectStock {
         return null;
     }
 
-    /** Whether one may be put here: in a savanna land that is lived in, none of its kind near, and nobody to see it come. */
+    /** Whether one may be put here: in a land it lives in ({@link LandShares}), a savanna big enough, none of its kind near, and nobody to see it come. */
     private static boolean free(ServerLevel level, ServerPlayer player, List<ServerPlayer> players, List<SmallCreature> kept, EntityType<?> kind,
             double apart, Vec3 at) {
         BlockPos pos = BlockPos.containing(at);
@@ -158,7 +157,7 @@ public final class InsectStock {
         }
         var biome = level.getBiome(pos);
         return level.getServer() instanceof GameTestServer
-                || biome.is(BiomeTags.IS_SAVANNA) && BigSavanna.lives(level, biome, Mth.floor(at.x), Mth.floor(at.z));
+                || LandShares.lives(kind, biome) && BigSavanna.lives(level, biome, Mth.floor(at.x), Mth.floor(at.z));
     }
 
     /** Whether this player would see one come there (it is about 8 dots long at 20 blocks). */

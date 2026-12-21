@@ -7,7 +7,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
@@ -63,16 +62,16 @@ public final class MudSites {
 
     /** Whether a biome is open savanna land (savanna, not the river, not the floodplain). */
     public static boolean dryLand(Holder<Biome> biome) {
-        return biome.is(BiomeTags.IS_SAVANNA) && !biome.is(RiverZones.RIVER) && !biome.is(FLOODPLAIN);
+        return SavannaLands.of(biome).open();
     }
 
     /**
      * Whether a biome is open savanna something grows or lives on: {@link #dryLand} but for the deadwood flats, the bare
-     * heart of the dry savanna ({@code docs/plans/deadwood-flats.md}). Every bush, flower, burrow, wallow and family laid
-     * in the open savanna asks this; the pans and the water ask {@link #dryLand}.
+     * heart of the dry savanna ({@code docs/plans/deadwood-flats.md}). Every bush, flower and wallow laid in the
+     * open savanna asks this; the pans and the water ask {@link #dryLand}, the animals their own table ({@code animal/LandShares}).
      */
     public static boolean grassLand(Holder<Biome> biome) {
-        return dryLand(biome) && !biome.is(Drylands.DEADWOOD_FLATS);
+        return SavannaLands.of(biome).grassy();
     }
 
     public static boolean grassLandAt(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {

@@ -1,15 +1,5 @@
 {
-  "type": "neoforge:add_spawns",
-  "biomes": {
-    "type": "neoforge:and",
-    "values": [
-      "#minecraft:is_savanna",
-      {
-        "type": "neoforge:not",
-        "value": "antcolonies:deadwood_flats"
-      }
-    ]
-  },
+  "type": "antcolonies:land_animals",
   "spawners": [
     {
       "type": "antcolonies:african_rock_python",

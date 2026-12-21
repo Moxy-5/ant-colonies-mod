@@ -122,6 +122,11 @@ public class SavannaFeatures {
             com.mojang.serialization.MapCodec<com.antcolonies.savanna.worldgen.RainModifier>> RAIN =
             BIOME_MODIFIERS.register("rain", () -> com.antcolonies.savanna.worldgen.RainModifier.CODEC);
 
+    /** Land animals in the spawn lists of the lands they live in, by the one table ({@code animal/LandShares}). */
+    public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.world.BiomeModifier>,
+            com.mojang.serialization.MapCodec<com.antcolonies.savanna.worldgen.LandAnimalsModifier>> LAND_ANIMALS =
+            BIOME_MODIFIERS.register("land_animals", () -> com.antcolonies.savanna.worldgen.LandAnimalsModifier.CODEC);
+
     /** The savannas' murky green pool water (data/antcolonies/neoforge/biome_modifier/savanna_pool_water.json). */
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.world.BiomeModifier>,
             com.mojang.serialization.MapCodec<com.antcolonies.savanna.worldgen.WaterColourModifier>> WATER_COLOUR =

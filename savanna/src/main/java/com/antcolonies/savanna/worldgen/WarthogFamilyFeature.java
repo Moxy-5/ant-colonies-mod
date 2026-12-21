@@ -6,6 +6,7 @@ import java.util.List;
 import com.antcolonies.animal.Sex;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.WarthogBurrow;
+import com.antcolonies.savanna.animal.LandShares;
 import com.antcolonies.savanna.animal.WarthogEntity;
 import com.antcolonies.savanna.block.SavannaMudBlock;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -13,7 +14,6 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.MobSpawnType;
@@ -68,9 +68,10 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         super(codec);
     }
 
-    /** Whether the chunk {@code cx, cz} is a warthog site. */
+    /** Whether the chunk {@code cx, cz} is a warthog site (its land's share of them, {@link LandShares}). */
     public static boolean site(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
-        return SITES.site(biomes, sampler, seed, cx, cz);
+        return SITES.site(biomes, sampler, seed, cx, cz) && LandShares.lays(SavannaEntities.WARTHOG.get(),
+                SavannaLands.at(biomes, sampler, cx * 16 + 8, cz * 16 + 8), seed, cx, cz);
     }
 
     /** Whether a chunk may hold a site, by the noise alone: its middle savanna land in a big savanna, mud near, no pan beside. */
@@ -93,9 +94,9 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         return mud;
     }
 
-    /** Savanna land a warthog lives on (and an impala herd): open savanna or the floodplain, not the river, not the bare deadwood flats. */
+    /** Land a warthog lives on, by the lands' table. */
     public static boolean land(Holder<Biome> biome) {
-        return biome.is(BiomeTags.IS_SAVANNA) && !biome.is(RiverZones.RIVER) && !biome.is(Drylands.DEADWOOD_FLATS);
+        return LandShares.lives(SavannaEntities.WARTHOG.get(), biome);
     }
 
     @Override

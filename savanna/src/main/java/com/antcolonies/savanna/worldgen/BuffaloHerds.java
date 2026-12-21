@@ -69,6 +69,9 @@ public final class BuffaloHerds {
      */
     static final int START_LOOK = 8;
 
+    /** No herd here: its land has none by this pan ({@code animal/LandShares}). */
+    static final Herd NONE = new Herd(0, -1, List.of());
+
     private BuffaloHerds() {
     }
 
@@ -310,7 +313,7 @@ public final class BuffaloHerds {
 
     /** A herd's size as words for the log. */
     static String words(Herd herd) {
-        return herd.buffalo() <= 0 ? "no room for a herd (" + herd.spots() + " spots)"
+        return herd == NONE ? "none (its land's share)" : herd.buffalo() <= 0 ? "no room for a herd (" + herd.spots() + " spots)"
                 : "a herd of " + herd.buffalo() + " buffalo (a bull and " + Mth.clamp(herd.buffalo() - 1, 0, MOST) + " cows)";
     }
 }

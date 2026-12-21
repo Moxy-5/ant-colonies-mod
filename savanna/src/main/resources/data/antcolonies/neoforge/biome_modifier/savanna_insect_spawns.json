@@ -1,6 +1,5 @@
 {
-  "type": "neoforge:add_spawns",
-  "biomes": "#minecraft:is_savanna",
+  "type": "antcolonies:land_animals",
   "spawners": [
     {
       "type": "antcolonies:armored_ground_cricket",

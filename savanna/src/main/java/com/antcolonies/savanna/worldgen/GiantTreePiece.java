@@ -307,7 +307,8 @@ public class GiantTreePiece extends StructurePiece {
         // first hole, one with none a comb under a limb, each by its own odds; none in a savanna too small to live in (its
         // trees keep their holes).
         java.util.List<com.antcolonies.savanna.tree.TreeHoles.Place> holes = com.antcolonies.savanna.tree.TreeHoles.newLand(pick, tree);
-        boolean hive = WildHives.mayHold(pick, tree) && WildHives.rolls(foot, !holes.isEmpty()) && BigSavanna.livesInLand(level.getLevel(), foot);
+        boolean hive = WildHives.mayHold(pick, tree) && WildHives.rolls(foot, !holes.isEmpty()) && BigSavanna.livesInLand(level.getLevel(), foot)
+                && WildHives.landLets(level.getLevel(), foot);
         WildHives.Site site = hive ? WildHives.planned(pick, tree, foot, holes) : null;
         com.antcolonies.savanna.tree.TreeHoles.lay(level, holes, site == null || site.kind() == WildHives.Kind.HANGING ? null : site.at(), foot, box);
         if (hive) {

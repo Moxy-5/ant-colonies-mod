@@ -226,7 +226,7 @@ public final class LionPrides {
     /** A pride as words for the log. */
     static String words(@Nullable Pride pride) {
         if (pride == null) {
-            return "no pride (two pans in three)";
+            return "no pride (two pans in three, or its land's share)";
         }
         return pride.lions() <= 0 ? "no room for a pride (" + pride.spots() + " spots)"
                 : "a pride of " + pride.lions() + " lions, den at " + pride.den().toShortString() + (pride.tree() ? " in a tree's shade" : " in the open");

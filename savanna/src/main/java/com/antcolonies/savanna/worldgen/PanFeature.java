@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Map;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.LandShares;
 import com.antcolonies.savanna.block.SavannaMudBlock;
 import com.antcolonies.savanna.registry.SavannaBlocks;
+import com.antcolonies.savanna.registry.SavannaEntities;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
@@ -127,10 +129,14 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
                 SavannaMod.LOGGER.info("[world pans] pan at {} {}: {} across{}, {} deep, ring {}, {} water blocks, {}% of its water kept", laid.middle().getX(),
                         laid.middle().getZ(), laid.across(), laid.twoBowls() ? " (two bowls)" : "", laid.deepest(), laid.ring(), laid.water(), laid.kept());
                 // its herd of Cape buffalo, grazing past its ring (as an oxbow's hippo pod)
-                BuffaloHerds.Herd herd = BuffaloHerds.lay(level, random, laid, bounds, keepout);
+                // and its pride, each by its land's share (animal/LandShares; a land with none of them has none by its pans)
+                SavannaLands.Land land = SavannaLands.at(source.getGenerator().getBiomeSource(), sampler, x0 + 8, z0 + 8);
+                BuffaloHerds.Herd herd = LandShares.lays(SavannaEntities.BUFFALO.get(), land, level.getSeed(), x0, z0)
+                        ? BuffaloHerds.lay(level, random, laid, bounds, keepout) : BuffaloHerds.NONE;
                 SavannaMod.LOGGER.info("[world herds] pan at {} {}: {}", laid.middle().getX(), laid.middle().getZ(), BuffaloHerds.words(herd));
                 // one pan in three: a lion pride, its den in a tree's shade farther out (docs/plans/lion.md)
-                LionPrides.Pride pride = LionPrides.lay(level, random, laid, bounds, keepout, herd.at());
+                LionPrides.Pride pride = LandShares.lays(SavannaEntities.LION.get(), land, level.getSeed(), x0, z0)
+                        ? LionPrides.lay(level, random, laid, bounds, keepout, herd.at()) : null;
                 SavannaMod.LOGGER.info("[world prides] pan at {} {}: {}", laid.middle().getX(), laid.middle().getZ(), LionPrides.words(pride));
                 return true;
             }

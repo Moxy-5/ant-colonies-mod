@@ -1,6 +1,5 @@
 {
-  "type": "neoforge:add_spawns",
-  "biomes": "antcolonies:dry_savanna",
+  "type": "antcolonies:land_animals",
   "spawners": [
     {
       "type": "antcolonies:cheetah",
