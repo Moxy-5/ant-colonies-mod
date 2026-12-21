@@ -144,6 +144,25 @@ public class TreeGrowthTests {
         }
         helper.assertTrue(t.age == TreeLife.YOUNG_END, "bone meal stopped at age " + t.age + ", not the end of young");
         helper.assertTrue(blocksThere(level, t) > 30, "the young tree is only " + blocksThere(level, t) + " blocks");
+        // Its stem cut through, what is left of it goes, at whatever young age (a very young one's crown hung on: R18-5).
+        for (double age : new double[] {0.08, 0.15, 0.2}) {
+            BlockPos at = helper.absolutePos(new BlockPos(52, SURFACE, 52));
+            Forest.Tree little = forest.add(new Forest.Tree("umbrella_thorn_v2", at, 11, age, TreeStage.LIVING, -1, base));
+            forest.update(level, little, base);
+            int stood = blocksThere(level, little);
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 0, 1))) {
+                level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
+            forest.update(level, little, base);
+            helper.assertTrue(stood > 1 && forest.at(at) == null, "a little tree of age " + age + ", " + stood + " blocks, stands on with its stem cut");
+        }
+        // A seedling planted where a felled tree's log still lies about grows (review R18-6: it never did).
+        BlockPos felled = helper.absolutePos(new BlockPos(52, SURFACE, 12));
+        Forest.Tree log = forest.add(new Forest.Tree("camel_thorn_v2", felled, 6, 1.0, TreeStage.FALLEN, 1.0, base));
+        log.fell = true;
+        level.setBlockAndUpdate(felled, TreeBlocks.CAMEL_THORN.seedling().get().defaultBlockState());
+        Forest.Tree planted = forest.addSeedling("camel_thorn_v2", felled, 4243, base, true);
+        helper.assertTrue(planted != log && forest.at(felled) == planted && planted.living() && forest.boneMeal(level, felled), "a seedling on a felled tree's spot does not grow");
         // A grown one: bone meal does nothing.
         BlockPos other = helper.absolutePos(new BlockPos(8, SURFACE, 8));
         Forest.Tree grown = forest.add(new Forest.Tree("umbrella_thorn_v2", other, 5, 1.0, TreeStage.LIVING, 1.0, base));

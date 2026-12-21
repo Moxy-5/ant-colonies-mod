@@ -258,6 +258,24 @@ public class MopaneTests {
         }
         helper.assertTrue(level.getBlockState(leaf) == was, "the scorched leaf did not green again: " + level.getBlockState(leaf));
 
+        // A bough chopped off it is not on the log it falls to (review R18-7): on the side it lies up on, or it breaks in the fall anyway.
+        TreePlacer.Placed log = MopanePlacer.placed(seed, 1, TreeStage.FALLEN);
+        int most = 0;
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            java.util.Map<BlockPos, BlockState> bough = new java.util.HashMap<>();
+            for (int i = 0; i < shape.size(); i++) {
+                if (MopaneBlocks.isWood(shape.states()[i]) && shape.xs()[i] * side.getStepX() + shape.zs()[i] * side.getStepZ() > 0) {
+                    bough.put(at(foot, shape, i), shape.states()[i]);
+                }
+            }
+            bough.keySet().forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
+            int less = woodOf(log).size() - woodOf(com.antcolonies.savanna.tree.mopane.MopaneChop.withoutChopped(level, foot, shape, log)).size();
+            helper.assertTrue(less <= bough.size(), less + " blocks gone from the log, " + bough.size() + " chopped off");
+            most = Math.max(most, less);
+            bough.forEach((pos, state) -> level.setBlock(pos, state, 2));
+        }
+        helper.assertTrue(most > 0, "whatever bough is chopped off, the log has it");
+
         little(helper, seed, 0.3);
         breakAt(level, forest, foot.above());
         helper.runAfterDelay(120, () -> {

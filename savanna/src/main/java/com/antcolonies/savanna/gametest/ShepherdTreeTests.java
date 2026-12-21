@@ -93,12 +93,47 @@ public class ShepherdTreeTests {
         return wrong;
     }
 
+    /**
+     * Whether a felled tree lies as its log's shape but for the wood chopped off it ({@code gone}: about so many cubes, review
+     * R18-7): no cube of its own where the shape has none, and hardly more missing than that. Null: it does.
+     */
+    static @org.jetbrains.annotations.Nullable String liesWithout(ServerLevel level, TreePlacer.Placed log, BlockPos foot, int gone) {
+        int all = 0, missing = 0, more = 0;
+        for (int i = 0; i < log.size(); i++) {
+            if (log.cubesAt(i) != null) {
+                long want = log.cubesAt(i).all(), there = level.getBlockEntity(foot.offset(log.xs()[i], log.ys()[i], log.zs()[i])) instanceof AcaciaLimbBlockEntity be ? be.cubes().all() : 0;
+                all += Long.bitCount(want);
+                missing += Long.bitCount(want & ~there);
+                more += Long.bitCount(there & ~want);
+            }
+        }
+        return more == 0 && missing > 0 && missing <= gone * 1.5 + 8 ? null : missing + " of its log's " + all + " cubes missing, " + gone + " chopped off it, " + more + " where it has none";
+    }
+
+    /** The cubes of a shape in some places. */
+    static int cubesIn(TreePlacer.Placed shape, BlockPos foot, Set<BlockPos> places) {
+        int n = 0;
+        for (int i = 0; i < shape.size(); i++) {
+            n += shape.cubesAt(i) != null && places.contains(foot.offset(shape.xs()[i], shape.ys()[i], shape.zs()[i])) ? shape.cubesAt(i).count() : 0;
+        }
+        return n;
+    }
+
     /** Blocks of the tree's wood and leaves in the arena. */
     private static int count(ServerLevel level, BlockPos foot, boolean leaves) {
         int n = 0;
         for (BlockPos p : around(foot)) {
             BlockState s = level.getBlockState(p);
             n += leaves ? s.getBlock() instanceof AcaciaLeavesBlock ? 1 : 0 : s.getBlock() instanceof GrownLimbBlock ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** Quarter cubes of the tree's wood in the arena. */
+    static int cubes(ServerLevel level, BlockPos foot) {
+        int n = 0;
+        for (BlockPos p : around(foot)) {
+            n += level.getBlockEntity(p) instanceof AcaciaLimbBlockEntity be ? be.cubes().count() : 0;
         }
         return n;
     }
@@ -212,6 +247,9 @@ public class ShepherdTreeTests {
         ServerLevel level = helper.getLevel();
         Forest.Tree t = stand(helper, ShepherdShape.Form.FORK, 5); // (a wide one)
         BlockPos foot = t.foot;
+        // (its trunk is a wall to an animal's route: they walked into it and pushed, review R18-4)
+        var type = net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getPathTypeStatic(helper.spawn(net.minecraft.world.entity.EntityType.COW, 2, SURFACE, 2), foot);
+        helper.assertTrue(type == net.minecraft.world.level.pathfinder.PathType.BLOCKED, "an animal's route reads the trunk as " + type);
         Forest forest = Forest.get(level);
         TreePlacer.Placed standing = ShepherdPlacer.placed(t.seed, 1, TreeStage.LIVING);
         int wood = count(level, foot, false), leaves = count(level, foot, true);
@@ -236,7 +274,7 @@ public class ShepherdTreeTests {
         }
         helper.assertTrue(!cut.isEmpty(), "no bough reaches over 2 blocks out on any side");
         cut.forEach(pos -> breakAt(level, forest, pos));
-        int[] left = new int[2];
+        int[] left = new int[3];
         int hung = most;
         helper.runAfterDelay(120, () -> {
             left[0] = count(level, foot, false);
@@ -252,6 +290,7 @@ public class ShepherdTreeTests {
                     breakAt(level, forest, pos);
                 }
             }
+            left[2] = cubes(level, foot);
         });
         int[] drawn = new int[2]; // (the most displays drawn at once: when it falls depends on how busy the server is, BUGS 661)
         helper.onEachTick(() -> {
@@ -266,9 +305,10 @@ public class ShepherdTreeTests {
             SavannaMod.LOGGER.info("[trees] a shepherd's tree falling: {} displays, {} of them leaves", drawn[0], drawn[1]);
             helper.assertTrue(drawn[0] > 20 && drawn[0] <= 2500 && drawn[1] > 20, drawn[0] + " displays draw its fall, " + drawn[1] + " of them leaves");
             TreePlacer.Placed log = TreePlacer.rest(ShepherdPlacer.placed(t.seed, 1, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
-            int wrong = wrong(level, log, foot, cut), there = count(level, foot, false), green = count(level, foot, true);
-            helper.assertTrue(wrong == 0 && there <= log.size() && there >= log.size() - cut.size(),
-                    "it lies with " + wrong + " blocks wrong, " + there + " blocks of wood there, its shape " + log.size());
+            int there = count(level, foot, false), green = count(level, foot, true), lie = cubes(level, foot);
+            helper.assertTrue(there > 10 && there < log.size(), "it lies as " + there + " blocks of wood, the whole tree's log " + log.size());
+            // the side cut off before it fell is not on its log (review R18-7: it was, so its wood came twice)
+            helper.assertTrue(lie <= left[2] && lie > left[2] / 3, "its log is " + lie + " cubes of wood, " + left[2] + " stood as it fell");
             helper.assertTrue(green == 0, green + " leaves hang in the air over the log");
             forest.lookForLogNow(level, t);
             helper.assertTrue(forest.at(foot) == t, "the book forgot a log that lies there");
@@ -500,7 +540,8 @@ public class ShepherdTreeTests {
             helper.runAfterDelay(120 + TreeFall.CREAK + TreeFall.DROP + 40, () -> {
                 helper.assertTrue(tall.placedStage == TreeStage.FALLEN && !forest.falling(tall), "cut through, it did not fall and lie: " + tall.placedStage.id);
                 TreePlacer.Placed log = TreePlacer.rest(ShepherdPlacer.placed(seed, 0.6, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
-                helper.assertTrue(wrong(level, log, foot, cut) == 0 && count(level, foot, true) == 0, "it does not lie as its shape, " + count(level, foot, true) + " leaves hang");
+                String lies = liesWithout(level, log, foot, cubesIn(shape, foot, cut));
+                helper.assertTrue(lies == null && count(level, foot, true) == 0, "it does not lie as its shape: " + lies + ", " + count(level, foot, true) + " leaves hang");
                 forest.forgetInside(helper.getBounds());
                 helper.succeed();
             });

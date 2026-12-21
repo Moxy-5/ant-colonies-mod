@@ -130,6 +130,39 @@ public final class TreePlacer {
             return states.length;
         }
 
+        /**
+         * This shape with only what is left of it: for each block its cubes left, null to keep it as it is, none
+         * ({@link LimbCubes#EMPTY}) to leave it out.
+         */
+        public Placed only(java.util.function.IntFunction<LimbCubes> left) {
+            LimbCubes[] of = new LimbCubes[size()];
+            int[] at = java.util.stream.IntStream.range(0, size()).filter(i -> {
+                of[i] = left.apply(i);
+                return of[i] == null || !of[i].isEmpty();
+            }).toArray();
+            int n = at.length;
+            int[] x = new int[n], y = new int[n], z = new int[n], slice = lying == null ? null : new int[n];
+            BlockState[] state = new BlockState[n];
+            boolean[] hold = new boolean[n], core = lying == null ? null : new boolean[n];
+            LimbCubes[] cube = cubes == null ? null : new LimbCubes[n];
+            for (int i = 0; i < n; i++) {
+                int k = at[i];
+                x[i] = xs[k];
+                y[i] = ys[k];
+                z[i] = zs[k];
+                state[i] = states[k];
+                hold[i] = holds[k];
+                if (cube != null) {
+                    cube[i] = of[k] == null ? cubes[k] : of[k];
+                }
+                if (lying != null) {
+                    slice[i] = lying.slice()[k];
+                    core[i] = lying.core()[k];
+                }
+            }
+            return new Placed(x, y, z, state, hold, minX, minY, minZ, maxX, maxY, maxZ, lying == null ? null : new Lying(slice, core, lying.stiff()), cube);
+        }
+
         /** The box round the tree with its foot at {@code foot}, room for the trunk to go down included. */
         public BoundingBox box(BlockPos foot) {
             return new BoundingBox(foot.getX() + minX, foot.getY() + minY - MAX_FILL_DOWN, foot.getZ() + minZ,

@@ -194,9 +194,14 @@ public class DeadTreeTests {
                 }
             }
             helper.assertTrue(lowest == 0, "it lies " + lowest + " blocks over the ground where a hollow log was");
-            int wrong = wrong(level, log, foot, cut), there = wood(level, foot); // (what was chopped out of the stump stays out)
-            helper.assertTrue(wrong == 0 && there <= log.size() && there >= log.size() - cut.size(),
-                    "it lies with " + wrong + " blocks wrong, " + there + " blocks of wood there, its shape " + log.size());
+            java.util.Set<BlockPos> chopped = new java.util.HashSet<>(cut); // (its top, cut off before, is not on the log: review R18-7)
+            for (int i = 0; i < standing.size(); i++) {
+                if (standing.ys()[i] >= cutAt) {
+                    chopped.add(foot.offset(standing.xs()[i], standing.ys()[i], standing.zs()[i]));
+                }
+            }
+            String lies = ShepherdTreeTests.liesWithout(level, log, foot, ShepherdTreeTests.cubesIn(standing, foot, chopped));
+            helper.assertTrue(lies == null, "it does not lie as its shape: " + lies);
             forest.lookForLogNow(level, t);
             helper.assertTrue(forest.at(foot) == t, "the book forgot a log that lies there");
             for (BlockPos p : BlockPos.betweenClosed(foot.offset(-16, 0, -16), foot.offset(16, 16, 16))) {

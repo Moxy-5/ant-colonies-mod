@@ -488,6 +488,13 @@ public class Forest extends SavedData {
 
     /** A new seedling at this foot, of this kind, with its own seed (planted by a player or come up by itself). */
     public Tree addSeedling(String kind, BlockPos foot, long seed, long day, boolean inWorld) {
+        Tree there = inWorld ? at(foot) : null;
+        if (there != null && !falling(there)) {
+            // A player's seedling stands on this foot now, so whatever tree the book has here is gone from it: a felled one
+            // whose log still lies about (that log is nobody's now and stays till it is taken), or a seedling broken today.
+            // (Before, the seedling was in no book and never grew, review R18-6.)
+            remove(there);
+        }
         return add(new Tree(kind, foot, seed, 0, TreeStage.LIVING, inWorld ? 0 : -1, day));
     }
 
@@ -709,6 +716,13 @@ public class Forest extends SavedData {
         } else {
             com.antcolonies.savanna.tree.cube.CubeChop.bringDownLoose(level, t.foot, shape);
         }
+    }
+
+    /** What a drylands tree turns into as it falls, without the boughs chopped off it before ({@code tree/cube/CubeChop}; another kind's shape as it is). */
+    private static TreePlacer.Placed withoutChopped(ServerLevel level, Tree t, TreePlacer.Placed now, TreePlacer.Placed next) {
+        return !t.treeKind().fallsByBoughs() ? next : t.treeKind().isMopane()
+                ? com.antcolonies.savanna.tree.mopane.MopaneChop.withoutChopped(level, t.foot, now, next)
+                : com.antcolonies.savanna.tree.cube.CubeChop.withoutChopped(level, t.foot, now, next);
     }
 
     /** Whether the three shapes a storm-broken tree needs ({@link #fellNow}) are worked out (asked for if not). */
@@ -998,6 +1012,9 @@ public class Forest extends SavedData {
             }
             return false;
         }
+        if (now != null && !t.toppling) {
+            next = t.stage == TreeStage.FALLEN ? withoutChopped(level, t, now, next) : next;
+        }
         if (t.stage == TreeStage.FALLEN && now != null && !t.toppling && !outOfSight(level, t, next)) {
             topple(level, t, now, next);
             return true;
@@ -1065,6 +1082,8 @@ public class Forest extends SavedData {
             die(level, t, now);
             return true;
         }
+        shed = withoutChopped(level, t, now, shed);
+        lying = withoutChopped(level, t, now, lying);
         if (t.living()) {
             t.cause = rot ? "rot" : "age";
             killed++;
@@ -1604,10 +1623,15 @@ public class Forest extends SavedData {
                             : t.treeKind().cubes().held(t.seed, t.placedAge)));
         }
         int foot = 0, there = 0;
+        // (a very young acacia stands on its limb cubes alone, no trunk block yet: they are its foot then, review R18-5)
+        boolean stem = true;
+        for (int i = 0; stem && i < now.size(); i++) {
+            stem = !(now.ys()[i] == 0 && now.holds()[i]);
+        }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap low = null; // (the shape's blocks just over its foot, worked out only on a slope)
         for (int i = 0; i < now.size(); i++) {
-            boolean base = now.ys()[i] == 0 && (now.holds()[i] || now.size() == 1);
+            boolean base = now.ys()[i] == 0 && (now.holds()[i] || now.size() == 1 || stem && now.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock);
             if (!base) {
                 continue;
             }
@@ -1624,7 +1648,8 @@ public class Forest extends SavedData {
             }
             foot++;
             if (TreePlacer.same(state, now.states()[at])
-                    || state.is(now.states()[at].getBlock()) && state.getValue(com.antcolonies.savanna.block.DeadWoodBlock.EATEN) < 2) {
+                    || state.is(now.states()[at].getBlock()) && (!state.hasProperty(com.antcolonies.savanna.block.DeadWoodBlock.EATEN)
+                    || state.getValue(com.antcolonies.savanna.block.DeadWoodBlock.EATEN) < 2)) {
                 there++;
             }
         }

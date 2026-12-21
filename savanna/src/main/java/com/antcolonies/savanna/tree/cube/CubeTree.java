@@ -135,6 +135,14 @@ public final class CubeTree {
         return new Fallen(stands, joined(log), way);
     }
 
+    /** Where a cell of the lying log stood ({@link #fallen} turned back; a trunk middle of 3): it fell {@code way}, onto its trunk's side {@code low}. */
+    static long stood(long c, Direction way, int low) {
+        boolean x = way.getAxis() == Direction.Axis.X, positive = way.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+        int on = x ? BlockPos.getX(c) : BlockPos.getZ(c), side = x ? BlockPos.getZ(c) : BlockPos.getX(c);
+        int up = (positive ? on : 3 - on) - 3, along = low - BlockPos.getY(c), back = positive ? along : 3 - along;
+        return x ? BlockPos.asLong(back, up, side) : BlockPos.asLong(side, up, back);
+    }
+
     /** How far a cell lies {@code way} of the foot's near side. */
     private static int along(long c, Direction way, int across) {
         int on = way.getAxis() == Direction.Axis.X ? BlockPos.getX(c) : BlockPos.getZ(c);

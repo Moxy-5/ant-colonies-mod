@@ -10,6 +10,7 @@ import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -49,6 +50,46 @@ public final class MopaneChop {
             }
         }
         return broken;
+    }
+
+    /** As {@link CubeChop#withoutChopped}, block by block: the log is the standing tree turned over ({@link MopaneShape#fallen}). */
+    public static TreePlacer.Placed withoutChopped(ServerLevel level, BlockPos foot, TreePlacer.Placed standing, TreePlacer.Placed next) {
+        LongOpenHashSet all = new LongOpenHashSet(), there = new LongOpenHashSet();
+        for (int i = 0; i < standing.size(); i++) {
+            if (MopaneBlocks.isWood(standing.states()[i])) {
+                long at = BlockPos.asLong(standing.xs()[i], standing.ys()[i], standing.zs()[i]);
+                BlockState state = level.getBlockState(foot.offset(standing.xs()[i], standing.ys()[i], standing.zs()[i]));
+                all.add(at);
+                if (MopaneBlocks.isWood(state) || standing.ys()[i] <= 1 && !TreePlacer.isOpen(state)) {
+                    there.add(at);
+                }
+            }
+        }
+        if (there.size() == all.size()) {
+            return next;
+        }
+        for (Direction way : next.lying() == null ? new Direction[] {Direction.UP} : new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
+            boolean its = true;
+            for (int i = 0; its && i < next.size(); i++) {
+                its = !MopaneBlocks.isWood(next.states()[i]) || all.contains(stood(next, i, way));
+            }
+            if (its) {
+                return next.only(i -> MopaneBlocks.isWood(next.states()[i]) && !there.contains(stood(next, i, way))
+                        ? com.antcolonies.savanna.tree.acacia.LimbCubes.EMPTY : null);
+            }
+        }
+        return next;
+    }
+
+    /** Where block {@code i} of the log stood, fallen {@code way}. */
+    private static long stood(TreePlacer.Placed next, int i, Direction way) {
+        int x = next.xs()[i], y = next.ys()[i], z = next.zs()[i];
+        if (next.lying() == null || next.lying().slice()[i] == TreePlacer.FIXED) {
+            return BlockPos.asLong(x, y, z);
+        }
+        Direction side = way.getClockWise();
+        int up = x * way.getStepX() + z * way.getStepZ(), aside = x * side.getStepX() + z * side.getStepZ();
+        return BlockPos.asLong(-y * way.getStepX() + aside * side.getStepX(), up, -y * way.getStepZ() + aside * side.getStepZ());
     }
 
     /** The places of the tree's wood still there (one under the soil counts) and joined down to the ground. */

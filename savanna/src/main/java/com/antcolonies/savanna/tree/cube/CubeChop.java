@@ -105,9 +105,107 @@ public final class CubeChop {
         return bough;
     }
 
+    /**
+     * What a tree turns into ({@code next}: its next standing shape, or lying) without the wood no longer on it: the boughs
+     * a player chopped off before it fell are not on its log (they were, so their wood came twice: review R18-7). The log is
+     * the standing tree turned over ({@link CubeTree#fallen}), so each of its cubes is traced back to where it stood.
+     */
+    public static TreePlacer.Placed withoutChopped(ServerLevel level, BlockPos foot, TreePlacer.Placed standing, TreePlacer.Placed next) {
+        LongOpenHashSet all = new LongOpenHashSet();
+        for (int i = 0; i < standing.size(); i++) {
+            if (standing.cubesAt(i) != null) {
+                cells(standing, i, standing.cubesAt(i).all(), all);
+            }
+        }
+        LongOpenHashSet there = there(level, foot, standing, null);
+        if (there.size() == all.size()) {
+            return next;
+        }
+        java.util.function.LongUnaryOperator stood = next.lying() == null ? c -> c : stood(all, next);
+        if (stood == null) {
+            return next; // (not this tree lying: never seen)
+        }
+        LongOpenHashSet stays = new LongOpenHashSet(), low = new LongOpenHashSet();
+        for (int i = 0; i < next.size(); i++) {
+            if (next.cubesAt(i) == null) {
+                continue;
+            }
+            boolean stump = next.lying() != null && next.lying().slice()[i] == TreePlacer.FIXED;
+            LongOpenHashSet here = new LongOpenHashSet();
+            cells(next, i, next.cubesAt(i).all(), here);
+            for (long c : here) {
+                if (there.contains(stump && all.contains(c) ? c : stood.applyAsLong(c))) {
+                    stays.add(c);
+                    if (BlockPos.getY(c) == 0) {
+                        low.add(c);
+                    }
+                }
+            }
+        }
+        LongOpenHashSet kept = next.lying() == null ? stays : CubeTree.reached(stays, low); // (a log: and nothing left hanging over the gap; standing, its trunk is cut and it is about to fall)
+        return next.only(i -> {
+            if (next.cubesAt(i) == null) {
+                return null;
+            }
+            LimbCubes.Builder left = new LimbCubes.Builder();
+            int n = 0;
+            for (int b = 0; b < 64; b++) {
+                if ((next.cubesAt(i).all() >>> b & 1) != 0 && kept.contains(cell(next, i, b))) {
+                    left.put(b & 3, b >> 4, b >> 2 & 3, next.cubesAt(i).tileAt(b));
+                    n++;
+                }
+            }
+            return n == 0 ? LimbCubes.EMPTY : left.build();
+        });
+    }
+
+    /** From a cell of the lying log back to where it stood ({@link CubeTree#fallen}, turned back): the one way down and side to lie on by which every cell was the tree's; null: none. */
+    private static java.util.function.@Nullable LongUnaryOperator stood(LongOpenHashSet all, TreePlacer.Placed log) {
+        LongArrayList lies = new LongArrayList();
+        for (int i = 0; i < log.size(); i++) {
+            if (log.cubesAt(i) != null && log.lying().slice()[i] >= 0) {
+                LongOpenHashSet here = new LongOpenHashSet();
+                cells(log, i, log.cubesAt(i).all(), here);
+                lies.addAll(here);
+            }
+        }
+        for (Direction way : Direction.Plane.HORIZONTAL) {
+            search:
+            for (int low = -64; low <= 64; low++) {
+                for (int i = 0; i < lies.size(); i++) {
+                    if (!all.contains(CubeTree.stood(lies.getLong(i), way, low))) {
+                        continue search;
+                    }
+                }
+                int on = low;
+                return c -> CubeTree.stood(c, way, on);
+            }
+        }
+        return null;
+    }
+
+    /** The number of cube {@code b} of block {@code i} among the whole tree's cells. */
+    private static long cell(TreePlacer.Placed tree, int i, int b) {
+        return BlockPos.asLong(tree.xs()[i] * 4 + (b & 3), tree.ys()[i] * 4 + (b >> 4), tree.zs()[i] * 4 + (b >> 2 & 3));
+    }
+
+    private static void cells(TreePlacer.Placed tree, int i, long cubes, LongOpenHashSet out) {
+        for (int b = 0; b < 64; b++) {
+            if ((cubes >>> b & 1) != 0) {
+                out.add(cell(tree, i, b));
+            }
+        }
+    }
+
     /** The cells of the tree still there (a block of it under the soil counts) and joined face to face down to the ground. */
     private static LongOpenHashSet joinedToGround(ServerLevel level, BlockPos foot, TreePlacer.Placed standing) {
-        LongOpenHashSet there = new LongOpenHashSet(), ground = new LongOpenHashSet();
+        LongOpenHashSet ground = new LongOpenHashSet();
+        return CubeTree.reached(there(level, foot, standing, ground), ground);
+    }
+
+    /** The cells of the tree still there; {@code ground}, if given, takes those on or in the ground. */
+    private static LongOpenHashSet there(ServerLevel level, BlockPos foot, TreePlacer.Placed standing, @Nullable LongOpenHashSet ground) {
+        LongOpenHashSet there = new LongOpenHashSet();
         for (int i = 0; i < standing.size(); i++) {
             if (standing.cubesAt(i) == null) {
                 continue;                                    // a leaf
@@ -120,16 +218,15 @@ public final class CubeChop {
             }
             long cubes = standing.cubesAt(i).all(); // (its own alone: another dead tree's bough may cross it in this block)
             cubes = own && level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be ? cubes & be.cubes().all() : cubes;
-            for (int b = 0; b < 64; b++) {
-                if ((cubes >>> b & 1) != 0) {
-                    long c = BlockPos.asLong(standing.xs()[i] * 4 + (b & 3), standing.ys()[i] * 4 + (b >> 4), standing.zs()[i] * 4 + (b >> 2 & 3));
-                    there.add(c);
-                    if (soil && standing.ys()[i] <= 1 || BlockPos.getY(c) == 0) {
-                        ground.add(c);
-                    }
+            LongOpenHashSet here = new LongOpenHashSet();
+            cells(standing, i, cubes, here);
+            there.addAll(here);
+            for (long c : here) {
+                if (ground != null && (soil && standing.ys()[i] <= 1 || BlockPos.getY(c) == 0)) {
+                    ground.add(c);
                 }
             }
         }
-        return CubeTree.reached(there, ground);
+        return there;
     }
 }
