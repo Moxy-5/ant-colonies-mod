@@ -600,6 +600,31 @@ public class SmallCreatureTests {
         });
     }
 
+    /**
+     * R16-8: a place that cannot be reached is given up. At 22:00 a cricket stands between seven tufts of grass up on a
+     * two-block ledge (nearer; more than the spots it remembers eating at) and one tuft on the ground: it gives the ledge up
+     * and grazes at the tuft on the ground. It once stood at the ledge's foot till its hours ended, a route planned each tick.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void aCricketGivesUpGrassOnALedgeAndEatsAnother(GameTestHelper helper) {
+        TestClock.still(helper, 22.0);
+        field(helper, 0, 0, 20, 20);
+        ServerLevel level = helper.getLevel();
+        for (int z = 7; z <= 13; z++) {
+            level.setBlock(helper.absolutePos(new BlockPos(7, FEET, z)), Blocks.STONE.defaultBlockState(), 2);
+            level.setBlock(helper.absolutePos(new BlockPos(7, FEET + 1, z)), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            level.setBlock(helper.absolutePos(new BlockPos(7, FEET + 2, z)), Blocks.SHORT_GRASS.defaultBlockState(), 2);
+        }
+        BlockPos tuft = helper.absolutePos(new BlockPos(13, FEET, 10));
+        level.setBlock(tuft, Blocks.SHORT_GRASS.defaultBlockState(), 2);
+        ArmoredGroundCricketEntity c = creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 9.5, FEET, 10.5);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.blockPosition().equals(tuft) && c.doing() == ArmoredGroundCricketEntity.GRAZE,
+                    "the cricket is not grazing at the tuft it can reach: " + c.about());
+            SavannaMod.LOGGER.info("[cricket] gave up the ledge, grazing on the ground after {} ticks", helper.getTick());
+        });
+    }
+
     /** The two scenes above: a cricket 5 blocks from the only tuft, its goals on from its first tick, there and doing so. */
     private static void cricketWalksToTheTuft(GameTestHelper helper, java.util.function.Predicate<ArmoredGroundCricketEntity> doing,
             String what) {

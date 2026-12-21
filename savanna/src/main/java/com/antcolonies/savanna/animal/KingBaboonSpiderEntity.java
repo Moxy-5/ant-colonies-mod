@@ -752,8 +752,10 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             }
             if (!s.onTheWay()) {
                 Vec3 away = LandRandomPos.getPosAway(s, FLEE_FAR, 2, s.fleeFrom);
-                if (away == null || !s.go(away.x, away.y, away.z, s.pace("walk_fast"))) {
+                if (away == null) {
                     s.fleeUntil = s.tickCount;           // nowhere to go: it stands
+                } else if (!s.go(away.x, away.y, away.z, s.pace("walk_fast"))) {
+                    s.fleeUntil -= PreyInsect.FLEE_TRY;  // no way there (a fence): another place, a few tries
                 }
             }
         }
