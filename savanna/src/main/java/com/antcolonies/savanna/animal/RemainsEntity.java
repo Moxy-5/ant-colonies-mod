@@ -61,6 +61,11 @@ public class RemainsEntity extends Entity implements GeoEntity {
          */
         IMPALA("impala", 16),
         /**
+         * A gemsbok's body (2026-12-21, {@code docs/plans/gemsbok.md}: what the flats' vultures and hyenas live on): 28 bites
+         * at size 1; its look is the gemsbok's (bull, cow or calf), lying as its death clip ends.
+         */
+        GEMSBOK("gemsbok", 28),
+        /**
          * The ball of a meal's hard bits a king baboon spider pushes out of its burrow after eating (the hunt's step C3,
          * 2026-12-04): drawn at the cricket's size it was chewed from, a third of its body long, on a box of its own size;
          * crickets come to it (3 meals of theirs, my pick).
@@ -90,7 +95,12 @@ public class RemainsEntity extends Entity implements GeoEntity {
 
     /** Whether this is a land animal's carcass (its own model in its death pose), not a fish's remains or a bolus. */
     public boolean carcass() {
-        return kind() == Kind.BUFFALO || kind() == Kind.IMPALA;
+        return kind() == Kind.BUFFALO || kind() == Kind.IMPALA || kind() == Kind.GEMSBOK;
+    }
+
+    /** How far a carcass's body reaches from its middle along the way it lies (blocks; half of that to its sides): where its eaters stand. */
+    public double bodyReach() {
+        return (kind() == Kind.BUFFALO ? 1.7 : kind() == Kind.GEMSBOK ? 1.0 : 0.8) * size();
     }
 
     /** The meat rots to the bones in this long, untouched (ticks: a game day, my pick). */
@@ -372,7 +382,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
         refreshDimensions();
         setBitesLeft(tag.contains("bites") ? tag.getInt("bites") : fullBites());     // a summon with no bites: fresh
         killedBy = net.minecraft.nbt.NbtUtils.readBlockPos(tag, "killed_by").orElse(null);
-        entityData.set(DATA_LOOK, kind() == Kind.IMPALA ? tag.getInt("look") : tag.contains("look") ? net.minecraft.util.Mth.clamp(tag.getInt("look"), TilapiaEntity.YOUNG, TilapiaEntity.BREEDING) : TilapiaEntity.EVERYDAY);
+        entityData.set(DATA_LOOK, kind() == Kind.IMPALA || kind() == Kind.GEMSBOK ? tag.getInt("look") : tag.contains("look") ? net.minecraft.util.Mth.clamp(tag.getInt("look"), TilapiaEntity.YOUNG, TilapiaEntity.BREEDING) : TilapiaEntity.EVERYDAY);
         entityData.set(DATA_OTHER_SIDE, tag.getBoolean("other_side"));
         rot = tag.getInt("rot");
         bones = tag.getInt("bones");
@@ -411,10 +421,11 @@ public class RemainsEntity extends Entity implements GeoEntity {
         // still: nothing moves on remains; a carcass holds its one-frame death pose
         controllers.add(new AnimationController<>(this, "pose", 0,
                 state -> kind() == Kind.BUFFALO ? state.setAndContinue(CARCASS)
+                        : kind() == Kind.GEMSBOK ? state.setAndContinue(look() == GemsbokEntity.Look.CALF.ordinal() ? CALF : CARCASS)
                         : kind() == Kind.IMPALA ? state.setAndContinue(DEAD) : PlayState.STOP));
     }
 
-    private static final RawAnimation CARCASS = RawAnimation.begin().thenLoop("carcass"), DEAD = RawAnimation.begin().thenPlayAndHold("dead");
+    private static final RawAnimation CARCASS = RawAnimation.begin().thenLoop("carcass"), CALF = RawAnimation.begin().thenLoop("carcass_calf"), DEAD = RawAnimation.begin().thenPlayAndHold("dead");
 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {

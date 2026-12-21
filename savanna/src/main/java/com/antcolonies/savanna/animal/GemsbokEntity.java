@@ -92,6 +92,12 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     /** The day (ticks of the day clock, 0 is 6:00): the midday rest from 11:00 to 14:30, the night from 18:30 to 5:00. */
     static final int MIDDAY_FROM = 5000, MIDDAY_TO = 8500, NIGHT_FROM = 12500, NIGHT_TO = 23000;
 
+    /**
+     * The flats' toll: in the morning (9:00 to 11:00), one time in this many, a herd of at least this many grown ones loses
+     * one to age and thirst ({@link #toll}); its body feeds the vultures and the hyenas.
+     */
+    static final int TOLL_FROM = 3000, TOLL_TO = 5000, TOLL_ONE_IN = 2, TOLL_HERD = 4;
+
     /** Synced activity states driving the non-locomotion GeckoLib clips. */
     public static final byte CALM = 0, GRAZE = 1, DRINK = 2, REST_START = 3, REST_LOOP = 4,
             SLEEP_LOOP = 5, REST_END = 6, HORN_THREAT = 7, HORN_GORE = 8;
@@ -151,6 +157,8 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     private LivingEntity scare;
     private int wary;
     private long fleeFrom, fleeUntil;
+    /** The day (of the day clock) its herd's toll was last looked at. */
+    private long tollDay = Long.MIN_VALUE;
     /** Its fight: until when (game time), and the horn warning's ticks left before the charge. */
     private long fightUntil;
     private int threatTicks;
@@ -179,6 +187,8 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     private static final RawAnimation HORN_CHARGE_ANIM = RawAnimation.begin().thenLoop("animation.gemsbok.horn_charge");
     private static final RawAnimation HORN_GORE_ANIM = RawAnimation.begin().thenPlay("animation.gemsbok.horn_gore");
     private static final RawAnimation DEATH_ANIM = RawAnimation.begin().thenPlayAndHold("animation.gemsbok.death");
+    /** A grown one's: Neon's clip fits the calf's small model, and left a grown one lying a third of a block in the air on one horn's tip. */
+    private static final RawAnimation DEATH_GROWN_ANIM = RawAnimation.begin().thenPlayAndHold("animation.gemsbok.death_grown");
 
     public GemsbokEntity(EntityType<? extends GemsbokEntity> type, Level level) {
         super(type, level);
@@ -472,6 +482,7 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         if (isAlive()) {
             mind();
             breed();
+            toll();
         }
     }
 
@@ -785,6 +796,45 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         return born;
     }
 
+    /**
+     * Once a morning its leader sees whether the deadwood flats take one of the herd ({@link #TOLL_ONE_IN}): never of a herd
+     * under {@link #TOLL_HERD} grown ones, so the herd lives on (births and the world's own spawning fill it up again).
+     */
+    private void toll() {
+        if ((tickCount + getId()) % 100 != 0) {
+            return;
+        }
+        long clock = dayClock(), day = Math.floorDiv(clock, 24000L), t = Math.floorMod(clock, 24000L);
+        if (day == tollDay || t < TOLL_FROM || t >= TOLL_TO || leader() != this) {
+            return;
+        }
+        tollDay = day;
+        for (GemsbokEntity m : herd()) {
+            m.tollDay = day;
+        }
+        if (random.nextInt(TOLL_ONE_IN) == 0 && level().getBiome(blockPosition()).is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)) {
+            GemsbokEntity one = weakest();
+            if (one != null) {
+                com.antcolonies.savanna.SavannaMod.LOGGER.debug("[gemsbok] {} dies of age and thirst at {}", one.getId(), one.blockPosition().toShortString());
+                one.hurt(one.damageSources().starve(), Float.MAX_VALUE);
+            }
+        }
+    }
+
+    /**
+     * Which of its herd would die: the oldest grown one that is not its leader, a cow carrying only if there is no other;
+     * never one with a hidden calf, a named one, or one under a tree or in water (its body lies where a vulture sees it).
+     */
+    @Nullable
+    private GemsbokEntity weakest() {
+        if (herd().stream().filter(GemsbokEntity::grown).count() + 1 < TOLL_HERD) {
+            return null;
+        }
+        return herd().stream().filter(m -> m.isAlive() && m.grown() && m.calf == null && !m.hasCustomName() && m.calm() && !m.isInWater()
+                        && level().canSeeSky(m.blockPosition()))
+                .max(java.util.Comparator.comparing((GemsbokEntity m) -> m.carrying < 0).thenComparing(m -> m.life.age())).orElse(null);
+    }
+
     /** Ticks left of her carrying (0: due, under 0: none). */
     public int carryingLeft() {
         return carrying;
@@ -801,11 +851,16 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     // --- the world ----------------------------------------------------------------------------------------------------
 
+    /** Its death clip (20 ticks) played to its end, its body stays as a carcass, lying just so ({@link RemainsEntity.Kind#GEMSBOK}); one in deep water sinks away. */
     @Override
     protected void tickDeath() {
         deathTime++;
-        if (deathTime >= 20 + BLEND + 20 && !level().isClientSide() && !isRemoved()) {
-            level().broadcastEntityEvent(this, (byte) 60);
+        if (deathTime >= 20 + BLEND && !level().isClientSide() && !isRemoved()) {
+            if (level() instanceof ServerLevel level && getFluidHeight(FluidTags.WATER) < getBbHeight() * 0.5) {
+                RemainsEntity.leave(level, RemainsEntity.Kind.GEMSBOK, position(), yBodyRot, getScale(), look().ordinal());
+            } else {
+                level().broadcastEntityEvent(this, (byte) 60);
+            }
             remove(Entity.RemovalReason.KILLED);
         }
     }
@@ -863,6 +918,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         if (carrying >= 0) {
             tag.putInt("Carrying", carrying);
         }
+        if (tollDay != Long.MIN_VALUE) {
+            tag.putLong("TollDay", tollDay);
+        }
         if (hidden > 0) {
             tag.putInt("Hidden", hidden);
         }
@@ -883,6 +941,7 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         }
         grew();
         carrying = tag.contains("Carrying") ? tag.getInt("Carrying") : -1;
+        tollDay = tag.contains("TollDay") ? tag.getLong("TollDay") : Long.MIN_VALUE;
         hidden = tag.getInt("Hidden");
         mother = tag.hasUUID("Mother") ? tag.getUUID("Mother") : null;
         calf = tag.hasUUID("Calf") ? tag.getUUID("Calf") : null;
@@ -949,7 +1008,7 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         }
 
         if (isDeadOrDying()) {
-            return state.setAndContinue(DEATH_ANIM);
+            return state.setAndContinue(isCalf() ? DEATH_ANIM : DEATH_GROWN_ANIM);
         }
 
         byte d = doing();

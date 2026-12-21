@@ -20,7 +20,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The gemsbok: what nobody sees by looking. It spawns by itself, and only on the deadwood flats; it keeps what it is
  * (bull, cow or calf, carrying) over a save and load; a herd keeps together; a cow beside a bull has a calf that grows
- * up. Its clips, its day and its flight and fight are checked by eye in the game.
+ * up; now and then the flats take one of a big herd, and its body stays. Its clips, its day and its flight and fight are checked by eye in the game.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -126,6 +126,57 @@ public class GemsbokTests {
             helper.assertTrue(calf[0].getBbHeight() > 1.7F, "the grown calf is only " + calf[0].getBbHeight() + " blocks tall");
             helper.succeed();
         });
+    }
+
+    /**
+     * The flats' toll, which comes over days and away from the player: on the deadwood flats a herd of three loses none in
+     * eight mornings; with a fourth, one that is not the leader dies on some morning and its body lies there, and is a
+     * gemsbok's still after a save and load.
+     */
+    @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true, batch = "gemsboktoll")
+    public static void theFlatsTakeOneOfABigHerdAndItsBodyStays(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        LeopardTortoiseTests.field(helper, 0, 0, 20, 20);
+        net.minecraft.server.commands.FillBiomeCommand.fill(level, helper.absolutePos(new BlockPos(-4, FEET - 2, -4)), helper.absolutePos(new BlockPos(24, FEET + 6, 24)),
+                level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Drylands.DEADWOOD_FLATS));
+        com.antcolonies.gametest.TestClock clock = com.antcolonies.gametest.TestClock.still(helper, 9.5);
+        java.util.List<GemsbokEntity> herd = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            herd.add(stood(helper, 6 + 3 * i, i == 0 ? GemsbokEntity.Look.BULL : GemsbokEntity.Look.COW));
+        }
+        for (int morning = 1; morning <= 30; morning++) {
+            int m = morning;
+            helper.runAtTickTime(m * 120L, () -> {
+                java.util.List<com.antcolonies.savanna.animal.RemainsEntity> bodies = level.getEntitiesOfClass(com.antcolonies.savanna.animal.RemainsEntity.class,
+                        herd.get(0).getBoundingBox().inflate(24.0), r -> r.kind() == com.antcolonies.savanna.animal.RemainsEntity.Kind.GEMSBOK);
+                if (m <= 8) {
+                    helper.assertTrue(herd.stream().allMatch(GemsbokEntity::isAlive) && bodies.isEmpty(), "a herd of three lost one");
+                    if (m == 8) {
+                        herd.add(stood(helper, 15, GemsbokEntity.Look.COW));
+                    }
+                } else if (!bodies.isEmpty()) {
+                    helper.assertTrue(herd.get(0).isAlive(), "it took the leader");
+                    helper.assertTrue(herd.stream().filter(GemsbokEntity::isAlive).count() == 3 && bodies.size() == 1, bodies.size() + " bodies");
+                    CompoundTag saved = new CompoundTag();
+                    bodies.get(0).saveWithoutId(saved);
+                    var loaded = SavannaEntities.REMAINS.get().create(level);
+                    loaded.load(saved);
+                    helper.assertTrue(loaded.carcass() && loaded.look() == GemsbokEntity.Look.COW.ordinal() && loaded.bitesLeft() > 20,
+                            "the body loaded as " + loaded.kind() + ", look " + loaded.look() + ", " + loaded.bitesLeft() + " bites");
+                    helper.succeed();
+                    return;
+                }
+                clock.skipTo(9.0).skipTo(9.5);               // the next morning
+            });
+        }
+    }
+
+    /** A grown one that only stands. */
+    private static GemsbokEntity stood(GameTestHelper helper, int x, GemsbokEntity.Look look) {
+        GemsbokEntity g = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(x, FEET, 10));
+        g.become(look);
+        g.setNoAi(true);
+        return g;
     }
 
     private static java.util.List<GemsbokEntity> near(GameTestHelper helper, GemsbokEntity one) {
