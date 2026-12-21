@@ -318,7 +318,8 @@ public final class HiveBook extends SavedData {
         }
         long now = clock(level, h.pos);
         if (now < h.time) {
-            h.time = now;        // the clock was set back
+            h.clockBack(now);
+            setDirty();
         }
         if (h.bivouac) {
             // a swarm's cluster: it lives on what it carries, looks for nothing, and sets off the next morning (stage 6)
