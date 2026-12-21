@@ -1,0 +1,204 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "carcass": {
+   "loop": true,
+   "animation_length": 0.05,
+   "bones": {
+    "wing_fold_left": {
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "rotation": [
+      12.0,
+      8.0,
+      -14.0
+     ]
+    },
+    "wing_fold_right": {
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "rotation": [
+      12.0,
+      -8.0,
+      14.0
+     ]
+    },
+    "wing_upper_left": {
+     "scale": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "wing_upper_right": {
+     "scale": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "root": {
+     "position": [
+      0.0,
+      -5.8,
+      0.0
+     ]
+    },
+    "body": {
+     "rotation": [
+      34.0,
+      0.0,
+      18.0
+     ]
+    },
+    "ruff": {
+     "rotation": [
+      -10.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "neck_1": {
+     "rotation": [
+      26.0,
+      -10.0,
+      8.0
+     ]
+    },
+    "neck_2": {
+     "rotation": [
+      -32.0,
+      -12.0,
+      10.0
+     ]
+    },
+    "head": {
+     "rotation": [
+      -12.0,
+      -12.0,
+      12.0
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      12.0,
+      0.0,
+      0.0
+     ]
+    },
+    "lid_left": {
+     "position": [
+      0.0,
+      -0.4,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      5.6,
+      1.0
+     ]
+    },
+    "lid_right": {
+     "position": [
+      0.0,
+      -0.4,
+      0.0
+     ],
+     "scale": [
+      1.0,
+      5.6,
+      1.0
+     ]
+    },
+    "tail_base": {
+     "rotation": [
+      6.0,
+      0.0,
+      0.0
+     ]
+    },
+    "tail_left": {
+     "rotation": [
+      0.0,
+      3.2,
+      -0.56
+     ]
+    },
+    "tail_right": {
+     "rotation": [
+      0.0,
+      -3.2,
+      0.56
+     ]
+    },
+    "leg_upper_left": {
+     "rotation": [
+      101.374,
+      0.0,
+      12.0
+     ]
+    },
+    "leg_tarsus_left": {
+     "rotation": [
+      -121.311,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_foot_left": {
+     "rotation": [
+      13.937,
+      0.0,
+      0.0
+     ]
+    },
+    "wing_fold_tip_left": {
+     "rotation": [
+      8.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_upper_right": {
+     "rotation": [
+      101.374,
+      0.0,
+      -12.0
+     ]
+    },
+    "leg_tarsus_right": {
+     "rotation": [
+      -121.311,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_foot_right": {
+     "rotation": [
+      13.937,
+      0.0,
+      0.0
+     ]
+    },
+    "wing_fold_tip_right": {
+     "rotation": [
+      8.0,
+      0.0,
+      0.0
+     ]
+    }
+   }
+  }
+ }
+}
