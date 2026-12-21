@@ -2768,11 +2768,6 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         return mates == 0 ? null : grown < HERD_LEAVES ? "its herd is small" : females == 0 && !((HasLife) e).life().isMale() ? "the last grown female" : null;
     }
 
-    /** The shared rule, {@link PlayersOwn} (the python and the tests still ask it here). */
-    public static boolean playersOwn(LivingEntity e) {
-        return PlayersOwn.is(e);
-    }
-
     /**
      * Peaceful (review R9-6; my pick): the crocodile does not hunt players and a nest mother only hisses. Its grab is no
      * damage, so Minecraft's own Peaceful rule did not stop it: a player was held through twelve rolls unhurt.

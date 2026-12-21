@@ -175,7 +175,7 @@ final class RockPythonHunt {
     /** Whether this warthog could be taken now: a young one out on its feet, free, not running, one of its duets fitting it. */
     private boolean prey(WarthogEntity w) {
         return w.isAlive() && !w.grownUp() && w.den() == WarthogDen.OUT && w.free() && !w.fleeing() && w.lure() == null && !w.duet().on()
-                && !CrocodileEntity.playersOwn(w) && duetFor(p, w) != null && !TestIsolation.inDifferentTests(p.blockPosition(), w.blockPosition());
+                && !com.antcolonies.animal.PlayersOwn.is(w) && duetFor(p, w) != null && !TestIsolation.inDifferentTests(p.blockPosition(), w.blockPosition());
     }
 
     // --- the plan -----------------------------------------------------------------------------------------------------
