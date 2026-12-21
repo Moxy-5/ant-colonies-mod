@@ -10,7 +10,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 21 |
-| In the game: C, small or rare | 123 |
+| In the game: C, small or rare | 124 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 222 |
 | Tool faults | 18 |
@@ -47,7 +47,7 @@ A player will likely see it, and the game goes on.
 - **R12-94** At the start of a sharp turn her planted paws skid briefly, typically about 0.7 px a tick (up to 1.5, about 3 px in all).
 - **R12-96** On a gentle bend the lioness's tail swings round from its root far harder than when she walks a sharp turn clip (about 127 degrees off the trunk against the clips' 74 at the tightest).
 
-## C: small or rare (123)
+## C: small or rare (124)
 
 Hard to notice, or it needs an unusual case.
 
@@ -94,6 +94,7 @@ Hard to notice, or it needs an unusual case.
 - **684** The log fills with "Tried to load a block entity for block antcolonies:camel_thorn_trunk ... but failed" while new land is made
 - **690** Where the boughs of two trees cross, new land is probably short of a block of wood now and then
 - **691** A male dragonfly stops dead at the end of a chase
+- **692** A python hit in the middle of its meal now and then lies down again instead of fleeing
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
