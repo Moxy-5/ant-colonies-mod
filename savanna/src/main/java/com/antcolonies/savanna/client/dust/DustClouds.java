@@ -31,6 +31,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -193,8 +194,11 @@ public final class DustClouds {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         ParticleStatus asked = mc.options.particles().get();
         double wanted = asked == ParticleStatus.ALL ? 1 : asked == ParticleStatus.DECREASED ? 0.5 : 0;
-        CaveSunbeams.render(mc.level, camera, event.getFrustum(), partial, wanted);
-        Falls.render(partial);
+        // (added onto the picture with no fog of their own, they shone through the black of these two: review R19-6)
+        if (!(camera.getEntity() instanceof LivingEntity seer && (seer.hasEffect(MobEffects.BLINDNESS) || seer.hasEffect(MobEffects.DARKNESS)))) {
+            CaveSunbeams.render(mc.level, camera, event.getFrustum(), partial, wanted);
+            Falls.render(partial);
+        }
         FUNNELS.clear();
         for (DustDevil devil : DustDevils.here()) {
             if (FUNNELS.size() < 16 && event.getFrustum().isVisible(new AABB(devil.x - 4, devil.y, devil.z - 4, devil.x + 4, devil.y + devil.height + 1, devil.z + 4))) {

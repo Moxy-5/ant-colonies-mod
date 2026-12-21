@@ -77,7 +77,7 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
 
     /** The players' computers start its buzz through this (set by the client's setup; nothing on a server). */
     public static Consumer<Entity> startBuzz = swarm -> { };
-    private boolean buzzing;
+    private Object clientBuzz;
     /** The client's tick when its state last changed (its bees' timing). */
     private int stateSince;
     private int shownStateId = -1;
@@ -319,6 +319,16 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
     // ---------------------------------------------------------------- the server's tick
 
     @Override
+    public Object clientBuzz() {
+        return clientBuzz;
+    }
+
+    @Override
+    public void clientBuzz(Object buzz) {
+        clientBuzz = buzz;
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) {
@@ -327,8 +337,7 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
                 shownStateId = id;
                 stateSince = tickCount;
             }
-            if (!buzzing) {
-                buzzing = true;
+            if (tickCount % 40 == 1) { // (a buzz the game dropped starts anew)
                 startBuzz.accept(this);
             }
             return;

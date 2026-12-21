@@ -63,7 +63,7 @@ public class BeeSwarm extends Entity implements SwarmCloud, com.antcolonies.debu
 
     private int stateSince;
     private int shownStateId = -1;
-    private boolean buzzing;
+    private Object clientBuzz;
 
     // ---- the server's (nothing saved)
     private int stateTicks;
@@ -217,6 +217,16 @@ public class BeeSwarm extends Entity implements SwarmCloud, com.antcolonies.debu
     // ---------------------------------------------------------------- the server's tick
 
     @Override
+    public Object clientBuzz() {
+        return clientBuzz;
+    }
+
+    @Override
+    public void clientBuzz(Object buzz) {
+        clientBuzz = buzz;
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) {
@@ -225,8 +235,7 @@ public class BeeSwarm extends Entity implements SwarmCloud, com.antcolonies.debu
                 shownStateId = id;
                 stateSince = tickCount;
             }
-            if (!buzzing) {
-                buzzing = true;
+            if (tickCount % 40 == 1) { // (a buzz the game dropped starts anew)
                 AngryBeeSwarm.startBuzz.accept(this);
             }
             return;

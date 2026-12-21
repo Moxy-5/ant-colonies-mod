@@ -148,6 +148,17 @@ public final class MudCoat {
         }
     }
 
+    /**
+     * A player come into a world (logged in, back from death, in another dimension) is told his own coat: nobody "starts to
+     * see" himself, and his arms looked clean till the mud next changed (review R20-80).
+     */
+    public static void arrived(PlayerEvent event) {
+        int packed = packed(event.getEntity());
+        if (packed != 0 && event.getEntity() instanceof ServerPlayer player) {
+            PacketDistributor.sendToPlayer(player, new Sync(player.getId(), (byte) packed));
+        }
+    }
+
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToClient(Sync.TYPE, Sync.CODEC, Sync::handle);
     }

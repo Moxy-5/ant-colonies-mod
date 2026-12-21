@@ -172,4 +172,10 @@ public final class DustAtFootModel extends BakedModelWrapper<BakedModel> {
         }
         MADE.clear();
     }
+
+    /** Again once the new block sheet is up: a chunk drawn between the two by the old models kept their places in the old sheet (review R19-7). */
+    @SubscribeEvent
+    public static void onSheetUp(ModelEvent.BakingCompleted event) {
+        MADE.clear();
+    }
 }
