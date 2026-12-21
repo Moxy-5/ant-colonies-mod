@@ -19,7 +19,9 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R18-1 (A, proven, checked): chopping an umbrella thorn or camel thorn gives nothing at all, and an axe is no faster than a hand
 
-**Your call (2026-12-21):** Chopping an umbrella thorn or a camel thorn gives nothing today: no log, no stick, no seedling, and an axe is no faster than a hand. Should they give wood now? My pick: yes, as the acacia plan already says (a block at least a third wood gives a log of its kind, less gives sticks; leaves give what the old leaves gave; dead trunks give bleached logs), and an axe cuts them faster.
+**Status (2026-12-21): fixed (the user said yes; test `aNewAcaciaGivesWoodWhenChopped`):** a trunk block gives a log of its kind, a dead one a bleached log, a burnt one a charred log; a bough gives a log where at least a third of the block is wood, else sticks, a root step a stick; the leaves give what the older acacia leaves give (shears: leaves; by hand now and then a seedling or a stick). An axe cuts the wood faster, a hoe the leaves.
+
+**Call made (2026-12-21):** yes, give wood.
 
 **In play (2026-12-21):** A. A player in survival cuts a savanna acacia and gets no log, no stick, no seedling, from living or dead wood, limbs or leaves. New land grows only these acacias, so the camel thorn wood set (planks, doors, signs and so on) cannot be made from a tree, and the savanna's plain Minecraft trees are switched off too (`no_vanilla_savanna_trees.json`).
 

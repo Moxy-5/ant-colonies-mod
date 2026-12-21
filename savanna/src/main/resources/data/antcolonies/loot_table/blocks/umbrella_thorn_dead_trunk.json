@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "antcolonies:charred_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "antcolonies:umbrella_thorn_dead_trunk",
+                  "properties": {
+                    "charred": "true"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "antcolonies:peeling_bleached_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "antcolonies:umbrella_thorn_dead_trunk",
+                  "properties": {
+                    "bark": "peel"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "antcolonies:bleached_log"
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

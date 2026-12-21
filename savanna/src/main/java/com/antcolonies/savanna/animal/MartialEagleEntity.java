@@ -151,6 +151,8 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
      */
     @Nullable
     java.util.UUID preyId;
+    /** Ticks in a row its hare was not found: it may lie in a piece of land that loads a little later than its own. */
+    private int preyLost;
     long broughtDay = Long.MIN_VALUE;
     int brought;
     /** A fledgling's range is this far off its nest (blocks), the way it happens to go. */
@@ -302,6 +304,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     void carry(@Nullable ScrubHareEntity hare) {
         entityData.set(DATA_PREY, hare == null ? -1 : hare.getId());
         preyId = hare == null ? null : hare.getUUID();
+        preyLost = 0;
         setLoad(hare == null ? LOAD_NONE : LOAD_HARE);
     }
 
@@ -369,7 +372,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         if (dx * dx + dz * dz > 1.0E-4) {
             movedTick = tickCount;
         }
-        if (!level().isClientSide && leaving && (tickCount + getId()) % 40 == 0 && level().getNearestPlayer(this, 128.0) == null) {
+        if (!level().isClientSide && leaving && (tickCount + getId()) % 40 == 0 && outOfSight()) {
             discard();                                  // a fledgling gone off to a range of its own
             return;
         }
@@ -390,8 +393,39 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     }
 
     /**
-     * The hare in its talons kept with it: found again by its id after a load (its entity id is new), let go if it is gone;
-     * the hare itself is kept under the eagle (so it is sent to players as the eagle is) and drawn at the eagle's feet.
+     * Whether no player is near enough to see it, spectators too ({@link #DRAW_DISTANCE} over the ground, as far as the game
+     * sends it to players).
+     */
+    private boolean outOfSight() {
+        for (Player p : level().players()) {
+            double dx = p.getX() - getX(), dz = p.getZ() - getZ();
+            if (dx * dx + dz * dz <= DRAW_DISTANCE * DRAW_DISTANCE) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * A fledgling saved on its way (its land unloaded before it was out of sight, as with a short simulation distance, or the
+     * world closed) has left all the same: it does not come back with the land, so none pile up half gone.
+     */
+    @net.neoforged.fml.common.EventBusSubscriber(modid = SavannaMod.MODID)
+    public static final class Left {
+        private Left() {
+        }
+
+        @net.neoforged.bus.api.SubscribeEvent
+        public static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+            if (event.loadedFromDisk() && event.getEntity() instanceof MartialEagleEntity e && e.leaving) {
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    /**
+     * The hare in its talons kept with it: found again by its id after a load (its entity id is new), whichever of the two
+     * loads first, let go if it is gone or has fallen meanwhile (a hare held by nobody falls); the hare itself is kept under the eagle (so it is sent to players as the eagle is) and drawn at the eagle's feet.
      */
     private void holdPrey() {
         if (load() != LOAD_HARE) {
@@ -404,9 +438,16 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
             h = found;
         }
         if (h == null || h.isRemoved()) {
-            carry(null);                                    // (gone: lost in a save, or taken away)
+            if (preyId == null || ++preyLost > ScrubHareEntity.HOLD_LOST) {
+                carry(null);                                // (gone: lost in a save, or taken away)
+            }
             return;
         }
+        if (!h.carried()) {
+            carry(null);                                    // (it fell while its eagle was not there: left lying)
+            return;
+        }
+        preyLost = 0;
         h.followCarrier(this);
     }
 
@@ -543,6 +584,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         }
         if (load() != LOAD_NONE) {
             tag.putByte("Load", load());
+            tag.putInt("Claim", mind.claim());
         }
         tag.putBoolean("Relined", relined);
         tag.putBoolean("ToppedUp", toppedUp);
@@ -567,6 +609,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         mate = tag.hasUUID("Mate") ? tag.getUUID("Mate") : null;
         leaving = tag.getBoolean("Leaving");
         setLoad(tag.getByte("Load"));
+        mind.claim(tag.getInt("Claim"));
         relined = tag.getBoolean("Relined");
         toppedUp = tag.getBoolean("ToppedUp");
         preyId = tag.hasUUID("Prey") ? tag.getUUID("Prey") : null;

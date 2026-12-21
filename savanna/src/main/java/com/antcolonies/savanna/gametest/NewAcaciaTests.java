@@ -15,6 +15,8 @@ import com.antcolonies.savanna.block.AcaciaLimbBlockEntity;
 import com.antcolonies.savanna.block.AcaciaTrunkBlock;
 import com.antcolonies.savanna.block.EagleNestBlock;
 import com.antcolonies.savanna.block.FallenBranchBlock;
+import com.antcolonies.savanna.registry.AcaciaBlocks;
+import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.tree.GroundSticks;
 import com.antcolonies.savanna.tree.TreeFall;
@@ -447,6 +449,55 @@ public class NewAcaciaTests {
         SavannaMod.LOGGER.info("[trees] raid ground: under the crown {} grass, {} trunk; its log's {} columns {} on the wood, {} too thick, {} grass",
                 grass, trunk, log.size(), onLog, noPlace, ground);
         forest.forgetInside(helper.getBounds());
+        helper.succeed();
+    }
+
+    /**
+     * Chopping one gives wood (review R18-1: it gave nothing): each kind, living and dead, its trunk a log each, its boughs
+     * logs where thick and sticks where thin, an axe the right tool, its leaves cut with shears leaves, and by hand now
+     * and then a seedling, from a green crown only.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void aNewAcaciaGivesWoodWhenChopped(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(MIDDLE, SURFACE + 5, MIDDLE));
+        for (String name : List.of("umbrella_thorn", "camel_thorn")) {
+            var logs = TreeBlocks.KINDS.stream().filter(k -> k.name().equals(name)).findFirst().orElseThrow();
+            for (TreeStage stage : new TreeStage[] {TreeStage.LIVING, TreeStage.SNAG}) {
+                boolean dead = stage != TreeStage.LIVING;
+                TreePlacer.Placed tree = TreePlacer.placed(name + "_v2", 5, 1.0, stage);
+                java.util.Map<String, Integer> trunk = new java.util.TreeMap<>(), limb = new java.util.TreeMap<>(), leaf = new java.util.TreeMap<>();
+                int trunks = 0;
+                for (int i = 0; i < tree.size(); i++) {
+                    BlockState s = tree.states()[i];
+                    if (s.getBlock() instanceof AcaciaTrunkBlock || s.getBlock() instanceof AcaciaLimbBlock) {
+                        helper.assertTrue(s.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE), "an axe is no faster on " + s);
+                    }
+                    AcaciaLimbBlockEntity cubes = null;
+                    if (tree.cubesAt(i) != null) {
+                        cubes = new AcaciaLimbBlockEntity(at, s);
+                        cubes.setCubes(tree.cubesAt(i));
+                    }
+                    boolean wood = s.getBlock() instanceof AcaciaTrunkBlock;
+                    trunks += wood ? 1 : 0;
+                    for (var drop : net.minecraft.world.level.block.Block.getDrops(s, level, at, cubes)) {
+                        (wood ? trunk : cubes != null ? limb : leaf).merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drop.getItem()).getPath(), drop.getCount(), Integer::sum);
+                    }
+                }
+                String told = name + " " + stage.id + ": its " + trunks + " trunk blocks give " + trunk + ", its limbs " + limb + ", its leaves and the rest " + leaf;
+                SavannaMod.LOGGER.info("[trees] chopped, {}", told);
+                int logsOfTrunk = dead ? trunk.getOrDefault("bleached_log", 0) + trunk.getOrDefault("peeling_bleached_log", 0) : trunk.getOrDefault(name + "_log", 0);
+                helper.assertTrue(trunks > 0 && logsOfTrunk == trunks, told);
+                helper.assertTrue(limb.getOrDefault(dead ? "bleached_log" : name + "_log", 0) > 0 && limb.getOrDefault("stick", 0) > 0 && limb.size() == 2, told);
+                helper.assertTrue(leaf.getOrDefault(name + "_seedling", 0) > 0 == !dead, told);
+            }
+            BlockState crown = AcaciaBlocks.kind(name.startsWith("umbrella")).leaves().get().defaultBlockState();
+            var sheared = net.minecraft.world.level.block.Block.getDrops(crown, level, at, null, null, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHEARS));
+            helper.assertTrue(sheared.size() == 1 && sheared.get(0).is(logs.leaves().get().asItem()), "shears on the crown give " + sheared);
+            var burnt = net.minecraft.world.level.block.Block.getDrops(AcaciaBlocks.kind(name.startsWith("umbrella")).trunk().get().defaultBlockState()
+                    .setValue(AcaciaTrunkBlock.CHARRED, true), level, at, null);
+            helper.assertTrue(burnt.size() == 1 && burnt.get(0).is(TreeBlocks.CHARRED_LOG.get().asItem()), "a burnt trunk gives " + burnt);
+        }
         helper.succeed();
     }
 

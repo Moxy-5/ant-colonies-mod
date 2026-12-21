@@ -50,6 +50,7 @@ abushgoesrounditsstagesonrandomticks 0.00
 acalmgemsbokwalksoutofapool 0.07
 acalmmatabeleneststandsstillmostofthetime 0.10
 acalmtermiteneststandsstillmostofthetime 0.21
+acarriedharesurvivesasaveineitherorder 0.11
 acatchcutshortletsalivecricketgo 0.30
 acatchsavedinanottersjawsisletgoafteraload 0.03
 acatfishcomesuptogulpair 0.31
@@ -96,7 +97,10 @@ acrocodilemotherseesoffamonitorfromhernest 0.00
 acrocodilenevertakesagrownbuffalo 0.18
 acrocodilesnapsupfishandcallsotherstotheschool 0.53
 acrocodileswimstoasandbanktobask 0.69
+acrocodiletakesabuffalocalfatthewater 0.04
 acrocodiletakesadistichodus 0.16
+acrocodiletakesanimpalaatthewater 0.06
+acrocodiletakesawarthogatthewater 0.06
 acrouchingplayerbesidethewaterbugisleftbestandingupsendsitoff 0.11
 acubhopsupanddownablockonitsmoves 0.34
 acubstalksitssiblingstailandswatsit 1.12
@@ -188,6 +192,7 @@ aguardingfathergoesforamonitornearhiseggs 0.00
 aguardingfatherlungesatatilapiaathiseggs 0.01
 ahalffedcolonysscoutspassoverlonetermitesandtakearicherspotfurtherout 0.18
 ahangingcombhangsfromwoodandfallswithit 0.00
+aharebeingeatensurvivesasaveandends 0.22
 aharehitinitsformbolts 0.07
 ahareliesupincoverbydayandboltsonlyatthelastmoment 0.51
 ahareoutatnightwatchesthenboltsfasterthanaplayerruns 0.09
@@ -334,6 +339,7 @@ amoundblockisbuiltinlayersandmustsetbeforemoreisstackedonit 0.00
 amoundhandedoverastheworldclosesisnotlost 0.00
 amoundofthegoldplainshasalogandnostandingtree 0.03
 anabandonedhivegiveswaxandstayscalm 0.58
+anacaciadropsitsstickswhereaneaglecantakethem 0.00
 ananimalwalksroundabush 0.30
 anantcolonyawaydigsitsroomsandheapsitshilloutofsightonreturn 0.87
 anantcolonyawaylivesonthroughasaveandloadandcatchesuponreturn 0.91
@@ -342,15 +348,20 @@ anarmoredgroundcricketgetsbyarootsteponablock 0.29
 anarmoredgroundcricketgoesupanddownablockonitsmoves 0.38
 anarrowandablastangerit 0.04
 aneaglecomeshomeandperchesonitstreeatnight 0.09
+aneaglehighoveraharecomesroundbehinditandcatchesit 0.05
+aneaglenestcomesdownasitstreefallsinsight 0.02
 aneaglenestsandperchesinanewacacia 0.00
+aneagleneststandsonitstreeswoodandgoeswithit 0.01
 aneaglesoarsinthermalsatitsheight 0.65
 aneaglestoopsonagrazinghareandtakesit 1.08
+aneaglewhosetreeisgonemovestoanother 0.03
 anearraidsnumberstaketermitesfromthecolonyandbringthemhome 0.13
 aneggpipsthenhatchesintoachickthatleavesitsshells 0.18
 anemptyherdtakesabachelorram 0.00
 anestmatewalkinghomestopsforacallinglimperandcarriesithome 0.58
 anewacaciadieswithersshedsandlies 0.00
 anewacaciafallsinsight 0.38
+anewacaciagiveswoodwhenchopped 0.01
 anewacaciagrowsfromaseedlingadayatatime 0.01
 anewbornlieshiddenwhileitsmotherkeepsnearandvisits 0.49
 anightsleptthroughisforagedbythetermitenumbers 0.81
@@ -925,6 +936,7 @@ thecommandputseverystageofeveryplant 0.00
 thecommandstellandlivethehivelookedat 0.00
 thecrickethunkersthennipsandrunswhentouched 0.55
 thecrocodileleavestheplayersownanimalsalone 0.00
+thecrocodiletakesthesavannasanimalsbutleavesaherditsbreeders 0.00
 thedeadarecarriedoutandtheparalysedcarriedin 0.11
 thedigsmarksfallonitsblocks 0.00
 thedrygroundsaresoilandonlytheturfisgrassground 0.00
@@ -945,6 +957,7 @@ thegoldfadesintotheredthornveldbytheonerule 0.00
 thegoldfadesintotherockysteppebytheonerule 0.00
 theguardsgowhentheirhiveisgonemidwarning 0.03
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.19
+thehareonthenestsurvivesasaveandends 0.05
 thehighlandscavesholdtogether 0.30
 thehighlandsrivershavetheirtrees 1.00
 thehighlandsriversholdtheirwater 1.00

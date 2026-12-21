@@ -20,7 +20,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 /**
  * The blocks of Neon's new acacias (V2, the remake's step 4, docs/plans/acacia-remake.md): for each kind its trunk (bark
  * by property), limbs (cubes kept in a block entity), leaves in three tones, root steps and hanging wisps; the umbrella
- * thorn's leaf rim; the hanging thorns and the camel thorn's hanging pods. No items; the tree book grows them (step 5),
+ * thorn's leaf rim; the hanging thorns and the camel thorn's hanging pods. No items of their own: chopped, the
+ * wood gives the kind's logs and sticks, the leaves what the older acacia leaves give (2026-12-21). The tree book grows them (step 5),
  * but only trees {@code /antcolonies trees acacia} plants till new land has them (step 8). A limb block is solid (the
  * world's height maps stop on it, so an eagle finds it as a perch top, and water does not wash it away), whatever its
  * cubes.

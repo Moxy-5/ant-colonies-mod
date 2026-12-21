@@ -102,9 +102,16 @@ public class EagleEggBlock extends EggClutchBlock {
         return level.getBlockState(pos.below()).getBlock() instanceof EagleNestBlock;
     }
 
+    /**
+     * The nest under it gone, it goes too; the nest built on, it lies as high as the cup now is (the old shells came to lie
+     * under the floor when his top-up to the last step raised it; review R13-21).
+     */
     @Override
     protected BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor level, BlockPos pos, BlockPos facingPos) {
-        return facing == Direction.DOWN && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : state;
+        if (facing != Direction.DOWN) {
+            return state;
+        }
+        return canSurvive(state, level, pos) ? state.setValue(LOW, EagleNestBlock.lowCup(facingState)) : Blocks.AIR.defaultBlockState();
     }
 
     /** Shells do nothing; an egg shows its crack late in its time, then hatches by the kit's clock. */

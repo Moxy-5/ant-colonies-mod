@@ -41,8 +41,13 @@ public abstract class CubeWoodBlock extends Block implements EntityBlock {
 
     /** What the wood of a tree made whole of cubes gives, chopped: a block of it where at least half the block is wood, else sticks (my pick). */
     protected static List<ItemStack> woodOrSticks(LootParams.Builder params, ItemLike wood) {
+        return woodOrSticks(params, wood, A_BLOCK);
+    }
+
+    /** The same, a block of it from this many of its 64 cubes on. */
+    protected static List<ItemStack> woodOrSticks(LootParams.Builder params, ItemLike wood, int aBlock) {
         int cubes = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AcaciaLimbBlockEntity be ? be.cubes().count() : 0;
-        return cubes >= A_BLOCK ? List.of(new ItemStack(wood))
+        return cubes >= aBlock ? List.of(new ItemStack(wood))
                 : cubes >= A_STICK ? List.of(new ItemStack(Items.STICK, cubes / A_STICK)) : List.of();
     }
 

@@ -246,7 +246,9 @@ public final class EagleNests {
 
     /**
      * The nest's own part (the chunk being made, {@code box}): the leaves of its bowl cleared (the 3 x 3 cells round it
-     * and the two layers over them), the nest built this far put in if its cell is in the box. Whether it put the nest.
+     * and the two layers over them), the nest built this far put in if its cell is in the box and the tree's wood really is
+     * under it (something else may stand where the tree's wood should: the nest would float, review R13-5). Whether it put
+     * the nest.
      */
     private static boolean put(LevelAccessor level, BlockPos nest, BoundingBox box, int build) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -267,7 +269,11 @@ public final class EagleNests {
         if (!(there.isAir() || there.is(TreeBlocks.TREE_LEAVES) || there.canBeReplaced())) {
             return false;
         }
-        level.setBlock(nest, SavannaBlocks.EAGLE_EYRIE.get().defaultBlockState().setValue(EagleNestBlock.BUILD, build), Block.UPDATE_CLIENTS);
+        BlockState built = SavannaBlocks.EAGLE_EYRIE.get().defaultBlockState().setValue(EagleNestBlock.BUILD, build);
+        if (!built.canSurvive(level, nest)) {
+            return false;
+        }
+        level.setBlock(nest, built, Block.UPDATE_CLIENTS);
         return true;
     }
 
