@@ -67,9 +67,18 @@ final class EagleMind {
     static final int BOUT_TICKS = 1200, SPELL_TICKS = 800;
     /** The day: it roosts from 18:30 (12500) to 6:30 (500); hares are out from 17:00 (11000) to 7:00 (1000). */
     static final long ROOST_FROM = 12500L, ROOST_TO = 500L;
-    /** It sees a grazing hare this far (blocks across the ground), and hunts one in this many it misses. */
+    /** It sees a grazing hare this far (blocks across the ground). */
     static final double HUNT_REACH = 40.0;
-    static final int MISS_ONE_IN = 3;
+    /**
+     * To stoop it comes round to a point this far behind the hare and this far over it (blocks), trying its stoop as it
+     * goes; not down on it within this long, it gives that hare up (ticks). My picks.
+     */
+    static final double RUN_IN = 18.0, RUN_UP = 10.0;
+    static final int LINE_UP_TICKS = 600;
+    /** The hare hears a stoop that starts more than this off its back (degrees; my pick): it bolts, and the strike misses. */
+    static final double HEARD_OFF = 50.0;
+    /** A stoop that loses its hare lower than this over the ground is flown to its end, a miss; higher, it breaks off. */
+    static final double TOO_LOW = 10.0;
     /** After a missed or broken-off hunt it waits this long before the next (ticks). */
     static final int HUNT_REST = 400;
     /** On a kill: it mantles this long, then feeds this long, then mantles a moment more and leaves (ticks). */
@@ -80,6 +89,8 @@ final class EagleMind {
     static final int PERCH_REACH = 12, PERCH_LOWEST = 5;
     /** An egg's eagle looks for a tree this far round. */
     static final int TREE_LOOK = 32;
+    /** An eagle whose tree is gone, with none in reach, looks for one again this much later (ticks). */
+    static final int TREE_LOOK_REST = 6000;
     /** The last settle of a landing: from this far off (blocks, at the landing's speed) over the clip's first 18 ticks. */
     static final double LAND_SPEED = 0.125, LAND_REACH = 9.0 * LAND_SPEED;
     static final int LAND_TICKS = 18;
@@ -121,7 +132,7 @@ final class EagleMind {
     @Nullable
     private Duets.Stage stage;
     private boolean missed, warned;
-    private int huntRest, replanAt;
+    private int huntRest, replanAt, lineUpUntil;
     /** Where a takeoff goes (level, or null: ahead), and whether a hunt waits for it in the air. */
     @Nullable
     private Vec3 away;
@@ -130,9 +141,17 @@ final class EagleMind {
     @Nullable
     private Vec3 landAt, landFrom;
     private Vec3 landWay = Vec3.ZERO;
+    /**
+     * What the landing under way was planned onto (null: the ground), and whether it is down to a load. Kept from the plan
+     * (review R13-8, 2026-12-21: asked again at the touchdown, the answer could have changed on the way, and the eagle
+     * jumped from its crown perch into its nest or back).
+     */
+    @Nullable
+    private BlockPos landOn;
+    private boolean forLoad;
     /** On a kill: until when it feeds. */
     private int feedUntil;
-    private int nextPerchLook, planAt;
+    private int nextPerchLook, nextTreeLook, planAt;
     /**
      * Its reasons for what it does in a glide and on its perch: the bump of riding into a thermal (till when), whether it
      * was on its way to one, a call it owes (a rival newly in sight, its tree come over, the dawn) and the next time it may
@@ -207,8 +226,8 @@ final class EagleMind {
         double onIt = on != null && on.equals(e.nest) ? 1.5 : 0.3;
         if (on != null && e.position().distanceTo(standOn(on)) < onIt && perchStands(e.level(), on)) {
             e.flight.placeAt(standOn(on), e.getYRot());
-            perch();
-        } else if (e.onGround() && !e.isNoGravity()) {
+            perch(on);
+        } else if (onFoot()) {
             ground();
         } else {
             e.setNoGravity(true);
@@ -217,17 +236,25 @@ final class EagleMind {
         }
     }
 
+    /**
+     * Whether it is down on the ground (its own weight on, a floor under it). Not Minecraft's {@code onGround}: an eagle a
+     * duet sets on its place reads as in the air (review R13-9: hit in its catch, it rose off the hare with no takeoff).
+     */
+    private boolean onFoot() {
+        return !e.isNoGravity() && com.antcolonies.entity.body.Placement.onFloor(e);
+    }
+
     // --- perched ---------------------------------------------------------------------------------------------------------
 
     /**
      * Onto its perch: it preens once in each rest there (its feathers' upkeep), straight away after a meal (cleaning up
      * after eating), else some time in the rest.
      */
-    private void perch() {
+    private void perch(BlockPos on) {
         e.setNoGravity(true);
         e.flight.stop();
         e.setDoing(MartialEagleEntity.PERCH);
-        perchedOn = sitOn();
+        perchedOn = on;
         makingRoom = false;
         spellUntil = e.tickCount + MartialEagleEntity.BLEND + SPELL_TICKS + e.getRandom().nextInt(SPELL_TICKS);
         // (on her nest to add the down: she preens soon, the down coming off her breast as she does)
@@ -670,6 +697,10 @@ final class EagleMind {
             BlockPos at = isLoad(level, top, grass) ? top : grass && isLoad(level, top.below(), true) ? top.below() : null;
             if (at != null && !at.equals(taken) && nearestTooNear(Vec3.atCenterOf(at)) == null) {
                 lookRing = -1;
+                if (step > 0 && mate != null && mate.mind.claim == step) {
+                    wantedAt = 0;                           // (its mate claimed this step since it was worked out)
+                    return null;
+                }
                 claim = step;
                 loadAt = at;
                 return Vec3.atBottomCenterOf(at);
@@ -687,6 +718,8 @@ final class EagleMind {
 
     /** Off to its load: a planned flight down to it ({@link #goingHome} flies both). */
     private void fetch() {
+        huntAfter = false;                                  // (a hunt it took off for is over: it has a load to bring)
+        quarry = null;
         to(Phase.FETCHING);
         planAt = e.tickCount;
         nestLeg = 0;
@@ -871,7 +904,8 @@ final class EagleMind {
             return;
         }
         boolean rival = !e.level().getEntitiesOfClass(MartialEagleEntity.class, e.getBoundingBox().inflate(RIVAL_SIGHT),
-                o -> o != e && o.isAlive() && o.distanceTo(e) < RIVAL_SIGHT).isEmpty();
+                o -> o != e && o.isAlive() && o.distanceTo(e) < RIVAL_SIGHT && !o.getUUID().equals(e.mate)
+                        && (e.nest == null || !e.nest.equals(o.nest))).isEmpty();   // (its mate and its young are no rivals)
         BlockPos h = home();
         boolean over = soaring && Math.hypot(e.getX() - h.getX() - 0.5, e.getZ() - h.getZ() - 0.5) < OVER_HOME;
         if (rival && !rivalNear || over && !overHome) {
@@ -914,10 +948,14 @@ final class EagleMind {
         NestLane.Lane lane = e.nest != null && e.position().distanceToSqr(Vec3.atBottomCenterOf(e.nest)) < 4.0 ? nestLane() : null;
         offNestY = Double.NaN;
         outLeg = 0;
+        delivered = false;                                  // (off the nest, whatever sent it: his drop and her call are over)
+        roomCall = false;
         if (lane != null) {
             away = lane.way();                              // off its nest the way it came in: out under the crown at its lane's height
             offNestY = e.nest.getY() + NestLane.FLY_AT;
             outLeg = 1;
+        } else {
+            away = e.flight.clearWay(away, underCrown() ? 0.0 : 2.0);   // (round a trunk or a wall in its way)
         }
         nestLeg = 0;
         e.flight.stop();
@@ -986,8 +1024,16 @@ final class EagleMind {
                 goHome();                                   // up with its load: home with it (or out of his way: back to wait)
                 return;
             }
+            if (huntAfter) {
+                huntAfter = false;                          // off its perch or the ground after a hare
+                lineUp();
+                return;
+            }
             if (loadAt != null || buildDue() && searchForLoad() != null) {
                 fetch();                                    // off for its load
+                return;
+            }
+            if (seesPrey()) {
                 return;
             }
         }
@@ -1000,13 +1046,6 @@ final class EagleMind {
         }
         if (e.doing() == MartialEagleEntity.CLIMB && e.loopPassed(CLIMB_BEAT)) {
             e.wingBeat();
-        }
-        if (huntAfter && inPhase() >= MartialEagleEntity.BLEND) {
-            huntAfter = false;
-            if (quarry != null && stoop()) {
-                return;
-            }
-            quarry = null;
         }
         if (roosting()) {
             goHome();
@@ -1085,14 +1124,7 @@ final class EagleMind {
             goHome();                                       // (her nest needs her: to lay, or her egg or chick, or her down)
             return;
         }
-        if ((e.tickCount + e.getId()) % 10 == 0 && canHunt()) {
-            ScrubHareEntity h = findQuarry();
-            if (h != null) {
-                quarry = h;
-                e.setDoing(MartialEagleEntity.SOAR);         // straightened: a stoop starts from a glide
-                to(Phase.LINING_UP);
-            }
-        }
+        seesPrey();
     }
 
     /** Its turn, eased each tick (degrees a tick, + to its right). */
@@ -1192,7 +1224,7 @@ final class EagleMind {
 
     /**
      * The grazing hare it goes for, or null: within its reach and its range, out in the open (the sky over it), its size
-     * fitting the duet's, no player too near it, the duet's ground flat and clear round it, and the eagle behind it.
+     * fitting the duet's, no player too near it, and the duet's ground flat and clear round it.
      */
     @Nullable
     private ScrubHareEntity findQuarry() {
@@ -1216,11 +1248,6 @@ final class EagleMind {
             if (!Duets.fits(d, st, e, h)) {
                 continue;
             }
-            Vec3 in = st.flyIn(d, false), fwd = st.flyInVelocity(d, false);
-            Vec3 to = new Vec3(in.x - e.getX(), 0.0, in.z - e.getZ());
-            if (to.lengthSqr() > 1.0 && new Vec3(fwd.x, 0.0, fwd.z).normalize().dot(to.normalize()) < -0.2) {
-                continue;                                   // in front of it: it circles on till it is behind
-            }
             return h;
         }
         return null;
@@ -1241,17 +1268,68 @@ final class EagleMind {
         return new Duets.Stage(h.getX(), h.getY(), h.getZ(), h.yBodyRot, d.stageSize(drawn(e), h.getScale()));
     }
 
+    /**
+     * In the air, it looks for a hare every half second when it would hunt, and goes for the one it finds (BUGS 538,
+     * 2026-12-21: it looked only from its perch and while soaring, not as it climbed or glided home, half of the hares'
+     * hours). True when it is off after one.
+     */
+    private boolean seesPrey() {
+        if ((e.tickCount + e.getId()) % 10 != 0 || !canHunt()) {
+            return false;
+        }
+        ScrubHareEntity h = findQuarry();
+        if (h == null) {
+            return false;
+        }
+        quarry = h;
+        lineUp();
+        return true;
+    }
+
+    private void lineUp() {
+        lineUpUntil = e.tickCount + LINE_UP_TICKS;
+        replanAt = e.tickCount + MartialEagleEntity.BLEND;
+        to(Phase.LINING_UP);
+    }
+
+    /**
+     * After its hare: round and down (or up) to a point behind and over it, from where a stoop runs in along its back, and
+     * down on it as soon as a clear smooth stoop fits (BUGS 538, 2026-12-21: it tried once from where it was, most often
+     * high over the hare, where none fits, and gave up). A hare that only hops on is waited for; one that runs is lost.
+     */
     private void liningUp() {
         ScrubHareEntity h = quarry;
-        if (h == null || !h.isAlive() || !grazing(h)) {
+        Duets.Duet d = MartialEagleEntity.DUETS.duet("eagle_snatch");
+        if (h == null || d == null || !h.isAlive() || h.bolting() || h.duet().on() || h.taken() || e.tickCount >= lineUpUntil
+                || nearestTooNear(h.position()) != null) {
             giveUp();
             return;
         }
-        e.flight.steer(new Vec3(h.getX(), e.getY(), h.getZ()), SOAR_SPEED, 1.5);
-        if (inPhase() >= MartialEagleEntity.BLEND && !stoop()) {
-            quarry = null;
-            huntRest = e.tickCount + 100;                   // (no clear way down now: it soars on and looks again)
-            soar();
+        if (e.tickCount >= replanAt && grazing(h)) {
+            replanAt = e.tickCount + 5;
+            if (stoop()) {
+                return;
+            }
+        }
+        Duets.Stage st = stageAt(d, e, h);
+        Vec3 in = st.flyIn(d, false), fwd = st.flyInVelocity(d, false);
+        Vec3 back = new Vec3(fwd.x, 0.0, fwd.z).normalize().scale(-RUN_IN);
+        Vec3 behind = new Vec3(in.x + back.x, in.y + RUN_UP, in.z + back.z);
+        e.flight.steer(behind, HOME_CRUISE, 4.0);
+        glideOrFlap(behind.y - e.getY());
+    }
+
+    /** Going somewhere {@code up} over it: flapping when that is well up, else its fast glide, banking. */
+    private void glideOrFlap(double up) {
+        boolean flaps = e.doing() == MartialEagleEntity.CLIMB;
+        if (flaps && (up > 0.5 || e.doingFor() < MartialEagleEntity.BLEND)) {
+            if (e.loopPassed(CLIMB_BEAT)) {
+                e.wingBeat();
+            }
+        } else if (!flaps && up > LOW && e.doingFor() >= MartialEagleEntity.BLEND) {
+            e.setDoing(MartialEagleEntity.CLIMB);
+        } else {
+            bank(MartialEagleEntity.GLIDE_FAST);
         }
     }
 
@@ -1263,13 +1341,17 @@ final class EagleMind {
             return false;
         }
         Duets.Stage st = stageAt(d, e, h);
-        if (!e.flight.plan(st.flyIn(d, false), st.flyInVelocity(d, false), STOOP_CRUISE, false)) {
+        Vec3 in = st.flyIn(d, false), run = st.flyInVelocity(d, false);
+        double off = Math.abs(Mth.wrapDegrees(EagleFlight.yawOf(in.x - e.getX(), in.z - e.getZ()) - EagleFlight.yawOf(run.x, run.z)));
+        if (off > 90.0 || !e.flight.plan(in, run, STOOP_CRUISE, false)) {   // (never down on a hare that faces it)
             return false;
         }
         duet = d;
         stage = st;
-        // (a film or a test may name the outcome: "hunt.hit" or "hunt.miss" on the eagle)
-        missed = e.getTags().contains("hunt.miss") || !e.getTags().contains("hunt.hit") && e.getRandom().nextInt(MISS_ONE_IN) == 0;
+        // the hare hears it coming from the side, or still jumpy from its last fright (review R13-11, 2026-12-21: it was a
+        // roll of the dice); a film or a test may name the outcome: "hunt.hit" or "hunt.miss" on the eagle
+        missed = e.getTags().contains("hunt.miss")
+                || !e.getTags().contains("hunt.hit") && (off > HEARD_OFF || h.tickCount < h.jumpyUntil);
         warned = false;
         replanAt = e.tickCount + 10;
         e.setDoing(MartialEagleEntity.STOOP);
@@ -1280,8 +1362,14 @@ final class EagleMind {
     private void stooping() {
         ScrubHareEntity h = quarry;
         Duets.Duet d = duet;
-        if (h == null || d == null || stage == null || !h.isAlive() || !warned && !grazing(h)) {
-            giveUp();
+        if (h == null || d == null || stage == null) {
+            if (e.flight.follow()) {
+                strike();                                   // (its hare lost on the way down, {@link #lose}: a miss)
+            }
+            return;
+        }
+        if (!h.isAlive() || !warned && (h.bolting() || h.duet().on() || h.taken())) {
+            lose();
             return;
         }
         if (!warned) {
@@ -1294,7 +1382,7 @@ final class EagleMind {
                 if (e.flight.plan(now.flyIn(d, false), now.flyInVelocity(d, false), STOOP_CRUISE, false)) {
                     stage = now;
                 } else {
-                    giveUp();
+                    lose();
                     return;
                 }
             }
@@ -1316,6 +1404,19 @@ final class EagleMind {
         strike();
     }
 
+    /**
+     * Its hare gone from under its stoop: high up it breaks off and climbs; low down it is too late to, and it flies its
+     * planned way (known clear) to its end and strikes the empty ground (review R13-12: breaking off low, it sank on into
+     * the ground or a tree).
+     */
+    private void lose() {
+        if (e.flight.planned() && e.getY() - e.flight.floorUnder(e.position()) < TOO_LOW - 2.0) {
+            quarry = null;
+            return;
+        }
+        giveUp();
+    }
+
     /** A strike at empty ground (a miss): on down past the hare's old spot, talons thrown, and up again. */
     private void strike() {
         e.setDoing(MartialEagleEntity.STRIKE);
@@ -1328,12 +1429,9 @@ final class EagleMind {
         Vec3 v = e.flight.velocity();
         Vec3 dir = v.horizontalDistanceSqr() > 1.0E-6 ? new Vec3(v.x, 0.0, v.z).normalize() : e.flight.forward();
         int t = e.doingFor();
-        double ground = groundAt(e.getX(), e.getZ());
+        double ground = e.flight.floorUnder(e.position());  // (what is under its feet, never a crown over it)
         double aimY = t < MartialEagleEntity.BLEND + 10 ? ground + 0.4 : ground + 6.0;
-        e.flight.steer(e.position().add(dir.scale(4.0)).with(net.minecraft.core.Direction.Axis.Y, aimY), 0.14, 1.0);
-        if (e.getY() < ground + 0.05) {
-            e.setPos(e.getX(), ground + 0.05, e.getZ());
-        }
+        e.flight.steer(e.position().add(dir.scale(4.0)).with(net.minecraft.core.Direction.Axis.Y, aimY), 0.14, 1.0, true);
         if (e.doingDone()) {
             climb();
         }
@@ -1366,7 +1464,7 @@ final class EagleMind {
         // cut short (hurt, its partner gone): off it goes
         quarry = null;
         huntRest = e.tickCount + HUNT_REST;
-        if (e.onGround()) {
+        if (onFoot()) {
             e.setDoing(MartialEagleEntity.MANTLE);
             takeOff(e.flight.forward());
         } else {
@@ -1490,15 +1588,62 @@ final class EagleMind {
         nestLeg = 0;
         laneOf = null;                                      // its nest's way in looked at anew each time it comes home
         perchThisTrip = false;
+        if (e.load() == MartialEagleEntity.LOAD_NONE) {
+            endTrip();                                      // (a load it had found but not gone for: left)
+        }
+        BlockPos hers = matesPerch();
+        if (e.life().isMale() && hers != null && e.perch != null && beside(e.perch, hers)) {
+            e.perch = null;                                 // (a pair on one perch: he finds another)
+            nextPerchLook = 0;
+        }
+    }
+
+    /** Its mate's perch, or null. */
+    @Nullable
+    private BlockPos matesPerch() {
+        MartialEagleEntity mate = e.mateNow();
+        return mate != null ? mate.perch : null;
+    }
+
+    /** Whether two perches are too close for two eagles (within 2 blocks: their wings would meet). */
+    private static boolean beside(BlockPos a, BlockPos b) {
+        return a.distSqr(b) <= 4.0;
+    }
+
+    /**
+     * It looks for a perch on its tree, not beside its mate's (review R13-6, 2026-12-21: both found the same best block and
+     * sat inside each other; beside or on it only when the tree has no other). With its tree gone and no nest it looks
+     * wider, now and then, and that tree is its home from then on (R13-13: it roosted on the open ground for good).
+     */
+    private void lookForPerch() {
+        nextPerchLook = e.tickCount + 200;
+        Level level = e.level();
+        BlockPos hers = matesPerch(), h = home();
+        e.perch = findPerch(level, h, PERCH_REACH, hers);
+        if (e.perch == null && hers != null) {
+            e.perch = findPerch(level, h, PERCH_REACH, null);
+        }
+        if (e.perch == null && e.nest == null && e.tickCount >= nextTreeLook && LandReady.round(level, h, PERCH_REACH)) {
+            nextTreeLook = e.tickCount + TREE_LOOK_REST;
+            BlockPos found = findPerch(level, h, TREE_LOOK, hers);
+            if (found != null) {
+                e.home = found;
+                e.perch = found;
+            }
+        }
     }
 
     private void goingHome() {
         carryBeat();
         if (phase == Phase.FETCHING && (e.tickCount + e.getId()) % 10 == 0
-                && (loadAt == null || roosting() || !isLoad(e.level(), loadAt, grassTrip()))) {
+                && (loadAt == null || roosting() || !LandReady.at(e.level(), loadAt) || !isLoad(e.level(), loadAt, grassTrip()))) {
             endTrip();                                      // its load gone meanwhile (eaten, taken), or night came
             climb();
             return;
+        }
+        if (phase == Phase.GOING_HOME && nestLeg == 0 && (!e.flight.planned() || e.flight.left() > 8.0)
+                && !makingRoom && !downDue() && !keepsNest() && seesPrey()) {
+            return;                                         // a hare seen on its way home
         }
         if (e.flight.planned()) {
             if (e.flight.follow()) {
@@ -1514,12 +1659,16 @@ final class EagleMind {
             return;
         }
         if (phase == Phase.FETCHING) {
-            flyTo(standBy(loadAt));                         // down to its load
+            if (!LandReady.at(e.level(), loadAt)) {
+                endTrip();                                  // (its land gone from the game since it was seen)
+                climb();
+                return;
+            }
+            flyTo(standBy(loadAt), null);                   // down to its load
             return;
         }
         if (e.perch == null && e.tickCount >= nextPerchLook) {
-            nextPerchLook = e.tickCount + 200;
-            e.perch = findPerch(e.level(), home(), PERCH_REACH);
+            lookForPerch();
         }
         BlockPos on = sitOn();
         if (on != null && on.equals(e.nest)) {
@@ -1537,22 +1686,36 @@ final class EagleMind {
             }
             on = sitOn();
         }
-        flyTo(on != null ? spot(e.level(), on) : groundSpot());
+        flyTo(on != null ? spot(e.level(), on) : groundSpot(), on);
     }
 
     /**
-     * A smooth planned flight down to a landing at {@code target} (its perch, the ground, its load); with none clear from
-     * here, out to a point 16 blocks off it and 8 over it, and it tries again.
+     * A smooth planned flight down to a landing at {@code target} (its perch {@code on}, or the ground, its load: null); with
+     * none clear from here, out to a point 16 blocks off it and 8 over it, and it tries again. Never down by a player who
+     * would flush it at once (review R13-10, 2026-12-21: it landed and flew up again every quarter minute): its load it
+     * leaves, by day it soars a while more, and else it circles till the player is gone.
      */
-    private void flyTo(Vec3 target) {
+    private void flyTo(Vec3 target, @Nullable BlockPos on) {
         Vec3 flat = new Vec3(target.x - e.getX(), 0.0, target.z - e.getZ());
-        if (e.tickCount >= planAt) {
+        boolean watched = nearestTooNear(target) != null;
+        if (watched && phase == Phase.FETCHING) {
+            endTrip();
+            climb();
+            return;
+        }
+        if (watched && !roosting() && !makingRoom && !downDue() && !keepsNest() && e.load() == MartialEagleEntity.LOAD_NONE) {
+            boutUntil = e.tickCount + BOUT_TICKS;
+            climb();
+            return;
+        }
+        if (!watched && e.tickCount >= planAt) {
             planAt = e.tickCount + 10;
             if (flat.lengthSqr() > 9.0) {
                 Vec3 in = new Vec3(flat.x, -0.35 * flat.length(), flat.z).normalize();
                 Vec3 from = target.subtract(in.scale(LAND_REACH));
                 if (e.flight.plan(from, in.scale(LAND_SPEED), HOME_CRUISE, true)) {
                     landAt = target;
+                    landOn = on;
                     landFrom = from;
                     landWay = in;
                     nestLeg = 0;
@@ -1568,6 +1731,7 @@ final class EagleMind {
     }
 
     private void landing0() {
+        forLoad = phase == Phase.FETCHING;
         e.setDoing(e.carriesHare() ? MartialEagleEntity.LAND_CARRY : MartialEagleEntity.LAND);
         to(Phase.LANDING);
     }
@@ -1586,13 +1750,12 @@ final class EagleMind {
             dropHare();                                     // its talons open over the nest's floor: the hare let go
         }
         if (e.doingDone()) {
-            if (loadAt != null && e.load() == MartialEagleEntity.LOAD_NONE) {
+            if (forLoad && loadAt != null && e.load() == MartialEagleEntity.LOAD_NONE) {
                 gather();                                   // down by its load
                 return;
             }
-            BlockPos on = sitOn();
-            if (on != null && stands(on)) {
-                perch();
+            if (landOn != null && stands(landOn)) {
+                perch(landOn);
             } else {
                 endErrand();
                 ground();
@@ -1715,7 +1878,7 @@ final class EagleMind {
     static final int BITES = 3;
     /** Climbing faster than this with a hare (blocks a tick), he flaps. */
     static final double RISING = 0.03;
-    /** She sees him coming home with a hare from this far off her nest (blocks): she calls and makes room. */
+    /** She sees him coming home with a hare from this far off her nest (blocks), or waiting on her: she calls and makes room. */
     static final double ROOM_SIGHT = 32.0;
     /** He stays on the nest this long after his drop (ticks). */
     static final int STAY_TICKS = 30;
@@ -1813,7 +1976,7 @@ final class EagleMind {
         MartialEagleEntity mate = e.mateNow();
         if (e.life().isMale() || mate == null || !mate.carriesHare() || mate.mind.phase != Phase.GOING_HOME
                 || MartialEagleEntity.sittingDoing(d) || !chickIn()
-                || mate.position().distanceToSqr(Vec3.atCenterOf(e.nest)) > ROOM_SIGHT * ROOM_SIGHT
+                || mate.mind.waitSince < 0 && mate.position().distanceToSqr(Vec3.atCenterOf(e.nest)) > ROOM_SIGHT * ROOM_SIGHT
                 || MartialEagleEntity.oneShot(d) && !e.doingDone() || e.doingFor() < MartialEagleEntity.BLEND) {
             return false;
         }
@@ -2026,7 +2189,6 @@ final class EagleMind {
         // over the tree's top to a point out past its staging point, then back over it toward the line-up point (so it comes
         // along its way in, a flight in then nearly straight), and round again
         Vec3 at = staging(lane, lineUp), way = lane.way();
-        // (BUGS 539: waiting low under the tree's top, this circle can steer through the trunk; two fixes failed, left open)
         Vec3 out = at.add(way.scale(STAGING_RUN));
         double toOut = Math.hypot(e.getX() - out.x, e.getZ() - out.z), toAt = Math.hypot(e.getX() - at.x, e.getZ() - at.z);
         if (inbound ? toAt < 2.0 : toOut < 3.0) {
@@ -2149,6 +2311,7 @@ final class EagleMind {
         Vec3 from = target.subtract(in.scale(LAND_REACH));
         if (e.flight.plan(from, way.scale(-LAND_SPEED), HOME_CRUISE, false)) {
             landAt = target;
+            landOn = e.nest;
             landFrom = from;
             landWay = in;
             nestLeg = 2;
@@ -2164,7 +2327,7 @@ final class EagleMind {
      * egg's and the chick's place left to them); else its perch's top ({@link #spot}).
      */
     private Vec3 standOn(BlockPos on) {
-        Vec3 at = on.equals(e.nest) && !(e.level().getBlockState(on).getBlock() instanceof EagleNestBlock)
+        Vec3 at = on.equals(e.nest) && !(LandReady.at(e.level(), on) && e.level().getBlockState(on).getBlock() instanceof EagleNestBlock)
                 ? new Vec3(on.getX() + 0.5, on.getY() + EagleNestBlock.floor(1), on.getZ() + 0.5)   // (its fork, where the first sticks go)
                 : spot(e.level(), on);
         NestLane.Lane l = on.equals(e.nest) ? nestLane() : null;
@@ -2266,6 +2429,12 @@ final class EagleMind {
      */
     @Nullable
     static BlockPos findPerch(Level level, BlockPos around, int reach) {
+        return findPerch(level, around, reach, null);
+    }
+
+    /** The same, none within 2 blocks of {@code taken} (its mate's perch). */
+    @Nullable
+    private static BlockPos findPerch(Level level, BlockPos around, int reach, @Nullable BlockPos taken) {
         BlockPos best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -2296,7 +2465,7 @@ final class EagleMind {
                     continue;
                 }
                 double score = top + (log ? 3.0 : 0.0) - 0.05 * Math.sqrt(dx * dx + dz * dz);
-                if (score > bestScore) {
+                if (score > bestScore && (taken == null || !beside(taken, p.set(x, top, z)))) {
                     bestScore = score;
                     best = new BlockPos(x, top, z);
                 }

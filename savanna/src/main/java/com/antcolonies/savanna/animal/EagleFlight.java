@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -17,7 +18,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * go ({@link EagleMind}); this says how:
  * <ul>
  * <li><b>Free flight</b> ({@link #steer}): turned toward a point at most a few degrees a tick, its speed and its climb or
- * sink eased toward what is asked. Soaring in a thermal is free flight toward a point ahead on its circle.</li>
+ * sink eased toward what is asked. Soaring in a thermal is free flight toward a point ahead on its circle. It looks
+ * ahead as it goes (2026-12-21): with a block in its way it turns hard aside, or lifts, till its way is clear again.</li>
  * <li><b>A planned flight</b> ({@link #plan}, {@link #follow}): one smooth curve (a cubic Bezier) from where it is, going
  * its way, to where it must be, going the way it must go there, flown at a speed that speeds up from its own, holds its
  * cruise and slows to the end's ({@link #ACCEL}, {@link #BRAKE}); planned only when clear of blocks along its whole length
@@ -70,21 +72,144 @@ final class EagleFlight {
 
     // --- free flight ----------------------------------------------------------------------------------------------------
 
+    /**
+     * Free flight looks this many ticks ahead of it (about 11 to 14 blocks; a whole hard circle), and dodges with turns of
+     * this many degrees a tick (a circle about 4 blocks across), its climb changing this much a tick.
+     */
+    private static final int LOOK = 45;
+    private static final double DODGE_TURN = 8.0, DODGE_CLIMB_STEP = 0.03;
+    /** The side it last dodged to (-1 left, 1 right): it goes on round that side, not left and right by turns. */
+    private int dodgeSide = 1;
+
     /** One tick of free flight toward a point: turned at most {@code turn} degrees, its speed eased toward {@code speed}. */
     void steer(Vec3 aim, double speed, double turn) {
-        float yaw = e.getYRot();
-        double dx = aim.x - e.getX(), dz = aim.z - e.getZ();
-        if (dx * dx + dz * dz > 1.0E-4) {
+        steer(aim, speed, turn, false);
+    }
+
+    /**
+     * The same, {@code skims}: low over the ground on purpose (a strike), never sinking into it.
+     * <p>
+     * It looks where this way takes it over the next {@link #LOOK} ticks (BUGS 539, 682 and review R13-12, 2026-12-21: free
+     * flight never looked, and flew through trunks, walls and slopes wherever its mind steered it low). Clear: it goes as
+     * asked. A block in the way: of lifting over it and turning hard to either side (as it sinks or climbs, climbing, or
+     * level) it takes the one clear the longest, and asks again next tick, so it goes round the thing and on. A hard circle
+     * looked at whole and clear stays clear while it flies it, so with room to circle it never comes into a block.
+     */
+    void steer(Vec3 aim, double speed, double turn, boolean skims) {
+        Step go = next(e.position(), velocity, e.getYRot(), aim, speed, turn, 0, Double.NaN, skims);
+        if (clearFor(aim, speed, turn, 0, Double.NaN, skims) < LOOK && openAt(e.position())) {
+            int best = -1;
+            int[] sides = {0, dodgeSide, dodgeSide, dodgeSide, -dodgeSide, -dodgeSide, -dodgeSide};
+            double[] climbs = {CLIMB, Double.NaN, CLIMB, 0.0, Double.NaN, CLIMB, 0.0};
+            for (int i = 0; i < sides.length && best < LOOK; i++) {
+                int clear = clearFor(aim, speed, turn, sides[i], climbs[i], skims);
+                if (clear > best) {
+                    best = clear;
+                    go = next(e.position(), velocity, e.getYRot(), aim, speed, turn, sides[i], climbs[i], skims);
+                    if (sides[i] != 0) {
+                        dodgeSide = sides[i];
+                    }
+                }
+            }
+        }
+        velocity = go.velocity;
+        curve = null;
+        move(go.yaw);
+    }
+
+    /** A tick of free flight: its velocity and its heading after it. */
+    private record Step(Vec3 velocity, float yaw) {}
+
+    /**
+     * The next tick of free flight from {@code at}: toward the aim ({@code side} 0), or turning hard to a side; its climb
+     * eased toward the aim's height ({@code climb} NaN) or, faster, toward the climb given.
+     */
+    private Step next(Vec3 at, Vec3 v, float yaw, Vec3 aim, double speed, double turn, int side, double climb, boolean skims) {
+        double dx = aim.x - at.x, dz = aim.z - at.z;
+        if (side != 0) {
+            yaw += (float) (side * DODGE_TURN);
+        } else if (dx * dx + dz * dz > 1.0E-4) {
             yaw = Mth.approachDegrees(yaw, yawOf(dx, dz), (float) turn);
         }
-        double hs = Math.hypot(velocity.x, velocity.z);
+        double hs = Math.hypot(v.x, v.z);
         hs += Mth.clamp(speed - hs, -SPEED_STEP, SPEED_STEP);
-        double want = Mth.clamp((aim.y - e.getY()) * 0.06, -SINK, CLIMB);
-        double vy = velocity.y + Mth.clamp(want - velocity.y, -CLIMB_STEP, CLIMB_STEP);
+        double vy;
+        if (Double.isNaN(climb)) {
+            double want = Mth.clamp((aim.y - at.y) * 0.06, -SINK, CLIMB);
+            vy = v.y + Mth.clamp(want - v.y, -CLIMB_STEP, CLIMB_STEP);
+        } else {
+            vy = v.y + Mth.clamp(climb - v.y, -DODGE_CLIMB_STEP, DODGE_CLIMB_STEP);
+        }
+        if (skims && vy < 0.0) {
+            vy = Math.min(0.0, Math.max(vy, floorUnder(at) + 0.05 - at.y));
+        }
         float r = yaw * Mth.DEG_TO_RAD;
-        velocity = new Vec3(-Mth.sin(r) * hs, vy, Mth.cos(r) * hs);
-        curve = null;
-        move(yaw);
+        return new Step(new Vec3(-Mth.sin(r) * hs, vy, Mth.cos(r) * hs), yaw);
+    }
+
+    /** How many ticks of this way of flying are clear of blocks, up to {@link #LOOK}. */
+    private int clearFor(Vec3 aim, double speed, double turn, int side, double climb, boolean skims) {
+        Vec3 at = e.position(), v = velocity;
+        float yaw = e.getYRot();
+        for (int i = 1; i <= LOOK; i++) {
+            Step n = next(at, v, yaw, aim, speed, turn, side, climb, skims);
+            v = n.velocity;
+            yaw = n.yaw;
+            at = at.add(v);
+            if ((i <= 8 || i % 2 == 0 || v.lengthSqr() > 0.09) && !openAt(at)) {
+                return i - 1;
+            }
+        }
+        return LOOK;
+    }
+
+    /** Whether its box with its feet here is clear of blocks (over the land's highest things: at once; not loaded: yes). */
+    private boolean openAt(Vec3 feet) {
+        Level level = e.level();
+        double w = e.getBbWidth() * 0.5;
+        boolean over = true;
+        for (int i = 0; i < 4; i++) {
+            int x = Mth.floor(feet.x + (i % 2 == 0 ? -w : w)), z = Mth.floor(feet.z + (i < 2 ? -w : w));
+            if (!LandReady.at(level, new BlockPos(x, Mth.floor(feet.y), z))) {
+                return true;
+            }
+            over = over && feet.y >= level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 1;   // (a fence stands half a block over its own)
+        }
+        return over || clearAt(level, e, feet, false);
+    }
+
+    /** The top of the first thing that stops a body at or under these feet, within 8 blocks (else 8 under them). */
+    double floorUnder(Vec3 feet) {
+        Level level = e.level();
+        BlockPos.MutableBlockPos p = BlockPos.containing(feet.x, feet.y + 0.02, feet.z).mutable();
+        if (LandReady.at(level, p)) {
+            for (int i = 0; i <= 8; i++) {
+                VoxelShape shape = level.getBlockState(p).getCollisionShape(level, p);
+                if (!shape.isEmpty()) {
+                    return p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+                }
+                p.move(0, -1, 0);
+            }
+        }
+        return feet.y - 8.0;
+    }
+
+    /**
+     * The way nearest to {@code wish} (level) that a takeoff from here has clear before it: about 4 blocks out, rising
+     * {@code rise}; the wish itself when none is.
+     */
+    Vec3 clearWay(Vec3 wish, double rise) {
+        for (int i = 0; i < 12; i++) {
+            Vec3 way = wish.yRot((i % 2 == 0 ? -1 : 1) * ((i + 1) / 2) * 30.0F * Mth.DEG_TO_RAD);
+            boolean clear = true;
+            for (double d = 0.5; d <= 4.0 && clear; d += 0.5) {
+                clear = openAt(e.position().add(way.x * d, rise * d / 4.0, way.z * d));
+            }
+            if (clear) {
+                return way;
+            }
+        }
+        return wish;
     }
 
     /** One tick at a set velocity (its heading its way over the ground, or kept when it hardly moves across it). */
