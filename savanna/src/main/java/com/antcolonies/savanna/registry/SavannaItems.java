@@ -171,6 +171,7 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_LOG = ITEMS.registerSimpleBlockItem(ShepherdBlocks.LOG);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_DEAD_WOOD = ITEMS.registerSimpleBlockItem(ShepherdBlocks.DEAD_WOOD);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_PLANKS = ITEMS.registerSimpleBlockItem(ShepherdBlocks.PLANKS);
+    public static final DeferredItem<BlockItem> SHEPHERDS_TREE_LEAVES = ITEMS.registerSimpleBlockItem(ShepherdBlocks.LEAVES);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(ShepherdBlocks.FALLEN_BRANCH);
     /** The rocky steppe's two trees (docs/plans/rocky-steppe.md, step 4), and the rock fig's little figs. */
     public static final DeferredItem<BlockItem> CORKWOOD_SEEDLING = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.seedling());

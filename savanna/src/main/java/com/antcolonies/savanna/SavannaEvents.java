@@ -524,6 +524,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.SHEPHERDS_TREE_LOG);
             event.accept(SavannaItems.SHEPHERDS_TREE_DEAD_WOOD);
             event.accept(SavannaItems.SHEPHERDS_TREE_PLANKS);
+            event.accept(SavannaItems.SHEPHERDS_TREE_LEAVES);
             event.accept(SavannaItems.SHEPHERDS_TREE_FALLEN_BRANCH);
             event.accept(SavannaItems.CORKWOOD_SEEDLING);
             event.accept(SavannaItems.CORKWOOD_LOG);
@@ -576,6 +577,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.SNAIL_EGGS);
             event.accept(SavannaItems.CATFISH_EGGS);
             event.accept(SavannaItems.FROG_EGGS);
+            event.accept(SavannaItems.CROCODILE_NEST);
             event.accept(SavannaItems.EAGLE_EYRIE);
             event.accept(SavannaItems.EAGLE_STICK);
             event.accept(SavannaItems.EAGLE_EGG);
@@ -588,6 +590,8 @@ public class SavannaEvents {
         ModEvents.addToCreativeTab(CreativeModeTabs.INGREDIENTS, 20, event -> {
             event.accept(SavannaItems.FORAGE);
             event.accept(SavannaItems.FUNGUS_NODULE);
+            event.accept(SavannaItems.GREEN_FIG);
+            event.accept(SavannaItems.GREEN_DOUM_NUT);
         });
         ModEvents.addToCreativeTab(CreativeModeTabs.FOOD_AND_DRINKS, 20, event -> {
             event.accept(SavannaItems.TERMITOMYCES);
