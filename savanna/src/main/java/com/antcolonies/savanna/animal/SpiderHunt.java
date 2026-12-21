@@ -96,7 +96,7 @@ final class SpiderHunt {
      */
     static boolean isPrey(KingBaboonSpiderEntity s, SmallCreature c) {
         return c instanceof PreyInsect p && p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.led && !p.inBush()
-                && !s.shuns(p) && duetFor(s, p) != null;
+                && !com.antcolonies.animal.PlayersOwn.is(p) && !s.shuns(p) && duetFor(s, p) != null;
     }
 
     /** Whether this prey may be stalked now: its prey, not running, none it gave up on a moment ago. */

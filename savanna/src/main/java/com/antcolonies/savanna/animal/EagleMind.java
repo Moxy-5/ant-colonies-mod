@@ -1258,7 +1258,7 @@ final class EagleMind {
         AABB box = new AABB(e.getX() - HUNT_REACH, e.getY() - 64.0, e.getZ() - HUNT_REACH, e.getX() + HUNT_REACH, e.getY() + 8.0,
                 e.getZ() + HUNT_REACH);
         BlockPos h0 = home();
-        List<ScrubHareEntity> hares = level.getEntitiesOfClass(ScrubHareEntity.class, box, h -> h.isAlive() && grazing(h)
+        List<ScrubHareEntity> hares = level.getEntitiesOfClass(ScrubHareEntity.class, box, h -> h.isAlive() && grazing(h) && !com.antcolonies.animal.PlayersOwn.is(h)
                 && (h.getId() != leftHare || e.tickCount >= leftUntil)
                 && h.distanceToSqr(h0.getX() + 0.5, h.getY(), h0.getZ() + 0.5) < e.range * e.range);
         hares.sort(Comparator.comparingDouble(h -> h.distanceToSqr(e)));

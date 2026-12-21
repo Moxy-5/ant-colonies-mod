@@ -272,7 +272,7 @@ public final class LionHunt {
         }
         Vec3 den = Vec3.atBottomCenterOf(leader.den());
         List<BuffaloEntity> all = level.getEntitiesOfClass(BuffaloEntity.class, new AABB(leader.den()).inflate(HUNT_REACH, 24.0, HUNT_REACH),
-                b -> b.isAlive() && level.isPositionEntityTicking(b.blockPosition()));
+                b -> b.isAlive() && !com.antcolonies.animal.PlayersOwn.is(b) && level.isPositionEntityTicking(b.blockPosition()));
         BuffaloEntity nearest = null;
         for (BuffaloEntity b : all) {
             if (nearest == null || b.distanceToSqr(den) < nearest.distanceToSqr(den)) {
