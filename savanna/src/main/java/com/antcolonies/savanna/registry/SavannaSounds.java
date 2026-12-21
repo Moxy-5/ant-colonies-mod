@@ -44,6 +44,11 @@ public final class SavannaSounds {
     /** A disturbed cicada's squawk (2026-12-15; made by {@code tools/cicada_squawk.py}), and the armored ground cricket's trill (one of the red thornveld's recordings). */
     public static final DeferredHolder<SoundEvent, SoundEvent> CICADA_SQUAWK = own("cicada_squawk"), ARMORED_TRILL = own("armored_cricket_trill");
 
+    /** The spotted hyena's (2026-12-21, Neon's, {@code docs/handoff/spotted_hyena.md}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HYENA_LAUGH = own("spotted_hyena_laugh"), HYENA_GROWL = own("spotted_hyena_growl"),
+            HYENA_BITE = own("spotted_hyena_bite"), HYENA_BONE_CRUNCH = own("spotted_hyena_bone_crunch"),
+            HYENA_HURT = own("spotted_hyena_hurt"), HYENA_DEATH = own("spotted_hyena_death");
+
     private static DeferredHolder<SoundEvent, SoundEvent> own(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name)));
     }

@@ -79,15 +79,17 @@ public class CheetahTests {
     }
 
     /**
-     * The whole hunt on flat ground: a wild hungry cheetah finds a herd of seven, catches one in a duet, and eats its meal
-     * from the carcass left lying; it is full then, and no other impala is touched.
+     * The whole hunt on flat ground: a wild hungry cheetah finds a herd of seven (led: they stand, so none runs off the
+     * test's field), takes one in a duet, and eats its meal from the carcass left lying; it is full then, and no other
+     * impala is touched.
      */
     @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true, batch = "cheetahhunt")
     public static void aHungryCheetahTakesAnImpalaAndEatsIt(GameTestHelper helper) {
         com.antcolonies.gametest.TestClock.still(helper, 8.0);
         LeopardTortoiseTests.field(helper, 0, 0, 46, 46);
         java.util.List<ImpalaEntity> herd = herd(helper, 23, 23, 7);
-        CheetahEntity c = helper.spawn(SavannaEntities.CHEETAH.get(), new BlockPos(6, FEET, 23));
+        herd.forEach(i -> i.led = true);
+        CheetahEntity c = helper.spawn(SavannaEntities.CHEETAH.get(), new BlockPos(41, FEET, 23));   // behind them: they face west
         c.wildAndHungryForTests();
         boolean[] duet = {false};
         helper.onEachTick(() -> duet[0] |= c.duet().on());

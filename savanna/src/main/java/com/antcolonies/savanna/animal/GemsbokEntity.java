@@ -212,6 +212,7 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         goalSelector.addGoal(2, new GemsbokGoals.FleeGoal(this));
         goalSelector.addGoal(3, new GemsbokGoals.HideGoal(this));
         goalSelector.addGoal(4, new GemsbokGoals.FollowHerdGoal(this));
+        goalSelector.addGoal(5, new GemsbokGoals.LeaveWaterGoal(this));
         goalSelector.addGoal(5, new GemsbokGoals.DayGoal(this));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F) {
             @Override

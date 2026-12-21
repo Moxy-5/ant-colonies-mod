@@ -47,6 +47,7 @@ abullsharkpatrolsthedeepwaterandkeepsofftheshelf 0.01
 abullunderalowbranchstepstheoldway 0.23
 abullwalksupanddownablockonhismoves 0.34
 abushgoesrounditsstagesonrandomticks 0.00
+acalmgemsbokwalksoutofapool 0.07
 acalmmatabeleneststandsstillmostofthetime 0.10
 acalmtermiteneststandsstillmostofthetime 0.21
 acatchcutshortletsalivecricketgo 0.30
@@ -56,8 +57,11 @@ acatfishnearsendsthewaterbugoff 0.04
 acatfishpassesoverabarbhiddeninthereeds 0.18
 acatfishtakesabarbandtheschoolbursts 0.06
 achargerunsataboutfiveblocksasecondanditshitlands 0.02
+acheetahkeepsitscoatandhungeroverasaveandload 0.00
+acheetahthatcannotcatchitspreygivesup 0.06
 achickbegswhenitsmotherlandsandsleepsatnight 0.65
 aclampedanthomeiscaredforintheroomsbyonenestmate 1.40
+aclanfindsacarcassandeatsitbonesandall 0.06
 aclosedhollowsalarmisfeltfromitsholesmouth 0.13
 acloudwithnobodynearlosesnolandedflies 0.72
 acolonyawayeatsmillsbreadandraisesitsyoungasnumbers 0.55
@@ -209,6 +213,7 @@ ahippowearsapathwalkingthesameway 0.52
 ahippoyawnsataplayerthenchargesandbites 0.15
 ahiterupts 0.49
 ahivecatchesupitstimeawayonitsnextturn 0.21
+ahivegoesonaftertheclockissetback 0.05
 ahiveputdowngetsapageandlosesitwhentakenaway 0.00
 ahivesendsitsbeesoutbydaynearaplayerandtakestheminatdusk 0.36
 ahivestwohalvesgotogether 0.00
@@ -274,7 +279,9 @@ alionwalksataboutoneandafifthblocksasecond 0.47
 alionwalksupanddownablockonitsmoves 0.40
 alittleshepherdstreecutorburnedleavesnothinghanging 0.26
 aloadfallswhenitsnestislost 0.35
+alocustsavedintheaircomesdownaftertheload 0.01
 aloessansevieriaandberriesgrow 0.00
+alonehyenarunsfromalion 0.01
 aloneotterswimmingfastporpoises 0.36
 alonequeenfoundshercolonyandraisesherfirstworkers 5.74
 alyingpridestaresataplayerandstaysdown 0.30
@@ -472,6 +479,7 @@ askingagainafternowaycostsnosearch 0.31
 asmackoutofagalloplandsonawalkingcow 0.29
 asmallcrocodilegiveswaytoalongershark 0.00
 asmallerrivaltrotsofffromtheherdram 0.00
+asmallherdisleftalone 0.01
 asmallpanis2deepwithitstrampledring 0.01
 asnailandatadpolegrazedyinghippograss 0.50
 asnailgetsbyarootsteponablock 0.33
@@ -510,6 +518,7 @@ asunbeetlegoesupanddownablockonitsmoves 0.44
 asunbeetleistakencarriedandeaten 0.46
 asurvivalplayersfeetatthewaterbugsclawsarebittenonce 0.08
 aswarmclustersonalimbthenfliestoitshome 0.81
+aswarmintheairastheworldclosessettlesbythesums 0.04
 aswarmintheairunloadedsettlesbythesums 0.31
 aswarmmovesintoanemptytreehole 0.59
 aswarmtakesoveranemptyoldcomb 0.00
@@ -602,6 +611,7 @@ bullfrogsspawnattheshallowsbythemselves 0.00
 bullsharksspawnindeepriverwaterbythemselves 0.00
 catfishspawnonarainynightandscattereggsonthealgae 0.00
 cathedralpiecesareplacedbyhand 0.00
+cheetahsspawnbythemselvesonlyonthegoldplains 0.00
 cicadasfindbarkoneverylivingtree 0.01
 copperonescomeuponthethornveldsdustyground 0.00
 crabsandsnailsspawnonshallowbedsbythemselves 0.00
@@ -692,6 +702,8 @@ honeybadgersspawnbythemselvesonopenground 0.00
 hungrybullfrogshuntsnailsonthepondbed 0.78
 hungrydragonflytakesaflyfromacloud 0.12
 hungrywaterbugmovesontowardprey 0.03
+hyenasareupbynightandliebyday 0.02
+hyenasspawnbythemselvesonlyonthedeadwoodflatsasaclan 0.00
 idlematabelenapandwakewhenhurt 0.33
 idletermitesnevernapbutcleantheirantennae 0.10
 idleworkersnapandwakewhenhurt 0.13
@@ -922,6 +934,7 @@ thegalleriesgrowtipbytipwiththecolony 3.19
 thegoldfadesintothedeadwoodflatsbytheonerule 0.00
 thegoldfadesintotheredthornveldbytheonerule 0.00
 thegoldfadesintotherockysteppebytheonerule 0.00
+theguardsgowhentheirhiveisgonemidwarning 0.03
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.19
 thehighlandscavesholdtogether 0.30
 thehighlandsrivershavetheirtrees 1.00
@@ -974,6 +987,7 @@ thetreeholeshalvesgotogether 0.00
 thewindgetsthroughthedeadforest 0.03
 thornscatchtumbleweedstillastronggust 0.08
 thornytwigsprickbiganimalsbutnotinsects 0.44
+threehyenasstanduptoalion 0.02
 tilapiaandcrabseattheeggs 0.00
 tilapiaandcrabsnibbleanunguardedfrogeggmat 0.01
 tilapiabreedinanestpitandthemotherkeepsherfryinhermouth 0.00

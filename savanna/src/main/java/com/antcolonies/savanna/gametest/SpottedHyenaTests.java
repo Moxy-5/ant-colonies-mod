@@ -1,0 +1,176 @@
+package com.antcolonies.savanna.gametest;
+
+import java.util.List;
+
+import com.antcolonies.gametest.TestClock;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.LionEntity;
+import com.antcolonies.savanna.animal.RemainsEntity;
+import com.antcolonies.savanna.animal.SpottedHyenaEntity;
+import com.antcolonies.savanna.registry.GroundBlocks;
+import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.registry.SavannaMobCategories;
+import com.antcolonies.savanna.worldgen.Drylands;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The spotted hyena ({@code docs/plans/spotted-hyena.md}): what nobody sees by looking. It spawns by itself, only on the
+ * deadwood flats, and brings its clan; a cub and an eaten meal outlive a save; a clan eats a carcass bones and all; one alone
+ * runs from a lion and three stand; it is up by night and lies by day. Each with a carcass, a lion or an hour of its own in a
+ * batch of its own: a hyena smells a carcass in the next test's arena.
+ */
+@GameTestHolder(SavannaMod.MODID)
+@PrefixGameTestTemplate(false)
+public class SpottedHyenaTests {
+    private static final int GROUND = LeopardTortoiseTests.GROUND, FEET = LeopardTortoiseTests.FEET;
+
+    /** Its own spawn group, held by the deadwood flats' spawn list alone; the world's own checks pass it at the ground's top only; the one sent brings a clan. */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true, batch = "hyenaspawn")
+    public static void hyenasSpawnByThemselvesOnlyOnTheDeadwoodFlatsAsAClan(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var type = SavannaEntities.SPOTTED_HYENA.get();
+        helper.assertTrue(type.getCategory() == SavannaMobCategories.spottedHyena(), "the hyena is in group " + type.getCategory().getName() + ", not its own");
+        int[] flats = {0};
+        level.registryAccess().registryOrThrow(Registries.BIOME).holders().forEach(b -> {
+            var list = b.value().getMobSettings().getMobs(SavannaMobCategories.spottedHyena()).unwrap();
+            if (b.is(Drylands.DEADWOOD_FLATS)) {
+                flats[0]++;
+                helper.assertTrue(list.size() == 1 && list.get(0).type == type && list.get(0).maxCount == 1, "the flats' list: " + list);
+            } else {
+                helper.assertTrue(list.isEmpty(), "a hyena would spawn in " + b.key().location());
+            }
+        });
+        helper.assertTrue(flats[0] == 1, "the deadwood flats biome was not found");
+        LeopardTortoiseTests.field(helper, 0, 0, 20, 20);
+        level.setBlock(helper.absolutePos(new BlockPos(4, GROUND, 4)), GroundBlocks.HARDPAN_CRACKED.get().defaultBlockState(), 2);
+        level.setBlock(helper.absolutePos(new BlockPos(16, GROUND, 16)), Blocks.WATER.defaultBlockState(), 2);
+        for (int y = GROUND - 1; y <= FEET + 3; y++) {
+            boolean passes = RiverLifeTests.worldWouldSpawn(level, type, helper.absolutePos(new BlockPos(4, y, 4)));
+            helper.assertTrue(passes == (y == FEET), "at height " + y + " the world " + (passes ? "would" : "would not") + " spawn a hyena");
+            helper.assertFalse(RiverLifeTests.worldWouldSpawn(level, type, helper.absolutePos(new BlockPos(16, y, 16))), "the world would spawn a hyena over water at height " + y);
+        }
+        SpottedHyenaEntity first = type.create(level);
+        BlockPos at = helper.absolutePos(new BlockPos(10, FEET, 10));
+        first.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        first.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
+        level.addFreshEntity(first);
+        List<SpottedHyenaEntity> all = level.getEntitiesOfClass(SpottedHyenaEntity.class, first.getBoundingBox().inflate(9.0));
+        long cubs = all.stream().filter(SpottedHyenaEntity::isCub).count(), grown = all.size() - cubs;
+        helper.assertTrue(grown >= 3 && grown <= 5 && cubs <= 2, "a clan of " + grown + " grown and " + cubs + " cubs");
+        helper.succeed();
+    }
+
+    /** An ash-coated cub loads as one, a cub's health and size; one that has eaten loads full. */
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void aHyenaStaysWhatItIsOverASaveAndLoad(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        SpottedHyenaEntity cub = SavannaEntities.SPOTTED_HYENA.get().create(level);
+        cub.becomeCub();
+        cub.setCoat(SpottedHyenaEntity.COAT_ASH);
+        helper.assertTrue(cub.hungry(), "one not from the world is not hungry at once");
+        cub.eatFillForTests();
+        CompoundTag saved = new CompoundTag();
+        cub.saveWithoutId(saved);
+        SpottedHyenaEntity loaded = SavannaEntities.SPOTTED_HYENA.get().create(level);
+        loaded.load(saved);
+        helper.assertTrue(loaded.isCub() && loaded.getMaxHealth() == 10.0F, "a saved cub loaded " + (loaded.isCub() ? "" : "grown, ") + "with " + loaded.getMaxHealth() + " health");
+        helper.assertTrue(loaded.getBbHeight() < 0.95F, "the loaded cub is " + loaded.getBbHeight() + " blocks tall");
+        helper.assertTrue(loaded.coat() == SpottedHyenaEntity.COAT_ASH, "it lost its coat");
+        helper.assertFalse(loaded.hungry(), "it loaded hungry");
+        helper.succeed();
+    }
+
+    /** By night a clan of three smells an impala's carcass 25 blocks off, eats the meat left on it, and cracks the bones till nothing is left. */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true, batch = "hyenafeeds")
+    public static void aClanFindsACarcassAndEatsItBonesAndAll(GameTestHelper helper) {
+        TestClock.still(helper, 23.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 20);
+        List<SpottedHyenaEntity> clan = clan(helper, 7, 10, 3);
+        Vec3 at = helper.absoluteVec(new Vec3(34.5, FEET, 10.5));
+        RemainsEntity carcass = RemainsEntity.leave(helper.getLevel(), RemainsEntity.Kind.IMPALA, at, 0.0F, 1.0F, 0);
+        carcass.setBitesLeft(9);
+        boolean[] ate = {false};
+        helper.onEachTick(() -> ate[0] |= carcass.isAlive() && carcass.bitesLeft() < 6);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(ate[0], carcass.bitesLeft() + " of 9 bites left; " + clan.get(0).about());
+            helper.assertFalse(carcass.isAlive(), "its bones still lie there; " + clan.get(0).about());
+        });
+    }
+
+    /** One alone runs from a lion standing 9 blocks off. */
+    @GameTest(template = "arena", timeoutTicks = 500, skyAccess = true, batch = "hyenalone")
+    public static void aLoneHyenaRunsFromALion(GameTestHelper helper) {
+        TestClock.still(helper, 23.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 20);
+        LionEntity lion = lion(helper, 6, 10);
+        SpottedHyenaEntity h = clan(helper, 15, 10, 1).get(0);
+        helper.succeedWhen(() -> helper.assertTrue(h.distanceTo(lion) > 18.0F, "it is only " + h.distanceTo(lion) + " blocks from the lion; " + h.about()));
+    }
+
+    /** Three together stand up to the same lion: after ten seconds all three are still by it, their hackles have been up, and the lion is unhurt. */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true, batch = "hyenaclan")
+    public static void threeHyenasStandUpToALion(GameTestHelper helper) {
+        TestClock.still(helper, 23.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 20);
+        LionEntity lion = lion(helper, 20, 10);
+        List<SpottedHyenaEntity> clan = clan(helper, 30, 10, 3);
+        boolean[] bristled = new boolean[3];
+        helper.onEachTick(() -> {
+            for (int i = 0; i < 3; i++) {
+                bristled[i] |= clan.get(i).doing() == SpottedHyenaEntity.BRISTLE;
+                helper.assertFalse(clan.get(i).frightened(), "one of three runs from a lion: " + clan.get(i).about());
+            }
+        });
+        helper.runAtTickTime(240, () -> {
+            for (int i = 0; i < 3; i++) {
+                helper.assertTrue(bristled[i], "one never bristled: " + clan.get(i).about());
+                helper.assertTrue(clan.get(i).distanceTo(lion) < 14.0F, "one has gone: " + clan.get(i).about());
+            }
+            helper.assertTrue(lion.getHealth() == lion.getMaxHealth(), "the lion was hurt: " + lion.getHealth());
+            helper.succeed();
+        });
+    }
+
+    /** Up at 23:00, lying at noon, up again at 23:00. */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true, batch = "hyenaday")
+    public static void hyenasAreUpByNightAndLieByDay(GameTestHelper helper) {
+        LeopardTortoiseTests.field(helper, 0, 0, 30, 30);
+        TestClock clock = TestClock.still(helper, 23.0);
+        List<SpottedHyenaEntity> clan = clan(helper, 15, 15, 2);
+        boolean[] lay = {false};
+        helper.onEachTick(() -> lay[0] |= clan.stream().anyMatch(h -> h.doing() == SpottedHyenaEntity.REST));
+        helper.startSequence().thenExecuteAfter(300, () -> {
+            helper.assertFalse(lay[0], "one lies by night: " + clan.get(0).about() + "; " + clan.get(1).about());
+            clock.skipTo(12.0);
+        }).thenWaitUntil(() -> clan.forEach(h -> helper.assertTrue(h.doing() == SpottedHyenaEntity.REST, "one does not lie by day: " + h.about())))
+                .thenExecute(() -> clock.skipTo(23.0))
+                .thenWaitUntil(() -> clan.forEach(h -> helper.assertFalse(h.down(), "one lies on by night: " + h.about()))).thenSucceed();
+    }
+
+    /** Grown hyenas side by side, 2 blocks apart. */
+    private static List<SpottedHyenaEntity> clan(GameTestHelper helper, int x, int z, int count) {
+        List<SpottedHyenaEntity> all = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            all.add(helper.spawn(SavannaEntities.SPOTTED_HYENA.get(), new BlockPos(x, FEET, z + (i + 1) / 2 * (i % 2 == 0 ? 2 : -2))));
+        }
+        return all;
+    }
+
+    /** A lioness that stands where she is and does nothing. */
+    private static LionEntity lion(GameTestHelper helper, int x, int z) {
+        LionEntity lion = helper.spawn(SavannaEntities.LIONESS.get(), new BlockPos(x, FEET, z));
+        lion.setNoAi(true);
+        return lion;
+    }
+}

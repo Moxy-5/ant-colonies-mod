@@ -1,0 +1,22 @@
+{
+  "_note": "The spotted hyena's life (the animal life kit, 2026-12-21, docs/plans/spotted-hyena.md; my picks, fun first). The females are a little the bigger, as the real ones. A cub is 0.55 of a grown one in the dark cub's coat for 4 days, growing to 0.8, then a teen in a grown one's coat, grown 2 days later. The world's own cubs come with a clan (SpottedHyenaEntity.bringClan). No births for now.",
+  "sexes": "two",
+  "male_size": [
+    0.94,
+    1.0
+  ],
+  "female_size": [
+    1.0,
+    1.06
+  ],
+  "max_size": 1.06,
+  "young_size": 0.55,
+  "young_days": 4,
+  "teen_size": 0.8,
+  "teen_days": 2,
+  "young_at_spawn_days": [
+    0.0,
+    1.5
+  ],
+  "breeds": false
+}

@@ -99,7 +99,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
      * Its paces on level land (blocks a second): creeping, walking, trotting, running from something, and the sprint's
      * start and top (its sprint clip plays at most 1.8 times, 8.87 at this size; the impala gallops 7.8).
      */
-    public static final double STALK_PACE = 1.0, WALK_PACE = 1.0, TROT_PACE = 2.3, FLEE_PACE = 6.5, SPRINT_FROM = 3.0, SPRINT_TOP = 8.8;
+    public static final double STALK_PACE = 1.0, WALK_PACE = 1.0, TROT_PACE = 2.3, FLEE_PACE = 6.5, SPRINT_FROM = 4.5, SPRINT_TOP = 8.8;
     /** It moved within this many ticks: it is drawn on the move. */
     static final int WALK_HOLD = 3;
     /** It turns at most this much a tick (degrees) on the move, and on the spot to face something. */
@@ -388,7 +388,8 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
 
     /**
      * Looks about for what it fears, twice a second: a grown lion within 16 blocks, a player walking within 7 (crouching 3;
-     * one who keeps still a while is minded no more). In a hunt it minds only what comes within half of that.
+     * one who keeps still a while is minded no more), a grown hyena within 6 (it gives up its carcass to one, as the real one
+     * does). In a hunt it minds only what comes within half of that.
      */
     private void watch() {
         if ((tickCount + getId()) % 10 != 0 || duet.on()) {
@@ -399,6 +400,8 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
             double reach = 0.0;
             if (e instanceof LionEntity lion) {
                 reach = lion.isCub() || !lion.isAlive() ? 0.0 : 16.0;
+            } else if (e instanceof SpottedHyenaEntity hyena) {
+                reach = hyena.isCub() || !hyena.isAlive() ? 0.0 : 6.0;
             } else if (e instanceof Player p && !p.isSpectator() && !p.isInvisible() && players.minds(p, tickCount)) {
                 reach = p.isCrouching() ? 3.0 : 7.0;
             }

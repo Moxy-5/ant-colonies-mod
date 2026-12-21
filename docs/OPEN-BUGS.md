@@ -9,8 +9,8 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 34 |
-| In the game: C, small or rare | 91 |
+| In the game: B, it looks or plays wrong | 48 |
+| In the game: C, small or rare | 115 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 226 |
 | Tool faults | 18 |
@@ -21,7 +21,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (34)
+## B: it looks or plays wrong (48)
 
 A player will likely see it, and the game goes on.
 
@@ -59,8 +59,22 @@ A player will likely see it, and the game goes on.
 - **R13-13** An eagle whose tree has fallen (R13-5), and from day one an eagle laid at a fallen tree or *(half fixed)*
 - **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
 - **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
+- **R14-2** A herd that runs from the player or a lion through a river or a pool stops fleeing in the middle of it, bobs there, stands "watching" for up to 20 s, and then dithers for a long while before it gets out.
+- **R14-3** Kill a sow (or let lions do it) and stay near: her piglets race down the hole, turn round inside and trot back out to you, run down again, and so on. At night the orphans stand beside the hole till morning instead of going in. It also happens once per flight while the sow is still outside fighting you.
+- **R14-4** Fence in, leash or trap a warthog within 40 blocks of its burrow, or wall the burrow's top off. After its first fright it runs against the fence for good: no grazing, drinking, sleep or watching. A sow who can never get to the top at dusk stands awake every night, and if she carries a litter it is never born.
+- **R14-5** About half the time a warthog walks up to the mud or the pool and turns away: it lies down beside the mud instead of rolling, or goes back to grazing without a drink, and does not try again that day.
+- **R14-6** Small server stutters, all night long, while a family or a visiting boar is near the edge of the loaded land and its burrow lies past it.
+- **R14-7** A tortoise by a fence, a wall or a ledge with grass (6 blocks) or ripe fruit (12 blocks) behind it plods to the nearest point and stays there for the rest of its grazing time, each day again.
+- **R14-8** Walk up to a python resting in its coil until it slips away. It flees (to water first, if any is within 16 blocks) and then curls up right there: floating coiled on the river, on a slope or half inside a bank, and stays so until its part of the day is over (basking up to 2.5 minutes, the shade rest up to 5; much longer after a meal, when the night counts as shade too).
+- **R15-5** You fly or ride past a hive; days later you come back and find an empty old comb, though it stands among flowers. Most likely with a short view distance, at speed, or for a hive well to the side of your way.
+- **R16-2** Put a torch, a carpet or a bucket of water on a spider's hole and take it away again. The burrow still looks whole, but its spider never comes up again: by day it is walled in in its chamber for good, by night it is out and never uses the hole again. The burrow stays empty for ever, as new spiders come only with new land.
+- **R16-3** `/time set night`, watch the spider go out to search; `/time set night` again (or `/time set day` and wait for the evening), and it only sits in its mouth all night. The same after a meal. Only with time commands; sleeping and normal days are right.
+- **R16-4** Short server hitches near a lit house at night, and in woodland at 4:30 each morning.
+- **R16-5** In woodland, or by a flower behind glass, moths wander and do not feed at the fruit bushes or acacias right beside them; each try also costs a search (finding 1).
+- **R16-6** Chop or fell a tree with a moth on it by day, from more than 1.5 blocks off: the moth clings to nothing until dusk. A block put in its place leaves it inside the block.
+- **R16-8** A shield bug, cricket or beetle beside a fenced garden, or under a two-block ledge with grass on it, walks to the fence or the foot of the ledge and stands there till its hours end, not eating. Each one costs a full route search every tick, so a few of them make the server slower.
 
-## C: small or rare (91)
+## C: small or rare (115)
 
 Hard to notice, or it needs an unusual case.
 
@@ -155,6 +169,30 @@ Hard to notice, or it needs an unusual case.
 - **R13-30** Now and then the male circles out past his nest tree for a minute with a hare, then lets
 - **R13-31** Flushed off the nest just after dropping a hare, he later flies back to the nest once for
 - **R13-32** Watched from more than about 128 blocks off, the male flies home with empty talons, or the
+- **R14-9** Kill a herd's ram and the bachelor who should take it over walks to and fro near his own herd; the ewes have no ram, so no fawns, until a bachelor herd's afternoon visit happens to come within 64 blocks.
+- **R14-10** Shoot one of two sparring rams dead with a single strong arrow from far off and the other stands there, not grazing, drinking or lying down, until something frightens or hurts it or the world is loaded again.
+- **R14-11** A grown bull born in the herd dies in half the hits of one the world spawned.
+- **R14-12** Now and then a fawn laid with new land takes the wrong ewe, and her coat, as its mother.
+- **R14-13** After a sow dies, her family may never have piglets again though grown daughters live in it; the boars just never come.
+- **R14-14** Kill the sow as she charges out of the hole at night: her body slides backward down the tunnel while the death clip plays.
+- **R14-15** Kill a python in one blow (or have its chunk unload) in the at most 8 seconds it is luring a piglet: the piglet walks back to that spot and stands there day and night until the world is loaded again; only fright moves it, for a while.
+- **R14-16** Teleport (`/tp`) or pull on a lead a python that is coiled: the snake stays drawn at the old spot while its head box is at the new one, and as it uncoils it snaps back to the old spot (at the new height, so possibly inside the ground or in the air). Dug from under, it falls but is still drawn floating.
+- **R14-17** Leave the world in the 3 to 4 seconds after the young warthog disappears down its throat: on return the python is hungry and hunts another. The other way round: with the pair in loaded land that stands still (past the simulation distance) for the rest of the duet, the python counts as fed though the young one is still alive beside it.
+- **R14-18** You kill the snake (or the badger) as it lunges, and up to a second later the dying body still hurts you and knocks you back.
+- **R15-7** Shears on the ball of bees hanging from a branch give 3 honeycomb (or an empty bottle, two honey bottles), with no anger, because a cluster is gentle.
+- **R15-8** Mostly a creative player (never hurt) who stays within 50 blocks: after 4 to 5 minutes the cloud is empty, yet the hive stays "angry", its wall thin and no bees out, until the player goes past 50 blocks or under water.
+- **R15-9** Change a resource pack or the language, or press F3+T, in a world where a real bee was drawn before: the still bees on hives keep the wing and leg pose that bee last had, until the next reload.
+- **R15-10** Walk away from a swarm that flies the other way and there may be one short hitch.
+- **R15-11** A little frame time lost for each swarm in view.
+- **R16-9** Leave (or quit) in the 50 seconds a spider eats below ground; back again, the prey's body lies in the chamber some 10 seconds and is gone, and no ball of hard bits is pushed out that night.
+- **R16-10** A spider whose next plant is up a two-block ledge stands at its foot for the whole search (up to 3 game hours) and visits no other plant. One whose burrow is fenced off while it is out stands at the fence for good. An insect up on such a ledge holds it 90 s, then again after 30 s.
+- **R16-11** Put a block on the hole while the spider digs, and at its next load of soil the block is gone, with no drop. (A chest spills what is in it, but is lost itself.)
+- **R16-12** Drain or fill the water where one hangs: it stays there in the air or inside the block until it is killed or the player goes 64 blocks away.
+- **R16-13** After `/time set night` in an older world, water bugs that have flown before may not go to lights again for many nights. Setting the same night again and again gives a moth one hive visit and one turn round each lamp in all.
+- **R16-14** A cicada from a spawn egg, or one you named, is on the ground at the foot of its tree each time you load the world, and flies to another tree two seconds later. The ones that come by themselves are never saved, so they are not touched.
+- **R16-15** Break the grass, reed or lily under a resting dragonfly at dusk, at night or in rain, and it sits on nothing in mid-air until the morning or the end of the rain. By day it darts off from you first.
+- **R16-16** Touched, it should hop away one to three times. With you still within 4 blocks it often hops once and lies flat beside you.
+- **R16-17** Rare: a cricket lies flat and silent in the open and never moves again until something comes near it.
 
 ## Waiting for your call (26)
 
@@ -586,7 +624,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-585 findings: 319 left (above), 266 done (below). The plan: `docs/plans/code-review.md`.
+631 findings: 357 left (above), 274 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|

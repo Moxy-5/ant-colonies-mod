@@ -260,6 +260,18 @@
     },
     {
       "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_SPOTTED_HYENA",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:spotted_hyena",
+        2,
+        true,
+        false,
+        128
+      ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
       "name": "ANTCOLONIES_CHEETAH",
       "constructor": "(Ljava/lang/String;IZZI)V",
       "parameters": [

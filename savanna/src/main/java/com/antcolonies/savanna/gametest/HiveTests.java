@@ -298,6 +298,22 @@ public class HiveTests {
                 && hive(level, h.pos.below(), false), "five days away, fed: comb " + h.comb + ", block " + stage(level, h.pos)));
     }
 
+    /** {@code /time set day} in a world 30 days old: the hive's own clocks go back with the world's (review R15-1). */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aHiveGoesOnAfterTheClockIsSetBack(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        Hive h = hanging(helper, 3, 3, HiveStage.STAGE_5, WOODLAND);
+        long now = h.time, today = Math.floorDiv(now, 24000L);
+        h.time = now + 30 * 24000L;
+        h.settledAt = h.time - 3 * 24000L;      // founded three days ago
+        h.lookedDay = today + 30;               // looked round today
+        helper.succeedWhen(() -> {
+            helper.assertTrue(h.time - h.settledAt >= 3 * 24000L, "founded " + (h.time - h.settledAt) / 24000.0 + " days ago after the clock went back, 3 wanted");
+            helper.assertTrue(h.time < now + 24000L && h.lookedDay <= today, "its last look is on day " + h.lookedDay + ", today is " + today);
+        });
+    }
+
     @GameTest(template = "arena", timeoutTicks = 40, skyAccess = true)
     public static void theLookCountsThePlantsInFlower(GameTestHelper helper) {
         floor(helper);

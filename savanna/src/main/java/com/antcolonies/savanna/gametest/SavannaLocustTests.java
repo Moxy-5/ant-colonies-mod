@@ -102,6 +102,32 @@ public class SavannaLocustTests {
         leapsAwayFromAPlayer(helper, 22.0);
     }
 
+    /** Saved in mid-leap and loaded again, it comes down to the ground and does not hang in the air for good. */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aLocustSavedInTheAirComesDownAfterTheLoad(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestClock.still(helper, 12.0);
+        SmallCreatureTests.field(helper, 0, 0, 32, 32);
+        SavannaLocustEntity l = SmallCreatureTests.creature(helper, SavannaEntities.SAVANNA_LOCUST.get(), 16.5, FEET, 16.5);
+        SavannaLocustEntity[] loaded = {null};
+        helper.onEachTick(() -> {
+            if (loaded[0] == null && l.onGround() && !l.flying()) {
+                l.flyAwayFromForTests(l.position().add(1, 0, 0));
+            }
+            if (loaded[0] == null && l.isNoGravity() && l.getY() > helper.absolutePos(new BlockPos(0, FEET, 0)).getY() + 0.5) {
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                l.saveWithoutId(tag);
+                l.discard();
+                loaded[0] = SavannaEntities.SAVANNA_LOCUST.get().create(level);
+                loaded[0].load(tag);
+                loaded[0].setUUID(java.util.UUID.randomUUID());
+                level.addFreshEntity(loaded[0]);
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(loaded[0] != null && loaded[0].onGround(),
+                loaded[0] == null ? "it never flew: " + l.about() : "it hangs in the air: " + loaded[0].about()));
+    }
+
     // --- its day ----------------------------------------------------------------------------------------------------
 
     /**
