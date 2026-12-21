@@ -344,17 +344,18 @@ public class BeeSwarm extends Entity implements SwarmCloud, com.antcolonies.debu
         return false;
     }
 
-    /** Its land unloaded while it was on its way (a save and quit): it settles by the hive book's sums. */
-    @Override
-    public void onRemovedFromLevel() {
-        super.onRemovedFromLevel();
-        if (level() instanceof ServerLevel level && getRemovalReason() != null && !getRemovalReason().shouldDestroy()
-                && state() <= FLY) {
+    /**
+     * The world is about to close, its land still loaded ({@code SavannaEvents.onServerStopping}): a swarm on its way
+     * settles at its home by the hive book's sums, for it is not saved itself. (Until review R15-3 this hung on
+     * {@code onRemovedFromLevel}, which the game calls for an unsaved entity with no reason given, so it never ran; and
+     * its three bees were discarded there, out of the very list the game walks as the land goes: a crash. They go by
+     * themselves once their swarm is gone, {@link BeeSwarmer}.)
+     */
+    public void settleNow(ServerLevel level) {
+        if (!isRemoved() && state() <= FLY) {
             BlockPos to = home != null ? home : HiveSwarming.findHome(level, from);
             HiveSwarming.settleBySums(level, to, colony, honey);
-        }
-        for (HoneyBeeEntity bee : swarmers) {
-            bee.discard();
+            discard();
         }
     }
 

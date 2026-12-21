@@ -225,7 +225,8 @@ find patches of each land from the biome noise, make each (17 by 17 chunks), cou
 
 ## The user's calls
 
-1. **The deadwood flats stay empty** but for their wet pans. My pick: yes. Its bones and silence are its character.
+1. ~~The deadwood flats stay empty~~ **Call made (2026-12-21):** hyenas and vultures live on them; the user: "yes, put them on the flats". The
+   gemsbok already does.
 2. ~~Grazers eat gold grass in the dry lands~~ **Call made (2026-12-19):** no; the user: "lets just add more green grass to the golden fields just not a bright green a pleasant look I need impalas to be there im gonna add cheetahs and other things there pivotal to the ecosystem". Built the same day.
 
 ## Not sure yet

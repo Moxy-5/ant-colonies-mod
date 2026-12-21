@@ -393,6 +393,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> GEMSBOK_SPAWN_EGG =
             ITEMS.register("gemsbok_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.GEMSBOK, 0xB89B7A, 0x1E1B18, new Item.Properties()));
+    // Gold with black spots (the cheetah).
+    public static final DeferredItem<DeferredSpawnEggItem> CHEETAH_SPAWN_EGG =
+            ITEMS.register("cheetah_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.CHEETAH, 0xE0A94F, 0x1C1712, new Item.Properties()));
     // Near-black velvet with rust-orange (the King Baboon spider's legs and body), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> KING_BABOON_SPIDER_SPAWN_EGG =
             ITEMS.register("king_baboon_spider_spawn_egg",

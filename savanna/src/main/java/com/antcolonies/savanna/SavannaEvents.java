@@ -68,6 +68,7 @@ public class SavannaEvents {
         event.put(SavannaEntities.HONEY_BADGER.get(), com.antcolonies.savanna.animal.HoneyBadgerEntity.createAttributes().build());
         event.put(SavannaEntities.IMPALA.get(), com.antcolonies.savanna.animal.ImpalaEntity.createAttributes().build());
         event.put(SavannaEntities.GEMSBOK.get(), com.antcolonies.savanna.animal.GemsbokEntity.createAttributes().build());
+        event.put(SavannaEntities.CHEETAH.get(), com.antcolonies.savanna.animal.CheetahEntity.createAttributes().build());
         event.put(SavannaEntities.KING_BABOON_SPIDER.get(), com.antcolonies.savanna.animal.KingBaboonSpiderEntity.createAttributes().build());
         event.put(SavannaEntities.ARMORED_GROUND_CRICKET.get(), com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.createAttributes().build());
         event.put(SavannaEntities.PICASSO_SHIELD_BUG.get(), com.antcolonies.savanna.animal.PicassoShieldBugEntity.createAttributes().build());
@@ -145,6 +146,9 @@ public class SavannaEvents {
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(SavannaEntities.GEMSBOK.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.GemsbokEntity::canSpawn),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SavannaEntities.CHEETAH.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.CheetahEntity::canSpawn),
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(SavannaEntities.FLY_CLOUD.get(), net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.FlyCloudEntity::canSpawn),
@@ -300,6 +304,12 @@ public class SavannaEvents {
     @SubscribeEvent
     public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         com.antcolonies.savanna.command.RaidView.clear();
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            for (com.antcolonies.savanna.animal.BeeSwarm swarm : level.getEntities(
+                    net.minecraft.world.level.entity.EntityTypeTest.forClass(com.antcolonies.savanna.animal.BeeSwarm.class), s -> true)) {
+                swarm.settleNow(level);
+            }
+        }
     }
 
     /** A world closes (after its last save): the mounds of new land still on their way go into its book (review R8-11). */
@@ -308,6 +318,8 @@ public class SavannaEvents {
         if (event.getLevel() instanceof ServerLevel level) {
             com.antcolonies.savanna.colony.NewLandMounds.closing(level);
             com.antcolonies.savanna.tree.Forest.closing(level);
+            com.antcolonies.savanna.bee.HiveBook.closing(level);
+            com.antcolonies.savanna.tree.TreeHoles.closing(level);
         }
     }
 
@@ -326,6 +338,8 @@ public class SavannaEvents {
         com.antcolonies.savanna.worldgen.RiverSites.forgetAll();
         com.antcolonies.savanna.worldgen.BigSavanna.forget();
         com.antcolonies.savanna.worldgen.SiteBiomes.forget();
+        com.antcolonies.savanna.bee.HiveBook.forgetAll();
+        com.antcolonies.savanna.tree.TreeHoles.forgetAll();
         com.antcolonies.savanna.bee.HiveBees.clear();
         com.antcolonies.savanna.bee.HiveDefence.clear();
         com.antcolonies.savanna.weather.DrylandsWeather.clear();
@@ -582,6 +596,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.HONEY_BADGER_SPAWN_EGG);
             event.accept(SavannaItems.IMPALA_SPAWN_EGG);
             event.accept(SavannaItems.GEMSBOK_SPAWN_EGG);
+            event.accept(SavannaItems.CHEETAH_SPAWN_EGG);
             event.accept(SavannaItems.KING_BABOON_SPIDER_SPAWN_EGG);
             event.accept(SavannaItems.ARMORED_GROUND_CRICKET_SPAWN_EGG);
             event.accept(SavannaItems.PICASSO_SHIELD_BUG_SPAWN_EGG);

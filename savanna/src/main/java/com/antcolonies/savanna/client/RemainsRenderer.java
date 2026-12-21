@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.client;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.ImpalaEntity;
 import com.antcolonies.savanna.animal.RemainsEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -22,6 +23,20 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     /** A calf's carcass: the calf's own model and coat (Neon's batch 2, 2026-11-29; the same bones and carcass pose). */
     private static final ResourceLocation CALF_GEO = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "geo/entity/buffalo_calf.geo.json"),
             CALF_COAT = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/buffalo_calf.png");
+    /** An impala's carcass: its own model (by its look) and coat, in its {@code dead} pose. */
+    private static final ResourceLocation IMPALA_POSE = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/impala.animation.json");
+    private static final ResourceLocation[] IMPALA_GEOS = impala("geo/entity/", ".geo.json"), IMPALA_COATS = impala("textures/entity/", ".png"),
+            IMPALA_GOLDEN = impala("textures/entity/", "_golden.png");
+
+    private static ResourceLocation[] impala(String folder, String end) {
+        return java.util.Arrays.stream(ImpalaEntity.Look.values())
+                .map(l -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, folder + l.model + end)).toArray(ResourceLocation[]::new);
+    }
+
+    private static ImpalaEntity.Look impalaLook(RemainsEntity remains) {
+        return ImpalaEntity.Look.values()[Math.min(remains.look() & 7, ImpalaEntity.Look.values().length - 1)];
+    }
+
     private static final ResourceLocation[][] MODELS = new ResourceLocation[RemainsEntity.Kind.values().length][4];
     private static final ResourceLocation[][] TEXTURES = new ResourceLocation[RemainsEntity.Kind.values().length][4];
     /** A tilapia's remains in the young fish's and the breeding male's colours (by kind, look word, stage); the everyday fish wears {@link #TEXTURES}. */
@@ -30,6 +45,9 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     static {
         for (RemainsEntity.Kind kind : RemainsEntity.Kind.values()) {
             for (int stage = 1; stage <= 4; stage++) {
+                if (kind == RemainsEntity.Kind.IMPALA) {
+                    continue;                                // (drawn as the impala it was: impalaGeo, impalaCoat)
+                }
                 if (kind == RemainsEntity.Kind.BUFFALO) {
                     // a carcass: the buffalo's own model and coat in its death pose (lion step 2; bones later, Neon)
                     MODELS[kind.ordinal()][stage - 1] = BUFFALO_GEO;
@@ -48,7 +66,8 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     public RemainsRenderer(EntityRendererProvider.Context context) {
         super(context, new GeoModel<>() {
             /** The carcass draws on bones of its own, not the living buffalo's (BUGS 383: a still frame drew the bull as the carcass). */
-            private final com.antcolonies.entity.body.OwnBones bones = new com.antcolonies.entity.body.OwnBones(BUFFALO_GEO, CALF_GEO);
+            private final com.antcolonies.entity.body.OwnBones bones = new com.antcolonies.entity.body.OwnBones(BUFFALO_GEO, CALF_GEO,
+                    IMPALA_GEOS[0], IMPALA_GEOS[1], IMPALA_GEOS[2]);
 
             @Override
             public software.bernie.geckolib.cache.object.BakedGeoModel getBakedModel(ResourceLocation location) {
@@ -58,11 +77,17 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
 
             @Override
             public ResourceLocation getModelResource(RemainsEntity remains) {
+                if (remains.kind() == RemainsEntity.Kind.IMPALA) {
+                    return IMPALA_GEOS[impalaLook(remains).ordinal()];
+                }
                 return calfCarcass(remains) ? CALF_GEO : MODELS[remains.kind().ordinal()][remains.stage() - 1];
             }
 
             @Override
             public ResourceLocation getTextureResource(RemainsEntity remains) {
+                if (remains.kind() == RemainsEntity.Kind.IMPALA) {
+                    return ((remains.look() & RemainsEntity.GOLDEN) != 0 ? IMPALA_GOLDEN : IMPALA_COATS)[impalaLook(remains).ordinal()];
+                }
                 boolean tilapia = remains.kind() == RemainsEntity.Kind.TILAPIA || remains.kind() == RemainsEntity.Kind.TILAPIA_HALF;
                 int look = remains.look();
                 if (tilapia && look != com.antcolonies.savanna.animal.TilapiaEntity.EVERYDAY) {
@@ -73,7 +98,8 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
 
             @Override
             public ResourceLocation getAnimationResource(RemainsEntity remains) {
-                return remains.kind() == RemainsEntity.Kind.BUFFALO ? CARCASS_POSE : ANIMATIONS;
+                return remains.kind() == RemainsEntity.Kind.BUFFALO ? CARCASS_POSE
+                        : remains.kind() == RemainsEntity.Kind.IMPALA ? IMPALA_POSE : ANIMATIONS;
             }
 
             @Override
@@ -107,6 +133,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
         // south whatever way they were left; a bitten-off half fell away turned across the fish it came from)
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-remains.getYRot()));
         float scale = (remains.kind() == RemainsEntity.Kind.BUFFALO ? com.antcolonies.savanna.animal.BuffaloEntity.MODEL_SCALE
+                : remains.kind() == RemainsEntity.Kind.IMPALA ? (float) (ImpalaEntity.MODEL_SCALE / impalaLook(remains).share)
                 : remains.kind() == RemainsEntity.Kind.BOLUS ? com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.MODEL_SCALE
                 : remains.kind() == RemainsEntity.Kind.TILAPIA || remains.kind() == RemainsEntity.Kind.TILAPIA_HALF ? TilapiaRenderer.SCALE : CatfishRenderer.SCALE) * remains.size();
         poseStack.scale(remains.onOtherSide() ? -scale : scale, scale, scale);      // mirrored: lying on its other side

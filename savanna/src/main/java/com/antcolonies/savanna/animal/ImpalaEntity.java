@@ -78,7 +78,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * ram of her herd near carries 3 days and drops her fawn at the midday rest); the newborn lies hidden its first day
  * ({@link #hidden}) while its mother keeps near ({@link #tether}) and comes to it now and then ({@link #nursing}); young
  * rams leave as teens for a bachelor herd ({@link #leaveForBachelors}), their horns growing through their teen days
- * ({@link #horns}). Not yet (the plan's later steps): the rams' herding and sparring, anything hunting it.
+ * ({@link #horns}). The cheetah hunts it ({@link CheetahHunt}, 2026-12-21).
  */
 public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or moving in its gait. */
@@ -169,6 +169,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
     private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(ImpalaEntity.class, EntityDataSerializers.COMPOUND_TAG);
     /** The rams' spars (step 3, part A: {@code tools/impala_spar.py}, Neon's horn butt and locked push on one stage). */
     public static final Duets DUETS = Duets.of(ImpalaEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "impala");
+    /** The cheetah's hunts, in which it is the prey ({@code docs/plans/cheetah.md}): read here so every screen has them. */
+    private static final Duets HUNTS = CheetahEntity.DUETS;
     final Placement placement = new Placement(this);
     private final Duets.Player duet = new Duets.Player(this, DUETS, DATA_DUET, placement);
 
@@ -691,9 +693,14 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         }
     }
 
-    /** Whether its own mind runs (not led). */
+    /** Whether its own mind runs (not led, not in a cheetah's jaws). */
     boolean free() {
-        return !led;
+        return !led && !caught();
+    }
+
+    /** Whether a cheetah has it: it plays the prey's part of a hunting duet (both sides). */
+    public boolean caught() {
+        return duet.playing(HUNTS);
     }
 
     // --- its day ------------------------------------------------------------------------------------------------------
@@ -739,7 +746,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
 
     /**
      * How near it lets this come before it notices it (blocks; 0: never): a lion 32 (one stalking, crouched in the grass,
-     * only 12), a crocodile out of the water or with its eyes up 10, a python 6, a player 16 (crouching 6, sprinting 24).
+     * only 12), a cheetah the same (stalking 14), a crocodile out of the water or with its eyes up 10, a python 6, a player 16 (crouching 6, sprinting 24).
      * Spectators and the invisible are never seen.
      */
     double noticeReach(Entity e) {
@@ -752,6 +759,9 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         if (e instanceof LionEntity lion) {
             return lion.stalking() ? 12.0 : 32.0;
         }
+        if (e instanceof CheetahEntity cheetah) {
+            return cheetah.stalking() ? 14.0 : 32.0;
+        }
         if (e instanceof CrocodileEntity) {
             return 10.0;
         }
@@ -760,7 +770,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
 
     /**
      * How near it lets this come before the herd explodes (blocks): a lion 16 (galloping at them 24, stalking 8), a player
-     * 8 (sprinting 14, crouching 3), a crocodile 6, a python 4.
+     * 8 (sprinting 14, crouching 3), a cheetah 14 (chasing 24; stalking 5, or 2 while its own head is down), a crocodile 6,
+     * a python 4.
      */
     double fleeReach(Entity e) {
         if (!danger(e)) {
@@ -772,6 +783,9 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         if (e instanceof LionEntity lion) {
             return lion.galloping() ? 24.0 : lion.stalking() ? 8.0 : 16.0;
         }
+        if (e instanceof CheetahEntity cheetah) {
+            return cheetah.chasing() ? 24.0 : !cheetah.stalking() ? 14.0 : headDown() ? 2.0 : 5.0;
+        }
         if (e instanceof CrocodileEntity) {
             return 6.0;
         }
@@ -780,7 +794,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
 
     /**
      * Whether it fears this at all: players (not spectators: a creative player is run from too, as the warthog does), lions
-     * (not cubs, nor one frozen flat), crocodiles not under water, and pythons.
+     * (not cubs, nor one frozen flat), cheetahs, crocodiles not under water, and pythons.
      */
     static boolean danger(Entity e) {
         if (!e.isAlive() || e.isInvisible()) {
@@ -795,7 +809,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         if (e instanceof CrocodileEntity croc) {
             return !croc.isUnderWater();
         }
-        return e instanceof RockPythonEntity;
+        return e instanceof RockPythonEntity || e instanceof CheetahEntity;
     }
 
     private static double catchesEye(Entity seen, double distance, boolean moving) {
@@ -1120,6 +1134,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
     @Override
     public void tick() {
         super.tick();
+        boolean wasCaught = caught();
+        Entity hunter = wasCaught && !level().isClientSide && duet.show() != null ? level().getEntity(duet.show().partner()) : null;
         Duets.Step played = duet.tick();                    // (on its spar's spot this tick, both sides: before the placement)
         placement.afterTick();
         rider.noteMoved();                                   // its pace for the rider: running moves at a trot
@@ -1155,10 +1171,13 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         if (played == Duets.Step.ON) {
             ImpalaRams.beat(this);
         }
+        if (wasCaught && played == Duets.Step.CUT) {
+            flee(hunter, position());                        // the cheetah let go (hurt, scared off): up and away
+        }
         if (rider.play() != null && (hurtTime > 0 || doing() != CALM || fleeing() || duet.on())) {
             rider.cut();                                     // hurt, a doing of its own, running: it stops where it is
         }
-        if (led) {
+        if (!free()) {
             return;
         }
         breed();
@@ -1240,13 +1259,45 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         return out;
     }
 
+    /** Whether a hunter that eats it killed it: its body stays as a carcass, and it drops nothing. */
+    private boolean preyed;
+
+    /** A hunter that eats it has it: should it die now, its body stays as a carcass. */
+    void preyOf() {
+        preyed = true;
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return !preyed && super.shouldDropLoot();
+    }
+
+    /**
+     * Dead in a hunter's jaws: it is gone, its carcass lying in its place just as it lay ({@link RemainsEntity.Kind#IMPALA};
+     * no death clip, no drops: the hunting duet has played its end).
+     */
+    @Nullable
+    RemainsEntity toCarcass() {
+        if (!(level() instanceof ServerLevel server) || isRemoved()) {
+            return null;
+        }
+        RemainsEntity carcass = RemainsEntity.leave(server, RemainsEntity.Kind.IMPALA, position(), yBodyRot, getScale(),
+                look().ordinal() + (coat() == COAT_B ? RemainsEntity.GOLDEN : 0));
+        discard();
+        return carcass;
+    }
+
     /**
      * The death clip played to its end (lying already, it dies where it lies: {@code death_down}), and a second more
-     * before the body goes.
+     * before the body goes (a hunter's kill stays as a carcass).
      */
     @Override
     protected void tickDeath() {
         deathTime++;
+        if (preyed && deathTime >= clips().ticks("death") + BLEND && !level().isClientSide()) {
+            toCarcass();
+            return;
+        }
         if (deathTime >= clips().ticks("death") + BLEND + 20 && !level().isClientSide() && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(Entity.RemovalReason.KILLED);

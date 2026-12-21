@@ -228,6 +228,27 @@ public abstract class PreyFlier extends PreyInsect {
         super.hurtBy(source);
     }
 
+    /** Killed as it takes off or flies: its flight is over, and it drops where it was (its body flew on, dead: review R16-7). */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!level().isClientSide && flight != null) {
+            flight = null;
+            setNoGravity(false);
+            setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
+    /**
+     * Saved in the air: Minecraft keeps "no gravity", its flight is not kept, so it hung there for good (review
+     * R16-1). It drops to the ground and goes on.
+     */
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setNoGravity(false);
+    }
+
     /** Never hurt by falling (it opens its wings). */
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
@@ -237,6 +258,11 @@ public abstract class PreyFlier extends PreyInsect {
     @Override
     protected String aboutMore() {
         return super.aboutMore() + ", flight " + (flight == null ? "-" : String.format("%.1f blocks to %.1f %.1f %.1f", flight.length(), flight.end().x, flight.end().y, flight.end().z));
+    }
+
+    /** For tests: flies off from this place now ({@link #flyAwayFrom}). */
+    public boolean flyAwayFromForTests(Vec3 from) {
+        return flyAwayFrom(from);
     }
 
     /** For tests: its flight's landing place (null: none). */

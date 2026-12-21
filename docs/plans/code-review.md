@@ -81,6 +81,12 @@ mud casts, pulp heaps and remains (R5-80) and for the grass drying back into foo
 of the review is read; what is left is fixing.** Not walked by part B's readers: a raid's march home and a raid cut
 short as the termites meet it, a colony going away in the middle of a trouble, an alarm during a hidden trip.
 
+**Rounds 14 to 19 (from 2026-12-21): the code written since about 2026-11-27 that no round had read,** about 97,000
+lines in 392 files (`savanna/climb` left out: nothing in play uses it yet). 14 the land animals, 15 the bees, 16 the
+spider and small insects, 17 the making of new land, 18 trees, plants and blocks, 19 the drawing. Opus readers with their
+own files each, the lead checking every grade A finding; the grade A findings are fixed after each round when the fix does
+not change play. Each round's file says where it stands.
+
 ## What every round looks for (the user's order, 2026-11-23: lag first, then behaviours that fight, then bugs)
 
 ### 1. Lag (high tick times)
