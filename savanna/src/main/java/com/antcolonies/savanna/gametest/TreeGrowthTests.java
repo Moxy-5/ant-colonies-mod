@@ -649,13 +649,23 @@ public class TreeGrowthTests {
      */
     @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
     public static void aTreeOnAStepStandsTillItIsCut(GameTestHelper helper) {
+        standsOnAStep(helper, Blocks.DIRT, Blocks.GRASS_BLOCK);
+    }
+
+    /** The same on a step of bare rock, as the highland's granite (review R21-16: such a baobab died at its first dawn). */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aTreeOnARockStepStandsTillItIsCut(GameTestHelper helper) {
+        standsOnAStep(helper, Blocks.ANDESITE, Blocks.ANDESITE);
+    }
+
+    private static void standsOnAStep(GameTestHelper helper, net.minecraft.world.level.block.Block below, net.minecraft.world.level.block.Block top) {
         ServerLevel level = helper.getLevel();
         grassland(helper);
         int rise = 2;
         for (int x = 0; x <= MIDDLE + 2; x++) { // the higher ground: under the whole trunk, the low ground just east of it
             for (int z = 0; z < 65; z++) {
                 for (int y = 0; y < rise; y++) {
-                    helper.setBlock(new BlockPos(x, SURFACE + y, z), y == rise - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT);
+                    helper.setBlock(new BlockPos(x, SURFACE + y, z), y == rise - 1 ? top : below);
                 }
             }
         }
@@ -666,8 +676,8 @@ public class TreeGrowthTests {
         Forest.Tree t = forest.add(new Forest.Tree("umbrella_thorn_v2", foot, seedFor(1.0, base, 3, false), 1.0, TreeStage.LIVING, -1, base));
         forest.update(level, t, base);
         helper.assertTrue(t.placedAge == 1.0 && t.living(), "the grown tree was not placed");
-        helper.assertTrue(level.getBlockState(foot).is(Blocks.DIRT) && level.getBlockState(foot.above(rise)).is(TreeBlocks.TREE_WOOD),
-                "the scene: its foot is not in the soil (" + column(level, foot) + ")");
+        helper.assertTrue(level.getBlockState(foot).is(below) && level.getBlockState(foot.above(rise)).is(TreeBlocks.TREE_WOOD),
+                "the scene: its foot is not in the ground (" + column(level, foot) + ")");
         for (int d = 1; d <= 3; d++) {
             forest.update(level, t, base + d);
             helper.assertTrue(forest.at(foot) == t && t.living() && !forest.falling(t), "the tree on the step came down by itself on day " + d + ": " + t.cause);

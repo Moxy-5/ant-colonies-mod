@@ -1656,7 +1656,9 @@ public class Forest extends SavedData {
      *
      * <p>Each column of the trunk is looked at where it comes out of the ground: on a slope the uphill side of the foot
      * is soil, where no wood was ever put ({@link TreePlacer#place} leaves the ground as it is). Read as wood gone, every
-     * big tree standing mostly into the higher side of a step fell at its first dawn (BUGS 655).
+     * big tree standing mostly into the higher side of a step fell at its first dawn (BUGS 655). Anything else solid standing
+     * there that is not the tree's own (the highland's granite, a fence the trunk grew wide against) is a place it never had
+     * either: only an open place, or wood eaten through, is wood gone (reviews R21-16, R21-17).
      */
     private static boolean cutThrough(ServerLevel level, Tree t, TreePlacer.Placed now) {
         if (t.treeKind().fallsByBoughs() && t.placedAge >= TreeLife.YOUNG) { // (a seedling is a plant: looked at as any, below)
@@ -1688,6 +1690,11 @@ public class Forest extends SavedData {
             }
             if (at < 0) {
                 continue; // in the ground as high as the tree has wood here: none of it to cut
+            }
+            // (not of a tree with no trunk block yet: it has this one place, and whatever solid stands in it took it)
+            if (!stem && now.size() > 1 && !state.isAir() && !state.canBeReplaced() && !state.is(now.states()[at].getBlock())
+                    && !TreePlacer.same(state, now.states()[at])) {
+                continue; // solid and not its own: no wood was ever put here
             }
             foot++;
             if (TreePlacer.same(state, now.states()[at])
