@@ -90,6 +90,7 @@ final class CaveSunbeams {
     }
 
     static void clear() {
+        WORLD.begin(null); // (or the world left stays in memory)
         BEAMS.clear();
         sweepIdx = 0;
     }

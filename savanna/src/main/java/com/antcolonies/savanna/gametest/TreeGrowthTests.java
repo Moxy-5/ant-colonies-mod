@@ -604,6 +604,46 @@ public class TreeGrowthTests {
     }
 
     /**
+     * Sawn through one block over its foot, the foot's own wood standing on, an acacia falls (review R20-24: it hung in the
+     * air); a notch through less than the whole layer leaves it standing.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aTreeSawnThroughOverItsFootFalls(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        grassland(helper);
+        Forest.shapesAtOnce = true;
+        Forest forest = Forest.get(level);
+        long base = Forest.today(level);
+        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        long seed = seedFor(1.0, base, 3, false);
+        Forest.Tree t = forest.add(new Forest.Tree("umbrella_thorn_v2", foot, seed, 1.0, TreeStage.LIVING, -1, base));
+        forest.update(level, t, base);
+        List<BlockPos> layer = new java.util.ArrayList<>();
+        TreePlacer.Placed shape = TreePlacer.placed("umbrella_thorn_v2", seed, 1.0, TreeStage.LIVING);
+        for (int i = 0; i < shape.size(); i++) {
+            BlockPos pos = foot.offset(shape.xs()[i], 1, shape.zs()[i]);
+            if (shape.ys()[i] == 1 && level.getBlockState(pos).is(TreeBlocks.TREE_WOOD)) {
+                layer.add(pos);
+            }
+        }
+        helper.assertTrue(layer.size() > 3, "the scene: its trunk is " + layer.size() + " blocks over its foot");
+        for (int i = 0; i < layer.size(); i++) {
+            if (i == layer.size() / 2) {
+                forest.update(level, t, base);
+                helper.assertTrue(forest.at(foot) == t && t.living() && !forest.falling(t), "a notch half through it brought it down: " + t.cause);
+            }
+            level.setBlockAndUpdate(layer.get(i), Blocks.AIR.defaultBlockState());
+        }
+        forest.update(level, t, base);
+        helper.assertTrue(forest.at(foot) == t && t.dead() && "cut".equals(t.cause) && forest.falling(t), "sawn through over its foot, it did not fall: " + t.cause);
+        helper.runAfterDelay(TreeFall.CREAK + TreeFall.DROP + 10, () -> {
+            clearAbove(helper, foot);
+            forest.forgetInside(helper.getBounds());
+            helper.succeed();
+        });
+    }
+
+    /**
      * BUGS 655: a grown tree on a step stands into the higher ground, its whole foot layer in the soil there, as new land
      * puts it. It stands through the next dawns; cut through where the trunk comes out of the ground, it falls.
      */

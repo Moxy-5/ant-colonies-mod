@@ -209,7 +209,10 @@ public class HiveDefenceTests {
                     guards[0] = HiveDefence.swarmOf(level, h.pos);
                     helper.assertTrue(guards[0] != null && guards[0].state() == AngryBeeSwarm.WARN, "a player within 3 blocks is warned");
                 })
-                .thenExecute(() -> level.setBlockAndUpdate(h.pos.above(), Blocks.AIR.defaultBlockState()))
+                .thenExecute(() -> {
+                    h.bees = 0;      // (or it flies off to a home outside the test)
+                    level.setBlockAndUpdate(h.pos.above(), Blocks.AIR.defaultBlockState());
+                })
                 .thenWaitUntil(() -> helper.assertTrue(guards[0].isRemoved(), "the guards are still out: " + guards[0]))
                 .thenSucceed();
     }

@@ -392,7 +392,7 @@ public final class TreeFall {
         displays.clear();
         forest.landed(level, tree, from, to);
         dropStubs();
-        crushUnder(level, foot, to, hit); // what lay where the log now lies
+        crushUnder(level, foot, from, to, hit); // what lay where the log now lies
         level.playSound(null, pivot.x, pivot.y, pivot.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4f, 0.45f);
         level.playSound(null, pivot.x, pivot.y, pivot.z, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.BLOCKS, 4f, 0.4f);
         double dx = Math.cos(fallAz), dz = Math.sin(fallAz);
@@ -481,12 +481,7 @@ public final class TreeFall {
      * except where the ground or hard stone stopped it.
      */
     static void clearWhereItLies(ServerLevel level, BlockPos foot, TreePlacer.Placed standing, TreePlacer.Placed lying) {
-        LongOpenHashSet own = new LongOpenHashSet();
-        if (standing != null) {
-            for (int i = 0; i < standing.size(); i++) {
-                own.add(BlockPos.asLong(standing.xs()[i], standing.ys()[i], standing.zs()[i]));
-            }
-        }
+        LongOpenHashSet own = blocksOf(standing);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < lying.size(); i++) {
             int x = lying.xs()[i], y = lying.ys()[i], z = lying.zs()[i];
@@ -501,16 +496,30 @@ public final class TreeFall {
         }
     }
 
+    /** Every place a standing tree has a block at, from its foot (null: none). */
+    private static LongOpenHashSet blocksOf(TreePlacer.Placed standing) {
+        LongOpenHashSet own = new LongOpenHashSet();
+        for (int i = 0; standing != null && i < standing.size(); i++) {
+            own.add(BlockPos.asLong(standing.xs()[i], standing.ys()[i], standing.zs()[i]));
+        }
+        return own;
+    }
+
     /** Something alive under the falling tree is hit. */
     static void crush(ServerLevel level, LivingEntity e) {
         e.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(FALLING_TREE)), CRUSH);
     }
 
-    /** A tree that fell out of sight: anything alive where the log now lies is crushed (step 5c). */
-    static void crushUnder(ServerLevel level, BlockPos foot, TreePlacer.Placed lying, Set<UUID> already) {
-        LongOpenHashSet blocks = new LongOpenHashSet();
+    /**
+     * Anything alive where the log now lies is crushed (step 5c), but where the standing tree already had a block: its
+     * stump and root steps never moved, and who stands on them, by the side away from the fall, had nothing fall on him
+     * (review R20-23: the axeman at the foot was hit for 15 hearts).
+     */
+    static void crushUnder(ServerLevel level, BlockPos foot, TreePlacer.Placed standing, TreePlacer.Placed lying, Set<UUID> already) {
+        LongOpenHashSet own = blocksOf(standing), blocks = new LongOpenHashSet();
         for (int i = 0; i < lying.size(); i++) {
-            if (lying.ys()[i] >= 0 && !(lying.states()[i].getBlock() instanceof com.antcolonies.savanna.block.LitterBlock)) { // (the leaves round it hurt nothing)
+            if (lying.ys()[i] >= 0 && !own.contains(BlockPos.asLong(lying.xs()[i], lying.ys()[i], lying.zs()[i]))
+                    && !(lying.states()[i].getBlock() instanceof com.antcolonies.savanna.block.LitterBlock)) { // (the leaves round it hurt nothing)
                 blocks.add(BlockPos.asLong(foot.getX() + lying.xs()[i], foot.getY() + lying.ys()[i], foot.getZ() + lying.zs()[i]));
             }
         }

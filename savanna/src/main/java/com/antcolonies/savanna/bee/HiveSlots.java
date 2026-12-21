@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -35,6 +37,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class HiveSlots {
     private static JsonObject file, holeFile;
+    /** The lists already read out of the files (a swarm in view asks for its own every frame); nobody changes one. */
+    private static final Map<String, float[][]> READ = new ConcurrentHashMap<>();
 
     private HiveSlots() {
     }
@@ -63,7 +67,7 @@ public final class HiveSlots {
 
     /** The bees round a hive in a tree hole at this stage (a closed hollow), in launch order. */
     public static float[][] hole(String stage) {
-        return read(holeFile().getAsJsonObject("stages").getAsJsonObject(stage).getAsJsonArray("slots"));
+        return READ.computeIfAbsent("hole/" + stage, k -> read(holeFile().getAsJsonObject("stages").getAsJsonObject(stage).getAsJsonArray("slots")));
     }
 
     /** Those of them on the parts named ({@code sill}, {@code lip}, {@code mouth}, {@code comb}, {@code beard}), in launch order. */
@@ -162,12 +166,12 @@ public final class HiveSlots {
 
     /** The slots of a hanging hive's stage, {@code stage} as the file names it ({@code kind} is {@code hanging}). */
     public static float[][] slots(String kind, String stage) {
-        return read(file().getAsJsonObject(kind).getAsJsonObject(stage).getAsJsonArray("slots"));
+        return READ.computeIfAbsent(kind + "/" + stage, k -> read(file().getAsJsonObject(kind).getAsJsonObject(stage).getAsJsonArray("slots")));
     }
 
     /** The guards' slots on a hollow-tree hive's landing apron, outside the bark (Neon's {@code exterior_slots}). */
     public static float[][] apron(String stage) {
-        return read(file().getAsJsonObject("cavity").getAsJsonObject(stage).getAsJsonArray("exterior_slots"));
+        return READ.computeIfAbsent("apron/" + stage, k -> read(file().getAsJsonObject("cavity").getAsJsonObject(stage).getAsJsonArray("exterior_slots")));
     }
 
     /**
@@ -178,10 +182,15 @@ public final class HiveSlots {
         if (!opened) {
             return hole(stage);
         }
+        float[][] known = READ.get("opened/" + stage);
+        if (known != null) {
+            return known;
+        }
         float[][] out = apron(stage);
         float[][] in = court(read(file().getAsJsonObject("cavity").getAsJsonObject(stage).getAsJsonArray("interior_slots")), queenPerch(stage));
         float[][] both = Arrays.copyOf(out, out.length + in.length);
         System.arraycopy(in, 0, both, out.length, in.length);
+        READ.put("opened/" + stage, both);
         return both;
     }
 

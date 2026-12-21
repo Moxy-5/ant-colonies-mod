@@ -34,7 +34,6 @@ import java.util.function.Function;
  * standing clip of the mood's own carries the tail).
  */
 public final class FaceLayer {
-    private static final Map<String, FaceLayer> LOADED = new HashMap<>();
     /** The numbers a mood holds, in this order. */
     private static final String[] KEYS = {"ear_fwd", "ear_out", "ear_flat", "lids", "eyes", "whiskers", "jaw", "tongue",
             "tilt", "nod", "blink", "flick", "scan", "quiver", "tail_lift", "tail_curl", "tail_swish", "tail_speed"};
@@ -97,22 +96,20 @@ public final class FaceLayer {
     }
 
     /**
-     * An animal's face, read once from its mod's own files ({@code assets/<modId>/faces/<animal>.json}).
+     * An animal's face, read from its mod's own files; for a field of the animal's model, made anew with it as the resources are loaded ({@code assets/<modId>/faces/<animal>.json}).
      *
      * @param owner a class of the animal's own mod (its jar is where the file is read from)
      */
-    public static synchronized FaceLayer of(Class<?> owner, String modId, String animal) {
+    public static FaceLayer of(Class<?> owner, String modId, String animal) {
         String path = "/assets/" + modId + "/faces/" + animal + ".json";
-        return LOADED.computeIfAbsent(path, p -> {
-            try (InputStream in = owner.getResourceAsStream(p)) {
-                if (in == null) {
-                    throw new IllegalStateException("no face file " + p + " in " + owner.getName() + "'s mod");
-                }
-                return new FaceLayer(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
-            } catch (Exception e) {
-                throw new IllegalStateException("cannot read the face file " + p, e);
+        try (InputStream in = owner.getResourceAsStream(path)) {
+            if (in == null) {
+                throw new IllegalStateException("no face file " + path + " in " + owner.getName() + "'s mod");
             }
-        });
+            return new FaceLayer(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
+        } catch (Exception e) {
+            throw new IllegalStateException("cannot read the face file " + path, e);
+        }
     }
 
     /** Whether the file has this mood. */

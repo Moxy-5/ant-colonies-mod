@@ -581,6 +581,21 @@ public final class Steppes {
         return out;
     }
 
+    /** The steppes of the squares just so many squares off a spot's own (0: its own), for a search that starts near and goes out. */
+    List<Steppe> ring(int x, int z, int out) {
+        int a = Math.floorDiv(x, SQUARE), b = Math.floorDiv(z, SQUARE);
+        List<Steppe> found = new ArrayList<>(2);
+        for (int i = -out; i <= out; i++) {
+            for (int j = -out; j <= out; j++) {
+                Steppe s = Math.max(Math.abs(i), Math.abs(j)) == out ? kept(a + i, b + j) : null;
+                if (s != null) {
+                    found.add(s);
+                }
+            }
+        }
+        return found;
+    }
+
     /** Where a steppe's river is born: the top of its hill. */
     public double[] top(Steppe s) {
         hill(s);

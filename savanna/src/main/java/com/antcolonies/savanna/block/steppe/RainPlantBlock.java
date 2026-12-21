@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -142,6 +143,15 @@ public abstract class RainPlantBlock extends Block implements SwayingPlant, Bloo
         if (how > 0 && state != was) {
             int[] ticks = how == 1 ? kind().waking : kind().awake;
             level.scheduleTick(pos, this, level.random.nextIntBetweenInclusive(ticks[0], ticks[1]));
+        }
+    }
+
+    /** Gone: when it would have ended goes with it, or one planted here again would wait for that (review R18-13). */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        super.onRemove(state, level, pos, next, moving);
+        if (!next.is(this) && level instanceof ServerLevel server) {
+            server.getBlockTicks().clearArea(new BoundingBox(pos));
         }
     }
 

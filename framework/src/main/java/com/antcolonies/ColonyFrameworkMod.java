@@ -14,6 +14,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 /**
@@ -48,6 +49,9 @@ public class ColonyFrameworkMod {
         // Every animal's life clock (growing up, the wait before breeding again), counted in one place.
         NeoForge.EVENT_BUS.addListener(com.antcolonies.animal.AnimalLife::tickEvery);
         NeoForge.EVENT_BUS.addListener(com.antcolonies.coat.MudCoat::startTracking);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> com.antcolonies.coat.MudCoat.arrived(event));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent event) -> com.antcolonies.coat.MudCoat.arrived(event));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> com.antcolonies.coat.MudCoat.arrived(event));
         // The raid test bench, B1: the rules every colony shares (docs/plans/raid-test-bench.md).
         com.antcolonies.watch.GeneralRules.signUp();
         // Only some game tests when ANTCOLONIES_TESTS is set (quick checks while working).

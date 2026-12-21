@@ -258,6 +258,18 @@ public class MopaneTests {
         }
         helper.assertTrue(level.getBlockState(leaf) == was, "the scorched leaf did not green again: " + level.getBlockState(leaf));
 
+        // A block in the way of its trunk's top is no cut (review R20-74: grown up against a roof it toppled); the top gone is.
+        int tip = 0;
+        for (int i = 0; i < shape.size(); i++) {
+            tip = MopaneBlocks.isWood(shape.states()[i]) && shape.xs()[i] == 0 && shape.zs()[i] == 0 ? Math.max(tip, shape.ys()[i]) : tip;
+        }
+        BlockState top = level.getBlockState(foot.above(tip));
+        level.setBlock(foot.above(tip), Blocks.STONE.defaultBlockState(), 2);
+        helper.assertTrue(!com.antcolonies.savanna.tree.mopane.MopaneChop.through(level, foot, shape), "a stone in its top's place cuts the mopane through");
+        level.setBlock(foot.above(tip), Blocks.AIR.defaultBlockState(), 2);
+        helper.assertTrue(com.antcolonies.savanna.tree.mopane.MopaneChop.through(level, foot, shape), "its trunk's top gone does not count as cut");
+        level.setBlock(foot.above(tip), top, 2);
+
         // A bough chopped off it is not on the log it falls to (review R18-7): on the side it lies up on, or it breaks in the fall anyway.
         TreePlacer.Placed log = MopanePlacer.placed(seed, 1, TreeStage.FALLEN);
         int most = 0;

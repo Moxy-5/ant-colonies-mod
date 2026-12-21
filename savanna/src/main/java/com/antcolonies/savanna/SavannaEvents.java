@@ -285,6 +285,19 @@ public class SavannaEvents {
         }
     }
 
+    /** A blast that takes a giant tree's wood is a chop too: the tree is looked at within a second (review R20-72; the dead forest's own is LeadwoodLimbBlock's). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBlast(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            com.antcolonies.savanna.tree.Forest forest = com.antcolonies.savanna.tree.Forest.get(level);
+            for (net.minecraft.core.BlockPos pos : event.getAffectedBlocks()) {
+                if (level.getBlockState(pos).is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD)) {
+                    forest.brokenAt(pos);
+                }
+            }
+        }
+    }
+
     /** M8 raid rework R4: a block put on a Matabele scent trail breaks the trail there. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {

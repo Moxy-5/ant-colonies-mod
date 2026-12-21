@@ -26,7 +26,7 @@ public class OtterModel extends DefaultedEntityGeoModel<OtterEntity> {
     /** How far forward of its middle its eyes are (model pixels), and how far its head turns at most (degrees; my picks). */
     private static final double EYES_AHEAD = 18.4, HEAD_TURN = 55.0;
     /** Its moods' faces (written by {@code python tools/otter_models.py game}). */
-    private static final FaceLayer FACE = FaceLayer.of(OtterModel.class, SavannaMod.MODID, "otter");
+    private final FaceLayer face = FaceLayer.of(OtterModel.class, SavannaMod.MODID, "otter");
     /** How much of the mood's tail it shows moving: on land all, afloat a little (the swim's own wave pushes it). */
     private static final double TAIL_LAND = 1.0, TAIL_SWIMMING = 0.3;
 
@@ -67,7 +67,7 @@ public class OtterModel extends DefaultedEntityGeoModel<OtterEntity> {
             // carries its whole face, gapes and whiskers: its face layer on top would tilt the head the checker measured)
             double tail = otter.standing() || doing != OtterEntity.CALM ? 0.0 : otter.swimming() ? TAIL_SWIMMING : TAIL_LAND;
             boolean jawFree = doing != OtterEntity.BITE && doing != OtterEntity.EAT && doing != OtterEntity.GULP;
-            FACE.draw(otter, getAnimationProcessor()::getBone, new FaceLayer.Frame(OtterEntity.MOODS[otter.mood()],
+            face.draw(otter, getAnimationProcessor()::getBone, new FaceLayer.Frame(OtterEntity.MOODS[otter.mood()],
                     (otter.tickCount + pt) / 20.0, jawFree, tail));
             GeoBone jaw = getAnimationProcessor().getBone("jaw");
             if (jawFree && jaw != null && otter.isVehicle()) {

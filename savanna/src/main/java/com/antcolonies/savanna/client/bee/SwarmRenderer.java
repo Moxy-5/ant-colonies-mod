@@ -176,7 +176,7 @@ public final class SwarmRenderer {
         float[][] slots = null;
         if (hive != null && hive.getBlock() instanceof HiveBlock block && HiveBlock.upper(hive)) {
             slots = swarm.allSlots() && !(block instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock)
-                    ? HiveSlots.all(block, hive) : HiveSlots.launchers(block, hive);
+                    ? HiveSlots.shown(block, hive) : HiveSlots.launchers(block, hive);
         }
         if (slots != null && slots.length == 0) {
             slots = null;
