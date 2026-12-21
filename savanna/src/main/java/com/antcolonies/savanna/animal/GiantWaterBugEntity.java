@@ -556,8 +556,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         target = null;
         fleeFrom = null;
         halt();                                          // (crawling into the water: its route ends)
+        letGo();                                         // (loaded mid-strike it still held its catch, frozen: review R20-79)
         if (!wet()) {
-            letGo();
             placed(false);
             hang = null;
             setDoing(CALM);
@@ -674,8 +674,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     }
 
     private void hanging(ServerLevel level) {
-        if (hang == null) {
-            settleWhereItIs(level);
+        if (hang == null || phaseTicks % 10 == 0 && !wet()) {
+            settleWhereItIs(level);                      // (its water drained or filled in: it drops, review R16-12)
             return;
         }
         setPos(hang.at.x, hang.at.y, hang.at.z);
@@ -1058,6 +1058,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             return false;
         }
         long tonight = night(level);
+        if (leftOn > tonight) {
+            leftOn = Long.MIN_VALUE / 2;                 // (the clock set back: long ago, review R16-13)
+        }
         if (tonight == leftOn) {
             return false;
         }
