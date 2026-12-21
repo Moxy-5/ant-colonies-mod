@@ -1,4 +1,4 @@
-# Which animal lives in which land (planned 2026-12-19, nothing built)
+# Which animal lives in which land (planned 2026-12-19; steps 1 to 3 built, but for the herds on two lands)
 
 The user, 2026-12-19: "lets make a plan to divide the spawn biome of each animal and what they would need in that new
 biome to function. The only thing I could think of are trees, like the bees maybe an issue, but I don't know. I just think
@@ -42,6 +42,8 @@ absent. One table says who lives where; every animal asks that one table, as eve
 `RiverZones`.
 
 ## Who lives where (the cast table; my picks)
+
+(The plan as first drawn. What the game does is the table in `animal/LandShares`, shown under "Step 3, as built".)
 
 Shares: **lots**, **some**, **few**, **none**. A share is the part of the animal's usual number that this land gets.
 
@@ -212,12 +214,55 @@ find patches of each land from the biome noise, make each (17 by 17 chunks), cou
 - **The table:** `animal/LandShares`, a row an animal, a share a land. **To change where an animal lives, change its row and
   nothing else.** A missing row for a kind that asks is an error at once.
 - **Animals from the spawner:** their files (`neoforge/biome_modifier/*_spawns.json`, type `antcolonies:land_animals`) say
-  only how they come (weight, group size). A share under 1 is that part of the group's cap within 64 blocks
-  (`LandShares.room`), and what is left over a whole number is a dice for each 128-block square of land, so a rare
-  animal with a cap of 2 is in some squares and never in others.
+  only how they come (weight, group size). A share under 1 is that part of the group's cap (`LandShares.room`), counted
+  within 96 blocks (64 for the insects, which are kept no further), and what is left over a whole number is a dice for
+  each 192-block square of land (128 for the insects), so a rare animal with a cap of 2 is in some squares and never in
+  others. Step 2 first counted within the river's 64; over so little, a land with half the hares still filled up to all.
 - **Laid animals:** each site, pan or tree rolls a dice against its land's share. New land only.
 - **Plants** that grow in every land but the flats read one tag, `#antcolonies:grassy_lands`.
 - Every share began as it was; `LandSharesTests` held every biome's lists against the old rules (tests: `lands`).
+
+## Step 3, as built (2026-12-21, `claude/gallant-bose-609611`; not merged yet)
+
+The shares in the game (1 the usual number, 0 none, 2 twice as many):
+
+| Animal | Woodland | Open wood | Floodplain | Gold plains | Flats | Thornveld | Steppe |
+|---|---|---|---|---|---|---|---|
+| Impala | 1 | 1 | 0.5 | 1 | 0 | 1 (waits) | 1 (waits) |
+| Warthog | 0.5 | 1 | 0.5 | 0.5 | 0 | 1 (waits) | 1 (waits) |
+| Cape buffalo | 1 | 1 | 0 | 0.5 | 0 | 1 (waits) | 1 (waits) |
+| Lion | 1 | 1 | 0 | 1 | 0 | 1 (waits) | 1 (waits) |
+| King baboon spider | 0.2 | 0.5 | 0 | 1 | 0 | 0.5 | 0 |
+| Martial eagle | 1 | 1 | 0 | 2 | 0 | 1 | 1 |
+| Honey bees | 1 | 0.5 | 0.2 | 1 | 0 | 0.5 | 1 |
+| Scrub hare | 0.75 | 1 | 0.2 | 1 | 0 | 0.5 | 0.2 |
+| Rock python | 0.5 | 0.5 | 1 | 0.2 | 0 | 0.5 | 0.5 |
+| Leopard tortoise | 0.2 | 0.5 | 0 | 1 | 0 | 1 | 0.5 |
+| Honey badger | 1 | 1 | 1 | 1 | 0 | 1 | 1 |
+| Cheetah | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| Gemsbok, spotted hyena, vulture | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| Armored ground cricket | 0.5 | 0.5 | 0.2 | 1 | 0 | 1 | 0.2 |
+| Picasso shield bug | 1 | 0.5 | 0.5 | 0.2 | 0 | 1 | 0 |
+| Sun beetle | 1 | 0.5 | 0.5 | 0.2 | 0 | 0.5 | 0.2 |
+| Savanna locust | 0.5 | 1 | 0.5 | 1 | 0 | 0.2 | 0 |
+| Rhinoceros beetle | 1 | 1 | 1 | 1 | 0 | 1 | 1 |
+| Death's-head hawk moth | 0.5 | 0.2 | 0.5 | 0 | 0 | 1 | 0.2 |
+| Cicada, field cricket | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+
+- **"Waits"** is the user's call on G13: no herds or lions on the steppe and only warthogs (0.5) on the thornveld (my
+  pick), or keep them and grow green grass there. Until then those two lands keep their herds as they were. If the herds
+  go, `DryGroundTests` must change too: it holds that the steppe is warthog land.
+- **Hunters and their prey:** the cheetah only on the plains, with the impala. A pride is laid only by a pan that gets a
+  buffalo herd, so where herds are fewer, prides are too. Hares live in every land that has eagles.
+- **Other than first drawn, by the survey:** bees on the plains and the steppe (their flowers feed a hive), few on the
+  floodplain (G14: they starve there); the rhinoceros beetle in every land but the flats.
+- **Old worlds:** herds, prides, families, burrows, eagles and hives change only in new land. The animals the spawner
+  sends change everywhere.
+- **Checked:** 28 game tests (each spawner animal comes by the world's own checks in its lands and in no other; the
+  places for herds, families and burrows are about as far apart as before). They ran before the full build.
+- **Still owed before the merge** (the user paused all testing on 2026-12-21): the full `./gradlew build`; the land survey
+  on step 1's seeds (`tools/land_survey.sh 3 3`), set beside `docs/soaks/land-survey-2026-12-19.txt`, for the laid
+  animals' real numbers; and, once `master` or the herds' answer is in, the `lands` tests again.
 
 ## G1, as built (2026-12-19, `claude/plains-green-grass`)
 
@@ -246,5 +291,5 @@ find patches of each land from the biome noise, make each (17 by 17 chunks), cou
 
 - How many flower points a thornveld or steppe hive really gets (G2). The cast table's bee row may change.
 - Whether the plains' wet pans are close enough for herds (G7).
-- How a share behaves on a land's border inside one player's cap; the river's zones do this already, so I expect it to
-  work, but it is not tried on land.
+- How a share behaves on a land's border inside one player's cap: a quiet land beside a busy one may fill up from the
+  border. Not tried in play.

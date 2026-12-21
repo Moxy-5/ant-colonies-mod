@@ -17,7 +17,9 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   carcasses bones and all. Not yet: hunting, births, a den. Tests: `hyena`.
 - **The vulture** (`docs/plans/vulture.md`) circles over the deadwood flats in flocks and comes down to carcasses: the
   gemsbok that die there (a big herd loses one about every other morning). Not yet: nests, young. Tests: `vulture`.
-- **Which animal lives in which land** (`docs/plans/animal-lands.md`): the survey is run; next is step 2, the one table.
+- **Which animal lives in which land** (`docs/plans/animal-lands.md`): the one table is in; each land's own cast (step 3)
+  is written on `claude/gallant-bose-609611`, not merged. Owed first: the full build and the land survey (testing is
+  paused by the user, 2026-12-21). Tests: `lands`.
 
 ## Next
 
@@ -28,7 +30,7 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 ## Waiting for the user
 
 - Films: none are shot until the user asks. Many scenes are written and unfilmed.
-- A call on the animal lands (the deadwood flats are settled: hyenas and vultures live there, 2026-12-21): herds off the steppe and thornveld, or grass there.
+- A call on the animal lands (the deadwood flats are settled: hyenas and vultures live there, 2026-12-21): herds off the steppe and thornveld (only warthogs left on the thornveld; Claude's pick), or grass there.
 - The raids: still the one grade A bug (`docs/BUGS.md` 306), waiting for the user's own watch; Astra's Termites 2.0
   redesigns them.
 - Open calls on code review findings: listed in `docs/OPEN-BUGS.md`, "Waiting for your call".
