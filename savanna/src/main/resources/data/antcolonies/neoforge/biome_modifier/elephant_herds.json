@@ -1,0 +1,9 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "minecraft:savanna",
+    "antcolonies:open_woodland"
+  ],
+  "features": "antcolonies:elephant_herds",
+  "step": "top_layer_modification"
+}

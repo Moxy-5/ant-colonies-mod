@@ -1,0 +1,665 @@
+package com.antcolonies.savanna.animal;
+
+import java.util.EnumSet;
+import java.util.List;
+
+import javax.annotation.Nullable;
+
+import com.antcolonies.colony.GroundTop;
+import com.antcolonies.colony.LandReady;
+import com.antcolonies.savanna.animal.AfricanElephantEntity.Does;
+import com.antcolonies.savanna.tree.Forest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The elephant's goals ({@code docs/plans/african-elephant.md}; every number my pick): on its guard, and its day with the herd.
+ */
+final class AfricanElephantGoals {
+    private AfricanElephantGoals() {
+    }
+
+    static void register(AfricanElephantEntity e, GoalSelector goals) {
+        goals.addGoal(0, new FloatGoal(e) {
+            /** It swims only where the water is over its back; shallower it walks (Minecraft's own hops from 0.4 blocks on). */
+            @Override
+            public boolean canUse() {
+                return e.getFluidHeight(FluidTags.WATER) > e.getBbHeight() * 0.7 || e.isInLava();
+            }
+        });
+        goals.addGoal(1, new GuardGoal(e));
+        goals.addGoal(2, new PushGoal(e));
+        goals.addGoal(3, new DayGoal(e));
+    }
+
+    private abstract static class ElephantGoal extends Goal {
+        final AfricanElephantEntity e;
+
+        ElephantGoal(AfricanElephantEntity e) {
+            this.e = e;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void stop() {
+            e.getNavigation().stop();
+        }
+
+        boolean go(Vec3 to, double pace) {
+            return e.getNavigation().moveTo(to.x, to.y, to.z, e.speedFor(pace));
+        }
+
+        /** Turns on the spot to face a place; true once it does (within 15 degrees). */
+        boolean face(double x, double z) {
+            float off = Mth.wrapDegrees((float) (Mth.atan2(z - e.getZ(), x - e.getX()) * Mth.RAD_TO_DEG) - 90.0F - e.yBodyRot);
+            float yaw = e.yBodyRot + Mth.clamp(off, -AfricanElephantEntity.FACE_TURN, AfricanElephantEntity.FACE_TURN);
+            e.setYRot(yaw);
+            e.yBodyRot = yaw;
+            e.yHeadRot = yaw;
+            return Math.abs(off) < 15.0F;
+        }
+    }
+
+    /**
+     * On its guard. Something noticed far off: it stands, faces it with its ears out, and after eight seconds lets it be. Near:
+     * the calves go to one place and the cows stand round them on the threat's side, facing it, while the herd's nearest grown
+     * one deals with it: ears slapped and a stomp, a rush that stops short, a trumpet; it holds its ground, and whoever comes
+     * on still is charged in earnest and tossed. Whoever has hurt one of them is charged at once. A creative player gets the
+     * warnings, never the charge.
+     */
+    static final class GuardGoal extends ElephantGoal {
+        private enum Part {
+            NONE, FLARE, RUSH, TRUMPET, HOLD, CHARGE, GORE
+        }
+
+        private static final int WATCH_TICKS = 160, HOLD_TICKS = 200, RUSH_TICKS = 70, CHARGE_TICKS = 120;
+        /** The rush stops this near (blocks), or having run this far; the ring stands this far out from its middle. */
+        private static final double RUSH_STOP = 5.0, RUSH_FAR = 12.0, RING = 4.2;
+        private Part part = Part.NONE;
+        private int ticks;
+        private boolean started;
+        private Vec3 from = Vec3.ZERO;
+
+        GuardGoal(AfricanElephantEntity e) {
+            super(e);
+        }
+
+        private boolean threat(@Nullable LivingEntity a) {
+            return a != null && a.isAlive() && !a.isRemoved() && a.level() == e.level() && !a.isSpectator() && e.distanceTo(a) < 40.0F;
+        }
+
+        @Override
+        public boolean canUse() {
+            return e.free() && threat(e.alarm) && e.tickCount <= e.alarmUntil;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public void start() {
+            part(Part.NONE);
+            e.getNavigation().stop();
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            e.alarm = null;
+            e.alarmHigh = false;
+            e.defending = false;
+            e.charging = false;
+            e.revengeOn = null;
+            if (e.doing() == AfricanElephantEntity.ALERT) {
+                e.setDoing(AfricanElephantEntity.CALM);
+            }
+        }
+
+        private void part(Part next) {
+            part = next;
+            ticks = 0;
+            started = false;
+            from = e.position();
+            e.charging = next == Part.RUSH || next == Part.CHARGE;
+        }
+
+        /** Stands facing the threat, ears out. */
+        private void stare(LivingEntity a) {
+            e.getNavigation().stop();
+            if (e.busy() && !e.down()) {
+                return;
+            }
+            if ((e.down() || e.doing() != AfricanElephantEntity.ALERT) && !e.onFeet()) {
+                return;
+            }
+            if (face(a.getX(), a.getZ())) {
+                e.setDoing(AfricanElephantEntity.ALERT);
+            }
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity a = e.alarm;
+            if (!threat(a)) {
+                return;
+            }
+            boolean wronged = e.revengeOn == a && e.tickCount < e.revengeUntil;
+            if (part == Part.NONE && e.alarmHigh && !e.isCalf() && (wronged || !anotherDefends() && HomeGroup.nearestTo(e, grownMates(), a))) {
+                e.defending = true;
+                part(wronged ? Part.CHARGE : a instanceof Player p && e.warned.warnedLately(e, p) ? Part.HOLD : Part.FLARE);
+            } else if (part != Part.NONE && wronged && part != Part.CHARGE && part != Part.GORE) {
+                part(Part.CHARGE);
+            }
+            if (part != Part.NONE) {
+                e.alarmUntil = Math.max(e.alarmUntil, e.tickCount + 20);
+                defend(a, wronged);
+            } else if (!e.alarmHigh) {
+                stare(a);
+                if (e.tickCount - e.alarmSince > WATCH_TICKS) {
+                    e.letBe(a);
+                    e.alarmUntil = 0;
+                }
+            } else if (e.ringAt != null && (e.isCalf() || !e.life().isMale())) {
+                ring(a);
+            } else {
+                stare(a);
+            }
+        }
+
+        private List<AfricanElephantEntity> grownMates() {
+            return e.herd().stream().filter(m -> !m.isCalf()).toList();
+        }
+
+        private boolean anotherDefends() {
+            return e.herd().stream().anyMatch(m -> m.isAlive() && m.defending);
+        }
+
+        /** The calves in the middle, the cows on an arc round them toward the threat, 45 degrees apart. */
+        private void ring(LivingEntity a) {
+            Vec3 middle = e.ringAt, spot = middle;
+            if (!e.isCalf()) {
+                List<AfricanElephantEntity> cows = e.herd().stream().filter(m -> m.isAlive() && !m.isCalf() && !m.life().isMale() && !m.defending).toList();
+                int i = HomeGroup.rank(e, cows, HomeGroup::byId);
+                double way = Math.atan2(a.getZ() - middle.z, a.getX() - middle.x) + Math.toRadians(45.0) * (i - cows.size() / 2.0);
+                spot = middle.add(Math.cos(way) * RING, 0.0, Math.sin(way) * RING);
+            }
+            if (HomeGroup.flat(e.position(), spot.x, spot.z) > (e.isCalf() ? 2.6 : 2.0) && e.tickCount - e.alarmSince < 200) {
+                if (e.onFeet() && (e.getNavigation().isDone() || e.tickCount % 10 == 0)) {
+                    go(spot, AfricanElephantEntity.HURRY_PACE);
+                }
+                return;
+            }
+            stare(a);
+        }
+
+        private void defend(LivingEntity a, boolean wronged) {
+            ticks++;
+            double d = e.distanceTo(a);
+            switch (part) {
+                case FLARE -> {
+                    if (once(a, AfricanElephantEntity.FLARE)) {
+                        part(Part.RUSH);
+                    }
+                }
+                case RUSH -> {
+                    if (d < RUSH_STOP || ticks > RUSH_TICKS || e.position().distanceTo(from) > RUSH_FAR) {
+                        e.getNavigation().stop();
+                        if (a instanceof Player p) {
+                            e.warned.warn(e, p);
+                            e.herd().forEach(m -> m.warned.warn(m, p));
+                        }
+                        part(Part.TRUMPET);
+                    } else {
+                        runAt(a);
+                    }
+                }
+                case TRUMPET -> {
+                    if (once(a, AfricanElephantEntity.TRUMPET)) {
+                        part(Part.HOLD);
+                    }
+                }
+                case HOLD -> {
+                    stare(a);
+                    if (ticks > 15 && d < e.chargeReach(a) && Anger.canBeFoe(a)) {
+                        part(Part.CHARGE);
+                    } else if (ticks > HOLD_TICKS || d > AfricanElephantEntity.noticeReach(a) + 2.0) {
+                        e.letBe(a);
+                        e.alarmUntil = 0;
+                    }
+                }
+                case CHARGE -> {
+                    if (ticks > CHARGE_TICKS && !wronged || !Anger.canBeFoe(a)) {
+                        part(Part.HOLD);
+                    } else if (reaches(a, 0.9)) {
+                        e.getNavigation().stop();
+                        part(Part.GORE);
+                    } else {
+                        runAt(a);
+                    }
+                }
+                case GORE -> {
+                    if (e.doing() == AfricanElephantEntity.GORE && e.clipTick() == AfricanElephantEntity.GORE_AT && reaches(a, 1.8) && e.doHurtTarget(a)) {
+                        a.push(0.0, 0.45, 0.0);
+                        a.hurtMarked = true;
+                    }
+                    if (once(a, AfricanElephantEntity.GORE)) {
+                        part(wronged ? Part.CHARGE : Part.HOLD);
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+
+        /** Faces it and plays a one-shot; true once that has played. */
+        private boolean once(LivingEntity a, byte doing) {
+            e.getNavigation().stop();
+            if (!started) {
+                if (e.onFeet() && (face(a.getX(), a.getZ()) || doing == AfricanElephantEntity.GORE)) {
+                    e.setDoing(doing);
+                    started = true;
+                }
+                return false;
+            }
+            if (e.doing() == doing && e.busy()) {
+                face(a.getX(), a.getZ());
+                return false;
+            }
+            return true;
+        }
+
+        private void runAt(LivingEntity a) {
+            if (e.onFeet() && (e.getNavigation().isDone() || e.tickCount % 5 == 0)) {
+                e.getNavigation().moveTo(a, e.speedFor(AfricanElephantEntity.CHARGE_PACE));
+            }
+        }
+
+        /** Whether its tusks reach this one: their boxes less than this far apart. */
+        private boolean reaches(LivingEntity a, double gap) {
+            return e.getBoundingBox().inflate(gap, 0.5, gap).intersects(a.getBoundingBox());
+        }
+    }
+
+    /**
+     * A grown bull pushes a small acacia over, one in 8 days at most ({@code Forest.mayBePushed}: never where trees are few):
+     * he walks up to it, sets his forehead to its trunk and leans in, and it creaks and falls as any tree does. Not while
+     * a player it could fall on stands by, and not with the game rule {@code mobGriefing} off.
+     */
+    static final class PushGoal extends ElephantGoal {
+        /** He looks for a tree this far round (blocks), stands this far from its foot, and gives up after so long (ticks). */
+        private static final int REACH = 24, GIVE_UP = 900;
+        private static final double AT = 3.4, PLAYER_CLEAR = 16.0;
+        private final Trip trip = new Trip();
+        @Nullable
+        private Forest.Tree tree;
+        private int look, ticks;
+        private boolean there, pushed, over;
+
+        PushGoal(AfricanElephantEntity e) {
+            super(e);
+        }
+
+        @Override
+        public boolean canUse() {
+            if (e.tickCount < look) {
+                return false;
+            }
+            look = e.tickCount + 100 + e.getRandom().nextInt(40);
+            if (!e.free() || !e.wantsToPush() || e.busy() || !(e.level() instanceof ServerLevel level)) {
+                return false;
+            }
+            Forest forest = Forest.get(level);
+            tree = forest.near(e.blockPosition(), REACH).stream().filter(t -> Math.abs(t.foot.getY() - e.getY()) < 5 && forest.mayBePushed(t))
+                    .min(java.util.Comparator.comparingDouble(t -> t.foot.distToCenterSqr(e.position()))).orElse(null);
+            return tree != null && playerClear();
+        }
+
+        private boolean playerClear() {
+            return e.level().getNearestPlayer(tree.foot.getX() + 0.5, tree.foot.getY(), tree.foot.getZ() + 0.5, PLAYER_CLEAR, p -> Anger.canBeFoe((Player) p)) == null;
+        }
+
+        @Override
+        public void start() {
+            ticks = 0;
+            there = false;
+            pushed = false;
+            over = false;
+            Forest.get((ServerLevel) e.level()).readyToPush(tree);
+            double dx = e.getX() - tree.foot.getX() - 0.5, dz = e.getZ() - tree.foot.getZ() - 0.5, d = Math.max(0.1, Math.hypot(dx, dz));
+            BlockPos stand = Grazing.grassStand(e.level(), Mth.floor(tree.foot.getX() + 0.5 + dx / d * AT), Mth.floor(tree.foot.getZ() + 0.5 + dz / d * AT), tree.foot.getY(), 3);
+            trip.to(stand != null ? stand : tree.foot);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return e.free() && e.alarm == null && !over;
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            e.pushNext(pushed ? AfricanElephantEntity.PUSH_EVERY : 6000);
+            tree = null;
+        }
+
+        @Override
+        public void tick() {
+            ServerLevel level = (ServerLevel) e.level();
+            Forest forest = Forest.get(level);
+            if (e.doing() == AfricanElephantEntity.SHOVE) {
+                if (!pushed && e.clipTick() >= AfricanElephantEntity.PUSH_AT) {
+                    pushed = playerClear() && forest.pushOver(level, tree);
+                    over = !pushed;
+                }
+                over |= !e.busy();
+                return;
+            }
+            if (pushed || ++ticks > GIVE_UP || !forest.mayBePushed(tree)) {
+                over = true;
+                return;
+            }
+            if (!there) {
+                if (e.onFeet()) {
+                    switch (trip.step(e, e.speedFor(AfricanElephantEntity.WALK_PACE), 0.8, 1.6)) {
+                        case ARRIVED -> there = true;
+                        case CANNOT_REACH, UNLOADED -> over = true;
+                        default -> {
+                        }
+                    }
+                }
+                return;
+            }
+            if (face(tree.foot.getX() + 0.5, tree.foot.getZ() + 0.5) && forest.readyToPush(tree)) {
+                e.setDoing(AfricanElephantEntity.SHOVE);
+            }
+        }
+    }
+
+    /**
+     * Its day with the herd. The leader's place and what is done there are hers ({@link AfricanElephantEntity#lead}); each goes
+     * to a spot of its own round it (a bull 18 blocks off, a calf wherever its mother is), a little after the one before, and
+     * there does its part: feeding, drinking and dust bathing, standing in the shade fanning its ears, or lying asleep while
+     * one of the grown ones stands watch.
+     */
+    static final class DayGoal extends ElephantGoal {
+        private final Trip trip = new Trip();
+        private int seen = -1, wait, tries, pause, acts;
+        @Nullable
+        private AfricanElephantEntity seenLeader;
+        private boolean there = true;
+        /** The water it drinks at (at the water place), and what its trunk is after. */
+        @Nullable
+        private BlockPos drinkAt, plant;
+
+        DayGoal(AfricanElephantEntity e) {
+            super(e);
+        }
+
+        @Override
+        public boolean canUse() {
+            return e.free();
+        }
+
+        @Override
+        public void start() {
+            trip.drop();
+            pause = 40;
+        }
+
+        @Override
+        public void tick() {
+            AfricanElephantEntity lead = e.leader();
+            if (lead.place == null) {
+                return;
+            }
+            if (e.isCalf()) {
+                calf(lead);
+                return;
+            }
+            if (lead != seenLeader || seen != lead.placeNumber) {
+                seenLeader = lead;
+                seen = lead.placeNumber;
+                acts = 0;
+                tries = 0;
+                wait = lead == e ? 0 : 20 + e.rank() * 25 + e.getRandom().nextInt(20);
+                there = false;
+                trip.to(spot(lead));
+            }
+            if (!there) {
+                walk();
+                return;
+            }
+            if (lead != e && e.tickCount % 200 == 0 && e.distanceTo(lead) > (e.life().isMale() ? 34.0F : 18.0F) && !e.down()) {
+                there = false;                               // strayed: back to the herd
+                tries = 0;
+                trip.to(spot(lead));
+                return;
+            }
+            act(lead.does, lead);
+        }
+
+        private void walk() {
+            if (wait > 0) {
+                wait--;
+                return;
+            }
+            if (!e.onFeet()) {
+                return;
+            }
+            switch (trip.step(e, e.speedFor(AfricanElephantEntity.WALK_PACE), 1.2, 3.5)) {
+                case ARRIVED -> there = true;
+                case CANNOT_REACH -> {
+                    if (++tries >= 3) {
+                        there = true;                        // it makes do with where it got to
+                    } else {
+                        wait = 60;
+                        trip.drop();
+                    }
+                }
+                case UNLOADED -> {
+                    e.getNavigation().stop();
+                    there = true;
+                }
+                default -> {
+                }
+            }
+        }
+
+        /** Its own spot round the herd's place: at the water a stand back from the bank its trunk reaches the water from. */
+        private BlockPos spot(AfricanElephantEntity lead) {
+            BlockPos at = lead.place;
+            int rank = e.rank();
+            Vec3 off = rank == 0 ? Vec3.ZERO : HomeGroup.offset(rank, e.life().isMale() && e.grown() ? 18.0 : 5.0 + rank % 3);
+            int x = Mth.floor(at.getX() + 0.5 + off.x), z = Mth.floor(at.getZ() + 0.5 + off.z);
+            drinkAt = null;
+            if (lead.does == Does.WATER) {
+                BlockPos near = new BlockPos(x, at.getY(), z);
+                BlockPos[] bank = LandReady.at(e.level(), near) ? WarthogGoals.bank(e.level(), near, 12) : null;
+                if (bank != null) {
+                    drinkAt = bank[1];
+                    double dx = bank[0].getX() - bank[1].getX(), dz = bank[0].getZ() - bank[1].getZ();
+                    double back = e.look().trunk * e.drawnSize() - 0.4;
+                    BlockPos stand = Grazing.grassStand(e.level(), Mth.floor(bank[1].getX() + 0.5 + dx * back), Mth.floor(bank[1].getZ() + 0.5 + dz * back), bank[0].getY(), 1);
+                    return stand != null ? stand : bank[0];
+                }
+            }
+            BlockPos stand = Grazing.grassStand(e.level(), x, z, at.getY(), 5);
+            return stand != null ? stand : at;
+        }
+
+        /** What it does at its place; between two doings it stands a while. */
+        private void act(Does does, AfricanElephantEntity lead) {
+            if (does == Does.SLEEP) {
+                sleep(lead);
+                return;
+            }
+            if (e.down()) {
+                e.onFeet();
+                return;
+            }
+            if (e.busy()) {
+                during();
+                return;
+            }
+            if (!e.getNavigation().isDone()) {
+                return;                                      // a few steps on
+            }
+            if (--pause > 0) {
+                return;
+            }
+            pause = 40 + e.getRandom().nextInt(120);
+            int dice = e.getRandom().nextInt(100);
+            if (does == Does.WATER && drinkAt != null && acts < 5) {
+                if (!face(drinkAt.getX() + 0.5, drinkAt.getZ() + 0.5)) {
+                    pause = 1;
+                    return;
+                }
+                e.setDoing(acts < 3 ? AfricanElephantEntity.DRINK : AfricanElephantEntity.DUST);
+                acts++;
+                pause = 30 + e.getRandom().nextInt(60);
+            } else if (does == Does.FEED) {
+                feed(dice, lead);
+            } else {
+                e.setDoing(dice < 80 ? AfricanElephantEntity.EAR_FAN : dice < 92 ? AfricanElephantEntity.DUST : AfricanElephantEntity.CALM);
+            }
+        }
+
+        /** Feeding: mostly grass, crown leaves when there are any over its head, a few steps on, its ears; now and then a call. */
+        private void feed(int dice, AfricanElephantEntity lead) {
+            Vec3 tip = e.trunkTip();
+            if (dice < 35 && leavesAt(tip)) {
+                e.setDoing(AfricanElephantEntity.BROWSE);
+                return;
+            }
+            if (dice < 70) {
+                BlockPos at = BlockPos.containing(tip.x, e.getY(), tip.z);
+                plant = LandReady.at(e.level(), at) ? Grazing.plantNear(e.level(), at, 1) : null;
+                if (plant != null || grassAt(at)) {
+                    e.setDoing(AfricanElephantEntity.FEED);
+                    return;
+                }
+            }
+            if (dice < 88) {
+                Vec3 to = trip.stand() == null ? e.position() : Vec3.atBottomCenterOf(trip.stand());
+                double way = e.getRandom().nextDouble() * Math.PI * 2.0, far = 2.0 + e.getRandom().nextDouble() * 4.0;
+                BlockPos stand = Grazing.grassStand(e.level(), Mth.floor(to.x + Math.cos(way) * far), Mth.floor(to.z + Math.sin(way) * far), e.getBlockY(), 2);
+                if (stand != null) {
+                    go(Vec3.atBottomCenterOf(stand), AfricanElephantEntity.WALK_PACE);
+                }
+                pause = 20;
+            } else {
+                e.setDoing(lead == e && dice == 99 ? AfricanElephantEntity.TRUMPET : AfricanElephantEntity.EAR_FAN);
+            }
+        }
+
+        private boolean grassAt(BlockPos at) {
+            return LandReady.at(e.level(), at) && e.level().getBlockState(GroundTop.cell(e.level(), at).below()).is(BlockTags.DIRT);
+        }
+
+        /** Whether leaves hang where its raised trunk reaches: 3 to 7 blocks up, a little past where it comes down. */
+        private boolean leavesAt(Vec3 tip) {
+            return leaf(tip) != null;
+        }
+
+        @Nullable
+        private BlockState leaf(Vec3 tip) {
+            BlockPos at = BlockPos.containing(tip.x, e.getY(), tip.z);
+            if (!LandReady.at(e.level(), at)) {
+                return null;
+            }
+            int from = Math.round(e.getBbHeight() * 0.8F), to = Math.round(e.getBbHeight() * 1.6F);
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, from, -1), at.offset(1, to, 1))) {
+                BlockState s = e.level().getBlockState(p);
+                if (s.is(BlockTags.LEAVES)) {
+                    return s;
+                }
+            }
+            return null;
+        }
+
+        /** What happens while its clip plays: the grass cropped (a tall one to a short one, never the ground bared), leaves torn. */
+        private void during() {
+            if (e.clipTick() != AfricanElephantEntity.PLUCK_AT || !(e.level() instanceof ServerLevel level)) {
+                return;
+            }
+            Vec3 tip = e.trunkTip();
+            if (e.doing() == AfricanElephantEntity.FEED) {
+                Grazing.crop(e, plant, false);
+                e.playSound(SoundEvents.GRASS_BREAK, 0.8F, 0.7F);
+                e.heal(1.0F);
+            } else if (e.doing() == AfricanElephantEntity.BROWSE) {
+                BlockState leaf = leaf(tip);
+                if (leaf != null) {
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, leaf), tip.x, e.getY() + e.getBbHeight(), tip.z, 25, 0.5, 0.4, 0.5, 0.02);
+                    e.playSound(SoundEvents.AZALEA_LEAVES_BREAK, 1.2F, 0.7F);
+                }
+                e.heal(1.0F);
+            }
+        }
+
+        /** Asleep, a grown one on its feet at a time, two minutes each. */
+        private void sleep(AfricanElephantEntity lead) {
+            if (e.herd().stream().anyMatch(m -> !m.isCalf()) && !e.isCalf()) {
+                List<AfricanElephantEntity> grown = e.herd().stream().filter(m -> m.isAlive() && !m.isCalf()).toList();
+                if (Math.floorMod(e.clock() / 2400, grown.size() + 1) == HomeGroup.rank(e, grown, HomeGroup::byId)) {
+                    if (e.down()) {
+                        e.onFeet();
+                    } else if (!e.busy() && --pause <= 0) {
+                        pause = 200 + e.getRandom().nextInt(200);
+                        e.setDoing(AfricanElephantEntity.EAR_FAN);
+                    }
+                    return;
+                }
+            }
+            if (e.down() || !e.busy() && --pause <= 0) {
+                e.want(AfricanElephantEntity.REST);
+            }
+        }
+
+        /** A calf by its mother: after her when she is more than 5 blocks off, else feeding, dusting, fanning; asleep when she is. */
+        private void calf(AfricanElephantEntity lead) {
+            AfricanElephantEntity by = e.guardian();
+            if (by == e) {
+                act(lead.does == Does.WATER ? Does.FEED : lead.does, lead);
+                return;
+            }
+            double d = e.distanceTo(by);
+            if (d > 5.0 || !e.getNavigation().isDone() && d > 3.2) {
+                if (e.onFeet() && (e.getNavigation().isDone() || e.tickCount % 10 == 0)) {
+                    e.getNavigation().moveTo(by, e.speedFor(d > 10.0 ? AfricanElephantEntity.HURRY_PACE : 1.6));
+                }
+                return;
+            }
+            if (!e.getNavigation().isDone()) {
+                e.getNavigation().stop();
+            }
+            if (lead.does == Does.SLEEP) {
+                sleep(lead);
+            } else {
+                trip.to(e.blockPosition());
+                act(lead.does == Does.WATER ? Does.SHADE : lead.does, lead);
+            }
+        }
+    }
+}

@@ -1,0 +1,5 @@
+{
+  "_note": "The African elephant (2026-12-21): once per chunk; the feature asks whether the chunk is an elephant site (worldgen/ElephantHerds: woodland or open woodland with water near, about one to every 400 blocks) and lays a herd or a lone bull, kept for good.",
+  "feature": "antcolonies:elephant_herds",
+  "placement": []
+}

@@ -102,6 +102,10 @@ public class SavannaFeatures {
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.RaisinBushFeature> RAISIN_BUSHES =
             FEATURES.register("raisin_bushes", () -> new com.antcolonies.savanna.worldgen.RaisinBushFeature(NoneFeatureConfiguration.CODEC));
 
+    /** New land's elephants, a herd or a lone bull on each elephant site (2026-12-21; .../biome_modifier/elephant_herds.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.ElephantHerds> ELEPHANT_HERDS =
+            FEATURES.register("elephant_herds", () -> new com.antcolonies.savanna.worldgen.ElephantHerds(NoneFeatureConfiguration.CODEC));
+
     /** New land's woodland thickets and flower drifts, river lily patches and impala lilies (2026-12-07; .../biome_modifier/woodland_plants.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.WoodlandPlantFeature> WOODLAND_PLANTS =
             FEATURES.register("woodland_plants", () -> new com.antcolonies.savanna.worldgen.WoodlandPlantFeature(NoneFeatureConfiguration.CODEC));
