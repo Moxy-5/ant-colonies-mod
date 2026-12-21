@@ -8,20 +8,23 @@ for the number there).
 
 | Part | Left |
 |---|---|
-| In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 21 |
-| In the game: C, small or rare | 124 |
+| In the game: A, it breaks play | 4 |
+| In the game: B, it looks or plays wrong | 50 |
+| In the game: C, small or rare | 179 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 222 |
 | Tool faults | 18 |
 
-## A: it breaks play (1)
+## A: it breaks play (4)
 
 Something a player meets goes wrong in a way that matters: a crash, a freeze, a system that does not do its job.
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
+- **R20-1** Hyenas are eating a carcass, or walking to one. The player walks up to them (7 blocks for one or two hyenas, 3.5 for a clan of three or more), or a lion comes near a lone hyena at a carcass. The world crashes ("Ticking entity") on the very next tick. Hitting a hyena at its meal does it about every other time.
+- **R20-2** A cheetah wandering across a stream, or ending a run in one, stops at the first wet step and stays there, bobbing on the spot day and night, never hunting, resting or drinking again.
+- **R20-3** In a world on day 30 the owner types `/time set day`. Young trees stay the size they are, grown ones never age, die, or drop branches and sticks (termite food, the eagles' nest sticks), until the world's day number has passed 30 again. Someone who types `/time set day` each evening instead of sleeping keeps the world on day 0, and there no tree ever grows at all. Nothing in the game says so.
 
-## B: it looks or plays wrong (21)
+## B: it looks or plays wrong (50)
 
 A player will likely see it, and the game goes on.
 
@@ -46,8 +49,37 @@ A player will likely see it, and the game goes on.
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 - **R12-94** At the start of a sharp turn her planted paws skid briefly, typically about 0.7 px a tick (up to 1.5, about 3 px in all).
 - **R12-96** On a gentle bend the lioness's tail swings round from its root far harder than when she walks a sharp turn clip (about 127 degrees off the trunk against the clips' 74 at the tightest).
+- **R20-4** On the gold plains, often a pair or trio of cheetahs where the plan says one. On the deadwood flats, a crowd of up to about 20 hyenas in one place, where the plan says 3 to 5 grown and up to 2 cubs. They then stay as long as a player is near.
+- **R20-5** Fence in, pit or carry off by boat the leading female, or let her lie on a ledge or island the others cannot get to: the rest of the clan press at the nearest point, never lie down, patrol or drink, and the game slows for as long as it lasts.
+- **R20-6** (a) A pride pulls down a grown buffalo. When it dies the lionesses do not stand up: they keep clamping or pressing down on thin air, and then slide to the carcass in that pose until they lie down to eat. (b) You shoot the buffalo they are holding (or it dies in deep water): no carcass is theirs, and each lioness then stands rearing or crouched in her hold for the rest of the night: no walk, no drink, no roar. (c) You hit a lioness while she holds a buffalo: she lets go, turns to you, and never strikes; afterwards she is stuck as in (b).
+- **R20-7** A pride near you hunts every couple of days. The buffalo's bull and the calf's mother toss a lioness now and then. Each toss stays on her for good: after about six in her whole life she drops dead, however long ago the others were and however well she has eaten. Lions do not breed yet and are only laid in new land, so a pride you leave living beside you loses its lionesses one by one, and with the last of them it never hunts again. A lion you once hit is as weak a month later, and only a healing potion helps it.
+- **R20-8** Lead a buffalo away to a pen at your base. Once its pan is far enough away not to be loaded, it never grazes, drinks or lies down again, day or night. It still warns, charges and runs. A smaller form: fenced in near its pan, it stands for the rest of that part of the day.
+- **R20-9** You come at a herd from the land side, with a river behind it. The herd scatters, then gathers again in the open water: all of them bobbing, looking back for 20 seconds, then "grazing" on the water with heads down. If the bank is more than 6 blocks off they stay until the next drink (10:30), the night, or a new fright. That can be several minutes, in crocodile water. This is the half of R14-2 that its fix did not reach.
+- **R20-10** You lead a few impala home and pen them more than 48 blocks from where they came from: every morning and afternoon the leader pushes along the side of the pen that faces its old home, and none of them settles to graze. It also happens in a pen built round a herd where it lives: each young ram, once a teen, takes a bachelor herd up to 160 blocks away as his home and spends his life at the fence.
+- **R20-11** Go down the hole at night (you have to crouch in the tunnel, so the sow never notices you), or dig down into the chamber, and hit them. No warthog wakes, runs or turns its tusks. You can kill the whole family one after another in their beds. By day the same goes for a family hiding after a flight.
+- **R20-12** A week or so after you find a new family, its sow sleeps out on the grass at night while one of her grown children lies in the burrow. If that one is a son, no boar comes to the family any more, though the sow is alive and well.
+- **R20-13** Pen a leopard tortoise in with tall grass or a bush right outside the fence. At dusk it walks up to the fence and goes on walking on the spot all night instead of pulling into its shell. The same happens at midday with a tree's shade just outside, and from 15:00 to 18:30 with water just outside. The same again next day.
+- **R20-14** Shoot a piglet dead with a full-drawn arrow from 15 blocks: its mother and the others graze on beside the body. Kill one with an iron sword: the sow never turns her tusks on you, she only runs because you stand near.
+- **R20-15** Hit a python that lies basking, in its shade coil, or asleep after a meal. The whole snake goes from a coil to a straight line in about half a second (its head comes out 2.5 to 5.5 blocks away, by its size) and is off. It should unwind first with its uncoiling clip, which lasts 2 seconds. When it is only pressed, not hit, it does unwind properly.
+- **R20-16** Stand on a roof, a cliff or in a tree up to about 14 blocks over a python, fly over it in creative, or mine under it: it rears up and hisses at you as if you stood beside it, and after 10 seconds it leaves its rest and flees. Right above or below its coil it retreats almost at once. Beside a base with a cellar or a mine it gets no rest and its evening hunt is broken off.
+- **R20-17** Even where the ground is flat enough, the family often comes home another way and walks past out of reach.
+- **R20-18** You chop the log or limb over a hanging hive (or a piston or a blast takes it, or its tree falls). The comb pops, its bees fly up and are gone, and the colony is dead. Hitting the comb itself brings out up to 120 angry bees, so chopping one block higher is the safe way to be rid of any hanging hive. When a tree falls, a hive in its trunk sends its bees off as a swarm to a new home; one hanging from its bough simply dies.
+- **R20-19** Fight a spider at its hole, the usual way to kill one. After the killing blow its body, already playing its death clip, keeps swinging round to face you or slides up out of the hole onto the rim, and it goes on rasping. Standing right at the hole without creative mode, you can also be struck and poisoned by the dead spider. It then disappears.
+- **R20-20** Break the top block of a spider's burrow. The spider comes out (as the new fix wants) and lives on without one. But at night it climbs down into the hole you left and stands there; it never crouches in ambush, and the first insect it catches it holds in its jaws without end, hunting no more, until something scares it. Break the block under it too, as anyone digging the burrow out does, and it walks into the two-deep pit that same night and cannot get out again.
+- **R20-21** Put a block on the silk on the side away from the chamber (one of the eight squares round the hole; you cannot see which). At 19:00 the spider climbs out into the inside of that block and is hurt; afterwards it climbs on top of the block and stands there day and night. Dig that square out instead and it stands down in the dent. Its burrow is whole and empty beside it. What it catches out there it carries without end.
+- **R20-22** By a broad river on a rainy night, moths that wander out over the water stop there one by one and hover on the spot for the whole rain. One that is out over open water at 4:30 in the morning, with no tree near, hovers there all day. The plan says it rests on the nearest perch in rain and goes to a roost at dawn.
+- **R20-23** The player chops through the foot of a grown acacia. It creaks 2 seconds and swings over for 3, away from him. The moment it lands he dies (15 hearts of damage without armour) if he still stands on one of the low root steps round the trunk or in the notch he chopped, though nothing fell on him. An animal resting on the root steps dies the same way.
+- **R20-24** The player saws the trunk of an umbrella thorn, camel thorn or baobab right through at the height of his eyes, one block above the ground, and leaves the lowest layer. Trunk and crown stay in the air, and stay there for days. The shepherd's tree, fig, corkwood, river trees, leadwood and mopane do fall when cut at any height, so it looks like a mistake.
+- **R20-25** The player chops through a camel thorn or umbrella thorn to get wood. The few trunk blocks he chops out of the foot give camel thorn or umbrella thorn logs. Then the tree falls, and the whole log, all the rest of its wood, gives "Bleached Log" and "Peeling Bleached Log". Put in a crafting table they make nothing. They burn in a furnace and make charcoal, no more. The same for every dead acacia of new land.
+- **R20-26** A bare dead thorn, one covered in mud, or a baobab fallen into a heap stands there as a full green tree after `/time set day`. A bare one can do it before the player's eyes; the others when nobody looks. It is still "dead" in the book, so it does not grow, and when the old day number comes round again it loses its leaves a second time.
+- **R20-27** The owner types `/time set day` each evening, or `/time set 9000` three times to watch the eagle. The first time the eagle hunts, the python lies in wait, the lions hunt at dusk, the warthogs wallow. After that, none of them ever does it again, also after quitting and coming back, until the day number is another one.
+- **R20-28** The player puts a lead on a gemsbok, tortoise, otter, cheetah, hare, vulture, crocodile and so on, ties it to a fence at home and goes off. Beyond 128 blocks it is gone at once; between 96 and 128 blocks (64 for the insects) it goes within a minute or so. Only the knot is left on the fence. A cow or a horse stays. (A name tag does keep it.)
+- **R20-29** Put a fence between a sow and her piglets (or an impala ewe and her fawn), or let one drop into a hole two deep, or put the mother in a boat. The young one walks to the nearest point and stands there, day and night; it never grazes or lies down while she is in reach of its search (48 blocks piglet, 64 fawn). Each such young one asks for a full route search every second tick, and a sow's whole litter does it together.
+- **R20-30** Lead one gemsbok into a pen, or fence off a piece of the plain: the one whose herd stands more than 10 blocks beyond the fence (a calf 5) stands at the fence for as long as they are within 32 blocks. No tick cost worth naming (one search a second).
+- **R20-31** A player who pens one sow sees the wild boar stand at the fence from about 14:00 until dusk, every day, neither grazing nor drinking.
+- **R20-32** Nothing to see by itself: a slower game for as long as an animal stands at a fence. Worst when several do at once: a cheetah after your penned impala (1024 squares, 20 times a second, for up to a minute and a half), a clan of hyenas at a carcass behind a wall (896 each, 45 s), a sow's litter (finding 1).
 
-## C: small or rare (124)
+## C: small or rare (179)
 
 Hard to notice, or it needs an unusual case.
 
@@ -175,6 +207,61 @@ Hard to notice, or it needs an unusual case.
 - **R19-6** With the Blindness or Darkness effect (or a very short view distance) everything goes black, but light shafts up to 44 blocks off and the falls' rainbow (up to 80) still glow in the black.
 - **R19-7** After a resource pack change (or F3+T) that moves the block pictures about, some earth edges may show bits of other blocks, till the next reload. Needs chunks being built during the reload, so mostly while land is still loading or on a server (single player is paused meanwhile).
 - **R19-8** When a trunk turns dead or burnt, one hole in sixteen (its halves in two chunk sections) can keep the old bark on its lower half until something near it changes.
+- **R20-33** The lionesses kill across a pan's arm, a ravine or your fence from the den. The male and the cubs set off, stop at the nearest point on their side and stand there, facing the kill, through the night and the next day: no patrol, no drink, no resting, until the meat is gone.
+- **R20-34** Put a fence or a wall between a calf and its mother, or let her stand behind a 2-high ledge or a wide trunk: the calf walks on the spot with its face against it for as long as she stays there, even with an open way round. If she is penned and it is not, that is until it grows up.
+- **R20-35** The bull is killed, by you or by lions. The cows live on but no calf is ever born, and the herd only gets smaller. New buffalo come only with new land.
+- **R20-36** It falls into a dug pool, or a river bend with a raised bank. It swims to the nearest bank, pushes against it and bobs there, though there is a low bank a few blocks along.
+- **R20-37** On a slope or beside a trunk (they rest under trees at midday, when births come) the fawn appears inside the block at its mother's left. It is hurt at once, and the whole herd bolts with nothing there. The fawn's hidden first day is over before it began. A gemsbok calf beside a one-block step is not hurt, but lies sunk in the ground for its first 2.5 minutes; beside a trunk or a two-block step it can suffocate.
+- **R20-38** A grown son driven out by his father never joins anybody: he turns round every 10 seconds.
+- **R20-39** For the fawn's first day (about 7 minutes of daylight) the herd walks toward home, back to the fawn, toward home again, and hardly grazes.
+- **R20-40** A ewe in a pit or behind a fence, over 12 blocks from the lead ewe: the ram trots at the obstacle most of the morning and afternoon, every day, instead of grazing.
+- **R20-41** A fawn whose nearest tall grass is behind a fence stands and walks at it all day instead of lying hidden.
+- **R20-42** Kill a grazing impala outright: in a quarter of a second it is on its belly, then rolls over, instead of falling from its feet. If you are within 8 blocks it may then switch to the standing death half way.
+- **R20-43** On the morning after a litter has grown up in the night, the young ones pop up on the grass over the burrow, walk a step or two there, drop back into the tunnel, and come out of the hole in one clump with their mother. The same happens that night if something comes to the mouth.
+- **R20-44** In the days when a first litter is half grown and a second one is born, two young warthogs come up the tunnel exactly inside each other and part only on the grass.
+- **R20-45** Nothing to see but a family that stays small: a sow the boar did visit never has piglets.
+- **R20-46** A boar who comes home late from a sow backs down into the burrow where his mate already lies, and in the morning the two come out as one.
+- **R20-47** A leopard tortoise that has walked or been pushed into water over its depth floats there almost on the spot, a block in about half a minute, and may spend its night there.
+- **R20-48** Tie a warthog to a fence post 7 to 10 blocks from its chamber, or stand at the mouth holding its lead at dusk: once it lies down inside it is pulled up through the ground and hangs there lying, asleep, till morning.
+- **R20-49** Lay planks or a floor over the trench, or put a fence across its top, with the family inside. In the morning they come out through it.
+- **R20-50** A piglet you gave a name tag, or lead about, is drawn off and swallowed whole: no drops, no death message.
+- **R20-51** Build a pen close round a coiled python. When it uncoils, its head is put 2.5 to 5.5 blocks away (by its size), past the fence, or inside the wall, where it takes damage until it is out. Leaving the world while it lies coiled does the same.
+- **R20-52** Stand right against the inside of your one-block wall with a python facing you just outside: it hisses at you through the wall and bites you through it. The badger snarls and snaps the same way; through a door, a pane or a fence more easily still.
+- **R20-53** Dig under, or put a block into, the back half of a python lying uncoiled: the body does not sink or give way until the snake crawls off.
+- **R20-54** Kill it in its hiss or its coiled fortress: one or two more hisses come from the dead body.
+- **R20-55** Hold the shears on a ripe hive for six or seven cuts, no fire under it. Its angry cloud pours out at you. Within two seconds (between 9:00 and 15:00, dry), while they chase you, the whole colony pours off the same comb a second time as a calm swarm, more bees than there were, and flies off; the comb turns old and empty. When you get away, the angry cloud flies back, settles on the empty comb and vanishes into it.
+- **R20-56** Breaking into a hollow hive, and breaking it away once open, takes 3 seconds each with any tool, a diamond axe too, while the trunk round it and an empty tree hole go quickly.
+- **R20-57** Right-click one of the real bees (or the queen in an opened hollow) with a lead or a named name tag. It takes it. A little later the bee goes into its hive, or you walk away, and the item is gone for good.
+- **R20-58** Stand within 16 blocks of a hive (or near a flying swarm), change the language or a resource pack, or press F3+T. Nearly always fine; now and then the game stops with a crash report.
+- **R20-59** The fix of R16-3 sends it out again after `/time set night`. Each time it skips the patches of the times before, going further off, and when all within 12 blocks are used up (sooner where plants are few) it climbs out and goes straight home.
+- **R20-60** Two crickets on the far side of a fence, or up a two-block ledge, within 6 blocks: the spider stands there turning from one to the other, and neither searches on nor goes home, dawn or not.
+- **R20-61** Dig down beside the hole and in from the side. The spider lies there and does not react to being hit.
+- **R20-62** Hit it just before it picks its prey up: the prey is gone, and two seconds later its body is back on the ground.
+- **R20-63** At the edge of a savanna with a rocky steppe river near, the strip outside gets somewhat more monsters at night than the rule means (each 4 chunks of river in reach allow about one more).
+- **R20-64** A moth circles your torch or lantern. Break it or carry it off: the moth goes on flying round the empty spot for up to 2 minutes, then rests 2 to 4 minutes beside where it was.
+- **R20-65** A moth is crawling in among a comb's bees or over a hollow's sill, and you punch it once, or your sword's sweep touches it as you fight the bees. If it lives, it stays there with its legs walking, day and night. It does not squeak, fly off or react to you.
+- **R20-66** At night you break a wild comb with a moth on it: the moth goes on sitting where the comb was. From a felled or broken hollow the moth is unseen; up to a minute later it appears in the air and walks a few steps on nothing. In 1 of 6 raids it drops dead there, "stung" by bees that are gone.
+- **R20-67** You walk about or build round a lone tree (common in the open savanna). A cicada low on the trunk gives its frightened squawk, stays where it is, and squawks again about every 15 to 19 ticks (just under a second), until you step away or stand quite still for 10 seconds.
+- **R20-68** You hit a cicada on a trunk. Its body slides into the tree and is gone from sight, or (a trunk one block thick) comes out behind it; killed by something that does not push it, it lies on its back in the air at the bark, its half in the wood. It never drops at the foot of the tree in front of you, as the code means it to.
+- **R20-69** In the savanna by day, cicadas come to sit and sing on the log walls or pillars of a player's house, inside too where a log stands to the top of its column with a free side. The plan says "real bark of living trees only".
+- **R20-70** In the evening or at night at a river bank with half-eaten fish on the shallow bed, an armored cricket leaves the grass, walks into the water and creeps along the top at about a block in 36 seconds. Over a fish one block down it "eats", floating above it; over one two blocks down it gives up there and creeps back out.
+- **R20-71** The player chops an acacia through and quits (or dies and wakes far away) while it creaks or falls. Back in the world: if it was already swinging, the whole tree is gone and no log lies there; if it was still creaking, the bare dead tree hangs over its cut foot for good and no longer rots, falls or answers to the axe.
+- **R20-72** A creeper goes off in or beside a shepherd's tree, corkwood, rock fig, river tree, fever tree or mopane and takes the middle of a bough: the outer half with its leaves stays in the air. Cut by hand it would come down within a second.
+- **R20-73** A fallen log that lies against another giant tree crumbles after its time (days for a rotten one, some months for a sound one) and eats the lowest blocks of the living tree beside it, which may then fall. The same for a player's build of this mod's logs standing where the log's shape reaches.
+- **R20-74** The player plants a mopane seedling within about two blocks of another mopane, or under a ceiling 2 or 3 blocks up. Days later, as one gets its taller trunk, it falls over with a crash and lies there as a log.
+- **R20-75** After `/time set day` in an old world no young trees come up in land the player had already been to, however much it rains.
+- **R20-76** With `doDaylightCycle` off, or `/time set day` each evening, a picked or fallen bunch stays bare for good. After one `/time set` some trees may wait up to one round (10 days for figs, 30 for doum nuts).
+- **R20-77** The python waits by the warthogs' burrow in the late afternoon; the owner types `/time set day`. It lies there until 18:30 of the new day instead of living its day.
+- **R20-78** A hollow trunk killed by fire, which should smoke for a short while, smokes on until the old day number comes again. A tree that has once been through a fire is not touched by the next. Both end when the world is closed and opened, as neither is saved. A fallen log also waits that long with crumbling away, and that does not end with a restart.
+- **R20-79** Quit in the half second to second between the bug's grab and its first sip, and come back: the tadpole or small fish hangs on it without moving, cannot be hurt, and is neither eaten nor freed until the bug hunts again, is hurt or dies. Rare.
+- **R20-80** Wade through mud, quit with muddy arms and legs, open the world again: your own arms, your body in third person and your muddy footprints are clean, though the game (and other players) still has you muddy. When the mud next dries or washes a step it is suddenly all there again.
+- **R20-81** Build a wall or fence between a crocodile and her nest while she is off it, or lead her out: she presses at the nearest point day and night. She does not sun herself or go to the water, and (as any guarding mother) does not hunt. If the nest is dug up meanwhile she goes on guarding the empty spot. The hatchlings kept from their nursery place and the bullfrog father kept from his eggs stand the same way, only until their days of care are over.
+- **R20-82** Two crocodiles, monitors, bullfrogs, crabs, snails, catfish or tilapia with the nearest ready mate behind a fence or in the next pool: the suitor stands at the fence two minutes at a time, a two-second pause between. A second mate beside it, a block farther than the first, is never asked, so the pair you expect does not breed. A male crocodile does not hunt meanwhile.
+- **R20-83** A tilapia in a pond with a second pool of thick algae beside it swims at the bank between, waits 5 to 15 s and swims at it again: it never feeds on the thinner algae in its own pond. A crab, a snail, a monitor, a bullfrog, a hyena or a flock of vultures does the same with food behind a fence or glass. None starves (hunger kills none of them); the player sees an animal busy at a wall.
+- **R20-84** A stick or dry tuft on the ground in a walled yard or a narrow gully near a nest being built: an eagle circles low over it for hours, does not hunt, and the nest is not finished while that stick lies there.
+- **R20-85** (a) You drain or fill a hippo pool while the pod is out grazing at night. In the morning every hippo stands on the grass, even with a lake 15 blocks away, and never goes to water again; it only grazes by night. (b) You bring a hippo to your own lake far away (a lead, a boat, `/tp`). It never swims about there and never goes out to graze: it floats at one spot. If it is put down on land beside the lake it does not go in.
+- **R20-86** A male bullfrog that has laid with a female guards the eggs. Lead him, boat him or send him away (another base, the Nether) before they hatch: from then on the game loads the eggs' land on the spot once a second as long as he lives in loaded land, a small hitch each time; if that land was never made (the same numbers in the Nether), it is made.
+- **R20-87** Hit a grown warthog; it charges and hooks. Kill it in that moment and the dying body still takes two hearts and tosses you. The tortoise's snap has the same gap (half a heart), but only if your second blow kills it.
 
 ## Waiting for your call (26)
 
@@ -602,7 +689,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-662 findings: 336 left (above), 326 done (below). The plan: `docs/plans/code-review.md`.
+749 findings: 423 left (above), 326 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -625,6 +712,7 @@ Faults in the test and film tools, not in the game.
 | 17 | the making of new land | 8 | 5 | 3 |
 | 18 | trees, plants and blocks | 15 | 7 | 8 |
 | 19 | drawing and sounds | 8 | 5 | 3 |
+| 20 | the second, slower read | 87 | 87 | 0 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -1010,3 +1098,7 @@ Faults in the test and film tools, not in the game.
 - **R19-1** (B) The wind of the rocky steppe is heard deep underground
 - **R19-2** (B) After a resource reload, falling leaves, falls' foam and spray, shimmer, ripples and midges come back thin or not at all
 - **R19-3** (B) The lump in a feeding rock python is wide but never tall
+
+## Check these
+
+- Review status line not read clearly (counted as half fixed; add a clearer line): R20-17: says it is the user's call but has no '**Your call (date):**' line
