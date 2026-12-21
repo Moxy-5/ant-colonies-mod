@@ -172,7 +172,7 @@ final class ImpalaRams {
 
         RamGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
         }
 
         private boolean able() {
@@ -450,7 +450,7 @@ final class ImpalaRams {
 
         HerdedGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.JUMP));
+            setFlags(EnumSet.of(Goal.Flag.MOVE));
         }
 
         @Override
@@ -509,7 +509,7 @@ final class ImpalaRams {
 
         GiveWayGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
         }
 
         @Override
@@ -760,7 +760,7 @@ final class ImpalaRams {
 
         PlaySparGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
         }
 
         @Override
@@ -973,7 +973,7 @@ final class ImpalaRams {
 
         SparGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
         }
 
         @Override
