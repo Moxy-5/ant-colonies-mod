@@ -236,7 +236,8 @@ public class WarthogTests {
 
     /**
      * At midday (11:30), wet savanna mud 10 blocks off (kept wet by a pool beside it): a sow goes to it, wallows
-     * ({@code wallow_roll}) and comes out coated, and her piglet wallows beside her.
+     * ({@code wallow_roll}) and comes out coated, and her piglet wallows beside her. A boar coming from the south wallows
+     * too (review R14-5: from the south or the east a grown one stopped at the mud's edge and gave up).
      */
     @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
     public static void warthogsWallowInWetMudAtMidday(GameTestHelper helper) {
@@ -251,14 +252,16 @@ public class WarthogTests {
         }
         level.setBlock(helper.absolutePos(new BlockPos(35, GROUND, 24)), Blocks.WATER.defaultBlockState(), 2);   // keeps it wet
         List<WarthogEntity> fam = family(helper, 20, 24, 1);
-        WarthogEntity sow = fam.get(0), piglet = fam.get(1);
-        boolean[] sowRolled = {false}, pigletRolled = {false};
+        WarthogEntity sow = fam.get(0), piglet = fam.get(1), boar = warthog(helper, 32, 36, Sex.MALE, false, null);
+        boolean[] sowRolled = {false}, pigletRolled = {false}, boarRolled = {false};
         helper.onEachTick(() -> {
+            boarRolled[0] |= boar.doing() == WarthogEntity.WALLOW_ROLL;
             sowRolled[0] |= sow.doing() == WarthogEntity.WALLOW_ROLL;
             pigletRolled[0] |= piglet.doing() == WarthogEntity.WALLOW_ROLL;
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(sowRolled[0], "the sow has not wallowed yet: " + sow.about());
+            helper.assertTrue(boarRolled[0], "the boar from the south has not wallowed yet: " + boar.about());
             helper.assertTrue(pigletRolled[0], "her piglet has not wallowed yet: " + piglet.about());
             helper.assertTrue(MudCoat.coverage(sow) >= 4, "the sow's coat is only " + MudCoat.coverage(sow) + " of 7 mud");
             helper.assertTrue(MudCoat.coverage(piglet) >= 2, "the piglet's coat is only " + MudCoat.coverage(piglet) + " of 7 mud");
@@ -269,7 +272,7 @@ public class WarthogTests {
 
     /**
      * At 9:30 a boar with a pool 10 blocks off goes and drinks at its edge ({@code drink}, its snout over the water), then
-     * goes on grazing and does not drink again that day.
+     * goes on grazing and does not drink again that day. So does one coming from the east (review R14-5).
      */
     @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
     public static void aWarthogDrinksOnceADay(GameTestHelper helper) {
@@ -282,9 +285,11 @@ public class WarthogTests {
             }
         }
         WarthogEntity w = warthog(helper, 20, 24, Sex.MALE, false, null);
+        WarthogEntity east = warthog(helper, 43, 24, Sex.MALE, false, null);
         int[] drankAt = {-1}, doneAt = {-1};
-        boolean[] again = {false};
+        boolean[] again = {false}, eastDrank = {false};
         helper.onEachTick(() -> {
+            eastDrank[0] |= east.doing() == WarthogEntity.DRINK;
             boolean drinking = w.doing() == WarthogEntity.DRINK;
             if (drinking && drankAt[0] < 0) {
                 drankAt[0] = (int) helper.getTick();
@@ -299,6 +304,7 @@ public class WarthogTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(drankAt[0] >= 0, "it has not drunk yet: " + w.about());
             helper.assertTrue(doneAt[0] >= 0 && helper.getTick() >= doneAt[0] + 400, "it has not finished drinking and grazed on a while");
+            helper.assertTrue(eastDrank[0], "the one from the east has not drunk: " + east.about());
             helper.assertFalse(again[0], "it drank a second time the same day");
             SavannaMod.LOGGER.info("[warthog] drink: at tick {}, done at {}", drankAt[0], doneAt[0]);
         });

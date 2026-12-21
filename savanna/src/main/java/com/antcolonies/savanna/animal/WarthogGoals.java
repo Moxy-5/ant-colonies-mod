@@ -56,6 +56,12 @@ final class WarthogGoals {
      * long and lies down where it is, looking for a way this often.
      */
     static final int RUN_NO_NEARER = 100, NO_WAY_FOR = 1200, WALK_NO_NEARER = 300, LOOK_FOR_WAY = 20;
+    /**
+     * A grown one's route ends up to 1.7 blocks past its spot's edge (Minecraft aims so wide an animal at the corner between
+     * blocks): from this near it walks straight onto the spot's middle, for at most this many of a goal's ticks (5 s).
+     */
+    static final double STRAIGHT_FROM = 2.5;
+    static final int STRAIGHT_MOST = 50;
     /** Rolling in mud, a step more mud on it this often (ticks), up to a whole coat. */
     static final int MUD_EVERY = 20;
 
@@ -727,7 +733,7 @@ final class WarthogGoals {
     static final class MiddayGoal extends Goal {
         private final WarthogEntity w;
         private static final int TO_MUD = 0, WALLOW = 1, TO_SHADE = 2, REST = 3;
-        private int phase, until, tries;
+        private int phase, until, tries, straight;
         @Nullable
         private BlockPos to;
 
@@ -749,6 +755,7 @@ final class WarthogGoals {
         @Override
         public void start() {
             tries = 0;
+            straight = 0;
             if (w.wallowedDay != w.day() && w.shadeDay != w.day()) {
                 to = nearestSoftMud(w.level(), w.blockPosition(), MUD_REACH, w.blockPosition().getY());
                 if (to != null) {
@@ -781,6 +788,10 @@ final class WarthogGoals {
                         return;
                     }
                     if (w.getNavigation().isDone()) {
+                        if (HomeGroup.flat(w.position(), to) < STRAIGHT_FROM && ++straight <= STRAIGHT_MOST) {
+                            w.getMoveControl().setWantedPosition(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, w.speedFor(WarthogEntity.WALK_PACE));
+                            return;
+                        }
                         if (++tries > 4) {
                             if (phase == TO_MUD) {
                                 w.shadeDay = w.day();        // it cannot get to the mud: the shade today
@@ -820,7 +831,7 @@ final class WarthogGoals {
         private final WarthogEntity w;
         @Nullable
         private BlockPos stand, water;
-        private int until, tries;
+        private int until, tries, straight;
         private boolean drinking;
 
         DrinkGoal(WarthogEntity w) {
@@ -843,6 +854,7 @@ final class WarthogGoals {
         @Override
         public void start() {
             tries = 0;
+            straight = 0;
             drinking = false;
             BlockPos[] found = bank(w.level(), w.blockPosition(), WATER_REACH);
             if (found == null) {
@@ -875,12 +887,10 @@ final class WarthogGoals {
                 return;
             }
             if (w.getNavigation().isDone()) {
-                if (++tries > 4) {
-                    w.drankDay = w.day();
-                    return;
-                }
-                if (HomeGroup.flat(w.position(), stand) < 2.0) {
+                if (HomeGroup.flat(w.position(), stand) < STRAIGHT_FROM && ++straight <= STRAIGHT_MOST) {
                     w.getMoveControl().setWantedPosition(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, w.speedFor(WarthogEntity.GRAZE_PACE));
+                } else if (++tries > 4) {
+                    w.drankDay = w.day();                    // it cannot get there today
                 } else {
                     w.getNavigation().moveTo(w.getNavigation().createPath(stand, 0), w.speedFor(WarthogEntity.WALK_PACE));
                 }
