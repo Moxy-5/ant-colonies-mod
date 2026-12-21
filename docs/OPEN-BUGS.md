@@ -9,8 +9,8 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 34 |
-| In the game: C, small or rare | 122 |
+| In the game: B, it looks or plays wrong | 28 |
+| In the game: C, small or rare | 123 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 222 |
 | Tool faults | 18 |
@@ -21,7 +21,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (34)
+## B: it looks or plays wrong (28)
 
 A player will likely see it, and the game goes on.
 
@@ -53,14 +53,8 @@ A player will likely see it, and the game goes on.
 - **R14-6** Small server stutters, all night long, while a family or a visiting boar is near the edge of the loaded land and its burrow lies past it.
 - **R14-7** A tortoise by a fence, a wall or a ledge with grass (6 blocks) or ripe fruit (12 blocks) behind it plods to the nearest point and stays there for the rest of its grazing time, each day again.
 - **R14-8** Walk up to a python resting in its coil until it slips away. It flees (to water first, if any is within 16 blocks) and then curls up right there: floating coiled on the river, on a slope or half inside a bank, and stays so until its part of the day is over (basking up to 2.5 minutes, the shade rest up to 5; much longer after a meal, when the night counts as shade too).
-- **R16-2** Put a torch, a carpet or a bucket of water on a spider's hole and take it away again. The burrow still looks whole, but its spider never comes up again: by day it is walled in in its chamber for good, by night it is out and never uses the hole again. The burrow stays empty for ever, as new spiders come only with new land.
-- **R16-3** `/time set night`, watch the spider go out to search; `/time set night` again (or `/time set day` and wait for the evening), and it only sits in its mouth all night. The same after a meal. Only with time commands; sleeping and normal days are right.
-- **R16-4** Short server hitches near a lit house at night, and in woodland at 4:30 each morning.
-- **R16-5** In woodland, or by a flower behind glass, moths wander and do not feed at the fruit bushes or acacias right beside them; each try also costs a search (finding 1).
-- **R16-6** Chop or fell a tree with a moth on it by day, from more than 1.5 blocks off: the moth clings to nothing until dusk. A block put in its place leaves it inside the block.
-- **R16-8** A shield bug, cricket or beetle beside a fenced garden, or under a two-block ledge with grass on it, walks to the fence or the foot of the ledge and stands there till its hours end, not eating. Each one costs a full route search every tick, so a few of them make the server slower.
 
-## C: small or rare (122)
+## C: small or rare (123)
 
 Hard to notice, or it needs an unusual case.
 
@@ -106,6 +100,7 @@ Hard to notice, or it needs an unusual case.
 - **651** the water bug's feet shuffle along the ground when it crawls on land; a small looks fault in its crawl animation, asked of Neon.
 - **684** The log fills with "Tried to load a block entity for block antcolonies:camel_thorn_trunk ... but failed" while new land is made
 - **690** Where the boughs of two trees cross, new land is probably short of a block of wood now and then
+- **691** A male dragonfly stops dead at the end of a chase
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
@@ -613,7 +608,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-662 findings: 349 left (above), 313 done (below). The plan: `docs/plans/code-review.md`.
+662 findings: 343 left (above), 319 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -632,7 +627,7 @@ Faults in the test and film tools, not in the game.
 | 13 | the martial eagle | 32 | 3 | 29 |
 | 14 | the land animals | 18 | 17 | 1 |
 | 15 | the bees | 11 | 5 | 6 |
-| 16 | the spider and small insects | 17 | 15 | 2 |
+| 16 | the spider and small insects | 17 | 9 | 8 |
 | 17 | the making of new land | 8 | 5 | 3 |
 | 18 | trees, plants and blocks | 15 | 7 | 8 |
 | 19 | drawing and sounds | 8 | 5 | 3 |
@@ -984,7 +979,13 @@ Faults in the test and film tools, not in the game.
 *Round 16, the spider and small insects*
 
 - **R16-1** (A) A locust or beetle saved in mid-flight hangs in the air for good after the world is loaded
+- **R16-2** (B) One block or a little water over the hole for a second and the spider loses its burrow for good, by day shut in under the ground
+- **R16-3** (B) With `/time set`, the spider thinks it is still the same night and does not go out again
+- **R16-4** (B) A flight with no way there costs a full route search, up to 12 in one tick, and some are asked again every few seconds
+- **R16-5** (B) A moth that cannot reach the nearest open flower never tries any other food
+- **R16-6** (B) A moth resting on a trunk stays hanging in the air when the trunk is cut
 - **R16-7** (B) A locust or beetle killed as it crouches to take off flies away dead
+- **R16-8** (B) An insect whose nearest plant or bush cannot be reached stands there all day and plans a route every tick
 
 *Round 17, the making of new land*
 
