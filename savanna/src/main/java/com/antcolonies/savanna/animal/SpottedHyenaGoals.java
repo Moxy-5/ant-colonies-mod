@@ -343,6 +343,9 @@ final class SpottedHyenaGoals {
         @Override
         public void tick() {
             RemainsEntity r = h.food;
+            if (r == null) {
+                return;                                      // frightened off it since: Minecraft asks a goal whether it goes on only every other tick (R20-1)
+            }
             if (!there) {
                 walkUp(r);
                 return;
@@ -414,13 +417,18 @@ final class SpottedHyenaGoals {
 
     /** Keeping with the clan, loosely: strayed 10 blocks from its leader (a cub 6), it goes back to within 5 (a cub 3), the faster the farther. */
     static final class FollowGoal extends HyenaGoal {
+        /** So many routes that end no nearer the leader, and it lets it be for a while (ticks): a fence, a pit, an island (R20-5). */
+        private static final int TRIES = 5, LET_BE = 400;
+        private int tries, notBefore, wait;
+        private double nearest;
+
         FollowGoal(SpottedHyenaEntity h) {
             super(h);
         }
 
         @Override
         public boolean canUse() {
-            if (!h.free() || (h.tickCount + h.getId()) % 10 != 0) {
+            if (!h.free() || h.tickCount < notBefore || (h.tickCount + h.getId()) % 10 != 0) {
                 return false;
             }
             SpottedHyenaEntity lead = h.leader();
@@ -431,13 +439,34 @@ final class SpottedHyenaGoals {
         @Override
         public boolean canContinueToUse() {
             SpottedHyenaEntity lead = h.leader();
-            return h.free() && lead != h && lead.isAlive() && lead.rival == null && h.distanceTo(lead) > (h.isCub() ? 3.0 : 5.0);
+            return tries < TRIES && h.free() && lead != h && lead.isAlive() && lead.rival == null && h.distanceTo(lead) > (h.isCub() ? 3.0 : 5.0);
+        }
+
+        @Override
+        public void start() {
+            tries = wait = 0;
+            nearest = Double.MAX_VALUE;
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            if (tries >= TRIES) {
+                notBefore = h.tickCount + LET_BE;
+            }
         }
 
         @Override
         public void tick() {
-            if (h.onFeet() && (h.getNavigation().isDone() || h.tickCount % 10 == 0)) {
+            if (h.onFeet() && --wait <= 0) {
+                wait = 10;
                 double d = h.distanceTo(h.leader());
+                if (d < nearest - 1.0) {
+                    nearest = d;
+                    tries = 0;
+                } else if (h.getNavigation().isDone()) {
+                    tries++;
+                }
                 h.getNavigation().moveTo(h.leader(), h.speedFor(d > 16.0 ? SpottedHyenaEntity.LOPE_PACE : d > 7.0 ? SpottedHyenaEntity.TROT_PACE : SpottedHyenaEntity.WALK_PACE));
             }
         }
