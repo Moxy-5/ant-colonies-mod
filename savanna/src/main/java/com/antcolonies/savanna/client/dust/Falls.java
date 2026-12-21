@@ -73,6 +73,11 @@ final class Falls {
         return all.toArray(int[][]::new);
     }
 
+    /** Minecraft threw its particles away: see {@link KopjeAir#forget}. */
+    static void forget() {
+        UP.clear();
+    }
+
     static void clear() { // (their sounds end by themselves with the world)
         FOUND.clear();
         FEET.clear();

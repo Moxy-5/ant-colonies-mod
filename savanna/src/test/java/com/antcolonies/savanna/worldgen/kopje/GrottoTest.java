@@ -50,6 +50,9 @@ class GrottoTest {
                 }
                 for (KopjeThings.Thing t : k.things()) {
                     things.merge(t.kind(), 1, Integer::sum);
+                    if (t.kind() == KopjeThings.Kind.ROOT && t.which() == 0) { // (a root hangs from rock, never from the sky: review R17-1)
+                        assertTrue(t.y() + 1 < k.tall && k.at(t.x(), t.y() + 1, t.z()) != KopjeShape.AIR, kind + " " + seed + ": a root hangs from nothing at " + t);
+                    }
                 }
             }
             System.out.printf("[grotto] %s: %d of %d picked got one, %d to %d deep, %.1f floor cells, a second skylight in %d, a pool in %d, %d floor cells made a step; %s%n",

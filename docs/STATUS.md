@@ -15,8 +15,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   carcass, the rest. Not yet: cubs, an eating clip. Tests: `cheetah`.
 - **The spotted hyena** (`docs/plans/spotted-hyena.md`) lives on the deadwood flats in clans, up by night, eating
   carcasses bones and all. Not yet: hunting, births, a den. Tests: `hyena`.
-- **The vulture** (`docs/plans/vulture.md`) circles over the deadwood flats in flocks and comes down to carcasses, which
-  are rare there. Not yet: nests, young. Tests: `vulture`.
+- **The vulture** (`docs/plans/vulture.md`) circles over the deadwood flats in flocks and comes down to carcasses: the
+  gemsbok that die there (a big herd loses one about every other morning). Not yet: nests, young. Tests: `vulture`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): the survey is run; next is step 2, the one table.
 
 ## Next

@@ -412,11 +412,17 @@ public final class HiveBook extends SavedData {
         if (FlowerSurvey.step(level, look, chunks)) {
             looking.remove(h.pos.asLong());
             boolean first = h.flowers < 0;
+            if (!look.enough() && !first) {
+                // Much of its land was not loaded (the player flying past): that is no land without flowers. It keeps its
+                // number and looks again. (Before, all the days away were lived on the part seen, and the hive starved
+                // among flowers, review R15-5.)
+                return;
+            }
             h.flowers = look.points();
             h.spots.clear();
             h.spots.addAll(look.spots());
             h.water = look.water();
-            h.lookedDay = today;
+            h.lookedDay = look.enough() ? today : today - 1;
             if (first) {
                 h.time = clock(level, h.pos);    // it lives from its first look on (the time before it had no flowers to go on)
             }

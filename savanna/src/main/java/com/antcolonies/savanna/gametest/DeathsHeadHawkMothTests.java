@@ -260,7 +260,8 @@ public class DeathsHeadHawkMothTests {
     /**
      * At noon a moth put down beside a dead trunk clings head up to its bark and keeps still; at 19:36 (past every moth's
      * dusk) it takes off within a few seconds and flies off (nothing in its box, no jumps, no sudden stops; a dead trunk
-     * has no sap to keep it there).
+     * has no sap to keep it there). A second moth's trunk is felled by day: it flies off, never left hanging in the air
+     * where the bark was (R16-6).
      */
     @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
     public static void aMothRestsOnBarkByDayAndFliesAtDusk(GameTestHelper helper) {
@@ -269,6 +270,11 @@ public class DeathsHeadHawkMothTests {
         trunk(helper, 8, 8, 6, true);
         DeathsHeadHawkMothEntity m = moth(helper, 9.5, FEET + 1, 8.5);
         m.setFoodsOnlyForTests(true);
+        BlockPos felled = trunk(helper, 2, 14, 4, true);
+        DeathsHeadHawkMothEntity other = moth(helper, 3.5, FEET + 1, 14.5);
+        other.setFoodsOnlyForTests(true);
+        Vec3 otherSat = other.perchForTests();
+        helper.assertTrue(other.onFaceForTests() && otherSat != null, "the second moth should cling to its trunk, is " + other.about());
         Vec3[] last = new Vec3[2];
         int[] stage = {0};
         Vec3 sat = m.perchForTests();
@@ -278,7 +284,13 @@ public class DeathsHeadHawkMothTests {
             if (stage[0] == 0) {
                 helper.assertTrue(m.phaseForTests() == Phase.PERCHED && m.position().distanceTo(sat) < 1.0E-3,
                         "by day it should keep still on its bark, is " + m.about());
+                if (helper.getTick() == 10) {
+                    for (int y = 0; y < 4; y++) {
+                        helper.getLevel().setBlock(felled.above(y), Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
                 if (helper.getTick() >= 100) {
+                    helper.assertTrue(other.position().distanceTo(otherSat) > 1.0, "its trunk felled, the second moth still hangs there: " + other.about());
                     stage[0] = 1;
                     clock.skipTo(19.6);
                 }
@@ -387,6 +399,35 @@ public class DeathsHeadHawkMothTests {
             helper.assertTrue(atFruit[0] && m.fruitFeedsForTests() >= 1, "it should feed at the fruit: " + m.about());
             helper.assertTrue(level.getBlockState(root).getValue(RaisinBushBlock.BITES) == bites, "the fruit should stay on the bush");
         });
+    }
+
+    /**
+     * R16-5: at 21:00 the nearest open flower (a river lily full of nectar) stands shut in by glass and leaves, a ripe raisin bush
+     * beside it in the open: the moth passes over the flower it finds no way to and feeds at the fruit.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aMothWithNoWayToAFlowerFeedsAtFruit(GameTestHelper helper) {
+        TestClock.still(helper, 21.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 20, 16);
+        BlockPos lily = helper.absolutePos(new BlockPos(6, FEET, 8)), bush = helper.absolutePos(new BlockPos(15, FEET, 8));
+        command(level, lily, "antcolonies bush river_lily full 1 north");
+        command(level, bush, "antcolonies bush raisin ripe 1 north");
+        helper.assertTrue(level.getBlockState(lily).getBlock() instanceof RiverLilyBlock
+                && level.getBlockState(bush).getBlock() instanceof RaisinBushBlock, "a river lily and a raisin bush stand there");
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (BlockPos p : BlockPos.betweenClosed(lily.offset(-3, 0, -3), lily.offset(3, 4, 3))) {
+            if (p.getY() == lily.getY() + 4) {
+                level.setBlock(p, leaves, 2);            // (its look round sees a flower under leaves, never one under glass)
+            } else if (Math.abs(p.getX() - lily.getX()) == 3 || Math.abs(p.getZ() - lily.getZ()) == 3) {
+                level.setBlock(p, Blocks.GLASS.defaultBlockState(), 2);
+            }
+        }
+        DeathsHeadHawkMothEntity m = moth(helper, 10.8, FEET + 2, 8.5);
+        m.setFoodsOnlyForTests(true);
+        m.setFeedsLeftForTests(5);
+        helper.succeedWhen(() -> helper.assertTrue(m.fruitFeedsForTests() >= 1 && m.sipsForTests() == 0,
+                "it should feed at the fruit beside the flower it cannot reach: " + m.about()));
     }
 
     /**

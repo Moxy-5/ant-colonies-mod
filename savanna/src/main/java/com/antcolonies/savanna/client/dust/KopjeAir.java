@@ -40,9 +40,20 @@ final class KopjeAir {
         return LAND;
     }
 
-    /** How much of the steppe is round the player for its sounds: 1 while it was met in the last 5 seconds. */
-    static double open() {
-        return AIR.near() ? 1 : 0;
+    /** Minecraft threw its particles away (a resource reload): those kept here will never die by themselves. */
+    static void forget() {
+        SHIMMER.clear();
+        RIPPLES.clear();
+        MIDGES.clear();
+    }
+
+    /**
+     * How much of the steppe is round the player for its sounds: 1 on the land, while it was met in the last 5 seconds; down
+     * in a cavern or a grotto less and less with the daylight that reaches there (the same by night), none where none does
+     * (before, the plain's wind blew as loud in the deepest cave under it, review R19-1).
+     */
+    static double open(ClientLevel level, Vec3 eye) {
+        return AIR.near() ? Math.min(1, level.getBrightness(net.minecraft.world.level.LightLayer.SKY, net.minecraft.core.BlockPos.containing(eye)) / 10.0) : 0;
     }
 
     /** {@code wanted}: by the Particles setting, 1 for All, half for Decreased, 0 for Minimal. */

@@ -121,13 +121,17 @@ public class FlatsPlantBlock extends Block implements SwayingPlant, Blooming {
         return state.setValue(plant.form(), plant.wallForm()).setValue(FACING, walls.get(random.nextInt(walls.size())).getOpposite());
     }
 
-    /** A seed plants a sprout; the plant's own block (the creative list's) a grown one. */
+    /**
+     * A seed plants a sprout; the plant's own block (the creative list's, and a plant with no seed but itself) a grown one.
+     * (Never asked by {@code asItem()}: with two items for a block Minecraft answers the seed, review R18-8.)
+     */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         if (!soil(context.getLevel(), context.getClickedPos())) {
             return null;
         }
-        return context.getItemInHand().is(asItem()) ? grownAt(context.getLevel(), context.getClickedPos(), plant.first(), context.getLevel().getRandom()) : sprout();
+        return context.getItemInHand().is(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(this)))
+                ? grownAt(context.getLevel(), context.getClickedPos(), plant.first(), context.getLevel().getRandom()) : sprout();
     }
 
     // ---- its round ----

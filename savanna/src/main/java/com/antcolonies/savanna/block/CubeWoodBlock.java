@@ -5,6 +5,8 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -55,6 +58,17 @@ public abstract class CubeWoodBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be && !be.cubes().isEmpty() ? be.shape() : FALLBACK;
+    }
+
+    /**
+     * To an animal's route it is a wall (its cubes are in its block entity, which Minecraft's own reading cannot see: it
+     * took every trunk of cubes for open air, and animals walked into it and pushed; review R18-4). A root no higher than
+     * half a block, lying on the ground, is stepped over as before.
+     */
+    @Override
+    public @Nullable PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
+        VoxelShape wood = getShape(state, level, pos, CollisionContext.empty());
+        return wood.min(Direction.Axis.Y) < 1.0E-6 && wood.max(Direction.Axis.Y) <= 0.5 ? null : PathType.BLOCKED;
     }
 
     @Override

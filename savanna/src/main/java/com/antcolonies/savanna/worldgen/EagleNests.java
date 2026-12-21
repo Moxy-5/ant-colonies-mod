@@ -230,7 +230,7 @@ public final class EagleNests {
      */
     @Nullable
     static BlockPos lay(WorldGenLevel level, GiantTreeStructure.Pick pick, TreePlacer.Placed tree, BlockPos foot, BoundingBox box) {
-        if (pick.stage() != TreeStage.LIVING || tree.lying() != null || !EagleHomes.hasEagle(foot)) {
+        if (pick.stage() != TreeStage.LIVING || tree.lying() != null || !EagleHomes.hasEagle(level, foot)) {
             return null;
         }
         BlockPos site = site(tree);

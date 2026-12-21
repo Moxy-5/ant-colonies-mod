@@ -329,11 +329,11 @@ final class SpottedHyenaGoals {
 
         /**
          * A place round a carcass: 30, 90, 150 degrees and so on from the way it lies, its mouth (0.9 blocks ahead of it) over
-         * the body's edge: a buffalo's about 1.7 by 0.85 blocks from its middle, an impala's 0.8 by 0.4.
+         * the body's edge ({@link RemainsEntity#bodyReach}).
          */
         private Vec3 placeAt(RemainsEntity r, int p) {
-            double turn = Math.toRadians(30.0 + 60.0 * p), size = r.size();
-            double along = (r.kind() == RemainsEntity.Kind.BUFFALO ? 1.7 : 0.8) * size, across = along * 0.5;
+            double turn = Math.toRadians(30.0 + 60.0 * p);
+            double along = r.bodyReach(), across = along * 0.5;
             double c = Math.cos(turn) / along, s = Math.sin(turn) / across;
             double out = 1.0 / Math.sqrt(c * c + s * s) + 0.9 * h.getScale();
             double way = Math.toRadians(r.getYRot() + 90.0) + turn;

@@ -29,6 +29,7 @@ import com.antcolonies.savanna.worldgen.kopje.Kopjes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -226,6 +227,21 @@ public class SteppeFloraTests {
                 state = block.moveOn(level, at, state, random);
             }
             helper.assertTrue(block.stageName(state).equals(plant.first()), plant.id() + " ends its round as " + state);
+        }
+        // the flats' three: a seed plants a sprout, the creative list's own item a grown one (review R18-8: the other way round)
+        for (FlatsPlant plant : List.of(FlatsPlant.CARRION_STARFISH, FlatsPlant.ALKALI_SAMPHIRE, FlatsPlant.BALLOON_MILKWEED)) {
+            FlatsPlantBlock block = FlatsFloraBlocks.of(plant).get();
+            Item own = BuiltInRegistries.ITEM.get(BuiltInRegistries.BLOCK.getKey(block));
+            BlockPos on = helper.absolutePos(new BlockPos(14, GRASS, 13));
+            level.setBlock(on, BuiltInRegistries.BLOCK.stream().map(Block::defaultBlockState).filter(plant.ground()::test).findFirst().orElseThrow(), Block.UPDATE_ALL);
+            for (Item item : new Item[] {plant.seed().get(), own}) {
+                level.setBlock(on.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                ItemStack stack = new ItemStack(item);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on).add(0, 0.5, 0), Direction.UP, on, false)));
+                BlockState put = level.getBlockState(on.above());
+                helper.assertTrue(put.is(block) && block.stageName(put).equals(FlatsPlant.SPROUT) == (item != own), item + " on " + level.getBlockState(on) + " puts down " + put);
+            }
         }
         BerryShrubBlock shrub = SteppeFloraBlocks.BERRY_SHRUB.get();
         BlockPos at = helper.absolutePos(new BlockPos(20, GRASS + 1, 8));

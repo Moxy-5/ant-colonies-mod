@@ -67,6 +67,18 @@ public final class DustClouds {
     private DustClouds() {
     }
 
+    /**
+     * A resource reload (F3 + T, another resource pack) throws every particle away without ending it: the airs counted those
+     * as still flying, and let no more go for the rest of the session (review R19-2).
+     */
+    @SubscribeEvent
+    public static void onReloads(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
+            ThornveldAir.forget();
+            Falls.forget();
+        });
+    }
+
     // ---------------------------------------------------------------- a tick
 
     @SubscribeEvent

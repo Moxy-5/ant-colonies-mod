@@ -33,9 +33,19 @@ public final class EagleHomes {
     private EagleHomes() {
     }
 
-    /** Whether the giant tree with this foot has an eagle. */
+    /** Whether the giant tree with this foot has an eagle, at a land's usual share. */
     public static boolean hasEagle(BlockPos foot) {
-        return RandomSource.create(foot.asLong() ^ EAGLE_DICE).nextInt(ONE_IN) == 0;
+        return hasEagle(foot, 1);
+    }
+
+    /** The same at a land's share ({@code animal/LandShares}): one tree in {@link #ONE_IN} times that (2: one in two). */
+    static boolean hasEagle(BlockPos foot, float share) {
+        return RandomSource.create(foot.asLong() ^ EAGLE_DICE).nextFloat() < share / ONE_IN;
+    }
+
+    /** Whether the giant tree of new land with this foot has an eagle, by the land it stands in. */
+    static boolean hasEagle(WorldGenLevel level, BlockPos foot) {
+        return hasEagle(foot, com.antcolonies.savanna.animal.LandShares.atTree(SavannaEntities.MARTIAL_EAGLE.get(), level.getLevel(), foot));
     }
 
     /**
@@ -56,7 +66,7 @@ public final class EagleHomes {
     }
 
     private static void lay(WorldGenLevel level, BlockPos foot, BoundingBox box, @Nullable BlockPos nest, Consumer<MartialEagleEntity> add) {
-        if (!box.isInside(foot.getX(), box.minY(), foot.getZ()) || !hasEagle(foot)) {
+        if (!box.isInside(foot.getX(), box.minY(), foot.getZ()) || !hasEagle(level, foot)) {
             return;
         }
         if (nest == null) {

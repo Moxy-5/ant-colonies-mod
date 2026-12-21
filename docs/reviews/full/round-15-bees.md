@@ -85,6 +85,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R15-5 (B, likely): a hive's daily look counts land that is not loaded as land with no flowers, and all the days you were away are lived on that number
 
+**Status (2026-12-21): fixed (2b9587f1b; checks added to `theLookCountsThePlantsInFlower`): a look that saw less than three quarters of its land changes nothing and is done again; the little it missed is taken to be as rich as the rest.**
+
 **In play (2026-12-21):** B. you fly or ride past a hive; days later you come back and find an empty old comb, though it stands among flowers. Most likely with a short view distance, at speed, or for a hive well to the side of your way.
 
 **Where:** `S/bee/FlowerSurvey.java:110-119`; `S/bee/HiveBook.java:340-347`, `:392-403`

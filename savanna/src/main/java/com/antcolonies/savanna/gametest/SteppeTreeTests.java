@@ -286,7 +286,8 @@ public class SteppeTreeTests {
             } else {
                 helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "the " + kind.name() + " did not land: " + t.placedStage.id);
                 TreePlacer.Placed log = TreePlacer.rest(kind.placed(number, 1, TreeStage.FALLEN), foot, TreePlacer.ground(level, foot));
-                helper.assertTrue(ShepherdTreeTests.wrong(level, log, foot, cut) == 0, "the " + kind.name() + " does not lie as its shape");
+                String lies = ShepherdTreeTests.liesWithout(level, log, foot, ShepherdTreeTests.cubesIn(shape, foot, cut));
+                helper.assertTrue(lies == null, "the " + kind.name() + " does not lie as its shape: " + lies);
             }
             cut(helper, look + 1);
         });

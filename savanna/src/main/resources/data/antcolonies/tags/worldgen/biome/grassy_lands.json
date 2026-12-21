@@ -1,0 +1,10 @@
+{
+  "_note": "Every savanna land something grows on: all but the bare deadwood flats (worldgen/SavannaLands, Land.grassy, is the same for the code). For what new land plants; the animals ask animal/LandShares instead.",
+  "replace": false,
+  "values": [
+    "#minecraft:is_savanna"
+  ],
+  "remove": [
+    "antcolonies:deadwood_flats"
+  ]
+}

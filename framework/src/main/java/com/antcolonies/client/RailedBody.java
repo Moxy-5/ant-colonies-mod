@@ -27,8 +27,7 @@ import software.bernie.geckolib.cache.object.GeoBone;
  * low roof the rail presses the body flatter: each piece is scaled in height.
  * <p>
  * Species-neutral: any model whose body is a row of bones with no turn at rest. One per model; the bones are shared by
- * every animal drawn with the model, so it is called for each animal drawn (also with no weight, to take the pressing
- * off again).
+ * every animal drawn with the model, so it is called for each animal drawn.
  */
 public final class RailedBody {
     private final String[] names;
@@ -124,10 +123,7 @@ public final class RailedBody {
         int n = names.length;
         float w = Math.max(0f, Math.min(1f, weight));
         if (w < 1.0E-3f) {
-            for (String name : names) {
-                scaleY(bones.apply(name), 1f);            // (the bones are shared: another snake's pressing must not stay)
-            }
-            return;
+            return;                                      // (GeckoLib sets every bone's scale anew for each animal drawn)
         }
         Matrix4f inverse = new Matrix4f(frame).invert();
         Vector3f[] j = new Vector3f[n + 1];
@@ -160,7 +156,7 @@ public final class RailedBody {
         bone.setRotX(bone.getRotX() + w * angles.x);
         bone.setRotY(bone.getRotY() * (1f - w) + w * angles.y);
         bone.setRotZ(bone.getRotZ() + w * angles.z);
-        bone.setScaleY(1f + w * (flat[base] - 1f));
+        bone.setScaleY(bone.getScaleY() * (1f + w * (flat[base] - 1f))); // (on top of its clip's own: a meal's lump, a breath)
         unmark(bone, marked);
         Matrix4f atBase = new Matrix4f().translate(offset).translate(p).rotateZ(angles.z).rotateY(angles.y).rotateX(angles.x)
                 .scale(1f, flat[base], 1f).translate(-p.x, -p.y, -p.z);
@@ -198,7 +194,7 @@ public final class RailedBody {
         bone.setRotX(bone.getRotX() + w * angles.x);
         bone.setRotY(bone.getRotY() * keepY + w * angles.y);
         bone.setRotZ(bone.getRotZ() + w * angles.z);
-        bone.setScaleY(1f + w * (flat - 1f));
+        bone.setScaleY(bone.getScaleY() * (1f + w * (flat - 1f)));
         unmark(bone, marked);
         m.translate(offset).translate(p).rotateZ(angles.z).rotateY(angles.y).rotateX(angles.x).scale(1f, flat, 1f).translate(-p.x, -p.y, -p.z);
         return true;
@@ -239,14 +235,5 @@ public final class RailedBody {
         if (!marked) {
             bone.resetStateChanges();                    // (the bones are shared by every animal drawn: the marks stay as they were)
         }
-    }
-
-    private static void scaleY(GeoBone bone, float scale) {
-        if (bone == null || bone.getScaleY() == scale) {
-            return;
-        }
-        boolean marked = marked(bone);
-        bone.setScaleY(scale);
-        unmark(bone, marked);
     }
 }

@@ -135,6 +135,12 @@ public final class WildHives {
         }
     }
 
+    /** Whether the land a tree of new land stands in lets it have a hive: its share of the hives the trees roll ({@code animal/LandShares}). */
+    static boolean landLets(net.minecraft.server.level.ServerLevel level, BlockPos foot) {
+        float share = com.antcolonies.savanna.animal.LandShares.atTree(com.antcolonies.savanna.registry.SavannaEntities.HONEY_BEE.get(), level, foot);
+        return share >= 1 || share > 0 && RandomSource.create(foot.asLong() ^ DICE).nextFloat() < share;
+    }
+
     /** Whether the tree with this foot has a hive (the dice): {@code holed}, a tree with a hole for it. */
     public static boolean rolls(BlockPos foot, boolean holed) {
         return dice(foot).nextInt(oneIn(holed)) == 0;
