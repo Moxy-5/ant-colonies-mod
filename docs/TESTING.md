@@ -15,7 +15,7 @@ category that covers it**: a new animal runs its own category and nothing else.
 |---|---|---|
 | `colonies` | the termites and the Matabele ants | `legs`, `body`, `mound`, `termitefood`, `soldiers`, `raids`, `colony`, `away`, `hills`, `replays` |
 | `animals` | every animal | `land`, `insects`, `river`, `bees`, `life` (the shared life kit) |
-| `land` | the land animals | `buffalo`, `lion`, `hare`, `eagle`, `python`, `warthog`, `impala`, `gemsbok`, `tortoise`, `badger`, `routes` (every land animal past a root step) |
+| `land` | the land animals | `buffalo`, `lion`, `hare`, `eagle`, `python`, `warthog`, `impala`, `gemsbok`, `hyena`, `tortoise`, `badger`, `routes` (every land animal past a root step) |
 | `insects` | the spider and the small insects | `spider`, `locust`, `beetle`, `dragonfly`, `singers` (cicada, field cricket), `moth` |
 | `river` | river life | `riverlife` (the older river animals' one class), `shark`, `waterbug`, `riverplants`; inside `riverlife`, one animal at a time: `otter`, `hippo`, `crocodile`, `monitor`, `crab` (and snail), `fish` (and algae) |
 | `bees` | the honey bees | `hives`, `honeybees`, `hivedefence`, `harvest`, `swarms`, `wildhives` |
