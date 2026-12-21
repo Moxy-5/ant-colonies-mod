@@ -233,8 +233,8 @@ public final class WarthogDen {
     }
 
     /**
-     * Whether its burrow is whole and its way in open (covered over, it is no burrow to them; looked at once a second; its land not loaded, as it was last: a look there would make the
-     * server wait for that land from disk, review R14-6).
+     * Whether its burrow is whole and its way in open (covered over, it is no burrow to them, review R20-49). Looked at once
+     * a second; its land not loaded, as it was last: a look there would make the server wait for that land from disk (R14-6).
      */
     boolean whole(WarthogEntity w) {
         WarthogBurrow.Site site = w.burrow();
