@@ -9,9 +9,9 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 44 |
+| In the game: B, it looks or plays wrong | 34 |
 | In the game: C, small or rare | 122 |
-| Waiting for your call | 28 |
+| Waiting for your call | 26 |
 | Behind the scenes (code review) | 222 |
 | Tool faults | 18 |
 
@@ -21,7 +21,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (44)
+## B: it looks or plays wrong (34)
 
 A player will likely see it, and the game goes on.
 
@@ -53,22 +53,12 @@ A player will likely see it, and the game goes on.
 - **R14-6** Small server stutters, all night long, while a family or a visiting boar is near the edge of the loaded land and its burrow lies past it.
 - **R14-7** A tortoise by a fence, a wall or a ledge with grass (6 blocks) or ripe fruit (12 blocks) behind it plods to the nearest point and stays there for the rest of its grazing time, each day again.
 - **R14-8** Walk up to a python resting in its coil until it slips away. It flees (to water first, if any is within 16 blocks) and then curls up right there: floating coiled on the river, on a slope or half inside a bank, and stays so until its part of the day is over (basking up to 2.5 minutes, the shade rest up to 5; much longer after a meal, when the night counts as shade too).
-- **R15-5** You fly or ride past a hive; days later you come back and find an empty old comb, though it stands among flowers. Most likely with a short view distance, at speed, or for a hive well to the side of your way.
 - **R16-2** Put a torch, a carpet or a bucket of water on a spider's hole and take it away again. The burrow still looks whole, but its spider never comes up again: by day it is walled in in its chamber for good, by night it is out and never uses the hole again. The burrow stays empty for ever, as new spiders come only with new land.
 - **R16-3** `/time set night`, watch the spider go out to search; `/time set night` again (or `/time set day` and wait for the evening), and it only sits in its mouth all night. The same after a meal. Only with time commands; sleeping and normal days are right.
 - **R16-4** Short server hitches near a lit house at night, and in woodland at 4:30 each morning.
 - **R16-5** In woodland, or by a flower behind glass, moths wander and do not feed at the fruit bushes or acacias right beside them; each try also costs a search (finding 1).
 - **R16-6** Chop or fell a tree with a moth on it by day, from more than 1.5 blocks off: the moth clings to nothing until dusk. A block put in its place leaves it inside the block.
 - **R16-8** A shield bug, cricket or beetle beside a fenced garden, or under a two-block ledge with grass on it, walks to the fence or the foot of the ledge and stands there till its hours end, not eating. Each one costs a full route search every tick, so a few of them make the server slower.
-- **R17-1** At some grotto kopjes a straight column of pale root blocks rises from the mouth's floor through the fig's crown and out over its top, hanging from nothing. It is climbable, and drops to pieces when touched.
-- **R17-3** In a rainstorm in the highland the rain stops in a clean strip about 20 blocks wide along every river: no rain drawn, no splashes on the water, no rain sound from it. A dry rain pool or a sleeping rain plant within that strip does not fill or wake.
-- **R18-4** An animal heading for something behind a shepherd's tree, corkwood, rock fig, river tree, dead leadwood (standing or lying) or a very young acacia walks into the trunk and pushes against it until its route times out, then may do it again.
-- **R18-5** The player cuts the thin stem of a young acacia. The crown stays floating, for up to about 4 game days, and then the tree grows a new trunk through the gap as if nothing had happened. (The tree book means a little tree cut through to go at once: "a little tree: what is left of it goes".)
-- **R18-7** Chop the boughs and the top of a shepherd's tree, corkwood, fig, river tree, mopane or leadwood first (they drop their wood), then cut the trunk: it falls without them, but the log that lands has every bough again, to be chopped a second time.
-- **R18-8** A carrion starfish seed, a balloon milkweed seed or a samphire sprig stands there full grown the moment it is planted; the growing up is never seen. The samphire's sprigs double for nothing: plant one, pick it (1 back), break the young one left (1 more). The creative item that should set down a grown plant gives a tiny sprout.
-- **R19-1** In a mine or cave anywhere under the rocky steppe, however deep, the open wind blows round both ears, in gusts, as if one stood on top.
-- **R19-2** Change a resource pack, the language or the mipmap level (or press F3+T) while in a mopane grove or by a big fall: from then on fewer leaves fall or less foam stands, less again after each reload, until the world is left and entered again (or another dimension).
-- **R19-3** While a python swallows a young warthog, and as it lies on full afterwards, its body swells out sideways only; from the side the lump hardly shows. Neon's clip makes it up to 1.56 times (piglet) and 1.88 times (teen) as high.
 
 ## C: small or rare (122)
 
@@ -197,7 +187,7 @@ Hard to notice, or it needs an unusual case.
 - **R19-7** After a resource pack change (or F3+T) that moves the block pictures about, some earth edges may show bits of other blocks, till the next reload. Needs chunks being built during the reload, so mostly while land is still loading or on a server (single player is paused meanwhile).
 - **R19-8** When a trunk turns dead or burnt, one hole in sixteen (its halves in two chunk sections) can keep the old bark on its lower half until something near it changes.
 
-## Waiting for your call (28)
+## Waiting for your call (26)
 
 Code review findings whose fix changes how the game looks or plays, or a balance number, so nothing is
 built until you say. Each has what happens today and my pick. Answer whenever you like: tell Claude the
@@ -255,10 +245,6 @@ number and what you want.
   - *Your call:* The monitor in water and on mud. Two looks: hunting in the water it leaves by Minecraft's plain hop, not its own climbing-out move, and on soft mud it steps and hops the plain way because its moves never start there. Worth the work to give both its own moves? My pick: not now (small, and only a look); say if you have seen it and it bothers you.
 - **R11-22** (the new raid code) Numbers
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
-- **R17-2** (the making of new land) A cavern is set at the lowest ground round it and the land is never let down to it, so its rim lies buried and its way out ends at a wall
-  - *Your call:* On a slope, a cavern's rock rim lies partly under earth, and one who falls in may have to dig to get out. Shall the ground be let down to the rim, as on the page you approved? My pick: yes. It changes only new land, and I would look at some caverns in the game first, for how often it happens is the reader's estimate.
-- **R18-6** (trees, plants and blocks) A seedling planted where a felled tree stood never grows
-  - *Your call:* A seedling planted on a felled tree's spot never grows while any of the old log lies about. The simple fix forgets the old log the moment the seedling is planted, so that log lies there for good and does not weather away by itself. My pick: that; the player who cleared the stump mostly takes the log too.
 
 ## Behind the scenes (222)
 
@@ -627,7 +613,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-662 findings: 361 left (above), 301 done (below). The plan: `docs/plans/code-review.md`.
+662 findings: 349 left (above), 313 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -645,11 +631,11 @@ Faults in the test and film tools, not in the game.
 | 12 | the animation engine | 107 | 46 | 61 |
 | 13 | the martial eagle | 32 | 3 | 29 |
 | 14 | the land animals | 18 | 17 | 1 |
-| 15 | the bees | 11 | 6 | 5 |
+| 15 | the bees | 11 | 5 | 6 |
 | 16 | the spider and small insects | 17 | 15 | 2 |
-| 17 | the making of new land | 8 | 8 | 0 |
-| 18 | trees, plants and blocks | 15 | 12 | 3 |
-| 19 | drawing and sounds | 8 | 8 | 0 |
+| 17 | the making of new land | 8 | 5 | 3 |
+| 18 | trees, plants and blocks | 15 | 7 | 8 |
+| 19 | drawing and sounds | 8 | 5 | 3 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -992,6 +978,7 @@ Faults in the test and film tools, not in the game.
 - **R15-2** (A) Hives laid in the last moments before the game is left never get a page: a dead hive for good
 - **R15-3** (A) A calm swarm in the air when its land goes out of memory can crash the world, or break "Save and Quit"
 - **R15-4** (A) Break the wood over a comb during its warning and 20 bees follow you with no end
+- **R15-5** (B) A hive's daily look counts land that is not loaded as land with no flowers, and all the days you were away are lived on that number
 - **R15-6** (B) A swarm in the air is lost on save and quit; its "settles by the sums" never runs
 
 *Round 16, the spider and small insects*
@@ -999,8 +986,25 @@ Faults in the test and film tools, not in the game.
 - **R16-1** (A) A locust or beetle saved in mid-flight hangs in the air for good after the world is loaded
 - **R16-7** (B) A locust or beetle killed as it crouches to take off flies away dead
 
+*Round 17, the making of new land*
+
+- **R17-1** (B) A fig's cave roots stand as a bare pole in the open air, up to 17 blocks high, before a grotto's mouth
+- **R17-2** (B) A cavern is set at the lowest ground round it and the land is never let down to it, so its rim lies buried and its way out ends at a wall
+- **R17-3** (B) It never rains on the rocky steppe's rivers, while it pours on both banks
+
 *Round 18, trees, plants and blocks*
 
 - **R18-1** (A) Chopping an umbrella thorn or camel thorn gives nothing at all, and an axe is no faster than a hand
 - **R18-2** (A) The first chop through a small tree's trunk shatters it instead of felling it, and a whole log appears out of nothing later
 - **R18-3** (A) Build on the spot of a cleared new-land tree and the tree comes back as a ghost that falls on the house
+- **R18-4** (B) Animals plan their routes straight through trees made of cubes
+- **R18-5** (B) A very young acacia chopped at its stem leaves its little crown hanging in the air
+- **R18-6** (B) A seedling planted where a felled tree stood never grows
+- **R18-7** (B) Boughs chopped off before the tree falls are back on the fallen log, so their wood comes twice
+- **R18-8** (B) The seeds of the flats' three plants put down a grown plant at once, and the creative list's grown plant puts down a sprout
+
+*Round 19, drawing and sounds*
+
+- **R19-1** (B) The wind of the rocky steppe is heard deep underground
+- **R19-2** (B) After a resource reload, falling leaves, falls' foam and spray, shimmer, ripples and midges come back thin or not at all
+- **R19-3** (B) The lump in a feeding rock python is wide but never tall
