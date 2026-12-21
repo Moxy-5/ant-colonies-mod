@@ -649,6 +649,15 @@ public class Forest extends SavedData {
                 setDirty();
             }
             boolean cut = cutLooks.remove(t.foot.asLong());
+            if (cut && t.placedAge >= 0 && !falling(t)) {
+                TreePlacer.Placed now = soon(t, t.placedAge, t.placedStage, t.placedStep, t.placedTermites, t.placedRot);
+                if (now == null || !loaded(level, now.box(t.foot))) {
+                    // Its shape is being worked out: the look waits a second. (Before, only the look for loose boughs was
+                    // done, which broke a tree cut at its foot to pieces, and at dawn it "fell", its wood there twice.)
+                    cutLooks.add(t.foot.asLong());
+                    return;
+                }
+            }
             if (cut || t.lastDay < today || !t.upToDate() || t.dead() && t.died != DIED_UNKNOWN && changesNow(t, time(level))) {
                 update(level, t, today);
                 if (cut && t.treeKind().fallsByBoughs() && !t.fell && !cutLooks.contains(t.foot.asLong())) {
@@ -846,6 +855,9 @@ public class Forest extends SavedData {
                 cutLooks.add(t.foot.asLong()); // its shapes are being worked out: it falls the second they are ready
                 return false;
             } else if (!fellNow(level, t)) {
+                if (t.treeKind().fallsByBoughs()) {
+                    cutLooks.add(t.foot.asLong()); // (looked at again next second, not broken to pieces as a bough)
+                }
                 return false; // its land is not all loaded: it waits
             } else {
                 t.cause = "cut";

@@ -463,6 +463,7 @@ asharkneverfollowsintoshallowwater 0.01
 asharkshakesacatfishapartandleavesremains 0.00
 asharkspyhopsataplayeronthebank 0.00
 asharkwarnsoffacrocodile 0.00
+ashepherdstreecutbeforeitsshapeisreadyfallswhole 0.02
 ashepherdstreecutthroughfallsandaboughcomesdownalone 0.17
 ashepherdstreegrowsupfromitsseedling 0.01
 ashepherdstreestaysgreenforgoodandgivesshade 0.00
