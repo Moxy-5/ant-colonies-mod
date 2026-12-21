@@ -37,7 +37,7 @@ class DuetsTest {
     }
 
     private static Duets.Duet duet(String json) {
-        return new Duets.Duet(0, "test", JsonParser.parseString(json).getAsJsonObject());
+        return new Duets.Duet("test", 0, "test", JsonParser.parseString(json).getAsJsonObject());
     }
 
     @Test
@@ -127,7 +127,7 @@ class DuetsTest {
     void aPartnerIsEasedOntoItsFirstSpotThenFollowsItsRows() {
         Duets.Duet d = faceToFace();
         Duets.Stage st = new Duets.Stage(0.0, 64.0, 0.0, 0.0F, 1.0);
-        Duets.Show show = new Duets.Show(0, false, st, 100L, 0.2, 64.0, -1.5, 20.0F, 7);
+        Duets.Show show = new Duets.Show("test", 0, false, st, 100L, 0.2, 64.0, -1.5, 20.0F, 7);
         double[] at0 = show.pose(d, 0.0), atLead = show.pose(d, d.lead()), half = show.pose(d, d.lead() * 0.5);
         assertArrayEquals(new double[] {0.2, -1.5, 20.0}, java.util.Arrays.copyOf(at0, 3), 1.0E-6, "where it stood");
         assertTrue(Double.isNaN(at0[3]), "its height the game's own");
@@ -153,10 +153,10 @@ class DuetsTest {
     @Test
     void aShowIsSavedAndReadBackAndKnowsItsPartner() {
         Duets.Stage st = new Duets.Stage(1.5, 64.0, -3.25, 33.0F, 0.9);
-        Duets.Show a = new Duets.Show(1, false, st, 500L, 1.0, 66.5, 2.0, 10.0F, 42), b = new Duets.Show(1, true, st, 500L, 3.0, 64.0, 4.0, 190.0F, 41);
+        Duets.Show a = new Duets.Show("test", 1, false, st, 500L, 1.0, 66.5, 2.0, 10.0F, 42), b = new Duets.Show("test", 1, true, st, 500L, 3.0, 64.0, 4.0, 190.0F, 41);
         assertEquals(a, Duets.Show.of(a.save()));
         assertTrue(a.partOf(b, 42, 41));
-        assertFalse(a.partOf(new Duets.Show(1, true, st, 501L, 3.0, 64.0, 4.0, 190.0F, 41), 42, 41), "another start: another duet");
+        assertFalse(a.partOf(new Duets.Show("test", 1, true, st, 501L, 3.0, 64.0, 4.0, 190.0F, 41), 42, 41), "another start: another duet");
         assertEquals(null, Duets.Show.of(new net.minecraft.nbt.CompoundTag()));
     }
 
@@ -191,7 +191,7 @@ class DuetsTest {
         assertEquals(1.6 / 16.0, Math.hypot(v.x, v.z), 1.0E-6, "the clips' first step a tick");
         assertEquals(-1.5 / 16.0, v.y, 1.0E-9, "the root's first drop a tick");
         assertEquals(64.0 + 30.0 / 16.0 + 8 * 1.5 / 16.0, in.y, 1.0E-9);
-        Duets.Show show = new Duets.Show(0, false, st, 0L, in.x, in.y, in.z, st.firstFacing(d, false), 1);
+        Duets.Show show = new Duets.Show("test", 0, false, st, 0L, in.x, in.y, in.z, st.firstFacing(d, false), 1);
         double lift = 30.0 / 16.0;
         for (int t = 0; t <= d.lead(); t++) {
             double[] p = show.pose(d, t);

@@ -57,6 +57,8 @@ acatfishnearsendsthewaterbugoff 0.04
 acatfishpassesoverabarbhiddeninthereeds 0.18
 acatfishtakesabarbandtheschoolbursts 0.06
 achargerunsataboutfiveblocksasecondanditshitlands 0.02
+acheetahkeepsitscoatandhungeroverasaveandload 0.00
+acheetahthatcannotcatchitspreygivesup 0.06
 achickbegswhenitsmotherlandsandsleepsatnight 0.65
 aclampedanthomeiscaredforintheroomsbyonenestmate 1.40
 aclosedhollowsalarmisfeltfromitsholesmouth 0.13
@@ -232,6 +234,7 @@ ahoneybadgerwarnsthensnapsataplayerwhostays 0.08
 ahungrybullfroglungesatabarb 0.02
 ahungrybullfroglungesatatadpole 0.01
 ahungrycatfishhuntsandswallowsatilapia 0.32
+ahungrycheetahtakesanimpalaandeatsit 0.05
 ahungrycrabpicksremainsbeforealgae 0.40
 ahungrycrocodilegrabsdrownsandrollsitsprey 0.44
 ahungrymatabelecolonysendsascoutwhofindstermitesandcomeshomewithascentline 0.29
@@ -476,6 +479,7 @@ askingagainafternowaycostsnosearch 0.31
 asmackoutofagalloplandsonawalkingcow 0.29
 asmallcrocodilegiveswaytoalongershark 0.00
 asmallerrivaltrotsofffromtheherdram 0.00
+asmallherdisleftalone 0.01
 asmallpanis2deepwithitstrampledring 0.01
 asnailandatadpolegrazedyinghippograss 0.50
 asnailgetsbyarootsteponablock 0.33
@@ -607,6 +611,7 @@ bullfrogsspawnattheshallowsbythemselves 0.00
 bullsharksspawnindeepriverwaterbythemselves 0.00
 catfishspawnonarainynightandscattereggsonthealgae 0.00
 cathedralpiecesareplacedbyhand 0.00
+cheetahsspawnbythemselvesonlyonthegoldplains 0.00
 cicadasfindbarkoneverylivingtree 0.01
 copperonescomeuponthethornveldsdustyground 0.00
 crabsandsnailsspawnonshallowbedsbythemselves 0.00

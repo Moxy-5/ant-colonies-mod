@@ -352,6 +352,15 @@ public class SavannaEntities {
                     .clientTrackingRange(10)
                     .build("gemsbok"));
 
+    // The cheetah (2026-12-21, docs/plans/cheetah.md): Neon's card's box (0.85 by 1.15) at the size it is drawn at, 0.9.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.CheetahEntity>> CHEETAH =
+            ENTITY_TYPES.register("cheetah", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.CheetahEntity::new, SavannaMobCategories.cheetah())
+                    .sized(0.8F, 1.05F)
+                    .eyeHeight(0.95F)
+                    .clientTrackingRange(10)
+                    .build("cheetah"));
+
     // The King Baboon spider and three prey insects (2026-12-03, docs/plans/tarantula-and-prey-game.md, Neon's models): each
     // at its real length on Neon's scale (the spider 0.70 blocks across its legs, the cricket 0.30 long, the shield bug 0.17,
     // the sun beetle 0.23); boxes my picks, a little smaller than their legs' reach. The spider never from the spawner

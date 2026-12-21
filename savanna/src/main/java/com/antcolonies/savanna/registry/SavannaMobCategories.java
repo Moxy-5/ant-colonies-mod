@@ -241,6 +241,19 @@ public final class SavannaMobCategories {
         return gemsbok;
     }
 
+    private static MobCategory cheetah;
+
+    /**
+     * The cheetah's group: its own, one round a player, friendly, removed past 128 blocks (kept within 96, {@code
+     * CheetahEntity.KEEP_NEAR}): a second hunter would take more impala than the herds bear ({@code docs/plans/cheetah.md}).
+     */
+    public static MobCategory cheetah() {
+        if (cheetah == null) {
+            cheetah = MobCategory.valueOf("ANTCOLONIES_CHEETAH");
+        }
+        return cheetah;
+    }
+
     private static MobCategory honeyBadger;
 
     /**
