@@ -35,7 +35,7 @@ final class CheetahHunt extends Goal {
     /** It looks for prey this far off (blocks), creeps from here, bursts out from here, and has lost it past this. */
     static final double SIGHT = 48.0, CREEP_FROM = 32.0, BURST = 8.0, NOTICED_TOO_FAR = 22.0, LOST = 48.0;
     /** The stalk's longest, the sprint's build-up and length, the panting after a chase, after a kill (ticks). */
-    static final int STALK_TICKS = 1800, RAMP_TICKS = 40, SPRINT_TICKS = 240, SPENT_TICKS = 600, PANT_TICKS = 300;
+    static final int STALK_TICKS = 1800, RAMP_TICKS = 40, SPRINT_TICKS = 270, SPENT_TICKS = 600, PANT_TICKS = 300;
     /** The next try after one that failed (an eager one's sooner), and full after a kill: three days (ticks). */
     static final int TRY_AGAIN = 4000, TRY_AGAIN_EAGER = 1200, FULL_TICKS = 72000;
     /** Bites in its meal. */
@@ -148,6 +148,9 @@ final class CheetahHunt extends Goal {
     @Override
     public void tick() {
         ImpalaEntity prey = c.prey;
+        if (step == OVER || prey == null) {
+            return;                                          // (the game asks whether a goal goes on only every other tick)
+        }
         if (step == CATCH) {
             if (!c.duet().on()) {
                 if (c.meal <= 0) {
@@ -236,7 +239,7 @@ final class CheetahHunt extends Goal {
         if (dist < 7.0 && strike(prey, speed)) {
             return;
         }
-        if (dist < LEAP_NEAR && ++close > NO_ROOM_TICKS) {
+        if (dist < LEAP_NEAR && clearTo(prey) && ++close > NO_ROOM_TICKS) {
             c.setDoing(CheetahEntity.POUNCE);
             return;
         }
@@ -251,6 +254,21 @@ final class CheetahHunt extends Goal {
         }
     }
 
+    /** Whether nothing stands between it and its prey (a fence, a wall): its box slid over to its prey's place bumps into no block. */
+    private boolean clearTo(ImpalaEntity prey) {
+        double up = Math.max(c.getY(), prey.getY()) - c.getY();
+        if (up > 1.2) {
+            return false;
+        }
+        var box = c.getBoundingBox().deflate(0.2, 0.0, 0.2).move(0.0, up + 0.05, 0.0);
+        for (int i = 1; i <= 6; i++) {
+            if (!c.level().noBlockCollision(c, box.move((prey.getX() - c.getX()) * i / 6.0, 0.0, (prey.getZ() - c.getZ()) * i / 6.0))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** The leap where no duet fits: at its prey, which falls where it was as the leap lands, if it is still in reach. */
     private void leap(ImpalaEntity prey) {
         c.getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), c.speedFor(CheetahEntity.SPRINT_TOP));
@@ -258,7 +276,7 @@ final class CheetahHunt extends Goal {
         if (c.clipTick() < LEAP_LANDS) {
             return;
         }
-        if (c.distanceTo(prey) > LEAP_NEAR) {
+        if (c.distanceTo(prey) > LEAP_NEAR || !clearTo(prey)) {
             c.setDoing(CheetahEntity.CALM);                  // it twisted away: on after it
             close = 0;
             return;
