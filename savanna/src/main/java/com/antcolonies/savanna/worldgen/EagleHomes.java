@@ -20,8 +20,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * {@code docs/plans/land-animal-homes.md}: laid with the land, kept for good, never from the spawner): one giant tree in
  * {@link #ONE_IN} (a dice roll from its foot) gets an eagle, laid with the tree in the chunk that holds its foot,
  * {@link #ABOVE} blocks over the foot in the air: it finds its perch on the tree's crown itself (it soars by day and comes
- * home to it to roost). Giant trees are about every 96 blocks, so an eagle about every 190 blocks of big savanna. My picks.
- * Since 2026-11-30 a tree with a nest has a pair.
+ * home to it to roost). Giant trees are one to every 4 by 4 chunks, about every 64 blocks ({@code big_savanna_trees.json}),
+ * so an eagle tree is about every 128 blocks of big savanna, less those lying dead and the savannas too small to live in.
+ * My picks. Since 2026-11-30 a tree with a nest has a pair, and most have one: about 10 to 15 eagles in a player's loaded
+ * land (worked out in review R13-26, not measured).
  */
 public final class EagleHomes {
     static final int ONE_IN = 4;

@@ -5,11 +5,14 @@ import com.antcolonies.savanna.block.EagleStickBlock;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
@@ -18,7 +21,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * {@link #LAID_FEWEST} to {@link #LAID_MOST} lying round it in new land, and drops one a day with a chance from
  * {@link #JUST_GROWN} to {@link #ANCIENT} (the days a tree lives, as its branches, {@link BranchShedding}), until
  * {@link #MOST_ROUND} lie round it. Real acacias shed twigs all the time and the wind carries them past the crown: they
- * lie out to a quarter past the crown's edge, so some lie under open sky, where an eagle can drop down to take one.
+ * lie out to a quarter past the crown's edge, and under open sky wherever a spot is found ({@link #OPEN_TRIES}), where an
+ * eagle can drop down to take one (review R13-15: dropped anywhere, about six in ten lay under the crown out of the eagles'
+ * reach, and once {@link #MOST_ROUND} lay there no more fell). As many lie and drop as before, and the termites find a stick
+ * in the open and one under a crown alike ({@code FoodStore}), so their food is the same.
  * Balance (the eagle's stick reach is its range, 64 blocks: about 2 to 4 grown acacias, 12 to 24 sticks): a half-built
  * nest's sticks are found in about a day, a nest built again from nothing in two or three.
  */
@@ -31,6 +37,11 @@ public final class GroundSticks {
     static final double JUST_GROWN = 0.5, ANCIENT = 1.0;
     /** They lie from just off the trunk out to this much of the crown's reach (past its edge). */
     static final double OUT = 1.25;
+    /**
+     * Spots tried for one under open sky before a stick lies anywhere (measured over 48 grown trees: 34 to 43 percent of the
+     * spots are open, 27 at the closest tree, so 1 stick in 2000 there finds none).
+     */
+    private static final int OPEN_TRIES = 24;
     /** How far above and below the foot sticks are counted (the ground may slope). */
     private static final int COUNT_DEPTH = 6;
     private static final long STICK_DICE = 0x3C6EF372FE94F82BL;
@@ -58,7 +69,8 @@ public final class GroundSticks {
 
     /**
      * New land: the sticks round a grown living acacia, the part of them in the chunk being made ({@code box}), each on
-     * the land as the world's shape makes it ({@code ground}); the same places from every chunk (dice from its foot).
+     * the land as the world's shape makes it ({@code ground}), out from under its crown if it can; the same places from
+     * every chunk (dice from its foot).
      */
     public static void lay(LevelAccessor level, String kind, double age, TreePlacer.Placed tree, BlockPos foot, BoundingBox box,
             TreePlacer.Ground ground, double trunk) {
@@ -68,9 +80,21 @@ public final class GroundSticks {
         RandomSource dice = RandomSource.create(foot.asLong() ^ STICK_DICE);
         int count = LAID_FEWEST + dice.nextInt(LAID_MOST - LAID_FEWEST + 1);
         double out = reach(tree);
+        // (read from the tree's shape, not the land, so every chunk picks the same spots)
+        LongOpenHashSet covered = new LongOpenHashSet();
+        for (int i = 0; i < tree.size(); i++) {
+            if (tree.ys()[i] >= 0) {
+                covered.add(ChunkPos.asLong(tree.xs()[i], tree.zs()[i]));
+            }
+        }
         for (int i = 0; i < count; i++) {
-            double a = dice.nextDouble() * Math.PI * 2.0, d = trunk + 1.0 + dice.nextDouble() * Math.max(1.0, out - trunk - 1.0);
-            int x = foot.getX() + (int) Math.round(Math.cos(a) * d), z = foot.getZ() + (int) Math.round(Math.sin(a) * d);
+            int dx, dz, tries = 0;
+            do {
+                double a = dice.nextDouble() * Math.PI * 2.0, d = trunk + 1.0 + dice.nextDouble() * Math.max(1.0, out - trunk - 1.0);
+                dx = (int) Math.round(Math.cos(a) * d);
+                dz = (int) Math.round(Math.sin(a) * d);
+            } while (++tries < OPEN_TRIES && covered.contains(ChunkPos.asLong(dx, dz)));
+            int x = foot.getX() + dx, z = foot.getZ() + dz;
             var state = EagleStickBlock.dropped(SavannaBlocks.EAGLE_STICK.get(), dice);   // (rolled for every stick: the same dice from every chunk)
             if (!box.isInside(x, box.minY(), z)) {
                 continue;
@@ -83,12 +107,12 @@ public final class GroundSticks {
     }
 
     /**
-     * A day's stick off the living acacia standing as {@code now} at {@code foot}: under a spot of its crown out to its
-     * reach, onto the ground there. True if one fell. Public for the tests.
+     * A day's stick off the living acacia standing as {@code now} at {@code foot}: onto the ground at a spot out to its
+     * reach, under open sky if one is found, else under its crown. True if one fell. Public for the tests.
      */
     public static boolean drop(ServerLevel level, BlockPos foot, TreePlacer.Placed now, java.util.Random dice, double trunk) {
         double out = reach(now);
-        for (int tries = 0; tries < 6; tries++) {
+        for (int tries = 0; tries < OPEN_TRIES + 6; tries++) {
             double a = dice.nextDouble() * Math.PI * 2.0, d = trunk + 1.0 + dice.nextDouble() * Math.max(1.0, out - trunk - 1.0);
             int x = foot.getX() + (int) Math.round(Math.cos(a) * d), z = foot.getZ() + (int) Math.round(Math.sin(a) * d);
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, foot.getY() + now.maxY() + 1, z);
@@ -104,12 +128,17 @@ public final class GroundSticks {
                 }
                 p.move(net.minecraft.core.Direction.DOWN);
             }
-            if (p.getY() > bottom && onGround(level, p)) {
+            if (p.getY() > bottom && onGround(level, p) && (tries >= OPEN_TRIES || underOpenSky(level, p))) {
                 level.setBlock(p, EagleStickBlock.dropped(SavannaBlocks.EAGLE_STICK.get(), RandomSource.create(dice.nextLong())), Block.UPDATE_ALL);
                 return true;
             }
         }
         return false;
+    }
+
+    /** Whether a stick lying here is the top of its column, as an eagle looks for one ({@code animal/EagleMind}). */
+    private static boolean underOpenSky(LevelAccessor level, BlockPos p) {
+        return level.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()) <= p.getY() + 1;
     }
 
     /** A cell a stick lies in: open, on solid ground that is not the tree (its leaves, twigs or wood). */
