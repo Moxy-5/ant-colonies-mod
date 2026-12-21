@@ -121,6 +121,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     static final int FEEDS_FEWEST = 3, FEEDS_MOST = 5, REST_SHORTEST = 1200, REST_LONGEST = 3600;
     /** It never feeds at one of its last this many places. */
     static final int REMEMBERS = 4;
+    /** Resting, it looks whether what it sits on is still there this often; at dawn each goes to its roost within this long (ticks). */
+    static final int PERCH_CHECK = 10, ROOST_SPREAD = 200;
     /** A light ({@link LightSense}) within this of one circled tonight pulls it no more. */
     static final double LIGHT_APART = 8.0;
     /**
@@ -239,6 +241,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     private boolean onBark;
     /** It has looked for a day roost this day already (none found). */
     private boolean roostTried;
+    /** The tick it goes to its day roost at (-1: not morning yet), its own within {@link #ROOST_SPREAD} of dawn (R16-4). */
+    private int roostAt = -1;
     /** Its hover's coasting speed after a fast flight (blocks a tick). */
     private Vec3 coast = Vec3.ZERO;
     /** The feed it is at or going to; for a lily, its flowers sipped and how many more. */
@@ -551,6 +555,10 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                 return;
             }
         }
+        if (!inHole && (tickCount + getId()) % PERCH_CHECK == 0 && !perchHolds(level)) {
+            perchGone(level);                            // its trunk felled, or something put where it sits: off at once
+            return;
+        }
         if (alarmFrom != null) {
             if (inHole) {
                 leaveHole(level);                        // out over the sill first, then off from the danger
@@ -562,7 +570,11 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             return;
         }
         if (!outNow()) {
-            if (!night() && !inHole && !roostTried) {
+            if (!night() && !inHole && !roostTried && roostAt < 0) {
+                roostAt = tickCount + random.nextInt(ROOST_SPREAD);   // (its own moment: dawn comes to every moth in one tick)
+            }
+            if (!night() && !inHole && !roostTried && tickCount >= roostAt) {
+                roostAt = -1;
                 roostTried = true;                       // morning: to a day roost, once (on bark: to a free hole if
                 if (onBark) {                            // there is one, else it stays)
                     goHole(level, REACH_HOLE, null);
@@ -576,6 +588,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             return;
         }
         roostTried = false;
+        roostAt = -1;
         refusedHole = null;
         if (phaseTicks >= phaseFor) {
             if (inHole) {
@@ -584,6 +597,40 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             }
             next(level);
         }
+    }
+
+    /** Whether what it rests on is still there and nothing was put where it sits (its lip at a hole or a hive: always). */
+    private boolean perchHolds(ServerLevel level) {
+        if (perch == null || perch.on == null || !LandReady.at(level, perch.on)) {
+            return true;
+        }
+        BlockState s = level.getBlockState(perch.on);
+        if (s.getBlock() instanceof TreeHoleBlock || s.getBlock() instanceof HiveBlock) {
+            return true;
+        }
+        BlockPos in = BlockPos.containing(perch.at.x, perch.at.y + 0.01, perch.at.z);
+        BlockState here = level.getBlockState(in);
+        if (!here.getCollisionShape(level, in).isEmpty() || !here.getFluidState().isEmpty()) {
+            return false;
+        }
+        return perch.face ? s.isFaceSturdy(level, perch.on, Direction.getNearest(perch.out.x, perch.out.y, perch.out.z))
+                : s.isFaceSturdy(level, perch.on, Direction.UP) || DragonflyEntity.plantTop(level, perch.on, s);
+    }
+
+    /** What it rested on is gone (R16-6: it hung in the air there till dusk): a squeak and off, clear of any block put in its place. */
+    private void perchGone(ServerLevel level) {
+        Vec3 from = Vec3.atCenterOf(perch.on), out = perch.approach();
+        perch = null;
+        onBark = false;
+        roostTried = false;
+        squeaks++;
+        playSound(SavannaSounds.MOTH_SQUEAK.get(), 0.9F, 0.9F + random.nextFloat() * 0.2F);
+        setDoing(HOVER);
+        setPhase(Phase.HOLD, HOLD_SHORTEST);
+        for (int up = 0; up < 4 && !HoverFlight.fits(level, WINGS.body(position())); up++) {
+            setPos(out.add(0, up, 0));
+        }
+        flyFrom(level, from);
     }
 
     private void takingOff() {
@@ -1263,13 +1310,11 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     /** To the nearest food: an open moth flower with nectar, else a fruiting raisin bush, else a living acacia's sap. */
     private boolean toFood(ServerLevel level) {
         scan(level);
-        Food f = lily(level, null);
-        if (f == null) {
-            f = fruit(level);
-        }
-        if (f == null) {
-            f = sap(level);
-        }
+        return toFood(level, lily(level, null)) || toFood(level, fruit(level)) || toFood(level, sap(level));
+    }
+
+    /** To this food (null: none); with no way there it is passed over for a while, as one it has fed at (R16-5). */
+    private boolean toFood(ServerLevel level, @Nullable Food f) {
         if (f == null) {
             return false;
         }
@@ -1282,6 +1327,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             return true;
         }
         food = null;
+        remember(f.block);
         return false;
     }
 
@@ -1556,10 +1602,14 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             double a = a0 + (i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * Math.PI / 4;
             double r = (LOOP_NEAR + LOOP_FAR) / 2;
             Vec3 start = new Vec3(c.x + Math.cos(a) * r, c.y - 0.17, c.z + Math.sin(a) * r);
-            if (HoverFlight.fits(level, WINGS.body(start)) && fly(level, start, Why.LIGHT, WINGS.cruise())) {
-                light = src;
-                return true;
+            if (!HoverFlight.fits(level, WINGS.body(start))) {
+                continue;
             }
+            if (!fly(level, start, Why.LIGHT, WINGS.cruise())) {
+                return false;                            // no way there (a lamp behind a window): none to the other sides (R16-4)
+            }
+            light = src;
+            return true;
         }
         return false;
     }

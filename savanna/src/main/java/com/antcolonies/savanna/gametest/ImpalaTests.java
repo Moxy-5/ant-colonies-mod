@@ -443,6 +443,40 @@ public class ImpalaTests {
     }
 
     /**
+     * Review R14-2: a ewe fleeing across a river 9 wide and 2 deep swims through it and runs on, never under water nor
+     * stopping in it (Minecraft's swim goal cut her flight off, and she stood watching in the middle of it).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void anImpalaFleesThroughARiver(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 72, 64);
+        ServerLevel level = helper.getLevel();
+        for (int x = 20; x <= 28; x++) {
+            for (int z = 0; z <= 64; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, 0, z)), Blocks.WATER.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, -1, z)), Blocks.STONE.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, GROUND, z)), Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+        ImpalaEntity ewe = impala(helper, 21.5, 32.5, Sex.FEMALE, false, null);
+        double bank = helper.absolutePos(new BlockPos(29, 0, 0)).getX();
+        int[] over = {-1}, lowest = {ewe.getMaxAirSupply()};
+        helper.runAtTickTime(20, () -> ewe.flee(null, helper.absoluteVec(new Vec3(12.5, FEET, 32.5))));
+        helper.onEachTick(() -> {
+            lowest[0] = Math.min(lowest[0], ewe.getAirSupply());
+            if (over[0] < 0 && ewe.getX() > bank && !ewe.isInWater()) {
+                over[0] = (int) helper.getTick();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(over[0] >= 0, "she is not over the river: " + ewe.about());
+            helper.assertTrue(over[0] <= 320, "she took " + (over[0] - 20) + " ticks over 8 blocks of river");
+            helper.assertTrue(lowest[0] > ewe.getMaxAirSupply() - 40, "she was under water, her air down to " + lowest[0]);
+            SavannaMod.LOGGER.info("[impala] over the river {} ticks after she ran, air never under {}", over[0] - 20, lowest[0]);
+        });
+    }
+
+    /**
      * A sprinting player (5.6 blocks a second) runs straight at a ewe from 12 blocks: she bounds and gallops off and the
      * gap only grows (never under 4 blocks; 5 more at the end than when she ran); her gallop peaks at 6.8 or more blocks a
      * second.

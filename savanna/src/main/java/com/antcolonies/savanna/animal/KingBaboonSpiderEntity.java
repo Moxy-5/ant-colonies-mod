@@ -752,8 +752,10 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             }
             if (!s.onTheWay()) {
                 Vec3 away = LandRandomPos.getPosAway(s, FLEE_FAR, 2, s.fleeFrom);
-                if (away == null || !s.go(away.x, away.y, away.z, s.pace("walk_fast"))) {
+                if (away == null) {
                     s.fleeUntil = s.tickCount;           // nowhere to go: it stands
+                } else if (!s.go(away.x, away.y, away.z, s.pace("walk_fast"))) {
+                    s.fleeUntil -= PreyInsect.FLEE_TRY;  // no way there (a fence): another place, a few tries
                 }
             }
         }
@@ -1039,6 +1041,12 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 s.face(hole.x, hole.z);
                 return;
             }
+            if (den.covered()) {
+                if (s.carrying() && ++s.eatenFor >= EAT_TICKS) {
+                    s.eat();                             // something stands over its hole: it eats here
+                }
+                return;                                  // and waits beside it till that is gone
+            }
             den.set(s.carrying() ? SpiderDen.CARRY_DOWN : SpiderDen.DOWN);
             approached = false;
         }
@@ -1239,6 +1247,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         if (!d.isEmpty()) {
             tag.put("Den", d);
         }
+        tag.putLong("NightClock", den.clock);
         if (spat != null) {
             tag.putString("Spat", spat);
             tag.putLong("SpatNight", spatNight);
@@ -1254,6 +1263,11 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         denChanged();
         spat = tag.contains("Spat") ? tag.getString("Spat") : null;
         spatNight = tag.contains("SpatNight") ? tag.getLong("SpatNight") : Long.MIN_VALUE;
+        if (tag.contains("NightClock")) {
+            den.clock = tag.getLong("NightClock");
+        } else {
+            den.forgetNights();                          // (saved before the clock was: its nights may be from before it was set back)
+        }
     }
 
     @Override

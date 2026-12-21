@@ -461,6 +461,109 @@ public class WarthogBurrowTests {
     }
 
     /**
+     * Review R14-6: a warthog's burrow is never read while its land is not loaded (the server would wait for the disk): the
+     * lip over the mouth broken, it takes the burrow to be whole till the land is loaded, then sees it is not and is out.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aBurrowInUnloadedLandIsNotLookedAt(GameTestHelper helper) {
+        TestClock.still(helper, 22.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        WarthogEntity sow = familyAtBurrow(helper, site, 0).get(0);
+        sow.denForTests().settle(sow, site);
+        helper.runAtTickTime(10, () -> {
+            helper.getLevel().setBlock(site.at(0, -1, 5), Blocks.AIR.defaultBlockState(), 2);
+            sow.tickCount += 20;                             // (it looks once a second)
+            com.antcolonies.colony.LandReady.pretendNotReadyForTests(site.origin(), 2, true);
+            try {
+                sow.tick();
+            } finally {
+                com.antcolonies.colony.LandReady.pretendNotReadyForTests(site.origin(), 2, false);
+            }
+            helper.assertTrue(sow.den() == WarthogDen.INSIDE, "it looked at a burrow in unloaded land");
+            sow.tickCount += 20;
+            sow.tick();
+            helper.assertTrue(sow.den() == WarthogDen.OUT, "its burrow broken and loaded, it should be out, " + sow.den());
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Review R14-3: piglets left without their mother, frightened, dive into their burrow and stay in while the danger is by
+     * the top and for 30 s after (they came straight back out to it); at dusk they go in by themselves and lie down.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void orphansHideAndSleepInTheirBurrow(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 8.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        List<WarthogEntity> family = familyAtBurrow(helper, site, 2);
+        family.get(0).discard();
+        List<WarthogEntity> orphans = family.subList(1, 3);
+        net.minecraft.server.level.ServerPlayer p = playerAt(helper, site, -9.5, -3.5, false);
+        orphans.get(0).flee(p, null);
+        int[] inAt = {-1}, goneAt = {-1}, outAt = {-1};
+        helper.onEachTick(() -> {
+            int t = (int) helper.getTick();
+            if (inAt[0] < 0 && orphans.stream().allMatch(w -> w.den() == WarthogDen.INSIDE)) {
+                inAt[0] = t;
+            }
+            if (inAt[0] >= 0 && t < inAt[0] + 700) {
+                for (WarthogEntity w : orphans) {
+                    helper.assertTrue(w.den() == WarthogDen.INSIDE, "an orphan came out " + (t - inAt[0]) + " ticks after hiding, " + w.about());
+                }
+            }
+            if (inAt[0] >= 0 && goneAt[0] < 0 && t >= inAt[0] + 200) {
+                goneAt[0] = t;
+                helper.getLevel().getServer().getPlayerList().remove(p);
+            }
+            if (goneAt[0] >= 0 && outAt[0] < 0 && orphans.stream().allMatch(w -> w.den() == WarthogDen.OUT)) {
+                outAt[0] = t;
+                clock.skipTo(18.0);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(outAt[0] >= 0, "not hidden and out again yet, in at " + inAt[0] + ": " + orphans.stream().map(w -> w.den() + " " + w.about()).toList());
+            for (WarthogEntity w : orphans) {
+                helper.assertTrue(w.den() == WarthogDen.INSIDE && w.doing() == WarthogEntity.REST, "an orphan is not asleep below, " + w.den() + " " + w.about());
+            }
+        });
+    }
+
+    /**
+     * Review R14-4: a sow walled in within sight of her burrow does not run at the wall for good after a fright (she stops
+     * within half a minute), and at night she lies down where she is; her litter due, it is born there.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aWalledInSowGivesUpHerWayHome(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 8.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(28, FEET, 8)), Direction.SOUTH);
+        WarthogEntity sow = familyAtBurrow(helper, site, 0).get(0);
+        sow.moveTo(helper.absoluteVec(new Vec3(8.5, FEET, 8.5)));
+        for (int x = 5; x <= 11; x++) {
+            for (int z = 5; z <= 11; z++) {
+                if (x == 5 || x == 11 || z == 5 || z == 11) {
+                    for (int y = FEET; y <= FEET + 2; y++) {
+                        helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, y, z)), Blocks.COBBLESTONE.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        helper.runAtTickTime(20, () -> sow.flee(null, sow.position().add(-2.0, 0.0, 0.0)));
+        helper.runAtTickTime(25, () -> helper.assertTrue(sow.fleeing(), "she should be running, " + sow.about()));
+        helper.runAtTickTime(620, () -> {
+            helper.assertFalse(sow.fleeing(), "she still runs at the wall, " + sow.about());
+            sow.setCarrying(0);
+            clock.skipTo(20.0);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getTick() > 620 && sow.doing() == WarthogEntity.REST, "she should lie down for the night, " + sow.about());
+            helper.assertTrue(sow.carryingLeft() < 0, "her litter should be born where she lies, " + sow.carryingLeft());
+        });
+    }
+
+    /**
      * Part C, the night: a creative player by the mouth is ignored; a survival one standing within 8 brings the sow up to
      * the mouth to snort and watch; stepping into the trench by the hole brings her charge and tusk hook; once it has
      * gone she backs down to her place and lies down again.
