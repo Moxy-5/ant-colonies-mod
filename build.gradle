@@ -235,6 +235,23 @@ neoForge {
             }
         }
 
+        // The wildlife count (tools/wild_soak.sh): headless servers on new worlds, each keeping a patch of one land with
+        // lions, buffalo and impala loaded for -PwildSoakDays game days with no player, counting every hunt, kill, birth
+        // and death (savanna's watch/WildSoak). How many: -PwildSoakShards=n (4); odd ones on the gold plains, even ones
+        // in the woodland.
+        def wildSoakShards = (project.findProperty('wildSoakShards') ?: '4') as int
+        def wildSoakDays = (project.findProperty('wildSoakDays') ?: '6').toString()
+        (1..wildSoakShards).each { shard ->
+            register("wildSoakShard${shard}") {
+                server()
+                programArgument '--nogui'
+                gameDirectory = project.file("run-wild-soak/${shard}")
+                systemProperty 'neoforge.enabledGameTestNamespaces', gameTestNamespaces
+                systemProperty 'antcolonies.wildSoak', wildSoakDays
+                systemProperty 'antcolonies.wildSoak.land', shard % 2 == 1 ? 'antcolonies:dry_savanna' : 'minecraft:savanna'
+            }
+        }
+
         // The flight run (savanna loading round 2, L1; tools/flight.sh): a headless server makes a new normal world in
         // run-flight and a pretend player flies east from the spawn for -PflightSeconds (120) at view distance 12, then
         // it writes run-flight/flight-report.txt (stalls, land in view made, tick time) and stops (watch/Flight).
