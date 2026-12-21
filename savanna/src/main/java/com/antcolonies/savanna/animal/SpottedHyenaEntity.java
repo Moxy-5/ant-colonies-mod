@@ -239,6 +239,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
             hp.setBaseValue(max);
             setHealth(whole ? (float) max : Math.min(getHealth(), (float) max));
         }
+        refreshDimensions();                                 // (its box takes its size at once, not a tick after a load)
     }
 
     /** Makes it a cub (a clan's own, and tests). */

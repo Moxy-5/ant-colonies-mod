@@ -61,6 +61,7 @@ acheetahkeepsitscoatandhungeroverasaveandload 0.00
 acheetahthatcannotcatchitspreygivesup 0.06
 achickbegswhenitsmotherlandsandsleepsatnight 0.65
 aclampedanthomeiscaredforintheroomsbyonenestmate 1.40
+aclanfindsacarcassandeatsitbonesandall 0.06
 aclosedhollowsalarmisfeltfromitsholesmouth 0.13
 acloudwithnobodynearlosesnolandedflies 0.72
 acolonyawayeatsmillsbreadandraisesitsyoungasnumbers 0.55
@@ -280,6 +281,7 @@ alittleshepherdstreecutorburnedleavesnothinghanging 0.26
 aloadfallswhenitsnestislost 0.35
 alocustsavedintheaircomesdownaftertheload 0.01
 aloessansevieriaandberriesgrow 0.00
+alonehyenarunsfromalion 0.01
 aloneotterswimmingfastporpoises 0.36
 alonequeenfoundshercolonyandraisesherfirstworkers 5.74
 alyingpridestaresataplayerandstaysdown 0.30
@@ -700,6 +702,8 @@ honeybadgersspawnbythemselvesonopenground 0.00
 hungrybullfrogshuntsnailsonthepondbed 0.78
 hungrydragonflytakesaflyfromacloud 0.12
 hungrywaterbugmovesontowardprey 0.03
+hyenasareupbynightandliebyday 0.02
+hyenasspawnbythemselvesonlyonthedeadwoodflatsasaclan 0.00
 idlematabelenapandwakewhenhurt 0.33
 idletermitesnevernapbutcleantheirantennae 0.10
 idleworkersnapandwakewhenhurt 0.13
@@ -983,6 +987,7 @@ thetreeholeshalvesgotogether 0.00
 thewindgetsthroughthedeadforest 0.03
 thornscatchtumbleweedstillastronggust 0.08
 thornytwigsprickbiganimalsbutnotinsects 0.44
+threehyenasstanduptoalion 0.02
 tilapiaandcrabseattheeggs 0.00
 tilapiaandcrabsnibbleanunguardedfrogeggmat 0.01
 tilapiabreedinanestpitandthemotherkeepsherfryinhermouth 0.00
