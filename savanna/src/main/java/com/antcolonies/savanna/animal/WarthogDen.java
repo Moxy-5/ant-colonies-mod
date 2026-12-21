@@ -157,8 +157,8 @@ public final class WarthogDen {
     @Nullable
     net.minecraft.world.entity.Entity watched;
     int watchedAt;
-    /** Whether its burrow was whole when last looked (once a second). */
-    boolean whole;
+    /** Whether its burrow was whole when last looked (once a second; till it has looked, taken to be). */
+    boolean whole = true;
     int wholeAt = -100;
 
     // --- who leads, who sleeps where ----------------------------------------------------------------------------------
@@ -214,7 +214,10 @@ public final class WarthogDen {
         return line != null;
     }
 
-    /** Whether its burrow is whole (looked at once a second). */
+    /**
+     * Whether its burrow is whole (looked at once a second; its land not loaded, as it was last: a look there would make the
+     * server wait for that land from disk, review R14-6).
+     */
     boolean whole(WarthogEntity w) {
         WarthogBurrow.Site site = w.burrow();
         if (site == null) {
@@ -222,7 +225,9 @@ public final class WarthogDen {
         }
         if (w.tickCount - wholeAt >= 20 || w.tickCount < wholeAt) {
             wholeAt = w.tickCount;
-            whole = WarthogBurrow.whole(w.level(), site);
+            if (WarthogBurrow.ready(w.level(), site)) {
+                whole = WarthogBurrow.whole(w.level(), site);
+            }
         }
         return whole;
     }
@@ -479,8 +484,8 @@ public final class WarthogDen {
     /** Whether it runs for its burrow in a flight: it sleeps in it, it is whole, its top is within reach, and it has not just found no way there. */
     static boolean runsHome(WarthogEntity w) {
         WarthogBurrow.Site site = w.burrow();
-        return site != null && w.tickCount >= w.den.noWayUntil && sleepsIn(w) && w.den.whole(w)
-                && site.top().getCenter().distanceTo(w.position()) <= RUN_HOME_FROM;
+        return site != null && w.tickCount >= w.den.noWayUntil
+                && site.top().getCenter().distanceTo(w.position()) <= RUN_HOME_FROM && sleepsIn(w) && w.den.whole(w);
     }
 
     /** Whether a young one may start in now: its leader waits at the top (or is in, or it has none left), and no young one started this second. */

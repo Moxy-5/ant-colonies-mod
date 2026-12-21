@@ -461,6 +461,34 @@ public class WarthogBurrowTests {
     }
 
     /**
+     * Review R14-6: a warthog's burrow is never read while its land is not loaded (the server would wait for the disk): the
+     * lip over the mouth broken, it takes the burrow to be whole till the land is loaded, then sees it is not and is out.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aBurrowInUnloadedLandIsNotLookedAt(GameTestHelper helper) {
+        TestClock.still(helper, 22.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        WarthogEntity sow = familyAtBurrow(helper, site, 0).get(0);
+        sow.denForTests().settle(sow, site);
+        helper.runAtTickTime(10, () -> {
+            helper.getLevel().setBlock(site.at(0, -1, 5), Blocks.AIR.defaultBlockState(), 2);
+            sow.tickCount += 20;                             // (it looks once a second)
+            com.antcolonies.colony.LandReady.pretendNotReadyForTests(site.origin(), 2, true);
+            try {
+                sow.tick();
+            } finally {
+                com.antcolonies.colony.LandReady.pretendNotReadyForTests(site.origin(), 2, false);
+            }
+            helper.assertTrue(sow.den() == WarthogDen.INSIDE, "it looked at a burrow in unloaded land");
+            sow.tickCount += 20;
+            sow.tick();
+            helper.assertTrue(sow.den() == WarthogDen.OUT, "its burrow broken and loaded, it should be out, " + sow.den());
+            helper.succeed();
+        });
+    }
+
+    /**
      * Review R14-3: piglets left without their mother, frightened, dive into their burrow and stay in while the danger is by
      * the top and for 30 s after (they came straight back out to it); at dusk they go in by themselves and lie down.
      */
