@@ -211,16 +211,35 @@ public final class HiveBook extends SavedData {
         return pending.size();
     }
 
-    /** This world's new hives from the world making threads into the saved waiting list. */
-    private void takeLaid(ServerLevel level) {
+    /**
+     * A world is closing, after its last save (review R15-2, as {@code NewLandMounds.closing}): the hives laid since the
+     * last look (the world stops ticking when the pause menu opens, while land already asked for goes on being made) go
+     * onto the saved list, or they would hang there without a page for good.
+     */
+    public static void closing(ServerLevel level) {
+        if (get(level).takeLaid(level)) {
+            level.getDataStorage().save();
+        }
+    }
+
+    /** The server has stopped: nothing laid is kept for the next world opened. */
+    public static void forgetAll() {
+        LAID.clear();
+    }
+
+    /** This world's new hives from the world making threads into the saved waiting list; whether there were any. */
+    private boolean takeLaid(ServerLevel level) {
+        boolean any = false;
         for (java.util.Iterator<Laid> it = LAID.iterator(); it.hasNext(); ) {
             Laid l = it.next();
             if (l.dimension() == level.dimension()) {
                 pending.put(l.pos(), l.daysAgo());
                 it.remove();
                 setDirty();
+                any = true;
             }
         }
+        return any;
     }
 
     /**

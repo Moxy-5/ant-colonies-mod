@@ -308,6 +308,8 @@ public class SavannaEvents {
         if (event.getLevel() instanceof ServerLevel level) {
             com.antcolonies.savanna.colony.NewLandMounds.closing(level);
             com.antcolonies.savanna.tree.Forest.closing(level);
+            com.antcolonies.savanna.bee.HiveBook.closing(level);
+            com.antcolonies.savanna.tree.TreeHoles.closing(level);
         }
     }
 
@@ -326,6 +328,8 @@ public class SavannaEvents {
         com.antcolonies.savanna.worldgen.RiverSites.forgetAll();
         com.antcolonies.savanna.worldgen.BigSavanna.forget();
         com.antcolonies.savanna.worldgen.SiteBiomes.forget();
+        com.antcolonies.savanna.bee.HiveBook.forgetAll();
+        com.antcolonies.savanna.tree.TreeHoles.forgetAll();
         com.antcolonies.savanna.bee.HiveBees.clear();
         com.antcolonies.savanna.bee.HiveDefence.clear();
         com.antcolonies.savanna.weather.DrylandsWeather.clear();
