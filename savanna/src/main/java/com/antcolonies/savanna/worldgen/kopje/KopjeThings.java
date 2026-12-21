@@ -76,7 +76,7 @@ public final class KopjeThings {
             List<long[]> under = new ArrayList<>();
             for (long f : g.floor()) {
                 int x = BlockPos.getX(f), z = BlockPos.getZ(f), far = Math.max(Math.abs(x - fig.x()), Math.abs(z - fig.z()));
-                if (far <= 2 && k.at(x, 0, z) == KopjeShape.AIR && !g.shaft(x, z) && roof(k, x, z) > 1) {
+                if (far <= 2 && k.at(x, 0, z) == KopjeShape.AIR && !g.shaft(x, z) && roof(k, x, z) > 1 && roof(k, x, z) < k.tall) { // (no rock over it: nothing to hang from)
                     under.add(new long[] {f, far * 10 + (long) (9 * KopjeShape.hash2(x, z, seed + 601))});
                 }
             }
