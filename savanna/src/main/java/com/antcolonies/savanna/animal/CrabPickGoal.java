@@ -267,6 +267,7 @@ public class CrabPickGoal extends Goal {
             case TILAPIA -> 0.25;
             case TILAPIA_HALF -> 0.04;
             case BUFFALO -> 1.5;                    // a buffalo's carcass (lion step 2): crabs pick at it too
+            case IMPALA -> 0.5;
             case BOLUS -> 0.0;                      // (a spider's bolus: a crab never goes to one)
         } * r.size();
         double yaw = Math.toRadians(r.getYRot());

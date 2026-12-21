@@ -56,6 +56,11 @@ public class RemainsEntity extends Entity implements GeoEntity {
         /** A Cape buffalo's carcass (lion step 2, 2026-11-25): 38 bites at size 1, times its size; drawn in its death pose. */
         BUFFALO("buffalo", 38),
         /**
+         * An impala's carcass (the cheetah's kill, 2026-12-21, {@code docs/plans/cheetah.md}): 16 bites at size 1; its look is
+         * the impala's (ram, ewe or fawn, {@link #GOLDEN} added for the golden coat), drawn in its {@code dead} pose.
+         */
+        IMPALA("impala", 16),
+        /**
          * The ball of a meal's hard bits a king baboon spider pushes out of its burrow after eating (the hunt's step C3,
          * 2026-12-04): drawn at the cricket's size it was chewed from, a third of its body long, on a box of its own size;
          * crickets come to it (3 meals of theirs, my pick).
@@ -78,6 +83,14 @@ public class RemainsEntity extends Entity implements GeoEntity {
             }
             return CATFISH;
         }
+    }
+
+    /** Added to an impala carcass's look: it wore the golden coat. */
+    public static final int GOLDEN = 8;
+
+    /** Whether this is a land animal's carcass (its own model in its death pose), not a fish's remains or a bolus. */
+    public boolean carcass() {
+        return kind() == Kind.BUFFALO || kind() == Kind.IMPALA;
     }
 
     /** The meat rots to the bones in this long, untouched (ticks: a game day, my pick). */
@@ -200,7 +213,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
     /** Its bites when fresh: its kind's, a carcass's times its size (a cow about 34, a calf about 15). */
     public int fullBites() {
         Kind k = kind();
-        return k == Kind.BUFFALO ? Math.max(1, Math.round(k.bites * size())) : k.bites;
+        return carcass() ? Math.max(1, Math.round(k.bites * size())) : k.bites;
     }
 
     /** A carcass's pose in the buffalo's spot table (its death's last frame, {@code tools/spots.py}): its feeding spots lie there. */
@@ -283,7 +296,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
         }
         BloodMist.puff(this, count >= 14 ? 0.8F : 0.45F);     // in the water, a red cloud with the bits (2026-11-23)
         if (level() instanceof ServerLevel server) {
-            ItemStack bits = new ItemStack(kind() == Kind.BUFFALO ? Items.BEEF
+            ItemStack bits = new ItemStack(carcass() ? Items.BEEF
                     : kind() == Kind.TILAPIA || kind() == Kind.TILAPIA_HALF ? SavannaItems.TILAPIA.get() : SavannaItems.CATFISH.get());
             server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, bits), getX(), getY() + 0.15, getZ(),
                     count, 0.25 * size(), 0.08, 0.25 * size(), 0.04);
@@ -359,7 +372,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
         refreshDimensions();
         setBitesLeft(tag.contains("bites") ? tag.getInt("bites") : fullBites());     // a summon with no bites: fresh
         killedBy = net.minecraft.nbt.NbtUtils.readBlockPos(tag, "killed_by").orElse(null);
-        entityData.set(DATA_LOOK, tag.contains("look") ? net.minecraft.util.Mth.clamp(tag.getInt("look"), TilapiaEntity.YOUNG, TilapiaEntity.BREEDING) : TilapiaEntity.EVERYDAY);
+        entityData.set(DATA_LOOK, kind() == Kind.IMPALA ? tag.getInt("look") : tag.contains("look") ? net.minecraft.util.Mth.clamp(tag.getInt("look"), TilapiaEntity.YOUNG, TilapiaEntity.BREEDING) : TilapiaEntity.EVERYDAY);
         entityData.set(DATA_OTHER_SIDE, tag.getBoolean("other_side"));
         rot = tag.getInt("rot");
         bones = tag.getInt("bones");
@@ -382,14 +395,14 @@ public class RemainsEntity extends Entity implements GeoEntity {
     /** Drawn about 2 blocks long on a small box: culled by the drawn fish, not the box. */
     @Override
     public AABB getBoundingBoxForCulling() {
-        double reach = kind() == Kind.BUFFALO ? 2.4 : kind() == Kind.BOLUS ? 0.12 : 1.6;   // a carcass is drawn 3.8 blocks long
-        return getBoundingBox().inflate(reach * size(), kind() == Kind.BUFFALO ? 1.0 : 0.3, reach * size());
+        double reach = carcass() ? 2.4 : kind() == Kind.BOLUS ? 0.12 : 1.6;   // a carcass is drawn 3.8 blocks long
+        return getBoundingBox().inflate(reach * size(), carcass() ? 1.0 : 0.3, reach * size());
     }
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distanceSqr) {
         // a carcass as far as it is sent (6 chunks); a bolus, a few pixels across, only near (my pick)
-        double reach = (kind() == Kind.BUFFALO ? 96.0 : kind() == Kind.BOLUS ? 24.0 : 64.0) * getViewScale();
+        double reach = (carcass() ? 96.0 : kind() == Kind.BOLUS ? 24.0 : 64.0) * getViewScale();
         return distanceSqr < reach * reach;
     }
 
@@ -397,10 +410,11 @@ public class RemainsEntity extends Entity implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // still: nothing moves on remains; a carcass holds its one-frame death pose
         controllers.add(new AnimationController<>(this, "pose", 0,
-                state -> kind() == Kind.BUFFALO ? state.setAndContinue(CARCASS) : PlayState.STOP));
+                state -> kind() == Kind.BUFFALO ? state.setAndContinue(CARCASS)
+                        : kind() == Kind.IMPALA ? state.setAndContinue(DEAD) : PlayState.STOP));
     }
 
-    private static final RawAnimation CARCASS = RawAnimation.begin().thenLoop("carcass");
+    private static final RawAnimation CARCASS = RawAnimation.begin().thenLoop("carcass"), DEAD = RawAnimation.begin().thenLoop("dead");
 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {

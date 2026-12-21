@@ -87,6 +87,8 @@ public final class Duets {
     /** One duet as its table has it. */
     public static final class Duet {
         private final int index;
+        /** The table it is of (its file's path). */
+        private final String table;
         private final String name, partner, clipA, clipB;
         private final double sizeA, sizeB, arenaRadius, startGap, endGap, liftA, liftB, dropA, dropB;
         private final int ticks, lead, consumeTick;
@@ -95,7 +97,8 @@ public final class Duets {
         private final float[][] a, b;
         private final List<Beat> beats;
 
-        Duet(int index, String name, JsonObject d) {
+        Duet(String table, int index, String name, JsonObject d) {
+            this.table = table;
             this.index = index;
             this.name = name;
             partner = d.get("partner").getAsString();
@@ -295,7 +298,7 @@ public final class Duets {
             List<Duet> read = new ArrayList<>();
             Map<String, Duet> names = new HashMap<>();
             for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("duets").entrySet()) {
-                Duet d = new Duet(read.size(), e.getKey(), e.getValue().getAsJsonObject());
+                Duet d = new Duet(path, read.size(), e.getKey(), e.getValue().getAsJsonObject());
                 read.add(d);
                 names.put(d.name(), d);
             }
@@ -565,11 +568,13 @@ public final class Duets {
     /**
      * A duet played, as each partner keeps it in its synced data: which duet, this one's part (B or A), the stage, the
      * game time it started at, where it stood and faced then (it is eased from there onto its first spot), and its
-     * partner (the entity's id).
+     * partner (the entity's id). The duet's table is kept too (2026-12-21): an animal may have duets of its own and be the
+     * partner in another's (the impala rams' spars, and the cheetah's hunts), and a duet's number says nothing without its table.
      */
-    public record Show(int duet, boolean asB, Stage stage, long start, double fromX, double fromY, double fromZ, float fromYaw, int partner) {
+    public record Show(String table, int duet, boolean asB, Stage stage, long start, double fromX, double fromY, double fromZ, float fromYaw, int partner) {
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
+            t.putString("table", table);
             t.putInt("duet", duet);
             t.putBoolean("b", asB);
             t.put("stage", stage.save());
@@ -584,7 +589,7 @@ public final class Duets {
 
         @Nullable
         static Show of(CompoundTag t) {
-            return t.isEmpty() ? null : new Show(t.getInt("duet"), t.getBoolean("b"), Stage.of(t.getCompound("stage")),
+            return t.isEmpty() ? null : new Show(t.getString("table"), t.getInt("duet"), t.getBoolean("b"), Stage.of(t.getCompound("stage")),
                     t.getLong("start"), t.getDouble("fx"), t.getDouble("fy"), t.getDouble("fz"), t.getFloat("fyaw"), t.getInt("partner"));
         }
 
@@ -593,7 +598,7 @@ public final class Duets {
          * names the other's owner as its partner.
          */
         boolean partOf(Show other, int otherId, int myId) {
-            return other.duet == duet && other.start == start && other.asB != asB && other.partner == myId && partner == otherId;
+            return other.duet == duet && other.table.equals(table) && other.start == start && other.asB != asB && other.partner == myId && partner == otherId;
         }
 
         /**
@@ -708,6 +713,19 @@ public final class Duets {
             return table;
         }
 
+        /** The duet of this show: from the table it names (its own, or its partner's), or null. */
+        @Nullable
+        private static Duet of(@Nullable Show s) {
+            Duets t = s == null ? null : LOADED.get(s.table());
+            return t == null ? null : t.duet(s.duet());
+        }
+
+        /** Whether the duet it plays now is one of this table's (both sides). */
+        public boolean playing(Duets of) {
+            Show s = show();
+            return s != null && s.table().equals(of.path);
+        }
+
         /** Its duet now, or null (both sides). */
         @Nullable
         public Show show() {
@@ -726,15 +744,14 @@ public final class Duets {
 
         @Nullable
         public Duet duet() {
-            Show s = show();
-            return s == null ? null : table.duet(s.duet());
+            return of(show());
         }
 
         /** Its part's clip now, or null (both sides). */
         @Nullable
         public String clip() {
             Show s = show();
-            Duet d = s == null ? null : table.duet(s.duet());
+            Duet d = of(s);
             return d == null ? null : d.clip(s.asB());
         }
 
@@ -747,7 +764,7 @@ public final class Duets {
         /** The server: how many ticks into the clips it is (below 0 while it is eased onto its first spot); -1 with none. */
         public int clipTick() {
             Show s = show();
-            Duet d = s == null ? null : table.duet(s.duet());
+            Duet d = of(s);
             return d == null ? -1 : (int) (mob.level().getGameTime() - s.start()) - d.lead();
         }
 
@@ -755,7 +772,7 @@ public final class Duets {
         @Nullable
         public double[] placeAt(double gameTime) {
             Show s = show();
-            Duet d = s == null ? null : table.duet(s.duet());
+            Duet d = of(s);
             if (d == null) {
                 return null;
             }
@@ -767,7 +784,7 @@ public final class Duets {
         /** The server, A's half: whether its partner has been eaten (its duet eats B whole and the clips are past that tick). */
         public boolean ate() {
             Show s = show();
-            Duet d = s == null ? null : table.duet(s.duet());
+            Duet d = of(s);
             return d != null && !s.asB() && d.consumesB() && clipTick() >= d.consumeTick();
         }
 
@@ -776,7 +793,7 @@ public final class Duets {
         void begin(Duet d, Stage stage, boolean asB, long start, Entity partner) {
             float yaw = mob.yBodyRot;
             double[] from = root(mob.getX(), mob.getZ(), yaw);
-            mob.getEntityData().set(data, new Show(d.index(), asB, stage, start, from[0], mob.getY(), from[1], yaw, partner.getId()).save());
+            mob.getEntityData().set(data, new Show(d.table, d.index(), asB, stage, start, from[0], mob.getY(), from[1], yaw, partner.getId()).save());
         }
 
         /** Cuts its duet short (the server): it stands where it is; its clip player blends into what comes next. */
@@ -793,7 +810,7 @@ public final class Duets {
         public Step tick() {
             beatNow = null;
             Show s = show();
-            Duet d = s == null ? null : table.duet(s.duet());
+            Duet d = of(s);
             if (s == null || d == null) {
                 drawn = false;
                 if (s != null && !mob.level().isClientSide) {
