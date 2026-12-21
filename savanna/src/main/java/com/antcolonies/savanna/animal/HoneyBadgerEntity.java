@@ -396,6 +396,9 @@ public class HoneyBadgerEntity extends PathfinderMob implements GeoEntity, HasLi
             }
             return;
         }
+        if (!hasLineOfSight(at)) {
+            return;                                          // (a wall, a door or a pane between them: review R20-52)
+        }
         bit = doHurtTarget(at);
         playSound(SoundEvents.FOX_BITE, 1.0F, 0.75F);
     }
@@ -465,7 +468,7 @@ public class HoneyBadgerEntity extends PathfinderMob implements GeoEntity, HasLi
         }
         HoneyBadgerGoals.look(this);
         byte d = doing();
-        if (d == BITE && clipTick() == BITE_TICK) {
+        if (d == BITE && clipTick() == BITE_TICK && isAlive()) {
             biteLands();
         }
         // a one-shot played out: what his clip map says it leads into (down into sleep, the rest back to standing)

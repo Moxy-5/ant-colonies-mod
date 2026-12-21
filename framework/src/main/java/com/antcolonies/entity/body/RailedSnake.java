@@ -20,6 +20,9 @@ public final class RailedSnake {
     private final double[] guess = new double[3 * 128];
     private boolean fresh = true, straight;
     private double lastX, lastY, lastZ;
+    /** Lying still, it looks every so many ticks whether the ground under it is still the same; how long it has lain still. */
+    private static final int LOOK_AGAIN = 20;
+    private int still;
     /** What the rails cost on this screen, all animals together (for the film's checks): ticks worked and their time. */
     private static long spentTicks, spentNanos, worstNanos;
 
@@ -78,6 +81,11 @@ public final class RailedSnake {
             rail.start(hx, hy, hz, -Math.sin(r), Math.cos(r), length * scale + 1.0, straight ? null : lying);
             fresh = false;
             straight = false;
+        }
+        if (anew || hx != lastX || hy != lastY || hz != lastZ) {
+            still = 0;
+        } else if (++still % LOOK_AGAIN == 0) {
+            rail.lookAgain();
         }
         lastX = hx;
         lastY = hy;

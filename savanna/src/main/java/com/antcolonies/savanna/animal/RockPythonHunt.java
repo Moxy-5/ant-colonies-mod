@@ -175,7 +175,7 @@ final class RockPythonHunt {
     /** Whether this warthog could be taken now: a young one out on its feet, free, not running, one of its duets fitting it. */
     private boolean prey(WarthogEntity w) {
         return w.isAlive() && !w.grownUp() && w.den() == WarthogDen.OUT && w.free() && !w.fleeing() && w.lure() == null && !w.duet().on()
-                && duetFor(p, w) != null && !TestIsolation.inDifferentTests(p.blockPosition(), w.blockPosition());
+                && !CrocodileEntity.playersOwn(w) && duetFor(p, w) != null && !TestIsolation.inDifferentTests(p.blockPosition(), w.blockPosition());
     }
 
     // --- the plan -----------------------------------------------------------------------------------------------------
@@ -297,7 +297,7 @@ final class RockPythonHunt {
 
     /** The hunt over for now (its goal stops; its day goes on). */
     private void end() {
-        release();
+        letGo();
         phase = Phase.NONE;
         plan = null;
         duet = null;
@@ -306,7 +306,7 @@ final class RockPythonHunt {
     }
 
     /** Lets the young drawn onto its spot go. */
-    private void release() {
+    void letGo() {
         if (young != null && young.lure() == p) {
             young.lure(null, null, null);
         }
@@ -478,7 +478,7 @@ final class RockPythonHunt {
     private void lure() {
         WarthogEntity w = young;
         if (w == null || !w.isAlive() || w.isRemoved() || w.lure() != p || w.fleeing() || p.tickCount - lureSince > LURE_MOST) {
-            release();
+            letGo();
             phase = Phase.WAITING;
             return;
         }
@@ -501,19 +501,19 @@ final class RockPythonHunt {
 
     // --- every tick (the server) --------------------------------------------------------------------------------------
 
-    /** Its duet's end: fed (played out, or cut after the swallow), or the meal lost. */
+    /** Fed the moment the young one is swallowed (saved from then on, review R14-17); its duet's end: lying on full, or the meal lost. */
     void tick(Duets.Step played) {
         if (played == Duets.Step.ON) {
-            if (p.duet().ate()) {
+            if (!ateSeen && phase == Phase.EATING && p.duet().ate()) {
                 ateSeen = true;
+                fed(duet);
             }
             return;
         }
         if (phase != Phase.EATING || p.duet().on()) {
             return;                                          // (cut by a hit, its duet is gone with no step: as a cut)
         }
-        if (played == Duets.Step.DONE || ateSeen) {
-            fed(duet);
+        if (ateSeen) {
             if (played == Duets.Step.DONE) {
                 p.setDoing(isPiglet(duet) ? RockPythonEntity.FULL_PIGLET : RockPythonEntity.FULL_TEEN);   // lying on, swollen
             }

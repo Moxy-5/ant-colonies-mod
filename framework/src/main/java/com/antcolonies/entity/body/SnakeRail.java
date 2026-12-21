@@ -652,6 +652,23 @@ public final class SnakeRail {
     }
 
     /**
+     * Reads the floor and the roof under the laid track again, every half a block; where they are not what they were (a
+     * block dug from under a still body, or put on it) the next {@link #update} lays the whole line anew, the drawn one
+     * easing onto it. For a body that lies still, now and then. (The game's own: the offline page's blocks never change.)
+     */
+    public void lookAgain() {
+        for (int i = 0; i < laid && i < shownN; i += 8) {
+            double g = f[G][i], c = f[C][i];
+            under(i);
+            if (f[G][i] != g || f[C][i] != c) {
+                readTo = -1;
+                firm = 0;
+                return;
+            }
+        }
+    }
+
+    /**
      * How far the head may swing to its left (true) or its right at the head's box before a body's half width would meet
      * a block, a drop or a step there (blocks): the level room beside the track there, less how far the line itself lies
      * to that side. For what turns the head on top of the rail (looking at something).
