@@ -1181,11 +1181,40 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
                 continue;
             }
             lastFoot[side] = under;
-            if (random.nextFloat() < PATH_WEAR && !onLawn()) {
+            if (random.nextFloat() < PATH_WEAR && !onLawn() && !byStep(under)) {
                 wear(under);
             }
         }
     }
+
+    /**
+     * Whether the ground goes a block up or down within {@link #STEP_CLEAR} blocks of this block, along either axis: a made
+     * climb stands on these blocks and asks for whole ones, and a path block is a sixteenth lower (review R21-14: hippos wore
+     * their own climbs away). A wall or a trunk (two blocks up) and a drop of two are no step.
+     */
+    private boolean byStep(BlockPos ground) {
+        for (net.minecraft.core.Direction way : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            for (int k = 1; k <= STEP_CLEAR; k++) {
+                BlockPos at = ground.relative(way, k);
+                if (!open(at.above())) {
+                    if (open(at.above(2))) {
+                        return true;
+                    }
+                    break;
+                }
+                if (open(at)) {
+                    if (!open(at.below())) {
+                        return true;
+                    }
+                    break;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** A climb's start and end lie within this many blocks of its step (blocks). */
+    private static final int STEP_CLEAR = 4;
 
     /** Wears one block to path: grass or soil with open air (or a plant) over it. */
     private void wear(BlockPos under) {

@@ -931,7 +931,7 @@ public final class BuffaloGoals {
                 if (keeping.givesUp(b, spot)) {
                     return;
                 }
-                if (b.tickCount < roundUntil && dist <= 3.0 && b.getNavigation().isDone()) {
+                if (b.tickCount < roundUntil && repath > 0 && dist <= 3.0 && b.getNavigation().isDone()) {
                     roundUntil = 0;                             // round it: the last blocks straight
                 }
                 if (dist > CALF_ROUTE || b.tickCount < roundUntil) {

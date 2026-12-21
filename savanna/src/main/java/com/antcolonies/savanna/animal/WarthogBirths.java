@@ -184,6 +184,15 @@ final class WarthogBirths {
                 p.refreshFamily();
                 p.den.settle(p, site);
             }
+            // the places go by their ids: an older one lying there may have a new place too (review R21-24)
+            sow.refreshFamily();
+            for (WarthogEntity o : sow.family()) {
+                if (!born.contains(o) && site.equals(o.burrow()) && o.den() == WarthogDen.INSIDE && !o.den.onLine() && !o.den.hiding
+                        && !o.den.placeOnLoad && WarthogDen.leader(o) != o) {
+                    o.refreshFamily();
+                    o.den.settle(o, site);
+                }
+            }
         }
         if (!born.isEmpty()) {
             SavannaMod.LOGGER.info("[warthog] a sow at {} gave birth to {} piglet{}{}", sow.blockPosition().toShortString(), born.size(),

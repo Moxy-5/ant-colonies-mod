@@ -601,6 +601,15 @@ public final class WarthogDen {
         return new double[] {dx * side.getStepX() + dz * side.getStepZ() + 0.5, dx * site.facing().getStepX() + dz * site.facing().getStepZ() + 0.5};
     }
 
+    /** On a line out, how far ahead of its middle it looks for a fence (blocks: about its box's half). */
+    private static final double AHEAD = 0.5;
+
+    /** Whether its line ends out on the grass (not lying, hidden, watching or peeking). */
+    private boolean goingOut() {
+        Kind last = line.get(line.size() - 1).kind();
+        return last == Kind.WALK || last == Kind.DO;
+    }
+
     /** A step of its line this tick. */
     private void follow(WarthogEntity w, WarthogBurrow.Site site) {
         Step s = line.get(step);
@@ -609,6 +618,11 @@ public final class WarthogDen {
             case WALK, BACK -> {
                 double dx = s.x() - fx, dz = s.z() - fz, left = Math.sqrt(dx * dx + dz * dz);
                 double go = s.pace() / 20.0;
+                if (s.kind() == Kind.WALK && fz < -1.0 && left > go && goingOut()
+                        && WarthogBurrow.barred(w.level(), site, fx + dx / left * (go + AHEAD), fz + dz / left * (go + AHEAD))) {
+                    step = line.size() - 1;                  // a fence across its way: out here, it walks on as any animal (R21-23)
+                    yield true;
+                }
                 if (s.kind() == Kind.WALK && left > 1.0E-3) {
                     float want = (float) Math.toDegrees(Math.atan2(-dx, dz));
                     fyaw += Mth.clamp(Mth.wrapDegrees(want - fyaw), -WALK_TURN, WALK_TURN);

@@ -588,9 +588,9 @@ public final class WarthogBurrow {
         return SpoilBlock.layersAt(level.getBlockState(bankCell(level, site, x, z)));
     }
 
-    /** Whether the land the burrow lies in is made and loaded now (its trench's top to the chamber's far corner). */
+    /** Whether the land the burrow lies in is made and loaded now (from two blocks before its trench's top, as {@link #open} looks, to the chamber's far corner). */
     static boolean ready(LevelAccessor level, Site site) {
-        BlockPos a = site.at(0, 0, 0), b = site.at(2, 0, 11);
+        BlockPos a = site.at(0, 0, -2), b = site.at(2, 0, 11);
         return LandReady.box(level, a.getX(), a.getZ(), b.getX(), b.getZ());
     }
 
@@ -604,6 +604,20 @@ public final class WarthogBurrow {
             }
         }
         return true;
+    }
+
+    /**
+     * Whether a line out runs into something at frame point (x, z) on the grass: a fence, a wall, a trunk (over a block high; a
+     * step of one it is lifted onto at its line's end, {@link WarthogEntity#standOnGround}). Leaves count for nothing, as in {@link #open}.
+     */
+    static boolean barred(LevelAccessor level, Site site, double x, double z) {
+        BlockPos at = site.at((int) Math.floor(x), 0, (int) Math.floor(z));
+        if (level.getBlockState(at).is(BlockTags.LEAVES)) {
+            return false;
+        }
+        var shape = level.getBlockState(at).getCollisionShape(level, at);
+        return !shape.isEmpty() && (shape.max(Direction.Axis.Y) > 1.0
+                || !level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty());
     }
 
     /** Whether the burrow stands whole: every piece and trench cell dug, the shadow air in place (a broken roof turns it to air). */
