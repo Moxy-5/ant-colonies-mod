@@ -963,6 +963,34 @@ public class ImpalaTests {
         });
     }
 
+    /**
+     * Review R21-3: a grown son in a pen with the herd whose ram drove him off, his new home out of reach outside: finding no
+     * way there he makes a home of his own in the pen. One of the herd again, its ram would drive him off all day long.
+     */
+    @GameTest(template = "arena", timeoutTicks = 6000, skyAccess = true, batch = "impala_a_penned_son_makes_his_own_home")
+    public static void aPennedSonMakesHisOwnHome(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 40, 40);
+        for (int k = 8; k <= 28; k++) {
+            for (BlockPos p : List.of(new BlockPos(k, FEET, 8), new BlockPos(k, FEET, 28), new BlockPos(8, FEET, k), new BlockPos(28, FEET, k))) {
+                for (int up = 0; up < 3; up++) {
+                    helper.getLevel().setBlock(helper.absolutePos(p.above(up)), Blocks.COBBLESTONE.defaultBlockState(), 2);
+                }
+            }
+        }
+        BlockPos home = new BlockPos(12, FEET, 18);
+        ImpalaEntity ewe = impala(helper, 11.5, 18.5, Sex.FEMALE, false, home, id(1));
+        ewe.led = true;
+        ImpalaEntity herdRam = ram(helper, 14.5, 18.5, 1.0F, 0, home);
+        ImpalaEntity son = ram(helper, 23.5, 18.5, 0.95F, 0, new BlockPos(100, FEET, 18));
+        BlockPos was = son.home();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!son.home().equals(was), "the son still looks for a way to his home outside: " + son.about());
+            helper.assertTrue(!son.home().equals(herdRam.home()), "the son joined the herd again that drove him off: " + son.about());
+            helper.assertTrue("bachelor".equals(son.ramRole()), "on his own he is a bachelor, " + son.ramRole());
+        });
+    }
+
     /** A breeding herd with no grown ram: the biggest ram of the nearest bachelor herd takes it (makes its home his). */
     @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true, batch = "impala_an_empty_herd_takes_a_bachelor_ram")
     public static void anEmptyHerdTakesABachelorRam(GameTestHelper helper) {

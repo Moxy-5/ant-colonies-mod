@@ -1248,7 +1248,7 @@ final class ImpalaGoals {
         static final int BITE_EVERY = 80;
         /** A walk to the next patch lasts this long at least (ticks: at a fence it is over at once, and asked for again). */
         private static final int WALK_LEAST = 20;
-        /** This many legs toward home, one after another, that brought the leader no nearer: its herd's home is here now. */
+        /** This many legs toward home (or a visit), one after another, that brought the leader no nearer: there is no way. */
         private static final int HOME_LEGS = 30;
         /** Its state, when it gives up waiting for its head to go down, the bites left of this patch, its grazing toward the next. */
         private int on, until, bites, chewed, walkedAt;
@@ -1257,6 +1257,9 @@ final class ImpalaGoals {
         private BlockPos homeward;
         private double homeNearest;
         private int homeLegs;
+        /** The same of a bachelor leader's afternoon visit (its ewe walks about: no place kept). */
+        private double visitNearest = Double.MAX_VALUE;
+        private int visitLegs;
 
         GrazeGoal(ImpalaEntity i) {
             this.i = i;
@@ -1388,6 +1391,24 @@ final class ImpalaGoals {
         }
 
         /**
+         * Whether a visit still {@code off} blocks away goes on; false once no leg brings it nearer (rams in a pen, review
+         * R21-26): it is over for today, as when one of them is seen off.
+         */
+        private boolean onVisit(double off) {
+            if (off <= ImpalaRams.TRAVEL_FAR || off < visitNearest - 1.0 || off > visitNearest + 32.0) {
+                visitNearest = off;
+                visitLegs = 0;
+            } else if (++visitLegs > HOME_LEGS) {
+                visitNearest = Double.MAX_VALUE;
+                visitLegs = 0;
+                i.keepAwayDay = i.day();
+                i.visit = null;
+                return false;
+            }
+            return true;
+        }
+
+        /**
          * Where it grazes next: the leader (or one alone) 3 to 6 blocks on, back toward home when too far; a mate its own
          * spot round the leader, or when there already the nearest grass by it.
          */
@@ -1396,10 +1417,12 @@ final class ImpalaGoals {
             ImpalaEntity lead = i.leader();
             if (lead == i || i.adultMates().isEmpty()) {
                 Vec3 visit = ImpalaRams.visitSpot(i);
-                if (visit != null) {
+                double off = visit == null ? 0.0 : HomeGroup.flat(visit, i.getX(), i.getZ());
+                if (visit == null) {
+                    visitNearest = Double.MAX_VALUE;
+                } else if (onVisit(off)) {
                     // a bachelor herd's afternoon visit to the nearest breeding herd (step 3): grazing over toward it
                     // (far off it goes 16 blocks a leg at a trot without stopping to graze, ImpalaRams.travelling)
-                    double off = HomeGroup.flat(visit, i.getX(), i.getZ());
                     return off > 4.0 ? LandRandomPos.getPosTowards(i, off > ImpalaRams.TRAVEL_FAR ? 16 : 6, 3, visit) : LandRandomPos.getPos(i, 3, 2);
                 }
                 ImpalaEntity hidden = i.hiddenFawn();
@@ -1407,7 +1430,7 @@ final class ImpalaGoals {
                         && HomeGroup.flat(i.position(), hidden.hideSpot()) > ImpalaEntity.TETHER - 4.0) {
                     return LandRandomPos.getPosTowards(i, 6, 3, Vec3.atBottomCenterOf(hidden.hideSpot()));   // back toward her fawn
                 }
-                double off = i.home == null || hidden != null ? 0.0 : HomeGroup.flat(i.position(), i.home);
+                off = i.home == null || hidden != null ? 0.0 : HomeGroup.flat(i.position(), i.home);
                 if (off <= HOME_RANGE) {
                     homeward = null;                         // (home, or by her hidden fawn, whom she keeps near first)
                 } else if (onHome(off)) {

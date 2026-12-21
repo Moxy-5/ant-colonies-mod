@@ -71,13 +71,14 @@ final class GemsbokGoals {
 
         @Override
         public void tick() {
-            if (--repath > 0 && !gemsbok.getNavigation().isDone()) {
+            // cornered, each way ends at once: a new one no sooner than half a second after the last (review R21-72)
+            if (--repath > (gemsbok.getNavigation().isDone() ? 20 : 0)) {
                 return;
             }
-            repath = 30;
             LivingEntity from = gemsbok.scare();
             Vec3 to = from != null ? DefaultRandomPos.getPosAway(gemsbok, 16, 7, from.position()) : LandRandomPos.getPos(gemsbok, 16, 7);
             if (to != null) {
+                repath = 30;
                 gemsbok.getNavigation().moveTo(to.x, to.y, to.z, GALLOP);
             }
         }

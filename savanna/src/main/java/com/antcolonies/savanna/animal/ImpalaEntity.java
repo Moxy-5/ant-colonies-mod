@@ -11,6 +11,7 @@ import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.LifeStage;
 import com.antcolonies.animal.RoomToBreed;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -297,6 +299,12 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, FULL_HEALTH).add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.STEP_HEIGHT, 1.0).add(Attributes.FOLLOW_RANGE, 40.0);
+    }
+
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
     }
 
     @Override
@@ -1150,7 +1158,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
 
     /**
      * No way home (led off, fenced in; review R20-10): home is where it is now, for it and its herd with it; one on its own
-     * by another herd at home here joins that one.
+     * by another herd at home here joins that one. Not a grown ram a herd whose ram drove him off: one of it again, he would
+     * be driven off again and again (review R21-3); his home is his own, here, and he is left alone the rest of the day.
      */
     void settleHere() {
         BlockPos old = home;
@@ -1158,6 +1167,9 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         ImpalaEntity host = !mates.isEmpty() ? null : HomeGroup.nearestWithHome(this, ImpalaEntity.class, 32.0,
                 o -> o.isAlive() && o.home != null && !o.home.equals(old)
                         && HomeGroup.flat(position(), o.home) <= ImpalaGoals.HOME_RANGE ? o.home : null);
+        if (host != null && ImpalaRams.grownRam(this) && ImpalaRams.herdRam(host) != null) {
+            host = null;
+        }
         BlockPos here = host != null ? host.home : blockPosition();
         com.antcolonies.savanna.SavannaMod.LOGGER.info("[impala] {} finds no way home to {}: its home is {} now ({} with it)", getId(),
                 old == null ? "-" : old.toShortString(), here.toShortString(), mates.size());

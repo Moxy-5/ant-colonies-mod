@@ -9,6 +9,7 @@ import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.HitChain;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
 import com.antcolonies.entity.body.Clips;
@@ -329,7 +330,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new PythonNavigation(this, level);   // routes that read a square's floor truly (BUGS 565)
+        return TrueFloors.amphibious(this, level);   // routes that read a square's floor truly (BUGS 565)
     }
 
     @Override

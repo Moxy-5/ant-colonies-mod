@@ -10,6 +10,7 @@ import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.LifeStage;
 import com.antcolonies.animal.Sex;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.colony.Colony;
 
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -205,6 +207,12 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
                 .add(Attributes.ATTACK_KNOCKBACK, 1.2)
                 .add(Attributes.FOLLOW_RANGE, 24.0)
                 .add(Attributes.STEP_HEIGHT, 1.1);
+    }
+
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
     }
 
     @Override
