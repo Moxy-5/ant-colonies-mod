@@ -149,6 +149,18 @@ public class TumbleweedEntity extends Entity implements GeoEntity {
         return Colour.values()[entityData.get(DATA_COLOUR)];
     }
 
+    /** It rolls over the player's plates and tripwires and sets none off (review R17-8). */
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        return true;
+    }
+
+    /** No portal takes it: each one would load the land at the other end. */
+    @Override
+    public boolean canUsePortal(boolean allowPassengers) {
+        return false;
+    }
+
     public float size() {
         return entityData.get(DATA_SIZE);
     }
