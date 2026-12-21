@@ -555,6 +555,10 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                 return;
             }
         }
+        if (!inHole && (tickCount + getId()) % PERCH_CHECK == 0 && !perchHolds(level)) {
+            perchGone(level);                            // its trunk felled, or something put where it sits: off at once
+            return;
+        }
         if (alarmFrom != null) {
             if (inHole) {
                 leaveHole(level);                        // out over the sill first, then off from the danger
@@ -593,6 +597,40 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             }
             next(level);
         }
+    }
+
+    /** Whether what it rests on is still there and nothing was put where it sits (its lip at a hole or a hive: always). */
+    private boolean perchHolds(ServerLevel level) {
+        if (perch == null || perch.on == null || !LandReady.at(level, perch.on)) {
+            return true;
+        }
+        BlockState s = level.getBlockState(perch.on);
+        if (s.getBlock() instanceof TreeHoleBlock || s.getBlock() instanceof HiveBlock) {
+            return true;
+        }
+        BlockPos in = BlockPos.containing(perch.at.x, perch.at.y + 0.01, perch.at.z);
+        BlockState here = level.getBlockState(in);
+        if (!here.getCollisionShape(level, in).isEmpty() || !here.getFluidState().isEmpty()) {
+            return false;
+        }
+        return perch.face ? s.isFaceSturdy(level, perch.on, Direction.getNearest(perch.out.x, perch.out.y, perch.out.z))
+                : s.isFaceSturdy(level, perch.on, Direction.UP) || DragonflyEntity.plantTop(level, perch.on, s);
+    }
+
+    /** What it rested on is gone (R16-6: it hung in the air there till dusk): a squeak and off, clear of any block put in its place. */
+    private void perchGone(ServerLevel level) {
+        Vec3 from = Vec3.atCenterOf(perch.on), out = perch.approach();
+        perch = null;
+        onBark = false;
+        roostTried = false;
+        squeaks++;
+        playSound(SavannaSounds.MOTH_SQUEAK.get(), 0.9F, 0.9F + random.nextFloat() * 0.2F);
+        setDoing(HOVER);
+        setPhase(Phase.HOLD, HOLD_SHORTEST);
+        for (int up = 0; up < 4 && !HoverFlight.fits(level, WINGS.body(position())); up++) {
+            setPos(out.add(0, up, 0));
+        }
+        flyFrom(level, from);
     }
 
     private void takingOff() {

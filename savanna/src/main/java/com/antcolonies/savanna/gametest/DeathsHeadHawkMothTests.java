@@ -260,7 +260,8 @@ public class DeathsHeadHawkMothTests {
     /**
      * At noon a moth put down beside a dead trunk clings head up to its bark and keeps still; at 19:36 (past every moth's
      * dusk) it takes off within a few seconds and flies off (nothing in its box, no jumps, no sudden stops; a dead trunk
-     * has no sap to keep it there).
+     * has no sap to keep it there). A second moth's trunk is felled by day: it flies off, never left hanging in the air
+     * where the bark was (R16-6).
      */
     @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
     public static void aMothRestsOnBarkByDayAndFliesAtDusk(GameTestHelper helper) {
@@ -269,6 +270,11 @@ public class DeathsHeadHawkMothTests {
         trunk(helper, 8, 8, 6, true);
         DeathsHeadHawkMothEntity m = moth(helper, 9.5, FEET + 1, 8.5);
         m.setFoodsOnlyForTests(true);
+        BlockPos felled = trunk(helper, 2, 14, 4, true);
+        DeathsHeadHawkMothEntity other = moth(helper, 3.5, FEET + 1, 14.5);
+        other.setFoodsOnlyForTests(true);
+        Vec3 otherSat = other.perchForTests();
+        helper.assertTrue(other.onFaceForTests() && otherSat != null, "the second moth should cling to its trunk, is " + other.about());
         Vec3[] last = new Vec3[2];
         int[] stage = {0};
         Vec3 sat = m.perchForTests();
@@ -278,7 +284,13 @@ public class DeathsHeadHawkMothTests {
             if (stage[0] == 0) {
                 helper.assertTrue(m.phaseForTests() == Phase.PERCHED && m.position().distanceTo(sat) < 1.0E-3,
                         "by day it should keep still on its bark, is " + m.about());
+                if (helper.getTick() == 10) {
+                    for (int y = 0; y < 4; y++) {
+                        helper.getLevel().setBlock(felled.above(y), Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
                 if (helper.getTick() >= 100) {
+                    helper.assertTrue(other.position().distanceTo(otherSat) > 1.0, "its trunk felled, the second moth still hangs there: " + other.about());
                     stage[0] = 1;
                     clock.skipTo(19.6);
                 }
