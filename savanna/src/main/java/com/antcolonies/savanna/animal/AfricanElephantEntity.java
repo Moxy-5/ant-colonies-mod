@@ -749,6 +749,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
                 m.letBeId = letBeId;
                 m.letBeUntil = m.tickCount + 1200;
                 m.letBeAt = m.distanceTo(e);
+                m.alarmUntil = m.defending ? m.alarmUntil : 0;   // (the herd settles as one: no mate starts the warning over)
             }
         }
     }

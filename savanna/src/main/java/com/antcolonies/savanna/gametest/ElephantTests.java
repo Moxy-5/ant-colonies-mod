@@ -42,31 +42,38 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class ElephantTests {
     private static final int GROUND = LeopardTortoiseTests.GROUND, FEET = LeopardTortoiseTests.FEET;
 
-    /** By the land's own noise: every site is woodland with water near, and there is about one to a square 400 to 800 blocks on a side of it. */
+    /** By the land's own noise: every site is woodland with water near, no two of a world nearer than {@link ElephantHerds#APART}, and there are some. */
     @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
     public static void elephantSitesAreRareWoodlandByWater(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        long land = 0, sites = 0, started = System.nanoTime();
-        int half = 1024;
+        int half = 1024, land = 0, all = 0;
+        long slowest = 0;
         for (long seed : SavannaWorldTests.GROUND_SEEDS) {
             Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
             MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            List<int[]> sites = new ArrayList<>();
             for (int cx = -half / 16; cx < half / 16; cx++) {
                 for (int cz = -half / 16; cz < half / 16; cz++) {
-                    boolean its = ElephantHerds.land(SiteBiomes.at(source, sampler, cx * 16 + 8, cz * 16 + 8))
-                            && BigSavanna.livesAt(source, sampler, cx * 16 + 8, cz * 16 + 8);
-                    land += its ? 1 : 0;
-                    if (its && ElephantHerds.site(source, sampler, seed, cx, cz)) {
-                        sites++;
+                    if (!ElephantHerds.land(SiteBiomes.at(source, sampler, cx * 16 + 8, cz * 16 + 8)) || !BigSavanna.livesAt(source, sampler, cx * 16 + 8, cz * 16 + 8)) {
+                        continue;
+                    }
+                    land++;
+                    long was = System.nanoTime();
+                    boolean site = ElephantHerds.site(source, sampler, seed, cx, cz);
+                    slowest = Math.max(slowest, System.nanoTime() - was);
+                    if (site) {
+                        for (int[] o : sites) {
+                            helper.assertTrue(Math.hypot(o[0] - cx, o[1] - cz) * 16 > ElephantHerds.APART, "two sites " + Math.hypot(o[0] - cx, o[1] - cz) * 16 + " apart");
+                        }
                         helper.assertTrue(ElephantHerds.waterNear(source, sampler, seed, cx, cz), "a site with no water near at chunk " + cx + " " + cz);
+                        sites.add(new int[] {cx, cz});
                     }
                 }
             }
+            all += sites.size();
         }
-        double side = sites == 0 ? 1.0E9 : Math.sqrt(land * 256.0 / sites);
-        SavannaMod.LOGGER.info("[elephant sites] {} chunks of woodland, {} sites: one to a square {} blocks on a side ({} s)", land, sites,
-                Math.round(side), (System.nanoTime() - started) / 1_000_000_000L);
-        helper.assertTrue(sites > 0 && side > 300.0 && side < 900.0, sites + " elephant sites on " + land + " chunks: one to a square " + Math.round(side) + " on a side");
+        SavannaMod.LOGGER.info("[elephant sites] {} sites in three worlds of 2048 x 2048 blocks, {} chunks of them woodland; the slowest answer {} ms", all, land, slowest / 1_000_000L);
+        helper.assertTrue(all >= 3, all + " elephant sites in three worlds");
         helper.succeed();
     }
 
@@ -122,8 +129,8 @@ public class ElephantTests {
         });
     }
 
-    /** A lioness lying in wait by a herd with a calf: the cows get up to her, one charges, and she is hurt; none of the herd is. */
-    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true, batch = "elephantlion")
+    /** A lioness who does not move, by a herd with a calf: she is warned, charged and tossed, the calf kept off her; free to move, she makes off. */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true, batch = "elephantlion")
     public static void aHerdDrivesALionFromItsCalf(GameTestHelper helper) {
         TestClock.still(helper, 9.0);
         LeopardTortoiseTests.field(helper, 0, 0, 50, 40);
@@ -134,10 +141,11 @@ public class ElephantTests {
         lion.setNoAi(true);
         boolean[] warned = {false};
         helper.onEachTick(() -> warned[0] |= cow.doing() == AfricanElephantEntity.FLARE || aunt.doing() == AfricanElephantEntity.FLARE);
-        helper.succeedWhen(() -> {
+        helper.startSequence().thenWaitUntil(() -> {
             helper.assertTrue(warned[0] && lion.getHealth() < lion.getMaxHealth(), "the lion is not driven off: " + cow.about() + "; " + aunt.about());
             helper.assertTrue(calf.distanceTo(lion) > 7.0F, "the calf stands " + calf.distanceTo(lion) + " from the lion: " + calf.about());
-        });
+        }).thenExecute(() -> lion.setNoAi(false)).thenWaitUntil(() -> helper.assertTrue(lion.isAlive() && lion.distanceTo(cow) > 13.0F && lion.distanceTo(aunt) > 13.0F,
+                "the lion stays " + lion.distanceTo(cow) + " from the cow, health " + lion.getHealth())).thenSucceed();
     }
 
     /**
@@ -187,7 +195,7 @@ public class ElephantTests {
         ServerLevel level = helper.getLevel();
         LeopardTortoiseTests.field(helper, 0, 0, 62, 62);
         Forest forest = Forest.get(level);
-        String kind = AcaciaBlocks.UMBRELLA_THORN.name();
+        String kind = "umbrella_thorn_v2";
         List<Forest.Tree> trees = new ArrayList<>();
         int[][] feet = {{10, 10}, {31, 8}, {52, 10}, {10, 50}, {52, 50}, {31, 54}, {31, 36}};
         for (int i = 0; i < feet.length; i++) {

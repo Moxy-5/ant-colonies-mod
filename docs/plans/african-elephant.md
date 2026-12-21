@@ -24,7 +24,7 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   bigger trees stand within 48 blocks, never one with an eagle's home or a hole, never with a survival player within 16
   blocks or `mobGriefing` off. It falls by the trees' own code (`Forest.pushOver`), its shapes worked out in the background
   first; the rain's seedlings fill the gap in about 30 days. A falling tree does not hurt an elephant.
-- **Others make way**: impala, gemsbok, warthogs, cheetahs, hyenas and vultures step off at 4 blocks, and from a charge at 12.
+- **Others make way**: lions, impala, gemsbok, warthogs, cheetahs, hyenas and vultures step off at 4 blocks, and from a charge at 12.
   Nothing hunts an elephant.
 - **Births.** A cow with a bull within 40 blocks carries 4 days, one calf, at most every 16 days, and only while fewer than 9
   elephants (calves on the way counted) live within 48 blocks. A calf is a teen after 8 days, grown after 16. A male calf

@@ -326,7 +326,7 @@ final class AfricanElephantGoals {
                 return false;
             }
             look = e.tickCount + 100 + e.getRandom().nextInt(40);
-            if (!e.free() || !e.wantsToPush() || e.busy() || !(e.level() instanceof ServerLevel level)) {
+            if (!e.free() || !e.onGround() || !e.wantsToPush() || e.busy() || !(e.level() instanceof ServerLevel level)) {
                 return false;
             }
             Forest forest = Forest.get(level);

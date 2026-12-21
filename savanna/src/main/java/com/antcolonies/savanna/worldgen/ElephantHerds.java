@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 import com.antcolonies.animal.Sex;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.AfricanElephantEntity;
+import com.antcolonies.savanna.animal.LandShares;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.mojang.serialization.Codec;
 
@@ -20,7 +21,6 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,7 +33,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * New land's elephants (2026-12-21, {@code docs/plans/african-elephant.md}): laid with the land and kept for good, as the
  * impala are ({@link ImpalaHerds}), never from the world's spawner. A site is a chunk of the woodland or the open woodland in a
  * big savanna, no two nearer than {@link #APART} blocks, with water within {@link #WATER_CHUNKS} chunks, and not on another
- * home (a pan, a warthog's or an impala's site, a spider's or a dry wallow's chunk). One site in {@link #LONE_ONE_IN} holds a
+ * home (a pan, a warthog family's, a spider's or a dry wallow's chunk; an impala herd's it may share). One site in {@link #LONE_ONE_IN} holds a
  * bull alone (one such in {@link #OLD_ONE_IN} an old tusker), the others a herd: its matriarch, 2 or 3 more cows, 1 or 2
  * calves, and a bull. Numbers my picks.
  */
@@ -49,22 +49,22 @@ public class ElephantHerds extends Feature<NoneFeatureConfiguration> {
         super(codec);
     }
 
-    /** The lands elephants live in: the woodland (Minecraft's savanna, as this mod plants it) and the open woodland. */
+    /** The lands elephants live in, by the lands' table (the woodland and the open woodland). */
     public static boolean land(Holder<Biome> biome) {
-        return biome.is(Biomes.SAVANNA) || biome.is(Drylands.OPEN_WOODLAND);
+        return LandShares.lives(SavannaEntities.AFRICAN_ELEPHANT.get(), biome);
     }
 
     /** Whether the chunk {@code cx, cz} is an elephant site. */
     public static boolean site(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
-        return SITES.site(biomes, sampler, seed, cx, cz);
+        return SITES.site(biomes, sampler, seed, cx, cz) && LandShares.lays(SavannaEntities.AFRICAN_ELEPHANT.get(),
+                SavannaLands.at(biomes, sampler, cx * 16 + 8, cz * 16 + 8), seed, cx, cz);
     }
 
     static boolean candidate(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
         int x = cx * 16 + 8, z = cz * 16 + 8;
         if (!land(SiteBiomes.at(biomes, sampler, x, z)) || !BigSavanna.livesAt(biomes, sampler, x, z)
                 || SpiderBurrowFeature.site(biomes, sampler, seed, cx, cz) || MudSites.dry(biomes, sampler, seed, cx, cz)
-                || PanSites.wet(biomes, sampler, seed, cx, cz) || WarthogFamilyFeature.site(biomes, sampler, seed, cx, cz)
-                || ImpalaHerds.site(biomes, sampler, seed, cx, cz)) {
+                || PanSites.wet(biomes, sampler, seed, cx, cz) || WarthogFamilyFeature.site(biomes, sampler, seed, cx, cz)) {
             return false;
         }
         return waterNear(biomes, sampler, seed, cx, cz);
