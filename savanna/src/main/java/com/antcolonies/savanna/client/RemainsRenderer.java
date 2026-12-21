@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.client;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.GemsbokEntity;
 import com.antcolonies.savanna.animal.ImpalaEntity;
 import com.antcolonies.savanna.animal.RemainsEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,6 +38,15 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
         return ImpalaEntity.Look.values()[Math.min(remains.look() & 7, ImpalaEntity.Look.values().length - 1)];
     }
 
+    /** A gemsbok's body: its own model (bull, cow or calf) and coat. */
+    private static final ResourceLocation GEMSBOK_POSE = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/gemsbok_carcass.animation.json");
+    private static final ResourceLocation[] GEMSBOK_GEOS = gemsbok("geo/entity/", ".geo.json"), GEMSBOK_COATS = gemsbok("textures/entity/gemsbok/", ".png");
+
+    private static ResourceLocation[] gemsbok(String folder, String end) {
+        return java.util.Arrays.stream(GemsbokEntity.Look.values())
+                .map(l -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, folder + l.model + end)).toArray(ResourceLocation[]::new);
+    }
+
     private static final ResourceLocation[][] MODELS = new ResourceLocation[RemainsEntity.Kind.values().length][4];
     private static final ResourceLocation[][] TEXTURES = new ResourceLocation[RemainsEntity.Kind.values().length][4];
     /** A tilapia's remains in the young fish's and the breeding male's colours (by kind, look word, stage); the everyday fish wears {@link #TEXTURES}. */
@@ -45,8 +55,8 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     static {
         for (RemainsEntity.Kind kind : RemainsEntity.Kind.values()) {
             for (int stage = 1; stage <= 4; stage++) {
-                if (kind == RemainsEntity.Kind.IMPALA) {
-                    continue;                                // (drawn as the impala it was: impalaGeo, impalaCoat)
+                if (kind == RemainsEntity.Kind.IMPALA || kind == RemainsEntity.Kind.GEMSBOK) {
+                    continue;                                // (drawn as the animal it was)
                 }
                 if (kind == RemainsEntity.Kind.BUFFALO) {
                     // a carcass: the buffalo's own model and coat in its death pose (lion step 2; bones later, Neon)
@@ -67,7 +77,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
         super(context, new GeoModel<>() {
             /** The carcass draws on bones of its own, not the living buffalo's (BUGS 383: a still frame drew the bull as the carcass). */
             private final com.antcolonies.entity.body.OwnBones bones = new com.antcolonies.entity.body.OwnBones(BUFFALO_GEO, CALF_GEO,
-                    IMPALA_GEOS[0], IMPALA_GEOS[1], IMPALA_GEOS[2]);
+                    IMPALA_GEOS[0], IMPALA_GEOS[1], IMPALA_GEOS[2], GEMSBOK_GEOS[0], GEMSBOK_GEOS[1], GEMSBOK_GEOS[2]);
 
             @Override
             public software.bernie.geckolib.cache.object.BakedGeoModel getBakedModel(ResourceLocation location) {
@@ -80,6 +90,9 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
                 if (remains.kind() == RemainsEntity.Kind.IMPALA) {
                     return IMPALA_GEOS[impalaLook(remains).ordinal()];
                 }
+                if (remains.kind() == RemainsEntity.Kind.GEMSBOK) {
+                    return GEMSBOK_GEOS[GemsbokEntity.Look.byIndex(remains.look()).ordinal()];
+                }
                 return calfCarcass(remains) ? CALF_GEO : MODELS[remains.kind().ordinal()][remains.stage() - 1];
             }
 
@@ -87,6 +100,9 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
             public ResourceLocation getTextureResource(RemainsEntity remains) {
                 if (remains.kind() == RemainsEntity.Kind.IMPALA) {
                     return ((remains.look() & RemainsEntity.GOLDEN) != 0 ? IMPALA_GOLDEN : IMPALA_COATS)[impalaLook(remains).ordinal()];
+                }
+                if (remains.kind() == RemainsEntity.Kind.GEMSBOK) {
+                    return GEMSBOK_COATS[GemsbokEntity.Look.byIndex(remains.look()).ordinal()];
                 }
                 boolean tilapia = remains.kind() == RemainsEntity.Kind.TILAPIA || remains.kind() == RemainsEntity.Kind.TILAPIA_HALF;
                 int look = remains.look();
@@ -99,6 +115,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
             @Override
             public ResourceLocation getAnimationResource(RemainsEntity remains) {
                 return remains.kind() == RemainsEntity.Kind.BUFFALO ? CARCASS_POSE
+                        : remains.kind() == RemainsEntity.Kind.GEMSBOK ? GEMSBOK_POSE
                         : remains.kind() == RemainsEntity.Kind.IMPALA ? IMPALA_POSE : ANIMATIONS;
             }
 
@@ -134,6 +151,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-remains.getYRot()));
         float scale = (remains.kind() == RemainsEntity.Kind.BUFFALO ? com.antcolonies.savanna.animal.BuffaloEntity.MODEL_SCALE
                 : remains.kind() == RemainsEntity.Kind.IMPALA ? (float) (ImpalaEntity.MODEL_SCALE / impalaLook(remains).share)
+                : remains.kind() == RemainsEntity.Kind.GEMSBOK ? (float) (GemsbokEntity.MODEL_SCALE / GemsbokEntity.Look.byIndex(remains.look()).share)
                 : remains.kind() == RemainsEntity.Kind.BOLUS ? com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.MODEL_SCALE
                 : remains.kind() == RemainsEntity.Kind.TILAPIA || remains.kind() == RemainsEntity.Kind.TILAPIA_HALF ? TilapiaRenderer.SCALE : CatfishRenderer.SCALE) * remains.size();
         poseStack.scale(remains.onOtherSide() ? -scale : scale, scale, scale);      // mirrored: lying on its other side

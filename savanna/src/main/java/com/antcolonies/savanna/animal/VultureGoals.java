@@ -212,8 +212,7 @@ final class VultureGoals {
 
         /** Where it stands to eat: at the body's edge on its own side, the body taken as an oval lying along its heading. */
         private Vec3 stand() {
-            boolean big = carcass.kind() == RemainsEntity.Kind.BUFFALO;
-            double size = carcass.size(), along = (big ? 1.6 : 0.75) * size, across = (big ? 0.8 : 0.4) * size;
+            double along = carcass.bodyReach(), across = along * 0.5;
             Vec3 middle = middle(), rel = v.position().subtract(middle);
             double r = Math.toRadians(carcass.getYRot()), f = -rel.x * Math.sin(r) + rel.z * Math.cos(r), s = rel.x * Math.cos(r) + rel.z * Math.sin(r);
             double d = Math.hypot(f, s);

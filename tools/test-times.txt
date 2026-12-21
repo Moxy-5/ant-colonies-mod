@@ -948,6 +948,7 @@ thefieldcrickethidesandcallsagain 0.59
 thefieldcrickethops 0.07
 thefieldcricketissilentbyday 0.16
 theflatsplantsgowheretheybelong 0.01
+theflatstakeoneofabigherdanditsbodystays 0.04
 theforeststandswhole 0.00
 thefoundingbatchgrowsintoworkerswhoopentheentrance 1.90
 thegalleriesgrowtipbytipwiththecolony 3.19

@@ -24,6 +24,18 @@ Fun first, inspired by the real gemsbok; every number is Claude's pick. Models a
   with a grown bull within 16 carries 2 days and drops one calf at the midday rest, only while fewer than 6 gemsbok live
   within 48 blocks (the spawn group's cap). The newborn lies hidden for 3,000 ticks, its mother keeping within 10 blocks.
 
+## Its body, and the flats' toll (2026-12-21, the user: "Yes, add them")
+
+- **A dead gemsbok leaves its body** (`RemainsEntity.Kind.GEMSBOK`), whatever killed it (one in deep water sinks away). 28
+  bites at size 1, a calf fewer; the meat rots in a day, the bones crumble in another, as every carcass. A player still
+  gets the leather and the beef.
+- **The toll** (`GemsbokEntity.toll`): between 9:00 and 11:00, one morning in two, a herd of four or more grown ones on the
+  deadwood flats loses its oldest to age and thirst: never the leader, a carrying cow only if there is no other, never a
+  mother of a hidden calf, one with a name, or one under a tree. Smaller herds lose none, and births and the world's own
+  spawning (cap 6) fill a herd up again. By day the vultures come down to it, at night the hyenas finish it.
+- **The pose.** Neon's death clip fits the calf's small model; a grown one ended a third of a block in the air on one horn's
+  tip. The game has its own `death_grown`, and `gemsbok_carcass.animation.json` holds the last frames of both.
+
 ## Not built (not for now)
 
 - Nothing hunts it yet (lions do not take gemsbok).

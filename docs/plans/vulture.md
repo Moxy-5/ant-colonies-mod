@@ -16,7 +16,7 @@ in the air), `VultureGoals` (on its feet). Tests: category `vulture`.
 - **Perching.** After 2 to 4 minutes in the air it comes down on the highest spot near (a tree's top, a boulder, else the
   ground) for about a minute. From 18:30 all perch for the night. In the morning they spread their wings to the sun
   again and again, and go up one by one between 7:30 and 8:30. A perched one stays down in the rain.
-- **A carcass** (buffalo or impala, with meat left, under the open sky, within 96 blocks): the kettle moves over it. After
+- **A carcass** (gemsbok, buffalo or impala, with meat left, under the open sky, within 96 blocks): the kettle moves over it. After
   15 seconds the first hungry one spirals down, the next every 6 seconds; they land 3 to 6 blocks off, hop up and feed.
   4 bites fill a bird for half a day. One crowded at its meal spreads its wings and hisses; the other bird steps back.
   Bare bones are nothing to them.
@@ -30,14 +30,14 @@ in the air), `VultureGoals` (on its feet). Tests: category `vulture`.
 
 ## How often is there a carcass?
 
-Estimates from the rules, not measured in play. On the deadwood flats seldom: a few minutes in a hundred. Nothing kills
-gemsbok there yet, and only a few pans have both buffalo and lions. On the gold grass plains at most about 10 minutes in 60
+About every other morning, where a herd of four or more grown gemsbok lives: one dies between 9:00 and 11:00 and its body stays
+(`docs/plans/gemsbok.md`). Before that (estimates from the rules, not measured in play) a few minutes in a hundred. On the gold grass plains at most about 10 minutes in 60
 (what a cheetah leaves). So most of the time a player sees the vultures without one: the kettle high in the sky, the birds
 on the dead trees, the morning's spread wings.
 
 **The user's call (2026-12-21): only the deadwood flats**, not the gold plains too: "I did want them to be iconic to the dead
 wood flats ... because it really fits the region". So more carcasses have to come to the flats, not the vultures to the
-carcasses. Every buffalo a player kills also leaves one.
+carcasses: the gemsbok's toll, built the same day. Every buffalo or gemsbok a player kills also leaves one.
 
 ## Not for now
 
@@ -47,7 +47,7 @@ are in the assets, unused); circling over bees, fires or other signs.
 ## To see it in the game
 
 1. By day in the open: `/summon antcolonies:vulture` three times. After some seconds they take off and gather in one kettle.
-2. Kill a buffalo under them (`/summon antcolonies:buffalo`, a sword), then stand 15 blocks off. In under a
+2. Kill a gemsbok under them (`/summon antcolonies:gemsbok`, a sword), then stand 15 blocks off. In under a
    minute or two they circle over it and come down one by one. Walk up to them: they leave. Sit still near the carcass and
    they come down beside you.
 3. `/time set 12500` near trees: they come down to roost. `/time set 0`: spread wings, then up.
