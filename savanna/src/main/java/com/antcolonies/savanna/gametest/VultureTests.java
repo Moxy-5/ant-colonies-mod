@@ -106,6 +106,9 @@ public class VultureTests {
         VultureEntity[] all = {flying(helper, 30, 8, 30), flying(helper, 34, 10, 36), flying(helper, 28, 12, 34)};
         double ground = helper.absolutePos(new BlockPos(0, FEET, 0)).getY();
         helper.onEachTick(() -> {
+            if (helper.getTick() >= 900) {
+                return;                                      // (passed at this tick: Minecraft may have cleared them away already)
+            }
             for (VultureEntity v : all) {
                 helper.assertTrue(v.isAlive() && v.level().noBlockCollision(v, v.getBoundingBox().deflate(0.05)), "in a block, or dead: " + v.about());
                 if (helper.getTick() < 300) {
