@@ -92,6 +92,10 @@ the big animals no round had read, the other animals, bees, insects and trees ag
 them (the clock, saving, places out of reach, water and sudden ends): `docs/reviews/full/round-20-second-read.md`. Not read:
 the making of new land, small plants, the drawing.
 
+**Round 21, the slow read of what round 20 left out (2026-12-21, 15 readers):** the river animals, eagle and vulture, shared body,
+new land, tree placing, plants and blocks, items and data, drawing and sound, lag and two players, and the fixes of round 20
+themselves: `docs/reviews/full/round-21-slow-read.md`.
+
 ## What every round looks for (the user's order, 2026-11-23: lag first, then behaviours that fight, then bugs)
 
 ### 1. Lag (high tick times)
