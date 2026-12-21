@@ -322,7 +322,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         moveControl = new SmoothSwimmingMoveControl(this, 85, 10, 0.1F, 0.55F, false);
         lookControl = new SmoothSwimmingLookControl(this, 20);
         setPathfindingMalus(PathType.WATER, 0.0F);
-        sunIn = level.random.nextInt(1200);
+        sunIn = random.nextInt(1200);                // (her own dice: new land makes her on another thread than the world's, review R21)
     }
 
     public static AttributeSupplier.Builder createAttributes() {
