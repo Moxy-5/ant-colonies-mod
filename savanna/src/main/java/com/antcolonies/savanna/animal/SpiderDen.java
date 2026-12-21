@@ -18,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The king baboon spider's life in its burrow (the hunt plan's parts A2 and A3, {@code docs/plans/spider-hunt.md}, "The
@@ -418,6 +419,11 @@ public final class SpiderDen {
         if (clip == DIG) {
             return;                                      // (digging: the dig's life, part D, says what it does)
         }
+        if (clip == REST && !covered()) {
+            set(UP);                                     // (found in its chamber, dug in to from the side: up at once, R20-61)
+            rate = WAKE_RATE;
+            s.denChanged();
+        }
         boolean reachable = by != null && direct && near(by, LUNGE_REACH * size() + 0.5);
         if (s.getHealth() < s.getMaxHealth() * KingBaboonSpiderEntity.FLEE_BELOW || !reachable) {
             hurtBad = true;
@@ -551,9 +557,22 @@ public final class SpiderDen {
         return true;
     }
 
-    /** Whether something stands over its hole ({@link SpiderBurrow#covered}): it keeps to its chamber till that is gone. */
+    /**
+     * Whether something stands over its hole ({@link SpiderBurrow#covered}) or on the one square it climbs out onto, or
+     * that square's ground is gone (review R20-21: it came out into the block and could never go home again): it keeps to
+     * its chamber till that is put right.
+     */
     boolean covered() {
-        return SpiderBurrow.covered(s.level(), site);
+        if (SpiderBurrow.covered(s.level(), site)) {
+            return true;
+        }
+        BlockPos rim = site.guardAt().relative(site.chamber().getOpposite());
+        if (!com.antcolonies.colony.LandReady.at(s.level(), rim)) {
+            return false;
+        }
+        VoxelShape on = s.level().getBlockState(rim).getCollisionShape(s.level(), rim);
+        VoxelShape floor = s.level().getBlockState(rim.below()).getCollisionShape(s.level(), rim.below());
+        return !on.isEmpty() && on.max(Direction.Axis.Y) >= 0.5 || floor.isEmpty() || floor.max(Direction.Axis.Y) < 0.5;
     }
 
     /** Sits in the mouth at the heading it is at now (its nearest of the 12). */
@@ -1046,11 +1065,13 @@ public final class SpiderDen {
 
     /**
      * Its burrow broken: living as one with none, out where its box is, or beside the hole when it was under the ground
-     * (the blocks round its chamber still stand: it was shut in there for good, R16-2), lifted out of any block it is in
-     * (its bolus dropped there).
+     * (the blocks round its chamber still stand: it was shut in there for good, R16-2) or over the hole, lifted out of any
+     * block it is in (its bolus dropped there). Its home is there from now on, no longer over the hole (review R20-20: it
+     * went down into the pit each night, and one two deep it never left).
      */
     void loseHere() {
-        if (s.getY() < anchor().y - 0.1) {
+        BlockPos over = s.blockPosition();
+        if (s.getY() < anchor().y - 0.1 || over.getX() == site.mouth().getX() && over.getZ() == site.mouth().getZ()) {
             out();
         }
         Vec3 at = s.position();
@@ -1063,6 +1084,7 @@ public final class SpiderDen {
                 break;
             }
         }
+        s.home = s.blockPosition();
         if (held > 0.0F) {
             s.leaveBolus(held);
         }
@@ -1070,9 +1092,12 @@ public final class SpiderDen {
 
     // --- saving --------------------------------------------------------------------------------------------------------
 
-    /** For saving: its burrow, its clip and how far into it (so it comes back where it was), its nights. */
+    /** For saving: its nights; its burrow, its clip and how far into it (so it comes back where it was). */
     CompoundTag save() {
         CompoundTag tag = new CompoundTag();
+        tag.putLong("Searched", searchedNight);
+        tag.putLong("Fed", fedNight);
+        tag.putLong("SearchLeft", Math.max(0L, searchUntil - s.level().getGameTime()));
         if (site == null) {
             return tag;
         }
@@ -1083,14 +1108,14 @@ public final class SpiderDen {
         tag.putFloat("Rot", rot);
         tag.putFloat("Rate", rate);
         tag.putLong("Into", s.level().getGameTime() - start);
-        tag.putLong("Searched", searchedNight);
-        tag.putLong("Fed", fedNight);
-        tag.putLong("SearchLeft", Math.max(0L, searchUntil - s.level().getGameTime()));
         tag.putFloat("Bolus", bolus);
         return tag;
     }
 
     void load(CompoundTag tag) {
+        searchedNight = tag.contains("Searched") ? tag.getLong("Searched") : Long.MIN_VALUE;
+        fedNight = tag.contains("Fed") ? tag.getLong("Fed") : Long.MIN_VALUE;
+        searchUntil = s.level().getGameTime() + tag.getLong("SearchLeft");
         BlockPos mouth = NbtUtils.readBlockPos(tag, "Mouth").orElse(null);
         Direction chamber = Direction.byName(tag.getString("Chamber"));
         if (mouth == null || chamber == null || chamber.getAxis().isVertical()) {
@@ -1107,9 +1132,6 @@ public final class SpiderDen {
         rot = tag.getFloat("Rot");
         rate = tag.contains("Rate") ? Math.max(0.1F, tag.getFloat("Rate")) : 1.0F;
         start = s.level().getGameTime() - tag.getLong("Into");
-        searchedNight = tag.contains("Searched") ? tag.getLong("Searched") : Long.MIN_VALUE;
-        fedNight = tag.contains("Fed") ? tag.getLong("Fed") : Long.MIN_VALUE;
-        searchUntil = s.level().getGameTime() + tag.getLong("SearchLeft");
         bolus = tag.getFloat("Bolus");
     }
 

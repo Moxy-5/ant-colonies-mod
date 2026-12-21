@@ -221,8 +221,11 @@ public final class SpiderDig {
         level.setBlock(site.room(), roomAt(stage, site.chamber(), level, site.room()), flags);
         if (stage >= 1) {
             BlockState guard = SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get().defaultBlockState();
-            level.setBlock(site.guardAt(), guard, flags);
-            level.setBlock(site.guardTop(), guard, flags);
+            for (BlockPos g : new BlockPos[] {site.guardAt(), site.guardTop()}) {
+                if (level.getBlockState(g).isAir()) {        // (never over a block a player has put there: review R16-11)
+                    level.setBlock(g, guard, flags);
+                }
+            }
         }
     }
 
