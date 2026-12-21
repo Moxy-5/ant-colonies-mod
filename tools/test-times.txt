@@ -243,7 +243,6 @@ ahoneybadgerwarnsthensnapsataplayerwhostays 0.08
 ahungrybullfroglungesatabarb 0.02
 ahungrybullfroglungesatatadpole 0.01
 ahungrycatfishhuntsandswallowsatilapia 0.32
-ahungrycheetahtakesanimpalaandeatsit 0.06
 ahungrycheetahtakesanimpalaandeatsit 0.05
 ahungrycrabpicksremainsbeforealgae 0.40
 ahungrycrocodilegrabsdrownsandrollsitsprey 0.44
