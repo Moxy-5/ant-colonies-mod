@@ -194,6 +194,26 @@ public class HiveDefenceTests {
      * middle of its hole's opening on the bark, so a player on a ledge 2 blocks in front of the hole is warned, and its
      * angry swarm pours out of the hole over the bees round it (as many as its colony inside launches).
      */
+    /** The log over a warning hive chopped: its hive is gone, and its guards go too instead of following for good. */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void theGuardsGoWhenTheirHiveIsGoneMidWarning(GameTestHelper helper) {
+        floor(helper, 12);
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        Hive h = mature(helper, 5, 6);
+        helper.setBlock(new BlockPos(5, 5, 4), Blocks.STONE);
+        playerAt(helper, 5.5, 6, 4.5);
+        AngryBeeSwarm[] guards = {null};
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    guards[0] = HiveDefence.swarmOf(level, h.pos);
+                    helper.assertTrue(guards[0] != null && guards[0].state() == AngryBeeSwarm.WARN, "a player within 3 blocks is warned");
+                })
+                .thenExecute(() -> level.setBlockAndUpdate(h.pos.above(), Blocks.AIR.defaultBlockState()))
+                .thenWaitUntil(() -> helper.assertTrue(guards[0].isRemoved(), "the guards are still out: " + guards[0]))
+                .thenSucceed();
+    }
+
     @GameTest(template = "arena", timeoutTicks = 300, skyAccess = true)
     public static void aClosedHollowsAlarmIsFeltFromItsHolesMouth(GameTestHelper helper) {
         floor(helper, 12);

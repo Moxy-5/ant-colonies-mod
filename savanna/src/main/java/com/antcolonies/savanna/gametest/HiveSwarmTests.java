@@ -391,7 +391,7 @@ public class HiveSwarmTests {
     }
 
     @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
-    public static void aSwarmInTheAirUnloadedSettlesByTheSums(GameTestHelper helper) {
+    public static void aSwarmInTheAirAsTheWorldClosesSettlesByTheSums(GameTestHelper helper) {
         TestClock.still(helper, 10.0);
         ServerLevel level = helper.getLevel();
         Hive h = full(helper, 12, 12);
@@ -401,7 +401,7 @@ public class HiveSwarmTests {
         BeeSwarm s = swarms(helper, h.pos).get(0);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(s.state() == BeeSwarm.MILL || s.state() == BeeSwarm.FLY, "in the air: " + s))
-                .thenExecute(() -> s.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK))
+                .thenExecute(() -> s.settleNow(level))
                 .thenExecute(() -> {
                     Hive n = HiveBook.get(level).at(home);
                     helper.assertTrue(n != null && stage(level, home) == HiveStage.STAGE_0 && Math.abs(n.bees - 6600) < 50,

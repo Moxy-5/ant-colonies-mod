@@ -132,6 +132,27 @@ public class GemsbokTests {
         return helper.getLevel().getEntitiesOfClass(GemsbokEntity.class, one.getBoundingBox().inflate(12.0), GemsbokEntity::isAlive);
     }
 
+    /** A lone gemsbok that finds itself calm in a pool walks out of it, and does not stand there for good. */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aCalmGemsbokWalksOutOfAPool(GameTestHelper helper) {
+        LeopardTortoiseTests.field(helper, 0, 0, 24, 14);
+        ServerLevel level = helper.getLevel();
+        com.antcolonies.gametest.TestClock.still(helper, 9.0);
+        for (int x = 5; x <= 11; x++) {
+            for (int z = 4; z <= 10; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, GROUND, z)), Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+        GemsbokEntity bull = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(8, GROUND, 7));
+        bull.become(GemsbokEntity.Look.BULL);
+        boolean[] wet = {false};
+        helper.onEachTick(() -> wet[0] |= bull.isInWater());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wet[0], "it was never in the water");
+            helper.assertTrue(!bull.isInWater() && bull.onGround(), "it stands in the pool still");
+        });
+    }
+
     /** A cow and a calf left 20 blocks from their bull walk back to him: the herd keeps together. */
     @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true)
     public static void aStrayedCowAndCalfWalkBackToTheirBull(GameTestHelper helper) {
