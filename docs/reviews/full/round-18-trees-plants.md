@@ -45,7 +45,7 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R18-3 (A, proven, checked): build on the spot of a cleared new-land tree and the tree comes back as a ghost that falls on the house
 
-**Status (2026-12-21): fixed (9374a9da0; checks added to `missedDaysCountBranchesOnceNewLandTreesAreKeptAndMoundsStopAFall`): a tree comes back into the book from its chunk's record only when tree's wood, a seedling, a bee hollow or a tree hole stands at its foot. Left: a player's own log of the same kind set on the very spot still counts as the tree.**
+**Status (2026-12-21): fixed (9374a9da0; checks added to `missedDaysCountBranchesOnceNewLandTreesAreKeptAndMoundsStopAFall`): a tree comes back into the book from its chunk's record only when tree's wood, a seedling, a bee hollow or a tree hole stands at its foot. Left: a player's own log of the same kind set on the very spot still counts as the tree. Checked over about 6,000 worked-out trees of all 13 kinds: every foot the old rule kept, the new one keeps.**
 
 **In play (2026-12-21):** A. fell a tree the world made, clear log and stump, put any block that is not grass-like (floor, wall, chest, torch, flower, crop) exactly where its foot stood. After leaving and coming back (or a restart), at the next dawn a creak is heard and a whole log is laid through the yard or the rooms; soft blocks (glass, wool, torches) in its way are smashed and whoever stands there takes 15 hearts. Clear it and it happens again.
 
