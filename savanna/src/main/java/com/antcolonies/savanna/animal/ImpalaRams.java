@@ -222,6 +222,9 @@ final class ImpalaRams {
         @Override
         public void stop() {
             i.getNavigation().stop();
+            if (stage != CHASE) {
+                i.herdedAt = i.tickCount;                    // back with him or not: a rest before the next (review R20-40)
+            }
             i.rival = null;
             i.herding = null;
             target = null;
@@ -630,6 +633,7 @@ final class ImpalaRams {
         SavannaMod.LOGGER.info("[impala] son {} seen off by herd ram {} sets up alone at {} ({} blocks from home)", son.getId(),
                 ram.getId(), pick.toShortString(), Math.round(Math.sqrt(pick.distSqr(home))));
         son.setHome(pick);
+        son.newHome = true;
         son.refreshHerd();
     }
 
@@ -645,9 +649,15 @@ final class ImpalaRams {
         Map<BlockPos, ImpalaEntity> biggest = new HashMap<>();
         Map<BlockPos, Boolean> rams = new HashMap<>();
         for (ImpalaEntity o : i.level().getEntitiesOfClass(ImpalaEntity.class, i.getBoundingBox().inflate(CALL_REACH, 32.0, CALL_REACH),
-                o -> o.isAlive() && o.home != null && !o.home.equals(i.home) && !o.fawn())) {
+                o -> o.isAlive() && o.home != null && !o.fawn())) {
+            if (o.home.equals(i.home)) {
+                if (grownRam(o) && o.newHome) {
+                    return;                                  // one called before is on his way
+                }
+                continue;
+            }
             rams.merge(o.home, o.life().isMale(), Boolean::logicalAnd);
-            if (grownRam(o)) {
+            if (grownRam(o) && o.day() >= o.staysUntil) {
                 ImpalaEntity b = biggest.get(o.home);
                 if (b == null || o.getScale() > b.getScale() || o.getScale() == b.getScale() && o.getUUID().compareTo(b.getUUID()) < 0) {
                     biggest.put(o.home, o);
@@ -667,6 +677,7 @@ final class ImpalaRams {
             SavannaMod.LOGGER.info("[impala] the herd at {} has no ram: bachelor {} from {} takes it ({} blocks)", i.home.toShortString(),
                     pick.getId(), pick.home.toShortString(), Math.round(near));
             pick.setHome(i.home);
+            pick.newHome = true;
             pick.refreshHerd();
         }
     }
@@ -746,7 +757,7 @@ final class ImpalaRams {
         if (v != null) {
             return v;
         }
-        if (lead.home != null && HomeGroup.flat(lead.position(), lead.home) > ImpalaGoals.HOME_RANGE) {
+        if (lead.home != null && lead.hiddenFawn() == null && HomeGroup.flat(lead.position(), lead.home) > ImpalaGoals.HOME_RANGE) {
             return Vec3.atBottomCenterOf(lead.home);
         }
         return null;
@@ -937,7 +948,7 @@ final class ImpalaRams {
             if (b.spar == this) {
                 b.spar = null;
             }
-            if (fight && b.isAlive() && !b.fleeing()) {
+            if (fight && a.isAlive() && b.isAlive() && !b.fleeing()) {
                 b.seenOffBy = a;
                 b.offMode = played ? GiveWayGoal.GALLOP : GiveWayGoal.TROT;
                 b.offSince = b.tickCount;
@@ -994,7 +1005,7 @@ final class ImpalaRams {
         @Override
         public void tick() {
             Spar s = i.spar;
-            if (s != null && s.a == i) {
+            if (s != null && (s.a == i || !s.a.isAlive())) { // (its partner dead at one blow, or unloaded: it ends the spar itself)
                 s.tick();
             }
         }

@@ -524,6 +524,32 @@ public class ImpalaTests {
     }
 
     /**
+     * Review R20-29: a fawn in a pen, its mother standing outside: no way to her, it steps aside and has its own day in there
+     * (it grazes; she never does) in place of looking for a way again and again.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aFencedOffFawnGrazesOnItsOwn(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 40, 40);
+        tallGrass(helper, 9, 9, 15, 15);
+        for (int k = 8; k <= 16; k++) {
+            for (BlockPos p : List.of(new BlockPos(k, FEET, 8), new BlockPos(k, FEET, 16), new BlockPos(8, FEET, k), new BlockPos(16, FEET, k))) {
+                for (int up = 0; up < 3; up++) {
+                    helper.getLevel().setBlock(helper.absolutePos(p.above(up)), Blocks.COBBLESTONE.defaultBlockState(), 2);
+                }
+            }
+        }
+        BlockPos home = new BlockPos(18, FEET, 12);
+        ImpalaEntity mother = impala(helper, 22.5, 12.5, Sex.FEMALE, false, home);
+        mother.led = true;                                   // she stands there
+        ImpalaEntity fawn = impala(helper, 12.5, 12.5, Sex.MALE, true, home);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(fawn.mother() == mother, "she should still be its mother, " + fawn.about());
+            helper.assertTrue(fawn.doing() == ImpalaEntity.GRAZE_LOOP, "cut off, it should graze where it is, " + fawn.about());
+        });
+    }
+
+    /**
      * Two ewes, each with a newborn fawn beside her, at 8:00 for a minute and a half: each fawn keeps its own mother
      * (within 7 blocks at the end, on average within 4), wears her coat, and grazes as she grazes.
      */

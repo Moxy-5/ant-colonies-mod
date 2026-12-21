@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.animal.Nearing;
 import com.antcolonies.colony.LandReady;
 import com.antcolonies.entity.body.Duets;
 
@@ -85,9 +86,9 @@ final class WarthogGoals {
         goals.addGoal(8, new GrazeGoal(w));
     }
 
-    /** Whether it acts on its own (grown, or a young one with no mother left): the day's goals are its own. */
+    /** Whether it acts on its own (grown, or a young one with no mother left or cut off from her): the day's goals are its own. */
     static boolean onItsOwn(WarthogEntity w) {
-        return w.grownUp() || w.mother() == null;
+        return w.grownUp() || w.keeping.aside(w) || w.mother() == null;
     }
 
     /**
@@ -441,8 +442,8 @@ final class WarthogGoals {
         @Override
         public void tick() {
             WarthogEntity mother = w.grownUp() ? null : w.mother();
-            if (mother != null && mother.distanceTo(w) > 3.5 * Math.max(0.7, mother.getScale())) {
-                if (w.onFeet() && w.getNavigation().isDone()) {
+            if (mother != null && !w.keeping.aside(w) && mother.distanceTo(w) > 3.5 * Math.max(0.7, mother.getScale())) {
+                if (w.onFeet() && w.keeping.lookAgain(w, 20)) {
                     w.getNavigation().moveTo(mother, w.speedFor(WarthogEntity.TROT_PACE));
                 }
                 return;
@@ -580,38 +581,19 @@ final class WarthogGoals {
         }
     }
 
-    /** Whether it gets anywhere on its way to a place: how long since it last came a block nearer. */
-    private static final class Nearing {
-        private double nearest;
-        private int since;
-
-        void reset() {
-            nearest = Double.MAX_VALUE;
-        }
-
-        /** Ticks since it last came a block nearer to {@code to} than ever on this way. */
-        int notFor(WarthogEntity w, Vec3 to) {
-            double off = w.position().distanceTo(to);
-            if (off < nearest - 1.0) {
-                nearest = off;
-                since = w.tickCount;
-            }
-            return w.tickCount - since;
-        }
-    }
-
     // --- the young with their mother ----------------------------------------------------------------------------------
 
     /**
      * A young one with its mother: it keeps to its own spot at her side (its place among her young by the golden angle,
      * 1.6 blocks out), trotting to catch up when it falls behind, and does what she does: grazing (a piglet standing, a
-     * teen on its knees), wallowing in the mud beside her, drinking, lying down, standing.
+     * teen on its knees), wallowing in the mud beside her, drinking, lying down, standing. Cut off from her (a fence between)
+     * it steps aside for a while and has its own day where it is ({@link Nearing}).
      */
     static final class KeepToMotherGoal extends Goal {
         private final WarthogEntity w;
         @Nullable
         private WarthogEntity mother;
-        private int repath, lookedMud;
+        private int lookedMud;
         @Nullable
         private BlockPos mudSpot;
 
@@ -622,7 +604,7 @@ final class WarthogGoals {
 
         @Override
         public boolean canUse() {
-            if (!w.free() || w.grownUp()) {
+            if (!w.free() || w.grownUp() || w.keeping.aside(w)) {
                 return false;
             }
             mother = w.mother();
@@ -634,12 +616,12 @@ final class WarthogGoals {
             if ((w.tickCount + w.getId()) % 20 == 0) {
                 mother = w.mother();
             }
-            return w.free() && !w.grownUp() && mother != null && mother.isAlive();
+            return w.free() && !w.grownUp() && !w.keeping.aside(w) && mother != null && mother.isAlive();
         }
 
         @Override
         public void start() {
-            repath = 0;
+            w.keeping.reset();
             mudSpot = null;
         }
 
@@ -669,8 +651,10 @@ final class WarthogGoals {
                 if (!w.onFeet()) {
                     return;
                 }
-                if (--repath <= 0 || w.getNavigation().isDone()) {
-                    repath = 10;
+                if (w.keeping.givesUp(w, goal)) {
+                    return;                                  // no way to her: its own day for a while
+                }
+                if (w.keeping.lookAgain(w, 20)) {
                     // her real pace (blocks a second) and a little more to close up, asked at its own size (speedFor
                     // scales a pace by the walker's size, so hers is undone here); far behind, a trot
                     double herPace = m.stride() * 20.0 * 1.15 / Mth.clamp(w.getScale(), 0.7, 1.1);
@@ -683,6 +667,7 @@ final class WarthogGoals {
                 }
                 return;
             }
+            w.keeping.reset();
             w.getNavigation().stop();
             // beside her: what she does
             if (wallowing) {
