@@ -431,7 +431,8 @@ public class SpiderBurrowTests {
     /**
      * R16-2: something put over the hole for a while never costs the spider its burrow. By day a carpet lies over it for
      * three seconds of the day's end: at 18:00 the spider waits in its chamber till it is taken away, then comes up to sit.
-     * Then its mouth is dug away: the burrow is lost, and the spider stands on the ground beside the hole, not shut in.
+     * Then its mouth is dug away: the burrow is lost, and the spider stands on the ground beside the hole, not shut in, its
+     * home no longer over the hole (review R20-20).
      */
     @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
     public static void aCarpetOverTheHoleNeverCostsTheSpiderItsBurrow(GameTestHelper helper) {
@@ -464,6 +465,9 @@ public class SpiderBurrowTests {
             helper.assertTrue(s.den().site() == null, "its mouth dug away, its burrow is lost, " + s.about());
             helper.assertTrue(s.onGround() && s.getY() >= site[0].guardAt().getY() - 0.05 && level.noCollision(s, s.getBoundingBox()),
                     "and it should stand on the ground outside, " + s.about());
+            BlockPos home = s.home();
+            helper.assertTrue(home != null && (home.getX() != site[0].mouth().getX() || home.getZ() != site[0].mouth().getZ()),
+                    "its home should be beside the hole, not over it: " + home);
         });
     }
 
