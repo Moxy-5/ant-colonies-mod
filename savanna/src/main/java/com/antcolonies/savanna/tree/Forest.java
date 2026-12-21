@@ -693,7 +693,8 @@ public class Forest extends SavedData {
 
     /**
      * A block was broken here: the trees whose foot is close are looked at within a second for a trunk cut through
-     * (review R7-31; before, a cut tree was only found at the next dawn). Fire, blasts and termites are found at dawn.
+     * (review R7-31; before, a cut tree was only found at the next dawn). A blast counts as a chop too ({@code
+     * SavannaEvents.onBlast}); fire and termites are found at dawn.
      */
     public void brokenAt(BlockPos pos) {
         for (Tree t : near(pos, com.antcolonies.savanna.worldgen.DeadForestFeature.FARTHEST)) {
@@ -866,7 +867,8 @@ public class Forest extends SavedData {
         if (now != null && !loaded(level, now.box(t.foot))) {
             return false;
         }
-        if (now != null && !(t.dead() && t.treeKind().isBaobab()) && cutThrough(level, t, now)) {
+        // (toppling: its world was closed in the middle of its fall, its standing wood gone; it is laid down now, whatever its foot)
+        if (now != null && !t.toppling && !(t.dead() && t.treeKind().isBaobab()) && cutThrough(level, t, now)) {
             // Its trunk was cut through at the foot (the user's call, 2026-11-26, review R7-31: the record just ended
             // and the trunk and crown hung in the air for good).
             if (t.placedAge < TreeLife.YOUNG_END || t.fell || t.placedStage == TreeStage.FALLEN) {
@@ -996,7 +998,8 @@ public class Forest extends SavedData {
         }
         TreePlacer.Placed next = soon(t, t.age, t.stage, t.step, t.termites, HeartRot.hollow(t));
         boolean jump = t.dead() ? stageSteps > 1 : t.pendingDays > 1;
-        if (next == null || !loaded(level, next.box(t.foot))) {
+        // (a tree of cubes may send its roots over the rock past its own box: tree/cube/RockRoots)
+        if (next == null || !loaded(level, t.treeKind().cubes() == null ? next.box(t.foot) : next.box(t.foot).inflatedBy(5))) {
             return false;
         }
         if (jump && !outOfSight(level, t, next)) {
@@ -1131,7 +1134,7 @@ public class Forest extends SavedData {
             if (top != Integer.MIN_VALUE) {
                 column = new int[] {column[0], column[1], Math.max(top, column[2])};
             }
-            pulpHeaps += HeartRot.crumbleColumn(level, t.foot, column, TreeLife.dice(t.seed, -71 - t.crumbled));
+            pulpHeaps += HeartRot.crumbleColumn(level, t.foot, laid, column, TreeLife.dice(t.seed, -71 - t.crumbled));
             t.crumbled++;
             setDirty();
         }
@@ -1420,7 +1423,7 @@ public class Forest extends SavedData {
             boughsDown(level, limbs, TreeLife.dice(t.seed, t.lastDay * 23 + t.step)); // (the stubs break in the crash, as in a fall in sight)
         }
         if (t.stage == TreeStage.FALLEN && t.placedStage != TreeStage.FALLEN && !t.toppling) {
-            TreeFall.crushUnder(level, t.foot, next, java.util.Set.of()); // it fell out of sight: what lay where it lies is crushed all the same
+            TreeFall.crushUnder(level, t.foot, now, next, java.util.Set.of()); // it fell out of sight: what lay where it lies is crushed all the same
             new TreeFall(level, this, t, now, next).dropStubs(); // and its broken stubs lie where they would have hit
         }
         if (t.stage == TreeStage.FALLEN && t.placedStage != TreeStage.FALLEN && HeartRot.snapped(t)) {
@@ -1606,7 +1609,7 @@ public class Forest extends SavedData {
     private static final int BURIED = 6;
 
     /**
-     * Whether a tree's trunk has been cut through at its foot (fewer than half its foot blocks still its own). Termites
+     * Whether a tree's trunk has been cut through at its foot (fewer than half its foot blocks still its own) or sawn off over it. Termites
      * eating a dead tree from its foot (step 6d) cut it too: a foot block eaten half through or more no longer holds
      * (real termite-hollowed snags topple).
      *
@@ -1616,8 +1619,7 @@ public class Forest extends SavedData {
      */
     private static boolean cutThrough(ServerLevel level, Tree t, TreePlacer.Placed now) {
         if (t.treeKind().fallsByBoughs() && t.placedAge >= TreeLife.YOUNG) { // (a seedling is a plant: looked at as any, below)
-            // (toppling: its world was closed in the middle of its fall, its standing wood gone; it is laid down now)
-            return t.placedStage != TreeStage.FALLEN && !t.toppling && (t.treeKind().isMopane()
+            return t.placedStage != TreeStage.FALLEN && (t.treeKind().isMopane()
                     ? com.antcolonies.savanna.tree.mopane.MopaneChop.through(level, t.foot, now) : com.antcolonies.savanna.tree.cube.CubeChop.through(level, t.foot, now,
                     t.treeKind().isLeadwood() ? com.antcolonies.savanna.tree.leadwood.LeadwoodShape.held(t.seed)
                             : t.treeKind().cubes().held(t.seed, t.placedAge)));
@@ -1653,7 +1655,35 @@ public class Forest extends SavedData {
                 there++;
             }
         }
-        return foot > 0 && there * 2 < foot;
+        return foot > 0 && there * 2 < foot || t.placedStage != TreeStage.FALLEN && sawnThrough(level, t.foot, now);
+    }
+
+    /**
+     * Whether a standing trunk is sawn right through over its foot (review R20-24: one block up, the whole tree hung in the
+     * air): a layer of it, as high as a chop is looked for ({@link #brokenAt}), with fewer than a fifth of its wood left
+     * (not half, as at the foot: a room carved in a baobab leaves its wall standing). Only an open place is wood gone;
+     * where the ground covers the trunk there was none.
+     */
+    private static boolean sawnThrough(ServerLevel level, BlockPos foot, TreePlacer.Placed now) {
+        int[] wood = new int[BURIED + 2], left = new int[BURIED + 2];
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < now.size(); i++) {
+            int y = now.ys()[i];
+            if (y < 1 || y >= wood.length || !now.states()[i].is(TreeBlocks.TREE_WOOD) && !now.states()[i].is(TreeBlocks.BAOBAB_FIBRE.get())) {
+                continue;
+            }
+            BlockState state = level.getBlockState(pos.set(foot.getX() + now.xs()[i], foot.getY() + y, foot.getZ() + now.zs()[i]));
+            if (!TreePlacer.isSoil(state)) {
+                wood[y]++;
+                left[y] += TreePlacer.isOpen(state) ? 0 : 1;
+            }
+        }
+        for (int y = 1; y < wood.length; y++) {
+            if (left[y] * 5 < wood[y]) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Which block of a shape stands at each place up to {@link #BURIED} over its foot (-1: none). */
