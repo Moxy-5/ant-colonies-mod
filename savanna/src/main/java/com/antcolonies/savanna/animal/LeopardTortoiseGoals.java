@@ -1,7 +1,9 @@
 package com.antcolonies.savanna.animal;
 
 import com.antcolonies.colony.LandReady;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 
 import javax.annotation.Nullable;
 
@@ -38,6 +40,11 @@ final class LeopardTortoiseGoals {
     static final int BITE_EVERY = 160;
     /** How far off it smells ripe melons (blocks), and how many bites they are. */
     static final int MELON_REACH = 12, MELON_BITES = 4;
+    /**
+     * The last bit straight onto a plant takes at most this long (ticks, about 3 blocks), else something stands between; it
+     * looks for another plant at most this often (ticks), and leaves alone at most so many it could not get to.
+     */
+    static final int STRAIGHT_ON = 300, SEEK_EVERY = 20, MISSED_MOST = 24;
     /** A drink lasts this long, and up to this much more (ticks). */
     static final int DRINK_TICKS = 160, DRINK_MORE = 120;
     /** Its watch is looked at this often (ticks). */
@@ -304,6 +311,9 @@ final class LeopardTortoiseGoals {
         /** The grass it is going to or grazing (null: walking to look), and the last one it grazed. */
         @Nullable
         private BlockPos plant, grazed;
+        /** Plants it could not get to (behind a fence, up a ledge), left alone till it next starts grazing; and when it last looked for one. */
+        private final List<BlockPos> missed = new ArrayList<>();
+        private int soughtAt;
 
         GrazeGoal(LeopardTortoiseEntity t) {
             this.t = t;
@@ -323,6 +333,7 @@ final class LeopardTortoiseGoals {
         @Override
         public void start() {
             grazed = null;
+            missed.clear();
             seek();
         }
 
@@ -359,21 +370,32 @@ final class LeopardTortoiseGoals {
                 return;
             }
             if (t.tickCount >= until) {
-                grazed = plant;                              // it never got there: another
-                seek();
+                miss();
                 return;
             }
             if (t.getNavigation().isDone()) {
                 if (plant != null && HomeGroup.flat(t.position(), plant) < 2.5) {
+                    until = Math.min(until, t.tickCount + STRAIGHT_ON);
                     // the route ends beside it: the last bit straight on till its beak reaches it
                     Vec3 at = Vec3.atBottomCenterOf(plant), dir = at.subtract(t.position()).multiply(1, 0, 1);
                     dir = dir.lengthSqr() < 1.0E-4 ? Vec3.ZERO : dir.normalize();
                     Vec3 to = at.subtract(dir.scale(beak(t)));
                     t.getMoveControl().setWantedPosition(to.x, t.getY(), to.z, t.walkSpeed());
-                } else {
-                    seek();
+                } else if (t.tickCount - soughtAt >= SEEK_EVERY) {
+                    miss();                                  // its way ended short of it (or it was only walking to look)
                 }
             }
+        }
+
+        /** It cannot get to its plant: it leaves that one alone and looks for another. */
+        private void miss() {
+            if (plant != null) {
+                missed.add(plant);
+                if (missed.size() > MISSED_MOST) {
+                    missed.remove(0);
+                }
+            }
+            seek();
         }
 
         @Override
@@ -394,8 +416,9 @@ final class LeopardTortoiseGoals {
         /** The next grass to go to (or straight to grazing one at its beak), else a few blocks on to look. */
         private void seek() {
             on = WALKING;
+            soughtAt = t.tickCount;
             BlockPos melons = t.home != null && HomeGroup.flat(t.position(), t.home) > HOME_RANGE ? null : Grazing.fruitNear(t.level(), t.blockPosition(), MELON_REACH);
-            plant = melons != null && !melons.equals(grazed) ? melons : nextPlant(t, grazed);
+            plant = melons != null && !melons.equals(grazed) && !missed.contains(melons) ? melons : nextPlant(t, grazed, missed);
             if (plant != null && reaches(t, plant)) {
                 graze();
                 return;
@@ -433,10 +456,10 @@ final class LeopardTortoiseGoals {
 
     /**
      * The nearest grass on the ground within {@link #GRASS_REACH} columns (at its level or one off), at least 2 blocks from
-     * the one it last grazed; past its home range, only grass on the way home. Null: none.
+     * the one it last grazed and those it could not get to; past its home range, only grass on the way home. Null: none.
      */
     @Nullable
-    static BlockPos nextPlant(LeopardTortoiseEntity t, @Nullable BlockPos grazed) {
+    static BlockPos nextPlant(LeopardTortoiseEntity t, @Nullable BlockPos grazed, List<BlockPos> missed) {
         Level level = t.level();
         BlockPos here = t.blockPosition();
         boolean homeward = t.home != null && HomeGroup.flat(t.position(), t.home) > HOME_RANGE;
@@ -457,7 +480,8 @@ final class LeopardTortoiseGoals {
                     if (Math.abs(cell.getY() - here.getY()) > 1 || !Grazing.edible(level.getBlockState(cell))) {
                         continue;
                     }
-                    if (grazed != null && HomeGroup.flat(Vec3.atBottomCenterOf(cell), grazed) < 2.0) {
+                    Vec3 middle = Vec3.atBottomCenterOf(cell);
+                    if (grazed != null && HomeGroup.flat(middle, grazed) < 2.0 || missed.stream().anyMatch(m -> HomeGroup.flat(middle, m) < 2.0)) {
                         continue;
                     }
                     if (homeward && HomeGroup.flat(Vec3.atBottomCenterOf(cell), t.home) >= homeNow) {

@@ -359,6 +359,8 @@ final class RockPythonMind {
         private Part part = Part.OUT;
         @Nullable
         private Vec3 target;
+        /** Where its head lay as it came to rest. */
+        private Vec3 restAt = Vec3.ZERO;
         private int tries, straighten, restFrom, restUntil, wakeAt;
         private boolean coiling, yawned;
 
@@ -383,11 +385,18 @@ final class RockPythonMind {
         }
 
         private void restart() {
-            // a rest broken by a warning goes on where it was (back into its coil), if its part of the day is not over
-            if (phase == Phase.REST && part == partFor(p) && (part != Part.OUT || p.tickCount < restUntil)) {
+            // a rest broken by a warning goes on where it was (back into its coil), if its part of the day is not over and it
+            // lies there still (a flight or a hunt took it off: a new spot, never coiled wherever it stopped, afloat even)
+            if (phase == Phase.REST && stillThere() && part == partFor(p) && (part != Part.OUT || p.tickCount < restUntil)) {
                 return;
             }
             plan();
+        }
+
+        private boolean stillThere() {
+            RockPythonEntity.Coil c = p.coilSpot();
+            Vec3 head = c != null ? c.head(p.getScale()) : p.position();   // (coiled, its box is on the coil's middle)
+            return HomeGroup.flat(head, restAt.x, restAt.z) < 1.5;
         }
 
         @Override
@@ -471,6 +480,7 @@ final class RockPythonMind {
                 phase = Phase.GO;
                 return;
             }
+            restAt = p.position();
             restFrom = p.tickCount;
             restUntil = p.tickCount + AMBUSH + p.getRandom().nextInt(AMBUSH_MORE + 1);
             phase = Phase.REST;
@@ -582,7 +592,8 @@ final class RockPythonMind {
                 return false;
             }
             BlockPos pos = new BlockPos(x, y, z);
-            if (!level.getFluidState(pos).isEmpty() || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+            if (!level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.below()).isEmpty()   // (water's top counts as ground)
+                    || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
                 return false;
             }
         }

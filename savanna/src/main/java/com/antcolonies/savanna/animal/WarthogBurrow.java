@@ -8,6 +8,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.block.DeepSoil;
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.registry.ModTags;
 import com.antcolonies.savanna.block.SavannaMudBlock;
 import com.antcolonies.savanna.block.burrow.BurrowAirBlock;
@@ -585,6 +586,12 @@ public final class WarthogBurrow {
     /** How many layers the bank holds at a frame column now. */
     public static int bankAt(BlockGetter level, Site site, int x, int z) {
         return SpoilBlock.layersAt(level.getBlockState(bankCell(level, site, x, z)));
+    }
+
+    /** Whether the land the burrow lies in is made and loaded now (its trench's top to the chamber's far corner). */
+    static boolean ready(LevelAccessor level, Site site) {
+        BlockPos a = site.at(0, 0, 0), b = site.at(2, 0, 11);
+        return LandReady.box(level, a.getX(), a.getZ(), b.getX(), b.getZ());
     }
 
     /** Whether the burrow stands whole: every piece and trench cell dug, the shadow air in place (a broken roof turns it to air). */

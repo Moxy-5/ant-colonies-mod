@@ -249,13 +249,24 @@ public class LeopardTortoiseTests {
 
     /**
      * Grazing (10:00) among tufts of tall grass: it grazes, crops a tall tuft short, and plods between them at 0.15 to
-     * 0.4 blocks a second at its fastest over a second, never faster.
+     * 0.4 blocks a second at its fastest over a second, never faster. The two tufts nearest it stand behind a wall: it
+     * leaves them and eats one it can get to (review R14-7: it stood at the wall for good).
      */
     @GameTest(template = "arena", timeoutTicks = 1700, skyAccess = true)
     public static void aTortoiseGrazesAndPlods(GameTestHelper helper) {
         TestClock.still(helper, 10.0);
         field(helper, 0, 0, 40, 32);
-        int[][] tufts = {{20, 16}, {24, 18}, {27, 14}, {22, 21}};
+        for (int x = 10; x <= 14; x++) {
+            for (int z = 12; z <= 20; z++) {
+                if (x == 10 || x == 14 || z == 12 || z == 20) {
+                    helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, FEET, z)), Blocks.STONE.defaultBlockState(), 2);
+                    helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, FEET + 1, z)), Blocks.STONE.defaultBlockState(), 2);
+                }
+            }
+        }
+        tallGrass(helper, 12, 15);
+        tallGrass(helper, 12, 18);
+        int[][] tufts = {{21, 17}, {24, 18}, {27, 14}, {22, 21}};
         for (int[] c : tufts) {
             tallGrass(helper, c[0], c[1]);
         }
