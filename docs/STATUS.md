@@ -26,6 +26,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 - Calls on the animal lands: the deadwood flats stay empty; herds off the steppe and thornveld, or grass there.
 - The raids: still the one grade A bug (`docs/BUGS.md` 306), waiting for the user's own watch; Astra's Termites 2.0
   redesigns them.
+- Code review rounds 14 to 19 are read (2026-12-21): of their 9 grade A findings 8 are fixed; the ninth is a call:
+  should the new acacias give wood when chopped (R18-1; today nothing drops).
 - Open calls on code review findings: listed in `docs/OPEN-BUGS.md`, "Waiting for your call".
 
 ## Branches kept beside `master`
