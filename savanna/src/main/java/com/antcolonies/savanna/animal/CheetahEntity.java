@@ -585,6 +585,11 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
         out.put("move", rider.clip());
     }
 
+    /** Whether it has a kill it has not eaten its fill of (vultures keep off it till then). */
+    boolean hasMeal() {
+        return meal > 0;
+    }
+
     /** For game tests: hungry as one the world sent (never eager), from now on. */
     public void wildAndHungryForTests() {
         eager = false;

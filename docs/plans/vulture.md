@@ -20,9 +20,10 @@ in the air), `VultureGoals` (on its feet). Tests: category `vulture`.
   15 seconds the first hungry one spirals down, the next every 6 seconds; they land 3 to 6 blocks off, hop up and feed.
   4 bites fill a bird for half a day. One crowded at its meal spreads its wings and hisses; the other bird steps back.
   Bare bones are nothing to them.
-- **It leaves** for a grown lion within 10 blocks (one lying at rest: 3.5), a cheetah at its meal 8, a player 8 (crouching
+- **It leaves** for a grown lion within 10 blocks (one lying at rest: 3.5), a grown hyena 8 (one
+  lying down, or a cub: 3.5), a cheetah at its meal 8, a player 8 (crouching
   4; one who has kept still for ten seconds 2.5), and when it is hurt. It then circles for 20 seconds at least.
-  `VultureEntity.givesWayTo` is the one place to add another animal (the hyena's line is marked there).
+  `VultureEntity.givesWayTo` is the one place to add another animal.
 - **In the air** there is no physics and no pathfinder: it is placed each tick, never lower than the top of the land it flies
   over, and turns back before land that is not loaded. It takes no fall damage.
 - Sounds are quiet vanilla ones (a low cat's hiss, a parrot's wings and eating). It drops 0 to 2 feathers.

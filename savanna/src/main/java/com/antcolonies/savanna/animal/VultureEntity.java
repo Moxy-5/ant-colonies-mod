@@ -255,9 +255,11 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
         if (e instanceof LionEntity lion) {
             return lion.isCub() || lion.doing() == LionEntity.REST ? 3.5 : 10.0;
         }
-        // HYENA: if (e instanceof SpottedHyenaEntity) { return 8.0; }
+        if (e instanceof SpottedHyenaEntity hyena) {
+            return hyena.isCub() || hyena.down() ? 3.5 : 8.0;
+        }
         if (e instanceof CheetahEntity cheetah) {
-            return cheetah.mealForTests() > 0 ? 8.0 : 0.0;       // (while it has a meal left to eat)
+            return cheetah.hasMeal() ? 8.0 : 0.0;       // (while it has a meal left to eat)
         }
         if (e instanceof Player p && !p.isSpectator() && !p.isInvisible()) {
             return !players.minds(p, tickCount) ? 2.5 : p.isCrouching() ? 4.0 : 8.0;

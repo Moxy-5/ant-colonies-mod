@@ -397,6 +397,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> CHEETAH_SPAWN_EGG =
             ITEMS.register("cheetah_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.CHEETAH, 0xE0A94F, 0x1C1712, new Item.Properties()));
+    // Dark brown wings with the crimson bare head (the vulture).
+    public static final DeferredItem<DeferredSpawnEggItem> VULTURE_SPAWN_EGG =
+            ITEMS.register("vulture_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.VULTURE, 0x3A281C, 0x8E3532, new Item.Properties()));
     // Sandy ochre with dark brown spots (the spotted hyena).
     public static final DeferredItem<DeferredSpawnEggItem> SPOTTED_HYENA_SPAWN_EGG =
             ITEMS.register("spotted_hyena_spawn_egg",

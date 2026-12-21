@@ -255,6 +255,19 @@ public final class SavannaMobCategories {
         return spottedHyena;
     }
 
+    private static MobCategory vulture;
+
+    /**
+     * The vultures' group: its own, friendly, removed past 128 blocks (kept within 112, {@code VultureEntity.KEEP_NEAR}).
+     * They come in flocks of 2 to 4; the cap of 2 round a player means a new flock only when one bird or none is left.
+     */
+    public static MobCategory vulture() {
+        if (vulture == null) {
+            vulture = MobCategory.valueOf("ANTCOLONIES_VULTURE");
+        }
+        return vulture;
+    }
+
     private static MobCategory cheetah;
 
     /**

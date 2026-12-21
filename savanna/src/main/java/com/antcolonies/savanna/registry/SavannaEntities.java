@@ -361,6 +361,17 @@ public class SavannaEntities {
                     .clientTrackingRange(10)
                     .build("cheetah"));
 
+    // The vulture (2026-12-21, docs/plans/vulture.md): Neon's card's perched box, one always (flying, its wings overhang it).
+    // Seen and tracked far (it soars high), its place sent every 2 ticks (smooth flight), as the martial eagle's.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.VultureEntity>> VULTURE =
+            ENTITY_TYPES.register("vulture", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.VultureEntity::new, SavannaMobCategories.vulture())
+                    .sized(0.65F, 1.05F)
+                    .eyeHeight(0.95F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("vulture"));
+
     // The spotted hyena (2026-12-21, docs/plans/spotted-hyena.md): Neon's card's box; a cub's is its life's size of it.
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.SpottedHyenaEntity>> SPOTTED_HYENA =
             ENTITY_TYPES.register("spotted_hyena", () -> EntityType.Builder
