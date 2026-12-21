@@ -23,6 +23,9 @@
     "antcolonies:fever_tree_leaves",
     "antcolonies:mopane_leaves",
     "antcolonies:mopane_leaf_litter",
-    "antcolonies:matchstick_mistletoe"
+    "antcolonies:matchstick_mistletoe",
+    "antcolonies:umbrella_thorn_canopy",
+    "antcolonies:umbrella_thorn_leaves_rim",
+    "antcolonies:camel_thorn_canopy"
   ]
 }

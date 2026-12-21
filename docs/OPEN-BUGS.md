@@ -11,7 +11,7 @@ for the number there).
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 57 |
 | In the game: C, small or rare | 133 |
-| Waiting for your call | 29 |
+| Waiting for your call | 28 |
 | Behind the scenes (code review) | 226 |
 | Tool faults | 18 |
 
@@ -221,7 +221,7 @@ Hard to notice, or it needs an unusual case.
 - **R19-7** After a resource pack change (or F3+T) that moves the block pictures about, some earth edges may show bits of other blocks, till the next reload. Needs chunks being built during the reload, so mostly while land is still loading or on a server (single player is paused meanwhile).
 - **R19-8** When a trunk turns dead or burnt, one hole in sixteen (its halves in two chunk sections) can keep the old bark on its lower half until something near it changes.
 
-## Waiting for your call (29)
+## Waiting for your call (28)
 
 Code review findings whose fix changes how the game looks or plays, or a balance number, so nothing is
 built until you say. Each has what happens today and my pick. Answer whenever you like: tell Claude the
@@ -281,8 +281,6 @@ number and what you want.
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
 - **R17-2** (the making of new land) A cavern is set at the lowest ground round it and the land is never let down to it, so its rim lies buried and its way out ends at a wall
   - *Your call:* On a slope, a cavern's rock rim lies partly under earth, and one who falls in may have to dig to get out. Shall the ground be let down to the rim, as on the page you approved? My pick: yes. It changes only new land, and I would look at some caverns in the game first, for how often it happens is the reader's estimate.
-- **R18-1** (trees, plants and blocks) Chopping an umbrella thorn or camel thorn gives nothing at all, and an axe is no faster than a hand
-  - *Your call:* Chopping an umbrella thorn or a camel thorn gives nothing today: no log, no stick, no seedling, and an axe is no faster than a hand. Should they give wood now? My pick: yes, as the acacia plan already says (a block at least a third wood gives a log of its kind, less gives sticks; leaves give what the old leaves gave; dead trunks give bleached logs), and an axe cuts them faster.
 - **R18-6** (trees, plants and blocks) A seedling planted where a felled tree stood never grows
   - *Your call:* A seedling planted on a felled tree's spot never grows while any of the old log lies about. The simple fix forgets the old log the moment the seedling is planted, so that log lies there for good and does not weather away by itself. My pick: that; the player who cleared the stump mostly takes the log too.
 
@@ -657,7 +655,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-662 findings: 386 left (above), 276 done (below). The plan: `docs/plans/code-review.md`.
+662 findings: 385 left (above), 277 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -678,7 +676,7 @@ Faults in the test and film tools, not in the game.
 | 15 | the bees | 11 | 6 | 5 |
 | 16 | the spider and small insects | 17 | 15 | 2 |
 | 17 | the making of new land | 8 | 8 | 0 |
-| 18 | trees, plants and blocks | 15 | 13 | 2 |
+| 18 | trees, plants and blocks | 15 | 12 | 3 |
 | 19 | drawing and sounds | 8 | 8 | 0 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
@@ -1007,5 +1005,6 @@ Faults in the test and film tools, not in the game.
 
 *Round 18, trees, plants and blocks*
 
+- **R18-1** (A) Chopping an umbrella thorn or camel thorn gives nothing at all, and an axe is no faster than a hand
 - **R18-2** (A) The first chop through a small tree's trunk shatters it instead of felling it, and a whole log appears out of nothing later
 - **R18-3** (A) Build on the spot of a cleared new-land tree and the tree comes back as a ghost that falls on the house

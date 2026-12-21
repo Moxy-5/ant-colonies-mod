@@ -1,14 +1,22 @@
 package com.antcolonies.savanna.block;
 
+import java.util.List;
+
+import com.antcolonies.savanna.registry.AcaciaBlocks;
+import com.antcolonies.savanna.registry.TreeBlocks;
+import com.antcolonies.savanna.tree.acacia.AcaciaTiles;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -51,6 +59,8 @@ public class AcaciaLimbBlock extends CubeWoodBlock {
     }
 
     public static final EnumProperty<Leaf> LEAF = EnumProperty.create("leaf", Leaf.class);
+    /** Cubes (of a block's 64) for a whole log: a third of the block (the acacia plan's rule). */
+    private static final int A_LOG = 22;
     private static final VoxelShape RIM = box(0, 8, 0, 16, 16, 16);
 
     public AcaciaLimbBlock(Properties properties) {
@@ -96,5 +106,14 @@ public class AcaciaLimbBlock extends CubeWoodBlock {
     @Override
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return state.getValue(LEAF) == Leaf.NONE || state.getValue(LEAF).rim();
+    }
+
+    /** Chopped, it gives a log of its kind where at least a third of the block is wood (dead: a bleached log; burnt: a charred one), else sticks. */
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        boolean dead = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AcaciaLimbBlockEntity be
+                && (be.cubes().hasTile(AcaciaTiles.DEAD_SILVER) || be.cubes().hasTile(AcaciaTiles.DEAD_PEEL));
+        return woodOrSticks(params, AcaciaTrunkBlock.isCharred(state) ? TreeBlocks.CHARRED_LOG : dead ? TreeBlocks.BLEACHED_LOG
+                : state.is(AcaciaBlocks.UMBRELLA_THORN.limb().get()) ? TreeBlocks.UMBRELLA_THORN.log() : TreeBlocks.CAMEL_THORN.log(), A_LOG);
     }
 }
