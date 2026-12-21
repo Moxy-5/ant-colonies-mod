@@ -32,6 +32,12 @@ final class ThornveldAir {
         sinceRain = GroveAir.STEAMS;
     }
 
+    /** Minecraft threw its particles away: see {@link KopjeAir#forget}. */
+    static void forget() {
+        LEAVES.clear();
+        KopjeAir.forget();
+    }
+
     static int leaves() {
         return LEAVES.size();
     }
@@ -52,7 +58,7 @@ final class ThornveldAir {
         AIR.tick(LAND, bits, (x, y, z, picture) -> let(level, x, y, z, picture), LEAVES.size(), eye.x, eye.y, eye.z, wx, wz, gust,
                 MopaneLeafParticle.ready() ? wanted * dry : 0, wanted * dry * dry * GroveAir.specks(level.getDayTime()), wanted * steam);
         KopjeAir.tick(level, eye, wx, wz, gust, wanted);
-        GroveVoices.tick(level, LAND, KopjeAir.land(), KopjeAir.open(), eye, gust, rain);
+        GroveVoices.tick(level, LAND, KopjeAir.land(), KopjeAir.open(level, eye), eye, gust, rain);
     }
 
     private static void let(ClientLevel level, double x, double y, double z, int picture) {
