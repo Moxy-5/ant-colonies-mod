@@ -107,6 +107,7 @@ public class FlyCloudEntity extends Mob {
         super(type, level);
         setNoGravity(true);
         noPhysics = true;
+        blocksBuilding = false;                 // a block may be put where it hangs (review R21-37)
         RandomSource r = level.getRandom();
         phaseX = r.nextFloat() * Mth.TWO_PI;
         phaseZ = r.nextFloat() * Mth.TWO_PI;

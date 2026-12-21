@@ -554,6 +554,7 @@ public class BullfrogEntity extends Animal implements GeoEntity, HasLife {
     @Nullable
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData data) {
         SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
+        setAge(0);      // Minecraft makes one in twenty of a group's later animals a "baby", half the box (review R21-38)
         life.setUp(false, level.getRandom());
         if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
             // drawn anywhere in its column: set down on the top (on the bank, or afloat on the water)

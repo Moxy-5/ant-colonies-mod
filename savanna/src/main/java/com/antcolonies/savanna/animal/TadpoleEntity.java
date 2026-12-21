@@ -212,17 +212,23 @@ public class TadpoleEntity extends AbstractSchoolingFish implements GeoEntity {
     /**
      * The end of day 3: it climbs out a froglet where it is (a young bullfrog, a male or a female, grown in 3 days), if
      * the bullfrog has room to breed here ({@link RoomToBreed}, its life file's local limit and the frog group's cap);
-     * else it quietly does not make it. Either way the tadpole goes.
+     * else it quietly does not make it. Either way the tadpole goes. One the player keeps (named, or marked as kept)
+     * always makes it, and keeps its name (review R21-39).
      */
     void becomeFroglet(ServerLevel level) {
         EntityType<BullfrogEntity> frog = SavannaEntities.BULLFROG.get();
-        if (RoomToBreed.leftAt(level, blockPosition(), frog, AnimalLives.get(frog).localLimit()) > 0) {
+        boolean kept = isPersistenceRequired() || fromBucket() || hasCustomName();
+        if (kept || RoomToBreed.leftAt(level, blockPosition(), frog, AnimalLives.get(frog).localLimit()) > 0) {
             BullfrogEntity froglet = frog.create(level);
             if (froglet != null) {
                 froglet.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
                 froglet.makeFroglet();
-                if (isPersistenceRequired()) {
+                if (kept) {
                     froglet.setPersistenceRequired();
+                }
+                if (hasCustomName()) {
+                    froglet.setCustomName(getCustomName());
+                    froglet.setCustomNameVisible(isCustomNameVisible());
                 }
                 level.addFreshEntity(froglet);
                 playSound(SoundEvents.TADPOLE_GROW_UP, 0.5F, 1.0F);
@@ -324,11 +330,11 @@ public class TadpoleEntity extends AbstractSchoolingFish implements GeoEntity {
 
     /**
      * Where it may spawn by itself: in shallow water (1 to {@link #SHALLOW} blocks deep) of the savanna's pans, oxbows
-     * and river edges, in the river animals' band of heights (the barbs' band).
+     * and river edges, from 13 under sea level up to the highest pans, as the bullfrog (review R21-10).
      */
     public static boolean canSpawn(EntityType<TadpoleEntity> type, LevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         int sea = level.getSeaLevel();
-        if (pos.getY() < sea - 13 || pos.getY() > sea + 6 || !level.getFluidState(pos).is(FluidTags.WATER)) {
+        if (pos.getY() < sea - 13 || pos.getY() > sea + com.antcolonies.savanna.worldgen.RiverZones.HIGHEST_POOL || !level.getFluidState(pos).is(FluidTags.WATER)) {
             return false;
         }
         int depth = 1;

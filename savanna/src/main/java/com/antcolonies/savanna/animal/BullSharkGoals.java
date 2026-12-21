@@ -928,22 +928,18 @@ final class BullSharkGoals {
             if (shark.spyWait > 0 || !free(shark) || ++look % 100 != 0 && !asked || !asked && shark.getRandom().nextInt(SPY_ONE_IN) != 0) {
                 return false;
             }
-            watched = null;
             for (Player p : shark.level().players()) {
                 if (!p.isSpectator() && p.isAlive() && !swimming(p) && (standing(p) || p.getVehicle() instanceof Boat)
                         && flat(p.position(), shark.position()) < SPY_NOTICE && Math.abs(p.getY() - shark.getY()) < 8) {
-                    watched = p;
-                    break;
+                    spot = lookoutNear(p);
+                    if (spot != null) {             // (none by this one: the next player, review R21-74)
+                        watched = p;
+                        shark.spyNext = false;
+                        return true;
+                    }
                 }
             }
-            if (watched == null) {
-                return false;
-            }
-            spot = lookoutNear(watched);
-            if (spot != null) {
-                shark.spyNext = false;
-            }
-            return spot != null;
+            return false;
         }
 
         /** Deep water 3 to 6 blocks from the player that it can swim straight to, or null. */

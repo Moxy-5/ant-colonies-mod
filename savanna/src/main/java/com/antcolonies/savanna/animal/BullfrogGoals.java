@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.LongJumpUtil;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -137,8 +138,8 @@ final class BullfrogGoals {
     /** A player near enough to bother it (not in creative or spectator mode). */
     @Nullable
     static Player playerNear(BullfrogEntity frog, double within) {
-        Player p = frog.level().getNearestPlayer(frog, within);
-        return p != null && !p.isCreative() && !p.isSpectator() && p.isAlive() ? p : null;
+        return frog.level().getNearestPlayer(frog.getX(), frog.getY(), frog.getZ(), within,
+                e -> e.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(e));
     }
 
     /** The nearest water's top (a water block with air over it) within this reach, the farther from a danger the better. */
