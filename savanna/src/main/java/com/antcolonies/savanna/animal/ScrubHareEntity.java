@@ -6,6 +6,7 @@ import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.TrueFloors;
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.Clips;
 import com.antcolonies.entity.body.Duets;
@@ -301,6 +302,20 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
         return nestFood && !eaten && !isRemoved();
     }
 
+    /** Whether an eagle's nest is still under it or by it (its box lies up to half a block off the nest's middle). */
+    private boolean onNest() {
+        BlockPos at = blockPosition();
+        if (!LandReady.box(level(), at.getX() - 1, at.getZ() - 1, at.getX() + 1, at.getZ() + 1)) {
+            return true;                                     // (not loaded: it cannot have changed)
+        }
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 0, 1))) {
+            if (level().getBlockState(p).getBlock() instanceof com.antcolonies.savanna.block.EagleNestBlock) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Its eagle has eaten it: its body goes. */
     void eaten() {
         eaten = true;
@@ -558,6 +573,10 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
             if (nestFood) {
                 if (eaten || deathTime - nestSince >= NEST_KEPT) {
                     remove(Entity.RemovalReason.KILLED);    // eaten up, or left too long: gone
+                } else if (deathTime % 20 == 0 && !onNest()) {
+                    nestFood = false;                       // the nest gone from under it: it falls, and lies as any (R21-46)
+                    leftAt = deathTime;
+                    letFall();
                 }
                 return;
             }
