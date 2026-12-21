@@ -8,9 +8,11 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
@@ -148,6 +150,14 @@ public class PlantGuardBlock extends Block {
         if (plant != null) {
             ((GuardedPlant) plant.getBlock()).insideGuard(plant, entity);
         }
+    }
+
+    /** Creative's middle mouse button gives what its plant gives (review R18-15). */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        BlockPos root = root(pos, state);
+        BlockState plant = plant(level, root);
+        return plant == null ? ItemStack.EMPTY : plant.getBlock().getCloneItemStack(level, root, plant);
     }
 
     @Override

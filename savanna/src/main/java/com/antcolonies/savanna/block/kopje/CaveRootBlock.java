@@ -11,9 +11,13 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -82,7 +86,10 @@ public class CaveRootBlock extends Block {
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockState above = level.getBlockState(pos.above());
-        return above.is(this) || above.isFaceSturdy(level, pos.above(), Direction.DOWN);
+        // (a grotto's vault is often cut to an upper half slab or an upside-down stair there: rock over it all the same, review R17-6)
+        return above.is(this) || above.isFaceSturdy(level, pos.above(), Direction.DOWN)
+                || above.getBlock() instanceof SlabBlock && above.getValue(SlabBlock.TYPE) == SlabType.TOP
+                || above.getBlock() instanceof StairBlock && above.getValue(StairBlock.HALF) == Half.TOP;
     }
 
     @Override
