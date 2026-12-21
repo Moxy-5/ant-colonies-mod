@@ -81,7 +81,8 @@ public final class SavannaTests {
         TestFilter.addCategory("buffalo", BuffaloTests.class);
         TestFilter.addCategory("lion", LionTests.class, LionHuntTests.class);
         TestFilter.addCategory("hare", ScrubHareTests.class);
-        TestFilter.addCategory("eagle", MartialEagleTests.class, EagleNestTests.class);
+        TestFilter.addCategory("eagle", MartialEagleTests.class, EagleNestTests.class, EaglePreyTests.class,
+                EagleTreeTests.class);
         TestFilter.addCategory("python", RockPythonTests.class, PythonHuntTests.class);
         TestFilter.addCategory("warthog", WarthogTests.class, WarthogBirthTests.class, WarthogBurrowTests.class);
         TestFilter.addCategory("impala", ImpalaTests.class);

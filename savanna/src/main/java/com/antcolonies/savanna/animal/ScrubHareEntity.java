@@ -110,6 +110,8 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     static final int NEST_KEPT = 6000;
     /** Carried: the last tick its eagle held it, and the tick it was taken up. */
     private int heldTick, pickedTick;
+    /** Carried but not held for this long (ticks): its eagle is gone, or did not load with it, and it falls. */
+    static final int HOLD_LOST = 40;
     /**
      * Taken up, it is drawn going from where it lay up into its eagle's talons over this many ticks (filmed 2026-12-01: at
      * once it jumped 0.6 blocks in a tick); the server keeps it where it lay meanwhile, so both sides start from there.
@@ -139,6 +141,8 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     /** Its eagle (the entity's id) while in its duet and on its kill, and whether its body has been eaten. */
     private int takenBy = -1;
     private boolean eaten;
+    /** Taken: the last tick (its death's count) its eagle was on it or held it; its body lies {@link #BODY_LEFT} from then. */
+    private int leftAt;
 
     /** The game tick its doing started. */
     int doingSince;
@@ -545,7 +549,8 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
                 return;
             }
             if (carried()) {
-                if (tickCount - heldTick > 40) {
+                leftAt = deathTime;
+                if (tickCount - heldTick > HOLD_LOST) {
                     letFall();                              // its eagle gone (unloaded, or the hare lost): it falls
                 }
                 return;
@@ -556,11 +561,13 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
                 }
                 return;
             }
-            Entity eagle = level().getEntity(takenBy);
-            boolean fed = eagle instanceof MartialEagleEntity m && m.isAlive() && m.onKill() && m.distanceTo(this) < 3.0;
+            boolean fed = level().getEntity(takenBy) instanceof MartialEagleEntity m && m.isAlive() && m.onKill() && m.distanceTo(this) < 3.0;
+            if (fed) {
+                leftAt = deathTime;
+            }
             if (eaten) {
                 remove(Entity.RemovalReason.KILLED);
-            } else if (fed ? deathTime >= BODY_KEPT : deathTime >= BODY_LEFT && !(eagle instanceof MartialEagleEntity m2 && m2.onKill())) {
+            } else if (fed ? deathTime >= BODY_KEPT : deathTime - leftAt >= BODY_LEFT) {
                 level().broadcastEntityEvent(this, (byte) 60);
                 remove(Entity.RemovalReason.KILLED);
             }
@@ -572,10 +579,13 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
         }
     }
 
-    /** Kept near a player (as the river's small life), else removed far away (Minecraft's own rule past 128). */
+    /**
+     * Kept near a player (as the river's small life), else removed far away (Minecraft's own rule past 128); taken by an
+     * eagle, never for being far (it is a meal on its way or on the nest: its own times end it, {@link #tickDeath}).
+     */
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led;
+        return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led && !taken();
     }
 
     @Override
@@ -649,6 +659,14 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
         if (led) {
             tag.putBoolean("Led", true);
         }
+        if (taken()) {
+            tag.putBoolean("Taken", true);
+            tag.putBoolean("Eaten", eaten);
+            tag.putInt("LeftAt", leftAt);
+            tag.putBoolean("Carried", carried());
+            tag.putBoolean("NestFood", nestFood);
+            tag.putInt("NestSince", nestSince);
+        }
     }
 
     @Override
@@ -658,7 +676,29 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
         home = NbtUtils.readBlockPos(tag, "Home").orElse(null);
         form = NbtUtils.readBlockPos(tag, "Form").orElse(null);
         led = tag.getBoolean("Led");
+        loadTaken(tag);
         life.apply();
+    }
+
+    /**
+     * Taken by an eagle when it was saved: dead as it was, its times going on from where they were. Saved still in its duet,
+     * after the bite, it is dead now (it was drawn dead). Its eagle's number is new and its eagle's mind starts anew without
+     * its kill, so on the ground nobody comes back for it: it lies {@link #BODY_LEFT} and goes. Carried, it hangs where it
+     * was till its eagle finds it again ({@code MartialEagleEntity.holdPrey}), or falls after {@link #HOLD_LOST}.
+     */
+    private void loadTaken(CompoundTag tag) {
+        boolean taken = tag.getBoolean("Taken");
+        entityData.set(DATA_TAKEN, taken);
+        if (taken) {
+            setHealth(0.0F);
+        }
+        eaten = taken && tag.getBoolean("Eaten");
+        leftAt = tag.getInt("LeftAt");
+        entityData.set(DATA_CARRIED, taken && tag.getBoolean("Carried"));
+        heldTick = tickCount;
+        pickedTick = tickCount - LIFT_EASE - 3;             // (its lift into the talons is long over)
+        nestFood = taken && tag.getBoolean("NestFood");
+        nestSince = tag.getInt("NestSince");
     }
 
     /** For the in-game camera's recordings: its doing, what it watches and runs from, its form. */
