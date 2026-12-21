@@ -300,6 +300,35 @@ public class RockPythonTests {
     }
 
     /**
+     * Review R14-8: basking (8:00) and hit, a python flees to the pool near it (laid then, 6 blocks off), then sets off
+     * and rests at a new spot on dry ground (it coiled up again where its flight ended, half in the water, all morning).
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void aPythonThatFledToWaterRestsAtANewSpot(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 64, 64);
+        RockPythonEntity p = python(helper, 32.5, FEET, 32.5, 0.0F);
+        boolean[] hit = {false}, setOff = {false};
+        helper.onEachTick(() -> {
+            if (!hit[0] && p.restingForTests() && p.doingForTests() > 40) {
+                BlockPos at = p.blockPosition().subtract(helper.absolutePos(BlockPos.ZERO));
+                int px = at.getX() + (at.getX() > 32 ? -9 : 9);
+                for (BlockPos w : BlockPos.betweenClosed(px - 3, 0, at.getZ() - 3, px + 3, GROUND, at.getZ() + 3)) {
+                    helper.getLevel().setBlock(helper.absolutePos(w), Blocks.WATER.defaultBlockState(), 2);
+                    helper.getLevel().setBlock(helper.absolutePos(w.atY(-1)), Blocks.STONE.defaultBlockState(), 2);
+                }
+                hit[0] = p.hurt(helper.getLevel().damageSources().generic(), 1.0F);
+            }
+            setOff[0] |= hit[0] && !p.fleeingForTests() && !p.restingForTests();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hit[0], "it has not basked yet: " + p.about());
+            helper.assertTrue(setOff[0], "its flight over, it did not set off for a new spot: " + p.about());
+            helper.assertTrue(p.restingForTests() && p.doingForTests() > 40 && !p.isInWater(), "it does not rest on land again: " + p.about());
+        });
+    }
+
+    /**
      * The user's report "giant python got permanently stuck here" (2026-12-04, BUGS 565): a ridge one block high lies across
      * its way, and right in front of it the ridge's block is topped by a sycamore fig's low root step (5 px: 1.3 blocks up
      * from the ground). Sent across, its route never steps onto the root step's square (Minecraft's own route finder read

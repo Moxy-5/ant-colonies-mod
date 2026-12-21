@@ -129,14 +129,14 @@ final class WarthogBirths {
         }
     }
 
-    /** Whether she lies in for the night now: in her chamber, at her place; with no whole burrow, at home at night lying down. */
+    /** Whether she lies in for the night now: in her chamber, at her place; with no whole burrow, at home at night lying down; with no way home, where she lies. */
     static boolean lyingIn(WarthogEntity w) {
         WarthogBurrow.Site site = w.burrow();
-        if (site != null && w.den.whole(w)) {
+        if (site != null && w.den.whole(w) && !w.den.sleepsOut) {
             return w.den() == WarthogDen.INSIDE && w.den.line == null;
         }
         return w.free() && !w.outTime() && w.doing() == WarthogEntity.REST && w.home() != null
-                && HomeGroup.flat(w.position(), w.home()) <= 3.0;
+                && (w.den.sleepsOut || HomeGroup.flat(w.position(), w.home()) <= 3.0);
     }
 
     /**

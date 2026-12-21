@@ -200,7 +200,8 @@ public class SavannaEvents {
     /**
      * The gate ({@link com.antcolonies.savanna.worldgen.BigSavanna}): the world itself spawns no river animal in a savanna
      * too small to live in; and the river zones ({@link com.antcolonies.savanna.worldgen.RiverZones}, 2026-11-21): none in
-     * water shut off from the sky, and each kind only up to its share of its group's cap in its stretch of river. Eggs,
+     * water shut off from the sky, and each kind only up to its share of its group's cap in its stretch of river; and the
+     * lands' table ({@link com.antcolonies.savanna.animal.LandShares}): a land animal only up to its land's share. Eggs,
      * commands and buckets are not asked. (Hippos are not spawned by the world at all: new land places their pods.)
      */
     private static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.entity.SpawnPlacements.SpawnPredicate<T> inBigSavanna(
@@ -208,7 +209,8 @@ public class SavannaEvents {
         return (type, level, reason, pos, random) -> rule.test(type, level, reason, pos, random)
                 && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL && reason != net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION
                         || com.antcolonies.savanna.worldgen.BigSavanna.lives(level.getLevel(), level.getBiome(pos), pos.getX(), pos.getZ())
-                                && com.antcolonies.savanna.worldgen.RiverZones.room(type, level, pos));
+                                && com.antcolonies.savanna.worldgen.RiverZones.room(type, level, pos)
+                                && com.antcolonies.savanna.animal.LandShares.room(type, level, pos));
     }
 
     /**

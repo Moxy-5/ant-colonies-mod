@@ -8,7 +8,9 @@ import javax.annotation.Nullable;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.KingBaboonSpiderEntity;
+import com.antcolonies.savanna.animal.LandShares;
 import com.antcolonies.savanna.animal.SpiderBurrow;
+import com.antcolonies.savanna.registry.SavannaEntities;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
@@ -54,16 +56,22 @@ public class SpiderBurrowFeature extends Feature<NoneFeatureConfiguration> {
         super(codec);
     }
 
-    /** Whether the chunk {@code cx, cz} is a spider burrow site. */
+    /** Whether the chunk {@code cx, cz} is a spider burrow site (its land's share of them, {@link LandShares}). */
     public static boolean site(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
-        return SITES.site(biomes, sampler, seed, cx, cz);
+        return SITES.site(biomes, sampler, seed, cx, cz) && LandShares.lays(SavannaEntities.KING_BABOON_SPIDER.get(),
+                SavannaLands.at(biomes, sampler, cx * 16 + 8, cz * 16 + 8), seed, cx, cz);
     }
 
     /** Whether a chunk may hold a site, by the noise alone: its middle open savanna in a big savanna, not a warthog site. */
     static boolean candidate(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
         int x = cx * 16 + 8, z = cz * 16 + 8;
-        return MudSites.grassLandAt(biomes, sampler, x, z) && BigSavanna.livesAt(biomes, sampler, x, z)
+        return land(SiteBiomes.at(biomes, sampler, x, z)) && BigSavanna.livesAt(biomes, sampler, x, z)
                 && !WarthogFamilyFeature.site(biomes, sampler, seed, cx, cz);
+    }
+
+    /** Land these spiders live on, by the lands' table. */
+    public static boolean land(Holder<Biome> biome) {
+        return LandShares.lives(SavannaEntities.KING_BABOON_SPIDER.get(), biome);
     }
 
     @Override
@@ -71,7 +79,7 @@ public class SpiderBurrowFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         Holder<Biome> here = level.getBiome(new BlockPos(x0 + 8, level.getSeaLevel(), z0 + 8));
-        if (!MudSites.grassLand(here) || !BigSavanna.lives(level.getLevel(), here, x0 + 8, z0 + 8)) {
+        if (!land(here) || !BigSavanna.lives(level.getLevel(), here, x0 + 8, z0 + 8)) {
             return false;
         }
         var source = level.getLevel().getChunkSource();

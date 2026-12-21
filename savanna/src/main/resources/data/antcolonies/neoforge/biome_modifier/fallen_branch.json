@@ -1,15 +1,6 @@
 {
   "type": "neoforge:add_features",
-  "biomes": {
-    "type": "neoforge:and",
-    "values": [
-      "#minecraft:is_savanna",
-      {
-        "type": "neoforge:not",
-        "value": "antcolonies:deadwood_flats"
-      }
-    ]
-  },
+  "biomes": "#antcolonies:grassy_lands",
   "features": "antcolonies:fallen_branch",
   "step": "vegetal_decoration"
 }

@@ -38,6 +38,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R16-2 (B, proven): one block or a little water over the hole for a second and the spider loses its burrow for good, by day shut in under the ground
 
+**Status (2026-12-21): fixed (ab3fdeadb; test `aCarpetOverTheHoleNeverCostsTheSpiderItsBurrow`): only its mouth, shaft and chamber make a burrow whole; while something covers the hole the spider waits, and with its burrow truly broken it comes out beside it. A spider that lost its burrow before stays without.**
+
 **In play (2026-12-21):** B. put a torch, a carpet or a bucket of water on a spider's hole and take it away again. The burrow still looks whole, but its spider never comes up again: by day it is walled in in its chamber for good, by night it is out and never uses the hole again. The burrow stays empty for ever, as new spiders come only with new land.
 
 **Where:** `animal/SpiderDen.java:418-421`, `:1019-1033`; `animal/SpiderBurrow.java:135-142`; `registry/SpiderBurrowBlocks.java:39-42`
@@ -48,6 +50,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R16-3 (B, proven): with `/time set`, the spider thinks it is still the same night and does not go out again
 
+**Status (2026-12-21): fixed (6a086cbff; test `aHungrySpiderSearchesAtNightAndComesHome`): the clock gone back, it forgets which night it searched, fed or spat.**
+
 **In play (2026-12-21):** B. `/time set night`, watch the spider go out to search; `/time set night` again (or `/time set day` and wait for the evening), and it only sits in its mouth all night. The same after a meal. Only with time commands; sleeping and normal days are right.
 
 **Where:** `animal/SpiderDen.java:250-252`, `:266-269`, `:491`; `animal/KingBaboonSpiderEntity.java:277`, `:358-360`, `:917-925`
@@ -57,6 +61,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** remember the game time (which never goes back) at which it went out, ate or spat, and forget them once its up time has ended (down in its chamber by day), instead of the night's number. No change in a normal game.
 
 ### R16-4 (B, path proven, size of the hitch likely): a flight with no way there costs a full route search, up to 12 in one tick, and some are asked again every few seconds
+
+**Status (2026-12-21): fixed (4e459d1eb; measured: a search with no way took 48 ms, now 7 to 11): the search is lighter, and moths and the water bug ask for it far less often.**
 
 **In play (2026-12-21):** B. short server hitches near a lit house at night, and in woodland at 4:30 each morning.
 
@@ -74,6 +80,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R16-5 (B, proven): a moth that cannot reach the nearest open flower never tries any other food
 
+**Status (2026-12-21): fixed (bf47f3d17; test `aMothWithNoWayToAFlowerFeedsAtFruit`).**
+
 **In play (2026-12-21):** B. in woodland, or by a flower behind glass, moths wander and do not feed at the fruit bushes or acacias right beside them; each try also costs a search (finding 1).
 
 **Where:** `S/animal/DeathsHeadHawkMothEntity.java:1264` (`toFood`), `:1313` (`lily`), `:693` (`next`), `:1517` (`remember`).
@@ -83,6 +91,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** on a failed flight call `remember(f.block)`, then try fruit, then sap. Moths feed more often in woodland; nothing else changes.
 
 ### R16-6 (B, proven): a moth resting on a trunk stays hanging in the air when the trunk is cut
+
+**Status (2026-12-21): fixed (9b8103dc7; test `aMothRestsOnBarkByDayAndFliesAtDusk`): its perch gone or built on, it flies off.**
 
 **In play (2026-12-21):** B. chop or fell a tree with a moth on it by day, from more than 1.5 blocks off: the moth clings to nothing until dusk. A block put in its place leaves it inside the block.
 
@@ -105,6 +115,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** override `die` in `PreyFlier`: after super, `flight = null; setNoGravity(false)`; and in `SmallCreature.tick` skip the played-out step when `isDeadOrDying()`. It then drops where it was killed, as the dragonfly and the cicada already do.
 
 ### R16-8 (B, loop proven, how often it is met likely): An insect whose nearest plant or bush cannot be reached stands there all day and plans a route every tick
+
+**Status (2026-12-21): fixed (86349054b; test `aCricketGivesUpGrassOnALedgeAndEatsAnother`): a route that ends short of the plant, with the insect at that end, is no way there; the plant is left alone till the insect's hours end.**
 
 **In play (2026-12-21):** B. a shield bug, cricket or beetle beside a fenced garden, or under a two-block ledge with grass on it, walks to the fence or the foot of the ledge and stands there till its hours end, not eating. Each one costs a full route search every tick, so a few of them make the server slower.
 

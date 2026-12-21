@@ -97,7 +97,7 @@ final class ScrubHareGoals {
 
         BoltGoal(ScrubHareEntity h) {
             this.h = h;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -173,7 +173,7 @@ final class ScrubHareGoals {
 
         WatchGoal(ScrubHareEntity h) {
             this.h = h;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -208,7 +208,7 @@ final class ScrubHareGoals {
 
         LieUpGoal(ScrubHareEntity h) {
             this.h = h;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -358,7 +358,7 @@ final class ScrubHareGoals {
 
         ForageGoal(ScrubHareEntity h) {
             this.h = h;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override

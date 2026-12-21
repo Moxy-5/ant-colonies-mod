@@ -180,7 +180,7 @@ final class ImpalaGoals {
 
         FleeGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -336,7 +336,7 @@ final class ImpalaGoals {
 
         WatchGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -406,7 +406,7 @@ final class ImpalaGoals {
 
         KeepToMotherGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -523,7 +523,7 @@ final class ImpalaGoals {
 
         HideGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -594,7 +594,7 @@ final class ImpalaGoals {
 
         VisitFawnGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -663,7 +663,7 @@ final class ImpalaGoals {
 
         NightGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -755,7 +755,7 @@ final class ImpalaGoals {
 
         DrinkGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -984,7 +984,7 @@ final class ImpalaGoals {
 
         MiddayGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -1183,7 +1183,7 @@ final class ImpalaGoals {
 
         GrazeGoal(ImpalaEntity i) {
             this.i = i;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override

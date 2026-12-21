@@ -1,6 +1,5 @@
 {
-  "type": "neoforge:add_spawns",
-  "biomes": "antcolonies:deadwood_flats",
+  "type": "antcolonies:land_animals",
   "spawners": [
     {
       "type": "antcolonies:gemsbok",
