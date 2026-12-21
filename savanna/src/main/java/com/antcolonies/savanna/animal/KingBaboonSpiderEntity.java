@@ -1041,6 +1041,12 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 s.face(hole.x, hole.z);
                 return;
             }
+            if (den.covered()) {
+                if (s.carrying() && ++s.eatenFor >= EAT_TICKS) {
+                    s.eat();                             // something stands over its hole: it eats here
+                }
+                return;                                  // and waits beside it till that is gone
+            }
             den.set(s.carrying() ? SpiderDen.CARRY_DOWN : SpiderDen.DOWN);
             approached = false;
         }

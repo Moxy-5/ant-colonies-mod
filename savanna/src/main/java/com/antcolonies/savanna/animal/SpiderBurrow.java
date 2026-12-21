@@ -131,14 +131,22 @@ public final class SpiderBurrow {
         level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
     }
 
-    /** Whether the burrow stands whole: its mouth, its shaft open the chamber's way, the chamber and the guard. */
+    /**
+     * Whether the burrow stands whole: its mouth, its shaft open the chamber's way and the chamber. Not its guard, which
+     * gives way to whatever is put over the hole and comes back after it ({@link #covered}; R16-2: a torch set over the
+     * hole for a second once cost the spider its burrow for good).
+     */
     public static boolean whole(BlockGetter level, Site site) {
         BlockState shaft = level.getBlockState(site.shaft());
         return level.getBlockState(site.mouth()).is(SpiderBurrowBlocks.SPIDER_BURROW_MOUTH.get())
                 && shaft.is(SpiderBurrowBlocks.SPIDER_BURROW_SHAFT.get()) && shaft.getValue(SpiderBurrowShaftBlock.FACING) == site.chamber()
-                && level.getBlockState(site.room()).is(BurrowBlocks.BURROW_AIR.get())
-                && level.getBlockState(site.guardAt()).is(SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get())
-                && level.getBlockState(site.guardTop()).is(SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get());
+                && level.getBlockState(site.room()).is(BurrowBlocks.BURROW_AIR.get());
+    }
+
+    /** Whether something stands (or flows) over the hole, where its guard should be. */
+    public static boolean covered(BlockGetter level, Site site) {
+        BlockState s = level.getBlockState(site.guardAt());
+        return !s.isAir() && !s.is(SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get());
     }
 
     /**

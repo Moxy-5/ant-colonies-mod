@@ -421,6 +421,45 @@ public class SpiderBurrowTests {
     }
 
     /**
+     * R16-2: something put over the hole for a while never costs the spider its burrow. By day a carpet lies over it for
+     * three seconds of the day's end: at 18:00 the spider waits in its chamber till it is taken away, then comes up to sit.
+     * Then its mouth is dug away: the burrow is lost, and the spider stands on the ground beside the hole, not shut in.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
+    public static void aCarpetOverTheHoleNeverCostsTheSpiderItsBurrow(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 17.5);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = spiderAtHome(helper, site, false);
+        ServerLevel level = helper.getLevel();
+        int[] tick = {0}, satAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            SpiderDen den = s.den();
+            if (tick[0] == 10) {
+                level.setBlock(site[0].guardAt(), Blocks.WHITE_CARPET.defaultBlockState(), Block.UPDATE_ALL);
+            } else if (tick[0] == 40) {
+                clock.skipTo(18.0);
+            } else if (tick[0] == 100) {
+                helper.assertTrue(den.clip() == SpiderDen.REST, "its hole covered, it should wait in its chamber, " + s.about());
+                level.setBlock(site[0].guardAt(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            if (satAt[0] < 0 && den.clip() == SpiderDen.SIT) {
+                satAt[0] = tick[0];
+                clock.skipTo(5.5);
+            }
+            if (satAt[0] > 0 && den.clip() == SpiderDen.REST) {
+                level.setBlock(site[0].mouth(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(satAt[0] > 0, "the carpet gone, it should come up to sit, " + s.about());
+            helper.assertTrue(s.den().site() == null, "its mouth dug away, its burrow is lost, " + s.about());
+            helper.assertTrue(s.onGround() && s.getY() >= site[0].guardAt().getY() - 0.05 && level.noCollision(s, s.getBoundingBox()),
+                    "and it should stand on the ground outside, " + s.about());
+        });
+    }
+
+    /**
      * A spider saved (its chunk unloaded) halfway up its shaft comes back where it was: on the same clip, as far into it,
      * its box where it was; and it climbs on to sit.
      */
