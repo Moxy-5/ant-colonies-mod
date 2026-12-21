@@ -461,6 +461,39 @@ public class WarthogBurrowTests {
     }
 
     /**
+     * Review R14-4: a sow walled in within sight of her burrow does not run at the wall for good after a fright (she stops
+     * within half a minute), and at night she lies down where she is; her litter due, it is born there.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aWalledInSowGivesUpHerWayHome(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 8.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(28, FEET, 8)), Direction.SOUTH);
+        WarthogEntity sow = familyAtBurrow(helper, site, 0).get(0);
+        sow.moveTo(helper.absoluteVec(new Vec3(8.5, FEET, 8.5)));
+        for (int x = 5; x <= 11; x++) {
+            for (int z = 5; z <= 11; z++) {
+                if (x == 5 || x == 11 || z == 5 || z == 11) {
+                    for (int y = FEET; y <= FEET + 2; y++) {
+                        helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, y, z)), Blocks.COBBLESTONE.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        helper.runAtTickTime(20, () -> sow.flee(null, sow.position().add(-2.0, 0.0, 0.0)));
+        helper.runAtTickTime(25, () -> helper.assertTrue(sow.fleeing(), "she should be running, " + sow.about()));
+        helper.runAtTickTime(620, () -> {
+            helper.assertFalse(sow.fleeing(), "she still runs at the wall, " + sow.about());
+            sow.setCarrying(0);
+            clock.skipTo(20.0);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getTick() > 620 && sow.doing() == WarthogEntity.REST, "she should lie down for the night, " + sow.about());
+            helper.assertTrue(sow.carryingLeft() < 0, "her litter should be born where she lies, " + sow.carryingLeft());
+        });
+    }
+
+    /**
      * Part C, the night: a creative player by the mouth is ignored; a survival one standing within 8 brings the sow up to
      * the mouth to snort and watch; stepping into the trench by the hole brings her charge and tusk hook; once it has
      * gone she backs down to her place and lies down again.

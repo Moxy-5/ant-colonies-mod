@@ -50,6 +50,12 @@ final class WarthogGoals {
     static final int FLICK_EVERY = 60;
     /** A wallow lasts this long rolling (ticks: 6 s, and up to 6 more), a drink this long (5 s, and up to 3 more). */
     static final int WALLOW_TICKS = 120, WALLOW_MORE = 120, DRINK_TICKS = 100, DRINK_MORE = 60;
+    /**
+     * Running for its burrow it gives up when it has come no nearer for this long (ticks), and runs for it again only after
+     * so long (a fence or a wall between: it would run at it for good); walking home for the night it gives up after this
+     * long and lies down where it is, looking for a way this often.
+     */
+    static final int RUN_NO_NEARER = 100, NO_WAY_FOR = 1200, WALK_NO_NEARER = 300, LOOK_FOR_WAY = 20;
     /** Rolling in mud, a step more mud on it this often (ticks), up to a whole coat. */
     static final int MUD_EVERY = 20;
 
@@ -204,6 +210,7 @@ final class WarthogGoals {
         private final WarthogEntity w;
         private double runTo;
         private int legs, repath;
+        private final Nearing home = new Nearing();
 
         FleeGoal(WarthogEntity w) {
             this.w = w;
@@ -225,6 +232,7 @@ final class WarthogGoals {
             runTo = FLEE_FROM + w.getRandom().nextDouble() * 6.0;
             legs = 0;
             repath = 0;
+            home.reset();
             w.getNavigation().stop();
         }
 
@@ -244,10 +252,16 @@ final class WarthogGoals {
                 if (WarthogDen.runHome(w, site)) {
                     return;
                 }
+                Vec3 to = w.grownUp() ? site.point(WarthogDen.SPIN_X, 0, WarthogDen.SPIN_Z) : WarthogDen.entry(site);
+                if (home.notFor(w, to) > RUN_NO_NEARER) {
+                    w.den.noWayUntil = w.tickCount + NO_WAY_FOR;             // no way there: away from the danger instead
+                    w.fleeUntil = Math.max(w.fleeUntil, w.tickCount + WarthogEntity.FLEE_TICKS);
+                    w.getNavigation().stop();
+                    return;
+                }
                 w.fleeUntil = Math.max(w.fleeUntil, w.tickCount + 20);   // it runs till it is in
                 if (--repath <= 0 || w.getNavigation().isDone()) {
                     repath = 10;
-                    Vec3 to = w.grownUp() ? site.point(WarthogDen.SPIN_X, 0, WarthogDen.SPIN_Z) : WarthogDen.entry(site);
                     w.getNavigation().moveTo(to.x, to.y, to.z, w.speedFor(WarthogEntity.RUN_PACE));
                 }
                 return;
@@ -452,11 +466,13 @@ final class WarthogGoals {
      * Out of its hours (17:30 to 7:00), one on its own goes home and lies down there till morning; its young lie beside it
      * ({@link KeepToMotherGoal}). With a whole burrow (step 2, part B, {@link WarthogDen}) the leader (the sow, or a lone
      * boar) walks to the trench's top and waits beside it while her young go in, each walking to the top and going down
-     * once the one before has had a second; then she backs in herself. Other grown ones still sleep out at the top.
+     * once the one before has had a second; then she backs in herself. Other grown ones still sleep out at the top. One
+     * that finds no way home lies down where it is.
      */
     static final class NightGoal extends Goal {
         private final WarthogEntity w;
-        private int tries;
+        private int tries, lookAt;
+        private final Nearing home = new Nearing();
 
         NightGoal(WarthogEntity w) {
             this.w = w;
@@ -485,16 +501,19 @@ final class WarthogGoals {
         @Override
         public void start() {
             tries = 0;
+            lookAt = 0;
+            home.reset();
         }
 
         @Override
         public void tick() {
             WarthogBurrow.Site site = w.burrow();
-            if (site != null && WarthogDen.sleepsIn(w) && w.den.whole(w)) {
+            if (site != null && WarthogDen.sleepsIn(w) && w.den.whole(w) && !w.den.sleepsOut) {
                 toBurrow(site);
                 return;
             }
-            if (HomeGroup.flat(w.position(), w.home) <= 2.5 || tries > 3) {
+            w.den.sleepsOut |= tries > 3;
+            if (HomeGroup.flat(w.position(), w.home) <= 2.5 || w.den.sleepsOut) {
                 w.getNavigation().stop();
                 w.want(WarthogEntity.REST);
                 return;
@@ -536,8 +555,14 @@ final class WarthogGoals {
             if (!w.onFeet()) {
                 return;
             }
-            if (w.getNavigation().isDone()) {
+            int not = home.notFor(w, goal);
+            if (w.getNavigation().isDone() && w.tickCount >= lookAt) {
+                if (not > WALK_NO_NEARER) {
+                    w.den.sleepsOut = true;                  // no way there: it lies down where it is tonight
+                    return;
+                }
                 tries++;
+                lookAt = w.tickCount + LOOK_FOR_WAY;
                 w.getNavigation().moveTo(goal.x, goal.y, goal.z, w.speedFor(WarthogEntity.WALK_PACE));
             }
         }
@@ -545,6 +570,27 @@ final class WarthogGoals {
         @Override
         public void stop() {
             w.getNavigation().stop();
+            w.den.sleepsOut = false;
+        }
+    }
+
+    /** Whether it gets anywhere on its way to a place: how long since it last came a block nearer. */
+    private static final class Nearing {
+        private double nearest;
+        private int since;
+
+        void reset() {
+            nearest = Double.MAX_VALUE;
+        }
+
+        /** Ticks since it last came a block nearer to {@code to} than ever on this way. */
+        int notFor(WarthogEntity w, Vec3 to) {
+            double off = w.position().distanceTo(to);
+            if (off < nearest - 1.0) {
+                nearest = off;
+                since = w.tickCount;
+            }
+            return w.tickCount - since;
         }
     }
 

@@ -148,6 +148,9 @@ public final class WarthogDen {
     int dangerAt;
     /** Holding at the top in a flight since this tick (-1: not). */
     int spinWait = -1;
+    /** It found no way to its burrow: it does not run for it till this tick, and tonight it sleeps where it is. */
+    int noWayUntil;
+    boolean sleepsOut;
     /** On its line out ahead of its piglets (they follow it out). */
     boolean leading;
     /** What it watches at the mouth by night (null: nothing), and when anything was last within reach. */
@@ -469,10 +472,10 @@ public final class WarthogDen {
         return true;
     }
 
-    /** Whether it runs for its burrow in a flight: it sleeps in it, it is whole, and its top is within reach. */
+    /** Whether it runs for its burrow in a flight: it sleeps in it, it is whole, its top is within reach, and it has not just found no way there. */
     static boolean runsHome(WarthogEntity w) {
         WarthogBurrow.Site site = w.burrow();
-        return site != null && sleepsIn(w) && w.den.whole(w)
+        return site != null && w.tickCount >= w.den.noWayUntil && sleepsIn(w) && w.den.whole(w)
                 && site.top().getCenter().distanceTo(w.position()) <= RUN_HOME_FROM;
     }
 
