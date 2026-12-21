@@ -526,6 +526,11 @@ final class EagleMind {
     private int buildRest, wantedAt, wanted, waitSince = -1;
     private boolean down;
 
+    /** The claim it was saved with, its load still in its beak (review R13-22: without it her lining went in as a step). */
+    void claim(int step) {
+        claim = step;
+    }
+
     int claim() {
         return claim;
     }
