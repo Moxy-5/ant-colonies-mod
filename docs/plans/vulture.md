@@ -35,8 +35,9 @@ gemsbok there yet, and only a few pans have both buffalo and lions. On the gold 
 (what a cheetah leaves). So most of the time a player sees the vultures without one: the kettle high in the sky, the birds
 on the dead trees, the morning's spread wings.
 
-Proposed, best first: the hyena's gemsbok kill leaves a carcass (`carcass()` true is enough, the vultures then use it
-unchanged); or their home takes in `antcolonies:dry_savanna` too. Every buffalo a player kills also leaves one.
+**The user's call (2026-12-21): only the deadwood flats**, not the gold plains too: "I did want them to be iconic to the dead
+wood flats ... because it really fits the region". So more carcasses have to come to the flats, not the vultures to the
+carcasses. Every buffalo a player kills also leaves one.
 
 ## Not for now
 

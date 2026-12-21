@@ -1,10 +1,15 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.savanna.worldgen.EagleNests;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -19,7 +24,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * across the fork, 7 to 15 the platform, 16 to 24 the rim, 25 and 26 the dead grass of the cup, 27 the down, 28 the
  * green sprigs ({@link #LINED}, the first an egg is laid in), 29 to 32 the years' top-ups ({@link #OLD}). Its solid part
  * is the middle cell up to the cup's floor, where a bird (or a player) stands; an egg lies in the cell over it
- * ({@link EagleEggBlock}).
+ * ({@link EagleEggBlock}). It rests on its tree's wood: the wood under it gone (a fall, an axe, a fire), it comes down as
+ * sticks and its egg goes with it (review R13-5).
  */
 public class EagleNestBlock extends Block {
     public static final MapCodec<EagleNestBlock> CODEC = simpleCodec(EagleNestBlock::new);
@@ -74,6 +80,20 @@ public class EagleNestBlock extends Block {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES[state.getValue(BUILD) - 1];
+    }
+
+    /**
+     * It rests on a tree's wood, read as the nest finder reads it ({@link EagleNests#wood}: living, dead or charred, a limb
+     * grown into the leaves too), so it stands wherever new land puts one or its pair may build one.
+     */
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        return EagleNests.wood(level.getBlockState(pos.below()));
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor level, BlockPos pos, BlockPos facingPos) {
+        return facing == Direction.DOWN && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : state;
     }
 
     /** The cup's floor, where a bird stands (blocks over the block's foot). */

@@ -276,6 +276,58 @@ public class MartialEagleTests {
         });
     }
 
+    /**
+     * The hunt from the height it really soars at (17:30, BUGS 538, 2026-12-21): an eagle 26 blocks over a grazing hare that
+     * faces it comes round behind it, stoops and catches it (it used to give up nearly every time from there); never in a
+     * block. Hit in its catch, it goes up by its takeoff off the kill, not floating up on its climb (review R13-9).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true)
+    public static void anEagleHighOverAHareComesRoundBehindItAndCatchesIt(GameTestHelper helper) {
+        TestClock.still(helper, 17.5);
+        field(helper, 0, 0, 64, 64);
+        BlockPos home = helper.absolutePos(new BlockPos(32, FEET, 32));
+        ScrubHareEntity h = grazingHare(helper, 36, 32, 90.0F);             // facing west, toward it
+        MartialEagleEntity e = eagle(helper, 22.5, FEET + 26.0, 32.5, home, -90.0F);
+        e.soarHeight = 24.0;
+        e.addTag("hunt.hit");
+        String[] bad = {""}, after = {""};
+        int[] caughtAt = {-1};
+        helper.onEachTick(() -> {
+            if (bad[0].isEmpty() && e.isNoGravity() && inBlock(e)) {
+                bad[0] = "in a block at t" + helper.getTick() + ": " + e.about();
+            }
+            if (caughtAt[0] < 0 && "DUET".equals(e.phaseForTests())) {
+                caughtAt[0] = (int) helper.getTick();
+            } else if (caughtAt[0] > 0 && helper.getTick() == caughtAt[0] + 60) {
+                e.hurt(e.damageSources().generic(), 1.0F);
+            } else if (caughtAt[0] > 0 && after[0].isEmpty() && !"DUET".equals(e.phaseForTests())) {
+                after[0] = e.phaseForTests();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(bad[0].isEmpty(), "the eagle flew " + bad[0]);
+            helper.assertTrue(caughtAt[0] > 0, "no catch: " + e.about() + " / hare " + h.about());
+            helper.assertTrue("LIFTING_OFF".equals(after[0]), "hit in its catch it went " + after[0] + ", not up by its takeoff: " + e.about());
+            SavannaMod.LOGGER.info("[eagle] the hunt from its height: caught at t{}", caughtAt[0]);
+        });
+    }
+
+    /**
+     * Its tree gone (19:00, review R13-13, 2026-12-21): an eagle whose home has no tree any more, with another 20 blocks off,
+     * roosts there and has its home there from then on (it used to roost on the open ground for good).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
+    public static void anEagleWhoseTreeIsGoneMovesToAnother(GameTestHelper helper) {
+        TestClock.still(helper, 19.0);
+        field(helper, 0, 0, 64, 64);
+        BlockPos other = snag(helper, 42, 32);
+        MartialEagleEntity e = eagle(helper, 22.5, 11.0, 12.5, helper.absolutePos(new BlockPos(22, FEET, 32)), 0.0F);
+        helper.succeedWhen(() -> {
+            helper.assertTrue("PERCHED".equals(e.phaseForTests()), "not perched: " + e.about());
+            helper.assertTrue(other.equals(e.perchForTests()), "it perched on " + e.perchForTests() + ", not the other tree: " + e.about());
+        });
+    }
+
     /** One giant tree in four has an eagle (the dice from its foot): 20,000 feet, a quarter within a hundredth. */
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void oneGiantTreeInFourHasAnEagle(GameTestHelper helper) {
