@@ -150,7 +150,7 @@ public class Forest extends SavedData {
                 continue;
             }
             it.remove();
-            if (q.found() && (forest.at(q.tree().foot) != null || !LandReady.at(level, q.tree().foot) || gone(level.getBlockState(q.tree().foot)))) {
+            if (q.found() && (forest.at(q.tree().foot) != null || !LandReady.at(level, q.tree().foot) || gone(level, q.tree().foot))) {
                 continue; // the book has it, or nothing stands there any more (a tree whose record ended)
             }
             q.tree().lastDay = today(level);
@@ -162,10 +162,27 @@ public class Forest extends SavedData {
         return any;
     }
 
-    /** Nothing of a tree stands at this foot: air, a plant that came up since, or the branch a little one left where it died. */
-    private static boolean gone(BlockState foot) {
-        return TreePlacer.isOpen(foot) || foot.getBlock() instanceof com.antcolonies.savanna.block.FallenBranchBlock
-                || foot.getBlock() instanceof com.antcolonies.savanna.block.LitterBlock;
+    /**
+     * Nothing of a tree stands at this foot: no tree's wood, seedling, bee hollow or tree hole, there or where the trunk
+     * comes out of the ground on a slope. Whatever else stands there is somebody's (until review R18-3 any block but
+     * a plant or litter counted as the tree: a felled tree whose spot a player had built on came back into the book at
+     * each load, was found "cut through" at dawn, and fell on the house).
+     */
+    private static boolean gone(ServerLevel level, BlockPos foot) {
+        BlockPos.MutableBlockPos pos = foot.mutable();
+        for (int up = 0; up <= BURIED; up++, pos.move(Direction.UP)) {
+            BlockState s = level.getBlockState(pos);
+            if (s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD) || s.getBlock() instanceof com.antcolonies.savanna.block.SoftDeadWoodBlock
+                    || s.getBlock() instanceof com.antcolonies.savanna.block.TreeSeedlingBlock
+                    || s.getBlock() instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock
+                    || com.antcolonies.savanna.block.hole.TreeHoleBlock.is(s)) {
+                return s.getBlock() instanceof com.antcolonies.savanna.block.FallenBranchBlock;
+            }
+            if (!TreePlacer.isSoil(s) && !com.antcolonies.savanna.colony.Mound.isMoundBlock(s)) {
+                return true;
+            }
+        }
+        return true;
     }
 
     /** How many holes new land laid in a tree joining the book (the tree holes' step 2: the same pure rule). */

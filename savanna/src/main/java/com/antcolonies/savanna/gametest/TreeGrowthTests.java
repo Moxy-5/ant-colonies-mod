@@ -1266,8 +1266,15 @@ public class TreeGrowthTests {
         // left out when nothing stands on its foot (its record ended long ago).
         BlockPos standing = helper.absolutePos(new BlockPos(10, SURFACE, 6));
         BlockPos gone = helper.absolutePos(new BlockPos(12, SURFACE, 6));
-        level.setBlock(standing, Blocks.ACACIA_LOG.defaultBlockState(), 2);
+        level.setBlock(standing, com.antcolonies.savanna.registry.AcaciaBlocks.kind(false).limb().get().defaultBlockState(), 2);
         level.setBlock(gone, Blocks.AIR.defaultBlockState(), 2);
+        // (nor where a player has built on the spot: it came back at each load and fell on the house, review R18-3)
+        BlockPos built = helper.absolutePos(new BlockPos(18, SURFACE, 6)), filled = helper.absolutePos(new BlockPos(20, SURFACE, 6));
+        level.setBlock(built, Blocks.COBBLESTONE.defaultBlockState(), 2);
+        level.setBlock(filled, Blocks.DIRT.defaultBlockState(), 2);
+        level.setBlock(filled.above(), Blocks.OAK_PLANKS.defaultBlockState(), 2);
+        Forest.found(level, "camel_thorn_v2", built, 10, 0.5, TreeStage.LIVING);
+        Forest.found(level, "shepherds_tree", filled, 12, 1.0, TreeStage.LIVING);
         Forest.found(level, "camel_thorn_v2", standing, 6, 0.5, TreeStage.LIVING);
         Forest.found(level, "camel_thorn_v2", gone, 7, 0.5, TreeStage.LIVING);
         // (nor where only the branch lies that a little one left as it died: each load of its land dropped one more, BUGS 659)
@@ -1278,6 +1285,7 @@ public class TreeGrowthTests {
         Forest.found(level, "shepherds_tree", own, 9, 0.2, TreeStage.LIVING);
         Forest.closing(level);
         helper.assertTrue(forest.at(branch) == null && forest.at(own) == null, "a dead little tree came back into the book from the branch it left");
+        helper.assertTrue(forest.at(built) == null && forest.at(filled) == null, "a tree long felled came back into the book from a block built on its spot");
         helper.assertTrue(forest.at(standing) != null, "a standing tree the book did not know was not written in from its chunk");
         helper.assertTrue(forest.at(gone) == null, "a tree long gone came back into the book from its chunk's record");
         level.setBlock(standing, Blocks.AIR.defaultBlockState(), 2);
