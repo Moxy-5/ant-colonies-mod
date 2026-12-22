@@ -1,0 +1,11 @@
+{
+ "note": "first 3D shape from the user's sheet, plain clay",
+ "date": "2026-12-22",
+ "boxes": 239,
+ "numbers": {
+  "HEAD_SIZE": 1.0,
+  "HORN_LEN": 1.0,
+  "EAR_SIZE": 1.0,
+  "HUMP": 1.0
+ }
+}

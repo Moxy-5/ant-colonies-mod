@@ -1,0 +1,109 @@
+{
+ "length_blocks": 5.22,
+ "_note": "The user's black rhino sheet (2026-12-22; as given: black_rhino_sheet.png). The views are copied below it at 4x, the front and back shrunk by 0.876 so their height agrees with the side view's. Hump about 40 px = 2.5 blocks (my pick: between the buffalo and the elephant).",
+ "views": {
+  "side": {
+   "box": [
+    10,
+    530,
+    794,
+    922
+   ],
+   "head": "left"
+  },
+  "front": {
+   "box": [
+    820,
+    530,
+    1104,
+    916
+   ]
+  },
+  "back": {
+   "box": [
+    1130,
+    530,
+    1421,
+    912
+   ]
+  },
+  "top": {
+   "box": [
+    10,
+    950,
+    782,
+    1242
+   ],
+   "head": "left"
+  }
+ },
+ "background_tolerance": 16,
+ "angles": [
+  {
+   "name": "Big picture",
+   "box": [
+    100,
+    20,
+    660,
+    355
+   ],
+   "yaw": 150,
+   "pitch": -2
+  },
+  {
+   "name": "Wireframe",
+   "box": [
+    685,
+    385,
+    845,
+    503
+   ],
+   "yaw": 45,
+   "pitch": 14
+  },
+  {
+   "name": "Side",
+   "box": [
+    10,
+    530,
+    794,
+    922
+   ],
+   "yaw": 0,
+   "pitch": 0
+  },
+  {
+   "name": "Front",
+   "box": [
+    820,
+    530,
+    1104,
+    916
+   ],
+   "yaw": 90,
+   "pitch": 0
+  },
+  {
+   "name": "Back",
+   "box": [
+    1130,
+    530,
+    1421,
+    912
+   ],
+   "yaw": 270,
+   "pitch": 0
+  },
+  {
+   "name": "Top",
+   "box": [
+    10,
+    950,
+    782,
+    1242
+   ],
+   "yaw": 0,
+   "pitch": 89
+  }
+ ]
+}

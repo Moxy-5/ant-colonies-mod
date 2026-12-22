@@ -1,0 +1,371 @@
+"""Black Rhinoceros (Diceros bicornis): the model, from the user's sheet (references/inspiration/black_rhino_sheet.png).
+
+STAGE: plain 3D shape (clay colours, no paint, no clips, not in the game). The next stages are detail, paint, clips.
+
+    python tools/black_rhino_models.py                     sizes, box count, face clashes
+    python tools/workshop.py angles black_rhino --now      the model beside the picture from the picture's own angles
+    python tools/workshop.py versions black_rhino          the 3D page
+
+16 model px = 1 block. x: the animal's left is +, y up, z: the nose points to -z. Numbers below are read off the
+sheet's side view (1 px = 2.25 px of the sheet) with the widths from its front and top views.
+
+Every box is made as a centre, three axes and half sizes (Box), so a part can be tilted, mirrored or scaled whole;
+`section` builds a body slice whose sides follow a slanted outline exactly, from plain boxes.
+"""
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from model_parts import cross, euler, face_clashes, from_axes, mat_vec, paint_faces, png, rot, rot_cube, cube, unit  # noqa: E402
+
+TEXELS = 1.0
+HEAD_SIZE = 1.0
+HORN_LEN = 1.0
+EAR_SIZE = 1.0
+HUMP = 1.0            # how far the hump stands over the back
+
+WORKSHOP_SHAPE = [
+    ("HEAD_SIZE", "Head size", 0.85, 1.2, 0.02),
+    ("HORN_LEN", "Horn length", 0.7, 1.4, 0.05),
+    ("EAR_SIZE", "Ear size", 0.7, 1.3, 0.05),
+    ("HUMP", "Hump height", 0.0, 2.0, 0.1),
+]
+WORKSHOP_PARTS = {
+    "head": ["head", "eye_left", "eye_right", "ear_left", "ear_right"],
+    "horns": ["horn_front", "horn_rear"],
+    "jaw": ["jaw"],
+    "neck": ["neck"],
+    "body": ["chest", "hips"],
+    "tail": ["tail_1", "tail_2", "tail_3"],
+    "front legs": ["leg_fl_1", "leg_fl_2", "leg_fl_foot", "leg_fr_1", "leg_fr_2", "leg_fr_foot"],
+    "hind legs": ["leg_bl_1", "leg_bl_2", "leg_bl_foot", "leg_br_1", "leg_br_2", "leg_br_foot"],
+}
+
+CLAY = {
+    "hide": (150, 134, 125), "plate": (156, 140, 130), "fold": (138, 122, 114), "groove": (98, 85, 80),
+    "belly": (132, 117, 109), "horn": (205, 189, 160), "nail": (178, 158, 138), "ear_in": (66, 54, 52),
+    "dark": (30, 25, 25), "glint": (236, 236, 236), "tuft": (62, 52, 50),
+}
+UPRIGHT = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+
+
+class Box:
+    """A box: its centre, its three axes (unit vectors) and half its size along each."""
+
+    def __init__(self, centre, half, part, axes=UPRIGHT):
+        self.c, self.h, self.part, self.axes = tuple(centre), tuple(half), part, axes
+
+    def mirrored(self):
+        flip = lambda v: (-v[0], v[1], v[2])
+        x, y, z = (flip(a) for a in self.axes)
+        return Box(flip(self.c), self.h, self.part, (tuple(-v for v in x), y, z))
+
+    def turned(self, m, about):
+        c = mat_vec(m, [a - b for a, b in zip(self.c, about)])
+        return Box([a + b for a, b in zip(c, about)], self.h, self.part, tuple(tuple(mat_vec(m, a)) for a in self.axes))
+
+    def scaled(self, k, about):
+        return Box([b + (a - b) * k for a, b in zip(self.c, about)], [v * k for v in self.h], self.part, self.axes)
+
+    def cube(self):
+        lo, hi = [a - b for a, b in zip(self.c, self.h)], [a + b for a, b in zip(self.c, self.h)]
+        if self.axes == UPRIGHT:
+            return cube(lo, hi, self.part)
+        return rot_cube(lo, hi, self.part, rotation=rot(from_axes(*self.axes)), pivot=self.c)
+
+
+def box(x0, x1, y0, y1, z0, z1, part):
+    return Box([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], part)
+
+
+def tilt(deg):
+    """The turn that points the nose down by deg."""
+    s, c = math.sin(math.radians(deg)), math.cos(math.radians(deg))
+    return from_axes((1, 0, 0), (0, c, -s), (0, s, c))
+
+
+def yaw(deg):
+    """The turn that swings the nose toward the animal's right (-x) by deg."""
+    s, c = math.sin(math.radians(deg)), math.cos(math.radians(deg))
+    return from_axes((c, 0, -s), (0, 1, 0), (s, 0, c))
+
+
+def both(boxes):
+    return list(boxes) + [b.mirrored() for b in boxes]
+
+
+def side_slab(p0, p1, z0, z1, thick, part):
+    """A slab on the +x side whose outer face runs from p0 (lower) to p1 (upper), both (x, y)."""
+    up = unit((p1[0] - p0[0], p1[1] - p0[1], 0.0))
+    out = tuple(cross(up, (0.0, 0.0, 1.0)))
+    mid = [(p0[0] + p1[0]) / 2 - out[0] * thick / 2, (p0[1] + p1[1]) / 2 - out[1] * thick / 2, (z0 + z1) / 2]
+    return Box(mid, [thick / 2, math.dist(p0, p1) / 2, (z1 - z0) / 2], part, (out, tuple(up), (0.0, 0.0, 1.0)))
+
+
+def section(outline, z0, z1, part, thick=5.0):
+    """A slice of the body from z0 to z1 whose half outline is outline: (x, y) points from the bottom's edge up to the
+    top's edge. The ends of its boxes are set a hair apart so no two faces share a plane."""
+    (xb, yb), (xt, yt) = outline[0], outline[-1]
+    core = min(xb, xt) - 0.6
+    out = [box(-core, core, yb + 0.4, yt - 0.4, z0 + 0.3, z1 - 0.3, part),
+           box(-xb, xb, yb, yb + 4, z0 + 0.2, z1 - 0.2, part), box(-xt, xt, yt - 4, yt, z0, z1, part)]
+    for i, (p0, p1) in enumerate(zip(outline, outline[1:])):
+        e = 0.05 + 0.05 * i
+        out += both([side_slab(p0, p1, z0 + e, z1 - e, thick, part)])
+    return out
+
+
+def taper(c0, h0, c1, h1, part, across=(1.0, 0.0, 0.0), deep=(0.0, 0.0, 1.0)):
+    """A smooth tapering block from the end centred on c0 (half width across, half depth) to the end centred on c1:
+    four boxes, each with its outer edge along one of the block's four slanted corners."""
+    dot = lambda a, b: sum(p * q for p, q in zip(a, b))
+    w, d = 2 * min(h0[0], h1[0]), 2 * min(h0[1], h1[1])
+    assert w >= max(h0[0], h1[0]) and d >= max(h0[1], h1[1]), "tapers to under half: use two pieces"
+    out = []
+    for sx in (1, -1):
+        for sd in (1, -1):
+            if sd < 0 and h0[1] == h1[1] and c0[2] == c1[2]:
+                continue                                    # no taper that way: one box is the whole depth
+            p, q = ([c[k] + sx * h[0] * across[k] + sd * h[1] * deep[k] for k in range(3)] for c, h in ((c0, h0), (c1, h1)))
+            up = unit([b - a for a, b in zip(p, q)])
+            x = unit([a - dot(across, up) * u for a, u in zip(across, up)])
+            z = tuple(cross(x, up))
+            inward = -sd if dot(z, deep) > 0 else sd
+            mid = [(p[k] + q[k]) / 2 - sx * x[k] * w / 2 + inward * z[k] * d / 2 for k in range(3)]
+            out.append(Box(mid, [w / 2, math.dist(p, q) / 2, d / 2], part, (tuple(x), tuple(up), z)))
+    return out
+
+
+def loft_slab(near, far, z0, z1, thick, part):
+    """A slab on the +x side lying from the edge near (its lower and upper (x, y)) at z0 to the edge far at z1."""
+    a, b = [(*p, z0) for p in near], [(*p, z1) for p in far]
+    mean = lambda *ps: [sum(v) / len(ps) for v in zip(*ps)]
+    along = unit([q - p for p, q in zip(mean(*a), mean(*b))])
+    rise = [q - p for p, q in zip(mean(a[0], b[0]), mean(a[1], b[1]))]
+    k = sum(p * q for p, q in zip(rise, along))
+    up = unit([r - k * v for r, v in zip(rise, along)])
+    out = tuple(cross(up, along))
+    if out[0] < 0:
+        out = tuple(-v for v in out)
+    mid = [c - o * thick / 2 for c, o in zip(mean(*a, *b), out)]
+    return Box(mid, [thick / 2, min(math.dist(*near), math.dist(*far)) / 2, math.dist(mean(*a), mean(*b)) / 2], part,
+               (out, tuple(up), tuple(cross(out, up))))
+
+
+def bone(name, parent, pivot, boxes=()):
+    b = {"name": name, "pivot": [round(v, 3) for v in pivot], "cubes": [x.cube() for x in boxes]}
+    if parent:
+        b["parent"] = parent
+    return b
+
+
+# --- the head: made level, nose at -z, then tipped down -----------------------------------------------------------
+HEAD = (0.0, 25.0, -31.0)       # the joint at the back of the skull
+NOD = 14.0                      # how far the head hangs nose down in the picture
+
+
+def hbox(x0, x1, up0, up1, fwd0, fwd1, part):
+    """A box in the level head: up and forward from the joint."""
+    return box(x0, x1, HEAD[1] + up0, HEAD[1] + up1, HEAD[2] - fwd1, HEAD[2] - fwd0, part)
+
+
+def head_parts():
+    m = tilt(NOD)
+    place = lambda boxes: [b.turned(m, HEAD).scaled(HEAD_SIZE, HEAD) for b in boxes]
+    swing = math.degrees(math.atan2(2.2, 16.0))             # the face narrows from 7 to 4.8 half wide
+    side = lambda fwd: 7.0 - (fwd - 5.0) * 2.2 / 16.0       # the face's half width that far forward
+    cheek = yaw(swing)
+    face = taper((0, HEAD[1] - 1.05, HEAD[2] - 5.0), (7.0, 5.75), (0, HEAD[1] - 3.05, HEAD[2] - 21.0), (4.8, 3.5),
+                 "hide", deep=(0.0, 1.0, 0.0))
+
+    def on_face(up0, up1, fwd0, fwd1, sunk, proud, part):
+        """A flat piece lying on the side of the face."""
+        mid = (fwd0 + fwd1) / 2
+        b = hbox(side(mid) - sunk, side(mid) + proud, up0, up1, fwd0, fwd1, part)
+        return b.turned(cheek, (side(mid), HEAD[1], HEAD[2] - mid))
+
+    skull = face + [
+        hbox(-7.0, 7.0, -8.6, 4.9, -1.5, 6.4, "hide"),                    # back of the head and the jaw's root
+        hbox(-6.3, 6.3, 3.5, 9.4, -2.2, 4.7, "hide"),                     # the crown, a step above the face
+        hbox(-4.9, 4.9, -6.4, 1.0, 13.5, 21.4, "plate"),                  # the blunt nose under the front horn
+        hbox(-3.0, 3.0, -7.0, -4.6, 18.6, 21.8, "plate"),                 # the upper lip, narrowing to
+        hbox(-1.8, 1.8, -8.2, -6.6, 18.9, 21.65, "plate"),                # its pointed, grasping tip
+        hbox(-4.0, 4.0, -7.0, -6.0, 6.0, 18.4, "dark"),                   # the mouth's roof
+    ] + both([on_face(1.25, 2.1, 8.6, 12.9, 1.5, 0.5, "hide"),            # brow
+                on_face(-6.2, -1.6, 17.2, 20.9, 2.0, 0.3, "plate"),         # nostril's pad
+                on_face(-4.8, -2.7, 18.3, 20.0, 1.0, 0.42, "dark")])        # nostril
+    jaw = [hbox(-6.0, 6.0, -9.3, -5.8, 0.5, 9.5, "fold"),
+           hbox(-4.6, 4.6, -9.0, -6.9, 9.0, 18.0, "fold")]
+    eye = [on_face(-1.3, 1.1, 9.5, 12.1, 1.0, 0.18, "dark"), on_face(0.0, 0.8, 10.6, 11.4, 0.5, 0.3, "glint")]
+
+    def horn(rings):
+        """Smooth pieces through (forward, up, half width, half depth) rings, the first one the foot."""
+        f0, u0 = rings[0][:2]
+        at = lambda r: (0.0, HEAD[1] + u0 + (r[1] - u0) * HORN_LEN, HEAD[2] - f0 - (r[0] - f0) * HORN_LEN)
+        out = []
+        for a, b in zip(rings, rings[1:]):
+            out += taper(at(a), a[2:], at(b), b[2:], "horn")
+        return out
+
+    front = horn([(17.2, 0.2, 2.6, 2.75), (17.7, 4.6, 1.9, 2.0), (18.7, 9.3, 1.3, 1.35), (20.3, 14.3, 0.75, 0.75)])
+    rear = horn([(11.0, 1.4, 2.3, 2.6), (11.2, 5.6, 1.5, 1.6), (11.8, 10.0, 0.8, 0.85)])
+    joint = lambda fwd, up: Box((0, HEAD[1] + up, HEAD[2] - fwd), (1, 1, 1), "").turned(m, HEAD).scaled(HEAD_SIZE, HEAD).c
+    return {"skull": place(skull), "jaw": place(jaw), "eye": place(eye), "front": place(front), "rear": place(rear),
+            "jaw_at": joint(1.5, -6.4), "eye_at": tuple(place(eye)[0].c), "front_at": joint(17.1, 0.3),
+            "rear_at": joint(11.1, 2.0)}
+
+
+def ear():
+    """The left ear: a cup, narrow at its root and wide above, open to the front and outward, its outer tip highest."""
+    root = (6.9, 32.6, -32.4)
+    lean, turn = math.radians(20), math.radians(36)
+    up = unit((math.sin(lean), math.cos(lean), -0.14))
+    ahead = (math.sin(turn), 0.0, -math.cos(turn))
+    wide = unit(cross(up, tuple(-v for v in ahead)))        # toward the animal's left
+    back = tuple(cross(wide, up))                           # away from the opening
+    # made upright at the origin (x across, y up the ear, z to its back), then set on the head
+    cup = taper((0.0, -1.6, 0.4), (1.5, 1.1), (0.1, 4.2, 1.2), (2.9, 0.6), "hide")
+    cup += taper((0.1, 4.0, 1.2), (2.9, 0.6), (0.2, 8.3, 1.2), (2.7, 0.5), "hide")
+    cup += taper((0.0, 0.6, 0.4), (1.3, 0.3), (0.1, 4.3, 0.55), (2.4, 0.3), "ear_in")
+    cup += taper((0.1, 4.1, 0.55), (2.4, 0.3), (0.2, 7.9, 0.55), (2.3, 0.3), "ear_in")
+    for low, high in (((1.5, 0.2), (3.15, 4.4)), ((3.15, 4.2), (3.0, 9.0))):
+        cup.append(side_slab(low, high, -1.5, 1.6, 0.95, "fold"))
+    for low, high in (((1.5, 0.2), (3.0, 4.2)), ((3.0, 4.0), (2.6, 8.0))):
+        cup.append(side_slab(low, high, -1.4, 1.5, 0.95, "fold").mirrored())
+    cup += [Box((0.0, 0.3, 0.0), (1.4, 0.7, 1.3), "fold"),
+            Box((0.2, 8.2, 0.2), (2.75, 0.45, 1.25), "fold").turned(from_axes((0.985, 0.174, 0), (-0.174, 0.985, 0), (0, 0, 1)), (0.2, 8.2, 0.2))]
+    m = from_axes(wide, up, back)
+    at = tuple(b + (a - b) * HEAD_SIZE for a, b in zip(root, HEAD))
+    out = []
+    for b in cup:
+        b = b.turned(m, (0.0, 0.0, 0.0)).scaled(HEAD_SIZE * EAR_SIZE, (0.0, 0.0, 0.0))
+        b.c = tuple(a + q for a, q in zip(b.c, at))
+        out.append(b)
+    return out, at
+
+
+def foot(x0, x1, z0, z1, leg_z0):
+    """A round pad flaring out from the leg, with three broad nails: one in front, one on each front corner."""
+    mid = (x0 + x1) / 2
+    third = (x1 - x0) * 0.2
+    low, high = (3.35, z0 + 0.7), (6.6, leg_z0 - 0.05)      # the slope from the leg down to the nails, (up, z)
+    up = unit((0.0, high[0] - low[0], high[1] - low[1]))
+    slope_at = (mid, (low[0] + high[0]) / 2 - up[2] * 1.5, (low[1] + high[1]) / 2 + up[1] * 1.5)
+    return [box(x0, x1, 0.0, 3.5, z0 + 0.5, z1, "hide"),
+            box(mid - third, mid + third, 0.02, 3.0, z0, z0 + 2.0, "nail"),
+            box(x0 - 0.25, mid - third - 0.6, 0.02, 2.7, z0 + 0.25, z0 + 4.6, "nail"),
+            box(mid + third + 0.6, x1 + 0.25, 0.02, 2.7, z0 + 0.25, z0 + 4.6, "nail")
+            ] + [Box(slope_at, [mid - x0 - 0.35, math.dist(low, high) / 2, 1.5], "hide",
+                      ((1.0, 0.0, 0.0), tuple(up), tuple(cross((1.0, 0.0, 0.0), up)))),
+                 box(x0 + 0.3, x1 - 0.3, 3.0, 4.6, leg_z0 + 0.1, z1 - 0.25, "hide")]
+
+
+def build():
+    hump = 37.6 + 2.6 * HUMP
+    # the barrel, a step lower and slimmer than the shoulders; the rump lower again and narrowing
+    hips = section([(9.5, 13.6), (12.9, 16.5), (13.5, 24.0), (12.3, 34.6), (9.8, 37.4)], -9.5, 17.0, "hide")
+    hips += [box(-9.0, 9.0, 12.0, 15.0, -9.0, 7.5, "belly")]
+    hips += taper((0, 23.6, 15.0), (12.0, 7.7), (0, 23.4, 24.3), (9.7, 7.4), "hide", deep=(0.0, 1.0, 0.0))
+    hips += taper((0, 29.0, 15.1), (8.6, 6.4), (0, 28.4, 24.2), (7.7, 6.1), "hide", deep=(0.0, 1.0, 0.0))
+    hips += both([loft_slab(((11.95, 31.2), (8.6, 35.35)), ((9.65, 30.7), (7.7, 34.45)), 15.2, 24.25, 4.0, "hide")])
+    # haunch: a plate hanging over the thigh, its rear half swung in toward the tail
+    haunch = [side_slab((14.6, 18.2), (13.0, 32.6), 8.6, 15.4, 5.0, "plate"),
+              loft_slab(((14.6, 18.2), (13.0, 32.6)), ((11.8, 18.2), (10.4, 32.2)), 15.35, 24.7, 5.0, "plate")]
+    hips += both(haunch)
+
+    # shoulders: the hump over all, the big shoulder plates outside it
+    chest = section([(8.5, 12.9), (12.0, 16.0), (12.6, 27.0), (9.9, 34.2), (6.2, hump)], -22.0, -7.0, "hide")
+    fore, aft = -27.2, -21.5
+    chest += taper((0, (hump + 24) / 2, aft), (6.1, (hump - 24) / 2), (0, 30.4, fore), (5.4, 6.4), "hide", deep=(0.0, 1.0, 0.0))
+    chest += section([(7.4, 13.5), (10.8, 16.4), (11.1, 26.6), (8.9, 32.6), (5.7, 36.6)], fore + 0.1, -20.0, "hide")
+    plates = [side_slab((14.8, 16.8), (13.9, 28.4), -23.2, -8.4, 5.0, "plate"),
+              side_slab((13.9, 28.2), (10.3, 34.6), -22.9, -8.7, 5.0, "plate")]
+    chest += both([b.turned(tilt(-4), (0.0, 26.0, -15.8)) for b in plates])
+
+    # the neck: four folds, each a little smaller, with dark grooves between
+    neck = section([(4.4, 16.6), (7.4, 19.8), (7.7, 26.0), (6.6, 30.6), (4.4, 33.6)], -32.6, -23.0, "groove", thick=3.0)
+    neck += section([(5.4, 15.4), (8.4, 18.6), (8.7, 26.0), (7.4, 31.6), (5.2, 34.9)], -29.4, -23.4, "groove", thick=3.0)
+    for z, w, top, low in ((-26.7, 10.0, 36.2, 14.0), (-29.0, 9.1, 35.2, 14.9), (-31.3, 8.2, 34.3, 16.0),
+                           (-33.3, 7.6, 33.2, 17.2)):
+        ring = section([(w - 3.2, low), (w - 0.3, low + 3.4), (w, 26.0), (w - 1.3, top - 3.6), (w - 3.6, top)],
+                       z - 0.95, z + 0.95, "fold", thick=3.0)
+        neck += [b.turned(tilt(7), (0.0, 26.0, z)) for b in ring]
+
+    h = head_parts()
+    ear_boxes, ear_at = ear()
+    mir = lambda p: (-p[0], p[1], p[2])
+    bones = [
+        bone("root", None, (0, 0, 0)),
+        bone("hips", "root", (0, 24.0, 14.0), hips),
+        bone("chest", "hips", (0, 25.0, -7.0), chest),
+        bone("neck", "chest", (0, 25.0, -23.5), neck),
+        bone("head", "neck", HEAD, h["skull"]),
+        bone("jaw", "head", h["jaw_at"], h["jaw"]),
+        bone("horn_front", "head", h["front_at"], h["front"]),
+        bone("horn_rear", "head", h["rear_at"], h["rear"]),
+        bone("eye_left", "head", h["eye_at"], h["eye"]),
+        bone("eye_right", "head", mir(h["eye_at"]), [b.mirrored() for b in h["eye"]]),
+        bone("ear_left", "head", ear_at, ear_boxes),
+        bone("ear_right", "head", mir(ear_at), [b.mirrored() for b in ear_boxes]),
+    ]
+    # the tail: out from the rump, then hanging, a dark tuft at its end
+    def tail_piece(p, q, w, part):
+        up = unit((0.0, p[0] - q[0], p[1] - q[1]))
+        return Box((0, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2), (w, math.dist(p, q) / 2, w), part,
+                   ((1.0, 0.0, 0.0), tuple(up), tuple(cross((1.0, 0.0, 0.0), up))))
+    bones += [bone("tail_1", "hips", (0, 33.6, 23.6), [tail_piece((34.4, 23.2), (24.4, 27.8), 1.5, "hide")]),
+              bone("tail_2", "tail_1", (0, 24.8, 27.6), [tail_piece((25.2, 27.55), (17.2, 28.2), 1.15, "hide")]),
+              bone("tail_3", "tail_2", (0, 17.4, 28.2), [tail_piece((17.6, 28.2), (13.8, 28.3), 1.4, "tuft")])]
+
+    front_leg = {
+        1: ((8.0, 21.0, -14.7), [box(3.5, 12.5, 8.4, 24.0, -19.9, -9.6, "hide")]),
+        2: ((8.0, 9.0, -14.7), [box(3.95, 12.05, 3.4, 9.6, -19.4, -10.1, "hide")]),
+        "foot": ((8.0, 3.6, -14.7), foot(3.4, 12.6, -21.9, -10.0, -19.4)),
+    }
+    thigh = box(3.6, 12.3, 8.2, 20.5, 9.6, 20.4, "hide").turned(tilt(-9), (8.0, 15.0, 15.0))
+    hind_leg = {
+        1: ((8.0, 22.0, 14.5), [thigh]),
+        2: ((8.0, 9.4, 15.6), [box(3.95, 12.05, 3.4, 11.4, 10.6, 19.8, "hide")]),
+        "foot": ((8.0, 3.6, 15.4), foot(3.5, 12.5, 8.6, 20.2, 10.6)),
+    }
+    for legs, letter, parent in ((front_leg, "f", "chest"), (hind_leg, "b", "hips")):
+        for side in "lr":
+            above = parent
+            for key, (at, boxes) in legs.items():
+                name = f"leg_{letter}{side}_{key}"
+                bones.append(bone(name, above, at if side == "l" else mir(at),
+                                  boxes if side == "l" else [b.mirrored() for b in boxes]))
+                above = name
+    return bones
+
+
+def workshop_look():
+    bones, rows, w, h = paint_faces(build(), TEXELS, lambda c, face, x, y, z: CLAY[c["_part"]])
+    return bones, png(rows), w, h
+
+
+def bounds(bones):
+    pts = []
+    for b in bones:
+        for c in b["cubes"]:
+            m, p = euler(c.get("rotation", (0, 0, 0))), c.get("pivot", (0, 0, 0))
+            for i in range(8):
+                v = [c["origin"][k] + c["size"][k] * (i >> k & 1) - p[k] for k in range(3)]
+                pts.append([a + q for a, q in zip(mat_vec(m, v), p)])
+    return [min(p[k] for p in pts) for k in range(3)], [max(p[k] for p in pts) for k in range(3)]
+
+
+def main():
+    bones = build()
+    lo, hi = bounds(bones)
+    clashes = face_clashes(bones)
+    print(f"{sum(len(b['cubes']) for b in bones)} boxes, {len(bones)} bones; blocks: "
+          f"{(hi[0] - lo[0]) / 16:.2f} wide, {hi[1] / 16:.2f} tall, {(hi[2] - lo[2]) / 16:.2f} long; lowest {lo[1]:.2f} px; "
+          f"{len(clashes)} face clashes")
+    for c in clashes:
+        print("  ", c)
+
+
+if __name__ == "__main__":
+    main()
