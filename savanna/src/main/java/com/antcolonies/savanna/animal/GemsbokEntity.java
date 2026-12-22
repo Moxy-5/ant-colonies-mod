@@ -509,11 +509,14 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         if (e instanceof LionEntity lion) {
             return !lion.isCub() && !lion.frozen();
         }
-        return e instanceof CrocodileEntity croc && !croc.isUnderWater();
+        return e instanceof CrocodileEntity croc && !croc.isUnderWater() || e instanceof AfricanElephantEntity elephant && elephant.scareReach() > 0.0;
     }
 
     /** How near it lets this come before it notices it (blocks): a player 20 (crouching 8, sprinting 28), a lion 24 (stalking 12), a crocodile 8. */
     static double noticeReach(Entity e) {
+        if (e instanceof AfricanElephantEntity elephant) {
+            return elephant.scareReach() + 3.0;
+        }
         if (e instanceof Player p) {
             return p.isCrouching() ? 8.0 : p.isSprinting() ? 28.0 : 20.0;
         }
@@ -525,6 +528,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     /** How near it lets this come before the herd runs (blocks): a player 10 (crouching 4, sprinting 16), a lion 16 (stalking 8), a crocodile 5. */
     static double fleeReach(Entity e) {
+        if (e instanceof AfricanElephantEntity elephant) {
+            return elephant.scareReach();
+        }
         if (e instanceof Player p) {
             return p.isCrouching() ? 4.0 : p.isSprinting() ? 16.0 : 10.0;
         }

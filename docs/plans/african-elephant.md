@@ -1,0 +1,48 @@
+# The African elephant
+
+Neon's bull, cow, calf and rare old tusker on one rig, 20 clips each for grown and calf (`docs/handoff/african_elephant.md`).
+Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body, herd, fears, births), `AfricanElephantGoals`
+(what it does), `worldgen/ElephantHerds` (where new land lays them). Tests: `elephant`.
+
+## What it does
+
+- **Where.** Laid with new land in the woodland (Minecraft's savanna) and the open woodland, water within about 64 blocks, no
+  two sites nearer than 384 blocks; kept for good, never spawned. One site in three is a bull alone (one of those in four an
+  old tusker), the others a herd: the matriarch, 2 or 3 more cows, 1 or 2 calves and a bull who keeps about 18 blocks off.
+- **The herd.** The elephants with one home. The matriarch (a grown cow; if none is left, a bull) picks each place and what
+  is done there; each of the others goes to a spot of its own round it, a calf wherever its mother is.
+- **Its day.** Feeding places within 56 blocks of home, one to two minutes at each: cropping grass (a tall one to a short one,
+  the ground is never bared), tearing leaves from a crown over its head (the crown stays whole). At 10:00 to the water once
+  a day (looked for within 72 blocks), three drinks and a dust bath. Midday in the shade, fanning its ears. From 20:00 to
+  4:00 it lies asleep, one grown one on its feet at a time.
+- **Its temper.** It notices a player at 16 blocks (8 when they crouch) and stares, ears out. At 9 (11 with calves) the cows
+  close round the calves and the nearest grown one slaps its ears, stomps, rushes and stops short, and trumpets. Whoever then
+  still comes within 6 (7) is charged and tossed: 12 health points, on normal. It charges at 5 blocks a second; a sprinting player gets
+  away. Whoever hurts one is charged at once, but one it cannot reach it leaves after six seconds. It minds only what it sees. Lions, and with calves about hyenas and crocodiles on land, are met the same
+  way. A player who keeps still for ten seconds is minded no more. A creative player gets the warnings, never the charge.
+- **Trees.** A grown bull pushes over a small acacia (0.45 to 0.7 grown) at most every 8 days, only where at least 6 such or
+  bigger trees stand within 48 blocks, never one with an eagle's home or a hole, never with a survival player within 16
+  blocks or `mobGriefing` off. It falls by the trees' own code (`Forest.pushOver`), its shapes worked out in the background
+  first; the rain's seedlings fill the gap in about 30 days. A falling tree does not hurt an elephant.
+- **Others make way**: lions, impala, gemsbok, warthogs, cheetahs, hyenas and vultures step off at 4 blocks from one that
+  walks up, at 8 from one on its guard, at 12 from a charge. One that stands, feeds or sleeps bothers nobody.
+  Nothing hunts an elephant.
+- **Births.** A cow with a bull within 40 blocks carries 4 days, one calf, at most every 16 days, and only while fewer than 9
+  elephants (calves on the way counted) live within 48 blocks. A calf is a teen after 8 days, grown after 16. A male calf
+  has one chance in ten of growing into an old tusker.
+- **Its body** stays as a carcass of 100 bites; hyenas and vultures eat it, and it rots away in a day like the others.
+
+## How its size is handled
+
+- Its box is under 3 blocks wide (Neon's card says 3.2 for a bull), so its routes need a gap of 3 blocks, not 4.
+- The savanna trees' leaves are nothing to it, in its routes and to its body (`AfricanElephantEntity.asks`): a crown 4 blocks
+  up would else be a wall. Wood stops it, and so do Minecraft's own leaves.
+- Water more than a block deep: it wades no further and makes for the nearest shore (`SwimOutGoal`), and a herd picks its
+  places on its own side of a river (a route never gets so big a body through deep water).
+- Neon's slow step up and down a block plays where its whole body has room to land; on rough ground it takes the plain step.
+- Cost: 0.04 to 0.08 ms an elephant a tick. Picking the herds' places adds at most about 0.3 s to 2,048 blocks of new land
+  (the warthogs' and impala's take 0.7 to 3.6 s), on the background thread that makes land.
+
+## Not for now
+
+Sounds of its own (Neon made none; Minecraft's ravager stands in).

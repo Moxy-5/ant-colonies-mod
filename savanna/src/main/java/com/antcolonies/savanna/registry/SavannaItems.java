@@ -340,6 +340,11 @@ public class SavannaItems {
             new Item.Properties().food(new FoodProperties(4, 2.4F, false, 2.4F, java.util.Optional.empty(), java.util.List.of())));
     public static final DeferredItem<Item> GREEN_DOUM_NUT = ITEMS.registerSimpleItem("green_doum_nut");
 
+    // Slate grey and dusty umber (the African savanna elephant).
+    public static final DeferredItem<DeferredSpawnEggItem> AFRICAN_ELEPHANT_SPAWN_EGG =
+            ITEMS.register("african_elephant_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.AFRICAN_ELEPHANT, 0x77706A, 0x4E443C, new Item.Properties()));
+
     /*
      * The Nile tilapia (M9 river life, 2026-11-14, my picks): raw a little food like a cod, cooked a good meal; a bucket
      * carries a living fish (its age, sex, look and size kept).

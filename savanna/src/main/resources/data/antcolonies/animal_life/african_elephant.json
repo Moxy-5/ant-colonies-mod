@@ -1,0 +1,25 @@
+{
+  "_note": "The African elephant's life (the animal life kit, 2026-12-21, docs/plans/african-elephant.md; my picks, fun first). Sizes are each grown model's own (a bull at most 1.03: his box stays under 3 blocks wide). A newborn calf is 0.47 of a cow, drawn on the calf's model at that model's own size (AfricanElephantEntity.Look.CALF), growing to 0.58 over 8 days, then a teen on the grown model, grown 8 days later. Births (AfricanElephantEntity.breed) are slow: a grown cow with a grown bull within 40 carries 4 days, one calf; she may breed again 16 days after she bred, and only while fewer than 9 elephants (the calves on the way counted) live within 48 blocks.",
+  "sexes": "two",
+  "male_share": 0.4,
+  "male_size": [
+    0.95,
+    1.03
+  ],
+  "female_size": [
+    0.95,
+    1.03
+  ],
+  "max_size": 1.03,
+  "young_size": 0.47,
+  "young_days": 8,
+  "teen_size": 0.58,
+  "teen_days": 8,
+  "young_at_spawn_days": [
+    0.0,
+    5.0
+  ],
+  "breeds": true,
+  "breed_every_days": 16,
+  "local_limit": 9
+}

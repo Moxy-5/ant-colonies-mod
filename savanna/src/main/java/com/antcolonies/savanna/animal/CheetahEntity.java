@@ -402,6 +402,8 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
                 reach = lion.isCub() || !lion.isAlive() ? 0.0 : 16.0;
             } else if (e instanceof SpottedHyenaEntity hyena) {
                 reach = hyena.isCub() || !hyena.isAlive() ? 0.0 : 6.0;
+            } else if (e instanceof AfricanElephantEntity elephant) {
+                reach = elephant.scareReach();
             } else if (e instanceof Player p && !p.isSpectator() && !p.isInvisible() && players.minds(p, tickCount)) {
                 reach = p.isCrouching() ? 3.0 : 7.0;
             }

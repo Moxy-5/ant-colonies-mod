@@ -24,9 +24,9 @@ public final class Anger {
     @Nullable
     private Vec3 where;
 
-    /** Whether someone can be a foe at all: not a creative or spectator player. */
+    /** Whether someone can be a foe at all: not a creative or spectator player, nor an elephant (nothing stands up to one). */
     public static boolean canBeFoe(@Nullable Entity e) {
-        return e != null && !(e instanceof Player p && (p.isCreative() || p.isSpectator()));
+        return e != null && !(e instanceof AfricanElephantEntity) && !(e instanceof Player p && (p.isCreative() || p.isSpectator()));
     }
 
     /** A hurt from {@code source}: angry for {@code ticks} at whoever did it, unless {@code friend} lets them off. */

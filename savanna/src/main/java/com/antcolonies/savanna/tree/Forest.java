@@ -1144,6 +1144,31 @@ public class Forest extends SavedData {
         return true;
     }
 
+    /** The oldest a tree may be that an elephant pushes over (a grown one is 1), and how many living trees past their young look must stand within so far of it, itself counted (my picks). */
+    private static final double PUSHED_AGE = 0.7;
+    private static final int PUSH_LEAVES = 6, PUSH_AROUND = 48;
+
+    /**
+     * Whether an elephant may push this tree over ({@code docs/plans/african-elephant.md}): a living acacia past its young
+     * look but not near grown, with no hole in it and no eagle's home, and only where enough other trees stand about: a
+     * felled tree's place is filled again by the rain's seedlings, which take about 30 days to grow.
+     */
+    public boolean mayBePushed(Tree t) {
+        return t.living() && t.treeKind().isAcaciaV2() && !t.stays() && t.age >= TreeLife.YOUNG_END && t.age <= PUSHED_AGE && t.placedAge >= TreeLife.YOUNG_END
+                && t.holes == 0 && !t.fell && !t.toppling && !com.antcolonies.savanna.worldgen.EagleHomes.hasEagle(t.foot)
+                && near(t.foot, PUSH_AROUND).stream().filter(o -> o.living() && o.age >= TreeLife.YOUNG_END).count() >= PUSH_LEAVES;
+    }
+
+    /** Whether the shapes its fall needs are worked out; asked for in the background if not, so the push itself costs the server nothing. */
+    public boolean readyToPush(Tree t) {
+        return snapShapesReady(t);
+    }
+
+    /** An elephant pushes it over: it falls as any tree does ({@link #fellNow}). */
+    public boolean pushOver(ServerLevel level, Tree t) {
+        return mayBePushed(t) && snapShapesReady(t) && fellNow(level, t);
+    }
+
     /**
      * A log of a tree the rot killed (and in the end a sound log, weathered: {@link HeartRot#WEATHER_DAYS}) crumbles to pulp, a column a second from its far end in to the stump, over
      * {@link HeartRot#CRUMBLE_DAYS} days once its time has come ({@link HeartRot#crumbleFrom}); when the last column has

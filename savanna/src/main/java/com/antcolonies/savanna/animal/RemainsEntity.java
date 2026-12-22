@@ -66,6 +66,11 @@ public class RemainsEntity extends Entity implements GeoEntity {
          */
         GEMSBOK("gemsbok", 28),
         /**
+         * An elephant's body (2026-12-21, {@code docs/plans/african-elephant.md}): 100 bites at a grown one's size (a feast for
+         * a whole clan and flock); its look is the elephant's (bull, cow, tusker or calf), lying as its death clip ends.
+         */
+        ELEPHANT("elephant", 100),
+        /**
          * The ball of a meal's hard bits a king baboon spider pushes out of its burrow after eating (the hunt's step C3,
          * 2026-12-04): drawn at the cricket's size it was chewed from, a third of its body long, on a box of its own size;
          * crickets come to it (3 meals of theirs, my pick).
@@ -95,12 +100,12 @@ public class RemainsEntity extends Entity implements GeoEntity {
 
     /** Whether this is a land animal's carcass (its own model in its death pose), not a fish's remains or a bolus. */
     public boolean carcass() {
-        return kind() == Kind.BUFFALO || kind() == Kind.IMPALA || kind() == Kind.GEMSBOK;
+        return kind() == Kind.BUFFALO || kind() == Kind.IMPALA || kind() == Kind.GEMSBOK || kind() == Kind.ELEPHANT;
     }
 
     /** How far a carcass's body reaches from its middle along the way it lies (blocks; half of that to its sides): where its eaters stand. */
     public double bodyReach() {
-        return (kind() == Kind.BUFFALO ? 1.7 : kind() == Kind.GEMSBOK ? 1.0 : 0.8) * size();
+        return (kind() == Kind.ELEPHANT ? 2.6 : kind() == Kind.BUFFALO ? 1.7 : kind() == Kind.GEMSBOK ? 1.0 : 0.8) * size();
     }
 
     /** The meat rots to the bones in this long, untouched (ticks: a game day, my pick). */
@@ -390,7 +395,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
         refreshDimensions();
         setBitesLeft(tag.contains("bites") ? tag.getInt("bites") : fullBites());     // a summon with no bites: fresh
         killedBy = net.minecraft.nbt.NbtUtils.readBlockPos(tag, "killed_by").orElse(null);
-        entityData.set(DATA_LOOK, kind() == Kind.IMPALA || kind() == Kind.GEMSBOK ? tag.getInt("look") : tag.contains("look") ? net.minecraft.util.Mth.clamp(tag.getInt("look"), TilapiaEntity.YOUNG, TilapiaEntity.BREEDING) : TilapiaEntity.EVERYDAY);
+        entityData.set(DATA_LOOK, kind() == Kind.IMPALA || kind() == Kind.GEMSBOK || kind() == Kind.ELEPHANT ? tag.getInt("look") : tag.contains("look") ? net.minecraft.util.Mth.clamp(tag.getInt("look"), TilapiaEntity.YOUNG, TilapiaEntity.BREEDING) : TilapiaEntity.EVERYDAY);
         entityData.set(DATA_OTHER_SIDE, tag.getBoolean("other_side"));
         rot = tag.getInt("rot");
         bones = tag.getInt("bones");
@@ -413,8 +418,8 @@ public class RemainsEntity extends Entity implements GeoEntity {
     /** Drawn about 2 blocks long on a small box: culled by the drawn fish, not the box. */
     @Override
     public AABB getBoundingBoxForCulling() {
-        double reach = carcass() ? 2.4 : kind() == Kind.BOLUS ? 0.12 : 1.6;   // a carcass is drawn 3.8 blocks long
-        return getBoundingBox().inflate(reach * size(), carcass() ? 1.0 : 0.3, reach * size());
+        double reach = kind() == Kind.ELEPHANT ? 8.0 : carcass() ? 2.4 : kind() == Kind.BOLUS ? 0.12 : 1.6;   // a carcass is drawn 3.8 blocks long
+        return getBoundingBox().inflate(reach * size(), kind() == Kind.ELEPHANT ? 5.0 : carcass() ? 1.0 : 0.3, reach * size());
     }
 
     @Override
@@ -428,7 +433,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // still: nothing moves on remains; a carcass holds its one-frame death pose
         controllers.add(new AnimationController<>(this, "pose", 0,
-                state -> kind() == Kind.BUFFALO ? state.setAndContinue(CARCASS)
+                state -> kind() == Kind.BUFFALO || kind() == Kind.ELEPHANT ? state.setAndContinue(CARCASS)
                         : kind() == Kind.GEMSBOK ? state.setAndContinue(look() == GemsbokEntity.Look.CALF.ordinal() ? CALF : CARCASS)
                         : kind() == Kind.IMPALA ? state.setAndContinue(DEAD) : PlayState.STOP));
     }

@@ -690,6 +690,9 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (!danger(e)) {
             return 0.0;
         }
+        if (e instanceof AfricanElephantEntity elephant) {
+            return elephant.scareReach() + 3.0;
+        }
         if (e instanceof Player p) {
             return p.isCrouching() ? 6.0 : 12.0;
         }
@@ -709,6 +712,9 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     double fleeReach(Entity e) {
         if (!danger(e)) {
             return 0.0;
+        }
+        if (e instanceof AfricanElephantEntity elephant) {
+            return elephant.scareReach();
         }
         if (e instanceof Player p) {
             return p.isSprinting() ? 12.0 : p.isCrouching() ? 3.5 : 7.0;
@@ -736,7 +742,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (e instanceof RockPythonEntity python) {
             return !python.still();                          // a python lying still is not seen (its camouflage)
         }
-        return e instanceof CrocodileEntity || e instanceof MonitorEntity;
+        return e instanceof CrocodileEntity || e instanceof MonitorEntity || e instanceof AfricanElephantEntity elephant && elephant.scareReach() > 0.0;
     }
 
     private static double catchesEye(Entity seen, double distance, boolean moving) {

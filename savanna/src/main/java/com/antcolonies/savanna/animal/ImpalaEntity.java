@@ -764,6 +764,9 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         if (!danger(e)) {
             return 0.0;
         }
+        if (e instanceof AfricanElephantEntity elephant) {
+            return elephant.scareReach() + 3.0;
+        }
         if (e instanceof Player p) {
             return p.isCrouching() ? 6.0 : p.isSprinting() ? 24.0 : 16.0;
         }
@@ -787,6 +790,9 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
     double fleeReach(Entity e) {
         if (!danger(e)) {
             return 0.0;
+        }
+        if (e instanceof AfricanElephantEntity elephant) {
+            return elephant.scareReach();
         }
         if (e instanceof Player p) {
             return p.isSprinting() ? 14.0 : p.isCrouching() ? 3.0 : 8.0;
@@ -820,7 +826,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         if (e instanceof CrocodileEntity croc) {
             return !croc.isUnderWater();
         }
-        return e instanceof RockPythonEntity || e instanceof CheetahEntity;
+        return e instanceof RockPythonEntity || e instanceof CheetahEntity || e instanceof AfricanElephantEntity elephant && elephant.scareReach() > 0.0;
     }
 
     private static double catchesEye(Entity seen, double distance, boolean moving) {

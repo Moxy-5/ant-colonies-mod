@@ -343,6 +343,16 @@ public class SavannaEntities {
                     .clientTrackingRange(10)
                     .build("impala"));
 
+    // The African savanna elephant (2026-12-21, docs/plans/african-elephant.md): this is a bull's box; each look's own is in
+    // AfricanElephantEntity.Look. Laid with new land, never from the spawner (MISC, kept).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.AfricanElephantEntity>> AFRICAN_ELEPHANT =
+            ENTITY_TYPES.register("african_elephant", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.AfricanElephantEntity::new, MobCategory.MISC)
+                    .sized(2.9F, 4.6F)
+                    .eyeHeight(3.8F)
+                    .clientTrackingRange(10)
+                    .build("african_elephant"));
+
     // The Gemsbok / Southern Oryx (Oryx gazella): Bull, Cow, and Calf variants on a shared 31-bone rig at 1.0 scale.
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.GemsbokEntity>> GEMSBOK =
             ENTITY_TYPES.register("gemsbok", () -> EntityType.Builder
