@@ -891,4 +891,29 @@ public class LionHuntTests {
             helper.succeed();
         });
     }
+
+    /**
+     * BUGS 694: a hungry lioness passes over the near herd of three grown for the calf of a herd farther off, and her hunt,
+     * begun just before 7:00, goes on past it to its own end.
+     */
+    @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true, batch = "lion_hunt_late")
+    public static void aHuntBegunAtDawnGoesOnPastSevenAtTheHerdWithACalf(GameTestHelper helper) {
+        TestClock.moving(helper, 6.9);
+        field(helper, 0, 0, 64, 64);
+        BlockPos den = helper.absolutePos(new BlockPos(6, GROUND, 32));
+        BlockPos near = helper.absolutePos(new BlockPos(28, GROUND, 8)), far = helper.absolutePos(new BlockPos(56, GROUND, 52));
+        buffalo(helper, 28.5, 8.5, 90, Sex.MALE, false, near);
+        buffalo(helper, 28.5, 12.5, 90, Sex.FEMALE, false, near);
+        buffalo(helper, 24.5, 8.5, 90, Sex.FEMALE, false, near);
+        BuffaloEntity cow = buffalo(helper, 56.5, 52.5, 90, Sex.FEMALE, false, far);
+        BuffaloEntity calf = buffalo(helper, 56.5, 55.5, 90, Sex.FEMALE, true, far);
+        cow.adopt(calf);
+        LionEntity lioness = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 32.5, den, LionHunt.HUNGRY);
+        helper.runAtTickTime(60, () -> helper.assertTrue(lioness.huntPrey() == calf, "not after the calf: " + lioness.about()));
+        helper.runAtTickTime(200, () -> {                       // 7:06
+            helper.assertTrue(lioness.huntPrey() == calf && lioness.huntStage() != LionHunt.Stage.NONE && lioness.huntStage() != LionHunt.Stage.WAIT,
+                    "her hunt ended with its hour: " + lioness.about());
+            helper.succeed();
+        });
+    }
 }

@@ -816,6 +816,13 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         return hunt.hunting();
     }
 
+    /** The wildlife count's hungry mode: hungry again at once, unless it is at a hunt or a feast. */
+    public void hungryForCount() {
+        if (hunt.stage == LionHunt.Stage.NONE) {
+            hunt.sinceMeal = Math.max(hunt.sinceMeal, LionHunt.HUNGRY);
+        }
+    }
+
     /** Where it is in a hunt now (tests). */
     public LionHunt.Stage huntStage() {
         return hunt.stage;
@@ -827,6 +834,12 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     }
 
     /** Whether it has come to a hunting try yet (the leader's window: a try is taken whatever comes of it; tests). */
+    /** Its prey of the hunt it is on, or null (tests). */
+    @Nullable
+    public BuffaloEntity huntPrey() {
+        return hunt.prey;
+    }
+
     public boolean huntTried() {
         return hunt.tryKey != Long.MIN_VALUE;
     }

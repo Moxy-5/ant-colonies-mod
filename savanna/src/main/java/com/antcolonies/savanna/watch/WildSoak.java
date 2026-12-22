@@ -68,6 +68,8 @@ public final class WildSoak {
     static final int DAYS = Integer.getInteger("antcolonies.wildSoak", 0);
     /** The land the patch is in. */
     private static final String LAND = System.getProperty("antcolonies.wildSoak.land", "antcolonies:dry_savanna");
+    /** The prides are kept hungry, so every dusk and dawn is a hunt to be timed (how hunts go, not how often a pride eats). */
+    private static final boolean HUNGRY = Boolean.getBoolean("antcolonies.wildSoak.hungry");
     /** The patch: so many chunks each way (8: 17 by 17 chunks), kept loaded with this many more, as the python's soak. */
     static final int CHUNKS = 8, MARGIN = 3;
     /** Places looked at for one with a pride, a buffalo herd and an impala herd; game ticks a place is given to be made. */
@@ -265,6 +267,13 @@ public final class WildSoak {
 
     private static void run(ServerLevel level) {
         long now = level.getDayTime();
+        if (HUNGRY && now % 1000 < 20) {
+            for (Mob m : animals(level)) {
+                if (m instanceof LionEntity l) {
+                    l.hungryForCount();
+                }
+            }
+        }
         msSum += server.getAverageTickTimeNanos() / 1e6;
         msN++;
         for (Mob m : joined) {
@@ -409,7 +418,7 @@ public final class WildSoak {
         }
     }
 
-    private static void note(ServerLevel level, String row) {
+    static void note(ServerLevel level, String row) {
         long day = level.getDayTime();
         String l = (running ? String.format(Locale.ROOT, "[day %.2f, %02d:%02d] ", (level.getGameTime() - start) / 24000.0,
                 (int) ((day / 1000 + 6) % 24), (int) (day % 1000 * 60 / 1000)) : "") + row;
