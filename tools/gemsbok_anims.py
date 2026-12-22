@@ -18,12 +18,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mod_paths  # noqa: E402
-from gemsbok_rig import HOW, TAGS, Rig, bake, geo_file, key, mix_place, ring  # noqa: E402
+from gemsbok_rig import TRUNK, HOW, TAGS, Rig, bake, geo_file, key, mix_place, ring  # noqa: E402
 from model_parts import aim, euler, mat_mul, mat_vec, rot, transpose, vadd, vsub  # noqa: E402
 
 PRE = 'animation.gemsbok.'
 CLIPS = os.path.join(mod_paths.assets('savanna'), 'animations', 'entity', 'gemsbok.animation.json')
-# what was there before this maker (2026-12-22): their contents' prints
+# what was there before this maker (2026-12-22): their contents' prints (the models' after tools/gemsbok_trunk.py's two joints,
+# which moved no box: every corner in every clip measured the same before and after)
 OLD = {'clips': {'death': '9a3694801d44',
            'death_grown': '5c8bd4e26560',
            'drink': '004e97a05dac',
@@ -39,7 +40,7 @@ OLD = {'clips': {'death': '9a3694801d44',
            'sleep_loop': 'd067fc4ebe45',
            'trot': '2aabd21d098e',
            'walk': '5f55dc6546ea'},
- 'models': {'gemsbok': 'de3be913ba89', 'gemsbok_baby': '550a45b25ea9', 'gemsbok_female': 'ba0ce201d890'}}
+ 'models': {'gemsbok': 'a0e90447259b', 'gemsbok_baby': 'c155f7d50499', 'gemsbok_female': 'ec69e291b1cd'}}
 
 
 def sign(data):
@@ -105,7 +106,7 @@ def feet(rig, pose, t, plans, came=0.0):
     return rig.legs(pose, places(rig, pose, t, plans, came))
 
 
-def above(rig, pose, bones=('body',)):
+def above(rig, pose, bones=TRUNK):
     """Lifts the trunk out of the ground if a part of it would lie in it."""
     low = rig.lowest(pose, bones)
     if low < 0:
@@ -383,7 +384,7 @@ def sink_dead(rig, first, last, long, name, lay):
         p['neck_base']['rotation'][0] += -7 * air + 24 * droop
         p['neck_mid']['rotation'][0] += -3 * air + 12 * droop
         p['head']['rotation'][0] += 4 * air - 26 * droop
-        low = rig.lowest(p, ['body'])
+        low = rig.lowest(p, TRUNK)
         if low < 0:
             p['body']['position'][1] -= low
         if lies > 0:                                         # dragged over it while the trunk rolls, never lifted

@@ -1,9 +1,9 @@
 {
  "model": "gemsbok",
- "about": "Gemsbok / southern oryx (Oryx gazella), Neon's bull, cow and calf on one 31-bone rig (docs/handoff/gemsbok.md). The trunk is one stiff bone, so its life is in the neck, the legs and the tail. No soft joints here on purpose: they would change how the game draws it. The calf's small model has a plan of its own (gemsbok_baby).",
+ "about": "Gemsbok / southern oryx (Oryx gazella), Neon's bull, cow and calf (docs/handoff/gemsbok.md) on one 33-bone rig: their one stiff trunk was given a joint behind the shoulders and one before the rump (tools/gemsbok_trunk.py, 2026-12-22; no box moved), so 'body' is the barrel. The clips that were there first do not turn the two new bones. No soft joints here on purpose: they would change how the game draws it. The calf's small model has a plan of its own (gemsbok_baby).",
  "family": "upright_four_legs",
  "root": "root",
- "forebody": "body",
+ "forebody": "chest",
  "head": {
   "bone": "head",
   "jaws": [
@@ -14,7 +14,9 @@
   "head",
   "neck_mid",
   "neck_base",
+  "chest",
   "body",
+  "hips",
   "tail_base",
   "tail_mid",
   "tail_tip"
@@ -90,6 +92,8 @@
  "bones": {
   "root": "root",
   "body": "body",
+  "chest": "chest",
+  "hips": "hips",
   "neck_base": "neck_base",
   "neck_mid": "neck_mid",
   "head": "head",
@@ -179,7 +183,9 @@
    "animation.gemsbok.snort_alarm": "*"
   },
   "body_bones": [
-   "body"
+   "chest",
+   "body",
+   "hips"
   ],
   "walks": {
    "animation.gemsbok.walk": 12.6,
@@ -383,6 +389,7 @@
   "about": "Where a hunter grips a grown gemsbok (size 1: a cow 0.95 to 1.02, a bull 0.98 to 1.05). The rump on the right of the tail's root (its held clips are made as if the weight hangs on the right haunch), the middle of the neck from the front sides, the flanks just before the thighs. Its horns sweep the ground before and beside its head while it is held: a hunter at the neck comes from the side, never from ahead. The clips made for it to be held in are held_sink and held_down (tools/gemsbok_anims.py). tools/spots.py writes the table from this; the pairs are added by who makes the hunter's side.",
   "skin": [
    "body",
+   "hips",
    "neck_base",
    "neck_mid"
   ],
@@ -397,7 +404,7 @@
   ],
   "at": {
    "rump": {
-    "bone": "body",
+    "bone": "hips",
     "from": [
      -2.4,
      20.5,
@@ -424,7 +431,7 @@
     "out": -60
    },
    "flank_left": {
-    "bone": "body",
+    "bone": "hips",
     "from": [
      0,
      19.5,
@@ -433,7 +440,7 @@
     "out": 90
    },
    "flank_right": {
-    "bone": "body",
+    "bone": "hips",
     "from": [
      0,
      19.5,

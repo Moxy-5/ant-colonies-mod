@@ -1,10 +1,11 @@
 """The gemsbok's skeleton for its clip maker (tools/gemsbok_anims.py): poses the game's own model (bull, cow or calf; one
-31-bone rig) and bakes a clip from a pose a moment. Ways of posing only; the moves and their numbers are in the maker.
+33-bone rig) and bakes a clip from a pose a moment. Ways of posing only; the moves and their numbers are in the maker.
 
 Frame: the model's own pixels, y up from the ground, forward is -z, the animal's left +x. Turns are the game's file
 degrees: x + tips the front down (a neck lowers), y + turns to its right, z - rolls it onto its right side.
 
-A pose is {bone: {'rotation': [x, y, z], 'position': [x, y, z]}}, as in the clip file. The trunk is one stiff bone (body).
+A pose is {bone: {'rotation': [x, y, z], 'position': [x, y, z]}}, as in the clip file. The trunk is a barrel (body) with the shoulders
+(chest) and the rump (hips) jointed to it (tools/gemsbok_trunk.py).
   rig.stand(tag, dx, dz, lift, heel, yaw)   a hoof's place: its spot at rest moved by dx, dz, lifted, rolled over its toe
   rig.legs(pose, {tag: place})              solves all four legs to their places after the trunk is posed; a place may
                                             carry 'fk' (the leg's own turns) and 'free' (0 planted, 1 all fk)
@@ -25,6 +26,7 @@ from motion_kit import clip_now, ease, two_bone  # noqa: E402
 EYE = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 TAGS = ('fl', 'fr', 'bl', 'br')
 TAIL = ('tail_base', 'tail_mid', 'tail_tip')
+TRUNK = ('body', 'chest', 'hips')
 
 
 def clamp(v, lo, hi):
@@ -99,7 +101,7 @@ class Rig:
     def lowest(self, pose, bones):
         return min(q[1] for _, q in self.corners(pose, bones))
 
-    def settle(self, pose, bones=('body',), ground=0.0, down_only=False):
+    def settle(self, pose, bones=TRUNK, ground=0.0, down_only=False):
         """Moves the trunk up or down so the lowest of these bones lies on the ground; returns how far."""
         d = ground - self.lowest(pose, bones)
         if down_only and d > 0:
@@ -139,15 +141,19 @@ class Rig:
         return b
 
     def pose(self, trunk=None, neck=(0, 0, 0), neck2=(0, 0, 0), head=(0, 0, 0), jaw=0.0, lids=0.0, ears=(0, 0), droop=(0, 0),
-             tail=None, tongue=0.0):
+             tail=None, tongue=0.0, chest=(0, 0, 0), hips=(0, 0, 0)):
         """A pose without its legs. neck, neck2, head: turns [down +, to its right +, tilt - to its right]; jaw: open (deg);
         lids: 0 open .. 1 shut; ears (left, right): turned back (+) or forward (-); droop (left, right): sagging down;
-        tail: {tail bone: turn} for the way it is held (else it hangs)."""
+        tail: {tail bone: turn} for the way it is held (else it hangs); chest, hips: the shoulders' and the rump's own turns on
+        the barrel (body)."""
         p = {'body': trunk or self.trunk(), 'neck_base': {'rotation': list(neck)}, 'neck_mid': {'rotation': list(neck2)},
              'head': {'rotation': list(head)}, 'jaw': {'rotation': [jaw, 0.0, 0.0]}, 'tongue': {'rotation': [tongue, 0.0, 0.0]},
              'ear_l': {'rotation': [0.0, -ears[0], -droop[0]]}, 'ear_r': {'rotation': [0.0, ears[1], droop[1]]}}
         for lid in ('lid_l', 'lid_r'):
             p[lid] = {'position': [0.0, -0.58 * self.size * lids, 0.0]}
+        for b, r in (('chest', chest), ('hips', hips)):
+            if any(r):
+                p[b] = {'rotation': list(r)}
         for b, r in (tail or {}).items():
             p[b] = {'rotation': list(r)}
         return p
@@ -155,7 +161,8 @@ class Rig:
     def tail_way(self, pose, *ways):
         """The way the tail is held: each piece's direction in the world (to its left, up, back); the last holds for the rest."""
         pts = [self.piv[b] for b in TAIL] + [self.tail_end]
-        up = self.frames(pose, ['body'])['body'][1]
+        on = self.parent[TAIL[0]]
+        up = self.frames(pose, [on])[on][1]
         for j, b in enumerate(TAIL):
             turn = aim(unit(vsub(pts[j + 1], pts[j])), mat_vec(transpose(up), unit(list(ways[min(j, len(ways) - 1)]))))
             pose[b] = {'rotation': rot(turn)}
@@ -165,9 +172,8 @@ class Rig:
     def knee(self, pose, tag, ahead=0.0, down=1.1, back=5.4, out=0.0):
         """A front leg's place when it kneels or lies folded: its knee on the ground (ahead: how far before its shoulder),
         the cannon folded back under it, the hoof's sole up behind. For rig.legs."""
-        at, m = self.frames(pose, ['body'])['body']
         lg, k = self.leg[tag], self.size
-        root = vadd(at, mat_vec(m, vsub(lg['root'], self.piv['body'])))
+        root = self.world(pose, self.parent[lg['chain'][0]], lg['root'])
         x = root[0] + out * lg['side'] * k
         return {'pos': [x, down * k + 0.5 * k, root[2] + (back - ahead) * k], 'turn': [80.0, 0.0, 0.0], 'pole': [0.0, -1.0, -1.0]}
 
@@ -176,7 +182,7 @@ class Rig:
         to blend to and from by its hoof's path instead of by its turns."""
         chain = self.leg[tag]['chain']
         fr = self.frames(pose, chain)
-        m = fr['body'][1] if 'body' in fr else self.frames(pose, ['body'])['body'][1]
+        m = fr[self.parent[chain[0]]][1]
         root, end = fr[chain[0]][0], fr[chain[-1]][0]
         out = {'pos': list(end), 'turn': rot(fr[chain[-1]][1]), 'give': 0.0,
                'at': [c / self.size for c in pose.get(chain[0], {}).get('position', (0.0, 0.0, 0.0))]}
@@ -207,19 +213,20 @@ class Rig:
     def legs(self, pose, places, give=1.1):
         """Solves each leg from the posed trunk to its place. give: how far (bull px) the shoulder blade or hip slides up
         along the leg before the leg itself bends, as a real one's does (a straight leg that must bend at once pops)."""
-        at, m = self.frames(pose, ['body'])['body']
         for tag in TAGS:
             place = places.get(tag)
             if place is None:
                 continue
             lg = self.leg[tag]
             chain, seg = lg['chain'], lg['seg']
+            on = self.parent[chain[0]]                      # the shoulders or the rump
+            at, m = self.frames(pose, [on])[on]
             fk = place.get('fk')
             free = place.get('free', 1.0 if 'pos' not in place else 0.0)
             solved = {}
             if 'pos' in place and free < 1.0:
                 own = [c * self.size for c in place.get('at', (0.0, 0.0, 0.0))]   # the blade or hip moved by itself
-                root = vadd(at, mat_vec(m, vadd(vsub(lg['root'], self.piv['body']), own)))
+                root = vadd(at, mat_vec(m, vadd(vsub(lg['root'], self.piv[on]), own)))
                 hock = place.get('hock', 0.0)              # the hock folded more (+) than the stifle leads it to
                 if len(seg) == 3:                          # thigh and cannon turn together, as a hoofed animal's do
                     a0 = vadd(seg[0], mat_vec(euler([hock, 0.0, 0.0]), seg[2]))
@@ -339,9 +346,9 @@ def swing_tail(rig, poses, dt, loop, hold=9.0, drag=2.2, weight=1.0, ground=0.35
     g = 520.0 * k * weight                                  # px a second squared (a real fall, 32 blocks, looks hurried on it)
     held, bases = [], []
     for p in poses:
-        fr = rig.frames(p, ['body', *TAIL])
+        fr = rig.frames(p, TAIL)
         held.append([fr[b][0] for b in TAIL] + [rig.world(p, 'tail_tip', rig.tail_end)])
-        bases.append(fr['body'])
+        bases.append(fr[rig.parent[TAIL[0]]])
     x = [list(q) for q in held[0]]
     v = [[0.0, 0.0, 0.0] for _ in x]
     sub = max(4, int(math.ceil(dt / 0.004)))
