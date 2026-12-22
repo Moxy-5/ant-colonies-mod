@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -31,7 +32,8 @@ import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStr
  * rolls are made at once, in Minecraft's own order with its own dice, so each search is the very one Minecraft would make. A
  * chunk farther than that from every rolled spot holds none, and is told so without any search; a chunk near one waits for
  * that one search alone. One quiet thread of the lowest priority finds them all in turn meanwhile, so an eye of ender or
- * {@code /locate}, which asks for the whole list, finds it ready as before.
+ * {@code /locate}, which asks for the whole list, finds it ready as before; asked sooner, what is left is looked for by all the
+ * spare threads together, as Minecraft had it.
  */
 public final class RingPlaces extends CompletableFuture<List<ChunkPos>> {
     /** What a world's structures say of themselves ({@code mixin/RingPlacesMixin}): the places of one kind laid in rings, or null when Minecraft found them. */
@@ -95,8 +97,8 @@ public final class RingPlaces extends CompletableFuture<List<ChunkPos>> {
     public boolean in(int x, int z) {
         for (int i = 0; i < rolled.length; i++) {
             if (Math.abs(rolled[i].x - x) <= CHUNKS && Math.abs(rolled[i].z - z) <= CHUNKS) {
-                if (found[i] == null && quiet != null && quiet.getPriority() < Thread.NORM_PRIORITY) {
-                    quiet.setPriority(Thread.NORM_PRIORITY); // (it may be at this very one: whoever waits for it must not wait on a thread that gives way to all)
+                if (found[i] == null) {
+                    hurry();
                 }
                 ChunkPos at = place(i);
                 if (at.x == x && at.z == z) {
@@ -105,6 +107,14 @@ public final class RingPlaces extends CompletableFuture<List<ChunkPos>> {
             }
         }
         return false;
+    }
+
+    /** Somebody waits for a place the quiet thread may be at: from now on it gives way to nobody (on a busy PC it hardly gets a turn else). */
+    private void hurry() {
+        Thread thread = quiet;
+        if (thread != null && thread.getPriority() < Thread.NORM_PRIORITY) {
+            thread.setPriority(Thread.NORM_PRIORITY);
+        }
     }
 
     private ChunkPos place(int i) {
@@ -119,10 +129,14 @@ public final class RingPlaces extends CompletableFuture<List<ChunkPos>> {
         }
     }
 
-    /** The whole list, in Minecraft's order; what is not found yet is looked for here. */
+    /** The whole list, in Minecraft's order; what is not found yet is looked for here, by all the spare threads where the game itself waits for it. */
     @Override
     public List<ChunkPos> join() {
         if (!isDone()) {
+            if (Thread.currentThread() != quiet) {
+                hurry();
+                IntStream.range(0, rolled.length).parallel().forEach(this::place);
+            }
             List<ChunkPos> all = new ArrayList<>(rolled.length);
             for (int i = 0; i < rolled.length; i++) {
                 all.add(place(i));
