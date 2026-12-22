@@ -90,6 +90,7 @@ public class ModEvents {
         com.antcolonies.watch.Labels.clear();
         com.antcolonies.nav.Crowd.clear();
         com.antcolonies.fight.HeldCells.clear();
+        com.antcolonies.speed.SolidOnes.forget();
     }
 
     /** A player who leaves takes their labels with them. */

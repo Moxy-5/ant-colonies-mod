@@ -60,6 +60,7 @@ public final class Flight {
     private static final java.util.LinkedHashMap<String, java.util.function.Consumer<Boolean>> SWITCHES = new java.util.LinkedHashMap<>();
     static {
         SWITCHES.put("search for changed chunks", v -> com.antcolonies.speed.SaveRound.on = v);
+        SWITCHES.put("solid ones' list", v -> com.antcolonies.speed.SolidOnes.on = v);
     }
     private static final long AB_LONGEST = 40_000_000L;
     private static final long AB_WHOLE = 1L << 62;
