@@ -167,7 +167,7 @@ class Low:
             b = self.piv[f'tail_{i + 2}'] if i < 5 else vadd(a, [0, -0.45, 3.0])
             v = vsub(b, a)
             n = vlen(v)
-            r_end = 0.95 - 0.04 * i                                    # how far its middle is off the ground when it lies
+            r_end = 1.22 - 0.05 * i                                    # how far its middle is off the ground when it lies
             fall = -48.0 + lift * 0.9                                  # hanging from its root, down to the ground
             elev = max(elev - 26.0, min(elev + 40.0, fall)) if i < 3 else min(elev + 34.0, max(fall, elev))
             low = math.degrees(math.asin(max(-1.0, min(1.0, (r_end - at[1]) / n))))

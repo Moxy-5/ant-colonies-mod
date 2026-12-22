@@ -171,6 +171,9 @@
    "death",
    "step_up_1000",
    "step_down_1000",
+   "eat_down",
+   "eat",
+   "eat_up",
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
    "duet_hunt_stalk_a"
@@ -193,6 +196,9 @@
    "death",
    "step_up_1000",
    "step_down_1000",
+   "eat_down",
+   "eat",
+   "eat_up",
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
    "duet_hunt_stalk_a"
@@ -202,6 +208,7 @@
    "pounce": "*",
    "sprint_launch": "*",
    "rest*": "*",
+   "eat*": "*",
    "duet_hunt_*": "*"
   },
   "body_bones": [
@@ -342,6 +349,22 @@
    [
     "drink",
     "idle"
+   ],
+   [
+    "idle",
+    "eat_down"
+   ],
+   [
+    "eat_down",
+    "eat"
+   ],
+   [
+    "eat",
+    "eat_up"
+   ],
+   [
+    "eat_up",
+    "idle"
    ]
   ]
  },
@@ -361,6 +384,13 @@
    "down": "rest_down",
    "up": [
     "rest_up"
+   ]
+  },
+  "eating": {
+   "hold": "eat",
+   "down": "eat_down",
+   "up": [
+    "eat_up"
    ]
   }
  },

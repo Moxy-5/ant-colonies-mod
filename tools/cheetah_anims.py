@@ -1179,7 +1179,14 @@ def build_all_clips(raw_bones=None):
         "step_up_1000":  _build_step_up(rig),
         "step_down_1000": _build_step_down(rig),
     }
+    import cheetah_meal                                          # (it builds on this file's rig: brought in here, not at the top)
+    clips.update(cheetah_meal.clips(idle=_first_pose(clips["idle"])))
     return clips
+
+
+def _first_pose(made):
+    """A clip's first frame as a pose {bone: {channel: [x, y, z]}}."""
+    return {b: {ch: list(ks[min(ks, key=float)]) for ch, ks in chs.items()} for b, chs in made["bones"].items()}
 
 
 def build_body_plan(raw_bones):
@@ -1230,17 +1237,20 @@ def build_body_plan(raw_bones):
                 "sprint_launch", "sprint_brake", "pounce",
                 "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up",
                 "death", "step_up_1000", "step_down_1000",
+                "eat_down", "eat", "eat_up",
             ],
             "tuck_ok": [
                 "stalk", "trot", "canter", "sprint", "sprint_launch", "sprint_brake",
                 "pounce", "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up",
                 "drink", "death", "step_up_1000", "step_down_1000",
+                "eat_down", "eat", "eat_up",
             ],
             "feet_up_ok": {
                 "death": "*",
                 "pounce": "*",
                 "sprint_launch": "*",
                 "rest*": "*",
+                "eat*": "*",
                 "duet_hunt_*": "*",
             },
             "body_bones": ["chest", "ribs", "waist", "belly", "hips"],
@@ -1260,12 +1270,14 @@ def build_body_plan(raw_bones):
                 ["idle", "sit_down"], ["sit_down", "sit"], ["sit", "sit_up"], ["sit_up", "idle"],
                 ["idle", "rest_down"], ["rest_down", "rest"], ["rest", "rest_up"], ["rest_up", "idle"],
                 ["idle", "drink"], ["drink", "idle"],
+                ["idle", "eat_down"], ["eat_down", "eat"], ["eat", "eat_up"], ["eat_up", "idle"],
             ],
         },
         "postures": {
             "standing": {"hold": "idle"},
             "sitting":  {"hold": "sit", "down": "sit_down", "up": ["sit_up"]},
             "lying":    {"hold": "rest", "down": "rest_down", "up": ["rest_up"]},
+            "eating":   {"hold": "eat", "down": "eat_down", "up": ["eat_up"]},
         },
     }
 

@@ -13,7 +13,7 @@ Any animal of the savanna mod works; nothing here knows a species.
         s.film(lambda t: {'cheetah': pose_at(t)}, seconds, 'out.mp4', slow=3)
 
 Units: sixteenths of a block (stage px), +x the stage's left, +y up, -z forward; a yaw in degrees, + to the right. A bone is placed by anim_lab.Model (GeckoLib's rules), its faces are painted by GeckoLib 4's own rule
-(BakedModelFactory, GeoQuad.build; see model_parts.game_faces). black=True: plain black shapes on paper.
+(BakedModelFactory, GeoQuad.build; see model_parts.game_faces). black=True: plain black shapes on paper (the first actor black, the others grey).
 Drawn by the browser already on the computer, with tools/viewer_shot.Browser; ffmpeg makes the mp4.
 """
 import base64
@@ -126,10 +126,10 @@ if(!BLACK){scene.fog=new THREE.Fog(0xcfd6cc,260,900);
 const waits=[];
 const FV={west:[[1,1,1],[1,1,0],[1,0,0],[1,0,1]],east:[[0,1,0],[0,1,1],[0,0,1],[0,0,0]],north:[[1,1,0],[0,1,0],[0,0,0],[1,0,0]],
  south:[[0,1,1],[1,1,1],[1,0,1],[0,0,1]],up:[[1,1,1],[0,1,1],[0,1,0],[1,1,0]],down:[[1,0,0],[0,0,0],[0,0,1],[1,0,1]]};
-const actors=DATA.map(a=>{
+const actors=DATA.map((a,ai)=>{
  const im=new Image();const tex=new THREE.Texture(im);tex.magFilter=tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;
  waits.push(new Promise(ok=>{im.onload=()=>{tex.needsUpdate=true;ok()}}));im.src=a.png;
- const mat=BLACK?new THREE.MeshBasicMaterial({color:0x0c0c0c,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide,alphaTest:0.1});
+ const mat=BLACK?new THREE.MeshBasicMaterial({color:ai?0x9a9488:0x0c0c0c,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide,alphaTest:0.1});
  return a.bones.map(b=>{const P=[],N=[],U=[];
   for(const q of b.cubes)for(const f in FV){const uv=q.uv[f];if(!uv)continue;const [u,v,us,vs]=uv;
    const p=FV[f].map(([x,y,z])=>q.c[x*4+y*2+z]);const t=[[u+us,v],[u,v],[u,v+vs],[u+us,v+vs]];
