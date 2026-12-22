@@ -29,8 +29,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The spotted hyena's goals ({@code docs/plans/spotted-hyena.md}; every number my pick), the most pressing first: out of the
  * water, away from what it fears, snapping back at whoever hurt one of them, standing up to a lion (or to a cheetah at a
- * carcass), a tug of war over a leg bone ({@link SpottedHyenaTug}), its meal of a carcass and its bones, keeping with its
- * clan, and its night and day.
+ * carcass), a tug of war over a leg bone ({@link SpottedHyenaTug}), its meal of a carcass and its bones, a hunt with
+ * its clan ({@link SpottedHyenaHunt}), keeping with its clan, and its night and day.
  */
 final class SpottedHyenaGoals {
     private SpottedHyenaGoals() {
@@ -43,8 +43,9 @@ final class SpottedHyenaGoals {
         goals.addGoal(3, new StandGoal(h));
         goals.addGoal(4, new SpottedHyenaTug.TugGoal(h));
         goals.addGoal(5, new FeedGoal(h));
-        goals.addGoal(6, new FollowGoal(h));
-        goals.addGoal(7, new DayGoal(h));
+        goals.addGoal(6, new SpottedHyenaHunt.HuntGoal(h));
+        goals.addGoal(7, new FollowGoal(h));
+        goals.addGoal(8, new DayGoal(h));
     }
 
     /** What its goals share: every one moves it, thinks every tick, and leaves it standing still where it stops. */
@@ -266,7 +267,7 @@ final class SpottedHyenaGoals {
         }
 
         private boolean disturbed() {
-            return !h.free() || h.frightened() || h.rival != null || h.foe != null || !h.hungry();
+            return !h.free() || h.frightened() || h.rival != null || h.foe != null || h.hunt != null || !h.hungry();
         }
 
         @Override

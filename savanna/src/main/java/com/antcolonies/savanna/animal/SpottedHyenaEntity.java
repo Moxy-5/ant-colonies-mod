@@ -73,15 +73,16 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * A clan is the hyenas within {@link #CLAN_REACH}, led by a grown female ({@link #leader}); the world sends one and it brings
  * its clan ({@link #bringClan}). Alone it runs from lions; three grown ones or more stand their ground ({@link #stands}) in a
  * bluff, till a lion comes at them in earnest and they scatter. Two at one body fight over its leg bone, a duet
- * ({@link #DUETS}, {@link SpottedHyenaTug}). The rest of its nights and days: {@link SpottedHyenaGoals}.
+ * ({@link #DUETS}, {@link SpottedHyenaTug}). Three or more, hungry by night with nothing dead to smell, run down an impala
+ * ({@link SpottedHyenaHunt}). The rest of its nights and days: {@link SpottedHyenaGoals}.
  */
 public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or on the move. */
     public static final byte CALM = 0, SIT_DOWN = 1, SIT = 2, SIT_UP = 3, REST_DOWN = 4, REST = 5, REST_UP = 6, DRINK = 7,
-            BITE = 8, SNIFF = 9, LAUGH = 10, BRISTLE = 11, FEED = 12, CRUNCH = 13, HURT = 14;
+            BITE = 8, SNIFF = 9, LAUGH = 10, BRISTLE = 11, FEED = 12, CRUNCH = 13, HURT = 14, RUN_BITE = 15;
     /** Each doing's clip, by its number (calm: standing, {@code idle}). */
     static final String[] DOING_CLIPS = {"idle", "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "drink", "bite",
-            "sniff", "laugh", "threat_bristle", "feed", "bone_crunch", "hurt"};
+            "sniff", "laugh", "threat_bristle", "feed", "bone_crunch", "hurt", "run_bite"};
     /** The clips' beats (clip ticks, Neon's card): the voice, the jaws' snap, a bone's crack, the tear of meat; and two loops' lengths. */
     static final int LAUGH_AT = 1, GROWL_AT = 1, BARK_AT = 3, SNAP_AT = 6, CRACK_AT = 3, TEAR_AT = 18, FEED_LOOP = 48, CRUNCH_LOOP = 32;
 
@@ -156,6 +157,10 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     /** The tug of war it is in, from the walk to its place on (both hold the same one), or null. */
     @Nullable
     SpottedHyenaTug tug;
+    /** The hunt it runs in with its clan, or null; and the world's time before which its clan starts no other. */
+    @Nullable
+    SpottedHyenaHunt hunt;
+    long huntAfter;
 
     /** The game tick its doing started. */
     private int doingSince;
@@ -164,6 +169,14 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     private double stride;
     /** Drawing only: the doing whose clip was last started. */
     private int shownDoingId = -1;
+    /**
+     * Drawing only: its running bite. It starts and ends in step with the sprint (its first and last frame are the sprint's at
+     * 0 of its loop), so it waits for the stride to come round, and both changes are made without a blend. And the sprint's
+     * clip tick last seen.
+     */
+    private static final int NO_BITE = 0, STRIDE_COMES = 1, BITES = 2;
+    private int runBite = NO_BITE;
+    private double strideSeen;
 
     /** Its clan as last looked for, its leader, and the tick it looks again. */
     private List<SpottedHyenaEntity> clan = List.of();
@@ -493,7 +506,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
      * Looks about twice a second. A lion that is after a hyena scatters the clan; another grown one within
      * {@link #LION_REACH} sends it running if it is alone, a cub or outnumbered, and else is stood up to; so is a cheetah near
      * the carcass it is after, even by one alone. A player coming near (7 blocks, crouching 3; one who keeps still a while is
-     * minded no more) it backs off from, but a clan at its meal, and two at a tug of war, let them come to 3 and a half.
+     * minded no more) it backs off from, but a clan at its meal or on a hunt, and two at a tug of war, let them come to 3 and a half.
      */
     private void watch() {
         if ((tickCount + getId()) % 10 != 0) {
@@ -519,7 +532,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
             } else if (e instanceof CheetahEntity c && c.isAlive()) {
                 cheetah = nearer(cheetah, c);
             } else if (e instanceof Player p && !p.isSpectator() && !p.isInvisible() && players.minds(p, tickCount)
-                    && distanceTo(p) < (p.isCrouching() ? 3.0 : tug != null || food != null && strength() >= BOLD_CLAN ? 3.5 : 7.0)) {
+                    && distanceTo(p) < (p.isCrouching() ? 3.0 : tug != null || hunt != null || food != null && strength() >= BOLD_CLAN ? 3.5 : 7.0)) {
                 player = nearer(player, p);
             }
         }
@@ -674,6 +687,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         switch (doing()) {
             case LAUGH -> sound(t == LAUGH_AT, SavannaSounds.HYENA_LAUGH.get(), 2.0F);
             case BRISTLE -> sound(t >= 0 && t % (3 * clips().ticks("threat_bristle")) == GROWL_AT, SavannaSounds.HYENA_GROWL.get(), 1.5F);
+            case RUN_BITE -> sound(t == SpottedHyenaHunt.TEETH - BLEND - 2, SavannaSounds.HYENA_BITE.get(), 1.0F);
             case BITE -> sound(t == BARK_AT, SavannaSounds.HYENA_BITE.get(), 1.0F);
             case CRUNCH -> sound(t >= 0 && t % CRUNCH_LOOP == CRACK_AT, SavannaSounds.HYENA_BONE_CRUNCH.get(), 1.0F);
             default -> {
@@ -812,6 +826,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         life.save(tag);
         tag.putByte("Coat", coat());
         tag.putLong("HungryAt", hungryAt);
+        tag.putLong("HuntAfter", huntAfter);
         tag.putInt("Eaten", eaten);
         tag.putLong("DrankNight", drankNight);
         if (led) {
@@ -826,6 +841,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         grew();
         setCoat(tag.getByte("Coat"));
         hungryAt = tag.getLong("HungryAt");
+        huntAfter = tag.getLong("HuntAfter");
         eaten = tag.getInt("Eaten");
         drankNight = tag.contains("DrankNight") ? tag.getLong("DrankNight") : -1;
         led = tag.getBoolean("Led");
@@ -839,11 +855,17 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         out.put("food", food == null ? "" : String.format("%d bites at %.1f", food.bitesLeft(), distanceTo(food)));
         out.put("move", rider.clip());
         out.put("duet", duet.clip());
+        out.put("hunt", hunt == null ? "" : String.format("an impala at %.1f", distanceTo(hunt.prey)));
     }
 
     /** For game tests: whether it is in a tug of war (from the walk to its place on). */
     public boolean inTugForTests() {
         return tug != null;
+    }
+
+    /** For game tests: whether it runs in a hunt. */
+    public boolean inHuntForTests() {
+        return hunt != null;
     }
 
     /** For game tests: it has just eaten its fill. */
@@ -857,6 +879,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
                 + (frightened() ? fright.getName().getString() : "-") + ", rival " + (rival == null ? "-" : rival.getName().getString())
                 + ", food " + (food == null ? "-" : String.format("%.1f off", distanceTo(food))) + ", eaten " + eaten + ", hungry " + hungry()
                 + ", duet " + duet.clip() + (tug == null ? "" : ", in a tug of war")
+                + ", hunt " + (hunt == null ? "-" : String.format("%.1f off", distanceTo(hunt.prey)))
                 + ", rest time " + restTime() + ", at " + blockPosition();
     }
 
@@ -912,6 +935,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     private PlayState animate(AnimationState<SpottedHyenaEntity> state) {
         AnimationController<SpottedHyenaEntity> player = state.getController();
         player.setAnimationSpeed(1.0);
+        player.transitionLength(BLEND);
         Component film = getCustomName();
         if (film != null && film.getString().startsWith("film:")) {
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
@@ -936,11 +960,18 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         int id = entityData.get(DATA_DOING_ID);
         if (id != shownDoingId) {
             shownDoingId = id;
-            if (d != CALM) {
+            if (d == RUN_BITE) {
+                runBite = STRIDE_COMES;
+                strideSeen = 0.0;
+            } else if (d != CALM) {
                 player.forceAnimationReset();                // a new doing: its clip from the start
             }
         }
-        if (d > CALM && d < DOING_CLIPS.length) {
+        if (runBite != NO_BITE && (d == CALM || d == RUN_BITE) && walking() && player instanceof SteadyController<SpottedHyenaEntity> steady) {
+            return biteOnTheRun(state, steady);
+        }
+        runBite = NO_BITE;
+        if (d > CALM && d < DOING_CLIPS.length && d != RUN_BITE) {
             if (d == SIT || d == REST || d == SNIFF) {
                 player.setAnimationSpeed(loopRate());        // (the others keep time with their sounds and bites)
             }
@@ -955,6 +986,29 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         }
         player.setAnimationSpeed(loopRate());
         return state.setAndContinue(IDLE);
+    }
+
+    /** Its running bite drawn: the sprint till its stride comes round to 0, the bite once through at the sprint's own pace, then the sprint from 0 again. */
+    private PlayState biteOnTheRun(AnimationState<SpottedHyenaEntity> state, SteadyController<SpottedHyenaEntity> player) {
+        Gaits.Gait sprint = gaits.of("sprint");
+        player.setAnimationSpeed(sprint.rate(Gaits.perSize(stride, drawnSize())));
+        var playing = player.getCurrentAnimation();
+        String clip = playing == null || player.getAnimationState() == AnimationController.State.TRANSITIONING ? "" : playing.animation().name();
+        double at = player.clipTicks();
+        if (runBite == STRIDE_COMES) {
+            boolean sprints = clip.equals("sprint");
+            if (sprints && at >= strideSeen - 2.0) {         // (a loop come round falls back by all of its 11 ticks)
+                strideSeen = Math.max(strideSeen, at);
+                return state.setAndContinue(sprint.loop());
+            }
+            runBite = BITES;
+            player.transitionLength(sprints ? 0 : BLEND);
+        } else if (clip.equals("run_bite") && at >= playing.animation().length()) {
+            runBite = NO_BITE;
+            player.transitionLength(0);
+            return state.setAndContinue(gaitShift.shown(sprint, Gaits.perSize(stride, drawnSize()), player).loop());
+        }
+        return state.setAndContinue(MOVE_CLIPS.computeIfAbsent("run_bite", n -> RawAnimation.begin().thenPlayAndHold(n)));
     }
 
     @Override
