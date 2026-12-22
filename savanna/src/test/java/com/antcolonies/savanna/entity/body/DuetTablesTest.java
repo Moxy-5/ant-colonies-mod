@@ -46,13 +46,14 @@ class DuetTablesTest {
         }
     }
     /**
-     * The rock python's two (Neon's, taken 2026-12-10): each eats its young whole at the swallow (the table's
+     * The rock python's three (Neon's two young warthogs, taken 2026-12-10, and the scrub hare, 2026-12-22): each eats its prey
+     * whole at the swallow (the table's
      * {@code consume_tick}, at the clips' {@code swallow_complete} beat or just before), and its circle is the bodies'
      * measured reach and a little more ({@code docs/plans/python-hunt.md}).
      */
     @Test
     void thePythonsDuetsEatTheYoungWhole() {
-        assertEquals(List.of("python_eat_piglet", "python_eat_warthog_teen"), PYTHON.all().stream().map(Duets.Duet::name).sorted().toList());
+        assertEquals(List.of("python_eat_hare", "python_eat_piglet", "python_eat_warthog_teen"), PYTHON.all().stream().map(Duets.Duet::name).sorted().toList());
         for (Duets.Duet d : PYTHON.all()) {
             assertTrue(d.consumesB(), d.name());
             int swallowed = d.beats().stream().filter(b -> b.name().equals("swallow_complete")).findFirst().orElseThrow().tick();
