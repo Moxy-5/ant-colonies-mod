@@ -131,6 +131,11 @@ When Termites 2.0 becomes the normal termites in your own worlds.
 
 **The garden handoff.** The film you approved is an offline animation. The game code has its own early version of one worker passing grass to another at the garden, tried only in short tests. The film and the code have never been put together. That happens with Cutter in step 6, following Astra's design: a lone worker can still do the whole job, and nobody has to wait for a partner.
 
+## Saved for when the models go in (step 6)
+
+- **A far away model** of the soldiers, wanted by the user. Shown side by side first, so the swap cannot be seen.
+- **Faces nobody can ever see.** About 1,166 of Sentry's 8,028 triangles are buried where parts overlap. Leaving them out saves up to 15% and changes about 1 pixel in 2,300; those few go back in.
+
 ## Not in this plan
 
 New lands, moving old colonies over, the Royal Guards, the Matabele redesign with the king's last stand, the Molting Lab, and lava or TNT. All are saved, none is dropped.
