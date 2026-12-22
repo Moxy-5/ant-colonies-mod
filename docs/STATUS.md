@@ -22,6 +22,9 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   death sounds. Tests: `elephant`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast.
   Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
+- **Termites 2.0** (Astra's; Claude has Phase 9): the full review `docs/plans/termites-2-review.md` and the plan
+  `docs/plans/termites-2-phase-9.md` are written, nothing built. The user's rule: fix bugs, never change an idea or a
+  behaviour; those go to the user. The user's go-ahead for its first step comes next.
 - **Code review round 22 (2026-12-21): read, not fixed yet.** 43 findings, `docs/reviews/full/round-22-unseen.md`; three wait for the
   user's call. Next: the fixes, on a branch of their own once the lion session has merged. Notes for Astra:
   `docs/reviews/round-22-notes-for-astra.md`.
