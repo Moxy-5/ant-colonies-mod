@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.IntStream;
 
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -483,13 +484,15 @@ public final class Steppes {
             int n = N;
             float[] d = new float[n * n], v = new float[n * n];
             java.util.Arrays.fill(d, 1e9F);
-            for (int i = 0; i < n; i++) {
+            // (by far the longest part, some 20,000 looks at the climate; each spot is its own, so the spare threads share the rows: a
+            // new world's very first look at its land waits for this)
+            IntStream.range(0, n).parallel().forEach(i -> {
                 for (int j = 0; j < n; j++) {
                     if (valley(s, s.x - WIDE + i * CELL, s.z - WIDE + j * CELL) < -6) {
                         d[i * n + j] = 0;
                     }
                 }
-            }
+            });
             int[][] ways = {{-1, 0}, {0, -1}, {-1, -1}, {-1, 1}};
             double[] far = {1, 1, 1.414, 1.414};
             for (int way = 1; way >= -1; way -= 2) {
