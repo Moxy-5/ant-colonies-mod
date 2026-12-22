@@ -10,7 +10,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 2 |
 | In the game: B, it looks or plays wrong | 40 |
-| In the game: C, small or rare | 109 |
+| In the game: C, small or rare | 105 |
 | Waiting for your call | 29 |
 | Behind the scenes (code review) | 210 |
 | Tool faults | 17 |
@@ -67,7 +67,7 @@ A player will likely see it, and the game goes on.
 - **R22-16** A lion comes at the player head on. The player jumps and strikes, as everyone does for a critical hit: no stars, no extra half of damage. A sprinting hit or a Knockback sword does not push it back, a Fire Aspect sword does not set it alight. From afar a Flame bow, a Punch bow and arrows of poison or slowness only do the plain arrow's damage. Strike the same lion in the flank and all of it works. The same goes for the buffalo, crocodile, hippo, monitor, python, otter, catfish and bull shark.
 - **R22-17** The player building a house goes to the river for windows. The bends have wide beaches of red, golden or pale river sand. A stack of it goes in the furnace: nothing. It makes no concrete powder and no TNT either. Real sand, which Minecraft lays in the beds of its own savanna rivers, is nowhere to be seen, and no clay on the bed either: the bed is silt from bank to bank. The player has to walk to a beach or another land for the first window.
 
-## C: small or rare (109)
+## C: small or rare (105)
 
 Hard to notice, or it needs an unusual case.
 
@@ -158,7 +158,6 @@ Hard to notice, or it needs an unusual case.
 - **R22-18** On the soft mud at a river or a wallow an elephant goes at about half its pace, as a pig does, while buffalo, hippo and warthog walk through. And a king baboon spider beside whose burrow an elephant walks stays out, while a buffalo sends it down.
 - **R22-19** Kill an elephant where hyenas or vultures are about. On the side its back lies, a vulture stands in the middle of the trunk of the body, unseen, and one of the six hyena places is inside the head, another has the muzzle deep in the back.
 - **R22-20** (creative, or a survival player it minds no more) tie an elephant to a fence 4 to 6 blocks off. At 20:00 it lies down, and slides, lying, up to the post; led by hand at night it slides after you the same way.
-- **R22-21** The player names a hatchling at the river with a name tag (or leads it along the bank). When a grown crocodile other than its mother is hungry and the little one is in the water, it takes it and swallows it whole, name and all. Every other animal with a name is now left alone.
 - **R22-23** The player digs or levels the ground at a dead doum palm. The flat brown fronds stay hanging where the ground was. Each must be hit away by hand and gives nothing.
 - **R22-24** A new fawn, a bit over half the ewe's size, has a shadow as wide as a grown ram's, and just before it turns young adult a wider one than any grown impala's.
 - **R22-25** Type `/tick freeze` to look at a scene. Everything stands still except the colonies' brains. One colony in twenty, by chance, has its once-a-second work done every tick: after a minute of frozen game its hidden young are 20 minutes older. The young a player cannot see hatch and grow, and a colony the player has just come back to goes on changing blocks out of sight.
@@ -173,13 +172,10 @@ Hard to notice, or it needs an unusual case.
 - **R22-34** After a raid an ant limps home with a termite soldier, or its dead head, locked on its leg. The player goes more than about 80 blocks away for a couple of minutes, before nestmates have taken it off, and comes back: the ant has nothing on its leg and walks at full speed. Nestmates never had to bite it off, and the leg that care would sometimes cost is never lost.
 - **R22-35** In survival the player digs into a Matabele nest, comes within 3 blocks of the queen and backs away slowly, keeping near her. She comes after him, out of her room, for as long as he stays within 3 blocks. When he is gone she walks back.
 - **R22-36** The player has a cellar, a pen or a tunnel where the termites want to dig past. An armor stand, a penned animal or a villager stands in the block next to the one they are opening. One or more workers bite that block for ever, it stays cracked, and nothing after it in the plan gets dug while the creature stands there. The same holds for as long as the player himself stands in that block to watch.
-- **R22-37** An otter comes up with a tilapia crosswise in its mouth (or a giant water bug sits sucking a small one). Right-click the fish with a water bucket: you get a tilapia bucket. Empty it into your pond and the fish hangs dead still for ever. It never swims, eats or breeds, no sword hurts it, and it never goes away. Scooping it up again does not help.
 - **R22-38** Flying or walking into new woodland, the player finds a slice of a big tree's crown, cut straight along a chunk's edge, hanging in the air beside a pan. By my rough estimate (not measured) it is about one pan in a hundred or more in wooded land.
-- **R22-39** The player leads a gemsbok cow and a bull home on leads and fences them in. Those two stay for good, since a lead makes them the player's. Two days after they mate, a calf is born. The player walks more than 128 blocks off and comes back: the pair stands there, the calf is gone. So it goes with every calf, and the herd never grows. The same with tadpoles, crabs, snails, catfish and crocodiles hatched from animals the player led home or named.
-- **R22-40** The player climbs to an eagle's nest and gives the chick a name tag. When it is grown enough to fly, a young eagle with no name stands in its place. Some days later that one flies off and is gone for good, though a named animal is kept for ever everywhere else in Minecraft.
+- **R22-39** The player leads a gemsbok cow and a bull home on leads and fences them in. Those two stay for good, since a lead makes them the player's. Two days after they mate, a calf is born. The player walks more than 128 blocks off and comes back: the pair stands there, the calf is gone. So it goes with every calf, and the herd never grows. The same with tadpoles, crabs, snails, catfish and crocodiles hatched from animals the player led home or named. *(half fixed)*
 - **R22-41** The player hoes a bed beside water, as for any crop, and tries to sow what the savanna gave: tsamma melon or horned melon seeds, raisin berries, natal plum or kei apple seeds. Nothing happens on the hoed soil. Set on plain dirt they do take, but bone meal on them does nothing at all, and a horned melon needs about 12 days to its first fruit. Minecraft's own seeds want hoed soil, its sweet berries take it too, and both answer to bone meal.
-- **R22-42** The player lives on the deadwood flats and has led four or more grown gemsbok into a fenced yard. On about every second morning one lies dead in it for no reason to be seen, though nothing got in, until the herd is down to three. A name tag spares an animal, but nobody tells the player that.
-- **R22-43** The player flies or rides over land never seen before. Every animal and block stands still for a moment, then goes on. In the 26 logs these five places did it 12 times, 5.8 seconds in all, the longest 1.6 s: about one hiccup in every second session.
+- **R22-43** The player flies or rides over land never seen before. Every animal and block stands still for a moment, then goes on. In the 26 logs these five places did it 12 times, 5.8 seconds in all, the longest 1.6 s: about one hiccup in every second session. *(half fixed)*
 
 ## Waiting for your call (29)
 
@@ -325,7 +321,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R9-8** Every crocodile route may search four times as far as a zombie's, and failing routes are asked again and again
   - *Open:* to measure. A follow range of 24 to 32 with far sand reached in legs is a change to how crocodiles find their banks, and the cost of the long searches was never measured. To do first: the scene named (a hungry crocodile, a cow on ...
 - **R9-9** Two wide searches of the land done in a single tick
-  - *Open:* to measure. Both searches read loaded land only; their cost (5 to 15 ms once, by sum) was never timed, and the fix (rings, a search spread over ticks, eggs lost after some failed tries) adds rules and one change in play (a female ...
+  - *Open:* to measure. Both searches now also ask that the land beside each spot is loaded (R22-43's fix), so they no longer wait for land still being made; what the searches themselves cost is still not timed.
 - **R9-35** What the otter is doing lives in five places, and every A finding above is a state left behind when one of them ended unplanned
   - *Open:* left on purpose, a design note. The bout and the held catch as their own classes with one "end, whatever happened" door is the first step of the next thing added to the otter (breeding, the pet); done now it would move approved ...
 - **R9-42** The code that starts a staged move exists three times
@@ -598,7 +594,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-866 findings: 337 left (above), 529 done (below). The plan: `docs/plans/code-review.md`.
+866 findings: 333 left (above), 533 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -623,7 +619,7 @@ Faults in the test and film tools, not in the game.
 | 19 | drawing and sounds | 8 | 2 | 6 |
 | 20 | the second, slower read | 87 | 4 | 83 |
 | 21 | the slow read of what round 20 left out | 74 | 3 | 71 |
-| 22 | what the last reads could not see | 43 | 43 | 0 |
+| 22 | what the last reads could not see | 43 | 39 | 4 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -1218,3 +1214,10 @@ Faults in the test and film tools, not in the game.
 - **R21-72** (C) The fix for "plan again when the route is done" (R20-32) does not reach the impala, the gemsbok and the python
 - **R21-73** (C) With a friend in creative mode standing nearer, a crab and a bullfrog do not notice the survival player beside them
 - **R21-74** (C) With two players near the river, the bull shark's look out of the water only ever considers the first of them
+
+*Round 22, what the last reads could not see*
+
+- **R22-21** (C) A grown crocodile still eats a young crocodile the player has named or has on a lead
+- **R22-37** (C) A tilapia scooped out of an otter's jaws or a water bug's claws is frozen for good and cannot be killed
+- **R22-40** (C) An eagle chick the player has named loses its name when it leaves the nest, and later vanishes
+- **R22-42** (C) The deadwood flats' "age and thirst" also kills the gemsbok in the player's own pen
