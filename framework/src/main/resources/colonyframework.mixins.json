@@ -9,10 +9,12 @@
     "NoiseChunkMixin",
     "NoiseInterpolatorMixin",
     "OnePartMixin",
+    "ProtoChunkMixin",
     "RandomStateMixin",
     "SurfaceAsideMixin",
     "TrialChamberEdgeMixin",
-    "TwoPartsMixin"
+    "TwoPartsMixin",
+    "WorldGenRegionMixin"
   ],
   "injectors": {
     "defaultRequire": 0
