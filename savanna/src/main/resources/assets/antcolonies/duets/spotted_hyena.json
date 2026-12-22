@@ -1,7 +1,7 @@
 {
  "format": 1,
  "animal": "spotted_hyena",
- "fingerprint": "84c03c2ef62dc1e1",
+ "fingerprint": "f42c381f0c94545f",
  "duets": {
   "feed_tug": {
    "partner": "spotted_hyena",
@@ -2318,7 +2318,7 @@
      "name": "sits"
     },
     {
-     "tick": 141,
+     "tick": 142,
      "name": "swallowed"
     }
    ]

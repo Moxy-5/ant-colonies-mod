@@ -8,6 +8,7 @@ her teeth a notch at a time until it is gone, and she sits down hard. She finds 
 Written with the poses of spotted_hyena_hunt.py. The leg is stiff: while both hold it their mouths are always its length
 apart, so what one does goes through the other. Whoever is being pulled at that moment is the one moved to fit (_PULLED).
 """
+import copy
 import math
 import sys
 from pathlib import Path
@@ -17,14 +18,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from model_parts import rot  # noqa: E402
 from motion_kit import spline, stage_note, stage_to_world  # noqa: E402
-from spotted_hyena_hunt import FEET, Role, build, jaw_point, rough, track  # noqa: E402
+from spotted_hyena_hunt import FEET, Role, build, rough, track  # noqa: E402
 
 LENGTH = 11.34
 LEG = 10.4                           # between the two mouths on the leg (carcass_chunk_leg: 13 px long, the hoof at its +x end)
 _END = LENGTH                        # (B ends the scene a little further in: the last steps are told from there)
 A_AT, B_AT = (0.0, 22.0, 0.0), (0.0, -22.0, 180.0)
 OPENS = 4.89                         # it slips out of her teeth: the leg is B's
-GONE = 7.04                          # swallowed
+GONE = 7.12                          # swallowed
 
 # who is late at a moment (s): the one who heaves leads with her hips, the one who is yanked with her head
 HEAVES = {"hips": 0.0, "at": .01, "body": .01, "chest": .03, "neck": .06, "head": .07, "ear_back": .05, "tail": [.05, .09, .13]}
@@ -54,12 +55,12 @@ _A = [
     (3.42, dict(at=[0, -1.9, 7.4], body=[-19, 0, 0], neck=[-3, 0, 0], head=[-9, 0, 0], jaw=8, ear_back=8, hackle=.34, tail=[100, 16, 4], sway=[4, 4, 0])),
     (3.56, dict(at=[0, -2.6, 10.4], body=[-26, 0, -4], neck=[1, 0, 0], head=[-7, 0, -4], jaw=9, ear_back=18, hackle=.34, tail=[108, 10, -4], sway=[-6, 2, 4]), HEAVES),   # a pull
     (3.76, dict(at=[0, -1.3, 10.2], body=[-14, 0, 2], neck=[-10, 0, 0], head=[-11, 0, 3], jaw=8, ear_back=-4, hackle=.34, tail=[140, 16, 6], sway=[-8, -6, 0])),
-    (4.00, dict(at=[0, -1.8, 9.8], body=[-15, 0, 1], neck=[-7, 0, 0], head=[-9, 0, 2], jaw=8, ear_back=8, hackle=.34, tail=[148, 12, 0], sway=[2, 0, 0])),        # stuck
-    (4.20, dict(at=[0, -2.9, 14.2], body=[-30, 0, 4], neck=[2, 0, 0], head=[-7, 0, 5], jaw=9, ear_back=20, hackle=.34, tail=[128, 8, -8], sway=[8, 4, -4]), HEAVES),
-    (4.36, dict(at=[0, -2.6, 13.4], body=[-26, 0, 3], neck=[-1, 0, 0], head=[-9, 0, 4], jaw=8, ear_back=4, hackle=.34, tail=[142, 14, 6], sway=[4, 4, 0])),   # her whole weight on it: hers!
-    (4.44, dict(at=[0, -2.5, 13.4], body=[-26, 0, 2], neck=[-1, 0, 0], head=[-9, 0, 3], jaw=9, ear_back=0, hackle=.34, tail=[146, 12, 4])),
+    (4.00, dict(at=[0, -1.8, 9.8], body=[-15, 0, 1], neck=[-7, 0, 0], head=[-1, 0, 2], jaw=13, ear_back=8, hackle=.34, tail=[148, 12, 0], sway=[2, 0, 0])),        # stuck
+    (4.20, dict(at=[0, -2.9, 14.2], body=[-30, 0, 4], neck=[2, 0, 0], head=[0, 0, 5], jaw=13, ear_back=20, hackle=.34, tail=[128, 8, -8], sway=[8, 4, -4]), HEAVES),
+    (4.36, dict(at=[0, -2.6, 13.4], body=[-26, 0, 3], neck=[-1, 0, 0], head=[-1, 0, 4], jaw=12, ear_back=4, hackle=.34, tail=[142, 14, 6], sway=[4, 4, 0])),   # her whole weight on it: hers!
+    (4.44, dict(at=[0, -2.5, 13.4], body=[-26, 0, 2], neck=[-1, 0, 0], head=[-1, 0, 3], jaw=13, ear_back=0, hackle=.34, tail=[146, 12, 4])),
     (4.50, dict(at=[0, -4.0, 15.4], body=[-35, 0, -4], neck=[3, 0, 0], head=[-19, 0, -8], jaw=17, ear_back=28, hackle=.34, tail=[122, -8, -14])),                 # it slips
-    (4.61, dict(at=[0, -3.5, 15.2], body=[-32, 0, -2], neck=[2, 0, 0], head=[-8, 0, -4], jaw=10, ear_back=12, hackle=.34, tail=[130, 4, -4])),
+    (4.61, dict(at=[0, -3.5, 15.2], body=[-32, 0, -2], neck=[2, 0, 0], head=[-4, 0, -4], jaw=13, ear_back=12, hackle=.34, tail=[130, 4, -4])),
     (4.67, dict(at=[0, -5.0, 17.0], body=[-41, 0, 5], neck=[6, 0, 0], head=[-23, 0, 10], jaw=22, ear_back=30, hackle=.34, tail=[112, 22, 18])),                   # and slips
     (4.77, dict(at=[0, -4.5, 16.8], body=[-38, 0, 3], neck=[4, 0, 0], head=[-13, 0, 6], jaw=15, ear_back=18, hackle=.34, tail=[120, 14, 8])),
     (4.83, dict(at=[0, -4.8, 17.8], body=[-41, 0, 0], neck=[0, 0, 0], head=[-28, 0, 0], jaw=29, ear_back=22, hackle=.34, tail=[122, 14, 10])),
@@ -132,17 +133,17 @@ _B = [
     (0.00, dict(at=[0, -.4, 0], neck=[2, 0, 0], head=[4, 0, 0], jaw=7, ear_back=2)),
     (0.30, dict(at=[0, -.5, -1], body=[-5, 0, 0], neck=[2, 0, 0], head=[10, 0, 0], jaw=7, ear_back=4)),
     (0.66, dict(at=[0, -.7, -1.4], body=[-6, 0, 0], neck=[2, 0, 0], head=[10, 0, 0], jaw=7, ear_back=8, ear_l=10)),
-    (0.86, dict(at=[0, -4.6, 0.4], body=[-28, 0, 0], neck=[-4, 0, 0], head=[5, 0, 0], jaw=7, ear_back=20, tail=[63, 14, 5]), dict(HEAVES, tail=0.0)),
-    (1.08, dict(at=[0, -4.4, 0], body=[-25, 0, 0], neck=[-4, 0, 0], head=[7, 0, 0], jaw=7, ear_back=18, tail=[60, 12, 5])),
-    (1.28, dict(at=[0, -4.0, -3.2], body=[-19, 0, -1], neck=[-6, 0, 0], head=[8, 0, 2], jaw=7, ear_back=8, tail=[52, 12, 5])),                  # gives a little...
-    (1.42, dict(at=[0, -4.2, 3.6], body=[-35, 0, 3], neck=[3, 0, 0], head=[7, 0, -4], jaw=9, ear_back=30, tail=[76, 20, 10]), HEAVES),          # ...and hauls
-    (1.60, dict(at=[0, -4.6, 2.6], body=[-28, 0, -1], neck=[-3, 0, 0], head=[9, 0, 3], jaw=7, ear_back=16, tail=[60, 10, 5])),
-    (1.80, dict(at=[0, -4.6, .8], body=[-26, 0, 0], neck=[-3, 0, 0], head=[9, 0, 3], jaw=7, ear_back=16, tail=[60, 10, 5])),
-    (1.89, dict(at=[1.2, -4.6, 1.4], body=[-28, 4, 6], neck=[0, -11, 0], head=[8, -10, -17], jaw=9, ear_back=24, tail=[72, -16, -12])),         # shakes it, like a dog
-    (1.98, dict(at=[-1.2, -4.6, 1.2], body=[-28, -4, -6], neck=[0, 11, 0], head=[8, 10, 17], jaw=9, ear_back=24, tail=[78, 16, 14])),
-    (2.07, dict(at=[.7, -4.5, .8], body=[-27, 2, 3], neck=[-1, -6, 0], head=[8, -6, -10], jaw=8, ear_back=20, tail=[76, -8, -12])),
-    (2.20, dict(at=[0, -4.4, -.8], body=[-25, 0, 0], neck=[-3, 0, 0], head=[8, 0, 2], jaw=7, ear_back=12, tail=[62, 6, 5])),
-    (2.44, dict(at=[0, -4.0, -1.6], body=[-22, 0, 1], neck=[-4, 0, 0], head=[9, 0, 2], jaw=7, ear_back=6, tail=[54, 6, 5])),
+    (0.86, dict(at=[0, -4.6, 1.8], body=[-28, 0, 0], neck=[-4, 0, 0], head=[5, 0, 0], jaw=7, ear_back=20, tail=[63, 14, 5]), dict(HEAVES, tail=0.0)),
+    (1.08, dict(at=[0, -4.4, 1.4], body=[-25, 0, 0], neck=[-4, 0, 0], head=[7, 0, 0], jaw=7, ear_back=18, tail=[60, 12, 5])),
+    (1.28, dict(at=[0, -4.0, -1.8], body=[-19, 0, -1], neck=[-6, 0, 0], head=[8, 0, 2], jaw=7, ear_back=8, tail=[52, 12, 5])),                  # gives a little...
+    (1.42, dict(at=[0, -3.7, 4.4], body=[-35, 0, 3], neck=[3, 0, 0], head=[7, 0, -4], jaw=9, ear_back=30, tail=[76, 20, 10]), HEAVES),          # ...and hauls
+    (1.60, dict(at=[0, -4.2, 3.6], body=[-28, 0, -1], neck=[-3, 0, 0], head=[9, 0, 3], jaw=7, ear_back=16, tail=[60, 10, 5])),
+    (1.80, dict(at=[0, -4.6, 1.6], body=[-26, 0, 0], neck=[-3, 0, 0], head=[9, 0, 3], jaw=7, ear_back=16, tail=[60, 10, 5])),
+    (1.89, dict(at=[1.2, -4.6, 2.2], body=[-28, 4, 6], neck=[0, -11, 0], head=[8, -10, -17], jaw=9, ear_back=24, tail=[72, -16, -12])),         # shakes it, like a dog
+    (1.98, dict(at=[-1.2, -4.6, 2], body=[-28, -4, -6], neck=[0, 11, 0], head=[8, 10, 17], jaw=9, ear_back=24, tail=[78, 16, 14])),
+    (2.07, dict(at=[.7, -4.5, 1.6], body=[-27, 2, 3], neck=[-1, -6, 0], head=[8, -6, -10], jaw=8, ear_back=20, tail=[76, -8, -12])),
+    (2.20, dict(at=[0, -4.4, 0], body=[-25, 0, 0], neck=[-3, 0, 0], head=[8, 0, 2], jaw=7, ear_back=12, tail=[62, 6, 5])),
+    (2.44, dict(at=[0, -4.0, -0.8], body=[-22, 0, 1], neck=[-4, 0, 0], head=[9, 0, 2], jaw=7, ear_back=6, tail=[54, 6, 5])),
     (2.66, dict(at=[0, -1.9, -3.4], body=[2, 0, 6], neck=[-6, 0, 0], head=[16, 0, 0], jaw=7, ear_back=6, tail=[30, 5, 0])),                    # up, to set a foot better
     (2.80, dict(at=[0, -1.6, -3.0], body=[4, 0, 6], neck=[-6, 0, 0], head=[17, 0, 0], jaw=7, ear_back=8, tail=[27, 5, 0])),
     (3.05, dict(at=[0, -2, -13.4], body=[12, 0, 0], neck=[-22, 0, 0], head=[-16, 0, 8], jaw=10, ear_back=26, hackle=.2, tail=[80, 10, 0]), YANKED),
@@ -159,23 +160,24 @@ _B = [
     (4.89, dict(at=[0, -4.6, -17.0], body=[-11, 0, 0], neck=[-13, 0, 0], head=[-16, 0, 0], jaw=7, ear_back=22, tail=[60, 0, 0])),
     (4.99, dict(at=[0, -3.4, -9.6], body=[-31, 0, 0], neck=[-2, 0, 0], head=[-26, 0, 5], jaw=9, ear_back=0, tail=[86, 16, 6]),                  # nobody at the other end!
      {"hips": 0.0, "at": 0.0, "body": 0.0, "neck": .03, "head": .04, "ear_back": .02, "tail": [.0, .04, .08]}),
-    (5.07, dict(at=[0, -2.6, -5.8], body=[-39, 0, -5], neck=[4, 0, 0], head=[0, 0, -9], jaw=9, ear_back=2, tail=[100, 22, 16])),                # her hind feet run after her...
-    (5.16, dict(at=[0, -4.9, -5.8], body=[-27, 0, 2], neck=[6, 0, 0], head=[10, 0, 4], jaw=8, ear_back=8, tail=[84, 10, 0])),
-    (5.25, dict(at=[0, -5.6, -7.2], body=[-11, 0, 3], neck=[10, 0, 0], head=[12, 0, 6], jaw=8, ear_back=12, tail=[66, 4, 0])),                  # ...and she comes down on her forefeet
-    (5.44, dict(at=[0, -3.4, -9], body=[-13, 0, 1], neck=[-1, 0, 0], head=[2, 0, 3], jaw=8, ear_back=0, tail=[54, 4, 0])),
-    (5.65, dict(at=[0, -2.5, -9.4], body=[-15, 0, 0], neck=[-4, 0, 0], head=[-1, 0, 7], jaw=8, ear_back=-8, ear_r=8, tail=[50, 4, 0])),          # oh, really?
+    (5.07, dict(at=[0, -2.6, -5.8], body=[-39, 0, -5], neck=[-4, 0, 0], head=[-24, 0, -9], jaw=9, ear_back=2, tail=[100, 22, 16])),                # her hind feet run after her...
+    (5.16, dict(at=[0, -4.9, -5.8], body=[-27, 0, 2], neck=[2, 0, 0], head=[-14, 0, 4], jaw=8, ear_back=8, tail=[84, 10, 0])),
+    (5.25, dict(at=[0, -5.6, -7.2], body=[-11, 0, 3], neck=[6, 0, 0], head=[-4, 0, 6], jaw=8, ear_back=12, tail=[66, 4, 0])),                  # ...and she comes down on her forefeet
+    (5.44, dict(at=[0, -3.4, -9], body=[-13, 0, 1], neck=[-6, 0, 0], head=[-16, 0, 3], jaw=8, ear_back=0, tail=[54, 4, 0])),
+    (5.65, dict(at=[0, -2.5, -9.4], body=[-15, 0, 0], neck=[-7, 0, 0], head=[-14, 0, 7], jaw=8, ear_back=-8, ear_r=8, tail=[50, 4, 0])),          # oh, really?
     (5.77, dict(at=[0, -2.4, -9.6], body=[-9, 0, 0], neck=[6, 0, 0], head=[9, 0, 0], jaw=8, ear_back=10, tail=[40, 4, 0])),                     # dips to toss
-    (5.94, dict(at=[0, -1.4, -9], body=[-17, 0, 0], neck=[-28, 0, 0], head=[-52, 0, 0], jaw=26, ear_back=14, tail=[34, 0, 0])),
-    (6.10, dict(at=[0, -1.7, -9], body=[-15, 0, 0], neck=[-28, 0, 0], head=[-57, 0, 0], jaw=34, ear_back=14, tail=[30, 0, 0])),
+    (5.94, dict(at=[0, -1.4, -9], body=[-17, 0, 0], neck=[-28, 0, 0], head=[-52, 0, 0], jaw=16, ear_back=14, tail=[34, 0, 0])),
+    (6.10, dict(at=[0, -1.7, -9], body=[-15, 0, 0], neck=[-28, 0, 0], head=[-57, 0, 0], jaw=26, ear_back=14, tail=[30, 0, 0])),
     (6.19, dict(at=[0, -.9, -8.6], body=[-20, 0, 0], neck=[-31, 0, 0], head=[-60, 0, 0], jaw=39, ear_back=10, tail=[36, 6, 0])),                # throws it up...
-    (6.29, dict(at=[0, -1.7, -9.8], body=[-14, 0, 0], neck=[-12, 0, 0], head=[-36, 0, 0], jaw=17, ear_back=20, tail=[28, 0, 0])),               # ...and catches it deeper
-    (6.44, dict(at=[0, -1.5, -9.4], body=[-14, 0, 0], neck=[-19, 0, 0], head=[-43, 0, 2], jaw=16, ear_back=14, tail=[28, 0, 0])),
-    (6.52, dict(at=[0, -1.1, -8.8], body=[-17, 0, 0], neck=[-29, 0, 0], head=[-58, 0, 0], jaw=33, ear_back=12, tail=[32, 5, 0])),
-    (6.60, dict(at=[0, -1.5, -9.6], body=[-14, 0, 0], neck=[-17, 0, 0], head=[-40, 0, 0], jaw=20, ear_back=16, tail=[28, 0, 0])),
-    (6.73, dict(at=[0, -.7, -9], body=[-18, 0, 1], neck=[-33, 0, 0], head=[-50, 0, 4], jaw=20, ear_back=20, tail=[36, 0, 0])),                  # stuck: the neck gets long
-    (6.86, dict(at=[0, -.6, -9], body=[-18, 0, -1], neck=[-34, 0, 0], head=[-52, 0, -4], jaw=21, ear_back=22, tail=[38, 0, 0])),
-    (7.03, dict(at=[0, -4.0, -10.6], body=[-2, 0, 0], neck=[-8, 0, 0], head=[-34, 0, 0], jaw=2, ear_back=28, tail=[22, 0, 0])),                 # the last hard gulp
-    (7.16, dict(at=[0, -1.2, -9], body=[-12, 0, 0], neck=[-29, 0, 0], head=[-34, 0, 0], jaw=0, ear_back=6, tail=[30, 6, 0])),
+    (6.29, dict(at=[0, -1.7, -9.8], body=[-14, 0, 0], neck=[-12, 0, 0], head=[-38, 0, 0], jaw=30, ear_back=20, tail=[28, 0, 0])),               # ...and catches it deeper
+    (6.44, dict(at=[0, -1.5, -9.4], body=[-14, 0, 0], neck=[-19, 0, 0], head=[-44, 0, 2], jaw=29, ear_back=14, tail=[28, 0, 0])),
+    (6.52, dict(at=[0, -1.1, -8.8], body=[-17, 0, 0], neck=[-29, 0, 0], head=[-56, 0, 0], jaw=39, ear_back=12, tail=[32, 5, 0])),
+    (6.60, dict(at=[0, -1.5, -9.6], body=[-14, 0, 0], neck=[-17, 0, 0], head=[-42, 0, 0], jaw=33, ear_back=16, tail=[28, 0, 0])),
+    (6.73, dict(at=[0, -.7, -9], body=[-18, 0, 1], neck=[-33, 0, 0], head=[-50, 0, 4], jaw=34, ear_back=20, tail=[36, 0, 0])),                  # stuck: the neck gets long
+    (6.86, dict(at=[0, -.6, -9], body=[-18, 0, -1], neck=[-34, 0, 0], head=[-52, 0, -4], jaw=42, ear_back=24, tail=[38, 0, 0])),
+    (6.94, dict(at=[0, -1.6, -9.6], body=[-12, 0, 0], neck=[-24, 0, 0], head=[-46, 0, 0], jaw=44, ear_back=26, tail=[28, 0, 0])),                # the last hard gulp
+    (7.07, dict(at=[0, -3.0, -10.3], body=[-4, 0, 0], neck=[-9, 0, 0], head=[-34, 0, 0], jaw=16, ear_back=28, tail=[22, 0, 0])),
+    (7.18, dict(at=[0, -1.2, -9], body=[-12, 0, 0], neck=[-29, 0, 0], head=[-34, 0, 0], jaw=0, ear_back=6, tail=[30, 6, 0])),
     (7.30, dict(at=[0, -2.2, -9.6], body=[-4, 0, 0], neck=[4, 0, 0], head=[8, 0, 0], jaw=0, ear_back=8, tail=[18, 0, 0])),
     (7.44, dict(at=[0, -1, -9.0], body=[-5, 0, 0], neck=[-8, 0, 0], head=[9, 0, 13], jaw=13, ear_back=-6, tail=[10, 0, 0], sway=[4, 6, 4])),       # licks her chops
     (7.54, dict(at=[0, -1, -9.0], body=[-5, 0, 0], neck=[-9, 0, 0], head=[7, 0, 6], jaw=0, ear_back=-6, tail=[10, 0, 0], sway=[7, 10, 10])),
@@ -216,11 +218,18 @@ _A_PATH = [(0.0, *A_AT), (_END, *A_AT)]
 _B_PATH = [(0.00, *B_AT), (10.11, *B_AT), (10.81, 0.0, B_AT[1] + 5.0, 180.0), (_END, 0.0, B_AT[1] + 5.0, 180.0)]
 # how much of the fitting of the two to the leg is done by B (0: A is the one who gives way, 1: B is)
 _PULLED = [(0.0, .5), (.62, .5), (.70, 0.0), (1.2, 0.0), (2.0, .3), (2.70, .5), (2.84, 1.0), (4.24, 1.0), (4.40, 0.0), (5.3, 0.0)]
-# the leg once it is B's alone: how steep (deg over level, from her mouth to its free end) and how much of it is swallowed
-_LEG_UP = [(OPENS, None), (4.96, 26), (5.07, 66), (5.17, 38), (5.51, 45), (5.63, 32), (5.77, 14), (5.95, 58), (6.03, 72), (6.12, 62), (GONE, 62)]
-_LEG_IN = [(6.19, 0.0), (6.27, 4.6), (6.51, 4.8), (6.60, 7.4), (6.88, 7.0), (7.00, 10.2), (GONE, 12.0)]
-# how far apart the two mouths are on it: she bites deeper while they are stuck, and then it slips
-_APART = [(3.92, LEG), (4.02, 9.0), (4.43, 9.0), (4.48, 9.8), (4.60, 9.8), (4.65, 10.7), (4.77, 10.7), (4.83, 11.6), (OPENS, 11.9)]
+# the leg once it is B's alone. It lies between her open jaws and turns with her head, so it slides in and never through her:
+# its line runs from her throat out between the jaws; a little of its own swing on top (deg, + up)
+_SWING = [(OPENS, 0.0), (4.98, -3), (5.09, 5), (5.20, -3), (5.32, 0.0), (5.77, -3), (5.88, -7), (5.98, 4), (6.10, 0.0), (GONE, 0.0)]
+# how far its hoof is past the throat (px, - : still in the mouth). Two gulps take the thin bone in; the thick meat stops at her
+# lips, and there it sticks. The hoof never goes further than her head can hide (_ROOM): past that the leg gets shorter.
+_DEEP = [(OPENS, -.9), (6.19, -.9), (6.27, 1.6), (6.52, 1.6), (6.60, 3.0), (6.79, 2.8), (6.90, 6.6), (6.96, 7.0), (7.07, 12.4), (GONE, 13.2)]
+_ROOM, _LONG, _HOOF = 4.0, 13.0, 7.0                 # (the model: 13 px long, the hoof's end at its x +7)
+_THROAT = [0.0, 15.5, -13.9]
+_GRIP = [0.0, 15.2, -16.57]                         # where the leg lies in a mouth: between the teeth, not up in the nose
+_BITE = 14.0                                        # how far the jaws must be apart to have the bone between them (deg)
+# how far apart the two mouths are on it: it slips through her teeth, a notch at a time
+_APART = [(0.0, 11.3), (4.43, 11.3), (4.48, 11.7), (4.60, 11.7), (4.65, 12.1), (4.77, 12.1), (4.83, 12.4), (OPENS, 12.5)]
 
 
 def _strain(role):
@@ -243,35 +252,88 @@ class Tug:
 
     def __init__(self, rig):
         self.rig = rig
+        self._known = {}
         self.a = Role(rig, _A, _A_PATH, _A_FEET, late={"tail": [.02, .06, .10]}, more=_strain("a"))
         self.b = Role(rig, _B, _B_PATH, _B_FEET, late={"tail": [.02, .06, .10]}, more=_strain("b"))
         sa, sb = self.stances(OPENS)
+        turn = self.turn
         self.gave = [s["at"][2] - r.stance(OPENS)["at"][2] for s, r in ((sa, self.a), (sb, self.b))]
         held = self._mouths(sa, sb, OPENS)
+        self.turn = turn
         self.up0 = math.degrees(math.atan2(held[0][1] - held[1][1], abs(held[0][2] - held[1][2])))
 
     def _mouth(self, role, st, t):
+        m, o, put = self._head(role, st, t)
+        return put(self.rig.world_pt(m, o, "head", _GRIP))
+
+    def _head(self, role, st, t):
+        """(the head's matrices, from the model to the stage)"""
         x, z, yaw = role.place(t)
-        return stage_to_world((x, z), yaw, jaw_point(self.rig, build(self.rig, st)))
+        m, o = self.rig.fk_world(build(self.rig, st), ("root", "body", "chest", "neck", "head"))
+        return m, o, lambda p: stage_to_world((x, z), yaw, p)
+
+    def _axes(self, role, st, t):
+        """The head's own left, up and back on the stage."""
+        m, o, put = self._head(role, st, t)
+        c = put(self.rig.world_pt(m, o, "head", _GRIP))
+        return [[p - q for p, q in zip(put(self.rig.world_pt(m, o, "head", [g + (k == i) for k, g in enumerate(_GRIP)])), c)] for i in range(3)]
 
     def _mouths(self, sa, sb, t):
         return self._mouth(self.a, sa, t), self._mouth(self.b, sb, t)
 
+    def _turn(self, role, st, t, out, had):
+        """The head goes along with a leg that points out of the mouth: how far it must turn (down, right) from its own pose."""
+        ax = self._axes(role, st, t)
+        x, y, z = (sum(p * q for p, q in zip(a, out)) for a in ax)
+        off = (-math.degrees(math.atan2(y, -z)) - st["jaw"] / 2, -math.degrees(math.atan2(x, -z)))
+        ease = (7.0, 5.0)                                                 # (this much it may stand crooked in the teeth)
+        full = [a + b for a, b in zip(off, had)]
+        return [f - e * math.tanh(f / e) for f, e in zip(full, ease)]
+
+    @staticmethod
+    def _turned(st, by):
+        up = min(by[0], 0.0) * .35                                        # (looking up the neck helps; down it would tear the mane)
+        out = dict(st)
+        out["neck"] = [st["neck"][0] + up, st["neck"][1], st["neck"][2]]
+        out["head"] = [st["head"][0] + by[0] - up, st["head"][1] + by[1], st["head"][2]]
+        return out
+
     def stances(self, t):
+        """Both poses at a moment (worked out once: the two clips, the leg and its roll all ask for the same ones)."""
+        if t not in self._known:
+            self._known[t] = self._stances(t)
+        return tuple(copy.deepcopy(st) for st in self._known[t])
+
+    def _stances(self, t):
         sa, sb = self.a.stance(t), self.b.stance(t)
+        bite = _BITE * track(t, [(0.0, .6), (.15, 1.0), (5.9, 1.0), (6.0, 0.0)])
+        sb["jaw"] = max(sb["jaw"], bite)
+        if t < OPENS:
+            sa["jaw"] = max(sa["jaw"], bite)
         if t < OPENS + .1:
             w = spline(t, _PULLED)
             if t > OPENS:                                                 # (let go, they spring back to where they lean)
                 k = (OPENS + .1 - t) / .1
                 sa["at"][2] += k * self.gave[0]
                 sb["at"][2] += k * self.gave[1]
-                return sa, sb
-            for _ in range(5):
-                ja, jb = self._mouths(sa, sb, t)
+                return self._turned(sa, [k * v for v in self.turn[0]]), self._turned(sb, [k * v for v in self.turn[1]])
+            ta, tb = [0.0, 0.0], [0.0, 0.0]
+            pa, pb = sa, sb
+            for _ in range(7):
+                ja, jb = self._mouths(pa, pb, t)
                 near = math.sqrt(max(1.0, track(t, _APART) ** 2 - (ja[1] - jb[1]) ** 2 - (ja[0] - jb[0]) ** 2))
                 off = (ja[2] - jb[2]) - near                              # + : too far apart
                 sa["at"] = [sa["at"][0], sa["at"][1], sa["at"][2] - off * (1 - w)]
                 sb["at"] = [sb["at"][0], sb["at"][1], sb["at"][2] - off * w]
+                pa, pb = self._turned(sa, ta), self._turned(sb, tb)
+                ja, jb = self._mouths(pa, pb, t)
+                n = math.dist(ja, jb)
+                out = [(q - p) / n for p, q in zip(ja, jb)]
+                ta, tb = self._turn(self.a, pa, t, out, ta), self._turn(self.b, pb, t, [-v for v in out], tb)
+                pa, pb = self._turned(sa, ta), self._turned(sb, tb)
+            if t == OPENS:
+                self.turn = (ta, tb)
+            return pa, pb
         return sa, sb
 
     def leg(self, t, sa, sb):
@@ -280,12 +342,31 @@ class Tug:
         if t <= OPENS:
             k = LEG / 2 / math.sqrt(sum((p - q) ** 2 for p, q in zip(ja, jb)))                    # (it is fast in B's mouth)
             return [q + (p - q) * k for p, q in zip(ja, jb)], [q - p for p, q in zip(ja, jb)], 1.0
-        up = math.radians(spline(t, [(OPENS, self.up0)] + _LEG_UP[1:]))
-        inn = spline(t, _LEG_IN)
-        out = (0.0, math.sin(up), math.cos(up))                          # from B's mouth toward A
-        left = 1.0 if t < 6.96 else max(0.0, 1.0 - .6 * (t - 6.96) / (GONE - 6.96))
-        mid = [p + o * (LEG / 2 * left - inn * left) for p, o in zip(jb, out)]
-        return mid, [-o for o in out], (left if t < GONE else 0.0)
+        throat, way = self._mouth_line(sb, t)
+        deep = spline(t, _DEEP)
+        inside = min(deep, _ROOM)
+        size = max(.02, (_LONG - (deep - inside)) / _LONG)                 # (what is past her head is not there any more)
+        mid = [h + w * (_HOOF * size - inside) for h, w in zip(throat, way)]
+        out = way
+        if t < OPENS + .1:                                                # (out of the pull and into her mouth's own line)
+            e = (t - OPENS) / .1
+            e = e * e * (3 - 2 * e)
+            old = (0.0, math.sin(math.radians(self.up0)), math.cos(math.radians(self.up0)))
+            out = [a + (b - a) * e for a, b in zip(old, way)]
+            n = math.sqrt(sum(v * v for v in out))
+            out = [v / n for v in out]
+            mid = [a + (b - a) * e for a, b in zip([p + o * LEG / 2 for p, o in zip(jb, old)], mid)]
+        squeezed = track(deep, [(6.6, 1.0), (9.0, .75), (12.0, .55), (13.2, .3)])        # (thinner only once the meat is inside)
+        return mid, [-o for o in out], ([size, squeezed, squeezed * track(deep, [(2.8, 1.0), (4.0, .9)])] if t < GONE else 0.0)
+
+    def _mouth_line(self, sb, t):
+        """(B's throat on the stage, the way out between her jaws)"""
+        mats, origs = self.rig.fk_world(build(self.rig, sb), ("root", "body", "chest", "neck", "head"))
+        x, z, yaw = self.b.place(t)
+        a = math.radians(-sb["jaw"] / 2 + spline(t, _SWING))
+        ends = (_THROAT, [0.0, _THROAT[1] + 10 * math.sin(a), _THROAT[2] - 10 * math.cos(a)])
+        h, o = (stage_to_world((x, z), yaw, self.rig.world_pt(mats, origs, "head", p)) for p in ends)
+        return h, [(q - p) / 10 for p, q in zip(h, o)]
 
     def leg_pose(self, t):
         """The leg as a pose of its model (bone "chunk") on the stage."""
@@ -293,11 +374,15 @@ class Tug:
         mid, along, left = self.leg(t, sa, sb)
         n = math.sqrt(sum(v * v for v in along)) or 1.0
         x = [v / n for v in along]
-        flat = math.sqrt(x[0] ** 2 + x[2] ** 2) or 1e-6
-        z = [-x[2] / flat, 0.0, x[0] / flat]
+        w = track(t, [(4.4, .5), (OPENS + .05, 0.0)])                      # (it rolls with the heads that hold it)
+        side = [(w * p if w else 0.0) - (1 - w) * q for p, q in zip(self._axes(self.a, sa, t)[0], self._axes(self.b, sb, t)[0])]
+        lean = sum(p * q for p, q in zip(side, x))
+        z = [p - lean * q for p, q in zip(side, x)]
+        n = math.sqrt(sum(v * v for v in z))
+        z = [v / n for v in z]
         y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
         m = [[x[i], y[i], z[i]] for i in range(3)]
-        return {"chunk": {"position": list(mid), "rotation": rot(m), "scale": [max(left, .001)] * 3}}
+        return {"chunk": {"position": list(mid), "rotation": rot(m), "scale": left if isinstance(left, list) else [max(left, .001)] * 3}}
 
 
 def make(rig, bake):

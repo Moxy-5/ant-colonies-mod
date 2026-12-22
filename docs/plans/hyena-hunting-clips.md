@@ -52,8 +52,19 @@ laugh comes after, sitting, with her mouth wide open.
 - Two clips on one stage, `feed_tug_a` and `feed_tug_b`, with the travel in their stage notes, and the duet table
   (`duets/spotted_hyena.json`): both 22 px from the middle, face to face, a clear circle of 63 px at size 1.
 - The leg of meat is its own small clip: `spotted_hyena_tug_leg.animation.json` (`feed_tug`) for the model `carcass_chunk_leg`,
-  its root at the scene's middle, turned as A's stage. It shrinks to nothing as it is swallowed (6.96 to 7.04 s).
+  its root at the scene's middle, turned as A's stage. It goes down in two
+  last gulps, thinner only once the meat is inside her mouth, and it is gone at 7.12 s.
 - Sound notes in the clips: A "laugh" 5.54; B "crunch" 6.27 and "burp" 7.93. Beats in the duet table: yank .74, heave 2.86,
-  slips 4.89 (the leg is free), sits 5.15, swallowed 7.04.
+  slips 4.89 (the leg is free), sits 5.15, swallowed 7.12.
+- **The leg must lie inside the mouth.** The user saw it go through the grey one's mouth and throat, and a close look found the
+  brown one's nose going through the meat too: the leg had an angle of its own while the heads did something else. Now both
+  heads turn along with the leg while they hold it (`_turn`), it lies between the teeth (`_GRIP`), it rolls with them, and once
+  it is hers alone its line comes from her head (`_mouth_line`). `clip_check.py` does not see this (the leg is not one of the
+  two bodies): after a change, look close up at both mouths, from both sides and from below.
 - What the check still flags, on purpose: a folded knee dips about 1 px into the ground for a frame or two while they tumble.
 - A is the eager one, B the older or stronger one: B always gets the leg.
+
+## Not made: a general `cling_pull`, and the calf's side
+
+The user would rather have a scene of its own for each hunter and prey than one clip that hangs on any animal, so these two were
+dropped for now, before anything was animated. The hyena pack and the gemsbok are made as one scene by the gemsbok's session.
