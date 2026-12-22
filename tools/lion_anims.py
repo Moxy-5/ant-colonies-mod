@@ -698,6 +698,191 @@ def make_holds(rig, bite, rest_targets):
     return _mark_made_against(made, "lioness")
 
 
+def _adult_climb(rig, *, king):
+    """Both adult rigs use the same push, with four more ticks for the heavier males."""
+    length, ticks = (1.50, 30) if king else (1.30, 26)
+    rate = 1.30 / length if king else 1.0
+    ahead = round(abs(rig.low_front_z) + 3, 2)
+    ledge = -ahead
+    travel = round(rig.hind["bl"]["an"][2] - ledge + 5.0, 2)
+    # Lead with the near shoulder. Gather the hind paws below the lip before pushing.
+    if king:
+        beats = {"fl": (0.055, 0.40, 0.66, 0.98, -5.7),
+                 "fr": (0.11, 0.56, 0.95, 1.22, -15.8),
+                 "bl": (0.025, 0.295, 0.72, 1.10, 17.45),
+                 "br": (0.29, 0.56, 0.75, 1.20, 11.4)}
+    else:
+        beats = {"fl": (0.055, 0.40, 0.66, 0.95, -5.2),
+                 "fr": (0.11, 0.56, 0.95, 1.22, -14.2),
+                 "bl": (0.025, 0.295, 0.72, 1.10, 13.6),
+                 "br": (0.29, 0.56, 0.75, 1.20, 9.6)}
+    wrist = 6.8 if king else 5.9
+    plans = {}
+    for tag, (lift, plant, push, land, offset) in beats.items():
+        front = tag.startswith("f")
+        x, y, z = rig.fore[tag]["wr"] if front else rig.hind[tag]["an"]
+        plans[tag] = [(x, y, z, 0), (lift, plant, (x, y + (16 if front else 0), ledge + offset, 0)),
+                      (push, land, (x, y + 16, z - travel, 0))]
+    rows = []
+
+    def bound_path(t):
+        u = t / 1.30
+        fore = 16 * ease(_clamp((t - 0.045) / (0.49 - 0.045), 0, 1))
+        back = 16 * ease(_clamp((t - 0.60) / (1.055 - 0.60), 0, 1))
+        dz = -travel * (0.77 * ease(u) + 0.23 * u)
+        if king:
+            # Let the head rise before the lower mane reaches the lip.
+            dz = -travel * (0.89 * ease(u) + 0.11 * u)
+            dz += 0.9 * pulse(t, 0.02, 0.13, 0.015, 0.19)
+        dz += 0.85 * pulse(t, 0.26, 0.28, 0, 0.29)
+        return (fore + back) / 2, dz, fore - back
+
+    def frame(i, seconds):
+        u = seconds / length
+        t = seconds * rate
+
+        # Hold the hind feet under the pelvis while the shoulders take the weight.
+        # Extend through the hocks before the last paw leaves at 0.75 s.
+        coil = pulse(t, 0.32, 0.21, 0.015, 0.19)
+        drive = pulse(t, 0.55, 0.175, 0.02, 0.15)
+        load = pulse(t, 0, 0.105, 0, 0.15)
+        catch = pulse(t, 0.32, 0.14, 0, 0.20)
+        gather = pulse(t, 0.28, 0.235, 0, 0.185)
+        extend = pulse(t, 0.56, 0.25, 0, 0.30)
+        settle = pulse(t, 0.94, 0.15, 0, 0.21)
+        dy, dz, rise_difference = bound_path(t)
+        # The rider interpolates whole ticks. Solve each intermediate pose
+        # against the same interpolation so the pushing paws stay planted.
+        if i % 2:
+            before, after = bound_path(t - 0.025 * rate), bound_path(t + 0.025 * rate)
+            dy, dz = (before[0] + after[0]) / 2, (before[1] + after[1]) / 2
+        pitch = -math.degrees(math.atan2(rise_difference, rig.trunk_len))
+        bend = pulse(t, 0.24, 0.20, 0.115, 0.28)
+        pitch *= 1 - 0.29 * bend
+        pitch -= 4.8 * coil
+        roll = 1.6 * (pulse(t, 0.04, 0.15, 0, 0.16) - pulse(t, 0.30, 0.16, 0, 0.20))
+        sink = -0.20 - 0.82 * load - 0.56 * catch - 1.18 * settle - 0.28 * extend - 1.45 * bend - 0.85 * gather - coil
+        press = -1.50 * pulse(t, 0.82, 0.13, 0.02, 0.16)
+        flex = 4.0 * gather - 6 * extend
+        neck = -0.46 * pitch + 2 * load - 3 * catch + 4 * extend
+        head = -0.39 * pitch + 2 * load - 3 * catch - 2 * extend
+        tail = 14 + 49 * math.sin(math.pi * u) + 22 * extend + 7 * settle
+        if king:
+            sink += 0.24 * load - 0.47 * catch - 0.27 * settle
+            tail = 14 + 43 * math.sin(math.pi * u) + 17 * extend + 5 * settle
+        p = {
+            "root": {"position": [0, dy, dz]},
+            "body": {"position": [0, sink, 0],
+                     "rotation": [pitch, 0, 0]},
+            "chest": {"position": [0, press, 0],
+                      "rotation": [-0.13 * pitch + 4 * catch - 3 * extend, -roll, roll]},
+            "waist": {"rotation": [0.10 * pitch - flex, 0, 0]},
+            "hips": {"rotation": [flex, 0, -roll * 0.6]},
+            "neck": {"rotation": [neck, 0, -roll]},
+            "head": {"rotation": [head, 0, 0]},
+            "ear_left": {"rotation": [-7 * gather, 0, 0]},
+            "ear_right": {"rotation": [-6 * extend, 0, 0]},
+        }
+        rig.set_eyes(p, look_y=0.16 * gather)
+        targets = {}
+        for tag, plan in plans.items():
+            front = tag.startswith("f")
+            lift = (3.75 if t < 0.55 else 2.8) if front else (2.8 if t < beats["bl"][2] else 1.7)
+            pos, arc, _ = foot_at(t, plan, lift=lift, reach=front)
+            # Curl the trailing wrist clear of the edge and delay the near hock's tuck.
+            if tag == "fr" and t < 0.53:
+                pos[2] += wrist * arc ** 2
+            if tag == "bl" and t > 0.72:
+                pos[1] -= 1.5 * pulse(t, 0.72, 0.15, 0, 0.10)
+            targets[tag] = {"pos": pos, "toe": -12 * arc * arc}
+            if not front:
+                targets[tag]["hock"] = rig.hind[tag]["rest_hock"] + (25 if t >= beats["bl"][2] else 11) * arc + 4 * gather - 6 * extend
+                pos[2] -= (2.15 if king else 1.4) * pulse(t, 0.76, 0.10, 0.06, 0.09)
+                targets[tag]["hock"] += 15 * coil - 17 * drive - 8 * pulse(t, 0.78, 0.10, 0.05, 0.10)
+                targets[tag]["pole"] = [rig.hind[tag]["side"] * (0.30 + 0.42 * pulse(t, 0.78, 0.14, 0.03, 0.13)), 0.0, -1.0]
+        rig.solve_legs(p, targets)
+        p["root"]["position"] = [0, 0, 0]
+        if i % 2 == 0:
+            rows.append(f"{seconds:.4f} {dy:.3f} {dz:.3f}")
+        sway = 9 * math.sin(2 * math.pi * u)
+        if king:
+            mane = [-4 * load - 4 * catch + 4 * drive - 3 * settle, 0, -roll]
+            bib = [0, 1.3 * pulse(t, 0.015, 0.12, 0.04, 0.16), 0]
+            return p, tail, sway, 0, mane, bib
+        return p, tail, sway, 0, [0, 0, 0]
+
+    made = _bake_clip(rig, length, ticks * 2, frame, loop="hold",
+                      tail_lag=0.083 if king else 0.069,
+                      mane_lag=0.084 if king else 0.08)
+    made["timeline"] = {"0.0": f"step {ledge:.2f} 16.0", "0.05": "path root " + " ".join(rows)}
+    return made, ahead
+
+def _cub_leap(rig, *, escaping=False):
+    """Keep the short escape leap. At play, gather slowly and flick the tail before springing."""
+    ahead = round(abs(rig.low_front_z) + 3, 2)
+    travel = round(rig.hind["bl"]["an"][2] + ahead + 5.5, 2)
+    rows = []
+
+    extra_ticks = 0 if escaping else 11
+    duration = (20 + extra_ticks) / 20
+
+    def frame(i, elapsed):
+        # Preserve the escape clip's launch, flight and landing clock.
+        t = elapsed if escaping else max(0, elapsed - extra_ticks / 20)
+        crouch = (pulse(t, 0, 0.14, 0.015, 0.095) if escaping else
+                  pulse(elapsed, 0, 0.46, 0.185, 0.155))
+        bob = 0 if escaping else pulse(elapsed, 0.44, 0.09, 0, 0.11)
+        launch = pulse(t, 0.15, 0.125, 0, 0.145)
+        flight = _clamp((t - 0.25) / 0.50, 0, 1)
+        arc = 4 * flight * (1 - flight)
+        # A parabolic flight ends one block higher than takeoff.
+        dy = 16 * flight + 13 * arc
+        dz = -travel * ease(_clamp((t - 0.25) / 0.50, 0, 1))
+        land = pulse(t, 0.715, 0.085, 0, 0.20)
+        pitch = (5 if escaping else 2.5) * crouch - 20 * launch - 10 * arc + 6 * land
+        depth = (2.2 if escaping else 3.35) * crouch - 0.36 * bob
+        p = {
+            "root": {"position": [0, 0, 0]},
+            "body": {"position": [0, -0.12 - depth - 1.55 * land, 0],
+                     "rotation": [pitch, 0, 0]},
+            "chest": {"rotation": [-0.15 * pitch + 4 * land, 0, 0]},
+            "waist": {"rotation": [0.20 * pitch - 4 * arc, 0, 0]},
+            "hips": {"rotation": [-0.15 * pitch + 3 * arc, 0, 0]},
+            "neck": {"rotation": [-0.45 * pitch - 6 * crouch, 0, 0]},
+            "head": {"rotation": [-0.4 * pitch - 4 * crouch + 6 * arc, 0, 0]},
+            "ear_left": {"rotation": [-11 * arc, 0, 0]},
+            "ear_right": {"rotation": [-11 * arc, 0, 0]},
+        }
+        rig.set_eyes(p, look_y=0.2 * crouch - 0.15 * arc)
+        targets = {}
+        for tag in ("fl", "fr"):
+            x, y, z = rig.fore[tag]["wr"]
+            reach = pulse(t, 0.155, 0.245, 0.06, 0.28)
+            targets[tag] = {"pos": [x, y + 4.4 * reach, z - 3.7 * reach], "toe": 14 * reach}
+        for tag in ("bl", "br"):
+            x, y, z = rig.hind[tag]["an"]
+            trail = pulse(t, 0.25, 0.09, 0, 0.12)
+            tuck = pulse(t, 0.32, 0.19, 0.08, 0.22)
+            targets[tag] = {"pos": [x, y + 3.1 * tuck + 1.3 * trail, z + 3.3 * trail - 1.2 * tuck],
+                            "toe": 18 * trail + 12 * tuck,
+                            "hock": rig.hind[tag]["rest_hock"] + 19 * crouch - 17 * launch + 16 * tuck}
+        rig.solve_legs(p, targets)
+        rows.append(f"{elapsed:.4f} {dy:.3f} {dz:.3f}")
+        lift = 16 + 37 * launch + 25 * arc + 16 * land
+        sway = 6 * math.sin(2 * math.pi * t)
+        if not escaping:
+            # An uneven swish, then a quick tip flick as the haunches rise.
+            lift += 34 * crouch + 12 * bob
+            sway += (17 * pulse(elapsed, 0.04, 0.16, 0.03, 0.14)
+                     - 20 * pulse(elapsed, 0.29, 0.15, 0.02, 0.15)
+                     + 13 * pulse(elapsed, 0.53, 0.09, 0, 0.12))
+        return p, lift, sway, 0, [0, 0, 0]
+
+    clip = _bake_clip(rig, duration, 20 + extra_ticks, frame, loop="hold", tail_lag=0.065)
+    clip["timeline"] = {"0.0": f"step {-ahead:.2f} 16.0", "0.05": "path root " + " ".join(rows)}
+    return clip, ahead
+
+
 # ====================================================================================================
 # ALL 20 BESPOKE LION PRIDE CLIPS (18 CORE/CHARACTER + 2 BLOCKMOVES)
 # ====================================================================================================
@@ -3594,91 +3779,6 @@ def build_all_clips(raw_bones, kind="male"):
     # 15 & 16. BLOCKMOVES: step_up_1000 & step_down_1000
     # NOTE: BlockMoves (and clip_check.py) ADD "path root t dy dz" onto the root at playback, so root.position
     # inside the clip itself stays [0, 0, 0] while IK solves in world coordinates using (dy, dz)!
-    def make_step_up():
-        B = 16.0
-        L = 1.50
-        steps = 30  # exact 20 Hz ticks (0.05 s)
-        ahead_px = round(abs(rig.low_front_z) + 3.0, 2)
-        face_z = -ahead_px
-        front_z = rig.fore["fl"]["wr"][2]
-        hind_z = rig.hind["bl"]["an"][2]
-        travel = round((hind_z - (face_z - 5.5 * sc)), 2)
-
-        fl_mid_z = face_z - 5.5 * sc
-        fr_mid_z = face_z - 6.0 * sc
-        bl_mid_z = face_z + 6.5 * sc
-        br_mid_z = face_z + 7.0 * sc
-        plans = {
-            "fl": [
-                (rig.fore["fl"]["wr"][0], rig.fore["fl"]["wr"][1], front_z, 0.0),
-                (0.06, 0.36, (rig.fore["fl"]["wr"][0], rig.fore["fl"]["wr"][1] + B, fl_mid_z, 0.0)),
-                (0.82, 1.16, (rig.fore["fl"]["wr"][0], rig.fore["fl"]["wr"][1] + B, front_z - travel, 0.0)),
-            ],
-            "fr": [
-                (rig.fore["fr"]["wr"][0], rig.fore["fr"]["wr"][1], front_z, 0.0),
-                (0.22, 0.52, (rig.fore["fr"]["wr"][0], rig.fore["fr"]["wr"][1] + B, fr_mid_z, 0.0)),
-                (1.02, 1.38, (rig.fore["fr"]["wr"][0], rig.fore["fr"]["wr"][1] + B, front_z - travel, 0.0)),
-            ],
-            "bl": [
-                (rig.hind["bl"]["an"][0], rig.hind["bl"]["an"][1], hind_z, 0.0),
-                (0.24, 0.56, (rig.hind["bl"]["an"][0], rig.hind["bl"]["an"][1], bl_mid_z, 0.0)),
-                (0.74, 1.14, (rig.hind["bl"]["an"][0], rig.hind["bl"]["an"][1] + B, hind_z - travel, 0.0)),
-            ],
-            "br": [
-                (rig.hind["br"]["an"][0], rig.hind["br"]["an"][1], hind_z, 0.0),
-                (0.40, 0.72, (rig.hind["br"]["an"][0], rig.hind["br"]["an"][1], br_mid_z, 0.0)),
-                (0.92, 1.32, (rig.hind["br"]["an"][0], rig.hind["br"]["an"][1] + B, hind_z - travel, 0.0)),
-            ],
-        }
-        path_rows = []
-
-        def frame(i, t):
-            u = t / L
-            dz = -travel * ease(u)
-            u_front = ease(_clamp((t - 0.06) / 0.50, 0.0, 1.0))
-            u_back = ease(_clamp((t - 0.54) / 0.68, 0.0, 1.0))
-            dy_f = B * u_front
-            dy_b = B * u_back
-            dy = 0.5 * (dy_f + dy_b)
-            lip_lift = 2.0 * sc * math.sin(math.pi * _clamp((t - 0.14) / 0.62, 0.0, 1.0))
-            pitch_deg = _clamp(-math.degrees(math.atan2(dy_f - dy_b, max(10.0, rig.trunk_len))), -24.0, 24.0)
-
-            p = {
-                "root": {"position": [0.0, dy + lip_lift, dz], "rotation": [0.0, 0.0, 0.0]},
-                "body": {"position": [0.0, -0.20 * sc, 0.0], "rotation": [pitch_deg, 0.0, 0.0]},
-                "chest": {"rotation": [-pitch_deg * 0.16, 0.0, 0.0]},
-                "waist": {"rotation": [pitch_deg * 0.20, 0.0, 0.0]},
-                "hips": {"rotation": [-pitch_deg * 0.10, 0.0, 0.0]},
-                "neck": {"rotation": [-pitch_deg * 0.45, 0.0, 0.0]},
-                "head": {"rotation": [-pitch_deg * 0.45, 0.0, 0.0]},
-                "jaw": {"rotation": [0.0, 0.0, 0.0]},
-                "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-                "tongue_tip": {"rotation": [0.0, 0.0, 0.0]},
-                "ear_left": {"rotation": [-6.0 * math.sin(math.pi * u), 0.0, 0.0]},
-                "ear_right": {"rotation": [-6.0 * math.sin(math.pi * u), 0.0, 0.0]},
-            }
-            rig.set_eyes(p, look_y=0.15 * math.sin(math.pi * u))
-            targs = {}
-            for tag in ("fl", "fr", "bl", "br"):
-                pos_w, arc, toe = foot_at(t, plans[tag], lift=5.2 * sc, reach=(tag[0] == "f"))
-                targs[tag] = {"pos": pos_w, "toe": toe}
-                if tag[0] == "b":
-                    s_sign = rig.hind[tag]["side"]
-                    targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + 16.0 * arc, 14.0, 48.0)
-                    targs[tag]["pole"] = [s_sign * 0.35, 0.40, -1.0]
-            rig.solve_legs(p, targs)
-            p["root"] = {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]}
-            path_rows.append((t, dy + lip_lift, dz))
-            return p, 42.0 * math.sin(math.pi * u) + 14.0, 5.0 * math.sin(2.0 * math.pi * u), 0.0, [-pitch_deg * 0.4, 0.0, 0.0]
-
-        made = _bake_clip(rig, L, steps, frame, loop="hold", tail_lag=0.07, mane_lag=0.06)
-        rows = path_rows[: steps + 1]
-        made["timeline"] = {
-            "0.0": f"step {face_z:.2f} {B:.1f}",
-            "0.05": "path root " + " ".join(f"{t:.4f} {dy:.3f} {dz:.3f}" for t, dy, dz in rows),
-        }
-        return made, ahead_px
-
     def make_step_down():
         B = 16.0
         L = 1.50
@@ -3763,16 +3863,16 @@ def build_all_clips(raw_bones, kind="male"):
         }
         return made, ahead_px
 
-    def make_cub_hop(up=True):
+    def make_cub_hop_down():
         """Playful spring-hop BlockMove for the small Lion Cub (a 1-block 16 px ledge is taller than its shoulder!)."""
         B = 16.0
         L = 0.90
         steps = 18  # exact 20 Hz ticks (0.05 s)
-        ahead_px = round(abs(rig.low_front_z) + 3.0, 2) if up else round(abs(rig.fore["fl"]["wr"][2]) + 3.5, 2)
+        ahead_px = round(abs(rig.fore["fl"]["wr"][2]) + 3.5, 2)
         face_z = -ahead_px
-        ledge_h = B if up else -B
+        ledge_h = -B
         hind_z = rig.hind["bl"]["an"][2]
-        travel = round((hind_z - (face_z - 5.5)) + (8.0 if not up else 0.0), 2)
+        travel = round((hind_z - (face_z - 5.5)) + 8.0, 2)
         path_rows = []
 
         def frame(i, t):
@@ -3783,13 +3883,8 @@ def build_all_clips(raw_bones, kind="male"):
             arc = math.sin(math.pi * u_air) if 0.18 <= t <= 0.74 else 0.0
             land = pulse(t, 0.72, 0.06, 0.02, 0.10)
             dz = -travel * ease(_clamp((t - 0.16) / 0.60, 0.0, 1.0))
-            if up:
-                # Rise quickly before passing face_z so paws & belly clear the 16 px lip cleanly!
-                dy = B * ease(_clamp((t - 0.16) / 0.44, 0.0, 1.0)) + 5.2 * arc
-            else:
-                # Hop forward out past face_z first, then arc smoothly down to -16 px!
-                dy = -B * ease(_clamp((t - 0.34) / 0.44, 0.0, 1.0)) + 4.2 * arc
-            body_p = (8.0 * coil - (20.0 if up else -14.0) * math.sin(math.pi * u_air) * (1.0 if 0.18 <= t <= 0.74 else 0.0) + 5.0 * land)
+            dy = -B * ease(_clamp((t - 0.34) / 0.44, 0.0, 1.0)) + 4.2 * arc
+            body_p = (8.0 * coil + 14.0 * math.sin(math.pi * u_air) * (1.0 if 0.18 <= t <= 0.74 else 0.0) + 5.0 * land)
             p = {
                 "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
                 "body": {"position": [0.0, -0.20 * sc - 1.8 * coil - 1.2 * land, 0.0], "rotation": [body_p, 0.0, 0.0]},
@@ -3804,7 +3899,7 @@ def build_all_clips(raw_bones, kind="male"):
                 "ear_left": {"rotation": [-12.0 * arc, 0.0, 0.0]},
                 "ear_right": {"rotation": [-12.0 * arc, 0.0, 0.0]},
             }
-            rig.set_eyes(p, look_y=(0.18 if up else -0.18) * arc)
+            rig.set_eyes(p, look_y=-0.18 * arc)
             # Local paw targets: planted on ground at coil & land, neatly tucked under body during the hop!
             targs = {}
             for tag in ("fl", "fr"):
@@ -3822,7 +3917,7 @@ def build_all_clips(raw_bones, kind="male"):
                 }
             rig.solve_legs(p, targs)
             path_rows.append((t, dy, dz))
-            return p, 36.0 * arc + (42.0 if not up else 16.0), 8.0 * math.sin(2.0 * math.pi * u), 0.0, [0.0, 0.0, 0.0]
+            return p, 36.0 * arc + 42.0, 8.0 * math.sin(2.0 * math.pi * u), 0.0, [0.0, 0.0, 0.0]
 
         made = _bake_clip(rig, L, steps, frame, loop="hold", tail_lag=0.06, mane_lag=0.06)
         rows = path_rows[: steps + 1]
@@ -3833,10 +3928,11 @@ def build_all_clips(raw_bones, kind="male"):
         return made, ahead_px
 
     if is_cub:
-        clips["step_up_1000"], up_ahead = make_cub_hop(up=True)
-        clips["step_down_1000"], dn_ahead = make_cub_hop(up=False)
+        clips["step_up_1000"], up_ahead = _cub_leap(rig)
+        clips["escape_up_1000"], _ = _cub_leap(rig, escaping=True)
+        clips["step_down_1000"], dn_ahead = make_cub_hop_down()
     else:
-        clips["step_up_1000"], up_ahead = make_step_up()
+        clips["step_up_1000"], up_ahead = _adult_climb(rig, king=not is_lns)
         clips["step_down_1000"], dn_ahead = make_step_down()
 
     # TURNS (the Motion Studio phase 3, part C step 5, 2026-11-28; first the lioness): her walk walked round a curve of

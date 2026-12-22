@@ -160,8 +160,8 @@
    "out": ", OUT = (\\d+);"
   },
   "feet_parts": ["foot"],
-  "feet_free": ["walk", "trot", "charge", "flee", "calf_walk", "calf_trot", "calf_charge", "headbutt", "charge_headbutt", "paw_ground", "gore", "threat_stomp", "retreat_lookback", "graze", "graze_down", "graze_up", "rest_down", "rest", "rest_up", "death", "death_down", "held_sink", "held_down", "step_up_0900", "step_up_1000", "step_down_0900", "step_down_1000", "walk_turn_left_0", "walk_turn_left_25", "walk_turn_left_50", "walk_turn_left_75", "walk_turn_right_0", "walk_turn_right_25", "walk_turn_right_50", "walk_turn_right_75", "trot_turn_left_0", "trot_turn_left_25", "trot_turn_left_50", "trot_turn_left_75", "trot_turn_right_0", "trot_turn_right_25", "trot_turn_right_50", "trot_turn_right_75"],
-  "tuck_ok": ["rest_down", "rest", "rest_up", "death", "death_down", "held_sink", "held_down", "step_up_0900", "step_up_1000", "step_down_0900", "step_down_1000"],
+  "feet_free": ["walk", "trot", "charge", "flee", "calf_walk", "calf_trot", "calf_charge", "headbutt", "charge_headbutt", "paw_ground", "gore", "threat_stomp", "retreat_lookback", "graze", "graze_down", "graze_up", "rest_down", "rest", "rest_up", "death", "death_down", "held_sink", "held_down", "step_up_0900", "step_up_1000", "step_up_0900_glance", "step_up_1000_glance", "step_down_0900", "step_down_1000", "walk_turn_left_0", "walk_turn_left_25", "walk_turn_left_50", "walk_turn_left_75", "walk_turn_right_0", "walk_turn_right_25", "walk_turn_right_50", "walk_turn_right_75", "trot_turn_left_0", "trot_turn_left_25", "trot_turn_left_50", "trot_turn_left_75", "trot_turn_right_0", "trot_turn_right_25", "trot_turn_right_50", "trot_turn_right_75"],
+  "tuck_ok": ["rest_down", "rest", "rest_up", "death", "death_down", "held_sink", "held_down", "step_up_0900", "step_up_1000", "step_up_0900_glance", "step_up_1000_glance", "step_down_0900", "step_down_1000"],
   "feet_up_ok": {
    "death": "*",
    "death_down": "*",
@@ -225,6 +225,9 @@
    ["headbutt", "idle"],
    ["idle", "ear_flutter"],
    ["ear_flutter", "idle"],
+   ["graze_up", "chew_grass"],
+   ["chew_grass", "idle"],
+   ["chew_grass", "graze_down"],
    ["idle", "snort"],
    ["snort", "idle"],
    ["idle", "horn_rub"],
