@@ -9,7 +9,7 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 24 |
+| In the game: B, it looks or plays wrong | 26 |
 | In the game: C, small or rare | 89 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 222 |
@@ -21,7 +21,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (24)
+## B: it looks or plays wrong (26)
 
 A player will likely see it, and the game goes on.
 
@@ -40,6 +40,8 @@ A player will likely see it, and the game goes on.
 - **591** A big spider's legs poke into its burrow's walls on the way down and up; a small one's barely touch them.
 - **639** Moths only reach tree holes about 40 blocks away in woodland (trees block their flight), so most rest on bark though a hole is free farther off.
 - **643** pythons in the world almost never hunt: young warthogs out of the burrow are always too big for the python's swallowing animation.
+- **693** now and then a young warthog that is growing up suffocates underground, probably in its burrow.
+- **694** lions mostly give up while creeping up, probably because their hunting hours run out, and sometimes find no buffalo they are allowed to hunt.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*

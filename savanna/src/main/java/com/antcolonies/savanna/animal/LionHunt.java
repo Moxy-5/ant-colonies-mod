@@ -745,6 +745,8 @@ public final class LionHunt {
                 if (s.tryKey != key && !s.hunting() && s.sinceMeal >= HUNGRY && l.temper() == LionGoals.Temper.NONE) {
                     s.tryKey = key;                             // one try a window, whatever comes of it
                     BuffaloEntity prey = pickPrey(l);
+                    com.antcolonies.savanna.watch.WildTally.note(l, prey == null ? "hungry, but no buffalo it may take"
+                            : prey.grownUp() ? "hunt begun on a grown one" : "hunt begun on a young one");
                     if (prey != null) {
                         startHunt(prey, now);
                     }
@@ -783,6 +785,9 @@ public final class LionHunt {
 
         /** The try is over for it: it lies down where it is for a while ({@link #LIE_UP}). */
         private void endTry(int now) {
+            if (s.hunting() && leader(l) == l) {
+                com.antcolonies.savanna.watch.WildTally.note(l, "leader gives up in " + s.stage);
+            }
             s.endHunt();
             l.getNavigation().stop();
             byte d = l.doing();

@@ -360,6 +360,7 @@ final class EagleMind {
             ScrubHareEntity h = findQuarry();
             if (h != null) {
                 quarry = h;
+                com.antcolonies.savanna.watch.WildTally.note(e, "hunt begun");
                 huntAfter = true;
                 leavePerch(h.position().subtract(e.position()), sitting);   // (after prey, no rouse first)
                 return;
@@ -1305,6 +1306,7 @@ final class EagleMind {
             return false;
         }
         quarry = h;
+        com.antcolonies.savanna.watch.WildTally.note(e, "hunt begun");
         lineUp();
         return true;
     }
@@ -1446,6 +1448,7 @@ final class EagleMind {
 
     /** A strike at empty ground (a miss): on down past the hare's old spot, talons thrown, and up again. */
     private void strike() {
+        com.antcolonies.savanna.watch.WildTally.note(e, "misses");
         e.setDoing(MartialEagleEntity.STRIKE);
         to(Phase.STRIKING);
         huntRest = e.tickCount + HUNT_REST;
@@ -1466,6 +1469,7 @@ final class EagleMind {
 
     /** A hunt broken off: it climbs away and rests before the next. */
     private void giveUp() {
+        com.antcolonies.savanna.watch.WildTally.note(e, "gives up in " + phase);
         quarry = null;
         duet = null;
         stage = null;
@@ -1841,6 +1845,7 @@ final class EagleMind {
             ScrubHareEntity h = findQuarry();
             if (h != null) {
                 quarry = h;
+                com.antcolonies.savanna.watch.WildTally.note(e, "hunt begun");
                 huntAfter = true;
                 takeOff(h.position().subtract(e.position()));
                 return;

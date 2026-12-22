@@ -1,0 +1,433 @@
+package com.antcolonies.savanna.watch;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+
+import com.antcolonies.animal.HasLife;
+import com.antcolonies.colony.LandReady;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.BuffaloEntity;
+import com.antcolonies.savanna.animal.ImpalaEntity;
+import com.antcolonies.savanna.animal.LionEntity;
+import com.antcolonies.savanna.animal.RockPythonEntity;
+import com.antcolonies.savanna.animal.WarthogEntity;
+import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.worldgen.BigSavanna;
+import com.antcolonies.savanna.worldgen.SiteBiomes;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/**
+ * The wildlife count ({@code tools/wild_soak.sh}; the user, 2026-12-21: "start counting the hunts, kills, births and
+ * deaths"): a headless server makes a new normal world, keeps a patch of one land loaded where lions, buffalo and impala
+ * were laid, and runs the game flat out for {@code antcolonies.wildSoak} game days with no player, counting every hunt,
+ * kill, birth and death of the big animals.
+ *
+ * <p>Minecraft spawns nothing where no player is, so the animals its spawner would keep round a player ({@link #SENT}) are
+ * put down by their own spawn rules at the start and filled up to that number each morning; how many had to be sent is
+ * counted, as those are not births.
+ *
+ * <p>In the game folder: {@code wild-soak.txt} (every event as it happens) and at the end {@code wild-soak-report.txt}, then
+ * it stops.
+ */
+@EventBusSubscriber(modid = SavannaMod.MODID)
+public final class WildSoak {
+    static final int DAYS = Integer.getInteger("antcolonies.wildSoak", 0);
+    /** The land the patch is in. */
+    private static final String LAND = System.getProperty("antcolonies.wildSoak.land", "antcolonies:dry_savanna");
+    /** The patch: so many chunks each way (8: 17 by 17 chunks), kept loaded with this many more, as the python's soak. */
+    static final int CHUNKS = 8, MARGIN = 3;
+    /** Places looked at for one with a pride, a buffalo herd and an impala herd; game ticks a place is given to be made. */
+    static final int PLACES = 8, SETTLE = 1200;
+    /** Places are looked for on this grid (blocks) out to here from the spawn, this far apart, wholly in their land this far round. */
+    private static final int STEP = 96, LOOK = 9000, APART = 500, PURE = 104;
+    static final float TICK_RATE = 1000.0F;
+
+    /** The animals counted. */
+    private static final Set<String> COUNTED = Set.of("buffalo", "lion", "lioness", "lion_cub", "impala", "warthog", "gemsbok", "scrub_hare",
+            "cheetah", "spotted_hyena", "vulture", "african_rock_python", "martial_eagle", "martial_eagle_chick", "crocodile", "monitor",
+            "hippo", "otter", "leopard_tortoise", "honey_badger");
+
+    private static MinecraftServer server;
+    private static boolean done, running, putting, takeAnyway, centred;
+    private static final List<BlockPos> places = new ArrayList<>();
+    private static int place = -1, best, bestScore = -1;
+    private static BlockPos site;
+    private static long loadingSince, start, end, last;
+    private static RandomSource random;
+    private static final List<String> lines = new ArrayList<>();
+    /** Those that came into the world since the last look (their age is set by then), and those that died (gone for that reason). */
+    private static final List<Mob> joined = new ArrayList<>();
+    private static final Map<UUID, Boolean> died = new HashMap<>();
+    private static double msSum;
+    private static int msN;
+
+    private WildSoak() {
+    }
+
+    static boolean running() {
+        return running && !done;
+    }
+
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        if (DAYS <= 0) {
+            return;
+        }
+        server = event.getServer();
+        ServerLevel level = server.overworld();
+        random = RandomSource.create(level.getSeed() ^ 0x5A7EL);
+        server.tickRateManager().setTickRate(TICK_RATE);
+        level.getGameRules().getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS).set(0, server);
+        find(level);
+        if (places.isEmpty()) {
+            note(level, "no place in " + LAND + " found");
+            finish(level);
+            return;
+        }
+        nextPlace(level);
+    }
+
+    @SubscribeEvent
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (server == null || done || !(event.getLevel() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD
+                || level.getGameTime() % 20 != 0) {
+            return;
+        }
+        try {
+            if (running) {
+                run(level);
+            } else {
+                settle(level);
+            }
+        } catch (RuntimeException e) {
+            SavannaMod.LOGGER.error("[wild-soak] failed", e);
+            note(level, "THE COUNT FAILED: " + e);
+            finish(level);
+        }
+    }
+
+    // ---------------------------------------------------------------- finding a place
+
+    private static void find(ServerLevel level) {
+        BiomeSource biomes = level.getChunkSource().getGenerator().getBiomeSource();
+        Climate.Sampler sampler = level.getChunkSource().randomState().sampler();
+        BlockPos spawn = level.getSharedSpawnPos();
+        for (int ring = 0; ring * STEP <= LOOK && places.size() < PLACES; ring++) {
+            for (int dx = -ring; dx <= ring; dx++) {
+                for (int dz = -ring; dz <= ring; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring || places.size() >= PLACES) {
+                        continue;
+                    }
+                    int x = (spawn.getX() + dx * STEP) >> 4 << 4 | 8, z = (spawn.getZ() + dz * STEP) >> 4 << 4 | 8;
+                    BlockPos at = new BlockPos(x, 64, z);
+                    if (isLand(biomes, sampler, x, z) && places.stream().noneMatch(p -> p.closerThan(at, APART))
+                            && isLand(biomes, sampler, x + PURE, z) && isLand(biomes, sampler, x - PURE, z)
+                            && isLand(biomes, sampler, x, z + PURE) && isLand(biomes, sampler, x, z - PURE)
+                            && BigSavanna.livesAt(biomes, sampler, x, z)) {
+                        places.add(at);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isLand(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {
+        return SiteBiomes.at(biomes, sampler, x, z).unwrapKey().map(k -> k.location().toString().equals(LAND)).orElse(false);
+    }
+
+    private static void nextPlace(ServerLevel level) {
+        if (site != null) {
+            hold(level, false);
+        }
+        place++;
+        site = places.get(place);
+        loadingSince = level.getGameTime();
+        hold(level, true);
+        SavannaMod.LOGGER.info("[wild-soak] place {}: {}, land loading", place + 1, site.toShortString());
+    }
+
+    private static void settle(ServerLevel level) {
+        if (level.getGameTime() - loadingSince < SETTLE) {
+            return;
+        }
+        List<Mob> all = animals(level);
+        int lions = count(all, "lioness"), buffalo = count(all, "buffalo"), impala = count(all, "impala");
+        int score = Math.min(lions, 2) * 2 + Math.min(buffalo, 4) + Math.min(impala, 6);
+        SavannaMod.LOGGER.info("[wild-soak] place {} at {}: {} lionesses, {} buffalo, {} impala", place + 1, site.toShortString(), lions, buffalo, impala);
+        if (score > bestScore) {
+            bestScore = score;
+            best = place;
+        }
+        if (score < 14 && !takeAnyway && !centred) {
+            if (place + 1 >= places.size()) {
+                takeAnyway = true;
+                place = best - 1;
+            }
+            nextPlace(level);
+            return;
+        }
+        if (!centred) {
+            // round a pride's den, or the lions walk out of the live land and stand still there (the first count, 2026-12-21:
+            // three prides of six did, a day in)
+            centred = true;
+            BlockPos den = all.stream().filter(m -> m instanceof LionEntity l && l.den() != null).map(m -> ((LionEntity) m).den())
+                    .min(java.util.Comparator.comparingDouble(d -> d.distSqr(site.atY(d.getY())))).orElse(null);
+            if (den != null) {
+                hold(level, false);
+                site = new BlockPos(den.getX(), 64, den.getZ());
+                loadingSince = level.getGameTime();
+                hold(level, true);
+                return;
+            }
+        }
+        joined.clear();
+        start = level.getGameTime();
+        last = level.getDayTime();
+        end = start + DAYS * 24000L;
+        running = true;
+        note(level, String.format(Locale.ROOT, "Place %d at %s in %s, %d blocks a side; %d game days", place + 1, site.toShortString(), LAND,
+                (CHUNKS * 2 + 1) * 16, DAYS));
+        send(level);
+        census(level, "start");
+    }
+
+    // ---------------------------------------------------------------- the spawner's part
+
+    private record Sent(EntityType<? extends Mob> type, int most) {
+    }
+
+    /** What the spawner keeps round a player here, and how many (their groups' caps). */
+    private static List<Sent> sent() {
+        return List.of(new Sent(SavannaEntities.SCRUB_HARE.get(), 8), new Sent(SavannaEntities.CHEETAH.get(), 1),
+                new Sent(SavannaEntities.ROCK_PYTHON.get(), 2), new Sent(SavannaEntities.CROCODILE.get(), 3));
+    }
+
+    private static void send(ServerLevel level) {
+        putting = true;
+        int r = CHUNKS * 16;
+        for (Sent s : sent()) {
+            String name = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(s.type).getPath();
+            int have = count(animals(level), name);
+            for (int tries = 0; tries < 1500 && have < s.most; tries++) {
+                int x = site.getX() + random.nextInt(2 * r + 1) - r, z = site.getZ() + random.nextInt(2 * r + 1) - r;
+                BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                if (name.equals("crocodile")) {
+                    at = at.below();
+                }
+                if (!LandReady.at(level, at) || !SpawnPlacements.isSpawnPositionOk(s.type, level, at)
+                        || !SpawnPlacements.checkSpawnRules(s.type, level, MobSpawnType.NATURAL, at, random)) {
+                    continue;
+                }
+                if (s.type.spawn(level, at, MobSpawnType.NATURAL) != null) {
+                    have++;
+                    WildTally.add(name + " | sent by the spawner");
+                }
+            }
+        }
+        putting = false;
+    }
+
+    // ---------------------------------------------------------------- running
+
+    private static void run(ServerLevel level) {
+        long now = level.getDayTime();
+        msSum += server.getAverageTickTimeNanos() / 1e6;
+        msN++;
+        for (Mob m : joined) {
+            boolean young = m instanceof HasLife h && !h.life().stage().grown();
+            WildTally.add(WildTally.name(m) + (young ? " | born" : " | came grown"));
+            note(level, "+ " + who(m) + (young ? " born" : " came grown") + " at " + m.blockPosition().toShortString());
+        }
+        joined.clear();
+        if (Math.floorDiv(now, 24000L) > Math.floorDiv(last, 24000L)) {
+            census(level, "6:00");
+            send(level);
+        }
+        last = now;
+        if (level.getGameTime() >= end) {
+            census(level, "end");
+            finish(level);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onJoin(EntityJoinLevelEvent event) {
+        if (DAYS > 0 && running() && !putting && !event.loadedFromDisk() && !event.getLevel().isClientSide
+                && event.getEntity() instanceof Mob m && counted(m)) {
+            joined.add(m);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (DAYS <= 0 || !running() || event.getEntity().level().isClientSide || !counted(event.getEntity())) {
+            return;
+        }
+        LivingEntity dead = event.getEntity();
+        if (died.put(dead.getUUID(), true) != null) {
+            return;
+        }
+        DamageSource source = event.getSource();
+        Entity by = source.getEntity() != null ? source.getEntity() : dead.getKillCredit();
+        String why = by != null ? "killed by " + WildTally.name(by) : "died of " + source.getMsgId();
+        WildTally.add(WildTally.name(dead) + " | " + why);
+        note((ServerLevel) dead.level(), "- " + who(dead) + " " + why + " at " + dead.blockPosition().toShortString());
+    }
+
+    /** One that goes without dying: swallowed whole, carried off, or put away by the game. */
+    @SubscribeEvent
+    public static void onLeave(EntityLeaveLevelEvent event) {
+        Entity e = event.getEntity();
+        if (DAYS <= 0 || !running() || event.getLevel().isClientSide || !counted(e) || died.containsKey(e.getUUID())
+                || e.getRemovalReason() == null || !e.getRemovalReason().shouldDestroy()) {
+            return;
+        }
+        died.put(e.getUUID(), true);
+        Entity by = e instanceof LivingEntity l ? l.getLastHurtByMob() : null;
+        String why = "vanished" + (by == null ? "" : ", last hurt by " + WildTally.name(by));
+        WildTally.add(WildTally.name(e) + " | " + why);
+        note((ServerLevel) event.getLevel(), "- " + who(e) + " " + why + " at " + e.blockPosition().toShortString());
+    }
+
+    // ---------------------------------------------------------------- counting
+
+    private static boolean counted(Entity e) {
+        return e.getType().builtInRegistryHolder().key().location().getNamespace().equals(SavannaMod.MODID) && COUNTED.contains(WildTally.name(e));
+    }
+
+    private static List<Mob> animals(ServerLevel level) {
+        List<Mob> out = new ArrayList<>();
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof Mob m && m.isAlive() && counted(m)) {
+                out.add(m);
+            }
+        }
+        return out;
+    }
+
+    private static int count(List<Mob> all, String name) {
+        return (int) all.stream().filter(m -> WildTally.name(m).equals(name)).count();
+    }
+
+    private static String who(Entity e) {
+        return WildTally.name(e) + (e instanceof HasLife h ? " (" + h.life().stage().name().toLowerCase(Locale.ROOT)
+                + (h.life().isMale() ? " male)" : " female)") : "");
+    }
+
+    private static void census(ServerLevel level, String when) {
+        Map<String, int[]> n = new TreeMap<>();
+        Map<String, int[]> herds = new TreeMap<>();
+        StringBuilder lions = new StringBuilder();
+        StringBuilder out = new StringBuilder();
+        int still = 0;
+        for (Mob m : animals(level)) {
+            boolean grown = !(m instanceof HasLife h) || h.life().stage().grown();
+            n.computeIfAbsent(WildTally.name(m), k -> new int[2])[grown ? 0 : 1]++;
+            BlockPos home = m instanceof ImpalaEntity i ? i.home() : m instanceof BuffaloEntity b ? b.home() : m instanceof WarthogEntity w ? w.home() : null;
+            if (home != null) {
+                herds.computeIfAbsent(WildTally.name(m) + " " + home.toShortString(), k -> new int[2])[grown ? 0 : 1]++;
+            }
+            if (m instanceof LionEntity l && WildTally.name(m).equals("lioness")) {
+                lions.append(String.format(Locale.ROOT, " %.1f (den %s)", l.sinceMeal() / 24000.0, l.den() == null ? "none" : l.den().toShortString()));
+            }
+            if (!level.isPositionEntityTicking(m.blockPosition())) {
+                still++;
+                if (m instanceof LionEntity || WildTally.name(m).equals("cheetah")) {
+                    out.append(' ').append(WildTally.name(m));
+                }
+            }
+        }
+        StringBuilder row = new StringBuilder("CENSUS ").append(when).append(':');
+        n.forEach((k, v) -> row.append(' ').append(k).append(' ').append(v[0]).append('+').append(v[1]).append(','));
+        note(level, row + String.format(Locale.ROOT, " (grown+young); %d outside the live land (hunters standing still there:%s); %.1f ms a tick", still, out.isEmpty() ? " none" : out, msN == 0 ? 0.0 : msSum / msN));
+        msSum = msN = 0;
+        StringBuilder h = new StringBuilder("  herds:");
+        herds.forEach((k, v) -> h.append(' ').append(k).append(" = ").append(v[0]).append('+').append(v[1]).append(';'));
+        note(level, h.toString());
+        note(level, "  days since each lioness ate:" + lions);
+    }
+
+    // ---------------------------------------------------------------- the end
+
+    private static void finish(ServerLevel level) {
+        StringBuilder out = new StringBuilder("Wildlife count, seed ").append(level.getSeed()).append(", ").append(LAND).append('\n');
+        for (String l : lines) {
+            out.append(l).append('\n');
+        }
+        out.append("TOTALS\n");
+        WildTally.COUNTS.forEach((k, v) -> out.append("  ").append(k).append(" | ").append(v).append('\n'));
+        out.append("  python hunts: ").append(RockPythonEntity.huntTally()).append('\n');
+        done = true;
+        write("wild-soak-report.txt", out.toString(), false);
+        if (site != null) {
+            hold(level, false);
+        }
+        SavannaMod.LOGGER.info("[wild-soak] done");
+        server.halt(false);
+    }
+
+    private static void hold(ServerLevel level, boolean hold) {
+        int cx = site.getX() >> 4, cz = site.getZ() >> 4, r = CHUNKS + MARGIN;
+        for (int x = cx - r; x <= cx + r; x++) {
+            for (int z = cz - r; z <= cz + r; z++) {
+                level.setChunkForced(x, z, hold);
+            }
+        }
+    }
+
+    private static void note(ServerLevel level, String row) {
+        long day = level.getDayTime();
+        String l = (running ? String.format(Locale.ROOT, "[day %.2f, %02d:%02d] ", (level.getGameTime() - start) / 24000.0,
+                (int) ((day / 1000 + 6) % 24), (int) (day % 1000 * 60 / 1000)) : "") + row;
+        lines.add(l);
+        write("wild-soak.txt", l + System.lineSeparator(), true);
+        SavannaMod.LOGGER.info("[wild-soak] {}", l);
+    }
+
+    private static void write(String name, String text, boolean append) {
+        try {
+            Path file = server.getServerDirectory().resolve(name);
+            if (append) {
+                Files.writeString(file, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            } else {
+                Files.writeString(file, text, StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            SavannaMod.LOGGER.error("[wild-soak] {} could not be written", name, e);
+        }
+    }
+}

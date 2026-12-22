@@ -46,6 +46,7 @@ run-test-reruns/
 run-soak/
 run-hole-soak/
 run-python-soak/
+run-wild-soak/
 run-land-survey/
 run-flight/
 __pycache__/
@@ -62,3 +63,4 @@ references/workshop/*/game/*_frames/
 /*console*.txt
 
 run-flight-*/
+run-wild-soak-trial/
