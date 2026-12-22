@@ -8,8 +8,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.StaticCache2D;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.status.ChunkStep;
 import net.minecraft.world.level.chunk.status.WorldGenContext;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.blending.Blender;
 
 /**
  * New land's surface step done on the world builder's spare threads (BUGS 685; the user, 2026-12-18: chunks load slowly).
@@ -25,6 +28,10 @@ import net.minecraft.world.level.chunk.status.WorldGenContext;
  * shape stands on, which is why Minecraft can do that one aside. So it is handed to the spare threads the same way
  * ({@code NoiseBasedChunkGenerator.fillFromNoise} is the pattern), and the lane goes on with other chunks meanwhile.
  * The very same code runs with the very same inputs: the land does not change by a block.
+ *
+ * <p>The next step, the caves and the highland's rivers cut into the land, stands on the same footing and goes the same way
+ * (night of 2026-12-22): each chunk digs in its own blocks alone with its own dice, asking its neighbours only which kinds
+ * of cave their land starts. It was a tenth of what the lane had left.
  *
  * <p>Switched in by {@code mixin/SurfaceAsideMixin}; {@code -Dantcolonies.surfaceOnLane=true} leaves Minecraft's own way
  * (for measuring one against the other, {@code FLIGHT_SURFACE=lane} in {@code tools/flight.sh}).
@@ -50,6 +57,20 @@ public final class SurfaceAside {
             WorldGenRegion region = new WorldGenRegion(level, cache, step, chunk);
             context.generator().buildSurface(region, level.structureManager().forWorldGenRegion(region), level.getChunkSource().randomState(), chunk);
             BUILT.incrementAndGet();
+            return chunk;
+        }), Util.backgroundExecutor());
+    }
+
+    /** Minecraft's {@code ChunkStatusTasks.generateCarvers}, on a spare thread: done when the chunk's caves are dug. */
+    public static CompletableFuture<ChunkAccess> carvers(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk) {
+        return CompletableFuture.supplyAsync(Util.wrapThreadWithTaskName("wgen_carvers", () -> {
+            ServerLevel level = context.level();
+            WorldGenRegion region = new WorldGenRegion(level, cache, step, chunk);
+            if (chunk instanceof ProtoChunk made) {
+                Blender.addAroundOldChunksCarvingMaskFilter(region, made);
+            }
+            context.generator().applyCarvers(region, level.getSeed(), level.getChunkSource().randomState(), level.getBiomeManager(),
+                    level.structureManager().forWorldGenRegion(region), chunk, GenerationStep.Carving.AIR);
             return chunk;
         }), Util.backgroundExecutor());
     }
