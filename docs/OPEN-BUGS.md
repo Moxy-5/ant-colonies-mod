@@ -9,8 +9,8 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 41 |
-| In the game: C, small or rare | 138 |
+| In the game: B, it looks or plays wrong | 24 |
+| In the game: C, small or rare | 89 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 222 |
 | Tool faults | 18 |
@@ -21,7 +21,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (41)
+## B: it looks or plays wrong (24)
 
 A player will likely see it, and the game goes on.
 
@@ -47,27 +47,10 @@ A player will likely see it, and the game goes on.
 - **R12-94** At the start of a sharp turn her planted paws skid briefly, typically about 0.7 px a tick (up to 1.5, about 3 px in all).
 - **R12-96** On a gentle bend the lioness's tail swings round from its root far harder than when she walks a sharp turn clip (about 127 degrees off the trunk against the clips' 74 at the tightest).
 - **R20-12** A week or so after you find a new family, its sow sleeps out on the grass at night while one of her grown children lies in the burrow. If that one is a son, no boar comes to the family any more, though the sow is alive and well. *(half fixed)*
-- **R21-3** You keep impala in a pen (or a herd lives where a river or cliff stops him). A ram born there grows up. The herd ram chases him off, he trots or gallops to the fence, stands there half a minute or more, then the herd ram comes for him again, and so on every one to three minutes by day. The herd ram hardly grazes either. Before the fix he was driven off once and then left alone.
-- **R21-4** You stand by a crocodile's nest to watch it hatch (in creative, where she does not see you off; or in survival a few blocks outside the 5 she
-- **R21-5** The courtship (head slaps, dancing water, the roll) is played with the two middles about 1.3 blocks or less apart, at whatever angle he arrived, so two bodies of 5.5 and 7.5 blocks lie through each other. The plan says he lies alongside, facing her way.
-- **R21-6** Seized while testing or playing, you type `/gamemode creative`: nothing can hurt you any more, but you stay in the jaws and are rolled up to 12 times (about 42 seconds) unless you hit it hard enough. `/gamemode spectator` leaves you, a spectator, in the jaws.
-- **R21-7** You stay too near a hippo after its yawn, or shoot one, and it does not run at you: it is simply on you, two or three blocks per tick (the notes want 4 blocks a second; the setting gives about 50). Nobody can run away (a sprint is 5.6 blocks a second), so its "gives up past 16 blocks" never happens on foot. Shot from up to 32 blocks away it arrives in about a second, and it overshoots and jerks about on the way.
-- **R21-8** You swim over a hippo pool. The hippo yawns at you, then drops to the river bed below you and stands there for up to 12 seconds, harmless, then rests and does it again. You can hit it or shoot it while it floats and it answers the same way. The river's most dangerous animal is safe to swim over exactly where it lives: a pod is laid in the deepest water of its chunk and the rivers near the coast are a median 7 deep.
-- **R21-9** In a pan or an oxbow you see grown snails and hardly ever pink egg patches or baby snails. An egg patch laid
-- **R21-10** Most pans on the open plain have snails, frogs and flies but no black tadpole schools, unless frogs there
-- **R21-11** The player carries tilapia home in buckets, or names one, and lets them go in the river or a pool beside it. Crocodiles, catfish, bull sharks, frogs and water bugs leave them alone. The first otter within 12 blocks catches and eats them, with no drops. The same for a named barb, crab or bullfrog.
-- **R21-12** An eagle's branch goes while the bird is away: the tree falls, sheds the limb, burns, or the player cuts it. The eagle glides home, lands on nothing at the height of the old crown, and drops to the ground. By night it stays standing on the ground. By day it flies up again after 10 to 20 seconds and does the same on its next trip home, for good, also after leaving the game and coming back. It never moves to the next tree. (If instead something solid now stands over the old perch, such as a player's roof or a grown limb, it finds no way in and circles there, at night too.)
-- **R21-13** A lioness or a buffalo walks round a sharp corner of its way (60 degrees or more; about 3.5 seconds). You turn your view onto it, or it comes into sight, when the turn is already under way. Its body then turns too late: it goes sideways, up to about 40 degrees off the way it moves, and at the end jumps straight in one frame (a lioness up to 37 degrees, a buffalo up to 19).
-- **R21-14** A pod's hippo comes up its bank, or a step on its way to its lawn, with the big made climb (7 to 8 seconds, forelegs up first). Its feet leave path blocks behind. The next time it, or the next hippo in the same track, does not climb there any more: the whole 5 block body is a block higher in one tick, like a plain Minecraft mob. Path blocks never heal, so the oldest pools with the best worn trails show it most. Lions, buffalo and monitors crossing such a trail (or a village path, or a field) lose their climbs there too.
-- **R21-15** The player goes down a cavern's path, past the rimstone pools, and drops into the salt gallery (the painted room at the far end). The way back is a pool rim one and a half or two blocks high all across the passage, so he has to dig or place a block. Any animal that goes in stays in. In about 1 cavern in 20 of the first kind the whole cavern is so: its spiral path ends under a rim two blocks high.
-- **R21-16** The player finds one of the great baobabs on the highland's bare rock. At the next morning it counts as sawn through: it dies, slumps and turns into a heap of fibre, with nobody near it, and its eagles, bees and holes go with it. Others stand for good, so it looks like chance.
-- **R21-17** The player plants a camel thorn, umbrella thorn or baobab seedling and puts a ring of fence or a low wall right round it (the eight blocks beside it) to keep animals off, or plants it in a one-block hole in a paved yard. It grows well for days. Then one morning the camel thorn is simply gone, with a branch on the ground; an umbrella thorn comes down as a full log across whatever is beside it; a baobab slumps into a heap. Nobody touched it.
-- **R21-18** A grown umbrella thorn or camel thorn dies of the rot (or falls and weathers away after some months). Its log turns to pulp and sinks into the soil, as meant. What is left is a star of up to 15 (umbrella) or 24 (camel thorn) low grey root pieces round an empty middle. They never go. In a world lived in for long they add up, one star for every big thorn tree that ever died.
-- **R21-19** On the river plain a player in survival chops the biggest tree there is, a sycamore fig, or a doum palm, and gets fig wood or doum wood, block after block. The crafting table takes none of it: no planks, so no sticks, table, chest or door. (It does burn in a furnace and stands as a building block.) Every other living tree of the savanna gives planks. It is the same fault as R20-25 (the acacia's bleached logs, now fixed), left in two more trees.
-- **R21-20** The player watches a shark pass and turns the camera, or stands on a bank with the shark's middle just off the side of the screen: its whole head or tail, 1.4 to 2.4 blocks of it, still well in view, pops out of sight, and pops back when its middle comes back. The bigger the shark the more.
-- **R21-21** An impala (or gemsbok) walking to the shade at midday, home, or fleeing past a big tree walks into a low root lying on a raised dirt block and presses against it, legs going, for about five seconds. Then it plans the same way again. An impala going to a spot of its own does this up to six times (about half a minute) before it gives up.
+- **R21-14** A pod's hippo comes up its bank, or a step on its way to its lawn, with the big made climb (7 to 8 seconds, forelegs up first). Its feet leave path blocks behind. The next time it, or the next hippo in the same track, does not climb there any more: the whole 5 block body is a block higher in one tick, like a plain Minecraft mob. Path blocks never heal, so the oldest pools with the best worn trails show it most. Lions, buffalo and monitors crossing such a trail (or a village path, or a field) lose their climbs there too. *(half fixed)*
+- **R21-17** The player plants a camel thorn, umbrella thorn or baobab seedling and puts a ring of fence or a low wall right round it (the eight blocks beside it) to keep animals off, or plants it in a one-block hole in a paved yard. It grows well for days. Then one morning the camel thorn is simply gone, with a branch on the ground; an umbrella thorn comes down as a full log across whatever is beside it; a baobab slumps into a heap. Nobody touched it. *(half fixed)*
 
-## C: small or rare (138)
+## C: small or rare (89)
 
 Hard to notice, or it needs an unusual case.
 
@@ -159,56 +142,7 @@ Hard to notice, or it needs an unusual case.
 - **R20-35** The bull is killed, by you or by lions. The cows live on but no calf is ever born, and the herd only gets smaller. New buffalo come only with new land. *(half fixed)*
 - **R20-48** Tie a warthog to a fence post 7 to 10 blocks from its chamber, or stand at the mouth holding its lead at dusk: once it lies down inside it is pulled up through the ground and hangs there lying, asleep, till morning. *(half fixed)*
 - **R20-69** In the savanna by day, cicadas come to sit and sing on the log walls or pillars of a player's house, inside too where a log stands to the top of its column with a free side. The plan says "real bark of living trees only". *(half fixed)*
-- **R21-22** The cow stands just beyond a fence, wall or wide trunk with an open way round. The calf pushes its face against it for 10 seconds, stands a minute, and pushes again, as long as she stays.
-- **R21-23** You fence the burrow in, but not right at its top. In the morning the sow and her piglets glide through the fence, or end their way inside it.
-- **R21-24** Only if you look into the chamber: when a second litter is born, one newborn lies inside a half grown one till morning.
-- **R21-25** Small server stutters when a warthog is far from its burrow and the edge of the loaded land runs just before the hole.
-- **R21-26** You keep one ram, or only rams, in a pen, and a herd with ewes lives within 200 blocks outside. From 15:00 to 18:30 (about 3 minutes) every day they push along the fence toward that herd and do not graze.
-- **R21-30** You hit a nest whose eggs are calling, with the mother beside it. The young crawl out as planned, but she pays them no mind: no carrying, no nursery. Hungry from days of guarding, she hunts at once, and a hatchling in the water by her is fair prey. The same when a blast opens the nest, or when she had not come after three calls.
-- **R21-31** Two days after the hatching her care should end. But the young stay hatchlings for four days more and go ashore to sun themselves; when she comes within 8 blocks of one lying there, she picks it up, carries it to the water and guards a new nursery there for two more days, attacking players and not hunting or mating. It can repeat until they are six days old.
-- **R21-32** You shoot, from the bank, the crocodile creeping up on you. It should dive and swim off out of reach (your call, R9-24). It does when it was idling. When it was hunting, it only goes under where it is for five seconds, an easy target, and then hunts you again.
-- **R21-33** A pod's pool or resting bank lies within about 7 blocks of a nest: the mother swims off 12 blocks, comes back to within 6 of her nest, turns away again, for as long as the hippo stays; a bull bites her now and then (5 hearts, at most about once a minute). A female on her way to dig a nest there keeps setting off for the same spot.
-- **R21-34** You look for the nest in the creative menu to place one: it is not there, though the eggs of the snail, the catfish, the bullfrog and the eagle are. Only `/give` brings it.
-- **R21-35** Now and then an otter well out in the grass with no river near, wandering for good. It cannot find its way back (it looks for water within 10 blocks only), finds nothing to eat, and since it is kept while a player is within 96 blocks it holds one of the two otter places round the player, so the river itself has one otter fewer.
-- **R21-36** You put a name tag on a pet snail, crab or bullfrog; it is gone some time later, eaten.
-- **R21-37** At a bank or a pan you click to place a block at about head height and nothing happens, with only a few flies
-- **R21-38** It looks like any grown frog, but its body for hitting and bumping is half size (arrows and swords pass
-- **R21-39** You name a tadpole. At the end of its third day it is a nameless froglet, or, with 4 bullfrogs near, it is
-- **R21-40** The player lets two or more tilapia from buckets go in a pond at home. They dig a nest and breed, and the pond has young. The player walks more than 128 blocks away and comes back: every fish born there is gone, only the ones that came out of a bucket are left. The pond never fills.
-- **R21-41** A female with a swollen throat (eggs in her mouth) looks like the best one to take home. Let out of the bucket, her throat is flat, no young come, and she waits out the rest of her four days before she can breed again.
-- **R21-42** On a rainy night she leads him to the shallows. The plan has him curled round her tail. He plays the curled clip wherever he happens to have stopped, up to about 1.3 blocks from her, then swims after her when she gets farther off, and stops again.
-- **R21-43** An otter swims to the bank with a tilapia, a crocodile is gulping one, or a water bug hangs feeding on a barb. A hungry catfish within 14 blocks heads for that same fish, snaps, and it is gone from the other's mouth.
-- **R21-44** Hit one, or watch a crocodile or catfish strike beside it, where the water meets a low bank: it leaps clear of the water, lands on the grass and flops. If it does not flop back in, it dies after about 20 seconds.
-- **R21-45** A carcass lies behind a fence. The vultures come down, stand about for half a minute, leave, and come back to the same one again and again, while a carcass they could reach lies near it.
-- **R21-46** The male has dropped a hare on the nest and it is not eaten yet. The player breaks the nest, or its tree falls. The dead hare stays floating high up where the nest was, for up to 5 minutes, then vanishes.
-- **R21-47** The player keeps a vulture in a roofed pen, or one ends up in a closed cave. Once its first rest is over it hops from place to place all day, with no rest between; where it finds nowhere to walk to, it switches between two poses every tick.
-- **R21-48** You watch a young or half-grown rock python (about one in six pythons that come by themselves) crawl or lie stretched out round a bend. Once every two to three and a half minutes its whole body, all but the head, is somewhere else from one moment to the next: in a straight wavy line behind its head, through a bush, a wall or over a ledge if one is there, instead of along the way it came.
-- **R21-49** A crescent lake with one to three blocks of its edge missing on the river side: a face of still water a block over the strip, nothing holding it. The first time anything changes beside it (the player digs or places a block, a plant grows) it starts to run over the strip into the river and keeps running.
-- **R21-50** In a pan out on the open savanna the player finds a rotting or bitten catfish or tilapia on the mud, though no fish can live there.
 - **R21-51** The game offers the name when typing `/locate biome`, F3 shows it at the highland's rivers, but the command stops the server while it looks through the whole 6,400 block circle and then answers that it could not find one "within reasonable distance".
-- **R21-52** Now and then a new family's burrow has a young tree growing out of its roof or its trench, or a rock lying across the way in; the family cannot use it.
-- **R21-53** Now and then a small rain pool in the bare granite has water running out of one side.
-- **R21-54** Now and then a stream of water pours out of a bare cavern wall and floods the room it was built for (washing off the ferns, the salt crust and the like), or lava runs out of a cave or gorge wall into the lake, the river or among the trees, which it can set alight.
-- **R21-55** A log crumbles to pulp, but here and there a piece of it 1 to 3 blocks high stays, with a fallen branch (or the player's torch or carpet) on top. Those pieces stay for good.
-- **R21-56** The player building in creative points at the trunk, a bough or the crown of an umbrella or camel thorn and presses the middle mouse button to get that wood or those leaves. Nothing comes to the hand. The same on every trunk and bough of the shepherd's tree, corkwood, rock fig, the river trees and the dead leadwood; only the newer trees' leaves (not the shepherd's tree's) and the baobab, fig, palm and mopane answer.
-- **R21-57** You plant papyrus/reeds in water 2 blocks deep, where the game lets you, and only one block stands on the bed under the surface. It never grows, though a reed planted at the water's edge or in water 1 deep grows 2 to 3 blocks over the water. A reed of new land standing in 2 deep water that you cut at its second block (still under water) never comes back either.
-- **R21-58** Leave and come back (or reload the world) where a grown female crocodile, a buffalo calf or a half-grown warthog stands or lies in wet mud. It drops about two thirds of a block and is drawn deep in the ground, a small one or a lying crocodile nearly out of sight and out of reach of a hit, until it next walks and steps out. (Young born beside a mother are measured at once since R20-37, `HomeGroup.java:111`, so birth is fine; loading is not.)
-- **R21-59** You put a lily pad (or a blue Nile lotus) on a rain pool of a kopje or of the flat rock. After some dry days the pool empties at once and the pad stays a block over the bare rock, floating, until you break something beside it or rain fills the pool again.
-- **R21-60** The player shears the leaves of a corkwood, rock fig, river willow, waterberry, wild olive, river bushwillow, fever tree, mopane or shepherd's tree, as in Minecraft, to build with them, and gets nothing (or a seedling or a stick by luck). The leaves of the acacias, the baobab and the sycamore fig do come off whole. Eight of the nine have a leaf item in the creative menu that survival can never get; the shepherd's tree has none at all.
-- **R21-61** A lion or another player hits you, and within a few seconds a tree or a dead branch comes down and kills you. The death screen and the chat read "death.attack.antcolonies.falling_tree.player" and not a sentence. With no fight before it, the sentence is right.
-- **R21-62** A player gathers corkwood logs, tsamma melons, truffles, savanna stone or a catfish and opens the green recipe book: nothing of the mod's is there, though Minecraft's own logs, stone and fish would have put their recipes in it. All twelve plank recipes are missing, so the book gives no sign that these logs can be used at all. Once the player has made a thing by hand it does appear. The camel thorn's and baobab's doors, stairs, boats and signs do show up by themselves.
-- **R21-63** A player with a chest full of savanna seeds, seedlings, leaves, dry grass, berries and melon slices holds them to a composter: nothing happens, where Minecraft's own seeds, leaves, grass, berries and slices make bone meal. And a dispenser facing water, loaded with a camel thorn or baobab boat, or a bucket of tilapia, spits out the item; with Minecraft's boats and fish buckets it sets the boat on the water and lets the fish swim.
-- **R21-64** The player likes the raisin bushes and wants one by the house. Picking one gives berries and raisins, breaking it gives sticks and the fruit, and neither the berries nor the raisins can be put in the ground. There is no seed, no bush in the creative menu, and the middle mouse button on a bush gives nothing. A bush that is dug away never comes back. Every other bush, flower and pan plant of the savanna has a seed, bulb or cutting that plants it.
-- **R21-65** A player hits a king baboon spider, a cricket or a bee with a Bane of Arthropods sword, or a crocodile, shark or catfish with an Impaling trident, and it hurts them no more than a plain one, though the same weapon does its work on Minecraft's spider and cod. Most of the insects have so little life that one blow kills them anyway; it shows on the spider (8 health), the catfish (12), the crocodile (40) and the shark (50).
-- **R21-66** In creative the player finds figs and doum nuts but not the green fig and green doum nut that come off an unripe bunch, and every kind of eggs and nests but the crocodile's.
-- **R21-67** The player turns "Ambient/Environment" all the way down, plays on, and later turns it up again. The cicadas and crickets that were singing the whole time stay silent (up to three of each kind) until each stops its song or the player walks more than 31 blocks away; while they are "in the list" no other insect of that kind may take their place either, so the savanna is mute round him. The same with a dust devil and the Weather slider, but one lives only 16 to 24 seconds.
-- **R21-68** Past some hundred thousand blocks from the middle, the light shafts in caves and their pools of light on the floor jitter in small steps against the rock while the player moves (steps of 0.8 cm at 100,000 blocks, 3 cm at 500,000, 6 cm at 1,000,000). The dust motes in the same beam stand steady.
-- **R21-69** A player whose skin has a painted outer layer (jacket, sleeves, trouser legs, as most downloaded skins do) wades through mud and looks clean, or muddy only where the outer layer has holes, both to others and on his own arm in first person.
-- **R21-70** A muddy buffalo, hippo, warthog, crocodile, monitor, otter, bullfrog or crab hit by a splash potion of invisibility goes, but its coat of mud is still drawn, an empty muddy shell walking about.
-- **R21-71** A new calf, 0.4 of a bull's size, stands in the middle of a round shadow two blocks wide, more than twice its share; a cub has the grown lion's shadow (1.6 blocks wide under a body 0.6 wide), an otter pup the grown otter's.
-- **R21-72** Nothing to see by itself; a slower game while such an animal is cornered. Worst: you stand by a pen of impalas (or a cornered herd) and each one that flees plans its way again ten times a second.
-- **R21-73** Two players in one world, one in creative mode. While the creative one is the nearer of the two, a crab does not raise its claws at the survival player who walks right up to it, and a bullfrog does not puff up at them, and may dig itself in beside them as if nobody were there. Alone, or with both in survival, it works.
-- **R21-74** Two players, one standing on the bank back from the deep water, the other in a boat over it. If the one on the bank joined the world first, the shark never lifts its head to look at the one in the boat while the first stays there. With one player it is right.
 
 ## Waiting for your call (27)
 
@@ -638,7 +572,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-823 findings: 371 left (above), 452 done (below). The plan: `docs/plans/code-review.md`.
+823 findings: 305 left (above), 518 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -662,7 +596,7 @@ Faults in the test and film tools, not in the game.
 | 18 | trees, plants and blocks | 15 | 1 | 14 |
 | 19 | drawing and sounds | 8 | 2 | 6 |
 | 20 | the second, slower read | 87 | 5 | 82 |
-| 21 | the slow read of what round 20 left out | 74 | 69 | 5 |
+| 21 | the slow read of what round 20 left out | 74 | 3 | 71 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -1177,6 +1111,72 @@ Faults in the test and film tools, not in the game.
 
 - **R21-1** (A) In a world whose clock was once set back, every living tree is marked dead for good the first time it is opened with today's fixes
 - **R21-2** (A) Making a new-land nest mother can crash the world
+- **R21-3** (B) In a pen, a grown young impala ram is now driven off by the herd ram again and again, all day
+- **R21-4** (B) A mother who has just dug out her young runs away from anyone standing within 6 blocks, and never carries them to the water
+- **R21-5** (B) The courting male never comes to lie beside the female: the pair play their 21 second show with one body through the other
+- **R21-6** (B) Once a crocodile has you, no command or item gets you out: not creative, not spectator, not /tp, an ender pearl or chorus fruit
+- **R21-7** (B) A charging hippo moves about ten times faster than it was meant to
+- **R21-8** (B) A hippo cannot reach a swimmer in water four or more blocks deep: it sinks out of sight under them and never bites
+- **R21-9** (B) Snails almost never breed in the waters that suit them best, because the world's own spawning fills them past the number at which breeding stops
+- **R21-10** (B) Tadpole schools do not appear by themselves in pans that lie more than 6 blocks over the sea
+- **R21-11** (B) An otter eats the player's own fish, the ones from a bucket or with a name tag
+- **R21-12** (B) An eagle whose perch disappears while it is in the air never looks for another one, and drops out of the air every time it comes home
+- **R21-13** (B) A lioness or a grown buffalo you first look at in the middle of a sharp turn is drawn turned the wrong way, and then snaps round
+- **R21-15** (B) In most kopje caverns of two of the three kinds the salt gallery is a pit: one steps down into it, and cannot walk out again
+- **R21-16** (B) A baobab of the rocky steppe that stands on a step in the granite dies by itself at its first dawn
+- **R21-18** (B) When a dead thorn tree's log has crumbled away, the ring of root steps round its foot stays for good, round nothing
+- **R21-19** (B) The wood of the sycamore fig and the doum palm cannot be crafted into anything
+- **R21-20** (B) A bull shark vanishes at the screen's edge while up to half of it is still in view
+- **R21-21** (B) The impala and the gemsbok were left out of the fix that keeps animals from being pinned against a tree's roots
+- **R21-22** (C) A buffalo calf within 3 blocks of its place still walks on the spot against a fence, never round it (R20-34 half fixed)
+- **R21-23** (C) A fence or wall 3 to 5 blocks before the burrow is still walked through (R20-49 half fixed)
+- **R21-24** (C) A newborn piglet can be laid on the bed where an older one is already lying (R20-44 half fixed)
+- **R21-25** (C) The burrow's new look reads two blocks more than it checks are loaded (R14-6 partly back)
+- **R21-26** (C) Penned bachelor impala still spend every afternoon walking at the fence (R20-10 half fixed)
 - **R21-27** (C) After `/time set day` in the late afternoon, a python that was lying in wait skips the whole coming evening too
 - **R21-28** (C) A command block or data pack that sets the clock back can for one moment throw hives and dead trees many days back
 - **R21-29** (C) A mother's hiss can crash the game on the one tick her nursery days end
+- **R21-30** (C) Hatchlings let out by a player's hit are strangers to their own mother: she does not fetch them, and may eat one
+- **R21-31** (C) A mother starts her two days of care over again each time she meets one of her older young on a bank
+- **R21-32** (C) Shot while it is stalking, the crocodile sinks on the spot in place of making off
+- **R21-33** (C) A mother with a hippo resting by her nest goes to and fro between the two
+- **R21-34** (C) The crocodile's nest is missing from the creative menu
+- **R21-35** (C) After a reload, and from its spawn until its first swim, nothing keeps an otter near its water (the monitor had this fault and was mended; the otter was not)
+- **R21-36** (C) An otter, a monitor lizard and a crab kill crabs, snails and frogs the player has named
+- **R21-37** (C) A fly cloud stops the player from placing a block where it hangs
+- **R21-38** (C) About 1 in 20 of the second frogs of a spawned pair is a hidden Minecraft "baby" for its first 20 minutes
+- **R21-39** (C) A named tadpole loses its name when it becomes a froglet, or simply vanishes
+- **R21-40** (C) Young fish born in the player's own pond vanish as soon as the player goes on a trip
+- **R21-41** (C) A mother tilapia scooped into a bucket loses her eggs, and will not breed again for days
+- **R21-42** (C) The catfish male never takes his place at the female's tail while they court
+- **R21-43** (C) A catfish eats a fish out of a crocodile's or otter's jaws, or out of a water bug's claws
+- **R21-44** (C) A distichodus frightened close to the bank throws itself onto land and can die there
+- **R21-45** (C) Vultures still go back to a carcass they cannot reach, because its rotting is taken for another animal eating it (R20-83 is only half fixed)
+- **R21-46** (C) A hare laid on an eagle's nest hangs in the air when the nest goes from under it
+- **R21-47** (C) A vulture shut in under a roof never rests by day, but hops about without end
+- **R21-48** (C) A python that is still growing jumps into another shape every two or three minutes
+- **R21-49** (C) Where a river bends tightly round an oxbow lake, the river's low strip is cut away right beside the lake, and its water stands open like a glass wall
+- **R21-50** (C) Dead river catfish and tilapia lie on the bottom of rain pans, which have no fish
+- **R21-52** (C) A warthog burrow dug over a chunk's edge gets a tree or a boulder planted in it when the next chunk is made
+- **R21-53** (C) A wide rain pool in the steppe's flat granite is not checked on its outermost side, so its water can run out over a step
+- **R21-54** (C) Minecraft's own water and lava springs still break out of the walls of the steppe's gorges, big caves and kopje caverns
+- **R21-55** (C) Anything lying on a dead log keeps the wood under it from ever crumbling
+- **R21-56** (C) In creative, the middle mouse button on nearly any block of a thorn tree gives nothing
+- **R21-57** (C) A reed planted in water two blocks deep stays a stub under the water for good
+- **R21-58** (C) Animals smaller than their kind's full size drop through wet mud to the block's bottom each time the land is loaded
+- **R21-59** (C) When a rain pool on the granite dries up, a lily pad or lotus on it is left hanging in the air
+- **R21-60** (C) Shears and Silk Touch give nothing from the leaves of nine trees
+- **R21-61** (C) Being killed by a falling tree or branch soon after a fight shows a code name in the chat
+- **R21-62** (C) The recipe book never shows 33 of the mod's 57 recipes
+- **R21-63** (C) The composter takes nothing of the mod's, and a dispenser throws its boats and fish bucket out as items
+- **R21-64** (C) A raisin bush can never be planted or placed, not even in creative
+- **R21-65** (C) The swords and tridents made for insects and water animals do nothing more to the mod's
+- **R21-66** (C) Three items are missing from the creative menu
+- **R21-67** (C) Singing insects fall silent and stay silent after the Ambient slider has been at 0 for a while
+- **R21-68** (C) Far from the world's middle the cave light beams tremble as one walks
+- **R21-69** (C) Mud never shows on the outer layer of a player's skin
+- **R21-70** (C) The mud on an invisible animal stays in sight
+- **R21-71** (C) A buffalo calf, a lion cub and an otter pup stand in a grown animal's shadow
+- **R21-72** (C) The fix for "plan again when the route is done" (R20-32) does not reach the impala, the gemsbok and the python
+- **R21-73** (C) With a friend in creative mode standing nearer, a crab and a bullfrog do not notice the survival player beside them
+- **R21-74** (C) With two players near the river, the bull shark's look out of the water only ever considers the first of them

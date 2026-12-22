@@ -249,6 +249,8 @@ How often: each time the view falls on one inside about the first two and a half
 
 ### R21-15 (B, proven): in most kopje caverns of two of the three kinds the salt gallery is a pit: one steps down into it, and cannot walk out again
 
+**Status (2026-12-21): fixed (4e1c9bb52): new land only: steps at every ledge two blocks high, stepping stones in the pools, the collar open where the path comes up; of 4,500 caverns counted none has a shut gallery or no way out.**
+
 **In play (2026-12-21):** B. the player goes down a cavern's path, past the rimstone pools, and drops into the salt gallery (the painted room at the far end). The way back is a pool rim one and a half or two blocks high all across the passage, so he has to dig or place a block. Any animal that goes in stays in. In about 1 cavern in 20 of the first kind the whole cavern is so: its spiral path ends under a rim two blocks high.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/worldgen/kopje/KopjeCavernShape.java:497-534` (the pools' tiers), `:626-655` (the walk that is meant to prove it), `:384-390` with `:419-439` (rim and path top); nothing in `KopjeCavernStructure.plan` asks for a shape that can be walked out of
 **Proof:** the lowest pool's rim is a block at height `ty` (:526) with rock under it (:524), and stands in the passage to the salt room, whose floor lies one lower: standing in the salt room is at 3, on the rim at 4.5 (half slab) or 5 (kind 1, number 1: every column between the two rooms is so). A player jumps 1.25. The shape's own walk lets one go DOWN two blocks (`dys` 1, 0, -1, -2 at :635) and only asks whether a room can be reached, never whether one can come back.
@@ -260,6 +262,8 @@ Counted with the project's own page script of the same shape (`tools/kopje_caver
 
 ### R21-16 (B, proven; how often is an estimate): a baobab of the rocky steppe that stands on a step in the granite dies by itself at its first dawn
 
+**Status (2026-12-21): fixed (89a0b3f78): a tree on a rock step is not taken for cut (test `aTreeOnARockStepStandsTillItIsCut`).**
+
 **In play (2026-12-21):** B. the player finds one of the great baobabs on the highland's bare rock. At the next morning it counts as sawn through: it dies, slumps and turns into a heap of fibre, with nobody near it, and its eagles, bees and holes go with it. Others stand for good, so it looks like chance.
 **Where:** `S/tree/Forest.java:1665-1696` (`cutThrough`), `S/worldgen/GiantTreeStructure.java:343-359` (`foot`), `S/worldgen/DryGroundFeature.java:168-186` (`ledge`, `pave`), `S/worldgen/SteppeBaobabs.java:60-68`, `S/worldgen/TreePlacer.java:1046-1057`, `:1555`
 **Proof:** 1. New land sets a big tree's foot on the lowest of five columns, the middle and one trunk's width to each side, with up to 6 blocks of difference allowed (`GiantTreeStructure` 343-359). A baobab's trunk is about 11 blocks across. 2. A steppe baobab is only put where the ground is granite pavement (`SteppeBaobabs` 60-68), and slope is not asked there. 3. The highland's ground step turns the grass and up to 5 blocks of dirt under it into `bedrock_pavement`, or at a ledge into andesite, dripstone or tuff (168-186). None of these is in the mod's dirt tag, so none is `isSoil` (1555). 4. The trunk goes only into open places (1057), so on the uphill side of a step the foot layer is rock, not wood. 5. At the first new day `bring` (909) asks `cutThrough`. For each foot place it climbs over soil and mound blocks only (1681). Rock is neither, so the place is counted as foot (1689) but not as wood that is there (1690). When more than half the foot is in the higher rock, `there * 2 < foot` says "cut", and a baobab is killed (925). This is BUGS 655 again (big trees falling at their first dawn); its fix climbs through soil only. The highland climbs about one block in 14 to 32, a block at a time, so roughly one steppe baobab in five should stand more than half in the higher side (my estimate, from the slope and the trunk's width).
@@ -269,6 +273,8 @@ Counted with the project's own page script of the same shape (`tools/kopje_caver
 (Reader's file 11 no. 1.)
 
 ### R21-17 (B, proven): a thorn tree or baobab a player fences in close falls or disappears by itself once its trunk grows wider than one block
+
+**Status (2026-12-21): half fixed (89a0b3f78): it stands in a close fence; **left:** taking away a fence its trunk widened against counts as wood gone.**
 
 **In play (2026-12-21):** B. the player plants a camel thorn, umbrella thorn or baobab seedling and puts a ring of fence or a low wall right round it (the eight blocks beside it) to keep animals off, or plants it in a one-block hole in a paved yard. It grows well for days. Then one morning the camel thorn is simply gone, with a branch on the ground; an umbrella thorn comes down as a full log across whatever is beside it; a baobab slumps into a heap. Nobody touched it.
 **Where:** `S/tree/Forest.java:1665-1696`, `:909-935`; `S/worldgen/TreePlacer.java:1435`; `S/tree/acacia/AcaciaTree.java:246-284`; `S/tree/BaobabShape.java:101-150`
@@ -280,6 +286,8 @@ Counted with the project's own page script of the same shape (`tools/kopje_caver
 
 ### R21-18 (B, proven): when a dead thorn tree's log has crumbled away, the ring of root steps round its foot stays for good, round nothing
 
+**Status (2026-12-21): fixed (89a0b3f78): a rotten log takes its root steps with it; those already left behind stay.**
+
 **In play (2026-12-21):** B. a grown umbrella thorn or camel thorn dies of the rot (or falls and weathers away after some months). Its log turns to pulp and sinks into the soil, as meant. What is left is a star of up to 15 (umbrella) or 24 (camel thorn) low grey root pieces round an empty middle. They never go. In a world lived in for long they add up, one star for every big thorn tree that ever died.
 **Where:** `S/tree/HeartRot.java:318-321` (`crumbles`), `:351-366`; `S/tree/acacia/AcaciaTree.java:766`, `:990-1009`; `S/tree/Forest.java:1179-1182`; `savanna/src/main/resources/data/antcolonies/tags/block/tree_wood.json`
 **Proof:** 1. The shape of a fallen acacia holds the stump, the log and the root steps (766): 5 or 6 rays of 3 or 4 steps for a grown one (990-1009). 2. The crumbling goes column by column over that whole shape, root columns too, but takes only what `crumbles()` names: the `tree_wood` tag, old branch blocks, rotten wood, frass, brackets. The tag holds the fig's and the palm's roots, but not `umbrella_thorn_root` or `camel_thorn_root`. 3. So at a root column the scan meets a solid block that does not crumble and stops there as "the ground under the log" (365). 4. After the last column the tree's record is removed (1179), and nothing else ever looks at those blocks. The block itself has no rule for what it needs beside it (`AcaciaRootBlock`).
@@ -289,6 +297,8 @@ Counted with the project's own page script of the same shape (`tools/kopje_caver
 (Reader's file 11 no. 3.)
 
 ### R21-19 (B, proven): the wood of the sycamore fig and the doum palm cannot be crafted into anything
+
+**Status (2026-12-21): fixed (23c8dd1e4): fig wood makes jungle planks, doum wood oak planks.**
 
 **In play (2026-12-21):** B. On the river plain a player in survival chops the biggest tree there is, a sycamore fig, or a doum palm, and gets fig wood or doum wood, block after block. The crafting table takes none of it: no planks, so no sticks, table, chest or door. (It does burn in a furnace and stands as a building block.) Every other living tree of the savanna gives planks. It is the same fault as R20-25 (the acacia's bleached logs, now fixed), left in two more trees.
 **Where:** `savanna/src/main/resources/data/antcolonies/recipe/` (no file names `fig_log`, `fig_wood`, `doum_log` or `doum_wood`); the drops: `data/antcolonies/loot_table/blocks/fig_wood.json`, `doum_wood.json`, `fig_log.json`, `doum_log.json`; `tree/FigShape.java:255`, `tree/DoumShape.java:333` (the trunks are made of these blocks)
@@ -475,6 +485,8 @@ Every time within 3 blocks; from 3 to 10 blocks the fix works.
 (Reader's file 03 no. 9.)
 
 ### R21-34 (C, proven): the crocodile's nest is missing from the creative menu
+
+**Status (2026-12-21): fixed (a2f9ec9d8): it is in the menu.**
 
 **In play (2026-12-21):** C. you look for the nest in the creative menu to place one: it is not there, though the eggs of the snail, the catfish, the bullfrog and the eagle are. Only `/give` brings it.
 **Where:** `S/registry/SavannaItems.java:234`; `S/SavannaEvents.java:574-581`.
@@ -684,6 +696,8 @@ nameless froglet is still marked as kept, so it does not fade, but frogs, crocod
 
 ### R21-49 (C, likely): where a river bends tightly round an oxbow lake, the river's low strip is cut away right beside the lake, and its water stands open like a glass wall
 
+**Status (2026-12-21): fixed (99f320450): an oxbow keeps 6.5 blocks from the river.**
+
 **In play (2026-12-21):** C. a crescent lake with one to three blocks of its edge missing on the river side: a face of still water a block over the strip, nothing holding it. The first time anything changes beside it (the player digs or places a block, a plant grows) it starts to run over the strip into the river and keeps running.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/worldgen/OxbowFeature.java:212`, `:280-300`, `:311`, `:395-413`; `savanna/src/main/java/com/antcolonies/savanna/worldgen/RiverBankFeature.java:150-166`, `:203-211`
 **Proof:** The oxbow is laid first (step `lakes`), the river's bank after it (step `local_modifications`), in the same chunk and in every neighbour made later. The oxbow only keeps its LAKE columns more than 5 blocks from the river (`:212`, so from 5.1). The rim columns beside them are not checked (`:280-300`), and `holdWater` makes the sides solid only at that moment (`:311`). Then `bank` cuts every soft column nearer than `4 +- 0.21` from the river's edge, that is up to about 4.7 blocks from the river water, down to the river's own height (`:150-166`). A lake column 5.1 from the river (5 along, 1 across) has its neighbour at 4.1: that neighbour is cut to height 62 while the lake's water stands at 63 or higher. Minecraft gives water put down while land is made no first tick (`WorldGenRegion.setBlock` only marks blocks with `hasPostProcess`), so it hangs until a neighbour changes.
@@ -695,6 +709,8 @@ How often: I copied the two shape rules into a small script on a flat floodplain
 
 ### R21-50 (C, proven): dead river catfish and tilapia lie on the bottom of rain pans, which have no fish
 
+**Status (2026-12-21): fixed (99f320450): no fish bones in rain pans.**
+
 **In play (2026-12-21):** C. in a pan out on the open savanna the player finds a rotting or bitten catfish or tilapia on the mud, though no fish can live there.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/worldgen/RiverRemainsFeature.java:53-54`, `:70-72`
 **Proof:** the remains are laid in any column of the group `savanna_waters`, which holds the rivers, the floodplain AND all the dry savannas. The water is looked for from 6 blocks over sea level down (`:70`), so every pan whose water stands at height 68 or lower counts. The algae, laid by the same rule a moment before, was given a second check that leaves the open savanna out (`RiverAlgaeFeature.java:43-46`, "a pan lays its own thin algae"); the remains never got it. One chunk in five that has such water gets one or two. The plan says pans have "no catfish or crocodiles" (`docs/plans/oxbows-and-pans.md` step 5) and `RiverZones` calls them "the fishless pans" (line 84).
@@ -705,6 +721,8 @@ How often: I copied the two shape rules into a small script on a flat floodplain
 
 ### R21-51 (C, proven): `/locate biome antcolonies:steppe_river` freezes the world for a while and then says there is none, even while you stand in it
 
+**Status (2026-12-21): open (02b725ed5): needs a step into Minecraft's own biome search; `/locate structure antcolonies:river_groves` finds the river.**
+
 **In play (2026-12-21):** C. the game offers the name when typing `/locate biome`, F3 shows it at the highland's rivers, but the command stops the server while it looks through the whole 6,400 block circle and then answers that it could not find one "within reasonable distance".
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/worldgen/SavannaRegion.java:119-126` (the entry "farther off than any climate")
 **Proof:** the entry only makes the world KNOW the biome; no climate ever answers it (offset 100), and the river's carver paints it onto the finished chunk instead. Minecraft's `/locate biome` (`LocateCommand.locateBiome` -> `BiomeSource.findClosestBiome3d`) does not look at chunks, only at what the climate answers: the name is in `possibleBiomes()`, so it does not stop early, and then it asks 401 x 401 places at every 64 blocks of height, about a million climate questions on the server's own lane, and finds nothing.
@@ -714,6 +732,8 @@ How often: I copied the two shape rules into a small script on a flat floodplain
 (Reader's file 09 no. 3.)
 
 ### R21-52 (C, likely): a warthog burrow dug over a chunk's edge gets a tree or a boulder planted in it when the next chunk is made
+
+**Status (2026-12-21): fixed (02b725ed5): a burrow keeps off planned trees and mounds, a boulder off a burrow; a thorn bush may still root on a burrow's roof.**
 
 **In play (2026-12-21):** C. now and then a new family's burrow has a young tree growing out of its roof or its trench, or a rock lying across the way in; the family cannot use it.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/worldgen/WarthogFamilyFeature.java:199-210`; `savanna/src/main/java/com/antcolonies/savanna/animal/WarthogBurrow.java:386-411`, `:419-461`; `savanna/src/main/java/com/antcolonies/savanna/worldgen/BoulderFeature.java:72`, `:137-143`; `savanna/src/main/java/com/antcolonies/savanna/worldgen/ThornThicketFeature.java:54`
@@ -726,6 +746,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-53 (C, likely: the unchecked side is proven, a step just there is not measured): a wide rain pool in the steppe's flat granite is not checked on its outermost side, so its water can run out over a step
 
+**Status (2026-12-21): fixed (99f320450): a wide pool is checked on every side.**
+
 **In play (2026-12-21):** C. now and then a small rain pool in the bare granite has water running out of one side.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/worldgen/RockPools.java:30-32`, `:45-57`
 **Proof:** the half-width is `wide * longer`, at most 2.0 x 1.6 = 3.2 (:30, :32). The check walks only 3 columns out each way (:45-46). With a half-width of 3 or more the column 3 out is dug as pool (:54), and its rim 4 out, which the rule at :48 would count as rim ((4-1)/3.2 is under 1), is never looked at.
@@ -735,6 +757,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 10 no. 1.)
 
 ### R21-54 (C, likely: that it can is proven, how often is my rough sum): Minecraft's own water and lava springs still break out of the walls of the steppe's gorges, big caves and kopje caverns
+
+**Status (2026-12-21): fixed (02b725ed5): no Minecraft springs in the rocky steppe and its river (its deep caves lose them too).**
 
 **In play (2026-12-21):** C. now and then a stream of water pours out of a bare cavern wall and floods the room it was built for (washing off the ferns, the salt crust and the like), or lava runs out of a cave or gorge wall into the lake, the river or among the trees, which it can set alight.
 **Where:** `savanna/src/main/resources/data/antcolonies/worldgen/biome/rocky_steppe.json` and `steppe_river.json` (both keep `minecraft:spring_water` and `minecraft:spring_lava` in their fluid springs step); no file in `neoforge/biome_modifier` takes them out, though `no_savanna_lava_pools.json` takes out the lava pools for the same lands
@@ -746,6 +770,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-55 (C, proven; how often not counted): anything lying on a dead log keeps the wood under it from ever crumbling
 
+**Status (2026-12-21): fixed (89a0b3f78): a log crumbles under what lies on it.**
+
 **In play (2026-12-21):** C. a log crumbles to pulp, but here and there a piece of it 1 to 3 blocks high stays, with a fallen branch (or the player's torch or carpet) on top. Those pieces stay for good.
 **Where:** `S/tree/HeartRot.java:346-367`; `S/tree/Forest.java:1172-1182`, `:1631-1644`; `S/tree/TreeFall.java:393-394`, `:456-458`; `S/registry/SavannaBlocks.java:134-136`
 **Proof:** 1. The look at a column starts one block over the log's top. The first thing there that is not the log's own, not air and not replaceable ends the look ("the ground under the log", 365), before any wood was met. 2. The column still counts as done (1176), and at the end the record goes. 3. A fallen branch is such a block: it has a place of its own on any firm top, and is not `replaceable`. The game puts them there itself: as a tree lands, the log is laid first (393) and then each broken stub drops as a branch straight down onto the first solid thing under it (394, 458, 1636-1639), which near the log's end is the log; and a living tree beside a log sheds branches onto it for the 90 to 150 days a sound log lies.
@@ -756,6 +782,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-56 (C, proven): in creative, the middle mouse button on nearly any block of a thorn tree gives nothing
 
+**Status (2026-12-21): fixed (9028d0287): it gives the wood, root or leaves.**
+
 **In play (2026-12-21):** C. the player building in creative points at the trunk, a bough or the crown of an umbrella or camel thorn and presses the middle mouse button to get that wood or those leaves. Nothing comes to the hand. The same on every trunk and bough of the shepherd's tree, corkwood, rock fig, the river trees and the dead leadwood; only the newer trees' leaves (not the shepherd's tree's) and the baobab, fig, palm and mopane answer.
 **Where:** `S/block/AcaciaTrunkBlock.java`, `AcaciaLimbBlock.java`, `CubeWoodBlock.java`, `AcaciaRootBlock.java`, `AcaciaHangingBlock.java`, `AcaciaLeavesBlock.java`; Minecraft's `Block.java:447-449`; compare `S/block/bush/PlantGuardBlock.java:157`
 **Proof:** The button asks the block for its item (`getCloneItemStack`), and Minecraft's answer is "this block's own item". These blocks have no item (their logs and leaves are other blocks), so the answer is empty. Of all the mod's blocks only the bushes, the flats' plants and the giant mushroom give an answer of their own. The same fault was found on the bushes (R18-15).
@@ -765,6 +793,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 11 no. 7.)
 
 ### R21-57 (C, proven): a reed planted in water two blocks deep stays a stub under the water for good
+
+**Status (2026-12-21): fixed (99f320450): it grows up through it (test `aReedInWaterTwoDeepGrowsUpThroughIt`).**
 
 **In play (2026-12-21):** C. you plant papyrus/reeds in water 2 blocks deep, where the game lets you, and only one block stands on the bed under the surface. It never grows, though a reed planted at the water's edge or in water 1 deep grows 2 to 3 blocks over the water. A reed of new land standing in 2 deep water that you cut at its second block (still under water) never comes back either.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/block/ReedBlock.java:94-101` (planted as one block), `:180-184` (`rootsHere` allows water 1 or 2 deep), `:213-219` (`fullHeight` counts the blocks under water), `:238-245` (`grow`).
@@ -792,6 +822,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-59 (C, proven): when a rain pool on the granite dries up, a lily pad or lotus on it is left hanging in the air
 
+**Status (2026-12-21): fixed (99f320450): they drop when the pool dries.**
+
 **In play (2026-12-21):** C. you put a lily pad (or a blue Nile lotus) on a rain pool of a kopje or of the flat rock. After some dry days the pool empties at once and the pad stays a block over the bare rock, floating, until you break something beside it or rain fills the pool again.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/block/ground/RockPoolBlock.java:47-58` (line 53).
 **Proof:** the pool's water is changed to air with `UPDATE_CLIENTS` only and no neighbour is told. A lily pad (`WaterlilyBlock`, a `BushBlock`) and the lotus (`GrownLilyBlock.java:171-175`) look at the water under them only when a neighbour tells them of a change; neither asks on a random tick (`BlueNileLotusBlock.java:263-276`). The pool does dry with a pad on it: the water block under it is still plain water and `isRainingAt` two blocks up says no rain. Needs a player to plant one; new land lays neither there.
@@ -801,6 +833,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 12 no. 3.)
 
 ### R21-60 (C, proven): shears and Silk Touch give nothing from the leaves of nine trees
+
+**Status (2026-12-21): fixed (a2f9ec9d8): the leaves come whole.**
 
 **In play (2026-12-21):** C. The player shears the leaves of a corkwood, rock fig, river willow, waterberry, wild olive, river bushwillow, fever tree, mopane or shepherd's tree, as in Minecraft, to build with them, and gets nothing (or a seedling or a stick by luck). The leaves of the acacias, the baobab and the sycamore fig do come off whole. Eight of the nine have a leaf item in the creative menu that survival can never get; the shepherd's tree has none at all.
 **Where:** `savanna/src/main/resources/data/antcolonies/loot_table/blocks/` : `corkwood_leaves`, `rock_fig_leaves`, `river_willow_leaves`, `waterberry_leaves`, `wild_olive_leaves`, `river_bushwillow_leaves`, `fever_tree_leaves`, `mopane_leaves`, `shepherds_tree_leaves` (`.json`); compare `fig_leaves.json`
@@ -813,6 +847,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-61 (C, proven): being killed by a falling tree or branch soon after a fight shows a code name in the chat
 
+**Status (2026-12-21): fixed (a2f9ec9d8): a whole sentence.**
+
 **In play (2026-12-21):** C. A lion or another player hits you, and within a few seconds a tree or a dead branch comes down and kills you. The death screen and the chat read "death.attack.antcolonies.falling_tree.player" and not a sentence. With no fight before it, the sentence is right.
 **Where:** `savanna/src/main/resources/assets/antcolonies/lang/en_us.json:92-93`; `tree/TreeFall.java:510`, `tree/Forest.java:1583`
 **Proof:** Both hits are made with no attacker. For such a hit Minecraft (`DamageSource.getLocalizedDeathMessage`, lines 80 to 85) looks whether the dead one was lately hurt by a player or a mob (`LivingEntity.getKillCredit`, 1814) and if so asks for the sentence's name with `.player` at the end. The language file has that second sentence for the thorns (line 118) but not for the tree and the branch.
@@ -822,6 +858,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 13 no. 3.)
 
 ### R21-62 (C, proven): the recipe book never shows 33 of the mod's 57 recipes
+
+**Status (2026-12-21): fixed (23c8dd1e4): every recipe unlocks by having its main ingredient.**
 
 **In play (2026-12-21):** C. A player gathers corkwood logs, tsamma melons, truffles, savanna stone or a catfish and opens the green recipe book: nothing of the mod's is there, though Minecraft's own logs, stone and fish would have put their recipes in it. All twelve plank recipes are missing, so the book gives no sign that these logs can be used at all. Once the player has made a thing by hand it does appear. The camel thorn's and baobab's doors, stairs, boats and signs do show up by themselves.
 **Where:** `savanna/src/main/resources/data/antcolonies/advancement/recipes/` (24 files, for the two old woods only)
@@ -833,6 +871,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-63 (C, proven): the composter takes nothing of the mod's, and a dispenser throws its boats and fish bucket out as items
 
+**Status (2026-12-21): fixed (ed05788a7): the composter takes the savanna's plants, a dispenser launches its boats and empties its fish bucket.**
+
 **In play (2026-12-21):** C. A player with a chest full of savanna seeds, seedlings, leaves, dry grass, berries and melon slices holds them to a composter: nothing happens, where Minecraft's own seeds, leaves, grass, berries and slices make bone meal. And a dispenser facing water, loaded with a camel thorn or baobab boat, or a bucket of tilapia, spits out the item; with Minecraft's boats and fish buckets it sets the boat on the water and lets the fish swim.
 **Where:** `savanna/src/main/resources/data/neoforge/data_maps/item/` (only `furnace_fuels.json`; no `compostables.json`); no `DispenserBlock` anywhere in the two mods' code
 **Proof:** The composter reads its list only from the `compostables` data map (`ComposterBlock.getValue`, 488 to 492) and Minecraft's list names its own items one by one (lines 77 to 162), not by group. A dispenser looks the item up in a table and, not finding it, throws it (`DispenserBlock.java:51-53, 113`); Minecraft fills in its own boats and buckets one by one (`DispenseItemBehavior.java:208-250`), NeoForge fills in only spawn eggs (`DeferredSpawnEggItem.java:84`). Neither mod adds a line to either.
@@ -842,6 +882,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 13 no. 5.)
 
 ### R21-64 (C, proven): a raisin bush can never be planted or placed, not even in creative
+
+**Status (2026-12-21): fixed (02b725ed5): raisin berries plant a sprout, as sweet berries do (test `aRaisinBerryPlantsASprout`).**
 
 **In play (2026-12-21):** C. The player likes the raisin bushes and wants one by the house. Picking one gives berries and raisins, breaking it gives sticks and the fruit, and neither the berries nor the raisins can be put in the ground. There is no seed, no bush in the creative menu, and the middle mouse button on a bush gives nothing. A bush that is dug away never comes back. Every other bush, flower and pan plant of the savanna has a seed, bulb or cutting that plants it.
 **Where:** `S/registry/SavannaItems.java:281-284` (both fruits are plain food), `S/registry/RaisinBushBlocks.java:24-39` (three blocks, no item), `data/antcolonies/loot_table/blocks/raisin_bush.json` (sticks only), `S/block/bush/RaisinBushBlock.java:350-357` (adds the fruit)
@@ -853,6 +895,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 
 ### R21-65 (C, proven): the swords and tridents made for insects and water animals do nothing more to the mod's
 
+**Status (2026-12-21): fixed (ed05788a7): entity tags; termites and Matabele left out.**
+
 **In play (2026-12-21):** C. A player hits a king baboon spider, a cricket or a bee with a Bane of Arthropods sword, or a crocodile, shark or catfish with an Impaling trident, and it hurts them no more than a plain one, though the same weapon does its work on Minecraft's spider and cod. Most of the insects have so little life that one blow kills them anyway; it shows on the spider (8 health), the catfish (12), the crocodile (40) and the shark (50).
 **Where:** `savanna/src/main/resources/data/minecraft/tags/entity_type/` (only `can_breathe_under_water.json`)
 **Proof:** Both enchantments ask whether the animal is on a list: `sensitive_to_bane_of_arthropods` (which is `arthropod`) and `sensitive_to_impaling` (which is `aquatic`). Minecraft's lists name its own animals; neither mod adds one, and no code asks for the enchantments.
@@ -862,6 +906,8 @@ How often (worked out, not measured): about 1 burrow in 40; young trees stand in
 (Reader's file 13 no. 7.)
 
 ### R21-66 (C, proven): three items are missing from the creative menu
+
+**Status (2026-12-21): fixed (a2f9ec9d8): all three are in it.**
 
 **In play (2026-12-21):** C. In creative the player finds figs and doum nuts but not the green fig and green doum nut that come off an unripe bunch, and every kind of eggs and nests but the crocodile's.
 **Where:** `S/SavannaEvents.java:414-690` (the menu's lists); `S/registry/SavannaItems.java:234, 276, 339`
