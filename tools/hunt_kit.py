@@ -127,6 +127,139 @@ def spring(rows, dt, lag, damping=0.6):
     return [list(r) for r in zip(*cols)]
 
 
+# --- turning in space ---------------------------------------------------------------------------------------------------
+def quat(m):
+    """A turn (matrix) as a quaternion."""
+    t = m[0][0] + m[1][1] + m[2][2]
+    if t > 0:
+        s = math.sqrt(t + 1.0) * 2
+        q = [s / 4, (m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s]
+    else:
+        i = max(range(3), key=lambda k: m[k][k])
+        j, k = (i + 1) % 3, (i + 2) % 3
+        s = math.sqrt(max(1e-12, 1.0 + m[i][i] - m[j][j] - m[k][k])) * 2
+        q = [(m[k][j] - m[j][k]) / s, 0.0, 0.0, 0.0]
+        q[1 + i], q[1 + j], q[1 + k] = s / 4, (m[j][i] + m[i][j]) / s, (m[k][i] + m[i][k]) / s
+    n = math.sqrt(sum(c * c for c in q))
+    return [c / n for c in q]
+
+
+def qmat(q):
+    w, x, y, z = q
+    return [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+            [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+            [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]]
+
+
+def qmul(a, b):
+    return [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3], a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+            a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1], a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]]
+
+
+def qinv(q):
+    return [q[0], -q[1], -q[2], -q[3]]
+
+
+def qlog(q):
+    """The turn as a vector (its axis, as long as its half angle), the short way round."""
+    if q[0] < 0:
+        q = [-c for c in q]
+    n = math.sqrt(q[1] ** 2 + q[2] ** 2 + q[3] ** 2)
+    k = math.atan2(n, q[0]) / n if n > 1e-9 else 1.0
+    return [c * k for c in q[1:]]
+
+
+def qexp(v):
+    n = math.sqrt(sum(c * c for c in v))
+    k = math.sin(n) / n if n > 1e-9 else 1.0
+    return [math.cos(n), v[0] * k, v[1] * k, v[2] * k]
+
+
+class turns:
+    """track's twin for a turn in space: {seconds: matrix} as one flowing turn, never stopping at a key it only passes. Two
+    neighbouring keys must lie less than half a circle apart (it takes the short way)."""
+
+    def __init__(self, keys):
+        ks = sorted((float(t), quat(m)) for t, m in keys.items())
+        self.t, self.q = [k[0] for k in ks], [k[1] for k in ks]
+        n = len(ks)
+        self.r = [qlog(qmul(qinv(self.q[i]), self.q[i + 1])) for i in range(n - 1)]
+        h = [self.t[i + 1] - self.t[i] for i in range(n - 1)]
+        self.m = [[0.0] * 3 for _ in range(n)]
+        for i in range(1, n - 1):
+            for c in range(3):
+                a, b = self.r[i - 1][c] / h[i - 1], self.r[i][c] / h[i]
+                if a * b > 0:
+                    w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+                    self.m[i][c] = (w1 + w2) / (w1 / a + w2 / b)
+
+    def __call__(self, t):
+        T = self.t
+        if t <= T[0] or len(T) == 1:
+            return qmat(self.q[0])
+        if t >= T[-1]:
+            return qmat(self.q[-1])
+        i = 0
+        while t > T[i + 1]:
+            i += 1
+        h = T[i + 1] - T[i]
+        u = (t - T[i]) / h
+        b1, b3 = [c * h / 3 for c in self.m[i]], [c * h / 3 for c in self.m[i + 1]]
+        b2 = qlog(qmul(qmul(qinv(qexp(b1)), qexp(self.r[i])), qinv(qexp(b3))))
+        q = self.q[i]
+        for b, w in ((b1, 1 - (1 - u) ** 3), (b2, u * u * (3 - 2 * u)), (b3, u ** 3)):
+            q = qmul(q, qexp([c * w for c in b]))
+        return qmat(q)
+
+
+def unit(v):
+    m = math.sqrt(sum(c * c for c in v))
+    return [c / m for c in v]
+
+
+def cross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+class Line:
+    """The line a hunt runs along: s px along it (yaw degrees from the stage's front), y up, n to its left. Poses are set in
+    these terms: a body lies "nose along the line, back to its far side"."""
+
+    def __init__(self, yaw=0.0, x=0.0, z=0.0):
+        r = math.radians(yaw)
+        self.yaw, self.o = yaw, (x, z)
+        # (yaw + turns to the left, as mk.stage_vectors has it)
+        d, left = mk.stage_vectors(yaw)
+        self.d, self.left, self.r = d, left, r
+
+    def __call__(self, s, y, n=0.0):
+        return [self.o[0] + self.d[0] * s + self.left[0] * n, y, self.o[1] + self.d[1] * s + self.left[1] * n]
+
+    def way(self, v):
+        return [self.d[0] * v[0] + self.left[0] * v[2], v[1], self.d[1] * v[0] + self.left[1] * v[2]]
+
+    def of(self, p):
+        a, b = p[0] - self.o[0], p[2] - self.o[1]
+        return [a * self.d[0] + b * self.d[1], p[1], a * self.left[0] + b * self.left[1]]
+
+    def place(self, s, n, yaw):
+        p = self(s, 0.0, n)
+        return (p[0], p[2], self.yaw + yaw)
+
+    def at(self, p, ds=0.0, dy=0.0, dn=0.0):
+        s, y, n = self.of(p)
+        return self(s + ds, y + dy, n + dn)
+
+    def matrix(self, fwd, up):
+        """The turn on the stage of a body whose nose points along fwd and whose back faces up, both (s, y, n)."""
+        b = [-c for c in unit(self.way(fwd))]
+        u = unit(self.way(up))
+        k = sum(x * y for x, y in zip(u, b))
+        u = unit([x - k * y for x, y in zip(u, b)])
+        x = cross(u, b)
+        return [[x[i], u[i], b[i]] for i in range(3)]
+
+
 # --- poses ------------------------------------------------------------------------------------------------------------
 def copy_pose(p):
     return {b: {c: list(v) for c, v in chans.items()} for b, chans in p.items()}
@@ -271,6 +404,32 @@ class Actor:
         d = vsub(self.to_local(place, at), self.local(pose, bone, q))
         add(pose, "body" if self.cat else "waist", position=d)      # (its parents never turn, so this shift is the stage's)
 
+    def facing(self, place):
+        """The stage turn of a body at this place."""
+        o = self.to_stage(place, [0.0, 0.0, 0.0])
+        cols = [[c / self.size for c in vsub(self.to_stage(place, v), o)] for v in ([1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0])]
+        return [[cols[j][i] for j in range(3)] for i in range(3)]
+
+    def turned(self, pose, place, bone):
+        """How a bone is turned on the stage (matrix)."""
+        return mat_mul(self.facing(place), self.fk(pose, bone)[1])
+
+    def turn_to(self, pose, place, bone, m):
+        """Turns a bone so that on the stage it is turned as m, whatever carries it."""
+        par = self.parent[bone]
+        P = mat_mul(self.facing(place), self.fk(pose, par)[1]) if par else self.facing(place)
+        r = list(rot(mat_mul(transpose(P), m)))
+        pose.setdefault(bone, {})["rotation"] = nearest_turn(r, pose.get(bone, {}).get("rotation", [0.0] * 3))
+
+    @property
+    def trunk_bone(self):
+        return "body" if self.cat else "waist"
+
+    def drop(self, pose, place, sink=0.4, only=None):
+        """The body let down (or lifted) till it lies on the ground."""
+        only = only or ("chest", "waist", "hips", "body")
+        add(pose, self.trunk_bone, position=[0.0, -(self.low(pose, place, only)[0] + sink) / self.size, 0.0])
+
     # a foot on a place
     def leg(self, pose, place, tag, at=None, level=0.0, toe=0.0, yaw=0.0, fk=None, blend=1.0, tip=None, pole=None,
             hock=None, upper=None):
@@ -370,6 +529,108 @@ def solve(A, b):
                 f = M[i][c] / M[c][c]
                 M[i] = [a - f * k for a, k in zip(M[i], M[c])]
     return [M[i][n] / M[i][i] if abs(M[i][i]) > 1e-12 else 0.0 for i in range(n)]
+
+
+# --- from key poses to motion -----------------------------------------------------------------------------------------------
+class Score:
+    """Key poses {seconds: (pose, place)} played as one motion: the trunk goes through its keys as a body in space (its
+    place and its turn on the stage, whatever the root does), every other joint through its own; lag {bone's name start:
+    seconds} makes a part follow the one that leads it. path {seconds: (x, z, yaw)} is where the game has the animal."""
+
+    def __init__(self, actor, keys, path, lag=None, anchor=None):
+        self.a, self.path = actor, track(path)
+        self.lag = lag or {}
+        tb = self.tb = actor.trunk_bone
+        self.anchor = anchor or tb
+        self.pos = track({t: actor.point(p, pl, self.anchor) for t, (p, pl) in keys.items()})
+        self.turn = turns({t: actor.turned(p, pl, tb) for t, (p, pl) in keys.items()})
+        bones = {b for p, _ in keys.values() for b in p}
+        self.rot, self.off = {}, {}
+        for b in bones:
+            if b == tb or b == "root":
+                continue
+            rs = {t: p.get(b, {}).get("rotation", [0.0] * 3) for t, (p, _) in keys.items()}
+            if any(any(abs(v) > 1e-6 for v in r) for r in rs.values()):
+                self.rot[b] = turns({t: euler(r) for t, r in rs.items()})
+            os_ = {t: p.get(b, {}).get("position", [0.0] * 3) for t, (p, _) in keys.items()}
+            if any(any(abs(v) > 1e-6 for v in r) for r in os_.values()):
+                self.off[b] = track(os_)
+        self.late = {b: max([v for k, v in self.lag.items() if b.startswith(k)] or [0.0]) for b in bones}
+
+    def place(self, t):
+        return tuple(self.path(t))
+
+    def pose(self, t, place, extra=None):
+        """The pose at t: extra {bone: [x, y, z]} are degrees added to joints (a shake, a jerk, a breath) before the body is
+        hung at its place."""
+        p = {}
+        for b, tr in self.rot.items():
+            p[b] = {"rotation": list(rot(tr(t - self.late[b])))}
+        for b, tr in self.off.items():
+            p.setdefault(b, {})["position"] = tr(t - self.late[b])
+        for b, r in (extra or {}).items():
+            if b != self.tb:
+                add(p, b, rotation=r)
+        m = self.turn(t)
+        if extra and self.tb in extra:
+            m = mat_mul(m, euler(extra[self.tb]))
+        p[self.tb] = {"rotation": list(rot(mat_mul(transpose(self.a.facing(place)), m)))}
+        self.a.put(p, place, self.anchor, None, self.pos(t))
+        return p
+
+
+class Feet:
+    """What each foot stands on, and when: {tag: [(from, to, what, ...), ...]}, what being
+         "ground", (x, y, z), {toe, yaw}     flat on the ground at a stage point (y: the joint's height over its rest)
+         "hide", bone, q, {level, tip}       on a point of the other animal's bone
+         "free"                              as the key poses have it.
+    Between two of them the foot travels: lift is how high it is picked up on the way."""
+
+    def __init__(self, actor, script):
+        self.a, self.s = actor, script
+
+    def spot(self, tag, st, other):
+        if st[2] == "ground":
+            x, y, z = st[3]
+            return [x, self.a.home[tag][1] * self.a.size + y, z], 1.0, (st[4] if len(st) > 4 else {})
+        if st[2] == "hide":
+            o = st[5] if len(st) > 5 else {}
+            actor, pose, place = other
+            return actor.point(pose, place, st[3], st[4]), o.get("level", 0.0), o
+        return None, 0.0, {}
+
+    def put(self, t, pose, place, other=None, notes=None):
+        for tag, rows in self.s.items():
+            i = 0
+            while i + 1 < len(rows) and t >= rows[i + 1][0]:
+                i += 1
+            here, nxt, w = rows[i], None, 0.0
+            if t > here[1] and i + 1 < len(rows):
+                nxt = rows[i + 1]
+                w = clamp((t - here[1]) / max(1e-6, nxt[0] - here[1]))
+            p, lv, o = self.spot(tag, here, other)
+            if nxt is None:
+                if p is not None:
+                    miss = self.a.leg(pose, place, tag, p, level=lv, toe=o.get("toe", 0.0), yaw=o.get("yaw", 0.0), pole=o.get("pole"), tip=o.get("tip"))
+                    if notes is not None and miss > 0.6:
+                        notes.append((round(t, 3), tag, round(miss, 1)))
+                continue
+            e = mk.ease(w)
+            q, lv2, o2 = self.spot(tag, nxt, other)
+            if p is None and q is None:
+                continue
+            toe, yaw = [o.get(k, 0.0) + (o2.get(k, 0.0) - o.get(k, 0.0)) * e for k in ("toe", "yaw")]
+            free = [pose.get(b, {}).get("rotation", [0.0] * 3) for b in self.a.seg[tag]]
+            if p is None or q is None:                       # taken from the air, or let go into it
+                k = e if p is None else 1.0 - e
+                self.a.leg(pose, place, tag, q if p is None else p, level=(lv2 if p is None else lv) * k ** 2, toe=toe, yaw=yaw, fk=free, blend=k,
+                           pole=(o2 if p is None else o).get("pole"))
+            else:
+                at = mixv(p, q, e)
+                up = o2.get("lift", 0.0) * math.sin(math.pi * w)
+                at[1] += up
+                fold = -o2.get("fold", 6.0 * o2.get("lift", 0.0)) * math.sin(math.pi * clamp(1.5 * w)) if w < 0.667 else 0.0
+                self.a.leg(pose, place, tag, at, level=lv + (lv2 - lv) * e, toe=toe + fold, yaw=yaw, pole=o2.get("pole") or o.get("pole"))
 
 
 # --- how deep the two are in each other ---------------------------------------------------------------------------------
