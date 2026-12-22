@@ -21,6 +21,24 @@ everything else, it leaps, and a lioness it had not seen rises under the leap an
 | +2.8 to +3.4 | she is up over it, already on the neck, the body behind it, its legs away from her |
 | after | a long still hold, she lies or crouches behind the neck, only breathing |
 
+**Warthog.** "Mother Lioness Hunts Warthog" (BBC Earth, youtube U9JXMNVRf-U), 1:50 to 2:22, the best there is: open ground, one against one.
+"VLBBvW1fFEc": lions hauling one out of a burrow, braced low, hips high, pulling backward.
+
+| Film time | What happens |
+|---|---|
+| 110.4 to 111.9 | flat out behind it, her head low, level with its rump, her tail up as a rudder; it runs low, head up, its tail a stiff thin aerial |
+| 112.0 to 112.2 | it breaks sideways and turns to face her: the back end skids round, the head comes up |
+| 112.3 to 112.6 | she is over it, chest on its shoulders, both still going forward |
+| 112.8 to 113.5 | down together in dust; she is thrown right round it and comes out on its other side, still holding |
+| 129.3 to 131.0 | the long struggle: it SITS, rump and hind legs down, propped on stiff forelegs spread wide, head forced up and back, tusks beside her cheek; she stands behind its shoulder, jaws in the side of the neck, forepaw over it |
+| 131.0 to 132.6 | it swings its head: she is walked round it, small hurried steps, her back end swinging out, never letting go |
+| 132.7 to 133.0 | it heaves itself up on the forelegs in one jerk; her head and shoulders are thrown sideways with it |
+| 133.2 to 137 | she leans back against it with all her weight, hips low, hind legs braced and stepping, tail out stiff for balance; it slides back down onto its hip |
+| 119 to 121 | (cut in) the throat hold: it is on its back, forelegs folded up and slack, she lies behind, eyes shut, shaking a little |
+
+What makes it unlike the impala: nobody flies. It is all shoving, close to the ground, both sets of feet always looking for grip, and it is
+strong enough to walk her round.
+
 ### The three rivals and the choice (22 December)
 
 | Way in | Its idea | What I took |

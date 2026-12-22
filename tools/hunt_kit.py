@@ -954,6 +954,17 @@ def own_pace(actor, clip):
         write_as(f, raw, plan)
 
 
+def still_clip(actor, key, pose):
+    """A clip that only holds this pose (dead prey as its duet left it), its root at rest."""
+    f = ASSETS / f"animations/entity/{actor.name}.animation.json"
+    raw = f.read_text(encoding="utf-8")
+    data = json.loads(raw)
+    bones = {b: {ch: {"0": [round(x, 3) for x in v]} for ch, v in chans.items() if any(abs(x - (ch == "scale")) > 5e-4 for x in v)}
+             for b, chans in pose.items() if b != "root"}
+    data["animations"][key] = {"animation_length": 1.0, "loop": "hold_on_last_frame", "bones": {b: c for b, c in bones.items() if c}}
+    write_as(f, raw, data)
+
+
 def write_duet(a, b, name, clip_a, clip_b, spec, about):
     """Puts both clips in the game's own animation files and the duet in A's body plan (then: tools/duets.py write). Only
     these keys are touched."""

@@ -936,7 +936,7 @@
    "entry_clip_a": "ambush_freeze",
    "entry_clip_b": "idle",
    "exit_clip_a": "pant",
-   "exit_clip_b": "dead",
+   "exit_clip_b": "dead_limp",
    "soft_bones": [
     "leg_fl_2",
     "leg_fr_2",
@@ -959,7 +959,7 @@
      "kind": "event"
     },
     {
-     "t": 1.75,
+     "t": 1.68,
      "name": "caught in the air",
      "kind": "contact",
      "bone_a": "leg_fl_paw",
@@ -967,17 +967,17 @@
      "max_gap": 2.5
     },
     {
-     "t": 2.16,
+     "t": 2.09,
      "name": "her back on the ground, dust",
      "kind": "event"
     },
     {
-     "t": 2.27,
+     "t": 2.19,
      "name": "it lands on its neck, dust",
      "kind": "event"
     },
     {
-     "t": 2.35,
+     "t": 2.28,
      "name": "its rump lands, dust",
      "kind": "event"
     },
@@ -990,7 +990,7 @@
      "max_gap": 2.5
     },
     {
-     "t": 5.06,
+     "t": 4.99,
      "name": "down again, dust",
      "kind": "event"
     },
