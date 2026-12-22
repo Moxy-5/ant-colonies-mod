@@ -163,16 +163,8 @@ final class RockPythonMind {
             to = p.isInWater() ? null : water(p);           // (already in the water: away through it)
             water = to != null;
             if (to == null) {
-                // well away, never a spot a few blocks off: the farthest from what it flees of a few tries
                 Vec3 from = p.fleeFrom == null ? p.position() : p.fleeFrom;
-                double best = -1;
-                for (int i = 0; i < FLEE_TRIES && best < FLEE_FAR; i++) {
-                    Vec3 at = DefaultRandomPos.getPosAway(p, 20, 7, from);
-                    if (at != null && at.distanceTo(from) > best) {
-                        best = at.distanceTo(from);
-                        to = at;
-                    }
-                }
+                to = awayFrom(p, from);
             }
             if (to == null) {
                 p.fleeUntil = p.tickCount;
@@ -210,6 +202,28 @@ final class RockPythonMind {
             p.fleeUntil = Math.min(p.fleeUntil, p.tickCount);
             p.foe = null;
             to = null;
+        }
+
+        /**
+         * A spot well away, never a few blocks off: the farthest from what it flees of a few tries; null if there is none.
+         * On land each is lifted out of the ground onto it: picked at any height, only one at just the ground's own counted,
+         * and one flight in thirty found none and was over before it began (BUGS 692).
+         */
+        @Nullable
+        private static Vec3 awayFrom(RockPythonEntity p, Vec3 from) {
+            Vec3 far = null;
+            double best = -1;
+            for (int i = 0; i < FLEE_TRIES && best < FLEE_FAR; i++) {
+                Vec3 at = p.isInWater() ? DefaultRandomPos.getPosAway(p, 20, 7, from) : null;   // (through the water, if it can)
+                if (at == null) {
+                    at = LandRandomPos.getPosAway(p, 20, 7, from);
+                }
+                if (at != null && at.distanceTo(from) > best) {
+                    best = at.distanceTo(from);
+                    far = at;
+                }
+            }
+            return far;
         }
 
         /** The nearest water's surface within {@link #FLEE_WATER} blocks (looked at in rings), or null. */
