@@ -66,6 +66,7 @@ was made alone, to be glued to any hunter later. Its trunk was one stiff block, 
 - **The face tells it first:** ears, eyes and jaw show fear, hunger or relief just before the body moves. A look back while fleeing.
 - **Stillness is chosen.** A dead still beat before a joke or a strike. In a long hold she breathes, braces a foot, her tail moves.
 - **An end.** What does it do when it is over? That is often what people remember.
+- **The same move twice** tells what an animal has learnt: the second time the other one waits for it.
 
 ## What spoils it
 
@@ -75,6 +76,8 @@ was made alone, to be glued to any hunter later. Its trunk was one stiff block, 
 - Jumping to the other extreme after a note. "Too twisted" did not mean "make it a joke": mend what was named and keep the rest.
 - A point the watcher cannot see: nobody can tell that a mouth shut on meat is laughing.
 - Blood or gore beyond what the game already shows.
+- A body hung from a mouth or rolled right over can end one whole turn too far in its numbers: it looks right, then spins once as the next
+  clip begins. `clip_check` calls it "the long way round"; `unwound` in `tools/cheetah_hare_duet.py` takes it out unseen.
 
 ## The close look (the checker cannot see these)
 

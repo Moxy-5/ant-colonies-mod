@@ -41,7 +41,7 @@ size: for whoever wants to see a hunt.
 ## Not built (not for now)
 
 - Cubs (Neon has no cub model), pairs and brothers, breeding.
-- Other prey (gemsbok calves, hares, warthog piglets).
+- Other prey: gemsbok calves, warthog piglets, and the scrub hare, whose scene is drawn and waits for its code (below).
 - Leaning into its turns (the body plan's `turns.bow`).
 - Its own sounds: cat and fox sounds stand in.
 
@@ -98,6 +98,45 @@ way; 4.1 to 5 it pushes up, slips back, pushes; 6.6 a swallow; 7.1 to 8.9 the pa
 - A fright drops it (up by `rest_up`); saved in the middle, it pants from the start.
 - Both play once, never as loops: the breath slows from about 2.8 to 1.2 a second, and a loop would start it over.
 - The lying posture in the body plan already holds `pant`, so any change to or from it is walked through.
+
+## The hare (2026-12-22; the scene is in the files, no game code yet)
+
+`cheetah_hare_catch` in `duets/cheetah.json`: `duet_cheetah_hare_a` (the cheetah's file) and `duet_cheetah_hare_b` (the hare's), 14.2 s,
+made by `tools/cheetah_hare_duet.py`. **The trick that works once.** The hare cannot outrun her, so it doubles back under her chin, and
+when she has turned it springs over her, lands behind her and lies flat behind her own tail. She looks for it everywhere but there, until
+her tail lies down on it and one ear goes up. A long look over her shoulder. It does its trick again; this time she sits and waits
+for it to come down. One paw, the neck, and then the size of it: she carries it, lays it down, and is not sure it is over.
+
+**When it starts.** Out of a straight sprint at a running hare on open flat ground, the hare 36 px (2.25 blocks) ahead of her and
+running the same way. The scene stands on the hare (`Duets.Stage.onB`), where it will be `lead()` ticks on, as in `CheetahHunt.strike`;
+she is eased onto her spot in that time. Both pictures join: `sprint` and `run` in, `idle` and `dead` out. Sizes 0.9 and 1.0, as they are.
+
+**Room.** A circle of 80 px (10 blocks across), but only the squares the two really cover must be flat and open (`"ground": "bodies"`),
+a strip up to 3.5 blocks wide. No water. Where it does not fit: `pounce`, and the hare falls, as with the impala.
+
+| Tick | Beat | For the code |
+|---|---|---|
+| 20 | `hare_jink` | dust at the hare's feet |
+| 23 | `cat_slide` | dust under all four of her feet for 10 ticks, a skid (gravel or sand step) |
+| 41, 134 | `hare_up`, `hare_up_again` | dust, a soft jump |
+| 56 | `hare_lands` | a light thud |
+| 58 | `cat_stops` | dust at her forefeet |
+| 68 | `cat_sniffs` | two short sniffs |
+| 100, 102 | `tail_touch`, `hare_ear` | no sound at all: the stillness is the joke |
+| 149 | `paw_hook` | a swipe |
+| 156 | `hare_down` | a thud, dust; from here nothing can save it |
+| 165 | `nape_bite` | the bite, and the hare's squeal (rabbit death sound) |
+| 187 | `hare_still` | it is dead: health to 0 at the end of the scene, not here |
+| 236 | `hare_laid` | a soft thud |
+| 254 | `paw_on_it` | she pants from here (jaw and ribs are in the clip) |
+
+**After it.** The hare lies in its `dead` pose, 19 px in front of her, her paw just off it: a body or small meal must appear in that place and
+turn. She goes on with `idle` and then the panting. It is a small meal: about a fifth of an impala's (a pick for whoever builds it).
+
+**Broken off.** Up to tick 149 the hare is free, so a fright or a lost chunk lets it run on alive; after that it is caught.
+
+**Still weak.** The two springs, over 1.2 blocks high, are a pick for the fun of it, likely higher than life. Its very last pose is the game's own
+straight-legged `dead`, stiffer than the limp body she carried. In grass as tall as a hare the hiding will be hard to see.
 
 ## The lookout (2026-12-22; in the game: `CheetahGoals.DayGoal`)
 
