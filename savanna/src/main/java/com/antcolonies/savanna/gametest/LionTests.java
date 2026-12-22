@@ -234,6 +234,33 @@ public class LionTests {
         stepsUpAndDown(helper, SavannaEntities.LION_CUB.get(), "the cub");
     }
 
+    @GameTest(template = "arena", timeoutTicks = 300, skyAccess = true)
+    public static void aCubLeapsQuicklyToCover(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, 0, 0);
+        BlockPos den = helper.absolutePos(new BlockPos(10, GROUND, 5));
+        LionEntity cub = lion(helper, SavannaEntities.LION_CUB.get(), 10, 5, -90, den, 0, null, 0);
+        LionEntity mother = lion(helper, SavannaEntities.LIONESS.get(), 20, 5, -90, den, 0, null, 0);
+        mother.setPos(mother.getX(), mother.getY() + 1, mother.getZ());
+        mother.setNoAi(true);
+        cub.life().setOwnSize(1.0F);
+        cub.led = true;
+        ServerPlayer threat = player(helper, 5, 5);
+        helper.runAtTickTime(3, () -> cub.hurt(helper.getLevel().damageSources().playerAttack(threat), 1.0F));
+        helper.onEachTick(() -> {
+            hold(helper, threat, 5, 5);
+            if (cub.rider().play() != null) {
+                remove(helper, threat);
+                helper.assertTrue("escape_up_1000".equals(cub.rider().clip()), "wrong leap while hiding: " + cub.about());
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(290, () -> {
+            remove(helper, threat);
+            helper.fail("cub did not leap to cover: " + cub.about());
+        });
+    }
+
     // --- its day -----------------------------------------------------------------------------------------------------------
 
     /**

@@ -51,6 +51,12 @@ public class OxbowFeature extends Feature<NoneFeatureConfiguration> {
     public static final int ACROSS_MIN = 16, ACROSS_MAX = 32;
     /** Blocks of floodplain between the oxbow's ends and the river (my pick; past the river's 4-block low strip). */
     public static final int NECK_MIN = 5, NECK_MAX = 8;
+    /**
+     * How far every block of the lake lies from the river: its bank (1.5 blocks more) past the river's low strip, which is cut
+     * after it ({@link RiverBankFeature#STRIP}, up to 4.7 blocks from the river); nearer, in a tight bend, that opened the lake's
+     * side (review R21-49).
+     */
+    private static final double LAKE_CLEAR = 6.5;
     /** Spots a site chunk tries before giving up. */
     static final int TRIES = 8;
     /** No termite mound place's middle this close (a mound's foot reaches about 13 from it). */
@@ -209,7 +215,7 @@ public class OxbowFeature extends Feature<NoneFeatureConfiguration> {
         int low = Integer.MAX_VALUE;
         for (long key : lake.keySet()) {
             int x = BlockPos.getX(key), z = BlockPos.getZ(key);
-            if (!inside(bounds, x, z) || keepout.at(x, z) || waters.distance(x, z, NECK_MIN) <= NECK_MIN) {
+            if (!inside(bounds, x, z) || keepout.at(x, z) || waters.distance(x, z, (int) Math.ceil(LAKE_CLEAR)) <= LAKE_CLEAR) {
                 continue;
             }
             int g = RiverBankFeature.ground(level, x, z, sea + 8);

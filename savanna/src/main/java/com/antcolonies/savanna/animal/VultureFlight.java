@@ -69,6 +69,8 @@ final class VultureFlight {
     @Nullable
     private RemainsEntity carcass;
     private long overSince = -1;
+    /** The carcasses one of its flock found no way to, left out for a while (review R20-83). */
+    private final GivenUp noWay = new GivenUp();
     /** In the air it comes down to perch after this (its tick). */
     int boutUntil;
 
@@ -183,13 +185,26 @@ final class VultureFlight {
         return r != null && r.isAlive() && r.bitesLeft() > 0;
     }
 
-    /** The nearest carcass with meat on it, dry and under the open sky, or null. */
+    /** No way to this carcass on foot (a fence round it): its whole flock leaves it out for a while. */
+    void leave(RemainsEntity r) {
+        for (VultureEntity o : v.level().getEntitiesOfClass(VultureEntity.class, v.getBoundingBox().inflate(FLOCK, 80.0, FLOCK), VultureEntity::isAlive)) {
+            VultureFlight f = o.flight;
+            f.noWay.leave(r.getUUID(), o.tickCount, GivenUp.A_WHILE);
+            if (f.carcass == r) {
+                f.carcass = null;
+                f.overSince = -1;
+                f.centreUntil = 0;
+            }
+        }
+    }
+
+    /** The nearest carcass with meat on it, dry, under the open sky and not given up on, or null. */
     @Nullable
     private RemainsEntity findCarcass() {
         RemainsEntity best = null;
         double near = CARCASS_REACH * CARCASS_REACH;
         for (RemainsEntity r : v.level().getEntitiesOfClass(RemainsEntity.class, v.getBoundingBox().inflate(CARCASS_REACH, 64.0, CARCASS_REACH),
-                r -> r.carcass() && good(r) && !r.isInWater())) {
+                r -> r.carcass() && good(r) && !r.isInWater() && !noWay.has(r.getUUID(), v.tickCount))) {
             double dx = r.getX() - v.getX(), dz = r.getZ() - v.getZ(), d = dx * dx + dz * dz;
             if (d < near && flies(r.getX(), r.getZ()) && top(r.getX(), r.getZ()) <= r.getY() + 1.5) {
                 near = d;

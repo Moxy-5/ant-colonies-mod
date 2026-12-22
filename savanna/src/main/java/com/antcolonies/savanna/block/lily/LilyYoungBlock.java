@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.block.lily;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 import com.antcolonies.season.Seasons;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -119,6 +121,12 @@ public class LilyYoungBlock extends Block {
     @Override
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return true;
+    }
+
+    /** Broken it gives its seed back, as a sapling does (review R18-14). */
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        return List.of(new ItemStack(grown().seedItem()));
     }
 
     @Override

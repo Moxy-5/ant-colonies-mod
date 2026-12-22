@@ -1068,6 +1068,7 @@ public final class TreePlacer {
             level.setBlock(pos, laid != null && laid.faces() != 0 ? com.antcolonies.savanna.tree.acacia.TrunkCuts.cut(state) : state, flags);
             putCubes(level, pos, tree.cubesAt(i));
             putLaid(level, pos, laid, true, flags);
+            noNote(level, pos);
             placed++;
             if (tree.holds()[i]) {
                 // The ground dips under the foot: the trunk goes down to meet it.
@@ -1077,11 +1078,25 @@ public final class TreePlacer {
                         break;
                     }
                     level.setBlock(pos, state, flags);
+                    noNote(level, pos);
                     placed++;
                 }
             }
         }
         return placed;
+    }
+
+    /**
+     * An uncut trunk block put in land still being made leaves no block entity noted there: the game notes one for every
+     * block that may have it, and wrote a warning to the log for each that then had none, thousands an hour (BUGS 684).
+     */
+    private static void noNote(LevelAccessor level, BlockPos pos) {
+        if (!(level instanceof net.minecraft.world.level.Level)) {
+            BlockState s = level.getBlockState(pos);
+            if (s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock && !com.antcolonies.savanna.block.AcaciaTrunkBlock.isCut(s)) {
+                level.getChunk(pos).removeBlockEntity(pos);
+            }
+        }
     }
 
     /**

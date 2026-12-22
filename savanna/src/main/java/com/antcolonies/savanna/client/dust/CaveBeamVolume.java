@@ -141,29 +141,32 @@ public final class CaveBeamVolume {
         public final double topY, botY;
         /** Spine center (sx[r], sy[r], sz[r]) for each vertical ring r = 0..rings-1 (top to bottom). */
         public final double[] sy, sx, sz;
-        /** Per-ring, per-angle [r * SEGS + i] world coordinates and fade factors for Outer Halo and Inner Core. */
-        public final float[] haloX, haloZ, haloFade, haloWall;
-        public final float[] coreX, coreZ, coreFade, coreWall;
+        /**
+         * Per-ring, per-angle [r * SEGS + i] world coordinates and fade factors for Outer Halo and Inner Core. The places are
+         * doubles, the eye taken from them before they are drawn: as floats they trembled far from the world's middle (R21-68).
+         */
+        public final double[] haloX, haloZ, coreX, coreZ;
+        public final float[] haloFade, haloWall, coreFade, coreWall;
         /** Per-ring, per-angle outward horizontal normal (nx, nz) and vertical fade (top + floor conformation). */
         public final float[] normX, normZ;
         /** Maximum safe air radius [r * SEGS + i] (for clamping drifting motes strictly inside air). */
         public final float[] airRadius;
         /** Floor / water light pool center and 2 concentric rings (mid & outer) for terrain-hugging glow. */
-        public final float poolCx, poolCy, poolCz;
+        public final double poolCx, poolCy, poolCz;
         public final boolean poolWater;
-        public final float[] poolMidX, poolMidY, poolMidZ, poolMidAlpha;
-        public final float[] poolOutX, poolOutY, poolOutZ;
+        public final double[] poolMidX, poolMidY, poolMidZ, poolOutX, poolOutY, poolOutZ;
+        public final float[] poolMidAlpha;
         /** Tight world-space AABB for frustum culling. */
         public final double minX, minY, minZ, maxX, maxY, maxZ;
 
         Carved(Aperture aperture, double tiltX, double tiltZ, int rings, double topY, double botY,
                 double[] sy, double[] sx, double[] sz,
-                float[] haloX, float[] haloZ, float[] haloFade, float[] haloWall,
-                float[] coreX, float[] coreZ, float[] coreFade, float[] coreWall,
+                double[] haloX, double[] haloZ, float[] haloFade, float[] haloWall,
+                double[] coreX, double[] coreZ, float[] coreFade, float[] coreWall,
                 float[] normX, float[] normZ, float[] airRadius,
-                float poolCx, float poolCy, float poolCz, boolean poolWater,
-                float[] poolMidX, float[] poolMidY, float[] poolMidZ, float[] poolMidAlpha,
-                float[] poolOutX, float[] poolOutY, float[] poolOutZ,
+                double poolCx, double poolCy, double poolCz, boolean poolWater,
+                double[] poolMidX, double[] poolMidY, double[] poolMidZ, float[] poolMidAlpha,
+                double[] poolOutX, double[] poolOutY, double[] poolOutZ,
                 double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
             this.aperture = aperture;
             this.tiltX = tiltX;
@@ -552,8 +555,8 @@ public final class CaveBeamVolume {
 
         // 2. Carve radial Outer Halo and Inner Core rings with strict air-clamping & smooth terrain/wall transitions
         int total = rings * SEGS;
-        float[] haloX = new float[total], haloZ = new float[total], haloFade = new float[total], haloWall = new float[total];
-        float[] coreX = new float[total], coreZ = new float[total], coreFade = new float[total], coreWall = new float[total];
+        double[] haloX = new double[total], haloZ = new double[total], coreX = new double[total], coreZ = new double[total];
+        float[] haloFade = new float[total], haloWall = new float[total], coreFade = new float[total], coreWall = new float[total];
         float[] normX = new float[total], normZ = new float[total], airR = new float[total];
 
         double minX = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
@@ -604,13 +607,13 @@ public final class CaveBeamVolume {
                 double hFloorFade = Sunbeam.smooth(0.0, 1.25, hAbove);
                 double cFloorFade = Sunbeam.smooth(0.0, 1.15, cAbove);
 
-                haloX[idx] = (float) hx;
-                haloZ[idx] = (float) hz;
+                haloX[idx] = hx;
+                haloZ[idx] = hz;
                 haloFade[idx] = (float) (ringVertHalo * hFloorFade);
                 haloWall[idx] = hWall;
 
-                coreX[idx] = (float) kx;
-                coreZ[idx] = (float) kz;
+                coreX[idx] = kx;
+                coreZ[idx] = kz;
                 coreFade[idx] = (float) (ringVertCore * cFloorFade);
                 coreWall[idx] = cWall;
 
@@ -628,14 +631,13 @@ public final class CaveBeamVolume {
         double botCx = sx[rings - 1], botCz = sz[rings - 1];
         double probeY = actualBotY + 0.45;
         double[] centerHit = findFloorBelow(world, botCx, probeY, botCz, 4.0);
-        float poolCx = (float) botCx;
-        float poolCy = (float) (centerHit[0] + 0.035);
-        float poolCz = (float) botCz;
+        double poolCx = botCx, poolCy = centerHit[0] + 0.035, poolCz = botCz;
         boolean poolWater = centerHit[1] > 0.5;
         minY = Math.min(minY, poolCy - 0.5);
 
-        float[] poolMidX = new float[SEGS], poolMidY = new float[SEGS], poolMidZ = new float[SEGS], poolMidAlpha = new float[SEGS];
-        float[] poolOutX = new float[SEGS], poolOutY = new float[SEGS], poolOutZ = new float[SEGS];
+        double[] poolMidX = new double[SEGS], poolMidY = new double[SEGS], poolMidZ = new double[SEGS];
+        double[] poolOutX = new double[SEGS], poolOutY = new double[SEGS], poolOutZ = new double[SEGS];
+        float[] poolMidAlpha = new float[SEGS];
         int lastRing = rings - 1;
         for (int i = 0; i < SEGS; i++) {
             double dx = COS[i], dz = SIN[i];
@@ -661,14 +663,14 @@ public final class CaveBeamVolume {
                 oy = my;
             }
 
-            poolMidX[i] = (float) mx;
-            poolMidY[i] = (float) my;
-            poolMidZ[i] = (float) mz;
+            poolMidX[i] = mx;
+            poolMidY[i] = my;
+            poolMidZ[i] = mz;
             poolMidAlpha[i] = (float) (1.0 - Sunbeam.smooth(0.35, 0.90, midJump));
 
-            poolOutX[i] = (float) ox;
-            poolOutY[i] = (float) oy;
-            poolOutZ[i] = (float) oz;
+            poolOutX[i] = ox;
+            poolOutY[i] = oy;
+            poolOutZ[i] = oz;
         }
 
         return new Carved(aperture, tiltX, tiltZ, rings, topY, actualBotY, sy, sx, sz,

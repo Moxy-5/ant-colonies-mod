@@ -50,8 +50,11 @@ public class RiverRemainsFeature extends Feature<NoneFeatureConfiguration> {
             return false; // the gate: no river life in a savanna too small to live in
         }
         int count = random.nextFloat() < SECOND ? 2 : 1;
-        return scatter(level, random, x0, z0, 16, 16, level.getSeaLevel() - 1, count,
-                at -> level.getBiome(at).is(RiverBankFeature.WATERS)) > 0;
+        // the river and the oxbows (the open savanna's rain pans hold no fish; as the algae, review R21-50)
+        return scatter(level, random, x0, z0, 16, 16, level.getSeaLevel() - 1, count, at -> {
+            var biome = level.getBiome(at);
+            return biome.is(RiverBankFeature.WATERS) && !MudSites.dryLand(biome);
+        }) > 0;
     }
 
     /**

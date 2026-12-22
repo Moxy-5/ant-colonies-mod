@@ -377,6 +377,7 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         }
         leaveSpot();
         halt();
+        slipTo = null;                                   // (touched on its way into its plant: left set, it later froze, R16-17)
         if (!hopFrom(from, random.nextInt(HOPS_MOST))) {
             super.flee(from);
             return;
@@ -384,10 +385,10 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         setDoing(HOP);
     }
 
-    /** On its way by a hop. */
+    /** On its way by a hop, or down from one with the next to come (its last ticks count: its alarm cut the rest off, R16-16). */
     @Override
     protected boolean busy() {
-        return hopTo != null;
+        return hopTo != null || doing() == HOP && hopsLeft > 0;
     }
 
     public boolean hopping() {

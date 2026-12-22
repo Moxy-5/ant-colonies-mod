@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,7 +44,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -556,8 +556,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         target = null;
         fleeFrom = null;
         halt();                                          // (crawling into the water: its route ends)
+        letGo();                                         // (loaded mid-strike it still held its catch, frozen: review R20-79)
         if (!wet()) {
-            letGo();
             placed(false);
             hang = null;
             setDoing(CALM);
@@ -674,8 +674,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     }
 
     private void hanging(ServerLevel level) {
-        if (hang == null) {
-            settleWhereItIs(level);
+        if (hang == null || phaseTicks % 10 == 0 && !wet()) {
+            settleWhereItIs(level);                      // (its water drained or filled in: it drops, review R16-12)
             return;
         }
         setPos(hang.at.x, hang.at.y, hang.at.z);
@@ -1058,6 +1058,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             return false;
         }
         long tonight = night(level);
+        if (leftOn > tonight) {
+            leftOn = Long.MIN_VALUE / 2;                 // (the clock set back: long ago, review R16-13)
+        }
         if (tonight == leftOn) {
             return false;
         }
@@ -1461,8 +1464,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
      * one from a bucket.
      */
     public static boolean takes(Entity e) {
-        if (!(e instanceof LivingEntity l) || !l.isAlive() || l.isRemoved() || l.isPassenger() || l.isVehicle() || l.hasCustomName()
-                || l.isInvulnerable() || l instanceof Bucketable b && b.fromBucket()
+        if (!(e instanceof LivingEntity l) || !l.isAlive() || l.isRemoved() || l.isPassenger() || l.isVehicle() || PlayersOwn.is(l)
+                || l.isInvulnerable()
                 || !l.level().getFluidState(BlockPos.containing(middle(l))).is(FluidTags.WATER)) {
             return false;
         }

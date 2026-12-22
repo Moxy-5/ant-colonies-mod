@@ -83,7 +83,7 @@ public final class HiveHarvest {
             return new ItemStack(Items.HONEYCOMB, WAX_A_BLOCK * blocks);
         }
         double kg = take == Take.COMB ? CUT_KG : BOTTLE_KG;
-        if (h.honey < kg) {
+        if (h.comb == 0 || h.honey < kg) {      // (no comb yet: a swarm's cluster, a new hive)
             return null;
         }
         h.honey -= kg;

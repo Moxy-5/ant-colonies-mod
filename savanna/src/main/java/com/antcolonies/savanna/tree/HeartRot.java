@@ -314,29 +314,56 @@ public final class HeartRot {
         return columns;
     }
 
-    /** Whether a block is part of a dead tree that crumbles (its wood, branches, rotten core, frass and the brackets on it). */
+    /** Whether a block is part of a dead tree that crumbles (its wood, root steps, branches, rotten core, frass and the brackets on it). */
     private static boolean crumbles(BlockState state) {
-        return state.is(TreeBlocks.TREE_WOOD) || state.getBlock() instanceof com.antcolonies.savanna.block.TreeBranchBlock
-                || state.is(TreeBlocks.ROTTEN_WOOD.get()) || state.is(TreeBlocks.FRASS.get()) || state.is(TreeBlocks.BRACKET_FUNGUS.get());
+        return state.is(TreeBlocks.TREE_WOOD) || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaRootBlock
+                || state.getBlock() instanceof com.antcolonies.savanna.block.TreeBranchBlock || state.is(TreeBlocks.ROTTEN_WOOD.get()) || state.is(TreeBlocks.FRASS.get()) || state.is(TreeBlocks.BRACKET_FUNGUS.get());
+    }
+
+    /** Whether a block that crumbles is this log's: what grows or lies on it, or wood its shape has in this column (eaten or not). */
+    private static boolean itsOwn(BlockState there, TreePlacer.Placed laid, int[] column) {
+        if (!there.is(TreeBlocks.TREE_WOOD) && !(there.getBlock() instanceof com.antcolonies.savanna.block.AcaciaRootBlock)
+                || com.antcolonies.savanna.block.DeadTreeWoodBlock.isEaten(there)) {
+            return true;
+        }
+        for (int i = 0; i < laid.size(); i++) {
+            if (laid.xs()[i] == column[0] && laid.zs()[i] == column[1] && TreePlacer.same(there, laid.states()[i])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
      * One column of a rot-killed log crumbles: its wood, from the shape's top down to the ground under it (at the stump
      * never below the foot, its buried roots stay), goes, and a pulp heap lies where it lay, 2 layers for each block of
-     * wood (a lone branch block only half the time). Returns the heaps placed (0 or 1).
+     * wood (a lone branch block only half the time). Only the log's own kinds of wood ({@code laid}, its shape as it
+     * lies): a living tree or a build of logs it lies against stays (review R20-73). What lies on the log (a fallen branch, a
+     * torch) is passed by and drops by its own rule (review R21-55); a root step leaves no pulp. Returns the heaps placed (0 or 1).
      */
-    static int crumbleColumn(ServerLevel level, BlockPos foot, int[] column, Random dice) {
+    static int crumbleColumn(ServerLevel level, BlockPos foot, TreePlacer.Placed laid, int[] column, Random dice) {
         int x = foot.getX() + column[0], z = foot.getZ() + column[1];
         boolean stump = column[0] * column[0] + column[1] * column[1] <= 9;
         int wood = 0, lowest = Integer.MAX_VALUE;
+        int under = Integer.MAX_VALUE; // (the lowest place the log has here, as it lies)
+        for (int i = 0; i < laid.size(); i++) {
+            if (laid.xs()[i] == column[0] && laid.zs()[i] == column[1]) {
+                under = Math.min(under, foot.getY() + laid.ys()[i]);
+            }
+        }
         for (int y = foot.getY() + column[2] + 1; y >= foot.getY() + column[2] - 24; y--) {
             if (stump && y < foot.getY()) {
                 break;
             }
             BlockPos at = new BlockPos(x, y, z);
             BlockState there = level.getBlockState(at);
-            if (crumbles(there)) {
-                if (!there.is(TreeBlocks.BRACKET_FUNGUS.get()) && !there.is(TreeBlocks.FRASS.get())) {
+            boolean wooden = crumbles(there);
+            if (wooden && !itsOwn(there, laid, column)) {
+                continue;
+            }
+            if (wooden) {
+                if (!there.is(TreeBlocks.BRACKET_FUNGUS.get()) && !there.is(TreeBlocks.FRASS.get())
+                        && !(there.getBlock() instanceof com.antcolonies.savanna.block.AcaciaRootBlock)) {
                     wood++;
                 }
                 lowest = y;
@@ -344,7 +371,7 @@ public final class HeartRot {
             } else if (wood == 0 && there.is(com.antcolonies.savanna.registry.SavannaBlocks.MUD_CRUST.get())) {
                 // The termites' mud cased over the log falls in with it.
                 level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            } else if (!there.isAir() && !there.canBeReplaced()) {
+            } else if (!there.isAir() && !there.canBeReplaced() && (wood > 0 || y < under)) {
                 break; // the ground under the log
             }
         }

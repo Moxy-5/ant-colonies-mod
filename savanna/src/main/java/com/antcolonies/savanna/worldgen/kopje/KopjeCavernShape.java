@@ -438,6 +438,14 @@ public final class KopjeCavernShape {
                     }
                 }
 
+                // The collar is open where the path comes up: a boulder two blocks high there shut some caverns for good
+                int hx = jsRound(sk.cx + Math.cos(startAng) * rampRad), hz = jsRound(sk.cz + Math.sin(startAng) * rampRad);
+                for (int dx = -2; dx <= 1; dx++) {
+                    for (int dz = -2; dz <= 1; dz++) {
+                        for (int y = SURF_Y + 1; y <= SURF_Y + 3; y++) set(grid, carvedShell, hx + dx, y, hz + dz, AIR);
+                    }
+                }
+
                 double figAng = startAng + Math.PI;
                 int fx = jsRound(sk.cx + Math.cos(figAng) * (sk.r + 1.2));
                 int fz = jsRound(sk.cz + Math.sin(figAng) * (sk.r + 1.2));
@@ -533,6 +541,8 @@ public final class KopjeCavernShape {
                 }
             }
         }
+
+        steps(grid, carvedShell);
 
         // 6. Kitum-Style Salt-Lick Galleries (Salt Veins, Pillars, Stumps, Crusts & Cave Art)
         List<SaltPillar> saltPillars = new ArrayList<>();
@@ -670,6 +680,37 @@ public final class KopjeCavernShape {
 
         return new KopjeCavernShape(archetype, seed, grid, carvedShell, rooms, skylights, saltPillars, murals,
                 skylightOpenMask, entryRamp, reachable, roomsReached);
+    }
+
+    /**
+     * Whatever one walks down can be walked up again (review R21-15): a step of travertine wherever a ledge, a pool's rim or the
+     * path stands two blocks over the floor beside it, one more under a step that itself ends two over the floor, two blocks high in
+     * a narrow nook three deep; in a pool a stepping stone under the path, and here and there under a rim.
+     */
+    private static void steps(byte[] grid, byte[] carvedShell) {
+        int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int y = SURF_Y - 3; y >= 2; y--) {
+            for (int x = 1; x < SX - 1; x++) {
+                for (int z = 1; z < SZ - 1; z++) {
+                    byte here = get(grid, x, y, z);
+                    if (here != AIR && here != WATER || get(grid, x, y + 1, z) != AIR || get(grid, x, y + 2, z) != AIR) continue;
+                    boolean ledge = false, path = false;
+                    int walls = 0;
+                    for (int[] d : sides) {
+                        byte b = get(grid, x + d[0], y + 1, z + d[1]);
+                        if (isSolidBlock(get(grid, x + d[0], y, z + d[1]))) walls++;
+                        if (isSolidBlock(b) && isPassable(get(grid, x + d[0], y + 2, z + d[1])) && isPassable(get(grid, x + d[0], y + 3, z + d[1]))) {
+                            ledge = true;
+                            path = path || b == DRIPSTONE || b == ANDESITE;
+                        }
+                    }
+                    if (!ledge || here == WATER && !path && (x + z) % 3 != 0) continue;
+                    boolean nook = walls >= 3 && get(grid, x, y - 1, z) == AIR && isSolidBlock(get(grid, x, y - 2, z));
+                    if (nook) set(grid, carvedShell, x, y - 1, z, TRAVERTINE);
+                    if (nook || isSolidBlock(get(grid, x, y - 1, z))) set(grid, carvedShell, x, y, z, TRAVERTINE);
+                }
+            }
+        }
     }
 
     private static int jx(int k, int amp, int seed) {

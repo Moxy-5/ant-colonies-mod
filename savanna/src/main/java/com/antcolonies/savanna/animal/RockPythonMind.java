@@ -57,6 +57,8 @@ final class RockPythonMind {
     /** Fleeing on land it makes for a spot at least this far from what it flees (blocks), the farthest of this many tries. */
     static final double FLEE_FAR = 14.0;
     static final int FLEE_TRIES = 8;
+    /** Out of its coil it still flees at least this long (ticks; my pick). */
+    static final int AFTER_COIL = 120;
     /** It turns to face its foe at most this far a tick while it hisses (degrees). */
     static final float FACE_TURN = 3.0F;
 
@@ -185,6 +187,7 @@ final class RockPythonMind {
             if (!p.mayMove()) {
                 if (RockPythonEntity.coiledDoing(p.doing())) {
                     p.want(RockPythonEntity.CALM);           // out of a coil it unwinds first (its coil_out)
+                    p.fleeUntil = Math.max(p.fleeUntil, p.tickCount + AFTER_COIL);   // (from its sleep that takes 5 s and more)
                 } else if (!p.busy() && p.doing() != RockPythonEntity.CALM) {
                     p.setDoing(RockPythonEntity.CALM);       // (a flight cuts any other rest short)
                 }

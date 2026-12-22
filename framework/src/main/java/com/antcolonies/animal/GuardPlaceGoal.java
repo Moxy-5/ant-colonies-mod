@@ -17,7 +17,8 @@ import net.minecraft.world.phys.AABB;
  * A care hook (the animal life kit, {@code docs/plans/animal-life-cycle.md}): guard a place, a nest or a crèche. While
  * the animal has a place to guard ({@code place} gives one, or null for none) it keeps within {@code stayWithin} blocks
  * of it, and anything its {@code intruder} test picks that comes within {@code seeOff} blocks of the place becomes its
- * target, for its own attack goals to see off.
+ * target, for its own attack goals to see off. Standing where its way back ends, short of the place (a fence), it lets the
+ * place be for a while and lives on (review R20-81).
  */
 public class GuardPlaceGoal extends Goal {
     private final Mob animal;
@@ -26,6 +27,11 @@ public class GuardPlaceGoal extends Goal {
     private final double seeOff;
     private final Predicate<LivingEntity> intruder;
     private final double speed;
+    /** Come no nearer for this long with its way ended (ticks: 10 s), it lets the place be for this long (a minute). */
+    private static final int STUCK_FOR = 200, LET_BE_FOR = 1200;
+    /** How near the place it has come this time (blocks) and when, until when it lets it be, and its turns to its next route. */
+    private double nearest;
+    private int nearestAt, letBeUntil, planIn;
 
     public GuardPlaceGoal(Mob animal, Supplier<BlockPos> place, double stayWithin, double seeOff, Predicate<LivingEntity> intruder, double speed) {
         this.animal = animal;
@@ -40,12 +46,18 @@ public class GuardPlaceGoal extends Goal {
     @Override
     public boolean canUse() {
         BlockPos at = place.get();
-        return at != null && (tooFar(at) || intruderNear(at) != null);
+        return at != null && (tooFar(at) && animal.tickCount >= letBeUntil || intruderNear(at) != null);
     }
 
     @Override
     public boolean canContinueToUse() {
         return canUse();
+    }
+
+    @Override
+    public void start() {
+        nearest = Double.MAX_VALUE;
+        planIn = 0;
     }
 
     @Override
@@ -59,7 +71,19 @@ public class GuardPlaceGoal extends Goal {
             animal.setTarget(foe);
             return;
         }
-        if (tooFar(at) && (animal.getNavigation().isDone() || animal.tickCount % 20 == 0)) {
+        if (!tooFar(at)) {
+            return;
+        }
+        double d = Math.sqrt(animal.distanceToSqr(at.getX() + 0.5, at.getY(), at.getZ() + 0.5));
+        if (d < nearest - 1.0) {
+            nearest = d;
+            nearestAt = animal.tickCount;
+        } else if (animal.getNavigation().isDone() && animal.tickCount - nearestAt > STUCK_FOR) {
+            letBeUntil = animal.tickCount + LET_BE_FOR;
+            return;
+        }
+        if (--planIn <= 0) {                                 // (its turns come every other tick: a route a second)
+            planIn = 10;
             animal.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, speed);
         }
     }

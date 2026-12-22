@@ -129,7 +129,7 @@ public final class MonsterCap {
 
     /**
      * How much of a loaded chunk monsters may spawn in: the share of its column (every 16 blocks from the world's floor to
-     * its surface, where Minecraft's spawner picks its heights) whose biome is not a savanna's; -1 when it is not loaded.
+     * its surface, where Minecraft's spawner picks its heights) whose biome is not a savanna's nor the steppe's river; -1 when it is not loaded.
      */
     static double open(ServerLevel level, int chunkX, int chunkZ) {
         LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
@@ -141,7 +141,8 @@ public final class MonsterCap {
         int heights = 0, open = 0;
         for (int y = level.getMinBuildHeight(); y <= top; y += COLUMN_STEP) {
             heights++;
-            if (!chunk.getNoiseBiome(qx, QuartPos.fromBlock(y), qz).is(RiverBankFeature.WATERS)) {
+            var biome = chunk.getNoiseBiome(qx, QuartPos.fromBlock(y), qz);
+            if (!biome.is(RiverBankFeature.WATERS) && !biome.is(Drylands.STEPPE_RIVER)) {
                 open++;
             }
         }

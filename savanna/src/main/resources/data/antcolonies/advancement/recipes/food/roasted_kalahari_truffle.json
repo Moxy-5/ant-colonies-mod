@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_kalahari_truffle": {
+      "conditions": {
+        "items": [
+          {
+            "items": "antcolonies:kalahari_truffle"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "antcolonies:roasted_kalahari_truffle"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_kalahari_truffle"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "antcolonies:roasted_kalahari_truffle"
+    ]
+  }
+}

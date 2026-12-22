@@ -250,6 +250,29 @@ public class BuffaloTests {
 
     // --- its day -----------------------------------------------------------------------------------------------------------
 
+    @GameTest(template = "arena", timeoutTicks = 140)
+    public static void bullAndCowChewOnceThenSettle(GameTestHelper helper) {
+        field(helper, 0, 0, 16, 16);
+        BlockPos home = helper.absolutePos(new BlockPos(8, GROUND, 8));
+        List<BuffaloEntity> pair = List.of(buffalo(helper, 4, 8, 0, true, home, 0),
+                buffalo(helper, 12, 8, 0, false, home, 0));
+        for (BuffaloEntity b : pair) {
+            b.setNoAi(true); // isolate the clip timer from the herd's next decision
+            b.setDoing(BuffaloEntity.CHEW_GRASS);
+        }
+        helper.runAtTickTime(90, () -> {
+            for (BuffaloEntity b : pair) {
+                helper.assertTrue(b.doing() == BuffaloEntity.CHEW_GRASS && !b.grazing(), b.about());
+            }
+        });
+        helper.runAtTickTime(105, () -> {
+            for (BuffaloEntity b : pair) {
+                helper.assertTrue(b.doing() == BuffaloEntity.CALM, b.about());
+            }
+            helper.succeed();
+        });
+    }
+
     /**
      * Mates graze apart and crop the grass short (the plan's day): on a field of tall grass round their grazing place,
      * no two grazing buffalo ever have their middles under {@link BuffaloGoals#SPACE} apart; tall grass is cropped to short

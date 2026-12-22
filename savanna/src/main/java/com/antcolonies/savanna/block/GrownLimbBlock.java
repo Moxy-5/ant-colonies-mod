@@ -6,8 +6,12 @@ import com.antcolonies.savanna.tree.acacia.AcaciaTiles;
 import com.antcolonies.savanna.tree.cube.CubeKind;
 import com.mojang.serialization.MapCodec;
 
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -30,7 +34,11 @@ public class GrownLimbBlock extends AcaciaLimbBlock {
 
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        boolean dead = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AcaciaLimbBlockEntity be && be.cubes().hasTile(AcaciaTiles.DEAD_SILVER);
-        return woodOrSticks(params, CubeKind.of(state).wood(dead).getBlock());
+        return woodOrSticks(params, wood(state, params.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
+    }
+
+    @Override
+    protected ItemLike wood(BlockState state, @Nullable BlockEntity cubes) {
+        return CubeKind.of(state).wood(cubes instanceof AcaciaLimbBlockEntity be && be.cubes().hasTile(AcaciaTiles.DEAD_SILVER)).getBlock();
     }
 }

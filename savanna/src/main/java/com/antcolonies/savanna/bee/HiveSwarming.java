@@ -51,8 +51,8 @@ public final class HiveSwarming {
 
     /**
      * Why a hive's bees go: a swarm of some of them (the comb kept), the whole colony leaving its comb (starving, robbed,
-     * a fire), a cluster setting off, or the whole colony out of a hollow whose tree has fallen ({@code FELLED}: the
-     * comb gone with the wood, BUGS 626).
+     * a fire), a cluster setting off, or the whole colony out of a hollow whose tree has fallen, or off a comb whose
+     * limb is gone ({@code FELLED}: the comb gone with the wood, BUGS 626).
      */
     public enum Why {
         SWARM, LEAVE, CLUSTER, FELLED
@@ -116,6 +116,22 @@ public final class HiveSwarming {
         HiveBlock.take(level, upper);
     }
 
+    /**
+     * What a hanging comb hung from is gone (its limb chopped, burned, pushed away or blown up, or its tree falling; the
+     * comb's block still stands): the colony leaves whole, straight off to a new home, as out of a felled hollow, and the
+     * comb breaks and drops its wax. (Before, the comb popped and the colony was gone unseen, review R20-18.) A player
+     * chopping the wood right over it angers it first ({@link HiveDefence#onBreak}).
+     */
+    public static void cutLoose(ServerLevel level, BlockPos upper, HiveBlock hive, BlockState state) {
+        int wax = HiveHarvest.wax(hive, state);
+        level.levelEvent(2001, upper, net.minecraft.world.level.block.Block.getId(state));
+        felled(level, upper);
+        if (wax > 0) {
+            net.minecraft.world.level.block.Block.popResource(level, upper,
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.HONEYCOMB, wax));
+        }
+    }
+
     /** A new home for a swarm setting out from {@code from} (the plan's numbers), or null. */
     @Nullable
     public static BlockPos findHome(ServerLevel level, BlockPos from) {
@@ -158,7 +174,8 @@ public final class HiveSwarming {
         long when = h.time;
         double colony, honey;
         boolean all = why != Why.SWARM;
-        int drawn = all && !(block instanceof CavityHiveBlock) ? HiveSlots.all(block, was).length : HiveSlots.launchers(block, was).length;
+        // (leaving whole, the bees its wall shows now: those of an angry hive already in the air are drawn there)
+        int drawn = all && !(block instanceof CavityHiveBlock) ? HiveSlots.shown(block, was).length : HiveSlots.launchers(block, was).length;
         if (why == Why.SWARM) {
             colony = h.bees * HiveLife.SWARM_SHARE;
             honey = h.honey * HiveLife.SWARM_HONEY;

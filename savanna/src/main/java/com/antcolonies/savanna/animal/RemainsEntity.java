@@ -289,6 +289,13 @@ public class RemainsEntity extends Entity implements GeoEntity {
         entityData.set(DATA_BITES, Math.max(0, Math.min(fullBites(), left)));
     }
 
+    /** How many bites eaters have taken since it was last loaded (its rotting not counted): whether anything gets at it. */
+    public int bitesTaken() {
+        return bitesTaken;
+    }
+
+    private int bitesTaken;
+
     /** An eater takes a bite: true if there was meat to take. A puff of meat bits flies off, more when the look changes. */
     public boolean bite(Entity eater) {
         int left = bitesLeft();
@@ -297,6 +304,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
         }
         int before = stage();
         entityData.set(DATA_BITES, left - 1);
+        bitesTaken++;
         puff(stage() != before ? 14 : 6);
         return true;
     }

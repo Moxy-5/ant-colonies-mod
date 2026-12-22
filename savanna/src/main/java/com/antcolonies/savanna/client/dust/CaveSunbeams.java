@@ -90,6 +90,7 @@ final class CaveSunbeams {
     }
 
     static void clear() {
+        WORLD.begin(null); // (or the world left stays in memory)
         BEAMS.clear();
         sweepIdx = 0;
     }
@@ -241,7 +242,7 @@ final class CaveSunbeams {
         Sunbeam.moteColour(dayTime, moonBright, MOTE_RGB);
 
         Vec3 eye = camera.getPosition();
-        float ex = (float) eye.x, ey = (float) eye.y, ez = (float) eye.z;
+        double ex = eye.x, ey = eye.y, ez = eye.z;
         double seconds = (level.getGameTime() + partialTick) / 20.0;
         float time = (float) seconds;
 
@@ -374,9 +375,9 @@ final class CaveSunbeams {
 
     /** Emits a smooth multi-ring volumetric tube with per-vertex Fresnel edge fade and optional drifting internal light streaks. */
     private static void emitShell(BufferBuilder out, CaveBeamVolume.Carved c,
-            float[] rx, float[] rz, float[] vFade, float[] wallFade,
+            double[] rx, double[] rz, float[] vFade, float[] wallFade,
             float cr, float cg, float cb, float alphaScale, float fresnelPow, boolean streaks,
-            float phase, float time, float ex, float ey, float ez) {
+            float phase, float time, double ex, double ey, double ez) {
         int rings = c.rings;
         int segs = CaveBeamVolume.SEGS;
         // Precompute per-angle animated god-ray streak factor
@@ -393,8 +394,8 @@ final class CaveSunbeams {
         }
 
         for (int r = 0; r < rings - 1; r++) {
-            float y0 = (float) c.sy[r] - ey;
-            float y1 = (float) c.sy[r + 1] - ey;
+            float y0 = (float) (c.sy[r] - ey);
+            float y1 = (float) (c.sy[r + 1] - ey);
             int row0 = r * segs;
             int row1 = (r + 1) * segs;
 
@@ -403,10 +404,10 @@ final class CaveSunbeams {
                 int i0 = row0 + i, j0 = row0 + j;
                 int i1 = row1 + i, j1 = row1 + j;
 
-                float x00 = rx[i0] - ex, z00 = rz[i0] - ez;
-                float x10 = rx[j0] - ex, z10 = rz[j0] - ez;
-                float x11 = rx[j1] - ex, z11 = rz[j1] - ez;
-                float x01 = rx[i1] - ex, z01 = rz[i1] - ez;
+                float x00 = (float) (rx[i0] - ex), z00 = (float) (rz[i0] - ez);
+                float x10 = (float) (rx[j0] - ex), z10 = (float) (rz[j0] - ez);
+                float x11 = (float) (rx[j1] - ex), z11 = (float) (rz[j1] - ez);
+                float x01 = (float) (rx[i1] - ex), z01 = (float) (rz[i1] - ez);
 
                 float a00 = alphaScale * vFade[i0] * wallFade[i0] * streak[i] * fresnel(x00, y0, z00, c.normX[i0], c.normZ[i0], fresnelPow);
                 float a10 = alphaScale * vFade[j0] * wallFade[j0] * streak[j] * fresnel(x10, y0, z10, c.normX[j0], c.normZ[j0], fresnelPow);
@@ -429,7 +430,7 @@ final class CaveSunbeams {
      * strictly inside the carved core so light reads as layered dappled cathedral god-rays rather than a single hollow tube.
      */
     private static void emitBraidedRays(BufferBuilder out, CaveBeamVolume.Carved c,
-            float cr, float cg, float cb, float alphaScale, float phase, float time, float ex, float ey, float ez) {
+            float cr, float cg, float cb, float alphaScale, float phase, float time, double ex, double ey, double ez) {
         int rings = c.rings;
         int segs = CaveBeamVolume.SEGS;
         for (int b = 0; b < 2; b++) {
@@ -441,10 +442,10 @@ final class CaveSunbeams {
             float bScale = alphaScale * breath;
 
             for (int r = 0; r < rings - 1; r++) {
-                float y0 = (float) c.sy[r] - ey;
-                float y1 = (float) c.sy[r + 1] - ey;
-                float cx0 = (float) c.sx[r], cz0 = (float) c.sz[r];
-                float cx1 = (float) c.sx[r + 1], cz1 = (float) c.sz[r + 1];
+                float y0 = (float) (c.sy[r] - ey);
+                float y1 = (float) (c.sy[r + 1] - ey);
+                double cx0 = c.sx[r], cz0 = c.sz[r];
+                double cx1 = c.sx[r + 1], cz1 = c.sz[r + 1];
                 int row0 = r * segs, row1 = (r + 1) * segs;
 
                 for (int i = 0; i < segs; i += 2) {
@@ -452,14 +453,14 @@ final class CaveSunbeams {
                     int i0 = row0 + i, j0 = row0 + j, i1 = row1 + i, j1 = row1 + j;
 
                     // Interpolate strictly inside the already air-clamped core vertices (guaranteed zero clip!)
-                    float x00 = Mth.lerp(subFrac, cx0 + (c.coreX[i0] - cx0) * offFrac * oxDir, c.coreX[i0]) - ex;
-                    float z00 = Mth.lerp(subFrac, cz0 + (c.coreZ[i0] - cz0) * offFrac * ozDir, c.coreZ[i0]) - ez;
-                    float x10 = Mth.lerp(subFrac, cx0 + (c.coreX[j0] - cx0) * offFrac * oxDir, c.coreX[j0]) - ex;
-                    float z10 = Mth.lerp(subFrac, cz0 + (c.coreZ[j0] - cz0) * offFrac * ozDir, c.coreZ[j0]) - ez;
-                    float x11 = Mth.lerp(subFrac, cx1 + (c.coreX[j1] - cx1) * offFrac * oxDir, c.coreX[j1]) - ex;
-                    float z11 = Mth.lerp(subFrac, cz1 + (c.coreZ[j1] - cz1) * offFrac * ozDir, c.coreZ[j1]) - ez;
-                    float x01 = Mth.lerp(subFrac, cx1 + (c.coreX[i1] - cx1) * offFrac * oxDir, c.coreX[i1]) - ex;
-                    float z01 = Mth.lerp(subFrac, cz1 + (c.coreZ[i1] - cz1) * offFrac * ozDir, c.coreZ[i1]) - ez;
+                    float x00 = (float) (Mth.lerp(subFrac, cx0 + (c.coreX[i0] - cx0) * offFrac * oxDir, c.coreX[i0]) - ex);
+                    float z00 = (float) (Mth.lerp(subFrac, cz0 + (c.coreZ[i0] - cz0) * offFrac * ozDir, c.coreZ[i0]) - ez);
+                    float x10 = (float) (Mth.lerp(subFrac, cx0 + (c.coreX[j0] - cx0) * offFrac * oxDir, c.coreX[j0]) - ex);
+                    float z10 = (float) (Mth.lerp(subFrac, cz0 + (c.coreZ[j0] - cz0) * offFrac * ozDir, c.coreZ[j0]) - ez);
+                    float x11 = (float) (Mth.lerp(subFrac, cx1 + (c.coreX[j1] - cx1) * offFrac * oxDir, c.coreX[j1]) - ex);
+                    float z11 = (float) (Mth.lerp(subFrac, cz1 + (c.coreZ[j1] - cz1) * offFrac * ozDir, c.coreZ[j1]) - ez);
+                    float x01 = (float) (Mth.lerp(subFrac, cx1 + (c.coreX[i1] - cx1) * offFrac * oxDir, c.coreX[i1]) - ex);
+                    float z01 = (float) (Mth.lerp(subFrac, cz1 + (c.coreZ[i1] - cz1) * offFrac * ozDir, c.coreZ[i1]) - ez);
 
                     float a00 = bScale * c.coreFade[i0] * fresnel(x00, y0, z00, c.normX[i0], c.normZ[i0], 1.7F);
                     float a10 = bScale * c.coreFade[j0] * fresnel(x10, y0, z10, c.normX[j0], c.normZ[j0], 1.7F);
@@ -480,9 +481,9 @@ final class CaveSunbeams {
 
     /** Emits a soft, terrain-hugging additive light bloom where the sunbeam meets the cave floor or seep pool. */
     private static void emitFloorPool(BufferBuilder out, CaveBeamVolume.Carved c,
-            float cr, float cg, float cb, float masterAlpha, float phase, float time, float ex, float ey, float ez) {
+            float cr, float cg, float cb, float masterAlpha, float phase, float time, double ex, double ey, double ez) {
         int segs = CaveBeamVolume.SEGS;
-        float cx = c.poolCx - ex, cy = c.poolCy - ey, cz = c.poolCz - ez;
+        float cx = (float) (c.poolCx - ex), cy = (float) (c.poolCy - ey), cz = (float) (c.poolCz - ez);
         float poolBase = masterAlpha * (c.poolWater ? POOL_WATER_SCALE : POOL_ROCK_SCALE);
         float centerShimmer = c.poolWater ? (0.88F + 0.12F * Mth.sin(time * 1.55F + phase)) : 1.0F;
         float aCenter = poolBase * centerShimmer;
@@ -495,10 +496,10 @@ final class CaveSunbeams {
             float shimmerI = c.poolWater ? (0.84F + 0.16F * Mth.sin(time * 1.35F + phase + i * 0.85F)) : 1.0F;
             float shimmerJ = c.poolWater ? (0.84F + 0.16F * Mth.sin(time * 1.35F + phase + j * 0.85F)) : 1.0F;
 
-            float mxI = c.poolMidX[i] - ex, myI = c.poolMidY[i] - ey, mzI = c.poolMidZ[i] - ez;
-            float mxJ = c.poolMidX[j] - ex, myJ = c.poolMidY[j] - ey, mzJ = c.poolMidZ[j] - ez;
-            float oxI = c.poolOutX[i] - ex, oyI = c.poolOutY[i] - ey, ozI = c.poolOutZ[i] - ez;
-            float oxJ = c.poolOutX[j] - ex, oyJ = c.poolOutY[j] - ey, ozJ = c.poolOutZ[j] - ez;
+            float mxI = (float) (c.poolMidX[i] - ex), myI = (float) (c.poolMidY[i] - ey), mzI = (float) (c.poolMidZ[i] - ez);
+            float mxJ = (float) (c.poolMidX[j] - ex), myJ = (float) (c.poolMidY[j] - ey), mzJ = (float) (c.poolMidZ[j] - ez);
+            float oxI = (float) (c.poolOutX[i] - ex), oyI = (float) (c.poolOutY[i] - ey), ozI = (float) (c.poolOutZ[i] - ez);
+            float oxJ = (float) (c.poolOutX[j] - ex), oyJ = (float) (c.poolOutY[j] - ey), ozJ = (float) (c.poolOutZ[j] - ez);
 
             float aMidI = poolBase * 0.42F * c.poolMidAlpha[i] * shimmerI;
             float aMidJ = poolBase * 0.42F * c.poolMidAlpha[j] * shimmerJ;

@@ -83,6 +83,8 @@ public final class HoverFlight {
     public static final double SLOWEST = 0.03;
     /** How fast its velocity turns toward where it should go (a share a tick). */
     static final double STEER = 0.4;
+    /** And by no more than this (blocks a tick, each tick): a dart that shot past its rival turned about on the spot. Slower fliers never get there. */
+    static final double STEER_MOST = 0.18;
     /** A corner is passed once this near (blocks), and the end reached once this near. */
     static final double PASSED = 0.45, THERE = 0.04;
     /** The most cells looked at planning one route, and how far beyond its two ends a route may go (blocks). */
@@ -255,7 +257,9 @@ public final class HoverFlight {
             return aim;
         }
         Vec3 wanted = way.scale(Math.min(speed, far) / far);
-        velocity = velocity.add(wanted.subtract(velocity).scale(STEER));
+        Vec3 change = wanted.subtract(velocity).scale(STEER);
+        double much = change.length();
+        velocity = velocity.add(much > STEER_MOST ? change.scale(STEER_MOST / much) : change);
         Vec3 to = at.add(velocity);
         if (next == corners.size() - 1 && to.distanceTo(end) < THERE) {
             velocity = Vec3.ZERO;

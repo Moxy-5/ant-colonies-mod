@@ -158,7 +158,7 @@ class BuffaloRig:
         pose["ear_left"]   = {"rotation": list(ear_l)}
         pose["ear_right"]  = {"rotation": list(ear_r)}
 
-    def solve_legs(self, pose, targets, reach=0.992):
+    def solve_legs(self, pose, targets, reach=0.992, slide=False):
         """Analytical 2-bone IK for all 4 legs (supports optional foot `yaw` for world-locked turn hooves)."""
         for tag in ("fl", "fr", "bl", "br"):
             spec = self.legs[tag]
@@ -168,6 +168,16 @@ class BuffaloRig:
             sock_w = vadd(par_p, mat_vec(R_par, rel))
 
             target_w = tgt["pos"]
+            if slide:
+                # At full extension let the top of the limb travel under the
+                # shoulder or rump. Ease into extension over the last pixel
+                # to avoid snapping the joint straight on impact.
+                delta = vsub(target_w, sock_w)
+                distance = vlen(delta)
+                extra = distance - reach * (spec["l1"] + spec["l2"])
+                amount = extra if extra > 1 else max(0.0, extra + 1) ** 2 / 4
+                shift = [v * amount / distance for v in delta]
+                sock_w = vadd(sock_w, shift)
             use_pole = tgt.get("pole", spec["pole"])
             knee_w, ankle_w, _ = two_bone(sock_w, spec["l1"], spec["l2"], target_w, use_pole, reach=reach)
 
@@ -200,6 +210,8 @@ class BuffaloRig:
             rf = rot(mat_mul(transpose(R_2), R_ft))
 
             pose[f"leg_{tag}_1"]    = {"rotation": r1}
+            if slide:
+                pose[f"leg_{tag}_1"]["position"] = mat_vec(transpose(R_par), shift)
             pose[f"leg_{tag}_2"]    = {"rotation": r2}
             pose[f"leg_{tag}_foot"] = {"rotation": rf}
 
@@ -323,6 +335,42 @@ def build_clips(raw_bones):
         return _bake_clip(rig, L, N, frame, loop=True, tail_lag=0.085, name="idle")
 
     clips["idle"] = make_idle()
+
+    def make_chew_grass():
+        L = 4.8
+        # Grind to one side on closing, then change sides after swallowing.
+        strokes = ((0.05, 0.84, 1.0), (0.89, 0.74, 0.86), (1.63, 0.91, 1.04),
+                   (3.05, 0.82, -0.95), (3.87, 0.88, -0.82))
+
+        def frame(i, t):
+            ph = 2 * math.pi * t / L
+            breath = math.sin(ph)
+            gape = grind = 0.0
+            for start, duration, strength in strokes:
+                u = (t - start) / duration
+                if 0 < u < 1:
+                    weight = math.sin(math.pi * u) ** 2
+                    gape = abs(strength) * weight
+                    grind = strength * math.sin(2 * math.pi * u) * math.sin(math.pi * u)
+            swallow = pulse(t, 2.40, 0.26, 0.06, 0.36)
+            flick = _ear_flutter_wave(t, 1.10, 0.39, 7.0, 17.0)
+            p = {
+                "hips": {"position": [0, -0.15 + 0.12 * breath, 0], "rotation": [0.45 * breath, 0, 0]},
+                "chest": {"rotation": [-0.75 * breath, 0.45 * breath, 0]},
+                "neck": {"rotation": [1 + 0.8 * breath - swallow, 1.3 * breath, 0]},
+                "head": {"rotation": [2 - 1.1 * gape - 2.4 * swallow, 2 * breath, 0.65 * grind]},
+                "mouth_grass": {"position": [4.5 - 0.3 * gape, 0.95 + 0.48 * gape, -5.0],
+                                "rotation": [0, 19 + 4 * grind, 11 + 6 * gape - 4 * grind]},
+            }
+            rig.set_face(p, jaw=0.6 + 8.2 * gape, jaw_yaw=4.5 * grind,
+                         blink=pulse(t, 2.53, 0.09, 0.07, 0.12),
+                         ear_l=(0.28 * flick, flick, 0.45 * flick))
+            rig.solve_legs(p, rig.planted_targets())
+            return p, 5.0, 7 * breath
+
+        return _bake_clip(rig, L, 96, frame, loop="hold", name="chew_grass")
+
+    clips["chew_grass"] = make_chew_grass()
 
     # ------------------------------------------------------------------------------------------------------------------
     # 2 & 3. WALK & TROT (+ TURN-AS-A-MOVE CLIPS via TurnPath / TurnSteps / arc_note!)
@@ -1487,76 +1535,99 @@ def build_clips(raw_bones):
     # ------------------------------------------------------------------------------------------------------------------
     # 22 & 23. BLOCKMOVES: step_up_{0900,1000} & step_down_{0900,1000} (cow 0.9 & bull 1.0; slower heavy climb!)
     # ------------------------------------------------------------------------------------------------------------------
-    def make_step_up(scale=1.0):
+    def climb_pose(i, travel, steps, B, look):
+        """Drive the shoulders ahead of the pelvis, then let the back level under load."""
+        def ramp(start, end):
+            return ease(_clamp((i - start) / (end - start), 0.0, 1.0))
+
+        # Gather, lift the brisket, and carry the weight forward over the forefeet.
+        gather = pulse(i, 2, 7, 1, 7)
+        reach = pulse(i, 12, 11, 0, 10)
+        brace = pulse(i, 23, 6, 0, 9)
+        drive = pulse(i, 29, 12, 0, 13)
+        settle = pulse(i, 50, 5, 0, 5)
+        advance = travel * (0.72 * i / steps + 0.12 * ramp(10, 29) + 0.16 * ramp(31, 58))
+        advance -= 0.85 * gather
+        # At cow size the block reaches higher on the brisket. Gather a
+        # little farther back, then carry the extra rise through the chest.
+        extra = B - 16.0
+        advance -= 0.76 * extra * pulse(i, 7, 9, 4, 11)
+
+        # Pitch the pelvis about the rear sockets. The chest leads on the
+        # way up and starts levelling before the rear hooves leave the ground.
+        bank = pulse(i, 12, 17, 0, 24)
+        angle = -(24.0 + 1.6 * extra) * bank - 4.0 * drive
+        shoulder = -(24.0 + 1.6 * extra) * pulse(i, 12, 13, 0, 30) + 3.0 * brace
+        rear = ramp(41, 54)
+        lever = rig.legs["bl"]["p1"][2] - rig.piv["hips"][2]
+        rise = B * rear + 1.75 * pulse(i, 17, 13, 7, 15) + 1.6 * drive - lever * math.sin(math.radians(angle))
+        lift = (2.0 + 0.5 * extra) * bank + 2.4 * drive - 0.85 * brace
+        roll = 2.0 * pulse(i, 15, 6, 0, 7) - 2.0 * pulse(i, 25, 6, 0, 9)
+        push = 2.6 * pulse(i, 36, 7, 0, 6) - 1.8 * pulse(i, 45, 6, 0, 6)
+        nod = (3.5 - 2.0 * extra) * pulse(i, 0, 4, 0, 4) - 6.5 * reach + 6.0 * brace + 5.0 * drive
+        nod -= 2.3 * extra * pulse(i, 3, 5, 6, 8)
+        # Once the front hooves are up, the near ear cocks first. Let the
+        # heavier neck follow the glance and settle a little after the head.
+        listen = look * pulse(i, 26, 4, 3, 8)
+        glance = look * pulse(i, 29, 7, 2, 10)
+        follow = look * pulse(i, 31, 8, 0, 12)
+        p = {
+            "root": {"position": [0.0, rise, -advance]},
+            "hips": {"position": [0.0, -1.15 * gather - 0.85 * settle, 0.0],
+                     "rotation": [angle, 0.0, push]},
+            "chest": {"position": [0.0, lift, -0.5 * bank],
+                      "rotation": [shoulder - angle, 0.0, roll - push]},
+            "neck": {"rotation": [-0.66 * shoulder + nod, -4.5 * follow, -0.6 * roll]},
+            "head": {"rotation": [-0.30 * shoulder + 0.5 * nod + 5.0 * pulse(i, 52, 5, 0, 3) - 2.5 * glance,
+                                  -8.0 * glance, 1.8 * glance]},
+        }
+        flick = _ear_flutter_wave(i / 20.0, 2.62, dur=0.36, freq=4.0, amp=12.0)
+        rig.set_face(p, blink=look * pulse(i, 46, 1.5, 0.5, 2),
+                     ear_l=(-9.0 * bank + flick, 18.0 * listen, 7.0 * listen),
+                     ear_r=(-8.0 * bank, 0.0, 0.0))
+        return p, rise, advance, bank
+
+    def make_step_up(scale, look=False):
         B = 16.0 / scale
-        L = 2.40            # Slower, dignified heavy bovine climb (was 1.60s!)
-        steps = 48
+        steps = 60
+        L = steps / 20.0
         ahead_px = 33.5
         face_z = -ahead_px
-        front_z = rig.legs["fl"]["p3"][2]
-        hind_z  = rig.legs["bl"]["p3"][2]
-        travel = round(hind_z - (face_z - 8.0), 2)
+        travel = rig.legs["bl"]["p3"][2] + ahead_px + 8.0
 
-        fl_mid_z = face_z - 7.5
-        fr_mid_z = face_z - 8.5
-        bl_mid_z = face_z + 10.0
-        br_mid_z = face_z + 11.0
-
-        plans = {
-            "fl": [
-                (rig.legs["fl"]["p3"][0], rig.legs["fl"]["rest_y"], front_z, 0.0),
-                (0.08, 0.52, (rig.legs["fl"]["p3"][0], rig.legs["fl"]["rest_y"], face_z + 7.5, 0.0)),
-                (0.68, 1.20, (rig.legs["fl"]["p3"][0], rig.legs["fl"]["rest_y"] + B, fl_mid_z, 0.0)),
-                (1.68, 2.20, (rig.legs["fl"]["p3"][0], rig.legs["fl"]["rest_y"] + B, front_z - travel, 0.0)),
-            ],
-            "fr": [
-                (rig.legs["fr"]["p3"][0], rig.legs["fr"]["rest_y"], front_z, 0.0),
-                (0.28, 0.72, (rig.legs["fr"]["p3"][0], rig.legs["fr"]["rest_y"], face_z + 8.5, 0.0)),
-                (0.92, 1.44, (rig.legs["fr"]["p3"][0], rig.legs["fr"]["rest_y"] + B, fr_mid_z, 0.0)),
-                (1.86, 2.34, (rig.legs["fr"]["p3"][0], rig.legs["fr"]["rest_y"] + B, front_z - travel, 0.0)),
-            ],
-            "bl": [
-                (rig.legs["bl"]["p3"][0], rig.legs["bl"]["rest_y"], hind_z, 0.0),
-                (0.48, 1.02, (rig.legs["bl"]["p3"][0], rig.legs["bl"]["rest_y"], bl_mid_z, 0.0)),
-                (1.42, 1.98, (rig.legs["bl"]["p3"][0], rig.legs["bl"]["rest_y"] + B, hind_z - travel, 0.0)),
-            ],
-            "br": [
-                (rig.legs["br"]["p3"][0], rig.legs["br"]["rest_y"], hind_z, 0.0),
-                (0.72, 1.24, (rig.legs["br"]["p3"][0], rig.legs["br"]["rest_y"], br_mid_z, 0.0)),
-                (1.68, 2.22, (rig.legs["br"]["p3"][0], rig.legs["br"]["rest_y"] + B, hind_z - travel, 0.0)),
-            ],
+        # Touchdowns in forward model pixels from the start. Walk in short
+        # alternating strides, gathering both pairs before their high step.
+        # Bring the hind hooves in under the belly before the final push.
+        strides = {
+            "br": [(1, 6, -12), (12, 17, 5), (29, 34, 20), (39, 49, 39), (56, 60, None)],
+            "bl": [(6, 12, -1), (24, 29, 14), (34, 39, 27), (43, 56, None)],
+            "fl": [(0, 6, 14), (11, 15, 21), (17, 29, 43), (39, 43, 54), (55, 60, None)],
+            "fr": [(6, 11, 20), (15, 24, 38), (32, 39, 49), (49, 55, None)],
         }
+        plans = {}
+        for leg, swings in strides.items():
+            x, y, z = rig.legs[leg]["p3"]
+            plans[leg] = [(x, y, z)]
+            for start, end, forward in swings:
+                if forward is None:
+                    forward = travel - z
+                plans[leg].append((start, end, (x, y + (B if forward > ahead_px else 0), -forward)))
+
         path_rows = []
 
         def frame(i, t):
-            u = t / L
-            dz = -travel * ease(u)
-            u_front = ease(_clamp((t - 0.54) / 0.81, 0.0, 1.0))
-            u_back  = ease(_clamp((t - 1.32) / 0.84, 0.0, 1.0))
-            dy_f = B * u_front
-            dy_b = B * u_back
-            dy = 0.5 * (dy_f + dy_b)
-            lip_lift = (2.4 / scale) * math.sin(math.pi * _clamp((t - 0.60) / 1.00, 0.0, 1.0))
-            pitch_deg = _clamp(-math.degrees(math.atan2(dy_f - dy_b, max(12.0, rig.trunk_len))), -26.0, 26.0)
+            p, rise, advance, bank = climb_pose(i, travel, steps, B, look)
+            targets = {}
+            for leg, plan in plans.items():
+                pos, arc, toe = foot_at(i, plan, lift=0.0)
+                pos[1] += 2.0 * arc ** 2
+                targets[leg] = {"pos": pos, "toe": toe}
+            rig.solve_legs(p, targets, reach=0.996, slide=True)
+            del p["root"]
+            path_rows.append((t, rise, -advance))
+            return p, 14.0 + 25.0 * bank, 7.0 * math.sin(2.0 * math.pi * t / L)
 
-            p = {
-                "root":  {"position": [0.0, dy + lip_lift, dz], "rotation": [0.0, 0.0, 0.0]},
-                "hips":  {"position": [0.0, -0.45, 0.0], "rotation": [pitch_deg, 0.0, 0.0]},
-                "chest": {"rotation": [-pitch_deg * 0.14, 0.0, 0.0]},
-                "neck":  {"rotation": [-pitch_deg * 0.45 - 8.0 * pulse(t, 0.08, 0.36, 0.60, 0.52), 0.0, 0.0]},
-                "head":  {"rotation": [-pitch_deg * 0.45 - 6.0 * pulse(t, 0.08, 0.36, 0.60, 0.52), 0.0, 0.0]},
-            }
-            rig.set_face(p, ear_l=(-6.0 * math.sin(math.pi * u), 0.0, 0.0))
-            targs = {}
-            for tag in ("fl", "fr", "bl", "br"):
-                pos_w, arc, toe = foot_at(t, plans[tag], lift=5.0, reach=(tag[0] == "f"))
-                targs[tag] = {"pos": pos_w, "toe": toe}
-            rig.solve_legs(p, targs)
-            p["root"] = {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]}
-            path_rows.append((t, dy + lip_lift, dz))
-            return p, 14.0 + 24.0 * math.sin(math.pi * u), 8.0 * math.sin(2.0 * math.pi * u)
-
-        tag = f"step_up_{round(scale * 1000):04d}"
+        tag = f"step_up_{round(scale * 1000):04d}" + ("_glance" if look else "")
         made = _bake_clip(rig, L, steps, frame, loop="hold", tail_lag=0.07, name=tag)
         rows = path_rows[: steps + 1]
         made["timeline"] = {
@@ -1645,6 +1716,7 @@ def build_clips(raw_bones):
     for sc in (0.9, 1.0):
         tag_s = f"{round(sc * 1000):04d}"
         clips[f"step_up_{tag_s}"], up_ahead = make_step_up(sc)
+        clips[f"step_up_{tag_s}_glance"], _ = make_step_up(sc, look=True)
         clips[f"step_down_{tag_s}"], dn_ahead = make_step_down(sc)
 
     meta = {

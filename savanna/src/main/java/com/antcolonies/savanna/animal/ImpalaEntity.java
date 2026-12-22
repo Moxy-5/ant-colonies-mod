@@ -11,6 +11,7 @@ import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.LifeStage;
 import com.antcolonies.animal.RoomToBreed;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -299,6 +301,12 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
                 .add(Attributes.STEP_HEIGHT, 1.0).add(Attributes.FOLLOW_RANGE, 40.0);
     }
 
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
+    }
+
     @Override
     protected void registerGoals() {
         ImpalaGoals.register(this, goalSelector);
@@ -500,6 +508,9 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         }
         return p;
     }
+
+    /** A fawn's keeping with its mother: whether it gets to her. */
+    final com.antcolonies.animal.Nearing keeping = new com.antcolonies.animal.Nearing();
 
     /**
      * A fawn's mother: the grown ewe it was first found beside (the nearest of its herd then, kept through saves); null if
@@ -865,7 +876,9 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
             away = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         }
         away = away.normalize();
-        Vec3 meetAt = new Vec3(mx + away.x * MEET_FAR, getY(), mz + away.z * MEET_FAR);
+        // (dry ground: straight on, else the nearest way that is, never the middle of a river, review R20-9)
+        Vec3 meetAt = ImpalaGoals.clearAhead(this, new Vec3(mx, getY(), mz),
+                (float) (Mth.atan2(away.z, away.x) * Mth.RAD_TO_DEG) - 90.0F, MEET_FAR);
         for (ImpalaEntity m : going) {
             m.startFleeing(from, src, meetAt);
         }
@@ -1073,10 +1086,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         if (fawn == null) {
             return null;
         }
-        float yaw = getYRot() * Mth.DEG_TO_RAD;
-        double side = BIRTH_SIDE * getScale();
-        double x = getX() + Mth.cos(yaw) * side, z = getZ() + Mth.sin(yaw) * side;
-        fawn.moveTo(x, getY(), z, getYRot(), 0.0F);
+        fawn.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
         fawn.setYBodyRot(getYRot());
         fawn.setYHeadRot(getYRot());
         fawn.life.setUp(true, level.getRandom());
@@ -1085,7 +1095,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         fawn.fitHealth();
         fawn.fitHorns();
         fawn.setHealth(fawn.getMaxHealth());
-        fawn.refreshDimensions();
+        HomeGroup.bornBeside(this, fawn, BIRTH_SIDE * getScale());
         if (home != null) {
             fawn.setHome(home);
         }
@@ -1106,6 +1116,12 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
      * it home). With none, he stays with his mother's herd.
      */
     void leaveForBachelors() {
+        if (newHome && (home == null || HomeGroup.flat(position(), home) <= ImpalaGoals.HOME_RANGE)) {
+            newHome = false;                                 // there
+        }
+        if (newHome || day() < staysUntil) {
+            return;                                          // on his way to a home already, or he found no way out of here
+        }
         // a teen ram of a breeding herd, or a grown ram alone (a son seen off by his herd's ram, step 3)
         boolean teen = life.stage() == LifeStage.TEEN && adultMates().stream().anyMatch(m -> !m.life.isMale());
         boolean alone = grownUp() && herd().isEmpty();
@@ -1131,7 +1147,45 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
             com.antcolonies.savanna.SavannaMod.LOGGER.info("[impala] a {} ram {} leaves {} for the bachelors at {}",
                     teen ? "young" : "lone", getId(), home.toShortString(), best.toShortString());
             home = best;
+            newHome = true;
             refreshHerd();                                   // his herd looked for anew
+        }
+    }
+
+    /**
+     * A ram on his way to a home he has just taken (a bachelor herd's, a herd's with no ram, his own): alone till he is
+     * within its range, he looks for no other (review R20-38, R14-9). Saved.
+     */
+    boolean newHome;
+    /** Till this day he looks for no new home and answers no call: there was no way to the last. */
+    long staysUntil = Long.MIN_VALUE;
+    /** After a home it found no way to it stays so long (days; my pick). */
+    static final int STAY_DAYS = 3;
+
+    /**
+     * No way home (led off, fenced in; review R20-10): home is where it is now, for it and its herd with it; one on its own
+     * by another herd at home here joins that one. Not a grown ram a herd whose ram drove him off: one of it again, he would
+     * be driven off again and again (review R21-3); his home is his own, here, and he is left alone the rest of the day.
+     */
+    void settleHere() {
+        BlockPos old = home;
+        List<ImpalaEntity> mates = herd();
+        ImpalaEntity host = !mates.isEmpty() ? null : HomeGroup.nearestWithHome(this, ImpalaEntity.class, 32.0,
+                o -> o.isAlive() && o.home != null && !o.home.equals(old)
+                        && HomeGroup.flat(position(), o.home) <= ImpalaGoals.HOME_RANGE ? o.home : null);
+        if (host != null && ImpalaRams.grownRam(this) && ImpalaRams.herdRam(host) != null) {
+            host = null;
+        }
+        BlockPos here = host != null ? host.home : blockPosition();
+        com.antcolonies.savanna.SavannaMod.LOGGER.info("[impala] {} finds no way home to {}: its home is {} now ({} with it)", getId(),
+                old == null ? "-" : old.toShortString(), here.toShortString(), mates.size());
+        List<ImpalaEntity> all = new ArrayList<>(mates);
+        all.add(this);
+        for (ImpalaEntity m : all) {
+            m.home = here;
+            m.newHome = false;
+            m.staysUntil = m.day() + STAY_DAYS;
+            m.refreshHerd();
         }
     }
 
@@ -1154,6 +1208,9 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         if (level().isClientSide) {
             attention.tick(this);
             return;
+        }
+        if (!isAlive()) {
+            return;                                          // dying: it looks at nothing, runs from nothing
         }
         if (home == null) {
             ImpalaEntity near = HomeGroup.nearestWithHome(this, ImpalaEntity.class, HOME_FROM_MATE, ImpalaEntity::home);
@@ -1334,6 +1391,9 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         if (led) {
             tag.putBoolean("Led", true);
         }
+        if (newHome) {
+            tag.putBoolean("NewHome", true);
+        }
     }
 
     @Override
@@ -1350,6 +1410,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         hideSpot = NbtUtils.readBlockPos(tag, "HideSpot").orElse(null);
         hiddenUntil = hideSpot != null && tag.contains("HiddenUntil") ? tag.getLong("HiddenUntil") : -1;
         led = tag.getBoolean("Led");
+        newHome = tag.getBoolean("NewHome");
         life.apply();
         fitHorns();
         refreshDimensions();
@@ -1557,7 +1618,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
         }
         if (isDeadOrDying()) {
-            return state.setAndContinue(down() ? DEATH_DOWN : DEATH);     // down already: it dies where it lies
+            // lying already it dies where it lies; grazing it stands, and falls from its feet
+            return state.setAndContinue(clipMap.touches(DOING_CLIPS[doing()], "lying") ? DEATH_DOWN : DEATH);
         }
         String sparClip = duet.clip();
         if (sparClip != null) {                         // a spar wins over everything else it does

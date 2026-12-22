@@ -178,7 +178,8 @@ public class GiantTreeStructure extends Structure {
                 KopjeStructure.near(context.registryAccess(), context.seed(), context.randomState(), context.chunkPos().getMiddleBlockX(), context.chunkPos().getMiddleBlockZ(), SteppeBaobabs.KOPJES_WITHIN)) : null;
         if (size.equals(SteppeBaobabs.SIZE)) {
             return baobab == null || Highland.riverWithin(context.randomState(), baobab.x(), baobab.z(), 12)
-                    || HighlandCaveStructure.under(context.registryAccess(), context.biomeSource(), context.randomState(), context.seed(), baobab.x(), baobab.z(), 6, 12) ? Optional.empty() : stand(context, random, baobab.pick(), baobab.x(), baobab.z(), 1);
+                    || HighlandCaveStructure.under(context.registryAccess(), context.biomeSource(), context.randomState(), context.seed(), baobab.x(), baobab.z(), 6, 12)
+                    || KopjeCavernStructure.under(context, baobab.x(), baobab.z()) ? Optional.empty() : stand(context, random, baobab.pick(), baobab.x(), baobab.z(), 1);
         }
         int x = thornveld ? giant.x() : context.chunkPos().getMinBlockX() + random.nextInt(16), z = thornveld ? giant.z() : context.chunkPos().getMinBlockZ() + random.nextInt(16);
         // (the thornveld's rule has picked the one place the groves leave open)

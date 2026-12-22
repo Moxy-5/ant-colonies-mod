@@ -363,6 +363,29 @@ public class HiveSwarmTests {
                 .thenSucceed();
     }
 
+    /** The log over a comb chopped by a player: the hive is angry at them, and its colony flies off whole, its wax left (review R20-18). */
+    @GameTest(template = "arena", timeoutTicks = 40, skyAccess = true)
+    public static void aCombWhoseLogIsChoppedSendsItsColonyOff(GameTestHelper helper) {
+        TestClock.still(helper, 10.0);
+        ServerLevel level = helper.getLevel();
+        BlockPos at = full(helper, 20, 20).pos;
+        playerAt(helper, 24, 20).gameMode.destroyBlock(at.above());
+        helper.assertTrue(level.getBlockState(at).isAir() && level.getBlockState(at.below()).isAir() && HiveBook.get(level).at(at) == null,
+                "the comb still hangs with no log: " + level.getBlockState(at));
+        var angry = HiveDefence.swarmOf(level, at);
+        List<BeeSwarm> off = swarms(helper, at);
+        int wax = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(at).inflate(3),
+                e -> e.getItem().is(net.minecraft.world.item.Items.HONEYCOMB)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+        if (angry != null) {
+            angry.discard();
+        }
+        off.forEach(Entity::discard);                 // (it would fly to a home outside the test)
+        helper.assertTrue(angry != null, "the hive did not mind its log being chopped");
+        helper.assertTrue(off.size() == 1 && off.get(0).colony() > 11000, "its colony did not fly off whole: " + off);
+        helper.assertTrue(wax == 6, "its comb left " + wax + " honeycomb, not 6");
+        helper.succeed();
+    }
+
     @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
     public static void robbedTooOftenAHiveLeaves(GameTestHelper helper) {
         TestClock.still(helper, 10.0);

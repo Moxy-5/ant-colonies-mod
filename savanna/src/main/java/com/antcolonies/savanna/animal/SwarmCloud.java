@@ -34,6 +34,12 @@ public interface SwarmCloud {
     /** Whether it is angry (its buzz). */
     boolean angry();
 
+    /** Its buzz on the players' computers (the client's own object, unknown here), or null before it has one. */
+    @Nullable
+    Object clientBuzz();
+
+    void clientBuzz(Object buzz);
+
     /** How long since its look last changed, on the players' computers (ticks). */
     int stateAge();
 

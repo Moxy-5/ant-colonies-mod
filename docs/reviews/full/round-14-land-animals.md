@@ -138,6 +138,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 
 ### R14-9 (C, proven): a bachelor called to a herd with no ram turns back to his old herd within ten seconds
 
+**Status (2026-12-21): fixed (2aaa5784a): he keeps to the herd that called him.**
+
 **In play (2026-12-21):** C. kill a herd's ram and the bachelor who should take it over walks to and fro near his own herd; the ewes have no ram, so no fawns, until a bachelor herd's afternoon visit happens to come within 64 blocks.
 
 **Where:** `S/animal/ImpalaRams.java:641-672`; `S/animal/ImpalaEntity.java:1088-1116`, `:1165-1168`
@@ -152,6 +154,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 
 ### R14-10 (C, proven): a ram whose sparring partner dies at one blow (or is unloaded) stands frozen
 
+**Status (2026-12-21): fixed (2aaa5784a): a spar ends when a partner is gone.**
+
 **In play (2026-12-21):** C. shoot one of two sparring rams dead with a single strong arrow from far off and the other stands there, not grazing, drinking or lying down, until something frightens or hurts it or the world is loaded again.
 
 **Where:** `S/animal/ImpalaRams.java:971-1001`, `:882-886`; `S/animal/ImpalaEntity.java:879-889`
@@ -161,6 +165,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 **Fix:** let either ram end it: in `SparGoal.tick`, when `s.a` is dead or removed, call `s.end(false)`. No change in play.
 
 ### R14-11 (C, proven): a gemsbok that grew up from a calf has about half a grown one's health for life
+
+**Status (2026-12-21): half fixed (2aaa5784a): it keeps its share of health as it grows. Left: ones already grown in older worlds keep their low health.**
 
 **In play (2026-12-21):** C. a grown bull born in the herd dies in half the hits of one the world spawned.
 
@@ -172,6 +178,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 
 ### R14-12 (C, proven): new land's fawns lose their mother's name as they are laid (R13-1's kind of fault, almost unseen)
 
+**Status (2026-12-21): fixed (2aaa5784a): fawns laid with new land know their mothers.**
+
 **In play (2026-12-21):** C. now and then a fawn laid with new land takes the wrong ewe, and her coat, as its mother.
 
 **Where:** `S/worldgen/ImpalaHerds.java:215-220`, `:251`
@@ -181,6 +189,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 **Fix:** hand the mother to `add` and adopt before `addFreshEntity`.
 
 ### R14-13 (C, proven): a family whose leader is a grown son never breeds
+
+**Status (2026-12-21): fixed (9deb83348): a sow leads before a boar.**
 
 **In play (2026-12-21):** C. after a sow dies, her family may never have piglets again though grown daughters live in it; the boars just never come.
 
@@ -192,6 +202,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 
 ### R14-14 (C, proven): a warthog killed on its way in or out of the burrow goes on gliding while it dies
 
+**Status (2026-12-21): fixed (9deb83348): a dead one goes no further along its line.**
+
 **In play (2026-12-21):** C. kill the sow as she charges out of the hole at night: her body slides backward down the tunnel while the death clip plays.
 
 **Where:** `S/animal/WarthogEntity.java:836-837`
@@ -201,6 +213,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 **Fix:** `if (!isAlive()) return;` before line 836 (after `caught`). No other change.
 
 ### R14-15 (C, proven): a young warthog being drawn in by a python stays drawn if the python dies in that moment
+
+**Status (2026-12-21): fixed (c70431aa1): a lured young one is let go.**
 
 **In play (2026-12-21):** C. kill a python in one blow (or have its chunk unload) in the at most 8 seconds it is luring a piglet: the piglet walks back to that spot and stands there day and night until the world is loaded again; only fright moves it, for a while.
 
@@ -212,6 +226,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 
 ### R14-16 (C, proven): a python moved while it lies coiled is drawn at its old place, and jumps back there when it uncoils
 
+**Status (2026-12-21): fixed (c70431aa1): the coil is dropped when it is moved or its ground is gone.**
+
 **In play (2026-12-21):** C. teleport (`/tp`) or pull on a lead a python that is coiled: the snake stays drawn at the old spot while its head box is at the new one, and as it uncoils it snaps back to the old spot (at the new height, so possibly inside the ground or in the air). Dug from under, it falls but is still drawn floating.
 
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/RockPythonEntity.java:567-577`, `:729-732`, `:1151-1159`; `savanna/src/main/java/com/antcolonies/savanna/client/RockPythonModel.java:87-92`
@@ -222,6 +238,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 
 ### R14-17 (C, proven): the python's meal is counted only when its swallowing clip is over, not when the young one is gone
 
+**Status (2026-12-21): fixed (c70431aa1): it is fed from the moment it swallows.**
+
 **In play (2026-12-21):** C. leave the world in the 3 to 4 seconds after the young warthog disappears down its throat: on return the python is hungry and hunts another. The other way round: with the pair in loaded land that stands still (past the simulation distance) for the rest of the duet, the python counts as fed though the young one is still alive beside it.
 
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/RockPythonHunt.java:505-519`, `:532-537`, `:585-589`; `framework/src/main/java/com/antcolonies/entity/body/Duets.java:808-812`, `:819-824`
@@ -231,6 +249,8 @@ Both game tests walk in from the west (`WarthogTests` warthog at x 20, mud and p
 **Fix:** call `fed(duet)` once, the first tick `ate()` is true, and at the end only put it in its FULL pose when `ateSeen`. No visible change.
 
 ### R14-18 (C, proven): a python or a badger killed in the middle of its bite still lands it
+
+**Status (2026-12-21): fixed (c70431aa1): a dead one bites no more.**
 
 **In play (2026-12-21):** C. you kill the snake (or the badger) as it lunges, and up to a second later the dying body still hurts you and knocks you back.
 

@@ -115,10 +115,12 @@ public final class SavannaMudClient {
         }
         var model = renderer.getModel();
         var arm = right ? model.rightArm : model.leftArm;
-        arm.render(pose, buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(
-                ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/player_mud_full.png"))),
-                light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
-                com.antcolonies.client.MudCoatLook.argb(player, alpha));
+        var sleeve = right ? model.rightSleeve : model.leftSleeve;   // (hidden with the player's own skin setting)
+        var mud = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(
+                ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/player_mud_full.png")));
+        int colour = com.antcolonies.client.MudCoatLook.argb(player, alpha);
+        arm.render(pose, mud, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, colour);
+        sleeve.render(pose, mud, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, colour);
     }
 
     /** Set while Minecraft's own arm is drawn from {@link #onRenderArm}, so the event it fires again is let through. */

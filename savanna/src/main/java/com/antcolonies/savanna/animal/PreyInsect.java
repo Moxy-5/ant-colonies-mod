@@ -444,11 +444,11 @@ public abstract class PreyInsect extends SmallCreature {
             letGo(by != null ? by.position() : position());
         } else if (!limp) {
             flee(by != null ? by.position() : position());   // let go alive: it runs
-        } else if (by instanceof SmallCreature hunter && hunter.isAlive()) {
+        } else if (played && by instanceof SmallCreature hunter && hunter.isAlive()) {
             killedBy(hunter);
         } else {
             setHealth(0.0F);
-            die(damageSources().generic());              // its hunter gone: it dies where it lies
+            die(damageSources().generic());              // its hunter gone, or cut short: it dies where it lies
         }
     }
 

@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 import com.antcolonies.savanna.bee.HiveBees;
+import com.antcolonies.savanna.bee.HiveBook;
 import com.antcolonies.savanna.bee.HiveDefence;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -76,7 +77,7 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
 
     /** The players' computers start its buzz through this (set by the client's setup; nothing on a server). */
     public static Consumer<Entity> startBuzz = swarm -> { };
-    private boolean buzzing;
+    private Object clientBuzz;
     /** The client's tick when its state last changed (its bees' timing). */
     private int stateSince;
     private int shownStateId = -1;
@@ -318,6 +319,16 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
     // ---------------------------------------------------------------- the server's tick
 
     @Override
+    public Object clientBuzz() {
+        return clientBuzz;
+    }
+
+    @Override
+    public void clientBuzz(Object buzz) {
+        clientBuzz = buzz;
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) {
@@ -326,8 +337,7 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
                 shownStateId = id;
                 stateSince = tickCount;
             }
-            if (!buzzing) {
-                buzzing = true;
+            if (tickCount % 40 == 1) { // (a buzz the game dropped starts anew)
                 startBuzz.accept(this);
             }
             return;
@@ -343,7 +353,8 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
                 targetSpeed = Math.max(targetSpeed, RUNNING + 0.01);
             }
         }
-        boolean hive = level.getBlockState(home()).getBlock() instanceof HiveBlock;
+        // (a comb its colony has left since, for a fire, is no home either)
+        boolean hive = level.getBlockState(home()).getBlock() instanceof HiveBlock && HiveBook.get(level).at(home()) != null;
         switch (state()) {
             case WARN -> {
                 if (t == null) {
@@ -413,6 +424,10 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
             }
             waitAt = new Vec3(t.getX(), at.getY() + 1.2, t.getZ());
             to(WAIT);
+            return;
+        }
+        if (bees() == 0 && HiveBees.outOf(level, home()).stream().noneMatch(b -> b.role() == HoneyBeeEntity.Role.DEFENDER)) {
+            to(HOME);             // every bee of it has stung: nothing left to chase with
             return;
         }
         Vec3 eye = t.getEyePosition();

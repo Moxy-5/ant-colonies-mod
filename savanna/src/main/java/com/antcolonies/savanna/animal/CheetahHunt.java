@@ -127,9 +127,9 @@ final class CheetahHunt extends Goal {
         return null;
     }
 
-    /** Whether this impala may be hunted: grown, on dry ground, of a herd that can spare it (an eager one's first hunt minds no herd). */
+    /** Whether this impala may be hunted: grown, no player's own, on dry ground, of a herd that can spare it (an eager one's first hunt minds no herd). */
     static boolean mayTake(ImpalaEntity i, boolean eager) {
-        if (!i.isAlive() || !i.grownUp() || i.caught() || i.isInWater()) {
+        if (!i.isAlive() || !i.grownUp() || i.caught() || i.isInWater() || com.antcolonies.animal.PlayersOwn.is(i)) {
             return false;
         }
         if (eager) {

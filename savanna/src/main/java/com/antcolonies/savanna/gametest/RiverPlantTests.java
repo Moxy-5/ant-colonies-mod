@@ -110,6 +110,25 @@ public class RiverPlantTests {
         });
     }
 
+    /** A reed planted in water 2 deep grows up through it and stands to its height, both blocks in the water holding water (review R21-57). */
+    @GameTest(template = "arena", timeoutTicks = 60)
+    public static void aReedInWaterTwoDeepGrowsUpThroughIt(GameTestHelper helper) {
+        basin(helper, 2, 2, 4, 4, 2);
+        ServerLevel level = helper.getLevel();
+        ReedBlock reeds = SavannaBlocks.REEDS.get();
+        BlockPos foot = helper.absolutePos(new BlockPos(3, 2, 3)), top = foot;
+        level.setBlock(foot, reeds.defaultBlockState().setValue(ReedBlock.WATERLOGGED, true), Block.UPDATE_ALL);
+        while (reeds.grow(level, top) && top.getY() - foot.getY() < 10) {
+            top = top.above();
+        }
+        int height = top.getY() - foot.getY() + 1, want = 2 + ReedBlock.aboveWater(foot);
+        helper.assertTrue(height == want, "the column should stand " + want + " blocks (2 in the water), stands " + height);
+        for (BlockPos at = foot; at.getY() <= top.getY(); at = at.above()) {
+            helper.assertTrue(level.getFluidState(at).isSource() == at.getY() - foot.getY() < 2, "the water is wrong at " + at + ": " + level.getBlockState(at));
+        }
+        helper.succeed();
+    }
+
     /**
      * Pushing through reeds (step 3): a pushed column is marked pushed on every block (the client then draws it bent) and
      * stays so while a big body stands in it; once it is gone the column settles for the spring back, then is still. A

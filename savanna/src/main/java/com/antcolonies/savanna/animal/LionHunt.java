@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.animal.Nearing;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.GroundTop;
 import com.antcolonies.entity.body.Placement;
@@ -133,6 +134,8 @@ public final class LionHunt {
     static final double STEP_IN = 2.5;
     /** A feeding or lying place not reached by this long (ticks: in a trunk, up a step) is given up: it stays near. */
     static final int ARRIVE_TICKS = 100;
+    /** On its way to a kill it gives that feast up when it has come no nearer for this long (ticks: a minute; my pick). */
+    static final int NO_WAY_TICKS = 1200;
 
     private LionHunt() {
     }
@@ -274,7 +277,7 @@ public final class LionHunt {
         }
         Vec3 den = Vec3.atBottomCenterOf(leader.den());
         List<BuffaloEntity> all = level.getEntitiesOfClass(BuffaloEntity.class, new AABB(leader.den()).inflate(HUNT_REACH, 24.0, HUNT_REACH),
-                b -> b.isAlive() && level.isPositionEntityTicking(b.blockPosition()));
+                b -> b.isAlive() && !com.antcolonies.animal.PlayersOwn.is(b) && level.isPositionEntityTicking(b.blockPosition()));
         all.sort(Comparator.comparingDouble(b -> b.distanceToSqr(den)));
         List<BuffaloEntity> left = new ArrayList<>(all);
         while (!left.isEmpty()) {                           // herd by herd, the nearest first
@@ -616,6 +619,10 @@ public final class LionHunt {
         /** The lion's hunt state: read at the first {@link #canUse} (goals are made in the mob's constructor, before its fields). */
         private State s;
         private int repath;
+        /** Its way to the kill, and the last kill it found no way to (never gone to again). */
+        private final Nearing toKill = new Nearing();
+        @Nullable
+        private UUID noWayTo;
 
         HuntGoal(LionEntity l) {
             this.l = l;
@@ -652,6 +659,7 @@ public final class LionHunt {
                 l.setDoing(LionEntity.CALM);
             }
             s.holding = false;
+            toKill.reset();
         }
 
         private boolean backingOff() {
@@ -686,6 +694,7 @@ public final class LionHunt {
                     s.arriveBy = now + ARRIVE_TICKS;
                     s.feedSpot = -1;
                     s.lyingAt = false;
+                    toKill.reset();
                     standUp();
                     return;
                 }
@@ -807,6 +816,7 @@ public final class LionHunt {
                 }
             }
             s.to(Stage.FEAST, now);
+            toKill.reset();
             l.getNavigation().stop();
             standUp();
         }
@@ -832,7 +842,8 @@ public final class LionHunt {
             }
             for (AABB box : boxes) {
                 for (RemainsEntity r : l.level().getEntitiesOfClass(RemainsEntity.class, box,
-                        r -> r.isAlive() && r.kind() == RemainsEntity.Kind.BUFFALO && r.bitesLeft() > 0 && l.den().equals(r.killedBy()))) {
+                        r -> r.isAlive() && r.kind() == RemainsEntity.Kind.BUFFALO && r.bitesLeft() > 0 && l.den().equals(r.killedBy())
+                                && !r.getUUID().equals(noWayTo))) {
                     return r;
                 }
             }
@@ -1346,6 +1357,9 @@ public final class LionHunt {
             }
             byte d = l.doing();
             boolean at = HomeGroup.flat(l.position(), carcass.getX(), carcass.getZ()) <= atCarcass(carcass);
+            if (at) {
+                toKill.reset();
+            }
             if (!at) {
                 s.feedSpot = -1;                                // (only those at it hold a spot: the male takes his once he comes)
             } else if (s.feedSpot < 0 ? now - s.lookedAt >= LOOK_EVERY : !freeToFeed(l, carcass, s.feedSpot)) {
@@ -1385,6 +1399,13 @@ public final class LionHunt {
                 if (at) {
                     l.getNavigation().stop();                   // no spot free for it: it waits by the carcass, watching
                     l.faceYaw(yawTo(l.position(), carcass.position()), 10.0F);
+                } else if (toKill.notFor(l, carcass.position()) > NO_WAY_TICKS) {
+                    noWayTo = carcass.getUUID();                // over a ravine, behind a fence: this feast is not for it
+                    s.stage = Stage.NONE;
+                    s.feastId = null;
+                    s.carcass = null;
+                    s.killAt = null;
+                    l.getNavigation().stop();
                 } else {
                     walkTo(carcass.position(), HomeGroup.flat(l.position(), carcass.getX(), carcass.getZ()) > 12.0 ? LionEntity.TROT : LionEntity.WALK);
                 }
