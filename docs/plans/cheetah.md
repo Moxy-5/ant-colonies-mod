@@ -95,3 +95,32 @@ way; 4.1 to 5 it pushes up, slips back, pushes; 6.6 a swallow; 7.1 to 8.9 the pa
 - `pant_stand` once after `sprint_brake`, where it has no room or no wish to lie down. Then `idle` or `rest_down`.
 - Both play once, never as loops: the breath slows from about 2.8 to 1.2 a second, and a loop would start it over.
 - The lying posture in the body plan already holds `pant`, so any change to or from it is walked through.
+
+## The lookout (2026-12-22; the clip is made, the game does not play it yet)
+
+`lookout` (24 s, once now and then, from the first pose of `sit` and back to it), made by `tools/cheetah_lookout.py`. The game
+already sends the cheetah up the highest ground near it and sits it there (`CheetahGoals`, step `LOOKOUT`, 15 to 35 s).
+
+**Three versions were drawn, and all three are in it.** "Life" is the ground: a war between comfort and attention, the same
+sound twice, and a paw forgotten in the air. "Eyes" gave the stare: we never see the prey, only the head that follows it as it
+walks, grazes and walks off. "Tall" gave the rule of the body: the head is nailed to the horizon, and the body climbs under it.
+
+**Two ideas were thrown out on the way, both after two tries.** Dozing in the low `sit` pose never read as dozing: the rump
+hangs in the air there and the outline is a squat. It now sits down properly first and slumps. And an ending with a second
+doze, a second look and a fast way down read as the clip run backwards. Now there is one letting go, into the slump it came from.
+
+**Second by second.** 0.3 to 2 it brings its hind feet under it, one and then the other, and sits down on them; 2.2 to 4.6 the
+head sinks, is caught, sinks, and takes the chest with it; 4.1 the left ear alone turns to a sound; 4.8 the wind brings
+something: nose up, two sniffs, eyes open; 6.2 to 8.3 the forepaws come in and the back climbs; 8.8 a long stare, a fly at its
+ear; 11.2 the same sound: ear, eyes, head, then the shoulders; 13.4 turning home its eyes meet something and the head stops
+dead; 14 it leans over the left foreleg and the right paw comes up by itself; 14.6 to 17.4 the paw is forgotten, sinks, is caught;
+17.3 the prey walks away; 17.9 to 19.9 the breath falls out and the body after it; 20.5 only the eyes go back once; 21.4 to 23.6
+up into the easy half sit; one ear comes home last.
+
+**For the code that will play it.**
+- Once in a stay on the lookout, from `sit`, some seconds after it sat down; needs 24 s, so only when that much of the stay is
+  left (`timer` at least 480 of its 300 to 700 ticks, or make those stays longer). Then `sit` again.
+- While it plays, the head must not also be turned by `attention` (`CheetahModel` does that for the sitting cheetah): it looks by itself.
+- Anything that ends the sit may break it off anywhere: the body plan's sitting posture holds it, and the changes are checked.
+- **Still weak:** the `sit` clip itself, which it must start and end in. Its rump hangs above bunched hind feet, and as a black
+  shape it reads as a squat. A `sit` made from the lookout's own sat-down pose would be better, but it is an older clip in use.
