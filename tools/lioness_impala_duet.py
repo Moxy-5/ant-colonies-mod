@@ -92,6 +92,11 @@ def foot(act, p, place, tag, s, n, up=0.0, toe=0.0, yaw=0.0, bent=None, **_):
     return act.steer(p, place, tag, S(s, act.home[tag][1] * act.size + up, n), 1.0, toe, yaw, rounds=30)
 
 
+def folded(p, tag, hip, knee, hock, paw=10, out=0):
+    """A hind leg of hers by its own joints (hip - is forward, knee + and hock - are its folds), so no knee ever bends backward."""
+    rots(p, **{b: v for b, v in zip(L.seg[tag], ((hip, 0, out), (knee, 0, 0), (hock, 0, 0), (paw, 0, 0)))})
+
+
 def fk_i(p, place, fl=None, fr=None, hl=None, hr=None):
     for tag, v in (("fl", fl), ("fr", fr), ("hl", hl), ("hr", hr)):
         if v:
@@ -165,6 +170,11 @@ def moved(got, ds, dy=0.0):
     hk.add(p, act.trunk_bone, position=[c / act.size for c in L_local(pl, S.way((ds, 0.0, 0.0)))])
     hk.add(p, act.trunk_bone, position=[0, dy / act.size, 0])
     return p, pl
+
+
+def out(got):
+    """a moment of after the fall, GAP further on"""
+    return moved(got, GAP)
 
 
 def L_local(pl, v):
@@ -342,7 +352,7 @@ def i_held(lid=0.0, jaw=16.0, limp=0.0, lift=0.0):
     body(I, q, pl, (-0.92, 0.0, -0.39), (0.39, 0.07 - 0.05 * limp, -0.92))
     I.drop(q, pl, only=("chest", "waist", "hips"))
     neck_i(q, pl, ((-0.75, 0.10 + lift - 0.05 * limp, -0.65), (-0.65, -0.2, 0.7)), ((-0.8, 0.2 + lift - 0.12 * limp, -0.55), (-0.55, -0.1, 0.8)),
-           ((-0.3, 0.75, -0.6), (-0.9, -0.3, 0.1)))
+           ((-0.72, 0.28 - 0.10 * limp, -0.66), (-0.66, -0.12, 0.74)))
     flop(q, pl, "fl", 10.5 + 1.5 * limp, 5 - 3 * limp, 1.1, (20, -40, 50, 20))
     flop(q, pl, "fr", 11.5 + 1.0 * limp, 0 - 3 * limp, 1.3 + 1.2 * k, (0, -30, 50, 20))
     flop(q, pl, "hl", 10.0 + 1.0 * limp, 1 - 3 * limp, 1.1, (-10, 40, -30, 10))
@@ -356,6 +366,7 @@ def i_dead():
 
 
 # === the lioness's key poses ============================================================================================
+GAP = 4.5                       # it comes down an arm's length beyond her: one stretched arm is all that joins them, till she steps in
 S0 = 78.0                       # where she lies when it begins
 
 
@@ -447,8 +458,8 @@ def _over():
     L.put(p, pl, "hips", None, S(55, 12, 0))
     L.drop(p, pl)
     tail(p, (96, 10, 0), (14, 14, 0), (0, 14, 0), (-2, 12, 0), (-8, 10, 0))
-    L.leg(p, pl, "bl", S(36, 9, -8))
-    L.leg(p, pl, "br", S(38, 18, 8))
+    folded(p, "bl", -14, 34, -20, out=8)
+    folded(p, "br", -40, 56, -30, out=-8)
     return p, pl
 
 
@@ -468,8 +479,8 @@ def l_slam():
     L.put(p, pl, "hips", None, S(61, 8, 4))
     L.drop(p, pl, only=("chest", "waist", "hips", "neck", "head"))
     tail(p, (34, 8, 0), (12, 14, 0), (-6, 14, 0), (-14, 12, 0), (-20, 10, 0))
-    L.leg(p, pl, "bl", S(52, 37, -5))
-    L.leg(p, pl, "br", S(42, 28, 9))
+    folded(p, "bl", -30, 62, -34, out=10)
+    folded(p, "br", -8, 44, -28, out=-12)
     L.leg(p, pl, "fr", S(88, 16, 16))
     return p, pl
 
@@ -484,8 +495,8 @@ def l_slid():
     L.put(p, pl, "hips", None, S(61.5, 8, 3))
     L.drop(p, pl, only=("chest", "waist", "hips", "neck", "head"))
     tail(p, (20, 8, 0), (0, 14, 0), (-6, 14, 0), (-10, 12, 0), (-10, 10, 0))
-    L.leg(p, pl, "bl", S(54, 22, 6))
-    L.leg(p, pl, "br", S(49, 13, 13))
+    folded(p, "bl", -48, 84, -50, out=6)
+    folded(p, "br", -30, 70, -42, out=-6)
     L.leg(p, pl, "fr", S(86, 9, 17))
     return p, pl
 
@@ -500,8 +511,8 @@ def l_side():
     L.put(p, pl, "body", None, S(70.5, 7, -3))
     L.drop(p, pl, only=("chest", "waist", "hips", "neck", "head"))
     tail(p, (0, 0, 0), (4, 10, 0), (6, 16, 0), (4, 24, 0), (4, 24, 0))
-    L.leg(p, pl, "bl", S(60, 17, 11))
-    L.leg(p, pl, "br", S(66, 4.5, 14))
+    folded(p, "bl", -44, 78, -46, out=2)
+    folded(p, "br", -28, 60, -38)
     foot(L, p, pl, "fr", 83, 12)
     return p, pl
 
@@ -610,13 +621,13 @@ def keys():
         return KEYS_L, KEYS_I
     KEYS_I.update({
         0.0: i_idle(0.0), 0.56: i_idle(0.56), 0.80: i_wrong(), 1.14: i_wrong(1.0), 1.30: i_load(), 1.44: i_spring(), 1.60: moved(i_catch(12), -2.0), 1.74: moved(i_catch(38), 2.6),
-        1.98: i_over(), 2.26: i_slam(), 2.46: i_flat(), 3.06: i_brisket(), 3.42: i_rump(), 3.76: i_rope(), 3.92: i_rope(5.6, 17.0), 4.16: i_rope(2.0, -5.0),
-        4.36: i_rope(5.0, 12.0), 4.54: i_bent(), 4.74: i_buckle(), 4.90: i_down(), 5.04: i_held(), 5.36: i_held(), 7.60: i_held(lid=0.4), 8.10: i_dead(), LEN: i_dead()})
+        1.98: i_over(), 2.26: moved(i_slam(), 0.1 * GAP), 2.46: out(i_flat()), 3.06: out(i_brisket()), 3.42: out(i_rump()), 3.76: out(i_rope()), 3.92: out(i_rope(5.6, 17.0)), 4.16: out(i_rope(2.0, -5.0)),
+        4.36: out(i_rope(5.0, 12.0)), 4.54: out(i_bent()), 4.74: out(i_buckle()), 4.90: out(i_down()), 5.04: out(i_held()), 5.36: out(i_held()), 7.60: out(i_held(lid=0.4)), 8.10: out(i_dead()), LEN: out(i_dead())})
     KEYS_L.update({
         0.0: l_start(), 0.45: l_start(), 1.12: l_coil(), 1.26: l_launch(), 1.47: l_spring(), 1.60: moved(l_catch(), -2.0), 1.74: moved(l_catch(), 2.6), 1.98: l_over(), 2.26: l_slam(),
-        2.52: l_slid(), 3.10: l_side(), 3.72: l_rope(), 3.92: l_rope(2.4, 1.0, 1.4), 4.05: l_rope(4.4, 0.3), 4.22: l_rope(3.4), 4.38: l_rope(4.2, 1.0, 3.0), 4.62: l_climb(),
-        4.86: l_press(12.6, 0.4), 5.03: l_press(9.6), 5.34: l_hold(), 5.50: l_hold(),
-        5.92: l_hold(2.0), 6.96: l_hold(2.3), 7.32: l_elbows(), 7.46: l_elbows(), 7.86: l_lain(), 8.45: l_lain(), 9.0: l_end(), LEN: l_end()})
+        2.52: l_slid(), 3.10: l_side(), 3.72: l_rope(), 3.92: l_rope(4.6, 1.0, 1.4), 4.05: l_rope(5.4, 0.3), 4.22: l_rope(4.0), 4.38: l_rope(6.0, 1.0, 3.0), 4.62: out(l_climb()),
+        4.86: out(l_press(12.6, 0.4)), 5.03: out(l_press(9.6)), 5.34: out(l_hold()), 5.50: out(l_hold()),
+        5.92: out(l_hold(2.0)), 6.96: out(l_hold(2.3)), 7.32: out(l_elbows()), 7.46: out(l_elbows()), 7.86: out(l_lain()), 8.45: out(l_lain()), 9.0: out(l_end()), LEN: out(l_end())})
     # rolling along her back she never leaves the ground, and it hangs on her: three moments between her rump's landing and
     # her shoulders', as the first pass has them, let down onto it
     sl, si = hk.Score(L, KEYS_L, PATH_L), hk.Score(I, KEYS_I, PATH_I)
@@ -636,50 +647,51 @@ def keys():
         q = si.pose(u, pi) if u != 3.06 else i_brisket()[0]
         if u != 3.06:
             I.drop(q, pi, sink=0.3, only=(*I.seg["fl"], *I.seg["fr"], *I.seg["hl"], *I.seg["hr"], "chest", "waist", "hips"))
-        KEYS_I[t] = (q, pi) if u != 3.06 else i_brisket()
+        KEYS_I[t] = (q, pi) if u != 3.06 else out(i_brisket())
     KEYS_I.pop(3.06, None)
     KEYS_I = dict(sorted(KEYS_I.items()))
     return KEYS_L, KEYS_I
 
 
 PATH_L = {0.0: S.place(S0, 4, 180), 1.12: S.place(S0, 4, 180), 1.44: S.place(50, 4, 182), 1.68: S.place(46, 2, 184),
-          2.26: S.place(58, 0, 180), 2.55: S.place(62, 0, 140), 3.10: S.place(62, 0, 30), 3.45: S.place(56, 0, 0), 4.40: S.place(58, 1, 0),
-          5.34: S.place(66, 4, -6), 6.90: S.place(66, 4, -6), 7.86: S.place(62, 4, -2), 9.0: S.place(62, 4, 0), LEN: S.place(62, 4, 0)}
-_end = lying()[1]
+          2.26: S.place(58, 0, 180), 2.55: S.place(62, 0, 140), 3.10: S.place(62, 0, 30), 3.45: S.place(56, 0, 0), 4.40: S.place(60, 1, 0),
+          5.34: S.place(66 + GAP, 4, -6), 6.90: S.place(66 + GAP, 4, -6), 7.86: S.place(62 + GAP, 4, -2), 9.0: S.place(62 + GAP, 4, 0), LEN: S.place(62 + GAP, 4, 0)}
+_end = lying(s0=100.0 + GAP)[1]
 _end = (_end[0], _end[1], _end[2] - 360.0)                          # (it goes round by its right: that way its body turns back to where its clips begin)
 PATH_I = {0.0: (0.0, 0.0, 0.0), 1.14: (0.0, 0.0, 0.0), 1.44: S.place(2, 0, 4), 1.68: S.place(24, 0, 0), 1.98: S.place(64, 0, 0), 2.26: S.place(88, 0, -40),
-          2.60: S.place(94, 0, -120), 3.06: S.place(96, 0, -176), 3.76: S.place(96, 0, -174), 4.74: S.place(97, 0, -172), 5.20: _end, LEN: _end}
+          2.60: S.place(94 + GAP, 0, -120), 3.06: S.place(96 + GAP, 0, -176), 3.76: S.place(96 + GAP, 0, -174), 4.74: S.place(97 + GAP, 0, -172), 5.20: _end, LEN: _end}
 
 PL, PI = hk.track(PATH_L), hk.track(PATH_I)
 ST = lambda s, n, up=0.0: S(s, up, n)  # noqa: E731
 sf = {t: _ds(S.place(S0, 4, 180), t, 0, 0) for t in L.seg}
+NAPE = [-1.2, 25.6, -5.6]                                            # just behind its horns
 FEET_L = {
     "bl": [(0.0, 0.60, "ground", ST(*sf["bl"])), (0.74, 1.24, "ground", ST(sf["bl"][0] - 3.5, sf["bl"][1]), {"lift": 1.2, "toe": 0}),
-           (1.25, 1.29, "ground", ST(85, 0, 1.4), {"toe": -50}), (1.45, 1.60, "ground", ST(45, -5), {"lift": 3.0}), (1.70, 1.78, "ground", ST(48, -5)), (1.92, 3.36, "free"),
+           (1.25, 1.29, "ground", ST(85, 0, 2.2), {"toe": -50}), (1.45, 1.60, "ground", ST(45, -5), {"lift": 3.0}), (1.70, 1.78, "ground", ST(48, -5)), (1.92, 3.36, "free"),
            (3.60, 3.92, "ground", ST(61, 15), {"lift": 1}), (4.08, 4.18, "ground", ST(63.6, 15)),
-           (4.40, 4.72, "ground", ST(57, 8), {"lift": 3}), (4.90, 7.42, "ground", ST(52, 11), {"lift": 2.5})],
+           (4.40, 4.72, "ground", ST(57 + GAP, 8), {"lift": 3}), (4.90, 7.42, "ground", ST(52 + GAP, 11), {"lift": 2.5})],
     "br": [(0.0, 0.80, "ground", ST(*sf["br"])), (0.94, 1.24, "ground", ST(sf["br"][0] - 1.0, sf["br"][1]), {"lift": 1.0}),
-           (1.25, 1.27, "ground", ST(88, 9.5, 1.8), {"toe": -36}), (1.42, 1.61, "ground", ST(54, 8), {"lift": 3.0}), (1.71, 1.93, "ground", ST(56.5, 8)), (2.06, 3.5, "free"),
-           (3.70, 3.90, "ground", ST(69, 13), {"lift": 1}), (4.06, 4.28, "ground", ST(71.6, 13)), (4.54, 7.26, "ground", ST(59, -7), {"lift": 3})],
-    "fl": [(0.0, 1.13, "ground", ST(*sf["fl"])), (1.22, 1.50, "free"), (1.58, 2.02, "hide", "chest", [-6, 17, -2]), (2.26, 4.40, "hide", "neck_mid", [-1.7, 23.0, -5.4]),
-           (4.56, 4.94, "hide", "chest", [-6.2, 16.5, 9.0]), (5.12, 5.60, "ground", ST(77, 12), {"lift": 2}), (5.80, 7.05, "ground", ST(74, 13), {"lift": 2})],
-    "fr": [(0.0, 1.16, "ground", ST(*sf["fr"])), (1.24, 1.46, "free"), (1.60, 1.98, "hide", "chest", [4.6, 19.5, 1]), (2.20, 2.75, "free"),
-           (3.15, 3.80, "ground", ST(82.5, 11), {"lift": 1}), (4.00, 4.16, "ground", ST(86.5, 11)), (4.36, 4.50, "ground", ST(82, -5), {"lift": 1}), (4.72, 7.10, "hide", "chest", [-5.2, 17.5, -6])],
+           (1.25, 1.27, "ground", ST(88, 9.5, 1.8), {"toe": -36}), (1.42, 1.61, "ground", ST(54, 8), {"lift": 3.0}), (1.71, 1.88, "ground", ST(56.5, 8)), (2.04, 3.5, "free"),
+           (3.70, 3.90, "ground", ST(69, 13), {"lift": 1}), (4.06, 4.28, "ground", ST(71.6, 13)), (4.54, 7.26, "ground", ST(59 + GAP, -7), {"lift": 3})],
+    "fl": [(0.0, 1.13, "ground", ST(*sf["fl"])), (1.22, 1.50, "free"), (1.58, 2.02, "hide", "chest", [-6, 17, -2], {"sole": [-1, 0.2, 0]}), (2.26, 4.40, "hide", "neck_mid", NAPE, {"sole": [-0.35, 0, 1]}),
+           (4.56, 4.94, "hide", "chest", [-4.4, 20.5, -5.5], {"sole": [-1, 0.8, 0]}), (5.12, 5.60, "ground", ST(77 + GAP, 12), {"lift": 2}), (5.80, 7.05, "ground", ST(74 + GAP, 13), {"lift": 2})],
+    "fr": [(0.0, 1.16, "ground", ST(*sf["fr"])), (1.24, 1.46, "free"), (1.60, 1.98, "hide", "chest", [4.6, 19.5, 1], {"sole": [1, 0.4, 0]}), (2.20, 2.75, "free"),
+           (3.15, 3.80, "ground", ST(82.5, 11), {"lift": 1}), (4.00, 4.16, "ground", ST(86.5, 11)), (4.36, 4.50, "ground", ST(83 + GAP, 3, 0.2), {"lift": 2}), (4.72, 7.10, "hide", "chest", [-6.2, 16.5, -3], {"sole": [-1, 0, 0]})],
 }
 _p = LC["pant"]                                                      # her feet at the end are where her panting clip has them
-end_feet = {t: S.of(L.to_stage(S.place(62, 4, 0), L.local(_p, L.seg[t][-1]))) for t in L.seg}
+end_feet = {t: S.of(L.to_stage(S.place(62 + GAP, 4, 0), L.local(_p, L.seg[t][-1]))) for t in L.seg}
 for _t, _a in (("bl", 7.72), ("br", 7.54), ("fl", 7.26), ("fr", 7.40)):
     FEET_L[_t] += [(_a, 8.6, "ground", ST(end_feet[_t][0], end_feet[_t][2]), {"lift": 1.5}), (9.1, LEN, "free")]
 i0 = {t: (I.home[t][0], I.home[t][2]) for t in I.seg}
 FEET_I = {
-    "fl": [(0.0, 1.16, "ground", [i0["fl"][0], 0.0, i0["fl"][1]]), (1.27, 3.42, "free"), (3.56, 3.80, "ground", ST(91, -4), {"lift": 1}),
-           (3.95, 4.58, "ground", ST(95.5, -5), {"lift": 1.2}), (4.70, LEN, "free")],
-    "fr": [(0.0, 0.62, "ground", [i0["fr"][0], 0.0, i0["fr"][1]]), (0.76, 3.32, "free"), (3.46, 3.84, "ground", ST(91.5, 3), {"lift": 1}),
-           (4.00, 4.26, "ground", ST(97.5, 3.5), {"lift": 1.6}), (4.37, 4.78, "ground", ST(95.5, 4), {"lift": 1.5}), (4.90, LEN, "free")],
-    "hl": [(0.0, 1.17, "ground", [i0["hl"][0], 0.0, i0["hl"][1]]), (1.25, 1.42, "ground", ST(-8, 2.6), {"lift": 1}), (1.48, 2.98, "free"), (3.10, 3.52, "ground", ST(107, -5), {"lift": 2}),
-           (3.64, 3.80, "ground", ST(105.5, -5), {"lift": 1}), (3.92, 4.24, "ground", ST(111, -6), {"lift": 2}), (4.36, 4.82, "ground", ST(106, -5), {"lift": 1.5}), (4.98, LEN, "free")],
-    "hr": [(0.0, 1.19, "ground", [i0["hr"][0], 0.0, i0["hr"][1]]), (1.27, 1.43, "ground", ST(-11, -3.4), {"lift": 1}), (1.49, 3.02, "free"), (3.16, 3.58, "ground", ST(110, 4), {"lift": 2}),
-           (3.72, 3.96, "ground", ST(108, 5), {"lift": 1}), (4.14, 4.34, "ground", ST(112, 5), {"lift": 1.2}), (4.46, 4.88, "ground", ST(109, 5), {"lift": 1.5}), (5.02, LEN, "free")],
+    "fl": [(0.0, 1.16, "ground", [i0["fl"][0], 0.0, i0["fl"][1]]), (1.27, 3.42, "free"), (3.56, 3.80, "ground", ST(91 + GAP, -4), {"lift": 1}),
+           (3.95, 4.58, "ground", ST(95.5 + GAP, -5), {"lift": 1.2}), (4.70, LEN, "free")],
+    "fr": [(0.0, 0.62, "ground", [i0["fr"][0], 0.0, i0["fr"][1]]), (0.76, 3.32, "free"), (3.46, 3.84, "ground", ST(91.5 + GAP, 3), {"lift": 1}),
+           (4.00, 4.26, "ground", ST(97.5 + GAP, 3.5), {"lift": 1.6}), (4.37, 4.78, "ground", ST(95.5 + GAP, 4), {"lift": 1.5}), (4.90, LEN, "free")],
+    "hl": [(0.0, 1.17, "ground", [i0["hl"][0], 0.0, i0["hl"][1]]), (1.25, 1.42, "ground", ST(-8, 2.6), {"lift": 1}), (1.48, 2.98, "free"), (3.10, 3.52, "ground", ST(107 + GAP, -5), {"lift": 2}),
+           (3.64, 3.80, "ground", ST(105.5 + GAP, -5), {"lift": 1}), (3.92, 4.24, "ground", ST(111 + GAP, -6, 0.2), {"lift": 2}), (4.36, 4.82, "ground", ST(106 + GAP, -5), {"lift": 1.5}), (4.98, LEN, "free")],
+    "hr": [(0.0, 1.19, "ground", [i0["hr"][0], 0.0, i0["hr"][1]]), (1.27, 1.43, "ground", ST(-11, -3.4), {"lift": 1}), (1.49, 3.02, "free"), (3.16, 3.58, "ground", ST(110 + GAP, 4), {"lift": 2}),
+           (3.72, 3.96, "ground", ST(108 + GAP, 5), {"lift": 1}), (4.14, 4.34, "ground", ST(112 + GAP, 5), {"lift": 1.2}), (4.46, 4.88, "ground", ST(109 + GAP, 5), {"lift": 1.5}), (5.02, LEN, "free")],
 }
 LAG_L = {"waist": 0.02, "hips": 0.04, "tail_1": 0.05, "tail_2": 0.08, "tail_3": 0.11, "tail_4": 0.15, "tail_5": 0.19}
 LAG_I = {"hips": 0.03, "neck_mid": 0.02, "head": 0.04, "tail": 0.05, "ear": 0.04}
@@ -776,7 +788,7 @@ def extra_l(t):
             hk.add(e, ear, [-8 * a * hit(t, t0 + 0.04), 6 * sg2 * a * hit(t, t0 + 0.04), 0])
     w = env(t, 2.45, 2.7, 3.20, 3.50)                                # the hind leg that is up claws at it, and finds nothing
     if w:
-        for bone, a, ph in (("leg_bl_1", 15, 0.0), ("leg_bl_2", 20, -0.14), ("leg_bl_3", 14, -0.24), ("leg_bl_paw", 16, -0.32)):
+        for bone, a, ph in (("leg_bl_1", 7, 0.0), ("leg_bl_2", 9, -0.14), ("leg_bl_3", 6, -0.24), ("leg_bl_paw", 8, -0.32)):
             hk.add(e, bone, [a * w * wave(t, 1.9, ph), 0, 4 * w * wave(t, 0.95, ph)])
     b = env(t, 5.3, 5.8, 8.2, 8.6) * wave(t, 1.25)                   # through the nose, deep: she has only that to do
     hk.add(e, "chest", [0.9 * b, 0, 0])
@@ -914,6 +926,16 @@ def S_frame(fwd, up):
     return [[x[i], y[i], b[i]] for i in range(3)]
 
 
+def shoulder(p, pl, q, ipl, w):
+    """Her arm at full stretch: the shoulder blade slides on after the paw, as a cat's does, so the paw stays on the nape."""
+    if w <= 0.0:
+        return
+    a, b = L.point(p, pl, "leg_fl_1"), I.point(q, ipl, "neck_mid", NAPE)
+    d = math.dist(a, b)
+    k = w * hk.clamp(d - 13.0, 0.0, 3.0) / d
+    L.reach(p, pl, "leg_fl_1", None, [x + k * (y - x) for x, y in zip(a, b)], [("leg_fl_1", "position", i, 1.0, 4.0) for i in range(3)], rounds=4)
+
+
 class Film:
     """Both animals at any moment."""
 
@@ -949,6 +971,8 @@ class Film:
                     hk.add(p, b, rotation=v)
             if who == "a":
                 bite(p, pl, *out["b"], env(t, 4.98, 5.26, 8.50, 8.78))
+            if who == "a":
+                shoulder(p, pl, *out["b"], env(t, 2.10, 2.30, 4.40, 4.60))
             ft.put(t, p, pl, other=(I, *out["b"]) if who == "a" else None, notes=self.notes)
             for b, v in trunk:
                 if b != "hips":

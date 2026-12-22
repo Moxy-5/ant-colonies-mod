@@ -543,7 +543,10 @@ class Actor:
             _, Rp = self.fk(pose, seg[-2])
             old = pose.get(seg[-1], {}).get("rotation", [0.0] * 3)
             flat = mat_mul(transpose(Rp), euler([-toe, yaw, 0.0]))
-            pose[seg[-1]] = {"rotation": list(rot(qmat(slerp(quat(euler(old)), quat(flat), level))))}
+            q = quat(flat)                                           # an ankle gives 90 degrees; past that the foot tips with the leg
+            an = 2.0 * vlen(qlog(q))
+            q = slerp((1.0, 0.0, 0.0, 0.0), q, min(1.0, math.radians(90.0) / max(1e-6, an)))
+            pose[seg[-1]] = {"rotation": list(rot(qmat(slerp(quat(euler(old)), q, level))))}
         return short
 
     # a point kept on another
@@ -681,6 +684,28 @@ class Feet:
         b = float(rows[i + 1][2] == "ground")
         return a + (b - a) * mk.ease(clamp((t - rows[i][1]) / max(1e-6, rows[i + 1][0] - rows[i][1])))
 
+    def palm(self, pose, place, tag, st, other, w):
+        """The sole laid on the other's hide, the toes running on the way the leg comes: {"sole": the way out of the hide there,
+        as the other's bone has it}. Without it a paw arrives at its spot with its pads anywhere, even to the sky."""
+        o = st[5] if st[2] == "hide" and len(st) > 5 else {}
+        if "sole" not in o or w <= 0.0:
+            return
+        actor, p2, pl2 = other
+        up = unit(mat_vec(actor.turned(p2, pl2, st[3]), o["sole"]))
+        seg = self.a.seg[tag]
+        to = vsub(self.a.point(pose, place, seg[-1]), self.a.point(pose, place, seg[-2]))
+        k = sum(a * b for a, b in zip(to, up))
+        to = unit([a - k * b for a, b in zip(to, up)])
+        b = [-c for c in to]
+        x = cross(up, b)
+        want = [[x[i], up[i], b[i]] for i in range(3)]
+        par = mat_mul(self.a.facing(place), self.a.fk(pose, seg[-2])[1])
+        q = quat(mat_mul(transpose(par), want))                      # as the wrist has it; a wrist gives 70 degrees, no more
+        an = 2.0 * vlen(qlog(q))
+        q = slerp((1.0, 0.0, 0.0, 0.0), q, min(1.0, math.radians(70.0) / max(1e-6, an)))
+        old = pose.get(seg[-1], {}).get("rotation", [0.0] * 3)
+        pose[seg[-1]] = {"rotation": list(rot(qmat(slerp(quat(euler(old)), q, w))))}
+
     def put(self, t, pose, place, other=None, notes=None):
         for tag, rows in self.s.items():
             i = 0
@@ -696,6 +721,7 @@ class Feet:
                     miss = self.a.steer(pose, place, tag, p, lv, o.get("toe", 0.0), o.get("yaw", 0.0))
                     if notes is not None and miss > 0.6:
                         notes.append((round(t, 3), tag, round(miss, 1)))
+                self.palm(pose, place, tag, here, other, 1.0)
                 continue
             e = mk.ease(w)
             q, lv2, o2 = self.spot(tag, nxt, other)
@@ -710,6 +736,8 @@ class Feet:
                 at[1] += o2.get("lift", 0.0) * math.sin(math.pi * w)
                 fold = o2.get("fold", 6.0 * o2.get("lift", 0.0)) * math.sin(math.pi * clamp(1.5 * w)) if w < 0.667 else 0.0
                 self.a.steer(pose, place, tag, at, lv + (lv2 - lv) * e, toe - fold, yaw)
+            self.palm(pose, place, tag, here, other, 1.0 - e)
+            self.palm(pose, place, tag, nxt, other, e)
 
 
 # --- taking two bodies out of each other ---------------------------------------------------------------------------------
