@@ -29,6 +29,53 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class Phase85PaidFaceTests {
+    @GameTest(template = "arena", skyAccess = true, timeoutTicks = 250, batch = "last_ramp")
+    public static void phase85LastRamp(GameTestHelper h) {
+        var level = h.getLevel();
+        TestClock.still(h, 0);
+        var session = TermiteSandboxSession.get(level);
+        session.startLineage(level, h.absolutePos(new BlockPos(32, 30, 24)), TermiteSandboxSession.Kind.LINEAGE);
+        var colony = session.lineageColony(level, false);
+        var center = colony.getCenter();
+        var mound = colony.part(SavannaParts.MOUND).orElseThrow();
+        var people = TestIsolation.insectsOf(level, colony, TermiteWorkerEntity.class);
+        var workers = people.stream().filter(w -> !w.secondWorkerForm()).toList();
+        var placedAside = Vec3.atCenterOf(center.east(10));
+        for (var worker : people) {
+            worker.setNoAi(true);
+            worker.setPos(placedAside);
+        }
+        var builder = workers.getFirst();
+        var rival = workers.get(1);
+        // Supply the allowance and all but one piece. Let ordinary stage checks decide when to advance.
+        mound.buildInstantly(level, 4);
+        mound.setStage(level, 5);
+        var tunnel = center.west().above();
+        var target = tunnel.west();
+        h.assertTrue(mound.partsNow(level).get(target) == MoundPlan.Part.RAMP, "Missing west ramp");
+        level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
+        mound.tick(level);
+        h.assertTrue(mound.getStage(level) == 4 && mound.getEarnedStage(level) >= 5, "Skipped missing ramp");
+        builder.setPos(Vec3.atCenterOf(tunnel));
+        builder.getNavigator().restoreHold(Foothold.channel(tunnel), 0);
+        builder.setCarriedBlock(Blocks.DIRT.defaultBlockState());
+        h.assertTrue(target.equals(mound.pickBuildSpot(level, builder))
+                && mound.phase6OpenWindow(level, builder, tunnel, Direction.WEST, 120), "No ramp claim");
+        rival.setPos(Vec3.atCenterOf(tunnel));
+        h.assertTrue(mound.phase6Press(level, builder, target, tunnel, Direction.WEST) == null
+                && builder.isCarrying() && level.isEmptyBlock(target), "Built over traffic");
+        rival.setPos(placedAside);
+        h.assertTrue(mound.phase6Press(level, builder, target, tunnel, Direction.WEST) != null
+                && !builder.isCarrying() && level.getBlockState(target).is(SavannaBlocks.TERMITE_RAMP.get()),
+                "No paid ramp after traffic cleared");
+        mound.phase6ReleaseWindow(level, builder, tunnel, Direction.WEST);
+        h.runAfterDelay(110, () -> {
+            mound.tick(level);
+            h.assertTrue(mound.getStage(level) == 5, "Stage four failed to advance");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "arena", skyAccess = true, timeoutTicks = 250, batch = "paid_roof")
     public static void phase85PaidRoofContact(GameTestHelper h) {
         paidFace(h, Direction.UP);
@@ -129,6 +176,17 @@ public final class Phase85PaidFaceTests {
                 && !level.getBlockState(tunnel).getValue(aperture)
                 && TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side),
                 "Did not pay once and close with a route: " + level.getBlockState(tunnel) + " target=" + second);
+        // Interrupt after layer two and independently decode both saved witnesses before reclaiming.
+        mound.phase6ReleaseWindow(level, builder, tunnel, side);
+        mound.releaseBuildSpot(builder.getUUID());
+        var readColony = com.antcolonies.colony.Colony.load(colony.save().copy());
+        var receipt = readColony.part(SavannaParts.MOUND).orElseThrow().masonry();
+        var savedScene = session.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+        var household = Phase8Household.load(savedScene.getList("households", 10).getCompound(0), center);
+        var closed = level.getBlockState(tunnel);
+        h.assertTrue(household != null && household.masonry.matches(tunnel, closed)
+                && household.masonry.matches(target, second) && receipt.matches(tunnel, closed)
+                && receipt.matches(target, second), "Lost saved work receipts after layer two");
         for (int layers = 3; layers <= 5; layers++) {
             mound.phase6ReleaseWindow(level, builder, tunnel, side);
             mound.releaseBuildSpot(builder.getUUID());
@@ -208,6 +266,18 @@ public final class Phase85PaidFaceTests {
         nest.waysChanged();
         h.assertTrue(nest.isInside(level, outer), "Missing planned gallery control");
         h.assertTrue(!nest.isHomeDestination(level, outer), "Ceiling under the platform was selected as home");
+
+        // A five-block fall within the excavation footprint still has a floor at the bottom.
+        var ledge = hub.offset(0, -6, -13);
+        for (int n = 0; n <= 5; n++) level.setBlockAndUpdate(ledge.above(n), Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(ledge.below(), Blocks.STONE.defaultBlockState());
+        nest.waysChanged();
+        h.assertTrue(nest.isInside(level, ledge), "Missing planned ledge control");
+        h.assertTrue(!nest.isHomeDestination(level, ledge),
+                "Accepted a landing below the cliff as home");
+        level.setBlockAndUpdate(ledge, Blocks.STONE.defaultBlockState());
+        nest.waysChanged();
+        h.assertTrue(!nest.isHomeDestination(level, ledge), "Accepted solid quarry rock as home");
 
         var bend = hub.below(2);
         var close = bend.east();
