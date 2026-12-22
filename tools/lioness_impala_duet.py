@@ -312,7 +312,7 @@ def flop(q, pl, tag, out, fwd, y, bent):
 def i_bent():
     """Her arm goes over its back, and its head has to go down and out on the far side of her."""
     q, pl = i_rope(3.0, 2.0)
-    rots(q, neck_base=(54, 20, 0), neck_mid=(18, 16, 0), head=(-40, 6, 0))
+    rots(q, neck_base=(54, -26, 0), neck_mid=(18, -20, 0), head=(-40, -10, 14))
     return q, pl
 
 
@@ -321,7 +321,7 @@ def i_buckle():
     pl = S.place(97, 0, 188)
     q = base_i()
     body(I, q, pl, (-0.90, -0.40, -0.12), (-0.38, 0.86, -0.36))
-    rots(q, chest=(4, 0, 0), hips=(-10, 0, 0), tail_base=(60, 0, 0), tail_tip=(20, 0, 0), neck_base=(56, 24, 0), neck_mid=(10, 18, 0), head=(-24, 8, 0))
+    rots(q, chest=(4, 0, 0), hips=(-10, 0, 0), tail_base=(60, 0, 0), tail_tip=(20, 0, 0), neck_base=(56, -34, 0), neck_mid=(10, -24, 0), head=(-24, -8, 20))
     face_i(q, jaw=18, lid=0.2)
     I.put(q, pl, "hips", [0, 16, 6], S(107, 12.8, -1.0))
     foot(I, q, pl, "hl", 104.5, -5)
@@ -540,7 +540,7 @@ def l_climb():
     body(L, p, pl, (0.97, 0.10, 0.02), (-0.1, 1, -0.30))
     rots(p, chest=(-4, -4, 6), waist=(-4, 0, 0), hips=(-10, 0, 6), neck=(-6, 4, 0), head=(4, 4, 18))
     face_l(p, 26, 1)
-    L.put(p, pl, "body", None, S(74, 11.2, 3.2))
+    L.put(p, pl, "body", None, S(74, 11.2, 5.0))
     foot(L, p, pl, "bl", 57, 8)
     foot(L, p, pl, "br", 64, -8)
     foot(L, p, pl, "fr", 82, -8)
@@ -631,7 +631,7 @@ def keys():
     # rolling along her back she never leaves the ground, and it hangs on her: three moments between her rump's landing and
     # her shoulders', as the first pass has them, let down onto it
     sl, si = hk.Score(L, KEYS_L, PATH_L), hk.Score(I, KEYS_I, PATH_I)
-    for t, w in ((2.05, 0.4), (2.12, 0.75), (2.19, 0.9)):
+    for t, w in ((1.90, 0.0), (2.05, 0.4), (2.12, 0.75), (2.19, 0.9)):
         pl, pi = tuple(PL(t)), tuple(PI(t))
         p, q = sl.pose(t, pl), si.pose(t, pi)
         d = L.low(p, pl, ("chest", "waist", "hips", "neck", "head", "body"))[0] + 0.4
@@ -669,14 +669,14 @@ FEET_L = {
     "bl": [(0.0, 0.60, "ground", ST(*sf["bl"])), (0.74, 1.24, "ground", ST(sf["bl"][0] - 3.5, sf["bl"][1]), {"lift": 1.2, "toe": 0}),
            (1.25, 1.29, "ground", ST(85, 0, 2.2), {"toe": -50}), (1.45, 1.60, "ground", ST(45, -5), {"lift": 3.0}), (1.70, 1.78, "ground", ST(48, -5)), (1.92, 3.36, "free"),
            (3.60, 3.92, "ground", ST(61, 15), {"lift": 1}), (4.08, 4.18, "ground", ST(63.6, 15)),
-           (4.40, 4.72, "ground", ST(57 + GAP, 8), {"lift": 3}), (4.90, 7.42, "ground", ST(52 + GAP, 11), {"lift": 2.5})],
+           (4.40, 4.72, "ground", ST(57 + GAP, 8), {"lift": 3}), (4.90, 5.56, "ground", ST(52 + GAP, 11), {"lift": 2.5}), (5.72, 7.42, "ground", ST(48.5 + GAP, 12.5), {"lift": 2.5})],
     "br": [(0.0, 0.80, "ground", ST(*sf["br"])), (0.94, 1.24, "ground", ST(sf["br"][0] - 1.0, sf["br"][1]), {"lift": 1.0}),
            (1.25, 1.27, "ground", ST(88, 9.5, 1.8), {"toe": -36}), (1.42, 1.61, "ground", ST(54, 8), {"lift": 3.0}), (1.71, 1.88, "ground", ST(56.5, 8)), (2.04, 3.5, "free"),
-           (3.70, 3.90, "ground", ST(69, 13), {"lift": 1}), (4.06, 4.28, "ground", ST(71.6, 13)), (4.54, 7.26, "ground", ST(59 + GAP, -7), {"lift": 3})],
+           (3.70, 3.90, "ground", ST(69, 13), {"lift": 1}), (4.06, 4.28, "ground", ST(71.6, 13)), (4.54, 6.36, "ground", ST(59 + GAP, -7), {"lift": 3.5}), (6.54, 7.26, "ground", ST(56 + GAP, -8.5), {"lift": 2})],
     "fl": [(0.0, 1.13, "ground", ST(*sf["fl"])), (1.22, 1.50, "free"), (1.58, 2.02, "hide", "chest", [-6, 17, -2], {"sole": [-1, 0.2, 0]}), (2.26, 4.40, "hide", "neck_mid", NAPE, {"sole": [-0.35, 0, 1]}),
            (4.56, 4.94, "hide", "chest", [-4.4, 20.5, -5.5], {"sole": [-1, 0.8, 0]}), (5.12, 5.60, "ground", ST(77 + GAP, 12), {"lift": 2}), (5.80, 7.05, "ground", ST(74 + GAP, 13), {"lift": 2})],
     "fr": [(0.0, 1.16, "ground", ST(*sf["fr"])), (1.24, 1.46, "free"), (1.60, 1.98, "hide", "chest", [4.6, 19.5, 1], {"sole": [1, 0.4, 0]}), (2.20, 2.75, "free"),
-           (3.15, 3.80, "ground", ST(82.5, 11), {"lift": 1}), (4.00, 4.16, "ground", ST(86.5, 11)), (4.36, 4.50, "ground", ST(83 + GAP, 3, 0.2), {"lift": 2}), (4.72, 7.10, "hide", "chest", [-6.2, 16.5, -3], {"sole": [-1, 0, 0]})],
+           (3.15, 3.80, "ground", ST(82.5, 11), {"lift": 1}), (4.00, 4.16, "ground", ST(86.5, 11)), (4.36, 4.50, "ground", ST(83 + GAP, 5, 0.6), {"lift": 3}), (4.72, 7.10, "hide", "chest", [-6.2, 16.5, -3], {"sole": [-1, 0, 0]})],
 }
 _p = LC["pant"]                                                      # her feet at the end are where her panting clip has them
 end_feet = {t: S.of(L.to_stage(S.place(62 + GAP, 4, 0), L.local(_p, L.seg[t][-1]))) for t in L.seg}
@@ -714,8 +714,8 @@ def wave(t, hz, ph=0.0):
 
 
 # its kicks in the hold: (when, which leg, how hard). Fewer and weaker, and longer apart, till only one leg stretches
-KICKS = [(5.46, "hr", 1.3), (5.57, "hl", 1.15), (5.76, "hr", 0.9), (6.28, "hl", 0.75), (6.41, "hr", 0.6), (7.02, "hr", 0.3)]
-BURSTS = ((5.47, 1.0), (5.70, 0.5), (6.30, 0.55), (7.03, 0.2))       # what the whole of it does with them: the back bends, the rump jumps
+KICKS = [(5.44, "hr", 1.35), (5.56, "hl", 1.2), (5.74, "hr", 1.1), (5.88, "hl", 0.8), (6.26, "hl", 0.95), (6.40, "hr", 0.9), (6.56, "hl", 0.5), (7.00, "hr", 0.5), (7.13, "hl", 0.3)]
+BURSTS = ((5.46, 1.15), (5.76, 0.8), (6.28, 0.85), (7.02, 0.4))       # what the whole of it does with them: the back bends, the rump jumps
 STRETCH = (7.62, 7.95, 8.10, 8.75)                                   # the last of it: one hind leg pushes out, holds, sinks
 
 
@@ -746,8 +746,8 @@ def extra_i(t):
                 hk.add(e, I.seg[f][0], [m * a * hit(t, t0 + 0.05), 0, 0])
     for t0, a in BURSTS:
         j = a * hit(t, t0, 0.06, 0.13)
-        hk.add(e, "waist", [3 * j, 0, 0])
-        hk.add(e, "hips", [-18 * j, 6 * j, 0])
+        hk.add(e, "waist", [4 * j, 5 * j, 0])
+        hk.add(e, "hips", [-22 * j, 11 * j, 0])
         hk.add(e, "chest", [5 * a * hit(t, t0 + 0.05, 0.07, 0.15), -4 * a * hit(t, t0 + 0.05, 0.07, 0.15), 0])
     b = hit(t, 1.60, 0.05, 0.13)                                     # its front stops dead on her; the rest of it has not heard
     hk.add(e, "neck_base", [13 * b, 0, 0])
@@ -798,8 +798,12 @@ def extra_l(t):
     hk.add(e, "waist", [-1.0 * b, 0, 0])
     hk.add(e, "jaw", [2.6 * b, 0, 0])
     for t0, a in BURSTS:
-        hk.add(e, "chest", [-3 * a * hit(t, t0 + 0.09, 0.08), 3 * a * hit(t, t0 + 0.09, 0.08), 0])
-        hk.add(e, "waist", [2.5 * a * hit(t, t0 + 0.12, 0.10), -3 * a * hit(t, t0 + 0.12, 0.10), 0])
+        sg = -1 if t0 in (5.76, 7.02) else 1                         # tugged one way, then the other
+        hk.add(e, "chest", [-4 * a * hit(t, t0 + 0.09, 0.08), 6 * sg * a * hit(t, t0 + 0.09, 0.08), 3 * sg * a * hit(t, t0 + 0.09, 0.08)])
+        hk.add(e, "waist", [3 * a * hit(t, t0 + 0.13, 0.10), -6 * sg * a * hit(t, t0 + 0.13, 0.10), 0])
+        hk.add(e, "hips", [0, -6 * sg * a * hit(t, t0 + 0.18, 0.11), 5 * sg * a * hit(t, t0 + 0.18, 0.11)])
+        for i, m in enumerate((8, 11, 14, 18, 22)):
+            hk.add(e, f"tail_{i + 1}", [0, sg * m * a * hit(t, t0 + 0.18 + 0.06 * i, 0.12, 0.34), 0])
     for t0, a in ((2.64, 0.6), (3.06, 1.0)):                         # each try of its to get up comes down her arm
         hk.add(e, "chest", [-9 * a * hit(t, t0 + 0.04, 0.08, 0.2), -7 * a * hit(t, t0 + 0.04, 0.08, 0.2), 8 * a * hit(t, t0 + 0.04, 0.08, 0.2)])
         hk.add(e, "waist", [0, -5 * a * hit(t, t0 + 0.09, 0.09, 0.2), 0])
@@ -876,7 +880,7 @@ def jump(t, who):
     """What strikes the ground hard comes off it again, once."""
     if who == "b":
         return 1.6 * hop(t, 2.47, 0.13) + 1.3 * hop(t, 5.05, 0.12) + sum(2.2 * a * hop(t, t0 + 0.02, 0.16) for t0, a in BURSTS)
-    return 1.0 * hop(t, 2.40, 0.12)
+    return 1.0 * hop(t, 2.40, 0.12) - sum(0.9 * a * hit(t, t0 + 0.16, 0.10, 0.4) for t0, a in BURSTS)       # and she leans her weight on it
 
 
 def hop(t, t0, d):

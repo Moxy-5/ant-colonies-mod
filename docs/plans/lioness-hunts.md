@@ -61,3 +61,17 @@ one that leads it), `hunt_kit.Feet` says what each foot stands on or holds and w
 they do to her neck, shoulders, back and tail; breath; an ear), `untangle` eases the bodies out of each other and the ground, smoothly in time.
 To change it: edit a key or a time, then `... ease`, `... bake`, `python tools/duets.py write lioness`,
 `python tools/clip_check.py lioness --duet lioness_impala_catch`.
+
+### What the critics and the user changed (22 December)
+
+Two rounds of three critics (one saw only black shapes and told the whole story right both times), then the user, who saw it in its real
+coats: "insanely good", with two faults, **the paw** and **too mangled**; then "looks great". What it taught, for the next duets:
+
+- A paw brought to its spot is not yet a paw that holds: `hunt_kit.Feet.palm` turns its pads to the hide (`{"sole": [...]}` on a "hide" row).
+- Two bodies stay readable at arm's length: `GAP` lands the impala further on, so one stretched arm joins them till she steps in.
+- Legs that are not doing anything are folded (`folded()`), by their own joints: a leg solved for a point in the air may bend its knee backward.
+- A head that must pass her passes on the side it will lie on.
+- The hold needs the prey's kicks to reach her: tugged shoulders, a braced step, the tail, her weight coming back on it.
+
+Left in, on purpose: `clip_check.py --duet` still marks teeth and arms on the neck at 1.0 to 1.3 px (the limits are 1.0 and 1.2) and an ear
+and a toe 0.7 px under the ground for a tick. After the duet the game must keep the impala in `dead_limp`, not `dead`.
