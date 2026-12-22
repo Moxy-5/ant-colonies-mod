@@ -240,7 +240,10 @@ burrow. So now (the numbers are my picks):
   days without hunting.
 - **Fewer pythons:** at most 1 round a player (was 2).
 
-The count (`tools/python_soak.sh 5 3`): SOAK-RESULT-HERE
+The count (`tools/python_soak.sh 5 3`): 2026-12-21, 5 worlds, 3 game days: 9 of 12 pythons caught a piglet in the first run, 4 of 12 in the second (two babies and a giant among them), 5 of 12 in the third, cut short on day 3 (after it every spot was tried with the young facing any way): about half, against 1 of 15 before. In
+the third run every python with a fitting young one in reach found a spot; the rest never had one in reach (not measured
+why: likely piglets too big for them; the soak now notes every young one's size at 6:00). More prey for it (scrub hare,
+impala fawn) is the next step, the user's with Neon.
 
 Accepted: no grown python can take a young warthog in its first hours as a teen (0.14 to 0.81 days, 0.4 on average); it
 grows through it, and a python still growing (0.55 to 0.90) can take it. Stretching the teen clip to cover it would leave

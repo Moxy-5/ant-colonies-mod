@@ -5,10 +5,6 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## In work
 
-- **The rock python hunts more** (`claude/python-hunts-more`, `docs/plans/python-hunt.md`, BUGS 643): the user wants about
-  10 of 15 pythons to catch a young warthog in 3 days; it was 1. On `master` already: it senses real prey. On the branch:
-  bigger pythons, a spot right by the burrow, a second hunt at dawn, at most one python round a player. Not yet: the new
-  count (running). Tests: `python`.
 - **The gemsbok** (`docs/plans/gemsbok.md`) lives a herd's life: a day routine (grazing, a drink, the midday rest in
   shade, the night asleep with a watch), danger (alarm, flight, a fight when hurt or cornered or for a calf) and calves
   (born at midday, hidden, growing up). Not yet: anything hunting it, bulls sparring. Tests: `gemsbok`.
