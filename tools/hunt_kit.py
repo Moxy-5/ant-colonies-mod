@@ -929,14 +929,14 @@ def stage_line(path, t):
     return [x + (y - x) * f for x, y in zip(a, b)]
 
 
-def bake(length, frames, path, rate=40):
-    """A clip dict from frames (one pose every 1 / rate s) and its stage path."""
+def bake(length, frames, path, rate=40, counted=False):
+    """A clip dict from frames (one pose every 1 / rate s) and its stage path. counted: the turns are already followed through."""
     bones, last = {}, {}
     for k, pose in enumerate(frames):
         key = f"{k / rate:.4f}".rstrip("0").rstrip(".") or "0"
         for b, chans in pose.items():
             for ch, v in chans.items():
-                if ch == "rotation":
+                if ch == "rotation" and not counted:
                     v = nearest_turn(v, last.get(b, [0.0] * 3))
                     last[b] = v
                 bones.setdefault(b, {}).setdefault(ch, {})[key] = [round(x, 3) for x in v]

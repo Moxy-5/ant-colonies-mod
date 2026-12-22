@@ -761,7 +761,7 @@
      "kind": "event"
     },
     {
-     "t": 7.41,
+     "t": 7.46,
      "name": "paw_hook",
      "kind": "contact",
      "bone_a": "leg_fr_paw",
@@ -769,12 +769,12 @@
      "max_gap": 1.0
     },
     {
-     "t": 7.75,
+     "t": 7.82,
      "name": "hare_down",
      "kind": "event"
     },
     {
-     "t": 8.18,
+     "t": 8.26,
      "name": "nape_bite",
      "kind": "contact",
      "bone_a": "jaw",
@@ -782,22 +782,22 @@
      "max_gap": 1.2
     },
     {
-     "t": 9.3,
+     "t": 9.36,
      "name": "hare_still",
      "kind": "event"
     },
     {
-     "t": 10.1,
+     "t": 10.16,
      "name": "hare_carried",
      "kind": "event"
     },
     {
-     "t": 11.72,
+     "t": 11.78,
      "name": "hare_laid",
      "kind": "event"
     },
     {
-     "t": 12.62,
+     "t": 12.7,
      "name": "paw_on_it",
      "kind": "contact",
      "bone_a": "leg_fr_paw",

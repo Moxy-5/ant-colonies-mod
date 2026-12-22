@@ -566,6 +566,13 @@ class Film:
         w = ss(HT["back"] - 0.03, HT["back"] + 0.02, t) * (1.0 - ss(HT["held"], HT["held"] + 0.05, t))
         if w > 0:                                                # rolling, it rolls on the ground
             hk.add(p, "hips", position=[0.0, (0.05 - H.low(p, pl, H.BODY)[0]) * w, 0.0])
+        if HT["over"] < t < HT["held"] + 0.1:                        # and its ears lie on it, not in it
+            for b in ("ear_left", "ear_right"):
+                for _ in range(8):
+                    if H.low(p, pl, [b, b + "_tip"])[0] > -0.25:
+                        break
+                    e = ck.unit(H.way(p, pl, b, [0.0, 1.0, 0.0]))
+                    H.aim(p, pl, b, [0.0, 1.0, 0.0], ck.unit([e[0], e[1] + 0.14, e[2]]), 1.0)
         k = kicks(t)
         if k:
             hk.add(p, "thigh_left", rotation=[-58 * k, 0, 0])
@@ -620,9 +627,18 @@ class Film:
         H.turn_to(h, hp, "hips", ck.mat_mul(R, H.turned(h, hp, "hips")))
         n = H.point(h, hp, "chest", NAPE)
         H.put(h, hp, "chest", NAPE, [a + (b - a) * w for a, b in zip(n, m)])
+        if w > 0.99:                                                   # its rump rests on the ground, not in it
+            for _ in range(8):
+                if H.low(h, hp, H.BODY)[0] > -0.2:
+                    break
+                H.turn_to(h, hp, "hips", ck.mat_mul(ck.euler([-1.5, 0.0, 0.0]), H.turned(h, hp, "hips")))
+                H.put(h, hp, "chest", NAPE, m)
         left = H.way(h, hp, "head", [1.0, 0.0, 0.0])
         for b, k in (("ear_left", 1.0), ("ear_right", -1.0)):         # limp ears hang, each to its own side
-            H.aim(h, hp, b, [0.0, 1.0, 0.0], ck.unit([k * left[0] * 0.8 - 0.25, k * left[1] * 0.4 - 0.75, k * left[2] * 0.8]), hang * w)
+            a0, e = hang * w, ck.unit(H.way(h, hp, b, [0.0, 1.0, 0.0]))
+            g = ck.unit([k * left[0] * 0.8 - 0.25, k * left[1] * 0.4 - 0.75, k * left[2] * 0.8])
+            under = [0.0, -1.6 * 4.0 * a0 * (1.0 - a0), 0.0]           # on its way there it falls underneath, never over her nose
+            H.aim(h, hp, b, [0.0, 1.0, 0.0], ck.unit([x * (1.0 - a0) + y * a0 + z for x, y, z in zip(e, g, under)]), 1.0)
 
     @staticmethod
     def clear(a, p, pl, most=0.35):
@@ -663,6 +679,54 @@ def spec():
 ARENA = 80.0
 
 
+def unwound(poses, last, rate, after):
+    """The same poses with no whole turn left in a bone's numbers at the end, or the change into the next clip would spin it once round.
+    Near the pole (the middle angle at 90) the other two do one thing between them, so there the turn is taken out with nothing seen to move."""
+    n = len(poses)
+    for b in sorted({b for q in poses for b, c in q.items() if "rotation" in c}):
+        raw = [list(q.get(b, {}).get("rotation", [0.0] * 3)) for q in poses]
+        fore = [raw[0]]
+        for v in raw[1:]:
+            fore.append(hk.nearest_turn(v, fore[-1]))
+        end = hk.nearest_turn(raw[-1], last.get(b, {}).get("rotation", [0.0] * 3))
+        if max(abs(x - y) for x, y in zip(end, fore[-1])) < 90:
+            for pose, v in zip(poses, fore):
+                pose.setdefault(b, {})["rotation"] = v
+            continue
+        off = [abs(abs((v[1] + 180) % 360 - 180) - 90) for v in fore]
+        k = min(range(round(after * rate), n - 8), key=lambda i: off[i])
+        side = -90.0 if (fore[k][1] + 180) % 360 - 180 < 0 else 90.0
+        pole = [fore[k][0], fore[k][1] + side - ((fore[k][1] + 180) % 360 - 180), fore[k][2]]
+        q = hk.quat(ck.euler(pole))
+        reach = max(1, round(rate * min(0.2, off[k] / 200)))
+        for i in range(k - reach, k + reach + 2):                       # a few pictures lean over to it and back
+            w = 1.0 - ss(0, reach + 1, max(k - i, i - k - 1, 0))
+            raw[i] = list(ck.rot(hk.qmat(hk.slerp(hk.quat(ck.euler(raw[i])), q, w)))) if 0 < w < 1 else raw[i]
+        out = [raw[0]]
+        for v in raw[1:k]:
+            out.append(hk.nearest_turn(v, out[-1]))
+        back = [end]
+        for v in reversed(raw[k + 2:-1]):
+            back.append(hk.nearest_turn(v, back[-1]))
+        back.reverse()
+
+        def at_pole(ref):                                              # the pole's numbers nearest to these: x and z share one turn
+            y = side + 360 * round((ref[1] - side) / 360)
+            sign = 1 if side < 0 else -1
+            tot = pole[0] + sign * pole[2]
+            tot += 360 * round((ref[0] + sign * ref[2] - tot) / 360)
+            d = (tot - ref[0] - sign * ref[2]) / 2
+            return [ref[0] + d, y, ref[2] + sign * d]
+        two = [at_pole(out[-1]), at_pole(back[0])]
+        for v in two + [[(x + y) / 2 for x, y in zip(*two)]]:
+            m = hk.quat(ck.euler(v))
+            assert abs(sum(x * y for x, y in zip(m, q))) > 0.99999, (b, v, pole)
+        print(f"   {b}: a whole turn taken out at {k / rate:.2f} s, {off[k]:.0f} degrees from the pole")
+        for pose, v in zip(poses, out + two + back):
+            pose.setdefault(b, {})["rotation"] = v
+    return poses
+
+
 def bake():
     """Both clips and the duet into the game's own files; nothing else in them changes."""
     import json
@@ -677,7 +741,8 @@ def bake():
             return lambda t: hk.clip_pose(actor.anims, name, t % loop).get("root", {})
         if any("root" in actor.anims[x]["bones"] for x in (first, last)):
             poses = cm.rooted(actor, poses, cm.root_line(root(first), root(last)(0.0), n, RATE))
-        made.append(hk.thin(hk.bake(n / RATE, poses, lambda t, path=path: path[min(n, round(t * RATE))], RATE)))
+        poses = unwound(poses, hk.clip_pose(actor.anims, last, 0.0), RATE, 9.5)
+        made.append(hk.thin(hk.bake(n / RATE, poses, lambda t, path=path: path[min(n, round(t * RATE))], RATE, counted=True)))
     plan = json.loads((hk.ASSETS / "body_plans/cheetah.json").read_text(encoding="utf-8"))
     about = plan["duets"]["about"].split(" Cheetah and scrub hare")[0] + ABOUT
     hk.write_duet(C, H, NAME, made[0], made[1], spec(), about)
