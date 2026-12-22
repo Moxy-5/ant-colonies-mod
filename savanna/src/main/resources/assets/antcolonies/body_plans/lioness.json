@@ -237,7 +237,8 @@
    "cling",
    "hit_recoil",
    "pant",
-   "duet_impala_a"
+   "duet_impala_a",
+   "duet_warthog_a"
   ],
   "tuck_ok": [
    "sit_down",
@@ -273,7 +274,8 @@
    "cling",
    "hit_recoil",
    "pant",
-   "duet_impala_a"
+   "duet_impala_a",
+   "duet_warthog_a"
   ],
   "feet_up_ok": {
    "groom": [
@@ -1010,6 +1012,99 @@
     {
      "t": 8.5,
      "name": "she lets go",
+     "kind": "event"
+    }
+   ]
+  },
+  "lioness_warthog_fight": {
+   "about": "A lioness takes a warthog by the wrong end: it tows her, turns on her and lifts her off her feet, stands its ground and charges; she lets it run by under her, takes the scruff and sits, and it will not lie down till a foreleg slides. Made by tools/lioness_warthog_duet.py.",
+   "partner": "warthog",
+   "clip_a": "duet_warthog_a",
+   "clip_b": "duet_lioness_b",
+   "size_a": 0.97,
+   "size_b": 1.0,
+   "arena_radius": 90.0,
+   "ground": "bodies",
+   "water_ok": false,
+   "entry_clip_a": "ambush_freeze",
+   "entry_clip_b": "kneel_graze",
+   "exit_clip_a": "pant",
+   "exit_clip_b": "dead_limp",
+   "soft_bones": [
+    "leg_fl_2",
+    "leg_fr_2",
+    "jaw",
+    "nose",
+    "ear_left",
+    "ear_right",
+    "ear_l",
+    "ear_r",
+    "mane_neck",
+    "mane_back"
+   ],
+   "beats": [
+    {
+     "t": 1.0,
+     "name": "it looks up",
+     "kind": "event"
+    },
+    {
+     "t": 1.8,
+     "name": "one paw on the rump, towed",
+     "kind": "contact",
+     "bone_a": "leg_fr_paw",
+     "bone_b": "hips",
+     "max_gap": 2.5
+    },
+    {
+     "t": 2.6,
+     "name": "lifted off her feet",
+     "kind": "event"
+    },
+    {
+     "t": 3.3,
+     "name": "it stands its ground",
+     "kind": "event"
+    },
+    {
+     "t": 4.0,
+     "name": "it charges",
+     "kind": "event"
+    },
+    {
+     "t": 4.9,
+     "name": "down on its rump, dust",
+     "kind": "contact",
+     "bone_a": "leg_fr_paw",
+     "bone_b": "hips",
+     "max_gap": 2.5
+    },
+    {
+     "t": 5.6,
+     "name": "the scruff",
+     "kind": "contact",
+     "bone_a": "jaw",
+     "bone_b": "chest",
+     "max_gap": 2.5
+    },
+    {
+     "t": 6.95,
+     "name": "the great heave",
+     "kind": "event"
+    },
+    {
+     "t": 8.86,
+     "name": "down, dust",
+     "kind": "event"
+    },
+    {
+     "t": 9.6,
+     "name": "she lets go",
+     "kind": "event"
+    },
+    {
+     "t": 10.3,
+     "name": "the tail comes down",
      "kind": "event"
     }
    ]

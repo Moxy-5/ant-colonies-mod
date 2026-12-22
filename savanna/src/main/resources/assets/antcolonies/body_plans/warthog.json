@@ -162,7 +162,8 @@
    "step_up_1000",
    "step_down_1000",
    "step_up_fast_1000",
-   "step_down_fast_1000"
+   "step_down_fast_1000",
+   "duet_lioness_b"
   ],
   "tuck_ok": [
    "kneel_down",
@@ -179,7 +180,8 @@
    "step_up_1000",
    "step_down_1000",
    "step_up_fast_1000",
-   "step_down_fast_1000"
+   "step_down_fast_1000",
+   "duet_lioness_b"
   ],
   "feet_up_ok": {
    "kneel_down": [
