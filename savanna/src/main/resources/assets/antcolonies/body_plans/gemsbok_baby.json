@@ -144,7 +144,8 @@
    "animation.gemsbok.death_grown",
    "animation.gemsbok.calf_held_sink",
    "animation.gemsbok.calf_held_down",
-   "animation.gemsbok.calf_death_down"
+   "animation.gemsbok.calf_death_down",
+   "animation.gemsbok.calf_play"
   ],
   "tuck_ok": [
    "animation.gemsbok.rest_start",
@@ -155,7 +156,8 @@
    "animation.gemsbok.death_grown",
    "animation.gemsbok.calf_held_sink",
    "animation.gemsbok.calf_held_down",
-   "animation.gemsbok.calf_death_down"
+   "animation.gemsbok.calf_death_down",
+   "animation.gemsbok.calf_play"
   ],
   "feet_up_ok": {
    "animation.gemsbok.rest_start": "*",
@@ -166,7 +168,8 @@
    "animation.gemsbok.death_grown": "*",
    "animation.gemsbok.calf_held_sink": "*",
    "animation.gemsbok.calf_held_down": "*",
-   "animation.gemsbok.calf_death_down": "*"
+   "animation.gemsbok.calf_death_down": "*",
+   "animation.gemsbok.calf_play": "*"
   },
   "body_bones": [
    "body"
@@ -285,6 +288,14 @@
    [
     "animation.gemsbok.calf_held_down",
     "animation.gemsbok.calf_death_down"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.calf_play"
+   ],
+   [
+    "animation.gemsbok.calf_play",
+    "animation.gemsbok.idle"
    ]
   ]
  },

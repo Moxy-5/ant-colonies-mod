@@ -152,6 +152,16 @@ class Rig:
             p[b] = {'rotation': list(r)}
         return p
 
+    def tail_way(self, pose, *ways):
+        """The way the tail is held: each piece's direction in the world (to its left, up, back); the last holds for the rest."""
+        pts = [self.piv[b] for b in TAIL] + [self.tail_end]
+        up = self.frames(pose, ['body'])['body'][1]
+        for j, b in enumerate(TAIL):
+            turn = aim(unit(vsub(pts[j + 1], pts[j])), mat_vec(transpose(up), unit(list(ways[min(j, len(ways) - 1)]))))
+            pose[b] = {'rotation': rot(turn)}
+            up = mat_mul(up, turn)
+        return pose
+
     def knee(self, pose, tag, ahead=0.0, down=1.1, back=5.4, out=0.0):
         """A front leg's place when it kneels or lies folded: its knee on the ground (ahead: how far before its shoulder),
         the cannon folded back under it, the hoof's sole up behind. For rig.legs."""

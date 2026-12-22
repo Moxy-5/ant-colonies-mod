@@ -144,7 +144,12 @@
    "animation.gemsbok.death_grown",
    "animation.gemsbok.held_sink",
    "animation.gemsbok.held_down",
-   "animation.gemsbok.death_down"
+   "animation.gemsbok.death_down",
+   "animation.gemsbok.mood_alert",
+   "animation.gemsbok.snort_alarm",
+   "animation.gemsbok.stumble",
+   "animation.gemsbok.step_up_1000",
+   "animation.gemsbok.step_down_1000"
   ],
   "tuck_ok": [
    "animation.gemsbok.rest_start",
@@ -155,7 +160,10 @@
    "animation.gemsbok.death_grown",
    "animation.gemsbok.held_sink",
    "animation.gemsbok.held_down",
-   "animation.gemsbok.death_down"
+   "animation.gemsbok.death_down",
+   "animation.gemsbok.stumble",
+   "animation.gemsbok.step_up_1000",
+   "animation.gemsbok.step_down_1000"
   ],
   "feet_up_ok": {
    "animation.gemsbok.rest_start": "*",
@@ -166,7 +174,9 @@
    "animation.gemsbok.death_grown": "*",
    "animation.gemsbok.held_sink": "*",
    "animation.gemsbok.held_down": "*",
-   "animation.gemsbok.death_down": "*"
+   "animation.gemsbok.death_down": "*",
+   "animation.gemsbok.mood_alert": "*",
+   "animation.gemsbok.snort_alarm": "*"
   },
   "body_bones": [
    "body"
@@ -285,6 +295,82 @@
    [
     "animation.gemsbok.held_down",
     "animation.gemsbok.death_down"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.mood_alert"
+   ],
+   [
+    "animation.gemsbok.mood_alert",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.walk",
+    "animation.gemsbok.mood_alert"
+   ],
+   [
+    "animation.gemsbok.mood_alert",
+    "animation.gemsbok.snort_alarm"
+   ],
+   [
+    "animation.gemsbok.snort_alarm",
+    "animation.gemsbok.mood_alert"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.snort_alarm"
+   ],
+   [
+    "animation.gemsbok.snort_alarm",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.snort_alarm",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.mood_alert",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.gallop",
+    "animation.gemsbok.stumble"
+   ],
+   [
+    "animation.gemsbok.stumble",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.walk",
+    "animation.gemsbok.step_up_1000"
+   ],
+   [
+    "animation.gemsbok.step_up_1000",
+    "animation.gemsbok.walk"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.step_up_1000"
+   ],
+   [
+    "animation.gemsbok.step_up_1000",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.walk",
+    "animation.gemsbok.step_down_1000"
+   ],
+   [
+    "animation.gemsbok.step_down_1000",
+    "animation.gemsbok.walk"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.step_down_1000"
+   ],
+   [
+    "animation.gemsbok.step_down_1000",
+    "animation.gemsbok.idle"
    ]
   ]
  },
