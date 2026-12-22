@@ -3,13 +3,16 @@ package com.antcolonies.savanna.worldgen;
 import com.antcolonies.savanna.SavannaMod;
 import com.mojang.serialization.MapCodec;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
@@ -34,6 +37,7 @@ public final class FlatSavanna {
     static {
         DENSITY_FUNCTION_TYPES.register("whole_savanna", () -> WholeSavanna.CODEC.codec());
         DENSITY_FUNCTION_TYPES.register("shared", () -> Shared.CODEC.codec());
+        DENSITY_FUNCTION_TYPES.register("kept", () -> Kept.CODEC.codec());
         DENSITY_FUNCTION_TYPES.register("rivers_end", () -> Drylands.RiversEnd.CODEC.codec()); // the drylands, 2026-12-12
         DENSITY_FUNCTION_TYPES.register("highland_rise", () -> Highland.Rise.CODEC.codec()); // the highland, 2026-12-18
         DENSITY_FUNCTION_TYPES.register("highland_raise", () -> Highland.Raise.CODEC.codec());
@@ -44,6 +48,8 @@ public final class FlatSavanna {
 
     /** True while the running world is one biome, a savanna: the mask is 1 everywhere. */
     private static volatile boolean wholeWorld;
+    /** Goes up when the kind of world changes, so no {@link Kept} answers with a number of the kind before. */
+    private static volatile int kindOfWorld;
 
     private FlatSavanna() {
     }
@@ -51,6 +57,7 @@ public final class FlatSavanna {
     /** For the tests' made-up single-biome land (set back in a finally). */
     public static void setWholeWorld(boolean on) {
         wholeWorld = on;
+        kindOfWorld++;
     }
 
     public static boolean wholeWorld() {
@@ -64,6 +71,7 @@ public final class FlatSavanna {
         Drylands.setLargeWorld(isOverworld(event.getServer(), net.minecraft.world.level.levelgen.NoiseGeneratorSettings.LARGE_BIOMES));
         Highland.setOff(isOverworld(event.getServer(), net.minecraft.world.level.levelgen.NoiseGeneratorSettings.AMPLIFIED));
         Steppes.setSeed(event.getServer().getWorldData().worldGenOptions().seed());
+        kindOfWorld++;
         if (wholeWorld) {
             SavannaMod.LOGGER.info("[flat savannas] single-biome savanna world: the whole world is flattened");
         }
@@ -74,6 +82,7 @@ public final class FlatSavanna {
         wholeWorld = false;
         Drylands.setLargeWorld(false);
         Highland.setOff(false);
+        kindOfWorld++;
     }
 
     private static boolean isSingleBiomeSavanna(MinecraftServer server) {
@@ -132,6 +141,7 @@ public final class FlatSavanna {
         private final int hash;
 
         public Shared(DensityFunction argument) {
+            argument = Kept.under(argument);
             this.argument = argument;
             this.hash = argument.hashCode() * 31 + 11;
         }
@@ -193,6 +203,123 @@ public final class FlatSavanna {
         @Override
         public boolean equals(Object other) {
             return other == this || other instanceof Shared s && s.hash == hash && s.argument.equals(argument);
+        }
+
+        @Override
+        public int hashCode() {
+            return hash;
+        }
+    }
+
+    /**
+     * {@code antcolonies:kept} (savanna loading, round 3): its argument, unchanged, remembering its answer for the last
+     * column asked, per thread. {@link Shared} puts one just inside every {@code flat_cache} it holds, by itself.
+     *
+     * <p>Why: {@code flat_cache} says "this part has no height in it, keep it for the column", but Minecraft keeps it only
+     * for the columns of a chunk being made. A single biome read (the spawn search, the strongholds, every structure's
+     * place), a ground height's look round a spot, and a chunk's look past its own edge for the water table each worked
+     * out every part again at every place Minecraft's land-height curves read it: one biome read worked out the same
+     * handful of climate noises dozens of times over.
+     *
+     * <p>Only ever inside a {@code flat_cache}, so only for a part with no height in it: where a chunk is being made
+     * Minecraft's own table answers in front of this one, and past its edge, where Minecraft's table steps aside, this one
+     * does. The answer kept is the argument's own for that very block, so nothing is rounded and the land is the same.
+     *
+     * <p>One memory a thread, a place in it for each part of the recipe (every wired copy of a part uses the same place), holding
+     * numbers alone: a wiring is known by its number, never held on to, so none outlives its use (BUGS 222).
+     */
+    public static final class Kept implements DensityFunction {
+        static final KeyDispatchDataCodec<Kept> CODEC = KeyDispatchDataCodec.of(
+                DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").xmap(Kept::new, Kept::argument));
+        /** Places in a thread's memory; the recipe has about 25 such parts a world size, so two seldom share one (they would only forget sooner). */
+        private static final int PLACES = 64;
+        private static final java.util.concurrent.atomic.AtomicInteger PARTS = new java.util.concurrent.atomic.AtomicInteger();
+        private static final java.util.concurrent.atomic.AtomicLong COPIES = new java.util.concurrent.atomic.AtomicLong();
+
+        private static final class Memory {
+            final long[] copy = new long[PLACES], column = new long[PLACES];
+            final int[] kind = new int[PLACES];
+            final double[] value = new double[PLACES];
+        }
+
+        private static final ThreadLocal<Memory> MEMORY = ThreadLocal.withInitial(Memory::new);
+
+        private final DensityFunction argument;
+        private final int hash, place;
+        private final long copy = COPIES.incrementAndGet(); // (from 1: an empty place is nobody's)
+
+        public Kept(DensityFunction argument) {
+            this(argument, PARTS.getAndIncrement() & PLACES - 1);
+        }
+
+        private Kept(DensityFunction argument, int place) {
+            this.argument = argument;
+            this.hash = argument.hashCode() * 31 + 13;
+            this.place = place;
+        }
+
+        /** A {@code flat_cache} with its inside kept; anything else as it is. (A part written out in the data comes in Minecraft's wrapper for names, without one.) */
+        static DensityFunction under(DensityFunction part) {
+            DensityFunction f = part;
+            while (f instanceof DensityFunctions.HolderHolder named && named.function() instanceof Holder.Direct) {
+                f = named.function().value();
+            }
+            return f.getClass() == FLAT && f instanceof DensityFunctions.MarkerOrMarked flat && !(flat.wrapped() instanceof Kept)
+                    && "flat_cache".equals(((StringRepresentable) (Object) flat.type()).getSerializedName()) ? DensityFunctions.flatCache(new Kept(flat.wrapped())) : part;
+        }
+
+        /** Minecraft's own note "keep this" as the data gives it (not what a chunk's wiring puts in its place). */
+        private static final Class<?> FLAT = DensityFunctions.flatCache(DensityFunctions.zero()).getClass();
+
+        public DensityFunction argument() {
+            return argument;
+        }
+
+        @Override
+        public double compute(FunctionContext context) {
+            Memory memory = MEMORY.get();
+            int kind = kindOfWorld;
+            long column = (long) context.blockX() << 32 | context.blockZ() & 0xFFFFFFFFL;
+            if (memory.copy[place] == copy && memory.column[place] == column && memory.kind[place] == kind) {
+                return memory.value[place];
+            }
+            double value = argument.compute(context);
+            memory.copy[place] = copy;
+            memory.column[place] = column;
+            memory.kind[place] = kind;
+            memory.value[place] = value;
+            return value;
+        }
+
+        @Override
+        public void fillArray(double[] array, ContextProvider provider) {
+            argument.fillArray(array, provider);
+        }
+
+        @Override
+        public DensityFunction mapAll(Visitor visitor) {
+            return visitor.apply(new Kept(argument.mapAll(visitor), place));
+        }
+
+        @Override
+        public double minValue() {
+            return argument.minValue();
+        }
+
+        @Override
+        public double maxValue() {
+            return argument.maxValue();
+        }
+
+        @Override
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+            return CODEC;
+        }
+
+        /** Equal when they wrap equal parts, as {@link Shared}. */
+        @Override
+        public boolean equals(Object other) {
+            return other == this || other instanceof Kept k && k.hash == hash && k.argument.equals(argument);
         }
 
         @Override

@@ -642,6 +642,8 @@ public final class Steppes {
                 f = mark.here();
             } else if (f instanceof FlatSavanna.Shared shared) {
                 f = shared.argument();
+            } else if (f instanceof FlatSavanna.Kept kept) {
+                f = kept.argument();
             } else if (f instanceof DensityFunctions.MarkerOrMarked marked) {
                 f = marked.wrapped();
             } else if (f instanceof DensityFunctions.HolderHolder named) {

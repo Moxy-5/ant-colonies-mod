@@ -328,6 +328,8 @@ public final class Drylands {
                 f = mark.ridges();
             } else if (f instanceof FlatSavanna.Shared shared) {
                 f = shared.argument();
+            } else if (f instanceof FlatSavanna.Kept kept) {
+                f = kept.argument();
             } else if (f instanceof DensityFunctions.MarkerOrMarked marked) {
                 f = marked.wrapped();
             } else {
