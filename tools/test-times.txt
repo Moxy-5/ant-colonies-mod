@@ -110,6 +110,7 @@ acrocodiletakesanimpalaatthewater 0.06
 acrocodiletakesawarthogatthewater 0.06
 acrouchingplayerbesidethewaterbugisleftbestandingupsendsitoff 0.11
 acubhopsupanddownablockonitsmoves 0.34
+acubleapsquicklytocover 0.03
 acubstalksitssiblingstailandswatsit 1.12
 acuriousotterskittersinburstsacalmonestrolls 0.23
 acutgoesovertothedeadtree 0.00
@@ -649,6 +650,7 @@ bonesliebythelastshade 0.02
 breakingacrocodilenestscapshowstheeggsorletsthehatchlingsout 0.00
 breakingintoahollowshowsitsqueen 0.16
 breakinsarebreachesfeltonlynearthem 0.12
+bullandcowchewoncethensettle 0.03
 bullfrogsclaspintherainandshelayseggsheguards 0.00
 bullfrogsspawnattheshallowsbythemselves 0.00
 bullsharksspawnindeepriverwaterbythemselves 0.00

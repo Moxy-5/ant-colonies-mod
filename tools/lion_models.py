@@ -1373,7 +1373,7 @@ def _build_body_plan(model_name, raw_bones, meta, kind="male", verify_models=Non
         "mood_content", "mood_alert", "mood_curious", "mood_angry", "mood_fearful",
         "mood_submissive", "mood_sleepy", "mood_flehmen",
         "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "death",
-        "step_up_1000", "step_down_1000",
+        "step_up_1000", "step_down_1000", "escape_up_1000",
     ]
     all_tuck_ok = [
         "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "rest_stretch_up", "death",
@@ -1516,7 +1516,9 @@ def export_game():
                  "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1},
                 {"name": "step_down", "clip": lambda s: "step_down_1000", "ahead_px": meta_d["step_down_ahead"],
                  "starts_afloat": False, "ends_afloat": False, "goes_down": True, "end_level": -1},
-            ],
+            ] + ([{"name": "escape_up", "clip": lambda s: "escape_up_1000", "ahead_px": meta_d["step_up_ahead"],
+                   "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1}]
+                 if stem == "lion_cub" else []),
             lead=4,
         )
         write_block_moves(stem, bm, "tools/lion_models.py", mod="savanna")

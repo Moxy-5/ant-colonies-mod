@@ -92,11 +92,11 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
             // Neon's batch 2 (2026-11-29): its threats (a horn toss, a stamp at a foe coming on) and a look back trotting off
             HEAD_TOSS = 18, THREAT_STOMP = 19, RETREAT_LOOKBACK = 20,
             // grazing split (Neon's batch 2): the head going down to the grass and coming up; GRAZE is the head-down loop
-            GRAZE_DOWN = 21, GRAZE_UP = 22;
+            GRAZE_DOWN = 21, GRAZE_UP = 22, CHEW_GRASS = 23;
     /** Each doing's clip, by its number. */
     private static final String[] DOING_CLIPS = {"idle", "graze_loop", "drink", "rest_down", "rest", "rest_up", "ear_flutter", "shake_off",
             "snort", "bellow", "paw_ground", "mood_alert", "mood_angry", "headbutt", "gore", "charge_headbutt", "held_sink", "held_down",
-            "head_toss", "threat_stomp", "retreat_lookback", "graze_down", "graze_up"};
+            "head_toss", "threat_stomp", "retreat_lookback", "graze_down", "graze_up", "chew_grass"};
 
     /** The doing whose clip this is (calm: a clip that is none of them). */
     static byte doingOf(String clip) {
@@ -135,7 +135,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
      */
     public static final double DRAW_AHEAD_PX = 10.0;
     /**
-     * Its block moves (Neon's batch 2, {@code block_moves/buffalo.json}: a slow heavy step up a block in 2.4 s, down in
+     * Its block moves ({@code block_moves/buffalo.json}: a slow heavy step up a block in 3.0 s, down in
      * 2.1 s, made for a cow of 0.9 and a bull of 1.0), played by the shared {@link MoveRider} as a long body (2026-12-03):
      * at a walk or a trot, calm, grown (teens and calves under 0.85 step the old way: the clips' hooves would miss the
      * block), never charging or fleeing (the old step at a run).
@@ -1266,7 +1266,8 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (turn != null) {
             out.put("turn", turn);              // (its gait, way, angle and clip tick)
         }
-        String move = rider.clip();
+        BlockMoves.Play play = rider.play();
+        String move = play == null ? null : moveClip(play);
         if (move != null) {
             out.put("move", move);              // (a block move's clip)
         }
@@ -1343,7 +1344,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // (a block move's clip at the move's own time, its place drawn from the same: MoveRider)
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((b, clip, tick) -> b.rider.clock(clip, tick)));
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((b, clip, tick) -> b.moveClock(clip, tick)));
     }
 
     /** Whether it walks (drawing only): it moved within the last {@link #WALK_HOLD} ticks. */
@@ -1404,6 +1405,23 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return 0.92 + 0.16 * (Math.floorMod(bits, 1000L) / 999.0);
     }
 
+    /** One climb in four. Both inputs are synced and fixed for the entire move,
+     * so a viewer arriving halfway through sees the same glance. */
+    private String moveClip(BlockMoves.Play move) {
+        String base = MOVES.clip(move);
+        if (base.startsWith("step_up_") && (Mth.murmurHash3Mixer(getUUID().hashCode() ^ Long.hashCode(move.start())) & 3) == 0) {
+            return base + "_glance";
+        }
+        return base;
+    }
+
+    private double moveClock(String clip, double tick) {
+        BlockMoves.Play move = rider.play();
+        // The two performances share one path. Only drive the selected clip
+        // with the path clock, including during the transition from a walk.
+        return move != null && clip.equals(moveClip(move)) ? rider.clock(MOVES.clip(move), tick) : -1.0;
+    }
+
     private PlayState animate(AnimationState<BuffaloEntity> state) {
         bowGait = null;
         AnimationController<BuffaloEntity> player = state.getController();
@@ -1424,7 +1442,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
                 player.setAnimationSpeed(0.5);
                 return state.setAndContinue(gaits.of("walk").at(getScale()).loop());
             }
-            return state.setAndContinue(MOVE_CLIPS.computeIfAbsent(MOVES.clip(move), n -> RawAnimation.begin().thenPlayAndHold(n)));
+            return state.setAndContinue(MOVE_CLIPS.computeIfAbsent(moveClip(move), n -> RawAnimation.begin().thenPlayAndHold(n)));
         }
         byte d = doing();
         int id = entityData.get(DATA_DOING_ID);

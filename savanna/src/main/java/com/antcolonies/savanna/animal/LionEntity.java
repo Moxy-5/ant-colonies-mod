@@ -380,6 +380,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     /** On a block move its move places it; else it walks as any animal. */
     @Override
     public void travel(Vec3 travelVector) {
+        // A cub running for cover skips the playful wind-up. The rider syncs the
+        // chosen move, so a change of temper never retimes a leap in progress.
+        rider.hurry = isCub() && temper == LionGoals.Temper.HIDE;
         if (rider.travel(mayStartMove())) {
             return;
         }
@@ -772,7 +775,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
      * (at a gallop the old step), not holding prey, in a duet or set on a place by its hunt; its body's reach from its
      * head bead's front to its rump bead's back and its box's height; under 0.9 the old step (the clips are made at 1.0).
      */
-    private final MoveRider rider = new MoveRider(this, new MoveRider.Setup(
+    private final MoveRider rider = new MoveRider(this, blockMoveSetup());
+
+    private MoveRider.Setup blockMoveSetup() {
+        MoveRider.Setup setup = new MoveRider.Setup(
             BlockMoves.of(LionEntity.class, com.antcolonies.savanna.SavannaMod.MODID, form.clips), DATA_MOVE)
             .edge(MoveRider.Edge.UP, "step_up").edge(MoveRider.Edge.DOWN, "step_down")
             .feetOut(measures.feetOutPx()).drawAhead(measures.drawAheadPx())
@@ -780,7 +786,12 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
                 case MALE -> 1.25;
                 case LIONESS -> 1.1;
                 case CUB -> 0.7;
-            }, getType().getHeight()).smallest(0.9));
+            }, getType().getHeight()).smallest(0.9);
+        // Only the explicit hurry flag selects RUN_UP, never ordinary stride speed.
+        return form == Form.CUB
+                ? setup.edge(MoveRider.Edge.RUN_UP, "escape_up").run(Double.POSITIVE_INFINITY)
+                : setup;
+    }
     /** The play-wrestling duet it is in with a sibling (a cub), or null; run by the cub that asked. */
     @Nullable
     LionGoals.CubDuet cubDuet;
