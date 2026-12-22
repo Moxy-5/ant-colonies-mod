@@ -179,7 +179,8 @@
    "lookout",
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
-   "duet_hunt_stalk_a"
+   "duet_hunt_stalk_a",
+   "duet_cheetah_hare_a"
   ],
   "tuck_ok": [
    "stalk",
@@ -207,7 +208,8 @@
    "lookout",
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
-   "duet_hunt_stalk_a"
+   "duet_hunt_stalk_a",
+   "duet_cheetah_hare_a"
   ],
   "feet_up_ok": {
    "death": "*",
@@ -453,7 +455,7 @@
   }
  },
  "duets": {
-  "about": "Speed-adaptable Cheetah vs. Impala claws-forward hunting leap, hooked-dewclaw trip, tumble & throat-pin duets (3 pursuit speeds: sprint, canter/trot, stalk ambush).",
+  "about": "Speed-adaptable Cheetah vs. Impala claws-forward hunting leap, hooked-dewclaw trip, tumble & throat-pin duets (3 pursuit speeds: sprint, canter/trot, stalk ambush). Cheetah and scrub hare (cheetah_hare_catch, tools/cheetah_hare_duet.py, docs/plans/cheetah.md): it doubles back under her chin, jumps over her and hides behind her tail; the second time it jumps she sits and waits for it, hooks its hind foot, holds its nape, carries it, lays it down and keeps a paw on it.",
   "cheetah_hunt_sprint": {
    "about": "Full 70 mph rotary-sprint pursuit -> angled two-paw claws-forward leap, dewclaw trip, tumble & 5-second fangs-locked neck suffocation hold through impala struggle.",
    "partner": "impala",
@@ -679,6 +681,128 @@
      "t": 7.02,
      "name": "release_scan",
      "kind": "event"
+    }
+   ]
+  },
+  "cheetah_hare_catch": {
+   "about": "The trick that works once: jink, a spring over her, the hiding place behind her own tail, the second spring she waits for, one paw, the nape, the carrying, the paw that stays.",
+   "partner": "scrub_hare",
+   "clip_a": "duet_cheetah_hare_a",
+   "clip_b": "duet_cheetah_hare_b",
+   "size_a": 0.9,
+   "size_b": 1.0,
+   "arena_radius": 80.0,
+   "ground": "bodies",
+   "water_ok": false,
+   "entry_clip_a": "sprint",
+   "entry_clip_b": "run",
+   "exit_clip_a": "idle",
+   "exit_clip_b": "dead",
+   "soft_bones": [
+    "head",
+    "jaw",
+    "tongue",
+    "claws_fl",
+    "claws_fr",
+    "leg_fl_paw",
+    "leg_fr_paw",
+    "ear_left",
+    "ear_right",
+    "ear_left_tip",
+    "ear_right_tip"
+   ],
+   "beats": [
+    {
+     "t": 0.98,
+     "name": "hare_jink",
+     "kind": "event"
+    },
+    {
+     "t": 1.14,
+     "name": "cat_slide",
+     "kind": "event"
+    },
+    {
+     "t": 2.07,
+     "name": "hare_up",
+     "kind": "event"
+    },
+    {
+     "t": 2.82,
+     "name": "hare_lands",
+     "kind": "event"
+    },
+    {
+     "t": 2.92,
+     "name": "cat_stops",
+     "kind": "event"
+    },
+    {
+     "t": 3.42,
+     "name": "cat_sniffs",
+     "kind": "event"
+    },
+    {
+     "t": 5.02,
+     "name": "tail_touch",
+     "kind": "contact",
+     "bone_a": "tail_6",
+     "bone_b": "hips",
+     "max_gap": 1.6
+    },
+    {
+     "t": 5.1,
+     "name": "hare_ear",
+     "kind": "event"
+    },
+    {
+     "t": 6.7,
+     "name": "hare_up_again",
+     "kind": "event"
+    },
+    {
+     "t": 7.41,
+     "name": "paw_hook",
+     "kind": "contact",
+     "bone_a": "leg_fr_paw",
+     "bone_b": "foot_right",
+     "max_gap": 1.0
+    },
+    {
+     "t": 7.75,
+     "name": "hare_down",
+     "kind": "event"
+    },
+    {
+     "t": 8.18,
+     "name": "nape_bite",
+     "kind": "contact",
+     "bone_a": "jaw",
+     "bone_b": "neck",
+     "max_gap": 1.2
+    },
+    {
+     "t": 9.3,
+     "name": "hare_still",
+     "kind": "event"
+    },
+    {
+     "t": 10.1,
+     "name": "hare_carried",
+     "kind": "event"
+    },
+    {
+     "t": 11.72,
+     "name": "hare_laid",
+     "kind": "event"
+    },
+    {
+     "t": 12.62,
+     "name": "paw_on_it",
+     "kind": "contact",
+     "bone_a": "leg_fr_paw",
+     "bone_b": "chest",
+     "max_gap": 1.0
     }
    ]
   }

@@ -81,7 +81,8 @@
    "wash",
    "death",
    "duet_snatched",
-   "dead"
+   "dead",
+   "duet_cheetah_hare_b"
   ],
   "tuck_ok": [
    "rest",
@@ -90,7 +91,8 @@
    "flat",
    "death",
    "duet_snatched",
-   "dead"
+   "dead",
+   "duet_cheetah_hare_b"
   ],
   "body_bones": [
    "hips",

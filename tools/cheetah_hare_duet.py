@@ -37,7 +37,7 @@ LEN = 14.1
 NAPE = [0.0, 7.2, -2.8]                                       # on the hare's chest: where she holds it
 GRIP = [0.0, 15.5, -13.9]                                     # in her head: between her jaws, a little behind her lips
 C.MOUTH = GRIP
-LIMP = {"chest": (46, 0, 0), "neck": (50, 0, 8), "head": (28, 0, 6), "ear_left": (104, 0, 16), "ear_right": (92, 0, -22), "front_upper_left": (46, 0, 4),
+LIMP = {"chest": (46, 0, 0), "neck": (50, 0, 8), "head": (28, 0, 6), "ear_left": (88, 0, 16), "ear_right": (66, 0, -22), "front_upper_left": (46, 0, 4),
         "front_lower_left": (-10, 0, 0), "front_paw_left": (24, 0, 0), "front_upper_right": (32, 0, -4), "front_lower_right": (-16, 0, 0), "front_paw_right": (30, 0, 0),
         "thigh_left": (70, 0, 4), "shin_left": (24, 0, 0), "foot_left": (34, 0, 0), "thigh_right": (84, 0, -4), "shin_right": (34, 0, 0), "foot_right": (40, 0, 0)}
 
@@ -374,13 +374,13 @@ def h_over():
     """Head over heels."""
     h = (-1.8, -7.5, 0.0)
     return H.pose(h, way(0, -104), (0, 0.2, -1), at=(h[0], 9.8, h[1]), bend={"chest": (16, 0, 0)}, legs={"fr": "tuck", "fl": "tuck", "hr": {"fk": (52, 30, 40)}, "hl": "fold"},
-                  neck={"neck": (30, 0, 0), "head": (26, 0, 0)}, ears=0.8, spread=0.5, jaw=8), h
+                  neck={"neck": (30, 0, 0), "head": (26, 0, 0)}, ears=-0.55, spread=0.5, jaw=8), h
 
 
 def h_back():
     h = (-1.0, -11.0, 60.0)
     return H.pose(h, way(180, -6), (0.35, -1, 0), at=(h[0], 4.8, h[1]), low=0.25, bend={"chest": (10, 0, 0)},
-                  legs={"fr": "loose", "fl": "tuck", "hr": {"fk": (-20, -10, 20)}, "hl": {"fk": (20, 10, 30)}}, neck={"neck": (34, 0, 0), "head": (20, 0, 0)}, ears=1.05, jaw=8), h
+                  legs={"fr": "loose", "fl": "tuck", "hr": {"fk": (-20, -10, 20)}, "hl": {"fk": (20, 10, 30)}}, neck={"neck": (34, 0, 0), "head": (20, 0, 0)}, ears=-0.5, jaw=8), h
 
 
 LAY = (0.0, -10.6, 178.0)
@@ -390,7 +390,7 @@ def h_roll():
     """Its own turn carries it over onto its side, a hand's breadth off the ground again."""
     h = (-0.4, -11.2, 130.0)
     return H.pose(h, way(176, 2), (0.9, -0.42, 0), at=(h[0], 4.6, h[1]), bend={"chest": (12, 0, 0)},
-                  legs={"fr": "loose", "fl": "tuck", "hr": {"fk": (10, 6, 24)}, "hl": {"fk": (40, 20, 30)}}, neck={"neck": (22, 0, 0), "head": (12, 0, 0)}, ears=0.7, jaw=8), h
+                  legs={"fr": "loose", "fl": "tuck", "hr": {"fk": (10, 6, 24)}, "hl": {"fk": (40, 20, 30)}}, neck={"neck": (22, 0, 0), "head": (12, 0, 0)}, ears=0.2, jaw=8), h
 
 
 def h_lies(kick=0.0, limp=0.0, jaw=8.0):
@@ -461,7 +461,7 @@ def tail_line():
     t = T
     return {0.0: (0, 0, -16, 4), 0.8: (0, 0, -6, 5), t["sit"]: (30, 6, 24, 8), t["slide"]: (46, 8, 36, 8), t["dig"]: (24, 6, 30, 6), 1.85: (-6, 0, 4, 5),
             t["under"]: (0, 0, 52, 6), t["plough"]: (0, 0, 72, 4), t["brake"]: (6, 0, 50, 5), t["stop"]: (0, 0, 14, 6), t["sniff"]: (-10, -4, 2, 8), t["sniff2"]: (8, 4, 4, 8),
-            4.0: (18, 6, -14, 7), 4.32: (-20, -7, -18, 6), 4.62: (16, 6, -22, 5), 4.86: (-8, -3, -24, 4), t["touch"]: (8, 1, -25, 4), 5.10: (8, 1, -23, 4), 5.26: (0, 0, -2, 14), t["back"]: (0, 0, -6, 14),
+            4.0: (18, 6, -14, 7), 4.32: (-20, -7, -18, 6), 4.62: (16, 6, -22, 5), 4.84: (4, 0, -24, 4), t["touch"]: (15, 2, -24, 4), 5.12: (17, 2, -23, 4), 5.26: (0, 0, -2, 14), t["back"]: (0, 0, -6, 14),
             5.8: (3, 7, -9, 14), 6.08: (-3, -7, -9, 13), 6.34: (2, 6, -8, 14), t["stare"]: (0, 0, -8, 13), t["dip"]: (-8, 0, 4, 10), t["whirl"]: (34, 8, 10, 6), t["waits"]: (20, 12, -10, 0), t["waits2"]: (14, 10, -12, 0), t["hook"]: (10, 6, 20, 10), t["after"]: (0, 4, 44, 4),
             t["fold"]: (0, 10, 46, -10), t["sunk"]: (10, 4, 30, -6), 8.8: (-6, -4, 24, -4), t["held"]: (6, 4, 18, -4), t["carry"]: (0, 0, -30, 14), 10.5: (12, 5, -32, 14), t["carry2"]: (-8, -4, -32, 13),
             t["laid"]: (4, 4, -8, 4), t["paw"]: (10, 4, -30, 14), t["down"]: (0, 0, -26, 14), t["paw2"]: (-8, -4, -34, 14), LEN: (0, 0, -40, 6)}
@@ -486,7 +486,7 @@ class Film:
                           cm.Run(C, T["dig"], T["under"], cat2, phase=hk.track({T["dig"]: 0.30, 1.74: 0.47, 1.95: 0.84, 2.14: 1.08, T["under"]: 1.34}), lean=lean2, curve=lambda t: 0.7 * lean2(t), fade_in=0.10, fade_out=0.12)],
                          path={**{t: k[1] for t, k in cat_keys().items()}, 2.45: (-0.8, 14.0, -180.0), 2.75: (-0.3, 30.5, -180.0)}, feet=self.cat_feet(), tail=tail_line(), lag=LAG_C, layers=[self.cat_life])
         lean = hk.track({0.0: 0, 0.82: 0, 0.98: -26, 1.10: -34, 1.24: -26, 1.42: -8, 1.7: 0, HT["load"]: 0})
-        self.h = cm.Part(H, LEN, hare_keys(), [cm.Run(H, 0.0, HT["load"], hare, rate=1.0, lean=lean, curve=lambda t: 1.3 * lean(t), fade_out=0.10)],
+        self.h = cm.Part(H, LEN, hare_keys(), [cm.Run(H, 0.0, HT["load"], hare, rate=1.0, lean=lean, curve=lambda t: 1.3 * lean(t), low=hk.track({0.0: 0, 1.0: 0, 1.2: -0.7, 1.4: 0, HT["load"]: 0}), fade_out=0.10)],
                          feet=self.hare_feet(), lag=LAG_H, layers=[self.hare_life])
 
     def cat_feet(self):
@@ -593,7 +593,7 @@ class Film:
         """No foot under the ground: a foot that passes too low is lifted by its own leg."""
         toes = {g: [b for b in a.model.by if b == s[-1] or b.startswith("claws_" + g)] for g, s in a.seg.items()}
         for g, only in toes.items():
-            for _ in range(2):
+            for _ in range(5):
                 y = a.low(p, pl, only)[0]
                 if y > -most:
                     break
@@ -651,6 +651,9 @@ def bake():
 _F = None
 
 
+NEAR = hk.track({0.0: 23.5, 1.0: 22, 2.0: 22.5, 3.2: 21.5, 4.0: 21, 6.4: 21.5, 7.1: 23.5, 7.8: 20.5, 8.3: 18, 13.0: 18, LEN: 19})      # how near the camera is
+
+
 def _draw(job):
     """One stretch of a film, one picture a moment and a camera."""
     import hunt_film as hf
@@ -658,7 +661,7 @@ def _draw(job):
     by = {t: (c, q) for t, c, q in rows}
     ac = [hf.Actor("cheetah", lambda t: by[t][0]), hf.Actor("scrub_hare", lambda t: by[t][1])]
     ts = [r[0] for r in rows]
-    hf._shots(ac, ts, cams, w, h, False, lambda t: at[t], lambda k, cam, jpg: (Path(out) / f"{cam}_{round(ts[k] * 90):05d}.jpg").write_bytes(jpg), half_px=half)
+    hf._shots(ac, ts, cams, w, h, False, lambda t: at[t], lambda k, cam, jpg: (Path(out) / f"{cam}_{round(ts[k] * 90):05d}.jpg").write_bytes(jpg), half_px=(lambda t: half) if half else NEAR)
 
 
 def watch(path, t0, t1, cams, half, slow=3, w=960, h=600, parts=5):
@@ -757,7 +760,7 @@ def main(a):
         bake()
     elif a[0] == "watch":
         t0, t1 = num if len(num) == 2 else (0.0, LEN)
-        watch(a[1], t0, t1, cams, half or 24, slow=int(o.get("slow", 3)))
+        watch(a[1], t0, t1, cams, half, slow=int(o.get("slow", 3)))
     elif a[0] == "deep":
         ts = [round(k * 0.05, 4) for k in range(round(LEN / 0.05) + 1)]
         pairs, ground = {}, {}

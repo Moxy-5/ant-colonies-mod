@@ -173,7 +173,7 @@ def _shots(actors, times, cams, w, h, black, follow, out, zoom=1.0, fov=22, half
             for k in range(len(times)):
                 for cam in cams:
                     d = CAMS[cam] if isinstance(cam, str) else cam
-                    data = b.evaluate(f'shot({k},{json.dumps(d)},{half_px or _zoom(half, d, w / h) / zoom:.3f})')
+                    data = b.evaluate(f'shot({k},{json.dumps(d)},{(half_px(times[k]) if callable(half_px) else half_px) or _zoom(half, d, w / h) / zoom:.3f})')
                     out(k, cam, base64.b64decode(data.split(',', 1)[1]))
         finally:
             b.close()
