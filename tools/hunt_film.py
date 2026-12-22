@@ -13,7 +13,8 @@ for a critic who judges pictures. A tool for makers, called from Python:
     hf.stills([a, b], [0, .2, .4], 'x.png', cams=('side', 'three'), black=False)
 
 look: a texture by name (textures/entity/<look>.png; default the model's). Cameras: side, side2 (its other side), three, three2, front,
-back, top. The film plays at the game's speed (60 pictures a second), then `slow` times slower (30 a second).
+back, top. follow: True glides straight along with them, 'close' keeps with them through turns (films), 'each' frames every
+picture on its own animals (stills); half: how many px over and under the middle the camera takes in, instead of all there is. The film plays at the game's speed (60 pictures a second), then `slow` times slower (30 a second).
 """
 import base64
 import json
@@ -116,7 +117,14 @@ def _page(actors, times, w, h, black, follow, fov):
     for k in range(len(times)):
         ps = [p for rows in every for p in rows[k]]
         mid.append([(min(p[i] for p in ps) + max(p[i] for p in ps)) / 2 for i in range(3)])
-    if follow:                                             # (the camera glides: the middle's own straight way)
+    if follow == 'each':                                   # (stills: every picture framed on its own animals)
+        at = mid
+    elif follow == 'close':                                # (the camera keeps with them, its own way smoothed over about a second)
+        at = []
+        for t in times:
+            ws = [math.exp(-((u - t) / 0.45) ** 2) for u in times]
+            at.append([sum(w * m[i] for w, m in zip(ws, mid)) / sum(ws) for i in range(3)])
+    elif follow:                                           # (the camera glides: the middle's own straight way)
         a, b = mid[0], mid[-1]
         n = max(1, len(mid) - 1)
         T = (times[-1] - times[0]) or 1.0
@@ -142,7 +150,7 @@ def _zoom(half, cam, aspect):
     return max(high, wide / aspect) * 1.08 + 0.12 * sum(abs(d[i]) * half[i] for i in range(3))
 
 
-def _shots(actors, times, cams, w, h, black, follow, out, zoom=1.0, fov=22):
+def _shots(actors, times, cams, w, h, black, follow, out, zoom=1.0, fov=22, half_px=None):
     page, half = _page(actors, times, w, h, black, follow, fov)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         html = Path(work) / 'film.html'
@@ -163,13 +171,14 @@ def _shots(actors, times, cams, w, h, black, follow, out, zoom=1.0, fov=22):
             for k in range(len(times)):
                 for cam in cams:
                     d = CAMS[cam] if isinstance(cam, str) else cam
-                    data = b.evaluate(f'shot({k},{json.dumps(d)},{_zoom(half, d, w / h) / zoom:.3f})')
+                    data = b.evaluate(f'shot({k},{json.dumps(d)},{half_px or _zoom(half, d, w / h) / zoom:.3f})')
                     out(k, cam, base64.b64decode(data.split(',', 1)[1]))
         finally:
             b.close()
 
 
-def stills(actors, times, path, cams=('side', 'three'), black=False, cols=None, w=480, h=340, label=True, follow=False, zoom=1.0):
+def stills(actors, times, path, cams=('side', 'three'), black=False, cols=None, w=480, h=340, label=True, follow=False, zoom=1.0,
+           labels=None, half=None):
     import io
     from PIL import Image, ImageDraw
     cols = cols or min(len(times), 4)
@@ -180,9 +189,9 @@ def stills(actors, times, path, cams=('side', 'three'), black=False, cols=None, 
         im = Image.open(io.BytesIO(jpg)).convert('RGB')
         if label and not black:
             d = ImageDraw.Draw(im)
-            d.text((9, 7), f'{times[k]:.2f} s', fill=(20, 20, 20), font_size=17)
+            d.text((9, 7), labels[k] if labels else f'{times[k]:.2f} s', fill=(20, 20, 20), font_size=17)
         sheet.paste(im, (w * (k % cols), h * (k // cols + rows * list(cams).index(cam))))
-    _shots(actors, times, cams, w, h, black, follow, out, zoom)
+    _shots(actors, times, cams, w, h, black, follow, out, zoom, half_px=half)
     d = ImageDraw.Draw(sheet)
     for x in range(1, cols):
         d.line([(w * x, 0), (w * x, sheet.height)], fill=(250, 250, 250), width=2)
@@ -194,7 +203,7 @@ def stills(actors, times, path, cams=('side', 'three'), black=False, cols=None, 
     return path
 
 
-def film(actors, seconds, path, cams=('side', 'three'), slow=3, follow=False, w=640, h=480, title='', zoom=1.0, plays=1):
+def film(actors, seconds, path, cams=('side', 'three'), slow=3, follow=False, w=640, h=480, title='', zoom=1.0, plays=1, half=None):
     from PIL import Image, ImageDraw
     import io
     path = Path(path).resolve()
@@ -219,7 +228,7 @@ def film(actors, seconds, path, cams=('side', 'three'), slow=3, follow=False, w=
                            fill=(25, 25, 25), font_size=18)
                     v.save(Path(work) / f'{name}_{k:05d}.jpg', quality=92)
                 del parts[k]
-        _shots(actors, times, cams, w, h, False, follow, out, zoom)
+        _shots(actors, times, cams, w, h, False, follow, out, zoom, half_px=half)
         order = [f'real_{index[t]:05d}.jpg' for _ in range(plays) for t in real]
         order += [order[-1]] * 20 + [f'slow_{index[t]:05d}.jpg' for t in slowed for _ in range(2)]
         for i, n in enumerate(order):
