@@ -319,6 +319,14 @@ public final class PythonSoak {
         note(level, String.format(Locale.ROOT, "%-6s warthogs %d (families %d; piglets %d, teens %d, grown %d; %d standing outside the live land); pythons: %s; %.1f ms a tick",
                 when, all.size(), families(level).size(), piglets, teens, grown, still, snakes, ms));
         if (when.equals("6:00") || when.equals("end")) {
+            StringBuilder young = new StringBuilder();
+            for (WarthogEntity w : all) {
+                if (!w.grownUp()) {                          // which python could take it: 0.88 to 1.12 of a piglet's size, 0.82 to 1.04 of a teen's
+                    young.append(String.format(Locale.ROOT, " %s %.2f at %d %d;", w.look() == WarthogEntity.Look.PIGLET ? "piglet" : "teen",
+                            w.drawnSize(), w.getBlockX(), w.getBlockZ()));
+                }
+            }
+            note(level, "       the young:" + young);
             note(level, "       the hunt so far: " + RockPythonEntity.huntTally());
         }
     }

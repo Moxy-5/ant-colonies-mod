@@ -23,6 +23,8 @@ A plan's "duets" section:
       size_a        drawn scale of A for which the duet is authored (default 1.0)
       size_b        drawn scale of B for which the duet is authored (default 1.0)
       arena_radius  flat ground pad radius needed around stage origin (sixteenths of a block, default 24.0 = 1.5 blocks)
+      ground        optional "bodies": only the ground the two bodies cover over the whole clip must be flat and open, not
+                    the whole pad (a long thin body winding: the python's swallows cover about a third of theirs, 2026-12-21)
       water_ok      whether 1-deep shallow water is allowed (e.g. otters; default false)
       entry_clip    clip both actors blend from on entry (default "idle")
       exit_clip     clip both actors blend to on exit (default "idle")
@@ -58,6 +60,8 @@ The baked table (all distances in sixteenths of a block at the authored sizes, y
       a: [[x, z, yaw], ...]     one row per game tick (0..ticks), Partner A in the stage frame
       b: [[x, z, yaw], ...]     one row per game tick (0..ticks), Partner B in the stage frame
       beats: [{"tick": k, "name": "..."}]
+      ground: [i, j, i, j, ...]   (only with "ground": "bodies"): the squares of GROUND_CELL px the bodies cover, square
+                                i, j from i, j times GROUND_CELL in the stage frame
 """
 import hashlib
 import json
@@ -72,6 +76,9 @@ import clip_check as cc  # noqa: E402
 import motion_kit as mk  # noqa: E402
 
 FORMAT = 1
+# A duet's covered ground: its squares (sixteenths of a block; Duets.GROUND_CELL in the game), looked at every so many ticks.
+GROUND_CELL = 8.0
+GROUND_STEP = 3
 
 
 def table_path(animal):
@@ -195,6 +202,7 @@ def build_table(animal_name):
             'end_gap': end_gap,
             **_lifts(spec, a, b, clip_a, clip_b),
             **_consume(spec, ticks, len_a),
+            **_ground(a, name, spec, ticks, len_a),
             'a': rows_a,
             'b': rows_b,
             'beats': beats,
@@ -213,6 +221,53 @@ def _consume(spec, ticks, len_a):
         return {}
     ct = float(spec.get('consume_t', (spec.get('engulf_window') or [0.0, len_a])[1]))
     return {'consume_b': True, 'consume_tick': max(0, min(ticks, round(ct * 20)))}
+
+
+def _outline(points):
+    """The outline round some x, z points (their convex hull, one way round)."""
+    points = sorted(set(points))
+    if len(points) < 3:
+        return points
+
+    def half(run):
+        out = []
+        for p in run:
+            while len(out) > 1 and ((out[-1][0] - out[-2][0]) * (p[1] - out[-2][1])
+                                    - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0])) <= 0:
+                out.pop()
+            out.append(p)
+        return out
+    return half(points)[:-1] + half(points[::-1])[:-1]
+
+
+def _covers(outline, x, z, slack):
+    """Whether an outline reaches within slack of a point."""
+    for a, b in zip(outline, outline[1:] + outline[:1]):
+        length = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+        if ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])) / length < -slack:
+            return False
+    return True
+
+
+def _ground(a, name, spec, ticks, len_a):
+    """The squares of ground the two bodies cover over the clip, for a duet that asks for no more ("ground": "bodies")."""
+    if spec.get('ground') != 'bodies':
+        return {}
+    duet = cc.Duet(a, name, spec)
+    cells = set()
+    for k in range(0, ticks + 1, GROUND_STEP):
+        t = min(k / 20.0, len_a)
+        for role in ('a', 'b'):
+            if role == 'b' and duet.consume_t is not None and t >= duet.consume_t:
+                continue
+            for _, corners, _ in duet.posed(role, t)[0]:
+                line = _outline([(round(p[0], 2), round(p[2], 2)) for p in corners])
+                xs, zs = [p[0] for p in line], [p[1] for p in line]
+                for i in range(math.floor(min(xs) / GROUND_CELL), math.floor(max(xs) / GROUND_CELL) + 1):
+                    for j in range(math.floor(min(zs) / GROUND_CELL), math.floor(max(zs) / GROUND_CELL) + 1):
+                        if (i, j) not in cells and _covers(line, (i + 0.5) * GROUND_CELL, (j + 0.5) * GROUND_CELL, GROUND_CELL * 0.71):
+                            cells.add((i, j))
+    return {'ground': [n for cell in sorted(cells) for n in cell]}
 
 
 def _lifts(spec, a, b, clip_a, clip_b):

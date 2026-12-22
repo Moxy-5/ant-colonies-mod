@@ -5,9 +5,6 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## In work
 
-- **The clean-out of rules, notes and tests (2026-12-19): done.** Flaky tests deleted, test categories broad to
-  narrow, about five tests for a new animal, `CLAUDE.md` cut to ten rules, Claude's memory notes pruned, the bug list
-  cut to open bugs (the build writes `docs/OPEN-BUGS.md`), `master` brought up to date and the merged branches deleted.
 - **The gemsbok** (`docs/plans/gemsbok.md`) lives a herd's life: a day routine (grazing, a drink, the midday rest in
   shade, the night asleep with a watch), danger (alarm, flight, a fight when hurt or cornered or for a calf) and calves
   (born at midday, hidden, growing up). Not yet: anything hunting it, bulls sparring. Tests: `gemsbok`.
@@ -22,6 +19,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   death sounds. Tests: `elephant`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast.
   Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
+- **Code review rounds 20 and 21 (2026-12-21): done, on `master`.** 161 bugs found, 154 fixed, 6 half fixed, 1 open; 39
+  bugs from older rounds fixed with them (`docs/reviews/full/`).
 - **Termites 2.0** (Astra's; Claude has Phase 9): the full review `docs/plans/termites-2-review.md` and the plan
   `docs/plans/termites-2-phase-9.md`; its step 2 is done (the measuring tool, the trapped workers found, a first look at
   the new models on `claude/termite-first-look`). The user's rule: fix bugs, never change an idea or a behaviour; those go
@@ -35,6 +34,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 - The drylands' last steps: the red thornveld's check (step 6), the rocky steppe's check (step 8), the dead forest's
   check (step 3).
 - The honey badger's climb in the game (step B of `docs/plans/honey-badger-climb-game.md`).
+- More young for the rock python to eat, with their eating clips: the scrub hare first, then the impala fawn (the user, with
+  Neon; `docs/plans/python-hunt.md`).
 
 ## Waiting for the user
 
