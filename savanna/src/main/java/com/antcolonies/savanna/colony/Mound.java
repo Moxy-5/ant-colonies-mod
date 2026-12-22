@@ -115,7 +115,7 @@ public class Mound {
     private final Map<BlockPos, Long> windowsHeld = new HashMap<>();
     /** A Cathedral channel has room for one holder while a temporary work opening is in use. */
     private final Map<BlockPos, WindowClaim> trialWindows = new HashMap<>();
-    private record WindowClaim(UUID owner, Direction side, long until, @Nullable BlockState paidFace) {}
+    private record WindowClaim(UUID owner, Direction side, long until, @Nullable BlockState reservedFace) {}
     /** How often (ticks) the mound looks for windows nobody works through. */
     private static final int WINDOW_LOOK_TICKS = 100;
     /** Termites on their way to dig soil (not saved). */
@@ -911,6 +911,20 @@ public class Mound {
         return false;
     }
 
+    public boolean hasBuildClaim(Level level, UUID worker, BlockPos spot) {
+        Claim claim = buildClaims.get(worker);
+        return claim != null && claim.until > level.getGameTime() && claim.spot.equals(spot);
+    }
+
+    /** Back away with the pellet. Do not plan through the disputed spot or the temporary window. */
+    @Nullable
+    public Route phase6Withdraw(Level level, AbstractAntEntity ant, Foothold at, BlockPos spot, @Nullable Direction side) {
+        if (!phase6Cathedral() || !ant.isAlive() || !colony.getId().equals(ant.getColonyId())
+                || !at.isChannel() || !phase6SafeWork(level, ant, at.cell())) return null;
+        var close = side == null ? null : new MoundSafePassage.Window(at.cell(), side);
+        return MoundSafePassage.home(level, colony, ant, at, spot, close, false);
+    }
+
     public void releaseBuildSpot(UUID ant) {
         buildClaims.remove(ant);
     }
@@ -933,16 +947,24 @@ public class Mound {
         long now = level.getGameTime();
         WindowClaim old = trialWindows.get(tunnel);
         if (old != null && old.until > now && (!old.owner.equals(ant.getUUID()) || old.side != side)) return false;
-        BlockState paidFace = null;
-        if (!TermiteTunnelBlock.setWindow(level, tunnel, side, true)) {
+        BlockState reservedFace = null;
+        Claim claim = buildClaims.get(ant.getUUID());
+        BlockPos outside = tunnel.relative(side);
+        // A ramp is placed in one press. Advertising a way out during the wind-up
+        // invites commuters into the cell the builder needs to keep clear.
+        if (claim != null && claim.until > now && claim.spot.equals(outside)
+                && getParts(level).get(outside) == MoundPlan.Part.RAMP && level.isEmptyBlock(outside)
+                && !level.getBlockState(tunnel).getValue(TermiteTunnelBlock.OPEN.get(side))
+                && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel)) {
+            reservedFace = level.getBlockState(outside);
+        } else if (!TermiteTunnelBlock.setWindow(level, tunnel, side, true)) {
             // The first pellet physically plugs the window. Reserve the same short reach for the next
             // press, but do not make a navigable aperture across the solid face while the worker waits.
-            Claim claim = buildClaims.get(ant.getUUID());
             if (claim == null || claim.until <= now || !claim.spot.equals(tunnel.relative(side))
                     || !TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side)) return false;
-            paidFace = level.getBlockState(claim.spot);
+            reservedFace = level.getBlockState(claim.spot);
         }
-        trialWindows.put(tunnel.immutable(), new WindowClaim(ant.getUUID(), side, now + duration, paidFace));
+        trialWindows.put(tunnel.immutable(), new WindowClaim(ant.getUUID(), side, now + duration, reservedFace));
         return true;
     }
 
@@ -951,7 +973,7 @@ public class Mound {
         WindowClaim old = trialWindows.get(tunnel);
         if (old == null || !old.owner.equals(ant.getUUID()) || old.side != side) return;
         trialWindows.remove(tunnel);
-        if (old.paidFace == null || LandReady.at(level, tunnel) && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel))
+        if (old.reservedFace == null || LandReady.at(level, tunnel) && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel))
             closeTrialWindow(level, tunnel, side);
     }
 
@@ -1076,11 +1098,14 @@ public class Mound {
                     || !(level.getBlockState(tunnel).getBlock() instanceof TermiteTunnelBlock)
                     || opened != null && opened != window) return null;
             closing = new MoundSafePassage.Window(tunnel, side);
-            if (window.paidFace != null) {
+            if (window.reservedFace != null) {
                 if (!(level instanceof net.minecraft.server.level.ServerLevel server) || server.getEntity(ant.getUUID()) != ant
                         || !(ant instanceof TermiteWorkerEntity) || !spot.equals(tunnel.relative(side))
-                        || level.getBlockState(spot) != window.paidFace
-                        || !TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side)) return null;
+                        || level.getBlockState(spot) != window.reservedFace
+                        || !(window.reservedFace.isAir()
+                                ? getParts(level).get(spot) == MoundPlan.Part.RAMP
+                                        && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel)
+                                : TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side))) return null;
                 if (opened == null) {
                     if (!MoundSafePassage.canClose(level, colony, closing, spot, ant)
                             || MoundSafePassage.home(level, colony, ant, at, spot, closing, false) == null) return null;

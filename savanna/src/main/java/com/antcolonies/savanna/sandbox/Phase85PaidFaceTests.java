@@ -54,17 +54,61 @@ public final class Phase85PaidFaceTests {
         var target = tunnel.west();
         h.assertTrue(mound.partsNow(level).get(target) == MoundPlan.Part.RAMP, "Missing west ramp");
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
+        var aperture = TermiteTunnelBlock.OPEN.get(Direction.WEST);
+        var wall = level.getBlockState(tunnel).setValue(aperture, false);
+        level.setBlockAndUpdate(tunnel, Blocks.AIR.defaultBlockState());
+        h.assertTrue(TermiteSandboxSession.press(level, colony, tunnel, wall)
+                && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel), "Missing ramp tunnel receipt");
         mound.tick(level);
         h.assertTrue(mound.getStage(level) == 4 && mound.getEarnedStage(level) >= 5, "Skipped missing ramp");
         builder.setPos(Vec3.atCenterOf(tunnel));
         builder.getNavigator().restoreHold(Foothold.channel(tunnel), 0);
         builder.setCarriedBlock(Blocks.DIRT.defaultBlockState());
+        // Exercise the goal itself. Reassign the job while the builder holds a window.
+        var goal = new com.antcolonies.savanna.entity.goal.BuildMoundGoal(builder);
+        boolean acquired = false;
+        for (int tries = 0; tries < 512 && !acquired; tries++) acquired = goal.canUse();
+        h.assertTrue(acquired, "Builder could not acquire ramp");
+        goal.start();
+        builder.getNavigator().stop(); // already at the channel
+        builder.getNavigator().restoreHold(Foothold.channel(tunnel), 0);
+        goal.tick();
+        h.assertTrue(!mound.phase6OpenWindow(level, rival, tunnel, Direction.WEST, 120), "Missing initial window claim");
+        mound.releaseBuildSpot(builder.getUUID());
+        h.assertTrue(target.equals(mound.pickBuildSpot(level, rival)), "Rival could not take vacant spot");
+        goal.tick();
+        h.assertTrue(builder.isCarrying() && !builder.getNavigator().isDone() && level.isEmptyBlock(target)
+                && !level.getBlockState(tunnel).getValue(aperture), "Displaced worker did not withdraw with the pellet");
+        h.assertTrue(mound.phase6OpenWindow(level, rival, tunnel, Direction.WEST, 120), "Stale builder held the window");
+        goal.stop();
+        mound.phase6ReleaseWindow(level, rival, tunnel, Direction.WEST);
+        mound.releaseBuildSpot(rival.getUUID());
+        builder.getNavigator().restoreHold(Foothold.channel(tunnel), 0);
         h.assertTrue(target.equals(mound.pickBuildSpot(level, builder))
                 && mound.phase6OpenWindow(level, builder, tunnel, Direction.WEST, 120), "No ramp claim");
+        h.assertTrue(!level.getBlockState(tunnel).getValue(aperture), "Ramp wind-up advertised an exit");
         rival.setPos(Vec3.atCenterOf(tunnel));
         h.assertTrue(mound.phase6Press(level, builder, target, tunnel, Direction.WEST) == null
                 && builder.isCarrying() && level.isEmptyBlock(target), "Built over traffic");
+        h.assertTrue(!level.getBlockState(tunnel).getValue(aperture), "Crowded ramp leaked a window");
         rival.setPos(placedAside);
+        int[] opened = {0};
+        Consumer<BlockEvent.NeighborNotifyEvent> interrupt = event -> {
+            if (event.getLevel() == level && event.getPos().equals(tunnel)
+                    && level.getBlockState(tunnel).getValue(aperture) && opened[0]++ == 0)
+                mound.releaseBuildSpot(builder.getUUID());
+        };
+        NeoForge.EVENT_BUS.addListener(interrupt);
+        try {
+            h.assertTrue(mound.phase6Press(level, builder, target, tunnel, Direction.WEST) == null
+                    && opened[0] > 0 && builder.isCarrying() && level.isEmptyBlock(target)
+                    && !level.getBlockState(tunnel).getValue(aperture), "Interrupted ramp leaked a window or spent soil");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(interrupt);
+        }
+        mound.phase6ReleaseWindow(level, builder, tunnel, Direction.WEST);
+        h.assertTrue(target.equals(mound.pickBuildSpot(level, builder))
+                && mound.phase6OpenWindow(level, builder, tunnel, Direction.WEST, 120), "No renewed ramp claim");
         h.assertTrue(mound.phase6Press(level, builder, target, tunnel, Direction.WEST) != null
                 && !builder.isCarrying() && level.getBlockState(target).is(SavannaBlocks.TERMITE_RAMP.get()),
                 "No paid ramp after traffic cleared");

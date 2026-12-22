@@ -193,6 +193,21 @@ public class BuildMoundGoal extends Goal {
             return;
         }
         if (spot == null) return;
+        // Claims use world time. Goal updates can run only every other tick, so the
+        // next builder may already own this spot long before our local timeout.
+        if (mound.phase6Cathedral() && !mound.hasBuildClaim(level, ant.getUUID(), spot)) {
+            var at = ant.getNavigator().getFoothold();
+            Route home = at != null && at.isChannel() && ant.getNavigator().isDone()
+                    ? mound.phase6Withdraw(level, ant, at, spot, at.cell().equals(windowIn) ? windowSide : null)
+                    : null;
+            closeWindow();
+            spot = null;
+            if (home != null && home.size() > 1 && ant.getNavigator().follow(home, 1.0)) {
+                withdrawingFrom = at.cell();
+                ticks = 0;
+            }
+            return;
+        }
         if (++ticks >= GIVE_UP_TICKS) {
             SavannaMod.LOGGER.info("[mound] termite at {} gave up on spot {} (navigator done: {}, still a spot: {}, reach {})",
                     ant.blockPosition().toShortString(), spot.toShortString(), ant.getNavigator().isDone(), mound.isBuildSpot(level, spot), reach);
