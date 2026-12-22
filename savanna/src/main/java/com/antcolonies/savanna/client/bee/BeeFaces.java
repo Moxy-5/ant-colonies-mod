@@ -2,6 +2,7 @@ package com.antcolonies.savanna.client.bee;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -14,10 +15,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ModelEvent;
 import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.keyframe.BoneAnimation;
 import software.bernie.geckolib.animation.keyframe.Keyframe;
@@ -46,7 +43,6 @@ import software.bernie.geckolib.util.RenderUtil;
  * <p>Each face is {@link #FACE} numbers: its normal (3), 1 if its box is a whole box and 0 for a thin card (a card is
  * seen from both sides, so it is never left out for facing away), then four corners of x y z u v.
  */
-@EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
 public final class BeeFaces {
     public static final ResourceLocation GEO = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "geo/entity/honey_bee.geo.json");
     public static final ResourceLocation ANIMATIONS = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/honey_bee.animation.json");
@@ -96,24 +92,28 @@ public final class BeeFaces {
 
     /** The model's faces in a pose. */
     public static BeeFaces of(BakedGeoModel model, Pose pose) {
-        return read(model, pose, false);
+        return read(model, pose, false, Set.of());
     }
 
     /** The card's far look: the head, thorax and abdomen only, no legs and no wings. */
     public static BeeFaces farLook(BakedGeoModel model) {
-        return read(model, AS_MADE, true);
+        return read(model, AS_MADE, true, Set.of());
     }
 
     private record Box(float width, List<float[]> faces) {
     }
 
-    private static BeeFaces read(BakedGeoModel model, Pose pose, boolean far) {
+    /**
+     * The model's faces; the bones named in {@code live} read as they stand now, the others at the rest GeckoLib saved
+     * (the last real bee drawn leaves every bone in its own pose, review R15-9).
+     */
+    private static BeeFaces read(BakedGeoModel model, Pose pose, boolean far, Set<String> live) {
         List<float[]> body = new ArrayList<>(), wings = new ArrayList<>();
         List<Box> legs = new ArrayList<>();
         PoseStack stack = new PoseStack();
         stack.scale(SCALE, SCALE, SCALE);
         for (GeoBone bone : model.topLevelBones()) {
-            walk(stack, bone, pose, far, body, legs, wings);
+            walk(stack, bone, pose, far, live, body, legs, wings);
         }
         legs.sort(Comparator.comparingDouble((Box box) -> box.width).reversed());
         List<float[]> legFaces = new ArrayList<>();
@@ -141,7 +141,23 @@ public final class BeeFaces {
         return mesh;
     }
 
-    private static void walk(PoseStack stack, GeoBone bone, Pose pose, boolean far, List<float[]> body, List<Box> legs,
+    /** A bone's own place and turn put on the stack ({@code RenderUtil.prepMatrixForBone}), read from its saved rest. */
+    private static void atRest(PoseStack stack, GeoBone bone) {
+        BoneSnapshot rest = bone.getInitialSnapshot();
+        if (rest == null) {
+            RenderUtil.prepMatrixForBone(stack, bone);      // no real bee drawn yet: it stands at its rest
+            return;
+        }
+        stack.translate(-rest.getOffsetX() / 16.0F, rest.getOffsetY() / 16.0F, rest.getOffsetZ() / 16.0F);
+        RenderUtil.translateToPivotPoint(stack, bone);
+        stack.mulPose(Axis.ZP.rotation(rest.getRotZ()));
+        stack.mulPose(Axis.YP.rotation(rest.getRotY()));
+        stack.mulPose(Axis.XP.rotation(rest.getRotX()));
+        stack.scale(rest.getScaleX(), rest.getScaleY(), rest.getScaleZ());
+        RenderUtil.translateAwayFromPivotPoint(stack, bone);
+    }
+
+    private static void walk(PoseStack stack, GeoBone bone, Pose pose, boolean far, Set<String> live, List<float[]> body, List<Box> legs,
             List<float[]> wings) {
         String name = bone.getName();
         if (HIDDEN.contains(name)) {
@@ -149,7 +165,11 @@ public final class BeeFaces {
         }
         boolean wing = name.startsWith("wing"), leg = name.startsWith("leg_");
         stack.pushPose();
-        RenderUtil.prepMatrixForBone(stack, bone);
+        if (live.contains(name)) {
+            RenderUtil.prepMatrixForBone(stack, bone);
+        } else {
+            atRest(stack, bone);
+        }
         pose.bend(stack, bone);
         if (far ? FAR.contains(name) : true) {
             for (GeoCube cube : bone.getCubes()) {
@@ -196,7 +216,7 @@ public final class BeeFaces {
             }
         }
         for (GeoBone child : bone.getChildBones()) {
-            walk(stack, child, pose, far, body, legs, wings);
+            walk(stack, child, pose, far, live, body, legs, wings);
         }
         stack.popPose();
     }
@@ -230,6 +250,7 @@ public final class BeeFaces {
      */
     public static synchronized BeeFaces ofClip(BakedGeoModel model, Animation clip, double tick) {
         List<Runnable> undo = new ArrayList<>();
+        Set<String> moved = new HashSet<>();
         try {
             for (BoneAnimation anim : clip.boneAnimations()) {
                 GeoBone bone = model.getBone(anim.boneName()).orElse(null);
@@ -257,6 +278,7 @@ public final class BeeFaces {
                     bone.saveInitialSnapshot();     // no real bee drawn yet: GeckoLib has not saved its rest (BUGS 610)
                 }
                 BoneSnapshot rest = bone.getInitialSnapshot();
+                moved.add(bone.getName());
                 KeyframeStack<Keyframe<MathValue>> r = anim.rotationKeyFrames(), p = anim.positionKeyFrames(), s = anim.scaleKeyFrames();
                 if (any(r)) {
                     bone.setRotX((float) at(r.xKeyframes(), tick, 0) + rest.getRotX());
@@ -274,7 +296,7 @@ public final class BeeFaces {
                     bone.setScaleZ((float) at(s.zKeyframes(), tick, 1));
                 }
             }
-            return read(model, AS_MADE, false);
+            return read(model, AS_MADE, false, moved);
         } finally {
             for (int i = undo.size() - 1; i >= 0; i--) {
                 undo.get(i).run();
@@ -303,14 +325,16 @@ public final class BeeFaces {
     }
 
     private static BeeFaces[] walk;
+    /** The model {@link #walk} and the ready poses were made from: made again once GeckoLib holds another (a reload). */
+    private static BakedGeoModel walkOf, readyOf;
 
     /**
      * A crawling wall bee's walk (the bees' plan, stage 4, part D): Neon's {@code walk} clip baked a tick apart, its
      * pose {@code i} of {@link #walkPoses}; null before GeckoLib has read the bee's model and clips. On the render thread.
      */
     public static synchronized BeeFaces walk(int i) {
-        if (walk == null) {
-            BakedGeoModel model = GeckoLibCache.getBakedModels().get(GEO);
+        BakedGeoModel model = GeckoLibCache.getBakedModels().get(GEO);
+        if (walk == null || (model != null && model != walkOf)) {
             var clips = GeckoLibCache.getBakedAnimations().get(ANIMATIONS);
             Animation clip = clips == null ? null : clips.getAnimation("walk");
             if (model == null || clip == null) {
@@ -321,6 +345,7 @@ public final class BeeFaces {
                 poses[k] = ofClip(model, clip, k);
             }
             walk = poses;
+            walkOf = model;
         }
         return walk[Math.floorMod(i, walk.length)];
     }
@@ -332,12 +357,17 @@ public final class BeeFaces {
 
     private static BeeFaces rest, wingsUp, wingsDown, farLook;
 
-    /** Whether the worker's model is loaded and its poses are made. Never true before GeckoLib has read the models. */
+    /**
+     * Whether the worker's model is loaded and its poses are made. Never true before GeckoLib has read the models, and
+     * never false again after: the game's resources loaded again, the old poses stay till GeckoLib holds the new model,
+     * then new ones take their place. (They were emptied while the models were still being read, in the background: a
+     * frame under way could find no pose and crash, and new ones were made of the old model, reviews R20-58 and R15-9.)
+     */
     public static synchronized boolean ready() {
-        if (rest != null) {
+        BakedGeoModel model = GeckoLibCache.getBakedModels().get(GEO);
+        if (rest != null && (model == null || model == readyOf)) {
             return true;
         }
-        BakedGeoModel model = GeckoLibCache.getBakedModels().get(GEO);
         if (model == null) {
             return false;
         }
@@ -345,18 +375,8 @@ public final class BeeFaces {
         wingsUp = of(model, wingsOut(40));
         wingsDown = of(model, wingsOut(-22));
         farLook = farLook(model);
+        readyOf = model;
         return true;
-    }
-
-    /** Thrown away when the game's resources are loaded again (the model may have changed). */
-    public static synchronized void clear() {
-        rest = null;
-        walk = null;
-    }
-
-    @SubscribeEvent
-    public static void onModelsBaked(ModelEvent.ModifyBakingResult event) {
-        clear();
     }
 
     /** Sitting, the wings folded over the back: a wall bee. Call {@link #ready} first. */

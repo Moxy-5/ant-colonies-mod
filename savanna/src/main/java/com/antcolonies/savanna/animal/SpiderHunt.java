@@ -96,12 +96,12 @@ final class SpiderHunt {
      */
     static boolean isPrey(KingBaboonSpiderEntity s, SmallCreature c) {
         return c instanceof PreyInsect p && p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.led && !p.inBush()
-                && !s.shuns(p) && duetFor(s, p) != null;
+                && !com.antcolonies.animal.PlayersOwn.is(p) && !s.shuns(p) && duetFor(s, p) != null;
     }
 
-    /** Whether this prey may be stalked now: its prey, not running, not one it gave up on a moment ago. */
+    /** Whether this prey may be stalked now: its prey, not running, none it gave up on a moment ago. */
     static boolean huntable(KingBaboonSpiderEntity s, PreyInsect p) {
-        return isPrey(s, p) && !p.fleeing() && !(p.getUUID().equals(s.leftPrey) && s.tickCount < s.leftUntil);
+        return isPrey(s, p) && !p.fleeing() && s.tickCount >= s.leftPrey.getOrDefault(p.getUUID(), Integer.MIN_VALUE);
     }
 
     /** Whether this catch ends with its prey dead in its jaws (a {@code dead} beat); else it lets it go (the shield bug's stink). */
@@ -327,8 +327,8 @@ final class SpiderHunt {
 
         private void giveUp() {
             if (prey != null) {
-                s.leftPrey = prey.getUUID();
-                s.leftUntil = s.tickCount + LEAVE;
+                s.leftPrey.values().removeIf(until -> s.tickCount >= until);
+                s.leftPrey.put(prey.getUUID(), s.tickCount + LEAVE);
             }
             prey = null;
             s.felt = null;

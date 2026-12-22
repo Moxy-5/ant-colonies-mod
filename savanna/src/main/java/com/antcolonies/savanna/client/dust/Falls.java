@@ -96,6 +96,9 @@ final class Falls {
         AIR.tick(FEET, OUT, UP.size(), eye.x, eye.y, eye.z, wanted);
         bow = (bow || !FEET.isEmpty()) && BOW.tick(FEET, eye.x, eye.y, eye.z, level.getTimeOfDay(1), 1 - level.getRainLevel(1), level.getMoonBrightness(), wanted);
         FallsAir.heard(FEET, eye.x, eye.y, eye.z, HEARD);
+        if (GroveVoices.muted()) {
+            return;
+        }
         if (HEARD.rumble > 0.01 && gone(rumble)) {
             rumble = GroveVoices.start(new Voice(SavannaSounds.FALLS_RUMBLE.get(), () -> HEARD.rumble));
         }
@@ -224,7 +227,7 @@ final class Falls {
         @Override
         public void tick() {
             float wanted = Minecraft.getInstance().level == null ? 0 : (float) loud.getAsDouble();
-            if (wanted <= 0.001F && volume <= 0.001F) {
+            if (GroveVoices.muted() || wanted <= 0.001F && volume <= 0.001F) {
                 stop();
                 return;
             }

@@ -127,6 +127,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R18-9 (C, proven): thorns, pods and wisps stay floating when the leaf over them is taken away
 
+**Status (2026-12-21): fixed (34710c748): they go with their leaf.**
+
 **In play (2026-12-21):** C. The player breaks an acacia's outer leaves and the hanging thorns, pods or leaf wisps under them stay in the air.
 
 **Where:** `S/block/AcaciaHangingBlock.java:16-33`.
@@ -136,6 +138,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** The same two methods in `AcaciaHangingBlock`, accepting `AcaciaLeavesBlock` and `AcaciaLimbBlock` above. Leave out the check as the tree book places them, or make sure the leaf is put first (`AcaciaPlacer.shape` already adds leaves before hanging). Looks only.
 
 ### R18-10 (C, likely): a small rock fig or waterberry at the edge of loaded land can load the next chunk while the game waits
+
+**Status (2026-12-21): fixed (82a73fbd8): the look for loaded land is 5 blocks wider.**
 
 **In play (2026-12-21):** C. a rare short stop as a young fig grows at the edge of the loaded land.
 
@@ -147,6 +151,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R18-11 (C, likely): the roots of a felled fig or waterberry hang on the cliff for good
 
+**Status (2026-12-21): open: looked at again and left alone: a dead fig's roots do stay on rock.**
+
 **In play (2026-12-21):** C. the tree is gone, its roots still run down the rock with nothing over them.
 
 **Where:** `tree/steppe/SteppeTreePlacer.java:124-126`; `tree/cube/RockRoots.java`; `Forest.fellNow`, `die`
@@ -156,6 +162,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** none needed unless it bothers the user; else take the same root cells away in `die` and after the fall.
 
 ### R18-12 (C, proven): Shears on the upper half of tall pink grass (and tall gold grass) give nothing
+
+**Status (2026-12-21): fixed (34710c748): shears work on the upper half.**
 
 **In play (2026-12-21):** C. cutting tall rose plume grass with shears gives the grass only when the lower block is hit. Hit at the plumes, the half in front of a standing player's eyes, the whole plant is gone and nothing drops.
 
@@ -167,6 +175,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R18-13 (C, proven): A rain plant dug up awake and planted again in the same spot can stay half awake for up to two days
 
+**Status (2026-12-21): fixed (34710c748): it wakes on time.**
+
 **In play (2026-12-21):** C. dig up a green resurrection bush (or a blooming fireball lily), set it back in the same block and pour water on it: it stays at its middle look, not green in a quarter of a minute, till the old plant's time is up.
 
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/block/steppe/RainPlantBlock.java:140-146`, `149-156`
@@ -177,6 +187,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R18-14 (C, proven; may be meant): A sprout or young plant broken by hand gives nothing, so a misplaced seed is lost
 
+**Status (2026-12-21): fixed (34710c748): a young one gives its seed back.**
+
 **In play (2026-12-21):** C. plant a river lily corm, an impala lily seed or any woodland seed or rhizome in the wrong spot and break it again: the item is gone. Every crop and sapling of Minecraft gives it back, and so do the mod's own horned melon, lotus, tsamma melon and flats plants.
 
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/block/lily/LilyYoungBlock.java` (no `getDrops`); `registry/LilyBlocks.java:35,37,50,52`, `registry/WoodlandPlantBlocks.java:59,61,68,70` (`noLootTable`)
@@ -186,6 +198,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** `LilyYoungBlock.getDrops` gives one `grown().seedItem()`. Small change to play (a young plant can be moved).
 
 ### R18-15 (C, proven): In creative, the middle mouse button on a bush or lily gives nothing when it points at any block but its root
+
+**Status (2026-12-21): fixed (34710c748): the middle button works on every part.**
 
 **In play (2026-12-21):** C. pick-block on a woodland bush, black thorn, impala lily and the like does nothing from almost every side, though pointing at the plant outlines the whole of it.
 

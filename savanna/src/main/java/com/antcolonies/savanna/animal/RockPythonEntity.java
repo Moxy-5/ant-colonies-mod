@@ -9,6 +9,7 @@ import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.HitChain;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
 import com.antcolonies.entity.body.Clips;
@@ -329,7 +330,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new PythonNavigation(this, level);   // routes that read a square's floor truly (BUGS 565)
+        return TrueFloors.amphibious(this, level);   // routes that read a square's floor truly (BUGS 565)
     }
 
     @Override
@@ -567,13 +568,35 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     private void uncoil() {
         Coil c = coilSpot();
         if (c != null) {
-            Vec3 head = c.head(getScale());
-            setPos(head.x, getY(), head.z);
+            setPos(headPlace(c));
             setYRot(c.yaw());
             entityData.set(DATA_COIL, new CompoundTag());
         }
         uncoiledAt = tickCount;
         track.clear();                                   // (it lies straight behind its head as its clip ends it)
+    }
+
+    /**
+     * Where its box goes as it uncoils: its head's place, if the way there from where the box is now is free (review
+     * R20-51: a fence built round the coil holds it); else it stays where it is. Low pieces on the way (snow, a carpet)
+     * do not count.
+     */
+    private Vec3 headPlace(Coil c) {
+        Vec3 head = c.head(getScale());
+        AABB box = getBoundingBox(), over = box.setMinY(box.minY + box.getYsize() * 0.6);
+        double dx = head.x - getX(), dz = head.z - getZ();
+        int steps = Math.max(1, Mth.ceil(Math.hypot(dx, dz) / 0.4));
+        for (int i = 1; i <= steps; i++) {
+            if (!level().noCollision(this, (i == steps ? box : over).move(dx * i / steps, 0.0, dz * i / steps))) {
+                return position();
+            }
+        }
+        return new Vec3(head.x, getY(), head.z);
+    }
+
+    /** Whether its box is no longer by this coil: teleported, pulled off on a lead, or the ground dug from under it (review R14-16). */
+    private boolean movedOff(Coil c) {
+        return Math.hypot(getX() - c.x(), getZ() - c.z()) > HEAD_PX * MODEL_SCALE * getScale() / 16.0 + 1.0 || Math.abs(getY() - c.y()) > 0.9;
     }
 
     /**
@@ -593,7 +616,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         } else if (drawnCoil != null) {
             Vec3 head = drawnCoil.head(getScale());
             double dx = getX() - head.x, dz = getZ() - head.z;
-            if (dx * dx + dz * dz < 0.01 || ++heldFor > 20) {
+            if (dx * dx + dz * dz < 0.01 || ++heldFor > 20 || movedOff(drawnCoil)) {
                 drawnCoil = null;
             }
         }
@@ -621,12 +644,16 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         return c != null ? new Vec3(c.x(), getY(), c.z()) : position();
     }
 
-    /** How far off this is from where it feels (blocks, along the ground, to its box's nearest side). */
+    /**
+     * How far off this is from where it feels (blocks, to its box's nearest side; up and down counts, review R20-16: it
+     * had warned at people on a roof over it and in a mine under it as if they stood beside it).
+     */
     double distanceFrom(Entity e) {
         Vec3 at = senseAt();
         AABB b = e.getBoundingBox();
         double dx = Math.max(0.0, Math.max(b.minX - at.x, at.x - b.maxX)), dz = Math.max(0.0, Math.max(b.minZ - at.z, at.z - b.maxZ));
-        return Math.sqrt(dx * dx + dz * dz);
+        double dy = Math.max(0.0, Math.max(b.minY - at.y, at.y - b.maxY));
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     /** Within this many blocks it notices a danger: 10 (a crouching player 5). */
@@ -640,7 +667,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         return r + Math.max(0.0, getScale() - 1.0) * 2.0;
     }
 
-    /** Whether it can strike this now: lying out, the foe within its lunge ahead of its head and roughly in front. */
+    /** Whether it can strike this now: lying out, the foe within its lunge ahead of its head, roughly in front and no wall between. */
     boolean inStrikeReach(Entity e) {
         if (coilSpot() != null) {
             return false;
@@ -650,7 +677,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
             return false;
         }
         double ang = Mth.wrapDegrees(Mth.atan2(e.getZ() - getZ(), e.getX() - getX()) * Mth.RAD_TO_DEG - 90.0F - getYRot());
-        return Math.abs(ang) < 50.0;
+        return Math.abs(ang) < 50.0 && hasLineOfSight(e);
     }
 
     private static double catchesEye(Entity seen, double distance, boolean moving) {
@@ -663,7 +690,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     /** The bite, on the strike's own tick: whatever of its foe is in front of its snout's way out is bitten. */
     private void bite() {
         Entity target = foe;
-        if (target == null || !target.isAlive()) {
+        if (target == null || !target.isAlive() || !hasLineOfSight(target)) {
             return;
         }
         float r = getYRot() * Mth.DEG_TO_RAD;
@@ -681,13 +708,13 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         }
     }
 
-    /** Flees from this for a while (to water if near: its mind picks where). */
+    /** Flees from this for a while (to water if near: its mind picks where); coiled, its flight unwinds it first. */
     void flee(@Nullable Vec3 from) {
         fleeFrom = from != null ? from : position();
         fleeUntil = tickCount + 200;
         warningSince = -1;
         strikes = 0;
-        if (doing() != STRIKE || !busy()) {
+        if (!coiledDoing(doing()) && (doing() != STRIKE || !busy())) {
             setDoing(CALM);
         }
     }
@@ -727,6 +754,11 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         Duets.Step played = duet.tick();                // (on its duet's spot this tick, both sides: before the placement)
         placement.afterTick();
         Coil c = coilSpot();
+        if (c != null && !level().isClientSide && movedOff(c)) {
+            entityData.set(DATA_COIL, new CompoundTag());    // no longer where it coiled: it lies out where it is
+            setDoing(CALM);
+            c = null;
+        }
         if (c != null) {
             setYRot(c.yaw());
         }
@@ -758,10 +790,11 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         if (oneShot(d) && doingFor() >= doingTicks(d)) {
             setDoing(clipMap == null ? CALM : doingOf(clipMap.after(DOING_CLIPS[d])));   // a way in, out or a one-shot played out
         }
-        if (d == STRIKE && clipTick() == BITE_TICK) {
+        if (!isAlive()) {
+            hunt.letGo();                                    // (its goals no longer run: a young one it was drawing goes free)
+        } else if (d == STRIKE && clipTick() == BITE_TICK) {
             bite();
-        }
-        if (d == HISS && Math.floorMod(clipTick(), clips().ticks("alert_hiss")) == 26
+        } else if (d == HISS && Math.floorMod(clipTick(), clips().ticks("alert_hiss")) == 26
                 || d == TURRET && Math.floorMod(clipTick(), clips().ticks("alert_turret")) == 22) {
             playSound(SoundEvents.CAT_HISS, 0.7F, 0.55F + random.nextFloat() * 0.1F);   // the clips' hiss peaks (Neon's card)
         }
@@ -1017,6 +1050,13 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         return isInWater() && !onGround();
     }
 
+    /** Its land unloaded, or it is gone: a young one it was drawing onto its spot goes free (review R14-15). */
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        hunt.letGo();
+    }
+
     /** The death clip is played to its end, and it lies two seconds more before the body goes. */
     @Override
     protected void tickDeath() {
@@ -1150,7 +1190,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         hunt.save(tag);
         Coil c = coilSpot();
         if (c != null) {                                     // saved coiled, it comes back lying out: its box at its head
-            Vec3 head = c.head(getScale());
+            Vec3 head = headPlace(c);
             net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
             list.add(net.minecraft.nbt.DoubleTag.valueOf(head.x));
             list.add(net.minecraft.nbt.DoubleTag.valueOf(getY()));

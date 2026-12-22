@@ -253,8 +253,10 @@ final class SpottedHyenaGoals {
     static final class FeedGoal extends HyenaGoal {
         private static final double NIGHT_SMELL = 48.0, DAY_SMELL = 24.0;
         private static final int PLACES = 6, BONE_ROUNDS = 12, GIVE_UP = 900, CLOSE_ENOUGH = 80;
-        private int since, close, rounds, notBefore;
+        private int since, close, rounds;
         private boolean there;
+        /** Carcasses it found no way to, left out for a while: the next one is not (review R20-83). */
+        private final GivenUp noWay = new GivenUp();
 
         FeedGoal(SpottedHyenaEntity h) {
             super(h);
@@ -266,7 +268,7 @@ final class SpottedHyenaGoals {
 
         @Override
         public boolean canUse() {
-            if ((h.tickCount + h.getId()) % 40 != 0 || h.tickCount < notBefore || disturbed()) {
+            if ((h.tickCount + h.getId()) % 40 != 0 || disturbed()) {
                 return false;
             }
             double smell = h.restTime() ? DAY_SMELL : NIGHT_SMELL, best = Double.MAX_VALUE;
@@ -274,7 +276,7 @@ final class SpottedHyenaGoals {
             for (RemainsEntity r : h.level().getEntitiesOfClass(RemainsEntity.class, h.getBoundingBox().inflate(smell, 12.0, smell),
                     r -> r.carcass() && !r.isInWater())) {
                 double far = h.distanceTo(r) + (r.bitesLeft() > 0 ? 0.0 : 16.0);
-                if (far < best && !lionsKeep(r)) {
+                if (far < best && !noWay.has(r.getUUID(), h.tickCount) && !lionsKeep(r)) {
                     best = far;
                     found = r;
                 }
@@ -396,7 +398,7 @@ final class SpottedHyenaGoals {
                     h.setDoing(SpottedHyenaEntity.LAUGH);
                 }
             } else if (took > GIVE_UP) {
-                notBefore = h.tickCount + 1200;              // no way to it: left for a minute
+                noWay.leave(h.food.getUUID(), h.tickCount, 1200);   // no way to it: left for a minute
                 h.food = null;
             } else if (d < 2.5) {
                 close++;

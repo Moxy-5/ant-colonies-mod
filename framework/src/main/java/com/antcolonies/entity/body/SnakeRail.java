@@ -105,7 +105,7 @@ public final class SnakeRail {
     private World world;
     private final Body body;
     private final Rules o;
-    private final double wide, thick;
+    private double wide, thick;
     private int cap, n, laid, firm, born, shownN, readTo = -1, actStart;
     private double headS, lastX = Double.NaN, lastZ;
     private byte[] actH, actX, actZ;
@@ -127,6 +127,18 @@ public final class SnakeRail {
 
     public Rules rules() {
         return o;
+    }
+
+    /**
+     * It has grown a little: the same laid track at its new size, read again at the next {@link #update} (as after
+     * {@link #lookAgain}), the drawn line easing onto it.
+     */
+    public void grown(double scale) {
+        o.scale = scale;
+        wide = body.widePx / 16.0 * scale;
+        thick = body.thickPx / 16.0 * scale;
+        readTo = -1;
+        firm = 0;
     }
 
     public void world(World world) {
@@ -649,6 +661,23 @@ public final class SnakeRail {
         wobble = wob;
         firm = Math.max(firmNow, Math.min(laid, (int) Math.floor(headS - o.soft * o.scale / DS)));
         readTo = laid;
+    }
+
+    /**
+     * Reads the floor and the roof under the laid track again, every half a block; where they are not what they were (a
+     * block dug from under a still body, or put on it) the next {@link #update} lays the whole line anew, the drawn one
+     * easing onto it. For a body that lies still, now and then. (The game's own: the offline page's blocks never change.)
+     */
+    public void lookAgain() {
+        for (int i = 0; i < laid && i < shownN; i += 8) {
+            double g = f[G][i], c = f[C][i];
+            under(i);
+            if (f[G][i] != g || f[C][i] != c) {
+                readTo = -1;
+                firm = 0;
+                return;
+            }
+        }
     }
 
     /**

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "antcolonies:tilapia",
+    "antcolonies:barb",
+    "antcolonies:distichodus",
+    "antcolonies:tadpole",
+    "antcolonies:catfish",
+    "antcolonies:bull_shark",
+    "antcolonies:giant_water_bug",
+    "antcolonies:crocodile"
+  ]
+}

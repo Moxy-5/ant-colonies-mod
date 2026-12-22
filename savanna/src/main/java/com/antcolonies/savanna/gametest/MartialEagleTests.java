@@ -313,7 +313,8 @@ public class MartialEagleTests {
     }
 
     /**
-     * Its tree gone (19:00, review R13-13, 2026-12-21): an eagle whose home has no tree any more, with another 20 blocks off,
+     * Its tree gone while it was out (19:00, review R13-13, 2026-12-21; the perch it remembers in the air now, R21-12): an
+     * eagle whose home has no tree any more, with another 20 blocks off,
      * roosts there and has its home there from then on (it used to roost on the open ground for good).
      */
     @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
@@ -322,6 +323,7 @@ public class MartialEagleTests {
         field(helper, 0, 0, 64, 64);
         BlockPos other = snag(helper, 42, 32);
         MartialEagleEntity e = eagle(helper, 22.5, 11.0, 12.5, helper.absolutePos(new BlockPos(22, FEET, 32)), 0.0F);
+        e.homeForTests(helper.absolutePos(new BlockPos(22, FEET, 32)), helper.absolutePos(new BlockPos(22, FEET + 7, 32)));
         helper.succeedWhen(() -> {
             helper.assertTrue("PERCHED".equals(e.phaseForTests()), "not perched: " + e.about());
             helper.assertTrue(other.equals(e.perchForTests()), "it perched on " + e.perchForTests() + ", not the other tree: " + e.about());

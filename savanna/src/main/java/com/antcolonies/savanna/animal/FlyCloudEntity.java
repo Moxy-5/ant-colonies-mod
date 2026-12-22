@@ -82,12 +82,14 @@ public class FlyCloudEntity extends Mob {
     /** How far from the cloud's middle it lands at most (blocks across), and how far under it (the swarm's own numbers). */
     static final double LAND_ACROSS = 1.4, LAND_BELOW = 4.0;
 
-    /** The players' computers start the cloud's buzz through this (set by the client's setup; nothing on a server). */
+    /** The players' computers start the cloud's buzz through this, unless it still sounds (set by the client's setup; nothing on a server). */
     public static Consumer<FlyCloudEntity> startBuzz = cloud -> { };
     /** The swarm the renderer moves (client only; the client's own object, unknown here). */
     @Nullable
     public Object clientSwarm;
-    private boolean buzzing;
+    /** Its buzz (client only, as {@link #clientSwarm}). */
+    @Nullable
+    public Object clientBuzz;
 
     /** The spot it wanders round. */
     @Nullable
@@ -105,6 +107,7 @@ public class FlyCloudEntity extends Mob {
         super(type, level);
         setNoGravity(true);
         noPhysics = true;
+        blocksBuilding = false;                 // a block may be put where it hangs (review R21-37)
         RandomSource r = level.getRandom();
         phaseX = r.nextFloat() * Mth.TWO_PI;
         phaseZ = r.nextFloat() * Mth.TWO_PI;
@@ -324,8 +327,7 @@ public class FlyCloudEntity extends Mob {
         super.tick();
         setDeltaMovement(Vec3.ZERO);
         if (level().isClientSide) {
-            if (!buzzing) {
-                buzzing = true;
+            if (tickCount % 40 == 1) { // (asked again: the game drops every sound when it loads its resources anew, review R4-13)
                 startBuzz.accept(this);
             }
             return;

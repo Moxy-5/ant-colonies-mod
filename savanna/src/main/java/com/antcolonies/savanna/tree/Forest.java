@@ -281,6 +281,17 @@ public class Forest extends SavedData {
             }
         }
 
+        /** Every day it has written down goes back by so many; the marks that are no day (alive, not known, no rot) stay. */
+        void daysBack(long by) {
+            lastDay -= by;
+            if (died != ALIVE && died != DIED_UNKNOWN) {
+                died -= by;
+            }
+            if (rotFrom != HeartRot.NONE) {
+                rotFrom -= by;
+            }
+        }
+
         public boolean living() {
             return stage == TreeStage.LIVING && died == ALIVE;
         }
@@ -429,6 +440,32 @@ public class Forest extends SavedData {
     /** How long a hollow trunk killed by fire smoulders (my pick: half a day). */
     static final double SMOULDER_DAYS = 0.5;
 
+    /** Read from the save and not yet lived a second: {@link #backTo} is due. */
+    private boolean justLoaded;
+
+    /**
+     * A world whose clock was set back before the days were counted on (review R20-3, 26, 75): what its trees and its land
+     * have written down for days still to come goes back with it, once, each tree by its own days, so they live on.
+     */
+    private void backTo(long today) {
+        for (Tree t : trees.values()) {
+            if (t.lastDay > today) {
+                t.daysBack(t.lastDay - today);
+                setDirty();
+            }
+        }
+        for (Long2LongOpenHashMap.Entry e : regionDays.long2LongEntrySet()) {
+            if (e.getLongValue() > today) {
+                e.setValue(today);
+                setDirty();
+            }
+        }
+        while (!rainDays.isEmpty() && rainDays.lastLong() > today) {
+            rainDays.remove(rainDays.lastLong());
+            setDirty();
+        }
+    }
+
     /** The game tests: shapes are worked out at once rather than in the background. */
     public static boolean shapesAtOnce;
 
@@ -436,9 +473,9 @@ public class Forest extends SavedData {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Forest::new, Forest::load, null), DATA_NAME);
     }
 
-    /** The in-game day (whole days since the world began, by the world's own clock). */
+    /** The in-game day (whole days since the world began, by the count that never goes back, {@link com.antcolonies.colony.WorldDays}). */
     public static long today(ServerLevel level) {
-        return Math.floorDiv(level.getDayTime(), 24000L);
+        return Math.floorDiv(com.antcolonies.colony.WorldDays.clock(level), 24000L);
     }
 
     // ---------------------------------------------------------------- 4a, the book
@@ -590,6 +627,10 @@ public class Forest extends SavedData {
     }
 
     void second(ServerLevel level, long today) {
+        if (justLoaded) {
+            justLoaded = false;
+            backTo(today);
+        }
         if (level.isRaining() && rainDays.add(today)) {
             while (rainDays.size() > RAIN_MEMORY) {
                 rainDays.remove(rainDays.firstLong());
@@ -693,7 +734,8 @@ public class Forest extends SavedData {
 
     /**
      * A block was broken here: the trees whose foot is close are looked at within a second for a trunk cut through
-     * (review R7-31; before, a cut tree was only found at the next dawn). Fire, blasts and termites are found at dawn.
+     * (review R7-31; before, a cut tree was only found at the next dawn). A blast counts as a chop too ({@code
+     * SavannaEvents.onBlast}); fire and termites are found at dawn.
      */
     public void brokenAt(BlockPos pos) {
         for (Tree t : near(pos, com.antcolonies.savanna.worldgen.DeadForestFeature.FARTHEST)) {
@@ -790,7 +832,7 @@ public class Forest extends SavedData {
 
     /** The game's clock in days, with the part of today gone by (a dead tree's slow changes go by it). */
     public static double time(ServerLevel level) {
-        return level.getDayTime() / 24000.0;
+        return com.antcolonies.colony.WorldDays.clock(level) / 24000.0;
     }
 
     /** Whether a dead tree's stage or slow change has moved on since it was last brought up to date. */
@@ -866,7 +908,8 @@ public class Forest extends SavedData {
         if (now != null && !loaded(level, now.box(t.foot))) {
             return false;
         }
-        if (now != null && !(t.dead() && t.treeKind().isBaobab()) && cutThrough(level, t, now)) {
+        // (toppling: its world was closed in the middle of its fall, its standing wood gone; it is laid down now, whatever its foot)
+        if (now != null && !t.toppling && !(t.dead() && t.treeKind().isBaobab()) && cutThrough(level, t, now)) {
             // Its trunk was cut through at the foot (the user's call, 2026-11-26, review R7-31: the record just ended
             // and the trunk and crown hung in the air for good).
             if (t.placedAge < TreeLife.YOUNG_END || t.fell || t.placedStage == TreeStage.FALLEN) {
@@ -996,7 +1039,8 @@ public class Forest extends SavedData {
         }
         TreePlacer.Placed next = soon(t, t.age, t.stage, t.step, t.termites, HeartRot.hollow(t));
         boolean jump = t.dead() ? stageSteps > 1 : t.pendingDays > 1;
-        if (next == null || !loaded(level, next.box(t.foot))) {
+        // (a tree of cubes may send its roots over the rock past its own box: tree/cube/RockRoots)
+        if (next == null || !loaded(level, t.treeKind().cubes() == null ? next.box(t.foot) : next.box(t.foot).inflatedBy(5))) {
             return false;
         }
         if (jump && !outOfSight(level, t, next)) {
@@ -1100,6 +1144,31 @@ public class Forest extends SavedData {
         return true;
     }
 
+    /** The oldest a tree may be that an elephant pushes over (a grown one is 1), and how many living trees past their young look must stand within so far of it, itself counted (my picks). */
+    private static final double PUSHED_AGE = 0.7;
+    private static final int PUSH_LEAVES = 6, PUSH_AROUND = 48;
+
+    /**
+     * Whether an elephant may push this tree over ({@code docs/plans/african-elephant.md}): a living acacia past its young
+     * look but not near grown, with no hole in it and no eagle's home, and only where enough other trees stand about: a
+     * felled tree's place is filled again by the rain's seedlings, which take about 30 days to grow.
+     */
+    public boolean mayBePushed(Tree t) {
+        return t.living() && t.treeKind().isAcaciaV2() && !t.stays() && t.age >= TreeLife.YOUNG_END && t.age <= PUSHED_AGE && t.placedAge >= TreeLife.YOUNG_END
+                && t.holes == 0 && !t.fell && !t.toppling && !com.antcolonies.savanna.worldgen.EagleHomes.hasEagle(t.foot)
+                && near(t.foot, PUSH_AROUND).stream().filter(o -> o.living() && o.age >= TreeLife.YOUNG_END).count() >= PUSH_LEAVES;
+    }
+
+    /** Whether the shapes its fall needs are worked out; asked for in the background if not, so the push itself costs the server nothing. */
+    public boolean readyToPush(Tree t) {
+        return snapShapesReady(t);
+    }
+
+    /** An elephant pushes it over: it falls as any tree does ({@link #fellNow}). */
+    public boolean pushOver(ServerLevel level, Tree t) {
+        return mayBePushed(t) && snapShapesReady(t) && fellNow(level, t);
+    }
+
     /**
      * A log of a tree the rot killed (and in the end a sound log, weathered: {@link HeartRot#WEATHER_DAYS}) crumbles to pulp, a column a second from its far end in to the stump, over
      * {@link HeartRot#CRUMBLE_DAYS} days once its time has come ({@link HeartRot#crumbleFrom}); when the last column has
@@ -1131,7 +1200,7 @@ public class Forest extends SavedData {
             if (top != Integer.MIN_VALUE) {
                 column = new int[] {column[0], column[1], Math.max(top, column[2])};
             }
-            pulpHeaps += HeartRot.crumbleColumn(level, t.foot, column, TreeLife.dice(t.seed, -71 - t.crumbled));
+            pulpHeaps += HeartRot.crumbleColumn(level, t.foot, laid, column, TreeLife.dice(t.seed, -71 - t.crumbled));
             t.crumbled++;
             setDirty();
         }
@@ -1420,7 +1489,7 @@ public class Forest extends SavedData {
             boughsDown(level, limbs, TreeLife.dice(t.seed, t.lastDay * 23 + t.step)); // (the stubs break in the crash, as in a fall in sight)
         }
         if (t.stage == TreeStage.FALLEN && t.placedStage != TreeStage.FALLEN && !t.toppling) {
-            TreeFall.crushUnder(level, t.foot, next, java.util.Set.of()); // it fell out of sight: what lay where it lies is crushed all the same
+            TreeFall.crushUnder(level, t.foot, now, next, java.util.Set.of()); // it fell out of sight: what lay where it lies is crushed all the same
             new TreeFall(level, this, t, now, next).dropStubs(); // and its broken stubs lie where they would have hit
         }
         if (t.stage == TreeStage.FALLEN && t.placedStage != TreeStage.FALLEN && HeartRot.snapped(t)) {
@@ -1606,18 +1675,19 @@ public class Forest extends SavedData {
     private static final int BURIED = 6;
 
     /**
-     * Whether a tree's trunk has been cut through at its foot (fewer than half its foot blocks still its own). Termites
+     * Whether a tree's trunk has been cut through at its foot (fewer than half its foot blocks still its own) or sawn off over it. Termites
      * eating a dead tree from its foot (step 6d) cut it too: a foot block eaten half through or more no longer holds
      * (real termite-hollowed snags topple).
      *
      * <p>Each column of the trunk is looked at where it comes out of the ground: on a slope the uphill side of the foot
      * is soil, where no wood was ever put ({@link TreePlacer#place} leaves the ground as it is). Read as wood gone, every
-     * big tree standing mostly into the higher side of a step fell at its first dawn (BUGS 655).
+     * big tree standing mostly into the higher side of a step fell at its first dawn (BUGS 655). Anything else solid standing
+     * there that is not the tree's own (the highland's granite, a fence the trunk grew wide against) is a place it never had
+     * either: only an open place, or wood eaten through, is wood gone (reviews R21-16, R21-17).
      */
     private static boolean cutThrough(ServerLevel level, Tree t, TreePlacer.Placed now) {
         if (t.treeKind().fallsByBoughs() && t.placedAge >= TreeLife.YOUNG) { // (a seedling is a plant: looked at as any, below)
-            // (toppling: its world was closed in the middle of its fall, its standing wood gone; it is laid down now)
-            return t.placedStage != TreeStage.FALLEN && !t.toppling && (t.treeKind().isMopane()
+            return t.placedStage != TreeStage.FALLEN && (t.treeKind().isMopane()
                     ? com.antcolonies.savanna.tree.mopane.MopaneChop.through(level, t.foot, now) : com.antcolonies.savanna.tree.cube.CubeChop.through(level, t.foot, now,
                     t.treeKind().isLeadwood() ? com.antcolonies.savanna.tree.leadwood.LeadwoodShape.held(t.seed)
                             : t.treeKind().cubes().held(t.seed, t.placedAge)));
@@ -1646,6 +1716,11 @@ public class Forest extends SavedData {
             if (at < 0) {
                 continue; // in the ground as high as the tree has wood here: none of it to cut
             }
+            // (not of a tree with no trunk block yet: it has this one place, and whatever solid stands in it took it)
+            if (!stem && now.size() > 1 && !state.isAir() && !state.canBeReplaced() && !state.is(now.states()[at].getBlock())
+                    && !TreePlacer.same(state, now.states()[at])) {
+                continue; // solid and not its own: no wood was ever put here
+            }
             foot++;
             if (TreePlacer.same(state, now.states()[at])
                     || state.is(now.states()[at].getBlock()) && (!state.hasProperty(com.antcolonies.savanna.block.DeadWoodBlock.EATEN)
@@ -1653,7 +1728,35 @@ public class Forest extends SavedData {
                 there++;
             }
         }
-        return foot > 0 && there * 2 < foot;
+        return foot > 0 && there * 2 < foot || t.placedStage != TreeStage.FALLEN && sawnThrough(level, t.foot, now);
+    }
+
+    /**
+     * Whether a standing trunk is sawn right through over its foot (review R20-24: one block up, the whole tree hung in the
+     * air): a layer of it, as high as a chop is looked for ({@link #brokenAt}), with fewer than a fifth of its wood left
+     * (not half, as at the foot: a room carved in a baobab leaves its wall standing). Only an open place is wood gone;
+     * where the ground covers the trunk there was none.
+     */
+    private static boolean sawnThrough(ServerLevel level, BlockPos foot, TreePlacer.Placed now) {
+        int[] wood = new int[BURIED + 2], left = new int[BURIED + 2];
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < now.size(); i++) {
+            int y = now.ys()[i];
+            if (y < 1 || y >= wood.length || !now.states()[i].is(TreeBlocks.TREE_WOOD) && !now.states()[i].is(TreeBlocks.BAOBAB_FIBRE.get())) {
+                continue;
+            }
+            BlockState state = level.getBlockState(pos.set(foot.getX() + now.xs()[i], foot.getY() + y, foot.getZ() + now.zs()[i]));
+            if (!TreePlacer.isSoil(state)) {
+                wood[y]++;
+                left[y] += TreePlacer.isOpen(state) ? 0 : 1;
+            }
+        }
+        for (int y = 1; y < wood.length; y++) {
+            if (left[y] * 5 < wood[y]) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Which block of a shape stands at each place up to {@link #BURIED} over its foot (-1: none). */
@@ -1934,6 +2037,7 @@ public class Forest extends SavedData {
         for (int i = 0; i + 1 < regions.length; i += 2) {
             forest.regionDays.put(regions[i], regions[i + 1]);
         }
+        forest.justLoaded = true;
         return forest;
     }
 }

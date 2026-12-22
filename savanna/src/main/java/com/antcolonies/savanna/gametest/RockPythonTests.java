@@ -301,13 +301,14 @@ public class RockPythonTests {
     /**
      * Review R14-8: basking (8:00) and hit, a python flees to the pool near it (laid then, 6 blocks off), then sets off
      * and rests at a new spot on dry ground (it coiled up again where its flight ended, half in the water, all morning).
+     * Hit while coiled it unwinds first (review R20-15: it slid off as a coil).
      */
     @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
     public static void aPythonThatFledToWaterRestsAtANewSpot(GameTestHelper helper) {
         TestClock.still(helper, 8.0);
         field(helper, 0, 0, 64, 64);
         RockPythonEntity p = python(helper, 32.5, FEET, 32.5, 0.0F);
-        boolean[] hit = {false}, setOff = {false};
+        boolean[] hit = {false}, setOff = {false}, coiled = {false}, unwound = {false};
         helper.onEachTick(() -> {
             if (!hit[0] && p.restingForTests() && p.doingForTests() > 40) {
                 BlockPos at = p.blockPosition().subtract(helper.absolutePos(BlockPos.ZERO));
@@ -316,8 +317,11 @@ public class RockPythonTests {
                     helper.getLevel().setBlock(helper.absolutePos(w), Blocks.WATER.defaultBlockState(), 2);
                     helper.getLevel().setBlock(helper.absolutePos(w.atY(-1)), Blocks.STONE.defaultBlockState(), 2);
                 }
+                coiled[0] = RockPythonEntity.coiledDoing(p.doing());
                 hit[0] = p.hurt(helper.getLevel().damageSources().generic(), 1.0F);
             }
+            unwound[0] |= hit[0] && p.doing() == RockPythonEntity.COIL_OUT;
+            helper.assertTrue(!coiled[0] || unwound[0] || p.doing() != RockPythonEntity.CALM, "hit in its coil it lay out at once, not unwound: " + p.about());
             setOff[0] |= hit[0] && !p.fleeingForTests() && !p.restingForTests();
         });
         helper.succeedWhen(() -> {

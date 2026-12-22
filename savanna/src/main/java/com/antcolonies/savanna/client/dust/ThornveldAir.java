@@ -25,6 +25,7 @@ final class ThornveldAir {
     }
 
     static void clear() {
+        LAND.begin(null); // (or the world left stays in memory)
         LEAVES.clear();
         GroveVoices.clear();
         KopjeAir.clear();

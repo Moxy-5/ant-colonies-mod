@@ -370,6 +370,19 @@ public final class HiveDefence {
         return HiveBlock.upper(state) ? pos : pos.above();
     }
 
+    /**
+     * A name tag on a honey bee or a queen: nothing, the tag kept. They are never saved and go into their hive for good,
+     * and the tag went with them (review R20-57).
+     */
+    @SubscribeEvent
+    public static void onNameTag(PlayerInteractEvent.EntityInteract event) {
+        if (event.getItemStack().is(net.minecraft.world.item.Items.NAME_TAG)
+                && (event.getTarget() instanceof HoneyBeeEntity || event.getTarget() instanceof com.antcolonies.savanna.animal.HoneyBeeQueenEntity)) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.PASS);
+        }
+    }
+
     /** A player starting to break a hive (a hit): it erupts. */
     @SubscribeEvent
     public static void onHit(PlayerInteractEvent.LeftClickBlock event) {
@@ -382,13 +395,23 @@ public final class HiveDefence {
         }
     }
 
-    /** A player breaking a hive: its swarm erupts with no home to go back to. */
+    /**
+     * A player breaking a hive, or the wood a hanging comb hangs from: its swarm erupts with no home to go back to (the
+     * rest of a colony whose wood is chopped leaves for a new one, {@link HiveSwarming#cutLoose}).
+     */
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
         BlockPos hive = hiveAt(event.getState(), event.getPos());
+        if (hive == null) {
+            BlockPos under = event.getPos().below();
+            BlockState below = level.getBlockState(under);
+            if (below.getBlock() instanceof HiveBlock && !(below.getBlock() instanceof CavityHiveBlock) && HiveBlock.upper(below)) {
+                hive = under;
+            }
+        }
         if (hive != null) {
             provoke(level, hive, event.getPlayer(), false);
         }

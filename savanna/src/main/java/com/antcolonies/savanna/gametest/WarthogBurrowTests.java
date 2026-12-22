@@ -461,6 +461,55 @@ public class WarthogBurrowTests {
     }
 
     /**
+     * Review R20-11: one piglet struck in its bed at night: the whole family wakes and runs out by the tunnel, none of them
+     * through the earth.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aFamilyStruckInItsBurrowRunsOut(GameTestHelper helper) {
+        TestClock.still(helper, 22.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        List<WarthogEntity> family = familyAtBurrow(helper, site, 2);
+        for (WarthogEntity w : family) {
+            w.denForTests().settle(w, site);
+        }
+        java.util.Set<WarthogEntity> out = new java.util.HashSet<>();
+        helper.runAtTickTime(40, () -> {
+            helper.assertTrue(family.stream().allMatch(w -> w.den() == WarthogDen.INSIDE), "they should lie inside first");
+            WarthogEntity struck = family.get(1);
+            struck.hurt(struck.damageSources().generic(), 1.0F);
+        });
+        helper.onEachTick(() -> {
+            for (WarthogEntity w : family) {
+                if (w.den() == WarthogDen.OUT) {
+                    out.add(w);
+                } else if (inFrame(site, w)[1] > 5.5) {
+                    helper.assertTrue(w.getY() < site.origin().getY() - 1.5, "one goes through the earth, " + w.about());
+                }
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(helper.getTick() > 40 && out.size() == family.size(),
+                "all should be out: " + family.stream().map(w -> w.den() + " " + w.about()).toList()));
+    }
+
+    /** Review R20-14: a piglet killed at one blow sends its mother running, as a blow it lives through does. */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aPigletKilledAtOneBlowAlarmsItsMother(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        List<WarthogEntity> family = familyAtBurrow(helper, site, 1);
+        helper.runAtTickTime(30, () -> {
+            WarthogEntity sow = family.get(0), piglet = family.get(1);
+            helper.assertFalse(sow.fleeing(), "she should be calm first, " + sow.about());
+            piglet.hurt(piglet.damageSources().generic(), 100.0F);
+            helper.assertFalse(piglet.isAlive(), "the blow should kill it");
+            helper.assertTrue(sow.fleeing(), "she should run, " + sow.about());
+            helper.succeed();
+        });
+    }
+
+    /**
      * Review R14-6: a warthog's burrow is never read while its land is not loaded (the server would wait for the disk): the
      * lip over the mouth broken, it takes the burrow to be whole till the land is loaded, then sees it is not and is out.
      */

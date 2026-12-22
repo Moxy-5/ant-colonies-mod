@@ -159,9 +159,9 @@ public class DeadForestFeature extends Feature<NoneFeatureConfiguration> {
         return foot;
     }
 
-    /** The tree of a seed as the forest has it: standing, or the trunk lying. */
+    /** The tree of a seed as the forest has it: standing (its shape kept a while: a blast asks for it once a block), or the trunk lying. */
     public static TreePlacer.Placed shape(long tree) {
-        return LeadwoodShape.form(tree) == Form.TRUNK ? LeadwoodPlacer.trunk(tree) : LeadwoodPlacer.placed(tree, TreeStage.SHED);
+        return LeadwoodShape.form(tree) == Form.TRUNK ? LeadwoodPlacer.trunk(tree) : TreePlacer.placed(LeadwoodPlacer.KIND, tree, 1, TreeStage.SHED);
     }
 
     /** The foot of a standing tree at a column, on the lowest ground round its trunk; null where that steps more than a block within {@code round}, or something is in the way low down. */

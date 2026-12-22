@@ -104,6 +104,9 @@ public abstract class HiveBlock extends Block {
                 return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
             }
             if (direction == Direction.UP && !standsAt(level, pos)) {
+                if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                    com.antcolonies.savanna.bee.HiveSwarming.cutLoose(server, pos, this, state);
+                }
                 return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
             }
         }

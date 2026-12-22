@@ -1,0 +1,292 @@
+{
+  "values": {
+    "antcolonies:umbrella_thorn_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:camel_thorn_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:baobab_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:fig_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:umbrella_thorn_dead_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:camel_thorn_dead_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:baobab_dead_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:corkwood_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:rock_fig_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:river_willow_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:waterberry_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:wild_olive_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:river_bushwillow_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:fever_tree_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:mopane_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:shepherds_tree_leaves": {
+      "chance": 0.3
+    },
+    "antcolonies:umbrella_thorn_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:camel_thorn_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:baobab_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:fig_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:doum_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:corkwood_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:rock_fig_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:river_willow_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:waterberry_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:wild_olive_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:river_bushwillow_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:fever_tree_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:mopane_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:shepherds_tree_seedling": {
+      "chance": 0.3
+    },
+    "antcolonies:river_lily_corm": {
+      "chance": 0.3
+    },
+    "antcolonies:impala_lily_seed": {
+      "chance": 0.3
+    },
+    "antcolonies:sodom_apple_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:lions_ear_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:sun_daisy_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:african_lily_rhizome": {
+      "chance": 0.3
+    },
+    "antcolonies:woodland_bush_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:natal_plum_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:kei_apple_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:popcorn_cassia_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:black_thorn_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:sickle_bush_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:flame_lily_tuber": {
+      "chance": 0.3
+    },
+    "antcolonies:blue_nile_lotus_rhizome": {
+      "chance": 0.3
+    },
+    "antcolonies:horned_melon_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:carrion_starfish_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:alkali_samphire_sprig": {
+      "chance": 0.3
+    },
+    "antcolonies:balloon_milkweed_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:tsamma_melon_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:devils_claw_seeds": {
+      "chance": 0.3
+    },
+    "antcolonies:kopje_rain_lily_bulb": {
+      "chance": 0.3
+    },
+    "antcolonies:dry_grass": {
+      "chance": 0.3
+    },
+    "antcolonies:wine_grass": {
+      "chance": 0.3
+    },
+    "antcolonies:silver_bushman_grass": {
+      "chance": 0.3
+    },
+    "antcolonies:hippo_grass": {
+      "chance": 0.3
+    },
+    "antcolonies:algae": {
+      "chance": 0.3
+    },
+    "antcolonies:mopane_leaf_litter": {
+      "chance": 0.3
+    },
+    "antcolonies:grotto_moss": {
+      "chance": 0.3
+    },
+    "antcolonies:rock_fig_cave_root": {
+      "chance": 0.3
+    },
+    "antcolonies:raisin_berries": {
+      "chance": 0.3
+    },
+    "antcolonies:raisins": {
+      "chance": 0.3
+    },
+    "antcolonies:natal_plum": {
+      "chance": 0.3
+    },
+    "antcolonies:waterberry": {
+      "chance": 0.3
+    },
+    "antcolonies:kopje_berry": {
+      "chance": 0.3
+    },
+    "antcolonies:tall_dry_grass": {
+      "chance": 0.5
+    },
+    "antcolonies:rose_plume_grass": {
+      "chance": 0.5
+    },
+    "antcolonies:reeds": {
+      "chance": 0.5
+    },
+    "antcolonies:horned_melon_slice": {
+      "chance": 0.5
+    },
+    "antcolonies:tsamma_melon_slice": {
+      "chance": 0.5
+    },
+    "antcolonies:savanna_aloe": {
+      "chance": 0.5
+    },
+    "antcolonies:sansevieria": {
+      "chance": 0.5
+    },
+    "antcolonies:granite_lichen": {
+      "chance": 0.5
+    },
+    "antcolonies:seep_cress": {
+      "chance": 0.5
+    },
+    "antcolonies:doum_fronds": {
+      "chance": 0.5
+    },
+    "antcolonies:camel_thorn_pods": {
+      "chance": 0.5
+    },
+    "antcolonies:sliced_kalahari_truffle": {
+      "chance": 0.5
+    },
+    "antcolonies:tall_rose_plume_grass": {
+      "chance": 0.65
+    },
+    "antcolonies:hippo_grass_clump": {
+      "chance": 0.65
+    },
+    "antcolonies:horned_melon": {
+      "chance": 0.65
+    },
+    "antcolonies:tsamma_melon": {
+      "chance": 0.65
+    },
+    "antcolonies:kalahari_truffle": {
+      "chance": 0.65
+    },
+    "antcolonies:fig": {
+      "chance": 0.65
+    },
+    "antcolonies:green_fig": {
+      "chance": 0.65
+    },
+    "antcolonies:doum_nut": {
+      "chance": 0.65
+    },
+    "antcolonies:green_doum_nut": {
+      "chance": 0.65
+    },
+    "antcolonies:rock_fig_fruit": {
+      "chance": 0.65
+    },
+    "antcolonies:kei_apple": {
+      "chance": 0.65
+    },
+    "antcolonies:sodom_apple": {
+      "chance": 0.65
+    },
+    "antcolonies:resurrection_bush": {
+      "chance": 0.65
+    },
+    "antcolonies:kopje_berry_shrub": {
+      "chance": 0.65
+    },
+    "antcolonies:carrion_starfish": {
+      "chance": 0.65
+    },
+    "antcolonies:alkali_samphire": {
+      "chance": 0.65
+    },
+    "antcolonies:balloon_milkweed": {
+      "chance": 0.65
+    },
+    "antcolonies:grotto_fern": {
+      "chance": 0.65
+    },
+    "antcolonies:matchstick_mistletoe": {
+      "chance": 0.65
+    },
+    "antcolonies:devils_claw_pod": {
+      "chance": 0.65
+    }
+  }
+}

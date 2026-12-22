@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -40,6 +41,15 @@ public abstract class CubeWoodBlock extends Block implements EntityBlock {
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new AcaciaLimbBlockEntity(pos, state);
+    }
+
+    /** The whole block its wood is of ({@code cubes}: its block entity, if it is there). */
+    protected abstract ItemLike wood(BlockState state, @Nullable BlockEntity cubes);
+
+    /** Creative's middle mouse button gives a whole block of its wood: it has no item of its own (review R21-56). */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return new ItemStack(wood(state, level.getBlockEntity(pos)));
     }
 
     /** What the wood of a tree made whole of cubes gives, chopped: a block of it where at least half the block is wood, else sticks (my pick). */

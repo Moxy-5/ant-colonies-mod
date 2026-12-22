@@ -612,7 +612,8 @@ public class AnimalLifeTests {
 
     /**
      * The world's own spawner fills a kind that breeds only to half its count in a zone, so breeding has the other half
-     * to fill (review R10-1: both asked for the same room, and the spawner, trying every tick, always won); a kind that
+     * to fill (review R10-1: both asked for the same room, and the spawner, trying every tick, always won), and always
+     * well under the number at which that kind stops breeding (review R21-9: snails 12 against 10); a kind that
      * does not breed is spawned to its whole count, and no kind is spawned where it does not live.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "breeding_full_eggs")
@@ -630,6 +631,8 @@ public class AnimalLifeTests {
                 }
                 helper.assertTrue(bySpawner >= 1 && bySpawner <= Math.max(1, (cap + 1) / 2),
                         kind.getDescriptionId() + " " + zone + ": the spawner fills " + bySpawner + " of a cap of " + cap);
+                helper.assertTrue(bySpawner * 4 <= limit * 3, kind.getDescriptionId() + " " + zone + ": the spawner fills " + bySpawner
+                        + ", too near the " + limit + " at which it stops breeding");
             }
             helper.assertTrue(limit > 1, kind.getDescriptionId() + " has no room to breed in (local limit " + limit + ")");
         }

@@ -10,6 +10,7 @@ import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.LifeStage;
 import com.antcolonies.animal.Sex;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.colony.Colony;
 
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -207,6 +209,12 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
                 .add(Attributes.STEP_HEIGHT, 1.1);
     }
 
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -270,10 +278,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         var hp = getAttribute(Attributes.MAX_HEALTH);
         double max = look().maxHealth;
         if (hp != null && hp.getBaseValue() != max) {
+            float share = getHealth() / getMaxHealth();      // (growing up it keeps its share of health, review R14-11)
             hp.setBaseValue(max);
-            if (getHealth() > max) {
-                setHealth((float) max);
-            }
+            setHealth((float) (max * share));
         }
     }
 
@@ -502,11 +509,14 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         if (e instanceof LionEntity lion) {
             return !lion.isCub() && !lion.frozen();
         }
-        return e instanceof CrocodileEntity croc && !croc.isUnderWater();
+        return e instanceof CrocodileEntity croc && !croc.isUnderWater() || e instanceof AfricanElephantEntity elephant && elephant.scareReach() > 0.0;
     }
 
     /** How near it lets this come before it notices it (blocks): a player 20 (crouching 8, sprinting 28), a lion 24 (stalking 12), a crocodile 8. */
     static double noticeReach(Entity e) {
+        if (e instanceof AfricanElephantEntity elephant) {
+            return elephant.scareReach() + 3.0;
+        }
         if (e instanceof Player p) {
             return p.isCrouching() ? 8.0 : p.isSprinting() ? 28.0 : 20.0;
         }
@@ -518,6 +528,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     /** How near it lets this come before the herd runs (blocks): a player 10 (crouching 4, sprinting 16), a lion 16 (stalking 8), a crocodile 5. */
     static double fleeReach(Entity e) {
+        if (e instanceof AfricanElephantEntity elephant) {
+            return elephant.scareReach();
+        }
         if (e instanceof Player p) {
             return p.isCrouching() ? 4.0 : p.isSprinting() ? 16.0 : 10.0;
         }
@@ -783,12 +796,12 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         if (born == null) {
             return null;
         }
-        float yaw = getYRot() * Mth.DEG_TO_RAD;
-        born.moveTo(getX() + Mth.cos(yaw) * 1.2, getY(), getZ() + Mth.sin(yaw) * 1.2, getYRot(), 0.0F);
+        born.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
         born.life.setUp(true, level.getRandom());
         born.life.setAge(0);
         born.grew();
         born.setHealth(born.getMaxHealth());
+        HomeGroup.bornBeside(this, born, 1.2);
         born.mother = getUUID();
         born.hidden = HIDE_TICKS;
         level.addFreshEntity(born);

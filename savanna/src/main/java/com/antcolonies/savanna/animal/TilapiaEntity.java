@@ -128,6 +128,12 @@ public class TilapiaEntity extends AbstractSchoolingFish implements GeoEntity, H
         return AbstractSchoolingFish.createAttributes().add(Attributes.MAX_HEALTH, 4.0);
     }
 
+    /** Minecraft's water legs that remember a search that led nowhere (review R20-32). */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(net.minecraft.world.level.Level level) {
+        return com.antcolonies.animal.TrueFloors.water(this, level);
+    }
+
     @Override
     protected void registerGoals() {
         super.registerGoals();
@@ -471,6 +477,9 @@ public class TilapiaEntity extends AbstractSchoolingFish implements GeoEntity, H
             fry.setUp(true, random);
             fry.life().setAge(0);
             fry.mother = getUUID();
+            if (isPersistenceRequired() || fromBucket() || hasCustomName()) {
+                fry.setPersistenceRequired();       // the young of a kept one stay too: the player's own pond (review R21-40)
+            }
             fry.refresh();
             level().addFreshEntity(fry);
         }
@@ -541,10 +550,6 @@ public class TilapiaEntity extends AbstractSchoolingFish implements GeoEntity, H
             tag.putLong("Nest", nest.asLong());
             tag.putLong("NestSince", nestSince);
         }
-        if (eggs > 0) {
-            tag.putInt("Eggs", eggs);
-            tag.putLong("EggsSince", eggsSince);
-        }
         if (caringUntil > 0) {
             tag.putLong("CaringUntil", caringUntil);
         }
@@ -559,8 +564,6 @@ public class TilapiaEntity extends AbstractSchoolingFish implements GeoEntity, H
         super.readAdditionalSaveData(tag);
         nest = tag.contains("Nest") ? BlockPos.of(tag.getLong("Nest")) : null;
         nestSince = tag.getLong("NestSince");
-        eggs = tag.getInt("Eggs");
-        eggsSince = tag.getLong("EggsSince");
         caringUntil = tag.getLong("CaringUntil");
         mouth.load(tag, "Mouth");
         mother = tag.hasUUID("Mother") ? tag.getUUID("Mother") : null;
@@ -568,12 +571,19 @@ public class TilapiaEntity extends AbstractSchoolingFish implements GeoEntity, H
         refresh();
     }
 
+    /** Its life and the eggs in her mouth: what an ordinary save and a bucket both keep (review R21-41). */
     private void writeLife(CompoundTag tag) {
         life.save(tag);
+        if (eggs > 0) {
+            tag.putInt("Eggs", eggs);
+            tag.putLong("EggsSince", eggsSince);
+        }
     }
 
     /** Its life from its data (a fish saved before the kit kept its age as "TilapiaAge"); a fish with none keeps what it has. */
     private void readLife(CompoundTag tag) {
+        eggs = tag.getInt("Eggs");
+        eggsSince = tag.getLong("EggsSince");
         boolean has = tag.contains("Life") || tag.contains("TilapiaAge") || tag.contains("sex") || tag.contains("young");
         life.load(tag, "TilapiaAge");
         if (has) {

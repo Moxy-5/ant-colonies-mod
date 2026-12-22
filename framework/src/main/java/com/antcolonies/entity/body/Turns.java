@@ -756,6 +756,11 @@ public final class Turns {
         private int drawnTurn;
         private float drawnFrom;
         private double correction;
+        /** Drawing: the tick it was last drawn, the turn's number read then, and whether that turn began while it was not drawn. */
+        private int framedAt = -100, framedTurn;
+        private boolean late;
+        /** Not drawn for longer than this (ticks; my pick), a turn new to the screen may be well under way. */
+        private static final int UNSEEN = 3;
 
         /**
          * @param number its synced int for the screens (0: no turn)
@@ -863,7 +868,7 @@ public final class Turns {
         @Nullable
         public String drawn(Clips clips, AnimationController<?> player, java.util.function.ToDoubleFunction<String> rate, int tick,
                 float drawnYaw) {
-            int n = mob.getEntityData().get(number);
+            int n = late ? 0 : mob.getEntityData().get(number);
             List<String> names = turns.gaitNames();
             String name = names.get(n == 0 ? 0 : Math.min((n >> 9) & 3, names.size() - 1));   // (the turn's own gait)
             boolean left = (n & 1) == 1;
@@ -900,9 +905,19 @@ public final class Turns {
             return correction;
         }
 
-        /** Drawing, each frame before the clip is picked: no correction unless {@link #drawn} sets one this frame. */
+        /**
+         * Drawing, each frame before the clip is picked: no correction unless {@link #drawn} sets one this frame. A turn
+         * that began while the animal was not drawn (looked away, out of sight) gets no turn clip, only its plain gait: the
+         * clip would start from its beginning however far the server is, the body up to 40 degrees behind (review R21-13).
+         */
         public void frame() {
             correction = 0.0;
+            int n = mob.getEntityData().get(number);
+            if (n != framedTurn) {
+                framedTurn = n;
+                late = n != 0 && mob.tickCount - framedAt > UNSEEN;
+            }
+            framedAt = mob.tickCount;
         }
 
         /** The blend into the clip drawn now: out of a played-out turn its last pose is the gait's first (one tick). */

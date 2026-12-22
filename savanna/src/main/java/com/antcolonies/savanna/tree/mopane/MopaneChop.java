@@ -92,7 +92,11 @@ public final class MopaneChop {
         return BlockPos.asLong(-y * way.getStepX() + aside * side.getStepX(), up, -y * way.getStepZ() + aside * side.getStepZ());
     }
 
-    /** The places of the tree's wood still there (one under the soil counts) and joined down to the ground. */
+    /**
+     * The places of the tree's wood still there and joined down to the ground. A block in the way counts as wood, as for
+     * the trees of cubes ({@link CubeChop}): the tree grew up against a roof or a neighbour's leaves, it was not cut there
+     * (review R20-74: it toppled by itself).
+     */
     private static LongOpenHashSet joinedToGround(ServerLevel level, BlockPos foot, TreePlacer.Placed standing) {
         LongOpenHashSet there = new LongOpenHashSet(), out = new LongOpenHashSet();
         LongArrayList todo = new LongArrayList();
@@ -102,8 +106,8 @@ public final class MopaneChop {
             }
             long at = BlockPos.asLong(standing.xs()[i], standing.ys()[i], standing.zs()[i]);
             BlockState state = level.getBlockState(foot.offset(standing.xs()[i], standing.ys()[i], standing.zs()[i]));
-            boolean own = MopaneBlocks.isWood(state), soil = !own && standing.ys()[i] <= 1 && !TreePlacer.isOpen(state);
-            if (own || soil) {
+            boolean own = MopaneBlocks.isWood(state), inWay = !own && !TreePlacer.isOpen(state), soil = inWay && standing.ys()[i] <= 1;
+            if (own || inWay) {
                 there.add(at);
                 if (soil || standing.ys()[i] == 0) {
                     out.add(at);

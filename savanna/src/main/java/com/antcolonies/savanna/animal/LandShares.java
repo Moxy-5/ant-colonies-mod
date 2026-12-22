@@ -46,6 +46,7 @@ public final class LandShares {
             row("warthog",                 SOME, LOTS, SOME, SOME, 0, LOTS, LOTS),
             row("buffalo",                 LOTS, LOTS, 0,    SOME, 0, LOTS, LOTS),    // by the pans, and the floodplain has none
             row("lion",                    LOTS, LOTS, 0,    LOTS, 0, LOTS, LOTS),    // a pride only by a pan with a herd: fewer where the herds are fewer
+            row("african_elephant",        LOTS, LOTS, 0,    0,    0, 0,    0),       // the woodlands: trees and grass
             row("king_baboon_spider",      FEW,  SOME, 0,    LOTS, 0, SOME, 0),       // the floodplain floods
             row("martial_eagle",           LOTS, LOTS, 0,    2,    0, LOTS, LOTS),    // where big trees stand: one in four, on the plains one lone tree in two
             row("honey_bee",               LOTS, SOME, FEW,  LOTS, 0, SOME, LOTS),    // the same; the floodplain's flowers starve them, the steppe's feed them best

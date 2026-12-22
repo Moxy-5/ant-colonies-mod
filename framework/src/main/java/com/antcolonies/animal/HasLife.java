@@ -23,6 +23,14 @@ public interface HasLife {
     default void courting(Mob mate, int ticks) {
     }
 
+    /**
+     * How near its mate, middle to middle (blocks), it is close enough to court it: {@code touching}, the two walking
+     * boxes half a block apart, unless a long-bodied species courts lying farther off.
+     */
+    default double courtingReach(Mob mate, double touching) {
+        return touching;
+    }
+
     /** Called once on each of the pair when they have mated (where a species lays, starts carrying, digs its nest). */
     default void mated(Mob mate) {
     }

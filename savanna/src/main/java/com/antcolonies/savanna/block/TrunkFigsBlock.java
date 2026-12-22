@@ -91,7 +91,7 @@ public class TrunkFigsBlock extends HorizontalDirectionalBlock implements Boneme
             return null;
         }
         BlockState state = HangingFruit.hungByHand(HangingFruit.Fruit.FIG, defaultBlockState().setValue(FACING, face), context.getClickedPos(),
-                context.getLevel().getDayTime());
+                com.antcolonies.colony.WorldDays.clock(context.getLevel()));
         return canSurvive(state, context.getLevel(), context.getClickedPos()) ? state : null;
     }
 

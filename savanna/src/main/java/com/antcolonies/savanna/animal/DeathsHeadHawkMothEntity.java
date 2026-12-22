@@ -140,6 +140,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     static final double PLAYER_NEAR = 1.5, CROUCHER_NEAR = 0.8, AWAY_NEAR = 6.0, AWAY_FAR = 12.0;
     /** With nothing found it flies this far a new way (blocks). */
     static final double ROAM_NEAR = 8.0, ROAM_FAR = 16.0;
+    /** Over open water with nowhere to rest it makes for the nearest land within this many blocks (my pick; review R20-22). */
+    static final int LAND_SEEN = 40;
     /** Flights longer than this (blocks) go up to this over the ground and along. */
     static final double LONG_FLIGHT = 8.0, CRUISE_UP = 3.0;
     /** A hive: the least honey it goes in for (kg), what it drinks (kg), how long it stays (ticks), one raid in this many it dies. */
@@ -658,6 +660,11 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             return;
         }
         if (why == Why.CIRCLE && flight.left(position()) < 1.0) {
+            if (lightOut(level)) {
+                light = null;
+                hold(HOLD_SHORTEST);                     // its lamp taken away: on with its night
+                return;
+            }
             if (tickCount >= circleUntil || !nextLoop(level)) {
                 endCircle(level);
                 return;
@@ -785,8 +792,14 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     /** With nothing to go to: 8 to 16 blocks a new way, 1.5 to 3 blocks over the ground. */
     private void roam(ServerLevel level) {
+        roam(level, Double.NaN);
+    }
+
+    /** The same, its first tries toward {@code toward} (radians; NaN: any way). */
+    private void roam(ServerLevel level, double toward) {
         for (int tries = 0; tries < 6; tries++) {
-            double a = random.nextDouble() * Math.PI * 2, far = ROAM_NEAR + random.nextDouble() * (ROAM_FAR - ROAM_NEAR);
+            double a = tries < 3 && !Double.isNaN(toward) ? toward + (random.nextDouble() - 0.5) * Math.PI / 4 : random.nextDouble() * Math.PI * 2;
+            double far = ROAM_NEAR + random.nextDouble() * (ROAM_FAR - ROAM_NEAR);
             double x = getX() + Math.cos(a) * far, z = getZ() + Math.sin(a) * far;
             Vec3 to = new Vec3(x, HoverFlight.ground(level, x, z, getY()) + 1.5 + random.nextDouble() * 1.5, z);
             if (HoverFlight.fits(level, WINGS.body(to)) && fly(level, to, Why.ROAM, WINGS.cruise())) {
@@ -875,7 +888,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         restNear(level, REST_SHORTEST, REST_LONGEST);
     }
 
-    /** A rest: bark within {@link #REACH_REST} blocks, else a plant's top or the ground near; else it hovers and looks again. */
+    /** A rest: bark within {@link #REACH_REST} blocks, else a plant's top or the ground near; else (over open water) a hop toward land and it looks again. */
     private void restNear(ServerLevel level, int shortest, int longest) {
         int rest = shortest + random.nextInt(longest - shortest + 1);
         Perch p = barkPerch(level, REACH_REST, null);
@@ -891,7 +904,22 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             phaseFor = rest;                             // nowhere better: it stays where it sits
             return;
         }
-        hold(HOLD_LONGEST);
+        roam(level, landWay(level));
+    }
+
+    /** Which way the nearest land lies within {@link #LAND_SEEN} blocks (radians; NaN: none, water all round). */
+    private double landWay(ServerLevel level) {
+        for (int far = 8; far <= LAND_SEEN; far += 4) {
+            for (int i = 0; i < 16; i++) {
+                double a = i * Math.PI / 8;
+                int x = Mth.floor(getX() + Math.cos(a) * far), z = Mth.floor(getZ() + Math.sin(a) * far);
+                if (LandReady.at(level, x, z)
+                        && level.getFluidState(new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z)).isEmpty()) {
+                    return a;
+                }
+            }
+        }
+        return Double.NaN;
     }
 
     /** Tree wood: the trunks, limbs and logs it rests on (any tree's, dead or living). */
@@ -1614,8 +1642,14 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         return false;
     }
 
+    /** Whether the light it goes round is gone or out (review R20-64). */
+    private boolean lightOut(ServerLevel level) {
+        return light != null && LandReady.at(level, light) && !LightSense.shines(level, light);
+    }
+
     private void startCircle(ServerLevel level) {
-        if (light == null) {
+        if (light == null || lightOut(level)) {
+            light = null;
             hold(HOLD_SHORTEST);
             return;
         }
@@ -1923,6 +1957,9 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             holeGone();                                  // the hole broken under it on its way: off at once
             return;
         }
+        if (raidGone(level)) {
+            return;
+        }
         double t = Math.min(1.0, phaseTicks / (double) leg.ticks);
         boolean walking = leg.doing == WALK;
         setPos(leg.from.lerp(leg.to, walking ? t : ease(t)));
@@ -1990,9 +2027,31 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         }
     }
 
+    /** The hive it is in (or on its way into or out of) broken: seen again, its raid over and off at once (review R20-66). */
+    private boolean raidGone(ServerLevel level) {
+        if (raidHive == null || (tickCount + getId()) % PERCH_CHECK != 0 || !LandReady.at(level, raidHive)
+                || level.getBlockState(raidHive).getBlock() instanceof HiveBlock) {
+            return false;
+        }
+        endRaid();
+        way.clear();
+        wayLast = null;
+        setInvisible(false);
+        if (perch != null && perch.on != null) {
+            perchGone(level);
+        } else {
+            perch = null;
+            hold(HOLD_SHORTEST);
+        }
+        return true;
+    }
+
     /** Among a comb's bees ({@code hidden}: inside a hollow): a minute, unless the bees kill it; then its honey, and out. */
     private void inHive(ServerLevel level, boolean hidden) {
         setDeltaMovement(Vec3.ZERO);
+        if (raidGone(level)) {
+            return;
+        }
         if (perch != null) {
             setPos(perch.at);
             turnTo(perch.yaw, TURN);
@@ -2143,6 +2202,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             if (perch != null) {
                 perch = new Perch(position(), perch.out, perch.head, perch.yaw, true, perch.on);
             }
+            setDoing(CALM);                              // (its walk stopped: walking on, it never got to its alarm, R20-65)
             setPhase(Phase.PERCHED, 1);                  // (sitting where it is, on the comb or the bark)
         }
         if (phase == Phase.PERCHED) {

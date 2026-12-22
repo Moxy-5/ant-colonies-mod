@@ -232,6 +232,7 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
 | Warthog | 0.5 | 1 | 0.5 | 0.5 | 0 | 1 (waits) | 1 (waits) |
 | Cape buffalo | 1 | 1 | 0 | 0.5 | 0 | 1 (waits) | 1 (waits) |
 | Lion | 1 | 1 | 0 | 1 | 0 | 1 (waits) | 1 (waits) |
+| African elephant (its own session's pick) | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | King baboon spider | 0.2 | 0.5 | 0 | 1 | 0 | 0.5 | 0 |
 | Martial eagle | 1 | 1 | 0 | 2 | 0 | 1 | 1 |
 | Honey bees | 1 | 0.5 | 0.2 | 1 | 0 | 0.5 | 1 |

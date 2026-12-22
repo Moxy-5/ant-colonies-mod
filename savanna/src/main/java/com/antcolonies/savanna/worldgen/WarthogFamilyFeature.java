@@ -144,9 +144,9 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos familyHome = burrow != null ? burrow.top() : home;
         float heading = random.nextFloat() * 360.0F;
         if (random.nextInt(BOAR_ONE_IN) == 0) {
-            return add(level, random, home, familyHome, burrow, heading, false, Sex.MALE, -1) != null ? 1 : 0;
+            return add(level, random, home, familyHome, burrow, heading, false, Sex.MALE, -1, null) != null ? 1 : 0;
         }
-        WarthogEntity sow = add(level, random, home, familyHome, burrow, heading, false, Sex.FEMALE, -1);
+        WarthogEntity sow = add(level, random, home, familyHome, burrow, heading, false, Sex.FEMALE, -1, null);
         if (sow == null) {
             return 0;
         }
@@ -165,9 +165,8 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
                     || taken.stream().anyMatch(t -> flat(s, t) < YOUNG_APART)) {
                 continue;
             }
-            WarthogEntity piglet = add(level, random, s, familyHome, burrow, heading, true, null, age);
+            WarthogEntity piglet = add(level, random, s, familyHome, burrow, heading, true, null, age, sow.getUUID());
             if (piglet != null) {
-                piglet.setMother(sow.getUUID());                    // her litter knows her (step 3: a daughter never leads over her)
                 age = piglet.life().age();                          // one litter: every piglet the first one's age
                 taken.add(s);
                 laid++;
@@ -194,15 +193,21 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
      * Digs the site's burrow (step 2, part A): its top on one of the stands, tried in a shuffled order (at most
      * {@link #BURROW_TRIES}), facing where the ground lies flattest along it, where the soil is deep and the roof firm
      * ({@link WarthogBurrow#unfit}), at least {@link #FROM_MOUNDS} blocks from where a termite mound will stand (a mound
-     * built later would bury it); null when none fits (the family digs one itself, part D).
+     * built later would bury it) and off the trees planned round it, put up yet or not (review R21-52); null when none fits (the family digs one itself, part D).
      */
     @org.jetbrains.annotations.Nullable
     public static WarthogBurrow.Site dig(WorldGenLevel level, RandomSource random, List<BlockPos> stands, int sea) {
         List<BlockPos> tries = new ArrayList<>(stands);
         java.util.Collections.shuffle(tries, new java.util.Random(random.nextLong()));
+        RaisinBushFeature.Area kept = null;
         for (int i = 0; i < Math.min(BURROW_TRIES, tries.size()); i++) {
             WarthogBurrow.Site site = WarthogBurrow.best(level, tries.get(i), sea, random);
             if (site != null && !nearMound(level, site.top().getX(), site.top().getZ())) {
+                kept = kept != null ? kept : RaisinBushFeature.near(level, site.top().getX() & ~15, site.top().getZ() & ~15).kept();
+                RaisinBushFeature.Area free = kept;
+                if (!WarthogBurrow.cells(site).stream().allMatch(c -> free.in(c.getX(), c.getZ()))) {
+                    continue;
+                }
                 WarthogBurrow.digWhole(level, site);
                 return site;
             }
@@ -222,7 +227,8 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
 
     /** One warthog on its stand, facing about the family's way, its home the family's. */
     private static WarthogEntity add(WorldGenLevel level, RandomSource random, BlockPos at, BlockPos home,
-            @org.jetbrains.annotations.Nullable WarthogBurrow.Site burrow, float heading, boolean young, Sex sex, int age) {
+            @org.jetbrains.annotations.Nullable WarthogBurrow.Site burrow, float heading, boolean young, Sex sex, int age,
+            @org.jetbrains.annotations.Nullable java.util.UUID mother) {
         WarthogEntity w = SavannaEntities.WARTHOG.get().create(level.getLevel());
         if (w == null) {
             return null;
@@ -241,7 +247,8 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         w.setHealth(w.getMaxHealth());
         w.setHome(home);
         w.setBurrow(burrow);
-        level.addFreshEntity(w);
+        w.setMother(mother);                                        // her litter knows her (step 3: a daughter never leads over her);
+        level.addFreshEntity(w);                                    // before it is added: new land writes it down there and then
         return w;
     }
 

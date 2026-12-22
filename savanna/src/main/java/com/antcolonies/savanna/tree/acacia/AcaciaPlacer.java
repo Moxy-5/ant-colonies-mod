@@ -166,8 +166,8 @@ public final class AcaciaPlacer {
                     s = s.setValue(AcaciaLeavesBlock.TONE, AcaciaLeavesBlock.Tone.DRY);
                 }
             } else if (s.getBlock() instanceof AcaciaHangingBlock) {
-                if (dry) {
-                    continue;
+                if (dry || f >= 0.6 * hash01(BlockPos.asLong(living.xs()[i], living.ys()[i] + 1, living.zs()[i])) + 0.4) {
+                    continue; // (or with the leaf it hangs from)
                 }
             } else if (s.getBlock() instanceof AcaciaLimbBlock && s.getValue(AcaciaLimbBlock.LEAF) != AcaciaLimbBlock.Leaf.NONE) {
                 AcaciaLimbBlock.Leaf leaf = s.getValue(AcaciaLimbBlock.LEAF);

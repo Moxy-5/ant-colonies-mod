@@ -224,6 +224,25 @@ public class WarthogBirthTests {
     }
 
     /**
+     * Review R20-12: a piglet laid with new land before its mother was written down takes the one sow of its family for her,
+     * so that she keeps her burrow once it is grown.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aPigletThatNeverKnewItsMotherTakesTheOnlySow(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 40, 40, 4);
+        BlockPos home = new BlockPos(20, FEET, 20);
+        WarthogEntity sow = warthog(helper, 20, 20, Sex.FEMALE, false, home, null);
+        WarthogEntity piglet = warthog(helper, 22, 20, Sex.FEMALE, true, home, null);
+        helper.runAtTickTime(30, () -> {
+            piglet.setMother(null);
+            piglet.grew();                                   // (its life kit calls this every few seconds while it grows)
+            helper.assertTrue(sow.getUUID().equals(piglet.motherId()), "she should be its mother, " + piglet.motherId());
+            helper.succeed();
+        });
+    }
+
+    /**
      * A grown daughter never leads (sleeps in the doorway, breeds) while her mother lives in the family, though she comes
      * first by id; once her mother is gone, she does.
      */

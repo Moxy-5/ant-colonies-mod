@@ -1,0 +1,1232 @@
+package com.antcolonies.savanna.animal;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
+import com.antcolonies.animal.AnimalLife;
+import com.antcolonies.animal.Attention;
+import com.antcolonies.animal.HasLife;
+import com.antcolonies.animal.LifeStage;
+import com.antcolonies.animal.RoomToBreed;
+import com.antcolonies.animal.Sex;
+import com.antcolonies.animal.TrueFloors;
+import com.antcolonies.colony.Colony;
+import com.antcolonies.entity.body.BlockMoves;
+import com.antcolonies.entity.body.BodyPlans;
+import com.antcolonies.entity.body.ClipMap;
+import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.GaitShift;
+import com.antcolonies.entity.body.Gaits;
+import com.antcolonies.entity.body.MoveRider;
+import com.antcolonies.entity.body.SteadyController;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.AcaciaLeavesBlock;
+import com.antcolonies.savanna.block.TreeLeavesBlock;
+import com.antcolonies.savanna.registry.SavannaEntities;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * The African savanna elephant (2026-12-21, {@code docs/plans/african-elephant.md}; Neon's bull, cow, calf and old tusker on
+ * one rig, 20 clips each for grown and calf, {@code docs/handoff/african_elephant.md}). Animals are fun first: every number
+ * my pick.
+ * <p>
+ * A herd is the elephants with one home ({@link HomeGroup}), led by its matriarch ({@link #leader}); she alone chooses where
+ * it goes and what it does there ({@link #lead}), the others read it from her. A bull of the herd keeps some way off; a bull
+ * alone has a home of his own. New land lays them ({@code worldgen/ElephantHerds}) and they stay for good. Their day and
+ * their temper: {@link AfricanElephantGoals}.
+ */
+public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, HasLife {
+    /** What it is doing (synced). Calm is standing, or on the move. */
+    public static final byte CALM = 0, REST_DOWN = 1, REST = 2, REST_UP = 3, FEED = 4, BROWSE = 5, DRINK = 6, DUST = 7,
+            EAR_FAN = 8, ALERT = 9, TRUMPET = 10, FLARE = 11, GORE = 12, SHOVE = 13;
+    /** Each doing's clip, by its number (calm: standing, {@code idle}). */
+    static final String[] DOING_CLIPS = {"idle", "rest_down", "rest", "rest_up", "feed_ground", "browse_high", "drink", "dust_bath",
+            "ear_fan", "mood_alert", "trumpet", "threat_flare", "tusk_gore", "tree_shove"};
+    /** The clips' beats (clip ticks, Neon's card): the grass is plucked, the call, the dust thrown, the stomp, the tusks' hit, the push. */
+    static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16;
+
+    /**
+     * Its looks: each model, the share of a grown one's size the model is made at (the calf's 0.47), its box and eye height at
+     * the model's own size, its health, and how far ahead of its middle its trunk's tip comes down (blocks). The boxes are
+     * Neon's, a bull's 0.3 narrower: under 3 blocks at his largest, so his routes need a gap of 3 blocks, not 4.
+     */
+    public enum Look {
+        BULL("african_elephant", 1.0F, 2.9F, 4.6F, 3.8F, 120.0, 4.2),
+        COW("african_elephant_cow", 1.0F, 2.8F, 4.1F, 3.4F, 100.0, 3.6),
+        TUSKER("african_elephant_tusker", 1.0F, 2.9F, 4.7F, 3.9F, 150.0, 4.3),
+        CALF("african_elephant_calf", 0.47F, 1.5F, 2.0F, 1.6F, 30.0, 1.8);
+
+        public final String model;
+        public final float share, width, height, eyeHeight;
+        public final double maxHealth, trunk;
+
+        Look(String model, float share, float width, float height, float eyeHeight, double maxHealth, double trunk) {
+            this.model = model;
+            this.share = share;
+            this.width = width;
+            this.height = height;
+            this.eyeHeight = eyeHeight;
+            this.maxHealth = maxHealth;
+            this.trunk = trunk;
+        }
+
+        public static Look byIndex(int i) {
+            return values()[Mth.clamp(i, 0, values().length - 1)];
+        }
+
+        /** The grown ones' suite of clips, or the calf's own. */
+        public String suite() {
+            return this == CALF ? "african_elephant_calf" : "african_elephant";
+        }
+    }
+
+    /** The clips' blend (ticks), read by {@code tools/clip_check.py} (its plan's {@code checks.blend}). */
+    public static final int BLEND = 8;
+    /** Its paces on level land (blocks a second): walking, hurrying to the ring, and charging. A sprinting player runs 5.6. */
+    public static final double WALK_PACE = 1.3, HURRY_PACE = 2.9, CHARGE_PACE = 5.0;
+    /** It moved within this many ticks: it is drawn on the move. */
+    static final int WALK_HOLD = 3;
+    /** It turns at most this much a tick (degrees) on the move, and on the spot to face something. */
+    static final float MAX_TURN = 10.0F, FACE_TURN = 4.0F;
+    /** One bull in this many grows into an old tusker. */
+    public static final int TUSKER_ONE_IN = 10;
+
+    /** Mates are looked for this far off (blocks). */
+    static final double HERD_REACH = 64.0;
+    /** The day (the day clock, 0 is 6:00): to the water from 10:00, the midday shade 11:30 to 14:30, asleep 20:00 to 4:00. */
+    static final int DRINK_FROM = 4000, NOON_FROM = 5500, NOON_TO = 8500, NIGHT_FROM = 14000, NIGHT_TO = 22000;
+    /** The herd feeds this long at a place (ticks, and up to this much more), within this many blocks of its home. */
+    static final int FEED_TICKS = 1200, FEED_SPREAD = 1200;
+    static final double ROAM = 56.0;
+    /** Water is looked for this far round (blocks), and the herd stays at it this long at most (ticks, the walk there included). */
+    static final int WATER_REACH = 72, WATER_TICKS = 5000, WATER_STAY = 1500;
+
+    /** A cow carries this long (ticks: 4 days), looks for a bull this often, and needs him this near (blocks). */
+    public static final int GESTATION = 96000, BREED_LOOK = 200;
+    static final double BULL_NEAR = 40.0;
+
+    /** A grown bull pushes a small tree over at most this often (ticks of the day clock: 8 days). */
+    public static final long PUSH_EVERY = 192000L;
+
+    private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(AfricanElephantEntity.class);
+    private static final EntityDataAccessor<Byte> DATA_DOING = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.BYTE);
+    /** Counted up at every doing started, so the same one-shot started again plays from its start. */
+    private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_TUSKER = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
+    /** Its block moves (Neon's slow step up and down, four feet one after another), the grown one's and the calf's. */
+    public static final BlockMoves MOVES = BlockMoves.of(AfricanElephantEntity.class, SavannaMod.MODID, "african_elephant"),
+            CALF_MOVES = BlockMoves.of(AfricanElephantEntity.class, SavannaMod.MODID, "african_elephant_calf");
+    /** Who leads: a grown cow before a bull before a young one, then the lower id, so every member picks the same one. */
+    private static final Comparator<AfricanElephantEntity> LEADS = Comparator.comparing((AfricanElephantEntity e) -> !e.cow())
+            .thenComparing(e -> !e.grown()).thenComparing(AfricanElephantEntity::isCalf).thenComparing(Entity::getUUID);
+
+    /** What the herd does at its place, as its leader has it. */
+    enum Does {
+        FEED, WATER, SHADE, SLEEP
+    }
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final AnimalLife life;
+    private final Gaits gaits = BodyPlans.gaitsOf("african_elephant"), calfGaits = BodyPlans.gaitsOf("african_elephant_calf");
+    final ClipMap clipMap = BodyPlans.clipMapOf("african_elephant");
+    private final GaitShift gaitShift = new GaitShift();
+    /** Rides one up and down a block at a walk where its whole body has room; elsewhere, or at another size, it takes Minecraft's own step. */
+    private final MoveRider rider = new MoveRider(this, new MoveRider.Setup(MOVES, DATA_MOVE)
+            .edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down").feetOut(14.0).body(3.5, 2.4, 4.6).smallest(0.94));
+    private final MoveRider calfRider = new MoveRider(this, new MoveRider.Setup(CALF_MOVES, DATA_MOVE)
+            .edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down").modelScale(1.0 / Look.CALF.share).feetOut(6.0)
+            .body(1.6 * Look.CALF.share, 1.0 * Look.CALF.share, 2.1 * Look.CALF.share).smallest(0.4));
+
+    private int doingSince;
+    private int movedTick = -100;
+    /** When it was last in water too deep to wade (server side). */
+    int deepAt = -100;
+    private double stride;
+    private int shownDoingId = -1;
+
+    /** Its herd's home (saved): where new land laid it, or where it first stood. */
+    @Nullable
+    private BlockPos home;
+    @Nullable
+    private UUID mother;
+    private List<AfricanElephantEntity> herd = List.of();
+    @Nullable
+    private AfricanElephantEntity leader;
+    private int herdCheck;
+
+    /** As the leader: what the herd does, where, the place's number (a new one sends them all off), and since and until when. */
+    Does does = Does.FEED;
+    @Nullable
+    BlockPos place;
+    int placeNumber;
+    private int doesSince, feedUntil;
+    /** The water the herd knows (saved), when it last looked for some, and the day it last drank (saved). */
+    @Nullable
+    private BlockPos water;
+    private int waterLook = -100000;
+    private long waterDay = Long.MIN_VALUE;
+
+    /** What has it on its guard, till when, whether it is near enough for the ring and a defender, and since when. */
+    @Nullable
+    LivingEntity alarm;
+    int alarmUntil, alarmSince;
+    boolean alarmHigh;
+    /** Where the calves stand while the cows stand round them (null: no calves). */
+    @Nullable
+    Vec3 ringAt;
+    /** Whether it is the one that faces the threat for the herd, and whether it runs at it now. */
+    boolean defending, charging;
+    /** Whoever hurt it or its calf, till when it goes for them. */
+    @Nullable
+    LivingEntity revengeOn;
+    int revengeUntil;
+    /** Whom it has looked at long enough: minded again only this much later, or once 3 blocks nearer than this. */
+    private int letBeId = -1, letBeUntil;
+    private double letBeAt;
+    final WarnMemory warned = new WarnMemory(600);
+    private final Wariness players = new Wariness();
+
+    /** A cow's calf on the way: ticks left, 0 due, -1 none. */
+    private int carrying = -1;
+    /** When it may push over its next tree (the day clock, saved; not chosen yet: the lowest). */
+    private long pushFrom = Long.MIN_VALUE;
+    /** Led by a game test ("Led:1b"): its own goals are off, so only where it is sent moves it. */
+    public boolean led;
+
+    /** Where its eyes go (drawn only, {@code client/AfricanElephantModel}). */
+    public final Attention attention = new Attention(20.0, AfricanElephantEntity::catchesEye);
+
+    public AfricanElephantEntity(EntityType<? extends AfricanElephantEntity> type, Level level) {
+        super(type, level);
+        life = new AnimalLife(this, DATA_LIFE);
+        moveControl = new HeavyTurn(this, MAX_TURN);
+        refreshDimensions();
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 120.0).add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.STEP_HEIGHT, 1.1).add(Attributes.ATTACK_DAMAGE, 12.0).add(Attributes.ATTACK_KNOCKBACK, 2.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0).add(Attributes.FOLLOW_RANGE, 40.0);
+    }
+
+    /** True floors (BUGS 567), and the savanna trees' leaves read as open: it walks through a crown's edge, brushing the leaves aside. */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level, AfricanElephantEntity::brushesThrough);
+    }
+
+    /** Our own trees' leaves (never the wood of a limb, nor Minecraft's leaves, which a player builds with). */
+    public static boolean brushesThrough(BlockState s) {
+        return s.getBlock() instanceof AcaciaLeavesBlock || s.getBlock() instanceof TreeLeavesBlock;
+    }
+
+    /** Whether it is an elephant asking what it bumps into: the savanna trees' leaves are nothing to one. */
+    public static boolean asks(CollisionContext context) {
+        return context instanceof EntityCollisionContext c && c.getEntity() instanceof AfricanElephantEntity;
+    }
+
+    @Override
+    protected void registerGoals() {
+        AfricanElephantGoals.register(this, goalSelector);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        AnimalLife.define(builder, DATA_LIFE);
+        builder.define(DATA_DOING, CALM);
+        builder.define(DATA_DOING_ID, 0);
+        builder.define(DATA_TUSKER, false);
+        MoveRider.define(builder, DATA_MOVE);
+    }
+
+    // --- its life and look --------------------------------------------------------------------------------------------
+
+    @Override
+    public AnimalLife life() {
+        return life;
+    }
+
+    /** A calf while young; then a cow, or a bull (a teen is a small one), and one grown bull in ten an old tusker. */
+    public Look look() {
+        if (life == null) {
+            return Look.BULL;                                // (asked while it is still being made)
+        }
+        if (life.isYoung()) {
+            return Look.CALF;
+        }
+        return !life.isMale() ? Look.COW : tusker() && grown() ? Look.TUSKER : Look.BULL;
+    }
+
+    public boolean isCalf() {
+        return life.isYoung();
+    }
+
+    public boolean grown() {
+        return life.stage().grown();
+    }
+
+    /** A grown cow. */
+    public boolean cow() {
+        return grown() && !life.isMale();
+    }
+
+    public boolean tusker() {
+        return entityData.get(DATA_TUSKER);
+    }
+
+    public void setTusker(boolean tusker) {
+        entityData.set(DATA_TUSKER, tusker);
+        grew();
+    }
+
+    /** Makes it a grown bull or cow, or a calf (laying a herd, a birth, tests). */
+    public void become(boolean calf, @Nullable Sex sex, RandomSource dice) {
+        life.setUp(calf, sex, dice);
+        entityData.set(DATA_TUSKER, life.isMale() && dice.nextInt(TUSKER_ONE_IN) == 0);
+        grew();
+        setHealth(getMaxHealth());
+    }
+
+    @Override
+    public void grew() {
+        var hp = getAttribute(Attributes.MAX_HEALTH);
+        double max = look().maxHealth * (life.stage() == LifeStage.TEEN ? 0.6 : 1.0);
+        if (hp != null && hp.getBaseValue() != max) {
+            boolean whole = getHealth() >= getMaxHealth();
+            hp.setBaseValue(max);
+            setHealth(whole ? (float) max : Math.min(getHealth(), (float) max));
+        }
+        refreshDimensions();
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_LIFE.equals(key) || DATA_TUSKER.equals(key)) {
+            refreshDimensions();
+        }
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        Look l = look();
+        return EntityDimensions.scalable(l.width / l.share, l.height / l.share).withEyeHeight(l.eyeHeight / l.share);   // (times its life's size)
+    }
+
+    /** The size its model is drawn at (1: as Neon made it). */
+    public float drawnSize() {
+        return getScale() / look().share;
+    }
+
+    // --- its herd -----------------------------------------------------------------------------------------------------
+
+    @Nullable
+    public BlockPos home() {
+        return home;
+    }
+
+    public void setHome(BlockPos home) {
+        this.home = home.immutable();
+    }
+
+    /** One with no home yet (from an egg, a summon) joins the nearest herd within 24 blocks, else its home is where it stands. */
+    private void findHome() {
+        AfricanElephantEntity near = HomeGroup.nearestWithHome(this, AfricanElephantEntity.class, 24.0, e -> e.home);
+        setHome(near != null ? near.home : blockPosition());
+    }
+
+    /** The others of its herd, nearest first (looked for again every two seconds). Server side. */
+    public List<AfricanElephantEntity> herd() {
+        if (tickCount >= herdCheck || leader != null && !leader.isAlive()) {
+            herdCheck = tickCount + 40;
+            herd = HomeGroup.find(this, AfricanElephantEntity.class, home, e -> e.home, HERD_REACH);
+            leader = this;
+            for (AfricanElephantEntity o : herd) {
+                if (LEADS.compare(o, leader) < 0) {
+                    leader = o;
+                }
+            }
+        }
+        return herd;
+    }
+
+    /** The matriarch (itself, if it leads or is alone). */
+    public AfricanElephantEntity leader() {
+        herd();
+        return leader == null ? this : leader;
+    }
+
+    /** Its place in the herd's order, the leader 0. */
+    int rank() {
+        return HomeGroup.rank(this, herd(), LEADS);
+    }
+
+    /** Whom a calf keeps by: its mother, else the matriarch. */
+    AfricanElephantEntity guardian() {
+        return mother != null && level() instanceof ServerLevel l && l.getEntity(mother) instanceof AfricanElephantEntity m && m.isAlive()
+                && distanceTo(m) < HERD_REACH ? m : leader();
+    }
+
+    /** Makes it this cow's calf. */
+    public void bornOf(AfricanElephantEntity cow) {
+        mother = cow.getUUID();
+    }
+
+    /** Whether a calf of its herd is with it. */
+    boolean withCalves() {
+        return isCalf() || herd().stream().anyMatch(e -> e.isAlive() && e.isCalf());
+    }
+
+    /** The day clock where it is (0 is 6:00, 24,000 a day, counting on over the days). */
+    long clock() {
+        return Colony.dayTimeAt(level(), blockPosition());
+    }
+
+    long day() {
+        return Math.floorDiv(clock(), 24000L);
+    }
+
+    /** What the hour asks for (the water only once a day, and only while there is some). */
+    private Does hourAsks() {
+        long t = Math.floorMod(clock(), 24000L);
+        if (t >= NIGHT_FROM && t < NIGHT_TO) {
+            return Does.SLEEP;
+        }
+        if (t >= DRINK_FROM && t < NIGHT_FROM - 1500 && waterDay != day()) {
+            return Does.WATER;
+        }
+        return t >= NOON_FROM && t < NOON_TO ? Does.SHADE : Does.FEED;
+    }
+
+    /**
+     * The leader's choosing, once a second: when the hour asks for something else, or the feeding here is done, the herd's next
+     * place: a feeding place within {@link #ROAM} of its home (one with trees rather than one without), the water, shade
+     * within 24 blocks, or where it stands for the night.
+     */
+    private void lead() {
+        if ((tickCount + getId()) % 20 != 0 || alarm != null || leader() != this) {
+            return;
+        }
+        Does now = hourAsks();
+        if (now == Does.WATER && !knowsWater()) {
+            waterDay = day();                                // no water it knows of: tomorrow again
+            return;
+        }
+        if (now == does && place != null) {
+            if (does == Does.WATER) {
+                if (drinkFrom == 0 && HomeGroup.flat(position(), place) < 8.0) {
+                    drinkFrom = tickCount;
+                }
+                if (drinkFrom != 0 ? tickCount - drinkFrom > WATER_STAY : tickCount - doesSince > WATER_TICKS) {
+                    waterDay = day();                        // drunk, or it cannot get there today
+                }
+                return;
+            }
+            if (does != Does.FEED || tickCount < feedUntil) {
+                return;
+            }
+        }
+        does = now;
+        doesSince = tickCount;
+        drinkFrom = 0;
+        BlockPos next = switch (now) {
+            case WATER -> water;
+            case SHADE -> {
+                BlockPos shade = WarthogGoals.shade(level(), blockPosition(), 24);
+                yield shade == null || deepBetween(shade) ? null : shade;
+            }
+            case SLEEP -> null;
+            case FEED -> nextFeeding();
+        };
+        if (now == Does.FEED) {
+            feedUntil = tickCount + FEED_TICKS + random.nextInt(FEED_SPREAD);
+        }
+        place = next != null ? next : blockPosition();
+        placeNumber++;
+    }
+
+    /** Since when it has been at the water. */
+    private int drinkFrom;
+
+    /** The next feeding place: of eight at random round its home, on dry grass 10 to 60 blocks off, the one with the most trees near. */
+    @Nullable
+    private BlockPos nextFeeding() {
+        BlockPos best = null;
+        double bestWorth = -1.0;
+        var forest = level() instanceof ServerLevel l ? com.antcolonies.savanna.tree.Forest.get(l) : null;
+        for (int i = 0; i < 8; i++) {
+            Vec3 at = HomeGroup.dicePoint(home, random.nextLong(), 1L, 0.0, ROAM);
+            BlockPos stand = Grazing.grassStand(level(), Mth.floor(at.x), Mth.floor(at.z), getBlockY(), 14);
+            double far = stand == null ? 0.0 : HomeGroup.flat(position(), stand);
+            if (stand == null || far < 10.0 || far > 60.0 || deepBetween(stand)) {
+                continue;
+            }
+            double worth = random.nextDouble() * 2.0 + (forest == null ? 0 : Math.min(3, forest.near(stand, 10).size()));
+            if (worth > bestWorth) {
+                bestWorth = worth;
+                best = stand;
+            }
+        }
+        return best;
+    }
+
+    /** Whether water too deep to wade lies on the straight way there: the herd keeps to its own side of a river. */
+    private boolean deepBetween(BlockPos to) {
+        double dx = to.getX() + 0.5 - getX(), dz = to.getZ() + 0.5 - getZ(), far = Math.hypot(dx, dz);
+        for (double d = 2.0; d < far; d += 2.0) {
+            BlockPos column = BlockPos.containing(getX() + dx / far * d, getY(), getZ() + dz / far * d);
+            if (com.antcolonies.colony.LandReady.at(level(), column)) {
+                BlockPos top = com.antcolonies.colony.GroundTop.cell(level(), column).below();
+                if (level().getFluidState(top).is(FluidTags.WATER) && level().getFluidState(top.below()).is(FluidTags.WATER)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether it knows of water: the one it drank at last, or one found now (at most once in half a day): every fourth column
+     * within {@link #WATER_REACH} read for its top block, the nearest wet one with a bank.
+     */
+    private boolean knowsWater() {
+        if (water != null && (!com.antcolonies.colony.LandReady.at(level(), water) || WarthogGoals.bank(level(), water, 5) != null)) {
+            return true;
+        }
+        water = null;
+        if (tickCount - waterLook < 12000) {
+            return false;
+        }
+        waterLook = tickCount;
+        BlockPos at = blockPosition();
+        List<BlockPos> wet = new java.util.ArrayList<>();
+        for (int dx = -WATER_REACH; dx <= WATER_REACH; dx += 4) {
+            for (int dz = -WATER_REACH; dz <= WATER_REACH; dz += 4) {
+                BlockPos column = at.offset(dx, 0, dz);
+                if (com.antcolonies.colony.LandReady.at(level(), column)) {
+                    BlockPos cell = com.antcolonies.colony.GroundTop.cell(level(), column);
+                    if (Math.abs(cell.getY() - at.getY()) < 20 && level().getFluidState(cell.below()).is(FluidTags.WATER)) {
+                        wet.add(cell);
+                    }
+                }
+            }
+        }
+        wet.sort(Comparator.comparingDouble(at::distSqr));
+        for (BlockPos w : wet.subList(0, Math.min(6, wet.size()))) {
+            BlockPos[] bank = WarthogGoals.bank(level(), w, 6);
+            if (bank != null && !deepBetween(bank[0])) {
+                water = bank[0];
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // --- what it does -------------------------------------------------------------------------------------------------
+
+    boolean free() {
+        return !led && home != null;
+    }
+
+    public byte doing() {
+        return entityData.get(DATA_DOING);
+    }
+
+    /** Starts a doing and its clip; the one it is on already goes on, unless it is a one-shot that has played out (it plays again). */
+    public void setDoing(byte doing) {
+        byte now = doing();
+        if (doing == now && !(oneShot(now) && playedOut())) {
+            return;
+        }
+        doingSince = tickCount;
+        entityData.set(DATA_DOING, doing);
+        entityData.set(DATA_DOING_ID, entityData.get(DATA_DOING_ID) + 1);
+    }
+
+    /** How far into its doing's clip it is (clip ticks; below 0 while the clip is still being eased into). */
+    int clipTick() {
+        return tickCount - doingSince - BLEND;
+    }
+
+    static boolean oneShot(byte doing) {
+        return doing > CALM && doing < DOING_CLIPS.length && !clips().loops(DOING_CLIPS[doing]);
+    }
+
+    boolean playedOut() {
+        byte d = doing();
+        return oneShot(d) && clipTick() >= clips().ticks(DOING_CLIPS[d]);
+    }
+
+    /** Whether a one-shot still plays. */
+    boolean busy() {
+        return oneShot(doing()) && !playedOut();
+    }
+
+    private static byte doingOf(String clip) {
+        return (byte) Math.max(CALM, List.of(DOING_CLIPS).indexOf(clip));
+    }
+
+    /** Asks for a doing: its clip map walks the way there (up first, or down, then the clip). True once on it. */
+    boolean want(byte doing) {
+        setDoing(doingOf(clipMap.toward(DOING_CLIPS[doing()], playedOut(), DOING_CLIPS[doing])));
+        return doing() == doing;
+    }
+
+    /** Asks to be on its feet to move off: up from lying first, a standing clip stopped. True once it may. */
+    boolean onFeet() {
+        String way = clipMap.way(DOING_CLIPS[doing()], playedOut(), ClipMap.STANDING);
+        setDoing(way == null ? CALM : doingOf(way));
+        return way == null;
+    }
+
+    /** Whether it lies (or is on its way down or up). */
+    public boolean down() {
+        byte d = doing();
+        return d >= REST_DOWN && d <= REST_UP;
+    }
+
+    /** The speed setting that moves it this many blocks a second on level land (the honey badger's sum). */
+    double speedFor(double blocksPerSecond) {
+        return Math.sqrt(blocksPerSecond / 20.0 * 0.454) / getAttributeValue(Attributes.MOVEMENT_SPEED);
+    }
+
+    /** Where its trunk's tip comes down ahead of it. */
+    Vec3 trunkTip() {
+        double r = yBodyRot * Mth.DEG_TO_RAD, ahead = look().trunk * drawnSize();
+        return position().add(-Math.sin(r) * ahead, 0.0, Math.cos(r) * ahead);
+    }
+
+    /** Whether he feels like pushing a tree over: a grown bull, feeding by day in peace, his last one 8 days ago. */
+    boolean wantsToPush() {
+        if (!grown() || !life.isMale() || alarm != null || down() || hourAsks() != Does.FEED) {
+            return false;
+        }
+        if (pushFrom == Long.MIN_VALUE) {
+            pushFrom = clock() + (long) (random.nextDouble() * PUSH_EVERY);
+        }
+        return clock() >= pushFrom && level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+    }
+
+    /** His next tree so much later (ticks). */
+    public void pushNext(long later) {
+        pushFrom = clock() + later;
+    }
+
+    // --- danger -------------------------------------------------------------------------------------------------------
+
+    private static double catchesEye(Entity seen, double distance, boolean moving) {
+        if (seen instanceof Player p) {
+            return Attention.playerInReach(p, distance, 16.0, 8.0) && !p.isSpectator() ? 0.6 : 0;
+        }
+        if (seen instanceof LionEntity) {
+            return 0.5;
+        }
+        return moving && distance < 9.0 && !(seen instanceof AfricanElephantEntity) ? 1.5 : 0;
+    }
+
+    /** Whether it runs at something now (what other animals run from; {@link #scareReach}). */
+    public boolean charging() {
+        return charging;
+    }
+
+    /** How near other animals let this one come before they make way (blocks): a step aside as it walks up, more from one on its guard, well off from a charge; one that stands or sleeps bothers nobody. */
+    public double scareReach() {
+        return isCalf() ? 0.0 : charging ? 12.0 : alarmHigh ? 8.0 : walking() && !down() ? 4.0 : 0.0;
+    }
+
+    /** What it minds: a player (one who keeps still for ten seconds no more), a grown lion; with calves about also a hyena, and a crocodile out of the water. */
+    private boolean minds(LivingEntity e, boolean calves) {
+        if (!e.isAlive() || e.isInvisible()) {
+            return false;
+        }
+        if (e instanceof Player p) {
+            return !p.isSpectator() && players.minds(p, tickCount);
+        }
+        if (e instanceof LionEntity lion) {
+            return !lion.isCub() && !lion.frozen();
+        }
+        return calves && (e instanceof SpottedHyenaEntity h && !h.isCub() || e instanceof CrocodileEntity c && !c.isUnderWater());
+    }
+
+    /** How near it lets one come before it looks up (blocks), before it warns, and, warned, before it charges in earnest. */
+    static double noticeReach(LivingEntity e) {
+        return e instanceof Player p ? p.isCrouching() ? 8.0 : 16.0 : e instanceof LionEntity ? 18.0 : 10.0;
+    }
+
+    double warnReach(LivingEntity e) {
+        double near = e instanceof Player p ? p.isCrouching() ? 5.0 : 9.0 : e instanceof LionEntity ? 10.0 : 6.0;
+        return withCalves() ? near + 2.0 : near;
+    }
+
+    double chargeReach(LivingEntity e) {
+        double near = e instanceof Player p ? p.isCrouching() ? 4.0 : 6.0 : e instanceof LionEntity ? 8.0 : 5.0;
+        return withCalves() ? near + 1.0 : near;
+    }
+
+    /** Every grown one looks about twice a second (asleep half as far) and puts its herd on its guard. */
+    private void watch() {
+        if ((tickCount + getId()) % 10 != 0 || isCalf()) {
+            return;
+        }
+        boolean calves = withCalves();
+        LivingEntity worst = null;
+        double worstShare = 1.0;
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(17.0, 6.0, 17.0), e -> minds(e, calves))) {
+            double share = distanceTo(e) / noticeReach(e) * (down() ? 2.0 : 1.0);
+            if (share < worstShare && hasLineOfSight(e)) {
+                worstShare = share;
+                worst = e;
+            }
+        }
+        if (worst == null) {
+            return;
+        }
+        double d = distanceTo(worst);
+        boolean high = d < warnReach(worst);
+        if (!high && down() || worst.getId() == letBeId && tickCount < letBeUntil && d > letBeAt - 3.0) {
+            return;
+        }
+        Vec3 ring = high && calves ? ringPlace() : null;
+        guard(worst, high, ring);
+        for (AfricanElephantEntity m : herd()) {
+            if (m.isAlive() && m.distanceTo(worst) < (high ? 40.0F : 20.0F) && (high || !m.down())) {
+                m.guard(worst, high, ring);
+            }
+        }
+    }
+
+    /** Puts it on its guard against this one (or keeps it so). */
+    void guard(LivingEntity e, boolean high, @Nullable Vec3 ring) {
+        boolean fresh = alarm == null || !alarm.isAlive();
+        if (!fresh && alarm != e && !(high && !alarmHigh)) {
+            return;
+        }
+        if (fresh || high && !alarmHigh) {
+            alarm = e;
+            alarmHigh = high;
+            alarmSince = tickCount;
+            ringAt = ring;
+        }
+        alarmUntil = tickCount + (alarmHigh ? 100 : 40);
+    }
+
+    /** It has looked at this one long enough. */
+    void letBe(LivingEntity e) {
+        letBeId = e.getId();
+        letBeUntil = tickCount + 1200;
+        letBeAt = distanceTo(e);
+        for (AfricanElephantEntity m : herd()) {
+            if (m.alarm == e || m.alarm == null) {
+                m.letBeId = letBeId;
+                m.letBeUntil = m.tickCount + 1200;
+                m.letBeAt = m.distanceTo(e);
+                m.alarmUntil = m.defending ? m.alarmUntil : 0;   // (the herd settles as one: no mate starts the warning over)
+            }
+        }
+    }
+
+    /** Where the calves are to stand: by the cow nearest to them. */
+    @Nullable
+    private Vec3 ringPlace() {
+        for (AfricanElephantEntity m : herd()) {
+            if (m.isAlive() && m.isCalf()) {
+                AfricanElephantEntity by = m.guardian();
+                return (by == m ? m : by).position();
+            }
+        }
+        return null;
+    }
+
+    /** A falling tree and its limbs do an elephant nothing: he stands beside the one he pushes. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return super.isInvulnerableTo(source) || source.is(com.antcolonies.savanna.tree.TreeFall.FALLING_TREE)
+                || source.is(com.antcolonies.savanna.tree.Forest.FALLING_BRANCH);
+    }
+
+    /** Hurt, a grown one goes for whoever did it, and its herd is on its guard; for a hurt calf the two nearest grown ones do. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (!hit || level().isClientSide || !isAlive() || !free() || !(source.getEntity() instanceof LivingEntity by) || by instanceof AfricanElephantEntity) {
+            return hit;
+        }
+        Vec3 ring = withCalves() ? ringPlace() : null;
+        guard(by, true, ring);
+        herd().forEach(m -> m.guard(by, true, ring));
+        if (Anger.canBeFoe(by)) {
+            if (!isCalf()) {
+                revenge(by);
+            } else {
+                herd().stream().filter(m -> !m.isCalf() && m.distanceTo(this) < 32.0F).limit(2).forEach(m -> m.revenge(by));
+            }
+        }
+        return true;
+    }
+
+    /** Whoever hurts it comes before whatever else it was on its guard against. */
+    private void revenge(LivingEntity on) {
+        alarm = on;
+        alarmHigh = true;
+        alarmUntil = tickCount + 100;
+        revengeOn = on;
+        revengeUntil = tickCount + 300;
+    }
+
+    // --- its body -----------------------------------------------------------------------------------------------------
+
+    /** Its block moves' rider (both sides): the grown one's or the calf's. */
+    public MoveRider rider() {
+        return isCalf() ? calfRider : rider;
+    }
+
+    /** On a block move its move places it; else it walks as any animal. */
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (!rider().travel(mayStartMove())) {
+            super.travel(travelVector);
+        }
+    }
+
+    /** Whether a block move may start: calm, at a walk, and drawn about as big as the move was made (a teen, or a big calf, takes the plain step). */
+    private boolean mayStartMove() {
+        return doing() == CALM && alarm == null && !isDeadOrDying() && Math.abs(drawnSize() - 1.0F) < 0.12F
+                && "walk".equals(gaits().pick(Gaits.perSize(stride, drawnSize())).clip());
+    }
+
+    private Gaits gaits() {
+        return isCalf() ? calfGaits : gaits;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        rider().noteMoved();
+        double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
+        if (moved > 0.004) {
+            stride = tickCount - movedTick > WALK_HOLD ? moved : stride + (moved - stride) * 0.5;
+            movedTick = tickCount;
+        } else if (Math.abs(Mth.wrapDegrees(yBodyRot - yBodyRotO)) > 1.0F) {
+            stride = 0.045;                                  // turning on the spot: its feet step round
+            movedTick = tickCount;
+        }
+        if (level().isClientSide) {
+            attention.tick(this);
+            return;
+        }
+        if (rider().play() != null && (hurtTime > 0 || doing() != CALM)) {
+            rider().cut();
+        }
+        if (!isAlive()) {
+            return;
+        }
+        beats();
+        if (home == null) {
+            findHome();
+        }
+        if (led) {
+            return;
+        }
+        if (alarm != null && tickCount > alarmUntil + 5) {
+            alarm = null;                                    // (gone before its guard was up)
+            alarmHigh = false;
+        }
+        if (isInWater() && getFluidHeight(FluidTags.WATER) > AfricanElephantGoals.WADES) {
+            deepAt = tickCount;
+        }
+        watch();
+        lead();
+        breed();
+        if (playedOut()) {
+            setDoing(doingOf(clipMap.after(DOING_CLIPS[doing()])));   // what its clip map says it leads into
+        }
+    }
+
+    /** What its clips do at their own beats: the call, the stomp, the dust over its back, the drops off its trunk. */
+    private void beats() {
+        int t = clipTick();
+        if (!(level() instanceof ServerLevel level)) {
+            return;
+        }
+        switch (doing()) {
+            case TRUMPET -> {
+                if (t == CALL_AT) {
+                    trumpet();
+                }
+            }
+            case FLARE -> {
+                if (t == STOMP_AT) {
+                    playSound(SoundEvents.GENERIC_BIG_FALL, 1.5F, 0.6F);
+                    soil(level, position().add(0, 0.1, 0), 20, 1.2);
+                }
+            }
+            case DUST -> {
+                if (t >= DUST_AT && t < DUST_AT + 12 && t % 2 == 0) {
+                    soil(level, position().add(0, getBbHeight() * 0.95, 0), 10, getBbWidth() * 0.4);
+                }
+                if (t == DUST_AT) {
+                    playSound(SoundEvents.SAND_FALL, 1.0F, 0.6F);
+                }
+            }
+            case DRINK -> {
+                Vec3 tip = trunkTip();
+                if (t == 14) {
+                    playSound(SoundEvents.GENERIC_DRINK, 1.0F, 0.5F);
+                } else if (t > 40 && t < 60 && t % 4 == 0) {
+                    level.sendParticles(ParticleTypes.FALLING_WATER, tip.x, getY() + getBbHeight() * 0.45, tip.z, 3, 0.15, 0.1, 0.15, 0.0);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Bits of the ground it stands on, thrown up. */
+    private void soil(ServerLevel level, Vec3 at, int count, double spread) {
+        BlockState ground = level.getBlockState(blockPosition().below());
+        if (ground.isAir() || !ground.getFluidState().isEmpty()) {
+            return;
+        }
+        BlockState dirt = ground.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) ? net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState() : ground;
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, dirt), at.x, at.y, at.z, count, spread, 0.2, spread, 0.05);
+    }
+
+    /** Whether it is on the move (drawing only). */
+    public boolean walking() {
+        return tickCount - movedTick <= WALK_HOLD;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !down() && super.isPushable();
+    }
+
+    /** Drawn while its trunk, tusks or tail are still in sight. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(6.0 * drawnSize(), 1.5, 6.0 * drawnSize());
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distanceSqr) {
+        double reach = 160.0 * getViewScale();
+        return distanceSqr < reach * reach;
+    }
+
+    // --- calves -------------------------------------------------------------------------------------------------------
+
+    /**
+     * A cow's breeding, slow: a grown cow with a grown bull within {@link #BULL_NEAR} and room for one more carries for four
+     * days, and drops one calf by day while nothing is the matter; then she waits out her life file's days. The limit counts
+     * every elephant within 48 blocks and every calf on the way, so a herd grows to it and stops.
+     */
+    private void breed() {
+        if (!(level() instanceof ServerLevel level) || !cow()) {
+            return;
+        }
+        if (carrying > 0) {
+            carrying--;
+        } else if (carrying == 0) {
+            if ((tickCount + getId()) % 20 == 0 && alarm == null && !down() && onGround() && !isInWater() && hourAsks() != Does.SLEEP) {
+                carrying = -1;
+                giveBirth(level);
+            }
+        } else if ((tickCount + getId()) % BREED_LOOK == 0 && life.readyToBreed() && roomToBreed(level)
+                && !level.getEntitiesOfClass(AfricanElephantEntity.class, getBoundingBox().inflate(BULL_NEAR, 16.0, BULL_NEAR),
+                        e -> e.isAlive() && e.grown() && e.life.isMale()).isEmpty()) {
+            life.bred();
+            carrying = GESTATION;
+        }
+    }
+
+    public boolean roomToBreed(ServerLevel level) {
+        int count = 0;
+        for (AfricanElephantEntity e : level.getEntitiesOfClass(AfricanElephantEntity.class, getBoundingBox().inflate(RoomToBreed.REACH), LivingEntity::isAlive)) {
+            count += e.carrying >= 0 ? 2 : 1;
+        }
+        return count < life.numbers().localLimit();
+    }
+
+    /** Her calf is born at her side, of her herd. */
+    @Nullable
+    public AfricanElephantEntity giveBirth(ServerLevel level) {
+        AfricanElephantEntity born = SavannaEntities.AFRICAN_ELEPHANT.get().create(level);
+        if (born == null) {
+            return null;
+        }
+        born.become(true, null, random);
+        born.life.setAge(0);
+        born.grew();
+        double r = yBodyRot * Mth.DEG_TO_RAD;
+        for (int side : new int[] {1, -1, 0}) {
+            born.moveTo(getX() + Math.cos(r) * 2.4 * side, getY(), getZ() + Math.sin(r) * 2.4 * side, yBodyRot, 0.0F);
+            if (level.noCollision(born)) {
+                break;
+            }
+        }
+        born.setYBodyRot(yBodyRot);
+        born.home = home;
+        born.bornOf(this);
+        level.addFreshEntity(born);
+        return born;
+    }
+
+    public int carryingLeft() {
+        return carrying;
+    }
+
+    public void setCarrying(int ticks) {
+        carrying = ticks;
+    }
+
+    // --- the world ----------------------------------------------------------------------------------------------------
+
+    /** Its death clip played to its end, its body stays as a carcass, lying just so; one in deep water sinks away. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime >= clips().ticks("death") + BLEND && !level().isClientSide() && !isRemoved()) {
+            if (level() instanceof ServerLevel level && getFluidHeight(FluidTags.WATER) < getBbHeight() * 0.4) {
+                RemainsEntity.leave(level, RemainsEntity.Kind.ELEPHANT, position(), yBodyRot, getScale(), look().ordinal());
+            } else {
+                level().broadcastEntityEvent(this, (byte) 60);
+            }
+            remove(Entity.RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData data) {
+        SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
+        var follow = getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow != null) {
+            follow.removeModifiers();                        // Minecraft's random bonus off: its reaches are rules
+        }
+        become(false, null, level.getRandom());
+        return out;
+    }
+
+    /** Laid with new land and kept for good: never removed far away. */
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
+    }
+
+    @Override
+    public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
+        return true;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        life.save(tag);
+        tag.putBoolean("tusker", tusker());
+        if (home != null) {
+            tag.put("home", NbtUtils.writeBlockPos(home));
+        }
+        if (water != null) {
+            tag.put("water", NbtUtils.writeBlockPos(water));
+        }
+        if (mother != null) {
+            tag.putUUID("mother", mother);
+        }
+        if (waterDay != Long.MIN_VALUE) {
+            tag.putLong("water_day", waterDay);
+        }
+        tag.putInt("carrying", carrying);
+        if (pushFrom != Long.MIN_VALUE) {
+            tag.putLong("push_from", pushFrom);
+        }
+        if (led) {
+            tag.putBoolean("Led", true);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        float health = getHealth();
+        life.load(tag);
+        entityData.set(DATA_TUSKER, tag.getBoolean("tusker"));
+        grew();
+        if (tag.contains("Health")) {
+            setHealth(health);
+        }
+        home = NbtUtils.readBlockPos(tag, "home").orElse(null);
+        water = NbtUtils.readBlockPos(tag, "water").orElse(null);
+        mother = tag.hasUUID("mother") ? tag.getUUID("mother") : null;
+        waterDay = tag.contains("water_day") ? tag.getLong("water_day") : Long.MIN_VALUE;
+        carrying = tag.contains("carrying") ? tag.getInt("carrying") : -1;
+        pushFrom = tag.contains("push_from") ? tag.getLong("push_from") : Long.MIN_VALUE;
+        led = tag.getBoolean("Led");
+    }
+
+    /** Sends a led one somewhere at a walk (tests). */
+    public void sendForTests(BlockPos to) {
+        getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, speedFor(WALK_PACE));
+    }
+
+    /** What it is about, for tests' messages. */
+    public String about() {
+        AfricanElephantEntity l = leader();
+        return look() + " doing " + DOING_CLIPS[doing()] + ", the herd " + l.does + " at " + l.place + ", alarm "
+                + (alarm == null ? "-" : alarm.getName().getString() + (alarmHigh ? " near" : "") + String.format(" %.1f off", distanceTo(alarm)))
+                + (defending ? ", defending" : "") + (charging ? ", charging" : "") + ", " + herd().size() + " mates, at " + blockPosition();
+    }
+
+    // --- sounds (Neon made none yet: Minecraft's own as stand-ins) ----------------------------------------------------
+
+    void trumpet() {
+        playSound(SoundEvents.RAVAGER_ROAR, isCalf() ? 0.8F : 2.5F, isCalf() ? 1.9F : 1.45F);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return down() ? null : SoundEvents.RAVAGER_AMBIENT;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 900;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.6F;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.RAVAGER_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.RAVAGER_DEATH;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return (isCalf() ? 1.3F : 0.6F) + (random.nextFloat() - 0.5F) * 0.08F;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(SoundEvents.RAVAGER_STEP, isCalf() ? 0.08F : charging ? 0.8F : 0.25F, isCalf() ? 1.3F : 0.75F);
+    }
+
+    // --- clips --------------------------------------------------------------------------------------------------------
+
+    /** The grown ones' clips as their file says them; the calf's have the same names and, but for its gaits and steps, lengths. */
+    static Clips clips() {
+        return Clips.of(AfricanElephantEntity.class, SavannaMod.MODID, "african_elephant");
+    }
+
+    private static final java.util.Map<String, RawAnimation> MOVE_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle"), DEATH = RawAnimation.begin().thenPlayAndHold("death"),
+            DEATH_DOWN = RawAnimation.begin().thenPlayAndHold("death_down");
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((e, clip, tick) -> e.rider().clock(clip, tick)));
+    }
+
+    /** How fast its idling and lying play: 0.92 to 1.08 of their speed, fixed for each elephant. */
+    private double loopRate() {
+        return 0.92 + 0.16 * (Math.floorMod(getUUID().getLeastSignificantBits() ^ getUUID().getMostSignificantBits(), 1000L) / 999.0);
+    }
+
+    private PlayState animate(AnimationState<AfricanElephantEntity> state) {
+        AnimationController<AfricanElephantEntity> player = state.getController();
+        player.setAnimationSpeed(1.0);
+        byte d = doing();
+        if (isDeadOrDying()) {
+            return state.setAndContinue(d == REST_DOWN || d == REST ? DEATH_DOWN : DEATH);
+        }
+        BlockMoves.Play move = rider().play();
+        if (move != null) {
+            if (move.turning(level().getGameTime())) {
+                player.setAnimationSpeed(0.5);               // turning square to the step first, its feet stepping round
+                return state.setAndContinue(gaits().of("walk").loop());
+            }
+            return state.setAndContinue(MOVE_CLIPS.computeIfAbsent((isCalf() ? CALF_MOVES : MOVES).clip(move), n -> RawAnimation.begin().thenPlayAndHold(n)));
+        }
+        int id = entityData.get(DATA_DOING_ID);
+        if (id != shownDoingId) {
+            shownDoingId = id;
+            if (d != CALM) {
+                player.forceAnimationReset();                // a new doing: its clip from the start
+            }
+        }
+        if (d > CALM && d < DOING_CLIPS.length) {
+            if (d == REST || d == ALERT) {
+                player.setAnimationSpeed(loopRate());
+            }
+            return state.setAndContinue(clips().anim(DOING_CLIPS[d]));
+        }
+        if (walking()) {
+            // its gait by how fast it goes, each clip's pace following its stride so its feet never slide
+            double s = Gaits.perSize(stride, drawnSize());
+            Gaits.Gait gait = gaitShift.shown(gaits().pick(s), s, player);
+            player.setAnimationSpeed(gait.rate(s));
+            return state.setAndContinue(gait.loop());
+        }
+        player.setAnimationSpeed(loopRate());
+        return state.setAndContinue(IDLE);
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+}

@@ -1,5 +1,7 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.savanna.registry.AcaciaBlocks;
+import com.antcolonies.savanna.registry.TreeBlocks;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -7,7 +9,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -71,6 +76,13 @@ public class AcaciaLeavesBlock extends Block {
         return rim;
     }
 
+    /** Creative's middle mouse button: a new acacia's crown has no item of its own, it gives its tree's leaves (review R21-56). */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return asItem() != Items.AIR ? super.getCloneItemStack(level, pos, state)
+                : new ItemStack(state.is(AcaciaBlocks.CAMEL_THORN.leaves().get()) ? TreeBlocks.CAMEL_THORN.leaves() : TreeBlocks.UMBRELLA_THORN.leaves());
+    }
+
     /** What leaf a new acacia's block holds: {@link #NONE}, {@link #CUBE} or {@link #RIM_LEAF}. */
     public static int leafKind(BlockState s) {
         if (s.getBlock() instanceof AcaciaLeavesBlock l) {
@@ -94,6 +106,12 @@ public class AcaciaLeavesBlock extends Block {
     @Override
     protected boolean skipRendering(BlockState state, BlockState adjacent, Direction dir) {
         return hidesSide(rim ? RIM_LEAF : CUBE, leafKind(adjacent), dir);
+    }
+
+    /** Nothing to an elephant, which walks through a crown's edge; as it looks to anyone else. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return com.antcolonies.savanna.animal.AfricanElephantEntity.asks(context) ? Shapes.empty() : super.getCollisionShape(state, level, pos, context);
     }
 
     @Override

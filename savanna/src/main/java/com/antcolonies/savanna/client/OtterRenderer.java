@@ -115,4 +115,10 @@ public class OtterRenderer extends BoneMeshRenderer<OtterEntity> {
     protected float getDeathMaxRotation(OtterEntity otter) {
         return 0;
     }
+
+    /** The shadow follows its own size (a pup's is a pup's). */
+    @Override
+    protected float getShadowRadius(OtterEntity otter) {
+        return super.getShadowRadius(otter) * otter.getScale();
+    }
 }

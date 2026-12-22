@@ -4,6 +4,11 @@
     "antcolonies:umbrella_thorn_log",
     "antcolonies:umbrella_thorn_wood",
     "antcolonies:umbrella_thorn_wood_spores",
-    "antcolonies:umbrella_thorn_wood_wound"
+    "antcolonies:umbrella_thorn_wood_wound",
+    "antcolonies:bleached_log",
+    "antcolonies:peeling_bleached_log",
+    "antcolonies:bleached_wood",
+    "antcolonies:bleached_wood_spores",
+    "antcolonies:bleached_wood_wound"
   ]
 }

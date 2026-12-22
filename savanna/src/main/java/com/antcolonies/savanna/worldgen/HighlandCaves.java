@@ -908,6 +908,42 @@ public final class HighlandCaves {
         }
     }
 
+    /**
+     * The big cave nearest a spot within so many blocks, for the command; null: none. The steppes are taken from the spot
+     * outward and only as long as one could hold a nearer cave than the best so far: a steppe's caves cost a second or
+     * two the first time they are asked for (review R17-4).
+     */
+    @Nullable Cave nearest(int x, int z, int within, Around around) {
+        Steppes whole = land.steppes();
+        Cave best = null;
+        double far = within;
+        if (whole == null) {
+            for (Cave cave : bigs(x, z, within, around)) {
+                if (Math.hypot(cave.x - x, cave.z - z) <= far) {
+                    best = cave;
+                    far = Math.hypot(cave.x - x, cave.z - z);
+                }
+            }
+            return best;
+        }
+        for (int out = 0; (out - 1) * Steppes.SQUARE - STEPPE_REACH <= far; out++) {
+            List<Steppes.Steppe> steppes = new ArrayList<>(whole.ring(x, z, out));
+            steppes.sort(Comparator.comparingDouble(s -> Math.hypot(s.x - x, s.z - z)));
+            for (Steppes.Steppe s : steppes) {
+                if (Math.max(Math.abs(s.x - x), Math.abs(s.z - z)) - STEPPE_REACH > far) {
+                    continue;
+                }
+                for (Cave cave : of(s, around)) {
+                    if (Math.hypot(cave.x - x, cave.z - z) <= far) {
+                        best = cave;
+                        far = Math.hypot(cave.x - x, cave.z - z);
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
     /** The big caves whose parts may lie within so many blocks of a spot. */
     List<Cave> bigs(int x, int z, int within, Around around) {
         List<Cave> out = new ArrayList<>();

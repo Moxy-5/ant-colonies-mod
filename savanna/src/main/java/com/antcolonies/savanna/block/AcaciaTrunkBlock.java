@@ -2,6 +2,8 @@ package com.antcolonies.savanna.block;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.antcolonies.savanna.registry.AcaciaBlocks;
+import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.tree.acacia.TrunkCuts;
 import com.mojang.serialization.MapCodec;
 
@@ -9,7 +11,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -129,6 +133,15 @@ public class AcaciaTrunkBlock extends Block implements EntityBlock {
             TrunkCuts.woodGone(server, pos, state, level.getBlockEntity(pos) instanceof AcaciaTrunkBlockEntity be ? be : null);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** Creative's middle mouse button gives the log it chops to: it has no item of its own (review R21-56). */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        if (!isCharred(state) && state.hasProperty(AcaciaDeadTrunkBlock.DEAD_BARK) && state.getValue(AcaciaDeadTrunkBlock.DEAD_BARK) == AcaciaDeadTrunkBlock.Dead.PEEL) {
+            return new ItemStack(TreeBlocks.PEELING_BLEACHED_LOG);
+        }
+        return new ItemStack(AcaciaBlocks.log(this == AcaciaBlocks.UMBRELLA_THORN.trunk().get(), this instanceof AcaciaDeadTrunkBlock, isCharred(state)));
     }
 
     /** Whether a block is a new acacia's trunk with a cut side. */

@@ -87,6 +87,15 @@ spider and small insects, 17 the making of new land, 18 trees, plants and blocks
 own files each, the lead checking every grade A finding; the grade A findings are fixed after each round when the fix does
 not change play. Each round's file says where it stands.
 
+**Round 20, the second, slower read (2026-12-21, the user: "re review ... to cut out as many bugs as possible", 15 readers):**
+the big animals no round had read, the other animals, bees, insects and trees again, and four faults followed through all of
+them (the clock, saving, places out of reach, water and sudden ends): `docs/reviews/full/round-20-second-read.md`. Not read:
+the making of new land, small plants, the drawing.
+
+**Round 21, the slow read of what round 20 left out (2026-12-21, 15 readers):** the river animals, eagle and vulture, shared body,
+new land, tree placing, plants and blocks, items and data, drawing and sound, lag and two players, and the fixes of round 20
+themselves: `docs/reviews/full/round-21-slow-read.md`.
+
 ## What every round looks for (the user's order, 2026-11-23: lag first, then behaviours that fight, then bugs)
 
 ### 1. Lag (high tick times)

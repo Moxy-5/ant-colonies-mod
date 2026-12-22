@@ -62,6 +62,9 @@ final class GroveVoices {
             look(land, steppe, open > 0, eye, now);
             Place crown = nearest(eye);
             WIND.set(gust * (1 - 0.5 * rain), crown == null ? FAR : crown.far(eye)).open(gust * (1 - 0.5 * rain), open);
+            if (muted()) {
+                return;
+            }
             if (crown != null && (rustle == null || rustle.isStopped() || lost(rustle, rustle.born))) {
                 rustle = start(new Rustle(crown, GroveVoices::nearest, () -> WIND.tree));
             }
@@ -107,6 +110,15 @@ final class GroveVoices {
         return mc.level != null && mc.level.getGameTime() - born > 40 && !mc.getSoundManager().isActive(voice);
     }
 
+    /**
+     * Whether the Ambient/Environment slider is all the way down. Minecraft drops a voice's channel then and still calls it active
+     * ({@link #lost} never sees it), so it would stay silent once the slider is up again: every voice here ends itself instead
+     * and a new one starts later (review R19-4).
+     */
+    static boolean muted() {
+        return Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.AMBIENT) <= 0;
+    }
+
     private static Place nearest(Vec3 eye) {
         Place best = null;
         for (Place p : CROWNS) {
@@ -148,7 +160,7 @@ final class GroveVoices {
             if (eye != Vec3.ZERO) {
                 crown = nearest.apply(eye);
             }
-            if (crown == null && volume <= 0.001F) {
+            if (muted() || crown == null && volume <= 0.001F) {
                 stop();
                 return;
             }
@@ -186,7 +198,7 @@ final class GroveVoices {
         @Override
         public void tick() {
             float wanted = (float) loud.getAsDouble();
-            if (wanted <= 0 && volume <= 0.001F) {
+            if (muted() || wanted <= 0 && volume <= 0.001F) {
                 stop();
                 return;
             }

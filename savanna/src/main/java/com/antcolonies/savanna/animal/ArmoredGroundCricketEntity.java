@@ -162,13 +162,13 @@ public class ArmoredGroundCricketEntity extends PreyInsect implements SingingIns
         return 6;
     }
 
-    /** Remains with something left on them within 8 blocks (a kill, a spider's bolus), nearest first. */
+    /** Remains with something left on them within 8 blocks (a kill, a spider's bolus; none in water), nearest first. */
     @Override
     @Nullable
     protected Entity foodEntity() {
         RemainsEntity best = null;
         double bestD = 64.0;
-        for (RemainsEntity r : level().getEntitiesOfClass(RemainsEntity.class, getBoundingBox().inflate(8.0, 2.0, 8.0), r -> r.bitesLeft() > 0)) {
+        for (RemainsEntity r : level().getEntitiesOfClass(RemainsEntity.class, getBoundingBox().inflate(8.0, 2.0, 8.0), r -> r.bitesLeft() > 0 && !r.isInWater())) {
             double d = distanceToSqr(r);
             if (d < bestD) {
                 bestD = d;
