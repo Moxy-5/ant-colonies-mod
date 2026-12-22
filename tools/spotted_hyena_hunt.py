@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 from model_parts import euler, mat_mul, mat_vec, rot, transpose, vadd, vsub  # noqa: E402
+from motion_kit import spline, stride  # noqa: E402
 
 FEET = ("fl", "fr", "bl", "br")
 
@@ -90,10 +91,31 @@ def as_lab(pose):
             for b, c in pose.items()}
 
 
+def track(t, keys):
+    """A word's value at t from its keys [(time, number or list), ...]: smooth through every key, never past one (so an
+    accent stays as sharp as its keys are close), at rest at both ends."""
+    if isinstance(keys[0][1], (list, tuple)):
+        return [spline(t, [(k, v[i]) for k, v in keys]) for i in range(len(keys[0][1]))]
+    return spline(t, keys)
+
+
+def layered(st, d):
+    """The stance st with these amounts added (lists number by number; feet by foot)."""
+    out = dict(st)
+    for k, v in d.items():
+        if isinstance(v, dict):
+            out[k] = {f: ([a + b for a, b in zip(out[k].get(f, [0, 0, 0]), v[f])] if isinstance(v[f], (list, tuple))
+                          else out[k].get(f, 0.0) + v[f]) if f in v else out[k][f] for f in set(out[k]) | set(v)}
+        elif isinstance(v, (list, tuple)):
+            out[k] = [a + b for a, b in zip(out[k], v)]
+        else:
+            out[k] = out[k] + v
+    return out
+
+
 def gait_stance(sp, t, rests):
     """A gait of the maker's ladder (its spec sp) at t as a stance: number for number the game's own clip (the maker's
     _build_gait_clip), so a move layered on it keeps the gait's feet. rests: the rig's legs."""
-    from motion_kit import stride
     u = (t / sp["length"]) % 1.0
     w = 2.0 * math.pi * u
     bound = sp["duty_f"] < 0.5
@@ -116,3 +138,87 @@ def gait_stance(sp, t, rests):
                   tail=[sp["tail_up"] + math.cos(w) * (5.0 if bound else 2.5),
                         sp["tail_up"] * 0.35 + math.cos(w - 0.5) * 4.0, sp["tail_up"] * 0.20 + math.cos(w - 1.0) * 4.0],
                   sway=[-sw, -sw * 1.1, -sw * 1.2], feet=feet, toe=toe)
+
+
+# --- run_bite ------------------------------------------------------------------------------------------------------------
+# The story. She has run level with the leg for a stride. Ears up, she marks it; her hind legs throw her front up and she
+# spends that height: head first, jaws wide, she drops on the hock just as the forefoot under her lands to catch her. The
+# leg kicks on and takes her head with it, up and forward, until it tears out of her teeth. The next push of the hind legs
+# has her head up again; she shakes the sting off in one stride, ears up: again.
+# Chosen from three (weight and ground / the hunter's / the prey's): the weight version's bones, because the bite falls on
+# a foot that is there to take it (fl is down 0.56 to 0.75, so the bite goes to her LEFT; for the other side the whole clip
+# is mirrored, gait and all); the hunter's "mark" and "again" (without them she bites like a machine, for no reason); the
+# prey's long drag (the leg moves her, not she the leg) and its shake.
+RUN_BITE = 1.68                      # three strides of the sprint: it starts and ends in step with it
+RUN_BITE_AT = 0.58                   # the teeth close
+_RUN_BITE = [
+    (0.00, {}),
+    (0.20, dict(at=[0, -.5, .3], body=[1, 0, 0], neck=[4, -6, 0], head=[7, -14, 3], jaw=-12, ear_back=-22, tail=[8, 10, 12])),
+    (0.38, dict(at=[-1, .8, 2], body=[-7, 5, -5], chest=[-7, 6, 0], hips=[8, -4, 0], neck=[-26, -14, 0], head=[18, -24, 6],
+                jaw=-8, ear_back=-20, tail=[-25, -10, -5], sway=[-8, -8, -6])),
+    (0.49, dict(at=[.8, .4, .2], body=[1.2, -6, 4], chest=[-3, -14, 4], hips=[4, 6, -2], neck=[-10, -26, 0], head=[4, -30, 18],
+                jaw=20, ear_back=32, hackle=.12, tail=[10, 10, 5], sway=[10, 6, 2])),
+    (0.58, dict(at=[1.4, -.9, -2.6], body=[8, -11, 10], chest=[1, -14, 6], hips=[-4, 15, -12], neck=[-2, -24, 0],
+                head=[11, -28, 28], jaw=-14, ear_back=32, hackle=.2, tail=[45, 30, 20], sway=[22, 16, 10])),
+    (0.72, dict(at=[.8, -2.2, -1.4], body=[1, -8, 0], chest=[-2, -15, 2], hips=[4, 12, -6], neck=[10, -27, 0],
+                head=[-20, -24, 34], jaw=-12, ear_back=32, hackle=.05, tail=[20, 30, 34], sway=[26, 26, 22])),
+    (0.81, dict(at=[.3, -.6, .4], body=[-1, -3, -2], chest=[-2, -4, -4], hips=[0, 2, 2], neck=[-14, -4, 0],
+                head=[-40, -12, -24], jaw=18, ear_back=-10, hackle=.1, tail=[-10, 20, 40], sway=[-8, 10, 26])),
+    (0.94, dict(at=[-.8, .4, .6], body=[-3, 4, -4], chest=[-5, 6, 0], hips=[3, -4, 0], neck=[-24, 14, 0],
+                head=[-20, 16, -12], jaw=-8, ear_back=-10, tail=[22, 14, 14], sway=[-16, -12, -6])),
+    (1.09, dict(at=[.3, -.8, .4], body=[2, 0, 0], chest=[1, -5, 5], hips=[0, 3, 0], neck=[12, -10, 0],
+                head=[24, -14, 34], jaw=-10, ear_back=-4, tail=[6, 10, 14], sway=[8, 2, -6])),
+    (1.20, dict(at=[-.3, -.7, .3], body=[1, 0, 0], chest=[1, 5, -5], hips=[0, -3, 0], neck=[10, 9, 0],
+                head=[20, 12, -30], jaw=-6, ear_back=2, tail=[2, 6, 10], sway=[-10, -10, -2])),
+    (1.30, dict(at=[.1, -.4, .1], chest=[0, -2, 2], neck=[2, -4, 0], head=[8, -6, 13], jaw=-9, ear_back=-10,
+                tail=[10, 10, 8], sway=[5, 8, 10])),
+    (1.46, dict(at=[0, 0, .3], body=[-1, 0, 0], chest=[-3, -1, 0], neck=[-9, -5, 0], head=[8, -11, 0], jaw=-12, ear_back=-22,
+                tail=[14, 14, 12])),
+    (1.68, {}),
+]
+# how far behind the head's time each part answers (s): the head leads, the tail's tip is last
+_LATE = {"chest": [.012] * 3, "hips": [.02] * 3, "ear_back": .015, "hackle": .05, "tail": [.02, .045, .07], "sway": [.025, .05, .08]}
+
+
+def _added(t, keys, late, drop=None):
+    """The amounts at t of the keys [(time, words)]; drop (a, b): between these two keys the fall speeds up all the way
+    (no soft landing), as a weight does."""
+    zero = stance()
+    end = keys[-1][0]
+    out = {}
+    for w in sorted({w for _, k in keys for w in k}):
+        many = isinstance(zero[w], list)
+
+        def value(i):
+            d = late.get(w, 0.0)
+            d = d[i] if isinstance(d, list) else d
+            ks = [(k + (d if 0 < k < end else 0.0), (v.get(w, [0, 0, 0])[i] if many else v.get(w, 0.0))) for k, v in keys]
+            if drop:
+                a, b = (next(j for j, (k, _) in enumerate(keys) if k == x) for x in drop)
+                (t0, v0), (t1, v1) = ks[a], ks[b]
+                if t0 <= t <= t1:
+                    return v0 + (v1 - v0) * ((t - t0) / (t1 - t0)) ** 1.45
+            return spline(t, ks)
+        out[w] = [value(i) for i in range(3)] if many else value(0)
+    return out
+
+
+def run_bite(rig, sprint, t):
+    """run_bite at t: the sprint's own feet, the bite laid over it."""
+    return layered(gait_stance(sprint, t, rig.legs), _added(t, _RUN_BITE, _LATE, drop=(0.49, RUN_BITE_AT)))
+
+
+# --- into the maker ------------------------------------------------------------------------------------------------------
+def make(rig, sprint, bake):
+    """{name: clip} of the hunting clips; bake is the maker's _bake_clip, sprint its gallop's numbers."""
+    return {"run_bite": bake(rig, "run_bite", RUN_BITE, 66, lambda t: build(rig, run_bite(rig, sprint, t)), loop=False)}
+
+
+def into_plan(plan, walks):
+    """What the body plan must know of them."""
+    c = plan["checks"]
+    walks["run_bite"] = walks["sprint"]                  # (its feet are the sprint's: judged and filmed at that speed)
+    c["feet_free"].append("run_bite")
+    c["tuck_ok"].append("run_bite")
+    c["switches"] += [["sprint", "run_bite"], ["run_bite", "sprint"]]
+    return plan

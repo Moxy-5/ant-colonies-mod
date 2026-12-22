@@ -134,7 +134,8 @@
    "rest_up",
    "death",
    "step_up_1000",
-   "step_down_1000"
+   "step_down_1000",
+   "run_bite"
   ],
   "tuck_ok": [
    "trot",
@@ -152,7 +153,8 @@
    "rest_up",
    "death",
    "step_up_1000",
-   "step_down_1000"
+   "step_down_1000",
+   "run_bite"
   ],
   "feet_up_ok": {
    "death": "*",
@@ -171,7 +173,8 @@
    "walk": 13.091,
    "trot": 30.0,
    "lope": 41.875,
-   "sprint": 56.429
+   "sprint": 56.429,
+   "run_bite": 56.429
   },
   "switches": [
    [
@@ -309,6 +312,14 @@
    [
     "rest_up",
     "idle"
+   ],
+   [
+    "sprint",
+    "run_bite"
+   ],
+   [
+    "run_bite",
+    "sprint"
    ]
   ]
  },

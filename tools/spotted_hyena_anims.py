@@ -27,6 +27,7 @@ from model_parts import (  # noqa: E402
     animations, write_assets, block_moves,
 )
 from motion_kit import ease, stride, two_bone  # noqa: E402
+import spotted_hyena_hunt  # noqa: E402
 import spotted_hyena_models  # noqa: E402
 
 
@@ -835,6 +836,7 @@ def build_all_clips(raw_bones=None):
         "death":          _build_death(rig),
         "step_up_1000":   _build_step_up(rig),
         "step_down_1000": _build_step_down(rig),
+        **spotted_hyena_hunt.make(rig, GAIT_SPECS["sprint"], _bake_clip),
     }
 
 
@@ -946,6 +948,7 @@ def export_all(draft=False):
     raw_bones = spotted_hyena_models.build_bones()
     clips = build_all_clips(raw_bones)
     plan = build_body_plan(raw_bones)
+    spotted_hyena_hunt.into_plan(plan, plan["checks"]["walks"])
 
     bm = block_moves(
         clips, [1.0], lambda s: 16.0 / s,
