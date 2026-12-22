@@ -272,11 +272,6 @@ public class HoneyBeeQueenEntity extends PathfinderMob implements GeoEntity, com
     }
 
     @Override
-    public boolean canBeCollidedWith() {
-        return false;
-    }
-
-    @Override
     public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
         return false;
     }

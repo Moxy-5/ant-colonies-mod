@@ -528,6 +528,9 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
             swarmer.tick(level);                 // (a swarm's bee lives with its cloud: its old hive may be empty now)
             return;
         }
+        if (hive != null && !LandReady.at(level, hive)) {
+            return;                          // its hive's land is not loaded: looking at it would hold the whole game up until it is
+        }
         if (hive == null || hiveBlock(level) == null || HiveBook.get(level).at(hive) == null) {
             discard();                       // its hive is gone (taken away, died out), and with it its bees
             return;
@@ -894,11 +897,6 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     /** Never on a lead: it is not saved and goes into its hive for good, the lead with it (review R20-57). */
     @Override
     public boolean canBeLeashed() {
-        return false;
-    }
-
-    @Override
-    public boolean canBeCollidedWith() {
         return false;
     }
 
