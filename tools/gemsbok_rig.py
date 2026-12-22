@@ -330,7 +330,8 @@ def wrap(d):
 def swing_tail(rig, poses, dt, loop, hold=9.0, drag=2.2, weight=1.0, ground=0.35, aside=0.35, high=0.55):
     """Writes the tail's turns into the poses. The pose's own tail turns ({bone: {'rotation'}}, else its rest) are the way
     the animal holds it; the chain is pulled toward that (hold: how firmly, a second) while its weight and the trunk's
-    movement swing it. aside: which way it lies when it meets the ground (+ to its left).
+    movement swing it. aside: which way it lies when it meets the ground (+ to its left);
+    one for each piece lays it in a curl.
     drag: what stops its swinging (about 0.6 of hold: one swing past and still). high: how far it may stand up (1 straight up). A loop is run round until it closes."""
     pts0 = [rig.piv[b] for b in TAIL] + [rig.tail_end]
     lens = [vlen(vsub(b, a)) for a, b in zip(pts0, pts0[1:])]
@@ -365,7 +366,8 @@ def swing_tail(rig, poses, dt, loop, hold=9.0, drag=2.2, weight=1.0, ground=0.35
                 way = [x[j - 1][c] + goal[j][c] - goal[j - 1][c] for c in range(3)]
                 if way[1] < ground * k:
                     drop = clamp((x[j - 1][1] - ground * k) / lens[j - 1], -0.5, 0.98)
-                    back_way = unit([body[1][0][2] + aside * body[1][0][0], 0.0, body[1][2][2] + aside * body[1][2][0]])
+                    to = aside if isinstance(aside, (int, float)) else aside[j - 1]
+                    back_way = unit([body[1][0][2] + to * body[1][0][0], 0.0, body[1][2][2] + to * body[1][2][0]])
                     flat = lens[j - 1] * math.sqrt(1 - drop * drop)
                     way = [x[j - 1][0] + back_way[0] * flat, x[j - 1][1] - drop * lens[j - 1], x[j - 1][2] + back_way[2] * flat]
                 for c in range(3):
