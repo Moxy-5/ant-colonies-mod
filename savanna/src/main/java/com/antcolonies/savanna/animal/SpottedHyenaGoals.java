@@ -369,6 +369,9 @@ final class SpottedHyenaGoals {
                 }
             } else if (t >= 0 && t % SpottedHyenaEntity.CRUNCH_LOOP == SpottedHyenaEntity.CRUNCH_LOOP - 1) {
                 splinters(h, r.position(), 6);
+                if (rounds % 3 == 2) {
+                    r.snapBone();                            // (a rib gone, the other, the leg bone; then all of it)
+                }
                 if (++rounds >= BONE_ROUNDS) {
                     splinters(h, r.position(), 24);
                     r.discard();

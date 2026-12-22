@@ -1,0 +1,56 @@
+{
+ "model": "remains_buffalo_bones",
+ "pieces": [
+  {
+   "id": "piece_rib_1",
+   "label": "Bleached Chest Rib",
+   "parent": "chest",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_1"
+   ],
+   "bit": 0,
+   "centerPx": [
+    3.582,
+    14.915,
+    -2.113
+   ]
+  },
+  {
+   "id": "piece_rib_2",
+   "label": "Bleached Loin Rib",
+   "parent": "hips",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_2"
+   ],
+   "bit": 1,
+   "centerPx": [
+    3.164,
+    14.172,
+    7.016
+   ]
+  },
+  {
+   "id": "piece_loose_femur",
+   "label": "Scattered Femur Bone",
+   "parent": "root",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "leg_bone",
+   "bones": [
+    "piece_loose_femur"
+   ],
+   "bit": 2,
+   "centerPx": [
+    15.5,
+    1.34,
+    18
+   ]
+  }
+ ]
+}

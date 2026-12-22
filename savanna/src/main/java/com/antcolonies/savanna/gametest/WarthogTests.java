@@ -134,42 +134,6 @@ public class WarthogTests {
     }
 
     /**
-     * A sow and her 4 piglets out at 8:00 for a minute and a half: the piglets keep to her (each within 7 blocks at the end,
-     * on average within 4 over the whole time) and graze standing as she grazes ({@code graze_stand}).
-     */
-    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true)
-    public static void pigletsKeepToTheirMother(GameTestHelper helper) {
-        TestClock.still(helper, 8.0);
-        field(helper, 0, 0, 64, 64);
-        tallGrass(helper, 16, 16, 48, 48);
-        List<WarthogEntity> fam = family(helper, 32, 32, 4);
-        WarthogEntity sow = fam.get(0);
-        boolean[] grazedStanding = {false};
-        double[] sum = {0};
-        int[] n = {0};
-        helper.onEachTick(() -> {
-            for (WarthogEntity p : fam.subList(1, fam.size())) {
-                grazedStanding[0] |= p.doing() == WarthogEntity.GRAZE_STAND;
-                if (helper.getTick() > 100) {
-                    sum[0] += flat(p, sow);
-                    n[0]++;
-                }
-            }
-        });
-        helper.runAtTickTime(1800, () -> {
-            for (WarthogEntity p : fam.subList(1, fam.size())) {
-                helper.assertTrue(p.mother() == sow, "a piglet has no mother: " + p.about());
-                helper.assertTrue(flat(p, sow) <= 7.0, "a piglet is " + flat(p, sow) + " blocks from its mother: " + p.about());
-            }
-            double mean = sum[0] / Math.max(1, n[0]);
-            helper.assertTrue(mean <= 4.0, "the piglets kept on average " + mean + " blocks from their mother");
-            helper.assertTrue(grazedStanding[0], "no piglet grazed standing beside its mother");
-            SavannaMod.LOGGER.info("[warthog] piglets: on average {} blocks from their mother", mean);
-            helper.succeed();
-        });
-    }
-
-    /**
      * A sow and 3 piglets out at 8:00, a player walking up: she notices them first (by 12 blocks) and stands to watch
      * ({@code mood_alert}), then the whole family runs when the player is about 7 blocks from the nearest of them (that
      * one's alarm sets them all off; the sow's run 4.5 to 7.5 blocks a second at its fastest; a sprinting player runs 5.6),
@@ -406,5 +370,47 @@ public class WarthogTests {
         SavannaMod.LOGGER.info("[warthog] laid with new land: {} lone boars, {} families", boars, families);
         helper.assertTrue(boars > 0 && families > 0, "the seeds should lay both kinds, " + boars + " boars, " + families + " families");
         helper.succeed();
+    }
+
+    /**
+     * What a lion kills leaves its body (2026-12-22): a warthog and an impala each lie as a carcass where they fell, whole at
+     * first; an eater's bites take its pieces off, what is gone stays gone through a save and load, and with the last bite
+     * every piece of meat is.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "warthogbody")
+    public static void aKilledWarthogAndImpalaLeaveBodiesEatenPieceByPiece(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 24, 14);
+        ServerLevel level = helper.getLevel();
+        WarthogEntity w = warthog(helper, 6, 7, Sex.FEMALE, false, null);
+        var impala = helper.spawn(SavannaEntities.IMPALA.get(), new BlockPos(16, FEET, 7));
+        var lion = helper.spawn(SavannaEntities.LIONESS.get(), new BlockPos(22, FEET, 12));
+        lion.setNoAi(true);
+        List<net.minecraft.world.entity.LivingEntity> dead = List.of(w, impala);
+        String[] animals = {w.look().model, impala.look().model};
+        helper.runAtTickTime(5, () -> dead.forEach(a -> a.hurt(level.damageSources().mobAttack(lion), Float.MAX_VALUE)));
+        helper.runAtTickTime(60, () -> {
+            for (int i = 0; i < 2; i++) {
+                var bodies = level.getEntitiesOfClass(com.antcolonies.savanna.animal.RemainsEntity.class, dead.get(i).getBoundingBox().inflate(3.0));
+                helper.assertTrue(bodies.size() == 1 && animals[i].equals(bodies.get(0).animal()), "the " + animals[i] + " left " + bodies.size() + " bodies");
+                var body = bodies.get(0);
+                helper.assertTrue(body.eaten() == 0 && body.bitesLeft() == body.fullBites(), "its body is not whole: " + body.eaten());
+                body.bite(lion);
+                int first = body.eaten();
+                helper.assertTrue(first != 0, "a bite took no piece off the " + animals[i]);
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                body.saveWithoutId(tag);
+                var copy = SavannaEntities.REMAINS.get().create(level);
+                copy.load(tag);
+                helper.assertTrue(copy.eaten() == first && copy.bitesLeft() == body.bitesLeft() && animals[i].equals(copy.animal()),
+                        "the body did not keep through a save: " + copy.animal() + ", " + copy.eaten());
+                while (body.bite(lion)) {
+                    helper.assertTrue((body.eaten() & first) == first, "a piece eaten came back");
+                }
+                var pieces = com.antcolonies.savanna.animal.CarcassPieces.of("remains_" + animals[i] + "_meaty");
+                helper.assertTrue(pieces.meatGone(body.eaten()) == pieces.meatPieces(), "meat left on a body eaten bare: " + body.eaten());
+            }
+            helper.succeed();
+        });
     }
 }

@@ -66,6 +66,11 @@ public class RemainsEntity extends Entity implements GeoEntity {
          */
         GEMSBOK("gemsbok", 28),
         /**
+         * A warthog's body (2026-12-22): 18 bites at a boar's size (my pick); its look is the warthog's (boar, sow or piglet),
+         * lying as its death clip ends.
+         */
+        WARTHOG("warthog", 18),
+        /**
          * An elephant's body (2026-12-21, {@code docs/plans/african-elephant.md}): 100 bites at a grown one's size (a feast for
          * a whole clan and flock); its look is the elephant's (bull, cow, tusker or calf), lying as its death clip ends.
          */
@@ -100,12 +105,105 @@ public class RemainsEntity extends Entity implements GeoEntity {
 
     /** Whether this is a land animal's carcass (its own model in its death pose), not a fish's remains or a bolus. */
     public boolean carcass() {
-        return kind() == Kind.BUFFALO || kind() == Kind.IMPALA || kind() == Kind.GEMSBOK || kind() == Kind.ELEPHANT;
+        return kind() == Kind.BUFFALO || kind() == Kind.IMPALA || kind() == Kind.GEMSBOK || kind() == Kind.WARTHOG || kind() == Kind.ELEPHANT;
+    }
+
+    // --- the body eaten away piece by piece (Neon's bodies, docs/handoff/prey_carcasses.md, 2026-12-22) -----------------
+
+    /**
+     * The model of the animal this body was, which Neon's bodies are named by ({@code remains_<it>_meaty}, {@code _bones}),
+     * or null: remains with no such bodies (the fish, a bolus, an elephant).
+     */
+    @Nullable
+    public String animal() {
+        return switch (kind()) {
+            case BUFFALO -> BuffaloEntity.calfBody(size()) ? "buffalo_calf" : "buffalo";
+            case IMPALA -> ImpalaEntity.Look.values()[Math.min(look() & 7, ImpalaEntity.Look.values().length - 1)].model;
+            case GEMSBOK -> GemsbokEntity.Look.byIndex(look()).model;
+            case WARTHOG -> warthogLook().model;
+            default -> null;
+        };
+    }
+
+    /** A warthog's body's look. */
+    public WarthogEntity.Look warthogLook() {
+        return WarthogEntity.Look.values()[net.minecraft.util.Mth.clamp(look(), 0, WarthogEntity.Look.values().length - 1)];
+    }
+
+    /** How many times its animal's model's own size it is drawn (as the living animal was). */
+    public double drawnSize() {
+        return size() * switch (kind()) {
+            case BUFFALO -> BuffaloEntity.MODEL_SCALE;
+            case IMPALA -> ImpalaEntity.MODEL_SCALE / ImpalaEntity.Look.values()[Math.min(look() & 7, ImpalaEntity.Look.values().length - 1)].share;
+            case GEMSBOK -> GemsbokEntity.MODEL_SCALE / GemsbokEntity.Look.byIndex(look()).share;
+            case WARTHOG -> WarthogEntity.MODEL_SCALE / warthogLook().share;
+            default -> 1.0;
+        };
+    }
+
+    /**
+     * What is gone from it: a bit a piece of its meaty body ({@link CarcassPieces}), and from {@link #BONES_BIT} on a bit a
+     * bone of its bare skeleton. 0: whole, still drawn as the animal that died, so nothing changes as the body takes the
+     * dead animal's place; the first bite opens it, under the eater's mouth and its puff of meat.
+     */
+    public int eaten() {
+        return entityData.get(DATA_EATEN);
+    }
+
+    /** The first bit of {@link #eaten} that is the bare skeleton's (the meaty body has 23 pieces). */
+    public static final int BONES_BIT = 24;
+    /** Untouched, it lies whole till this share of its meat has rotted (my pick: it opens by itself only late). */
+    private static final double OPENS_AT = 0.25;
+
+    /**
+     * Its look brought up to the meat gone: as great a share of its pieces off as of its bites, each the nearest to the
+     * mouth of those with nothing left over them (no mouth: any).
+     */
+    private void peel(@Nullable Vec3 mouth) {
+        String animal = animal();
+        int full = fullBites(), gone = full - bitesLeft();
+        if (animal == null || gone <= 0) {
+            return;
+        }
+        CarcassPieces pieces = CarcassPieces.of("remains_" + animal + "_meaty");
+        int want = Math.max(1, (int) Math.ceil(pieces.meatPieces() * (double) gone / full)), eaten = eaten();
+        double ahead = kind() == Kind.BUFFALO ? BuffaloEntity.DRAW_AHEAD_PX : 0.0;
+        while (pieces.meatGone(eaten) < want) {
+            int next = pieces.eat(eaten, p -> mouth == null ? random.nextDouble()
+                    : com.antcolonies.entity.body.Spots.world(p.middle(), position(), getYRot(), drawnSize(), ahead).distanceToSqr(mouth));
+            if (next == eaten) {
+                break;
+            }
+            eaten = next;
+        }
+        entityData.set(DATA_EATEN, eaten);
+    }
+
+    /** Where an eater's mouth is, near enough: ahead of its middle, never past the body's. */
+    private Vec3 mouthOf(Entity eater) {
+        double r = Math.toRadians(eater instanceof net.minecraft.world.entity.LivingEntity l ? l.yBodyRot : eater.getYRot());
+        double out = Math.min(eater.getBbWidth(), eater.position().distanceTo(position()));
+        return eater.position().add(-Math.sin(r) * out, 0.3 * eater.getBbHeight(), Math.cos(r) * out);
+    }
+
+    /** A bone eater cracks a bone off the bare skeleton (a rib, the other, the loose leg bone), if one is left. */
+    public void snapBone() {
+        String animal = animal();
+        if (animal == null || bitesLeft() > 0) {
+            return;
+        }
+        for (CarcassPieces.Piece p : CarcassPieces.of("remains_" + animal + "_bones").pieces()) {
+            int bit = 1 << BONES_BIT + p.bit();
+            if ((eaten() & bit) == 0) {
+                entityData.set(DATA_EATEN, eaten() | bit);
+                return;
+            }
+        }
     }
 
     /** How far a carcass's body reaches from its middle along the way it lies (blocks; half of that to its sides): where its eaters stand. */
     public double bodyReach() {
-        return (kind() == Kind.ELEPHANT ? 2.6 : kind() == Kind.BUFFALO ? 1.7 : kind() == Kind.GEMSBOK ? 1.0 : 0.8) * size();
+        return (kind() == Kind.ELEPHANT ? 2.6 : kind() == Kind.BUFFALO ? 1.7 : kind() == Kind.GEMSBOK || kind() == Kind.WARTHOG ? 1.0 : 0.8) * size();
     }
 
     /** The meat rots to the bones in this long, untouched (ticks: a game day, my pick). */
@@ -118,6 +216,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_LOOK = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.INT);
     /** Lying on its other side: its back to the other hand (a tilapia a catfish held on its left side falls away as it lay). */
     private static final EntityDataAccessor<Boolean> DATA_OTHER_SIDE = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_EATEN = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_SIZE = SynchedEntityData.defineId(RemainsEntity.class, EntityDataSerializers.FLOAT);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -148,6 +247,12 @@ public class RemainsEntity extends Entity implements GeoEntity {
         remains.setYHeadRot(yaw);
         level.addFreshEntity(remains);
         return remains;
+    }
+
+    /** The mud the dead animal wore stays on its body while it is whole. */
+    public void muddyAs(Entity animal) {
+        com.antcolonies.coat.MudCoat.set(this, com.antcolonies.coat.MudCoat.coverage(animal), com.antcolonies.coat.MudCoat.dryness(animal),
+                com.antcolonies.coat.MudCoat.tone(animal));
     }
 
     /** The bolus model's middle over its feet (the cricket's model px, {@code tools/remains_models.py}). */
@@ -284,9 +389,10 @@ public class RemainsEntity extends Entity implements GeoEntity {
         bones = left == 0 ? random.nextInt(BONES_TICKS / 2) : 0;
     }
 
-    /** Sets how many bites are left (for tests and the command). */
+    /** Sets how many bites are left (for tests and the command), its look with it. */
     public void setBitesLeft(int left) {
         entityData.set(DATA_BITES, Math.max(0, Math.min(fullBites(), left)));
+        peel(null);
     }
 
     /** How many bites eaters have taken since it was last loaded (its rotting not counted): whether anything gets at it. */
@@ -305,6 +411,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
         int before = stage();
         entityData.set(DATA_BITES, left - 1);
         bitesTaken++;
+        peel(mouthOf(eater));
         puff(stage() != before ? 14 : 6);
         return true;
     }
@@ -345,6 +452,9 @@ public class RemainsEntity extends Entity implements GeoEntity {
             if (++rot >= ROTS_TICKS / fullBites()) {
                 rot = 0;
                 entityData.set(DATA_BITES, bitesLeft() - 1);
+                if (eaten() != 0 || bitesLeft() <= fullBites() * (1.0 - OPENS_AT)) {
+                    peel(null);
+                }
             }
         } else if (++bones >= BONES_TICKS) {
             discard();
@@ -383,6 +493,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_KIND, 0);
         builder.define(DATA_BITES, Kind.CATFISH.bites);
+        builder.define(DATA_EATEN, 0);
         builder.define(DATA_SIZE, 1.0F);
         builder.define(DATA_OTHER_SIDE, false);
         builder.define(DATA_LOOK, TilapiaEntity.EVERYDAY);
@@ -393,10 +504,17 @@ public class RemainsEntity extends Entity implements GeoEntity {
         entityData.set(DATA_KIND, Kind.byName(tag.getString("kind")).ordinal());
         entityData.set(DATA_SIZE, tag.contains("size") ? tag.getFloat("size") : 1.0F);
         refreshDimensions();
-        setBitesLeft(tag.contains("bites") ? tag.getInt("bites") : fullBites());     // a summon with no bites: fresh
         killedBy = net.minecraft.nbt.NbtUtils.readBlockPos(tag, "killed_by").orElse(null);
-        entityData.set(DATA_LOOK, kind() == Kind.IMPALA || kind() == Kind.GEMSBOK || kind() == Kind.ELEPHANT ? tag.getInt("look") : tag.contains("look") ? net.minecraft.util.Mth.clamp(tag.getInt("look"), TilapiaEntity.YOUNG, TilapiaEntity.BREEDING) : TilapiaEntity.EVERYDAY);
+        entityData.set(DATA_LOOK, carcass() ? tag.getInt("look") : tag.contains("look") ? net.minecraft.util.Mth.clamp(tag.getInt("look"), TilapiaEntity.YOUNG, TilapiaEntity.BREEDING) : TilapiaEntity.EVERYDAY);
         entityData.set(DATA_OTHER_SIDE, tag.getBoolean("other_side"));
+        // a summon with no bites: fresh; its pieces by its look, so after it (a body saved before it had any: any pieces)
+        int bites = tag.contains("bites") ? tag.getInt("bites") : fullBites();
+        if (tag.contains("eaten")) {
+            entityData.set(DATA_BITES, Math.max(0, Math.min(fullBites(), bites)));
+            entityData.set(DATA_EATEN, tag.getInt("eaten"));
+        } else {
+            setBitesLeft(bites);
+        }
         rot = tag.getInt("rot");
         bones = tag.getInt("bones");
     }
@@ -405,6 +523,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putString("kind", kind().name);
         tag.putInt("bites", bitesLeft());
+        tag.putInt("eaten", eaten());
         tag.putFloat("size", size());
         tag.putInt("look", look());
         tag.putBoolean("other_side", onOtherSide());
@@ -433,7 +552,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // still: nothing moves on remains; a carcass holds its one-frame death pose
         controllers.add(new AnimationController<>(this, "pose", 0,
-                state -> kind() == Kind.BUFFALO || kind() == Kind.ELEPHANT ? state.setAndContinue(CARCASS)
+                state -> kind() == Kind.BUFFALO || kind() == Kind.WARTHOG || kind() == Kind.ELEPHANT ? state.setAndContinue(CARCASS)
                         : kind() == Kind.GEMSBOK ? state.setAndContinue(look() == GemsbokEntity.Look.CALF.ordinal() ? CALF : CARCASS)
                         : kind() == Kind.IMPALA ? state.setAndContinue(DEAD) : PlayState.STOP));
     }

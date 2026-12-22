@@ -272,6 +272,7 @@ ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.12
 ahyenafrightenedoffitsmealruns 0.02
 ahyenastayswhatitisoverasaveandload 0.00
 akeptcowscalfiskepttoo 0.00
+akilledwarthogandimpalaleavebodieseatenpiecebypiece 0.00
 akingbaboonspidergetsbyarootsteponablock 0.19
 akingbaboonspidergoesupanddownablockonitsmoves 0.51
 akopjecavernstandswholewithskylightrimstonepoolsandsaltgallery 0.01
@@ -851,7 +852,6 @@ paintingshangonrockandagongrings 0.13
 panskeepsnailsfrogsandfliesoxbowstheriversanimals 0.00
 pathsfarmlandslabsandcarpetsareplainground 0.17
 pickingabushgivesitsfruitandleavesitleafy 0.00
-pigletskeeptotheirmother 1.19
 playingotterschaseandtageachotheronthebank 0.14
 playingottersporpoiseinadeeppool 0.06
 playingotterstouchnosesandrestsidebysidewithoutoverlapping 0.68

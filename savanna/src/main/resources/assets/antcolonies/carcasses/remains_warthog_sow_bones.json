@@ -1,0 +1,56 @@
+{
+ "model": "remains_warthog_sow_bones",
+ "pieces": [
+  {
+   "id": "piece_rib_1",
+   "label": "Bleached Chest Rib",
+   "parent": "chest",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_1"
+   ],
+   "bit": 0,
+   "centerPx": [
+    1.214,
+    7.285,
+    -2.772
+   ]
+  },
+  {
+   "id": "piece_rib_2",
+   "label": "Bleached Loin Rib",
+   "parent": "waist",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_2"
+   ],
+   "bit": 1,
+   "centerPx": [
+    0.835,
+    7.014,
+    0.877
+   ]
+  },
+  {
+   "id": "piece_loose_femur",
+   "label": "Scattered Warthog Femur",
+   "parent": "root",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "leg_bone",
+   "bones": [
+    "piece_loose_femur"
+   ],
+   "bit": 2,
+   "centerPx": [
+    6.66,
+    0.648,
+    5.04
+   ]
+  }
+ ]
+}

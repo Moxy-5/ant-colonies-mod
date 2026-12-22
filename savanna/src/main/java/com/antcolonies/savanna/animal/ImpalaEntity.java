@@ -1351,13 +1351,14 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
     }
 
     /**
-     * The death clip played to its end (lying already, it dies where it lies: {@code death_down}), and a second more
-     * before the body goes (a hunter's kill stays as a carcass).
+     * The death clip played to its end (lying already, it dies where it lies: {@code death_down}), its body stays as a
+     * carcass, lying just so. In deep water it sinks away; held in a hunter's jaws it is the hunter's to swallow.
      */
     @Override
     protected void tickDeath() {
         deathTime++;
-        if (preyed && deathTime >= clips().ticks("death") + BLEND && !level().isClientSide()) {
+        if (deathTime >= clips().ticks("death") + BLEND && !level().isClientSide()
+                && (preyed || !isPassenger() && getFluidHeight(net.minecraft.tags.FluidTags.WATER) < getBbHeight() * 0.5)) {
             toCarcass();
             return;
         }

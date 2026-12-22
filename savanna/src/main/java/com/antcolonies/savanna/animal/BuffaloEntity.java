@@ -1168,6 +1168,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
                 RemainsEntity carcass = RemainsEntity.leave(level, RemainsEntity.Kind.BUFFALO, position(), yBodyRot, getScale());
                 if (carcass != null) {
                     carcass.setKilledBy(killedByDen);
+                    carcass.muddyAs(this);
                 }
             } else {
                 level().broadcastEntityEvent(this, (byte) 60);

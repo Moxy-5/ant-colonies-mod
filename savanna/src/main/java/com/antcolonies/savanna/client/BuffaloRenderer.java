@@ -18,6 +18,14 @@ public class BuffaloRenderer extends BoneMeshRenderer<BuffaloEntity> {
         shadowRadius = 1.0F;
     }
 
+    /** Dying, it comes to lie on the ground, not in it ({@link LyingBody}). */
+    @Override
+    protected void applyRotations(BuffaloEntity buffalo, com.mojang.blaze3d.vertex.PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick,
+            float nativeScale) {
+        super.applyRotations(buffalo, poseStack, ageInTicks, rotationYaw, partialTick, nativeScale);
+        LyingBody.fall(poseStack, buffalo, BuffaloEntity.calfBody(buffalo.getScale()) ? "buffalo_calf" : "buffalo", partialTick);
+    }
+
     @Override
     protected float getDeathMaxRotation(BuffaloEntity buffalo) {
         return 0;

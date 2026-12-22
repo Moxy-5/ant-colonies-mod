@@ -2,9 +2,11 @@ package com.antcolonies.savanna.client;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.AfricanElephantEntity;
+import com.antcolonies.savanna.animal.CarcassPieces;
 import com.antcolonies.savanna.animal.GemsbokEntity;
 import com.antcolonies.savanna.animal.ImpalaEntity;
 import com.antcolonies.savanna.animal.RemainsEntity;
+import com.antcolonies.savanna.animal.WarthogEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -16,6 +18,10 @@ import com.antcolonies.client.BoneMeshRenderer;
  * Draws a fish's remains (M9 river life, 2026-11-15): the model of its kind and stage, made by
  * {@code tools/remains_models.py game} already laid on its side with its lowest point at its feet, at the size of the
  * fish's own renderer times the fish's size (a spider's bolus at the cricket's it was chewed from).
+ *
+ * <p>A land animal's body lies whole as the animal that died, in its death's last frame, till the first bite; then it is
+ * Neon's meaty body with the eaten pieces hidden, and with its meat gone the bare bones (2026-12-22,
+ * {@code docs/handoff/prey_carcasses.md}; the elephant's stays as it died).
  */
 public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     private static final ResourceLocation ANIMATIONS = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/remains.animation.json");
@@ -48,6 +54,32 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
                 .map(l -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, folder + l.model + end)).toArray(ResourceLocation[]::new);
     }
 
+    /** A warthog's body: its own model (boar, sow or piglet), coat and pose. */
+    private static final ResourceLocation WARTHOG_POSE = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/warthog_carcass.animation.json");
+    private static final ResourceLocation[] WARTHOG_GEOS = warthog("geo/entity/", ".geo.json"), WARTHOG_COATS = warthog("textures/entity/", ".png");
+
+    private static ResourceLocation[] warthog(String folder, String end) {
+        return java.util.Arrays.stream(WarthogEntity.Look.values())
+                .map(l -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, folder + l.model + end)).toArray(ResourceLocation[]::new);
+    }
+
+    /** Neon's bodies' files, by their names. */
+    private static final java.util.Map<String, ResourceLocation> OPENED = new java.util.HashMap<>();
+
+    /** Whether it is drawn as Neon's body now: opened, or bare bones. */
+    private static boolean opened(RemainsEntity remains) {
+        return remains.animal() != null && (remains.eaten() != 0 || remains.bitesLeft() <= 0);
+    }
+
+    /** The model of Neon's body it is drawn as now. */
+    private static String openedModel(RemainsEntity remains) {
+        return "remains_" + remains.animal() + (remains.bitesLeft() > 0 ? "_meaty" : "_bones");
+    }
+
+    private static ResourceLocation file(String folder, String name, String end) {
+        return OPENED.computeIfAbsent(folder + name + end, path -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, path));
+    }
+
     /** An elephant's body: its own model and coat, the calf's on the calf's own pose. */
     private static ResourceLocation elephant(RemainsEntity remains, String folder, String end) {
         return ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, folder + elephantLook(remains).model + end);
@@ -69,7 +101,8 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     static {
         for (RemainsEntity.Kind kind : RemainsEntity.Kind.values()) {
             for (int stage = 1; stage <= 4; stage++) {
-                if (kind == RemainsEntity.Kind.IMPALA || kind == RemainsEntity.Kind.GEMSBOK || kind == RemainsEntity.Kind.ELEPHANT) {
+                if (kind == RemainsEntity.Kind.IMPALA || kind == RemainsEntity.Kind.GEMSBOK
+                        || kind == RemainsEntity.Kind.WARTHOG || kind == RemainsEntity.Kind.ELEPHANT) {
                     continue;                                // (drawn as the animal it was)
                 }
                 if (kind == RemainsEntity.Kind.BUFFALO) {
@@ -92,6 +125,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
             /** The carcass draws on bones of its own, not the living buffalo's (BUGS 383: a still frame drew the bull as the carcass). */
             private final com.antcolonies.entity.body.OwnBones bones = new com.antcolonies.entity.body.OwnBones(BUFFALO_GEO, CALF_GEO,
                     IMPALA_GEOS[0], IMPALA_GEOS[1], IMPALA_GEOS[2], GEMSBOK_GEOS[0], GEMSBOK_GEOS[1], GEMSBOK_GEOS[2],
+                    WARTHOG_GEOS[0], WARTHOG_GEOS[1], WARTHOG_GEOS[2],
                     elephantGeo(AfricanElephantEntity.Look.BULL), elephantGeo(AfricanElephantEntity.Look.COW), elephantGeo(AfricanElephantEntity.Look.TUSKER), elephantGeo(AfricanElephantEntity.Look.CALF));
 
             @Override
@@ -102,6 +136,12 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
 
             @Override
             public ResourceLocation getModelResource(RemainsEntity remains) {
+                if (opened(remains)) {
+                    return file("geo/entity/", openedModel(remains), ".geo.json");
+                }
+                if (remains.kind() == RemainsEntity.Kind.WARTHOG) {
+                    return WARTHOG_GEOS[remains.warthogLook().ordinal()];
+                }
                 if (remains.kind() == RemainsEntity.Kind.IMPALA) {
                     return IMPALA_GEOS[impalaLook(remains).ordinal()];
                 }
@@ -116,6 +156,13 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
 
             @Override
             public ResourceLocation getTextureResource(RemainsEntity remains) {
+                if (opened(remains)) {
+                    boolean golden = remains.kind() == RemainsEntity.Kind.IMPALA && (remains.look() & RemainsEntity.GOLDEN) != 0 && remains.bitesLeft() > 0;
+                    return file("textures/entity/", golden ? "remains_" + remains.animal() + "_golden_meaty" : openedModel(remains), ".png");
+                }
+                if (remains.kind() == RemainsEntity.Kind.WARTHOG) {
+                    return WARTHOG_COATS[remains.warthogLook().ordinal()];
+                }
                 if (remains.kind() == RemainsEntity.Kind.IMPALA) {
                     return ((remains.look() & RemainsEntity.GOLDEN) != 0 ? IMPALA_GOLDEN : IMPALA_COATS)[impalaLook(remains).ordinal()];
                 }
@@ -140,7 +187,16 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
                 }
                 return remains.kind() == RemainsEntity.Kind.BUFFALO ? CARCASS_POSE
                         : remains.kind() == RemainsEntity.Kind.GEMSBOK ? GEMSBOK_POSE
+                        : remains.kind() == RemainsEntity.Kind.WARTHOG ? WARTHOG_POSE
                         : remains.kind() == RemainsEntity.Kind.IMPALA ? IMPALA_POSE : ANIMATIONS;
+            }
+
+            /** Neon's bodies are made lying: no pose is laid on them (the death pose would turn them a second time). */
+            @Override
+            public void handleAnimations(RemainsEntity remains, long instanceId, software.bernie.geckolib.animation.AnimationState<RemainsEntity> state, float partialTick) {
+                if (!opened(remains)) {
+                    super.handleAnimations(remains, instanceId, state, partialTick);
+                }
             }
 
             @Override
@@ -159,6 +215,24 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
             }
         });
         shadowRadius = 0.0F;
+        addRenderLayer(new com.antcolonies.client.MudCoatLayer<>(this));       // (only on a whole body: Neon's have no mud masks)
+    }
+
+    /** The eaten pieces hidden: set for every piece each time, the bones being shared by all bodies of one model. */
+    @Override
+    public void preRender(PoseStack poseStack, RemainsEntity remains, software.bernie.geckolib.cache.object.BakedGeoModel model,
+            net.minecraft.client.renderer.MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender,
+            float partialTick, int packedLight, int packedOverlay, int colour) {
+        super.preRender(poseStack, remains, model, buffers, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);
+        if (!isReRender && opened(remains)) {
+            int gone = remains.bitesLeft() > 0 ? remains.eaten() : remains.eaten() >>> RemainsEntity.BONES_BIT;
+            for (CarcassPieces.Piece piece : CarcassPieces.of(openedModel(remains)).pieces()) {
+                boolean hidden = (gone & 1 << piece.bit()) != 0;
+                for (String bone : piece.bones()) {
+                    model.getBone(bone).ifPresent(b -> b.setHidden(hidden));
+                }
+            }
+        }
     }
 
     /** A buffalo's carcass of a calf's size: drawn with the calf's model (as the living calf: {@link BuffaloEntity#calfBody}). */
@@ -176,9 +250,17 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
         float scale = (remains.kind() == RemainsEntity.Kind.BUFFALO ? com.antcolonies.savanna.animal.BuffaloEntity.MODEL_SCALE
                 : remains.kind() == RemainsEntity.Kind.IMPALA ? (float) (ImpalaEntity.MODEL_SCALE / impalaLook(remains).share)
                 : remains.kind() == RemainsEntity.Kind.GEMSBOK ? (float) (GemsbokEntity.MODEL_SCALE / GemsbokEntity.Look.byIndex(remains.look()).share)
+                : remains.kind() == RemainsEntity.Kind.WARTHOG ? (float) (WarthogEntity.MODEL_SCALE / remains.warthogLook().share)
                 : remains.kind() == RemainsEntity.Kind.ELEPHANT ? 1.0F / elephantLook(remains).share
                 : remains.kind() == RemainsEntity.Kind.BOLUS ? com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.MODEL_SCALE
                 : remains.kind() == RemainsEntity.Kind.TILAPIA || remains.kind() == RemainsEntity.Kind.TILAPIA_HALF ? TilapiaRenderer.SCALE : CatfishRenderer.SCALE) * remains.size();
         poseStack.scale(remains.onOtherSide() ? -scale : scale, scale, scale);      // mirrored: lying on its other side
+        if (opened(remains)) {
+            if (remains.kind() == RemainsEntity.Kind.BUFFALO) {         // (drawn ahead of its middle, as the living one)
+                poseStack.translate(0.0, 0.0, -com.antcolonies.savanna.animal.BuffaloEntity.DRAW_AHEAD_PX / 16.0);
+            }
+        } else if (remains.animal() != null) {
+            LyingBody.lie(poseStack, remains.animal());
+        }
     }
 }

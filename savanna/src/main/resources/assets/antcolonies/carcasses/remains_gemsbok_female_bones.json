@@ -1,0 +1,56 @@
+{
+ "model": "remains_gemsbok_female_bones",
+ "pieces": [
+  {
+   "id": "piece_rib_1",
+   "label": "Bleached Chest Rib",
+   "parent": "body",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_1"
+   ],
+   "bit": 0,
+   "centerPx": [
+    1.151,
+    6.588,
+    -1.738
+   ]
+  },
+  {
+   "id": "piece_rib_2",
+   "label": "Bleached Loin Rib",
+   "parent": "body",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_2"
+   ],
+   "bit": 1,
+   "centerPx": [
+    0.799,
+    6.448,
+    2.966
+   ]
+  },
+  {
+   "id": "piece_loose_femur",
+   "label": "Scattered Oryx Femur",
+   "parent": "root",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "leg_bone",
+   "bones": [
+    "piece_loose_femur"
+   ],
+   "bit": 2,
+   "centerPx": [
+    9.964,
+    0.81,
+    7.896
+   ]
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "model": "remains_impala_female_bones",
+ "pieces": [
+  {
+   "id": "piece_rib_1",
+   "label": "Bleached Chest Rib",
+   "parent": "chest",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_1"
+   ],
+   "bit": 0,
+   "centerPx": [
+    -1.541,
+    7.497,
+    -3.523
+   ]
+  },
+  {
+   "id": "piece_rib_2",
+   "label": "Bleached Loin Rib",
+   "parent": "waist",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_2"
+   ],
+   "bit": 1,
+   "centerPx": [
+    -0.875,
+    8.326,
+    1.501
+   ]
+  },
+  {
+   "id": "piece_loose_femur",
+   "label": "Scattered Antelope Femur",
+   "parent": "root",
+   "layer": "bone",
+   "requires": [],
+   "morsel": "leg_bone",
+   "bones": [
+    "piece_loose_femur"
+   ],
+   "bit": 2,
+   "centerPx": [
+    -7.896,
+    0.616,
+    7.708
+   ]
+  }
+ ]
+}

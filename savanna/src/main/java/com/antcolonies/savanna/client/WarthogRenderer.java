@@ -42,6 +42,7 @@ public class WarthogRenderer extends BoneMeshRenderer<WarthogEntity> {
     protected void applyRotations(WarthogEntity warthog, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick,
             float nativeScale) {
         super.applyRotations(warthog, poseStack, ageInTicks, rotationYaw, partialTick, nativeScale);
+        LyingBody.fall(poseStack, warthog, warthog.look().model, partialTick);       // (dying: onto the ground, not into it)
         float tilt = net.minecraft.util.Mth.lerp(partialTick, warthog.tiltO, warthog.tilt);
         if (Math.abs(tilt) > 0.01F) {
             float middle = warthog.getBbHeight() * 0.5F;

@@ -1010,12 +1010,23 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     }
 
     /**
-     * The death clip played to its end (lying already, it dies where it lies: {@code death_down}), and a second more
-     * before the body goes.
+     * The death clip played to its end (lying already, it dies where it lies: {@code death_down}), its body stays as a
+     * carcass, lying just so ({@link RemainsEntity.Kind#WARTHOG}). In deep water or down its burrow it goes after a second
+     * more; held in a hunter's jaws or coils it is the hunter's to swallow.
      */
     @Override
     protected void tickDeath() {
         deathTime++;
+        if (deathTime >= clips().ticks("death") + BLEND && level() instanceof net.minecraft.server.level.ServerLevel server && !isRemoved()
+                && !isPassenger() && !duet.on() && den() == WarthogDen.OUT
+                && getFluidHeight(net.minecraft.tags.FluidTags.WATER) < getBbHeight() * 0.5) {
+            RemainsEntity body = RemainsEntity.leave(server, RemainsEntity.Kind.WARTHOG, position(), yBodyRot, getScale(), look().ordinal());
+            if (body != null) {
+                body.muddyAs(this);
+            }
+            remove(Entity.RemovalReason.KILLED);
+            return;
+        }
         if (deathTime >= clips().ticks("death") + BLEND + 20 && !level().isClientSide() && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(Entity.RemovalReason.KILLED);

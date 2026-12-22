@@ -26,6 +26,14 @@ public class ImpalaRenderer extends BoneMeshRenderer<ImpalaEntity> {
         super.draw(impala, yaw, partialTick, poseStack, buffers, packedLight);
     }
 
+    /** Dying, it comes to lie on the ground, not in it ({@link LyingBody}). */
+    @Override
+    protected void applyRotations(ImpalaEntity impala, com.mojang.blaze3d.vertex.PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick,
+            float nativeScale) {
+        super.applyRotations(impala, poseStack, ageInTicks, rotationYaw, partialTick, nativeScale);
+        LyingBody.fall(poseStack, impala, impala.look().model, partialTick);
+    }
+
     @Override
     protected float getDeathMaxRotation(ImpalaEntity impala) {
         return 0;

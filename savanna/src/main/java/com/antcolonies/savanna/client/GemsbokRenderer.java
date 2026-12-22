@@ -25,6 +25,14 @@ public class GemsbokRenderer extends BoneMeshRenderer<GemsbokEntity> {
         super.draw(gemsbok, yaw, partialTick, poseStack, buffers, packedLight);
     }
 
+    /** Dying, it comes to lie on the ground, not in it ({@link LyingBody}). */
+    @Override
+    protected void applyRotations(GemsbokEntity gemsbok, com.mojang.blaze3d.vertex.PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick,
+            float nativeScale) {
+        super.applyRotations(gemsbok, poseStack, ageInTicks, rotationYaw, partialTick, nativeScale);
+        LyingBody.fall(poseStack, gemsbok, gemsbok.look().model, partialTick);
+    }
+
     @Override
     protected float getDeathMaxRotation(GemsbokEntity gemsbok) {
         return 0;

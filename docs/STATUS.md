@@ -17,6 +17,9 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 - **The African elephant** (`docs/plans/african-elephant.md`) lives in herds and as lone bulls in the two woodlands: its
   day, warnings and charges, calves, a carcass, a small tree pushed over now and then, its own sounds. Not yet: hurt and
   death sounds. Tests: `elephant`.
+- **The prey's bodies** (`docs/plans/prey-carcasses.md`): a dead buffalo, impala, warthog or gemsbok lies whole, then is
+  eaten piece by piece to the bones (Neon's models). Next: lions hunting more than buffalo, once the two lion branches are
+  merged; the bite shown in the eater's mouth.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast.
   Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
 - **Code review rounds 20 and 21 (2026-12-21): done, on `master`.** 161 bugs found, 154 fixed, 6 half fixed, 1 open; 39
