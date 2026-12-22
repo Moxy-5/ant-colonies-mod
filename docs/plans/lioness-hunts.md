@@ -108,3 +108,18 @@ assumed a trick with the clock makes any drop heavy; not when the whole drop lie
 the scruff (it is hair, and it is the bite); its tail brushes her neck for one tick at 2.25 s as it whirls; a toe 0.6 px in the ground at 2.4 s.
 **My picks:** 11.4 s long; it loses standing on its own ground, not running; nobody is lifted off the ground but her.
 **Not mine to change here:** her last pose is the game's own `pant`, in which the far hind knee stands up a little above her back; `rest`, `groom` and `feed` share it.
+
+## The gemsbok: the three rivals and the choice (22 December)
+
+| Way in | Its idea | What I took |
+|---|---|---|
+| The prey's story | "It lets her come": it has seen her and looks away again; it never runs; the height of its head tells the story; the horns say where she may be | the beginning (the look over its shoulder, and away), its dignity, that it never runs |
+| Weight and ground | a gemsbok is a table: hung on at one end it only sits; its horns nail it to the ground on either side of her nose; nailed at one end it can be tipped the narrow way, like a tree | the spine of it all: the hang that fails, NAILED, the rump swinging round like a gate, the tree |
+| The hunter's story | the thing that nearly kills her is the thing she takes hold of: a paw on the horns | the end: both swords flat under one paw |
+
+**Why the table:** one plain idea holds all of it (the same move, paws over its back and sit down, fails from the end and works from the side), the watcher can see it before the
+gemsbok does, and none of it is in the other hunts: nobody leaps through the air together, nobody is towed or lifted, and it is not three pulling one down.
+
+**What I made myself:** in the rival she ran round to its front and back again. Here nobody runs round anybody: the gemsbok turns round to HER, without any hurry, four hooves
+in turn, and halfway it stands full face to the watcher with both horns up. And when it hauls at its stuck horns its own rump swings its open side to her.
+**Left out:** the horns as a lever (her hanging on them), the rearing, the long walk round to its nose. The hyenas' scene has the whirl, the swing that lifts one of them and the throat bite; none of them here.
