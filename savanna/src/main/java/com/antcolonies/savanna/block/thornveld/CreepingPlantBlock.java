@@ -24,6 +24,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -36,7 +38,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * walked through, too low to bend; its model is turned one of four ways by its place.
  * <ul>
  * <li><b>Its round:</b> Minecraft's random ticks move it on, each stage its row's days: leaves, flowers (none in the dry season, the shared
- * {@link Seasons}), fruit, and the fruit left lying dries up and it is leaves again.</li>
+ * {@link Seasons}), fruit, and the fruit left lying dries up and it is leaves again. Bone meal grows a sprout into its leaves, and no
+ * further.</li>
  * <li><b>Picked</b> in fruit: what is drawn on it (two melons, one pod), and it is in leaf again, to fruit anew.</li>
  * <li><b>Eaten:</b> a grazer that comes by a ripe melon eats both ({@code animal/Grazing}); the vine stays.</li>
  * <li><b>Broken,</b> a seed (three in fruit), and its fruit.</li>
@@ -44,7 +47,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * </ul>
  * Not termite food.
  */
-public class CreepingPlantBlock extends Block implements Blooming, FruitPlant {
+public class CreepingPlantBlock extends Block implements Blooming, FruitPlant, BonemealableBlock {
     private static final float TICKS_A_DAY = GrownLilyBlock.TICKS_A_DAY;
 
     private final CreepingPlant plant;
@@ -97,7 +100,7 @@ public class CreepingPlantBlock extends Block implements Blooming, FruitPlant {
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockState under = level.getBlockState(pos.below());
-        return under.is(BlockTags.DIRT) || under.is(BlockTags.SAND);
+        return under.is(BlockTags.DIRT) || under.is(BlockTags.SAND) || under.getBlock() instanceof FarmBlock;
     }
 
     @Override
@@ -126,8 +129,30 @@ public class CreepingPlantBlock extends Block implements Blooming, FruitPlant {
             return;                                     // no flowers in the dry season
         }
         if (random.nextFloat() * plant.days().get(now) * TICKS_A_DAY < 1F) {
-            level.setBlock(pos, at(plant.next(now)), Block.UPDATE_CLIENTS);
+            moveOn(level, pos, state);
         }
+    }
+
+    /** On to its next stage. */
+    private void moveOn(ServerLevel level, BlockPos pos, BlockState state) {
+        level.setBlock(pos, at(plant.next(stageName(state))), Block.UPDATE_CLIENTS);
+    }
+
+    // ---- bone meal: a sprout into its leaves (then it is grown: its flowers and fruit come in their own time) ----
+
+    @Override
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+        return stageName(state).equals(plant.sprout());
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
+        return true;
+    }
+
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        moveOn(level, pos, state);
     }
 
     // ---- picking and breaking ----

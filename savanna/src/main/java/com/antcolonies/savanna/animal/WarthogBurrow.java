@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.GroundTop;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,7 +27,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * A warthog burrow's shape (step 2, {@code docs/plans/warthog-game.md}), copied from the approved preview
@@ -375,7 +375,7 @@ public final class WarthogBurrow {
     /** The ground's top (the first open cell) at a column of the frame. */
     static int ground(LevelAccessor level, Site site, int x, int z) {
         BlockPos at = site.at(x, 0, z);
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
+        return GroundTop.y(level, at.getX(), at.getZ());
     }
 
     /** The columns whose ground must lie exactly level with the top: the trench, its mouth and the way in. */
@@ -412,8 +412,9 @@ public final class WarthogBurrow {
 
     /**
      * Why a burrow cannot be dug at {@code site}, or null when it can: the trench and the way in on level ground of grass
-     * or soil, the bank and the roof level or a block higher, every cell of the shape and each block round it soil or stone
-     * (no cave, no water), no sand or gravel over the dug cells (a firm roof), not on the floodplain's lowest ground.
+     * or soil, the bank and the roof level or a block higher, no crown hanging down onto them, every cell of the shape and
+     * each block round it soil or stone (no cave, no water), no sand or gravel over the dug cells (a firm roof), not on the
+     * floodplain's lowest ground.
      */
     @Nullable
     public static String unfit(LevelAccessor level, Site site, int seaLevel) {
@@ -429,11 +430,17 @@ public final class WarthogBurrow {
             if (!(top.is(BlockTags.DIRT) && !top.is(Blocks.MUD)) || top.getBlock() instanceof SavannaMudBlock) {
                 return "no grass or soil along the trench";
             }
+            if (leaves(level, site.at(c[0], 0, c[1])) || leaves(level, site.at(c[0], 1, c[1]))) {
+                return "a crown's leaves hang low over the way in";
+            }
         }
         for (int[] c : NEAR_LEVEL) {
             int h = ground(level, site, c[0], c[1]);
             if (h < g || h > g + 1) {
                 return "the ground round it is not level";
+            }
+            if (leaves(level, site.at(c[0], h - g, c[1]))) {
+                return "a crown's leaves lie where the bank goes";
             }
         }
         List<BlockPos> cells = cells(site);
@@ -458,6 +465,11 @@ public final class WarthogBurrow {
             }
         }
         return null;
+    }
+
+    /** (The ground is read through a crown, {@link GroundTop}, so one that hangs to the ground is asked for.) */
+    private static boolean leaves(LevelAccessor level, BlockPos pos) {
+        return level.getBlockState(pos).is(BlockTags.LEAVES);
     }
 
     /** How uneven the ground over a site is (the sum of the bank's and roof's steps up): the flattest facing wins. */

@@ -1,0 +1,104 @@
+Wildlife count: 2 servers, 5 game days each, prides kept hungry (tools/wild_soak.sh 2 5 hungry), 2026-12-21, 23:05 to 23:22
+Branch claude/fix-lions-ac3590 at 36e4256e7, after the suffocated lioness (a leaper was set down by the ground under her middle).
+
+In short: 7 hunts begun, 4 kills, no lioness died (none in a wall, none on the horns), 3 left a hunt badly hurt and lived.
+Server 1 is the pride and the land (den -554, 73, 408) where the lioness suffocated in the count before.
+Before: 3 kills in 21 hunts (wild-count-2026-12-21.txt), then 11 in 21 (-lion-fix.txt), then 10 in 23 (not saved; two servers
+stopped by hand at day 7). 7 hunts are too few to tell 4 in 7 from 10 in 23; and "hungry" is not how often a pride eats.
+One hunt never came nearer than 39 blocks to its prey in 3,000 ticks (server 1, day 2.83): not looked into.
+Below: the lions' lines and the totals only.
+
+
+=== server 1 (seed 8675309) ===
+[day 0.00, 09:36] Place 2 at -554, 64, 408 in antcolonies:dry_savanna, 272 blocks a side; 5 game days
+[day 0.39, 18:55] * lioness: hungry, but no buffalo it may take: den -554, 73, 408
+[day 0.83, 05:30] * lioness: hungry, but no buffalo it may take: den -554, 73, 408
+[day 1.39, 18:56] * lioness: hungry, but no buffalo it may take: den -554, 73, 408
+[day 1.83, 05:30] * lioness: hungry, but no buffalo it may take: den -554, 73, 408
+[day 2.37, 18:32] * lioness: hunt begun on a young one: 17 blocks off
+[day 2.42, 19:44] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 17.7 blocks off, doing idle
+[day 2.45, 20:24] * lioness: leaps out of its creep: 1879 ticks in, 678 in STALK, prey 4.2 blocks off, doing idle
+[day 2.46, 20:31] * lioness: leaves the hunt, badly hurt: 1984 ticks in, 106 in FIGHT, prey 5.2 blocks off, doing rest_up
+[day 2.46, 20:41] * lioness: leaves the hunt, badly hurt: 2152 ticks in, 273 in FIGHT, prey 3.0 blocks off, doing idle
+[day 2.83, 05:30] * lioness: hunt begun on a young one: 39 blocks off
+[day 2.88, 06:42] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 39.7 blocks off, doing idle
+[day 2.95, 08:30] * lioness: rushes, it crept long enough: 3002 ticks in, 1801 in STALK, prey 41.3 blocks off, doing idle
+[day 2.96, 08:37] * lioness: leader gives up in FIGHT, its sprint spent: 3123 ticks in, 121 in FIGHT, prey 41.5 blocks off, doing idle
+[day 3.38, 18:44] * lioness: hunt begun on a young one: 11 blocks off
+[day 3.41, 19:24] * lioness: creeps, all at their places: 655 ticks in, 655 in SPREAD, prey 19.1 blocks off, doing idle
+[day 3.43, 19:52] * lioness: rushes, the herd runs: 1136 ticks in, 481 in STALK, prey 3.5 blocks off, doing graze_loop
+[day 3.44, 20:06] - buffalo (young female) killed by lioness at -600, 72, 454
+[day 4.44, 20:04] * lioness: hunt begun on a young one: 8 blocks off
+[day 4.48, 21:00] * lioness: creeps, all at their places: 927 ticks in, 927 in SPREAD, prey 19.0 blocks off, doing idle
+[day 4.51, 21:52] * lioness: leaps out of its creep: 1792 ticks in, 865 in STALK, prey 1.9 blocks off, doing graze_loop
+[day 4.51, 21:52] * lioness: rushes with a mate: 1793 ticks in, 866 in STALK, prey 7.3 blocks off, doing graze_loop
+[day 4.52, 21:58] - buffalo (young male) killed by lioness at -606, 71, 445
+TOTALS
+  african_rock_python | sent by the spawner | 2
+  buffalo | born | 5
+  buffalo | killed by lioness | 2
+  cheetah | gives up: its prey is off (n blocks) | 1
+  cheetah | gives up: seen too soon | 3
+  cheetah | hunt begun | 5
+  cheetah | sent by the spawner | 1
+  impala | born | 6
+  lioness | creeps, all at their places | 2
+  lioness | creeps, not all at their places | 2
+  lioness | hungry, but no buffalo it may take | 4
+  lioness | hunt begun on a young one | 4
+  lioness | leader gives up in FIGHT, its sprint spent | 1
+  lioness | leaps out of its creep | 2
+  lioness | leaves the hunt, badly hurt | 2
+  lioness | rushes with a mate | 1
+  lioness | rushes, it crept long enough | 1
+  lioness | rushes, the herd runs | 1
+  scrub_hare | sent by the spawner | 8
+  python hunts: {evenings with a spot found=2, evenings with young of its size near=6, gave up: no young left outside=2, lay in wait=2, mornings with young of its size near=5, searches: no circle fits in time=5, searches: none by the burrow=198, searches: the family at its door=60, spots found=2, time: microseconds searching=94625}
+
+=== server 2 (seed 20261105) ===
+[day 0.00, 08:24] Place 1 at 7330, 64, 6661 in minecraft:savanna, 272 blocks a side; 5 game days
+[day 0.46, 19:32] * lioness: hungry, but no buffalo it may take: den 7330, 71, 6661
+[day 0.53, 21:00] * lioness: hungry, but no buffalo it may take: den 7410, 72, 6483
+[day 0.88, 05:30] * lioness: hungry, but no buffalo it may take: den 7330, 71, 6661
+[day 1.46, 19:19] * lioness: hungry, but no buffalo it may take: den 7330, 71, 6661
+[day 1.88, 05:30] * lioness: hungry, but no buffalo it may take: den 7330, 71, 6661
+[day 2.45, 19:19] * lioness: hunt begun on a young one: 32 blocks off
+[day 2.46, 19:31] * lioness: creeps, all at their places: 213 ticks in, 213 in SPREAD, prey 14.2 blocks off, doing graze_loop
+[day 2.48, 19:52] * lioness: leaps out of its creep: 560 ticks in, 347 in STALK, prey 2.5 blocks off, doing graze_loop
+[day 2.48, 20:01] - buffalo (young female) killed by lioness at 7258, 71, 6648
+[day 3.46, 19:20] * lioness: hunt begun on a young one: 26 blocks off
+[day 3.49, 20:04] * lioness: creeps, all at their places: 730 ticks in, 730 in SPREAD, prey 18.1 blocks off, doing idle
+[day 3.56, 21:52] * lioness: rushes with a mate: 2531 ticks in, 1801 in STALK, prey 16.2 blocks off, doing idle
+[day 3.57, 22:05] * lioness: leaves the hunt, badly hurt: 2764 ticks in, 233 in FIGHT, prey 1.3 blocks off, doing idle
+[day 3.88, 05:30] * lioness: hunt begun on a young one: 73 blocks off
+[day 3.93, 06:42] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 35.2 blocks off, doing idle
+[day 3.98, 08:01] * lioness: leaps out of its creep: 2519 ticks in, 1318 in STALK, prey 4.3 blocks off, doing idle
+[day 3.98, 08:01] * lioness: rushes with a mate: 2520 ticks in, 1319 in STALK, prey 16.6 blocks off, doing idle
+[day 4.00, 08:24] - buffalo (young female) killed by lioness at 7244, 71, 6646
+[day 4.44, 18:52] * lioness: hungry, but no buffalo it may take: den 7330, 71, 6661
+[day 4.88, 05:30] * lioness: hungry, but no buffalo it may take: den 7330, 71, 6661
+TOTALS
+  african_rock_python | sent by the spawner | 2
+  buffalo | born | 4
+  buffalo | killed by lioness | 2
+  cheetah | sent by the spawner | 1
+  crocodile | sent by the spawner | 3
+  impala | born | 4
+  impala | killed by crocodile | 1
+  lioness | creeps, all at their places | 2
+  lioness | creeps, not all at their places | 1
+  lioness | hungry, but no buffalo it may take | 7
+  lioness | hunt begun on a young one | 3
+  lioness | leaps out of its creep | 2
+  lioness | leaves the hunt, badly hurt | 1
+  lioness | rushes with a mate | 2
+  martial_eagle | born | 2
+  martial_eagle | gives up in LINING_UP | 1
+  martial_eagle | gives up in STOOPING | 1
+  martial_eagle | hunt begun | 10
+  martial_eagle | misses | 7
+  martial_eagle | vanished | 1
+  martial_eagle_chick | vanished | 2
+  scrub_hare | killed by martial_eagle | 1
+  scrub_hare | sent by the spawner | 9
+  python hunts: {}

@@ -865,9 +865,9 @@ public class LionHuntTests {
                 + "; lioness at " + at(helper, she)));
     }
 
-    /** A fed pride does not hunt; a hungry one does not take a grown buffalo from a herd smaller than five grown. */
+    /** A hungry pride does not take a grown buffalo from a herd smaller than four grown. */
     @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true, batch = "lion_hunt_none")
-    public static void aFedPrideAndASmallHerdOfGrownMeanNoHunt(GameTestHelper helper) {
+    public static void aSmallHerdOfGrownMeansNoHunt(GameTestHelper helper) {
         TestClock.still(helper, 20.0);
         field(helper, 0, 0, 64, 64);
         BlockPos den = helper.absolutePos(new BlockPos(6, GROUND, 20));
@@ -876,19 +876,142 @@ public class LionHuntTests {
         buffalo(helper, 50.5, 22.5, 90, Sex.FEMALE, false, home);
         buffalo(helper, 46.5, 20.5, 90, Sex.FEMALE, false, home);
         LionEntity hungry = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 20.5, den, LionHunt.HUNGRY);
-        BlockPos den2 = helper.absolutePos(new BlockPos(6, GROUND, 50));
-        BlockPos home2 = helper.absolutePos(new BlockPos(50, GROUND, 50));
-        BuffaloEntity cow2 = buffalo(helper, 50.5, 50.5, 90, Sex.FEMALE, false, home2);
-        BuffaloEntity calf2 = buffalo(helper, 50.5, 53.5, 90, Sex.FEMALE, true, home2);
-        cow2.adopt(calf2);
-        LionEntity fed = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 50.5, den2, 100);
-        helper.onEachTick(() -> {
-            helper.assertTrue(hungry.huntStage() == LionHunt.Stage.NONE, "she hunts a herd of three grown: " + hungry.about());
-            helper.assertTrue(fed.huntStage() == LionHunt.Stage.NONE, "a fed lioness hunts: " + fed.about());
-        });
+        helper.onEachTick(() -> helper.assertTrue(hungry.huntStage() == LionHunt.Stage.NONE, "she hunts a herd of three grown: " + hungry.about()));
         helper.runAtTickTime(650, () -> {
             helper.assertTrue(hungry.huntTried(), "the hungry lioness never came to her try (the window): " + hungry.about());
             helper.succeed();
         });
+    }
+
+    /**
+     * BUGS 694: a hungry lioness passes over the near herd of three grown for the calf of a herd farther off, and her hunt,
+     * begun just before 7:00, goes on past it to its own end. A fed one of another pride does not hunt the same herds.
+     */
+    @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true, batch = "lion_hunt_late")
+    public static void aHuntBegunAtDawnGoesOnPastSevenAtTheHerdWithACalf(GameTestHelper helper) {
+        TestClock.moving(helper, 6.9);
+        field(helper, 0, 0, 64, 64);
+        BlockPos den = helper.absolutePos(new BlockPos(6, GROUND, 32));
+        BlockPos near = helper.absolutePos(new BlockPos(28, GROUND, 8)), far = helper.absolutePos(new BlockPos(56, GROUND, 52));
+        buffalo(helper, 28.5, 8.5, 90, Sex.MALE, false, near);
+        buffalo(helper, 28.5, 12.5, 90, Sex.FEMALE, false, near);
+        buffalo(helper, 24.5, 8.5, 90, Sex.FEMALE, false, near);
+        BuffaloEntity cow = buffalo(helper, 56.5, 52.5, 90, Sex.FEMALE, false, far);
+        BuffaloEntity calf = buffalo(helper, 56.5, 55.5, 90, Sex.FEMALE, true, far);
+        cow.adopt(calf);
+        LionEntity lioness = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 32.5, den, LionHunt.HUNGRY);
+        LionEntity fed = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 58.5, helper.absolutePos(new BlockPos(6, GROUND, 58)), 100);
+        helper.onEachTick(() -> helper.assertTrue(fed.huntStage() == LionHunt.Stage.NONE, "a fed lioness hunts: " + fed.about()));
+        helper.runAtTickTime(60, () -> helper.assertTrue(lioness.huntPrey() == calf, "not after the calf: " + lioness.about()));
+        helper.runAtTickTime(200, () -> {                       // 7:06
+            helper.assertTrue(lioness.huntPrey() == calf && lioness.huntStage() != LionHunt.Stage.NONE && lioness.huntStage() != LionHunt.Stage.WAIT,
+                    "her hunt ended with its hour: " + lioness.about());
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The wildlife count of 2026-12-21: a lioness half inside a raisin bush (leapt or knocked there), more bushes close by,
+     * stood there for five days: its blocks are walls to routes, and she is two squares wide. She walks out.
+     */
+    @GameTest(template = "arena", timeoutTicks = 500, skyAccess = true)
+    public static void aLionessKnockedIntoARaisinBushWalksOut(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        field(helper, 0, 0, 48, 48);
+        for (int[] at : new int[][] {{22, 21}, {26, 22}, {25, 25}, {25, 29}}) {     // (as they stood round her in that world)
+            com.antcolonies.savanna.block.bush.RaisinBushBlock.plant(helper.getLevel(), helper.absolutePos(new BlockPos(at[0], FEET, at[1])),
+                    com.antcolonies.savanna.registry.RaisinBushBlocks.RAISIN_BUSH.get().defaultBlockState());
+        }
+        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 24.8, 24.6, helper.absolutePos(new BlockPos(6, GROUND, 24)), 0);
+        StringBuilder trace = new StringBuilder();
+        she.led = true;
+        Vec3 to = helper.absoluteVec(new Vec3(8.5, FEET, 24.5));
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 20 == 0) {
+                trace.append(at(helper, she)).append(she.getNavigation().isDone() ? "- " : " ");
+            }
+            if (she.getNavigation().isDone()) {
+                she.getNavigation().moveTo(to.x, to.y, to.z, LionEntity.WALK);
+            }
+            if (HomeGroup.flat(she.position(), to.x, to.z) < 3.0) {
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(490, () -> helper.fail("she never came out of the bush: second by second " + trace + "; " + she.about()));
+    }
+
+    /**
+     * The wildlife count of 2026-12-21: four lionesses died on the horns in eight days, going back in after every hit. One
+     * below half her health leaves the hunt, gets well away and begins no new one, though hungry, till she has mended.
+     */
+    @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true, batch = "lion_hunt_hurt")
+    public static void aBadlyHurtLionessLeavesTheHunt(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        field(helper, 0, 0, 64, 64);
+        BlockPos den = helper.absolutePos(new BlockPos(6, GROUND, 32)), home = helper.absolutePos(new BlockPos(40, GROUND, 32));
+        BuffaloEntity cow = buffalo(helper, 40.5, 32.5, 90, Sex.FEMALE, false, home);
+        BuffaloEntity calf = buffalo(helper, 40.5, 35.5, 90, Sex.FEMALE, true, home);
+        cow.adopt(calf);
+        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 24.5, 32.5, den, LionHunt.HUNGRY);
+        int[] hurtAt = {-1};
+        double[] far = {0};
+        helper.onEachTick(() -> {
+            int t = (int) helper.getTick();
+            if (hurtAt[0] < 0) {
+                if (she.huntPrey() == calf) {
+                    she.setHealth(she.getMaxHealth() * 0.6F);
+                    she.hurt(helper.getLevel().damageSources().mobAttack(cow), 8.0F);
+                    hurtAt[0] = t;
+                }
+                return;
+            }
+            far[0] = Math.max(far[0], she.distanceTo(cow));
+            if (t > hurtAt[0] + 5) {
+                helper.assertTrue(she.huntPrey() == null, "badly hurt, she still hunts: " + she.about());
+            }
+            if (t > hurtAt[0] + 250) {
+                helper.assertTrue(far[0] > 20.0, String.format("she only got %.1f away: ", far[0]) + she.about());
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(690, () -> helper.fail("she never came to a hunt: " + she.about()));
+    }
+
+    /**
+     * The wildlife count of 2026-12-21: a lioness suffocated in the walls of a narrow gully. At a calf below a bank two
+     * blocks high she is never set into the bank and is unhurt, and she comes down to the calf and holds it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aLionessAboveACalfIsNeverSetIntoTheBankAndComesDownToIt(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        field(helper, 0, 0, 48, 48);
+        for (int x = 0; x <= 48; x++) {
+            for (int z = 0; z <= 21; z++) {
+                for (int y = FEET; y < FEET + 2; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.DIRT);
+                }
+            }
+        }
+        BuffaloEntity calf = toughCalf(helper, 24.5, 24.5, 0.0F);
+        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 24.5, 21.0, helper.absolutePos(new BlockPos(4, GROUND, 4)), 0);
+        she.moveTo(she.getX(), she.getY() + 2.0, she.getZ(), 0.0F, 0.0F);
+        StringBuilder trace = new StringBuilder();
+        int[] held = {0};
+        helper.runAtTickTime(2, () -> LionHunt.gripForTests(she, calf));     // (it settles onto her spot from up there)
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 2) {
+                return;
+            }
+            boolean clear = helper.getLevel().noBlockCollision(she, she.getBoundingBox().deflate(0.05));
+            if (helper.getTick() % 5 == 0 || !clear) {
+                trace.append(helper.getTick()).append(at(helper, she)).append(she.isPassenger() ? "r" : "").append(clear ? " " : "! ");
+            }
+            helper.assertTrue(clear && she.getHealth() >= she.getMaxHealth(), "set into the bank, her health " + she.getHealth() + ": " + trace);
+            held[0] = she.isPassenger() && she.getY() < calf.getY() + 0.5 ? held[0] + 1 : 0;
+            if (held[0] >= 40) {
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(190, () -> helper.fail("she never held the calf: " + trace + "; " + she.about()));
     }
 }

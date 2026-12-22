@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.colony.GroundTop;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -236,7 +237,7 @@ public class SteppeFloraFeature extends Feature<NoneFeatureConfiguration> {
         });
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < out.length; i++) {
-            int x = x0 - RUNOFF + i % WIDE, z = z0 - RUNOFF + i / WIDE, top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            int x = x0 - RUNOFF + i % WIDE, z = z0 - RUNOFF + i / WIDE, top = GroundTop.y(level, x, z) - 1;
             BlockState on = level.getBlockState(at.set(x, top, z));
             // (a pool of the flat granite is no kopje; a pocket of gravel on one is: rock under it)
             out[i] = !on.is(GroundBlocks.ROCK_POOL.get()) && (stone(on) || on.is(BlockTags.DIRT) && stone(level.getBlockState(at.set(x, top - 1, z))))
@@ -260,7 +261,7 @@ public class SteppeFloraFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The empty spots of a column with ground under them: one on open land; on a kopje's column its top, its ledges and the floors of its dens. */
     private static void spots(WorldGenLevel level, int x, int z, int foot, List<Spot> out) {
-        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), solid = 0;
+        int top = GroundTop.y(level, x, z), solid = 0;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int y = top; y > (foot == 0 ? top - DEEP : top - 1) && solid < 4; y--) {
             BlockState here = level.getBlockState(at.set(x, y, z)), under = level.getBlockState(at.set(x, y - 1, z));

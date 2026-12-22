@@ -16,6 +16,8 @@ import com.antcolonies.savanna.block.TreeBranchBlock;
 import com.antcolonies.savanna.entity.TermiteWorkerEntity;
 import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.tree.TreeStage;
+import com.antcolonies.savanna.worldgen.FloodplainTreePiece;
+import com.antcolonies.savanna.worldgen.FloodplainTreeStructure;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -941,6 +943,92 @@ public class TreeTests {
         if (!hasDeadWood(com.antcolonies.savanna.worldgen.GiantTreePiece.litter(young, foot, (x, z) -> foot.getY()))) {
             helper.fail("a fallen young tree of new land has no stem");
         }
+    }
+
+    /**
+     * The floodplain's dead trees lie on the land as it is (R22-6, R22-23): a dead doum palm with its stems down and a
+     * fallen fig, put in chunk by chunk on ground that goes down in steps round them with water between, have every
+     * fallen column on its own ground, none over the water, and every frond on something firm; dig that away and the
+     * frond is gone.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void fallenFloodplainTreesLieOnSteppedGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos foot = helper.absolutePos(new BlockPos(TREE_MIDDLE, STEPPED_FOOT, TREE_MIDDLE));
+        layOnSteps(helper, new FloodplainTreeStructure.Tree("fig", 8, com.antcolonies.savanna.tree.FigShape.Age.FALLEN.id, foot));
+        layOnSteps(helper, new FloodplainTreeStructure.Tree("doum", 8, com.antcolonies.savanna.tree.DoumShape.Age.LAST_SNAG.id, foot));
+        List<BlockPos> onSoil = new ArrayList<>();
+        int fronds = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-STEPPED, -STEPPED_FOOT, -STEPPED), foot.offset(STEPPED, 15 - STEPPED_FOOT, STEPPED))) {
+            if (!level.getBlockState(pos).is(TreeBlocks.DOUM_FRONDS)) {
+                continue;
+            }
+            fronds++;
+            BlockState under = level.getBlockState(pos.below());
+            helper.assertTrue(!under.getCollisionShape(level, pos.below()).isEmpty(), "a dead frond hangs over " + under + " at " + pos.subtract(foot));
+            if (under.is(Blocks.DIRT) && pos.getY() < foot.getY()) {
+                onSoil.add(pos.immutable());
+            }
+        }
+        helper.assertTrue(onSoil.size() >= 2, "only " + onSoil.size() + " of the palm's " + fronds + " fronds lie on the ground a step down");
+        BlockPos dug = onSoil.get(0);
+        level.setBlock(dug.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(!level.getBlockState(dug).is(TreeBlocks.DOUM_FRONDS), "a dead frond stays in the air with the ground dug out from under it");
+        helper.succeed();
+    }
+
+    /** The stepped ground: a tree's foot this high in the arena, the ground made this far round it. */
+    private static final int STEPPED_FOOT = 6, STEPPED = 20;
+    private static final int WATER = -1;
+
+    /** How far the ground lies under the foot's, or {@link #WATER}: rings, so a trunk crosses them all whichever way it lies. */
+    private static int stepDown(int x, int z) {
+        double out = Math.sqrt(x * x + z * z);
+        return out < 4 ? 0 : out < 8 ? 1 : out < 10 ? WATER : out < 13 ? 1 : 2;
+    }
+
+    /** Makes the stepped ground, puts the tree on it chunk by chunk (as world generation does) and checks its fallen wood. */
+    private static void layOnSteps(GameTestHelper helper, FloodplainTreeStructure.Tree tree) {
+        ServerLevel level = helper.getLevel();
+        BlockPos foot = tree.foot();
+        for (int x = -STEPPED; x <= STEPPED; x++) {
+            for (int z = -STEPPED; z <= STEPPED; z++) {
+                int down = stepDown(x, z), top = -1 - (down == WATER ? 1 : down); // (the water lies level with the ground beside it)
+                for (int y = -STEPPED_FOOT; y <= 15 - STEPPED_FOOT; y++) {
+                    BlockState state = y > top ? Blocks.AIR.defaultBlockState() : y == top && down == WATER ? Blocks.WATER.defaultBlockState()
+                            : Blocks.DIRT.defaultBlockState();
+                    level.setBlock(foot.offset(x, y, z), state, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        for (int cx = (foot.getX() - STEPPED) >> 4; cx <= (foot.getX() + STEPPED) >> 4; cx++) {
+            for (int cz = (foot.getZ() - STEPPED) >> 4; cz <= (foot.getZ() + STEPPED) >> 4; cz++) {
+                FloodplainTreePiece.putDown(level, tree, new BoundingBox(cx << 4, foot.getY() - STEPPED_FOOT, cz << 4,
+                        (cx << 4) + 15, foot.getY() + 15 - STEPPED_FOOT, (cz << 4) + 15)); // (up to the arena's ceiling)
+            }
+        }
+        // the columns whose fallen wood touches the shape's own flat ground
+        int lower = 0, wet = 0;
+        for (long k : FloodplainTreePiece.shape(tree).laid()) {
+            int x = BlockPos.getX(k), z = BlockPos.getZ(k), down = stepDown(x, z);
+            if (BlockPos.getY(k) != 0) {
+                continue;
+            }
+            if (down == WATER) {
+                wet++;
+                for (int y = -1; y <= 15 - STEPPED_FOOT; y++) {
+                    BlockState over = level.getBlockState(foot.offset(x, y, z));
+                    helper.assertTrue(over.isAir(), "a fallen " + tree.kind() + " hangs over the water: " + over + " at " + x + "," + y + "," + z);
+                }
+            } else {
+                lower += down > 0 ? 1 : 0;
+                BlockState lies = level.getBlockState(foot.offset(x, -down, z));
+                helper.assertTrue(lies.is(TreeBlocks.TREE_WOOD), "a fallen " + tree.kind() + " is off the ground at " + x + "," + z
+                        + " where it lies " + down + " under the foot's: " + lies);
+            }
+        }
+        helper.assertTrue(lower >= 15 && wet >= 5, "the fallen " + tree.kind() + " crosses too little of the steps to prove anything: "
+                + lower + " columns on lower ground, " + wet + " over the water");
     }
 
     /** Whether some of the dead wood is more than fallen branches (a limb or a stem). */

@@ -31,6 +31,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -128,9 +129,13 @@ public class RaisinBushBlock extends Block implements com.antcolonies.block.Eate
 
     // ---- standing ----
 
-    /** Whether the ground under pos holds a raisin bush (any soil: grass, dirt, coarse dirt and the rest of the tag). */
+    /**
+     * Whether the ground under pos holds a bush, this one or a woodland one (any soil: grass, dirt, coarse dirt and the rest
+     * of the tag; and hoed soil, as Minecraft's bushes). New land asks for plain soil itself, so it lays none on a village's fields.
+     */
     public static boolean soilUnder(LevelReader level, BlockPos pos) {
-        return level.getBlockState(pos.below()).is(BlockTags.DIRT);
+        BlockState under = level.getBlockState(pos.below());
+        return under.is(BlockTags.DIRT) || under.getBlock() instanceof FarmBlock;
     }
 
     @Override

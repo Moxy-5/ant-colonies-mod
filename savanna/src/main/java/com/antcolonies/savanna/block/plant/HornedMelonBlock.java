@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.season.Seasons;
 import com.antcolonies.savanna.block.bush.PlantGuardBlock;
+import com.antcolonies.savanna.block.bush.RaisinBushBlock;
 import com.antcolonies.savanna.block.lily.GrownLilyBlock;
 import com.antcolonies.savanna.registry.SavannaItems;
 import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
@@ -15,7 +16,6 @@ import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -25,6 +25,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -39,14 +40,14 @@ import net.minecraft.world.phys.BlockHitResult;
  * <ul>
  * <li><b>Its round</b> (random ticks, {@link #DAYS}, my picks): {@code sprout}, {@code vine}, {@code flowering},
  * {@code unripe}, {@code ripe}; ripe melons left unpicked fall off and rot and it is a vine again, flowering anew. A vine
- * does not flower in the dry season (the shared {@link Seasons}).</li>
+ * does not flower in the dry season (the shared {@link Seasons}). Bone meal grows a sprout into a vine, and no further.</li>
  * <li><b>Picked</b> when ripe: 2 or 3 horned melons, and it is a vine again (Neon's card). A melon is cut into slices
  * (crafting), a slice into its seeds, as Minecraft's melon.</li>
  * <li><b>Broken,</b> one seed (three when ripe) and its ripe melons.</li>
  * <li><b>Fire</b> burns it back to a sprout of its form and turn ({@link WoodlandPlants#fireBeside}).</li>
  * </ul>
  */
-public class HornedMelonBlock extends GrownLilyBlock implements Blooming {
+public class HornedMelonBlock extends GrownLilyBlock implements Blooming, BonemealableBlock {
     public static final String ID = "horned_melon";
     public static final StageProperty STAGE = new StageProperty(List.of("sprout", "vine", "flowering", "unripe", "ripe"));
     public static final IntegerProperty SHAPE3 = WoodlandBushBlock.SHAPE3;
@@ -96,7 +97,7 @@ public class HornedMelonBlock extends GrownLilyBlock implements Blooming {
 
     @Override
     public boolean soilUnder(LevelReader level, BlockPos pos) {
-        return level.getBlockState(pos.below()).is(BlockTags.DIRT);
+        return RaisinBushBlock.soilUnder(level, pos);
     }
 
     @Override
@@ -161,8 +162,30 @@ public class HornedMelonBlock extends GrownLilyBlock implements Blooming {
             return;                                     // no flowers in the dry season
         }
         if (random.nextFloat() * DAYS.get(stage) * TICKS_A_DAY < 1F) {
-            level.setBlock(pos, at(state, next(stage)), Block.UPDATE_CLIENTS);
+            moveOn(level, pos, state);
         }
+    }
+
+    /** On to its next stage (its guards stand from the sprout on, so it always has the room). */
+    private void moveOn(ServerLevel level, BlockPos pos, BlockState state) {
+        level.setBlock(pos, at(state, next(stageName(state))), Block.UPDATE_CLIENTS);
+    }
+
+    // ---- bone meal: a sprout into a vine (a vine is grown: its flowers and melons come in their own time) ----
+
+    @Override
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+        return stageName(state).equals("sprout");
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
+        return true;
+    }
+
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        moveOn(level, pos, state);
     }
 
     /** Burned back to a sprout of its form and turn (its guards kept: the sprout stands in the grown vine's room). */

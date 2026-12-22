@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.antcolonies.block.DeepSoil;
 import com.antcolonies.block.SoilRamps;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.registry.ModTags;
@@ -40,6 +41,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -93,6 +96,20 @@ public class DryGroundTests {
         BlockState tuft = SavannaBlocks.DRY_GRASS.get().defaultBlockState();
         helper.assertTrue(tuft.canSurvive(level, turf.above()), "dry grass cannot stand on straw turf");
         helper.assertTrue(Turf.of(level, turf).is(Blocks.GRASS_BLOCK), "outside the savanna the land's turf is " + Turf.of(level, turf));
+        helper.succeed();
+    }
+
+    /** The shared ground every hole meets, Deep Soil and the seven soil ramps, is dug with a shovel as dirt is (review R22-5). */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aShovelDigsDeepSoilAndTheSoilRamps(GameTestHelper helper) {
+        ItemStack shovel = new ItemStack(Items.IRON_SHOVEL);
+        for (Block soil : List.of(DeepSoil.BLOCK.get(), SoilRamps.DIRT.get(), SoilRamps.COARSE_DIRT.get(), SoilRamps.ROOTED_DIRT.get(),
+                SoilRamps.CLAY.get(), SoilRamps.MUD.get(), SoilRamps.SAND.get(), SoilRamps.RED_SAND.get())) {
+            BlockState s = soil.defaultBlockState();
+            helper.assertTrue(s.is(BlockTags.MINEABLE_WITH_SHOVEL), soil + " is not dug with a shovel");
+            float with = shovel.getDestroySpeed(s), bare = ItemStack.EMPTY.getDestroySpeed(s);
+            helper.assertTrue(with > bare, soil + ": an iron shovel digs at " + with + ", a bare hand at " + bare);
+        }
         helper.succeed();
     }
 

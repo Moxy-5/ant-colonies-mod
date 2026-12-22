@@ -199,12 +199,39 @@ public class FloodplainTreeStructure extends Structure {
         if (foot == null) {
             return Optional.empty();
         }
+        if (age == FigShape.Age.FALLEN && !liesFlat(context, plan.seed(), foot)) {
+            age = FigShape.Age.BREAKING_UP; // no even, dry ground for its trunk to lie on: it stands dead still
+        }
         Tree tree = new Tree("fig", plan.seed(), age.id, foot);
         BoundingBox box = FloodplainTreePiece.shape(tree).box(foot);
         if (TermiteMoundStructure.crowds(context, box)) {
             return Optional.empty();
         }
         return Optional.of(new GenerationStub(foot, builder -> builder.addPiece(new FloodplainTreePiece(tree, box))));
+    }
+
+    /**
+     * Whether the ground a fallen fig's trunk and boughs would cover is dry and within {@link #MAX_UNEVEN} of its foot
+     * (every other column asked). The small steps left are the piece's to follow ({@link FloodplainTreePiece}).
+     */
+    private static boolean liesFlat(GenerationContext context, int seed, BlockPos foot) {
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet columns = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (long k : FloodplainTreePiece.shape(new Tree("fig", seed, FigShape.Age.FALLEN.id, foot)).laid()) {
+            int x = BlockPos.getX(k), z = BlockPos.getZ(k);
+            if ((x + z & 1) == 0) {
+                columns.add(BlockPos.asLong(foot.getX() + x, 0, foot.getZ() + z));
+            }
+        }
+        TreePlacer.Ground land = GroundHeights.ground(context.chunkGenerator(), context.heightAccessor(), context.randomState());
+        long[] all = columns.toLongArray();
+        land.warm(java.util.Arrays.stream(all).mapToInt(BlockPos::getX).toArray(), java.util.Arrays.stream(all).mapToInt(BlockPos::getZ).toArray());
+        for (long c : all) {
+            int x = BlockPos.getX(c), z = BlockPos.getZ(c);
+            if (land.wet(x, z) || Math.abs(land.freeY(x, z) - foot.getY()) > MAX_UNEVEN) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether a fig place before this one (lower in the figs' grid) holds a big fig within {@link #BIG_FIG_APART}. */
@@ -249,21 +276,35 @@ public class FloodplainTreeStructure extends Structure {
         for (int i = 0; i < count; i++) {
             int seed = 1 + random.nextInt(1_000_000);
             DoumShape.Age age = palmAge(random, i);
-            boolean stood = false;
-            // the first at the grove's middle, each next 8 to 12 from one already there (3 tries to find floodplain)
+            boolean stood = false, back = false;
+            double away = 0;
+            // the first at the grove's middle (where the river's bank will be, 8 to 12 from it: one way, then the other),
+            // each next 8 to 12 from one already there (3 tries to find floodplain)
             for (int tries = 0; tries < 3; tries++) {
                 int x = mx, z = mz;
-                if (i > 0) {
+                if (back) {
+                    int d = PALM_APART + random.nextInt(PALM_APART_MOST - PALM_APART + 1);
+                    x = mx + (int) Math.round(Math.cos(away) * d);
+                    z = mz + (int) Math.round(Math.sin(away) * d);
+                    away += Math.PI;
+                } else if (i > 0) {
                     int from = random.nextInt(i);
                     double a = random.nextDouble() * Math.PI * 2, d = PALM_APART + random.nextInt(PALM_APART_MOST - PALM_APART + 1);
                     x = xs[from] + (int) Math.round(Math.cos(a) * d);
                     z = zs[from] + (int) Math.round(Math.sin(a) * d);
                 }
-                if (dist(x, z, mx, mz) > GROVE_REACH || tooNearPalm(xs, zs, i, x, z) || underFig(context, x, z, palmReach(age))) {
+                if (!back && dist(x, z, mx, mz) > GROVE_REACH || tooNearPalm(xs, zs, i, x, z) || underFig(context, x, z, palmReach(age))) {
                     continue;
                 }
                 BlockPos foot = foot(context, "doum", x, z, age.ordinal() >= DoumShape.Age.STEM.ordinal() ? 1 : 0);
                 if (foot == null) {
+                    continue;
+                }
+                if (onBank(context, x, z)) {
+                    if (i == 0 && !back) {
+                        back = true;
+                        away = random.nextDouble() * Math.PI * 2;
+                    }
                     continue;
                 }
                 Tree tree = new Tree("doum", seed, age.id, foot);
@@ -351,6 +392,41 @@ public class FloodplainTreeStructure extends Structure {
                 QuartPos.fromBlock(z), context.randomState().sampler()));
         // no gate (the user, 2026-12-02): a savanna too small to live in grows its trees as a big one does
         return land ? new BlockPos(x, lowest, z) : null;
+    }
+
+    /** A palm's clump and root steps reach this far from its foot (blocks). */
+    private static final int CLUMP = 3;
+
+    /**
+     * Whether the river's bank will take the ground from under a palm at (x, z) (R7-35). The banks are made after the trees
+     * are planned and before they are put in ({@link RiverBankFeature}): the low strip is cut flush with the water, and
+     * where a sand bank may be ({@link SandBanks}, from the land's noise alone) river sand is laid, where no young palm
+     * holds. So its clump keeps off as far as the bank there may reach from the water (a block more for its uneven edge).
+     * Only the ring that far out is asked, and of it only the third toward the river's middle line (each column costs the
+     * planning time, and a river nearer than that crosses it there).
+     */
+    private static boolean onBank(GenerationContext context, int x, int z) {
+        var sampler = context.randomState().sampler();
+        var weirdness = RiverBends.weirdness(sampler);
+        SandBanks.Choice sand = SandBanks.over(weirdness, sampler.continentalness(), context.seed(), x & ~15, z & ~15).at(x, z);
+        double keep = CLUMP + (sand.strength() > 0.12 ? sand.width() : RiverBankFeature.STRIP) + 1;
+        RiverBends.Reading line = RiverBends.read(weirdness, x, z);
+        double toward = Math.atan2(-Math.signum(line.w()) * line.gz(), -Math.signum(line.w()) * line.gx()), arc = Math.PI * 2 / 3;
+        int n = (int) Math.ceil(keep * arc / 2) + 1; // (about every other column of the arc)
+        int[] xs = new int[n], zs = new int[n];
+        for (int i = 0; i < n; i++) {
+            double a = toward + arc * ((double) i / (n - 1) - 0.5);
+            xs[i] = x + (int) Math.round(Math.cos(a) * keep);
+            zs[i] = z + (int) Math.round(Math.sin(a) * keep);
+        }
+        TreePlacer.Ground land = GroundHeights.ground(context.chunkGenerator(), context.heightAccessor(), context.randomState());
+        land.warm(xs, zs);
+        for (int i = 0; i < n; i++) {
+            if (land.wet(xs[i], zs[i])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int height(GenerationContext context, int x, int z, Heightmap.Types type) {

@@ -833,6 +833,13 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         return hunt.hunting();
     }
 
+    /** The wildlife count's hungry mode: hungry again at once, unless it is at a hunt or a feast. */
+    public void hungryForCount() {
+        if (hunt.stage == LionHunt.Stage.NONE) {
+            hunt.sinceMeal = Math.max(hunt.sinceMeal, LionHunt.HUNGRY);
+        }
+    }
+
     /** Where it is in a hunt now (tests). */
     public LionHunt.Stage huntStage() {
         return hunt.stage;
@@ -841,6 +848,12 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     /** Whether it knows a feast's carcass (kept through a save; tests). */
     public boolean feastKnown() {
         return hunt.feastId != null;
+    }
+
+    /** Its prey of the hunt it is on, or null (tests). */
+    @Nullable
+    public BuffaloEntity huntPrey() {
+        return hunt.prey;
     }
 
     /** Whether it has come to a hunting try yet (the leader's window: a try is taken whatever comes of it; tests). */
@@ -1057,6 +1070,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (!isPassenger()) {
             settle = null;
         } else if (!level().isClientSide && getVehicle() instanceof BuffaloEntity prey && (!hunt.holding() || !prey.isAlive())) {
+            settle = null;
             stopRiding();                               // its hold is over (let go, shaken, hit, its prey dying, the hunt ended, a reload): it stands there
         }
         if (!level().isClientSide && !isPassenger() && holdSpot() >= 0) {
@@ -1086,8 +1100,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             takeDen();
         }
         hunt.sinceMeal = Math.min(hunt.sinceMeal + 1, LionHunt.HUNGRY * 4);
-        if (hunt.sinceMeal < LionHunt.HUNGRY && tickCount % HEAL_EVERY == 0 && isAlive()) {
-            heal(getMaxHealth() / HEAL_PARTS);          // fed, its hurts mend slowly (a pride hunts for life, review R20-7)
+        if (tickCount % (hunt.sinceMeal < LionHunt.HUNGRY ? HEAL_EVERY : HEAL_EVERY * 2) == 0 && isAlive()) {
+            // its hurts mend slowly (a pride hunts for life, review R20-7), hungry at half the pace: a hurt lioness hunts
+            // again only once mended (LionHunt.HUNTS_FROM), so one alone must mend unfed
+            heal(getMaxHealth() / HEAL_PARTS);
         }
         heat = galloping() ? Math.min(heat + HEAT_PER_GALLOP, HEAT_MOST) : Math.max(heat - 1, 0);
         if (tickCount % 20 == 0) {

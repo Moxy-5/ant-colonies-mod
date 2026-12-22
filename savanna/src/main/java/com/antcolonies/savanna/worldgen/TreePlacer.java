@@ -384,7 +384,7 @@ public final class TreePlacer {
     }
 
     /** A giant tree's own block (or any tree's leaves and logs, bark, old bones and a rotten log, which it crushes): not ground for a fallen log to rest on. */
-    private static boolean isTreeOwn(BlockState state) {
+    static boolean isTreeOwn(BlockState state) {
         return state.is(TreeBlocks.TREE_WOOD) || state.is(TreeBlocks.TREE_LEAVES) || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)
                 || com.antcolonies.savanna.block.hole.TreeHoleBlock.is(state) || state.getBlock() instanceof FallenBranchBlock || state.getBlock() instanceof MudCrustBlock
                 || state.getBlock() instanceof TreeBranchBlock || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The wildlife count: how often the big animals hunt, kill, are born and die, over several game days of new land.
 #
-#   tools/wild_soak.sh [servers] [game days]      (4 servers and 6 game days if not given)
+#   tools/wild_soak.sh [servers] [game days] [hungry]      (4 servers and 6 game days if not given)
+#
+# "hungry": the prides are kept hungry, so every dusk and dawn is a hunt to be timed (a day or two is enough).
 #
 # Each server is a headless Minecraft server in run-wild-soak/<i>/ on a new normal world made from the i-th seed below; odd
 # ones keep a patch of the gold plains, even ones of the woodland (savanna's watch/WildSoak, on with
@@ -11,6 +13,8 @@ cd "$(dirname "$0")/.."
 
 servers="${1:-4}"
 days="${2:-6}"
+hungry=false
+[ "${3:-}" = hungry ] && hungry=true
 SEEDS=(8675309 20261105 424242 1300 77777 31415926)
 if [ "$servers" -gt "${#SEEDS[@]}" ]; then
     echo "At most ${#SEEDS[@]} servers (one per seed in the list)."
@@ -25,7 +29,7 @@ tasks="classes"
 for i in $(seq 1 "$servers"); do
     tasks="$tasks createWildSoakShard${i}LaunchScript"
 done
-if ! ./gradlew $tasks -PwildSoakShards="$servers" -PwildSoakDays="$days" > run-wild-soak/gradle.log 2>&1; then
+if ! ./gradlew $tasks -PwildSoakShards="$servers" -PwildSoakDays="$days" -PwildSoakHungry="$hungry" > run-wild-soak/gradle.log 2>&1; then
     echo "The build failed: see run-wild-soak/gradle.log"
     exit 1
 fi

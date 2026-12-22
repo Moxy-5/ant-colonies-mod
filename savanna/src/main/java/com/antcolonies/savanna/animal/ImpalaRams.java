@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -18,7 +19,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -620,7 +620,7 @@ final class ImpalaRams {
                     }
                     continue;
                 }
-                BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col);
+                BlockPos top = GroundTop.cell(level, col);
                 if (!level.getFluidState(top).is(FluidTags.WATER) && !level.getFluidState(top.below()).is(FluidTags.WATER)) {
                     pick = top;
                     break outer;

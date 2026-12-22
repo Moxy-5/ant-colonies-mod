@@ -4,6 +4,8 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -30,10 +33,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * One of a plant's guards (the raisin bush's 17, the lilies' few; {@link GuardedPlant}): invisible, nothing to bump
  * into, light passing as through air; its block state says where its plant's root block is (x and z from -1 to 1, y 0
  * or 1). It is part of the plant: its outline is the whole plant's, using it uses the plant, breaking it breaks the
- * plant, and when it goes any other way (water, a piston) the plant goes with it. A wall to Minecraft's route planning
- * when its plant says so ({@link GuardedPlant#guardWall}; every raisin bush guard, {@link #walls}), else walked through.
+ * plant, bone meal on it goes to the plant, and when it goes any other way (water, a piston) the plant goes with it. A
+ * wall to Minecraft's route planning when its plant says so ({@link GuardedPlant#guardWall}; every raisin bush guard, {@link #walls}), else walked through.
  */
-public class PlantGuardBlock extends Block {
+public class PlantGuardBlock extends Block implements BonemealableBlock {
     /** Its place round its plant's root block: x and z from -1 to 1 (stored plus 1), y 0 or 1. */
     public static final IntegerProperty OX = IntegerProperty.create("ox", 0, 2);
     public static final IntegerProperty OY = IntegerProperty.create("oy", 0, 1);
@@ -122,6 +125,29 @@ public class PlantGuardBlock extends Block {
         BlockPos root = root(pos, state);
         BlockState plant = plant(level, root);
         return plant == null ? InteractionResult.PASS : plant.useWithoutItem(level, player, hit.withPosition(root));
+    }
+
+    // ---- bone meal: its plant's, if that takes any (a horned melon's sprout, pointed at through its guards) ----
+
+    @Override
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+        BlockPos root = root(pos, state);
+        BlockState plant = plant(level, root);
+        return plant != null && plant.getBlock() instanceof BonemealableBlock b && b.isValidBonemealTarget(level, root, plant);
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
+        return true;
+    }
+
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        BlockPos root = root(pos, state);
+        BlockState plant = plant(level, root);
+        if (plant != null && plant.getBlock() instanceof BonemealableBlock b) {
+            b.performBonemeal(level, random, root, plant);
+        }
     }
 
     @Override

@@ -232,7 +232,7 @@ How often: each time the view falls on one inside about the first two and a half
 
 ### R21-14 (B, proven by reading, how often it shows not measured): hippos wear away their own climbs: after a crossing or two of a step, they and every other animal pop up and down it in one jump
 
-**Status (2026-12-21): half fixed (8c880c575): no new path within 4 blocks of a step; **left:** steps already worn in old worlds, village paths and fields.**
+**Status (2026-12-21): fixed for hippos (d620ccb46, in place of 8c880c575): they wear the ground to coarse dirt, a full block, so no step is spoiled; **left:** trails already worn in old worlds (not repaired, on purpose), village paths and fields.**
 
 **In play (2026-12-21):** B. a pod's hippo comes up its bank, or a step on its way to its lawn, with the big made climb (7 to 8 seconds, forelegs up first). Its feet leave path blocks behind. The next time it, or the next hippo in the same track, does not climb there any more: the whole 5 block body is a block higher in one tick, like a plain Minecraft mob. Path blocks never heal, so the oldest pools with the best worn trails show it most. Lions, buffalo and monitors crossing such a trail (or a village path, or a field) lose their climbs there too.
 **Where:** `savanna/.../animal/HippoEntity.java:1170-1207` (`wearPath`, `wear`), `:518-528` (`roomUp`), `:556-568` (`roomDown`), `:438` (`floor`); the same rule for the others in `framework/.../entity/body/MoveRider.java:359` and `:421` (`floor`), `:538-552` (`roomLong`'s feet) and in `MonitorEntity.java` `startMove`, `roomToClimb`.

@@ -30,9 +30,10 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  * <li><b>Who and when:</b> a pride is hungry when its leader (the first lioness in the pride's order: the elder while she
  * lives) has lived {@link #HUNGRY} ticks since her last meal. She starts a try at dusk (once the pride has drunk, until
- * the herd lies down at 22:00) and at dawn (5:00 to 7:00), picking the prey once: in the nearest herd within
- * {@link #HUNT_REACH} of the den, in ticking land, a calf or teen, else a grown one only from a herd of
- * {@link #HERD_FLOOR} grown or more (the weakest, then the smallest). Her lionesses join; the male and the cubs lie where
+ * the herd lies down at 22:00) and at dawn (5:30 to 7:00), picking the prey once: from the nearest herd within
+ * {@link #HUNT_REACH} of the den, in ticking land, that has one it may take: a calf or teen, else a grown one
+ * ({@link #mayTake}: the weakest, then the smallest). Those hours are when a try may begin: one under way runs to its own
+ * end, by its stages' deadlines (2026-12-21, BUGS 694: the hour's end cut most hunts off in their creep). Her lionesses join; the male and the cubs lie where
  * they are until a kill calls them or the try ends.</li>
  * <li><b>SPREAD</b> (deadline {@link #SPREAD_TICKS}): each hunter trots to its own start spot {@link #START_OUT} from the
  * prey behind its herd (the way they face, turned round), fanned by its rank among the hunters, on the side with the
@@ -63,12 +64,16 @@ import net.minecraft.world.phys.Vec3;
 public final class LionHunt {
     /** Hungry after this long since its last meal (lived ticks: 2 game days). */
     public static final int HUNGRY = 48000;
-    /** Prey is looked for within this of the den (blocks), and grown prey only in a herd of this many grown or more. */
-    static final double HUNT_REACH = 96.0;
-    static final int HERD_FLOOR = 5;
     /**
-     * The dusk try runs until the herd lies down (22:00); the dawn try from 5:30 (the herd is up: its last stands at about
-     * 5:10) to 7:00 (day times).
+     * Prey is looked for within this of the den (blocks), and grown prey only in a herd of this many grown or more: the land
+     * lays herds of 3 to 5, and most prides have one in reach, so at 5 most went hungry beside theirs (the wildlife count,
+     * 2026-12-21).
+     */
+    static final double HUNT_REACH = 96.0;
+    static final int HERD_FLOOR = 4;
+    /**
+     * When a try may begin (day times): at dusk until the herd lies down (22:00), at dawn from 5:30 (the herd is up: its last
+     * stands at about 5:10) to 7:00.
      */
     static final long DUSK_UNTIL = 16000, DAWN_FROM = 23500, DAWN_UNTIL = 1000;
     /** Start spots this far from the prey (blocks), fanned this far apart (degrees) by rank; reached within this. */
@@ -101,6 +106,14 @@ public final class LionHunt {
     /** A lion hurt by a buffalo backs off to this far from it (blocks), for this long (ticks). */
     static final double BACK_OFF = 8.0;
     static final int BACK_OFF_TICKS = 60;
+    /**
+     * Below this share of its health a hunter hurt by a buffalo leaves the hunt (its mates go on), well away and for longer
+     * than a buffalo stays angry; it begins or joins no other till it has mended to the second share (the wildlife count
+     * of 2026-12-21: four lionesses in eight days went back in after every hit till they died; the shares are my picks).
+     */
+    static final float LEAVES_BELOW = 0.5F, HUNTS_FROM = 0.75F;
+    static final double BACK_OFF_FAR = 24.0;
+    static final int BACK_OFF_FAR_TICKS = 200;
     /** A feeder takes a meat bite this often (ticks); full after this many (male, lioness, cub). */
     static final int BITE_EVERY = 200, FILL_MALE = 6, FILL_LIONESS = 4, FILL_CUB = 2;
     /** Full, it lies this far from the carcass (blocks, and a little more by rank). */
@@ -149,7 +162,7 @@ public final class LionHunt {
         UUID preyId;
         @Nullable
         BuffaloEntity prey;
-        int stageSince, rushSince, frozenSince = -1, waitUntil, arriveBy;
+        int huntSince, stageSince, rushSince, frozenSince = -1, waitUntil, arriveBy;
         boolean ready, holding, struck;
         /** The spot of its prey it holds (the prey's spot table's index: {@link BuffaloEntity#SPOTS}). */
         int holdSpot = -1;
@@ -162,6 +175,8 @@ public final class LionHunt {
          */
         double spreadIdeal = Double.NaN, spreadAngle = Double.NaN;
         int buffaloHit = -1000;
+        /** Its last hit left it badly hurt: it gets well away ({@link #BACK_OFF_FAR}). */
+        boolean backFar;
         @Nullable
         UUID buffaloHitId;
         @Nullable
@@ -193,6 +208,12 @@ public final class LionHunt {
             buffaloHit = l.tickCount;
             buffaloHitId = b.getUUID();
             holding = false;
+            backFar = l.getHealth() < l.getMaxHealth() * LEAVES_BELOW;
+        }
+
+        /** Whether it is well enough to hunt: to go on with the hunt it is in, or to begin or join one. */
+        boolean fit(LionEntity l) {
+            return l.getHealth() >= l.getMaxHealth() * (hunting() ? LEAVES_BELOW : HUNTS_FROM);
         }
 
         void save(CompoundTag tag) {
@@ -252,19 +273,19 @@ public final class LionHunt {
         return null;
     }
 
-    /** The pride's leader: the first lioness in its order (the elder while she lives); null if none. */
+    /** The pride's leader: the first lioness in its order well enough to hunt (the elder while she lives); null if none. */
     @Nullable
     static LionEntity leader(LionEntity l) {
-        LionEntity best = l.form() == LionEntity.Form.LIONESS ? l : null;
+        LionEntity best = l.form() == LionEntity.Form.LIONESS && l.hunt.fit(l) ? l : null;
         for (LionEntity m : l.mates()) {
-            if (m.form() == LionEntity.Form.LIONESS && m.isAlive() && (best == null || LionEntity.ORDER.compare(m, best) < 0)) {
+            if (m.form() == LionEntity.Form.LIONESS && m.isAlive() && m.hunt.fit(m) && (best == null || LionEntity.ORDER.compare(m, best) < 0)) {
                 best = m;
             }
         }
         return best;
     }
 
-    /** The prey for a try: in the nearest herd to the den, a calf or teen, else a grown one from a herd big enough. */
+    /** The prey for a try: from the nearest herd to the den that has one, a calf or teen, else a grown one it may take. */
     @Nullable
     static BuffaloEntity pickPrey(LionEntity leader) {
         if (!(leader.level() instanceof ServerLevel level) || leader.den() == null) {
@@ -273,41 +294,28 @@ public final class LionHunt {
         Vec3 den = Vec3.atBottomCenterOf(leader.den());
         List<BuffaloEntity> all = level.getEntitiesOfClass(BuffaloEntity.class, new AABB(leader.den()).inflate(HUNT_REACH, 24.0, HUNT_REACH),
                 b -> b.isAlive() && !com.antcolonies.animal.PlayersOwn.is(b) && level.isPositionEntityTicking(b.blockPosition()));
-        BuffaloEntity nearest = null;
-        for (BuffaloEntity b : all) {
-            if (nearest == null || b.distanceToSqr(den) < nearest.distanceToSqr(den)) {
-                nearest = b;
+        all.sort(Comparator.comparingDouble(b -> b.distanceToSqr(den)));
+        List<BuffaloEntity> left = new ArrayList<>(all);
+        while (!left.isEmpty()) {                           // herd by herd, the nearest first
+            BuffaloEntity nearest = left.getFirst();
+            List<BuffaloEntity> herd = left.stream().filter(b -> b == nearest || nearest.home() != null && nearest.home().equals(b.home())).toList();
+            BuffaloEntity prey = herd.stream().filter(b -> !b.grownUp()).findFirst()
+                    .orElseGet(() -> herd.stream().filter(b -> mayTake(b, herd))
+                            .min(Comparator.<BuffaloEntity>comparingDouble(b -> b.getHealth() / b.getMaxHealth()).thenComparingDouble(Entity::getBbWidth))
+                            .orElse(null));
+            if (prey != null) {
+                return prey;
             }
+            left.removeAll(herd);
         }
-        if (nearest == null) {
-            return null;
-        }
-        List<BuffaloEntity> herd = new ArrayList<>();
-        for (BuffaloEntity b : all) {
-            if (b == nearest || nearest.home() != null && nearest.home().equals(b.home())) {
-                herd.add(b);
-            }
-        }
-        BuffaloEntity young = null;
-        int grown = 0;
-        for (BuffaloEntity b : herd) {
-            if (!b.grownUp()) {
-                if (young == null || b.distanceToSqr(den) < young.distanceToSqr(den)) {
-                    young = b;
-                }
-            } else {
-                grown++;
-            }
-        }
-        if (young != null) {
-            return young;
-        }
-        if (grown < HERD_FLOOR) {
-            return null;                                    // a small herd's grown buffalo are never taken
-        }
-        return herd.stream().filter(BuffaloEntity::grownUp)
-                .min(Comparator.<BuffaloEntity>comparingDouble(b -> b.getHealth() / b.getMaxHealth()).thenComparingDouble(Entity::getBbWidth))
-                .orElse(null);
+        return null;
+    }
+
+    /** A grown buffalo it may take: from a herd of {@link #HERD_FLOOR} grown or more, never its last bull or its last cow (it breeds on). */
+    private static boolean mayTake(BuffaloEntity prey, List<BuffaloEntity> herd) {
+        long grown = herd.stream().filter(BuffaloEntity::grownUp).count();
+        long ofItsSex = herd.stream().filter(b -> b.grownUp() && b.life().isMale() == prey.life().isMale()).count();
+        return prey.grownUp() && grown >= HERD_FLOOR && ofItsSex > 1;
     }
 
     /** Tests: it grips this prey at its rump now, as after a strike, in a fight of its own (no try, no pride needed). */
@@ -431,8 +439,12 @@ public final class LionHunt {
     /** The same, by the height its place is near (a carcass's). */
     static boolean roomAt(LionEntity l, double nearY, Place p) {
         double y = groundAt(l.level(), p.at().x, p.at().z, nearY);
-        return !Double.isNaN(y) && l.level().noBlockCollision(l,
-                l.getBoundingBox().move(p.at().x - l.getX(), y - l.getY(), p.at().z - l.getZ()).deflate(0.05));
+        return !Double.isNaN(y) && clearAt(l, p.at().x, y, p.at().z);
+    }
+
+    /** Whether its whole box is clear of blocks with its feet there. */
+    private static boolean clearAt(LionEntity l, double x, double y, double z) {
+        return l.level().noBlockCollision(l, l.getBoundingBox().move(x - l.getX(), y - l.getY(), z - l.getZ()).deflate(0.05));
     }
 
     /**
@@ -441,8 +453,10 @@ public final class LionHunt {
      * share of the way (its clip's own travel, from its spot table) from where it set off to its place at the spot, so it
      * stands through its coil, flies, and lands where it aimed at take-off (where its place would be, the prey going on as
      * it went; it never steers in the air), gripping if its place is still near (then eased onto it), else missing; its
-     * heading turning with it; after any other grip it settles there over its blend. False when it has no spot to be
-     * placed on (not synced to this screen yet).
+     * heading turning with it; after any other grip it settles there over its blend. It is never set into a block: where
+     * its whole box has no room (a leap over a gully one square wide went by the ground under its middle, down into the
+     * walls, and it suffocated there: the wildlife count, 2026-12-21) it stays at its last place and lets go. False when it
+     * has no spot to be placed on (not synced to this screen yet).
      */
     static boolean ride(LionEntity l, BuffaloEntity prey, Entity.MoveFunction move) {
         Place p = placeOn(l, prey, l.holdSpot());
@@ -463,7 +477,14 @@ public final class LionHunt {
             l.strikeWord(l.settle.word());
         }
         double ground = groundAt(l.level(), at.x, at.z, prey.getY());
-        Placement.seat(l, move, at.x, Double.isNaN(ground) ? l.getY() : ground, at.z, l.settle.yaw(f, p.yaw()));
+        double y = Double.isNaN(ground) ? l.getY() : ground;
+        if (!clearAt(l, at.x, y, at.z)) {
+            if (!l.level().isClientSide) {
+                l.hunt.holding = false;                         // (off the prey at its next tick's end: LionEntity.tick)
+            }
+            return true;
+        }
+        Placement.seat(l, move, at.x, y, at.z, l.settle.yaw(f, p.yaw()));
         return true;
     }
 
@@ -573,7 +594,25 @@ public final class LionHunt {
             return -1;
         }
         Vec3 moved = new Vec3(prey.getX() - prey.xo, 0.0, prey.getZ() - prey.zo);
-        return com.antcolonies.entity.body.Strikes.inReach(l.position(), p.at(), moved, strike, l.getScale()) ? spot : -1;
+        return com.antcolonies.entity.body.Strikes.inReach(l.position(), p.at(), moved, strike, l.getScale())
+                && wayClear(l, prey, p.at().add(moved.scale(strike.landed()))) ? spot : -1;   // (where it lands)
+    }
+
+    /**
+     * Whether the way to its place on the prey is clear for its whole box from where it stands, by the heights {@link #ride}
+     * takes: no strike or grip over a step or a bank's edge, where it would be cut short again and again; it runs down or up
+     * to the prey first.
+     */
+    private static boolean wayClear(LionEntity l, BuffaloEntity prey, Vec3 to) {
+        int steps = Math.max(1, Mth.ceil(HomeGroup.flat(l.position(), to.x, to.z) / 0.3));
+        for (int i = 0; i <= steps; i++) {
+            double x = Mth.lerp((double) i / steps, l.getX(), to.x), z = Mth.lerp((double) i / steps, l.getZ(), to.z);
+            double ground = groundAt(l.level(), x, z, prey.getY());
+            if (!clearAt(l, x, Double.isNaN(ground) ? l.getY() : ground, z)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -671,7 +710,7 @@ public final class LionHunt {
         }
 
         private boolean backingOff() {
-            return l.tickCount - s.buffaloHit < BACK_OFF_TICKS;
+            return l.tickCount - s.buffaloHit < (s.backFar ? BACK_OFF_FAR_TICKS : BACK_OFF_TICKS);
         }
 
         // --- deciding its stage ------------------------------------------------------------------------------------------
@@ -717,7 +756,10 @@ public final class LionHunt {
                     s.to(Stage.WAIT, now);
                     s.waitUntil = now + KILL_WAIT;
                 } else if (s.prey.isRemoved() || !((ServerLevel) l.level()).isPositionEntityTicking(s.prey.blockPosition())) {
-                    endTry(now);
+                    endTry(now, "its prey gone");
+                } else if (!s.fit(l)) {
+                    com.antcolonies.savanna.watch.WildTally.note(l, "leaves the hunt, badly hurt", how(now));
+                    endTry(now, "badly hurt");                  // (the next lioness leads on, if any: LionHunt.leader)
                 }
             }
             if (now - s.lookedAt >= LOOK_EVERY) {
@@ -735,32 +777,41 @@ public final class LionHunt {
             LionEntity leader = leader(l);
             Long key = leader == null ? null
                     : tryAt(time, l.act() == LionGoals.Act.NIGHT && l.drankEvening() == LionGoals.eveningAt(time));   // dusk once the pride has drunk
-            if (key == null) {
-                if (s.hunting() && s.stage != Stage.FIGHT && l.doing() != LionEntity.LEAP_BITE) {
-                    endTry(now);                                // the window over: a rush (or a leap in the air) runs on to its end
-                }
+            if (leader == null) {
                 return;
             }
             if (leader == l) {
-                if (s.tryKey != key && !s.hunting() && s.sinceMeal >= HUNGRY && l.temper() == LionGoals.Temper.NONE) {
+                if (key != null && s.tryKey != key && !s.hunting() && s.sinceMeal >= HUNGRY && l.temper() == LionGoals.Temper.NONE) {
+                    for (LionEntity m : l.mates()) {
+                        if (m.hunt.hunting() && m.hunt.prey != null && ((ServerLevel) l.level()).isPositionEntityTicking(m.blockPosition())) {
+                            // mended while a mate leads a hunt: into hers, no second one
+                            s.tryKey = m.hunt.tryKey;
+                            startHunt(m.hunt.prey, now);
+                            return;
+                        }
+                    }
                     s.tryKey = key;                             // one try a window, whatever comes of it
                     BuffaloEntity prey = pickPrey(l);
                     com.antcolonies.savanna.watch.WildTally.note(l, prey == null ? "hungry, but no buffalo it may take"
-                            : prey.grownUp() ? "hunt begun on a grown one" : "hunt begun on a young one");
+                            : prey.grownUp() ? "hunt begun on a grown one" : "hunt begun on a young one",
+                            prey == null ? "den " + l.den().toShortString() : String.format(java.util.Locale.ROOT, "%.0f blocks off", l.distanceTo(prey)));
                     if (prey != null) {
                         startHunt(prey, now);
                     }
                 }
                 return;
             }
-            boolean prideHunting = leader.hunt.hunting() && leader.hunt.tryKey == key && leader.hunt.prey != null;
+            // (by the leader's own try, not the clock: a hunt under way at the end of its hours goes on)
+            // (a leader in land that no longer ticks stands still in her hunt: nobody waits for her)
+            boolean prideHunting = leader.hunt.hunting() && leader.hunt.prey != null
+                    && ((ServerLevel) l.level()).isPositionEntityTicking(leader.blockPosition());
             if (l.form() == LionEntity.Form.LIONESS) {
-                if (prideHunting && s.tryKey != key) {
-                    s.tryKey = key;
+                if (prideHunting && s.tryKey != leader.hunt.tryKey && s.fit(l)) {
+                    s.tryKey = leader.hunt.tryKey;
                     startHunt(leader.hunt.prey, now);           // joining the leader's hunt: her pick
                 } else if (s.hunting() && s.stage != Stage.FIGHT && s.tryKey == leader.hunt.tryKey && !leader.hunt.hunting()
                         && leader.hunt.killAt == null && leader.hunt.stage != Stage.FEAST) {
-                    endTry(now);                                // the leader's try is over (not her kill: that calls it to feed)
+                    endTry(now, "its leader's over");           // the leader's try is over (not her kill: that calls it to feed)
                 }
                 return;
             }
@@ -778,15 +829,16 @@ public final class LionHunt {
             s.endHunt();
             s.prey = prey;
             s.preyId = prey.getUUID();
+            s.huntSince = now;
             s.to(Stage.SPREAD, now);
             l.getNavigation().stop();
             standUp();
         }
 
         /** The try is over for it: it lies down where it is for a while ({@link #LIE_UP}). */
-        private void endTry(int now) {
+        private void endTry(int now, String why) {
             if (s.hunting() && leader(l) == l) {
-                com.antcolonies.savanna.watch.WildTally.note(l, "leader gives up in " + s.stage);
+                com.antcolonies.savanna.watch.WildTally.note(l, "leader gives up in " + s.stage + ", " + why, how(now));
             }
             s.endHunt();
             l.getNavigation().stop();
@@ -797,6 +849,12 @@ public final class LionHunt {
             s.to(Stage.WAIT, now);
             s.killAt = null;
             s.waitUntil = now + LIE_UP;
+        }
+
+        /** Its hunt so far, for the wildlife count: how long, how long in this stage, how far from the prey, what that does. */
+        private String how(int now) {
+            return String.format(java.util.Locale.ROOT, "%d ticks in, %d in %s, prey %.1f blocks off, doing %s", now - s.huntSince,
+                    now - s.stageSince, s.stage, s.prey == null ? -1.0 : l.distanceTo(s.prey), s.prey == null ? "-" : s.prey.clipName());
         }
 
         /** To a kill to feed: on its feet, its evening to lie by it the first feaster's (one day for the whole pride). */
@@ -908,7 +966,10 @@ public final class LionHunt {
             }
         }
 
-        /** Hurt by a buffalo: it gallops to {@link #BACK_OFF} from it, then stands facing it till the back-off is over. */
+        /**
+         * Hurt by a buffalo: it gallops to {@link #BACK_OFF} from it (badly hurt: {@link #BACK_OFF_FAR}), then stands facing
+         * it till the back-off is over.
+         */
         private void backOff() {
             Entity from = s.buffaloHitId != null && l.level() instanceof ServerLevel level ? level.getEntity(s.buffaloHitId) : null;
             if (from == null || !from.isAlive()) {
@@ -923,11 +984,12 @@ public final class LionHunt {
                 l.getMoveControl().setWantedPosition(l.getX(), l.getY(), l.getZ(), 0.0);   // the stagger first, on the spot
                 return;
             }
-            if (len >= BACK_OFF || len < 1.0E-3) {
+            double off = s.backFar ? BACK_OFF_FAR : BACK_OFF;
+            if (len >= off || len < 1.0E-3) {
                 l.face(from.getX(), from.getZ(), 10.0F);
                 return;
             }
-            Vec3 to = from.position().add(away.x / len * BACK_OFF, 0, away.z / len * BACK_OFF);
+            Vec3 to = from.position().add(away.x / len * off, 0, away.z / len * off);
             l.getMoveControl().setWantedPosition(to.x, l.getY(), to.z, LionEntity.GALLOP);
         }
 
@@ -990,6 +1052,9 @@ public final class LionHunt {
                 allReady &= h == l ? s.ready : h.hunt.ready || h.hunt.stage != Stage.SPREAD;
             }
             if (allReady || now - s.stageSince > SPREAD_TICKS) {
+                if (leader(l) == l) {
+                    com.antcolonies.savanna.watch.WildTally.note(l, allReady ? "creeps, all at their places" : "creeps, not all at their places", how(now));
+                }
                 l.getNavigation().stop();
                 s.to(Stage.STALK, now);
                 repath = 0;
@@ -1108,7 +1173,15 @@ public final class LionHunt {
                 return;
             }
             if (herdAlarmed(prey) || matesFighting() || now - s.stageSince > STALK_TICKS) {
+                if (leader(l) == l) {
+                    com.antcolonies.savanna.watch.WildTally.note(l, matesFighting() ? "rushes with a mate" : herdAlarmed(prey) ? "rushes, the herd runs"
+                            : "rushes, it crept long enough", how(now));
+                }
                 toFight(now);
+                return;
+            }
+            if (BuffaloEntity.down(prey.doing()) && strikeSpot(l, prey, LionEntity.LEAP_BITE) >= 0) {
+                toFight(now);                                   // it lies (the hunt ran into the night): gripped, never leapt at
                 return;
             }
             if (strike(prey, LionEntity.LEAP_BITE, now)) {
@@ -1182,12 +1255,14 @@ public final class LionHunt {
                 return;
             }
             if (s.holding) {
-                s.rushSince = now;                              // gripping: no sprint is running
+                if (s.struck) {
+                    s.rushSince = now;                          // gripping: no sprint is running (a leap cut short in the air gives no new one)
+                }
                 hold(prey, now);                                // from the strike's hit on, the rest of its clip too
                 return;
             }
             if (now - s.rushSince > RUSH_TICKS) {
-                endTry(now);                                    // the sprint spent with no grip: it gives up
+                endTry(now, "its sprint spent");                // the sprint spent with no grip: it gives up
                 return;
             }
             if (!onFeet() || l.striking()) {
@@ -1203,6 +1278,14 @@ public final class LionHunt {
             byte d = l.doing();
             if (d == LionEntity.STALK || d == LionEntity.FREEZE) {
                 l.setDoing(LionEntity.CALM);
+            }
+            if (l.getNavigation().isDone()) {                   // by it, but no leap from here (a step between): down or up to its place
+                int spot = freeSpot(l, prey);
+                Place p = spot < 0 ? null : placeOn(l, prey, spot);
+                if (p != null && HomeGroup.flat(l.position(), p.at().x, p.at().z) <= STEP_IN && !wayClear(l, prey, p.at())) {
+                    walkTo(p.at(), LionEntity.GALLOP);
+                    return;
+                }
             }
             if (--repath <= 0) {
                 repath = 4;
@@ -1228,7 +1311,8 @@ public final class LionHunt {
                 l.getNavigation().stop();                       // no spot free on it: it waits by it
                 return;
             }
-            if (HomeGroup.flat(l.position(), p.at().x, p.at().z) > com.antcolonies.entity.body.Strikes.GRIP * l.getScale()) {
+            if (HomeGroup.flat(l.position(), p.at().x, p.at().z) > com.antcolonies.entity.body.Strikes.GRIP * l.getScale()
+                    || !wayClear(l, prey, p.at())) {
                 walkTo(p.at(), LionEntity.GALLOP);
                 return;
             }
@@ -1246,6 +1330,7 @@ public final class LionHunt {
                 return false;
             }
             if (s.stage == Stage.STALK) {
+                com.antcolonies.savanna.watch.WildTally.note(l, "leaps out of its creep", how(now));
                 toFight(now);                                   // the leap is the fight's start (the mates rush in)
             }
             setOff(l, prey, doing, spot);
