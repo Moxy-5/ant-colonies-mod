@@ -723,6 +723,7 @@ foragershurryinthroughayoungmoundsopenshaftatafoe 2.52
 foragerswalkalonggalleryoutandback 4.26
 foragerswearlastingtrunktrailsthatfadeandgrowback 2.23
 freshoxbowis32acrossandfourdeep 0.01
+frightenedcalvescryoncefortheherd 0.02
 frogeggshatchintoaschoolthefatherguardsandnevereats 0.00
 gemsbokspawnbythemselvesonlyonthedeadwoodflats 0.00
 gianttreesstandinnewland 0.03

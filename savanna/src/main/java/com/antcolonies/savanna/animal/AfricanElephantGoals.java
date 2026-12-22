@@ -32,6 +32,8 @@ import net.minecraft.world.phys.Vec3;
 final class AfricanElephantGoals {
     /** It wades in water up to this deep, and makes for the shore from deeper (blocks). */
     static final double WADES = 1.2;
+    /** Farther than this from the grown one it goes to (blocks), a calf hurries, and frightened it calls out for her. */
+    static final double CALF_FAR = 10.0;
 
     private AfricanElephantGoals() {
     }
@@ -120,6 +122,8 @@ final class AfricanElephantGoals {
         private Part part = Part.NONE;
         private int ticks;
         private boolean started;
+        /** Its one cry of this alarm is over (a calf's fright, a grown one's charge). */
+        private boolean cried;
         private Vec3 from = Vec3.ZERO;
 
         GuardGoal(AfricanElephantEntity e) {
@@ -154,6 +158,7 @@ final class AfricanElephantGoals {
             e.defending = false;
             e.charging = false;
             e.revengeOn = null;
+            cried = false;
             if (e.doing() == AfricanElephantEntity.ALERT) {
                 e.setDoing(AfricanElephantEntity.CALM);
             }
@@ -186,6 +191,10 @@ final class AfricanElephantGoals {
             LivingEntity a = e.alarm;
             if (!threat(a)) {
                 return;
+            }
+            if (e.isCalf() && e.alarmHigh && !cried) {
+                cried = true;
+                e.cryOut();
             }
             boolean wronged = e.revengeOn == a && e.tickCount < e.revengeUntil;
             if (part == Part.NONE && e.alarmHigh && !e.isCalf() && (wronged || !anotherDefends() && HomeGroup.nearestTo(e, grownMates(), a))) {
@@ -283,6 +292,10 @@ final class AfricanElephantGoals {
                         part(Part.GORE);
                     } else {
                         runAt(a);
+                        if (!cried && e.getNavigation().isInProgress()) {
+                            cried = true;
+                            e.chargeCry();
+                        }
                     }
                 }
                 case GORE -> {
@@ -599,7 +612,7 @@ final class AfricanElephantGoals {
                 }
                 pause = 20;
             } else {
-                e.setDoing(lead == e && dice == 99 ? AfricanElephantEntity.TRUMPET : AfricanElephantEntity.EAR_FAN);
+                e.setDoing(lead == e && !e.isCalf() && dice == 99 ? AfricanElephantEntity.TRUMPET : AfricanElephantEntity.EAR_FAN);
             }
         }
 
@@ -667,6 +680,9 @@ final class AfricanElephantGoals {
             }
         }
 
+        /** Whether, a calf, it has fallen behind the one it goes to and not caught up yet. */
+        private boolean behind;
+
         /** A calf by its mother: after her when she is more than 5 blocks off, else feeding, dusting, fanning; asleep when she is. */
         private void calf(AfricanElephantEntity lead) {
             AfricanElephantEntity by = e.guardian();
@@ -675,15 +691,20 @@ final class AfricanElephantGoals {
                 return;
             }
             double d = e.distanceTo(by);
+            behind |= d > 5.0;
             if (d > 5.0 || !e.getNavigation().isDone() && d > 3.2) {
                 if (e.onFeet() && routeDue(10)) {
-                    e.getNavigation().moveTo(by, e.speedFor(d > 10.0 ? AfricanElephantEntity.HURRY_PACE : 1.6));
+                    e.getNavigation().moveTo(by, e.speedFor(d > CALF_FAR ? AfricanElephantEntity.HURRY_PACE : 1.6));
                     ifNoWay(60);
                 }
                 return;
             }
             if (!e.getNavigation().isDone()) {
                 e.getNavigation().stop();
+            }
+            if (behind) {
+                behind = false;
+                e.nuzzle();
             }
             if (lead.does == Does.SLEEP) {
                 sleep(lead);

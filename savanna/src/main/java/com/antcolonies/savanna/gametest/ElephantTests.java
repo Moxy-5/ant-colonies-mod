@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.gametest;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import com.antcolonies.animal.Sex;
@@ -29,6 +30,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -139,13 +142,56 @@ public class ElephantTests {
         calf.bornOf(cow);
         LionEntity lion = helper.spawn(SavannaEntities.LIONESS.get(), new BlockPos(24, FEET, 20));
         lion.setNoAi(true);
+        List<String> heard = heard(helper);
         boolean[] warned = {false};
         helper.onEachTick(() -> warned[0] |= cow.doing() == AfricanElephantEntity.FLARE || aunt.doing() == AfricanElephantEntity.FLARE);
         helper.startSequence().thenWaitUntil(() -> {
             helper.assertTrue(warned[0] && lion.getHealth() < lion.getMaxHealth(), "the lion is not driven off: " + cow.about() + "; " + aunt.about());
             helper.assertTrue(calf.distanceTo(lion) > 7.0F, "the calf stands " + calf.distanceTo(lion) + " from the lion: " + calf.about());
+            helper.assertTrue(Collections.frequency(heard, "calf_startle") == 1 && !heard.contains("calf_lost") && Collections.frequency(heard, "warning") == 1
+                    && Collections.frequency(heard, "charge") == 1, "not one cry, one warning and one charge heard: " + heard);
         }).thenExecute(() -> lion.setNoAi(false)).thenWaitUntil(() -> helper.assertTrue(lion.isAlive() && lion.distanceTo(cow) > 13.0F && lion.distanceTo(aunt) > 13.0F,
                 "the lion stays " + lion.distanceTo(cow) + " from the cow, health " + lion.getHealth())).thenSucceed();
+    }
+
+    /** Two calves 15 blocks from their mother when a lion comes near her: one of them calls out, once; that lion gone and forgotten, the next one gets a cry again. */
+    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true, batch = "elephantcry")
+    public static void frightenedCalvesCryOnceForTheHerd(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 50, 40);
+        AfricanElephantEntity cow = one(helper, 18, 20, false, Sex.FEMALE);
+        List<AfricanElephantEntity> calves = List.of(one(helper, 3, 18, true, null), one(helper, 3, 23, true, null));
+        calves.forEach(c -> c.bornOf(cow));
+        List<String> heard = heard(helper);
+        LionEntity[] lion = {helper.spawn(SavannaEntities.LIONESS.get(), new BlockPos(28, FEET, 20))};
+        lion[0].setNoAi(true);
+        helper.startSequence().thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(cries(heard).equals(List.of("calf_lost")), "not one far call: " + heard + "; " + calves.get(0).about());
+            lion[0].discard();
+        }).thenIdle(200).thenExecute(() -> {
+            helper.assertTrue(cries(heard).size() == 1, "a cry with nothing there: " + heard);
+            lion[0] = helper.spawn(SavannaEntities.LIONESS.get(), cow.blockPosition().subtract(helper.absolutePos(BlockPos.ZERO)).east(8));
+            lion[0].setNoAi(true);
+        }).thenIdle(60).thenExecute(() -> helper.assertTrue(cries(heard).size() == 2, "not one cry more for a new lion: " + heard + "; " + calves.get(0).about())).thenSucceed();
+    }
+
+    private static List<String> cries(List<String> heard) {
+        return heard.stream().filter(s -> s.equals("calf_startle") || s.equals("calf_lost")).toList();
+    }
+
+    /** The elephants' own sounds played in this test from now on, by the ends of their names. */
+    private static List<String> heard(GameTestHelper helper) {
+        List<String> heard = new ArrayList<>();
+        String own = "african_elephant_";
+        NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, ev -> {
+            if (ev.getLevel() == helper.getLevel() && ev.getSound() != null && helper.getBounds().contains(ev.getPosition())) {
+                String name = ev.getSound().value().getLocation().getPath();
+                if (name.startsWith(own) && !name.endsWith("step")) {
+                    heard.add(name.substring(own.length()));
+                }
+            }
+        });
+        return heard;
     }
 
     /**

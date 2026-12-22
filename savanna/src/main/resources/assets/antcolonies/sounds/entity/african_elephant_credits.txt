@@ -1,0 +1,6 @@
+The elephant's sounds were edited by Astra (docs/handoff/african_elephant.md) from the owner's own ElevenLabs recordings and, in the calf's calls, from:
+
+- Elephant Trumpets Growls, freesound.org/s/527845. Recorded by D.jones. CC0 1.0 (public domain).
+- Elephant Noise, orangefreesounds.com/elephant-noise (the breath before the call only). Listed as public domain.
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
