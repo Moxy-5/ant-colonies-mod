@@ -41,6 +41,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## Waiting for the user
 
+- The speed work of 2026-12-22 (`docs/plans/savanna-loading-3.md`) is in; the user's first play with it. One call: the eagle
+  chicks' four clips with keys in the wrong order (BUGS 695).
 - The look back at the old bug fixes (`docs/reviews/look-back-2026-12-21.md`): no redesign needed; five groups of fixes
   wait for the go-ahead, and three calls.
 - Films: none are shot until the user asks. Many scenes are written and unfilmed.
@@ -50,6 +52,7 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## Branches kept beside `master`
 
+- `claude/night-land`: its last commit only, chunks unloaded a few a tick; not proven to help.
 - `claude/ground-under-crowns`: the fix for BUGS 639 (a moth cannot reach a far tree hole) and the moth under leaves by
   day; never merged, needs a check against today's code.
 - `claude/hare-more-clips-2e904c`: eight more scrub hare clips the game does not play yet.
