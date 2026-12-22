@@ -976,4 +976,42 @@ public class LionHuntTests {
         });
         helper.runAtTickTime(690, () -> helper.fail("she never came to a hunt: " + she.about()));
     }
+
+    /**
+     * The wildlife count of 2026-12-21: a lioness suffocated in the walls of a narrow gully. At a calf below a bank two
+     * blocks high she is never set into the bank and is unhurt, and she comes down to the calf and holds it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aLionessAboveACalfIsNeverSetIntoTheBankAndComesDownToIt(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        field(helper, 0, 0, 48, 48);
+        for (int x = 0; x <= 48; x++) {
+            for (int z = 0; z <= 21; z++) {
+                for (int y = FEET; y < FEET + 2; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.DIRT);
+                }
+            }
+        }
+        BuffaloEntity calf = toughCalf(helper, 24.5, 24.5, 0.0F);
+        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 24.5, 21.0, helper.absolutePos(new BlockPos(4, GROUND, 4)), 0);
+        she.moveTo(she.getX(), she.getY() + 2.0, she.getZ(), 0.0F, 0.0F);
+        StringBuilder trace = new StringBuilder();
+        int[] held = {0};
+        helper.runAtTickTime(2, () -> LionHunt.gripForTests(she, calf));     // (it settles onto her spot from up there)
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 2) {
+                return;
+            }
+            boolean clear = helper.getLevel().noBlockCollision(she, she.getBoundingBox().deflate(0.05));
+            if (helper.getTick() % 5 == 0 || !clear) {
+                trace.append(helper.getTick()).append(at(helper, she)).append(she.isPassenger() ? "r" : "").append(clear ? " " : "! ");
+            }
+            helper.assertTrue(clear && she.getHealth() >= she.getMaxHealth(), "set into the bank, her health " + she.getHealth() + ": " + trace);
+            held[0] = she.isPassenger() && she.getY() < calf.getY() + 0.5 ? held[0] + 1 : 0;
+            if (held[0] >= 40) {
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(190, () -> helper.fail("she never held the calf: " + trace + "; " + she.about()));
+    }
 }

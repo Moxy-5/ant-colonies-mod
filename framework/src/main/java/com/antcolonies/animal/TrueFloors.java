@@ -251,13 +251,15 @@ public final class TrueFloors {
         Predicate<BlockState> slipsThrough;
         private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         private final WayOut out = new WayOut();
-        private final Lets lets = (context, x, y, z) -> slipsThrough != null && slipsThrough.test(context.getBlockState(at.set(x, y, z)))
-                || out.through(context, x, y, z);
+        private final Lets lets = (context, x, y, z) -> slipsThrough != null ? slipsThrough.test(context.getBlockState(at.set(x, y, z)))
+                : out.through(context, x, y, z);
 
         @Override
         public void prepare(PathNavigationRegion level, Mob mob) {
             super.prepare(level, mob);
-            out.look(currentContext, mob);
+            if (slipsThrough == null) {                         // (one that slips through bushes needs no way out of them, and the
+                out.look(currentContext, mob);                  // walls it was not let through, a burrow's mouth, stay shut to it)
+            }
         }
 
         @Override

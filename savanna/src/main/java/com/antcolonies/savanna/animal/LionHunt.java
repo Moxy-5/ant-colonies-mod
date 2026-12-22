@@ -208,7 +208,7 @@ public final class LionHunt {
             buffaloHit = l.tickCount;
             buffaloHitId = b.getUUID();
             holding = false;
-            backFar = !fit(l);
+            backFar = l.getHealth() < l.getMaxHealth() * LEAVES_BELOW;
         }
 
         /** Whether it is well enough to hunt: to go on with the hunt it is in, or to begin or join one. */
@@ -439,8 +439,12 @@ public final class LionHunt {
     /** The same, by the height its place is near (a carcass's). */
     static boolean roomAt(LionEntity l, double nearY, Place p) {
         double y = groundAt(l.level(), p.at().x, p.at().z, nearY);
-        return !Double.isNaN(y) && l.level().noBlockCollision(l,
-                l.getBoundingBox().move(p.at().x - l.getX(), y - l.getY(), p.at().z - l.getZ()).deflate(0.05));
+        return !Double.isNaN(y) && clearAt(l, p.at().x, y, p.at().z);
+    }
+
+    /** Whether its whole box is clear of blocks with its feet there. */
+    private static boolean clearAt(LionEntity l, double x, double y, double z) {
+        return l.level().noBlockCollision(l, l.getBoundingBox().move(x - l.getX(), y - l.getY(), z - l.getZ()).deflate(0.05));
     }
 
     /**
@@ -449,8 +453,10 @@ public final class LionHunt {
      * share of the way (its clip's own travel, from its spot table) from where it set off to its place at the spot, so it
      * stands through its coil, flies, and lands where it aimed at take-off (where its place would be, the prey going on as
      * it went; it never steers in the air), gripping if its place is still near (then eased onto it), else missing; its
-     * heading turning with it; after any other grip it settles there over its blend. False when it has no spot to be
-     * placed on (not synced to this screen yet).
+     * heading turning with it; after any other grip it settles there over its blend. It is never set into a block: where
+     * its whole box has no room (a leap over a gully one square wide went by the ground under its middle, down into the
+     * walls, and it suffocated there: the wildlife count, 2026-12-21) it stays at its last place and lets go. False when it
+     * has no spot to be placed on (not synced to this screen yet).
      */
     static boolean ride(LionEntity l, BuffaloEntity prey, Entity.MoveFunction move) {
         Place p = placeOn(l, prey, l.holdSpot());
@@ -471,7 +477,14 @@ public final class LionHunt {
             l.strikeWord(l.settle.word());
         }
         double ground = groundAt(l.level(), at.x, at.z, prey.getY());
-        Placement.seat(l, move, at.x, Double.isNaN(ground) ? l.getY() : ground, at.z, l.settle.yaw(f, p.yaw()));
+        double y = Double.isNaN(ground) ? l.getY() : ground;
+        if (!clearAt(l, at.x, y, at.z)) {
+            if (!l.level().isClientSide) {
+                l.hunt.holding = false;                         // (off the prey at its next tick's end: LionEntity.tick)
+            }
+            return true;
+        }
+        Placement.seat(l, move, at.x, y, at.z, l.settle.yaw(f, p.yaw()));
         return true;
     }
 
@@ -581,7 +594,24 @@ public final class LionHunt {
             return -1;
         }
         Vec3 moved = new Vec3(prey.getX() - prey.xo, 0.0, prey.getZ() - prey.zo);
-        return com.antcolonies.entity.body.Strikes.inReach(l.position(), p.at(), moved, strike, l.getScale()) ? spot : -1;
+        return com.antcolonies.entity.body.Strikes.inReach(l.position(), p.at(), moved, strike, l.getScale()) && wayClear(l, prey, p.at()) ? spot : -1;
+    }
+
+    /**
+     * Whether the way to its place on the prey is clear for its whole box from where it stands, by the heights {@link #ride}
+     * takes: no strike or grip over a step or a bank's edge, where it would be cut short again and again; it runs down or up
+     * to the prey first.
+     */
+    private static boolean wayClear(LionEntity l, BuffaloEntity prey, Vec3 to) {
+        int steps = Math.max(1, Mth.ceil(HomeGroup.flat(l.position(), to.x, to.z) / 0.3));
+        for (int i = 0; i <= steps; i++) {
+            double x = Mth.lerp((double) i / steps, l.getX(), to.x), z = Mth.lerp((double) i / steps, l.getZ(), to.z);
+            double ground = groundAt(l.level(), x, z, prey.getY());
+            if (!clearAt(l, x, Double.isNaN(ground) ? l.getY() : ground, z)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -751,6 +781,13 @@ public final class LionHunt {
             }
             if (leader == l) {
                 if (key != null && s.tryKey != key && !s.hunting() && s.sinceMeal >= HUNGRY && l.temper() == LionGoals.Temper.NONE) {
+                    for (LionEntity m : l.mates()) {
+                        if (m.hunt.hunting() && m.hunt.prey != null) {   // mended while a mate leads a hunt: into hers, no second one
+                            s.tryKey = m.hunt.tryKey;
+                            startHunt(m.hunt.prey, now);
+                            return;
+                        }
+                    }
                     s.tryKey = key;                             // one try a window, whatever comes of it
                     BuffaloEntity prey = pickPrey(l);
                     com.antcolonies.savanna.watch.WildTally.note(l, prey == null ? "hungry, but no buffalo it may take"
@@ -763,7 +800,9 @@ public final class LionHunt {
                 return;
             }
             // (by the leader's own try, not the clock: a hunt under way at the end of its hours goes on)
-            boolean prideHunting = leader.hunt.hunting() && leader.hunt.prey != null;
+            // (a leader in land that no longer ticks stands still in her hunt: nobody waits for her)
+            boolean prideHunting = leader.hunt.hunting() && leader.hunt.prey != null
+                    && ((ServerLevel) l.level()).isPositionEntityTicking(leader.blockPosition());
             if (l.form() == LionEntity.Form.LIONESS) {
                 if (prideHunting && s.tryKey != leader.hunt.tryKey && s.fit(l)) {
                     s.tryKey = leader.hunt.tryKey;
@@ -1214,7 +1253,9 @@ public final class LionHunt {
                 return;
             }
             if (s.holding) {
-                s.rushSince = now;                              // gripping: no sprint is running
+                if (s.struck) {
+                    s.rushSince = now;                          // gripping: no sprint is running (a leap cut short in the air gives no new one)
+                }
                 hold(prey, now);                                // from the strike's hit on, the rest of its clip too
                 return;
             }
@@ -1260,7 +1301,8 @@ public final class LionHunt {
                 l.getNavigation().stop();                       // no spot free on it: it waits by it
                 return;
             }
-            if (HomeGroup.flat(l.position(), p.at().x, p.at().z) > com.antcolonies.entity.body.Strikes.GRIP * l.getScale()) {
+            if (HomeGroup.flat(l.position(), p.at().x, p.at().z) > com.antcolonies.entity.body.Strikes.GRIP * l.getScale()
+                    || !wayClear(l, prey, p.at())) {
                 walkTo(p.at(), LionEntity.GALLOP);
                 return;
             }

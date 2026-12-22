@@ -850,13 +850,13 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         return hunt.feastId != null;
     }
 
-    /** Whether it has come to a hunting try yet (the leader's window: a try is taken whatever comes of it; tests). */
     /** Its prey of the hunt it is on, or null (tests). */
     @Nullable
     public BuffaloEntity huntPrey() {
         return hunt.prey;
     }
 
+    /** Whether it has come to a hunting try yet (the leader's window: a try is taken whatever comes of it; tests). */
     public boolean huntTried() {
         return hunt.tryKey != Long.MIN_VALUE;
     }
