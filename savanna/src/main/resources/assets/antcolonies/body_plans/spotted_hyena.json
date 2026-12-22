@@ -372,17 +372,17 @@
      "kind": "event"
     },
     {
-     "t": 4.67,
+     "t": 4.89,
      "name": "giggle",
      "kind": "event"
     },
     {
-     "t": 5.0,
+     "t": 5.22,
      "name": "sits",
      "kind": "event"
     },
     {
-     "t": 6.17,
+     "t": 6.72,
      "name": "swallowed",
      "kind": "event"
     }

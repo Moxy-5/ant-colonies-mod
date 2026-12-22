@@ -207,7 +207,7 @@ def _added(t, keys, late, drop=None):
             def lag(by):
                 d = by.get(w, 0.0)
                 return d[i] if isinstance(d, list) else d
-            ks = [(k + (lag(own.get(k, late)) if 0 < k < end else 0.0), (v.get(w, [0, 0, 0])[i] if many else v.get(w, 0.0))) for k, v in keys]
+            ks = [(k + (lag(own.get(k, late)) if keys[0][0] < k < end else 0.0), (v.get(w, [0, 0, 0])[i] if many else v.get(w, 0.0))) for k, v in keys]
             if drop:
                 a, b = (next(j for j, (k, _) in enumerate(keys) if k == x) for x in drop)
                 (t0, v0), (t1, v1) = ks[a], ks[b]
@@ -319,6 +319,31 @@ class Role:
         """A stage point in this animal's own frame."""
         x, z, yaw = self.place(t)
         return world_to_stage((x, z), yaw, q)
+
+
+class Loop(Role):
+    """A part that goes round and round without a seam: the keys and steps of one round (0 to length, the start not said
+    again at the end), each foot ending where it began. at_jaw(t) (own frame): where the teeth hold, the body hanging from them."""
+
+    def __init__(self, rig, length, keys, steps, late=None, more=None, at_jaw=None):
+        def round_(k, n):
+            return (round(k[0] + n * length, 4), *k[1:])
+
+        def step(st, n):
+            d = n * length
+            if isinstance(st[1], list):
+                return (st[0], [(q[0] + d, *q[1:]) for q in st[1]])
+            return (st[0], st[1] + d, st[2] + d, *st[3:])
+        super().__init__(rig, [round_(k, n) for n in (-2, -1, 0, 1, 2) for k in keys], [(0.0, 0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0)],
+                         [step(st, n) for n in (-1, 0, 1) for st in steps], late, more)
+        self.length, self.at_jaw = length, at_jaw
+
+    def stance(self, t):
+        t %= self.length
+        st = super().stance(t)
+        if self.at_jaw:
+            st["jaw_at"] = self.at_jaw(t)
+        return st
 
 
 # --- into the maker ------------------------------------------------------------------------------------------------------
