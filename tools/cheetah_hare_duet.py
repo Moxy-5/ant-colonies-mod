@@ -32,7 +32,7 @@ from hunt_kit import ss  # noqa: E402
 from model_parts import vadd, vsub  # noqa: E402
 
 C, H = ck.Cat(), ck.Hare()
-LEN = 12.6
+LEN = 13.5
 NAPE = [0.0, 7.6, -2.2]                                       # on the hare's chest: where she holds it
 LIMP = {"fl": {"fk": (72, -16, 40)}, "fr": {"fk": (56, -10, 40)}, "hl": {"fk": (62, 34, 40)}, "hr": {"fk": (74, 40, 40)}}
 
@@ -50,11 +50,11 @@ def spot(pl):
 # === when =================================================================================================================
 T = dict(sit=1.12, slide=1.36, dig=1.56, under=2.32, plough=2.60, brake=2.92, stop=3.18, sniff=3.42, sniff2=3.78, tall=4.10, tall2=4.42,
          other=4.72, touch=5.02, ear=5.10, back=5.52, stare=6.08, whirl=6.36, waits=6.60, waits2=6.74, hook=6.92, after=7.18, fold=7.72,
-         held=8.72, rise=9.10, carry=9.50, carry2=10.36, lower=10.86, laid=11.10, paw=11.45, paw2=12.05, end=LEN)
-HT = dict(load=1.96, off=2.07, apex=2.34, twist=2.54, land=2.70, squash=2.80, flat=2.98, ear=5.10, load2=6.12, off2=6.21, apex2=6.56, hook=6.92,
-          over=7.04, back=7.17, lies=7.36, held=7.72)
-STAND = (0.0, 41.0, -180.0)                                   # where she stops and looks for it
-HID = (-1.0, 10.0, 0.0)                                       # where it lies hidden
+         held=8.72, rise=9.10, carry=9.50, carry2=10.36, lower=10.86, laid=11.10, paw=11.50, unsure=11.86, down=12.02, paw2=12.80, end=LEN)
+HT = dict(load=1.96, off=2.07, apex=2.36, twist=2.64, land=2.82, squash=2.92, flat=3.08, ear=5.10, load2=6.12, off2=6.21, apex2=6.56, hook=6.92,
+          over=7.04, back=7.17, lies=7.36, held=7.72, drag=10.72)
+STAND = (0.0, 40.0, -180.0)                                   # where she stops and looks for it
+HID = (-1.0, 8.0, 0.0)                                       # where it lies hidden
 WAIT = (0.0, 22.0, 0.0)                                       # where she sits and waits for it to come down
 DOWN = (0.0, 7.5, 0.0)                                        # where she folds down on it
 
@@ -109,10 +109,10 @@ def c_brake():
                   legs={"fl": f(12.6, 2.8), "fr": f(11.6, -2.6), "bl": f(1, 4), "br": f(-2, -4)}, face=way(180, -34), ears=0.3, claws=1, jaw=6), c
 
 
-FEET_STOP = dict(fl=(7.0, 2.4), fr=(10.0, -2.4), bl=(-9.5, 2.4), br=(-6.5, -2.4))
+FEET_STOP = dict(fl=(6.6, 2.4), fr=(9.0, -2.4), bl=(-9.5, 2.4), br=(-6.5, -2.4))
 
 
-def c_stand(face, pitch=4.0, h=11.6, lift=None, bend=None, feet=None, neck=0.4, **kw):
+def c_stand(face, pitch=4.0, h=11.2, lift=None, bend=None, feet=None, neck=0.4, **kw):
     f = spot(STAND)
     legs = {g: f(*v) for g, v in {**FEET_STOP, **(feet or {})}.items()}
     if lift:
@@ -135,27 +135,27 @@ def c_sniff(more=0.0):
 
 def c_tall():
     """Up she comes: tall, one paw forgotten in the air, looking far ahead. It is not there."""
-    return c_stand(way(168, 8), pitch=8, h=12.0, lift=5.0, neck=0.2)
+    return c_stand(way(168, 8), pitch=7, h=11.2, lift=5.0, neck=0.2)
 
 
 def c_tall2():
-    return c_stand(way(128, 4), pitch=7, h=12.0, lift=4.4, neck=0.5, bend={"chest": (-4, 8, 0)})
+    return c_stand(way(128, 4), pitch=6, h=11.2, lift=4.4, neck=0.5, bend={"chest": (-4, 8, 0)})
 
 
 def c_other():
     """The other way. Not there either."""
-    return c_stand(way(208, 6), pitch=6, h=12.0, lift=3.4, neck=0.4, bend={"chest": (-3, -6, 0)})
+    return c_stand(way(208, 6), pitch=6, h=11.2, lift=3.4, neck=0.4, bend={"chest": (-3, -6, 0)})
 
 
 def c_touch():
     """Her tail has touched something."""
-    return c_stand(way(204, 4), pitch=5, h=11.8, neck=0.4, bend={"chest": (-3, -5, 0)}, ear_l=(34, 52), ears=0.0)
+    return c_stand(way(204, 4), pitch=4, h=11.1, neck=0.4, bend={"chest": (-3, -5, 0)}, ear_l=(34, 52), ears=0.0)
 
 
 def c_back():
     """She looks round over her shoulder. Nobody moves."""
     f = spot(STAND)
-    p, pl = c_stand(way(230, 0), pitch=3, h=11.6, bend={"waist": (-3, -14, 0), "chest": (-7, -26, 0)}, brow=0.7)
+    p, pl = c_stand(way(230, 0), pitch=0, h=10.9, bend={"waist": (-3, -14, 0), "chest": (-7, -26, 0)}, brow=0.7)
     C.aim_head(p, pl, vsub((HID[0] - 6, 5, HID[1]), C.point(p, pl, "head")), share=0.5, most=100.0)
     return p, pl
 
@@ -231,13 +231,14 @@ def c_lower():
                   ears=0.1, jaw=17), CARRY
 
 
-def c_paw(open_=20.0, face=(-34, 4)):
-    """This time you stay."""
+def c_paw(over=0.0, face=(-10, -30), open_=4.0, h=10.9, pitch=-2):
+    """The paw comes out over it and hangs there: is it going to go up again? Then it comes down: this time you stay."""
     f = spot(CARRY)
-    q, h = h_dead()
-    t = H.point(q, h, "hips", [1.4, 5.2, 1.5])
-    return C.pose(CARRY, way(0, 4), at=f(0, 0, 11.4), legs={"fr": {"to": (t[0], t[1] + 0.4, t[2]), "flat": 1}, "fl": f(6.4, 2.6), "bl": f(-6.5, 2.4), "br": f(-9, -2.4)},
-                  face=way(*face), share=0.4, ears=0.1, jaw=open_, tongue=0.6), CARRY
+    q, d = h_dead()
+    t = H.point(q, d, "chest", ON)
+    return C.pose(CARRY, way(0, pitch), at=f(0, 0, h), bend={"chest": (4, 0, 0)},
+                  legs={"fr": {"to": (t[0], t[1] + over, t[2]), "flat": 1 if over < 1 else 0.3}, "fl": f(6.4, 2.6), "bl": f(-6.5, 2.4), "br": f(-9, -2.4)},
+                  face=way(*face), share=0.4, ears=0.1, jaw=open_, tongue=0.6 if open_ > 10 else 0.0), CARRY
 
 
 def c_end():
@@ -249,7 +250,8 @@ def cat_keys():
             T["sniff"]: c_sniff(), T["sniff2"]: c_sniff(1.0), T["tall"]: c_tall(), T["tall2"]: c_tall2(), T["other"]: c_other(), T["touch"]: c_touch(),
             T["back"]: c_back(), T["stare"]: c_back(), T["whirl"]: c_whirl(), T["waits"]: c_waits(), T["waits2"]: c_waits(2.0), T["hook"]: c_hook(),
             T["after"]: c_after(), T["fold"]: c_fold(), T["held"]: c_fold(0.3), T["rise"]: c_rise(), T["carry"]: c_carry(-4), T["carry2"]: c_carry(-32),
-            T["lower"]: c_lower(), T["laid"]: c_lower(), T["paw"]: c_paw(8.0, (-10, -20)), T["paw2"]: c_paw(), LEN: c_end()}
+            T["lower"]: c_lower(), T["laid"]: c_lower(), T["paw"]: c_paw(3.4), T["unsure"]: c_paw(2.7, (-6, -36)), T["down"]: c_paw(0.0, (-6, -34)), T["down"] + 0.22: c_paw(0.0, (-16, -8), 14.0),
+            T["paw2"]: c_paw(0.0, (-34, 4), 20.0), LEN: c_end()}
 
 
 # === the hare's key poses =====================================================================================================
@@ -257,7 +259,7 @@ def h_load():
     """No room left: down it goes, to go up."""
     h = (-3.0, 11.0, -180.0)
     f = spot(h)
-    return H.pose(h, way(180, 14), at=f(0, 0, 4.0), bend={"chest": (6, 0, 0)}, legs={"fl": f(4, 0.9), "fr": f(3.6, -0.9), "hl": f(0.6, 1.8), "hr": f(0.2, -1.8)},
+    return H.pose(h, way(180, 14), at=f(0, 0, 4.7), bend={"chest": (6, 0, 0)}, legs={"fl": f(4, 0.9), "fr": f(3.6, -0.9), "hl": f(0.6, 1.8), "hr": f(0.2, -1.8)},
                   face=way(180, 10), ears=0.7), h
 
 
@@ -278,7 +280,7 @@ def h_apex():
 
 def h_twist():
     """Round it comes in the air, the feet reaching for the ground."""
-    h = (-1.6, 10.6, -60.0)
+    h = (-1.8, 8.4, -60.0)
     return H.pose(h, way(-40, 34), at=(h[0], 15.5, h[1]), bend={"chest": (4, 10, 0)},
                   legs={"fl": {"fk": (-20, -20, 20)}, "fr": {"fk": (-34, -10, 20)}, "hl": {"fk": (10, 10, 20)}, "hr": {"fk": (20, 14, 26)}}, face=way(-20, -10), ears=0.35, spread=0.6), h
 
@@ -328,14 +330,14 @@ def h_hook():
 def h_over():
     """Head over heels."""
     h = (-1.8, -7.5, 0.0)
-    return H.pose(h, way(0, -104), (0, 0.2, -1), at=(h[0], 8.6, h[1]), bend={"chest": (16, 0, 0)}, legs={"fr": "tuck", "fl": "tuck", "hr": {"fk": (52, 30, 40)}, "hl": "fold"},
-                  neck={"neck": (24, 0, 0), "head": (22, 0, 0)}, ears=0.2, spread=0.9, jaw=8), h
+    return H.pose(h, way(0, -104), (0, 0.2, -1), at=(h[0], 9.8, h[1]), bend={"chest": (16, 0, 0)}, legs={"fr": "tuck", "fl": "tuck", "hr": {"fk": (52, 30, 40)}, "hl": "fold"},
+                  neck={"neck": (24, 0, 0), "head": (22, 0, 0)}, ears=0.95, spread=0.5, jaw=8), h
 
 
 def h_back():
     h = (-1.0, -11.0, 60.0)
     return H.pose(h, way(180, -6), (0.35, -1, 0), at=(h[0], 4.8, h[1]), low=0.0, bend={"chest": (10, 0, 0)},
-                  legs={"fr": "loose", "fl": "tuck", "hr": {"fk": (-20, -10, 20)}, "hl": {"fk": (20, 10, 30)}}, neck={"neck": (14, 0, 0), "head": (10, 0, 0)}, ears=0.5, jaw=8), h
+                  legs={"fr": "loose", "fl": "tuck", "hr": {"fk": (-20, -10, 20)}, "hl": {"fk": (20, 10, 30)}}, neck={"neck": (14, 0, 0), "head": (10, 0, 0)}, ears=0.95, jaw=8), h
 
 
 LAY = (0.0, -10.6, 178.0)
@@ -361,7 +363,8 @@ def h_hang(sway=0.0):
     return q, h
 
 
-DEAD = (0.0, -10.0, 178.0)
+DEAD = (0.0, -8.4, 178.0)
+ON = [1.75, 5.6, -0.6]                                         # on the hare's side, where her paw comes down
 
 
 def h_dead():
@@ -372,11 +375,17 @@ def h_dead():
     return q, h
 
 
+def h_drag():
+    """Its hind feet meet the ground first and the rest is let down after them."""
+    a, b = h_hang(), h_dead()
+    return hk.mix(a[0], b[0], 0.5), tuple(x + (y - x) * 0.5 for x, y in zip(a[1], b[1]))
+
+
 def hare_keys():
     return {HT["load"]: h_load(), HT["off"]: h_off(), HT["apex"]: h_apex(), HT["twist"]: h_twist(), HT["land"]: h_land(), HT["squash"]: h_flat(0.5, 0.2, 1.0), HT["flat"]: h_flat(),
             HT["ear"] - 0.04: h_flat(), HT["ear"] + 0.06: h_flat(0.0, 0.0, 0.8), 6.02: h_flat(0.0, 0.0, 0.9), HT["load2"]: h_load2(), HT["off2"]: h_off2(),
             HT["apex2"]: h_apex2(), HT["hook"]: h_hook(), HT["over"]: h_over(), HT["back"]: h_back(), HT["lies"]: h_lies(0.3), HT["held"]: h_lies(),
-            T["held"]: h_lies(0, 1, 5), T["carry"]: h_hang(), T["carry2"] + 0.1: h_hang(), T["laid"]: h_dead(), LEN: h_dead()}
+            T["held"]: h_lies(0, 1, 5), T["carry"]: h_hang(), T["carry2"] + 0.1: h_hang(), HT["drag"]: h_drag(), T["laid"]: h_dead(), LEN: h_dead()}
 
 
 # === the running ==============================================================================================================
@@ -386,8 +395,8 @@ def ways():
     d, u = c_dig()[1], c_under()[1]
     cat2 = cm.Way({T["slide"]: c_slide()[1][:2], T["dig"]: d[:2], 1.75: (0.5, -24), 2.0: (-1.0, -13), T["under"]: u[:2], T["plough"]: (-0.6, 23)},
                   {T["slide"]: -52, T["dig"]: -128, 1.78: -168, 2.0: -180, T["plough"]: -180})
-    hare = cm.Way({0.0: (8, 26), 0.4: (8, -0.5), 0.8: (8, -30), 0.98: (6.5, -42), 1.10: (0.5, -46.5), 1.22: (-6.5, -42), 1.38: (-9.5, -31), 1.7: (-6, -6.5), HT["load"]: (-3, 11)},
-                  {0.0: 0, 0.84: 0, 0.98: -34, 1.10: -92, 1.22: -146, 1.38: -176, 1.7: -186, HT["load"]: -180})
+    hare = cm.Way({0.0: (8, 26), 0.4: (8, -0.5), 0.8: (8, -30), 0.98: (6.5, -42), 1.09: (0.5, -46), 1.19: (-6.5, -41), 1.36: (-9.5, -25), 1.6: (-7, -7), HT["load"]: (-3, 11)},
+                  {0.0: 0, 0.84: 0, 0.98: -34, 1.09: -92, 1.19: -146, 1.36: -176, 1.6: -186, HT["load"]: -180})
     return cat1, cat2, hare
 
 
@@ -402,7 +411,7 @@ def tail_line():
             4.0: (18, 6, -14, 7), 4.32: (-20, -7, -18, 6), 4.62: (16, 6, -22, 5), 4.86: (-8, -3, -24, 4), t["touch"]: (0, 0, -25, 4), 5.10: (0, 0, -23, 4), 5.26: (0, 0, -2, 14), t["back"]: (0, 0, -6, 14),
             t["stare"]: (0, 0, -8, 13), t["whirl"]: (34, 8, 10, 6), t["waits"]: (20, 12, -10, 0), t["waits2"]: (14, 10, -12, 0), t["hook"]: (10, 6, 20, 10), t["after"]: (0, 4, 44, 4),
             t["fold"]: (0, 10, 46, -10), 8.2: (10, 4, 40, -8), t["held"]: (-8, -4, 34, -6), t["carry"]: (0, 0, -30, 14), 9.95: (12, 5, -32, 14), t["carry2"]: (-8, -4, -32, 13),
-            t["laid"]: (4, 4, -8, 4), t["paw"]: (10, 4, -32, 14), t["paw2"]: (-8, -4, -34, 14), LEN: (0, 0, -40, 6)}
+            t["laid"]: (4, 4, -8, 4), t["paw"]: (10, 4, -30, 14), t["down"]: (0, 0, -26, 14), t["paw2"]: (-8, -4, -34, 14), LEN: (0, 0, -40, 6)}
 
 
 KICKS = ((7.86, 1.0), (8.10, 0.8), (8.44, 0.4))
@@ -439,12 +448,12 @@ class Film:
         e = {g: (lambda q: (q[0], q[2]))(C.point(idle, at, C.seg[g][-1])) for g in C.seg}
         st, y = {"step": True, "lift": 1.6}, lambda a: {"yaw": a}
         return {
-            "fl": [(T["brake"] - 0.05, 3.88, s["fl"]), (4.96, T["stare"], s["fl"], {"come": 0.12}), (T["waits"] - 0.06, 7.0, w["fl"]), (7.34, 8.98, d["fl"], st),
-                   (9.3, 11.2, c["fl"], st), (12.4, 99, e["fl"], st)],
-            "fr": [(T["brake"], T["stare"] + 0.05, s["fr"]), (T["waits"] - 0.10, T["waits2"] + 0.04, w["fr"]), (T["after"] - 0.02, 8.94, d["fr"]), (9.24, 11.12, c["fr"], st),
-                   (12.5, 99, e["fr"], {"come": 0.2})],
-            "bl": [(T["brake"] + 0.05, 6.34, s["bl"], {"yaw": 0}), (6.52, 7.04, w["bl"], st), (7.40, 9.10, d["bl"], st), (9.36, 12.0, c["bl"], st), (12.3, 99, e["bl"], st)],
-            "br": [(T["brake"] + 0.0, 6.22, s["br"], {"yaw": 0}), (6.42, 7.20, w["br"], st), (7.56, 9.24, d["br"], st), (9.5, 11.8, c["br"], st), (12.1, 99, e["br"], st)],
+            "fl": [(T["brake"] - 0.05, 3.88, s["fl"]), (4.96, T["stare"], s["fl"], {"come": 0.12}), (T["waits"] - 0.06, 7.0, w["fl"]), (7.52, 8.98, d["fl"], st),
+                   (9.3, 11.2, c["fl"], st), (13.3, 99, e["fl"], st)],
+            "fr": [(T["brake"], T["stare"] + 0.05, s["fr"]), (T["waits"] - 0.10, T["waits2"] + 0.04, w["fr"]), (7.44, 8.94, d["fr"], {"come": 0.16}), (9.24, 11.12, c["fr"], st),
+                   (13.4, 99, e["fr"], {"come": 0.22})],
+            "bl": [(T["brake"] + 0.05, 6.34, s["bl"], {"yaw": 0}), (6.52, 7.04, w["bl"], st), (7.40, 9.10, d["bl"], st), (9.36, 12.9, c["bl"], st), (13.2, 99, e["bl"], st)],
+            "br": [(T["brake"] + 0.0, 6.22, s["br"], {"yaw": 0}), (6.42, 7.20, w["br"], st), (7.56, 9.24, d["br"], st), (9.5, 12.7, c["br"], st), (13.0, 99, e["br"], st)],
         }
 
     def hare_feet(self):
@@ -457,7 +466,7 @@ class Film:
         if T["stop"] < t < T["whirl"]:
             b = 0.7 * math.sin((t - T["stop"]) * 11.0) * ss(T["stop"], 3.5, t) * (1 - ss(5.0, 5.3, t))
         if t > T["rise"]:
-            b = 0.8 * math.sin((t - T["rise"]) * 13.0) * ss(T["rise"], T["carry"], t) * (1 - ss(LEN - 0.5, LEN, t))
+            b = 0.8 * math.sin((t - T["rise"]) * 13.0) * ss(T["rise"], T["carry"], t) * (1.0 - 0.85 * ss(T["laid"], T["paw"], t) + 0.85 * ss(T["down"], T["down"] + 0.2, t)) * (1 - ss(LEN - 0.4, LEN, t))
         p["ribs"] = {"scale": [1 + 0.075 * b, 1 + 0.045 * b, 1.0]}
         p["belly"] = {"scale": [1 + 0.05 * b, 1 + 0.04 * b, 1.0]}
 
@@ -480,7 +489,21 @@ class Film:
             m = C.point(c, cp, "head", [0.0, 15.5, -14.9])
             n = H.point(h, hp, "chest", NAPE)
             H.put(h, hp, "chest", NAPE, [a + (b - a) * w for a, b in zip(n, m)])
+        self.clear(C, c, cp)
+        self.clear(H, h, hp)
         return (c, cp), (h, hp)
+
+    @staticmethod
+    def clear(a, p, pl, most=0.35):
+        """No foot under the ground: a foot that passes too low is lifted by its own leg."""
+        toes = {g: [b for b in a.model.by if b == s[-1] or b.startswith("claws_" + g)] for g, s in a.seg.items()}
+        for g, only in toes.items():
+            for _ in range(2):
+                y = a.low(p, pl, only)[0]
+                if y > -most:
+                    break
+                at = a.point(p, pl, a.seg[g][-1])
+                a.steer(p, pl, g, [at[0], at[1] - y - most + 0.05, at[2]], rounds=8)
 
 
 _F = None
