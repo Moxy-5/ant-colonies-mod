@@ -13,7 +13,7 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 /**
  * The cheetah's model (2026-12-21): Neon's one model in its two coats, its clips as made. Standing calm, sitting on its
  * lookout or lying awake, its neck and head turn toward what catches its eye ({@link CheetahEntity#attention}); in every other
- * clip and on the move its clips carry its head alone. On a block move it is drawn on the move's path, not its box.
+ * clip (its long {@code lookout} too) and on the move its clips carry its head alone. On a block move it is drawn on the move's path, not its box.
  */
 public class CheetahModel extends DefaultedEntityGeoModel<CheetahEntity> {
     /** Looking about only within this many blocks of the camera, how far forward of its middle its eyes are (model px), and its head's turn at most (degrees). */
