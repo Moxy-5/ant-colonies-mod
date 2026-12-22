@@ -187,6 +187,8 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
 
     private int doingSince;
     private int movedTick = -100;
+    /** When it was last in water too deep to wade (server side). */
+    int deepAt = -100;
     private double stride;
     private int shownDoingId = -1;
 
@@ -478,7 +480,10 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         drinkFrom = 0;
         BlockPos next = switch (now) {
             case WATER -> water;
-            case SHADE -> WarthogGoals.shade(level(), blockPosition(), 24);
+            case SHADE -> {
+                BlockPos shade = WarthogGoals.shade(level(), blockPosition(), 24);
+                yield shade == null || deepBetween(shade) ? null : shade;
+            }
             case SLEEP -> null;
             case FEED -> nextFeeding();
         };
@@ -502,7 +507,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             Vec3 at = HomeGroup.dicePoint(home, random.nextLong(), 1L, 0.0, ROAM);
             BlockPos stand = Grazing.grassStand(level(), Mth.floor(at.x), Mth.floor(at.z), getBlockY(), 14);
             double far = stand == null ? 0.0 : HomeGroup.flat(position(), stand);
-            if (stand == null || far < 10.0 || far > 60.0) {
+            if (stand == null || far < 10.0 || far > 60.0 || deepBetween(stand)) {
                 continue;
             }
             double worth = random.nextDouble() * 2.0 + (forest == null ? 0 : Math.min(3, forest.near(stand, 10).size()));
@@ -512,6 +517,21 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             }
         }
         return best;
+    }
+
+    /** Whether water too deep to wade lies on the straight way there: the herd keeps to its own side of a river. */
+    private boolean deepBetween(BlockPos to) {
+        double dx = to.getX() + 0.5 - getX(), dz = to.getZ() + 0.5 - getZ(), far = Math.hypot(dx, dz);
+        for (double d = 2.0; d < far; d += 2.0) {
+            BlockPos column = BlockPos.containing(getX() + dx / far * d, getY(), getZ() + dz / far * d);
+            if (com.antcolonies.colony.LandReady.at(level(), column)) {
+                BlockPos top = com.antcolonies.colony.GroundTop.cell(level(), column).below();
+                if (level().getFluidState(top).is(FluidTags.WATER) && level().getFluidState(top.below()).is(FluidTags.WATER)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -543,7 +563,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         wet.sort(Comparator.comparingDouble(at::distSqr));
         for (BlockPos w : wet.subList(0, Math.min(6, wet.size()))) {
             BlockPos[] bank = WarthogGoals.bank(level(), w, 6);
-            if (bank != null) {
+            if (bank != null && !deepBetween(bank[0])) {
                 water = bank[0];
                 return true;
             }
@@ -658,9 +678,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return charging;
     }
 
-    /** How near other animals let this one come before they make way (blocks): a step aside, or well off from a charge. */
+    /** How near other animals let this one come before they make way (blocks): a step aside as it walks up, more from one on its guard, well off from a charge; one that stands or sleeps bothers nobody. */
     public double scareReach() {
-        return isCalf() ? 0.0 : charging ? 12.0 : 4.0;
+        return isCalf() ? 0.0 : charging ? 12.0 : alarmHigh ? 8.0 : walking() && !down() ? 4.0 : 0.0;
     }
 
     /** What it minds: a player (one who keeps still for ten seconds no more), a grown lion; with calves about also a hyena, and a crocodile out of the water. */
@@ -702,7 +722,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         double worstShare = 1.0;
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(17.0, 6.0, 17.0), e -> minds(e, calves))) {
             double share = distanceTo(e) / noticeReach(e) * (down() ? 2.0 : 1.0);
-            if (share < worstShare) {
+            if (share < worstShare && hasLineOfSight(e)) {
                 worstShare = share;
                 worst = e;
             }
@@ -766,10 +786,11 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return null;
     }
 
-    /** A falling tree does an elephant nothing: he stands beside the one he pushes. */
+    /** A falling tree and its limbs do an elephant nothing: he stands beside the one he pushes. */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return super.isInvulnerableTo(source) || source.is(com.antcolonies.savanna.tree.TreeFall.FALLING_TREE);
+        return super.isInvulnerableTo(source) || source.is(com.antcolonies.savanna.tree.TreeFall.FALLING_TREE)
+                || source.is(com.antcolonies.savanna.tree.Forest.FALLING_BRANCH);
     }
 
     /** Hurt, a grown one goes for whoever did it, and its herd is on its guard; for a hurt calf the two nearest grown ones do. */
@@ -792,7 +813,11 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return true;
     }
 
+    /** Whoever hurts it comes before whatever else it was on its guard against. */
     private void revenge(LivingEntity on) {
+        alarm = on;
+        alarmHigh = true;
+        alarmUntil = tickCount + 100;
         revengeOn = on;
         revengeUntil = tickCount + 300;
     }
@@ -854,6 +879,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         if (alarm != null && tickCount > alarmUntil + 5) {
             alarm = null;                                    // (gone before its guard was up)
             alarmHigh = false;
+        }
+        if (isInWater() && getFluidHeight(FluidTags.WATER) > AfricanElephantGoals.WADES) {
+            deepAt = tickCount;
         }
         watch();
         lead();

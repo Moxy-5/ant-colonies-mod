@@ -30,6 +30,9 @@ import net.minecraft.world.phys.Vec3;
  * The elephant's goals ({@code docs/plans/african-elephant.md}; every number my pick): on its guard, and its day with the herd.
  */
 final class AfricanElephantGoals {
+    /** It wades in water up to this deep, and makes for the shore from deeper (blocks). */
+    static final double WADES = 1.2;
+
     private AfricanElephantGoals() {
     }
 
@@ -41,6 +44,7 @@ final class AfricanElephantGoals {
                 return e.getFluidHeight(FluidTags.WATER) > e.getBbHeight() * 0.7 || e.isInLava();
             }
         });
+        goals.addGoal(0, new SwimOutGoal(e, e.speedFor(AfricanElephantEntity.WALK_PACE), WADES));
         goals.addGoal(1, new GuardGoal(e));
         goals.addGoal(2, new PushGoal(e));
         goals.addGoal(3, new DayGoal(e));
@@ -66,6 +70,25 @@ final class AfricanElephantGoals {
 
         boolean go(Vec3 to, double pace) {
             return e.getNavigation().moveTo(to.x, to.y, to.z, e.speedFor(pace));
+        }
+
+        private int nextRoute;
+
+        /** Whether it may look for a new route after something that moves (a whole search each time: never every tick). */
+        boolean routeDue(int every) {
+            if (e.tickCount < nextRoute) {
+                return false;
+            }
+            nextRoute = e.tickCount + every;
+            return true;
+        }
+
+        /** After a look: a route that does not get there is not looked for again so soon. */
+        void ifNoWay(int wait) {
+            var path = e.getNavigation().getPath();
+            if (path == null || !path.canReach()) {
+                nextRoute = e.tickCount + wait;
+            }
         }
 
         /** Turns on the spot to face a place; true once it does (within 15 degrees). */
@@ -205,8 +228,9 @@ final class AfricanElephantGoals {
                 spot = middle.add(Math.cos(way) * RING, 0.0, Math.sin(way) * RING);
             }
             if (HomeGroup.flat(e.position(), spot.x, spot.z) > (e.isCalf() ? 2.6 : 2.0) && e.tickCount - e.alarmSince < 200) {
-                if (e.onFeet() && (e.getNavigation().isDone() || e.tickCount % 10 == 0)) {
+                if (e.onFeet() && routeDue(10)) {
                     go(spot, AfricanElephantEntity.HURRY_PACE);
+                    ifNoWay(40);
                 }
                 return;
             }
@@ -249,8 +273,11 @@ final class AfricanElephantGoals {
                     }
                 }
                 case CHARGE -> {
-                    if (ticks > CHARGE_TICKS && !wronged || !Anger.canBeFoe(a)) {
+                    if (!Anger.canBeFoe(a)) {
                         part(Part.HOLD);
+                    } else if (ticks > CHARGE_TICKS && !wronged) {
+                        e.letBe(a);                          // it cannot get at this one
+                        e.alarmUntil = 0;
                     } else if (reaches(a, 0.9)) {
                         e.getNavigation().stop();
                         part(Part.GORE);
@@ -290,8 +317,9 @@ final class AfricanElephantGoals {
         }
 
         private void runAt(LivingEntity a) {
-            if (e.onFeet() && (e.getNavigation().isDone() || e.tickCount % 5 == 0)) {
+            if (e.onFeet() && routeDue(5)) {
                 e.getNavigation().moveTo(a, e.speedFor(AfricanElephantEntity.CHARGE_PACE));
+                ifNoWay(20);
             }
         }
 
@@ -307,9 +335,11 @@ final class AfricanElephantGoals {
      * a player it could fall on stands by, and not with the game rule {@code mobGriefing} off.
      */
     static final class PushGoal extends ElephantGoal {
-        /** He looks for a tree this far round (blocks), stands this far from its foot, and gives up after so long (ticks). */
+        /** He looks for a tree this far round (blocks), stops this far from its foot (his head's reach) or, his way done, this near, and gives up after so long (ticks). */
         private static final int REACH = 24, GIVE_UP = 900;
-        private static final double AT = 3.4, PLAYER_CLEAR = 16.0;
+        private static final double AT = 3.4, NEAR = 4.8, PLAYER_CLEAR = 16.0;
+        /** Not a tree he already stands against (blocks to its foot): his head would be inside its trunk. */
+        private static final double OFF = 5.0;
         private final Trip trip = new Trip();
         @Nullable
         private Forest.Tree tree;
@@ -330,7 +360,8 @@ final class AfricanElephantGoals {
                 return false;
             }
             Forest forest = Forest.get(level);
-            tree = forest.near(e.blockPosition(), REACH).stream().filter(t -> Math.abs(t.foot.getY() - e.getY()) < 5 && forest.mayBePushed(t))
+            tree = forest.near(e.blockPosition(), REACH).stream().filter(t -> Math.abs(t.foot.getY() - e.getY()) < 5
+                            && HomeGroup.flat(e.position(), t.foot) > OFF && forest.mayBePushed(t))
                     .min(java.util.Comparator.comparingDouble(t -> t.foot.distToCenterSqr(e.position()))).orElse(null);
             return tree != null && playerClear();
         }
@@ -346,9 +377,7 @@ final class AfricanElephantGoals {
             pushed = false;
             over = false;
             Forest.get((ServerLevel) e.level()).readyToPush(tree);
-            double dx = e.getX() - tree.foot.getX() - 0.5, dz = e.getZ() - tree.foot.getZ() - 0.5, d = Math.max(0.1, Math.hypot(dx, dz));
-            BlockPos stand = Grazing.grassStand(e.level(), Mth.floor(tree.foot.getX() + 0.5 + dx / d * AT), Mth.floor(tree.foot.getZ() + 0.5 + dz / d * AT), tree.foot.getY(), 3);
-            trip.to(stand != null ? stand : tree.foot);
+            trip.to(tree.foot);
         }
 
         @Override
@@ -381,7 +410,7 @@ final class AfricanElephantGoals {
             }
             if (!there) {
                 if (e.onFeet()) {
-                    switch (trip.step(e, e.speedFor(AfricanElephantEntity.WALK_PACE), 0.8, 1.6)) {
+                    switch (trip.step(e, e.speedFor(AfricanElephantEntity.WALK_PACE), AT, NEAR)) {
                         case ARRIVED -> there = true;
                         case CANNOT_REACH, UNLOADED -> over = true;
                         default -> {
@@ -425,6 +454,7 @@ final class AfricanElephantGoals {
         public void start() {
             trip.drop();
             pause = 40;
+            there |= e.tickCount - e.deepAt < 60;            // it swam ashore on its way: it makes do with this side
         }
 
         @Override
@@ -646,8 +676,9 @@ final class AfricanElephantGoals {
             }
             double d = e.distanceTo(by);
             if (d > 5.0 || !e.getNavigation().isDone() && d > 3.2) {
-                if (e.onFeet() && (e.getNavigation().isDone() || e.tickCount % 10 == 0)) {
+                if (e.onFeet() && routeDue(10)) {
                     e.getNavigation().moveTo(by, e.speedFor(d > 10.0 ? AfricanElephantEntity.HURRY_PACE : 1.6));
+                    ifNoWay(60);
                 }
                 return;
             }

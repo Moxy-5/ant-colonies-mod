@@ -56,19 +56,21 @@ public final class LionGoals {
      * prey: no lion stands up to a grown elephant.
      */
     static final class GiveWayGoal extends Goal {
-        private static final double CLEAR = 9.0;
+        /** It goes off until this far from it (blocks), for so long at most, and stands off so long in all before it goes back to what it did (ticks). */
+        private static final double CLEAR = 14.0;
+        private static final int GO_FOR = 200, STAND_OFF = 300;
         private final LionEntity l;
         @Nullable
         private AfricanElephantEntity from;
-        private int look;
+        private int look, since;
 
         GiveWayGoal(LionEntity l) {
             this.l = l;
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        private boolean tooNear(AfricanElephantEntity e, double more) {
-            return e.isAlive() && e.scareReach() > 0.0 && l.distanceTo(e) < e.scareReach() + 1.5 + more;
+        private boolean tooNear(AfricanElephantEntity e) {
+            return e.isAlive() && e.scareReach() > 0.0 && l.distanceTo(e) < e.scareReach() + 1.5;
         }
 
         private boolean mayGo() {
@@ -81,14 +83,19 @@ public final class LionGoals {
                 return false;
             }
             look = l.tickCount + 10;
-            from = l.level().getEntitiesOfClass(AfricanElephantEntity.class, l.getBoundingBox().inflate(14.0, 5.0, 14.0), e -> tooNear(e, 0.0))
+            from = l.level().getEntitiesOfClass(AfricanElephantEntity.class, l.getBoundingBox().inflate(14.0, 5.0, 14.0), this::tooNear)
                     .stream().min(java.util.Comparator.comparingDouble(l::distanceToSqr)).orElse(null);
             return from != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return mayGo() && from != null && tooNear(from, CLEAR);
+            return mayGo() && from != null && from.isAlive() && (l.tickCount - since < STAND_OFF && l.hurtTime == 0 || tooNear(from));
+        }
+
+        @Override
+        public void start() {
+            since = l.tickCount;
         }
 
         @Override
@@ -110,7 +117,12 @@ public final class LionGoals {
             if (l.doing() != LionEntity.CALM) {
                 l.setDoing(LionEntity.CALM);
             }
-            if (l.getNavigation().isDone()) {
+            if (l.distanceTo(from) > CLEAR || l.tickCount - since > GO_FOR && !tooNear(from)) {
+                l.getNavigation().stop();
+                l.getLookControl().setLookAt(from);
+                return;
+            }
+            if (l.getNavigation().isDone() && l.tickCount % 5 == 0) {
                 Vec3 to = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(l, 18, 6, from.position());
                 if (to != null) {
                     l.getNavigation().moveTo(to.x, to.y, to.z, from.charging() ? LionEntity.GALLOP : LionEntity.TROT);

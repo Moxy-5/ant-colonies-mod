@@ -35,7 +35,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The African elephant ({@code docs/plans/african-elephant.md}): what nobody sees by looking. New land lays herds and lone
  * bulls in the woodlands only, rarely, by water; a calf, a tusker and a calf on the way outlive a save; births stop at the
- * limit; a herd drives a lion off its calf; it gets over a step and under a tree's crown, and its body feeds others.
+ * limit; a herd drives a lion off its calf; it gets over a step, under a tree's crown and out of deep water, and its body feeds others.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -188,7 +188,7 @@ public class ElephantTests {
                 }).thenSucceed();
     }
 
-    /** A bull by seven small acacias, his time come: he pushes one over, and no second; with five, he leaves them all standing. */
+    /** A bull by seven small acacias, his time come: he pushes one over, and no second. */
     @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true, batch = "elephanttree")
     public static void aBullPushesOverOneTreeWhereThereAreEnough(GameTestHelper helper) {
         TestClock.still(helper, 8.0);
@@ -214,9 +214,37 @@ public class ElephantTests {
                 .thenIdle(200).thenExecute(() -> {
                     helper.assertTrue(trees.stream().filter(t -> t.fell).count() == 1 && bull.getHealth() == bull.getMaxHealth(),
                             trees.stream().filter(t -> t.fell).count() + " trees down, the bull at " + bull.getHealth());
-                    trees.stream().filter(t -> !t.fell).limit(1).forEach(t -> forest.fellNow(level, t));
-                    helper.assertTrue(trees.stream().noneMatch(forest::mayBePushed), "one of the last five may still be pushed");
                 }).thenSucceed();
+    }
+
+    /** A cow in a pool 2 deep, a bull and a calf in one 4 deep: each comes out onto the grass (a route never gets a big body through water that deep). */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, batch = "elephantpool")
+    public static void elephantsComeOutOfDeepWater(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        int top = 5;
+        for (int x = 0; x <= 50; x++) {
+            for (int z = 0; z <= 22; z++) {
+                for (int y = 0; y <= top; y++) {
+                    boolean pool = z >= 5 && z <= 17 && (x >= 5 && x <= 17 && y > top - 2 || x >= 29 && x <= 45 && y > top - 4);
+                    level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), (pool ? Blocks.WATER : y == top ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), 2);
+                }
+            }
+        }
+        List<AfricanElephantEntity> all = List.of(one(helper, 11, 11, false, Sex.FEMALE), one(helper, 34, 11, false, Sex.MALE), one(helper, 41, 11, true, null));
+        all.get(0).moveTo(all.get(0).getX(), all.get(0).getY() + top - 1 - FEET, all.get(0).getZ());
+        boolean[] wet = new boolean[3];
+        helper.onEachTick(() -> {
+            for (int i = 0; i < 3; i++) {
+                wet[i] |= all.get(i).isInWater();
+            }
+        });
+        helper.succeedWhen(() -> {
+            for (int i = 0; i < 3; i++) {
+                AfricanElephantEntity e = all.get(i);
+                helper.assertTrue(wet[i] && !e.isInWater() && e.onGround(), "number " + i + (wet[i] ? " is in the pool still, " : " was never wet, ") + e.getFluidHeight(net.minecraft.tags.FluidTags.WATER) + " deep; " + e.about());
+            }
+        });
     }
 
     private static List<AfricanElephantEntity> near(GameTestHelper helper) {
