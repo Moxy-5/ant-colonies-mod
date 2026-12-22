@@ -1,5 +1,6 @@
 package com.antcolonies.worldgen;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
@@ -12,6 +13,7 @@ import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.material.MaterialRuleList;
 
 /**
@@ -167,6 +169,29 @@ public final class QuickNoise implements NoiseChunk.BlockStateFiller {
         column &= beard == null;
         return new QuickNoise(chunk, column ? kept.wrapped() : kept, aquifer, rules.size() == 2 ? rules.get(1) : null, fluids, top, shape[0], column, beard, minX, minZ,
                 width, topY);
+    }
+
+    /**
+     * Whether a world's recipe blends a number inside another blended number (no recipe of Minecraft's or ours; a data pack's
+     * may). Minecraft works out the outer one's corners with whatever the inner one last held, so such land depends on the
+     * very order of its steps, and is left to Minecraft.
+     */
+    public static boolean nested(NoiseRouter recipe) {
+        List<DensityFunction> blended = new ArrayList<>();
+        recipe.mapAll(part -> {
+            if (part instanceof DensityFunctions.MarkerOrMarked marked && is(part, "interpolated")) {
+                blended.add(marked.wrapped());
+            }
+            return part;
+        });
+        boolean[] found = {false};
+        for (DensityFunction inside : blended) {
+            inside.mapAll(part -> {
+                found[0] |= part instanceof DensityFunctions.MarkerOrMarked && is(part, "interpolated");
+                return part;
+            });
+        }
+        return found[0];
     }
 
     private static boolean is(DensityFunction part, String kind) {

@@ -30,6 +30,9 @@ public final class RoughSurface {
 
         /** This world's {@link CornerColumns}, or null likewise. */
         CornerColumns antcolonies$corners(NoiseSettings settings);
+
+        /** {@link QuickNoise#nested}, worked out once for the world. */
+        boolean antcolonies$nested();
     }
 
     private final NoiseSettings settings;

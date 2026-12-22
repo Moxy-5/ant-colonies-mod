@@ -72,6 +72,9 @@ public abstract class NoiseChunkMixin implements QuickNoise.Chunk {
         RoughSurface.Holder world = blender == Blender.empty() && (Object) random instanceof RoughSurface.Holder holder ? holder : null;
         antcolonies$rough = world == null ? null : world.antcolonies$roughSurface(noiseSettings);
         CornerColumns corners = cellCountXZ != 1 || world == null ? null : world.antcolonies$corners(noiseSettings);
+        if (QuickNoise.ON && (Object) random instanceof RoughSurface.Holder holder && holder.antcolonies$nested()) {
+            return;
+        }
         QuickNoise quick = QuickNoise.of((NoiseChunk) (Object) this, blockStateRule, cellCaches, aquifer, beardifier, fluids, corners != null, firstNoiseX, firstNoiseZ,
                 cellCountXZ * cellWidth, noiseSettings.minY() + noiseSettings.height());
         if (quick != null) {
