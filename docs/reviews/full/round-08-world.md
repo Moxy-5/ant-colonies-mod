@@ -138,6 +138,8 @@ scene to measure it.
 
 ### R8-6 (C, proven): the spawn search reads one row of columns from the wrong chunk
 
+**Status (2026-12-21): not a bug: Minecraft's `getMiddleBlockX` is column 8, so the columns read are all of the same chunk (round 22 read it in today's code).**
+
 - **What is wrong:** `SavannaSpawn.groundIn` tries columns at the chunk's middle plus -8 to +6. The middle is the
   chunk's block 7, so -8 is the column *before* the chunk. Its height is then taken from this chunk's column 15
   (`x & 15`) while the blocks are read at the real place in the neighbour. The very first column tried (i = 0) is such
@@ -166,6 +168,8 @@ scene to measure it.
   `DryWallowFeature.java:65`, `RiverPlantsFeature.java:110`). Exploring fills `latest.log`. Fix: debug level.
 
 ### R8-9 (C, proven): two small leftovers between worlds
+
+**Status (2026-12-21): fixed: `BigSavanna.forget` runs as the server stops, the message is cleared at login (round 22 read it in today's code).**
 
 - `BigSavanna.store` keeps the last world's biome source and up to 400,000 answers after the world closes
   (`BigSavanna.java:45`); `SavannaSpawn.pendingMessage` is cleared only by a log-in (`SavannaSpawn.java:62`). Fix:
@@ -293,6 +297,8 @@ scene to measure it.
 
 ### R8-16 (C, likely): algae can creep out of the savanna
 
+**Status (2026-12-21): fixed: `AlgaeBlock.roomToSpread` asks the land now (round 22 read it in today's code).**
+
 - `AlgaeBlock.spread` (`block/AlgaeBlock.java:146-157`) seeds a new mat on any neighbouring bed under still water, with
   no look at the biome. Where a savanna river runs into another biome's river or the sea, mats creep on along the
   shallows, slowly (1 try in 10 random ticks of a thick mat). Fix: spread only inside `#antcolonies:savanna_waters`.
@@ -326,6 +332,8 @@ scene to measure it.
 **Status: fixed** (2026-11-24, BUGS 322; test `noRavinesOrCavesStartInTheSavannaOrItsWaters`). The savanna's river lists no carvers of its own, and the rule that takes them out of the savanna names `#antcolonies:savanna_waters` (the savanna, its floodplain and its river), in the data file and in the script that writes it (`tools/flat_savannas/flat_caves.py`). Only new land changes; a ravine already cut stays. A carver started in another biome within about 100 blocks still reaches in (Minecraft's own rule).
 
 ### R8-19 (B, likely): in a Large Biomes world the cave filling looks at the wrong map
+
+**In play (2026-12-21):** C. only in a world of the type Large Biomes: cave mouths can open in the flat savanna, and are missing in other land. (Round 22, reader 15.)
 
 - **What is wrong:** cave mouths and the thin "noodle" caves are filled where the climate is the savanna's, by adding
   the savanna mask to two of Minecraft's cave files. Minecraft has only one copy of those two files for normal and

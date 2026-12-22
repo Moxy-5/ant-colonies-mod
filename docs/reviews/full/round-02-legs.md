@@ -688,6 +688,8 @@ each pays its own search (a plugged hole is found again by every forager that wa
 
 **Status (2026-11-26, `claude/review-fix-11b`): half fixed: `Errand.walkOn` now treats a walk the legs gave up as "no way" (R2-2's fix): no second ask a tick later. Open: `BuildMoundGoal`'s many asks in one tick (round 5).**
 
+**Status (2026-12-21): fixed: `Errand.gaveUp` and `BuildMoundGoal.walkToSpot` try one spot at a time and stop (R5-8's fix) (round 22 read it in today's code).**
+
 - **Where:** `entity/goal/Errand.java` 215 to 243 (`walkOn`, `goTo`); `savanna/.../BuildMoundGoal.java` 207 to 229.
 - **What is wrong:** when the way changes under a walking termite and the new plan fails, the legs set `failed`;
   one tick later `Errand.walkOn` sees only "not walking" and sets off again (one or two more searches), and only
