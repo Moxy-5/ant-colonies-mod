@@ -130,8 +130,9 @@ public class PythonHuntTests {
      * out of its burrow, of either sex, its own grown size the smallest, middle or largest of its sex, at every age from
      * its first day out ({@code WarthogBirths}: 2 days below) to half a day before grown (a teen then is a grown boar's
      * size: the biggest males' last hours are past even the biggest giant), fits one of the python's two swallows for
-     * some python of the world's sizes (its smallest grown to its giants' largest); and every ordinary python (not a
-     * giant) fits some young. Its table of who takes what is logged.
+     * some python of the world's sizes (a growing young one's to its giants' largest), and a grown one's but for its first
+     * day as a teen (2026-12-21: too small then for the bigger grown pythons, it grows through it in under a day); and every
+     * ordinary grown python (not a giant) fits some young. Its table of who takes what is logged.
      */
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void everyYoungOutOfItsBurrowFitsSomePython(GameTestHelper helper) {
@@ -139,7 +140,8 @@ public class PythonHuntTests {
         RockPythonEntity p = SavannaEntities.ROCK_PYTHON.get().create(level);
         p.life().setUp(false, level.getRandom());
         var pn = p.life().numbers();
-        float lo = Math.min(pn.maleSize()[0], pn.femaleSize()[0]), ordinary = Math.max(pn.maleSize()[1], pn.femaleSize()[1]);
+        float grown = Math.min(pn.maleSize()[0], pn.femaleSize()[0]), ordinary = Math.max(pn.maleSize()[1], pn.femaleSize()[1]);
+        float lo = Math.max(0.5F, pn.youngSize() * grown);   // (a growing one hunts too; setOwnSize takes no less than 0.5)
         float hi = pn.maxSize();
         int steps = Math.round((hi - lo) / 0.01F);
         boolean[] fed = new boolean[steps + 1];
@@ -176,7 +178,9 @@ public class PythonHuntTests {
                     String row = String.format(java.util.Locale.ROOT, "%s own %.2f, %.2f days (%s, drawn %.2f): pythons %s", sex, o, days,
                             w.look(), w.drawnSize(), first < 0 ? "none" : String.format(java.util.Locale.ROOT, "%.2f to %.2f", first, last));
                     table.add(row);
-                    if (first < 0 && !lastHours) {
+                    double teenFrom = w.life().numbers().youngDays();
+                    boolean newTeen = days >= teenFrom && days < teenFrom + 1.0;
+                    if ((first < 0 || last < grown - 0.001F && !newTeen) && !lastHours) {
                         misses.add(row);
                     }
                 }
@@ -186,7 +190,7 @@ public class PythonHuntTests {
         helper.assertTrue(misses.isEmpty(), "young out of the burrow no python can take: " + misses);
         for (int i = 0; i <= steps; i++) {
             float s = lo + i * 0.01F;
-            helper.assertTrue(s > ordinary + 0.001F || fed[i], "an ordinary python of size " + s + " fits no young warthog at any age");
+            helper.assertTrue(s < grown - 0.001F || s > ordinary + 0.001F || fed[i], "an ordinary python of size " + s + " fits no young warthog at any age");
         }
         helper.succeed();
     }

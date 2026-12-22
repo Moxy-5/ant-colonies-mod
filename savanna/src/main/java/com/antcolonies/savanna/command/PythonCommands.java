@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code /antcolonies} name.
  * <ul>
  * <li>{@code /antcolonies python hunt}: the nearest python is hungry at once and hunts now, at any time of day: it looks
- * for a warthog family's burrow within 48 blocks with a young one it can take out, lies in wait on their way home and
+ * for a warthog family's burrow within 112 blocks with a young one it can take out, lies in wait on their way home and
  * takes the first young of its size that comes by (till the family is in).</li>
  * <li>{@code /antcolonies python full <days>}: the nearest python is full for that many days (0: hungry).</li>
  * <li>{@code /antcolonies python info}: the nearest python's hunt.</li>
@@ -56,7 +56,7 @@ public class PythonCommands {
         }
         p.huntNow();
         source.sendSuccess(() -> Component.literal("The python at " + p.blockPosition().toShortString()
-                + " is hungry and hunts now: it lies in wait on the way home of a warthog family within 48 blocks that has a young one out of its size."), true);
+                + " is hungry and hunts now: it lies in wait on the way home of a warthog family within 112 blocks that has a young one of its size."), true);
         return 1;
     }
 

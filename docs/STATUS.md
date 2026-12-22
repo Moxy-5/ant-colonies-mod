@@ -5,9 +5,10 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## In work
 
-- **The clean-out of rules, notes and tests (2026-12-19): done.** Flaky tests deleted, test categories broad to
-  narrow, about five tests for a new animal, `CLAUDE.md` cut to ten rules, Claude's memory notes pruned, the bug list
-  cut to open bugs (the build writes `docs/OPEN-BUGS.md`), `master` brought up to date and the merged branches deleted.
+- **The rock python hunts more** (`claude/python-hunts-more`, `docs/plans/python-hunt.md`, BUGS 643): the user wants about
+  10 of 15 pythons to catch a young warthog in 3 days; it was 1. On `master` already: it senses real prey. On the branch:
+  bigger pythons, a spot right by the burrow, a second hunt at dawn, at most one python round a player. Not yet: the new
+  count (running). Tests: `python`.
 - **The gemsbok** (`docs/plans/gemsbok.md`) lives a herd's life: a day routine (grazing, a drink, the midday rest in
   shade, the night asleep with a watch), danger (alarm, flight, a fight when hurt or cornered or for a calf) and calves
   (born at midday, hidden, growing up). Not yet: anything hunting it, bulls sparring. Tests: `gemsbok`.
@@ -22,6 +23,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   `elephant`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast.
   Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
+- **Code review rounds 20 and 21 (2026-12-21): done, on `master`.** 161 bugs found, 154 fixed, 6 half fixed, 1 open; 39
+  bugs from older rounds fixed with them (`docs/reviews/full/`).
 - **Code review round 22 (2026-12-21): read, not fixed yet.** 43 findings, `docs/reviews/full/round-22-unseen.md`; three wait for the
   user's call. Next: the fixes, on a branch of their own once the lion session has merged. Notes for Astra:
   `docs/reviews/round-22-notes-for-astra.md`.

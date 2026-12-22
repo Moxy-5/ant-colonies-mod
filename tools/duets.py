@@ -24,7 +24,7 @@ A plan's "duets" section:
       size_b        drawn scale of B for which the duet is authored (default 1.0)
       arena_radius  flat ground pad radius needed around stage origin (sixteenths of a block, default 24.0 = 1.5 blocks)
       ground        optional "bodies": only the ground the two bodies cover over the whole clip must be flat and open, not
-                    the whole pad (a long thin body winding: the python's swallows cover a quarter of theirs, 2026-12-21)
+                    the whole pad (a long thin body winding: the python's swallows cover about a third of theirs, 2026-12-21)
       water_ok      whether 1-deep shallow water is allowed (e.g. otters; default false)
       entry_clip    clip both actors blend from on entry (default "idle")
       exit_clip     clip both actors blend to on exit (default "idle")

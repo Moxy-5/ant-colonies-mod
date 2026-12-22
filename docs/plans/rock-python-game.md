@@ -7,7 +7,7 @@ no source checking.
 
 ## What a player sees (my picks)
 
-- **Its size (Neon's card):** a young one 4 blocks long (one world spawn in six), grown ones 5.6 to 8.8 blocks (females
+- **Its size (Neon's card):** a young one 4 blocks long (one world spawn in six), grown ones 7.2 to 9.2 blocks (5.6 to 8.8 till 2026-12-21) (females
   longer, as in real pythons), and one grown spawn in fifteen an old river giant of 10 to 12 blocks in its own darker look.
 - **Its day (a cold-blooded ambusher):** from 7:00 to 10:00 it basks coiled in the open sun (`coil_rest`); from 10:00 to
   16:00 it lies up coiled in shade (under a tree's crown or in tall grass); from 16:00 through the night it is out: it
@@ -46,7 +46,7 @@ box or one stiff model in Minecraft (it would swing round like a stick at every 
   3.5 blocks behind the head. The coil's place and heading are synced (`coilSpot`), its box moved onto the coil's middle
   while coiled and back to its head's place as it uncoils; the drawing holds the coil's place until the box is back.
 - **Hit boxes along the body** (`HitChain`, placed along the head's track on the server; coiled, round the coil).
-- **Its own spawning group** (`ANTCOLONIES_ROCK_PYTHON`, cap 2 round a player, one at a time, never within 48 blocks of
+- **Its own spawning group** (`ANTCOLONIES_ROCK_PYTHON`, cap 1 round a player (2 till 2026-12-21), one at a time, never within 48 blocks of
   another python), in big savannas (the quiet-savanna gate), on grass, dirt or sand at the ground's top; kept within 96 blocks
   of a player, removed past 128.
 
