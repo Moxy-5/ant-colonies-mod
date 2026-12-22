@@ -78,6 +78,9 @@ public class SavannaMod {
         });
         // Big savannas (2026-11-06): our own TerraBlender region, beside vanilla's and other mods'.
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(com.antcolonies.savanna.worldgen.SavannaRegion::signUp));
+        // The animals' clip files, read before the first of each kind is met (the insects of the colonies keep no such table).
+        modEventBus.addListener((FMLCommonSetupEvent event) -> com.antcolonies.entity.body.ReadAhead.start(SavannaMod.class, MODID,
+                name -> !name.startsWith("termite") && !name.startsWith("matabele")));
         // In-game tests: only loaded when the game is started in game-test mode.
         modEventBus.addListener((RegisterGameTestsEvent event) -> event.register(com.antcolonies.savanna.gametest.TermiteTests.class));
         LOGGER.info("Ant & Termite Colonies loaded");
