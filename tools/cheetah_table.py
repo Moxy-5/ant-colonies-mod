@@ -30,6 +30,12 @@ def show(poses, out, cams=('side', 'three'), titles=None, cols=3, black=False, b
         return s.sheet([{'cheetah': p} for p in poses], out, cols=cols, titles=titles)
 
 
+def show_alone(poses, out, cams=('side', 'three'), titles=None, cols=3, black=False, near=0.6, size=(560, 380), middle=(0, 1, 2)):
+    """A picture sheet of cheetah poses with nothing beside it."""
+    with Stage((Actor('cheetah', size=SIZE),), cams=cams, middle=middle, near=near, size=size, black=black) as s:
+        return s.sheet([{'cheetah': p} for p in poses], out, cols=cols, titles=titles)
+
+
 _CACHE = {}
 
 

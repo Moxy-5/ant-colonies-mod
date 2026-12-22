@@ -30,6 +30,8 @@ class Score:
 
     def key(self, t, lag=1.0, **controls):
         for name, v in controls.items():
+            if v is None:                                         # (the pose kit's own default)
+                continue
             self.keys.setdefault(name, []).append((t + LEAD.get(name, 0.0) * lag, v))
         return self
 

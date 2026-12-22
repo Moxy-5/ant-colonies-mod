@@ -25,7 +25,7 @@ controls (all may be left out: standing at ease)
   ear_l, ear_r                     (back, out) in degrees: (0, 0) up and forward, (25, 20) laid back
   tail                             (yaw at its root, curl a piece, lift): lying on the ground when lift is 0, + lifts it
   tail_up                          six more degrees of lift, one a piece (a flick of the tip)
-  breath                           -1 out .. 1 in: how far the ribs and the belly swell
+  breath, gut                      -1 out .. 1 in: how far the ribs swell, and the belly (gut None: with the ribs); up to 1.8 when it is blown
   claws                            0 to 1
 """
 import json
@@ -51,7 +51,7 @@ STAND = {
     'elbow_l': (0.14, 0, 1), 'elbow_r': (-0.14, 0, 1), 'knee_l': (0.14, 0, -1), 'knee_r': (-0.14, 0, -1),
     'hock_l': 18.0, 'hock_r': 18.0,
     'jaw': 0.0, 'tongue': 0.0, 'tongue_out': 0.0, 'blink': 0.0, 'look': (0, 0), 'brow': 0.0,
-    'ear_l': (0, 0), 'ear_r': (0, 0), 'tail': (0, 0, 40), 'tail_up': (0, 0, 0, 0, 0, 0), 'breath': 0.0, 'claws': 0.0,
+    'ear_l': (0, 0), 'ear_r': (0, 0), 'tail': (0, 0, 40), 'tail_up': (0, 0, 0, 0, 0, 0), 'breath': 0.0, 'gut': None, 'claws': 0.0,
 }
 # flat on its belly, elbows down, hind feet tucked beside it: how a cheetah lies at a kill
 LIE = {**STAND, 'body': (0, -8.6, 0), 'body_r': (0, 0, 0), 'hips': (-3, 0, 0),
@@ -109,7 +109,8 @@ class Low:
         self._tail(p, c)
         k = c['breath']
         p['ribs'] = {'scale': [1 + 0.075 * k, 1 + 0.045 * k, 1.0]}
-        p['belly'] = {'scale': [1 + 0.05 * k, 1 + 0.04 * k, 1.0]}
+        g = k if c['gut'] is None else c['gut']
+        p['belly'] = {'scale': [1 + 0.05 * g, 1 + 0.04 * g, 1.0]}
         self.rig.set_claws(p, *(c['claws'],) * 4)
         return p
 

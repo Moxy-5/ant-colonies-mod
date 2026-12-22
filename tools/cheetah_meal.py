@@ -32,11 +32,11 @@ CHEW = {**GROUND, 'body': (0.2, -7.7, -1.8), 'body_r': (-13, 2, 4), 'chest': (-3
         'ear_l': (6, 4), 'ear_r': (0, 0), 'look': (0.1, 0.1), 'tail': (18, 10, 0)}
 SHEAR = {**GROUND, 'body': (0.6, -8.3, -2.4), 'body_r': (-7, 2, 8), 'chest': (0, 4, 7), 'hips': (6, 0, -8),
          'elbow_l': (0.15, -1, 0.6), 'elbow_r': (-1, 0.3, 0.8), 'mouth': (-2.8, 8.2, -14.8), 'head': (42, 20, 46), 'jaw': 5,
-         'blink': 0.25, 'ear_l': (14, 10), 'ear_r': (18, 14), 'tail': (16, 9, 0)}
-HAUL = {**GROUND, 'body': (0.17, -6.68, 0.46), 'body_r': (-13, 0, 0), 'chest': (9, 3, 4), 'hips': (6, 0, 0),
+         'blink': 0.25, 'ear_l': (14, 10), 'ear_r': (18, 14), 'tail': (10, 13, 0)}
+HAUL = {**GROUND, 'body': (0.17, -6.75, -0.1), 'body_r': (-13, 0, 0), 'chest': (9, 3, 4), 'hips': (6, 0, 0),
         'elbow_l': (0.9, 0.5, 1), 'elbow_r': (-0.9, 0.5, 1), 'mouth': (-2.6, 8.6, -14.3), 'head': (24, 14, 40), 'jaw': 5,
         'blink': 0.45, 'ear_l': (25, 20), 'ear_r': (25, 20), 'tail': (10, 3, 14), 'claws': 1.0, 'brow': 0.08}
-GIVES = {**GROUND, 'body': (0.4, -7.0, 0.95), 'body_r': (-14, 2, 2), 'chest': (-7, 0, 2), 'hips': (9, 0, 0), 'knee_l': (1.0, -0.4, -1), 'knee_r': (-1.0, -0.4, -1),
+GIVES = {**GROUND, 'body': (0.4, -7.05, 1.0), 'body_r': (-15, 2, 2), 'chest': (-7, 0, 2), 'hips': (9, 0, 0), 'knee_l': (1.0, -0.4, -1), 'knee_r': (-1.0, -0.4, -1),
          'elbow_l': (0.8, 0.2, 1), 'elbow_r': (-0.8, 0.2, 1), 'mouth': (-1.2, 14.8, -11.0), 'head': (-10, -6, 18), 'jaw': 9,
          'ear_l': (10, 16), 'ear_r': (16, 20), 'tail': (6, 3, 10), 'claws': 0.6}
 FULL = {**CHEW, 'mouth': (-1.5, 11.6, -13.2), 'head': (20, 10, -22), 'jaw': 7, 'blink': 0.2, 'ear_l': (12, 14), 'ear_r': (6, 6)}
@@ -50,7 +50,7 @@ CHEEK = {**GROUND, 'body': (-0.6, -8.7, -1.2), 'body_r': (-5, 0, -6), 'chest': (
          'blink': 0.3, 'ear_l': (24, 20), 'ear_r': (10, 6), 'tail': (20, 12, 0)}
 # the second pull: a wrench to the side, low, with the shoulder
 WRENCH = {**CHEEK, 'body': (0.1, -7.9, -0.3), 'body_r': (-9, -3, -9), 'chest': (3, -5, -7), 'elbow_r': (-0.5, -0.4, 0.8), 'mouth': (-0.7, 8.0, -13.1),
-          'head': (10, 2, -58), 'jaw': 1, 'blink': 0.7, 'ear_l': (28, 24), 'ear_r': (26, 22), 'brow': 0.08, 'claws': 0.8, 'tail': (13, 8, 6)}
+          'head': (14, 2, -42), 'jaw': 0, 'blink': 0.7, 'ear_l': (28, 24), 'ear_r': (26, 22), 'brow': 0.08, 'claws': 0.8, 'tail': (13, 8, 6)}
 # and a new grip: nose straight down into it, on both elbows
 GRIP = {**GROUND, 'body': (0.0, -8.4, -2.2), 'body_r': (-6, 2, 0), 'chest': (0, 3, 0), 'hips': (5, 0, 2), 'elbow_l': (0.5, -0.5, 1),
         'elbow_r': (-0.5, -0.5, 1), 'mouth': (-2.7, 9.0, -14.3), 'head': (50, 14, 8), 'jaw': 0.5, 'blink': 0.35, 'ear_l': (18, 14),
@@ -211,7 +211,7 @@ def eat_score(kit=None):
     key(4.18, lag=WEIGHT_FIRST, **{**mix(SHEAR, HAUL, 0.60), 'mouth': HAUL['mouth']})
     key(4.52, lag=WEIGHT_FIRST, **{**mix(SHEAR, HAUL, 0.28), 'mouth': (-2.7, 8.4, -14.6)})
     key(5.15, lag=WEIGHT_FIRST, **HAUL)
-    key(5.60, lag=0.0, **{**HAUL, 'body': (0.17, -6.55, 0.65), 'body_r': (-14, 0, 0), 'blink': 0.7, 'mouth': (-2.6, 8.75, -14.05)})
+    key(5.60, lag=0.0, **{**HAUL, 'body': (0.17, -6.65, 0.1), 'body_r': (-14, 0, 0), 'blink': 0.7, 'mouth': (-2.6, 8.75, -14.05)})
     # it gives
     # (the body goes first, back onto its haunches; the head after it, then the tail)
     key(5.76, lag=0.0, **{k: v for k, v in GIVES.items() if k not in ('mouth', 'head', 'jaw', 'ear_l', 'ear_r', 'tail', 'claws')})
@@ -234,23 +234,27 @@ def eat_score(kit=None):
     # nothing. Back, toss it down the throat, twice, and gulp
     key(10.15, **{**CHEW, 'mouth': (-1.6, 11.6, -13.2), 'head': (18, 8, 6), 'jaw': 5, 'blink': 0.3})
     key(10.43, lag=0.6, **TOSS)
-    key(10.67, lag=0.6, **{**CHEW, 'mouth': (-1.2, 13.4, -12.9), 'head': (6, 6, 4), 'jaw': 6})
+    key(10.67, lag=0.6, **{**CHEW, 'mouth': (-1.2, 12.0, -12.9), 'head': (10, 6, 4), 'jaw': 6})
     key(10.88, lag=0.6, **{**mix(CHEW, TOSS, 0.62), 'jaw': 17})
-    key(11.16, lag=0.6, **{**CHEW, 'mouth': (-1.1, 12.2, -12.6), 'head': (28, 5, 2), 'jaw': 0, 'blink': 0.9, 'ear_l': (16, 12), 'ear_r': (16, 12)})
-    key(11.42, **{**CHEW, 'mouth': (-1.2, 12.0, -12.9), 'head': (14, 8, -6), 'jaw': 2, 'blink': 0.0})
+    key(11.16, lag=0.6, **{**CHEW, 'mouth': (-1.3, 10.3, -12.9), 'head': (32, 5, 2), 'jaw': 0, 'blink': 0.9, 'ear_l': (16, 12), 'ear_r': (16, 12)})
+    key(11.42, **{**CHEW, 'mouth': (-1.3, 10.1, -13.1), 'head': (20, 8, -6), 'jaw': 2, 'blink': 0.0})
     # down on the other elbow: the elbow, then the chest, the cheek last. It gnaws; it wrenches at it; it takes a new grip
     key(11.85, 0.4, **{**mix(CHEW, CHEEK, 0.42), 'elbow_r': (-0.2, -1, 0.7), 'head': (18, 9, -16), 'jaw': 2})
     key(12.28, 0.5, **{**CHEEK, 'body': (-0.6, -8.7, -1.2)})
     key(13.38, 0, **{**CHEEK, 'mouth': (-1.1, 7.3, -13.5), 'head': (21, 13, -53)})
     key(13.86, WEIGHT_FIRST, **WRENCH)
-    key(14.02, WEIGHT_FIRST, **{**mix(WRENCH, CHEEK, 0.35), 'mouth': WRENCH['mouth']})
-    key(14.36, WEIGHT_FIRST, **{**WRENCH, 'body': (0.4, -7.6, 0.1), 'body_r': (-10, -5, -10), 'head': (6, -4, -62)})
-    key(14.56, 0.3, **{**mix(WRENCH, GRIP, 0.4), 'mouth': (-0.2, 11.4, -12.3), 'head': (10, -2, -26), 'blink': 0.2, 'claws': 0})
-    key(14.95, 0.7, **GRIP)
-    key(15.75, 0, **{**GRIP, 'mouth': (-2.7, 8.8, -14.3), 'blink': 0.55})
+    key(14.06, WEIGHT_FIRST, **{**mix(WRENCH, CHEEK, 0.6), 'mouth': WRENCH['mouth'], 'head': (17, 6, -46)})
+    key(14.42, WEIGHT_FIRST, **{**WRENCH, 'body': (0.6, -7.5, 0.5), 'body_r': (-12, -6, -11), 'head': (8, -6, -46), 'blink': 0.85})
+    # (the grip slips off, shut on nothing: a beat over the meat, the chest rolls level, and the nose goes down after it)
+    off = {**mix(WRENCH, GRIP, 0.3), 'mouth': (-0.6, 11.2, -12.4), 'head': (16, 0, -22), 'jaw': 7, 'blink': 0.0, 'claws': 0}
+    key(14.72, 0.3, **off)
+    key(14.88, 0.0, **{**off, 'mouth': (-0.8, 11.3, -12.5), 'head': (19, 3, -16), 'jaw': 3})
+    s.key(15.10, 0, **{n: GRIP[n] for n in ('body', 'body_r', 'chest', 'hips', 'elbow_l', 'elbow_r')})
+    s.key(15.26, 0, **{n: GRIP[n] for n in ('head', 'jaw', 'blink', 'ear_l', 'ear_r', 'tail')}, mouth=kit.mouth_of(**GRIP))
+    key(16.02, 0, **{**GRIP, 'mouth': (-2.7, 8.8, -14.3), 'blink': 0.55})
     # and its strength runs out, with its cheek on the meat
     spent = {**CHEEK, 'body': (-0.6, -8.35, -1.2), 'mouth': (-1.0, 7.5, -13.3), 'blink': 0.85, 'ear_l': (26, 22), 'ear_r': (2, 2), 'jaw': 0.5}
-    key(16.22, 1.0, **spent)
+    key(16.45, 1.0, **spent)
     key(17.05, 0, **{**spent, 'blink': 0.93})
     # the one ear hears it, the eye opens, and it pushes itself up: chest first, head last
     awake = {**spent, 'blink': 0.0, 'look': (0.18, 0.1)}
@@ -276,7 +280,7 @@ def eat_score(kit=None):
         s.add(sh)
     s.add(Breath([(0, 2.1, 0.55, 0), (3.4, 2.0, 0.5, 0), (3.8, 0.7, 0.2, 0.5), (5.55, 0.7, 0.2, 0.7), (5.8, 1.2, 1.0, 0), (7.6, 2.0, 0.6, 0),
                   (7.75, 0.4, 0.08, 0.7), (9.6, 0.4, 0.08, 0.6), (10.1, 1.3, 1.0, 0), (12.2, 2.1, 0.55, 0), (13.4, 1.9, 0.5, 0), (13.7, 0.7, 0.2, 0.6),
-                  (14.4, 0.8, 0.3, 0.4), (14.9, 1.9, 0.6, 0), (15.8, 1.5, 0.8, 0), (16.2, 1.05, 1.5, 0), (17.1, 1.05, 1.5, 0), (17.5, 0.5, 0.2, 0.6),
+                  (14.45, 0.8, 0.3, 0.6), (14.8, 1.5, 1.0, 0), (15.3, 1.9, 0.6, 0), (16.1, 1.5, 0.9, 0), (16.4, 1.1, 1.7, 0), (17.1, 1.1, 1.7, 0), (17.5, 0.5, 0.2, 0.6),
                   (19.2, 0.5, 0.15, 0.5), (19.6, 2.3, 0.32, 0.25), (21.5, 2.3, 0.32, 0.2), (22.5, 1.0, 1.2, 0), (23.3, 1.9, 0.7, 0), (24, 2.1, 0.55, 0)], LENGTH))
     return s
 
@@ -287,29 +291,25 @@ def paws(s):
     for t in (0.0, 17.0):
         s.key(t, 0, fl=l0, fr=r0, fl_r=GROUND['fl_r'], fr_r=GROUND['fr_r'])
     s.key(0.0, 0, bl=GROUND['bl'], br=GROUND['br'])
-    # up: both push till it stands; then the right one goes onto the haunch, and the left comes in under the shoulder that carries
+    # up: both push till it stands; then the right one goes onto the haunch; the left never leaves its mark
     s.key(18.12, 0, fr=r0, fr_r=(0, 8, 0), claws=0)
-    s.key(18.27, 0, fr=(-1.9, 5.6, -5.4), fr_r=(34, 6, 0))
-    s.key(18.44, 0, fr=(-1.6, 12.4, -8.2), fr_r=(24, 6, 0))
+    s.key(18.27, 0, fr=(-1.9, 5.6, -5.4), fr_r=(52, 6, 0))        # (its toes hang from the wrist till they touch)
+    s.key(18.46, 0, fr=(-1.6, 12.6, -8.6), fr_r=(56, 6, 0))
     on = (-1.35, 11.1, -11.1)                                   # (the hip bone is close under the hide there: it holds when the meat is gone)
-    for t in (18.60, 21.88):
+    for t in (18.66, 21.88):
         s.key(t, 0, fr=on, fr_r=(10, 8, 0))
     s.key(18.8, 0, claws=0.45)
     s.key(21.8, 0, claws=0.45)
-    s.key(18.12, 0, fl=l0, fl_r=GROUND['fl_r'])
-    under = (1.6, 0, -4.2)
-    step(s, 'fl', 18.74, 18.94, l0, under, 1.1, 18, GROUND['fl_r'], (0, -4, 0))
-    # down: the right one off the meat and on the ground, then the left one out; only then the chest
-    s.key(22.08, 0, fr=(-1.6, 11.9, -9.0), fr_r=(18, 7, 0), claws=0)
-    s.key(22.27, 0, fr=(-1.8, 7.6, -5.4), fr_r=(20, 8, 0))
-    s.key(22.40, 0, fr=(-1.7, 2.4, -5.6), fr_r=(14, 8, 0))
+    # down: the right one off the meat and on the ground; only then the chest
+    s.key(22.08, 0, fr=(-1.6, 12.2, -9.0), fr_r=(42, 7, 0), claws=0)
+    s.key(22.27, 0, fr=(-1.8, 7.6, -5.4), fr_r=(48, 8, 0))
+    s.key(22.40, 0, fr=(-1.7, 2.4, -5.6), fr_r=(26, 8, 0))
     s.key(22.52, 0, fr=r0, fr_r=(0, 8, 0))
-    step(s, 'fl', 22.56, 22.76, under, l0, 1.0, 14, (0, -4, 0), GROUND['fl_r'])
 
 
 RIGHT = run(1.22, 0.31, (0.9, 1.0, 0.8, 1.25)) + run(2.62, 0.29, (1.0, 1.2))
 LEFT = run(12.52, 0.27, (1.0, 1.1, 0.9, 1.2))
-DEEP = run(15.10, 0.28, (1.1, 0.9)) + run(15.72, 0.42, (0.7,))
+DEEP = run(15.46, 0.28, (1.1, 0.9)) + run(16.06, 0.42, (0.7,))
 
 
 def cuts_right(t, c):
@@ -345,7 +345,7 @@ def small(t, c):
     k = span(t, 13.36, 13.66, 0.08, 0.1)                     # a sound it decides to risk: the ear turns, the eye opens, it eats on
     bump(c, 'ear_r', 2 * k, 34 * k)
     c['blink'] *= 1 - k
-    flick(t, c, 'ear_r', 16.45, 6, 18, 0.28)
+    flick(t, c, 'ear_r', 16.62, 6, 18, 0.28)
     k = span(t, 17.08, 18.2, 0.1, 0.4)                       # the ear that is awake turns to it, alone
     bump(c, 'ear_r', -6 * k, 30 * k)
     k = span(t, 20.75, 21.35, 0.1, 0.16)                      # one ear goes back alone, to what is behind it
