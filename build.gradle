@@ -284,6 +284,10 @@ neoForge {
             if (project.findProperty('flightSurface') == 'lane') {
                 systemProperty 'antcolonies.surfaceOnLane', 'true'
             }
+            // -PflightSections=off|check: a saved chunk's sections packed Minecraft's own way, or both ways and compared (worldgen/QuickSections)
+            if (project.hasProperty('flightSections')) {
+                systemProperty 'antcolonies.quickSections', project.findProperty('flightSections').toString()
+            }
             if (project.hasProperty('flightSurfaceCheck')) {
                 systemProperty 'antcolonies.flight.surfaceCheck', project.findProperty('flightSurfaceCheck').toString()
             }

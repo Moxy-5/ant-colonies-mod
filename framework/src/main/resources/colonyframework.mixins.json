@@ -25,6 +25,7 @@
     "PerlinNoiseMixin",
     "PlainGroundMixin",
     "PlainSectionMixin",
+    "QuickSectionsMixin",
     "RandomStateMixin",
     "RingPlacementMixin",
     "RingPlacesMixin",
