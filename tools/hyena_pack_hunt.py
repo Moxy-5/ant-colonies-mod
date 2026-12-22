@@ -563,7 +563,7 @@ FRONT = Hyena('front', 'spotted_hyena', [
     (5.26, dict(at=[0, -1.4, 3], body=[-22, 0, 0], neck=[-16, 0, 0], head=[-16, 0, 0], jaw=24, ear_back=32, tail=[20, 0, 0], stF=[1, -3])),                       # the horns have come round to her
     (5.56, dict(LOW, ear_back=20, hackle=1.25, jaw=14)), (6.10, dict(LOW, ear_back=6, sway=[8, 8, 8], jaw=6)), (6.80, dict(LOW, at=[0, -5, 1.5], ear_back=-10, jaw=3, sway=[-6, -6, -6], stF=[0, 0], stB=[0, -2])),
     (6.94, dict(air=0, airF=0)), (7.08, dict(at=[0, 3, -1], body=[-26, 0, 0], neck=[-16, 0, 0], head=[-20, 0, 0], jaw=36, ear_back=16, tail=[36, 10, 0], air=.8, airF=1, ft_fl=[1, 5, -5], ft_fr=[-1, 4, -6], ft_bl=[0, 3, 6], ft_br=[0, 2, 8])), (7.24, dict(air=1)),
-    (7.22, dict(PULL, body=[-30, 0, 0], hips=[6, 0, 0], neck=[-10, 0, 0], head=[-24, 0, 0], airF=1, ft_fl=[1, 5, -5], ft_fr=[-1, 4, -6])), (7.40, dict(airF=1, air=0)), (7.56, dict(PULL, body=[-18, 0, 0], hips=[4, 0, 0], airF=0)), (7.7, dict(PULL, hips=[0, 0, 0])), (8.3, dict(PULL)),
+    (7.22, dict(PULL, body=[-30, 0, 0], hips=[6, 0, 0], neck=[-10, 0, 0], head=[-24, 0, 0], airF=1, ft_fl=[1, 5, -5], ft_fr=[-1, 4, -6])), (7.40, dict(airF=1, air=0)), (7.56, dict(PULL, body=[-18, 0, 0], hips=[4, 0, 0], ft_fl=[1, 6, -2], ft_fr=[-1, 5, -1])), (7.98, dict(airF=1, ft_fl=[1, 4, 0], ft_fr=[-1, 5, 1])), (8.26, dict(airF=0)), (7.7, dict(PULL, hips=[0, 0, 0])), (8.3, dict(PULL)),
     (8.80, dict(body=[10, 0, 0], neck=[28, 0, 0], head=[24, 0, 0], tail=[20, 0, 0], stF=[1.5, -1])),
     (10.40, dict(body=[10, 0, 0], neck=[28, 0, 0], head=[24, 0, 0], jaw=9, ear_back=6, tail=[6, 0, 0], hackle=1.0, stF=[1.5, -1])),
     (10.54, dict(jaw=13, neck=[24, 0, 0], head=[18, 0, 0])), (10.90, dict(body=[-2, 0, 0], at=[0, 0, 0], neck=[-12, 10, 0], head=[-2, 26, 0], jaw=6, ear_back=-14, stF=[0, 0], stB=[0, 0], tail=[16, 0, 0])),
@@ -668,16 +668,20 @@ def stills(path, times, cams, cols=4, w=560, h=380, zoom=1.0, near=None):
 
 
 def film(path, cams=('side2', 'hero2'), slow=1, w=800, h=600, a=0.0, b=LEN, fps=30):
-    from PIL import Image
+    """slow > 1: the slow film goes to path and the one at its own pace next to it (_normal), both from the same pictures."""
     n = round((b - a) * fps * slow)
     times = [round(a + k / (fps * slow), 4) for k in range(n)]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         def out(k, cam, jpg):
             (Path(work) / f'{list(cams).index(cam)}_{k:05d}.jpg').write_bytes(jpg)
         draw(times, cams, w, h, out)
-        ins = [x for i in range(len(cams)) for x in ('-framerate', str(fps), '-i', str(Path(work) / f'{i}_%05d.jpg'))]
-        mix = ['-filter_complex', f'hstack=inputs={len(cams)}'] if len(cams) > 1 else []
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', *ins, *mix, '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(path)], check=True)
+        def cut(to, every):
+            ins = [x for i in range(len(cams)) for x in ('-framerate', str(fps * every), '-i', str(Path(work) / f'{i}_%05d.jpg'))]
+            mix = f'hstack=inputs={len(cams)},fps={fps}' if len(cams) > 1 else f'fps={fps}'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', mix, '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(to)], check=True)
+        cut(path, 1)
+        if slow > 1:
+            cut(Path(path).with_name(Path(path).stem + '_normal.mp4'), slow)
     print('wrote', path)
 
 
