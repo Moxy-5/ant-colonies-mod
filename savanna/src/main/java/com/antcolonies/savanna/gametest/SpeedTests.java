@@ -180,7 +180,8 @@ public class SpeedTests {
             helper.assertTrue(longWay.equals(way(level, mob, box)) && under.equals(level.findSupportingBlock(mob, box)),
                     "other blocks in the way of " + box + " than Minecraft finds: " + way(level, mob, box) + " for " + longWay);
             boolean fluid = BlockPos.betweenClosedStream(box.deflate(0.001)).anyMatch(at -> !level.getFluidState(at).isEmpty());
-            helper.assertTrue(!fluid || !DryGround.dry(level, box), "called dry, with a fluid in it: " + box);
+            boolean dry = DryGround.dry(level, box);             // (asked on dry land too: what it remembers there must go when water comes)
+            helper.assertTrue(!fluid || !dry, "called dry, with a fluid in it: " + box);
             found += longWay.size();
         }
         return found;
