@@ -427,6 +427,27 @@
       "antcolonies:entity/african_elephant_calf_find_me"
     ]
   },
+  "african_elephant_calf_content": {
+    "subtitle": "subtitles.antcolonies.african_elephant_calf_content",
+    "sounds": [
+      "antcolonies:entity/african_elephant_calf_little_hum",
+      "antcolonies:entity/african_elephant_calf_two_peeps",
+      "antcolonies:entity/african_elephant_calf_trunk_puff"
+    ]
+  },
+  "african_elephant_calf_sleepy": {
+    "subtitle": "subtitles.antcolonies.african_elephant_calf_sleepy",
+    "sounds": [
+      "antcolonies:entity/african_elephant_calf_sleepy_sigh",
+      "antcolonies:entity/african_elephant_calf_tucked_in"
+    ]
+  },
+  "african_elephant_calf_nuzzle": {
+    "subtitle": "subtitles.antcolonies.african_elephant_calf_nuzzle",
+    "sounds": [
+      "antcolonies:entity/african_elephant_calf_nuzzle"
+    ]
+  },
   "falls_rumble": {
     "subtitle": "subtitles.antcolonies.falls",
     "sounds": [

@@ -680,6 +680,9 @@ final class AfricanElephantGoals {
             }
         }
 
+        /** Whether, a calf, it has fallen behind the one it goes to and not caught up yet. */
+        private boolean behind;
+
         /** A calf by its mother: after her when she is more than 5 blocks off, else feeding, dusting, fanning; asleep when she is. */
         private void calf(AfricanElephantEntity lead) {
             AfricanElephantEntity by = e.guardian();
@@ -688,6 +691,7 @@ final class AfricanElephantGoals {
                 return;
             }
             double d = e.distanceTo(by);
+            behind |= d > 5.0;
             if (d > 5.0 || !e.getNavigation().isDone() && d > 3.2) {
                 if (e.onFeet() && routeDue(10)) {
                     e.getNavigation().moveTo(by, e.speedFor(d > CALF_FAR ? AfricanElephantEntity.HURRY_PACE : 1.6));
@@ -697,6 +701,10 @@ final class AfricanElephantGoals {
             }
             if (!e.getNavigation().isDone()) {
                 e.getNavigation().stop();
+            }
+            if (behind) {
+                behind = false;
+                e.nuzzle();
             }
             if (lead.does == Does.SLEEP) {
                 sleep(lead);

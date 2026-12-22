@@ -90,7 +90,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     static final String[] DOING_CLIPS = {"idle", "rest_down", "rest", "rest_up", "feed_ground", "browse_high", "drink", "dust_bath",
             "ear_fan", "mood_alert", "trumpet", "threat_flare", "tusk_gore", "tree_shove"};
     /** The clips' beats (clip ticks, Neon's card): the grass is plucked, the call, the dust thrown, the stomp, the tusks' hit, the push. */
-    static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16, FAN_AT = 2;
+    static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16, FAN_AT = 2, SIGH_AT = 24;
 
     /**
      * Its looks: each model, the share of a grown one's size the model is made at (the calf's 0.47), its box and eye height at
@@ -904,6 +904,11 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
                     trumpet();
                 }
             }
+            case REST_DOWN -> {
+                if (t == SIGH_AT && isCalf()) {
+                    murmur(SavannaSounds.ELEPHANT_CALF_SLEEPY.get());
+                }
+            }
             case EAR_FAN -> {
                 if (t == FAN_AT && !isCalf()) {
                     say(SavannaSounds.ELEPHANT_EAR_FAN.get(), 1.0F);
@@ -1134,7 +1139,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
 
     /** The warning's length, and how long one calf's cry keeps the herd's others quiet (ticks). */
     private static final int WARNING_TICKS = 38, ONE_CRY = 100;
-    private int warningUntil, quietUntil;
+    private int warningUntil, quietUntil, nuzzleFrom;
 
     /** One of its own sounds, at its own pitch give or take a little. A volume over 1 is no louder, it carries farther (16 blocks each). */
     private void say(SoundEvent sound, float volume) {
@@ -1175,18 +1180,41 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         playSound(far ? SavannaSounds.ELEPHANT_CALF_LOST.get() : SavannaSounds.ELEPHANT_CALF_STARTLE.get(), 2.0F, 1.0F);
     }
 
-    /** A grown one's rumble, on its feet and at peace; a calf keeps quiet. */
-    @Override
-    public void playAmbientSound() {
-        if (!isCalf() && !down() && alarm == null && (doing() == CALM || doing() == FEED || doing() == BROWSE)) {
-            say(SavannaSounds.ELEPHANT_RUMBLE.get(), 1.5F);
+    /** A calf's soft little sound, and none by chance for a while after it. */
+    private void murmur(SoundEvent sound) {
+        say(sound, 2.0F);
+        ambientSoundTime = -getAmbientSoundInterval();
+    }
+
+    /** A calf that has caught up with the grown one it goes to, once a minute at most. */
+    void nuzzle() {
+        if (alarm == null && !down() && tickCount >= nuzzleFrom) {
+            nuzzleFrom = tickCount + 1200;
+            murmur(SavannaSounds.ELEPHANT_CALF_NUZZLE.get());
         }
     }
 
-    /** Two minutes: a herd of five rumbles about twice a minute. */
+    /** At peace: a grown one's rumble, on its feet; a calf's hum, peeps or puff, or, lying asleep, its sighs. */
+    @Override
+    public void playAmbientSound() {
+        if (alarm != null) {
+            return;
+        }
+        if (doing() == CALM || doing() == FEED || doing() == BROWSE) {
+            if (isCalf()) {
+                murmur(SavannaSounds.ELEPHANT_CALF_CONTENT.get());
+            } else {
+                say(SavannaSounds.ELEPHANT_RUMBLE.get(), 1.5F);
+            }
+        } else if (doing() == REST && isCalf()) {
+            murmur(SavannaSounds.ELEPHANT_CALF_SLEEPY.get());
+        }
+    }
+
+    /** Two minutes: a herd of five rumbles about twice a minute; a calf up and about, one. */
     @Override
     public int getAmbientSoundInterval() {
-        return 2400;
+        return isCalf() && !down() ? 1200 : 2400;
     }
 
     @Override

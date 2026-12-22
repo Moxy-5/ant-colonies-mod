@@ -176,7 +176,7 @@ public class ElephantTests {
     }
 
     private static List<String> cries(List<String> heard) {
-        return heard.stream().filter(s -> s.startsWith("calf_")).toList();
+        return heard.stream().filter(s -> s.equals("calf_startle") || s.equals("calf_lost")).toList();
     }
 
     /** The elephants' own sounds played in this test from now on, by the ends of their names. */
