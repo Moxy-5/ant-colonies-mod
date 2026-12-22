@@ -371,7 +371,7 @@ level ground nothing changes.
 
 ### R20-17 (B, likely): a second cause of BUGS 643: the python picks its ambush for where the warthogs stand at 16:00, but they only walk home at 17:30
 
-**Your call (2026-12-21):** should the python choose its ambush later, at 17:30 as the family sets off home, or look at its plan again while it waits? My pick: look again while it waits, every half minute.
+**Status (2026-12-21): fixed: the user's call, it knows when there is prey to ambush (`RockPythonHunt.senses`); test `aPythonMovesWhenItsPreyWouldComeHomeAnotherWay`.**
 
 **In play (2026-12-21):** B. even where the ground is flat enough, the family often comes home another way and walks past out of reach.
 

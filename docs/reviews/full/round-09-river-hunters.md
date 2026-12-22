@@ -97,6 +97,8 @@ could be three; the catfish, a common fish, may not need a chain at all). Not a 
 
 ### R9-3 (C, proven): the guard goal searches for intruders when it has none to look for, and twice a turn when it runs
 
+**Status (2026-12-21): fixed: the search answers at once when it sees off nobody (round 22 read it in today's code).**
+
 **What is wrong.** `GuardPlaceGoal.canUse` searches for living things round the guarded place every time it is asked,
 and while it runs it searches twice (once in `canContinueToUse`, once more in `tick`). Two of its three users pass a
 see-off reach of 0 and an intruder test that always says no (the young crocodile's crèche, the bullfrog father), so

@@ -250,6 +250,8 @@ mistake.
 
 ### R7-8 (C, proven). Dead shapes do the living tree's work again
 
+**Status (2026-12-21): fixed: the old acacia makers went with the acacia remake (round 22 read it in today's code).**
+
 - `tree/TreeShapes.java:37-39`: every standing dead acacia shape (snag, "mud", shed) builds the **whole living tree**,
   crown and all, only to ask "was there wood here". A fallen shape builds the shed one first
   (`AcaciaShape.java:220`, `UmbrellaShape.java:279`). So a dying tree's crown is built 4 times and thrown away.
@@ -583,6 +585,8 @@ does.
 
 ### R7-23 (C, likely). Minecraft's trees in a small savanna are thinned by the grass
 
+**Status (2026-12-21): fixed: the feature no longer exists (round 22 read it in today's code).**
+
 `QuietSavannaTreesFeature` puts Minecraft's own savanna trees back where the big-savanna gate keeps ours out. It
 skips a spot when the two heightmaps differ there ("water, or something already standing"). But they also differ
 wherever grass or a flower stands (grass counts for one heightmap and not the other), and the feature runs after the
@@ -841,6 +845,8 @@ the time of `look.bits`.
   worry.
 
 ### R7-35 (C, unsure; for round 8, the world's shaping). Do palm seedlings stand on their ground?
+
+**In play (2026-12-21):** C. a doum palm can stand on river sand, where its seedlings pop off at the first change beside them. (Likely; how often is not known.) (Round 22, reader 15.)
 
 Doum seedlings, rosettes and tree seedlings are Minecraft "bush" blocks: they only stay on dirt-like ground. New
 land puts them down without looking at the block under them, and the floodplain tree's foot is checked for biome,

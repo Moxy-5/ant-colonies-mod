@@ -22,6 +22,9 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   `elephant`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast.
   Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
+- **Code review round 22 (2026-12-21): read, not fixed yet.** 43 findings, `docs/reviews/full/round-22-unseen.md`; three wait for the
+  user's call. Next: the fixes, on a branch of their own once the lion session has merged. Notes for Astra:
+  `docs/reviews/round-22-notes-for-astra.md`.
 
 ## Next
 
