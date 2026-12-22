@@ -12,6 +12,7 @@ import com.antcolonies.animal.LifeStage;
 import com.antcolonies.animal.Sex;
 import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.colony.Colony;
+import com.antcolonies.entity.body.SteadyController;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -46,6 +47,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -159,6 +161,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     private LivingEntity scare;
     private int wary;
     private long fleeFrom, fleeUntil;
+    /** Where a hurt nothing alive did (a fire, a cactus) sent it running from; null when it runs from something alive. */
+    @Nullable
+    private Vec3 fleeSpot;
     /** The day (of the day clock) its herd's toll was last looked at. */
     private long tollDay = Long.MIN_VALUE;
     /** Its fight: until when (game time), and the horn warning's ticks left before the charge. */
@@ -566,6 +571,20 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         return scare;
     }
 
+    /** The spot it runs from when nothing alive hurt it (server side), or null. */
+    @Nullable
+    Vec3 fleeSpot() {
+        return fleeSpot;
+    }
+
+    /**
+     * One of its walking paces for one of its size: a mob's pace grows with the square of its speed, so this makes a calf
+     * half its mother's size walk half as fast, in its own walk (at the grown one's pace its short legs had to trot).
+     */
+    double walkSpeed(double pace) {
+        return pace * Math.sqrt(getScale());
+    }
+
     public boolean wary() {
         return wary > 0;
     }
@@ -655,7 +674,8 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     }
 
     private void hear(LivingEntity from) {
-        if (scare == null || wary <= 0) {
+        // (galloping off from a fire, it sees one standing off but does not run from it too)
+        if ((scare == null || wary <= 0) && !(fleeSpot != null && fleeing())) {
             scare = from;
         }
         wary = WARY_TICKS;
@@ -675,10 +695,23 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     private void startFlee(LivingEntity from) {
         long now = level().getGameTime();
         hidden = 0;
+        fleeSpot = null;
         scare = from;
         wary = WARY_TICKS;
         if (!fleeing()) {
             fleeFrom = now;
+        }
+        fleeUntil = Math.max(fleeUntil, now + 100);
+        standUp(true);
+    }
+
+    /** Hurt by nothing alive (fire, a cactus, a fall): it gallops off from the spot, alone (BUGS 296). */
+    private void startFlee(Vec3 spot) {
+        long now = level().getGameTime();
+        if (!fleeing()) {                                    // still burning as it runs: from where it began
+            fleeFrom = now;
+            fleeSpot = spot;
+            scare = null;
         }
         fleeUntil = Math.max(fleeUntil, now + 100);
         standUp(true);
@@ -707,7 +740,7 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     /**
      * Hurt, a grown one turns on what hurt it while the others run; when it is a calf that was hurt, the calf runs and
-     * every grown one of the herd within 16 blocks turns on what did it.
+     * every grown one of the herd within 16 blocks turns on what did it. Hurt by nothing alive, it runs from the spot.
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
@@ -728,8 +761,11 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
                         m.startFlee(foe);
                     }
                 }
-            } else {
+            } else if (source.getEntity() instanceof LivingEntity || !isAlive() || getTarget() != null) {
                 standUp(true);
+            } else {
+                Vec3 spot = source.getSourcePosition();
+                startFlee(spot != null ? spot : position());
             }
         }
         return hit;
@@ -804,6 +840,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         HomeGroup.bornBeside(this, born, 1.2);
         born.mother = getUUID();
         born.hidden = HIDE_TICKS;
+        if (isPersistenceRequired()) {
+            born.setPersistenceRequired();       // kept as she is (a player's cow), as a tilapia's young are
+        }
         level.addFreshEntity(born);
         calf = born.getUUID();
         return born;
@@ -836,14 +875,16 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     /**
      * Which of its herd would die: the oldest grown one that is not its leader, a cow carrying only if there is no other;
-     * never one with a hidden calf, a named one, or one under a tree or in water (its body lies where a vulture sees it).
+     * never one with a hidden calf, one a player keeps (named, or once on a lead: marked never to be removed, as their
+     * calves are), or one under a tree or in water (its body lies where a vulture sees it).
      */
     @Nullable
     private GemsbokEntity weakest() {
         if (herd().stream().filter(GemsbokEntity::grown).count() + 1 < TOLL_HERD) {
             return null;
         }
-        return herd().stream().filter(m -> m.isAlive() && m.grown() && m.calf == null && !m.hasCustomName() && m.calm() && !m.isInWater()
+        return herd().stream().filter(m -> m.isAlive() && m.grown() && m.calf == null && !m.hasCustomName() && !m.isPersistenceRequired()
+                        && m.calm() && !m.isInWater()
                         && level().canSeeSky(m.blockPosition()))
                 .max(java.util.Comparator.comparing((GemsbokEntity m) -> m.carrying < 0).thenComparing(m -> m.life.age())).orElse(null);
     }
@@ -1001,7 +1042,7 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "body", BLEND, this::animate));
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate));
     }
 
     private double loopRate() {
@@ -1055,7 +1096,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         }
 
         if (walking()) {
-            // its paces are measured in its own body lengths: a calf's short legs gallop at a lower speed
+            // its paces are measured in its own size: a calf's short legs gallop at a lower speed. Each number is the
+            // speed its clip's planted feet move at (measured from the clips: walk 0.036 blocks a tick, trot 0.15,
+            // gallop 0.30, charge 0.28), so its feet hold the ground
             double pace = stride / Math.max(0.4, getScale());
             if (d == HORN_THREAT && !isCalf() && pace > 0.18) {
                 controller.setAnimationSpeed(Mth.clamp(pace / 0.28, 0.85, 1.5));
@@ -1065,11 +1108,11 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
                 controller.setAnimationSpeed(Mth.clamp(pace / 0.30, 0.85, 1.6));
                 return state.setAndContinue(GALLOP);
             }
-            if (pace > 0.13) {
-                controller.setAnimationSpeed(Mth.clamp(pace / 0.18, 0.85, 1.4));
+            if (pace > 0.11) {
+                controller.setAnimationSpeed(Mth.clamp(pace / 0.15, 0.7, 1.4));
                 return state.setAndContinue(TROT);
             }
-            controller.setAnimationSpeed(Mth.clamp(pace / 0.08, 0.7, 1.4));
+            controller.setAnimationSpeed(Mth.clamp(pace / 0.036, 0.7, 2.6));
             return state.setAndContinue(WALK);
         }
 

@@ -140,6 +140,9 @@ public class FrogEggsBlock extends EggClutchBlock implements LiquidBlockContaine
                     leader == null ? null : new AbstractSchoolingFish.SchoolSpawnGroupData(leader));
             young.setAge(0);
             young.setFather(father == null ? null : father.getUUID());
+            if (father != null && father.isPersistenceRequired()) {
+                young.setPersistenceRequired();       // the young of a kept one stay too (review R22-39)
+            }
             level.addFreshEntity(young);
             if (leader == null) {
                 leader = young;

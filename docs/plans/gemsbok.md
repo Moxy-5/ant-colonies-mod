@@ -19,10 +19,16 @@ Fun first, inspired by the real gemsbok; every number is Claude's pick. Models a
   seconds is minded no more.
 - **Fight.** A grown one that is hurt turns on what hurt it (the others run); a hurt calf runs and every grown one within
   16 blocks turns on what did it; a grown one that has run 1.5 s and still has the danger within 3.5 blocks is cornered
-  and fights. A fight is a moment's horn warning, then charges, for 12 s after the last hurt; then it makes off.
+  and fights. A fight is a moment's horn warning, then charges, for 12 s after the last hurt; then it makes off. Hurt by
+  nothing alive (fire, a cactus, a fall), it gallops off from the spot, alone.
+- **Paces** (`GemsbokGoals`). A calf steps and walks by its size (`walkSpeed`), so it walks in its walk clip; it trots and
+  gallops as fast as the herd, to keep up. The clips' planted feet move, measured at play speed 1: walk 0.036 blocks a tick,
+  trot 0.15, gallop 0.30, charge 0.28; `animate` divides by these. The walk clip is slow for the game's walk (0.083): its
+  legs turn over about 2.3 times as fast as Neon drew them.
 - **Calves.** On the animal life kit: a calf (the calf model) 4 days, a teen (the grown model, small) 3 days. A grown cow
   with a grown bull within 16 carries 2 days and drops one calf at the midday rest, only while fewer than 6 gemsbok live
   within 48 blocks (the spawn group's cap). The newborn lies hidden for 3,000 ticks, its mother keeping within 10 blocks.
+  The calf of a cow a player keeps (named, or once on a lead) is kept as she is: never removed when the player is far.
 
 ## Its body, and the flats' toll (2026-12-21, the user: "Yes, add them")
 
@@ -31,7 +37,7 @@ Fun first, inspired by the real gemsbok; every number is Claude's pick. Models a
   gets the leather and the beef.
 - **The toll** (`GemsbokEntity.toll`): between 9:00 and 11:00, one morning in two, a herd of four or more grown ones on the
   deadwood flats loses its oldest to age and thirst: never the leader, a carrying cow only if there is no other, never a
-  mother of a hidden calf, one with a name, or one under a tree. Smaller herds lose none, and births and the world's own
+  mother of a hidden calf, one a player keeps (named, or once on a lead, and their calves), or one under a tree. Smaller herds lose none, and births and the world's own
   spawning (cap 6) fill a herd up again. By day the vultures come down to it, at night the hyenas finish it.
 - **The pose.** Neon's death clip fits the calf's small model; a grown one ended a third of a block in the air on one horn's
   tip. The game has its own `death_grown`, and `gemsbok_carcass.animation.json` holds the last frames of both.

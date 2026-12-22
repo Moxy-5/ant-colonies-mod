@@ -563,9 +563,13 @@ public final class CrocodileBreeding {
                 if (d > SITE_REACH * SITE_REACH || d >= bestBank && d >= bestSand) {
                     continue;
                 }
+                p.set(at.getX() + dx, at.getY(), at.getZ() + dz);
+                if (!LandReady.round(level, p, NESTS_APART)) {
+                    continue;       // (as far round as water beside it and other nests are looked for, review R22-43)
+                }
                 for (int dy = 3; dy >= -1; dy--) {      // a bank a little over the water, up to 3 blocks
-                    p.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
-                    if (!LandReady.at(level, p) || !level.getBlockState(p).isAir() || !CrocodileEntity.isBank(level, p)
+                    p.setY(at.getY() + dy);
+                    if (!level.getBlockState(p).isAir() || !CrocodileEntity.isBank(level, p)
                             || level.getFluidState(p.below()).is(FluidTags.WATER)
                             || !CrocodileEntity.AshoreGoal.waterBeside(level, p, 3) || CrocodileEntity.AshoreGoal.waterBeside(level, p, 1)) {
                         continue;

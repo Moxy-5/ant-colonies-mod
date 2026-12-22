@@ -271,6 +271,7 @@ ahurtcubcutstheduetcleanly 0.74
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.12
 ahyenafrightenedoffitsmealruns 0.02
 ahyenastayswhatitisoverasaveandload 0.00
+akeptcowscalfiskepttoo 0.00
 akingbaboonspidergetsbyarootsteponablock 0.19
 akingbaboonspidergoesupanddownablockonitsmoves 0.51
 akopjecavernstandswholewithskylightrimstonepoolsandsaltgallery 0.01
@@ -354,6 +355,7 @@ amoundhandedoverastheworldclosesisnotlost 0.00
 amoundofthegoldplainshasalogandnostandingtree 0.03
 anabandonedhivegiveswaxandstayscalm 0.58
 anacaciadropsitsstickswhereaneaglecantakethem 0.00
+anamedchickgrowsupandstays 0.04
 ananimalwalksroundabush 0.30
 anantcolonyawaydigsitsroomsandheapsitshilloutofsightonreturn 0.87
 anantcolonyawaylivesonthroughasaveandloadandcatchesuponreturn 0.91

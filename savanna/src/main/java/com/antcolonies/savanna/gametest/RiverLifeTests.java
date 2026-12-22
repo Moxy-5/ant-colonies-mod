@@ -307,6 +307,12 @@ public class RiverLifeTests {
                 || Math.abs(poured.getAttributeBaseValue(Attributes.SCALE) - caught.getAttributeBaseValue(Attributes.SCALE)) > 0.001) {
             helper.fail("out of the bucket: look " + poured.look() + ", size " + poured.ownSize() + " (was " + caught.ownSize() + ")");
         }
+        // one caught while an otter or a water bug held it still swims again and can be hurt (review R22-37)
+        net.minecraft.nbt.CompoundTag held = bucket.get(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA).copyTag();
+        held.putBoolean("NoAI", true);
+        held.putBoolean("Invulnerable", true);
+        poured.loadFromBucketTag(held);
+        helper.assertFalse(poured.isNoAi() || poured.isInvulnerable(), "a fish caught in a hunter's hold comes out of the bucket frozen");
         // and a mother's mouthful of eggs (review R21-41)
         TilapiaEntity mother = new TilapiaEntity(SavannaEntities.TILAPIA.get(), level);
         mother.setUp(false, level.random);
@@ -3926,7 +3932,21 @@ public class RiverLifeTests {
         horse.discard();
         cow.discard();
         pig.discard();
-        helper.succeed();
+        // nor a hatchling the player named, though it takes a stranger's in the water (review R22-21)
+        buildPond(helper);
+        var croc = helper.spawnWithNoFreeWill(SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 3, TOP - 1, Z0 + 4));
+        croc.life().setUp(false, croc.getRandom());
+        var young = standing(helper, SavannaEntities.CROCODILE.get(), new BlockPos(X0 + 5, TOP - 1, Z0 + 4), com.antcolonies.animal.Sex.FEMALE, true);
+        young.setNoAi(true);
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(young.isInWater(), "the hatchling is not in the water");
+            helper.assertTrue(croc.hunts(young), "a stranger's hatchling in the water is not prey");
+            young.setCustomName(net.minecraft.network.chat.Component.literal("Snappy"));
+            helper.assertFalse(croc.hunts(young), "a named hatchling is fair prey");
+            croc.discard();
+            young.discard();
+            helper.succeed();
+        });
     }
 
     /** One of the savanna's own animals standing at a spot, of this sex, a newborn when young (its own mind off: it stands). */

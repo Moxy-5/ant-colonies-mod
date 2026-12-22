@@ -163,7 +163,9 @@ Animals are fun first: every number here is my pick, inspired by the real martia
 - **The pale young eagle, stage 3:** a fledged chick becomes a young eagle, the adult's model in the juvenile coat, drawn
   0.42. It stays round its nest tree 3 days (real ones stay weeks): it roosts on the nest, perches on the crown by day,
   and makes short practice flights and soars. It does not hunt or breed (its parents feed it unseen). Then it flies
-  off for good (today's fledging flight, gone once nobody is near). She lays again only once it has gone.
+  off for good (today's fledging flight, gone once nobody is near). She lays again only once it has gone. One the player
+  named keeps its name and never leaves (a lead keeps it only while it is tied): after the 3 days it only gives up the nest, and lives on
+  round the old tree with a perch of its own (`MartialEagleEntity.settle`).
 
 ## Its life (the first ideas, 2026-11-29; replaced by "Its life, from Neon's clips")
 
