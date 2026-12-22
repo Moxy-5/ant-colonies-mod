@@ -107,8 +107,12 @@ public final class Steppes {
         this.seed = (int) seed;
     }
 
-    private static long key(int i, int j) {
-        return (long) i << 32 | j & 0xFFFFFFFFL;
+    /**
+     * One number for a pair, every pair its own (the odd factor only spreads them): a table sorts such a number by its two halves
+     * laid over each other, and unspread, whole diagonals of the grid fell on one place in it and were searched one by one.
+     */
+    static long key(int i, int j) {
+        return ((long) i << 32 | j & 0xFFFFFFFFL) * 0x9E3779B97F4A7C15L;
     }
 
     // ---------------------------------------------------------------- the climate, kept on a grid
@@ -341,11 +345,8 @@ public final class Steppes {
     private @Nullable Steppe found(int a, int b) {
         long key = key(a, b);
         Optional<Steppe> s = found.get(key);
-        if (s == null) {
-            Optional<Steppe> made = find(a, b), was = found.putIfAbsent(key, made); // (worked out twice by two threads at worst: the same answer)
-            s = was != null ? was : made;
-        }
-        return s.orElse(null);
+        // (one thread looks a square over, any other that wants it waits: at a world's start they all want the same few)
+        return (s != null ? s : found.computeIfAbsent(key, k -> find(a, b))).orElse(null);
     }
 
     /** A square's steppe, if it stays: of two too near each other the better place does. */
@@ -376,16 +377,37 @@ public final class Steppes {
         return null;
     }
 
+    /** The steppes of a square and the eight round it, in the order they are always asked in. */
+    private record Round(int a, int b, Steppe[] steppes) {
+    }
+
+    /** The last such nine asked for: land is made in one place at a time, so nearly every spot asked lies in the same square. */
+    private volatile @Nullable Round last;
+
+    private Steppe[] round(int a, int b) {
+        Round r = last;
+        if (r == null || r.a != a || r.b != b) {
+            List<Steppe> out = new ArrayList<>(2);
+            for (int i = -1; i <= 1; i++) {
+                for (int j = -1; j <= 1; j++) {
+                    Steppe s = kept(a + i, b + j);
+                    if (s != null) {
+                        out.add(s);
+                    }
+                }
+            }
+            last = r = new Round(a, b, out.toArray(new Steppe[0]));
+        }
+        return r.steppes;
+    }
+
     /** Every steppe whose land may reach a spot. */
     public List<Steppe> near(int x, int z) {
         int a = Math.floorDiv(x, SQUARE), b = Math.floorDiv(z, SQUARE);
         List<Steppe> out = new ArrayList<>(2);
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                Steppe s = kept(a + i, b + j);
-                if (s != null && Math.abs(s.x - x) <= WIDE && Math.abs(s.z - z) <= WIDE) {
-                    out.add(s);
-                }
+        for (Steppe s : round(a, b)) {
+            if (Math.abs(s.x - x) <= WIDE && Math.abs(s.z - z) <= WIDE) {
+                out.add(s);
             }
         }
         return out;
@@ -395,12 +417,9 @@ public final class Steppes {
     public double into(int x, int z) {
         double into = -REACH;
         int a = Math.floorDiv(x, SQUARE), b = Math.floorDiv(z, SQUARE);
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                Steppe s = kept(a + i, b + j);
-                if (s != null && Math.abs(s.x - x) <= WIDE && Math.abs(s.z - z) <= WIDE) {
-                    into = Math.max(into, -s.outside(x, z));
-                }
+        for (Steppe s : round(a, b)) {
+            if (Math.abs(s.x - x) <= WIDE && Math.abs(s.z - z) <= WIDE) {
+                into = Math.max(into, -s.outside(x, z));
             }
         }
         return into;
@@ -544,12 +563,9 @@ public final class Steppes {
     public double hill(int x, int z) {
         double up = 0;
         int a = Math.floorDiv(x, SQUARE), b = Math.floorDiv(z, SQUARE);
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                Steppe s = kept(a + i, b + j);
-                if (s != null && Math.abs(s.x - x) <= WIDE && Math.abs(s.z - z) <= WIDE && s.outside(x, z) < LEAN + 100) {
-                    up = Math.max(up, hill(s, x, z));
-                }
+        for (Steppe s : round(a, b)) {
+            if (Math.abs(s.x - x) <= WIDE && Math.abs(s.z - z) <= WIDE && s.outside(x, z) < LEAN + 100) {
+                up = Math.max(up, hill(s, x, z));
             }
         }
         return up;
@@ -570,12 +586,9 @@ public final class Steppes {
     public List<Steppe> within(int x, int z, int far) {
         int a = Math.floorDiv(x, SQUARE), b = Math.floorDiv(z, SQUARE);
         List<Steppe> out = new ArrayList<>(2);
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                Steppe s = kept(a + i, b + j);
-                if (s != null && Math.abs(s.x - x) <= far && Math.abs(s.z - z) <= far) {
-                    out.add(s);
-                }
+        for (Steppe s : round(a, b)) {
+            if (Math.abs(s.x - x) <= far && Math.abs(s.z - z) <= far) {
+                out.add(s);
             }
         }
         return out;
