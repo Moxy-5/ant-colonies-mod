@@ -294,7 +294,7 @@
   ]
  },
  "spots": {
-  "about": "Where a hunter grips a grown gemsbok (size 1: a cow 0.95 to 1.02, a bull 0.98 to 1.05). The rump beside the tail's root, the middle of the neck from the front sides, the flanks just before the thighs. Its horns sweep the ground before and beside its head while it is held: a hunter at the neck comes from the side, never from ahead. The clips made for it to be held in are held_sink and held_down (tools/gemsbok_anims.py). tools/spots.py writes the table from this; the pairs are added by who makes the hunter's side.",
+  "about": "Where a hunter grips a grown gemsbok (size 1: a cow 0.95 to 1.02, a bull 0.98 to 1.05). The rump on the right of the tail's root (its held clips are made as if the weight hangs on the right haunch), the middle of the neck from the front sides, the flanks just before the thighs. Its horns sweep the ground before and beside its head while it is held: a hunter at the neck comes from the side, never from ahead. The clips made for it to be held in are held_sink and held_down (tools/gemsbok_anims.py). tools/spots.py writes the table from this; the pairs are added by who makes the hunter's side.",
   "skin": [
    "body",
    "neck_base",
@@ -313,7 +313,7 @@
    "rump": {
     "bone": "body",
     "from": [
-     2.4,
+     -2.4,
      20.5,
      9.0
     ],
