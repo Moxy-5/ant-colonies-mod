@@ -224,9 +224,9 @@ def pant_score(kit=None):
     # the hip last: the weight goes onto the forepaws, one hind foot comes under it, a rest, then the other pushes
     lean = {**LOOK, 'body': (-0.6, -8.7, -0.5), 'body_r': (-9, 0, -5), 'hips': (-3, 10, -50), 'neck': (18, 5, 0), 'neck2': (6, 6, 0), 'head': (14, 12, 2), 'jaw': 11, 'tongue_out': 0.2, 'blink': 0.35}
     key(13.26, 0, **{**lean, 'tail': LOOK['tail']})
-    half = {**mix({**lean, 'neck': O, 'neck2': O}, {**REST, 'neck': O, 'neck2': O}, 0.55), 'body': (-0.4, -6.75, -0.2), 'hips': (-3, 3, -9), 'knee_r': (-0.5, 0.9, -1), 'neck': (14, 5, 0), 'neck2': (5, 5, 0), 'head': (9, 12, 1), 'jaw': 9, 'tongue_out': 0.0, 'blink': 0.3}
+    half = {**mix({**lean, 'neck': O, 'neck2': O}, {**REST, 'neck': O, 'neck2': O}, 0.55), 'body': (-0.4, -6.2, -0.2), 'hips': (-3, 3, -3), 'knee_r': (-0.14, 0.1, -1), 'neck': (14, 5, 0), 'neck2': (5, 5, 0), 'head': (9, 12, 1), 'jaw': 9, 'tongue_out': 0.0, 'blink': 0.3}
     key(13.62, 0, only=TRUNK + HEAD, **half)
-    key(13.78, 0, only=TRUNK, **{**half, 'body': (-0.4, -6.95, -0.2), 'hips': (-3, 3, -10)})
+    key(13.78, 0, only=TRUNK, **{**half, 'body': (-0.4, -6.4, -0.2), 'hips': (-3, 3, -4)})
     key(14.16, 0, only=TRUNK, **{**REST, 'body': (0, -6.75, 0.3)})
     key(14.40, 0, only=TRUNK, **{**REST, 'body': (0, -7.4, 0.4)})
     key(13.90, 0, only=('tail',), **{**LOOK, 'tail': (14, 9, 0)})
@@ -247,7 +247,7 @@ def pant_score(kit=None):
     step(s, 'fl', 2.34, 2.54, c1['fl'], f['fl'], 0.5, 8)
     step(s, 'fr', 11.02, 11.26, f['fr'], fr['fr'], 0.9, 14)
     step(s, 'fl', 11.36, 11.58, f['fl'], fr['fl'], 0.9, 14)
-    step(s, 'br', 13.20, 13.60, SIDE['br'], r['br'], 1.0, 0, SIDE['br_r'], O)
+    step(s, 'br', 13.36, 13.78, SIDE['br'], r['br'], 1.0, 0, SIDE['br_r'], O)
     step(s, 'bl', 13.78, 14.08, SIDE['bl'], r['bl'], 0.9, 0, SIDE['bl_r'], O)
     step(s, 'fr', 14.14, 14.32, fr['fr'], r['fr'], 0.5, 8)
     step(s, 'fl', 14.36, 14.54, fr['fl'], r['fl'], 0.5, 8)
