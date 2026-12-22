@@ -590,6 +590,8 @@ final class WarthogGoals {
      * it steps aside for a while and has its own day where it is ({@link Nearing}).
      */
     static final class KeepToMotherGoal extends Goal {
+        /** Its body this near its mother's (blocks) is beside her. */
+        private static final double BESIDE = 0.3;
         private final WarthogEntity w;
         @Nullable
         private WarthogEntity mother;
@@ -646,12 +648,15 @@ final class WarthogGoals {
             Vec3 goal = wallowing && mudSpot != null ? Vec3.atBottomCenterOf(mudSpot) : spot;
             double off = HomeGroup.flat(goal, w.getX(), w.getZ());
             boolean moving = m.walking();
-            boolean there = wallowing && mudSpot != null ? inSoftMud(w) && off < 1.0 : off <= (moving ? 1.2 : 2.5);
+            // at her flank: with her body between it and its place it can come no nearer, and it is with her all the same
+            // (it pushed at her side for 10 s, took itself for cut off and strayed up to 20 blocks, 2026-12-22)
+            boolean beside = w.getBoundingBox().inflate(BESIDE).intersects(m.getBoundingBox());
+            boolean there = wallowing && mudSpot != null ? inSoftMud(w) && off < 1.0 : off <= (moving ? 1.2 : 2.5) || beside && !moving;
             if (!there) {
                 if (!w.onFeet()) {
                     return;
                 }
-                if (w.keeping.givesUp(w, goal)) {
+                if (!beside && w.keeping.givesUp(w, goal)) {
                     return;                                  // no way to her: its own day for a while
                 }
                 if (w.keeping.lookAgain(w, 20)) {

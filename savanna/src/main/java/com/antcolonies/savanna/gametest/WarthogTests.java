@@ -134,6 +134,34 @@ public class WarthogTests {
     }
 
     /**
+     * A sow and her 4 piglets out at 8:00 for a minute and a half: no piglet is ever more than 8 blocks from her (they keep
+     * within 6; one that pushed at her flank took itself for cut off and strayed up to 20), and they graze standing beside her
+     * ({@code graze_stand}).
+     */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true)
+    public static void pigletsKeepToTheirMother(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 64, 64);
+        tallGrass(helper, 16, 16, 48, 48);
+        List<WarthogEntity> fam = family(helper, 32, 32, 4);
+        WarthogEntity sow = fam.get(0);
+        boolean[] grazedStanding = {false};
+        helper.onEachTick(() -> {
+            for (WarthogEntity p : fam.subList(1, fam.size())) {
+                grazedStanding[0] |= p.doing() == WarthogEntity.GRAZE_STAND;
+                helper.assertTrue(flat(p, sow) <= 8.0, "a piglet is " + flat(p, sow) + " blocks from its mother: " + p.about());
+            }
+        });
+        helper.runAtTickTime(1800, () -> {
+            for (WarthogEntity p : fam.subList(1, fam.size())) {
+                helper.assertTrue(p.mother() == sow, "a piglet has no mother: " + p.about());
+            }
+            helper.assertTrue(grazedStanding[0], "no piglet grazed standing beside its mother");
+            helper.succeed();
+        });
+    }
+
+    /**
      * A sow and 3 piglets out at 8:00, a player walking up: she notices them first (by 12 blocks) and stands to watch
      * ({@code mood_alert}), then the whole family runs when the player is about 7 blocks from the nearest of them (that
      * one's alarm sets them all off; the sow's run 4.5 to 7.5 blocks a second at its fastest; a sprinting player runs 5.6),
