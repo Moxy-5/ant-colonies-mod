@@ -534,22 +534,22 @@ def keys():
         return KEYS_L, KEYS_I
     KEYS_I.update({
         0.0: i_idle(0.0), 0.56: i_idle(0.56), 0.80: i_wrong(), 1.14: i_wrong(1.0), 1.30: i_load(), 1.44: i_spring(), 1.68: i_catch(),
-        1.98: i_over(), 2.26: i_slam(), 2.46: i_flat(), 3.06: i_brisket(), 3.42: i_rump(), 3.76: i_rope(), 3.94: i_rope(4.0, 9.0), 4.16: i_rope(1.2, -2.0),
-        4.36: i_rope(4.2, 6.0), 4.74: i_buckle(), 5.06: i_held(), 5.36: i_held(), 7.60: i_held(lid=0.4), 8.10: i_dead(), LEN: i_dead()})
+        1.98: i_over(), 2.26: i_slam(), 2.46: i_flat(), 3.06: i_brisket(), 3.42: i_rump(), 3.76: i_rope(), 3.92: i_rope(5.6, 17.0), 4.16: i_rope(2.0, -5.0),
+        4.36: i_rope(5.0, 12.0), 4.74: i_buckle(), 5.06: i_held(), 5.36: i_held(), 7.60: i_held(lid=0.4), 8.10: i_dead(), LEN: i_dead()})
     KEYS_L.update({
         0.0: l_start(), 0.45: l_start(), 1.12: l_coil(), 1.27: l_launch(), 1.44: l_spring(), 1.68: l_catch(), 1.98: l_over(), 2.26: l_slam(),
-        2.52: l_slid(), 3.10: l_side(), 3.76: l_rope(), 3.98: l_rope(3.2), 4.18: l_rope(0.6), 4.62: l_climb(), 4.96: l_press(), 5.34: l_hold(),
+        2.52: l_slid(), 3.10: l_side(), 3.76: l_rope(), 3.97: l_rope(4.8), 4.20: l_rope(2.2), 4.62: l_climb(), 4.96: l_press(), 5.34: l_hold(),
         6.90: l_hold(0.4), 7.70: l_lain(), 8.45: l_lain(), 9.0: l_end(), LEN: l_end()})
     # rolling along her back she never leaves the ground, and it hangs on her: three moments between her rump's landing and
     # her shoulders', as the first pass has them, let down onto it
     sl, si = hk.Score(L, KEYS_L, PATH_L), hk.Score(I, KEYS_I, PATH_I)
-    for t in (2.05, 2.12, 2.19):
+    for t, w in ((2.05, 0.4), (2.12, 0.75), (2.19, 0.9)):
         pl, pi = tuple(PL(t)), tuple(PI(t))
         p, q = sl.pose(t, pl), si.pose(t, pi)
         d = L.low(p, pl, ("chest", "waist", "hips", "neck", "head", "body"))[0] + 0.4
         hk.add(p, "body", position=[0, -d / SIZE, 0])
-        lo = I.low(q, pi)[0] - 0.9 * d
-        hk.add(q, "waist", position=[0, -0.9 * d - min(0.0, lo + 0.3), 0])
+        lo = I.low(q, pi)[0] - w * d
+        hk.add(q, "waist", position=[0, -w * d - min(0.0, lo + 0.3), 0])
         KEYS_L[t], KEYS_I[t] = (p, pl), (q, pi)
     return KEYS_L, KEYS_I
 
@@ -571,11 +571,11 @@ FEET_L = {
            (4.40, 4.72, "ground", ST(57, 8), {"lift": 3}), (4.90, 7.1, "ground", ST(52, 9), {"lift": 2.5})],
     "br": [(0.0, 0.80, "ground", ST(*sf["br"])), (0.94, 1.24, "ground", ST(sf["br"][0] - 1.0, sf["br"][1]), {"lift": 1.0}),
            (1.25, 1.27, "ground", ST(94, 9.5, 1.0), {"toe": -36}), (1.40, 1.82, "ground", ST(54, 8), {"lift": 3.0}), (1.96, 3.5, "free"),
-           (3.70, 3.82, "ground", ST(69, 13), {"lift": 1}), (3.98, 4.28, "ground", ST(71, 13)), (4.54, 7.0, "ground", ST(59, -9), {"lift": 3})],
+           (3.70, 3.82, "ground", ST(69, 13), {"lift": 1}), (3.97, 4.28, "ground", ST(73, 13)), (4.54, 7.0, "ground", ST(59, -9), {"lift": 3})],
     "fl": [(0.0, 1.13, "ground", ST(*sf["fl"])), (1.22, 1.50, "free"), (1.64, 1.98, "hide", "chest", [-6, 17, -2]), (2.30, 4.84, "hide", "neck_mid", [-1.7, 23.0, -5.4]),
            (5.02, 7.2, "ground", ST(78, 9), {"lift": 3})],
     "fr": [(0.0, 1.16, "ground", ST(*sf["fr"])), (1.24, 1.46, "free"), (1.64, 1.98, "hide", "chest", [4.6, 19.5, 1]), (2.20, 2.75, "free"),
-           (3.15, 3.80, "ground", ST(82.5, 11), {"lift": 1}), (3.98, 4.14, "ground", ST(85, 11)), (4.36, 4.50, "ground", ST(82, -5), {"lift": 1}), (4.72, 7.05, "hide", "chest", [-5.2, 17.5, -6])],
+           (3.15, 3.80, "ground", ST(82.5, 11), {"lift": 1}), (3.97, 4.14, "ground", ST(86.5, 11)), (4.36, 4.50, "ground", ST(82, -5), {"lift": 1}), (4.72, 7.05, "hide", "chest", [-5.2, 17.5, -6])],
 }
 _p = LC["pant"]                                                      # her feet at the end are where her panting clip has them
 end_feet = {t: S.of(L.to_stage(S.place(62, 4, 0), L.local(_p, L.seg[t][-1]))) for t in L.seg}
@@ -583,14 +583,14 @@ for _t, _a in (("bl", 7.5), ("br", 7.4), ("fl", 7.6), ("fr", 7.7)):
     FEET_L[_t] += [(_a, 8.6, "ground", ST(end_feet[_t][0], end_feet[_t][2]), {"lift": 1.5}), (9.1, LEN, "free")]
 i0 = {t: (I.home[t][0], I.home[t][2]) for t in I.seg}
 FEET_I = {
-    "fl": [(0.0, 1.16, "ground", [i0["fl"][0], 0.0, i0["fl"][1]]), (1.27, 3.55, "free"), (3.70, 3.92, "ground", ST(91, -4), {"lift": 1}),
-           (4.06, 4.58, "ground", ST(92.5, -5), {"lift": 2}), (4.70, LEN, "free")],
-    "fr": [(0.0, 0.62, "ground", [i0["fr"][0], 0.0, i0["fr"][1]]), (0.76, 3.50, "free"), (3.62, 4.20, "ground", ST(91.5, 3), {"lift": 1}),
-           (4.32, 4.74, "ground", ST(93.5, 4), {"lift": 2}), (4.86, LEN, "free")],
+    "fl": [(0.0, 1.16, "ground", [i0["fl"][0], 0.0, i0["fl"][1]]), (1.27, 3.55, "free"), (3.70, 3.80, "ground", ST(91, -4), {"lift": 1}),
+           (3.95, 4.58, "ground", ST(95.5, -5), {"lift": 1.2}), (4.70, LEN, "free")],
+    "fr": [(0.0, 0.62, "ground", [i0["fr"][0], 0.0, i0["fr"][1]]), (0.76, 3.50, "free"), (3.62, 3.84, "ground", ST(91.5, 3), {"lift": 1}),
+           (4.00, 4.26, "ground", ST(97.5, 3.5), {"lift": 1.6}), (4.37, 4.74, "ground", ST(95.5, 4), {"lift": 1.5}), (4.86, LEN, "free")],
     "hl": [(0.0, 1.17, "ground", [i0["hl"][0], 0.0, i0["hl"][1]]), (1.25, 1.42, "ground", ST(-8, 2.6), {"lift": 1}), (1.48, 2.95, "free"), (3.20, 3.52, "ground", ST(106, -5), {"lift": 2}),
-           (3.64, 3.84, "ground", ST(105.5, -5), {"lift": 1}), (3.95, 4.24, "ground", ST(109, -6), {"lift": 2}), (4.36, 4.82, "ground", ST(107, -5), {"lift": 1.5}), (5.0, LEN, "free")],
+           (3.64, 3.84, "ground", ST(105.5, -5), {"lift": 1}), (3.95, 4.24, "ground", ST(111, -6), {"lift": 2}), (4.36, 4.82, "ground", ST(107, -5), {"lift": 1.5}), (5.0, LEN, "free")],
     "hr": [(0.0, 1.19, "ground", [i0["hr"][0], 0.0, i0["hr"][1]]), (1.27, 1.43, "ground", ST(-11, -3.4), {"lift": 1}), (1.49, 3.02, "free"), (3.28, 3.58, "ground", ST(110, 4), {"lift": 2}),
-           (3.72, 3.96, "ground", ST(108, 5), {"lift": 1}), (4.08, 4.34, "ground", ST(111, 5), {"lift": 2}), (4.46, 4.76, "ground", ST(109, 5), {"lift": 1.5}), (4.94, LEN, "free")],
+           (3.72, 3.96, "ground", ST(108, 5), {"lift": 1}), (4.08, 4.34, "ground", ST(112.5, 5), {"lift": 2}), (4.46, 4.76, "ground", ST(109, 5), {"lift": 1.5}), (4.94, LEN, "free")],
 }
 LAG_L = {"waist": 0.02, "hips": 0.04, "tail_1": 0.05, "tail_2": 0.08, "tail_3": 0.11, "tail_4": 0.15, "tail_5": 0.19}
 LAG_I = {"hips": 0.03, "neck_mid": 0.02, "head": 0.04, "tail": 0.05, "ear": 0.04}
@@ -719,6 +719,24 @@ LEGS = [("a", b, "r", e) for t in L.seg for b, e in zip(L.seg[t], (1.0, 1.0, 0.7
 TAIL_ROUND = hk.track({1.60: 0.0, 1.78: 12.0, 1.96: 78.0, 2.16: 132.0, 2.40: 160.0})
 
 
+# The clock of the fall. A pose reached at its moment is reached softly, and a weight does not land softly: so the two of them
+# tip over slowly, drop faster and faster, are fastest as they strike, and the moment after is heavy and slow. One clock for
+# both, so what joins them stays joined. (film time: story time; outside it the two are the same)
+CLOCK = ((1.66, 1.66), (1.88, 1.80), (2.09, 2.00), (2.18, 2.14), (2.26, 2.30), (2.34, 2.45), (2.62, 2.68), (3.0, 3.0))
+
+
+def story(t):
+    if not CLOCK[0][0] - 0.02 < t < CLOCK[-1][0] + 0.02:
+        return t
+
+    def at(v):
+        for (a, p), (b, q) in zip(CLOCK, CLOCK[1:]):
+            if a <= v <= b:
+                return p + (q - p) * (v - a) / (b - a)
+        return v
+    return sum(at(t + d) for d in (-0.018, -0.009, 0.0, 0.009, 0.018)) / 5.0
+
+
 class Film:
     """Both animals at any moment."""
 
@@ -740,9 +758,9 @@ class Film:
         c = {k: tr(t) for k, tr in self.fix.items()}
         for k, v in (more or {}).items():
             c[k] = [a + b for a, b in zip(c.get(k, [0.0] * 3), v)]
-        out = {}
+        out, film, t = {}, t, story(t)
         for who, act, sc, ft, ex, tb in (("b", I, self.si, self.fi, extra_i, "waist"), ("a", L, self.sl, self.fl, extra_l, "body")):
-            pl = tuple(hk.stage_line(sc.path, t))
+            pl = tuple(hk.stage_line(lambda v, sc=sc: sc.path(story(v)), film))
             p = sc.pose(t, pl, ex(t))
             if (who, tb, "p") in c:
                 hk.add(p, tb, position=c[(who, tb, "p")])
@@ -802,7 +820,7 @@ def _ease_job(job):
         left = max([h[5] for h in hits] or [0.0])
         if not hits or r == rounds:
             break
-        t = k / 20.0
+        t = story(k / 20.0)
         dofs = DOFS + [d for d in LEGS if (_FILM.fl if d[0] == "a" else _FILM.fi).down(t, d[1][4:6]) < 0.5]
         for key, v in hk.ease_apart({"a": L, "b": I}, {"a": a, "b": b}, hits, dofs).items():
             w = x.setdefault(key, [0.0] * 3)
@@ -868,8 +886,8 @@ SPEC = {
     "soft_bones": ["leg_fl_2", "leg_fr_2", "jaw", "nose", "ear_left", "ear_right", "ear_l", "ear_r"],
     "beats": [{"t": 1.27, "name": "she springs", "kind": "event"}, {"t": 1.44, "name": "it leaves the ground", "kind": "event"},
               {"t": 1.75, "name": "caught in the air", "kind": "contact", "bone_a": "leg_fl_paw", "bone_b": "chest", "max_gap": 2.5},
-              {"t": 2.0, "name": "her back on the ground, dust", "kind": "event"}, {"t": 2.26, "name": "it lands on its neck, dust", "kind": "event"},
-              {"t": 2.46, "name": "its rump lands, dust", "kind": "event"},
+              {"t": 2.16, "name": "her back on the ground, dust", "kind": "event"}, {"t": 2.27, "name": "it lands on its neck, dust", "kind": "event"},
+              {"t": 2.35, "name": "its rump lands, dust", "kind": "event"},
               {"t": 3.76, "name": "one paw over the nape", "kind": "contact", "bone_a": "leg_fl_paw", "bone_b": "neck_mid", "max_gap": 2.5},
               {"t": 5.06, "name": "down again, dust", "kind": "event"},
               {"t": 5.4, "name": "the throat", "kind": "contact", "bone_a": "jaw", "bone_b": "neck_mid", "max_gap": 2.5},
@@ -895,7 +913,7 @@ def bake(fix, rate=40, workers=14):
         fr = [f[i][0] for f in got]
         for p in fr:
             p["root"] = {"rotation": [0.0] * 3, "position": [0.0] * 3}
-        clips.append(hk.thin(hk.bake(LEN, fr, lambda t, sc=sc: [sc.path(t)[0] - MID[0], sc.path(t)[1] - MID[2], sc.path(t)[2]], rate)))
+        clips.append(hk.thin(hk.bake(LEN, fr, lambda t, sc=sc: [sc.path(story(t))[0] - MID[0], sc.path(story(t))[1] - MID[2], sc.path(story(t))[2]], rate)))
     hk.write_duet(L, I, "lioness_impala_catch", *clips, SPEC, "The lioness's hunts, both animals in one stage (docs/plans/lioness-hunts.md).")
 
 

@@ -967,17 +967,17 @@
      "max_gap": 2.5
     },
     {
-     "t": 2.0,
+     "t": 2.16,
      "name": "her back on the ground, dust",
      "kind": "event"
     },
     {
-     "t": 2.26,
+     "t": 2.27,
      "name": "it lands on its neck, dust",
      "kind": "event"
     },
     {
-     "t": 2.46,
+     "t": 2.35,
      "name": "its rump lands, dust",
      "kind": "event"
     },
