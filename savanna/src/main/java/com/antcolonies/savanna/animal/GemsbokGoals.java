@@ -21,7 +21,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The gemsbok's goals ({@code docs/plans/gemsbok.md}; every number my pick): its fight, its flight, a newborn's hiding,
  * keeping with the herd, and its day. Its paces: a grazing step 0.6 of its speed, a walk 0.7, a trot 0.9, the flight's
- * gallop 1.3, the charge 1.35 (a mob's pace on level ground grows with the square of this).
+ * gallop 1.3, the charge 1.35 (a mob's pace on level ground grows with the square of this). A calf steps and walks by its
+ * size ({@link GemsbokEntity#walkSpeed}), and trots and gallops as fast as the herd, to keep up.
  */
 final class GemsbokGoals {
     private GemsbokGoals() {
@@ -76,7 +77,10 @@ final class GemsbokGoals {
                 return;
             }
             LivingEntity from = gemsbok.scare();
-            Vec3 to = from != null ? DefaultRandomPos.getPosAway(gemsbok, 16, 7, from.position()) : LandRandomPos.getPos(gemsbok, 16, 7);
+            Vec3 spot = from != null ? from.position() : gemsbok.fleeSpot();
+            // (standing on the very spot it runs from, any way is away)
+            Vec3 to = spot != null && (from != null || gemsbok.distanceToSqr(spot) > 1.0)
+                    ? DefaultRandomPos.getPosAway(gemsbok, 16, 7, spot) : LandRandomPos.getPos(gemsbok, 16, 7);
             if (to != null) {
                 repath = 30;
                 gemsbok.getNavigation().moveTo(to.x, to.y, to.z, GALLOP);
@@ -168,7 +172,7 @@ final class GemsbokGoals {
         public void tick() {
             if (!keeping.givesUp(gemsbok, lead.position()) && --repath <= 0) {
                 repath = 10;
-                gemsbok.getNavigation().moveTo(lead, gemsbok.distanceToSqr(lead) > 14.0 * 14.0 ? TROT : WALK);
+                gemsbok.getNavigation().moveTo(lead, gemsbok.distanceToSqr(lead) > 14.0 * 14.0 ? TROT : gemsbok.walkSpeed(WALK));
             }
         }
 
@@ -200,7 +204,7 @@ final class GemsbokGoals {
             }
             wait = 10;
             Vec3 to = LandRandomPos.getPos(gemsbok, 16, 7);       // (never a spot in water)
-            return to != null && gemsbok.getNavigation().moveTo(to.x, to.y, to.z, WALK);
+            return to != null && gemsbok.getNavigation().moveTo(to.x, to.y, to.z, gemsbok.walkSpeed(WALK));
         }
 
         @Override
@@ -321,7 +325,7 @@ final class GemsbokGoals {
                 shadeTried = true;
                 BlockPos shade = shadeNear(gemsbok, 20);
                 if (shade != null && shade.distSqr(gemsbok.blockPosition()) > 9.0) {
-                    gemsbok.getNavigation().moveTo(shade.getX() + 0.5, shade.getY(), shade.getZ() + 0.5, WALK);
+                    gemsbok.getNavigation().moveTo(shade.getX() + 0.5, shade.getY(), shade.getZ() + 0.5, gemsbok.walkSpeed(WALK));
                 }
             }
             return gemsbok.getNavigation().isDone() || restWait > 400;
@@ -339,7 +343,7 @@ final class GemsbokGoals {
                     if (t >= GemsbokEntity.MIDDAY_TO && t < GemsbokEntity.NIGHT_FROM && drankDay != day && !gemsbok.isCalf()) {
                         BlockPos water = gemsbok.waterNear(leads ? 16 : 8);
                         if (water != null) {
-                            gemsbok.getNavigation().moveTo(water.getX() + 0.5, water.getY() + 1.0, water.getZ() + 0.5, WALK);
+                            gemsbok.getNavigation().moveTo(water.getX() + 0.5, water.getY() + 1.0, water.getZ() + 0.5, gemsbok.walkSpeed(WALK));
                             step = TO_WATER;
                             timer = 400;
                             return;
@@ -349,7 +353,7 @@ final class GemsbokGoals {
                     if (random.nextFloat() < (leads ? 0.3F : 0.1F)) {
                         Vec3 on = LandRandomPos.getPos(gemsbok, 8, 3);
                         if (on != null) {
-                            gemsbok.getNavigation().moveTo(on.x, on.y, on.z, STEP);
+                            gemsbok.getNavigation().moveTo(on.x, on.y, on.z, gemsbok.walkSpeed(STEP));
                             step = GO;
                             timer = 200;
                             return;
@@ -357,7 +361,7 @@ final class GemsbokGoals {
                     }
                     plant = Grazing.plantNear(gemsbok.level(), gemsbok.blockPosition(), 5);
                     if (plant != null && plant.distToCenterSqr(gemsbok.position()) > 2.25) {
-                        gemsbok.getNavigation().moveTo(plant.getX() + 0.5, plant.getY(), plant.getZ() + 0.5, STEP);
+                        gemsbok.getNavigation().moveTo(plant.getX() + 0.5, plant.getY(), plant.getZ() + 0.5, gemsbok.walkSpeed(STEP));
                         step = GO;
                         timer = 160;
                         return;

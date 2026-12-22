@@ -245,6 +245,9 @@ public class CrabEntity extends PathfinderMob implements GeoEntity, HasLife {
             baby.moveTo(getX(), getY() + getBbHeight(), getZ(), random.nextFloat() * 360, 0);
             baby.life.setUp(true, random);
             baby.life.setAge(0);
+            if (isPersistenceRequired()) {
+                baby.setPersistenceRequired();       // the young of a kept one stay too (review R22-39)
+            }
             baby.rideLeft = RIDE_TICKS + random.nextInt(RIDE_MORE);
             if (level().addFreshEntity(baby) && !baby.startRiding(this, true)) {
                 baby.rideLeft = 0;

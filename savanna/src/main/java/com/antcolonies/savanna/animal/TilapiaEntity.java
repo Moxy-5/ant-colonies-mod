@@ -601,6 +601,19 @@ public class TilapiaEntity extends AbstractSchoolingFish implements GeoEntity, H
     public void loadFromBucketTag(CompoundTag tag) {
         super.loadFromBucketTag(tag);
         readLife(tag);
+        // scooped out of an otter's jaws or a water bug's claws, its bucket holds the stillness they gave it: let go here
+        setNoAi(false);
+        setInvulnerable(false);
+    }
+
+    /** One poured out still frozen by a hunter's hold before that was mended, in a saved world: let go too (review R22-37). */
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide && fromBucket() && isNoAi() && isInvulnerable() && !isPassenger()) {
+            setNoAi(false);
+            setInvulnerable(false);
+        }
     }
 
     @Override

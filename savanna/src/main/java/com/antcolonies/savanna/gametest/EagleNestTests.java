@@ -332,6 +332,34 @@ public class EagleNestTests {
         });
     }
 
+    /**
+     * A named chick (9:00) grows into an eagle of the same name that stays (R22-40): past its days at home, with nobody
+     * near (when a wild one is gone within two seconds), it is still there, not leaving, its nest given up to its parents.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aNamedChickGrowsUpAndStays(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos nest = snagWithNest(helper, 32, 32);
+        MartialEagleChickEntity chick = MartialEagleChickEntity.setDown(level, nest, Integer.MAX_VALUE, level.getRandom());
+        chick.setCustomName(net.minecraft.network.chat.Component.literal("Kito"));
+        chick.grew();
+        List<MartialEagleEntity> grown = level.getEntitiesOfClass(MartialEagleEntity.class, new AABB(nest.above()).inflate(2.0));
+        helper.assertTrue(chick.isRemoved() && grown.size() == 1, grown.size() + " eagles from one grown chick");
+        MartialEagleEntity e = grown.get(0);
+        helper.assertTrue(nest.equals(e.nestForTests()), "just fledged it has no nest: " + e.about());
+        e.life().setAge(MartialEagleEntity.HOME_TICKS);
+        e.moveTo(e.getX(), e.getY() + 12.0, e.getZ());      // (up on a practice flight: it gives the nest up off it)
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getTick() >= 100, "not 5 s yet");
+            helper.assertTrue(e.isAlive() && !e.isRemoved() && !e.leaving(), "the named eagle left: " + e.about());
+            helper.assertTrue(e.getCustomName() != null && "Kito".equals(e.getCustomName().getString()), "its name is " + e.getCustomName());
+            helper.assertTrue(e.nestForTests() == null, "it still holds its parents' nest: " + e.about());
+            e.discard();
+        });
+    }
+
     private static void age(ServerLevel level, BlockPos at, long ticks) {
         EggClutchBlockEntity clutch = (EggClutchBlockEntity) level.getBlockEntity(at);
         clutch.lay(clutch.motherKind(), clutch.count(), level.getGameTime() - ticks);

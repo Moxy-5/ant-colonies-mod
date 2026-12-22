@@ -278,6 +278,8 @@ After a few failed tries let the eggs be lost (she goes back to her life).
 
 **Status (2026-11-26, `claude/review-fix-b5-bc1153`): open: to measure. Both searches read loaded land only; their cost (5 to 15 ms once, by sum) was never timed, and the fix (rings, a search spread over ticks, eggs lost after some failed tries) adds rules and one change in play (a female who gives her eggs up). To do first: time each search on a wide river with no sand.**
 
+**Status (2026-12-21): open: to measure. Both searches now also ask that the land beside each spot is loaded (R22-43's fix), so they no longer wait for land still being made; what the searches themselves cost is still not timed.**
+
 ### R9-10 (B, the read proven, the stall likely): a mother taken from her nest reads the nest's land wherever it is
 
 **What is wrong.** A mother asks her nest's block once a second (`MotherGoal.pick`, `CrocodileBreeding.java:273`) and

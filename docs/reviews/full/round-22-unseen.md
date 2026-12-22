@@ -302,6 +302,8 @@ Every time, in every savanna river.
 
 ### R22-21 (C, proven): a grown crocodile still eats a young crocodile the player has named or has on a lead
 
+**Status (2026-12-21): fixed: `CrocodileEntity.isPrey` asks `PlayersOwn` first, for every kind of prey, so a hatchling with a name or on a lead is never hunted.**
+
 **In play (2026-12-21):** C. the player names a hatchling at the river with a name tag (or leads it along the bank). When a grown crocodile other than its mother is hungry and the little one is in the water, it takes it and swallows it whole, name and all. Every other animal with a name is now left alone.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/CrocodileEntity.java:2712-2715`; the rule that is missed: `:2722`
 **Proof:**
@@ -546,6 +548,8 @@ makes it rare; neither covers these two loops.
 
 ### R22-37 (C, proven): a tilapia scooped out of an otter's jaws or a water bug's claws is frozen for good and cannot be killed
 
+**Status (2026-12-21): fixed, another way than proposed: a held tilapia can still be scooped up, but it comes out of the bucket able to move and be hurt (`TilapiaEntity.loadFromBucketTag`), and one already hanging frozen in a saved world is let go when it loads (`onAddedToLevel`).**
+
 **In play (2026-12-21):** C. an otter comes up with a tilapia crosswise in its mouth (or a giant water bug sits sucking a small one). Right-click the fish with a water bucket: you get a tilapia bucket. Empty it into your pond and the fish hangs dead still for ever. It never swims, eats or breeds, no sword hurts it, and it never goes away. Scooping it up again does not help.
 **Where:** `S/animal/OtterEntity.java:1171-1174`; `S/animal/GiantWaterBugEntity.java:1699-1702`; `S/animal/TilapiaEntity.java:594-604`
 **Proof:**
@@ -570,6 +574,8 @@ makes it rare; neither covers these two loops.
 
 ### R22-39 (C, proven): a calf born in the player's gemsbok pen vanishes when the player goes on a trip
 
+**Status (2026-12-21): half fixed: the young of a kept animal are marked kept too: a gemsbok's calf and a crab's babies from their mother, crocodile hatchlings from the mother guarding the nest near by, tadpoles from the father guarding the eggs near by. Left out: snail and catfish young, since their eggs do not know a parent and it would need new saved data.**
+
 **In play (2026-12-21):** C. the player leads a gemsbok cow and a bull home on leads and fences them in. Those two stay for good, since a lead makes them the player's. Two days after they mate, a calf is born. The player walks more than 128 blocks off and comes back: the pair stands there, the calf is gone. So it goes with every calf, and the herd never grows. The same with tadpoles, crabs, snails, catfish and crocodiles hatched from animals the player led home or named.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/GemsbokEntity.java:793-812` (`giveBirth`), `:923` (who may go); the same gap in `block/FrogEggsBlock.java:127-147`, `block/CrocodileNestBlock.java:198-217`, `animal/CrabEntity.java:235-255`, `framework/.../animal/EggClutchBlock.java` `hatch`
 **Proof:**
@@ -582,6 +588,8 @@ makes it rare; neither covers these two loops.
 (Reader's file 12 no. 3.)
 
 ### R22-40 (C, proven): an eagle chick the player has named loses its name when it leaves the nest, and later vanishes
+
+**Status (2026-12-21): fixed: the young eagle keeps the chick's name (a lead falls off as an item), and one with a name never leaves (a lead keeps it only while it is tied): its days at home over, it gives up the nest and lives on round the old tree (`MartialEagleEntity.settle`).**
 
 **In play (2026-12-21):** C. the player climbs to an eagle's nest and gives the chick a name tag. When it is grown enough to fly, a young eagle with no name stands in its place. Some days later that one flies off and is gone for good, though a named animal is kept for ever everywhere else in Minecraft.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/MartialEagleEntity.java:773-791` (`fledge`), `:375` and `:420` (a leaving one is taken out of the world)
@@ -609,6 +617,8 @@ makes it rare; neither covers these two loops.
 
 ### R22-42 (C, proven): the deadwood flats' "age and thirst" also kills the gemsbok in the player's own pen
 
+**Status (2026-12-21): fixed: the flats' toll (`GemsbokEntity.weakest`) skips every gemsbok marked as kept: named, once on a lead, or a kept cow's calf grown up.**
+
 **In play (2026-12-21):** C. the player lives on the deadwood flats and has led four or more grown gemsbok into a fenced yard. On about every second morning one lies dead in it for no reason to be seen, though nothing got in, until the herd is down to three. A name tag spares an animal, but nobody tells the player that.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/animal/GemsbokEntity.java:816-835` (`toll`), `:842-850` (`weakest`)
 **Proof:** once a morning the herd's leader draws a chance and picks the oldest grown one that is calm, under open sky and has no name (`:847-849`); a leash or having been led (what R21-40 made the sign of a player's animal) is not asked. It is then hurt by the greatest number there is (`:832`). It happens only in that one land, and only to herds of `TOLL_HERD` grown ones or more.
@@ -618,6 +628,8 @@ makes it rare; neither covers these two loops.
 (Reader's file 12 no. 9.)
 
 ### R22-43 (C, proven): four animals' looks, and the tumbleweeds, can still stop the game for a quarter of a second to 1.6 seconds at the edge of new land
+
+**Status (2026-12-21): half fixed: the crocodile's part is done: its looks for a sand bank and for a nest spot ask that the land round each spot is made too (`LandReady.round`, 3 and 6 blocks). The impala, the python and the tumbleweeds are not in this fix.**
 
 **In play (2026-12-21):** C. the player flies or rides over land never seen before. Every animal and block stands still for a moment, then goes on. In the 26 logs these five places did it 12 times, 5.8 seconds in all, the longest 1.6 s: about one hiccup in every second session.
 **Where** (all in `savanna/src/main/java/com/antcolonies/savanna`):

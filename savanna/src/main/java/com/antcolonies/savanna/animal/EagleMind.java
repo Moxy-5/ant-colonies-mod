@@ -1626,18 +1626,44 @@ final class EagleMind {
             e.perch = null;                                 // (its branch went while it was out: it looks for another, R21-12)
             nextPerchLook = 0;
         }
-        BlockPos hers = matesPerch();
-        if (e.life().isMale() && hers != null && e.perch != null && beside(e.perch, hers)) {
-            e.perch = null;                                 // (a pair on one perch: he finds another)
+        if ((e.life().isMale() || e.mate == null) && e.perch != null && besideAny(takenPerches(), e.perch)) {
+            e.perch = null;                                 // (a pair on one perch: he finds another; a lone one always does)
             nextPerchLook = 0;
         }
     }
 
-    /** Its mate's perch, or null. */
-    @Nullable
-    private BlockPos matesPerch() {
-        MartialEagleEntity mate = e.mateNow();
-        return mate != null ? mate.perch : null;
+    /**
+     * The perches it keeps off: its mate's; with no mate, every other eagle's round its home (a young one a player keeps
+     * lives on by its parents' tree, {@link MartialEagleEntity#settle}).
+     */
+    private List<BlockPos> takenPerches() {
+        if (e.mate != null) {
+            MartialEagleEntity mate = e.mateNow();
+            return mate != null && mate.perch != null ? List.of(mate.perch) : List.of();
+        }
+        return e.level().getEntitiesOfClass(MartialEagleEntity.class, new AABB(home()).inflate(RANGE),
+                o -> o != e && o.isAlive() && o.perch != null).stream().map(o -> o.perch).toList();
+    }
+
+    private static boolean besideAny(List<BlockPos> taken, BlockPos p) {
+        for (BlockPos t : taken) {
+            if (beside(t, p)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether it is clear of its nest: not on it, nor on its way in or out along it (those flights read the nest). */
+    boolean offNest() {
+        return phase != Phase.START && phase != Phase.LANDING && outLeg == 0 && nestLeg == 0
+                && !(phase == Phase.PERCHED && perchedOn != null && perchedOn.equals(e.nest));
+    }
+
+    /** Its home is another from now on, its nest given up: it looks for a perch and soars there. */
+    void settled() {
+        nextPerchLook = 0;
+        newThermal();
     }
 
     /** Whether two perches are too close for two eagles (within 2 blocks: their wings would meet). */
@@ -1647,24 +1673,29 @@ final class EagleMind {
 
     /**
      * It looks for a perch on its tree, not beside its mate's (review R13-6, 2026-12-21: both found the same best block and
-     * sat inside each other; beside or on it only when the tree has no other). With its tree gone and no nest it looks
+     * sat inside each other; beside or on it only when the tree has no other), one with no mate not beside any eagle's
+     * ({@link #takenPerches}; it looks wider first). With its tree gone and no nest it looks
      * wider, now and then, and that tree is its home from then on (R13-13: it roosted on the open ground for good).
      */
     private void lookForPerch() {
         nextPerchLook = e.tickCount + 200;
         Level level = e.level();
-        BlockPos hers = matesPerch(), h = home();
-        e.perch = findPerch(level, h, PERCH_REACH, hers);
-        if (e.perch == null && hers != null) {
-            e.perch = findPerch(level, h, PERCH_REACH, null);
+        BlockPos h = home();
+        List<BlockPos> taken = takenPerches();
+        e.perch = findPerch(level, h, PERCH_REACH, taken);
+        if (e.perch == null && e.mate != null && !taken.isEmpty()) {
+            e.perch = findPerch(level, h, PERCH_REACH);
         }
         if (e.perch == null && e.nest == null && e.tickCount >= nextTreeLook && LandReady.round(level, h, PERCH_REACH)) {
             nextTreeLook = e.tickCount + TREE_LOOK_REST;
-            BlockPos found = findPerch(level, h, TREE_LOOK, hers);
+            BlockPos found = findPerch(level, h, TREE_LOOK, taken);
             if (found != null) {
                 e.home = found;
                 e.perch = found;
             }
+        }
+        if (e.perch == null && e.mate == null && !taken.isEmpty()) {
+            e.perch = findPerch(level, e.home, PERCH_REACH);
         }
     }
 
@@ -2471,12 +2502,12 @@ final class EagleMind {
      */
     @Nullable
     static BlockPos findPerch(Level level, BlockPos around, int reach) {
-        return findPerch(level, around, reach, null);
+        return findPerch(level, around, reach, List.of());
     }
 
-    /** The same, none within 2 blocks of {@code taken} (its mate's perch). */
+    /** The same, none within 2 blocks of the {@code taken} ones ({@link #takenPerches}). */
     @Nullable
-    private static BlockPos findPerch(Level level, BlockPos around, int reach, @Nullable BlockPos taken) {
+    private static BlockPos findPerch(Level level, BlockPos around, int reach, List<BlockPos> taken) {
         BlockPos best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -2507,7 +2538,7 @@ final class EagleMind {
                     continue;
                 }
                 double score = top + (log ? 3.0 : 0.0) - 0.05 * Math.sqrt(dx * dx + dz * dz);
-                if (score > bestScore && (taken == null || !beside(taken, p.set(x, top, z)))) {
+                if (score > bestScore && !besideAny(taken, p.set(x, top, z))) {
                     bestScore = score;
                     best = new BlockPos(x, top, z);
                 }

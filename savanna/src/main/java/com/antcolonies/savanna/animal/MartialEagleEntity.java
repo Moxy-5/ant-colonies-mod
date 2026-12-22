@@ -132,7 +132,8 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     long fedDay = Long.MIN_VALUE;
     /**
      * Its nest (in its tree's fork: {@code worldgen/EagleNests}), its mate (the pair's other: both kept), and whether it
-     * is a fledgling leaving for a range of its own far off ({@link #fledge}: gone once no one is near). 2026-11-30.
+     * is a fledgling leaving for a range of its own far off ({@link #fledge}: gone once no one is near; never one a player
+     * keeps, {@link #kept}). 2026-11-30.
      */
     @Nullable
     BlockPos nest;
@@ -372,7 +373,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         if (dx * dx + dz * dz > 1.0E-4) {
             movedTick = tickCount;
         }
-        if (!level().isClientSide && leaving && (tickCount + getId()) % 40 == 0 && outOfSight()) {
+        if (!level().isClientSide && leaving && (tickCount + getId()) % 40 == 0 && !kept() && outOfSight()) {
             discard();                                  // a fledgling gone off to a range of its own
             return;
         }
@@ -386,8 +387,14 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         }
         fallDistance = 0.0F;
         holdPrey();
-        if (youngAtHome() && life.age() >= HOME_TICKS) {
-            leaveHome();                                    // its days at home are over
+        if (leaving || youngAtHome() && life.age() >= HOME_TICKS) {     // its days at home are over
+            if (!kept()) {
+                if (!leaving) {
+                    leaveHome();
+                }
+            } else if (mind.offNest()) {
+                settle(leaving ? blockPosition() : nest);
+            }
         }
         mind.tick(played);
     }
@@ -408,7 +415,8 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
 
     /**
      * A fledgling saved on its way (its land unloaded before it was out of sight, as with a short simulation distance, or the
-     * world closed) has left all the same: it does not come back with the land, so none pile up half gone.
+     * world closed) has left all the same: it does not come back with the land, so none pile up half gone. One a player
+     * keeps does.
      */
     @net.neoforged.fml.common.EventBusSubscriber(modid = SavannaMod.MODID)
     public static final class Left {
@@ -417,7 +425,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
 
         @net.neoforged.bus.api.SubscribeEvent
         public static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
-            if (event.loadedFromDisk() && event.getEntity() instanceof MartialEagleEntity e && e.leaving) {
+            if (event.loadedFromDisk() && event.getEntity() instanceof MartialEagleEntity e && e.leaving && !e.kept()) {
                 event.setCanceled(true);
             }
         }
@@ -769,6 +777,8 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
      * sex where it stands (a teen of its life: Neon's juvenile coat, 0.84 of its grown size), which stays round its nest
      * tree {@link #HOME_TICKS}: its nest its perch and roost, short practice flights round the tree, no hunting (its
      * parents feed it unseen) and no breeding; then it leaves ({@link #leaveHome}). A chick with no nest left leaves at once.
+     * A name it was given stays its own, and then it does not leave ({@link #settle}); a lead on it falls off, and does not
+     * keep it (only a name does, or a lead on it while it is tied).
      */
     static void fledge(net.minecraft.server.level.ServerLevel level, MartialEagleChickEntity chick) {
         MartialEagleEntity e = com.antcolonies.savanna.registry.SavannaEntities.MARTIAL_EAGLE.get().create(level);
@@ -779,12 +789,21 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         e.finalizeSpawn(level, level.getCurrentDifficultyAt(chick.blockPosition()), MobSpawnType.BREEDING, null);
         e.life.setUp(false, chick.life().sex(), level.getRandom());
         e.life.setAge(0);                               // a teen: the pale young eagle
+        e.setCustomName(chick.getCustomName());
+        e.setCustomNameVisible(chick.isCustomNameVisible());
         e.nest = chick.nest;
         e.home = chick.nest != null ? chick.nest : chick.blockPosition();
         e.range = YOUNG_RANGE;
         e.soarHeight = YOUNG_SOAR;
         if (chick.nest == null || !(level.getBlockState(chick.nest).getBlock() instanceof com.antcolonies.savanna.block.EagleNestBlock)) {
-            e.leaveHome();
+            if (e.kept()) {
+                e.settle(chick.blockPosition());
+            } else {
+                e.leaveHome();
+            }
+        }
+        if (chick.isLeashed()) {
+            chick.dropLeash(true, true);
         }
         level.addFreshEntity(e);
         chick.discard();
@@ -802,6 +821,25 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         range = EagleMind.RANGE;
         soarHeight = EagleMind.SOAR_HEIGHT;
         leaving = true;
+    }
+
+    /** Whether a player keeps it: named, or on a lead (a lead just loaded is not tied yet). */
+    private boolean kept() {
+        return com.antcolonies.animal.PlayersOwn.is(this) || mayBeLeashed();
+    }
+
+    /**
+     * A young eagle a player keeps does not leave (review R22-40: named, its name was lost, it flew off and was
+     * gone): its days at home over, it gives up the nest, so its parents can breed again, and lives on round this place as
+     * a grown eagle with no nest does: its own perch, a grown one's range and height, and hunting once it is grown.
+     */
+    private void settle(BlockPos at) {
+        leaving = false;
+        nest = null;
+        home = at;
+        range = EagleMind.RANGE;
+        soarHeight = EagleMind.SOAR_HEIGHT;
+        mind.settled();
     }
 
     // --- sounds (vanilla ones, my picks: a whistled call, the rustle of big wings, a scream when hurt) ------------------

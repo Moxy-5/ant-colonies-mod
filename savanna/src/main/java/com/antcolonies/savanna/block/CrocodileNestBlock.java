@@ -211,6 +211,9 @@ public class CrocodileNestBlock extends EggClutchBlock {
             young.life().setUp(true, random);
             young.life().setAge(0);
             young.hatchedBy(mother);
+            if (mother != null && mother.isPersistenceRequired()) {
+                young.setPersistenceRequired();     // the young of a kept one stay too, as a tilapia's do (review R22-39)
+            }
             level.addFreshEntity(young);
             out.add(young);
         }

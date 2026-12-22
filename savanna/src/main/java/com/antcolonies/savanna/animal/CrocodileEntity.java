@@ -1417,7 +1417,8 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         java.util.List<CrocodileEntity> all = level.getEntitiesOfClass(CrocodileEntity.class,
                 getBoundingBox().inflate(SAND_REACH + 4.0, 12.0, SAND_REACH + 4.0), c -> c != this);
         java.util.List<HippoEntity> hippos = hipposWithin(SAND_REACH);
-        if (sandAt != null && LandReady.at(level, sandAt) && sandBank(level, sandAt) && !taken(all, sandAt.getX() + 0.5, sandAt.getZ() + 0.5)
+        // (the land ready 3 blocks round a spot: a bank is known by the water that near it, review R22-43)
+        if (sandAt != null && LandReady.round(level, sandAt, 3) && sandBank(level, sandAt) && !taken(all, sandAt.getX() + 0.5, sandAt.getZ() + 0.5)
                 && !byHippo(hippos, sandAt.getX() + 0.5, sandAt.getZ() + 0.5)) {
             return true;
         }
@@ -1438,11 +1439,12 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
                 if (d > SAND_REACH * SAND_REACH || d >= best) {
                     continue;
                 }
+                p.set(at.getX() + dx, at.getY(), at.getZ() + dz);
+                if (!LandReady.round(level, p, 3)) {
+                    continue;
+                }
                 for (int dy = 0; dy <= 3; dy++) {   // a bank flush with the water or a block or two over it
-                    p.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
-                    if (!LandReady.at(level, p)) {
-                        break;
-                    }
+                    p.setY(at.getY() + dy);
                     if (sandBank(level, p) && !taken(all, p.getX() + 0.5, p.getZ() + 0.5) && !byHippo(hippos, p.getX() + 0.5, p.getZ() + 0.5)) {
                         best = d;
                         sandAt = p.immutable();
@@ -1518,7 +1520,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
 
         @Override
         public boolean canContinueToUse() {
-            return left > 0 && croc.sunTime() && !croc.isInWater() && (croc.tickCount % 20 != 0 || !croc.motherWork());
+            return left > 0 && croc.sunTime() && !croc.isInWater() && ((croc.tickCount + croc.getId()) % 20 != 0 || !croc.motherWork());
         }
 
         @Override
@@ -2688,18 +2690,19 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
     /**
      * Whether a crocodile hunts this: one of Minecraft's animals (no tame pets), one of the savanna's ({@link #landPrey}) or a player (not in creative, not a spectator), not riding
      * or ridden, in the water or within 4 blocks of it (2 until the crocodile came out onto the bank after big prey, 2026-11-15).
+     * Never a player's own animal, of any kind (a named hatchling too, review R22-21).
      */
     static boolean isPrey(CrocodileEntity croc, LivingEntity e) {
-        if (!e.isAlive() || e.isPassenger() || e.isVehicle()) {
+        if (!e.isAlive() || e.isPassenger() || e.isVehicle() || PlayersOwn.is(e)) {
             return false;
         }
         if (e instanceof BarbEntity barb) {
             // the young's food (a hatchling's only prey); a grown crocodile ignores barbs
-            return !croc.life().stage().grown() && barb.isInWater() && isFish(e);
+            return !croc.life().stage().grown() && barb.isInWater();
         }
         if (e instanceof TadpoleEntity tadpole) {
             // the young's food too (2026-11-23, the river tie-up), as a barb
-            return !croc.life().stage().grown() && tadpole.isInWater() && !PlayersOwn.is(tadpole);
+            return !croc.life().stage().grown() && tadpole.isInWater();
         }
         if (croc.life().isYoung()) {
             return false;           // a hatchling hunts barbs and tadpoles only
@@ -2707,7 +2710,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         if (!croc.life().stage().grown()) {
             // a teen hunts fish (animal life cycle step 4) and bullfrogs in the water (2026-11-23, the river tie-up: frogs
             // are a big share of young crocodiles' food); a hatchling (above) is too small for a grown frog
-            return e.isInWater() && (isFish(e) || e instanceof BullfrogEntity && !PlayersOwn.is(e));
+            return e.isInWater() && (isFish(e) || e instanceof BullfrogEntity);
         }
         if (e instanceof CrocodileEntity young) {
             // a grown crocodile eats another's hatchlings in the water (real crocodiles do; their mother guards them)
@@ -2718,8 +2721,8 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
                 return false;
             }
         } else if (isFish(e)) {
-            return e.isInWater();       // a fish, in the water (never one the player brought in a bucket or named)
-        } else if (PlayersOwn.is(e) || !(e instanceof Animal) && !landPrey(e)) {
+            return e.isInWater();       // a fish, in the water
+        } else if (!(e instanceof Animal) && !landPrey(e)) {
             return false;
         }
         return atWater(croc.level(), e, 4) && (e instanceof Player || e instanceof Animal || spared(e) == null);
