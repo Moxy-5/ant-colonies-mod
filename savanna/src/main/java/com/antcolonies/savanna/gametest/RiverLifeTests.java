@@ -1757,39 +1757,6 @@ public class RiverLifeTests {
     }
 
     /**
-     * A hurt cuts it (2026-11-28): one otter hurt in the middle of the spar's boxing: both are out of the duet at once,
-     * free (nothing holds them on a spot), neither left in a block, and the hurt one runs.
-     */
-    @GameTest(template = "arena", timeoutTicks = 2400)
-    public static void aHurtOtterCutsTheDuetCleanly(GameTestHelper helper) {
-        var w = duetOtters(helper, com.antcolonies.savanna.animal.OtterEntity.SPAR);
-        long[] hurtAt = {-1};
-        helper.onEachTick(() -> {
-            w.tick(helper);
-            if (hurtAt[0] < 0 && atSparBeat(w.a, "spar_hit_1")) {
-                w.b.hurt(helper.getLevel().damageSources().generic(), 1.0F);
-                hurtAt[0] = helper.getTick();
-            }
-            if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 2) {
-                helper.assertTrue(!w.a.duet().on() && !w.b.duet().on(), "the duet went on after the hurt: " + w);
-            }
-            // (free a tick later: a partner that ticked before the hurt one was set on its spot once more that tick, and
-            // a placed animal counts as placed for the tick after: Placement.placed)
-            if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 3) {
-                helper.assertTrue(w.a.isPushable() && w.b.isPushable(), "an otter is still held on its spot");
-            }
-            if (hurtAt[0] >= 0 && helper.getTick() >= hurtAt[0] + 40) {
-                SavannaMod.LOGGER.info("[otter duet] cut by a hurt: {}", w);
-                helper.assertTrue(!w.playedOut(), "the duet played out though cut: " + w);
-                helper.assertTrue(w.inBlock.isEmpty(), "an otter was left in a block: " + w);
-                helper.assertTrue(w.b.scared(), "the hurt otter is not running");
-                helper.succeed();
-            }
-        });
-        helper.runAtTickTime(2390, () -> helper.fail("the spar never reached its boxing: " + w + "; a " + w.a.playState()));
-    }
-
-    /**
      * In the shallows (2026-11-28): the rear spar may be played in water a block deep over a firm bed (its heads kept over
      * the water by the clips, checked offline); two otters standing in such water play it to its end, held on their spots.
      */

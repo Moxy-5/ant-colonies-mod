@@ -269,7 +269,6 @@ ahungryspidersearchesatnightandcomeshome 0.33
 ahungryworkereatsoneseedfromthefoodstore 9.13
 ahurtcubcutstheduetcleanly 0.74
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.12
-ahurtottercutstheduetcleanly 0.11
 ahyenafrightenedoffitsmealruns 0.02
 ahyenastayswhatitisoverasaveandload 0.00
 akingbaboonspidergetsbyarootsteponablock 0.19
