@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.animal;
 
 import com.antcolonies.colony.GroundTop;
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.entity.body.Duets;
 import com.antcolonies.gametest.TestIsolation;
 import java.util.ArrayList;
@@ -392,6 +393,9 @@ final class RockPythonHunt {
                 double ox = dx / leg, oz = dz / leg, along = k - done;
                 for (double side : sides) {
                     double sx = b.x + ox * along - oz * side, sz = b.z + oz * along + ox * side;
+                    if (!LandReady.at(p.level(), Mth.floor(sx), Mth.floor(sz))) {
+                        continue;                            // (a family's way home, up to 112 blocks off, may cross land not made yet)
+                    }
                     int y = GroundTop.y(p.level(), Mth.floor(sx), Mth.floor(sz));
                     float home = (float) (Mth.atan2(-oz, -ox) * Mth.RAD_TO_DEG) - 90.0F;   // the young heads home
                     Vec3 spot = new Vec3(sx, y, sz);
@@ -443,6 +447,9 @@ final class RockPythonHunt {
                     continue;                                // (behind the way in lie the trench and the mound)
                 }
                 double sx = in.x + ox * far, sz = in.z + oz * far;
+                if (!LandReady.at(p.level(), Mth.floor(sx), Mth.floor(sz))) {
+                    continue;                                // (land not made yet)
+                }
                 Vec3 spot = new Vec3(sx, GroundTop.y(p.level(), Mth.floor(sx), Mth.floor(sz)), sz);
                 if (Math.abs(spot.y - in.y) > 1.0) {
                     continue;

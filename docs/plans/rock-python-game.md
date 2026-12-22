@@ -11,7 +11,7 @@ no source checking.
   longer, as in real pythons), and one grown spawn in fifteen an old river giant of 10 to 12 blocks in its own darker look.
 - **Its day (a cold-blooded ambusher):** from 7:00 to 10:00 it basks coiled in the open sun (`coil_rest`); from 10:00 to
   16:00 it lies up coiled in shade (under a tree's crown or in tall grass); from 16:00 through the night it is out: it
-  slithers (`slither`, about 2 blocks a second when grown) 12 to 32 blocks to an ambush spot, often by the water, creeping
+  slithers (`slither`, about 2 blocks a second when grown) 12 to 24 blocks to an ambush spot, often by the water, creeping
   the last few blocks (`slither_prowl`), flicks its tongue as it stops (`tongue_flick`, tasting the air) and lies coiled
   in ambush for one to four minutes. No prey yet, so the ambush only waits; then it moves on. It swims across rivers at the
   surface (`swim`), head and crown out.

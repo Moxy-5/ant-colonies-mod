@@ -38,8 +38,10 @@ final class RockPythonMind {
     static final int AMBUSH = 1200, AMBUSH_MORE = 3600;
     /** A rest at least this long ends with a yawn (ticks: a minute). */
     static final int LONG_REST = 1200;
-    /** An ambush spot lies this far off (blocks), and this share of them by the water (within {@link #BY_WATER}). */
-    static final int OUT_NEAR = 12, OUT_FAR = 32;
+    /** An ambush spot lies this far off (blocks), and this share of them by the water (within {@link #BY_WATER}).
+     * Farther than about 28 the look would reach land not made yet and freeze the game (an animal moves once the land 32
+     * blocks round it is made; Minecraft's own search asks nothing). */
+    static final int OUT_NEAR = 12, OUT_FAR = 24;
     static final double TO_WATER = 0.6;
     static final int BY_WATER = 3;
     /** It keeps within this far of the middle of its range (blocks). */

@@ -223,7 +223,8 @@ public final class DrylandsWeather {
         }
         weed.moveTo(at.getX() + 0.5, at.getY() + 0.05, at.getZ() + 0.5, 0, 0);
         weed.look(colour);
-        return level.noCollision(weed) && level.addFreshEntity(weed) ? weed : null;
+        // (whether it fits reads the blocks its body touches and one more all round, which may lie in the next chunk, not made yet)
+        return LandReady.round(level, at, 2) && level.noCollision(weed) && level.addFreshEntity(weed) ? weed : null;
     }
 
     /** The block over a column's ground, under the open sky; null where the land is not loaded. */

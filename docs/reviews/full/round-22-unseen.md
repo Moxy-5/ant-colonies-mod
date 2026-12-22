@@ -649,6 +649,8 @@ elephant's look for water (72 blocks) checks every column it reads: sound.
 **Fix:** ask `LandReady.box` / `LandReady.round` for the few blocks read, as the lion does; for the python, look at most
 24 blocks off instead of 32. The only change in play: a python's walks out are a little shorter.
 
+**Status (2026-12-21, `claude/fix-freezes-6883be`): half fixed: the impala's water and shade, the tumbleweed and the python. Open: the crocodile's two searches (fixed apart, by the session on the crocodile).**
+
 # The other lines, one entry each (none is a new bug)
 
 (Reader's file 13 no. 1.)

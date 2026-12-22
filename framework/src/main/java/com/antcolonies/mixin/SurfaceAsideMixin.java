@@ -17,7 +17,7 @@ import net.minecraft.world.level.chunk.status.ChunkStep;
 import net.minecraft.world.level.chunk.status.WorldGenContext;
 
 /**
- * The one change to Minecraft's own code in the framework: new land's surface step is handed to the spare threads
+ * One of the two changes to Minecraft's own code in the framework ({@link TrialChamberEdgeMixin}): new land's surface step is handed to the spare threads
  * ({@link SurfaceAside}, where the why and the measurements are). Not required: where it cannot be put in (another mod
  * has remade this step), the game runs as it did.
  */

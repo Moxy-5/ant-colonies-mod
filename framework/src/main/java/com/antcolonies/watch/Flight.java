@@ -186,6 +186,9 @@ public final class Flight {
             stand(level, t);
             return;
         }
+        // (With no real player a world stops ticking its animals and blocks after 15 s, and the flight then saw none of the
+        // freezes they make at the edge of new land: BUGS 183 hid from it so.)
+        level.resetEmptyTime();
         int x = start.getX() + (int) Math.round(SPEED * t);
         ChunkPos at = new ChunkPos(x >> 4, start.getZ() >> 4);
         if (!at.equals(held)) {

@@ -979,7 +979,7 @@ final class ImpalaGoals {
                     }
                     for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
                         BlockPos water = new BlockPos(s.getX() + side.getStepX(), w, s.getZ() + side.getStepZ());
-                        if (level.getFluidState(water).is(FluidTags.WATER)) {
+                        if (LandReady.at(level, water) && level.getFluidState(water).is(FluidTags.WATER)) {   // (the block beside may be in land not made yet)
                             banks.add(new BlockPos[] {s, water});
                             break;
                         }
@@ -1217,8 +1217,11 @@ final class ImpalaGoals {
         return best;
     }
 
-    /** How many of the 49 cells within 3 blocks of this one lie in shade (a crown 2 or more blocks over the ground). */
+    /** How many of the 49 cells within 3 blocks of this one lie in shade (a crown 2 or more blocks over the ground); 0 while some of them lie in land not made yet. */
     private static int shadeAround(Level level, BlockPos c) {
+        if (!LandReady.round(level, c, 3)) {
+            return 0;
+        }
         int n = 0;
         for (int dx = -3; dx <= 3; dx++) {
             for (int dz = -3; dz <= 3; dz++) {
