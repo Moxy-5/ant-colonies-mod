@@ -79,15 +79,19 @@ public final class SavannaSpawn {
         long started = System.nanoTime();
         Climate.Sampler sampler = level.getChunkSource().randomState().sampler();
         BlockPos vanilla = sampler.findSpawnPosition();
+        long normal = System.nanoTime();
         int radius = SavannaConfig.SPAWN_SEARCH_RADIUS.get();
         Pair<BlockPos, Holder<Biome>> found = biomes.findBiomeHorizontal(vanilla.getX(), SAMPLE_Y, vanilla.getZ(), radius, 32,
                 b -> b.is(BiomeTags.IS_SAVANNA), level.getRandom(), true, sampler);
+        long nearest = System.nanoTime();
         if (found == null) {
             say("No savanna within " + radius + " blocks of the normal spawn: the normal spawn is kept.");
             return;
         }
         BlockPos inside = spawnPlace(biomes, sampler, vanilla, found.getFirst(), radius);
+        long big = System.nanoTime();
         BlockPos spot = groundNear(level, inside);
+        long ground = System.nanoTime();
         if (spot == null) {
             say("A savanna was found at " + inside.getX() + ", " + inside.getZ() + " but no dry open ground in it: the normal spawn is kept.");
             return;
@@ -101,9 +105,10 @@ public final class SavannaSpawn {
         }
         int away = (int) Math.sqrt(spot.distSqr(new BlockPos(vanilla.getX(), spot.getY(), vanilla.getZ())));
         SavannaMod.LOGGER.info("[savanna spawn] spawn moved to {} {} {} in {}, {} blocks from the normal spawn, about {} blocks in from"
-                        + " the savanna's edge ({} ms)", spot.getX(), spot.getY(), spot.getZ(),
+                        + " the savanna's edge ({} ms: the normal spawn {}, the nearest savanna {}, the big savanna {}, its first land {})", spot.getX(), spot.getY(), spot.getZ(),
                 level.getBiome(spot).unwrapKey().map(k -> k.location().toString()).orElse("?"), away, depth(biomes, sampler, spot),
-                (System.nanoTime() - started) / 1_000_000);
+                (System.nanoTime() - started) / 1_000_000, (normal - started) / 1_000_000, (nearest - normal) / 1_000_000,
+                (big - nearest) / 1_000_000, (ground - big) / 1_000_000);
         pendingMessage = Component.literal("Ant & Termite Colonies: you start in a savanna, " + away
                 + " blocks from where Minecraft would have put you (turn off: spawn_in_savanna in config/antcolonies-common.toml).");
     }
