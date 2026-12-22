@@ -1,0 +1,28 @@
+# The hyena's hunting clips: how they were made, and how to use them
+
+Made offline (no Java yet) by the path in [hunt-animations.md](hunt-animations.md). The makers: `tools/spotted_hyena_hunt.py`
+(the three clips, written as body language), called by `tools/spotted_hyena_anims.py` (Neon's maker, taken from `neon/studio`;
+it writes the game's files: `python tools/spotted_hyena_anims.py game`). Films in the real coats: `tools/hunt_film.py`.
+
+## run_bite (1.68 s, three strides of the sprint)
+
+**The story.** At a full gallop she marks the leg (ears up), her hind legs throw her front up, and she spends that height: she
+falls on the hock, jaws wide, just as the forefoot under her lands to catch her. She wrenches low, heaves up, and as her
+forefeet leave the ground the leg pulls her out long and flat behind it until it tears out of her teeth. Her head flies up,
+the landing costs her a dip, she shakes the sting off, ears up again: again.
+
+**Chosen from three.** Weight and ground was the spine (the bite falls on a foot that is there to take it), with the hunter's
+"mark" and "again" (without them she bites for no reason) and the prey's drag and shake (the leg moves her, not she the leg).
+The critics twice said the hold looked still. The idea behind it was wrong: with a forefoot on the ground nothing can stretch.
+So she now holds on a quarter stride longer, until both forefeet are in the air.
+
+**For the game.**
+- It plays at the sprint's speed (56.4 px, 3.53 blocks a second at size 1) and starts and ends in step with it: start it when the
+  sprint is at 0.00 s of its loop. The hind feet are the sprint's own; the forefeet leave it only while they are in the air.
+- The bite goes to her LEFT: the forefoot that carries her then is the left one. For prey on her right the whole clip must be
+  mirrored, gait and all.
+- The teeth close at 0.58 s (a "hit" note; "bite" at 0.44) and tear loose at 0.86.
+- Made for the impala's near hind shank in its `gallop`, which should be at 0.22 s of its loop when the teeth close, the impala
+  standing 10.7 px to her left and 29.5 px ahead (root to root). It reads well without that match, as a bite and a drag.
+- The prey does not react yet: a stumble or a kick at 0.58 to 0.86 s in the prey's own clip would do more for it than
+  anything left to do on the hyena.

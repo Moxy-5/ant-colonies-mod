@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 from model_parts import euler, mat_mul, mat_vec, rot, transpose, vadd, vsub  # noqa: E402
-from motion_kit import spline, stride  # noqa: E402
+from motion_kit import spline, stage_note, stage_to_world, stride, world_to_stage  # noqa: E402
 
 FEET = ("fl", "fr", "bl", "br")
 
@@ -232,10 +232,90 @@ def run_bite(rig, sprint, t):
     return st
 
 
+# --- a scene on a stage --------------------------------------------------------------------------------------------------
+# (stage px; a hyena's own frame there: its place x, z and its yaw, + to its left; facing stage -z at yaw 0.)
+def rough(t, seed, rate=9.0):
+    """An uneven shiver between about -1 and 1, never the same twice in a clip: muscles under strain."""
+    w = 2.0 * math.pi * rate * t
+    return (0.5 * math.sin(w + seed * 1.7) + 0.33 * math.sin(w * 1.37 + seed * 4.1) + 0.27 * math.sin(w * 0.61 + seed * 2.3))
+
+
+class Role:
+    """One animal's part in a scene: its poses as keys, its place and heading, and its steps. Feet stand on the stage and
+    stay there until a step takes them; the body moves over them.
+    keys   [(t, words)], each a whole pose laid over the standing rest (a word left out is at rest)
+    path   [(t, x, z, yaw)]   where the animal itself is (the game moves it so)
+    steps  [(foot, t0, t1, dx, dz, lift[, turn])]   the foot goes to its standing place + (dx to its left, dz back), as
+           seen from the path at t1 (or, with a 7th number, at that time of the path)
+    slides [(foot, t0, t1, dx, dz)]   the same with the paw on the ground: ploughed along, on purpose"""
+
+    def __init__(self, rig, keys, path, steps, late=None, more=None):
+        self.rig, self.keys, self.path, self.late, self.more = rig, keys, path, late or {}, more
+        self.steps = {f: [] for f in FEET}
+        for st in steps:
+            self.steps[st[0]].append(tuple(st[1:]))
+        for f in FEET:
+            self.steps[f].sort()
+            for a, b in zip(self.steps[f], self.steps[f][1:]):
+                if b[0] < a[1] - 1e-9:
+                    raise SystemExit(f"{f}: a step starts at {b[0]} before the last one ends at {a[1]}")
+
+    def place(self, t):
+        return tuple(spline(t, [(k[0], k[i]) for k in self.path]) for i in (1, 2, 3))
+
+    def _stands(self, f, t, dx, dz):
+        lg = self.rig.legs[f]
+        x, z, yaw = self.place(t)
+        q = stage_to_world((x, z), yaw, (lg["rest_x"] + dx, 0.0, lg["rest_z"] + dz))
+        return [q[0], q[2], yaw]
+
+    def foot(self, f, t):
+        """[x, z, yaw] on the stage, and how high it is lifted (0..1 of its lift, px)."""
+        here, up, toe = self._stands(f, 0.0, 0.0, 0.0), 0.0, 0.0
+        for t0, t1, dx, dz, lift, *at in self.steps[f]:
+            if t < t0:
+                break
+            to = self._stands(f, at[0] if at else t1, dx, dz)
+            if t >= t1:
+                here = to
+                continue
+            u = (t - t0) / (t1 - t0)
+            e = u * u * (3 - 2 * u)
+            here = [a + (b - a) * e for a, b in zip(here, to)]
+            up = lift * math.sin(math.pi * u ** 0.85)    # (up quickly, down onto it)
+            toe = 24.0 * math.sin(math.pi * u) * min(1.0, lift / 2.0)
+        return here, up, toe
+
+    def stance(self, t):
+        st = layered(stance(), _added(t, self.keys, self.late))
+        if self.more:
+            st = layered(st, self.more(t))
+        x, z, yaw = self.place(t)
+        feet, toes, turn = {}, {}, {}
+        for f in FEET:
+            lg = self.rig.legs[f]
+            (fx, fz, fyaw), up, toe = self.foot(f, t)
+            p = world_to_stage((x, z), yaw, (fx, 0.0, fz))
+            feet[f] = [p[0] - lg["rest_x"], up, p[2] - lg["rest_z"]]
+            toes[f] = toe
+            turn[f] = -(fyaw - yaw)                      # (the model's yaw + is to the right)
+        for f, (dx, dy, dz) in st["feet"].items():
+            feet[f] = [feet[f][0] + dx, feet[f][1] + dy, feet[f][2] + dz]
+        st.update(feet=feet, toe={f: toes[f] + st["toe"].get(f, 0.0) for f in FEET}, turn=turn)
+        return st
+
+    def mine(self, t, q):
+        """A stage point in this animal's own frame."""
+        x, z, yaw = self.place(t)
+        return world_to_stage((x, z), yaw, q)
+
+
 # --- into the maker ------------------------------------------------------------------------------------------------------
 def make(rig, sprint, bake):
     """{name: clip} of the hunting clips; bake is the maker's _bake_clip, sprint its gallop's numbers."""
-    return {"run_bite": bake(rig, "run_bite", RUN_BITE, 66, lambda t: build(rig, run_bite(rig, sprint, t)), loop=False)}
+    clips = {"run_bite": bake(rig, "run_bite", RUN_BITE, 66, lambda t: build(rig, run_bite(rig, sprint, t)), loop=False)}
+    clips["run_bite"]["timeline"] = {"0.44": "bite", f"{RUN_BITE_AT:.2f}": "hit"}
+    return clips
 
 
 def into_plan(plan, walks):
