@@ -70,3 +70,28 @@ new grip; 16.4 it rests on the meat; 17.3 up, a paw on the haunch; 19.9 looks le
 - *Down and up.* The body plan has a posture "eating" (`eat_down`, `eat`, `eat_up`), so a change to or from it walks through them.
   Frightened in the middle of the loop, it goes to `eat_up` or the gallop from any moment; the blend was checked.
 - *Would add much:* a strip of meat in its jaws from 5.55 to 11.2 seconds. The model has none, and a clip cannot make one.
+
+## The panting (2026-12-22; the clips are made, the game does not play them yet)
+
+`pant` (15 s, lying, from `rest` and back to it) and `pant_stand` (9.5 s, from `sprint_brake` to `idle`), made by
+`tools/cheetah_pant.py`. The user saw both on film and liked them; the one fault named, a spinning hind leg, is fixed.
+Change the story only for a reason.
+
+**Three versions were drawn, and all three are in it.** "Collapse" is the ground: it falls apart in pieces, front first, ends
+with its chin on its own wrist, and wins itself back in pieces. "Bellows" gave the breath: every breath is written singly and
+runs from the ribs to the loin and the tongue's tip. "Watcher" gave the turning point: it hears a sound, holds its breath to
+listen, and cannot. `pant_stand` keeps a different middle, the foreleg that gives way, so the two never tell one story twice.
+
+**`pant`, second by second.** 0.1 the chest goes; 0.6 the hind feet slip out, the right hip drops; 1.2 to 2.7 the head sinks,
+caught twice; 2.7 chin on the wrist, only the breath moves; 4.4 a swallow; 6.3 a sound, ears first; 6.5 to 8.3 the held breath,
+the belly kicking under it; 8.3 the mouth bursts open, two huge breaths; 11.3 the front is won back in two pushes; 13.3 the
+hind feet come under it one after the other.
+**`pant_stand`.** 0 to 0.8 it stops, the head goes on; hangs, now on one hind leg, now on the other; 3.5 the left foreleg gives
+way; 4.1 to 5 it pushes up, slips back, pushes; 6.6 a swallow; 7.1 to 8.9 the paws come home; one long breath.
+
+**For the code that will play it.**
+- After a kill it lies 15 s (`PANT_TICKS` 300): `rest_down`, then `pant` once, exactly that long, then the meal.
+- After a failed sprint 30 s (`SPENT_TICKS` 600): `pant` once, then `rest` for the other half.
+- `pant_stand` once after `sprint_brake`, where it has no room or no wish to lie down. Then `idle` or `rest_down`.
+- Both play once, never as loops: the breath slows from about 2.8 to 1.2 a second, and a loop would start it over.
+- The lying posture in the body plan already holds `pant`, so any change to or from it is walked through.
