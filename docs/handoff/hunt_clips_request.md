@@ -1,8 +1,10 @@
 # The hunting animations that do not exist yet (2026-12-22)
 
 The user: "the issue i find with the hunting is there are missing animations". Checked the same day: every hunter's and prey's clip
-file in the game against `neon/studio`. Everything Neon made is already in the game, so what is listed here has to be made. Who makes
-which is the user's call; two makers never take the same animal at once.
+file in the game against `neon/studio`. Everything Neon made is already in the game, so what is listed here has to be made.
+
+**Taken by Claude (22 December 2026, the user's yes): parts 1 to 4, `docs/plans/hunt-animations.md`.** Neon: the lioness, impala, warthog,
+gemsbok, cheetah and hyena are being animated in Claude's sessions until this line is gone. Part 5, the new models, is yours.
 
 **Whole today:** lions on a buffalo (holds on both sides) and the cheetah on an impala (three duets). They are the measure for the rest.
 
