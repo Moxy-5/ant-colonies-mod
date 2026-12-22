@@ -151,33 +151,41 @@ def gait_stance(sp, t, rests):
 # prey's long drag (the leg moves her, not she the leg) and its shake.
 RUN_BITE = 1.68                      # three strides of the sprint: it starts and ends in step with it
 RUN_BITE_AT = 0.58                   # the teeth close
+HELD = 0.86                          # the last moment she has it
 _RUN_BITE = [
     (0.00, {}),
     (0.20, dict(at=[0, -.5, .3], body=[1, 0, 0], neck=[4, -6, 0], head=[7, -14, 3], jaw=-12, ear_back=-22, tail=[8, 10, 12])),
-    (0.38, dict(at=[-1, .8, 2], body=[-7, 5, -5], chest=[-7, 6, 0], hips=[8, -4, 0], neck=[-26, -14, 0], head=[18, -24, 6],
-                jaw=-8, ear_back=-20, tail=[-25, -10, -5], sway=[-8, -8, -6])),
-    (0.49, dict(at=[.8, .4, .2], body=[1.2, -6, 4], chest=[-3, -14, 4], hips=[4, 6, -2], neck=[-10, -26, 0], head=[4, -30, 18],
-                jaw=20, ear_back=32, hackle=.12, tail=[10, 10, 5], sway=[10, 6, 2])),
-    (0.58, dict(at=[1.4, -.9, -2.6], body=[8, -11, 10], chest=[1, -14, 6], hips=[-4, 15, -12], neck=[-2, -24, 0],
-                head=[9, -24, 12], jaw=-9, ear_back=32, hackle=.2, tail=[45, 30, 20], sway=[22, 16, 10])),
-    (0.67, dict(at=[1.2, -1.9, -2.9], body=[5, -10, 3], chest=[1, -14, 4], hips=[-2, 14, -9], neck=[22, -20, 0],
-                head=[-10, -20, 16], jaw=-10, ear_back=34, hackle=.1, tail=[30, 36, 34], sway=[30, 26, 20])),
-    (0.745, dict(at=[.9, -1.3, -2.9], body=[3, -7, 0], chest=[1, -13, 2], hips=[0, 12, -6], neck=[26, -21, 0],
-                head=[-19, -20, 20], jaw=-9, ear_back=34, hackle=.05, tail=[16, 22, 30], sway=[24, 28, 26])),
-    (0.80, dict(at=[.4, -1.1, -1.4], body=[2, -4, -2], chest=[-1, -2, -5], hips=[0, 2, 2], neck=[-20, 2, 0],
-                head=[-44, 4, -26], jaw=20, ear_back=-6, hackle=.1, tail=[-14, 10, 30], sway=[-10, 4, 22])),
-    (0.90, dict(at=[-.5, -.7, 1.2], body=[2, 3, -3], chest=[1, 4, -2], hips=[-1, -3, 0], neck=[-15, 12, 0],
-                head=[-22, 18, -14], jaw=2, ear_back=-14, tail=[14, 4, 4], sway=[-18, -16, -8])),
-    (1.03, dict(at=[.2, -.5, .5], body=[1, 0, 0], chest=[0, -2, 3], neck=[0, -5, 0], head=[7, -9, 24], jaw=-10, ear_back=0,
-                tail=[10, 12, 14], sway=[8, 2, -6])),
-    (1.13, dict(at=[-.2, -.4, .4], chest=[0, 3, -3], neck=[0, 5, 0], head=[8, 9, -20], jaw=-8, ear_back=6,
-                tail=[6, 8, 10], sway=[-9, -9, -2])),
-    (1.22, dict(at=[0, -.2, .2], chest=[-1, -1, 1], neck=[-3, -3, 0], head=[5, -6, 8], jaw=-10, ear_back=-12,
+    (0.37, dict(at=[-.8, .6, .9], body=[-4, 4, -4], chest=[-4, 5, 0], hips=[5, -3, 0], neck=[-22, -12, 0], head=[17, -22, 5],
+                jaw=-8, ear_back=-20, tail=[2, -6, -4], sway=[-8, -8, -6])),
+    (0.49, dict(at=[.8, .4, .2], body=[1.2, -6, 4], chest=[-3, -14, 4], hips=[4, 6, -2], neck=[-10, -26, 0], head=[4, -30, 14],
+                jaw=22, ear_back=32, hackle=.12, tail=[14, 8, 2], sway=[10, 6, 2])),
+    (0.58, dict(at=[1.4, -.9, -2.6], body=[9, -11, 10], chest=[1, -14, 6], hips=[-4, 15, -12], neck=[-2, -24, 0],
+                head=[9, -24, 12], jaw=-8, ear_back=32, hackle=.2, tail=[45, 30, 20], sway=[22, 16, 10])),
+    (0.66, dict(at=[1.2, -2.0, -2.6], body=[9, -10, 7], chest=[1, -13, 5], hips=[-5, 14, -10], neck=[3, -22, 0],
+                head=[-8, -23, 20], jaw=-11, ear_back=34, hackle=.18, tail=[44, 38, 34], sway=[28, 26, 20])),
+    (0.76, dict(at=[1.2, -1.2, -3.0], body=[2, -8, 1], chest=[-1, -11, 0], hips=[2, 11, -5], neck=[14, -20, 0],
+                head=[-16, -17, 26], jaw=-9, ear_back=34, hackle=.1, tail=[18, 26, 34], sway=[16, 24, 26])),
+    (HELD, dict(at=[1.4, -1.9, -6.0], body=[5, -7, -4], chest=[1, -8, -3], hips=[-3, 5, 3], neck=[27, -18, 0],
+                head=[-7, -15, 6], jaw=-11, ear_back=36, hackle=.02, tail=[-16, -4, 14], sway=[-4, 8, 20])),
+    (0.945, dict(at=[.3, -.6, -.8], body=[-1, 0, -5], chest=[-4, 0, -5], hips=[1, 0, 3], neck=[-17, 4, 0],
+                 head=[-38, 6, -24], jaw=20, ear_back=-4, hackle=.12, tail=[-14, -4, 18], sway=[-16, -4, 14])),
+    (1.03, dict(at=[-.4, -.6, .8], body=[1, 4, -3], chest=[0, 5, -2], hips=[0, -3, 0], neck=[-9, 12, 0],
+                head=[-14, 18, -10], jaw=2, ear_back=-12, tail=[14, 2, 0], sway=[-18, -18, -10])),
+    (1.12, dict(at=[.3, -.9, .5], body=[2, 0, 0], chest=[1, -3, 4], neck=[5, -7, 0], head=[13, -11, 28], jaw=-10, ear_back=2,
+                tail=[12, 14, 14], sway=[9, 2, -8])),
+    (1.21, dict(at=[-.3, -.7, .4], body=[1, 0, 0], chest=[0, 4, -4], neck=[4, 7, 0], head=[12, 10, -24], jaw=-7, ear_back=8,
+                tail=[6, 8, 10], sway=[-10, -10, -2])),
+    (1.29, dict(at=[.1, -.3, .2], chest=[-1, -1, 1], neck=[-2, -3, 0], head=[6, -6, 10], jaw=-10, ear_back=-10,
                 tail=[10, 10, 8], sway=[4, 7, 9])),
-    (1.42, dict(at=[0, 0, .3], body=[-1, 0, 0], chest=[-3, -1, 0], neck=[-9, -5, 0], head=[8, -11, 0], jaw=-12, ear_back=-22,
+    (1.45, dict(at=[0, 0, .3], body=[-1, 0, 0], chest=[-3, -1, 0], neck=[-9, -7, 0], head=[9, -14, 0], jaw=-12, ear_back=-22,
                 tail=[14, 14, 12])),
     (1.68, {}),
 ]
+# While she has it, her teeth are on the leg and the leg is what moves (the impala's own gallop, its near hind shank from
+# 0.22 s of that clip on; model px): low, kicked up, then swung forward under it once her forefeet are off the ground, which
+# is when it can really pull her out long. (The first idea let go at 0.77, with a foot still down: nothing could stretch.)
+_LEG_HELD = [(0.55, [8.4, 8.6, -16.6]), (0.58, [8.4, 8.2, -17.0]), (0.64, [8.2, 8.5, -16.7]), (0.70, [8.1, 9.8, -17.1]),
+             (0.76, [8.0, 10.7, -18.4]), (0.82, [8.0, 8.9, -20.3]), (0.90, [8.0, 7.7, -23.4])]
 # how far behind the head's time each part answers (s): the head leads, the tail's tip is last
 _LATE = {"chest": [.012] * 3, "hips": [.02] * 3, "ear_back": .015, "hackle": .05, "tail": [.02, .045, .07], "sway": [.025, .05, .08]}
 
@@ -206,8 +214,20 @@ def _added(t, keys, late, drop=None):
 
 
 def run_bite(rig, sprint, t):
-    """run_bite at t: the sprint's own feet, the bite laid over it."""
-    return layered(gait_stance(sprint, t, rig.legs), _added(t, _RUN_BITE, _LATE, drop=(0.49, RUN_BITE_AT)))
+    """run_bite at t: the sprint's own feet, the bite laid over it; while the teeth hold, the body hangs from them."""
+    def laid(t):
+        return layered(gait_stance(sprint, t, rig.legs), _added(t, _RUN_BITE, _LATE, drop=(0.49, RUN_BITE_AT)))
+    st = laid(t)
+    held = track(t, [(RUN_BITE_AT - .05, 0.0), (RUN_BITE_AT, 1.0), (HELD, 1.0), (HELD + .11, 0.0)])
+    if held:                                             # (torn loose, she springs back from where the leg had pulled her to)
+        k = min(t, HELD)
+        off = vsub(track(k, _LEG_HELD), jaw_point(rig, build(rig, laid(k))))
+        st["at"] = [a + held * o for a, o in zip(st["at"], off)]
+        lead = min(0.0, st["at"][2] + 2.0)               # forefeet in the air are carried on with her, and hang low
+        low = 1.0 - 0.72 * min(1.0, -lead / 2.5)          # (a leg folded into a body this low flips); one down stays
+        st["feet"] = {f: ([x, y * low, z + min(1.0, y / 2.5) * lead * 0.8] if f in ("fl", "fr") else [x, y, z])
+                      for f, (x, y, z) in st["feet"].items()}
+    return st
 
 
 # --- into the maker ------------------------------------------------------------------------------------------------------
