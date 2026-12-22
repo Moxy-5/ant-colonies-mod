@@ -3209,13 +3209,12 @@ public class SavannaWorldTests {
 
     /**
      * No vanilla mobs in the savanna (the user, 2026-11-21): the savanna's biomes and its own river and floodplain list no
-     * Minecraft mob in any spawn group but the chicken (it hunts termites) and the armadillo; plains keep their cows; no
+     * Minecraft mob in any spawn group (chickens and armadillos out too since 2026-12-22, for now); plains keep their cows; no
      * savanna village grows there, no patrol comes and no pillager outpost grows (plains keep theirs).
      */
     @GameTest(template = "arena", timeoutTicks = 20)
     public static void savannaHasNoVanillaMobs(GameTestHelper helper) {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        java.util.Set<String> kept = java.util.Set.of("minecraft:chicken", "minecraft:armadillo");
         StringBuilder wrong = new StringBuilder();
         for (String id : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:savanna_river",
                 "antcolonies:savanna_floodplain", "antcolonies:dry_savanna", "antcolonies:deadwood_flats", "antcolonies:red_thornveld", "antcolonies:rocky_steppe",
@@ -3224,7 +3223,7 @@ public class SavannaWorldTests {
             for (net.minecraft.world.entity.MobCategory group : net.minecraft.world.entity.MobCategory.values()) {
                 for (var spawn : biome.value().getMobSettings().getMobs(group).unwrap()) {
                     String kind = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(spawn.type).toString();
-                    if (kind.startsWith("minecraft:") && !kept.contains(kind)) {
+                    if (kind.startsWith("minecraft:")) {
                         wrong.append(" ").append(id).append(" ").append(kind);
                     }
                 }
@@ -3242,10 +3241,6 @@ public class SavannaWorldTests {
         }
         if (!biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).is(BiomeTags.HAS_PILLAGER_OUTPOST)) {
             wrong.append(" plains lost their pillager outposts (only the savanna should change)");
-        }
-        var savanna = biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.SAVANNA).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).unwrap();
-        if (savanna.stream().noneMatch(s -> s.type == net.minecraft.world.entity.EntityType.CHICKEN)) {
-            wrong.append(" the savanna lost its chickens");
         }
         if (biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).unwrap()
                 .stream().noneMatch(s -> s.type == net.minecraft.world.entity.EntityType.COW)) {
