@@ -373,7 +373,7 @@
     },
     {
      "t": 4.89,
-     "name": "giggle",
+     "name": "slips",
      "kind": "event"
     },
     {
@@ -382,7 +382,7 @@
      "kind": "event"
     },
     {
-     "t": 6.72,
+     "t": 6.8,
      "name": "swallowed",
      "kind": "event"
     }

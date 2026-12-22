@@ -26,3 +26,31 @@ So she now holds on a quarter stride longer, until both forefeet are in the air.
   standing 10.7 px to her left and 29.5 px ahead (root to root). It reads well without that match, as a bite and a drag.
 - The prey does not react yet: a stumble or a kick at 0.58 to 0.86 s in the prey's own clip would do more for it than
   anything left to do on the hyena.
+
+## feed_tug (10.92 s, a duet over one leg of meat; `tools/spotted_hyena_tug.py`)
+
+**The story.** The young brown one (A) and the old grey one (B) have the same leg in their teeth. B sits back and A is yanked
+flat. A long strain: B hauls once, then shakes it like a dog, while A sneaks her hind feet under her. B gets up to set one
+foot better, and in that moment A throws herself back: the old one is towed along like a rug. A has it! She hangs her whole
+weight on it and starts to laugh, and you cannot laugh with your mouth shut: with every "hee" the leg slips a step through her
+teeth, and then it is gone. Both go over backward. B tosses the leg up and swallows it, with one gulp that sticks. A looks for
+it under herself. B burps. A goes and smells her breath, and B looks the other way.
+
+**Chosen from three.** "She giggled" (told from the one who loses) is the spine: the joke comes from what a hyena is, it reads
+without a word, and the lead changes twice without tricks. From the version about weight: the leg is stiff and joins the two,
+so what one does goes through the other, and the breath check as the ending. From real footage: long strains, feet moved one at
+a time, and the lead lost by lifting a foot. The greedy one's trick ("Look, a lion!") was a good joke but needs the viewer to
+read a pretended glance, and two whirling turns.
+
+**Four rounds of critics** took out: a leg that let go without throwing anybody, a tow that glided, the one who waits standing
+like a statue, a laugh that was only in the jaw (now it runs through her whole body and shakes B too), and a swallow in even
+little bites.
+
+**For the game.**
+- Two clips on one stage, `feed_tug_a` and `feed_tug_b`, with the travel in their stage notes, and the duet table
+  (`duets/spotted_hyena.json`): both 22 px from the middle, face to face, a clear circle of 63 px at size 1.
+- The leg of meat is its own small clip: `spotted_hyena_tug_leg.animation.json` (`feed_tug`) for the model `carcass_chunk_leg`,
+  its root at the scene's middle, turned as A's stage. It shrinks to nothing as it is swallowed (6.64 to 6.72 s).
+- Sound notes in the clips: A "laugh" 4.42; B "crunch" 6.03 and "burp" 7.69. Beats in the duet table: yank .74, heave 2.86,
+  giggle 4.89 (the leg is free), sits 5.22, swallowed 6.72.
+- A is the eager one, B the older or stronger one: B always gets the leg.
