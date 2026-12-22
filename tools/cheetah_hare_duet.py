@@ -14,6 +14,7 @@ trick that works once, the carrying and the paw that stays.
     python tools/cheetah_hare_duet.py keys c|h [t0 t1]        the key poses alone, each with the other as it is at that moment
     python tools/cheetah_hare_duet.py sheet A B N [black] [cams=side,three] [half=24] [out=x.png]
     python tools/cheetah_hare_duet.py film out.mp4 [A B] [slow=3] [cams=side,three] [half=26]
+    python tools/cheetah_hare_duet.py watch out [A B] [cams=side,three] [half=24]     a file for each camera to look at
     python tools/cheetah_hare_duet.py deep | feet             how deep they are in each other and the ground; feet out of reach
     python tools/cheetah_hare_duet.py bake                    both clips and the duet into the game's files (then: duets.py write cheetah)
 """
@@ -49,9 +50,9 @@ def spot(pl):
 
 # === when =================================================================================================================
 T = dict(sit=1.12, slide=1.36, dig=1.56, under=2.32, plough=2.60, brake=2.92, stop=3.18, sniff=3.42, sniff2=3.78, tall=4.10, tall2=4.42,
-         other=4.72, touch=5.02, ear=5.10, back=5.52, stare=6.08, whirl=6.36, waits=6.60, waits2=6.74, hook=6.92, after=7.18, fold=7.72,
+         other=4.72, touch=5.02, ear=5.10, back=5.52, stare=6.08, whirl=6.36, waits=6.60, waits2=6.74, hook=6.93, after=7.18, fold=7.72,
          held=8.72, rise=9.10, carry=9.50, carry2=10.36, lower=10.86, laid=11.10, paw=11.50, unsure=11.86, down=12.02, paw2=12.80, end=LEN)
-HT = dict(load=1.96, off=2.07, apex=2.36, twist=2.64, land=2.82, squash=2.92, flat=3.08, ear=5.10, load2=6.12, off2=6.21, apex2=6.56, hook=6.92,
+HT = dict(load=1.96, off=2.07, apex=2.42, twist=2.64, land=2.82, squash=2.92, flat=3.08, ear=5.10, load2=6.12, off2=6.21, apex2=6.59, hook=6.93,
           over=7.04, back=7.17, lies=7.36, held=7.72, drag=10.72)
 STAND = (0.0, 40.0, -180.0)                                   # where she stops and looks for it
 HID = (-1.0, 8.0, 0.0)                                       # where it lies hidden
@@ -388,6 +389,15 @@ def hare_keys():
             T["held"]: h_lies(0, 1, 5), T["carry"]: h_hang(), T["carry2"] + 0.1: h_hang(), HT["drag"]: h_drag(), T["laid"]: h_dead(), LEN: h_dead()}
 
 
+_K = {}
+
+
+def hare_keys_at(t):
+    if not _K:
+        _K.update(hare_keys())
+    return _K[t]
+
+
 # === the running ==============================================================================================================
 def ways():
     """Both their ways over the ground while they run."""
@@ -470,7 +480,16 @@ class Film:
         p["ribs"] = {"scale": [1 + 0.075 * b, 1 + 0.045 * b, 1.0]}
         p["belly"] = {"scale": [1 + 0.05 * b, 1 + 0.04 * b, 1.0]}
 
+    def hop(self, t, p, pl):
+        """In the air nothing holds it: up and down as a thrown stone goes."""
+        for a, top, b, last in ((HT["off"], HT["apex"], HT["land"], 1.0), (HT["off2"], HT["apex2"], HT["hook"], 1.0)):
+            if a < t < b:
+                y0, y1, y2 = (H.point(*hare_keys_at(k), "hips")[1] for k in (a, top, b))
+                y = y1 - ((y1 - y0) * ((t - top) / (a - top)) ** 2 if t < top else (y1 - y2) * ((t - top) / (b - top)) ** 2)
+                hk.add(p, "hips", position=[0.0, y - H.point(p, pl, "hips")[1], 0.0])
+
     def hare_life(self, t, p, pl):
+        self.hop(t, p, pl)
         k = kicks(t)
         if k:
             hk.add(p, "thigh_left", rotation=[-58 * k, 0, 0])
@@ -507,6 +526,48 @@ class Film:
 
 
 _F = None
+
+
+def _draw(job):
+    """One stretch of a film, one picture a moment and a camera."""
+    import hunt_film as hf
+    rows, cams, at, half, w, h, out = job
+    by = {t: (c, q) for t, c, q in rows}
+    ac = [hf.Actor("cheetah", lambda t: by[t][0]), hf.Actor("scrub_hare", lambda t: by[t][1])]
+    ts = [r[0] for r in rows]
+    hf._shots(ac, ts, cams, w, h, False, lambda t: at[t], lambda k, cam, jpg: (Path(out) / f"{cam}_{round(ts[k] * 90):05d}.jpg").write_bytes(jpg), half_px=half)
+
+
+def watch(path, t0, t1, cams, half, slow=3, w=960, h=600, parts=5):
+    """A film for the eye, a file for each camera, 30 pictures a second: at the game's speed, then slower. Drawn in parts at once."""
+    import subprocess
+    import tempfile
+    from concurrent.futures import ThreadPoolExecutor
+    from multiprocessing import Pool
+    ks = list(range(round(t0 * 90), round(t1 * 90)))
+    got = [(t, C.boxes(*c), H.boxes(*q)) for t, c, q in frames([k / 90 for k in ks])]
+    mid = [[(min(p[i] for b in r[1:] for _, cs, _ in b for p in cs) + max(p[i] for b in r[1:] for _, cs, _ in b for p in cs)) / 2 for i in range(3)] for r in got]
+    at = {}
+    for t, *_ in got:
+        ws = [math.exp(-((r[0] - t) / 0.35) ** 2) for r in got]
+        at[t] = [sum(a * m[i] for a, m in zip(ws, mid)) / sum(ws) for i in range(3)]
+    n = math.ceil(len(got) / parts)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
+        jobs = [(got[i:i + n], cams, at, half, w, h, work) for i in range(0, len(got), n)]
+        with Pool(len(jobs)) as pool:
+            pool.map(_draw, jobs)
+
+        def cut(cam):
+            order = [k for k in ks if k % 3 == 0]
+            order += [order[-1]] * 15 + (ks if slow == 3 else [])
+            lst = Path(work) / f"{cam}.txt"
+            lst.write_text("".join(f"file '{cam}_{k:05d}.jpg'\nduration 0.0333333\n" for k in order), encoding="utf-8")
+            out = f"{path}_{cam}.mp4"
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-r", "30", "-c:v", "libx264", "-crf", "21", "-pix_fmt", "yuv420p",
+                            "-movflags", "+faststart", out], check=True)
+            print("wrote", out, len(order) / 30, "s")
+        with ThreadPoolExecutor() as ex:
+            list(ex.map(cut, cams))
 
 
 def film():
@@ -562,6 +623,9 @@ def main(a):
         ts = sorted({t0 + k / 60 for k in range(round((t1 - t0) * 60))} | ({t0 + k / (30 * slow) for k in range(round((t1 - t0) * 30 * slow))} if slow > 1 else set()))
         got = [(t - t0, c, h) for t, c, h in frames(ts)]
         hf.film(actors(got), t1 - t0, a[1], cams=cams, slow=slow, follow="close", half=half or 26, title=o.get("title", ""))
+    elif a[0] == "watch":
+        t0, t1 = num if len(num) == 2 else (0.0, LEN)
+        watch(a[1], t0, t1, cams, half or 24, slow=int(o.get("slow", 3)))
     elif a[0] == "deep":
         ts = [round(k * 0.05, 4) for k in range(round(LEN / 0.05) + 1)]
         pairs, ground = {}, {}

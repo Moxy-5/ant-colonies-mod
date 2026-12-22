@@ -119,6 +119,8 @@ def _page(actors, times, w, h, black, follow, fov):
         mid.append([(min(p[i] for p in ps) + max(p[i] for p in ps)) / 2 for i in range(3)])
     if follow == 'each':                                   # (stills: every picture framed on its own animals)
         at = mid
+    elif callable(follow):                                 # (the maker says where the camera looks: for a film drawn in parts)
+        at = [list(follow(t)) for t in times]
     elif follow == 'close':                                # (the camera keeps with them, its own way smoothed over about a second)
         at = []
         for t in times:
