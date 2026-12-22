@@ -1,0 +1,586 @@
+{
+ "model": "african_rock_python",
+ "about": "African Rock Python (Python sebae) body plan (legless family; first snake). Base 1.0x = 8.0 blocks (128.0 px at 16 px = 1 block), Hero Heavy (~14.5:1) 28-segment constrictor scaling in-game from 4.0b (0.50x juvenile) through 6-9b (adults) up to 12.0b (1.50x ancient giant). Includes both approved threat postures: alert_hiss (open-ground S-coil feint) and alert_turret (coiled fortress).",
+ "family": "legless",
+ "root": "root",
+ "forebody": "body_1",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "jaw"
+  ]
+ },
+ "chain": [
+  "head",
+  "neck_1",
+  "neck_2",
+  "body_1",
+  "body_2",
+  "body_3",
+  "body_4",
+  "body_5",
+  "body_6",
+  "body_7",
+  "body_8",
+  "body_9",
+  "body_10",
+  "body_11",
+  "body_12",
+  "body_13",
+  "body_14",
+  "body_15",
+  "body_16",
+  "body_17",
+  "body_18",
+  "tail_1",
+  "tail_2",
+  "tail_3",
+  "tail_4",
+  "tail_5",
+  "tail_6",
+  "tail_7",
+  "tail_8"
+ ],
+ "legs": {},
+ "bones": {
+  "root": "root",
+  "body_1": "body_1",
+  "neck_2": "neck_2",
+  "neck_1": "neck_1",
+  "head": "head",
+  "brow_left": "brow_left",
+  "eye_left": "eye_left",
+  "pupil_left": "pupil_left",
+  "brow_right": "brow_right",
+  "eye_right": "eye_right",
+  "pupil_right": "pupil_right",
+  "jaw": "jaw",
+  "tongue_base": "tongue_base",
+  "tongue_fork": "tongue_fork",
+  "tongue_tip_left": "tongue_tip_left",
+  "tongue_tip_right": "tongue_tip_right",
+  "body_2": "body_2",
+  "body_3": "body_3",
+  "body_4": "body_4",
+  "body_5": "body_5",
+  "body_6": "body_6",
+  "body_7": "body_7",
+  "body_8": "body_8",
+  "body_9": "body_9",
+  "body_10": "body_10",
+  "body_11": "body_11",
+  "body_12": "body_12",
+  "body_13": "body_13",
+  "body_14": "body_14",
+  "body_15": "body_15",
+  "body_16": "body_16",
+  "body_17": "body_17",
+  "body_18": "body_18",
+  "tail_1": "tail_1",
+  "tail_2": "tail_2",
+  "tail_3": "tail_3",
+  "tail_4": "tail_4",
+  "tail_5": "tail_5",
+  "tail_6": "tail_6",
+  "tail_7": "tail_7",
+  "tail_8": "tail_8"
+ },
+ "postures": {
+  "about": "Posture state machine (ClipMap): head-led transitions for casual coiled lounge and deep cinnamon-roll sleep, plus hiss-feint, turret fortress, and constriction.",
+  "standing": {
+   "hold": "idle"
+  },
+  "coiled": {
+   "hold": "coil_rest",
+   "down": "coil_in",
+   "up": [
+    "coil_out"
+   ]
+  },
+  "sleeping": {
+   "hold": "sleep",
+   "down": "sleep_in",
+   "up": [
+    "sleep_out"
+   ]
+  },
+  "alert_hiss": {
+   "hold": "alert_hiss",
+   "down": "alert_hiss_in",
+   "up": [
+    "alert_hiss_out"
+   ]
+  },
+  "alert_turret": {
+   "hold": "alert_turret",
+   "down": "alert_turret_in",
+   "up": [
+    "alert_turret_out"
+   ]
+  },
+  "constricting": {
+   "hold": "constrict",
+   "down": "constrict_in",
+   "up": [
+    "constrict_out"
+   ]
+  }
+ },
+ "gaits": {
+  "about": "The game's gaits (framework entity/body/Gaits; merged 2026-11-30, my picks): 'order' the moving gaits slowest first, each picked once the snake goes faster than its 'from' (px a second at size 1, as checks.walks, which holds each clip's own speed), its clip played at the speed its wave needs within 'min' and 'max'. slither_prowl is the stalk, used by name only.",
+  "order": [
+   "slither",
+   "slither_fast"
+  ],
+  "slither": {
+   "min": 0.4,
+   "max": 1.5,
+   "change": {
+    "slither_fast": 0.04
+   }
+  },
+  "slither_fast": {
+   "from": 40.0,
+   "min": 0.7,
+   "max": 1.6,
+   "change": {
+    "slither": 1.23
+   }
+  },
+  "slither_prowl": {
+   "min": 0.4,
+   "max": 1.4
+  }
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py. The blend is the game's (RockPythonEntity.BLEND, 12 ticks = 0.60 s). Switches beyond the clip map's own: the coil and the turret straight into each other, the strike straight from the hiss, a flight straight out of a coil or a hiss, the tongue as it stops (2026-12-02, docs/plans/rock-python-game.md).",
+  "px": 0.0625,
+  "water": [
+   "swim"
+  ],
+  "surface": 4.5,
+  "surface_marks": [
+   {
+    "label": "snout",
+    "bone": "head",
+    "at": [
+     0.0,
+     3.0,
+     -64.0
+    ]
+   },
+   {
+    "label": "midbody",
+    "bone": "body_8",
+    "at": [
+     0.0,
+     7.5,
+     -14.0
+    ]
+   },
+   {
+    "label": "tail",
+    "bone": "tail_8",
+    "at": [
+     0.0,
+     0.9,
+     64.0
+    ]
+   }
+  ],
+  "wave": [
+   "swim"
+  ],
+  "walks": {
+   "slither": 32.149,
+   "slither_prowl": 24.407,
+   "slither_fast": 47.928
+  },
+  "walk_clips": [
+   "slither",
+   "slither_prowl",
+   "slither_fast"
+  ],
+  "body_bones": [
+   "body_1",
+   "body_2",
+   "body_3",
+   "body_4",
+   "body_5",
+   "body_6",
+   "body_7",
+   "body_8",
+   "body_9",
+   "body_10",
+   "body_11",
+   "body_12",
+   "body_13",
+   "body_14",
+   "body_15",
+   "body_16",
+   "body_17",
+   "body_18"
+  ],
+  "hide_in": [
+   "head",
+   "jaw"
+  ],
+  "hidden_at_rest": [
+   "tongue_base",
+   "tongue_fork",
+   "tongue_tip_left",
+   "tongue_tip_right"
+  ],
+  "jaw": {
+   "bone": "jaw",
+   "flag_below": -0.5
+  },
+  "reach": [
+   {
+    "clip": "tongue_flick",
+    "bone": "tongue_tip_left",
+    "past_z": -64.0,
+    "past_label": "snout",
+    "label": "forked tongue"
+   },
+   {
+    "clip": "tongue_flick",
+    "bone": "tongue_fork",
+    "past_z": -64.0,
+    "past_label": "snout",
+    "label": "forked tongue"
+   }
+  ],
+  "switches": [
+   [
+    "idle",
+    "slither"
+   ],
+   [
+    "slither",
+    "idle"
+   ],
+   [
+    "idle",
+    "slither_prowl"
+   ],
+   [
+    "slither_prowl",
+    "idle"
+   ],
+   [
+    "slither_prowl",
+    "slither"
+   ],
+   [
+    "slither",
+    "slither_prowl"
+   ],
+   [
+    "slither",
+    "slither_fast"
+   ],
+   [
+    "slither_fast",
+    "slither"
+   ],
+   [
+    "idle",
+    "tongue_flick"
+   ],
+   [
+    "tongue_flick",
+    "idle"
+   ],
+   [
+    "idle",
+    "strike_lunge"
+   ],
+   [
+    "alert_hiss",
+    "strike_lunge"
+   ],
+   [
+    "strike_lunge",
+    "idle"
+   ],
+   [
+    "strike_lunge",
+    "constrict_in"
+   ],
+   [
+    "idle",
+    "gape_yawn"
+   ],
+   [
+    "gape_yawn",
+    "idle"
+   ],
+   [
+    "slither",
+    "swim"
+   ],
+   [
+    "swim",
+    "slither"
+   ],
+   [
+    "idle",
+    "death"
+   ],
+   [
+    "coil_rest",
+    "alert_turret"
+   ],
+   [
+    "alert_turret",
+    "coil_rest"
+   ],
+   [
+    "alert_hiss",
+    "strike_lunge"
+   ],
+   [
+    "strike_lunge",
+    "alert_hiss_in"
+   ],
+   [
+    "coil_out",
+    "slither_fast"
+   ],
+   [
+    "alert_hiss",
+    "slither_fast"
+   ],
+   [
+    "slither",
+    "tongue_flick"
+   ],
+   [
+    "slither_prowl",
+    "tongue_flick"
+   ],
+   [
+    "gape_yawn",
+    "slither"
+   ],
+   [
+    "swim",
+    "idle"
+   ],
+   [
+    "idle",
+    "swim"
+   ]
+  ],
+  "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/RockPythonEntity.java"
+ },
+ "duets": {
+  "about": "Synchronized 2-actor hunting, constriction & swallowing choreography authored in one shared 16 px = 1 block stage frame (tools/python_piglet_duet.py).",
+  "python_eat_piglet": {
+   "about": "18-second 6-Act African Rock Python predation duet: ambush & zero-slide piglet approach -> lightning bite-anchor strike & throw -> tight body-hugging 2-tier saddle constriction with 3 exhale-cinch squeezes -> organic loose-coil release & tongue-flick snout search -> stationary-prey pterygoid jaw-walk swallowing (full-size hind legs, cloven hooves & tufted tail sticking out of stretched 68-deg jaws until consumed at tick 306) -> concertina S-wave push, 65-deg jaw-realigning gape yawn & lasting 1.62x midbody stomach bulge.",
+   "partner": "warthog_piglet",
+   "clip_a": "hunt_piglet_swallow",
+   "clip_b": "caught_by_python",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 104.0,
+   "water_ok": false,
+   "entry_clip_a": "idle",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "idle",
+   "consume_b": true,
+   "consume_t": 15.0,
+   "constrict_window": [
+    2.6,
+    9.05
+   ],
+   "constrict_depth": 2.6,
+   "constrict_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4",
+    "body_5",
+    "body_6",
+    "body_7",
+    "body_8",
+    "body_9",
+    "body_10",
+    "body_11",
+    "body_12"
+   ],
+   "engulf_window": [
+    9.9,
+    15.35
+   ],
+   "engulf_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4",
+    "body_5",
+    "body_6"
+   ],
+   "soft_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4"
+   ],
+   "beats": [
+    {
+     "t": 2.75,
+     "name": "strike_latch",
+     "kind": "event"
+    },
+    {
+     "t": 4.35,
+     "name": "constrict_tight",
+     "kind": "event"
+    },
+    {
+     "t": 7.75,
+     "name": "piglet_limp",
+     "kind": "event"
+    },
+    {
+     "t": 9.65,
+     "name": "snout_find",
+     "kind": "event"
+    },
+    {
+     "t": 10.45,
+     "name": "swallow_start",
+     "kind": "event"
+    },
+    {
+     "t": 15.3,
+     "name": "swallow_complete",
+     "kind": "event"
+    },
+    {
+     "t": 16.7,
+     "name": "jaw_yawn",
+     "kind": "event"
+    }
+   ]
+  },
+  "python_eat_warthog_teen": {
+   "about": "23-second 6-Act Heavyweight River Giant (10-12b, size_a=1.25) vs Teen Warthog (warthog_sow, size_b=1.35) predation duet: ambush & zero-slide teen approach -> direct bite-anchor strike & 50 Hz physical follow-the-leader rope-reel forebody over-the-back throw & takedown -> deep 2-tier saddle constriction with 4 exhale-cinch squeezes -> organic loose-coil release & tongue-flick snout search -> zero-poke-through 12-stroke pterygoid jaw-walk swallowing (full-size rump, folded hind legs, hooves & tail hanging over lower jaw until consumed at tick 382) -> 3-wave concertina push, 72-deg double-click jaw yawn & giant belly bulge.",
+   "partner": "warthog_sow",
+   "clip_a": "hunt_teen_swallow",
+   "clip_b": "caught_by_giant_python",
+   "size_a": 1.25,
+   "size_b": 1.35,
+   "arena_radius": 127.0,
+   "water_ok": false,
+   "entry_clip_a": "idle",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "idle",
+   "consume_b": true,
+   "consume_t": 19.1,
+   "constrict_window": [
+    2.95,
+    11.75
+   ],
+   "constrict_depth": 4.2,
+   "constrict_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4",
+    "body_5",
+    "body_6",
+    "body_7",
+    "body_8",
+    "body_9",
+    "body_10",
+    "body_11",
+    "body_12",
+    "body_13",
+    "body_14"
+   ],
+   "engulf_window": [
+    12.5,
+    19.25
+   ],
+   "engulf_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4",
+    "body_5",
+    "body_6",
+    "body_7"
+   ],
+   "soft_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4"
+   ],
+   "beats": [
+    {
+     "t": 3.1,
+     "name": "strike_latch",
+     "kind": "event"
+    },
+    {
+     "t": 5.95,
+     "name": "constrict_tight",
+     "kind": "event"
+    },
+    {
+     "t": 10.1,
+     "name": "teen_limp",
+     "kind": "event"
+    },
+    {
+     "t": 12.25,
+     "name": "snout_find",
+     "kind": "event"
+    },
+    {
+     "t": 13.05,
+     "name": "swallow_start",
+     "kind": "event"
+    },
+    {
+     "t": 19.1,
+     "name": "swallow_complete",
+     "kind": "event"
+    },
+    {
+     "t": 21.35,
+     "name": "jaw_yawn",
+     "kind": "event"
+    }
+   ]
+  }
+ }
+}

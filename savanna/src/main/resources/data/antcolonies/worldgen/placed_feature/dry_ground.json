@@ -1,0 +1,5 @@
+{
+  "_note": "The drylands, step 2: once per chunk; the feature lays straw turf and the bare earths where worldgen/DryGround says, by the dryness number.",
+  "feature": "antcolonies:dry_ground",
+  "placement": []
+}

@@ -1,0 +1,5 @@
+{
+  "_note": "The king baboon spider (2026-12-05, docs/plans/spiders-in-the-world.md step 2): once per chunk; the feature asks whether the chunk is a spider site (worldgen/SpiderBurrowFeature: open savanna in a big savanna, about one to every 64 blocks) and digs a burrow with a grown spider resting in its chamber, kept for good.",
+  "feature": "antcolonies:spider_burrows",
+  "placement": []
+}

@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "particle": "antcolonies:block/beehive_propolis_collar",
+    "propolis_collar": "antcolonies:block/beehive_propolis_collar"
+  },
+  "elements": [
+    {
+      "from": [
+        5.28,
+        14.08,
+        5.12
+      ],
+      "to": [
+        10.72,
+        16.0,
+        10.88
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            5.44,
+            2.0
+          ],
+          "texture": "#propolis_collar"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            5.44,
+            2.0
+          ],
+          "texture": "#propolis_collar"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            0.0,
+            5.77,
+            2.0
+          ],
+          "texture": "#propolis_collar"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            0.0,
+            5.77,
+            2.0
+          ],
+          "texture": "#propolis_collar"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            5.44,
+            5.77
+          ],
+          "texture": "#propolis_collar"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            0.0,
+            5.44,
+            5.77
+          ],
+          "texture": "#propolis_collar"
+        }
+      }
+    }
+  ]
+}

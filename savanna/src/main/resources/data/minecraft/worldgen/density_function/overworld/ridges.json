@@ -1,0 +1,12 @@
+{
+  "type": "antcolonies:shared",
+  "argument": {
+    "type": "minecraft:flat_cache",
+    "argument": {
+      "type": "antcolonies:rivers_end",
+      "ridges": "antcolonies:overworld/raw_ridges",
+      "dryness": "antcolonies:overworld/river_dryness",
+      "dryness_large": "antcolonies:overworld_large_biomes/river_dryness"
+    }
+  }
+}

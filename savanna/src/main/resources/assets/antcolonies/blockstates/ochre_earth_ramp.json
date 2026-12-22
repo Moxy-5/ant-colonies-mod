@@ -1,0 +1,23 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "antcolonies:block/ochre_earth_ramp",
+      "uvlock": true
+    },
+    "facing=south": {
+      "model": "antcolonies:block/ochre_earth_ramp",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "antcolonies:block/ochre_earth_ramp",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north": {
+      "model": "antcolonies:block/ochre_earth_ramp",
+      "uvlock": true,
+      "y": 270
+    }
+  }
+}

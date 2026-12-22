@@ -1,0 +1,164 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "antcolonies:block/eyrie_bark_warm",
+    "bark_dark": "antcolonies:block/eyrie_bark_dark",
+    "bark_warm": "antcolonies:block/eyrie_bark_warm",
+    "silver": "antcolonies:block/fallen_branch_bark_0",
+    "end": "antcolonies:block/fallen_branch_end",
+    "thorn": "antcolonies:block/acacia_thorn",
+    "straw_warm": "antcolonies:block/eyrie_straw_warm",
+    "straw_deep": "antcolonies:block/eyrie_straw_deep",
+    "down": "antcolonies:block/eyrie_down_feather",
+    "leaf": "antcolonies:block/eyrie_leaf_fresh"
+  },
+  "elements": [
+    {
+      "from": [
+        6.8,
+        0,
+        -5
+      ],
+      "to": [
+        9.2,
+        2.4,
+        21
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark_dark",
+          "uv": [
+            0,
+            0,
+            2.4,
+            2.4
+          ]
+        },
+        "south": {
+          "texture": "#bark_dark",
+          "uv": [
+            0,
+            0,
+            2.4,
+            2.4
+          ]
+        },
+        "up": {
+          "texture": "#bark_dark",
+          "uv": [
+            0,
+            0,
+            2.4,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#bark_dark",
+          "uv": [
+            0,
+            0,
+            2.4,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            16,
+            2.4
+          ]
+        },
+        "west": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            16,
+            2.4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.16,
+        0.15,
+        9.95
+      ],
+      "to": [
+        8.84,
+        2.04,
+        19.96
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark_warm",
+          "uv": [
+            0,
+            0,
+            1.68,
+            1.89
+          ]
+        },
+        "south": {
+          "texture": "#bark_warm",
+          "uv": [
+            0,
+            0,
+            1.68,
+            1.89
+          ]
+        },
+        "up": {
+          "texture": "#bark_warm",
+          "uv": [
+            0,
+            0,
+            1.68,
+            10.01
+          ]
+        },
+        "down": {
+          "texture": "#bark_warm",
+          "uv": [
+            0,
+            0,
+            1.68,
+            10.01
+          ]
+        },
+        "east": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            10.01,
+            1.89
+          ]
+        },
+        "west": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            10.01,
+            1.89
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          1.2,
+          11.25
+        ],
+        "axis": "y",
+        "angle": 22.5
+      }
+    }
+  ]
+}

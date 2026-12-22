@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Termites 2.0 · The last carrier</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f1e6;color:#213f36;font:16px/1.48 "Segoe UI",sans-serif;margin:0}main{max-width:1440px;margin:auto;padding:26px 3vw}header,nav,.row,.key,.steps{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,.row{justify-content:space-between}header{margin-bottom:20px}small{font:bold 11px 'Segoe UI';letter-spacing:1.8px;color:#985629}h1,h2{font:normal clamp(32px,3.2vw,45px)/1.12 Georgia;margin:5px 0;letter-spacing:-1px}h2{font-size:29px}button{font:600 14px 'Segoe UI';color:#234638;background:#fffcf5;border:1px solid #d4cbbb;border-radius:8px;padding:10px 15px;cursor:pointer}button[aria-pressed=true],#play{background:#214e40;color:white;border-color:#214e40}button:disabled{opacity:.4}button:hover{border-color:#486657}section{background:#251d19;color:#ffe8c6;border-radius:15px;overflow:hidden}svg{width:100%;display:block;height:auto}.key{padding:14px 2%;gap:22px;background:#322721;font-size:14px}.key span:before{content:'';background:var(--c);display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}.steps{margin:17px 0 11px}.steps button{flex:1;white-space:nowrap}article{display:grid;grid-template-columns:1.15fr 1fr;gap:32px;padding:18px 0}p{margin:8px 0;max-width:70ch}aside{border-left:1px solid #cdbba6;padding-left:28px}footer{font-size:13px;color:#5c685c;margin:10px 0}.map{overflow:auto}#status{font-size:13px}svg text{font:600 14px 'Segoe UI';letter-spacing:1.3px;fill:#e8cdaa}svg .zone{font-size:12px;fill:#d2ac85}svg .bright{fill:#9ee5cc}svg .alert{fill:#ffab80}
+@media(max-width:800px){main{padding:15px}svg{min-width:730px}article{grid-template-columns:1fr;gap:5px}aside{border:0;padding:0}.key{gap:10px;font-size:12px}.steps button{padding:8px}.steps{display:grid;grid-template-columns:repeat(3,1fr)}button{padding:9px}nav{margin-top:10px}}
+</style><main><header><div><small>TERMITES 2.0 &nbsp; / &nbsp; SOLDIERS &amp; DEFENSE</small><h1>The last carrier</h1></div><nav><button id="normal">Clear passage</button><button id="blocked">Stranded carrier</button><button id="two">Two breaches</button></nav></header>
+<section><div class="map"><svg viewBox="0 0 1200 472" role="img" aria-label="Illustrated gallery with a termite feeding site, shaft and lower chambers">
+<defs>
+<pattern id="clay" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="50" height="50" fill="#663829"/><path fill="#713f2d" d="M0 0h20v10H0zM10 30h30v10H10zM40 20h10v10H40z"/><path fill="#593126" d="M0 20h10v20H0zM20 10h10v10H20zM40 40h10v10H40z"/></pattern>
+<pattern id="comb" width="26" height="20" patternUnits="userSpaceOnUse"><rect width="26" height="20" fill="#b46834"/><path d="M0 5h8v10h10V5h8" fill="none" stroke="#f1c77b" stroke-width="4"/></pattern>
+<g id="body"><path d="M-3 0l-9 -11m9 11l-9 11M1 0l1 -11M1 0l1 11M6 0l8 -10M6 0l8 10" fill="none" stroke="#ebc486" stroke-width="2"/><rect x="-15" y="-6" width="14" height="12" rx="4" fill="#f4dab2"/><path d="M-10 -5v10m5 -10v10" stroke="#c69d74" stroke-width="2"/><rect x="-2" y="-5" width="9" height="10" rx="2" fill="#cc9260"/><path d="M12 0l11 -9m-11 9l11 9" stroke="#ecc68d" fill="none" stroke-width="1.5"/></g>
+<g id="worker"><use href="#body"/><rect x="6" y="-5" width="10" height="10" rx="3" fill="#ffe9bd"/></g>
+<g id="minor"><use href="#body"/><rect x="4" y="-8" width="15" height="16" rx="4" fill="#ee8a3d"/><path d="M18 -5l9 4m-9 6l9 -4" stroke="#dbb183" stroke-width="2"/></g>
+<g id="major"><use href="#body"/><rect x="3" y="-10" width="19" height="20" rx="4" fill="#ae4829" stroke="#ffad6a"/><path d="M21 -7l11 5m-11 9l11 -5" stroke="#f6cb8d" stroke-width="2.6"/></g>
+<g id="ant"><use href="#body"/><ellipse cx="-11" rx="10" ry="7" fill="#15171c"/><ellipse rx="6" ry="5" fill="#17191d"/><rect x="5" y="-6" width="13" height="12" rx="3" fill="#18191b" stroke="#ac8871"/></g>
+<g id="wave"><path d="M-18 -12q-11 12 0 24m-7 -32q-18 20 0 40m43 -32q11 12 0 24m7 -32q18 20 0 40" fill="none" stroke="#ffa16b" stroke-width="2.5"/></g>
+</defs>
+<rect x="22" y="58" width="1156" height="384" rx="9" fill="url(#clay)"/>
+<path fill="#33231e" stroke="#976043" stroke-width="3" d="M46 91H218V132H554V85H646V132H982V91H1154V234H982V204H646V261H945V415H749V327H646V415H554V327H451V415H255V261H554V204H218V234H46Z"/>
+<path d="M55 92h151v17H55zm939 0h151v17H994z" fill="#9b5b34"/><path d="M55 96h106m-92 6h122m812-5h122" stroke="#d39550" stroke-width="3"/>
+<path fill="url(#comb)" d="M266 385h170v21H266zM268 275h57v22h-57z"/><g fill="#ffebba"><rect x="295" y="378" width="9" height="9"/><rect x="398" y="378" width="8" height="8"/><rect x="358" y="377" width="10" height="10"/></g>
+<g fill="#fee3ad" stroke="#bc845b" stroke-width="1.5"><rect x="798" y="362" width="91" height="31" rx="12"/><path d="M813 363v29m14-29v29m14-29v29m14-29v29m14-29v29m14-29v29"/></g><rect x="787" y="370" width="17" height="15" rx="4" fill="#cb8949"/>
+<text x="56" y="37">WEST FEEDING SITE</text><text x="600" y="37" text-anchor="middle">SHAFT</text><text x="1144" y="37" text-anchor="end">EAST FEEDING SITE</text>
+<text x="350" y="463" text-anchor="middle" class="zone">GARDEN + BROOD</text><text x="848" y="463" text-anchor="middle" class="zone">ROYAL ROOM</text>
+<text x="600" y="396" text-anchor="middle" class="zone">NEST</text><g id="scene"></g>
+</svg></div>
+<div class="key"><span style="--c:#ffedbf">Worker</span><span style="--c:#ee8a3d">Minor soldier</span><span style="--c:#ae4829">Major soldier</span><span style="--c:#16181a">Matabele</span><span style="--c:#79dfbb">Marked carrier</span><span style="--c:#ba7244">Soil seal</span></div></section>
+<div class="steps" id="tabs"></div><div class="row"><div><button id="play">Play</button> <button id="prev">← Back</button> <button id="next">Next →</button></div><span id="status"></span></div>
+<article><div><small id="phase"></small><h2 id="heading"></h2><p id="story"></p></div><aside><small>FOLLOW THE MARKED CARRIER</small><p id="cargo"></p><small>WHAT TO CHECK IN GAME</small><p id="test"></p></aside></article>
+<footer>Design storyboard · The map compresses distances and combines two depths. Symbols show selected individuals. Timing, paths and outcomes are illustrative.</footer></main>
+<script>
+const $=id=>document.getElementById(id),names=['Forage','Drum','Retreat','Seal','Wait','Reopen'],scenarios=['normal','blocked','two']
+let i=0,mode='normal',timer
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function go(j){stop();i=j;draw()}
+names.forEach((v,j)=>{let b=document.createElement('button');b.textContent=(j+1)+'  '+v;b.onclick=()=>go(j);$('tabs').append(b)})
+scenarios.forEach(k=>$(k).onclick=()=>{mode=k;go(i)})
+$('play').onclick=()=>{if(timer)return stop();if(i===5)i=0;draw();$('play').textContent='Pause';timer=setInterval(()=>{i++;draw();if(i===5)stop()},3200)}
+$('prev').onclick=()=>go(Math.max(0,i-1));$('next').onclick=()=>go(Math.min(5,i+1))
+window.onkeydown=e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()}
+function draw(){
+ const stuck=mode==='blocked',both=mode==='two',lost=stuck&&i>=3&&i<5
+ let s=''
+ function bug(type,x,y,angle=0,size=1){s+='<use href="#'+type+'" transform="translate('+x+' '+y+') rotate('+angle+') scale('+size+')"/>'}
+ function label(x,y,text,c='bright'){s+='<text x="'+x+'" y="'+y+'" text-anchor="middle" class="'+c+'">'+text+'</text>'}
+ function seal(x){s+='<rect x="'+(x-12)+'" y="132" width="24" height="72" fill="#bc7549"/><path d="M'+(x-12)+' 145h24m-24 14h24m-24 14h24m-24 14h24" stroke="#79462c" stroke-width="3"/>'}
+ function side(right,j){
+ let X=x=>right?1200-x:x,A=right?0:180
+ if(j>=1&&j<=3){bug('ant',X(90),139,180-A);bug('ant',X(62),187,180-A)}
+ bug('minor',X([182,174,160,162,226,352][j]),142,A)
+ bug('minor',X([318,295,212,224,263,431][j]),189,A)
+ if(j===1||j===2)bug('wave',X(174),142)
+ if(j===3||j===4)seal(X(370))
+ if(j===2||j===3)bug('worker',X(413),149,A)
+ if(j===0||j===5)bug('worker',X(109),194,270)
+ if(!j)bug('worker',X(242),161,180-A)
+ label(X(364),109,['Open route','Drumming','Workers return','Sealed','Quiet period','Open again'][j],j>0&&j<4?'alert':'bright')
+ }
+ side(false,i);side(true,both?Math.max(0,i-1):0)
+ bug('major',i>=1&&i<=3?491:561,i>=1&&i<=3?153:236,180,1.16)
+ bug('major',722,299,180,1.12)
+ bug('major',both&&i>=2?710:626,both&&i>=2?178:234,both&&i>=2?0:270,1.08)
+ bug('worker',339,349,90);bug('worker',393,308,180);bug('worker',902,344,160);bug('worker',760,381,0)
+ if(stuck&&i>=2&&i<5){s+='<rect x="323" y="132" width="17" height="72" fill="url(#clay)"/>';label(304,231,'Blocked','alert')}
+ let [x,y,a]=(stuck?[[139,166,0],[214,166,0],[280,155,0],[282,155,0],[279,158,0],[409,174,0]]:[[139,166,0],[216,166,0],[453,182,0],[580,222,90],[502,293,180],[416,343,180]])[i]
+ s+='<circle cx="'+x+'" cy="'+y+'" r="21" stroke="#79dfbb" stroke-width="2.6" fill="#79dfbb22"/>'
+ bug('worker',x,y,a)
+ if(i!==5||stuck)s+='<rect x="-3" y="-4" width="16" height="7" fill="#f8d054" transform="translate('+x+' '+y+') rotate('+a+') translate(19 0)"/>'
+ if(!stuck&&i===5)s+='<rect x="379" y="340" width="16" height="7" fill="#f8d054"/>'
+ $('scene').innerHTML=s
+ $('heading').textContent=['A quiet shift','A warning in the gallery','Make room for the carriers','The passage closes','The last guards wait','The route opens again'][i]
+ $('story').textContent=['Minor soldiers face out along the food trail. Majors watch the larger passages. A nurse works beside the comb.','A Matabele raid interrupts the western feeding site. Nearby soldiers drum. Workers farther inside can continue caring for brood.','Exposed workers turn home. A minor worker waits on the nest side to pack the passage. A nearby major reaches the junction.','The worker closes the passage behind the responding soldiers. Their return must wait until the site is quiet.','Survivors gather outside the seal. The workers inside keep tending the garden and royal pair.','After a quiet interval during foraging time the seal is removed. Survivors rejoin the colony.'][i]+(both&&i>=2?['','',' The east site has just raised its own alarm.',' Eastern workers are still returning.',' The east passage closes independently.',' The east seal stays shut.'][i]:'')
+ $('cargo').textContent=lost?'The carrier is stranded with the fragment. Keep both recorded outside the seal. No delivery has occurred.':stuck&&i===2?'A blocked path stops this worker. Record the obstruction and look for another route.':stuck&&i===5?'The obstruction clears. The worker heads home with the same piece. Delivery still awaits a handoff.':['One piece leaves the west food source.','The carrier turns home with the same piece.','The carrier clears the future seal. The fragment is still in transit.','The carrier enters the shaft with the fragment.','The worker turns toward the garden.','The fragment reaches the receiving spot once. Processing can now begin.'][i]
+ $('test').textContent=both?'Closing or reopening one passage must leave the other incident intact.':stuck?'A timeout cannot count as safe arrival. Reload with the seal closed and verify both worker and cargo.':['Keep the doorway clear for a nurse.','A distant worker should finish feeding.','Check the worker’s whole body has passed.','Never place soil through a living termite.','Reload and check which side each survivor occupies.','Count one delivery and release obsolete posts.'][i]
+ $('status').textContent='Scene '+(i+1)+' of 6';$('phase').textContent=['NORMAL ACTIVITY','LOCAL DISTURBANCE','MOVEMENT','GALLERY REPAIR','CARE CONTINUES','RECOVERY'][i]
+ $('prev').disabled=i===0;$('next').disabled=i===5
+ Array.from($('tabs').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));scenarios.forEach(k=>$(k).setAttribute('aria-pressed',mode===k))
+}
+draw()
+</script></html>

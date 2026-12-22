@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "scorched=false,tone=top": {
+      "model": "antcolonies:block/camel_thorn_canopy_top"
+    },
+    "scorched=true,tone=top": {
+      "model": "antcolonies:block/camel_thorn_canopy_dry"
+    },
+    "scorched=false,tone=mid": {
+      "model": "antcolonies:block/camel_thorn_canopy_mid"
+    },
+    "scorched=true,tone=mid": {
+      "model": "antcolonies:block/camel_thorn_canopy_dry"
+    },
+    "scorched=false,tone=shade": {
+      "model": "antcolonies:block/camel_thorn_canopy_shade"
+    },
+    "scorched=true,tone=shade": {
+      "model": "antcolonies:block/camel_thorn_canopy_dry"
+    },
+    "scorched=false,tone=dry": {
+      "model": "antcolonies:block/camel_thorn_canopy_dry"
+    },
+    "scorched=true,tone=dry": {
+      "model": "antcolonies:block/camel_thorn_canopy_dry"
+    }
+  }
+}

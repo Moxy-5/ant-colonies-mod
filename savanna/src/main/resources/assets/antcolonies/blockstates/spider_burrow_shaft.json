@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "antcolonies:block/spider_burrow_shaft"
+    },
+    "facing=south": {
+      "model": "antcolonies:block/spider_burrow_shaft",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "antcolonies:block/spider_burrow_shaft",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "antcolonies:block/spider_burrow_shaft",
+      "y": 270
+    }
+  }
+}

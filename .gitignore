@@ -1,0 +1,62 @@
+### Gradle ###
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/**/build/
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/**/out/
+
+.run/
+
+### Eclipse ###
+.apt_generated
+.classpath
+.eclipse/
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/**/bin/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+
+### Minecraft Modding ###
+run/
+!**/src/**/run/
+**/src/generated/**/.cache/
+repo/
+!**/src/**/repo/
+
+### Automatic game tests ###
+run-test/
+run-test-shards/
+run-test-reruns/
+run-soak/
+run-hole-soak/
+run-python-soak/
+run-flight/
+__pycache__/
+references/anim_lab/
+references/viewer_shots/
+# replay pages built from a film's recordings (tools/replay.py; several MB each, made again from run-film/)
+references/replay/
+run-film/
+
+# raw in-game film frames (2026-11-20): kept locally only; their contact sheets beside them are committed
+references/workshop/*/game/*_frames/
+
+# The test and soak scripts' console logs at the top folder (committed by mistake twice, 2026-11-27)
+/*console*.txt
+/run-termite-sandbox/

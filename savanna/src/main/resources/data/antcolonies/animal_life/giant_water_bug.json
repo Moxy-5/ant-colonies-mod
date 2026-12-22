@@ -1,0 +1,15 @@
+{
+  "_note": "The giant water bug's life (2026-12-10, docs/plans/giant-water-bug-game.md step 1; my picks, fun first). Every one the world makes is grown, half males and half females; size 0.9 to 1.1. No breeding yet: the eggs on a stem and the male watering them wait for Neon's clips.",
+  "sexes": "two",
+  "male_size": [
+    0.9,
+    1.1
+  ],
+  "female_size": [
+    0.9,
+    1.1
+  ],
+  "max_size": 1.1,
+  "young_at_spawn": 0.0,
+  "breeds": false
+}

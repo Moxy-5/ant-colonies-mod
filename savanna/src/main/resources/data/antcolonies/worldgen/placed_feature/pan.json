@@ -1,0 +1,5 @@
+{
+  "_note": "Oxbows and pans rework step 4 (2026-11-22): tried in every savanna chunk; the feature itself keeps only pan sites (worldgen/PanSites: open savanna 48 or more from any river or floodplain, about 160 blocks apart) and lays one 16 to 32 across if the ground lets it.",
+  "feature": "antcolonies:pan",
+  "placement": []
+}

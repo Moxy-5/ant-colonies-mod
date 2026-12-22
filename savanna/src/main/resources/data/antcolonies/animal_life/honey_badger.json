@@ -1,0 +1,15 @@
+{
+  "_note": "The honey badger's life (the animal life kit, 2026-12-12, docs/plans/honey-badger-game.md; my picks, fun first). Both sexes at Neon's own size, 1.75 blocks long: the climb and the hive raid are made for exactly that size. Grown ones only; young ones are a later step.",
+  "sexes": "two",
+  "male_size": [
+    1.0,
+    1.0
+  ],
+  "female_size": [
+    1.0,
+    1.0
+  ],
+  "max_size": 1.0,
+  "young_at_spawn": 0.0,
+  "breeds": false
+}

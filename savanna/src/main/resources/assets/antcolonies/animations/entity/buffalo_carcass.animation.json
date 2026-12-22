@@ -1,0 +1,253 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "carcass": {
+   "loop": true,
+   "animation_length": 0.05,
+   "bones": {
+    "root": {
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "hips": {
+     "position": [
+      0.0,
+      -10.463,
+      0.0
+     ],
+     "rotation": [
+      0.45,
+      0.0,
+      -78.0
+     ]
+    },
+    "chest": {
+     "rotation": [
+      0.8,
+      -4.0,
+      3.0
+     ]
+    },
+    "neck": {
+     "rotation": [
+      16.0,
+      -9.0,
+      11.5
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "head": {
+     "rotation": [
+      10.0,
+      -7.0,
+      10.5
+     ]
+    },
+    "lid_left": {
+     "position": [
+      0.0,
+      -1.1,
+      0.0
+     ]
+    },
+    "lid_right": {
+     "position": [
+      0.0,
+      -1.1,
+      0.0
+     ]
+    },
+    "ulid_left": {
+     "position": [
+      0.0,
+      0.48,
+      0.0
+     ]
+    },
+    "ulid_right": {
+     "position": [
+      0.0,
+      0.48,
+      0.0
+     ]
+    },
+    "brow_left": {
+     "rotation": [
+      0.0,
+      0.0,
+      -0.0
+     ],
+     "position": [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    },
+    "brow_right": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      12.0,
+      0.0,
+      0.0
+     ]
+    },
+    "tongue": {
+     "rotation": [
+      4.0,
+      0.0,
+      0.0
+     ]
+    },
+    "tongue_tip": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ear_left": {
+     "rotation": [
+      -8.0,
+      -14.0,
+      16.0
+     ]
+    },
+    "ear_right": {
+     "rotation": [
+      -6.0,
+      10.0,
+      -12.0
+     ]
+    },
+    "leg_fl_1": {
+     "rotation": [
+      12.862,
+      -6.717,
+      6.7
+     ]
+    },
+    "leg_fl_2": {
+     "rotation": [
+      74.844,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fl_foot": {
+     "rotation": [
+      -75.142,
+      7.097,
+      -6.931
+     ]
+    },
+    "leg_fr_1": {
+     "rotation": [
+      -5.138,
+      6.717,
+      -16.7
+     ]
+    },
+    "leg_fr_2": {
+     "rotation": [
+      96.844,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fr_foot": {
+     "rotation": [
+      -85.142,
+      -7.097,
+      6.931
+     ]
+    },
+    "leg_bl_1": {
+     "rotation": [
+      45.539,
+      12.41,
+      8.181
+     ]
+    },
+    "leg_bl_2": {
+     "rotation": [
+      -123.074,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_bl_foot": {
+     "rotation": [
+      90.495,
+      -9.93,
+      -10.805
+     ]
+    },
+    "leg_br_1": {
+     "rotation": [
+      29.539,
+      -12.41,
+      -16.181
+     ]
+    },
+    "leg_br_2": {
+     "rotation": [
+      -109.074,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_br_foot": {
+     "rotation": [
+      86.495,
+      9.93,
+      10.805
+     ]
+    },
+    "tail_1": {
+     "rotation": [
+      24.0,
+      0.0,
+      8.4
+     ]
+    },
+    "tail_2": {
+     "rotation": [
+      3.599,
+      0.0,
+      4.826
+     ]
+    },
+    "tail_3": {
+     "rotation": [
+      2.871,
+      0.0,
+      5.394
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "antcolonies:block/umbrella_thorn_root_step_2",
+  "textures": {
+    "particle": "antcolonies:block/umbrella_thorn_bark_charred",
+    "bark": "antcolonies:block/umbrella_thorn_bark_charred"
+  }
+}

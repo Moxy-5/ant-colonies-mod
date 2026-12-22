@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "antcolonies:horned_melon"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "antcolonies:horned_melon_slice"
+  }
+}

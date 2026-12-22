@@ -1,0 +1,10 @@
+{
+  "_note": "The sun beetle's life (the animal life kit, 2026-12-03; docs/plans/tarantula-and-prey-game.md; my picks, fun first). Every one the world makes is grown, 0.9 to 1.1 of its usual size; young (nymphs, grubs) and breeding come later.",
+  "sexes": "two",
+  "size": [
+    0.9,
+    1.1
+  ],
+  "young_at_spawn": 0.0,
+  "breeds": false
+}

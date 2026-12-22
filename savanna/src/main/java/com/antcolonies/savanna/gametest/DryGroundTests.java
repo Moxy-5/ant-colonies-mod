@@ -1,0 +1,205 @@
+package com.antcolonies.savanna.gametest;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import com.antcolonies.block.SoilRamps;
+import com.antcolonies.gametest.TestClock;
+import com.antcolonies.registry.ModTags;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.ground.Turf;
+import com.antcolonies.savanna.registry.GroundBlocks;
+import com.antcolonies.savanna.registry.SavannaBlocks;
+import com.antcolonies.savanna.worldgen.DryGround;
+import com.antcolonies.savanna.worldgen.DryGroundFeature;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The dry savanna's ground (the drylands, step 2, {@code docs/plans/dry-savanna.md}): the straw turf and the three bare
+ * earths as blocks, the one judge of grass ground ({@link Turf}), and new land laying them by the one rule
+ * ({@link DryGround}, {@link DryGroundFeature}).
+ */
+@GameTestHolder(SavannaMod.MODID)
+@PrefixGameTestTemplate(false)
+public class DryGroundTests {
+    static final int GRASS = WarthogBurrowTests.GRASS, FEET = WarthogBurrowTests.FEET;
+
+    private static BlockState straw() {
+        return GroundBlocks.STRAW_TURF.get().defaultBlockState();
+    }
+
+    /** All four are soil (plants, animals and colonies treat them as dirt); only the turf is grass ground. */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void theDryGroundsAreSoilAndOnlyTheTurfIsGrassGround(GameTestHelper helper) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 8, 8, 4);
+        ServerLevel level = helper.getLevel();
+        for (Block ground : GroundBlocks.ranked()) {
+            BlockState s = ground.defaultBlockState();
+            helper.assertTrue(s.is(BlockTags.DIRT), ground + " is not in minecraft:dirt (plants and animals would not take it for soil)");
+            helper.assertTrue(s.is(ModTags.DIGGABLE), ground + " is not dug by the colonies");
+            helper.assertTrue(s.is(BlockTags.MINEABLE_WITH_SHOVEL), ground + " is not dug with a shovel");
+            helper.assertTrue(SoilRamps.carved(s, Direction.NORTH) != null, ground + " has no ramp to be carved into");
+            helper.assertTrue(Turf.is(s) == (ground == GroundBlocks.STRAW_TURF.get()), ground + ": grass ground? " + Turf.is(s));
+        }
+        helper.assertTrue(Turf.is(Blocks.GRASS_BLOCK.defaultBlockState()), "Minecraft's grass block is not grass ground");
+        helper.assertTrue(!Turf.is(Blocks.DIRT.defaultBlockState()), "dirt is grass ground");
+        helper.assertTrue(Turf.bare(straw()).is(Blocks.DIRT), "straw turf with its grass gone is " + Turf.bare(straw()));
+        helper.assertTrue(SoilRamps.carved(straw(), Direction.NORTH).is(SoilRamps.DIRT.get()), "a slope carved in straw turf shows the dirt under it");
+        helper.assertTrue(SoilRamps.carved(GroundBlocks.RED_EARTH.get().defaultBlockState(), Direction.EAST).is(GroundBlocks.RED_EARTH_RAMP.get()),
+                "red earth carves into its own ramp");
+        // the savanna's grass tufts stand on straw turf; a tuft keeps to the land's own turf when ground is put back
+        BlockPos turf = helper.absolutePos(new BlockPos(4, GRASS, 4));
+        level.setBlock(turf, straw(), 3);
+        BlockState tuft = SavannaBlocks.DRY_GRASS.get().defaultBlockState();
+        helper.assertTrue(tuft.canSurvive(level, turf.above()), "dry grass cannot stand on straw turf");
+        helper.assertTrue(Turf.of(level, turf).is(Blocks.GRASS_BLOCK), "outside the savanna the land's turf is " + Turf.of(level, turf));
+        helper.succeed();
+    }
+
+    /** It lives as Minecraft's grass block does: onto dirt beside it in the light, back to dirt under a block. */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void strawTurfCreepsOntoDirtInTheLightAndDiesUnderABlock(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 8, 8, 4);
+        ServerLevel level = helper.getLevel();
+        for (int x = 2; x <= 6; x++) {
+            for (int z = 2; z <= 6; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, GRASS, z)), Blocks.DIRT.defaultBlockState(), 3);
+            }
+        }
+        BlockPos middle = helper.absolutePos(new BlockPos(4, GRASS, 4));
+        level.setBlock(middle, straw(), 3);
+        helper.runAtTickTime(20, () -> {
+            for (int i = 0; i < 400; i++) {
+                level.getBlockState(middle).randomTick(level, middle, level.random);
+            }
+            int spread = 0;
+            for (int x = 3; x <= 5; x++) {
+                for (int z = 3; z <= 5; z++) {
+                    BlockState s = level.getBlockState(helper.absolutePos(new BlockPos(x, GRASS, z)));
+                    helper.assertTrue(s.is(GroundBlocks.STRAW_TURF.get()) || s.is(Blocks.DIRT), "straw turf spread something else: " + s);
+                    spread += s.is(GroundBlocks.STRAW_TURF.get()) ? 1 : 0;
+                }
+            }
+            helper.assertTrue(spread >= 5, "after 400 ticks of the middle turf only " + spread + " of the 9 blocks are straw turf");
+            level.setBlock(middle.above(), Blocks.STONE.defaultBlockState(), 3);
+        });
+        helper.runAtTickTime(40, () -> {
+            for (int i = 0; i < 40; i++) {
+                BlockState s = level.getBlockState(middle);
+                if (s.isRandomlyTicking()) {
+                    s.randomTick(level, middle, level.random);
+                }
+            }
+            helper.assertTrue(level.getBlockState(middle).is(Blocks.DIRT), "straw turf under a stone block is still " + level.getBlockState(middle));
+            helper.succeed();
+        });
+    }
+
+    /**
+     * New land's ground on a field: every grass block becomes what the one rule says for its place (straw turf, red
+     * earth, its ochre rim, stony earth), turf at a two-block step turns stony, a tuft on ground that turns bare goes,
+     * one on turf stays, sand is left alone; and in woodland nothing is touched.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void newLandLaysTheDryGroundByTheOneRule(GameTestHelper helper) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 48, 24, 4);
+        WarthogBurrowTests.tufts(helper, 0, 0, 48, 24);
+        ServerLevel level = helper.getLevel();
+        int y = helper.absolutePos(new BlockPos(0, GRASS, 0)).getY();
+        // the 16 by 16 square from relative 4, 4 (whichever way the test's arena is turned)
+        BlockPos a = helper.absolutePos(new BlockPos(4, GRASS, 4)), b = helper.absolutePos(new BlockPos(19, GRASS, 19));
+        int x0 = Math.min(a.getX(), b.getX()), z0 = Math.min(a.getZ(), b.getZ());
+        BlockPos sand = new BlockPos(x0 + 2, y, z0 + 2);
+        level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
+        level.setBlock(sand.above(), Blocks.AIR.defaultBlockState(), 3);
+        // a step: a 3 by 3 block of ground two blocks higher, at 10..12
+        Set<BlockPos> raised = new HashSet<>(), stepped = new HashSet<>();
+        for (int dx = 10; dx <= 12; dx++) {
+            for (int dz = 10; dz <= 12; dz++) {
+                BlockPos column = new BlockPos(x0 + dx, y, z0 + dz);
+                raised.add(column);
+                level.setBlock(column, Blocks.DIRT.defaultBlockState(), 3);
+                level.setBlock(column.above(), Blocks.DIRT.defaultBlockState(), 3);
+                level.setBlock(column.above(2), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+            }
+        }
+        for (BlockPos column : raised) {
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                if (!raised.contains(column.relative(side))) {
+                    stepped.add(column);                    // the raised block's rim
+                    stepped.add(column.relative(side));     // and the ground at its foot
+                }
+            }
+        }
+        // a seed whose square holds an opening with its rim, most of it turf, and turf at the step
+        long seed = 0;
+        int red = 0, ochre = 0, turf = 0, turfAtStep = 0;
+        for (long s = 1; s < 4000; s++) {
+            red = ochre = turf = turfAtStep = 0;
+            for (int dx = 0; dx < 16; dx++) {
+                for (int dz = 0; dz < 16; dz++) {
+                    DryGround.Kind kind = DryGround.kind(s, x0 + dx, z0 + dz, 1.0);
+                    red += kind == DryGround.Kind.RED ? 1 : 0;
+                    ochre += kind == DryGround.Kind.OCHRE ? 1 : 0;
+                    turf += kind == DryGround.Kind.TURF ? 1 : 0;
+                    turfAtStep += kind == DryGround.Kind.TURF && stepped.contains(new BlockPos(x0 + dx, y, z0 + dz)) ? 1 : 0;
+                }
+            }
+            if (red >= 4 && ochre >= 3 && turf >= 150 && turfAtStep >= 8) {
+                seed = s;
+                break;
+            }
+        }
+        helper.assertTrue(seed != 0, "no seed under 4000 lays an opening, its rim and turf at the step in the test's square");
+        int laid = DryGroundFeature.lay(level, x0, z0, seed, 1, 1, 1, 1, true);
+        helper.assertTrue(laid >= 250, "only " + laid + " blocks of the square's 256 were laid (one is sand)");
+        int stony = 0;
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                BlockPos column = new BlockPos(x0 + dx, y, z0 + dz);
+                BlockPos top = raised.contains(column) ? column.above(2) : column;
+                BlockState state = level.getBlockState(top), over = level.getBlockState(top.above());
+                String where = " at " + dx + ", " + dz + " of the square (seed " + seed + ")";
+                if (column.equals(sand)) {
+                    helper.assertTrue(state.is(Blocks.SAND), "sand was changed to " + state);
+                    continue;
+                }
+                DryGround.Kind kind = DryGround.kind(seed, column.getX(), column.getZ(), 1.0);
+                if (kind == DryGround.Kind.TURF && stepped.contains(column)) {
+                    kind = DryGround.Kind.STONY;
+                    stony++;
+                }
+                if (kind == DryGround.Kind.TURF) {
+                    helper.assertTrue(state.is(GroundBlocks.STRAW_TURF.get()), "the turf is " + state + where);
+                    helper.assertTrue(raised.contains(column) || over.is(Blocks.SHORT_GRASS), "the tuft on turf became " + over + where);
+                } else {
+                    helper.assertTrue(state == DryGroundFeature.earth(kind), "the rule says " + kind + ", the ground is " + state + where);
+                    helper.assertTrue(over.isAir(), "a plant stands on bare ground: " + over + where);
+                }
+            }
+        }
+        helper.assertTrue(stony >= 8, "only " + stony + " blocks of turf at the step turned stony");
+        // woodland (the turf's turn to straw has not begun): nothing is touched
+        BlockPos c = helper.absolutePos(new BlockPos(28, GRASS, 4)), d = helper.absolutePos(new BlockPos(43, GRASS, 19));
+        int wx = Math.min(c.getX(), d.getX()), wz = Math.min(c.getZ(), d.getZ());
+        double wood = DryGround.STRAW_FROM;
+        helper.assertTrue(DryGroundFeature.lay(level, wx, wz, seed, wood, wood, wood, wood, true) == 0, "woodland ground was changed");
+        for (BlockPos p : List.of(new BlockPos(wx, y, wz), new BlockPos(wx + 8, y, wz + 8), new BlockPos(wx + 15, y, wz + 15))) {
+            helper.assertTrue(level.getBlockState(p).is(Blocks.GRASS_BLOCK), "woodland grass became " + level.getBlockState(p));
+        }
+        helper.succeed();
+    }
+}

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "corner=false,facing=north": {
+      "model": "antcolonies:block/spider_silk_side"
+    },
+    "corner=false,facing=east": {
+      "model": "antcolonies:block/spider_silk_side",
+      "y": 90
+    },
+    "corner=false,facing=south": {
+      "model": "antcolonies:block/spider_silk_side",
+      "y": 180
+    },
+    "corner=false,facing=west": {
+      "model": "antcolonies:block/spider_silk_side",
+      "y": 270
+    },
+    "corner=true,facing=north": {
+      "model": "antcolonies:block/spider_silk_corner"
+    },
+    "corner=true,facing=east": {
+      "model": "antcolonies:block/spider_silk_corner",
+      "y": 90
+    },
+    "corner=true,facing=south": {
+      "model": "antcolonies:block/spider_silk_corner",
+      "y": 180
+    },
+    "corner=true,facing=west": {
+      "model": "antcolonies:block/spider_silk_corner",
+      "y": 270
+    }
+  }
+}

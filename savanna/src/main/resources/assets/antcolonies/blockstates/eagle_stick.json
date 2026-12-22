@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,variant=fork": {
+      "model": "antcolonies:block/eagle_stick_fork"
+    },
+    "facing=east,variant=fork": {
+      "model": "antcolonies:block/eagle_stick_fork",
+      "y": 90
+    },
+    "facing=south,variant=fork": {
+      "model": "antcolonies:block/eagle_stick_fork",
+      "y": 180
+    },
+    "facing=west,variant=fork": {
+      "model": "antcolonies:block/eagle_stick_fork",
+      "y": 270
+    },
+    "facing=north,variant=thorn": {
+      "model": "antcolonies:block/eagle_stick_thorn"
+    },
+    "facing=east,variant=thorn": {
+      "model": "antcolonies:block/eagle_stick_thorn",
+      "y": 90
+    },
+    "facing=south,variant=thorn": {
+      "model": "antcolonies:block/eagle_stick_thorn",
+      "y": 180
+    },
+    "facing=west,variant=thorn": {
+      "model": "antcolonies:block/eagle_stick_thorn",
+      "y": 270
+    },
+    "facing=north,variant=green": {
+      "model": "antcolonies:block/eagle_stick_green"
+    },
+    "facing=east,variant=green": {
+      "model": "antcolonies:block/eagle_stick_green",
+      "y": 90
+    },
+    "facing=south,variant=green": {
+      "model": "antcolonies:block/eagle_stick_green",
+      "y": 180
+    },
+    "facing=west,variant=green": {
+      "model": "antcolonies:block/eagle_stick_green",
+      "y": 270
+    },
+    "facing=north,variant=scatter": {
+      "model": "antcolonies:block/eagle_stick_scatter"
+    },
+    "facing=east,variant=scatter": {
+      "model": "antcolonies:block/eagle_stick_scatter",
+      "y": 90
+    },
+    "facing=south,variant=scatter": {
+      "model": "antcolonies:block/eagle_stick_scatter",
+      "y": 180
+    },
+    "facing=west,variant=scatter": {
+      "model": "antcolonies:block/eagle_stick_scatter",
+      "y": 270
+    }
+  }
+}

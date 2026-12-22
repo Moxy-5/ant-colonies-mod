@@ -1,0 +1,188 @@
+{
+  "variants": {
+    "pale=false,push=0,top=false,waterlogged=false": [
+      {
+        "model": "antcolonies:block/reeds_stem"
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 270
+      }
+    ],
+    "pale=false,push=1,top=false,waterlogged=false": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=false,push=2,top=false,waterlogged=false": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=false,push=0,top=false,waterlogged=true": [
+      {
+        "model": "antcolonies:block/reeds_stem"
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 270
+      }
+    ],
+    "pale=false,push=1,top=false,waterlogged=true": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=false,push=2,top=false,waterlogged=true": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=true,push=0,top=false,waterlogged=false": [
+      {
+        "model": "antcolonies:block/reeds_stem"
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 270
+      }
+    ],
+    "pale=true,push=1,top=false,waterlogged=false": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=true,push=2,top=false,waterlogged=false": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=true,push=0,top=false,waterlogged=true": [
+      {
+        "model": "antcolonies:block/reeds_stem"
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/reeds_stem",
+        "y": 270
+      }
+    ],
+    "pale=true,push=1,top=false,waterlogged=true": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=true,push=2,top=false,waterlogged=true": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=false,push=0,top=true,waterlogged=false": [
+      {
+        "model": "antcolonies:block/reeds_top_fresh"
+      },
+      {
+        "model": "antcolonies:block/reeds_top_fresh",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/reeds_top_fresh",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/reeds_top_fresh",
+        "y": 270
+      }
+    ],
+    "pale=false,push=1,top=true,waterlogged=false": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=false,push=2,top=true,waterlogged=false": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=false,push=0,top=true,waterlogged=true": [
+      {
+        "model": "antcolonies:block/reeds_top_fresh"
+      },
+      {
+        "model": "antcolonies:block/reeds_top_fresh",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/reeds_top_fresh",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/reeds_top_fresh",
+        "y": 270
+      }
+    ],
+    "pale=false,push=1,top=true,waterlogged=true": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=false,push=2,top=true,waterlogged=true": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=true,push=0,top=true,waterlogged=false": [
+      {
+        "model": "antcolonies:block/reeds_top_pale"
+      },
+      {
+        "model": "antcolonies:block/reeds_top_pale",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/reeds_top_pale",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/reeds_top_pale",
+        "y": 270
+      }
+    ],
+    "pale=true,push=1,top=true,waterlogged=false": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=true,push=2,top=true,waterlogged=false": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=true,push=0,top=true,waterlogged=true": [
+      {
+        "model": "antcolonies:block/reeds_top_pale"
+      },
+      {
+        "model": "antcolonies:block/reeds_top_pale",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/reeds_top_pale",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/reeds_top_pale",
+        "y": 270
+      }
+    ],
+    "pale=true,push=1,top=true,waterlogged=true": {
+      "model": "antcolonies:block/reeds_hidden"
+    },
+    "pale=true,push=2,top=true,waterlogged=true": {
+      "model": "antcolonies:block/reeds_hidden"
+    }
+  }
+}

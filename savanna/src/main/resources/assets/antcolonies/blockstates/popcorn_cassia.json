@@ -1,0 +1,229 @@
+{
+  "variants": {
+    "facing=north,shape=0,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_leafy"
+    },
+    "facing=north,shape=0,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_buds"
+    },
+    "facing=north,shape=0,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+    },
+    "facing=north,shape=0,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_pods"
+    },
+    "facing=north,shape=0,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_burned"
+    },
+    "facing=east,shape=0,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_flowering",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_pods",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_burned",
+      "y": 90
+    },
+    "facing=south,shape=0,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_flowering",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_pods",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_burned",
+      "y": 180
+    },
+    "facing=west,shape=0,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_flowering",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_pods",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_0_burned",
+      "y": 270
+    },
+    "facing=north,shape=1,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+    },
+    "facing=north,shape=1,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_buds"
+    },
+    "facing=north,shape=1,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_flowering"
+    },
+    "facing=north,shape=1,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_pods"
+    },
+    "facing=north,shape=1,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_burned"
+    },
+    "facing=east,shape=1,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_flowering",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_pods",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_burned",
+      "y": 90
+    },
+    "facing=south,shape=1,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_flowering",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_pods",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_burned",
+      "y": 180
+    },
+    "facing=west,shape=1,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_flowering",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_pods",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_1_burned",
+      "y": 270
+    },
+    "facing=north,shape=2,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_leafy"
+    },
+    "facing=north,shape=2,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_buds"
+    },
+    "facing=north,shape=2,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_flowering"
+    },
+    "facing=north,shape=2,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_pods"
+    },
+    "facing=north,shape=2,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_burned"
+    },
+    "facing=east,shape=2,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_flowering",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_pods",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_burned",
+      "y": 90
+    },
+    "facing=south,shape=2,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_flowering",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_pods",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_burned",
+      "y": 180
+    },
+    "facing=west,shape=2,stage=leafy": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=buds": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=flowering": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_flowering",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=pods": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_pods",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=burned": {
+      "model": "antcolonies:block/popcorn_cassia/grown_2_burned",
+      "y": 270
+    }
+  }
+}

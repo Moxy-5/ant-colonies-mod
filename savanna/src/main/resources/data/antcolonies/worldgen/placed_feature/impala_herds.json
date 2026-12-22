@@ -1,0 +1,5 @@
+{
+  "_note": "The impala (2026-12-06, step 2 part A): once per chunk; the feature asks whether the chunk is an impala site (worldgen/ImpalaHerds: savanna land with water near, about one to every 160 blocks) and lays a breeding herd or a bachelor herd, kept for good.",
+  "feature": "antcolonies:impala_herds",
+  "placement": []
+}

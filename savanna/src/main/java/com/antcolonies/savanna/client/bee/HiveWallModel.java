@@ -1,0 +1,189 @@
+package com.antcolonies.savanna.client.bee;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.hive.CavityHiveBlock;
+import com.antcolonies.savanna.block.hive.HiveBlock;
+import com.antcolonies.savanna.block.hive.HiveModels;
+import com.antcolonies.savanna.block.hive.HiveStage;
+import com.antcolonies.savanna.block.hive.HiveWall;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.ChunkRenderTypeSet;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.model.BakedModelWrapper;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
+
+/**
+ * A hive block's picture: Neon's comb as baked, and the block's share of the hive's wall of bees as plain block faces
+ * ({@link BeeWall}), so the chunk's own picture holds them and they cost nothing a frame (the bees' plan, stage 1;
+ * measured by Fable, {@code docs/research/bee-cost.md}). Each block draws the bees whose slot lies in it, lit from its
+ * own cell; the bees are turned with the block's model (the turn its state file gives, {@link HiveModels#quarterTurns}).
+ *
+ * <p>The faces are made when a chunk asks for them and only the last {@link #KEEP} walls are kept (a mature wall is
+ * about 6.6 MB of faces); a wall asked for before the bee's model is loaded is left empty and made at the next build.
+ * The bodies and legs go in the cut-out layer, the wings in the see-through layer (the user's pick by eye, 2026-12-08:
+ * a golden cluster with misty wings; cut out, the wings showed as a silvery pattern of hard edges).
+ *
+ * <p>A hollow-tree hive wears the trunk it is in ({@link #trunk}, read by the shared
+ * {@link com.antcolonies.savanna.client.TrunkLook}, one trunk block for both halves): its bark pictures are swapped for
+ * the picture of the trunk block above or below it, so the hollow matches an umbrella thorn, a camel thorn or a baobab at
+ * any bark age (the first film, 2026-12-08: Neon's acacia bark was warmer and yellower than the new acacias' and showed
+ * as a patch). Closed, it is the tree hole with Neon's combs inside (the tree holes' plan, step 3), its hole paint
+ * dressed for the trunk's look (dead silver, burnt black) as the empty hole's is. Standing alone, it keeps its own.
+ */
+@EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
+public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
+    /** How many walls' faces are kept (a block, stage, opening, wall, half and turn each). */
+    static final int KEEP = 24;
+    private static final Set<String> HIVES = Set.of("hanging_beehive", "cavity_beehive_acacia", "cavity_beehive_baobab");
+
+    private record Key(Block block, HiveStage stage, boolean opened, HiveWall wall, boolean lower, int turns) {
+    }
+
+    private record Lists(List<BakedQuad> bodies, List<BakedQuad> wings) {
+    }
+
+    private static final Lists NONE = new Lists(List.of(), List.of());
+    /** The trunk a hollow is in, found as its chunk is drawn. */
+    private static final ModelProperty<com.antcolonies.savanna.client.TrunkLook.Trunk> TRUNK = new ModelProperty<>();
+
+    private record BarkKey(BlockState state, Direction side, RenderType type, com.antcolonies.savanna.client.TrunkLook.Trunk trunk) {
+    }
+
+    private static final Map<BarkKey, List<BakedQuad>> REBARKED = new ConcurrentHashMap<>();
+    private static final Map<Key, Lists> WALLS = new LinkedHashMap<>(32, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Key, Lists> eldest) {
+            return size() > KEEP;
+        }
+    };
+    private static volatile TextureAtlasSprite sprite;
+    private static final ChunkRenderTypeSet BEES = ChunkRenderTypeSet.of(RenderType.cutout(), RenderType.translucent());
+
+    private HiveWallModel(BakedModel comb) {
+        super(comb);
+    }
+
+    /** The bees of the whole hive this state belongs to, as its state says (stage, opening, wall). */
+    static float[][] slots(HiveBlock hive, BlockState state) {
+        return com.antcolonies.savanna.bee.HiveSlots.shown(hive, state);
+    }
+
+    private static Lists wall(BlockState state) {
+        if (!(state.getBlock() instanceof HiveBlock hive)) {
+            return NONE;
+        }
+        boolean lower = !HiveBlock.upper(state);
+        int turns = HiveModels.quarterTurns(state);
+        Key key = new Key(hive, hive.stage(state), state.hasProperty(CavityHiveBlock.OPENED) && state.getValue(CavityHiveBlock.OPENED),
+                state.getValue(HiveBlock.WALL), lower, turns);
+        synchronized (WALLS) {
+            Lists known = WALLS.get(key);
+            if (known != null) {
+                return known;
+            }
+        }
+        TextureAtlasSprite bee = sprite;
+        if (bee == null || !BeeFaces.ready()) {
+            return NONE;
+        }
+        float[][] mine = com.antcolonies.savanna.bee.HiveSlots.half(slots(hive, state), lower);
+        Lists made = new Lists(BeeWall.quads(mine, turns, bee, true, false), BeeWall.quads(mine, turns, bee, false, true));
+        synchronized (WALLS) {
+            WALLS.put(key, made);
+        }
+        return made;
+    }
+
+    /**
+     * The trunk a hollow is in, the same for both its blocks ({@link com.antcolonies.savanna.client.TrunkLook#of}: the
+     * block over its upper block, else the block under its lower one, so the halves never disagree); null if none.
+     */
+    static com.antcolonies.savanna.client.TrunkLook.Trunk trunk(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+        return com.antcolonies.savanna.client.TrunkLook.of(level, HiveBlock.upper(state) ? pos : pos.above());
+    }
+
+    @Override
+    public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+        data = super.getModelData(level, pos, state, data);
+        if (!(state.getBlock() instanceof CavityHiveBlock)) {
+            return data;
+        }
+        com.antcolonies.savanna.client.TrunkLook.Trunk trunk = trunk(level, pos, state);
+        return trunk == null ? data : data.derive().with(TRUNK, trunk).build();
+    }
+
+    @Override
+    public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+        // the comb's own faces only in its own layers (a plain baked model hands out all its faces for any layer)
+        List<BakedQuad> comb = type == null || originalModel.getRenderTypes(state, rand, data).contains(type)
+                ? originalModel.getQuads(state, side, rand, data, type) : List.of();
+        com.antcolonies.savanna.client.TrunkLook.Trunk trunk = data.get(TRUNK);
+        if (trunk != null && !comb.isEmpty() && state != null) {
+            List<BakedQuad> plain = comb;
+            comb = REBARKED.computeIfAbsent(new BarkKey(state, side, type, trunk),
+                    k -> com.antcolonies.savanna.client.TrunkLook.dress(plain, trunk));
+        }
+        if (side != null || state == null || type == null) {
+            return comb;
+        }
+        List<BakedQuad> bees = type == RenderType.cutout() ? wall(state).bodies()
+                : type == RenderType.translucent() ? wall(state).wings() : List.of();
+        if (bees.isEmpty()) {
+            return comb;
+        }
+        if (comb.isEmpty()) {
+            return bees;
+        }
+        List<BakedQuad> both = new ArrayList<>(comb.size() + bees.size());
+        both.addAll(comb);
+        both.addAll(bees);
+        return both;
+    }
+
+    @Override
+    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
+        return ChunkRenderTypeSet.union(originalModel.getRenderTypes(state, rand, data), BEES);
+    }
+
+    @SubscribeEvent
+    public static void onModelsBaked(ModelEvent.ModifyBakingResult event) {
+        sprite = event.getTextureGetter().apply(new Material(InventoryMenu.BLOCK_ATLAS, BeeFaces.SPRITE));
+        for (Map.Entry<ModelResourceLocation, BakedModel> model : event.getModels().entrySet()) {
+            ResourceLocation id = model.getKey().id();
+            if (id.getNamespace().equals(SavannaMod.MODID) && HIVES.contains(id.getPath())
+                    && !model.getKey().variant().equals("inventory")) {
+                model.setValue(new HiveWallModel(model.getValue()));
+            }
+        }
+        synchronized (WALLS) {
+            WALLS.clear();
+        }
+        REBARKED.clear();
+    }
+}

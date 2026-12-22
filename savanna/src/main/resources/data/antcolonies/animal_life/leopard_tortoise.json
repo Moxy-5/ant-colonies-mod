@@ -1,0 +1,19 @@
+{
+  "_note": "The African leopard tortoise's life (the animal life kit, 2026-12-10, docs/plans/leopard-tortoise-game.md; my picks, fun first). Sizes are shares of a grown tortoise drawn at Neon's 0.62 scale (1.48 blocks long). Females the bigger ones, up to Neon's 'giant old' size (0.72 of the model, 1.16 here), as in real leopard tortoises. About one world spawn in six is a young one (0.45, about 0.66 blocks long), half grown (0.7) after 8 days, grown 8 days later. Breeding (eggs dug in, hatchlings) is a later step.",
+  "sexes": "two",
+  "male_size": [
+    0.85,
+    1.05
+  ],
+  "female_size": [
+    0.9,
+    1.16
+  ],
+  "max_size": 1.16,
+  "young_size": 0.45,
+  "young_days": 8,
+  "teen_size": 0.7,
+  "teen_days": 8,
+  "young_at_spawn": 0.17,
+  "breeds": false
+}

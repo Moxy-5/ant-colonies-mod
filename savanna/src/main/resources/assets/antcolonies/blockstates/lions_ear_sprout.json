@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,shape=0": {
+      "model": "antcolonies:block/lions_ear/sprout_0"
+    },
+    "facing=east,shape=0": {
+      "model": "antcolonies:block/lions_ear/sprout_0",
+      "y": 90
+    },
+    "facing=south,shape=0": {
+      "model": "antcolonies:block/lions_ear/sprout_0",
+      "y": 180
+    },
+    "facing=west,shape=0": {
+      "model": "antcolonies:block/lions_ear/sprout_0",
+      "y": 270
+    },
+    "facing=north,shape=1": {
+      "model": "antcolonies:block/lions_ear/sprout_1"
+    },
+    "facing=east,shape=1": {
+      "model": "antcolonies:block/lions_ear/sprout_1",
+      "y": 90
+    },
+    "facing=south,shape=1": {
+      "model": "antcolonies:block/lions_ear/sprout_1",
+      "y": 180
+    },
+    "facing=west,shape=1": {
+      "model": "antcolonies:block/lions_ear/sprout_1",
+      "y": 270
+    },
+    "facing=north,shape=2": {
+      "model": "antcolonies:block/lions_ear/sprout_2"
+    },
+    "facing=east,shape=2": {
+      "model": "antcolonies:block/lions_ear/sprout_2",
+      "y": 90
+    },
+    "facing=south,shape=2": {
+      "model": "antcolonies:block/lions_ear/sprout_2",
+      "y": 180
+    },
+    "facing=west,shape=2": {
+      "model": "antcolonies:block/lions_ear/sprout_2",
+      "y": 270
+    },
+    "facing=north,shape=3": {
+      "model": "antcolonies:block/lions_ear/sprout_3"
+    },
+    "facing=east,shape=3": {
+      "model": "antcolonies:block/lions_ear/sprout_3",
+      "y": 90
+    },
+    "facing=south,shape=3": {
+      "model": "antcolonies:block/lions_ear/sprout_3",
+      "y": 180
+    },
+    "facing=west,shape=3": {
+      "model": "antcolonies:block/lions_ear/sprout_3",
+      "y": 270
+    },
+    "facing=north,shape=4": {
+      "model": "antcolonies:block/lions_ear/sprout_4"
+    },
+    "facing=east,shape=4": {
+      "model": "antcolonies:block/lions_ear/sprout_4",
+      "y": 90
+    },
+    "facing=south,shape=4": {
+      "model": "antcolonies:block/lions_ear/sprout_4",
+      "y": 180
+    },
+    "facing=west,shape=4": {
+      "model": "antcolonies:block/lions_ear/sprout_4",
+      "y": 270
+    }
+  }
+}

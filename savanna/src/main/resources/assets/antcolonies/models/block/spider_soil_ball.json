@@ -1,0 +1,137 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "fresh": "antcolonies:block/spoil",
+    "particle": "antcolonies:block/spoil"
+  },
+  "elements": [
+    {
+      "from": [
+        7.0,
+        6.95,
+        7.0
+      ],
+      "to": [
+        9.0,
+        8.45,
+        9.0
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            3,
+            4.0,
+            5.0
+          ],
+          "texture": "#fresh"
+        },
+        "north": {
+          "uv": [
+            2,
+            3,
+            4.0,
+            4.5
+          ],
+          "texture": "#fresh"
+        },
+        "south": {
+          "uv": [
+            2,
+            3,
+            4.0,
+            4.5
+          ],
+          "texture": "#fresh"
+        },
+        "west": {
+          "uv": [
+            2,
+            3,
+            4.0,
+            4.5
+          ],
+          "texture": "#fresh"
+        },
+        "east": {
+          "uv": [
+            2,
+            3,
+            4.0,
+            4.5
+          ],
+          "texture": "#fresh"
+        },
+        "down": {
+          "uv": [
+            2,
+            3,
+            4.0,
+            5.0
+          ],
+          "texture": "#fresh"
+        }
+      }
+    },
+    {
+      "from": [
+        7.4,
+        8.45,
+        7.3
+      ],
+      "to": [
+        8.6,
+        9.05,
+        8.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            9,
+            1,
+            10.2,
+            2.2
+          ],
+          "texture": "#fresh"
+        },
+        "north": {
+          "uv": [
+            9,
+            1,
+            10.2,
+            1.6
+          ],
+          "texture": "#fresh"
+        },
+        "south": {
+          "uv": [
+            9,
+            1,
+            10.2,
+            1.6
+          ],
+          "texture": "#fresh"
+        },
+        "west": {
+          "uv": [
+            9,
+            1,
+            10.2,
+            1.6
+          ],
+          "texture": "#fresh"
+        },
+        "east": {
+          "uv": [
+            9,
+            1,
+            10.2,
+            1.6
+          ],
+          "texture": "#fresh"
+        }
+      }
+    }
+  ]
+}

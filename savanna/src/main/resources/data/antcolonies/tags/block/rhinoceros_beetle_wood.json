@@ -1,0 +1,9 @@
+{
+  "_note": "Rotting wood the rhinoceros beetle digs at by night and digs in beside by day (2026-12-08, docs/plans/prey-batch-2-game.md step 2): all the dead wood termites eat, the fallen branches and the old fallen trees' dead wood; never live trees or charcoal.",
+  "replace": false,
+  "values": [
+    "#antcolonies:termite_wood",
+    "antcolonies:fallen_branch",
+    "antcolonies:dead_wood"
+  ]
+}

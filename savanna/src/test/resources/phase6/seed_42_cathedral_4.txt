@@ -1,0 +1,37 @@
+0 0 0 OPEN 0
+0 3 0 SPIRE 2 0
+0 4 0 SPIRE 1 1
+0 5 0 MOUTH 1
+-1 0 0 TUNNEL 3
+-1 0 1 WALL 3
+0 0 -1 TUNNEL 3
+0 1 1 TUNNEL 3
+1 1 0 TUNNEL 3
+-2 0 0 WALL 3
+-1 0 -1 WALL 3
+0 0 -2 WALL 3
+0 0 1 TUNNEL 3
+1 0 0 TUNNEL 3
+0 1 -1 TUNNEL 3
+0 0 2 TUNNEL 3
+1 0 1 WALL 3
+2 0 0 TUNNEL 3
+-1 1 -1 TUNNEL 2
+2 0 -1 TUNNEL 3
+-1 1 0 TUNNEL 3
+0 2 0 TUNNEL 2
+1 0 -1 TUNNEL 3
+0 1 0 TUNNEL 3
+0 1 -2 RAMP 3 south straight
+1 1 -1 RAMP 3 west straight
+2 1 -1 RAMP 3 west straight
+-2 1 0 RAMP 3 east straight
+2 1 0 RAMP 2 west straight
+-1 1 1 RAMP 3 east straight
+1 1 1 RAMP 3 west straight
+0 1 2 RAMP 3 north straight
+-1 2 -1 RAMP 2 east outer_right
+0 2 -1 RAMP 2 south straight
+-1 2 0 RAMP 2 east straight
+1 2 0 RAMP 3 west straight
+0 2 1 RAMP 2 north straight

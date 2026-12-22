@@ -1,0 +1,81 @@
+{
+  "note": "Written by tools/bush_roosts.js (do not edit): each grown form's two best-hidden roosts for crickets on its climbing lines.",
+  "grown_0": [
+    {
+      "line": 8,
+      "point": 1,
+      "frac": 0.9,
+      "at": [
+        -4.169,
+        8.16,
+        -2.406
+      ],
+      "shown": 0,
+      "glimpsed": 0
+    },
+    {
+      "line": 5,
+      "point": 2,
+      "frac": 0.5,
+      "at": [
+        4.007,
+        8.657,
+        -5.634
+      ],
+      "shown": 0.001,
+      "glimpsed": 0.009
+    }
+  ],
+  "grown_1": [
+    {
+      "line": 5,
+      "point": 2,
+      "frac": 0.375,
+      "at": [
+        2.944,
+        8.249,
+        -6.444
+      ],
+      "shown": 0,
+      "glimpsed": 0
+    },
+    {
+      "line": 3,
+      "point": 2,
+      "frac": 0.125,
+      "at": [
+        -6.359,
+        7.364,
+        -0.645
+      ],
+      "shown": 0,
+      "glimpsed": 0
+    }
+  ],
+  "grown_2": [
+    {
+      "line": 6,
+      "point": 1,
+      "frac": 0.818,
+      "at": [
+        4.195,
+        7.792,
+        3.084
+      ],
+      "shown": 0,
+      "glimpsed": 0
+    },
+    {
+      "line": 2,
+      "point": 2,
+      "frac": 0,
+      "at": [
+        -1.78,
+        6.235,
+        3.876
+      ],
+      "shown": 0,
+      "glimpsed": 0
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "variants": {
+    "facing=north,shape=0,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_0_sprout"
+    },
+    "facing=north,shape=0,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_0_vine"
+    },
+    "facing=north,shape=0,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_0_flowering"
+    },
+    "facing=north,shape=0,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_0_unripe"
+    },
+    "facing=north,shape=0,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_0_ripe"
+    },
+    "facing=east,shape=0,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_0_sprout",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_0_vine",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_0_flowering",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_0_unripe",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_0_ripe",
+      "y": 90
+    },
+    "facing=south,shape=0,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_0_sprout",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_0_vine",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_0_flowering",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_0_unripe",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_0_ripe",
+      "y": 180
+    },
+    "facing=west,shape=0,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_0_sprout",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_0_vine",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_0_flowering",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_0_unripe",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_0_ripe",
+      "y": 270
+    },
+    "facing=north,shape=1,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_1_sprout"
+    },
+    "facing=north,shape=1,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_1_vine"
+    },
+    "facing=north,shape=1,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_1_flowering"
+    },
+    "facing=north,shape=1,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_1_unripe"
+    },
+    "facing=north,shape=1,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_1_ripe"
+    },
+    "facing=east,shape=1,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_1_sprout",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_1_vine",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_1_flowering",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_1_unripe",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_1_ripe",
+      "y": 90
+    },
+    "facing=south,shape=1,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_1_sprout",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_1_vine",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_1_flowering",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_1_unripe",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_1_ripe",
+      "y": 180
+    },
+    "facing=west,shape=1,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_1_sprout",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_1_vine",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_1_flowering",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_1_unripe",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_1_ripe",
+      "y": 270
+    },
+    "facing=north,shape=2,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_2_sprout"
+    },
+    "facing=north,shape=2,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_2_vine"
+    },
+    "facing=north,shape=2,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_2_flowering"
+    },
+    "facing=north,shape=2,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_2_unripe"
+    },
+    "facing=north,shape=2,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_2_ripe"
+    },
+    "facing=east,shape=2,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_2_sprout",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_2_vine",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_2_flowering",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_2_unripe",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_2_ripe",
+      "y": 90
+    },
+    "facing=south,shape=2,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_2_sprout",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_2_vine",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_2_flowering",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_2_unripe",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_2_ripe",
+      "y": 180
+    },
+    "facing=west,shape=2,stage=sprout": {
+      "model": "antcolonies:block/horned_melon/grown_2_sprout",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=vine": {
+      "model": "antcolonies:block/horned_melon/grown_2_vine",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=flowering": {
+      "model": "antcolonies:block/horned_melon/grown_2_flowering",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=unripe": {
+      "model": "antcolonies:block/horned_melon/grown_2_unripe",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=ripe": {
+      "model": "antcolonies:block/horned_melon/grown_2_ripe",
+      "y": 270
+    }
+  }
+}

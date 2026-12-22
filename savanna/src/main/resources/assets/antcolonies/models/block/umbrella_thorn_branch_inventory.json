@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "antcolonies:block/umbrella_thorn_bark",
+    "side": "antcolonies:block/umbrella_thorn_bark",
+    "end": "antcolonies:block/umbrella_thorn_log_top"
+  },
+  "elements": [
+    {
+      "from": [
+        2.64,
+        2.64,
+        0
+      ],
+      "to": [
+        13.36,
+        13.36,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#end",
+          "uv": [
+            2.64,
+            2.64,
+            13.36,
+            13.36
+          ]
+        },
+        "south": {
+          "texture": "#end",
+          "uv": [
+            2.64,
+            2.64,
+            13.36,
+            13.36
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0,
+            2.64,
+            16,
+            13.36
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            2.64,
+            16,
+            13.36
+          ]
+        },
+        "up": {
+          "texture": "#side",
+          "uv": [
+            2.64,
+            0,
+            13.36,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            2.64,
+            0,
+            13.36,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

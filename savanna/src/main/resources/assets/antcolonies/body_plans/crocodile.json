@@ -1,0 +1,272 @@
+{
+  "model": "crocodile",
+  "about": "The crocodile's body plan (the Animal Maker Engine, 2026-11-19): its family, its body chain from the head to the tail tip (each bone the next one along, for the measuring course's seam and bend checks) and its legs (front pair 1, hind pair 2: upper, lower, foot; a foot's toes and claws hang off it). Read by tools/body_course.py and tools/body_plan.py; the game reads only its bones table.",
+  "family": "four_legged_long_body",
+  "root": "body",
+  "forebody": "chest",
+  "head": {
+    "bone": "head",
+    "jaws": [
+      "jaw"
+    ]
+  },
+  "chain": [
+    "head",
+    "neck",
+    "chest",
+    "hips",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "tail5"
+  ],
+  "legs": {
+    "l1": [
+      "arm_upper_left",
+      "arm_lower_left",
+      "arm_foot_left"
+    ],
+    "l2": [
+      "leg_upper_left",
+      "leg_lower_left",
+      "leg_foot_left"
+    ],
+    "r1": [
+      "arm_upper_right",
+      "arm_lower_right",
+      "arm_foot_right"
+    ],
+    "r2": [
+      "leg_upper_right",
+      "leg_lower_right",
+      "leg_foot_right"
+    ]
+  },
+  "bones": {
+    "body": "body",
+    "neck": "neck",
+    "head": "head",
+    "jaw": "jaw",
+    "pupil_left": "pupil_left",
+    "pupil_right": "pupil_right",
+    "lid_left": "lid_left",
+    "lid_right": "lid_right",
+    "chest": "chest",
+    "hips": "hips",
+    "tail1": "tail1",
+    "tail2": "tail2",
+    "tail3": "tail3",
+    "tail4": "tail4",
+    "tail5": "tail5",
+    "arm_upper_left": "arm_upper_left",
+    "arm_lower_left": "arm_lower_left",
+    "arm_foot_left": "arm_foot_left",
+    "leg_upper_left": "leg_upper_left",
+    "leg_lower_left": "leg_lower_left",
+    "leg_foot_left": "leg_foot_left",
+    "arm_upper_right": "arm_upper_right",
+    "arm_lower_right": "arm_lower_right",
+    "arm_foot_right": "arm_foot_right",
+    "leg_upper_right": "leg_upper_right",
+    "leg_lower_right": "leg_lower_right",
+    "leg_foot_right": "leg_foot_right",
+    "carried": "carried"
+  },
+  "checks": {
+    "about": "What tools/clip_check.py needs (tools/body_plan.py explains every key): the surface afloat is CrocodileEntity.AFLOAT (0.462 of its size in blocks, 7.4 model px); the game does not read this section.",
+    "px": 0.0625,
+    "feet_up_ok": {
+      "death": "*"
+    },
+    "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/CrocodileEntity.java",
+    "water": [
+      "head_slap",
+      "rumble",
+      "snout_up",
+      "court_roll",
+      "swim",
+      "float",
+      "lunge",
+      "snap_left",
+      "snap_right",
+      "hold",
+      "eat",
+      "shake",
+      "young_swim",
+      "young_float"
+    ],
+    "surface": 7.392,
+    "surface_marks": [
+      {
+        "label": "snout",
+        "prefix": "head",
+        "edge": "top"
+      },
+      {
+        "label": "jaw",
+        "prefix": "jaw",
+        "edge": "low"
+      },
+      {
+        "label": "back",
+        "prefix": "chest",
+        "edge": "top"
+      },
+      {
+        "label": "tail1",
+        "prefix": "tail1",
+        "edge": "top"
+      },
+      {
+        "label": "tail3",
+        "prefix": "tail3",
+        "edge": "top"
+      }
+    ],
+    "feet_parts": [
+      "foot"
+    ],
+    "feet_reach_down": 5,
+    "skip_bones": [
+      "carried"
+    ],
+    "jaw": {
+      "bone": "jaw",
+      "flag_below": -0.5
+    },
+    "body_bones": [
+      "chest",
+      "hips"
+    ],
+    "tuck_ok": [
+      "death",
+      "flop",
+      "court_roll"
+    ],
+    "walk_clips": [
+      "walk",
+      "young_walk",
+      "young_run"
+    ],
+    "switches": [
+      [
+        "idle",
+        "walk"
+      ],
+      [
+        "walk",
+        "idle"
+      ],
+      [
+        "walk",
+        "swim"
+      ],
+      [
+        "swim",
+        "walk"
+      ],
+      [
+        "swim",
+        "float"
+      ],
+      [
+        "float",
+        "swim"
+      ],
+      [
+        "float",
+        "lunge"
+      ],
+      [
+        "lunge",
+        "hold"
+      ],
+      [
+        "hold",
+        "shake"
+      ],
+      [
+        "hold",
+        "eat"
+      ],
+      [
+        "idle",
+        "bask"
+      ],
+      [
+        "bask",
+        "walk"
+      ],
+      [
+        "walk",
+        "drag"
+      ],
+      [
+        "idle",
+        "hiss"
+      ],
+      [
+        "idle",
+        "dig"
+      ],
+      [
+        "float",
+        "head_slap"
+      ],
+      [
+        "float",
+        "snout_up"
+      ],
+      [
+        "young_walk",
+        "young_swim"
+      ],
+      [
+        "young_swim",
+        "young_walk"
+      ],
+      [
+        "young_idle",
+        "young_walk"
+      ],
+      [
+        "young_swim",
+        "young_float"
+      ]
+    ]
+  },
+  "course": {
+    "crocodile": {
+      "id": "antcolonies:crocodile",
+      "data": "OwnSize:1.0f",
+      "walk": 1.0,
+      "dash": 1.9,
+      "bpt": 0.059
+    },
+    "croc_hatchling": {
+      "id": "antcolonies:crocodile",
+      "data": "Life:{Sex:\"female\",Age:0,Grown:0b,OwnSize:1.0f}",
+      "walk": 1.0,
+      "dash": 1.9,
+      "bpt": 0.018657438194993436
+    },
+    "croc_teen": {
+      "id": "antcolonies:crocodile",
+      "data": "Life:{Sex:\"female\",Age:168000,Grown:0b,OwnSize:1.0f}",
+      "walk": 1.0,
+      "dash": 1.9,
+      "bpt": 0.04624206495636382
+    }
+  },
+  "verify": {
+    "models": [
+      "crocodile_teen"
+    ],
+    "compare": {
+      "version": "v1",
+      "film": "tools/film/game_faces.film",
+      "shots": "croc_side,croc_threequarter,croc_top,croc_front"
+    }
+  }
+}

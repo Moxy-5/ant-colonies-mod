@@ -1,0 +1,353 @@
+{
+  "model": "monitor",
+  "about": "The monitor's body plan (the Animal Maker Engine, 2026-11-19): its family, its body chain from the head to the tail tip (each bone the next one along, for the measuring course's seam and bend checks) and its legs (front pair 1, hind pair 2: upper, lower, foot; a foot's toes and claws hang off it). Read by tools/body_course.py and tools/body_plan.py; the game reads only its bones table.",
+  "family": "four_legged_long_body",
+  "root": "body",
+  "forebody": "chest",
+  "head": {
+    "bone": "head",
+    "jaws": [
+      "jaw"
+    ]
+  },
+  "chain": [
+    "head",
+    "neck2",
+    "neck1",
+    "chest",
+    "ribs",
+    "waist",
+    "hips",
+    "tail1",
+    "tail2",
+    "tail3",
+    "tail4",
+    "tail5",
+    "tail6",
+    "tail7",
+    "tail8",
+    "tail9",
+    "tail10",
+    "tail11",
+    "tail12"
+  ],
+  "legs": {
+    "l1": [
+      "arm_upper_left",
+      "arm_lower_left",
+      "arm_foot_left"
+    ],
+    "l2": [
+      "leg_upper_left",
+      "leg_lower_left",
+      "leg_foot_left"
+    ],
+    "r1": [
+      "arm_upper_right",
+      "arm_lower_right",
+      "arm_foot_right"
+    ],
+    "r2": [
+      "leg_upper_right",
+      "leg_lower_right",
+      "leg_foot_right"
+    ]
+  },
+  "bones": {
+    "body": "body",
+    "waist": "waist",
+    "ribs": "ribs",
+    "chest": "chest",
+    "hips": "hips",
+    "neck1": "neck1",
+    "neck2": "neck2",
+    "head": "head",
+    "jaw": "jaw",
+    "tongue": "tongue",
+    "pupil_left": "pupil_left",
+    "lid_left": "lid_left",
+    "pupil_right": "pupil_right",
+    "lid_right": "lid_right",
+    "tail1": "tail1",
+    "tail2": "tail2",
+    "tail3": "tail3",
+    "tail4": "tail4",
+    "tail5": "tail5",
+    "tail6": "tail6",
+    "tail7": "tail7",
+    "tail8": "tail8",
+    "tail9": "tail9",
+    "tail10": "tail10",
+    "tail11": "tail11",
+    "tail12": "tail12",
+    "arm_upper_left": "arm_upper_left",
+    "arm_lower_left": "arm_lower_left",
+    "arm_foot_left": "arm_foot_left",
+    "arm_toe1_left": "arm_toe1_left",
+    "arm_claw1_left": "arm_claw1_left",
+    "arm_toe2_left": "arm_toe2_left",
+    "arm_claw2_left": "arm_claw2_left",
+    "arm_toe3_left": "arm_toe3_left",
+    "arm_claw3_left": "arm_claw3_left",
+    "arm_toe4_left": "arm_toe4_left",
+    "arm_claw4_left": "arm_claw4_left",
+    "leg_upper_left": "leg_upper_left",
+    "leg_lower_left": "leg_lower_left",
+    "leg_foot_left": "leg_foot_left",
+    "leg_toe1_left": "leg_toe1_left",
+    "leg_claw1_left": "leg_claw1_left",
+    "leg_toe2_left": "leg_toe2_left",
+    "leg_claw2_left": "leg_claw2_left",
+    "leg_toe3_left": "leg_toe3_left",
+    "leg_claw3_left": "leg_claw3_left",
+    "leg_toe4_left": "leg_toe4_left",
+    "leg_claw4_left": "leg_claw4_left",
+    "arm_upper_right": "arm_upper_right",
+    "arm_lower_right": "arm_lower_right",
+    "arm_foot_right": "arm_foot_right",
+    "arm_toe1_right": "arm_toe1_right",
+    "arm_claw1_right": "arm_claw1_right",
+    "arm_toe2_right": "arm_toe2_right",
+    "arm_claw2_right": "arm_claw2_right",
+    "arm_toe3_right": "arm_toe3_right",
+    "arm_claw3_right": "arm_claw3_right",
+    "arm_toe4_right": "arm_toe4_right",
+    "arm_claw4_right": "arm_claw4_right",
+    "leg_upper_right": "leg_upper_right",
+    "leg_lower_right": "leg_lower_right",
+    "leg_foot_right": "leg_foot_right",
+    "leg_toe1_right": "leg_toe1_right",
+    "leg_claw1_right": "leg_claw1_right",
+    "leg_toe2_right": "leg_toe2_right",
+    "leg_claw2_right": "leg_claw2_right",
+    "leg_toe3_right": "leg_toe3_right",
+    "leg_claw3_right": "leg_claw3_right",
+    "leg_toe4_right": "leg_toe4_right",
+    "leg_claw4_right": "leg_claw4_right"
+  },
+  "checks": {
+    "about": "What tools/clip_check.py needs (tools/body_plan.py explains every key): the numbers are the game's (MonitorModel's hinge, TailDrag's chain, MonitorEntity.AFLOAT) and the monitor maker's; the game does not read this section.",
+    "px": 0.046875,
+    "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/MonitorEntity.java",
+    "water": [
+      "swim"
+    ],
+    "surface": 12.0,
+    "float_depth": 12.0,
+    "surface_marks": [
+      {
+        "label": "snout",
+        "bone": "head",
+        "at": [
+          0,
+          11.5,
+          -48.0
+        ]
+      },
+      {
+        "label": "chest top",
+        "bone": "chest",
+        "at": [
+          0,
+          16.0,
+          -24.0
+        ]
+      },
+      {
+        "label": "hips top",
+        "bone": "hips",
+        "at": [
+          0,
+          16.0,
+          -6.0
+        ]
+      }
+    ],
+    "hinge": {
+      "bones": [
+        "waist",
+        "ribs",
+        "chest"
+      ],
+      "top": 16.0,
+      "bottom": 5.0
+    },
+    "tail_drag": {
+      "from": "tail1",
+      "root": "body",
+      "axis": 11.0,
+      "r0": 4.6,
+      "r1": 0.6,
+      "link": 4.0,
+      "sag": 0.6,
+      "float": 1.0
+    },
+    "feet_parts": [
+      "claw",
+      "toe"
+    ],
+    "feet_free": [
+      "walk",
+      "bite",
+      "bite_player",
+      "death",
+      "hiss",
+      "eat",
+      "tongue"
+    ],
+    "tuck_ok": [
+      "death"
+    ],
+    "body_bones": [
+      "chest",
+      "ribs",
+      "waist",
+      "hips"
+    ],
+    "walk_clips": [
+      "walk"
+    ],
+    "switches": [
+      [
+        "idle",
+        "walk"
+      ],
+      [
+        "walk",
+        "idle"
+      ],
+      [
+        "walk",
+        "swim"
+      ],
+      [
+        "swim",
+        "walk"
+      ],
+      [
+        "walk",
+        "bite"
+      ],
+      [
+        "idle",
+        "hiss"
+      ],
+      [
+        "walk",
+        "climb_up_*"
+      ],
+      [
+        "climb_up_*",
+        "walk"
+      ],
+      [
+        "walk",
+        "climb_down_*"
+      ],
+      [
+        "climb_down_*",
+        "walk"
+      ],
+      [
+        "walk",
+        "water_in_*"
+      ],
+      [
+        "idle",
+        "water_in_*"
+      ],
+      [
+        "water_in_*",
+        "swim"
+      ],
+      [
+        "walk",
+        "water_drop_*"
+      ],
+      [
+        "idle",
+        "water_drop_*"
+      ],
+      [
+        "water_drop_*",
+        "swim"
+      ],
+      [
+        "walk",
+        "water_drop2_*"
+      ],
+      [
+        "idle",
+        "water_drop2_*"
+      ],
+      [
+        "water_drop2_*",
+        "swim"
+      ],
+      [
+        "walk",
+        "water_dash_*"
+      ],
+      [
+        "idle",
+        "water_dash_*"
+      ],
+      [
+        "water_dash_*",
+        "swim"
+      ],
+      [
+        "walk",
+        "settle"
+      ],
+      [
+        "idle",
+        "settle"
+      ],
+      [
+        "settle",
+        "swim"
+      ],
+      [
+        "swim",
+        "water_out_*"
+      ],
+      [
+        "water_out_*",
+        "walk"
+      ],
+      [
+        "water_out_*",
+        "idle"
+      ],
+      [
+        "swim",
+        "water_outup_*"
+      ],
+      [
+        "water_outup_*",
+        "walk"
+      ],
+      [
+        "water_outup_*",
+        "idle"
+      ]
+    ]
+  },
+  "course": {
+    "monitor": {
+      "id": "antcolonies:monitor",
+      "data": "OwnSize:1.0f,HungryIn:99999,SunIn:99999",
+      "walk": 0.8,
+      "dash": 1.7,
+      "bpt": 0.039
+    }
+  },
+  "verify": {
+    "compare": {
+      "version": "v1",
+      "film": "tools/film/game_faces.film",
+      "shots": "monitor_side,monitor_threequarter,monitor_top,monitor_front,monitor_behind"
+    }
+  }
+}

@@ -1,0 +1,1204 @@
+{
+  "variants": {
+    "facing=north,nectar=0,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy"
+    },
+    "facing=north,nectar=1,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy"
+    },
+    "facing=north,nectar=2,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy"
+    },
+    "facing=north,nectar=3,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy"
+    },
+    "facing=north,nectar=0,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds"
+    },
+    "facing=north,nectar=1,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds"
+    },
+    "facing=north,nectar=2,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds"
+    },
+    "facing=north,nectar=3,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds"
+    },
+    "facing=north,nectar=0,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering"
+    },
+    "facing=north,nectar=1,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering"
+    },
+    "facing=north,nectar=2,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering"
+    },
+    "facing=north,nectar=3,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering"
+    },
+    "facing=north,nectar=0,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting"
+    },
+    "facing=north,nectar=1,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting"
+    },
+    "facing=north,nectar=2,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting"
+    },
+    "facing=north,nectar=3,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting"
+    },
+    "facing=east,nectar=0,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_0_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_0_fruiting",
+      "y": 270
+    },
+    "facing=north,nectar=0,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy"
+    },
+    "facing=north,nectar=1,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy"
+    },
+    "facing=north,nectar=2,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy"
+    },
+    "facing=north,nectar=3,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy"
+    },
+    "facing=north,nectar=0,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds"
+    },
+    "facing=north,nectar=1,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds"
+    },
+    "facing=north,nectar=2,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds"
+    },
+    "facing=north,nectar=3,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds"
+    },
+    "facing=north,nectar=0,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering"
+    },
+    "facing=north,nectar=1,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering"
+    },
+    "facing=north,nectar=2,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering"
+    },
+    "facing=north,nectar=3,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering"
+    },
+    "facing=north,nectar=0,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting"
+    },
+    "facing=north,nectar=1,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting"
+    },
+    "facing=north,nectar=2,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting"
+    },
+    "facing=north,nectar=3,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting"
+    },
+    "facing=east,nectar=0,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_1_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_1_fruiting",
+      "y": 270
+    },
+    "facing=north,nectar=0,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy"
+    },
+    "facing=north,nectar=1,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy"
+    },
+    "facing=north,nectar=2,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy"
+    },
+    "facing=north,nectar=3,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy"
+    },
+    "facing=north,nectar=0,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds"
+    },
+    "facing=north,nectar=1,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds"
+    },
+    "facing=north,nectar=2,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds"
+    },
+    "facing=north,nectar=3,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds"
+    },
+    "facing=north,nectar=0,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering"
+    },
+    "facing=north,nectar=1,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering"
+    },
+    "facing=north,nectar=2,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering"
+    },
+    "facing=north,nectar=3,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering"
+    },
+    "facing=north,nectar=0,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting"
+    },
+    "facing=north,nectar=1,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting"
+    },
+    "facing=north,nectar=2,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting"
+    },
+    "facing=north,nectar=3,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting"
+    },
+    "facing=east,nectar=0,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_2_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_2_fruiting",
+      "y": 270
+    },
+    "facing=north,nectar=0,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy"
+    },
+    "facing=north,nectar=1,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy"
+    },
+    "facing=north,nectar=2,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy"
+    },
+    "facing=north,nectar=3,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy"
+    },
+    "facing=north,nectar=0,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds"
+    },
+    "facing=north,nectar=1,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds"
+    },
+    "facing=north,nectar=2,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds"
+    },
+    "facing=north,nectar=3,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds"
+    },
+    "facing=north,nectar=0,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering"
+    },
+    "facing=north,nectar=1,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering"
+    },
+    "facing=north,nectar=2,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering"
+    },
+    "facing=north,nectar=3,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering"
+    },
+    "facing=north,nectar=0,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting"
+    },
+    "facing=north,nectar=1,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting"
+    },
+    "facing=north,nectar=2,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting"
+    },
+    "facing=north,nectar=3,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting"
+    },
+    "facing=east,nectar=0,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_3_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_3_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_3_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_3_fruiting",
+      "y": 270
+    },
+    "facing=north,nectar=0,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy"
+    },
+    "facing=north,nectar=1,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy"
+    },
+    "facing=north,nectar=2,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy"
+    },
+    "facing=north,nectar=3,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy"
+    },
+    "facing=north,nectar=0,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds"
+    },
+    "facing=north,nectar=1,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds"
+    },
+    "facing=north,nectar=2,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds"
+    },
+    "facing=north,nectar=3,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds"
+    },
+    "facing=north,nectar=0,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering"
+    },
+    "facing=north,nectar=1,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering"
+    },
+    "facing=north,nectar=2,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering"
+    },
+    "facing=north,nectar=3,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering"
+    },
+    "facing=north,nectar=0,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting"
+    },
+    "facing=north,nectar=1,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting"
+    },
+    "facing=north,nectar=2,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting"
+    },
+    "facing=north,nectar=3,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting"
+    },
+    "facing=east,nectar=0,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=leafy": {
+      "model": "antcolonies:block/sodom_apple/grown_4_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=buds": {
+      "model": "antcolonies:block/sodom_apple/grown_4_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=flowering": {
+      "model": "antcolonies:block/sodom_apple/grown_4_flowering",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=fruiting": {
+      "model": "antcolonies:block/sodom_apple/grown_4_fruiting",
+      "y": 270
+    }
+  }
+}

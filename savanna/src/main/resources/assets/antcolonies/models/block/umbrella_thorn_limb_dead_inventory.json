@@ -1,0 +1,282 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "antcolonies:block/acacia_dead_silver",
+    "bark": "antcolonies:block/acacia_dead_silver",
+    "twig": "antcolonies:block/acacia_dead_peel"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        6,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            2,
+            10,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            2,
+            10,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#bark",
+          "uv": [
+            2,
+            10,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#bark",
+          "uv": [
+            2,
+            10,
+            14,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#bark",
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ]
+        },
+        "down": {
+          "texture": "#bark",
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        6,
+        4
+      ],
+      "to": [
+        12,
+        11,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            4,
+            5,
+            12,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            4,
+            5,
+            12,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#bark",
+          "uv": [
+            4,
+            5,
+            12,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#bark",
+          "uv": [
+            4,
+            5,
+            12,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#bark",
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ]
+        },
+        "down": {
+          "texture": "#bark",
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        11,
+        4
+      ],
+      "to": [
+        6,
+        15,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twig",
+          "uv": [
+            2,
+            1,
+            6,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#twig",
+          "uv": [
+            2,
+            1,
+            6,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#twig",
+          "uv": [
+            4,
+            1,
+            8,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#twig",
+          "uv": [
+            4,
+            1,
+            8,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#twig",
+          "uv": [
+            2,
+            4,
+            6,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#twig",
+          "uv": [
+            2,
+            4,
+            6,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        11,
+        8
+      ],
+      "to": [
+        14,
+        15,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twig",
+          "uv": [
+            10,
+            1,
+            14,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#twig",
+          "uv": [
+            10,
+            1,
+            14,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#twig",
+          "uv": [
+            8,
+            1,
+            12,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#twig",
+          "uv": [
+            8,
+            1,
+            12,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#twig",
+          "uv": [
+            10,
+            8,
+            14,
+            12
+          ]
+        },
+        "down": {
+          "texture": "#twig",
+          "uv": [
+            10,
+            8,
+            14,
+            12
+          ]
+        }
+      }
+    }
+  ]
+}

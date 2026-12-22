@@ -1,0 +1,83 @@
+package com.antcolonies.savanna;
+
+import com.antcolonies.savanna.colony.SavannaParts;
+import com.antcolonies.savanna.species.SavannaNumbers;
+import com.antcolonies.savanna.gametest.SavannaTests;
+import com.antcolonies.savanna.registry.SavannaBlocks;
+import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.registry.SavannaFeatures;
+import com.antcolonies.savanna.registry.SavannaItems;
+import com.antcolonies.savanna.registry.SavannaStructures;
+import com.antcolonies.savanna.registry.TreeBlocks;
+
+import org.slf4j.Logger;
+
+import com.antcolonies.entity.body.BodyPlans;
+import com.mojang.logging.LogUtils;
+
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+/**
+ * The savanna mod's start (the split, steps S3 to S6, {@code docs/plans/mod-split.md}): the termites, the giant trees
+ * and (from M8) the Matabele ants sign up their parts, blocks, items, creatures and tests here. Its own mod since S6,
+ * on top of the colony framework ({@code ColonyFrameworkMod}); until S7 it still holds the desert's start
+ * ({@code DesertMod}) under the same mod name, and the loader runs both starts once.
+ */
+@Mod(SavannaMod.MODID)
+public class SavannaMod {
+    /** The savanna mod's name: every termite, mound, garden and tree thing keeps its saved name ({@code antcolonies:...}). */
+    public static final String MODID = "antcolonies";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public SavannaMod(IEventBus modEventBus, net.neoforged.fml.ModContainer modContainer) {
+        // the settings file (big savannas, 2026-11-06: spawn in the savanna)
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, SavannaConfig.SPEC);
+        // The bodies' plans (bone names, spine, climbing numbers), read by the framework from this mod's files.
+        BodyPlans.signUp(SavannaMod.class, "/assets/" + MODID + "/body_plans/");
+        com.antcolonies.savanna.species.InsectSizes.signUp(); // real sizes, 2026-11-05
+        SavannaBlocks.BLOCKS.register(modEventBus);
+        // savanna mud on bodies (mud step 4): bits of the soil's mud fly off as a coat loses a step
+        com.antcolonies.coat.MudCoat.onShed = com.antcolonies.savanna.block.SavannaMudBlock::shed;
+        com.antcolonies.savanna.registry.SavannaBlockEntities.BLOCK_ENTITIES.register(modEventBus); // the doum's pieces (floodplain trees step 5)
+        SavannaFeatures.FEATURES.register(modEventBus);
+        SavannaFeatures.BIOME_MODIFIERS.register(modEventBus);
+        SavannaStructures.STRUCTURE_TYPES.register(modEventBus);
+        SavannaStructures.STRUCTURE_PIECES.register(modEventBus);
+        com.antcolonies.savanna.worldgen.FlatSavanna.DENSITY_FUNCTION_TYPES.register(modEventBus); // flat savannas, 2026-11-07
+        SavannaEntities.ENTITY_TYPES.register(modEventBus);
+        SavannaItems.ITEMS.register(modEventBus);
+        com.antcolonies.savanna.registry.SavannaSounds.SOUNDS.register(modEventBus); // M8 step 2e: the Matabele squeak
+        com.antcolonies.savanna.registry.SavannaParticles.PARTICLE_TYPES.register(modEventBus); // blood mist, mud footprints (2026-11-23)
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.antcolonies.savanna.animal.BloodMist::onDeath);
+        com.antcolonies.watch.Soak.signUp(new com.antcolonies.savanna.colony.RaidSoak()); // the raid test bench's soak runs (round 2, B4)
+        SavannaNumbers.signUp(); // its own sections of the species files (Apex part 3, T1), before they load
+        SavannaParts.signUp();
+        com.antcolonies.savanna.colony.RaidRules.signUp(); // the raid test bench's raid rules (docs/plans/raid-test-bench.md)
+        com.antcolonies.savanna.entity.MatabeleLoads.signUp(); // its own loads, before any save is read
+        SavannaEvents.signUpCreativeTab();
+        SavannaTests.signUp();
+        com.antcolonies.savanna.gametest.LionScenes.signUpFilms(); // the in-game camera's lion scenes (the Motion Studio, phase 0)
+        com.antcolonies.savanna.gametest.MartialEagleTests.signUpFilms(); // the martial eagle's hunt and its home (2026-11-29)
+        com.antcolonies.savanna.gametest.EagleNestTests.signUpFilms(); // her sitting on her egg (2026-11-30 evening)
+        com.antcolonies.savanna.animal.CrocodileFilmStage.signUp(); // a crocodile rolling an animal GeckoLib draws (review R4-26)
+        // How the giant savanna trees' blocks burn (Minecraft's fire table is filled once, at start).
+        modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(TreeBlocks::setFlammable));
+        // The dry savanna's grounds carve into their own ramps (the drylands, step 2).
+        modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(com.antcolonies.savanna.registry.GroundBlocks::signUpRamps));
+        // Camel thorn and baobab signs use Minecraft's own sign block entities (and so its sign drawing and editing).
+        modEventBus.addListener((net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent event) -> {
+            for (TreeBlocks.WoodSet set : TreeBlocks.WOOD_SETS) {
+                event.modify(net.minecraft.world.level.block.entity.BlockEntityType.SIGN, set.sign().get(), set.wallSign().get());
+                event.modify(net.minecraft.world.level.block.entity.BlockEntityType.HANGING_SIGN, set.hangingSign().get(), set.wallHangingSign().get());
+            }
+        });
+        // Big savannas (2026-11-06): our own TerraBlender region, beside vanilla's and other mods'.
+        modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(com.antcolonies.savanna.worldgen.SavannaRegion::signUp));
+        // In-game tests: only loaded when the game is started in game-test mode.
+        modEventBus.addListener((RegisterGameTestsEvent event) -> event.register(com.antcolonies.savanna.gametest.TermiteTests.class));
+        LOGGER.info("Ant & Termite Colonies loaded");
+    }
+}

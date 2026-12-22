@@ -1,0 +1,19 @@
+{
+  "_note": "A martial eagle chick's life (2026-11-30, docs/plans/eagle-nest.md; my picks, fun first). Sizes are shares of Neon's brancher model (0.78 blocks tall at half its size); the hatchling model is drawn 1.73 times as big as these (client/MartialEagleChickRenderer) so the two looks meet. Young 3 days (the downy hatchling, 0.58 to 0.75), teen 3 days (the brancher, 0.75 to 1); grown it fledges into a martial eagle. Its sex is the eagle it becomes.",
+  "sexes": "two",
+  "male_size": [
+    0.95,
+    1.0
+  ],
+  "female_size": [
+    1.0,
+    1.05
+  ],
+  "max_size": 1.05,
+  "young_size": 0.58,
+  "young_days": 3,
+  "teen_size": 0.75,
+  "teen_days": 3,
+  "young_at_spawn": 1.0,
+  "breeds": false
+}

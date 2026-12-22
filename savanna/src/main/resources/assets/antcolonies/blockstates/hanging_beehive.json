@@ -1,0 +1,304 @@
+{
+  "variants": {
+    "facing=north,half=upper,stage=stage_0": {
+      "model": "antcolonies:block/hanging_beehive_stage_0_upper"
+    },
+    "facing=north,half=lower,stage=stage_0": {
+      "model": "antcolonies:block/beehive_empty"
+    },
+    "facing=east,half=upper,stage=stage_0": {
+      "model": "antcolonies:block/hanging_beehive_stage_0_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=stage_0": {
+      "model": "antcolonies:block/beehive_empty",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=stage_0": {
+      "model": "antcolonies:block/hanging_beehive_stage_0_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=stage_0": {
+      "model": "antcolonies:block/beehive_empty",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=stage_0": {
+      "model": "antcolonies:block/hanging_beehive_stage_0_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=stage_0": {
+      "model": "antcolonies:block/beehive_empty",
+      "y": 270
+    },
+    "facing=north,half=upper,stage=stage_1": {
+      "model": "antcolonies:block/hanging_beehive_stage_1_upper"
+    },
+    "facing=north,half=lower,stage=stage_1": {
+      "model": "antcolonies:block/beehive_empty"
+    },
+    "facing=east,half=upper,stage=stage_1": {
+      "model": "antcolonies:block/hanging_beehive_stage_1_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=stage_1": {
+      "model": "antcolonies:block/beehive_empty",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=stage_1": {
+      "model": "antcolonies:block/hanging_beehive_stage_1_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=stage_1": {
+      "model": "antcolonies:block/beehive_empty",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=stage_1": {
+      "model": "antcolonies:block/hanging_beehive_stage_1_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=stage_1": {
+      "model": "antcolonies:block/beehive_empty",
+      "y": 270
+    },
+    "facing=north,half=upper,stage=stage_2": {
+      "model": "antcolonies:block/hanging_beehive_stage_2_upper"
+    },
+    "facing=north,half=lower,stage=stage_2": {
+      "model": "antcolonies:block/beehive_empty"
+    },
+    "facing=east,half=upper,stage=stage_2": {
+      "model": "antcolonies:block/hanging_beehive_stage_2_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=stage_2": {
+      "model": "antcolonies:block/beehive_empty",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=stage_2": {
+      "model": "antcolonies:block/hanging_beehive_stage_2_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=stage_2": {
+      "model": "antcolonies:block/beehive_empty",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=stage_2": {
+      "model": "antcolonies:block/hanging_beehive_stage_2_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=stage_2": {
+      "model": "antcolonies:block/beehive_empty",
+      "y": 270
+    },
+    "facing=north,half=upper,stage=stage_3": {
+      "model": "antcolonies:block/hanging_beehive_stage_3_upper"
+    },
+    "facing=north,half=lower,stage=stage_3": {
+      "model": "antcolonies:block/hanging_beehive_stage_3_lower"
+    },
+    "facing=east,half=upper,stage=stage_3": {
+      "model": "antcolonies:block/hanging_beehive_stage_3_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=stage_3": {
+      "model": "antcolonies:block/hanging_beehive_stage_3_lower",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=stage_3": {
+      "model": "antcolonies:block/hanging_beehive_stage_3_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=stage_3": {
+      "model": "antcolonies:block/hanging_beehive_stage_3_lower",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=stage_3": {
+      "model": "antcolonies:block/hanging_beehive_stage_3_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=stage_3": {
+      "model": "antcolonies:block/hanging_beehive_stage_3_lower",
+      "y": 270
+    },
+    "facing=north,half=upper,stage=stage_4": {
+      "model": "antcolonies:block/hanging_beehive_stage_4_upper"
+    },
+    "facing=north,half=lower,stage=stage_4": {
+      "model": "antcolonies:block/hanging_beehive_stage_4_lower"
+    },
+    "facing=east,half=upper,stage=stage_4": {
+      "model": "antcolonies:block/hanging_beehive_stage_4_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=stage_4": {
+      "model": "antcolonies:block/hanging_beehive_stage_4_lower",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=stage_4": {
+      "model": "antcolonies:block/hanging_beehive_stage_4_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=stage_4": {
+      "model": "antcolonies:block/hanging_beehive_stage_4_lower",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=stage_4": {
+      "model": "antcolonies:block/hanging_beehive_stage_4_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=stage_4": {
+      "model": "antcolonies:block/hanging_beehive_stage_4_lower",
+      "y": 270
+    },
+    "facing=north,half=upper,stage=stage_5": {
+      "model": "antcolonies:block/hanging_beehive_stage_5_upper"
+    },
+    "facing=north,half=lower,stage=stage_5": {
+      "model": "antcolonies:block/hanging_beehive_stage_5_lower"
+    },
+    "facing=east,half=upper,stage=stage_5": {
+      "model": "antcolonies:block/hanging_beehive_stage_5_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=stage_5": {
+      "model": "antcolonies:block/hanging_beehive_stage_5_lower",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=stage_5": {
+      "model": "antcolonies:block/hanging_beehive_stage_5_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=stage_5": {
+      "model": "antcolonies:block/hanging_beehive_stage_5_lower",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=stage_5": {
+      "model": "antcolonies:block/hanging_beehive_stage_5_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=stage_5": {
+      "model": "antcolonies:block/hanging_beehive_stage_5_lower",
+      "y": 270
+    },
+    "facing=north,half=upper,stage=stage_6": {
+      "model": "antcolonies:block/hanging_beehive_stage_6_upper"
+    },
+    "facing=north,half=lower,stage=stage_6": {
+      "model": "antcolonies:block/hanging_beehive_stage_6_lower"
+    },
+    "facing=east,half=upper,stage=stage_6": {
+      "model": "antcolonies:block/hanging_beehive_stage_6_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=stage_6": {
+      "model": "antcolonies:block/hanging_beehive_stage_6_lower",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=stage_6": {
+      "model": "antcolonies:block/hanging_beehive_stage_6_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=stage_6": {
+      "model": "antcolonies:block/hanging_beehive_stage_6_lower",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=stage_6": {
+      "model": "antcolonies:block/hanging_beehive_stage_6_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=stage_6": {
+      "model": "antcolonies:block/hanging_beehive_stage_6_lower",
+      "y": 270
+    },
+    "facing=north,half=upper,stage=stage_7": {
+      "model": "antcolonies:block/hanging_beehive_stage_7_upper"
+    },
+    "facing=north,half=lower,stage=stage_7": {
+      "model": "antcolonies:block/hanging_beehive_stage_7_lower"
+    },
+    "facing=east,half=upper,stage=stage_7": {
+      "model": "antcolonies:block/hanging_beehive_stage_7_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=stage_7": {
+      "model": "antcolonies:block/hanging_beehive_stage_7_lower",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=stage_7": {
+      "model": "antcolonies:block/hanging_beehive_stage_7_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=stage_7": {
+      "model": "antcolonies:block/hanging_beehive_stage_7_lower",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=stage_7": {
+      "model": "antcolonies:block/hanging_beehive_stage_7_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=stage_7": {
+      "model": "antcolonies:block/hanging_beehive_stage_7_lower",
+      "y": 270
+    },
+    "facing=north,half=upper,stage=raided": {
+      "model": "antcolonies:block/hanging_beehive_raided_upper"
+    },
+    "facing=north,half=lower,stage=raided": {
+      "model": "antcolonies:block/hanging_beehive_raided_lower"
+    },
+    "facing=east,half=upper,stage=raided": {
+      "model": "antcolonies:block/hanging_beehive_raided_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=raided": {
+      "model": "antcolonies:block/hanging_beehive_raided_lower",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=raided": {
+      "model": "antcolonies:block/hanging_beehive_raided_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=raided": {
+      "model": "antcolonies:block/hanging_beehive_raided_lower",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=raided": {
+      "model": "antcolonies:block/hanging_beehive_raided_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=raided": {
+      "model": "antcolonies:block/hanging_beehive_raided_lower",
+      "y": 270
+    },
+    "facing=north,half=upper,stage=abandoned": {
+      "model": "antcolonies:block/hanging_beehive_abandoned_upper"
+    },
+    "facing=north,half=lower,stage=abandoned": {
+      "model": "antcolonies:block/hanging_beehive_abandoned_lower"
+    },
+    "facing=east,half=upper,stage=abandoned": {
+      "model": "antcolonies:block/hanging_beehive_abandoned_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,stage=abandoned": {
+      "model": "antcolonies:block/hanging_beehive_abandoned_lower",
+      "y": 90
+    },
+    "facing=south,half=upper,stage=abandoned": {
+      "model": "antcolonies:block/hanging_beehive_abandoned_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,stage=abandoned": {
+      "model": "antcolonies:block/hanging_beehive_abandoned_lower",
+      "y": 180
+    },
+    "facing=west,half=upper,stage=abandoned": {
+      "model": "antcolonies:block/hanging_beehive_abandoned_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,stage=abandoned": {
+      "model": "antcolonies:block/hanging_beehive_abandoned_lower",
+      "y": 270
+    }
+  }
+}

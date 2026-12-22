@@ -1,0 +1,72 @@
+{
+ "about": "How the king baboon spider carries its prey in its jaws (tools/spider_cricket_duet.py game, never by hand): each prey rigid in the frame of the spider's 'body' bone as its carry clips hold it. Geo frame (x to the animal's left), model px at size 1.",
+ "bone": "body",
+ "prey": {
+  "armored_ground_cricket": {
+   "tips": [
+    0.0,
+    1.9208,
+    -4.7999
+   ],
+   "turn": [
+    [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    [
+     0.406737,
+     0.913545,
+     0.0
+    ],
+    [
+     0.913545,
+     -0.406737,
+     0.0
+    ]
+   ],
+   "grip": [
+    5.2076,
+    8.0846,
+    -3.6707
+   ]
+  },
+  "sun_beetle": {
+   "tips": [
+    0.0,
+    1.9208,
+    -4.7999
+   ],
+   "turn": [
+    [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    [
+     0.406737,
+     0.913545,
+     0.0
+    ],
+    [
+     0.913545,
+     -0.406737,
+     0.0
+    ]
+   ],
+   "grip": [
+    7.2673,
+    5.9154,
+    3.2
+   ]
+  }
+ },
+ "ball": {
+  "about": "The ball of soil held in its jaws as it digs (tools/spider_dig_clips.py game): its middle in the body bone's frame, geo frame, model px at size 1.",
+  "at": [
+   0.0766,
+   1.0752,
+   -7.944
+  ]
+ }
+}

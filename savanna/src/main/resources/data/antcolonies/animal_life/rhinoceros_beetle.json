@@ -1,0 +1,15 @@
+{
+  "_note": "The rhinoceros beetle's life (2026-12-08, docs/plans/prey-batch-2-game.md step 2; my picks, fun first). Every one the world makes is grown. Half are males; the males vary much more (big majors and small minors, as real horned beetles do), and in a horn contest the smaller gives way. Grubs and breeding come later.",
+  "sexes": "two",
+  "male_size": [
+    0.8,
+    1.15
+  ],
+  "female_size": [
+    0.9,
+    1.05
+  ],
+  "max_size": 1.15,
+  "young_at_spawn": 0.0,
+  "breeds": false
+}

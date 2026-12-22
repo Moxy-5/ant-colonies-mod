@@ -1,0 +1,139 @@
+{
+  "variants": {
+    "facing=north,shape=0,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_pad"
+    },
+    "facing=north,shape=0,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_bud"
+    },
+    "facing=north,shape=0,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_open"
+    },
+    "facing=east,shape=0,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_pad",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_bud",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_open",
+      "y": 90
+    },
+    "facing=south,shape=0,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_pad",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_bud",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_open",
+      "y": 180
+    },
+    "facing=west,shape=0,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_pad",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_bud",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_0_open",
+      "y": 270
+    },
+    "facing=north,shape=1,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_pad"
+    },
+    "facing=north,shape=1,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+    },
+    "facing=north,shape=1,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_open"
+    },
+    "facing=east,shape=1,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_pad",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_bud",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_open",
+      "y": 90
+    },
+    "facing=south,shape=1,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_pad",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_bud",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_open",
+      "y": 180
+    },
+    "facing=west,shape=1,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_pad",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_bud",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_1_open",
+      "y": 270
+    },
+    "facing=north,shape=2,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_pad"
+    },
+    "facing=north,shape=2,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_bud"
+    },
+    "facing=north,shape=2,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_open"
+    },
+    "facing=east,shape=2,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_pad",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_bud",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_open",
+      "y": 90
+    },
+    "facing=south,shape=2,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_pad",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_bud",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_open",
+      "y": 180
+    },
+    "facing=west,shape=2,stage=pad": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_pad",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=bud": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_bud",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=open": {
+      "model": "antcolonies:block/blue_nile_lotus/grown_2_open",
+      "y": 270
+    }
+  }
+}

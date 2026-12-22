@@ -1,0 +1,5 @@
+{
+  "_note": "Oxbows and pans rework step 3 (2026-11-22): tried in every floodplain chunk; the feature itself keeps only oxbow sites (worldgen/OxbowSites, about 112 blocks apart) and lays one 16 to 32 blocks across where there is room beside the river.",
+  "feature": "antcolonies:oxbow",
+  "placement": []
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "antcolonies:block/termite_compact_mouth_flush",
+  "textures": {
+    "particle": "antcolonies:block/termite_mound_old_side",
+    "top": "antcolonies:block/termite_mound_old_top",
+    "side": "antcolonies:block/termite_mound_old_side",
+    "mouth": "antcolonies:block/termite_mouth_old_top"
+  }
+}

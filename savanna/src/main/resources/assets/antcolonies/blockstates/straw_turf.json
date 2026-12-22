@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "snowy=false": [
+      {
+        "model": "antcolonies:block/straw_turf"
+      },
+      {
+        "model": "antcolonies:block/straw_turf",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/straw_turf",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/straw_turf",
+        "y": 270
+      }
+    ],
+    "snowy=true": {
+      "model": "antcolonies:block/straw_turf_snow"
+    }
+  }
+}

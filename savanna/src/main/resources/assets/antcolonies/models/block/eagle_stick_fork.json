@@ -1,0 +1,477 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "antcolonies:block/eyrie_bark_warm",
+    "warm": "antcolonies:block/eyrie_bark_warm",
+    "dark": "antcolonies:block/eyrie_bark_dark",
+    "silver": "antcolonies:block/fallen_branch_bark_0",
+    "end": "antcolonies:block/fallen_branch_end",
+    "thorn": "antcolonies:block/acacia_thorn",
+    "leaf": "antcolonies:block/eyrie_leaf_fresh"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        6.2
+      ],
+      "to": [
+        8.5,
+        2.4,
+        8.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#warm",
+          "uv": [
+            0,
+            0,
+            7.5,
+            2.4
+          ]
+        },
+        "south": {
+          "texture": "#warm",
+          "uv": [
+            0,
+            0,
+            7.5,
+            2.4
+          ]
+        },
+        "up": {
+          "texture": "#warm",
+          "uv": [
+            0,
+            0,
+            7.5,
+            2.4
+          ]
+        },
+        "down": {
+          "texture": "#warm",
+          "uv": [
+            0,
+            0,
+            7.5,
+            2.4
+          ]
+        },
+        "east": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            2.4,
+            2.4
+          ]
+        },
+        "west": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            2.4,
+            2.4
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          4.5,
+          1.2,
+          7.4
+        ],
+        "axis": "y",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        7.5,
+        0,
+        6
+      ],
+      "to": [
+        14.8,
+        2,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#warm",
+          "uv": [
+            0,
+            0,
+            7.3,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#warm",
+          "uv": [
+            0,
+            0,
+            7.3,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#warm",
+          "uv": [
+            0,
+            0,
+            7.3,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#warm",
+          "uv": [
+            0,
+            0,
+            7.3,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          1,
+          7
+        ],
+        "axis": "y",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        7.2,
+        0.2,
+        7.6
+      ],
+      "to": [
+        13.2,
+        2.2,
+        9.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            6,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            6,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            6,
+            1.8
+          ]
+        },
+        "down": {
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            6,
+            1.8
+          ]
+        },
+        "east": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            1.8,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            1.8,
+            2
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          7.8,
+          1.1,
+          8.2
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    },
+    {
+      "from": [
+        3.2,
+        0.4,
+        8.2
+      ],
+      "to": [
+        5.2,
+        2,
+        11.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            2,
+            1.6
+          ]
+        },
+        "south": {
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            2,
+            1.6
+          ]
+        },
+        "up": {
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            2,
+            3.2
+          ]
+        },
+        "down": {
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            2,
+            3.2
+          ]
+        },
+        "east": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            3.2,
+            1.6
+          ]
+        },
+        "west": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            3.2,
+            1.6
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          4.2,
+          1,
+          8.6
+        ],
+        "axis": "y",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        10.4,
+        1.6,
+        5.2
+      ],
+      "to": [
+        11,
+        4.2,
+        5.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            2.6
+          ]
+        },
+        "south": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            2.6
+          ]
+        },
+        "up": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            0.6
+          ]
+        },
+        "down": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            0.6
+          ]
+        },
+        "east": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            2.6
+          ]
+        },
+        "west": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            2.6
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          10.7,
+          1.8,
+          5.5
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        9.6,
+        1.5,
+        5
+      ],
+      "to": [
+        10.2,
+        3.8,
+        5.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            2.3
+          ]
+        },
+        "south": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            2.3
+          ]
+        },
+        "up": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            0.6
+          ]
+        },
+        "down": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            0.6
+          ]
+        },
+        "east": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            2.3
+          ]
+        },
+        "west": {
+          "texture": "#thorn",
+          "uv": [
+            0,
+            0,
+            0.6,
+            2.3
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          9.9,
+          1.7,
+          5.3
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    }
+  ]
+}

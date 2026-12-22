@@ -1,0 +1,33 @@
+{
+  "note": "written by tools/raisin_bush.py game; pixels round the root crown (y up from the ground), unturned (the block state's facing turns it, quarters clockwise from above)",
+  "outline": [
+    [
+      -13.0,
+      0.0,
+      -12.0,
+      11.0,
+      3.5,
+      10.5
+    ],
+    [
+      -13.5,
+      3.5,
+      -12.0,
+      12.0,
+      7.0,
+      11.5
+    ],
+    [
+      -13.0,
+      7.0,
+      -12.0,
+      11.0,
+      9.5,
+      10.5
+    ]
+  ],
+  "faces": 100,
+  "climbs": [],
+  "perches": [],
+  "fallen": []
+}

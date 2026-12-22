@@ -1,0 +1,19 @@
+{
+  "_note": "The African rock python's life (the animal life kit, 2026-12-02, docs/plans/rock-python-game.md; all my picks, fun first, Neon's sizes). Sizes are shares of its model (8 blocks long). Females longer than males, as in real pythons (5.6 to 7.6 blocks against 6.4 to 8.8). About one world spawn in six is a young one (4 blocks), 5.6 after 6 days, grown 6 days later. One grown spawn in fifteen is an old river giant of 10 to 12 blocks (RockPythonEntity.GIANT_ONE_IN, up to max_size). No breeding yet.",
+  "sexes": "two",
+  "male_size": [
+    0.7,
+    0.95
+  ],
+  "female_size": [
+    0.8,
+    1.1
+  ],
+  "max_size": 1.5,
+  "young_size": 0.5,
+  "young_days": 6,
+  "teen_size": 0.7,
+  "teen_days": 6,
+  "young_at_spawn": 0.16,
+  "breeds": false
+}

@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:remove_carvers",
+  "biomes": "#antcolonies:savanna_waters",
+  "carvers": [
+    "minecraft:canyon",
+    "minecraft:cave",
+    "minecraft:cave_extra_underground"
+  ],
+  "steps": "air"
+}

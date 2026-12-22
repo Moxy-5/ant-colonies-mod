@@ -1,0 +1,834 @@
+{
+  "_note": "Martial Eagle Stick-by-Stick & Dead-Grass Eyrie Build Plan (32 steps) — exported by tools/eagle_nest_and_branches_export.js",
+  "block_id": "antcolonies:eagle_eyrie",
+  "property": "build",
+  "min_build": 1,
+  "max_build": 32,
+  "milestones": {
+    "starter_fork": 6,
+    "stick_platform": 15,
+    "cozy_lined_ready": 28,
+    "ancient_fortress": 32
+  },
+  "materials": {
+    "stick": {
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "source": "antcolonies:eagle_stick"
+    },
+    "dead_grass": {
+      "gather_clip": "grass_gather",
+      "gather_tick": 26,
+      "carry_clip": "fly_carry_grass",
+      "place_clip": "nest_place_grass",
+      "place_tick": 24,
+      "prop": "antcolonies:block/eagle_grass_tuft",
+      "source": "savanna_dry_grass"
+    }
+  },
+  "steps": [
+    {
+      "step": 1,
+      "phase": "foundation",
+      "material": "fork",
+      "label": "Main N-S Anchor Beam",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.5,
+        0.07,
+        0.5
+      ],
+      "perch_pos": [
+        0.5,
+        0.01,
+        0.91
+      ],
+      "approach_yaw": 180,
+      "added_elements": 2,
+      "total_elements": 2
+    },
+    {
+      "step": 2,
+      "phase": "foundation",
+      "material": "fork",
+      "label": "Main E-W Cross Beam",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.5,
+        0.1,
+        0.5
+      ],
+      "perch_pos": [
+        0.5,
+        0.04,
+        0.91
+      ],
+      "approach_yaw": 180,
+      "added_elements": 3,
+      "total_elements": 5
+    },
+    {
+      "step": 3,
+      "phase": "foundation",
+      "material": "thorn",
+      "label": "NE Diagonal Cradle Brace",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        0.91,
+        0.14,
+        0.09
+      ],
+      "perch_pos": [
+        0.62,
+        0.08,
+        0.38
+      ],
+      "approach_yaw": 45,
+      "added_elements": 2,
+      "total_elements": 7
+    },
+    {
+      "step": 4,
+      "phase": "foundation",
+      "material": "fork",
+      "label": "SW Diagonal Cradle Brace",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.09,
+        0.14,
+        0.91
+      ],
+      "perch_pos": [
+        0.38,
+        0.08,
+        0.62
+      ],
+      "approach_yaw": 225,
+      "added_elements": 2,
+      "total_elements": 9
+    },
+    {
+      "step": 5,
+      "phase": "foundation",
+      "material": "thorn",
+      "label": "NW Diagonal Cradle Brace",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        0.09,
+        0.16,
+        0.09
+      ],
+      "perch_pos": [
+        0.38,
+        0.1,
+        0.38
+      ],
+      "approach_yaw": 315,
+      "added_elements": 2,
+      "total_elements": 11
+    },
+    {
+      "step": 6,
+      "phase": "foundation",
+      "material": "fork",
+      "label": "SE Diagonal Cradle Brace (Starter Fork Complete)",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.91,
+        0.16,
+        0.91
+      ],
+      "perch_pos": [
+        0.62,
+        0.1,
+        0.62
+      ],
+      "approach_yaw": 135,
+      "added_elements": 2,
+      "total_elements": 13
+    },
+    {
+      "step": 7,
+      "phase": "platform",
+      "material": "scatter",
+      "label": "West Floor Weave Twigs",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.22,
+        0.23,
+        0.5
+      ],
+      "perch_pos": [
+        0.63,
+        0.16,
+        0.5
+      ],
+      "approach_yaw": 270,
+      "added_elements": 2,
+      "total_elements": 15
+    },
+    {
+      "step": 8,
+      "phase": "platform",
+      "material": "scatter",
+      "label": "East Floor Weave Twigs",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.78,
+        0.23,
+        0.5
+      ],
+      "perch_pos": [
+        0.38,
+        0.16,
+        0.5
+      ],
+      "approach_yaw": 90,
+      "added_elements": 2,
+      "total_elements": 17
+    },
+    {
+      "step": 9,
+      "phase": "platform",
+      "material": "fork",
+      "label": "North Lower Basket Wall",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.5,
+        0.3,
+        -0.47
+      ],
+      "perch_pos": [
+        0.5,
+        0.24,
+        -0.06
+      ],
+      "approach_yaw": 0,
+      "added_elements": 2,
+      "total_elements": 19
+    },
+    {
+      "step": 10,
+      "phase": "platform",
+      "material": "thorn",
+      "label": "South Lower Basket Wall",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        0.5,
+        0.3,
+        1.47
+      ],
+      "perch_pos": [
+        0.5,
+        0.24,
+        1.06
+      ],
+      "approach_yaw": 180,
+      "added_elements": 2,
+      "total_elements": 21
+    },
+    {
+      "step": 11,
+      "phase": "platform",
+      "material": "fork",
+      "label": "West Lower Basket Wall",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        -0.47,
+        0.33,
+        0.5
+      ],
+      "perch_pos": [
+        -0.06,
+        0.26,
+        0.5
+      ],
+      "approach_yaw": 270,
+      "added_elements": 2,
+      "total_elements": 23
+    },
+    {
+      "step": 12,
+      "phase": "platform",
+      "material": "thorn",
+      "label": "East Lower Basket Wall",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        1.47,
+        0.33,
+        0.5
+      ],
+      "perch_pos": [
+        1.06,
+        0.26,
+        0.5
+      ],
+      "approach_yaw": 90,
+      "added_elements": 2,
+      "total_elements": 25
+    },
+    {
+      "step": 13,
+      "phase": "platform",
+      "material": "fork",
+      "label": "NE & SW Lower Corner Ties",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        1.16,
+        0.39,
+        -0.16
+      ],
+      "perch_pos": [
+        0.87,
+        0.33,
+        0.13
+      ],
+      "approach_yaw": 45,
+      "added_elements": 3,
+      "total_elements": 28
+    },
+    {
+      "step": 14,
+      "phase": "platform",
+      "material": "thorn",
+      "label": "NW & SE Lower Corner Ties",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        -0.16,
+        0.39,
+        -0.16
+      ],
+      "perch_pos": [
+        0.13,
+        0.33,
+        0.13
+      ],
+      "approach_yaw": 315,
+      "added_elements": 3,
+      "total_elements": 31
+    },
+    {
+      "step": 15,
+      "phase": "platform",
+      "material": "fork",
+      "label": "Woven Floor Bed & Mid-Ring (Stick Platform Complete)",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.5,
+        0.45,
+        0.5
+      ],
+      "perch_pos": [
+        0.5,
+        0.39,
+        0.91
+      ],
+      "approach_yaw": 180,
+      "added_elements": 3,
+      "total_elements": 34
+    },
+    {
+      "step": 16,
+      "phase": "rim",
+      "material": "fork",
+      "label": "North Mid-Upper Rim Beam",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.5,
+        0.57,
+        -0.69
+      ],
+      "perch_pos": [
+        0.5,
+        0.51,
+        -0.25
+      ],
+      "approach_yaw": 0,
+      "added_elements": 2,
+      "total_elements": 36
+    },
+    {
+      "step": 17,
+      "phase": "rim",
+      "material": "thorn",
+      "label": "South Mid-Upper Rim Beam",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        0.5,
+        0.57,
+        1.69
+      ],
+      "perch_pos": [
+        0.5,
+        0.51,
+        1.25
+      ],
+      "approach_yaw": 180,
+      "added_elements": 2,
+      "total_elements": 38
+    },
+    {
+      "step": 18,
+      "phase": "rim",
+      "material": "fork",
+      "label": "West Mid-Upper Rim Beam",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        -0.69,
+        0.6,
+        0.5
+      ],
+      "perch_pos": [
+        -0.25,
+        0.54,
+        0.5
+      ],
+      "approach_yaw": 270,
+      "added_elements": 2,
+      "total_elements": 40
+    },
+    {
+      "step": 19,
+      "phase": "rim",
+      "material": "thorn",
+      "label": "East Mid-Upper Rim Beam",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        1.69,
+        0.6,
+        0.5
+      ],
+      "perch_pos": [
+        1.25,
+        0.54,
+        0.5
+      ],
+      "approach_yaw": 90,
+      "added_elements": 2,
+      "total_elements": 42
+    },
+    {
+      "step": 20,
+      "phase": "rim",
+      "material": "fork",
+      "label": "NE Upper Braided Corner",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        1.33,
+        0.68,
+        -0.32
+      ],
+      "perch_pos": [
+        1.04,
+        0.61,
+        -0.04
+      ],
+      "approach_yaw": 45,
+      "added_elements": 2,
+      "total_elements": 44
+    },
+    {
+      "step": 21,
+      "phase": "rim",
+      "material": "thorn",
+      "label": "SW Upper Braided Corner",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        -0.32,
+        0.68,
+        1.33
+      ],
+      "perch_pos": [
+        -0.04,
+        0.61,
+        1.04
+      ],
+      "approach_yaw": 225,
+      "added_elements": 2,
+      "total_elements": 46
+    },
+    {
+      "step": 22,
+      "phase": "rim",
+      "material": "fork",
+      "label": "NW Upper Braided Corner",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        -0.32,
+        0.71,
+        -0.32
+      ],
+      "perch_pos": [
+        -0.04,
+        0.65,
+        -0.04
+      ],
+      "approach_yaw": 315,
+      "added_elements": 2,
+      "total_elements": 48
+    },
+    {
+      "step": 23,
+      "phase": "rim",
+      "material": "thorn",
+      "label": "SE Upper Braided Corner",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        1.33,
+        0.71,
+        1.33
+      ],
+      "perch_pos": [
+        1.04,
+        0.65,
+        1.04
+      ],
+      "approach_yaw": 135,
+      "added_elements": 2,
+      "total_elements": 50
+    },
+    {
+      "step": 24,
+      "phase": "rim",
+      "material": "fork",
+      "label": "Top Braided Collar Rim (Basket Walls Complete)",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.5,
+        0.84,
+        -0.72
+      ],
+      "perch_pos": [
+        0.5,
+        0.78,
+        -0.25
+      ],
+      "approach_yaw": 0,
+      "added_elements": 8,
+      "total_elements": 58
+    },
+    {
+      "step": 25,
+      "phase": "lining",
+      "material": "dead_grass",
+      "label": "Golden Savanna Straw Floor Cushion",
+      "gather_clip": "grass_gather",
+      "gather_tick": 26,
+      "carry_clip": "fly_carry_grass",
+      "place_clip": "nest_place_grass",
+      "place_tick": 24,
+      "carried_prop": "eagle_grass_tuft",
+      "stick_center": [
+        0.5,
+        0.7,
+        0.5
+      ],
+      "perch_pos": [
+        0.5,
+        0.64,
+        0.91
+      ],
+      "approach_yaw": 180,
+      "added_elements": 2,
+      "total_elements": 60
+    },
+    {
+      "step": 26,
+      "phase": "lining",
+      "material": "dead_grass",
+      "label": "Cozy Stepped Inner Straw Bolster Rim",
+      "gather_clip": "grass_gather",
+      "gather_tick": 26,
+      "carry_clip": "fly_carry_grass",
+      "place_clip": "nest_place_grass",
+      "place_tick": 24,
+      "carried_prop": "eagle_grass_tuft",
+      "stick_center": [
+        0.5,
+        0.79,
+        -0.16
+      ],
+      "perch_pos": [
+        0.5,
+        0.73,
+        0.25
+      ],
+      "approach_yaw": 0,
+      "added_elements": 4,
+      "total_elements": 64
+    },
+    {
+      "step": 27,
+      "phase": "lining",
+      "material": "down",
+      "label": "Snowy-White Downy Eagle Breast Feathers",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.5,
+        0.76,
+        0.5
+      ],
+      "perch_pos": [
+        0.5,
+        0.7,
+        0.91
+      ],
+      "approach_yaw": 180,
+      "added_elements": 4,
+      "total_elements": 68
+    },
+    {
+      "step": 28,
+      "phase": "lining",
+      "material": "green",
+      "label": "Fresh Green Leafy Acacia Rim Sprigs (Cozy Eyrie Complete!)",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_green",
+      "stick_center": [
+        -0.34,
+        0.93,
+        0.25
+      ],
+      "perch_pos": [
+        0.05,
+        0.86,
+        0.37
+      ],
+      "approach_yaw": 287,
+      "added_elements": 8,
+      "total_elements": 76
+    },
+    {
+      "step": 29,
+      "phase": "fortress",
+      "material": "fork",
+      "label": "Multi-Year N & S Fortress Crown Sticks",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        0.5,
+        1,
+        -0.78
+      ],
+      "perch_pos": [
+        0.5,
+        0.94,
+        -0.25
+      ],
+      "approach_yaw": 0,
+      "added_elements": 4,
+      "total_elements": 80
+    },
+    {
+      "step": 30,
+      "phase": "fortress",
+      "material": "thorn",
+      "label": "Multi-Year E & W Fortress Crown Sticks",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_thorn",
+      "stick_center": [
+        -0.78,
+        1.02,
+        0.5
+      ],
+      "perch_pos": [
+        -0.25,
+        0.96,
+        0.5
+      ],
+      "approach_yaw": 270,
+      "added_elements": 4,
+      "total_elements": 84
+    },
+    {
+      "step": 31,
+      "phase": "fortress",
+      "material": "fork",
+      "label": "Multi-Year Diagonal Fortress Crown",
+      "gather_clip": "stick_gather",
+      "gather_tick": 20,
+      "carry_clip": "fly_carry_stick",
+      "place_clip": "nest_place_stick",
+      "place_tick": 38,
+      "carried_prop": "eagle_stick_fork",
+      "stick_center": [
+        1.41,
+        1.11,
+        -0.41
+      ],
+      "perch_pos": [
+        1.12,
+        1.05,
+        -0.12
+      ],
+      "approach_yaw": 45,
+      "added_elements": 4,
+      "total_elements": 88
+    },
+    {
+      "step": 32,
+      "phase": "fortress",
+      "material": "dead_grass",
+      "label": "Multi-Year Elevated Cradle & Fresh Sprigs (Ancient Fortress Complete!)",
+      "gather_clip": "grass_gather",
+      "gather_tick": 26,
+      "carry_clip": "fly_carry_grass",
+      "place_clip": "nest_place_grass",
+      "place_tick": 24,
+      "carried_prop": "eagle_grass_tuft",
+      "stick_center": [
+        0.5,
+        1.18,
+        0.5
+      ],
+      "perch_pos": [
+        0.5,
+        1.11,
+        0.91
+      ],
+      "approach_yaw": 180,
+      "added_elements": 13,
+      "total_elements": 101
+    }
+  ]
+}

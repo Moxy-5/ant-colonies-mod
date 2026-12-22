@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "antcolonies:block/acacia_dead_silver",
+    "bark": "antcolonies:block/acacia_dead_silver"
+  },
+  "elements": [
+    {
+      "from": [
+        2.5,
+        0,
+        2.5
+      ],
+      "to": [
+        13.5,
+        3.2,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            2.5,
+            12.8,
+            13.5,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            2.5,
+            12.8,
+            13.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#bark",
+          "uv": [
+            2.5,
+            12.8,
+            13.5,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#bark",
+          "uv": [
+            2.5,
+            12.8,
+            13.5,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#bark",
+          "uv": [
+            2.5,
+            2.5,
+            13.5,
+            13.5
+          ]
+        },
+        "down": {
+          "texture": "#bark",
+          "uv": [
+            2.5,
+            2.5,
+            13.5,
+            13.5
+          ],
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}
