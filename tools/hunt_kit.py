@@ -618,8 +618,11 @@ class Score:
         self.pos = track({t: actor.point(p, pl, self.anchor) for t, (p, pl) in keys.items()})
         self.turn = turns({t: actor.turned(p, pl, tb) for t, (p, pl) in keys.items()})
         bones = {b for p, _ in keys.values() for b in p}
-        self.rot, self.off = {}, {}
+        self.rot, self.off, self.grown = {}, {}, {}
         for b in bones:
+            sc = {t: p.get(b, {}).get("scale", [1.0] * 3) for t, (p, _) in keys.items()}
+            if any(any(abs(v - 1.0) > 1e-6 for v in r) for r in sc.values()):
+                self.grown[b] = track(sc)                            # (a pupil that widens)
             if b == tb or b == "root":
                 continue
             rs = {t: p.get(b, {}).get("rotation", [0.0] * 3) for t, (p, _) in keys.items()}
@@ -641,6 +644,8 @@ class Score:
             p[b] = {"rotation": list(rot(tr(t - self.late[b])))}
         for b, tr in self.off.items():
             p.setdefault(b, {})["position"] = tr(t - self.late[b])
+        for b, tr in self.grown.items():
+            p.setdefault(b, {})["scale"] = tr(t)
         extra = {b: r["rotation"] if isinstance(r, dict) else r for b, r in (extra or {}).items()}
         for b, r in extra.items():
             if b != self.tb:
@@ -738,6 +743,28 @@ class Feet:
                 self.a.steer(pose, place, tag, at, lv + (lv2 - lv) * e, toe - fold, yaw)
             self.palm(pose, place, tag, here, other, 1.0 - e)
             self.palm(pose, place, tag, nxt, other, e)
+
+
+def steps(score, t0, t1, period, phase, duty=0.5, lift=2.0, toe=0.0, ahead=0.0):
+    """{tag: rows for Feet}: steps that stand still on the ground under a body that travels as its Score has it. Each foot
+    stands for duty of a period, under where its hip or shoulder is halfway through that. phase {tag: 0..1}."""
+    a, out = score.a, {}
+    piv = a.piv[score.anchor]
+    for tag, ph in phase.items():
+        rows, k = [], 0
+        while True:
+            on = t0 + (k + ph) * period
+            off = on + duty * period
+            if off > t1 + 1e-6:
+                break
+            m = score.turn((on + off) / 2)
+            c = score.pos((on + off) / 2)
+            f, l = unit([-m[0][2], 0.0, -m[2][2]]), unit([m[0][0], 0.0, m[2][0]])
+            x, z = (a.home[tag][0] - piv[0]) * a.size, -(a.home[tag][2] - piv[2]) * a.size + ahead
+            rows.append((round(on, 3), round(off, 3), "ground", [c[0] + f[0] * z + l[0] * x, 0.0, c[2] + f[2] * z + l[2] * x], {"lift": lift, "toe": toe}))
+            k += 1
+        out[tag] = rows
+    return out
 
 
 # --- taking two bodies out of each other ---------------------------------------------------------------------------------
@@ -1022,6 +1049,159 @@ def write_as(f, raw, data):
                 return
     from model_parts import animations  # noqa: F401  (the makers' own compact writer)
     raise SystemExit(f"{f.name}: written in a way this tool does not know")
+
+
+def remembered(file, make):
+    """make()'s answer, kept beside the maker's FIX_FILE till the code of the maker (file) or of this kit changes: every worker of a
+    pool needs the key poses, and solving them takes seconds."""
+    import hashlib
+    import pickle
+    sign = hashlib.md5(Path(file).read_bytes() + Path(__file__).read_bytes()).hexdigest()
+    keep = HERE.parent / "run-film" / (Path(file).stem + ".pickle")   # (written and read by this tool alone)
+    if keep.exists():
+        try:
+            was, got = pickle.loads(keep.read_bytes())
+            if was == sign:
+                return got
+        except (EOFError, pickle.UnpicklingError):
+            pass
+    got = make()
+    keep.parent.mkdir(exist_ok=True)
+    keep.write_bytes(pickle.dumps((sign, got)))
+    return got
+
+
+# --- a whole duet, over many cores ------------------------------------------------------------------------------------------
+# The maker is a module of this folder with A, B (Actors), LEN, NAME, SPEC, MID, STILL, FIX_FILE, story(t), most(p, q),
+# most_ground(who, bone), DOFS, LEGS and Film(fix) with .at(t, more) -> ((pose, place), (pose, place)), .set_fix, .feet
+# {"a": Feet, "b": Feet}, .scores {"a": Score, "b": Score}.
+_FILMS = {}
+
+
+def _film(maker):
+    import importlib
+    m = importlib.import_module(maker)
+    if maker not in _FILMS:
+        _FILMS[maker] = m.Film()
+    return m, _FILMS[maker]
+
+
+def _work(job):
+    """(in a worker) at these times: "boxes" of both, how "deep" they are, or the "poses" themselves"""
+    maker, fix, ts, what = job
+    m, film = _film(maker)
+    film.set_fix(fix)
+    out = []
+    for t in ts:
+        a, b = film.at(t)
+        if what == "poses":
+            out.append((t, a, b))
+        else:
+            got = (t, m.A.boxes(*a), m.B.boxes(*b))
+            out.append(got if what == "boxes" else _depth_job(got))
+    return out
+
+
+def over_time(maker, ts, fix=None, what="boxes", workers=16):
+    n = min(workers, len(ts))
+    with Pool(n) as pool:
+        return sorted((f for p in pool.map(_work, [(maker, fix, ts[i::n], what) for i in range(n)]) for f in p), key=lambda f: f[0])
+
+
+def _ease_one(job):
+    maker, k, x, rounds = job
+    m, film = _film(maker)
+    film.fix = {}
+    x = {a: list(v) for a, v in x.items()}
+    left = 0.0
+    for r in range(rounds + 1):
+        a, b = film.at(k / 20.0, x)
+        hits = touches(m.A.boxes(*a), m.B.boxes(*b), m.most, m.most_ground)
+        left = max([h[5] for h in hits] or [0.0])
+        if not hits or r == rounds:
+            break
+        t = m.story(k / 20.0)
+        dofs = m.DOFS + [d for d in m.LEGS if film.feet[d[0]].down(t, d[1][4:6]) < 0.5]
+        for key, v in ease_apart({"a": m.A, "b": m.B}, {"a": a, "b": b}, hits, dofs).items():
+            x[key] = [p + q for p, q in zip(x.get(key, [0.0] * 3), v)]
+    return k, x, left
+
+
+def untangle(maker, rounds=3, workers=16, start=None):
+    """Small turns, smooth in time, that take the two out of each other and out of the ground; kept in the maker's FIX_FILE."""
+    m, _ = _film(maker)
+    n = round(m.LEN * 20)
+    x = {k: dict((start or {}).get(k, {})) for k in range(n + 1)}
+    with Pool(workers) as pool:
+        for r in range(rounds):
+            left = {}
+            for k, v, lf in pool.imap_unordered(_ease_one, [(maker, k, x[k], 3) for k in range(n + 1)], chunksize=2):
+                x[k], left[k] = v, lf
+            print(f"  round {r + 1}: still too deep in {sum(v > 0.05 for v in left.values())} of {n + 1} ticks, worst {max(left.values()):.2f} px over the aim")
+            ker = (0.06, 0.24, 0.40, 0.24, 0.06) if r < rounds - 1 else (0.0, 0.15, 0.70, 0.15, 0.0)
+            names = {q for v in x.values() for q in v}
+            x = {k: {q: [0.0] * 3 if k in (0, n) else [sum(w * x[min(n, max(0, k + j - 2))].get(q, [0.0] * 3)[c] for j, w in enumerate(ker)) for c in range(3)]
+                     for q in names} for k in range(n + 1)}
+    m.FIX_FILE.parent.mkdir(exist_ok=True)
+    m.FIX_FILE.write_text(json.dumps({k: {"|".join(q): v for q, v in f.items()} for k, f in x.items()}))
+
+
+def load_fix(file):
+    if not file.exists():
+        return None
+    return {int(k): {tuple(q.split("|")): v for q, v in f.items()} for k, f in json.loads(file.read_text()).items()}
+
+
+def maker_main(maker, a):
+    """What a maker's command line does: sheet A B N [views] [black] [raw] [zoom=] [cols=] [cell=WxH] [out=], deep, ease N [fresh], bake, reach."""
+    m, film = _film(maker)                                          # (first here, alone: the workers then find the key poses remembered)
+    fix = None if "raw" in a else load_fix(m.FIX_FILE)
+    opt = {k: v for k, v in (x.split("=", 1) for x in a if "=" in x)}
+    num = [float(v) for v in a[1:] if v.replace(".", "").isdigit()]
+    if a[0] == "sheet":
+        n = int(num[2])
+        ts = [round(num[0] + (num[1] - num[0]) * k / max(1, n - 1), 4) for k in range(n)]
+        sheet([(f"{t:.2f}", pa + pb) for t, pa, pb in over_time(maker, ts, fix)], opt.get("out", "duet_sheet.png"), views=[v for v in a if v in lab.VIEWS] or ["side", "three"],
+              cols=int(opt.get("cols", 6)), cell=tuple(map(int, opt.get("cell", "320x240").split("x"))), black="black" in a, zoom=float(opt.get("zoom", 46)))
+    elif a[0] == "deep":
+        pairs, ground = {}, {}
+        for k, d, low in over_time(maker, [round(k * 0.05, 4) for k in range(round(m.LEN * 20) + 1)], fix, "deep"):
+            for x, v in d.items():
+                if v > (1.2 if x[0] in m.SOFT or x[1] in m.SOFT else 1.0):
+                    p = pairs.setdefault(x, [0, 0.0, k])
+                    p[0] += 1
+                    if v > p[1]:
+                        p[1:] = [round(v, 1), k]
+            for (v, b), who in zip(low, "ab"):
+                if v < (-1.0 if any(w in b for w in ("paw", "hoof", "foot")) else -0.48):
+                    g = ground.setdefault((who, b), [0, 0.0, k])
+                    g[0] += 1
+                    if v < g[1]:
+                        g[1:] = [round(v, 1), k]
+        print("in each other (ticks, worst px, when):", *sorted(pairs.items(), key=lambda i: -i[1][1])[:16], len(pairs), sep="\n  ")
+        print("in the ground:", ground)
+    elif a[0] == "ease":
+        untangle(maker, int(num[0]) if num else 3, start=None if "fresh" in a else load_fix(m.FIX_FILE))
+    elif a[0] == "bake":
+        rate = 40
+        got = over_time(maker, [k / rate for k in range(round(m.LEN * rate) + 1)], fix, "poses")
+        clips = []
+        for i, sc in ((1, film.scores["a"]), (2, film.scores["b"])):
+            fr = [f[i][0] for f in got]
+            for p in fr:
+                p["root"] = {"rotation": [0.0] * 3, "position": [0.0] * 3}
+            clips.append(thin(bake(m.LEN, fr, lambda t, sc=sc: [sc.path(m.story(t))[0] - m.MID[0], sc.path(m.story(t))[1] - m.MID[2], sc.path(m.story(t))[2]], rate)))
+        still_clip(m.B, m.STILL, got[-1][2][0])
+        write_duet(m.A, m.B, m.NAME, *clips, m.SPEC, "The lioness's hunts, both animals in one stage (docs/plans/lioness-hunts.md).")
+    elif a[0] == "reach":
+        film.set_fix(fix)
+        by = {}
+        for k in range(round(m.LEN * 20) + 1):
+            film.at(k / 20.0)
+        for t, tag, miss in film.notes:
+            by.setdefault(tag, []).append((t, miss))
+        for tag, v in by.items():
+            print(tag, [x for x in v if x[1] > 1.0])
 
 
 if __name__ == "__main__":
