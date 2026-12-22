@@ -22,7 +22,7 @@ category that covers it**: a new animal runs its own category and nothing else.
 | `plants` | every plant | `trees`, `flowers` |
 | `trees` | the trees | `treelife` (blocks, growth, fall), `acacia`, `treeholes`, `shepherd`, `steppetrees`, `rivertrees`, `mopane` |
 | `flowers` | bushes, flowers, small plants | `raisin`, `lilies`, `woodland`, `thorns`, `finds`, `steppeflora`, `riverplants` |
-| `world` | new land, the ground, its weather | `lands` (which animal lives in which land), `worldgen`, `landedge` (vaults and trial spawners beside unmade land), `highland`, `ground`, `mud` |
+| `world` | new land, the ground, its weather | `lands` (which animal lives in which land), `worldgen`, `landedge` (vaults and trial spawners beside unmade land), `speed` (the shortcuts in Minecraft's own work give its very answers), `highland`, `ground`, `mud` |
 | `ground` | the drylands' ground | `dryground`, `kopje`, `wind` (tumbleweeds, dust devils), `air` |
 
 `stress` (the soaks) runs only when named. The list lives in `SavannaTests.signUp` (`TestFilter.addGroup`,
