@@ -1,5 +1,6 @@
 package com.antcolonies.colony;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -1405,6 +1406,43 @@ public class Nest {
         return false;
     }
 
+    // The excavation plan includes uncut soil and even empty space under a cliff.
+    // Only a connected passage is a destination. Keep isInside unchanged for walls,
+    // construction, combat and ownership. Refresh lazily with the existing inside cache.
+    private Set<BlockPos> plannedQuarry = Set.of();
+    @Nullable private Set<BlockPos> connectedQuarry;
+
+    public boolean isHomeDestination(Level level, BlockPos cell) {
+        if (!isInside(level, cell)) return false;
+        if (colony.version() != 1 || cell.getY() >= center.getY() - shaftDepth(level)) return true;
+        if (connectedQuarry == null) {
+            var structure = colony.hooks().first(ColonyHooks.STRUCTURE);
+            plannedQuarry = structure == null ? Set.of() : new HashSet<>(structure.tunnels(level));
+            connectedQuarry = connectedQuarry(level, center.below(shaftDepth(level)));
+        }
+        return !plannedQuarry.contains(cell) || connectedQuarry.contains(cell);
+    }
+
+    private Set<BlockPos> connectedQuarry(Level level, BlockPos hub) {
+        if (plannedQuarry.isEmpty() || !phase6ShaftAnchor(level, hub)) return Set.of();
+        Set<BlockPos> reached = new HashSet<>();
+        var queue = new ArrayDeque<BlockPos>();
+        queue.add(hub);
+        while (!queue.isEmpty()) {
+            var from = queue.removeFirst();
+            for (var direction : Direction.values()) {
+                var next = from.relative(direction);
+                if (next.getY() >= hub.getY() || reached.contains(next) || !plannedQuarry.contains(next)) continue;
+                boolean shaft = next.getX() == hub.getX() && next.getZ() == hub.getZ();
+                if (shaft ? phase6ShaftAnchor(level, next) : phase6WalkableFloor(level, next)) {
+                    reached.add(next);
+                    queue.addLast(next);
+                }
+            }
+        }
+        return reached;
+    }
+
     public boolean isInside(Level level, BlockPos cell) {
         long now = level.getGameTime();
         if (now != insideTick) {
@@ -1448,6 +1486,7 @@ public class Nest {
             structureCells = fromStructure;
             inside = cells;
             insideChannels = channels;
+            connectedQuarry = null;
             insideTick = now;
         }
         if (inside.contains(cell)) {
