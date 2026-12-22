@@ -176,7 +176,7 @@ public class RockPythonTests {
     }
 
     /**
-     * Its evening (22:00): it slithers off to an ambush spot 12 to 32 blocks away at about 2 blocks a second (1.6 to 2.5 at
+     * Its evening (22:00): it slithers off to an ambush spot 12 to 24 blocks away at about 2 blocks a second (1.6 to 2.5 at
      * its fastest over a second), its hit boxes lying back along its way (the last 5 or more blocks behind its head), creeps
      * the last stretch (no faster than 1.9), tastes the air as it stops, and lies there resting (coiled where the ground takes
      * its coil, its box moved onto the coil's middle).

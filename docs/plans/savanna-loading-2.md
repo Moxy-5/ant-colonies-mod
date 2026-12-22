@@ -60,7 +60,7 @@ same terrain files).
 - **L3: not built** (my pick): a height costs less than vanilla's 2.5 ms now.
 - **L4:** every stall was our code reading a chunk Minecraft calls "loaded" (wanted) while it is still being made, which
   freezes the server until it is done. `colony/LandReady` (the chunk really in memory) replaces Minecraft's check in all
-  game code. The one stall left in the flight is Minecraft's own (a trial chamber vault, `docs/BUGS.md` 183).
+  game code. The one stall left in the flight is Minecraft's own (a trial chamber vault, BUGS 183; since 2026-12-21 left out while the land beside it is not made, `mixin/TrialChamberEdgeMixin`).
 - **L5:** build passes; full run stopped by the user with 5 of 6 servers done and the 6th 30 of 35 in: 3 known flakes
   (BUGS 22, 167, 161) and 1 new failure (BUGS 184, the harvester larvae test, to rerun alone). In-game test owed.
 
