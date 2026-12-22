@@ -9,7 +9,7 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 2 |
-| In the game: B, it looks or plays wrong | 40 |
+| In the game: B, it looks or plays wrong | 39 |
 | In the game: C, small or rare | 105 |
 | Waiting for your call | 29 |
 | Behind the scenes (code review) | 210 |
@@ -22,12 +22,11 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 - **R22-1** Dig down into a grown mound to look at the queen, put a torch on the floor of her chamber to see her, and close it up or walk off. From that second no worker brings her food and no egg comes. After five game days without food she dies, and the colony dwindles and ends. The nest looks well all the while, and the workers may even close the ceiling over the torch, so nothing shows the cause. Any block that is not air on one of the room's nine floor blocks does it: a torch, a lantern, a carpet, a cobblestone. A queen still small enough to walk is less badly hit: she and the king leave for the little founding chamber and are fed there.
 
-## B: it looks or plays wrong (40)
+## B: it looks or plays wrong (39)
 
 A player will likely see it, and the game goes on.
 
 - **176** A hurt ant carried down a wall (the way into every Matabele nest) sticks straight out from its carrier's head instead of lying along the wall.
-- **183** Minecraft's own, not the mod's: flying fast over new land, the game can freeze 8 to 13 seconds near a trial chamber.
 - **237** A Nile monitor diving off a bank 2 blocks high: its tail stands straight up the bank's face for about a second.
 - **253** The bullfrog's walk no longer flickers in between hops, and the foot jumps at its hops are gone; its hind feet still dip into the ground for a moment as it settles after each hop (the hop ends before its clip's landing; two fixes tried, a choice for you). *(half fixed)*
 - **256** Crocodiles of every size draw their tails and heads up to half a block inside a step or bank they cross; it shows most on the young, whose tails are short. It needs the crocodile's own step moves (not done).
