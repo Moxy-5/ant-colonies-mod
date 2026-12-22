@@ -168,6 +168,9 @@ neoForge {
                 gameDirectory = project.file("${testShardsFolder}/${shard}")
                 systemProperty 'neoforge.enabledGameTestNamespaces', gameTestNamespaces
                 systemProperty 'antcolonies.shard', "${shard}/${testShards}"
+                // A change of ours to Minecraft's code (a mixin) that no longer finds its place is quietly left out in play;
+                // in a test it is written in the log, and tools/run_game_tests.sh fails the run on it.
+                systemProperty 'mixin.debug.countInjections', 'true'
                 // Each test's last minutes, so the servers share the tests out by length (test speed step 2)
                 systemProperty 'antcolonies.testTimes', project.file('tools/test-times.txt').absolutePath
             }
@@ -288,12 +291,28 @@ neoForge {
             if (project.hasProperty('flightSurfaceCheck')) {
                 systemProperty 'antcolonies.flight.surfaceCheck', project.findProperty('flightSurfaceCheck').toString()
             }
+            if (project.hasProperty('flightLandCheck')) {
+                systemProperty 'antcolonies.flight.landCheck', project.findProperty('flightLandCheck').toString()
+                if (project.hasProperty('flightLandOf')) {
+                    systemProperty 'antcolonies.flight.landOf', project.findProperty('flightLandOf').toString()
+                }
+            }
             if (project.hasProperty('flightTickets')) {
                 systemProperty 'antcolonies.flight.tickets', project.findProperty('flightTickets').toString()
             }
             if (project.hasProperty('flightStand')) {
                 // (Far colonies' speed: the pretend player stands at one colony and the stopwatch is averaged.)
                 systemProperty 'antcolonies.flight.stand', 'true'
+            }
+            // (-PflightPlayer: a real player stands there, not a pretend one; -PflightParts: what the tick is made of; -PflightAb: the speed-ups in turn;
+            // -PflightSettle=s: the wait before measuring.)
+            ['Player', 'Parts', 'Ab'].each {
+                if (project.hasProperty('flight' + it)) {
+                    systemProperty 'antcolonies.flight.' + it.toLowerCase(), 'true'
+                }
+            }
+            if (project.hasProperty('flightSettle')) {
+                systemProperty 'antcolonies.flight.settle', project.findProperty('flightSettle').toString()
             }
             if (project.hasProperty('flightVisits')) {
                 // (The coming-back tick: while standing, the pretend player leaves the colony and comes back over and over.)

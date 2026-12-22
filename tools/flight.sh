@@ -17,13 +17,16 @@ seconds="${2:-120}"
 old="${3:-}"
 rm -rf run-flight
 mkdir -p run-flight
+# FLIGHT_WORLD=<folder>: start in a copy of this world (a run-flight/world kept from before) in place of making a new one,
+# so that a before and an after have the same land and the same animals.
+[ -n "${FLIGHT_WORLD:-}" ] && cp -r "$FLIGHT_WORLD" run-flight/world
 echo "eula=true" > run-flight/eula.txt
 cat > run-flight/server.properties <<PROPS
 level-seed=$seed
 level-type=minecraft\:normal
 generate-structures=true
 online-mode=false
-server-port=25690
+server-port=${FLIGHT_PORT:-25690}
 enable-query=false
 enable-rcon=false
 view-distance=12
@@ -33,6 +36,7 @@ max-tick-time=-1
 sync-chunk-writes=false
 motd=Ant colonies flight
 PROPS
+# FLIGHT_PORT=n: another door than 25690, for two flights at once (a land check does not mind company; a timing does)
 extra=""
 [ "$old" = "old" ] && extra="-PflightOld"
 # "stand" (far colonies' speed, docs/plans/far-colonies-speed.md): in place of flying, the pretend player stands at the
@@ -42,9 +46,17 @@ extra=""
 # "visits" (tick spikes, the coming-back tick): the stand, but while measuring the pretend player leaves the colony for
 # 40 s and comes back for 20 s, over and over; each return's worst tick is a "[flight] visit" line in the log and report.
 [ "$old" = "visits" ] && extra="-PflightVisits"
+# The stand with FLIGHT_PLAYER=1: a real player (its screen thrown away) stands at the spawn, or at FLIGHT_FROM, view
+# FLIGHT_VIEW, simulation 20: animals spawn, grass grows and everything is sent, as in a game. FLIGHT_PARTS=1: the report
+# also says what the tick is made of (each kind of animal, the spawner...). FLIGHT_SETTLE=s: the wait before measuring (100).
+[ -n "${FLIGHT_PLAYER:-}" ] && extra="$extra -PflightPlayer"
+[ -n "${FLIGHT_PARTS:-}" ] && extra="$extra -PflightParts"
+# FLIGHT_AB=1: the speed-ups of com.antcolonies.speed switched in and out in turn in one run, each one's mean tick in the report.
+[ -n "${FLIGHT_AB:-}" ] && extra="$extra -PflightAb"
+[ -n "${FLIGHT_SETTLE:-}" ] && extra="$extra -PflightSettle=$FLIGHT_SETTLE"
 # FLIGHT_PROFILE=1: Java's flight recorder on (run-flight/flight.jfr; python tools/film_profile.py server).
 [ -n "${FLIGHT_PROFILE:-}" ] && extra="$extra -PflightProfile"
-# FLIGHT_FROM=x,z: fly east from there in place of the spawn (to look over a place a player reported; the world is
+# FLIGHT_FROM=x,z (or a land's name, as antcolonies:rocky_steppe, or a tag of structures, as #minecraft:village: the nearest one): fly east from there in place of the spawn (to look over a place a player reported; the world is
 # kept in run-flight/world for tools that read its region files).
 [ -n "${FLIGHT_FROM:-}" ] && extra="$extra -PflightFrom=$FLIGHT_FROM"
 # FLIGHT_VIEW=16 FLIGHT_SPEED=22: the pretend player's view distance and speed (12 and 10.9); a view and speed the
@@ -62,7 +74,13 @@ extra=""
 # FLIGHT_SURFACE_CHECK=side: a square of side by side chunks made only to their surface and summed into
 # run-flight/surface-check.txt (two runs' files compared prove the surface comes out the same block for block)
 [ -n "${FLIGHT_SURFACE_CHECK:-}" ] && extra="$extra -PflightSurfaceCheck=$FLIGHT_SURFACE_CHECK"
-echo "Flight: seed $seed, $seconds s${old:+, the land wired the old way}; Gradle's output in run-flight/gradle.log"
+# FLIGHT_LAND_CHECK=side: a square of side by side chunks from FLIGHT_FROM made whole in a fixed order and summed into
+# run-flight/land-check.txt (two runs' files compared prove all of the land comes out the same); its cost a chunk is the
+# "land check" line in run-flight/logs/latest.log
+[ -n "${FLIGHT_LAND_CHECK:-}" ] && extra="$extra -PflightLandCheck=$FLIGHT_LAND_CHECK"
+# (FLIGHT_LAND_OF=minecraft:the_nether: another dimension's land checked)
+[ -n "${FLIGHT_LAND_OF:-}" ] && extra="$extra -PflightLandOf=$FLIGHT_LAND_OF"
+echo "Flight: seed $seed, $seconds s${old:+, $old}; Gradle's output in run-flight/gradle.log"
 ./gradlew runFlight -PflightSeconds="$seconds" $extra > run-flight/gradle.log 2>&1
-grep -h "\[savanna spawn\]\|Preparing spawn area: 100\|Time elapsed\|Done (" run-flight/logs/latest.log | sed 's/^.*: \[/[/' | head -5
+grep -h "\[savanna spawn\]\|land check:\|Preparing spawn area: 100\|Time elapsed\|Done (" run-flight/logs/latest.log | sed 's/^.*: \[/[/' | head -5
 grep -v ' s: x ' run-flight/flight-report.txt 2>/dev/null || echo "no report: see run-flight/logs/latest.log"

@@ -44,7 +44,7 @@ public final class SavannaTests {
         TestFilter.addGroup("plants", "trees", "flowers");
         TestFilter.addGroup("trees", "treelife", "acacia", "treeholes", "shepherd", "steppetrees", "rivertrees", "mopane");
         TestFilter.addGroup("flowers", "raisin", "lilies", "woodland", "thorns", "finds", "steppeflora", "riverplants");
-        TestFilter.addGroup("world", "lands", "worldgen", "landedge", "landsaving", "highland", "ground", "mud");
+        TestFilter.addGroup("world", "lands", "worldgen", "landedge", "landsaving", "speed", "highland", "ground", "mud");
         TestFilter.addGroup("ground", "dryground", "kopje", "wind", "air");
 
         // --- colonies: the termites and the Matabele ants ---
@@ -151,6 +151,7 @@ public final class SavannaTests {
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("landsaving", LandSavingTests.class);    // a chunk written to the world's files
         TestFilter.addCategory("landedge", LandEdgeTests.class);        // Minecraft's blocks beside land still being made
+        TestFilter.addCategory("speed", SpeedTests.class);              // the shortcuts in Minecraft's own work give its answers
         TestFilter.addCategory("highland", HighlandTests.class);
         TestFilter.addCategory("dryground", DryGroundTests.class);
         TestFilter.addCategory("kopje", KopjeTests.class, KopjeCavernTests.class);

@@ -43,6 +43,39 @@ public final class Flight {
     static final boolean STAND = Boolean.getBoolean("antcolonies.flight.stand");
     /** The stand: seconds between the land round the colony being made and the measuring (the far rule's minute and a bit). */
     static final int SETTLE = Integer.getInteger("antcolonies.flight.settle", 100);
+    /**
+     * The stand with a real player ({@code FLIGHT_PLAYER=1}, {@link StandPlayer}): it stands at the spawn (or FLIGHT_FROM), so
+     * Minecraft spawns animals round it, ticks the grass and sends it what it sees, as in a game.
+     */
+    static final boolean PLAYER = Boolean.getBoolean("antcolonies.flight.player");
+    /** The stand: the report also says what the tick is made of ({@code FLIGHT_PARTS=1}, {@link TickParts}). */
+    static final boolean PARTS = Boolean.getBoolean("antcolonies.flight.parts");
+    /**
+     * The stand: each speed-up of {@code com.antcolonies.speed} against Minecraft's own way in one and the same run
+     * ({@code FLIGHT_AB=1}): every tick each is on or off by its own throw of a coin, and the report has the mean tick with it and
+     * without it. (Two runs differ by more than one speed-up saves; so do two stretches of one run.) Ticks over {@link #AB_LONGEST}
+     * are left out: a save or Java clearing its memory.
+     */
+    static final boolean AB = Boolean.getBoolean("antcolonies.flight.ab");
+    private static final java.util.LinkedHashMap<String, java.util.function.Consumer<Boolean>> SWITCHES = new java.util.LinkedHashMap<>();
+    static {
+        SWITCHES.put("spawner's groups", v -> com.antcolonies.speed.SpawnReach.on = v);
+        SWITCHES.put("search for changed chunks", v -> com.antcolonies.speed.SaveRound.on = v);
+        SWITCHES.put("plain ground", v -> com.antcolonies.speed.PlainGround.on = v);
+        SWITCHES.put("near sections", v -> com.antcolonies.speed.NearSections.on = v);
+        SWITCHES.put("spawner's work", v -> com.antcolonies.speed.SpawnWork.on = v);
+        SWITCHES.put("own cells", v -> com.antcolonies.speed.OwnCells.on = v);
+        SWITCHES.put("outlines", v -> com.antcolonies.speed.Outlines.on = v);
+    }
+    private static final long AB_LONGEST = 40_000_000L;
+    private static final long AB_WHOLE = 1L << 62;
+    private static final java.util.Random COIN = new java.util.Random(1);
+    /** Which were on in each of the last ticks (bits), and for each the time and number of ticks with it off and on; last: all off, all on. */
+    private static final long[] abWays = new long[100];
+    private static double[][] abNanos;
+    private static long[][] abCount;
+    private static StandPlayer real;
+    private static TickParts parts;
     /** The stand: at most this long (seconds) is waited for land to be made before going on anyway. */
     static final int LAND_WAIT = 600;
     private static int standStage;
@@ -118,6 +151,100 @@ public final class Flight {
         ColonyFrameworkMod.LOGGER.info("[flight] surface check: {} chunks summed into surface-check.txt", side * side);
     }
 
+    /**
+     * The land check (FLIGHT_LAND_CHECK=side in tools/flight.sh, from FLIGHT_FROM): a square of side by side chunks made
+     * whole, their features one chunk after another in a fixed order (what a feature lays depends on which neighbour went
+     * first), and everything the makers left in each summed into one line of {@code land-check.txt}: blocks, biomes, the
+     * heights, the water left to flow, the mobs and block entities laid. Two runs' files compared prove a change to how
+     * land is made leaves it the same block for block. The report says what a chunk cost, in processor time of the whole
+     * game (every thread) and in waiting. (A chunk with a wild bee's nest may differ between two runs of the same code:
+     * Minecraft picks its side of the tree with dice of its own, not the world's.) To see what differs in a chunk, write its
+     * "x z" as a line of {@code land-dump-of.txt} beside the run's folder: its blocks are written out in {@code land-dump.txt}.
+     */
+    private static void landCheck(ServerLevel level, int side) {
+        var source = level.getChunkSource();
+        int cx0 = start.getX() >> 4, cz0 = start.getZ() >> 4; // (the spawn's own chunks made meanwhile may differ between two runs: which neighbour went first)
+        var os = (com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+        // A strip beside the square first, so that Java has compiled the code before the clock starts.
+        for (int i = 0; i < 12 * side; i++) {
+            source.getChunk(cx0 + i % side, cz0 - 40 - i / side, net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES, true);
+        }
+        long cpu = os.getProcessCpuTime(), wall = System.nanoTime();
+        for (int i = 0; i < side; i++) {
+            for (int k = 0; k < side; k++) {
+                source.getChunk(cx0 + i, cz0 + k, net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES, true);
+            }
+        }
+        cpu = os.getProcessCpuTime() - cpu;
+        wall = System.nanoTime() - wall;
+        StringBuilder out = new StringBuilder(), named = new StringBuilder(); // (named: the block entities by name, to tell what differs)
+        java.util.TreeMap<String, Integer> lands = new java.util.TreeMap<>();
+        for (int i = 0; i < side; i++) {
+            for (int k = 0; k < side; k++) {
+                var chunk = source.getChunk(cx0 + i, cz0 + k, net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES, true);
+                long blocks = 1125899906842597L, biomes = blocks, heights = blocks, flows = blocks, things = blocks;
+                for (net.minecraft.world.level.chunk.LevelChunkSection section : chunk.getSections()) {
+                    for (int at = 0; at < 4096; at++) {
+                        blocks = blocks * 31 + net.minecraft.world.level.block.Block.getId(section.getBlockState(at & 15, at >> 8, at >> 4 & 15));
+                    }
+                    for (int at = 0; at < 64; at++) {
+                        String biome = section.getNoiseBiome(at & 3, at >> 4, at >> 2 & 3).unwrapKey().map(key -> key.location().toString()).orElse("");
+                        biomes = biomes * 31 + biome.hashCode();
+                    }
+                }
+                for (var height : chunk.getHeightmaps()) {
+                    for (long word : height.getValue().getRawData()) {
+                        heights = heights * 31 + word;
+                    }
+                }
+                for (var list : chunk.getPostProcessing()) {
+                    flows = flows * 31 + (list == null ? 0 : list.hashCode());
+                }
+                for (BlockPos pos : new java.util.TreeSet<>(chunk.getBlockEntitiesPos())) {
+                    things = things * 31 + pos.hashCode();
+                    named.append(cx0 + i).append(' ').append(cz0 + k).append(' ').append(chunk.getBlockState(pos)).append(' ').append(pos.toShortString()).append('\n');
+                }
+                if (chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto) {
+                    for (var mob : proto.getEntities()) {
+                        things = things * 31 + mob.getString("id").hashCode();
+                    }
+                }
+                lands.merge(level.getBiome(new BlockPos((cx0 + i) * 16 + 8, 400, (cz0 + k) * 16 + 8)).unwrapKey().map(key -> key.location().toString()).orElse("?"), 1, Integer::sum);
+                out.append(cx0 + i).append(' ').append(cz0 + k);
+                for (long sum : new long[] {blocks, biomes, heights, flows, things}) {
+                    out.append(' ').append(Long.toHexString(sum));
+                }
+                out.append('\n');
+            }
+        }
+        java.nio.file.Path wanted = java.nio.file.Path.of("..", "land-dump-of.txt");
+        if (Files.exists(wanted)) {
+            StringBuilder dump = new StringBuilder();
+            try {
+                for (String line : Files.readAllLines(wanted)) {
+                    String[] xz = line.trim().split(" ");
+                    var chunk = source.getChunk(Integer.parseInt(xz[0]), Integer.parseInt(xz[1]), net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES, true);
+                    BlockPos corner = chunk.getPos().getWorldPosition();
+                    for (BlockPos pos : BlockPos.betweenClosed(corner.atY(level.getMinBuildHeight()), corner.offset(15, level.getMaxBuildHeight() - 1, 15))) {
+                        dump.append(pos.toShortString()).append(' ').append(chunk.getBlockState(pos)).append('\n');
+                    }
+                }
+                Files.writeString(java.nio.file.Path.of("land-dump.txt"), dump);
+            } catch (IOException e) {
+                ColonyFrameworkMod.LOGGER.warn("[flight] the blocks were not written out: {}", e.toString());
+            }
+        }
+        String cost = String.format("[flight] land check: %d chunks from chunk %d %d, %.2f ms of processor time and %.2f ms of waiting a chunk; lands at the top %s",
+                side * side, cx0, cz0, cpu / 1e6 / (side * side), wall / 1e6 / (side * side), lands);
+        try {
+            Files.writeString(java.nio.file.Path.of("land-check.txt"), out);
+            Files.writeString(java.nio.file.Path.of("land-things.txt"), named);
+        } catch (IOException e) {
+            ColonyFrameworkMod.LOGGER.warn("[flight] the land check was not written: {}", e.toString());
+        }
+        ColonyFrameworkMod.LOGGER.info(cost);
+    }
+
     /** A field by name, of the class or one it extends, opened. */
     private static java.lang.reflect.Field field(Class<?> type, String name) throws NoSuchFieldException {
         for (Class<?> c = type; c != null; c = c.getSuperclass()) {
@@ -144,10 +271,30 @@ public final class Flight {
         if (from != null && from.contains(",")) {
             String[] xz = from.split(",");
             start = new BlockPos(Integer.parseInt(xz[0].trim()), start.getY(), Integer.parseInt(xz[1].trim()));
+        } else if (from != null && from.startsWith("#")) { // (or a tag of structures, as #minecraft:village: the nearest one)
+            BlockPos found = level.findNearestMapStructure(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.parse(from.substring(1))), start, 100, false);
+            if (found != null) {
+                start = new BlockPos(found.getX() - 160, start.getY(), found.getZ() - 160);
+            }
+            ColonyFrameworkMod.LOGGER.info("[flight] the nearest {}: {}", from, found == null ? "none" : found.toShortString());
+        } else if (from != null && from.contains(":")) { // (or a land's name: the nearest of it to the spawn)
+            var land = net.minecraft.resources.ResourceLocation.parse(from);
+            var found = level.findClosestBiome3d(b -> b.is(land), start, 6400, 32, 64);
+            if (found != null) {
+                start = new BlockPos(found.getFirst().getX(), start.getY(), found.getFirst().getZ());
+            }
+            ColonyFrameworkMod.LOGGER.info("[flight] the nearest {}: {}", from, found == null ? "none within 6400 blocks" : found.getFirst().toShortString());
         }
         int check = Integer.getInteger("antcolonies.flight.surfaceCheck", 0);
         if (check > 0) {
             surfaceCheck(level, check);
+        }
+        int land = Integer.getInteger("antcolonies.flight.landCheck", 0);
+        if (land > 0) {
+            String other = System.getProperty("antcolonies.flight.landOf"); // (another dimension's land, as minecraft:the_nether)
+            landCheck(other == null ? level : server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                    net.minecraft.resources.ResourceLocation.parse(other))), land);
         }
         int tickets = Integer.getInteger("antcolonies.flight.tickets", 0);
         if (tickets > 0) {
@@ -226,7 +373,21 @@ public final class Flight {
     /** The stand's stages (see {@link #STAND}): 0 the spawn's land, 1 the colony's land, 2 settling, 3 measuring. */
     private static void stand(ServerLevel level, double t) {
         BlockPos at = standAt == null ? start : standAt;
-        hold(level, new ChunkPos(at));
+        if (PLAYER) {
+            if (real == null) {
+                server.getPlayerList().setViewDistance(VIEW);
+                server.getPlayerList().setSimulationDistance(Integer.getInteger("antcolonies.flight.simulation", 20));
+                level.getChunk(start);
+                start = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, start).above(2);
+                standAt = start;
+                real = new StandPlayer(server, start.getX() + 0.5, start.getY(), start.getZ() + 0.5, VIEW);
+                standStage = 1;
+                held = new ChunkPos(start);
+            }
+            real.tick();
+        } else {
+            hold(level, new ChunkPos(at));
+        }
         level.resetEmptyTime(); // (a world with no real player stops ticking its mobs after 15 s: the insects must live here)
         // (Only asked while waiting for land: asked every tick it would be part of what is measured.)
         boolean made = standStage <= 1 && (shown(level, held) >= 1.0 || t - stageSince > LAND_WAIT);
@@ -258,6 +419,9 @@ public final class Flight {
         } else if (standStage == 2 && t - stageSince >= SETTLE) {
             ColonyFrameworkMod.LOGGER.info("[flight] stand: measuring for {} s", SECONDS);
             com.antcolonies.debug.Perf.startSession();
+            if (PARTS) {
+                parts = TickParts.start(server);
+            }
             tickNanosSum = 0;
             ticks = 0;
             worstTickNanos = 0;
@@ -267,6 +431,9 @@ public final class Flight {
             if (VISITS) {
                 visit(t - stageSince);
             }
+            if (AB) {
+                ab();
+            }
         } else if (standStage == 3) {
             done = true;
             List<String> out = new ArrayList<>();
@@ -275,8 +442,53 @@ public final class Flight {
                     standAt.toShortString(), VIEW, com.antcolonies.colony.ColonyManager.get(level).getColonies().size()));
             out.add(String.format("Server tick: %.2f ms on average, worst %.0f ms (%d ticks)", tickNanosSum / 1e6 / Math.max(1, ticks),
                     worstTickNanos / 1e6, ticks));
+            if (real != null) {
+                java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+                level.getAllEntities().forEach(e -> kinds.merge(net.minecraft.world.entity.EntityType.getKey(e.getType()).toString(), 1, Integer::sum));
+                out.add("Animals and things loaded at the end: " + kinds.values().stream().mapToInt(Integer::intValue).sum() + " " + kinds);
+                out.add("Chunks loaded: " + level.getChunkSource().getLoadedChunksCount() + ", packets sent to the player: " + real.packets);
+            }
+            if (AB) {
+                List<String> names = new ArrayList<>(SWITCHES.keySet());
+                names.add("all of them");
+                for (int i = 0; i < names.size(); i++) {
+                    double off = abNanos[i][0] / Math.max(1, abCount[i][0]) / 1e6, with = abNanos[i][1] / Math.max(1, abCount[i][1]) / 1e6;
+                    out.add(String.format("  %-28s %6.2f ms a tick without, %6.2f with: %+.2f  (%d and %d ticks)", names.get(i), off, with, with - off,
+                            abCount[i][0], abCount[i][1]));
+                }
+            }
+            if (parts != null) {
+                out.addAll(parts.report(0.01));
+            }
             out.add(com.antcolonies.debug.Perf.sessionReport().replace("\n", System.lineSeparator()));
             write(out);
+        }
+    }
+
+    /** One tick of {@link #AB} (at its end): the tick before is put down to what was on in it, and the coins are thrown for the next. */
+    private static void ab() {
+        int many = SWITCHES.size(), now = server.getTickCount();
+        long all = (1L << many) - 1;
+        if (abNanos == null) {
+            abNanos = new double[many + 1][2];
+            abCount = new long[many + 1][2];
+            java.util.Arrays.fill(abWays, -1);
+        }
+        long was = abWays[Math.floorMod(now - 1, abWays.length)], took = server.getTickTimesNanos()[Math.floorMod(now - 1, 100)];
+        if (was >= 0 && took < AB_LONGEST) {
+            boolean whole = (was & AB_WHOLE) != 0;
+            for (int i = whole ? many : 0; i < (whole ? many + 1 : many); i++) {
+                int on = (int) (was >> i & 1);
+                abNanos[i][on] += took;
+                abCount[i][on]++;
+            }
+        }
+        // (a tick in three is all on or all off, counted apart: the whole gain; the others are each by itself)
+        long way = COIN.nextInt(3) > 0 ? COIN.nextLong() & all : AB_WHOLE | (COIN.nextBoolean() ? all | 1L << many : 0);
+        abWays[Math.floorMod(now + 1, abWays.length)] = way;
+        int i = 0;
+        for (java.util.function.Consumer<Boolean> each : SWITCHES.values()) {
+            each.accept((way >> i++ & 1) == 1);
         }
     }
 

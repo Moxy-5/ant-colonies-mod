@@ -107,6 +107,15 @@ if [ -s run-test-shards/hangs.txt ]; then
     failed=1
 fi
 
+# Our own changes to Minecraft's code that did not go in (build.gradle's mixin.debug.countInjections; none may be missing).
+missing=$(cat $logs 2>/dev/null | grep -E "Mixin apply .*failed|Injection validation failed" | grep -E "com[./]antcolonies|colonyframework|antcolonies\\$" | sort -u | cut -c1-300)
+if [ -n "$missing" ]; then
+    echo
+    echo "CHANGES TO MINECRAFT'S CODE THAT DID NOT GO IN (the game would run without them and say nothing):"
+    echo "$missing" | sed 's/^/    /'
+    failed=1
+fi
+
 # The slowest tests (each logs "[test-time] <name> passed|failed <ms> ms" when it is done).
 times=$(cat $logs 2>/dev/null | grep -o "\[test-time\] [^ ]* [a-z]* [0-9]* ms" | sort -t' ' -k4 -n -r | head -10)
 if [ -n "$times" ]; then

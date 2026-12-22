@@ -701,7 +701,7 @@ public final class HighlandRivers {
 
     /** The rivers whose line crosses one tile of the land. */
     private List<River> tile(int a, int b) {
-        long key = (long) a << 32 | b & 0xFFFFFFFFL;
+        long key = Highland.key(a, b);
         List<River> out = tiles.get(key);
         if (out != null) {
             return out;
@@ -896,7 +896,7 @@ public final class HighlandRivers {
 
     /** The square of one chunk and a block round it, kept; null: no river within reach. */
     public @Nullable Square chunk(int cx, int cz) {
-        long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
+        long key = Highland.key(cx, cz);
         Object kept = chunks.get(key);
         if (kept == null) {
             Square worked = square(cx * 16 - 1, cz * 16 - 1, 18);

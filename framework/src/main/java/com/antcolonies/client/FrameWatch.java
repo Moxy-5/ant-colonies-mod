@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.antcolonies.ColonyFrameworkMod;
 import com.antcolonies.debug.StallWatch;
+import com.antcolonies.debug.WatchLog;
 
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -22,7 +23,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
  * by a helper thread). Few looks for a long frame mean the whole game stood still, helper and all.
  *
  * <p>Always on in the development game ({@link #DEV}); it costs nothing until a frame is already slow. Not while the game is paused or no world
- * is open.
+ * is open. The drawing thread only counts; the log is written by {@link WatchLog}.
  */
 @EventBusSubscriber(modid = ColonyFrameworkMod.MODID, value = Dist.CLIENT)
 public final class FrameWatch {
@@ -62,6 +63,7 @@ public final class FrameWatch {
     private static int veryRough;
     private static long worst;
     private static long gcSum;
+    /** Only the writing thread ({@link WatchLog}) touches these two. */
     private static int roughLooks;
     private static final java.util.Map<String, Integer> roughWhere = new java.util.HashMap<>();
 
@@ -100,17 +102,20 @@ public final class FrameWatch {
         if (ms < SLOW_MS || !DEV) {
             return;
         }
-        ColonyFrameworkMod.LOGGER.warn("[{}] a frame took {} ms, {} ms of it Java clearing memory; where the drawing"
+        WatchLog.write(() -> ColonyFrameworkMod.LOGGER.warn("[{}] a frame took {} ms, {} ms of it Java clearing memory; where the drawing"
                 + " thread was ({} looks, deepest first):{}", ms >= FREEZE_MS ? "freeze" : "frame", ms, gc, taken.size(),
-                taken.isEmpty() ? "" : StallWatch.where(taken, LINES, null));
+                taken.isEmpty() ? "" : StallWatch.where(taken, LINES, null)));
     }
 
     private static void count(long now, long ms, long gc, List<StackTraceElement[]> taken) {
         if (summaryStart == 0) {
             summaryStart = now;
-            frames = rough = veryRough = roughLooks = 0;
+            frames = rough = veryRough = 0;
             worst = gcSum = 0;
-            roughWhere.clear();
+            WatchLog.write(() -> {
+                roughLooks = 0;
+                roughWhere.clear();
+            });
         }
         frames++;
         gcSum += gc;
@@ -120,23 +125,33 @@ public final class FrameWatch {
             if (ms >= 50) {
                 veryRough++;
             }
-            for (StackTraceElement[] stack : taken) {
-                roughLooks++;
-                roughWhere.merge(gameCall(stack), 1, Integer::sum);
+            if (!taken.isEmpty()) {
+                WatchLog.write(() -> {
+                    for (StackTraceElement[] stack : taken) {
+                        roughLooks++;
+                        roughWhere.merge(gameCall(stack), 1, Integer::sum);
+                    }
+                });
             }
         }
         if (now - summaryStart < SUMMARY_MS * 1_000_000) {
             return;
         }
         if (rough > 0) {
-            StringBuilder out = new StringBuilder();
-            roughWhere.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12).forEach(e ->
-                    out.append(String.format("%n    %3d%% %s", e.getValue() * 100 / Math.max(1, roughLooks), e.getKey())));
-            ColonyFrameworkMod.LOGGER.info("[frames] last 10 s: {} frames, {} of 25 ms or more, {} of 50 ms or more, the"
-                    + " worst {} ms, {} ms Java clearing memory; the drawing thread in the rough ones ({} looks):{}",
-                    frames, rough, veryRough, worst, gcSum, roughLooks, out);
+            int all = frames, slow = rough, slower = veryRough;
+            long most = worst, clearing = gcSum;
+            WatchLog.write(() -> summary(all, slow, slower, most, clearing));
         }
         summaryStart = 0;
+    }
+
+    private static void summary(int frames, int rough, int veryRough, long worst, long gcSum) {
+        StringBuilder out = new StringBuilder();
+        roughWhere.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12).forEach(e ->
+                out.append(String.format("%n    %3d%% %s", e.getValue() * 100 / Math.max(1, roughLooks), e.getKey())));
+        ColonyFrameworkMod.LOGGER.info("[frames] last 10 s: {} frames, {} of 25 ms or more, {} of 50 ms or more, the"
+                + " worst {} ms, {} ms Java clearing memory; the drawing thread in the rough ones ({} looks):{}",
+                frames, rough, veryRough, worst, gcSum, roughLooks, out);
     }
 
     /** The deepest call of a look that is the game's or a mod's (Java's own and the libraries' calls skipped). */

@@ -4,11 +4,11 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import com.antcolonies.debug.Perf;
+import com.antcolonies.worldgen.LandColumn;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -90,10 +90,9 @@ public final class GroundHeights {
         if ((surface || floor) && generator instanceof NoiseBasedChunkGenerator) {
             // Both kinds of height from one look down the column: our trees and mounds always ask for the two together
             // (dry ground is where they agree), and each asked alone works the whole column's shape out again. The same
-            // rule as Minecraft's own (the first block from the top that counts for this kind, plus one).
-            NoiseColumn column = generator.getBaseColumn(x, z, heights, random);
-            int top = first(column, heights, Heightmap.Types.WORLD_SURFACE_WG);
-            int bed = first(column, heights, Heightmap.Types.OCEAN_FLOOR_WG);
+            // rule as Minecraft's own (the first block from the top that counts for this kind, plus one), and the look ends there.
+            LandColumn column = LandColumn.at(generator, x, z, heights, random);
+            int top = column.surface(), bed = column.bed();
             // the highland's rivers are cut after the land's shape is made (SteppeRiverCarver): as they will leave this column
             HighlandRivers rivers = Highland.rivers(random);
             HighlandRivers.Square river = rivers == null ? null : rivers.chunk(x >> 4, z >> 4);
@@ -111,16 +110,6 @@ public final class GroundHeights {
         }
         Perf.newLand(Perf.NewLand.GROUND, System.nanoTime() - start);
         return h;
-    }
-
-    private static int first(NoiseColumn column, LevelHeightAccessor heights, Heightmap.Types type) {
-        var counts = type.isOpaque();
-        for (int y = heights.getMaxBuildHeight() - 1; y >= heights.getMinBuildHeight(); y--) {
-            if (counts.test(column.getBlock(y))) {
-                return y + 1;
-            }
-        }
-        return heights.getMinBuildHeight();
     }
 
     private static int[] page(RandomState random, Heightmap.Types type, int cx, int cz) {

@@ -354,7 +354,9 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
             }
         }
         // (a comb its colony has left since, for a fire, is no home either)
-        boolean hive = level.getBlockState(home()).getBlock() instanceof HiveBlock && HiveBook.get(level).at(home()) != null;
+        // (its land not loaded is not "gone": looking at it would hold the whole game up until it is)
+        boolean hive = !com.antcolonies.colony.LandReady.at(level, home())
+                || level.getBlockState(home()).getBlock() instanceof HiveBlock && HiveBook.get(level).at(home()) != null;
         switch (state()) {
             case WARN -> {
                 if (t == null) {

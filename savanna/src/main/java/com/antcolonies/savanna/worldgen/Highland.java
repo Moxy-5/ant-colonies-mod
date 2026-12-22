@@ -460,6 +460,14 @@ public final class Highland {
         return rivers != null && rivers.away(x, z) < blocks;
     }
 
+    /**
+     * One number for a square of the land, for the big memories by square: its bits well mixed, no two squares alike. (Plain,
+     * Java files x and z together under x ^ z: a whole diagonal of squares in one drawer, 65,000 of them in some 500.)
+     */
+    static long key(int x, int z) {
+        return it.unimi.dsi.fastutil.HashCommon.mix((long) x << 32 | z & 0xFFFFFFFFL);
+    }
+
     /** What the highland's rivers read of the running world. */
     private static final class Running implements HighlandRivers.Land {
         /** Corners and cells of Minecraft's kept before all are let go. */
@@ -495,7 +503,7 @@ public final class Highland {
 
         /** {@link Corners}, and after them the land's top whether or not it is the steppe's, and the roll in it. */
         private double[] corner(int cx, int cz) {
-            long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
+            long key = key(cx, cz);
             double[] kept = corners.get(key);
             if (kept == null) {
                 DensityFunction.FunctionContext at = spot(cx * CELL, cz * CELL);
@@ -558,7 +566,7 @@ public final class Highland {
         @Override
         public double high(int x, int z) {
             int cx = Math.floorDiv(x, CELL), cz = Math.floorDiv(z, CELL);
-            long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
+            long key = key(cx, cz);
             double[] tops = cells.get(key);
             if (tops == null) {
                 if (cells.size() > CORNERS) {
