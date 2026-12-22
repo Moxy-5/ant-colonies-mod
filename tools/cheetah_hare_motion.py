@@ -75,7 +75,8 @@ def bezier(pts, speed):
 
 
 class Run:
-    def __init__(self, actor, t0, t1, path, u0=0.0, rate=1.0, lean=0.0, curve=0.0, low=0.0, fade_in=0.0, fade_out=0.0):
+    def __init__(self, actor, t0, t1, path, u0=0.0, rate=1.0, lean=0.0, curve=0.0, low=0.0, fade_in=0.0, fade_out=0.0, phase=None):
+        self.given = phase                                       # (phase(t): the stride played by time, not by the ground covered)
         self.a, self.t0, self.t1, self.path = actor, t0, t1, path
         self.lean, self.curve, self.low = (v if callable(v) else (lambda t, v=v: v) for v in (lean, curve, low))
         self.fade_in, self.fade_out = fade_in, fade_out
@@ -88,6 +89,8 @@ class Run:
             self.u.append(u0 + s / (STRIDE[actor.name] * rate))
 
     def phase(self, t):
+        if self.given:
+            return self.given(clamp(t, self.t0, self.t1))
         x = clamp((t - self.t0) / self.h, 0.0, len(self.u) - 1.001)
         i = int(x)
         return self.u[i] + (self.u[i + 1] - self.u[i]) * (x - i)
