@@ -87,6 +87,8 @@ A Matabele nest is hit less: its queen can walk, so she moves to the next finish
 
 ### R22-5 (B, proven): a shovel digs Deep Soil no faster than a bare hand, and Deep Soil lies 5 to 7 blocks thick under all the grass and dirt of the overworld
 
+**Status (2026-12-21): fixed (d620ccb46): deep soil and the seven ramps are in the framework's own shovel list.**
+
 **In play (2026-12-21):** B. the player digs down anywhere with an iron or diamond shovel. The dirt flies, then the shovel suddenly crawls: each block of Deep Soil takes 1.2 seconds, the same as with an empty hand, for the next 5 to 7 blocks. No other tool helps either. The same goes for the sloping floors of insects' tunnels (dirt, coarse dirt, rooted dirt, clay, mud, sand and red sand ramps).
 **Where:** `F/block/DeepSoil.java:36` (hardness 0.8), `F/block/SoilRamps.java` (the seven ramps), `D/minecraft/tags/block/mineable/shovel.json` (neither is in it; the framework has no such file at all).
 **Proof:** 1. A shovel is fast only on blocks in the list `mineable/shovel` (Minecraft's `ShovelItem.java:38`, `Tier.java:23`); on all others its speed is 1.0, a bare hand's (`Tool.getMiningSpeed`). 2. No file of either mod puts `deep_soil` or a `colonyframework` ramp in that list, or in a pickaxe's, axe's or hoe's. 3. Time for a block: 1.0 / 0.8 / 30 a tick = 24 ticks (`BlockBehaviour.getDestroyProgress`). Listed, an iron shovel would need 4. 4. It is laid under every dirt surface in every overworld land (`DeepSoilFeature`, `biome_modifier/deep_soil.json`), so every hole deeper than 3 or 4 blocks meets it.
@@ -96,6 +98,8 @@ A Matabele nest is hit less: its queen can walk, so she moves to the next finish
 (Reader's file 03 no. 1.)
 
 ### R22-6 (B, the cause proven, how often an estimate): by the river, fallen fig trunks, fallen palm stems and dead fronds hang in the air where the ground steps down
+
+**Status (2026-12-21): fixed (d620ccb46): what lies on the ground is laid on the land as it is, column by column, and never over water; a fallen fig is only planned on even, dry ground. New land only.**
 
 **In play (2026-12-21):** B. walking a river's floodplain in new land, the player comes to a dead fig or doum palm whose fallen trunk leaves the bank and floats a block or more over the lower ground or over the water; flat dead palm fronds float beside it. On the uphill side the same pieces are missing or run into the ground.
 **Where:** `S/worldgen/FloodplainTreePiece.java:122-145` (`putDown`), `S/worldgen/FloodplainTreeStructure.java:322-352` (`foot`), `S/tree/FigShape.java:864-903`, `S/tree/DoumShape.java:281-289, 503-510, 630-707`
@@ -331,6 +335,8 @@ Every time, in every savanna river.
 
 ### R22-23 (C, proven): dig the ground away under a dead palm frond and it stays floating
 
+**Status (2026-12-21): fixed (d620ccb46): a flat dead frond comes away when the ground under it goes.**
+
 **In play (2026-12-21):** C. the player digs or levels the ground at a dead doum palm. The flat brown fronds stay hanging where the ground was. Each must be hit away by hand and gives nothing.
 **Where:** `S/block/DoumPieceBlock.java` (the whole class: no rule about what it lies on), `D/antcolonies/loot_table/blocks/doum_fronds.json` (empty)
 **Proof:** the class serves the crown, the nut bunch and the frond on the ground (`doum_fronds`). It has neither `canSurvive` nor `updateShape`, so a change under it does nothing.
@@ -560,6 +566,8 @@ makes it rare; neither covers these two loops.
 
 ### R22-38 (C, likely): very rarely part of a tree's crown floats beside a pan or an oxbow lake with no trunk under it
 
+**Status (2026-12-21): fixed (d620ccb46): the outer bands of pans and oxbows leave the ground at a planned tree's foot alone, trees from farther chunks too. New land only.**
+
 **In play (2026-12-21):** C. flying or walking into new woodland, the player finds a slice of a big tree's crown, cut straight along a chunk's edge, hanging in the air beside a pan. By my rough estimate (not measured) it is about one pan in a hundred or more in wooded land.
 **Where:** `S/worldgen/PanFeature.java:267-283`, `S/worldgen/OxbowFeature.java:307-316`, `S/worldgen/GiantTreePiece.java:214-240` and `:270-272`.
 **Proof:** a pan keeps 3 blocks off every planned tree's foot (`TREE_CLEAR`, `OxbowFeature.java:65`), but asks this only for its water, shore and trampled ring (`PanFeature.java:198`, `:367`). The last band, the land past the ring, is cut with no such question (`:267-283`). Its height right past the ring is the water's level plus 1 (`:277`), and ground up to 5 blocks over the water is cut (`:278`, `UNEVEN` is 3), so ground 3 or more over the water loses 2 blocks or more. The oxbow's outer band does the same (`OxbowFeature.java:307-316`: ground 3 over goes down to 1 over). Pans and oxbows are laid before trees (step `lakes`, then `surface_structures`). When the tree comes, `cutAway` finds two blocks of air under one trunk column, where the land's own height says there is ground, and leaves out the whole tree (`GiantTreePiece.java:234-236`). But each chunk asks this for itself, when it is made. A neighbour chunk made before the pan saw the ground whole and has already put in its share of the crown.
@@ -595,6 +603,8 @@ makes it rare; neither covers these two loops.
 (Reader's file 12 no. 5.)
 
 ### R22-41 (C, proven): the savanna's food plants cannot be planted on hoed soil, and bone meal does nothing to them
+
+**Status (2026-12-21): fixed (d620ccb46): the melons, raisin, natal plum and kei apple take hoed soil, and bone meal moves a young plant one stage on, up to grown, never to fruit.**
 
 **In play (2026-12-21):** C. the player hoes a bed beside water, as for any crop, and tries to sow what the savanna gave: tsamma melon or horned melon seeds, raisin berries, natal plum or kei apple seeds. Nothing happens on the hoed soil. Set on plain dirt they do take, but bone meal on them does nothing at all, and a horned melon needs about 12 days to its first fruit. Minecraft's own seeds want hoed soil, its sweet berries take it too, and both answer to bone meal.
 **Where:** `savanna/src/main/java/com/antcolonies/savanna/block/plant/HornedMelonBlock.java:98`, `WoodlandBushBlock.java:101`, `WoodlandFlowerBlock.java:98`, `block/bush/RaisinBushBlock.java:132`, `block/thornveld/CreepingPlantBlock.java:98`; `block/plant/WoodlandSeedItem.java:37`
