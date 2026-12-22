@@ -321,7 +321,7 @@ public final class SavannaParts {
             // up": no termite there, the feeders not brought out. The foragers' pick asks "alarmed" itself.)
             .hears(ColonyNews.PLAYER_STAMPED, 10, (alarm, level, news) -> alarm.footsteps(level, news.player())) // something felt
             .hears(ColonyNews.BLOCK_BROKEN, 10, (alarm, level, news) -> alarm.blockBroken(level, news.where(), news.breaker())) // a breach
-            .notSaved("a trouble lasts a minute or two: after a load the colony is calm"));
+            .notSaved("transient except for branch signals stored with physical raid incidents"));
     /**
      * M8 step 2f: a raid breaking into a gallery: the soldiers near drum, the workers go deeper and pack the gallery shut
      * behind the soldiers, who are let back in at night ({@link RaidDefence}).

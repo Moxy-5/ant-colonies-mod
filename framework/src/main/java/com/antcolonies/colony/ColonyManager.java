@@ -326,6 +326,15 @@ public class ColonyManager extends SavedData {
         setDirty();
     }
 
+    /** Unknown locations cannot safely be excluded from a destructive rebuild. */
+    public boolean unreadIn(net.minecraft.world.phys.AABB bounds) {
+        for (var tag : unread) {
+            if (!tag.contains("center", Tag.TAG_LONG)
+                    || bounds.contains(net.minecraft.core.BlockPos.of(tag.getLong("center")).getCenter())) return true;
+        }
+        return false;
+    }
+
     public Collection<Colony> getColonies() {
         return Collections.unmodifiableCollection(colonies.values());
     }
@@ -386,16 +395,13 @@ public class ColonyManager extends SavedData {
     private static ColonyManager load(CompoundTag tag, HolderLookup.Provider registries, long now) {
         ColonyManager manager = new ColonyManager();
         ListTag list = tag.getList("colonies", Tag.TAG_COMPOUND);
-        // Reserve a claimed ID before constructing anything. A valid old duplicate must not claim a Phase 8
-        // record's identity merely because it appeared first (or overwrite it because it appeared last).
+        // Reserve a claimed ID before constructing anything. Preserve every duplicate in file order.
         var occurrences = new java.util.HashMap<UUID, Integer>();
-        var lineageIds = new java.util.HashSet<UUID>();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag saved = list.getCompound(i);
             if (!saved.hasUUID("id")) continue;
             UUID id = saved.getUUID("id");
             occurrences.merge(id, 1, Integer::sum);
-            if (claimsLineageIdentity(saved)) lineageIds.add(id);
             if (saved.contains(RoyalLineage.KEY, Tag.TAG_COMPOUND) && saved.contains("center", Tag.TAG_LONG)) {
                 manager.rememberBirth(RoyalLineage.archivedBirth(saved.get(RoyalLineage.KEY), id, saved.getLong("center")));
             }
@@ -408,14 +414,13 @@ public class ColonyManager extends SavedData {
                 UUID id = net.minecraft.nbt.NbtUtils.loadUUID(uuid);
                 manager.loadedEndings.add(id);
                 if (!occurrences.containsKey(id)) manager.endedAway.add(id);
-                else lineageIds.add(id);
             }
         }
         for (int i = 0; i < list.size(); i++) {
             CompoundTag saved = list.getCompound(i);
             if (saved.hasUUID("id")) {
                 UUID id = saved.getUUID("id");
-                if (manager.loadedEndings.contains(id) || lineageIds.contains(id) && occurrences.getOrDefault(id, 0) > 1) {
+                if (manager.loadedEndings.contains(id) || occurrences.getOrDefault(id, 0) > 1) {
                     manager.unread.add(saved.copy());
                     continue;
                 }

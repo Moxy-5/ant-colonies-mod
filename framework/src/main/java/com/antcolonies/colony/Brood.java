@@ -444,6 +444,7 @@ public class Brood {
         AntEggEntity egg = new AntEggEntity(ModEntities.ANT_EGG.get(), level);
         egg.setColonyId(id);
         LineageIssue.mark(colony, egg);
+        egg.syncAppearance(colony);
         egg.moveTo(x, y, z, colony.random().nextFloat() * 360.0F, 0.0F);
         return egg;
     }
@@ -1317,7 +1318,11 @@ public class Brood {
         born.joinColony(colony);
         grown.setGrownUpAt(level.getGameTime());
         born.lastMealAsYoung(level.getGameTime()); // (a soldier just had its last meal as a nymph)
-        level.addFreshEntity(grown);
+        if (!level.addFreshEntity(grown)) {
+            // joinColony already credited this adult. Leave the fed larva available for retry.
+            colony.setCount(caste, colony.getCount(caste) - 1);
+            return false;
+        }
         larva.discard();
         return true;
     }

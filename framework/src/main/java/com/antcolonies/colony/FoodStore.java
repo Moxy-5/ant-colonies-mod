@@ -62,15 +62,18 @@ public class FoodStore {
     public static final class ForageSample {
         public int selections, failures, cuts, deposits, scoutMisses, scoutSkips;
         public int arrivals, handoffs, processed;
-        @Nullable private Map<UUID, ForageCut> tracing;
+        @Nullable private Map<UUID, InTransit> tracing;
+        private record InTransit(ForageCut cut, UUID holder) {}
+        private final java.util.ArrayDeque<ForageReceipt> recent = new java.util.ArrayDeque<>();
+        public java.util.List<ForageReceipt> receipts() { return java.util.List.copyOf(recent); }
         @Nullable private ForageReceipt witnessed;
 
-        /** The first same-worker receipt for a fragment cut after tracing started. */
+        /** The first verified receipt for a fragment cut after tracing started. */
         public @Nullable ForageReceipt witnessed() { return witnessed; }
     }
 
     public record ForageCut(UUID fragment, UUID worker, long tick, BlockPos plant, BlockPos stand) {}
-    public record ForageReceipt(ForageCut cut, long tick, BlockPos bed, BlockPos stand) {}
+    public record ForageReceipt(ForageCut cut, long tick, BlockPos bed, BlockPos stand, UUID receiver) {}
 
     private static final int MAX_TRACED_CUTS = 16;
     private static final String TRACE_FRAGMENT = "antcolonies:trace_fragment";
@@ -173,7 +176,15 @@ public class FoodStore {
         releaseStorePlace(carrier.getUUID());
         claimStorePlace(level, processor.getUUID());
         waiting = null;
-        if (sample != null) sample.handoffs++;
+        if (sample != null) {
+            sample.handoffs++;
+            if (sample.tracing != null) {
+                UUID fragment = traceFragment(load);
+                var trace = sample.tracing.get(fragment);
+                if (trace != null && trace.holder().equals(carrier.getUUID()))
+                    sample.tracing.put(fragment, new ForageSample.InTransit(trace.cut(), processor.getUUID()));
+            }
+        }
         return true;
     }
 
@@ -1219,32 +1230,37 @@ public class FoodStore {
     /** Called only at the native clip goal's commit, after a place to store the piece is reserved. */
     public ItemStack harvestedPiece(ServerLevel level, BlockPos plant) {
         ItemStack piece = harvestedPiece();
-        if (sample == null || sample.tracing == null || sample.witnessed != null || !LandReady.at(level, plant)
+        if (sample == null || sample.tracing == null || !LandReady.at(level, plant)
                 || !isFoodPlant(level.getBlockState(plant))) return piece;
         CustomData.update(DataComponents.CUSTOM_DATA, piece, data -> data.putUUID(TRACE_FRAGMENT, UUID.randomUUID()));
         return piece;
     }
 
     private void witnessedCut(Level level, BlockPos plant, AbstractAntEntity worker, ItemStack piece) {
-        if (sample == null || sample.tracing == null || sample.witnessed != null) return;
+        if (sample == null || sample.tracing == null) return;
         UUID fragment = traceFragment(piece);
         if (fragment == null) return;
         var pending = sample.tracing;
         if (pending.size() >= MAX_TRACED_CUTS) pending.remove(pending.keySet().iterator().next());
-        pending.put(fragment, new ForageCut(fragment, worker.getUUID(), level.getGameTime(),
-                plant.immutable(), worker.blockPosition().immutable()));
+        var cut = new ForageCut(fragment, worker.getUUID(), level.getGameTime(),
+                plant.immutable(), worker.blockPosition().immutable());
+        pending.put(fragment, new ForageSample.InTransit(cut, worker.getUUID()));
     }
 
     /** Called only by StoreFoodGoal after the physical bed accepted this still-held fragment. */
     public void witnessedPhysicalDeposit(ServerLevel level, BlockPos bed, AbstractAntEntity worker, ItemStack piece) {
-        if (sample == null || sample.tracing == null || sample.witnessed != null || piece.getCount() != 1) return;
+        if (sample == null || sample.tracing == null || piece.getCount() != 1) return;
         UUID fragment = traceFragment(piece);
         if (fragment == null) return;
-        var cut = sample.tracing.get(fragment);
-        if (cut == null || !cut.worker().equals(worker.getUUID()) || level.getGameTime() < cut.tick()
+        var trace = sample.tracing.get(fragment);
+        if (trace == null || !trace.holder().equals(worker.getUUID()) || level.getGameTime() < trace.cut().tick()
                 || !colony.nest().getGardenCells(level).contains(bed)) return;
-        sample.witnessed = new ForageReceipt(cut, level.getGameTime(), bed.immutable(), worker.blockPosition().immutable());
-        sample.tracing.clear();
+        sample.tracing.remove(fragment);
+        var receipt = new ForageReceipt(trace.cut(), level.getGameTime(), bed.immutable(),
+                worker.blockPosition().immutable(), worker.getUUID());
+        if (sample.witnessed == null) sample.witnessed = receipt;
+        if (sample.recent.size() >= MAX_TRACED_CUTS) sample.recent.removeFirst();
+        sample.recent.addLast(receipt);
     }
 
     private static @Nullable UUID traceFragment(ItemStack piece) {

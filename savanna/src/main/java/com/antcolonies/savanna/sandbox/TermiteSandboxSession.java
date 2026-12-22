@@ -557,7 +557,7 @@ public final class TermiteSandboxSession extends SavedData {
         if (!c.away().isHere(level)) return identity + counts + "; away. Visit to check the chamber.";
         if (FoodCycle.active(c)) {
             var garden = c.part(SavannaParts.FUNGUS_GARDEN).orElseThrow();
-            long pale = c.brood().getLarvae(level).stream().filter(y -> LarvalStage.of(y) >= 4).count();
+            long pale = c.brood().getLarvae(level).stream().mapToInt(LarvalStage::of).filter(stage -> stage >= 4 && stage != LarvalStage.MAJOR_SOFT_PRECURSOR).count();
             counts += "; comb layers " + garden.countCombLayers(level) + "; available nodules " + garden.available(level)
                     + "; harvest meals eaten by brood " + FoodCycle.acceptedHarvestBroodMeals(c)
                     + "; visible presoldiers incl. hardening " + pale
@@ -751,6 +751,8 @@ public final class TermiteSandboxSession extends SavedData {
         if (!LandReady.box(level, site.min().getX(), site.min().getZ(), site.max().getX(), site.max().getZ()))
             throw new IllegalStateException("Wait for the whole site to load, then try again.");
         AABB bounds = site.bounds();
+        if (ColonyManager.get(level).unreadIn(bounds))
+            throw new IllegalStateException("An unread colony may occupy this site. No blocks changed.");
         AABB previousBounds = previous == null ? null : previous.bounds();
         if (ColonyManager.get(level).unreadCenterWithin(bounds))
             throw new IllegalStateException("An unread colony has a center inside this site. No blocks changed.");
@@ -774,7 +776,9 @@ public final class TermiteSandboxSession extends SavedData {
                 throw new IllegalStateException("Move the block entity at " + pos.toShortString() + " before resetting.");
         }
         // A visitor must not be entombed when the solid floor is rebuilt.
-        if (!level.getEntitiesOfClass(LivingEntity.class, bounds, mob ->
+        if (!level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, bounds, mob ->
+                (mob instanceof LivingEntity || mob instanceof com.antcolonies.entity.AntEggEntity
+                        || mob instanceof com.antcolonies.entity.AntLarvaEntity) &&
                 mob != operator && mob.isAlive() && !ownsLivingFootprintMember(level, previous == null ? site : previous, mob)).isEmpty())
             throw new IllegalStateException("Move other creatures or players outside the site before rebuilding.");
     }
@@ -893,7 +897,7 @@ public final class TermiteSandboxSession extends SavedData {
         return site == scene ? owns(id) : site.owns(id);
     }
 
-    private boolean ownsLivingFootprintMember(ServerLevel level, Scene site, LivingEntity mob) {
+    private boolean ownsLivingFootprintMember(ServerLevel level, Scene site, Entity mob) {
         if (mob instanceof TermiteAlateEntity alate)
             return site == scene && site.kind().lineage() && owns(alate.natal()) && Phase8Development.ownsBody(level, alate);
         return site.kind().lineage() ? site == scene && issuedForReset(level, mob)

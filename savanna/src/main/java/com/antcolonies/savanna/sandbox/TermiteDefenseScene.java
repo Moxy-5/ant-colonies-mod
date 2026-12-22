@@ -250,12 +250,32 @@ final class TermiteDefenseScene {
         // Leave the ordinary hunger and scout rules in charge. No initial kill or prey is granted.
     }
 
+    /** The inner defense plug, the outer entrance and the food veto have different clocks. */
+    private static String routeStatus(ServerLevel level, Colony colony, BlockPos origin, boolean east) {
+        String label = east ? "East" : "West";
+        BlockPos mouth = hole(origin, east);
+        var ways = colony.nest().foodWays();
+        var lane = ways.runwayAt(mouth);
+        if (lane == null) return label + " has no runway";
+        var reasons = new java.util.ArrayList<String>();
+        if (colony.part(SavannaParts.RAID_DEFENCE).orElseThrow().seals().stream()
+                .anyMatch(p -> (p.getX() > origin.getX()) == east)) reasons.add("inner seal");
+        if (colony.isHoleKeptShut(level, mouth) || colony.keepsOff(level, lane.food()))
+            reasons.add("avoiding remembered danger");
+        if (colony.isAlarmed(level, lane.food())) reasons.add("active alarm");
+        if (!ForagingHoles.isOpen(level, mouth)) reasons.add("outer entrance closed");
+        if (!ways.isRunwayClosed(level, lane)) reasons.add("cover incomplete");
+        if (!colony.food().isFoodPlant(level.getBlockState(lane.food()))) reasons.add("target depleted");
+        return label + (reasons.isEmpty() ? " has no observed closure" : " — " + String.join(", ", reasons));
+    }
+
     static String observe(ServerLevel level, TermiteSandboxSession.Scene scene, Colony termites, Colony ants, String view) {
         var origin = scene.origin();
         var defence = termites.part(SavannaParts.RAID_DEFENCE).orElseThrow();
-        var raids = ants.part(SavannaParts.RAIDS).orElseThrow();
         return switch (view) {
             case "defense" -> "Tick " + level.getGameTime() + defence.describe(level)
+                    + "\n" + routeStatus(level, termites, origin, true)
+                    + "\n" + routeStatus(level, termites, origin, false)
                     + "; east cover " + sample(level, cover(origin, true)) + ", west cover " + sample(level, cover(origin, false))
                     + "; east second plate " + sample(level, sheeting(origin, true, 1))
                     + ", west second plate " + sample(level, sheeting(origin, false, 1))
@@ -278,7 +298,7 @@ final class TermiteDefenseScene {
                             + (w.isSheltered() ? " sheltered" : " exposed")).collect(Collectors.joining("; ")));
             }
             case "raid" -> {
-                var raid = raids.column();
+                var raid = ants.part(SavannaParts.RAIDS).orElseThrow().column();
                 var pile = ants.part(SavannaParts.PREY_PILE).orElseThrow();
                 var session = TermiteSandboxSession.get(level);
                 var receipt = session.preyReceipt();

@@ -6,6 +6,7 @@ import java.util.function.BooleanSupplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.antcolonies.nav.Foothold;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyHooks;
 import com.antcolonies.colony.ColonyNews;
@@ -14,6 +15,8 @@ import com.antcolonies.registry.ModTags;
 import com.antcolonies.entity.AbstractAntEntity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -44,6 +47,11 @@ public class DigGoal extends Goal {
     @Nullable
     private BlockPos target;
     private boolean phase6Link;
+    private final boolean founder;
+
+    public static DigGoal founder(AbstractAntEntity ant, BooleanSupplier allowed) {
+        return new DigGoal(ant, allowed, () -> true, true);
+    }
     private int biteCooldown;
     private int stuckTicks;
 
@@ -55,6 +63,11 @@ public class DigGoal extends Goal {
     }
 
     public DigGoal(AbstractAntEntity ant, BooleanSupplier allowed, BooleanSupplier mayStart) {
+        this(ant, allowed, mayStart, false);
+    }
+
+    private DigGoal(AbstractAntEntity ant, BooleanSupplier allowed, BooleanSupplier mayStart, boolean founder) {
+        this.founder = founder;
         this.ant = ant;
         this.errand = new Errand<>(ant);
         this.allowed = allowed;
@@ -142,6 +155,28 @@ public class DigGoal extends Goal {
         boolean touching = ant.blockPosition().distManhattan(target) == 1;
         boolean atBiteFace = phase6Link ? colony.nest().phase6CanBiteLink(level, target, ant.blockPosition())
                 : touching || ant.distanceToSqr(blockCenter) <= REACH * REACH;
+        var entrance = colony.getCenter();
+        boolean shaft = founder && target.getX() == entrance.getX() && target.getZ() == entrance.getZ()
+                && target.getY() < entrance.getY() && ant.getY() >= target.getY() + 0.99;
+        Direction side = shaft && ant.getUUID().equals(colony.getQueenId()) ? Direction.WEST : Direction.EAST;
+        if (shaft && target.getY() < entrance.getY() - 1) {
+            var cell = target.above();
+            var wall = new Foothold(cell, side);
+            var nav = ant.getNavigator();
+            boolean reached = ant.isClimbing() && nav.getSurface() == side && ant.getY() <= cell.getY() + .32;
+            if (reached && ant.getY() > cell.getY() + .115) {
+                errand.stop();
+                ant.setActivity(AbstractAntEntity.ACTIVITY_NONE);
+                if (!nav.lowerOnWall(wall, .11)) stuckTicks = GIVE_UP_TICKS;
+                return;
+            }
+            if (!reached && !(ant.onGround() && ant.getY() <= cell.getY() + .08)) {
+                ant.setActivity(AbstractAntEntity.ACTIVITY_NONE);
+                if (!errand.isWalking() && (!ant.mayBeAt(cell) ||
+                        (!nav.moveTo(wall, 1.0) && !nav.moveTo(Foothold.floor(cell), 1.0)))) stuckTicks = GIVE_UP_TICKS;
+                return;
+            }
+        }
         if (!atBiteFace) {
             // Walk to the open space next to the block (above it in the shaft, beside it in the tunnel): the nearest it can reach.
             ant.setActivity(AbstractAntEntity.ACTIVITY_NONE);
@@ -163,6 +198,30 @@ public class DigGoal extends Goal {
         }
 
         stuckTicks = 0;
+        // Start at opposite lips so both navigators can turn down onto a wall.
+        if (shaft && target.equals(entrance.below()) && ant.getBlockY() == entrance.getY()) {
+            Vec3 top = Vec3.atBottomCenterOf(target.above());
+            var rim = entrance.relative(side);
+            boolean usable = level.isEmptyBlock(rim)
+                    && level.getBlockState(rim.below()).isFaceSturdy(level, rim.below(), Direction.UP);
+            // In daylight keep the center inside the entrance while the rear feet straddle the edge.
+            boolean outside = usable && ant.mayBeAt(rim);
+            var lip = usable ? top.add(side.getStepX() * (outside ? .53 : .46), 0, 0) : top;
+            if (ant.position().subtract(lip).horizontalDistanceSqr() > .047 * .047) {
+                ant.setActivity(AbstractAntEntity.ACTIVITY_NONE);
+                if (errand.isWalking()) return;
+                if (outside && ant.blockPosition().equals(entrance)
+                        && ant.position().subtract(top).horizontalDistanceSqr() < .08
+                        && ant.getNavigator().moveTo(rim, 1.0)) return;
+                if (ant.closeIn(lip, REACH + .55) != AbstractAntEntity.CloseIn.STEPPING) stuckTicks = GIVE_UP_TICKS;
+                return;
+            }
+            if (usable) {
+                float inward = side.getOpposite().toYRot();
+                ant.setYRot(Mth.approachDegrees(ant.getYRot(), inward, 32F));
+                if (Math.abs(Mth.wrapDegrees(inward - ant.getYRot())) > 12F) return;
+            }
+        }
         errand.stop();
         ant.setActivity(AbstractAntEntity.ACTIVITY_DIG);   // biting the soil loose (the body's dig clip)
         if (--biteCooldown <= 0) {

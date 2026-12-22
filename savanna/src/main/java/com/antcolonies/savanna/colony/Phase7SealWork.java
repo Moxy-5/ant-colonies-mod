@@ -53,9 +53,9 @@ public final class Phase7SealWork {
         return choose(level, colony, stand, plug, allowed, new Search());
     }
 
-    /** A transient continuation per incident. A reload restarts at the preferred candidate. */
+    /** Resume a bounded search after reload. Every candidate is checked again. */
     public static final class Search {
-        private int next;
+        int next;
     }
 
     @Nullable

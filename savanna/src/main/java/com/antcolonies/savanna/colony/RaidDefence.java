@@ -563,7 +563,13 @@ public class RaidDefence {
     private boolean belongsToExtension(NestPlan.ForagingTunnel route, BlockPos cell) {
         var ways = colony.nest().foodWays();
         var runway = ways.runwayAt(route.hole());
-        if (runway != null && (runway.food().equals(cell) || runway.cells().contains(cell))) return true;
+        if (runway != null) {
+            if (runway.food().equals(cell) || runway.cells().contains(cell)) return true;
+            // The three trial plants use different stands on the same runway.
+            if (runway.cells().isEmpty()) return false;
+            BlockPos offset = runway.food().subtract(runway.cells().getLast());
+            if (offset.distManhattan(BlockPos.ZERO) == 1 && runway.cells().contains(cell.subtract(offset))) return true;
+        }
         var newWay = ways.newTunnelAt(route.hole());
         return newWay != null && (newWay.food().equals(cell) || newWay.gallery() != null && newWay.gallery().contains(cell));
     }
@@ -673,6 +679,8 @@ public class RaidDefence {
                         && affects(level, b, w.blockPosition()))) {
             if (p.workers.size() >= MAX_PARTICIPANTS) break;
             if (p.workers.containsKey(w.getUUID())) continue;
+            // A repeat bite can catch the assigned sealer outside. Retreat supersedes its lease.
+            if (w.getUUID().equals(p.helper)) releaseWorker(p, level.getGameTime(), false);
             BlockPos cell = w.blockPosition();
             var state = w.isDowned() ? Outcome.DOWNED : w.isPinned() ? Outcome.PINNED : Outcome.RETREATING;
             var record = new Participant(state, cell, ++taskToken);
@@ -751,6 +759,10 @@ public class RaidDefence {
         if (task.role() == Role.RETREAT) {
             Participant record = p.workers.get(worker.getUUID());
             record.nextTry = level.getGameTime() + WORK_RETRY / 2;
+            // A safe destination can still be unreachable. Replan on the next bounded retry.
+            record.retreatTo = null;
+            record.nextShelterCheck = record.nextTry;
+            changed(level);
             state(level, b, worker.getUUID(), record,
                     worker.isDowned() ? Outcome.DOWNED : worker.isPinned() ? Outcome.PINNED : Outcome.WAITING, worker.blockPosition());
         } else {
@@ -797,6 +809,7 @@ public class RaidDefence {
         boolean moved = !p.lastCell.equals(cell);
         p.lastCell = cell.immutable();
         if (state != p.state) {
+            if (unresolved(state) && id.equals(b.physical.helper)) releaseWorker(b.physical, level.getGameTime(), false);
             p.state = state;
             if (state == Outcome.PINNED || state == Outcome.DOWNED || state == Outcome.ABSENT || state == Outcome.WAITING)
                 p.token = ++taskToken;
@@ -909,7 +922,7 @@ public class RaidDefence {
         if (!java.util.Objects.equals(next, member.retreatTo)) {
             member.retreatTo = next;
             member.token = ++taskToken;
-            member.nextTry = now;
+            member.nextTry = Math.max(member.nextTry, now);
             event(level, b, next == null ? "no-sheltered-destination" : "alternate-shelter", worker.getUUID(),
                     next == null ? worker.blockPosition() : next);
             changed(level);
@@ -1233,7 +1246,7 @@ public class RaidDefence {
     // ample support for real worlds while rejecting values that can keep corrupt work active forever.
     private static final long MAX_PHYSICAL_TICK = 20L * 86_400 * 366 * 100;
     private static final Set<String> PHYSICAL_FIELDS = Set.of(
-            "format", "owner", "site", "route", "reopened", "altered", "helper", "failedHelper", "helperUntil", "helperRetry", "workers", "outside");
+            "format", "owner", "site", "route", "reopened", "altered", "signal", "search", "helper", "failedHelper", "helperUntil", "helperRetry", "workers", "outside");
     private static final Set<String> WORKER_FIELDS = Set.of("id", "outcome", "lastCell", "retreatTo", "nextTry");
 
     private CompoundTag savePhysical(Breach breach) {
@@ -1245,10 +1258,20 @@ public class RaidDefence {
         extension.putLong("route", p.route.asLong());
         extension.putLong("reopened", p.reopenedAt);
         extension.putBoolean("altered", p.altered);
+        if (p.reopenedAt < 0) colony.part(SavannaParts.ALARM).map(a -> a.signal(breach.plug)).ifPresent(s -> {
+            var signal = new CompoundTag();
+            signal.putLong("started", s.started());
+            signal.putLong("fed", s.fed());
+            signal.putDouble("base", s.base());
+            signal.putBoolean("insects", s.insects());
+            physicalClock = Math.max(physicalClock, s.fed());
+            extension.put("signal", signal);
+        });
         if (p.helper != null) extension.putUUID("helper", p.helper);
         if (p.failedHelper != null) extension.putUUID("failedHelper", p.failedHelper);
         extension.putLong("helperUntil", p.helperUntil);
         extension.putLong("helperRetry", p.helperRetry);
+        if (p.helperSearch.next > 0) extension.putInt("search", p.helperSearch.next);
         var travellers = new ListTag();
         for (var e : p.workers.entrySet()) {
             var w = e.getValue();
@@ -1297,6 +1320,10 @@ public class RaidDefence {
         if (b.sealed && b.ours == p.altered || p.altered && (b.ours || !b.sealed && p.reopenedAt < 0))
             throw sealData("inconsistent ownership");
         if (p.reopenedAt >= 0 && p.reopenedAt < b.lastFoe) throw sealData("reopening before the last threat");
+        if (cfg.contains("search")) {
+            if (!cfg.contains("search", Tag.TAG_INT) || cfg.getInt("search") < 0) throw sealData("invalid helper search");
+            p.helperSearch.next = cfg.getInt("search");
+        }
         p.helper = optionalId(cfg, "helper");
         p.failedHelper = optionalId(cfg, "failedHelper");
         p.helperUntil = clock(cfg, "helperUntil", 0, physicalClock + WORK_LEASE);
@@ -1315,6 +1342,16 @@ public class RaidDefence {
             if (w.contains("retreatTo")) slot.retreatTo = packedPos(w, "retreatTo", true);
             if (p.workers.putIfAbsent(id, slot) != null
                     || id.equals(p.helper) && unresolved(slot.state)) throw sealData("duplicate work");
+        }
+        if (cfg.contains("signal")) {
+            var signal = cfg.getCompound("signal");
+            long fed = clock(signal, "fed", 0, physicalClock);
+            long started = clock(signal, "started", 0, fed);
+            double base = signal.getDouble("base");
+            if (p.reopenedAt >= 0 || !flag(signal, "insects") || !signal.contains("base", Tag.TAG_DOUBLE)
+                    || !Double.isFinite(base) || base <= 0) throw sealData("invalid branch signal");
+            var saved = new Alarm.Signal(started, fed, base, signal.getBoolean("insects"));
+            colony.part(SavannaParts.ALARM).ifPresent(a -> a.restoreSignal(b.plug, b.at, saved, physicalClock));
         }
         for (Tag t : typedList(cfg, "outside", Tag.TAG_INT_ARRAY, MAX_PARTICIPANTS)) {
             UUID id = NbtUtils.loadUUID(t);

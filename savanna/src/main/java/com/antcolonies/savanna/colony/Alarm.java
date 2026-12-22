@@ -122,6 +122,7 @@ public class Alarm {
         @Nullable
         BlockPos branch;
         final Map<UUID, Long> retryPost = new HashMap<>();
+        final Map<UUID, Integer> nextPost = new HashMap<>();
 
         Trouble(Kind kind, BlockPos at, double base, long now) {
             this.kind = kind;
@@ -288,6 +289,25 @@ public class Alarm {
         troubles.add(made);
         prune(now);
         tasksAt = Long.MIN_VALUE;
+    }
+
+    record Signal(long started, long fed, double base, boolean insects) {}
+
+    @Nullable
+    Signal signal(BlockPos anchor) {
+        for (Trouble t : troubles) {
+            if (anchor.equals(t.branch)) return new Signal(t.startedAt, t.fedAt, t.base, t.insects);
+        }
+        return null;
+    }
+
+    void restoreSignal(BlockPos anchor, BlockPos at, Signal signal, long savedAt) {
+        Trouble t = new Trouble(Kind.BREACH, at, signal.base(), signal.fed());
+        t.branch = anchor;
+        t.startedAt = signal.started();
+        t.insects = signal.insects();
+        // Keep the original fade clock. live() also checks the actual world time on first use.
+        if (strength(t, savedAt) > 0) troubles.add(t);
     }
 
     /** Releasing one branch never clears the trouble on a nearby branch. */
@@ -775,6 +795,7 @@ public class Alarm {
         Set<UUID> active = new HashSet<>();
         answering.forEach(soldier -> active.add(soldier.getUUID()));
         trouble.retryPost.keySet().retainAll(active);
+        trouble.nextPost.keySet().retainAll(active);
         trouble.places.keySet().retainAll(active);
         trouble.places.values().removeIf(place -> !cells.contains(place.cell()));
         Set<BlockPos> owned = new HashSet<>();
@@ -791,15 +812,20 @@ public class Alarm {
                                 && !trouble.badPlaces.containsKey(cell))
                         .sorted(Comparator.comparingDouble((BlockPos cell) -> cell.distSqr(preferred))
                                 .thenComparingDouble(cell -> cell.distSqr(soldier.blockPosition()))
-                                .thenComparingLong(BlockPos::asLong)).limit(5).toList();
-                BlockPos cell = Phase7SealWork.reachableGuardCell(world, soldier, choices);
+                                .thenComparingLong(BlockPos::asLong)).toList();
+                int start = trouble.nextPost.getOrDefault(id, 0);
+                if (start >= choices.size()) start = 0;
+                int end = Math.min(start + 5, choices.size());
+                BlockPos cell = Phase7SealWork.reachableGuardCell(world, soldier, choices.subList(start, end));
                 if (cell == null) {
+                    trouble.nextPost.put(id, end);
                     trouble.retryPost.put(id, now + BAD_PLACE_TICKS);
                 } else {
                     place = new Place(cell, 4);
                     owned.add(cell);
                     trouble.places.put(id, place);
                     trouble.retryPost.remove(id);
+                    trouble.nextPost.remove(id);
                 }
             }
             if (place != null) {

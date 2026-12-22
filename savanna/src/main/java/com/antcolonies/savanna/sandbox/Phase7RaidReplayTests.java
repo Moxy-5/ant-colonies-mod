@@ -55,7 +55,19 @@ public final class Phase7RaidReplayTests {
         s.getWorldData().overworldData().setGameTime(Long.parseLong(record.get(0)));
     }
 
-    @GameTest(template = "arena", batch = "p7_free_raid", skyAccess = true, timeoutTicks = 36000)
+    // Only affects disposable GameTest worlds when a seed is explicitly requested.
+    @SubscribeEvent
+    public static void recoverySeed(net.neoforged.neoforge.event.server.ServerAboutToStartEvent event)
+            throws ReflectiveOperationException {
+        String seed = System.getenv("TERMITE_RECOVERY_SEED");
+        if (seed == null || !(event.getServer() instanceof GameTestServer server)) return;
+        var data = server.getWorldData();
+        var options = net.minecraft.world.level.storage.PrimaryLevelData.class.getDeclaredField("worldOptions");
+        options.setAccessible(true);
+        options.set(data, data.worldGenOptions().withSeed(java.util.OptionalLong.of(Long.parseLong(seed))));
+    }
+
+    @GameTest(template = "arena", batch = "p7_free_raid", skyAccess = true, timeoutTicks = 165000)
     public static void phase7DefenseFreeRaidObservation(GameTestHelper h) {
         var level = h.getLevel();
         var session = TermiteSandboxSession.get(level);
@@ -64,23 +76,118 @@ public final class Phase7RaidReplayTests {
         var c = session.colony(level);
         var ants = session.matabele(level);
         h.assertTrue(c != null && ants != null, "free scene pair missing");
-        TestClock.still(h, 1.0);
+        String seed = System.getenv("TERMITE_RECOVERY_SEED");
+        boolean cycle = seed != null || "1".equals(System.getenv("TERMITE_P71_CYCLE"));
+        if (seed != null) {
+            h.assertTrue(level.getSeed() == Long.parseLong(seed), "wrong server seed");
+            c.reseedDice(level.getSeed());
+            ants.reseedDice(level.getSeed());
+            SavannaMod.LOGGER.info("[recovery] world={} origin={} termite={} raider={}", level.getSeed(), origin, c.getId(), ants.getId());
+        }
+        if (cycle) TestClock.movingOver(h, scene.bounds(), 19000);
+        else TestClock.still(h, 1.0);
         c.setRainForTests(false);
         ants.setRainForTests(false);
-        var sample = c.food().sampleForTests();
+        var sample = cycle ? c.food().traceForageForTests() : c.food().sampleForTests();
+        var defense = c.part(SavannaParts.RAID_DEFENCE).orElseThrow();
+        long[] opened = {-1, -1};
+        long[] sealed = {-1, -1};
+        long[] reopened = {-1, -1};
+        var previous = new RaidDefence.IncidentState[2];
+        long[] torn = {-1, -1};
+        long[] restored = {-1, -1};
+        long[] lastReceipt = {-1};
+        long[] delivered = {-1, -1};
+        long[] lastCut = {-1, -1};
+        String[] conditions = {"", ""};
         var now = ants.part(SavannaParts.RAIDS).orElseThrow();
         var seen = EnumSet.noneOf(Raid.Stage.class);
         var scoutSeen = new java.util.LinkedHashSet<UUID>();
         // At two server ticks per goal tick, allow three entire searches plus travel in a long observation.
-        int observeUntil = "1".equals(System.getenv("TERMITE_P7_LONG_SCOUT")) ? 34000 : 6200;
-        h.runAfterDelay(1600, () -> TestClock.still(h, 7.0)); // same clock change offered by the sandbox, not a raid command
+        int observeUntil = seed != null ? 160000 : cycle || "1".equals(System.getenv("TERMITE_P7_LONG_SCOUT")) ? 34000 : 6200;
+        if (!cycle) h.runAfterDelay(1600, () -> TestClock.still(h, 7.0)); // same clock change offered by the sandbox, not a raid command
         h.onEachTick(() -> {
             scoutSeen.addAll(now.scouts().scoutsOut());
             var column = now.column();
             if (column != null && seen.add(column.stage()))
                 SavannaMod.LOGGER.info("[p7-free] seed={} t={} stage={} leader={} bodies={} spot={}", level.getSeed(),
                         h.getTick(), column.stage(), column.leader(), column.members().size(), column.find().at().subtract(origin));
-            if (h.getTick() < observeUntil) return;
+            if (cycle) {
+                long tick = level.getGameTime();
+                for (var incident : defense.incidents()) {
+                    int side = incident.plug().getX() > origin.getX() ? 0 : 1;
+                    // A raider can bite its way out of a sealed branch. Do not join a later
+                    // incident to the old seal, even when no worker reopening was observed.
+                    if (incident.state() == RaidDefence.IncidentState.OPEN && previous[side] != incident.state()) {
+                        opened[side] = tick;
+                        delivered[side] = -1;
+                        sealed[side] = reopened[side] = torn[side] = restored[side] = -1;
+                    }
+                    previous[side] = incident.state();
+                    if (incident.state() == RaidDefence.IncidentState.SEALED && sealed[side] < 0) sealed[side] = tick;
+                    if (incident.state() == RaidDefence.IncidentState.REOPENED && reopened[side] < 0
+                            && level.isEmptyBlock(incident.plug())) reopened[side] = tick;
+                }
+                if (seed != null && h.getTick() % 10 == 0) {
+                    for (int side = 0; side < 2; side++) {
+                        boolean east = side == 0;
+                        var hole = TermiteDefenseScene.hole(origin, east);
+                        var plant = TermiteDefenseScene.patch(origin, east, 2);
+                        var ways = c.nest().foodWays();
+                        var runway = ways.runwayAt(hole);
+                        boolean covered = runway != null && ways.isRunwayClosed(level, runway);
+                        if (opened[side] >= 0 && !covered) {
+                            if (torn[side] < 0) torn[side] = tick;
+                            restored[side] = -1;
+                        } else if (covered && torn[side] >= 0 && restored[side] < 0) {
+                            restored[side] = tick;
+                        }
+                        if (h.getTick() % 100 != 0) continue;
+                        var closed = c.part(SavannaParts.CLOSED_HOLES).orElseThrow();
+                        String state = "runway=" + (runway != null) + " covered=" + covered
+                                + " plates=" + level.isEmptyBlock(TermiteDefenseScene.cover(origin, east))
+                                + "/" + level.isEmptyBlock(TermiteDefenseScene.sheeting(origin, east, 1))
+                                + " hole=" + level.getBlockState(hole).getBlock() + " shut=" + c.isHoleKeptShut(level, hole)
+                                + " abandoned=" + closed.isLeft(hole) + " avoid=" + c.keepsOff(level, plant)
+                                + " alarm=" + c.isAlarmed(level, plant) + " food=" + level.getBlockState(plant).getBlock();
+                        if (!state.equals(conditions[side]) || h.getTick() % 6000 == 0) {
+                            conditions[side] = state;
+                            SavannaMod.LOGGER.info("[recovery] t={} side={} {} danger={} lastCut={} reopened={} workers={}",
+                                    tick, side, state, c.danger().dangerAt(level, plant), lastCut[side], reopened[side], c.getCount(Caste.WORKER));
+                        }
+                    }
+                }
+                long newest = lastReceipt[0];
+                for (var proof : sample.receipts()) {
+                    if (proof.tick() <= lastReceipt[0]) continue;
+                    newest = proof.tick();
+                    int side = proof.cut().plant().getX() > origin.getX() ? 0 : 1;
+                    lastCut[side] = Math.max(lastCut[side], proof.cut().tick());
+                    if (sealed[side] >= opened[side] && opened[side] >= 0 && reopened[side] > sealed[side]
+                            && proof.cut().tick() > reopened[side] && delivered[side] < 0
+                            && (seed == null || torn[side] >= opened[side] && restored[side] > torn[side]
+                                && proof.cut().tick() > restored[side])) {
+                        delivered[side] = proof.tick();
+                        SavannaMod.LOGGER.info("[recovery] side={} breach={} seal={} reopened={} torn={} restored={} proof={}",
+                                side, opened[side], sealed[side], reopened[side], torn[side], restored[side], proof);
+                    }
+                    SavannaMod.LOGGER.info("[p71-cycle] side={} opened={} sealed={} reopened={} otherOpen={} "
+                                    + "coverAtReceipt={} proof={}", side, opened[side], sealed[side], reopened[side],
+                            opened[1 - side], level.getBlockState(TermiteDefenseScene.cover(origin, side == 0)), proof);
+                }
+                lastReceipt[0] = newest;
+            }
+            if (seed != null) {
+                boolean hit = opened[0] >= 0 || opened[1] >= 0;
+                boolean recovered = hit && seen.contains(Raid.Stage.ATTACK);
+                for (int side = 0; side < 2; side++) {
+                    if (opened[side] >= 0 && (delivered[side] < 0 || lastCut[1-side] <= opened[side])) recovered = false;
+                }
+                if (h.getTick() < observeUntil && (hit || h.getTick() < 52000) && !recovered) return;
+                SavannaMod.LOGGER.info("[recovery] finish seed={} breach={} bothProductive={} east={} west={}",
+                        level.getSeed(), hit, recovered, delivered[0], delivered[1]);
+                if (hit) h.assertTrue(recovered, "observed breach without a complete two-route recovery by cutoff");
+            } else if (h.getTick() < observeUntil) return;
             var receipt = session.preyReceipt();
             SavannaMod.LOGGER.info("[p7-free] seed={} t={} realScouts={} stages={} cuts={} deposits={} physicalReceipt={}",
                     level.getSeed(), h.getTick(), scoutSeen, seen, sample.cuts, sample.deposits, receipt);
@@ -227,6 +334,63 @@ public final class Phase7RaidReplayTests {
         });
     }
 
+    /** Continue an already delivered prey checkpoint, without staging another raid or repairing blocks. */
+    @GameTest(template = "arena", batch = "p7_recovery_checkpoint", skyAccess = true, timeoutTicks = 125000)
+    public static void stressPhase7RecoveryCheckpoint(GameTestHelper h) {
+        var level = h.getLevel();
+        var session = TermiteSandboxSession.get(level);
+        var scene = session.scene();
+        var c = session.colony(level);
+        var ants = session.matabele(level);
+        h.assertTrue("again".equals(STEP) && record != null && c != null && ants != null
+                && c.getId().toString().equals(record.get(1)) && ants.getId().toString().equals(record.get(2))
+                && session.preyReceipt() != null, "requires an arrived prey checkpoint");
+        var origin = scene.origin();
+        var chunk = new ChunkPos(origin);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 3; z++)
+            level.setChunkForced(chunk.x + x, chunk.z + z, true);
+        boolean east = session.preyReceipt().capture().at().getX() > origin.getX();
+        var hole = TermiteDefenseScene.hole(origin, east);
+        var plant = TermiteDefenseScene.patch(origin, east, 2);
+        TestClock.movingOver(h, scene.bounds(), TermiteDefenseScene.MORNING + 3600);
+        c.setRainForTests(false);
+        ants.setRainForTests(false);
+        boolean ageControl = "1".equals(System.getenv("TERMITE_RECOVERY_AGE_CONTROL"));
+        var trace = c.food().traceForageForTests();
+        h.onEachTick(new Runnable() {
+            String last = "";
+            boolean ready;
+            @Override public void run() {
+                if (!ready) {
+                    if (c.getQueen(level) == null || !level.isPositionEntityTicking(hole)) return;
+                    ready = true;
+                    SavannaMod.LOGGER.info("[follow] t={} east={} initialDanger={} ageControl={}",
+                            level.getGameTime(), east, c.danger().dangerAt(level, plant), ageControl);
+                    if (ageControl) c.danger().ageForTests(120000);
+                }
+                if (h.getTick() % 100 != 0) return;
+                var ways = c.nest().foodWays();
+                var runway = ways.runwayAt(hole);
+                String state = "covered=" + (runway != null && ways.isRunwayClosed(level, runway))
+                        + " hole=" + level.getBlockState(hole).getBlock() + " shut=" + c.isHoleKeptShut(level, hole)
+                        + " avoid=" + c.keepsOff(level, plant) + " alarm=" + c.isAlarmed(level, plant)
+                        + " food=" + level.getBlockState(plant).getBlock() + " leaks=" + c.walls().getLeaks(level).size();
+                if (!last.equals(state) || h.getTick() % 3000 == 0) {
+                    last = state;
+                    SavannaMod.LOGGER.info("[follow] t={} {} danger={} workers={} cuts={} deposits={}", level.getGameTime(),
+                            state, c.danger().dangerAt(level, plant), c.getCount(Caste.WORKER), trace.cuts, trace.deposits);
+                }
+                for (var proof : trace.receipts()) {
+                    if ((proof.cut().plant().getX() > origin.getX()) != east) continue;
+                    SavannaMod.LOGGER.info("[follow] recovered ageControl={} proof={}", ageControl, proof);
+                    h.succeed();
+                    return;
+                }
+                if (h.getTick() >= 120000) h.fail("no attacked-side receipt within five days: " + state);
+            }
+        });
+    }
+
     @GameTest(template = "arena", batch = "p7_prey_replay", skyAccess = true, timeoutTicks = 12000)
     public static void stressPhase7DefensePreyReturnsAcrossRestart(GameTestHelper h) {
         var level = h.getLevel();
@@ -328,6 +492,7 @@ public final class Phase7RaidReplayTests {
             FoodStore.ForageSample recovery;
             long recoveryStarted = -1;
             final long[] reopened = {-1, -1};
+            final FoodStore.ForageReceipt[] delivered = new FoodStore.ForageReceipt[2];
             boolean morning;
             @Override public void run() {
                 if (loadedAt < 0) {
@@ -374,12 +539,21 @@ public final class Phase7RaidReplayTests {
                             if (reopened[arm] < 0) reopened[arm] = level.getGameTime();
                         }
                     }
-                    var sameFragment = recovery.witnessed();
+                    int attacked = receipt.capture().at().getX() > scene.origin().getX() ? 0 : 1;
+                    for (var proof : recovery.receipts()) {
+                        int arm = proof.cut().plant().getX() > scene.origin().getX() ? 0 : 1;
+                        if (delivered[arm] != null || arm == attacked
+                                && (reopened[arm] < 0 || proof.cut().tick() <= reopened[arm])) continue;
+                        delivered[arm] = proof;
+                        SavannaMod.LOGGER.info("[p7-recovery] arm={} attacked={} reopened={} proof={}",
+                                arm, arm == attacked, reopened[arm], proof);
+                    }
+                    var sameFragment = delivered[attacked];
                     if (!morning && h.getTick() - recoveryStarted >= 2400) {
                         TestClock.movingOver(h, area, TermiteDefenseScene.MORNING);
                         morning = true; // existing covered-forage schedule after a recovery night
                     }
-                    if (sameFragment != null || h.getTick() - recoveryStarted > 6000) {
+                    if (sameFragment != null && delivered[1 - attacked] != null || h.getTick() - recoveryStarted > 6000) {
                         if (sameFragment != null) {
                             var cut = sameFragment.cut();
                             BlockPos plant = cut.plant().subtract(scene.origin());

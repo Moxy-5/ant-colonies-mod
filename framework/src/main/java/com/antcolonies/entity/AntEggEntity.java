@@ -1,5 +1,6 @@
 package com.antcolonies.entity;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
@@ -10,6 +11,8 @@ import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -58,10 +61,30 @@ public class AntEggEntity extends Entity {
 
     public void setPlaced(boolean placed) {
         this.placed = placed;
+        if (shellLength() > 0) entityData.set(CLUTCH, placed ? Optional.ofNullable(colonyId) : Optional.empty());
     }
+
+    // Derived on spawn and after loading. No new save data.
+    private static final EntityDataAccessor<Float> LENGTH = SynchedEntityData.defineId(AntEggEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Optional<UUID>> CLUTCH = SynchedEntityData.defineId(AntEggEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Long> DUE = SynchedEntityData.defineId(AntEggEntity.class, EntityDataSerializers.LONG);
+
+    public void syncAppearance(Colony colony) {
+        float length = com.antcolonies.species.SpeciesBodies.eggLength(colony.getSpecies());
+        entityData.set(LENGTH, length);
+        entityData.set(CLUTCH, length > 0 && placed ? Optional.ofNullable(colonyId) : Optional.empty());
+        entityData.set(DUE, length > 0 ? hatchAt : -1L);
+    }
+
+    public float shellLength() { return entityData.get(LENGTH); }
+    public Optional<UUID> clutch() { return entityData.get(CLUTCH); }
+    public long dueTick() { return entityData.get(DUE); }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(LENGTH, 0F);
+        builder.define(CLUTCH, Optional.empty());
+        builder.define(DUE, -1L);
     }
 
     private Brood.Commitment commitment;
@@ -128,6 +151,10 @@ public class AntEggEntity extends Entity {
                 return;
             }
         }
+        if (tickCount == 0 && colonyId != null && level() instanceof ServerLevel server) {
+            Colony owner = ColonyManager.get(server).getColony(colonyId);
+            if (owner != null) syncAppearance(owner);
+        }
         super.tick();
         Vec3 motion = getDeltaMovement();
         setDeltaMovement(0, onGround() ? 0 : (motion.y - 0.04) * 0.98, 0);
@@ -149,6 +176,8 @@ public class AntEggEntity extends Entity {
             }
         } else if (now >= hatchAt && colony.brood().hatchEgg(level, this)) {
             manager.markChanged();
+            return;
         }
+        syncAppearance(colony);
     }
 }

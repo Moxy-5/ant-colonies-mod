@@ -800,6 +800,7 @@ public class Population {
      */
     @Nullable
     public AbstractAntEntity comeOutAt(ServerLevel level, String caste, BlockPos cell, boolean toFight) {
+        if (colony.version() == 1 && isOn(level) && directedBodySlots(level) >= realCap()) return null;
         if (inside(caste) <= 0 || toFight && fitInside(caste) <= 0) {
             return null;
         }
@@ -840,7 +841,13 @@ public class Population {
             mob.comeOutWithLegsGone(legs.lost(), legs.at());
         }
         takeInside(group, minute, 1);
-        level.addFreshEntity(mob);
+        if (!level.addFreshEntity(mob)) {
+            // A cancelled entity join must leave the member in its original group.
+            putInside(group, minute, 1);
+            if (meals.dietOf(group) != null) meals.add(group, mob.getLastMeal(), level.getGameTime());
+            if (legs != null) keepLegs(group, legs.lost(), legs.at());
+            return null;
+        }
         return mob;
 
     }

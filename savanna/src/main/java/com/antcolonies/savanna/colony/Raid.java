@@ -28,6 +28,8 @@ import com.antcolonies.savanna.entity.MatabeleEntity;
 import com.antcolonies.savanna.entity.MatabeleLoads;
 import com.antcolonies.savanna.sandbox.Phase7PreyTrace;
 import com.antcolonies.savanna.entity.TermiteSoldierEntity;
+import com.antcolonies.savanna.entity.TermiteWorkerEntity;
+import com.antcolonies.entity.load.CarriedLoad;
 import com.antcolonies.savanna.species.SavannaNumbers;
 import com.antcolonies.watch.Watch;
 
@@ -73,7 +75,7 @@ import net.minecraft.world.phys.Vec3;
  * <p><b>The diary</b> ({@code [raid]} lines in the colony's black box and the log; the raid chain tests read it): one
  * line as a stage begins ({@code [raid] halt: begins, N ant(s)}), one as it ends with the count and the reason
  * ({@code [raid] halt: ends after S s, N ant(s): the tail is in}), a turn home as a reason starting
- * {@code turns home:}, and last {@code [raid] done: N home, C termite(s) on the pile, H hurt carried, L let go}.
+ * {@code turns home:}, and last {@code [raid] done: N home, C termite(s) carried, H hurt carried, L let go}.
  *
  * <p><b>With or without bodies</b> (the rewrite's step 4). A raid nobody is near goes as numbers ({@link #goesAsNumbers}):
  * the same stages in the same order, each one's time worked out from the way's length and that stage's own rule and
@@ -400,29 +402,42 @@ public final class Raid implements FightDiary {
     }
 
     /**
-     * {@link #termitesThere} with no termite seen: the nearest termite colony's own record of where it feeds by day. A
+     * {@link #termitesThere} with no termite seen: the local colony's record of where it feeds by day. A
      * place it feeds at within reach counts only with a way in for the raiders; a termite colony living as numbers is
      * taken at its word (its places are not kept and its land may not be read).
      */
     private static Termites byRecord(ServerLevel level, Colony raiders, BlockPos at, double reach, boolean loaded, @Nullable RaidReach legs) {
         int termiteReach = raiders.profile().section(SavannaNumbers.AWAY_RAIDS).orElse(SavannaNumbers.AwayRaidNumbers.DEFAULT).termiteReach();
-        Colony termites = RaidCatch.termitesAt(level, at, termiteReach);
-        if (termites == null) {
-            return new Termites(0, false, raiders.away().isAway(level) && RaidCatch.noTermitesOnRecord(level, raiders));
-        }
-        if (termites.keepsOff(level, at)) {
-            return new Termites(0, false);
-        }
-        if (!loaded || !termites.away().isHere(level)) { // (away, or in its grace: its parts stand still, its places are not kept)
-            return new Termites(0, true);
-        }
-        for (FeedingSpots.ByDay place : FeedingSpots.byDayPlaces(level, termites)) {
-            if (flat(place.food(), at) <= reach) {
-                // (BUGS 452: the very cells the feeders would come out into, {@link #feedingCells}; it asked the whole place)
-                return feedingCells(level, termites, at, reach, legs).isEmpty() ? Termites.noWayIn(0) : new Termites(0, true);
+        var feeding = feedingSite(level, at, termiteReach, reach, loaded, legs);
+        if (feeding.owner() != null) return new Termites(0, true);
+        if (feeding.blocked()) return Termites.noWayIn(0);
+        return new Termites(0, false, raiders.away().isAway(level) && RaidCatch.noTermitesOnRecord(level, raiders));
+    }
+
+    record FeedingSite(@Nullable Colony owner, boolean blocked) {}
+
+    /** Prefer an actual local feeding record. A lone unseen home retains the away simulation's
+     * historical assumption. With overlapping homes, distance alone cannot authorize a loss. */
+    static FeedingSite feedingSite(ServerLevel level, BlockPos at, int radius, double reach, boolean loaded, @Nullable RaidReach legs) {
+        Colony unseen = null, reachable = null;
+        boolean blocked = false;
+        int homes = 0;
+        for (Colony home : Raids.termiteColonies(level, at, radius)) {
+            if (home.getCount(Caste.WORKER) <= 0) continue;
+            homes++;
+            if (home.keepsOff(level, at)) continue;
+            if (!loaded || !home.away().isHere(level)) {
+                unseen = home;
+                continue;
+            }
+            if (FeedingSpots.byDayPlaces(level, home).stream().noneMatch(p -> flat(p.food(), at) <= reach)) continue;
+            if (feedingCells(level, home, at, reach, legs).isEmpty()) {
+                blocked = true;
+            } else if (reachable == null || home.getCenter().distSqr(at) < reachable.getCenter().distSqr(at)) {
+                reachable = home;
             }
         }
-        return new Termites(0, false);
+        return new FeedingSite(reachable != null ? reachable : homes == 1 ? unseen : null, blocked);
     }
 
     /** The living termite workers in the open within {@code reach} of a spot: what a player would see there. */
@@ -438,7 +453,7 @@ public final class Raid implements FightDiary {
      * home from two on their beat, and the judge then found nobody there).
      */
     public static boolean isPrey(AbstractAntEntity insect) {
-        return insect.isAlive() && !insect.isDowned() && !(insect instanceof MatabeleEntity) && !(insect instanceof TermiteSoldierEntity);
+        return insect.isAlive() && !insect.isDowned() && insect instanceof TermiteWorkerEntity;
     }
 
     /**
@@ -1039,8 +1054,12 @@ public final class Raid implements FightDiary {
                 ant.endFightOrder(this);
             }
             held = MatabeleLoads.termitesHeldBy(ant);
-            var capture = MatabeleLoads.witnessedPrey(ant.getLoad());
+            var cargo = ant.getLoad();
+            var capture = MatabeleLoads.witnessedPrey(cargo);
+            // The raid owns this bundle until home. A generic fold would settle it immediately.
+            if (held > 0) ant.setLoad(CarriedLoad.NONE);
             if (!ant.isAlive() || !colony.away().foldInStray(level, ant)) {
+                if (held > 0) ant.setLoad(cargo);
                 drop(id); // (dead, downed or stung itself: no number)
                 return;
             }
@@ -1595,7 +1614,7 @@ public final class Raid implements FightDiary {
         stage = Stage.DONE;
         stageSince = now;
         ended = why;
-        say(cameHome + " home, " + carried + " termite(s) on the pile" + (hiddenCatch > 0 ? " and " + hiddenCatch + " by the raiders going as numbers" : "")
+        say(cameHome + " home, " + carried + " termite(s) carried" + (hiddenCatch > 0 ? " and " + hiddenCatch + " by the raiders going as numbers" : "")
                 + ", " + rescued + " hurt carried, " + letGoCount + " let go" + (turned != null ? "; it turned home: " + turned : "")
                 + (lost.isEmpty() ? "" : "; lost on the way: " + lost));
     }
@@ -1859,7 +1878,7 @@ public final class Raid implements FightDiary {
         if (asNumbers || raiders <= 0 || !level.isPositionEntityTicking(find.at())) {
             return;
         }
-        Colony termites = RaidCatch.termitesAt(level, find.at(), awayNumbers().termiteReach());
+        Colony termites = feedingSite(level, find.at(), awayNumbers().termiteReach(), reach(numbers), true, legs).owner();
         if (termites == null || termites.keepsOff(level, find.at())) {
             return;
         }
@@ -2000,6 +2019,23 @@ public final class Raid implements FightDiary {
         return hit;
     }
 
+    static int takeSoldiers(ServerLevel level, Colony termites, int stungSoldiers) {
+        String minor = TermiteSoldierEntity.Rank.MINOR.caste();
+        String major = TermiteSoldierEntity.Rank.MAJOR.caste();
+        int caught = 0;
+        for (String rank : List.of(minor, major)) {
+            int remaining = stungSoldiers - caught;
+            if (remaining <= 0) break;
+            var population = termites.population();
+            int scale = population.standsFor();
+            int share = (int) Math.min(remaining, (long) population.inside(rank) * scale);
+            int lost = population.loseToHunters(level, rank, share, AwayReport.What.TAKEN_BY_RAIDERS);
+            // Partial represented groups use the same stochastic rounding as worker prey.
+            caught += scale == 1 ? lost : share;
+        }
+        return caught;
+    }
+
     /**
      * <b>The one rule for the catch of raiders going as numbers</b>, as the attack starts: the few who go along with a
      * watched raid, and every raider of a raid out of sight. They break into the galleries round the spot and take the
@@ -2033,8 +2069,9 @@ public final class Raid implements FightDiary {
             }
         }
         int inTheOpen = taken;
-        Colony termites = RaidCatch.termitesAt(level, find.at(), away.termiteReach());
-        boolean feeding = termites != null && !termites.keepsOff(level, find.at());
+        Colony termites = feedingSite(level, find.at(), away.termiteReach(), reach(numbers),
+                level.isPositionEntityTicking(find.at()), legs).owner();
+        boolean feeding = termites != null;
         boolean byTheLand = termites == null && atHalt != null && atHalt.byTheLand();
         int most = 0;
         int countLost = 0;
@@ -2054,12 +2091,9 @@ public final class Raid implements FightDiary {
                 int soldiers = termites.getCount(minor) + termites.getCount(major);
                 answering = soldiers <= 0 ? 0 : Math.max(1, Math.min(12, (int) Math.round(soldiers * ANSWERING_SHARE)));
                 int stungSoldiers = dice(random, answering, STUNG_SOLDIER_SHARE);
-                if (stungSoldiers > 0) {
-                    termites.population().loseToHunters(level, termites.population().inside(minor) > 0 ? minor : major, stungSoldiers,
-                            AwayReport.What.TAKEN_BY_RAIDERS);
-                    taken += stungSoldiers;
-                    remembered(level, termites, find.at(), stungSoldiers, null);
-                }
+                int caught = takeSoldiers(level, termites, stungSoldiers);
+                taken += caught;
+                if (caught > 0) remembered(level, termites, find.at(), caught, null);
             }
         } else if (byTheLand) {
             taken += Math.max(0, Math.min(wanted - taken, Math.max(1, numbersAlong / 10)));

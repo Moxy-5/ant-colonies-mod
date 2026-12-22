@@ -304,7 +304,14 @@ public final class Phase7IncidentReplayTests {
 
             @Override public void run() {
                 if (fixture == null) {
-                    if (!LandReady.round(level, origin, 12) || !level.isPositionEntityTicking(origin)) return;
+                    // Block readiness can precede entity registration in neighboring chunks.
+                    ChunkPos center = new ChunkPos(origin);
+                    for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                        var chunk = new ChunkPos(center.x + x, center.z + z);
+                        if (!level.areEntitiesLoaded(chunk.toLong())
+                                || !level.isPositionEntityTicking(chunk.getWorldPosition())) return;
+                    }
+                    if (!LandReady.round(level, origin, 12)) return;
                     fixture = Phase7PhysicalRetreatTests.fixture(h, origin);
                     var colony = fixture.colony();
                     colony.away().setWatcherForTests(origin);

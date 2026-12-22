@@ -130,6 +130,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      * Digging (see {@code DigGoal}): the forebody and head down, the jaws biting, the front legs raking the loose soil
      * back by turns, the antennae tapping the face it digs. Ants only.
      */
+    private static final RawAnimation FOUNDER_DIG = RawAnimation.begin().thenLoop("founder_dig");
     private static final RawAnimation DIG = RawAnimation.begin().thenLoop("dig");
     /**
      * Carrying something in the jaws (played by the head player only, over the walk or the stand): the head held up, the
@@ -3392,6 +3393,11 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         };
     }
 
+    /** A separate timed bite without opting into worker carry or grooming clips. */
+    protected boolean hasFounderDigClip() {
+        return false;
+    }
+
     /** The clip for the body work it is doing (cleaning an antenna, digging), or null for none (or no such clips). */
     @Nullable
     private RawAnimation activityClip() {
@@ -3401,7 +3407,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             case ACTIVITY_GROOM_BOTH -> hasGroomClips() ? GROOM_BOTH : null;
             case ACTIVITY_ALLOGROOM -> hasGroomClips() ? GROOM_NESTMATE : null;
             case ACTIVITY_GLAND_DAB -> hasRescueClips() ? GLAND_DAB : hasGroomClips() ? GROOM_NESTMATE : null;
-            case ACTIVITY_DIG -> hasWorkClips() ? DIG : null;
+            case ACTIVITY_DIG -> hasFounderDigClip() ? FOUNDER_DIG : (hasWorkClips() ? DIG : null);
             default -> null;
         };
     }
@@ -3436,7 +3442,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
 
     /** Whether this clip plays at the speed it was made (a piece of work played once), not at the insect's own pace. */
     private static boolean isMadeSpeed(RawAnimation clip) {
-        return clip == GROOM_L || clip == GROOM_R || clip == GROOM_BOTH || clip == GROOM_NESTMATE;
+        return clip == FOUNDER_DIG || clip == GROOM_L || clip == GROOM_R || clip == GROOM_BOTH || clip == GROOM_NESTMATE;
     }
 
     /**

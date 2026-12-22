@@ -557,6 +557,8 @@ public class SavannaEntities {
     // caste's mob); the split, S3: with the looks of its young and its dead (the dead: pale and dull, drawn by
     // tools/corpse_textures.py).
     static {
+        // Visual estimate for a mature egg, one fifth of the reference worker length.
+        SpeciesBodies.registerEggLength(SavannaSpecies.MACROTERMES, 0.9F * InsectSizes.BLOCKS_PER_MM);
         SpeciesBodies.register(SavannaSpecies.MACROTERMES, new SpeciesBodies(TERMITE_NYMPH, TERMITE_CORPSE,
                 Map.of(TermiteWorkerEntity.CASTE, TERMITE_WORKER, TermiteSoldierEntity.Rank.MINOR.caste(), TERMITE_MINOR_SOLDIER,
                         TermiteSoldierEntity.Rank.MAJOR.caste(), TERMITE_MAJOR_SOLDIER),

@@ -121,6 +121,40 @@ public final class Phase7PhysicalRetreatTests {
         });
     }
 
+    @GameTest(template = "arena", skyAccess = true, timeoutTicks = 200, batch = "phase71_repeat")
+    public static void phase71RepeatBiteReleasesHelper(GameTestHelper h) {
+        var level = h.getLevel();
+        var f = fixture(h);
+        var arm = f.branches.getFirst();
+        var helper = worker(level, f.colony, arm.stand, false, true);
+        f.open(h, arm);
+        h.onEachTick(() -> {
+            if (!helper.getUUID().equals(f.incident(h, arm).helper())) return;
+            helper.moveTo(arm.outside.getX() + .5, arm.outside.getY(), arm.outside.getZ() + .5);
+            f.open(h, arm);
+            f.claim(h, helper, arm);
+            h.assertTrue(f.incident(h, arm).helper() == null, "retreat retained the work lease");
+            var saved = f.colony.save();
+            var copy = Colony.load(saved);
+            h.assertTrue(copy.part(SavannaParts.RAID_DEFENCE).orElseThrow().retreatTask(helper.getUUID(),
+                    level.getGameTime()) != null, "lost retreat on load");
+            h.assertTrue(!copy.part(SavannaParts.ALARM).orElseThrow().isCalm(level), "lost local alarm");
+            var rows = new net.minecraft.nbt.ListTag();
+            rows.add(saved);
+            var second = saved.copy();
+            second.putString("testMarker", "second");
+            rows.add(second);
+            var root = new net.minecraft.nbt.CompoundTag();
+            root.put("colonies", rows);
+            var read = com.antcolonies.colony.ColonyManager.loadForTests(root);
+            h.assertTrue(read.unreadCount() == 2 && read.getColony(f.colony.getId()) == null
+                    && read.unreadIn(new AABB(f.colony.getCenter()))
+                    && rows.equals(read.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()).get("colonies")),
+                    "ambiguous records must both survive and protect the site");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "arena", skyAccess = true, timeoutTicks = 490, batch = "phase7_plugger_replacement")
     public static void phase7PhysicalMissingHelperIsReplaced(GameTestHelper h) {
         ServerLevel level = h.getLevel();

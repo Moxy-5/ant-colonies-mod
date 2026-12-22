@@ -71,7 +71,7 @@ public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses,
         this.goalSelector.addGoal(1, new FoundingCareGoal(this));
         this.goalSelector.addGoal(2, new StayWithQueenGoal(this));
         // He digs with her while they found the colony, until their chamber is finished.
-        this.goalSelector.addGoal(3, new DigGoal(this, () -> QueenToRoomGoal.mayDig(this)));
+        this.goalSelector.addGoal(3, DigGoal.founder(this, () -> QueenToRoomGoal.mayDig(this)));
         this.goalSelector.addGoal(4, new GroomGoal(this)); // M8 3Q: cleaning his antennae at rest (termites rest standing: no naps)
         this.goalSelector.addGoal(5, new AntWanderGoal(this, 0.8, 300, 3, () -> QueenToRoomGoal.findFinishedRoom(this) == null));
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
@@ -275,9 +275,14 @@ public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses,
         return CASTE;
     }
 
-    /** M8 step 3Q: its clip file has the cleaning clips (tools/groom_motion.py), not the digging and carrying ones. */
+    /** M8 step 3Q: its clip file has the cleaning clips (tools/groom_motion.py), and a separate founding dig, without worker carry. */
     @Override
     protected boolean hasGroomClips() {
+        return true;
+    }
+
+    @Override
+    protected boolean hasFounderDigClip() {
         return true;
     }
 }

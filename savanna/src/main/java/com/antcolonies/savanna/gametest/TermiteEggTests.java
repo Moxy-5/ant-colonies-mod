@@ -58,6 +58,8 @@ public class TermiteEggTests {
             h.assertTrue(spot != null && brood.placeEgg(level, spot), "missing nursery space at " + i);
         }
         h.assertTrue(!brood.isFull(level), "ninth egg took two places");
+        h.assertTrue(brood.getEggs(level).stream().allMatch(e -> e.clutch().filter(id::equals).isPresent()
+                && Math.abs(e.shellLength() - .03F) < .00001F), "individual nursery egg lost its visual clutch or scale");
         // Controlled rescue of a displaced founding egg with part of its incubation left.
         c.queenCare().layFoundingEgg(level, nurse.getX(), nurse.getY(), nurse.getZ());
         var egg = brood.getEggs(level).stream().filter(e -> e.commitment() != null).findFirst().orElseThrow();

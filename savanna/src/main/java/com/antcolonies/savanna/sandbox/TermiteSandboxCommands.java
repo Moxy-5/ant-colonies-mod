@@ -263,7 +263,7 @@ public final class TermiteSandboxCommands {
             if (!kind.defense()) throw new IllegalStateException("That view requires a defense scene.");
             var scene = session.visit(level, kind);
             var ants = session.matabele(level);
-            if (ants == null) throw new IllegalStateException("The paired Matabele colony is unavailable.");
+            if (ants == null && "raid".equals(checkpoint)) throw new IllegalStateException("The paired Matabele colony is unavailable.");
             return say(source, TermiteDefenseScene.observe(level, scene, session.colony(level), ants, checkpoint));
         }
         if (!kind.growth()) throw new IllegalStateException("Growth checkpoint views require one of the two growth scenes.");
