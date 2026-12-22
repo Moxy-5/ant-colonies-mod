@@ -636,9 +636,14 @@ class Film:
         left = H.way(h, hp, "head", [1.0, 0.0, 0.0])
         for b, k in (("ear_left", 1.0), ("ear_right", -1.0)):         # limp ears hang, each to its own side
             a0, e = hang * w, ck.unit(H.way(h, hp, b, [0.0, 1.0, 0.0]))
-            g = ck.unit([k * left[0] * 0.8 - 0.25, k * left[1] * 0.4 - 0.75, k * left[2] * 0.8])
+            g = ck.unit([k * left[0] * 0.4 - 0.2, k * left[1] * 0.2 - 1.0, k * left[2] * 0.4])
             under = [0.0, -1.6 * 4.0 * a0 * (1.0 - a0), 0.0]           # on its way there it falls underneath, never over her nose
-            H.aim(h, hp, b, [0.0, 1.0, 0.0], ck.unit([x * (1.0 - a0) + y * a0 + z for x, y, z in zip(e, g, under)]), 1.0)
+            up = ck.unit([x * (1.0 - a0) + y * a0 + z for x, y, z in zip(e, g, under)])
+            side = [x * (1.0 - a0) + y * a0 for x, y in zip(H.way(h, hp, b, [1.0, 0.0, 0.0]), left)]      # its flat side keeps to the head's own side
+            k2 = sum(x * y for x, y in zip(side, up))
+            side = ck.unit([x - k2 * y for x, y in zip(side, up)])
+            z = [side[1] * up[2] - side[2] * up[1], side[2] * up[0] - side[0] * up[2], side[0] * up[1] - side[1] * up[0]]
+            H.turn_to(h, hp, b, [[side[i], up[i], z[i]] for i in range(3)])
 
     @staticmethod
     def clear(a, p, pl, most=0.35):
@@ -698,7 +703,7 @@ def unwound(poses, last, rate, after):
         side = -90.0 if (fore[k][1] + 180) % 360 - 180 < 0 else 90.0
         pole = [fore[k][0], fore[k][1] + side - ((fore[k][1] + 180) % 360 - 180), fore[k][2]]
         q = hk.quat(ck.euler(pole))
-        reach = max(1, round(rate * min(0.2, off[k] / 200)))
+        reach = max(1, round(rate * min(0.3, off[k] / 90)))
         for i in range(k - reach, k + reach + 2):                       # a few pictures lean over to it and back
             w = 1.0 - ss(0, reach + 1, max(k - i, i - k - 1, 0))
             raw[i] = list(ck.rot(hk.qmat(hk.slerp(hk.quat(ck.euler(raw[i])), q, w)))) if 0 < w < 1 else raw[i]
@@ -752,7 +757,7 @@ def bake():
 _F = None
 
 
-NEAR = hk.track({0.0: 23.5, 1.0: 22, 2.0: 22.5, 3.2: 21.5, 4.0: 21, 6.4: 21.5, 7.1: 23.5, 7.8: 20.5, 8.3: 18, 13.0: 18, LEN: 19})      # how near the camera is
+NEAR = hk.track({0.0: 23.5, 1.0: 22, 2.0: 22.5, 3.2: 21.5, 4.0: 21, 6.4: 21.5, 7.1: 23.5, 7.8: 22, 8.3: 20.5, 9.6: 19, 13.0: 18.5, LEN: 19})      # how near the camera is
 
 
 def _draw(job):
