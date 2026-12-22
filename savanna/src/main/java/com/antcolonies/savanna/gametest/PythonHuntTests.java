@@ -284,6 +284,54 @@ public class PythonHuntTests {
         takesOneWalkingHome(helper, true);
     }
 
+    /**
+     * The python senses its prey (the user's call, 2026-12-21): it lies in wait on the way home of a family grazing west
+     * of their burrow, and the family is now south of it instead. It leaves its spot for one on their new way and takes a
+     * piglet there as they walk home.
+     */
+    @GameTest(template = "arena", timeoutTicks = 6000, skyAccess = true)
+    public static void aPythonMovesWhenItsPreyWouldComeHomeAnotherWay(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 16.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 64, 64, 4);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(44, FEET, 20)), Direction.EAST);
+        WarthogBurrow.digWhole(helper.getLevel(), site);
+        WarthogEntity sow = WarthogBirthTests.warthog(helper, 8, 20, Sex.FEMALE, false, null, null);
+        List<WarthogEntity> family = List.of(sow, young(helper, 7, 18, PIGLET_OUT, null, sow), young(helper, 9, 22, PIGLET_OUT, null, sow));
+        family.forEach(w -> w.setBurrow(site));
+        RockPythonEntity p = python(helper, 24.5, 40.5, 0.0F, (float) Mth.clamp(family.get(1).drawnSize(), 0.7, 1.1));
+        Vec3[] held = family.stream().map(Entity::position).toArray(Vec3[]::new);
+        Vec3[] first = {null}, second = {null};
+        boolean[] released = {false};
+        helper.onEachTick(() -> {
+            if (released[0]) {
+                return;
+            }
+            if (p.huntPhaseForTests().equals("waiting")) {
+                if (first[0] == null) {
+                    first[0] = p.ambushForTests();
+                    for (int i = 0; i < held.length; i++) {  // the family grazes 38 blocks south of its burrow now
+                        held[i] = held[i].add(36.0, 0.0, 38.0);
+                    }
+                } else if (p.ambushForTests().distanceTo(first[0]) > 1.0) {
+                    second[0] = p.ambushForTests();
+                    released[0] = true;
+                    clock.skipTo(17.5);
+                    return;
+                }
+            }
+            for (int i = 0; i < held.length; i++) {
+                family.get(i).getNavigation().stop();
+                family.get(i).moveTo(held[i].x, held[i].y, held[i].z, family.get(i).getYRot(), 0.0F);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(first[0] != null, "the python never lay in wait: " + p.about());
+            helper.assertTrue(second[0] != null, "the python never moved with its prey: " + p.about());
+            helper.assertTrue(p.eatenForTests() == 1, "it took no piglet at its new spot: " + p.about() + ", the family "
+                    + family.stream().map(WarthogEntity::about).toList());
+        });
+    }
+
     // --- full ----------------------------------------------------------------------------------------------------------
 
     /**

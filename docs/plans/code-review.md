@@ -96,6 +96,11 @@ the making of new land, small plants, the drawing.
 new land, tree placing, plants and blocks, items and data, drawing and sound, lag and two players, and the fixes of round 20
 themselves: `docs/reviews/full/round-21-slow-read.md`.
 
+**Round 22, what the last reads could not see (2026-12-21, 15 readers; plan `docs/plans/review-round-22.md`):** the elephant, the
+changes since round 21, the ants' shared code, leftovers, two stories across many files (animals meeting, the player's week), the play
+logs, and every old finding looked at again: `docs/reviews/full/round-22-unseen.md`. 43 findings (1 A, 16 B, 26 C). **What it taught:**
+the stories found the most for their cost; another line-by-line read of code already read finds little. Next time: more stories.
+
 ## What every round looks for (the user's order, 2026-11-23: lag first, then behaviours that fight, then bugs)
 
 ### 1. Lag (high tick times)

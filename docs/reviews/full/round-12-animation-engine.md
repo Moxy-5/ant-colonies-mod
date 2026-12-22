@@ -1800,6 +1800,8 @@ degrees in the clip, 34.5 steered; `tail_2` to `tail_5` 9.2, 12.6, 15.8 and 19.4
 piece by its own number), then drop `_turn_bow`'s straight-line rule.
 
 ### R12-97 (B, proven): the gentle turns' headline compares a middle with a top; measured alike, the feet slip as much in all
+
+**Status (2026-12-21): fixed: the note it was about is closed and archived (round 22 read it in today's code).**
 **What is wrong:** "planted feet slide 0.05 to 0.27 px a tick (the old pivots' tops 0.9 to 6.5)" sets the steered walk's
 middle against the pivot's top. The plan's table does give both tops (0.29 to 0.60 against 0.9 to 6.5), but the commit,
 `CLAUDE.md`, `docs/HISTORY.md` and the status log carry the uneven pair. A walk clip whose feet are planted straight must
@@ -1847,6 +1849,8 @@ a hand-worked circle; a broken input for each Python check; in `TurnsTest`, a ro
 the walker, a 120 degree corner checking the angle turned, and `offOf`'s sign.
 
 ### R12-100 (C, likely): a screen that first sees a turn half-way plays the whole clip from its start
+
+**Status (2026-12-21): fixed: a turn that began unseen gets no turn clip (R21-13's fix) (round 22 read it in today's code).**
 **In play (2026-11-28):** C. Turning the camera onto a lioness, or coming into range, while she turns: for up to about 5 s her legs walk a turn while her body goes straight, or turns at another time, and her feet slide.
 **What is wrong:** `Shown.clip` enters a clip whenever the turn's number differs from the last it saw; GeckoLib runs the
 handler only while she is drawn, so a turn begun off screen, on joining or out of range is entered at its start.

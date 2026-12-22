@@ -131,7 +131,7 @@ public class DryGroundTests {
         helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.dryLand(bare) && !com.antcolonies.savanna.worldgen.MudSites.grassLand(bare)
                 && !com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(bare), "the deadwood flats are land for burrows and herds");
         // the red thornveld (2026-12-14): the gold plain's own plants and its thorn thickets (laid in the grass, off the raisin bushes), no lone
-        // tree, boulder or woodland bush, and no termite mound while the termites are being remade (the user's word); burrows and herds as on the plain
+        // tree, boulder or woodland bush, and no termite mound while the termites are being remade (the user's word); warthogs, no herds
         List<String> inRed = List.copyOf(plants(helper, "antcolonies", "red_thornveld"));
         helper.assertTrue(inRed.indexOf("antcolonies:raisin_bushes") >= 0 && inRed.indexOf("antcolonies:grass_fields") < inRed.indexOf("antcolonies:raisin_bushes")
                 && inRed.indexOf("antcolonies:raisin_bushes") < inRed.indexOf("antcolonies:thorn_thickets"), "the red thornveld's bushes come too early, or never: " + inRed);
@@ -150,7 +150,7 @@ public class DryGroundTests {
         helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.alone(red) && !com.antcolonies.savanna.tree.TreeLands.woodland(red),
                 "the red thornveld is land for lone trees or the woodland's bushes");
         helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.grassLand(red) && com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(red),
-                "the red thornveld is no land for burrows and herds");
+                "the red thornveld is no land for warthogs");
         var mound = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                 .getOrThrow(com.antcolonies.savanna.worldgen.MoundPlaces.STRUCTURE).biomes();
         // no mounds in any dryland till Termites 2.0 is finished (the user, 2026-12-14: they break the new lands); the woodlands keep theirs
@@ -162,7 +162,7 @@ public class DryGroundTests {
         for (var land : helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getTagOrEmpty(Drylands.DRYLANDS)) {
             helper.assertTrue(!mound.contains(land), "mounds in a dryland: " + land.unwrapKey());
         }
-        // the rocky steppe (2026-12-15): the gold plain's own plants and the rock's, no tree, boulder or woodland bush, loose stones on its gravel; burrows and herds as on the plain
+        // the rocky steppe (2026-12-15): the gold plain's own plants and the rock's, no tree, boulder or woodland bush, loose stones on its gravel; no burrows or herds (the user, 2026-12-21: no green grass there)
         List<String> onSteppe = List.copyOf(plants(helper, "antcolonies", "rocky_steppe"));
         helper.assertTrue(onSteppe.indexOf("antcolonies:steppe_flora") > onSteppe.indexOf("antcolonies:raisin_bushes"), "the rocky steppe's own plants come too early, or never: " + onSteppe);
         Set<String> inSteppe = new java.util.HashSet<>(onSteppe);
@@ -175,8 +175,8 @@ public class DryGroundTests {
         }
         helper.assertTrue(!com.antcolonies.savanna.tree.TreeLands.alone(steppe) && !com.antcolonies.savanna.tree.TreeLands.woodland(steppe),
                 "the rocky steppe is land for lone trees or the woodland's bushes");
-        helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.grassLand(steppe) && com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(steppe),
-                "the rocky steppe is no land for burrows and herds");
+        helper.assertTrue(com.antcolonies.savanna.worldgen.MudSites.grassLand(steppe) && !com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(steppe),
+                "the rocky steppe is no land for wallows, or is land for burrows");
         helper.assertTrue(!BoulderFeature.boulders(steppe) && !BoulderFeature.boulders(red) && BoulderFeature.boulders(gold) && BoulderFeature.boulders(bare),
                 "boulders in the rocky steppe, or in the thornveld, or none on the plain");
         helper.assertTrue(steppe.is(Drylands.DRYLANDS), "the rocky steppe is no dryland");

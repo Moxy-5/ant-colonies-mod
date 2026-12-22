@@ -201,6 +201,19 @@ blocks at size 1), and the ground by a burrow (by mud and water) steps every few
 fitting young near at dusk at all; the soak does not count why yet. Two fails on one starting idea: back to the user
 with a new one (CLAUDE.md).
 
+### It senses its prey (2026-12-21, the user's idea): the first piglet taken in new land
+
+The user: "the real fix should be fixing the AI to know when there is actual prey to ambush". Measured first: round three
+burrows, circles flat enough for the piglet swallow were 0, 9 and 49 in 100 within 15 blocks and 17, 38 and 63 at 35 to
+45; and at 16:30 six of ten pythons were too far from the nearest family to notice it, most 70 to 100 blocks off. So now
+(`RockPythonHunt`): it senses a family 112 blocks off (was 48), looks for a flat circle along the whole way home (was 5 to 14 blocks out),
+takes one only if it can lie there before they come, looks again every half minute, moves when they would pass more than
+3 blocks aside, and gives up when no young it can take is outside. A young one is drawn from 4 blocks (was 3).
+
+The soak (`tools/python_soak.sh 5 3`, 15 pythons, 3 game days): 1 ambush, 1 strike, 1 piglet eaten; before, never one.
+Still in the way: 137 searches found the family within 12 blocks of its burrow, 67 found no flat circle. More hunts would
+need a strike that plays by the burrow's door, or on stepped ground.
+
 ## Later ideas (the user decides)
 
 - Neon's remake of the python's 21 other clips, with its coil spots fitted and filmed.

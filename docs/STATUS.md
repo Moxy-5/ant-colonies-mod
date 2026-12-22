@@ -20,7 +20,11 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 - **The African elephant** (`docs/plans/african-elephant.md`) lives in herds and as lone bulls in the two woodlands: its
   day, warnings and charges, calves, a carcass, a small tree pushed over now and then. Not yet: its own sounds. Tests:
   `elephant`.
-- **Which animal lives in which land** (`docs/plans/animal-lands.md`): the survey is run; next is step 2, the one table.
+- **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast.
+  Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
+- **Code review round 22 (2026-12-21): read, not fixed yet.** 43 findings, `docs/reviews/full/round-22-unseen.md`; three wait for the
+  user's call. Next: the fixes, on a branch of their own once the lion session has merged. Notes for Astra:
+  `docs/reviews/round-22-notes-for-astra.md`.
 
 ## Next
 
@@ -31,7 +35,6 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 ## Waiting for the user
 
 - Films: none are shot until the user asks. Many scenes are written and unfilmed.
-- A call on the animal lands (the deadwood flats are settled: hyenas and vultures live there, 2026-12-21): herds off the steppe and thornveld, or grass there.
 - The raids: still the one grade A bug (`docs/BUGS.md` 306), waiting for the user's own watch; Astra's Termites 2.0
   redesigns them.
 - Open calls on code review findings: listed in `docs/OPEN-BUGS.md`, "Waiting for your call".

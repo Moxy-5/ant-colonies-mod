@@ -619,6 +619,8 @@ readers; the line-by-line slices above cover those).
 
 ### R1-38 (C, proven): two judges of "it rains"
 
+**Status (2026-12-21): fixed: one judge of rain now, `Colony.rainsNow`, made by the fix of R5-60 (round 22 read it in today's code).**
+
 - **Where:** `Colony.java:436` (a species with a day clock asks `rainsOnNest(level)`) and `439` (one without asks
   `level.isRaining()`, the whole world). Termites take the second. Harmless in the savanna today.
 - **Fix proposed:** `rainsOnNest(level)` on line 439 too.
@@ -797,6 +799,8 @@ whether new-land mound code reaches the brain from a world-making thread.
 - **Fix proposed:** save the two maps (small, and they run out by themselves).
 
 ### R1-49 (C, likely; not tried): an insect or queen that changes dimension is never taken off its colony
+
+**In play (2026-12-21):** B. an ant or termite that walks into a Nether portal beside its nest is lost for good: its colony counts it for ever, and it stands about in the Nether; a young queen would found a second colony there. (How often a way crosses a portal is not measured.) (Round 22, reader 14.)
 
 - **Where:** `ModEvents.java:45`; savanna `TermiteWorkerEntity.java:197-207`, `TermiteQueenEntity.java:149-155`. No
   `canUsePortal` override was found.

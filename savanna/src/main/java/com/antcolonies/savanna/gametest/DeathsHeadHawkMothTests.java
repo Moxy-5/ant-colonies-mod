@@ -34,7 +34,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -184,12 +183,12 @@ public class DeathsHeadHawkMothTests {
         biomes.holders().forEach(b -> {
             var list = b.value().getMobSettings().getMobs(group).unwrap();
             helper.assertTrue(list.stream().allMatch(d -> d.type == kind), b.key().location() + " spawns another kind in the night moths' group");
-            if (b.is(com.antcolonies.savanna.worldgen.Drylands.DEADWOOD_FLATS)) { // bare pan: only the insects and the birds live out there
-                helper.assertTrue(list.isEmpty(), "the moth would spawn on the bare deadwood flats");
-            } else if (b.is(BiomeTags.IS_SAVANNA)) {
+            if (!com.antcolonies.savanna.animal.LandShares.lives(kind, b)) { // (the lands' one table)
+                helper.assertTrue(list.isEmpty(), "the moth would spawn in " + b.key().location() + ", no land of its");
+            } else {
                 savannas[0]++;
-                helper.assertTrue(list.stream().anyMatch(d -> d.type == kind && d.getWeight().asInt() == 10 && d.minCount == 1 && d.maxCount == 1),
-                        b.key().location() + " does not list the moth at weight 10 alone");
+                helper.assertTrue(list.stream().anyMatch(d -> d.type == kind && d.minCount == 1 && d.maxCount == 1),
+                        b.key().location() + " does not list the moth alone");
             }
         });
         helper.assertTrue(savannas[0] > 0, "no savanna biome found");

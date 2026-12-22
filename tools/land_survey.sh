@@ -9,12 +9,15 @@
 # counts it and lets it go. At the end tools/land_survey.py adds the servers' counts up:
 # run-land-survey/land-survey-report.txt.
 #
+# On a busy PC, fewer at once (the same seeds, the rest after): ANTCOLONIES_AT_ONCE=2 tools/land_survey.sh 3 3
+#
 # How long: about 10 to 20 minutes.
 set -u
 cd "$(dirname "$0")/.."
 
 servers="${1:-3}"
 patches="${2:-3}"
+at_once="${ANTCOLONIES_AT_ONCE:-$servers}"
 SEEDS=(8675309 20261105 424242 1300 77777 31415926)
 if [ "$servers" -gt "${#SEEDS[@]}" ]; then
     echo "At most ${#SEEDS[@]} servers (one per seed in the list)."
@@ -59,6 +62,7 @@ tools/hang_watch.sh run-land-survey landSurveyShard "$servers" "${ANTCOLONIES_HA
 watch_pid=$!
 runners=""
 for i in $(seq 1 "$servers"); do
+    while [ "$(jobs -rp | grep -vcx "$watch_pid")" -ge "$at_once" ]; do sleep 5; done
     (cmd //c "build\\moddev\\runLandSurveyShard$i.cmd" >> "run-land-survey/$i/console.log" 2>&1 < /dev/null; echo "  server $i: stopped") &
     runners="$runners $!"
 done
