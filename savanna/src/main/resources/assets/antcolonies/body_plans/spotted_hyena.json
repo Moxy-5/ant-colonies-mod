@@ -135,7 +135,9 @@
    "death",
    "step_up_1000",
    "step_down_1000",
-   "run_bite"
+   "run_bite",
+   "feed_tug_a",
+   "feed_tug_b"
   ],
   "tuck_ok": [
    "trot",
@@ -154,7 +156,9 @@
    "death",
    "step_up_1000",
    "step_down_1000",
-   "run_bite"
+   "run_bite",
+   "feed_tug_a",
+   "feed_tug_b"
   ],
   "feet_up_ok": {
    "death": "*",
@@ -339,6 +343,49 @@
    "down": "rest_down",
    "up": [
     "rest_up"
+   ]
+  }
+ },
+ "duets": {
+  "about": "Two hyenas in one scene, written together on one stage (tools/spotted_hyena_tug.py).",
+  "feed_tug": {
+   "about": "A tug of war over one leg of meat: A has all but won it, giggles, and it falls out of her mouth; B swallows it.",
+   "partner": "spotted_hyena",
+   "clip_a": "feed_tug_a",
+   "clip_b": "feed_tug_b",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 60.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [],
+   "beats": [
+    {
+     "t": 0.74,
+     "name": "yank",
+     "kind": "event"
+    },
+    {
+     "t": 2.86,
+     "name": "heave",
+     "kind": "event"
+    },
+    {
+     "t": 4.54,
+     "name": "giggle",
+     "kind": "event"
+    },
+    {
+     "t": 5.0,
+     "name": "sits",
+     "kind": "event"
+    },
+    {
+     "t": 6.02,
+     "name": "swallowed",
+     "kind": "event"
+    }
    ]
   }
  }
