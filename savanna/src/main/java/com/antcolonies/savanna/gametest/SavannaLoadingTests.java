@@ -54,6 +54,8 @@ public class SavannaLoadingTests {
     /** The heights the climate is read at (the deep, the surface and the hills). */
     static final int[] CLIMATE_Y = {-40, SavannaSpawn.SAMPLE_Y, 160};
     static final String CHECK_FOLDER = "land_check";
+    /** How many of the 128 strongholds are checked in the short look (two rings of them). */
+    static final int RINGS = 9;
 
     /**
      * New land's surface step is done on the world builder's spare threads (the framework's {@code worldgen/SurfaceAside}, BUGS 685):
@@ -82,6 +84,63 @@ public class SavannaLoadingTests {
         helper.succeed();
     }
 
+    /**
+     * The strongholds are found one by one (the framework's {@code worldgen/RingPlaces}): every one must stand where Minecraft's
+     * own search puts it, and a chunk must be told rightly whether it holds one, or the ones in every world made before would move.
+     * Minecraft's own rolls and search are written out here, as its {@code generateRingPositions} has them. The first
+     * {@link #RINGS} of the 128 on one seed; all of them on three seeds with {@code -Dantcolonies.allStrongholds=true}.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "savanna_loading")
+    public static void strongholdsStandWhereMinecraftPutsThem(GameTestHelper helper) {
+        boolean all = Boolean.getBoolean("antcolonies.allStrongholds");
+        var registries = helper.getLevel().registryAccess();
+        var set = registries.lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET).getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.STRONGHOLDS);
+        var placement = (net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement) set.value().placement();
+        for (long seed : all ? new long[] {8675309L, 1234L, 777L} : new long[] {8675309L}) {
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, helper.getLevel());
+            var state = net.minecraft.world.level.chunk.ChunkGeneratorStructureState.createForNormal(ground.random(), seed, source,
+                    registries.lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET));
+            if (!(state instanceof com.antcolonies.worldgen.RingPlaces.Holder)) {
+                helper.fail("the change to how strongholds are found (mixin/RingPlacesMixin) is not switched in");
+            }
+            RandomSource random = RandomSource.create();
+            random.setSeed(seed);
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            int spread = placement.spread(), inRing = 0, ring = 0, far = placement.distance(), count = placement.count();
+            List<net.minecraft.world.level.ChunkPos> places = new ArrayList<>();
+            for (int i = 0; i < (all ? count : RINGS); i++) {
+                double out = (double) (4 * far + far * ring * 6) + (random.nextDouble() - 0.5) * (double) far * 2.5;
+                int cx = (int) Math.round(Math.cos(angle) * out), cz = (int) Math.round(Math.sin(angle) * out);
+                var found = source.findBiomeHorizontal(cx * 16 + 8, 0, cz * 16 + 8, 112, placement.preferredBiomes()::contains, random.fork(), ground.random().sampler());
+                places.add(found == null ? new net.minecraft.world.level.ChunkPos(cx, cz) : new net.minecraft.world.level.ChunkPos(found.getFirst()));
+                angle += Math.PI * 2 / spread;
+                if (++inRing == spread) {
+                    ring++;
+                    inRing = 0;
+                    spread += 2 * spread / (ring + 1);
+                    spread = Math.min(spread, count - i);
+                    angle += random.nextDouble() * Math.PI * 2.0;
+                }
+            }
+            for (var at : places) {
+                for (int dx = -17; dx <= 17; dx++) {
+                    for (int dz = -17; dz <= 17; dz++) {
+                        boolean told = placement.isStructureChunk(state, at.x + dx, at.z + dz), is = places.contains(new net.minecraft.world.level.ChunkPos(at.x + dx, at.z + dz));
+                        if (told != is) {
+                            helper.fail("seed " + seed + ": chunk " + (at.x + dx) + ", " + (at.z + dz) + (told ? " is told it holds a stronghold and Minecraft puts none there" : " holds one of Minecraft's strongholds and is told it does not"));
+                        }
+                    }
+                }
+            }
+            if (all) {
+                helper.assertTrue(places.equals(state.getRingPositionsFor(placement)), "seed " + seed + ": the whole list of strongholds is not Minecraft's");
+                SavannaMod.LOGGER.info("[strongholds] seed {}: all {} stand where Minecraft puts them, in its order", seed, places.size());
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "arena", timeoutTicks = 100, batch = "savanna_loading")
     public static void theLandIsQuickToWorkOutAndNeverMoves(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
@@ -94,6 +153,9 @@ public class SavannaLoadingTests {
         int[] allCount = new int[2];
         for (long seed : SavannaWorldTests.GROUND_SEEDS) {
             Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            if (!(sampler.erosion() instanceof com.antcolonies.savanna.worldgen.FlatSavanna.Shared land && land.argument() instanceof com.antcolonies.savanna.worldgen.FlatSavanna.Kept)) {
+                helper.fail("a biome read works out the same climate noises dozens of times over again: the land's parts are not kept (FlatSavanna.Kept)");
+            }
             MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
             BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, helper.getLevel());
             Random dice = new Random(seed);
