@@ -610,6 +610,8 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     /** How often a cow looks to breed (ticks), how near her herd's bull must be (blocks), and how long she carries (ticks: 2 game days). */
     static final int BREED_LOOK = 200;
     static final double BULL_NEAR = 16.0;
+    /** With no bull in her own herd, a bull of another herd this near will do (blocks; my pick). */
+    static final double STRANGE_BULL = 128.0;
     public static final int GESTATION = 48000;
     /** A calf is born this far to its mother's left (blocks, at her size). */
     public static final double CALF_SIDE = 1.8;
@@ -1042,6 +1044,15 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
                 return;
             }
         }
+        // no grown bull left in her herd (lions, a player): a bull of another herd near fathers the calf, else a herd that
+        // lost its bull would only dwindle (review R20-35)
+        if (mates().stream().noneMatch(m -> m.life.isMale() && m.grownUp())
+                && !level.getEntitiesOfClass(BuffaloEntity.class, getBoundingBox().inflate(STRANGE_BULL, 32.0, STRANGE_BULL),
+                        o -> o.isAlive() && o.life.isMale() && o.grownUp()
+                                && !com.antcolonies.gametest.TestIsolation.inDifferentTests(o.blockPosition(), blockPosition())).isEmpty()) {
+            life.bred();
+            carrying = GESTATION;
+        }
     }
 
     /** Room for a calf: the buffalo within {@link RoomToBreed#REACH}, and the calves carried there, under the local limit. */
@@ -1063,10 +1074,8 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (calf == null) {
             return null;
         }
-        float yaw = getYRot() * Mth.DEG_TO_RAD;
         double side = CALF_SIDE * getScale();
-        double x = getX() + Mth.cos(yaw) * side, z = getZ() + Mth.sin(yaw) * side;
-        calf.moveTo(x, getY(), z, getYRot(), 0.0F);
+        calf.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
         calf.setYBodyRot(getYRot());
         calf.setYHeadRot(getYRot());
         calf.life.setUp(true, level.getRandom());
@@ -1074,6 +1083,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         calf.life.apply();
         calf.fitHealth();
         calf.setHealth(calf.getMaxHealth());
+        HomeGroup.bornBeside(this, calf, side);
         if (home != null) {
             calf.setHome(home, homeAcross);
         }
