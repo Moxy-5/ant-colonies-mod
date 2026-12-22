@@ -27,7 +27,9 @@ import net.minecraft.world.phys.Vec3;
  * spot on the line, heading home, and so where it must lie and which way it must face (the duet's stage set on the
  * young, {@link Duets.Stage#onB}). It slithers to a point its body's length behind that place, creeps in straight, and
  * lies out along the grass, its snout to the path. All the while it senses where they are ({@link #senses}): it moves when
- * they would come home another way, and gives up when no young is left outside. It waits till 18:30 at the latest.</li>
+ * they would come home another way, and gives up when no young is left outside. It waits till 18:30 at the latest. Where
+ * the ground allows it lies right by the way in ({@link #doorSpot}), and it hunts there again from 4:30, for the family
+ * coming out at 7:00.</li>
  * <li><b>The strike.</b> A young one of the right size coming within {@link #LURE_REACH} of its start spot is drawn
  * onto it ({@link WarthogEntity#lure}: it walks there and turns its way home, unaware of the still snake) and the duet
  * plays: the young trots across its face, the strike, the coils, the swallow (the young gone at the duet's
@@ -67,6 +69,11 @@ final class RockPythonHunt {
     static final double LURE_REACH = 4.0;
     /** It waits till this time (the day clock's: 18:30), and plans from its evening (16:00). */
     static final long WAIT_UNTIL = 12500L;
+    /** Its second hunt of the day: from 4:30, to lie by the burrow as the family comes out at 7:00, till 7:50. */
+    static final long MORNING_FROM = 22500L, MORNING_UNTIL = 1850L;
+    /** A spot by the burrow lies this far from the way in (blocks; all within {@link #BY_SPOT} and {@link #LURE_REACH} of it), and the young's heading there is tried turned so much (degrees). */
+    static final double[] DOOR_SPOTS = {2.9, 2.0};
+    static final float[] DOOR_TURNS = {0.0F, 60.0F, -60.0F};
     /** Full this many days after a piglet, and after a teen. */
     static final int PIGLET_DAYS = 3, TEEN_DAYS = 6;
     /** It looks for a family to hunt this often (ticks), and gives up for the evening after this many spots it could not reach. */
@@ -92,7 +99,7 @@ final class RockPythonHunt {
     }
 
     private final RockPythonEntity p;
-    /** Full until this game time (-1: never fed), fed at this game time; the day it last hunted (the shared clock's). */
+    /** Full until this game time (-1: never fed), fed at this game time; the last hunt it is through with ({@link #hunt}). */
     long fullUntil = -1L, fedAt = -1L, huntedDay = -1L;
     /** Started by the command: it hunts at any time of day, this once. */
     boolean forced;
@@ -107,7 +114,7 @@ final class RockPythonHunt {
     @Nullable
     private WarthogEntity young;
     private int plannedAt = -1000, sensedAt, lureSince, tries, straight, misses;
-    private long missesDay = -1L;
+    private long missesDay = -1L, planned = -1L;
     /** In its duet, the swallow has come (its meal is in it, even if it is cut after). */
     private boolean ateSeen;
     /** For tests: the duets begun and the young eaten, by this python. */
@@ -143,6 +150,24 @@ final class RockPythonHunt {
         return com.antcolonies.colony.Colony.dayTimeAt(p.level(), p.blockPosition()) % 24000L;
     }
 
+    /** Whether it is its morning's hunt now. */
+    private boolean morning() {
+        long t = dayTime();
+        return t >= MORNING_FROM || t < MORNING_UNTIL;
+    }
+
+    /** Whether it is the time for a hunt: its evening's or its morning's. */
+    private boolean hours() {
+        long t = dayTime();
+        return morning() || t >= RockPythonMind.OUT_FROM && t < WAIT_UNTIL;
+    }
+
+    /** Which hunt it is now: two a day by the shared clock, a morning's (from before its day begins, at 6:00) and an evening's. */
+    private long hunt() {
+        long t = dayTime();
+        return t >= MORNING_FROM ? 2 * (day() + 1) : t < MORNING_UNTIL ? 2 * day() : 2 * day() + 1;
+    }
+
     /** Whether it is full (digesting a meal). */
     boolean full() {
         return fullUntil >= 0 && now() < fullUntil;
@@ -166,7 +191,7 @@ final class RockPythonHunt {
         return p.duet().clipTick() >= strike - STRIKE_SEEN;
     }
 
-    /** Whether it would hunt now: hungry, not yet this evening, in its evening (or set off by hand), not fleeing nor afloat. */
+    /** Whether it would hunt now: hungry, not through with this hunt, in its hours (or set off by hand), not fleeing nor afloat. */
     boolean wants() {
         if (full() || p.fleeing() || p.isInWater() || p.isDeadOrDying()) {
             return false;
@@ -174,8 +199,7 @@ final class RockPythonHunt {
         if (forced) {
             return true;
         }
-        long t = dayTime();
-        return huntedDay != day() && t >= RockPythonMind.OUT_FROM && t < WAIT_UNTIL;
+        return hours() && huntedDay != hunt();
     }
 
     /** The duet it can take this warthog in (its look's, the sizes in the duet's proportion), or null: a boar never. */
@@ -192,12 +216,15 @@ final class RockPythonHunt {
 
     /** Whether this warthog could be taken now: a young one out on its feet, free, not running, one of its duets fitting it. */
     private boolean prey(WarthogEntity w) {
-        return canTake(w) && w.free() && !w.fleeing() && w.lure() == null && !w.duet().on();
+        return canTake(w) && w.den() == WarthogDen.OUT && w.free() && !w.fleeing() && w.lure() == null && !w.duet().on();
     }
 
-    /** Whether this warthog is prey at all, busy or running just now or not: a wild young one outside, of a size it can swallow. */
+    /**
+     * Whether this warthog is prey at all, busy or running just now or not: a wild young one of a size it can swallow,
+     * outside, or in the morning in its burrow and old enough to come out.
+     */
     private boolean canTake(WarthogEntity w) {
-        return w.isAlive() && !w.grownUp() && w.den() == WarthogDen.OUT && !com.antcolonies.animal.PlayersOwn.is(w)
+        return w.isAlive() && !w.grownUp() && (w.den() == WarthogDen.OUT || morning() && !WarthogBirths.nestling(w)) && !com.antcolonies.animal.PlayersOwn.is(w)
                 && duetFor(p, w) != null && !TestIsolation.inDifferentTests(p.blockPosition(), w.blockPosition());
     }
 
@@ -211,7 +238,7 @@ final class RockPythonHunt {
         if (phase != Phase.NONE) {
             return true;
         }
-        if (missesDay == day() && misses >= MISSES && !forced) {
+        if (missesDay == hunt() && misses >= MISSES && !forced) {
             return false;
         }
         if (p.tickCount - plannedAt < PLAN_EVERY) {
@@ -219,6 +246,7 @@ final class RockPythonHunt {
         }
         plannedAt = p.tickCount;
         plan = find();
+        planned = hunt();
         return plan != null;
     }
 
@@ -240,7 +268,7 @@ final class RockPythonHunt {
             }
             WarthogEntity prey = null;
             for (WarthogEntity o : near) {
-                if (site.equals(o.burrow()) && prey(o)) {
+                if (site.equals(o.burrow()) && (morning() ? canTake(o) && o.den() != WarthogDen.OUT : prey(o))) {
                     prey = o;
                     break;
                 }
@@ -248,19 +276,23 @@ final class RockPythonHunt {
             if (prey == null) {
                 continue;
             }
-            if (preyDay != day()) {
-                preyDay = day();
-                tally("evenings with young of its size near");
+            if (preyDay != hunt()) {
+                preyDay = hunt();
+                tally((morning() ? "mornings" : "evenings") + " with young of its size near");
             }
             WarthogEntity lead = WarthogDen.leader(prey);
             Vec3 in = WarthogDen.entry(site);
-            Plan plan = spotOn(site, in, wayHome(lead != null ? lead : prey, in), duetFor(p, prey), prey);
+            Plan plan = doorSpot(site, in, flat(in, lead != null ? lead : prey), duetFor(p, prey), prey);
+            tally(plan != null ? "spots by the burrow" : "searches: none by the burrow");
+            if (plan == null && !morning()) {
+                plan = spotOn(site, in, wayHome(lead != null ? lead : prey, in), duetFor(p, prey), prey);
+            }
             if (plan != null) {
                 sensedAt = p.tickCount;
                 tally("spots found");
-                if (spotDay != day()) {
-                    spotDay = day();
-                    tally("evenings with a spot found");
+                if (spotDay != hunt()) {
+                    spotDay = hunt();
+                    tally((morning() ? "mornings" : "evenings") + " with a spot found");
                 }
                 return plan;
             }
@@ -343,17 +375,11 @@ final class RockPythonHunt {
                     if (!Duets.fits(d, st, p, prey, e -> e instanceof WarthogEntity)) {
                         continue;
                     }
-                    Vec3 root = st.spot(d, false);
-                    float yaw = st.firstFacing(d, false);
-                    float r = yaw * Mth.DEG_TO_RAD;
-                    double ahead = RockPythonEntity.HEAD_PX * RockPythonEntity.MODEL_SCALE * p.getScale() / 16.0;
-                    double back = 8.0 * RockPythonEntity.MODEL_SCALE * p.getScale() + 2.0;   // its body's length and a little
-                    Vec3 head = new Vec3(root.x - Mth.sin(r) * ahead, st.y(), root.z + Mth.cos(r) * ahead);
-                    Vec3 behind = new Vec3(head.x + Mth.sin(r) * back, st.y(), head.z - Mth.cos(r) * back);
-                    if (!inTime(behind, back, far - k)) {
+                    Plan plan = planAt(site, st, d, size, spot);
+                    if (!inTime(plan.from(), far - k)) {
                         continue;
                     }
-                    return new Plan(site, new Vec3(root.x, st.y(), root.z), yaw, head, behind, d, size, spot);
+                    return plan;
                 }
             }
             done += leg;
@@ -361,13 +387,73 @@ final class RockPythonHunt {
         return null;
     }
 
+    /** The plan for this stage: where it lies and faces there, and where it creeps in from. */
+    private Plan planAt(WarthogBurrow.Site site, Duets.Stage st, Duets.Duet d, double size, Vec3 spot) {
+        Vec3 root = st.spot(d, false);
+        float yaw = st.firstFacing(d, false);
+        float r = yaw * Mth.DEG_TO_RAD;
+        double ahead = RockPythonEntity.HEAD_PX * RockPythonEntity.MODEL_SCALE * p.getScale() / 16.0, back = creepLength();
+        Vec3 head = new Vec3(root.x - Mth.sin(r) * ahead, st.y(), root.z + Mth.cos(r) * ahead);
+        Vec3 behind = new Vec3(head.x + Mth.sin(r) * back, st.y(), head.z - Mth.cos(r) * back);
+        return new Plan(site, new Vec3(root.x, st.y(), root.z), yaw, head, behind, d, size, spot);
+    }
+
+    /** How far it creeps in: its body's length and a little (blocks). */
+    private double creepLength() {
+        return 8.0 * RockPythonEntity.MODEL_SCALE * p.getScale() + 2.0;
+    }
+
+    /**
+     * A spot right before the burrow's way in, or null (2026-12-21, the user: far more hunts; many families graze within
+     * a dozen blocks of their burrow, with no way home to lie by): every young one passes here, going in at dusk and coming
+     * out in the morning. Taken only while none of the family is outside near enough to see it come.
+     */
+    @Nullable
+    private Plan doorSpot(WarthogBurrow.Site site, Vec3 in, double theirs, Duets.Duet d, WarthogEntity prey) {
+        List<WarthogEntity> outside = p.level().getEntitiesOfClass(WarthogEntity.class, new net.minecraft.world.phys.AABB(in, in).inflate(32.0, 16.0, 32.0),
+                w -> w.isAlive() && w.den() == WarthogDen.OUT);
+        Vec3 out = site.point(WarthogDen.ENTRY_X, 0, WarthogDen.ENTRY_Z - 1.0).subtract(in);
+        double size = d.stageSize(p.getScale() * RockPythonEntity.MODEL_SCALE, prey.drawnSize());
+        for (double far : DOOR_SPOTS) {
+            for (int i = 0; i < 16; i++) {
+                double a = i * Math.PI / 8.0, ox = Math.cos(a), oz = Math.sin(a);
+                if (ox * out.x + oz * out.z < -0.2) {
+                    continue;                                // (behind the way in lie the trench and the mound)
+                }
+                double sx = in.x + ox * far, sz = in.z + oz * far;
+                Vec3 spot = new Vec3(sx, GroundTop.y(p.level(), Mth.floor(sx), Mth.floor(sz)), sz);
+                if (Math.abs(spot.y - in.y) > 1.0) {
+                    continue;
+                }
+                float home = (float) (Mth.atan2(-oz, -ox) * Mth.RAD_TO_DEG) - 90.0F;
+                for (float turn : DOOR_TURNS) {              // (drawn onto its spot the young one turns whichever way it needs)
+                    Duets.Stage st = Duets.Stage.onB(d, spot, home + turn, size);
+                    if (!Duets.fits(d, st, p, prey, e -> e instanceof WarthogEntity)) {
+                        continue;
+                    }
+                    Plan plan = planAt(site, st, d, size, spot);
+                    if (inTime(plan.from(), theirs) && outside.stream().allMatch(w -> flat(plan.head(), w) > UNSEEN && flat(plan.from(), w) > UNSEEN)) {
+                        return plan;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static double flat(Vec3 a, WarthogEntity w) {
+        return Math.hypot(a.x - w.getX(), a.z - w.getZ());
+    }
+
     /** Whether it can be lying still at a place before the family, this far from it along their way, comes by. */
-    private boolean inTime(Vec3 behind, double creep, double theirs) {
+    private boolean inTime(Vec3 behind, double theirs) {
         if (forced) {
             return true;
         }
+        double creep = creepLength();
         double mine = (flat(behind) * WINDING / RockPythonEntity.SLITHER_SPEED + creep / RockPythonEntity.PROWL_SPEED) / Math.min(1.0, p.getScale());
-        return mine + SETTLE < Math.max(0L, WarthogEntity.HOME_FROM - dayTime()) / 20.0 + theirs / WarthogEntity.WALK_PACE;
+        long t = dayTime(), till = morning() ? (t >= MORNING_FROM ? 24000L : 0L) + WarthogEntity.OUT_FROM - t : WarthogEntity.HOME_FROM - t;
+        return mine + SETTLE < Math.max(0L, till) / 20.0 + (morning() ? 0.0 : theirs / WarthogEntity.WALK_PACE);
     }
 
     /**
@@ -399,7 +485,7 @@ final class RockPythonHunt {
         WarthogEntity lead = WarthogDen.leader(prey);
         Vec3 in = WarthogDen.entry(plan.site());
         List<Vec3> way = wayHome(lead != null ? lead : prey, in);
-        if (aside(way, plan.spot()) <= BY_SPOT) {
+        if (morning() || aside(way, plan.spot()) <= BY_SPOT) {
             return true;
         }
         Plan better = spotOn(plan.site(), in, way, duetFor(p, prey), prey);
@@ -428,8 +514,8 @@ final class RockPythonHunt {
                 plan == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f", plan.head().z),
                 plan == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f", flat(plan.head())),
                 String.format(java.util.Locale.ROOT, "%.2f", p.getScale()));
-        if (missesDay != day()) {
-            missesDay = day();
+        if (missesDay != hunt()) {
+            missesDay = hunt();
             misses = 0;
         }
         misses++;
@@ -462,12 +548,10 @@ final class RockPythonHunt {
             end();
             return;
         }
-        if (!forced && (dayTime() >= WAIT_UNTIL || dayTime() < RockPythonMind.OUT_FROM)) {   // (or a new morning: the clock was set, review R20-77)
-            if (dayTime() >= WAIT_UNTIL) {
-                huntedDay = day();                           // its evening over: it tries again tomorrow
-            }
+        if (!forced && (!hours() || hunt() != planned)) {    // (or another hunt's hours: the clock was set, review R20-77)
+            huntedDay = planned;                             // this hunt over: it tries again at the next
             tally(phase == Phase.WAITING ? "nobody came" : "too late to lie in wait");
-            com.antcolonies.savanna.SavannaMod.LOGGER.info("[python] {} at {}: its evening over ({}); it tries again tomorrow",
+            com.antcolonies.savanna.SavannaMod.LOGGER.info("[python] {} at {}: its hunt over ({}); it tries again at the next",
                     p.getName().getString(), p.blockPosition().toShortString(), phase());
             end();
             return;
@@ -577,8 +661,8 @@ final class RockPythonHunt {
         if (p.doing() != RockPythonEntity.CALM && !p.busy()) {
             p.want(RockPythonEntity.CALM);
         }
-        if (!forced && familyIn()) {
-            huntedDay = day();
+        if (!forced && !morning() && familyIn()) {
+            huntedDay = hunt();
             tally("nobody came");
             com.antcolonies.savanna.SavannaMod.LOGGER.info("[python] {} at {}: the family is in, nobody came; it tries again tomorrow",
                     p.getName().getString(), p.blockPosition().toShortString());
@@ -665,7 +749,7 @@ final class RockPythonHunt {
                 p.setDoing(isPiglet(duet) ? RockPythonEntity.FULL_PIGLET : RockPythonEntity.FULL_TEEN);   // lying on, swollen
             }
         } else {
-            huntedDay = day();                               // let go before the swallow: the meal lost this evening
+            huntedDay = hunt();                              // let go before the swallow: the meal lost this evening
             tally("let go before the swallow");
         }
         forced = false;
@@ -681,7 +765,7 @@ final class RockPythonHunt {
         int days = isPiglet(d) ? PIGLET_DAYS : TEEN_DAYS;
         fedAt = now();
         fullUntil = fedAt + days * 24000L;
-        huntedDay = day();
+        huntedDay = hunt();
         eaten++;
         tally("eaten: " + (d == null ? "?" : d.name()));
         com.antcolonies.savanna.SavannaMod.LOGGER.info("[python] {} at {} has eaten ({}): full {} days", p.getName().getString(),
@@ -732,13 +816,13 @@ final class RockPythonHunt {
     void save(CompoundTag tag) {
         tag.putLong("FullUntil", fullUntil);
         tag.putLong("FedAt", fedAt);
-        tag.putLong("Hunted", huntedDay);
+        tag.putLong("HuntDone", huntedDay);
     }
 
     void load(CompoundTag tag) {
         fullUntil = tag.contains("FullUntil") ? tag.getLong("FullUntil") : -1L;
         fedAt = tag.contains("FedAt") ? tag.getLong("FedAt") : -1L;
-        huntedDay = tag.contains("Hunted") ? tag.getLong("Hunted") : -1L;
+        huntedDay = tag.contains("HuntDone") ? tag.getLong("HuntDone") : -1L;
     }
 
     // --- its goal -----------------------------------------------------------------------------------------------------

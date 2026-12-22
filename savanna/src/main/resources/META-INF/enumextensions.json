@@ -180,7 +180,7 @@
       "constructor": "(Ljava/lang/String;IZZI)V",
       "parameters": [
         "antcolonies:rock_python",
-        2,
+        1,
         true,
         false,
         128
