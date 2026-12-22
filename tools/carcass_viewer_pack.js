@@ -101,7 +101,7 @@ const bundle = JSON.parse(fs.readFileSync(inPath, 'utf8'));
 const compact = {
   species: bundle.species,
   models: bundle.models.map(m => ({
-    name: m.name, var: m.variant, k: m.kind, sc: m.scale, cubes: m.cubes, minY: m.minY, clashes: m.clashes,
+    name: m.name, var: m.variant, coat: m.coat || 'default', k: m.kind, sc: m.scale, cubes: m.cubes, minY: m.minY, clashes: m.clashes,
     pieces: (m.pieces || []).map(p => ({
       id: p.id, label: p.label, layer: p.layer, requires: p.requires, morsel: p.morsel, bit: p.bit,
       bones: p.bones || [p.id],

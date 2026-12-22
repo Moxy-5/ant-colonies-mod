@@ -262,18 +262,24 @@ const bundle = JSON.parse(fs.readFileSync(bundlePath, 'utf8'));
 const PW = 480, PH = 340;
 
 if (bundle.models.some(x => x.kind === 'meaty')) {
-  // Peelable bundle inspection sheets!
-  for (const variant of ['adult', 'calf']) {
-    const sc = variant === 'calf' ? 0.50 : 1.0;
-    const mMeaty = bundle.models.find(x => x.variant === variant && x.kind === 'meaty');
+  // Peelable bundle inspection sheets (works for Buffalo, Impala, Warthog, Gemsbok!)
+  const variants = [...new Set(bundle.models.map(x => x.variant))];
+  for (const variant of variants) {
+    const mMeaty = bundle.models.find(x => x.variant === variant && x.kind === 'meaty' && (!x.coat || x.coat === 'cinnamon'));
+    const mGold  = bundle.models.find(x => x.variant === variant && x.kind === 'meaty' && x.coat === 'golden');
     const mBones = bundle.models.find(x => x.variant === variant && x.kind === 'bones');
+    if (!mMeaty || !mBones) continue;
+    const isImpala = /impala/i.test(bundle.species || mMeaty.name);
+    const sc = isImpala
+      ? (variant === 'fawn' ? 0.42 : variant === 'female' ? 0.62 : 0.68)
+      : (variant === 'calf' ? 0.50 : 1.0);
     const texM = decodeDataUriPng(mMeaty.texture);
     const texB = decodeDataUriPng(mBones.texture);
 
     const hideAll = new Set();
     for (const p of mMeaty.pieces) for (const bn of (p.bones || [p.id])) hideAll.add(bn);
     const hideMid = new Set([
-      'piece_hide_flank', 'piece_hide_chest', 'piece_hide_shoulder', 'piece_hide_haunch', 'piece_hide_neck',
+      'piece_hide_flank', 'piece_hide_chest', 'piece_hide_shoulder', 'piece_hide_haunch', 'piece_hide_neck', 'piece_hide_neck_mid',
       'piece_meat_flank', 'piece_meat_ribs_mid', 'piece_meat_leg_front', 'piece_meat_leg_hind',
       'piece_head_flesh', 'piece_jaw_flesh', 'piece_leg_front_whole', 'piece_leg_hind_whole', 'piece_tail',
     ]);
@@ -284,16 +290,20 @@ if (bundle.models.some(x => x.kind === 'meaty')) {
       { model: mMeaty, tex: texM, hide: hideAll },         // 2: All 23 peeled (pure desert skull & ribcage!)
       { model: mBones, tex: texB, hide: new Set() },       // 3: Stage 4 desert skeleton + loose femur!
     ];
-    const heroPanels = states.map(st => renderPanel(extractTriangles(st.model, st.hide), st.tex, PW, PH, [2.9*sc, 2.25*sc, -2.55*sc], [0, 0.48*sc, 0.12*sc]));
+    const camHero = isImpala ? [-2.75*sc, 2.2*sc, -2.55*sc] : [2.9*sc, 2.25*sc, -2.55*sc];
+    const tgtHero = isImpala ? [0.15*sc, 0.36*sc, -0.15*sc] : [0, 0.48*sc, 0.12*sc];
+    const heroPanels = states.map(st => renderPanel(extractTriangles(st.model, st.hide), st.tex, PW, PH, camHero, tgtHero));
     const hGrid = stitchGrid(heroPanels, PW, PH, 2, 2);
     writePng(path.join(outDir, `${variant}_peel_progression.png`), hGrid.W, hGrid.H, hGrid.rgb);
 
-    // Top-down of All-Peeled vs Stage 4 Desert Skeleton
+    // Top-down Fresh + Golden Coat (if present) + Stage 4 Top + Fresh Head Closeup!
     const topPanels = [
-      renderPanel(extractTriangles(mMeaty, new Set()), texM, PW, PH, [0.1*sc, 4.7*sc, -0.3*sc], [0, 0.35*sc, 0.1*sc]),
-      renderPanel(extractTriangles(mMeaty, hideAll), texM, PW, PH, [0.1*sc, 4.7*sc, -0.3*sc], [0, 0.35*sc, 0.1*sc]),
-      renderPanel(extractTriangles(mBones, new Set()), texB, PW, PH, [0.1*sc, 4.7*sc, -0.3*sc], [0, 0.35*sc, 0.1*sc]),
-      renderPanel(extractTriangles(mMeaty, new Set()), texM, PW, PH, [1.55*sc, 1.25*sc, -3.15*sc], [0, 0.42*sc, -1.35*sc]), // Fresh head closeup!
+      renderPanel(extractTriangles(mMeaty, new Set()), texM, PW, PH, [0.1*sc, 4.4*sc, -0.2*sc], [0.1*sc, 0.25*sc, -0.1*sc]),
+      mGold
+        ? renderPanel(extractTriangles(mGold, new Set()), decodeDataUriPng(mGold.texture), PW, PH, camHero, tgtHero)
+        : renderPanel(extractTriangles(mMeaty, hideAll), texM, PW, PH, [0.1*sc, 4.4*sc, -0.2*sc], [0.1*sc, 0.25*sc, -0.1*sc]),
+      renderPanel(extractTriangles(mBones, new Set()), texB, PW, PH, [0.1*sc, 4.4*sc, -0.2*sc], [0.1*sc, 0.25*sc, -0.1*sc]),
+      renderPanel(extractTriangles(mMeaty, new Set()), texM, PW, PH, isImpala ? [-1.55*sc, 1.15*sc, -2.4*sc] : [1.55*sc, 1.25*sc, -3.15*sc], isImpala ? [0.15*sc, 0.32*sc, -0.85*sc] : [0, 0.42*sc, -1.35*sc]),
     ];
     const tGrid = stitchGrid(topPanels, PW, PH, 2, 2);
     writePng(path.join(outDir, `${variant}_peel_top_and_head.png`), tGrid.W, tGrid.H, tGrid.rgb);

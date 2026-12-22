@@ -537,27 +537,27 @@ function addArchedRib(cubes, z, yTop, yBot, hw, xSign, thick, mat, opts = {}) {
   if (seg3) cubes.push(seg3);
 }
 
-function addScapula(cubes, xSign, hw, yTop, yJoint, zCenter, mat) {
+function addScapula(cubes, xSign, hw, yTop, yJoint, zCenter, mat, k = 1.0) {
   const s = xSign;
   const xSurf = s * (hw * 0.80), xIn = s * (hw * 0.65);
   const xs = [Math.min(xSurf, xIn), Math.max(xSurf, xIn)];
-  cubes.push(mkCube([xs[0], yJoint + (yTop-yJoint)*0.48, zCenter-3.5], [xs[1], yTop-1.3, zCenter+2.6], mat, { rotation: [14, 0, s*-6] }));
-  cubes.push(mkCube([xs[0]+s*0.08, yJoint-0.4, zCenter-2.1], [xs[1]+s*0.08, yJoint+(yTop-yJoint)*0.55, zCenter+1.3], mat, { rotation: [14, 0, s*-4] }));
-  const xr0 = s > 0 ? xs[1]-0.08 : xs[0]-0.82, xr1 = s > 0 ? xs[1]+0.82 : xs[0]+0.08;
-  cubes.push(mkCube([xr0, yJoint+0.8, zCenter-0.85], [xr1, yTop-2.0, zCenter+0.25], mat, { rotation: [14, 0, s*-5] }));
+  cubes.push(mkCube([xs[0], yJoint + (yTop-yJoint)*0.48, zCenter-3.5*k], [xs[1], yTop-1.3*k, zCenter+2.6*k], mat, { rotation: [14, 0, s*-6] }));
+  cubes.push(mkCube([xs[0]+s*0.08*k, yJoint-0.4*k, zCenter-2.1*k], [xs[1]+s*0.08*k, yJoint+(yTop-yJoint)*0.55, zCenter+1.3*k], mat, { rotation: [14, 0, s*-4] }));
+  const xr0 = s > 0 ? xs[1]-0.08*k : xs[0]-0.82*k, xr1 = s > 0 ? xs[1]+0.82*k : xs[0]+0.08*k;
+  cubes.push(mkCube([xr0, yJoint+0.8*k, zCenter-0.85*k], [xr1, yTop-2.0*k, zCenter+0.25*k], mat, { rotation: [14, 0, s*-5] }));
 }
 
-function addPelvis(cubes, hw, yTop, yHip, zFront, zBack, mat) {
-  const ySpine = yTop - 1.5;
-  cubes.push(mkCube([-2.35, ySpine-1.2, zFront+2.2], [2.35, ySpine+0.75, zBack-1.2], mat));
+function addPelvis(cubes, hw, yTop, yHip, zFront, zBack, mat, k = 1.0) {
+  const ySpine = yTop - 1.5*k;
+  cubes.push(mkCube([-2.35*k, ySpine-1.2*k, zFront+2.2*k], [2.35*k, ySpine+0.75*k, zBack-1.2*k], mat));
   for (const s of [1, -1]) {
-    const xWingOut = s * (hw * 0.84), xWingIn = s * 1.9;
+    const xWingOut = s * (hw * 0.84), xWingIn = s * 1.9*k;
     const xw = [Math.min(xWingOut, xWingIn), Math.max(xWingOut, xWingIn)];
-    cubes.push(mkCube([xw[0], yHip+1.8, zFront], [xw[1], ySpine+0.4, zFront+4.3], mat, { rotation: [-18, s*16, s*-12] }));
+    cubes.push(mkCube([xw[0], yHip+1.8*k, zFront], [xw[1], ySpine+0.4*k, zFront+4.3*k], mat, { rotation: [-18, s*16, s*-12] }));
     const xHip = s * (hw * 0.63);
-    cubes.push(mkCube([xHip-1.25, yHip-1.8, zFront+3.2], [xHip+1.25, yHip+2.7, zBack-2.6], mat));
+    cubes.push(mkCube([xHip-1.25*k, yHip-1.8*k, zFront+3.2*k], [xHip+1.25*k, yHip+2.7*k, zBack-2.6*k], mat));
     const xPin = s * (hw * 0.51);
-    cubes.push(mkCube([xPin-0.95, yHip+0.2, zBack-3.2], [xPin+0.95, yHip+3.1, zBack+0.8], mat, { rotation: [10, 0, 0] }));
+    cubes.push(mkCube([xPin-0.95*k, yHip+0.2*k, zBack-3.2*k], [xPin+0.95*k, yHip+3.1*k, zBack+0.8*k], mat, { rotation: [10, 0, 0] }));
   }
 }
 
@@ -1248,6 +1248,700 @@ function extractPredatorHead(predatorName, keepBones, scale) {
 }
 
 // ============================================================================
+// IMPALA BUILDERS: Ram (`impala`), Ewe (`impala_female`), Fawn (`impala_fawn`)
+//   - Preserves 100% of hand-painted Cinnamon & Golden tri-color coats!
+//   - Note orientation: `impala_carcass.animation.json` rotates waist Z=+86,
+//     so `-X` (right side, `leg_fr_*` / `leg_hr_*`) faces UP toward the sky,
+//     and `+X` (left side, `leg_fl_*` / `leg_hl_*`) rests DOWN on the ground!
+// ============================================================================
+function cloneCubeSlice(c, axis, lo, hi, cutFaceLo, cutFaceHi) {
+  const o = [...c.origin], s = [...c.size];
+  const a0 = o[axis], a1 = a0 + s[axis];
+  const n0 = Math.max(a0, lo), n1 = Math.min(a1, hi);
+  if (n1 - n0 < 0.14) return null;
+  const t0 = (n0 - a0) / Math.max(1e-6, s[axis]);
+  const t1 = (n1 - a0) / Math.max(1e-6, s[axis]);
+  const out = JSON.parse(JSON.stringify(c));
+  out.origin[axis] = r3(n0);
+  out.size[axis] = r3(n1 - n0);
+  // Adjust UVs proportionally on faces spanning the sliced axis so painted fur never stretches!
+  if (out.uv) {
+    const remapU = (f, f0, f1) => {
+      if (!f) return;
+      const u0 = f.uv[0], uw = f.uv_size[0];
+      f.uv[0] = r3(u0 + uw * f0);
+      f.uv_size[0] = r3(uw * (f1 - f0));
+    };
+    const remapV = (f, f0, f1) => {
+      if (!f) return;
+      const v0 = f.uv[1], vh = f.uv_size[1];
+      f.uv[1] = r3(v0 + vh * f0);
+      f.uv_size[1] = r3(vh * (f1 - f0));
+    };
+    if (axis === 0) {
+      remapU(out.uv.south, t0, t1);
+      remapU(out.uv.north, 1 - t1, 1 - t0);
+      remapU(out.uv.up, t0, t1);
+      remapU(out.uv.down, t0, t1);
+    } else if (axis === 2) {
+      remapU(out.uv.east, 1 - t1, 1 - t0);
+      remapU(out.uv.west, t0, t1);
+      remapV(out.uv.up, t0, t1);
+      remapV(out.uv.down, 1 - t1, 1 - t0);
+    }
+  }
+  out._faceMat = out._faceMat ? { ...out._faceMat } : {};
+  if (cutFaceLo && n0 > a0 + 0.02) out._faceMat[axis === 0 ? 'west' : 'north'] = cutFaceLo;
+  if (cutFaceHi && n1 < a1 - 0.02) out._faceMat[axis === 0 ? 'east' : 'south'] = cutFaceHi;
+  if (Object.keys(out._faceMat).length === 0) delete out._faceMat;
+  return out;
+}
+
+function measureCubesBox(cubes) {
+  let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  for (const c of (cubes || [])) {
+    for (let k = 0; k < 3; k++) {
+      mn[k] = Math.min(mn[k], c.origin[k]);
+      mx[k] = Math.max(mx[k], c.origin[k] + c.size[k]);
+    }
+  }
+  return { min: mn, max: mx };
+}
+
+function buildImpalaSkull(headBone, jawBone, variant, opts = {}) {
+  const sc = variant === 'fawn' ? 0.62 : variant === 'female' ? 0.94 : 1.0;
+  const enclosed = !!opts.enclosed;
+  const boneMat = opts.fresh ? 'bone_fresh' : 'bone';
+  // Reference living head & jaw centers so every variant aligns millimeter-perfectly!
+  const hp = headBone.pivot;
+  const jp = jawBone.pivot;
+  const wx = enclosed ? (variant === 'fawn' ? 0.54 : 0.60) : 1.0;
+  const wy = enclosed ? (variant === 'fawn' ? 0.60 : 0.66) : 1.0;
+  const wz = enclosed ? 0.76 : 1.0;
+
+  // Head local coordinates relative to headBone.pivot (on Ram: [0, 25.42, -8.14])
+  const cx = hp[0], cy = hp[1] + (enclosed ? 0.12*sc : 0), cz = hp[2];
+  const hCubes = [];
+  const addH = (dx0, dy0, dz0, dx1, dy1, dz1, mat, o) => {
+    const c = mkCube(
+      [cx + dx0*sc*wx, cy + dy0*sc*wy, cz + dz0*sc*wz],
+      [cx + dx1*sc*wx, cy + dy1*sc*wy, cz + dz1*sc*wz],
+      mat, o
+    );
+    if (c) hCubes.push(c);
+  };
+
+  // 1. Sleek rounded antelope cranium + occiput + dark foramen magnum
+  addH(-1.42, -0.55, -1.65,  1.42, 2.05, 1.05, boneMat);
+  addH(-1.12, -0.78,  0.88,  1.12, 1.55, 1.38, boneMat);
+  addH(-0.55, -0.35,  1.28,  0.55, 0.55, 1.48, 'socket');
+  // Smooth arched frontal / brow plate (horns attach right on top for Ram!)
+  addH(-1.55,  1.12, -2.32,  1.55, 2.48, -0.20, boneMat);
+  if (variant === 'ram') {
+    // Subtle horn pedicle bases on Ram skull
+    for (const s of [1, -1]) {
+      const xp = [Math.min(s*0.25, s*1.12), Math.max(s*0.25, s*1.12)];
+      addH(xp[0], 2.22, -0.95, xp[1], 2.75, 0.15, 'bone_joint');
+    }
+  }
+  // 2. Prominent delicate antelope eye orbits (deep socket + thin ivory rim & post-orbital bar)
+  for (const s of [1, -1]) {
+    const xCav = [Math.min(s*1.05, s*1.82), Math.max(s*1.05, s*1.82)];
+    addH(xCav[0], 0.18, -2.42, xCav[1], 1.18, -1.18, 'socket');
+    const xRim = [Math.min(s*1.32, s*2.05), Math.max(s*1.32, s*2.05)];
+    addH(xRim[0], 1.26, -2.58, xRim[1], 1.84, -1.04, boneMat); // supra-orbital brow rim
+    addH(xRim[0], -0.44, -2.50, xRim[1], 0.14, -0.68, boneMat); // zygomatic cheek arch
+    const xBar = [Math.min(s*1.58, s*2.00), Math.max(s*1.58, s*2.00)];
+    addH(xBar[0], -0.02, -1.32, xBar[1], 1.38, -0.92, boneMat); // rear bar
+    addH(xBar[0],  0.02, -2.62, xBar[1], 1.34, -2.18, boneMat); // front bar
+  }
+  // 3. Long tapered antelope nasal bridge + dark nasal aperture + maxilla + cheek teeth
+  addH(-0.98,  0.38, -4.55,  0.98, 1.35, -2.28, boneMat, { rotation: [enclosed ? 5 : 9, 0, 0] });
+  addH(-0.62,  0.05, -5.25,  0.62, 0.72, -4.10, boneMat, { rotation: [enclosed ? 7 : 12, 0, 0] });
+  addH(-0.66, -0.82, -5.18,  0.66, 0.20, -2.65, 'socket'); // dark nasal cavity
+  for (const s of [1, -1]) {
+    const xm = [Math.min(s*0.68, s*1.30), Math.max(s*0.68, s*1.30)];
+    addH(xm[0], -1.16, -4.25, xm[1], 0.12, -2.05, boneMat);
+    const xp = [Math.min(s*0.48, s*0.92), Math.max(s*0.48, s*0.92)];
+    addH(xp[0], -1.34, -5.32, xp[1], -0.52, -3.95, boneMat);
+    const xt = [Math.min(s*0.74, s*1.12), Math.max(s*0.74, s*1.12)];
+    addH(xt[0], -1.56, -3.98, xt[1], -1.04, -2.18, 'teeth');
+  }
+  addH(-0.82, -1.10, -5.42,  0.82, -0.64, -4.82, boneMat); // delicate premaxilla tip
+  addH(-0.76, -1.02, -3.72,  0.76, -0.60, -1.25, boneMat); // hard palate
+  headBone.cubes = hCubes;
+
+  // 4. Slender antelope mandible (`jaw`) relative to jawBone.pivot
+  const jx = jp[0], jy = jp[1], jz = jp[2];
+  const jCubes = [];
+  const addJ = (dx0, dy0, dz0, dx1, dy1, dz1, mat, o) => {
+    const c = mkCube(
+      [jx + dx0*sc*wx, jy + dy0*sc*wy, jz + dz0*sc*wz],
+      [jx + dx1*sc*wx, jy + dy1*sc*wy, jz + dz1*sc*wz],
+      mat, o
+    );
+    if (c) jCubes.push(c);
+  };
+  const jY0 = enclosed ? -0.32 : -0.82, jY1 = enclosed ? 0.14 : 0.12;
+  addJ(-0.72, jY0+0.12, -3.15,  0.72, jY1-0.12, -1.85, boneMat); // chin symphysis
+  addJ(-0.52, jY1-0.18, -3.22,  0.52, jY1+0.12, -2.72, 'teeth'); // lower incisors
+  for (const s of [1, -1]) {
+    const xj = [Math.min(s*0.48, s*1.00), Math.max(s*0.48, s*1.00)];
+    addJ(xj[0], jY0, -2.75, xj[1], jY1, 0.45, boneMat);          // mandible rails
+    const xr = [Math.min(s*0.64, s*0.86), Math.max(s*0.64, s*0.86)];
+    addJ(xr[0], jY0+0.24, -0.35, xr[1], enclosed ? 0.68 : 1.55, 0.55, boneMat); // ascending ramus
+    const xtm = [Math.min(s*0.56, s*0.88), Math.max(s*0.56, s*0.88)];
+    addJ(xtm[0], jY1-0.08, -2.10, xtm[1], jY1+0.18, -0.58, 'teeth'); // lower molars
+  }
+  jawBone.cubes = jCubes;
+}
+
+function buildImpalaPeelable(variant) {
+  const baseName = variant === 'ram' ? 'impala' : variant === 'female' ? 'impala_female' : 'impala_fawn';
+  const sc = variant === 'fawn' ? 0.62 : variant === 'female' ? 0.94 : 1.0;
+  const rawGeo = JSON.parse(fs.readFileSync(path.join(ASSETS, 'geo', 'entity', `${baseName}.geo.json`), 'utf8'))['minecraft:geometry'][0];
+  const rawAnim = JSON.parse(fs.readFileSync(path.join(ASSETS, 'animations', 'entity', 'impala_carcass.animation.json'), 'utf8')).animations.carcass.bones;
+  const srcCinn = readPng(path.join(ASSETS, 'textures', 'entity', `${baseName}.png`));
+  const srcGold = readPng(path.join(ASSETS, 'textures', 'entity', `${baseName}_golden.png`));
+
+  const W = rawGeo.description.texture_width;
+  const H = rawGeo.description.texture_height;
+  const rgbCinn = new Uint8Array(srcCinn.rgb);
+  const rgbGold = new Uint8Array(srcGold.rgb);
+  const bones = flipGameFaces(rawGeo.bones);
+  const byName = {};
+  bones.forEach(b => byName[b.name] = b);
+
+  // Measure living torso & neck bounds directly from rawGeo (exact across Ram, Ewe, Fawn!)
+  const cBox = measureCubesBox(byName.chest.cubes);
+  const wBox = measureCubesBox(byName.waist.cubes);
+  const hBox = measureCubesBox(byName.hips.cubes);
+  const hwC = (cBox.max[0] - cBox.min[0]) * 0.5;
+  const hwW = (wBox.max[0] - wBox.min[0]) * 0.5;
+  const hwH = (hBox.max[0] - hBox.min[0]) * 0.5;
+  const ribT = r3(0.58 * sc);
+
+  const pieceMeta = [];
+  function addPiece(id, label, parentName, layer, requires, morsel, cubes, extraBones = null) {
+    const parent = byName[parentName];
+    const cleanCubes = (cubes || []).filter(Boolean);
+    const bn = { name: id, parent: parentName, pivot: [...parent.pivot], cubes: cleanCubes };
+    bones.push(bn);
+    byName[id] = bn;
+    pieceMeta.push({
+      id, label, parent: parentName, layer, requires, morsel,
+      bones: extraBones ? [id, ...extraBones] : [id],
+      bit: pieceMeta.length,
+    });
+    return bn;
+  }
+
+  // Remember: Impala lies with `-X` UP (sky side) and `+X` DOWN (ground side)!
+  const cutX = r3(0.85 * sc); // split plane: [+cutX .. +hw] = lower ground cradle, [-hw .. +cutX] = upper peelable hide!
+
+  // --------------------------------------------------------------------------
+  // 1. SLICE HAND-PAINTED LIVING TORSO CUBES INTO UPPER HIDE FLAPS + LOWER CRADLE
+  //    (Preserves 100% of original Cinnamon & Golden tri-color coat & rump stripes!)
+  // --------------------------------------------------------------------------
+  const chestUnderHide = [], shoulderHide = [], chestHide = [];
+  const chestZMid = cBox.min[2] + (cBox.max[2] - cBox.min[2]) * 0.44;
+  byName.chest.cubes.forEach((c, idx) => {
+    const lo = cloneCubeSlice(c, 0, cutX + 0.03, 999, 'cavity', null);
+    if (lo) chestUnderHide.push(lo);
+    const up = cloneCubeSlice(c, 0, -999, cutX - 0.03, null, 'hide_inner');
+    if (!up) return;
+    if (c.rotation && c.rotation.some(v => Math.abs(v) > 1e-3) && idx >= 6) {
+      shoulderHide.push(up);
+    } else {
+      const fPart = cloneCubeSlice(up, 2, -999, chestZMid - 0.03, null, 'hide_inner');
+      const rPart = cloneCubeSlice(up, 2, chestZMid + 0.03, 999, 'hide_inner', null);
+      if (fPart) shoulderHide.push(fPart);
+      if (rPart) chestHide.push(rPart);
+    }
+  });
+
+  const waistUnderHide = [], flankHide = [];
+  const zBiteA = wBox.min[2] + (wBox.max[2] - wBox.min[2]) * 0.24;
+  const zBiteB = wBox.min[2] + (wBox.max[2] - wBox.min[2]) * 0.72;
+  byName.waist.cubes.forEach((c, idx) => {
+    const lo = cloneCubeSlice(c, 0, cutX + 0.03, 999, 'cavity', null);
+    if (lo) waistUnderHide.push(lo);
+    const up = cloneCubeSlice(c, 0, -999, cutX - 0.03, null, 'hide_inner');
+    if (!up) return;
+    // Carve clean Stage-1 open flank bite window out of the two mid-flank cubes (idx 2 & 3)!
+    if (idx === 2 || idx === 3) {
+      const fRim = cloneCubeSlice(up, 2, -999, zBiteA, null, 'meat_edge');
+      const rRim = cloneCubeSlice(up, 2, zBiteB, 999, 'meat_edge', null);
+      if (fRim) flankHide.push(fRim);
+      if (rRim) flankHide.push(rRim);
+    } else {
+      flankHide.push(up);
+    }
+  });
+
+  const hipsUnderHide = [], haunchHide = [];
+  byName.hips.cubes.forEach(c => {
+    const lo = cloneCubeSlice(c, 0, cutX + 0.03, 999, 'hide_inner', null);
+    if (lo) hipsUnderHide.push(lo);
+    const up = cloneCubeSlice(c, 0, -999, cutX - 0.03, null, 'hide_inner');
+    if (up) haunchHide.push(up);
+  });
+
+  // Neck fur -> moves cleanly into 2-bone `piece_hide_neck` (`piece_hide_neck_base` + `piece_hide_neck_mid`)!
+  const livingNeckBase = byName.neck_base.cubes;
+  const livingNeckMid = byName.neck_mid.cubes;
+
+  // --------------------------------------------------------------------------
+  // 2. PERMANENT SLEEK ANTELOPE DESERT SKELETON CORE UNDERNEATH
+  // --------------------------------------------------------------------------
+  // Chest: thoracic spine + sternum + graceful double-sided arched antelope ribcage + dual scapulae
+  const chestCore = [];
+  const yCB = cBox.min[1], yCT = cBox.max[1];
+  for (let z = cBox.min[2] + 1.0*sc; z <= cBox.max[2] - 0.6*sc; z += 1.65*sc) {
+    chestCore.push(mkCube([-0.68*sc, yCT - 2.3*sc, z], [0.68*sc, yCT - 1.15*sc, z + 1.22*sc], 'bone'));
+    const hf = 1.0 - Math.min(1.0, Math.abs(z - (cBox.min[2]+2.8*sc)) / (4.2*sc));
+    const spH = (0.65 + hf * 0.65) * sc;
+    chestCore.push(mkCube([-0.32*sc, yCT - 1.25*sc, z + 0.25*sc], [0.32*sc, yCT - 1.25*sc + spH, z + 0.96*sc], 'bone'));
+  }
+  chestCore.push(mkCube([-0.55*sc, yCB + 0.75*sc, cBox.min[2] + 1.4*sc], [0.55*sc, yCB + 1.45*sc, cBox.max[2] - 0.2*sc], 'bone'));
+  const cRibZs = [0.22, 0.44, 0.66, 0.88].map(t => cBox.min[2] + (cBox.max[2] - cBox.min[2]) * t);
+  cRibZs.forEach((rz, idx) => {
+    // Lower (+X) ribs intact; Upper (-X) ribs have idx 2 as stubOnly (snappable tip in `piece_rib_1`)!
+    addArchedRib(chestCore, rz, yCT - 1.5*sc, yCB + 0.9*sc, hwC*0.84, +1, ribT, 'bone_fresh');
+    addArchedRib(chestCore, rz, yCT - 1.5*sc, yCB + 0.9*sc, hwC*0.84, -1, ribT, 'bone_fresh', { stubOnly: idx === 2 });
+  });
+  const sk = 0.42 * sc;
+  addScapula(chestCore, -1, hwC*0.84, yCT - 0.8*sc, yCB + 1.5*sc, cBox.min[2] + (cBox.max[2]-cBox.min[2])*0.42, 'bone', sk);
+  addScapula(chestCore, +1, hwC*0.84, yCT - 0.8*sc, yCB + 1.5*sc, cBox.min[2] + (cBox.max[2]-cBox.min[2])*0.42, 'bone', sk);
+  byName.chest.cubes = chestCore.filter(Boolean);
+
+  // Waist: lumbar spine + rear floating antelope ribs (idx 1 upper -X snappable in `piece_rib_2`)
+  const waistCore = [];
+  const yWB = wBox.min[1], yWT = wBox.max[1];
+  for (let z = wBox.min[2] + 0.4*sc; z <= wBox.max[2] - 0.6*sc; z += 1.65*sc) {
+    waistCore.push(mkCube([-0.65*sc, yWT - 2.1*sc, z], [0.65*sc, yWT - 1.0*sc, z + 1.22*sc], 'bone'));
+    waistCore.push(mkCube([-0.30*sc, yWT - 1.1*sc, z + 0.25*sc], [0.30*sc, yWT - 0.35*sc, z + 0.94*sc], 'bone'));
+    waistCore.push(mkCube([-1.35*sc, yWT - 1.85*sc, z + 0.30*sc], [1.35*sc, yWT - 1.35*sc, z + 0.92*sc], 'bone'));
+  }
+  const wRibZs = [0.22, 0.56, 0.86].map(t => wBox.min[2] + (wBox.max[2] - wBox.min[2]) * t);
+  wRibZs.forEach((rz, idx) => {
+    addArchedRib(waistCore, rz, yWT - 1.4*sc, yWB + 1.2*sc, hwW*0.80, +1, ribT, 'bone_fresh');
+    addArchedRib(waistCore, rz, yWT - 1.4*sc, yWB + 1.2*sc, hwW*0.80, -1, ribT, 'bone_fresh', { stubOnly: idx === 1 });
+  });
+  byName.waist.cubes = waistCore.filter(Boolean);
+
+  // Hips: sacrum + sleek antelope pelvis + bony tail sacrum nub
+  const hipsCore = [];
+  const yHB = hBox.min[1], yHT = hBox.max[1];
+  for (let z = hBox.min[2] + 0.4*sc; z <= hBox.max[2] - 1.8*sc; z += 1.7*sc) {
+    hipsCore.push(mkCube([-0.62*sc, yHT - 2.0*sc, z], [0.62*sc, yHT - 0.95*sc, z + 1.25*sc], 'bone'));
+    hipsCore.push(mkCube([-0.28*sc, yHT - 1.05*sc, z + 0.28*sc], [0.28*sc, yHT - 0.40*sc, z + 0.92*sc], 'bone'));
+  }
+  addPelvis(hipsCore, hwH*0.82, yHT - 0.5*sc, yHB + 1.6*sc, hBox.min[2] + 1.0*sc, hBox.max[2] - 1.4*sc, 'bone', sk);
+  hipsCore.push(mkCube([-0.38*sc, yHT - 2.6*sc, hBox.max[2] - 1.2*sc], [0.38*sc, yHT - 1.85*sc, hBox.max[2] + 0.2*sc], 'bone'));
+  byName.hips.cubes = hipsCore.filter(Boolean);
+
+  // Long graceful antelope cervical vertebrae inside `neck_base` & `neck_mid`
+  const nbP = byName.neck_base.pivot, nmP = byName.neck_mid.pivot, hdP = byName.head.pivot;
+  const nbCore = [], nmCore = [];
+  for (let i = 0; i < 3; i++) {
+    const t0 = i / 3, t1 = (i + 0.78) / 3;
+    const p0 = [0, nbP[1] + (nmP[1]-nbP[1])*t0, nbP[2] + (nmP[2]-nbP[2])*t0];
+    const p1 = [0, nbP[1] + (nmP[1]-nbP[1])*t1, nbP[2] + (nmP[2]-nbP[2])*t1];
+    const seg = alignedBoneBox(p0, p1, 1.15*sc, 1.25*sc, 'bone', 0.08);
+    if (seg) nbCore.push(seg);
+  }
+  for (let i = 0; i < 3; i++) {
+    const t0 = i / 3, t1 = (i + 0.78) / 3;
+    const p0 = [0, nmP[1] + (hdP[1]-nmP[1])*t0, nmP[2] + (hdP[2]-nmP[2])*t0];
+    const p1 = [0, nmP[1] + (hdP[1]-nmP[1])*t1, nmP[2] + (hdP[2]-nmP[2])*t1];
+    const seg = alignedBoneBox(p0, p1, 0.98*sc, 1.08*sc, 'bone', 0.08);
+    if (seg) nmCore.push(seg);
+  }
+  byName.neck_base.cubes = nbCore;
+  byName.neck_mid.cubes = nmCore;
+
+  // Head & Jaw: enclosed 3D antelope skull inside `head` & `jaw`, living flesh in `piece_head_flesh` / `piece_jaw_flesh`!
+  const livingHeadCubes = byName.head.cubes;
+  const livingJawCubes = byName.jaw.cubes;
+  buildImpalaSkull(byName.head, byName.jaw, variant, { enclosed: true, fresh: true });
+  const headFleshBone = { name: 'piece_head_flesh', parent: 'head', pivot: [...byName.head.pivot], cubes: livingHeadCubes };
+  const jawFleshBone  = { name: 'piece_jaw_flesh',  parent: 'jaw',  pivot: [...byName.jaw.pivot],  cubes: livingJawCubes };
+  bones.push(headFleshBone, jawFleshBone);
+  byName.piece_head_flesh = headFleshBone;
+  byName.piece_jaw_flesh = jawFleshBone;
+  for (const sn of ['ear_l','ear_r','lid_l','lid_r','pupil_l','pupil_r']) {
+    if (byName[sn]) byName[sn].parent = 'piece_head_flesh';
+  }
+  if (byName.tongue) byName.tongue.parent = 'piece_jaw_flesh';
+
+  // Upper sky-side (-X) leg humerus/femur core inside `leg_fr_upper` & `leg_hr_thigh`
+  // Move their living fur cubes straight into `piece_meat_leg_front` & `piece_meat_leg_hind`!
+  const frMeatCubes = byName.leg_fr_upper.cubes.map(c => {
+    const out = JSON.parse(JSON.stringify(c));
+    out._faceMat = { east: 'meat_fresh' };
+    return out;
+  });
+  const hrMeatCubes = byName.leg_hr_thigh.cubes.map(c => {
+    const out = JSON.parse(JSON.stringify(c));
+    out._faceMat = { east: 'meat_fresh' };
+    return out;
+  });
+  const frBox = measureCubesBox(byName.leg_fr_upper.cubes);
+  const frCx = (frBox.min[0]+frBox.max[0])*0.5, frCz = (frBox.min[2]+frBox.max[2])*0.5;
+  byName.leg_fr_upper.cubes = [
+    mkCube([frCx-0.55*sc, frBox.max[1]-0.85*sc, frCz-0.65*sc], [frCx+0.55*sc, frBox.max[1]-0.05*sc, frCz+0.65*sc], 'bone_joint'),
+    mkCube([frCx-0.40*sc, frBox.min[1]+0.35*sc, frCz-0.45*sc], [frCx+0.40*sc, frBox.max[1]-0.65*sc, frCz+0.45*sc], 'bone_fresh'),
+    mkCube([frCx-0.52*sc, frBox.min[1]+0.05*sc, frCz-0.58*sc], [frCx+0.52*sc, frBox.min[1]+0.65*sc, frCz+0.58*sc], 'bone_joint'),
+  ];
+  const hrBox = measureCubesBox(byName.leg_hr_thigh.cubes);
+  const hrCx = (hrBox.min[0]+hrBox.max[0])*0.5, hrCz = (hrBox.min[2]+hrBox.max[2])*0.5;
+  byName.leg_hr_thigh.cubes = [
+    mkCube([hrCx-0.58*sc, hrBox.max[1]-0.85*sc, hrCz-0.68*sc], [hrCx+0.58*sc, hrBox.max[1]-0.05*sc, hrCz+0.68*sc], 'bone_joint'),
+    mkCube([hrCx-0.42*sc, hrBox.min[1]+0.35*sc, hrCz-0.48*sc], [hrCx+0.42*sc, hrBox.max[1]-0.65*sc, hrCz+0.48*sc], 'bone_fresh'),
+    mkCube([hrCx-0.54*sc, hrBox.min[1]+0.05*sc, hrCz-0.60*sc], [hrCx+0.54*sc, hrBox.min[1]+0.65*sc, hrCz+0.60*sc], 'bone_joint'),
+  ];
+
+  // Wrap all 4 legs + tail for whole-limb detachment!
+  function wrapBoneAsPiece(wrapperId, targetBoneName) {
+    const t = byName[targetBoneName];
+    const p = byName[t.parent];
+    const w = { name: wrapperId, parent: t.parent, pivot: [...p.pivot], cubes: [] };
+    bones.push(w);
+    byName[wrapperId] = w;
+    t.parent = wrapperId;
+    return w;
+  }
+  wrapBoneAsPiece('piece_leg_front_whole', 'leg_fr_upper'); // sky-side (-X) front leg
+  wrapBoneAsPiece('piece_leg_hind_whole',  'leg_hr_thigh'); // sky-side (-X) hind leg
+  wrapBoneAsPiece('piece_leg_lower_front', 'leg_fl_upper'); // ground-side (+X) front leg
+  wrapBoneAsPiece('piece_leg_lower_hind',  'leg_hl_thigh'); // ground-side (+X) hind leg
+  wrapBoneAsPiece('piece_tail',            'tail_base');
+
+  // --------------------------------------------------------------------------
+  // 3. 23 INDIVIDUALLY PEELABLE `piece_*` BONES (Exact same bitmask & contract as Buffalo!)
+  // --------------------------------------------------------------------------
+  // [0..4] Outer Hand-Painted Hide Flaps
+  addPiece('piece_hide_flank',    'Mid-Flank Hide',       'waist', 'hide', [], 'fresh_steak', flankHide);
+  addPiece('piece_hide_chest',    'Chest & Rib Hide',     'chest', 'hide', [], 'fresh_steak', chestHide);
+  addPiece('piece_hide_shoulder', 'Shoulder Hide',        'chest', 'hide', [], 'fresh_steak', shoulderHide);
+  addPiece('piece_hide_haunch',   'Rump & Haunch Hide',   'hips',  'hide', [], 'fresh_steak', haunchHide);
+  const neckMidHideBone = { name: 'piece_hide_neck_mid', parent: 'neck_mid', pivot: [...byName.neck_mid.pivot], cubes: livingNeckMid };
+  bones.push(neckMidHideBone);
+  byName.piece_hide_neck_mid = neckMidHideBone;
+  addPiece('piece_hide_neck', 'Slender Neck Hide', 'neck_base', 'hide', ['piece_hide_shoulder'], 'fresh_steak', livingNeckBase, ['piece_hide_neck_mid']);
+
+  // [5..9] Prime Marbled Antelope Steaks (all tucked cleanly inside `-X` sky side under the fur!)
+  addPiece('piece_meat_flank', 'Belly & Loin Tenderloin', 'waist', 'meat', ['piece_hide_flank'], 'fresh_steak', [
+    mkCube([-hwW*0.96, yWB + 1.5*sc, wBox.min[2] + 0.35*sc], [-hwW*0.42, yWT - 1.35*sc, wBox.max[2] - 0.35*sc], 'meat_fresh'),
+    mkCube([-hwW*0.72, yWT - 2.2*sc, wBox.min[2] + 0.6*sc], [-0.45*sc,  yWT - 0.85*sc, wBox.max[2] - 0.6*sc], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_ribs_front', 'Front Rib Rack', 'chest', 'meat', ['piece_hide_chest'], 'fresh_steak', [
+    mkCube([-hwC*0.84, yCB + 1.3*sc, chestZMid + 0.1*sc], [-hwC*0.46, yCT - 1.8*sc, chestZMid + (cBox.max[2]-chestZMid)*0.48], 'meat_fresh'),
+    mkCube([-hwC*0.68, yCT - 2.1*sc, chestZMid + 0.15*sc], [-0.45*sc, yCT - 0.9*sc, chestZMid + (cBox.max[2]-chestZMid)*0.46], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_ribs_mid', 'Mid Rib Rack', 'chest', 'meat', ['piece_hide_chest'], 'fresh_steak', [
+    mkCube([-hwC*0.84, yCB + 1.35*sc, chestZMid + (cBox.max[2]-chestZMid)*0.52], [-hwC*0.46, yCT - 1.75*sc, cBox.max[2] - 0.2*sc], 'meat_fresh'),
+    mkCube([-hwC*0.68, yCT - 2.05*sc, chestZMid + (cBox.max[2]-chestZMid)*0.54], [-0.45*sc, yCT - 0.9*sc, cBox.max[2] - 0.25*sc], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_shoulder', 'Shoulder Chuck Steak', 'chest', 'meat', ['piece_hide_shoulder'], 'fresh_steak', [
+    mkCube([-hwC*0.82, yCB + 1.4*sc, cBox.min[2] + 1.1*sc], [-hwC*0.32, yCT - 1.4*sc, chestZMid - 0.1*sc], 'meat_fresh'),
+    mkCube([-hwC*0.62, yCT - 2.0*sc, cBox.min[2] + 1.3*sc], [0.25*sc,   yCT - 0.85*sc, chestZMid - 0.15*sc], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_haunch', 'Prime Antelope Haunch', 'hips', 'meat', ['piece_hide_haunch'], 'fresh_steak', [
+    mkCube([-hwH*0.82, yHB + 1.4*sc, hBox.min[2] + 0.5*sc], [-hwH*0.30, yHT - 1.2*sc, hBox.max[2] - 1.4*sc], 'meat_fresh'),
+    mkCube([-hwH*0.68, yHT - 1.9*sc, hBox.min[2] + 0.6*sc], [-0.25*sc,  yHT - 0.75*sc, hBox.max[2] - 1.6*sc], 'meat_fresh'),
+  ]);
+
+  // [10..11] Upper Leg Meat Sleeves (hand-painted fur outside, fresh red meat inside!)
+  addPiece('piece_meat_leg_front', 'Upper Foreleg Meat',  'leg_fr_upper', 'meat', ['piece_hide_shoulder'], 'fresh_steak', frMeatCubes);
+  addPiece('piece_meat_leg_hind',  'Hind Thigh Drumstick','leg_hr_thigh', 'meat', ['piece_hide_haunch'],   'fresh_steak', hrMeatCubes);
+
+  // [12..13] Inner Scraps (Neck Jerky & Loin Scraps)
+  const nbMeat = alignedBoneBox(
+    [-0.65*sc, nbP[1]+0.4*sc, nbP[2]-0.2*sc],
+    [-0.55*sc, nmP[1]-0.2*sc, nmP[2]+0.1*sc],
+    0.85*sc, 1.35*sc, 'meat_dried', 0.05
+  );
+  const nmMeat = alignedBoneBox(
+    [-0.55*sc, nmP[1]+0.4*sc, nmP[2]-0.1*sc],
+    [-0.48*sc, hdP[1]-0.4*sc, hdP[2]+0.2*sc],
+    0.72*sc, 1.15*sc, 'meat_dried', 0.05
+  );
+  const neckMidScrapBone = { name: 'piece_meat_neck_mid', parent: 'neck_mid', pivot: [...byName.neck_mid.pivot], cubes: [nmMeat].filter(Boolean) };
+  bones.push(neckMidScrapBone);
+  byName.piece_meat_neck_mid = neckMidScrapBone;
+  addPiece('piece_meat_neck', 'Neck Meat Strip', 'neck_base', 'scrap', ['piece_hide_neck'], 'dried_scrap', [nbMeat].filter(Boolean), ['piece_meat_neck_mid']);
+  addPiece('piece_scrap_loin', 'Spine & Rib Scraps', 'waist', 'scrap', ['piece_meat_flank', 'piece_meat_ribs_mid'], 'dried_scrap', [
+    mkCube([-0.85*sc, yWT - 1.65*sc, wBox.min[2] + 1.0*sc], [0.55*sc, yWT - 0.82*sc, wBox.max[2] - 1.0*sc], 'meat_dried'),
+    mkCube([-hwW*0.76, yWB + 2.0*sc, wBox.min[2] + 1.4*sc], [-hwW*0.42, yWB + 3.4*sc, wBox.min[2] + 3.0*sc], 'meat_dried'),
+  ]);
+
+  // [14] Head Flesh, Long Ears & Eyes -> peels right off to reveal the 3D Antelope Skull!
+  pieceMeta.push({
+    id: 'piece_head_flesh', label: 'Head Flesh & Ears (Reveals Skull!)',
+    parent: 'head', layer: 'scrap', requires: ['piece_hide_neck'], morsel: 'dried_scrap',
+    bones: ['piece_head_flesh', 'piece_jaw_flesh'], bit: pieceMeta.length,
+  });
+
+  // [15] Tail
+  pieceMeta.push({
+    id: 'piece_tail', label: 'Flag Tail',
+    parent: 'hips', layer: 'scrap', requires: ['piece_hide_haunch'], morsel: 'dried_scrap',
+    bones: ['piece_tail'], bit: pieceMeta.length,
+  });
+
+  // [16..19] All 4 Detachable Slender Antelope Legs -> Torn Leg & Marrow Bone morsel!
+  pieceMeta.push({ id: 'piece_leg_front_whole', label: 'Upper Front Leg (Detach!)',  parent: 'chest', layer: 'limb', requires: ['piece_meat_leg_front'], morsel: 'leg_bone', bones: ['piece_leg_front_whole'], bit: pieceMeta.length });
+  pieceMeta.push({ id: 'piece_leg_hind_whole',  label: 'Upper Hind Leg (Detach!)',   parent: 'hips',  layer: 'limb', requires: ['piece_meat_leg_hind'],  morsel: 'leg_bone', bones: ['piece_leg_hind_whole'],  bit: pieceMeta.length });
+  pieceMeta.push({ id: 'piece_leg_lower_front', label: 'Lower Front Leg (Drag Off!)',parent: 'chest', layer: 'limb', requires: ['piece_meat_shoulder'],  morsel: 'leg_bone', bones: ['piece_leg_lower_front'], bit: pieceMeta.length });
+  pieceMeta.push({ id: 'piece_leg_lower_hind',  label: 'Lower Hind Leg (Drag Off!)', parent: 'hips',  layer: 'limb', requires: ['piece_meat_haunch'],    morsel: 'leg_bone', bones: ['piece_leg_lower_hind'],  bit: pieceMeta.length });
+
+  // [20] Lower Pelt Cradle (Chest + Waist + Hips underside fur)
+  const underC = { name: 'piece_hide_under_chest', parent: 'chest', pivot: [...byName.chest.pivot], cubes: chestUnderHide };
+  const underW = { name: 'piece_hide_under_waist', parent: 'waist', pivot: [...byName.waist.pivot], cubes: waistUnderHide };
+  const underH = { name: 'piece_hide_under_hips',  parent: 'hips',  pivot: [...byName.hips.pivot],  cubes: hipsUnderHide };
+  bones.push(underC, underW, underH);
+  byName.piece_hide_under_chest = underC; byName.piece_hide_under_waist = underW; byName.piece_hide_under_hips = underH;
+  pieceMeta.push({
+    id: 'piece_hide_under_chest', label: 'Lower Pelt & Belly Floor',
+    parent: 'chest', layer: 'scrap', requires: ['piece_meat_flank', 'piece_meat_ribs_front', 'piece_meat_haunch'], morsel: 'dried_scrap',
+    bones: ['piece_hide_under_chest', 'piece_hide_under_waist', 'piece_hide_under_hips'], bit: pieceMeta.length,
+  });
+
+  // [21..22] 2 Hyena-Snappable Upper (-X) Antelope Ribs!
+  const rib1Cubes = [];
+  addArchedRib(rib1Cubes, cRibZs[2], yCT - 1.5*sc, yCB + 0.9*sc, hwC*0.84, -1, ribT, 'bone_fresh', { tipOnly: true });
+  addPiece('piece_rib_1', 'Chest Rib Bone (Snap Off!)', 'chest', 'bone', ['piece_meat_ribs_mid'], 'rib_bone', rib1Cubes);
+  const rib2Cubes = [];
+  addArchedRib(rib2Cubes, wRibZs[1], yWT - 1.4*sc, yWB + 1.2*sc, hwW*0.80, -1, ribT, 'bone_fresh', { tipOnly: true });
+  addPiece('piece_rib_2', 'Loin Rib Bone (Snap Off!)',  'waist', 'bone', ['piece_meat_flank'],    'rib_bone', rib2Cubes);
+
+  // Zero out `root.position` before grounding so `root.pivot` stays cleanly [0,0,0] across Ram, Ewe & Fawn!
+  const animCopy = JSON.parse(JSON.stringify(rawAnim));
+  if (animCopy.root) animCopy.root.position = [0, 0, 0];
+  // Position closed eyelids cleanly over the eye centers (not slid down onto the cheek!)
+  const lidDrop = variant === 'fawn' ? -0.34 : variant === 'female' ? -0.50 : -0.54;
+  if (animCopy.lid_l && animCopy.lid_l.position) animCopy.lid_l.position[1] = lidDrop;
+  if (animCopy.lid_r && animCopy.lid_r.position) animCopy.lid_r.position[1] = lidDrop;
+  bakePoseIntoBones(bones, animCopy, { ear_l: [12, 22, -26] });
+
+  for (const pm of pieceMeta) pm.centerPx = measureBoneSubtreeCenter(bones, pm.bones);
+
+  // Pack new meat/bone/skull faces ONCE into the free bottom atlas band, then copy that packed band onto BOTH Cinnamon & Golden!
+  const startY = variant === 'ram' ? 198 : variant === 'female' ? 166 : 154;
+  const texels = variant === 'ram' ? 0.92 : variant === 'female' ? 1.05 : 1.0;
+  const packInfo = packAndPaintNewCubes(bones, rgbCinn, W, H, startY, texels, variant === 'fawn');
+  // Mirror the exact newly-painted bottom strip [startY .. usedEndY] onto the Golden coat PNG!
+  const bandStart = startY * W * 3;
+  const bandEnd = Math.min(H, packInfo.usedEndY + 1) * W * 3;
+  rgbGold.set(rgbCinn.subarray(bandStart, bandEnd), bandStart);
+
+  const bounds = measureBounds(bones);
+  const coreBounds = measureBounds(bones, 'piece_');
+  const clashes = checkFaceClashes(bones, true);
+  for (const b of bones) for (const c of (b.cubes || [])) delete c._carcassMod;
+  const totalCubes = bones.reduce((a, b) => a + (b.cubes ? b.cubes.length : 0), 0);
+
+  return {
+    name: `remains_${baseName}_meaty`,
+    goldenTextureName: `remains_${baseName}_golden_meaty`,
+    species: 'impala', variant, kind: 'meaty',
+    width: W, height: H,
+    bones, rgb: rgbCinn, rgbGolden: rgbGold, totalCubes, bounds, coreBounds, clashes, packInfo,
+    pieces: pieceMeta,
+    visibleBounds: [rawGeo.description.visible_bounds_width, rawGeo.description.visible_bounds_height, rawGeo.description.visible_bounds_offset],
+  };
+}
+
+function buildImpalaBones(variant) {
+  const baseName = variant === 'ram' ? 'impala' : variant === 'female' ? 'impala_female' : 'impala_fawn';
+  const sc = variant === 'fawn' ? 0.62 : variant === 'female' ? 0.94 : 1.0;
+  const rawGeo = JSON.parse(fs.readFileSync(path.join(ASSETS, 'geo', 'entity', `${baseName}.geo.json`), 'utf8'))['minecraft:geometry'][0];
+  const rawAnim = JSON.parse(fs.readFileSync(path.join(ASSETS, 'animations', 'entity', 'impala_carcass.animation.json'), 'utf8')).animations.carcass.bones;
+  const srcPng = readPng(path.join(ASSETS, 'textures', 'entity', `${baseName}.png`));
+
+  const W = rawGeo.description.texture_width;
+  const H = rawGeo.description.texture_height;
+  const rgb = new Uint8Array(srcPng.rgb);
+  const bones = flipGameFaces(rawGeo.bones);
+  const byName = {};
+  bones.forEach(b => byName[b.name] = b);
+
+  const cBox = measureCubesBox(byName.chest.cubes);
+  const wBox = measureCubesBox(byName.waist.cubes);
+  const hBox = measureCubesBox(byName.hips.cubes);
+  const hwC = (cBox.max[0] - cBox.min[0]) * 0.5;
+  const hwW = (wBox.max[0] - wBox.min[0]) * 0.5;
+  const hwH = (hBox.max[0] - hBox.min[0]) * 0.5;
+  const ribT = r3(0.60 * sc);
+
+  // Weather the iconic Ram lyre horns for sun-bleached Stage 4!
+  if (variant === 'ram' && byName.horns) weatherHornPixels(rgb, W, H, [byName.horns]);
+  // Clear all soft parts AND all 4 dragged-off legs + tail!
+  for (const bn of [
+    'ear_l','ear_r','lid_l','lid_r','pupil_l','pupil_r','tongue','tail_base','tail_tip',
+    'leg_fl_upper','leg_fl_fore','leg_fl_cannon','leg_fl_hoof',
+    'leg_fr_upper','leg_fr_fore','leg_fr_cannon','leg_fr_hoof',
+    'leg_hl_thigh','leg_hl_gaskin','leg_hl_cannon','leg_hl_hoof',
+    'leg_hr_thigh','leg_hr_gaskin','leg_hr_cannon','leg_hr_hoof',
+  ]) {
+    if (byName[bn]) byName[bn].cubes = [];
+  }
+  buildImpalaSkull(byName.head, byName.jaw, variant, { enclosed: false, fresh: false });
+
+  // Graceful long cervical neck vertebrae
+  const nbP = byName.neck_base.pivot, nmP = byName.neck_mid.pivot, hdP = byName.head.pivot;
+  const nbC = [], nmC = [];
+  for (let i = 0; i < 3; i++) {
+    const t0 = i / 3, t1 = (i + 0.78) / 3;
+    const seg = alignedBoneBox(
+      [0, nbP[1] + (nmP[1]-nbP[1])*t0, nbP[2] + (nmP[2]-nbP[2])*t0],
+      [0, nbP[1] + (nmP[1]-nbP[1])*t1, nbP[2] + (nmP[2]-nbP[2])*t1],
+      1.18*sc, 1.30*sc, 'bone', 0.08
+    );
+    if (seg) nbC.push(seg);
+  }
+  for (let i = 0; i < 3; i++) {
+    const t0 = i / 3, t1 = (i + 0.78) / 3;
+    const seg = alignedBoneBox(
+      [0, nmP[1] + (hdP[1]-nmP[1])*t0, nmP[2] + (hdP[2]-nmP[2])*t0],
+      [0, nmP[1] + (hdP[1]-nmP[1])*t1, nmP[2] + (hdP[2]-nmP[2])*t1],
+      1.02*sc, 1.12*sc, 'bone', 0.08
+    );
+    if (seg) nmC.push(seg);
+  }
+  byName.neck_base.cubes = nbC;
+  byName.neck_mid.cubes = nmC;
+
+  // Thoracic spine + sternum + arched double-sided ribcage + dual scapulae
+  const cCubes = [];
+  const yCB = cBox.min[1], yCT = cBox.max[1];
+  for (let z = cBox.min[2] + 1.0*sc; z <= cBox.max[2] - 0.6*sc; z += 1.65*sc) {
+    cCubes.push(mkCube([-0.68*sc, yCT - 2.3*sc, z], [0.68*sc, yCT - 1.15*sc, z + 1.22*sc], 'bone'));
+    const hf = 1.0 - Math.min(1.0, Math.abs(z - (cBox.min[2]+2.8*sc)) / (4.2*sc));
+    const spH = (0.72 + hf * 0.85) * sc;
+    cCubes.push(mkCube([-0.32*sc, yCT - 1.25*sc, z + 0.25*sc], [0.32*sc, yCT - 1.25*sc + spH, z + 0.96*sc], 'bone'));
+  }
+  cCubes.push(mkCube([-0.55*sc, yCB + 0.75*sc, cBox.min[2] + 1.4*sc], [0.55*sc, yCB + 1.45*sc, cBox.max[2] - 0.2*sc], 'bone'));
+  const cRibZs = [0.22, 0.44, 0.66, 0.88].map(t => cBox.min[2] + (cBox.max[2] - cBox.min[2]) * t);
+  cRibZs.forEach((rz, idx) => {
+    addArchedRib(cCubes, rz, yCT - 1.5*sc, yCB + 0.9*sc, hwC*0.90, +1, ribT, 'bone');
+    addArchedRib(cCubes, rz, yCT - 1.5*sc, yCB + 0.9*sc, hwC*0.90, -1, ribT, 'bone', { stubOnly: idx === 2 });
+  });
+  const sk = 0.44 * sc;
+  addScapula(cCubes, -1, hwC*0.88, yCT - 0.7*sc, yCB + 1.4*sc, cBox.min[2] + (cBox.max[2]-cBox.min[2])*0.42, 'bone', sk);
+  addScapula(cCubes, +1, hwC*0.88, yCT - 0.7*sc, yCB + 1.4*sc, cBox.min[2] + (cBox.max[2]-cBox.min[2])*0.42, 'bone', sk);
+  byName.chest.cubes = cCubes.filter(Boolean);
+
+  // Waist lumbar spine + rear arched ribs
+  const wCubes = [];
+  const yWB = wBox.min[1], yWT = wBox.max[1];
+  for (let z = wBox.min[2] + 0.4*sc; z <= wBox.max[2] - 0.6*sc; z += 1.65*sc) {
+    wCubes.push(mkCube([-0.65*sc, yWT - 2.1*sc, z], [0.65*sc, yWT - 1.0*sc, z + 1.22*sc], 'bone'));
+    wCubes.push(mkCube([-0.30*sc, yWT - 1.1*sc, z + 0.25*sc], [0.30*sc, yWT - 0.35*sc, z + 0.94*sc], 'bone'));
+    wCubes.push(mkCube([-1.40*sc, yWT - 1.85*sc, z + 0.30*sc], [1.40*sc, yWT - 1.35*sc, z + 0.92*sc], 'bone'));
+  }
+  const wRibZs = [0.22, 0.56, 0.86].map(t => wBox.min[2] + (wBox.max[2] - wBox.min[2]) * t);
+  wRibZs.forEach((rz, idx) => {
+    addArchedRib(wCubes, rz, yWT - 1.4*sc, yWB + 1.2*sc, hwW*0.86, +1, ribT, 'bone');
+    addArchedRib(wCubes, rz, yWT - 1.4*sc, yWB + 1.2*sc, hwW*0.86, -1, ribT, 'bone', { stubOnly: idx === 1 });
+  });
+  byName.waist.cubes = wCubes.filter(Boolean);
+
+  // Hips sacrum + sleek antelope pelvis
+  const hCubes = [];
+  const yHB = hBox.min[1], yHT = hBox.max[1];
+  for (let z = hBox.min[2] + 0.4*sc; z <= hBox.max[2] - 1.8*sc; z += 1.7*sc) {
+    hCubes.push(mkCube([-0.62*sc, yHT - 2.0*sc, z], [0.62*sc, yHT - 0.95*sc, z + 1.25*sc], 'bone'));
+    hCubes.push(mkCube([-0.28*sc, yHT - 1.05*sc, z + 0.28*sc], [0.28*sc, yHT - 0.40*sc, z + 0.92*sc], 'bone'));
+  }
+  addPelvis(hCubes, hwH*0.86, yHT - 0.4*sc, yHB + 1.6*sc, hBox.min[2] + 1.0*sc, hBox.max[2] - 1.3*sc, 'bone', sk);
+  hCubes.push(mkCube([-0.38*sc, yHT - 2.6*sc, hBox.max[2] - 1.2*sc], [0.38*sc, yHT - 1.85*sc, hBox.max[2] + 0.3*sc], 'bone'));
+  byName.hips.cubes = hCubes.filter(Boolean);
+
+  // 2 snappable upper ribs + 1 scattered loose weathered antelope femur beside pelvis!
+  const pieceMeta = [];
+  const r1 = [], r2 = [];
+  addArchedRib(r1, cRibZs[2], yCT - 1.5*sc, yCB + 0.9*sc, hwC*0.90, -1, ribT, 'bone', { tipOnly: true });
+  addArchedRib(r2, wRibZs[1], yWT - 1.4*sc, yWB + 1.2*sc, hwW*0.86, -1, ribT, 'bone', { tipOnly: true });
+  bones.push({ name: 'piece_rib_1', parent: 'chest', pivot: [...byName.chest.pivot], cubes: r1.filter(Boolean) });
+  bones.push({ name: 'piece_rib_2', parent: 'waist', pivot: [...byName.waist.pivot], cubes: r2.filter(Boolean) });
+  pieceMeta.push({ id: 'piece_rib_1', label: 'Bleached Chest Rib', parent: 'chest', layer: 'bone', requires: [], morsel: 'rib_bone', bones: ['piece_rib_1'], bit: 0 });
+  pieceMeta.push({ id: 'piece_rib_2', label: 'Bleached Loin Rib',  parent: 'waist', layer: 'bone', requires: [], morsel: 'rib_bone', bones: ['piece_rib_2'], bit: 1 });
+
+  const animCopy = JSON.parse(JSON.stringify(rawAnim));
+  if (animCopy.root) animCopy.root.position = [0, 0, 0];
+  bakePoseIntoBones(bones, animCopy, { jaw: [6, 0, 0], head: [2, 0, -4] });
+
+  // Loose slender weathered antelope femur resting flat on desert sand beside pelvis (added AFTER grounding -> strictly Y=0.000!)
+  const fLen = 7.4 * sc, fW = 0.95 * sc, fK = 1.55 * sc;
+  const fX = -8.4 * sc, fZ = 8.2 * sc;
+  bones.push({
+    name: 'piece_loose_femur', parent: 'root', pivot: [fX, 0, fZ], rotation: [0, -28, 0],
+    cubes: [
+      mkCube([fX - fK*0.5, 0.0, fZ - fLen*0.5 - 0.65*sc], [fX + fK*0.5, fK*0.82, fZ - fLen*0.5 + 0.75*sc], 'bone_joint'),
+      mkCube([fX - fW*0.5, 0.22*sc, fZ - fLen*0.5 + 0.55*sc], [fX + fW*0.5, fW*0.95 + 0.22*sc, fZ + fLen*0.5 - 0.55*sc], 'bone'),
+      mkCube([fX - fK*0.52, 0.0, fZ + fLen*0.5 - 0.75*sc], [fX + fK*0.52, fK*0.85, fZ + fLen*0.5 + 0.65*sc], 'bone_joint'),
+    ],
+  });
+  pieceMeta.push({ id: 'piece_loose_femur', label: 'Scattered Antelope Femur', parent: 'root', layer: 'bone', requires: [], morsel: 'leg_bone', bones: ['piece_loose_femur'], bit: 2 });
+  for (const pm of pieceMeta) pm.centerPx = measureBoneSubtreeCenter(bones, pm.bones);
+
+  const startY = variant === 'ram' ? 198 : variant === 'female' ? 166 : 154;
+  const texels = variant === 'ram' ? 1.05 : variant === 'female' ? 1.15 : 1.05;
+  const packInfo = packAndPaintNewCubes(bones, rgb, W, H, startY, texels, variant === 'fawn');
+  const bounds = measureBounds(bones);
+  const coreBounds = measureBounds(bones, 'piece_');
+  const clashes = checkFaceClashes(bones, true);
+  for (const b of bones) for (const c of (b.cubes || [])) delete c._carcassMod;
+  const totalCubes = bones.reduce((a, b) => a + (b.cubes ? b.cubes.length : 0), 0);
+
+  return {
+    name: `remains_${baseName}_bones`,
+    species: 'impala', variant, kind: 'bones',
+    width: W, height: H,
+    bones, rgb, totalCubes, bounds, coreBounds, clashes, packInfo,
+    pieces: pieceMeta,
+    visibleBounds: [rawGeo.description.visible_bounds_width, rawGeo.description.visible_bounds_height, rawGeo.description.visible_bounds_offset],
+  };
+}
+
+function buildImpalaAll() {
+  const models = [];
+  for (const variant of ['ram', 'female', 'fawn']) {
+    const meaty = buildImpalaPeelable(variant);
+    const bones = buildImpalaBones(variant);
+    for (const r of [meaty, bones]) {
+      const okY = Math.abs(r.bounds.min[1]) < 0.02 && r.coreBounds.min[1] >= -0.02 && r.coreBounds.min[1] <= 3.0;
+      const okAtlas = r.packInfo.usedEndY <= r.height;
+      console.log(
+        `${r.name.padEnd(28)} cubes=${String(r.totalCubes).padStart(3)}  pieces=${String(r.pieces.length).padStart(2)}  ` +
+        `minY=${r.bounds.min[1].toFixed(3)} coreMinY=${r.coreBounds.min[1].toFixed(3)}  ` +
+        `clashes=${r.clashes.length}  packed=${r.packInfo.packedFaces} (endY=${r.packInfo.usedEndY}/${r.height})  ` +
+        `${okY && okAtlas && r.clashes.length === 0 ? 'OK' : 'WARN'}`
+      );
+      if (!okY) {
+        const byMin = r.bones.filter(b => b.cubes && b.cubes.length).map(b => ({
+          name: b.name,
+          minY: r3(measureBounds(r.bones.filter(x => { let cur = b; while (cur) { if (cur.name === x.name) return true; cur = r.bones.find(p => p.name === cur.parent); } return false; })).min[1])
+        })).sort((a, b) => a.minY - b.minY).slice(0, 5);
+        console.log('  LOWEST BONES:', byMin);
+      }
+      if (r.clashes.length) console.log('  CLASHES:', r.clashes.slice(0, 6));
+    }
+    models.push(meaty, bones);
+  }
+  const morsels = buildSharedMorsels();
+  const predators = [
+    extractPredatorHead('lioness', ['neck', 'head', 'jaw', 'tongue', 'tongue_tip', 'ear_l', 'ear_r', 'eye_l', 'eye_r', 'lid_l', 'lid_r', 'pupil_l', 'pupil_r', 'carry'], 1.0),
+    extractPredatorHead('spotted_hyena', ['neck', 'mane_neck', 'head', 'jaw', 'tongue', 'ear_l', 'ear_r', 'eye_l', 'eye_r', 'lid_l', 'lid_r', 'pupil_l', 'pupil_r', 'carry'], 1.0),
+    extractPredatorHead('vulture', ['neck_1', 'neck_2', 'ruff', 'head', 'jaw', 'lid_left', 'lid_right'], 0.625),
+  ];
+  return { models, morsels, predators };
+}
+
+// ============================================================================
 // CLI Runner
 // ============================================================================
 function buildBuffaloAll() {
@@ -1299,6 +1993,10 @@ function writeGameAssets(data) {
     };
     fs.writeFileSync(path.join(ASSETS, 'geo', 'entity', `${r.name}.geo.json`), JSON.stringify(geoJson, null, 1));
     fs.writeFileSync(path.join(ASSETS, 'textures', 'entity', `${r.name}.png`), writePngBuffer(r.width, r.height, r.rgb));
+    if (r.rgbGolden && r.goldenTextureName) {
+      fs.writeFileSync(path.join(ASSETS, 'textures', 'entity', `${r.goldenTextureName}.png`), writePngBuffer(r.width, r.height, r.rgbGolden));
+      console.log(`Exported coat texture ${r.goldenTextureName}.png`);
+    }
     // Write carcass piece-map JSON for Java `RemainsEntity.biteAt()`
     const mapDir = path.join(ASSETS, 'carcasses');
     fs.mkdirSync(mapDir, { recursive: true });
@@ -1352,6 +2050,48 @@ if (target === 'buffalo') {
       })),
     };
     const outPath = path.join(outDir, 'buffalo_peelable_preview.json');
+    fs.writeFileSync(outPath, JSON.stringify(bundle));
+    console.log(`Wrote peelable preview bundle: ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB)`);
+  } else if (cmd === 'game') {
+    writeGameAssets(data);
+  }
+} else if (target === 'impala') {
+  const data = buildImpalaAll();
+  if (cmd === 'preview') {
+    const outDir = path.join(ROOT, 'references', 'workshop', 'carcasses');
+    fs.mkdirSync(outDir, { recursive: true });
+    // Expand meaty models to include BOTH Cinnamon & Golden coats in preview bundle!
+    const previewModels = [];
+    for (const r of data.models) {
+      previewModels.push({
+        name: r.name, variant: r.variant, coat: 'cinnamon', kind: r.kind, scale: 1.0,
+        w: r.width, h: r.height, cubes: r.totalCubes, minY: r3(r.bounds.min[1]), maxY: r3(r.bounds.max[1]), clashes: r.clashes.length,
+        pieces: r.pieces, bones: r.bones,
+        texture: 'data:image/png;base64,' + writePngBuffer(r.width, r.height, r.rgb).toString('base64'),
+      });
+      if (r.rgbGolden) {
+        previewModels.push({
+          name: r.goldenTextureName, variant: r.variant, coat: 'golden', kind: r.kind, scale: 1.0,
+          w: r.width, h: r.height, cubes: r.totalCubes, minY: r3(r.bounds.min[1]), maxY: r3(r.bounds.max[1]), clashes: r.clashes.length,
+          pieces: r.pieces, bones: r.bones,
+          texture: 'data:image/png;base64,' + writePngBuffer(r.width, r.height, r.rgbGolden).toString('base64'),
+        });
+      }
+    }
+    const bundle = {
+      species: 'Impala',
+      generated: new Date().toISOString(),
+      models: previewModels,
+      morsels: data.morsels.map(m => ({
+        id: m.id, name: m.name, label: m.label, w: m.width, h: m.height, cubes: m.totalCubes, clashes: m.clashes.length,
+        bones: m.bones, texture: 'data:image/png;base64,' + writePngBuffer(m.width, m.height, m.rgb).toString('base64'),
+      })),
+      predators: data.predators.map(p => ({
+        name: p.name, scale: p.scale, w: p.width, h: p.height, headPivot: p.headPivot, biteSocket: p.biteSocket,
+        bones: p.bones, texture: 'data:image/png;base64,' + writePngBuffer(p.width, p.height, p.rgb).toString('base64'),
+      })),
+    };
+    const outPath = path.join(outDir, 'impala_peelable_preview.json');
     fs.writeFileSync(outPath, JSON.stringify(bundle));
     console.log(`Wrote peelable preview bundle: ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB)`);
   } else if (cmd === 'game') {
