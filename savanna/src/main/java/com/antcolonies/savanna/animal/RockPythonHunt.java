@@ -382,7 +382,7 @@ final class RockPythonHunt {
         }
         sensedAt = p.tickCount;
         WarthogEntity prey = null;
-        for (WarthogEntity w : p.level().getEntitiesOfClass(WarthogEntity.class, p.getBoundingBox().inflate(FAMILY_REACH + 16.0, 24.0, FAMILY_REACH + 16.0),
+        for (WarthogEntity w : p.level().getEntitiesOfClass(WarthogEntity.class, p.getBoundingBox().inflate(FAMILY_REACH + 16.0, 24.0, FAMILY_REACH + 16.0),
                 w -> plan.site().equals(w.burrow()) && canTake(w))) {
             if (prey == null || w.distanceToSqr(p) < prey.distanceToSqr(p)) {
                 prey = w;
