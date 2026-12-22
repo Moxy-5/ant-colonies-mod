@@ -65,6 +65,8 @@ was made alone, to be glued to any hunter later. Its trunk was one stiff block, 
 - **A cause for everything,** and something that turns the story: a sound, a slip, a foot lifted at the wrong moment.
 - **The face tells it first:** ears, eyes and jaw show fear, hunger or relief just before the body moves. A look back while fleeing.
 - **Stillness is chosen.** A dead still beat before a joke or a strike. In a long hold she breathes, braces a foot, her tail moves.
+- **A long body lies on a line.** Draw a snake as whole lines on the ground, each piece reaching the next line in its own time. Swung
+  through the air it is a whip; where it leaves the ground it needs a curve, not a corner.
 - **An end.** What does it do when it is over? That is often what people remember.
 
 ## What spoils it

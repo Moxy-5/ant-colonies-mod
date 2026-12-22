@@ -281,7 +281,7 @@ hare's `caught_python_hare`. Made at python 1.0 and hare 1.0, 14.9 s (the piglet
   hare starts beside the python's thick middle, not in front of its snout as the young warthogs do:** 1.06 blocks ahead of the
   python's own middle point and 0.48 to its right, turned 127 degrees left of the python's heading (row 0 of `b` in the
   duet table). It walks there by itself; the last bit is the duet's own lead-in.
-- **The ground.** Flat, dry, 160 half-block squares under the two bodies (about 40 blocks; the piglet's need 65), all within 4.5 blocks.
+- **The ground.** Flat, dry, 80 half-block squares under the two bodies, less than half of what the piglet's needs (167), all within 4.5 blocks.
 - **Sizes.** The hare stands on the python's back and falls into its loop, so the python should be 0.9 to 1.1 of the model. Bigger, the
   hare's feet sink into the back; smaller, it stands on air (about 0.7 px for each tenth). A smaller or bigger python takes another prey.
 - **Broken off** (a player hits one of them, or the ground is changed): before `hare_limp` the hare runs; after it, it drops dead there.
