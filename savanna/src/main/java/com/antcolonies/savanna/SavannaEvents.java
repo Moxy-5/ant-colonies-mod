@@ -66,6 +66,7 @@ public class SavannaEvents {
         event.put(SavannaEntities.WARTHOG.get(), com.antcolonies.savanna.animal.WarthogEntity.createAttributes().build());
         event.put(SavannaEntities.LEOPARD_TORTOISE.get(), com.antcolonies.savanna.animal.LeopardTortoiseEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BADGER.get(), com.antcolonies.savanna.animal.HoneyBadgerEntity.createAttributes().build());
+        event.put(SavannaEntities.AFRICAN_ELEPHANT.get(), com.antcolonies.savanna.animal.AfricanElephantEntity.createAttributes().build());
         event.put(SavannaEntities.IMPALA.get(), com.antcolonies.savanna.animal.ImpalaEntity.createAttributes().build());
         event.put(SavannaEntities.GEMSBOK.get(), com.antcolonies.savanna.animal.GemsbokEntity.createAttributes().build());
         event.put(SavannaEntities.CHEETAH.get(), com.antcolonies.savanna.animal.CheetahEntity.createAttributes().build());
@@ -604,6 +605,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.WARTHOG_SPAWN_EGG);
             event.accept(SavannaItems.LEOPARD_TORTOISE_SPAWN_EGG);
             event.accept(SavannaItems.HONEY_BADGER_SPAWN_EGG);
+            event.accept(SavannaItems.AFRICAN_ELEPHANT_SPAWN_EGG);
             event.accept(SavannaItems.IMPALA_SPAWN_EGG);
             event.accept(SavannaItems.GEMSBOK_SPAWN_EGG);
             event.accept(SavannaItems.CHEETAH_SPAWN_EGG);

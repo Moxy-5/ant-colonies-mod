@@ -436,6 +436,9 @@ public final class WarthogDen {
                 continue;
             }
             double d = e.position().distanceTo(mouth);
+            if (e instanceof AfricanElephantEntity && d >= w.noticeReach(e)) {
+                continue;                                    // one feeding by keeps nobody down: it is minded only close to
+            }
             if (d < bestD) {
                 bestD = d;
                 best = e;

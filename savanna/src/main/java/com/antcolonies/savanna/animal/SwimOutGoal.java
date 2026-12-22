@@ -32,26 +32,41 @@ public final class SwimOutGoal extends Goal {
     static final double PADDLE = 0.05;
     private final PathfinderMob mob;
     private final double pace;
+    /** A tall one wades: it swims out only from water deeper than this, standing on the bed or not (blocks; 0: any it floats in). */
+    private final double wades;
     @Nullable
     private Vec3 shore;
     private int lookedAt = -LOOK_EVERY;
 
     /** Swims out at this pace (its move control's share of its speed). */
     public SwimOutGoal(PathfinderMob mob, double pace) {
+        this(mob, pace, 0.0);
+    }
+
+    /**
+     * The same for one tall enough to stand in deep water: from {@code wades} blocks on it goes ashore, for its routes run at
+     * the water's top and one on the bed 2 blocks under never gets along them (the elephant, 2026-12-21).
+     */
+    public SwimOutGoal(PathfinderMob mob, double pace, double wades) {
         this.mob = mob;
         this.pace = pace;
+        this.wades = wades;
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
     @Override
     public boolean canUse() {
-        return mob.isAlive() && mob.isInWater() && !mob.onGround() && mob.getFluidHeight(FluidTags.WATER) > 0.5 * mob.getScale();
+        return mob.isAlive() && mob.isInWater() && (wades > 0.0 ? tooDeep() : !mob.onGround() && mob.getFluidHeight(FluidTags.WATER) > 0.5 * mob.getScale());
     }
 
     /** Once swimming it keeps on until out (heaved up against the bank it is shallow for a moment; stopping there it slid back, 2026-11-25). */
     @Override
     public boolean canContinueToUse() {
-        return mob.isAlive() && mob.isInWater() && !mob.onGround();
+        return mob.isAlive() && mob.isInWater() && (!mob.onGround() || tooDeep());
+    }
+
+    private boolean tooDeep() {
+        return wades > 0.0 && mob.getFluidHeight(FluidTags.WATER) > wades;
     }
 
     @Override
@@ -95,6 +110,7 @@ public final class SwimOutGoal extends Goal {
         BlockPos at = mob.blockPosition();
         Vec3 best = null;
         double bestD = Double.MAX_VALUE;
+        int highest = at.getY() + 3 + (wades > 0.0 ? (int) mob.getFluidHeight(FluidTags.WATER) : 0);   // (from the water's top, for one deep in it)
         for (int dx = -SHORE_REACH; dx <= SHORE_REACH; dx++) {
             for (int dz = -SHORE_REACH; dz <= SHORE_REACH; dz++) {
                 BlockPos column = at.offset(dx, 0, dz);
@@ -103,7 +119,7 @@ public final class SwimOutGoal extends Goal {
                 }
                 BlockPos cell = GroundTop.cell(level, column);
                 if (!level.getFluidState(cell).isEmpty() || !level.getFluidState(cell.below()).isEmpty()
-                        || cell.getY() > at.getY() + 3) {
+                        || cell.getY() > highest) {
                     continue;                               // water, or a cliff it could never climb
                 }
                 double d = dx * dx + dz * dz;

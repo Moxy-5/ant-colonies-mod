@@ -205,6 +205,7 @@ public class SavannaClientEvents {
         event.registerEntityRenderer(SavannaEntities.WARTHOG.get(), WarthogRenderer::new);
         event.registerEntityRenderer(SavannaEntities.LEOPARD_TORTOISE.get(), LeopardTortoiseRenderer::new);
         event.registerEntityRenderer(SavannaEntities.HONEY_BADGER.get(), HoneyBadgerRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.AFRICAN_ELEPHANT.get(), AfricanElephantRenderer::new);
         event.registerEntityRenderer(SavannaEntities.IMPALA.get(), ImpalaRenderer::new);
         event.registerEntityRenderer(SavannaEntities.GEMSBOK.get(), GemsbokRenderer::new);
         event.registerEntityRenderer(SavannaEntities.CHEETAH.get(), CheetahRenderer::new);
