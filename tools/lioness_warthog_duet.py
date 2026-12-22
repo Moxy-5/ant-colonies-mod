@@ -347,10 +347,10 @@ def w_sit(up=0.0, tired=0.0, pull=0.0):
     pl = S.place(-58, 0, 172)
     p = base(W)
     body(W, p, pl, 172, 36 - 11 * up - 4 * tired + 8 * pull, 5 + 4 * tired)
-    rots(p, chest=(-4, 0, 0), hips=(-8, 0, 0), neck=(-14 + 12 * up + 8 * tired - 6 * pull, 14 - 16 * up, 0), head=(-20 + 8 * up + 6 * tired - 6 * pull, 8 - 18 * up, 6 - 8 * up))
-    flag(p, 0.95 - 0.12 * tired, 26)
+    rots(p, chest=(-4, 0, 0), hips=(-8, 0, 0), neck=(-10 + 10 * up + 6 * tired - 5 * pull, 16 - 18 * up, 0), head=(-10 + 2 * up + 2 * tired - 5 * pull, 16 - 26 * up, 6 - 8 * up))
+    flag(p, 0.95 - 0.12 * tired, 68)
     mane(p, 0.5 + 0.4 * up)
-    face_w(p, 1.0 - 0.5 * tired, 24 - 8 * tired, 0.3 * tired, 1.0 - 1.4 * tired)
+    face_w(p, 1.0 - 0.5 * tired, 14 + 10 * up - 3 * tired + 4 * pull, 0.3 * tired, 1.0 - 1.4 * tired)
     W.put(p, pl, "hips", None, S(-55 - 2.4 * up + 1.4 * pull, 5.0 + 1.0 * up, 0))
     foot(W, p, pl, "hl", -60.5, -3.6, bent=(-80, 60, -60, 0))
     foot(W, p, pl, "hr", -58.5, 4.0, bent=(-80, 60, -60, 0))
@@ -366,7 +366,7 @@ def w_heave(a=1.0):
     p = base(W)
     body(W, p, pl, yaw, 10, -4)
     rots(p, chest=(-4, 6, 0), hips=(4, 6, 0), neck=(-10, 14, 0), head=(-14, 16, 14))
-    flag(p, 1.0, 22 + 60 * max(0.0, 0.6 - a))
+    flag(p, 1.0, 55 + 20 * max(0.0, 1.0 - 2.0 * a))
     mane(p, 0.9)
     face_w(p, 0.9, 28, 0, 1.2)
     h = (-59 - 4 * a, -5 * a)
@@ -406,6 +406,9 @@ def w_slip():
     return p, pl2
 
 
+SINK = -26.0                                                         # the two upper legs hang, once nobody holds them
+
+
 def w_down(limp=0.0):
     """On its left side, its back to her."""
     pl = S.place(-60, 2, 180)
@@ -419,9 +422,9 @@ def w_down(limp=0.0):
     W.put(p, pl, "hips", None, S(-57, 5, 1))
     W.drop(p, pl, sink=0.2)
     limb(W, p, "fl", -6 - 22 * k, -22 + 26 * k, 56 - 22 * k, 26 - 12 * k)
-    limb(W, p, "fr", -34 - 6 * k, -30 + 20 * k, 74 - 28 * k, 24 - 10 * k)
+    limb(W, p, "fr", (-20 - 20 * k, 0, SINK * limp), -46 + 36 * k, 86 - 40 * k, 24 - 10 * k)
     limb(W, p, "hl", 16 - 34 * k, 4 + 24 * k, -8 - 12 * k, 14 - 8 * k)
-    limb(W, p, "hr", -20 - 8 * k, 44 - 6 * k, -36 + 8 * k, 14 - 8 * k)
+    limb(W, p, "hr", (-34 + 6 * k, 0, SINK * limp), 52 - 14 * k, -36 + 8 * k, 14 - 8 * k)
     return p, pl
 
 
@@ -490,8 +493,8 @@ def l_plough(back=0.0, tug=0.0):
     w = w_plough(back)
     pl = S.place(-10, -1, 0)
     p = base(L)
-    body(L, p, pl, 2 - 3 * tug, 8 + 5 * back - 2 * tug)
-    rots(p, chest=(2 + 4 * tug, -4 * tug, -4), waist=(-2 - 4 * back, 0, 0), hips=(-8 - 6 * back, 3 * tug, 0), neck=(-10 + 4 * tug, 5, 0), head=(8 + 4 * tug, 2, 3))
+    body(L, p, pl, 2 - 3 * tug, 9 + 3 * back - 1.5 * tug)
+    rots(p, chest=(2 + 4 * tug, -4 * tug, -4), waist=(-2 - 4 * back, 0, 0), hips=(-8 - 6 * back, 3 * tug, 0), neck=(-8 + 2 * tug, 5, 0), head=(26 + 6 * tug - 4 * back, 0, 3))
     face_l(p, 14 + 8 * tug, 0.9 - 0.3 * back, 0.3 * back, 0.7 - 1.2 * tug, 1.1 + 0.25 * tug)
     L.put(p, pl, "hips", None, S(-19.0 - 1.0 * back + 1.0 * tug, 8.6 - 0.4 * back, -2))
     foot(L, p, pl, "bl", -6, 5, bent=SAT, toe=14)
@@ -534,7 +537,7 @@ def l_wedge(tip=0.0):
     face_l(p, 26, 0.15, -0.15, -1, 1.5)
     L.put(p, pl, "hips", None, S(-34, 14.0, 0))
     foot(L, p, pl, "bl", -31, 5)
-    foot(L, p, pl, "br", -44, -6, toe=-34, up=4.0, bent=(20, 10, -10, 0))
+    foot(L, p, pl, "br", -40, -6, toe=-30, up=1.6, bent=(-10, 40, -30, 0))
     limb(L, p, "fl", (-52, 0, -14), -48, 112)
     limb(L, p, "fr", 6, -92, 118)
     tail(p, (60, 14, 0), (10, 18, 0), (-10, 20, 0), (-20, 16, 0), (-20, 12, 0))
@@ -611,7 +614,7 @@ def l_land():
 
 
 PAW_R = ("hips", [1.0, 12.8, 4.6], [0.1, 1, 0])
-PAW_L = ("waist", [-0.6, 13.2, -0.4], [-0.1, 1, 0])
+PAW_L = ("waist", [-0.6, 14.4, 1.6], [-0.1, 1, 0])
 
 
 def l_crush():
@@ -658,8 +661,8 @@ def l_brace(w=None, back=0.0):
     """She SITS: rump on the ground, thighs folded, forelegs stemmed out ahead of her, two weights leaning away from each other over
     one pair of jaws. back: how hard she hauls."""
     return _hold(w or w_sit(), 155, 17 + 5 * back, 7.7 - 0.3 * back, (155, -10), (155, -10), dict(chest=(6, 0, 0), waist=(-8 - 2 * back, 0, 0), hips=(-16 - 4 * back, 0, 0), neck=(2 - 8 * back, 0, 0)),
-                 ((12, 7, B_), (8, -7, B_), (27, 7.5, dict(bent=(-34, -4, 10))), (22.5, -6, dict(bent=(-30, -4, 10)))),
-                 ((40, 0, 0), (20, 0, 0), (10, 4, 0), (4, 6, 0), (0, 6, 0)), 0.5 + 0.3 * back)
+                 ((12, 7, B_), (8, -7, B_), (25, 11, dict(bent=(-34, -4, 10))), (22.5, -6, dict(bent=(-30, -4, 10)))),
+                 ((74 + 18 * back, 6, 0), (16, 8, 0), (-2, 8, 0), (-12, 8, 0), (-14, 8, 0)), 0.5 + 0.3 * back)
 
 
 def hips_of(got):
@@ -669,7 +672,7 @@ def hips_of(got):
 
 def l_thrown(w):
     """The heave comes in at her mouth: her head goes with it, then her shoulders, and her hips have not heard yet."""
-    h = hips_of(l_brace(w_sit(0.0, 0.0, 0.5), 0.7))
+    h = hips_of(l_brace(w_sit(0.0, 0.0, 0.8), 0.9))
     return _hold(w, 153, 12, 8.6, (150, -2), (150, -2, 14), dict(chest=(-4, -10, 6), waist=(-2, -6, 2), hips=(-10, 0, 0), neck=(0, -14, 0)),
                  ((12, 7, B_), (8, -7, B_), (26, 7, F), (21, -6, F)), ((40, -6, 0), (20, -10, 0), (8, -10, 0), (0, -8, 0), (0, -6, 0)), 0.9, None, h)
 
@@ -685,6 +688,17 @@ def l_tip(w=None, y=8.0, down=-30):
     """Her head follows it down; the rest of her does not move."""
     return _hold(w or w_tip(), 160, 17, y, (158, down), (158, down, 10), dict(chest=(4, 0, 0), waist=(-6, 0, 0), hips=(-20, 0, 6), neck=(22, 0, 0)),
                  ((13, 8, B_), (9, -8, B_), (22, 8, F), (17, -7, F)), ((30, 10, 0), (0, 14, 0), (0, 14, 0), (4, 12, 0), (8, 10, 0)), 0.8)
+
+
+def l_half():
+    """On the way down: one elbow has it, the other not yet."""
+    (p, a), (q, b) = l_look(), l_elbows()
+    out = {}
+    for n in p.keys() | q.keys():
+        out[n] = {c: [0.5 * (u + v) for u, v in zip(p.get(n, {}).get(c, [0.0] * 3), q.get(n, {}).get(c, [0.0] * 3))] for c in p.get(n, {}).keys() | q.get(n, {}).keys()
+                  if c != "scale"}
+    hk.add(out, "chest", rotation=[0, 0, 7])
+    return out, tuple(0.5 * (u + v) for u, v in zip(a, b))
 
 
 def l_look():
@@ -747,30 +761,39 @@ def _round(g, deg=TURN):
     return swung(_far(g), deg, _hub())
 
 
+def _heave():
+    """It turns itself, hoof by hoof, rump up first and the front after, and she goes with it because her teeth are in it: twice as far
+    round as she can hold, and then she has it half way back."""
+    return [(t, _round(moved(w_heave(a), 0, ds, dy), deg)) for t, a, deg, ds, dy in
+            ((6.97, 0.10, 0, 3, 1.2), (7.09, 0.42, -4, 2, 0.4), (7.21, 0.66, -12, 0, 0.8), (7.35, 0.74, -21, 0, 0.0), (7.49, 0.52, -28, 0, 0.5), (7.62, 0.20, TURN, 0, 0.0))]
+
+
 def _keys():
     far, end = _far, _round
     KEYS_W = {
         0.0: w_graze(0.0), 0.40: w_graze(0.40, -7), 0.62: w_listen(), 0.92: w_listen(), 1.06: w_fright(), 1.16: w_fright(), 1.36: w_caught(),
-        1.54: moved(w_plough(0.5), -7), 1.63: moved(w_plough(1.0), -6.4), 1.76: moved(w_plough(), 0), 1.85: moved(w_plough(1.0), 0.6), 1.97: moved(w_plough(), 6.6), 2.05: moved(w_plough(1.0), 7.2), 2.17: moved(w_plough(0.2), 11.5),
+        # (three lurches and no two alike: a big one, a small one, a long strain that goes nowhere, and the one that breaks into the whirl)
+        1.52: moved(w_plough(0.5), -7), 1.62: moved(w_plough(1.0), -6.4), 1.74: moved(w_plough(), 1.0), 1.81: moved(w_plough(0.7), 1.4), 1.88: moved(w_plough(0.3), 3.6), 1.96: moved(w_plough(1.0), 3.9), 2.08: moved(w_plough(1.25), 4.1), 2.19: moved(w_plough(0.1), 12.0),
         2.32: moved(w_whirl(), 8.5), 2.42: moved(w_wedge(0.0), 28), 2.49: moved(w_wedge(0.2, 1.0), 26.5), 2.60: moved(w_wedge(), 25.5), 2.70: moved(w_wedge(1.0, 0.5), 25), 2.84: moved(w_wedge(0.6), 25), 3.04: moved(w_wedge(0.15), 21),
         3.30: moved(w_stand(), 13), 3.72: moved(w_stand(), 13), 3.92: moved(w_stand(1.0), 14.5), 4.10: w_charge(8, 0.5), 4.28: w_charge(-12, 2, 0.7), 4.46: w_charge(-34, 3, 0.0), 4.64: w_charge(-54, 2, 0.6),
-        4.82: far(w_land(), 8), 4.95: far(w_crush(), 1), 5.12: far(w_crush(), -0.5), 5.34: far(w_sit()), 5.62: far(w_sit()), 5.78: far(w_sit(0.0, 0.0, 1.0)), 5.98: far(w_sit(0.0, 0.0, 0.8)), 6.08: far(w_sit(1.0)), 6.30: far(w_sit(0.0, 0.0, 0.2)),
-        6.50: far(w_sit(0.0, 0.0, 0.9)), 6.64: far(w_sit(0.0, 0.0, 0.5)), 6.86: far(w_sit(0.0, 0.0, 0.5)), 6.95: moved(far(w_heave(0.4)), 0, 4, 1.0), 7.06: _round(moved(w_heave(0.9), 0, 2), -5), 7.20: _round(w_heave(0.7), -15), 7.36: _round(w_heave(0.5), -26),
-        7.54: _round(w_heave(0.15), TURN), 7.76: end(w_sit(0.0, 0.4)), 7.98: end(w_sit(0.0, 0.5)), 8.08: end(w_sit(0.55, 0.6)), 8.26: end(w_sit(0.0, 0.8, 0.3)), 8.56: end(w_slip()), 8.72: end(w_tip()), 8.86: end(w_down()), 9.62: end(w_down()),
-        9.92: end(w_down(0.45)), 10.34: end(w_down(1.0)), LEN: end(w_down(1.0))}
+        4.82: far(w_land(), 8), 4.95: far(w_crush(), 1), 5.12: far(w_crush(), -0.5), 5.34: far(w_sit()), 5.62: far(w_sit()), 5.78: far(w_sit(0.0, 0.0, 1.0)), 5.98: far(w_sit(0.0, 0.0, 0.8)), 6.08: far(w_sit(1.0)), 6.28: far(w_sit(0.1, 0.0, 0.0)),
+        6.48: far(w_sit(0.0, 0.0, 1.3)), 6.68: far(w_sit(0.0, 0.0, 1.2)), 6.86: far(w_sit(0.0, 0.0, 0.8)),
+        **{t: g for t, g in _heave()}, 7.76: end(w_sit(0.0, 0.4)), 7.98: end(w_sit(0.0, 0.5)), 8.08: end(w_sit(0.55, 0.6)), 8.26: end(w_sit(0.0, 0.8, 0.3)), 8.56: end(w_slip()), 8.72: end(w_tip()), 8.86: end(w_down()), 9.24: end(w_down(0.1)), 9.56: end(w_down(0.45)),
+        9.80: end(w_down(0.75)), 10.20: end(w_down(1.0)), LEN: end(w_down(1.0))}
     dn = w_down()
     KEYS_L = {
-        0.0: l_flat(), 0.45: l_flat(), 0.96: l_coil(), 1.16: l_rush(), 1.36: l_grab(), 1.58: moved(l_plough(0.6), -7), 1.67: moved(l_plough(1.0), -6.4), 1.77: moved(l_plough(0.2, 1.0), -2.0), 1.89: moved(l_plough(1.0), 0.6), 1.99: moved(l_plough(0.2, 1.0), 5.0),
-        2.09: moved(l_plough(1.0), 7.2), 2.19: moved(l_plough(0.0, 0.8), 10.0), 2.33: moved(l_slack(), 6), 2.45: moved(l_slack(1.0), 5.5), 2.51: moved(l_slack(1.0), 5, 0, -1.0), 2.62: moved(l_wedge(), 26, 0, 0.8), 2.71: moved(l_wedge(7.0), 25, 0, 1.0), 2.80: moved(l_wedge(-2.0), 22, 0, 0.6),
-        2.93: l_back((-24, 13.4, 0), 24, -7, -10, -16, -25, 1.5), 3.06: l_back((-41, 12.6, 0), 12, -15, -18, -35, -45), 3.17: moved(l_stand(1.7), 10), 3.38: moved(l_stand(), 10), 3.72: moved(l_stand(), 10), 3.94: moved(l_stand(0.8), 10), 4.15: moved(l_stand(1.6), 10),
+        0.0: l_flat(), 0.45: l_flat(), 0.96: l_coil(), 1.16: l_rush(), 1.36: l_grab(), 1.56: moved(l_plough(0.6), -7), 1.66: moved(l_plough(0.8), -6.4), 1.78: moved(l_plough(0.2, 1.0), -0.6), 1.85: moved(l_plough(0.5, 0.2), 1.4), 1.92: moved(l_plough(0.3, 0.5), 3.0),
+        2.00: moved(l_plough(0.9), 3.9), 2.11: moved(l_plough(1.2), 4.0), 2.21: moved(l_plough(0.0, 1.2), 10.4), 2.33: moved(l_slack(), 6), 2.45: moved(l_slack(1.0), 5.5), 2.51: moved(l_slack(1.0), 5, 0, -1.0), 2.62: moved(l_wedge(), 26, 0, 0.8), 2.71: moved(l_wedge(7.0), 25, 0, 1.0), 2.80: moved(l_wedge(-2.0), 22, 0, 0.6),
+        # (the forepaws have the ground first, and only then does all of her come down on them, below where she will stand, and up again)
+        2.94: l_back((-27, 13.6, 0), 21, -9, -12, -19, -28, 1.5), 3.10: l_back((-48.5, 12.0, 0), 10, -29, -28, -45, -53), 3.25: moved(l_stand(2.1), 10), 3.46: moved(l_stand(), 10), 3.72: moved(l_stand(), 10), 3.94: moved(l_stand(0.8), 10), 4.15: moved(l_stand(1.6), 10),
         4.30: l_up((-50, 11.8, -5), 20, 32, ((6, 0, -8), -78, 54), ((30, 0, 8), -88, 60), head=(20, 8, 0), lean=4),
-        4.44: l_up((-48, 13.0, -11), 76, 43, ((4, 0, -12), -84, 60), ((34, 0, 12), -80, 50), head=(36, 14, 6), neck=(28, 4, 0), lean=7),
-        4.60: l_up((-43, 13.4, -13), 126, 36, ((-34, 0, -12), -60, 50), ((-44, 0, 8), -44, 44), head=(32, 6, 0), neck=(20, 0, 0)),
+        4.44: l_up((-48, 13.0, -11), 76, 43, ((14, 0, -12), -98, 74), ((-22, 0, 10), -52, 66), head=(36, 14, 6), neck=(28, 4, 0), lean=7),
+        4.60: l_up((-43, 13.4, -13), 126, 36, ((4, 0, -12), -88, 78), ((-42, 0, 8), -34, 62), head=(32, 6, 0), neck=(20, 0, 0)),
         4.82: far(l_land(), 8), 4.95: far(l_crush(), 1), 5.04: far(l_crush(), 0), 5.28: far(l_brace()), 5.60: far(l_brace()), 5.72: far(l_brace(w_sit(0.0, 0.0, 1.0), 1.0)), 5.98: far(l_brace(w_sit(0.0, 0.0, 0.8), 0.9)), 6.15: far(l_brace(w_sit(1.0))),
-        6.34: far(l_brace(w_sit(0.0, 0.0, 0.2), 0.4)), 6.44: far(l_brace(w_sit(0.0, 0.0, 0.9), 0.9)), 6.60: far(l_brace(w_sit(0.0, 0.0, 0.5), 0.7)), 6.87: far(l_brace(w_sit(0.0, 0.0, 0.5), 0.7)),
-        6.97: far(l_thrown(moved(w_heave(0.4), 0, 4, 1.0))), 7.10: _round(l_walk(moved(w_heave(0.9), 0, 2), 0.7, 158, 10.6), -5), 7.24: _round(l_walk(w_heave(0.7), 1.0), -15), 7.40: _round(l_walk(w_heave(0.5), 0.8), -26), 7.58: _round(l_walk(w_heave(0.15), 0.3, 156, 10.2), TURN),
+        6.32: far(l_brace(w_sit(0.1), 0.2)), 6.47: far(l_brace(w_sit(0.0, 0.0, 1.3), 1.25)), 6.68: far(l_brace(w_sit(0.0, 0.0, 1.2), 1.25)), 6.86: far(l_brace(w_sit(0.0, 0.0, 0.8), 0.9)),
+        6.97: far(l_thrown(moved(w_heave(0.10), 0, 3, 1.2))), **{t: l_walk(g, *o) for (t, g), o in zip(_heave()[1:], ((0.5, 153, 9.4), (0.9, 147, 10.8), (1.0, 141, 11.4), (0.7, 132, 11.0), (0.3, 122, 10.0)))},
         7.80: end(l_brace(w_sit(0.0, 0.4), 0.3)), 8.00: end(l_brace(w_sit(0.0, 0.5), 0.4)), 8.14: end(l_brace(w_sit(0.55, 0.6), 0.1)), 8.28: end(l_brace(w_sit(0.0, 0.8, 0.3), 0.8)), 8.56: end(l_brace(w_slip(), 0.4)), 8.72: end(l_tip()), 8.88: end(l_tip(dn, 7.8, -40)),
-        9.55: end(l_tip(dn, 7.8, -40)), 9.92: end(l_look()), 10.10: end(l_look()), 10.40: end(l_elbows()), 10.52: end(l_elbows()), 10.70: end(l_rest()), LEN: end(l_rest())}
+        9.44: end(l_tip(dn, 7.8, -40)), 9.78: end(l_look()), 9.96: end(l_look()), 10.22: end(l_half()), 10.46: end(l_elbows()), 10.56: end(l_elbows()), 10.80: end(l_rest()), LEN: end(l_rest())}
     return KEYS_L, KEYS_W
 
 
@@ -803,19 +826,19 @@ def feet_rows():
     G = at_key
     # --- hers
     r = {}
-    r["fl"] = [(0.0, 1.00, *G(L, 0.0, "fl")), (1.10, 1.16, "free"), (1.26, 1.42, *G(L, 1.36, "fl", lift=1)), (1.56, 1.66, *G(L, 1.58, "fl", lift=1.5, toe=8)), (1.80, 1.88, *G(L, 1.89, "fl", toe=8)), (2.02, 2.08, *G(L, 2.09, "fl", toe=8)), (2.18, 2.28, *G(L, 2.19, "fl", toe=8)),
-               (2.42, 2.90, "free"), (3.10, 4.10, *G(L, 3.17, "fl", lift=0.6)), (4.22, 4.66, "free"), (4.84, 5.02, "hide", PAW_L[0], PAW_L[1], {"sole": PAW_L[2]}), (5.20, 6.92, *G(L, 5.28, "fl", lift=1.5)),
-               (7.04, 7.20, *G(L, 7.10, "fl", lift=1.5)), (7.32, 7.46, *G(L, 7.40, "fl", lift=1.5)), (7.62, 9.58, *G(L, 7.80, "fl", lift=1.5))]
-    r["fr"] = [(0.0, 0.98, *G(L, 0.0, "fr")), (1.06, 1.20, "free"), (1.33, 2.15, "hide", RUMP[0], RUMP[1], {"sole": RUMP[2]}), (2.22, 2.92, "free"), (3.14, 3.26, *G(L, 3.17, "fr", lift=0.6)), (3.38, 3.82, "free"), (3.94, 4.06, *G(L, 4.15, "fr", lift=0)), (4.20, 4.62, "free"),
-               (4.80, 5.06, "hide", PAW_R[0], PAW_R[1], {"sole": PAW_R[2]}), (5.26, 6.98, *G(L, 5.28, "fr", lift=1.5)), (7.12, 7.30, *G(L, 7.24, "fr", lift=1.5)), (7.42, 7.60, *G(L, 7.58, "fr", lift=1.5)), (7.74, 9.72, *G(L, 7.80, "fr", lift=1))]
-    r["bl"] = [(0.0, 0.60, *G(L, 0.0, "bl")), (0.74, 1.12, *G(L, 0.96, "bl", lift=1)), (1.28, 1.40, *G(L, 1.36, "bl", lift=2)), (1.56, 1.67, *G(L, 1.58, "bl", lift=2, toe=14)), (1.80, 1.89, *G(L, 1.89, "bl", toe=14)), (2.02, 2.09, *G(L, 2.09, "bl", toe=14)), (2.19, 2.30, *G(L, 2.19, "bl", toe=10)),
-               (2.40, 2.84, *G(L, 2.62, "bl", lift=1)), (2.95, 2.98, *G(L, 2.93, "bl", lift=1)), (3.09, 3.11, *G(L, 3.06, "bl", lift=1.0)), (3.22, 4.12, *G(L, 3.17, "bl")), (4.24, 4.42, *G(L, 4.44, "bl", lift=1)), (4.54, 4.66, *G(L, 4.60, "bl", lift=1.2)), (4.80, 4.86, *G(L, 4.82, "bl", lift=1)),
-               (5.00, 5.06, *G(L, 4.95, "bl", lift=0)), (5.22, 6.98, *G(L, 5.28, "bl", lift=1.2)), (7.10, 7.24, *G(L, 7.10, "bl", lift=1.5)), (7.34, 7.46, *G(L, 7.40, "bl", lift=1.5)), (7.58, 7.66, *G(L, 7.58, "bl", lift=1.2)), (7.80, 9.74, *G(L, 7.80, "bl", lift=1))]
-    r["br"] = [(0.0, 0.80, *G(L, 0.0, "br")), (0.92, 1.14, *G(L, 0.96, "br", lift=1)), (1.34, 1.70, *G(L, 1.58, "br", lift=2, toe=14)), (1.83, 1.91, *G(L, 1.89, "br", toe=14)), (2.05, 2.11, *G(L, 2.09, "br", toe=14)), (2.21, 2.46, *G(L, 2.19, "br", toe=10)), (2.60, 2.84, "free"),
-               (2.97, 3.00, *G(L, 2.93, "br", lift=1)), (3.12, 3.14, *G(L, 3.06, "br", lift=1.0)), (3.25, 4.18, *G(L, 3.17, "br")), (4.30, 4.36, *G(L, 4.30, "br", lift=1)), (4.46, 4.60, *G(L, 4.60, "br", lift=1.2)), (4.76, 4.90, *G(L, 4.82, "br", lift=1)),
-               (5.02, 5.12, *G(L, 4.95, "br", lift=0)), (5.28, 6.10, *G(L, 5.28, "br", lift=1.2)), (6.17, 6.22, *G(L, 5.28, "br", -3.5)), (6.36, 7.06, *G(L, 5.28, "br", lift=1.5)), (7.20, 7.34, *G(L, 7.24, "br", lift=1.8)), (7.46, 7.58, *G(L, 7.58, "br", lift=1.8)), (7.72, 9.66, *G(L, 7.80, "br", lift=1))]
-    for tag, a, b in (("br", 9.82, 10.66), ("bl", 9.96, 10.66), ("fr", 10.04, 10.66), ("fl", 10.20, 10.66)):
-        r[tag] += [(a, b, *G(L, LEN, tag, lift=1.4)), (11.0, LEN, "free")]
+    r["fl"] = [(0.0, 1.00, *G(L, 0.0, "fl")), (1.10, 1.16, "free"), (1.26, 1.42, *G(L, 1.36, "fl", lift=1)), (1.54, 1.67, *G(L, 1.56, "fl", lift=1.5, toe=8)), (1.80, 1.86, *G(L, 1.85, "fl", toe=8)), (1.94, 2.12, *G(L, 2.00, "fl", toe=8)), (2.22, 2.28, *G(L, 2.21, "fl", toe=8)),
+               (2.42, 2.90, "free"), (3.09, 4.10, *G(L, 3.25, "fl", lift=0.6)), (4.22, 4.66, "free"), (4.84, 5.02, "hide", PAW_L[0], PAW_L[1], {"sole": PAW_L[2]}), (5.20, 6.94, *G(L, 5.28, "fl", lift=1.5)),
+               (7.02, 7.08, *G(L, 6.97, "fl", lift=0)), (7.20, 7.32, *G(L, 7.21, "fl", lift=1.5)), (7.44, 7.56, *G(L, 7.49, "fl", lift=1.5)), (7.70, 9.50, *G(L, 7.80, "fl", lift=1.5))]
+    r["fr"] = [(0.0, 0.98, *G(L, 0.0, "fr")), (1.06, 1.20, "free"), (1.33, 2.15, "hide", RUMP[0], RUMP[1], {"sole": RUMP[2]}), (2.22, 2.92, "free"), (3.13, 3.30, *G(L, 3.25, "fr", lift=0.6)), (3.46, 3.82, "free"), (3.94, 4.06, *G(L, 4.15, "fr", lift=0)), (4.20, 4.62, "free"),
+               (4.80, 5.06, "hide", PAW_R[0], PAW_R[1], {"sole": PAW_R[2]}), (5.26, 7.02, *G(L, 5.28, "fr", lift=1.5)), (7.14, 7.20, *G(L, 7.09, "fr", lift=1.5)), (7.32, 7.44, *G(L, 7.35, "fr", lift=1.5)), (7.56, 7.66, *G(L, 7.62, "fr", lift=1.5)), (7.80, 9.78, *G(L, 7.80, "fr", lift=1))]
+    r["bl"] = [(0.0, 0.60, *G(L, 0.0, "bl")), (0.74, 1.12, *G(L, 0.96, "bl", lift=1)), (1.28, 1.40, *G(L, 1.36, "bl", lift=2)), (1.54, 1.68, *G(L, 1.56, "bl", lift=2, toe=14)), (1.81, 1.87, *G(L, 1.85, "bl", toe=14)), (1.96, 2.13, *G(L, 2.00, "bl", toe=14)), (2.23, 2.30, *G(L, 2.21, "bl", toe=10)),
+               (2.40, 2.84, *G(L, 2.62, "bl", lift=1)), (2.95, 2.98, *G(L, 2.94, "bl", lift=1)), (3.15, 4.12, *G(L, 3.25, "bl", lift=1.6)), (4.24, 4.42, *G(L, 4.44, "bl", lift=1)), (4.54, 4.66, *G(L, 4.60, "bl", lift=1.2)), (4.80, 4.86, *G(L, 4.82, "bl", lift=1)),
+               (5.00, 5.06, *G(L, 4.95, "bl", lift=0)), (5.22, 6.44, *G(L, 5.28, "bl", lift=1.2)), (6.50, 6.54, *G(L, 5.28, "bl", 2.5, lift=0)), (6.68, 7.04, *G(L, 6.47, "bl", lift=1.5)), (7.18, 7.30, *G(L, 7.21, "bl", lift=1.5)), (7.42, 7.52, *G(L, 7.49, "bl", lift=1.5)), (7.64, 7.70, *G(L, 7.62, "bl", lift=1.2)), (7.84, 9.74, *G(L, 7.80, "bl", lift=1))]
+    r["br"] = [(0.0, 0.80, *G(L, 0.0, "br")), (0.92, 1.14, *G(L, 0.96, "br", lift=1)), (1.34, 1.70, *G(L, 1.56, "br", lift=2, toe=14)), (1.86, 2.14, *G(L, 2.00, "br", lift=0.4, toe=14)), (2.25, 2.46, *G(L, 2.21, "br", toe=10)), (2.60, 2.84, "free"),
+               (2.97, 3.00, *G(L, 2.94, "br", lift=1)), (3.18, 4.18, *G(L, 3.25, "br", lift=1.6)), (4.30, 4.36, *G(L, 4.30, "br", lift=1)), (4.46, 4.60, *G(L, 4.60, "br", lift=1.2)), (4.76, 4.90, *G(L, 4.82, "br", lift=1)),
+               (5.02, 5.12, *G(L, 4.95, "br", lift=0)), (5.28, 6.10, *G(L, 5.28, "br", lift=1.2)), (6.17, 6.22, *G(L, 5.28, "br", -3.5)), (6.36, 7.10, *G(L, 5.28, "br", lift=1.5)), (7.24, 7.40, *G(L, 7.35, "br", lift=1.8)), (7.54, 7.64, *G(L, 7.62, "br", lift=1.8)), (7.76, 9.60, *G(L, 7.80, "br", lift=1))]
+    for tag, a, b in (("br", 9.76, 10.78), ("bl", 9.92, 10.78), ("fr", 10.18, 10.78), ("fl", 10.34, 10.78)):
+        r[tag] += [(a, b, *G(L, LEN, tag, lift=1.4)), (11.04, LEN, "free")]
     # --- its
     q = {t: [] for t in W.seg}
     st = hk.steps(sw, 1.40, 2.26, 0.25, {"fl": 0.0, "hr": 0.05, "fr": 0.5, "hl": 0.55}, 0.52, 1.6, toe=0)
@@ -836,8 +859,12 @@ def feet_rows():
         q[tag] += [({"fl": 4.82, "fr": 4.80, "hl": 4.80, "hr": 4.82}[tag], 4.84, *G(W, 4.82, tag, lift=0.6)), (5.02, 5.10, *G(W, 5.12, tag))]
         q[tag] += [({"fl": 5.30, "fr": 5.24, "hl": 5.30, "hr": 5.30}[tag], {"fl": 5.70, "fr": 5.72, "hl": 6.86, "hr": 6.86}[tag], *G(W, 5.34, tag, lift=0.6))]
         if tag[0] == "f":                                            # she hauls: its forehooves scrape; it hauls: they dig in further on
-            q[tag] += [(5.80, 6.04, *G(W, 5.34, tag, 2.0)), ({"fl": 6.12, "fr": 6.16}[tag], 6.44, *G(W, 5.34, tag, -0.6, lift=0.8)), (6.52, 6.86, *G(W, 5.34, tag, 1.0))]
-        q[tag] += [(6.94, 7.00, *G(W, 6.95, tag, lift=1.2)), (7.08, 7.14, *G(W, 7.06, tag, lift=1.2)), (7.22, 7.28, *G(W, 7.20, tag, lift=1.2)), (7.38, 7.44, *G(W, 7.36, tag, lift=1.0)), (7.54, 7.60, *G(W, 7.54, tag, lift=1.0))]
+            q[tag] += [(5.80, 6.04, *G(W, 5.34, tag, 2.0)), ({"fl": 6.12, "fr": 6.16}[tag], 6.40, *G(W, 5.34, tag, -0.8, lift=0.8)), (6.54, 6.86, *G(W, 5.34, tag, 2.0))]
+        # it stamps round, one pair across and then the other: there is always something under it
+        if tag in ("fr", "hl"):
+            q[tag] += [(6.94, 7.08, *G(W, 6.97, tag, lift=1.4)), (7.17, 7.33, *G(W, 7.21, tag, lift=2.2)), (7.42, 7.57, *G(W, 7.49, tag, lift=2.0))]
+        else:
+            q[tag] += [(7.00, 7.18, *G(W, 7.09, tag, lift=2.0)), (7.28, 7.43, *G(W, 7.35, tag, lift=2.2)), (7.52, 7.64, *G(W, 7.62, tag, lift=1.8))]
         q[tag] += [(7.72, {"fl": 8.22, "fr": 8.58, "hl": 8.56, "hr": 8.56}[tag], *G(W, 7.76, tag, lift=0.8))]
     q["fl"] += [(8.56, 8.58, *G(W, 8.56, "fl", lift=0)), (8.68, LEN, "free")]
     for tag in ("fr", "hl", "hr"):
@@ -868,17 +895,17 @@ def wave(t, hz, ph=0.0):
     return math.sin(2 * math.pi * (hz * t + ph))
 
 
-HAULS = (1.66, 1.88, 2.08)                                           # the tow goes in jerks, each a little shorter
+HAULS = ((1.66, 1.0), (1.82, 0.5), (2.12, 1.3))                      # the tow goes in jerks, no two alike
 HEAVES = ((6.02, 0.8), (6.88, 0.8), (8.02, 0.5))
-KICKS = ((9.04, "hr", 1.0), (9.18, "hl", 0.8), (9.62, "hr", 0.55))
+KICKS = ((9.02, "hr", 1.0), (9.15, "hl", 0.8), (9.40, "hr", 0.6))
 
 
 def extra_w(t):
     e = {}
     chew = env(t, 0.0, 0.05, 0.42, 0.56) * wave(t, 3.0)
     hk.add(e, "jaw", [5 * chew, 0, 0])
-    for t0 in HAULS:
-        j = hit(t, t0, 0.07, 0.12)
+    for t0, a in HAULS:
+        j = a * hit(t, t0, 0.07, 0.12)
         hk.add(e, "neck", [7 * j, 0, 0])
         hk.add(e, "hips", [-4 * j, 0, 0])
     stamp = hit(t, 3.50, 0.06, 0.10)                                 # it tells her: a toss of the tusks
@@ -893,7 +920,7 @@ def extra_w(t):
     shake = env(t, 5.4, 5.7, 8.3, 8.6)                               # it pulls with all it has, and so nothing moves but this
     hk.add(e, "waist", [0.7 * shake * wave(t, 7.3), 0, 0.9 * shake * wave(t, 6.1, 0.3)])
     hk.add(e, "head", [1.6 * shake * wave(t, 6.7, 0.4), 1.2 * shake * wave(t, 5.3), 0])
-    for t0, a in ((7.10, 1.0), (7.36, 0.8)):                         # two hooks at nothing
+    for t0, a in ((7.12, 1.0), (7.38, 0.8)):                         # two hooks at nothing
         hk.add(e, "neck", [10 * hit(t, t0 - 0.09, 0.07, 0.05) * a - 12 * a * hit(t, t0, 0.06, 0.12), 0, 0])
         hk.add(e, "head", [-12 * a * hit(t, t0 + 0.02, 0.06, 0.12), 0, 8 * a * hit(t, t0, 0.06, 0.12)])
     puff = env(t, 5.4, 5.8, 9.3, 10.2) * wave(t, 2.6)
@@ -921,11 +948,13 @@ def extra_l(t):
     hk.add(e, "hips", [0, 2.2 * w * wave(t, 2.8), 3.4 * w * wave(t, 2.8, 0.1)])
     hk.add(e, "waist", [0, -1.2 * w * wave(t, 2.8), 0])
     hk.add(e, "tail_5", [0, 24 * hit(t, 0.18, 0.09, 0.16) - 18 * hit(t, 0.52, 0.08, 0.14), 0])
-    for t0 in HAULS:                                                 # each haul comes up her arm into her shoulders, then her head
-        j = hit(t, t0 + 0.04, 0.07, 0.13)
+    for t0, a in HAULS:                                              # each haul comes up her arm into her shoulders, then her head
+        j = a * hit(t, t0 + 0.04, 0.07, 0.13)
+        for i, m in enumerate((16, 8, 0, -8, -12)):
+            hk.add(e, f"tail_{i + 1}", [m * a * hit(t, t0 + 0.08 + 0.05 * i, 0.09, 0.2), 0, 0])
         hk.add(e, "chest", [5 * j, -5 * j, 0])
-        hk.add(e, "neck", [-6 * hit(t, t0 + 0.08, 0.07, 0.13), 0, 0])
-        hk.add(e, "head", [9 * hit(t, t0 + 0.10, 0.07, 0.14), 0, 4 * j])
+        hk.add(e, "neck", [-4 * a * hit(t, t0 + 0.08, 0.07, 0.13), 0, 0])
+        hk.add(e, "head", [7 * a * hit(t, t0 + 0.10, 0.07, 0.14), 0, 4 * j])
     b = hit(t, 2.53, 0.05, 0.14)                                     # THE LIFT
     hk.add(e, "head", [13 * b, 0, 0])
     hk.add(e, "neck", [-7 * b, 0, 0])
@@ -934,23 +963,26 @@ def extra_l(t):
         s = L.seg[tag]
         hk.add(e, s[0], [14 * w * wave(t, 4.2, ph), 0, 0])
         hk.add(e, s[1], [-12 * w * wave(t, 4.2, ph - 0.12), 0, 0])
-    b = env(t, 3.24, 3.4, 3.8, 4.0) * wave(t, 2.4)                   # THE STAND: only breath, and the tail's end
+    b = env(t, 3.36, 3.5, 3.8, 4.0) * wave(t, 2.4)                   # THE STAND: only breath, and the tail's end
     hk.add(e, "chest", [1.2 * b, 0, 0])
     hk.add(e, "jaw", [3.0 * b, 0, 0])
-    w = env(t, 3.24, 3.4, 3.86, 4.0)
+    w = env(t, 3.36, 3.5, 3.86, 4.0)
     hk.add(e, "tail_4", [0, 12 * w * wave(t, 1.5), 0])
     hk.add(e, "tail_5", [0, 18 * w * wave(t, 1.5, -0.15), 0])
     hk.add(e, "leg_fr_paw", [8 * w * wave(t, 1.2, 0.2), 0, 0])
     b = hit(t, 4.86, 0.06, 0.14)
     hk.add(e, "chest", [5 * b, 0, 0])
     hk.add(e, "head", [12 * hit(t, 4.93, 0.06, 0.12), 0, 0])
-    w = hit(t, 3.14, 0.05, 0.14)                                     # the landing goes through her: head and tail last
+    w = hit(t, 3.27, 0.07, 0.15)                                     # the landing goes through her: head and tail last
     hk.add(e, "neck", [9 * w, 0, 0])
-    hk.add(e, "head", [7 * hit(t, 3.18, 0.05, 0.13), 0, 0])
-    hk.add(e, "tail_1", [-14 * hit(t, 3.18, 0.06, 0.2), 0, 0])
-    b = hit(t, 10.62, 0.10, 0.40)                                    # the hips are down: one long breath out
+    hk.add(e, "head", [7 * hit(t, 3.32, 0.07, 0.15), 0, 0])
+    hk.add(e, "tail_1", [-14 * hit(t, 3.33, 0.08, 0.22), 0, 0])
+    b = hit(t, 10.76, 0.10, 0.40)                                    # the hips are down: one long breath out
     hk.add(e, "chest", [2.4 * b, 0, 0])
     hk.add(e, "neck", [3 * b, 0, 0])
+    for t0, a in ((5.68, 1.0), (6.08, -1.3), (6.42, 1.6), (8.06, -0.8), (8.24, 1.0)):   # her tail is the other end of every pull
+        for i, m in enumerate((9, 11, 13, 15, 18)):
+            hk.add(e, f"tail_{i + 1}", [0, m * a * hit(t, t0 + 0.12 + 0.05 * i, 0.12, 0.34), 0])
     shake = env(t, 5.4, 5.7, 8.4, 8.7)
     hk.add(e, "body", [0.5 * shake * wave(t, 6.4, 0.2), 0, 0.6 * shake * wave(t, 5.2)])
     hk.add(e, "chest", [0.6 * shake * wave(t, 7.1), 0, 0])
@@ -961,7 +993,7 @@ def extra_l(t):
             hk.add(e, f"tail_{i + 1}", [0, m * a * hit(t, t0 + 0.14 + 0.05 * i, 0.12, 0.34), 0])
         for ear, sg in (("ear_left", -1), ("ear_right", 1)):
             hk.add(e, ear, [-6 * a * hit(t, t0 + 0.02), 5 * sg * a * hit(t, t0 + 0.02), 0])
-    for t0, sg in ((7.10, 1), (7.36, -1)):                           # and her whole back end is thrown about by them
+    for t0, sg in ((7.12, 1), (7.38, -1)):                           # and her whole back end is thrown about by them
         hk.add(e, "chest", [-4 * hit(t, t0 + 0.04, 0.07, 0.14), 5 * sg * hit(t, t0 + 0.04, 0.07, 0.14), 0])
         hk.add(e, "waist", [0, -7 * sg * hit(t, t0 + 0.08, 0.08, 0.16), 0])
         hk.add(e, "hips", [0, -6 * sg * hit(t, t0 + 0.12, 0.09, 0.18), 4 * sg * hit(t, t0 + 0.12, 0.09, 0.18)])
@@ -979,7 +1011,7 @@ def extra_l(t):
     hk.add(e, "chest", [0.8 * b, 0, 0])
     hk.add(e, "waist", [-1.0 * b, 0, 0])
     hk.add(e, "jaw", [2.6 * b, 0, 0])
-    look = env(t, 10.78, 10.92, 11.06, 11.22)                        # is anyone coming?
+    look = env(t, 10.88, 11.0, 11.12, 11.28)                        # is anyone coming?
     hk.add(e, "neck", [0, -14 * look, 0])
     hk.add(e, "head", [-4 * look, -22 * look, 0])
     hk.add(e, "ear_left", [0, -20 * hit(t, 10.30, 0.05, 0.10), 0])
@@ -1012,8 +1044,8 @@ LEGS = [("a", b, "r", e) for t in L.seg for b, e in zip(L.seg[t], (1.0, 1.0, 0.7
 
 # The clock: a pose reached at its moment is reached softly, and a weight does not land softly. So the two are slower before a landing,
 # fastest as they strike, and slow again after it. One clock for both. (film time: story time; elsewhere they are the same)
-CLOCK = (((2.94, 2.94), (3.04, 3.02), (3.09, 3.09), (3.13, 3.17), (3.34, 3.34)), ((4.56, 4.56), (4.70, 4.66), (4.79, 4.78), (4.86, 4.90), (4.93, 4.96), (5.06, 5.06)),
-         ((10.46, 10.46), (10.56, 10.53), (10.63, 10.63), (10.68, 10.71), (10.80, 10.80)))
+CLOCK = (((4.56, 4.56), (4.70, 4.66), (4.79, 4.78), (4.86, 4.90), (4.93, 4.96), (5.06, 5.06)),
+         ((10.56, 10.56), (10.66, 10.63), (10.73, 10.73), (10.78, 10.81), (10.90, 10.90)))
 
 
 def story(t):
@@ -1037,7 +1069,7 @@ def jump(t, who):
     """Off the ground, and what strikes it hard comes off it again, once."""
     if who == "b":
         return 0.9 * hop(t, 8.88, 0.13) + 1.2 * hop(t, 4.22, 0.14) + 1.2 * hop(t, 4.49, 0.14)
-    return 2.0 * hop(t, 2.84, 0.14) + 1.6 * hop(t, 2.99, 0.12)
+    return 2.0 * hop(t, 2.84, 0.14) + 1.6 * hop(t, 2.99, 0.10)
 
 
 def lock(p, pl, q, ipl, w):
@@ -1080,7 +1112,7 @@ class Film:
             if (who, tb, "p") in c:
                 hk.add(p, tb, position=c[(who, tb, "p")])
             if who == "a":
-                lock(p, pl, *out["b"], env(t, 5.08, 5.26, 9.45, 9.72))
+                lock(p, pl, *out["b"], env(t, 5.08, 5.26, 9.38, 9.62))
             trunk = [(b, v) for (w, b, k), v in c.items() if w == who and k == "r" and not b.startswith("leg_")]
             for b, v in trunk:
                 if b == "hips":
