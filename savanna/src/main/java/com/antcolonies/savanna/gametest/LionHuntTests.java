@@ -865,9 +865,9 @@ public class LionHuntTests {
                 + "; lioness at " + at(helper, she)));
     }
 
-    /** A fed pride does not hunt; a hungry one does not take a grown buffalo from a herd smaller than five grown. */
+    /** A hungry pride does not take a grown buffalo from a herd smaller than four grown. */
     @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true, batch = "lion_hunt_none")
-    public static void aFedPrideAndASmallHerdOfGrownMeanNoHunt(GameTestHelper helper) {
+    public static void aSmallHerdOfGrownMeansNoHunt(GameTestHelper helper) {
         TestClock.still(helper, 20.0);
         field(helper, 0, 0, 64, 64);
         BlockPos den = helper.absolutePos(new BlockPos(6, GROUND, 20));
@@ -876,16 +876,7 @@ public class LionHuntTests {
         buffalo(helper, 50.5, 22.5, 90, Sex.FEMALE, false, home);
         buffalo(helper, 46.5, 20.5, 90, Sex.FEMALE, false, home);
         LionEntity hungry = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 20.5, den, LionHunt.HUNGRY);
-        BlockPos den2 = helper.absolutePos(new BlockPos(6, GROUND, 50));
-        BlockPos home2 = helper.absolutePos(new BlockPos(50, GROUND, 50));
-        BuffaloEntity cow2 = buffalo(helper, 50.5, 50.5, 90, Sex.FEMALE, false, home2);
-        BuffaloEntity calf2 = buffalo(helper, 50.5, 53.5, 90, Sex.FEMALE, true, home2);
-        cow2.adopt(calf2);
-        LionEntity fed = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 50.5, den2, 100);
-        helper.onEachTick(() -> {
-            helper.assertTrue(hungry.huntStage() == LionHunt.Stage.NONE, "she hunts a herd of three grown: " + hungry.about());
-            helper.assertTrue(fed.huntStage() == LionHunt.Stage.NONE, "a fed lioness hunts: " + fed.about());
-        });
+        helper.onEachTick(() -> helper.assertTrue(hungry.huntStage() == LionHunt.Stage.NONE, "she hunts a herd of three grown: " + hungry.about()));
         helper.runAtTickTime(650, () -> {
             helper.assertTrue(hungry.huntTried(), "the hungry lioness never came to her try (the window): " + hungry.about());
             helper.succeed();
@@ -894,7 +885,7 @@ public class LionHuntTests {
 
     /**
      * BUGS 694: a hungry lioness passes over the near herd of three grown for the calf of a herd farther off, and her hunt,
-     * begun just before 7:00, goes on past it to its own end.
+     * begun just before 7:00, goes on past it to its own end. A fed one of another pride does not hunt the same herds.
      */
     @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true, batch = "lion_hunt_late")
     public static void aHuntBegunAtDawnGoesOnPastSevenAtTheHerdWithACalf(GameTestHelper helper) {
@@ -909,6 +900,8 @@ public class LionHuntTests {
         BuffaloEntity calf = buffalo(helper, 56.5, 55.5, 90, Sex.FEMALE, true, far);
         cow.adopt(calf);
         LionEntity lioness = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 32.5, den, LionHunt.HUNGRY);
+        LionEntity fed = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 58.5, helper.absolutePos(new BlockPos(6, GROUND, 58)), 100);
+        helper.onEachTick(() -> helper.assertTrue(fed.huntStage() == LionHunt.Stage.NONE, "a fed lioness hunts: " + fed.about()));
         helper.runAtTickTime(60, () -> helper.assertTrue(lioness.huntPrey() == calf, "not after the calf: " + lioness.about()));
         helper.runAtTickTime(200, () -> {                       // 7:06
             helper.assertTrue(lioness.huntPrey() == calf && lioness.huntStage() != LionHunt.Stage.NONE && lioness.huntStage() != LionHunt.Stage.WAIT,
