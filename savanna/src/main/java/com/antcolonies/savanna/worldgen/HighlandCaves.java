@@ -361,7 +361,7 @@ public final class HighlandCaves {
     /** The big cave of the 640 by 640 blocks a spot lies in, or null. */
     @Nullable Cave big(int x, int z, Around around) {
         int a = Math.floorDiv(x, CELL), b = Math.floorDiv(z, CELL);
-        long key = (long) a << 32 | b & 0xFFFFFFFFL;
+        long key = Highland.key(a, b);
         Optional<Cave> kept = cells.get(key);
         if (kept == null) {
             synchronized (cells) {

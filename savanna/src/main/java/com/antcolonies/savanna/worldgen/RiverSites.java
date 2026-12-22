@@ -65,7 +65,7 @@ public final class RiverSites {
             return false;
         }
         Map<Long, Boolean> sites = store(biomes, sampler, seed).sites();
-        long key = (long) cx << 32 ^ (cz & 0xFFFFFFFFL);
+        long key = Highland.key(cx, cz);
         Boolean known = sites.get(key);
         if (known != null) {
             return known;
@@ -123,7 +123,7 @@ public final class RiverSites {
     /** Whether the chunk is a candidate (remembered per seed). */
     public boolean candidate(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
         Map<Long, Boolean> candidates = store(biomes, sampler, seed).candidates();
-        long key = (long) cx << 32 ^ (cz & 0xFFFFFFFFL);
+        long key = Highland.key(cx, cz);
         Boolean known = candidates.get(key);
         if (known != null) {
             return known;
