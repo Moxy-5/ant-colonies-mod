@@ -105,6 +105,25 @@ public class CheetahTests {
         });
     }
 
+    /** Calm in a pool, it comes out onto dry ground (it bobbed there for good: R20-2). */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true, batch = "cheetahpool")
+    public static void aCalmCheetahComesOutOfAPool(GameTestHelper helper) {
+        com.antcolonies.gametest.TestClock.still(helper, 8.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 24, 14);
+        for (int x = 5; x <= 11; x++) {
+            for (int z = 4; z <= 10; z++) {
+                helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, GROUND, z)), Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+        CheetahEntity c = helper.spawn(SavannaEntities.CHEETAH.get(), new BlockPos(8, GROUND, 7));
+        boolean[] wet = {false};
+        helper.onEachTick(() -> wet[0] |= c.isInWater());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wet[0], "it was never in the water");
+            helper.assertTrue(!c.isInWater() && c.onGround(), "it is in the pool still; " + c.about());
+        });
+    }
+
     /** Its prey beyond its reach (it stands walled in on a block out of the way), it does not run for ever: it gives up, and rests. */
     @GameTest(template = "arena", timeoutTicks = 3200, skyAccess = true, batch = "cheetahspent")
     public static void aCheetahThatCannotCatchItsPreyGivesUp(GameTestHelper helper) {

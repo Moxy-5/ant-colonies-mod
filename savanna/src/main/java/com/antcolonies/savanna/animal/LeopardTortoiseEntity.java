@@ -541,6 +541,12 @@ public class LeopardTortoiseEntity extends PathfinderMob implements GeoEntity, H
 
     // --- spawning by itself (the spawning check list, CLAUDE.md) ------------------------------------------------------
 
+    /** One at a spot: Minecraft's spawner makes three groups at each spot it tries, and it lives alone (the dragonfly's rule, R20-4). */
+    @Override
+    public int getMaxSpawnClusterSize() {
+        return 1;
+    }
+
     /**
      * Where it may spawn by itself: on grass, coarse dirt or dirt (never mud), out of water, at the ground's top in its
      * column with nothing over it but leaves (Minecraft's spawner draws one height in a column; a land animal passes only

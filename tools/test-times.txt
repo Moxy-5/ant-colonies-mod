@@ -48,6 +48,7 @@ abullsharkpatrolsthedeepwaterandkeepsofftheshelf 0.01
 abullunderalowbranchstepstheoldway 0.23
 abullwalksupanddownablockonhismoves 0.34
 abushgoesrounditsstagesonrandomticks 0.00
+acalmcheetahcomesoutofapool 0.01
 acalmgemsbokwalksoutofapool 0.07
 acalmmatabeleneststandsstillmostofthetime 0.10
 acalmtermiteneststandsstillmostofthetime 0.21
@@ -260,6 +261,7 @@ ahungryworkereatsoneseedfromthefoodstore 9.13
 ahurtcubcutstheduetcleanly 0.74
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.12
 ahurtottercutstheduetcleanly 0.11
+ahyenafrightenedoffitsmealruns 0.02
 ahyenastayswhatitisoverasaveandload 0.00
 akingbaboonspidergetsbyarootsteponablock 0.19
 akingbaboonspidergoesupanddownablockonitsmoves 0.51
