@@ -265,14 +265,17 @@ if (bundle.models.some(x => x.kind === 'meaty')) {
   // Peelable bundle inspection sheets (works for Buffalo, Impala, Warthog, Gemsbok!)
   const variants = [...new Set(bundle.models.map(x => x.variant))];
   for (const variant of variants) {
-    const mMeaty = bundle.models.find(x => x.variant === variant && x.kind === 'meaty' && (!x.coat || x.coat === 'cinnamon'));
+    const mMeaty = bundle.models.find(x => x.variant === variant && x.kind === 'meaty' && (!x.coat || x.coat === 'cinnamon' || x.coat === 'default'));
     const mGold  = bundle.models.find(x => x.variant === variant && x.kind === 'meaty' && x.coat === 'golden');
     const mBones = bundle.models.find(x => x.variant === variant && x.kind === 'bones');
     if (!mMeaty || !mBones) continue;
     const isImpala = /impala/i.test(bundle.species || mMeaty.name);
+    const isWarthog = /warthog/i.test(bundle.species || mMeaty.name);
     const sc = isImpala
       ? (variant === 'fawn' ? 0.42 : variant === 'female' ? 0.62 : 0.68)
-      : (variant === 'calf' ? 0.50 : 1.0);
+      : isWarthog
+        ? (variant === 'piglet' ? 0.36 : variant === 'sow' ? 0.56 : 0.64)
+        : (variant === 'calf' ? 0.50 : 1.0);
     const texM = decodeDataUriPng(mMeaty.texture);
     const texB = decodeDataUriPng(mBones.texture);
 
@@ -290,20 +293,20 @@ if (bundle.models.some(x => x.kind === 'meaty')) {
       { model: mMeaty, tex: texM, hide: hideAll },         // 2: All 23 peeled (pure desert skull & ribcage!)
       { model: mBones, tex: texB, hide: new Set() },       // 3: Stage 4 desert skeleton + loose femur!
     ];
-    const camHero = isImpala ? [-2.75*sc, 2.2*sc, -2.55*sc] : [2.9*sc, 2.25*sc, -2.55*sc];
-    const tgtHero = isImpala ? [0.15*sc, 0.36*sc, -0.15*sc] : [0, 0.48*sc, 0.12*sc];
+    const camHero = isImpala ? [-2.75*sc, 2.2*sc, -2.55*sc] : [2.85*sc, 2.2*sc, -2.55*sc];
+    const tgtHero = isImpala ? [0.15*sc, 0.36*sc, -0.15*sc] : isWarthog ? [0, 0.34*sc, -0.18*sc] : [0, 0.48*sc, 0.12*sc];
     const heroPanels = states.map(st => renderPanel(extractTriangles(st.model, st.hide), st.tex, PW, PH, camHero, tgtHero));
     const hGrid = stitchGrid(heroPanels, PW, PH, 2, 2);
     writePng(path.join(outDir, `${variant}_peel_progression.png`), hGrid.W, hGrid.H, hGrid.rgb);
 
     // Top-down Fresh + Golden Coat (if present) + Stage 4 Top + Fresh Head Closeup!
     const topPanels = [
-      renderPanel(extractTriangles(mMeaty, new Set()), texM, PW, PH, [0.1*sc, 4.4*sc, -0.2*sc], [0.1*sc, 0.25*sc, -0.1*sc]),
+      renderPanel(extractTriangles(mMeaty, new Set()), texM, PW, PH, [0.1*sc, 4.4*sc, -0.2*sc], [0.05*sc, 0.25*sc, -0.15*sc]),
       mGold
         ? renderPanel(extractTriangles(mGold, new Set()), decodeDataUriPng(mGold.texture), PW, PH, camHero, tgtHero)
-        : renderPanel(extractTriangles(mMeaty, hideAll), texM, PW, PH, [0.1*sc, 4.4*sc, -0.2*sc], [0.1*sc, 0.25*sc, -0.1*sc]),
-      renderPanel(extractTriangles(mBones, new Set()), texB, PW, PH, [0.1*sc, 4.4*sc, -0.2*sc], [0.1*sc, 0.25*sc, -0.1*sc]),
-      renderPanel(extractTriangles(mMeaty, new Set()), texM, PW, PH, isImpala ? [-1.55*sc, 1.15*sc, -2.4*sc] : [1.55*sc, 1.25*sc, -3.15*sc], isImpala ? [0.15*sc, 0.32*sc, -0.85*sc] : [0, 0.42*sc, -1.35*sc]),
+        : renderPanel(extractTriangles(mMeaty, hideAll), texM, PW, PH, [0.1*sc, 4.4*sc, -0.2*sc], [0.05*sc, 0.25*sc, -0.15*sc]),
+      renderPanel(extractTriangles(mBones, new Set()), texB, PW, PH, [0.1*sc, 4.4*sc, -0.2*sc], [0.05*sc, 0.25*sc, -0.15*sc]),
+      renderPanel(extractTriangles(mMeaty, new Set()), texM, PW, PH, isImpala ? [-1.55*sc, 1.15*sc, -2.4*sc] : isWarthog ? [1.55*sc, 1.15*sc, -2.55*sc] : [1.55*sc, 1.25*sc, -3.15*sc], isImpala ? [0.15*sc, 0.32*sc, -0.85*sc] : isWarthog ? [0, 0.30*sc, -0.88*sc] : [0, 0.42*sc, -1.35*sc]),
     ];
     const tGrid = stitchGrid(topPanels, PW, PH, 2, 2);
     writePng(path.join(outDir, `${variant}_peel_top_and_head.png`), tGrid.W, tGrid.H, tGrid.rgb);

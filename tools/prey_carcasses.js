@@ -1942,6 +1942,586 @@ function buildImpalaAll() {
 }
 
 // ============================================================================
+// WARTHOG BUILDERS: Boar (`warthog`), Sow (`warthog_sow`), Piglet (`warthog_piglet`)
+//   - Preserves 100% of hand-painted warty grey-brown skin & shaggy dorsal manes!
+//   - Orientation: `warthog_carcass.animation.json` rotates waist Z=-86,
+//     so `+X` (left side, `leg_fl_*` / `leg_hl_*`) faces UP toward the sky,
+//     and `-X` (right side, `leg_fr_*` / `leg_hr_*`) rests DOWN on the ground!
+// ============================================================================
+function buildWarthogSkull(headBone, jawBone, variant, opts = {}) {
+  const sc = variant === 'piglet' ? 0.54 : variant === 'sow' ? 0.90 : 1.0;
+  const enclosed = !!opts.enclosed;
+  const boneMat = opts.fresh ? 'bone_fresh' : 'bone';
+  const hp = headBone.pivot;
+  const jp = jawBone.pivot;
+  // Slightly tighter inset when enclosed inside living head & jaw flesh!
+  const wx = enclosed ? (variant === 'piglet' ? 0.54 : 0.68) : 1.0;
+  const wy = enclosed ? (variant === 'piglet' ? 0.62 : 0.72) : 1.0;
+  const wz = enclosed ? (variant === 'piglet' ? 0.78 : 0.84) : 1.0;
+
+  // Head coordinates relative to headBone.pivot (on Boar: [0, 11.5, -7.5])
+  const cx = hp[0], cy = hp[1], cz = hp[2];
+  const hCubes = [];
+  const addH = (dx0, dy0, dz0, dx1, dy1, dz1, mat, o) => {
+    const c = mkCube(
+      [cx + dx0*sc*wx, cy + dy0*sc*wy, cz + dz0*sc*wz],
+      [cx + dx1*sc*wx, cy + dy1*sc*wy, cz + dz1*sc*wz],
+      mat, o
+    );
+    if (c) hCubes.push(c);
+  };
+
+  // 1. Tall blocky porcine cranium + nuchal crest + occiput + dark foramen magnum
+  addH(-2.15, -0.95, -1.65,  2.15,  2.35,  1.05, boneMat);
+  addH(-1.65, -1.15,  0.85,  1.65,  1.75,  1.38, boneMat);
+  addH(-0.78, -0.52,  1.28,  0.78,  0.52,  1.48, 'socket');
+  // Broad flat elevated warthog forehead roof
+  addH(-2.45,  1.65, -2.72,  2.45,  2.72,  0.55, boneMat);
+
+  // 2. Iconic HIGH-SET elevated warthog eye orbits + flared bony zygomatic cheek arches!
+  for (const s of [1, -1]) {
+    const xCav = [Math.min(s*1.35, s*2.32), Math.max(s*1.35, s*2.32)];
+    addH(xCav[0],  0.92, -2.95, xCav[1],  2.05, -1.65, 'socket');
+    const xRim = [Math.min(s*1.58, s*2.62), Math.max(s*1.58, s*2.62)];
+    addH(xRim[0],  2.12, -3.12, xRim[1],  2.82, -1.48, boneMat); // elevated brow turret!
+    addH(xRim[0],  0.22, -3.02, xRim[1],  0.86, -0.82, boneMat); // broad flared cheek arch
+    const xBar = [Math.min(s*2.02, s*2.58), Math.max(s*2.02, s*2.58)];
+    addH(xBar[0],  0.80, -1.78, xBar[1],  2.18, -1.32, boneMat); // rear bar
+    addH(xBar[0],  0.84, -3.16, xBar[1],  2.14, -2.74, boneMat); // front bar
+  }
+
+  // 3. Long broad sloping shovel-rostrum (rotated down like a real warthog!) + dark nasal opening + canine tusk flanges!
+  const snPitch = enclosed ? 27 : 26;
+  addH(-1.62, -0.25, -5.85,  1.62,  1.02, -2.35, boneMat, { rotation: [snPitch, 0, 0] }); // broad flat nasal plate
+  addH(-1.18, -1.55, -6.35,  1.18, -0.20, -3.25, 'socket', { rotation: [snPitch, 0, 0] }); // dark nasal cavity
+  for (const s of [1, -1]) {
+    const xm = [Math.min(s*1.12, s*1.92), Math.max(s*1.12, s*1.92)];
+    addH(xm[0], -1.85, -5.65, xm[1], -0.25, -2.25, boneMat, { rotation: [snPitch, 0, 0] }); // maxilla walls
+    // Flared bony canine tusk sheaths (sockets where the curved tusks erupt on Boar & Sow!)
+    if (variant !== 'piglet') {
+      const xf = [Math.min(s*1.25, s*2.38), Math.max(s*1.25, s*2.38)];
+      addH(xf[0], -2.35, -5.85, xf[1], -1.15, -3.95, 'bone_joint', { rotation: [12, s*14, 0] });
+    }
+    const xt = [Math.min(s*1.18, s*1.74), Math.max(s*1.18, s*1.74)];
+    addH(xt[0], -2.22, -4.75, xt[1], -1.68, -2.35, 'teeth', { rotation: [snPitch, 0, 0] });
+  }
+  addH(-1.42, -2.35, -6.68,  1.42, -1.32, -5.75, boneMat, { rotation: [18, 0, 0] }); // flat shovel snout tip
+  addH(-1.25, -1.92, -4.55,  1.25, -1.42, -1.65, boneMat, { rotation: [22, 0, 0] }); // hard palate
+  headBone.cubes = hCubes;
+
+  // 4. Heavy porcine lower mandible (`jaw`) relative to jawBone.pivot
+  const jx = jp[0], jy = jp[1], jz = jp[2];
+  const jCubes = [];
+  const addJ = (dx0, dy0, dz0, dx1, dy1, dz1, mat, o) => {
+    const c = mkCube(
+      [jx + dx0*sc*wx, jy + dy0*sc*wy, jz + dz0*sc*wz],
+      [jx + dx1*sc*wx, jy + dy1*sc*wy, jz + dz1*sc*wz],
+      mat, o
+    );
+    if (c) jCubes.push(c);
+  };
+  const jPitch = enclosed ? 26 : 24;
+  addJ(-1.18, -1.42, -3.75,  1.18, -0.78, -2.05, boneMat, { rotation: [jPitch, 0, 0] }); // broad pig chin
+  addJ(-0.85, -0.92, -3.85,  0.85, -0.45, -3.15, 'teeth',   { rotation: [jPitch, 0, 0] }); // front incisors
+  for (const s of [1, -1]) {
+    const xj = [Math.min(s*0.82, s*1.52), Math.max(s*0.82, s*1.52)];
+    addJ(xj[0], -1.55, -3.25, xj[1], -0.62,  0.25, boneMat, { rotation: [jPitch, 0, 0] }); // thick mandible body
+    const xr = [Math.min(s*0.95, s*1.38), Math.max(s*0.95, s*1.38)];
+    addJ(xr[0], -1.15, -0.55, xr[1], enclosed ? 0.45 : 1.25, 0.45, boneMat);              // ascending ramus
+    const xtm = [Math.min(s*0.88, s*1.42), Math.max(s*0.88, s*1.42)];
+    addJ(xtm[0], -0.72, -2.55, xtm[1], -0.32, -0.65, 'teeth', { rotation: [jPitch, 0, 0] });
+  }
+  jawBone.cubes = jCubes;
+}
+
+function buildWarthogPeelable(variant) {
+  const baseName = variant === 'boar' ? 'warthog' : variant === 'sow' ? 'warthog_sow' : 'warthog_piglet';
+  const sc = variant === 'piglet' ? 0.54 : variant === 'sow' ? 0.90 : 1.0;
+  const rawGeo = JSON.parse(fs.readFileSync(path.join(ASSETS, 'geo', 'entity', `${baseName}.geo.json`), 'utf8'))['minecraft:geometry'][0];
+  const rawAnim = JSON.parse(fs.readFileSync(path.join(ASSETS, 'animations', 'entity', 'warthog_carcass.animation.json'), 'utf8')).animations.carcass.bones;
+  const srcPng = readPng(path.join(ASSETS, 'textures', 'entity', `${baseName}.png`));
+
+  const W = rawGeo.description.texture_width;
+  const srcH = rawGeo.description.texture_height;
+  // Expand Sow (256x256 -> 256x512) & Piglet (256x128 -> 256x256) vertically so existing UVs stay 100% pixel-identical with ample packing headroom!
+  const H = variant === 'sow' ? 512 : variant === 'piglet' ? 256 : srcH;
+  const rgb = new Uint8Array(W * H * 3);
+  rgb.set(srcPng.rgb, 0);
+  const bones = flipGameFaces(rawGeo.bones);
+  const byName = {};
+  bones.forEach(b => byName[b.name] = b);
+
+  const cBox = measureCubesBox(byName.chest.cubes);
+  const wBox = measureCubesBox(byName.waist.cubes);
+  const hBox = measureCubesBox(byName.hips.cubes);
+  const hwC = (cBox.max[0] - cBox.min[0]) * 0.5;
+  const hwW = (wBox.max[0] - wBox.min[0]) * 0.5;
+  const hwH = (hBox.max[0] - hBox.min[0]) * 0.5;
+  const ribT = r3(0.68 * sc);
+
+  const pieceMeta = [];
+  function addPiece(id, label, parentName, layer, requires, morsel, cubes, extraBones = null) {
+    const parent = byName[parentName];
+    const cleanCubes = (cubes || []).filter(Boolean);
+    const bn = { name: id, parent: parentName, pivot: [...parent.pivot], cubes: cleanCubes };
+    bones.push(bn);
+    byName[id] = bn;
+    pieceMeta.push({
+      id, label, parent: parentName, layer, requires, morsel,
+      bones: extraBones ? [id, ...extraBones] : [id],
+      bit: pieceMeta.length,
+    });
+    return bn;
+  }
+
+  // Remember: Warthog lies with `+X` UP (sky side) and `-X` DOWN (ground side)!
+  const cutX = r3(-0.90 * sc);
+
+  // --------------------------------------------------------------------------
+  // 1. SLICE HAND-PAINTED LIVING WARTHOG TORSO INTO UPPER HIDE + LOWER CRADLE
+  // --------------------------------------------------------------------------
+  const chestUnderHide = [], shoulderHide = [], chestHide = [];
+  const chestZMid = cBox.min[2] + (cBox.max[2] - cBox.min[2]) * 0.48;
+  byName.chest.cubes.forEach((c, idx) => {
+    // Side shoulder pads (idx 6 = +X upper pad, idx 7 = -X lower pad) stay intact on their side!
+    if (idx === 6) { shoulderHide.push(c); return; }
+    if (idx === 7) { chestUnderHide.push(c); return; }
+    const lo = cloneCubeSlice(c, 0, -999, cutX - 0.03, null, 'cavity');
+    if (lo) chestUnderHide.push(lo);
+    const up = cloneCubeSlice(c, 0, cutX + 0.03, 999, 'hide_inner', null);
+    if (!up) return;
+    if (idx === 5) {
+      shoulderHide.push(up);
+    } else {
+      const fPart = cloneCubeSlice(up, 2, -999, chestZMid - 0.03, null, 'hide_inner');
+      const rPart = cloneCubeSlice(up, 2, chestZMid + 0.03, 999, 'hide_inner', null);
+      if (fPart) shoulderHide.push(fPart);
+      if (rPart) chestHide.push(rPart);
+    }
+  });
+
+  const waistUnderHide = [], flankHide = [];
+  const zBiteA = wBox.min[2] + (wBox.max[2] - wBox.min[2]) * 0.24;
+  const zBiteB = wBox.min[2] + (wBox.max[2] - wBox.min[2]) * 0.74;
+  byName.waist.cubes.forEach((c, idx) => {
+    const lo = cloneCubeSlice(c, 0, -999, cutX - 0.03, null, 'cavity');
+    if (lo) waistUnderHide.push(lo);
+    const up = cloneCubeSlice(c, 0, cutX + 0.03, 999, 'hide_inner', null);
+    if (!up) return;
+    // Carve clean Stage-1 open flank bite window out of the broad mid-flank cube (idx 2)!
+    if (idx === 2) {
+      const fRim = cloneCubeSlice(up, 2, -999, zBiteA, null, 'meat_edge');
+      const rRim = cloneCubeSlice(up, 2, zBiteB, 999, 'meat_edge', null);
+      if (fRim) flankHide.push(fRim);
+      if (rRim) flankHide.push(rRim);
+    } else {
+      flankHide.push(up);
+    }
+  });
+
+  const hipsUnderHide = [], haunchHide = [];
+  byName.hips.cubes.forEach((c, idx) => {
+    if (idx === 6) { haunchHide.push(c); return; }
+    if (idx === 7) { hipsUnderHide.push(c); return; }
+    const lo = cloneCubeSlice(c, 0, -999, cutX - 0.03, null, 'hide_inner');
+    if (lo) hipsUnderHide.push(lo);
+    const up = cloneCubeSlice(c, 0, cutX + 0.03, 999, 'hide_inner', null);
+    if (up) haunchHide.push(up);
+  });
+
+  const livingNeckCubes = byName.neck.cubes;
+
+  // --------------------------------------------------------------------------
+  // 2. PERMANENT STOCKY BARREL-CHESTED WARTHOG DESERT SKELETON CORE
+  // --------------------------------------------------------------------------
+  const sk = 0.44 * sc;
+  const chestCore = [];
+  const yCB = cBox.min[1], yCT = cBox.max[1];
+  for (let z = cBox.min[2] + 0.8*sc; z <= cBox.max[2] - 0.5*sc; z += 1.45*sc) {
+    chestCore.push(mkCube([-0.75*sc, yCT - 2.35*sc, z], [0.75*sc, yCT - 1.15*sc, z + 1.08*sc], 'bone'));
+    const hf = 1.0 - Math.min(1.0, Math.abs(z - (cBox.min[2]+2.2*sc)) / (3.4*sc));
+    const spH = (0.75 + hf * 0.95) * sc;
+    chestCore.push(mkCube([-0.34*sc, yCT - 1.25*sc, z + 0.22*sc], [0.34*sc, yCT - 1.25*sc + spH, z + 0.84*sc], 'bone'));
+  }
+  chestCore.push(mkCube([-0.62*sc, yCB + 0.85*sc, cBox.min[2] + 1.2*sc], [0.62*sc, yCB + 1.55*sc, cBox.max[2] - 0.2*sc], 'bone'));
+  const cRibZs = [0.22, 0.48, 0.74, 0.92].map(t => cBox.min[2] + (cBox.max[2] - cBox.min[2]) * t);
+  cRibZs.forEach((rz, idx) => {
+    // Lower (-X) ribs intact; Upper (+X) ribs have idx 2 snappable in `piece_rib_1`!
+    addArchedRib(chestCore, rz, yCT - 1.55*sc, yCB + 0.95*sc, hwC*0.84, -1, ribT, 'bone_fresh');
+    addArchedRib(chestCore, rz, yCT - 1.55*sc, yCB + 0.95*sc, hwC*0.84, +1, ribT, 'bone_fresh', { stubOnly: idx === 2 });
+  });
+  addScapula(chestCore, +1, hwC*0.82, yCT - 0.8*sc, yCB + 1.5*sc, cBox.min[2] + (cBox.max[2]-cBox.min[2])*0.45, 'bone', sk);
+  addScapula(chestCore, -1, hwC*0.82, yCT - 0.8*sc, yCB + 1.5*sc, cBox.min[2] + (cBox.max[2]-cBox.min[2])*0.45, 'bone', sk);
+  byName.chest.cubes = chestCore.filter(Boolean);
+
+  // Waist: stocky lumbar spine + rear arched ribs (idx 1 upper +X snappable in `piece_rib_2`)
+  const waistCore = [];
+  const yWB = wBox.min[1], yWT = wBox.max[1];
+  for (let z = wBox.min[2] + 0.4*sc; z <= wBox.max[2] - 0.5*sc; z += 1.50*sc) {
+    waistCore.push(mkCube([-0.72*sc, yWT - 2.2*sc, z], [0.72*sc, yWT - 1.05*sc, z + 1.10*sc], 'bone'));
+    waistCore.push(mkCube([-0.32*sc, yWT - 1.15*sc, z + 0.24*sc], [0.32*sc, yWT - 0.35*sc, z + 0.84*sc], 'bone'));
+    waistCore.push(mkCube([-1.45*sc, yWT - 1.9*sc, z + 0.26*sc], [1.45*sc, yWT - 1.35*sc, z + 0.84*sc], 'bone'));
+  }
+  const wRibZs = [0.22, 0.56, 0.86].map(t => wBox.min[2] + (wBox.max[2] - wBox.min[2]) * t);
+  wRibZs.forEach((rz, idx) => {
+    addArchedRib(waistCore, rz, yWT - 1.45*sc, yWB + 1.15*sc, hwW*0.80, -1, ribT, 'bone_fresh');
+    addArchedRib(waistCore, rz, yWT - 1.45*sc, yWB + 1.15*sc, hwW*0.80, +1, ribT, 'bone_fresh', { stubOnly: idx === 1 });
+  });
+  byName.waist.cubes = waistCore.filter(Boolean);
+
+  // Hips: sacrum + sturdy compact warthog pelvis + bony tail nub
+  const hipsCore = [];
+  const yHB = hBox.min[1], yHT = hBox.max[1];
+  for (let z = hBox.min[2] + 0.4*sc; z <= hBox.max[2] - 1.4*sc; z += 1.55*sc) {
+    hipsCore.push(mkCube([-0.68*sc, yHT - 2.05*sc, z], [0.68*sc, yHT - 0.95*sc, z + 1.12*sc], 'bone'));
+    hipsCore.push(mkCube([-0.30*sc, yHT - 1.05*sc, z + 0.24*sc], [0.30*sc, yHT - 0.38*sc, z + 0.82*sc], 'bone'));
+  }
+  addPelvis(hipsCore, hwH*0.82, yHT - 0.45*sc, yHB + 1.45*sc, hBox.min[2] + 0.7*sc, hBox.max[2] - 1.1*sc, 'bone', sk);
+  hipsCore.push(mkCube([-0.40*sc, yHT - 2.4*sc, hBox.max[2] - 1.0*sc], [0.40*sc, yHT - 1.65*sc, hBox.max[2] + 0.3*sc], 'bone'));
+  byName.hips.cubes = hipsCore.filter(Boolean);
+
+  // Short thick warthog cervical vertebrae inside `neck`
+  const nBox = measureCubesBox(livingNeckCubes);
+  const nCy = (nBox.min[1] + nBox.max[1]) * 0.5 + 0.5*sc;
+  const neckCore = [];
+  for (let z = nBox.min[2] + 0.5*sc; z <= nBox.max[2] - 0.5*sc; z += 1.35*sc) {
+    neckCore.push(mkCube([-0.92*sc, nCy - 1.05*sc, z], [0.92*sc, nCy + 0.95*sc, z + 1.02*sc], 'bone'));
+    neckCore.push(mkCube([-1.42*sc, nCy - 0.45*sc, z + 0.22*sc], [1.42*sc, nCy + 0.35*sc, z + 0.78*sc], 'bone'));
+  }
+  byName.neck.cubes = neckCore.filter(Boolean);
+
+  // Head & Jaw: enclosed 3D Warthog skull + curved tusks remain on `head` & `jaw`, living warty head flesh moves to `piece_head_flesh`!
+  const livingHeadCubes = byName.head.cubes;
+  const livingJawCubes = byName.jaw.cubes;
+  buildWarthogSkull(byName.head, byName.jaw, variant, { enclosed: true, fresh: true });
+  const headFleshBone = { name: 'piece_head_flesh', parent: 'head', pivot: [...byName.head.pivot], cubes: livingHeadCubes };
+  const jawFleshBone  = { name: 'piece_jaw_flesh',  parent: 'jaw',  pivot: [...byName.jaw.pivot],  cubes: livingJawCubes };
+  bones.push(headFleshBone, jawFleshBone);
+  byName.piece_head_flesh = headFleshBone;
+  byName.piece_jaw_flesh = jawFleshBone;
+  for (const sn of ['ear_l','ear_r','brow_l','brow_r','lid_l','lid_r','pupil_l','pupil_r']) {
+    if (byName[sn]) byName[sn].parent = 'piece_head_flesh';
+  }
+  if (byName.tongue) byName.tongue.parent = 'piece_jaw_flesh';
+
+  // Upper sky-side (+X) leg humerus/femur core inside `leg_fl_upper` & `leg_hl_thigh`
+  const flMeatCubes = byName.leg_fl_upper.cubes.map(c => { const o = JSON.parse(JSON.stringify(c)); o._faceMat = { west: 'meat_fresh' }; return o; });
+  const hlMeatCubes = byName.leg_hl_thigh.cubes.map(c => { const o = JSON.parse(JSON.stringify(c)); o._faceMat = { west: 'meat_fresh' }; return o; });
+  const flBox = measureCubesBox(byName.leg_fl_upper.cubes);
+  const flCx = (flBox.min[0]+flBox.max[0])*0.5, flCz = (flBox.min[2]+flBox.max[2])*0.5;
+  byName.leg_fl_upper.cubes = [
+    mkCube([flCx-0.58*sc, flBox.max[1]-0.82*sc, flCz-0.65*sc], [flCx+0.58*sc, flBox.max[1]-0.05*sc, flCz+0.65*sc], 'bone_joint'),
+    mkCube([flCx-0.42*sc, flBox.min[1]+0.35*sc, flCz-0.45*sc], [flCx+0.42*sc, flBox.max[1]-0.62*sc, flCz+0.45*sc], 'bone_fresh'),
+    mkCube([flCx-0.54*sc, flBox.min[1]+0.05*sc, flCz-0.58*sc], [flCx+0.54*sc, flBox.min[1]+0.62*sc, flCz+0.58*sc], 'bone_joint'),
+  ];
+  const hlBox = measureCubesBox(byName.leg_hl_thigh.cubes);
+  const hlCx = (hlBox.min[0]+hlBox.max[0])*0.5, hlCz = (hlBox.min[2]+hlBox.max[2])*0.5;
+  byName.leg_hl_thigh.cubes = [
+    mkCube([hlCx-0.60*sc, hlBox.max[1]-0.82*sc, hlCz-0.68*sc], [hlCx+0.60*sc, hlBox.max[1]-0.05*sc, hlCz+0.68*sc], 'bone_joint'),
+    mkCube([hlCx-0.44*sc, hlBox.min[1]+0.35*sc, hlCz-0.48*sc], [hlCx+0.44*sc, hlBox.max[1]-0.62*sc, hlCz+0.48*sc], 'bone_fresh'),
+    mkCube([hlCx-0.56*sc, hlBox.min[1]+0.05*sc, hlCz-0.60*sc], [hlCx+0.56*sc, hlBox.min[1]+0.62*sc, hlCz+0.60*sc], 'bone_joint'),
+  ];
+
+  // Wrap all 4 legs + tufted tail for whole-limb detachment!
+  function wrapBoneAsPiece(wrapperId, targetBoneName) {
+    const t = byName[targetBoneName];
+    const p = byName[t.parent];
+    const w = { name: wrapperId, parent: t.parent, pivot: [...p.pivot], cubes: [] };
+    bones.push(w);
+    byName[wrapperId] = w;
+    t.parent = wrapperId;
+    return w;
+  }
+  wrapBoneAsPiece('piece_leg_front_whole', 'leg_fl_upper'); // sky-side (+X) front leg
+  wrapBoneAsPiece('piece_leg_hind_whole',  'leg_hl_thigh'); // sky-side (+X) hind leg
+  wrapBoneAsPiece('piece_leg_lower_front', 'leg_fr_upper'); // ground-side (-X) front leg
+  wrapBoneAsPiece('piece_leg_lower_hind',  'leg_hr_thigh'); // ground-side (-X) hind leg
+  wrapBoneAsPiece('piece_tail',            'tail_1');
+
+  // --------------------------------------------------------------------------
+  // 3. 23 INDIVIDUALLY PEELABLE `piece_*` BONES (Bristle manes peel with chest & neck hide!)
+  // --------------------------------------------------------------------------
+  addPiece('piece_hide_flank',    'Mid-Flank Hide',             'waist', 'hide', [], 'fresh_steak', flankHide);
+  const hideChestBone = addPiece('piece_hide_chest', 'Chest Hide & Back Mane', 'chest', 'hide', [], 'fresh_steak', chestHide);
+  if (byName.mane_back) byName.mane_back.parent = hideChestBone.name;
+  addPiece('piece_hide_shoulder', 'Shoulder Hide',              'chest', 'hide', [], 'fresh_steak', shoulderHide);
+  addPiece('piece_hide_haunch',   'Rump & Haunch Hide',         'hips',  'hide', [], 'fresh_steak', haunchHide);
+  const hideNeckBone = addPiece('piece_hide_neck', 'Neck Hide & Shaggy Crest', 'neck', 'hide', ['piece_hide_shoulder'], 'fresh_steak', livingNeckCubes);
+  if (byName.mane_neck) byName.mane_neck.parent = hideNeckBone.name;
+
+  // [5..9] Prime Marbled Pork/Warthog Steaks (tucked cleanly inside `+X` sky side under the hide!)
+  addPiece('piece_meat_flank', 'Belly & Loin Chop', 'waist', 'meat', ['piece_hide_flank'], 'fresh_steak', [
+    mkCube([hwW*0.42, yWB + 1.5*sc, wBox.min[2] + 0.35*sc], [hwW*0.95, yWT - 1.35*sc, wBox.max[2] - 0.35*sc], 'meat_fresh'),
+    mkCube([0.45*sc,  yWT - 2.2*sc, wBox.min[2] + 0.5*sc],  [hwW*0.74, yWT - 0.85*sc, wBox.max[2] - 0.5*sc], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_ribs_front', 'Front Rib Rack', 'chest', 'meat', ['piece_hide_chest'], 'fresh_steak', [
+    mkCube([hwC*0.44, yCB + 1.4*sc, chestZMid + 0.1*sc], [hwC*0.84, yCT - 1.8*sc, chestZMid + (cBox.max[2]-chestZMid)*0.48], 'meat_fresh'),
+    mkCube([0.45*sc,  yCT - 2.2*sc, chestZMid + 0.15*sc], [hwC*0.68, yCT - 0.9*sc, chestZMid + (cBox.max[2]-chestZMid)*0.46], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_ribs_mid', 'Mid Rib Rack', 'chest', 'meat', ['piece_hide_chest'], 'fresh_steak', [
+    mkCube([hwC*0.44, yCB + 1.45*sc, chestZMid + (cBox.max[2]-chestZMid)*0.52], [hwC*0.84, yCT - 1.75*sc, cBox.max[2] - 0.2*sc], 'meat_fresh'),
+    mkCube([0.45*sc,  yCT - 2.15*sc, chestZMid + (cBox.max[2]-chestZMid)*0.54], [hwC*0.68, yCT - 0.9*sc, cBox.max[2] - 0.25*sc], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_shoulder', 'Shoulder Roast', 'chest', 'meat', ['piece_hide_shoulder'], 'fresh_steak', [
+    mkCube([hwC*0.32, yCB + 1.4*sc, cBox.min[2] + 0.9*sc], [hwC*0.82, yCT - 1.4*sc, chestZMid - 0.1*sc], 'meat_fresh'),
+    mkCube([-0.25*sc, yCT - 2.1*sc, cBox.min[2] + 1.1*sc], [hwC*0.64, yCT - 0.85*sc, chestZMid - 0.15*sc], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_haunch', 'Prime Warthog Ham', 'hips', 'meat', ['piece_hide_haunch'], 'fresh_steak', [
+    mkCube([hwH*0.30, yHB + 1.3*sc, hBox.min[2] + 0.4*sc], [hwH*0.82, yHT - 1.2*sc, hBox.max[2] - 1.1*sc], 'meat_fresh'),
+    mkCube([0.25*sc,  yHT - 1.9*sc, hBox.min[2] + 0.5*sc], [hwH*0.68, yHT - 0.75*sc, hBox.max[2] - 1.3*sc], 'meat_fresh'),
+  ]);
+
+  // [10..11] Upper Leg Meat Sleeves
+  addPiece('piece_meat_leg_front', 'Upper Foreleg Meat',  'leg_fl_upper', 'meat', ['piece_hide_shoulder'], 'fresh_steak', flMeatCubes);
+  addPiece('piece_meat_leg_hind',  'Hind Leg Drumstick',  'leg_hl_thigh', 'meat', ['piece_hide_haunch'],   'fresh_steak', hlMeatCubes);
+
+  // [12..13] Inner Scraps
+  addPiece('piece_meat_neck', 'Thick Neck Strip', 'neck', 'scrap', ['piece_hide_neck'], 'dried_scrap', [
+    mkCube([0.45*sc, nCy - 1.15*sc, nBox.min[2] + 0.7*sc], [2.05*sc, nCy + 1.15*sc, nBox.max[2] - 0.6*sc], 'meat_dried'),
+  ]);
+  addPiece('piece_scrap_loin', 'Spine & Rib Scraps', 'waist', 'scrap', ['piece_meat_flank', 'piece_meat_ribs_mid'], 'dried_scrap', [
+    mkCube([-0.55*sc, yWT - 1.7*sc, wBox.min[2] + 0.8*sc], [0.85*sc, yWT - 0.82*sc, wBox.max[2] - 0.8*sc], 'meat_dried'),
+    mkCube([hwW*0.42, yWB + 1.8*sc, wBox.min[2] + 1.1*sc], [hwW*0.76, yWB + 3.2*sc, wBox.min[2] + 2.6*sc], 'meat_dried'),
+  ]);
+
+  // [14] Head Flesh, Warts & Ears -> reveals tusked Warthog skull!
+  pieceMeta.push({
+    id: 'piece_head_flesh', label: 'Warty Head Flesh (Reveals Tusked Skull!)',
+    parent: 'head', layer: 'scrap', requires: ['piece_hide_neck'], morsel: 'dried_scrap',
+    bones: ['piece_head_flesh', 'piece_jaw_flesh'], bit: pieceMeta.length,
+  });
+
+  // [15] Tufted Tail
+  pieceMeta.push({
+    id: 'piece_tail', label: 'Tufted Tail',
+    parent: 'hips', layer: 'scrap', requires: ['piece_hide_haunch'], morsel: 'dried_scrap',
+    bones: ['piece_tail'], bit: pieceMeta.length,
+  });
+
+  // [16..19] All 4 Detachable Warthog Legs -> Torn Leg & Marrow Bone morsel!
+  pieceMeta.push({ id: 'piece_leg_front_whole', label: 'Upper Front Leg (Detach!)',  parent: 'chest', layer: 'limb', requires: ['piece_meat_leg_front'], morsel: 'leg_bone', bones: ['piece_leg_front_whole'], bit: pieceMeta.length });
+  pieceMeta.push({ id: 'piece_leg_hind_whole',  label: 'Upper Hind Leg (Detach!)',   parent: 'hips',  layer: 'limb', requires: ['piece_meat_leg_hind'],  morsel: 'leg_bone', bones: ['piece_leg_hind_whole'],  bit: pieceMeta.length });
+  pieceMeta.push({ id: 'piece_leg_lower_front', label: 'Lower Front Leg (Drag Off!)',parent: 'chest', layer: 'limb', requires: ['piece_meat_shoulder'],  morsel: 'leg_bone', bones: ['piece_leg_lower_front'], bit: pieceMeta.length });
+  pieceMeta.push({ id: 'piece_leg_lower_hind',  label: 'Lower Hind Leg (Drag Off!)', parent: 'hips',  layer: 'limb', requires: ['piece_meat_haunch'],    morsel: 'leg_bone', bones: ['piece_leg_lower_hind'],  bit: pieceMeta.length });
+
+  // [20] Lower Pelt Cradle
+  const underC = { name: 'piece_hide_under_chest', parent: 'chest', pivot: [...byName.chest.pivot], cubes: chestUnderHide };
+  const underW = { name: 'piece_hide_under_waist', parent: 'waist', pivot: [...byName.waist.pivot], cubes: waistUnderHide };
+  const underH = { name: 'piece_hide_under_hips',  parent: 'hips',  pivot: [...byName.hips.pivot],  cubes: hipsUnderHide };
+  bones.push(underC, underW, underH);
+  byName.piece_hide_under_chest = underC; byName.piece_hide_under_waist = underW; byName.piece_hide_under_hips = underH;
+  pieceMeta.push({
+    id: 'piece_hide_under_chest', label: 'Lower Hide & Belly Floor',
+    parent: 'chest', layer: 'scrap', requires: ['piece_meat_flank', 'piece_meat_ribs_front', 'piece_meat_haunch'], morsel: 'dried_scrap',
+    bones: ['piece_hide_under_chest', 'piece_hide_under_waist', 'piece_hide_under_hips'], bit: pieceMeta.length,
+  });
+
+  // [21..22] 2 Hyena-Snappable Upper (+X) Warthog Ribs!
+  const rib1Cubes = [];
+  addArchedRib(rib1Cubes, cRibZs[2], yCT - 1.55*sc, yCB + 0.95*sc, hwC*0.84, +1, ribT, 'bone_fresh', { tipOnly: true });
+  addPiece('piece_rib_1', 'Chest Rib Bone (Snap Off!)', 'chest', 'bone', ['piece_meat_ribs_mid'], 'rib_bone', rib1Cubes);
+  const rib2Cubes = [];
+  addArchedRib(rib2Cubes, wRibZs[1], yWT - 1.45*sc, yWB + 1.15*sc, hwW*0.80, +1, ribT, 'bone_fresh', { tipOnly: true });
+  addPiece('piece_rib_2', 'Loin Rib Bone (Snap Off!)',  'waist', 'bone', ['piece_meat_flank'],    'rib_bone', rib2Cubes);
+
+  const animCopy = JSON.parse(JSON.stringify(rawAnim));
+  if (animCopy.root) animCopy.root.position = [0, 0, 0];
+  const lidDrop = variant === 'piglet' ? -0.32 : variant === 'sow' ? -0.46 : -0.52;
+  if (animCopy.lid_l && animCopy.lid_l.position) animCopy.lid_l.position[1] = lidDrop;
+  if (animCopy.lid_r && animCopy.lid_r.position) animCopy.lid_r.position[1] = lidDrop;
+  bakePoseIntoBones(bones, animCopy, { ear_r: [10, 38, 18] });
+
+  for (const pm of pieceMeta) pm.centerPx = measureBoneSubtreeCenter(bones, pm.bones);
+
+  const startY = variant === 'boar' ? 168 : variant === 'sow' ? 258 : 130;
+  const texels = variant === 'boar' ? 1.10 : variant === 'sow' ? 1.05 : 1.05;
+  const packInfo = packAndPaintNewCubes(bones, rgb, W, H, startY, texels, variant === 'piglet');
+  const bounds = measureBounds(bones);
+  const coreBounds = measureBounds(bones, 'piece_');
+  const clashes = checkFaceClashes(bones, true);
+  for (const b of bones) for (const c of (b.cubes || [])) delete c._carcassMod;
+  const totalCubes = bones.reduce((a, b) => a + (b.cubes ? b.cubes.length : 0), 0);
+
+  return {
+    name: `remains_${baseName}_meaty`,
+    species: 'warthog', variant, kind: 'meaty',
+    width: W, height: H,
+    bones, rgb, totalCubes, bounds, coreBounds, clashes, packInfo,
+    pieces: pieceMeta,
+    visibleBounds: [rawGeo.description.visible_bounds_width, rawGeo.description.visible_bounds_height, rawGeo.description.visible_bounds_offset],
+  };
+}
+
+function buildWarthogBones(variant) {
+  const baseName = variant === 'boar' ? 'warthog' : variant === 'sow' ? 'warthog_sow' : 'warthog_piglet';
+  const sc = variant === 'piglet' ? 0.54 : variant === 'sow' ? 0.90 : 1.0;
+  const rawGeo = JSON.parse(fs.readFileSync(path.join(ASSETS, 'geo', 'entity', `${baseName}.geo.json`), 'utf8'))['minecraft:geometry'][0];
+  const rawAnim = JSON.parse(fs.readFileSync(path.join(ASSETS, 'animations', 'entity', 'warthog_carcass.animation.json'), 'utf8')).animations.carcass.bones;
+  const srcPng = readPng(path.join(ASSETS, 'textures', 'entity', `${baseName}.png`));
+
+  const W = rawGeo.description.texture_width;
+  const srcH = rawGeo.description.texture_height;
+  const H = variant === 'sow' ? 512 : variant === 'piglet' ? 256 : srcH;
+  const rgb = new Uint8Array(W * H * 3);
+  rgb.set(srcPng.rgb, 0);
+  const bones = flipGameFaces(rawGeo.bones);
+  const byName = {};
+  bones.forEach(b => byName[b.name] = b);
+
+  const cBox = measureCubesBox(byName.chest.cubes);
+  const wBox = measureCubesBox(byName.waist.cubes);
+  const hBox = measureCubesBox(byName.hips.cubes);
+  const nBox = measureCubesBox(byName.neck.cubes);
+  const hwC = (cBox.max[0] - cBox.min[0]) * 0.5;
+  const hwW = (wBox.max[0] - wBox.min[0]) * 0.5;
+  const hwH = (hBox.max[0] - hBox.min[0]) * 0.5;
+  const ribT = r3(0.70 * sc);
+  const sk = 0.46 * sc;
+
+  // Keep curved tusks on Boar & Sow, gently weathered with savanna dust!
+  if (variant !== 'piglet' && byName.tusks) weatherHornPixels(rgb, W, H, [byName.tusks]);
+  // Clear all soft parts, bristle manes, tail, AND all 4 dragged-off legs!
+  for (const bn of [
+    'mane_back','mane_neck','ear_l','ear_r','brow_l','brow_r','lid_l','lid_r','pupil_l','pupil_r','tongue',
+    'tail_1','tail_2','tail_3',
+    'leg_fl_upper','leg_fl_fore','leg_fl_cannon','leg_fl_hoof',
+    'leg_fr_upper','leg_fr_fore','leg_fr_cannon','leg_fr_hoof',
+    'leg_hl_thigh','leg_hl_gaskin','leg_hl_cannon','leg_hl_hoof',
+    'leg_hr_thigh','leg_hr_gaskin','leg_hr_cannon','leg_hr_hoof',
+  ]) {
+    if (byName[bn]) byName[bn].cubes = [];
+  }
+  buildWarthogSkull(byName.head, byName.jaw, variant, { enclosed: false, fresh: false });
+
+  // Short sturdy cervical vertebrae
+  const nCy = (nBox.min[1] + nBox.max[1]) * 0.5 + 0.5*sc;
+  const nCubes = [];
+  for (let z = nBox.min[2] + 0.5*sc; z <= nBox.max[2] - 0.5*sc; z += 1.35*sc) {
+    nCubes.push(mkCube([-0.96*sc, nCy - 1.1*sc, z], [0.96*sc, nCy + 1.0*sc, z + 1.02*sc], 'bone'));
+    nCubes.push(mkCube([-1.50*sc, nCy - 0.45*sc, z + 0.22*sc], [1.50*sc, nCy + 0.35*sc, z + 0.78*sc], 'bone'));
+  }
+  byName.neck.cubes = nCubes.filter(Boolean);
+
+  // Thoracic spine + stocky barrel ribcage + dual scapulae
+  const cCubes = [];
+  const yCB = cBox.min[1], yCT = cBox.max[1];
+  for (let z = cBox.min[2] + 0.8*sc; z <= cBox.max[2] - 0.5*sc; z += 1.45*sc) {
+    cCubes.push(mkCube([-0.75*sc, yCT - 2.35*sc, z], [0.75*sc, yCT - 1.15*sc, z + 1.08*sc], 'bone'));
+    const hf = 1.0 - Math.min(1.0, Math.abs(z - (cBox.min[2]+2.2*sc)) / (3.4*sc));
+    const spH = (0.85 + hf * 1.15) * sc;
+    cCubes.push(mkCube([-0.34*sc, yCT - 1.25*sc, z + 0.22*sc], [0.34*sc, yCT - 1.25*sc + spH, z + 0.84*sc], 'bone'));
+  }
+  cCubes.push(mkCube([-0.62*sc, yCB + 0.85*sc, cBox.min[2] + 1.2*sc], [0.62*sc, yCB + 1.55*sc, cBox.max[2] - 0.2*sc], 'bone'));
+  const cRibZs = [0.22, 0.48, 0.74, 0.92].map(t => cBox.min[2] + (cBox.max[2] - cBox.min[2]) * t);
+  cRibZs.forEach((rz, idx) => {
+    addArchedRib(cCubes, rz, yCT - 1.55*sc, yCB + 0.95*sc, hwC*0.90, -1, ribT, 'bone');
+    addArchedRib(cCubes, rz, yCT - 1.55*sc, yCB + 0.95*sc, hwC*0.90, +1, ribT, 'bone', { stubOnly: idx === 2 });
+  });
+  addScapula(cCubes, +1, hwC*0.88, yCT - 0.7*sc, yCB + 1.4*sc, cBox.min[2] + (cBox.max[2]-cBox.min[2])*0.45, 'bone', sk);
+  addScapula(cCubes, -1, hwC*0.88, yCT - 0.7*sc, yCB + 1.4*sc, cBox.min[2] + (cBox.max[2]-cBox.min[2])*0.45, 'bone', sk);
+  byName.chest.cubes = cCubes.filter(Boolean);
+
+  // Waist lumbar spine + rear arched ribs
+  const wCubes = [];
+  const yWB = wBox.min[1], yWT = wBox.max[1];
+  for (let z = wBox.min[2] + 0.4*sc; z <= wBox.max[2] - 0.5*sc; z += 1.50*sc) {
+    wCubes.push(mkCube([-0.72*sc, yWT - 2.2*sc, z], [0.72*sc, yWT - 1.05*sc, z + 1.10*sc], 'bone'));
+    wCubes.push(mkCube([-0.32*sc, yWT - 1.15*sc, z + 0.24*sc], [0.32*sc, yWT - 0.35*sc, z + 0.84*sc], 'bone'));
+    wCubes.push(mkCube([-1.50*sc, yWT - 1.9*sc, z + 0.26*sc], [1.50*sc, yWT - 1.35*sc, z + 0.84*sc], 'bone'));
+  }
+  const wRibZs = [0.22, 0.56, 0.86].map(t => wBox.min[2] + (wBox.max[2] - wBox.min[2]) * t);
+  wRibZs.forEach((rz, idx) => {
+    addArchedRib(wCubes, rz, yWT - 1.45*sc, yWB + 1.15*sc, hwW*0.86, -1, ribT, 'bone');
+    addArchedRib(wCubes, rz, yWT - 1.45*sc, yWB + 1.15*sc, hwW*0.86, +1, ribT, 'bone', { stubOnly: idx === 1 });
+  });
+  byName.waist.cubes = wCubes.filter(Boolean);
+
+  // Hips sacrum + compact pelvis
+  const hCubes = [];
+  const yHB = hBox.min[1], yHT = hBox.max[1];
+  for (let z = hBox.min[2] + 0.4*sc; z <= hBox.max[2] - 1.4*sc; z += 1.55*sc) {
+    hCubes.push(mkCube([-0.68*sc, yHT - 2.05*sc, z], [0.68*sc, yHT - 0.95*sc, z + 1.12*sc], 'bone'));
+    hCubes.push(mkCube([-0.30*sc, yHT - 1.05*sc, z + 0.24*sc], [0.30*sc, yHT - 0.38*sc, z + 0.82*sc], 'bone'));
+  }
+  addPelvis(hCubes, hwH*0.86, yHT - 0.4*sc, yHB + 1.4*sc, hBox.min[2] + 0.7*sc, hBox.max[2] - 1.1*sc, 'bone', sk);
+  hCubes.push(mkCube([-0.40*sc, yHT - 2.4*sc, hBox.max[2] - 1.0*sc], [0.40*sc, yHT - 1.65*sc, hBox.max[2] + 0.4*sc], 'bone'));
+  byName.hips.cubes = hCubes.filter(Boolean);
+
+  // 2 snappable upper ribs + 1 scattered loose stocky warthog femur beside pelvis!
+  const pieceMeta = [];
+  const r1 = [], r2 = [];
+  addArchedRib(r1, cRibZs[2], yCT - 1.55*sc, yCB + 0.95*sc, hwC*0.90, +1, ribT, 'bone', { tipOnly: true });
+  addArchedRib(r2, wRibZs[1], yWT - 1.45*sc, yWB + 1.15*sc, hwW*0.86, +1, ribT, 'bone', { tipOnly: true });
+  bones.push({ name: 'piece_rib_1', parent: 'chest', pivot: [...byName.chest.pivot], cubes: r1.filter(Boolean) });
+  bones.push({ name: 'piece_rib_2', parent: 'waist', pivot: [...byName.waist.pivot], cubes: r2.filter(Boolean) });
+  pieceMeta.push({ id: 'piece_rib_1', label: 'Bleached Chest Rib', parent: 'chest', layer: 'bone', requires: [], morsel: 'rib_bone', bones: ['piece_rib_1'], bit: 0 });
+  pieceMeta.push({ id: 'piece_rib_2', label: 'Bleached Loin Rib',  parent: 'waist', layer: 'bone', requires: [], morsel: 'rib_bone', bones: ['piece_rib_2'], bit: 1 });
+
+  const animCopy = JSON.parse(JSON.stringify(rawAnim));
+  if (animCopy.root) animCopy.root.position = [0, 0, 0];
+  bakePoseIntoBones(bones, animCopy, { jaw: [6, 0, 0], head: [2, 0, 4] });
+
+  // Loose stocky weathered femur lying flat on the sand beside pelvis (added AFTER grounding -> strictly Y=0.000!)
+  const fLen = 6.2 * sc, fW = 1.05 * sc, fK = 1.70 * sc;
+  const fX = 7.4 * sc, fZ = 5.6 * sc;
+  bones.push({
+    name: 'piece_loose_femur', parent: 'root', pivot: [fX, 0, fZ], rotation: [0, 24, 0],
+    cubes: [
+      mkCube([fX - fK*0.5, 0.0, fZ - fLen*0.5 - 0.65*sc], [fX + fK*0.5, fK*0.82, fZ - fLen*0.5 + 0.75*sc], 'bone_joint'),
+      mkCube([fX - fW*0.5, 0.24*sc, fZ - fLen*0.5 + 0.55*sc], [fX + fW*0.5, fW*0.95 + 0.24*sc, fZ + fLen*0.5 - 0.55*sc], 'bone'),
+      mkCube([fX - fK*0.52, 0.0, fZ + fLen*0.5 - 0.75*sc], [fX + fK*0.52, fK*0.85, fZ + fLen*0.5 + 0.65*sc], 'bone_joint'),
+    ],
+  });
+  pieceMeta.push({ id: 'piece_loose_femur', label: 'Scattered Warthog Femur', parent: 'root', layer: 'bone', requires: [], morsel: 'leg_bone', bones: ['piece_loose_femur'], bit: 2 });
+  for (const pm of pieceMeta) pm.centerPx = measureBoneSubtreeCenter(bones, pm.bones);
+
+  const startY = variant === 'boar' ? 168 : variant === 'sow' ? 258 : 130;
+  const texels = variant === 'boar' ? 1.15 : variant === 'sow' ? 1.15 : 1.15;
+  const packInfo = packAndPaintNewCubes(bones, rgb, W, H, startY, texels, variant === 'piglet');
+  const bounds = measureBounds(bones);
+  const coreBounds = measureBounds(bones, 'piece_');
+  const clashes = checkFaceClashes(bones, true);
+  for (const b of bones) for (const c of (b.cubes || [])) delete c._carcassMod;
+  const totalCubes = bones.reduce((a, b) => a + (b.cubes ? b.cubes.length : 0), 0);
+
+  return {
+    name: `remains_${baseName}_bones`,
+    species: 'warthog', variant, kind: 'bones',
+    width: W, height: H,
+    bones, rgb, totalCubes, bounds, coreBounds, clashes, packInfo,
+    pieces: pieceMeta,
+    visibleBounds: [rawGeo.description.visible_bounds_width, rawGeo.description.visible_bounds_height, rawGeo.description.visible_bounds_offset],
+  };
+}
+
+function buildWarthogAll() {
+  const models = [];
+  for (const variant of ['boar', 'sow', 'piglet']) {
+    const meaty = buildWarthogPeelable(variant);
+    const bones = buildWarthogBones(variant);
+    for (const r of [meaty, bones]) {
+      const okY = Math.abs(r.bounds.min[1]) < 0.02 && r.coreBounds.min[1] >= -0.02 && r.coreBounds.min[1] <= 3.0;
+      const okAtlas = r.packInfo.usedEndY <= r.height;
+      console.log(
+        `${r.name.padEnd(28)} cubes=${String(r.totalCubes).padStart(3)}  pieces=${String(r.pieces.length).padStart(2)}  ` +
+        `minY=${r.bounds.min[1].toFixed(3)} coreMinY=${r.coreBounds.min[1].toFixed(3)}  ` +
+        `clashes=${r.clashes.length}  packed=${r.packInfo.packedFaces} (endY=${r.packInfo.usedEndY}/${r.height})  ` +
+        `${okY && okAtlas && r.clashes.length === 0 ? 'OK' : 'WARN'}`
+      );
+      if (r.clashes.length) console.log('  CLASHES:', r.clashes.slice(0, 6));
+    }
+    models.push(meaty, bones);
+  }
+  const morsels = buildSharedMorsels();
+  const predators = [
+    extractPredatorHead('lioness', ['neck', 'head', 'jaw', 'tongue', 'tongue_tip', 'ear_l', 'ear_r', 'eye_l', 'eye_r', 'lid_l', 'lid_r', 'pupil_l', 'pupil_r', 'carry'], 1.0),
+    extractPredatorHead('spotted_hyena', ['neck', 'mane_neck', 'head', 'jaw', 'tongue', 'ear_l', 'ear_r', 'eye_l', 'eye_r', 'lid_l', 'lid_r', 'pupil_l', 'pupil_r', 'carry'], 1.0),
+    extractPredatorHead('vulture', ['neck_1', 'neck_2', 'ruff', 'head', 'jaw', 'lid_left', 'lid_right'], 0.625),
+  ];
+  return { models, morsels, predators };
+}
+
+// ============================================================================
 // CLI Runner
 // ============================================================================
 function buildBuffaloAll() {
@@ -2055,6 +2635,35 @@ if (target === 'buffalo') {
   } else if (cmd === 'game') {
     writeGameAssets(data);
   }
+} else if (target === 'warthog') {
+  const data = buildWarthogAll();
+  if (cmd === 'preview') {
+    const outDir = path.join(ROOT, 'references', 'workshop', 'carcasses');
+    fs.mkdirSync(outDir, { recursive: true });
+    const bundle = {
+      species: 'Warthog',
+      generated: new Date().toISOString(),
+      models: data.models.map(r => ({
+        name: r.name, variant: r.variant, coat: 'default', kind: r.kind, scale: 1.0,
+        w: r.width, h: r.height, cubes: r.totalCubes, minY: r3(r.bounds.min[1]), maxY: r3(r.bounds.max[1]), clashes: r.clashes.length,
+        pieces: r.pieces, bones: r.bones,
+        texture: 'data:image/png;base64,' + writePngBuffer(r.width, r.height, r.rgb).toString('base64'),
+      })),
+      morsels: data.morsels.map(m => ({
+        id: m.id, name: m.name, label: m.label, w: m.width, h: m.height, cubes: m.totalCubes, clashes: m.clashes.length,
+        bones: m.bones, texture: 'data:image/png;base64,' + writePngBuffer(m.width, m.height, m.rgb).toString('base64'),
+      })),
+      predators: data.predators.map(p => ({
+        name: p.name, scale: p.scale, w: p.width, h: p.height, headPivot: p.headPivot, biteSocket: p.biteSocket,
+        bones: p.bones, texture: 'data:image/png;base64,' + writePngBuffer(p.width, p.height, p.rgb).toString('base64'),
+      })),
+    };
+    const outPath = path.join(outDir, 'warthog_peelable_preview.json');
+    fs.writeFileSync(outPath, JSON.stringify(bundle));
+    console.log(`Wrote peelable preview bundle: ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB)`);
+  } else if (cmd === 'game') {
+    writeGameAssets(data);
+  }
 } else if (target === 'impala') {
   const data = buildImpalaAll();
   if (cmd === 'preview') {
@@ -2092,6 +2701,35 @@ if (target === 'buffalo') {
       })),
     };
     const outPath = path.join(outDir, 'impala_peelable_preview.json');
+    fs.writeFileSync(outPath, JSON.stringify(bundle));
+    console.log(`Wrote peelable preview bundle: ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB)`);
+  } else if (cmd === 'game') {
+    writeGameAssets(data);
+  }
+} else if (target === 'warthog') {
+  const data = buildWarthogAll();
+  if (cmd === 'preview') {
+    const outDir = path.join(ROOT, 'references', 'workshop', 'carcasses');
+    fs.mkdirSync(outDir, { recursive: true });
+    const bundle = {
+      species: 'Warthog',
+      generated: new Date().toISOString(),
+      models: data.models.map(r => ({
+        name: r.name, variant: r.variant, coat: 'default', kind: r.kind, scale: 1.0,
+        w: r.width, h: r.height, cubes: r.totalCubes, minY: r3(r.bounds.min[1]), maxY: r3(r.bounds.max[1]), clashes: r.clashes.length,
+        pieces: r.pieces, bones: r.bones,
+        texture: 'data:image/png;base64,' + writePngBuffer(r.width, r.height, r.rgb).toString('base64'),
+      })),
+      morsels: data.morsels.map(m => ({
+        id: m.id, name: m.name, label: m.label, w: m.width, h: m.height, cubes: m.totalCubes, clashes: m.clashes.length,
+        bones: m.bones, texture: 'data:image/png;base64,' + writePngBuffer(m.width, m.height, m.rgb).toString('base64'),
+      })),
+      predators: data.predators.map(p => ({
+        name: p.name, scale: p.scale, w: p.width, h: p.height, headPivot: p.headPivot, biteSocket: p.biteSocket,
+        bones: p.bones, texture: 'data:image/png;base64,' + writePngBuffer(p.width, p.height, p.rgb).toString('base64'),
+      })),
+    };
+    const outPath = path.join(outDir, 'warthog_peelable_preview.json');
     fs.writeFileSync(outPath, JSON.stringify(bundle));
     console.log(`Wrote peelable preview bundle: ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB)`);
   } else if (cmd === 'game') {
