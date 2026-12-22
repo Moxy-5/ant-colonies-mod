@@ -249,10 +249,51 @@ Accepted: no grown python can take a young warthog in its first hours as a teen 
 grows through it, and a python still growing (0.55 to 0.90) can take it. Stretching the teen clip to cover it would leave
 the bite a quarter of a block off the body.
 
+## The scrub hare: "The Lookout" (made 2026-12-22, `claude/python-hare-64a1a8`; no game code yet)
+
+The third duet, `python_eat_hare` (maker: `tools/python_hare_duet.py`, its poses: `tools/python_hare_kit.py`). A careful hare hears
+something far off and hops up on a log to look out for it. The log is the python. Its clips: the python's `hunt_python_hare`, the
+hare's `caught_python_hare`. Made at python 1.0 and hare 1.0, 14.9 s (the piglet's 18, the teen's 23). Every number is my pick.
+
+| Second | What happens | For the code: a sound |
+|---|---|---|
+| 0.55 | the hare hears a far sound: both ears | something far off (a francolin, a branch) |
+| 1.30 to 1.62 | it hops up on the python's back | the hop, soft on landing |
+| 2.45 | behind it the head lifts off the ground and comes back along the body | none: nobody warns the hare |
+| 4.0 | the back under it takes a breath; the paw it licks stops | one slow breath |
+| 4.9 | it turns: nose to nose | silence |
+| 5.80 | it leaps straight up, the strike goes through under it | the strike's hiss |
+| 6.42 | it comes down into the loop, the loop shuts (never a bite) | a dull thud, a short squeak |
+| 6.7, 7.45 | two squeezes | scales on scales |
+| 7.86 | **the hare is limp** (the beat `hare_limp`) | |
+| 9.02 | the mouth takes it by the face, lifts it out of the ring | |
+| 10.2 to 10.55 | tossed up, caught | the jaws |
+| 10.9, 11.1, 11.5 | three gulps, its two feet last | a gulp each |
+| 11.56 | **swallowed: the hare is gone** (`consume_tick` 231) | |
+| 12.4 to 14.1 | the lump runs down, the python lies down on its old line; the lump stops where the hare stood | the body on the grass |
+
+**What the game code needs:**
+
+- **When it starts.** A hungry python lies still in its `idle`, stretched out, and has not moved for 2 s (then nothing sees it, the
+  rule the hunt already has). A grown scrub hare that is calm (idle or grazing, not fleeing) comes within about 3 blocks of the start
+  spot. The python never goes to the hare: the hare comes to it.
+- **Where each stands.** The python is the stage: its place and heading are the stage's, and it does not move from them. **The
+  hare starts beside the python's thick middle, not in front of its snout as the young warthogs do:** 1.06 blocks ahead of the
+  python's own middle point and 0.48 to its right, turned 127 degrees left of the python's heading (row 0 of `b` in the
+  duet table). It walks there by itself; the last bit is the duet's own lead-in.
+- **The ground.** Flat, dry, 160 half-block squares under the two bodies (about 40 blocks; the piglet's need 65), all within 4.5 blocks.
+- **Sizes.** The hare stands on the python's back and falls into its loop, so the python should be 0.9 to 1.1 of the model. Bigger, the
+  hare's feet sink into the back; smaller, it stands on air (about 0.7 px for each tenth). A smaller or bigger python takes another prey.
+- **Broken off** (a player hits one of them, or the ground is changed): before `hare_limp` the hare runs; after it, it drops dead there.
+- **After it.** Both clips end in the python's `idle` with the lump in its middle, as the warthog duets do, so the same belly code
+  takes over (the lump's place: 57 px back from the snout, 1.6 times as thick). A hare is a small meal: 1 day without hunting
+  (a piglet 3).
+- **Other hares** near by should sit up and freeze at the strike, then run.
+
 ## Later ideas (the user decides)
 
 - Neon's remake of the python's 21 other clips, with its coil spots fitted and filmed.
 - The night raid: a python down a warthog burrow for a sleeping piglet (real; a new duet in the tunnel, from Neon).
-- Other prey (the round-up plan): a hare passing, an impala fawn or ewe at the water, a bullfrog (each a duet from Neon).
+- Other prey (the round-up plan): an impala fawn or ewe at the water, a bullfrog (each a duet from Neon).
 - Harried while full, it brings its meal up and flees (real).
 - The sow charging the python to save her piglet before the coils close.
