@@ -216,7 +216,7 @@ def w_caught():
     foot(W, p, pl, "hr", -2, -2.8, toe=-14, up=0.3)
     foot(W, p, pl, "fl", 11, 2.8)
     limb(W, p, "fr", -56, -10, 60, 20)
-    flag(p, 0.8, -50)
+    flag(p, 0.85, 68)
     mane(p, 0.9)
     face_w(p, 0.8, 18, 0, -1.0)
     return p, pl
@@ -228,7 +228,7 @@ def w_plough(low=0.0):
     p = base(W)
     body(W, p, pl, -4, -12 - 5 * low)
     rots(p, chest=(2, 0, 0), hips=(-6, 0, 0), neck=(2 + 6 * low, 0, 0), head=(-4, 6 - 10 * low, 0))
-    flag(p, 0.8, 62)
+    flag(p, 0.9, 72)
     mane(p, 0.4)
     face_w(p, 1.0, 16, 0, 1.0)
     W.put(p, pl, "hips", None, S(13, 8.8, 0))
@@ -246,7 +246,7 @@ def w_whirl():
     p = base(W)
     body(W, p, pl, 92, -4, 10)
     rots(p, chest=(0, 12, 0), hips=(0, -14, 0), neck=(4, 26, 0), head=(-8, 22, -8))
-    flag(p, 1.0, -40)
+    flag(p, 1.0, 62)
     mane(p, 1.0)
     face_w(p, 0.9, 20, 0, 1.0)
     W.put(p, pl, "hips", None, S(15.5, 8.6, 0))
@@ -331,7 +331,7 @@ def w_crush():
     p = base(W)
     body(W, p, pl, 174, 25)
     rots(p, chest=(-2, 0, 0), hips=(-6, 0, 0), neck=(6, 4, 0), head=(-20, 0, 6))
-    flag(p, 0.5, -46)
+    flag(p, 0.55, -8)
     mane(p, 0.2)
     face_w(p, 0.7, 26, 0, -1.0, 0.3)
     W.put(p, pl, "hips", None, S(-55, 4.6, 0))
@@ -348,7 +348,7 @@ def w_sit(up=0.0, tired=0.0, pull=0.0):
     p = base(W)
     body(W, p, pl, 172, 36 - 11 * up - 4 * tired + 8 * pull, 5 + 4 * tired)
     rots(p, chest=(-4, 0, 0), hips=(-8, 0, 0), neck=(-14 + 12 * up + 8 * tired - 6 * pull, 14 - 16 * up, 0), head=(-20 + 8 * up + 6 * tired - 6 * pull, 8 - 18 * up, 6 - 8 * up))
-    flag(p, 0.95 - 0.12 * tired, -42)
+    flag(p, 0.95 - 0.12 * tired, 26)
     mane(p, 0.5 + 0.4 * up)
     face_w(p, 1.0 - 0.5 * tired, 24 - 8 * tired, 0.3 * tired, 1.0 - 1.4 * tired)
     W.put(p, pl, "hips", None, S(-55 - 2.4 * up + 1.4 * pull, 5.0 + 1.0 * up, 0))
@@ -366,7 +366,7 @@ def w_heave(a=1.0):
     p = base(W)
     body(W, p, pl, yaw, 10, -4)
     rots(p, chest=(-4, 6, 0), hips=(4, 6, 0), neck=(-10, 14, 0), head=(-14, 16, 14))
-    flag(p, 1.0, -48)
+    flag(p, 1.0, 22 + 60 * max(0.0, 0.6 - a))
     mane(p, 0.9)
     face_w(p, 0.9, 28, 0, 1.2)
     h = (-59 - 4 * a, -5 * a)
@@ -383,7 +383,7 @@ def w_tip(roll=62, y=5.2, pitch=15):
     p = base(W)
     body(W, p, pl, 180, pitch, roll)
     rots(p, chest=(-4, 6, 0), hips=(-8, -4, 0), neck=(-14, 16, 8), head=(-16, 8, 10))
-    flag(p, 0.7, 10)
+    flag(p, 0.85, 50)
     mane(p, 0.2)
     face_w(p, 0.2, 18, 0, -1.0, -0.4)
     W.put(p, pl, "hips", None, S(-55, y, -1))
@@ -413,7 +413,7 @@ def w_down(limp=0.0):
     body(W, p, pl, 186, 0, 86)
     k = 1.0 - limp
     rots(p, chest=(2 - 4 * k, 4 * k, 0), hips=(-4, 0, 0), neck=(8 - 14 * k, 4, 0), head=(6 - 12 * k, 4, 0), tongue=(6 * limp, 0, 0))
-    flag(p, 0.75 * k - 0.08, 6)
+    flag(p, 0.95 * k - 0.08, 6 + 50 * k)
     mane(p, 0.0)
     face_w(p, 0.4 + 0.3 * k, 8 + 6 * k, 0.15 + 0.8 * limp, -0.4 * k)
     W.put(p, pl, "hips", None, S(-57, 5, 1))
@@ -491,7 +491,7 @@ def l_plough(back=0.0, tug=0.0):
     pl = S.place(-10, -1, 0)
     p = base(L)
     body(L, p, pl, 2 - 3 * tug, 8 + 5 * back - 2 * tug)
-    rots(p, chest=(2 + 4 * tug, -4 * tug, -4), waist=(-2 - 4 * back, 0, 0), hips=(-8 - 6 * back, 3 * tug, 0), neck=(-8 + 6 * tug, 5, 0), head=(8 + 6 * tug, 2, 3))
+    rots(p, chest=(2 + 4 * tug, -4 * tug, -4), waist=(-2 - 4 * back, 0, 0), hips=(-8 - 6 * back, 3 * tug, 0), neck=(-10 + 4 * tug, 5, 0), head=(8 + 4 * tug, 2, 3))
     face_l(p, 14 + 8 * tug, 0.9 - 0.3 * back, 0.3 * back, 0.7 - 1.2 * tug, 1.1 + 0.25 * tug)
     L.put(p, pl, "hips", None, S(-19.0 - 1.0 * back + 1.0 * tug, 8.6 - 0.4 * back, -2))
     foot(L, p, pl, "bl", -6, 5, bent=SAT, toe=14)
@@ -806,7 +806,7 @@ def feet_rows():
     r["fl"] = [(0.0, 1.00, *G(L, 0.0, "fl")), (1.10, 1.16, "free"), (1.26, 1.42, *G(L, 1.36, "fl", lift=1)), (1.56, 1.66, *G(L, 1.58, "fl", lift=1.5, toe=8)), (1.80, 1.88, *G(L, 1.89, "fl", toe=8)), (2.02, 2.08, *G(L, 2.09, "fl", toe=8)), (2.18, 2.28, *G(L, 2.19, "fl", toe=8)),
                (2.42, 2.90, "free"), (3.10, 4.10, *G(L, 3.17, "fl", lift=0.6)), (4.22, 4.66, "free"), (4.84, 5.02, "hide", PAW_L[0], PAW_L[1], {"sole": PAW_L[2]}), (5.20, 6.92, *G(L, 5.28, "fl", lift=1.5)),
                (7.04, 7.20, *G(L, 7.10, "fl", lift=1.5)), (7.32, 7.46, *G(L, 7.40, "fl", lift=1.5)), (7.62, 9.58, *G(L, 7.80, "fl", lift=1.5))]
-    r["fr"] = [(0.0, 0.98, *G(L, 0.0, "fr")), (1.06, 1.20, "free"), (1.33, 2.24, "hide", RUMP[0], RUMP[1], {"sole": RUMP[2]}), (2.34, 2.92, "free"), (3.14, 3.26, *G(L, 3.17, "fr", lift=0.6)), (3.38, 3.82, "free"), (3.94, 4.06, *G(L, 4.15, "fr", lift=0)), (4.20, 4.62, "free"),
+    r["fr"] = [(0.0, 0.98, *G(L, 0.0, "fr")), (1.06, 1.20, "free"), (1.33, 2.15, "hide", RUMP[0], RUMP[1], {"sole": RUMP[2]}), (2.22, 2.92, "free"), (3.14, 3.26, *G(L, 3.17, "fr", lift=0.6)), (3.38, 3.82, "free"), (3.94, 4.06, *G(L, 4.15, "fr", lift=0)), (4.20, 4.62, "free"),
                (4.80, 5.06, "hide", PAW_R[0], PAW_R[1], {"sole": PAW_R[2]}), (5.26, 6.98, *G(L, 5.28, "fr", lift=1.5)), (7.12, 7.30, *G(L, 7.24, "fr", lift=1.5)), (7.42, 7.60, *G(L, 7.58, "fr", lift=1.5)), (7.74, 9.72, *G(L, 7.80, "fr", lift=1))]
     r["bl"] = [(0.0, 0.60, *G(L, 0.0, "bl")), (0.74, 1.12, *G(L, 0.96, "bl", lift=1)), (1.28, 1.40, *G(L, 1.36, "bl", lift=2)), (1.56, 1.67, *G(L, 1.58, "bl", lift=2, toe=14)), (1.80, 1.89, *G(L, 1.89, "bl", toe=14)), (2.02, 2.09, *G(L, 2.09, "bl", toe=14)), (2.19, 2.30, *G(L, 2.19, "bl", toe=10)),
                (2.40, 2.84, *G(L, 2.62, "bl", lift=1)), (2.95, 2.98, *G(L, 2.93, "bl", lift=1)), (3.09, 3.11, *G(L, 3.06, "bl", lift=1.0)), (3.22, 4.12, *G(L, 3.17, "bl")), (4.24, 4.42, *G(L, 4.44, "bl", lift=1)), (4.54, 4.66, *G(L, 4.60, "bl", lift=1.2)), (4.80, 4.86, *G(L, 4.82, "bl", lift=1)),
