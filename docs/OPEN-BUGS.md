@@ -10,7 +10,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 2 |
 | In the game: B, it looks or plays wrong | 40 |
-| In the game: C, small or rare | 109 |
+| In the game: C, small or rare | 108 |
 | Waiting for your call | 29 |
 | Behind the scenes (code review) | 210 |
 | Tool faults | 17 |
@@ -67,7 +67,7 @@ A player will likely see it, and the game goes on.
 - **R22-16** A lion comes at the player head on. The player jumps and strikes, as everyone does for a critical hit: no stars, no extra half of damage. A sprinting hit or a Knockback sword does not push it back, a Fire Aspect sword does not set it alight. From afar a Flame bow, a Punch bow and arrows of poison or slowness only do the plain arrow's damage. Strike the same lion in the flank and all of it works. The same goes for the buffalo, crocodile, hippo, monitor, python, otter, catfish and bull shark.
 - **R22-17** The player building a house goes to the river for windows. The bends have wide beaches of red, golden or pale river sand. A stack of it goes in the furnace: nothing. It makes no concrete powder and no TNT either. Real sand, which Minecraft lays in the beds of its own savanna rivers, is nowhere to be seen, and no clay on the bed either: the bed is silt from bank to bank. The player has to walk to a beach or another land for the first window.
 
-## C: small or rare (109)
+## C: small or rare (108)
 
 Hard to notice, or it needs an unusual case.
 
@@ -106,7 +106,6 @@ Hard to notice, or it needs an unusual case.
 - **592** For a split second one leg of the digging spider flicks to its other bend, on its first way down and a couple of the later climbs up.
 - **617** A buffalo walking round the end of a wall pokes its head and horns into the wall for about a second.
 - **635** In raids, four or five ants sometimes go for the same termite where at most three should; now seen in three tests.
-- **643** pythons in the world caught young warthogs far too seldom; they are now bigger, lie right by the burrow and hunt at dawn too. The new count: SOAK-RESULT-HERE
 - **651** the water bug's feet shuffle along the ground when it crawls on land; a small looks fault in its crawl animation, asked of Neon.
 - **690** Where the boughs of two trees cross, new land is probably short of a block of wood now and then
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*

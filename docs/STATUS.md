@@ -21,6 +21,9 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
 - **Code review rounds 20 and 21 (2026-12-21): done, on `master`.** 161 bugs found, 154 fixed, 6 half fixed, 1 open; 39
   bugs from older rounds fixed with them (`docs/reviews/full/`).
+- **Termites 2.0** (Astra's; Claude has Phase 9): the full review `docs/plans/termites-2-review.md` and the plan
+  `docs/plans/termites-2-phase-9.md` are written, nothing built. The user's rule: fix bugs, never change an idea or a
+  behaviour; those go to the user. The user's go-ahead for its first step comes next.
 - **Code review round 22 (2026-12-21): read, not fixed yet.** 43 findings, `docs/reviews/full/round-22-unseen.md`; three wait for the
   user's call. Next: the fixes, on a branch of their own once the lion session has merged. Notes for Astra:
   `docs/reviews/round-22-notes-for-astra.md`.
@@ -30,6 +33,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 - The drylands' last steps: the red thornveld's check (step 6), the rocky steppe's check (step 8), the dead forest's
   check (step 3).
 - The honey badger's climb in the game (step B of `docs/plans/honey-badger-climb-game.md`).
+- More young for the rock python to eat, with their eating clips: the scrub hare first, then the impala fawn (the user, with
+  Neon; `docs/plans/python-hunt.md`).
 
 ## Waiting for the user
 
