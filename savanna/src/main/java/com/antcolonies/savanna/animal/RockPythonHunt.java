@@ -3,6 +3,7 @@ package com.antcolonies.savanna.animal;
 import com.antcolonies.colony.GroundTop;
 import com.antcolonies.entity.body.Duets;
 import com.antcolonies.gametest.TestIsolation;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -20,11 +22,12 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  * <li><b>The wait.</b> Hungry, from 16:00 it looks for a warthog family's burrow within {@link #FAMILY_REACH} blocks
  * with a young one out that one of its duets fits ({@link #duetFor}: the sizes in the duet's own proportion). It picks a
- * spot on the family's way home (the line from their leader to the burrow's way in), {@link #SPOT_FROM} to
- * {@link #SPOT_TO} blocks out, where the duet's whole circle is flat open ground ({@link Duets#fits}): the young's start
+ * spot on the family's way home (from their leader to the burrow's way in, its own route once it walks home), from
+ * {@link #SPOT_FROM} blocks out to {@link #UNSEEN} short of them, where the duet's whole circle is flat open ground ({@link Duets#fits}): the young's start
  * spot on the line, heading home, and so where it must lie and which way it must face (the duet's stage set on the
  * young, {@link Duets.Stage#onB}). It slithers to a point its body's length behind that place, creeps in straight, and
- * lies out along the grass, its snout to the path. It waits till 18:30 or till the family is all in.</li>
+ * lies out along the grass, its snout to the path. All the while it senses where they are ({@link #senses}): it moves when
+ * they would come home another way, and gives up when no young is left outside. It waits till 18:30 at the latest.</li>
  * <li><b>The strike.</b> A young one of the right size coming within {@link #LURE_REACH} of its start spot is drawn
  * onto it ({@link WarthogEntity#lure}: it walks there and turns its way home, unaware of the still snake) and the duet
  * plays: the young trots across its face, the strike, the coils, the swallow (the young gone at the duet's
@@ -41,12 +44,24 @@ final class RockPythonHunt {
     static final int STILL_FOR = 40;
     /** It hunts a family whose burrow lies within this (blocks). */
     static final double FAMILY_REACH = 48.0;
-    /** The young's start spot lies this many blocks out from the burrow's way in, along the family's way home. */
-    static final int SPOT_FROM = 5, SPOT_TO = 14;
-    /** The way home is tried turned this much each side too (degrees): the family's line is a guess. */
-    static final float[] SPOT_TURNS = {0.0F, 12.0F, -12.0F, 24.0F, -24.0F};
+    /**
+     * The young's start spot lies at least this many blocks out from the burrow's way in along the family's way home, and
+     * this many short of them (a warthog sees a moving python within 6).
+     */
+    static final int SPOT_FROM = 5, UNSEEN = 7;
+    /**
+     * And on the way or this much aside of it (blocks), the whole way looked along for one near it first: they never walk
+     * quite the line it senses, and by a spot 2.5 aside the young passed 3.1 off (2026-12-21).
+     */
+    static final double[][] SPOT_ASIDE = {{0.0, 1.25, -1.25}, {2.5, -2.5}};
+    /** A way home passing within this of its spot (blocks) still is by it. */
+    static final double BY_SPOT = 3.0;
+    /** On its way or in wait it senses its prey anew this often (ticks: half a minute). */
+    static final int SENSE_EVERY = 600;
+    /** Its own way is this much longer than the straight line, and it wants to lie there this long before they come (seconds). */
+    static final double WINDING = 1.3, SETTLE = 5.0;
     /** A young one this near its start spot (blocks) is drawn onto it. */
-    static final double LURE_REACH = 3.0;
+    static final double LURE_REACH = 4.0;
     /** It waits till this time (the day clock's: 18:30), and plans from its evening (16:00). */
     static final long WAIT_UNTIL = 12500L;
     /** Full this many days after a piglet, and after a teen. */
@@ -68,9 +83,9 @@ final class RockPythonHunt {
 
     /**
      * Where it will lie in wait: its model's middle (the duet's root for it) and heading, its head's place, the point it
-     * creeps in from, the duet and its size.
+     * creeps in from, the duet and its size, and the young's start spot on the family's way.
      */
-    record Plan(WarthogBurrow.Site site, Vec3 root, float yaw, Vec3 head, Vec3 from, Duets.Duet duet, double size) {
+    record Plan(WarthogBurrow.Site site, Vec3 root, float yaw, Vec3 head, Vec3 from, Duets.Duet duet, double size, Vec3 spot) {
     }
 
     private final RockPythonEntity p;
@@ -88,7 +103,7 @@ final class RockPythonHunt {
     private Duets.Stage stage;
     @Nullable
     private WarthogEntity young;
-    private int plannedAt = -1000, lureSince, tries, straight, misses;
+    private int plannedAt = -1000, sensedAt, lureSince, tries, straight, misses;
     private long missesDay = -1L;
     /** In its duet, the swallow has come (its meal is in it, even if it is cut after). */
     private boolean ateSeen;
@@ -174,8 +189,13 @@ final class RockPythonHunt {
 
     /** Whether this warthog could be taken now: a young one out on its feet, free, not running, one of its duets fitting it. */
     private boolean prey(WarthogEntity w) {
-        return w.isAlive() && !w.grownUp() && w.den() == WarthogDen.OUT && w.free() && !w.fleeing() && w.lure() == null && !w.duet().on()
-                && !com.antcolonies.animal.PlayersOwn.is(w) && duetFor(p, w) != null && !TestIsolation.inDifferentTests(p.blockPosition(), w.blockPosition());
+        return canTake(w) && w.free() && !w.fleeing() && w.lure() == null && !w.duet().on();
+    }
+
+    /** Whether this warthog is prey at all, busy or running just now or not: a wild young one outside, of a size it can swallow. */
+    private boolean canTake(WarthogEntity w) {
+        return w.isAlive() && !w.grownUp() && w.den() == WarthogDen.OUT && !com.antcolonies.animal.PlayersOwn.is(w)
+                && duetFor(p, w) != null && !TestIsolation.inDifferentTests(p.blockPosition(), w.blockPosition());
     }
 
     // --- the plan -----------------------------------------------------------------------------------------------------
@@ -201,7 +221,7 @@ final class RockPythonHunt {
 
     /**
      * A place to lie in wait: the nearest family's burrow within {@link #FAMILY_REACH} with a young one it can take out,
-     * and on that family's way home the nearest spot (from {@link #SPOT_FROM} out) whose duet circle fits.
+     * and on that family's way home the spot nearest the burrow whose duet circle fits ({@link #spotOn}).
      */
     @Nullable
     Plan find() {
@@ -230,9 +250,10 @@ final class RockPythonHunt {
                 tally("evenings with young of its size near");
             }
             WarthogEntity lead = WarthogDen.leader(prey);
-            Vec3 from = lead != null && lead != prey ? lead.position() : prey.position();
-            Plan plan = spotOn(site, WarthogDen.entry(site), from, duetFor(p, prey), prey);
+            Vec3 in = WarthogDen.entry(site);
+            Plan plan = spotOn(site, in, wayHome(lead != null ? lead : prey, in), duetFor(p, prey), prey);
             if (plan != null) {
+                sensedAt = p.tickCount;
                 tally("spots found");
                 if (spotDay != day()) {
                     spotDay = day();
@@ -244,37 +265,155 @@ final class RockPythonHunt {
         return null;
     }
 
-    /** The nearest spot on the way from there to the way in whose circle fits, or null. */
+    /**
+     * The family's way home as it senses it: from where their leader is, along its own route once it walks home for the
+     * night, to the burrow's way in.
+     */
+    private static List<Vec3> wayHome(WarthogEntity lead, Vec3 in) {
+        List<Vec3> way = new ArrayList<>();
+        way.add(lead.position());
+        Path route = lead.getNavigation().getPath();
+        if (!lead.outTime() && route != null && !route.isDone()) {
+            for (int i = route.getNextNodeIndex(); i < route.getNodeCount(); i++) {
+                way.add(Vec3.atBottomCenterOf(route.getNodePos(i)));
+            }
+        }
+        way.add(in);
+        return way;
+    }
+
+    /** How far a spot lies aside of a way (blocks, over the ground). */
+    private static double aside(List<Vec3> way, Vec3 spot) {
+        double best = Double.MAX_VALUE;
+        for (int i = 1; i < way.size(); i++) {
+            Vec3 a = way.get(i - 1), b = way.get(i);
+            double dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz;
+            double t = l < 1.0E-6 ? 0.0 : Mth.clamp(((spot.x - a.x) * dx + (spot.z - a.z) * dz) / l, 0.0, 1.0);
+            best = Math.min(best, Math.hypot(a.x + dx * t - spot.x, a.z + dz * t - spot.z));
+        }
+        return best;
+    }
+
+    /**
+     * The spot nearest the burrow on this way home whose circle fits and where it can be lying still before they come by,
+     * or null. All ways home meet at the burrow, so near it is surest; but the ground there is seldom flat (three families'
+     * measured, 2026-12-21: 0, 9 and 49 circles in 100 fit within 15 blocks of the burrow, 17, 38 and 63 at 35 to 45), so the whole
+     * way is looked along, up to {@link #UNSEEN} blocks from them.
+     */
     @Nullable
-    private Plan spotOn(WarthogBurrow.Site site, Vec3 in, Vec3 from, Duets.Duet d, WarthogEntity prey) {
-        double dx = from.x - in.x, dz = from.z - in.z, far = Math.sqrt(dx * dx + dz * dz);
-        if (far < SPOT_FROM + 2.0) {
+    private Plan spotOn(WarthogBurrow.Site site, Vec3 in, List<Vec3> way, Duets.Duet d, WarthogEntity prey) {
+        double far = 0.0;
+        for (int i = 1; i < way.size(); i++) {
+            far += Math.hypot(way.get(i).x - way.get(i - 1).x, way.get(i).z - way.get(i - 1).z);
+        }
+        if (far < SPOT_FROM + UNSEEN) {
             tally("searches: the family at its door");
             return null;                                     // the family is at its door: no way home to lie beside
         }
-        double base = Math.atan2(dz, dx), size = d.stageSize(p.getScale() * RockPythonEntity.MODEL_SCALE, prey.drawnSize());
-        for (int k = SPOT_FROM; k <= Math.min(SPOT_TO, far - 2.0); k++) {
-            for (float turn : SPOT_TURNS) {
-                double a = base + Math.toRadians(turn);
-                double sx = in.x + Math.cos(a) * k, sz = in.z + Math.sin(a) * k;
-                int y = GroundTop.y(p.level(), Mth.floor(sx), Mth.floor(sz));
-                float home = (float) (Mth.atan2(in.z - sz, in.x - sx) * Mth.RAD_TO_DEG) - 90.0F;   // the young heads home
-                Duets.Stage st = Duets.Stage.onB(d, new Vec3(sx, y, sz), home, size);
-                if (!Duets.fits(d, st, p, prey, e -> e instanceof WarthogEntity)) {
-                    continue;
-                }
-                Vec3 root = st.spot(d, false);
-                float yaw = st.firstFacing(d, false);
-                float r = yaw * Mth.DEG_TO_RAD;
-                double ahead = RockPythonEntity.HEAD_PX * RockPythonEntity.MODEL_SCALE * p.getScale() / 16.0;
-                double back = 8.0 * RockPythonEntity.MODEL_SCALE * p.getScale() + 2.0;   // its body's length and a little
-                Vec3 head = new Vec3(root.x - Mth.sin(r) * ahead, st.y(), root.z + Mth.cos(r) * ahead);
-                Vec3 behind = new Vec3(head.x + Mth.sin(r) * back, st.y(), head.z - Mth.cos(r) * back);
-                return new Plan(site, new Vec3(root.x, st.y(), root.z), yaw, head, behind, d, size);
+        double size = d.stageSize(p.getScale() * RockPythonEntity.MODEL_SCALE, prey.drawnSize());
+        for (double[] sides : SPOT_ASIDE) {
+            Plan plan = spotOn(site, way, far, sides, d, size, prey);
+            if (plan != null) {
+                return plan;
             }
         }
-        tally("searches: no circle fits");
+        tally("searches: no circle fits in time");
         return null;
+    }
+
+    /** The same, this much aside of the way ({@code far}: how long it is). */
+    @Nullable
+    private Plan spotOn(WarthogBurrow.Site site, List<Vec3> way, double far, double[] sides, Duets.Duet d, double size, WarthogEntity prey) {
+        double done = 0.0;                                   // (the way walked from the burrow outward)
+        int k = SPOT_FROM;
+        for (int i = way.size() - 1; i > 0; i--) {
+            Vec3 b = way.get(i), a = way.get(i - 1);
+            double dx = a.x - b.x, dz = a.z - b.z, leg = Math.hypot(dx, dz);
+            for (; k <= done + leg && k <= far - UNSEEN; k++) {
+                double ox = dx / leg, oz = dz / leg, along = k - done;
+                for (double side : sides) {
+                    double sx = b.x + ox * along - oz * side, sz = b.z + oz * along + ox * side;
+                    int y = GroundTop.y(p.level(), Mth.floor(sx), Mth.floor(sz));
+                    float home = (float) (Mth.atan2(-oz, -ox) * Mth.RAD_TO_DEG) - 90.0F;   // the young heads home
+                    Vec3 spot = new Vec3(sx, y, sz);
+                    Duets.Stage st = Duets.Stage.onB(d, spot, home, size);
+                    if (!Duets.fits(d, st, p, prey, e -> e instanceof WarthogEntity)) {
+                        continue;
+                    }
+                    Vec3 root = st.spot(d, false);
+                    float yaw = st.firstFacing(d, false);
+                    float r = yaw * Mth.DEG_TO_RAD;
+                    double ahead = RockPythonEntity.HEAD_PX * RockPythonEntity.MODEL_SCALE * p.getScale() / 16.0;
+                    double back = 8.0 * RockPythonEntity.MODEL_SCALE * p.getScale() + 2.0;   // its body's length and a little
+                    Vec3 head = new Vec3(root.x - Mth.sin(r) * ahead, st.y(), root.z + Mth.cos(r) * ahead);
+                    Vec3 behind = new Vec3(head.x + Mth.sin(r) * back, st.y(), head.z - Mth.cos(r) * back);
+                    if (!inTime(behind, back, far - k)) {
+                        continue;
+                    }
+                    return new Plan(site, new Vec3(root.x, st.y(), root.z), yaw, head, behind, d, size, spot);
+                }
+            }
+            done += leg;
+        }
+        return null;
+    }
+
+    /** Whether it can be lying still at a place before the family, this far from it along their way, comes by. */
+    private boolean inTime(Vec3 behind, double creep, double theirs) {
+        if (forced) {
+            return true;
+        }
+        double mine = (flat(behind) * WINDING / RockPythonEntity.SLITHER_SPEED + creep / RockPythonEntity.PROWL_SPEED) / Math.min(1.0, p.getScale());
+        return mine + SETTLE < Math.max(0L, WarthogEntity.HOME_FROM - dayTime()) / 20.0 + theirs / WarthogEntity.WALK_PACE;
+    }
+
+    /**
+     * On its way there or lying in wait, it senses its prey anew every {@link #SENSE_EVERY} ticks: none of the family's
+     * young it could take left outside, it gives the wait up; they would come home another way than by its spot, it moves
+     * to one they will pass, if there is one it can reach before them (the user's call, 2026-12-21: it knows when there is
+     * prey to ambush). False when its plan changed or is over.
+     */
+    private boolean senses() {
+        if (p.tickCount - sensedAt < SENSE_EVERY) {
+            return true;
+        }
+        sensedAt = p.tickCount;
+        WarthogEntity prey = null;
+        for (WarthogEntity w : p.level().getEntitiesOfClass(WarthogEntity.class, p.getBoundingBox().inflate(64.0, 16.0, 64.0),
+                w -> plan.site().equals(w.burrow()) && canTake(w))) {
+            if (prey == null || w.distanceToSqr(p) < prey.distanceToSqr(p)) {
+                prey = w;
+            }
+        }
+        if (prey == null) {
+            tally("gave up: no young left outside");
+            com.antcolonies.savanna.SavannaMod.LOGGER.info("[python] {} at {} senses no young left outside: no ambush here",
+                    p.getName().getString(), p.blockPosition().toShortString());
+            plannedAt = p.tickCount;
+            end();
+            return false;
+        }
+        WarthogEntity lead = WarthogDen.leader(prey);
+        Vec3 in = WarthogDen.entry(plan.site());
+        List<Vec3> way = wayHome(lead != null ? lead : prey, in);
+        if (aside(way, plan.spot()) <= BY_SPOT) {
+            return true;
+        }
+        Plan better = spotOn(plan.site(), in, way, duetFor(p, prey), prey);
+        if (better == null) {
+            return true;                                     // (nowhere better: they may drift back)
+        }
+        com.antcolonies.savanna.SavannaMod.LOGGER.info("[python] {} at {} senses the family {} blocks aside of its spot: it moves to {}",
+                p.getName().getString(), p.blockPosition().toShortString(), Math.round(aside(way, plan.spot())),
+                net.minecraft.core.BlockPos.containing(better.head()).toShortString());
+        tally("moved with its prey");
+        plan = better;
+        duet = null;
+        stage = null;
+        tries = 0;
+        straight = 0;
+        phase = Phase.GOING;
+        return false;
     }
 
     /** Gives up this plan (a spot it could not reach, or a wait interrupted); after {@link #MISSES} in an evening, the evening. */
@@ -347,6 +486,9 @@ final class RockPythonHunt {
             if (!p.busy() && p.doing() != RockPythonEntity.CALM) {
                 p.want(RockPythonEntity.CALM);           // out of its coil first
             }
+            return;
+        }
+        if (!senses()) {
             return;
         }
         p.setProwl(false);
@@ -440,7 +582,7 @@ final class RockPythonHunt {
             end();
             return;
         }
-        if ((p.tickCount + p.getId()) % 4 != 0) {
+        if (!senses() || (p.tickCount + p.getId()) % 4 != 0) {
             return;
         }
         for (WarthogEntity w : p.level().getEntitiesOfClass(WarthogEntity.class, p.getBoundingBox().inflate(14.0, 3.0, 14.0), this::prey)) {
