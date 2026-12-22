@@ -22,7 +22,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The cheetah ({@code docs/plans/cheetah.md}): what nobody sees by looking. It spawns by itself, only on the gold grass plains;
  * its coat and its hunger outlive a save; a hungry one takes an impala through Neon's duet and eats from its carcass; one
- * that cannot catch its prey gives up when its sprint runs out; a small herd is left alone.
+ * that cannot catch its prey gives up when its sprint runs out; a small herd is left alone; a meal outlives a save and load,
+ * and a fright in the middle of it.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -83,7 +84,7 @@ public class CheetahTests {
      * test's field), takes one in a duet, and eats its meal from the carcass left lying; it is full then, and no other
      * impala is touched.
      */
-    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true, batch = "cheetahhunt")
+    @GameTest(template = "arena", timeoutTicks = 4800, skyAccess = true, batch = "cheetahhunt")
     public static void aHungryCheetahTakesAnImpalaAndEatsIt(GameTestHelper helper) {
         com.antcolonies.gametest.TestClock.still(helper, 8.0);
         LeopardTortoiseTests.field(helper, 0, 0, 46, 46);
@@ -103,6 +104,92 @@ public class CheetahTests {
             helper.assertTrue(duet[0], "it killed without a duet, on flat ground");
             helper.assertFalse(c.hungry(), "it is hungry again");
         });
+    }
+
+    /**
+     * Its meal eaten to its end: it lies down at its place at the body, is saved and loaded in the middle of it,
+     * lies down again, takes the eight bites it had due and no more, and goes to rest.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true, batch = "cheetahmeal")
+    public static void aMealIsEatenToItsEndOverASaveAndLoad(GameTestHelper helper) {
+        com.antcolonies.gametest.TestClock.still(helper, 8.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 24, 24);
+        RemainsEntity body = body(helper, 12, 12);
+        CheetahEntity[] c = {withAMeal(helper, 17, 12)};
+        boolean[] lay = {false}, loaded = {false};
+        helper.onEachTick(() -> {
+            if (c[0].doing() != CheetahEntity.EAT) {
+                return;
+            }
+            if (!lay[0]) {
+                lay[0] = true;                               // the body heads west: behind it is east, its back (its left) south
+                double off = Math.hypot(c[0].getX() - body.getX() - 1.24, c[0].getZ() - body.getZ() - 0.67);
+                helper.assertTrue(off < 0.05 && Math.abs(net.minecraft.util.Mth.wrapDegrees(c[0].yBodyRot - 112.0F)) < 1.0F,
+                        "it lies " + off + " blocks off its place, heading " + c[0].yBodyRot);
+            }
+            if (!loaded[0] && c[0].mealForTests() <= 5) {
+                loaded[0] = true;
+                CompoundTag saved = new CompoundTag();
+                c[0].saveWithoutId(saved);
+                int left = c[0].mealForTests();
+                c[0].discard();
+                c[0] = SavannaEntities.CHEETAH.get().create(helper.getLevel());
+                c[0].load(saved);
+                helper.assertTrue(c[0].mealForTests() == left && !c[0].down(), "it loaded with " + c[0].about());
+                helper.getLevel().addFreshEntity(c[0]);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(loaded[0], "it has not eaten yet: " + c[0].about());
+            helper.assertTrue(c[0].mealForTests() == 0 && body.bitesTaken() == 8, body.bitesTaken() + " bites taken; " + c[0].about());
+            helper.assertTrue(c[0].doing() == CheetahEntity.REST, "it has not gone to rest: " + c[0].about());
+        });
+    }
+
+    /** A lioness turns up in the middle of its meal: it is on its feet and off at once, its meal still due; with her gone it comes back and eats on. */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true, batch = "cheetahfright")
+    public static void aFrightInTheMiddleOfItsMealLeavesItFree(GameTestHelper helper) {
+        com.antcolonies.gametest.TestClock.still(helper, 8.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 44);
+        RemainsEntity body = body(helper, 22, 22);
+        CheetahEntity c = withAMeal(helper, 26, 22);
+        com.antcolonies.savanna.animal.LionEntity[] lion = {null};
+        long[] came = {0};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (lion[0] == null) {
+                if (c.doing() == CheetahEntity.EAT && c.clipTick() > 60) {
+                    came[0] = now;
+                    lion[0] = helper.spawn(SavannaEntities.LIONESS.get(), new BlockPos(14, FEET, 22));
+                    lion[0].setNoAi(true);
+                    lion[0].life().setUp(false, Sex.FEMALE, net.minecraft.util.RandomSource.create(1));
+                    lion[0].life().apply();
+                }
+            } else if (now == came[0] + 20) {
+                helper.assertTrue(c.frightened() && !c.down(), "it lies at its meal still: " + c.about());
+            } else if (now == came[0] + 80) {
+                helper.assertTrue(c.distanceTo(body) > 4.0F && c.mealForTests() > 0, "it is not off, or has lost its meal: " + c.about());
+                lion[0].discard();
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(lion[0] != null && lion[0].isRemoved() && c.doing() == CheetahEntity.EAT,
+                "it has not come back to its meal: " + c.about()));
+    }
+
+    /** A grown impala's fresh body, heading west. */
+    private static RemainsEntity body(GameTestHelper helper, int x, int z) {
+        return RemainsEntity.leave(helper.getLevel(), RemainsEntity.Kind.IMPALA,
+                helper.absoluteVec(new net.minecraft.world.phys.Vec3(x + 0.5, FEET, z + 0.5)), 90.0F, 1.0F, 0);
+    }
+
+    /** A cheetah with the eight bites of a kill still to eat. */
+    private static CheetahEntity withAMeal(GameTestHelper helper, int x, int z) {
+        CheetahEntity c = helper.spawn(SavannaEntities.CHEETAH.get(), new BlockPos(x, FEET, z));
+        CompoundTag tag = new CompoundTag();
+        c.saveWithoutId(tag);
+        tag.putInt("Meal", 8);
+        c.load(tag);
+        return c;
     }
 
     /** Calm in a pool, it comes out onto dry ground (it bobbed there for good: R20-2). */

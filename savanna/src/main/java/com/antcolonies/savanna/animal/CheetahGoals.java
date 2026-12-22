@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 
 import com.antcolonies.colony.GroundTop;
 import com.antcolonies.colony.LandReady;
+import com.antcolonies.entity.body.Placement;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
@@ -519,8 +520,8 @@ final class CheetahGoals {
 
         /** Out of breath: it lies down and pants, once; where the ground is no place to lie it pants standing, and is rested then. */
         private void pant() {
-            if (!c.pantDue) {
-                return;                                      // (at it: the clip plays out)
+            if (!c.pantDue || !Placement.onFloor(c)) {
+                return;                                      // (at it: the clip plays out; or still coming down)
             }
             if (c.down() || roomToLie(c, c.getX(), c.getY(), c.getZ(), c.yBodyRot)) {
                 c.pantDue = !c.want(CheetahEntity.PANT);
