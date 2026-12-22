@@ -153,7 +153,8 @@
    "animation.gemsbok.snort_alarm",
    "animation.gemsbok.stumble",
    "animation.gemsbok.step_up_1000",
-   "animation.gemsbok.step_down_1000"
+   "animation.gemsbok.step_down_1000",
+   "duet_lioness_b"
   ],
   "tuck_ok": [
    "animation.gemsbok.rest_start",
@@ -167,7 +168,8 @@
    "animation.gemsbok.death_down",
    "animation.gemsbok.stumble",
    "animation.gemsbok.step_up_1000",
-   "animation.gemsbok.step_down_1000"
+   "animation.gemsbok.step_down_1000",
+   "duet_lioness_b"
   ],
   "feet_up_ok": {
    "animation.gemsbok.rest_start": "*",

@@ -550,17 +550,14 @@ def l_tree(g, back=25.5, y=9.6, pitch=41, squint=0.3, stood=False):
     return p, pl
 
 
-def l_hop(back=40.0, y=10.0, pitch=22, ride=None):
-    """It is coming down where she sits, and she is not there any more. ride: one paw goes down with it."""
+def l_hop(back=40.0, y=10.0, pitch=22):
+    """It is coming down where she sits, and she is not there any more."""
     yaw = YG - 90
     d = way(yaw)
     h = flank(6, back)
     pl = S.place(h[0] + 6 * d[0], h[1] + 6 * d[2], yaw)
     p = rear_l(pl, (h[0], y, h[1]), yaw, pitch, waist=(-4, 0, 0), hips=(-14, 0, 0), neck=(4, 0, 0), head=(16, 0, 0), bl=(10, 6), br=(2, -6), kb=dict(bent=SAT))
-    if ride:
-        palm(p, pl, "fr", ride, "body", [0.0, 24.4, 3.0], [0, 1, 0], bent=(-90, -10, 20))
-    else:
-        stand(L, p, pl, "fr", h, yaw, 24, -6)
+    stand(L, p, pl, "fr", h, yaw, 15, -6)
     limb(L, p, "fl", (-40, 0, -10), -30, 40)
     face_l(p, 16, 0.9, 0.2, 0.6)
     tail(p, (30, 14, 0), (10, 16, 0), (0, 16, 0), (-10, 14, 0), (-14, 10, 0))
@@ -640,7 +637,7 @@ def _keys():
         3.64: g_turn(5, 34), 3.90: g_turn(48, 30), 4.16: g_turn(88, 16), 4.30: g_turn(96, 14), 4.58: g_turn(146, 16), 4.84: g_turn(178, 2), 5.08: g_aim(), 5.34: g_aim(), 5.44: g_aim(0.72),
         5.57: g_nailed(), 6.02: g_nailed(), 6.13: g_nailed(0.75, 0.3), 6.27: g_nailed(0.2, 0.5), 6.48: g_nailed(1.0, 0.8), 6.72: g_nailed(1.05, 0.9), 6.86: g_nailed(0.4, 1.0),
         7.08: g_gate(168), 7.36: g_gate(146, 0.6), 7.62: g_gate(126), 7.80: g_gate(YG), 7.98: g_gate(YG),
-        8.14: g_tree(1.0, 16.2, 0.4), 8.36: g_tree(8), 8.62: g_tree(20), 8.86: g_tree(29), 9.04: g_tree(38), 9.18: g_timber(), 9.30: g_lying(0, 0, 0), 9.44: g_lying(0.05, 0, 0),
+        8.14: g_tree(1.0, 16.2, 0.4), 8.36: g_tree(8), 8.62: g_tree(22), 8.86: g_tree(33), 9.04: g_tree(43), 9.18: g_timber(), 9.30: g_lying(0, 0, 0), 9.44: g_lying(0.05, 0, 0),
         9.70: g_lying(1.0, 0, 0), 9.83: g_lying(1.0, 0, 0), 9.94: g_lying(0, 0, 0.1), 10.06: g_lying(0, 0, 0.1), 10.20: g_lying(0.32, 0, 0.1), 10.36: g_lying(0, 0, 0.2),
         11.0: g_lying(0, 0.4, 0.5), 11.5: g_lying(0, 0.9, 0.9), 11.9: g_lying(0, 1.0, 1.0), LEN: g_lying(0, 1.0, 1.0)}
     lie = g_lying()
@@ -648,8 +645,8 @@ def _keys():
         0.0: l_flat(), 0.45: l_flat(), 0.80: l_sink(), 1.42: l_sink(), 1.72: l_coil(), 1.94: l_coil(), 2.10: l_rush(), 2.25: l_up(), 2.43: l_hang(1.15), 2.62: l_hang(0.88), 2.96: l_hang(), 3.08: l_hang(0.9),
         3.24: l_off(), 3.42: l_off(1.0), 3.62: l_seat(), 3.96: l_seat(0.6), 4.24: l_seat(1.0), 4.50: l_low(-49, 10.0), 4.80: l_low(-53.5), 5.08: l_low(NEAR + 0.5, 9.0, 0.3), 5.36: l_low(NEAR + 0.5, 9.0, 0.35),
         5.54: l_nailed(), 6.50: l_nailed(), 6.66: l_nailed(0.7), 6.90: l_nailed(1.0), 7.12: l_out(), 7.36: l_round((-65, -15), -34, -8), 7.60: l_round((-59, -34), -30, 14), 7.84: l_side(), 7.98: l_side(),
-        8.14: l_tree(g_tree(1.0, 16.2, 0.4), 24, 13.4, 44, 0.0, True), 8.36: l_tree(g_tree(8), 25, 10.6, 42, 0.3), 8.62: l_tree(g_tree(20), 25.5, 9.6, 41, 0.5), 8.86: l_tree(g_tree(29), 26.5, 9.0, 39, 0.8), 9.04: l_tree(g_tree(38), 28, 8.8, 37, 0.4),
-        9.18: l_hop(36, 10.4, 26, g_timber()), 9.32: l_hop(44, 9.6, 18), 9.52: l_over(None), 9.70: l_over(None, away=1.0), 9.83: l_over(None, away=0.8), 9.94: l_over(lie, 1.0), 10.06: l_over(lie, 1.0), 10.20: l_over(g_lying(0.32), 1.0), 10.36: l_over(lie, 1.0),
+        8.14: l_tree(g_tree(1.0, 16.2, 0.4), 24, 13.4, 44, 0.0, True), 8.36: l_tree(g_tree(8), 25, 10.6, 42, 0.3), 8.62: l_tree(g_tree(22), 25.5, 9.6, 41, 0.5), 8.86: l_tree(g_tree(33), 26.5, 9.0, 39, 0.8), 9.04: l_tree(g_tree(43), 28, 8.8, 37, 0.4),
+        9.18: l_hop(38, 10.6, 27), 9.32: l_hop(44, 9.6, 18), 9.52: l_over(None), 9.70: l_over(None, away=1.0), 9.83: l_over(None, away=0.8), 9.94: l_over(lie, 1.0), 10.06: l_over(lie, 1.0), 10.20: l_over(g_lying(0.32), 1.0), 10.36: l_over(lie, 1.0),
         10.66: l_over(lie, 1.0, 1.0), 11.40: l_over(lie, 1.0, 1.0), 11.74: l_over(lie, 1.0), 11.90: l_over(lie, 1.0), 12.20: l_half(), 12.30: l_half(), 12.54: l_rest(), LEN: l_rest()}
     return kl, kg
 
@@ -679,7 +676,7 @@ def feet_rows():
     r["fl"] = [(0.0, 1.98, *K(L, 0.0, "fl")), (2.06, 2.14, "free"), (2.24, 3.10, *on(HIDE_L)), (3.20, 4.20, "free"), (4.36, 4.46, *K(L, 4.50, "fl", lift=1)), (4.62, 4.80, *K(L, 4.80, "fl", lift=1)), (4.94, 6.96, *K(L, 5.54, "fl", lift=0.8)),
                (7.08, 7.28, *K(L, 7.12, "fl", lift=1.5)), (7.42, 7.56, *K(L, 7.60, "fl", lift=1.5)), (7.70, 7.98, *K(L, 7.84, "fl", lift=1.5)), (8.12, 9.02, *on(BACK_L)), (9.12, 9.50, "free"), (9.60, 9.84, "free"), (9.93, 11.56, *on(PIN)), (11.76, 11.86, "free")]
     r["fr"] = [(0.0, 1.96, *K(L, 0.0, "fr")), (2.04, 2.12, "free"), (2.26, 3.12, *on(HIDE_R)), (3.22, 3.50, "free"), (3.62, 4.32, *K(L, 3.62, "fr", lift=0)), (4.46, 4.58, *K(L, 4.50, "fr", lift=1)), (4.72, 4.90, *K(L, 4.80, "fr", lift=1)), (5.04, 7.02, *K(L, 5.54, "fr", lift=0.8)),
-               (7.16, 7.36, *K(L, 7.36, "fr", lift=1.8)), (7.50, 7.66, *K(L, 7.60, "fr", 4, -4, lift=1.5)), (7.80, 7.96, "free"), (8.14, 9.12, *on(BACK_R)), (9.24, 9.36, *K(L, 9.32, "fr", lift=0)), (9.50, 11.84, *K(L, 9.94, "fr", lift=1.5))]
+               (7.16, 7.36, *K(L, 7.36, "fr", lift=1.8)), (7.50, 7.66, *K(L, 7.60, "fr", 4, -4, lift=1.5)), (7.80, 7.96, "free"), (8.14, 9.07, *on(BACK_R)), (9.12, 9.16, "free"), (9.28, 9.38, *K(L, 9.32, "fr", lift=2.5)), (9.50, 11.84, *K(L, 9.94, "fr", lift=1.5))]
     r["bl"] = [(0.0, 1.58, *K(L, 0.0, "bl")), (1.70, 2.07, *K(L, 1.72, "bl", lift=1)), (2.22, 2.28, *K(L, 2.25, "bl", lift=2)), (2.42, 3.14, *K(L, 2.96, "bl", lift=1.4)), (3.26, 3.36, *K(L, 3.24, "bl", lift=0.8)), (3.52, 4.28, *K(L, 3.62, "bl", lift=1)),
                (4.42, 4.56, *K(L, 4.50, "bl", lift=1.4)), (4.70, 4.88, *K(L, 4.80, "bl", lift=1)), (5.02, 7.00, *K(L, 5.54, "bl", lift=1)), (7.14, 7.34, *K(L, 7.12, "bl", lift=1.5)), (7.48, 7.64, *K(L, 7.60, "bl", lift=1.8)), (7.78, 8.02, *K(L, 7.84, "bl", lift=1.8)),
                (8.14, 8.20, *K(L, 8.14, "bl", lift=1.5)), (8.34, 9.04, *K(L, 8.62, "bl", lift=1.2)), (9.16, 9.20, *K(L, 9.18, "bl", lift=1)), (9.32, 9.38, *K(L, 9.32, "bl", lift=1)), (9.52, 11.88, *K(L, 9.94, "bl", lift=1.6))]
