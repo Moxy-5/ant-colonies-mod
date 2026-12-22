@@ -583,6 +583,96 @@
      "kind": "event"
     }
    ]
+  },
+  "python_eat_hare": {
+   "about": "The Lookout (tools/python_hare_duet.py): a hare hears something far off and hops up on a log to look out for it; the log is the python. Its head comes round behind the hare; nose to nose; the hare leaps straight up, the strike goes under it and lays the neck in a loop, and the hare comes down into the loop. Held, taken head first, lifted, swallowed.",
+   "partner": "scrub_hare",
+   "clip_a": "hunt_python_hare",
+   "clip_b": "caught_python_hare",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 72.0,
+   "ground": "bodies",
+   "water_ok": false,
+   "entry_clip_a": "idle",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "idle",
+   "consume_b": true,
+   "consume_t": 11.15,
+   "engulf_window": [
+    8.9,
+    11.1
+   ],
+   "engulf_bones": [
+    "head",
+    "jaw",
+    "tongue_base",
+    "tongue_fork",
+    "tongue_tip_left",
+    "tongue_tip_right",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2"
+   ],
+   "soft_bones": [],
+   "beats": [
+    {
+     "t": 0.55,
+     "name": "far_sound",
+     "kind": "event"
+    },
+    {
+     "t": 1.62,
+     "name": "hop_on",
+     "kind": "event"
+    },
+    {
+     "t": 4.0,
+     "name": "log_breathes",
+     "kind": "event"
+    },
+    {
+     "t": 5.0,
+     "name": "nose_to_nose",
+     "kind": "event"
+    },
+    {
+     "t": 5.8,
+     "name": "leap",
+     "kind": "event"
+    },
+    {
+     "t": 5.85,
+     "name": "strike",
+     "kind": "event"
+    },
+    {
+     "t": 6.42,
+     "name": "loop_shuts",
+     "kind": "event"
+    },
+    {
+     "t": 7.86,
+     "name": "hare_limp",
+     "kind": "event"
+    },
+    {
+     "t": 9.02,
+     "name": "mouth_takes",
+     "kind": "event"
+    },
+    {
+     "t": 10.1,
+     "name": "gulp",
+     "kind": "event"
+    },
+    {
+     "t": 11.15,
+     "name": "swallow_complete",
+     "kind": "event"
+    }
+   ]
   }
  }
 }

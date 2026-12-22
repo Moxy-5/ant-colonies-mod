@@ -317,8 +317,10 @@ class Snake(Kit):
         """A lump lies on the ground: the body's joints up by what it is thicker there."""
         y = list(sp["y"])
         for j in range(1, self.N):
-            w = sum(a * math.exp(-0.5 * ((self.s[j] - s) / (0.5 * wide)) ** 2) for s, a, wide in fat)
-            y[j] += 0.8 * w * self.J[j][1]
+            # as thick as the thicker of the two pieces that meet in this joint
+            w = max(sum(a * math.exp(-0.5 * (((self.s[i] + self.s[i + 1]) / 2 - s) / (0.5 * wide)) ** 2) for s, a, wide in fat)
+                    for i in (j - 1, j) if i + 1 < len(self.s))
+            y[j] += w * self.J[j][1]
         return {**sp, "y": y}
 
     def mouth(self, pose, place=(0.0, 0.0, 0.0), back=6.0, up=0.0):

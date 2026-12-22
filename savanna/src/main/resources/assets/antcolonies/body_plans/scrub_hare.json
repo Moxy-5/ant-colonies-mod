@@ -81,7 +81,8 @@
    "wash",
    "death",
    "duet_snatched",
-   "dead"
+   "dead",
+   "caught_python_hare"
   ],
   "tuck_ok": [
    "rest",
@@ -90,7 +91,8 @@
    "flat",
    "death",
    "duet_snatched",
-   "dead"
+   "dead",
+   "caught_python_hare"
   ],
   "body_bones": [
    "hips",
@@ -191,7 +193,8 @@
    ],
    "death": "*",
    "duet_snatched": "*",
-   "dead": "*"
+   "dead": "*",
+   "caught_python_hare": "*"
   }
  },
  "gaits": {

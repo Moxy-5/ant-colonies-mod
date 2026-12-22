@@ -12,7 +12,7 @@ A careful hare hears something far off and hops up on a log to look out for it. 
   6.42  straight up comes straight down: into the loop, and the loop shuts. No bite: the coil is the one hold
   6.60  one squeeze; one ear falls; the other turns once more to that far sound, and then it falls too
   8.50  the head comes over from above: ears, face, shoulders; it stands up out of its own ring with two long feet to the sky
- 10.10  gulps of different sizes; 11.05 gone (consume_b). The lump runs down the standing neck
+ 10.10  gulps of different sizes; 11.15 gone (consume_b). The lump runs down the standing neck
  11.30  it lies down on its old line; the lump stops where the hare stood: the same place, one floor lower. Tongue. A log
 
 Stage: the python's model root in the middle (it lies as in its idle and never leaves its line behind its middle), the hare's
@@ -42,7 +42,7 @@ from motion_kit import pulse  # noqa: E402
 from python_hare_kit import Hare, Snake, clip_board, facing, film, through  # noqa: E402
 from python_hare_kit import keys as S_keys  # noqa: E402
 
-LEN, GONE = 12.6, 11.05
+LEN, GONE = 13.8, 11.15
 RATE = 40
 S, H = Snake(), Hare()
 O = (0.0, 0.0, 0.0)
@@ -113,6 +113,7 @@ LIFT = lay([[-2.6, -18], [-2.8, -8], [-3.4, -1.5], [-5.8, 2.6], [-8.8, 1.8], [-9
            [(0, 24.5), (10.5, 25.5), (16, 24.5), (24, 17), (33, 6.5), (43.6, 0), (128, 0)], HOLD)
 TOSS = lay([[-3.0, -18], [-3.2, -8], [-4.2, -3.2], [-6.2, -0.6], [-8.6, -0.8], [-9.6, -2.6]], 9,
            [(0, 37), (10.5, 27.5), (15, 23.5), (24, 15.5), (33, 6.5), (43.6, 0), (128, 0)], HOLD)
+SINK = lay([[-1.5, 4], [-1, 10], [-5, 14], [-9.2, 10.5], [-10.4, 4]], 9, [(0, 11), (11, 11.5), (20, 9), (30, 4.5), (43.6, 0), (128, 0)], HOLD)
 
 
 # (from, to, laying, how much of the time the wave takes from the head back (0 all at once; - from the body forward), over px)
@@ -120,7 +121,7 @@ LAY = [
     (2.45, 4.55, BEHIND, 0.45, 60), (3.9, 5.1, NOSE, 0.2, 60), (5.1, 5.72, WOUND, -0.3, 60),
     (5.80, 5.92, MISS, -0.2, 60), (5.90, 6.30, WIDE, 0.25, 90), (6.28, 6.52, HOLD, 0.2, 90),
     (8.1, 8.62, FACE, 0.1, 60), (8.72, 9.0, TAKEN, 0.0, 60), (9.04, 9.62, LIFT, 0.2, 60), (9.6, 9.98, TOSS, 0.35, 60),
-    (11.25, 12.3, REST, -0.35, 80),
+    (11.4, 12.2, SINK, 0.2, 60), (11.95, 13.3, REST, 0.0, 80),
 ]
 
 
@@ -143,13 +144,13 @@ def python_lay(t):
 
 
 # how far in from the snout the hare's nose is
-DEEP = track({9.0: 4.6, 9.05: 4.6, 9.2: 6.6, 9.98: 7.0, 10.12: 7.0, 10.26: 10.6, 10.42: 10.4, 10.62: 16.5, 10.9: 16.5, 11.05: 27.0, LEN: 27.0})
+DEEP = track({9.0: 4.6, 9.05: 4.6, 9.2: 5.0, 9.98: 5.6, 10.12: 5.6, 10.26: 10.6, 10.42: 10.4, 10.62: 16.5, 10.84: 16.8, 11.15: 28.0, LEN: 27.0})
 JAW = track({0: 0, 5.74: 0, 5.81: 62, 5.9: 60, 6.02: 14, 6.3: 2, 6.6: 0, 8.5: 0, 8.72: 52, 8.9: 56, 9.04: 30, 9.5: 27, 10.05: 30, 10.18: 52, 10.3: 44, 10.42: 40,
-             10.54: 60, 10.7: 50, 10.88: 46, 10.97: 40, 11.1: 4, 11.3: 0, LEN: 0})
+             10.54: 60, 10.7: 50, 10.88: 46, 11.0: 36, 11.15: 4, 11.4: 0, LEN: 0})
 PITCH = track({0: 0, 2.45: 0, 3.2: 5, 4.4: 2, 5.1: 0, 5.7: 4, 5.8: -10, 6.0: 0, 6.6: 8, 8.1: 8, 8.6: 2, 8.85: -14, 9.05: 2, 9.5: 6, 10.0: 0, 10.54: -8, 11.1: 0, LEN: 0})
-LUMP = track({10.1: 10.0, 10.26: 12.0, 10.62: 14.0, 10.9: 14.5, 11.08: 21.0, 11.36: 41.0, 11.6: 47.0, 12.2: 57.0, LEN: 57.0})
-EYES = track({0: 0, 2.0: 0, 2.7: 0.7, 4.9: 0.7, 5.3: 1.0, 6.4: 1.0, 7.4: 0.4, 11.0: 0.3, 11.8: 0, LEN: 0})
-FLICKS = [(3.3, 0.35), (4.42, 0.42), (5.02, 0.3), (5.38, 0.26), (8.32, 0.3), (12.02, 0.42)]
+LUMP = track({10.1: 10.0, 10.26: 12.0, 10.62: 14.0, 10.9: 14.5, 11.14: 21.0, 11.45: 38.0, 11.75: 46.0, 12.5: 57.0, LEN: 57.0})
+EYES = track({0: 0, 2.0: 0, 2.7: 0.7, 4.9: 0.7, 5.3: 1.0, 6.4: 1.0, 7.4: 0.4, 11.0: 0.3, 12.2: 0, LEN: 0})
+FLICKS = [(3.3, 0.35), (4.42, 0.42), (5.02, 0.3), (5.38, 0.26), (8.32, 0.3), (13.3, 0.42)]
 
 
 def python_state(t):
@@ -165,7 +166,7 @@ def python_state(t):
         return (swell + 0.02 * math.sin(2 * math.pi * t / 4.0)) * math.exp(-((s - 58.0) / 26.0) ** 2) + squeeze * math.exp(-((s - 48.0) / 18.0) ** 2)
     if fat:
         up = S.lift_fat(sp, fat)
-        sp = {**sp, "y": [y + (u - y) * clamp(1.0 - (y - 1.0) / 7.0) for y, u in zip(sp["y"], up["y"])]}
+        sp = {**sp, "y": [y + (u - y) * clamp(1.0 - (y - 3.0) / 7.0) for y, u in zip(sp["y"], up["y"])]}
     return sp, dict(jaw=JAW(t), pitch=PITCH(t), eyes=EYES(t), brow=7.0 * EYES(t) * ss(4.9, 5.7, t) * (1 - ss(6.3, 7.0, t)), tongue=ts, dip=dip,
                     fat=fat, breath=breath)
 
@@ -266,9 +267,10 @@ def loose(**kw):
     return p
 
 
-def trail(p, *legs):
-    """The hind legs by the way each piece points (degrees from the belly's own down, + to the head): let go out behind."""
-    for leg, dirs in zip(("hind_left", "hind_right"), legs):
+def trail(p, *legs, fore=((-66, -84, -80), (-52, -78, -74))):
+    """The legs by the way each piece points (degrees from the belly's own down, + to the head): let go out behind; the front
+    ones along the belly, so the jaw closes round them."""
+    for leg, dirs in zip(("hind_left", "hind_right", "front_left", "front_right"), (*legs, *fore)):
         for bone, r in zip(hm.LEGS[leg][1], hm._turns(leg, dirs)):
             p[bone] = {"rotation": [r, 0.0, 0.0]}
     return p
@@ -305,6 +307,7 @@ FLY = track({UP: _at0, 5.9: [_at0[0] - 1.0, 25.0, _at0[2] + 0.4], 6.1: [2.0, 32.
              6.66: [MID[0], 11.6, MID[2]], 7.0: [MID[0], 12.2, MID[2]], 7.6: [MID[0], 11.4, MID[2]], 8.3: [MID[0], 10.6, MID[2]], LEN: [MID[0], 10.6, MID[2]]})
 SPIN = turns({UP: _turn0, 5.92: facing(200, -48, 0), 6.1: facing(184, -22, 0), 6.3: facing(182, -46, 0), LAND: facing(180, -72, 0), 6.55: facing(180, -78, 0),
               8.0: facing(180, -76, 0), LEN: facing(180, -76, 0)})
+STARE = track({UP: [PLACE(UP)[2] + YAW(UP), LOOK(UP) + 4.0 * CROUCH(UP)], 5.9: [318, 16], 6.0: [280, 24], 6.16: [215, 10], LEN: [215, 10]})
 T_TAKE = 9.02                                                          # from here the mouth has it by the head
 # how it hangs: its body's pitch in the world (-90 straight down from the mouth, 0 level out of it, +90 over it)
 HANG = track({T_TAKE: -76, 9.2: -70, 9.4: -99, 9.6: -78, 9.68: -80, 9.78: -40, 9.92: 34, 10.0: 74, 10.08: 80, 10.2: 66, 10.34: 62, LEN: 62})
@@ -344,13 +347,19 @@ def hare_after(t):
         nose = ("head", [0.0, 7.4, -6.2])
         d = DEEP(t)
         dn = math.tan(math.radians(0.35 * JAW(t)))
-        inn = vadd(q, mat_vec(m, [0.0, -dn * max(0.0, 9.0 - d), d]))
+        inn = vadd(q, mat_vec(m, [0.0, -dn * max(0.0, 9.0 - d) + 1.9 * ss(10.0, 18.0, d), d]))
         at, hold = mixv(H.point(p0, place, *nose), inn, w), nose
-        lie = {"head": -2.0, "neck": 2.0, "front_upper_left": 3.0, "front_upper_right": 3.0, "chest": 5.0, "hips": 9.0}
+        lie = {"head": -4.0, "neck": 0.0, "front_upper_left": 0.0, "front_upper_right": 0.0, "chest": 2.5, "hips": 6.8}
         for b, back in lie.items():
-            k = 1.0 - 0.97 * ss(13.5, 16.0, d - back)
+            k = 1.0 - 0.97 * ss(13.0, 18.0, d - back)
             p.setdefault(b, {})["scale"] = [k] * 3
-    return H.set(p, place, at, turn, hold=hold), place
+        for b in ("ear_left", "ear_right"):                            # its ears are in the mouth with its head
+            p[b]["scale"] = [1.0 - 0.97 * ss(6.6, 9.4, d)] * 3
+    H.set(p, place, at, turn, hold=hold)
+    if t < 6.16:                                                       # going up, it keeps its eyes on the snake a moment
+        want = mat_mul(transpose(H.turned(p, place, "neck")), facing(*STARE(t), 0.0))
+        p["head"]["rotation"] = list(rot(hk.qmat(hk.slerp(hk.quat(want), hk.quat(euler(p["head"]["rotation"])), ss(5.94, 6.16, t)))))
+    return p, place
 
 
 def hare_state(t):
@@ -369,9 +378,9 @@ def actors():
 
 
 EYE = track({0: [0, 7, -20], 1.3: [0, 9, -18], 2.6: [-1, 13, -21], 4.6: [-1, 14, -19], 5.6: [-1, 14, -17], 6.0: [-2, 19, -10], 6.7: [-3, 11, -1], 8.2: [-3, 13, 0],
-             9.8: [-3, 21, 0], 11.0: [-3, 19, -1], 12.3: [-1, 7, -24], LEN: [-1, 7, -24]})
-WIDE_AT = track({0: 30, 1.4: 29, 2.6: 33, 4.6: 31, 5.6: 30, 6.1: 33, 6.8: 27, 8.4: 28, 9.8: 34, 11.0: 33, 12.3: 42, LEN: 42})
-CAM = {"tail": (0.85, 0.42, 0.45), "far": (-0.8, 0.4, 0.4)}
+             9.8: [-3, 24, -1], 11.2: [-3, 22, -2], 12.1: [-3, 13, -6], 13.1: [-1, 7, -24], LEN: [-1, 7, -24]})
+WIDE_AT = track({0: 30, 1.4: 29, 2.6: 33, 4.6: 31, 5.6: 30, 6.1: 33, 6.8: 27, 8.4: 28, 9.7: 39, 11.2: 39, 13.1: 42, LEN: 42})
+CAM = {"tail": (0.85, 0.42, 0.45), "far": (-0.8, 0.4, 0.4), "chin": (-0.4, 0.0, -0.9), "other": (0.95, 0.05, -0.2)}
 
 
 def check():
@@ -390,10 +399,52 @@ def check():
         print(pair, f"{v[0][0]} - {v[-1][0]}: {len(v)} ticks, most {max(v, key=lambda q: q[1])}")
 
 
+# --- the game's files ---------------------------------------------------------------------------------------------------
+CLIP_A, CLIP_B = "hunt_python_hare", "caught_python_hare"
+MOUTH = ["head", "jaw", "tongue_base", "tongue_fork", "tongue_tip_left", "tongue_tip_right", "neck_1", "neck_2", "body_1", "body_2"]
+SPEC = {
+    "about": "The Lookout (tools/python_hare_duet.py): a hare hears something far off and hops up on a log to look out for it; the log is "
+             "the python. Its head comes round behind the hare; nose to nose; the hare leaps straight up, the strike goes under it and "
+             "lays the neck in a loop, and the hare comes down into the loop. Held, taken head first, lifted, swallowed.",
+    "partner": "scrub_hare", "clip_a": CLIP_A, "clip_b": CLIP_B, "size_a": 1.0, "size_b": 1.0, "arena_radius": 72.0, "ground": "bodies",
+    "water_ok": False, "entry_clip_a": "idle", "entry_clip_b": "idle", "exit_clip_a": "idle", "consume_b": True, "consume_t": GONE,
+    "engulf_window": [8.9, 11.1], "engulf_bones": MOUTH, "soft_bones": [],
+    "beats": [{"t": t, "name": n, "kind": "event"} for t, n in
+              ((0.55, "far_sound"), (1.62, "hop_on"), (4.0, "log_breathes"), (5.0, "nose_to_nose"), (5.8, "leap"), (5.85, "strike"),
+               (6.42, "loop_shuts"), (7.86, "hare_limp"), (9.02, "mouth_takes"), (10.1, "gulp"), (GONE, "swallow_complete"))],
+}
+
+
+def clips():
+    n = round(LEN * RATE)
+    a, b = [], []
+    for k in range(n + 1):
+        t = k / RATE
+        a.append(python_pose(t))
+        b.append(hare_state(min(t, GONE - 0.001))[0])
+    path = {k: hare_state(min(k / 20, GONE - 0.001))[1] for k in range(round(LEN * 20) + 1)}
+    return (hk.thin(hk.bake(LEN, a, lambda t: O, RATE), deg=0.02), hk.thin(hk.bake(LEN, b, lambda t: path[round(t * 20)], RATE)))
+
+
+def export():
+    ca, cb = clips()
+    plan = json.loads((hk.ASSETS / f"body_plans/{S.name}.json").read_text(encoding="utf-8"))
+    hk.write_duet(S, H, "python_eat_hare", ca, cb, SPEC, plan["duets"]["about"])
+    f = hk.ASSETS / f"body_plans/{H.name}.json"                       # its feet are off the ground on purpose
+    raw = f.read_text(encoding="utf-8")
+    hare = json.loads(raw)
+    hare["checks"]["feet_up_ok"][CLIP_B] = "*"
+    hk.write_as(f, raw, hare)
+    import duets
+    duets.main(["write", S.name])
+
+
 def main():
     a = sys.argv[1:] or ["check"]
     if a[0] == "check":
         check()
+    elif a[0] == "export":
+        export()
     elif a[0] == "board":
         ts = [float(v) for v in a[2].split(",")]
         cams = [CAM.get(c, c) for c in (a[3] if len(a) > 3 else "side,tail").split(",")]
