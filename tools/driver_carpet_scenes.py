@@ -4,10 +4,14 @@ ants and 100 real insects on a bumpy slope, on a 1920 by 1080 picture, everythin
 them ("close"). Films one at a time under the film lock (tools/film_run.py); not while other games or test servers run.
 
   python tools/driver_carpet_scenes.py          write the scenes into tools/film/driver/
-  python tools/driver_carpet_scenes.py film     film them all, then the table (about 4 minutes)
+  python tools/driver_carpet_scenes.py film     film them all, then the table (about 4 minutes); the insects
+                                                the films' way: always the full model, every pose worked out
+  python tools/driver_carpet_scenes.py film -PfarLook=distance -PposeReuse=half
+                                                the insects as in play past 7 blocks
   python tools/driver_carpet_scenes.py report   the table again
 
-The scenes are made by this script, not by hand.
+The scenes are made by this script each time, not by hand, and are not kept in git. The user plays with Sodium and Iris:
+copy C:/Ant Mod/run/mods/*.jar into run-film/mods first, or the numbers are not the user's game's.
 """
 import math
 import sys
@@ -18,7 +22,7 @@ OUT = ROOT / "tools" / "film" / "driver"
 SHOTS = ROOT / "run-film" / "screenshots"
 
 X0, X1, Z0, Z1 = 190, 211, -3, 46
-HOME = (200.5, 0.5)
+HOME = (200.5, 44.5)          # the swarm sets out from the top and comes down towards the camera
 FLOOR = -60
 
 MATABELE = [("antcolonies:matabele_major", ",BodyLength:15f"), ("antcolonies:matabele_minor", ",BodyLength:7.5f")]
@@ -31,19 +35,23 @@ SCENES = {
     "driver_all_d_600_matabele100": (600, MATABELE, 100, "all"),
     "driver_all_e_600_termites100": (600, TERMITES, 100, "all"),
     "driver_all_f_1200": (1200, None, 0, "all"),
+    "driver_all_g_3000": (3000, None, 0, "all"),
     "driver_close_a_empty": (0, None, 0, "close"),
     "driver_close_b_600": (600, None, 0, "close"),
     "driver_close_d_600_matabele100": (600, MATABELE, 100, "close"),
+    "driver_close_g_3000": (3000, None, 0, "close"),
+    "driver_close_z_empty": (0, None, 0, "close"),
+    "driver_all_z_empty": (0, None, 0, "all"),          # the first scene again: the same time, or the computer was busy
 }
-VIEWS = {"all": (200.5, 37.5, 2.0, 180, 30), "close": (200.5, 27.5, 0.0, 180, 38)}   # x, z, feet over the ground, turn, tilt
+VIEWS = {"all": (200.5, 9.5, 8.0, 0, 34), "close": (200.5, 22.5, 0.0, 0, 34)}   # x, z, feet over the ground, turn, tilt
 
 
 def height(x, z):
-    """Blocks of the slope over the flat floor: 1 up in 3, with bumps and a dip."""
+    """Blocks of the slope over the flat floor: 1 up in 5, with bumps."""
     if z < 3:
         return 0
-    rise = min(z - 3, 27) / 3
-    return max(0, round(rise + 0.9 * math.sin(x * 0.7 + z * 0.35) + 0.6 * math.sin(z * 0.9 - x * 0.3)))
+    rise = min(z - 3, 35) / 5
+    return max(0, round(rise + 0.55 * math.sin(x * 0.45 + z * 0.3) + 0.35 * math.sin(z * 0.7 - x * 0.25)))
 
 
 def land():
@@ -68,12 +76,12 @@ def scene(ants, kinds, count, view):
              "cmd time set noon", "cmd weather clear", "view 8", "lens 70", f"camera {x} {y} {z} {turn} {tilt}", "wait 40"]
     lines += land()
     if ants:
-        lines.append(f"cmd execute positioned {HOME[0]} {FLOOR} {HOME[1]} rotated 0 0 run antcolonies driver_carpet {ants}")
+        lines.append(f"cmd execute positioned {HOME[0]} {FLOOR + height(200, 44)} {HOME[1]} rotated 180 0 run antcolonies driver_carpet {ants}")
     for i in range(count):
         entity, extra = kinds[i % len(kinds)]
-        ix, iz = 195 + i % 12, 17 + i // 12
+        ix, iz = 195 + i % 12, (24 if view == "close" else 19) + i // 12
         lines.append(f"cmd summon {entity} {ix + 0.5} {FLOOR + height(ix, iz)} {iz + 0.5} "
-                     f"{{NoAI:1b,Rotation:[0f,0f]{extra},CustomName:'\"film:walk\"'}}")
+                     f"{{NoAI:1b,Rotation:[180f,0f]{extra},CustomName:'\"film:walk\"'}}")
     return "\n".join(lines + ["wait 240", "shot view", "quit"]) + "\n"
 
 
@@ -83,36 +91,64 @@ def write():
         (OUT / f"{name}.film").write_text(scene(*it), encoding="utf-8", newline="\n")
 
 
-def rows(name):
-    path = SHOTS / name
-    if not path.exists():
-        return {}
+def rows():
+    path = SHOTS / "driver_carpet.txt"
     return {line.split()[0]: [float(v) for v in line.split()[1:]] for line in path.read_text(encoding="utf-8").splitlines()
             if line and not line.startswith("#")}
 
 
+def busy():
+    """How busy the processor is (percent, the middle of 8 looks a second apart)."""
+    import subprocess
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-Counter '\\Processor(_Total)\\% Processor Time' "
+                          "-SampleInterval 1 -MaxSamples 8).CounterSamples.CookedValue"], capture_output=True, text=True).stdout
+    looks = sorted(float(v) for v in out.split())
+    return looks[len(looks) // 2]
+
+
+def wait_for_quiet(most=15, minutes=25):
+    """Waits until nothing else works the computer (a build or test servers double every number)."""
+    import time
+    end = time.time() + minutes * 60
+    while (now := busy()) > most:
+        if time.time() > end:
+            sys.exit(f"the computer is still {now:.0f}% busy after {minutes} minutes: nothing measured")
+        time.sleep(15)
+    print(f"processor {now:.0f}% busy before the film")
+
+
 def report():
-    frames, passes = rows("frames.txt"), rows("driver_carpet.txt")
-    print(f"{'scene':32}{'draw ms':>8}{'over empty':>11}{'whole ms':>9}{'over empty':>11}"
-          f"{'pass ms':>9}{'1 in 20':>8}{'drawn':>6}{'faces':>7}{'us an ant':>10}")
+    """draw: the game's own work on a frame; whole: a frame's start to the next one's, no frame limit; pass: the drawn ants alone."""
+    all_rows = rows()
+    print(f"{'scene':32}{'draw ms':>8}{'- empty':>9}{'whole ms':>9}{'- empty':>9}{'1 in 20':>9}{'- empty':>9}"
+          f"{'pass ms':>9}{'1 in 20':>9}{'drawn':>7}{'hidden':>7}{'faces':>7}{'us an ant':>10}")
     for name, (ants, _, _, view) in SCENES.items():
-        if name not in frames:
+        if name not in all_rows:
             continue
-        f, base = frames[name], frames.get(f"driver_{view}_a_empty")
-        line = f"{name:32}{f[4]:8.2f}{f[4] - base[4]:11.2f}{f[5]:9.2f}{f[5] - base[5]:11.2f}"
-        if name in passes:
-            p = passes[name]
-            line += f"{p[1]:9.2f}{p[2]:8.2f}{p[4]:6.0f}{p[7]:7.0f}{p[1] * 1000 / max(1, p[4]):10.2f}   picture {p[8]:.0f} high"
+        r, base = all_rows[name], all_rows.get(f"driver_{view}_a_empty")
+        line = f"{name:32}{r[1]:8.2f}{r[1] - base[1]:9.2f}{r[2]:9.2f}{r[2] - base[2]:9.2f}{r[3]:9.2f}{r[3] - base[3]:9.2f}"
+        if ants:
+            line += f"{r[4]:9.2f}{r[5]:9.2f}{r[6]:7.0f}{r[8]:7.0f}{r[9]:7.0f}{r[4] * 1000 / max(1, r[6]):10.2f}"
         print(line)
+    for view in VIEWS:
+        first, last = (all_rows.get(f"driver_{view}_{n}_empty") for n in "az")
+        if first and last:
+            print(f"{view}, the empty scene first and last: whole frame {first[2]:.2f} and {last[2]:.2f} ms: "
+                  + ("quiet" if abs(first[2] - last[2]) < 0.35 else "NOT quiet, do not use this run"))
 
 
 if __name__ == "__main__":
+    only = [a[5:] for a in sys.argv if a.startswith("only=")]           # only=all_b,close_b: just these scenes
+    if only:
+        sys.argv = [a for a in sys.argv if not a.startswith("only=")]
+        SCENES = {n: it for n, it in SCENES.items() if any(o in n for o in only[0].split(","))}
     what = sys.argv[1] if len(sys.argv) > 1 else "write"
     if what != "report":
         write()
     if what == "film":
         from film_run import run
-        code, _ = run([f"tools/film/driver/{name}.film" for name in SCENES], ROOT, what="driver_carpet_scenes")
+        wait_for_quiet()
+        code, _ = run([f"tools/film/driver/{name}.film" for name in SCENES], ROOT, extra=sys.argv[2:], what="driver_carpet_scenes")
         if code:
             sys.exit(f"the film ended with code {code}")
     if what != "write":

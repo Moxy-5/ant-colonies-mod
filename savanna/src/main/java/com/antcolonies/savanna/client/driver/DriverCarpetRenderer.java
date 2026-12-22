@@ -29,6 +29,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
@@ -36,7 +37,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * armor stand {@link DriverAntCommands} set down, through Minecraft's own entity drawing.
  *
  * <p>It also measures them: in a film scene whose name starts with {@code driver_} the window is made 1920 by 1080 and
- * the frame limit taken off (so the whole-frame time holds the graphics card's work), and the pass's own time goes to
+ * the frame limit taken off (so a whole frame lasts as long as the slower of the processor and the graphics card), and the pass's own time goes to
  * {@code run-film/screenshots/driver_carpet.txt} ({@code tools/driver_carpet_scenes.py} makes the scenes and the table).
  */
 @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
@@ -67,6 +68,9 @@ public final class DriverCarpetRenderer {
             }
         }
         stands = found;
+        if (level != null && !Minecraft.getInstance().isPaused() && level.tickRateManager().runsNormally()) {
+            CARPETS.values().forEach(carpet -> carpet.ticks++);
+        }
         CARPETS.keySet().removeIf(id -> found.stream().noneMatch(s -> s.getId() == id));
     }
 
@@ -85,6 +89,8 @@ public final class DriverCarpetRenderer {
             }
         }
         if (mc.level == null || stands.isEmpty()) {
+            passMs = 0;
+            Arrays.fill(PASS, 0);
             return;
         }
         long start = System.nanoTime();
@@ -94,8 +100,12 @@ public final class DriverCarpetRenderer {
             // "driver carpet <ants> <front at the start> <game time at the start>"
             String[] w = stand.getCustomName().getString().split(" ");
             DriverCarpet carpet = CARPETS.computeIfAbsent(stand.getId(),
-                    id -> new DriverCarpet(Integer.parseInt(w[2]), stand.position(), stand.getYRot()));
-            double time = (mc.level.getGameTime() - Long.parseLong(w[4]) + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20.0;
+                    id -> {
+                        DriverCarpet made = new DriverCarpet(Integer.parseInt(w[2]), stand.position(), stand.getYRot());
+                        made.ticks = Math.max(0, mc.level.getGameTime() - Long.parseLong(w[4]));
+                        return made;
+                    });
+            double time = (carpet.ticks + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20.0;
             carpet.draw(mc.level, event.getCamera(), Math.abs(event.getProjectionMatrix().m00()), Math.abs(event.getProjectionMatrix().m11()),
                     mc.getWindow().getHeight(), Math.max(0, time), Float.parseFloat(w[3]), buffers.getBuffer(TYPE));
             drawn += carpet.drawn;
@@ -104,41 +114,82 @@ public final class DriverCarpetRenderer {
             faces += carpet.faces;
         }
         buffers.endBatch(TYPE);
-        if (measured) {
-            note((System.nanoTime() - start) / 1_000_000.0F, drawn, off, behind, faces);
-        }
+        passMs = (System.nanoTime() - start) / 1_000_000.0F;
+        PASS[0] = drawn;
+        PASS[1] = off;
+        PASS[2] = behind;
+        PASS[3] = faces;
     }
 
     // ---------------------------------------------------------------- the meter
 
     private static boolean sized;
-    private static final Map<String, List<Float>> TIMES = new LinkedHashMap<>();
+    /** A scene is measured from this long after it began: its land, its insects and Java's own warming up are done. */
+    private static final long SETTLED = 9_000_000_000L;
+    /** The last pass: its time, and the ants drawn, off the screen, behind the ground, and the faces written. */
+    private static float passMs;
+    private static final int[] PASS = new int[4];
+    private static String scene = "";
+    private static long sceneStart, frameStart;
+    /** Of each scene: each frame's own work, its whole time (to the next one's start) and its pass; and the pass's sums. */
+    private static final Map<String, List<float[]>> TIMES = new LinkedHashMap<>();
     private static final Map<String, long[]> SUMS = new LinkedHashMap<>();
+    private static float workMs;
 
-    private static void note(float ms, int... counts) {
-        String scene = FilmDirector.sceneName();
-        List<Float> times = TIMES.computeIfAbsent(scene, s -> new ArrayList<>());
-        times.add(ms);
-        long[] sums = SUMS.computeIfAbsent(scene, s -> new long[counts.length]);
-        for (int i = 0; i < counts.length; i++) {
-            sums[i] += counts[i];
+    @SubscribeEvent
+    public static void onFrameEnd(RenderFrameEvent.Post event) {
+        workMs = (System.nanoTime() - frameStart) / 1_000_000.0F;
+    }
+
+    @SubscribeEvent
+    public static void onFrameStart(RenderFrameEvent.Pre event) {
+        long now = System.nanoTime(), before = frameStart;
+        frameStart = now;
+        if (!FilmDirector.active() || !FilmDirector.sceneName().startsWith("driver_")) {
+            return;
         }
-        if (times.size() % 300 != 0) {
+        if (!scene.equals(FilmDirector.sceneName())) {
+            write();
+            scene = FilmDirector.sceneName();
+            sceneStart = now;
+        }
+        if (now - sceneStart < SETTLED || Minecraft.getInstance().level == null || Minecraft.getInstance().screen != null) {
+            return;
+        }
+        List<float[]> times = TIMES.computeIfAbsent(scene, s -> new ArrayList<>());
+        times.add(new float[] {workMs, (now - before) / 1_000_000.0F, passMs});
+        long[] sums = SUMS.computeIfAbsent(scene, s -> new long[PASS.length]);
+        for (int i = 0; i < PASS.length; i++) {
+            sums[i] += PASS[i];
+        }
+        if (times.size() % 200 == 0) {
+            write();
+        }
+    }
+
+    private static float at(List<float[]> times, int which, double part) {
+        float[] sorted = new float[times.size()];
+        for (int i = 0; i < sorted.length; i++) {
+            sorted[i] = times.get(i)[which];
+        }
+        Arrays.sort(sorted);
+        return sorted[(int) ((sorted.length - 1) * part)];
+    }
+
+    private static void write() {
+        if (TIMES.isEmpty()) {
             return;
         }
         List<String> lines = new ArrayList<>();
-        lines.add("# scene frames middle_ms slow_1_in_20_ms slowest_ms drawn off_screen behind_ground faces picture_height (the drawn ants' pass"
-                + " alone: placing them, writing their corners and handing them to the graphics card)");
-        TIMES.forEach((name, list) -> {
-            float[] sorted = new float[list.size()];
-            for (int i = 0; i < sorted.length; i++) {
-                sorted[i] = list.get(i);
-            }
-            Arrays.sort(sorted);
+        lines.add("# scene frames work_ms whole_ms whole_1_in_20_ms pass_ms pass_1_in_20_ms drawn off_screen behind_ground faces picture_height"
+                + " (middle times; work: the game's own on a frame; whole: a frame's start to the next one's, no frame limit; pass: the drawn ants"
+                + " alone, placed, written and handed to the graphics card)");
+        TIMES.forEach((name, times) -> {
             long[] s = SUMS.get(name);
-            int n = sorted.length;
-            lines.add(String.format(Locale.ROOT, "%s %d %.3f %.3f %.3f %d %d %d %d %d", name, n, sorted[n / 2], sorted[(int) (n * 0.95)], sorted[n - 1],
-                    s[0] / n, s[1] / n, s[2] / n, s[3] / n, Minecraft.getInstance().getWindow().getHeight()));
+            int n = times.size();
+            lines.add(String.format(Locale.ROOT, "%s %d %.3f %.3f %.3f %.3f %.3f %d %d %d %d %d", name, n, at(times, 0, 0.5), at(times, 1, 0.5),
+                    at(times, 1, 0.95), at(times, 2, 0.5), at(times, 2, 0.95), s[0] / n, s[1] / n, s[2] / n, s[3] / n,
+                    Minecraft.getInstance().getWindow().getHeight()));
         });
         Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots").resolve("driver_carpet.txt");
         try {

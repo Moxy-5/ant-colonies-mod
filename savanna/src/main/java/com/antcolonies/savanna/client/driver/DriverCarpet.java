@@ -48,6 +48,8 @@ final class DriverCarpet {
 
     /** What the last frame did, for the meter. */
     int drawn, offScreen, behindGround, faces;
+    /** Its own clock, in ticks since it set out: the game's is set back by the server when that runs behind. */
+    long ticks;
 
     DriverCarpet(int count, Vec3 home, float yaw) {
         this.count = count;
@@ -173,6 +175,7 @@ final class DriverCarpet {
     private final BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
     private int cellX, cellZ;
     private float cellTop;
+    private int cellBase;
     private VoxelShape cellShape;
     private int cellLight;
 
@@ -185,13 +188,14 @@ final class DriverCarpet {
             int by = Mth.floor(from + 0.01F);
             cellShape = null;
             cellTop = from;
-            for (int up = 0; up < 8 && !shape(level, bx, by, bz).isEmpty(); up++) {
+            for (int up = 0; up < 64 && !shape(level, bx, by, bz).isEmpty(); up++) {
                 by++;
             }
-            for (int down = 0; down < 10; down++) {
+            for (int down = 0; down < 64; down++) {
                 VoxelShape s = shape(level, bx, by - 1, bz);
                 if (!s.isEmpty()) {
                     cellTop = by - 1 + (float) s.max(Direction.Axis.Y);
+                    cellBase = by - 1;
                     cellShape = s.toAabbs().size() > 1 ? s : null;
                     break;
                 }
@@ -201,9 +205,7 @@ final class DriverCarpet {
         }
         if (cellShape != null) {
             double top = cellShape.max(Direction.Axis.Y, wz - bz, wx - bx);
-            if (top > 0) {
-                return Mth.floor(cellTop - 0.01F) + (float) top;
-            }
+            return cellBase + (float) Math.max(0, top);
         }
         return cellTop;
     }
@@ -238,7 +240,8 @@ final class DriverCarpet {
                         az = mz;
                     }
                 }
-                boolean alongX = Mth.floor(lastX) != Mth.floor(wx) && (Mth.floor(lastZ) == Mth.floor(wz) || Math.abs(wx - lastX) > Math.abs(wz - lastZ));
+                boolean sameX = Mth.floor(lastX) == Mth.floor(wx), sameZ = Mth.floor(lastZ) == Mth.floor(wz);
+                boolean alongX = sameX == sameZ ? Math.abs(wx - lastX) > Math.abs(wz - lastZ) : !sameX;
                 float up = top > last ? -1 : 1;
                 float ex = (float) (bx - home.x), ez = (float) (bz - home.z);
                 out.add(ex, last - (float) home.y, ez, light);

@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -31,7 +32,8 @@ public final class DriverAntCommands {
     }
 
     public static boolean isCarpet(ArmorStand stand) {
-        return stand.getCustomName() != null && stand.getCustomName().getString().startsWith(NAME);
+        // (a marker stand cannot be made by hand, so no player's own stand is ever taken for one)
+        return stand.isMarker() && stand.getCustomName() != null && stand.getCustomName().getString().matches(NAME + "\\d{1,4} \\d{1,2} \\d{1,18}");
     }
 
     @SubscribeEvent
@@ -48,6 +50,10 @@ public final class DriverAntCommands {
     private static int lay(CommandSourceStack source, int ants) {
         ServerLevel level = source.getLevel();
         Vec3 at = source.getPosition();
+        while (at.y > level.getMinBuildHeight() + 1 && level.getBlockState(BlockPos.containing(at).below())
+                .getCollisionShape(level, BlockPos.containing(at).below()).isEmpty()) {
+            at = at.subtract(0, 1, 0);                                          // set out while flying: down to the ground
+        }
         ArmorStand stand = new ArmorStand(level, at.x, at.y, at.z);
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("Marker", true);
@@ -66,7 +72,7 @@ public final class DriverAntCommands {
     private static int clear(CommandSourceStack source) {
         var stands = source.getLevel().getEntities(EntityType.ARMOR_STAND, DriverAntCommands::isCarpet);
         stands.forEach(ArmorStand::discard);
-        source.sendSuccess(() -> Component.literal("Driver ants: " + stands.size() + " drawn swarm(s) taken away"), false);
+        source.sendSuccess(() -> Component.literal("Driver ants: " + stands.size() + " drawn swarm(s) near here taken away"), false);
         return stands.size();
     }
 }
