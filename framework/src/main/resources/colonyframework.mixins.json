@@ -5,10 +5,12 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "HeldLandMixin",
+    "NearPlayersMixin",
     "SaveRoundMixin",
     "SolidOnesMixin",
     "SolidOnesTrackMixin",
     "SpawnReachMixin",
+    "SpawnWorkMixin",
     "SurfaceAsideMixin",
     "TrialChamberEdgeMixin"
   ],

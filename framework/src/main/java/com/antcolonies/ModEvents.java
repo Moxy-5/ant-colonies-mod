@@ -91,6 +91,7 @@ public class ModEvents {
         com.antcolonies.nav.Crowd.clear();
         com.antcolonies.fight.HeldCells.clear();
         com.antcolonies.speed.SpawnReach.forget();
+        com.antcolonies.speed.SpawnWork.forget();
         com.antcolonies.speed.SolidOnes.forget();
     }
 
