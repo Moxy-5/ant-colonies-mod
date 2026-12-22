@@ -743,7 +743,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (hurt) {
             // never angry at its own pride, nor ever at a buffalo (no revenge on prey: a lion backs off from a charging
             // buffalo, LionHunt; a revenge fight there was a pride-against-herd brawl)
-            anger.hurt(this, source, by -> by instanceof BuffaloEntity || by instanceof AfricanElephantEntity || by instanceof LionEntity l && den != null && den.equals(l.den),
+            anger.hurt(this, source, by -> by instanceof BuffaloEntity || by instanceof LionEntity l && den != null && den.equals(l.den),
                     LionGoals.REVENGE_TICKS);
             if (source.getEntity() instanceof BuffaloEntity b) {
                 hunt.hitBy(this, b);
