@@ -41,11 +41,11 @@ public final class LandShares {
 
     private static final Map<String, float[]> SHARES = Map.ofEntries(
             //                             woodland, open wood, floodplain, gold plains, flats, thornveld, steppe (none on the rivers)
-            // laid with new land
-            row("impala",                  LOTS, LOTS, SOME, LOTS, 0, LOTS, LOTS),
-            row("warthog",                 SOME, LOTS, SOME, SOME, 0, LOTS, LOTS),
-            row("buffalo",                 LOTS, LOTS, 0,    SOME, 0, LOTS, LOTS),    // by the pans, and the floodplain has none
-            row("lion",                    LOTS, LOTS, 0,    LOTS, 0, LOTS, LOTS),    // a pride only by a pan with a herd: fewer where the herds are fewer
+            // laid with new land (no grazers on the steppe, and only warthogs, at the melons, on the thornveld: no green grass there yet; the user, 2026-12-21)
+            row("impala",                  LOTS, LOTS, SOME, LOTS, 0, 0,    0),
+            row("warthog",                 SOME, LOTS, SOME, SOME, 0, SOME, 0),
+            row("buffalo",                 LOTS, LOTS, 0,    SOME, 0, 0,    0),       // by the pans, and the floodplain has none
+            row("lion",                    LOTS, LOTS, 0,    LOTS, 0, 0,    0),       // a pride only by a pan with a herd: fewer where the herds are fewer
             row("african_elephant",        LOTS, LOTS, 0,    0,    0, 0,    0),       // the woodlands: trees and grass
             row("king_baboon_spider",      FEW,  SOME, 0,    LOTS, 0, SOME, 0),       // the floodplain floods
             row("martial_eagle",           LOTS, LOTS, 0,    2,    0, LOTS, LOTS),    // where big trees stand: one in four, on the plains one lone tree in two
