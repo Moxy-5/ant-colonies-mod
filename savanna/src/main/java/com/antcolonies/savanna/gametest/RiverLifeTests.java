@@ -2447,7 +2447,7 @@ public class RiverLifeTests {
         });
     }
 
-    /** A hippo walking back and forth over grass wears a path under its feet: path blocks along its way, none off it. */
+    /** A hippo walking back and forth over grass wears a path under its feet: coarse dirt along its way, none off it. */
     @GameTest(template = "arena", timeoutTicks = 1600)
     public static void aHippoWearsAPathWalkingTheSameWay(GameTestHelper helper) {
         hippoGround(helper, HippoGround.POOL);
@@ -2464,13 +2464,13 @@ public class RiverLifeTests {
             int on = 0;
             for (int x = STEP_X; x <= MX1; x++) {
                 for (int z = MZ0; z <= MZ1; z++) {
-                    if (helper.getBlockState(new BlockPos(x, TOP, z)).is(Blocks.DIRT_PATH)) {
-                        helper.assertTrue(Math.abs(z - (MZ0 + 5)) <= 2, "a path block off the hippo's way at " + x + "," + z);
+                    if (helper.getBlockState(new BlockPos(x, TOP, z)).is(Blocks.COARSE_DIRT)) {
+                        helper.assertTrue(Math.abs(z - (MZ0 + 5)) <= 2, "a worn block off the hippo's way at " + x + "," + z);
                         on++;
                     }
                 }
             }
-            helper.assertTrue(on >= 6 && trips[0] >= 6, on + " path blocks after " + trips[0] + " trips");
+            helper.assertTrue(on >= 6 && trips[0] >= 6, on + " worn blocks after " + trips[0] + " trips");
         });
     }
 

@@ -18,6 +18,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -123,6 +124,10 @@ public final class FigShape {
     // ---- The viewer's block map (its class Vox): kept in the order blocks were first put, as a JavaScript Map ----
     private static final class Vox {
         final Long2IntLinkedOpenHashMap m = new Long2IntLinkedOpenHashMap();
+        /** What lies on the ground (a broken-off limb, a fallen trunk), not what stands: new land lays it on its own ground. */
+        final LongOpenHashSet laid = new LongOpenHashSet();
+        /** What is put now lies on the ground. */
+        boolean laying;
 
         static long key(int x, int y, int z) {
             return ((long) (x + 1024) * 256 + (y + 64)) * 2048 + (z + 1024);
@@ -136,6 +141,11 @@ public final class FigShape {
             int old = m.get(k);
             if (old == 0 || prio(b) >= prio(old)) {
                 m.put(k, b);
+                if (!laying) {
+                    laid.remove(k);
+                } else if (old == 0) {
+                    laid.add(k);
+                }
             }
         }
 
@@ -145,6 +155,7 @@ public final class FigShape {
 
         void del(int x, int y, int z) {
             m.remove(key(x, y, z));
+            laid.remove(key(x, y, z));
         }
 
         void set(int x, int y, int z, int b) {
@@ -199,6 +210,25 @@ public final class FigShape {
     public Long2IntLinkedOpenHashMap cells() {
         Long2IntLinkedOpenHashMap out = new Long2IntLinkedOpenHashMap();
         v.each((x, y, z, b) -> out.put(BlockPos.asLong(x, y, z), b));
+        return out;
+    }
+
+    /**
+     * The blocks that lie on the ground (a dead fig's broken-off limbs, a fallen one's trunk with its boughs, the brackets
+     * on them), by {@link BlockPos#asLong}: the shape is worked out on flat ground, so on real land these follow it.
+     */
+    public LongOpenHashSet laid() {
+        LongOpenHashSet out = new LongOpenHashSet();
+        v.each((x, y, z, b) -> {
+            if (v.laid.contains(Vox.key(x, y, z))) {
+                out.add(BlockPos.asLong(x, y, z));
+            }
+        });
+        for (Mark mk : marks) {
+            if (mk.kind == MarkKind.BRACKET && v.laid.contains(Vox.key(mk.x + mk.dx, mk.y, mk.z + mk.dz))) {
+                out.add(BlockPos.asLong(mk.x, mk.y, mk.z));
+            }
+        }
         return out;
     }
 
@@ -842,7 +872,9 @@ public final class FigShape {
                 double L = Math.min(len(sub(t, f.at)) * (0.5 + rd.next() * 0.3), 9), h = Math.max(0, f.r - 0.5), sw = (rd.next() - 0.5) * 0.8;
                 double a = StrictMath.atan2(dz, dx) + sw;
                 double[] p0 = {f.at[0] + dx / l, h, f.at[2] + dz / l};
+                v.laying = true;
                 woodPath(List.of(p0, p(p0[0] + StrictMath.cos(a) * L, Math.max(0, f.r * 0.6 - 0.5), p0[2] + StrictMath.sin(a) * L)), f.r, f.r * 0.6);
+                v.laying = false;
             }
         }
         for (int y = dead == 3 ? 2 : fy - 3; y <= fy + 2; y++) { // hollow from the fork down
@@ -888,7 +920,9 @@ public final class FigShape {
             if (hh < 0) {
                 return; // the limbs it fell on, snapped off
             }
+            v.laying = true;
             v.put(u * e[0] + c * pp[0], hh, u * e[1] + c * pp[1], retiled);
+            v.laying = false;
         });
         for (int y = 0; y <= snap + 3; y++) { // the stump, hollow
             for (int x = -4; x <= 4; x++) {

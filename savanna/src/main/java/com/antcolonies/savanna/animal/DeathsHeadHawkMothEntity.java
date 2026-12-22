@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.colony.LandReady;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -1252,8 +1253,9 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     /**
      * Its look round (kept {@link #SCAN_EVERY} ticks unless it moved {@link #SCAN_MOVED} blocks): each column's top within
      * {@link #REACH_LILY} blocks holds a moth flower's or raisin bush's root block (they have no collision, so the ground's
-     * height reaches them); a column topped by tree wood or leaves is followed down to the ground, and its tree wood 1 to 3
-     * blocks over the ground is bark it may rest on (the acacias' trunks give sap at the lowest two).
+     * height reaches them); a column topped by tree wood or leaves is followed down to the ground (a flower or bush under a
+     * crown is found there, BUGS 641), and its tree wood 1 to 3 blocks over the ground is bark it may rest on (the acacias'
+     * trunks give sap at the lowest two).
      */
     void scan(ServerLevel level) {
         BlockPos at = blockPosition();
@@ -1293,23 +1295,13 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                 }
                 int h = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
                 p.set(x, h, z);
-                BlockState s = chunk.getBlockState(p);
-                if (s.getBlock() instanceof Blooming plant && plant.feedsMoths()) {
-                    lilies.add(p.immutable());
-                    continue;
-                }
-                if (d2 > roost * roost) {
-                    continue;
-                }
-                if (s.getBlock() instanceof RaisinBushBlock) {
-                    if (d2 <= REACH_FRUIT * REACH_FRUIT) {
-                        bushes.add(p.immutable());
-                    }
+                if (plantAt(chunk.getBlockState(p), p, d2)) {
                     continue;
                 }
                 p.setY(h - 1);
                 BlockState top = chunk.getBlockState(p);
-                if (!woody(top) && !top.is(BlockTags.LEAVES)) {
+                // (the mod's own leaves are no LeavesBlock, so the height map stops on a crown of them; bark matters only near)
+                if (!top.is(BlockTags.LEAVES) && (d2 > roost * roost || !woody(top))) {
                     continue;
                 }
                 int y = h - 1, floor = Math.max(level.getMinBuildHeight(), h - 48);
@@ -1323,6 +1315,10 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                     }
                     y--;
                 }
+                p.setY(y + 1);
+                if (plantAt(chunk.getBlockState(p), p, d2) || d2 > roost * roost) {
+                    continue;
+                }
                 for (int k = 1; k <= 3; k++) {
                     p.setY(y + k);
                     if (woody(chunk.getBlockState(p))) {
@@ -1331,6 +1327,21 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                 }
             }
         }
+    }
+
+    /** A moth flower's or raisin bush's root block at a column's ground, kept (a bush only within {@link #REACH_FRUIT}); whether it was one. */
+    private boolean plantAt(BlockState s, BlockPos p, int d2) {
+        if (s.getBlock() instanceof Blooming plant && plant.feedsMoths()) {
+            lilies.add(p.immutable());
+            return true;
+        }
+        if (s.getBlock() instanceof RaisinBushBlock) {
+            if (d2 <= REACH_FRUIT * REACH_FRUIT) {
+                bushes.add(p.immutable());
+            }
+            return true;
+        }
+        return false;
     }
 
     // --- its foods ---------------------------------------------------------------------------------------------------------
@@ -2300,7 +2311,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         }
         long t = com.antcolonies.colony.Colony.dayTimeAt(l, pos) % 24000L;
         if (t >= DUSK && t < DAWN) {
-            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
+            int ground = GroundTop.y(level, pos.getX(), pos.getZ());
             int over = pos.getY() - ground;
             return over >= 1 && over <= 4 && level.getFluidState(new BlockPos(pos.getX(), ground - 1, pos.getZ())).isEmpty();
         }

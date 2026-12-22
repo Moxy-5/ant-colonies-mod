@@ -432,6 +432,7 @@ antwalksfromthequeensroomdowntotherefusechamberandback 0.54
 antwalksfromthesurfacedowntothedeepestroom 0.36
 anymphthatisnotfedstarves 0.03
 apanhasawallowatoneend 0.00
+apanleavesthegroundataplannedtreesfoot 0.00
 apennedsonmakeshisownhome 0.03
 aperchedeaglefliesofffromaplayertoonear 0.16
 apicassoshieldbuggetsbyarootsteponablock 0.33
@@ -514,6 +515,7 @@ ashepherdstreestaysgreenforgoodandgivesshade 0.00
 ashepherdstreewearsthegroundunderitbare 0.00
 ashieldbugisspatoutandleftalonetonight 0.17
 ashieldbugstruckatthemouthisletgoandleftalone 0.44
+ashoveldigsdeepsoilandthesoilramps 0.00
 asittingspiderstrikespreyatitsmouthanddragsitdown 0.50
 asittingspiderturnsandtapstowardaninsectonthemove 0.61
 askingagainafternowaycostsnosearch 0.31
@@ -705,6 +707,7 @@ everysteppehasitsoneriver 0.16
 everysteppehasitswaysin 0.43
 everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.09
 everyyoungoutofitsburrowfitssomepython 0.00
+fallenfloodplaintreeslieonsteppedground 0.00
 fawnskeeptotheirmothersintheircoats 0.57
 femaledipshertailintothewatertolay 0.24
 figblocksplacejoinandhang 0.00
@@ -985,6 +988,7 @@ thefieldcrickethops 0.07
 thefieldcricketissilentbyday 0.16
 theflatsplantsgowheretheybelong 0.01
 theflatstakeoneofabigherdanditsbodystays 0.04
+thefoodplantstakeonhoedsoilandbonemealgrowsthemup 0.00
 theforeststandswhole 0.00
 thefoundingbatchgrowsintoworkerswhoopentheentrance 1.90
 thegalleriesgrowtipbytipwiththecolony 3.19

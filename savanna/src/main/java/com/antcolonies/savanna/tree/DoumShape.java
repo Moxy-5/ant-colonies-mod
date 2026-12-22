@@ -13,6 +13,7 @@ import com.antcolonies.savanna.registry.TreeBlocks;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -118,6 +119,10 @@ public final class DoumShape {
 
     // ---- The viewer's block map (its class Vox): kept in the order blocks were first put, as a JavaScript Map ----
     private final Long2IntLinkedOpenHashMap m = new Long2IntLinkedOpenHashMap();
+    /** The blocks of the fallen stems, by {@link BlockPos#asLong}: new land lays them on its own ground. */
+    private final LongOpenHashSet laid = new LongOpenHashSet();
+    /** What is put now is a fallen stem. */
+    private boolean laying;
 
     private static long key(int x, int y, int z) {
         return ((long) (x + 1024) * 256 + (y + 64)) * 2048 + (z + 1024);
@@ -131,6 +136,9 @@ public final class DoumShape {
         int old = m.get(k);
         if (old == 0 || prio(b) >= prio(old)) {
             m.put(k, b);
+            if (laying && old == 0) {
+                laid.add(BlockPos.asLong(x, y, z));
+            }
         }
     }
 
@@ -206,8 +214,11 @@ public final class DoumShape {
 
     // ---- Into the game's blocks ----
 
-    /** The palm as the game's blocks, and the recipes its sculpted pieces draw (by the same keys). */
-    public record Placed(Long2ObjectLinkedOpenHashMap<BlockState> blocks, Long2ObjectLinkedOpenHashMap<DoumLook> looks) {
+    /**
+     * The palm as the game's blocks, the recipes its sculpted pieces draw and which blocks are fallen stems lying on the
+     * ground (by the same keys).
+     */
+    public record Placed(Long2ObjectLinkedOpenHashMap<BlockState> blocks, Long2ObjectLinkedOpenHashMap<DoumLook> looks, LongOpenHashSet laid) {
         /**
          * Sets the palm down around its foot (wood first, then what hangs on it, in order), never over a barrier, and gives
          * every sculpted piece its recipe. Returns how many blocks were set.
@@ -308,7 +319,7 @@ public final class DoumShape {
                     .setValue(DoumLeafBaseBlock.SHIFT, Math.max(0, Math.min(4, (int) Math.round(s.sh * 16) + 2)))
                     .setValue(DoumLeafBaseBlock.DEAD, s.dead));
         }
-        return new Placed(out, looks);
+        return new Placed(out, looks, laid);
     }
 
     /** The first of these places not yet taken, or {@link Long#MIN_VALUE}. */
@@ -702,7 +713,9 @@ public final class DoumShape {
             double from = st.out + st.lean * 0.6 + 1.6, len = (top[i] - cap[i]) * (dead == 2 ? 0.8 : 0.85);
             double sw = (rd.next() - 0.5) * 0.5;
             double[] d = {StrictMath.cos(st.az + sw), 0, StrictMath.sin(st.az + sw)};
+            laying = true;
             lyingStem(mul(d, from), mul(d, from + len), st.fork && dead == 3);
+            laying = false;
         }
         groundFronds(dead == 2 ? 5 : 3, rb + 1, dead == 3);
         // greyBark: every block and stub turned to the dead palm's grey

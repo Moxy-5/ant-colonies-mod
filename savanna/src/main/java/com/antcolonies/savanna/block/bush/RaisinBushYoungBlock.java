@@ -13,10 +13,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
@@ -29,9 +31,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * the plan's step 2): walked through like tall grass. Each grows on Minecraft's random ticks, a sprout into a young bush
  * in about {@link #SPROUT_DAYS} days, a young bush into a grown one in about {@link #YOUNG_DAYS} more when the grown
  * bush's 17 other blocks give way ({@link RaisinBushBlock#unfit}); in the dry season (the shared {@link Seasons}, today
- * always the rains) neither grows. It keeps its shape and turn as it grows.
+ * always the rains) neither grows. It keeps its shape and turn as it grows. Bone meal grows it one look on, where it has room.
  */
-public class RaisinBushYoungBlock extends Block {
+public class RaisinBushYoungBlock extends Block implements BonemealableBlock {
     public static final IntegerProperty SHAPE = RaisinBushBlock.SHAPE;
     public static final DirectionProperty FACING = RaisinBushBlock.FACING;
 
@@ -92,19 +94,41 @@ public class RaisinBushYoungBlock extends Block {
         }
     }
 
-    /** It grows into its next look now, if it can (a young bush needs room for the grown one); whether it did. */
+    /** Whether it has room for its next look (a sprout always; a young bush needs the grown one's). */
+    private boolean canGrow(LevelReader level, BlockPos pos) {
+        return kind == RaisinBushShape.Kind.SPROUT || RaisinBushBlock.unfit(level, pos) == null;
+    }
+
+    /** It grows into its next look now, if it can ({@link #canGrow}); whether it did. */
     public boolean grow(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!canGrow(level, pos)) {
+            return false;
+        }
         if (kind == RaisinBushShape.Kind.SPROUT) {
             level.setBlock(pos, RaisinBushBlocks.RAISIN_BUSH_YOUNG.get().defaultBlockState()
                     .setValue(SHAPE, state.getValue(SHAPE)).setValue(FACING, state.getValue(FACING)), Block.UPDATE_ALL);
             return true;
         }
-        if (RaisinBushBlock.unfit(level, pos) != null) {
-            return false;
-        }
         RaisinBushBlock.plant(level, pos, RaisinBushBlocks.RAISIN_BUSH.get().defaultBlockState()
                 .setValue(RaisinBushBlock.SHAPE, state.getValue(SHAPE)).setValue(RaisinBushBlock.FACING, state.getValue(FACING)));
         return true;
+    }
+
+    // ---- bone meal: one look on (a grown bush takes none) ----
+
+    @Override
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+        return canGrow(level, pos);
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
+        return true;
+    }
+
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        grow(level, pos, state);
     }
 
     @Override

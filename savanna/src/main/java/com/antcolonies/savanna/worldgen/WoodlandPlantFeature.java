@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -306,7 +307,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The block over the ground at the column (the surface), and the ground block itself. */
     static BlockPos feet(WorldGenLevel level, int x, int z) {
-        return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        return new BlockPos(x, GroundTop.y(level, x, z), z);
     }
 
     static boolean plainSoil(BlockState ground) {
@@ -317,7 +318,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
     static boolean flat(WorldGenLevel level, BlockPos feet, Predicate<BlockState> soil) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet.getX() + dx, feet.getZ() + dz);
+                int h = GroundTop.y(level, feet.getX() + dx, feet.getZ() + dz);
                 BlockState g = level.getBlockState(new BlockPos(feet.getX() + dx, h - 1, feet.getZ() + dz));
                 if (h != feet.getY() || !soil.test(g)) {
                     return false;
@@ -638,7 +639,7 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
             for (int i = 0; i < SIDE; i++) {
                 for (int k = 0; k < SIDE; k++) {
                     int x = x0 - MARGIN + i, z = z0 - MARGIN + k;
-                    int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                    int h = GroundTop.y(level, x, z);   // (under a crown too: its plants keep the same distance from the wet)
                     BlockPos top = new BlockPos(x, h - 1, z);
                     boolean w = level.getFluidState(top).is(FluidTags.WATER);
                     BlockState g = level.getBlockState(top);

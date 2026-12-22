@@ -266,8 +266,8 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
         }
         for (Map.Entry<Long, Double> e : cells.past().entrySet()) {
             int x = BlockPos.getX(e.getKey()), z = BlockPos.getZ(e.getKey());
-            if (x < bounds[0] || x > bounds[2] || z < bounds[1] || z > bounds[3]) {
-                continue;
+            if (x < bounds[0] || x > bounds[2] || z < bounds[1] || z > bounds[3] || keepout.at(x, z)) {
+                continue; // (cut down at a planned tree's foot, a chunk made before had its share of the crown: R22-38)
             }
             int g = RiverBankFeature.ground(level, x, z, lookFrom);
             if (!clearAbove(level, x, g, z)) {
@@ -296,7 +296,7 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        wallow(level, random, depths, shoreLaid, low, tone);
+        wallow(level, random, depths, shoreLaid, low, tone, keepout);
         OxbowFeature.holdWater(level, depths, low);
         return new Laid(new BlockPos(cx, low, cz), want, unit.size() > 1, deepest, cells.ring(), waterBlocks, keptShare);
     }
@@ -388,7 +388,7 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
      * edge. The pan's water keeps it wet.
      */
     private static void wallow(WorldGenLevel level, RandomSource random, Map<Long, Integer> water, Map<Long, Double> shore, int low,
-            SavannaMudBlock.Tone tone) {
+            SavannaMudBlock.Tone tone, OxbowFeature.Keepout keepout) {
         if (shore.isEmpty()) {
             return;
         }
@@ -401,7 +401,7 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
             for (int dz = -reach; dz <= reach; dz++) {
                 double d = Math.sqrt(dx * dx + dz * dz);
                 int x = sx + dx, z = sz + dz;
-                if (d > WALLOW_REACH || water.containsKey(BlockPos.asLong(x, 0, z))) {
+                if (d > WALLOW_REACH || water.containsKey(BlockPos.asLong(x, 0, z)) || keepout.at(x, z)) {
                     continue;
                 }
                 int g = RiverBankFeature.ground(level, x, z, low + 4);

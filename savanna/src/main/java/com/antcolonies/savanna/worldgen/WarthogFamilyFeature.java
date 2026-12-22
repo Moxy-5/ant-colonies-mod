@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.colony.GroundTop;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,7 +24,6 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -258,7 +258,7 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
      * free of anything solid (a boar's body is 2 columns wide and as tall), with no water.
      */
     static BlockPos stand(WorldGenLevel level, int x, int z) {
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = GroundTop.y(level, x, z);
         BlockPos feet = new BlockPos(x, y, z);
         BlockState ground = level.getBlockState(feet.below());
         if (!(ground.is(BlockTags.DIRT) || ground.is(BlockTags.SAND) || ground.is(Blocks.GRASS_BLOCK)

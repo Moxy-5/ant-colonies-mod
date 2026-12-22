@@ -34,6 +34,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -843,8 +844,9 @@ public class DeathsHeadHawkMothTests {
     }
 
     /**
-     * Its look round in a woodland (eight trees with crowns, six lilies, two bushes within its reach) finds them all and
-     * costs little: measured and logged (the plan's balance note), at most 15 ms (a loose bound: it is done once in 20 s).
+     * Its look round in a woodland (eight trees with crowns, seven lilies, three bushes within its reach, a lily and a bush
+     * of them under a crown's edge, BUGS 641) finds them all and costs little: measured and logged (the plan's balance
+     * note), at most 15 ms (a loose bound: it is done once in 20 s).
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void theMothsLookRoundFindsItsFoodsCheaply(GameTestHelper helper) {
@@ -861,12 +863,17 @@ public class DeathsHeadHawkMothTests {
                 }
             }
         }
-        int[][] lilies = {{8, 8}, {8, 16}, {16, 8}, {16, 16}, {10, 12}, {14, 12}};
+        int[][] lilies = {{8, 8}, {8, 16}, {16, 8}, {16, 16}, {10, 12}, {14, 12}, {5, 5}};   // the last under a crown's corner
         for (int[] l : lilies) {
             command(level, helper.absolutePos(new BlockPos(l[0], FEET, l[1])), "antcolonies bush river_lily full 1 north");
         }
         command(level, helper.absolutePos(new BlockPos(12, FEET, 6)), "antcolonies bush raisin ripe 1 north");
         command(level, helper.absolutePos(new BlockPos(12, FEET, 18)), "antcolonies bush raisin ripe 2 east");
+        command(level, helper.absolutePos(new BlockPos(19, FEET, 12)), "antcolonies bush raisin ripe 1 north");   // under a crown
+        helper.assertTrue(level.getBlockState(helper.absolutePos(new BlockPos(19, FEET, 12))).getBlock() instanceof RaisinBushBlock
+                && level.getBlockState(helper.absolutePos(new BlockPos(5, FEET, 5))).getBlock() instanceof RiverLilyBlock
+                && level.getBlockState(helper.absolutePos(new BlockPos(19, FEET + 6, 12))).is(BlockTags.LEAVES)
+                && level.getBlockState(helper.absolutePos(new BlockPos(5, FEET + 6, 5))).is(BlockTags.LEAVES), "a raisin bush and a river lily should stand under the crowns");
         DeathsHeadHawkMothEntity m = moth(helper, 12.5, FEET + 2, 12.5);
         long best = Long.MAX_VALUE;
         for (int i = 0; i < 5; i++) {
@@ -875,8 +882,8 @@ public class DeathsHeadHawkMothTests {
             best = Math.min(best, m.scanNanosForTests());
         }
         int[] found = m.scanFoundForTests();
-        helper.assertTrue(found[0] == lilies.length && found[1] == 2 && found[2] >= trees.length * 3,
-                "it should find 6 lilies, 2 bushes and 3 bark blocks a trunk: " + found[0] + ", " + found[1] + ", " + found[2]);
+        helper.assertTrue(found[0] == lilies.length && found[1] == 3 && found[2] >= trees.length * 3,
+                "it should find 7 lilies, 3 bushes and 3 bark blocks a trunk: " + found[0] + ", " + found[1] + ", " + found[2]);
         SavannaMod.LOGGER.info("[moth] its look round: {} lilies, {} bushes, {} bark blocks in {} ms (best of 5)", found[0], found[1], found[2],
                 String.format("%.2f", best / 1.0E6));
         helper.assertTrue(best < 15_000_000L, "its look round took " + best / 1.0E6 + " ms");

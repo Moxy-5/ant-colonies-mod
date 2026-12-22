@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.command;
 
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.thornveld.CreepingPlant;
 import com.antcolonies.savanna.block.thornveld.TruffleBlock;
@@ -205,7 +206,7 @@ public class DryLandCommands {
     /** One of the red thornveld's small finds, ripe, three blocks in front of the runner. */
     private static int find(CommandSourceStack source, BlockState what) {
         ServerLevel level = source.getLevel();
-        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ahead(source, 3));
+        BlockPos at = GroundTop.cell(level, ahead(source, 3));
         if (!level.getBlockState(at).canBeReplaced() || !what.canSurvive(level, at)) {
             source.sendFailure(Component.literal("No room there: it wants grass, dirt or red earth with nothing on it."));
             return 0;
@@ -411,7 +412,7 @@ public class DryLandCommands {
     /** The first free block over the ground of each column, {@link Integer#MIN_VALUE} in water. */
     private static java.util.function.IntBinaryOperator dryTop(ServerLevel level) {
         return (x, z) -> {
-            int free = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int free = GroundTop.y(level, x, z);
             return level.getFluidState(new BlockPos(x, free - 1, z)).isEmpty() ? free : Integer.MIN_VALUE;
         };
     }
@@ -455,7 +456,7 @@ public class DryLandCommands {
         int[] laid = new int[ThornThickets.Kind.values().length];
         for (ThornThickets.Plant p : ThornThickets.one(number)) {
             int x = at.getX() + p.x(), z = at.getZ() + p.z();
-            if (ThornThicketFeature.put(level, random, new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z), p.kind())) {
+            if (ThornThicketFeature.put(level, random, new BlockPos(x, GroundTop.y(level, x, z), z), p.kind())) {
                 laid[p.kind().ordinal()]++;
             }
         }
@@ -606,7 +607,7 @@ public class DryLandCommands {
     /** Takes the savanna tufts off a chunk's ground, so what is laid after is the rule's own look, not it over an older one. */
     private static void clearTufts(ServerLevel level, int x0, int z0) {
         for (BlockPos column : BlockPos.betweenClosed(x0, 0, z0, x0 + 15, 0, z0 + 15)) {
-            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+            BlockPos top = GroundTop.cell(level, column);
             for (BlockPos at : new BlockPos[] {top.above(), top}) {
                 BlockState state = level.getBlockState(at);
                 if (state.is(SavannaBlocks.DRY_GRASS.get()) || state.is(SavannaBlocks.TALL_DRY_GRASS.get()) || state.is(SavannaBlocks.ROSE_PLUME_GRASS.get())
