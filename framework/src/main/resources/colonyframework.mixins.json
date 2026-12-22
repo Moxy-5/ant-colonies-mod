@@ -6,7 +6,6 @@
   "mixins": [
     "ClipFileMixin",
     "ClipKeyMixin",
-    "ClipQueueMixin",
     "RingPlacementMixin",
     "RingPlacesMixin",
     "NearSectionsMixin",
