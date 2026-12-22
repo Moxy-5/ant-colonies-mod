@@ -228,7 +228,7 @@ class Stage:
         f = font(18)
         passes = [(1.0, 0.0, seconds)] + ([(slow, *(slow_span or (0.0, seconds)))] if slow and slow != 1 else [])
         for sl, a, b in passes:
-            word = title + ('   real speed' if sl == 1 else f'   {sl:g} times slower')
+            word = title if slow in (None, 1) else title + ('   real speed' if sl == 1 else f'   {sl:g} times slower')
             for i in range(round((b - a) * sl * fps)):
                 t = a + i / fps / sl
                 im = Image.new('RGB', (w * k, h))

@@ -72,18 +72,22 @@ class Score:
             out[-1] = {b: {ch: list(v) for ch, v in chs.items()} for b, chs in out[0].items()}
         return out
 
-    def bake(self, kit, name, rate=30, start=None, end=None, join=0.2):
-        """The clip. start, end: poses it has to begin and end on (another clip's), eased into and out of over join s."""
+    def bake(self, kit, name, rate=30, start=None, end=None, join=0.2, tail_join=None):
+        """The clip. start, end: poses it has to begin and end on (another clip's), eased into and out of over join s
+        (the tail over tail_join: it is long, and slow to change)."""
         clip_now(name)
         frames = self.frames(kit, rate)
         n = len(frames) - 1
+        slow = join if tail_join is None else tail_join
         for pose, near in ((start, lambda k: self.length * k / n), (end, lambda k: self.length * (n - k) / n)):
             if pose is None:
                 continue
             for k in range(n + 1):
-                w = 1.0 - ease(min(1.0, near(k) / join))
-                if w > 0:
-                    frames[k] = blend(frames[k], pose, w)
+                for part, over in ((False, join), (True, slow)):
+                    w = 1.0 - ease(min(1.0, near(k) / over))
+                    if w > 0:
+                        mine = {b: v for b, v in frames[k].items() if b.startswith('tail') == part}
+                        frames[k].update(blend(mine, {b: v for b, v in pose.items() if b.startswith('tail') == part}, w))
         return write(frames, self.length, self.loop)
 
 
