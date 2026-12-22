@@ -1,6 +1,6 @@
 # Driver ants (siafu): the swarm
 
-Planned 22 December 2026; the user said yes to the idea and to the big carpet look. **Nothing is built.** Colony insects are strictly
+Planned 22 December 2026; the user said yes to the idea and to the big carpet look. **Only step 1, a test, is built.** Colony insects are strictly
 real, so what was read in a source and what is Claude's pick are kept apart below.
 
 ## The first rule: stay out of the Matabele and the termites
@@ -48,9 +48,29 @@ soil walls along the columns. Check before the models.
 
 ## Steps
 
-1. **The carpet, first, as a throwaway test.** 600 drawn ants and 100 real ones over a slope. Pass: at most 8 ms of the 16.7 ms a
-   frame has, measured on the user's computer. A far Matabele costs about 48 microseconds today, so the drawn ant must cost about 5;
-   that is a guess until measured. If it fails, the crowd's size goes back to the user.
+1. **The carpet, first, as a throwaway test. Built 22 December 2026; the drawn ants pass, the whole scene is on the limit.** The
+   question: 600 drawn ants and 100 real insects over a slope in at most 8 ms of the 16.7 ms a frame has.
+
+   | On this computer, 1920 by 1080 (two runs) | Milliseconds a frame |
+   |---|---|
+   | 600 drawn ants (about 0.9 to 1.3 microseconds each; the plan asked for 5) | 0.5 |
+   | 3,000 drawn ants (one run) | 2.5 |
+   | 100 real Matabele, drawn as in play | 5.2 to 5.5 |
+   | Both: the game's work on the usual frame | 6.7 and 7.5 |
+   | Both: the usual whole frame | 7.2 and 8.5 |
+   | Both: 1 frame in 20 is slower than | 9.2 and 14.5 |
+
+   So the drawn ants cost next to nothing; **the 100 real insects are the cost**. A second finding: 600 looks like a sprinkle, 3,000
+   like a carpet (`references/driver_ants/carpet_600_and_3000.jpg`). Recommended: about 2,000 drawn, and the real driver ants drawn
+   this same cheap way whenever they only walk.
+
+   **What the numbers do not cover** (the user stopped the measuring here): the user plays with Sodium and Iris, and these runs had
+   neither; no shader pack; the two runs were on different slopes and the second was not quite alone on the computer; the insects
+   walked on the spot, so no thinking, biting or carrying; nothing on the server; the view from inside the swarm.
+   Later runs with other programs working read two to four times higher and are left out.
+
+   To look at it: `/antcolonies driver_carpet [ants]`, away with `/antcolonies driver_carpet off`. To measure again:
+   `python tools/driver_carpet_scenes.py film` (its top says how). The code is `client/driver/` in the savanna mod.
 2. **The looks:** small worker, medium worker, soldier, queen. The user picks from pictures before anything else is built on them.
 3. **The raid:** the front, the catch, the trail home.
 4. **The home and the march.**
