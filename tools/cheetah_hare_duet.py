@@ -55,7 +55,7 @@ def spot(pl):
 # === when =================================================================================================================
 T = dict(sit=1.14, slide=1.42, dig=1.64, under=2.32, sunk0=2.44, plough=2.60, brake=2.92, stop=3.18, sniff=3.42, sniff2=3.78, tall=4.10, tall2=4.42,
          other=4.72, touch=5.02, ear=5.10, back=5.52, low=6.30, stare=6.58, dip=6.73, whirl=6.94, waits=7.14, sink=7.23, waits2=7.33, draw=7.39, hook=7.46, pull=7.58, after=7.80,
-         fold=8.26, sunk=8.52, held=9.36, rise=9.84, carry=10.16, carry2=11.02, lower=11.54, laid=11.78, drawn=12.02, paw=12.18, dips=12.38, unsure=12.54, down=12.70, paw2=13.38, off=13.60, end=LEN)
+         fold=8.26, sunk=8.52, held=9.36, rise=9.84, carry=10.16, carry2=11.02, lower=11.54, laid=11.78, drawn=12.02, paw=12.22, dips=12.38, unsure=12.54, down=12.70, paw2=13.38, off=13.60, end=LEN)
 HT = dict(load=1.96, off=2.07, apex=2.42, twist=2.64, land=2.82, squash=2.92, flat=3.08, ear=5.10, press=6.52, load2=6.60, off2=6.70, apex2=7.09, hook=7.46,
           pull=7.58, over=7.69, back=7.82, roll=7.98, lies=8.14, held=8.26)
 STAND = (0.0, 40.0, -180.0)                                   # where she stops and looks for it
@@ -285,17 +285,17 @@ def c_paw(over=0.0, back=0.0, face=(-10, -30), open_=4.0, h=10.9, pitch=-2):
                   face=way(*face), share=0.4, ears=0.1, jaw=open_, tongue=0.6 if open_ > 10 else 0.0), CARRY
 
 
-def c_drawn():
-    """The paw comes up close to her own chest first."""
+def c_drawn(x=5.0, z=2.6, toe=50, face=(-6, -36), jaw=6):
+    """The paw comes up low under her own chest first, then out in front of her: never so near that the elbow has to go over her back."""
     f = spot(CARRY)
-    legs = {**{g: f(*v) for g, v in FEET_CARRY.items()}, "fr": {"to": f(5.6, -3.4, 5.6), "toe": 60, "flat": 0.8}}
-    return C.pose(CARRY, way(0, -4), lean_up(0, 4), at=f(0.2, 0.4, 10.6), bend={"chest": (4, 0, 0)}, legs=legs, face=way(-6, -36), share=0.4, ears=0.1, jaw=6), CARRY
+    legs = {**{g: f(*v) for g, v in FEET_CARRY.items()}, "fr": {"to": f(x, -3.4, z), "toe": toe, "flat": 0.8}}
+    return C.pose(CARRY, way(0, -4), lean_up(0, 4), at=f(0.2, 0.4, 10.6), bend={"chest": (4, 0, 0)}, legs=legs, face=way(*face), share=0.4, ears=0.1, jaw=jaw, tongue=0.4 if jaw > 10 else 0.0), CARRY
 
 
 def c_off():
     """Lifted clear of it, and back."""
     f = spot(CARRY)
-    legs = {**{g: f(*v) for g, v in FEET_CARRY.items()}, "fr": {"to": f(9.0, -3.4, 7.0), "toe": 40, "flat": 0.7}}
+    legs = {**{g: f(*v) for g, v in FEET_CARRY.items()}, "fr": {"to": f(10.2, -3.4, 5.8), "toe": 50, "flat": 0.8}}
     return C.pose(CARRY, way(0, 0), lean_up(0, 4), at=f(0.2, 0.4, 11.0), legs=legs, face=way(-22, 2), share=0.4, ears=0.05, jaw=14, tongue=0.4), CARRY
 
 
@@ -309,8 +309,8 @@ def cat_keys():
             T["back"]: c_back(), T["low"] - 0.25: c_back(), T["low"]: c_back(1.0), T["stare"]: c_back(1.2), T["dip"]: c_dip(), T["whirl"]: c_whirl(), T["waits"]: c_waits(0, 0.6), T["sink"]: c_waits(0, 1.0), T["waits2"]: c_waits(2.0),
             T["draw"]: c_waits(0.0, 0.0, 1.0), T["hook"]: c_hook(), T["pull"]: c_pull(),
             T["after"]: c_after(), T["fold"]: c_fold(), T["sunk"]: c_fold(1.0), T["held"]: c_fold(1.0), T["rise"]: c_rise(), T["carry"]: c_carry(-4), T["carry2"]: c_carry(-32),
-            T["lower"]: c_lower(), T["laid"]: c_lower(), T["laid"] + 0.10: c_lower(26.0), T["drawn"]: c_drawn(), T["paw"]: c_paw(3.2, 1.6), T["dips"]: c_paw(1.5, 0.8, (-6, -36)), T["unsure"]: c_paw(3.0, 1.2, (-6, -34)),
-            T["down"]: c_paw(0.0, 0.0, (-6, -34)), T["down"] + 0.24: c_paw(0.0, 0.0, (-16, -8), 14.0), T["paw2"]: c_paw(0.0, 0.0, (-34, 4), 20.0), T["off"]: c_off(), LEN: c_end()}
+            T["lower"]: c_lower(), T["laid"]: c_lower(), T["laid"] + 0.10: c_lower(26.0), T["drawn"] - 0.03: c_drawn(), T["drawn"] + 0.07: c_drawn(9.4, 6.0, 60), T["paw"]: c_paw(3.2, 1.6), T["dips"]: c_paw(1.5, 0.8, (-6, -36)), T["unsure"]: c_paw(3.0, 1.2, (-6, -34)),
+            T["down"]: c_paw(0.0, 0.0, (-6, -34)), T["down"] + 0.24: c_paw(0.0, 0.0, (-16, -8), 14.0), T["paw2"]: c_paw(0.0, 0.0, (-34, 4), 20.0), T["off"] - 0.02: c_off(), T["off"] + 0.13: c_drawn(6.0, 2.2, 30, (-14, 2), 13), LEN: c_end()}
 
 
 # === the hare's key poses =====================================================================================================
@@ -567,12 +567,7 @@ class Film:
         if w > 0:                                                # rolling, it rolls on the ground
             hk.add(p, "hips", position=[0.0, (0.05 - H.low(p, pl, H.BODY)[0]) * w, 0.0])
         if HT["over"] < t < HT["held"] + 0.1:                        # and its ears lie on it, not in it
-            for b in ("ear_left", "ear_right"):
-                for _ in range(8):
-                    if H.low(p, pl, [b, b + "_tip"])[0] > -0.25:
-                        break
-                    e = ck.unit(H.way(p, pl, b, [0.0, 1.0, 0.0]))
-                    H.aim(p, pl, b, [0.0, 1.0, 0.0], ck.unit([e[0], e[1] + 0.14, e[2]]), 1.0)
+            self.ears_up(p, pl)
         k = kicks(t)
         if k:
             hk.add(p, "thigh_left", rotation=[-58 * k, 0, 0])
@@ -590,6 +585,15 @@ class Film:
             hk.add(p, "nose", position=[0.0, 0.12 * max(0.0, math.sin(t * 31.0)) * max(0.0, math.sin(t * 4.1)), 0.0])
             hk.add(p, "chest", rotation=[b, 0, 0])
 
+    @staticmethod
+    def ears_up(p, pl):
+        for b in ("ear_left", "ear_right"):
+            for _ in range(12):
+                if H.low(p, pl, [b, b + "_tip"])[0] > -0.25:
+                    break
+                e = ck.unit(H.way(p, pl, b, [0.0, 1.0, 0.0]))
+                H.aim(p, pl, b, [0.0, 1.0, 0.0], ck.unit([e[0], e[1] + 0.14, e[2]]), 1.0)
+
     def at(self, t):
         c, cp = self.c.at(t)
         h, hp = self.h.at(t)
@@ -597,6 +601,18 @@ class Film:
         if w > 0:
             self.hold(t, c, cp, h, hp, w)
         g = ss(HT["hook"] - 0.03, HT["hook"], t) * (1.0 - ss(HT["back"] - 0.08, HT["back"], t))
+        go = HT["back"] - 0.08
+        if HT["hook"] < t < go + 0.26:                           # and where her leg ends the hare stays: it hangs by that foot till its head is down
+            u = min(t, go)
+            (c2, cp2), (h2, hp2) = self.c.at(u), self.h.at(u)
+            C.steer(c2, cp2, "fr", ankle(h2, hp2), blend=1.0, rounds=8)
+            gap = [a - b for a, b in zip(C.point(c2, cp2, "leg_fr_paw"), ankle(h2, hp2))]
+            on = ss(HT["hook"], HT["hook"] + 0.06, t)
+            f, fy = on * (1.0 - ss(go, go + 0.26, t)), on * (1.0 - ss(go - 0.03, go + 0.06, t))
+            H.put(h, hp, "hips", [0.0, 0.0, 0.0], [a + b * k for a, b, k in zip(H.point(h, hp, "hips", [0.0, 0.0, 0.0]), gap, (f, fy, f))])
+            y = H.low(h, hp, [b for b in H.model.by if not b.startswith(("ear", "whisker"))])[0]
+            H.put(h, hp, "hips", [0.0, 0.0, 0.0], [a + b for a, b in zip(H.point(h, hp, "hips", [0.0, 0.0, 0.0]), (0.0, max(0.0, -0.1 - y), 0.0))])
+            self.ears_up(h, hp)
         if g > 0:                                                # her paw stays round its foot as long as it pulls
             C.steer(c, cp, "fr", ankle(h, hp), blend=g, rounds=8)
         self.clear(C, c, cp)
@@ -757,7 +773,7 @@ def bake():
 _F = None
 
 
-NEAR = hk.track({0.0: 23.5, 1.0: 22, 2.0: 22.5, 3.2: 21.5, 4.0: 21, 6.4: 21.5, 7.1: 23.5, 7.8: 22, 8.3: 20.5, 9.6: 19, 13.0: 18.5, LEN: 19})      # how near the camera is
+NEAR = hk.track({0.0: 23.5, 1.0: 22, 2.0: 22.5, 3.2: 21.5, 4.0: 21, 6.4: 21.5, 7.1: 23.5, 7.8: 23, 8.3: 22.5, 8.9: 20, 9.6: 19, 13.0: 18.5, LEN: 19})      # how near the camera is
 
 
 def _draw(job):
