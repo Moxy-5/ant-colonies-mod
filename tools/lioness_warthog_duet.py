@@ -955,6 +955,9 @@ def extra_l(t):
         hk.add(e, "chest", [5 * j, -5 * j, 0])
         hk.add(e, "neck", [-4 * a * hit(t, t0 + 0.08, 0.07, 0.13), 0, 0])
         hk.add(e, "head", [7 * a * hit(t, t0 + 0.10, 0.07, 0.14), 0, 4 * j])
+    b = hit(t, 2.30, 0.07, 0.10)                                     # its hips are swept from under her paw: she snatches it up
+    hk.add(e, L.seg["fr"][0], [-20 * b, 0, 0])
+    hk.add(e, L.seg["fr"][1], [-16 * b, 0, 0])
     b = hit(t, 2.53, 0.05, 0.14)                                     # THE LIFT
     hk.add(e, "head", [13 * b, 0, 0])
     hk.add(e, "neck", [-7 * b, 0, 0])
