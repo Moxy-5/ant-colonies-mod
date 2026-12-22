@@ -80,9 +80,22 @@ public class SavannaMod {
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(com.antcolonies.savanna.worldgen.SavannaRegion::signUp));
         // The animals' clip files, read before the first of each kind is met (the insects of the colonies keep no such table).
         modEventBus.addListener((FMLCommonSetupEvent event) -> com.antcolonies.entity.body.ReadAhead.start(SavannaMod.class, MODID,
-                name -> !name.startsWith("termite") && !name.startsWith("matabele")));
+                SavannaMod::isAnimalFile));
+        // ... and their clips held light and found fast as GeckoLib plays them (every pose the same).
+        com.antcolonies.client.ClipKeys.signUp(SavannaMod::isAnimalClips);
         // In-game tests: only loaded when the game is started in game-test mode.
         modEventBus.addListener((RegisterGameTestsEvent event) -> event.register(com.antcolonies.savanna.gametest.TermiteTests.class));
         LOGGER.info("Ant & Termite Colonies loaded");
+    }
+
+    /** Whether a file of this mod, by its name, is an animal's: not the termites' or the Matabele ants'. */
+    public static boolean isAnimalFile(String name) {
+        return !name.startsWith("termite") && !name.startsWith("matabele");
+    }
+
+    /** Whether this is an animal's clip file as GeckoLib names it. */
+    public static boolean isAnimalClips(net.minecraft.resources.ResourceLocation file) {
+        String path = file.getPath();
+        return file.getNamespace().equals(MODID) && isAnimalFile(path.substring(path.lastIndexOf('/') + 1));
     }
 }

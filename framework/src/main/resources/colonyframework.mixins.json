@@ -4,6 +4,8 @@
   "package": "com.antcolonies.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ClipFileMixin",
+    "ClipKeyMixin",
     "SurfaceAsideMixin",
     "TrialChamberEdgeMixin"
   ],
