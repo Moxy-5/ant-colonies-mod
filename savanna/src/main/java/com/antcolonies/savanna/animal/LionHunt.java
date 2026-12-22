@@ -106,6 +106,14 @@ public final class LionHunt {
     /** A lion hurt by a buffalo backs off to this far from it (blocks), for this long (ticks). */
     static final double BACK_OFF = 8.0;
     static final int BACK_OFF_TICKS = 60;
+    /**
+     * Below this share of its health a hunter hurt by a buffalo leaves the hunt (its mates go on), well away and for longer
+     * than a buffalo stays angry; it begins or joins no other till it has mended to the second share (the wildlife count
+     * of 2026-12-21: four lionesses in eight days went back in after every hit till they died; the shares are my picks).
+     */
+    static final float LEAVES_BELOW = 0.5F, HUNTS_FROM = 0.75F;
+    static final double BACK_OFF_FAR = 24.0;
+    static final int BACK_OFF_FAR_TICKS = 200;
     /** A feeder takes a meat bite this often (ticks); full after this many (male, lioness, cub). */
     static final int BITE_EVERY = 200, FILL_MALE = 6, FILL_LIONESS = 4, FILL_CUB = 2;
     /** Full, it lies this far from the carcass (blocks, and a little more by rank). */
@@ -167,6 +175,8 @@ public final class LionHunt {
          */
         double spreadIdeal = Double.NaN, spreadAngle = Double.NaN;
         int buffaloHit = -1000;
+        /** Its last hit left it badly hurt: it gets well away ({@link #BACK_OFF_FAR}). */
+        boolean backFar;
         @Nullable
         UUID buffaloHitId;
         @Nullable
@@ -198,6 +208,12 @@ public final class LionHunt {
             buffaloHit = l.tickCount;
             buffaloHitId = b.getUUID();
             holding = false;
+            backFar = !fit(l);
+        }
+
+        /** Whether it is well enough to hunt: to go on with the hunt it is in, or to begin or join one. */
+        boolean fit(LionEntity l) {
+            return l.getHealth() >= l.getMaxHealth() * (hunting() ? LEAVES_BELOW : HUNTS_FROM);
         }
 
         void save(CompoundTag tag) {
@@ -257,12 +273,12 @@ public final class LionHunt {
         return null;
     }
 
-    /** The pride's leader: the first lioness in its order (the elder while she lives); null if none. */
+    /** The pride's leader: the first lioness in its order well enough to hunt (the elder while she lives); null if none. */
     @Nullable
     static LionEntity leader(LionEntity l) {
-        LionEntity best = l.form() == LionEntity.Form.LIONESS ? l : null;
+        LionEntity best = l.form() == LionEntity.Form.LIONESS && l.hunt.fit(l) ? l : null;
         for (LionEntity m : l.mates()) {
-            if (m.form() == LionEntity.Form.LIONESS && m.isAlive() && (best == null || LionEntity.ORDER.compare(m, best) < 0)) {
+            if (m.form() == LionEntity.Form.LIONESS && m.isAlive() && m.hunt.fit(m) && (best == null || LionEntity.ORDER.compare(m, best) < 0)) {
                 best = m;
             }
         }
@@ -663,7 +679,7 @@ public final class LionHunt {
         }
 
         private boolean backingOff() {
-            return l.tickCount - s.buffaloHit < BACK_OFF_TICKS;
+            return l.tickCount - s.buffaloHit < (s.backFar ? BACK_OFF_FAR_TICKS : BACK_OFF_TICKS);
         }
 
         // --- deciding its stage ------------------------------------------------------------------------------------------
@@ -710,6 +726,9 @@ public final class LionHunt {
                     s.waitUntil = now + KILL_WAIT;
                 } else if (s.prey.isRemoved() || !((ServerLevel) l.level()).isPositionEntityTicking(s.prey.blockPosition())) {
                     endTry(now, "its prey gone");
+                } else if (!s.fit(l)) {
+                    com.antcolonies.savanna.watch.WildTally.note(l, "leaves the hunt, badly hurt", how(now));
+                    endTry(now, "badly hurt");                  // (the next lioness leads on, if any: LionHunt.leader)
                 }
             }
             if (now - s.lookedAt >= LOOK_EVERY) {
@@ -746,7 +765,7 @@ public final class LionHunt {
             // (by the leader's own try, not the clock: a hunt under way at the end of its hours goes on)
             boolean prideHunting = leader.hunt.hunting() && leader.hunt.prey != null;
             if (l.form() == LionEntity.Form.LIONESS) {
-                if (prideHunting && s.tryKey != leader.hunt.tryKey) {
+                if (prideHunting && s.tryKey != leader.hunt.tryKey && s.fit(l)) {
                     s.tryKey = leader.hunt.tryKey;
                     startHunt(leader.hunt.prey, now);           // joining the leader's hunt: her pick
                 } else if (s.hunting() && s.stage != Stage.FIGHT && s.tryKey == leader.hunt.tryKey && !leader.hunt.hunting()
@@ -906,7 +925,10 @@ public final class LionHunt {
             }
         }
 
-        /** Hurt by a buffalo: it gallops to {@link #BACK_OFF} from it, then stands facing it till the back-off is over. */
+        /**
+         * Hurt by a buffalo: it gallops to {@link #BACK_OFF} from it (badly hurt: {@link #BACK_OFF_FAR}), then stands facing
+         * it till the back-off is over.
+         */
         private void backOff() {
             Entity from = s.buffaloHitId != null && l.level() instanceof ServerLevel level ? level.getEntity(s.buffaloHitId) : null;
             if (from == null || !from.isAlive()) {
@@ -921,11 +943,12 @@ public final class LionHunt {
                 l.getMoveControl().setWantedPosition(l.getX(), l.getY(), l.getZ(), 0.0);   // the stagger first, on the spot
                 return;
             }
-            if (len >= BACK_OFF || len < 1.0E-3) {
+            double off = s.backFar ? BACK_OFF_FAR : BACK_OFF;
+            if (len >= off || len < 1.0E-3) {
                 l.face(from.getX(), from.getZ(), 10.0F);
                 return;
             }
-            Vec3 to = from.position().add(away.x / len * BACK_OFF, 0, away.z / len * BACK_OFF);
+            Vec3 to = from.position().add(away.x / len * off, 0, away.z / len * off);
             l.getMoveControl().setWantedPosition(to.x, l.getY(), to.z, LionEntity.GALLOP);
         }
 

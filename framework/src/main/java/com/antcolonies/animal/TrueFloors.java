@@ -14,6 +14,7 @@ import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
+import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,6 +44,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * into (a cricket under a bush, 2026-12-09): {@link #ground(Mob, Level, Predicate)}. Minecraft keeps one reading of each
  * block for every animal (its route types are asked of a block with no animal named, and kept for the whole world), so
  * the difference is made in that animal's own route finder.
+ * <p>
+ * An animal already standing in such a wall with nothing to bump into (it leapt or was knocked into a bush) finds its way
+ * out through it ({@link WayOut}, 2026-12-21): two squares wide, every square round it was half in the bush, so it stood
+ * there for good (a lioness of the wildlife count, five days).
  * <p>
  * These legs, and a fish's ({@link #water}), also remember a search that led nowhere ({@link NoWay}).
  */
@@ -175,43 +180,94 @@ public final class TrueFloors {
         }
     }
 
+    /** Which walls with nothing to bump into are open to this search. */
+    private interface Lets {
+        boolean through(PathfindingContext context, int x, int y, int z);
+    }
+
+    /**
+     * The way out of a wall with nothing to bump into (a bush's blocks) that the animal's box stands in as a search begins:
+     * such walls within a few squares of it are open to that search. Standing clear of them, none is.
+     */
+    private static final class WayOut implements Lets {
+        private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        private boolean in;
+        private int x, y, z, reach;
+
+        /** Looks whether the animal stands in one (as its search begins). */
+        void look(PathfindingContext context, Mob mob) {
+            in = false;
+            x = mob.getBlockX();
+            y = mob.getBlockY();
+            z = mob.getBlockZ();
+            reach = (int) Math.ceil(mob.getBbWidth()) + 2;    // (a bush is three squares across)
+            for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(mob.getBoundingBox().getMinPosition()),
+                    BlockPos.containing(mob.getBoundingBox().getMaxPosition()))) {
+                if (soft(context, p.getX(), p.getY(), p.getZ())) {
+                    in = true;
+                    return;
+                }
+            }
+        }
+
+        @Override
+        public boolean through(PathfindingContext context, int bx, int by, int bz) {
+            return in && Math.abs(bx - x) <= reach && Math.abs(bz - z) <= reach && Math.abs(by - y) <= reach && soft(context, bx, by, bz);
+        }
+
+        private boolean soft(PathfindingContext context, int bx, int by, int bz) {
+            return context.getPathTypeFromState(bx, by, bz) == PathType.BLOCKED
+                    && context.getBlockState(at.set(bx, by, bz)).getCollisionShape(context.level(), at).isEmpty();
+        }
+    }
+
+    /** The block's own route type (Minecraft's, kept for the world), open where it is a wall this search is let through. */
+    private static PathType blockType(PathfindingContext context, int x, int y, int z, Lets lets) {
+        PathType type = context.getPathTypeFromState(x, y, z);
+        return type == PathType.BLOCKED && lets.through(context, x, y, z) ? PathType.OPEN : type;
+    }
+
+    /** Minecraft's own reading of a square ({@code getPathTypeStatic}), with the walls this search is let through read as air. */
+    private static PathType squareType(PathfindingContext context, int x, int y, int z, Lets lets) {
+        PathType here = blockType(context, x, y, z, lets);
+        if (here != PathType.OPEN || y < context.level().getMinBuildHeight() + 1) {
+            return here;
+        }
+        return switch (blockType(context, x, y - 1, z, lets)) {
+            case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
+            case DAMAGE_FIRE -> PathType.DAMAGE_FIRE;
+            case DAMAGE_OTHER -> PathType.DAMAGE_OTHER;
+            case STICKY_HONEY -> PathType.STICKY_HONEY;
+            case POWDER_SNOW -> PathType.DANGER_POWDER_SNOW;
+            case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
+            case TRAPDOOR -> PathType.DANGER_TRAPDOOR;
+            default -> WalkNodeEvaluator.checkNeighbourBlocks(context, x, y, z, PathType.WALKABLE);
+        };
+    }
+
     private static final class WalkSquares extends WalkNodeEvaluator {
         /** What it slips through (null: nothing). */
         @Nullable
         Predicate<BlockState> slipsThrough;
         private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        private final WayOut out = new WayOut();
+        private final Lets lets = (context, x, y, z) -> slipsThrough != null && slipsThrough.test(context.getBlockState(at.set(x, y, z)))
+                || out.through(context, x, y, z);
+
+        @Override
+        public void prepare(PathNavigationRegion level, Mob mob) {
+            super.prepare(level, mob);
+            out.look(currentContext, mob);
+        }
 
         @Override
         protected double getFloorLevel(BlockPos pos) {
             return floor(currentContext.level(), pos, super.getFloorLevel(pos));
         }
 
-        /** Minecraft's own reading of a square ({@code getPathTypeStatic}), with the blocks it slips through read as air. */
         @Override
         public PathType getPathType(PathfindingContext context, int x, int y, int z) {
-            if (slipsThrough == null) {
-                return super.getPathType(context, x, y, z);
-            }
-            PathType here = blockType(context, x, y, z);
-            if (here != PathType.OPEN || y < context.level().getMinBuildHeight() + 1) {
-                return here;
-            }
-            return switch (blockType(context, x, y - 1, z)) {
-                case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
-                case DAMAGE_FIRE -> PathType.DAMAGE_FIRE;
-                case DAMAGE_OTHER -> PathType.DAMAGE_OTHER;
-                case STICKY_HONEY -> PathType.STICKY_HONEY;
-                case POWDER_SNOW -> PathType.DANGER_POWDER_SNOW;
-                case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
-                case TRAPDOOR -> PathType.DANGER_TRAPDOOR;
-                default -> checkNeighbourBlocks(context, x, y, z, PathType.WALKABLE);
-            };
-        }
-
-        /** The block's own route type (Minecraft's, kept for the world), open where it is one it slips through. */
-        private PathType blockType(PathfindingContext context, int x, int y, int z) {
-            PathType type = context.getPathTypeFromState(x, y, z);
-            return type == PathType.BLOCKED && slipsThrough.test(context.getBlockState(at.set(x, y, z))) ? PathType.OPEN : type;
+            return slipsThrough == null && !out.in ? super.getPathType(context, x, y, z) : squareType(context, x, y, z, lets);
         }
     }
 
@@ -240,8 +296,21 @@ public final class TrueFloors {
     }
 
     private static final class AmphibiousSquares extends AmphibiousNodeEvaluator {
+        private final WayOut out = new WayOut();
+
         AmphibiousSquares() {
             super(false);
+        }
+
+        @Override
+        public void prepare(PathNavigationRegion level, Mob mob) {
+            super.prepare(level, mob);
+            out.look(currentContext, mob);
+        }
+
+        @Override
+        public PathType getPathType(PathfindingContext context, int x, int y, int z) {
+            return out.through(context, x, y, z) ? squareType(context, x, y, z, out) : super.getPathType(context, x, y, z);
         }
 
         @Override

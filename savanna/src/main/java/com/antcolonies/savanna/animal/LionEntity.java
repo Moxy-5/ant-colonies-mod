@@ -1099,8 +1099,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             takeDen();
         }
         hunt.sinceMeal = Math.min(hunt.sinceMeal + 1, LionHunt.HUNGRY * 4);
-        if (hunt.sinceMeal < LionHunt.HUNGRY && tickCount % HEAL_EVERY == 0 && isAlive()) {
-            heal(getMaxHealth() / HEAL_PARTS);          // fed, its hurts mend slowly (a pride hunts for life, review R20-7)
+        if (tickCount % (hunt.sinceMeal < LionHunt.HUNGRY ? HEAL_EVERY : HEAL_EVERY * 2) == 0 && isAlive()) {
+            // its hurts mend slowly (a pride hunts for life, review R20-7), hungry at half the pace: a hurt lioness hunts
+            // again only once mended (LionHunt.HUNTS_FROM), so one alone must mend unfed
+            heal(getMaxHealth() / HEAL_PARTS);
         }
         heat = galloping() ? Math.min(heat + HEAT_PER_GALLOP, HEAT_MOST) : Math.max(heat - 1, 0);
         if (tickCount % 20 == 0) {

@@ -1,4 +1,5 @@
 # Each game test's minutes in its last full run (tools/test_times.py writes it; TestFilter.keepShard reads it).
+abadlyhurtlionessleavesthehunt 0.03
 abadlyhurtspiderdivesandpeeksoutwhenallisquiet 1.00
 abaobabholdsahollowfacingout 0.00
 abarbsipsalandedflyoffthewater 0.30
