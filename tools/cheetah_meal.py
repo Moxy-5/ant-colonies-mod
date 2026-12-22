@@ -277,13 +277,13 @@ def paws(s):
     # the right one up on the haunch, landing just before the head stops, and off it last of all
     s.key(17.80, 0, fr=r0, fr_r=(0, 8, 0), claws=0)
     s.key(17.96, 0, fr=(-2.0, 3.6, -3.2), fr_r=(34, 6, 0))
-    s.key(18.16, 0, fr=(-1.8, 12.6, -5.6), fr_r=(12, 6, 0))
-    on = (-1.6, 11.95, -9.0)
+    s.key(18.16, 0, fr=(-1.7, 13.2, -7.2), fr_r=(8, 6, 0))
+    on = (-1.35, 11.15, -11.2)                                  # (the hip bone is close under the hide there: it holds when the meat is gone)
     for t in (18.34, 22.42):
         s.key(t, 0, fr=on, fr_r=(0, 8, 0))
     s.key(18.5, 0, claws=0.45)
     s.key(22.2, 0, claws=0.45)
-    s.key(22.66, 0, fr=(-1.9, 10.4, -5.0), fr_r=(16, 6, 0), claws=0)
+    s.key(22.66, 0, fr=(-1.8, 12.0, -7.0), fr_r=(16, 6, 0), claws=0)
     s.key(22.92, 0, fr=(-1.8, 2.8, -3.4), fr_r=(20, 8, 0))
     s.key(23.12, 0, fr=r0, fr_r=(0, 8, 0))
 
