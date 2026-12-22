@@ -245,6 +245,24 @@ public final class Phase85PaidFaceTests {
             mound.tick(level);
             h.assertTrue(!level.getBlockState(tunnel).getValue(aperture)
                     && level.getBlockState(target) == second, "Stray slit or altered neighbor " + side);
+            if (side == Direction.NORTH) {
+                // A synchronous callback during cleanup can remove the entire block before the next side.
+                level.setBlock(tunnel, level.getBlockState(tunnel).setValue(aperture, true),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                Consumer<BlockEvent.NeighborNotifyEvent> remove = event -> {
+                    if (event.getLevel() == level && event.getPos().equals(tunnel)
+                            && level.getBlockState(tunnel).is(SavannaBlocks.TERMITE_TUNNEL.get())
+                            && !level.getBlockState(tunnel).getValue(aperture))
+                        level.setBlockAndUpdate(tunnel, Blocks.STONE.defaultBlockState());
+                };
+                NeoForge.EVENT_BUS.addListener(remove);
+                try {
+                    mound.tick(level);
+                    h.assertTrue(level.getBlockState(tunnel).is(Blocks.STONE), "Cleanup overwrote a replacement");
+                } finally {
+                    NeoForge.EVENT_BUS.unregister(remove);
+                }
+            }
             h.succeed();
         });
     }
@@ -294,6 +312,12 @@ public final class Phase85PaidFaceTests {
         level.setBlockAndUpdate(hub.below(), Blocks.AIR.defaultBlockState());
         nest.waysChanged();
         h.assertTrue(nest.isHomeDestination(level, far), "Genuine underground gallery lost");
+        level.setBlockAndUpdate(close, Blocks.WATER.defaultBlockState());
+        nest.waysChanged();
+        h.assertTrue(!nest.isHomeDestination(level, far), "Flooded connection counted as walkable");
+        level.setBlockAndUpdate(close, Blocks.AIR.defaultBlockState());
+        nest.waysChanged();
+        h.assertTrue(nest.isHomeDestination(level, far), "Drained connection stayed blocked");
         level.setBlockAndUpdate(close, Blocks.STONE.defaultBlockState());
         nest.waysChanged();
         h.assertTrue(!nest.isHomeDestination(level, far), "Stale connection behind plug");

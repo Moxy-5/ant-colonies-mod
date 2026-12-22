@@ -1020,7 +1020,12 @@ public class Mound {
                     } else {
                         TermiteTunnelBlock.setWindow(level, pos, side, false);
                     }
-                    state = level.getBlockState(pos);
+                    // Neighbor callbacks can replace the entire tunnel or reserve it again.
+                    // Only continue scanning the same wall with the expected side closed.
+                    var after = level.getBlockState(pos);
+                    if ((after != state && after != state.setValue(TermiteTunnelBlock.OPEN.get(side), false))
+                            || trialWindows.containsKey(pos) || windowsHeld.containsKey(pos)) break;
+                    state = after;
                 }
             }
         }
