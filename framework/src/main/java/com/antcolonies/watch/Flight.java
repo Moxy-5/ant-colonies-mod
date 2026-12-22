@@ -59,6 +59,7 @@ public final class Flight {
     static final boolean AB = Boolean.getBoolean("antcolonies.flight.ab");
     private static final java.util.LinkedHashMap<String, java.util.function.Consumer<Boolean>> SWITCHES = new java.util.LinkedHashMap<>();
     static {
+        SWITCHES.put("spawner's groups", v -> com.antcolonies.speed.SpawnReach.on = v);
         SWITCHES.put("search for changed chunks", v -> com.antcolonies.speed.SaveRound.on = v);
         SWITCHES.put("solid ones' list", v -> com.antcolonies.speed.SolidOnes.on = v);
         SWITCHES.put("held land", v -> com.antcolonies.speed.HeldLand.on = v);

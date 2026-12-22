@@ -8,6 +8,7 @@
     "SaveRoundMixin",
     "SolidOnesMixin",
     "SolidOnesTrackMixin",
+    "SpawnReachMixin",
     "SurfaceAsideMixin",
     "TrialChamberEdgeMixin"
   ],
