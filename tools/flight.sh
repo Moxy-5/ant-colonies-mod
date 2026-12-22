@@ -56,6 +56,9 @@ extra=""
 [ -n "${FLIGHT_MODS:-}" ] && extra="$extra -PspeciesMods=$FLIGHT_MODS"
 [ -n "${FLIGHT_TICKETS:-}" ] && extra="$extra -PflightTickets=$FLIGHT_TICKETS"
 [ -n "${FLIGHT_SURFACE:-}" ] && extra="$extra -PflightSurface=$FLIGHT_SURFACE"
+# FLIGHT_SECTIONS=off: chunks saved Minecraft's own way; =check: both ways, compared, with the time of each in the log
+# ("[sections]" lines; worldgen/QuickSections)
+[ -n "${FLIGHT_SECTIONS:-}" ] && extra="$extra -PflightSections=$FLIGHT_SECTIONS"
 # FLIGHT_SURFACE_CHECK=side: a square of side by side chunks made only to their surface and summed into
 # run-flight/surface-check.txt (two runs' files compared prove the surface comes out the same block for block)
 [ -n "${FLIGHT_SURFACE_CHECK:-}" ] && extra="$extra -PflightSurfaceCheck=$FLIGHT_SURFACE_CHECK"

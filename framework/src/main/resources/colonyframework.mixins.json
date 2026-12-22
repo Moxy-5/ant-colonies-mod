@@ -7,6 +7,7 @@
     "ClipFileMixin",
     "ClipKeyMixin",
     "ClipQueueMixin",
+    "QuickSectionsMixin",
     "RingPlacementMixin",
     "RingPlacesMixin",
     "SurfaceAsideMixin",
