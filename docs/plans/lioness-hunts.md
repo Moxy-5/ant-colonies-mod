@@ -1,7 +1,23 @@
 # The lioness's hunts as duets: the impala, the warthog (and the gemsbok, once it is set up)
 
 22 December 2026. How they are made: `docs/plans/hunt-animations.md`. Makers: `tools/hunt_kit.py` (shared: posing, contact, falling),
-`tools/lioness_impala_duet.py`, `tools/lioness_warthog_duet.py`. Not in the game yet: no Java plays them.
+`tools/lioness_impala_duet.py`, `tools/lioness_warthog_duet.py`. The impala's is in the game (below); the warthog's is not.
+
+## The impala's in the game (22 December; `LionAmbush.java`, all numbers there, all Claude's picks)
+
+- **Who and when:** the pride's leading lioness, hungry (2 game days), in the pride's hunting hours (dusk once they have drunk, dawn to
+  7:00), when no buffalo in reach may be taken. An impala within 48 blocks, by the cheetah's rule: a herd of 6 grown or more, never its only
+  ram. One from an egg or `/summon` minds neither the hour nor the herd's size till her first kill.
+- **The creep:** a trot to 34 blocks, then crouched. An impala sees her creep only with its head up and turned to her (within 60 degrees, 12
+  blocks, 7 at night: `LionAmbush.seenWithin`, asked by `ImpalaEntity.noticeReach` and `fleeReach`). Watched, she lies flat 3 s, inches on
+  0.7 s, and so on. Noticed once she waits; noticed twice, or the herd off, she has lost it: 200 s till the next try (a fresh one 45 s).
+- **The place:** the scene's own start is 5 blocks in front of the impala. Each second she takes the one of the herd, standing where the scene
+  fits, whose start she is nearest. There she lies frozen till its head comes up.
+- **The end:** the impala becomes its body in `dead_limp` (`RemainsEntity.LIMP`), her pride's own; she pants 10 s, then all feed on it by the
+  buffalo feast's code. Its feeding spots: `spots` in `body_plans/impala.json` (4; checked offline, bodies 1.2 px into each other at most for a
+  lioness). The first bite changes it to Neon's opened body, made for `dead`: the neck straightens a little at that moment.
+- **The warthog, when its scene is made:** "whom", `CATCH` and `over` in `LionAmbush`.
+- Game tests: `LionAmbushTests` (category `lion`), three.
 
 ## What the footage shows (watched muted, never downloaded)
 
