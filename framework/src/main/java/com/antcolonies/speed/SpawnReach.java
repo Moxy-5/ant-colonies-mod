@@ -144,7 +144,7 @@ public final class SpawnReach {
     }
 
     /** The server has stopped: the next world's biomes are other objects. */
-    public static void forget() {
+    public static void clear() {
         KNOWN.clear();
         LISTS.clear();
         ARRAYS.clear();

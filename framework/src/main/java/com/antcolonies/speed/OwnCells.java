@@ -1,5 +1,7 @@
 package com.antcolonies.speed;
 
+import com.antcolonies.colony.LandReady;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -49,7 +51,7 @@ public final class OwnCells {
             return false;
         }
         int x0 = Mth.floor(box.minX), x1 = Mth.floor(box.maxX), z0 = Mth.floor(box.minZ), z1 = Mth.floor(box.maxZ);
-        if (!level.hasChunksAt(x0, z0, x1, z1)) {
+        if (!LandReady.box(level, x0, z0, x1, z1)) {
             return false;
         }
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();

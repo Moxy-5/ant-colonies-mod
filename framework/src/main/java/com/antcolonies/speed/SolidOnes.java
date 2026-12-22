@@ -100,7 +100,7 @@ public final class SolidOnes {
     }
 
     /** The server has stopped. */
-    public static void forget() {
+    public static void clear() {
         SOLID.clear();
         lastLevel = null;
         last = null;

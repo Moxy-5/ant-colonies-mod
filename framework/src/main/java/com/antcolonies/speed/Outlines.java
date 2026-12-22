@@ -144,7 +144,7 @@ public final class Outlines {
     }
 
     /** The server has stopped. */
-    public static void forget() {
+    public static void clear() {
         KNOWN.clear();
         lastLevel = null;
         last = null;

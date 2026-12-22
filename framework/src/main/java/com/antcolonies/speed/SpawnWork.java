@@ -49,7 +49,7 @@ public final class SpawnWork {
     }
 
     /** The server has stopped. */
-    public static void forget() {
+    public static void clear() {
         PRICED.clear();
         lastServer = null;
         last = null;

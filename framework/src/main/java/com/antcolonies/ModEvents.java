@@ -90,10 +90,10 @@ public class ModEvents {
         com.antcolonies.watch.Labels.clear();
         com.antcolonies.nav.Crowd.clear();
         com.antcolonies.fight.HeldCells.clear();
-        com.antcolonies.speed.SpawnReach.forget();
-        com.antcolonies.speed.SpawnWork.forget();
-        com.antcolonies.speed.SolidOnes.forget();
-        com.antcolonies.speed.Outlines.forget();
+        com.antcolonies.speed.SpawnReach.clear();
+        com.antcolonies.speed.SpawnWork.clear();
+        com.antcolonies.speed.SolidOnes.clear();
+        com.antcolonies.speed.Outlines.clear();
     }
 
     /** A player who leaves takes their labels with them. */
