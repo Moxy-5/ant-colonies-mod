@@ -10,7 +10,7 @@ import net.minecraft.core.BlockPos;
 /** A tree's days put back in a world whose clock was once set back (review R20-3; R21: every living tree died of it). */
 class TreeDaysTest {
     private static Forest.Tree tree(TreeStage stage) {
-        return new Forest.Tree("camel_thorn", BlockPos.ZERO, 7L, 1.0, stage, 1.0, 30L);
+        return new Forest.Tree("camel_thorn_v2", BlockPos.ZERO, 7L, 1.0, stage, 1.0, 30L);
     }
 
     @Test
