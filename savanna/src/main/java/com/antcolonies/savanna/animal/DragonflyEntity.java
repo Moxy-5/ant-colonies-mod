@@ -499,7 +499,9 @@ public class DragonflyEntity extends SmallCreature {
             if (HoverFlight.fits(level, WINGS.body(next))) {
                 setPos(next.x, next.y, next.z);
                 setDeltaMovement(coast);
-                coast = coast.scale(1.0 - HOLD_COAST);
+                // (a share of its speed each tick, but no more than it can turn by: from a chase's dart the share alone was a dead stop)
+                double fast = coast.length();
+                coast = coast.scale(1.0 - Math.min(HOLD_COAST, HoverFlight.STEER_MOST / fast));
             } else {
                 coast = Vec3.ZERO;
             }

@@ -10,7 +10,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 26 |
-| In the game: C, small or rare | 89 |
+| In the game: C, small or rare | 87 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 222 |
 | Tool faults | 18 |
@@ -52,7 +52,7 @@ A player will likely see it, and the game goes on.
 - **R21-14** A pod's hippo comes up its bank, or a step on its way to its lawn, with the big made climb (7 to 8 seconds, forelegs up first). Its feet leave path blocks behind. The next time it, or the next hippo in the same track, does not climb there any more: the whole 5 block body is a block higher in one tick, like a plain Minecraft mob. Path blocks never heal, so the oldest pools with the best worn trails show it most. Lions, buffalo and monitors crossing such a trail (or a village path, or a field) lose their climbs there too. *(half fixed)*
 - **R21-17** The player plants a camel thorn, umbrella thorn or baobab seedling and puts a ring of fence or a low wall right round it (the eight blocks beside it) to keep animals off, or plants it in a one-block hole in a paved yard. It grows well for days. Then one morning the camel thorn is simply gone, with a branch on the ground; an umbrella thorn comes down as a full log across whatever is beside it; a baobab slumps into a heap. Nobody touched it. *(half fixed)*
 
-## C: small or rare (89)
+## C: small or rare (87)
 
 Hard to notice, or it needs an unusual case.
 
@@ -96,9 +96,7 @@ Hard to notice, or it needs an unusual case.
 - **621** a dragonfly chasing a rival sometimes stops short in a single tick (a jerk); the test catches it 2 runs in 3.
 - **635** In raids, four or five ants sometimes go for the same termite where at most three should; now seen in three tests.
 - **651** the water bug's feet shuffle along the ground when it crawls on land; a small looks fault in its crawl animation, asked of Neon.
-- **684** The log fills with "Tried to load a block entity for block antcolonies:camel_thorn_trunk ... but failed" while new land is made
 - **690** Where the boughs of two trees cross, new land is probably short of a block of wood now and then
-- **691** A male dragonfly stops dead at the end of a chase
 - **692** A python hit in the middle of its meal now and then lies down again instead of fleeing
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
