@@ -28,6 +28,7 @@ import software.bernie.geckolib.animation.keyframe.AnimationPoint;
 import software.bernie.geckolib.animation.keyframe.BoneAnimation;
 import software.bernie.geckolib.animation.keyframe.Keyframe;
 import software.bernie.geckolib.animation.keyframe.KeyframeStack;
+import software.bernie.geckolib.loading.FileLoader;
 import software.bernie.geckolib.loading.json.typeadapter.KeyFramesAdapter;
 import software.bernie.geckolib.loading.math.MathValue;
 import software.bernie.geckolib.loading.object.BakedAnimations;
@@ -55,6 +56,8 @@ class ClipKeysTest {
     void everyPoseIsTheSameToTheLastBit() throws Throwable {
         assertTrue(java.util.Arrays.stream(AnimationController.class.getDeclaredMethods()).anyMatch(m -> m.getName().contains("byTime")),
                 "GeckoLib's clip player does not find the keys by their time (mixin/ClipKeyMixin is not in)");
+        assertTrue(java.util.Arrays.stream(FileLoader.class.getDeclaredMethods()).anyMatch(m -> m.getName().contains("lighten")),
+                "GeckoLib's clip files are not held light as they are read (mixin/ClipFileMixin is not in)");
         Path folder = Path.of(ClipKeysTest.class.getResource("/assets/antcolonies/animations/entity").toURI());
         int files = 0;
         try (var all = Files.list(folder)) {
