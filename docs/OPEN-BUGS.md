@@ -9,8 +9,8 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 2 |
-| In the game: B, it looks or plays wrong | 35 |
-| In the game: C, small or rare | 100 |
+| In the game: B, it looks or plays wrong | 39 |
+| In the game: C, small or rare | 105 |
 | Waiting for your call | 29 |
 | Behind the scenes (code review) | 210 |
 | Tool faults | 17 |
@@ -22,7 +22,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 - **R22-1** Dig down into a grown mound to look at the queen, put a torch on the floor of her chamber to see her, and close it up or walk off. From that second no worker brings her food and no egg comes. After five game days without food she dies, and the colony dwindles and ends. The nest looks well all the while, and the workers may even close the ceiling over the torch, so nothing shows the cause. Any block that is not air on one of the room's nine floor blocks does it: a torch, a lantern, a carpet, a cobblestone. A queen still small enough to walk is less badly hit: she and the king leave for the little founding chamber and are fed there.
 
-## B: it looks or plays wrong (35)
+## B: it looks or plays wrong (39)
 
 A player will likely see it, and the game goes on.
 
@@ -40,6 +40,7 @@ A player will likely see it, and the game goes on.
 - **591** A big spider's legs poke into its burrow's walls on the way down and up; a small one's barely touch them.
 - **639** Moths only reach tree holes about 40 blocks away in woodland (trees block their flight), so most rest on bark though a hole is free farther off.
 - **693** now and then a young warthog that is growing up suffocates underground, probably in its burrow.
+- **694** lions mostly give up while creeping up, probably because their hunting hours run out, and sometimes find no buffalo they are allowed to hunt.
 - **R1-49** An ant or termite that walks into a Nether portal beside its nest is lost for good: its colony counts it for ever, and it stands about in the Nether; a young queen would found a second colony there. (How often a way crosses a portal is not measured.) (Round 22, reader 14.)
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
@@ -48,9 +49,12 @@ A player will likely see it, and the game goes on.
 - **R12-94** At the start of a sharp turn her planted paws skid briefly, typically about 0.7 px a tick (up to 1.5, about 3 px in all).
 - **R12-96** On a gentle bend the lioness's tail swings round from its root far harder than when she walks a sharp turn clip (about 127 degrees off the trunk against the clips' 74 at the tightest).
 - **R20-12** A week or so after you find a new family, its sow sleeps out on the grass at night while one of her grown children lies in the burrow. If that one is a son, no boar comes to the family any more, though the sow is alive and well. *(half fixed)*
+- **R21-14** A pod's hippo comes up its bank, or a step on its way to its lawn, with the big made climb (7 to 8 seconds, forelegs up first). Its feet leave path blocks behind. The next time it, or the next hippo in the same track, does not climb there any more: the whole 5 block body is a block higher in one tick, like a plain Minecraft mob. Path blocks never heal, so the oldest pools with the best worn trails show it most. Lions, buffalo and monitors crossing such a trail (or a village path, or a field) lose their climbs there too. *(half fixed)*
 - **R21-17** The player plants a camel thorn, umbrella thorn or baobab seedling and puts a ring of fence or a low wall right round it (the eight blocks beside it) to keep animals off, or plants it in a one-block hole in a paved yard. It grows well for days. Then one morning the camel thorn is simply gone, with a branch on the ground; an umbrella thorn comes down as a full log across whatever is beside it; a baobab slumps into a heap. Nobody touched it. *(half fixed)*
 - **R22-2** You walk up to about 9 blocks, the elephant slaps its ears and stomps, you do the right thing and stand still. It rushes, stops about 5 blocks off and trumpets. Under 4 seconds later it charges and throws you: 12 health points (6 hearts) on Normal, 18 on Hard. If you land within 6 blocks (7 with calves) it goes again, and the second blow kills a player without armour. The warning only helps someone who is already walking away. The same meets anyone busy digging, building or with a chest open.
 - **R22-3** Follow a herd to the water at 10:00. On a grassy bank they stop well back, lower their trunks onto dry grass and "drink" there, drops falling from the trunk, three times each.
+- **R22-5** The player digs down anywhere with an iron or diamond shovel. The dirt flies, then the shovel suddenly crawls: each block of Deep Soil takes 1.2 seconds, the same as with an empty hand, for the next 5 to 7 blocks. No other tool helps either. The same goes for the sloping floors of insects' tunnels (dirt, coarse dirt, rooted dirt, clay, mud, sand and red sand ramps).
+- **R22-6** Walking a river's floodplain in new land, the player comes to a dead fig or doum palm whose fallen trunk leaves the bank and floats a block or more over the lower ground or over the water; flat dead palm fronds float beside it. On the uphill side the same pieces are missing or run into the ground.
 - **R22-7** Dig down through the middle of a mound, land at the bottom of the shaft and put a torch there. The colony never digs another block: no new garden rooms, no longer galleries, and no soil from digging for the mound. By day the termites resting in the rooms think they are outdoors, so they walk out of them into the galleries. Breaking into a room raises no alarm, and a hole in a room's wall is no longer closed. It lasts until the torch is taken away.
 - **R22-9** The player opens the queen's room and watches: the nurses stand round her and only turn their heads. The cleaning that was meant to be seen most there never comes.
 - **R22-10** Hit a buffalo (or walk too near), run home and shut the door. The buffalo gallops to the outside of your wall and butts. If you stand within about a block of the wall inside, the hit lands through solid stone: 4 hearts, and you are thrown across the room. A lion's paw, a hippo's bite and a warthog's tusks do the same.
@@ -62,7 +66,7 @@ A player will likely see it, and the game goes on.
 - **R22-16** A lion comes at the player head on. The player jumps and strikes, as everyone does for a critical hit: no stars, no extra half of damage. A sprinting hit or a Knockback sword does not push it back, a Fire Aspect sword does not set it alight. From afar a Flame bow, a Punch bow and arrows of poison or slowness only do the plain arrow's damage. Strike the same lion in the flank and all of it works. The same goes for the buffalo, crocodile, hippo, monitor, python, otter, catfish and bull shark.
 - **R22-17** The player building a house goes to the river for windows. The bends have wide beaches of red, golden or pale river sand. A stack of it goes in the furnace: nothing. It makes no concrete powder and no TNT either. Real sand, which Minecraft lays in the beds of its own savanna rivers, is nowhere to be seen, and no clay on the bed either: the bed is silt from bank to bank. The player has to walk to a beach or another land for the first window.
 
-## C: small or rare (100)
+## C: small or rare (105)
 
 Hard to notice, or it needs an unusual case.
 
@@ -101,6 +105,7 @@ Hard to notice, or it needs an unusual case.
 - **592** For a split second one leg of the digging spider flicks to its other bend, on its first way down and a couple of the later climbs up.
 - **617** A buffalo walking round the end of a wall pokes its head and horns into the wall for about a second.
 - **635** In raids, four or five ants sometimes go for the same termite where at most three should; now seen in three tests.
+- **641** Under big trees, new land may leave out some impalas, warthogs, burrows and plants, because the game takes the crown for the ground.
 - **651** the water bug's feet shuffle along the ground when it crawls on land; a small looks fault in its crawl animation, asked of Neon.
 - **690** Where the boughs of two trees cross, new land is probably short of a block of wood now and then
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
@@ -133,6 +138,7 @@ Hard to notice, or it needs an unusual case.
 - **R6-19** The prey pile can show fewer termites than the colony counts (after you break a heap, say).
 - **R7-5** A big tree falling in sight may stutter the game (up to 2,500 pieces made in one tick; to measure).
 - **R7-33** A palm's crown might blink out at the edge of the screen (never seen).
+- **R7-35** A doum palm can stand on river sand, where its seedlings pop off at the first change beside them. (Likely; how often is not known.) (Round 22, reader 15.)
 - **R8-19** Only in a world of the type Large Biomes: cave mouths can open in the flat savanna, and are missing in other land. (Round 22, reader 15.)
 - **R9-18** When a hippo pool dries up, each hippo picks its own new spot instead of the pod going together. *(half fixed)*
 - **R9-23** A bull shark that spawned in a hole too small to swim in lies still. *(half fixed)*
@@ -151,6 +157,7 @@ Hard to notice, or it needs an unusual case.
 - **R22-18** On the soft mud at a river or a wallow an elephant goes at about half its pace, as a pig does, while buffalo, hippo and warthog walk through. And a king baboon spider beside whose burrow an elephant walks stays out, while a buffalo sends it down.
 - **R22-19** Kill an elephant where hyenas or vultures are about. On the side its back lies, a vulture stands in the middle of the trunk of the body, unseen, and one of the six hyena places is inside the head, another has the muzzle deep in the back.
 - **R22-20** (creative, or a survival player it minds no more) tie an elephant to a fence 4 to 6 blocks off. At 20:00 it lies down, and slides, lying, up to the post; led by hand at night it slides after you the same way.
+- **R22-23** The player digs or levels the ground at a dead doum palm. The flat brown fronds stay hanging where the ground was. Each must be hit away by hand and gives nothing.
 - **R22-24** A new fawn, a bit over half the ewe's size, has a shadow as wide as a grown ram's, and just before it turns young adult a wider one than any grown impala's.
 - **R22-25** Type `/tick freeze` to look at a scene. Everything stands still except the colonies' brains. One colony in twenty, by chance, has its once-a-second work done every tick: after a minute of frozen game its hidden young are 20 minutes older. The young a player cannot see hatch and grow, and a colony the player has just come back to goes on changing blocks out of sight.
 - **R22-26** The player digs into a gallery to watch, leaves a cobblestone, a torch or water in it and covers the hole. If that gallery is on the way to a log or hay the colony has tunnelled to, the colony digs no new tunnel to any other food: hay or dead wood put down elsewhere by the mound is only visited over the ground. It lasts until the first food is eaten up; a big dead log lasts long. The galleries still spread, so it looks as if the termites just ignore the new food.
@@ -164,7 +171,9 @@ Hard to notice, or it needs an unusual case.
 - **R22-34** After a raid an ant limps home with a termite soldier, or its dead head, locked on its leg. The player goes more than about 80 blocks away for a couple of minutes, before nestmates have taken it off, and comes back: the ant has nothing on its leg and walks at full speed. Nestmates never had to bite it off, and the leg that care would sometimes cost is never lost.
 - **R22-35** In survival the player digs into a Matabele nest, comes within 3 blocks of the queen and backs away slowly, keeping near her. She comes after him, out of her room, for as long as he stays within 3 blocks. When he is gone she walks back.
 - **R22-36** The player has a cellar, a pen or a tunnel where the termites want to dig past. An armor stand, a penned animal or a villager stands in the block next to the one they are opening. One or more workers bite that block for ever, it stays cracked, and nothing after it in the plan gets dug while the creature stands there. The same holds for as long as the player himself stands in that block to watch.
+- **R22-38** Flying or walking into new woodland, the player finds a slice of a big tree's crown, cut straight along a chunk's edge, hanging in the air beside a pan. By my rough estimate (not measured) it is about one pan in a hundred or more in wooded land.
 - **R22-39** The player leads a gemsbok cow and a bull home on leads and fences them in. Those two stay for good, since a lead makes them the player's. Two days after they mate, a calf is born. The player walks more than 128 blocks off and comes back: the pair stands there, the calf is gone. So it goes with every calf, and the herd never grows. The same with tadpoles, crabs, snails, catfish and crocodiles hatched from animals the player led home or named. *(half fixed)*
+- **R22-41** The player hoes a bed beside water, as for any crop, and tries to sow what the savanna gave: tsamma melon or horned melon seeds, raisin berries, natal plum or kei apple seeds. Nothing happens on the hoed soil. Set on plain dirt they do take, but bone meal on them does nothing at all, and a horned melon needs about 12 days to its first fruit. Minecraft's own seeds want hoed soil, its sweet berries take it too, and both answer to bone meal.
 - **R22-43** The player flies or rides over land never seen before. Every animal and block stands still for a moment, then goes on. In the 26 logs these five places did it 12 times, 5.8 seconds in all, the longest 1.6 s: about one hiccup in every second session. *(half fixed)*
 
 ## Waiting for your call (29)
@@ -584,7 +593,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-866 findings: 326 left (above), 540 done (below). The plan: `docs/plans/code-review.md`.
+866 findings: 333 left (above), 533 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -594,7 +603,7 @@ Faults in the test and film tools, not in the game.
 | 4 | how bodies are drawn | 37 | 29 | 8 |
 | 5 | the termites | 97 | 67 | 30 |
 | 6 | the Matabele ants (not raids) | 33 | 22 | 11 |
-| 7 | the giant trees | 36 | 12 | 24 |
+| 7 | the giant trees | 36 | 13 | 23 |
 | 8 | the world | 20 | 11 | 9 |
 | 9 | the river hunters | 44 | 18 | 26 |
 | 10 | the river's small life | 19 | 8 | 11 |
@@ -608,8 +617,8 @@ Faults in the test and film tools, not in the game.
 | 18 | trees, plants and blocks | 15 | 1 | 14 |
 | 19 | drawing and sounds | 8 | 2 | 6 |
 | 20 | the second, slower read | 87 | 4 | 83 |
-| 21 | the slow read of what round 20 left out | 74 | 2 | 72 |
-| 22 | what the last reads could not see | 43 | 34 | 9 |
+| 21 | the slow read of what round 20 left out | 74 | 3 | 71 |
+| 22 | what the last reads could not see | 43 | 39 | 4 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -781,7 +790,6 @@ Faults in the test and film tools, not in the game.
 - **R7-30** (B) The river animals' ground finder stops on top of a crown
 - **R7-31** (B) A cut tree's crown hangs for good
 - **R7-32** (B) Fruit stands still when nobody is near
-- **R7-35** (C) Do palm seedlings stand on their ground?
 
 *Round 8, the world*
 
@@ -1147,7 +1155,6 @@ Faults in the test and film tools, not in the game.
 - **R21-11** (B) An otter eats the player's own fish, the ones from a bucket or with a name tag
 - **R21-12** (B) An eagle whose perch disappears while it is in the air never looks for another one, and drops out of the air every time it comes home
 - **R21-13** (B) A lioness or a grown buffalo you first look at in the middle of a sharp turn is drawn turned the wrong way, and then snaps round
-- **R21-14** (B) Hippos wear away their own climbs: after a crossing or two of a step, they and every other animal pop up and down it in one jump
 - **R21-15** (B) In most kopje caverns of two of the three kinds the salt gallery is a pit: one steps down into it, and cannot walk out again
 - **R21-16** (B) A baobab of the rocky steppe that stands on a step in the granite dies by itself at its first dawn
 - **R21-18** (B) When a dead thorn tree's log has crumbled away, the ring of root steps round its foot stays for good, round nothing
@@ -1209,12 +1216,7 @@ Faults in the test and film tools, not in the game.
 
 *Round 22, what the last reads could not see*
 
-- **R22-5** (B) A shovel digs Deep Soil no faster than a bare hand, and Deep Soil lies 5 to 7 blocks thick under all the grass and dirt of the overworld
-- **R22-6** (B) By the river, fallen fig trunks, fallen palm stems and dead fronds hang in the air where the ground steps down
 - **R22-21** (C) A grown crocodile still eats a young crocodile the player has named or has on a lead
-- **R22-23** (C) Dig the ground away under a dead palm frond and it stays floating
 - **R22-37** (C) A tilapia scooped out of an otter's jaws or a water bug's claws is frozen for good and cannot be killed
-- **R22-38** (C) Very rarely part of a tree's crown floats beside a pan or an oxbow lake with no trunk under it
 - **R22-40** (C) An eagle chick the player has named loses its name when it leaves the nest, and later vanishes
-- **R22-41** (C) The savanna's food plants cannot be planted on hoed soil, and bone meal does nothing to them
 - **R22-42** (C) The deadwood flats' "age and thirst" also kills the gemsbok in the player's own pen
