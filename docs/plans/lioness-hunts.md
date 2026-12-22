@@ -90,3 +90,21 @@ as it charges and it runs through under her paws (the footage has nothing like i
 
 Built like the impala's; what every duet needs beyond its own poses is now in `hunt_kit.maker_main` (sheet, deep, ease, bake, reach) and `hunt_kit.steps`
 (feet that stand still under a running body). Best seen from the side its nose is not leaving: `side2` in the film tool, `side` in the sheets.
+
+### What the critics changed (22 December)
+
+Two rounds. The one who saw only black shapes told the whole story both times and was "on the pig's side". The other two found, and it was changed:
+- the tow pumped like a clock: now three lurches, no two alike (big, small, a long strain that goes nowhere, and the one that breaks into the whirl);
+- coming down on its rump had no weight: both paws strike, her chest goes on falling, its rump is crushed and stays down;
+- they did not really sit, and the tug of war was a still: now her rump is on the ground, with three uneven pulls, its forehooves scraping, her tail swinging against each;
+- its tail ran through her: it leans to the free side all the way (measured, moment by moment);
+- the dead one's legs stood out like sticks: the upper two sink one after the other.
+
+**Two faults came back after the first fix, so the idea was changed, not the numbers.** The great heave: I had assumed it jumps into its turned stance and she then
+walks round it, which made it a post. Now it does the turning itself, hoof by hoof, and she goes with it because her teeth are in it. Her landing after the jump back: I had
+assumed a trick with the clock makes any drop heavy; not when the whole drop lies between two poses. Now her forepaws have the ground first and only then does she sink onto them.
+
+**Flags left, and why:** its snout 2.2 px in the ground at the very start (the game's own rooting clip starts so); her teeth and brow 1.2 to 1.4 px in its mane and ear while she holds
+the scruff (it is hair, and it is the bite); its tail brushes her neck for one tick at 2.25 s as it whirls; a toe 0.6 px in the ground at 2.4 s.
+**My picks:** 11.4 s long; it loses standing on its own ground, not running; nobody is lifted off the ground but her.
+**Not mine to change here:** her last pose is the game's own `pant`, in which the far hind knee stands up a little above her back; `rest`, `groom` and `feed` share it.
