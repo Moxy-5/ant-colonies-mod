@@ -846,6 +846,8 @@ the time of `look.bits`.
 
 ### R7-35 (C, unsure; for round 8, the world's shaping). Do palm seedlings stand on their ground?
 
+**Status (2026-12-21): fixed (d620ccb46): palms keep off the bank and its river sand, and a seedling or young palm is only put where it can live. New land only.**
+
 **In play (2026-12-21):** C. a doum palm can stand on river sand, where its seedlings pop off at the first change beside them. (Likely; how often is not known.) (Round 22, reader 15.)
 
 Doum seedlings, rosettes and tree seedlings are Minecraft "bush" blocks: they only stay on dirt-like ground. New

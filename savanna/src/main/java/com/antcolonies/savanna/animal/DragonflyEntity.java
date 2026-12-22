@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
@@ -680,7 +681,7 @@ public class DragonflyEntity extends SmallCreature {
             } else {
                 x = h.getX() + 0.5 + (random.nextDouble() * 2 - 1) * STRETCH * 0.6;
                 z = h.getZ() + 0.5 + (random.nextDouble() * 2 - 1) * STRETCH * 0.6;
-                floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+                floor = GroundTop.y(level, Mth.floor(x), Mth.floor(z));
             }
             double d = Math.sqrt((x - getX()) * (x - getX()) + (z - getZ()) * (z - getZ()));
             if (d < LEG_NEAR || d > LEG_FAR) {
@@ -985,7 +986,7 @@ public class DragonflyEntity extends SmallCreature {
         for (int tries = 0; tries < 6; tries++) {
             double far = AWAY_NEAR + random.nextDouble() * (AWAY_FAR - AWAY_NEAR);
             double x = getX() + Math.cos(a) * far, z = getZ() + Math.sin(a) * far;
-            double floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+            double floor = GroundTop.y(level, Mth.floor(x), Mth.floor(z));
             Vec3 to = new Vec3(x, Math.max(floor + OVER_LOW, getY()) + random.nextDouble() * 0.6, z);
             if (fly(level, to, Why.AWAY, DART_SPEED)) {
                 legsLeft = Math.max(legsLeft, 2);
@@ -1031,7 +1032,7 @@ public class DragonflyEntity extends SmallCreature {
         for (int tries = 0; tries < 8; tries++) {
             double far = SENT_NEAR + random.nextDouble() * (SENT_FAR - SENT_NEAR);
             double x = h.x + Math.cos(a) * far, z = h.z + Math.sin(a) * far;
-            double floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+            double floor = GroundTop.y(level, Mth.floor(x), Mth.floor(z));
             if (fly(level, new Vec3(x, floor + OVER_LOW + random.nextDouble() * 0.6, z), Why.SENT_OFF, DART_SPEED)) {
                 sentOff++;
                 legsLeft = Math.max(legsLeft, 2);

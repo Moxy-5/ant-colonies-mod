@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "colonyframework:deep_soil",
+    "colonyframework:dirt_ramp",
+    "colonyframework:coarse_dirt_ramp",
+    "colonyframework:rooted_dirt_ramp",
+    "colonyframework:clay_ramp",
+    "colonyframework:mud_ramp",
+    "colonyframework:sand_ramp",
+    "colonyframework:red_sand_ramp"
+  ]
+}

@@ -15,7 +15,6 @@ import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -96,10 +95,10 @@ public class WoodlandBushBlock extends GrownLilyBlock implements Blooming {
         return state.setValue(plant.stage(), stage);
     }
 
-    /** Whether the ground under pos holds it: grass, dirt and the rest of the dirt tag. */
+    /** Whether the ground under pos holds it: what holds a raisin bush (any dirt, hoed soil). */
     @Override
     public boolean soilUnder(LevelReader level, BlockPos pos) {
-        return level.getBlockState(pos.below()).is(BlockTags.DIRT);
+        return RaisinBushBlock.soilUnder(level, pos);
     }
 
     @Override

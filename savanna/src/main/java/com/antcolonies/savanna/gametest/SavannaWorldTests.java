@@ -2638,6 +2638,78 @@ public class SavannaWorldTests {
     }
 
     /**
+     * A pan leaves the ground at a planned tree's foot as it is, past its trampled ring too (review R22-38): the slope there
+     * was cut two blocks down under trees still to come, and each such tree was left out but for the slice of its crown a
+     * chunk made before had put in. In a hollow with land 3 blocks over the water round it the same pan is laid twice: once
+     * with nothing to keep off, to find a column of that slope it cuts two blocks down, then with a tree's foot planned there.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, batch = "savanna_pans")
+    public static void aPanLeavesTheGroundAtAPlannedTreesFoot(GameTestHelper helper) {
+        layPanInHollow(helper, OxbowFeature.Keepout.NONE);
+        List<BlockPos> cut = new ArrayList<>();                  // (the ring as low as this is bare earth and mud, never turf)
+        for (int x = 5; x < 60; x++) {
+            for (int z = 5; z < 60; z++) {
+                if (cutToTurf(helper, x, z)) {
+                    cut.add(new BlockPos(x, 0, z));
+                }
+            }
+        }
+        helper.assertFalse(cut.isEmpty(), "the pan cut no slope past its ring, the test proves nothing");
+        BlockPos foot = cut.get(cut.size() / 2), at = helper.absolutePos(foot);
+        int clear = 3;                                           // (OxbowFeature.TREE_CLEAR)
+        layPanInHollow(helper, (x, z) -> Math.abs(x - at.getX()) <= clear && Math.abs(z - at.getZ()) <= clear);
+        for (int x = foot.getX() - clear; x <= foot.getX() + clear; x++) {
+            for (int z = foot.getZ() - clear; z <= foot.getZ() + clear; z++) {
+                for (int y = 1; y <= HOLLOW_LAND + 3; y++) {
+                    BlockState here = helper.getBlockState(new BlockPos(x, y, z));
+                    helper.assertTrue(here.is(hollowGround(x, y, z)), "the pan changed the ground by a planned tree's foot at "
+                            + foot.toShortString() + ": " + here + " at " + x + "," + y + "," + z);
+                }
+            }
+        }
+        int elsewhere = 0, left = 0;
+        for (BlockPos c : cut) {
+            if (Math.abs(c.getX() - foot.getX()) > clear || Math.abs(c.getZ() - foot.getZ()) > clear) {
+                elsewhere++;
+                left += helper.getBlockState(new BlockPos(c.getX(), HOLLOW + 2, c.getZ())).isAir() ? 0 : 1;
+            }
+        }
+        helper.assertTrue(elsewhere >= 10 && left == 0, "the rest of the slope was not cut as before: " + left + " of " + elsewhere + " columns left");
+        helper.succeed();
+    }
+
+    /** The hollow's bottom (the pan's water stands there) and the land round it, 3 over it. */
+    private static final int HOLLOW = 6, HOLLOW_LAND = HOLLOW + 3;
+
+    /** The ground of {@link #layPanInHollow}: grass on dirt, a hollow 4 blocks round the arena's middle. */
+    private static Block hollowGround(int x, int y, int z) {
+        int top = (x - 32) * (x - 32) + (z - 32) * (z - 32) <= 16 ? HOLLOW : HOLLOW_LAND;
+        return y < top ? Blocks.DIRT : y == top ? Blocks.GRASS_BLOCK : Blocks.AIR;
+    }
+
+    /** Whether this column of the hollow's land was cut two blocks down, to a block over the water, and has turf on it. */
+    private static boolean cutToTurf(GameTestHelper helper, int x, int z) {
+        return com.antcolonies.savanna.block.ground.Turf.is(helper.getBlockState(new BlockPos(x, HOLLOW + 1, z)))
+                && helper.getBlockState(new BlockPos(x, HOLLOW + 2, z)).isAir();
+    }
+
+    /** Makes the hollow's ground anew over the whole arena and lays a small pan in it, always the same one but for what it keeps off. */
+    private static void layPanInHollow(GameTestHelper helper, OxbowFeature.Keepout keepout) {
+        for (int x = 1; x < 64; x++) {
+            for (int z = 1; z < 64; z++) {
+                for (int y = 1; y <= HOLLOW_LAND + 3; y++) {
+                    helper.setBlock(x, y, z, hollowGround(x, y, z));
+                }
+            }
+        }
+        BlockPos a = helper.absolutePos(new BlockPos(1, 0, 1)), b = helper.absolutePos(new BlockPos(63, 0, 63)), mid = helper.absolutePos(new BlockPos(32, HOLLOW, 32));
+        int[] bounds = {Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()), Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ())};
+        PanFeature.Laid laid = PanFeature.lay(helper.getLevel(), RandomSource.create(2238), mid.getX(), mid.getZ(), bounds, a.getY(), mid.getY() + 7,
+                PanFeature.ACROSS_MIN, com.antcolonies.savanna.block.SavannaMudBlock.Tone.GOLDEN, keepout);
+        helper.assertTrue(laid != null, "no pan in the hollow: " + PanFeature.lastWhy());
+    }
+
+    /**
      * Trim, don't refuse (the user, 2026-11-22, "it's okay if it's on a step or if it's misshapen"): on a plain with a
      * tree trunk every 8 blocks and a hill 5 high at one end, an oxbow beside the river and a pan on the open land are both
      * laid, the water going round the trunks (each left standing, dry at its foot) and stopping at the hill, most of each

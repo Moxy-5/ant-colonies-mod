@@ -7,6 +7,7 @@ import com.antcolonies.gametest.TestClock;
 import com.antcolonies.season.Seasons;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.bush.PlantGuardBlock;
+import com.antcolonies.savanna.block.bush.RaisinBushBlock;
 import com.antcolonies.savanna.block.lily.GrownLilyBlock;
 import com.antcolonies.savanna.block.lily.LilyYoungBlock;
 import com.antcolonies.savanna.block.plant.BlueNileLotusBlock;
@@ -40,6 +41,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
@@ -725,6 +727,93 @@ public class WoodlandPlantTests {
         com.antcolonies.savanna.block.plant.WoodlandPlants.fireBeside(level, sprout.above(), Blocks.FIRE.defaultBlockState());
         helper.assertTrue(melon.stageName(level.getBlockState(sprout)).equals("sprout") && whole(level, sprout) == null,
                 "a fire beside a melon left " + level.getBlockState(sprout));
+        helper.succeed();
+    }
+
+    // ---- the player's garden (review R22-41) ----
+
+    /** A plant's block and stage, in words: "natal_plum_young", "horned_melon vine". */
+    private static String look(BlockState state) {
+        StringBuilder look = new StringBuilder(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
+        for (var p : state.getProperties()) {
+            if (p.getName().equals("stage")) {
+                look.append(' ').append(net.minecraft.Util.getPropertyName(p, state.getValue(p)));
+            }
+        }
+        return look.toString();
+    }
+
+    /** The item in the player's hand used on the top of the block at pos. */
+    private static InteractionResult useOn(Player player, ItemStack stack, BlockPos pos) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        return stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.4375, 0), Direction.UP, pos, false)));
+    }
+
+    /**
+     * The five food plants in a hoed bed: each one's seed or berry takes on hoed soil, and bone meal grows it one look at a
+     * time till it is grown (the melon's through one of its guards; a young raisin bush with a stone over it takes none),
+     * the soil under it still hoed. Grown, it takes no more bone meal and has no flowers or fruit from it, and it stays when
+     * its soil is trodden to dirt. All in one tick, so neither the soil's drying nor a random tick has a say.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void theFoodPlantsTakeOnHoedSoilAndBoneMealGrowsThemUp(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 24, 8, 4);
+        ServerLevel level = helper.getLevel();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(0, FEET, 0))));
+        record Bed(Item seed, String... looks) {
+        }
+        Bed[] beds = {new Bed(SavannaItems.TSAMMA_MELON_SEEDS.get(), "tsamma_melon sprout", "tsamma_melon vine"),
+                new Bed(SavannaItems.HORNED_MELON_SEEDS.get(), "horned_melon sprout", "horned_melon vine"),
+                new Bed(SavannaItems.RAISIN_BERRIES.get(), "raisin_bush_sprout", "raisin_bush_young", "raisin_bush leafy"),
+                new Bed(SavannaItems.NATAL_PLUM_SEEDS.get(), "natal_plum_sprout", "natal_plum_young", "natal_plum leafy"),
+                new Bed(SavannaItems.KEI_APPLE_SEEDS.get(), "kei_apple_sprout", "kei_apple_young", "kei_apple leafy")};
+        BlockState hoed = Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, FarmBlock.MAX_MOISTURE);
+        for (int k = 0; k < beds.length; k++) {
+            Bed bed = beds[k];
+            BlockPos ground = helper.absolutePos(new BlockPos(2 + 5 * k, GRASS, 4)), root = ground.above();
+            for (BlockPos p : BlockPos.betweenClosed(ground.offset(-1, 0, -1), ground.offset(1, 0, 1))) {
+                level.setBlock(p, hoed, Block.UPDATE_ALL);
+            }
+            ItemStack seeds = new ItemStack(bed.seed, 2), meal = new ItemStack(Items.BONE_MEAL, 10);
+            InteractionResult r = useOn(player, seeds, ground);
+            helper.assertTrue(r.consumesAction() && seeds.getCount() == 1 && look(level.getBlockState(root)).equals(bed.looks[0]),
+                    bed.seed + " on hoed soil: " + r + ", " + level.getBlockState(root));
+            for (int i = 1; i < bed.looks.length; i++) {
+                BlockState now = level.getBlockState(root);
+                if (look(now).equals("raisin_bush_young")) {
+                    level.setBlock(root.above(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+                    r = useOn(player, meal, root);
+                    helper.assertTrue(!r.consumesAction() && meal.getCount() == 11 - i && level.getBlockState(root) == now,
+                            "bone meal on a young raisin bush with no room: " + r + ", " + level.getBlockState(root));
+                    level.setBlock(root.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+                BlockPos at = now.getBlock() instanceof HornedMelonBlock melon
+                        ? root.offset(melon.shapeOf(now).guards(GrownLilyBlock.quarters(now)).get(0)) : root;
+                r = useOn(player, meal, at);
+                helper.assertTrue(r.consumesAction() && meal.getCount() == 10 - i && look(level.getBlockState(root)).equals(bed.looks[i]),
+                        "bone meal on " + now + ": " + r + ", " + meal.getCount() + " left, " + level.getBlockState(root));
+            }
+            BlockState grown = level.getBlockState(root);
+            String missing = grown.getBlock() instanceof GrownLilyBlock ? whole(level, root) : null;
+            if (grown.getBlock() instanceof RaisinBushBlock) {
+                for (Vec3i o : RaisinBushBlock.AROUND) {
+                    BlockState g = level.getBlockState(root.offset(o));
+                    missing = g.getBlock() instanceof PlantGuardBlock ? missing : "no guard at " + o + ": " + g;
+                }
+            }
+            helper.assertTrue(missing == null, grown + " does not stand whole on hoed soil: " + missing);
+            r = useOn(player, meal, root);
+            helper.assertTrue(!r.consumesAction() && meal.getCount() == 11 - bed.looks.length && level.getBlockState(root) == grown,
+                    "bone meal on a grown " + grown + ": " + r + ", " + meal.getCount() + " left, " + level.getBlockState(root));
+            BlockState soil = level.getBlockState(ground);
+            helper.assertTrue(soil.is(Blocks.FARMLAND) && soil.canSurvive(level, ground), "the soil under " + grown + " is " + soil);
+            FarmBlock.turnToDirt(null, soil, level, ground);
+            helper.assertTrue(level.getBlockState(ground).is(Blocks.DIRT) && level.getBlockState(root) == grown,
+                    "its soil trodden to dirt, " + grown + " is " + level.getBlockState(root));
+        }
         helper.succeed();
     }
 }

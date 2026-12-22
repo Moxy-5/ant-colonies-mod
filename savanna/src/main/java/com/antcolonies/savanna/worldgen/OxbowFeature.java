@@ -17,12 +17,9 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
  * New land's oxbow lakes (oxbows and pans rework step 3, 2026-11-22, {@code docs/plans/oxbows-and-pans.md}): a river bend
@@ -306,8 +303,8 @@ public class OxbowFeature extends Feature<NoneFeatureConfiguration> {
         }
         for (long key : ring.keySet()) {
             int x = BlockPos.getX(key), z = BlockPos.getZ(key);
-            if (x < bounds[0] || x > bounds[2] || z < bounds[1] || z > bounds[3]) {
-                continue;
+            if (x < bounds[0] || x > bounds[2] || z < bounds[1] || z > bounds[3] || keepout.at(x, z)) {
+                continue; // (cut down at a planned tree's foot, a chunk made before had its share of the crown: R22-38)
             }
             int g = RiverBankFeature.ground(level, x, z, sea + 8);
             if (g > low + 1 && g <= low + 3 && RiverBankFeature.soft(level.getBlockState(new BlockPos(x, g, z))) && clearAbove(level, x, g, z)) {
@@ -557,8 +554,8 @@ public class OxbowFeature extends Feature<NoneFeatureConfiguration> {
      * What a world's oxbow or pan in these chunks keeps off: within {@link #MOUND_CLEAR} blocks of a termite mound's place
      * that holds a mound (by the mounds' own pattern, made yet or not), and within {@link #TREE_CLEAR} of a floodplain or
      * giant tree's foot (the trees are structures put in after the lakes, and grow nothing into water, so a tree standing in
-     * the water would stand cut off). The trees read are those started in these chunks (one started farther off stands
-     * farther off than {@link #TREE_CLEAR}: the water keeps that far inside them).
+     * the water would stand cut off). The trees read are all whose pieces reach these chunks, started in them or farther off
+     * (a grove's palm or mopane stands up to a chunk or two from where its grove started). {@code bounds}: 3 by 3 chunks.
      */
     static Keepout keepout(WorldGenLevel level, int[] bounds) {
         List<BlockPos> mounds = new ArrayList<>(), feet = new ArrayList<>();
@@ -578,20 +575,13 @@ public class OxbowFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        for (int cx = bounds[0] >> 4; cx <= bounds[2] >> 4; cx++) {
-            for (int cz = bounds[1] >> 4; cz <= bounds[3] >> 4; cz++) {
-                ChunkAccess chunk = level.getChunk(cx, cz);
-                for (StructureStart start : chunk.getAllStarts().values()) {
-                    for (StructurePiece piece : start.getPieces()) {
-                        if (piece instanceof FloodplainTreePiece tree) {
-                            feet.add(tree.tree().foot());
-                        } else if (piece instanceof GiantTreePiece giant) {
-                            feet.add(giant.foot());
-                        }
-                    }
-                }
+        RaisinBushFeature.pieces(level, bounds[0] + 16, bounds[1] + 16, piece -> {
+            if (piece instanceof FloodplainTreePiece tree) {
+                feet.add(tree.tree().foot());
+            } else if (piece instanceof GiantTreePiece giant) {
+                feet.add(giant.foot());
             }
-        }
+        });
         if (mounds.isEmpty() && feet.isEmpty()) {
             return Keepout.NONE;
         }

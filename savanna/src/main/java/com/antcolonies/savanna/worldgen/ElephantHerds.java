@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.colony.GroundTop;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -24,7 +25,6 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -174,7 +174,7 @@ public class ElephantHerds extends Feature<NoneFeatureConfiguration> {
     /** The feet cell over the ground at a column where a grown one can stand (soil under it, 3 by 3 columns open 5 blocks up but for leaves, dry), or null. */
     @Nullable
     static BlockPos stand(WorldGenLevel level, int x, int z) {
-        BlockPos feet = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        BlockPos feet = new BlockPos(x, GroundTop.y(level, x, z), z);
         BlockState ground = level.getBlockState(feet.below());
         if (!ground.is(BlockTags.DIRT) || ground.is(Blocks.MUD)) {
             return null;

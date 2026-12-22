@@ -22,8 +22,8 @@ import net.minecraft.world.level.gameevent.GameEvent;
 
 /**
  * A woodland plant's seed or rhizome ({@code docs/plans/woodland-color.md}, step 2): plants its sprout on grass or dirt
- * like a sapling. A flower's form is picked as a planted lily's is, its one-sided form leaning away from a wall beside it
- * ({@link LilyRoom}); a bush's form and turn at random.
+ * like a sapling (a bush's and the horned melon's on hoed soil too). A flower's form is picked as a planted lily's
+ * is, its one-sided form leaning away from a wall beside it ({@link LilyRoom}); a bush's form and turn at random.
  */
 public class WoodlandSeedItem extends Item {
     private final Supplier<? extends GrownLilyBlock> plant;

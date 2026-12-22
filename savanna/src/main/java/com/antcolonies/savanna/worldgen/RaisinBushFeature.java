@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.worldgen;
 
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.block.ground.Turf;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,7 +34,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -293,11 +293,11 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
      * floodplain, not the river); its 18 blocks free. Else null.
      */
     static BlockPos spot(WorldGenLevel level, int x, int z, boolean anyLand) {
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = GroundTop.y(level, x, z);
         BlockPos feet = new BlockPos(x, y, z);
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz);
+                int h = GroundTop.y(level, x + dx, z + dz);
                 BlockPos ground = new BlockPos(x + dx, h - 1, z + dz);
                 BlockState g = level.getBlockState(ground);
                 if (!level.getFluidState(ground).isEmpty() || !level.getFluidState(ground.above()).isEmpty()

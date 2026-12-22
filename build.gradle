@@ -67,6 +67,45 @@ def checkBugNumbers = tasks.register('checkBugNumbers') {
 }
 tasks.named('check') { dependsOn checkBugNumbers }
 
+// The ground is asked of the framework's GroundTop, never of Minecraft's height map "without leaves": that map stops on
+// our own trees' leaves, so a crown's top is taken for the ground (BUGS 641). The uses that stay: how many in each file,
+// and why. Not counted: comments, the game tests (their scenes are flat and open), and the kind of map an animal's spawn
+// placement is registered with (Minecraft wants one of its own there).
+def checkGroundTop = tasks.register('checkGroundTop') {
+    def root = file('savanna/src/main/java/com/antcolonies/savanna')
+    def code = fileTree(root) { include '**/*.java'; exclude 'gametest/**' }
+    def allowed = [
+            'animal/CicadaEntity.java'            : [1, 'looks for bark from the crown\'s top down through its leaves and wood'],
+            'animal/DeathsHeadHawkMothEntity.java': [1, 'its look round reads chunk by chunk and follows a crown down to the ground itself'],
+            'animal/GiantWaterBugEntity.java'     : [1, 'not right yet: misses water under a crown of our trees'],
+            'animal/HoverFlight.java'             : [1, 'a flight clears the crowns (BUGS 639)'],
+            'command/MatabeleCommands.java'       : [2, 'Astra\'s lane; not right yet: two test commands take a crown for the ground'],
+            'watch/LandSurvey.java'               : [2, 'a measuring tool; not right yet: counts a crown\'s top as the ground, so no shade'],
+            'watch/PythonSoak.java'               : [1, 'a measuring tool: the spawn rule refuses a spot on a crown and another is tried'],
+            'watch/WildSoak.java'                 : [1, 'a measuring tool: the spawn rules refuse a spot on a crown and another is tried'],
+            'worldgen/SavannaSpawn.java'          : [1, 'wants ground under the open sky, so a column with a crown is passed over']]
+    inputs.files(code)
+    outputs.upToDateWhen { true }                        // (skipped while no file has changed)
+    doLast {
+        def wrong = []
+        code.each { f ->
+            def name = root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+            def uses = f.getText('UTF-8').replaceAll(/(?s)\/\*.*?\*\/|\/\/[^\n]*/, '')
+                    .replaceAll(/SpawnPlacementTypes\.\w+,\s*[\w.]*MOTION_BLOCKING_NO_LEAVES/, '').count('MOTION_BLOCKING_NO_LEAVES')
+            def may = allowed[name]
+            if (uses > (may ? may[0] : 0)) {
+                wrong << "${name}: ${uses} uses, ${may ? may[0] + ' allowed (' + may[1] + ')' : 'none allowed'}"
+            }
+        }
+        if (wrong) {
+            throw new GradleException("MOTION_BLOCKING_NO_LEAVES takes the top of our own trees' crowns for the ground. Ask " +
+                    "com.antcolonies.colony.GroundTop (y or cell) instead; if the crown's top is really what is wanted, add the " +
+                    "file with its reason to checkGroundTop in build.gradle:\n  " + wrong.sort().join('\n  '))
+        }
+    }
+}
+tasks.named('check') { dependsOn checkGroundTop }
+
 // The readable list of every bug left (docs/OPEN-BUGS.md: the open entries of docs/BUGS.md and the code review's
 // findings) is written by the build itself, so nobody has to keep it in step by hand (2026-12-19; before, the build
 // failed when it was behind).

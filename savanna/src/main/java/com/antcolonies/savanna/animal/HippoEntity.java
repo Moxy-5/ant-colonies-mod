@@ -85,7 +85,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * step, rises and sets its forefeet on top before its body touches it, then heaves its hind legs up.</li>
  * <li>Its night's grazing keeps to the pod's two lawns ({@link #lawns}, from its pool, so pod mates share them): it
  * leaves the water at the same landing every night (the bank spot nearest the lawn) and walks the same way to the lawn,
- * wearing a path into the grass (grass to path under its feet, {@link #PATH_WEAR}); on the lawn it crops tall grass short
+ * wearing a path into the grass (grass to coarse dirt under its feet, {@link #PATH_WEAR}); on the lawn it crops tall grass short
  * and short grass to the ground, stepping on to the next plant as each bite runs out (2026-11-23).</li>
  * <li>In the cool of the morning and late afternoon it hauls out onto the bank beside its pool and lies there, pod mates
  * side by side ({@link BankRestGoal}); it gets up and back into the water as the day heats up, or when a player comes.</li>
@@ -136,7 +136,7 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
     static final int LAWNS = 2, LAWN_APART = 10, LAWN_REACH = 5, LAWN_GROW = 4;
     /** Its landing (where it leaves and comes back to the water) lies this near its pool (blocks). */
     static final int LANDING_REACH = 12;
-    /** The chance each block of grass a foot comes onto, walking on land off its lawns, wears to path (a path in about 3 nights). */
+    /** The chance each block of grass a foot comes onto, walking on land off its lawns, wears to coarse dirt (a path in about 3 nights). */
     static final float PATH_WEAR = 1 / 4f;
     /** It rests on a bank this near its pool (blocks), lying 1 to 2.5 minutes, then not again for 2 to 4 minutes. */
     static final int BANK_REACH = 12, REST_SHORTEST = 1200, REST_LONGEST = 3000, REST_AGAIN = 2400;
@@ -1182,7 +1182,7 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     /**
      * Its feet wear a path (2026-11-23): walking on land off its lawns, each block of grass (or soil) one of its two foot
-     * lines comes onto turns to path {@link #PATH_WEAR} of the time, the plant on it trampled. Its nights' trips from the
+     * lines comes onto turns to coarse dirt {@link #PATH_WEAR} of the time, the plant on it trampled. Its nights' trips from the
      * same landing to the same lawns wear the same way into a path in a few nights.
      */
     private void wearPath() {
@@ -1199,46 +1199,20 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
                 continue;
             }
             lastFoot[side] = under;
-            if (random.nextFloat() < PATH_WEAR && !onLawn() && !byStep(under)) {
+            if (random.nextFloat() < PATH_WEAR && !onLawn()) {
                 wear(under);
             }
         }
     }
 
     /**
-     * Whether the ground goes a block up or down within {@link #STEP_CLEAR} blocks of this block, along either axis: a made
-     * climb stands on these blocks and asks for whole ones, and a path block is a sixteenth lower (review R21-14: hippos wore
-     * their own climbs away). A wall or a trunk (two blocks up) and a drop of two are no step.
+     * Wears one block to coarse dirt: grass or dirt with open air (or a plant) over it. Coarse dirt is a whole block, no
+     * grass grows back over it; Minecraft's path block is a sixteenth lower, and a made climb needs whole ones (R21-14).
      */
-    private boolean byStep(BlockPos ground) {
-        for (net.minecraft.core.Direction way : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-            for (int k = 1; k <= STEP_CLEAR; k++) {
-                BlockPos at = ground.relative(way, k);
-                if (!open(at.above())) {
-                    if (open(at.above(2))) {
-                        return true;
-                    }
-                    break;
-                }
-                if (open(at)) {
-                    if (!open(at.below())) {
-                        return true;
-                    }
-                    break;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** A climb's start and end lie within this many blocks of its step (blocks). */
-    private static final int STEP_CLEAR = 4;
-
-    /** Wears one block to path: grass or soil with open air (or a plant) over it. */
     private void wear(BlockPos under) {
         Level level = level();
         BlockState ground = level.getBlockState(under);
-        if (!(Turf.is(ground) || ground.is(Blocks.DIRT) || ground.is(Blocks.COARSE_DIRT))
+        if (!(Turf.is(ground) || ground.is(Blocks.DIRT))
                 || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, this)) {
             return;
         }
@@ -1250,7 +1224,7 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
             }
             level.destroyBlock(over, false, this);     // trampled
         }
-        level.setBlock(under, Blocks.DIRT_PATH.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(under, Blocks.COARSE_DIRT.defaultBlockState(), Block.UPDATE_ALL);
     }
 
     /** The hippos round it (pod mates, and any other in reach), for the bank rest. */
