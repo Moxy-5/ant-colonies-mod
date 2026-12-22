@@ -241,7 +241,7 @@ class Look:
                 index = {b['name']: r for b, r in zip(a.animal.model.bones, rows)}
                 for bone, corners, _ in a.animal.model.cubes:
                     r = index[bone]
-                    for p in (corners[0], corners[7]):
+                    for p in corners:
                         q = [r[4 * j] * p[0] + r[4 * j + 1] * p[1] + r[4 * j + 2] * p[2] + r[4 * j + 3] for j in range(3)]
                         q = [-q[0] / 16 - frames[i]['at'][0], q[1] / 16, q[2] / 16 - frames[i]['at'][1]]
                         lo, hi = [min(a_, b_) for a_, b_ in zip(lo, q)], [max(a_, b_) for a_, b_ in zip(hi, q)]

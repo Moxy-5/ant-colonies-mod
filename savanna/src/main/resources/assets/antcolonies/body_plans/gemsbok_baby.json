@@ -141,7 +141,10 @@
    "animation.gemsbok.sleep_loop",
    "animation.gemsbok.rest_end",
    "animation.gemsbok.death",
-   "animation.gemsbok.death_grown"
+   "animation.gemsbok.death_grown",
+   "animation.gemsbok.calf_held_sink",
+   "animation.gemsbok.calf_held_down",
+   "animation.gemsbok.calf_death_down"
   ],
   "tuck_ok": [
    "animation.gemsbok.rest_start",
@@ -149,7 +152,10 @@
    "animation.gemsbok.sleep_loop",
    "animation.gemsbok.rest_end",
    "animation.gemsbok.death",
-   "animation.gemsbok.death_grown"
+   "animation.gemsbok.death_grown",
+   "animation.gemsbok.calf_held_sink",
+   "animation.gemsbok.calf_held_down",
+   "animation.gemsbok.calf_death_down"
   ],
   "feet_up_ok": {
    "animation.gemsbok.rest_start": "*",
@@ -157,7 +163,10 @@
    "animation.gemsbok.sleep_loop": "*",
    "animation.gemsbok.rest_end": "*",
    "animation.gemsbok.death": "*",
-   "animation.gemsbok.death_grown": "*"
+   "animation.gemsbok.death_grown": "*",
+   "animation.gemsbok.calf_held_sink": "*",
+   "animation.gemsbok.calf_held_down": "*",
+   "animation.gemsbok.calf_death_down": "*"
   },
   "body_bones": [
    "body"
@@ -248,6 +257,34 @@
    [
     "animation.gemsbok.idle",
     "animation.gemsbok.death"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.calf_held_sink"
+   ],
+   [
+    "animation.gemsbok.walk",
+    "animation.gemsbok.calf_held_sink"
+   ],
+   [
+    "animation.gemsbok.gallop",
+    "animation.gemsbok.calf_held_sink"
+   ],
+   [
+    "animation.gemsbok.rest_loop",
+    "animation.gemsbok.calf_held_down"
+   ],
+   [
+    "animation.gemsbok.calf_held_sink",
+    "animation.gemsbok.calf_held_down"
+   ],
+   [
+    "animation.gemsbok.calf_held_down",
+    "animation.gemsbok.rest_end"
+   ],
+   [
+    "animation.gemsbok.calf_held_down",
+    "animation.gemsbok.calf_death_down"
    ]
   ]
  },
@@ -264,7 +301,8 @@
    "animation.gemsbok.calf_held_down",
    "animation.gemsbok.rest_loop",
    "animation.gemsbok.rest_end",
-   "animation.gemsbok.death"
+   "animation.gemsbok.death",
+   "animation.gemsbok.calf_death_down"
   ],
   "at": {
    "rump": {
