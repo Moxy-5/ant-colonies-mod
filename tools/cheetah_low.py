@@ -15,6 +15,7 @@ controls (all may be left out: standing at ease)
   waist, chest, hips               each turned against the one before
   mouth (x, y, z)                  where its mouth goes (between its fangs); the neck reaches for it. None: neck, neck2 turn it
   neck, neck2                      the neck's two pieces turned against the chest (only without mouth)
+  twist (a, b)                     each piece turned about its own length, + to its right: its share of a far look (with mouth)
   head                             the head's turn in the WORLD, whatever the body under it does
   fl, fr, bl, br                   (x, y, z) from each paw's own standing place; y 0 is flat on the ground
   fl_r .. br_r                     that paw's turn in the world
@@ -45,7 +46,7 @@ SPINE = ('root', 'body', 'waist', 'chest', 'hips')
 
 STAND = {
     'body': (0, 0, 0), 'body_r': (0, 0, 0), 'waist': (0, 0, 0), 'chest': (0, 0, 0), 'hips': (0, 0, 0),
-    'mouth': None, 'neck': (0, 0, 0), 'neck2': (0, 0, 0), 'head': (0, 0, 0),
+    'mouth': None, 'neck': (0, 0, 0), 'neck2': (0, 0, 0), 'twist': (0, 0), 'head': (0, 0, 0),
     'fl': (0, 0, 0), 'fr': (0, 0, 0), 'bl': (0, 0, 0), 'br': (0, 0, 0),
     'fl_r': (0, 0, 0), 'fr_r': (0, 0, 0), 'bl_r': (0, 0, 0), 'br_r': (0, 0, 0),
     'elbow_l': (0.14, 0, 1), 'elbow_r': (-0.14, 0, 1), 'knee_l': (0.14, 0, -1), 'knee_r': (-0.14, 0, -1),
@@ -73,6 +74,15 @@ def mix(a, b, k):
         else:
             out[name] = x + (y - x) * k
     return out
+
+
+def about(v, deg):
+    """The turn by deg about v."""
+    n, a = vlen(v), math.radians(deg)
+    x, y, z = (q / n for q in v)
+    k, s, u = math.cos(a), math.sin(a), 1 - math.cos(a)
+    return [[k + x * x * u, x * y * u - z * s, x * z * u + y * s], [y * x * u + z * s, k + y * y * u, y * z * u - x * s],
+            [z * x * u - y * s, z * y * u + x * s, k + z * z * u]]
 
 
 class Low:
@@ -129,9 +139,9 @@ class Low:
             v1, v2 = vsub(nu, nb), vsub(hd, nu)
             j, e, _ = two_bone(root, vlen(v1), vlen(v2), want, mat_vec(mc, [0, 1, 0.15]))
             self.miss = vlen(vsub(e, want))
-            r1 = rot(aim(v1, mat_vec(transpose(mc), vsub(j, root))))
+            r1 = rot(mat_mul(aim(v1, mat_vec(transpose(mc), vsub(j, root))), about(v1, c['twist'][0])))
             m1 = mat_mul(mc, euler(r1))
-            r2 = rot(aim(v2, mat_vec(transpose(m1), vsub(e, j))))
+            r2 = rot(mat_mul(aim(v2, mat_vec(transpose(m1), vsub(e, j))), about(v2, c['twist'][1])))
             m2 = mat_mul(m1, euler(r2))
         p['neck_base'], p['neck_upper'] = {'rotation': r1}, {'rotation': r2}
         p['head'] = {'rotation': rot(mat_mul(transpose(m2), head))}
