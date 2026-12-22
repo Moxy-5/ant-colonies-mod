@@ -154,10 +154,12 @@ public final class QuickSections {
         int out = 0;
         int shift = 0;
         long made = 0;
+        long next = ~words[0];
         for (int w = 0; w < words.length; w++) {
-            long word = words[w];
+            long last = next;                // (kept, never read a second time: it may have been changed since by a thread that takes no lock)
+            long word = next = words[w];
             int n = Math.min(each, SIZE - w * each);
-            if (bits == newBits && w > 0 && n == each && word == words[w - 1]) {
+            if (bits == newBits && w > 0 && n == each && word == last) {
                 saved[w] = saved[w - 1];     // (rows of one block: most of a section)
                 out = w + 1;
                 continue;
