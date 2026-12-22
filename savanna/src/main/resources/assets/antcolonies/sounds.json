@@ -377,6 +377,56 @@
       }
     ]
   },
+  "african_elephant_rumble": {
+    "subtitle": "subtitles.antcolonies.african_elephant_rumble",
+    "sounds": [
+      "antcolonies:entity/african_elephant_adult_rumble"
+    ]
+  },
+  "african_elephant_greeting": {
+    "subtitle": "subtitles.antcolonies.african_elephant_greeting",
+    "sounds": [
+      "antcolonies:entity/african_elephant_adult_soft_greeting",
+      "antcolonies:entity/african_elephant_adult_quiet_reply"
+    ]
+  },
+  "african_elephant_warning": {
+    "subtitle": "subtitles.antcolonies.african_elephant_warning",
+    "sounds": [
+      "antcolonies:entity/african_elephant_adult_warning"
+    ]
+  },
+  "african_elephant_charge": {
+    "subtitle": "subtitles.antcolonies.african_elephant_charge",
+    "sounds": [
+      "antcolonies:entity/african_elephant_adult_charge"
+    ]
+  },
+  "african_elephant_step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      "antcolonies:entity/african_elephant_adult_step"
+    ]
+  },
+  "african_elephant_ear_fan": {
+    "subtitle": "subtitles.antcolonies.african_elephant_ear_fan",
+    "sounds": [
+      "antcolonies:entity/african_elephant_adult_ear_fan"
+    ]
+  },
+  "african_elephant_calf_startle": {
+    "subtitle": "subtitles.antcolonies.african_elephant_calf_startle",
+    "sounds": [
+      "antcolonies:entity/african_elephant_calf_startle"
+    ]
+  },
+  "african_elephant_calf_lost": {
+    "subtitle": "subtitles.antcolonies.african_elephant_calf_lost",
+    "sounds": [
+      "antcolonies:entity/african_elephant_calf_where_are_you",
+      "antcolonies:entity/african_elephant_calf_find_me"
+    ]
+  },
   "falls_rumble": {
     "subtitle": "subtitles.antcolonies.falls",
     "sounds": [

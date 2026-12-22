@@ -18,8 +18,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 - **The vulture** (`docs/plans/vulture.md`) circles over the deadwood flats in flocks and comes down to carcasses: the
   gemsbok that die there (a big herd loses one about every other morning). Not yet: nests, young. Tests: `vulture`.
 - **The African elephant** (`docs/plans/african-elephant.md`) lives in herds and as lone bulls in the two woodlands: its
-  day, warnings and charges, calves, a carcass, a small tree pushed over now and then. Not yet: its own sounds. Tests:
-  `elephant`.
+  day, warnings and charges, calves, a carcass, a small tree pushed over now and then, its own sounds. Not yet: hurt and
+  death sounds, a calf's happy ones. Tests: `elephant`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast.
   Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
 - **Code review round 22 (2026-12-21): read, not fixed yet.** 43 findings, `docs/reviews/full/round-22-unseen.md`; three wait for the

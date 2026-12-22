@@ -144,7 +144,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - Birds eating ants and termite flights; floodplain birds: carmine bee-eater (needs steep banks), herons, cranes, jacanas, flamingos, hornbills.
 - *5d. Termite eaters:* aardvark (the user's earlier pick as first land animal; burrows reused by Matabele), aardwolf, pangolin (M9 savanna life; wear termite colonies down).
 - *5e. Big plant eaters:*
-  - African savanna elephant (herds led by a matriarch, bulls alone, a rare old tusker; a bull now and then pushes a small acacia over): BUILT 2026-12-21, `docs/plans/african-elephant.md`; Neon's models and clips (`docs/handoff/african_elephant.md`). Not for now: its own sounds.
+  - African savanna elephant (herds led by a matriarch, bulls alone, a rare old tusker; a bull now and then pushes a small acacia over): BUILT 2026-12-21, `docs/plans/african-elephant.md`; Neon's models and clips (`docs/handoff/african_elephant.md`). Its own sounds: Astra's.
   - Giraffe (browses the acacia crowns): user's list 2026-11-16.
   - Black rhinoceros (browser of bushes): user's list 2026-11-16.
   - Plains zebra (grazer, crocodile prey at crossings): user's list 2026-11-16.

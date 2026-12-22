@@ -43,6 +43,17 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
 - Cost: 0.04 to 0.08 ms an elephant a tick. Picking the herds' places adds at most about 0.3 s to 2,048 blocks of new land
   (the warthogs' and impala's take 0.7 to 3.6 s), on the background thread that makes land.
 
+## Its sounds
+
+Astra's edits of the owner's recordings (`docs/handoff/african_elephant.md`), as sent, none made louder:
+
+- Grown ones: a low rumble at peace (each about every two minutes, so that a herd does not drone); a leader's soft greeting
+  with its trunk up; the warning trumpet after the rush that stops short; one charge cry for each alarm, as it sets off in
+  earnest, never on the bluff; its step; its ears fanned.
+- A calf keeps quiet but for its fright: one cry for the whole herd at a near threat, short, or a long call when the grown one
+  it goes to is over 10 blocks off.
+- Still Minecraft's ravager: being hurt, dying, and a calf's soft steps.
+
 ## Not for now
 
-Sounds of its own (Neon made none; Minecraft's ravager stands in).
+Hurt and death sounds of its own, and a calf's happy little sounds.

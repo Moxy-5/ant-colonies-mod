@@ -26,6 +26,7 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.TreeLeavesBlock;
 import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.registry.SavannaSounds;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -89,7 +90,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     static final String[] DOING_CLIPS = {"idle", "rest_down", "rest", "rest_up", "feed_ground", "browse_high", "drink", "dust_bath",
             "ear_fan", "mood_alert", "trumpet", "threat_flare", "tusk_gore", "tree_shove"};
     /** The clips' beats (clip ticks, Neon's card): the grass is plucked, the call, the dust thrown, the stomp, the tusks' hit, the push. */
-    static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16;
+    static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16, FAN_AT = 2;
 
     /**
      * Its looks: each model, the share of a grown one's size the model is made at (the calf's 0.47), its box and eye height at
@@ -903,6 +904,11 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
                     trumpet();
                 }
             }
+            case EAR_FAN -> {
+                if (t == FAN_AT && !isCalf()) {
+                    say(SavannaSounds.ELEPHANT_EAR_FAN.get(), 1.0F);
+                }
+            }
             case FLARE -> {
                 if (t == STOMP_AT) {
                     playSound(SoundEvents.GENERIC_BIG_FALL, 1.5F, 0.6F);
@@ -1124,20 +1130,63 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
                 + (defending ? ", defending" : "") + (charging ? ", charging" : "") + ", " + herd().size() + " mates, at " + blockPosition();
     }
 
-    // --- sounds (Neon made none yet: Minecraft's own as stand-ins) ----------------------------------------------------
+    // --- sounds (its own, but for being hurt, dying and a calf's steps: Minecraft's as stand-ins) ----------------------
 
-    void trumpet() {
-        playSound(SoundEvents.RAVAGER_ROAR, isCalf() ? 0.8F : 2.5F, isCalf() ? 1.9F : 1.45F);
+    /** The warning's length, and how long one calf's cry keeps the herd's others quiet (ticks). */
+    private static final int WARNING_TICKS = 38, ONE_CRY = 100;
+    private int warningUntil, quietUntil;
+
+    /** One of its own sounds, at its own pitch give or take a little. A volume over 1 is no louder, it carries farther (16 blocks each). */
+    private void say(SoundEvent sound, float volume) {
+        playSound(sound, volume, 0.97F + random.nextFloat() * 0.06F);
     }
 
+    /** With its trunk up: a warning to whoever it stands against, else a leader's soft greeting to its herd. */
+    private void trumpet() {
+        if (isCalf()) {
+            return;
+        }
+        if (defending) {
+            warningUntil = tickCount + WARNING_TICKS;
+            say(SavannaSounds.ELEPHANT_WARNING.get(), 3.0F);
+        } else if (alarm == null) {
+            say(SavannaSounds.ELEPHANT_GREETING.get(), 1.5F);
+        }
+    }
+
+    /** As it sets off in earnest; not over its own warning. */
+    void chargeCry() {
+        if (!isCalf() && tickCount >= warningUntil) {
+            say(SavannaSounds.ELEPHANT_CHARGE.get(), 3.0F);
+        }
+    }
+
+    /** A calf's fright, one for the whole herd: a short cry, or a long call when the grown one it goes to is far off. */
+    void cryOut() {
+        if (down() || hurtTime > 0 || !isAlive() || tickCount < quietUntil) {
+            return;
+        }
+        for (AfricanElephantEntity m : herd()) {
+            m.quietUntil = m.tickCount + ONE_CRY;
+        }
+        quietUntil = tickCount + ONE_CRY;
+        AfricanElephantEntity by = guardian();
+        boolean far = by != this && by.isAlive() && !by.isCalf() && distanceTo(by) > AfricanElephantGoals.CALF_FAR;
+        playSound(far ? SavannaSounds.ELEPHANT_CALF_LOST.get() : SavannaSounds.ELEPHANT_CALF_STARTLE.get(), 2.0F, 1.0F);
+    }
+
+    /** A grown one's rumble, on its feet and at peace; a calf keeps quiet. */
     @Override
-    protected SoundEvent getAmbientSound() {
-        return down() ? null : SoundEvents.RAVAGER_AMBIENT;
+    public void playAmbientSound() {
+        if (!isCalf() && !down() && alarm == null && (doing() == CALM || doing() == FEED || doing() == BROWSE)) {
+            say(SavannaSounds.ELEPHANT_RUMBLE.get(), 1.5F);
+        }
     }
 
+    /** Two minutes: a herd of five rumbles about twice a minute. */
     @Override
     public int getAmbientSoundInterval() {
-        return 900;
+        return 2400;
     }
 
     @Override
@@ -1162,7 +1211,11 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(SoundEvents.RAVAGER_STEP, isCalf() ? 0.08F : charging ? 0.8F : 0.25F, isCalf() ? 1.3F : 0.75F);
+        if (isCalf()) {
+            playSound(SoundEvents.RAVAGER_STEP, 0.08F, 1.3F);
+        } else {
+            say(SavannaSounds.ELEPHANT_STEP.get(), charging ? 2.0F : 0.7F);
+        }
     }
 
     // --- clips --------------------------------------------------------------------------------------------------------

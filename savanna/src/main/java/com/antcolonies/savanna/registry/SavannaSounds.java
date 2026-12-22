@@ -49,6 +49,12 @@ public final class SavannaSounds {
             HYENA_BITE = own("spotted_hyena_bite"), HYENA_BONE_CRUNCH = own("spotted_hyena_bone_crunch"),
             HYENA_HURT = own("spotted_hyena_hurt"), HYENA_DEATH = own("spotted_hyena_death");
 
+    /** The African elephant's (2026-12-21, Astra's edits of the owner's recordings, {@code docs/handoff/african_elephant.md}); the last two are the calf's. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELEPHANT_RUMBLE = own("african_elephant_rumble"), ELEPHANT_GREETING = own("african_elephant_greeting"),
+            ELEPHANT_WARNING = own("african_elephant_warning"), ELEPHANT_CHARGE = own("african_elephant_charge"),
+            ELEPHANT_STEP = own("african_elephant_step"), ELEPHANT_EAR_FAN = own("african_elephant_ear_fan"),
+            ELEPHANT_CALF_STARTLE = own("african_elephant_calf_startle"), ELEPHANT_CALF_LOST = own("african_elephant_calf_lost");
+
     private static DeferredHolder<SoundEvent, SoundEvent> own(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name)));
     }
