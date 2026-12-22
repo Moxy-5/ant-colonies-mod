@@ -61,6 +61,7 @@ public final class Flight {
     static {
         SWITCHES.put("search for changed chunks", v -> com.antcolonies.speed.SaveRound.on = v);
         SWITCHES.put("solid ones' list", v -> com.antcolonies.speed.SolidOnes.on = v);
+        SWITCHES.put("held land", v -> com.antcolonies.speed.HeldLand.on = v);
     }
     private static final long AB_LONGEST = 40_000_000L;
     private static final long AB_WHOLE = 1L << 62;
