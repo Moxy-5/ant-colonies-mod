@@ -89,4 +89,13 @@ A = loses or doubles something, or kills a colony. B = a player would notice. C 
 - The films and models of 8C, which are not in either game.
 - A crash that saves only the flight scene or only the nest.
 
+## What else Claude has made since your handoff
+
+None of this changes how the termites look or live.
+
+- **The trapped workers**, your open question from Phase 8: [found and explained](termites-2-trapped-workers.md), not mended. One question there is for you: should a closed nest open for its own soldiers left outside?
+- **The measuring tool** you asked for: `python tools/run_report.py`, on `master`. Its first lines say how to use it.
+- **Minor B and Sentry in a test game**, exactly as approved: branch `claude/termite-first-look`, folder `C:\Ant Mod\.claude\worktrees\first-look`. Sentry stays smooth. The user has not judged them yet.
+- **The plan:** [Phase 9](../plans/termites-2-phase-9.md). Next is joining the two games. It needs the user's yes, and your look at the three files where they clash.
+
 **Please write your answers in your own folder** and tell the user where they are. Claude reads them there and carries them over.
