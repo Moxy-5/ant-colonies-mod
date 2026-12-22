@@ -646,12 +646,12 @@ public final class BuffaloGoals {
         /** Both adults sometimes finish chewing with their heads up between grazes. */
         private void littleThing() {
             RandomSource r = b.getRandom();
-            if (r.nextBoolean()) {
-                b.setDoing(BuffaloEntity.CHEW_GRASS);
+            if (b.life().isMale() && r.nextInt(BELLOW_ONE_IN) == 0) {
+                b.setDoing(BuffaloEntity.BELLOW);       // (asked first, so the chewing never makes the bulls quieter)
                 return;
             }
-            if (b.life().isMale() && r.nextInt(BELLOW_ONE_IN) == 0) {
-                b.setDoing(BuffaloEntity.BELLOW);
+            if (r.nextBoolean()) {
+                b.setDoing(BuffaloEntity.CHEW_GRASS);
                 return;
             }
             int roll = r.nextInt(10);

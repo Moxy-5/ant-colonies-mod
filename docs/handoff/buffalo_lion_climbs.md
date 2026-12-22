@@ -1,13 +1,15 @@
 # Buffalo and lion animations — Codex to Opus 5.6
 
-The owner approved all of these changes on 2026-12-21. They are active in the shared `C:\Ant Mod` working tree on `master` and remain uncommitted. No animation decisions are pending. Use the working files when integrating, including the generators, generated assets, Java changes and tests together.
+The owner approved all of these changes on 2026-12-21. They are in the game, on `master`. No animation decisions are pending.
+
+**Neon, before your next export of the buffalo or the lions:** merge `master` into `neon/studio` first. These climbs, the chewing and the cub's leaps are made by `tools/{buffalo,lion}_{anims,models}.py` as they stand on `master`. An export from older copies of those tools puts the old climbs back and loses `chew_grass`, `step_up_*_glance` and `escape_up_1000`, which the game asks for by name.
 
 ## Approved gameplay
 
 - **Buffalo bull and cow** use the weighted one-block climbs with the corrected torso seam. A glance occurs on about one in four climbs. The move start and animal ID determine it consistently. Both adults can also play the separate 4.8-second `chew_grass` once between grazes at the same spot, about one in six eligible pauses. The dry stems move with the jaw. Calves are excluded.
 - **Pride King, Golden Monarch and Kalahari black mane** share the King's 1.50-second climb with heavier shoulders and delayed mane movement.
 - **Tawny, pale sand and elder lionesses** share the approved 1.30-second half-bound with the stronger hind-leg push.
-- **Lion cub** uses the 1.55-second `step_up_1000` for everyday play, with a deeper crouch, a small bob and a tail swish. The original 1.00-second leap is preserved exactly as `escape_up_1000`. The cub's `HIDE` response selects `RUN_UP` via `MoveRider.hurry`. Ordinary speed alone cannot trigger it. Keep both clips and both movement paths. Descents are unchanged.
+- **Lion cub** uses the 1.55-second `step_up_1000` for everyday play, with a deeper crouch, a small bob and a tail swish. Codex's first 1.00-second leap is kept exactly as `escape_up_1000` (the hop in the game before this was another one, of 0.90 seconds). The cub's `HIDE` response selects `RUN_UP` via `MoveRider.hurry`. Ordinary speed alone cannot trigger it. Keep both clips and both movement paths. Descents are unchanged.
 
 ## Integration and verification
 
