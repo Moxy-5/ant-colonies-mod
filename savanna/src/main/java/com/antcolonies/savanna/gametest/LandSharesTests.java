@@ -47,8 +47,8 @@ public class LandSharesTests {
 
     /**
      * The table is what the world goes by: every biome's spawn list holds just the kinds its land has a share of, and the laid
-     * animals' lands are the table's. And the table feeds its hunters: no cheetah in a land without impala, no lion without
-     * buffalo, no eagle without hares.
+     * animals' lands are the table's. And the table feeds its hunters: no cheetah and no hyena in a land without impala, no
+     * lion without buffalo, no eagle without hares.
      */
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void everyLandHasItsOwnCastAndEveryHunterItsPrey(GameTestHelper helper) {
@@ -70,6 +70,7 @@ public class LandSharesTests {
         helper.assertTrue(found.size() == Land.values().length, "lands with a biome: " + found);
         for (Land land : Land.values()) {
             eats(helper, land, SavannaEntities.CHEETAH.get(), SavannaEntities.IMPALA.get());
+            eats(helper, land, SavannaEntities.SPOTTED_HYENA.get(), SavannaEntities.IMPALA.get());
             eats(helper, land, SavannaEntities.LION.get(), SavannaEntities.BUFFALO.get());
             eats(helper, land, SavannaEntities.MARTIAL_EAGLE.get(), SavannaEntities.SCRUB_HARE.get());
         }

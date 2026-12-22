@@ -46,7 +46,7 @@ public class SpottedHyenaModel extends DefaultedEntityGeoModel<SpottedHyenaEntit
         float yaw = Mth.rotLerp(pt, hyena.yBodyRotO, hyena.yBodyRot);
         StandTilt.nudge(getAnimationProcessor().getBone("root"), hyena.rider().drawnShift(x, y, z, yaw, pt));
         byte doing = hyena.doing();
-        boolean looks = !hyena.isDeadOrDying() && !hyena.walking() && !onMove
+        boolean looks = !hyena.isDeadOrDying() && !hyena.walking() && !onMove && !hyena.duet().on()
                 && (doing == SpottedHyenaEntity.CALM || doing == SpottedHyenaEntity.SIT || doing == SpottedHyenaEntity.REST)
                 && !(hyena.getCustomName() != null && hyena.getCustomName().getString().startsWith("film:"));
         double ahead = EYES_AHEAD * SpottedHyenaEntity.MODEL_SCALE * hyena.getScale() / 16.0;

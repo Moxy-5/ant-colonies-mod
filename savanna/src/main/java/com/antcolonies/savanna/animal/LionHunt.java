@@ -186,7 +186,7 @@ public final class LionHunt {
         @Nullable
         RemainsEntity carcass;
         int ate, lastBite, lookedAt = -1000, growlUntil;
-        /** The feeding spot of the carcass it has (the buffalo's spot table's index; -1: none), and whether it lies at it. */
+        /** The feeding spot of the carcass it has (its spot table's index; -1: none), and whether it lies at it. */
         int feedSpot = -1;
         boolean lyingAt;
         /** Its last shuffle onto its feeding place as it lies down (null: it lies where it got to). */
@@ -495,10 +495,11 @@ public final class LionHunt {
         return 1.9 * carcass.size() + 3.0;
     }
 
-    /** Its pair with a carcass (the buffalo's spot table: its feeding spots there, the best first, and its clip); null: none. */
+    /** Its pair with a carcass (its animal's spot table, {@link RemainsEntity#feedTable}: its feeding spots there, the best first, and its clip); null: none. */
     @Nullable
     static com.antcolonies.entity.body.Spots.Pair feedPair(LionEntity l, RemainsEntity carcass) {
-        return BuffaloEntity.SPOTS.pairFor(l.form().clips, RemainsEntity.CARCASS_POSE, BuffaloEntity.MODEL_SCALE * carcass.size());
+        var table = carcass.feedTable();
+        return table == null ? null : table.pairFor(l.form().clips, RemainsEntity.CARCASS_POSE, carcass.drawnSize());
     }
 
     /** Where a lion feeding at this spot lies and faces: its jaw at its feed clip's bite on the spot, facing in. */
@@ -506,10 +507,10 @@ public final class LionHunt {
     public static Place feedPlace(LionEntity l, RemainsEntity carcass, int spot) {
         var pair = feedPair(l, carcass);
         var hold = pair == null ? null : l.spots().hold(pair.hold());
-        if (hold == null || spot < 0 || spot >= BuffaloEntity.SPOTS.count()) {
+        if (hold == null || spot < 0 || spot >= carcass.feedTable().count()) {
             return null;
         }
-        float yaw = BuffaloEntity.SPOTS.holderYaw(spot, carcass.getYRot());
+        float yaw = carcass.feedTable().holderYaw(spot, carcass.getYRot());
         return new Place(com.antcolonies.entity.body.Spots.holderAt(carcass.spotAt(spot), yaw, hold, l.getScale(), l.measures.drawAheadPx()), yaw);
     }
 
@@ -546,7 +547,7 @@ public final class LionHunt {
             return -1;
         }
         for (String name : pair.spots()) {
-            int spot = BuffaloEntity.SPOTS.index(name);
+            int spot = carcass.feedTable().index(name);
             if (freeToFeed(l, carcass, spot)) {
                 return spot;
             }
@@ -575,7 +576,7 @@ public final class LionHunt {
     /** Tests: the feeding spot it has (its name), or null. */
     @Nullable
     public static String feedSpotForTests(LionEntity l) {
-        return l.hunt.feedSpot < 0 ? null : BuffaloEntity.SPOTS.name(l.hunt.feedSpot);
+        return l.hunt.feedSpot < 0 || l.hunt.carcass == null ? null : l.hunt.carcass.feedTable().name(l.hunt.feedSpot);
     }
 
     // --- the strike: it carries itself (the Motion Studio, phase 3, step 4) ------------------------------------------
@@ -774,6 +775,15 @@ public final class LionHunt {
                 s.killAt = null;                                // no carcass came, or its lie-up is over
                 s.stage = Stage.NONE;
             }
+            if (s.stage == Stage.NONE || s.stage == Stage.WAIT && s.killAt == null) {
+                for (LionEntity m : l.mates()) {
+                    if (m.ambush.on()) {                        // a lioness out ambushing: the others lie where they are, not in her way
+                        s.to(Stage.WAIT, now);
+                        s.waitUntil = Math.max(s.waitUntil, now + LOOK_EVERY);
+                        break;
+                    }
+                }
+            }
             LionEntity leader = leader(l);
             Long key = leader == null ? null
                     : tryAt(time, l.act() == LionGoals.Act.NIGHT && l.drankEvening() == LionGoals.eveningAt(time));   // dusk once the pride has drunk
@@ -882,7 +892,7 @@ public final class LionHunt {
         }
 
         /**
-         * Its pride's kill: a buffalo carcass of its den near where a hunter killed, by a mate feeding, or near itself (null:
+         * Its pride's kill: a carcass of its den (a buffalo's, or the impala's a lioness ambushed: {@link LionAmbush}) near where a hunter killed, by a mate feeding, or near itself (null:
          * none). The last finds its own kill again after a reload (the carcass keeps its den).
          */
         @Nullable
@@ -902,7 +912,7 @@ public final class LionHunt {
             }
             for (AABB box : boxes) {
                 for (RemainsEntity r : l.level().getEntitiesOfClass(RemainsEntity.class, box,
-                        r -> r.isAlive() && r.kind() == RemainsEntity.Kind.BUFFALO && r.bitesLeft() > 0 && l.den().equals(r.killedBy())
+                        r -> r.isAlive() && r.feedTable() != null && r.bitesLeft() > 0 && l.den().equals(r.killedBy())
                                 && !r.getUUID().equals(noWayTo))) {
                     return r;
                 }

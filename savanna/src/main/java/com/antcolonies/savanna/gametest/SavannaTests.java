@@ -79,7 +79,7 @@ public final class SavannaTests {
 
         // --- animals: the land animals, one category each ---
         TestFilter.addCategory("buffalo", BuffaloTests.class);
-        TestFilter.addCategory("lion", LionTests.class, LionHuntTests.class);
+        TestFilter.addCategory("lion", LionTests.class, LionHuntTests.class, LionAmbushTests.class);
         TestFilter.addCategory("hare", ScrubHareTests.class);
         TestFilter.addCategory("eagle", MartialEagleTests.class, EagleNestTests.class, EaglePreyTests.class,
                 EagleTreeTests.class);

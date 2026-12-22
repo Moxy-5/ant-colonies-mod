@@ -5,9 +5,10 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## In work
 
-- **The hunting animations** (`docs/plans/hunt-animations.md`, made by `docs/ANIMATION-GUIDE.md`): the hyena's two, the lioness's
-  impala catch and the cheetah's meal, panting and lookout are made, on their own branches; the warthog and the hyena pack
-  on the gemsbok are under way. Next: into the game, `docs/plans/hunt-clips-in-game.md` (planned, waits for the user's go).
+- **The hunting animations** (`docs/plans/hunt-animations.md`, made by `docs/ANIMATION-GUIDE.md`). In the game since 22 December, for
+  the user to play (`docs/plans/hunt-clips-in-game.md`): the lioness ambushes impala, the hyenas' tug of war and their night hunt with
+  the running bite, the cheetah's meal, panting and lookout, impala on the deadwood flats (new land only). Being made on their own
+  branches: lioness and warthog, python and hare, cheetah and hare. Waits for the user: the hyena pack on the gemsbok (its film).
 - **The gemsbok** (`docs/plans/gemsbok.md`) lives a herd's life: a day routine (grazing, a drink, the midday rest in
   shade, the night asleep with a watch), danger (alarm, flight, a fight when hurt or cornered or for a calf) and calves
   (born at midday, hidden, growing up). Not yet: anything hunting it, bulls sparring. Tests: `gemsbok`.

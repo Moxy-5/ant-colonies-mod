@@ -42,7 +42,8 @@ public final class LandShares {
     private static final Map<String, float[]> SHARES = Map.ofEntries(
             //                             woodland, open wood, floodplain, gold plains, flats, thornveld, steppe (none on the rivers)
             // laid with new land (no grazers on the steppe, and only warthogs, at the melons, on the thornveld: no green grass there yet; the user, 2026-12-21)
-            row("impala",                  LOTS, LOTS, SOME, LOTS, 0, 0,    0),
+            // (on the flats a full share is still about a third of the plains' herds: they are laid only near water, and three of four pans there are dry; prey for the hyenas)
+            row("impala",                  LOTS, LOTS, SOME, LOTS, LOTS, 0, 0),
             row("warthog",                 SOME, LOTS, SOME, SOME, 0, SOME, 0),
             row("buffalo",                 LOTS, LOTS, 0,    SOME, 0, 0,    0),       // by the pans, and the floodplain has none
             row("lion",                    LOTS, LOTS, 0,    LOTS, 0, 0,    0),       // a pride only by a pan with a herd: fewer where the herds are fewer
@@ -55,9 +56,9 @@ public final class LandShares {
             row("african_rock_python",     SOME, SOME, LOTS, FEW,  0, SOME, SOME),
             row("leopard_tortoise",        FEW,  SOME, 0,    LOTS, 0, LOTS, SOME),
             row("honey_badger",            LOTS, LOTS, LOTS, LOTS, 0, LOTS, LOTS),    // one roams, wherever it is
-            row("cheetah",                 0,    0,    0,    LOTS, 0, 0,    0),       // with the impala of the plains
+            row("cheetah",                 0,    0,    0,    LOTS, 0, 0,    0),       // the impala's hunter on the plains
             row("gemsbok",                 0,    0,    0,    0, LOTS, 0,    0),
-            row("spotted_hyena",           0,    0,    0,    0, LOTS, 0,    0),
+            row("spotted_hyena",           0,    0,    0,    0, LOTS, 0,    0),       // the impala's hunter on the flats
             row("vulture",                 0,    0,    0,    0, LOTS, 0,    0),
             row("armored_ground_cricket",  SOME, SOME, FEW,  LOTS, 0, LOTS, FEW),
             row("picasso_shield_bug",      LOTS, SOME, SOME, FEW,  0, LOTS, 0),

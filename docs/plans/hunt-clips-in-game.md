@@ -1,7 +1,8 @@
 # The new animations into the game
 
 22 December 2026, the user: "were ready to start putting them in game lets plan it out", with helpers to speed it up. The clips and their
-branches: `docs/plans/hunt-animations.md`. Every number is Claude's pick. Nothing here is built yet.
+branches: `docs/plans/hunt-animations.md`. Every number is Claude's pick. **Steps 1 to 3 are
+built and on `master` since the same day**; as built: `docs/plans/cheetah.md`, `spotted-hyena.md`, `lioness-hunts.md`. What follows is the plan as it was; step 4 is open.
 
 ## What the code already has, and what it lacks
 
@@ -54,7 +55,7 @@ Merge A, B, C; build; the categories `cheetah`, `hyena`, `lion`, `impala` togeth
 - The cheetah's `sit` made again from the lookout's proper sitting pose; its `rest` with the tail on the ground.
 - One film tool and one pose kit out of the four sessions' own.
 
-## For the user to decide
+## Decided by the user, 22 December
 
-- **Do some hyena clans also live on the gold plains?** That is where the impala and the cheetah are. Then `run_bite` is used as it was made, and the
-  hyenas' walking up to a cheetah to take its kill, which they can already do, would really happen. Claude would: yes, a few.
+- Hyenas stay on the deadwood flats, and some impala live there too, fewer than on the drylands. Counted in the tests: 11 herd places in
+  2213 chunks of flats, against 35 in 2577 chunks of the rest of the savanna.
