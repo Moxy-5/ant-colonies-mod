@@ -18,6 +18,24 @@ Added by the user 2026-11-12, to be done with the big optimizing pass they plan 
   own land making, or TerraBlender. Not measured.
 - How much is ours at all: no comparison yet against a world without our mods on the same settings.
 
+## Measured 2026-12-22: the world side fits in 2 GB
+
+The target (the user's): the whole game, Minecraft and the mod, smooth with 4 GB and the usual cleaner (G1).
+
+`tools/flight.sh 8675309 120`, view 12, on commit 93eb70034, run with `JAVA_TOOL_OPTIONS="-Xmx4G -XX:+UseG1GC"` (then 2G), once each;
+"plain" is `FLIGHT_MODS=,`. Memory-clearing stops in the last 130 s:
+
+| | stops | middle | worst | thrown away |
+|---|---|---|---|---|
+| mod, 4 GB | 109 | 10.4 ms | 21 ms | 38 GB |
+| plain, 4 GB | 179 | 6.5 ms | 23 ms | 44 GB |
+| mod, 2 GB | 118 | 9.7 ms | 28 ms | 38 GB |
+| plain, 2 GB | 171 | 5.7 ms | 20 ms | 44 GB |
+
+No full clearing, no running out, no stall, land made as fast. So making land with our mod throws away no more than
+Minecraft's own. Not covered: the drawing side (models, clips, textures), a world full of spawned animals and colonies,
+long play, a slower computer. Next: the real game with 4 GB and G1.
+
 ## The plan (to detail with the user then)
 
 1. Measure first: a flight recording of what makes garbage (`tools/flight.sh` with `FLIGHT_PROFILE=1`, and a client
