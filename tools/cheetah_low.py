@@ -135,6 +135,12 @@ class Low:
         p['neck_base'], p['neck_upper'] = {'rotation': r1}, {'rotation': r2}
         p['head'] = {'rotation': rot(mat_mul(transpose(m2), head))}
 
+    def mouth_of(self, **controls):
+        """Where the mouth is in a pose whose neck is turned by hand (so that a clip can blend mouth places only)."""
+        p = self.pose(**controls)
+        mats, origs = self.rig.fk_world(p, SPINE + ('neck_base', 'neck_upper', 'head'))
+        return tuple(self.rig.world_pt(mats, origs, 'head', MOUTH))
+
     def _face(self, p, c):
         b = max(0.0, min(1.0, c['blink']))
         for s in 'lr':

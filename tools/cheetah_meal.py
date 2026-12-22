@@ -1,0 +1,280 @@
+"""The cheetah's meal: eat_down, eat (a 24 s loop), eat_up (2026-12-22; docs/plans/hunt-animations.md, docs/plans/cheetah.md
+"The meal"). It lies behind the rump of the impala's body (tools/cheetah_table.py has the place) and tells one story a loop:
+
+    too tired to hold itself up, too small to lie down. It shears with one cheek, the piece will not come, it hauls, the piece
+    gives and the head flies; too big a mouthful, and in the middle of it a noise behind: dead still, mouth full; it gulps, goes
+    down on the other elbow and eats fast till its strength runs out with its cheek on the meat; one ear hears something, and
+    it pushes itself up for one long look over the plain, decides to stay, and chews.
+
+The four paws keep their marks through the loop: the body pours over them, one elbow carrying at a time.
+The numbers are this file's own; change them here, then run  python tools/cheetah_anims.py game  and
+python tools/cheetah_impala_duet.py game  (docs/plans/cheetah.md).
+"""
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cheetah_low import LIE, STAND, Low, mix  # noqa: E402
+from cheetah_score import Score, bump, span  # noqa: E402
+from motion_kit import ease  # noqa: E402
+
+LENGTH = 24.0
+BITES = [1.55, 2.85, 5.62, 12.6, 13.7]      # when a mouthful comes off the body in the loop (s): for the game's bites
+
+# --- the poses ----------------------------------------------------------------------------------------------------------
+# the four marks the paws keep; roll + : the left shoulder is the low one, the left elbow carries
+GROUND = {**{k: v for k, v in LIE.items() if k not in ('neck', 'neck2')},
+          'bl': (1.7, 0, -5.9), 'br': (-1.7, 0, -5.0), 'knee_l': (1.0, 0.2, -1), 'knee_r': (-1.0, 0.2, -1),
+          'fl': (2.0, 0, -8.6), 'fr': (-1.4, 0, -6.4), 'fl_r': (0, -6, 0), 'fr_r': (0, 8, 0), 'waist': (-2, 0, 0)}
+CHEW = {**GROUND, 'body': (0.2, -6.9, -1.6), 'body_r': (-13, 2, 4), 'chest': (-3, 4, 3), 'hips': (11, 0, -3),
+        'elbow_l': (0.5, -0.5, 1), 'elbow_r': (-0.7, -0.2, 1), 'mouth': (-2.4, 11.7, -13.4), 'head': (22, 18, 24), 'jaw': 4,
+        'ear_l': (6, 4), 'ear_r': (0, 0), 'look': (0.1, 0.1), 'tail': (18, 10, 0)}
+SHEAR = {**GROUND, 'body': (0.6, -8.3, -2.4), 'body_r': (-7, 2, 8), 'chest': (0, 4, 7), 'hips': (6, 0, -8),
+         'elbow_l': (0.15, -1, 0.6), 'elbow_r': (-1, 0.3, 0.8), 'mouth': (-2.8, 8.2, -14.8), 'head': (42, 20, 46), 'jaw': 5,
+         'blink': 0.25, 'ear_l': (14, 10), 'ear_r': (18, 14), 'tail': (16, 9, 0)}
+HAUL = {**GROUND, 'body': (0.17, -6.68, 0.46), 'body_r': (-13, 0, 0), 'chest': (9, 3, 4), 'hips': (6, 0, 0),
+        'elbow_l': (0.9, 0.5, 1), 'elbow_r': (-0.9, 0.5, 1), 'mouth': (-2.6, 8.6, -14.3), 'head': (24, 14, 40), 'jaw': 5,
+        'blink': 0.45, 'ear_l': (25, 20), 'ear_r': (25, 20), 'tail': (10, 3, 14), 'claws': 1.0, 'brow': 0.08}
+GIVES = {**GROUND, 'body': (0.5, -6.2, 1.5), 'body_r': (-18, 2, 2), 'chest': (-8, 0, 2), 'hips': (13, 0, 0),
+         'elbow_l': (0.8, 0.2, 1), 'elbow_r': (-0.8, 0.2, 1), 'mouth': (-1.2, 16.0, -11.4), 'head': (-10, -6, 18), 'jaw': 9,
+         'ear_l': (10, 16), 'ear_r': (16, 20), 'tail': (6, 3, 10), 'claws': 0.6}
+FULL = {**CHEW, 'mouth': (-1.4, 13.0, -12.9), 'head': (14, 10, -24), 'jaw': 9, 'blink': 0.2, 'ear_l': (12, 14), 'ear_r': (6, 6)}
+BACK = {**GROUND, 'body': (-0.9, -8.1, -1.8), 'body_r': (-10, -6, -8), 'chest': (-5, -14, -5), 'hips': (8, 4, 8),
+        'elbow_r': (-0.15, -1, 0.6), 'elbow_l': (0.8, 0, 1), 'mouth': (5.77, 11.69, -6.75), 'head': (-2, -116, 0),
+        'jaw': 11, 'ear_l': (0, 0), 'ear_r': (0, 0), 'look': (0.12, 0), 'tail': (18, 10, 0)}
+TOSS = {**CHEW, 'body': (0, -6.7, -0.8), 'body_r': (-15, 2, 0), 'mouth': (-0.9, 16.2, -12.0), 'head': (-38, 6, 10), 'jaw': 28,
+        'tongue': 6, 'blink': 0.7, 'ear_l': (22, 18), 'ear_r': (22, 18), 'look': (0, 0)}
+CHEEK = {**GROUND, 'body': (-0.6, -8.7, -1.2), 'body_r': (-5, 0, -6), 'chest': (-1, -2, -6), 'hips': (4, 0, 9),
+         'elbow_r': (-0.15, -1, 0.6), 'elbow_l': (1, 0, 0.8), 'mouth': (-1.0, 7.5, -13.4), 'head': (18, 12, -50), 'jaw': 4,
+         'blink': 0.3, 'ear_l': (24, 20), 'ear_r': (10, 6), 'tail': (20, 12, 0)}
+TALL = {**GROUND, 'body': (0, -5.4, -1.0), 'body_r': (-26, 0, 0), 'chest': (-8, 3, 0), 'hips': (22, 0, 0), 'waist': (3, 0, 0),
+        'elbow_l': (0.6, -0.1, 1), 'elbow_r': (-0.7, -0.1, 1), 'mouth': (-3.25, 15.33, -12.15), 'head': (0, 30, 0),
+        'jaw': 2, 'tail': (16, 9, 0)}
+
+WEIGHT_FIRST = -0.8           # a key's lag: the weight has gone there before the head does
+
+
+# --- the small movements ------------------------------------------------------------------------------------------------
+def cuts(t, c, times, open_to=17.0, jerk=0.5, side=1.0):
+    """The cheek teeth: at each time the jaw snaps shut and the head gives a short jerk back; the shoulder answers after it."""
+    for i, (t0, wide) in enumerate(times):
+        u = t - t0
+        if -0.24 < u < 0.0:
+            c['jaw'] += open_to * wide * math.sin(math.pi * min(1.0, (u + 0.24) / 0.19) * 0.5) * (1.0 if u < -0.05 else -u / 0.05)
+            bump(c, 'mouth', 0, 0.16 * wide * math.sin(math.pi * (u + 0.24) / 0.24), 0)
+        if -0.03 < u < 0.22:
+            k = jerk * wide * _hit((u + 0.03) / 0.25)
+            bump(c, 'mouth', 0.25 * side * k, 0.35 * k, 0.9 * k)
+            bump(c, 'head', -4.0 * k, 0, 7.0 * side * k)
+        if 0.03 < u < 0.34:
+            k = jerk * wide * _hit((u - 0.03) / 0.31)
+            bump(c, 'body', 0, 0.12 * k, 0.45 * k)
+            bump(c, 'chest', -1.6 * k, 0, 1.6 * side * k)
+
+
+def _hit(u):
+    """0 to 1 fast (the first quarter), back slowly."""
+    return ease(u / 0.25) if u < 0.25 else 1.0 - ease((u - 0.25) / 0.75) if u < 1 else 0.0
+
+
+def chews(t, c, a, times, open_to=11.0, side=1.0):
+    """Slower, rounder: the jaw drops, the head rocks a little toward the side it chews on."""
+    for t0, wide in times:
+        u = (t - t0) / a
+        if 0 < u < 1:
+            k = wide * (math.sin(math.pi * min(1, u / 0.62)) if u < 0.62 else 0.0)
+            c['jaw'] += open_to * k
+            r = wide * math.sin(math.pi * u) ** 2
+            bump(c, 'head', -3.0 * r, 0, 3.4 * side * r)
+            bump(c, 'mouth', -0.22 * side * r, 0.22 * r, 0.12 * r)
+
+
+def run(t0, gap, wides, drift=0.0):
+    """Moments for cuts or chews: from t0, a gap apart (drift: each gap that much longer), each this wide."""
+    out, t, g = [], t0, gap
+    for w in wides:
+        out.append((t, w))
+        t += g
+        g += drift
+    return out
+
+
+def flick(t, c, name, t0, back, out, long=0.34):
+    u = (t - t0) / long
+    if 0 < u < 1:
+        k = _hit(u)
+        bump(c, name, back * k, out * k)
+
+
+def tip(t, c, t0, up, long=0.7, pieces=(0, 0, 0, 0.35, 0.8, 1.0)):
+    """The tail's tip lifts and falls, each piece a little after the one before."""
+    v = list(c['tail_up'])
+    for i, p in enumerate(pieces):
+        u = (t - t0 - 0.05 * i) / long
+        if 0 < u < 1:
+            v[i] += up * p * _hit(u)
+    c['tail_up'] = tuple(v)
+
+
+def blink(t, c, t0, long=0.22, to=1.0):
+    u = (t - t0) / long
+    if 0 < u < 1:
+        c['blink'] = max(c['blink'], to * math.sin(math.pi * u))
+
+
+class Breath:
+    """Breathing on its own count: rate (breaths a second) and depth between keys [(t, rate, depth, held)], whole breaths a loop."""
+
+    def __init__(self, keys, length, loop=True, steps=120):
+        self.keys, self.length = keys, length
+        n = round(length * steps)
+        self.dt, ph = length / n, [0.0]
+        for k in range(n):
+            ph.append(ph[-1] + self._at((k + 0.5) * self.dt)[0] * self.dt)
+        whole = max(1, round(ph[-1])) if loop else ph[-1]
+        self.phase = [p * whole / ph[-1] for p in ph]
+
+    def _at(self, t):
+        ks = self.keys
+        for (a, r0, d0, h0), (b, r1, d1, h1) in zip(ks, ks[1:]):
+            if a <= t <= b:
+                k = ease((t - a) / (b - a)) if b > a else 1.0
+                return r0 + (r1 - r0) * k, d0 + (d1 - d0) * k, h0 + (h1 - h0) * k
+        return ks[-1][1:] if t > ks[-1][0] else ks[0][1:]
+
+    def __call__(self, t, c):
+        t = max(0.0, min(self.length, t))
+        ph = self.phase[min(len(self.phase) - 1, round(t / self.dt))]
+        _, deep, held = self._at(t)
+        u = ph % 1.0                                             # in quicker than out
+        v = -math.cos(math.pi * u / 0.42) if u < 0.42 else math.cos(math.pi * (u - 0.42) / 0.58)
+        k = held + deep * v
+        c['breath'] += k
+        bump(c, 'body', 0, 0.10 * k, 0)
+        bump(c, 'chest', -0.7 * k, 0, 0)
+
+
+# --- the loop -----------------------------------------------------------------------------------------------------------
+def eat_score():
+    s = Score(LENGTH, loop=True)
+    s.key(0.0, **CHEW)
+    # down on the left elbow, right cheek on the meat
+    s.key(0.30, **mix(CHEW, SHEAR, 0.12))
+    s.key(0.95, lag=WEIGHT_FIRST, **SHEAR)
+    s.key(2.85, **{**SHEAR, 'body': (0.6, -8.4, -2.6), 'mouth': (-2.9, 7.9, -14.95), 'head': (45, 21, 49)})
+    # the teeth slip: a hand's breadth back, shut on nothing, and on again
+    slip = {**SHEAR, 'mouth': (-2.4, 9.3, -13.2), 'head': (30, 16, 38), 'jaw': 0, 'blink': 0.6}
+    s.key(3.00, lag=0.3, **slip)
+    s.key(3.22, lag=0.3, **slip)
+    s.key(3.50, lag=WEIGHT_FIRST * 0.4, **{**SHEAR, 'jaw': 5, 'blink': 0.5, 'ear_l': (22, 18), 'ear_r': (24, 18), 'claws': 0.7})
+    # it will not come: one haul too weak, a sag, then all its weight
+    s.key(3.95, lag=WEIGHT_FIRST, **{**mix(SHEAR, HAUL, 0.55), 'mouth': HAUL['mouth']})
+    s.key(4.18, lag=WEIGHT_FIRST, **{**mix(SHEAR, HAUL, 0.60), 'mouth': HAUL['mouth']})
+    s.key(4.52, lag=WEIGHT_FIRST, **{**mix(SHEAR, HAUL, 0.28), 'mouth': (-2.7, 8.4, -14.6)})
+    s.key(5.15, lag=WEIGHT_FIRST, **HAUL)
+    s.key(5.60, lag=0.0, **{**HAUL, 'body': (0.17, -6.55, 0.75), 'body_r': (-14, 0, 0), 'blink': 0.7, 'mouth': (-2.6, 8.75, -14.05)})
+    # it gives
+    s.key(5.75, lag=0.35, **GIVES)
+    s.key(6.02, lag=0.5, **{**GIVES, 'body': (0.4, -6.5, 1.0), 'mouth': (-1.3, 15.2, -11.7), 'head': (-2, -2, 6)})
+    s.key(6.25, **{**GIVES, 'body': (0.3, -6.6, 0.4), 'mouth': (-1.3, 14.9, -11.9), 'head': (0, 0, 2), 'claws': 0.2})
+    # too big for its mouth
+    s.key(6.75, **FULL)
+    s.key(7.72, **{**FULL, 'mouth': (-1.3, 13.3, -12.8), 'head': (10, 8, -18)})
+    # a noise behind: the weight falls on the right elbow, the head whips round, mouth full; dead still
+    s.key(8.12, lag=WEIGHT_FIRST * 0.7, **{**BACK, 'head': (-3, -121, 0)})
+    s.key(8.30, lag=0.0, **BACK)
+    s.key(9.55, lag=0.0, **BACK)
+    # nothing. Back, toss it down the throat, twice, and gulp
+    s.key(9.98, **{**CHEW, 'mouth': (-1.6, 12.2, -13.2), 'head': (16, 8, 6), 'jaw': 8, 'blink': 0.3})
+    s.key(10.28, lag=0.6, **TOSS)
+    s.key(10.52, lag=0.6, **{**CHEW, 'mouth': (-1.2, 13.4, -12.9), 'head': (6, 6, 4), 'jaw': 6})
+    s.key(10.74, lag=0.6, **{**mix(CHEW, TOSS, 0.62), 'jaw': 17})
+    s.key(11.05, lag=0.6, **{**CHEW, 'mouth': (-1.1, 13.0, -12.4), 'head': (26, 5, 2), 'jaw': 0, 'blink': 0.9, 'ear_l': (16, 12), 'ear_r': (16, 12)})
+    s.key(11.35, **{**CHEW, 'mouth': (-1.2, 12.8, -12.9), 'head': (14, 8, -6), 'jaw': 2, 'blink': 0.0})
+    # down on the other elbow, the other cheek: the hungriest bout, and its strength runs out
+    s.key(12.15, lag=WEIGHT_FIRST, **CHEEK)
+    s.key(14.60, **{**CHEEK, 'body': (-0.6, -8.8, -1.35), 'mouth': (-1.1, 7.3, -13.5), 'head': (21, 13, -52)})
+    spent = {**CHEEK, 'body': (-0.6, -8.8, -1.2), 'mouth': (-1.0, 7.4, -13.4), 'blink': 0.85, 'ear_l': (26, 22), 'ear_r': (2, 2), 'jaw': 2}
+    s.key(15.60, lag=1.5, **spent)
+    s.key(17.05, lag=0.0, **{**spent, 'blink': 0.93})
+    # the one ear hears it, the eye opens, and it pushes itself up: chest first, head last
+    s.key(17.22, lag=0.0, blink=0.93)
+    s.key(17.34, lag=0.0, **{**spent, 'blink': 0.0, 'look': (0.18, 0.1)})
+    s.key(17.50, lag=0.0, **{**spent, 'blink': 0.0, 'look': (0.18, 0.1), 'body': (-0.5, -8.95, -1.1)})
+    up = {**TALL, 'body': (0, -4.9, -0.9), 'body_r': (-28, 0, 0), 'mouth': (-3.2, 16.2, -11.9), 'head': (-4, 32, 0)}
+    s.key(18.02, lag=WEIGHT_FIRST * 0.8, **up)
+    s.key(18.30, lag=0.2, **TALL)
+    s.key(19.55, lag=0.0, **TALL)
+    left = {**TALL, 'mouth': (1.6, 15.5, -12.3), 'head': (1, -34, 0), 'chest': (-8, -4, 0), 'look': (0.1, 0)}
+    s.key(19.98, **left)
+    s.key(21.30, lag=0.0, **left)
+    # it stays: the arms fold in two steps, the eyes leave last
+    half = {**mix(TALL, CHEW, 0.5), 'mouth': (-0.8, 13.9, -12.9), 'head': (6, 2, 6), 'look': (-0.15, 0.1), 'jaw': 3}
+    s.key(21.95, **half)
+    s.key(22.35, lag=0.0, **{**half, 'body': (0.1, -6.25, -1.3)})
+    s.key(23.05, **{**CHEW, 'look': (0.1, 0.1)})
+
+    for sh in (cuts_right, cuts_left, mouthfuls, small):
+        s.add(sh)
+    s.add(Breath([(0, 2.1, 0.55, 0), (3.4, 2.0, 0.5, 0), (3.8, 0.7, 0.2, 0.5), (5.55, 0.7, 0.2, 0.7), (5.8, 1.2, 1.0, 0), (7.6, 2.0, 0.6, 0),
+                  (8.1, 0.45, 0.10, 0.45), (9.5, 0.45, 0.10, 0.45), (9.9, 1.3, 1.0, 0), (12.2, 2.1, 0.55, 0), (14.4, 1.9, 0.6, 0),
+                  (15.6, 0.85, 1.1, 0), (17.1, 0.85, 1.1, 0), (17.6, 0.45, 0.15, 0.5), (21.2, 0.5, 0.15, 0.4), (21.7, 0.9, 1.25, 0),
+                  (22.8, 1.9, 0.7, 0), (24, 2.1, 0.55, 0)], LENGTH))
+    return s
+
+
+RIGHT = run(1.22, 0.31, (0.9, 1.1, 1.0, 0.8)) + run(2.62, 0.29, (1.1, 1.15))
+LEFT = run(12.32, 0.27, (1.0, 1.1, 0.9, 1.1, 1.0)) + run(13.86, 0.26, (0.8, 1.1, 1.0)) + run(14.92, 0.46, (0.7, 0.4), 0.1)
+
+
+def cuts_right(t, c):
+    cuts(t, c, RIGHT)
+
+
+def cuts_left(t, c):
+    cuts(t, c, LEFT, open_to=15.0, jerk=0.42, side=-1.0)
+
+
+def mouthfuls(t, c):
+    chews(t, c, 0.44, run(-0.30, 0.47, (0.8, 0.7)) + run(23.70, 0.47, (0.8, 0.7)), 10, 1.0)             # low, over the seam
+    chews(t, c, 0.52, run(6.62, 0.54, (1.0, 1.1)), 15, -1.0)                                                 # it cannot shut on it
+    chews(t, c, 0.42, run(9.70, 0.4, (0.5,)), 9, 1.0)
+    chews(t, c, 0.55, run(21.42, 0.8, (0.7,)), 9, 1.0)                                                        # one, still looking
+    chews(t, c, 0.40, run(22.62, 0.43, (0.8, 0.9)), 10, 1.0)
+    k = span(t, 11.12, 11.62, 0.12, 0.2) + 0.9 * span(t, 23.42, 23.86, 0.12, 0.18)                            # the tongue, once over the nose
+    c['tongue_out'] += k
+    c['jaw'] += 9 * k
+    c['tongue'] -= 16 * k
+    if 5.05 < t < 5.62:                                                                                     # all its weight: it trembles
+        w = span(t, 5.05, 5.62, 0.2, 0.03)
+        bump(c, 'head', 0.9 * w * math.sin(t * 71), 0, 1.3 * w * math.sin(t * 83 + 1))
+        bump(c, 'body', 0.05 * w * math.sin(t * 77), 0, 0)
+
+
+def small(t, c):
+    flick(t, c, 'ear_l', 1.85, -14, 18)
+    flick(t, c, 'ear_l', 2.35, -10, 12, 0.26)
+    flick(t, c, 'ear_r', 7.30, 12, 22, 0.3)
+    flick(t, c, 'ear_l', 8.95, 10, 20, 0.28)
+    flick(t, c, 'ear_r', 13.45, 4, 24, 0.3)
+    flick(t, c, 'ear_r', 16.45, 6, 18, 0.28)
+    k = span(t, 17.08, 18.2, 0.1, 0.4)                       # the ear that is awake turns to it, alone
+    bump(c, 'ear_r', -6 * k, 30 * k)
+    flick(t, c, 'ear_r', 20.55, 16, 14, 0.3)
+    flick(t, c, 'ear_l', 23.1, 14, 16, 0.3)
+    tip(t, c, 3.06, 26)
+    tip(t, c, 5.85, 34, 1.0, (0, 0.2, 0.5, 0.8, 1.0, 1.1))
+    tip(t, c, 9.75, 20)
+    tip(t, c, 10.2, 13)
+    tip(t, c, 18.0, 16, 1.2, (0, 0, 0.4, 0.7, 1.0, 1.0))
+    tip(t, c, 20.6, 24)
+    blink(t, c, 0.45)
+    blink(t, c, 7.05, 0.26)
+    blink(t, c, 21.62, 0.3)
+    blink(t, c, 22.95)
+
+
+def clips(kit=None):
+    kit = kit or Low()
+    return {'eat': eat_score().bake(kit, 'eat')}
