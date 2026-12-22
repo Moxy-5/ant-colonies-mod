@@ -355,7 +355,7 @@
    "clip_b": "feed_tug_b",
    "size_a": 1.0,
    "size_b": 1.0,
-   "arena_radius": 60.0,
+   "arena_radius": 63.0,
    "water_ok": false,
    "entry_clip": "idle",
    "exit_clip": "idle",
@@ -372,7 +372,7 @@
      "kind": "event"
     },
     {
-     "t": 4.54,
+     "t": 4.67,
      "name": "giggle",
      "kind": "event"
     },
@@ -382,7 +382,7 @@
      "kind": "event"
     },
     {
-     "t": 6.14,
+     "t": 6.17,
      "name": "swallowed",
      "kind": "event"
     }
