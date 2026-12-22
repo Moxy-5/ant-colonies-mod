@@ -124,6 +124,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     /** The duet a cub plays with a sibling now ({@link Duets.Show}; empty: none). */
     private static final EntityDataAccessor<net.minecraft.nbt.CompoundTag> DATA_DUET = SynchedEntityData.defineId(LionEntity.class,
             EntityDataSerializers.COMPOUND_TAG);
+    /** The lioness's hunts that end in a duet ({@link LionAmbush}). */
+    public static final Duets HUNT_DUETS = Duets.of(LionEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "lioness");
     /**
      * The cubs' play-wrestling duets (2026-11-28, Neon's plan {@code docs/handoff/play-duets.md}): the ambushes
      * {@code cub_pounce_tumble}, {@code cub_box_flip} and {@code cub_tail_stalk} (v6, 2026-11-29), played by two cubs
@@ -472,6 +474,11 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
 
     /** Tests: it has just galloped this many ticks. */
     public void heatForTests(int gallopTicks) {
+        heated(gallopTicks);
+    }
+
+    /** As hot as from a gallop this long (ticks): it pants till it has cooled. */
+    void heated(int gallopTicks) {
         heat = Math.min(heat + gallopTicks * HEAT_PER_GALLOP, HEAT_MOST);
     }
 
@@ -766,6 +773,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
 
     /** Its hunt's state (lion step 2; kept on the lion, so a short interruption resumes it). */
     final LionHunt.State hunt = new LionHunt.State();
+    /** A lioness's ambush of an impala, her own small hunt ({@link LionAmbush}). */
+    final LionAmbush.State ambush = new LionAmbush.State();
     /** Set on a place by its hunt (lying at its feeding spot), or carried by its prey (a hold): the framework's rule for both. */
     final Placement placement = new Placement(this);
     private final Duets.Player duet = new Duets.Player(this, CUB_DUETS, DATA_DUET, placement);
@@ -801,7 +810,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
      */
     boolean pottering;
 
-    /** Its duet player (both sides; only a cub plays). */
+    /** Its duet player (both sides): a cub's play, a lioness's catch ({@link LionAmbush}). */
     @Override
     public Duets.Player duet() {
         return duet;
@@ -811,6 +820,18 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     public boolean stalking() {
         return doing() == STALK && tickCount - movedTick <= WALK_HOLD;
     }
+
+    /** Whether it is down in its creeping crouch, moving or still between steps. */
+    boolean crouching() {
+        return doing() == STALK;
+    }
+
+    /** For how long it has crept on without a stop (ticks; 0: it lies still, or is not creeping). */
+    int creptFor() {
+        return creptFor;
+    }
+
+    private int creptFor;
 
     /** Tests: it takes this doing as though it had just moved (creeping, walking: not standing still). */
     void poseForTests(byte doing) {
@@ -830,7 +851,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
 
     /** Whether it is on a hunt now (spread, stalking or in the fight): it stares at no player. */
     public boolean hunting() {
-        return hunt.hunting();
+        return hunt.hunting() || ambush.on();
     }
 
     /** The wildlife count's hungry mode: hungry again at once, unless it is at a hunt or a feast. */
@@ -838,6 +859,11 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (hunt.stage == LionHunt.Stage.NONE) {
             hunt.sinceMeal = Math.max(hunt.sinceMeal, LionHunt.HUNGRY);
         }
+    }
+
+    /** Tests: whether she is creeping up on an impala now ({@link LionAmbush}). */
+    public boolean ambushCreepForTests() {
+        return ambush.step == LionAmbush.Step.CREEP;
     }
 
     /** Where it is in a hunt now (tests). */
@@ -1092,10 +1118,12 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (Math.abs(Mth.wrapDegrees(yBodyRot - yBodyRotO)) > 1.0F) {
             turnedTick = tickCount;                     // a turn in place shows a slow walk (its feet never skate); both sides
         }
+        creptFor = stalking() ? creptFor + 1 : 0;
         if (level().isClientSide) {
             attention.tick(this);
             return;
         }
+        LionAmbush.tick(this, played);
         if (den == null) {
             takeDen();
         }
@@ -1120,7 +1148,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (d == ROAR && clipTick() == (isCub() ? 5 : 10)) {
             roarSound();
         }
-        if (played == Duets.Step.ON) {
+        if (played == Duets.Step.ON && !duet.playing(HUNT_DUETS)) {
             duetBeat();
         }
         endPlayedOut();
@@ -1247,6 +1275,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         life.apply();
         rollCoat(level.getRandom());
         hunt.sinceMeal = LionHunt.HUNGRY;           // one from an egg or a summon is hungry (a hunt can be set up at once); the world's prides roll theirs
+        ambush.eager = spawnType == MobSpawnType.SPAWN_EGG || spawnType == MobSpawnType.COMMAND || spawnType == MobSpawnType.DISPENSER;
         return out;
     }
 
@@ -1267,6 +1296,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         tag.putLong("Drank", drankEvening);
         tag.putLong("Roared", roaredChorus);
         hunt.save(tag);
+        ambush.save(tag);
         byte d = doing();
         if (d == REST || d == SIT) {
             tag.putByte("Lying", d);                    // a lying pride comes back lying, not standing up in front of you
@@ -1294,6 +1324,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (lying == REST || lying == SIT) {
             setDoing(lying);
         }
+        ambush.load(tag, this);
         life.apply();
     }
 
@@ -1304,7 +1335,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
                 + ", act " + act + ", temper " + temper + (temperOn == null ? "" : " on " + temperOn.getName().getString())
                 + ", mood " + MOODS[Mth.clamp(mood(), 0, MOODS.length - 1)] + ", route " + (p == null ? "none" : p.getNextNodeIndex() + "/"
                 + p.getNodeCount() + " to " + p.getTarget() + (p.canReach() ? "" : " (can't reach)")) + ", on ground " + onGround()
-                + ", hunt " + hunt.stage + (hunt.holding ? " holding" : "") + ", since meal " + hunt.sinceMeal + (hunt.full ? " full" : "")
+                + ambush.about() + ", hunt " + hunt.stage + (hunt.holding ? " holding" : "") + ", since meal " + hunt.sinceMeal + (hunt.full ? " full" : "")
                 + (pottering ? ", pottering" : "") + (cubDuet == null ? "" : ", cub duet " + cubDuet);
     }
 
@@ -1328,6 +1359,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             out.put("prey", hunt.prey.getId());
         }
         out.put("since_meal", hunt.sinceMeal);
+        out.put("ambush", ambush.about());
         String turn = turnHand == null ? null : turnHand.fact();
         if (turn != null) {
             out.put("turn", turn);

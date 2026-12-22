@@ -715,5 +715,112 @@
    ],
    "exit_clip_b": "gallop"
   }
+ },
+ "spots": {
+  "about": "Where the lions feed on its body (2026-12-22, docs/plans/lioness-hunts.md): it lies as the lioness's catch leaves it (dead_limp), its back to its own left, its legs to its right. Three spots along its back's side and one between its legs, as the buffalo calf's. The ewe's trunk is within half a pixel of the ram's there, so both use this table. tools/spots.py writes assets/antcolonies/spots/impala.json from this (the game reads that); never edit the table by hand.",
+  "skin": [
+   "hips",
+   "waist",
+   "chest"
+  ],
+  "clips": [],
+  "at": {
+   "feed_haunch": {
+    "bone": "hips",
+    "pose": "carcass",
+    "from": [
+     0,
+     6.0,
+     8.5
+    ],
+    "out": 165
+   },
+   "feed_shoulder": {
+    "bone": "chest",
+    "pose": "carcass",
+    "from": [
+     0,
+     6.0,
+     -5
+    ],
+    "out": 85
+   },
+   "feed_back": {
+    "bone": "waist",
+    "pose": "carcass",
+    "from": [
+     0,
+     6.0,
+     3
+    ],
+    "out": 140
+   },
+   "feed_belly": {
+    "bone": "waist",
+    "pose": "carcass",
+    "from": [
+     0,
+     6.0,
+     2
+    ],
+    "out": -105
+   }
+  },
+  "pairs": [
+   {
+    "about": "a grown impala's body: a male lies at it and feeds, its jaw on a feeding spot (the spots the best first)",
+    "holder": "lion",
+    "hold": "feed",
+    "holder_size": 1.0,
+    "size": 1.0,
+    "spots": [
+     "feed_haunch",
+     "feed_shoulder",
+     "feed_belly",
+     "feed_back"
+    ],
+    "clips": {
+     "carcass": "loop"
+    }
+   },
+   {
+    "about": "a grown impala's body: a lioness feeds",
+    "holder": "lioness",
+    "hold": "feed",
+    "holder_size": 0.97,
+    "size": 1.0,
+    "spots": [
+     "feed_haunch",
+     "feed_shoulder",
+     "feed_belly",
+     "feed_back"
+    ],
+    "clips": {
+     "carcass": "loop"
+    }
+   },
+   {
+    "about": "a grown impala's body: a cub feeds",
+    "holder": "lion_cub",
+    "hold": "feed",
+    "holder_size": 0.93,
+    "size": 1.0,
+    "spots": [
+     "feed_haunch",
+     "feed_shoulder",
+     "feed_belly",
+     "feed_back"
+    ],
+    "clips": {
+     "carcass": "loop"
+    }
+   }
+  ],
+  "poses": {
+   "carcass": {
+    "clip": "dead_limp",
+    "at": "end"
+   }
+  }
  }
 }
