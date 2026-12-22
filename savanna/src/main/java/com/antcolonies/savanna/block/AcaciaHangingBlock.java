@@ -1,10 +1,13 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.savanna.registry.AcaciaBlocks;
+import com.antcolonies.savanna.registry.TreeBlocks;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -34,6 +37,19 @@ public class AcaciaHangingBlock extends Block {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
+    }
+
+    /** Creative's middle mouse button gives the thorns or pods it is, a wisp of leaves what it hangs from: it has no item of its own (review R21-56). */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        if (state.is(AcaciaBlocks.HANGING_THORNS.get())) {
+            return new ItemStack(TreeBlocks.THORNY_TWIG);
+        }
+        if (state.is(AcaciaBlocks.CAMEL_THORN_HANGING_PODS.get())) {
+            return new ItemStack(TreeBlocks.CAMEL_THORN_PODS);
+        }
+        BlockState over = level.getBlockState(pos.above());
+        return over.getBlock().getCloneItemStack(level, pos.above(), over);
     }
 
     @Override

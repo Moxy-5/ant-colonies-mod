@@ -171,6 +171,7 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_LOG = ITEMS.registerSimpleBlockItem(ShepherdBlocks.LOG);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_DEAD_WOOD = ITEMS.registerSimpleBlockItem(ShepherdBlocks.DEAD_WOOD);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_PLANKS = ITEMS.registerSimpleBlockItem(ShepherdBlocks.PLANKS);
+    public static final DeferredItem<BlockItem> SHEPHERDS_TREE_LEAVES = ITEMS.registerSimpleBlockItem(ShepherdBlocks.LEAVES);
     public static final DeferredItem<BlockItem> SHEPHERDS_TREE_FALLEN_BRANCH = ITEMS.registerSimpleBlockItem(ShepherdBlocks.FALLEN_BRANCH);
     /** The rocky steppe's two trees (docs/plans/rocky-steppe.md, step 4), and the rock fig's little figs. */
     public static final DeferredItem<BlockItem> CORKWOOD_SEEDLING = ITEMS.registerSimpleBlockItem(SteppeTreeBlocks.CORKWOOD.seedling());
@@ -276,10 +277,11 @@ public class SavannaItems {
     public static final DeferredItem<Item> GREEN_FIG = ITEMS.registerSimpleItem("green_fig");
     /*
      * The raisin bush's fruit (docs/plans/raisin-bush.md, step 2, my picks): its ripe berries, small and sweet, eaten fast
-     * like sweet berries; its raisins (the berries dried on the bush), a little more food and more filling.
+     * like sweet berries, and planted like them (a sprout on soil, review R21-64); its raisins (the berries dried on the
+     * bush), a little more food and more filling.
      */
-    public static final DeferredItem<Item> RAISIN_BERRIES = ITEMS.registerSimpleItem("raisin_berries",
-            new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast().build()));
+    public static final DeferredItem<Item> RAISIN_BERRIES = ITEMS.registerItem("raisin_berries",
+            p -> new net.minecraft.world.item.ItemNameBlockItem(RaisinBushBlocks.RAISIN_BUSH_SPROUT.get(), p), new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast().build()));
     public static final DeferredItem<Item> RAISINS = ITEMS.registerSimpleItem("raisins",
             new Item.Properties().food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.5F).fast().build()));
     /*
@@ -572,6 +574,19 @@ public class SavannaItems {
     public static final WoodItems CAMEL_THORN_ITEMS = woodItems(TreeBlocks.CAMEL_THORN_SET, () -> SavannaBoats.CAMEL_THORN.getValue());
     public static final WoodItems BAOBAB_ITEMS = woodItems(TreeBlocks.BAOBAB_SET, () -> SavannaBoats.BAOBAB.getValue());
     public static final List<WoodItems> WOOD_ITEMS = List.of(CAMEL_THORN_ITEMS, BAOBAB_ITEMS);
+
+    /** A dispenser sets the mod's boats on the water and lets its bucketed fish swim, as Minecraft's own (called once, at start; review R21-63). */
+    public static void signUpDispensers() {
+        boatsFromDispensers(CAMEL_THORN_ITEMS, SavannaBoats.CAMEL_THORN.getValue());
+        boatsFromDispensers(BAOBAB_ITEMS, SavannaBoats.BAOBAB.getValue());
+        net.minecraft.world.level.block.DispenserBlock.registerBehavior(TILAPIA_BUCKET,
+                net.minecraft.world.level.block.DispenserBlock.DISPENSER_REGISTRY.get(net.minecraft.world.item.Items.COD_BUCKET));
+    }
+
+    private static void boatsFromDispensers(WoodItems wood, Boat.Type type) {
+        net.minecraft.world.level.block.DispenserBlock.registerBehavior(wood.boat(), new net.minecraft.core.dispenser.BoatDispenseItemBehavior(type));
+        net.minecraft.world.level.block.DispenserBlock.registerBehavior(wood.chestBoat(), new net.minecraft.core.dispenser.BoatDispenseItemBehavior(type, true));
+    }
 
     private static WoodItems woodItems(TreeBlocks.WoodSet set, java.util.function.Supplier<Boat.Type> boatType) {
         String name = set.name();

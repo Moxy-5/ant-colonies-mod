@@ -66,6 +66,7 @@ public class SavannaMod {
         com.antcolonies.savanna.animal.CrocodileFilmStage.signUp(); // a crocodile rolling an animal GeckoLib draws (review R4-26)
         // How the giant savanna trees' blocks burn (Minecraft's fire table is filled once, at start).
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(TreeBlocks::setFlammable));
+        modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(SavannaItems::signUpDispensers));
         // The dry savanna's grounds carve into their own ramps (the drylands, step 2).
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(com.antcolonies.savanna.registry.GroundBlocks::signUpRamps));
         // Camel thorn and baobab signs use Minecraft's own sign block entities (and so its sign drawing and editing).

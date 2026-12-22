@@ -1,0 +1,12 @@
+{
+  "type": "neoforge:remove_features",
+  "biomes": [
+    "antcolonies:rocky_steppe",
+    "antcolonies:steppe_river"
+  ],
+  "features": [
+    "minecraft:spring_water",
+    "minecraft:spring_lava"
+  ],
+  "steps": "fluid_springs"
+}

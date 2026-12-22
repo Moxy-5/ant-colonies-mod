@@ -4,6 +4,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import com.antcolonies.savanna.block.ground.Turf;
 import com.antcolonies.savanna.block.stone.BoulderBlock;
+import com.antcolonies.savanna.registry.BurrowBlocks;
 import com.antcolonies.savanna.registry.GroundBlocks;
 import com.antcolonies.savanna.registry.StoneBlocks;
 import com.mojang.serialization.Codec;
@@ -210,7 +211,8 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
     /**
      * Where a rock's middle lies at the column's corner {@code x, z} (the first free block over the ground there), or null:
      * every column it covers and those round it must be grass or bare earth within a block of the middle's height, those it
-     * covers also off the trails and kept; nothing but air and grass where it goes and a block over it.
+     * covers also off the trails, kept, and over no burrow that a family's chunk beside dug under this one (review R21-52);
+     * nothing but air and grass where it goes and a block over it.
      */
     public static BlockPos fits(WorldGenLevel level, BoulderShape shape, int x, int z, RaisinBushFeature.Area kept, boolean anyLand) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -231,6 +233,11 @@ public class BoulderFeature extends Feature<NoneFeatureConfiguration> {
                         if (!free(level.getBlockState(at.set(x + dx, ground + y, z + dz))) || !free(level.getBlockState(at.move(0, 1, 0)))) {
                             return null;
                         }
+                    }
+                }
+                for (int down = 2; covers && down <= 4; down++) {
+                    if (level.getBlockState(at.set(x + dx, ground + surface - down, z + dz)).is(BurrowBlocks.BURROW_AIR.get())) {
+                        return null;
                     }
                 }
                 if (covers && (!kept.in(x + dx, z + dz) || !anyLand && GrassFields.fromTrail(level.getSeed(), x + dx, z + dz) < 0)) {

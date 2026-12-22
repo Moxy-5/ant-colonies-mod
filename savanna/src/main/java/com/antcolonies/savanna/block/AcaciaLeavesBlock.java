@@ -1,5 +1,7 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.savanna.registry.AcaciaBlocks;
+import com.antcolonies.savanna.registry.TreeBlocks;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -7,7 +9,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -69,6 +74,13 @@ public class AcaciaLeavesBlock extends Block {
 
     public boolean rim() {
         return rim;
+    }
+
+    /** Creative's middle mouse button: a new acacia's crown has no item of its own, it gives its tree's leaves (review R21-56). */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return asItem() != Items.AIR ? super.getCloneItemStack(level, pos, state)
+                : new ItemStack(state.is(AcaciaBlocks.CAMEL_THORN.leaves().get()) ? TreeBlocks.CAMEL_THORN.leaves() : TreeBlocks.UMBRELLA_THORN.leaves());
     }
 
     /** What leaf a new acacia's block holds: {@link #NONE}, {@link #CUBE} or {@link #RIM_LEAF}. */

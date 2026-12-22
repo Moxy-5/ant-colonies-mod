@@ -347,6 +347,11 @@ public class RaisinBushBlock extends Block implements com.antcolonies.block.Eate
     }
 
     @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return new ItemStack(SavannaItems.RAISIN_BERRIES.get());
+    }
+
+    @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
         ItemStack fruit = fruit(state.getValue(STAGE), state.getValue(BITES));

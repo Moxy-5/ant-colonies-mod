@@ -193,15 +193,21 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
      * Digs the site's burrow (step 2, part A): its top on one of the stands, tried in a shuffled order (at most
      * {@link #BURROW_TRIES}), facing where the ground lies flattest along it, where the soil is deep and the roof firm
      * ({@link WarthogBurrow#unfit}), at least {@link #FROM_MOUNDS} blocks from where a termite mound will stand (a mound
-     * built later would bury it); null when none fits (the family digs one itself, part D).
+     * built later would bury it) and off the trees planned round it, put up yet or not (review R21-52); null when none fits (the family digs one itself, part D).
      */
     @org.jetbrains.annotations.Nullable
     public static WarthogBurrow.Site dig(WorldGenLevel level, RandomSource random, List<BlockPos> stands, int sea) {
         List<BlockPos> tries = new ArrayList<>(stands);
         java.util.Collections.shuffle(tries, new java.util.Random(random.nextLong()));
+        RaisinBushFeature.Area kept = null;
         for (int i = 0; i < Math.min(BURROW_TRIES, tries.size()); i++) {
             WarthogBurrow.Site site = WarthogBurrow.best(level, tries.get(i), sea, random);
             if (site != null && !nearMound(level, site.top().getX(), site.top().getZ())) {
+                kept = kept != null ? kept : RaisinBushFeature.near(level, site.top().getX() & ~15, site.top().getZ() & ~15).kept();
+                RaisinBushFeature.Area free = kept;
+                if (!WarthogBurrow.cells(site).stream().allMatch(c -> free.in(c.getX(), c.getZ()))) {
+                    continue;
+                }
                 WarthogBurrow.digWhole(level, site);
                 return site;
             }

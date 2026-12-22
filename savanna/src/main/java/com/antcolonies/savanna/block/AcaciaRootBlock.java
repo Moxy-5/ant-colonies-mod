@@ -1,9 +1,12 @@
 package com.antcolonies.savanna.block;
 
+import com.antcolonies.savanna.registry.AcaciaBlocks;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -41,5 +44,11 @@ public class AcaciaRootBlock extends Block {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES[state.getValue(STEP) - 1];
+    }
+
+    /** Creative's middle mouse button gives its tree's log: it has no item of its own (review R21-56). */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return new ItemStack(AcaciaBlocks.log(state.is(AcaciaBlocks.UMBRELLA_THORN.root().get()), state.getValue(DEAD), AcaciaTrunkBlock.isCharred(state)));
     }
 }

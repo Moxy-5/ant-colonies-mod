@@ -447,6 +447,12 @@ function generateCavern(archetype, seed) {
         }
       }
 
+      // The collar is open where the path comes up: a boulder two blocks high there shut some caverns for good
+      const hx = Math.round(sk.cx + Math.cos(startAng) * rampRad), hz = Math.round(sk.cz + Math.sin(startAng) * rampRad);
+      for (let dx = -2; dx <= 1; dx++) for (let dz = -2; dz <= 1; dz++) {
+        for (let y = SURF_Y + 1; y <= SURF_Y + 3; y++) set(hx + dx, y, hz + dz, B.AIR);
+      }
+
       // Perched mini Red-Leaved Rock Fig on the skylight rim sending pale cave roots down through the roof!
       const figAng = startAng + Math.PI;
       const fx = Math.round(sk.cx + Math.cos(figAng) * (sk.r + 1.2));
@@ -543,6 +549,29 @@ function generateCavern(archetype, seed) {
           }
         }
       }
+    }
+  }
+
+  // Whatever one walks down can be walked up again (review R21-15): a step of travertine wherever a ledge, a pool's rim or the
+  // path stands two blocks over the floor beside it, one more under a step that itself ends two over the floor, two blocks high in
+  // a narrow nook three deep; in a pool a stepping stone under the path, and here and there under a rim.
+  for (let y = SURF_Y - 3; y >= 2; y--) {
+    for (let x = 1; x < SX - 1; x++) for (let z = 1; z < SZ - 1; z++) {
+      const here = get(x, y, z);
+      if (here !== B.AIR && here !== B.WATER || get(x, y + 1, z) !== B.AIR || get(x, y + 2, z) !== B.AIR) continue;
+      let ledge = false, path = false, walls = 0;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const b = get(x + dx, y + 1, z + dz);
+        if (isSolidBlock(get(x + dx, y, z + dz))) walls++;
+        if (isSolidBlock(b) && isPassable(get(x + dx, y + 2, z + dz)) && isPassable(get(x + dx, y + 3, z + dz))) {
+          ledge = true;
+          path = path || b === B.DRIPSTONE || b === B.ANDESITE;
+        }
+      }
+      if (!ledge || here === B.WATER && !path && (x + z) % 3 !== 0) continue;
+      const nook = walls >= 3 && get(x, y - 1, z) === B.AIR && isSolidBlock(get(x, y - 2, z));
+      if (nook) set(x, y - 1, z, B.TRAVERTINE);
+      if (nook || isSolidBlock(get(x, y - 1, z))) set(x, y, z, B.TRAVERTINE);
     }
   }
 

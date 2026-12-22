@@ -234,13 +234,15 @@ public class ReedBlock extends Block implements SimpleWaterloggedBlock {
         }
     }
 
-    /** Grows the column whose top is {@code top} a block, if it is not yet full height and there is air over it. */
+    /** Grows the column whose top is {@code top} a block, if it is not yet full height and there is air, or still water, over it. */
     public boolean grow(ServerLevel level, BlockPos top) {
         BlockPos bottom = bottom(level, top), up = top.above();
-        if (top.getY() - bottom.getY() + 1 >= fullHeight(level, bottom) || !level.isEmptyBlock(up)) {
+        BlockState over = level.getBlockState(up);
+        boolean water = over.is(net.minecraft.world.level.block.Blocks.WATER) && over.getFluidState().isSource(); // (a reed planted two deep grows up through it, review R21-57)
+        if (top.getY() - bottom.getY() + 1 >= fullHeight(level, bottom) || !over.isAir() && !water) {
             return false;
         }
-        level.setBlock(up, defaultBlockState().setValue(PlantPush.PUSH, level.getBlockState(top).getValue(PlantPush.PUSH)), Block.UPDATE_ALL);     // a new top with a fresh plume; the old top turns stalk
+        level.setBlock(up, defaultBlockState().setValue(WATERLOGGED, water).setValue(PlantPush.PUSH, level.getBlockState(top).getValue(PlantPush.PUSH)), Block.UPDATE_ALL);     // a new top with a fresh plume; the old top turns stalk
         return true;
     }
 }
