@@ -35,6 +35,11 @@ None of these changes how the termites play, and each happens in its own copy.
 - **Find the trapped worker.** Replay the test that starved two workers, about 15 minutes a try. This time, log who is stuck, where, and what they were trying to do. Two tries at most, then move on: the joined game is tested for it anyway.
 - **First look.** One nurse, Minor B, beside one Sentry in the game: standing, walking, one meal, the double flick. It proves both the cube way and the smooth way. Then twelve Sentries at once, to time them.
 
+**What came out (2026-12-21).**
+- The measuring tool works: `python tools/run_report.py` (its first lines say how).
+- The trapped workers are found: `docs/reviews/termites-2-trapped-workers.md`. The fix waits for the joined game.
+- Sentry and Minor B are in a test game on the branch `claude/termite-first-look`, exactly as approved. Twelve of them take about 4 ms of the 16.7 ms a frame has at 60 a second (3.6 and 4.2 in two rounds; twelve of today's minor soldiers take 1). Twelve Sentries with 35 Minor B: 6 to 7 ms. Forty Sentries: 11 to 14 ms. No simpler Sentry is needed for a raid's dozen.
+
 **You look at:** whether they belong together, whether you can read the flick from where you normally stand, and how they look by day, in the dark nest and when hurt.
 
 ### Step 3. One game

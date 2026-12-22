@@ -145,7 +145,8 @@ def report(folder, settle=SETTLE):
     head = server.head or client.head or {}
     if server.head and client.head:
         for name in ('scene', 'seed', 'build', 'assets'):
-            if server.head.get(name) != client.head.get(name):
+            told = server.head.get(name), client.head.get(name)
+            if None not in told and told[0] != told[1]:
                 missing.append(f'both: the two files do not agree on the {name}')
     out = [f'RUN      {head.get("scene", "unknown")}   seed {head.get("seed", "unknown")}   viewers {head.get("viewers", "unknown")}   world {head.get("world", "unknown")}',
            f'BUILD    {head.get("build", "unknown")}', f'ASSETS   {head.get("assets", "unknown")}',
