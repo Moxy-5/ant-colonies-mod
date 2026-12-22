@@ -122,7 +122,7 @@ public final class SavannaMobCategories {
     private static MobCategory rockPython;
 
     /**
-     * The rock pythons' group (2026-12-02, the spawning check list): its own, so no common kind fills its places. Cap 2
+     * The rock pythons' group (2026-12-02, the spawning check list): its own, so no common kind fills its places. Cap 1
      * round a player (a big, rare hunter: an 8-block snake), each spawned alone and never within 48 blocks of another
      * ({@code RockPythonEntity.SPAWN_APART}), friendly, removed past 128 blocks (my picks).
      */

@@ -130,8 +130,9 @@ public class PythonHuntTests {
      * out of its burrow, of either sex, its own grown size the smallest, middle or largest of its sex, at every age from
      * its first day out ({@code WarthogBirths}: 2 days below) to half a day before grown (a teen then is a grown boar's
      * size: the biggest males' last hours are past even the biggest giant), fits one of the python's two swallows for
-     * some python of the world's sizes (its smallest grown to its giants' largest); and every ordinary python (not a
-     * giant) fits some young. Its table of who takes what is logged.
+     * some python of the world's sizes (a growing young one's to its giants' largest), and a grown one's but for its first
+     * day as a teen (2026-12-21: too small then for the bigger grown pythons, it grows through it in under a day); and every
+     * ordinary grown python (not a giant) fits some young. Its table of who takes what is logged.
      */
     @GameTest(template = "arena", timeoutTicks = 200)
     public static void everyYoungOutOfItsBurrowFitsSomePython(GameTestHelper helper) {
@@ -139,7 +140,8 @@ public class PythonHuntTests {
         RockPythonEntity p = SavannaEntities.ROCK_PYTHON.get().create(level);
         p.life().setUp(false, level.getRandom());
         var pn = p.life().numbers();
-        float lo = Math.min(pn.maleSize()[0], pn.femaleSize()[0]), ordinary = Math.max(pn.maleSize()[1], pn.femaleSize()[1]);
+        float grown = Math.min(pn.maleSize()[0], pn.femaleSize()[0]), ordinary = Math.max(pn.maleSize()[1], pn.femaleSize()[1]);
+        float lo = Math.max(0.5F, pn.youngSize() * grown);   // (a growing one hunts too; setOwnSize takes no less than 0.5)
         float hi = pn.maxSize();
         int steps = Math.round((hi - lo) / 0.01F);
         boolean[] fed = new boolean[steps + 1];
@@ -176,7 +178,9 @@ public class PythonHuntTests {
                     String row = String.format(java.util.Locale.ROOT, "%s own %.2f, %.2f days (%s, drawn %.2f): pythons %s", sex, o, days,
                             w.look(), w.drawnSize(), first < 0 ? "none" : String.format(java.util.Locale.ROOT, "%.2f to %.2f", first, last));
                     table.add(row);
-                    if (first < 0 && !lastHours) {
+                    double teenFrom = w.life().numbers().youngDays();
+                    boolean newTeen = days >= teenFrom && days < teenFrom + 1.0;
+                    if ((first < 0 || last < grown - 0.001F && !newTeen) && !lastHours) {
                         misses.add(row);
                     }
                 }
@@ -186,7 +190,7 @@ public class PythonHuntTests {
         helper.assertTrue(misses.isEmpty(), "young out of the burrow no python can take: " + misses);
         for (int i = 0; i <= steps; i++) {
             float s = lo + i * 0.01F;
-            helper.assertTrue(s > ordinary + 0.001F || fed[i], "an ordinary python of size " + s + " fits no young warthog at any age");
+            helper.assertTrue(s < grown - 0.001F || s > ordinary + 0.001F || fed[i], "an ordinary python of size " + s + " fits no young warthog at any age");
         }
         helper.succeed();
     }
@@ -295,6 +299,7 @@ public class PythonHuntTests {
         WarthogBurrowTests.deepField(helper, 0, 0, 64, 64, 4);
         WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(44, FEET, 20)), Direction.EAST);
         WarthogBurrow.digWhole(helper.getLevel(), site);
+        rough(helper, 36, 12, 52, 28);                       // no spot right by the burrow
         WarthogEntity sow = WarthogBirthTests.warthog(helper, 8, 20, Sex.FEMALE, false, null, null);
         List<WarthogEntity> family = List.of(sow, young(helper, 7, 18, PIGLET_OUT, null, sow), young(helper, 9, 22, PIGLET_OUT, null, sow));
         family.forEach(w -> w.setBurrow(site));
@@ -328,6 +333,49 @@ public class PythonHuntTests {
             helper.assertTrue(first[0] != null, "the python never lay in wait: " + p.about());
             helper.assertTrue(second[0] != null, "the python never moved with its prey: " + p.about());
             helper.assertTrue(p.eatenForTests() == 1, "it took no piglet at its new spot: " + p.about() + ", the family "
+                    + family.stream().map(WarthogEntity::about).toList());
+        });
+    }
+
+    /** Carpets on every other block here (relative, {@link #FEET} high): animals walk over them, no strike plays on them. */
+    private static void rough(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0 + (x & 1); z <= z1; z += 2) {
+                BlockPos at = helper.absolutePos(new BlockPos(x, FEET, z));
+                if (helper.getLevel().isEmptyBlock(at) && helper.getLevel().getBlockState(at.below()).isFaceSturdy(helper.getLevel(), at.below(), net.minecraft.core.Direction.UP)) {
+                    helper.getLevel().setBlock(at, Blocks.BROWN_CARPET.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
+    /**
+     * Its second hunt of the day (2026-12-21): at 4:30 a hungry python goes to a sleeping family's burrow and lies right by
+     * the way in; at 7:00 the family comes out and it takes a piglet.
+     */
+    @GameTest(template = "arena", timeoutTicks = 5000, skyAccess = true)
+    public static void aPythonLiesByTheBurrowAndTakesAPigletComingOutInTheMorning(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 4.6);
+        WarthogBurrowTests.deepField(helper, 0, 0, 64, 64, 4);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(32, FEET, 32)), Direction.EAST);
+        WarthogBurrow.digWhole(helper.getLevel(), site);
+        WarthogEntity sow = WarthogBirthTests.warthog(helper, 24, 32, Sex.FEMALE, false, null, null);
+        List<WarthogEntity> family = List.of(sow, young(helper, 23, 30, PIGLET_OUT, null, sow), young(helper, 25, 34, PIGLET_OUT, null, sow));
+        family.forEach(w -> {
+            w.setBurrow(site);
+            w.denForTests().settle(w, site);
+        });
+        RockPythonEntity p = python(helper, 32.5, 60.5, 0.0F, (float) Mth.clamp(family.get(1).drawnSize(), 0.9, 1.15));
+        boolean[] lay = {false};
+        helper.onEachTick(() -> {
+            if (!lay[0] && p.huntPhaseForTests().equals("waiting")) {
+                lay[0] = true;                               // it lies still by the burrow: morning
+                clock.skipTo(7.0);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(lay[0], "the python never lay in wait by the burrow: " + p.about());
+            helper.assertTrue(p.eatenForTests() == 1, "it took no piglet coming out: " + p.about() + ", the family "
                     + family.stream().map(WarthogEntity::about).toList());
         });
     }
@@ -489,7 +537,7 @@ public class PythonHuntTests {
     // --- no flat spot --------------------------------------------------------------------------------------------------
 
     /**
-     * Broken ground (a stone knob every 3 blocks) all along the last 30 blocks of a family's way home: no duet's circle fits there, so a hungry
+     * Broken ground (a carpet on every other block) by a family's burrow and all along the last 30 blocks of their way home: no strike fits there, so a hungry
      * python at 16:00 never lies in wait by them; it goes to an ambush spot of its own as before and rests there.
      */
     @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
@@ -498,11 +546,7 @@ public class PythonHuntTests {
         WarthogBurrowTests.deepField(helper, 0, 0, 64, 64, 4);
         WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(52, FEET, 32)), Direction.EAST);
         WarthogBurrow.digWhole(helper.getLevel(), site);
-        for (int x = 24; x <= 46; x += 3) {
-            for (int z = 14; z <= 50; z += 3) {
-                helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, FEET, z)), Blocks.STONE.defaultBlockState(), 2);
-            }
-        }
+        rough(helper, 20, 14, 62, 50);
         WarthogEntity sow = WarthogBirthTests.warthog(helper, 13, 31, Sex.FEMALE, false, null, null);
         WarthogEntity piglet = young(helper, 14, 32, PIGLET_OUT, null, sow);
         sow.setBurrow(site);

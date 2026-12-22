@@ -454,6 +454,7 @@ apushedreedcolumnstayspushedwhiletouchedthensettles 0.15
 apythonbyafamilyswayhometakesapigletwalkinghome 0.46
 apythongoesroundarootsteptoohightoclimb 0.12
 apythonhissesthenstrikesaplayertooclosethenflees 0.40
+apythonliesbytheburrowandtakesapigletcomingoutinthemorning 0.10
 apythonmoveswhenitspreywouldcomehomeanotherway 0.10
 apythonslitherstoanambushspotateveningcreepsinandrests 0.17
 apythonswimsafloatandclimbsoutontothebank 0.27
@@ -725,6 +726,7 @@ foragershurryinthroughayoungmoundsopenshaftatafoe 2.52
 foragerswalkalonggalleryoutandback 4.26
 foragerswearlastingtrunktrailsthatfadeandgrowback 2.23
 freshoxbowis32acrossandfourdeep 0.01
+frightenedcalvescryoncefortheherd 0.02
 frogeggshatchintoaschoolthefatherguardsandnevereats 0.00
 gemsbokspawnbythemselvesonlyonthedeadwoodflats 0.00
 gianttreesstandinnewland 0.03

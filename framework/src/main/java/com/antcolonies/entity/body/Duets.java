@@ -79,6 +79,8 @@ public final class Duets {
     public static final float READY_YAW = 15.0F;
     /** Two partners' sizes may differ this much (a share) from the sizes the duet was made for (Neon's pick). */
     public static final double SIZE_SPREAD = 0.12;
+    /** A square of a duet's covered ground is this wide (px; {@code GROUND_CELL} of {@code tools/duets.py}). */
+    static final double GROUND_CELL = 8.0;
 
     /** A named moment of a duet (a touch, a flop): the clips' tick it comes at. */
     public record Beat(int tick, String name) {
@@ -96,6 +98,9 @@ public final class Duets {
         /** Each partner's rows, one a tick from the clips' start to their end (ticks + 1 rows): x, z (px), heading (degrees + left). */
         private final float[][] a, b;
         private final List<Beat> beats;
+        /** The squares of ground its bodies cover ({@link #GROUND_CELL} px each, i and j in turn), when no more than those must be flat; null: its whole arena. */
+        @Nullable
+        private final int[] ground;
 
         Duet(String table, int index, String name, JsonObject d) {
             this.table = table;
@@ -126,6 +131,11 @@ public final class Duets {
                 list.add(new Beat(beat.get("tick").getAsInt(), beat.get("name").getAsString()));
             }
             beats = List.copyOf(list);
+            JsonArray squares = d.getAsJsonArray("ground");
+            ground = squares == null ? null : new int[squares.size()];
+            for (int i = 0; squares != null && i < squares.size(); i++) {
+                ground[i] = squares.get(i).getAsInt();
+            }
             if (a.length == 0 || b.length == 0) {
                 throw new IllegalStateException("duet " + name + " has no stage rows");
             }
@@ -476,7 +486,8 @@ public final class Duets {
     }
 
     /**
-     * Whether a stage can hold its duet for these two: every block column the arena's ring touches has a full block top
+     * Whether a stage can hold its duet for these two: every block column the arena's ring touches (or, for a duet whose
+     * table says so, only those its two bodies cover, {@link Duet#ground}) has a full block top
      * at the stage's height, the two blocks over it open (nothing to stand in or bump), and no water there, or, for a duet
      * that may be played in the shallows, water at most a block deep over that bed; and no other animal in the ring at
      * least half as wide as the smaller of the two (a lioness lying in her bed by the cubs' spot, a third otter: the two
@@ -518,6 +529,20 @@ public final class Duets {
             return "not on block ground: y " + st.y();     // (stood on a slab or a path: not flat block ground)
         }
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        if (d.ground != null) {
+            it.unimi.dsi.fastutil.longs.LongOpenHashSet seen = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            for (int i = 0; i + 1 < d.ground.length; i += 2) {
+                for (int corner = 0; corner < 4; corner++) {
+                    Vec3 at = st.at((d.ground[i] + (corner & 1)) * GROUND_CELL, (d.ground[i + 1] + (corner >> 1)) * GROUND_CELL);
+                    int cx = Mth.floor(at.x), cz = Mth.floor(at.z);
+                    String why = seen.add(BlockPos.asLong(cx, 0, cz)) ? notFlat(level, p, cx, floor, cz, d.waterOk()) : null;
+                    if (why != null) {
+                        return why;
+                    }
+                }
+            }
+            return null;
+        }
         int x0 = Mth.floor(st.x() - reach), x1 = Mth.floor(st.x() + reach);
         int z0 = Mth.floor(st.z() - reach), z1 = Mth.floor(st.z() + reach);
         for (int cx = x0; cx <= x1; cx++) {
@@ -526,15 +551,25 @@ public final class Duets {
                 if (nx * nx + nz * nz > reach * reach) {
                     continue;                               // (this column lies outside the ring)
                 }
-                if (!LandReady.at(level, p.set(cx, floor, cz))) {
-                    return "not loaded: " + p.toShortString();
-                }
-                if (!open(level, p.set(cx, floor, cz), d.waterOk()) || !open(level, p.set(cx, floor + 1, cz), false)
-                        || !level.getBlockState(p.set(cx, floor - 1, cz)).isFaceSturdy(level, p, Direction.UP)) {
-                    return "not flat and open at " + cx + " " + floor + " " + cz + " (" + level.getBlockState(p.set(cx, floor - 1, cz)).getBlock()
-                            + " under " + level.getBlockState(p.set(cx, floor, cz)).getBlock() + ")";
+                String why = notFlat(level, p, cx, floor, cz, d.waterOk());
+                if (why != null) {
+                    return why;
                 }
             }
+        }
+        return null;
+    }
+
+    /** Why this column is no flat, open ground at this floor, or null when it is. */
+    @Nullable
+    private static String notFlat(Level level, BlockPos.MutableBlockPos p, int cx, int floor, int cz, boolean waterOk) {
+        if (!LandReady.at(level, p.set(cx, floor, cz))) {
+            return "not loaded: " + p.toShortString();
+        }
+        if (!open(level, p.set(cx, floor, cz), waterOk) || !open(level, p.set(cx, floor + 1, cz), false)
+                || !level.getBlockState(p.set(cx, floor - 1, cz)).isFaceSturdy(level, p, Direction.UP)) {
+            return "not flat and open at " + cx + " " + floor + " " + cz + " (" + level.getBlockState(p.set(cx, floor - 1, cz)).getBlock()
+                    + " under " + level.getBlockState(p.set(cx, floor, cz)).getBlock() + ")";
         }
         return null;
     }

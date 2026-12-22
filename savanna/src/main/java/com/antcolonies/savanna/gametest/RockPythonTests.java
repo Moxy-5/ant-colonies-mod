@@ -106,8 +106,8 @@ public class RockPythonTests {
         ServerLevel level = helper.getLevel();
         var type = SavannaEntities.ROCK_PYTHON.get();
         // 1. its group and its spawn lists
-        helper.assertTrue(type.getCategory() == SavannaMobCategories.rockPython() && type.getCategory().getMaxInstancesPerChunk() == 2,
-                "the python is in group " + type.getCategory().getName() + " (cap " + type.getCategory().getMaxInstancesPerChunk() + "), not its own of 2");
+        helper.assertTrue(type.getCategory() == SavannaMobCategories.rockPython() && type.getCategory().getMaxInstancesPerChunk() == 1,
+                "the python is in group " + type.getCategory().getName() + " (cap " + type.getCategory().getMaxInstancesPerChunk() + "), not its own of 1");
         var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
         int[] savannas = {0};
         biomes.holders().forEach(b -> {

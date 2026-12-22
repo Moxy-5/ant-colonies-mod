@@ -5,9 +5,6 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## In work
 
-- **The clean-out of rules, notes and tests (2026-12-19): done.** Flaky tests deleted, test categories broad to
-  narrow, about five tests for a new animal, `CLAUDE.md` cut to ten rules, Claude's memory notes pruned, the bug list
-  cut to open bugs (the build writes `docs/OPEN-BUGS.md`), `master` brought up to date and the merged branches deleted.
 - **The gemsbok** (`docs/plans/gemsbok.md`) lives a herd's life: a day routine (grazing, a drink, the midday rest in
   shade, the night asleep with a watch), danger (alarm, flight, a fight when hurt or cornered or for a calf) and calves
   (born at midday, hidden, growing up). Not yet: anything hunting it, bulls sparring. Tests: `gemsbok`.
@@ -18,10 +15,18 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 - **The vulture** (`docs/plans/vulture.md`) circles over the deadwood flats in flocks and comes down to carcasses: the
   gemsbok that die there (a big herd loses one about every other morning). Not yet: nests, young. Tests: `vulture`.
 - **The African elephant** (`docs/plans/african-elephant.md`) lives in herds and as lone bulls in the two woodlands: its
-  day, warnings and charges, calves, a carcass, a small tree pushed over now and then. Not yet: its own sounds. Tests:
-  `elephant`.
+  day, warnings and charges, calves, a carcass, a small tree pushed over now and then, its own sounds. Not yet: hurt and
+  death sounds. Tests: `elephant`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast.
   Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
+- **Code review rounds 20 and 21 (2026-12-21): done, on `master`.** 161 bugs found, 154 fixed, 6 half fixed, 1 open; 39
+  bugs from older rounds fixed with them (`docs/reviews/full/`).
+- **Termites 2.0** (Astra's; Claude has Phase 9): the full review `docs/plans/termites-2-review.md` and the plan
+  `docs/plans/termites-2-phase-9.md`; its step 2 is done (the measuring tool, the trapped workers found, a first look at
+  the new models on `claude/termite-first-look`). The user's rule: fix bugs, never change an idea or a behaviour; those go
+  to the user. The bug search is done:
+  43 bugs and 11 choices, `docs/reviews/termites-2-bugs-part-1.md` and `-part-2.md`, nothing mended. Next: Astra's
+  double check (`docs/reviews/termites-2-bugs-for-astra.md`), then the user's yes for step 3, joining the games.
 - **Code review round 22 (2026-12-21): read, not fixed yet.** 43 findings, `docs/reviews/full/round-22-unseen.md`; three wait for the
   user's call. Next: the fixes, on a branch of their own once the lion session has merged. Notes for Astra:
   `docs/reviews/round-22-notes-for-astra.md`.
@@ -31,9 +36,13 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 - The drylands' last steps: the red thornveld's check (step 6), the rocky steppe's check (step 8), the dead forest's
   check (step 3).
 - The honey badger's climb in the game (step B of `docs/plans/honey-badger-climb-game.md`).
+- More young for the rock python to eat, with their eating clips: the scrub hare first, then the impala fawn (the user, with
+  Neon; `docs/plans/python-hunt.md`).
 
 ## Waiting for the user
 
+- The look back at the old bug fixes (`docs/reviews/look-back-2026-12-21.md`): no redesign needed; five groups of fixes
+  wait for the go-ahead, and three calls.
 - Films: none are shot until the user asks. Many scenes are written and unfilmed.
 - The raids: still the one grade A bug (`docs/BUGS.md` 306), waiting for the user's own watch; Astra's Termites 2.0
   redesigns them.

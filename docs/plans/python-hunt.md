@@ -39,13 +39,14 @@ offline check (0 of 26 clips, 0 changes flagged). Its own step when films are al
 ## What a player sees (my picks)
 
 - **At dusk by a warthog burrow.** From 16:00 a hungry python goes out (today's evening ambush). If a warthog family's
-  burrow is within 48 blocks of it and the family has a young it can take (the sizes below), it does not pick a random
-  ambush spot: it goes to the family's way home, the straight line from where they graze to their burrow's mouth, 4 to 10
-  blocks out from the mouth. It creeps the last stretch and lies out along the grass (`idle` on its rail, not coiled: the
-  duet starts stretched out), its head to the path, nearly square to it (the duet's own angle, 108 degrees). Real rock
-  pythons wait beside game trails and burrows. It waits until the family is home (about 18:30); nobody comes, and it
-  tries again the next evening.
-- **The strike.** At 17:30 the family walks home. A young of the right size coming within 2 blocks of its start spot
+  burrow is within 112 blocks of it and the family has a young it can take (the sizes below), it does not pick a random
+  ambush spot: it goes right by the burrow's way in, or to the family's way home from where they graze. It creeps the last
+  stretch and lies out along the grass (`idle` on its rail, not coiled: the duet starts stretched out), its head to the
+  path, nearly square to it (the duet's own angle, 108 degrees). Real rock pythons wait beside game trails and burrows. It
+  waits until the family is home (about 18:30); nobody comes, and it tries again the next morning.
+- **At dawn by the burrow (since 2026-12-21).** Still hungry, it goes to a sleeping family's burrow from 4:30, lies right
+  by the way in, and takes a young one as the family comes out at 7:00. It gives up at 7:50.
+- **The strike.** At 17:30 the family walks home. A young of the right size coming within 4 blocks of its start spot
   (the duet's piglet place, just off the python's snout) trots across the python's face, and the duet plays: the strike,
   the coils, the swallow. The rest of the family sees the python move and runs home (today's flight into the burrow); the
   sow looks back from the mouth (today's).
@@ -59,22 +60,24 @@ offline check (0 of 26 clips, 0 changes flagged). Its own step when films are al
   today when hurt). Before the young went limp (the duet's `piglet_limp` and `teen_limp` beats) it runs home hurt; after,
   it dies where it lies. After the swallow there is nothing to save.
 - **Who takes whom (the sizes).** A duet plays only when the two are within 12% of the proportion it was made at (the
-  framework's rule). With the life files' sizes:
+  framework's rule). With the life files' sizes (worked out again 2026-12-21; a piglet comes out of the burrow at 2 days,
+  is a teen at 4 and grown at 8):
 
 | Python (share of 8 blocks) | Piglet duet takes | Teen duet takes |
 |---|---|---|
-| males 0.7 to 0.95 | newborn piglets only (0.8 up) | none |
-| big females 1.0 to 1.1 | piglets in their first day or so | the youngest teens |
-| river giants 1.25 to 1.5 | piglets of 1 to 3 days | teens, and grown sows for the biggest |
+| males 0.9 to 1.05 | the smaller piglets at 0.9, nearly all at 1.05 | teens of about 4 1/2 to 6 days |
+| females 0.95 to 1.15 | most piglets | teens of about 4 1/2 to 7 days |
+| river giants 1.25 to 1.5 | the biggest piglets, none past about 1.35 | teens of about 5 1/2 to 8 days |
 
-  So the big snakes take the big young, by the duets' own proportions, with no rule of its own. The biggest giants could
-  take a grown sow by the teen duet's proportion: my pick is to let them (no extra rule; giants are one grown python in
-  15); say no and it is one line. Boars are never taken (no duet for the boar's model).
+  So the big snakes take the big young, by the duets' own proportions, with no rule of its own. Only the young are taken,
+  never a grown sow or boar. **Accepted:** teens in their first half day or so (to about 5 days for the smallest) are too
+  small for every grown python's teen swallow.
 
 ## How the numbers meet in play (the balancer's check)
 
-- **Pythons are rare** (a cap of 2, 48 blocks apart; giants one grown spawn in 15) and **warthog families one to about
-  110 blocks**, so most families have no python near; a python 48 blocks from a burrow is the usual case.
+- **Pythons are rare** (a cap of 1 round a player, was 2 till 2026-12-21; 48 blocks apart; giants one
+  grown spawn in 15) and **warthog families one to about 110 blocks**, so most families
+  have no python near; a python 48 blocks from a burrow is the usual case.
 - **Young warthogs are short-lived today:** no warthog is born yet (the warthog plan's step 3). New land lays families
   with 2 to 4 piglets, who grow out of the piglet look in 4 days and are grown 4 days later, and none come after. So this
   hunt is seen in the first days of new land and then never again. **This is the one big call below.** **Answered
@@ -87,7 +90,8 @@ offline check (0 of 26 clips, 0 changes flagged). Its own step when films are al
   160 px (piglet) and 210 px (teen); the checker measures the bodies reaching only 99 px and 123 px. My pick: set them to
   the measured reach plus 4 px (104 and 127 px: a 13-block-wide circle for a piglet at size 1, about 20 for a teen with a
   giant), and measure on new land how often a family's way home has such a spot (step 4). If too few, the next fix is a
-  footprint (only the columns the bodies really cover) for every duet, not a smaller circle.
+  footprint (only the columns the bodies really cover) for every duet, not a smaller circle. **Too few it was: since
+  2026-12-21 the python's two swallows ask only for the ground under the bodies (the last section of "As built").**
 - **The family in the circle:** the young's mother and siblings walk beside it. They make room (they run at the strike),
   so they do not stop the duet (the framework's `makesRoom`, as the spider's crowded catch).
 
@@ -124,6 +128,9 @@ offline check (0 of 26 clips, 0 changes flagged). Its own step when films are al
 
 ## As built (2026-12-10, `claude/python-hunt`)
 
+What the two sections of 2026-12-21 at the end changed is not repeated here: how far it senses a family, where it lies, the
+flat ground it needs, its second hunt a day.
+
 **Step 1, the framework's sockets (`Duets`):** a duet table's `consume_b` and `consume_tick` are read (`Duet.consumesB`,
 `consumeTick`): at that tick A's player takes B out of the world (`discard`, no death, no drops) and plays on alone to the
 clip's end (`Player.ate`). `Stage.onA` sets a stage on partner A where it lies (the mirror of `onB`). A dancer whose box is
@@ -146,8 +153,8 @@ reach plus 4; a note for Neon in `docs/HANDOFF.md`). Unit tests in `DuetsTest` a
   set from the same planned lie, `Stage.onA`): where it really lies is within 0.8 blocks and a few degrees of it, and
   the duet eases it the last bit onto its first spot. (First built with the stage set again where it really lay: a
   python 13 degrees off its planned heading then took the burrow's spoil bank into the giant's bigger circle.)
-- **The wait:** till 18:30 or till the family is all in, then it tries again tomorrow. **A young of a size it takes
-  within 3 blocks of its start spot** (my pick, was 2: young walk up to 2.4 off their mother's line) is drawn onto it
+- **The wait:** till 18:30 or till the family is all in, then it tries again at its next hunt. **A young of a size it takes
+  within 4 blocks of its start spot** (my pick, was 2, then 3: young walk up to 2.4 off their mother's line) is drawn onto it
   (`WarthogGoals.LureGoal`: walks there, turns its way home) and the duet begins.
 - **After:** played out, it lies on swollen (`FULL_PIGLET`, `FULL_TEEN`: the duet clip held on its last frame for its
   length), then rests; full, its evening and night are its midday's (`RockPythonMind.partFor`) and its shade rest is
@@ -213,6 +220,34 @@ takes one only if it can lie there before they come, looks again every half minu
 The soak (`tools/python_soak.sh 5 3`, 15 pythons, 3 game days): 1 ambush, 1 strike, 1 piglet eaten; before, never one.
 Still in the way: 137 searches found the family within 12 blocks of its burrow, 67 found no flat circle. More hunts would
 need a strike that plays by the burrow's door, or on stepped ground.
+
+### Pythons hunt more (2026-12-21, `claude/python-hunts-more`): bigger, by the burrow, twice a day
+
+The user: 1 catch from 15 pythons in 3 days is wrong, about 10 of 15 is right, and fewer pythons are fine. Measured first:
+on about 28 of 45 python-evenings no young warthog of a fitting size was in reach (of 13 grown pythons 5 were too small for
+any piglet and 3 fitted only the smallest); on 8 there was prey but no usable flat spot, or the family was already at its
+burrow. So now (the numbers are my picks):
+
+- **Bigger grown pythons:** males 0.90 to 1.05 of the model (7.2 to 8.4 blocks, were 5.6 to 7.6), females 0.95 to 1.15 (7.6
+  to 9.2, were 6.4 to 8.8). The giants are as they were, and a python already in a world keeps its size.
+- **Flat ground only where the two bodies go.** `tools/duets.py` works out the half-block squares the bodies cover over the
+  whole clip and writes them into the duet table (`"ground": "bodies"` in the body plan; read by `Duets.misfit`). At the
+  sizes they were made at the piglet swallow needs about 65 flat blocks (its circle: 160), the teen's about 100 (230).
+  Another big animal anywhere in the circle still stops it; the family makes room.
+- **Right by the burrow** (`RockPythonHunt.doorSpot`): 2 to 3 blocks before the way in, where every young one passes. Tried
+  first, and only while none of the family is out within 7 blocks to see it come; else a spot on the way home, as before.
+- **A second hunt a day:** 4:30 to 7:50, only by the burrow, for the family coming out at 7:00. A meal still means 3 or 6
+  days without hunting.
+- **Fewer pythons:** at most 1 round a player (was 2).
+
+The count (`tools/python_soak.sh 5 3`): 2026-12-21, 5 worlds, 3 game days: 9 of 12 pythons caught a piglet in the first run, 4 of 12 in the second (two babies and a giant among them), 5 of 12 in the third, cut short on day 3 (after it every spot was tried with the young facing any way): about half, against 1 of 15 before. In
+the third run every python with a fitting young one in reach found a spot; the rest never had one in reach (not measured
+why: likely piglets too big for them; the soak now notes every young one's size at 6:00). More prey for it (scrub hare,
+impala fawn) is the next step, the user's with Neon.
+
+Accepted: no grown python can take a young warthog in its first hours as a teen (0.14 to 0.81 days, 0.4 on average); it
+grows through it, and a python still growing (0.55 to 0.90) can take it. Stretching the teen clip to cover it would leave
+the bite a quarter of a block off the body.
 
 ## Later ideas (the user decides)
 
