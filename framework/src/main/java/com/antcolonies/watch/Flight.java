@@ -118,6 +118,79 @@ public final class Flight {
         ColonyFrameworkMod.LOGGER.info("[flight] surface check: {} chunks summed into surface-check.txt", side * side);
     }
 
+    /**
+     * The land check (FLIGHT_LAND_CHECK=side in tools/flight.sh, from FLIGHT_FROM): a square of side by side chunks made
+     * whole, their features one chunk after another in a fixed order (what a feature lays depends on which neighbour went
+     * first), and everything the makers left in each summed into one line of {@code land-check.txt}: blocks, biomes, the
+     * heights, the water left to flow, the mobs and block entities laid. Two runs' files compared prove a change to how
+     * land is made leaves it the same block for block. The report says what a chunk cost, in processor time of the whole
+     * game (every thread) and in waiting.
+     */
+    private static void landCheck(ServerLevel level, int side) {
+        var source = level.getChunkSource();
+        int cx0 = start.getX() >> 4, cz0 = start.getZ() >> 4;
+        var os = (com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+        // A strip beside the square first, so that Java has compiled the code before the clock starts.
+        for (int i = 0; i < 12 * side; i++) {
+            source.getChunk(cx0 + i % side, cz0 - 40 - i / side, net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES, true);
+        }
+        long cpu = os.getProcessCpuTime(), wall = System.nanoTime();
+        for (int i = 0; i < side; i++) {
+            for (int k = 0; k < side; k++) {
+                source.getChunk(cx0 + i, cz0 + k, net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES, true);
+            }
+        }
+        cpu = os.getProcessCpuTime() - cpu;
+        wall = System.nanoTime() - wall;
+        StringBuilder out = new StringBuilder();
+        java.util.TreeMap<String, Integer> lands = new java.util.TreeMap<>();
+        for (int i = 0; i < side; i++) {
+            for (int k = 0; k < side; k++) {
+                var chunk = source.getChunk(cx0 + i, cz0 + k, net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES, true);
+                long blocks = 1125899906842597L, biomes = blocks, heights = blocks, flows = blocks, things = blocks;
+                for (net.minecraft.world.level.chunk.LevelChunkSection section : chunk.getSections()) {
+                    for (int at = 0; at < 4096; at++) {
+                        blocks = blocks * 31 + net.minecraft.world.level.block.Block.getId(section.getBlockState(at & 15, at >> 8, at >> 4 & 15));
+                    }
+                    for (int at = 0; at < 64; at++) {
+                        String biome = section.getNoiseBiome(at & 3, at >> 4, at >> 2 & 3).unwrapKey().map(key -> key.location().toString()).orElse("");
+                        biomes = biomes * 31 + biome.hashCode();
+                    }
+                }
+                for (var height : chunk.getHeightmaps()) {
+                    for (long word : height.getValue().getRawData()) {
+                        heights = heights * 31 + word;
+                    }
+                }
+                for (var list : chunk.getPostProcessing()) {
+                    flows = flows * 31 + (list == null ? 0 : list.hashCode());
+                }
+                for (BlockPos pos : new java.util.TreeSet<>(chunk.getBlockEntitiesPos())) {
+                    things = things * 31 + pos.hashCode();
+                }
+                if (chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto) {
+                    for (var mob : proto.getEntities()) {
+                        things = things * 31 + mob.getString("id").hashCode();
+                    }
+                }
+                lands.merge(level.getBiome(new BlockPos((cx0 + i) * 16 + 8, 400, (cz0 + k) * 16 + 8)).unwrapKey().map(key -> key.location().toString()).orElse("?"), 1, Integer::sum);
+                out.append(cx0 + i).append(' ').append(cz0 + k);
+                for (long sum : new long[] {blocks, biomes, heights, flows, things}) {
+                    out.append(' ').append(Long.toHexString(sum));
+                }
+                out.append('\n');
+            }
+        }
+        String cost = String.format("[flight] land check: %d chunks from chunk %d %d, %.2f ms of processor time and %.2f ms of waiting a chunk; lands at the top %s",
+                side * side, cx0, cz0, cpu / 1e6 / (side * side), wall / 1e6 / (side * side), lands);
+        try {
+            Files.writeString(java.nio.file.Path.of("land-check.txt"), out);
+        } catch (IOException e) {
+            ColonyFrameworkMod.LOGGER.warn("[flight] the land check was not written: {}", e.toString());
+        }
+        ColonyFrameworkMod.LOGGER.info(cost);
+    }
+
     /** A field by name, of the class or one it extends, opened. */
     private static java.lang.reflect.Field field(Class<?> type, String name) throws NoSuchFieldException {
         for (Class<?> c = type; c != null; c = c.getSuperclass()) {
@@ -144,10 +217,28 @@ public final class Flight {
         if (from != null && from.contains(",")) {
             String[] xz = from.split(",");
             start = new BlockPos(Integer.parseInt(xz[0].trim()), start.getY(), Integer.parseInt(xz[1].trim()));
+        } else if (from != null && from.startsWith("#")) { // (or a tag of structures, as #minecraft:village: the nearest one)
+            BlockPos found = level.findNearestMapStructure(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.ResourceLocation.parse(from.substring(1))), start, 100, false);
+            if (found != null) {
+                start = new BlockPos(found.getX() - 160, start.getY(), found.getZ() - 160);
+            }
+            ColonyFrameworkMod.LOGGER.info("[flight] the nearest {}: {}", from, found == null ? "none" : found.toShortString());
+        } else if (from != null && from.contains(":")) { // (or a land's name: the nearest of it to the spawn)
+            var land = net.minecraft.resources.ResourceLocation.parse(from);
+            var found = level.findClosestBiome3d(b -> b.is(land), start, 6400, 32, 64);
+            if (found != null) {
+                start = new BlockPos(found.getFirst().getX(), start.getY(), found.getFirst().getZ());
+            }
+            ColonyFrameworkMod.LOGGER.info("[flight] the nearest {}: {}", from, found == null ? "none within 6400 blocks" : found.getFirst().toShortString());
         }
         int check = Integer.getInteger("antcolonies.flight.surfaceCheck", 0);
         if (check > 0) {
             surfaceCheck(level, check);
+        }
+        int land = Integer.getInteger("antcolonies.flight.landCheck", 0);
+        if (land > 0) {
+            landCheck(level, land);
         }
         int tickets = Integer.getInteger("antcolonies.flight.tickets", 0);
         if (tickets > 0) {
