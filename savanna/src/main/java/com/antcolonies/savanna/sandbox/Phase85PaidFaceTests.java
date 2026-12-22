@@ -29,8 +29,32 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class Phase85PaidFaceTests {
-    @GameTest(template = "arena", skyAccess = true, timeoutTicks = 200, batch = "p85_paid_face")
+    @GameTest(template = "arena", skyAccess = true, timeoutTicks = 250, batch = "paid_roof")
     public static void phase85PaidRoofContact(GameTestHelper h) {
+        paidFace(h, Direction.UP);
+    }
+
+    @GameTest(template = "arena", skyAccess = true, timeoutTicks = 250, batch = "paid_east")
+    public static void phase85PaidEastContact(GameTestHelper h) {
+        paidFace(h, Direction.EAST);
+    }
+
+    @GameTest(template = "arena", skyAccess = true, timeoutTicks = 250, batch = "paid_west")
+    public static void phase85PaidWestContact(GameTestHelper h) {
+        paidFace(h, Direction.WEST);
+    }
+
+    @GameTest(template = "arena", skyAccess = true, timeoutTicks = 250, batch = "paid_north")
+    public static void phase85PaidNorthContact(GameTestHelper h) {
+        paidFace(h, Direction.NORTH);
+    }
+
+    @GameTest(template = "arena", skyAccess = true, timeoutTicks = 250, batch = "paid_south")
+    public static void phase85PaidSouthContact(GameTestHelper h) {
+        paidFace(h, Direction.SOUTH);
+    }
+
+    private static void paidFace(GameTestHelper h, Direction side) {
         var level = h.getLevel();
         TestClock.still(h, 0);
         var session = TermiteSandboxSession.get(level);
@@ -47,38 +71,37 @@ public final class Phase85PaidFaceTests {
         }
         var builder = workers.getFirst();
         var rival = workers.get(1);
-        var tunnel = center.above();
-        var top = tunnel.above();
-        var up = Direction.UP;
-        var aperture = TermiteTunnelBlock.OPEN.get(up);
-        int height = 3;
+        var tunnel = center.relative(side);
+        var target = tunnel.relative(side);
+        var aperture = TermiteTunnelBlock.OPEN.get(side);
+        int height = side == Direction.UP ? 3 : 4;
         for (; height <= 13; ++height) {
             mound.setWorkStage(level, height);
             var parts = mound.partsNow(level);
             if (parts.get(tunnel) == MoundPlan.Part.TUNNEL
-                    && (parts.get(top) == MoundPlan.Part.WALL || parts.get(top) == MoundPlan.Part.TUNNEL)) break;
+                    && (parts.get(target) == MoundPlan.Part.WALL || parts.get(target) == MoundPlan.Part.TUNNEL)) break;
         }
-        h.assertTrue(height <= 13, "Expected a stage with a center roof job");
+        h.assertTrue(height <= 13, "Missing expected work face on " + side);
         mound.buildInstantly(level, height);
-        level.setBlockAndUpdate(top, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
         var wall = level.getBlockState(tunnel).setValue(aperture, false);
         level.setBlockAndUpdate(tunnel, Blocks.AIR.defaultBlockState());
         var first = SavannaBlocks.TERMITE_MOUND.get().defaultBlockState();
         h.assertTrue(TermiteSandboxSession.press(level, colony, tunnel, wall)
-                && TermiteSandboxSession.press(level, colony, top, first)
-                && TermiteSandboxSession.ownsWorkFace(level, colony, tunnel)
+                && TermiteSandboxSession.press(level, colony, target, first)
+                && TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side)
                 && !level.getBlockState(tunnel).getValue(aperture), "Missing commissioned work face");
         builder.setPos(Vec3.atCenterOf(tunnel));
         builder.getNavigator().restoreHold(Foothold.channel(tunnel), 0);
         builder.setCarriedBlock(Blocks.DIRT.defaultBlockState());
         var picked = mound.pickBuildSpot(level, builder);
-        h.assertTrue(mound.mayOpenWindows(level) && top.equals(picked)
-                && mound.phase6OpenWindow(level, builder, tunnel, up, 120)
-                && !mound.phase6OpenWindow(level, rival, tunnel, up, 120),
+        h.assertTrue(mound.mayOpenWindows(level) && target.equals(picked)
+                && mound.phase6OpenWindow(level, builder, tunnel, side, 120)
+                && !mound.phase6OpenWindow(level, rival, tunnel, side, 120),
                 "No exclusive reservation, stage=" + height + " picked=" + picked + " night=" + mound.mayOpenWindows(level));
-        rival.setPos(Vec3.atCenterOf(top));
-        h.assertTrue(mound.phase6Press(level, builder, top, tunnel, up) == null
-                && builder.isCarrying() && level.getBlockState(top) == first
+        rival.setPos(Vec3.atCenterOf(target));
+        h.assertTrue(mound.phase6Press(level, builder, target, tunnel, side) == null
+                && builder.isCarrying() && level.getBlockState(target) == first
                 && !level.getBlockState(tunnel).getValue(aperture), "Opened on body or spent occupied layer");
         rival.setPos(placedAside);
         int[] touched = {0};
@@ -91,65 +114,123 @@ public final class Phase85PaidFaceTests {
         };
         NeoForge.EVENT_BUS.addListener(interrupt);
         try {
-            h.assertTrue(mound.phase6Press(level, builder, top, tunnel, up) == null && touched[0] == 1
-                    && builder.isCarrying() && level.getBlockState(top) == first
+            h.assertTrue(mound.phase6Press(level, builder, target, tunnel, side) == null && touched[0] == 1
+                    && builder.isCarrying() && level.getBlockState(target) == first
                     && !level.getBlockState(tunnel).getValue(aperture), "Lost claim at actual slit escaped recheck");
         } finally {
             NeoForge.EVENT_BUS.unregister(interrupt);
         }
-        mound.phase6ReleaseWindow(level, builder, tunnel, up);
-        h.assertTrue(top.equals(mound.pickBuildSpot(level, builder)) && mound.phase6OpenWindow(level, builder, tunnel, up, 120),
+        mound.phase6ReleaseWindow(level, builder, tunnel, side);
+        h.assertTrue(target.equals(mound.pickBuildSpot(level, builder)) && mound.phase6OpenWindow(level, builder, tunnel, side, 120),
                 "Lost ability to reserve again");
-        var route = mound.phase6Press(level, builder, top, tunnel, up);
-        var second = level.getBlockState(top);
+        var route = mound.phase6Press(level, builder, target, tunnel, side);
+        var second = level.getBlockState(target);
         h.assertTrue(route != null && !builder.isCarrying() && second.getValue(TermiteMoundBlock.LAYERS) == 2
                 && !level.getBlockState(tunnel).getValue(aperture)
-                && TermiteSandboxSession.ownsWorkFace(level, colony, tunnel),
-                "Did not pay once and close with a route: " + level.getBlockState(tunnel) + " above=" + second);
+                && TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side),
+                "Did not pay once and close with a route: " + level.getBlockState(tunnel) + " target=" + second);
         for (int layers = 3; layers <= 5; layers++) {
-            mound.phase6ReleaseWindow(level, builder, tunnel, up);
+            mound.phase6ReleaseWindow(level, builder, tunnel, side);
             mound.releaseBuildSpot(builder.getUUID());
             builder.setCarriedBlock(Blocks.DIRT.defaultBlockState());
-            h.assertTrue(top.equals(mound.pickBuildSpot(level, builder))
-                    && mound.phase6OpenWindow(level, builder, tunnel, up, 120)
-                    && mound.phase6Press(level, builder, top, tunnel, up) != null && !builder.isCarrying()
-                    && level.getBlockState(top).getValue(TermiteMoundBlock.LAYERS) == layers
+            h.assertTrue(target.equals(mound.pickBuildSpot(level, builder))
+                    && mound.phase6OpenWindow(level, builder, tunnel, side, 120)
+                    && mound.phase6Press(level, builder, target, tunnel, side) != null && !builder.isCarrying()
+                    && level.getBlockState(target).getValue(TermiteMoundBlock.LAYERS) == layers
                     && !level.getBlockState(tunnel).getValue(aperture), "Paid layer or closure failed at " + layers);
         }
-        mound.phase6ReleaseWindow(level, builder, tunnel, up);
+        mound.phase6ReleaseWindow(level, builder, tunnel, side);
         mound.releaseBuildSpot(builder.getUUID());
         builder.setCarriedBlock(Blocks.DIRT.defaultBlockState());
-        h.assertTrue(!TermiteSandboxSession.ownsWorkFace(level, colony, tunnel)
-                && !mound.phase6OpenWindow(level, builder, tunnel, up, 120), "Opened against completed roof");
+        h.assertTrue(!TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side)
+                && !mound.phase6OpenWindow(level, builder, tunnel, side, 120), "Opened against completed face");
 
         // Recreate controlled unfinished target; deliberately suppress neighbor shape updates during
         // the foreign edit so that cleanup cannot rely on automatic aperture closure.
-        level.setBlockAndUpdate(top, Blocks.AIR.defaultBlockState());
-        h.assertTrue(TermiteSandboxSession.press(level, colony, top, second)
-                && top.equals(mound.pickBuildSpot(level, builder))
-                && mound.phase6OpenWindow(level, builder, tunnel, up, 120), "Cannot reserve next paid layer");
+        level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
+        h.assertTrue(TermiteSandboxSession.press(level, colony, target, second)
+                && target.equals(mound.pickBuildSpot(level, builder))
+                && mound.phase6OpenWindow(level, builder, tunnel, side, 120), "Cannot reserve next paid layer");
         Consumer<BlockEvent.NeighborNotifyEvent> replace = event -> {
             if (event.getLevel() == level && event.getPos().equals(tunnel)
                     && level.getBlockState(tunnel).getValue(aperture) && touched[0] == 1) {
                 touched[0]++;
-                level.setBlock(top, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                level.setBlock(top, second, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                level.setBlock(target, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                level.setBlock(target, second, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
         };
         NeoForge.EVENT_BUS.addListener(replace);
         try {
-            h.assertTrue(mound.phase6Press(level, builder, top, tunnel, up) == null && touched[0] == 2
-                    && !TermiteSandboxSession.ownsWorkFace(level, colony, tunnel)
-                    && builder.isCarrying() && level.getBlockState(top) == second
-                    && !level.getBlockState(tunnel).getValue(aperture), "Spent or leaked opening with identical foreign roof: "
-                    + level.getBlockState(tunnel) + " receipt=" + TermiteSandboxSession.ownsWorkFace(level, colony, tunnel));
+            h.assertTrue(mound.phase6Press(level, builder, target, tunnel, side) == null && touched[0] == 2
+                    && !TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side)
+                    && builder.isCarrying() && level.getBlockState(target) == second
+                    && !level.getBlockState(tunnel).getValue(aperture), "Spent or leaked opening with identical foreign face: "
+                    + level.getBlockState(tunnel) + " receipt=" + TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side));
         } finally {
             NeoForge.EVENT_BUS.unregister(replace);
         }
-        mound.phase6ReleaseWindow(level, builder, tunnel, up);
-        h.assertTrue(!mound.phase6OpenWindow(level, builder, tunnel, up, 120), "Reserved against foreign layer");
+        mound.phase6ReleaseWindow(level, builder, tunnel, side);
+        h.assertTrue(!mound.phase6OpenWindow(level, builder, tunnel, side, 120), "Reserved against foreign layer");
         SavannaMod.LOGGER.info("[p85-face] prepared stage={} paid=1->5 returnSteps={} occupied/rival/finished/replacement/claim denied; callbacks={}",
                 height, route.size(), touched[0]);
+        // A neighboring callback can leave a slit occupied after a lease expires.
+        // The wall remains ours, even if a foreign block now covers its outside face.
+        level.setBlock(tunnel, level.getBlockState(tunnel).setValue(aperture, true),
+                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        rival.setPos(Vec3.atCenterOf(target));
+        builder.setPos(placedAside);
+        h.onEachTick(() -> {
+            if (level.getGameTime() % 100 >= 20) return;
+            mound.tick(level);
+            h.assertTrue(level.getBlockState(tunnel).getValue(aperture), "Closed on occupant " + side);
+            rival.setPos(placedAside);
+            mound.tick(level);
+            h.assertTrue(!level.getBlockState(tunnel).getValue(aperture)
+                    && level.getBlockState(target) == second, "Stray slit or altered neighbor " + side);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena", skyAccess = true, timeoutTicks = 200, batch = "home_gallery")
+    public static void phase85HomeGallery(GameTestHelper h) {
+        var level = h.getLevel();
+        TestClock.still(h, 0);
+        var session = TermiteSandboxSession.get(level);
+        session.startLineage(level, h.absolutePos(new BlockPos(32, 30, 24)), TermiteSandboxSession.Kind.LINEAGE);
+        var colony = session.lineageColony(level, false);
+        var nest = colony.nest();
+        var hub = colony.getCenter().below(3);
+        var outer = hub.offset(1, -6, -13);
+        // Recreate the open space under the slab, including a usable ceiling.
+        level.setBlockAndUpdate(outer.above(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(outer, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(outer.below(), Blocks.AIR.defaultBlockState());
+        nest.waysChanged();
+        h.assertTrue(nest.isInside(level, outer), "Missing planned gallery control");
+        h.assertTrue(!nest.isHomeDestination(level, outer), "Ceiling under the platform was selected as home");
+
+        var bend = hub.below(2);
+        var close = bend.east();
+        var far = bend.east(2);
+        for (var cell : java.util.List.of(close, far)) {
+            level.setBlockAndUpdate(cell.above(), Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(cell.below(), Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(cell, Blocks.AIR.defaultBlockState());
+        }
+        level.setBlockAndUpdate(hub.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(bend, Blocks.AIR.defaultBlockState());
+        nest.waysChanged();
+        h.assertTrue(!nest.isHomeDestination(level, far), "Unconnected cave counted as home");
+        level.setBlockAndUpdate(hub.below(), Blocks.AIR.defaultBlockState());
+        nest.waysChanged();
+        h.assertTrue(nest.isHomeDestination(level, far), "Genuine underground gallery lost");
+        level.setBlockAndUpdate(close, Blocks.STONE.defaultBlockState());
+        nest.waysChanged();
+        h.assertTrue(!nest.isHomeDestination(level, far), "Stale connection behind plug");
+        level.setBlockAndUpdate(close, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(far.above(), Blocks.AIR.defaultBlockState());
+        nest.waysChanged();
+        h.assertTrue(!nest.isHomeDestination(level, far), "Exposed shelf counted as a room");
         h.succeed();
     }
 }
