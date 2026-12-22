@@ -171,8 +171,8 @@ public class FoodStore {
         carrier.setCarriedSeed(ItemStack.EMPTY);
         processor.setCarriedSeed(load);
         var phase = processor();
-        UUID fragment = eligibleFirstFragment(load);
-        if (phase != null && fragment != null) phase.transferFirstCut(level, fragment, carrier.getUUID(), processor.getUUID());
+        UUID firstCut = eligibleFirstFragment(load);
+        if (phase != null && firstCut != null) phase.transferFirstCut(level, firstCut, carrier.getUUID(), processor.getUUID());
         releaseStorePlace(carrier.getUUID());
         claimStorePlace(level, processor.getUUID());
         waiting = null;
