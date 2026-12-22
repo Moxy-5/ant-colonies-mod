@@ -37,6 +37,8 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
 - The savanna trees' leaves are nothing to it, in its routes and to its body (`AfricanElephantEntity.asks`): a crown 4 blocks
   up would else be a wall. Wood stops it, and so do Minecraft's own leaves.
 - Neon's slow step up and down a block plays where its whole body has room to land; on rough ground it takes the plain step.
+- Cost: 0.04 to 0.08 ms an elephant a tick. Picking the herds' places adds at most about 0.3 s to 2,048 blocks of new land
+  (the warthogs' and impala's take 0.7 to 3.6 s), on the background thread that makes land.
 
 ## Not for now
 

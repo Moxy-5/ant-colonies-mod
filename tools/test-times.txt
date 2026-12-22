@@ -42,6 +42,7 @@ abullfrogleftwithoutgravitygetsitback 0.25
 abullfrogpuffsupandbitesaplayerwhostaysclose 0.05
 abullfrogtonguesalandedfly 0.29
 abullfrogtonguesfliesonlyfromacloudinreach 0.43
+abullpushesoveronetreewherethereareenough 0.03
 abullseesoffacrocodilewithabluffnotafight 0.22
 abullsharkpatrolsthedeepwaterandkeepsofftheshelf 0.01
 abullunderalowbranchstepstheoldway 0.23
