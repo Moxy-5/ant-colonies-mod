@@ -102,6 +102,13 @@ public class RemainsEntity extends Entity implements GeoEntity {
 
     /** Added to an impala carcass's look: it wore the golden coat. */
     public static final int GOLDEN = 8;
+    /** Added to an impala carcass's look: it lies as the lioness's catch leaves it ({@code dead_limp}), not in {@code dead}. */
+    public static final int LIMP = 16;
+
+    /** Whether it lies in {@code dead_limp} ({@link #LIMP}). */
+    public boolean limp() {
+        return kind() == Kind.IMPALA && (look() & LIMP) != 0;
+    }
 
     /** Whether this is a land animal's carcass (its own model in its death pose), not a fish's remains or a bolus. */
     public boolean carcass() {
@@ -339,12 +346,25 @@ public class RemainsEntity extends Entity implements GeoEntity {
     /** A carcass's pose in the buffalo's spot table (its death's last frame, {@code tools/spots.py}): its feeding spots lie there. */
     public static final String CARCASS_POSE = "carcass";
 
+    /** The table with the spots lions feed at on such a body (its animal's own), or null: they feed on none like it. */
+    @Nullable
+    public com.antcolonies.entity.body.Spots feedTable() {
+        return switch (kind()) {
+            case BUFFALO -> BuffaloEntity.SPOTS;
+            case IMPALA -> ImpalaEntity.SPOTS;
+            default -> null;
+        };
+    }
+
     /**
-     * A feeding spot of a buffalo's carcass (the Motion Studio phase 3, step 5): where it is in the world, on the carcass's
+     * A feeding spot of a buffalo's or an impala's carcass (the Motion Studio phase 3, step 5): where it is in the world, on the carcass's
      * drawn body as it lies (the buffalo's spot table, drawn as {@code RemainsRenderer} draws the carcass: the living
      * buffalo's size and place).
      */
     public Vec3 spotAt(int spot) {
+        if (kind() == Kind.IMPALA) {
+            return com.antcolonies.entity.body.Spots.world(ImpalaEntity.SPOTS.at(spot, CARCASS_POSE, 0, false), position(), getYRot(), drawnSize(), 0.0);
+        }
         return com.antcolonies.entity.body.Spots.world(BuffaloEntity.spotsFor(size()).at(spot, CARCASS_POSE, 0, false), position(), getYRot(),
                 BuffaloEntity.MODEL_SCALE * size(), BuffaloEntity.DRAW_AHEAD_PX);
     }
@@ -554,10 +574,11 @@ public class RemainsEntity extends Entity implements GeoEntity {
         controllers.add(new AnimationController<>(this, "pose", 0,
                 state -> kind() == Kind.BUFFALO || kind() == Kind.WARTHOG || kind() == Kind.ELEPHANT ? state.setAndContinue(CARCASS)
                         : kind() == Kind.GEMSBOK ? state.setAndContinue(look() == GemsbokEntity.Look.CALF.ordinal() ? CALF : CARCASS)
-                        : kind() == Kind.IMPALA ? state.setAndContinue(DEAD) : PlayState.STOP));
+                        : kind() == Kind.IMPALA ? state.setAndContinue(limp() ? LIMP_DEAD : DEAD) : PlayState.STOP));
     }
 
-    private static final RawAnimation CARCASS = RawAnimation.begin().thenLoop("carcass"), CALF = RawAnimation.begin().thenLoop("carcass_calf"), DEAD = RawAnimation.begin().thenPlayAndHold("dead");
+    private static final RawAnimation CARCASS = RawAnimation.begin().thenLoop("carcass"), CALF = RawAnimation.begin().thenLoop("carcass_calf"), DEAD = RawAnimation.begin().thenPlayAndHold("dead"),
+            LIMP_DEAD = RawAnimation.begin().thenPlayAndHold("dead_limp");
 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
