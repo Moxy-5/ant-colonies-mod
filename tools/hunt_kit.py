@@ -332,6 +332,10 @@ class Actor:
             self.rig = lion_anims.LionRig(self.bones, "lioness" if name == "lioness" else "male")
             self.seg = {t: tuple(f"leg_{t}_{k}" for k in ("1", "2", "paw")) for t in ("fl", "fr")}
             self.seg.update({t: tuple(f"leg_{t}_{k}" for k in ("1", "2", "3", "paw")) for t in ("bl", "br")})
+        elif "fl_upper" in self.piv:                                  # (the gemsbok: its feet are steered, it needs no rig here)
+            self.rig = None
+            self.seg = {t: tuple(f"{t}_{k}" for k in ("upper", "lower", "hoof")) for t in ("fl", "fr")}
+            self.seg.update({t: tuple(f"{t}_{k}" for k in ("thigh", "gaskin", "shin", "hoof")) for t in ("bl", "br")})
         else:
             import impala_anims
             import warthog_anims
@@ -339,6 +343,8 @@ class Actor:
             self.seg = {t: self.rig.legs[t]["names"] for t in self.rig.legs}
         self.home = {t: self.piv[s[-1]] for t, s in self.seg.items()}      # each foot joint's place at rest (model px)
         self.trunk = {t: self.parent[s[0]] for t, s in self.seg.items()}
+        self.leg_of = {b: t for t, s in self.seg.items() for b in s}      # which leg a bone belongs to
+        self.trunk_bone = "body" if self.rig is None or self.cat else "waist"
         self._chains = {}
 
     # where things are
@@ -406,7 +412,7 @@ class Actor:
         """Shifts the whole body so point q of bone (None: its pivot) is at the stage point at: her hips over her hind feet
         as she rears, a shoulder on the ground as it rolls."""
         d = vsub(self.to_local(place, at), self.local(pose, bone, q))
-        add(pose, "body" if self.cat else "waist", position=d)      # (its parents never turn, so this shift is the stage's)
+        add(pose, self.trunk_bone, position=d)                      # (its parents never turn, so this shift is the stage's)
 
     def facing(self, place):
         """The stage turn of a body at this place."""
@@ -424,10 +430,6 @@ class Actor:
         P = mat_mul(self.facing(place), self.fk(pose, par)[1]) if par else self.facing(place)
         r = list(rot(mat_mul(transpose(P), m)))
         pose.setdefault(bone, {})["rotation"] = nearest_turn(r, pose.get(bone, {}).get("rotation", [0.0] * 3))
-
-    @property
-    def trunk_bone(self):
-        return "body" if self.cat else "waist"
 
     def drop(self, pose, place, sink=0.4, only=None):
         """The body let down (or lifted) till it lies on the ground."""
@@ -1121,7 +1123,7 @@ def _ease_one(job):
         if not hits or r == rounds:
             break
         t = m.story(k / 20.0)
-        dofs = m.DOFS + [d for d in m.LEGS if film.feet[d[0]].down(t, d[1][4:6]) < 0.5]
+        dofs = m.DOFS + [d for d in m.LEGS if film.feet[d[0]].down(t, film.feet[d[0]].a.leg_of[d[1]]) < 0.5]
         for key, v in ease_apart({"a": m.A, "b": m.B}, {"a": a, "b": b}, hits, dofs).items():
             x[key] = [p + q for p, q in zip(x.get(key, [0.0] * 3), v)]
     return k, x, left
