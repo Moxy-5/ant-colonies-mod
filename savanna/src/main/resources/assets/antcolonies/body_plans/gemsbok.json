@@ -1,0 +1,252 @@
+{
+ "model": "gemsbok",
+ "about": "Gemsbok / southern oryx (Oryx gazella), Neon's bull, cow and calf on one 31-bone rig (docs/handoff/gemsbok.md). The trunk is one stiff bone, so its life is in the neck, the legs and the tail. No soft joints here on purpose: they would change how the game draws it. The calf's small model has a plan of its own (gemsbok_baby).",
+ "family": "upright_four_legs",
+ "root": "root",
+ "forebody": "body",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "jaw"
+  ]
+ },
+ "chain": [
+  "head",
+  "neck_mid",
+  "neck_base",
+  "body",
+  "tail_base",
+  "tail_mid",
+  "tail_tip"
+ ],
+ "legs": {
+  "l1": [
+   "fl_upper",
+   "fl_lower",
+   "fl_hoof"
+  ],
+  "r1": [
+   "fr_upper",
+   "fr_lower",
+   "fr_hoof"
+  ],
+  "l2": [
+   "bl_thigh",
+   "bl_gaskin",
+   "bl_shin",
+   "bl_hoof"
+  ],
+  "r2": [
+   "br_thigh",
+   "br_gaskin",
+   "br_shin",
+   "br_hoof"
+  ]
+ },
+ "gaits": {
+  "about": "The game picks its gait in GemsbokEntity.animate by its own numbers and does not read these yet: 'from', 'min' and 'max' are those same numbers in this plan's units. checks.walks holds the strides measured from the clips (the middle speed of the planted hooves, all four, 2026-12-22).",
+  "order": [
+   "animation.gemsbok.walk",
+   "animation.gemsbok.trot",
+   "animation.gemsbok.gallop"
+  ],
+  "animation.gemsbok.walk": {
+   "min": 0.7,
+   "max": 2.6
+  },
+  "animation.gemsbok.trot": {
+   "from": 35.2,
+   "min": 0.7,
+   "max": 1.4
+  },
+  "animation.gemsbok.gallop": {
+   "from": 76.8,
+   "min": 0.85,
+   "max": 1.6
+  }
+ },
+ "postures": {
+  "standing": {
+   "hold": "animation.gemsbok.idle"
+  },
+  "lying": {
+   "hold": "animation.gemsbok.rest_loop",
+   "down": "animation.gemsbok.rest_start",
+   "up": [
+    "animation.gemsbok.rest_end"
+   ],
+   "clips": [
+    "animation.gemsbok.sleep_loop"
+   ]
+  }
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "neck_base": "neck_base",
+  "neck_mid": "neck_mid",
+  "head": "head",
+  "jaw": "jaw",
+  "tongue": "tongue",
+  "pupil_l": "pupil_l",
+  "pupil_r": "pupil_r",
+  "lid_l": "lid_l",
+  "lid_r": "lid_r",
+  "ear_l": "ear_l",
+  "ear_r": "ear_r",
+  "horns": "horns",
+  "fl_upper": "fl_upper",
+  "fl_lower": "fl_lower",
+  "fl_hoof": "fl_hoof",
+  "fr_upper": "fr_upper",
+  "fr_lower": "fr_lower",
+  "fr_hoof": "fr_hoof",
+  "bl_thigh": "bl_thigh",
+  "bl_gaskin": "bl_gaskin",
+  "bl_shin": "bl_shin",
+  "bl_hoof": "bl_hoof",
+  "br_thigh": "br_thigh",
+  "br_gaskin": "br_gaskin",
+  "br_shin": "br_shin",
+  "br_hoof": "br_hoof",
+  "tail_base": "tail_base",
+  "tail_mid": "tail_mid",
+  "tail_tip": "tail_tip"
+ },
+ "checks": {
+  "about": "Offline checks (tools/clip_check.py). The 15 clips that were there first are Neon's and are left as they are; the faults the checker finds in them are listed in docs/plans/gemsbok.md.",
+  "px": 0.0625,
+  "animations": "gemsbok",
+  "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/GemsbokEntity.java",
+  "blend": 4,
+  "feet_parts": [
+   "hoof"
+  ],
+  "feet_free": [
+   "animation.gemsbok.walk",
+   "animation.gemsbok.trot",
+   "animation.gemsbok.gallop",
+   "animation.gemsbok.horn_threat",
+   "animation.gemsbok.horn_charge",
+   "animation.gemsbok.horn_gore",
+   "animation.gemsbok.rest_start",
+   "animation.gemsbok.rest_loop",
+   "animation.gemsbok.sleep_loop",
+   "animation.gemsbok.rest_end",
+   "animation.gemsbok.death",
+   "animation.gemsbok.death_grown"
+  ],
+  "tuck_ok": [
+   "animation.gemsbok.rest_start",
+   "animation.gemsbok.rest_loop",
+   "animation.gemsbok.sleep_loop",
+   "animation.gemsbok.rest_end",
+   "animation.gemsbok.death",
+   "animation.gemsbok.death_grown"
+  ],
+  "feet_up_ok": {
+   "animation.gemsbok.rest_start": "*",
+   "animation.gemsbok.rest_loop": "*",
+   "animation.gemsbok.sleep_loop": "*",
+   "animation.gemsbok.rest_end": "*",
+   "animation.gemsbok.death": "*",
+   "animation.gemsbok.death_grown": "*"
+  },
+  "body_bones": [
+   "body"
+  ],
+  "walks": {
+   "animation.gemsbok.walk": 12.6,
+   "animation.gemsbok.trot": 47.2,
+   "animation.gemsbok.gallop": 98.4,
+   "animation.gemsbok.horn_charge": 103.2
+  },
+  "switches": [
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.walk"
+   ],
+   [
+    "animation.gemsbok.walk",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.walk",
+    "animation.gemsbok.trot"
+   ],
+   [
+    "animation.gemsbok.trot",
+    "animation.gemsbok.walk"
+   ],
+   [
+    "animation.gemsbok.trot",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.gallop",
+    "animation.gemsbok.trot"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.gallop",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.graze"
+   ],
+   [
+    "animation.gemsbok.graze",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.drink"
+   ],
+   [
+    "animation.gemsbok.drink",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.horn_threat"
+   ],
+   [
+    "animation.gemsbok.horn_threat",
+    "animation.gemsbok.horn_charge"
+   ],
+   [
+    "animation.gemsbok.horn_charge",
+    "animation.gemsbok.horn_gore"
+   ],
+   [
+    "animation.gemsbok.horn_gore",
+    "animation.gemsbok.horn_threat"
+   ],
+   [
+    "animation.gemsbok.horn_gore",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.graze",
+    "animation.gemsbok.walk"
+   ],
+   [
+    "animation.gemsbok.graze",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.death_grown"
+   ]
+  ]
+ },
+ "verify": {
+  "models": [
+   "gemsbok_female"
+  ]
+ }
+}
