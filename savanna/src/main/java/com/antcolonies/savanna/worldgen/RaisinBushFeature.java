@@ -372,15 +372,24 @@ public class RaisinBushFeature extends Feature<NoneFeatureConfiguration> {
         return out;
     }
 
-    /** The pieces of every structure new land has planned in the 3 by 3 chunks round this one, whether they are put up yet or not. */
+    /**
+     * The pieces of every structure new land has planned in the 3 by 3 chunks round this one, whether they are put up yet or
+     * not. Always in the same order (BUGS 696): a chunk's own table of structures changes its order from launch to launch, and
+     * the bushes, laid tree after tree with one set of dice, came out otherwise in the same world.
+     */
     static void pieces(WorldGenLevel level, int x0, int z0, java.util.function.Consumer<StructurePiece> each) {
         int midX = x0 >> 4, midZ = z0 >> 4;
         Map<Structure, LongSet> seen = new HashMap<>();
+        var kinds = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (int cx = midX - 1; cx <= midX + 1; cx++) {
             for (int cz = midZ - 1; cz <= midZ + 1; cz++) {
                 ChunkAccess chunk = level.getChunk(cx, cz, ChunkStatus.STRUCTURE_REFERENCES);
-                for (Map.Entry<Structure, LongSet> refs : chunk.getAllReferences().entrySet()) {
-                    for (long at : refs.getValue()) {
+                List<Map.Entry<Structure, LongSet>> ordered = new ArrayList<>(chunk.getAllReferences().entrySet());
+                ordered.sort(java.util.Comparator.comparingInt(refs -> kinds.getId(refs.getKey())));
+                for (Map.Entry<Structure, LongSet> refs : ordered) {
+                    long[] places = refs.getValue().toLongArray();
+                    java.util.Arrays.sort(places);
+                    for (long at : places) {
                         ChunkPos from = new ChunkPos(at);
                         if (Math.max(Math.abs(from.x - midX), Math.abs(from.z - midZ)) > BuffaloHerds.START_LOOK
                                 || !seen.computeIfAbsent(refs.getKey(), k -> new LongOpenHashSet()).add(at)) {
