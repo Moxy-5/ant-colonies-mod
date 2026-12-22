@@ -6,7 +6,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
 
 **What every animal still lacks (babies, food, homes, behaviours, clips): `docs/plans/babies-and-life-roundup.md` (checked 2026-12-10); its Part 1 table is the newest word on each animal's young.**
 
-**Which land each animal lives in (the seven savanna lands and the two rivers): `docs/plans/animal-lands.md`, "Step 3, as built". The one table in the code is `animal/LandShares`: a new land animal gets a row there first. The herds of the rocky steppe and the red thornveld wait for the user's call.**
+**Which land each animal lives in (the seven savanna lands and the two rivers): `docs/plans/animal-lands.md`, "Step 3, as built". The one table in the code is `animal/LandShares`: a new land animal gets a row there first.**
 
 **Rule: every animal that should spawn by itself gets the spawning check list (user, 2026-11-16, "this spawning group glitch keeps happening ... make a rule for all future sessions").** Three animals in a row looked fine with spawn eggs and never spawned in the world (the crocodile twice, BUGS 218, then the crab and snail, BUGS 224), because eggs, `/summon` and a test's `helper.spawn` skip every check the world's own spawner makes. So, for every new animal (or any change to one's spawning), before calling it built:
 1. **Pick its spawning group on purpose and write it in the table below.** A group's cap is shared by every kind in it, and kinds kept near the player (the river groups keep theirs within 96 blocks) fill it for good. A rare kind never shares a group with a common kept one; a kind gets its own group when it would. New groups go in `META-INF/enumextensions.json` and `registry/SavannaMobCategories`.

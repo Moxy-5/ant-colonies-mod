@@ -1,4 +1,4 @@
-# Which animal lives in which land (planned 2026-12-19; steps 1 to 3 built, but for the herds on two lands)
+# Which animal lives in which land (planned 2026-12-19; steps 1 to 3 built)
 
 The user, 2026-12-19: "lets make a plan to divide the spawn biome of each animal and what they would need in that new
 biome to function. The only thing I could think of are trees, like the bees maybe an issue, but I don't know. I just think
@@ -205,7 +205,7 @@ find patches of each land from the biome noise, make each (17 by 17 chunks), cou
 
 | # | The gap | Who it hits | Where | What to do (my pick) |
 |---|---|---|---|---|
-| G13 | Herds and families are laid where there is nothing to graze | impala, buffalo, warthog | steppe, thornveld | Step 3's shares: no herds on the steppe; on the thornveld only warthogs (the melons). Or grass for them there, as the plains got: the user's call |
+| G13 | Herds and families are laid where there is nothing to graze | impala, buffalo, warthog | steppe, thornveld | Step 3's shares: no herds on the steppe; on the thornveld only warthogs (the melons). Or grass for them there, as the plains got. **Built 2026-12-21, the user: take them off** |
 | G14 | Floodplain hives have 15 flower points | bees | floodplain | Fewer hives there, or let the river lily patches be bigger; to weigh in step 4 |
 
 ## Step 2, as built (2026-12-21)
@@ -228,10 +228,10 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
 
 | Animal | Woodland | Open wood | Floodplain | Gold plains | Flats | Thornveld | Steppe |
 |---|---|---|---|---|---|---|---|
-| Impala | 1 | 1 | 0.5 | 1 | 0 | 1 (waits) | 1 (waits) |
-| Warthog | 0.5 | 1 | 0.5 | 0.5 | 0 | 1 (waits) | 1 (waits) |
-| Cape buffalo | 1 | 1 | 0 | 0.5 | 0 | 1 (waits) | 1 (waits) |
-| Lion | 1 | 1 | 0 | 1 | 0 | 1 (waits) | 1 (waits) |
+| Impala | 1 | 1 | 0.5 | 1 | 0 | 0 | 0 |
+| Warthog | 0.5 | 1 | 0.5 | 0.5 | 0 | 0.5 | 0 |
+| Cape buffalo | 1 | 1 | 0 | 0.5 | 0 | 0 | 0 |
+| Lion | 1 | 1 | 0 | 1 | 0 | 0 | 0 |
 | African elephant (its own session's pick) | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | King baboon spider | 0.2 | 0.5 | 0 | 1 | 0 | 0.5 | 0 |
 | Martial eagle | 1 | 1 | 0 | 2 | 0 | 1 | 1 |
@@ -250,9 +250,11 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
 | Death's-head hawk moth | 0.5 | 0.2 | 0.5 | 0 | 0 | 1 | 0.2 |
 | Cicada, field cricket | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 
-- **"Waits"** is the user's call on G13: no herds or lions on the steppe and only warthogs (0.5) on the thornveld (my
-  pick), or keep them and grow green grass there. Until then those two lands keep their herds as they were. If the herds
-  go, `DryGroundTests` must change too: it holds that the steppe is warthog land.
+- **No herds or lions on the steppe and the thornveld** (G13, the user, 2026-12-21: "Take them off"): there is no green
+  grass for them. The thornveld keeps half the warthogs, for its melons. Not for now, not never: with green grass there,
+  as the plains got, their rows can go up again.
+  Counted after (2 seeds, a patch a land each, 2026-12-21): no impala, buffalo, warthog or lion on the steppe; on the
+  thornveld 12 warthogs and none of the others.
 - **Hunters and their prey:** the cheetah only on the plains, with the impala. A pride is laid only by a pan that gets a
   buffalo herd, so where herds are fewer, prides are too. Hares live in every land that has eagles.
 - **Other than first drawn, by the survey:** bees on the plains and the steppe (their flowers feed a hive), few on the
@@ -262,7 +264,7 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
 - **Checked:** 28 game tests (each spawner animal comes by the world's own checks in its lands and in no other; the
   places for herds, families and burrows are about as far apart as before), and the full build.
 - **Counted in new land** (the survey again on step 1's three seeds, `docs/soaks/land-survey-2026-12-21.txt`; to a square
-  of 1,000 by 1,000 blocks, before and after):
+  of 1,000 by 1,000 blocks, before and after; counted before the herds left the thornveld and the steppe):
 
 | | Woodland | Open wood | Floodplain | Gold plains | Flats | Thornveld | Steppe |
 |---|---|---|---|---|---|---|---|
@@ -301,6 +303,8 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
 1. ~~The deadwood flats stay empty~~ **Call made (2026-12-21):** hyenas and vultures live on them; the user: "yes, put them on the flats". The
    gemsbok already does.
 2. ~~Grazers eat gold grass in the dry lands~~ **Call made (2026-12-19):** no; the user: "lets just add more green grass to the golden fields just not a bright green a pleasant look I need impalas to be there im gonna add cheetahs and other things there pivotal to the ecosystem". Built the same day.
+3. ~~Herds on the rocky steppe and the red thornveld~~ **Call made (2026-12-21):** the user: "Take them off". Only some
+   warthogs stay, on the thornveld.
 
 ## Not sure yet
 
