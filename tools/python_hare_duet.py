@@ -1,24 +1,18 @@
-"""The Lookout: the African rock python takes a scrub hare (2026-12-22, one duet, two clips; docs/plans/python-hunt.md).
+"""The Freeze: the African rock python takes a scrub hare (2026-12-22, one duet, two clips; docs/plans/python-hunt.md).
 
-A careful hare hears something far off and hops up on a log to look out for it. It checks everything but what it stands on.
+What normally happens, and nothing else (the user on the first story, a hare that climbed the snake: "unrealistic and rare").
+The snake lies beside the way the hare comes. Holding still is the hare's one answer to fear, and the snake is better at it.
 
-  0.00  the python lies in its idle; the hare sits beside its thick middle in its own
-  0.55  a sound, far off: both ears; a look at the log; 1.25 the hop up
-  1.95  it stands as tall as a hare can: a long look left, a look right. From 2.45 the log's head lifts and rolls back
-        along its own neck behind it, slow as a clock hand
-  3.60  nothing out there. It softens, licks a paw; 4.02 the back under it swells with a breath, and the paw stops
-  4.30  one ear turns back alone; the tongue touches it; 4.85 the head turns: nose to nose. Nothing moves but the tongue
-  5.80  straight up. The strike goes through where it stood, and lays the neck round in a loop
-  6.42  straight up comes straight down: into the loop, and the loop shuts. No bite: the coil is the one hold
-  6.60  one squeeze; one ear falls; the other turns once more to that far sound, and then it falls too
-  9.02  the mouth comes over from above and takes it by the face; it is lifted out of the ring, hanging
- 9.72  the neck winds up; 10.2 tossed clear, 10.55 caught head first; three gulps, the two long feet last; 11.56 gone (consume_b)
- 12.40  the lump runs down and the snake lies down along the ground on its old line; the lump stops where the hare stood: the
-        same place, one floor lower. One breath out, the tongue. A log
-
-Stage: the python's model root in the middle (it lies as in its idle and never leaves its line behind its middle), the hare's
-place moves with it. The python's laying is written as target layings its pieces reach each in its own time (LAY); the hare
-stands on solved feet until it leaps, then its whole body is flown, held in the ring and at last held in the mouth.
+  0.00  the python lies in its idle; the hare hops in and feeds just off its snout, its back to it
+  1.35  the hare's head goes down, and the snake's neck draws back a little; 2.3 the hare looks up: the snake is a log
+  3.15  down again, and it draws back all the way
+  4.05  one ear turns. Head up, and it freezes, lower and lower. Nobody moves for more than a second
+  5.50  nothing. The nose starts again, the ears ease, one more bite
+  6.06  the strike: teeth in the nape at 6.16, and in the same movement it is dragged back and the coil is round it
+  6.80  it kicks, less each time; every time it stops, the coil closes. One ear falls, 8.4 the other. A long still hold
+  9.15  the coil opens; the head goes round to its nose, the tongue first
+ 10.30  head first, flat on the ground, in slow pulls of different sizes, the long feet last; 13.05 gone (consume_b)
+ 13.20  it lies out straight again with the lump in it. One breath, the tongue. A log
 
 python tools/python_hare_duet.py export            the clips, the body plan's duet, the duet table
 python tools/python_hare_duet.py board out.png t,t,t [cams] [black] [wide] [x,y,z]      moments, from the maker (no files)
@@ -43,17 +37,12 @@ from motion_kit import pulse  # noqa: E402
 from python_hare_kit import Hare, Snake, clip_board, facing, film, through  # noqa: E402
 from python_hare_kit import keys as S_keys  # noqa: E402
 
-LEN, GONE = 14.9, 11.56
+LEN, GONE = 15.4, 13.05
 RATE = 40
 S, H = Snake(), Hare()
 O = (0.0, 0.0, 0.0)
 REST = S.moved(S.idle, 29)
 LINE = [[p[0], p[2]] for p in S.joints(S.idle)]
-
-
-def tail_from(k):
-    """The idle's own line from joint k back: that part never moves."""
-    return LINE[k:]
 
 
 # --- the python: layings, and how it goes from one to the next ----------------------------------------------------------
@@ -96,119 +85,150 @@ def ring(c, r, a0, a1, step=30):
             for i in range(n + 1)]
 
 
-RING = (-2.6, -4.0)
-BEHIND = lay([[-7.5, -20], [-10.5, -27], [-6.5, -35], [0.5, -34], [3.6, -25.5]], 9, [(0, 12), (10, 12.5), (20, 8.5), (32, 1.5), (42, 0), (128, 0)])
-RISE = [(24, 12.6), (31, 8.4), (37, 4.8), (43, 2.0), (49, 0.3), (52, 0), (128, 0)]      # it leaves the ground in a curve, not at a corner
-NOSE = lay([[1.6, -18.5], [-2.2, -24.5], [-5.6, -30.5], [-3.5, -36], [1.5, -34], [3.4, -27], LINE[9], LINE[10]], 11, [(0, 18.5), (11, 18.5), *RISE])
-WOUND = lay([[0.6, -22.5], [-3.6, -28], [-8.2, -32.5], [-6, -39], [1.0, -36.5], [3.8, -28], LINE[9], LINE[10]], 11, [(0, 17), (11, 17), *RISE])
-MISS = lay([[2, 2], [-5, -4], [-10, -14], [-7, -24], [0, -26], [4.5, -19]], 11, [(0, 13), (12, 12), (23, 6.5), (35, 1.5), (45, 0), (128, 0)])
-WIDE = lay([[2.0, 7.5], [-1.0, 14], [-7, 15.5], [-11.8, 9.5], *ring(RING, 9.4, 172, 350)], 17,
-           [(0, 12), (11, 12.5), (20, 9), (32, 2.6), (42, 0), (128, 0)])
-HOLD = lay([[-1.5, 4], [-1, 11], [-5, 15], [-9.6, 11], [-10.6, 4], *ring(RING, 7.2, 170, 350)], 17,
-           [(0, 14), (11, 14.5), (20, 10), (32, 3), (42, 0), (128, 0)])
-FRONT = [(33, 5), (43.6, 0), (128, 0)]
-FACE = lay([[-2.5, 0], [-2.5, 10], [-2.8, 15], [-6, 18.5], [-9.8, 14], [-10.6, 5]], 9, [(0, 12), (10.5, 13.5), (17, 13), (25, 8.5), *FRONT], HOLD)
-TAKEN = lay([[-2.5, -8], [-2.5, 2], [-2.9, 8], [-6, 12.5], [-9.8, 10], [-10.6, 3]], 9, [(0, 10.0), (10.5, 12.2), (17, 12.6), (25, 8.6), *FRONT], HOLD)
-STAND = [(31, 9.2), (35.2, 5.2), (39.4, 2.0), (43.6, 0), (128, 0)]
-UPWARD = [[-2.8, -18], [-3.0, -8], [-3.6, -1.8], [-5.8, 2.0], [-8.8, 1.6], [-9.7, -1.2]]
-LIFT = lay([[-2.6, -18], [-2.8, -8], [-3.4, -1.5], [-5.8, 2.6], [-8.8, 1.8], [-9.7, -1.2]], 9, [(0, 24.5), (10.5, 25.5), (16, 24.5), (24, 17), *STAND], HOLD)
-DIP = lay([[-2.6, -18], [-2.8, -8], [-3.2, 0], [-5.8, 4.0], [-9.0, 2.8], [-9.9, -1.0]], 9, [(0, 20.5), (10.5, 23), (16, 22.2), (24, 15.6), *STAND], HOLD)
-TOSS = lay(UPWARD, 9, [(0, 37), (10.5, 27.5), (15, 23.5), (24, 15.8), *STAND], HOLD)
-CATCH = lay(UPWARD, 9, [(0, 33), (10.5, 24.6), (15, 21.2), (24, 14.6), *STAND], HOLD)
-SINK = lay([[-1.5, 4], [-1, 10], [-5, 14], [-9.2, 10.5], [-10.4, 4]], 9, [(0, 11), (11, 11.5), (20, 9), (30, 4.5), (43.6, 0), (128, 0)], HOLD)
+BITE, T_LET = 6.16, 9.2                                               # the teeth in; the teeth out
+C = (-5.0, -40.0)                                                     # where it is held
+AX = -7.5                                                             # the line the hare lies on to be eaten
 
+
+def ahead(sp, dx, dz):
+    j, x, z = sp["at"]
+    return {**sp, "at": (j, x + dx, z + dz)}
+
+
+def path(pts, lift, start=0.0):
+    return S.moved(S.along(through(pts), lift, start), 29)
+
+
+GROUND = [(20, 1.2), (34, 0), (128, 0)]
+READY = lay([[-6.4, -60], [-6.4, -47], [-9.8, -42], [-11.5, -36], [-6, -32], [0.5, -33], [4.5, -28]], 10, [(0, 3.4), (11, 3.8), (22, 2.0), (34, 0), (128, 0)])
+HALF = S.blend(REST, READY, 0.5)
+HALF["y"] = [0.62 * v for v in READY["y"]]
+STRIKE = ahead(lay([[-6.2, -90], [-6.3, -60], [-6.2, -45], [-5.2, -36]], 9, [(0, 6.4), (11, 5.8), (24, 3.0), (38, 0), (128, 0)]), 0.0, -14.5)
+back = [[1.5, -8], [4.0, -2], [2.0, 6], [-3, 14], [-5, 22], [-3, 31], [1, 40], [4, 50], [5, 62], [4, 80]]
+HOLD = path([[C[0] + 1.2, C[1] - 4], [C[0] + 1.4, C[1] + 6], [C[0] + 0.4, C[1] + 11.5], [C[0] - 3.4, C[1] + 13], [C[0] - 7.0, C[1] + 9.5], *ring(C, 7.6, 180, 380, 25)[1:], *back],
+            [(0, 11.0), (10.5, 11.4), (18, 9.8), (27, 5.4), (37, 1.4), (44, 0), (128, 0)])
+OPEN_PTS = [[AX, C[1] - 8], [AX, C[1] - 17.5], [AX + 2.2, C[1] - 23.5], [AX + 8, C[1] - 25.5], [AX + 13.6, C[1] - 22], [AX + 15, C[1] - 14], [AX + 13.5, C[1] - 4],
+            [C[0] + 7.5, C[1] + 8], [C[0] + 4, C[1] + 17], [C[0] + 1, C[1] + 27], [-1.5, 0], [0, 12], [2, 26], [3, 60]]
+LOW = [(0, 1.6), (10.5, 1.6), (20, 0.6), (30, 0), (128, 0)]
+OPEN = path([[AX, C[1] + 40], *OPEN_PTS], LOW, start=48.0)
+
+
+def eaten(d, g=0.0):
+    """Over the hare by d px: the whole snake slides along its own line; its head up by g, the lower jaw under the hare."""
+    return path([[AX, C[1] + 40], *OPEN_PTS], [(0, 1.6 + g), (10.5, 1.6 + 0.9 * g), (19, 0.6 + 0.4 * g), (30, 0), (128, 0)], start=48.0 - d)
+
+
+# how far the lips have gone over it, from its nose: slow pulls, no two alike
+PULLS = [(10.36, 0.24, 2.6), (10.70, 0.2, 1.8), (10.98, 0.26, 2.6), (11.34, 0.2, 1.7), (11.62, 0.26, 2.6), (12.0, 0.22, 2.2), (12.32, 0.24, 3.0), (12.66, 0.34, 4.5)]
+
+
+def over(t):
+    return sum(px * mk.ease(clamp((t - t0) / dt)) for t0, dt, px in PULLS)
+
+
+DONE = eaten(over(LEN))
+TIP = S.joints(DONE)[29]
+END = (0.0, TIP[2] - S.joints(S.idle)[29][2] + 5.0, 0.0)               # where its root is when it lies straight again
+LAST = ahead(REST, END[0], END[1])
 
 # (from, to, laying, how much of the time the wave takes from the head back (0 all at once; - from the body forward), over px)
 LAY = [
-    (2.45, 4.55, BEHIND, 0.45, 60), (3.9, 5.1, NOSE, 0.2, 60), (5.1, 5.72, WOUND, -0.3, 60),
-    (5.80, 5.96, MISS, -0.2, 60), (5.97, 6.32, WIDE, 0.25, 90), (6.29, 6.52, HOLD, 0.2, 90),
-    (8.1, 8.62, FACE, 0.1, 60), (8.72, 9.0, TAKEN, 0.0, 60), (9.04, 9.62, LIFT, 0.2, 60), (9.72, 9.96, DIP, 0.2, 60),
-    (9.95, 10.24, TOSS, -0.3, 60), (10.52, 10.68, CATCH, 0.2, 60), (10.82, 10.98, TOSS, 0.2, 60), (11.0, 11.2, CATCH, 0.2, 60),
-    (11.42, 11.58, TOSS, 0.2, 60), (11.85, 12.6, SINK, 0.2, 60), (12.4, 14.1, REST, 0.0, 80),
+    (1.45, 2.2, HALF, 0.1, 60), (3.25, 3.95, READY, 0.1, 60), (6.06, 6.19, STRIKE, -0.15, 60), (6.2, 6.72, HOLD, 0.45, 80),
+    (9.2, 10.2, OPEN, 0.15, 60),
 ]
+T_EAT, T_OUT = 10.3, 13.2
+LIFTS = [(6.14, 6.66, 7.5, 0.0, 30.0), (9.3, 10.05, 7.0, 0.0, 26.0)]                                 # (from, to, px, about s, wide): carried over what lies there
+
+
+def go(out, sp, w):
+    n = 360.0 * round((out["yaw"][28] - sp["yaw"][28]) / 360.0)
+    f = w(128.0)
+    return {"yaw": [a + (b + n - a) * w(S.s[k]) for k, (a, b) in enumerate(zip(out["yaw"], sp["yaw"]))],
+            "y": [a + (b - a) * w(S.s[j]) for j, (a, b) in enumerate(zip(out["y"], sp["y"]))],
+            "at": (29, *[out["at"][i] + (sp["at"][i] - out["at"][i]) * f for i in (1, 2)])}
 
 
 def python_lay(t):
-    out = {"yaw": list(REST["yaw"]), "y": list(REST["y"]), "at": REST["at"]}
-    for t0, t1, sp, wave, over in LAY:
-        if t <= t0:
-            continue
-        n = 360.0 * round((out["yaw"][28] - sp["yaw"][28]) / 360.0)
+    out = REST
+    if t < T_EAT:
+        for t0, t1, sp, wave, over_px in LAY:
+            if t <= t0:
+                continue
 
-        def w(s):
-            f = clamp(s / over)
-            late = f * wave if wave >= 0 else (1.0 - f) * -wave
-            x = clamp(((t - t0) / (t1 - t0) - late) / (1.0 - abs(wave)))
-            return 0.5 * (mk.ease(x) + min(1.0, 1.12 * x)) if sp is REST else mk.ease(x)            # a full snake: slow and even
-        for k in range(29):
-            out["yaw"][k] += (sp["yaw"][k] + n - out["yaw"][k]) * w(S.s[k])
-        fast = 1.7 if sp is REST else 1.0                              # lying down, it is on the ground well before it is straight
-        for j in range(30):
-            out["y"][j] += (sp["y"][j] - out["y"][j]) * mk.ease(clamp((t - t0) / (t1 - t0) * fast)) if fast > 1 else (sp["y"][j] - out["y"][j]) * w(S.s[j])
+            def w(s, t0=t0, t1=t1, wave=wave, over_px=over_px):
+                f = clamp(s / over_px)
+                late = f * wave if wave >= 0 else (1.0 - f) * -wave
+                return mk.ease(clamp(((t - t0) / (t1 - t0) - late) / (1.0 - abs(wave))))
+            out = go(out, sp, w)
+        for t0, t1, px, s0, wide in LIFTS:
+            u = clamp((t - t0) / (t1 - t0))
+            if 0 < u < 1:
+                h = px * math.sin(math.pi * u) ** 2
+                out = {**out, "y": [y + h * math.exp(-((s - s0) / wide) ** 2) for y, s in zip(out["y"], S.s)]}
+        return out
+    out = eaten(over(t), 0.075 * JAW(t))
+    if t > T_OUT:
+        x = clamp((t - T_OUT) / 1.35)
+        e = 0.5 * (mk.ease(x) + min(1.0, 1.12 * x))
+        out = go(out, LAST, lambda s: e)
     return out
 
 
-# how far in from the snout the hare's nose is
-DEEP = track({9.0: 4.6, 9.05: 4.6, 9.2: 5.0, 10.16: 5.4, 10.24: 0.0, 10.31: -3.6, 10.37: -5.0, 10.44: -3.0, 10.55: 10.6, 10.84: 10.8, 11.0: 16.4, 11.07: 16.5, 11.17: 16.9, 11.42: 17.1, 11.56: 32.0, LEN: 32.0})
-JAW = track({0: 0, 5.74: 0, 5.83: 44, 5.95: 46, 6.0: 0, 6.3: 0, 6.6: 0, 8.5: 0, 8.72: 52, 8.9: 56, 9.04: 30, 9.5: 27, 10.14: 28, 10.22: 62, 10.5: 66, 10.6: 38,
-             10.8: 38, 10.88: 60, 11.0: 42, 11.08: 58, 11.2: 17, 11.4: 17, 11.47: 32, 11.6: 2, 11.75: 0, 14.1: 0, LEN: 0})
-PITCH = track({0: 0, 2.45: 0, 3.2: 5, 4.4: 2, 5.1: 0, 5.7: 4, 5.8: -10, 6.0: 0, 6.6: 8, 8.1: 8, 8.6: 2, 8.85: -14, 9.05: 2, 9.5: 6, 9.94: 14, 10.2: -4, 10.5: -8, 10.62: 9, 10.82: 4, 10.92: -11, 11.03: 4,
-               11.12: -10, 11.24: 2, 11.42: 5, 11.5: -9, 11.7: 0, LEN: 0})
-SIDE = track({0: 0, 7.4: 0, 7.6: 13, 7.95: 13, 8.2: 0, 10.6: 0, 10.72: 7, 10.86: -7, 11.0: 7, 11.12: -5, 11.3: 0, LEN: 0})       # its head rolled
-LUMP = track({10.5: 10.0, 10.96: 13.0, 11.42: 15.0, 11.6: 20.0, 11.74: 20.5, 11.92: 26.5, 12.06: 27.0, 12.26: 33.0, 12.45: 34.0, 12.95: 45.0, 13.1: 46.0, 13.7: 57.0, LEN: 57.0})
-EYES = track({0: 0, 2.0: 0, 2.7: 0.7, 4.9: 0.7, 5.3: 1.0, 6.4: 1.0, 7.4: 0.4, 11.0: 0.3, 12.2: 0, LEN: 0})
-FLICKS = [(3.3, 0.35), (4.42, 0.42), (5.02, 0.3), (5.38, 0.26), (6.98, 0.3), (8.32, 0.3), (14.08, 0.3), (14.42, 0.36)]
+def python_place(t):
+    e = ss(BITE, 14.4, t)
+    return (END[0] * e, END[1] * e, 0.0)
+
+
+JAW = track({0: 0, 6.05: 0, 6.13: 62, 6.17: 40, 6.24: 24, 9.12: 24, 9.24: 34, 9.4: 0, 10.1: 0, LEN: 0} | {10.34: 38, 12.5: 34, 12.95: 24, 13.14: 0})
+PITCH = track({0: 0, 1.45: 0, 2.2: 3, 6.05: 4, 6.13: -16, 6.2: 6, 6.7: 8, 9.1: 8, 9.3: -4, 9.7: 10, 10.1: 6, 10.34: -10, 10.7: -6, 12.9: -8, 13.1: 0, LEN: 0})
+SIDE = track({0: 0, 10.3: 0} | {t0 + 0.6 * dt: (5 if i % 2 else -7) for i, (t0, dt, _) in enumerate(PULLS)} | {13.1: 0, LEN: 0})
+LUMP = track({0: 9.0, 10.9: 9.0, 11.6: 13.0, 12.4: 17.0, 13.0: 22.0, 13.3: 28.0, 13.5: 29.5, 13.85: 41.0, 14.0: 42.0, 14.5: 57.0, LEN: 57.0})
+EYES = track({0: 0, 1.4: 0, 2.0: 0.6, 5.9: 0.8, 6.3: 1.0, 8.0: 0.4, 13.0: 0.3, 14.2: 0, LEN: 0})
+FLICKS = [(9.55, 0.3), (9.98, 0.32), (14.5, 0.3), (14.86, 0.34)]
+SQUEEZE = [(7.12, 0.12, 0.3, 0.35, 0.20), (7.62, 0.14, 0.34, 0.4, 0.24), (8.22, 0.2, 0.5, 0.6, 0.26)]
 
 
 def python_state(t):
     sp = python_lay(t)
-    grown, low = ss(10.5, 11.2, t), ss(34.0, 52.0, LUMP(t))
-    fat = [(LUMP(t), (0.46 + 0.16 * low) * grown, 16.0 - 3.5 * low)] if grown > 0 else []
-    swell = 0.16 * pulse(t, 3.98, 0.28, 0.12, 0.6)                    # the breath the hare feels
-    swell -= 0.10 * pulse(t, T_ON, 0.07, 0.03, 0.22)                  # it gives a little as the hare lands on it
-    swell += 0.10 * pulse(t, 14.1, 0.35, 0.05, 0.35)                  # one breath out, full
-    settle = 7.0 * pulse(t, 13.86, 0.26, 0.02, 0.4)                   # its head slides a little past and comes back
+    grown, low = ss(10.9, 12.6, t), ss(30.0, 52.0, LUMP(t))
+    fat = [(LUMP(t), (0.5 + 0.12 * low) * grown, 15.0 - 2.5 * low)] if grown > 0 else []
+    settle = 6.0 * pulse(t, 14.36, 0.24, 0.02, 0.4)
     if settle:
         sp = {**sp, "yaw": [y + settle * math.exp(-s / 16.0) for y, s in zip(sp["yaw"], S.s)]}
-    squeeze = 0.27 * pulse(t, 6.66, 0.12, 0.3, 0.35) + 0.30 * pulse(t, 7.42, 0.14, 0.34, 0.45) - 0.12 * pulse(t, 6.40, 0.06, 0.03, 0.14)
+    squeeze = sum(k * pulse(t, a, u, h, d) for a, u, h, d, k in SQUEEZE)
+    calm = 1.0 - 0.8 * (ss(4.0, 4.3, t) - ss(6.0, 6.1, t))             # it holds its breath
     ts = max((pulse(t, a, 0.07, max(0.02, d - 0.16), 0.09) for a, d in FLICKS), default=0.0)
-    dip = 26.0 * math.sin(t * 34.0)
 
     def breath(s):
-        return (swell + 0.02 * math.sin(2 * math.pi * t / 4.0)) * math.exp(-((s - 58.0) / 26.0) ** 2) + squeeze * math.exp(-((s - 48.0) / 18.0) ** 2)
+        slow = 0.05 * math.sin(2 * math.pi * t / 3.6) * calm + 0.10 * pulse(t, 14.5, 0.3, 0.05, 0.4)
+        return slow * math.exp(-((s - 58.0) / 26.0) ** 2) + squeeze * math.exp(-((s - 42.0) / 16.0) ** 2)
     if fat:
         up = S.lift_fat(sp, fat)
         sp = {**sp, "y": [y + (u - y) * clamp(1.0 - (y - 3.0) / 7.0) for y, u in zip(sp["y"], up["y"])]}
-    return sp, dict(jaw=JAW(t), pitch=PITCH(t), roll=SIDE(t), eyes=EYES(t), brow=7.0 * EYES(t) * ss(4.9, 5.7, t) * (1 - ss(6.3, 7.0, t)), tongue=ts, dip=dip,
+    return sp, dict(jaw=JAW(t), pitch=PITCH(t), roll=SIDE(t), eyes=EYES(t), brow=7.0 * (ss(5.9, 6.1, t) - ss(6.6, 7.2, t)), tongue=ts, dip=(26.0 if t > 14 else 9.0) * math.sin(t * 34.0) - (0 if t > 14 else 7),
                     fat=fat, breath=breath)
 
 
 def python_pose(t):
     sp, kw = python_state(t)
-    return S.pose(sp, O, **kw)
+    return S.pose(sp, python_place(t), **kw)
 
 
-# --- the hare on its feet (to 5.80) -------------------------------------------------------------------------------------
-UP = 5.80                                                              # it leaves the log
-BACK = 7.35                                                            # how high the log is under it
-T_HOP, T_ON = 1.30, 1.62
-SPOT = [6.0, -7.0]
-FROM = [-7.6, -17.0]
-PLACE = track({0: [*FROM, 127], T_HOP: [*FROM, 127], T_ON: [*SPOT, 150], 1.84: [*SPOT, 150], 2.0: [*SPOT, 180], 4.86: [*SPOT, 180], 5.0: [*SPOT, 262],
-               LEN: [*SPOT, 262]})
-TALL = track({0: 0, 1.9: 0, 2.22: 1.0, 3.55: 1.0, 3.75: 0.8, 4.02: 0.8, 4.3: 0.86, 4.9: 0.9, 5.6: 0.88, 5.72: 0.3, 5.76: 0.3, UP: 0.55})
-CROUCH = track({0: 0, 0.55: 0, 0.62: 0.35, 0.9: 0.1, 1.1: 0.1, 1.24: 1.0, 1.30: 0.4, 1.6: 0.2, 1.68: 0.9, 1.86: 0.1, 5.58: 0.0, 5.70: 1.0, 5.76: 1.0, UP: 0.3})
-AIR = track({0: 0, T_HOP: 0, 1.4: 1, 1.52: 1, T_ON: 0, LEN: 0})
-YAW = track({0: 0, 0.55: 0, 0.68: 14, 0.92: 14, 1.02: -6, 1.2: 0, 2.2: 0, 2.36: 44, 2.86: 44, 3.02: -40, 3.42: -40, 3.6: 4, 4.8: 0, 4.92: 0, 5.12: 64, UP: 64})
-LOOK = track({0: 0, 0.55: 0, 0.68: -10, 0.95: -8, 1.05: 12, 1.2: 0, 2.2: -4, 3.5: -4, 3.72: 22, 3.98: 22, 4.12: 4, 5.1: 4, UP: -6})
-LICK = track({0: 0, 3.62: 0, 3.76: 1, 4.5: 1, 4.8: 0.35, UP: 0.2})
-EAR_L = track({0: [0, 0, 0, 0], 0.55: [0, 0, 0, 0], 0.62: [-14, 26, 0, 0], 1.15: [-12, 26, 0, 0], 1.4: [40, 0, 0, 8], 1.7: [10, 0, 2, 0], 2.1: [-14, 20, 2, 0],
-               3.5: [-14, 20, 2, 0], 3.75: [6, 0, 8, 0], 4.1: [-6, 10, 2, 0], 4.95: [-6, 10, 2, 0], 5.2: [14, -20, 0, 0], 5.7: [22, -30, 0, 0], UP: [40, 0, 8, 6]})
-EAR_R = track({0: [0, 0, 0, 0], 0.58: [0, 0, 0, 0], 0.66: [-12, 26, 0, 0], 1.15: [-12, 26, 0, 0], 1.4: [44, 0, 0, 8], 1.74: [10, 0, 2, 0], 2.1: [-10, 20, 2, 0],
-               3.5: [-10, 20, 2, 0], 3.78: [6, 0, 8, 0], 4.1: [-4, 10, 2, 0], 4.3: [-4, 10, 2, 0], 4.42: [18, -74, 6, 0], 4.95: [18, -74, 6, 0], 5.2: [6, -20, 0, 0],
-               5.7: [16, -30, 0, 0], UP: [40, 0, 8, 6]})
-PAWS = (78.0, -75.0, 62.0)
-LICKING = (-34.0, -72.0, 40.0)
+# --- the hare on its feet (to the bite) ---------------------------------------------------------------------------------
+T_HOP, T_SIT = 0.3, 1.0
+SPOT, FACE = [-6.4, -75.5], 24.0
+FROM = [-22.2, -87.1]                                                  # one hop of its own away
+_yaw0 = math.degrees(math.atan2(SPOT[0] - FROM[0], -(SPOT[1] - FROM[1])))
+PLACE = track({0: [*FROM, _yaw0], T_HOP: [*FROM, _yaw0], T_SIT: [*SPOT, _yaw0], 1.12: [*SPOT, _yaw0], 1.36: [*SPOT, FACE], LEN: [*SPOT, FACE]})
+DOWN = track({0: 0, 1.3: 0, 1.52: 1, 2.26: 1, 2.42: 0, 3.02: 0, 3.22: 1, 4.08: 1, 4.17: 0, 5.72: 0, 5.92: 1, LEN: 1})
+LOWER = track({0: 0, 4.17: 0, 4.24: 0.25, 5.45: 1.0, 5.75: 0.2, LEN: 0.2})      # the freeze: lower and lower
+START = track({0: 0, 6.09: 0, 6.16: 1, LEN: 1})
+YAW = track({0: 0, 2.26: 0, 2.42: 22, 2.95: 22, 3.1: 0, 4.1: 0, 4.2: 16, 5.6: 16, 5.8: 0, LEN: 0})
+NIPS = [1.62, 1.86, 2.1, 3.34, 3.6, 3.86, 5.97]
+EAR_L = track({0: [4, 10], 0.4: [38, 0], 0.9: [38, 0], 1.1: [0, 14], 1.5: [24, 8], 2.26: [24, 14], 2.42: [-4, 28], 3.0: [-2, 10], 3.25: [24, 6], 4.1: [24, 8], 4.2: [-10, 6],
+               4.9: [0, 0], 5.45: [26, 0], 5.62: [10, 16], 5.95: [24, 8], 6.09: [24, 8], 6.16: [54, 0], LEN: [54, 0]})
+EAR_R = track({0: [4, 12], 0.4: [40, 0], 0.9: [40, 0], 1.14: [0, 14], 1.5: [24, 4], 2.26: [24, 10], 2.44: [-4, 24], 3.0: [0, 30], 3.25: [24, 4], 4.0: [24, 4], 4.09: [12, -80],
+               4.9: [14, -84], 5.45: [30, -70], 5.66: [12, 10], 5.95: [24, 4], 6.09: [24, 4], 6.16: [54, 0], LEN: [54, 0]})
 
 
 def set_ears(p, left, right):
@@ -219,56 +239,45 @@ def set_ears(p, left, right):
 
 def hare_standing(t):
     place = tuple(PLACE(t))
-    up, cr, air = TALL(t), CROUCH(t), AIR(t)
-    swell = 0.55 * pulse(t, 3.98, 0.28, 0.12, 0.6)
-    if t < T_HOP:
-        floor = 0.0
-    elif t < T_ON:
-        u = (t - T_HOP) / (T_ON - T_HOP)
-        floor = BACK * u + 4 * 6.0 * u * (1 - u)
-    else:
-        floor = BACK + swell - 0.4 * pulse(t, T_ON, 0.07, 0.03, 0.22) + 1.4 * pulse(t, 4.86, 0.07, 0.0, 0.07)
-    e = ss(0.0, 0.2, up)
-    p = {}
-    lean = 60.0 * up
-    hm._body(p, dy=0.9 * up - 1.5 * cr - 0.05, dz=1.2 * up, pitch=-lean + 7.0 * cr - 14.0 * air, flex=4.0 * cr - 6.0 * air,
-             about=hm.CENTRE[1] + (hm.z_of(9.6) - hm.CENTRE[1]) * e)
-    p["neck"] = {"rotation": [18.0 * up + 6 * cr + 6.0 * LICK(t), -0.45 * YAW(t), 0.0]}
-    p["head"] = {"rotation": [0.0] * 3}
-    # the head: turned on the stage as asked, whatever its neck does
-    yaw, pitch = place[2] + YAW(t), LOOK(t) + 4.0 * cr
-    p["head"] = {"rotation": list(rot(mat_mul(transpose(H.turned(p, place, "neck")), facing(yaw, pitch, 0.06 * YAW(t)))))}
-    set_ears(p, EAR_L(t), EAR_R(t))
-    busy = 1.0 - ss(4.0, 4.1, t)
-    hm._nose(p, math.sin(t * 22.0) * (0.35 + 0.3 * pulse(t, 0.6, 0.1, 0.5, 0.3)) * busy)
-    lick = pulse(t, 3.76, 0.06, 0.2, 0.05)
-    p["jaw"] = {"rotation": [6.0 * lick * (0.5 + 0.5 * math.sin(t * 40)), 0.0, 0.0]}
-    p["tail"] = {"rotation": [10.0 * up + 16.0 * air + 8.0 * pulse(t, 0.62, 0.06, 0.05, 0.25), 0.0, 0.0]}
-    for leg, (_, bones, _, toe) in hm.LEGS.items():
-        hind = leg.startswith("hind")
-        hm._leg(p, leg, 0.0, toe, heel=0.0)
-        solved = [p[b]["rotation"][0] for b in bones]
-        if hind:
-            free = (24.0, 6.0, 44.0)
-            w = air
-        else:
-            k = LICK(t) * (1.0 if leg.endswith("left") else 0.35)
-            hung = mixv(PAWS, LICKING, k)
-            w = max(ss(0.0, 0.3, up), air)
-            free = hung if up > 0.02 else (-40.0, 14.0, 30.0)
-        for b, a, f in zip(bones, solved, free):
-            p[b] = {"rotation": [a + (f - a) * w, 0.0, 0.0]}
-    r = p["root"]["position"]
-    p["root"]["position"] = [r[0], r[1] + floor, r[2]]
+    if T_HOP < t < T_SIT:
+        u = (t - T_HOP) / (T_SIT - T_HOP)
+        w = min(ss(0.0, 0.12, u), 1 - ss(0.9, 1.0, u))
+        p = hm._bound(u, hm.HOP)
+        q = _fed(t)
+        for b in set(p) | set(q):
+            a, c = p.get(b, {}), q.get(b, {})
+            p[b] = {k: [x + (y - x) * w for x, y in zip(c.get(k, [0.0] * 3), a.get(k, [0.0] * 3))] for k in ("rotation", "position") if k in a or k in c}
+        return p, place
+    p = _fed(t)
+    if 1.12 < t < 1.36:                                                # it turns in one small hop
+        p["root"] = {**p.get("root", {}), "position": vadd(p.get("root", {}).get("position", [0.0] * 3), [0.0, 1.6 * math.sin(math.pi * (t - 1.12) / 0.24), 0.0])}
     return p, place
 
 
-# --- the hare in the air, in the ring, in the mouth (from 5.80) -----------------------------------------------------------
-HOLD_AT = ("chest", [0.0, 6.0, -0.5])
-LAND = 6.42
-END, END_PL = hare_standing(UP)
-_at0 = H.point(END, END_PL, *HOLD_AT)
-_turn0 = H.turned(END, END_PL, "root")
+def _fed(t):
+    g, low, go_ = DOWN(t), LOWER(t), START(t)
+    bite = sum(pulse(t, n, 0.07, 0.03, 0.08) for n in NIPS) * g
+    tug = sum(pulse(t, n + 0.11, 0.06, 0.02, 0.12) for n in NIPS) * g
+    still = ss(4.16, 4.26, t) - ss(5.5, 5.56, t)
+    up = 1.0 - g
+    p = {}
+    hm._body(p, dy=-0.8 * g - 1.35 * low + 1.6 * go_, dz=-1.1 * g, pitch=28.0 * g + 6.0 * low - 26.0 * go_, flex=4.0 * g + 2.0 * low, about=hm.CENTRE[1] + (hm.z_of(10.0) - hm.CENTRE[1]) * g)
+    p["neck"] = {"rotation": [-4.0 * up - 1.5 * tug + 16.0 * low * up, 0.4 * YAW(t), 0.0]}
+    p["head"] = {"rotation": [24.0 * g - 4.0 * up + 5.0 * bite - 4.0 * tug - 10.0 * low * up, 0.6 * YAW(t), 0.0]}
+    chew = up * (ss(2.4, 2.5, t) - ss(2.9, 3.05, t))
+    p["jaw"] = {"rotation": [7.0 * bite + 3.5 * chew * (0.5 + 0.5 * math.sin(t * 38.0)) + 14.0 * go_, 0.0, 0.0]}
+    l, r = EAR_L(t), EAR_R(t)
+    set_ears(p, [l[0], l[1], 3, 0], [r[0], r[1], 3, 0])
+    hm._nose(p, math.sin(t * 24.0) * (0.35 + 0.35 * up) * (1.0 - still))
+    p["tail"] = {"rotation": [-3.0 * g + 14.0 * pulse(t, 5.56, 0.05, 0.02, 0.12), 0.0, 0.0]}
+    hm._stand(p, front=-0.5 * g)
+    return p
+
+
+# --- the hare held, dropped and eaten (from the bite) ---------------------------------------------------------------------
+NAPE = ("chest", [0.0, 7.0, 0.2])
+MID = ("hips", [0.0, 4.6, 2.0])
+_p1, _pl1 = hare_standing(BITE)
 
 
 def loose(**kw):
@@ -280,111 +289,107 @@ def loose(**kw):
 
 
 def trail(p, *legs, fore=((-66, -84, -80), (-52, -78, -74))):
-    """The legs by the way each piece points (degrees from the belly's own down, + to the head): let go out behind; the front
-    ones along the belly, so the jaw closes round them."""
+    """The legs by the way each piece points (degrees from the belly's own down, + to the head)."""
     for leg, dirs in zip(("hind_left", "hind_right", "front_left", "front_right"), (*legs, *fore)):
         for bone, r in zip(hm.LEGS[leg][1], hm._turns(leg, dirs)):
             p[bone] = {"rotation": [r, 0.0, 0.0]}
     return p
 
 
+UPL, UPR = (74, 52, 88), (62, 40, 76)                                  # its long feet up before it, out of the ring
 JOINTS = {
-    UP: END,
-    5.9: loose(back=-8, neck=(-4, 0, 0), head=(-8, 0, 0), fore=(30, -60, 50), rear=(66, -6, 62), lr=([52, 0, 6, 10], [52, 0, 6, 10])),
-    6.08: loose(back=8, neck=(10, 0, 0), head=(18, 0, 0), fore=(24, -66, 50), rear=(20, -24, 30), jaw=10, lr=([10, 0, 14, 0], [6, 0, 14, 0])),
-    6.30: loose(back=4, neck=(12, 0, 0), head=(16, 0, 0), fore=(-10, -50, 40), rear=(-10, 10, 20), jaw=6, lr=([-14, 0, 10, 0], [-14, 0, 10, 0])),
-    6.44: loose(back=26, neck=(40, 0, 0), head=(26, 0, 0), fore=(10, -50, 50), rear=(-40, 30, 20), jaw=14, lr=([24, 0, 6, 0], [20, 0, 6, 0])),
-    6.62: loose(back=4, neck=(14, 0, 0), head=(22, 0, 0), fore=(10, -50, 50), rear=(-40, 30, 20), jaw=16, lr=([-4, 0, 6, 0], [-4, 0, 6, 0])),
-    7.1: loose(back=6, neck=(20, 0, 0), head=(28, 0, 0), fore=(10, -50, 50), rear=(-40, 30, 20), jaw=8, lr=([0, 0, 8, 0], [0, 20, 2, 0])),
-    8.0: loose(back=8, neck=(30, 0, 0), head=(30, 0, 8), fore=(14, -44, 44), rear=(-40, 30, 20), jaw=5, lr=([0, 0, 8, 0], [0, 20, 2, 0])),
-    9.0: loose(back=8, neck=(28, 0, 0), head=(26, 0, 6), fore=(14, -44, 44), rear=(-40, 30, 20), jaw=5, lr=([0, 0, 8, 0], [0, 20, 2, 0])),
-    9.16: trail(loose(back=2, neck=(26, 0, 0), head=(26, 0, 3), fore=(24, -34, 36)), (30, -20, -50), (36, -14, -44)),
-    9.3: trail(loose(back=-4, neck=(24, 0, 0), head=(26, 0, 0), fore=(34, -24, 30)), (-14, -72, -50), (-8, -60, -40)),
-    9.92: trail(loose(back=14, neck=(24, 0, 0), head=(16, 0, 0), fore=(10, -20, 20)), (-4, -64, -20), (12, -48, -4)),
-    10.14: trail(loose(back=-10, neck=(4, 0, 0), head=(6, 0, 0), fore=(40, -30, 30)), (-84, -116, -124), (-66, -100, -108)),
-    10.38: trail(loose(back=16, neck=(10, 0, 0), head=(10, 0, 0), fore=(40, -30, 30), jaw=8), (-20, -84, -58), (-2, -64, -36)),
-    10.6: trail(loose(back=0, neck=(0, 0, 0), head=(0, 0, 0), fore=(60, -20, 30)), (-38, -104, -100), (-22, -90, -78)),
-    10.96: trail(loose(back=0, neck=(0, 0, 0), head=(0, 0, 0), fore=(60, -20, 30)), (-50, -104, -100), (-36, -94, -84)),
-    11.17: trail(loose(back=0, neck=(0, 0, 0), head=(0, 0, 0), fore=(60, -20, 30)), (-84, -94, -96), (-78, -86, -86)),
+    BITE: _p1,
+    6.2: trail(loose(back=-4, neck=(-6, 0, 0), head=(-4, 0, 0), jaw=16), (74, -20, 92), (82, -10, 98), fore=((30, 0, 30), (50, 20, 50))),
+    6.27: trail(loose(back=-10, neck=(-10, 0, 0), head=(-6, 0, 0), jaw=16), (70, 10, 88), (84, 26, 96), fore=((40, 10, 30), (60, 30, 50))),
+    6.5: trail(loose(back=16, neck=(10, 0, 0), head=(12, 0, 0), jaw=12), (60, 30, 80), (40, 16, 60), fore=((30, 0, 40), (54, 20, 60))),
+    6.76: trail(loose(back=20, neck=(18, 0, 0), head=(30, 0, 0), jaw=10), UPL, UPR, fore=((40, 10, 60), (54, 24, 70))),
+    8.3: trail(loose(back=20, neck=(20, 0, 0), head=(34, 0, 0), jaw=6), UPL, UPR, fore=((34, 0, 40), (44, 10, 50))),
+    8.8: trail(loose(back=24, neck=(30, 0, 0), head=(44, 0, 8), jaw=5), (66, 44, 70), (54, 30, 58), fore=((20, -10, 10), (26, -6, 16))),
+    9.2: trail(loose(back=24, neck=(30, 0, 0), head=(44, 0, 8), jaw=5), (66, 44, 70), (54, 30, 58), fore=((20, -10, 10), (26, -6, 16))),
+    9.75: trail(loose(back=6, neck=(10, 0, 0), head=(10, 0, 0), jaw=3), (-20, -60, -30), (0, -40, -10), fore=((10, -20, 0), (24, -10, 14))),
+    10.3: trail(loose(back=2, neck=(8, 0, 0), head=(6, 0, 0), jaw=3), (-40, -76, -60), (-24, -62, -44), fore=((-20, -50, -40), (0, -34, -20))),
+    11.2: trail(loose(back=0, neck=(4, 0, 0), head=(4, 0, 0)), (-52, -84, -78), (-40, -74, -66), fore=((-70, -86, -84), (-60, -80, -76))),
+    12.4: trail(loose(back=0, neck=(0, 0, 0), head=(0, 0, 0)), (-76, -92, -92), (-70, -86, -86), fore=((-70, -86, -84), (-60, -80, -76))),
 }
 BONES = sorted({b for p in JOINTS.values() for b in p if b != "root"})
 FREE = {b: turns({t: euler(p.get(b, {}).get("rotation", [0.0] * 3)) for t, p in JOINTS.items()}) for b in BONES
         if not b.startswith(("ear_", "nose", "whisker"))}
-# the ears by hand after it is caught: the left falls at 7.25, the right turns to the far sound at 7.6 and sinks at 7.85
-FALL_L = track({0: 0, 7.22: 0, 7.4: 1.0, 7.46: 0.93, 7.54: 1.0, LEN: 1.0})
-FALL_R = track({0: 0, 7.86: 0, 8.2: 0.75, 8.36: 1.0, LEN: 1.0})
-HARK = track({0: 0, 7.56: 0, 7.64: 1, 7.84: 1, 8.1: 0, LEN: 0})
-EARS_UP = {5.80: ([40, 0, 8, 6], [40, 0, 8, 6]), 5.9: ([56, 0, 6, 12], [54, 0, 6, 12]), 6.1: ([12, 0, 14, 0], [8, 0, 14, 0]), 6.3: ([-16, 0, 10, -6], [-14, 0, 10, -6]),
-           6.46: ([30, 0, 6, 10], [26, 0, 6, 10]), 6.62: ([-4, 0, 6, 0], [-4, 0, 6, 0]), 7.1: ([2, 0, 6, 0], [0, 20, 2, 0]), LEN: ([2, 0, 6, 0], [0, 20, 2, 0])}
-E_L, E_R = track({t: v[0] for t, v in EARS_UP.items()}), track({t: v[1] for t, v in EARS_UP.items()})
-MID = [RING[0], 11.0, RING[1]]
-FLY = track({UP: _at0, 5.9: [_at0[0] - 1.0, 25.0, _at0[2] + 0.4], 6.1: [2.0, 32.0, -6.4], 6.28: [-0.8, 25.5, -5.0], LAND: [-2.4, 11.0, -4.0], 6.48: [*MID[:1], 8.4, MID[2]],
-             6.62: [MID[0], 10.2, MID[2]], 6.76: [MID[0], 11.0, MID[2]], 7.1: [MID[0], 9.8, MID[2]], 7.4: [MID[0], 9.5, MID[2]], 7.54: [MID[0], 10.4, MID[2]],
-             8.0: [MID[0], 9.3, MID[2]], 8.4: [MID[0], 9.0, MID[2]], LEN: [MID[0], 9.0, MID[2]]})
-SPIN = turns({UP: _turn0, 5.92: facing(238, -48, 0), 6.1: facing(196, -22, 0), 6.3: facing(182, -46, 0), LAND: facing(180, -72, 0), 6.55: facing(180, -78, 0), 7.1: facing(180, -88, 0), 7.45: facing(180, -88, 0),
-              8.0: facing(180, -76, 0), LEN: facing(180, -76, 0)})
-STARE = track({UP: [PLACE(UP)[2] + YAW(UP), LOOK(UP) + 4.0 * CROUCH(UP)], 5.9: [318, 16], 6.0: [280, 24], 6.16: [215, 10], LEN: [215, 10]})
-T_TAKE = 9.02                                                          # from here the mouth has it by the head
-# how it hangs: its body's pitch in the world (-90 straight down from the mouth, 0 level out of it, +90 over it)
-HANG = track({T_TAKE: -76, 9.2: -72, 9.4: -88, 9.6: -74, 9.78: -80, 9.96: -92, 10.06: -46, 10.16: 26, 10.24: 70, 10.32: 86, 10.46: 74, 10.56: 62, LEN: 62})
+FALL_L = track({0: 0, 7.7: 0, 7.88: 1.0, 7.95: 0.93, 8.03: 1.0, LEN: 1.0})
+FALL_R = track({0: 0, 8.36: 0, 8.7: 0.75, 8.86: 1.0, LEN: 1.0})
+E_L = track({BITE: [54, 0, 3, 0], 6.3: [20, 0, 16, 14], 6.6: [44, 0, 8, 6], 6.9: [10, 0, 8, 0], 8.2: [14, 0, 8, 0], LEN: [14, 0, 8, 0]})
+E_R = track({BITE: [54, 0, 3, 0], 6.3: [16, 0, 16, 14], 6.6: [40, 0, 8, 6], 6.9: [6, 10, 6, 0], 8.0: [6, 10, 6, 0], 8.12: [0, 34, 2, 0], 8.36: [4, 34, 2, 0], LEN: [4, 34, 2, 0]})
+KICKS = [(6.82, 1.0), (7.0, 0.85), (7.4, 0.8), (7.54, 0.5), (8.04, 0.4)]
+TURN = turns({BITE: H.turned(_p1, _pl1, "root"), 6.28: facing(12, -34, 0), 6.5: facing(4, -60, 6), 6.74: facing(0, -72, 0), 9.2: facing(0, -66, 0)})
+LIE = [AX, 2.75, C[1] + 6.0]                                           # its middle, lying
+NOSE_AT = C[1] - 2.2                                                   # where its nose is then (z)
+FALL = track({9.3: 0, 9.92: 1, LEN: 1})
 
 
-def _held(t):
-    """The hare flown, or in the ring: its pose, its middle's place and its turn."""
+def kick(t):
+    return sum(pulse(t, a, 0.05, 0.03, 0.12) * k for a, k in KICKS)
+
+
+def _loose_at(t):
     p = {b: {"rotation": list(rot(f(t)))} for b, f in FREE.items()}
-    fl, fr = FALL_L(t), FALL_R(t)
-    left = mixv(E_L(t), [128, 0, 24, 28], fl)
-    right = mixv([a + b * HARK(t) for a, b in zip(E_R(t), (-8, 34, 0, 0))], [118, 0, 30, 26], fr)
+    left = mixv(E_L(t), [118, 0, 26, 24], FALL_L(t))
+    right = mixv(E_R(t), [112, 0, 30, 22], FALL_R(t))
     set_ears(p, left, right)
-    kick = sum(pulse(t, a, 0.05, 0.03, 0.16) * k for a, k in ((6.62, 1.0), (6.86, 0.8), (7.14, 0.45)))
-    for leg in ("left", "right"):
-        r = p[f"front_upper_{leg}"]["rotation"]
-        r[0] += 30 * kick * (1 if leg == "left" else -0.6)
-        r = p[f"thigh_{leg}"]["rotation"]                              # its legs run on nothing
-        r[0] += 34 * pulse(t, 5.94, 0.1, 0.24, 0.1) * math.sin(t * 42.0 + (0 if leg == "left" else math.pi))
-    p["head"]["rotation"][0] -= 10 * kick
+    k = kick(t)
+    for s, side in ((1, "left"), (-1, "right")):
+        w = k * math.sin(t * 40.0 + (0 if s > 0 else 2.2))
+        p[f"thigh_{side}"]["rotation"][0] += 34 * w
+        p[f"shin_{side}"]["rotation"][0] -= 22 * w
+        p[f"front_upper_{side}"]["rotation"][0] += 26 * w
+    p["head"]["rotation"][0] -= 14 * k
     hm._nose(p, 0.0)
-    return p, FLY(t), SPIN(t)
+    return p
+
+
+def _in_teeth(p, t):
+    q, m = S.mouth(python_pose(t), python_place(t), back=3.4, up=-0.6)
+    H.set(p, _pl1, q, TURN(min(t, 9.2)), hold=NAPE)
+    return p
 
 
 def hare_after(t):
-    p, at, turn = _held(t)
-    place = tuple(PLACE(LEN))
-    hold = HOLD_AT
-    if t > T_TAKE:
-        q, m = S.mouth(python_pose(t), O, back=0.0, up=-0.4)
-        w = ss(T_TAKE, T_TAKE + 0.14, t)
-        along = mat_mul(m, mat_mul(euler([0, 180, 0]), euler([-0.36 * JAW(t), 0, 0])))
-        # it hangs and flies by its own weight; caught, it lies along the throat, whatever the head does
-        turn = hk.qmat(hk.slerp(hk.quat(facing(180, HANG(t), 0)), hk.quat(along), ss(10.5, 10.62, t)))
-        # its head lies along the mouth, whatever way its body hangs
-        p["root"] = {"position": [0.0] * 3, "rotation": list(rot(mat_mul(transpose(H.facing(place)), turn)))}
-        want = mat_mul(transpose(H.turned(p, place, "neck")), along)
-        p["head"]["rotation"] = list(rot(hk.qmat(hk.slerp(hk.quat(euler(p["head"]["rotation"])), hk.quat(want), w))))
-        p0 = _held(t)[0]
-        H.set(p0, place, FLY(t), SPIN(t), hold=HOLD_AT)
-        nose = ("head", [0.0, 7.4, -6.2])
-        d = DEEP(t)
-        dn = math.tan(math.radians(0.36 * JAW(t)))
-        inn = vadd(q, mat_vec(m, [0.0, -dn * max(0.0, 9.0 - d) + 1.5 * ss(6.0, 10.6, d) + 2.3 * ss(11.0, 16.0, d) * (0.25 + 0.75 * ss(17.0, 42.0, JAW(t))), d]))
-        at, hold = mixv(H.point(p0, place, *nose), inn, w), nose
-        lie = {"head": -4.0, "neck": 0.0, "front_upper_left": 0.0, "front_upper_right": 0.0, "chest": -2.0, "hips": -1.0}
-        for b, back in lie.items():
-            k = 1.0 - 0.97 * ss(13.0, 18.0, d - back)
-            p.setdefault(b, {})["scale"] = [k] * 3
-        for leg in ("left", "right"):                                  # its long feet go last, at their full size
-            p[f"thigh_{leg}"]["scale"] = [(1.0 - 0.97 * ss(24.0, 28.0, d)) / k] * 3
-        for b in ("ear_left", "ear_right"):                            # its ears are in the mouth with its head
-            p[b]["scale"] = [1.0 - 0.97 * ss(6.6, 9.4, d)] * 3
-    H.set(p, place, at, turn, hold=hold)
-    if t < 6.16:                                                       # going up, it keeps its eyes on the snake a moment
-        want = mat_mul(transpose(H.turned(p, place, "neck")), facing(*STARE(t), 0.0))
-        p["head"]["rotation"] = list(rot(hk.qmat(hk.slerp(hk.quat(want), hk.quat(euler(p["head"]["rotation"])), ss(5.94, 6.16, t)))))
-    return p, place
+    p = _loose_at(t)
+    if t < T_LET:
+        w = ss(BITE, BITE + 0.05, t)
+        _in_teeth(p, t)
+        if w < 1:                                                      # the first moment: from where it stands into the teeth
+            q = hare_standing(BITE)[0]["root"]
+            p["root"]["position"] = mixv(q.get("position", [0.0] * 3), p["root"]["position"], w)
+        return p, _pl1
+    a = _in_teeth(_loose_at(t), T_LET)                               # where the teeth left it
+    f = FALL(t)
+    e = f * f                                                          # a weight
+    lie = facing(0, 0, 82)
+    turn = hk.qmat(hk.slerp(hk.quat(TURN(9.2)), hk.quat(lie), ss(0.0, 1.0, f)))
+    at = mixv(H.point(a, _pl1, *MID), LIE, e)
+    d = over(t)
+    H.set(p, _pl1, at, turn, hold=MID)
+    if d > 0:
+        # as the lips pass each part it narrows into the throat; what is outside keeps its size
+        big = {"hips": 1.0 - 0.97 * ss(13.4, 17.0, d), "chest": 1.0 - 0.95 * ss(9.6, 13.2, d), "neck": 1.0 - 0.93 * ss(7.2, 10.6, d), "head": 1.0 - 0.9 * ss(4.6, 9.0, d)}
+        up = {"hips": 1.0, "chest": big["hips"], "neck": big["chest"], "head": big["neck"]}
+        for b in big:
+            p.setdefault(b, {})["scale"] = [big[b] / up[b]] * 3
+        for leg in ("left", "right"):
+            p[f"thigh_{leg}"]["scale"] = [(1.0 - 0.97 * ss(18.0, 21.0, d)) / big["hips"]] * 3
+            p[f"front_upper_{leg}"]["scale"] = [(1.0 - 0.95 * ss(9.0, 12.4, d)) / big["chest"]] * 3
+            p[f"ear_{leg}"]["scale"] = [(1.0 - 0.95 * ss(4.0, 7.4, d)) / big["head"]] * 3
+        p["tail"]["scale"] = [(1.0 - 0.97 * ss(15.0, 18.0, d)) / big["hips"]] * 3
+        H.set(p, _pl1, vadd(at, [0.0, 0.0, -0.18 * d]), turn, hold=MID)
+    return p, _pl1
 
 
 def hare_state(t):
-    return hare_standing(t) if t < UP else hare_after(t)
+    p, pl = hare_standing(t) if t < BITE else hare_after(t)
+    if T_HOP < t < 1.4 or t > 9.4:                                     # no foot of it in the ground
+        low = min(q[1] for _, cs, _ in H.boxes(p, pl) for q in cs)
+        if low < -0.05:
+            p["root"]["position"] = vadd(p["root"].get("position", [0.0] * 3), [0.0, -low - 0.05, 0.0])
+    return p, pl
 
 
 # --- looking ------------------------------------------------------------------------------------------------------------
@@ -394,18 +399,21 @@ def hare_boxes(t):
     return H.boxes(*hare_state(t))
 
 
+def python_boxes(t):
+    return S.boxes(python_pose(t), python_place(t))
+
+
 def actors():
-    return [hf.Actor(S.name, lambda t: S.boxes(python_pose(t), O)), hf.Actor(H.name, hare_boxes)]
+    return [hf.Actor(S.name, python_boxes), hf.Actor(H.name, hare_boxes)]
 
 
-EYE = track({0: [0, 7, -20], 1.3: [0, 9, -18], 2.6: [-1, 13, -21], 4.6: [-1, 14, -19], 5.6: [-1, 14, -17], 6.0: [-2, 19, -10], 6.7: [-3, 11, -1], 8.2: [-3, 13, 0],
-             9.8: [-3, 22, -1], 10.2: [-3, 27, -2], 11.5: [-3, 24, -3], 12.6: [-3, 12, -8], 14.0: [-1, 7, -31], LEN: [-1, 7, -31]})
-WIDE_AT = track({0: 30, 1.4: 29, 2.6: 33, 4.6: 31, 5.6: 30, 6.1: 33, 6.8: 27, 8.4: 28, 9.7: 38, 10.2: 45, 11.5: 43, 12.6: 40, 14.0: 46, LEN: 46})
-CAM = {"tail": (0.85, 0.42, 0.45), "far": (-0.8, 0.4, 0.4), "chin": (-0.4, 0.0, -0.9), "other": (0.95, 0.05, -0.2)}
+EYE = track({0: [-9, 5, -70], 5.9: [-6, 5, -66], 6.4: [-5, 7, -54], 6.9: [-5, 7, -42], 9.2: [-5, 7, -42], 10.2: [-5, 5, -44], 13.1: [-4, 5, -44], 14.5: [-5, 4, -80], LEN: [-5, 4, -80]})
+WIDE_AT = track({0: 42, 1.4: 37, 5.9: 37, 6.3: 42, 6.9: 32, 9.2: 33, 10.2: 38, 13.1: 40, 14.5: 62, LEN: 62})
+CAM = {"tail": (0.85, 0.42, 0.45), "far": (-0.8, 0.4, 0.4), "chin": (-0.4, 0.0, -0.9), "other": (0.95, 0.05, -0.2), "over": (0.75, 0.55, -0.3), "player": (0.8, 0.35, -0.5)}
 
 
 def check():
-    rows = [(round(k / 20, 2), S.boxes(python_pose(k / 20), O), hare_boxes(k / 20)) for k in range(int(LEN * 20) + 1)]
+    rows = [(round(k / 20, 2), python_boxes(k / 20), hare_boxes(k / 20)) for k in range(int(LEN * 20) + 1)]
     worst = {}
     for t, (d, low) in hk.depths(rows).items():
         for pair, v in d.items():
@@ -423,16 +431,17 @@ def check():
 # --- the game's files ---------------------------------------------------------------------------------------------------
 CLIP_A, CLIP_B = "hunt_python_hare", "caught_python_hare"
 MOUTH = ["head", "jaw", "tongue_base", "tongue_fork", "tongue_tip_left", "tongue_tip_right", "neck_1", "neck_2", "body_1", "body_2"]
+SHIFT = 38.0                                                           # the stage's middle: the circle as small as it can be
 SPEC = {
-    "about": "The Lookout (tools/python_hare_duet.py): a hare hears something far off and hops up on a log to look out for it; the log is "
-             "the python. Its head comes round behind the hare; nose to nose; the hare leaps straight up, the strike goes under it and "
-             "lays the neck in a loop, and the hare comes down into the loop. Held, taken head first, lifted, swallowed.",
-    "partner": "scrub_hare", "clip_a": CLIP_A, "clip_b": CLIP_B, "size_a": 1.0, "size_b": 1.0, "arena_radius": 72.0, "ground": "bodies",
+    "about": "The Freeze (tools/python_hare_duet.py): a hare feeds just off a python's snout; each time its head is down the snake's neck "
+             "draws back; one ear turns and the hare freezes, and so does the snake. One more bite: the strike takes it by the nape, drags "
+             "it back and lays the coil round it in one movement. Held till it is still, then swallowed head first on the ground.",
+    "partner": "scrub_hare", "clip_a": CLIP_A, "clip_b": CLIP_B, "size_a": 1.0, "size_b": 1.0, "arena_radius": 100.0, "ground": "bodies",
     "water_ok": False, "entry_clip_a": "idle", "entry_clip_b": "idle", "exit_clip_a": "idle", "consume_b": True, "consume_t": GONE,
-    "engulf_window": [8.9, 11.6], "engulf_bones": MOUTH, "soft_bones": [],
+    "engulf_window": [6.1, 13.1], "engulf_bones": MOUTH, "soft_bones": [],
     "beats": [{"t": t, "name": n, "kind": "event"} for t, n in
-              ((0.55, "far_sound"), (1.62, "hop_on"), (4.0, "log_breathes"), (5.0, "nose_to_nose"), (5.8, "leap"), (5.85, "strike"),
-               (6.42, "loop_shuts"), (7.86, "hare_limp"), (9.02, "mouth_takes"), (10.55, "catch"), (10.9, "gulp"), (GONE, "swallow_complete"))],
+              ((0.3, "hare_hops_in"), (4.05, "ear_turns"), (4.2, "freeze"), (6.06, "strike"), (BITE, "bite"), (6.7, "coil_shuts"), (7.12, "squeeze"), (7.62, "squeeze"),
+               (8.86, "hare_limp"), (9.2, "lets_go"), (10.36, "swallow_start"), (GONE, "swallow_complete"))],
 }
 
 
