@@ -36,7 +36,7 @@ import spotted_hyena_anims as sa  # noqa: E402
 import spotted_hyena_hunt as sh  # noqa: E402
 from motion_kit import spline, stage_to_world, world_to_stage  # noqa: E402
 
-LEN = 12.0
+LEN = 11.6
 ASSETS = HERE.parent / 'savanna/src/main/resources/assets/antcolonies'
 G = gr.Rig('gemsbok')
 H = sa.HyenaRig(json.loads((ASSETS / 'geo/entity/spotted_hyena.geo.json').read_text(encoding='utf-8'))['minecraft:geometry'][0]['bones'])
@@ -107,8 +107,10 @@ class Steps:
             for f in tags:
                 nxt = homes(f, t + 0.05)
                 sp = math.dist(nxt[:2], home[f][:2]) / 0.05
-                if air(f, t) > 0.5:
-                    at[f], going[f], landed[f] = list(home[f]), None, t
+                off = air(f, t)
+                if off > 0 and going[f] is None:                     # taken up from where it stood; put down where the body is by then
+                    if off > .98 or off < air(f, t - dt):
+                        at[f], landed[f] = list(home[f]), t
                     continue
                 if going[f] is None:
                     d = drag(f, t)
@@ -177,13 +179,13 @@ if G.frames(DEAD, ['body'])['body'][1][1][0] > 0:                    # it is to 
 SPEED = 95.0
 FORE = 8.2                                                          # its forefeet stand that far before its middle: it turns over them
 HORNS = dict(neck=[34, 0, 0], neck2=[22, 0, 0], head=[26, 0, 0], ears=[45, 45], lids=.30, jaw=0)
-LOOK = dict(neck=[-6, -34, 0], neck2=[-2, -30, 0], head=[12, -28, 0], ears=[46, 30], lids=-.7, jaw=9)
+LOOK = dict(neck=[-6, 34, 0], neck2=[-2, 30, 0], head=[12, 28, 0], ears=[30, 46], lids=-.7, jaw=9)
 GK = [
     (0.00, dict(front=0, rear=0, roll=0, chest=[0, 0, 0], hips=[0, 0, 0], neck=[2, 0, 0], neck2=[0, 0, 0], head=[4, 0, 0], ears=[30, 30], lids=0, jaw=3,
                 run=1, dead=0, dragF=0, dragB=0, stF=[0, 0], stB=[0, 0], tail=[0, .1, 1])),
-    (0.28, dict(neck=[2, 0, 0], neck2=[0, 0, 0], head=[4, 0, 0], ears=[40, 10], lids=0, chest=[0, 0, 0])),
-    (0.50, dict(LOOK, chest=[0, -5, 0])),                             # who is that
-    (0.92, dict(LOOK, chest=[0, -5, 0], ears=[30, 46])),
+    (0.28, dict(neck=[2, 0, 0], neck2=[0, 0, 0], head=[4, 0, 0], ears=[10, 40], lids=0, chest=[0, 0, 0])),
+    (0.50, dict(LOOK, chest=[0, 5, 0])),                             # who is that
+    (0.92, dict(LOOK, chest=[0, 5, 0], ears=[46, 30])),
     (1.18, dict(neck=[-16, 4, 0], neck2=[-6, 4, 0], head=[16, 0, 0], ears=[-20, -20], lids=-.5, jaw=6, chest=[0, 0, 0])),    # enough
     (1.30, dict(run=1, front=0, rear=0, roll=0, dragF=0, dragB=0, stF=[0, 0], tail=[0, .1, 1])),
     (1.48, dict(run=0, front=-1.5, rear=-5.5, roll=4, stF=[1.5, -7], stB=[1.5, -5], dragF=.75, dragB=.75, chest=[-6, -6, 0], hips=[8, 4, 0], neck=[-22, -16, 0], neck2=[-8, -8, 0],
@@ -217,7 +219,7 @@ GK = [
     (8.05, dict(neck=[46, 8, 0], neck2=[20, 2, 0], head=[-36, 0, 0], jaw=18, front=-2.6, rear=-12.6, roll=8, chest=[2, 4, 0], hips=[9, 0, 0], ears=[20, 20], lids=-.4, dead=0)),
     (8.32, dict(front=-4.5, roll=15, dead=.05)),
     (8.52, dict(dead=.42)), (8.68, dict(dead=1.0)),
-    (8.60, dict(jaw=14)), (9.20, dict(jaw=8, lids=.0)), (9.75, dict(lids=.45, jaw=6)), (10.30, dict(lids=1.0, jaw=4)),
+    (8.60, dict(jaw=14)), (9.10, dict(jaw=8, lids=.0)), (9.55, dict(lids=.45, jaw=6)), (9.95, dict(lids=1.0, jaw=4)),
 ]
 # where its forefeet are (s, n) and which way it faces
 GF = [(0.0, -117.0, 0.0), (1.32, -117.0 + 1.32 * SPEED, 0.0), (1.50, 20.0, .5), (1.70, 24.5, 1.0), (1.95, 25.0, 1.0), (3.56, 26.0, 1.0), (3.76, 15.5, 1.0), (3.95, 17.0, 1.0),
@@ -225,7 +227,7 @@ GF = [(0.0, -117.0, 0.0), (1.32, -117.0 + 1.32 * SPEED, 0.0), (1.50, 20.0, .5), 
 GY = [(0.0, 0.0), (1.34, 0.0), (1.50, 14.0), (1.70, 72.0), (1.90, 146.0), (2.08, 184.0), (2.26, 180.0), (4.16, 180.0), (4.32, 192.0), (4.56, 246.0), (4.82, 318.0), (5.06, 378.0),
       (5.26, 403.0), (5.50, 398.0), (6.0, 400.0), (LEN, 400.0)]
 # hauled (+ on, the way it faces; - back, the way they pull)
-GH = [(5.62, 0.0), (5.80, -2.5), (6.02, 4.0), (6.22, -4.0), (6.50, 0.5), (6.76, -8.0), (7.00, -6.0), (7.26, -14.0), (7.60, -17.0), (8.4, -17.5), (8.75, -19.0), (LEN, -19.0)]
+GH = [(5.62, 0.0), (5.80, -2.5), (6.02, 4.0), (6.22, -4.0), (6.50, 0.5), (6.76, -8.0), (7.00, -6.0), (7.26, -14.0), (7.60, -17.0), (8.4, -17.5), (8.75, -19.0), (10.72, -19.0), (10.84, -20.6), (11.02, -20.6), (11.14, -22.4), (LEN, -22.4)]
 GW = Words(GK, {'neck2': .02, 'head': .035, 'ears': .03, 'hips': .03, 'tail': .06, 'jaw': .02})
 
 
@@ -250,7 +252,45 @@ def g_air(f, t):
     return max(GW('run', t), 1.0 if t > 8.36 else 0.0)
 
 
-KICKS = ((9.02, 'br', 1.0), (9.16, 'bl', .7), (9.52, 'br', .55), (10.02, 'br', .25))
+KICKS = ((8.96, 'br', 1.5), (9.08, 'bl', 1.1), (9.36, 'br', .8), (9.74, 'br', .35))
+
+
+def once(name, make):
+    """What takes long is worked out once for these very sources and kept in the temp folder."""
+    import hashlib
+    import pickle
+    sig = hashlib.sha1(b''.join((HERE / f).read_bytes() for f in ('hyena_pack_hunt.py', 'gemsbok_rig.py', 'spotted_hyena_hunt.py'))).hexdigest()[:16]
+    f = Path(tempfile.gettempdir()) / f'pack_hunt_{name}_{sig}.pkl'
+    try:
+        return pickle.loads(f.read_bytes())
+    except (OSError, EOFError, pickle.UnpicklingError):
+        got = make()
+        part = f.with_suffix(f'.{os.getpid()}')
+        part.write_bytes(pickle.dumps(got))
+        try:
+            part.replace(f)
+        except OSError:
+            part.unlink(missing_ok=True)
+        return got
+
+
+@lru_cache(None)
+def g_tail():
+    """Its tail, 40 moments a second: held as the words say, hanging and swinging by its own weight."""
+    def make():
+        ps = [{b: {c: list(v) for c, v in e.items()} for b, e in g_body(round(k / 40, 4)).items()} for k in range(round(LEN * 40) + 2)]
+        gr.swing_tail(G, ps, 1 / 40, False, hold=11.0, drag=6.0, weight=1.2, aside=-.6)
+        return [[p[b]['rotation'] for b in gr.TAIL] for p in ps]
+    return once('tail', make)
+
+
+def g_pose(t):
+    t = round(t, 4)
+    p, k = dict(g_body(t)), clamp(t * 40, 0, len(g_tail()) - 1.001)
+    a, b = g_tail()[int(k)], g_tail()[int(k) + 1]
+    for bone, u, v in zip(gr.TAIL, a, b):
+        p[bone] = {'rotation': [x + gr.wrap(y - x) * (k - int(k)) for x, y in zip(u, v)]}
+    return p
 
 
 @lru_cache(None)
@@ -268,7 +308,7 @@ def join(p, q, w):
 
 
 @lru_cache(4096)
-def g_pose(t):
+def g_body(t):
     w = lambda k, r=0.0: GW(k, t, r)  # noqa: E731
     run, dead = w('run'), w('dead')
     p = G.pose(G.trunk(front=w('front'), rear=w('rear'), roll=w('roll')), neck=w('neck'), neck2=w('neck2'), head=w('head'), jaw=w('jaw'), lids=w('lids'), ears=w('ears'),
@@ -315,7 +355,7 @@ def g_pose(t):
         low = G.lowest(p, gr.TRUNK)
         if low < 0 or dead > .6:
             p['body']['position'][1] -= low * (1.0 if low < 0 else ss(.6, 1.0, dead))
-        puff = math.sin(2 * math.pi * 1.7 * t) * (1 - ss(9.4, 10.6, t)) * ss(8.7, 8.9, t)
+        puff = math.sin(2 * math.pi * 1.7 * t) * (1 - ss(9.2, 9.95, t)) * ss(8.7, 8.9, t)
         p['chest']['rotation'][0] += 1.0 * puff
     return p
 
@@ -488,13 +528,13 @@ GREY = Hyena('grey', 'spotted_hyena_ash', [
     (5.30, dict(run=.8, at=[0, -1, 0], jaw=8, ear_back=4, body=[0, 0, 0])), (5.52, dict(run=.6, jaw=30, body=[-14, 0, 0], neck=[-14, 0, 0], head=[-14, 0, 0], tail=[30, 10, 0])),
     (5.70, dict(PULL, run=0, neck=[-14, 0, 0], head=[-20, 0, 0])), (6.8, dict(PULL, neck=[-8, 0, 0], head=[-16, 0, 0])), (7.8, PULL), (8.3, dict(PULL)),
     (8.76, dict(body=[10, 0, 0], at=[0, -2, 0], neck=[26, 0, 0], head=[24, 0, 0], jaw=9, ear_back=20, tail=[20, 0, 0], stF=[2, -1])),
-    (10.35, dict(body=[10, 0, 0], at=[0, -2, 0], neck=[26, 0, 0], head=[24, 0, 0], jaw=9, ear_back=10, tail=[8, 0, 0], hackle=1.15, stF=[2, -1])),
-    (10.62, dict(jaw=12)), (10.85, dict(body=[-3, 0, 0], at=[0, 0, 0], neck=[-14, 0, 0], head=[-2, 0, 0], jaw=5, ear_back=-14, tail=[14, 0, 0], hackle=1.0, stF=[0, 0], stB=[0, 0])),
-    (11.10, dict(neck=[-14, 14, 0], head=[-2, 34, 4])), (11.45, dict(neck=[-14, 14, 0], head=[-2, 34, 4])), (11.70, dict(neck=[-14, -10, 0], head=[-2, -26, -4])),
+    (9.95, dict(body=[10, 0, 0], at=[0, -2, 0], neck=[26, 0, 0], head=[24, 0, 0], jaw=9, ear_back=6, tail=[8, 0, 0], hackle=1.15, stF=[2, -1])),
+    (10.12, dict(jaw=12, neck=[22, 0, 0], head=[18, 0, 0])), (10.50, dict(body=[-3, 0, 0], at=[0, 0, 0], neck=[-14, -6, 0], head=[-2, -10, 0], jaw=5, ear_back=-14, tail=[14, 0, 0], hackle=1.0, stF=[0, 0], stB=[0, 0])),
+    (10.62, dict(neck=[-14, -14, 0], head=[-2, -36, -4])), (10.94, dict(neck=[-14, -14, 0], head=[-2, -36, -4])), (11.20, dict(neck=[-12, 12, 0], head=[0, 26, 4])), (LEN, dict(neck=[-12, 12, 0], head=[0, 26, 4])),
 ], [(0.0, -189.0, 5.0, 0.0), (1.42, -189.0 + 1.42 * 99, 5.0, 0.0), (1.62, -35.0, 5.0, 2.0), (1.86, -28.0, 4.0, 0.0), (2.00, -29.0, 4.0, -4.0), (2.28, -46.0, 5.0, -4.0), (2.75, -47.0, -4.0, 6.0),
     (3.20, -45.0, 5.0, -6.0), (3.44, -46.0, 3.0, 0.0), (3.64, -29.0, 2.0, 0.0), (3.72, -29.0, 2.0, 0.0), (3.98, -52.0, 5.0, -8.0), (4.60, -52.0, 7.0, -8.0), (5.12, -48.0, 10.0, -6.0), (5.62, -12.0, 14.0, -20.0),
-    (5.8, -12.0, 14.0, -30.0), (10.5, -16.0, 25.0, -35.0), (LEN, -16.0, 25.0, -35.0)],
-    dict(t0=5.72, t1=10.62, bone='hips', at=[3.7, 21.8, 6.5], out=[(5.6, 152.0), (6.6, 150.0), (8.3, 142.0), (8.9, 134.0), (LEN, 134.0)], far=[(5.6, 17.0), (8.3, 17.5), (8.9, 18.5), (LEN, 18.5)]),
+    (5.8, -12.0, 14.0, -30.0), (9.6, -16.0, 2.0, -44.0), (10.3, -17.5, 4.0, -44.0), (10.7, -19.0, 5.5, -42.0), (LEN, -19.0, 5.5, -42.0)],
+    dict(t0=5.72, t1=10.10, bone='hips', at=[3.7, 21.8, 6.5], out=[(5.6, 152.0), (6.6, 150.0), (8.3, 142.0), (8.9, 134.0), (LEN, 134.0)], far=[(5.6, 17.0), (8.3, 17.5), (8.9, 18.5), (LEN, 18.5)]),
     v0=99, more=pulling(1.0, 1.0))
 
 FLY = dict(ft_fl=[1, 7, 7], ft_fr=[-1, 9, 6], ft_bl=[2, 13, 10], ft_br=[-2, 10, 13])
@@ -510,7 +550,7 @@ REAR = Hyena('rear', 'spotted_hyena', [
     (5.28, dict(air=0, body=[-6, 0, 3], at=[0, -5, 0], drag=.7, sway=[14, 14, 10])),
     (5.62, dict(PULL, drag=0, sway=[0, 0, 0], at=[0, 0, 0], chest=[0, 0, 0], hips=[0, 0, 0])), (8.3, PULL),
     (8.78, dict(body=[8, 0, 0], neck=[24, 0, 0], head=[20, 0, 0], stF=[1.5, -2], tail=[24, 0, 0])),
-    (10.9, dict(body=[8, 0, 0], neck=[24, 0, 0], head=[20, 0, 0], ear_back=14, tail=[10, 0, 0], hackle=1.1)),
+    (10.66, dict(body=[8, 0, 0], neck=[24, 0, 0], head=[20, 0, 0], ear_back=10, tail=[10, 0, 0], hackle=1.1)), (10.84, dict(body=[0, 0, 0], ear_back=26, tail=[34, 8, 0], head=[8, 0, 0])), (11.02, dict(body=[6, 0, 0], head=[16, 0, 0])), (11.16, dict(body=[-3, 0, 0], ear_back=26, tail=[40, 10, 0], head=[4, 0, 0])),
 ], [(0.0, -207.0, -14.0, 0.0), (1.30, -207.0 + 1.3 * 99, -15.0, -4.0), (1.70, -44.0, -27.0, -20.0), (2.20, 4.0, -46.0, -14.0), (2.65, 48.0, -43.0, 14.0), (3.00, 72.0, -26.0, 60.0), (3.30, 78.0, -9.0, 130.0),
     (3.55, 77.0, -2.0, 178.0), (3.84, 72.0, 0.0, 180.0), (4.10, 54.0, 1.0, 180.0), (LEN, 54.0, 1.0, 180.0)],
     dict(t0=4.10, t1=LEN + 1, bone='hips', at=[0, 20.6, 12.6], out=[(4.0, 360.0), (4.26, 361.0), (4.50, 380.0), (4.80, 452.0), (5.10, 536.0), (5.34, 588.0), (5.62, 578.0), (8.3, 580.0), (8.9, 574.0), (LEN, 574.0)],
@@ -522,14 +562,16 @@ FRONT = Hyena('front', 'spotted_hyena', [
     (4.50, dict(at=[0, -1.5, 1], body=[-8, 0, 0], neck=[-8, 0, 0], head=[-8, 0, 0], jaw=10, ear_back=-10)), (4.95, dict(at=[0, -4, 1.5], ear_back=12, body=[-4, 0, 0])),
     (5.26, dict(at=[0, -1.4, 3], body=[-22, 0, 0], neck=[-16, 0, 0], head=[-16, 0, 0], jaw=24, ear_back=32, tail=[20, 0, 0], stF=[1, -3])),                       # the horns have come round to her
     (5.56, dict(LOW, ear_back=20, hackle=1.25, jaw=14)), (6.10, dict(LOW, ear_back=6, sway=[8, 8, 8], jaw=6)), (6.80, dict(LOW, at=[0, -5, 1.5], ear_back=-10, jaw=3, sway=[-6, -6, -6], stF=[0, 0], stB=[0, -2])),
-    (6.94, dict(air=0, airF=0)), (7.08, dict(at=[0, 3, -1], body=[-26, 0, 0], neck=[-16, 0, 0], head=[-20, 0, 0], jaw=36, ear_back=16, tail=[36, 10, 0], air=.8, airF=1, ft_fl=[1, 8, -4], ft_fr=[-1, 7, -5], ft_bl=[0, 2, 5], ft_br=[0, 1, 6])),
-    (7.22, dict(PULL, body=[-30, 0, 0], hips=[6, 0, 0], neck=[-10, 0, 0], head=[-24, 0, 0], air=0, airF=1, ft_fl=[1, 7, -3], ft_fr=[-1, 6, -4])), (7.40, dict(airF=1)), (7.56, dict(PULL, body=[-18, 0, 0], hips=[4, 0, 0], airF=0)), (7.7, dict(PULL, hips=[0, 0, 0])), (8.3, dict(PULL)),
+    (6.94, dict(air=0, airF=0)), (7.08, dict(at=[0, 3, -1], body=[-26, 0, 0], neck=[-16, 0, 0], head=[-20, 0, 0], jaw=36, ear_back=16, tail=[36, 10, 0], air=.8, airF=1, ft_fl=[1, 5, -5], ft_fr=[-1, 4, -6], ft_bl=[0, 3, 6], ft_br=[0, 2, 8])), (7.24, dict(air=1)),
+    (7.22, dict(PULL, body=[-30, 0, 0], hips=[6, 0, 0], neck=[-10, 0, 0], head=[-24, 0, 0], airF=1, ft_fl=[1, 5, -5], ft_fr=[-1, 4, -6])), (7.40, dict(airF=1, air=0)), (7.56, dict(PULL, body=[-18, 0, 0], hips=[4, 0, 0], airF=0)), (7.7, dict(PULL, hips=[0, 0, 0])), (8.3, dict(PULL)),
     (8.80, dict(body=[10, 0, 0], neck=[28, 0, 0], head=[24, 0, 0], tail=[20, 0, 0], stF=[1.5, -1])),
-    (LEN, dict(body=[10, 0, 0], neck=[28, 0, 0], head=[24, 0, 0], ear_back=8, tail=[6, 0, 0], hackle=1.0)),
+    (10.40, dict(body=[10, 0, 0], neck=[28, 0, 0], head=[24, 0, 0], jaw=9, ear_back=6, tail=[6, 0, 0], hackle=1.0, stF=[1.5, -1])),
+    (10.54, dict(jaw=13, neck=[24, 0, 0], head=[18, 0, 0])), (10.90, dict(body=[-2, 0, 0], at=[0, 0, 0], neck=[-12, 10, 0], head=[-2, 26, 0], jaw=6, ear_back=-14, stF=[0, 0], stB=[0, 0], tail=[16, 0, 0])),
+    (LEN, dict(neck=[-12, 12, 0], head=[-2, 30, 6], jaw=5)),
 ], [(0.0, -227.0, 20.0, 0.0), (1.30, -227.0 + 1.3 * 99, 23.0, 4.0), (1.70, -62.0, 33.0, 16.0), (2.20, -14.0, 52.0, 14.0), (2.65, 30.0, 58.0, 0.0), (3.00, 53.0, 55.0, -30.0), (3.30, 61.0, 49.0, -90.0),
     (3.60, 62.0, 45.0, -142.0), (4.40, 62.0, 46.0, -142.0), (4.95, 68.0, 48.0, -140.0), (5.20, 68.0, 46.0, -140.0), (5.46, 82.0, 54.0, -142.0), (6.10, 80.0, 42.0, -146.0), (6.75, 70.0, 34.0, -146.0), (7.10, 58.0, 24.0, -155.0),
-    (LEN, 58.0, 24.0, -155.0)],
-    dict(t0=7.20, t1=LEN + 1, bone='neck_mid', at=[0, 26.4, -13.4], out=[(7.0, 24.0), (8.3, 22.0), (8.62, 2.0), (9.0, -30.0), (LEN, -30.0)], far=[(7.0, 18.5), (8.3, 17.5), (LEN, 18.0)]),
+    (9.6, 31.0, -8.0, -210.0), (10.6, 32.5, -9.0, -210.0), (11.0, 33.5, -9.6, -210.0), (LEN, 33.5, -9.6, -210.0)],
+    dict(t0=7.20, t1=10.52, bone='neck_mid', at=[0, 26.4, -13.4], out=[(7.0, 24.0), (8.3, 22.0), (8.62, 2.0), (9.0, -30.0), (LEN, -30.0)], far=[(7.0, 18.5), (8.3, 17.5), (LEN, 18.0)]),
     v0=99, more=lambda t: pulling(.8, 3.0)(t) if t > 7.2 else {})
 PACK = (GREY, REAR, FRONT)
 
@@ -557,8 +599,8 @@ def moment(t):
 
 
 # what the camera looks at (s, n, height) and how wide it sees (px from the middle up)
-EYE = [(0.0, -146.0, 0.0, 14, 46), (1.2, -40.0, 0.0, 14, 46), (1.8, 6.0, 0.0, 14, 42), (2.6, 8.0, 0.0, 14, 44), (3.4, 12.0, 0.0, 14, 42), (4.2, 20.0, 0.0, 14, 40), (4.8, 18.0, 4.0, 14, 40), (5.6, 20.0, 6.0, 14, 40),
-       (6.6, 18.0, 4.0, 13, 34), (8.2, 14.0, 2.0, 11, 32), (9.0, 14.0, 2.0, 9, 30), (LEN, 14.0, 2.0, 9, 28)]
+EYE = [(0.0, -146.0, 0.0, 14, 44), (1.2, -36.0, 0.0, 14, 44), (1.8, 0.0, 0.0, 14, 42), (2.6, 12.0, 2.0, 12, 48), (3.4, 26.0, 6.0, 12, 50), (4.2, 26.0, 6.0, 13, 48), (4.8, 16.0, 6.0, 14, 46), (5.6, 16.0, 6.0, 14, 44),
+       (6.6, 12.0, 0.0, 13, 38), (8.2, 8.0, -4.0, 11, 35), (9.0, 6.0, -4.0, 9, 33), (LEN, 6.0, -4.0, 9, 31)]
 CAMS = {'side': (1, .16, 0), 'side2': (-1, .16, 0), 'hero': (.85, .42, -.6), 'hero2': (-.85, .42, -.6), 'back': (.7, .45, .75), 'back2': (-.7, .45, .75), 'top': (.001, 1, .02), 'front': (.1, .2, -1)}
 
 
