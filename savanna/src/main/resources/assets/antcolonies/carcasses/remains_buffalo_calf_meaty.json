@@ -1,0 +1,439 @@
+{
+ "model": "remains_buffalo_calf_meaty",
+ "pieces": [
+  {
+   "id": "piece_hide_flank",
+   "label": "Mid-Flank Hide",
+   "parent": "hips",
+   "layer": "hide",
+   "requires": [],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_hide_flank"
+   ],
+   "bit": 0,
+   "centerPx": [
+    -0.291,
+    11.903,
+    9.103
+   ]
+  },
+  {
+   "id": "piece_hide_chest",
+   "label": "Chest & Rib Hide",
+   "parent": "chest",
+   "layer": "hide",
+   "requires": [],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_hide_chest"
+   ],
+   "bit": 1,
+   "centerPx": [
+    0.303,
+    11.934,
+    -1.387
+   ]
+  },
+  {
+   "id": "piece_hide_shoulder",
+   "label": "Shoulder & Hump Hide",
+   "parent": "chest",
+   "layer": "hide",
+   "requires": [],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_hide_shoulder"
+   ],
+   "bit": 2,
+   "centerPx": [
+    0.401,
+    12.387,
+    -8.74
+   ]
+  },
+  {
+   "id": "piece_hide_haunch",
+   "label": "Rump & Haunch Hide",
+   "parent": "hips",
+   "layer": "hide",
+   "requires": [],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_hide_haunch"
+   ],
+   "bit": 3,
+   "centerPx": [
+    -0.751,
+    11.535,
+    20.643
+   ]
+  },
+  {
+   "id": "piece_hide_neck",
+   "label": "Neck Hide",
+   "parent": "neck",
+   "layer": "hide",
+   "requires": [
+    "piece_hide_shoulder"
+   ],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_hide_neck"
+   ],
+   "bit": 4,
+   "centerPx": [
+    -2.494,
+    10.006,
+    -14.916
+   ]
+  },
+  {
+   "id": "piece_meat_flank",
+   "label": "Belly & Loin Steak",
+   "parent": "hips",
+   "layer": "meat",
+   "requires": [
+    "piece_hide_flank"
+   ],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_meat_flank"
+   ],
+   "bit": 5,
+   "centerPx": [
+    -2.623,
+    12.726,
+    9.323
+   ]
+  },
+  {
+   "id": "piece_meat_ribs_front",
+   "label": "Front Rib Rack",
+   "parent": "chest",
+   "layer": "meat",
+   "requires": [
+    "piece_hide_chest"
+   ],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_meat_ribs_front"
+   ],
+   "bit": 6,
+   "centerPx": [
+    -1.805,
+    12.955,
+    -3.661
+   ]
+  },
+  {
+   "id": "piece_meat_ribs_mid",
+   "label": "Mid Rib Rack",
+   "parent": "chest",
+   "layer": "meat",
+   "requires": [
+    "piece_hide_chest"
+   ],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_meat_ribs_mid"
+   ],
+   "bit": 7,
+   "centerPx": [
+    -2.196,
+    12.649,
+    0.837
+   ]
+  },
+  {
+   "id": "piece_meat_shoulder",
+   "label": "Shoulder Chuck Steak",
+   "parent": "chest",
+   "layer": "meat",
+   "requires": [
+    "piece_hide_shoulder"
+   ],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_meat_shoulder"
+   ],
+   "bit": 8,
+   "centerPx": [
+    -2.808,
+    12.659,
+    -8.632
+   ]
+  },
+  {
+   "id": "piece_meat_haunch",
+   "label": "Prime Rump Steak",
+   "parent": "hips",
+   "layer": "meat",
+   "requires": [
+    "piece_hide_haunch"
+   ],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_meat_haunch"
+   ],
+   "bit": 9,
+   "centerPx": [
+    -3.713,
+    12.092,
+    20.166
+   ]
+  },
+  {
+   "id": "piece_meat_leg_front",
+   "label": "Upper Foreleg Meat",
+   "parent": "leg_fl_1",
+   "layer": "meat",
+   "requires": [
+    "piece_hide_shoulder"
+   ],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_meat_leg_front"
+   ],
+   "bit": 10,
+   "centerPx": [
+    6.931,
+    10.98,
+    -1.716
+   ]
+  },
+  {
+   "id": "piece_meat_leg_hind",
+   "label": "Hind Thigh Drumstick",
+   "parent": "leg_bl_1",
+   "layer": "meat",
+   "requires": [
+    "piece_hide_haunch"
+   ],
+   "morsel": "fresh_steak",
+   "bones": [
+    "piece_meat_leg_hind"
+   ],
+   "bit": 11,
+   "centerPx": [
+    3.836,
+    12.857,
+    23.863
+   ]
+  },
+  {
+   "id": "piece_meat_neck",
+   "label": "Neck Meat Strip",
+   "parent": "neck",
+   "layer": "scrap",
+   "requires": [
+    "piece_hide_neck"
+   ],
+   "morsel": "dried_scrap",
+   "bones": [
+    "piece_meat_neck"
+   ],
+   "bit": 12,
+   "centerPx": [
+    -0.449,
+    12.271,
+    -14.371
+   ]
+  },
+  {
+   "id": "piece_scrap_loin",
+   "label": "Spine & Rib Scraps",
+   "parent": "hips",
+   "layer": "scrap",
+   "requires": [
+    "piece_meat_flank",
+    "piece_meat_ribs_mid"
+   ],
+   "morsel": "dried_scrap",
+   "bones": [
+    "piece_scrap_loin"
+   ],
+   "bit": 13,
+   "centerPx": [
+    -3.209,
+    11.153,
+    8.921
+   ]
+  },
+  {
+   "id": "piece_head_flesh",
+   "label": "Head Flesh & Ears (Reveals Skull!)",
+   "parent": "head",
+   "layer": "scrap",
+   "requires": [
+    "piece_hide_neck"
+   ],
+   "morsel": "dried_scrap",
+   "bones": [
+    "piece_head_flesh",
+    "piece_jaw_flesh"
+   ],
+   "bit": 14,
+   "centerPx": [
+    3.988,
+    9.836,
+    -21.244
+   ]
+  },
+  {
+   "id": "piece_tail",
+   "label": "Tail & Switch",
+   "parent": "hips",
+   "layer": "scrap",
+   "requires": [
+    "piece_hide_haunch"
+   ],
+   "morsel": "dried_scrap",
+   "bones": [
+    "piece_tail"
+   ],
+   "bit": 15,
+   "centerPx": [
+    1.433,
+    6.074,
+    33.135
+   ]
+  },
+  {
+   "id": "piece_leg_front_whole",
+   "label": "Upper Front Leg (Detach!)",
+   "parent": "chest",
+   "layer": "limb",
+   "requires": [
+    "piece_meat_leg_front"
+   ],
+   "morsel": "leg_bone",
+   "bones": [
+    "piece_leg_front_whole"
+   ],
+   "bit": 16,
+   "centerPx": [
+    10.489,
+    8.602,
+    2.773
+   ]
+  },
+  {
+   "id": "piece_leg_hind_whole",
+   "label": "Upper Hind Leg (Detach!)",
+   "parent": "hips",
+   "layer": "limb",
+   "requires": [
+    "piece_meat_leg_hind"
+   ],
+   "morsel": "leg_bone",
+   "bones": [
+    "piece_leg_hind_whole"
+   ],
+   "bit": 17,
+   "centerPx": [
+    6.518,
+    12.053,
+    25.144
+   ]
+  },
+  {
+   "id": "piece_leg_lower_front",
+   "label": "Lower Front Leg (Drag Off!)",
+   "parent": "chest",
+   "layer": "limb",
+   "requires": [
+    "piece_meat_shoulder"
+   ],
+   "morsel": "leg_bone",
+   "bones": [
+    "piece_leg_lower_front"
+   ],
+   "bit": 18,
+   "centerPx": [
+    9.717,
+    4.295,
+    0.428
+   ]
+  },
+  {
+   "id": "piece_leg_lower_hind",
+   "label": "Lower Hind Leg (Drag Off!)",
+   "parent": "hips",
+   "layer": "limb",
+   "requires": [
+    "piece_meat_haunch"
+   ],
+   "morsel": "leg_bone",
+   "bones": [
+    "piece_leg_lower_hind"
+   ],
+   "bit": 19,
+   "centerPx": [
+    7.419,
+    3.688,
+    23.37
+   ]
+  },
+  {
+   "id": "piece_hide_under_chest",
+   "label": "Lower Pelt & Belly Floor",
+   "parent": "chest",
+   "layer": "scrap",
+   "requires": [
+    "piece_meat_flank",
+    "piece_meat_ribs_front",
+    "piece_meat_haunch"
+   ],
+   "morsel": "dried_scrap",
+   "bones": [
+    "piece_hide_under_chest",
+    "piece_hide_under_hips"
+   ],
+   "bit": 20,
+   "centerPx": [
+    -2.636,
+    6.115,
+    7.329
+   ]
+  },
+  {
+   "id": "piece_rib_1",
+   "label": "Chest Rib Bone (Snap Off!)",
+   "parent": "chest",
+   "layer": "bone",
+   "requires": [
+    "piece_meat_ribs_mid"
+   ],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_1"
+   ],
+   "bit": 21,
+   "centerPx": [
+    2.263,
+    11.865,
+    -2.295
+   ]
+  },
+  {
+   "id": "piece_rib_2",
+   "label": "Loin Rib Bone (Snap Off!)",
+   "parent": "hips",
+   "layer": "bone",
+   "requires": [
+    "piece_meat_flank"
+   ],
+   "morsel": "rib_bone",
+   "bones": [
+    "piece_rib_2"
+   ],
+   "bit": 22,
+   "centerPx": [
+    1.443,
+    11.455,
+    7.406
+   ]
+  }
+ ]
+}
