@@ -55,7 +55,7 @@ final class CheetahHunt extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!c.free() || c.frightened() || !c.hungry() || c.tickCount < c.restUntil || !c.onGround() || c.isInWater()
+        if (!c.free() || c.frightened() || !c.hungry() || c.tickCount < c.restUntil || c.panting() || !c.onGround() || c.isInWater()
                 || c.lyingUp() && !c.eager || (c.tickCount + c.getId()) % 40 != 0) {
             return false;
         }
@@ -108,6 +108,7 @@ final class CheetahHunt extends Goal {
             c.getNavigation().stop();
             c.setDoing(CheetahEntity.BRAKE);
             c.restUntil = c.tickCount + SPENT_TICKS;
+            c.pantDue = true;
         }
         step = OVER;
     }

@@ -70,10 +70,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or on the move. */
     public static final byte CALM = 0, SIT_DOWN = 1, SIT = 2, SIT_UP = 3, REST_DOWN = 4, REST = 5, REST_UP = 6, DRINK = 7,
-            BITE = 8, POUNCE = 9, LAUNCH = 10, BRAKE = 11;
+            BITE = 8, POUNCE = 9, LAUNCH = 10, BRAKE = 11, EAT_DOWN = 12, EAT = 13, EAT_UP = 14, PANT = 15, LOOKOUT = 16, PANT_STAND = 17;
     /** Each doing's clip, by its number (calm: standing, {@code idle}). */
     static final String[] DOING_CLIPS = {"idle", "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "drink", "bite",
-            "pounce", "sprint_launch", "sprint_brake"};
+            "pounce", "sprint_launch", "sprint_brake", "eat_down", "eat", "eat_up", "pant", "lookout", "pant_stand"};
 
     /** The doing whose clip this is (calm: a clip that is none of them). */
     static byte doingOf(String clip) {
@@ -152,6 +152,8 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
     boolean eager = true;
     /** Bites left of the meal it has killed for (0: none), and until when it lies cooling down after a chase (its tick). */
     int meal, restUntil;
+    /** Out of breath from a sprint or a kill: it has its panting ({@code pant}, {@code pant_stand}) still to do (saved). */
+    boolean pantDue;
     /** The hunt's prey now, or null. */
     @Nullable
     ImpalaEntity prey;
@@ -315,10 +317,22 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
         return true;
     }
 
-    /** Whether it lies or sits (or is on its way down or up). */
+    /** Whether it lies or sits, at its meal too (or is on its way down or up). */
     public boolean down() {
         byte d = doing();
-        return d >= SIT_DOWN && d <= REST_UP;
+        return d >= SIT_DOWN && d <= REST_UP || d >= EAT_DOWN && d <= LOOKOUT;
+    }
+
+    /** Whether it lies at its meal (or is on its way down to it or up). */
+    boolean eating() {
+        byte d = doing();
+        return d >= EAT_DOWN && d <= EAT_UP;
+    }
+
+    /** Whether it is getting its breath back, or is about to: nothing else is begun till it has. */
+    boolean panting() {
+        byte d = doing();
+        return pantDue || d == PANT || d == PANT_STAND;
     }
 
     // --- its day (the one shared day clock) ---------------------------------------------------------------------------
@@ -359,6 +373,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
         meal = CheetahHunt.MEAL;
         hungryAt = level().getGameTime() + CheetahHunt.FULL_TICKS;
         restUntil = tickCount + CheetahHunt.PANT_TICKS;
+        pantDue = true;
         playSound(SoundEvents.CAT_PURREOW, 0.8F, 0.7F);
     }
 
@@ -384,6 +399,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
         fright = from;
         frightUntil = tickCount + 200;
         restUntil = 0;
+        pantDue = false;
     }
 
     /**
@@ -565,6 +581,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
         tag.putLong("NextTry", nextTry);
         tag.putBoolean("Eager", eager);
         tag.putInt("Meal", meal);
+        tag.putBoolean("Pant", panting());                   // (cut short by a save, it pants from the start)
         tag.putLong("DrankDay", drankDay);
         if (led) {
             tag.putBoolean("Led", true);
@@ -579,6 +596,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
         nextTry = tag.getLong("NextTry");
         eager = !tag.contains("Eager") || tag.getBoolean("Eager");
         meal = tag.getInt("Meal");
+        pantDue = tag.getBoolean("Pant");
         drankDay = tag.contains("DrankDay") ? tag.getLong("DrankDay") : -1;
         led = tag.getBoolean("Led");
     }
