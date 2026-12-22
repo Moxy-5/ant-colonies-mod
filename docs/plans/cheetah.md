@@ -42,6 +42,31 @@ size: for whoever wants to see a hunt.
 
 - Cubs (Neon has no cub model), pairs and brothers, breeding.
 - Other prey (gemsbok calves, hares, warthog piglets).
-- An eating clip: it eats with the `drink` clip's lowered head. Asked of Neon.
+- The meal's own clips are made (below) but not yet played: the game still shows `drink`.
 - Leaning into its turns (the body plan's `turns.bow`).
 - Its own sounds: cat and fox sounds stand in.
+
+## The meal's clips (2026-12-22; the clips are made, the game does not play them yet)
+
+`eat_down` (3 s), `eat` (a loop of 24 s), `eat_up` (2.6 s), made by `tools/cheetah_meal.py`, against the impala's body.
+
+**Three versions were drawn; the meal is joined from them.** "Weight" is the ground of it: the paws keep their marks, one
+elbow carries, the long look is a push-up on one arm, its strength runs out with its cheek on the meat. From "meat" come the
+mouthfuls that each go differently: teeth that slip, a haul that gives way all at once, a piece too big for its mouth,
+tossed and gulped. From "nerves" comes how a fright runs through it (ear, jaw, body, eyes, and the head last), the sound it
+decides to risk, and the paw that stays on the haunch while it looks. "Weight" won as the ground because it was the only one
+in which you could see from a plain black shape what holds the animal up.
+
+**The loop, second by second.** 0 shears with its right cheek; 3.0 the teeth slip; 3.9 to 5.6 it hauls; 5.6 the piece gives
+way; 7.7 a sound; 8.4 looks over its left shoulder, mouth full; 10.1 tosses it down; 12 the left cheek, two pulls, a slip, a
+new grip; 16.4 it rests on the meat; 17.3 up, a paw on the haunch; 19.9 looks left; 22 down again.
+
+**For the code that will play it.**
+- *Where it lies.* Behind the rump, a little to the side of the back: from the body's middle 1.24 blocks backward and 0.67
+  to the body's own left, its heading 22 degrees to the right of the body's. (The meal stands 1.0 block off today, facing the middle.)
+  Both numbers grow with the body's size.
+- *Bites.* A mouthful comes off at 1.55, 2.85, 5.55, 12.9 and 14.5 seconds of the loop (`BITES`); times the cheetah's own loop pace
+  (`loopRate`). The first piece of the haunch should go at 5.55, under its head, as it gives way.
+- *Down and up.* The body plan has a posture "eating" (`eat_down`, `eat`, `eat_up`), so a change to or from it walks through them.
+  Frightened in the middle of the loop, it goes to `eat_up` or the gallop from any moment; the blend was checked.
+- *Would add much:* a strip of meat in its jaws from 5.55 to 11.2 seconds. The model has none, and a clip cannot make one.
