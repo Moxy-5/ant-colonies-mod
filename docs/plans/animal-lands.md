@@ -222,7 +222,7 @@ find patches of each land from the biome noise, make each (17 by 17 chunks), cou
 - **Plants** that grow in every land but the flats read one tag, `#antcolonies:grassy_lands`.
 - Every share began as it was; `LandSharesTests` held every biome's lists against the old rules (tests: `lands`).
 
-## Step 3, as built (2026-12-21, `claude/gallant-bose-609611`; not merged yet)
+## Step 3, as built (2026-12-21)
 
 The shares in the game (1 the usual number, 0 none, 2 twice as many):
 
@@ -259,10 +259,24 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
 - **Old worlds:** herds, prides, families, burrows, eagles and hives change only in new land. The animals the spawner
   sends change everywhere.
 - **Checked:** 28 game tests (each spawner animal comes by the world's own checks in its lands and in no other; the
-  places for herds, families and burrows are about as far apart as before). They ran before the full build.
-- **Still owed before the merge** (the user paused all testing on 2026-12-21): the full `./gradlew build`; the land survey
-  on step 1's seeds (`tools/land_survey.sh 3 3`), set beside `docs/soaks/land-survey-2026-12-19.txt`, for the laid
-  animals' real numbers; and, once `master` or the herds' answer is in, the `lands` tests again.
+  places for herds, families and burrows are about as far apart as before), and the full build.
+- **Counted in new land** (the survey again on step 1's three seeds, `docs/soaks/land-survey-2026-12-21.txt`; to a square
+  of 1,000 by 1,000 blocks, before and after):
+
+| | Woodland | Open wood | Floodplain | Gold plains | Flats | Thornveld | Steppe |
+|---|---|---|---|---|---|---|---|
+| Impala | 190 / 195 | 168 / 161 | 140 / 69 | 185 / 175 | 0 / 1.5 | 147 / 139 | 172 / 154 |
+| Warthog | 126 / 60 | 110 / 101 | 229 / 62 | 146 / 80 | 3 / 3 | 145 / 145 | 94 / 96 |
+| Buffalo | 110 / 106 | 81 / 80 | 0 / 0 | 94 / 62 | 20 / 0 | 72 / 99 | 84 / 78 |
+| Lions (all three) | 37 / 37 | 48 / 47 | 0 / 0 | 26 / 19 | 24 / 0 | 35 / 37 | 23 / 26 |
+| King baboon spider | 159 / 34 | 148 / 67 | 31 / 7 | 157 / 157 | 0 / 0 | 101 / 58 | 127 / 1.6 |
+| Martial eagle | 74 / 74 | 68 / 67 | 3 / 3 | 6 / 13 | 0 / 0 | 29 / 31 | 10 / 11 |
+| Hives | 25 / 27 | 30 / 19 | 34 / 7 | 6 / 4 | 0 / 0 | 22 / 12 | 13 / 13 |
+
+  A few animals count for a land where their share is 0 (3 on the flats, 1 spider on the steppe): most likely laid just over
+  the border, as a site is judged by its own middle and the survey counts each animal where it stands. The thornveld's
+  buffalo went up by chance: both surveys laid the same 162 pans, and there two pans without room for a herd got one.
+- **The survey's shade count is still wrong** (0% in the woodland), so G5 and G6 still wait for it.
 
 ## G1, as built (2026-12-19, `claude/plains-green-grass`)
 

@@ -17,9 +17,9 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   carcasses bones and all. Not yet: hunting, births, a den. Tests: `hyena`.
 - **The vulture** (`docs/plans/vulture.md`) circles over the deadwood flats in flocks and comes down to carcasses: the
   gemsbok that die there (a big herd loses one about every other morning). Not yet: nests, young. Tests: `vulture`.
-- **Which animal lives in which land** (`docs/plans/animal-lands.md`): the one table is in; each land's own cast (step 3)
-  is written on `claude/gallant-bose-609611`, not merged. Owed first: the full build and the land survey (testing is
-  paused by the user, 2026-12-21). Tests: `lands`.
+- **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast; only
+  the herds of the rocky steppe and the red thornveld are as before (the user's call, below). Next is step 4, the gaps
+  (the steppe river's animals first). Tests: `lands`.
 
 ## Next
 
