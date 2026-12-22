@@ -9,9 +9,9 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 26 |
-| In the game: C, small or rare | 87 |
-| Waiting for your call | 27 |
+| In the game: B, it looks or plays wrong | 25 |
+| In the game: C, small or rare | 88 |
+| Waiting for your call | 26 |
 | Behind the scenes (code review) | 222 |
 | Tool faults | 18 |
 
@@ -21,7 +21,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (26)
+## B: it looks or plays wrong (25)
 
 A player will likely see it, and the game goes on.
 
@@ -39,7 +39,6 @@ A player will likely see it, and the game goes on.
 - **572** A hippo walking round the corner of a block on land can get stuck on the corner.
 - **591** A big spider's legs poke into its burrow's walls on the way down and up; a small one's barely touch them.
 - **639** Moths only reach tree holes about 40 blocks away in woodland (trees block their flight), so most rest on bark though a hole is free farther off.
-- **643** pythons in the world almost never hunt: young warthogs out of the burrow are always too big for the python's swallowing animation.
 - **693** now and then a young warthog that is growing up suffocates underground, probably in its burrow.
 - **694** lions mostly give up while creeping up, probably because their hunting hours run out, and sometimes find no buffalo they are allowed to hunt.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
@@ -52,7 +51,7 @@ A player will likely see it, and the game goes on.
 - **R21-14** A pod's hippo comes up its bank, or a step on its way to its lawn, with the big made climb (7 to 8 seconds, forelegs up first). Its feet leave path blocks behind. The next time it, or the next hippo in the same track, does not climb there any more: the whole 5 block body is a block higher in one tick, like a plain Minecraft mob. Path blocks never heal, so the oldest pools with the best worn trails show it most. Lions, buffalo and monitors crossing such a trail (or a village path, or a field) lose their climbs there too. *(half fixed)*
 - **R21-17** The player plants a camel thorn, umbrella thorn or baobab seedling and puts a ring of fence or a low wall right round it (the eight blocks beside it) to keep animals off, or plants it in a one-block hole in a paved yard. It grows well for days. Then one morning the camel thorn is simply gone, with a branch on the ground; an umbrella thorn comes down as a full log across whatever is beside it; a baobab slumps into a heap. Nobody touched it. *(half fixed)*
 
-## C: small or rare (87)
+## C: small or rare (88)
 
 Hard to notice, or it needs an unusual case.
 
@@ -95,6 +94,7 @@ Hard to notice, or it needs an unusual case.
 - **617** A buffalo walking round the end of a wall pokes its head and horns into the wall for about a second.
 - **621** a dragonfly chasing a rival sometimes stops short in a single tick (a jerk); the test catches it 2 runs in 3.
 - **635** In raids, four or five ants sometimes go for the same termite where at most three should; now seen in three tests.
+- **643** pythons in the world do catch young warthogs now, but rarely: many families graze right by their burrow, and the swallow needs flat ground.
 - **651** the water bug's feet shuffle along the ground when it crawls on land; a small looks fault in its crawl animation, asked of Neon.
 - **690** Where the boughs of two trees cross, new land is probably short of a block of wood now and then
 - **692** A python hit in the middle of its meal now and then lies down again instead of fleeing
@@ -144,7 +144,7 @@ Hard to notice, or it needs an unusual case.
 - **R20-69** In the savanna by day, cicadas come to sit and sing on the log walls or pillars of a player's house, inside too where a log stands to the top of its column with a free side. The plan says "real bark of living trees only". *(half fixed)*
 - **R21-51** The game offers the name when typing `/locate biome`, F3 shows it at the highland's rivers, but the command stops the server while it looks through the whole 6,400 block circle and then answers that it could not find one "within reasonable distance".
 
-## Waiting for your call (27)
+## Waiting for your call (26)
 
 Code review findings whose fix changes how the game looks or plays, or a balance number, so nothing is
 built until you say. Each has what happens today and my pick. Answer whenever you like: tell Claude the
@@ -202,8 +202,6 @@ number and what you want.
   - *Your call:* The monitor in water and on mud. Two looks: hunting in the water it leaves by Minecraft's plain hop, not its own climbing-out move, and on soft mud it steps and hops the plain way because its moves never start there. Worth the work to give both its own moves? My pick: not now (small, and only a look); say if you have seen it and it bothers you.
 - **R11-22** (the new raid code) Numbers
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
-- **R20-17** (the second, slower read) A second cause of BUGS 643: the python picks its ambush for where the warthogs stand at 16:00, but they only walk home at 17:30
-  - *Your call:* should the python choose its ambush later, at 17:30 as the family sets off home, or look at its plan again while it waits? My pick: look again while it waits, every half minute.
 
 ## Behind the scenes (222)
 
@@ -572,7 +570,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-823 findings: 305 left (above), 518 done (below). The plan: `docs/plans/code-review.md`.
+823 findings: 304 left (above), 519 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -595,7 +593,7 @@ Faults in the test and film tools, not in the game.
 | 17 | the making of new land | 8 | 0 | 8 |
 | 18 | trees, plants and blocks | 15 | 1 | 14 |
 | 19 | drawing and sounds | 8 | 2 | 6 |
-| 20 | the second, slower read | 87 | 5 | 82 |
+| 20 | the second, slower read | 87 | 4 | 83 |
 | 21 | the slow read of what round 20 left out | 74 | 3 | 71 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
@@ -1039,6 +1037,7 @@ Faults in the test and film tools, not in the game.
 - **R20-14** (B) A piglet killed at one blow alarms nobody
 - **R20-15** (B) A coiled or sleeping python that is hit snaps straight in about half a second instead of uncoiling
 - **R20-16** (B) The python threatens and flees from people far above or below it
+- **R20-17** (B) A second cause of BUGS 643: the python picks its ambush for where the warthogs stand at 16:00, but they only walk home at 17:30
 - **R20-18** (B) Take away what a hanging comb hangs from and the whole colony is gone in silence: no angry bees, no swarm, no wax
 - **R20-19** (B) A spider killed at its burrow (or in its display) goes on for two seconds: the dead body turns, rises and rasps, and can still bite
 - **R20-20** (B) After its burrow is broken, a spider still calls the hole its home: it stands in the pit all night, never eats what it catches, or is trapped in it for good
