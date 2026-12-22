@@ -687,9 +687,9 @@ FEET_I = {
     "fl": [(0.0, 1.16, "ground", [i0["fl"][0], 0.0, i0["fl"][1]]), (1.27, 3.42, "free"), (3.56, 3.80, "ground", ST(91 + GAP, -4), {"lift": 1}),
            (3.95, 4.58, "ground", ST(95.5 + GAP, -5), {"lift": 1.2}), (4.70, LEN, "free")],
     "fr": [(0.0, 0.62, "ground", [i0["fr"][0], 0.0, i0["fr"][1]]), (0.76, 3.32, "free"), (3.46, 3.84, "ground", ST(91.5 + GAP, 3), {"lift": 1}),
-           (4.00, 4.26, "ground", ST(97.5 + GAP, 3.5), {"lift": 1.6}), (4.37, 4.78, "ground", ST(95.5 + GAP, 4), {"lift": 1.5}), (4.90, LEN, "free")],
+           (4.00, 4.26, "ground", ST(97.5 + GAP, 3.5), {"lift": 1.6}), (4.37, 4.78, "ground", ST(95.5 + GAP, 4, 0.2), {"lift": 1.5}), (4.90, LEN, "free")],
     "hl": [(0.0, 1.17, "ground", [i0["hl"][0], 0.0, i0["hl"][1]]), (1.25, 1.42, "ground", ST(-8, 2.6), {"lift": 1}), (1.48, 2.98, "free"), (3.10, 3.52, "ground", ST(107 + GAP, -5), {"lift": 2}),
-           (3.64, 3.80, "ground", ST(105.5 + GAP, -5), {"lift": 1}), (3.92, 4.24, "ground", ST(111 + GAP, -6, 0.2), {"lift": 2}), (4.36, 4.82, "ground", ST(106 + GAP, -5), {"lift": 1.5}), (4.98, LEN, "free")],
+           (3.64, 3.80, "ground", ST(105.5 + GAP, -5), {"lift": 1}), (3.92, 4.24, "ground", ST(111 + GAP, -6, 0.2), {"lift": 2}), (4.36, 4.82, "ground", ST(106 + GAP, -5, 0.1), {"lift": 1.5}), (4.98, LEN, "free")],
     "hr": [(0.0, 1.19, "ground", [i0["hr"][0], 0.0, i0["hr"][1]]), (1.27, 1.43, "ground", ST(-11, -3.4), {"lift": 1}), (1.49, 3.02, "free"), (3.16, 3.58, "ground", ST(110 + GAP, 4), {"lift": 2}),
            (3.72, 3.96, "ground", ST(108 + GAP, 5), {"lift": 1}), (4.14, 4.34, "ground", ST(112 + GAP, 5), {"lift": 1.2}), (4.46, 4.88, "ground", ST(109 + GAP, 5), {"lift": 1.5}), (5.02, LEN, "free")],
 }
@@ -812,8 +812,8 @@ def extra_l(t):
     b = hit(t, 2.34, 0.10, 0.20)                                     # on her back her hips roll on past the middle, and come back
     hk.add(e, "hips", [0, 0, 13 * b])
     hk.add(e, "waist", [0, 0, 6 * b])
-    w = env(t, 4.30, 4.46, 4.56, 4.74)                               # round its horns, not through them
-    hk.add(e, "neck", [0, 13 * w, 0])
+    w = env(t, 4.30, 4.46, 4.66, 4.84)                               # round its horns, not through them
+    hk.add(e, "neck", [-8 * w, 22 * w, 0])
     hk.add(e, "head", [0, 6 * w, 8 * w])
     slow = env(t, 5.9, 6.3, 9.4, 9.9)                                # the tail's end thinks its own thoughts
     for i, m in ((3, 7), (4, 13)):
