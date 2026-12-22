@@ -75,3 +75,18 @@ coats: "insanely good", with two faults, **the paw** and **too mangled**; then "
 
 Left in, on purpose: `clip_check.py --duet` still marks teeth and arms on the neck at 1.0 to 1.3 px (the limits are 1.0 and 1.2) and an ear
 and a toe 0.7 px under the ground for a tick. After the duet the game must keep the impala in `dead_limp`, not `dead`.
+
+## The warthog: the three rivals and the choice (22 December)
+
+| Way in | Its idea | What I took |
+|---|---|---|
+| The prey's story | she thinks she is catching a pig by the rump and finds she has woken something that wants to fight HER; it stands on its own ground, tail up; its tail is the flag of its will, the last thing to come down | the spine of the story: the fright, the stand (almost a second of stillness), the tail |
+| The hunter's story | she takes hold twice: the wrong end, then the right end; the second time she does not meet the charge, she lets it go by | the tow, and letting it run past |
+| Weight and ground | whoever is lower wins: its snout goes in under her chest and the small one lifts the big one; she only gets it when she sits | the lift, coming down on its rump, the sitting tug of war, the great heave, the foreleg that slides |
+
+**Joined.** All three had the same shape (wrong end, tusks, a stop, right end, sitting, down) and each was best at a different part. Left out: her jaws on its
+nape while it pushes her backward and round half a circle (a heap from every side), and the paw kept on it at the end. Mine: she stands up on her hind feet
+as it charges and it runs through under her paws (the footage has nothing like it; it reads at a glance and she keeps her eyes on it all the time).
+
+Built like the impala's; what every duet needs beyond its own poses is now in `hunt_kit.maker_main` (sheet, deep, ease, bake, reach) and `hunt_kit.steps`
+(feet that stand still under a running body). Best seen from the side its nose is not leaving: `side2` in the film tool, `side` in the sheets.
