@@ -283,6 +283,9 @@ def build_bones():
     _barrel_slice(hips_cubes, 9.2, 15.8, 13.8, 33.4, 9.3 * w_s, belly_hw=4.8 * w_s, ridge=True)
     _barrel_slice(hips_cubes, 15.5, 23.5, 13.4, 33.5, 9.6 * w_s, belly_hw=7.4 * w_s, ridge=True)
     _barrel_slice(hips_cubes, 23.0, 29.2, 13.2, 34.4, 9.7 * w_s, belly_hw=7.6 * w_s, ridge=True)
+    # The shoulders lift independently on a ledge. Carry the belly forward
+    # between the elbows so the front of the ribs stays covered at full lift.
+    sym(hips_cubes, 7.25 * w_s, hy(13.45), hy(19.0), 27.5, 33.0, "underbelly")
     # Sculpted muscular haunch pads + Stage 3 upper pelvic hip-bone bevels & flank-to-thigh groin bridge
     for s in (1, -1):
         box(hips_cubes, s * (6.8 * w_s), s * (9.6 * w_s), hy(15.6), hy(30.4), 4.8, 14.4, "body_muscle")
@@ -307,6 +310,10 @@ def build_bones():
 
     # --- CHEST (massive shoulder withers hump + Stage 3 scapula plates, withers ruff & brisket dewlap!) --------------
     chest_cubes = []
+    # Recess the trailing edge of the withers into the back at rest.
+    # As the chest rises, these two tiers taper the hump into the ribcage.
+    sym(chest_cubes, 7.65 * w_s, hy(25.0), hy(31.8), 24.1, 28.5, "body")
+    sym(chest_cubes, 5.3 * w_s, hy(31.3), hy(34.1), 25.2, 28.5, "hump_crest")
     hb = HUMP_BOOST
     _barrel_slice(chest_cubes, 27.2, 31.8, 12.6, 35.8 + hb * 0.8, 9.9 * w_s, belly_hw=6.6 * w_s,
                   top_part="hump_crest", ridge=True)
@@ -414,6 +421,11 @@ def build_bones():
     sym(jaw_cubes, 2.05, hy(19.35), hy(19.90), muzzle_end - 2.35, muzzle_end - 1.50, "teeth")
     for s in (1, -1):
         box(jaw_cubes, s * 1.75, s * 2.35, hy(19.35), hy(19.88), 52.2, 55.0, "teeth")
+
+    # Stow the stems inside the solid chin. Only chew_grass moves them to the lip.
+    grass_cubes = []
+    for end, y, ox in ((2.75, 19.08, 53.1), (1.65, 18.77, 53.55), (2.32, 19.17, 53.96)):
+        box(grass_cubes, -2.6, end, hy(y), hy(y + 0.29), ox, ox + 0.32, "dry_grass")
 
     # 2-bone articulated pink muscular bovine tongue (sits neatly inside mouth floor at rest!)
     tongue_cubes, tongue_tip_cubes = [], []
@@ -585,6 +597,7 @@ def build_bones():
         {"name": "brow_right", "parent": "head", "pivot": [-4.7, round(hy(26.9), 2), round(oz(54.4), 2)], "cubes": brow_r_cubes},
         {"name": "jaw", "parent": "head", "pivot": jaw_piv,
          "rotation": [round(JAW_OPEN, 2), 0, 0] if JAW_OPEN else [0, 0, 0], "cubes": jaw_cubes},
+        {"name": "mouth_grass", "parent": "jaw", "pivot": [-2.6, hy(19.2), oz(53.6)], "cubes": grass_cubes},
         {"name": "tongue",     "parent": "jaw", "pivot": [0, round(hy(19.7), 2), round(oz(52.0), 2)], "cubes": tongue_cubes},
         {"name": "tongue_tip", "parent": "tongue", "pivot": [0, round(hy(19.7), 2), round(oz(55.8), 2)], "cubes": tongue_tip_cubes},
         {"name": "ear_left",   "parent": "head", "pivot": [ 5.4, round(hy(25.2), 2), round(oz(50.2), 2)], "cubes": ear_l_cubes},
@@ -1021,6 +1034,8 @@ def make_painter(look="var_b"):
             groove = 0.88 if abs(x) < 0.35 else 1.0
             col = mix((186, 98, 108), (206, 114, 124), 0.35 + 0.4 * h1)
             return _shade(col, groove * fk)
+        if part == "dry_grass":
+            return _shade(mix((141, 118, 48), (235, 198, 99), 0.42 + 0.28 * h1 + 0.10 * x), fk)
         if part == "teeth":
             return _shade(mix((218, 210, 188), (236, 230, 212), 0.4 + 0.4 * h1), fk)
         if part == "throat_dark":
@@ -1333,6 +1348,7 @@ WORKSHOP_CLIP_INFO = {
         "graze": "Deep grass-reaching graze (~0.3 px muzzle clearance) with wide foreleg brace & rhythmic chewing.",
         "graze_down": "Smooth transition lowering muzzle all the way into the grass (posture entry for graze_loop).",
         "graze_loop": "Looping head-down grazing with slow sweeping crops, rhythmic cud-chew, blinks & ear flutters.",
+        "chew_grass": "Head-up chewing with dry stems, a rolling jaw and a brief swallow.",
         "graze_up": "Smooth lift from head-down grazing back to watchful standing.",
         "drink": "Deep watering-hole brace reaching flush water surface with calm sipping pulses & blinks.",
         "rest_down": "Slow, heavy, grounded bovine lie-down (2.4s): front knees lower onto grass, hind legs fold without floating.",
@@ -1342,7 +1358,7 @@ WORKSHOP_CLIP_INFO = {
         "death_down": "Dying where it lies (from rest or held_down) onto the exact same grounded carcass pose.",
         "walk_turn_left_0": "Zero-slide 90-deg left walk curve (TurnSteps / arc root note; 4 stride entries _0.._75, left & right).",
         "trot_turn_left_0": "Zero-slide 90-deg left trot wheel for defending mothers & herd turns (4 stride entries _0.._75, left & right).",
-        "step_up_1000": "Dignified heavy 1-block ledge climb (2.40s, bull 1.0 & cow 0.9 sizes, lead_ticks=5).",
+        "step_up_1000": "Heavy one-block climb (3.0 s, bull 1.0 and cow 0.9, optional glance).",
         "step_down_1000": "Careful 1-block ledge descent (2.10s, bull 1.0 & cow 0.9 sizes, lead_ticks=5).",
     },
 }
@@ -1382,6 +1398,7 @@ def build_body_plan(raw_bones, meta):
         ["idle", "gore"], ["gore", "idle"],
         ["idle", "headbutt"], ["headbutt", "idle"],
         ["idle", "ear_flutter"], ["ear_flutter", "idle"],
+        ["graze_up", "chew_grass"], ["chew_grass", "idle"], ["chew_grass", "graze_down"],
         ["idle", "snort"], ["snort", "idle"],
         ["idle", "horn_rub"], ["horn_rub", "idle"],
         ["idle", "shake_off"], ["shake_off", "idle"],
@@ -1466,12 +1483,12 @@ def build_body_plan(raw_bones, meta):
                 "graze", "graze_down", "graze_up",
                 "rest_down", "rest", "rest_up", "death", "death_down",
                 "held_sink", "held_down",
-                "step_up_0900", "step_up_1000", "step_down_0900", "step_down_1000",
+                "step_up_0900", "step_up_1000", "step_up_0900_glance", "step_up_1000_glance", "step_down_0900", "step_down_1000",
             ] + turn_clips,
             "tuck_ok": [
                 "rest_down", "rest", "rest_up", "death", "death_down",
                 "held_sink", "held_down",
-                "step_up_0900", "step_up_1000", "step_down_0900", "step_down_1000",
+                "step_up_0900", "step_up_1000", "step_up_0900_glance", "step_up_1000_glance", "step_down_0900", "step_down_1000",
             ],
             "feet_up_ok": {"death": "*", "death_down": "*", "threat_stomp": ["l1", "r1"]},
             "body_bones": ["hips", "chest"],

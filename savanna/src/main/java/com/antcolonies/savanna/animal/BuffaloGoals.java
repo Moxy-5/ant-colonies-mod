@@ -643,11 +643,15 @@ public final class BuffaloGoals {
             }
         }
 
-        /** Between grazes: an ear flutter, a shake, a snort, or now and then a bull's bellow. */
+        /** Both adults sometimes finish chewing with their heads up between grazes. */
         private void littleThing() {
             RandomSource r = b.getRandom();
             if (b.life().isMale() && r.nextInt(BELLOW_ONE_IN) == 0) {
-                b.setDoing(BuffaloEntity.BELLOW);
+                b.setDoing(BuffaloEntity.BELLOW);       // (asked first, so the chewing never makes the bulls quieter)
+                return;
+            }
+            if (r.nextBoolean()) {
+                b.setDoing(BuffaloEntity.CHEW_GRASS);
                 return;
             }
             int roll = r.nextInt(10);
