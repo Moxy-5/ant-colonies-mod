@@ -1070,6 +1070,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (!isPassenger()) {
             settle = null;
         } else if (!level().isClientSide && getVehicle() instanceof BuffaloEntity prey && (!hunt.holding() || !prey.isAlive())) {
+            settle = null;
             stopRiding();                               // its hold is over (let go, shaken, hit, its prey dying, the hunt ended, a reload): it stands there
         }
         if (!level().isClientSide && !isPassenger() && holdSpot() >= 0) {

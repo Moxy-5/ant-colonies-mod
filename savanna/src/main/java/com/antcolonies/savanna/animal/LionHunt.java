@@ -594,7 +594,8 @@ public final class LionHunt {
             return -1;
         }
         Vec3 moved = new Vec3(prey.getX() - prey.xo, 0.0, prey.getZ() - prey.zo);
-        return com.antcolonies.entity.body.Strikes.inReach(l.position(), p.at(), moved, strike, l.getScale()) && wayClear(l, prey, p.at()) ? spot : -1;
+        return com.antcolonies.entity.body.Strikes.inReach(l.position(), p.at(), moved, strike, l.getScale())
+                && wayClear(l, prey, p.at().add(moved.scale(strike.landed()))) ? spot : -1;   // (where it lands)
     }
 
     /**
@@ -782,7 +783,8 @@ public final class LionHunt {
             if (leader == l) {
                 if (key != null && s.tryKey != key && !s.hunting() && s.sinceMeal >= HUNGRY && l.temper() == LionGoals.Temper.NONE) {
                     for (LionEntity m : l.mates()) {
-                        if (m.hunt.hunting() && m.hunt.prey != null) {   // mended while a mate leads a hunt: into hers, no second one
+                        if (m.hunt.hunting() && m.hunt.prey != null && ((ServerLevel) l.level()).isPositionEntityTicking(m.blockPosition())) {
+                            // mended while a mate leads a hunt: into hers, no second one
                             s.tryKey = m.hunt.tryKey;
                             startHunt(m.hunt.prey, now);
                             return;
@@ -1276,6 +1278,14 @@ public final class LionHunt {
             byte d = l.doing();
             if (d == LionEntity.STALK || d == LionEntity.FREEZE) {
                 l.setDoing(LionEntity.CALM);
+            }
+            if (l.getNavigation().isDone()) {                   // by it, but no leap from here (a step between): down or up to its place
+                int spot = freeSpot(l, prey);
+                Place p = spot < 0 ? null : placeOn(l, prey, spot);
+                if (p != null && HomeGroup.flat(l.position(), p.at().x, p.at().z) <= STEP_IN && !wayClear(l, prey, p.at())) {
+                    walkTo(p.at(), LionEntity.GALLOP);
+                    return;
+                }
             }
             if (--repath <= 0) {
                 repath = 4;

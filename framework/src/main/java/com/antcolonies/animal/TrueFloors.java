@@ -194,8 +194,11 @@ public final class TrueFloors {
         private boolean in;
         private int x, y, z, reach;
 
-        /** Looks whether the animal stands in one (as its search begins). */
-        void look(PathfindingContext context, Mob mob) {
+        /**
+         * Looks whether the animal stands in one (as its search begins). What it slips through anyway does not count: a
+         * cricket in a bush needs no way out, and a burrow's mouth close by stays shut to it.
+         */
+        void look(PathfindingContext context, Mob mob, @Nullable Predicate<BlockState> slipsThrough) {
             in = false;
             x = mob.getBlockX();
             y = mob.getBlockY();
@@ -203,7 +206,7 @@ public final class TrueFloors {
             reach = (int) Math.ceil(mob.getBbWidth()) + 2;    // (a bush is three squares across)
             for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(mob.getBoundingBox().getMinPosition()),
                     BlockPos.containing(mob.getBoundingBox().getMaxPosition()))) {
-                if (soft(context, p.getX(), p.getY(), p.getZ())) {
+                if (soft(context, p.getX(), p.getY(), p.getZ()) && (slipsThrough == null || !slipsThrough.test(context.getBlockState(p)))) {
                     in = true;
                     return;
                 }
@@ -251,15 +254,13 @@ public final class TrueFloors {
         Predicate<BlockState> slipsThrough;
         private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         private final WayOut out = new WayOut();
-        private final Lets lets = (context, x, y, z) -> slipsThrough != null ? slipsThrough.test(context.getBlockState(at.set(x, y, z)))
-                : out.through(context, x, y, z);
+        private final Lets lets = (context, x, y, z) -> slipsThrough != null && slipsThrough.test(context.getBlockState(at.set(x, y, z)))
+                || out.through(context, x, y, z);
 
         @Override
         public void prepare(PathNavigationRegion level, Mob mob) {
             super.prepare(level, mob);
-            if (slipsThrough == null) {                         // (one that slips through bushes needs no way out of them, and the
-                out.look(currentContext, mob);                  // walls it was not let through, a burrow's mouth, stay shut to it)
-            }
+            out.look(currentContext, mob, slipsThrough);
         }
 
         @Override
@@ -307,7 +308,7 @@ public final class TrueFloors {
         @Override
         public void prepare(PathNavigationRegion level, Mob mob) {
             super.prepare(level, mob);
-            out.look(currentContext, mob);
+            out.look(currentContext, mob, null);
         }
 
         @Override
