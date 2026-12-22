@@ -291,6 +291,16 @@ neoForge {
                 // (Far colonies' speed: the pretend player stands at one colony and the stopwatch is averaged.)
                 systemProperty 'antcolonies.flight.stand', 'true'
             }
+            // (-PflightPlayer: a real player stands there, not a pretend one; -PflightParts: what the tick is made of; -PflightAb: the speed-ups in turn;
+            // -PflightSettle=s: the wait before measuring.)
+            ['Player', 'Parts', 'Ab'].each {
+                if (project.hasProperty('flight' + it)) {
+                    systemProperty 'antcolonies.flight.' + it.toLowerCase(), 'true'
+                }
+            }
+            if (project.hasProperty('flightSettle')) {
+                systemProperty 'antcolonies.flight.settle', project.findProperty('flightSettle').toString()
+            }
             if (project.hasProperty('flightVisits')) {
                 // (The coming-back tick: while standing, the pretend player leaves the colony and comes back over and over.)
                 systemProperty 'antcolonies.flight.stand', 'true'
