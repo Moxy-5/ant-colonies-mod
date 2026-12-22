@@ -64,6 +64,7 @@ public final class Flight {
         SWITCHES.put("solid ones' list", v -> com.antcolonies.speed.SolidOnes.on = v);
         SWITCHES.put("held land", v -> com.antcolonies.speed.HeldLand.on = v);
         SWITCHES.put("spawner's work", v -> com.antcolonies.speed.SpawnWork.on = v);
+        SWITCHES.put("own cells", v -> com.antcolonies.speed.OwnCells.on = v);
     }
     private static final long AB_LONGEST = 40_000_000L;
     private static final long AB_WHOLE = 1L << 62;

@@ -6,6 +6,7 @@
   "mixins": [
     "HeldLandMixin",
     "NearPlayersMixin",
+    "OwnCellsMixin",
     "SaveRoundMixin",
     "SolidOnesMixin",
     "SolidOnesTrackMixin",
