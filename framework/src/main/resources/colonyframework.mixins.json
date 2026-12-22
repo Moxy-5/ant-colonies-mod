@@ -6,6 +6,10 @@
   "mixins": [
     "BeardifierMixin",
     "ColumnMixin",
+    "LandBranchMixin",
+    "LandLeafMixin",
+    "LandNodeMixin",
+    "LandTreeMixin",
     "NoiseChunkMixin",
     "NoiseInterpolatorMixin",
     "OnePartMixin",
