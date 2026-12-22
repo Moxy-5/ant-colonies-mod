@@ -93,6 +93,12 @@ public class TreeLeavesBlock extends Block {
         return CODEC;
     }
 
+    /** Nothing to an elephant, which walks through a crown's edge; as it looks to anyone else. */
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+        return com.antcolonies.savanna.animal.AfricanElephantEntity.asks(context) ? net.minecraft.world.phys.shapes.Shapes.empty() : super.getCollisionShape(state, level, pos, context);
+    }
+
     @Override
     protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
         return 1;

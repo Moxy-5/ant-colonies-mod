@@ -96,6 +96,12 @@ public class AcaciaLeavesBlock extends Block {
         return hidesSide(rim ? RIM_LEAF : CUBE, leafKind(adjacent), dir);
     }
 
+    /** Nothing to an elephant, which walks through a crown's edge; as it looks to anyone else. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return com.antcolonies.savanna.animal.AfricanElephantEntity.asks(context) ? Shapes.empty() : super.getCollisionShape(state, level, pos, context);
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return rim ? RIM : Shapes.block();

@@ -99,7 +99,7 @@ The user took the red harvester ant, its desert mod, grama grass and ant bread o
   - **Three kinds:** umbrella thorn (common), camel thorn (darker, rounder crown, deeply cracked bark, grey velvety pods), baobab (rare, very thick, old ones hollow while alive).
   - **Minecraft's savanna trees are replaced** in new land by ours **at every age** (seedlings, young thorny trees, mature, rare ancient giants); explored land keeps its trees.
   - **Full life cycle:** trees grow from seedlings to giants in play, slowly (seedling to young in a few in-game days, mature in about 20 to 40, ancient after 100+; bone meal only on the young stages), and die and fall in play; new land also has every stage scattered in.
-  - **Death:** old age, fire, lightning, and a Macrotermes colony under a tree hollowing its heartwood (it dies sooner). No drought (later, with seasons), no elephants.
+  - **Death:** old age, fire, lightning, and a Macrotermes colony under a tree hollowing its heartwood (it dies sooner). A bull elephant now and then pushes a small one over (2026-12-21, `docs/plans/african-elephant.md`). No drought (later, with seasons).
   - **The fall:** the snag sheds its limbs as fallen branches over several days, then the trunk crashes down at once (dust, hurts what is under it) and lies as the hollow log; the stump stays.
   - **Inside a fallen giant:** a central hollow sized by the tree's age, rotten wood and frass on the floor, side galleries from beetles and termites, darker deeper in.
   - **Baobabs collapse** (real): a dead baobab slumps into a heap of fibrous rotten wood that dries and shrinks, food for termites and a home; no log.

@@ -43,10 +43,92 @@ public final class LionGoals {
     static void register(LionEntity lion, GoalSelector goals) {
         goals.addGoal(0, new FloatGoal(lion));
         goals.addGoal(0, new SwimOutGoal(lion, LionEntity.WALK));
+        goals.addGoal(0, new GiveWayGoal(lion));
         goals.addGoal(1, new TemperGoal(lion));
         goals.addGoal(2, new LionHunt.HuntGoal(lion));
         goals.addGoal(2, new CubDuetGoal(lion));
         goals.addGoal(3, new DayGoal(lion));
+    }
+
+    /**
+     * Out of an elephant's way (2026-12-21, {@code docs/plans/african-elephant.md}): up and off at a trot from one that comes
+     * by, at a gallop from one that charges ({@link AfricanElephantEntity#scareReach}), before anything else but a hold on its
+     * prey: no lion stands up to a grown elephant.
+     */
+    static final class GiveWayGoal extends Goal {
+        /** It goes off until this far from it (blocks), for so long at most, and stands off so long in all before it goes back to what it did (ticks). */
+        private static final double CLEAR = 14.0;
+        private static final int GO_FOR = 200, STAND_OFF = 300;
+        private final LionEntity l;
+        @Nullable
+        private AfricanElephantEntity from;
+        private int look, since;
+
+        GiveWayGoal(LionEntity l) {
+            this.l = l;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private boolean tooNear(AfricanElephantEntity e) {
+            return e.isAlive() && e.scareReach() > 0.0 && l.distanceTo(e) < e.scareReach() + 1.5;
+        }
+
+        private boolean mayGo() {
+            return l.isAlive() && !l.frozen() && !l.isInWater() && !l.placement.placed() && !l.duet().on();
+        }
+
+        @Override
+        public boolean canUse() {
+            if (l.tickCount < look || !mayGo()) {
+                return false;
+            }
+            look = l.tickCount + 10;
+            from = l.level().getEntitiesOfClass(AfricanElephantEntity.class, l.getBoundingBox().inflate(14.0, 5.0, 14.0), this::tooNear)
+                    .stream().min(java.util.Comparator.comparingDouble(l::distanceToSqr)).orElse(null);
+            return from != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mayGo() && from != null && from.isAlive() && (l.tickCount - since < STAND_OFF && l.hurtTime == 0 || tooNear(from));
+        }
+
+        @Override
+        public void start() {
+            since = l.tickCount;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void stop() {
+            l.getNavigation().stop();
+            from = null;
+        }
+
+        @Override
+        public void tick() {
+            if (!l.upright()) {
+                return;
+            }
+            if (l.doing() != LionEntity.CALM) {
+                l.setDoing(LionEntity.CALM);
+            }
+            if (l.distanceTo(from) > CLEAR || l.tickCount - since > GO_FOR && !tooNear(from)) {
+                l.getNavigation().stop();
+                l.getLookControl().setLookAt(from);
+                return;
+            }
+            if (l.getNavigation().isDone() && l.tickCount % 5 == 0) {
+                Vec3 to = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(l, 18, 6, from.position());
+                if (to != null) {
+                    l.getNavigation().moveTo(to.x, to.y, to.z, from.charging() ? LionEntity.GALLOP : LionEntity.TROT);
+                }
+            }
+        }
     }
 
     // --- its day's clock ---------------------------------------------------------------------------------------------------
