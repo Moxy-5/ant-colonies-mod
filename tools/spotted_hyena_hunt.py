@@ -197,14 +197,17 @@ def _added(t, keys, late, drop=None):
     (no soft landing), as a weight does."""
     zero = stance()
     end = keys[-1][0]
+    own = {k[0]: k[2] for k in keys if len(k) > 2}      # (a key may say who is late at that moment: {word: s or [s, s, s]})
+    keys = [k[:2] for k in keys]
     out = {}
     for w in sorted({w for _, k in keys for w in k}):
         many = isinstance(zero[w], list)
 
         def value(i):
-            d = late.get(w, 0.0)
-            d = d[i] if isinstance(d, list) else d
-            ks = [(k + (d if 0 < k < end else 0.0), (v.get(w, [0, 0, 0])[i] if many else v.get(w, 0.0))) for k, v in keys]
+            def lag(by):
+                d = by.get(w, 0.0)
+                return d[i] if isinstance(d, list) else d
+            ks = [(k + (lag(own.get(k, late)) if 0 < k < end else 0.0), (v.get(w, [0, 0, 0])[i] if many else v.get(w, 0.0))) for k, v in keys]
             if drop:
                 a, b = (next(j for j, (k, _) in enumerate(keys) if k == x) for x in drop)
                 (t0, v0), (t1, v1) = ks[a], ks[b]
@@ -247,15 +250,16 @@ class Role:
     path   [(t, x, z, yaw)]   where the animal itself is (the game moves it so)
     steps  [(foot, t0, t1, dx, dz, lift[, turn])]   the foot goes to its standing place + (dx to its left, dz back), as
            seen from the path at t1 (or, with a 7th number, at that time of the path)
-    slides [(foot, t0, t1, dx, dz)]   the same with the paw on the ground: ploughed along, on purpose"""
+           with lift 0 the paw stays on the ground: ploughed along, on purpose
+           or (foot, [(t, dx, up, dz), ...])   a way through the air, given point by point (as seen from the path at 0)"""
 
     def __init__(self, rig, keys, path, steps, late=None, more=None):
         self.rig, self.keys, self.path, self.late, self.more = rig, keys, path, late or {}, more
         self.steps = {f: [] for f in FEET}
         for st in steps:
-            self.steps[st[0]].append(tuple(st[1:]))
+            self.steps[st[0]].append(tuple(st[1:]) if len(st) > 2 else (st[1][0][0], st[1][-1][0], st[1]))
         for f in FEET:
-            self.steps[f].sort()
+            self.steps[f].sort(key=lambda q: q[0])
             for a, b in zip(self.steps[f], self.steps[f][1:]):
                 if b[0] < a[1] - 1e-9:
                     raise SystemExit(f"{f}: a step starts at {b[0]} before the last one ends at {a[1]}")
@@ -272,9 +276,16 @@ class Role:
     def foot(self, f, t):
         """[x, z, yaw] on the stage, and how high it is lifted (0..1 of its lift, px)."""
         here, up, toe = self._stands(f, 0.0, 0.0, 0.0), 0.0, 0.0
-        for t0, t1, dx, dz, lift, *at in self.steps[f]:
+        for step in self.steps[f]:
+            t0, t1 = step[:2]
             if t < t0:
                 break
+            if len(step) == 3:
+                k = min(t, t1)
+                dx, up, dz = (spline(k, [(q[0], q[i]) for q in step[2]]) for i in (1, 2, 3))
+                here, toe = self._stands(f, 0.0, dx, dz), min(1.0, up / 4.0) * 30.0
+                continue
+            dx, dz, lift, *at = step[2:]
             to = self._stands(f, at[0] if at else t1, dx, dz)
             if t >= t1:
                 here = to
