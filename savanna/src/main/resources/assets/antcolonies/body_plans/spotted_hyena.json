@@ -349,7 +349,7 @@
  "duets": {
   "about": "Two hyenas in one scene, written together on one stage (tools/spotted_hyena_tug.py).",
   "feed_tug": {
-   "about": "A tug of war over one leg of meat: A has all but won it, giggles, and it falls out of her mouth; B swallows it.",
+   "about": "A tug of war over one leg of meat: A has all but won it, it slips out of her teeth, she laughs, and B swallows it.",
    "partner": "spotted_hyena",
    "clip_a": "feed_tug_a",
    "clip_b": "feed_tug_b",
@@ -377,12 +377,12 @@
      "kind": "event"
     },
     {
-     "t": 5.22,
+     "t": 5.15,
      "name": "sits",
      "kind": "event"
     },
     {
-     "t": 6.8,
+     "t": 7.04,
      "name": "swallowed",
      "kind": "event"
     }
