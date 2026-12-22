@@ -444,7 +444,7 @@ def mood_alert(rig):
         p['fl_lower']['rotation'][0] += 1.6 * held * math.sin(t * 9.0)                             # the held hoof is alive
         return p
 
-    return bake(rig, long, frame, loop=True, name='mood_alert', tail=dict(hold=6.0, drag=1.6))
+    return bake(rig, long, frame, loop=True, name='mood_alert', tail=dict(hold=6.0, drag=2.6))
 
 
 def snort_alarm(rig):
@@ -480,7 +480,7 @@ def snort_alarm(rig):
         p['head']['rotation'][2] += ring(t, .74, 3.5, 7, 7)
         return p
 
-    return bake(rig, long, frame, name='snort_alarm', tail=dict(hold=9.0, drag=1.2))
+    return bake(rig, long, frame, name='snort_alarm', tail=dict(hold=10.0, drag=5.5))
 
 
 # --- hit at a full gallop: stumble -----------------------------------------------------------------------------------------
@@ -561,7 +561,7 @@ def stumble(rig):
             own = {tag: mix_place(rig.place_of(g, tag), own[tag], w) for tag in TAGS}
         return rig.legs(p, own)
 
-    clip = bake(rig, long, frame, rate=40, name='stumble', tail=dict(hold=18.0, drag=2.2, ground=1.0))
+    clip = bake(rig, long, frame, rate=40, name='stumble', tail=dict(hold=12.0, drag=7.0, ground=1.0))
     clip['timeline'] = {'0.05': 'path root ' + ' '.join(f'{min(long, i / 20):.4f} 0.000 {-smooth(min(long, i / 20), CAME):.3f}' for i in range(21))}
     return clip
 
@@ -573,6 +573,7 @@ def stumble(rig):
 # Never without a leg under it. A hoof's way: [(from, to, [(share, place along the way, height, heel), ...]), ...], in the
 # world's px from where the middle stood; the hooves end where they stand, so nothing slides in the blend to the walk.
 
+STEP_AHEAD = {'up': 19.0, 'down': 11.0}       # the block's face or edge before its middle where a step starts, px
 TOE = {'fl': 9.8, 'fr': 9.8, 'bl': -8.9, 'br': -8.9}
 
 
@@ -608,7 +609,7 @@ def a_step(rig, name, long, ahead, height, came, front, rear, face, ways, tail_k
             spots[tag] = place(rig, p, tag, dict(spot=spot, lift=h - up, heel=max(0.0, heel)), along)
         return rig.legs(p, spots)
 
-    clip = bake(rig, long, frame, rate=30, name=name, loop='hold', tail=dict(hold=12.0 if height > 0 else 20.0, drag=.7 if height > 0 else .4))
+    clip = bake(rig, long, frame, rate=30, name=name, loop='hold', tail=dict(hold=11.0 if height > 0 else 16.0, drag=6.0 if height > 0 else 9.0, high=.8))
     n = round(long * 20)
     rows = [(i / 20, *travel(i / 20)) for i in range(n + 1)]
     clip['timeline'] = {'0.0': f'step {-ahead:.2f} {height:.2f}',
@@ -631,7 +632,7 @@ def step_up(rig):
         'bl': [(.20, .44, on(4, 0)(-8.9)), (.78, 1.08, hind_up(4, 22.1))],
         'br': [(.50, .74, on(9.5, 0)(-8.9)), (1.09, 1.42, hind_up(9.5, 22.1))],
     }
-    return a_step(rig, 'step_up_1000', 1.7, 19, 16,
+    return a_step(rig, 'step_up_1000', 1.7, STEP_AHEAD['up'], 16,
                   [(0, 0), (.25, 3.2), (.44, 7.8), (.66, 12.8), (.84, 16), (1.08, 21), (1.34, 26.8), (1.55, 29.6), (1.7, 31)],
                   [(0, 0), (.12, -.9), (.24, 2.4), (.46, 4.4), (.66, 9.2), (.84, 12.2), (1.08, 14.6), (1.36, 16.9), (1.55, 16.5), (1.7, 16)],
                   [(0, 0), (.16, -1.6), (.44, -1.4), (.66, -.6), (.82, 1.4), (1.02, 5.6), (1.16, 10.4), (1.40, 15.6), (1.52, 16.3), (1.7, 16)],
@@ -659,7 +660,7 @@ def step_down(rig):
         'br': [(.60, .82, on(-8.9, 8, 0)), (.93, 1.22, down(8, 20.1, 3.2))],
     }
     level = [(0, [-6, 0, 0]), (.22, [-14, 0, 0]), (.4, [-22, 0, 0]), (.52, [-37, 0, 0]), (.62, [-34, 0, 0]), (.86, [-28, 0, 0]), (1.05, [-14, 0, 0]), (1.16, [8, 0, 0]), (1.25, [17, 0, 0], 'out'), (1.5, [-10, 0, 0]), (1.65, [-7, 0, 0])]
-    return a_step(rig, 'step_down_1000', 1.65, 11, -16,
+    return a_step(rig, 'step_down_1000', 1.65, STEP_AHEAD['down'], -16,
                   [(0, 0), (.2, 2.4), (.38, 5.8), (.52, 10.2), (.7, 14.4), (.88, 17.8), (1.09, 22.4), (1.3, 26), (1.5, 28), (1.65, 29)],
                   [(0, 0), (.16, .5), (.3, -2.4), (.4, -6.6), (.51, -14.6), (.60, -17.2), (.74, -15.6), (.9, -16.4), (1.12, -15.2), (1.3, -16.3), (1.5, -15.9), (1.65, -16)],
                   [(0, 0), (.18, -1), (.36, -4), (.52, -4.6), (.7, -5.6), (.88, -7.2), (.99, -9.4), (1.12, -15.6), (1.21, -18.2), (1.36, -15.9), (1.5, -16.1), (1.65, -16)],
@@ -732,7 +733,7 @@ def calf_play(rig):
         rig.tail_way(p, (side, -1 + 2.2 * up, .3 + .25 * up), (side, -1 + 2.2 * up, .12 + .3 * up), (side, -1 + 2.0 * up, .02 + .35 * up))
         return feet(rig, p, t, plans)
 
-    return bake(rig, long, frame, name='calf_play', tail=dict(hold=22.0, drag=.5))
+    return bake(rig, long, frame, name='calf_play', tail=dict(hold=17.0, drag=9.0, high=.97))
 
 
 MAKERS = {'step_up_1000': ('gemsbok', step_up), 'step_down_1000': ('gemsbok', step_down), 'calf_play': ('gemsbok_baby', calf_play),
@@ -749,6 +750,16 @@ def made(names=()):
         model, make = MAKERS[name]
         out[name] = make(Rig(model))
     return out
+
+
+def step_file(clips):
+    """Its block moves for the game (assets/.../block_moves/gemsbok.json), as the impala's: nothing plays them until its
+    code asks for them."""
+    from model_parts import block_moves, write_block_moves
+    flat = {k: v for k, v in clips.items() if '.step_' in k}
+    moves = [{'name': n, 'clip': lambda s, n=n: f'{PRE}step_{n}_1000', 'ahead_px': far, 'starts_afloat': False, 'ends_afloat': False,
+              'goes_down': n == 'down', 'end_level': 1 if n == 'up' else -1, 'wades': False} for n, far in STEP_AHEAD.items()]
+    write_block_moves('gemsbok', block_moves(flat, [1.0], lambda s: 16.0 / s, moves, lead=5, rest=2), 'tools/gemsbok_anims.py write')
 
 
 def main(argv):
@@ -773,6 +784,8 @@ def main(argv):
     text = json.dumps(data, indent=1, ensure_ascii=False) + '\n'
     with open(CLIPS, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
+    if any('step_' in k for k in new):
+        step_file(clips)
     print(f'wrote {len(new)} clips: ' + ', '.join(f'{k} {v["animation_length"]:g} s' for k, v in new.items()))
     return 0
 

@@ -327,10 +327,11 @@ def wrap(d):
 
 
 # --- the tail: a chain with a tuft's weight, hanging and swinging by itself ----------------------------------------------
-def swing_tail(rig, poses, dt, loop, hold=9.0, drag=2.2, weight=1.0, ground=0.35, aside=0.35):
+def swing_tail(rig, poses, dt, loop, hold=9.0, drag=2.2, weight=1.0, ground=0.35, aside=0.35, high=0.55):
     """Writes the tail's turns into the poses. The pose's own tail turns ({bone: {'rotation'}}, else its rest) are the way
     the animal holds it; the chain is pulled toward that (hold: how firmly, a second) while its weight and the trunk's
-    movement swing it. aside: which way it lies when it meets the ground (+ to its left). A loop is run round until it closes."""
+    movement swing it. aside: which way it lies when it meets the ground (+ to its left).
+    drag: what stops its swinging (about 0.6 of hold: one swing past and still). high: how far it may stand up (1 straight up). A loop is run round until it closes."""
     pts0 = [rig.piv[b] for b in TAIL] + [rig.tail_end]
     lens = [vlen(vsub(b, a)) for a, b in zip(pts0, pts0[1:])]
     k = rig.size
@@ -376,7 +377,7 @@ def swing_tail(rig, poses, dt, loop, hold=9.0, drag=2.2, weight=1.0, ground=0.35
                 d = vsub(x[j], x[j - 1])
                 n = vlen(d) or 1.0
                 way = mat_vec(transpose(body[1]), [c / n for c in d])        # it never whips up over the rump, nor in under it
-                way = unit([way[0], min(way[1], 0.55), max(way[2], -0.15)])
+                way = unit([way[0], min(way[1], high), max(way[2], -0.15)])
                 if j > 1:                                     # nor folds sharply between its pieces
                     c = sum(a * b for a, b in zip(way, before))
                     if c < 0.35:
