@@ -68,6 +68,7 @@ public final class Flight {
         SWITCHES.put("near sections", v -> com.antcolonies.speed.NearSections.on = v);
         SWITCHES.put("spawner's work", v -> com.antcolonies.speed.SpawnWork.on = v);
         SWITCHES.put("own cells", v -> com.antcolonies.speed.OwnCells.on = v);
+        SWITCHES.put("outlines", v -> com.antcolonies.speed.Outlines.on = v);
     }
     private static final long AB_LONGEST = 40_000_000L;
     private static final long AB_WHOLE = 1L << 62;

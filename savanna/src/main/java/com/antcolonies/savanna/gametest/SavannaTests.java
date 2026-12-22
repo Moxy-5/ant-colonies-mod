@@ -44,7 +44,7 @@ public final class SavannaTests {
         TestFilter.addGroup("plants", "trees", "flowers");
         TestFilter.addGroup("trees", "treelife", "acacia", "treeholes", "shepherd", "steppetrees", "rivertrees", "mopane");
         TestFilter.addGroup("flowers", "raisin", "lilies", "woodland", "thorns", "finds", "steppeflora", "riverplants");
-        TestFilter.addGroup("world", "lands", "worldgen", "landedge", "highland", "ground", "mud");
+        TestFilter.addGroup("world", "lands", "worldgen", "landedge", "speed", "highland", "ground", "mud");
         TestFilter.addGroup("ground", "dryground", "kopje", "wind", "air");
 
         // --- colonies: the termites and the Matabele ants ---

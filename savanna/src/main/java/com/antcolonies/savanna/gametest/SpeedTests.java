@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.Optional;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.speed.DryGround;
 import com.antcolonies.speed.NearSections;
+import com.antcolonies.speed.Outlines;
 import com.antcolonies.speed.PlainGround;
 
 import net.minecraft.core.BlockPos;
@@ -17,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.entity.EntitySectionStorage;
 import net.minecraft.world.level.entity.Visibility;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -109,6 +113,48 @@ public class SpeedTests {
         }
         helper.assertTrue(found > 1000, "hardly any animal near (" + found + "): nothing was compared");
         helper.succeed();
+    }
+
+    /** Who is near a box among big animals of many hit boxes, with {@link Outlines} and without, as they move about, one goes and one comes. */
+    @GameTest(template = "arena", timeoutTicks = 60)
+    public static void outlinesFindTheSameHitBoxes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RandomSource random = RandomSource.create(183);
+        List<Mob> animals = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            BlockPos at = new BlockPos(6 + i * 7, 12, 6 + i * 7);
+            animals.add(i % 2 == 0 ? helper.spawnWithNoFreeWill(SavannaEntities.LION.get(), at) : helper.spawnWithNoFreeWill(SavannaEntities.ROCK_PYTHON.get(), at));
+        }
+        int[] found = {0};
+        helper.onEachTick(() -> {
+            if (found[0] < 0) {
+                return;
+            }
+            Mob moved = animals.get(random.nextInt(animals.size()));
+            moved.setPos(helper.absoluteVec(new net.minecraft.world.phys.Vec3(5 + random.nextInt(40), 12, 5 + random.nextInt(40))));
+            boolean was = Outlines.on;
+            try {
+                for (int i = 0; i < 200; i++) {
+                    AABB box = new AABB(helper.absolutePos(new BlockPos(random.nextInt(50), 10 + random.nextInt(6), random.nextInt(50)))).inflate(random.nextDouble() * 3);
+                    Outlines.on = false;
+                    List<Entity> own = level.getEntities((Entity) null, box, e -> true);
+                    List<Mob> ownMobs = level.getEntitiesOfClass(Mob.class, box);
+                    Outlines.on = true;
+                    helper.assertTrue(own.equals(level.getEntities((Entity) null, box, e -> true)) && ownMobs.equals(level.getEntitiesOfClass(Mob.class, box)),
+                            "others near " + box + " than Minecraft finds: " + own);
+                    found[0] += (int) own.stream().filter(e -> e instanceof PartEntity<?>).count();
+                }
+            } finally {
+                Outlines.on = was;
+            }
+        });
+        helper.runAfterDelay(15, () -> animals.remove(0).discard());
+        helper.runAfterDelay(20, () -> animals.add(helper.spawnWithNoFreeWill(SavannaEntities.LION.get(), new BlockPos(20, 12, 30))));
+        helper.runAfterDelay(35, () -> {
+            helper.assertTrue(found[0] > 200, "hardly any hit box near (" + found[0] + "): nothing was compared");
+            found[0] = -1;
+            helper.succeed();
+        });
     }
 
     private static void put(ServerLevel level, BlockPos corner, RandomSource random, BlockState[] kinds, List<BlockPos> changed) {

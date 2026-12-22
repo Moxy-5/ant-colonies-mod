@@ -93,6 +93,7 @@ public class ModEvents {
         com.antcolonies.speed.SpawnReach.forget();
         com.antcolonies.speed.SpawnWork.forget();
         com.antcolonies.speed.SolidOnes.forget();
+        com.antcolonies.speed.Outlines.forget();
     }
 
     /** A player who leaves takes their labels with them. */
