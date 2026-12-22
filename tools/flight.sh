@@ -64,6 +64,8 @@ extra=""
 # run-flight/land-check.txt (two runs' files compared prove all of the land comes out the same); its cost a chunk is the
 # "land check" line in run-flight/logs/latest.log
 [ -n "${FLIGHT_LAND_CHECK:-}" ] && extra="$extra -PflightLandCheck=$FLIGHT_LAND_CHECK"
+# (FLIGHT_LAND_OF=minecraft:the_nether: another dimension's land checked)
+[ -n "${FLIGHT_LAND_OF:-}" ] && extra="$extra -PflightLandOf=$FLIGHT_LAND_OF"
 echo "Flight: seed $seed, $seconds s${old:+, the land wired the old way}; Gradle's output in run-flight/gradle.log"
 ./gradlew runFlight -PflightSeconds="$seconds" $extra > run-flight/gradle.log 2>&1
 grep -h "\[savanna spawn\]\|land check:\|Preparing spawn area: 100\|Time elapsed\|Done (" run-flight/logs/latest.log | sed 's/^.*: \[/[/' | head -5

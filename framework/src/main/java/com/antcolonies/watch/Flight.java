@@ -124,11 +124,13 @@ public final class Flight {
      * first), and everything the makers left in each summed into one line of {@code land-check.txt}: blocks, biomes, the
      * heights, the water left to flow, the mobs and block entities laid. Two runs' files compared prove a change to how
      * land is made leaves it the same block for block. The report says what a chunk cost, in processor time of the whole
-     * game (every thread) and in waiting.
+     * game (every thread) and in waiting. (A chunk with a wild bee's nest may differ between two runs of the same code:
+     * Minecraft picks its side of the tree with dice of its own, not the world's.) To see what differs in a chunk, write its
+     * "x z" as a line of {@code land-dump-of.txt} beside the run's folder: its blocks are written out in {@code land-dump.txt}.
      */
     private static void landCheck(ServerLevel level, int side) {
         var source = level.getChunkSource();
-        int cx0 = start.getX() >> 4, cz0 = start.getZ() >> 4;
+        int cx0 = start.getX() >> 4, cz0 = start.getZ() >> 4; // (the spawn's own chunks made meanwhile may differ between two runs: which neighbour went first)
         var os = (com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean();
         // A strip beside the square first, so that Java has compiled the code before the clock starts.
         for (int i = 0; i < 12 * side; i++) {
@@ -142,7 +144,7 @@ public final class Flight {
         }
         cpu = os.getProcessCpuTime() - cpu;
         wall = System.nanoTime() - wall;
-        StringBuilder out = new StringBuilder();
+        StringBuilder out = new StringBuilder(), named = new StringBuilder(); // (named: the block entities by name, to tell what differs)
         java.util.TreeMap<String, Integer> lands = new java.util.TreeMap<>();
         for (int i = 0; i < side; i++) {
             for (int k = 0; k < side; k++) {
@@ -167,6 +169,7 @@ public final class Flight {
                 }
                 for (BlockPos pos : new java.util.TreeSet<>(chunk.getBlockEntitiesPos())) {
                     things = things * 31 + pos.hashCode();
+                    named.append(cx0 + i).append(' ').append(cz0 + k).append(' ').append(chunk.getBlockState(pos)).append(' ').append(pos.toShortString()).append('\n');
                 }
                 if (chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto) {
                     for (var mob : proto.getEntities()) {
@@ -181,10 +184,28 @@ public final class Flight {
                 out.append('\n');
             }
         }
+        java.nio.file.Path wanted = java.nio.file.Path.of("..", "land-dump-of.txt");
+        if (Files.exists(wanted)) {
+            StringBuilder dump = new StringBuilder();
+            try {
+                for (String line : Files.readAllLines(wanted)) {
+                    String[] xz = line.trim().split(" ");
+                    var chunk = source.getChunk(Integer.parseInt(xz[0]), Integer.parseInt(xz[1]), net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES, true);
+                    BlockPos corner = chunk.getPos().getWorldPosition();
+                    for (BlockPos pos : BlockPos.betweenClosed(corner.atY(level.getMinBuildHeight()), corner.offset(15, level.getMaxBuildHeight() - 1, 15))) {
+                        dump.append(pos.toShortString()).append(' ').append(chunk.getBlockState(pos)).append('\n');
+                    }
+                }
+                Files.writeString(java.nio.file.Path.of("land-dump.txt"), dump);
+            } catch (IOException e) {
+                ColonyFrameworkMod.LOGGER.warn("[flight] the blocks were not written out: {}", e.toString());
+            }
+        }
         String cost = String.format("[flight] land check: %d chunks from chunk %d %d, %.2f ms of processor time and %.2f ms of waiting a chunk; lands at the top %s",
                 side * side, cx0, cz0, cpu / 1e6 / (side * side), wall / 1e6 / (side * side), lands);
         try {
             Files.writeString(java.nio.file.Path.of("land-check.txt"), out);
+            Files.writeString(java.nio.file.Path.of("land-things.txt"), named);
         } catch (IOException e) {
             ColonyFrameworkMod.LOGGER.warn("[flight] the land check was not written: {}", e.toString());
         }
@@ -238,7 +259,9 @@ public final class Flight {
         }
         int land = Integer.getInteger("antcolonies.flight.landCheck", 0);
         if (land > 0) {
-            landCheck(level, land);
+            String other = System.getProperty("antcolonies.flight.landOf"); // (another dimension's land, as minecraft:the_nether)
+            landCheck(other == null ? level : server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                    net.minecraft.resources.ResourceLocation.parse(other))), land);
         }
         int tickets = Integer.getInteger("antcolonies.flight.tickets", 0);
         if (tickets > 0) {

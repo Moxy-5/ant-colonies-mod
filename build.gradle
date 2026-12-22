@@ -286,6 +286,9 @@ neoForge {
             }
             if (project.hasProperty('flightLandCheck')) {
                 systemProperty 'antcolonies.flight.landCheck', project.findProperty('flightLandCheck').toString()
+                if (project.hasProperty('flightLandOf')) {
+                    systemProperty 'antcolonies.flight.landOf', project.findProperty('flightLandOf').toString()
+                }
             }
             if (project.hasProperty('flightTickets')) {
                 systemProperty 'antcolonies.flight.tickets', project.findProperty('flightTickets').toString()
