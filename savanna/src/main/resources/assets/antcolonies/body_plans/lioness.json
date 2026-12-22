@@ -236,7 +236,8 @@
    "step_down_1000",
    "cling",
    "hit_recoil",
-   "pant"
+   "pant",
+   "duet_impala_a"
   ],
   "tuck_ok": [
    "sit_down",
@@ -271,7 +272,8 @@
    "mood_flehmen",
    "cling",
    "hit_recoil",
-   "pant"
+   "pant",
+   "duet_impala_a"
   ],
   "feet_up_ok": {
    "groom": [
@@ -916,6 +918,100 @@
    "down": "sit_down",
    "up": [
     "sit_up"
+   ]
+  }
+ },
+ "duets": {
+  "about": "The lioness's hunts, both animals in one stage (docs/plans/lioness-hunts.md).",
+  "lioness_impala_catch": {
+   "about": "A lioness takes an impala out of the air: it leaps the wrong way, she stands up under it and is thrown over backward with it, holds it by one paw over the nape as it gets up, climbs up her own arm and holds the throat till it is still. Made by tools/lioness_impala_duet.py.",
+   "partner": "impala",
+   "clip_a": "duet_impala_a",
+   "clip_b": "duet_lioness_b",
+   "size_a": 0.97,
+   "size_b": 1.0,
+   "arena_radius": 90.0,
+   "ground": "bodies",
+   "water_ok": false,
+   "entry_clip_a": "ambush_freeze",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "pant",
+   "exit_clip_b": "dead",
+   "soft_bones": [
+    "leg_fl_2",
+    "leg_fr_2",
+    "jaw",
+    "nose",
+    "ear_left",
+    "ear_right",
+    "ear_l",
+    "ear_r"
+   ],
+   "beats": [
+    {
+     "t": 1.27,
+     "name": "she springs",
+     "kind": "event"
+    },
+    {
+     "t": 1.44,
+     "name": "it leaves the ground",
+     "kind": "event"
+    },
+    {
+     "t": 1.75,
+     "name": "caught in the air",
+     "kind": "contact",
+     "bone_a": "leg_fl_paw",
+     "bone_b": "chest",
+     "max_gap": 2.5
+    },
+    {
+     "t": 2.0,
+     "name": "her back on the ground, dust",
+     "kind": "event"
+    },
+    {
+     "t": 2.26,
+     "name": "it lands on its neck, dust",
+     "kind": "event"
+    },
+    {
+     "t": 2.46,
+     "name": "its rump lands, dust",
+     "kind": "event"
+    },
+    {
+     "t": 3.76,
+     "name": "one paw over the nape",
+     "kind": "contact",
+     "bone_a": "leg_fl_paw",
+     "bone_b": "neck_mid",
+     "max_gap": 2.5
+    },
+    {
+     "t": 5.06,
+     "name": "down again, dust",
+     "kind": "event"
+    },
+    {
+     "t": 5.4,
+     "name": "the throat",
+     "kind": "contact",
+     "bone_a": "jaw",
+     "bone_b": "neck_mid",
+     "max_gap": 2.5
+    },
+    {
+     "t": 8.1,
+     "name": "still",
+     "kind": "event"
+    },
+    {
+     "t": 8.5,
+     "name": "she lets go",
+     "kind": "event"
+    }
    ]
   }
  }

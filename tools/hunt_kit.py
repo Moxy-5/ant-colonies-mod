@@ -175,6 +175,10 @@ def qexp(v):
     return [math.cos(n), v[0] * k, v[1] * k, v[2] * k]
 
 
+def slerp(a, b, w):
+    return qmul(a, qexp([c * w for c in qlog(qmul(qinv(a), b))]))
+
+
 class turns:
     """track's twin for a turn in space: {seconds: matrix} as one flowing turn, never stopping at a key it only passes. Two
     neighbouring keys must lie less than half a circle apart (it takes the short way)."""
@@ -430,6 +434,41 @@ class Actor:
         only = only or ("chest", "waist", "hips", "body")
         add(pose, self.trunk_bone, position=[0.0, -(self.low(pose, place, only)[0] + sink) / self.size, 0.0])
 
+    def aim(self, pose, place, bone, way, to, w=1.0):
+        """Turns a bone, by the shortest turn, so that its own way (at rest) points along to on the stage; w: how much of it."""
+        m = self.turned(pose, place, bone)
+        fr, to = unit(mat_vec(m, way)), unit(to)
+        ax = cross(fr, to)
+        k = vlen(ax)
+        if k > 1e-6 and w > 0.0:
+            an = math.atan2(k, sum(p * q for p, q in zip(fr, to))) * w
+            self.turn_to(pose, place, bone, mat_mul(qmat(qexp([c / k * an / 2 for c in ax])), m))
+
+    def rope(self, pose, place, floor=(2.4, 1.8, 1.5, 1.5, 2.6), tip=(0.0, 9.0, 32.3), side=(0.0, 0.0, 0.0)):
+        """The cat's tail as a rope: a piece that would go into the ground lies along it instead, the rest as it was. side:
+        the way it slides out from under her when it is pressed straight down."""
+        names = [f"tail_{i}" for i in range(1, 6)]
+        was = [self.turned(pose, place, b) for b in names]
+        for i, b in enumerate(names):
+            self.turn_to(pose, place, b, was[i])
+            a = self.point(pose, place, b)
+            e = self.point(pose, place, names[i + 1]) if i < 4 else self.point(pose, place, b, list(tip))
+            if e[1] >= floor[i]:
+                continue
+            v = vsub(e, a)
+            n = vlen(v)
+            rise = math.asin(clamp((floor[i] - a[1]) / n, -1.0, 1.0))
+            w = clamp((rise - math.asin(clamp(v[1] / n, -1.0, 1.0))) / 0.7)
+            h = [v[0] / n + side[0] * w, v[2] / n + side[2] * w]
+            m = math.hypot(*h) or 1.0
+            to = [h[0] / m * math.cos(rise), math.sin(rise), h[1] / m * math.cos(rise)]
+            fr = [c / n for c in v]
+            ax = cross(fr, to)
+            k = vlen(ax)
+            if k > 1e-6:                                              # the shortest turn from the way it points to the way it can lie
+                an = math.atan2(k, sum(p * q for p, q in zip(fr, to)))
+                self.turn_to(pose, place, b, mat_mul(qmat(qexp([c / k * an / 2 for c in ax])), was[i]))
+
     # a foot on a place
     def leg(self, pose, place, tag, at=None, level=0.0, toe=0.0, yaw=0.0, fk=None, blend=1.0, tip=None, pole=None,
             hock=None, upper=None):
@@ -456,7 +495,22 @@ class Actor:
                 others = {t: {"fk": ([0.0] * 3,) * 4} for t in self.seg if t != tag}
                 self.rig.solve_legs(q, {**others, tag: spec})
             else:
-                self.rig.solve_leg(q, tag, want, upper_rx=upper)
+                # the rig swings the thigh by a rule of its own; where the hoof then falls short the swing goes on, the
+                # way that brings it nearer, till it is there
+                def miss(u):
+                    self.rig.solve_leg(q, tag, want, upper_rx=u)
+                    return math.dist(self.local({b: q[b] for b in seg}, seg[-1]), want)
+                m = miss(upper)
+                if upper is None and m > 0.05:
+                    u = q[seg[0]]["rotation"][0]
+                    step = 4.0 if miss(u + 1.0) < m else -4.0
+                    while abs(step) > 0.2 and m > 0.05:
+                        k = miss(clamp(u + step, -75.0, 75.0))
+                        if k < m - 1e-6:
+                            u, m = clamp(u + step, -75.0, 75.0), k
+                        else:
+                            step *= 0.4
+                    miss(u)
             got = {b: list(q[b]["rotation"]) for b in seg}
             if tip is not None:
                 got[seg[-1]] = list(tip)
@@ -475,6 +529,22 @@ class Actor:
         for b in seg:
             pose[b]["rotation"] = nearest_turn(pose[b]["rotation"], old[b])
         return math.dist(self.point(pose, place, seg[-1]), at) if at is not None and blend >= 1.0 else 0.0
+
+    def steer(self, pose, place, tag, at, level=0.0, toe=0.0, yaw=0.0, blend=1.0, rounds=9):
+        """Brings the foot from where the pose has it to the stage point at (blend: that much of the way) by the smallest
+        turns of the leg's own joints. The leg keeps the bend the pose gave it, so it can never flip over between two
+        moments as a leg solved from nothing can. Returns the miss (stage px)."""
+        seg = self.seg[tag]
+        want = mixv(self.point(pose, place, seg[-1]), at, blend) if blend < 1.0 else at
+        dofs = [(seg[0], "rotation", 0, 1.0, 120.0), (seg[0], "rotation", 1, 0.25, 60.0), (seg[0], "rotation", 2, 0.4, 70.0)]
+        dofs += [(b, "rotation", 0, 1.0, 120.0) for b in seg[1:-1]]
+        short = self.reach(pose, place, seg[-1], None, want, dofs, rounds=rounds)
+        if level > 0.0:
+            _, Rp = self.fk(pose, seg[-2])
+            old = pose.get(seg[-1], {}).get("rotation", [0.0] * 3)
+            flat = mat_mul(transpose(Rp), euler([-toe, yaw, 0.0]))
+            pose[seg[-1]] = {"rotation": list(rot(qmat(slerp(quat(euler(old)), quat(flat), level))))}
+        return short
 
     # a point kept on another
     def reach(self, pose, place, bone, q, target, dofs, rounds=12, aim_at=None):
@@ -568,7 +638,8 @@ class Score:
             p[b] = {"rotation": list(rot(tr(t - self.late[b])))}
         for b, tr in self.off.items():
             p.setdefault(b, {})["position"] = tr(t - self.late[b])
-        for b, r in (extra or {}).items():
+        extra = {b: r["rotation"] if isinstance(r, dict) else r for b, r in (extra or {}).items()}
+        for b, r in extra.items():
             if b != self.tb:
                 add(p, b, rotation=r)
         m = self.turn(t)
@@ -599,6 +670,17 @@ class Feet:
             return actor.point(pose, place, st[3], st[4]), o.get("level", 0.0), o
         return None, 0.0, {}
 
+    def down(self, t, tag):
+        """1 while the foot stands on the ground, 0 in the air or on a hide, between on the way."""
+        rows, i = self.s[tag], 0
+        while i + 1 < len(rows) and t >= rows[i + 1][0]:
+            i += 1
+        a = float(rows[i][2] == "ground")
+        if t <= rows[i][1] or i + 1 >= len(rows):
+            return a
+        b = float(rows[i + 1][2] == "ground")
+        return a + (b - a) * mk.ease(clamp((t - rows[i][1]) / max(1e-6, rows[i + 1][0] - rows[i][1])))
+
     def put(self, t, pose, place, other=None, notes=None):
         for tag, rows in self.s.items():
             i = 0
@@ -611,7 +693,7 @@ class Feet:
             p, lv, o = self.spot(tag, here, other)
             if nxt is None:
                 if p is not None:
-                    miss = self.a.leg(pose, place, tag, p, level=lv, toe=o.get("toe", 0.0), yaw=o.get("yaw", 0.0), pole=o.get("pole"), tip=o.get("tip"))
+                    miss = self.a.steer(pose, place, tag, p, lv, o.get("toe", 0.0), o.get("yaw", 0.0))
                     if notes is not None and miss > 0.6:
                         notes.append((round(t, 3), tag, round(miss, 1)))
                 continue
@@ -620,17 +702,108 @@ class Feet:
             if p is None and q is None:
                 continue
             toe, yaw = [o.get(k, 0.0) + (o2.get(k, 0.0) - o.get(k, 0.0)) * e for k in ("toe", "yaw")]
-            free = [pose.get(b, {}).get("rotation", [0.0] * 3) for b in self.a.seg[tag]]
             if p is None or q is None:                       # taken from the air, or let go into it
                 k = e if p is None else 1.0 - e
-                self.a.leg(pose, place, tag, q if p is None else p, level=(lv2 if p is None else lv) * k ** 2, toe=toe, yaw=yaw, fk=free, blend=k,
-                           pole=(o2 if p is None else o).get("pole"))
+                self.a.steer(pose, place, tag, q if p is None else p, (lv2 if p is None else lv) * clamp(2.0 * k - 1.0), toe, yaw, blend=k)
             else:
                 at = mixv(p, q, e)
-                up = o2.get("lift", 0.0) * math.sin(math.pi * w)
-                at[1] += up
-                fold = -o2.get("fold", 6.0 * o2.get("lift", 0.0)) * math.sin(math.pi * clamp(1.5 * w)) if w < 0.667 else 0.0
-                self.a.leg(pose, place, tag, at, level=lv + (lv2 - lv) * e, toe=toe + fold, yaw=yaw, pole=o2.get("pole") or o.get("pole"))
+                at[1] += o2.get("lift", 0.0) * math.sin(math.pi * w)
+                fold = o2.get("fold", 6.0 * o2.get("lift", 0.0)) * math.sin(math.pi * clamp(1.5 * w)) if w < 0.667 else 0.0
+                self.a.steer(pose, place, tag, at, lv + (lv2 - lv) * e, toe - fold, yaw)
+
+
+# --- taking two bodies out of each other ---------------------------------------------------------------------------------
+def _face_out(p, cs):
+    """How deep p is in the box, and the way out of it through the nearest face."""
+    o, best, n = cs[0], 1e9, None
+    for k in (4, 2, 1):
+        e = vsub(cs[k], o)
+        le = vlen(e) or 1e-9
+        e = [c / le for c in e]
+        s = sum((pc - oc) * ec for pc, oc, ec in zip(p, o, e))
+        for d, sign in ((s, -1.0), (le - s, 1.0)):
+            if d < best:
+                best, n = d, [c * sign for c in e]
+    return best, n
+
+
+def touches(pa, pb, most, most_ground):
+    """Where the two are too deep: [(who, bone, point, other's bone, way out, px too deep)]; other None: the ground."""
+    out = []
+    ba, bb = cc.Boxes(pa), cc.Boxes(pb)
+    if ba.overlaps(bb):
+        for who, pts, into in (("a", pa, bb.near(ba)), ("b", pb, ba.near(bb))):
+            worst = {}
+            (x0, y0, z0), (x1, y1, z1) = into.lo, into.hi
+            boxes = [(hn, cs, *l2, *h2) for hn, cs, l2, h2 in into.boxes]
+            for bn, cs in [(b, c) for b, c, _ in pts]:
+                if (max(p[0] for p in cs) < x0 or min(p[0] for p in cs) > x1 or max(p[1] for p in cs) < y0 or min(p[1] for p in cs) > y1
+                        or max(p[2] for p in cs) < z0 or min(p[2] for p in cs) > z1):
+                    continue
+                for q in cc.with_edges(cs):
+                    x, y, z = q
+                    if not (x0 <= x <= x1 and y0 <= y <= y1 and z0 <= z <= z1):
+                        continue
+                    for hn, hs, a0, b0, c0, a1, b1, c1 in boxes:
+                        if a0 <= x <= a1 and b0 <= y <= b1 and c0 <= z <= c1:
+                            d, n = _face_out(q, hs)
+                            d -= most(bn, hn)
+                            if d > 0 and d > worst.get((bn, hn), (0.0,))[0]:
+                                worst[(bn, hn)] = (d, q, n)
+            out += [(who, bn, q, hn, n, d) for (bn, hn), (d, q, n) in worst.items()]
+    for who, posed in (("a", pa), ("b", pb)):
+        worst = {}
+        for bn, cs, _ in posed:
+            for q in cs:
+                d = most_ground(who, bn) - q[1]
+                if d > 0 and d > worst.get(bn, (0.0,))[0]:
+                    worst[bn] = (d, q)
+        out += [(who, bn, q, None, [0.0, 1.0, 0.0], d) for bn, (d, q) in worst.items()]
+    return out
+
+
+def ease_apart(actors, posed, hits, dofs):
+    """One step of small turns that takes away the hits, sharing it out over the joints by how readily each gives.
+    actors {"a": Actor, "b": Actor}; posed {"a": (pose, place), ...}; dofs [(who, bone, "r" or "p", ease)]; returns
+    {(who, bone, "r"/"p"): [x, y, z]} to add."""
+    hits = sorted(hits, key=lambda h: -h[5])[:16]
+    cols = []
+    for who, bone, kind, ease in dofs:
+        act, (pose, place) = actors[who], posed[who]
+        if kind == "p":
+            f = act.facing(place)
+            axes, piv = [[f[r][c] * act.size for r in range(3)] for c in range(3)], None
+        else:
+            piv = act.point(pose, place, bone)
+            m0 = transpose(act.turned(pose, place, bone))
+            r0 = pose.setdefault(bone, {}).setdefault("rotation", [0.0] * 3)
+            axes = []
+            for i in range(3):
+                r0[i] += 1.0
+                axes.append([2.0 * c for c in qlog(quat(mat_mul(act.turned(pose, place, bone), m0)))])
+                r0[i] -= 1.0
+        cols += [(who, bone, kind, ease, i, axes[i], piv) for i in range(3)]
+    J = []
+    for who, bn, q, hn, n, _ in hits:
+        row = []
+        for w, bone, kind, ease, i, ax, piv in cols:
+            g = 0.0
+            for sign, part, side in ((1.0, bn, who), (-1.0, hn, "b" if who == "a" else "a")):
+                if part is None or side != w or bone not in actors[w].chain(part):
+                    continue
+                v = ax if kind == "p" else cross(ax, vsub(q, piv))
+                g += sign * sum(a * b for a, b in zip(n, v))
+            row.append(g)
+        J.append(row)
+    m = len(hits)
+    A = [[sum(x * y * c[3] for x, y, c in zip(J[r], J[s], cols)) + (0.02 if r == s else 0.0) for s in range(m)] for r in range(m)]
+    y = solve(A, [h[5] for h in hits])
+    y = [max(0.0, v) for v in y]                                     # a touch only ever pushes
+    out = {}
+    for k, (who, bone, kind, ease, i, _, _) in enumerate(cols):
+        v = ease * sum(J[r][k] * y[r] for r in range(m))
+        out.setdefault((who, bone, kind), [0.0] * 3)[i] = clamp(v, -6.0, 6.0) if kind == "r" else clamp(v, -1.0, 1.0)
+    return out
 
 
 # --- how deep the two are in each other ---------------------------------------------------------------------------------
@@ -736,7 +909,7 @@ def bake(length, frames, path, rate=40):
         for b, chans in pose.items():
             for ch, v in chans.items():
                 if ch == "rotation":
-                    v = near_deg(v, last.get(b, v))
+                    v = nearest_turn(v, last.get(b, [0.0] * 3))
                     last[b] = v
                 bones.setdefault(b, {}).setdefault(ch, {})[key] = [round(x, 3) for x in v]
     for b, chans in bones.items():                                   # a channel some frames leave out: at rest there
@@ -748,6 +921,39 @@ def bake(length, frames, path, rate=40):
     return {"animation_length": round(length, 4), "bones": bones, "timeline": {"0.0": mk.stage_note(length, path)}}
 
 
+def thin(clip, deg=0.05, px=0.006):
+    """Leaves out the keys the game would draw anyway on its straight line between two others (within deg, px)."""
+    for chans in clip["bones"].values():
+        for ch, keys in chans.items():
+            tol = deg if ch == "rotation" else px
+            ks = [(float(k), k, v) for k, v in keys.items()]
+            keep, i = [0], 0
+            while i < len(ks) - 1:
+                j = i + 1
+                while j + 1 < len(ks) and j + 1 - i <= 24 and all(
+                        abs(ks[m][2][c] - (ks[i][2][c] + (ks[j + 1][2][c] - ks[i][2][c]) * (ks[m][0] - ks[i][0]) / (ks[j + 1][0] - ks[i][0]))) <= tol
+                        for m in range(i + 1, j + 1) for c in range(3)):
+                    j += 1
+                keep.append(j)
+                i = j
+            chans[ch] = {ks[k][1]: ks[k][2] for k in keep}
+    return clip
+
+
+def own_pace(actor, clip):
+    """Says in the animal's body plan that this clip's feet and legs do as they like (a fight is no gait)."""
+    f = ASSETS / f"body_plans/{actor.name}.json"
+    raw = f.read_text(encoding="utf-8")
+    plan = json.loads(raw)
+    c, had = plan["checks"], False
+    for k in ("feet_free", "tuck_ok"):
+        if k in c and clip not in c[k]:
+            c[k].append(clip)
+            had = True
+    if had:
+        write_as(f, raw, plan)
+
+
 def write_duet(a, b, name, clip_a, clip_b, spec, about):
     """Puts both clips in the game's own animation files and the duet in A's body plan (then: tools/duets.py write). Only
     these keys are touched."""
@@ -757,6 +963,8 @@ def write_duet(a, b, name, clip_a, clip_b, spec, about):
         data = json.loads(raw)
         data["animations"][key] = made
         write_as(f, raw, data)
+    own_pace(a, spec["clip_a"])
+    own_pace(b, spec["clip_b"])
     f = ASSETS / f"body_plans/{a.name}.json"
     raw = f.read_text(encoding="utf-8")
     plan = json.loads(raw)
