@@ -62,7 +62,9 @@ public final class Flight {
         SWITCHES.put("spawner's groups", v -> com.antcolonies.speed.SpawnReach.on = v);
         SWITCHES.put("search for changed chunks", v -> com.antcolonies.speed.SaveRound.on = v);
         SWITCHES.put("solid ones' list", v -> com.antcolonies.speed.SolidOnes.on = v);
+        SWITCHES.put("plain ground", v -> com.antcolonies.speed.PlainGround.on = v);
         SWITCHES.put("held land", v -> com.antcolonies.speed.HeldLand.on = v);
+        SWITCHES.put("dry ground", v -> com.antcolonies.speed.DryGround.on = v);
         SWITCHES.put("near sections", v -> com.antcolonies.speed.NearSections.on = v);
         SWITCHES.put("spawner's work", v -> com.antcolonies.speed.SpawnWork.on = v);
         SWITCHES.put("own cells", v -> com.antcolonies.speed.OwnCells.on = v);
