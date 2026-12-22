@@ -12,6 +12,9 @@
     "SurfaceAsideMixin",
     "TrialChamberEdgeMixin"
   ],
+  "client": [
+    "MultiPartMixin"
+  ],
   "injectors": {
     "defaultRequire": 0
   }
