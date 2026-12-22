@@ -228,7 +228,7 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
 
 | Animal | Woodland | Open wood | Floodplain | Gold plains | Flats | Thornveld | Steppe |
 |---|---|---|---|---|---|---|---|
-| Impala | 1 | 1 | 0.5 | 1 | 0 | 0 | 0 |
+| Impala | 1 | 1 | 0.5 | 1 | 1 (about a third of the plains' herds: see below) | 0 | 0 |
 | Warthog | 0.5 | 1 | 0.5 | 0.5 | 0 | 0.5 | 0 |
 | Cape buffalo | 1 | 1 | 0 | 0.5 | 0 | 0 | 0 |
 | Lion | 1 | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -255,7 +255,13 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
   as the plains got, their rows can go up again.
   Counted after (2 seeds, a patch a land each, 2026-12-21): no impala, buffalo, warthog or lion on the steppe; on the
   thornveld 12 warthogs and none of the others.
-- **Hunters and their prey:** the cheetah only on the plains, with the impala. A pride is laid only by a pan that gets a
+- **Impala on the deadwood flats** (the user, 2026-12-22: "some impala spawn in the deadwood flats not as much as the
+  drylands", so the hyenas have something to hunt). Herds are laid only with water within 4 chunks, and three in four of
+  the flats' pans are dry, so even a full share gives about 7 herds to a square of 1,000 by 1,000 blocks against the
+  plains' 24 (worked out from the rules, not counted in a world; `impalaSites...` in the `worldgen` tests logs the count).
+  A share of 0.2 would have been one herd to a square 800 on a side. There is hardly any green grass there; impala do not
+  starve, their leader takes them to what grows within 24 blocks (round the wet pans) and else they wander.
+- **Hunters and their prey:** the cheetah only on the plains and the hyena only on the flats, both with impala. A pride is laid only by a pan that gets a
   buffalo herd, so where herds are fewer, prides are too. Hares live in every land that has eagles.
 - **Other than first drawn, by the survey:** bees on the plains and the steppe (their flowers feed a hive), few on the
   floodplain (G14: they starve there); the rhinoceros beetle in every land but the flats.
@@ -305,6 +311,7 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
 2. ~~Grazers eat gold grass in the dry lands~~ **Call made (2026-12-19):** no; the user: "lets just add more green grass to the golden fields just not a bright green a pleasant look I need impalas to be there im gonna add cheetahs and other things there pivotal to the ecosystem". Built the same day.
 3. ~~Herds on the rocky steppe and the red thornveld~~ **Call made (2026-12-21):** the user: "Take them off". Only some
    warthogs stay, on the thornveld.
+4. **Call made (2026-12-22):** some impala on the flats, fewer than on the plains.
 
 ## Not sure yet
 

@@ -1371,13 +1371,14 @@ public class SavannaWorldTests {
      * savanna land in big savannas, by the noise on {@link #GROUND_SEEDS}: one site for every so much savanna land, read as
      * the side of the square each site has to itself (about 160 to 230 wanted: sites keep 160 apart), every site with water
      * near (a river chunk, an oxbow or a pan within 4 chunks), no pan within 2, no warthog site's chunk beside, never a
-     * spider's or a dry wallow's chunk; and the impala and warthog homes together, against the land plan's budget.
+     * spider's or a dry wallow's chunk; and the impala and warthog homes together, against the land plan's budget. The
+     * deadwood flats, where most pans are dry and so herds far fewer, are counted apart and only logged.
      */
     @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
     public static void impalaSitesComeAbout160BlocksApartNearWater(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         double land = 0;
-        long sites = 0, warthogs = 0;
+        long sites = 0, warthogs = 0, flats = 0, flatsSites = 0;
         int half = 768, near = com.antcolonies.savanna.worldgen.ImpalaHerds.WATER_CHUNKS,
                 pans = com.antcolonies.savanna.worldgen.ImpalaHerds.PAN_CHUNKS, hogs = com.antcolonies.savanna.worldgen.ImpalaHerds.WARTHOG_CHUNKS;
         long started = System.nanoTime();
@@ -1392,13 +1393,19 @@ public class SavannaWorldTests {
                             || !com.antcolonies.savanna.worldgen.BigSavanna.livesAt(source, sampler, x, z)) {
                         continue;
                     }
-                    land += com.antcolonies.savanna.animal.LandShares.share(com.antcolonies.savanna.registry.SavannaEntities.IMPALA.get(),
-                            com.antcolonies.savanna.worldgen.SavannaLands.at(source, sampler, x, z)); // (a land with half of them counts for half)
+                    var its = com.antcolonies.savanna.worldgen.SavannaLands.at(source, sampler, x, z);
+                    boolean flat = its == com.antcolonies.savanna.worldgen.SavannaLands.Land.DEADWOOD_FLATS;
+                    if (flat) {
+                        flats++;
+                    } else {
+                        land += com.antcolonies.savanna.animal.LandShares.share(com.antcolonies.savanna.registry.SavannaEntities.IMPALA.get(), its); // (a land with half of them counts for half)
+                    }
                     warthogs += com.antcolonies.savanna.worldgen.WarthogFamilyFeature.site(source, sampler, seed, cx, cz) ? 1 : 0;
                     if (!com.antcolonies.savanna.worldgen.ImpalaHerds.site(source, sampler, seed, cx, cz)) {
                         continue;
                     }
-                    sites++;
+                    sites += flat ? 0 : 1;
+                    flatsSites += flat ? 1 : 0;
                     helper.assertFalse(com.antcolonies.savanna.worldgen.SpiderBurrowFeature.site(source, sampler, seed, cx, cz)
                             || com.antcolonies.savanna.worldgen.MudSites.dry(source, sampler, seed, cx, cz),
                             "an impala site on a spider's or a dry wallow's chunk at " + cx + " " + cz);
@@ -1418,6 +1425,7 @@ public class SavannaWorldTests {
                 }
             }
         }
+        SavannaMod.LOGGER.info("[impala sites] on the deadwood flats: {} chunks, {} sites", flats, flatsSites);
         double side = sites == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / sites);
         double both = sites + warthogs == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / (sites + warthogs));
         SavannaMod.LOGGER.info("[impala sites] {} chunks of savanna land, {} impala sites: one site to a square {} blocks on a side; with {} warthog sites one home to a square {} ({} s)",
