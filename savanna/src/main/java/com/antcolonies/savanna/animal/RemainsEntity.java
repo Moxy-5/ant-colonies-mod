@@ -186,19 +186,27 @@ public class RemainsEntity extends Entity implements GeoEntity {
         return eater.position().add(-Math.sin(r) * out, 0.3 * eater.getBbHeight(), Math.cos(r) * out);
     }
 
-    /** A bone eater cracks a bone off the bare skeleton (a rib, the other, the loose leg bone), if one is left. */
-    public void snapBone() {
+    /** The loose leg bone's piece in every bare skeleton: the last to come off it. */
+    public static final String LEG_BONE = "piece_loose_femur";
+
+    /**
+     * A bone eater cracks a bone off the bare skeleton (a rib, the other, the loose leg bone), if one is left: that piece's
+     * name, or null. What is off is saved, so each comes off a body once.
+     */
+    @Nullable
+    public String snapBone() {
         String animal = animal();
         if (animal == null || bitesLeft() > 0) {
-            return;
+            return null;
         }
         for (CarcassPieces.Piece p : CarcassPieces.of("remains_" + animal + "_bones").pieces()) {
             int bit = 1 << BONES_BIT + p.bit();
             if ((eaten() & bit) == 0) {
                 entityData.set(DATA_EATEN, eaten() | bit);
-                return;
+                return p.id();
             }
         }
+        return null;
     }
 
     /** How far a carcass's body reaches from its middle along the way it lies (blocks; half of that to its sides): where its eaters stand. */

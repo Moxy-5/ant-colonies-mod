@@ -16,9 +16,11 @@ import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
 import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.Duets;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
 import com.antcolonies.entity.body.MoveRider;
+import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.SteadyController;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -70,9 +72,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>
  * A clan is the hyenas within {@link #CLAN_REACH}, led by a grown female ({@link #leader}); the world sends one and it brings
  * its clan ({@link #bringClan}). Alone it runs from lions; three grown ones or more stand their ground ({@link #stands}) in a
- * bluff, till a lion comes at them in earnest and they scatter. The rest of its nights and days: {@link SpottedHyenaGoals}.
+ * bluff, till a lion comes at them in earnest and they scatter. Two at one body fight over its leg bone, a duet
+ * ({@link #DUETS}, {@link SpottedHyenaTug}). The rest of its nights and days: {@link SpottedHyenaGoals}.
  */
-public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or on the move. */
     public static final byte CALM = 0, SIT_DOWN = 1, SIT = 2, SIT_UP = 3, REST_DOWN = 4, REST = 5, REST_UP = 6, DRINK = 7,
             BITE = 8, SNIFF = 9, LAUGH = 10, BRISTLE = 11, FEED = 12, CRUNCH = 13, HURT = 14;
@@ -118,6 +121,13 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Its half of the duet it plays now (synced, never saved: after a load it is simply free). */
+    private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Whether it holds a leg bone in its jaws, on its way to fight over it (synced, never saved). */
+    private static final EntityDataAccessor<Boolean> DATA_LEG = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /** Its duets: the tug of war over a leg of meat ({@code docs/plans/hyena-hunting-clips.md}). */
+    public static final Duets DUETS = Duets.of(SpottedHyenaEntity.class, SavannaMod.MODID, "spotted_hyena");
 
     /** Its block moves (Neon's {@code step_up} and {@code step_down}, at a walk). */
     public static final BlockMoves MOVES = BlockMoves.of(SpottedHyenaEntity.class, SavannaMod.MODID, "spotted_hyena");
@@ -139,6 +149,13 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     private final MoveRider rider = new MoveRider(this, new MoveRider.Setup(MOVES, DATA_MOVE)
             .edge(MoveRider.Edge.UP, "step_up").edge(MoveRider.Edge.DOWN, "step_down")
             .modelScale(MODEL_SCALE).feetOut(2.72).body(1.15, 0.85, 1.34).smallest(0.9));
+
+    /** In a duet its place is set each tick. */
+    final Placement placement = new Placement(this);
+    private final Duets.Player duet = new Duets.Player(this, DUETS, DATA_DUET, placement);
+    /** The tug of war it is in, from the walk to its place on (both hold the same one), or null. */
+    @Nullable
+    SpottedHyenaTug tug;
 
     /** The game tick its doing started. */
     private int doingSince;
@@ -216,6 +233,29 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_COAT, COAT_OCHRE);
         MoveRider.define(builder, DATA_MOVE);
+        Duets.Player.define(builder, DATA_DUET);
+        builder.define(DATA_LEG, false);
+    }
+
+    @Override
+    public Duets.Player duet() {
+        return duet;
+    }
+
+    /** Whether it holds a leg bone in its jaws (its renderer draws it). */
+    public boolean holdsLeg() {
+        return entityData.get(DATA_LEG);
+    }
+
+    void holdLeg(boolean holds) {
+        entityData.set(DATA_LEG, holds);
+    }
+
+    /** What it was fighting over it lets go of (both do), if it was. */
+    private void letGo() {
+        if (tug != null) {
+            tug.end(false);
+        }
     }
 
     // --- its life and look --------------------------------------------------------------------------------------------
@@ -325,6 +365,13 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         hungryAt = level().getGameTime() + FULL_TICKS;
     }
 
+    /** A bite's worth eaten: at {@link #MEAL} of them it is full. */
+    void ateABite() {
+        if (++eaten >= MEAL) {
+            full();
+        }
+    }
+
     // --- what it does -------------------------------------------------------------------------------------------------
 
     boolean free() {
@@ -419,6 +466,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     }
 
     private void fright(Entity from, boolean inPanic, double clear) {
+        letGo();
         fright = from;
         panic = inPanic;
         clearAt = clear;
@@ -445,7 +493,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
      * Looks about twice a second. A lion that is after a hyena scatters the clan; another grown one within
      * {@link #LION_REACH} sends it running if it is alone, a cub or outnumbered, and else is stood up to; so is a cheetah near
      * the carcass it is after, even by one alone. A player coming near (7 blocks, crouching 3; one who keeps still a while is
-     * minded no more) it backs off from, but a clan at its meal lets them come to 3 and a half.
+     * minded no more) it backs off from, but a clan at its meal, and two at a tug of war, let them come to 3 and a half.
      */
     private void watch() {
         if ((tickCount + getId()) % 10 != 0) {
@@ -471,7 +519,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
             } else if (e instanceof CheetahEntity c && c.isAlive()) {
                 cheetah = nearer(cheetah, c);
             } else if (e instanceof Player p && !p.isSpectator() && !p.isInvisible() && players.minds(p, tickCount)
-                    && distanceTo(p) < (p.isCrouching() ? 3.0 : food != null && strength() >= BOLD_CLAN ? 3.5 : 7.0)) {
+                    && distanceTo(p) < (p.isCrouching() ? 3.0 : tug != null || food != null && strength() >= BOLD_CLAN ? 3.5 : 7.0)) {
                 player = nearer(player, p);
             }
         }
@@ -502,6 +550,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     }
 
     private void standUpTo(LivingEntity e) {
+        letGo();
         rival = e;
         rivalSince = tickCount;
     }
@@ -554,6 +603,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
             runFrom(by);
             return;
         }
+        letGo();
         fright = null;
         rival = null;
         food = null;
@@ -576,15 +626,17 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         }
     }
 
-    /** Whether a block move may start: calm at a walk (faster: Minecraft's own step). */
+    /** Whether a block move may start: calm at a walk (faster, or in a duet: Minecraft's own step). */
     private boolean mayStartMove() {
-        return doing() == CALM && !frightened() && foe == null && !isDeadOrDying()
+        return doing() == CALM && !duet.on() && !frightened() && foe == null && !isDeadOrDying()
                 && "walk".equals(gaits.pick(Gaits.perSize(stride, drawnSize())).clip());
     }
 
     @Override
     public void tick() {
         super.tick();
+        duet.tick();                                         // (on its spot this tick: before the placement)
+        placement.afterTick();
         rider.noteMoved();
         double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
         if (moved > 0.004) {
@@ -596,13 +648,17 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
             attention.tick(this);
             return;
         }
-        if (rider.play() != null && (hurtTime > 0 || doing() != CALM)) {
+        if (rider.play() != null && (hurtTime > 0 || doing() != CALM || duet.on())) {
             rider.cut();                                     // hurt, or a doing of its own: it stops where it is
         }
         if (!isAlive()) {
+            letGo();
             return;
         }
         voice();
+        if (duet.on()) {
+            SpottedHyenaTug.sounds(this);
+        }
         if (led) {
             return;
         }
@@ -657,16 +713,23 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led;
     }
 
-    /** Lying or sitting, nothing pushes it about. */
+    /** Lying, sitting or in a duet, nothing pushes it about. */
     @Override
     public boolean isPushable() {
-        return !down() && super.isPushable();
+        return !down() && !placement.placed() && super.isPushable();
     }
 
-    /** Drawn while its nose or tail is still in sight. */
+    @Override
+    protected void doPush(Entity other) {
+        if (!placement.placed()) {
+            super.doPush(other);
+        }
+    }
+
+    /** Drawn while its nose or tail is still in sight (in a duet, the leg they fight over too: one of the two draws it). */
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(1.0, 0.5, 1.0);
+        return duet.on() ? getBoundingBox().inflate(3.0, 1.0, 3.0) : getBoundingBox().inflate(1.0, 0.5, 1.0);
     }
 
     // --- spawning by itself (the spawning check list) -----------------------------------------------------------------
@@ -775,6 +838,12 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         out.put("rival", rival == null ? "" : String.format("%s at %.1f", rival.getName().getString(), distanceTo(rival)));
         out.put("food", food == null ? "" : String.format("%d bites at %.1f", food.bitesLeft(), distanceTo(food)));
         out.put("move", rider.clip());
+        out.put("duet", duet.clip());
+    }
+
+    /** For game tests: whether it is in a tug of war (from the walk to its place on). */
+    public boolean inTugForTests() {
+        return tug != null;
     }
 
     /** For game tests: it has just eaten its fill. */
@@ -787,6 +856,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         return "doing " + DOING_CLIPS[doing()] + (isCub() ? ", a cub" : "") + ", " + strength() + " together, fright "
                 + (frightened() ? fright.getName().getString() : "-") + ", rival " + (rival == null ? "-" : rival.getName().getString())
                 + ", food " + (food == null ? "-" : String.format("%.1f off", distanceTo(food))) + ", eaten " + eaten + ", hungry " + hungry()
+                + ", duet " + duet.clip() + (tug == null ? "" : ", in a tug of war")
                 + ", rest time " + restTime() + ", at " + blockPosition();
     }
 
@@ -819,7 +889,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         return Clips.of(SpottedHyenaEntity.class, SavannaMod.MODID, "spotted_hyena");
     }
 
-    /** Clips named by the film camera ({@code film:<clip>}, played looped), and its block moves' clips. */
+    /** Clips named by the film camera ({@code film:<clip>}, played looped), and its duets' and block moves' clips. */
     private static final java.util.Map<String, RawAnimation> FILM_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<String, RawAnimation> MOVE_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
@@ -827,7 +897,10 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((h, clip, tick) -> h.rider.clock(clip, tick)));
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((h, clip, tick) -> {
+            double at = h.duet.clock(clip, tick);          // a duet's clip at the duet's moment, a move's at the move's
+            return at >= 0.0 ? at : h.rider.clock(clip, tick);
+        }));
     }
 
     /** How fast its idling, sitting, lying and sniffing play: 0.92 to 1.08 of their speed, fixed for each hyena. */
@@ -845,6 +918,10 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         }
         if (isDeadOrDying()) {
             return state.setAndContinue(DEATH);
+        }
+        String part = duet.clip();
+        if (part != null) {
+            return state.setAndContinue(MOVE_CLIPS.computeIfAbsent(part, n -> RawAnimation.begin().thenPlayAndHold(n)));
         }
         BlockMoves.Play move = rider.play();
         if (move != null) {

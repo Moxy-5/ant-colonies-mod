@@ -27,7 +27,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The spotted hyena ({@code docs/plans/spotted-hyena.md}): what nobody sees by looking. It spawns by itself, only on the
  * deadwood flats, and brings its clan; a cub and an eaten meal outlive a save; a clan eats a carcass bones and all; one alone
- * runs from a lion and three stand; it is up by night and lies by day. Each with a carcass, a lion or an hour of its own in a
+ * runs from a lion and three stand; it is up by night and lies by day; two fight over a body's leg bone once, to the end, and
+ * hurt in the middle both are free. Each with a carcass, a lion or an hour of its own in a
  * batch of its own: a hyena smells a carcass in the next test's arena.
  */
 @GameTestHolder(SavannaMod.MODID)
@@ -108,6 +109,52 @@ public class SpottedHyenaTests {
         });
     }
 
+    /** Two crack the leg bone off a body: they carry it off, play their tug of war to its end, once, the leg is gone, and they come back for the rest. */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true, batch = "hyenatug")
+    public static void twoHyenasPullOnALegBoneOnceAndToTheEnd(GameTestHelper helper) {
+        TestClock.still(helper, 23.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 20);
+        RemainsEntity bones = bareBones(helper);
+        List<SpottedHyenaEntity> clan = clan(helper, 22, 12, 2);
+        int[] tugs = {0}, clip = {0};
+        boolean[] in = {false}, leg = {false};
+        helper.onEachTick(() -> {
+            boolean now = clan.get(0).inTugForTests();
+            tugs[0] += now && !in[0] ? 1 : 0;
+            in[0] = now;
+            leg[0] |= clan.stream().anyMatch(SpottedHyenaEntity::holdsLeg);
+            clip[0] = Math.max(clip[0], Math.min(clan.get(0).duet().clipTick(), clan.get(1).duet().clipTick()));
+        });
+        helper.succeedWhen(() -> {
+            helper.assertFalse(bones.isAlive(), "its bones still lie there; " + tugs[0] + " tugs, to clip tick " + clip[0] + "; " + clan.get(0).about());
+            helper.assertTrue(tugs[0] == 1 && clip[0] >= 225, tugs[0] + " tugs of war, to clip tick " + clip[0] + " of 227");
+            helper.assertTrue(leg[0], "neither carried the leg off");
+            clan.forEach(h -> helper.assertTrue(!h.inTugForTests() && !h.duet().on() && !h.holdsLeg(), "one is still at it: " + h.about()));
+        });
+    }
+
+    /** One is hurt in the middle of the tug of war: within a few ticks both are out of it with no leg in their jaws, and they go on eating. */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true, batch = "hyenatugcut")
+    public static void aTugOfWarCutShortLeavesBothFree(GameTestHelper helper) {
+        TestClock.still(helper, 23.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 20);
+        RemainsEntity bones = bareBones(helper);
+        List<SpottedHyenaEntity> clan = clan(helper, 22, 12, 2);
+        long[] hurt = {-1};
+        helper.onEachTick(() -> {
+            if (hurt[0] < 0 && clan.get(0).duet().clipTick() == 60) {
+                hurt[0] = helper.getTick();
+                clan.get(0).hurt(helper.getLevel().damageSources().generic(), 1.0F);
+            } else if (hurt[0] >= 0 && helper.getTick() == hurt[0] + 5) {
+                clan.forEach(h -> helper.assertTrue(!h.inTugForTests() && !h.duet().on() && !h.holdsLeg(), "one is still at it: " + h.about()));
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hurt[0] >= 0, "no tug of war; " + clan.get(0).about());
+            helper.assertFalse(bones.isAlive(), "they never ate on; " + clan.get(0).about() + "; " + clan.get(1).about());
+        });
+    }
+
     /** A lion comes to one alone at its meal: it leaves the carcass and runs (it crashed the game: R20-1). */
     @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "hyenamealfright")
     public static void aHyenaFrightenedOffItsMealRuns(GameTestHelper helper) {
@@ -177,6 +224,15 @@ public class SpottedHyenaTests {
         }).thenWaitUntil(() -> clan.forEach(h -> helper.assertTrue(h.doing() == SpottedHyenaEntity.REST, "one does not lie by day: " + h.about())))
                 .thenExecute(() -> clock.skipTo(23.0))
                 .thenWaitUntil(() -> clan.forEach(h -> helper.assertFalse(h.down(), "one lies on by night: " + h.about()))).thenSucceed();
+    }
+
+    /** An impala's bare bones, both ribs off: the leg bone is the next to come off. */
+    private static RemainsEntity bareBones(GameTestHelper helper) {
+        RemainsEntity bones = RemainsEntity.leave(helper.getLevel(), RemainsEntity.Kind.IMPALA, helper.absoluteVec(new Vec3(22.5, FEET, 10.5)), 0.0F, 1.0F, 0);
+        bones.setBitesLeft(0);
+        bones.snapBone();
+        bones.snapBone();
+        return bones;
     }
 
     /** Grown hyenas side by side, 2 blocks apart. */

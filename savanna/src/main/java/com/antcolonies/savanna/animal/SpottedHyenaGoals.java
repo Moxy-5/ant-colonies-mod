@@ -29,7 +29,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The spotted hyena's goals ({@code docs/plans/spotted-hyena.md}; every number my pick), the most pressing first: out of the
  * water, away from what it fears, snapping back at whoever hurt one of them, standing up to a lion (or to a cheetah at a
- * carcass), its meal of a carcass and its bones, keeping with its clan, and its night and day.
+ * carcass), a tug of war over a leg bone ({@link SpottedHyenaTug}), its meal of a carcass and its bones, keeping with its
+ * clan, and its night and day.
  */
 final class SpottedHyenaGoals {
     private SpottedHyenaGoals() {
@@ -40,13 +41,14 @@ final class SpottedHyenaGoals {
         goals.addGoal(1, new FleeGoal(h));
         goals.addGoal(2, new SnapGoal(h));
         goals.addGoal(3, new StandGoal(h));
-        goals.addGoal(4, new FeedGoal(h));
-        goals.addGoal(5, new FollowGoal(h));
-        goals.addGoal(6, new DayGoal(h));
+        goals.addGoal(4, new SpottedHyenaTug.TugGoal(h));
+        goals.addGoal(5, new FeedGoal(h));
+        goals.addGoal(6, new FollowGoal(h));
+        goals.addGoal(7, new DayGoal(h));
     }
 
     /** What its goals share: every one moves it, thinks every tick, and leaves it standing still where it stops. */
-    private abstract static class HyenaGoal extends Goal {
+    abstract static class HyenaGoal extends Goal {
         final SpottedHyenaEntity h;
 
         HyenaGoal(SpottedHyenaEntity h) {
@@ -248,7 +250,8 @@ final class SpottedHyenaGoals {
     /**
      * Its meal: hungry, it smells a carcass 48 blocks off by night (24 from its day's rest), one no lion lies by unless its
      * clan would stand up to it; goes there, takes a place of its own round it (six, along its sides), and eats: a bite each
-     * time it tears at the meat, till it is full. Bared bones it cracks, and after twelve rounds there is nothing left.
+     * time it tears at the meat, till it is full. Bared bones it cracks, and after twelve rounds there is nothing left; the
+     * leg bone, when it comes off, two that eat at one body may fight over ({@link SpottedHyenaTug#over}).
      */
     static final class FeedGoal extends HyenaGoal {
         private static final double NIGHT_SMELL = 48.0, DAY_SMELL = 24.0;
@@ -323,7 +326,7 @@ final class SpottedHyenaGoals {
         }
 
         /** The middle of a carcass's drawn body: a buffalo's is drawn some way toward its head. */
-        private static Vec3 middle(RemainsEntity r) {
+        static Vec3 middle(RemainsEntity r) {
             double ahead = r.kind() == RemainsEntity.Kind.BUFFALO ? BuffaloEntity.DRAW_AHEAD_PX / 16.0 * BuffaloEntity.MODEL_SCALE * r.size() : 0.0;
             double way = Math.toRadians(r.getYRot() + 90.0);
             return r.position().add(Math.cos(way) * ahead, 0.0, Math.sin(way) * ahead);
@@ -365,26 +368,21 @@ final class SpottedHyenaGoals {
                 if (t >= 0 && t % SpottedHyenaEntity.FEED_LOOP == SpottedHyenaEntity.TEAR_AT && r.bite(h)) {
                     h.heal(1.0F);
                     h.playSound(SoundEvents.FOX_EAT, 0.8F, 0.6F);
-                    ate();
+                    h.ateABite();
                 }
             } else if (t >= 0 && t % SpottedHyenaEntity.CRUNCH_LOOP == SpottedHyenaEntity.CRUNCH_LOOP - 1) {
                 splinters(h, r.position(), 6);
-                if (rounds % 3 == 2) {
-                    r.snapBone();                            // (a rib gone, the other, the leg bone; then all of it)
+                // (a rib gone, the other, the leg bone; then all of it)
+                if (rounds % 3 == 2 && RemainsEntity.LEG_BONE.equals(r.snapBone()) && SpottedHyenaTug.over(r, h)) {
+                    return;                                  // (another wants the leg too: they carry it off and pull)
                 }
                 if (++rounds >= BONE_ROUNDS) {
                     splinters(h, r.position(), 24);
                     r.discard();
                 }
                 if (rounds % 3 == 0) {
-                    ate();                                   // (poor food: three rounds of bone are a bite)
+                    h.ateABite();                                 // (poor food: three rounds of bone are a bite)
                 }
-            }
-        }
-
-        private void ate() {
-            if (++h.eaten >= SpottedHyenaEntity.MEAL) {
-                h.full();
             }
         }
 
@@ -414,7 +412,7 @@ final class SpottedHyenaGoals {
     }
 
     /** Bits of bone flying. */
-    private static void splinters(SpottedHyenaEntity h, Vec3 at, int count) {
+    static void splinters(SpottedHyenaEntity h, Vec3 at, int count) {
         if (h.level() instanceof ServerLevel level) {
             level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.BONE_MEAL)), at.x, at.y + 0.3, at.z, count, 0.3, 0.1, 0.3, 0.04);
         }
