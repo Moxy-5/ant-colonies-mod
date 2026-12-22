@@ -59,7 +59,7 @@ HEARD = {**FULL, 'body': (0.0, -8.6, -2.1), 'body_r': (-11, 1, 0), 'mouth': (-1.
          'ear_l': (24, 40), 'ear_r': (24, 40), 'jaw': 2}
 # the long look: up on its left arm, its right paw on what is its own, eyes on the plain
 TALL = {**GROUND, 'body': (0, -4.9, -3.3), 'body_r': (-15, 0, -3), 'chest': (-7, -2, -3), 'hips': (13, 0, 0), 'waist': (-1, 0, 0),
-        'elbow_l': (0.6, -0.1, 1), 'elbow_r': (-1, -0.25, 0.5), 'mouth': (-1.6, 18.0, -15.0), 'head': (-2, 14, 0), 'jaw': 1, 'tail': (16, 9, 0)}
+        'elbow_l': (0.6, -0.1, 1), 'elbow_r': (-0.65, -0.75, 0.4), 'mouth': (-1.6, 18.0, -15.0), 'head': (-2, 14, 0), 'jaw': 1, 'tail': (16, 9, 0)}
 LEFTWARD = {**TALL, 'chest': (-6, -10, -3), 'mouth': (4.9, 17.0, -14.0), 'head': (-2, -72, 0), 'look': (0.12, 0)}
 
 WEIGHT_FIRST = -0.8           # a key's lag: the weight has gone there before the head does
@@ -293,12 +293,12 @@ def paws(s):
     s.key(0.0, 0, bl=GROUND['bl'], br=GROUND['br'])
     # up: both push till it stands; then the right one goes onto the haunch; the left never leaves its mark
     s.key(18.12, 0, fr=r0, fr_r=(0, 8, 0), claws=0)
-    s.key(18.27, 0, fr=(-1.9, 5.6, -5.4), fr_r=(52, 6, 0))        # (its toes hang from the wrist till they touch)
-    s.key(18.46, 0, fr=(-1.6, 12.6, -8.6), fr_r=(56, 6, 0))
+    s.key(18.32, 0, fr=(-1.9, 4.6, -5.6), fr_r=(40, 6, 0))        # (its toes hang from the wrist till they touch)
+    s.key(18.58, 0, fr=(-1.6, 12.6, -8.4), fr_r=(50, 6, 0))
     on = (-1.35, 11.1, -11.1)                                   # (the hip bone is close under the hide there: it holds when the meat is gone)
-    for t in (18.66, 21.88):
+    for t in (18.84, 21.88):
         s.key(t, 0, fr=on, fr_r=(10, 8, 0))
-    s.key(18.8, 0, claws=0.45)
+    s.key(19.0, 0, claws=0.45)
     s.key(21.8, 0, claws=0.45)
     # down: the right one off the meat and on the ground; only then the chest
     s.key(22.08, 0, fr=(-1.6, 12.2, -9.0), fr_r=(42, 7, 0), claws=0)
