@@ -1220,7 +1220,7 @@ def build_body_plan(raw_bones):
                 "tail_1": -10.0, "tail_2": -17.0, "tail_3": -24.0, "tail_4": -31.0, "tail_5": -38.0, "tail_6": -45.0,
             },
         },
-        "bones": {b["name"]: b["name"] for b in raw_bones},
+        "bones": {b["name"]: b["name"] for b in cheetah_models.breathing(raw_bones)},
         "checks": {
             "px": 0.0625,
             "blend": 4,
@@ -1243,7 +1243,7 @@ def build_body_plan(raw_bones):
                 "rest*": "*",
                 "duet_hunt_*": "*",
             },
-            "body_bones": ["chest", "waist", "hips"],
+            "body_bones": ["chest", "ribs", "waist", "belly", "hips"],
             "jaw": {"bone": "jaw", "flag_below": -3.0},
             "walks": walks,
             "switches": [

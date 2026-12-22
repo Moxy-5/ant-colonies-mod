@@ -103,7 +103,9 @@
   "root": "root",
   "body": "body",
   "waist": "waist",
+  "belly": "belly",
   "chest": "chest",
+  "ribs": "ribs",
   "hips": "hips",
   "neck_base": "neck_base",
   "neck_upper": "neck_upper",
@@ -204,7 +206,9 @@
   },
   "body_bones": [
    "chest",
+   "ribs",
    "waist",
+   "belly",
    "hips"
   ],
   "jaw": {
