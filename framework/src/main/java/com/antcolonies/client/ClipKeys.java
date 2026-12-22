@@ -5,8 +5,10 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 
+import it.unimi.dsi.fastutil.doubles.DoubleArrays;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.EasingType;
@@ -86,21 +88,25 @@ public final class ClipKeys {
     public static BakedAnimations lighten(BakedAnimations clips) {
         Map<String, Animation> out = new Object2ObjectOpenHashMap<>();
         clips.animations().forEach((name, clip) -> {
+            // (most axes of a clip are keyed at the same moments: one list of moments for them all)
+            ObjectOpenCustomHashSet<double[]> moments = new ObjectOpenCustomHashSet<>(DoubleArrays.HASH_STRATEGY);
             BoneAnimation[] bones = clip.boneAnimations().clone();
             for (int i = 0; i < bones.length; i++) {
                 BoneAnimation b = bones[i];
-                bones[i] = new BoneAnimation(b.boneName(), lighten(b.rotationKeyFrames()), lighten(b.positionKeyFrames()), lighten(b.scaleKeyFrames()));
+                bones[i] = new BoneAnimation(b.boneName(), lighten(b.rotationKeyFrames(), moments),
+                        lighten(b.positionKeyFrames(), moments), lighten(b.scaleKeyFrames(), moments));
             }
             out.put(name, new Animation(clip.name(), clip.length(), clip.loopType(), bones, clip.keyFrames()));
         });
         return new BakedAnimations(out);
     }
 
-    private static KeyframeStack<Keyframe<MathValue>> lighten(KeyframeStack<Keyframe<MathValue>> stack) {
-        return new KeyframeStack<>(lighten(stack.xKeyframes()), lighten(stack.yKeyframes()), lighten(stack.zKeyframes()));
+    private static KeyframeStack<Keyframe<MathValue>> lighten(KeyframeStack<Keyframe<MathValue>> stack,
+            ObjectOpenCustomHashSet<double[]> moments) {
+        return new KeyframeStack<>(lighten(stack.xKeyframes(), moments), lighten(stack.yKeyframes(), moments), lighten(stack.zKeyframes(), moments));
     }
 
-    private static List<Keyframe<MathValue>> lighten(List<Keyframe<MathValue>> keys) {
+    private static List<Keyframe<MathValue>> lighten(List<Keyframe<MathValue>> keys, ObjectOpenCustomHashSet<double[]> moments) {
         if (keys.isEmpty()) {
             return keys;
         }
@@ -136,7 +142,7 @@ public final class ClipKeys {
             end += out.get(i).length();
             ends[i] = end;
         }
-        return new Timed(out, ends);
+        return new Timed(out, moments.addOrGet(ends));
     }
 
     /** A key that holds one number from its start to its end. */
