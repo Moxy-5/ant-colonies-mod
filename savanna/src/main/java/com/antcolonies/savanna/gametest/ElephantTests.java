@@ -1,0 +1,270 @@
+package com.antcolonies.savanna.gametest;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.antcolonies.animal.Sex;
+import com.antcolonies.gametest.TestClock;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.AfricanElephantEntity;
+import com.antcolonies.savanna.animal.LionEntity;
+import com.antcolonies.savanna.animal.RemainsEntity;
+import com.antcolonies.savanna.registry.AcaciaBlocks;
+import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.worldgen.BigSavanna;
+import com.antcolonies.savanna.tree.Forest;
+import com.antcolonies.savanna.tree.TreeStage;
+import com.antcolonies.savanna.worldgen.EagleHomes;
+import com.antcolonies.savanna.worldgen.ElephantHerds;
+import com.antcolonies.savanna.worldgen.GiantTreePiece;
+import com.antcolonies.savanna.worldgen.GiantTreeStructure;
+import com.antcolonies.savanna.worldgen.SiteBiomes;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The African elephant ({@code docs/plans/african-elephant.md}): what nobody sees by looking. New land lays herds and lone
+ * bulls in the woodlands only, rarely, by water; a calf, a tusker and a calf on the way outlive a save; births stop at the
+ * limit; a herd drives a lion off its calf; it gets over a step, under a tree's crown and out of deep water, and its body feeds others.
+ */
+@GameTestHolder(SavannaMod.MODID)
+@PrefixGameTestTemplate(false)
+public class ElephantTests {
+    private static final int GROUND = LeopardTortoiseTests.GROUND, FEET = LeopardTortoiseTests.FEET;
+
+    /** By the land's own noise: every site is woodland with water near, no two of a world nearer than {@link ElephantHerds#APART}, and there are some. */
+    @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
+    public static void elephantSitesAreRareWoodlandByWater(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        int half = 1024, land = 0, all = 0;
+        long slowest = 0;
+        for (long seed : SavannaWorldTests.GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            List<int[]> sites = new ArrayList<>();
+            for (int cx = -half / 16; cx < half / 16; cx++) {
+                for (int cz = -half / 16; cz < half / 16; cz++) {
+                    if (!ElephantHerds.land(SiteBiomes.at(source, sampler, cx * 16 + 8, cz * 16 + 8)) || !BigSavanna.livesAt(source, sampler, cx * 16 + 8, cz * 16 + 8)) {
+                        continue;
+                    }
+                    land++;
+                    long was = System.nanoTime();
+                    boolean site = ElephantHerds.site(source, sampler, seed, cx, cz);
+                    slowest = Math.max(slowest, System.nanoTime() - was);
+                    if (site) {
+                        for (int[] o : sites) {
+                            helper.assertTrue(Math.hypot(o[0] - cx, o[1] - cz) * 16 > ElephantHerds.APART, "two sites " + Math.hypot(o[0] - cx, o[1] - cz) * 16 + " apart");
+                        }
+                        helper.assertTrue(ElephantHerds.waterNear(source, sampler, seed, cx, cz), "a site with no water near at chunk " + cx + " " + cz);
+                        sites.add(new int[] {cx, cz});
+                    }
+                }
+            }
+            all += sites.size();
+        }
+        SavannaMod.LOGGER.info("[elephant sites] {} sites in three worlds of 2048 x 2048 blocks, {} chunks of them woodland; the slowest answer {} ms", all, land, slowest / 1_000_000L);
+        helper.assertTrue(all >= 3, all + " elephant sites in three worlds");
+        helper.succeed();
+    }
+
+    /** Eight squares laid by eight seeds: lone bulls and whole herds, each standing on the grass with one home. */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true, batch = "elephantlay")
+    public static void newLandLaysAHerdOrALoneBull(GameTestHelper helper) {
+        LeopardTortoiseTests.field(helper, 0, 0, 63, 20);
+        BlockPos corner = helper.absolutePos(new BlockPos(24, GROUND, 2));
+        int lone = 0, herds = 0;
+        for (int seed = 0; seed < 8; seed++) {
+            List<AfricanElephantEntity> laid = ElephantHerds.lay(helper.getLevel(), RandomSource.create(40 + seed), corner.getX(), corner.getZ());
+            long bulls = laid.stream().filter(e -> !e.isCalf() && e.life().isMale()).count(), calves = laid.stream().filter(AfricanElephantEntity::isCalf).count();
+            long cows = laid.stream().filter(AfricanElephantEntity::cow).count();
+            for (AfricanElephantEntity e : laid) {
+                helper.assertTrue(helper.getLevel().getBlockState(e.blockPosition().below()).is(Blocks.GRASS_BLOCK) && laid.get(0).home().equals(e.home()),
+                        "one laid badly at " + e.blockPosition());
+            }
+            if (laid.size() == 1 && bulls == 1) {
+                lone++;
+            } else {
+                herds++;
+                helper.assertTrue(cows >= 3 && cows <= 4 && calves >= 1 && calves <= 2 && bulls == 1, "a herd of " + cows + " cows, " + calves + " calves, " + bulls + " bulls");
+            }
+            laid.forEach(AfricanElephantEntity::discard);
+        }
+        helper.assertTrue(lone > 0 && herds > 0, lone + " lone bulls and " + herds + " herds");
+        helper.succeed();
+    }
+
+    /** A calf loads as one, by its home; a cow's calf on the way and a tusker's tusks are kept. A due cow drops her calf, and one with nine about her does not breed. */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true, batch = "elephantbirth")
+    public static void elephantsOutliveASaveAndStopBreedingAtTheLimit(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        AfricanElephantEntity cow = one(helper, 20, 20, false, Sex.FEMALE);
+        AfricanElephantEntity tusker = one(helper, 30, 30, false, Sex.MALE);
+        tusker.setTusker(true);
+        cow.setCarrying(500);
+        AfricanElephantEntity calf = one(helper, 20, 26, true, null);
+        AfricanElephantEntity c = again(helper, cow), t = again(helper, tusker), y = again(helper, calf);
+        helper.assertTrue(c.carryingLeft() == 500 && c.look() == AfricanElephantEntity.Look.COW && cow.home().equals(c.home()), "the cow loaded " + c.about() + ", carrying " + c.carryingLeft());
+        helper.assertTrue(t.look() == AfricanElephantEntity.Look.TUSKER && t.getMaxHealth() == 150.0F, "the tusker loaded as " + t.look());
+        helper.assertTrue(y.isCalf() && y.getMaxHealth() == 30.0F && y.getBbHeight() < 2.6F, "the calf loaded as " + y.look() + ", " + y.getBbHeight() + " tall");
+        helper.assertTrue(cow.roomToBreed(helper.getLevel()), "no room among four");
+        cow.setCarrying(0);
+        helper.succeedWhen(() -> {
+            int all = near(helper).size();
+            helper.assertTrue(all == 4 && cow.carryingLeft() < 0, all + " elephants, the cow carrying " + cow.carryingLeft());
+            for (int i = 0; i < 5; i++) {
+                one(helper, 5 + 6 * i, 5, false, Sex.FEMALE);
+            }
+            helper.assertFalse(cow.roomToBreed(helper.getLevel()), "still room among nine");
+        });
+    }
+
+    /** A lioness who does not move, by a herd with a calf: she is warned, charged and tossed, the calf kept off her; free to move, she makes off. */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true, batch = "elephantlion")
+    public static void aHerdDrivesALionFromItsCalf(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 50, 40);
+        AfricanElephantEntity cow = one(helper, 15, 20, false, Sex.FEMALE), aunt = one(helper, 15, 28, false, Sex.FEMALE);
+        AfricanElephantEntity calf = one(helper, 11, 20, true, null);
+        calf.bornOf(cow);
+        LionEntity lion = helper.spawn(SavannaEntities.LIONESS.get(), new BlockPos(24, FEET, 20));
+        lion.setNoAi(true);
+        boolean[] warned = {false};
+        helper.onEachTick(() -> warned[0] |= cow.doing() == AfricanElephantEntity.FLARE || aunt.doing() == AfricanElephantEntity.FLARE);
+        helper.startSequence().thenWaitUntil(() -> {
+            helper.assertTrue(warned[0] && lion.getHealth() < lion.getMaxHealth(), "the lion is not driven off: " + cow.about() + "; " + aunt.about());
+            helper.assertTrue(calf.distanceTo(lion) > 7.0F, "the calf stands " + calf.distanceTo(lion) + " from the lion: " + calf.about());
+        }).thenExecute(() -> lion.setNoAi(false)).thenWaitUntil(() -> helper.assertTrue(lion.isAlive() && lion.distanceTo(cow) > 13.0F && lion.distanceTo(aunt) > 13.0F,
+                "the lion stays " + lion.distanceTo(cow) + " from the cow, health " + lion.getHealth())).thenSucceed();
+    }
+
+    /**
+     * A bull sent 30 blocks on, over a step a block high, back down it, and through a tree crown's leaves hanging across the
+     * whole way from 3 blocks up: he gets there. Then he dies, and his body lies there with a feast on it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "elephantway")
+    public static void aBullCrossesAStepAndACrownAndLeavesABody(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        LeopardTortoiseTests.field(helper, 0, 0, 50, 14);
+        for (int z = 0; z <= 14; z++) {
+            for (int x = 14; x <= 24; x++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET, z)), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
+            for (int x = 32; x <= 35; x++) {
+                for (int y = FEET + 3; y <= FEET + 5; y++) {
+                    level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), AcaciaBlocks.UMBRELLA_THORN.leaves().get().defaultBlockState(), 2);
+                }
+            }
+        }
+        AfricanElephantEntity bull = one(helper, 5, 7, false, Sex.MALE);
+        bull.led = true;
+        BlockPos to = helper.absolutePos(new BlockPos(42, FEET, 7));
+        long[] worst = {0};
+        helper.onEachTick(() -> {
+            if (bull.isAlive() && bull.getNavigation().isDone() && bull.rider().play() == null && bull.tickCount % 20 == 1) {
+                long was = System.nanoTime();
+                bull.sendForTests(to);
+                worst[0] = Math.max(worst[0], System.nanoTime() - was);
+            }
+        });
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(bull.position().distanceTo(to.getBottomCenter()) < 3.0, "he is only at " + helper.relativePos(bull.blockPosition())))
+                .thenExecute(() -> {
+                    SavannaMod.LOGGER.info("[elephant] over the step and through the crown in {} ticks; his longest search for a way {} ms", bull.tickCount, worst[0] / 1.0E6);
+                    bull.kill();
+                }).thenWaitUntil(() -> {
+                    var bodies = level.getEntitiesOfClass(RemainsEntity.class, bull.getBoundingBox().inflate(3.0));
+                    helper.assertTrue(bodies.size() == 1 && bodies.get(0).kind() == RemainsEntity.Kind.ELEPHANT && bodies.get(0).carcass()
+                            && bodies.get(0).bitesLeft() > 80, "his body: " + bodies);
+                }).thenSucceed();
+    }
+
+    /** A bull by seven small acacias, his time come: he pushes one over, and no second. */
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true, batch = "elephanttree")
+    public static void aBullPushesOverOneTreeWhereThereAreEnough(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        ServerLevel level = helper.getLevel();
+        LeopardTortoiseTests.field(helper, 0, 0, 62, 62);
+        Forest forest = Forest.get(level);
+        String kind = "umbrella_thorn_v2";
+        List<Forest.Tree> trees = new ArrayList<>();
+        int[][] feet = {{10, 10}, {31, 8}, {52, 10}, {10, 50}, {52, 50}, {31, 54}, {31, 36}};
+        for (int i = 0; i < feet.length; i++) {
+            BlockPos foot = helper.absolutePos(new BlockPos(feet[i][0], FEET, feet[i][1]));
+            while (EagleHomes.hasEagle(foot)) {
+                foot = foot.east();                          // (an eagle's tree is left alone, by its place's own dice)
+            }
+            GiantTreePiece.put(level, new GiantTreeStructure.Pick(kind, 100 + i, 0.5, TreeStage.LIVING), foot);
+            trees.add(forest.near(foot, 1).get(0));
+        }
+        helper.assertTrue(forest.mayBePushed(trees.get(6)), "a small acacia among seven may not be pushed");
+        AfricanElephantEntity bull = one(helper, 31, 24, false, Sex.MALE);
+        bull.setHome(helper.absolutePos(new BlockPos(31, FEET, 24)));
+        bull.pushNext(0);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(trees.stream().anyMatch(t -> t.fell), "no tree pushed over: " + bull.about()))
+                .thenIdle(200).thenExecute(() -> {
+                    helper.assertTrue(trees.stream().filter(t -> t.fell).count() == 1 && bull.getHealth() == bull.getMaxHealth(),
+                            trees.stream().filter(t -> t.fell).count() + " trees down, the bull at " + bull.getHealth());
+                }).thenSucceed();
+    }
+
+    /** A cow in a pool 2 deep, a bull and a calf in one 4 deep: each comes out onto the grass (a route never gets a big body through water that deep). */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, batch = "elephantpool")
+    public static void elephantsComeOutOfDeepWater(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        int top = 5;
+        for (int x = 0; x <= 50; x++) {
+            for (int z = 0; z <= 22; z++) {
+                for (int y = 0; y <= top; y++) {
+                    boolean pool = z >= 5 && z <= 17 && (x >= 5 && x <= 17 && y > top - 2 || x >= 29 && x <= 45 && y > top - 4);
+                    level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), (pool ? Blocks.WATER : y == top ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), 2);
+                }
+            }
+        }
+        List<AfricanElephantEntity> all = List.of(one(helper, 11, 11, false, Sex.FEMALE), one(helper, 34, 11, false, Sex.MALE), one(helper, 41, 11, true, null));
+        all.get(0).moveTo(all.get(0).getX(), all.get(0).getY() + top - 1 - FEET, all.get(0).getZ());
+        boolean[] wet = new boolean[3];
+        helper.onEachTick(() -> {
+            for (int i = 0; i < 3; i++) {
+                wet[i] |= all.get(i).isInWater();
+            }
+        });
+        helper.succeedWhen(() -> {
+            for (int i = 0; i < 3; i++) {
+                AfricanElephantEntity e = all.get(i);
+                helper.assertTrue(wet[i] && !e.isInWater() && e.onGround(), "number " + i + (wet[i] ? " is in the pool still, " : " was never wet, ") + e.getFluidHeight(net.minecraft.tags.FluidTags.WATER) + " deep; " + e.about());
+            }
+        });
+    }
+
+    private static List<AfricanElephantEntity> near(GameTestHelper helper) {
+        return new ArrayList<>(helper.getLevel().getEntitiesOfClass(AfricanElephantEntity.class, helper.getBounds().inflate(4.0), AfricanElephantEntity::isAlive));
+    }
+
+    private static AfricanElephantEntity one(GameTestHelper helper, int x, int z, boolean calf, Sex sex) {
+        AfricanElephantEntity e = helper.spawn(SavannaEntities.AFRICAN_ELEPHANT.get(), new BlockPos(x, FEET, z));
+        e.become(calf, sex, e.getRandom());
+        e.setTusker(false);
+        e.setHome(helper.absolutePos(new BlockPos(20, FEET, 20)));
+        return e;
+    }
+
+    /** The same one, saved and loaded. */
+    private static AfricanElephantEntity again(GameTestHelper helper, AfricanElephantEntity e) {
+        CompoundTag saved = new CompoundTag();
+        e.saveWithoutId(saved);
+        AfricanElephantEntity loaded = SavannaEntities.AFRICAN_ELEPHANT.get().create(helper.getLevel());
+        loaded.load(saved);
+        return loaded;
+    }
+}

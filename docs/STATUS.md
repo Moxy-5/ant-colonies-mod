@@ -17,6 +17,9 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
   carcasses bones and all. Not yet: hunting, births, a den. Tests: `hyena`.
 - **The vulture** (`docs/plans/vulture.md`) circles over the deadwood flats in flocks and comes down to carcasses: the
   gemsbok that die there (a big herd loses one about every other morning). Not yet: nests, young. Tests: `vulture`.
+- **The African elephant** (`docs/plans/african-elephant.md`) lives in herds and as lone bulls in the two woodlands: its
+  day, warnings and charges, calves, a carcass, a small tree pushed over now and then. Not yet: its own sounds. Tests:
+  `elephant`.
 - **Which animal lives in which land** (`docs/plans/animal-lands.md`): the survey is run; next is step 2, the one table.
 
 ## Next

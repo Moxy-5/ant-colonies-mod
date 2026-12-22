@@ -463,6 +463,11 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
                 }
                 lions++;
                 lion = nearer(lion, l);
+            } else if (e instanceof AfricanElephantEntity elephant && elephant.isAlive() && distanceTo(elephant) < elephant.scareReach()) {
+                if (!frightened()) {
+                    backOff(elephant, elephant.scareReach() + 6.0);
+                }
+                return;
             } else if (e instanceof CheetahEntity c && c.isAlive()) {
                 cheetah = nearer(cheetah, c);
             } else if (e instanceof Player p && !p.isSpectator() && !p.isInvisible() && players.minds(p, tickCount)

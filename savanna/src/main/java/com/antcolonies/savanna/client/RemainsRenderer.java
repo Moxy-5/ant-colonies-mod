@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.client;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.AfricanElephantEntity;
 import com.antcolonies.savanna.animal.GemsbokEntity;
 import com.antcolonies.savanna.animal.ImpalaEntity;
 import com.antcolonies.savanna.animal.RemainsEntity;
@@ -47,6 +48,19 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
                 .map(l -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, folder + l.model + end)).toArray(ResourceLocation[]::new);
     }
 
+    /** An elephant's body: its own model and coat, the calf's on the calf's own pose. */
+    private static ResourceLocation elephant(RemainsEntity remains, String folder, String end) {
+        return ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, folder + elephantLook(remains).model + end);
+    }
+
+    private static AfricanElephantEntity.Look elephantLook(RemainsEntity remains) {
+        return AfricanElephantEntity.Look.byIndex(remains.look());
+    }
+
+    private static ResourceLocation elephantGeo(AfricanElephantEntity.Look look) {
+        return ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "geo/entity/" + look.model + ".geo.json");
+    }
+
     private static final ResourceLocation[][] MODELS = new ResourceLocation[RemainsEntity.Kind.values().length][4];
     private static final ResourceLocation[][] TEXTURES = new ResourceLocation[RemainsEntity.Kind.values().length][4];
     /** A tilapia's remains in the young fish's and the breeding male's colours (by kind, look word, stage); the everyday fish wears {@link #TEXTURES}. */
@@ -55,7 +69,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     static {
         for (RemainsEntity.Kind kind : RemainsEntity.Kind.values()) {
             for (int stage = 1; stage <= 4; stage++) {
-                if (kind == RemainsEntity.Kind.IMPALA || kind == RemainsEntity.Kind.GEMSBOK) {
+                if (kind == RemainsEntity.Kind.IMPALA || kind == RemainsEntity.Kind.GEMSBOK || kind == RemainsEntity.Kind.ELEPHANT) {
                     continue;                                // (drawn as the animal it was)
                 }
                 if (kind == RemainsEntity.Kind.BUFFALO) {
@@ -77,7 +91,8 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
         super(context, new GeoModel<>() {
             /** The carcass draws on bones of its own, not the living buffalo's (BUGS 383: a still frame drew the bull as the carcass). */
             private final com.antcolonies.entity.body.OwnBones bones = new com.antcolonies.entity.body.OwnBones(BUFFALO_GEO, CALF_GEO,
-                    IMPALA_GEOS[0], IMPALA_GEOS[1], IMPALA_GEOS[2], GEMSBOK_GEOS[0], GEMSBOK_GEOS[1], GEMSBOK_GEOS[2]);
+                    IMPALA_GEOS[0], IMPALA_GEOS[1], IMPALA_GEOS[2], GEMSBOK_GEOS[0], GEMSBOK_GEOS[1], GEMSBOK_GEOS[2],
+                    elephantGeo(AfricanElephantEntity.Look.BULL), elephantGeo(AfricanElephantEntity.Look.COW), elephantGeo(AfricanElephantEntity.Look.TUSKER), elephantGeo(AfricanElephantEntity.Look.CALF));
 
             @Override
             public software.bernie.geckolib.cache.object.BakedGeoModel getBakedModel(ResourceLocation location) {
@@ -93,6 +108,9 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
                 if (remains.kind() == RemainsEntity.Kind.GEMSBOK) {
                     return GEMSBOK_GEOS[GemsbokEntity.Look.byIndex(remains.look()).ordinal()];
                 }
+                if (remains.kind() == RemainsEntity.Kind.ELEPHANT) {
+                    return elephantGeo(elephantLook(remains));
+                }
                 return calfCarcass(remains) ? CALF_GEO : MODELS[remains.kind().ordinal()][remains.stage() - 1];
             }
 
@@ -104,6 +122,9 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
                 if (remains.kind() == RemainsEntity.Kind.GEMSBOK) {
                     return GEMSBOK_COATS[GemsbokEntity.Look.byIndex(remains.look()).ordinal()];
                 }
+                if (remains.kind() == RemainsEntity.Kind.ELEPHANT) {
+                    return elephant(remains, "textures/entity/", ".png");
+                }
                 boolean tilapia = remains.kind() == RemainsEntity.Kind.TILAPIA || remains.kind() == RemainsEntity.Kind.TILAPIA_HALF;
                 int look = remains.look();
                 if (tilapia && look != com.antcolonies.savanna.animal.TilapiaEntity.EVERYDAY) {
@@ -114,6 +135,9 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
 
             @Override
             public ResourceLocation getAnimationResource(RemainsEntity remains) {
+                if (remains.kind() == RemainsEntity.Kind.ELEPHANT) {
+                    return ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/" + elephantLook(remains).suite() + "_carcass.animation.json");
+                }
                 return remains.kind() == RemainsEntity.Kind.BUFFALO ? CARCASS_POSE
                         : remains.kind() == RemainsEntity.Kind.GEMSBOK ? GEMSBOK_POSE
                         : remains.kind() == RemainsEntity.Kind.IMPALA ? IMPALA_POSE : ANIMATIONS;
@@ -152,6 +176,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
         float scale = (remains.kind() == RemainsEntity.Kind.BUFFALO ? com.antcolonies.savanna.animal.BuffaloEntity.MODEL_SCALE
                 : remains.kind() == RemainsEntity.Kind.IMPALA ? (float) (ImpalaEntity.MODEL_SCALE / impalaLook(remains).share)
                 : remains.kind() == RemainsEntity.Kind.GEMSBOK ? (float) (GemsbokEntity.MODEL_SCALE / GemsbokEntity.Look.byIndex(remains.look()).share)
+                : remains.kind() == RemainsEntity.Kind.ELEPHANT ? 1.0F / elephantLook(remains).share
                 : remains.kind() == RemainsEntity.Kind.BOLUS ? com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.MODEL_SCALE
                 : remains.kind() == RemainsEntity.Kind.TILAPIA || remains.kind() == RemainsEntity.Kind.TILAPIA_HALF ? TilapiaRenderer.SCALE : CatfishRenderer.SCALE) * remains.size();
         poseStack.scale(remains.onOtherSide() ? -scale : scale, scale, scale);      // mirrored: lying on its other side

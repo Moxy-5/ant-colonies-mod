@@ -39,6 +39,7 @@ public final class LandShares {
             row("warthog",                 1, 1, 1, 1, 0, 1, 1),
             row("buffalo",                 1, 1, 0, 1, 1, 1, 1),   // by the pans, and the floodplain has none
             row("lion",                    1, 1, 0, 1, 1, 1, 1),   // the same
+            row("african_elephant",        1, 1, 0, 0, 0, 0, 0),   // the woodlands: trees and grass
             row("king_baboon_spider",      1, 1, 0, 1, 0, 1, 1),   // the floodplain floods
             row("martial_eagle",           1, 1, 1, 1, 1, 1, 1),   // where big trees stand
             row("honey_bee",               1, 1, 1, 1, 1, 1, 1),   // the same
