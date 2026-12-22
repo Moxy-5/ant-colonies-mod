@@ -39,17 +39,18 @@ SIT = {**STAND, 'body': (0, -4.35, 2.0), 'body_r': (-16, 0, 0), 'waist': (-7, 0,
        'ear_l': (0, 3), 'ear_r': (0, 3), 'tail': (16, 10, 0)}
 # the tall sit: all four paws carry, the tail round its feet; its neck and head stand up out of the back
 SEAT = {**SIT, 'body': (0, -5.88, 1.54), 'body_r': (-57.8, 0, 0), 'waist': (4, 0, 0), 'chest': (2, 0, 0), 'hips': (46.8, 0, 0),
-        'fl': (0, 0, 4.03), 'fr': (0, 0, 4.03), 'bl': (1, 0, -4.41), 'br': (-1, 0, -4.41), 'hock_l': 72, 'hock_r': 72,
-        'knee_l': (0.4, 0.6, -1), 'knee_r': (-0.4, 0.6, -1), 'tail': (50, 30, 0)}
+        'fl': (0, 0, 4.03), 'fr': (0, 0, 4.03), 'bl': (1, 0, -5.1), 'br': (-1, 0, -5.1), 'hock_l': 84, 'hock_r': 84,
+        'knee_l': (0.4, 0.9, -1), 'knee_r': (-0.4, 0.9, -1), 'tail': (50, 30, 0)}
 # half way up, the hind feet under it (its hind legs solved on their own: a plain half way puts the shins into the ground)
 HALF = {**mix(SIT, SEAT, 0.5), 'body': (0.2, -5.22, 2.17), 'hips': (20.7, 0, 0), 'bl': (0.8, 0, -3.42), 'br': (-0.8, 0, -3.42), 'hock_l': 82.4, 'hock_r': 82.4}
 
 
 
-def over(roll, **c):
+def over(roll, base=SEAT, **c):
     """The trunk tipped sideways in the world by this much (+ to its left), its rump staying as it sits."""
-    m = mat_mul(euler((0, 0, roll)), euler(SEAT['body_r']))
-    return {**SEAT, 'body_r': tuple(rot(m)), 'hips': tuple(rot(mat_mul(transpose(m), mat_mul(euler(SEAT['body_r']), euler(SEAT['hips']))))), **c}
+    a, h = euler(base['body_r']), euler(base['hips'])
+    m = mat_mul(euler((0, 0, roll)), a)
+    return {**base, 'body_r': tuple(rot(m)), 'hips': tuple(rot(mat_mul(transpose(m), mat_mul(a, h)))), **c}
 
 
 # slumped: the rump on the ground, the chest hanging between its forelegs, the head hanging from that (solved: every paw carries)
@@ -85,8 +86,7 @@ def on(yaw):
 # the breath falls out of it, and it goes back down into the same slump; the eyes half shut, the head only half as low
 LETGO = carry({**SEAT, 'body': (0.1, -5.98, 1.45), 'body_r': (-55, 0, 0), 'hips': (43.6, 0, 0), 'chest': (8, 0, 0), 'head': (8, -8, 3), 'jaw': 13, 'tongue_out': 0.25,
                'blink': 0.35, 'fr': SIT['fr'], 'ear_l': (12, 18), 'ear_r': (-3, 0)}, (-22, -4, 0), (-6, -6, 0))
-EASY = carry({**SLUMP_BODY, 'head': (28, -4, 5), 'jaw': 6, 'blink': 0.62, 'ear_l': (8, 18), 'ear_r': (-3, 2)}, (-8, 0, 0), (12, -2, 2))
-GONE = carry({**SLUMP_BODY, 'head': (40, -3, 6), 'jaw': 5, 'blink': 1.0, 'ear_l': (9, 19), 'ear_r': (-3, 4)}, (0, 0, 0), (26, -1, 2))
+EASY = carry({**SLUMP_BODY, 'head': (22, -4, 5), 'jaw': 5, 'blink': 0.55, 'ear_l': (8, 18), 'ear_r': (-3, 2)}, (-8, 0, 0), (12, -2, 2))
 UP_PAW, PAW_TURN = (0.0, 5.0, 1.0), (74, -4, 0)
 
 BREATHS = [('in', 2.9, 0.7, -0.3, 0), ('in', 1.6, 0.9, -0.5, 0), ('in', 0.75, 0.5, -0.3, 0), ('hold', 1.15, 0.8), ('in', 1.3, 0.9, -0.3, 0), ('in', 1.3, 0.8, -0.2, 0),
@@ -104,7 +104,7 @@ def lookout_score(kit=None):
     key(0.00, 0, **SIT)
     fwd = {**SIT, 'body': (-0.75, -4.0, 1.6), 'body_r': (-14, 0, -3), 'hips': (-8, 0, -3)}
     key(0.36, 0, only=TRUNK, **fwd)
-    key(0.62, 0, only=TRUNK, **{**mix(fwd, HALF, 0.30), 'body': (-0.6, -3.9, 1.75)})
+    key(0.62, 0, only=TRUNK, **{**mix(fwd, HALF, 0.30), 'body': (-0.6, -4.03, 1.75)})
     key(0.88, 0, only=TRUNK, **{**mix(fwd, HALF, 0.55), 'body': (0.7, -4.35, 1.9), 'body_r': (-24, 0, 3)})
     key(1.28, 0, only=TRUNK, **{**HALF, 'body': (0.4, -5.2, 2.15)})
     key(1.74, 0, only=TRUNK, **{**SAT_BODY, 'body': (0.1, -6.42, 1.1), 'chest': (9, 0, 0)})
@@ -149,13 +149,13 @@ def lookout_score(kit=None):
     # it wants to see over the grass: first the neck alone; then the forepaws come in, each when the other carries, and the back
     # climbs under a head that stays on the horizon
     key(6.66, 0, **{**TRY, 'tail': SLUMP['tail']})
-    key(6.92, 0, only=TRUNK, **{**mix(TRY, SEAT, 0.08), 'body': (0.5, -6.25, 1.16)})
-    key(7.26, 0, only=TRUNK, **{**mix(TRY, SEAT, 0.12), 'body': (0.4, -6.24, 1.18)})
-    key(7.38, 0, only=TRUNK, **{**mix(TRY, SEAT, 0.14), 'body': (0.0, -6.36, 1.18)})
-    key(7.70, 0, only=TRUNK, **{**mix(TRY, SEAT, 0.48), 'body': (-0.5, -6.12, 1.32)})
-    key(8.02, 0, only=TRUNK, **{**mix(TRY, SEAT, 0.52), 'body': (-0.4, -6.10, 1.34)})
-    key(8.16, 0, only=TRUNK, **{**mix(TRY, SEAT, 0.55), 'body': (0.0, -6.22, 1.36)})
-    key(8.60, 0, only=TRUNK, **{**SEAT, 'chest': (-1, 0, 0), 'waist': (3, 0, 0)})
+    key(6.92, 0, only=TRUNK, **over(3.5, mix(TRY, SEAT, 0.08), body=(0.45, -6.25, 1.16)))
+    key(7.26, 0, only=TRUNK, **over(3.5, mix(TRY, SEAT, 0.12), body=(0.4, -6.24, 1.18)))
+    key(7.40, 0, only=TRUNK, **{**mix(TRY, SEAT, 0.14), 'body': (0.0, -6.36, 1.18)})
+    key(7.70, 0, only=TRUNK, **over(-3.5, mix(TRY, SEAT, 0.48), body=(-0.45, -6.12, 1.32)))
+    key(8.04, 0, only=TRUNK, **over(-3.5, mix(TRY, SEAT, 0.52), body=(-0.4, -6.10, 1.34)))
+    key(8.18, 0, only=TRUNK, **{**mix(TRY, SEAT, 0.55), 'body': (0.0, -6.24, 1.36)})
+    key(8.60, 0, only=TRUNK, **{**SEAT, 'body': (0, -5.96, 1.54), 'chest': (1, 0, 0)})
     key(8.86, 0, only=TRUNK, **SEAT)
     key(7.20, 0, only=('tail',), **SLUMP)
     key(9.00, 0, only=('tail',), **SEAT)
@@ -226,8 +226,8 @@ def lookout_score(kit=None):
     key(18.82, 0, only=HEAD, **LETGO)
     key(18.80, 0, only=TRUNK, **LETGO)
     half = {**mix(LETGO, SLUMP, 0.44), 'fl': SEAT['fl']}
-    key(19.10, 0, only=TRUNK, **{**half, 'body': (-0.6, -6.42, 1.2), 'chest': (13, 0, -2)})
-    key(19.44, 0, only=TRUNK, **{**half, 'body': (-0.6, -6.30, 1.2), 'chest': (11, 0, -2)})
+    key(19.10, 0, only=TRUNK, **over(-3.5, half, body=(-0.4, -6.42, 1.2), chest=(13, 0, 0)))
+    key(19.46, 0, only=TRUNK, **over(-3.5, half, body=(-0.4, -6.30, 1.2), chest=(11, 0, 0)))
     key(19.24, 0, only=HEAD, **{**mix(LETGO, EASY, 0.42), 'blink': 0.45})
     key(19.52, 0, only=HEAD, **{**mix(LETGO, EASY, 0.44), 'blink': 0.42})
     y = SLUMP['body']
@@ -235,20 +235,19 @@ def lookout_score(kit=None):
     key(20.16, 0, only=TRUNK, **SLUMP)
     key(20.00, 0, only=HEAD, **{**EASY, 'head': (33, -4, 5)})
     key(20.34, 0, only=HEAD, **EASY)
-    # comfort has won, but for one ear, and once the eyes; then the lids fall
-    s.key(20.66, 0, blink=0.62, look=(0, 0))
-    s.key(20.80, 0, blink=0.25, look=(-0.16, 0))
-    s.key(21.16, 0, blink=0.25, look=(-0.16, 0))
-    s.key(21.36, 0, blink=0.8, look=(0, 0))
+    # comfort has won, but for one ear, and once the eyes: it does not sleep again
+    s.key(20.66, 0, blink=0.55, look=(0, 0))
+    s.key(20.80, 0, blink=0.22, look=(-0.16, 0))
+    s.key(21.16, 0, blink=0.22, look=(-0.16, 0))
+    s.key(21.36, 0, blink=0.6, look=(0, 0))
     key(20.90, 0, only=('mouth', 'head', 'jaw', 'ear_l'), **EASY)
-    key(21.70, 0, only=HEAD, **GONE)
-    # its own weight wakes it: an ear, the lids, the head, and a look, before the body does anything
-    s.key(21.86, 0, ear_l=(9, 19))
-    s.key(21.98, 0, ear_l=(0, 4))
-    s.key(21.94, 0, blink=1.0, jaw=5)
-    s.key(22.12, 0, blink=0.25, jaw=0)
-    key(22.00, 0, only=('mouth', 'head'), **GONE)
-    key(22.36, 0, only=('mouth', 'head'), **{**EASY, 'head': (10, -6, 2)})
+    key(21.66, 0, only=('mouth', 'head', 'jaw', 'ear_l'), **{**EASY, 'head': (25, -4, 6), 'ear_l': (10, 20)})
+    # an ear, the lids, the head, and a look far out, before the body does anything
+    s.key(21.80, 0, blink=0.7)
+    s.key(21.90, 0, ear_l=(-5, 0), ear_r=(-6, 0))
+    s.key(22.00, 0, blink=0.1, jaw=0)
+    key(21.88, 0, only=('mouth', 'head'), **{**EASY, 'head': (25, -4, 6)})
+    key(22.20, 0, only=('mouth', 'head'), **{**EASY, 'head': (2, -12, 0)})
     # and up into the easy half sit: the chest dips forward onto the forelegs, one hind foot goes back, a beat, the other
     key(22.40, 0, only=TRUNK, **SLUMP)
     key(22.62, 0, only=TRUNK, **{**SLUMP, 'body': (0.0, y[1] + 0.1, y[2] - 0.35), 'chest': (SLUMP['chest'][0] + 3, 0, 0)})
@@ -259,14 +258,13 @@ def lookout_score(kit=None):
     key(24.18, 0, only=TRUNK, **{**SIT, 'body': (0.15, -4.2, 2.0)})
     key(24.42, 0, only=TRUNK, **{**SIT, 'body': (0, -4.32, 2.0)})
     key(24.70, 0, only=TRUNK, **SIT)
-    key(22.60, 0, only=('mouth', 'head'), **{**EASY, 'head': (10, -6, 2)})
-    key(23.22, 0, only=('mouth', 'head', 'ear_l'), **{**mix(SLUMP, SIT, 0.74), 'head': (6, -5, 1), 'ear_l': (2, 5)})
-    key(24.26, 0, only=('mouth', 'head', 'jaw', 'ear_l'), **{**SIT, 'head': (1, -5, 1), 'jaw': 0, 'ear_l': (0, 4)})
+    key(22.66, 0, only=('mouth', 'head'), **{**EASY, 'head': (2, -12, 0)})
+    key(23.22, 0, only=('mouth', 'head', 'ear_l'), **{**mix(SLUMP, SIT, 0.74), 'head': (1, -11, 0), 'ear_l': (-2, 2)})
+    key(24.26, 0, only=('mouth', 'head', 'jaw', 'ear_l'), **{**SIT, 'head': (0, -8, 0), 'jaw': 0, 'ear_l': (0, 3)})
     s.key(24.26, 0, blink=0.1)
-    key(19.52, 0, only=('tail',), **SEAT)
-    key(21.00, 0, only=('tail',), **SLUMP)
-    key(22.95, 0, only=('tail',), **SLUMP)
-    key(24.15, 0, only=('tail',), **SIT)
+    key(22.80, 0, only=('tail',), **SEAT)                         # (the rump drags it along)
+    key(23.62, 0, only=('tail',), **SLUMP)
+    key(24.35, 0, only=('tail',), **SIT)
     s.key(24.30, 0, ear_r=(-3, 2))                                # (one ear stays with it; it comes home last)
     s.key(24.60, 0, ear_r=(0, 3), ear_l=(0, 3))
     key(24.75, 0, only=('mouth', 'head'), **SIT)
