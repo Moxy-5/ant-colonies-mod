@@ -85,7 +85,36 @@ public class SavannaMod {
         com.antcolonies.client.ClipKeys.signUp(SavannaMod::isAnimalClips);
         // In-game tests: only loaded when the game is started in game-test mode.
         modEventBus.addListener((RegisterGameTestsEvent event) -> event.register(com.antcolonies.savanna.gametest.TermiteTests.class));
+        modEventBus.addListener((FMLCommonSetupEvent event) -> readClipsEarly());
         LOGGER.info("Ant & Termite Colonies loaded");
+    }
+
+    /** The clip files the animals ask for ({@code Clips.of}), the big and the common first. One left out is read when its first animal asks, as all were. */
+    private static final String[] CLIP_FILES = {"lion", "lioness", "lion_cub", "buffalo", "monitor", "king_baboon_spider", "martial_eagle", "african_rock_python",
+            "impala", "cheetah", "warthog", "african_elephant", "scrub_hare", "spotted_hyena", "vulture", "honey_badger", "leopard_tortoise", "martial_eagle_hatchling",
+            "honey_bee", "sun_beetle", "picasso_shield_bug", "field_cricket", "armored_ground_cricket", "giant_water_bug", "deaths_head_hawk_moth", "dragonfly", "cicada",
+            "rhinoceros_beetle", "savanna_locust"};
+
+    /**
+     * Reads the clip files on a spare thread while the game starts: read when the first lion or buffalo asked, each stopped
+     * the game about 0.1 s (50 times in the user's logs to 2026-12-19). Not while filming: its watch mode reads every file
+     * read so far again after each change.
+     */
+    private static void readClipsEarly() {
+        if (System.getProperty("antcolonies.film") != null) {
+            return;
+        }
+        net.minecraft.Util.backgroundExecutor().execute(() -> {
+            long from = System.nanoTime();
+            for (String file : CLIP_FILES) {
+                try {
+                    com.antcolonies.entity.body.Clips.of(SavannaMod.class, MODID, file);
+                } catch (RuntimeException e) {
+                    LOGGER.error("[clips] {} could not be read early", file, e);
+                }
+            }
+            LOGGER.info("[clips] {} clip files read early in {} ms", CLIP_FILES.length, (System.nanoTime() - from) / 1_000_000);
+        });
     }
 
     /** Whether a file of this mod, by its name, is an animal's: not the termites' or the Matabele ants'. */
