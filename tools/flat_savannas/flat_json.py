@@ -32,6 +32,15 @@ def noise(n):
 def spline(coord, pts):
     return {"type":"minecraft:spline","spline":{"coordinate":coord,"points":[{"location":l,"value":v,"derivative":0.0} for l,v in pts]}}
 z = zipfile.ZipFile(jar)
+# ONE BIOME READ, EACH NOISE ONCE (savanna loading round 3, 2026-12-22, docs/plans/savanna-loading-3.md): antcolonies:shared keeps a
+# flat part's answer for the last column asked (worldgen/FlatSavanna.Kept), so the climate noises read at many places of the recipe are
+# named parts too, every number Minecraft's: how far inland (minecraft:<pre>/continents), the two sideways shifts every climate
+# noise reads (minecraft:shift_x, shift_z), and the temperature and humidity our own parts read (antcolonies:<pre>/temperature, humidity).
+for part in ("shift_x", "shift_z", "overworld/continents", "overworld_large_biomes/continents"):
+    w(f"minecraft/worldgen/density_function/{part}.json", json.loads(z.read(f'data/minecraft/worldgen/density_function/{part}.json')))
+for pre, sfx in (("overworld", ""), ("overworld_large_biomes", "_large")):
+    for part, n in (("temperature", "temperature"), ("humidity", "vegetation")):
+        w(f"antcolonies/worldgen/density_function/{pre}/{part}.json", {"type":"minecraft:flat_cache","argument":noise(f"minecraft:{n}{sfx}")})
 w("antcolonies/worldgen/density_function/overworld/raw_ridges.json", json.loads(z.read('data/minecraft/worldgen/density_function/overworld/ridges.json')))
 # WHOLE STEPPES (2026-12-17, docs/plans/whole-steppes.md, step 2): a rocky steppe is a place chosen for it (worldgen/Steppes), and
 # Minecraft gives a biome by climate, never by place. So the weirdness the BIOMES read (minecraft:overworld/ridges) answers a number
@@ -43,7 +52,7 @@ w("antcolonies/worldgen/density_function/overworld/raw_ridges.json", json.loads(
 LAND = "antcolonies:overworld/land_ridges"
 for pre, sfx in (("overworld", ""), ("overworld_large_biomes", "_large")):
     w(f"antcolonies/worldgen/density_function/{pre}/steppes.json", {"type":"minecraft:flat_cache","argument":{"type":"antcolonies:steppes",
-        "temperature":noise("minecraft:temperature"+sfx), "humidity":noise("minecraft:vegetation"+sfx),
+        "temperature":f"antcolonies:{pre}/temperature", "humidity":f"antcolonies:{pre}/humidity",
         "continentalness":f"minecraft:{pre}/continents", "ridges":"antcolonies:overworld/raw_ridges"}})
 w("antcolonies/worldgen/density_function/overworld/land_ridges.json", {"type":"minecraft:flat_cache","argument":{"type":"antcolonies:rivers_end",
     "ridges":"antcolonies:overworld/raw_ridges",
@@ -66,15 +75,15 @@ for pre, sfx in (("overworld", ""), ("overworld_large_biomes", "_large")):
     ns = "antcolonies:" + pre + "/"
     w(f"antcolonies/worldgen/density_function/{pre}/raw_erosion.json", {"type":"minecraft:flat_cache","argument":noise("minecraft:erosion"+sfx)})
     mask = {"type":"minecraft:mul",
-            "argument1": spline(noise("minecraft:temperature"+sfx), [(-0.06,0.0),(0.05,1.0),(0.6,1.0),(0.7,0.0)]),
-            "argument2": spline(noise("minecraft:vegetation"+sfx), [(0.3,1.0),(0.42,0.0)])}
+            "argument1": spline(ns + "temperature", [(-0.06,0.0),(0.05,1.0),(0.6,1.0),(0.7,0.0)]),
+            "argument2": spline(ns + "humidity", [(0.3,1.0),(0.42,0.0)])}
     w(f"antcolonies/worldgen/density_function/{pre}/savanna_flatness.json",
       {"type":"minecraft:flat_cache","argument":{"type":"antcolonies:whole_savanna","argument":mask}})
     w(f"antcolonies/worldgen/density_function/{pre}/river_dryness.json", {"type":"minecraft:mul",
         "argument1": {"type":"antcolonies:whole_savanna","argument":
-            spline(noise("minecraft:temperature"+sfx), [(WARM_FROM,0.0),(WARM_FROM+EDGE,1.0),(WARM_TO-EDGE,1.0),(WARM_TO,0.0)])},
+            spline(ns + "temperature", [(WARM_FROM,0.0),(WARM_FROM+EDGE,1.0),(WARM_TO-EDGE,1.0),(WARM_TO,0.0)])},
         "argument2": {"type":"minecraft:mul", "argument1": ns + "shore",
-            "argument2": spline(noise("minecraft:vegetation"+sfx), [(RIVERS_END,1.0),(RIVERS_FULL,0.0)])}})
+            "argument2": spline(ns + "humidity", [(RIVERS_END,1.0),(RIVERS_FULL,0.0)])}})
     R = ns + "raw_erosion"; M = ns + "savanna_flatness"
     # erosion' = R + M*(A + B*R - R)
     w(f"minecraft/worldgen/density_function/{pre}/erosion.json",

@@ -23,6 +23,14 @@ class DrylandsTest {
     }
 
     /** A river's valley depth, Minecraft's "peaks and valleys" inside a valley: 3 times the distance from zero, less 1. */
+    /** The noise under a climate the river dryness reads by the name of its part ({@code antcolonies:<size>/temperature}). */
+    private static String noise(String size, String part, JsonObject spline) throws Exception {
+        assertEquals("antcolonies:" + size + "/" + part, spline.get("coordinate").getAsString());
+        JsonObject flat = JsonParser.parseString(data("antcolonies/worldgen/density_function/" + size + "/" + part + ".json")).getAsJsonObject().getAsJsonObject("argument");
+        assertEquals("minecraft:flat_cache", flat.get("type").getAsString());
+        return flat.getAsJsonObject("argument").get("noise").getAsString();
+    }
+
     private static double valley(double weirdness) {
         return 3 * Math.abs(weirdness) - 1;
     }
@@ -99,7 +107,7 @@ class DrylandsTest {
             assertEquals("antcolonies:whole_savanna", band.get("type").getAsString(), "a single-biome savanna world is savanna everywhere");
             JsonObject warm = band.getAsJsonObject("argument").getAsJsonObject("spline");
             assertEquals(size.equals("overworld") ? "minecraft:temperature" : "minecraft:temperature_large",
-                    warm.getAsJsonObject("coordinate").get("noise").getAsString());
+                    noise(size, "temperature", warm));
             float[] at = {SavannaRegion.SHAPE.warmFrom(), SavannaRegion.SHAPE.warmFrom() + Drylands.EDGE,
                     SavannaRegion.SHAPE.warmTo() - Drylands.EDGE, SavannaRegion.SHAPE.warmTo()};
             double[] value = {0, 1, 1, 0};
@@ -113,7 +121,7 @@ class DrylandsTest {
             assertEquals("antcolonies:" + size + "/shore", onLand.get("argument1").getAsString(), "the sea keeps Minecraft's own weirdness");
             JsonObject spline = onLand.getAsJsonObject("argument2").getAsJsonObject("spline");
             assertEquals(size.equals("overworld") ? "minecraft:vegetation" : "minecraft:vegetation_large",
-                    spline.getAsJsonObject("coordinate").get("noise").getAsString());
+                    noise(size, "humidity", spline));
             JsonArray points = spline.getAsJsonArray("points");
             assertEquals(2, points.size());
             assertEquals(Drylands.RIVERS_END, points.get(0).getAsJsonObject().get("location").getAsFloat(), 1e-6F);

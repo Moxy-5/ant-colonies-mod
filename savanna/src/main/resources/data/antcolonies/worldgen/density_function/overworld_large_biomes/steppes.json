@@ -4,24 +4,8 @@
     "type": "minecraft:flat_cache",
     "argument": {
       "type": "antcolonies:steppes",
-      "temperature": {
-        "type": "minecraft:shifted_noise",
-        "noise": "minecraft:temperature_large",
-        "shift_x": "minecraft:shift_x",
-        "shift_y": 0.0,
-        "shift_z": "minecraft:shift_z",
-        "xz_scale": 0.25,
-        "y_scale": 0.0
-      },
-      "humidity": {
-        "type": "minecraft:shifted_noise",
-        "noise": "minecraft:vegetation_large",
-        "shift_x": "minecraft:shift_x",
-        "shift_y": 0.0,
-        "shift_z": "minecraft:shift_z",
-        "xz_scale": 0.25,
-        "y_scale": 0.0
-      },
+      "temperature": "antcolonies:overworld_large_biomes/temperature",
+      "humidity": "antcolonies:overworld_large_biomes/humidity",
       "continentalness": "minecraft:overworld_large_biomes/continents",
       "ridges": "antcolonies:overworld/raw_ridges"
     }

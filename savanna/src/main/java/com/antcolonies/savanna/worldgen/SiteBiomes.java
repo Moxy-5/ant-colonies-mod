@@ -68,7 +68,7 @@ public final class SiteBiomes {
             STORES.put(biomes, s);
         }
         int qx = QuartPos.fromBlock(x), qz = QuartPos.fromBlock(z);
-        long key = (long) qx << 32 ^ (qz & 0xFFFFFFFFL);
+        long key = Steppes.key(qx, qz);
         Holder<Biome> known = s.at.get(key);
         if (known != null) {
             return known;
