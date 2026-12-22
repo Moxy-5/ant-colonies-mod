@@ -42,8 +42,11 @@ import net.minecraft.world.phys.Vec3;
 final class RockPythonHunt {
     /** It is still after this many ticks of lying still (2 s). */
     static final int STILL_FOR = 40;
-    /** It hunts a family whose burrow lies within this (blocks). */
-    static final double FAMILY_REACH = 48.0;
+    /**
+     * It senses a family this far off (blocks): by 16:00 most pythons are 70 to 100 blocks from the nearest (new land,
+     * 2026-12-21), and it slithers 150 before the family walks home ({@link #inTime} says whether it can be there).
+     */
+    static final double FAMILY_REACH = 112.0;
     /**
      * The young's start spot lies at least this many blocks out from the burrow's way in along the family's way home, and
      * this many short of them (a warthog sees a moving python within 6).
@@ -226,7 +229,7 @@ final class RockPythonHunt {
     @Nullable
     Plan find() {
         Level level = p.level();
-        List<WarthogEntity> near = level.getEntitiesOfClass(WarthogEntity.class, p.getBoundingBox().inflate(FAMILY_REACH, 16.0, FAMILY_REACH),
+        List<WarthogEntity> near = level.getEntitiesOfClass(WarthogEntity.class, p.getBoundingBox().inflate(FAMILY_REACH, 24.0, FAMILY_REACH),
                 w -> w.isAlive() && w.burrow() != null && !TestIsolation.inDifferentTests(p.blockPosition(), w.blockPosition()));
         near.sort(java.util.Comparator.comparingDouble(w -> w.distanceToSqr(p)));
         Set<WarthogBurrow.Site> seen = new HashSet<>();
@@ -379,7 +382,7 @@ final class RockPythonHunt {
         }
         sensedAt = p.tickCount;
         WarthogEntity prey = null;
-        for (WarthogEntity w : p.level().getEntitiesOfClass(WarthogEntity.class, p.getBoundingBox().inflate(64.0, 16.0, 64.0),
+        for (WarthogEntity w : p.level().getEntitiesOfClass(WarthogEntity.class, p.getBoundingBox().inflate(FAMILY_REACH + 16.0, 24.0, FAMILY_REACH + 16.0),
                 w -> plan.site().equals(w.burrow()) && canTake(w))) {
             if (prey == null || w.distanceToSqr(p) < prey.distanceToSqr(p)) {
                 prey = w;
