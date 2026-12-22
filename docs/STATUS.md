@@ -36,6 +36,8 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## Next
 
+- **Driver ants** (`docs/plans/driver-ants.md`): planned, nothing built. First the test of the drawn carpet. They touch nothing of the
+  Matabele or the termites until both revisions are merged.
 - The drylands' last steps: the red thornveld's check (step 6), the rocky steppe's check (step 8), the dead forest's
   check (step 3).
 - The honey badger's climb in the game (step B of `docs/plans/honey-badger-climb-game.md`).
