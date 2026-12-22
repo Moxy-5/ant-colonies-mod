@@ -52,9 +52,27 @@ Fun first, inspired by the real gemsbok; every number is Claude's pick. Models a
   3.4), stifles 0.6 px into the belly; drink: hind hooves hang 1.7 px; horn_threat: hind hooves hang 1.5 to 2.1 px;
   horn_gore: front hooves lift 1.4 to 2.2 px; on the calf also walk (hind hooves 1.1 px over) and trot (2.2 px); rest_start
   and rest_end: a front hoof up to 2.2 px in the ground for a moment. Mend only when one of these clips is remade.
+- **The twelve clips made for the engine** (names carry `animation.gemsbok.`; nothing in Java plays them yet). Each had three
+  rival stories (a hunter's, the prey's, the weight's) and critics who saw only pictures. The user on the first calf's play,
+  which landed sprawled and looked round: "a bit much ... something more minecrafty and clean". So for all of them: few clear
+  poses, legs under the body, heads level, the ground answers.
+  - `held_sink` 2.9 s, `held_down` 4.2 s (loop), `death_down` 2 s: the weight hangs low on the right haunch and that hip stops
+    dead; it sits like a dog, two weakening heaves, the front gives; down, one foreleg stays stretched out in front (the leg that
+    will not fold), one big heave, a smaller one; dying, the neck sinks first, then it rolls, the legs sliding over the ground.
+    `calf_held_sink` 2 s, `calf_held_down` 3.8 s, `calf_death_down` 1.7 s: the calf's, on its own model: it runs on the spot,
+    sits, calls twice, listens.
+  - `mood_alert` 5.2 s (loop): the watchman: head high, horns up; it dips its head to measure what it sees, lifts a hoof and does
+    not stamp, looks to the herd. `snort_alarm` 1.9 s: one blow, the recoil lifts the hoof, it stamps, a glance to the herd.
+  - `stumble` 1.19 s: hit on the left haunch at a gallop. Start it at the gallop's 0.40 s, go on in the gallop at 0.21 s; it
+    carries its own way (a `path root` note: 89 px, the gallop does 117 in that time).
+  - `step_up_1000` 1.7 s, `step_down_1000` 1.65 s: grown ones, walking, one block; slower than the impala's 1.25 because heavier.
+    Begin with the block's face 19 px (up) or 11 px (down) before its middle: `block_moves/gemsbok.json`.
+  - `calf_play` 3 s: a little bow, two stiff bounces, one small kick, square on its feet, a tilt of the head.
+- **Switches the checker still flags, meant so:** resting to `held_down` and `held_down` to `rest_end` (the calf's too): the
+  folded foreleg shoots out, or comes in, within a quarter second. It was just grabbed, or just let go.
 
 ## Not built (not for now)
 
-- Nothing hunts it yet (lions do not take gemsbok).
+- Nothing hunts it in the game yet (lions do not take gemsbok); its held clips and spots are ready.
 - Bulls sparring, lone bulls, teens leaving the herd.
-- Clips it has none of: an alert pose, a snort, nursing, a calf's play.
+- Clips it has none of: nursing; the calf's own block steps, watch and stumble (it has the grown one's timing only).
