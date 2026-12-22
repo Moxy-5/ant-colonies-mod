@@ -753,9 +753,18 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         return Math.sqrt(bps / 20.0 * 0.454) / getAttributeValue(Attributes.MOVEMENT_SPEED);
     }
 
-    /** The fastest it can go (blocks a second): its gallop clip at its top play speed, at its stride's size. */
+    /** The fastest it can go (blocks a second): its gallop clip at its top play speed, at its stride's size; run tired, that share of it. */
     double legsTop() {
-        return LEGS_TOP * strideSize();
+        return LEGS_TOP * strideSize() * (tickCount < tiredUntil ? tired : 1.0);
+    }
+
+    /** Run down by a hunter that keeps after it: this share of its top speed is left, till nothing tells it so for a second. */
+    private double tired = 1.0;
+    private int tiredUntil;
+
+    void tire(double left) {
+        tired = left;
+        tiredUntil = tickCount + 20;
     }
 
     // --- what it fears ------------------------------------------------------------------------------------------------

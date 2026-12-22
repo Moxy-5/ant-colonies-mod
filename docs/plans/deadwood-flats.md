@@ -141,7 +141,7 @@ tuft, about 5 a chunk where the plains have 125 (`DryGrassBlock.Growth.CLIPPED`:
 termites, stands on the pan; eaten there it grows back clipped).
 
 **Kept off:** living trees (`TreeLands.mayStand`), raisin bushes, lilies, woodland flowers, fallen branches, dry wallows,
-spider burrows, warthog families, impala herds, and hares, tortoises, honey badgers, pythons and hawk moths spawning by
+spider burrows, warthog families, impala herds (till 2026-12-22: now a few, by its wet pans), and hares, tortoises, honey badgers, pythons and hawk moths spawning by
 themselves (my pick; a hunter or a herd may still walk across). Insects stay: they ask for a plant to sit by. Mounds'
 chance fades to nothing over the 40 blocks (`MoundPlaces.holds`). One pan site in four has water (`PanSites.wet`); the
 others are plain pan till step 3 (built, below). No new player starts on the flats. Boulders lie there as in the dry savanna.
