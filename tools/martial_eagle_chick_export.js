@@ -428,7 +428,9 @@ function sampleClip(lenSec, fps, fn) {
   }
   for (let i = 0; i <= steps; i++) {
     const t = (i / steps) * lenSec;
-    const tStr = t.toFixed(3).replace(/\.?0+$/, '') || '0';
+    // (always with a point, '1.0' and never '1': JavaScript puts keys that are whole numbers before all others, and the
+    // game plays a clip's keys in the order of the file: BUGS 695)
+    const tStr = t.toFixed(3).replace(/0+$/, '').replace(/\.$/, '.0');
     fn(t, lenSec, (bn, ch, vec) => put(bn, ch, tStr, vec));
   }
   return bones;

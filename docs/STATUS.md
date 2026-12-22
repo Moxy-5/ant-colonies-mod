@@ -41,8 +41,7 @@ One screen. Rewrite in place; it never grows. The old long status is `docs/archi
 
 ## Waiting for the user
 
-- The speed work of 2026-12-22 (`docs/plans/savanna-loading-3.md`) is in; the user's first play with it. One call: the eagle
-  chicks' four clips with keys in the wrong order (BUGS 695).
+- The speed work of 2026-12-22 (`docs/plans/savanna-loading-3.md`) is in; the user's first play with it.
 - The look back at the old bug fixes (`docs/reviews/look-back-2026-12-21.md`): no redesign needed; five groups of fixes
   wait for the go-ahead, and three calls.
 - Films: none are shot until the user asks. Many scenes are written and unfilmed.
