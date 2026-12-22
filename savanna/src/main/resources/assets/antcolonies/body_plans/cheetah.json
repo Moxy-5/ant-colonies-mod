@@ -174,6 +174,8 @@
    "eat_down",
    "eat",
    "eat_up",
+   "pant",
+   "pant_stand",
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
    "duet_hunt_stalk_a"
@@ -199,6 +201,8 @@
    "eat_down",
    "eat",
    "eat_up",
+   "pant",
+   "pant_stand",
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
    "duet_hunt_stalk_a"
@@ -209,6 +213,7 @@
    "sprint_launch": "*",
    "rest*": "*",
    "eat*": "*",
+   "pant": "*",
    "duet_hunt_*": "*"
   },
   "body_bones": [
@@ -365,6 +370,34 @@
    [
     "eat_up",
     "idle"
+   ],
+   [
+    "rest_down",
+    "pant"
+   ],
+   [
+    "pant",
+    "rest"
+   ],
+   [
+    "rest",
+    "pant"
+   ],
+   [
+    "pant",
+    "rest_up"
+   ],
+   [
+    "sprint_brake",
+    "pant_stand"
+   ],
+   [
+    "pant_stand",
+    "idle"
+   ],
+   [
+    "pant_stand",
+    "rest_down"
    ]
   ]
  },
@@ -384,6 +417,9 @@
    "down": "rest_down",
    "up": [
     "rest_up"
+   ],
+   "clips": [
+    "pant"
    ]
   },
   "eating": {

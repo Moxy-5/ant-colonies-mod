@@ -1180,7 +1180,9 @@ def build_all_clips(raw_bones=None):
         "step_down_1000": _build_step_down(rig),
     }
     import cheetah_meal                                          # (it builds on this file's rig: brought in here, not at the top)
+    import cheetah_pant
     clips.update(cheetah_meal.clips(idle=_first_pose(clips["idle"])))
+    clips.update(cheetah_pant.clips(rest=_first_pose(clips["rest"]), idle=_first_pose(clips["idle"])))
     return clips
 
 
@@ -1237,13 +1239,13 @@ def build_body_plan(raw_bones):
                 "sprint_launch", "sprint_brake", "pounce",
                 "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up",
                 "death", "step_up_1000", "step_down_1000",
-                "eat_down", "eat", "eat_up",
+                "eat_down", "eat", "eat_up", "pant", "pant_stand",
             ],
             "tuck_ok": [
                 "stalk", "trot", "canter", "sprint", "sprint_launch", "sprint_brake",
                 "pounce", "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up",
                 "drink", "death", "step_up_1000", "step_down_1000",
-                "eat_down", "eat", "eat_up",
+                "eat_down", "eat", "eat_up", "pant", "pant_stand",
             ],
             "feet_up_ok": {
                 "death": "*",
@@ -1251,6 +1253,7 @@ def build_body_plan(raw_bones):
                 "sprint_launch": "*",
                 "rest*": "*",
                 "eat*": "*",
+                "pant": "*",
                 "duet_hunt_*": "*",
             },
             "body_bones": ["chest", "ribs", "waist", "belly", "hips"],
@@ -1271,12 +1274,14 @@ def build_body_plan(raw_bones):
                 ["idle", "rest_down"], ["rest_down", "rest"], ["rest", "rest_up"], ["rest_up", "idle"],
                 ["idle", "drink"], ["drink", "idle"],
                 ["idle", "eat_down"], ["eat_down", "eat"], ["eat", "eat_up"], ["eat_up", "idle"],
+                ["rest_down", "pant"], ["pant", "rest"], ["rest", "pant"], ["pant", "rest_up"],
+                ["sprint_brake", "pant_stand"], ["pant_stand", "idle"], ["pant_stand", "rest_down"],
             ],
         },
         "postures": {
             "standing": {"hold": "idle"},
             "sitting":  {"hold": "sit", "down": "sit_down", "up": ["sit_up"]},
-            "lying":    {"hold": "rest", "down": "rest_down", "up": ["rest_up"]},
+            "lying":    {"hold": "rest", "down": "rest_down", "up": ["rest_up"], "clips": ["pant"]},
             "eating":   {"hold": "eat", "down": "eat_down", "up": ["eat_up"]},
         },
     }
