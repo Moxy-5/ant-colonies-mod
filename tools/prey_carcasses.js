@@ -2522,6 +2522,592 @@ function buildWarthogAll() {
 }
 
 // ============================================================================
+// GEMSBOK / ORYX BUILDERS: Bull (`gemsbok`), Cow (`gemsbok_female`), Calf (`gemsbok_baby`)
+//   - Preserves 100% of hand-painted black-and-white mask, flank stripe, white stockings & horse tail!
+//   - Uses exact `gemsbok_carcass.animation.json` (`carcass` & `carcass_calf`) poses from master!
+//   - Orientation: `body.rotation = [0, 0, -86]` -> `+X` (left side, `fl_*` / `bl_*`) faces UP!
+// ============================================================================
+const GEMSBOK_CARCASS_POSE = {
+  adult: {
+    body:      { rotation: [0, 0, -86] },
+    neck_base: { rotation: [18, 0, -4] },
+    neck_mid:  { rotation: [10, 0, 0] },
+    head:      { rotation: [-12, 8, 35] },
+    lid_l:     { position: [0, -0.42, 0] },
+    lid_r:     { position: [0, -0.42, 0] },
+    fl_upper:  { rotation: [-18, 0, 8] },
+    fl_lower:  { rotation: [28, 0, 0] },
+    fr_upper:  { rotation: [12, 0, -8] },
+    fr_lower:  { rotation: [18, 0, 0] },
+    bl_thigh:  { rotation: [-22, 0, 10] },
+    bl_shin:   { rotation: [-24, 0, 0] },
+    br_thigh:  { rotation: [10, 0, -8] },
+    br_shin:   { rotation: [-14, 0, 0] },
+    tail_base: { rotation: [18, 0, 12] },
+  },
+  calf: {
+    body:      { rotation: [0, 0, -86] },
+    neck_base: { rotation: [18, 0, -10] },
+    neck_mid:  { rotation: [10, 0, 0] },
+    head:      { rotation: [-12, -8, 0] },
+    lid_l:     { position: [0, -0.28, 0] },
+    lid_r:     { position: [0, -0.28, 0] },
+    fl_upper:  { rotation: [-18, 0, 8] },
+    fl_lower:  { rotation: [28, 0, 0] },
+    fr_upper:  { rotation: [12, 0, -8] },
+    fr_lower:  { rotation: [18, 0, 0] },
+    bl_thigh:  { rotation: [-22, 0, 10] },
+    bl_shin:   { rotation: [-24, 0, 0] },
+    br_thigh:  { rotation: [10, 0, -8] },
+    br_shin:   { rotation: [-14, 0, 0] },
+    tail_base: { rotation: [18, 0, 12] },
+  },
+};
+
+function buildGemsbokSkull(headBone, jawBone, variant, opts = {}) {
+  const sc = variant === 'baby' ? 0.68 : variant === 'female' ? 0.94 : 1.0;
+  const enclosed = !!opts.enclosed;
+  const boneMat = opts.fresh ? 'bone_fresh' : 'bone';
+  const hp = headBone.pivot;
+  const jp = jawBone.pivot;
+  const wx = enclosed ? (variant === 'baby' ? 0.48 : 0.62) : 1.0;
+  const wy = enclosed ? (variant === 'baby' ? 0.50 : 0.68) : 1.0;
+  const wz = enclosed ? (variant === 'baby' ? 0.56 : 0.78) : 1.0;
+
+  // Gemsbok head carriage slopes steeply downward (~43 deg along -Z -> -Y)!
+  // We place all skull cubes in an unrotated local Oryx frame around `hp`, then pitch each cube cleanly around `hp` by [+42, 0, 0]!
+  const cx = hp[0], cy = hp[1], cz = hp[2];
+  const skullPitch = variant === 'baby' ? 37 : (enclosed ? 41 : 42);
+  const hCubes = [];
+  const addH = (dx0, dy0, dz0, dx1, dy1, dz1, mat, extraPitch = 0) => {
+    const c = mkCube(
+      [cx + dx0*sc*wx, cy + dy0*sc*wy, cz + dz0*sc*wz],
+      [cx + dx1*sc*wx, cy + dy1*sc*wy, cz + dz1*sc*wz],
+      mat, { pivot: [cx, cy, cz], rotation: [skullPitch + extraPitch, 0, 0] }
+    );
+    if (c) hCubes.push(c);
+  };
+
+  // 1. Regal elongated Oryx cranium + occiput + foramen magnum + heavy horn pedicle brow!
+  addH(-1.62, -0.75, -1.65,  1.62,  1.85,  1.35, boneMat);
+  addH(-1.25, -0.92,  1.15,  1.25,  1.35,  1.68, boneMat);
+  addH(-0.60, -0.45,  1.56,  0.60,  0.48,  1.78, 'socket');
+  addH(-1.78,  1.12, -2.42,  1.78,  2.28,  0.35, boneMat); // strong frontal brow plate
+  // Prominent rapier-horn pedicle bases on Bull & Cow!
+  if (variant !== 'baby') {
+    for (const s of [1, -1]) {
+      const xp = [Math.min(s*0.32, s*1.32), Math.max(s*0.32, s*1.32)];
+      addH(xp[0], 1.98, -1.05, xp[1], 2.65, 0.25, 'bone_joint');
+    }
+  }
+  // 2. Crisp elevated desert-antelope eye orbits + flared zygomatic arches
+  for (const s of [1, -1]) {
+    const xCav = [Math.min(s*1.12, s*1.98), Math.max(s*1.12, s*1.98)];
+    addH(xCav[0],  0.14, -2.52, xCav[1],  1.22, -1.24, 'socket');
+    const xRim = [Math.min(s*1.38, s*2.22), Math.max(s*1.38, s*2.22)];
+    addH(xRim[0],  1.30, -2.68, xRim[1],  1.88, -1.08, boneMat);
+    addH(xRim[0], -0.46, -2.58, xRim[1],  0.10, -0.72, boneMat);
+    const xBar = [Math.min(s*1.72, s*2.18), Math.max(s*1.72, s*2.18)];
+    addH(xBar[0], -0.02, -1.36, xBar[1],  1.42, -0.94, boneMat);
+    addH(xBar[0],  0.02, -2.72, xBar[1],  1.36, -2.28, boneMat);
+  }
+  // 3. Long deep straight Oryx nasal bridge + dark nasal cavity + cheek teeth + premaxilla tip
+  addH(-1.12,  0.36, -5.65,  1.12,  1.34, -2.32, boneMat);
+  addH(-0.74, -0.05, -6.55,  0.74,  0.76, -4.95, boneMat);
+  addH(-0.78, -0.95, -6.42,  0.78,  0.18, -2.95, 'socket'); // deep dark nasal aperture
+  for (const s of [1, -1]) {
+    const xm = [Math.min(s*0.78, s*1.46), Math.max(s*0.78, s*1.46)];
+    addH(xm[0], -1.28, -5.25, xm[1],  0.12, -2.18, boneMat);
+    const xp = [Math.min(s*0.54, s*1.04), Math.max(s*0.54, s*1.04)];
+    addH(xp[0], -1.46, -6.62, xp[1], -0.58, -4.75, boneMat);
+    const xt = [Math.min(s*0.84, s*1.26), Math.max(s*0.84, s*1.26)];
+    addH(xt[0], -1.72, -4.85, xt[1], -1.16, -2.32, 'teeth');
+  }
+  addH(-0.92, -1.26, -6.78,  0.92, -0.72, -6.02, boneMat);
+  addH(-0.88, -1.14, -4.45,  0.88, -0.68, -1.45, boneMat);
+  headBone.cubes = hCubes;
+
+  // 4. Long slender Oryx lower mandible (`jaw`) pitched along the same jaw axis!
+  const jx = jp[0], jy = jp[1], jz = jp[2];
+  const jawPitch = variant === 'baby' ? 30 : (enclosed ? 36 : 38);
+  const jzSc = (enclosed && variant === 'baby') ? 0.44 : wz;
+  const jCubes = [];
+  const addJ = (dx0, dy0, dz0, dx1, dy1, dz1, mat) => {
+    const c = mkCube(
+      [jx + dx0*sc*wx, jy + dy0*sc*wy, jz + dz0*sc*jzSc],
+      [jx + dx1*sc*wx, jy + dy1*sc*wy, jz + dz1*sc*jzSc],
+      mat, { pivot: [jx, jy, jz], rotation: [jawPitch, 0, 0] }
+    );
+    if (c) jCubes.push(c);
+  };
+  const jY0 = enclosed ? -0.45 : -0.82, jY1 = enclosed ? 0.16 : 0.14;
+  addJ(-0.82, jY0+0.14, -5.05,  0.82, jY1-0.12, -3.25, boneMat);
+  addJ(-0.58, jY1-0.18, -5.18,  0.58, jY1+0.18, -4.42, 'teeth');
+  for (const s of [1, -1]) {
+    const xj = [Math.min(s*0.52, s*1.08), Math.max(s*0.52, s*1.08)];
+    addJ(xj[0], jY0, -4.65, xj[1], jY1, 0.55, boneMat);
+    const xr = [Math.min(s*0.66, s*0.94), Math.max(s*0.66, s*0.94)];
+    addJ(xr[0], jY0+0.26, -0.45, xr[1], enclosed ? 0.72 : 1.75, 0.65, boneMat);
+    const xtm = [Math.min(s*0.58, s*0.96), Math.max(s*0.58, s*0.96)];
+    addJ(xtm[0], jY1-0.10, -3.55, xtm[1], jY1+0.22, -0.95, 'teeth');
+  }
+  jawBone.cubes = jCubes;
+}
+
+function normalizeGemsbokTurns(bones) {
+  // Pre-2316b04df neon/studio gemsbok*.geo.json had X and Z cube/bone rotations negated vs GeckoLib/Bedrock convention (tools/neon_turns.py).
+  // Detect cleanly via head cube 0 pitch (< 0 means unflipped neon/studio, > 0 means already-fixed master) so this is 100% idempotent!
+  const head = bones.find(b => b.name === 'head');
+  const c0 = head && head.cubes && head.cubes[0];
+  if (c0 && c0.rotation && c0.rotation[0] < 0) {
+    for (const b of bones) {
+      if (b.rotation) b.rotation = [-b.rotation[0] + 0, b.rotation[1], -b.rotation[2] + 0];
+      for (const c of (b.cubes || [])) {
+        if (c.rotation) c.rotation = [-c.rotation[0] + 0, c.rotation[1], -c.rotation[2] + 0];
+      }
+    }
+  }
+  return bones;
+}
+
+function buildGemsbokPeelable(variant) {
+  const baseName = variant === 'bull' ? 'gemsbok' : variant === 'female' ? 'gemsbok_female' : 'gemsbok_baby';
+  const sc = variant === 'baby' ? 0.62 : variant === 'female' ? 0.94 : 1.0;
+  const rawGeo = JSON.parse(fs.readFileSync(path.join(ASSETS, 'geo', 'entity', `${baseName}.geo.json`), 'utf8'))['minecraft:geometry'][0];
+  const rawAnim = variant === 'baby' ? GEMSBOK_CARCASS_POSE.calf : GEMSBOK_CARCASS_POSE.adult;
+  const srcPng = readPng(path.join(ASSETS, 'textures', 'entity', 'gemsbok', `${baseName}.png`));
+
+  const W = rawGeo.description.texture_width;
+  const H = rawGeo.description.texture_height;
+  const rgb = new Uint8Array(srcPng.rgb);
+  const bones = normalizeGemsbokTurns(flipGameFaces(rawGeo.bones));
+  const byName = {};
+  bones.forEach(b => byName[b.name] = b);
+
+  const bBox = measureCubesBox(byName.body.cubes);
+  const hw = (bBox.max[0] - bBox.min[0]) * 0.5;
+  const yB = bBox.min[1], yT = bBox.max[1], zMin = bBox.min[2], zMax = bBox.max[2];
+  const ribT = r3(0.74 * sc);
+  const sk = 0.56 * sc;
+
+  const pieceMeta = [];
+  function addPiece(id, label, parentName, layer, requires, morsel, cubes, extraBones = null) {
+    const parent = byName[parentName];
+    const cleanCubes = (cubes || []).filter(Boolean);
+    const bn = { name: id, parent: parentName, pivot: [...parent.pivot], cubes: cleanCubes };
+    bones.push(bn);
+    byName[id] = bn;
+    pieceMeta.push({
+      id, label, parent: parentName, layer, requires, morsel,
+      bones: extraBones ? [id, ...extraBones] : [id],
+      bit: pieceMeta.length,
+    });
+    return bn;
+  }
+
+  // Remember: Gemsbok lies with `+X` UP (sky side) and `-X` DOWN (ground side)!
+  const cutX = r3(-1.10 * sc);
+  const zShoulderEnd = zMin + (zMax - zMin) * 0.30; // front ~30%
+  const zChestEnd    = zMin + (zMax - zMin) * 0.54; // mid-chest
+  const zFlankEnd    = zMin + (zMax - zMin) * 0.75; // belly/flank
+  const zBiteA       = zChestEnd + (zFlankEnd - zChestEnd) * 0.16;
+  const zBiteB       = zChestEnd + (zFlankEnd - zChestEnd) * 0.84;
+
+  // --------------------------------------------------------------------------
+  // 1. SLICE HAND-PAINTED LIVING GEMSBOK BODY INTO 4 UPPER HIDE ZONES + LOWER CRADLE
+  //    (Preserves 100% of iconic grey-taupe coat, crisp black flank stripe & white belly!)
+  // --------------------------------------------------------------------------
+  const bodyUnderHide = [], shoulderHide = [], chestHide = [], flankHide = [], haunchHide = [];
+  byName.body.cubes.forEach((c, idx) => {
+    const lo = cloneCubeSlice(c, 0, -999, cutX - 0.03, null, 'cavity');
+    if (lo) bodyUnderHide.push(lo);
+    const up = cloneCubeSlice(c, 0, cutX + 0.03, 999, 'hide_inner', null);
+    if (!up) return;
+    // Rotated front breastplate (idx 1) & shoulder withers hump (idx 2) -> shoulder; rotated rear rump/groin (idx 8, 9) -> haunch!
+    if (idx === 1 || idx === 2) { shoulderHide.push(up); return; }
+    if (idx === 8 || idx === 9) { haunchHide.push(up); return; }
+    // Split unrotated body cubes cleanly across the 4 anatomical Z zones!
+    const sPart = cloneCubeSlice(up, 2, -999, zShoulderEnd - 0.03, null, 'hide_inner');
+    const cPart = cloneCubeSlice(up, 2, zShoulderEnd + 0.03, zChestEnd - 0.03, 'hide_inner', 'hide_inner');
+    const hPart = cloneCubeSlice(up, 2, zFlankEnd + 0.03, 999, 'hide_inner', null);
+    if (sPart) shoulderHide.push(sPart);
+    if (cPart) chestHide.push(cPart);
+    if (hPart) haunchHide.push(hPart);
+    // Flank zone: carve crisp Stage-1 belly/flank bite window across the iconic black flank stripe (idx 3), keeping dorsal back ridge intact!
+    if (idx === 3) {
+      const fRim = cloneCubeSlice(up, 2, zChestEnd + 0.03, zBiteA, 'hide_inner', 'meat_edge');
+      const rRim = cloneCubeSlice(up, 2, zBiteB, zFlankEnd - 0.03, 'meat_edge', 'hide_inner');
+      const midBand = cloneCubeSlice(up, 2, zBiteA + 0.03, zBiteB - 0.03, 'meat_edge', 'meat_edge');
+      const dorsalStrip = midBand ? cloneCubeSlice(midBand, 1, yT - 3.3*sc, 999, 'meat_edge', null) : null;
+      if (fRim) flankHide.push(fRim);
+      if (rRim) flankHide.push(rRim);
+      if (dorsalStrip) flankHide.push(dorsalStrip);
+    } else {
+      const fPart = cloneCubeSlice(up, 2, zChestEnd + 0.03, zFlankEnd - 0.03, 'hide_inner', 'hide_inner');
+      if (fPart) flankHide.push(fPart);
+    }
+  });
+
+  const livingNeckBase = byName.neck_base.cubes;
+  const livingNeckMid  = byName.neck_mid.cubes;
+
+  // --------------------------------------------------------------------------
+  // 2. PERMANENT DESERT ORYX SKELETON CORE (Spine + Tall Shoulder Spines + Double-Sided Ribcage + Scapulae + Pelvis)
+  // --------------------------------------------------------------------------
+  const bodyCore = [];
+  for (let z = zMin + 2.0*sc; z <= zMax - 2.6*sc; z += 2.25*sc) {
+    bodyCore.push(mkCube([-0.82*sc, yT - 3.2*sc, z], [0.82*sc, yT - 1.75*sc, z + 1.65*sc], 'bone'));
+    const hf = 1.0 - Math.min(1.0, Math.abs(z - (zMin + 6.5*sc)) / (6.8*sc));
+    const spH = (0.85 + hf * 1.35) * sc;
+    bodyCore.push(mkCube([-0.38*sc, yT - 1.85*sc, z + 0.32*sc], [0.38*sc, yT - 1.85*sc + spH, z + 1.25*sc], 'bone'));
+    if (z > zChestEnd && z < zFlankEnd) {
+      bodyCore.push(mkCube([-1.65*sc, yT - 2.65*sc, z + 0.35*sc], [1.65*sc, yT - 2.05*sc, z + 1.22*sc], 'bone'));
+    }
+  }
+  bodyCore.push(mkCube([-0.68*sc, yB + 0.95*sc, zMin + 2.6*sc], [0.68*sc, yB + 1.85*sc, zChestEnd + 0.65*sc], 'bone'));
+  const ribZs = [0.22, 0.32, 0.42, 0.52, 0.62, 0.71].map(t => zMin + (zMax - zMin) * t);
+  ribZs.forEach((rz, idx) => {
+    const rW = idx >= 4 ? hw * 0.80 : hw * 0.86;
+    const rBot = idx >= 4 ? yB + 1.6*sc : yB + 1.05*sc;
+    addArchedRib(bodyCore, rz, yT - 2.2*sc, rBot, rW, -1, ribT, 'bone_fresh');
+    addArchedRib(bodyCore, rz, yT - 2.2*sc, rBot, rW, +1, ribT, 'bone_fresh', { stubOnly: idx === 2 || idx === 4 });
+  });
+  addScapula(bodyCore, +1, hw*0.84, yT - 1.1*sc, yB + 1.9*sc, zMin + (zMax-zMin)*0.24, 'bone', sk);
+  addScapula(bodyCore, -1, hw*0.84, yT - 1.1*sc, yB + 1.9*sc, zMin + (zMax-zMin)*0.24, 'bone', sk);
+  addPelvis(bodyCore, hw*0.84, yT - 0.7*sc, yB + 2.1*sc, zFlankEnd + 0.55*sc, zMax - 1.45*sc, 'bone', sk);
+  bodyCore.push(mkCube([-0.45*sc, yT - 3.05*sc, zMax - 1.32*sc], [0.45*sc, yT - 2.25*sc, zMax + 0.4*sc], 'bone'));
+  byName.body.cubes = bodyCore.filter(Boolean);
+
+  // Muscular desert antelope cervical spine inside `neck_base` & `neck_mid`
+  const nbP = byName.neck_base.pivot, nmP = byName.neck_mid.pivot, hdP = byName.head.pivot;
+  const nbCore = [], nmCore = [];
+  for (let i = 0; i < 3; i++) {
+    const t0 = i / 3, t1 = (i + 0.78) / 3;
+    const seg = alignedBoneBox(
+      [0, nbP[1] + (nmP[1]-nbP[1])*t0, nbP[2] + (nmP[2]-nbP[2])*t0],
+      [0, nbP[1] + (nmP[1]-nbP[1])*t1, nbP[2] + (nmP[2]-nbP[2])*t1],
+      1.38*sc, 1.50*sc, 'bone', 0.10
+    );
+    if (seg) nbCore.push(seg);
+  }
+  for (let i = 0; i < 3; i++) {
+    const t0 = i / 3, t1 = (i + 0.78) / 3;
+    const seg = alignedBoneBox(
+      [0, nmP[1] + (hdP[1]-nmP[1])*t0, nmP[2] + (hdP[2]-nmP[2])*t0],
+      [0, nmP[1] + (hdP[1]-nmP[1])*t1, nmP[2] + (hdP[2]-nmP[2])*t1],
+      1.18*sc, 1.28*sc, 'bone', 0.10
+    );
+    if (seg) nmCore.push(seg);
+  }
+  byName.neck_base.cubes = nbCore;
+  byName.neck_mid.cubes  = nmCore;
+
+  // Head & Jaw: enclosed 3D Oryx skull + twin rapier horns remain on `head` & `jaw`, living masked head flesh moves to `piece_head_flesh`!
+  const livingHeadCubes = byName.head.cubes;
+  const livingJawCubes  = byName.jaw.cubes;
+  buildGemsbokSkull(byName.head, byName.jaw, variant, { enclosed: true, fresh: true });
+  const headFleshBone = { name: 'piece_head_flesh', parent: 'head', pivot: [...byName.head.pivot], cubes: livingHeadCubes };
+  const jawFleshBone  = { name: 'piece_jaw_flesh',  parent: 'jaw',  pivot: [...byName.jaw.pivot],  cubes: livingJawCubes };
+  bones.push(headFleshBone, jawFleshBone);
+  byName.piece_head_flesh = headFleshBone;
+  byName.piece_jaw_flesh  = jawFleshBone;
+  for (const sn of ['ear_l','ear_r','lid_l','lid_r','pupil_l','pupil_r']) {
+    if (byName[sn]) byName[sn].parent = 'piece_head_flesh';
+  }
+  if (byName.tongue) byName.tongue.parent = 'piece_jaw_flesh';
+
+  // Upper sky-side (+X) leg humerus/femur core inside `fl_upper` & `bl_thigh`
+  const flMeatCubes = byName.fl_upper.cubes.map(c => { const o = JSON.parse(JSON.stringify(c)); o._faceMat = { west: 'meat_fresh' }; return o; });
+  const blMeatCubes = byName.bl_thigh.cubes.map(c => { const o = JSON.parse(JSON.stringify(c)); o._faceMat = { west: 'meat_fresh' }; return o; });
+  const flBox = measureCubesBox(byName.fl_upper.cubes);
+  const flCx = (flBox.min[0]+flBox.max[0])*0.5, flCz = (flBox.min[2]+flBox.max[2])*0.5;
+  byName.fl_upper.cubes = [
+    mkCube([flCx-0.70*sc, flBox.max[1]-1.2*sc, flCz-0.80*sc], [flCx+0.70*sc, flBox.max[1]-0.1*sc, flCz+0.80*sc], 'bone_joint'),
+    mkCube([flCx-0.50*sc, flBox.min[1]+0.6*sc, flCz-0.56*sc], [flCx+0.50*sc, flBox.max[1]-0.9*sc, flCz+0.56*sc], 'bone_fresh'),
+    mkCube([flCx-0.66*sc, flBox.min[1]+0.1*sc, flCz-0.72*sc], [flCx+0.66*sc, flBox.min[1]+0.9*sc, flCz+0.72*sc], 'bone_joint'),
+  ];
+  const blBox = measureCubesBox(byName.bl_thigh.cubes);
+  const blCx = (blBox.min[0]+blBox.max[0])*0.5, blCz = (blBox.min[2]+blBox.max[2])*0.5;
+  byName.bl_thigh.cubes = [
+    mkCube([blCx-0.74*sc, blBox.max[1]-1.1*sc, blCz-0.85*sc], [blCx+0.74*sc, blBox.max[1]-0.1*sc, blCz+0.85*sc], 'bone_joint'),
+    mkCube([blCx-0.54*sc, blBox.min[1]+0.5*sc, blCz-0.60*sc], [blCx+0.54*sc, blBox.max[1]-0.8*sc, blCz+0.60*sc], 'bone_fresh'),
+    mkCube([blCx-0.70*sc, blBox.min[1]+0.1*sc, blCz-0.78*sc], [blCx+0.70*sc, blBox.min[1]+0.85*sc, blCz+0.78*sc], 'bone_joint'),
+  ];
+
+  // Wrap all 4 legs + sweeping black horse tail for whole-limb detachment!
+  function wrapBoneAsPiece(wrapperId, targetBoneName) {
+    const t = byName[targetBoneName];
+    const p = byName[t.parent];
+    const w = { name: wrapperId, parent: t.parent, pivot: [...p.pivot], cubes: [] };
+    bones.push(w);
+    byName[wrapperId] = w;
+    t.parent = wrapperId;
+    return w;
+  }
+  wrapBoneAsPiece('piece_leg_front_whole', 'fl_upper');
+  wrapBoneAsPiece('piece_leg_hind_whole',  'bl_thigh');
+  wrapBoneAsPiece('piece_leg_lower_front', 'fr_upper');
+  wrapBoneAsPiece('piece_leg_lower_hind',  'br_thigh');
+  wrapBoneAsPiece('piece_tail',            'tail_base');
+
+  // --------------------------------------------------------------------------
+  // 3. 23 INDIVIDUALLY PEELABLE `piece_*` BONES (Exact universal Wave 1 contract!)
+  // --------------------------------------------------------------------------
+  addPiece('piece_hide_flank',    'Striped Flank Hide', 'body', 'hide', [], 'fresh_steak', flankHide);
+  addPiece('piece_hide_chest',    'Chest & Rib Hide',   'body', 'hide', [], 'fresh_steak', chestHide);
+  addPiece('piece_hide_shoulder', 'Shoulder Hide',      'body', 'hide', [], 'fresh_steak', shoulderHide);
+  addPiece('piece_hide_haunch',   'Rump & Haunch Hide', 'body', 'hide', [], 'fresh_steak', haunchHide);
+  const neckMidHideBone = { name: 'piece_hide_neck_mid', parent: 'neck_mid', pivot: [...byName.neck_mid.pivot], cubes: livingNeckMid };
+  bones.push(neckMidHideBone);
+  byName.piece_hide_neck_mid = neckMidHideBone;
+  addPiece('piece_hide_neck', 'Neck Hide', 'neck_base', 'hide', ['piece_hide_shoulder'], 'fresh_steak', livingNeckBase, ['piece_hide_neck_mid']);
+
+  // [5..9] Prime Marbled Oryx Steaks (tucked cleanly inside `+X` sky side!)
+  addPiece('piece_meat_flank', 'Belly & Loin Steak', 'body', 'meat', ['piece_hide_flank'], 'fresh_steak', [
+    mkCube([hw*0.44, yB + 2.0*sc, zChestEnd + 0.35*sc], [hw*0.92, yT - 2.4*sc, zFlankEnd - 0.35*sc], 'meat_fresh'),
+    mkCube([0.55*sc, yT - 3.1*sc, zChestEnd + 0.45*sc], [hw*0.70, yT - 1.5*sc, zFlankEnd - 0.45*sc], 'meat_fresh'),
+  ]);
+  const zChMid = zShoulderEnd + (zChestEnd - zShoulderEnd) * 0.50;
+  addPiece('piece_meat_ribs_front', 'Front Rib Rack', 'body', 'meat', ['piece_hide_chest'], 'fresh_steak', [
+    mkCube([hw*0.46, yB + 1.8*sc, zShoulderEnd + 0.2*sc], [hw*0.84, yT - 2.5*sc, zChMid - 0.1*sc], 'meat_fresh'),
+    mkCube([0.55*sc, yT - 3.0*sc, zShoulderEnd + 0.25*sc],[hw*0.66, yT - 1.5*sc, zChMid - 0.15*sc], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_ribs_mid', 'Mid Rib Rack', 'body', 'meat', ['piece_hide_chest'], 'fresh_steak', [
+    mkCube([hw*0.46, yB + 1.85*sc, zChMid + 0.1*sc], [hw*0.84, yT - 2.45*sc, zChestEnd - 0.2*sc], 'meat_fresh'),
+    mkCube([0.55*sc, yT - 2.95*sc, zChMid + 0.15*sc],[hw*0.66, yT - 1.5*sc,  zChestEnd - 0.25*sc], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_shoulder', 'Shoulder Chuck Steak', 'body', 'meat', ['piece_hide_shoulder'], 'fresh_steak', [
+    mkCube([hw*0.34, yB + 1.9*sc, zMin + 2.0*sc], [hw*0.80, yT - 2.2*sc, zShoulderEnd - 0.2*sc], 'meat_fresh'),
+    mkCube([-0.3*sc, yT - 2.9*sc, zMin + 2.2*sc], [hw*0.62, yT - 1.5*sc, zShoulderEnd - 0.25*sc], 'meat_fresh'),
+  ]);
+  addPiece('piece_meat_haunch', 'Prime Oryx Haunch', 'body', 'meat', ['piece_hide_haunch'], 'fresh_steak', [
+    mkCube([hw*0.32, yB + 2.0*sc, zFlankEnd + 0.45*sc], [hw*0.76, yT - 2.1*sc, zMax - 2.2*sc], 'meat_fresh'),
+    mkCube([0.3*sc,  yT - 2.8*sc, zFlankEnd + 0.55*sc], [hw*0.62, yT - 1.65*sc, zMax - 2.4*sc], 'meat_fresh'),
+  ]);
+
+  // [10..11] Upper Leg Meat Sleeves
+  addPiece('piece_meat_leg_front', 'Upper Foreleg Meat', 'fl_upper', 'meat', ['piece_hide_shoulder'], 'fresh_steak', flMeatCubes);
+  addPiece('piece_meat_leg_hind',  'Hind Thigh Roast',   'bl_thigh', 'meat', ['piece_hide_haunch'],   'fresh_steak', blMeatCubes);
+
+  // [12..13] Inner Scraps
+  const nbMeat = alignedBoneBox([0.75*sc, nbP[1]+0.5*sc, nbP[2]-0.2*sc], [0.65*sc, nmP[1]-0.2*sc, nmP[2]+0.1*sc], 1.05*sc, 1.55*sc, 'meat_dried', 0.06);
+  const nmMeat = alignedBoneBox([0.65*sc, nmP[1]+0.5*sc, nmP[2]-0.1*sc], [0.55*sc, hdP[1]-0.5*sc, hdP[2]+0.2*sc], 0.90*sc, 1.35*sc, 'meat_dried', 0.06);
+  const neckMidScrapBone = { name: 'piece_meat_neck_mid', parent: 'neck_mid', pivot: [...byName.neck_mid.pivot], cubes: [nmMeat].filter(Boolean) };
+  bones.push(neckMidScrapBone);
+  byName.piece_meat_neck_mid = neckMidScrapBone;
+  addPiece('piece_meat_neck', 'Neck Meat Strip', 'neck_base', 'scrap', ['piece_hide_neck'], 'dried_scrap', [nbMeat].filter(Boolean), ['piece_meat_neck_mid']);
+  addPiece('piece_scrap_loin', 'Spine & Rib Scraps', 'body', 'scrap', ['piece_meat_flank', 'piece_meat_ribs_mid'], 'dried_scrap', [
+    mkCube([-0.65*sc, yT - 2.25*sc, zChestEnd + 0.6*sc], [1.05*sc, yT - 1.15*sc, zFlankEnd - 0.6*sc], 'meat_dried'),
+    mkCube([hw*0.44,  yB + 2.4*sc,  zChestEnd + 1.0*sc], [hw*0.78, yB + 4.2*sc,  zChestEnd + 3.0*sc], 'meat_dried'),
+  ]);
+
+  // [14] Head Flesh & Masked Face -> peels right off to reveal the Rapier-Horned Oryx Skull!
+  pieceMeta.push({
+    id: 'piece_head_flesh', label: 'Masked Head Flesh (Reveals Oryx Skull!)',
+    parent: 'head', layer: 'scrap', requires: ['piece_hide_neck'], morsel: 'dried_scrap',
+    bones: ['piece_head_flesh', 'piece_jaw_flesh'], bit: pieceMeta.length,
+  });
+
+  // [15] Sweeping Black Horse Tail
+  pieceMeta.push({
+    id: 'piece_tail', label: 'Black Horse Tail',
+    parent: 'body', layer: 'scrap', requires: ['piece_hide_haunch'], morsel: 'dried_scrap',
+    bones: ['piece_tail'], bit: pieceMeta.length,
+  });
+
+  // [16..19] All 4 Detachable Oryx Legs -> Torn Leg & Marrow Bone morsel!
+  pieceMeta.push({ id: 'piece_leg_front_whole', label: 'Upper Front Leg (Detach!)',  parent: 'body', layer: 'limb', requires: ['piece_meat_leg_front'], morsel: 'leg_bone', bones: ['piece_leg_front_whole'], bit: pieceMeta.length });
+  pieceMeta.push({ id: 'piece_leg_hind_whole',  label: 'Upper Hind Leg (Detach!)',   parent: 'body', layer: 'limb', requires: ['piece_meat_leg_hind'],  morsel: 'leg_bone', bones: ['piece_leg_hind_whole'],  bit: pieceMeta.length });
+  pieceMeta.push({ id: 'piece_leg_lower_front', label: 'Lower Front Leg (Drag Off!)',parent: 'body', layer: 'limb', requires: ['piece_meat_shoulder'],  morsel: 'leg_bone', bones: ['piece_leg_lower_front'], bit: pieceMeta.length });
+  pieceMeta.push({ id: 'piece_leg_lower_hind',  label: 'Lower Hind Leg (Drag Off!)', parent: 'body', layer: 'limb', requires: ['piece_meat_haunch'],    morsel: 'leg_bone', bones: ['piece_leg_lower_hind'],  bit: pieceMeta.length });
+
+  // [20] Lower Pelt Cradle
+  const underB = { name: 'piece_hide_under_body', parent: 'body', pivot: [...byName.body.pivot], cubes: bodyUnderHide };
+  bones.push(underB);
+  byName.piece_hide_under_body = underB;
+  pieceMeta.push({
+    id: 'piece_hide_under_body', label: 'Lower Pelt & Belly Floor',
+    parent: 'body', layer: 'scrap', requires: ['piece_meat_flank', 'piece_meat_ribs_front', 'piece_meat_haunch'], morsel: 'dried_scrap',
+    bones: ['piece_hide_under_body'], bit: pieceMeta.length,
+  });
+
+  // [21..22] 2 Hyena-Snappable Upper (+X) Oryx Ribs!
+  const rib1Cubes = [];
+  addArchedRib(rib1Cubes, ribZs[2], yT - 2.2*sc, yB + 1.05*sc, hw*0.86, +1, ribT, 'bone_fresh', { tipOnly: true });
+  addPiece('piece_rib_1', 'Chest Rib Bone (Snap Off!)', 'body', 'bone', ['piece_meat_ribs_mid'], 'rib_bone', rib1Cubes);
+  const rib2Cubes = [];
+  addArchedRib(rib2Cubes, ribZs[4], yT - 2.2*sc, yB + 1.6*sc,  hw*0.80, +1, ribT, 'bone_fresh', { tipOnly: true });
+  addPiece('piece_rib_2', 'Loin Rib Bone (Snap Off!)',  'body', 'bone', ['piece_meat_flank'],    'rib_bone', rib2Cubes);
+
+  bakePoseIntoBones(bones, JSON.parse(JSON.stringify(rawAnim)), { ear_r: [12, 48, 22] });
+  for (const pm of pieceMeta) pm.centerPx = measureBoneSubtreeCenter(bones, pm.bones);
+
+  const startY = variant === 'bull' ? 372 : variant === 'female' ? 336 : 178;
+  const texels = variant === 'baby' ? 1.0 : 1.15;
+  const packInfo = packAndPaintNewCubes(bones, rgb, W, H, startY, texels, variant === 'baby');
+  const bounds = measureBounds(bones);
+  const coreBounds = measureBounds(bones, 'piece_');
+  const clashes = checkFaceClashes(bones, true);
+  for (const b of bones) for (const c of (b.cubes || [])) delete c._carcassMod;
+  const totalCubes = bones.reduce((a, b) => a + (b.cubes ? b.cubes.length : 0), 0);
+
+  return {
+    name: `remains_${baseName}_meaty`,
+    species: 'gemsbok', variant, kind: 'meaty',
+    width: W, height: H,
+    bones, rgb, totalCubes, bounds, coreBounds, clashes, packInfo,
+    pieces: pieceMeta,
+    visibleBounds: [rawGeo.description.visible_bounds_width, rawGeo.description.visible_bounds_height, rawGeo.description.visible_bounds_offset],
+  };
+}
+
+function buildGemsbokBones(variant) {
+  const baseName = variant === 'bull' ? 'gemsbok' : variant === 'female' ? 'gemsbok_female' : 'gemsbok_baby';
+  const sc = variant === 'baby' ? 0.62 : variant === 'female' ? 0.94 : 1.0;
+  const rawGeo = JSON.parse(fs.readFileSync(path.join(ASSETS, 'geo', 'entity', `${baseName}.geo.json`), 'utf8'))['minecraft:geometry'][0];
+  const rawAnim = variant === 'baby' ? GEMSBOK_CARCASS_POSE.calf : GEMSBOK_CARCASS_POSE.adult;
+  const srcPng = readPng(path.join(ASSETS, 'textures', 'entity', 'gemsbok', `${baseName}.png`));
+
+  const W = rawGeo.description.texture_width;
+  const H = rawGeo.description.texture_height;
+  const rgb = new Uint8Array(srcPng.rgb);
+  const bones = normalizeGemsbokTurns(flipGameFaces(rawGeo.bones));
+  const byName = {};
+  bones.forEach(b => byName[b.name] = b);
+
+  const bBox = measureCubesBox(byName.body.cubes);
+  const hw = (bBox.max[0] - bBox.min[0]) * 0.5;
+  const yB = bBox.min[1], yT = bBox.max[1], zMin = bBox.min[2], zMax = bBox.max[2];
+  const zChestEnd = zMin + (zMax - zMin) * 0.54;
+  const zFlankEnd = zMin + (zMax - zMin) * 0.75;
+  const ribT = r3(0.76 * sc);
+  const sk = 0.58 * sc;
+
+  // Gently weather the iconic twin rapier horns (or baby horn buds)!
+  if (byName.horns) weatherHornPixels(rgb, W, H, [byName.horns]);
+  for (const bn of [
+    'ear_l','ear_r','lid_l','lid_r','pupil_l','pupil_r','tongue','tail_base','tail_mid','tail_tip',
+    'fl_upper','fl_lower','fl_hoof','fr_upper','fr_lower','fr_hoof',
+    'bl_thigh','bl_gaskin','bl_shin','bl_hoof','br_thigh','br_gaskin','br_shin','br_hoof',
+  ]) {
+    if (byName[bn]) byName[bn].cubes = [];
+  }
+  buildGemsbokSkull(byName.head, byName.jaw, variant, { enclosed: false, fresh: false });
+
+  // Neck vertebrae
+  const nbP = byName.neck_base.pivot, nmP = byName.neck_mid.pivot, hdP = byName.head.pivot;
+  const nbC = [], nmC = [];
+  for (let i = 0; i < 3; i++) {
+    const t0 = i / 3, t1 = (i + 0.78) / 3;
+    const seg = alignedBoneBox([0, nbP[1]+(nmP[1]-nbP[1])*t0, nbP[2]+(nmP[2]-nbP[2])*t0], [0, nbP[1]+(nmP[1]-nbP[1])*t1, nbP[2]+(nmP[2]-nbP[2])*t1], 1.44*sc, 1.56*sc, 'bone', 0.10);
+    if (seg) nbC.push(seg);
+  }
+  for (let i = 0; i < 3; i++) {
+    const t0 = i / 3, t1 = (i + 0.78) / 3;
+    const seg = alignedBoneBox([0, nmP[1]+(hdP[1]-nmP[1])*t0, nmP[2]+(hdP[2]-nmP[2])*t0], [0, nmP[1]+(hdP[1]-nmP[1])*t1, nmP[2]+(hdP[2]-nmP[2])*t1], 1.24*sc, 1.34*sc, 'bone', 0.10);
+    if (seg) nmC.push(seg);
+  }
+  byName.neck_base.cubes = nbC;
+  byName.neck_mid.cubes  = nmC;
+
+  // Desert Oryx spine + tall shoulder hump spines + double-sided arched ribcage + dual scapulae + pelvis
+  const bCubes = [];
+  for (let z = zMin + 2.0*sc; z <= zMax - 2.6*sc; z += 2.25*sc) {
+    bCubes.push(mkCube([-0.82*sc, yT - 3.2*sc, z], [0.82*sc, yT - 1.75*sc, z + 1.65*sc], 'bone'));
+    const hf = 1.0 - Math.min(1.0, Math.abs(z - (zMin + 6.5*sc)) / (6.8*sc));
+    const spH = (0.95 + hf * 1.65) * sc;
+    bCubes.push(mkCube([-0.38*sc, yT - 1.85*sc, z + 0.32*sc], [0.38*sc, yT - 1.85*sc + spH, z + 1.25*sc], 'bone'));
+    if (z > zChestEnd && z < zFlankEnd) {
+      bCubes.push(mkCube([-1.72*sc, yT - 2.65*sc, z + 0.35*sc], [1.72*sc, yT - 2.05*sc, z + 1.22*sc], 'bone'));
+    }
+  }
+  bCubes.push(mkCube([-0.68*sc, yB + 0.95*sc, zMin + 2.6*sc], [0.68*sc, yB + 1.85*sc, zChestEnd + 0.65*sc], 'bone'));
+  const ribZs = [0.22, 0.32, 0.42, 0.52, 0.62, 0.71].map(t => zMin + (zMax - zMin) * t);
+  ribZs.forEach((rz, idx) => {
+    const rW = idx >= 4 ? hw * 0.86 : hw * 0.92;
+    const rBot = idx >= 4 ? yB + 1.6*sc : yB + 1.05*sc;
+    addArchedRib(bCubes, rz, yT - 2.2*sc, rBot, rW, -1, ribT, 'bone');
+    addArchedRib(bCubes, rz, yT - 2.2*sc, rBot, rW, +1, ribT, 'bone', { stubOnly: idx === 2 || idx === 4 });
+  });
+  addScapula(bCubes, +1, hw*0.90, yT - 1.0*sc, yB + 1.8*sc, zMin + (zMax-zMin)*0.24, 'bone', sk);
+  addScapula(bCubes, -1, hw*0.90, yT - 1.0*sc, yB + 1.8*sc, zMin + (zMax-zMin)*0.24, 'bone', sk);
+  addPelvis(bCubes, hw*0.88, yT - 0.6*sc, yB + 2.0*sc, zFlankEnd + 0.55*sc, zMax - 1.45*sc, 'bone', sk);
+  bCubes.push(mkCube([-0.45*sc, yT - 3.05*sc, zMax - 1.32*sc], [0.45*sc, yT - 2.25*sc, zMax + 0.6*sc], 'bone'));
+  byName.body.cubes = bCubes.filter(Boolean);
+
+  // 2 snappable upper ribs + 1 scattered loose weathered Oryx femur beside pelvis!
+  const pieceMeta = [];
+  const r1 = [], r2 = [];
+  addArchedRib(r1, ribZs[2], yT - 2.2*sc, yB + 1.05*sc, hw*0.92, +1, ribT, 'bone', { tipOnly: true });
+  addArchedRib(r2, ribZs[4], yT - 2.2*sc, yB + 1.6*sc,  hw*0.86, +1, ribT, 'bone', { tipOnly: true });
+  bones.push({ name: 'piece_rib_1', parent: 'body', pivot: [...byName.body.pivot], cubes: r1.filter(Boolean) });
+  bones.push({ name: 'piece_rib_2', parent: 'body', pivot: [...byName.body.pivot], cubes: r2.filter(Boolean) });
+  pieceMeta.push({ id: 'piece_rib_1', label: 'Bleached Chest Rib', parent: 'body', layer: 'bone', requires: [], morsel: 'rib_bone', bones: ['piece_rib_1'], bit: 0 });
+  pieceMeta.push({ id: 'piece_rib_2', label: 'Bleached Loin Rib',  parent: 'body', layer: 'bone', requires: [], morsel: 'rib_bone', bones: ['piece_rib_2'], bit: 1 });
+
+  bakePoseIntoBones(bones, JSON.parse(JSON.stringify(rawAnim)), { jaw: [6, 0, 0] });
+
+  // Scattered weathered Oryx femur resting flat on desert hardpan beside pelvis (added AFTER grounding -> strictly Y=0.000!)
+  const fLen = 9.4 * sc, fW = 1.25 * sc, fK = 2.05 * sc;
+  const fX = 10.6 * sc, fZ = 8.4 * sc;
+  bones.push({
+    name: 'piece_loose_femur', parent: 'root', pivot: [fX, 0, fZ], rotation: [0, 26, 0],
+    cubes: [
+      mkCube([fX - fK*0.5, 0.0, fZ - fLen*0.5 - 0.85*sc], [fX + fK*0.5, fK*0.82, fZ - fLen*0.5 + 0.95*sc], 'bone_joint'),
+      mkCube([fX - fW*0.5, 0.28*sc, fZ - fLen*0.5 + 0.70*sc], [fX + fW*0.5, fW*0.95 + 0.28*sc, fZ + fLen*0.5 - 0.70*sc], 'bone'),
+      mkCube([fX - fK*0.52, 0.0, fZ + fLen*0.5 - 0.95*sc], [fX + fK*0.52, fK*0.85, fZ + fLen*0.5 + 0.85*sc], 'bone_joint'),
+    ],
+  });
+  pieceMeta.push({ id: 'piece_loose_femur', label: 'Scattered Oryx Femur', parent: 'root', layer: 'bone', requires: [], morsel: 'leg_bone', bones: ['piece_loose_femur'], bit: 2 });
+  for (const pm of pieceMeta) pm.centerPx = measureBoneSubtreeCenter(bones, pm.bones);
+
+  const startY = variant === 'bull' ? 372 : variant === 'female' ? 336 : 178;
+  const texels = variant === 'baby' ? 1.15 : 1.30;
+  const packInfo = packAndPaintNewCubes(bones, rgb, W, H, startY, texels, variant === 'baby');
+  const bounds = measureBounds(bones);
+  const coreBounds = measureBounds(bones, 'piece_');
+  const clashes = checkFaceClashes(bones, true);
+  for (const b of bones) for (const c of (b.cubes || [])) delete c._carcassMod;
+  const totalCubes = bones.reduce((a, b) => a + (b.cubes ? b.cubes.length : 0), 0);
+
+  return {
+    name: `remains_${baseName}_bones`,
+    species: 'gemsbok', variant, kind: 'bones',
+    width: W, height: H,
+    bones, rgb, totalCubes, bounds, coreBounds, clashes, packInfo,
+    pieces: pieceMeta,
+    visibleBounds: [rawGeo.description.visible_bounds_width, rawGeo.description.visible_bounds_height, rawGeo.description.visible_bounds_offset],
+  };
+}
+
+function buildGemsbokAll() {
+  const models = [];
+  for (const variant of ['bull', 'female', 'baby']) {
+    const meaty = buildGemsbokPeelable(variant);
+    const bones = buildGemsbokBones(variant);
+    for (const r of [meaty, bones]) {
+      const okY = Math.abs(r.bounds.min[1]) < 0.02 && r.coreBounds.min[1] >= -0.02 && r.coreBounds.min[1] <= 3.0;
+      const okAtlas = r.packInfo.usedEndY <= r.height;
+      console.log(
+        `${r.name.padEnd(28)} cubes=${String(r.totalCubes).padStart(3)}  pieces=${String(r.pieces.length).padStart(2)}  ` +
+        `minY=${r.bounds.min[1].toFixed(3)} coreMinY=${r.coreBounds.min[1].toFixed(3)}  ` +
+        `clashes=${r.clashes.length}  packed=${r.packInfo.packedFaces} (endY=${r.packInfo.usedEndY}/${r.height})  ` +
+        `${okY && okAtlas && r.clashes.length === 0 ? 'OK' : 'WARN'}`
+      );
+      if (r.clashes.length) console.log('  CLASHES:', r.clashes.slice(0, 6));
+    }
+    models.push(meaty, bones);
+  }
+  const morsels = buildSharedMorsels();
+  const predators = [
+    extractPredatorHead('lioness', ['neck', 'head', 'jaw', 'tongue', 'tongue_tip', 'ear_l', 'ear_r', 'eye_l', 'eye_r', 'lid_l', 'lid_r', 'pupil_l', 'pupil_r', 'carry'], 1.0),
+    extractPredatorHead('spotted_hyena', ['neck', 'mane_neck', 'head', 'jaw', 'tongue', 'ear_l', 'ear_r', 'eye_l', 'eye_r', 'lid_l', 'lid_r', 'pupil_l', 'pupil_r', 'carry'], 1.0),
+    extractPredatorHead('vulture', ['neck_1', 'neck_2', 'ruff', 'head', 'jaw', 'lid_left', 'lid_right'], 0.625),
+  ];
+  return { models, morsels, predators };
+}
+
+// ============================================================================
 // CLI Runner
 // ============================================================================
 function buildBuffaloAll() {
@@ -2635,6 +3221,35 @@ if (target === 'buffalo') {
   } else if (cmd === 'game') {
     writeGameAssets(data);
   }
+} else if (target === 'gemsbok') {
+  const data = buildGemsbokAll();
+  if (cmd === 'preview') {
+    const outDir = path.join(ROOT, 'references', 'workshop', 'carcasses');
+    fs.mkdirSync(outDir, { recursive: true });
+    const bundle = {
+      species: 'Gemsbok',
+      generated: new Date().toISOString(),
+      models: data.models.map(r => ({
+        name: r.name, variant: r.variant, coat: 'default', kind: r.kind, scale: 1.0,
+        w: r.width, h: r.height, cubes: r.totalCubes, minY: r3(r.bounds.min[1]), maxY: r3(r.bounds.max[1]), clashes: r.clashes.length,
+        pieces: r.pieces, bones: r.bones,
+        texture: 'data:image/png;base64,' + writePngBuffer(r.width, r.height, r.rgb).toString('base64'),
+      })),
+      morsels: data.morsels.map(m => ({
+        id: m.id, name: m.name, label: m.label, w: m.width, h: m.height, cubes: m.totalCubes, clashes: m.clashes.length,
+        bones: m.bones, texture: 'data:image/png;base64,' + writePngBuffer(m.width, m.height, m.rgb).toString('base64'),
+      })),
+      predators: data.predators.map(p => ({
+        name: p.name, scale: p.scale, w: p.width, h: p.height, headPivot: p.headPivot, biteSocket: p.biteSocket,
+        bones: p.bones, texture: 'data:image/png;base64,' + writePngBuffer(p.width, p.height, p.rgb).toString('base64'),
+      })),
+    };
+    const outPath = path.join(outDir, 'gemsbok_peelable_preview.json');
+    fs.writeFileSync(outPath, JSON.stringify(bundle));
+    console.log(`Wrote peelable preview bundle: ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB)`);
+  } else if (cmd === 'game') {
+    writeGameAssets(data);
+  }
 } else if (target === 'warthog') {
   const data = buildWarthogAll();
   if (cmd === 'preview') {
@@ -2701,35 +3316,6 @@ if (target === 'buffalo') {
       })),
     };
     const outPath = path.join(outDir, 'impala_peelable_preview.json');
-    fs.writeFileSync(outPath, JSON.stringify(bundle));
-    console.log(`Wrote peelable preview bundle: ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB)`);
-  } else if (cmd === 'game') {
-    writeGameAssets(data);
-  }
-} else if (target === 'warthog') {
-  const data = buildWarthogAll();
-  if (cmd === 'preview') {
-    const outDir = path.join(ROOT, 'references', 'workshop', 'carcasses');
-    fs.mkdirSync(outDir, { recursive: true });
-    const bundle = {
-      species: 'Warthog',
-      generated: new Date().toISOString(),
-      models: data.models.map(r => ({
-        name: r.name, variant: r.variant, coat: 'default', kind: r.kind, scale: 1.0,
-        w: r.width, h: r.height, cubes: r.totalCubes, minY: r3(r.bounds.min[1]), maxY: r3(r.bounds.max[1]), clashes: r.clashes.length,
-        pieces: r.pieces, bones: r.bones,
-        texture: 'data:image/png;base64,' + writePngBuffer(r.width, r.height, r.rgb).toString('base64'),
-      })),
-      morsels: data.morsels.map(m => ({
-        id: m.id, name: m.name, label: m.label, w: m.width, h: m.height, cubes: m.totalCubes, clashes: m.clashes.length,
-        bones: m.bones, texture: 'data:image/png;base64,' + writePngBuffer(m.width, m.height, m.rgb).toString('base64'),
-      })),
-      predators: data.predators.map(p => ({
-        name: p.name, scale: p.scale, w: p.width, h: p.height, headPivot: p.headPivot, biteSocket: p.biteSocket,
-        bones: p.bones, texture: 'data:image/png;base64,' + writePngBuffer(p.width, p.height, p.rgb).toString('base64'),
-      })),
-    };
-    const outPath = path.join(outDir, 'warthog_peelable_preview.json');
     fs.writeFileSync(outPath, JSON.stringify(bundle));
     console.log(`Wrote peelable preview bundle: ${outPath} (${(fs.statSync(outPath).size / 1024).toFixed(1)} KB)`);
   } else if (cmd === 'game') {

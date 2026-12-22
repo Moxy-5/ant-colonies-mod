@@ -271,11 +271,14 @@ if (bundle.models.some(x => x.kind === 'meaty')) {
     if (!mMeaty || !mBones) continue;
     const isImpala = /impala/i.test(bundle.species || mMeaty.name);
     const isWarthog = /warthog/i.test(bundle.species || mMeaty.name);
+    const isGemsbok = /gemsbok/i.test(bundle.species || mMeaty.name);
     const sc = isImpala
       ? (variant === 'fawn' ? 0.42 : variant === 'female' ? 0.62 : 0.68)
       : isWarthog
         ? (variant === 'piglet' ? 0.36 : variant === 'sow' ? 0.56 : 0.64)
-        : (variant === 'calf' ? 0.50 : 1.0);
+        : isGemsbok
+          ? (variant === 'baby' ? 0.52 : variant === 'female' ? 0.84 : 0.90)
+          : (variant === 'calf' ? 0.50 : 1.0);
     const texM = decodeDataUriPng(mMeaty.texture);
     const texB = decodeDataUriPng(mBones.texture);
 
