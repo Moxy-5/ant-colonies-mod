@@ -6,6 +6,7 @@
   "mixins": [
     "BeardifierMixin",
     "ColumnMixin",
+    "ImprovedNoiseMixin",
     "LandBranchMixin",
     "LandLeafMixin",
     "LandNodeMixin",
@@ -13,6 +14,7 @@
     "NoiseChunkMixin",
     "NoiseInterpolatorMixin",
     "OnePartMixin",
+    "PerlinNoiseMixin",
     "ProtoChunkMixin",
     "RandomStateMixin",
     "SurfaceAsideMixin",
