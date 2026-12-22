@@ -1,0 +1,77 @@
+# The lioness's hunts as duets: the impala, the warthog (and the gemsbok, once it is set up)
+
+22 December 2026. How they are made: `docs/plans/hunt-animations.md`. Makers: `tools/hunt_kit.py` (shared: posing, contact, falling),
+`tools/lioness_impala_duet.py`, `tools/lioness_warthog_duet.py`. Not in the game yet: no Java plays them.
+
+## What the footage shows (watched muted, never downloaded)
+
+**Impala.** "Lionesses Hunt Impala" (youtube 0x1Vyp6Yo50, slowed film) and "Lion Catches and Kills Impala Mid-Air" (H8jHWuMtFoI, normal
+speed from 0:17, then slowed). Both the same picture, and nothing like a cheetah's trip from behind: the impala does what saves it from
+everything else, it leaps, and a lioness it had not seen rises under the leap and takes it out of the air.
+
+| Normal speed | What happens |
+|---|---|
+| 0.0 | she is flat, gathered, head low |
+| +0.2 | she sits back on her haunches, the head comes up first |
+| +0.4 | full height on her hind legs, both forelegs out, the paws wide apart |
+| +0.6 | the hug: a paw over the shoulders, a paw round the neck; her head beside its neck; its hind legs fly on up past her |
+| +0.8 | they come down together, twisting, its legs in the air, she half under it |
+| +1.0 | both on the ground, sliding, in dust |
+| +1.0 to +2.6 | a tangle; she never lets go, she turns round it on her hips |
+| +2.8 to +3.4 | she is up over it, already on the neck, the body behind it, its legs away from her |
+| after | a long still hold, she lies or crouches behind the neck, only breathing |
+
+**Warthog.** "Mother Lioness Hunts Warthog" (BBC Earth, youtube U9JXMNVRf-U), 1:50 to 2:22, the best there is: open ground, one against one.
+"VLBBvW1fFEc": lions hauling one out of a burrow, braced low, hips high, pulling backward.
+
+| Film time | What happens |
+|---|---|
+| 110.4 to 111.9 | flat out behind it, her head low, level with its rump, her tail up as a rudder; it runs low, head up, its tail a stiff thin aerial |
+| 112.0 to 112.2 | it breaks sideways and turns to face her: the back end skids round, the head comes up |
+| 112.3 to 112.6 | she is over it, chest on its shoulders, both still going forward |
+| 112.8 to 113.5 | down together in dust; she is thrown right round it and comes out on its other side, still holding |
+| 129.3 to 131.0 | the long struggle: it SITS, rump and hind legs down, propped on stiff forelegs spread wide, head forced up and back, tusks beside her cheek; she stands behind its shoulder, jaws in the side of the neck, forepaw over it |
+| 131.0 to 132.6 | it swings its head: she is walked round it, small hurried steps, her back end swinging out, never letting go |
+| 132.7 to 133.0 | it heaves itself up on the forelegs in one jerk; her head and shoulders are thrown sideways with it |
+| 133.2 to 137 | she leans back against it with all her weight, hips low, hind legs braced and stepping, tail out stiff for balance; it slides back down onto its hip |
+| 119 to 121 | (cut in) the throat hold: it is on its back, forelegs folded up and slack, she lies behind, eyes shut, shaking a little |
+
+What makes it unlike the impala: nobody flies. It is all shoving, close to the ground, both sets of feet always looking for grip, and it is
+strong enough to walk her round.
+
+### The three rivals and the choice (22 December)
+
+| Way in | Its idea | What I took |
+|---|---|---|
+| The prey's story | it senses something, looks the wrong way, and leaps away from what it imagines, straight at what is real; three bursts, each weaker, each pause longer | the beginning (the head turned away, only one ear on her), the leap's reason, the dying bursts |
+| The weight and the ground | she never pulls it down: she is the hinge. Its front stops, its back end does not; they go over in a straight line and it lands beyond her on its neck | the catch, the going over, the slam, the hold; the speeds |
+| The hunter's story | it gets up, she is on her side, one paw hooked over its nape is all she has, and she climbs up her own arm | the middle (nearly lost) |
+
+**Joined, not picked**, because each was strongest where the others were thin and all three lie on one line on the stage: the weight's throw
+puts it exactly where the hunter's rope begins, and the prey's wrong turn of the head is the reason it leaps at her at all. Left out: the
+prey's whirl (two animals turning round each other in 0.4 s hides both) and the hunter's throw over the shoulder (she looked like a wrestler,
+not like something that has been hit).
+
+Not like the cheetah's catch: no chase, no trip from behind, she is struck from the front and goes over backward, and the prey gets up again.
+
+### How it is built
+
+`tools/lioness_impala_duet.py`: key poses for each animal, `hunt_kit.Score` carries them (the body as a thing in space, each joint behind the
+one that leads it), `hunt_kit.Feet` says what each foot stands on or holds and when, `extra_i` / `extra_l` are the small things (kicks and what
+they do to her neck, shoulders, back and tail; breath; an ear), `untangle` eases the bodies out of each other and the ground, smoothly in time.
+To change it: edit a key or a time, then `... ease`, `... bake`, `python tools/duets.py write lioness`,
+`python tools/clip_check.py lioness --duet lioness_impala_catch`.
+
+### What the critics and the user changed (22 December)
+
+Two rounds of three critics (one saw only black shapes and told the whole story right both times), then the user, who saw it in its real
+coats: "insanely good", with two faults, **the paw** and **too mangled**; then "looks great". What it taught, for the next duets:
+
+- A paw brought to its spot is not yet a paw that holds: `hunt_kit.Feet.palm` turns its pads to the hide (`{"sole": [...]}` on a "hide" row).
+- Two bodies stay readable at arm's length: `GAP` lands the impala further on, so one stretched arm joins them till she steps in.
+- Legs that are not doing anything are folded (`folded()`), by their own joints: a leg solved for a point in the air may bend its knee backward.
+- A head that must pass her passes on the side it will lie on.
+- The hold needs the prey's kicks to reach her: tugged shoulders, a braced step, the tail, her weight coming back on it.
+
+Left in, on purpose: `clip_check.py --duet` still marks teeth and arms on the neck at 1.0 to 1.3 px (the limits are 1.0 and 1.2) and an ear
+and a toe 0.7 px under the ground for a tick. After the duet the game must keep the impala in `dead_limp`, not `dead`.

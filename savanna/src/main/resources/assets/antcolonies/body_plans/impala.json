@@ -157,7 +157,8 @@
    "duet_cheetah_sprint_b",
    "duet_cheetah_canter_b",
    "duet_cheetah_stalk_b",
-   "dead"
+   "dead",
+   "duet_lioness_b"
   ],
   "tuck_ok": [
    "pronk",
@@ -173,7 +174,8 @@
    "duet_cheetah_sprint_b",
    "duet_cheetah_canter_b",
    "duet_cheetah_stalk_b",
-   "dead"
+   "dead",
+   "duet_lioness_b"
   ],
   "feet_up_ok": {
    "death": "*",
