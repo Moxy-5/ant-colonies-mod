@@ -4,6 +4,7 @@
   "package": "com.antcolonies.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "SaveRoundMixin",
     "SurfaceAsideMixin",
     "TrialChamberEdgeMixin"
   ],
