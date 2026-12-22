@@ -8,6 +8,11 @@ session that makes or changes an animation reads this first, whoever makes it.
 
 The user's own words for the spirit of it: "take your time 0 rush were making art be patient and think like a creative than just a pure coder".
 
+**What happens is what normally happens; the exciting part is how it is animated** (the user, 22 December, of a hare that climbed on a python,
+met it nose to nose and was tossed like popcorn: "the events to transpire the animation are unrealsitc and rare"). The game plays a scene
+every time, so its events must be the ones you would expect to see most times. A cartoon touch in the acting is fine. Drama comes from
+stillness, speed, weight, fear and a near escape, not from one lucky accident after another.
+
 ## The bar
 
 | Scene | What the user said | Why it works |
@@ -40,9 +45,9 @@ was made alone, to be glued to any hunter later. Its trunk was one stiff block, 
 
 1. **Look at the real animal** (video in the browser pane, muted first, never downloaded). Take the idea, the order of events, the weight and the
    real timing. Do not copy every small movement: that is what turned twisted on box models. Ants and termites stay strictly real; for
-   the others a good story may bend the facts.
-2. **Write the story** in a few sentences. What should the watcher feel? Who wants what? When does it nearly go wrong? How does it end? One
-   moment in it that no other animation of ours has.
+   the others timing and acting may bend the facts, the events may not.
+2. **Write the story** in a few sentences. What should the watcher feel? Who wants what? When does it nearly go wrong? How does it end? Then ask
+   of each event: would this happen in most hunts of this animal? If not, take it out. What makes the scene its own is this hunter's real way.
 3. **Three rivals, each alone, each with another way in:** the hunter's (or main animal's) story; the prey's (or the other's); the weight and the
    ground. Each brings five or six key poses as pictures, in colour and in plain black, and redoes them until every black shape reads.
 4. **Choose one as the ground, and give it single moments from the others.** Mixing them by halves gives mush. Write down why.
@@ -69,6 +74,7 @@ was made alone, to be glued to any hunter later. Its trunk was one stiff block, 
 
 ## What spoils it
 
+- A chain of rare accidents. An odd event the user likes becomes a second, rare scene beside the normal one, with its own reason to play.
 - Bodies tangled in each other. Keep them an arm's length apart, joined by one clear hold.
 - Legs sprawled in four directions, a neck wrung round, a leg whirling. Legs stay under the body or neatly folded.
 - Acting that is too much. Big is not the same as good; simple and clean is Minecraft.
