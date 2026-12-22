@@ -105,7 +105,14 @@ public final class StallWatch {
         }
         long ms = (System.nanoTime() - start) / 1_000_000;
         if (ms >= SPIKE_MS) {
-            report(ms, gcMillis() - gcAtStart, taken);
+            boolean stall = ms >= STALL_MS;
+            if (stall) {
+                STALLS.incrementAndGet();
+                STALL_TOTAL_MS.addAndGet(ms);
+                STALL_LONGEST_MS.accumulateAndGet(ms, Math::max);
+            }
+            long gc = gcMillis() - gcAtStart;
+            WatchLog.write(() -> report(stall, ms, gc, taken));
         }
     }
 
@@ -163,13 +170,7 @@ public final class StallWatch {
         }
     }
 
-    private static void report(long ms, long gc, List<StackTraceElement[]> taken) {
-        boolean stall = ms >= STALL_MS;
-        if (stall) {
-            STALLS.incrementAndGet();
-            STALL_TOTAL_MS.addAndGet(ms);
-            STALL_LONGEST_MS.accumulateAndGet(ms, Math::max);
-        }
+    private static void report(boolean stall, long ms, long gc, List<StackTraceElement[]> taken) {
         String[] ours = new String[1];
         String out = where(taken, stall ? LINES : SPIKE_LINES, ours);
         StackTraceElement[] typical = taken.get(taken.size() / 2);

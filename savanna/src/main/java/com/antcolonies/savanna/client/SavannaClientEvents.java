@@ -47,6 +47,8 @@ public class SavannaClientEvents {
     public static void onRegisterGeometry(net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders event) {
         event.register(DoumModel.LOADER, DoumModel.Loader.INSTANCE);
         event.register(AcaciaLimbModel.LOADER, AcaciaLimbModel.Loader.INSTANCE);
+        // The trees' branches (the fig's: 252 rules, 4,608 states) have their rules worked out once, not for every state.
+        com.antcolonies.client.SharedRules.signUp(block -> block instanceof com.antcolonies.savanna.block.TreeBranchBlock);
     }
 
     /** The trunk rings' white texture, coloured per face (the cut sides' wood). */
