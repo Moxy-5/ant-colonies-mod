@@ -418,6 +418,7 @@ public class DragonflyEntity extends SmallCreature {
         if (why == Why.CHASE && (rival == null || !rival.isAlive() || phaseTicks > CHASE_LONGEST || rival.distanceToSqr(Vec3.atCenterOf(home())) > HOME_NEAR * HOME_NEAR * 1.5)) {
             endChase();
             hold(HOLD_SHORTEST);
+            holding(level);                              // it brakes from this very tick (it hung still for one, then flew on)
             return;
         }
         if (why == Why.CHASE && phaseTicks % 10 == 0 && rival != null) {

@@ -50,8 +50,8 @@ final class WarthogBirths {
     static final long VISIT_FROM = WarthogEntity.MIDDAY_TO;
     /** He travels 16 blocks a leg at a trot until this near her (blocks), then walks to her side. */
     static final double VISIT_CLOSE = 10.0;
-    /** No nearer to her for this long (ticks: 15 s; a fence, a river) he gives the visit up till tomorrow. */
-    static final int VISIT_NO_NEARER = 300;
+    /** No nearer to her for this long (ticks: a minute; a fence) he gives the visit up till tomorrow: he wades only 0.4 blocks a second, and she grazes on. */
+    static final int VISIT_NO_NEARER = 1200;
     /** She is bred with him this near (blocks, at his size). */
     static final double MATE_NEAR = 2.5;
     /** A boar looks for a ready sow, and a grown son for a boar home, this often (ticks). */
