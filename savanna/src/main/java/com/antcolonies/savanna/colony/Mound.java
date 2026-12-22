@@ -938,8 +938,8 @@ public class Mound {
             // The first pellet physically plugs the window. Reserve the same short reach for the next
             // press, but do not make a navigable aperture across the solid face while the worker waits.
             Claim claim = buildClaims.get(ant.getUUID());
-            if (side != Direction.UP || claim == null || claim.until <= now || !claim.spot.equals(tunnel.above())
-                    || !TermiteSandboxSession.ownsWorkFace(level, colony, tunnel)) return false;
+            if (claim == null || claim.until <= now || !claim.spot.equals(tunnel.relative(side))
+                    || !TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side)) return false;
             paidFace = level.getBlockState(claim.spot);
         }
         trialWindows.put(tunnel.immutable(), new WindowClaim(ant.getUUID(), side, now + duration, paidFace));
@@ -972,13 +972,13 @@ public class Mound {
                 || getParts(level).get(beside) == MoundPlan.Part.OPEN || colony.nest().isInside(level, beside)
                 || !MoundSafePassage.canClose(level, colony, new MoundSafePassage.Window(tunnel, side), null, null))
             return false;
-        if (ownRoofSlit(level, tunnel, side))
+        if (ownedWorkSlit(level, tunnel, side))
             return level.setBlockAndUpdate(tunnel, level.getBlockState(tunnel).setValue(TermiteTunnelBlock.OPEN.get(side), false));
         return TermiteTunnelBlock.setWindow(level, tunnel, side, false);
     }
 
-    private boolean ownRoofSlit(Level level, BlockPos tunnel, Direction side) {
-        return side == Direction.UP && level.getBlockState(tunnel.above()).is(SavannaBlocks.TERMITE_MOUND.get())
+    private boolean ownedWorkSlit(Level level, BlockPos tunnel, Direction side) {
+        return side != Direction.DOWN && level.getBlockState(tunnel.relative(side)).is(SavannaBlocks.TERMITE_MOUND.get())
                 && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel);
     }
 
@@ -1014,7 +1014,7 @@ public class Mound {
                 BlockPos beside = pos.relative(side);
                 if (state.getValue(TermiteTunnelBlock.OPEN.get(side)) && parts.get(beside) != MoundPlan.Part.OPEN
                         && (level.getBlockState(beside).getCollisionShape(level, beside).isEmpty()
-                                || phase6Cathedral() && ownRoofSlit(level, pos, side)) && !colony.nest().isInside(level, beside)) {
+                                || phase6Cathedral() && ownedWorkSlit(level, pos, side)) && !colony.nest().isInside(level, beside)) {
                     if (phase6Cathedral()) {
                         closeTrialWindow(level, pos, side);
                     } else {
@@ -1073,13 +1073,13 @@ public class Mound {
             closing = new MoundSafePassage.Window(tunnel, side);
             if (window.paidFace != null) {
                 if (!(level instanceof net.minecraft.server.level.ServerLevel server) || server.getEntity(ant.getUUID()) != ant
-                        || !(ant instanceof TermiteWorkerEntity) || !spot.equals(tunnel.above())
+                        || !(ant instanceof TermiteWorkerEntity) || !spot.equals(tunnel.relative(side))
                         || level.getBlockState(spot) != window.paidFace
-                        || !TermiteSandboxSession.ownsWorkFace(level, colony, tunnel)) return null;
+                        || !TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side)) return null;
                 if (opened == null) {
                     if (!MoundSafePassage.canClose(level, colony, closing, spot, ant)
                             || MoundSafePassage.home(level, colony, ant, at, spot, closing, false) == null) return null;
-                    // Bite through the tunnel ceiling only during contact. Recheck the actual aperture,
+                    // Bite through the claimed tunnel face only during contact. Recheck the actual aperture,
                     // worker, receipts, support and retreat after synchronous neighbor callbacks.
                     var wall = level.getBlockState(tunnel);
                     var slit = wall.setValue(TermiteTunnelBlock.OPEN.get(side), true);

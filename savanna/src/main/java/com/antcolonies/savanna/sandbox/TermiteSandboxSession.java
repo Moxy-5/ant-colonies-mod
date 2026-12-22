@@ -33,6 +33,7 @@ import com.antcolonies.savanna.entity.TermiteWorkerEntity;
 import com.antcolonies.savanna.registry.SavannaItems;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.HolderLookup;
@@ -854,17 +855,17 @@ public final class TermiteSandboxSession extends SavedData {
         }
     }
 
-    /** Exact receipts for a parent's tunnel and the unfinished soil immediately above it. No new authority. */
-    public static boolean ownsWorkFace(Level world, Colony parent, BlockPos tunnel) {
-        return workReceipts(world, parent, tunnel, true);
+    /** Exact receipts for a parent's tunnel and its adjacent unfinished soil on the claimed side. */
+    public static boolean ownsWorkFace(Level world, Colony parent, BlockPos tunnel, Direction side) {
+        return side != Direction.DOWN && workReceipts(world, parent, tunnel, tunnel.relative(side));
     }
 
-    /** Restoration may close our own aperture even when somebody has replaced the soil above. */
+    /** Restoration may close our own aperture even when somebody has replaced the adjacent soil. */
     public static boolean ownsWorkWall(Level world, Colony parent, BlockPos tunnel) {
-        return workReceipts(world, parent, tunnel, false);
+        return workReceipts(world, parent, tunnel, null);
     }
 
-    private static boolean workReceipts(Level world, Colony parent, BlockPos tunnel, boolean requireSoil) {
+    private static boolean workReceipts(Level world, Colony parent, BlockPos tunnel, @Nullable BlockPos face) {
         if (!(world instanceof ServerLevel level) || parent.getId().version() != 8) return false;
         var session = level.getDataStorage().get(FACTORY, DATA_NAME);
         if (session == null || !session.matchesParent(level, parent)) return false;
@@ -874,12 +875,12 @@ public final class TermiteSandboxSession extends SavedData {
         var wall = level.getBlockState(tunnel);
         if (!wall.is(com.antcolonies.savanna.registry.SavannaBlocks.TERMITE_TUNNEL.get())
                 || !home.masonry.matches(tunnel, wall) || !manager.matches(tunnel, wall)) return false;
-        if (!requireSoil) return true;
-        var top = tunnel.above();
-        var soil = level.getBlockState(top);
+        if (face == null) return true;
+        if (!LandReady.at(level, face)) return false;
+        var soil = level.getBlockState(face);
         return soil.is(com.antcolonies.savanna.registry.SavannaBlocks.TERMITE_MOUND.get())
                 && !com.antcolonies.savanna.block.TermiteMoundBlock.isFinished(soil)
-                && home.masonry.matches(top, soil) && manager.matches(top, soil);
+                && home.masonry.matches(face, soil) && manager.matches(face, soil);
     }
 
     private boolean matchesPress(ServerLevel level, BlockPos pos, BlockState state) {
