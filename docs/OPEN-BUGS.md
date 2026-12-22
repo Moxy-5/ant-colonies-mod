@@ -106,7 +106,7 @@ Hard to notice, or it needs an unusual case.
 - **592** For a split second one leg of the digging spider flicks to its other bend, on its first way down and a couple of the later climbs up.
 - **617** A buffalo walking round the end of a wall pokes its head and horns into the wall for about a second.
 - **635** In raids, four or five ants sometimes go for the same termite where at most three should; now seen in three tests.
-- **643** pythons in the world do catch young warthogs now, but rarely: many families graze right by their burrow, and the swallow needs flat ground.
+- **643** pythons in the world caught young warthogs far too seldom; they are now bigger, lie right by the burrow and hunt at dawn too. The new count: SOAK-RESULT-HERE
 - **651** the water bug's feet shuffle along the ground when it crawls on land; a small looks fault in its crawl animation, asked of Neon.
 - **690** Where the boughs of two trees cross, new land is probably short of a block of wood now and then
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*

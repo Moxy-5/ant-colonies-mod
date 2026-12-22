@@ -71,9 +71,14 @@ final class RockPythonHunt {
     static final long WAIT_UNTIL = 12500L;
     /** Its second hunt of the day: from 4:30, to lie by the burrow as the family comes out at 7:00, till 7:50. */
     static final long MORNING_FROM = 22500L, MORNING_UNTIL = 1850L;
-    /** A spot by the burrow lies this far from the way in (blocks; all within {@link #BY_SPOT} and {@link #LURE_REACH} of it), and the young's heading there is tried turned so much (degrees). */
+    /** A spot by the burrow lies this far from the way in (blocks; all within {@link #BY_SPOT} and {@link #LURE_REACH} of it). */
     static final double[] DOOR_SPOTS = {2.9, 2.0};
-    static final float[] DOOR_TURNS = {0.0F, 60.0F, -60.0F};
+    /**
+     * The young's heading on a spot is tried turned so much from its way home (degrees): drawn onto its spot it turns
+     * whichever way it needs. All round, 2026-12-21: on uneven ground, with the way home alone, 20 hunts with prey in reach
+     * found 5 spots.
+     */
+    static final float[] TURNS = {0.0F, 45.0F, -45.0F, 90.0F, -90.0F, 135.0F, -135.0F, 180.0F};
     /** Full this many days after a piglet, and after a teen. */
     static final int PIGLET_DAYS = 3, TEEN_DAYS = 6;
     /** It looks for a family to hunt this often (ticks), and gives up for the evening after this many spots it could not reach. */
@@ -131,7 +136,11 @@ final class RockPythonHunt {
     static final java.util.Map<String, Integer> TALLY = new java.util.concurrent.ConcurrentHashMap<>();
 
     static void tally(String what) {
-        TALLY.merge(what, 1, Integer::sum);
+        tally(what, 1);
+    }
+
+    private static void tally(String what, int much) {
+        TALLY.merge(what, much, Integer::sum);
     }
 
     RockPythonHunt(RockPythonEntity p) {
@@ -295,11 +304,13 @@ final class RockPythonHunt {
             }
             WarthogEntity lead = WarthogDen.leader(prey);
             Vec3 in = WarthogDen.entry(site);
+            long began = System.nanoTime();
             Plan plan = doorSpot(site, in, flat(in, lead != null ? lead : prey), duetFor(p, prey), prey);
             tally(plan != null ? "spots by the burrow" : "searches: none by the burrow");
             if (plan == null && !dawn()) {
                 plan = spotOn(site, in, wayHome(lead != null ? lead : prey, in), duetFor(p, prey), prey);
             }
+            tally("time: microseconds searching", (int) ((System.nanoTime() - began) / 1000L));
             if (plan != null) {
                 sensedAt = p.tickCount;
                 tally("spots found");
@@ -384,15 +395,13 @@ final class RockPythonHunt {
                     int y = GroundTop.y(p.level(), Mth.floor(sx), Mth.floor(sz));
                     float home = (float) (Mth.atan2(-oz, -ox) * Mth.RAD_TO_DEG) - 90.0F;   // the young heads home
                     Vec3 spot = new Vec3(sx, y, sz);
-                    Duets.Stage st = Duets.Stage.onB(d, spot, home, size);
-                    if (!Duets.fits(d, st, p, prey, e -> e instanceof WarthogEntity)) {
-                        continue;
+                    for (float turn : TURNS) {
+                        Duets.Stage st = Duets.Stage.onB(d, spot, home + turn, size);
+                        Plan plan = planAt(site, st, d, size, spot);
+                        if (inTime(plan.from(), far - k) && Duets.fits(d, st, p, prey, e -> e instanceof WarthogEntity)) {
+                            return plan;
+                        }
                     }
-                    Plan plan = planAt(site, st, d, size, spot);
-                    if (!inTime(plan.from(), far - k)) {
-                        continue;
-                    }
-                    return plan;
                 }
             }
             done += leg;
@@ -439,7 +448,7 @@ final class RockPythonHunt {
                     continue;
                 }
                 float home = (float) (Mth.atan2(-oz, -ox) * Mth.RAD_TO_DEG) - 90.0F;
-                for (float turn : DOOR_TURNS) {              // (drawn onto its spot the young one turns whichever way it needs)
+                for (float turn : TURNS) {
                     Duets.Stage st = Duets.Stage.onB(d, spot, home + turn, size);
                     Plan plan = planAt(site, st, d, size, spot);
                     if (missed.stream().noneMatch(m -> m.from().distanceTo(plan.from()) < 3.0 || m.head().distanceTo(plan.head()) < 1.5)
