@@ -12,7 +12,7 @@ This file is ten rules and a page of facts. Keep it that way: no status, no date
    - Watch your own work the same way. Notice when you are adding paperwork, tests, rules or steps that cost more than they give, and propose cutting them. These ten rules included.
    - The user still decides. Give your view and a recommendation, follow the call, and do not reargue it unless something new turns up.
 
-2. **The vision.** Ants and termites are strictly real: do what the real species does, and know the real behaviour and numbers. Every other animal and plant is fun first: generalized, good-looking in Minecraft, inspired by real life, no source checking. Either way it has to work in the real game (slopes, chunk loading, many mobs, the 20-minute day), and numbers have to fit each other in play (a food chain must not crash or lag).
+2. **The vision.** Ants and termites are strictly real: do what the real species does, and know the real behaviour and numbers. Every other animal and plant is fun first: generalized, good-looking in Minecraft, inspired by real life, no source checking. Either way it has to work in the real game (slopes, chunk loading, many mobs, the 20-minute day), and numbers have to fit each other in play (a food chain must not crash or lag). Animations are art: real story, whole body, clear picture, made the way `docs/ANIMATION-GUIDE.md` says; read it before making or changing one.
 
 3. **Claude decides the small things.** Looks, numbers, timings and small behaviours are Claude's picks; say which were picks in the report. Ask the user only when a choice changes how the game plays or looks in a big way, one or two questions at most. The user tests by playing and reports only bugs: moving on without a bug report means it passed.
 
@@ -27,7 +27,7 @@ This file is ten rules and a page of facts. Keep it that way: no status, no date
    - Game tests: run only the narrowest category that covers the change (a new animal: its own category). A full run only when the user says so.
    - A new animal or plant gets about five game tests: it spawns or is laid by itself (spawn eggs and `/summon` skip the world's own checks, so prove it the world's way); it survives save and load; one for each behaviour that could break unseen (away from the player, over days, a crash or hang). None for what the user sees at a glance: clips, poses, looks, paces, routines.
    - A test that fails now and then while the game is right is deleted and named in the report. No flaky list.
-   - Animations: check a clip offline once (`python tools/clip_check.py`), and only if Claude made or changed it. No in-game films unless the user asks.
+   - Animations: only clips Claude made or changed are checked, offline (`python tools/clip_check.py`, and the guide's close look). No in-game films unless the user asks.
 
 8. **Report in plain words.** A few sentences on what changed, exactly how to test it in the game (what to summon, where to go, what to look for), which branch `C:\Ant Mod` is on, and what is unsure. Explain any technical term. Never present a guess as a fact.
 
