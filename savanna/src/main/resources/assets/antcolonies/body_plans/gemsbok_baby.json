@@ -1,0 +1,373 @@
+{
+ "model": "gemsbok_baby",
+ "about": "Gemsbok calf: Neon's small model on the grown one's 33-bone rig, made at a newborn's size (0.63 of a grown one; here size 1 is the model's own size). It plays the same clip file; a clip of its own is named calf_*.",
+ "family": "upright_four_legs",
+ "root": "root",
+ "forebody": "chest",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "jaw"
+  ]
+ },
+ "chain": [
+  "head",
+  "neck_mid",
+  "neck_base",
+  "chest",
+  "body",
+  "hips",
+  "tail_base",
+  "tail_mid",
+  "tail_tip"
+ ],
+ "legs": {
+  "l1": [
+   "fl_upper",
+   "fl_lower",
+   "fl_hoof"
+  ],
+  "r1": [
+   "fr_upper",
+   "fr_lower",
+   "fr_hoof"
+  ],
+  "l2": [
+   "bl_thigh",
+   "bl_gaskin",
+   "bl_shin",
+   "bl_hoof"
+  ],
+  "r2": [
+   "br_thigh",
+   "br_gaskin",
+   "br_shin",
+   "br_hoof"
+  ]
+ },
+ "gaits": {
+  "about": "The game picks its gait in GemsbokEntity.animate by its own numbers and does not read these yet: 'from', 'min' and 'max' are those same numbers in this plan's units. checks.walks holds the strides measured from the clips (the middle speed of the planted hooves, all four, 2026-12-22).",
+  "order": [
+   "animation.gemsbok.walk",
+   "animation.gemsbok.trot",
+   "animation.gemsbok.gallop"
+  ],
+  "animation.gemsbok.walk": {
+   "min": 0.7,
+   "max": 2.6
+  },
+  "animation.gemsbok.trot": {
+   "from": 22.2,
+   "min": 0.7,
+   "max": 1.4
+  },
+  "animation.gemsbok.gallop": {
+   "from": 48.4,
+   "min": 0.85,
+   "max": 1.6
+  }
+ },
+ "postures": {
+  "standing": {
+   "hold": "animation.gemsbok.idle"
+  },
+  "lying": {
+   "hold": "animation.gemsbok.rest_loop",
+   "down": "animation.gemsbok.rest_start",
+   "up": [
+    "animation.gemsbok.rest_end"
+   ],
+   "clips": [
+    "animation.gemsbok.sleep_loop"
+   ]
+  },
+  "held": {
+   "hold": "animation.gemsbok.calf_held_down",
+   "down": "animation.gemsbok.calf_held_sink",
+   "up": [
+    "animation.gemsbok.rest_end"
+   ]
+  }
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "chest": "chest",
+  "hips": "hips",
+  "neck_base": "neck_base",
+  "neck_mid": "neck_mid",
+  "head": "head",
+  "jaw": "jaw",
+  "tongue": "tongue",
+  "pupil_l": "pupil_l",
+  "pupil_r": "pupil_r",
+  "lid_l": "lid_l",
+  "lid_r": "lid_r",
+  "ear_l": "ear_l",
+  "ear_r": "ear_r",
+  "horns": "horns",
+  "fl_upper": "fl_upper",
+  "fl_lower": "fl_lower",
+  "fl_hoof": "fl_hoof",
+  "fr_upper": "fr_upper",
+  "fr_lower": "fr_lower",
+  "fr_hoof": "fr_hoof",
+  "bl_thigh": "bl_thigh",
+  "bl_gaskin": "bl_gaskin",
+  "bl_shin": "bl_shin",
+  "bl_hoof": "bl_hoof",
+  "br_thigh": "br_thigh",
+  "br_gaskin": "br_gaskin",
+  "br_shin": "br_shin",
+  "br_hoof": "br_hoof",
+  "tail_base": "tail_base",
+  "tail_mid": "tail_mid",
+  "tail_tip": "tail_tip"
+ },
+ "checks": {
+  "about": "Offline checks (tools/clip_check.py). The 15 clips that were there first are Neon's and are left as they are; the faults the checker finds in them are listed in docs/plans/gemsbok.md. px: the calf's model is made at a newborn's own size, so its pixel is a sixteenth of a block too.",
+  "px": 0.0625,
+  "animations": "gemsbok",
+  "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/GemsbokEntity.java",
+  "blend": 4,
+  "feet_parts": [
+   "hoof"
+  ],
+  "feet_free": [
+   "animation.gemsbok.walk",
+   "animation.gemsbok.trot",
+   "animation.gemsbok.gallop",
+   "animation.gemsbok.horn_threat",
+   "animation.gemsbok.horn_charge",
+   "animation.gemsbok.horn_gore",
+   "animation.gemsbok.rest_start",
+   "animation.gemsbok.rest_loop",
+   "animation.gemsbok.sleep_loop",
+   "animation.gemsbok.rest_end",
+   "animation.gemsbok.death",
+   "animation.gemsbok.death_grown",
+   "animation.gemsbok.calf_held_sink",
+   "animation.gemsbok.calf_held_down",
+   "animation.gemsbok.calf_death_down",
+   "animation.gemsbok.calf_play"
+  ],
+  "tuck_ok": [
+   "animation.gemsbok.rest_start",
+   "animation.gemsbok.rest_loop",
+   "animation.gemsbok.sleep_loop",
+   "animation.gemsbok.rest_end",
+   "animation.gemsbok.death",
+   "animation.gemsbok.death_grown",
+   "animation.gemsbok.calf_held_sink",
+   "animation.gemsbok.calf_held_down",
+   "animation.gemsbok.calf_death_down",
+   "animation.gemsbok.calf_play"
+  ],
+  "feet_up_ok": {
+   "animation.gemsbok.rest_start": "*",
+   "animation.gemsbok.rest_loop": "*",
+   "animation.gemsbok.sleep_loop": "*",
+   "animation.gemsbok.rest_end": "*",
+   "animation.gemsbok.death": "*",
+   "animation.gemsbok.death_grown": "*",
+   "animation.gemsbok.calf_held_sink": "*",
+   "animation.gemsbok.calf_held_down": "*",
+   "animation.gemsbok.calf_death_down": "*",
+   "animation.gemsbok.calf_play": "*"
+  },
+  "body_bones": [
+   "chest",
+   "body",
+   "hips"
+  ],
+  "walks": {
+   "animation.gemsbok.walk": 7.9,
+   "animation.gemsbok.trot": 29.2,
+   "animation.gemsbok.gallop": 60.6,
+   "animation.gemsbok.horn_charge": 64.3
+  },
+  "switches": [
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.walk"
+   ],
+   [
+    "animation.gemsbok.walk",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.walk",
+    "animation.gemsbok.trot"
+   ],
+   [
+    "animation.gemsbok.trot",
+    "animation.gemsbok.walk"
+   ],
+   [
+    "animation.gemsbok.trot",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.gallop",
+    "animation.gemsbok.trot"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.gallop",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.graze"
+   ],
+   [
+    "animation.gemsbok.graze",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.drink"
+   ],
+   [
+    "animation.gemsbok.drink",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.horn_threat"
+   ],
+   [
+    "animation.gemsbok.horn_threat",
+    "animation.gemsbok.horn_charge"
+   ],
+   [
+    "animation.gemsbok.horn_charge",
+    "animation.gemsbok.horn_gore"
+   ],
+   [
+    "animation.gemsbok.horn_gore",
+    "animation.gemsbok.horn_threat"
+   ],
+   [
+    "animation.gemsbok.horn_gore",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.graze",
+    "animation.gemsbok.walk"
+   ],
+   [
+    "animation.gemsbok.graze",
+    "animation.gemsbok.gallop"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.death"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.calf_held_sink"
+   ],
+   [
+    "animation.gemsbok.walk",
+    "animation.gemsbok.calf_held_sink"
+   ],
+   [
+    "animation.gemsbok.gallop",
+    "animation.gemsbok.calf_held_sink"
+   ],
+   [
+    "animation.gemsbok.rest_loop",
+    "animation.gemsbok.calf_held_down"
+   ],
+   [
+    "animation.gemsbok.calf_held_sink",
+    "animation.gemsbok.calf_held_down"
+   ],
+   [
+    "animation.gemsbok.calf_held_down",
+    "animation.gemsbok.rest_end"
+   ],
+   [
+    "animation.gemsbok.calf_held_down",
+    "animation.gemsbok.calf_death_down"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.calf_play"
+   ],
+   [
+    "animation.gemsbok.calf_play",
+    "animation.gemsbok.idle"
+   ]
+  ]
+ },
+ "spots": {
+  "about": "Where a hunter grips a calf, measured on the calf's own model (drawn at its own size, so size 1; not the grown plan's 'young'). The rump on the right of the tail's root (its held clips are made as if the weight hangs on the right haunch), the middle of the neck from the front sides, the flanks just before the thighs. Its horns sweep the ground before and beside its head while it is held: a hunter at the neck comes from the side, never from ahead. The clips made for it to be held in are held_sink and held_down (tools/gemsbok_anims.py). tools/spots.py writes the table from this; the pairs are added by who makes the hunter's side.",
+  "skin": [
+   "body",
+   "hips",
+   "neck_base",
+   "neck_mid"
+  ],
+  "clips": [
+   "animation.gemsbok.idle",
+   "animation.gemsbok.calf_held_sink",
+   "animation.gemsbok.calf_held_down",
+   "animation.gemsbok.rest_loop",
+   "animation.gemsbok.rest_end",
+   "animation.gemsbok.death",
+   "animation.gemsbok.calf_death_down"
+  ],
+  "at": {
+   "rump": {
+    "bone": "hips",
+    "from": [
+     -1.5,
+     12.9,
+     5.6
+    ],
+    "out": 180
+   },
+   "neck_left": {
+    "bone": "neck_base",
+    "from": [
+     0,
+     14.2,
+     -5.7
+    ],
+    "out": 60
+   },
+   "neck_right": {
+    "bone": "neck_base",
+    "from": [
+     0,
+     14.2,
+     -5.7
+    ],
+    "out": -60
+   },
+   "flank_left": {
+    "bone": "hips",
+    "from": [
+     0,
+     12.3,
+     4.4
+    ],
+    "out": 90
+   },
+   "flank_right": {
+    "bone": "hips",
+    "from": [
+     0,
+     12.3,
+     4.4
+    ],
+    "out": -90
+   }
+  }
+ }
+}
