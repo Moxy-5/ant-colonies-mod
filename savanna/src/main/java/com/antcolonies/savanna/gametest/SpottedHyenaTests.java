@@ -108,6 +108,27 @@ public class SpottedHyenaTests {
         });
     }
 
+    /** A lion comes to one alone at its meal: it leaves the carcass and runs (it crashed the game: R20-1). */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "hyenamealfright")
+    public static void aHyenaFrightenedOffItsMealRuns(GameTestHelper helper) {
+        TestClock.still(helper, 23.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 20);
+        SpottedHyenaEntity h = clan(helper, 24, 10, 1).get(0);
+        Vec3 at = helper.absoluteVec(new Vec3(18.5, FEET, 10.5));
+        RemainsEntity carcass = RemainsEntity.leave(helper.getLevel(), RemainsEntity.Kind.IMPALA, at, 0.0F, 1.0F, 0);
+        int full = carcass.bitesLeft();
+        LionEntity[] lion = {null};
+        helper.onEachTick(() -> {
+            if (lion[0] == null && carcass.bitesLeft() < full) {
+                lion[0] = lion(helper, 8, 10);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(lion[0] != null, "it never ate; " + h.about());
+            helper.assertTrue(h.frightened() && h.distanceTo(lion[0]) > 16.0F, "it does not run; " + h.about());
+        });
+    }
+
     /** One alone runs from a lion standing 9 blocks off. */
     @GameTest(template = "arena", timeoutTicks = 500, skyAccess = true, batch = "hyenalone")
     public static void aLoneHyenaRunsFromALion(GameTestHelper helper) {

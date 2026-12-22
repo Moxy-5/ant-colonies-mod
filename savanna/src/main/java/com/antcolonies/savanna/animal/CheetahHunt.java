@@ -50,7 +50,7 @@ final class CheetahHunt extends Goal {
 
     CheetahHunt(CheetahEntity c) {
         this.c = c;
-        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
     @Override
@@ -75,6 +75,7 @@ final class CheetahHunt extends Goal {
 
     @Override
     public void start() {
+        com.antcolonies.savanna.watch.WildTally.note(c, "hunt begun");
         go(NEAR_UP);
     }
 
@@ -101,6 +102,7 @@ final class CheetahHunt extends Goal {
     /** The hunt has failed: spent from a sprint it brakes and lies panting; the next try waits. */
     private void giveUp(String why) {
         SavannaMod.LOGGER.info("[cheetah] {} gives up at {}: {}", c.getId(), c.blockPosition().toShortString(), why);
+        com.antcolonies.savanna.watch.WildTally.note(c, "gives up: " + why.replaceAll("[0-9][0-9.]*", "n"));
         c.nextTry = c.level().getGameTime() + (c.eager ? TRY_AGAIN_EAGER : TRY_AGAIN);
         if (step == CHASE) {
             c.getNavigation().stop();

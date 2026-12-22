@@ -1,0 +1,305 @@
+Wildlife count: 4 servers, 8 game day(s) each, Mon Dec 21 14:22:33 PST 2026
+
+=== server 1 (seed 8675309) ===
+Wildlife count, seed 8675309, antcolonies:dry_savanna
+[day 0.00, 07:12] Place 1 at -408, 64, -120 in antcolonies:dry_savanna, 272 blocks a side; 8 game days
+[day 0.00, 07:12] CENSUS start: african_rock_python 1+1, buffalo 12+1, cheetah 1+0, impala 23+3, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 6+2, warthog 8+21, (grown+young); 13 outside the live land; 0.0 ms a tick
+[day 0.00, 07:12]   herds: buffalo -261, 71, -38 = 5+0; buffalo -443, 70, -217 = 3+0; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 6+0; impala -392, 72, -248 = 7+2; impala -536, 74, -120 = 7+1; warthog -263, 71, -294 = 1+3; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 1+4; warthog -420, 71, -12 = 1+4; warthog -469, 72, -261 = 1+4; warthog -555, 71, -53 = 1+3; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 0.00, 07:12]   days since each lioness ate: 0.4 (den -572, 70, -176) 0.4 (den -572, 70, -176) 0.4 (den -572, 70, -176)
+[day 0.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+1, cheetah 1+0, impala 23+3, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 6+2, warthog 8+21, (grown+young); 19 outside the live land; 11.5 ms a tick
+[day 0.95, 06:00]   herds: buffalo -261, 71, -38 = 5+0; buffalo -443, 70, -217 = 3+0; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 6+0; impala -392, 72, -248 = 7+2; impala -536, 74, -120 = 7+1; warthog -263, 71, -294 = 1+3; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 1+4; warthog -420, 71, -12 = 1+4; warthog -469, 72, -261 = 1+4; warthog -555, 71, -53 = 1+3; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 0.95, 06:00]   days since each lioness ate: 1.1 (den -572, 70, -176) 0.8 (den -572, 70, -176) 0.8 (den -572, 70, -176)
+[day 1.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+1, cheetah 1+0, impala 23+3, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 6+2, warthog 8+21, (grown+young); 19 outside the live land; 11.4 ms a tick
+[day 1.95, 06:00]   herds: buffalo -261, 71, -38 = 5+0; buffalo -443, 70, -217 = 3+0; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 6+0; impala -392, 72, -248 = 7+2; impala -536, 74, -120 = 7+1; warthog -263, 71, -294 = 1+3; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 1+4; warthog -420, 71, -12 = 1+4; warthog -469, 72, -261 = 1+4; warthog -555, 71, -53 = 1+3; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 1.95, 06:00]   days since each lioness ate: 1.1 (den -572, 70, -176) 0.8 (den -572, 70, -176) 0.8 (den -572, 70, -176)
+[day 1.95, 06:01] + buffalo (young female) born at -438, 70, -228
+[day 1.95, 06:01] + buffalo (young female) born at -457, 72, -233
+[day 1.95, 06:04] + buffalo (young male) born at -233, 74, -49
+[day 1.95, 06:04] + buffalo (young female) born at -229, 74, -53
+[day 1.96, 06:18] - impala (grown female) vanished at -339, 71, -175
+[day 2.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+5, cheetah 1+0, impala 22+3, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 6+2, warthog 8+21, (grown+young); 19 outside the live land; 11.4 ms a tick
+[day 2.95, 06:00]   herds: buffalo -261, 71, -38 = 5+2; buffalo -443, 70, -217 = 3+2; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 5+0; impala -392, 72, -248 = 7+2; impala -536, 74, -120 = 7+1; warthog -263, 71, -294 = 1+3; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 1+4; warthog -420, 71, -12 = 1+4; warthog -469, 72, -261 = 1+4; warthog -555, 71, -53 = 1+3; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 2.95, 06:00]   days since each lioness ate: 1.1 (den -572, 70, -176) 0.8 (den -572, 70, -176) 0.8 (den -572, 70, -176)
+[day 2.99, 07:04] - scrub_hare (grown male) killed by martial_eagle at -423, 71, -89
+[day 3.18, 11:30] + impala (young female) born at -563, 72, -99
+[day 3.18, 11:30] + impala (young male) born at -571, 72, -94
+[day 3.18, 11:30] + impala (young male) born at -573, 72, -100
+[day 3.18, 11:30] + impala (young female) born at -285, 72, -100
+[day 3.18, 11:30] + impala (young female) born at -286, 72, -108
+[day 3.18, 11:30] + impala (young female) born at -283, 72, -100
+[day 3.18, 11:30] + impala (young female) born at -285, 72, -99
+[day 3.18, 11:31] + impala (young female) born at -432, 70, -230
+[day 3.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+5, cheetah 1+0, impala 22+11, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 6+1, warthog 8+21, (grown+young); 19 outside the live land; 7.5 ms a tick
+[day 3.95, 06:00]   herds: buffalo -261, 71, -38 = 5+2; buffalo -443, 70, -217 = 3+2; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 5+4; impala -392, 72, -248 = 7+3; impala -536, 74, -120 = 7+4; warthog -263, 71, -294 = 1+3; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 1+4; warthog -420, 71, -12 = 1+4; warthog -469, 72, -261 = 1+4; warthog -555, 71, -53 = 1+3; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 3.95, 06:00]   days since each lioness ate: 1.1 (den -572, 70, -176) 0.8 (den -572, 70, -176) 0.8 (den -572, 70, -176)
+[day 4.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+5, cheetah 1+0, impala 22+11, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 8+0, warthog 8+21, (grown+young); 21 outside the live land; 11.0 ms a tick
+[day 4.95, 06:00]   herds: buffalo -261, 71, -38 = 5+2; buffalo -443, 70, -217 = 3+2; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 5+4; impala -392, 72, -248 = 7+3; impala -536, 74, -120 = 7+4; warthog -263, 71, -294 = 1+3; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 1+4; warthog -420, 71, -12 = 1+4; warthog -469, 72, -261 = 1+4; warthog -555, 71, -53 = 1+3; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 4.95, 06:00]   days since each lioness ate: 1.1 (den -572, 70, -176) 0.8 (den -572, 70, -176) 0.8 (den -572, 70, -176)
+[day 5.42, 17:14] - scrub_hare (grown female) killed by martial_eagle at -374, 71, -174
+[day 5.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+5, cheetah 1+0, impala 22+11, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 7+0, warthog 8+21, (grown+young); 22 outside the live land; 10.6 ms a tick
+[day 5.95, 06:00]   herds: buffalo -261, 71, -38 = 5+2; buffalo -443, 70, -217 = 3+2; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 5+4; impala -392, 72, -248 = 7+3; impala -536, 74, -120 = 7+4; warthog -263, 71, -294 = 1+3; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 1+4; warthog -420, 71, -12 = 1+4; warthog -469, 72, -261 = 1+4; warthog -555, 71, -53 = 1+3; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 5.95, 06:00]   days since each lioness ate: 1.1 (den -572, 70, -176) 0.8 (den -572, 70, -176) 0.8 (den -572, 70, -176)
+[day 6.26, 13:26] - warthog (teen male) died of inWall at -366, 68, -153
+[day 6.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+5, cheetah 1+0, impala 22+11, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 8+0, warthog 11+17, (grown+young); 22 outside the live land; 10.0 ms a tick
+[day 6.95, 06:00]   herds: buffalo -261, 71, -38 = 5+2; buffalo -443, 70, -217 = 3+2; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 5+4; impala -392, 72, -248 = 7+3; impala -536, 74, -120 = 7+4; warthog -263, 71, -294 = 1+3; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 4+0; warthog -420, 71, -12 = 1+4; warthog -469, 72, -261 = 1+4; warthog -555, 71, -53 = 1+3; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 6.95, 06:00]   days since each lioness ate: 1.1 (den -572, 70, -176) 0.8 (den -572, 70, -176) 0.8 (den -572, 70, -176)
+[day 7.21, 12:10] + impala (young male) born at -451, 70, -223
+[day 7.35, 15:42] + buffalo (young female) born at -258, 71, -48
+[day 7.94, 05:49] + buffalo (young female) born at -454, 72, -231
+[day 7.94, 05:49] + buffalo (young male) born at -446, 72, -239
+[day 7.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+8, cheetah 1+0, impala 22+12, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 8+0, warthog 24+4, (grown+young); 24 outside the live land; 8.8 ms a tick
+[day 7.95, 06:00]   herds: buffalo -261, 71, -38 = 5+3; buffalo -443, 70, -217 = 3+4; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 5+4; impala -392, 72, -248 = 7+4; impala -536, 74, -120 = 7+4; warthog -263, 71, -294 = 3+1; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 6+0; warthog -420, 71, -12 = 5+0; warthog -469, 72, -261 = 3+0; warthog -555, 71, -53 = 4+0; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 7.95, 06:00]   days since each lioness ate: 1.1 (den -572, 70, -176) 0.8 (den -572, 70, -176) 0.8 (den -572, 70, -176)
+[day 8.00, 07:12] CENSUS end: african_rock_python 1+1, buffalo 16+4, cheetah 1+0, impala 22+12, lion 2+0, lioness 3+0, martial_eagle 2+0, scrub_hare 8+0, warthog 24+4, (grown+young); 25 outside the live land; 9.8 ms a tick
+[day 8.00, 07:12]   herds: buffalo -261, 71, -38 = 7+1; buffalo -443, 70, -217 = 5+2; buffalo -604, 70, -135 = 4+1; impala -216, 72, -216 = 3+0; impala -312, 70, -72 = 5+4; impala -392, 72, -248 = 7+4; impala -536, 74, -120 = 7+4; warthog -263, 71, -294 = 3+1; warthog -317, 72, 5 = 1+0; warthog -373, 71, -153 = 6+0; warthog -420, 71, -12 = 5+0; warthog -469, 72, -261 = 3+0; warthog -555, 71, -53 = 4+0; warthog -598, 72, 60 = 1+3; warthog -616, 72, -285 = 1+0;
+[day 8.00, 07:12]   days since each lioness ate: 1.1 (den -572, 70, -176) 0.8 (den -572, 70, -176) 0.8 (den -572, 70, -176)
+TOTALS
+  african_rock_python | sent by the spawner | 2
+  buffalo | born | 7
+  cheetah | gives up: its prey is off (n blocks) | 1
+  cheetah | hunt begun | 2
+  cheetah | sent by the spawner | 1
+  impala | born | 9
+  impala | vanished | 1
+  martial_eagle | gives up in LINING_UP | 4
+  martial_eagle | gives up in STOOPING | 1
+  martial_eagle | hunt begun | 13
+  martial_eagle | misses | 6
+  scrub_hare | killed by martial_eagle | 2
+  scrub_hare | sent by the spawner | 10
+  warthog | died of inWall | 1
+  python hunts: {evenings with a spot found=1, evenings with young of its size near=1, lay in wait=1, nobody came=1, spots found=1}
+
+=== server 2 (seed 20261105) ===
+Wildlife count, seed 20261105, minecraft:savanna
+[day 0.00, 07:12] Place 1 at 7304, 64, 6632 in minecraft:savanna, 272 blocks a side; 8 game days
+[day 0.00, 07:12] CENSUS start: african_rock_python 2+0, buffalo 12+0, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 24+4, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+0, martial_eagle_chick 0+2, scrub_hare 6+2, warthog 8+24, (grown+young); 19 outside the live land; 0.0 ms a tick
+[day 0.00, 07:12]   herds: buffalo 7275, 71, 6630 = 3+0; buffalo 7355, 71, 6486 = 5+0; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+3; impala 7320, 70, 6760 = 6+1; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 3+0; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 1+4; warthog 7237, 71, 6712 = 1+4; warthog 7276, 72, 6582 = 1+3; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 1+4; warthog 7460, 71, 6742 = 1+3; warthog 7467, 72, 6505 = 1+3;
+[day 0.00, 07:12]   days since each lioness ate: 2.0 (den 7330, 71, 6661) 2.0 (den 7330, 71, 6661) 2.0 (den 7330, 71, 6661) 1.2 (den 7410, 72, 6483) 1.2 (den 7410, 72, 6483) 1.2 (den 7410, 72, 6483)
+[day 0.42, 17:21] - scrub_hare (grown female) killed by martial_eagle at 7361, 72, 6536
+[day 0.46, 18:20] - warthog (young female) vanished at 7393, 72, 6609
+[day 0.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 12+0, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 24+4, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+0, martial_eagle_chick 0+2, scrub_hare 5+2, warthog 8+23, (grown+young); 27 outside the live land; 14.0 ms a tick
+[day 0.95, 06:00]   herds: buffalo 7275, 71, 6630 = 3+0; buffalo 7355, 71, 6486 = 5+0; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+3; impala 7320, 70, 6760 = 6+1; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 3+0; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 1+4; warthog 7237, 71, 6712 = 1+4; warthog 7276, 72, 6582 = 1+3; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 1+3; warthog 7460, 71, 6742 = 1+3; warthog 7467, 72, 6505 = 1+3;
+[day 0.95, 06:00]   days since each lioness ate: 3.0 (den 7330, 71, 6661) 3.0 (den 7330, 71, 6661) 3.0 (den 7330, 71, 6661) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483)
+[day 0.99, 06:52] - scrub_hare (grown male) killed by martial_eagle at 7420, 72, 6517
+[day 1.26, 13:30] - scrub_hare (grown male) vanished, last hurt by crocodile at 7305, 62, 6700
+[day 1.84, 03:18] - martial_eagle_chick (grown female) vanished at 7380, 85, 6617
+[day 1.84, 03:19] + martial_eagle (teen female) born at 7380, 85, 6617
+[day 1.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 12+0, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 24+4, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+1, martial_eagle_chick 0+1, scrub_hare 4+2, warthog 8+23, (grown+young); 28 outside the live land; 14.0 ms a tick
+[day 1.95, 06:00]   herds: buffalo 7275, 71, 6630 = 3+0; buffalo 7355, 71, 6486 = 5+0; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+3; impala 7320, 70, 6760 = 6+1; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 3+0; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 1+4; warthog 7237, 71, 6712 = 1+4; warthog 7276, 72, 6582 = 1+3; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 1+3; warthog 7460, 71, 6742 = 1+3; warthog 7467, 72, 6505 = 1+3;
+[day 1.95, 06:00]   days since each lioness ate: 4.0 (den 7330, 71, 6661) 4.0 (den 7330, 71, 6661) 4.0 (den 7330, 71, 6661) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483)
+[day 1.95, 06:03] + buffalo (young male) born at 7367, 71, 6489
+[day 1.95, 06:04] + buffalo (young male) born at 7364, 72, 6483
+[day 1.96, 06:10] + buffalo (young female) born at 7250, 72, 6620
+[day 1.96, 06:12] + buffalo (young male) born at 7246, 72, 6634
+[day 1.98, 06:43] - scrub_hare (grown female) killed by martial_eagle at 7417, 72, 6557
+[day 2.47, 18:26] - impala (grown male) killed by crocodile at 7337, 62, 6700
+[day 2.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 12+4, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 23+4, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+1, martial_eagle_chick 0+1, scrub_hare 5+2, warthog 8+23, (grown+young); 28 outside the live land; 10.6 ms a tick
+[day 2.95, 06:00]   herds: buffalo 7275, 71, 6630 = 3+2; buffalo 7355, 71, 6486 = 5+2; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+3; impala 7320, 70, 6760 = 6+1; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 2+0; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 1+4; warthog 7237, 71, 6712 = 1+4; warthog 7276, 72, 6582 = 1+3; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 1+3; warthog 7460, 71, 6742 = 1+3; warthog 7467, 72, 6505 = 1+3;
+[day 2.95, 06:00]   days since each lioness ate: 5.0 (den 7330, 71, 6661) 5.0 (den 7330, 71, 6661) 5.0 (den 7330, 71, 6661) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483)
+[day 3.18, 11:30] + impala (young female) born at 7205, 72, 6652
+[day 3.18, 11:30] + impala (young female) born at 7203, 72, 6658
+[day 3.18, 11:30] + impala (young female) born at 7203, 72, 6654
+[day 3.18, 11:30] + impala (young male) born at 7328, 71, 6753
+[day 3.18, 11:30] + impala (young male) born at 7322, 70, 6754
+[day 3.18, 11:30] + impala (young male) born at 7330, 71, 6758
+[day 3.18, 11:30] + impala (young female) born at 7330, 71, 6752
+[day 3.64, 22:37] - martial_eagle_chick (grown male) vanished at 7347, 81, 6528
+[day 3.64, 22:37] + martial_eagle (teen male) born at 7347, 81, 6528
+[day 3.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 12+4, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 23+11, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+2, scrub_hare 8+0, warthog 8+23, (grown+young); 32 outside the live land; 12.4 ms a tick
+[day 3.95, 06:00]   herds: buffalo 7275, 71, 6630 = 3+2; buffalo 7355, 71, 6486 = 5+2; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+6; impala 7320, 70, 6760 = 6+5; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 2+0; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 1+4; warthog 7237, 71, 6712 = 1+4; warthog 7276, 72, 6582 = 1+3; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 1+3; warthog 7460, 71, 6742 = 1+3; warthog 7467, 72, 6505 = 1+3;
+[day 3.95, 06:00]   days since each lioness ate: 6.0 (den 7330, 71, 6661) 6.0 (den 7330, 71, 6661) 6.0 (den 7330, 71, 6661) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483)
+[day 3.98, 06:49] - scrub_hare (grown male) killed by martial_eagle at 7377, 72, 6642
+[day 4.51, 19:28] - impala (young male) killed by crocodile at 7278, 62, 6757
+[day 4.84, 03:18] - martial_eagle (teen female) vanished at 7380, 85, 6617
+[day 4.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 12+4, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 23+10, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+1, scrub_hare 7+0, warthog 8+23, (grown+young); 35 outside the live land; 13.7 ms a tick
+[day 4.95, 06:00]   herds: buffalo 7275, 71, 6630 = 3+2; buffalo 7355, 71, 6486 = 5+2; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+6; impala 7320, 70, 6760 = 6+4; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 2+0; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 1+4; warthog 7237, 71, 6712 = 1+4; warthog 7276, 72, 6582 = 1+3; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 1+3; warthog 7460, 71, 6742 = 1+3; warthog 7467, 72, 6505 = 1+3;
+[day 4.95, 06:00]   days since each lioness ate: 7.0 (den 7330, 71, 6661) 7.0 (den 7330, 71, 6661) 7.0 (den 7330, 71, 6661) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483)
+[day 5.29, 14:13] - impala (grown female) killed by crocodile at 7339, 63, 6730
+[day 5.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 12+4, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 22+10, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+1, scrub_hare 8+0, warthog 8+23, (grown+young); 36 outside the live land; 11.3 ms a tick
+[day 5.95, 06:00]   herds: buffalo 7275, 71, 6630 = 3+2; buffalo 7355, 71, 6486 = 5+2; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+6; impala 7320, 70, 6760 = 5+3; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 2+1; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 1+4; warthog 7237, 71, 6712 = 1+4; warthog 7276, 72, 6582 = 1+3; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 1+3; warthog 7460, 71, 6742 = 1+3; warthog 7467, 72, 6505 = 1+3;
+[day 5.95, 06:00]   days since each lioness ate: 8.0 (den 7330, 71, 6661) 8.0 (den 7330, 71, 6661) 8.0 (den 7330, 71, 6661) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483)
+[day 5.96, 06:10] + buffalo (young female) born at 7257, 72, 6624
+[day 5.96, 06:12] + buffalo (young female) born at 7256, 72, 6628
+[day 6.64, 22:39] - martial_eagle (teen male) vanished at 7344, 82, 6528
+[day 6.73, 00:38] - warthog (teen male) died of inWall at 7276, 69, 6589
+[day 6.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 12+6, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 22+10, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+0, scrub_hare 8+0, warthog 8+22, (grown+young); 36 outside the live land; 13.3 ms a tick
+[day 6.95, 06:00]   herds: buffalo 7275, 71, 6630 = 3+4; buffalo 7355, 71, 6486 = 5+2; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+6; impala 7320, 70, 6760 = 5+3; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 2+1; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 1+4; warthog 7237, 71, 6712 = 1+4; warthog 7276, 72, 6582 = 1+2; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 1+3; warthog 7460, 71, 6742 = 1+3; warthog 7467, 72, 6505 = 1+3;
+[day 6.95, 06:00]   days since each lioness ate: 8.0 (den 7330, 71, 6661) 8.0 (den 7330, 71, 6661) 8.0 (den 7330, 71, 6661) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483)
+[day 7.54, 20:03] - impala (young male) killed by crocodile at 7305, 62, 6713
+[day 7.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 12+6, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 22+9, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+0, scrub_hare 8+0, warthog 23+7, (grown+young); 37 outside the live land; 12.0 ms a tick
+[day 7.95, 06:00]   herds: buffalo 7275, 71, 6630 = 3+4; buffalo 7355, 71, 6486 = 5+2; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+6; impala 7320, 70, 6760 = 5+2; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 2+1; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 5+0; warthog 7237, 71, 6712 = 5+0; warthog 7276, 72, 6582 = 3+0; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 4+0; warthog 7460, 71, 6742 = 2+2; warthog 7467, 72, 6505 = 2+2;
+[day 7.95, 06:00]   days since each lioness ate: 8.0 (den 7330, 71, 6661) 8.0 (den 7330, 71, 6661) 8.0 (den 7330, 71, 6661) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483)
+[day 8.00, 07:12] CENSUS end: african_rock_python 2+0, buffalo 16+2, cheetah 1+0, crocodile 3+0, hippo 7+0, impala 22+9, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 10+0, scrub_hare 8+0, warthog 23+7, (grown+young); 37 outside the live land; 14.8 ms a tick
+[day 8.00, 07:12]   herds: buffalo 7275, 71, 6630 = 5+2; buffalo 7355, 71, 6486 = 7+0; buffalo 7477, 70, 6616 = 4+0; impala 7112, 64, 6824 = 2+0; impala 7208, 72, 6616 = 5+6; impala 7320, 70, 6760 = 5+2; impala 7320, 72, 6424 = 8+0; impala 7464, 71, 6664 = 2+1; warthog 7112, 65, 6743 = 1+3; warthog 7212, 70, 6493 = 2+0; warthog 7237, 71, 6712 = 5+0; warthog 7276, 72, 6582 = 6+0; warthog 7356, 72, 6808 = 1+0; warthog 7395, 72, 6601 = 4+0; warthog 7460, 71, 6742 = 2+2; warthog 7467, 72, 6505 = 2+2;
+[day 8.00, 07:12]   days since each lioness ate: 8.0 (den 7330, 71, 6661) 8.0 (den 7330, 71, 6661) 8.0 (den 7330, 71, 6661) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483) 1.9 (den 7410, 72, 6483)
+TOTALS
+  african_rock_python | sent by the spawner | 2
+  buffalo | born | 6
+  cheetah | gives up: its prey is off (n blocks) | 2
+  cheetah | hunt begun | 2
+  cheetah | sent by the spawner | 1
+  crocodile | sent by the spawner | 3
+  impala | born | 7
+  impala | killed by crocodile | 4
+  lioness | hungry, but no buffalo it may take | 3
+  lioness | hunt begun on a young one | 6
+  lioness | leader gives up in STALK | 6
+  martial_eagle | born | 2
+  martial_eagle | gives up in LINING_UP | 2
+  martial_eagle | hunt begun | 7
+  martial_eagle | misses | 1
+  martial_eagle | vanished | 2
+  martial_eagle_chick | vanished | 2
+  scrub_hare | killed by martial_eagle | 4
+  scrub_hare | sent by the spawner | 13
+  scrub_hare | vanished, last hurt by crocodile | 1
+  warthog | died of inWall | 1
+  warthog | vanished | 1
+  python hunts: {eaten: python_eat_piglet=1, evenings with a spot found=1, evenings with young of its size near=1, lay in wait=1, spots found=1, strikes: python_eat_piglet=1, young drawn onto its spot=1}
+
+=== server 3 (seed 424242) ===
+Wildlife count, seed 424242, antcolonies:dry_savanna
+[day 0.00, 07:12] Place 1 at -3224, 64, 1480 in antcolonies:dry_savanna, 272 blocks a side; 8 game days
+[day 0.00, 07:12] CENSUS start: african_rock_python 2+0, buffalo 13+2, cheetah 1+0, impala 20+6, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 8+13, (grown+young); 23 outside the live land; 0.0 ms a tick
+[day 0.00, 07:12]   herds: buffalo -3211, 71, 1435 = 5+1; buffalo -3224, 70, 1637 = 4+0; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+0; impala -3176, 72, 1656 = 5+2; impala -3224, 71, 1480 = 8+3; warthog -3052, 73, 1463 = 1+3; warthog -3061, 71, 1332 = 1+3; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 1+0; warthog -3205, 73, 1368 = 1+2; warthog -3267, 71, 1586 = 1+2; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 1+0;
+[day 0.00, 07:12]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+[day 0.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 13+2, cheetah 1+0, impala 20+6, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 8+13, (grown+young); 25 outside the live land; 9.4 ms a tick
+[day 0.95, 06:00]   herds: buffalo -3211, 71, 1435 = 5+1; buffalo -3224, 70, 1637 = 4+0; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+0; impala -3176, 72, 1656 = 5+2; impala -3224, 71, 1480 = 8+3; warthog -3052, 73, 1463 = 1+3; warthog -3061, 71, 1332 = 1+3; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 1+0; warthog -3205, 73, 1368 = 1+2; warthog -3267, 71, 1586 = 1+2; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 1+0;
+[day 0.95, 06:00]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+[day 1.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 13+2, cheetah 1+0, impala 20+6, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 8+13, (grown+young); 25 outside the live land; 9.2 ms a tick
+[day 1.95, 06:00]   herds: buffalo -3211, 71, 1435 = 5+1; buffalo -3224, 70, 1637 = 4+0; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+0; impala -3176, 72, 1656 = 5+2; impala -3224, 71, 1480 = 8+3; warthog -3052, 73, 1463 = 1+3; warthog -3061, 71, 1332 = 1+3; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 1+0; warthog -3205, 73, 1368 = 1+2; warthog -3267, 71, 1586 = 1+2; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 1+0;
+[day 1.95, 06:00]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+[day 1.95, 06:01] + buffalo (young female) born at -3201, 72, 1652
+[day 1.95, 06:01] + buffalo (young female) born at -3202, 72, 1654
+[day 1.95, 06:02] + buffalo (young female) born at -3204, 72, 1655
+[day 1.95, 06:06] + buffalo (young male) born at -3222, 71, 1437
+[day 2.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 13+6, cheetah 1+0, impala 20+6, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 8+13, (grown+young); 25 outside the live land; 10.4 ms a tick
+[day 2.95, 06:00]   herds: buffalo -3211, 71, 1435 = 5+2; buffalo -3224, 70, 1637 = 4+3; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+0; impala -3176, 72, 1656 = 5+2; impala -3224, 71, 1480 = 8+3; warthog -3052, 73, 1463 = 1+3; warthog -3061, 71, 1332 = 1+3; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 1+0; warthog -3205, 73, 1368 = 1+2; warthog -3267, 71, 1586 = 1+2; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 1+0;
+[day 2.95, 06:00]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+[day 3.18, 11:30] + impala (young male) born at -3175, 72, 1658
+[day 3.18, 11:30] + impala (young male) born at -3180, 72, 1655
+[day 3.18, 11:30] + impala (young male) born at -3184, 72, 1649
+[day 3.18, 11:30] + impala (young female) born at -3207, 71, 1632
+[day 3.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 13+6, cheetah 1+0, impala 20+10, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 8+13, (grown+young); 25 outside the live land; 7.4 ms a tick
+[day 3.95, 06:00]   herds: buffalo -3211, 71, 1435 = 5+2; buffalo -3224, 70, 1637 = 4+3; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+0; impala -3176, 72, 1656 = 5+6; impala -3224, 71, 1480 = 8+3; warthog -3052, 73, 1463 = 1+3; warthog -3061, 71, 1332 = 1+3; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 1+0; warthog -3205, 73, 1368 = 1+2; warthog -3267, 71, 1586 = 1+2; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 1+0;
+[day 3.95, 06:00]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+[day 4.46, 18:20] + warthog (young female) born at -3215, 69, 1370
+[day 4.46, 18:20] + warthog (young female) born at -3217, 69, 1369
+[day 4.46, 18:20] + warthog (young female) born at -3217, 69, 1370
+[day 4.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 13+6, cheetah 1+0, impala 20+10, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 8+16, (grown+young); 25 outside the live land; 7.4 ms a tick
+[day 4.95, 06:00]   herds: buffalo -3211, 71, 1435 = 5+2; buffalo -3224, 70, 1637 = 4+3; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+1; impala -3176, 72, 1656 = 5+6; impala -3224, 71, 1480 = 8+2; warthog -3052, 73, 1463 = 1+3; warthog -3061, 71, 1332 = 1+3; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 1+0; warthog -3205, 73, 1368 = 1+5; warthog -3267, 71, 1586 = 1+2; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 1+0;
+[day 4.95, 06:00]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+[day 5.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 14+5, cheetah 1+0, impala 20+10, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 8+16, (grown+young); 26 outside the live land; 10.0 ms a tick
+[day 5.95, 06:00]   herds: buffalo -3211, 71, 1435 = 6+1; buffalo -3224, 70, 1637 = 4+3; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+1; impala -3176, 72, 1656 = 5+6; impala -3224, 71, 1480 = 8+2; warthog -3052, 73, 1463 = 1+3; warthog -3061, 71, 1332 = 1+3; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 1+0; warthog -3205, 73, 1368 = 1+5; warthog -3267, 71, 1586 = 1+2; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 1+0;
+[day 5.95, 06:00]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+[day 6.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 14+5, cheetah 1+0, impala 20+10, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 10+14, (grown+young); 28 outside the live land; 9.0 ms a tick
+[day 6.95, 06:00]   herds: buffalo -3211, 71, 1435 = 6+1; buffalo -3224, 70, 1637 = 4+3; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+1; impala -3176, 72, 1656 = 5+6; impala -3224, 71, 1480 = 8+2; warthog -3052, 73, 1463 = 1+3; warthog -3061, 71, 1332 = 1+3; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 1+0; warthog -3205, 73, 1368 = 3+3; warthog -3267, 71, 1586 = 1+2; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 1+0;
+[day 6.95, 06:00]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+[day 7.13, 10:20] - impala (grown female) vanished at -3272, 71, 1491
+[day 7.95, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 14+5, cheetah 1+0, impala 19+10, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 17+7, (grown+young); 30 outside the live land; 8.7 ms a tick
+[day 7.95, 06:00]   herds: buffalo -3211, 71, 1435 = 6+1; buffalo -3224, 70, 1637 = 4+3; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+1; impala -3176, 72, 1656 = 5+6; impala -3224, 71, 1480 = 7+2; warthog -3052, 73, 1463 = 3+1; warthog -3061, 71, 1332 = 4+0; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 1+0; warthog -3205, 73, 1368 = 2+3; warthog -3267, 71, 1586 = 3+0; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 2+0;
+[day 7.95, 06:00]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+[day 8.00, 07:12] CENSUS end: african_rock_python 2+0, buffalo 17+2, cheetah 1+0, impala 19+10, lion 2+0, lion_cub 2+0, lioness 3+0, scrub_hare 8+0, warthog 17+7, (grown+young); 30 outside the live land; 11.2 ms a tick
+[day 8.00, 07:12]   herds: buffalo -3211, 71, 1435 = 7+0; buffalo -3224, 70, 1637 = 6+1; buffalo -3353, 71, 1273 = 4+1; impala -3016, 72, 1624 = 5+1; impala -3048, 72, 1416 = 2+1; impala -3176, 72, 1656 = 5+6; impala -3224, 71, 1480 = 7+2; warthog -3052, 73, 1463 = 3+1; warthog -3061, 71, 1332 = 4+0; warthog -3102, 72, 1608 = 1+0; warthog -3192, 72, 1475 = 2+0; warthog -3205, 73, 1368 = 2+3; warthog -3267, 71, 1586 = 2+0; warthog -3310, 72, 1283 = 1+3; warthog -3352, 71, 1442 = 2+0;
+[day 8.00, 07:12]   days since each lioness ate: 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688) 0.1 (den -3213, 71, 1688)
+TOTALS
+  african_rock_python | sent by the spawner | 2
+  buffalo | born | 4
+  cheetah | gives up: its prey is off (n blocks) | 1
+  cheetah | gives up: seen too soon | 6
+  cheetah | hunt begun | 8
+  cheetah | sent by the spawner | 1
+  impala | born | 4
+  impala | vanished | 1
+  scrub_hare | sent by the spawner | 8
+  warthog | born | 3
+  python hunts: {}
+
+=== server 4 (seed 1300) ===
+Wildlife count, seed 1300, minecraft:savanna
+[day 0.00, 07:12] Place 1 at 4648, 64, 1560 in minecraft:savanna, 272 blocks a side; 8 game days
+[day 0.00, 07:12] CENSUS start: african_rock_python 1+1, buffalo 12+2, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+5, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 17+0, martial_eagle_chick 0+1, scrub_hare 8+0, warthog 9+13, (grown+young); 25 outside the live land; 0.0 ms a tick
+[day 0.00, 07:12]   herds: buffalo 4615, 70, 1514 = 3+0; buffalo 4708, 70, 1685 = 5+1; buffalo 4791, 70, 1511 = 4+1; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+3; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+0; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+3; warthog 4628, 66, 1753 = 1+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 1+2; warthog 4724, 71, 1644 = 1+2; warthog 4746, 72, 1530 = 1+3;
+[day 0.00, 07:12]   days since each lioness ate: 1.9 (den 4600, 70, 1564) 1.9 (den 4600, 70, 1564) 1.9 (den 4600, 70, 1564) 1.8 (den 4684, 72, 1623) 1.8 (den 4684, 72, 1623) 1.8 (den 4684, 72, 1623)
+[day 0.19, 11:44] - warthog (young male) vanished, last hurt by crocodile at 4570, 62, 1643
+[day 0.45, 18:05] - scrub_hare (grown female) killed by martial_eagle at 4708, 72, 1494
+[day 0.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+2, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+5, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 17+0, martial_eagle_chick 0+1, scrub_hare 7+0, warthog 9+12, (grown+young); 28 outside the live land; 13.9 ms a tick
+[day 0.95, 06:00]   herds: buffalo 4615, 70, 1514 = 3+0; buffalo 4708, 70, 1685 = 5+1; buffalo 4791, 70, 1511 = 4+1; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+3; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+0; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+2; warthog 4628, 66, 1753 = 1+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 1+2; warthog 4724, 71, 1644 = 1+2; warthog 4746, 72, 1530 = 1+3;
+[day 0.95, 06:00]   days since each lioness ate: 2.9 (den 4600, 70, 1564) 2.9 (den 4600, 70, 1564) 2.9 (den 4600, 70, 1564) 2.7 (den 4684, 72, 1623) 2.7 (den 4684, 72, 1623) 2.7 (den 4684, 72, 1623)
+[day 0.99, 07:00] - scrub_hare (grown female) killed by martial_eagle at 4752, 72, 1641
+[day 1.03, 08:00] - martial_eagle_chick (grown male) vanished at 4746, 83, 1672
+[day 1.03, 08:01] + martial_eagle (teen male) born at 4746, 83, 1672
+[day 1.43, 17:25] - scrub_hare (grown female) killed by martial_eagle at 4604, 65, 1647
+[day 1.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+2, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+5, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 17+1, scrub_hare 6+0, warthog 9+12, (grown+young); 36 outside the live land; 13.7 ms a tick
+[day 1.95, 06:00]   herds: buffalo 4615, 70, 1514 = 3+0; buffalo 4708, 70, 1685 = 5+1; buffalo 4791, 70, 1511 = 4+1; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+3; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+0; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+2; warthog 4628, 66, 1753 = 1+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 1+2; warthog 4724, 71, 1644 = 1+2; warthog 4746, 72, 1530 = 1+3;
+[day 1.95, 06:00]   days since each lioness ate: 3.9 (den 4600, 70, 1564) 3.9 (den 4600, 70, 1564) 3.9 (den 4600, 70, 1564) 3.7 (den 4684, 72, 1623) 3.7 (den 4684, 72, 1623) 3.7 (den 4684, 72, 1623)
+[day 1.95, 06:03] + buffalo (young male) born at 4583, 71, 1516
+[day 1.95, 06:04] + buffalo (young male) born at 4768, 71, 1525
+[day 1.96, 06:07] + buffalo (young male) born at 4680, 71, 1685
+[day 1.96, 06:07] + buffalo (young male) born at 4624, 71, 1538
+[day 1.96, 06:08] + buffalo (young female) born at 4762, 72, 1517
+[day 2.42, 17:14] - scrub_hare (grown female) killed by martial_eagle at 4707, 71, 1458
+[day 2.57, 20:57] - buffalo (young male) killed by lioness at 4584, 71, 1517
+[day 2.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+6, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+5, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 17+1, scrub_hare 7+0, warthog 9+12, (grown+young); 36 outside the live land; 12.1 ms a tick
+[day 2.95, 06:00]   herds: buffalo 4615, 70, 1514 = 3+1; buffalo 4708, 70, 1685 = 5+2; buffalo 4791, 70, 1511 = 4+3; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+3; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+0; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+2; warthog 4628, 66, 1753 = 1+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 1+2; warthog 4724, 71, 1644 = 1+2; warthog 4746, 72, 1530 = 1+3;
+[day 2.95, 06:00]   days since each lioness ate: 0.3 (den 4600, 70, 1564) 0.3 (den 4600, 70, 1564) 4.9 (den 4600, 70, 1564) 4.7 (den 4684, 72, 1623) 4.7 (den 4684, 72, 1623) 4.7 (den 4684, 72, 1623)
+[day 3.18, 11:30] + impala (young female) born at 4554, 71, 1561
+[day 3.23, 12:46] - warthog (young female) vanished, last hurt by crocodile at 4569, 62, 1643
+[day 3.43, 17:35] - scrub_hare (grown female) killed by martial_eagle at 4596, 65, 1644
+[day 3.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+6, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+6, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 17+1, scrub_hare 6+1, warthog 9+11, (grown+young); 36 outside the live land; 13.3 ms a tick
+[day 3.95, 06:00]   herds: buffalo 4615, 70, 1514 = 3+1; buffalo 4708, 70, 1685 = 5+2; buffalo 4791, 70, 1511 = 4+3; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+4; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+0; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+1; warthog 4628, 66, 1753 = 1+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 1+2; warthog 4724, 71, 1644 = 1+2; warthog 4746, 72, 1530 = 1+3;
+[day 3.95, 06:00]   days since each lioness ate: 1.3 (den 4600, 70, 1564) 1.3 (den 4600, 70, 1564) 5.9 (den 4600, 70, 1564) 5.7 (den 4684, 72, 1623) 5.7 (den 4684, 72, 1623) 5.7 (den 4684, 72, 1623)
+[day 3.99, 07:04] - scrub_hare (grown male) killed by martial_eagle at 4611, 65, 1625
+[day 4.03, 08:01] - martial_eagle (teen male) vanished at 4750, 86, 1685
+[day 4.04, 08:10] - buffalo (young male) killed by lioness at 4712, 71, 1680
+[day 4.18, 11:30] + impala (young male) born at 4799, 63, 1687
+[day 4.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 12+5, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+7, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 17+0, scrub_hare 6+1, warthog 9+11, (grown+young); 36 outside the live land; 13.6 ms a tick
+[day 4.95, 06:00]   herds: buffalo 4615, 70, 1514 = 3+1; buffalo 4708, 70, 1685 = 5+1; buffalo 4791, 70, 1511 = 4+3; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+4; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+1; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+1; warthog 4628, 66, 1753 = 1+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 1+2; warthog 4724, 71, 1644 = 1+2; warthog 4746, 72, 1530 = 1+3;
+[day 4.95, 06:00]   days since each lioness ate: 2.3 (den 4600, 70, 1564) 2.3 (den 4600, 70, 1564) 6.9 (den 4600, 70, 1564) 6.7 (den 4684, 72, 1623) 0.9 (den 4684, 72, 1623) 0.9 (den 4684, 72, 1623)
+[day 5.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 14+3, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+7, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 17+0, scrub_hare 7+1, warthog 9+11, (grown+young); 36 outside the live land; 13.0 ms a tick
+[day 5.95, 06:00]   herds: buffalo 4615, 70, 1514 = 3+1; buffalo 4708, 70, 1685 = 6+0; buffalo 4791, 70, 1511 = 5+2; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+4; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+1; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+1; warthog 4628, 66, 1753 = 1+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 1+2; warthog 4724, 71, 1644 = 1+2; warthog 4746, 72, 1530 = 1+3;
+[day 5.95, 06:00]   days since each lioness ate: 3.3 (den 4600, 70, 1564) 3.3 (den 4600, 70, 1564) 7.9 (den 4600, 70, 1564) 7.7 (den 4684, 72, 1623) 1.9 (den 4684, 72, 1623) 1.9 (den 4684, 72, 1623)
+[day 5.96, 06:19] + buffalo (young male) born at 4608, 71, 1496
+[day 6.05, 08:19] + buffalo (young male) born at 4715, 71, 1676
+[day 6.44, 17:39] + buffalo (young female) born at 4584, 71, 1516
+[day 6.83, 03:10] - warthog (teen female) killed by crocodile at 4571, 62, 1649
+[day 6.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 14+6, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+7, lion 3+0, lion_cub 4+0, lioness 6+0, martial_eagle 17+0, scrub_hare 8+0, warthog 10+9, (grown+young); 37 outside the live land; 13.6 ms a tick
+[day 6.95, 06:00]   herds: buffalo 4615, 70, 1514 = 3+3; buffalo 4708, 70, 1685 = 6+1; buffalo 4791, 70, 1511 = 5+2; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+4; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+1; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+0; warthog 4628, 66, 1753 = 1+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 2+1; warthog 4724, 71, 1644 = 1+2; warthog 4746, 72, 1530 = 1+3;
+[day 6.95, 06:00]   days since each lioness ate: 4.3 (den 4600, 70, 1564) 4.3 (den 4600, 70, 1564) 8.0 (den 4600, 70, 1564) 8.0 (den 4684, 72, 1623) 2.9 (den 4684, 72, 1623) 2.9 (den 4684, 72, 1623)
+[day 6.99, 06:54] - buffalo (young female) killed by lioness at 4584, 71, 1517
+[day 7.01, 07:22] - lioness (grown female) killed by buffalo at 4739, 71, 1698
+[day 7.18, 11:30] + impala (young female) born at 4801, 63, 1688
+[day 7.44, 17:50] - scrub_hare (grown female) killed by martial_eagle at 4636, 71, 1457
+[day 7.95, 06:00] CENSUS 6:00: african_rock_python 1+1, buffalo 14+5, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+8, lion 3+0, lion_cub 4+0, lioness 5+0, martial_eagle 17+0, scrub_hare 7+0, warthog 15+4, (grown+young); 38 outside the live land; 12.8 ms a tick
+[day 7.95, 06:00]   herds: buffalo 4615, 70, 1514 = 3+2; buffalo 4708, 70, 1685 = 6+1; buffalo 4791, 70, 1511 = 5+2; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+4; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+2; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+0; warthog 4628, 66, 1753 = 2+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 2+1; warthog 4724, 71, 1644 = 2+0; warthog 4746, 72, 1530 = 4+0;
+[day 7.95, 06:00]   days since each lioness ate: 5.3 (den 4600, 70, 1564) 0.5 (den 4600, 70, 1564) 8.0 (den 4600, 70, 1564) 8.0 (den 4684, 72, 1623) 3.9 (den 4684, 72, 1623)
+[day 8.00, 07:12] CENSUS end: african_rock_python 1+1, buffalo 17+2, cheetah 1+0, crocodile 2+0, hippo 3+0, impala 29+8, lion 3+0, lion_cub 4+0, lioness 5+0, martial_eagle 17+0, scrub_hare 8+0, warthog 15+4, (grown+young); 38 outside the live land; 15.0 ms a tick
+[day 8.00, 07:12]   herds: buffalo 4615, 70, 1514 = 4+1; buffalo 4708, 70, 1685 = 6+1; buffalo 4791, 70, 1511 = 7+0; impala 4440, 71, 1720 = 6+0; impala 4456, 64, 1448 = 5+2; impala 4583, 65, 1608 = 7+4; impala 4760, 64, 1384 = 5+0; impala 4775, 67, 1688 = 6+2; warthog 4466, 70, 1734 = 1+0; warthog 4476, 65, 1540 = 1+0; warthog 4517, 66, 1365 = 1+3; warthog 4538, 65, 1638 = 1+0; warthog 4628, 66, 1753 = 2+0; warthog 4645, 71, 1468 = 1+0; warthog 4723, 64, 1381 = 2+1; warthog 4724, 71, 1644 = 2+0; warthog 4746, 72, 1530 = 4+0;
+[day 8.00, 07:12]   days since each lioness ate: 5.4 (den 4600, 70, 1564) 0.6 (den 4600, 70, 1564) 8.0 (den 4600, 70, 1564) 8.0 (den 4684, 72, 1623) 3.9 (den 4684, 72, 1623)
+TOTALS
+  african_rock_python | sent by the spawner | 2
+  buffalo | born | 8
+  buffalo | killed by lioness | 3
+  cheetah | sent by the spawner | 1
+  crocodile | sent by the spawner | 1
+  impala | born | 3
+  lioness | hungry, but no buffalo it may take | 4
+  lioness | hunt begun on a grown one | 1
+  lioness | hunt begun on a young one | 14
+  lioness | killed by buffalo | 1
+  lioness | leader gives up in FIGHT | 3
+  lioness | leader gives up in SPREAD | 2
+  lioness | leader gives up in STALK | 9
+  martial_eagle | born | 1
+  martial_eagle | gives up in LINING_UP | 3
+  martial_eagle | gives up in STOOPING | 3
+  martial_eagle | hunt begun | 25
+  martial_eagle | misses | 12
+  martial_eagle | vanished | 1
+  martial_eagle_chick | vanished | 1
+  scrub_hare | killed by martial_eagle | 7
+  scrub_hare | sent by the spawner | 15
+  warthog | killed by crocodile | 1
+  warthog | vanished, last hurt by crocodile | 2
+  python hunts: {}

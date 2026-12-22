@@ -548,6 +548,12 @@ public class HoneyBadgerEntity extends PathfinderMob implements GeoEntity, HasLi
 
     // --- spawning by himself (the spawning check list, CLAUDE.md) -----------------------------------------------------
 
+    /** One at a spot: Minecraft's spawner makes three groups at each spot it tries, and he lives alone (the dragonfly's rule, R20-4). */
+    @Override
+    public int getMaxSpawnClusterSize() {
+        return 1;
+    }
+
     /**
      * Where he may spawn by himself: on grass, coarse dirt or dirt (never mud), out of water, at the ground's top in its
      * column with nothing over it but leaves (the hare's and the tortoise's rule). His group spawns one at a time.
