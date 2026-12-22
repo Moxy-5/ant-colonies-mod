@@ -16,8 +16,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 /**
  * The raisin bush (velvet raisin, Grewia flava; {@code docs/plans/raisin-bush.md}, step 2): the grown bush with its
  * guards, the young bush and the sprout. Their models, sheets and data are written by {@code tools/raisin_bush.py game}.
- * No items: {@code /antcolonies bush raisin <stage>} puts one down; its fruit are items ({@link SavannaItems#RAISIN_BERRIES},
- * {@link SavannaItems#RAISINS}).
+ * Its berries plant a sprout ({@link SavannaItems#RAISIN_BERRIES}); {@code /antcolonies bush raisin <stage>} puts one down at
+ * any stage; its raisins ({@link SavannaItems#RAISINS}) are only food.
  */
 public final class RaisinBushBlocks {
     /** The grown bush's root block, drawing the whole bush. Breaks in a moment (a stick or two and its fruit). */
