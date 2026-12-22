@@ -77,10 +77,8 @@ def checkGroundTop = tasks.register('checkGroundTop') {
     def allowed = [
             'animal/CicadaEntity.java'            : [1, 'looks for bark from the crown\'s top down through its leaves and wood'],
             'animal/DeathsHeadHawkMothEntity.java': [1, 'its look round reads chunk by chunk and follows a crown down to the ground itself'],
-            'animal/GiantWaterBugEntity.java'     : [1, 'not right yet: misses water under a crown of our trees'],
             'animal/HoverFlight.java'             : [1, 'a flight clears the crowns (BUGS 639)'],
             'command/MatabeleCommands.java'       : [2, 'Astra\'s lane; not right yet: two test commands take a crown for the ground'],
-            'watch/LandSurvey.java'               : [2, 'a measuring tool; not right yet: counts a crown\'s top as the ground, so no shade'],
             'watch/PythonSoak.java'               : [1, 'a measuring tool: the spawn rule refuses a spot on a crown and another is tried'],
             'watch/WildSoak.java'                 : [1, 'a measuring tool: the spawn rules refuse a spot on a crown and another is tried'],
             'worldgen/SavannaSpawn.java'          : [1, 'wants ground under the open sky, so a column with a crown is passed over']]

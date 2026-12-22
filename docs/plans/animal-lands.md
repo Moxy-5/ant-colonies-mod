@@ -279,7 +279,11 @@ The shares in the game (1 the usual number, 0 none, 2 twice as many):
   A few animals count for a land where their share is 0 (3 on the flats, 1 spider on the steppe): most likely laid just over
   the border, as a site is judged by its own middle and the survey counts each animal where it stands. The thornveld's
   buffalo went up by chance: both surveys laid the same 162 pans, and there two pans without room for a herd got one.
-- **The survey's shade count is still wrong** (0% in the woodland), so G5 and G6 still wait for it.
+- **The survey's shade count was wrong here too** (0% in the woodland): it took a crown's top for the ground. Fixed
+  2026-12-22 (it counts the land under leaves, limbs and trunks) and counted on one patch a land, one seed: woodland 11%,
+  open wood 11%, floodplain 11%, gold plains 2%, flats 11% (dead wood overhead), thornveld 8%, steppe 4%. The ground,
+  grass and flower counts above were taken with crowns as ground, so they read a little low. G5 and G6 can use a full
+  run (`tools/land_survey.sh`, 3 seeds) when they are built.
 
 ## G1, as built (2026-12-19, `claude/plains-green-grass`)
 

@@ -201,7 +201,11 @@ public final class HoverFlight {
         return List.of(rise, down, to);
     }
 
-    /** The ground's top in a column (its first free height, water counted as ground), or {@code otherwise} where the land is not loaded. */
+    /**
+     * What a flight has to clear in a column: the first free height over the ground, or over the crown of one of our trees
+     * where one stands (BUGS 639), water counted as ground; {@code otherwise} where the land is not loaded. The real ground
+     * under a crown is {@link com.antcolonies.colony.GroundTop}'s.
+     */
     public static double ground(LevelReader level, double x, double z, double otherwise) {
         int bx = Mth.floor(x), bz = Mth.floor(z);
         if (!LandReady.chunk(level, bx >> 4, bz >> 4)) {

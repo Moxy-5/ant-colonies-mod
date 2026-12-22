@@ -1290,6 +1290,52 @@ public class GiantWaterBugTests {
         });
     }
 
+    /**
+     * A pool in the shade of a tall crown of our own leaves is water as any other (they stop Minecraft's height map 20
+     * blocks up): the world may spawn a bug there, under a floating mat too, it can come down on it, and a lamp on the
+     * ground under the crown is sensed from 17 blocks off.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aPoolUnderACrownIsWaterToTheWaterBug(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        basin(helper, 2, 2, 12, 8, 1);
+        reeds(helper, 10, 6, 1);
+        BlockPos mat = helper.absolutePos(new BlockPos(4, 3, 4));
+        level.setBlock(mat, SavannaBlocks.HIPPO_GRASS.get().defaultBlockState(), 2);
+        List<BlockPos> crown = new ArrayList<>();
+        for (int x = 1; x <= 55; x = x == 13 ? 42 : x + 1) {   // over the pool, and over the lamp
+            for (int z = 1; z <= 9; z++) {
+                BlockPos p = helper.absolutePos(new BlockPos(x, 23, z));
+                level.setBlock(p, com.antcolonies.savanna.registry.TreeBlocks.UMBRELLA_THORN.leaves().get().defaultBlockState(), 2);
+                crown.add(p);
+            }
+        }
+        BlockPos lamp = helper.absolutePos(new BlockPos(51, 3, 5));
+        level.setBlock(lamp, Blocks.GLOWSTONE.defaultBlockState(), 3);
+        helper.runAfterDelay(40, () -> {                 // (the lamp's light spread by then)
+            String wrong = "";
+            for (int x : new int[] {4, 9}) {             // under the mat, and by the reed
+                BlockPos w = helper.absolutePos(new BlockPos(x, 2, 4));
+                if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, w.getX(), w.getZ()) < w.getY() + 20) {
+                    wrong += "; the crown should stop the height map over " + x;
+                }
+                if (!w.equals(GiantWaterBugEntity.topWater(level, w.getX(), w.getZ()))) {
+                    wrong += "; no top water at " + x;
+                }
+                if (!GiantWaterBugEntity.canSpawn(SavannaEntities.GIANT_WATER_BUG.get(), level, MobSpawnType.NATURAL, w, level.random)) {
+                    wrong += "; the world may spawn none at " + x;
+                }
+            }
+            BlockPos found = com.antcolonies.savanna.animal.LightSense.find(level, Vec3.atCenterOf(helper.absolutePos(new BlockPos(34, 3, 5))));   // (far from the test frame's own beacon)
+            if (!lamp.equals(found)) {
+                wrong += "; the lamp under the crown is not sensed (" + found + ")";
+            }
+            crown.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));   // (over the arena: nobody else clears it)
+            helper.assertTrue(wrong.isEmpty(), "under a crown" + wrong);
+            helper.succeed();
+        });
+    }
+
     /** About 35 in 100 wear the mahogany coat, the rest the olive-tan. */
     @GameTest(template = "arena", timeoutTicks = 20, skyAccess = true)
     public static void waterBugCoatsAreMostlyOliveSomeMahogany(GameTestHelper helper) {

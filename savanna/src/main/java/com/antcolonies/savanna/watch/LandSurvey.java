@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.Grazing;
 import com.antcolonies.savanna.bee.FlowerSurvey;
@@ -250,7 +251,8 @@ public final class LandSurvey {
                 SavannaEntities.SUN_BEETLE.get(), SavannaEntities.SAVANNA_LOCUST.get(), SavannaEntities.RHINOCEROS_BEETLE.get());
         for (int dx = 0; dx < side; dx++) {
             for (int dz = 0; dz < side; dz++) {
-                int x = x0 + dx, z = z0 + dz, y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+                int x = x0 + dx, z = z0 + dz, first = GroundTop.y(level, x, z) - 1, y = groundUnder(level, x, first, z);
+                boolean wood = y < first || wood(level.getBlockState(q.set(x, first, z)));
                 BlockState ground = level.getBlockState(q.set(x, y, z));
                 String land = name(level.getBiome(q));
                 lands[dx][dz] = land;
@@ -265,7 +267,7 @@ public final class LandSurvey {
                 add(land, "earth", earth ? 1 : 0);
                 add(land, "mud", ground.is(Blocks.MUD) || BuiltInRegistries.BLOCK.getKey(ground.getBlock()).getPath().contains("mud") ? 1 : 0);
                 add(land, "sand", ground.is(BlockTags.SAND) ? 1 : 0);
-                add(land, "wood or leaves under the sky", ground.is(BlockTags.LOGS) || ground.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD) ? 1 : 0);
+                add(land, "wood over the ground", wood ? 1 : 0);
                 BlockState over = level.getBlockState(q.set(x, y + 1, z));
                 boolean fresh = Grazing.edible(over) && !Grazing.fruit(over);
                 boolean gold = (over.getBlock() instanceof DryGrassBlock || over.getBlock() instanceof TallDryGrassBlock) && over.getValue(DryGrassBlock.GROWTH).dead();
@@ -274,7 +276,7 @@ public final class LandSurvey {
                 add(land, "insect cover", fresh || gold || over.is(Blocks.DEAD_BUSH) || over.is(BlockTags.SMALL_FLOWERS) || over.getBlock() instanceof DoublePlantBlock ? 1 : 0);
                 add(land, "hare cover", over.is(SavannaTags.HARE_COVER) ? 1 : 0);
                 int roof = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                // (anything four blocks or more over the ground: a crown's leaves stop no movement, so they are in no movement height map)
+                // (anything four blocks or more over the ground)
                 add(land, "shade", Math.max(roof, top - 1) >= y + 4 ? 1 : 0);
                 for (int yy = y; yy <= top; yy++) {
                     BlockState s = yy == y ? ground : level.getBlockState(q.set(x, yy, z));
@@ -322,6 +324,25 @@ public final class LandSurvey {
         }
         SavannaMod.LOGGER.info("[land-survey] patch {} counted", at + 1);
         write();
+    }
+
+    /**
+     * The ground (or water) block's height in a column from {@code y} down: a tree's trunk and limbs passed through too, as
+     * {@link GroundTop} passes its leaves, so that the land under a crown is counted and never the crown.
+     */
+    private static int groundUnder(ServerLevel level, int x, int y, int z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
+        for (; p.getY() > level.getMinBuildHeight(); p.move(0, -1, 0)) {
+            BlockState s = level.getBlockState(p);
+            if (GroundTop.isGround(s) && !wood(s)) {
+                return p.getY();
+            }
+        }
+        return y;
+    }
+
+    private static boolean wood(BlockState s) {
+        return s.is(BlockTags.LOGS) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD);
     }
 
     /** How far each column of land well inside the patch lies from water, by steps to the four sides: shares within 32, 64, 96 and further. */
@@ -392,7 +413,7 @@ public final class LandSurvey {
             int[] t = trees.get(i);
             String land = lands[t[0]][t[1]];
             if (inside(t[0], t[1], side, FlowerSurvey.REACH)) {
-                BlockPos foot = new BlockPos(x0 + t[0], level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0 + t[0], z0 + t[1]), z0 + t[1]);
+                BlockPos foot = new BlockPos(x0 + t[0], groundUnder(level, x0 + t[0], GroundTop.y(level, x0 + t[0], z0 + t[1]) - 1, z0 + t[1]) + 1, z0 + t[1]);
                 list(land, "flower points round a " + treeNames.get(i), FlowerSurvey.all(level, foot, FlowerSurvey.REACH).points());
             }
             if (inside(t[0], t[1], side, 120)) {
