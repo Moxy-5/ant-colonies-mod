@@ -42,6 +42,17 @@ Fun first, inspired by the real gemsbok; every number is Claude's pick. Models a
 - **The pose.** Neon's death clip fits the calf's small model; a grown one ended a third of a block in the air on one horn's
   tip. The game has its own `death_grown`, and `gemsbok_carcass.animation.json` holds the last frames of both.
 
+## In the animation engine (2026-12-22)
+
+- Body plans `gemsbok` (bull, cow) and `gemsbok_baby` (the calf, on its own model); no soft joints, nothing of its drawing
+  or its 15 first clips is changed (`tools/gemsbok_anims.py check` holds their fingerprints). New clips are made by
+  `tools/gemsbok_anims.py` with `tools/gemsbok_rig.py`; look at one with `tools/clip_look.py`.
+- **Small faults the checker finds in the first 15 clips, left as they are** (1 px is 6 cm; none is seen at a glance):
+  gallop and horn_charge: hind hooves up to 1.4 px in the ground, the front ones stop 0.4 to 1.4 px short of it (the calf's
+  3.4), stifles 0.6 px into the belly; drink: hind hooves hang 1.7 px; horn_threat: hind hooves hang 1.5 to 2.1 px;
+  horn_gore: front hooves lift 1.4 to 2.2 px; on the calf also walk (hind hooves 1.1 px over) and trot (2.2 px); rest_start
+  and rest_end: a front hoof up to 2.2 px in the ground for a moment. Mend only when one of these clips is remade.
+
 ## Not built (not for now)
 
 - Nothing hunts it yet (lions do not take gemsbok).

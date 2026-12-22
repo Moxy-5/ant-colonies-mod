@@ -206,6 +206,26 @@ class Actor:
                 'texture': 'data:image/png;base64,' + base64.b64encode(path.read_bytes()).decode()}
 
 
+class Still(Actor):
+    """Poses that are in no file yet ({bone: {'rotation', 'position'}}, a clip's own form), one a whole second: for
+    trying key poses out. board() draws them."""
+
+    def __init__(self, animal, poses, model=None, place=(0.0, 0.0, 0.0), along=None):
+        self.animal = cc.Animal(animal, model=model) if isinstance(animal, str) else animal
+        self.place, self.scene, self.length = place, None, max(0.0, len(poses) - 1.0)
+        self.along = along or [0.0] * len(poses)            # how far it has come (px, - is forward), if that is to show
+        self.poses = [{b: (tuple(c.get('rotation', (0, 0, 0))), tuple(c.get('position', (0, 0, 0))), tuple(c.get('scale', (1, 1, 1))))
+                       for b, c in p.items()} for p in poses]
+
+    def pose(self, t):
+        return self.poses[round(t)], self.along[round(t)], 0.0
+
+
+def board(out, animal, poses, labels=None, model=None, views=('side', 'hero'), black=False, cell=(420, 340), cols=None):
+    """A picture of key poses side by side, a row a view."""
+    return sheet([Still(animal, poses, model)], list(range(len(poses))), views, out, cell, cols, not labels, black, labels)
+
+
 class Look:
     """The page open in a browser with these actors posed at these moments."""
 

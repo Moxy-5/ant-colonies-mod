@@ -108,6 +108,69 @@ class Rig:
         at[1] += d
         return d
 
+    # --- the trunk and the face -----------------------------------------------------------------------------------------
+    def trunk(self, front=0.0, rear=0.0, x=0.0, z=0.0, yaw=0.0, roll=0.0):
+        """The body bone for a trunk whose shoulders have moved up by front and whose hips by rear (px of the bull, - down),
+        moved x to its left and z back, turned yaw to its right and rolled (-: onto its right side)."""
+        k = self.size
+        a, b = self.leg['fl']['root'], self.leg['bl']['root']
+        c = self.piv['body']
+        a, b = [a[1] - c[1], a[2] - c[2]], [b[1] - c[1], b[2] - c[2]]
+        rise = clamp((rear - front) * k / (b[1] - a[1]), -0.99, 0.99)
+        rx = math.degrees(math.asin(rise))                    # + tips the front down
+        for _ in range(12):                                   # the legs' roots are not at one height: settle on the angle
+            m = euler([rx, 0.0, 0.0])
+            ya, yb = mat_vec(m, [0.0, *a])[1] - a[0], mat_vec(m, [0.0, *b])[1] - b[0]
+            rx += math.degrees(((rear - front) * k - (yb - ya)) / (b[1] - a[1]))
+            rx = clamp(rx, -80.0, 80.0)
+        m = euler([rx, 0.0, 0.0])
+        dy = front * k - (mat_vec(m, [0.0, *a])[1] - a[0])
+        return {'rotation': [rx, yaw, roll], 'position': [x * k, dy, z * k]}
+
+    def pose(self, trunk=None, neck=(0, 0, 0), neck2=(0, 0, 0), head=(0, 0, 0), jaw=0.0, lids=0.0, ears=(0, 0), droop=(0, 0),
+             tail=None, tongue=0.0):
+        """A pose without its legs. neck, neck2, head: turns [down +, to its right +, tilt - to its right]; jaw: open (deg);
+        lids: 0 open .. 1 shut; ears (left, right): turned back (+) or forward (-); droop (left, right): sagging down;
+        tail: {tail bone: turn} for the way it is held (else it hangs)."""
+        p = {'body': trunk or self.trunk(), 'neck_base': {'rotation': list(neck)}, 'neck_mid': {'rotation': list(neck2)},
+             'head': {'rotation': list(head)}, 'jaw': {'rotation': [jaw, 0.0, 0.0]}, 'tongue': {'rotation': [tongue, 0.0, 0.0]},
+             'ear_l': {'rotation': [0.0, -ears[0], -droop[0]]}, 'ear_r': {'rotation': [0.0, ears[1], droop[1]]}}
+        for lid in ('lid_l', 'lid_r'):
+            p[lid] = {'position': [0.0, -0.58 * self.size * lids, 0.0]}
+        for b, r in (tail or {}).items():
+            p[b] = {'rotation': list(r)}
+        return p
+
+    def knee(self, pose, tag, ahead=0.0, down=1.1, back=5.4, out=0.0):
+        """A front leg's place when it kneels or lies folded: its knee on the ground (ahead: how far before its shoulder),
+        the cannon folded back under it, the hoof's sole up behind. For rig.legs."""
+        at, m = self.frames(pose, ['body'])['body']
+        lg, k = self.leg[tag], self.size
+        root = vadd(at, mat_vec(m, vsub(lg['root'], self.piv['body'])))
+        x = root[0] + out * lg['side'] * k
+        return {'pos': [x, down * k + 0.5 * k, root[2] + (back - ahead) * k], 'turn': [80.0, 0.0, 0.0], 'pole': [0.0, -1.0, -1.0]}
+
+    def place_of(self, pose, tag):
+        """The place (for legs) that puts a leg where a pose has it by the leg's own turns: a folded leg from an old clip,
+        to blend to and from by its hoof's path instead of by its turns."""
+        chain = self.leg[tag]['chain']
+        fr = self.frames(pose, chain)
+        m = fr['body'][1] if 'body' in fr else self.frames(pose, ['body'])['body'][1]
+        root, end = fr[chain[0]][0], fr[chain[-1]][0]
+        out = {'pos': list(end), 'turn': rot(fr[chain[-1]][1])}
+        if len(chain) == 4:
+            out['hock'] = rot(mat_mul(transpose(fr[chain[0]][1]), fr[chain[2]][1]))[0]
+            # the solver's middle joint: the thigh, and with it the turned cannon
+            seg = self.leg[tag]['seg']
+            mid = vadd(root, mat_vec(fr[chain[0]][1], vadd(seg[0], mat_vec(euler([out['hock'], 0.0, 0.0]), seg[2]))))
+        else:
+            mid = fr[chain[1]][0]
+        line = unit(vsub(end, root))
+        off = vsub(mid, root)
+        off = vsub(off, [c * sum(a * b for a, b in zip(off, line)) for c in line])
+        out['pole'] = mat_vec(transpose(m), unit(off)) if vlen(off) > 1e-3 else [0.0, 0.0, -1.0]
+        return out
+
     # --- the legs -------------------------------------------------------------------------------------------------------
     def stand(self, tag, dx=0.0, dz=0.0, lift=0.0, heel=0.0, yaw=0.0, out=0.0):
         """A hoof's place (its fetlock's): from its spot at rest, dx to the animal's left, dz back, out away from the
@@ -193,6 +256,45 @@ class Rig:
                     solved[chain[0]]['position'] = vadd(solved[chain[0]]['position'], [c * free * self.size for c in place['at']])
             pose.update(solved)
         return pose
+
+
+def mix_place(a, b, f, lift=0.0):
+    """Between two places of a hoof, over an arc that high (px)."""
+    f = clamp(f, 0.0, 1.0)
+    up = 4.0 * f * (1.0 - f) * lift
+    mid = lambda p, q: [x + (y - x) * f for x, y in zip(p, q)]  # noqa: E731
+    out = {'pos': mid(a['pos'], b['pos']), 'turn': [x + wrap(y - x) * f for x, y in zip(a['turn'], b['turn'])]}
+    out['pos'][1] += up
+    out['hock'] = a.get('hock', 0.0) + (b.get('hock', 0.0) - a.get('hock', 0.0)) * f
+    fore = [0.0, 0.0, -1.0]
+    out['pole'] = unit(mid(a.get('pole') or fore, b.get('pole') or fore))
+    return out
+
+
+# --- time: a value's keys, each arriving in its own way ------------------------------------------------------------------
+HOW = {'io': lambda u: u * u * (3 - 2 * u),                  # sets off and arrives softly
+       'in': lambda u: u ** 2.2,                             # falls: slow at first, fastest where it lands
+       'out': lambda u: 1 - (1 - u) ** 2.4,                  # flung: fast at first, dying away
+       'lin': lambda u: u,
+       'back': lambda u: 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2}   # overshoots a little and comes back
+
+
+def key(t, keys):
+    """The value at t of [(time, value[, how it gets there])]; a value is a number or a list of them."""
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for a, b in zip(keys, keys[1:]):
+        if t <= b[0]:
+            f = HOW[b[2] if len(b) > 2 else 'io']((t - a[0]) / max(1e-9, b[0] - a[0]))
+            if isinstance(a[1], (int, float)):
+                return a[1] + (b[1] - a[1]) * f
+            return [x + (y - x) * f for x, y in zip(a[1], b[1])]
+    return keys[-1][1]
+
+
+def ring(t, t0, amp, freq=4.0, fade=6.0):
+    """A shock at t0 that rings away (0 before it)."""
+    return 0.0 if t < t0 else amp * math.exp(-fade * (t - t0)) * math.sin(2 * math.pi * freq * (t - t0))
 
 
 def wrap(d):
@@ -308,4 +410,4 @@ def bake(rig, length, frame, rate=30, loop=False, name='', tail=None):
     return out
 
 
-__all__ = ['Rig', 'TAGS', 'bake', 'clamp', 'ease', 'wrap']
+__all__ = ['Rig', 'TAGS', 'bake', 'clamp', 'ease', 'key', 'mix_place', 'ring', 'wrap']
