@@ -1450,6 +1450,26 @@ def _make_cheetah_painter(look="classic"):
     return colour
 
 
+# The boxes that swell as it breathes (2026-12-22, the panting; docs/plans/cheetah.md): the ribcage's and the belly's, by
+# their place in the chest's and the waist's lists. They move to a bone of their own (ribs, belly) on the same pivot, so a
+# clip can widen them and leave the backbone, the shoulders, the neck and the legs where they are. At rest nothing changes.
+BREATH_BONES = {"ribs": ("chest", (0, 1, 4, 5, 6, 11, 12, 14, 15)), "belly": ("waist", (0, 1, 4, 5, 6, 7, 9, 11))}
+
+
+def breathing(bones):
+    """The bones with the breath's boxes in bones of their own (painted already: not a pixel of the coat changes)."""
+    out = []
+    for b in bones:
+        got = next((k for k, (of, _) in BREATH_BONES.items() if of == b["name"]), None)
+        if got is None:
+            out.append(b)
+            continue
+        mine = BREATH_BONES[got][1]
+        out.append({**b, "cubes": [c for i, c in enumerate(b["cubes"]) if i not in mine]})
+        out.append({"name": got, "parent": b["name"], "pivot": list(b["pivot"]), "cubes": [b["cubes"][i] for i in mine]})
+    return out
+
+
 def build_painted_assets(variant=LOCKED_VARIANT, write_draft=True, draft=True):
     """Bake real UV-mapped GeckoLib geo + Classic & Rare King Cheetah PNG textures + interactive Stage 3 viewer bundle."""
     base_bones = build_bones(variant)
@@ -1473,7 +1493,7 @@ def build_painted_assets(variant=LOCKED_VARIANT, write_draft=True, draft=True):
     if write_draft:
         bw = round((mx[2] - mn[2]) / 16.0 + 0.5, 2)
         bh = round((mx[1] - mn[1]) / 16.0 + 0.5, 2)
-        geo_data = geo("cheetah", uv_bones, tw, th, (bw, bh, [0.0, round(bh * 0.5, 2), 0.0]))
+        geo_data = geo("cheetah", breathing(uv_bones), tw, th, (bw, bh, [0.0, round(bh * 0.5, 2), 0.0]))
         write_assets({
             "geo/entity/cheetah.geo.json": geo_data,
             "textures/entity/cheetah.png": tex_bytes["classic"],
