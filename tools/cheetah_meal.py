@@ -267,9 +267,9 @@ def eat_score(kit=None):
     # it stays: first the paw comes off the meat and carries, then the chest comes down on both, the eyes leave last
     half = {**mix(TALL, CHEW, 0.38), 'body': (0.0, -5.3, -3.0), 'mouth': (0.6, 15.6, -13.8), 'head': (5, -18, 5), 'look': (0.16, 0.1), 'jaw': 2, 'elbow_r': (-0.6, -0.2, 1)}
     key(21.95, **half)
-    key(22.55, lag=0.0, **{**half, 'body': (0.1, -5.45, -2.9), 'head': (7, -14, 6)})
-    key(23.18, 0.4, **{**CHEW, 'body': (0.2, -8.1, -1.9), 'look': (0.1, 0.1), 'ear_l': (20, 16), 'ear_r': (14, 10)})
-    key(23.46, 0, **{**CHEW, 'ear_l': (20, 16), 'ear_r': (10, 8)})
+    key(22.68, lag=0.0, **{**half, 'body': (0.1, -5.45, -2.9), 'head': (7, -14, 6)})
+    key(23.28, 0.3, **{**CHEW, 'body': (0.2, -8.1, -1.9), 'look': (0.1, 0.1), 'ear_l': (20, 16), 'ear_r': (14, 10)})
+    key(23.52, 0, **{**CHEW, 'ear_l': (20, 16), 'ear_r': (10, 8)})
 
     paws(s)
     for sh in (cuts_right, cuts_left, mouthfuls, small):
@@ -292,7 +292,7 @@ def paws(s):
     s.key(18.27, 0, fr=(-1.9, 5.6, -5.4), fr_r=(34, 6, 0))
     s.key(18.44, 0, fr=(-1.6, 12.4, -8.2), fr_r=(24, 6, 0))
     on = (-1.35, 11.1, -11.1)                                   # (the hip bone is close under the hide there: it holds when the meat is gone)
-    for t in (18.60, 21.92):
+    for t in (18.60, 21.88):
         s.key(t, 0, fr=on, fr_r=(10, 8, 0))
     s.key(18.8, 0, claws=0.45)
     s.key(21.8, 0, claws=0.45)
@@ -300,10 +300,11 @@ def paws(s):
     under = (1.6, 0, -4.2)
     step(s, 'fl', 18.74, 18.94, l0, under, 1.1, 18, GROUND['fl_r'], (0, -4, 0))
     # down: the right one off the meat and on the ground, then the left one out; only then the chest
-    s.key(22.08, 0, fr=(-1.7, 11.4, -8.6), fr_r=(26, 6, 0), claws=0)
-    s.key(22.24, 0, fr=(-1.8, 4.6, -5.6), fr_r=(24, 8, 0))
-    s.key(22.38, 0, fr=r0, fr_r=(0, 8, 0))
-    step(s, 'fl', 22.42, 22.62, under, l0, 1.0, 14, (0, -4, 0), GROUND['fl_r'])
+    s.key(22.08, 0, fr=(-1.6, 11.9, -9.0), fr_r=(18, 7, 0), claws=0)
+    s.key(22.27, 0, fr=(-1.8, 7.6, -5.4), fr_r=(20, 8, 0))
+    s.key(22.40, 0, fr=(-1.7, 2.4, -5.6), fr_r=(14, 8, 0))
+    s.key(22.52, 0, fr=r0, fr_r=(0, 8, 0))
+    step(s, 'fl', 22.56, 22.76, under, l0, 1.0, 14, (0, -4, 0), GROUND['fl_r'])
 
 
 RIGHT = run(1.22, 0.31, (0.9, 1.0, 0.8, 1.25)) + run(2.62, 0.29, (1.0, 1.2))
@@ -364,7 +365,7 @@ def small(t, c):
 # --- the way down and the way up -----------------------------------------------------------------------------------------
 DOWN, UP = 3.0, 2.6
 O = (0, 0, 0)
-STANDING = {**STAND, 'body': (0, -0.25, 0), 'tail': (2, -1, 42)}
+STANDING = {**STAND, 'body': (0, -0.25, 0), 'tail': (0, -2, 8), 'tail_up': (8, 0, 9, 13, 21, 0)}      # (its idle's own tail)
 
 
 def eat_down_score(kit=None):
@@ -378,12 +379,12 @@ def eat_down_score(kit=None):
     key(0.42, **glance)
     key(0.72, 0, **glance)
     reach = {**STANDING, 'body': (0, -2.6, -2.2), 'body_r': (9, 1, 0), 'chest': (3, 2, 0), 'hips': (-6, 0, 0), 'hock_l': 26, 'hock_r': 24,
-             'elbow_l': (0.4, 0, 1), 'elbow_r': (-0.4, 0, 1), 'mouth': (-2.0, 11.4, -14.2), 'head': (36, 8, 8), 'jaw': 6, 'tail': (4, 3, 30),
+             'elbow_l': (0.4, 0, 1), 'elbow_r': (-0.4, 0, 1), 'mouth': (-2.0, 11.4, -14.2), 'head': (36, 8, 8), 'jaw': 6, 'tail': (3, 1, 16), 'tail_up': (6, 0, 6, 9, 14, 0),
              'ear_l': (4, 4), 'ear_r': (2, 2)}
     key(1.14, **reach)
     bow = {**GROUND, 'body': (0, -4.7, -2.4), 'body_r': (13, 0, 3), 'chest': (-3, 2, 3), 'hips': (-4, 0, -6), 'elbow_l': (0.6, -0.1, 1),
            'elbow_r': (-0.7, -0.1, 1), 'hock_l': 40, 'hock_r': 34, 'mouth': (-2.2, 10.0, -14.7), 'head': (42, 10, 26), 'jaw': 5,
-           'knee_l': (0.4, 0, -1), 'knee_r': (-0.4, 0, -1), 'ear_l': (12, 10), 'ear_r': (12, 10), 'tail': (8, 5, 20)}
+           'knee_l': (0.4, 0, -1), 'knee_r': (-0.4, 0, -1), 'ear_l': (12, 10), 'ear_r': (12, 10), 'tail': (8, 4, 20), 'tail_up': (0, 0, 2, 4, 6, 0)}
     key(1.52, **bow)
     key(1.92, **{**bow, 'body': (0, -5.5, -2.2), 'body_r': (9, 0, 3), 'hock_l': 52, 'hock_r': 60, 'knee_l': (0.6, 0.1, -1), 'knee_r': (-0.8, 0.1, -1)})
     down = {**CHEW, 'body': (0.2, -8.4, -1.9), 'body_r': (-7, 2, 4), 'chest': (-2, 4, 3), 'hips': (6, 0, -3), 'mouth': (-2.4, 10.0, -14.0), 'head': (34, 14, 24)}
@@ -424,7 +425,7 @@ def eat_up_score(kit=None):
             'hock_l': 64, 'hock_r': 58, 'mouth': (-1.2, 12.6, -13.4), 'head': (30, 6, 6), 'jaw': 7, 'ear_l': (8, 6), 'ear_r': (8, 6), 'tail': (12, 7, 8)}
     key(1.06, WEIGHT_FIRST * 0.6, **push)
     stand = {**STANDING, 'body': (0.3, -1.6, 0.3), 'body_r': (2, 0, 1), 'hips': (-2, 0, 0), 'hock_l': 24, 'hock_r': 30, 'neck': (22, 2, 0), 'neck2': (12, 2, 0),
-             'head': (24, 6, 0), 'jaw': 6, 'tail': (6, 3, 26)}
+             'head': (24, 6, 0), 'jaw': 6, 'tail': (4, 2, 20), 'tail_up': (6, 0, 4, 6, 8, 0)}
     key(1.52, WEIGHT_FIRST * 0.4, **stand)
     key(1.98, 0.8, **{**STANDING, 'body': (-0.2, 0.0, 0.1), 'chest': (0, 4, 0), 'neck': (-2, 10, 0), 'neck2': (0, 12, 0), 'head': (-3, 50, 0), 'look': (-0.12, 0)})
     key(2.22, 0, **{**STANDING, 'chest': (0, 3, 0), 'neck': (-1, 8, 0), 'neck2': (0, 9, 0), 'head': (-2, 42, 0)})
@@ -457,6 +458,6 @@ def clips(idle=None, kit=None):
     kit = kit or Low()
     eat = eat_score(kit)
     first = eat.frames(kit)[0]
-    return {'eat_down': eat_down_score(kit).bake(kit, 'eat_down', start=idle, end=first, join=0.3, tail_join=0.8),
+    return {'eat_down': eat_down_score(kit).bake(kit, 'eat_down', start=idle, end=first, join=0.3, tail_join=0.5),
             'eat': eat.bake(kit, 'eat'),
-            'eat_up': eat_up_score(kit).bake(kit, 'eat_up', start=first, end=idle, join=0.3, tail_join=0.8)}
+            'eat_up': eat_up_score(kit).bake(kit, 'eat_up', start=first, end=idle, join=0.3, tail_join=0.5)}
