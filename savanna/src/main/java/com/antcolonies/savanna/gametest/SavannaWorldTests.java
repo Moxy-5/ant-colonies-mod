@@ -1316,7 +1316,8 @@ public class SavannaWorldTests {
     @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
     public static void warthogSitesComeAbout110BlocksApartNearMud(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        long land = 0, sites = 0, kept = 0;
+        double land = 0;
+        long sites = 0, kept = 0;
         int half = 768, near = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.MUD_CHUNKS,
                 pans = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.PAN_CHUNKS;
         long started = System.nanoTime();
@@ -1331,7 +1332,8 @@ public class SavannaWorldTests {
                             || !com.antcolonies.savanna.worldgen.BigSavanna.livesAt(source, sampler, x, z)) {
                         continue;
                     }
-                    land++;
+                    land += com.antcolonies.savanna.animal.LandShares.share(com.antcolonies.savanna.registry.SavannaEntities.WARTHOG.get(),
+                            com.antcolonies.savanna.worldgen.SavannaLands.at(source, sampler, x, z)); // (a land with half of them counts for half)
                     if (!com.antcolonies.savanna.worldgen.WarthogFamilyFeature.site(source, sampler, seed, cx, cz)) {
                         continue;
                     }
@@ -1355,8 +1357,8 @@ public class SavannaWorldTests {
         }
         double side = sites == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / sites);
         SavannaMod.LOGGER.info("[warthog sites] {} chunks of savanna land, {} warthog sites: one site to a square {} blocks on a side ({} s)",
-                land, sites, String.format("%.0f", side), String.format("%.1f", (System.nanoTime() - started) / 1e9));
-        helper.assertTrue(land > 500, "the seeds should hold savanna land to measure, " + land + " chunks");
+                Math.round(land), sites, String.format("%.0f", side), String.format("%.1f", (System.nanoTime() - started) / 1e9));
+        helper.assertTrue(land > 500, "the seeds should hold savanna land to measure, " + Math.round(land) + " chunks");
         helper.assertTrue(side >= 100 && side <= 190, String.format("a warthog site to a square %.0f blocks on a side (110 to 150 wanted)", side));
         SavannaMod.LOGGER.info("[warthog sites] {} of {} sites ({}) have a mound place within {} of their middle (part of their chunk kept off)",
                 kept, sites, String.format("%.0f%%", 100.0 * kept / Math.max(1, sites)), com.antcolonies.savanna.worldgen.WarthogFamilyFeature.FROM_MOUNDS);
@@ -1374,7 +1376,8 @@ public class SavannaWorldTests {
     @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
     public static void impalaSitesComeAbout160BlocksApartNearWater(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        long land = 0, sites = 0, warthogs = 0;
+        double land = 0;
+        long sites = 0, warthogs = 0;
         int half = 768, near = com.antcolonies.savanna.worldgen.ImpalaHerds.WATER_CHUNKS,
                 pans = com.antcolonies.savanna.worldgen.ImpalaHerds.PAN_CHUNKS, hogs = com.antcolonies.savanna.worldgen.ImpalaHerds.WARTHOG_CHUNKS;
         long started = System.nanoTime();
@@ -1384,12 +1387,13 @@ public class SavannaWorldTests {
             for (int cx = -half / 16; cx < half / 16; cx++) {
                 for (int cz = -half / 16; cz < half / 16; cz++) {
                     int x = cx * 16 + 8, z = cz * 16 + 8;
-                    if (!com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(source.getNoiseBiome(QuartPos.fromBlock(x),
+                    if (!com.antcolonies.savanna.worldgen.ImpalaHerds.land(source.getNoiseBiome(QuartPos.fromBlock(x),
                             QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler))
                             || !com.antcolonies.savanna.worldgen.BigSavanna.livesAt(source, sampler, x, z)) {
                         continue;
                     }
-                    land++;
+                    land += com.antcolonies.savanna.animal.LandShares.share(com.antcolonies.savanna.registry.SavannaEntities.IMPALA.get(),
+                            com.antcolonies.savanna.worldgen.SavannaLands.at(source, sampler, x, z)); // (a land with half of them counts for half)
                     warthogs += com.antcolonies.savanna.worldgen.WarthogFamilyFeature.site(source, sampler, seed, cx, cz) ? 1 : 0;
                     if (!com.antcolonies.savanna.worldgen.ImpalaHerds.site(source, sampler, seed, cx, cz)) {
                         continue;
@@ -1417,9 +1421,9 @@ public class SavannaWorldTests {
         double side = sites == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / sites);
         double both = sites + warthogs == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / (sites + warthogs));
         SavannaMod.LOGGER.info("[impala sites] {} chunks of savanna land, {} impala sites: one site to a square {} blocks on a side; with {} warthog sites one home to a square {} ({} s)",
-                land, sites, String.format("%.0f", side), warthogs, String.format("%.0f", both),
+                Math.round(land), sites, String.format("%.0f", side), warthogs, String.format("%.0f", both),
                 String.format("%.1f", (System.nanoTime() - started) / 1e9));
-        helper.assertTrue(land > 500, "the seeds should hold savanna land to measure, " + land + " chunks");
+        helper.assertTrue(land > 500, "the seeds should hold savanna land to measure, " + Math.round(land) + " chunks");
         helper.assertTrue(side >= 150 && side <= 260, String.format("an impala site to a square %.0f blocks on a side (160 to 230 wanted)", side));
         helper.succeed();
     }
@@ -1434,7 +1438,8 @@ public class SavannaWorldTests {
     @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
     public static void spiderBurrowSitesComeAbout64BlocksApart(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        long land = 0, sites = 0, near = 0;
+        double land = 0;
+        long sites = 0, near = 0;
         int half = 768;
         long started = System.nanoTime();
         for (long seed : GROUND_SEEDS) {
@@ -1443,13 +1448,14 @@ public class SavannaWorldTests {
             for (int cx = -half / 16; cx < half / 16; cx++) {
                 for (int cz = -half / 16; cz < half / 16; cz++) {
                     int x = cx * 16 + 8, z = cz * 16 + 8;
-                    if (!com.antcolonies.savanna.worldgen.MudSites.grassLandAt(source, sampler, x, z)
+                    if (!com.antcolonies.savanna.worldgen.SpiderBurrowFeature.land(com.antcolonies.savanna.worldgen.SiteBiomes.at(source, sampler, x, z))
                             || !com.antcolonies.savanna.worldgen.BigSavanna.livesAt(source, sampler, x, z)) {
                         helper.assertFalse(com.antcolonies.savanna.worldgen.SpiderBurrowFeature.site(source, sampler, seed, cx, cz),
                                 "a spider site off open savanna at chunk " + cx + " " + cz);
                         continue;
                     }
-                    land++;
+                    land += com.antcolonies.savanna.animal.LandShares.share(com.antcolonies.savanna.registry.SavannaEntities.KING_BABOON_SPIDER.get(),
+                            com.antcolonies.savanna.worldgen.SavannaLands.at(source, sampler, x, z)); // (a land with half of them counts for half)
                     if (!com.antcolonies.savanna.worldgen.SpiderBurrowFeature.site(source, sampler, seed, cx, cz)) {
                         continue;
                     }
@@ -1463,9 +1469,9 @@ public class SavannaWorldTests {
         }
         double side = sites == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / sites);
         SavannaMod.LOGGER.info("[spider sites] {} chunks of open savanna, {} spider burrow sites: one site to a square {} blocks on a side; {} ({}) with a mound place within {} of their middle ({} s)",
-                land, sites, String.format("%.0f", side), near, String.format("%.0f%%", 100.0 * near / Math.max(1, sites)),
+                Math.round(land), sites, String.format("%.0f", side), near, String.format("%.0f%%", 100.0 * near / Math.max(1, sites)),
                 com.antcolonies.savanna.worldgen.SpiderBurrowFeature.FROM_MOUNDS, String.format("%.1f", (System.nanoTime() - started) / 1e9));
-        helper.assertTrue(land > 1000, "the seeds should hold open savanna to measure, " + land + " chunks");
+        helper.assertTrue(land > 1000, "the seeds should hold open savanna to measure, " + Math.round(land) + " chunks");
         helper.assertTrue(side >= 56 && side <= 110, String.format("a spider site to a square %.0f blocks on a side (64 to 90 wanted)", side));
         helper.succeed();
     }

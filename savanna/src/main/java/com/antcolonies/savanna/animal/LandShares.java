@@ -19,7 +19,8 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * Who lives in which savanna land ({@code docs/plans/animal-lands.md}): the one table every land animal asks, as the river
- * animals ask {@link RiverZones}. A share is the part of the kind's usual number a land gets: 1 all of it, 0 none.
+ * animals ask {@link RiverZones}. A share is the part of the kind's usual number a land gets: 1 all of it, 0 none, 2 twice
+ * as many (only the eagles' trees).
  * <ul>
  * <li><b>Animals the world's spawner sends</b> are in the spawn list of every land where their share is over 0
  * ({@code worldgen/LandAnimalsModifier}), and come there only up to their share of their group's cap ({@link #room}).</li>
@@ -29,36 +30,42 @@ import net.minecraft.world.phys.AABB;
  * River life is not here. To change where an animal lives, change its row and nothing else.
  */
 public final class LandShares {
-    /** A place's dice for a part of an animal is one for this many blocks a side ({@link #most}). */
-    static final int CELL = 128;
+    /** A share is counted this far round a spot at most (blocks): as far as the land animals are kept round a player ({@link #reach}). */
+    static final int REACH = 96;
+
+    /**
+     * The usual shares: a land with lots of an animal, some of it, few of it. My picks, from the plan's cast table and what
+     * the survey counted ({@code docs/plans/animal-lands.md}, "Step 3, as built").
+     */
+    private static final float LOTS = 1, SOME = 0.5F, FEW = 0.2F;
 
     private static final Map<String, float[]> SHARES = Map.ofEntries(
-            //                    woodland, open woodland, floodplain, gold plains, deadwood flats, red thornveld, rocky steppe (none on the rivers)
+            //                             woodland, open wood, floodplain, gold plains, flats, thornveld, steppe (none on the rivers)
             // laid with new land
-            row("impala",                  1, 1, 1, 1, 0, 1, 1),
-            row("warthog",                 1, 1, 1, 1, 0, 1, 1),
-            row("buffalo",                 1, 1, 0, 1, 1, 1, 1),   // by the pans, and the floodplain has none
-            row("lion",                    1, 1, 0, 1, 1, 1, 1),   // the same
-            row("african_elephant",        1, 1, 0, 0, 0, 0, 0),   // the woodlands: trees and grass
-            row("king_baboon_spider",      1, 1, 0, 1, 0, 1, 1),   // the floodplain floods
-            row("martial_eagle",           1, 1, 1, 1, 1, 1, 1),   // where big trees stand
-            row("honey_bee",               1, 1, 1, 1, 1, 1, 1),   // the same
+            row("impala",                  LOTS, LOTS, SOME, LOTS, 0, LOTS, LOTS),
+            row("warthog",                 SOME, LOTS, SOME, SOME, 0, LOTS, LOTS),
+            row("buffalo",                 LOTS, LOTS, 0,    SOME, 0, LOTS, LOTS),    // by the pans, and the floodplain has none
+            row("lion",                    LOTS, LOTS, 0,    LOTS, 0, LOTS, LOTS),    // a pride only by a pan with a herd: fewer where the herds are fewer
+            row("african_elephant",        LOTS, LOTS, 0,    0,    0, 0,    0),       // the woodlands: trees and grass
+            row("king_baboon_spider",      FEW,  SOME, 0,    LOTS, 0, SOME, 0),       // the floodplain floods
+            row("martial_eagle",           LOTS, LOTS, 0,    2,    0, LOTS, LOTS),    // where big trees stand: one in four, on the plains one lone tree in two
+            row("honey_bee",               LOTS, SOME, FEW,  LOTS, 0, SOME, LOTS),    // the same; the floodplain's flowers starve them, the steppe's feed them best
             // sent by the world's spawner
-            row("scrub_hare",              1, 1, 1, 1, 0, 1, 1),
-            row("african_rock_python",     1, 1, 1, 1, 0, 1, 1),
-            row("leopard_tortoise",        1, 1, 1, 1, 0, 1, 1),
-            row("honey_badger",            1, 1, 1, 1, 0, 1, 1),
-            row("cheetah",                 0, 0, 0, 1, 0, 0, 0),
-            row("gemsbok",                 0, 0, 0, 0, 1, 0, 0),
-            row("spotted_hyena",           0, 0, 0, 0, 1, 0, 0),
-            row("vulture",                 0, 0, 0, 0, 1, 0, 0),
-            row("armored_ground_cricket",  1, 1, 1, 1, 1, 1, 1),
-            row("picasso_shield_bug",      1, 1, 1, 1, 1, 1, 1),
-            row("sun_beetle",              1, 1, 1, 1, 1, 1, 1),
-            row("savanna_locust",          1, 1, 1, 1, 1, 1, 1),
-            row("rhinoceros_beetle",       1, 1, 1, 1, 1, 1, 1),   // where rotting wood lies
-            row("deaths_head_hawk_moth",   1, 1, 1, 1, 0, 1, 1),
-            // kept round a player (InsectStock): only whether they live there
+            row("scrub_hare",              0.75F, LOTS, FEW, LOTS, 0, SOME, FEW),     // the eagles' only prey: never none where an eagle is
+            row("african_rock_python",     SOME, SOME, LOTS, FEW,  0, SOME, SOME),
+            row("leopard_tortoise",        FEW,  SOME, 0,    LOTS, 0, LOTS, SOME),
+            row("honey_badger",            LOTS, LOTS, LOTS, LOTS, 0, LOTS, LOTS),    // one roams, wherever it is
+            row("cheetah",                 0,    0,    0,    LOTS, 0, 0,    0),       // with the impala of the plains
+            row("gemsbok",                 0,    0,    0,    0, LOTS, 0,    0),
+            row("spotted_hyena",           0,    0,    0,    0, LOTS, 0,    0),
+            row("vulture",                 0,    0,    0,    0, LOTS, 0,    0),
+            row("armored_ground_cricket",  SOME, SOME, FEW,  LOTS, 0, LOTS, FEW),
+            row("picasso_shield_bug",      LOTS, SOME, SOME, FEW,  0, LOTS, 0),
+            row("sun_beetle",              LOTS, SOME, SOME, FEW,  0, SOME, FEW),
+            row("savanna_locust",          SOME, LOTS, SOME, LOTS, 0, FEW,  0),
+            row("rhinoceros_beetle",       LOTS, LOTS, LOTS, LOTS, 0, LOTS, LOTS),    // where rotting wood lies
+            row("deaths_head_hawk_moth",   SOME, FEW,  SOME, 0,    0, LOTS, FEW),     // the thornveld's night flowers
+            // kept round a player (InsectStock): only whether they live there; they follow bark and grass
             row("cicada",                  1, 1, 1, 1, 1, 1, 1),
             row("field_cricket",           1, 1, 1, 1, 1, 1, 1));
 
@@ -111,8 +118,8 @@ public final class LandShares {
     // ---------------------------------------------------------------- sent by the world's spawner
 
     /**
-     * Whether the world's spawner may send one more of a kind to a spot: fewer of it within {@link RiverZones#LOOK} blocks
-     * than its land's part of its group's cap. True for a kind not in the table, and in land that is none of ours (its spawn
+     * Whether the world's spawner may send one more of a kind to a spot: fewer of it within {@link #reach} than
+     * its land's part of its group's cap. True for a kind not in the table, and in land that is none of ours (its spawn
      * list has said it may come).
      */
     public static boolean room(EntityType<?> kind, ServerLevelAccessor level, BlockPos pos) {
@@ -125,20 +132,28 @@ public final class LandShares {
             return share > 0;
         }
         int most = most(kind, share, level.getLevel().getSeed(), pos.getX(), pos.getZ());
-        return most > 0 && level.getEntitiesOfClass(Mob.class, new AABB(pos).inflate(RiverZones.LOOK), e -> e.getType() == kind).size() < most;
+        return most > 0 && level.getEntitiesOfClass(Mob.class, new AABB(pos).inflate(reach(kind)), e -> e.getType() == kind).size() < most;
     }
 
     /**
      * How many of a kind the spawner fills a place up to at a share: that part of its group's cap (of half the cap for a kind
      * that breeds, as {@link RiverZones#mostBySpawner}). What is left over a whole number is a dice for each square of land
-     * {@link #CELL} blocks a side: a fifth of a cap of 2 is one animal in two squares of five and none in the others, so a
+     * twice {@link #reach} a side: a fifth of a cap of 2 is one animal in two squares of five and none in the others, so a
      * rare animal is rare however long the player stands there.
      */
-    static int most(EntityType<?> kind, float share, long seed, int x, int z) {
+    public static int most(EntityType<?> kind, float share, long seed, int x, int z) {
         boolean breeds = com.antcolonies.animal.AnimalLives.has(kind) && com.antcolonies.animal.AnimalLives.get(kind).breeds();
         float part = share * (breeds ? RiverZones.SPAWNER_SHARE : 1) * kind.getCategory().getMaxInstancesPerChunk();
-        int whole = (int) part;
-        return whole + (dice(kind, seed, Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)) < part - whole ? 1 : 0);
+        int whole = (int) part, cell = 2 * reach(kind);
+        return whole + (dice(kind, seed, Math.floorDiv(x, cell), Math.floorDiv(z, cell)) < part - whole ? 1 : 0);
+    }
+
+    /**
+     * How far round a spot a kind's share is counted (blocks): about the land its whole cap fills round one player. Counted
+     * over less (the river's 64), a land with half the hares would fill up to all of them, half here and half next door.
+     */
+    static int reach(EntityType<?> kind) {
+        return Math.min(REACH, kind.getCategory().getDespawnDistance());
     }
 
     /** A place's dice for a kind, 0 up to 1, from the world's seed alone. */

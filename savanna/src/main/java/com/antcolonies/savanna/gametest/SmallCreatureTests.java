@@ -29,7 +29,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -110,7 +109,7 @@ public class SmallCreatureTests {
 
     /**
      * The spawning check list (CLAUDE.md): the four insects share their own group (cap 40, friendly, spawned every tick,
-     * gone past 64 blocks) with no other kind in its spawn lists, and every savanna biome lists all four (crickets 50 in
+     * gone past 64 blocks) with no other kind in its spawn lists, and every land lists its own share of them ({@code animal/LandShares}; of crickets 50 in
      * ones to threes, shield bugs 30 in twos to fours, sun beetles 20 in ones and twos, locusts 25 in twos to fours from
      * 2026-12-08); the world's own checks pass each
      * inside a plant it hides in (short grass, a fern, a dead bush, a dry tuft, a flower, tall grass's lower half), at the
@@ -137,15 +136,15 @@ public class SmallCreatureTests {
         biomes.holders().forEach(b -> {
             var list = b.value().getMobSettings().getMobs(group).unwrap();
             helper.assertTrue(list.stream().allMatch(d -> kinds.contains(d.type)), b.key().location() + " spawns another kind in the insects' group");
-            if (b.is(BiomeTags.IS_SAVANNA)) {
-                savannas[0]++;
-                for (int i = 0; i < kinds.size(); i++) {
-                    var kind = kinds.get(i);
-                    int[] want = listed[i];
-                    helper.assertTrue(list.stream().anyMatch(d -> d.type == kind && d.getWeight().asInt() == want[0]
-                            && d.minCount == want[1] && d.maxCount == want[2]),
-                            b.key().location() + " does not list " + kind.toShortString() + " at weight " + want[0] + " in " + want[1] + " to " + want[2]);
-                }
+            var land = com.antcolonies.savanna.worldgen.SavannaLands.of(b);
+            savannas[0] += list.isEmpty() ? 0 : 1;
+            for (int i = 0; i < kinds.size(); i++) {
+                var kind = kinds.get(i);
+                int[] want = listed[i];
+                int weight = Math.round(want[0] * com.antcolonies.savanna.animal.LandShares.share(kind, land)); // (its land's share of it)
+                helper.assertTrue(weight == 0 ? list.stream().noneMatch(d -> d.type == kind) : list.stream().anyMatch(d -> d.type == kind
+                        && d.getWeight().asInt() == weight && d.minCount == want[1] && d.maxCount == want[2]),
+                        b.key().location() + " does not list " + kind.toShortString() + " at weight " + weight + " in " + want[1] + " to " + want[2]);
             }
         });
         helper.assertTrue(savannas[0] > 0, "no savanna biome found");

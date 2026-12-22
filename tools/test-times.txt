@@ -496,6 +496,7 @@ ascrubharegetsbyarootsteponablock 0.35
 asecondholdertakesafreespotclearofthefirst 0.13
 aseedlingofthegoldplainsstandsalone 0.00
 aseedtakesongrassandgrowsintoagrownplant 0.00
+ashareisthatpartofalltheland 0.00
 asharkbreachesatpreynearthesurface 0.00
 asharkbumpsaswimmerfirstthenwarnsandbites 0.00
 asharkhitbyaswimmerwarnsthenbites 0.01
@@ -694,6 +695,7 @@ elephantscomeoutofdeepwater 0.01
 elephantsitesarerarewoodlandbywater 0.21
 elephantsoutliveasaveandstopbreedingatthelimit 0.00
 everyanimalwithalifegrowsupandrestsafterbreeding 0.21
+everylandhasitsowncastandeveryhunteritsprey 0.00
 everyplantgoesrounditsstages 0.00
 everyplantstandsineveryformandbreakswhole 0.00
 everyriveranimalkeepsitslifethroughasaveandload 0.00
@@ -1040,6 +1042,7 @@ thethornveldsflowersfeedbeesandmoths 0.00
 thetreegrowsnothingoveraholesmouth 0.00
 thetreeholeshalvesgotogether 0.00
 thewindgetsthroughthedeadforest 0.03
+theworldsendseachanimaltoitsownlandsonly 0.02
 thornscatchtumbleweedstillastronggust 0.08
 thornytwigsprickbiganimalsbutnotinsects 0.44
 threehyenasstanduptoalion 0.02

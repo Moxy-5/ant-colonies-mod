@@ -135,7 +135,8 @@ public class PanFeature extends Feature<NoneFeatureConfiguration> {
                         ? BuffaloHerds.lay(level, random, laid, bounds, keepout) : BuffaloHerds.NONE;
                 SavannaMod.LOGGER.info("[world herds] pan at {} {}: {}", laid.middle().getX(), laid.middle().getZ(), BuffaloHerds.words(herd));
                 // one pan in three: a lion pride, its den in a tree's shade farther out (docs/plans/lion.md)
-                LionPrides.Pride pride = LandShares.lays(SavannaEntities.LION.get(), land, level.getSeed(), x0, z0)
+                // (only by a herd's pan: buffalo are what they hunt)
+                LionPrides.Pride pride = herd != BuffaloHerds.NONE && LandShares.lays(SavannaEntities.LION.get(), land, level.getSeed(), x0, z0)
                         ? LionPrides.lay(level, random, laid, bounds, keepout, herd.at()) : null;
                 SavannaMod.LOGGER.info("[world prides] pan at {} {}: {}", laid.middle().getX(), laid.middle().getZ(), LionPrides.words(pride));
                 return true;

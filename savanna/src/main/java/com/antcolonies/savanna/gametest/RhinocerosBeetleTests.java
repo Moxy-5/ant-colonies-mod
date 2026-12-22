@@ -17,7 +17,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -69,7 +68,7 @@ public class RhinocerosBeetleTests {
 
     /**
      * The spawning check list (CLAUDE.md): the beetles' own group (cap 4, friendly, spawned every tick, gone past 64 like
-     * the other insects) with no other kind in it, every savanna biome listing it at weight 10 in ones and twos; the
+     * the other insects) with no other kind in it, every land it lives in ({@code animal/LandShares}) listing it at weight 10 in ones and twos; the
      * world's own checks pass it at the ground's top within 3 blocks of rotting wood (beside a fallen branch, on a plant,
      * 3 blocks off), never far from wood, inside the wood, over water or up in the air. The share of a column's heights it
      * passes at by a branch is logged. One is gone past 64 blocks and kept within.
@@ -88,7 +87,8 @@ public class RhinocerosBeetleTests {
         biomes.holders().forEach(b -> {
             var list = b.value().getMobSettings().getMobs(group).unwrap();
             helper.assertTrue(list.stream().allMatch(d -> d.type == kind), b.key().location() + " spawns another kind in the beetles' group");
-            if (b.is(BiomeTags.IS_SAVANNA)) {
+            helper.assertTrue(list.isEmpty() != com.antcolonies.savanna.animal.LandShares.lives(kind, b), "the beetle is in the wrong lands' lists: " + b.key().location());
+            if (!list.isEmpty()) {
                 savannas[0]++;
                 helper.assertTrue(list.stream().anyMatch(d -> d.type == kind && d.getWeight().asInt() == 10 && d.minCount == 1 && d.maxCount == 2),
                         b.key().location() + " does not list the beetle at weight 10 in 1 to 2");

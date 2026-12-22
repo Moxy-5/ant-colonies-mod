@@ -1,0 +1,92 @@
+Land survey: 3 of 3 servers finished
+                                       woodland    open wood   floodplain  gold plains        flats    thornveld       steppe        river steppe river
+patches                                       9            9            9            9            9            9            9            -            -
+counted, in 1,000 x 1,000 squares          0.73         0.70         0.29         0.70         0.67         0.69         0.62         0.18         0.05
+
+Ground (share of the land; water: of everything)
+water                                      1.5%         0.9%         1.4%         0.8%         0.2%         0.9%         0.9%        56.6%        57.5%
+turf                                      88.2%        88.4%        84.6%        84.5%         7.7%        23.2%        42.6%        81.1%         3.5%
+earth a land animal may spawn on          88.8%        89.1%        84.6%        96.9%        86.9%        91.4%        58.3%        81.1%         9.1%
+mud                                        0.6%         0.5%         0.9%         0.5%         0.1%         0.5%         0.5%         3.5%         0.0%
+sand                                       0.0%         0.0%         0.1%         0.0%         0.0%         0.0%         0.0%         0.0%         0.0%
+
+Grass, cover and shade (share of the land)
+fresh grass                               37.0%        37.0%        39.9%        13.3%         0.6%         1.5%         0.0%        37.0%         0.0%
+gold grass                                 3.5%         3.6%         3.6%        41.4%         6.5%        10.3%         0.1%         0.6%         0.0%
+insect cover                              40.8%        40.9%        43.7%        54.7%         7.1%        12.8%         0.1%        37.7%         0.0%
+hare cover                                 1.8%         1.8%         1.9%         5.7%         0.3%         3.0%         4.2%         1.0%         5.7%
+shade                                      0.0%         0.0%         1.0%         0.0%         0.0%         0.0%         0.0%         0.2%         0.2%
+
+How far the land lies from water (share of the land asked)
+water within 32                           26.0%        17.1%        45.7%         3.2%         4.4%        12.7%        20.8%        57.4%       100.0%
+water within 64                           34.8%        33.8%        26.1%        15.3%         8.3%        25.0%        37.1%         0.0%         0.0%
+water within 96                           21.6%        28.1%        14.7%        29.6%         7.3%        31.4%        29.1%        15.3%         0.0%
+water further than 96                     17.6%        21.0%        13.6%        51.9%        80.0%        31.0%        13.0%        27.3%         0.0%
+
+To a square of 1,000 by 1,000 blocks
+flower points                           11405.8      11552.2       2560.5       7720.5        230.7       4598.5      28150.3        699.5      13893.9
+fruit                                       0.0          0.0          0.0          0.0          0.0        305.0      15068.4          0.0       8778.1
+rotting wood                             7654.6       8112.3       3176.6       3203.5          7.5       3349.3       3152.0         51.2         37.8
+hives                                      27.4         18.5          6.8          4.3          0.0         11.7         13.0          0.0          0.0
+
+Structure starts to a square of 1,000 by 1,000 blocks
+big_savanna_tree                          215.1        214.6         13.7          0.0          0.0          1.5          0.0          0.0          0.0
+floodplain_doum                             0.0          1.4        126.7          0.0          0.0          0.0          0.0         17.1          0.0
+floodplain_fig                              4.1          5.7        380.0          0.0          0.0          0.0          0.0         22.7          0.0
+highland_caves                              0.0          0.0          0.0          0.0          0.0          0.0         37.3          0.0        188.8
+kopje_caverns                               0.0          0.0          0.0          0.0          0.0          0.0          8.1          0.0          0.0
+kopjes                                      0.0          0.0          0.0          0.0          0.0          0.0         30.8          0.0          0.0
+lone_savanna_tree                           0.0          0.0          0.0         11.4          0.0          0.0          0.0          0.0          0.0
+mineshaft                                  16.4         15.6          3.4         14.3         13.5          8.8         14.6          5.7          0.0
+mopane_grove                                0.0          0.0          0.0          0.0          0.0        348.8          0.0          0.0          0.0
+ocean_ruin_warm                             0.0          0.0          0.0          0.0          0.0          0.0          0.0          0.0          0.0
+river_groves                                0.0          0.0          0.0          0.0          1.5          1.5        319.7          0.0        585.2
+ruined_portal                               1.4          2.8          0.0          1.4          4.5          4.4          3.2          5.7          0.0
+shepherds_tree                              0.0          0.0          0.0        138.8          1.5          0.0          0.0          0.0          0.0
+steppe_baobab                               0.0          0.0          0.0          0.0          0.0          0.0         13.0          0.0          0.0
+stronghold                                  0.0          1.4          0.0          0.0          0.0          0.0          0.0          0.0          0.0
+termite_mound                             124.7        110.9          3.4          1.4          0.0          0.0          0.0          0.0          0.0
+thornveld_tree                              0.0          0.0          0.0          0.0          0.0         81.7          0.0          0.0          0.0
+trial_chambers                              1.4          2.8          3.4          0.0          0.0          2.9          3.2          0.0          0.0
+young_savanna_tree                        467.2        507.5         27.4          0.0          0.0          2.9          0.0          0.0          0.0
+
+Animals laid with the land to a square of 1,000 by 1,000 blocks
+buffalo                                   105.5         79.6          0.0         61.5          0.0         99.2         77.9          0.0          0.0
+crocodile                                   0.0          0.0          3.4          0.0          0.0          0.0          0.0         28.4          0.0
+hippo                                       0.0          0.0         27.4          0.0          0.0          0.0          0.0         68.2          0.0
+impala                                    194.6        160.6         68.5        174.6          1.5        138.6        154.2         45.5         18.9
+king_baboon_spider                         34.3         66.8          6.8        157.4          0.0         58.4          1.6          0.0          0.0
+lion                                        6.9         10.0          0.0          2.9          0.0          7.3          6.5          0.0          0.0
+lion_cub                                   12.3         17.1          0.0         10.0          0.0         10.2         11.4          0.0          0.0
+lioness                                    17.8         19.9          0.0          5.7          0.0         19.0          8.1          0.0          0.0
+martial_eagle                              74.0         66.8          3.4         12.9          0.0         30.6         11.4          0.0          0.0
+martial_eagle_chick                         9.6          4.3          0.0          0.0          0.0          2.9          0.0          0.0          0.0
+matabele_queen                             27.4         32.7          0.0          1.4          0.0          0.0          0.0          0.0          0.0
+remains                                     5.5          2.8         89.0          0.0          4.5          5.8          3.2        762.0          0.0
+termite_king                               56.2         48.3          6.8          1.4          0.0          0.0          0.0          0.0          0.0
+termite_queen                              56.2         51.2          3.4          1.4          0.0          0.0          0.0          0.0          0.0
+warthog                                    60.3        100.9         61.6         80.1          3.0        144.5         95.8         22.7         56.6
+
+Ground the land spawner may use (share of the spots asked; the animal's own rule, in the morning)
+african_rock_python                      100.0%        98.4%        98.4%        34.1%         0.1%        94.5%        99.9%         3.5%        11.9%
+armored_ground_cricket                    46.0%        45.2%        50.4%        55.7%         0.1%        13.2%         1.3%         1.6%         0.0%
+honey_badger                             100.0%        98.5%        98.4%        99.1%         0.1%        94.5%        99.9%         3.5%        11.9%
+leopard_tortoise                          37.0%        98.2%         0.9%        99.1%         0.1%        94.5%        99.9%         0.1%        11.9%
+picasso_shield_bug                        46.0%        45.2%        50.4%        55.7%         0.0%        13.2%         0.0%         1.6%         0.0%
+rhinoceros_beetle                         10.4%        11.1%         6.9%         6.6%         0.0%         6.8%         6.9%         0.1%         0.0%
+savanna_locust                            46.0%        45.2%        50.4%        55.7%         0.0%        13.2%         0.0%         1.6%         0.0%
+scrub_hare                               100.0%        98.5%        98.4%        99.1%         0.1%        94.5%        99.9%         3.5%        11.9%
+sun_beetle                                46.0%        45.2%        50.4%        55.7%         0.1%        13.2%         1.3%         1.6%         0.0%
+
+Round the trees and the hives (lowest / middle / highest, and how many; next tree 999: none within 120)
+flower points round a big_savanna_    26/78/151 n65    39/74/150 n69                -                -                -                -                -                -                -
+flower points round a floodplain_f      72/72/72 n1      66/67/68 n2     2/33/100 n47                -                -                -                -      16/19/35 n3                -
+flower points round a lone_savanna                -                -                -      24/31/52 n3                -                -                -                -                -
+flower points round a shepherds_tr                -                -                -     31/57/94 n33                -                -                -                -                -
+flower points round a steppe_baoba                -                -                -                -                -                -   165/178/188 n4                -                -
+flower points round a thornveld_tr                -                -                -                -                -     19/36/54 n25                -                -                -
+hive flower points                     48/70/97 n10     41/79/135 n6      14/14/14 n1      31/41/52 n2                -      19/31/39 n3   174/177/205 n3                -                -
+next tree from a big_savanna_tree       40/40/40 n1      29/31/33 n2                -                -                -                -                -                -                -
+next tree from a floodplain_fig                   -      14/15/17 n2      38/41/44 n2                -                -                -                -                -                -
+next tree from a shepherds_tree                   -                -                -      63/70/78 n2                -                -                -                -                -
+next tree from a thornveld_tree                   -                -                -                -                -      68/68/68 n1                -                -                -
