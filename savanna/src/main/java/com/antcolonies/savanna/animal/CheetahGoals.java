@@ -29,7 +29,8 @@ final class CheetahGoals {
     }
 
     static void register(CheetahEntity c, GoalSelector goals) {
-        goals.addGoal(0, new FloatGoal(c));
+        goals.addGoal(0, new FloatGoal(c));                  // (no goal here takes its JUMP: fleeing it swims on, R14-2, R20-2)
+        goals.addGoal(0, new SwimOutGoal(c, c.speedFor(CheetahEntity.WALK_PACE)));
         goals.addGoal(1, new FleeGoal(c));
         goals.addGoal(2, new CheetahHunt(c));
         goals.addGoal(3, new FeedGoal(c));
@@ -43,7 +44,7 @@ final class CheetahGoals {
 
         FleeGoal(CheetahEntity c) {
             this.c = c;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -103,7 +104,7 @@ final class CheetahGoals {
 
         FeedGoal(CheetahEntity c) {
             this.c = c;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -227,7 +228,7 @@ final class CheetahGoals {
 
         @Override
         public boolean canUse() {
-            return c.free() && !c.duet().on() && !c.isInWater();
+            return c.free() && !c.duet().on();
         }
 
         @Override
@@ -258,6 +259,10 @@ final class CheetahGoals {
         public void tick() {
             if (c.doing() == CheetahEntity.BRAKE && !c.playedOut()) {
                 return;                                      // out of its sprint first
+            }
+            if (c.isInWater() && step != TO_WATER && step != SIP) {
+                ashore();
+                return;
             }
             if (c.tickCount < c.restUntil) {
                 c.want(CheetahEntity.REST);
@@ -343,6 +348,16 @@ final class CheetahGoals {
                     }
                 }
                 default -> pause();
+            }
+        }
+
+        /** Wet, it goes on across to where it was going, or else to dry ground near by; it rests and looks about on land (R20-2). */
+        private void ashore() {
+            if (c.onFeet() && c.getNavigation().isDone() && c.tickCount % 10 == 0) {
+                Vec3 dry = LandRandomPos.getPos(c, 10, 5);
+                if (dry != null) {
+                    goTo(dry.x, dry.y, dry.z);
+                }
             }
         }
 

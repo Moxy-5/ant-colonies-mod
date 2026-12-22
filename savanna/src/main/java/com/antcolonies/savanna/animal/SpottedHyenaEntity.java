@@ -714,6 +714,12 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         }
     }
 
+    /** One at a spot: Minecraft's spawner makes three groups at each spot it tries, and each brings its whole clan (the dragonfly's rule, R20-4). */
+    @Override
+    public int getMaxSpawnClusterSize() {
+        return 1;
+    }
+
     /**
      * Where it may spawn by itself: on grass, earth or the flats' hard pan (never mud), out of water, at the ground's top in its
      * column with nothing over it but leaves (the honey badger's rule).

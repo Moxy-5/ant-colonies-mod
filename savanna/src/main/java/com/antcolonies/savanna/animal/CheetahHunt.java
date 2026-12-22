@@ -50,7 +50,7 @@ final class CheetahHunt extends Goal {
 
     CheetahHunt(CheetahEntity c) {
         this.c = c;
-        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
     @Override
