@@ -59,6 +59,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R19-4 (C, proven): with the Ambient/Environment slider at 0 for a while, wind and falls stay silent after it is turned up again
 
+**Status (2026-12-21): fixed (631d79b30): they come back.**
+
 **In play (2026-12-21):** C. play a little with Ambient at 0, turn it up beside a waterfall or in a grove: no sound until one has gone out of its hearing and come back.
 
 **Where:** `D/GroveVoices.java:105-108`, used at `GroveVoices.java:65,68,71` and `D/Falls.java:94,97,100,106`
@@ -68,6 +70,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** remember in the voices that the source's volume was 0 (`options.getSoundSourceVolume(AMBIENT) <= 0`): stop them and drop the fields then, so they start anew. Nothing else changes.
 
 ### R19-5 (C, proven): the last world is kept in memory on the title screen
+
+**Status (2026-12-21): fixed (631d79b30): it is let go.**
 
 **In play (2026-12-21):** C. nothing seen; after leaving a world its client-side chunks stay in memory until another world is entered (matters only with little memory).
 
@@ -79,6 +83,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R19-6 (C, proven): cave light shafts and the rainbow shine through Blindness, Darkness and thick fog
 
+**Status (2026-12-21): half fixed (631d79b30): not drawn under Blindness or Darkness. Left: with a very short view they still shine through the fog.**
+
 **In play (2026-12-21):** C. with the Blindness or Darkness effect (or a very short view distance) everything goes black, but light shafts up to 44 blocks off and the falls' rainbow (up to 80) still glow in the black.
 
 **Where:** `D/CaveSunbeams.java:306-312,358-365`, `D/Falls.java:174-180`
@@ -88,6 +94,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** draw neither while the camera's entity has Blindness or Darkness, or fade them by `RenderSystem.getShaderFogEnd()`. In clear air nothing changes.
 
 ### R19-7 (C, likely): after changing resource packs in a world, some ragged ground edges can keep wrong pictures
+
+**Status (2026-12-21): fixed (631d79b30): the pictures are cleared again once the new ones are loaded.**
 
 **In play (2026-12-21):** C. after a resource pack change (or F3+T) that moves the block pictures about, some earth edges may show bits of other blocks, till the next reload. Needs chunks being built during the reload, so mostly while land is still loading or on a server (single player is paused meanwhile).
 
@@ -99,6 +107,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Note:** `LilySway`'s recorded plants also keep old picture places over a reload, but are recorded again within 100 ticks: leave it.
 
 ### R19-8 (C, proven path, rare): the two halves of a tree hole can wear different bark
+
+**Status (2026-12-21): open: left alone: not worth what it would cost, as the finding says.**
 
 **In play (2026-12-21):** C. when a trunk turns dead or burnt, one hole in sixteen (its halves in two chunk sections) can keep the old bark on its lower half until something near it changes.
 

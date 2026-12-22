@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 import com.antcolonies.colony.GroundTop;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -103,13 +104,21 @@ public final class SwimOutGoal extends Goal {
         }
     }
 
-    /** The nearest dry ground within {@link #SHORE_REACH}, its standing point; null if none. */
+    /**
+     * The nearest bank level with the water (at most a block over it) within {@link #SHORE_REACH}, else the nearest dry
+     * ground at all, its standing point; null if none. A higher bank is only bobbed against: its heave stops as it leaves
+     * the water, short of the top (review R20-36).
+     */
     @Nullable
     private Vec3 nearestShore() {
         Level level = mob.level();
         BlockPos at = mob.blockPosition();
-        Vec3 best = null;
-        double bestD = Double.MAX_VALUE;
+        int top = at.getY();                                // the water's top block here
+        while (top < at.getY() + 16 && level.getFluidState(new BlockPos(at.getX(), top + 1, at.getZ())).is(FluidTags.WATER)) {
+            top++;
+        }
+        Vec3 best = null, low = null;
+        double bestD = Double.MAX_VALUE, lowD = Double.MAX_VALUE;
         int highest = at.getY() + 3 + (wades > 0.0 ? (int) mob.getFluidHeight(FluidTags.WATER) : 0);   // (from the water's top, for one deep in it)
         for (int dx = -SHORE_REACH; dx <= SHORE_REACH; dx++) {
             for (int dz = -SHORE_REACH; dz <= SHORE_REACH; dz++) {
@@ -127,8 +136,23 @@ public final class SwimOutGoal extends Goal {
                     bestD = d;
                     best = Vec3.atBottomCenterOf(cell);
                 }
+                if (d < lowD && cell.getY() <= top + 1 && waterside(level, cell, top)) {
+                    lowD = d;
+                    low = Vec3.atBottomCenterOf(cell);
+                }
             }
         }
-        return best;
+        return low != null ? low : best;
+    }
+
+    /** Whether the water, its top block at {@code top}, lies beside this cell. */
+    private static boolean waterside(Level level, BlockPos cell, int top) {
+        for (Direction way : Direction.Plane.HORIZONTAL) {
+            BlockPos beside = new BlockPos(cell.getX() + way.getStepX(), top, cell.getZ() + way.getStepZ());
+            if (LandReady.at(level, beside) && level.getFluidState(beside).is(FluidTags.WATER)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

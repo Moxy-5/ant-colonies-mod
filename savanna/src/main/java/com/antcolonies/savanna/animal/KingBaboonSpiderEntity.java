@@ -147,12 +147,13 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     BlockPos hide;
     /** Its life in its burrow (null only while Minecraft builds it). */
     final SpiderDen den;
-    /** The prey it feels now (its hunt's), the one it gave up on and till when it leaves it alone. */
+    /** The prey it feels now (its hunt's). */
     @Nullable
     PreyInsect felt;
-    @Nullable
-    java.util.UUID leftPrey;
-    int leftUntil;
+    /** Each prey it gave up on, and till when (its tick) it leaves it alone (review R20-60: with one only, two out of reach held it in turn). */
+    final java.util.Map<java.util.UUID, Integer> leftPrey = new java.util.HashMap<>();
+    /** Shut out of its burrow (its way home gives out), it lives as one with none until this tick ({@link BurrowGoal}). */
+    int shutOutUntil;
     /** The prey it carries (kept across a save by its id), since when (its tick), and how long it has eaten at home. */
     @Nullable
     java.util.UUID preyId;
@@ -683,6 +684,12 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             }
             return;
         }
+        if (isDeadOrDying()) {
+            return;                                      // (dead, it keeps its place: no turn, rasp or bite, review R20-19)
+        }
+        if (preyId != null && !carrying()) {
+            holdPrey();                                  // (just loaded: its prey found again before its meal looks for it, R16-9)
+        }
         den.tick();
         holdPrey();
         if (!free()) {
@@ -827,6 +834,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
      * its home as one with a burrow does round its mouth ({@link Search}, for {@link SpiderDen#SEARCH_FOR}; the user,
      * 2026-12-05: "Yes, night search"), then at its home, low in ambush ({@code burrow_crouch}), as it is all night once
      * fed; by day still in cover within {@link #COVER_REACH} of its home (where it is when there is none).
+     * One shut out of its burrow lives so for a while too ({@link BurrowGoal#SHUT_OUT_AFTER}).
      */
     static final class DayGoal extends Goal {
         private final KingBaboonSpiderEntity s;
@@ -847,7 +855,8 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
         @Override
         public boolean canUse() {
-            return s.free() && s.threat == null && !s.fleeing() && !s.displaying() && !s.wiping() && s.den.site() == null;
+            return s.free() && s.threat == null && !s.fleeing() && !s.displaying() && !s.wiping()
+                    && (s.den.site() == null || s.tickCount < s.shutOutUntil);
         }
 
         @Override
@@ -887,7 +896,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 spot = s.hide;
             }
             double dx = spot.getX() + 0.5 - s.getX(), dz = spot.getZ() + 0.5 - s.getZ();
-            boolean there = dx * dx + dz * dz < 0.35 * 0.35 && Math.abs(spot.getY() - s.getY()) < 1.0;
+            boolean there = dx * dx + dz * dz < 0.35 * 0.35 && Math.abs(spot.getY() - s.getY()) < 1.01;   // (a block down too: the ground there dug out)
             if (!there) {
                 if (s.doing() != CALM) {
                     s.setDoing(CALM);
@@ -897,6 +906,8 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                     if (spot.equals(s.hide)) {
                         s.hide = s.blockPosition();      // no way to its cover: it stays where it is (off its feet,
                                                          // just put down or falling, go waits: BUGS 575, 590)
+                    } else {
+                        s.home = s.blockPosition();      // no way home: this is its home now (review R20-20)
                     }
                 }
                 return;
@@ -967,8 +978,13 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         static final double APPROACH_PX = 28.0;
         private final KingBaboonSpiderEntity s;
         private final Search search;
+        /** No nearer home for this long (ticks), it lives as one with no burrow for this long, then tries again (my picks). */
+        static final int SHUT_OUT_AFTER = 600, SHUT_OUT_FOR = 2400;
         private boolean approached;
         private int retryAt;
+        /** On its way home: the nearest it has come to its rim (blocks), and when (its tick). */
+        private double nearest = Double.MAX_VALUE;
+        private int nearestAt;
 
         BurrowGoal(KingBaboonSpiderEntity s) {
             this.s = s;
@@ -984,13 +1000,14 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
         @Override
         public boolean canUse() {
-            return s.free() && s.den.site() != null && !s.inDen() && s.threat == null && !s.fleeing() && !s.displaying() && !s.wiping();
+            return s.free() && s.den.site() != null && s.tickCount >= s.shutOutUntil && !s.inDen() && s.threat == null && !s.fleeing() && !s.displaying() && !s.wiping();
         }
 
         @Override
         public void start() {
             search.reset();
             approached = false;
+            nearest = Double.MAX_VALUE;
         }
 
         @Override
@@ -1018,6 +1035,14 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             Vec3 rim = den.rim();
             double dx = rim.x - s.getX(), dz = rim.z - s.getZ();
             if (dx * dx + dz * dz > THERE * THERE || Math.abs(rim.y - s.getY()) > 0.5) {
+                double left = Math.sqrt(dx * dx + dz * dz);
+                if (left < nearest - 0.25) {
+                    nearest = left;
+                    nearestAt = s.tickCount;
+                } else if (s.tickCount - nearestAt > SHUT_OUT_AFTER) {
+                    s.shutOutUntil = s.tickCount + SHUT_OUT_FOR;   // (a fence, a floor laid over it: reviews R16-10, R20-21)
+                    return;
+                }
                 Vec3 to = rim;
                 if (!approached) {
                     Vec3 out = den.world(0.0, 0.0, -(SpiderDen.RIM_PX + APPROACH_PX));

@@ -116,10 +116,8 @@ public class HighlandCaveStructure extends Structure {
         if (caves == null) {
             return null;
         }
-        HighlandCaves.Cave best = null;
-        for (HighlandCaves.Cave cave : caves.bigs(from.getX(), from.getZ(), within, around(level.registryAccess(), level.getChunkSource().getGenerator().getBiomeSource(), random, level.getSeed()))) {
-            best = best == null || Math.hypot(cave.x() - from.getX(), cave.z() - from.getZ()) < Math.hypot(best.x() - from.getX(), best.z() - from.getZ()) ? cave : best;
-        }
+        HighlandCaves.Cave best = caves.nearest(from.getX(), from.getZ(), within,
+                around(level.registryAccess(), level.getChunkSource().getGenerator().getBiomeSource(), random, level.getSeed()));
         return best == null ? null : new BlockPos[] {new BlockPos(best.door().x(), best.door().level() + 2, best.door().z()), new BlockPos(best.x(), best.floor(), best.z())};
     }
 

@@ -32,11 +32,16 @@ final class SwarmBuzzSound extends AbstractTickableSoundInstance {
         follow();
     }
 
-    /** Starts the buzz for a swarm the player's computer has just got. */
+    /** Starts the buzz for a swarm the player's computer has just got, or whose buzz the game has dropped. */
     static void start(Entity swarm) {
-        if (swarm instanceof SwarmCloud cloud) {
-            Minecraft.getInstance().getSoundManager().queueTickingSound(new SwarmBuzzSound(swarm, cloud.angry()));
+        if (swarm instanceof SwarmCloud cloud && FlyBuzzSound.silent(cloud.clientBuzz())) {
+            play(new SwarmBuzzSound(swarm, cloud.angry()));
         }
+    }
+
+    private static void play(SwarmBuzzSound buzz) {
+        buzz.swarm.clientBuzz(buzz);
+        Minecraft.getInstance().getSoundManager().queueTickingSound(buzz);
     }
 
     private void follow() {
@@ -56,13 +61,13 @@ final class SwarmBuzzSound extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
-        if (entity.isRemoved()) {
+        if (entity.isRemoved() || FlyBuzzSound.muted()) {
             stop();
             return;
         }
         if (!angry && swarm.angry()) {
             stop();
-            Minecraft.getInstance().getSoundManager().queueTickingSound(new SwarmBuzzSound(entity, true));
+            play(new SwarmBuzzSound(entity, true));
             return;
         }
         follow();

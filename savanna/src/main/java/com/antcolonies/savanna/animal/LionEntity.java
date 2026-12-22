@@ -451,6 +451,12 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     private boolean midday;
     static final int HEAT_PER_GALLOP = 10, HEAT_MOST = 2400;
     /**
+     * Fed (less than {@link LionHunt#HUNGRY} since its meal) it gets back one of so many parts of its health this often
+     * (ticks): from nearly dead to whole in two game days. My pick.
+     */
+    static final int HEAL_EVERY = 1200;
+    static final float HEAL_PARTS = 40.0F;
+    /**
      * The midday heat (my picks): from 12:00 to 14:00 (day ticks), dry, with open sky over its head; in a tree's shade it
      * rests (lions live only in the savanna, so no biome is asked).
      */
@@ -1021,8 +1027,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             return CONTENT;
         }
         if (lying()) {
-            Player p = level().getNearestPlayer(this, 24.0);
-            if (p != null && !p.isSpectator() && !p.isCreative() && Attention.playerInReach(p, distanceTo(p), 24.0, 12.0)) {
+            // (the nearest of those it minds: a nearer one in creative hid the next from it, review R21-73)
+            if (level().getNearestPlayer(getX(), getY(), getZ(), 24.0, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative()
+                    && Attention.playerInReach(p, distanceTo(p), 24.0, 12.0)) != null) {
                 return ALERT;                           // a lying lion watched: it lifts its head and stares, and stays down
             }
             return act == LionGoals.Act.REST ? SLEEPY : CONTENT;
@@ -1054,6 +1061,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         }
         if (!level().isClientSide && !isPassenger() && holdSpot() >= 0) {
             setHoldSpot(-1);
+            byte pose = doing();
+            if (pose == CLING || pose == THROAT_HOLD || pose == HOLD_SINK || pose == HOLD_DOWN) {
+                setDoing(CALM);                         // (these clips go on for ever: nothing else ends them, review R20-6)
+            }
         }
         chain.place();
         double moved = Math.abs(com.antcolonies.entity.body.Turns.forward(this));   // (along its heading: its turns swing its box, BUGS 528)
@@ -1075,6 +1086,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             takeDen();
         }
         hunt.sinceMeal = Math.min(hunt.sinceMeal + 1, LionHunt.HUNGRY * 4);
+        if (hunt.sinceMeal < LionHunt.HUNGRY && tickCount % HEAL_EVERY == 0 && isAlive()) {
+            heal(getMaxHealth() / HEAL_PARTS);          // fed, its hurts mend slowly (a pride hunts for life, review R20-7)
+        }
         heat = galloping() ? Math.min(heat + HEAT_PER_GALLOP, HEAT_MOST) : Math.max(heat - 1, 0);
         if (tickCount % 20 == 0) {
             midday = inMiddayHeat();                    // (the sun and the clock looked at once a second)

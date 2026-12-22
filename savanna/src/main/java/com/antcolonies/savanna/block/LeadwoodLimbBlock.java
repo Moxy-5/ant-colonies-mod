@@ -7,12 +7,16 @@ import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.worldgen.DeadForestFeature;
 import com.mojang.serialization.MapCodec;
 
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 
@@ -46,5 +50,10 @@ public class LeadwoodLimbBlock extends CubeWoodBlock {
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         return woodOrSticks(params, LeadwoodBlocks.DEAD_WOOD);
+    }
+
+    @Override
+    protected ItemLike wood(BlockState state, @Nullable BlockEntity cubes) {
+        return LeadwoodBlocks.DEAD_WOOD;
     }
 }

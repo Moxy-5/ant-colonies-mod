@@ -227,6 +227,19 @@ public class SavannaEvents {
     }
 
     /**
+     * An animal of ours a player puts on a lead is theirs: it is kept from then on, as one with a name tag is, also when it
+     * is let off the lead in its pen (review R20-28: tied to a fence it was gone as soon as the player was 128 blocks off).
+     */
+    @SubscribeEvent
+    public static void onDespawnCheck(net.neoforged.neoforge.event.entity.living.MobDespawnEvent event) {
+        net.minecraft.world.entity.Mob mob = event.getEntity();
+        if (mob.isLeashed() && !mob.isPersistenceRequired() && SavannaMod.MODID.equals(
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getNamespace())) {
+            mob.setPersistenceRequired();
+        }
+    }
+
+    /**
      * A falling tree left mid-fall, and lightning drawn to a big tree. (Chickens hunting termite workers, step 6c, were
      * taken out of the game by the user, 2026-11-25.)
      */
@@ -286,6 +299,19 @@ public class SavannaEvents {
         }
     }
 
+    /** A blast that takes a giant tree's wood is a chop too: the tree is looked at within a second (review R20-72; the dead forest's own is LeadwoodLimbBlock's). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBlast(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            com.antcolonies.savanna.tree.Forest forest = com.antcolonies.savanna.tree.Forest.get(level);
+            for (net.minecraft.core.BlockPos pos : event.getAffectedBlocks()) {
+                if (level.getBlockState(pos).is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD)) {
+                    forest.brokenAt(pos);
+                }
+            }
+        }
+    }
+
     /** M8 raid rework R4: a block put on a Matabele scent trail breaks the trail there. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
@@ -297,12 +323,13 @@ public class SavannaEvents {
     /** The raid view forgets a player who leaves, and everyone when the server stops (the raid code review, finding 14). */
     /**
      * Held in a crocodile's jaws there is no stepping off (2026-11-15): the only way out is to hit it till it lets go,
-     * or for it to let go itself. Only a dismount is stopped, and only while the crocodile still holds it.
+     * or for it to let go itself. Only the held one's own step off is stopped, never a teleport or a change of game mode
+     * (review R21-6, {@link com.antcolonies.savanna.animal.CrocodileEntity#stopsStepOff}).
      */
     @SubscribeEvent
     public static void onMount(net.neoforged.neoforge.event.entity.EntityMountEvent event) {
         if (event.isDismounting() && event.getEntityBeingMounted() instanceof com.antcolonies.savanna.animal.CrocodileEntity croc
-                && croc.holds(event.getEntityMounting()) && croc.isAlive() && !croc.isRemoved() && event.getEntityMounting().isAlive()) {
+                && croc.stopsStepOff(event.getEntityMounting())) {
             event.setCanceled(true);
         }
     }
@@ -499,6 +526,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.SHEPHERDS_TREE_LOG);
             event.accept(SavannaItems.SHEPHERDS_TREE_DEAD_WOOD);
             event.accept(SavannaItems.SHEPHERDS_TREE_PLANKS);
+            event.accept(SavannaItems.SHEPHERDS_TREE_LEAVES);
             event.accept(SavannaItems.SHEPHERDS_TREE_FALLEN_BRANCH);
             event.accept(SavannaItems.CORKWOOD_SEEDLING);
             event.accept(SavannaItems.CORKWOOD_LOG);
@@ -551,6 +579,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.SNAIL_EGGS);
             event.accept(SavannaItems.CATFISH_EGGS);
             event.accept(SavannaItems.FROG_EGGS);
+            event.accept(SavannaItems.CROCODILE_NEST);
             event.accept(SavannaItems.EAGLE_EYRIE);
             event.accept(SavannaItems.EAGLE_STICK);
             event.accept(SavannaItems.EAGLE_EGG);
@@ -563,6 +592,8 @@ public class SavannaEvents {
         ModEvents.addToCreativeTab(CreativeModeTabs.INGREDIENTS, 20, event -> {
             event.accept(SavannaItems.FORAGE);
             event.accept(SavannaItems.FUNGUS_NODULE);
+            event.accept(SavannaItems.GREEN_FIG);
+            event.accept(SavannaItems.GREEN_DOUM_NUT);
         });
         ModEvents.addToCreativeTab(CreativeModeTabs.FOOD_AND_DRINKS, 20, event -> {
             event.accept(SavannaItems.TERMITOMYCES);

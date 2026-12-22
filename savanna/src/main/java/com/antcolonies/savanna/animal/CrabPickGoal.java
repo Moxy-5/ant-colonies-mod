@@ -4,6 +4,7 @@ import java.util.EnumSet;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.savanna.block.AlgaeBlock;
 import com.antcolonies.savanna.block.CrabShellBlock;
 import com.antcolonies.savanna.block.ScrapsBlock;
@@ -70,6 +71,8 @@ public class CrabPickGoal extends Goal {
     private boolean fed, shellLeft;
     /** It got at least one bite of this meal down (review R10-13). */
     private boolean ate;
+    /** The food it could not get to, left out for a while (review R20-83). */
+    private final GivenUp noWay = new GivenUp();
 
     public CrabPickGoal(CrabEntity crab) {
         this.crab = crab;
@@ -102,6 +105,9 @@ public class CrabPickGoal extends Goal {
 
     @Override
     public void stop() {
+        if (picking == 0 && shellAt == null && ticks >= GIVE_UP_TICKS && food() != null) {
+            noWay.leave(remains != null ? remains.getUUID() : snail != null ? snail.getUUID() : block, crab.tickCount, GivenUp.A_WHILE);
+        }
         if (shellAt != null && !shellLeft) {
             dropShell();   // cut short after the grab: the snail is eaten all the same
             fed = true;
@@ -290,7 +296,7 @@ public class CrabPickGoal extends Goal {
         snail = null;
         double best = Double.MAX_VALUE;
         for (RemainsEntity r : crab.level().getEntitiesOfClass(RemainsEntity.class, crab.getBoundingBox().inflate(SMELL, 3.0, SMELL),
-                r -> r.bitesLeft() > 0 && r.kind() != RemainsEntity.Kind.BOLUS)) {     // (a spider's bolus is the crickets')
+                r -> r.bitesLeft() > 0 && r.kind() != RemainsEntity.Kind.BOLUS && !noWay.has(r.getUUID(), crab.tickCount))) {     // (a spider's bolus is the crickets')
             double d = r.distanceToSqr(crab);
             if (d < best) {
                 best = d;
@@ -307,7 +313,7 @@ public class CrabPickGoal extends Goal {
         for (BlockPos at : BlockPos.betweenClosed(home.offset(-EGG_REACH, -LOOK_UP_DOWN, -EGG_REACH),
                 home.offset(EGG_REACH, LOOK_UP_DOWN, EGG_REACH))) {
             // only eggs its claws reach from the bed (a clutch high on a bank would hold it there for good)
-            if (Math.abs(at.getY() - home.getY()) <= 1 && EggMeals.forCrab(crab.level().getBlockState(at))) {
+            if (Math.abs(at.getY() - home.getY()) <= 1 && EggMeals.forCrab(crab.level().getBlockState(at)) && !noWay.near(at, crab.tickCount)) {
                 double d = at.distSqr(home);
                 if (d < best) {
                     best = d;
@@ -325,7 +331,7 @@ public class CrabPickGoal extends Goal {
             boolean isScraps = state.is(SavannaBlocks.SCRAPS.get());
             // dying hippo grass, the food web's step 3: a dying mat's outer edge its claws reach (a block over it at most)
             boolean dying = at.getY() <= home.getY() + 1 && com.antcolonies.savanna.block.HippoGrassBlock.dyingBite(crab.level(), at, state);
-            if (!isScraps && (scraps || AlgaeBlock.bitesLeft(state) == 0 && !dying)) {
+            if (!isScraps && (scraps || AlgaeBlock.bitesLeft(state) == 0 && !dying) || noWay.near(at, crab.tickCount)) {
                 continue;
             }
             double d = at.distSqr(home);
@@ -338,7 +344,8 @@ public class CrabPickGoal extends Goal {
         SnailEntity prey = null;
         best = Double.MAX_VALUE;
         for (SnailEntity s : crab.level().getEntitiesOfClass(SnailEntity.class,
-                crab.getBoundingBox().inflate(LOOK_ACROSS, LOOK_UP_DOWN, LOOK_ACROSS), SnailEntity::isAlive)) {
+                crab.getBoundingBox().inflate(LOOK_ACROSS, LOOK_UP_DOWN, LOOK_ACROSS),
+                s -> s.isAlive() && !s.isPassenger() && !PlayersOwn.is(s) && !noWay.has(s.getUUID(), crab.tickCount))) {
             double d = s.distanceToSqr(crab);
             if (d < best) {
                 best = d;

@@ -70,7 +70,7 @@ public class DoumPieceBlock extends Block implements EntityBlock, DoumPiece, Bon
     /** A bunch put by hand fruits on its own place's timetable (a palm's own bunches are given their palm's) and starts bare (review R7-28). */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return HangingFruit.hungByHand(HangingFruit.Fruit.DOUM, defaultBlockState(), context.getClickedPos(), context.getLevel().getDayTime());
+        return HangingFruit.hungByHand(HangingFruit.Fruit.DOUM, defaultBlockState(), context.getClickedPos(), com.antcolonies.colony.WorldDays.clock(context.getLevel()));
     }
 
     @Override

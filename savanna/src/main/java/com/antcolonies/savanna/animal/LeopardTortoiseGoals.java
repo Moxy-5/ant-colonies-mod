@@ -45,6 +45,11 @@ final class LeopardTortoiseGoals {
      * looks for another plant at most this often (ticks), and leaves alone at most so many it could not get to.
      */
     static final int STRAIGHT_ON = 300, SEEK_EVERY = 20, MISSED_MOST = 24;
+    /** Whether it has gone straight on at a spot for its rest or drink too long ({@link #STRAIGHT_ON} at size 1): it cannot get there. */
+    private static boolean stuck(LeopardTortoiseEntity t, int ticks) {
+        return ticks > STRAIGHT_ON / Math.max(0.2F, t.getScale());
+    }
+
     /** A drink lasts this long, and up to this much more (ticks). */
     static final int DRINK_TICKS = 160, DRINK_MORE = 120;
     /** Its watch is looked at this often (ticks). */
@@ -145,7 +150,7 @@ final class LeopardTortoiseGoals {
     static final class RestGoal extends Goal {
         private final LeopardTortoiseEntity t;
         private final Rest rest;
-        private int tries;
+        private int tries, straight;
 
         RestGoal(LeopardTortoiseEntity t, Rest rest) {
             this.t = t;
@@ -174,6 +179,7 @@ final class LeopardTortoiseGoals {
         @Override
         public void start() {
             tries = 0;
+            straight = 0;
             Level level = t.level();
             BlockPos here = t.blockPosition();
             t.spot = switch (rest) {
@@ -200,6 +206,10 @@ final class LeopardTortoiseGoals {
             if (t.getNavigation().isDone()) {
                 if (within(t, t.spot, 2.0)) {
                     // a route ends within about half a block of its end: the last bit straight onto the spot
+                    if (stuck(t, straight += 2)) {           // (a goal's turn comes every second tick)
+                        t.spot = null;                       // a fence between: it rests where it is
+                        return;
+                    }
                     t.getMoveControl().setWantedPosition(t.spot.getX() + 0.5, t.spot.getY(), t.spot.getZ() + 0.5, t.walkSpeed());
                 } else if (++tries > 3) {
                     t.spot = null;                           // no way there: it rests where it is
@@ -224,7 +234,7 @@ final class LeopardTortoiseGoals {
         private final LeopardTortoiseEntity t;
         @Nullable
         private BlockPos stand, water;
-        private int until, tries;
+        private int until, tries, straight;
         private boolean drinking;
 
         DrinkGoal(LeopardTortoiseEntity t) {
@@ -245,6 +255,7 @@ final class LeopardTortoiseGoals {
         @Override
         public void start() {
             tries = 0;
+            straight = 0;
             drinking = false;
             BlockPos[] found = WarthogGoals.bank(t.level(), t.blockPosition(), WATER_REACH);
             if (found == null) {
@@ -279,6 +290,10 @@ final class LeopardTortoiseGoals {
             }
             if (t.getNavigation().isDone()) {
                 if (within(t, stand, 2.0)) {
+                    if (stuck(t, straight += 2)) {
+                        t.drankDay = t.day();                // a fence between: it goes without today
+                        return;
+                    }
                     t.getMoveControl().setWantedPosition(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, t.walkSpeed());
                 } else if (++tries > 4) {
                     t.drankDay = t.day();                    // it cannot get there today

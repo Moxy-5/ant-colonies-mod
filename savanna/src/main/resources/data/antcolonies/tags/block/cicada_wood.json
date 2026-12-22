@@ -29,8 +29,6 @@
     "antcolonies:river_bushwillow_log",
     "antcolonies:river_bushwillow_limb",
     "antcolonies:fever_tree_log",
-    "antcolonies:fever_tree_limb",
-    "minecraft:acacia_log",
-    "minecraft:acacia_wood"
+    "antcolonies:fever_tree_limb"
   ]
 }

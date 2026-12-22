@@ -176,7 +176,7 @@ final class HoneyBadgerGoals {
                 face(b, foe.position());
                 return;
             }
-            if (b.near(foe) <= HoneyBadgerEntity.BITE_REACH - 0.35 && Math.abs(foe.getY() - b.getY()) < 1.5) {
+            if (b.near(foe) <= HoneyBadgerEntity.BITE_REACH - 0.35 && Math.abs(foe.getY() - b.getY()) < 1.5 && b.hasLineOfSight(foe)) {
                 b.getNavigation().stop();
                 face(b, foe.position());
                 if (b.tickCount >= nextBite) {
@@ -274,7 +274,8 @@ final class HoneyBadgerGoals {
                     }
                 }
                 if (e instanceof Player p) {
-                    if (snarledFor >= SNAP_AFTER && d < HoneyBadgerEntity.BITE_REACH + 0.6 && b.want(HoneyBadgerEntity.BITE)) {
+                    if (snarledFor >= SNAP_AFTER && d < HoneyBadgerEntity.BITE_REACH + 0.6 && b.hasLineOfSight(p)
+                            && b.want(HoneyBadgerEntity.BITE)) {
                         b.biteAt = p;
                         snarledFor = SNAP_AFTER - SNAP_EVERY;
                     }

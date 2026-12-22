@@ -17,13 +17,16 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -166,6 +169,26 @@ public class RaisinBushTests {
         level.setBlock(second.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         helper.assertTrue(RaisinBushBlock.unfit(level, second) == null, "a bush does not fit on grass with only tufts round it: "
                 + RaisinBushBlock.unfit(level, second));
+        helper.succeed();
+    }
+
+    /** A raisin berry used on grass plants a sprout and is used up; on stone it plants none (review R21-64). */
+    @GameTest(template = "arena", timeoutTicks = 60, skyAccess = true)
+    public static void aRaisinBerryPlantsASprout(GameTestHelper helper) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 24, 12, 4);
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(6, FEET, 6)), stone = at.east(6);
+        level.setBlock(stone.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(Vec3.atBottomCenterOf(at.offset(-3, 0, 0)));
+        ItemStack berries = new ItemStack(SavannaItems.RAISIN_BERRIES.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, berries);
+        for (BlockPos p : new BlockPos[] {at, stone}) {
+            berries.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atBottomCenterOf(p), Direction.UP, p.below(), false)));
+        }
+        helper.assertTrue(level.getBlockState(at).is(RaisinBushBlocks.RAISIN_BUSH_SPROUT.get()), "no sprout planted: " + level.getBlockState(at));
+        helper.assertTrue(level.getBlockState(stone).isAir(), "a berry took root on stone: " + level.getBlockState(stone));
+        helper.assertTrue(berries.getCount() == 1, "of 2 berries " + berries.getCount() + " are left (1 wanted)");
         helper.succeed();
     }
 

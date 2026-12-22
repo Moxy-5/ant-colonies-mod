@@ -377,6 +377,14 @@ def leadwood():
     print("leadwood: the dead trees' cubes, loot and burning time")
 
 
+def sheared(leaves):
+    """The first thing leaves give: themselves, whole, to shears or Silk Touch (as Minecraft's own; review R21-60)."""
+    return {"type": "minecraft:item", "name": leaves, "conditions": [{"condition": "minecraft:any_of", "terms": [
+        {"condition": "minecraft:match_tool", "predicate": {"items": "minecraft:shears"}},
+        {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [
+            {"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}]}]}
+
+
 def cube_tree(name, form, salt, flush, dry, barks, leaves_drop, main="leaves", shade="leaves_shade"):
     """The models and data of a tree made whole of quarter cubes (tree/cube/CubeKind) from Neon's pictures of it, as they come
     from neon/studio: the models in the new acacias' way, whose leaves are drawn from both sides. flush, dry: the pictures
@@ -425,7 +433,7 @@ def cube_tree(name, form, salt, flush, dry, barks, leaves_drop, main="leaves", s
     now_and_then = [{"type": "minecraft:item", "name": item, "conditions": [
         {"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:random_chance", "chance": chance}]} for item, chance in leaves_drop]
     write(DATA / "loot_table/blocks" / (name + "_leaves.json"), {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
-        {"type": "minecraft:alternatives", "children": now_and_then}]}]})
+        {"type": "minecraft:alternatives", "children": [sheared(NS + ":" + name + "_leaves"), *now_and_then]}]}]})
 
 
 def shepherd():
@@ -517,7 +525,7 @@ def mopane():
     now_and_then = lambda item, chance: {"type": "minecraft:item", "name": item, "conditions": [           # noqa: E731
         {"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:random_chance", "chance": chance}]}
     write(DATA / "loot_table/blocks/mopane_leaves.json", {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "entries": [
-        {"type": "minecraft:alternatives", "children": [now_and_then(name("mopane_seedling"), 0.05), now_and_then("minecraft:stick", 0.02)]}]}]})
+        {"type": "minecraft:alternatives", "children": [sheared(name("mopane_leaves")), now_and_then(name("mopane_seedling"), 0.05), now_and_then("minecraft:stick", 0.02)]}]}]})
     silk = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [
         {"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
     # a thick carpet of leaves is two of a few; twigs break into a stick or two

@@ -5,6 +5,7 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.savanna.bee.HiveBook;
 import com.antcolonies.savanna.bee.HiveSwarming;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
@@ -62,7 +63,7 @@ public class BeeSwarm extends Entity implements SwarmCloud, com.antcolonies.debu
 
     private int stateSince;
     private int shownStateId = -1;
-    private boolean buzzing;
+    private Object clientBuzz;
 
     // ---- the server's (nothing saved)
     private int stateTicks;
@@ -216,6 +217,16 @@ public class BeeSwarm extends Entity implements SwarmCloud, com.antcolonies.debu
     // ---------------------------------------------------------------- the server's tick
 
     @Override
+    public Object clientBuzz() {
+        return clientBuzz;
+    }
+
+    @Override
+    public void clientBuzz(Object buzz) {
+        clientBuzz = buzz;
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) {
@@ -224,8 +235,7 @@ public class BeeSwarm extends Entity implements SwarmCloud, com.antcolonies.debu
                 shownStateId = id;
                 stateSince = tickCount;
             }
-            if (!buzzing) {
-                buzzing = true;
+            if (tickCount % 40 == 1) { // (a buzz the game dropped starts anew)
                 AngryBeeSwarm.startBuzz.accept(this);
             }
             return;
@@ -290,8 +300,10 @@ public class BeeSwarm extends Entity implements SwarmCloud, com.antcolonies.debu
             to(SCATTER);
             return;
         }
-        Vec3 at = HiveSwarming.landingPoint(level, goal);
         Vec3 here = position();
+        // the goal's block is read only once it is near and its land is there (a far one's chunk was loaded for it on the spot)
+        double off = Math.hypot(goal.getX() + 0.5 - here.x, goal.getZ() + 0.5 - here.z);
+        Vec3 at = off <= DESCENT && HiveBook.landReady(level, goal) ? HiveSwarming.landingPoint(level, goal) : Vec3.atCenterOf(goal);
         double across = Math.sqrt((at.x - here.x) * (at.x - here.x) + (at.z - here.z) * (at.z - here.z));
         Vec3 aim = at;
         if (across > DESCENT) {

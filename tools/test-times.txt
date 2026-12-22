@@ -48,6 +48,7 @@ abullseesoffacrocodilewithabluffnotafight 0.22
 abullsharkpatrolsthedeepwaterandkeepsofftheshelf 0.01
 abullunderalowbranchstepstheoldway 0.23
 abullwalksupanddownablockonhismoves 0.34
+aburrowinunloadedlandisnotlookedat 0.05
 abushgoesrounditsstagesonrandomticks 0.00
 acalmcheetahcomesoutofapool 0.01
 acalmgemsbokwalksoutofapool 0.07
@@ -76,6 +77,7 @@ acolonythatcannotbereadiskeptandabrokenspeciesfilekeepsitsnumbers 0.24
 acolumnbehindaslowscoutwalksatthescoutspace 0.19
 acombhangsonlywherewoodreachestheunderside 0.00
 acombhangsunderacrownlimbwithitspage 0.00
+acombwhoselogischoppedsendsitscolonyoff 0.00
 acormtakesonlybywaterandalopsidedlilyleansoverit 0.00
 acourtedanimalwhosesuitordiesorvanishesisfreeagain 0.00
 acowamongsevenbuffalonevercarries 0.01
@@ -144,6 +146,7 @@ afallentreeliesontheslopeuphill 0.03
 afallentreeupaslopekeepsitsholewhenitslowestblockiseaten 1.76
 afallingtreecrusheswhatisunderit 0.33
 afallisfoundfromitswater 0.04
+afamilystruckinitsburrowrunsout 0.07
 afarmatabelecolonyraidsoutofsightintheraidhours 0.08
 afarmeadowpastthetrailstipisfoundrecruitedtoandpullsthetrailout 1.99
 afartermitecolonylivesasnumbersandcomesoutwhenaplayerisnear 0.26
@@ -153,6 +156,7 @@ afedprideandasmallherdofgrownmeannohunt 0.00
 afeedingplaceinlandnotloadedisneverread 0.04
 afeedingvultureleavesforalion 0.02
 afeedingvultureleavesforaplayer 0.04
+afencedofffawngrazesonitsown 0.21
 afieldcricketistakencarriedandeaten 0.52
 afiggrowsupontherockanditsrootsfollowtheface 0.00
 afirebesideabushburnsitanditsproutsagain 0.00
@@ -216,6 +220,8 @@ aherdmovesitsgrazingplaceoffakillandkeepsclearofit 1.23
 aherdramherdsastrayingeweback 0.00
 aherdstaresatastandingplayerthengrazesagain 0.57
 ahiddenfawnstaysdownwhentheherdrunsandboltswhennearlytrodon 0.20
+ahippobitesaswimmerindeepwater 0.09
+ahippochargesataboutfiveblocksasecond 0.04
 ahippoclimbsasteponitsmove 0.17
 ahippoeatshippograssnearitspool 0.48
 ahippograzesitslawnshort 0.41
@@ -263,7 +269,6 @@ ahungryspidersearchesatnightandcomeshome 0.33
 ahungryworkereatsoneseedfromthefoodstore 9.13
 ahurtcubcutstheduetcleanly 0.74
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.12
-ahurtottercutstheduetcleanly 0.11
 ahyenafrightenedoffitsmealruns 0.02
 ahyenastayswhatitisoverasaveandload 0.00
 akingbaboonspidergetsbyarootsteponablock 0.19
@@ -374,6 +379,7 @@ anewacaciagiveswoodwhenchopped 0.01
 anewacaciagrowsfromaseedlingadayatatime 0.01
 anewbornlieshiddenwhileitsmotherkeepsnearandvisits 0.49
 anightsleptthroughisforagedbythetermitenumbers 0.81
+animpalafleesthroughariver 0.25
 animpalalilygoesrounditsstagesallyear 0.00
 animpalalilystandsineveryformandturnandbreakswhole 0.00
 animpalascoatiskeptthroughasave 0.28
@@ -426,9 +432,12 @@ antwalksfromthequeensroomdowntotherefusechamberandback 0.54
 antwalksfromthesurfacedowntothedeepestroom 0.36
 anymphthatisnotfedstarves 0.03
 apanhasawallowatoneend 0.00
+apennedsonmakeshisownhome 0.03
 aperchedeaglefliesofffromaplayertoonear 0.16
 apicassoshieldbuggetsbyarootsteponablock 0.33
 apicassoshieldbuggoesupanddownablockonitsmoves 1.14
+apigletkilledatoneblowalarmsitsmother 0.09
+apigletthatneverknewitsmothertakestheonlysow 0.02
 apigwalksoutofawallowsdeepmiddle 0.01
 apigwalksoutofawallowsmiddle 0.16
 aplacewhereraidskeepcominghomeemptyisgivenupevenwhenascoutfindsitagain 0.07
@@ -445,6 +454,7 @@ apythongoesroundarootsteptoohightoclimb 0.12
 apythonhissesthenstrikesaplayertooclosethenflees 0.40
 apythonslitherstoanambushspotateveningcreepsinandrests 0.17
 apythonswimsafloatandclimbsoutontothebank 0.27
+apythonthatfledtowaterrestsatanewspot 0.33
 aqueenthatisnotfedforfivedaysstarvesandhercolonydwindles 2.27
 aqueenwithoutakingsealstheentranceherself 0.91
 aqueuedmoundisgrownasidethenputinquickly 0.46
@@ -468,7 +478,9 @@ araidtoafindrightbesidethenestsetsoutwithoutacrash 0.08
 araidwhosescoutiskilledonthemarchoutturnshomeandnobodyisleftout 0.08
 araidwhosetermitesleftonthewaylooksroundbrieflyandcomeshomeempty 0.16
 araidwithnoformerscoutturnshomeatawidegapandafadedtrailwithnobodywhoknowsthewaymeansnoraid 0.08
+araisinberryplantsasprout 0.00
 areedcolumngrowstoitsheightandfallswithitsfoot 0.09
+areedinwatertwodeepgrowsupthroughit 0.00
 ariverlilygoesrounditsstagesfullofnectar 0.00
 ariverlilystandsiswalkedthroughandbreakswhole 0.00
 arottenloglyingupaslopecrumblesawaywhole 0.01
@@ -554,6 +566,7 @@ atadpolegrowslegsthenbecomesafrogletonlywithroom 0.18
 atduskahungrypridetakesacalfandfeeds 0.03
 atduskthepridewakesgreetsdrinksandroars 0.15
 ateencrocodiletakesabullfroginthewater 0.02
+ateleporttakesaplayeroutofacrocodilesjawsbutsneakingdoesnot 0.10
 atermitecolonyawayagesitscombfeedsitsqueenandeatsasnumbers 0.49
 atermitecolonyawayfoldsitsfrozeninsectsintothenumbersandputsthingsbackonreturn 0.34
 atermitecolonyawayforagesfromthenightsholesandgrowsitsgalleriesonreturn 0.51
@@ -594,8 +607,10 @@ atreeholegoeswithitstreeasitfallsinsight 0.05
 atreeholegoeswithitstreewhenitfallsoutofsight 0.00
 atreeholeisputwholeandlistedandcutsnothing 0.00
 atreeholeswapswithabeehollowkeepingbothhalves 0.00
+atreeonarockstepstandstillitiscut 0.05
 atreeonastepstandstillitiscut 0.38
 atreeopensitsholeonlyoutofsight 0.00
+atreesawnthroughoveritsfootfalls 0.06
 atumbleweedisopenedbrokenorburnt 0.14
 atumbleweedrollshopsastepandisheldbyrocksandtrunks 0.27
 avulturekeepsitscoathungerandflightoverasaveandload 0.00
@@ -603,6 +618,7 @@ awalkingandatrottingbuffalowheelontheirturnclips 0.53
 awalkingplayeriswarnedbluffedthenstruckforsteppingin 0.65
 awalkingplayeriswarnedthenchargedandasecondgetstheirownwarning 0.09
 awalkthelegsgaveupisnowaytothemindwithoutanothersearch 0.60
+awalledinsowgivesupherwayhome 0.25
 awarthogburrowisblackfourblocksin 0.27
 awarthogburrowisdugwholeasthepreview 0.00
 awarthogburrowneedsfirmlevelground 0.00
@@ -818,6 +834,7 @@ onetoonearalivinghiveisleftanemptycomb 0.00
 onetoonearalivinghiveistakenaway 0.00
 onlandatnightthewaterbugfliestowaterhitinflightitdropsandplaysdead 0.09
 onlandthewaterbugplaysdeadthenbitesanearplayerandcrawlsoff 0.11
+orphanshideandsleepintheirburrow 0.33
 ottersamongpostsplaytheoldwaynoduet 0.11
 ottersspawninthewaterbybanksbythemselves 0.00
 oxbowandpanroomismeasured 6.24

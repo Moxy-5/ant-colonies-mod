@@ -772,6 +772,15 @@ public class BullSharkEntity extends WaterAnimal implements GeoEntity {
         return distanceSqr < reach * reach;
     }
 
+    /**
+     * Drawn whenever any of its body is in view (review R21-20): its walking box is 1.2 wide, its body 5.5 blocks long.
+     * Its box with its hit beads, and a little more for the tail's swing.
+     */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return chain.cullingBox(0.4, 0.4);
+    }
+
     @Override
     protected int getBaseExperienceReward() {
         return 5 + random.nextInt(4);

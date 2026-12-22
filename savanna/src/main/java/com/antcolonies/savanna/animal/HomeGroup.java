@@ -102,6 +102,22 @@ public final class HomeGroup {
         return new Vec3(home.getX() + 0.5 + Math.cos(angle) * far, home.getY(), home.getZ() + 0.5 + Math.sin(angle) * far);
     }
 
+    /**
+     * Puts a young one about to be born at its mother's left side, {@code side} blocks off, if its body has room there; else
+     * at her right, else where she stands: never inside the ground of a slope or a trunk beside her (review R20-37). Its
+     * size must be set by now.
+     */
+    public static void bornBeside(Mob mother, Mob young, double side) {
+        young.refreshDimensions();
+        double yaw = Math.toRadians(mother.getYRot()), x = Math.cos(yaw) * side, z = Math.sin(yaw) * side;
+        for (int way : new int[] {1, -1, 0}) {
+            young.setPos(mother.getX() + x * way, mother.getY(), mother.getZ() + z * way);
+            if (mother.level().noBlockCollision(young, young.getBoundingBox().deflate(0.05))) {
+                return;
+            }
+        }
+    }
+
     /** Flat distance between two points. */
     public static double flat(Vec3 a, double x, double z) {
         double dx = a.x - x, dz = a.z - z;

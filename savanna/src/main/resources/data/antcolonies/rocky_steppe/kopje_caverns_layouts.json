@@ -70,8 +70,8 @@
       "skylights": 2,
       "salt_pillars": 3,
       "murals": 1,
-      "walkable_tiles": 1357,
-      "grid_fnv1a": "1f1fc872"
+      "walkable_tiles": 1351,
+      "grid_fnv1a": "c5f7cf00"
     },
     {
       "archetype": "SUN_CASCADE_SYSTEM",
@@ -84,10 +84,10 @@
       "surface_y": 17,
       "rooms": 4,
       "skylights": 2,
-      "salt_pillars": 3,
+      "salt_pillars": 2,
       "murals": 1,
-      "walkable_tiles": 1441,
-      "grid_fnv1a": "57d0ba38"
+      "walkable_tiles": 1435,
+      "grid_fnv1a": "2cbb1dae"
     },
     {
       "archetype": "SUN_CASCADE_SYSTEM",
@@ -102,8 +102,8 @@
       "skylights": 2,
       "salt_pillars": 3,
       "murals": 1,
-      "walkable_tiles": 1484,
-      "grid_fnv1a": "5e2eedd0"
+      "walkable_tiles": 1482,
+      "grid_fnv1a": "b16a520b"
     },
     {
       "archetype": "SUN_CASCADE_SYSTEM",
@@ -118,8 +118,8 @@
       "skylights": 2,
       "salt_pillars": 3,
       "murals": 1,
-      "walkable_tiles": 1456,
-      "grid_fnv1a": "329dca82"
+      "walkable_tiles": 1450,
+      "grid_fnv1a": "0bfe7561"
     },
     {
       "archetype": "TWIN_SINKHOLE_CROSSING",
@@ -132,10 +132,10 @@
       "surface_y": 17,
       "rooms": 4,
       "skylights": 2,
-      "salt_pillars": 4,
+      "salt_pillars": 3,
       "murals": 1,
-      "walkable_tiles": 1560,
-      "grid_fnv1a": "460b702e"
+      "walkable_tiles": 1547,
+      "grid_fnv1a": "b32b2d6b"
     },
     {
       "archetype": "TWIN_SINKHOLE_CROSSING",
@@ -150,8 +150,8 @@
       "skylights": 2,
       "salt_pillars": 4,
       "murals": 1,
-      "walkable_tiles": 1588,
-      "grid_fnv1a": "d78b0aae"
+      "walkable_tiles": 1582,
+      "grid_fnv1a": "c0eb271e"
     },
     {
       "archetype": "TWIN_SINKHOLE_CROSSING",
@@ -166,8 +166,8 @@
       "skylights": 2,
       "salt_pillars": 4,
       "murals": 1,
-      "walkable_tiles": 1587,
-      "grid_fnv1a": "d165aaca"
+      "walkable_tiles": 1575,
+      "grid_fnv1a": "16313e6e"
     },
     {
       "archetype": "TWIN_SINKHOLE_CROSSING",
@@ -182,8 +182,8 @@
       "skylights": 2,
       "salt_pillars": 4,
       "murals": 1,
-      "walkable_tiles": 1599,
-      "grid_fnv1a": "4b7e23fc"
+      "walkable_tiles": 1592,
+      "grid_fnv1a": "2fea3dd1"
     },
     {
       "archetype": "GROTTO_DEEP_SANCTUARY",
@@ -198,8 +198,8 @@
       "skylights": 1,
       "salt_pillars": 4,
       "murals": 1,
-      "walkable_tiles": 1266,
-      "grid_fnv1a": "ec63cfb5"
+      "walkable_tiles": 1261,
+      "grid_fnv1a": "d1a99ded"
     },
     {
       "archetype": "GROTTO_DEEP_SANCTUARY",
@@ -214,8 +214,8 @@
       "skylights": 1,
       "salt_pillars": 4,
       "murals": 1,
-      "walkable_tiles": 1293,
-      "grid_fnv1a": "d7e3fead"
+      "walkable_tiles": 1280,
+      "grid_fnv1a": "8af8a3a9"
     },
     {
       "archetype": "GROTTO_DEEP_SANCTUARY",
@@ -230,8 +230,8 @@
       "skylights": 1,
       "salt_pillars": 4,
       "murals": 1,
-      "walkable_tiles": 1281,
-      "grid_fnv1a": "7aa52c40"
+      "walkable_tiles": 1277,
+      "grid_fnv1a": "650b5b3f"
     },
     {
       "archetype": "GROTTO_DEEP_SANCTUARY",
@@ -246,8 +246,8 @@
       "skylights": 1,
       "salt_pillars": 4,
       "murals": 1,
-      "walkable_tiles": 1263,
-      "grid_fnv1a": "250aff67"
+      "walkable_tiles": 1256,
+      "grid_fnv1a": "94426783"
     }
   ]
 }

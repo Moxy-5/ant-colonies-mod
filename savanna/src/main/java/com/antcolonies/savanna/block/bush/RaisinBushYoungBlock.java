@@ -1,12 +1,17 @@
 package com.antcolonies.savanna.block.bush;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.antcolonies.season.Seasons;
 import com.antcolonies.savanna.registry.RaisinBushBlocks;
+import com.antcolonies.savanna.registry.SavannaItems;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -49,6 +54,19 @@ public class RaisinBushYoungBlock extends Block {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return RaisinBushShape.of(kind, state.getValue(SHAPE)).outline(RaisinBushShape.quarters(state.getValue(FACING)), 0, 0, 0);
+    }
+
+    /** Planted from a berry: any of the bush's shapes, any way round; not in water. */
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        RandomSource random = context.getLevel().getRandom();
+        return !RaisinBushBlock.free(context.getLevel().getBlockState(context.getClickedPos())) ? null : defaultBlockState()
+                .setValue(SHAPE, random.nextInt(RaisinBushShape.SHAPES)).setValue(FACING, Direction.from2DDataValue(random.nextInt(4)));
+    }
+
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return new ItemStack(SavannaItems.RAISIN_BERRIES.get());
     }
 
     @Override

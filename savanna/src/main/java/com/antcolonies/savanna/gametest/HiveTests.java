@@ -81,7 +81,8 @@ public class HiveTests {
         hanging.put(level, upper, HiveStage.STAGE_7, Direction.EAST, HiveWall.THINNED, false);
         helper.assertTrue(hive(level, upper.below(), false) && level.getBlockState(upper.below()).getValue(HiveBlock.WALL) == HiveWall.THINNED,
                 "a swarming comb, thinned, takes two blocks with its wall on both");
-        // the log gone, the comb falls
+        // the log gone, the comb falls (its colony too small to fly off to another test)
+        com.antcolonies.savanna.bee.HiveBook.get(level).at(upper).bees = 0;
         level.destroyBlock(log, false);
         helper.assertTrue(level.getBlockState(upper).isAir() && level.getBlockState(upper.below()).isAir(),
                 "the log broken left " + level.getBlockState(upper) + " and " + level.getBlockState(upper.below()));

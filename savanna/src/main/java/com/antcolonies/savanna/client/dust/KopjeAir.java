@@ -30,6 +30,7 @@ final class KopjeAir {
     }
 
     static void clear() {
+        LAND.begin(null); // (or the world left stays in memory)
         SHIMMER.clear();
         RIPPLES.clear();
         MIDGES.clear();

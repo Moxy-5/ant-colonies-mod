@@ -23,6 +23,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
@@ -38,6 +39,8 @@ public class KopjeCavernStructure extends Structure {
     private static final double MIN_INTO_STEPPE = 45.0;
     /** Maximum terrain slope across the skylight/entry footprint. */
     private static final int MAX_UNEVEN = 5;
+    /** How far a hero kopje's and a tor's rock reaches from its middle, and the ground kept free between it and a cavern. */
+    private static final int HERO_ROCK = 11, TOR_ROCK = 8, CLEAR = 6;
 
     public KopjeCavernStructure(StructureSettings settings) {
         super(settings);
@@ -117,6 +120,22 @@ public class KopjeCavernStructure extends Structure {
         return kept;
     }
 
+    /** Whether one of the caverns lies under a spot, or in the 8 blocks round it its box counts (a baobab stands on none, review R17-5). */
+    static boolean under(GenerationContext context, int x, int z) {
+        Steppes all = Steppes.of(context.randomState().sampler());
+        if (all != null) {
+            for (Steppes.Steppe s : all.near(x, z)) {
+                for (Chosen c : s.outside(x, z) < 0 ? chosen(context, s) : List.<Chosen>of()) { // (they lie well inside)
+                    BoundingBox box = c.piece.getBoundingBox();
+                    if (x >= box.minX() && x <= box.maxX() && z >= box.minZ() && z <= box.maxZ()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         long start = System.nanoTime();
@@ -173,20 +192,18 @@ public class KopjeCavernStructure extends Structure {
             int cavernSeed = rng.nextInt(1_000_000) + 1;
             int turn = rng.nextInt(4);
 
-            // Avoid colliding directly with a Kopje's boulder footprint (< 18b)
-            double closestKopje = Double.POSITIVE_INFINITY;
-            for (var kp : KopjeStructure.near(context.registryAccess(), context.seed(), context.randomState(), cx, cz, 40)) {
-                closestKopje = Math.min(closestKopje, Math.hypot(kp.x() - cx, kp.z() - cz));
-            }
-            if (closestKopje < 18.0) {
-                return null;
-            }
-
             // Anchor cavern centered on chunk middle
             int halfX = (turn & 1) == 0 ? KopjeCavernShape.SX / 2 : KopjeCavernShape.SZ / 2;
             int halfZ = (turn & 1) == 0 ? KopjeCavernShape.SZ / 2 : KopjeCavernShape.SX / 2;
             int ox = cx - halfX;
             int oz = cz - halfZ;
+
+            // No kopje's rock over any part of it (the page's rule, openings.js: 6 blocks clear of it; review R17-5)
+            for (var kp : KopjeStructure.near(context.registryAccess(), context.seed(), context.randomState(), cx, cz, KopjeCavernShape.SX / 2 + HERO_ROCK + CLEAR)) {
+                if (Math.hypot(Math.max(0, Math.abs(kp.x() - cx) - halfX), Math.max(0, Math.abs(kp.z() - cz) - halfZ)) < (kp.pick().kind().hero ? HERO_ROCK : TOR_ROCK) + CLEAR) {
+                    return null;
+                }
+            }
 
             // Measure surface ground across footprint & reject water or steep cliffs
             int[] xs = {cx, ox + 6, ox + halfX * 2 - 6, ox + 6, ox + halfX * 2 - 6};

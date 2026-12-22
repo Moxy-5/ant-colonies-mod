@@ -71,7 +71,12 @@ public final class WarthogDen {
     static final WarthogBurrow.Bed FOURTH_BED = new WarthogBurrow.Bed(2.4, 9.7, -150.0F);
     /** Each piglet place's way in from the tunnel's foot (frame points, the preview's curves). */
     static final double[][][] BED_WAYS = {{{0.7, 10.4}, {1.1, 10.9}}, {{1.1, 9.8}}, {{0.55, 10.5}, {1.1, 10.9}, {2.4, 10.95}},
-            {{1.2, 9.6}}};
+            {{1.2, 9.6}}, {}, {}, {}, {}};
+    /** The fifth to eighth young's places (a second litter born beside a half grown one; my picks): between the others', lying close. */
+    static final List<WarthogBurrow.Bed> MORE_BEDS = List.of(new WarthogBurrow.Bed(0.65, 11.55, -90.0F), new WarthogBurrow.Bed(1.45, 9.55, -160.0F),
+            new WarthogBurrow.Bed(2.65, 10.4, 100.0F), new WarthogBurrow.Bed(2.0, 11.6, -95.0F));
+    /** The tunnel's foot in the chamber (frame z, at x 0.5): every way out goes by it, never through the chamber's wall. */
+    static final double FOOT_Z = 9.4;
     /** Where each piglet waits in the tunnel to follow its mother out (frame z, the preview's), and where it stops outside. */
     static final double[] QUEUE_Z = {9.4, 8.2, 10.5, 9.4};
     static final double[][] OUT_SPOTS = {{-0.5, -3.6}, {1.7, -3.2}, {0.5, -2.6}, {1.4, -4.4}};
@@ -151,6 +156,8 @@ public final class WarthogDen {
     /** It found no way to its burrow: it does not run for it till this tick, and tonight it sleeps where it is. */
     int noWayUntil;
     boolean sleepsOut;
+    /** Struck below: on its line out at a run ({@link #rushOut}). */
+    boolean rushing;
     /** On its line out ahead of its piglets (they follow it out). */
     boolean leading;
     /** What it watches at the mouth by night (null: nothing), and when anything was last within reach. */
@@ -164,9 +171,9 @@ public final class WarthogDen {
     // --- who leads, who sleeps where ----------------------------------------------------------------------------------
 
     /**
-     * Its family's leader: the grown one of its burrow first by id (the sow, or a lone boar), never a grown daughter while
-     * her mother lives in the family ({@link WarthogBirths#underMother}: the mother keeps the doorway, and her litters);
-     * null if none is near.
+     * Its family's leader: of the grown ones of its burrow one that is in it already, then a sow before a boar, then the first
+     * by id; never a grown daughter while her mother lives in the family ({@link WarthogBirths#underMother}: the mother keeps
+     * the doorway, and her litters); null if none is near.
      */
     @Nullable
     static WarthogEntity leader(WarthogEntity w) {
@@ -177,11 +184,22 @@ public final class WarthogDen {
         WarthogEntity best = w.grownUp() && !WarthogBirths.underMother(w) ? w : null;
         for (WarthogEntity o : w.family()) {
             if (o.grownUp() && site.equals(o.burrow()) && !WarthogBirths.underMother(o)
-                    && (best == null || o.getUUID().compareTo(best.getUUID()) < 0)) {
+                    && (best == null || before(o, best))) {
                 best = o;
             }
         }
         return best;
+    }
+
+    /** Whether this grown one leads before that one: in the burrow already (the doorway is taken), a sow, the first by id. */
+    private static boolean before(WarthogEntity a, WarthogEntity b) {
+        if ((a.den() != OUT) != (b.den() != OUT)) {
+            return a.den() != OUT;
+        }
+        if (a.life().isMale() != b.life().isMale()) {
+            return b.life().isMale();
+        }
+        return a.getUUID().compareTo(b.getUUID()) < 0;
     }
 
     /** Whether it goes into the burrow at night: its leader, or a young one of its family. Other grown ones sleep out. */
@@ -189,24 +207,24 @@ public final class WarthogDen {
         return w.burrow() != null && (!w.grownUp() || leader(w) == w);
     }
 
-    /** A young one's place among its family's young (by id). */
+    /** A young one's place among its family's young (by id; one that grew up since it lay down counts till it is out). */
     static int rank(WarthogEntity w) {
         int r = 0;
         for (WarthogEntity o : w.family()) {
-            if (!o.grownUp() && o.getUUID().compareTo(w.getUUID()) < 0) {
+            if ((!o.grownUp() || o.den() != OUT && leader(o) != o) && o.getUUID().compareTo(w.getUUID()) < 0) {
                 r++;
             }
         }
-        return r % 4;
+        return r;
     }
 
-    /** Its sleeping place: the doorway for the leader, a piglet's place by its rank. */
+    /** Its sleeping place: the doorway for the leader, a piglet's place by its rank (eight of them; a ninth shares the first's). */
     static WarthogBurrow.Bed bed(WarthogEntity w) {
-        if (w.grownUp()) {
+        if (w.grownUp() && leader(w) == w) {
             return WarthogBurrow.SOW_BED;
         }
-        int r = rank(w);
-        return r < WarthogBurrow.PIGLET_BEDS.size() ? WarthogBurrow.PIGLET_BEDS.get(r) : FOURTH_BED;
+        int r = rank(w) % BED_WAYS.length;
+        return r < WarthogBurrow.PIGLET_BEDS.size() ? WarthogBurrow.PIGLET_BEDS.get(r) : r == 3 ? FOURTH_BED : MORE_BEDS.get(r - 4);
     }
 
     /** Whether it is on a line now (into or out of its burrow, or a look out). */
@@ -215,8 +233,8 @@ public final class WarthogDen {
     }
 
     /**
-     * Whether its burrow is whole (looked at once a second; its land not loaded, as it was last: a look there would make the
-     * server wait for that land from disk, review R14-6).
+     * Whether its burrow is whole and its way in open (covered over, it is no burrow to them, review R20-49). Looked at once
+     * a second; its land not loaded, as it was last: a look there would make the server wait for that land from disk (R14-6).
      */
     boolean whole(WarthogEntity w) {
         WarthogBurrow.Site site = w.burrow();
@@ -226,7 +244,7 @@ public final class WarthogDen {
         if (w.tickCount - wholeAt >= 20 || w.tickCount < wholeAt) {
             wholeAt = w.tickCount;
             if (WarthogBurrow.ready(w.level(), site)) {
-                whole = WarthogBurrow.whole(w.level(), site);
+                whole = WarthogBurrow.whole(w.level(), site) && WarthogBurrow.open(w.level(), site);
             }
         }
         return whole;
@@ -236,7 +254,7 @@ public final class WarthogDen {
 
     /** A piglet's line in from the trench's top: head first down the trench and tunnel, round to its place, down. */
     static List<Step> pigletIn(WarthogEntity w) {
-        int r = w.grownUp() ? 0 : rank(w);
+        int r = rank(w) % BED_WAYS.length;
         WarthogBurrow.Bed bed = bed(w);
         List<Step> l = new ArrayList<>();
         l.add(Step.walk(0.5, -1.0, IN_PACE));
@@ -259,13 +277,13 @@ public final class WarthogDen {
 
     /** The leader's line out: up from the doorway, up the tunnel to the mouth, a sniff, the trot out, a look round. */
     static List<Step> leadOut() {
-        return List.of(Step.up(), Step.walk(0.5, 6.0, UP_PACE), Step.act(WarthogEntity.SNIFF_GRUNT, 50),
+        return List.of(Step.up(), Step.walk(0.5, FOOT_Z, UP_PACE), Step.walk(0.5, 6.0, UP_PACE), Step.act(WarthogEntity.SNIFF_GRUNT, 50),
                 Step.walk(0.5, -1.8, OUT_TROT), Step.walk(0.5, -4.8, OUT_TROT), Step.act(WarthogEntity.MOOD_ALERT, 40));
     }
 
     /** A piglet's dive in from the trench's top in a flight: down at a run, round to its place, standing there hidden. */
     static List<Step> pigletDive(WarthogEntity w) {
-        int r = w.grownUp() ? 0 : rank(w);
+        int r = rank(w) % BED_WAYS.length;
         WarthogBurrow.Bed bed = bed(w);
         List<Step> l = new ArrayList<>();
         l.add(Step.walk(0.5, -1.0, DIVE_PACE));
@@ -288,18 +306,20 @@ public final class WarthogDen {
 
     /** Hidden: up to the mouth for a look out (the peek decides: out, or back down). */
     static List<Step> peekOut() {
-        return List.of(Step.up(), Step.walk(0.5, 6.0, UP_PACE), Step.act(WarthogEntity.SNIFF_GRUNT, 50), Step.peek());
+        return List.of(Step.up(), Step.walk(0.5, FOOT_Z, UP_PACE), Step.walk(0.5, 6.0, UP_PACE), Step.act(WarthogEntity.SNIFF_GRUNT, 50),
+                Step.peek());
     }
 
     /** At night: up to the mouth, a warning snort, watching what is there. */
     static List<Step> nightWatch() {
-        return List.of(Step.up(), Step.walk(0.5, 6.0, UP_PACE), Step.act(WarthogEntity.SNIFF_GRUNT, 30), Step.watch());
+        return List.of(Step.up(), Step.walk(0.5, FOOT_Z, UP_PACE), Step.walk(0.5, 6.0, UP_PACE), Step.act(WarthogEntity.SNIFF_GRUNT, 30),
+                Step.watch());
     }
 
     /** From the mouth back down to its place (backing: she still faces out). */
     static List<Step> backDown(WarthogEntity w, boolean lie) {
         WarthogBurrow.Bed bed = bed(w);
-        return List.of(Step.back(bed.x(), bed.z(), BACK_SLOW), lie ? Step.lie(bed.frameYaw()) : Step.hide(bed.frameYaw()));
+        return List.of(Step.back(0.5, FOOT_Z, BACK_SLOW), Step.back(bed.x(), bed.z(), BACK_SLOW), lie ? Step.lie(bed.frameYaw()) : Step.hide(bed.frameYaw()));
     }
 
     /** From the mouth out (the morning's or a clear peek's): the trot out and the look round. */
@@ -315,20 +335,65 @@ public final class WarthogDen {
 
     /** A piglet's line out: up, round to its place in the tunnel's queue, then after its mother, out to a spot near her. */
     static List<Step> followOut(WarthogEntity w) {
-        int r = rank(w);
-        double[] spot = OUT_SPOTS[r];
+        int place = rank(w), r = place % BED_WAYS.length;
+        double[] spot = OUT_SPOTS[place % OUT_SPOTS.length];
         List<Step> l = new ArrayList<>();
         l.add(Step.up());
         double[][] way = BED_WAYS[r];
         for (int i = way.length - 1; i >= 0; i--) {
             l.add(Step.walk(way[i][0], way[i][1], 1.2));
         }
-        l.add(Step.walk(0.5, QUEUE_Z[r], 1.2));
+        if (way.length == 0) {
+            l.add(Step.walk(0.5, FOOT_Z, 1.2));
+        }
+        l.add(Step.walk(0.5, QUEUE_Z[place % QUEUE_Z.length], 1.2));
         l.add(Step.turn(180.0F));
-        l.add(Step.after(r * OUT_APART));
+        l.add(Step.after(place * OUT_APART));
         l.add(Step.walk(0.5, -1.0, FOLLOW_TROT));
         l.add(Step.walk(spot[0], spot[1], 2.5));
         return l;
+    }
+
+    /**
+     * Struck in the burrow, or on a line (it or one of its family): up and out at a run, by the tunnel's foot when it is in
+     * the chamber, and on away from who struck (no run back in for {@link WarthogGoals#NO_WAY_FOR}). A grown one with a
+     * player who struck in reach of its tusks turns and hooks at them first.
+     */
+    void rushOut(WarthogEntity w, WarthogBurrow.Site site, @Nullable net.minecraft.world.entity.Entity by, @Nullable Vec3 at,
+            @Nullable net.minecraft.world.entity.player.Player striker) {
+        if (rushing || placeOnLoad) {
+            return;
+        }
+        waiting = false;
+        leading = false;
+        hiding = false;
+        watched = null;
+        noWayUntil = w.tickCount + WarthogGoals.NO_WAY_FOR;
+        w.startFleeing(by, at);
+        List<Step> l = new ArrayList<>();
+        l.add(Step.up());
+        if (striker != null && w.grownUp() && w.distanceTo(striker) <= w.goreReach() + striker.getBbWidth() * 0.5) {
+            w.foe = striker;
+            double yaw = Math.toDegrees(Math.atan2(striker.getZ() - w.getZ(), striker.getX() - w.getX())) - 90.0;
+            l.add(Step.spin((float) Mth.wrapDegrees(yaw - site.facing().toYRot())));
+            l.add(Step.act(WarthogEntity.TUSK_GORE, 0));
+        }
+        int place = rank(w) % OUT_SPOTS.length;
+        double pace = DIVE_PACE - place * 0.5;               // (strung out, not one clump)
+        if (frame(site, w.position())[1] > FOOT_Z) {
+            l.add(Step.walk(0.5, FOOT_Z, 2.5));
+        }
+        l.add(Step.walk(0.5, -1.0, pace));
+        l.add(Step.walk(OUT_SPOTS[place][0], OUT_SPOTS[place][1], pace));
+        start(w, site, l);
+        rushing = true;
+    }
+
+    /** Out after {@link #rushOut}: it runs on. */
+    private void rushedOut(WarthogEntity w) {
+        rushing = false;
+        w.foe = null;
+        w.fleeUntil = w.tickCount + WarthogEntity.FLEE_TICKS;
     }
 
     // --- the tick -----------------------------------------------------------------------------------------------------
@@ -360,8 +425,12 @@ public final class WarthogDen {
                 return;
             }
             w.setDeltaMovement(Vec3.ZERO);
+            if (w.position().distanceToSqr(site.point(fx, WarthogBurrow.floor(fx, fz), fz)) > 1.0E-4) {
+                place(w, site);                              // shifted (a lead, a blow): back on its place
+            }
+            boolean leads = w.grownUp() && leader(w) == w;   // (one grown up since it lay down follows out like the young)
             if (w.outTime()) {
-                if (w.grownUp()) {
+                if (leads) {
                     if (!hiding) {
                         leading = true;
                         start(w, site, leadOut());
@@ -379,7 +448,7 @@ public final class WarthogDen {
             } else {
                 hiding = false;                              // in for the night now
                 w.want(WarthogEntity.REST);
-                if (w.grownUp() && (w.tickCount + w.getId()) % 10 == 0) {
+                if (leads && (w.tickCount + w.getId()) % 10 == 0) {
                     net.minecraft.world.entity.Entity e = dangerNear(w, site, NIGHT_WATCH, true);
                     if (e != null) {
                         watched = e;
@@ -535,6 +604,15 @@ public final class WarthogDen {
         return new double[] {dx * side.getStepX() + dz * side.getStepZ() + 0.5, dx * site.facing().getStepX() + dz * site.facing().getStepZ() + 0.5};
     }
 
+    /** On a line out, how far ahead of its middle it looks for a fence (blocks: about its box's half). */
+    private static final double AHEAD = 0.5;
+
+    /** Whether its line ends out on the grass (not lying, hidden, watching or peeking). */
+    private boolean goingOut() {
+        Kind last = line.get(line.size() - 1).kind();
+        return last == Kind.WALK || last == Kind.DO;
+    }
+
     /** A step of its line this tick. */
     private void follow(WarthogEntity w, WarthogBurrow.Site site) {
         Step s = line.get(step);
@@ -543,6 +621,11 @@ public final class WarthogDen {
             case WALK, BACK -> {
                 double dx = s.x() - fx, dz = s.z() - fz, left = Math.sqrt(dx * dx + dz * dz);
                 double go = s.pace() / 20.0;
+                if (s.kind() == Kind.WALK && fz < -1.0 && left > go && goingOut()
+                        && WarthogBurrow.barred(w.level(), site, fx + dx / left * (go + AHEAD), fz + dz / left * (go + AHEAD))) {
+                    step = line.size() - 1;                  // a fence across its way: out here, it walks on as any animal (R21-23)
+                    yield true;
+                }
                 if (s.kind() == Kind.WALK && left > 1.0E-3) {
                     float want = (float) Math.toDegrees(Math.atan2(-dx, dz));
                     fyaw += Mth.clamp(Mth.wrapDegrees(want - fyaw), -WALK_TURN, WALK_TURN);
@@ -654,6 +737,9 @@ public final class WarthogDen {
                 hiding = false;
                 w.setDen(OUT);
                 w.standOnGround();
+                if (rushing) {
+                    rushedOut(w);
+                }
             }
         }
     }
@@ -692,6 +778,9 @@ public final class WarthogDen {
             }
             w.setDen(OUT);
             w.standOnGround();
+        }
+        if (rushing) {
+            rushedOut(w);
         }
     }
 

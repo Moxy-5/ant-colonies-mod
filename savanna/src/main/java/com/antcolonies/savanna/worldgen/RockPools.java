@@ -42,8 +42,8 @@ public final class RockPools {
             return false;
         }
         List<BlockPos> pool = new ArrayList<>();
-        for (int dx = -3; dx <= 3; dx++) {
-            for (int dz = -3; dz <= 3; dz++) {
+        for (int dx = -4; dx <= 4; dx++) { // (the widest pool is 3.2 out, its rim a block more; review R21-53)
+            for (int dz = -4; dz <= 4; dz++) {
                 double off = Math.hypot(dx / rx, dz / rz);
                 if (Math.hypot(Math.max(0, Math.abs(dx) - 1) / rx, Math.max(0, Math.abs(dz) - 1) / rz) > 1) {
                     continue; // (neither it nor its rim)

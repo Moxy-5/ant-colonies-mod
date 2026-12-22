@@ -41,6 +41,8 @@ ROUNDS = {
     10: "the river's small life", 11: "the new raid code", 12: "the animation engine", 13: "the martial eagle",
     14: "the land animals", 15: "the bees", 16: "the spider and small insects", 17: "the making of new land",
     18: "trees, plants and blocks", 19: "drawing and sounds",
+    20: "the second, slower read",
+    21: "the slow read of what round 20 left out",
 }
 HEADING = re.compile(r"(?m)^### (R(\d+)-(\d+)) \(([ABC])(.*?)\)(?:[:.] *(.*))?$")
 STATUS = re.compile(r"(?ms)^\*\*Status\s*(?:\([^)]*\))?:\s*(.*?)(?:\n\s*\n|\Z)")

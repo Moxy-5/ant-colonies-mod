@@ -279,6 +279,12 @@ def make_player_mud_masks() -> tuple[Image.Image, Image.Image]:
                 lum = _clamp_u8(205 + (_hash2(x, y, 743) - 0.5) * 32)
                 fpx[x, y] = (lum, lum, lum, _clamp_u8(a))
 
+    # The skin's outer layer (hat, jacket, sleeves, trousers) carries the same mud, else it hides it (review R21-69)
+    for img in (low, full):
+        for (x, y, w, h), (dx, dy) in (((0, 0, 32, 16), (32, 0)), ((0, 16, 56, 16), (0, 16)),
+                                       ((16, 48, 16, 16), (-16, 0)), ((32, 48, 16, 16), (16, 0))):
+            img.paste(img.crop((x, y, x + w, y + h)), (x + dx, y + dy))
+
     return low, full
 
 

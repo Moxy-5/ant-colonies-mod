@@ -10,6 +10,7 @@ import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.LifeStage;
 import com.antcolonies.animal.Sex;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.colony.Colony;
 
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -207,6 +209,12 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
                 .add(Attributes.STEP_HEIGHT, 1.1);
     }
 
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -270,10 +278,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         var hp = getAttribute(Attributes.MAX_HEALTH);
         double max = look().maxHealth;
         if (hp != null && hp.getBaseValue() != max) {
+            float share = getHealth() / getMaxHealth();      // (growing up it keeps its share of health, review R14-11)
             hp.setBaseValue(max);
-            if (getHealth() > max) {
-                setHealth((float) max);
-            }
+            setHealth((float) (max * share));
         }
     }
 
@@ -789,12 +796,12 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         if (born == null) {
             return null;
         }
-        float yaw = getYRot() * Mth.DEG_TO_RAD;
-        born.moveTo(getX() + Mth.cos(yaw) * 1.2, getY(), getZ() + Mth.sin(yaw) * 1.2, getYRot(), 0.0F);
+        born.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
         born.life.setUp(true, level.getRandom());
         born.life.setAge(0);
         born.grew();
         born.setHealth(born.getMaxHealth());
+        HomeGroup.bornBeside(this, born, 1.2);
         born.mother = getUUID();
         born.hidden = HIDE_TICKS;
         level.addFreshEntity(born);

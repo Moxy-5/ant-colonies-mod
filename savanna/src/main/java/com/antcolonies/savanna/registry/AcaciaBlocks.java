@@ -9,6 +9,7 @@ import com.antcolonies.savanna.block.AcaciaLimbBlock;
 import com.antcolonies.savanna.block.AcaciaRootBlock;
 import com.antcolonies.savanna.block.AcaciaTrunkBlock;
 
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -100,6 +101,11 @@ public final class AcaciaBlocks {
 
     public static Kind kind(boolean umbrella) {
         return umbrella ? UMBRELLA_THORN : CAMEL_THORN;
+    }
+
+    /** The log a new acacia's wood is of: what its trunk blocks and thick limbs give (its own blocks have no items). */
+    public static ItemLike log(boolean umbrella, boolean dead, boolean charred) {
+        return charred ? TreeBlocks.CHARRED_LOG : dead ? TreeBlocks.BLEACHED_LOG : umbrella ? TreeBlocks.UMBRELLA_THORN.log() : TreeBlocks.CAMEL_THORN.log();
     }
 
     static void init() {

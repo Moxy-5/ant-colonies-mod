@@ -59,6 +59,12 @@ public final class RiverZones {
      * ({@code RoomToBreed}). A kind that does not breed (its life file) is spawned up to its whole count.
      */
     public static final float SPAWNER_SHARE = 0.5F;
+    /**
+     * And never past this share of the number at which the kind stops breeding, its life file's local limit (my pick;
+     * review R21-9: half the group's cap was more than that number for the snail, crab and catfish, so the spawner alone
+     * filled a pan past it and nothing ever bred there): snails and crabs 8 of 12, catfish 4 of 6, tilapia 20 of 30.
+     */
+    public static final float SPAWNER_OF_LIMIT = 2 / 3F;
 
     public static final ResourceKey<Biome> RIVER = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "savanna_river"));
 
@@ -167,7 +173,8 @@ public final class RiverZones {
     /**
      * How many of a kind within {@link #LOOK} blocks the world's own spawner fills a zone up to: none where the kind does
      * not live, no limit of its own (the group's cap alone) for a kind with the whole cap that does not breed, else its
-     * zone's share of the cap, halved ({@link #SPAWNER_SHARE}) for a kind that breeds, at least one.
+     * zone's share of the cap, for a kind that breeds halved ({@link #SPAWNER_SHARE}) and kept under the number at which
+     * it stops breeding ({@link #SPAWNER_OF_LIMIT}), at least one.
      */
     public static int mostBySpawner(EntityType<?> type, Zone zone) {
         float share = share(type, zone);
@@ -175,8 +182,12 @@ public final class RiverZones {
             return 0;
         }
         boolean breeds = com.antcolonies.animal.AnimalLives.has(type) && com.antcolonies.animal.AnimalLives.get(type).breeds();
-        share *= breeds ? SPAWNER_SHARE : 1.0F;
-        return share >= 1.0F ? Integer.MAX_VALUE : Math.max(1, Math.round(share * type.getCategory().getMaxInstancesPerChunk()));
+        int cap = type.getCategory().getMaxInstancesPerChunk();
+        if (breeds) {
+            int underLimit = Math.round(SPAWNER_OF_LIMIT * com.antcolonies.animal.AnimalLives.get(type).localLimit());
+            return Math.max(1, Math.min(Math.round(share * SPAWNER_SHARE * cap), underLimit));
+        }
+        return share >= 1.0F ? Integer.MAX_VALUE : Math.max(1, Math.round(share * cap));
     }
 
     /** Whether a zone has room for one more of a kind with this many of it within {@link #LOOK} blocks. */

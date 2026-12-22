@@ -6,8 +6,8 @@ import net.minecraft.world.level.BlockGetter;
  * The body only, one per animal on each screen: a long animal's body kept on its {@link SnakeRail} tick by tick
  * (2026-12-02, {@code docs/plans/python-rail.md}). The animal's tick gives it where the head's box is, its gait and its
  * route's next points; the model asks for the joints at any moment between two ticks. It lays the line anew when the
- * animal is first seen, grows, or its head jumps (a teleport); a body gathered by a clip (a coil) is laid out straight
- * behind its head again ({@link #restart}). Species-neutral.
+ * animal is first seen, changes size at once by over a tenth (growing up keeps it), or its head
+ * jumps (a teleport); a body gathered by a clip (a coil) is laid out straight behind its head again ({@link #restart}). Species-neutral.
  */
 public final class RailedSnake {
     private final SnakeRail.Body body;
@@ -20,6 +20,11 @@ public final class RailedSnake {
     private final double[] guess = new double[3 * 128];
     private boolean fresh = true, straight;
     private double lastX, lastY, lastZ;
+    /** Lying still, it looks every so many ticks whether the ground under it is still the same; how long it has lain still. */
+    private static final int LOOK_AGAIN = 20;
+    private int still;
+    /** A change of size at once by more than this share is no growing up (a command, another animal's size): laid anew. */
+    private static final double REGROWN = 0.1;
     /** What the rails cost on this screen, all animals together (for the film's checks): ticks worked and their time. */
     private static long spentTicks, spentNanos, worstNanos;
 
@@ -64,10 +69,12 @@ public final class RailedSnake {
     public void tick(BlockGetter level, double hx, double hy, double hz, float yaw, double scale, SnakeRail.Gait gait, SnakeRail.Gait lying,
             double[] nodes, int count, double reach, double walked, float lastTurn) {
         long began = System.nanoTime();
-        if (rail == null || Math.abs(rules.scale - scale) > 1.0E-3) {
+        if (rail == null || Math.abs(rules.scale - scale) > REGROWN * rules.scale) {
             rules.scale = scale;
             rail = new SnakeRail(columns, body, rules);
             fresh = true;
+        } else if (Math.abs(rules.scale - scale) > 1.0E-3) {
+            rail.grown(scale);                               // (laid anew at every step of its growth, its body jumped: R21-48)
         }
         columns.around(level, hy);
         double far = 2.0 * Math.max(1.0, scale);
@@ -78,6 +85,11 @@ public final class RailedSnake {
             rail.start(hx, hy, hz, -Math.sin(r), Math.cos(r), length * scale + 1.0, straight ? null : lying);
             fresh = false;
             straight = false;
+        }
+        if (anew || hx != lastX || hy != lastY || hz != lastZ) {
+            still = 0;
+        } else if (++still % LOOK_AGAIN == 0) {
+            rail.lookAgain();
         }
         lastX = hx;
         lastY = hy;

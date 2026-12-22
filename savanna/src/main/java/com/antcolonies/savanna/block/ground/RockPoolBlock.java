@@ -46,12 +46,20 @@ public class RockPoolBlock extends Block {
     /** Fills the pool this floor is part of, or dries it up; how many blocks of it changed. */
     public static int fill(ServerLevel level, BlockPos pos, boolean wet) {
         int changed = 0;
-        for (BlockPos p : floor(level, pos)) {
+        List<BlockPos> floor = floor(level, pos);
+        for (BlockPos p : floor) {
             BlockPos over = p.above();
             BlockState in = level.getBlockState(over);
             if (wet ? in.isAir() || in.is(Blocks.WATER) && !in.getFluidState().isSource() : in.is(Blocks.WATER)) {
                 level.setBlock(over, (wet ? Blocks.WATER : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS);
                 changed++;
+            }
+        }
+        if (!wet) { // what floated on it (a lily pad, a lotus) is told, now that no water is left to run back in (review R21-59)
+            for (BlockPos p : floor) {
+                BlockPos on = p.above(2);
+                BlockState was = level.getBlockState(on);
+                Block.updateOrDestroy(was, was.updateShape(Direction.DOWN, level.getBlockState(p.above()), level, on, p.above()), level, on, Block.UPDATE_ALL);
             }
         }
         return changed;

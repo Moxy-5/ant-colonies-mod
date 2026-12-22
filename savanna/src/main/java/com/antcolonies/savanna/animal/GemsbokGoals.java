@@ -71,13 +71,14 @@ final class GemsbokGoals {
 
         @Override
         public void tick() {
-            if (--repath > 0 && !gemsbok.getNavigation().isDone()) {
+            // cornered, each way ends at once: a new one no sooner than half a second after the last (review R21-72)
+            if (--repath > (gemsbok.getNavigation().isDone() ? 20 : 0)) {
                 return;
             }
-            repath = 30;
             LivingEntity from = gemsbok.scare();
             Vec3 to = from != null ? DefaultRandomPos.getPosAway(gemsbok, 16, 7, from.position()) : LandRandomPos.getPos(gemsbok, 16, 7);
             if (to != null) {
+                repath = 30;
                 gemsbok.getNavigation().moveTo(to.x, to.y, to.z, GALLOP);
             }
         }
@@ -121,12 +122,14 @@ final class GemsbokGoals {
     /**
      * Keeping with the herd: a gemsbok that has strayed from the one it keeps near ({@link GemsbokEntity#anchor}: 10
      * blocks, a calf 5; after a scare 4 and 3, so the herd bunches up) walks back to it, trotting when it is far behind,
-     * and stops once it is close again. Not while it lies, runs or fights.
+     * and stops once it is close again. Not while it lies, runs or fights. Cut off from it (a fence between), it steps aside
+     * for a while and has its own day where it is ({@link com.antcolonies.animal.Nearing}).
      */
     static final class FollowHerdGoal extends Goal {
         private final GemsbokEntity gemsbok;
         private GemsbokEntity lead;
         private int repath;
+        private final com.antcolonies.animal.Nearing keeping = new com.antcolonies.animal.Nearing();
 
         FollowHerdGoal(GemsbokEntity gemsbok) {
             this.gemsbok = gemsbok;
@@ -135,12 +138,12 @@ final class GemsbokGoals {
 
         @Override
         public boolean canUse() {
-            if (gemsbok.isResting() || gemsbok.getTarget() != null) {
+            if (gemsbok.isResting() || gemsbok.getTarget() != null || keeping.aside(gemsbok)) {
                 return false;
             }
             GemsbokEntity found = gemsbok.anchor();
             double far = gemsbok.wary() ? (gemsbok.isCalf() ? 3.0 : 4.0) : gemsbok.isCalf() ? 5.0 : 10.0;
-            if (found == null || gemsbok.distanceToSqr(found) < far * far) {
+            if (found == null || gemsbok.distanceToSqr(found) < far * far || gemsbok.distanceToSqr(found) >= 64.0 * 64.0) {
                 return false;
             }
             lead = found;
@@ -150,7 +153,7 @@ final class GemsbokGoals {
         @Override
         public boolean canContinueToUse() {
             double near = gemsbok.wary() ? 2.5 : gemsbok.isCalf() ? 3.0 : 5.0;
-            return lead != null && lead.isAlive() && gemsbok.getTarget() == null && !gemsbok.isResting()
+            return lead != null && lead.isAlive() && gemsbok.getTarget() == null && !gemsbok.isResting() && !keeping.aside(gemsbok)
                     && gemsbok.distanceToSqr(lead) > near * near && gemsbok.distanceToSqr(lead) < 64.0 * 64.0;
         }
 
@@ -158,11 +161,12 @@ final class GemsbokGoals {
         public void start() {
             gemsbok.setDoing(GemsbokEntity.CALM);
             repath = 0;
+            keeping.reset();
         }
 
         @Override
         public void tick() {
-            if (--repath <= 0) {
+            if (!keeping.givesUp(gemsbok, lead.position()) && --repath <= 0) {
                 repath = 10;
                 gemsbok.getNavigation().moveTo(lead, gemsbok.distanceToSqr(lead) > 14.0 * 14.0 ? TROT : WALK);
             }

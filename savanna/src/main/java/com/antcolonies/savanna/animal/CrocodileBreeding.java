@@ -101,28 +101,29 @@ public final class CrocodileBreeding {
         }
     }
 
+    /** How far apart the pair's middles lie: as two basking crocodiles side by side, for their sizes (blocks). */
+    static double sideBySide(Mob a, Mob b) {
+        return CrocodileEntity.SIDE_BY_SIDE * (a.getScale() + b.getScale()) / 2;
+    }
+
     /**
-     * He lies alongside her, on whichever side of her he came to, as far off as two basking crocodiles lie side by side
-     * ({@link CrocodileEntity#SIDE_BY_SIDE}, for their sizes), facing her way: the kit brings the pair's middles within a
-     * block and a half, which for two 7-block bodies is one inside the other.
+     * He lies alongside her, on whichever side of her he came to, {@link #sideBySide} off, facing her way. He is pushed
+     * there gently (as a bask's settling does), turning as he goes: his move control swims only along a route (review R21-5).
      */
     private static void alongside(CrocodileEntity male, CrocodileEntity female) {
         float yaw = female.yBodyRot * Mth.DEG_TO_RAD;
         double sideX = Mth.cos(yaw), sideZ = Mth.sin(yaw);
-        double off = CrocodileEntity.SIDE_BY_SIDE * (male.getScale() + female.getScale()) / 2;
+        double off = sideBySide(male, female);
         double k = (male.getX() - female.getX()) * sideX + (male.getZ() - female.getZ()) * sideZ >= 0 ? off : -off;
         double x = female.getX() + sideX * k, z = female.getZ() + sideZ * k;
         double dx = x - male.getX(), dz = z - male.getZ();
         male.getNavigation().stop();
-        if (dx * dx + dz * dz > 0.3 * 0.3) {
-            male.getMoveControl().setWantedPosition(x, male.getY(), z, 0.5);
-        } else {
-            Vec3 v = male.getDeltaMovement();
-            male.setDeltaMovement(v.x * 0.5, v.y, v.z * 0.5);
-            float turned = Mth.approachDegrees(male.getYRot(), female.yBodyRot, 4.0F);
-            male.setYRot(turned);
-            male.yBodyRot = turned;
-        }
+        male.setDeltaMovement(Mth.clamp(dx * 0.15, -0.08, 0.08), male.getDeltaMovement().y, Mth.clamp(dz * 0.15, -0.08, 0.08));
+        float turned = Mth.approachDegrees(male.getYRot(), female.yBodyRot, 4.0F);
+        male.setYRot(turned);
+        male.yBodyRot = turned;
+        // his look goes ahead, along her: looking at her beside him, his body would turn across her
+        male.getLookControl().setLookAt(male.getX() - sideZ * 8, male.getEyeY(), male.getZ() + sideX * 8, 30, 30);
     }
 
     /** The head slap: his jaws hit the water with a bang and a splash (at 1.3 s into the head_slap clip). */
@@ -283,6 +284,7 @@ public final class CrocodileBreeding {
             if (!youngToFetch().isEmpty()) {
                 return Job.FETCH;
             }
+            croc.hatchSite = null;              // every one of them is in the water, or gone its own way
             if (croc.gravid && croc.nestAt == null && waitSite <= 0) {
                 return Job.NEST;
             }
@@ -400,19 +402,22 @@ public final class CrocodileBreeding {
             }
             if (work >= OPEN_TICKS && croc.level() instanceof ServerLevel level) {
                 CrocodileNestBlock.letOut(level, site, croc);
-                croc.hatchSite = site;
-                croc.nestAt = null;
+                croc.nestHatched(site);         // (also with no eggs in it)
                 croc.setShow(CrocodileEntity.SHOW_NONE);
                 job = Job.FETCH;
                 left = 1200;
             }
         }
 
-        /** Her young still out of the water near the nest she dug them from (or near her), waiting for her. */
+        /**
+         * Her young still out of the water near the nest they came from (or, waiting for her, near her). Not an older one
+         * lying in the sun on a bank: fetching it started her days of care over again (review R21-31).
+         */
         private List<CrocodileEntity> youngToFetch() {
             BlockPos at = croc.hatchSite != null ? croc.hatchSite : croc.blockPosition();
             return croc.level().getEntitiesOfClass(CrocodileEntity.class, new AABB(at).inflate(8.0, 3.0, 8.0),
-                    y -> y.isAlive() && y.life().isYoung() && croc.getUUID().equals(y.motherId) && !y.isInWater() && y.crecheAt() == null);
+                    y -> y.isAlive() && y.life().isYoung() && croc.getUUID().equals(y.motherId) && !y.isInWater() && y.crecheAt() == null
+                            && (croc.hatchSite != null || y.waitForMother > 0));
         }
 
         private void fetch() {
@@ -533,7 +538,7 @@ public final class CrocodileBreeding {
     /**
      * A spot for her nest: the nearest dry river sand a block or two back from the water (a sand bank, as she basks on),
      * else the nearest dry bank that near the water, within {@link #SITE_REACH} blocks and at least {@link #NESTS_APART}
-     * from another nest; looked for round the water's surface over her. Null if there is none.
+     * from another nest, never beside a hippo (review R21-33); looked for round the water's surface over her. Null if there is none.
      */
     @Nullable
     static BlockPos nestSite(CrocodileEntity croc) {
@@ -548,6 +553,7 @@ public final class CrocodileBreeding {
         for (int up = 0; up < 16 && level.getFluidState(at.above()).is(FluidTags.WATER); up++) {
             at = at.above();
         }
+        List<HippoEntity> hippos = croc.hipposWithin(SITE_REACH);
         BlockPos sand = null, bank = null;
         int bestSand = Integer.MAX_VALUE, bestBank = Integer.MAX_VALUE;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -564,7 +570,7 @@ public final class CrocodileBreeding {
                             || !CrocodileEntity.AshoreGoal.waterBeside(level, p, 3) || CrocodileEntity.AshoreGoal.waterBeside(level, p, 1)) {
                         continue;
                     }
-                    if (skip.contains(p) || nestNear(level, p)) {
+                    if (skip.contains(p) || CrocodileEntity.byHippo(hippos, p.getX() + 0.5, p.getZ() + 0.5) || nestNear(level, p)) {
                         break;
                     }
                     if (CrocodileEntity.isRiverSand(level.getBlockState(p.below()))) {
@@ -669,7 +675,8 @@ public final class CrocodileBreeding {
                 float face = (float) (Mth.atan2(target.getZ() - croc.getZ(), target.getX() - croc.getX()) * Mth.RAD_TO_DEG) - 90.0F;
                 croc.setYRot(Mth.approachDegrees(croc.getYRot(), face, 12.0F));
                 croc.yBodyRot = croc.getYRot();
-                if (t == HISS_TICKS && (target.distanceToSqr(Vec3.atCenterOf(croc.guardPlace())) > GUARD_SEE_OFF * GUARD_SEE_OFF
+                BlockPos guarded = croc.guardPlace();          // (null from the tick her days of care are over)
+                if (t == HISS_TICKS && (guarded == null || target.distanceToSqr(Vec3.atCenterOf(guarded)) > GUARD_SEE_OFF * GUARD_SEE_OFF
                         || target instanceof Player && CrocodileEntity.peaceful(croc.level()))) {
                     bit = true;                 // it backed off: enough (and in Peaceful a player is only hissed at)
                 }

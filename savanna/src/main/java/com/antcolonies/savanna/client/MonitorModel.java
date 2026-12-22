@@ -101,7 +101,8 @@ public class MonitorModel extends DefaultedEntityGeoModel<MonitorEntity> {
     /** The tail, base to tip, dragged ({@link TailDrag}). */
     /** How quickly the drawing slides from its box onto the climb's path, or back (seconds; my pick). */
     private static final double HAND_OVER = 0.12;
-    private static final DraggedTail TAIL = new DraggedTail("tail1", "tail2", "tail3", "tail4", "tail5", "tail6", "tail7",
+    /** (Made anew with the model, as the resources are loaded: it reads the model's rest pose once.) */
+    private final DraggedTail tailBones = new DraggedTail("tail1", "tail2", "tail3", "tail4", "tail5", "tail6", "tail7",
             "tail8", "tail9", "tail10", "tail11", "tail12");
 
     public MonitorModel() {
@@ -249,7 +250,7 @@ public class MonitorModel extends DefaultedEntityGeoModel<MonitorEntity> {
             return;
         }
         if (monitor.tail == null) {
-            monitor.tail = TAIL.newDrag(bones, MonitorEntity.TAIL_LOWEST);
+            monitor.tail = tailBones.newDrag(bones, MonitorEntity.TAIL_LOWEST);
             if (monitor.tail == null) {
                 return;
             }
@@ -264,7 +265,7 @@ public class MonitorModel extends DefaultedEntityGeoModel<MonitorEntity> {
             parent.mul(BoneFrames.local(new Vector3f(), BoneFrames.pivot(body), 0f, 0f, body.getRotX()));
         }
         parent.mul(BoneFrames.local(hips, false));
-        TAIL.pose(bones, parent, monitor.tail, TailDrag.Ground.floating(monitor.level(), y, MonitorEntity.TAIL_FLOAT * scale / 16.0),
+        tailBones.pose(bones, parent, monitor.tail, TailDrag.Ground.floating(monitor.level(), y, MonitorEntity.TAIL_FLOAT * scale / 16.0),
                 scale / 16.0, on, DrawClock.nanos(monitor, pt));
     }
 

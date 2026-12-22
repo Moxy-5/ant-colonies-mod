@@ -29,6 +29,8 @@ public class SnailGrazeGoal extends Goal {
     private BlockPos algae;
     private int ticks, grazing;
     private boolean fed;
+    /** The food it could not get to, left out for a while (review R20-83). */
+    private final GivenUp noWay = new GivenUp();
 
     public SnailGrazeGoal(SnailEntity snail) {
         this.snail = snail;
@@ -66,6 +68,9 @@ public class SnailGrazeGoal extends Goal {
             snail.setDoing(SnailEntity.CALM);
         }
         snail.getNavigation().stop();
+        if (algae != null && grazing == 0 && ticks >= GIVE_UP_TICKS) {
+            noWay.leave(algae, snail.tickCount, GivenUp.A_WHILE);
+        }
         if (!fed) {
             snail.hungryIn = 200 + snail.getRandom().nextInt(200);
         }
@@ -125,7 +130,7 @@ public class SnailGrazeGoal extends Goal {
         double bestD = Double.MAX_VALUE;
         for (BlockPos at : BlockPos.betweenClosed(home.offset(-LOOK_ACROSS, -LOOK_UP_DOWN, -LOOK_ACROSS),
                 home.offset(LOOK_ACROSS, LOOK_UP_DOWN, LOOK_ACROSS))) {
-            if (at.getY() > home.getY() + 1 || !food(at)) {
+            if (at.getY() > home.getY() + 1 || !food(at) || noWay.near(at, snail.tickCount)) {
                 continue;       // (a mat higher than a block over it is out of its reach)
             }
             double d = at.distSqr(home);

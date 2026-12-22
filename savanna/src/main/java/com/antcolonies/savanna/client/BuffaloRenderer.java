@@ -22,4 +22,10 @@ public class BuffaloRenderer extends BoneMeshRenderer<BuffaloEntity> {
     protected float getDeathMaxRotation(BuffaloEntity buffalo) {
         return 0;
     }
+
+    /** The shadow follows its own size (a calf's is a calf's). */
+    @Override
+    protected float getShadowRadius(BuffaloEntity buffalo) {
+        return super.getShadowRadius(buffalo) * buffalo.getScale();
+    }
 }

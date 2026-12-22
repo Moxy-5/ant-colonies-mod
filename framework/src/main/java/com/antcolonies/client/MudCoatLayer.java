@@ -32,7 +32,7 @@ public class MudCoatLayer<T extends Entity & GeoAnimatable> extends GeoRenderLay
     @Override
     public void render(PoseStack poseStack, T animatable, BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource,
             VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        if (!MudCoatLook.shows(animatable)) {
+        if (animatable.isInvisible() || !MudCoatLook.shows(animatable)) {
             return;
         }
         int coverage = MudCoat.coverage(animatable);

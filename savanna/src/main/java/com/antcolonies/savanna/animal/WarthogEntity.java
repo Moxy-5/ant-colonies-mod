@@ -409,6 +409,8 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     // --- births (step 3, WarthogBirths) ---
     /** A sow's litter on the way: ticks until it is due (-1: none; 0: due, born the next time she lies in). */
     int carrying = -1;
+    /** A young one's keeping with its mother: whether it gets to her. */
+    final com.antcolonies.animal.Nearing keeping = new com.antcolonies.animal.Nearing();
     /** Its mother (her id; null: not known, a warthog of the spawn egg or one grown before births). */
     @Nullable
     java.util.UUID motherId;
@@ -480,6 +482,25 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return null;
     }
 
+    /**
+     * A young one that never knew its mother takes the one grown female of its family for her: the litters laid with new land
+     * before 2026-12-21 were written down before they were told (review R20-12). With two or more nobody can tell.
+     */
+    private void knowMother() {
+        WarthogEntity only = null;
+        for (WarthogEntity w : family()) {
+            if (w.isAlive() && w.grownUp() && !w.life.isMale()) {
+                if (only != null) {
+                    return;
+                }
+                only = w;
+            }
+        }
+        if (only != null) {
+            motherId = only.getUUID();
+        }
+    }
+
     /** Its health at its size (a piglet's its size of a boar's, at least 4). */
     public void fitHealth() {
         var max = getAttribute(Attributes.MAX_HEALTH);
@@ -497,6 +518,9 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     @Override
     public void grew() {
         fitHealth();
+        if (motherId == null && !grownUp()) {
+            knowMother();
+        }
     }
 
     // --- what it does -------------------------------------------------------------------------------------------------
@@ -743,7 +767,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         }
     }
 
-    private void startFleeing(@Nullable Entity from, @Nullable Vec3 at) {
+    void startFleeing(@Nullable Entity from, @Nullable Vec3 at) {
         fright = from;
         frightFrom = from != null ? from.position() : at;
         fleeUntil = tickCount + FLEE_TICKS;
@@ -766,25 +790,42 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        if (hit && !level().isClientSide && isAlive() && free()) {
-            Entity by = source.getEntity();
-            if (by instanceof Player p && !p.isSpectator() && !p.isCreative()) {
-                if (grownUp() && distanceTo(p) < 5.0 && foe == null) {
-                    turnOn(p);                               // a grown one turns its tusks on who hurt it
-                } else if (foe == null) {
-                    flee(p, null);
-                }
-                if (!grownUp()) {
-                    WarthogEntity mother = mother();
-                    if (mother != null && mother.free() && mother.distanceTo(p) < 16.0 && mother.foe == null) {
-                        mother.turnOn(p);                    // its mother comes for who hurt her piglet
-                    }
-                }
-            } else if (foe == null) {
-                flee(by, by == null ? (source.getSourcePosition() != null ? source.getSourcePosition() : position()) : null);
+        if (!hit || level().isClientSide || led || duet.on() || den.rushing) {
+            return hit;
+        }
+        // (a blow that kills it answers too, by its family: review R20-14)
+        Entity by = source.getEntity();
+        Vec3 at = by != null ? null : source.getSourcePosition() != null ? source.getSourcePosition() : position();
+        Player p = by instanceof Player q && !q.isSpectator() && !q.isCreative() ? q : null;
+        boolean below = den() != WarthogDen.OUT;
+        if (!below && p != null && isAlive() && grownUp() && distanceTo(p) < 5.0) {
+            if (foe == null) {
+                turnOn(p);                                   // a grown one turns its tusks on who hurt it
+            }
+        } else if (below || foe == null || !isAlive()) {
+            flee(by, at);
+        }
+        if (below) {
+            wakeBelow(by, at, p);
+        }
+        if (p != null && !grownUp()) {
+            WarthogEntity mother = mother();
+            if (mother != null && mother.free() && mother.distanceTo(p) < 16.0 && mother.foe == null) {
+                mother.turnOn(p);                            // its mother comes for who hurt her piglet
             }
         }
         return hit;
+    }
+
+    /** Struck in its burrow, or on a line in or out of it: every one of its family in there runs out (review R20-11). */
+    private void wakeBelow(@Nullable Entity by, @Nullable Vec3 at, @Nullable Player striker) {
+        List<WarthogEntity> all = new java.util.ArrayList<>(family());
+        all.add(this);
+        for (WarthogEntity w : all) {
+            if (burrow != null && w.isAlive() && !w.led && w.den() != WarthogDen.OUT && burrow.equals(w.burrow)) {
+                w.den.rushOut(w, burrow, by, at, striker);
+            }
+        }
     }
 
     /** How near its foe must be for its tusks to reach (blocks, centre to centre less the foe's half width): by its size. */
@@ -838,6 +879,12 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         }
         if (caught(played)) {
             return;
+        }
+        if (!isAlive()) {
+            if (den() != WarthogDen.OUT) {
+                setDeltaMovement(Vec3.ZERO);                 // dead in its burrow: it lies there
+            }
+            return;                                          // dead: no line, no birth, no hook of its tusks
         }
         den.tick(this);
         WarthogBirths.tick(this);

@@ -115,6 +115,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R15-7 (C, proven): shears cut 3 honeycomb off a swarm's cluster, which has no comb
 
+**Status (2026-12-21): fixed (85ce19360): a cluster with no comb gives none.**
+
 **In play (2026-12-21):** C. shears on the ball of bees hanging from a branch give 3 honeycomb (or an empty bottle, two honey bottles), with no anger, because a cluster is gentle.
 
 **Where:** `S/bee/HiveHarvest.java:73-102`; `S/bee/HiveSwarming.java:271`
@@ -124,6 +126,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** in `take`, return null for `h.comb == 0`. A player can then take nothing until the first comb is built.
 
 ### R15-8 (C, proven): an angry swarm that has used up its bees chases on, unseen and silent
+
+**Status (2026-12-21): fixed (85ce19360): it goes home.**
 
 **In play (2026-12-21):** C. mostly a creative player (never hurt) who stays within 50 blocks: after 4 to 5 minutes the cloud is empty, yet the hive stays "angry", its wall thin and no bees out, until the player goes past 50 blocks or under water.
 
@@ -135,6 +139,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R15-9 (C, likely): after the game's resources load again, every wall and swarm bee can be frozen in an odd pose
 
+**Status (2026-12-21): fixed (85ce19360): with R20-58.**
+
 **In play (2026-12-21):** C. change a resource pack or the language, or press F3+T, in a world where a real bee was drawn before: the still bees on hives keep the wing and leg pose that bee last had, until the next reload.
 
 **Where:** `S/client/bee/BeeFaces.java:336-360`.
@@ -145,6 +151,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 
 ### R15-10 (C, proven path, cost not measured): a swarm flying to a far home reads its home's block while that land may be out of memory
 
+**Status (2026-12-21): fixed (85ce19360): that land is no longer loaded.**
+
 **In play (2026-12-21):** C. walk away from a swarm that flies the other way and there may be one short hitch.
 
 **Where:** `S/animal/BeeSwarm.java:293`, `S/bee/HiveSwarming.java:129-136`.
@@ -154,6 +162,8 @@ play, **B** looks or plays wrong, **C** small or rare.
 **Fix:** work the landing point out once when the goal is set, and read it again only within `DESCENT` blocks and with `landReady`. No change to play.
 
 ### R15-11 (C, proven, cost not measured): a swarm's slots are read out of the JSON file again every frame
+
+**Status (2026-12-21): fixed (85ce19360): read from file once.**
 
 **In play (2026-12-21):** C. a little frame time lost for each swarm in view.
 

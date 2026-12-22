@@ -195,7 +195,7 @@ public class ImpalaHerds extends Feature<NoneFeatureConfiguration> {
         for (int k = 0; k < taken.size(); k++) {
             // a bachelor herd all rams; a breeding herd its ram on the middle, then ewes
             Sex sex = bachelors || k == 0 ? Sex.MALE : Sex.FEMALE;
-            ImpalaEntity i = add(level, random, taken.get(k), middle, heading, false, sex, -1);
+            ImpalaEntity i = add(level, random, taken.get(k), middle, heading, false, sex, -1, null);
             if (i != null) {
                 herd.add(i);
                 if (sex == Sex.FEMALE) {
@@ -219,21 +219,20 @@ public class ImpalaHerds extends Feature<NoneFeatureConfiguration> {
                     break;
                 }
             }
-            ImpalaEntity fawn = at == null ? null : add(level, random, at, middle, mother.getYRot(), true, null, age);
+            ImpalaEntity fawn = at == null ? null : add(level, random, at, middle, mother.getYRot(), true, null, age, mother);
             if (fawn != null) {
                 used.add(at);
                 age = fawn.life().age();                 // one age: every fawn the first one's
-                mother.adopt(fawn);
                 herd.add(fawn);
             }
         }
         return herd;
     }
 
-    /** One impala on its stand, facing about the herd's way, its home the herd's middle; a fawn of {@code age} when that is set. */
+    /** One impala on its stand, facing about the herd's way, its home the herd's middle; a fawn of {@code age} when that is set, knowing its mother. */
     @Nullable
     private static ImpalaEntity add(WorldGenLevel level, RandomSource random, BlockPos at, BlockPos home, float heading,
-            boolean young, @Nullable Sex sex, int age) {
+            boolean young, @Nullable Sex sex, int age, @Nullable ImpalaEntity mother) {
         ImpalaEntity i = SavannaEntities.IMPALA.get().create(level.getLevel());
         if (i == null) {
             return null;
@@ -254,6 +253,9 @@ public class ImpalaHerds extends Feature<NoneFeatureConfiguration> {
         i.setHome(home);
         if (!young) {
             i.setCoat(random.nextBoolean() ? ImpalaEntity.COAT_B : ImpalaEntity.COAT_A);
+        }
+        if (mother != null) {
+            mother.adopt(i);                                 // before it is added: new land writes it down there and then (review R14-12)
         }
         level.addFreshEntity(i);
         return i;

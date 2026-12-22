@@ -23,9 +23,27 @@ final class FlyBuzzSound extends AbstractTickableSoundInstance {
         follow();
     }
 
-    /** Starts the buzz for a cloud the player's computer has just got. */
+    /** Starts the buzz for a cloud the player's computer has just got, or whose buzz the game has dropped. */
     static void start(FlyCloudEntity cloud) {
-        Minecraft.getInstance().getSoundManager().queueTickingSound(new FlyBuzzSound(cloud));
+        if (silent(cloud.clientBuzz)) {
+            FlyBuzzSound buzz = new FlyBuzzSound(cloud);
+            cloud.clientBuzz = buzz;
+            Minecraft.getInstance().getSoundManager().queueTickingSound(buzz);
+        }
+    }
+
+    /**
+     * Whether a buzz is wanted in place of the last one: none yet, or Minecraft plays it no longer (its sounds loaded anew:
+     * review R4-13). None while the slider of such sounds is all the way down ({@link #muted}).
+     */
+    static boolean silent(Object last) {
+        return !muted() && !(last instanceof AbstractTickableSoundInstance buzz && !buzz.isStopped()
+                && Minecraft.getInstance().getSoundManager().isActive(buzz));
+    }
+
+    /** The slider all the way down: Minecraft would call the buzz active ever after and play nothing, so it ends itself. */
+    static boolean muted() {
+        return Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.NEUTRAL) <= 0;
     }
 
     private void follow() {
@@ -38,7 +56,7 @@ final class FlyBuzzSound extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
-        if (cloud.isRemoved()) {
+        if (cloud.isRemoved() || muted()) {
             stop();
             return;
         }

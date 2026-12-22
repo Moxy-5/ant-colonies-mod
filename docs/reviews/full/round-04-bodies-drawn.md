@@ -356,6 +356,8 @@ block corner can (every overlapped block gets a spring).
 
 ### R4-13 (B, likely): a fly cloud goes silent for good after the sound system reloads
 
+**Status (2026-12-21): fixed (631d79b30): the buzz is begun again.**
+
 **In play (2026-11-27):** C. Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
 
 (The reader graded it A. The leading session made it B: the link through Minecraft's sound engine was not opened, the trigger is rare in play (a resource reload or a new sound device) and walking away and back mends it.)
@@ -868,6 +870,8 @@ values to zeros.
 they were (the crocodile's `turnUp` pattern), and keep the absolute set only for the bones no clip moves.
 
 ### R4-28 (B, proven): resource reload does not refresh the monitor's tail rest pose or the otter's faces
+
+**Status (2026-12-21): fixed (631d79b30): read anew with their models (a monitor already in sight keeps its old tail lengths until it loads again).**
 
 **In play (2026-11-27):** C. After F3+T the monitor's tail rest pose and the otter's faces stay as they were.
 
