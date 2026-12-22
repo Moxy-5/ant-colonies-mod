@@ -82,6 +82,14 @@ def facing(yaw=0.0, pitch=0.0, roll=0.0):
     return mat_mul(mat_mul(m, euler([pitch, 0.0, 0.0])), euler([0.0, 0.0, roll]))
 
 
+def _inverse(m):
+    (a, b, c), (d, e, f), (g, h, i) = m
+    A, B, C = e * i - f * h, f * g - d * i, d * h - e * g
+    k = 1.0 / (a * A + b * B + c * C)
+    return [[A * k, (c * h - b * i) * k, (b * f - c * e) * k], [B * k, (a * i - c * g) * k, (c * d - a * f) * k],
+            [C * k, (b * g - a * h) * k, (a * e - b * d) * k]]
+
+
 class Kit(hk.Actor):
     """hunt_kit's Actor for an animal that has no hoofed or clawed rig: where its points are, and its boxes."""
 
@@ -244,30 +252,46 @@ class Snake(Kit):
              dip=0.0, jaw_side=0.0, rolls=None, breath=None):
         P = self.joints(sp)
         F = transpose(self.facing(place))
+        L = [self.to_local(place, q) for q in P]
         W = [mat_mul(F, mat_mul(self._upright(vsub(b, a), rolls[k] if rolls else 0.0), transpose(self.rest[k])))
              for k, (a, b) in enumerate(zip(P, P[1:]))]
-        p = {"root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]}}
-        at = self.to_local(place, P[3])
-        b1 = vadd(at, mat_vec(W[3], vsub(self.piv["body_1"], self.J[3])))
-        p["body_1"] = {"position": vsub(b1, self.piv["body_1"]), "rotation": list(rot(W[3]))}
-        for k in range(4, 29):
-            p[self.BONES[k]] = {"rotation": list(rot(mat_mul(transpose(W[k - 1]), W[k])))}
-        for k in (2, 1, 0):
-            p[self.BONES[k]] = {"rotation": list(rot(mat_mul(transpose(W[k + 1]), W[k])))}
-        r = p["head"]["rotation"]
-        p["head"]["rotation"] = [r[0] + pitch, r[1] + yaw, r[2] + roll]
-        p["jaw"] = {"rotation": [jaw, jaw_side, 0.0]}
         # its girth, each piece as thick on the stage as asked, whatever the piece it hangs from has
-        big = {}
-        for k, b in enumerate(self.BONES):
+        big = []
+        for k in range(29):
             mid = (self.s[k] + self.s[k + 1]) / 2
             w = sum(a * math.exp(-0.5 * ((mid - s) / (0.5 * wide)) ** 2) for s, a, wide in fat)
             br = breath(mid) if breath else 0.0
-            big[b] = (1.0 + w + br, 1.0 + 0.8 * w + 0.4 * br)
-        big["head"] = (1.0, 1.0)
-        for b in self.BONES:
-            u = big.get(self.parent[b], (1.0, 1.0))
-            p[b]["scale"] = [big[b][0] / u[0], big[b][1] / u[1], 1.0]
+            big.append((1.0 + w + br, 1.0 + 0.8 * w + 0.4 * br))
+        big[0] = (1.0, 1.0)
+        p = {"root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]}}
+        b1 = vadd(L[3], mat_vec(W[3], vsub(self.piv["body_1"], self.J[3])))
+        p["body_1"] = {"position": vsub(b1, self.piv["body_1"]), "rotation": list(rot(W[3])), "scale": [*big[3], 1.0]}
+        first = mat_mul(W[3], [[big[3][0], 0, 0], [0, big[3][1], 0], [0, 0, 1.0]])
+        # each next piece worked out through the real matrices, the thickness of the piece before it (and the skew that
+        # gives a turned one) taken out, and aimed at where its far joint should be, so that no error adds up on the way
+        for way in ((2, 1, 0), range(4, 29)):
+            M, at, piv = first, b1, self.piv["body_1"]
+            for k in way:
+                bone = self.BONES[k]
+                near, far = (k + 1, k) if k < 3 else (k, k + 1)
+                at = vadd(at, mat_vec(M, vsub(self.J[near], piv)))
+                piv = self.J[near]
+                inv = _inverse(M)
+                rest = unit(vsub(self.J[far], self.J[near]))
+                z = unit(mat_vec(inv, vsub(L[far], at)))
+                x0 = mat_vec(inv, mat_vec(W[k], [1.0, 0.0, 0.0]))
+                d = sum(a * b for a, b in zip(x0, z))
+                x = unit([a - d * b for a, b in zip(x0, z)])
+                x1 = [1.0, 0.0, 0.0]                                             # (the chord at rest has no sideways part)
+                R = mat_mul(from_axes(x, cross(z, x), z), transpose(from_axes(x1, cross(rest, x1), rest)))
+                MR = mat_mul(M, R)
+                n = [math.sqrt(sum(MR[r][c] ** 2 for r in range(3))) for c in range(3)]
+                sc = [big[k][0] / n[0], big[k][1] / n[1], 1.0 / n[2]]
+                p[bone] = {"rotation": list(rot(R)), "scale": sc}
+                M = [[MR[r][c] * sc[c] for c in range(3)] for r in range(3)]
+        r = p["head"]["rotation"]
+        p["head"]["rotation"] = [r[0] + pitch, r[1] + yaw, r[2] + roll]
+        p["jaw"] = {"rotation": [jaw, jaw_side, 0.0]}
         for side, s in (("left", 1), ("right", -1)):
             p[f"pupil_{side}"] = {"scale": [1.0, 1.0, 1.0 + 0.9 * eyes]}
             p[f"brow_{side}"] = {"rotation": [brow, 0.0, 0.7 * s * brow]}
@@ -276,6 +300,18 @@ class Snake(Kit):
         for side, s in (("left", 1), ("right", -1)):
             p[f"tongue_tip_{side}"] = {"rotation": [dip * 0.6 * tongue, 26.0 * s * tongue, 0.0]}
         return p
+
+    def fk(self, pose, bone):
+        """As the game does it, each piece's thickness handed on to the next."""
+        M, at, prev = [[1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0]], [0.0] * 3, [0.0] * 3
+        for b in self.chain(bone):
+            tf, piv = pose.get(b, {}), self.piv[b]
+            at = vadd(at, mat_vec(M, vadd(vsub(piv, prev), tf.get("position", [0.0] * 3))))
+            M = mat_mul(M, euler(tf.get("rotation", [0.0] * 3)))
+            sc = tf.get("scale", (1.0, 1.0, 1.0))
+            M = [[M[r][c] * sc[c] for c in range(3)] for r in range(3)]
+            prev = piv
+        return at, M
 
     def lift_fat(self, sp, fat):
         """A lump lies on the ground: the body's joints up by what it is thicker there."""
@@ -287,7 +323,10 @@ class Snake(Kit):
 
     def mouth(self, pose, place=(0.0, 0.0, 0.0), back=6.0, up=0.0):
         """The middle of its mouth back px from the snout, on the stage, and the head's turn."""
-        return self.point(pose, place, "head", [0.0, 2.2 + up, -64.0 + back]), self.turned(pose, place, "head")
+        m = self.turned(pose, place, "head")
+        z = unit([m[i][2] for i in range(3)])
+        x = unit([m[i][0] for i in range(3)])
+        return self.point(pose, place, "head", [0.0, 2.2 + up, -64.0 + back]), from_axes(x, unit(cross(z, x)), z)
 
     def crowding(self, sp, gap=0.8):
         """Where the body is inside itself: [(piece, piece, px)], by its real boxes' widths."""
