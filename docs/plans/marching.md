@@ -1,0 +1,105 @@
+# Marching: one stream for any size and any speed
+
+How many bodies walk one way together. Made for the film of the driver ants moving house; no game code yet. The rules are in `tools/march.js` (plain sums, one step a game tick, no species in them), made to be carried over to Java line by line.
+
+- `tools/march.js`: `Trail` (the way), `March` (who walks where and how fast), `Legs` (the feet).
+- `tools/march_play.js`: draws a march on the film's stage. In the game this is the ant's own renderer.
+- `tools/march_lab.js`: the test bench. `node tools/march_lab.js [places|springs|gaps] [flat|step_up|step_down|corner|narrow|hole|stop|queen]`, `... feet`, `... adapt`.
+- `tools/moving_house.py film | test | cricket | moments`: the films. Shots and scenes: `tools/moving_house_story.js`. Land and drawing: `moving_house_world.js`, `moving_house_stage.js`.
+- `tools/march_moments.py`, `tools/march_moments/*.py`: the little scenes made by hand.
+
+## The idea
+
+Nobody has a place. Each one only looks ahead, about a second of her own walking, and does three things:
+
+1. **Where:** she weighs every lane she could walk in and takes the best one: how fast she could go there, how far it is, what is in it, whether something closes it further on.
+2. **How fast:** she keeps a gap to the one ahead that grows with her own length and speed. No gap to anybody behind her.
+3. **Legs:** her steps come from the ground she really covered. A foot that is down is a spot on the ground and stays there.
+
+Rows, lanes, overtaking and closing up are nowhere written down. They come out of the three.
+
+**The rule that keeps it from jamming:** everybody minds only those whose nose is ahead of her own. The first is always free to go, then the second, and so on, so no knot can last. This was the last thing found and the most important one.
+
+## What a species has to say (data only)
+
+| | small | medium | soldier | queen |
+|---|---|---|---|---|
+| long, blocks | .130 | .207 | .379 | 1.40 |
+| wide (most of her leg span) | .062 | .102 | .170 | .42 |
+| high | .028 | .045 | .080 | .27 |
+| walks by herself, blocks a second (film) | .28 | .31 | .25 | .17 |
+| ground a stride covers, blocks: slow, walk, hurry | .031 .044 .051 | .053 .079 .083 | .077 .108 .112 | .14 .17 .18 |
+
+And: how high a foot comes, where the six feet stand, and any of these jobs: `first` (feels her way, nobody before her), `lane` (likes to walk there: the queen in the middle), `post` (leaves the stream there, turns outwards, stands), `keep` (stays at a place beside somebody: the queen's crowd).
+
+The game's own paces are higher (.65, .90, .75, .35). The film uses the approved hurry walks, which look right at their own speed; at game speed the legs blur.
+
+## The way
+
+The ground is laid out as a strip: `s` along it, climbs counted as length, `d` to the left. A one-block step up or down is just more way, so the march does not know about hills. Each lane is laid over the ground by itself; a lane that is much higher or lower than the way (a stone, a hole) is closed there. From every closed place a slanting funnel is worked out backwards: far off she drifts over (0.30 blocks aside for a block ahead), close by the corner itself counts as closed, so nobody stands with her nose at a wall. Something that falls on the way or is taken away: `block`, `open`; the funnel is worked out again round it.
+
+## The numbers that matter (`RULES`)
+
+| | value | what it does |
+|---|---|---|
+| near, headway | .10 of her length, .16 s | the gap: a little of her length and a sixth of a second of her walk |
+| close | .45 s | how soon a wrong gap is made good |
+| react | .16 s | how soon she takes on a new speed |
+| far | .35 | how much she goes by the one two ahead: no wave runs back through the line |
+| look | 1.1 s, at least .35 blocks | how far ahead she weighs lanes |
+| think | every 4th tick | each at a tick of her own: a quarter of the work |
+| aside, turn, spin | .55 of her speed, .22 s, 4 radians a second | how she changes lanes; longer bodies turn slower |
+| over, patience | 1.6 times longer, .5 s | small ones climb over a big one who holds them up |
+| slowest, owe | 1.6, .22 | slower walking takes shorter steps, not slow-motion ones; standing, all six feet come down |
+
+No stop and go: the line stays calm as long as `headway` is not shorter than `react`. Make her react slower and the gap has to grow with it.
+
+## What was tried, and measured
+
+220 bodies, small, medium and soldiers mixed, on 14 blocks with a way .84 blocks wide.
+
+| | the raid's march of today (*places*) | everybody pushes off everybody (*springs*) | the one chosen (*gaps*) |
+|---|---|---|---|
+| in each other, open ground | 18 % | 0 | 0 |
+| step up, step down, corner | 18 to 20 % | 0 | 0 |
+| gap one ant wide: in each other | 20 %, and through the stones | 34 % | 1.3 % |
+| half the way a hole | walks over the hole | jams: 17 still stuck after 400 s | all through in 123 s, .3 % |
+| everybody stopped for 6 s: flows again after | does not stop at the wall | 1.0 s | .8 s |
+| queen in the stream: in each other | 14 % | .7 % | 0 |
+| evenness (0 is perfectly even) | .49 | .25 | .39 |
+
+- *Springs* is just as good on open ground, and even smoother. It fails where it counts: pushed from behind, the ones at a gap wedge each other.
+- *Gaps*: 208 more runs with other dice, sizes, speeds (1 and 3 times) and crowding on the gap, hole, step and fallen stone: nobody stuck.
+- Slower (.35) and faster (3 times), only small, mixed, only soldiers: 0 % in each other on open ground in all nine. At the gap at most 3.9 %. Only soldiers through a gap one soldier wide is slow (40 % stand and wait); that is right, there is room for one.
+- Feet: a foot that is down moves 0 at every speed and on every ground. 99 of 100 stand within the half step they should; at the gap, where they turn on the spot, up to twice that.
+- Cost: about 1 millisecond a tick for 290 walkers in JavaScript, 2 at the hole with 320.
+
+Three mistakes on the way, so that nobody makes them again: standing dead before a stone (no funnel yet); two at a gap each waiting for the other (before the nose rule); the biggest one behind shoving the first one off the gap (now whoever is at the gap is not pushed from behind).
+
+## What the old marches took for granted
+
+- **Each behind the one called before her:** that the order they are called in is the order they stand in. They stood waiting to be passed, and moved in jerks.
+- **The ribbon (rows of three and two, fixed places):** that a place that is right on flat ground can be stood on. In the savanna places fell on one-block steps and beside holes; fifteen raiders piled up at one grass bump while the front went on for fifty blocks.
+- **The raid's stream of today (`RaidMarch`):** one spacing for all sizes, counted from the front. One who is held up makes everybody after her hurry or dawdle, and it does not look ahead for how wide the way is.
+
+What they have in common: a place was worked out for her, and she had to get there. Here there is no place to miss.
+
+## Into the game, for any species
+
+1. `Trail`, `March`, `Legs` into the `framework` mod as plain classes; the species gives the table above as data. The scout's trail of block positions is the middle line.
+2. One `March` for each column on the server, one step a tick, 100 to 150 ants. Her place on the strip is a wish: the ant's own legs walk her there, so falling, water and being hit stay as they are. If she is more than half a block off (knocked away, fallen), she leaves the march and joins again where she is.
+3. When the ground changes (a block placed or broken near the way), lay that stretch of the strip again. That is the dear part: a few blocks at a time.
+4. The client draws the feet from the place and beat it is sent, as `march_play.js` does.
+5. Not tried yet: two columns that cross, traffic both ways in one stream (now only in the scene `wrong_way`), a way that is laid while it is walked, chunks that are not loaded.
+
+For the Matabele ants 2.0 nothing has to change but the table: their sizes, their speed, a narrower way.
+
+## The driver ants' move: real, borrowed, invented
+
+**Real, seen on driver ants (Dorylus):** they move at night and in cool hours, for one to three days, mostly every 10 to 20 days, about 90 to 230 metres (Schöning, Njagi and Franks 2005; Leroux on the Lamto savanna; Raignier and van Boven 1955 after Tercel and others 2026). The main line is about an inch wide without the soldiers, four to eight abreast. The brood is carried under the body, all sizes carry (Lang in Wheeler 1922; Savage in Wheeler 1910). Soldiers stand along both sides, across the way, heads up and jaws open (Perkins 1869, Santschi 1914, Gotwald 1995). They walk over one another. The queen walks in the middle in a thick crowd. After a disturbance they take the same way again (Mahar 2016). They bridge water on stems.
+
+**Borrowed from the American army ants (Eciton):** the queen leaves after more than half have gone; the column gets wider and thicker round her; some ride on her; she slows at hard places (Schneirla 1944, Rettenmeyer and others 1978). The last ones run back a little, then after the rest.
+
+**Invented:** the dropped grub, the climb over the soldier's head and the look-out on top, the tumble, the dance of two who cannot pass, waiting for a gap, the pale newborn who is pushed, the drumming at the new hole, the sleeper on the queen, the last egg.
+
+**Smaller than real:** about 400 ants in the film, 150 in the game's nest, millions in a real one; 14 blocks instead of a hundred metres; one evening instead of days.

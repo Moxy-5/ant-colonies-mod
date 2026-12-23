@@ -1,9 +1,10 @@
 // The march's test bench: three ideas on the same ground, measured (docs/plans/marching.md has the results in words).
 //   node tools/march_lab.js                 every idea on every course
 //   node tools/march_lab.js gaps narrow     one idea, one course          (ideas: places, springs, gaps)
-//   node tools/march_lab.js adapt           the chosen one at five speeds and with small, mixed, large bodies
+//   node tools/march_lab.js feet            the legs: sliding and reaching
+//   node tools/march_lab.js adapt [large]   the chosen one at five speeds and with small, mixed, large bodies
 'use strict';
-const { Trail, March, RULES, clamp } = require('./march.js');
+const { Trail, March, Legs, RULES, DOWN, strideAt, clamp } = require('./march.js');
 const { course } = require('./moving_house_world.js');
 const U = { small: .007855, medium: .010822, soldier: .017455, queen: .043638 };
 // what the march is told about a body: how long, wide (what she needs: most of her leg span), high, how fast she likes to walk, how far a stride takes her at which speed
@@ -77,10 +78,28 @@ function run(idea, name, o = {}) {
   return { idea, course: name, 'done s': +t.toFixed(0), left: M.walking().length, 'speed': +(m.speed / m.ticks).toFixed(2), 'standing %': +(100 * m.slow / m.ticks).toFixed(1), 'in each other %': +(100 * m.overlap / m.ticks).toFixed(1), 'deep %': +(100 * m.deep / m.ticks).toFixed(1),
     uneven: +mean(1).toFixed(2), 'empty %': +(100 * mean(2)).toFixed(0), 'jerk': +(m.jerk / m.ticks).toFixed(2), 'crab %': +(100 * m.crab / m.ticks).toFixed(1), 'off way %': +(100 * m.out / m.ticks).toFixed(1), ...(o.stop ? { 'flows again s': m.again ?? 'never' } : {}) };
 }
+/** The feet: how far one that is down is from where it would stand best, against the half of a step it has to be; and how far feet would slide if the legs simply ran their clip. */
+function feet(name, o = {}) {
+  o = Object.assign({ n: 60, speed: 1, mix: 'mixed' }, o); const P = require('./march_play.js'), C = course(name), T = new Trail(C.trail, C.half, C.world, { y: 0 }), M = new March(T, {}, 3), pick = MIX[o.mix];
+  let r = 7, due = 0, n = 0; const R = () => (r = r * 16807 % 2147483647) / 2147483647, all = [], far = [], slip = [], clip = [];
+  const H = { small: [[5.39, 4.35], [.78, 6.29], [-7.40, 5.27]], medium: [[6.51, 5.56], [1.04, 7.77], [-8.83, 6.12]], soldier: [[6.51, 5.56], [1.04, 7.77], [-8.83, 6.12]] };
+  for (let t = 0; t < 60 / o.speed; t += .05) {
+    if (n < o.n && t >= due) { const b = P.body(pick(R()), R(), R(), o.speed), d = (R() * 2 - 1) * (T.half - b.wide / 2); if (M.walking().every(a => a.s - a.len > b.len || Math.abs(a.d - d) > a.wide)) { const a = M.add(Object.assign(b, { s: b.len, d })), k = P.KINDS[a.kind], u = k.unit * a.size, h = H[a.kind]; a.unit = u; a.legs = new Legs(T, [...h, ...h.map(([f, l]) => [f, -l])].map(([f, l]) => [(f + k.spread) * u, l * u]), k.lift * u); all.push(a); n++; due = t + .35 / o.speed; } }
+    M.step();
+    for (const a of M.line) { if (a.state !== 'walk') continue; for (let q = 1; q <= 3; q++) {
+      const k = q / 3, m = (x, y) => x + (y - x) * k, w = { s: m(a.s0, a.s), d: m(a.d0, a.d), twist: m(a.twist0, a.twist), beat: m(a.beat0, a.beat), v: a.v, u: a.u, stride: strideAt(a, Math.hypot(a.v, a.u)), least: a.cruise / M.R.slowest }, was = a.legs.feet && a.legs.feet.map(f => f.p), F = a.legs.go(w), half = Math.max(w.stride, 1e-3) * DOWN / 2;
+      a.legs.feet.forEach((f, i) => { if (f.to) return; const [x, y, z] = a.legs.spot(i, w.s, w.d, w.twist); far.push(Math.hypot(f.p[0] - x, f.p[1] - y, f.p[2] - z) / half); if (was && a.was2 && a.was2[i] === f.n) slip.push(Math.hypot(f.p[0] - was[i][0], f.p[1] - was[i][1], f.p[2] - was[i][2])); });
+      a.was2 = a.legs.feet.map(f => f.to ? -1 : f.n);
+    } clip.push(Math.abs(a.v - a.cruise) / a.cruise); }
+  }
+  const at = (L, p) => L.sort((x, y) => x - y)[Math.floor((L.length - 1) * p)] ?? 0;
+  return { course: name, speed: o.speed, bodies: o.mix, 'slide of a foot that is down': at(slip, 1), 'foot from its place, of half a step: middle': +at(far, .5).toFixed(2), '99 of 100': +at(far, .99).toFixed(2), 'a clip at one speed would slide, % of the way': +(100 * clip.reduce((x, y) => x + y, 0) / clip.length).toFixed(0) };
+}
 if (typeof module !== 'undefined') module.exports = { KINDS, body, run, U };
 if (require.main === module) {
   const [a, b] = process.argv.slice(2), courses = ['flat', 'step_up', 'step_down', 'corner', 'narrow', 'hole'];
-  if (a === 'adapt') {
-    const T = []; for (const mix of ['small', 'mixed', 'large']) for (const speed of [.35, 1, 3]) for (const c of ['flat', 'narrow']) T.push(Object.assign({ mix, speed }, run('gaps', c, { mix, speed, n: mix === 'large' ? 90 : 220, seconds: 900 }))); console.table(T);
+  if (a === 'feet') console.table([feet('flat', { speed: .35 }), feet('flat'), feet('flat', { speed: 3 }), feet('step_up'), feet('step_down'), feet('corner'), feet('narrow'), feet('hole')]);
+  else if (a === 'adapt') {
+    const T = []; for (const mix of b ? [b] : ['small', 'mixed', 'large']) for (const speed of [.35, 1, 3]) for (const c of ['flat', 'narrow']) T.push(Object.assign({ mix, speed }, run('gaps', c, { mix, speed, n: mix === 'large' ? 90 : 220, seconds: 900 }))); console.table(T);
   } else for (const c of b ? [b] : courses.concat('stop', 'queen')) { const T = []; for (const i of a ? [a] : Object.keys(IDEAS)) { const o = {}; let k = c; if (c === 'stop') { k = 'flat'; o.stop = true; } if (c === 'queen') { k = 'flat'; o.queen = true; } T.push(run(i, k, o)); T[T.length - 1].course = c; } console.table(T); }
 }

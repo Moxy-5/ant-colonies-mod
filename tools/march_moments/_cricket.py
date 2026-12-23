@@ -139,7 +139,7 @@ class Cricket(Thing):
 
     def __init__(self, label='cricket'):
         super().__init__('cricket', _whole(), label)
-        self.hip, self.knee, self.ankle, self.tip = {}, {}, {}, {}
+        self.hip, self.knee, self.ankle, self.tiptoe = {}, {}, {}, {}
         for k in LEGS:
             f, t, e = f'leg_{k}_femur', f'leg_{k}_tibia', f'leg_{k}_tarsus'
             c = next(b for b in self.bones if b['name'] == e)['cubes'][0]
@@ -147,9 +147,9 @@ class Cricket(Thing):
             end = (c['origin'][0] + (c['size'][0] if w > 0 else 0), c['origin'][1], c['origin'][2] + c['size'][2] / 2)
             for d, b in ((self.hip, f), (self.knee, t), (self.ankle, e)):
                 d[k] = list(self.model.world(b, tuple(self.pivot[b]), {}))
-            self.tip[k] = list(self.model.world(e, end, {}))
-        self.stands = min(p[1] for p in self.tip.values())
-        self.end = {k: tuple(v) for k, v in self.tip.items()}
+            self.tiptoe[k] = list(self.model.world(e, end, {}))
+        self.stands = min(p[1] for p in self.tiptoe.values())
+        self.end = {k: tuple(v) for k, v in self.tiptoe.items()}
 
     def _at(self, p):
         """A stage point in its model units."""
@@ -186,10 +186,10 @@ class Cricket(Thing):
                 goal = self._at(tips[k])
             else:
                 dx, dy, dz = (legs or {}).get(k, (0, 0, 0))
-                goal = [self.tip[k][0] + dx, self.tip[k][1] + dy, self.tip[k][2] - dz]
+                goal = [self.tiptoe[k][0] + dx, self.tiptoe[k][1] + dy, self.tiptoe[k][2] - dz]
             hip = list(self.model.world('body', tuple(self.pivot[n + 'femur']), p))
-            a0, b0, c0 = da.sub(self.knee[k], self.hip[k]), da.sub(self.ankle[k], self.knee[k]), da.sub(self.tip[k], self.ankle[k])
-            swing = math.degrees(math.atan2(goal[0] - hip[0], goal[2] - hip[2]) - math.atan2(self.tip[k][0] - self.hip[k][0], self.tip[k][2] - self.hip[k][2]))
+            a0, b0, c0 = da.sub(self.knee[k], self.hip[k]), da.sub(self.ankle[k], self.knee[k]), da.sub(self.tiptoe[k], self.ankle[k])
+            swing = math.degrees(math.atan2(goal[0] - hip[0], goal[2] - hip[2]) - math.atan2(self.tiptoe[k][0] - self.hip[k][0], self.tiptoe[k][2] - self.hip[k][2]))
             flat = da.mk.unit([goal[0] - hip[0], 0, goal[2] - hip[2]])
             down = math.radians((toes or {}).get(k, 0))
             r3 = da.rot((0, swing, 0))
@@ -229,7 +229,7 @@ class Cricket(Thing):
 
 
 # as it lies: belly on the ground, legs drawn out to all sides, feelers sunk out to both sides (there is room before its face for the soldier who holds its neck)
-STILL = dict(up=-1.85, pitch=0.0, roll=2.0, head=(2, 5, -2), belly=(-1, -3, 0), feelers=((-24, 48, 17), (-26, 42, 15)), jaws=8, palps=34, tails=-4,
+STILL = dict(up=-1.85, pitch=0.0, roll=2.0, head=(2, 5, -2), belly=(-1, -3, 0), feelers=((-23, 48, 14), (-25, 42, 11)), jaws=8, palps=34, tails=-4,
              legs={'l1': (3.0, 0, -2.0), 'r1': (-3.2, 0, -2.2), 'l2': (2.1, 0, -1.2), 'r2': (-2.1, 0, -2.1), 'l3': (8.0, 0, -1.0), 'r3': (-6.4, 0, -3.6)})
 
 

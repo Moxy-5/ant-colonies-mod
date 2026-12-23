@@ -14,9 +14,9 @@ const DS = 1 / 32, DD = 1 / 40;                         // the strip is a grid: 
 class Trail {
   /** centre: [[x, z], ...] from start to end; half: how far to each side it may be walked; ground.height(x, z, yTop): the ground's top there, looked for under yTop.
    *  o: {y: the height it begins at, side: how far beside the way places are known (posts), climb, drop: the highest step that can be climbed up and down (in a hole or under a tree: less than what is over her), bend: how round corners are,
-   *  funnel: how slanting they make room before a closed place, blocks aside for a block ahead; corner: the same for the corner right before it, which counts as closed} */
+   *  funnel: how slanting they make room before a closed place, blocks aside for a block ahead; corner: the same for the corner right before it, which counts as closed; slit: narrower than this is no way at all} */
   constructor(centre, half, ground, o = {}) {
-    o = this.o = Object.assign({ y: 0, side: half + .4, climb: 3, drop: 3, bend: .5, funnel: .30, corner: 1.0 }, o);
+    o = this.o = Object.assign({ y: 0, side: half + .4, climb: 3, drop: 3, bend: .5, funnel: .30, corner: 1.0, slit: .05 }, o);
     this.half = half; this.ground = ground;
     this.lanes = 2 * Math.round(o.side / DD) + 1; this.mid = (this.lanes - 1) / 2;
     // the middle line, corners made round, a point every DS
@@ -49,6 +49,7 @@ class Trail {
           for (let k = 0; k < 9; k++) { const m = (a + b) / 2, g = ground.height(lerp(q[0], x, m), lerp(q[2], z, m), top); if (Math.abs(g - yy) < .02) a = m; else b = m; }
           const ex = lerp(q[0], x, b), ez = lerp(q[2], z, b); L.push([ex, yy, ez, q[3] + b * DS, bad]); L.push([ex, h, ez, q[3] + b * DS + Math.abs(h - yy), bad]); L.push([x, h, z, q[3] + DS + Math.abs(h - yy), bad]);
         } else L.push([x, h, z, L.length ? L[L.length - 1][3] + DS : 0, bad]);
+        if (ground.solid && ground.solid(x, h + .05, z)) L[L.length - 1][4] = 1;      // a wall too high to climb stands there
         yy = h;
       }
       for (let i = 0, k = 0; i < this.rows; i++) {
@@ -73,9 +74,12 @@ class Trail {
     const shut = (i, j) => { if (this.shut[i * n + j]) return true; const s = i * DS, d = (j - this.mid) * DD; for (const w of this.walls) if (s >= w.s0 && s <= w.s1 && d >= w.d0 && d <= w.d1) return true; return false; };
     // pen: how far aside one in this lane has to go by the time she is there (0: straight on is fine), worked out backwards from every closed place.
     // corner: the same, but as steep as one can just still slide along; that much counts as closed, so nobody stands with her nose at a wall
-    let next = null; const top = Math.min(this.rows - 1, i1 + 1);
+    // blind: a place with no way on (the corner between a stone and the water) is closed too, so nobody walks into it and stays there
+    let next = null, on = null; const top = Math.min(this.rows - 1, i1 + 1);
     for (let i = top; i >= 0; i--) {
       const r = i * n, S = new Uint8Array(n); for (let j = 0; j < n; j++) S[j] = shut(i, j) ? 1 : 0;
+      if (on && on.some((x, j) => j >= a && j <= b && !x)) for (let j = a, k; j <= b; j = k + 1) { k = j; if (S[j]) continue; let way = !on[j]; while (k < b && !S[k + 1]) { k++; if (!on[k]) way = true; } if (!way || (k - j + 1) * DD < this.o.slit) S.fill(1, j, k + 1); }
+      on = S;
       const out = new Float64Array(n); let run = 1e9; for (let j = a; j <= b; j++) { run = S[j] ? run + DD : 0; out[j] = run; } run = 1e9; for (let j = b; j >= a; j--) { run = S[j] ? run + DD : 0; out[j] = Math.min(out[j], run); if (out[j] > 9) out[j] = 0; }
       let any = false; const C = new Float64Array(n);
       for (let j = a; j <= b; j++) { C[j] = Math.max(out[j], next ? next[j] - this.o.corner * DS : 0); if (C[j] < 1e-9) C[j] = 0; this.pen[r + j] = Math.max(C[j], i < this.rows - 1 ? this.pen[r + n + j] - this.o.funnel * DS : 0); if (this.pen[r + j] > 0) any = true; }
@@ -181,9 +185,10 @@ class March {
       if (a.state !== 'walk') continue;
       const real = T.cover(a.s, a.d); a.s += a.v * dt / real; a.d += a.u * dt;
       this._over(a);
-      const lean = Math.atan2(a.u, Math.max(a.v, a.cruise * .35)), most = Math.min(R.spin, R.spin * .28 / a.len) * dt, turn = clamp(lean - a.twist, -most, most); a.twist += turn;
+      const lean = Math.atan2(a.u, Math.max(a.v, a.cruise * .35)) * Math.min(1, .25 / a.len), most = Math.min(R.spin, R.spin * .28 / a.len) * dt, turn = clamp(lean - a.twist, -most, most); a.twist += turn;
       beat(a, Math.hypot(a.v, a.u) * dt + Math.abs(turn) * a.len * .35, dt, R);    // her legs: only from the ground she covers
-      if (a.post && !a.post.left && Math.abs(a.s - a.post.s) < a.len * .3 && Math.abs(a.d - a.post.d) < .05) { a.state = 'post'; a.since = this.t; a.turned = a.twist; }
+      a.wait = a.post && !a.post.left && a.v < a.cruise * .15 && Math.abs(a.d - a.post.d) < .15 ? (a.wait || 0) + dt : 0;      // held up out there by another at her post: then here will do
+      if (a.post && !a.post.left && (a.wait > 1 || Math.abs(a.s - a.post.s) < a.len * .3 && Math.abs(a.d - a.post.d) < .05)) { a.post.s = a.s; a.state = 'post'; a.since = this.t; a.turned = a.twist; }
       if (a.s >= T.length - .02) a.state = 'gone';
     }
     this.t += dt; this.n++;
@@ -199,10 +204,19 @@ class March {
   /** Back into the stream. */
   release(a) { if (a.post) a.post.left = true; if (a.state === 'post') { a.state = 'walk'; a.v = 0; } a.aim = clamp(a.d, -this.trail.half * .6, this.trail.half * .6); }
 
+  /** Is it time to leave the stream for her post? Not where the side of the way is closed (on a bridge). */
+  _out(a) {
+    if (!a.post || a.post.left || a.post.s - a.s > 1.2) return false; const T = this.trail, d = Math.sign(a.post.d) * (T.half - a.wide / 2);
+    if (Math.abs(a.d) < T.half - a.wide / 2) for (let s = a.s; s < a.post.s + .2; s += .1) if (T.room(s, d) <= 0) return false; return true;
+  }
   /** The speed she would walk if nobody were there. */
   _top(a) {
-    let v = a.cruise * a.mood;
-    if (a.keep) { const e = (a.keep.who.s + a.keep.s) - a.s; v = Math.min(v * 1.2, Math.max(0, a.keep.who.v + e * 1.2)); }      // beside another: her speed, and a little more or less to be at the place
+    let v = a.cruise * a.mood; if (a.keep && a.keep.who.state === 'gone') a.keep = null;
+    if (a.post && !a.post.left && a.s > a.post.s + .12) {                          // the crowd carried her past her post: the next free place further on
+      let s = a.s + 1; const side = Math.sign(a.post.d); while (this.all.some(b => b !== a && b.post && !b.post.left && b.state !== 'gone' && Math.sign(b.post.d) === side && Math.abs(b.post.s - s) < a.len * 1.6)) s += .2;
+      a.post = s < this.trail.length - 1.5 ? Object.assign({}, a.post, { s }) : null;
+    }
+    if (a.keep) { const e = (a.keep.who.s + a.keep.s) - a.s; v = Math.min(v * 1.2, Math.max(a.nose > a.keep.who.nose ? a.keep.who.cruise * .7 : 0, a.keep.who.v + e * 1.2)); }      // beside another: her speed, and a little more or less to be at the place; whoever is before her never stands, or the two would wait for each other
     if (a.post && !a.post.left) { const e = a.post.s - a.s; if (e < .5) v = Math.min(v, Math.max(.12 * a.cruise, e * 1.6)); }
     return v;
   }
@@ -217,7 +231,7 @@ class March {
     const R = this.R, T = this.trail, L = this.line, far = Math.max(R.least + a.len * .5, a.top * R.look), hw = a.wide / 2, near = [];
     for (let k = i - 1; k >= 0 && L[k].s - a.s < far + this.longest; k--) if (this._sees(a, L[k])) near.push(L[k]);
     for (let k = i + 1; k < L.length && a.s - L[k].s < this.longest + .3; k++) if (this._sees(a, L[k])) near.push(L[k]);
-    const home = a.keep ? clamp(a.keep.who.d + a.keep.d, -T.half + hw, T.half - hw) : a.post && !a.post.left && a.post.s - a.s < 1.2 ? a.post.d : a.lane ?? null;
+    const wide = a.keep ? Math.max(hw, Math.min(T.half, T.room(a.keep.who.s + a.keep.s, 0))) - hw : 0, home = a.keep ? clamp(a.keep.who.d + a.keep.d, -wide, wide) : this._out(a) ? a.post.d : a.lane ?? null;
     let best = null, top = -1e9; const try_ = d => {
       let v = a.top, cost = 0;
       if (home !== null && Math.abs(home) > T.half - hw && a.post) { /* on her way out to her post: beyond the edge */ }

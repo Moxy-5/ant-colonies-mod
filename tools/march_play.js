@@ -25,12 +25,17 @@ const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], 
 /** What she looks like with a grub under her (as in march_moments/dropped_grub.py): body up and tipped, head down, jaws round it; f, y: where it is (its own foot point), blocks ahead of her middle and up; size: how large it is drawn. */
 const LADEN = { medium: { up: 1.95, pitch: 8, head: -31, jaws: 24, waist: -9, f: .0599, y: .0045, size: .583 }, small: { up: 2.2, pitch: 9, head: -27, jaws: 30, waist: -12, f: .0370, y: .0035, size: .45 } };
 
+/** Does she walk bent over something under her? */
+const laden = a => a.load && a.load.kind !== 'egg' && a.load.kind !== 'cricket_leg' ? LADEN[a.kind] : null;
+/** Pieces of prey: who bears which, where it is (blocks ahead of her middle, to her left, up) and which way it points (degrees to the right), whose last pose it has, as in march_moments/cricket_cut.py and cricket_leg.py. */
+const PIECES = { cricket_leg: [.083, -.012, .037, -64, 'cricket_cut.cricket_leg'], cricket_head: [.096, .001, .007, 182, 'cricket_cut.cricket_head'], cricket_hind_l: [.024, -.012, .012, 0, 'cricket_leg.cricket_hind_l'] };
+
 class Play {
   /** feet: kind -> STAGE.footOf(kind); clips: kind -> {name: seconds} */
   constructor(trail, feet, clips, rules, dice = 1) { this.T = trail; this.M = new March(trail, rules, dice); this.feet = feet; this.clips = clips; this.before = []; this.miss = []; }
   add(b) {
     const a = this.M.add(b), k = KINDS[a.kind], u = k.unit * a.size; a.unit = u;
-    a.legs = new Legs(this.T, this.feet[a.kind].map(p => [(-p[2] + k.spread) * u, -p[0] * u]), k.lift * u); return a;
+    a.legs = new Legs(this.T, this.feet[a.kind].map(p => { const q = laden(b) ? .84 : 1; return [(-p[2] + k.spread) * u * q, -p[0] * u * q]; }), k.lift * u); return a;
   }
   /** Goes on to time t; each: called before every tick (it lets ants out, starts scenes). */
   to(t, each) { while (this.M.t < t - 1e-9) { if (each) each(this.M.t); this.M.step(); } }
@@ -42,8 +47,9 @@ class Play {
   // --- scenes made by hand (tools/march_moments): others move the actors for a while, then the march has them back
   /** scene: what march_moments.py gives; where: the place (s, d) of its first actor at its beginning; who: label -> walker (labels without one are things: a grub, a blade). */
   play(scene, name, where, who, o = {}) {
-    const F = scene.fps, first = Object.values(scene.actors)[0].at[0], turns = {}, S = { scene, name, t0: this.M.t, who, where, first, over: scene.seconds / (o.rate || 1), rate: o.rate || 1, loop: o.loop };
-    const place = (at, t) => { const x = clamp(t * F, 0, at.length - 1), i = Math.min(at.length - 2, Math.floor(x)), k = x - i, a = at[i], b = at[i + 1], m = j => lerp(a[j], b[j], k); return { s: where.s - (m(2) - first[2]), d: where.d - (m(0) - first[0]), up: m(1), twist: m(3) * Math.PI / 180 }; };
+    const F = scene.fps, first = Object.values(scene.actors)[0].at[0], turns = {}, S = { scene, name, t0: this.M.t, who, where, first, lead: Object.keys(scene.actors)[0], over: scene.seconds / (o.rate || 1), rate: o.rate || 1, loop: o.loop };
+    // (where the scenes are made, x grows to her left, z backwards, and she turns to the right with a growing yaw)
+    const place = (at, t) => { const x = clamp(t * F, 0, at.length - 1), i = Math.min(at.length - 2, Math.floor(x)), k = x - i, a = at[i], b = at[i + 1], m = j => lerp(a[j], b[j], k); return { s: where.s - (m(2) - first[2]), d: where.d + (m(0) - first[0]), up: m(1), twist: -m(3) * Math.PI / 180 }; };
     S.at = (label, t) => { const c = scene.actors[label], T = scene.seconds; if (!o.loop || t < T) return place(c.at, t); const n = Math.floor(t / T), p = place(c.at, t - n * T), q = place(c.at, T), z = place(c.at, 0); p.s += n * (q.s - z.s); p.d += n * (q.d - z.d); return p; };
     for (const [label, a] of Object.entries(who)) {
       const p0 = S.at(label, 0), off = { s: a.s - p0.s, d: a.d - p0.d, twist: a.twist - p0.twist }, end = S.at(label, S.over), v = (scene.out[label] ?? 0) * (a.speed || 1);
@@ -54,14 +60,14 @@ class Play {
   }
   /** An actor (or a thing) of a scene, time e after its beginning, in the scene's own pose. */
   actor(S, label, e, p) {
-    const c = S.scene.actors[label], q = p || S.at(label, e * S.rate), G = this.T.stand(q.s, q.d, .1), co = Math.cos(q.twist), n = Math.sin(q.twist), f = [0, 1, 2].map(i => G.t[i] * co + G.l[i] * n), l = [0, 1, 2].map(i => G.l[i] * co - G.t[i] * n), T = S.scene.seconds, t = e * S.rate;
-    const o = { kind: c.kind, size: c.size, pos: add(this.T.at(q.s, q.d), G.n, (q.up || 0)), quat: quat([-l[0], -l[1], -l[2]], G.n, [-f[0], -f[1], -f[2]]), clip: S.name + '.' + label, t: S.loop ? t % T : Math.min(t, T) }; o.stand = G; return o;
+    const c = S.scene.actors[label], q = p || S.at(label, e * S.rate), G0 = S.loop ? S.at(S.lead, e * S.rate) : q, G = this.T.stand(G0.s, G0.d, .1), co = Math.cos(q.twist), n = Math.sin(q.twist), f = [0, 1, 2].map(i => G.t[i] * co + G.l[i] * n), l = [0, 1, 2].map(i => G.l[i] * co - G.t[i] * n), T = S.scene.seconds, t = e * S.rate;
+    const o = { kind: c.kind, size: c.size, pos: add(S.loop ? add(add(this.T.at(G0.s, G0.d), G.t, q.s - G0.s), G.l, q.d - G0.d) : this.T.at(q.s, q.d), G.n, (q.up || 0)), quat: quat([-l[0], -l[1], -l[2]], G.n, [-f[0], -f[1], -f[2]]), clip: S.name + '.' + label, t: S.loop ? t % T : Math.min(t, T) }; o.stand = G; return o;
   }
   /** The feet's sums only (for the time between two shots). */
   feetOnly(a, t) { a.legs.go(this.now(a, t)); }
   /** She as STAGE.ant takes her. */
   ant(a, t) {
-    const X = a.playing, FADE = .28; let e = X ? t - X.t0 : 0;
+    const X = a.playing, FADE = X && X.whole ? 0 : .28; let e = X ? t - X.t0 : 0;
     if (X && e >= FADE && (X.loop || e <= X.over)) { const w = this.now(a, t), o = this.actor(X, a.label, e, { s: w.s, d: w.d, twist: w.twist, up: X.at(a.label, e * X.rate).up }); a.last = o; return o; }
     if (X && e > X.over && a.state !== 'act' && !a.back) {             // the march has her back: her feet are where the scene left them, and her beat goes on from there
       a.back = t; const o = a.last, tip = this.feet[a.kind].map((_, k) => stageTip(o, k)), h = tip.map(p => p[1] - o.pos[1]), A = Math.max(h[0], h[2], h[4]), B = Math.max(h[1], h[3], h[5]), lim = KINDS[a.kind].lift * a.unit * .25;
@@ -76,7 +82,7 @@ class Play {
   walker(a, t) {
     const w = this.now(a, t), S = this.T.stand(w.s, w.d, a.len), c = Math.cos(w.twist), n = Math.sin(w.twist), C = this.clips[a.kind], u = a.unit;
     let f = [0, 1, 2].map(i => S.t[i] * c + S.l[i] * n), up = S.n; const l = [0, 1, 2].map(i => S.l[i] * c - S.t[i] * n);
-    const feet = a.legs.go(w), L = a.load && LADEN[a.kind] && a.load.kind !== 'egg' ? LADEN[a.kind] : null; let lift = w.z, tip = 0; if (L) tip = L.pitch * Math.PI / 180;
+    const feet = a.legs.go(w), L = laden(a); let lift = w.z, tip = 0; if (L) tip = L.pitch * Math.PI / 180;
     if (tip) { const f2 = [0, 1, 2].map(i => f[i] * Math.cos(tip) + up[i] * Math.sin(tip)); up = [0, 1, 2].map(i => up[i] * Math.cos(tip) - f[i] * Math.sin(tip)); f = f2; }
     const b = w.beat - Math.floor(w.beat), pace = a.v / KINDS[a.kind].cruise, o = { kind: a.kind, size: a.size, pos: add(S.p, S.n, lift), quat: quat([-l[0], -l[1], -l[2]], up, [-f[0], -f[1], -f[2]]), feet: w.z > .002 ? feet.map(p => add(p, S.n, w.z)) : feet, bright: a.bright };
     const slow = C.walk_slow ? 'walk_slow' : 'walk', fast = C.walk_fast ? 'walk_fast' : 'walk', still = 1 - soft(pace / .16), idle = 'idle';
@@ -88,7 +94,7 @@ class Play {
     if (a.gesture) {                                     // something she does with her head on the way: {clip, t0, seconds}
       const g = a.gesture, e = t - g.t0; if (e > g.seconds) a.gesture = null; else { o.headClip = g.clip; o.headT = e; o.headMix = soft(Math.min(e, g.seconds - e) / .15); }
     }
-    o.stand = S; return o;
+    o.stand = S; o.w = w; return o;
   }
   /** A soldier at her post: once she has turned outwards she rears up with open jaws; now and then her head goes round to something. */
   guard(a, o, t) {
@@ -99,10 +105,14 @@ class Play {
   }
   /** What she carries, as a second thing to draw (or nothing). */
   load(a, o, stage) {
-    if (!a.load) return null; const S = o.stand, k = a.load, f = [0, 1, 2].map(i => S.t[i] * Math.cos(a.twist) + S.l[i] * Math.sin(a.twist)), L = LADEN[a.kind];
+    if (a.load && PIECES[a.load.kind]) {
+      const S = o.stand, [F, l, y, turn] = PIECES[a.load.kind], c = Math.cos(o.w.twist), n = Math.sin(o.w.twist), f = [0, 1, 2].map(i => S.t[i] * c + S.l[i] * n), e = [0, 1, 2].map(i => S.l[i] * c - S.t[i] * n), w = turn * Math.PI / 180, g = [0, 1, 2].map(i => f[i] * Math.cos(w) - e[i] * Math.sin(w)), r = [0, 1, 2].map(i => -e[i] * Math.cos(w) - f[i] * Math.sin(w));
+      return { kind: a.load.kind, size: 1, pos: add(add(add(o.pos, f, F * a.size), e, l), S.n, y + a.unit * .12 * Math.sin((o.w.beat * 2 + .2) * Math.PI * 2)), clip: PIECES[a.load.kind][4], t: 99, quat: quat(r, S.n, [-g[0], -g[1], -g[2]]) };
+    }
+    if (!a.load) return null; const S = o.stand, k = a.load, f = [0, 1, 2].map(i => S.t[i] * Math.cos(o.w.twist) + S.l[i] * Math.sin(o.w.twist)), L = LADEN[a.kind];
     if (k.kind === 'egg' || !L) { const j = stage.jaws(o); return { kind: k.kind, size: k.size || 1, pos: j, quat: j.quat }; }
-    const l = [0, 1, 2].map(i => S.l[i] * Math.cos(a.twist) - S.t[i] * Math.sin(a.twist));
-    return { kind: k.kind, size: (k.size || 1) * L.size, pos: add(add(o.pos, f, L.f * a.size), S.n, L.y * a.size + a.unit * .12 * Math.sin((a.beat * 2 + .2) * Math.PI * 2)), quat: quat([-l[0], -l[1], -l[2]], S.n, [-f[0], -f[1], -f[2]]) };
+    const l = [0, 1, 2].map(i => S.l[i] * Math.cos(o.w.twist) - S.t[i] * Math.sin(o.w.twist));
+    return { kind: k.kind, size: (k.size || 1) * L.size, pos: add(add(o.pos, f, L.f * a.size), S.n, L.y * a.size + a.unit * .12 * Math.sin((o.w.beat * 2 + .2) * Math.PI * 2)), quat: quat([-l[0], -l[1], -l[2]], S.n, [-f[0], -f[1], -f[2]]) };
   }
 }
 const out = { Play, KINDS, body, LADEN, quat };

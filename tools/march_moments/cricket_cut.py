@@ -17,9 +17,9 @@ REASON = 'the prey is still, and it is far too big to be carried whole'
 TRUE = ('Seen on driver ants: big prey is pinned by many who hold and pull its legs, then cut into pieces that can be carried (Gotwald 1974); workers of all sizes have sharp cutting jaws, '
         'not blunt holding ones as other army ants do (Kronauer 2020), and the largest open the large prey; pieces are carried slung under the body; a piece goes with an ant that fits its size '
         '(Franks et al. 1999; Huber et al. 2026). Borrowed from ants in general: pulling a limb out straight until it gives. Invented: who cuts what and in which order, '
-        'the puller who sits back, the leg held up like a pole, that one does not notice hers is off, the head held under the chin and not further back, every timing.')
+        'the puller who sits back, the leg held up like a pole, that one does not notice hers is off, the head held under the chin and not further back (it is as big as her own), every timing.')
 PLACE = 'edge'
-IN = {'soldier2': .25}
+IN = {}
 OUT = {'small': .28, 'cricket_leg': .28, 'medium2': .31, 'cricket_head': .31}
 SECONDS = 7.4
 BITE, OFF1 = .66, 1.52                              # the first soldier's first bite; the left hind leg is off
@@ -76,14 +76,23 @@ class Hand(Carrier):
             feet[n] = (a, b + v, c + .35 * v)
         return feet
 
-    def ahead(self, t, side, y, f):
-        """A place in her frame, stage units: to her left, up, ahead."""
-        return self.spot(t, side, y, f)
-
-
-def back(t, *keys):
-    """Feelers folded back out of harm's way, keys (second, 0 or 1); else they tap the ground."""
-    return tr(*keys)(t)
+    def pose(self, t, hold=None):
+        """Carrier's; and her back end never goes into the ground: she lifts it at the waist."""
+        words, more = self.words, 0.0
+        if not hasattr(self, 'rump'):
+            i = next(i for i, b in enumerate(self.a.data()['bones']) if b['name'] == 'gaster_back')
+            self.rump = [c for q in self.a.data()['bones'][i]['cubes'] for c in q['c']]
+        try:
+            for _ in range(4):
+                self.words = lambda at, more=more: {**words(at), 'waist': words(at)['waist'] - more}
+                p = super().pose(t, hold)
+                low = min(self.a.world('gaster_back', c, p)[1] for c in self.rump)
+                if low > .04:
+                    break
+                more += (.10 - low) * 7.5 / self.a.size
+        finally:
+            self.words = words
+        return p
 
 
 FOLD = {'soldier': (5.2, 7.2, 5.0), 'medium': (5.0, 6.4, 4.4), 'small': (4.4, 5.8, 4.6)}
@@ -170,6 +179,14 @@ class Scene:
                     feelers=((fl[0][0], fl[0][1] + w, fl[0][2]), (fl[1][0], fl[1][1] - w, fl[1][2])), tips=held)
         r = p['head']
         p['head'] = (r[0], (0, .15 * self.stretch(t), -self.stretch(t)), (1, 1, 1))
+        for s in 'lr':
+            b = f'antenna_{s}1'
+            for _ in range(5):
+                low = min(c.world(f'antenna_{s}{n}', (p0[0], p0[1], p0[2] - long), p)[1] for n, long in ((2, 8.2), (3, 8.0)) for p0 in (c.pivot[f'antenna_{s}{n}'],))
+                if low > .06:
+                    break
+                v = p[b][0]
+                p[b] = ((v[0] - (.12 - low) * 5, v[1], v[2]), *p[b][1:])
         return p
 
     PART = {'l3': 'hind_l', 'r3': 'hind_r', 'l1': 'l1', 'head': 'head'}
@@ -189,8 +206,8 @@ class Scene:
         c = next(b for b in q.bones if b['name'] == 'leg_tarsus')['cubes'][0]
         return q.world('leg_tarsus', (c['origin'][0] + (c['size'][0] if w > 0 else 0), c['origin'][1] + .3, c['origin'][2] + c['size'][2] / 2), pose)
 
-    def leg(self, k, point, k1, yaw, pitch, roll, knee, ankle, floor=True):
-        """A cut leg held by its foot's end at a point: from how it was as it came off (k1 0) to how it is told (1). floor: its thigh does not sink in."""
+    def leg(self, k, point, k1, yaw, pitch, roll, knee, ankle):
+        """A cut leg held by its foot's end at a point: from how it was as it came off (k1 0) to how it is told (1). Its thigh does not sink in."""
         q, s0 = self.pieces[k], self.state(k)
 
         def lay(pitch):
@@ -201,16 +218,29 @@ class Scene:
             q.at, q.lift = (point[0] - e[0], point[2] - e[2]), point[1] - e[1]
             return p
         p = lay(pitch)
-        if floor:
+        low = self.low(q, p)
+        for _ in range(4):
+            if low > .02 or k1 < .3:
+                break
+            pitch += min(8, max(.4, (.05 - low) * 6.5))
+            p = lay(pitch)
             low = self.low(q, p)
-            for _ in range(4):
-                if low > .02 or k1 < .3:
-                    break
-                pitch += min(8, max(.4, (.05 - low) * 6.5))
-                p = lay(pitch)
-                low = self.low(q, p)
-            if low < 0:
-                q.lift -= low
+        if low < 0:
+            q.lift -= low
+        return p
+
+    def pole(self, k, point, k1, yaw, rise):
+        """A cut leg held by its foot's end, straight out along yaw and up by `rise` degrees, its knee on top."""
+        q, bones = self.pieces[k], ck.bend(self.pieces[k].name, -16, 0)
+        p = ck.put(q, dict(turn=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], bones=bones))
+        foot, knee, hip = self.end_of(k, p), q.world('leg_tibia', q.pivot['leg_tibia'], p), q.world('leg_femur', q.pivot['leg_femur'], p)
+        along = da.sub(hip, foot)
+        a, b = math.radians(yaw), math.radians(rise)
+        to = [-math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.cos(b)]
+        turn = da.mul(da.frame(to, da.cross((0, 1, 0), to)), da.tr(da.frame(along, da.cross(da.sub(knee, foot), along))))
+        p = ck.put(q, dict(ck.mix(self.state(k), dict(turn=turn, bones=bones), k1), at=(0, 0), lift=0))
+        e = self.end_of(k, p)
+        q.at, q.lift = (point[0] - e[0], point[2] - e[2]), point[1] - e[1]
         return p
 
     def low(self, q, pose):
@@ -230,32 +260,44 @@ class Scene:
         return x + d[0] * far, z + d[1] * far, facing((-d[0], -d[1])) + lean
 
     def pullers(self):
+        # each in a method of her own: her words read `e` while she plays
         L = {k: (lambda t, k=k: self.tug(k, t)) for k in ('l3', 'r3', 'l1')}
-        # the one who sits back
+        self.sitter(L)
+        self.dragger(L)
+        self.runner(L)
+
+    def sitter(self, L):
+        """The one who sits back with her leg."""
         x, z, yaw = self.stands('l3', 'medium', 4.75)
         d = self.way['l3']
         e = OFF1
-        self.m1 = Hand('medium', (x, z, yaw), [(e + .02, e + .34, 1, (2.5 * d[0], 2.5 * d[1], 0), .06, .14),
-                                               (2.16, 3.30, 3, (4.6, 3.0, -16), .15, .2), (3.5, 4.5, 2.5, (4.2, 1.9, -14), .2, .2), (4.9, 7.6, 5.5, (9.5, 4.0, -12), .2, .1)], words('medium', dict(
-            up=lambda t: tr((0, -.9), (.5, -1.0), (e - .02, -1.35), (e + .10, .9), (e + .24, 1.0), (e + .36, .2), (e + .55, .3), (2.2, .2), (2.5, -.2), (9, -.2))(t) - (.35 * L['l3'](t)),
-            pitch=lambda t: tr((0, -7), (.4, -3), (e, 5), (e + .12, 27), (e + .26, 24), (e + .40, 27), (2.02, 26), (2.24, 4), (2.6, 2), (9, 2))(t) + 5 * L['l3'](t),
-            slide=tr((0, 0), (9, 0)), chest=tr((0, -5), (e, -2), (e + .15, 5), (2.02, 5), (2.3, -1), (9, -1)),
-            head=tr((0, -10), (e, -8), (e + .14, 2), (e + .4, -8), (2.05, -8), (2.4, -6), (9, -6)), turn=lambda t: 4 * math.sin(11 * t) * L['l3'](t) * (t < e) + tr((1.86, 0), (1.95, -9), (2.05, -9), (2.2, 0))(t),
-            jaws=tr((0, -13), (9, -13)), waist=lambda t: tr((0, 2), (e, -4), (e + .14, -24), (2.04, -24), (2.3, -2), (9, -2))(t) - 4 * L['l3'](t),
-            belly=lambda t: tr((0, 6), (e, 8), (e + .12, -6), (e + .3, 14), (2.05, 12), (2.3, 4), (9, 4))(t), wag=lambda t: 5 * math.sin(11 * t - 1) * L['l3'](t) * (t < e),
-            tilt=tr((1.80, 0), (1.92, 11), (2.06, 11), (2.2, 0)), roll=tr((e, 0), (e + .16, -5), (e + .4, 2), (2, 0), (9, 0)), heavy=tr((0, 0), (2.2, 0), (2.4, 1), (9, 1)),
+        self.m1 = Hand('medium', (x, z, yaw), [(e + .02, e + .34, 1, (4.0 * d[0], 4.0 * d[1], 0), .05, .14),
+                                               (2.08, 2.96, 3, (5.6, 5.2, 0), .12, .2), (3.2, 4.2, 2.5, (4.4, 4.2, -8), .2, .2), (4.6, 7.6, 6.5, (12, 10, -10), .2, .1)], words('medium', dict(
+            up=lambda t: tr((0, -.9), (.5, -1.0), (e - .02, -1.35), (e + .10, 1.0), (e + .24, 1.7), (e + .34, 1.3), (e + .43, 1.5), (2.0, 1.4), (2.16, -.2), (9, -.2))(t) - (.35 * L['l3'](t)),
+            pitch=lambda t: tr((0, -7), (.4, -3), (e, 5), (e + .12, 26), (e + .24, 37), (e + .36, 32), (e + .46, 34), (2.0, 33), (2.18, 3), (2.6, 2), (9, 2))(t) + 5 * L['l3'](t),
+            slide=tr((0, 0), (9, 0)), chest=tr((0, -5), (e, -2), (e + .15, 6), (2.0, 6), (2.18, -1), (9, -1)),
+            head=tr((0, -10), (e, -8), (e + .14, 2), (e + .3, -16), (2.0, -16), (2.2, -6), (9, -6)), turn=lambda t: 4 * math.sin(11 * t) * L['l3'](t) * (t < e) + tr((1.80, 0), (1.87, -10), (1.98, -10), (2.12, 0))(t),
+            jaws=tr((0, -13), (9, -13)), waist=lambda t: tr((0, 2), (e, -4), (e + .2, -30), (2.0, -30), (2.18, -2), (9, -2))(t) - 4 * L['l3'](t),
+            belly=lambda t: tr((0, 6), (e, 8), (e + .12, -6), (e + .3, 10), (2.0, 8), (2.2, 4), (9, 4))(t), wag=lambda t: 5 * math.sin(11 * t - 1) * L['l3'](t) * (t < e),
+            tilt=tr((1.78, 0), (1.87, 13), (1.98, 13), (2.12, 0)), roll=tr((e, 0), (e + .16, -5), (e + .4, 2), (2, 0), (9, 0)), heavy=tr((0, 0), (2.2, 0), (2.4, 1), (9, 1)),
             step=tr((0, 1.4), (9, 1.4)))), )
-        self.m1.up = {n: tr((e, 0), (e + .10, h), (e + .3, h * .8), (e + .45, h), (2.02, h * .9), (2.20, 0), (9, 0)) for n, h in (('l1', 3.0), ('r1', 3.5))}
-        # the one who does not notice: low, broad, one long pull after another
-        x, z, yaw = self.stands('r3', 'medium', 4.75, lean=0)
+        self.m1.up = {n: tr((e, 0), (e + .10, h), (e + .22, h * .8), (e + .38, h), (1.98, h * .9), (2.13, 0), (9, 0)) for n, h in (('l1', 4.6), ('r1', 5.6))}
+
+    def dragger(self, L):
+        """The one who does not notice: low, broad, one long pull after another."""
+        x, z, yaw = self.stands('r3', 'medium', 4.75, way=unit(-.85, .53))
         d = self.way['r3']
         e = OFF2
-        self.m3 = Hand('medium', (x, z, yaw), [(e, e + .30, 1, (2.0 * d[0], 2.0 * d[1], 0), .05, .1), (e + .32, 7.9, 9.5, (22 * d[0], 22 * d[1], 10), .1, .1)], words('medium', dict(
+        self.m3 = Hand('medium', (x, z, yaw), [(e, e + .28, 1, (2.9 * d[0], 2.9 * d[1], 0), .04, .1), (e + .32, 7.9, 9.5, (22 * d[0], 22 * d[1], 10), .1, .1)], words('medium', dict(
             up=lambda t: tr((0, -1.2), (e - .02, -1.7), (e + .1, -.3), (e + .3, -.8), (9, -.8))(t) - .3 * L['r3'](t), pitch=lambda t: tr((0, -3), (e, 4), (e + .1, 12), (e + .32, 1), (9, 0))(t) + 5 * L['r3'](t), slide=tr((0, 0), (9, 0)),
             chest=-3, head=tr((0, -14), (e, -12), (e + .12, 2), (e + .35, -8), (9, -8)), turn=lambda t: -5 * math.sin(8 * t + 1) * L['r3'](t) * (t < e), jaws=-13,
             waist=lambda t: tr((0, 3), (e, 0), (e + .1, -10), (e + .4, 2), (9, 2))(t) - 3 * L['r3'](t), belly=lambda t: tr((0, 9), (e, 10), (e + .12, 0), (e + .4, 7), (9, 7))(t) - 7 * L['r3'](t) * (t < e),
-            wag=lambda t: 5 * math.sin(8 * t) * L['r3'](t) * (t < e), wide=tr((0, .12), (9, .12)), step=1.2, heavy=tr((0, 0), (e, 0), (e + .4, 1), (9, 1)))))
-        # the small one with the long leg
+            wag=lambda t: 5 * math.sin(8 * t) * L['r3'](t) * (t < e), wide=tr((0, .06), (9, .06)), step=1.2, heavy=tr((0, 0), (e, 0), (e + .4, 1), (9, 1)))))
+        self.m3.stand = {'l1': (0, -.8), 'r1': (0, -1.3)}
+        self.m3.calm = tr((OFF2, 1), (OFF2 + .3, 0), (9, 0))
+
+    def runner(self, L):
+        """The small one with the long leg."""
         x, z, yaw = self.stands('l1', 'small', 2.75, way=unit(.87, -.5))
         e = SNIP
         v = OUT['small'] * da.PER_BLOCK
@@ -273,43 +315,44 @@ class Scene:
         self.s.up = {n: tr((e, 0), (e + .08, h), (e + .2, 0), (9, 0)) for n, h in (('l1', 1.8), ('r1', 1.2))}
 
     # --- the two who cut ------------------------------------------------------------------------------------------------
-    AIM = 20.0                                      # the first one stands this far round from the cricket's side, to its tail
+    AIM = 7.0                                      # the first one stands this far round from the cricket's side, to its tail
 
     def shears(self):
+        self.first()
+        self.second()
+
+    def first(self):
         d = (math.cos(math.radians(self.AIM)), math.sin(math.radians(self.AIM)))
         h = self.hip['l3']
         self.a0 = (h[0] + 11.3 * d[0], h[2] + 11.3 * d[1])
         b, e, s = BITE, OFF1, SNIP
-        self.a = Hand('soldier', (*self.a0, facing((-d[0], -d[1]))), [(2.56, 3.20, 1, (5.2 * d[0], 5.2 * d[1] + .8, 0), .12, .2), (6.15, 6.85, 1, (-4.6 * d[0], -4.6 * d[1], 0), .15, .2)], words('soldier', dict(
-            up=tr((0, .3), (b - .16, 1.2), (b, -.4), (b + .16, -.9), (1.0, -.7), (1.16, .2), (e - .16, -.6), (e, -1.2), (e + .10, .8), (1.86, .5), (s - .12, .9), (s, .1), (s + .2, .3), (3.0, .6), (6.1, .6), (6.9, .0), (9, 0)),
-            pitch=tr((0, -4), (b - .14, 3), (b, -6), (1.0, -5), (e - .1, -7), (e, -8), (e + .1, 5), (1.9, 0), (s - .1, 0), (s, -5), (s + .25, 0), (3.1, 5), (6.1, 4), (6.9, -4), (9, -4)), slide=tr((0, 0), (9, 0)),
-            chest=tr((0, -3), (b, -5), (e, -6), (e + .12, 4), (s, -4), (3.0, 3), (6.1, 3), (6.9, -4), (9, -4)), head=tr((0, -12), (b - .14, -4), (b, -14), (e, -16), (e + .10, 3), (1.86, -8), (s - .1, -5), (s, -13), (s + .2, -3), (3.0, 4), (4.9, 4), (5.05, 9), (5.4, 4), (6.1, 2), (6.9, -10), (9, -10)),
-            tilt=lambda t: tr((b + .06, 0), (b + .22, 10), (1.0, 9), (1.16, 0), (e - .13, -6), (e - .02, -17), (e + .1, 0), (9, 0))(t), roll=tr((b, 0), (b + .2, 3), (1.1, 0), (e - .02, -5), (e + .15, 0), (9, 0)),
+        self.a = Hand('soldier', (*self.a0, facing((-d[0], -d[1]))), [(2.56, 3.20, 1, (5.2 * d[0], 5.2 * d[1] + .8, 0), .12, .2), (6.15, 6.85, 1, (-4.3 * d[0], -4.3 * d[1] - .5, 0), .15, .2)], words('soldier', dict(
+            up=tr((0, .3), (b - .16, 1.2), (b, -.4), (b + .16, -.9), (1.0, -.7), (1.16, .2), (e - .16, -.3), (e, -.6), (e + .08, 1.4), (1.86, .5), (s - .12, .9), (s, .1), (s + .2, .3), (3.0, .6), (6.1, .6), (6.9, .0), (9, 0)),
+            pitch=tr((0, -4), (b - .14, 3), (b, -6), (1.0, -5), (e - .1, -7), (e, -8), (e + .1, 5), (1.9, 0), (s - .1, 0), (s, -5), (s + .25, 0), (3.1, 5), (6.1, 4), (6.9, 0), (9, 0)), slide=tr((0, 0), (9, 0)),
+            chest=tr((0, -3), (b, -5), (e, -6), (e + .12, 4), (s, -4), (3.0, 3), (6.1, 3), (6.9, -4), (9, -4)), head=tr((0, -12), (b - .14, -4), (b, -14), (e, -16), (e + .10, 3), (1.86, -8), (s - .1, -5), (s, -13), (s + .2, -3), (3.0, 4), (4.9, 4), (5.05, 9), (5.4, 4), (6.1, 2), (6.9, -7), (9, -7)),
+            tilt=lambda t: tr((b + .06, 0), (b + .22, 10), (1.0, 9), (1.16, 0), (e - .13, -4), (e - .02, -9), (e + .1, 0), (9, 0))(t), roll=tr((b, 0), (b + .2, 3), (1.1, 0), (e - .02, -5), (e + .15, 0), (9, 0)),
             turn=tr((1.70, 0), (1.95, 9), (s, 10), (2.7, 6), (3.1, 0), (3.7, 0), (3.95, -7), (4.6, -6), (4.95, 5), (6.0, 3), (6.6, 0), (9, 0)), yaw=tr((1.72, 0), (2.05, 10), (s + .1, 10), (2.9, 0), (9, 0)),
             jaws=tr((0, 14), (.28, 16), (b - .07, 36), (b, -4), (b + .1, -7), (1.02, -7), (1.18, 12), (1.30, 12), (1.38, -8), (e - .04, -12), (e + .02, -24), (e + .2, -24), (1.95, 0), (s - .06, 24), (s, -22), (s + .16, -22), (3.2, 4), (6.2, 6), (6.75, 34), (6.95, 34), (7.05, -2), (9, -2)),
             waist=tr((0, 0), (b, 4), (e, 5), (e + .14, -7), (2.0, 0), (s, 3), (3.0, -3), (9, 0)), belly=tr((0, 4), (b, 9), (1.0, 5), (e, 11), (e + .15, -4), (2.0, 5), (s, 8), (3, 3), (9, 5)), step=1.6),
-            air=lambda t, i, side: self.air(self.a, t, i, side, ((.40, 0), (.55, 1), (1.84, 1), (1.98, 0), (2.14, 0), (2.26, 1), (2.6, 1), (3.0, .75), (9, .75)))))
-        self.a.pat = None
-        # the second one comes from behind, over its back
+            air=lambda t, i, side: self.air(self.a, t, i, side, ((.40, 0), (.55, 1), (2.6, 1), (3.0, .75), (9, .75)))))
+        self.a.stand = {'l1': (-2.1, -.5), 'r2': (1.5, 0), 'l3': (0, .9)}
+
+    def second(self):
+        """She has it by the tail; then she goes forward over its back, to the neck."""
         n = self.neck
-        d = unit(.27, .96)
-        end = (n[0] + 10.55 * d[0], n[2] + 10.55 * d[1])
-        v = .25 * da.PER_BLOCK
-        there = 2.98
-        run, strides = 40.0, 6.5
-        T = run / v + .18
+        there = 3.18
+        z1 = n[2] + 9.2
         c, a2, e = CLAMP, AGAIN, OFF3
-        self.b = Hand('soldier', (end[0] + 1.2, end[1] + run, 0), [(there - T, there, strides, (-1.2, -run, 0), .01, .36), (5.36, 5.95, 1, (1.6, 3.4, 0), .12, .2)], words('soldier', dict(
-            up=tr((there - .7, -.4), (there - .1, 1.0), (c - .12, 2.6), (c, 1.3), (c + .2, .7), (3.9, .9), (4.2, 1.2), (a2 - .1, 1.9), (a2, .9), (e - .05, .3), (e + .1, 1.7), (5.4, 1.5), (9, .5)),
-            pitch=tr((there - .7, 0), (there - .1, 3), (c - .12, 9), (c, -3), (4.2, -1), (a2 - .1, 4), (a2, -4), (e - .04, -6), (e + .1, 6), (5.6, 3), (9, 0)), slide=0,
-            yaw=tr((there - .8, 0), (there + .05, 15.6), (9, 15.6)), chest=tr((there - .4, -1), (c - .1, 3), (c, -5), (e, -7), (e + .12, 5), (9, 0)), head=tr((there - .5, -3), (c - .12, -6), (c, -20), (e, -22), (e + .12, 2), (5.6, 0), (9, -4)),
-            turn=lambda t: 5.5 * self.saw(t) + tr((5.1, 0), (5.3, -8), (5.6, -8), (5.9, 0))(t), tilt=lambda t: tr((c, 0), (c + .2, -4), (4.2, -3), (a2, 0), (e - .02, 12), (e + .12, 0), (9, 0))(t) + 6 * self.saw(t - .03),
+        self.b = Hand('soldier', (.1, z1 + 9.3, 0), [(there - .68, there, 1.5, (-.1, -9.3, 0), .14, .2), (5.36, 5.95, 1, (0, 4.2, 0), .12, .2)], words('soldier', dict(
+            up=tr((0, -.2), (2.36, -.2), (there - .6, 1.6), (there - .1, 1.8), (c - .1, 3.3), (c, 2.7), (c + .2, 2.3), (3.9, 2.4), (4.2, 2.6), (a2 - .1, 3.2), (a2, 2.6), (e - .05, 2.3), (e + .1, 3.0), (5.4, 2.4), (9, .5)),
+            pitch=tr((0, -4), (2.36, -4), (there - .55, 6), (there - .1, 6), (c - .1, 10), (c, 5), (4.2, 6), (a2 - .1, 9), (a2, 5), (e - .04, 4), (e + .1, 9), (5.6, 3), (9, 0)), slide=0,
+            chest=tr((0, -4), (2.36, -4), (there - .5, 2), (c - .1, 4), (c, 0), (e, -1), (e + .12, 5), (9, 0)), head=tr((0, -12), (2.36, -12), (there - .5, 0), (c - .1, -6), (c, -20), (e, -22), (e + .12, 2), (5.6, 0), (9, -4)),
+            turn=lambda t: 5.5 * self.saw(t) + tr((5.1, 0), (5.3, -8), (5.6, -8), (5.9, 0))(t), tilt=lambda t: tr((c, 0), (c + .2, -4), (4.2, -3), (a2, 0), (e - .02, 7), (e + .12, 0), (9, 0))(t) + 6 * self.saw(t - .03),
             roll=lambda t: 1.4 * self.saw(t - .05), wag=lambda t: -3.5 * self.saw(t - .09),
-            jaws=tr((there - .6, 6), (c - .28, 14), (c - .07, 40), (c, 6), (c + .1, 3), (4.2, 3), (a2 - .1, 24), (a2 - .03, 24), (a2 + .04, 0), (e - .05, -6), (e + .02, -22), (e + .25, -22), (5.6, 4), (9, 4)),
-            waist=tr((there - .3, 0), (c - .1, -6), (c + .1, 3), (e, 5), (e + .15, -6), (9, 0)), belly=tr((there - .3, 0), (c - .1, 1), (c + .1, 9), (4.2, 5), (e, 11), (e + .15, -2), (5.6, 5), (9, 4)), step=1.6),
-            air=lambda t, i, side: self.air(self.b, t, i, side, ((there - .1, 0), (c - .2, 1), (5.3, 1), (5.5, .6), (9, .6)))))
-        self.b.stand = {'r1': (.4, -2.6), 'l1': (-.4, -1.0)}
-        self.b.calm = tr((there - .5, 0), (there, 1), (5.4, 1), (5.9, 0), (9, 0))
+            jaws=tr((0, 0), (2.38, 0), (2.5, 14), (c - .28, 14), (c - .07, 40), (c, 9), (c + .1, 6), (4.2, 6), (a2 - .1, 24), (a2 - .03, 24), (a2 + .04, 5), (e - .05, 2), (e + .02, -22), (e + .25, -22), (5.6, 4), (9, 4)),
+            waist=tr((there - .3, 0), (c - .1, -6), (c + .1, 3), (e, 5), (e + .15, -6), (9, 0)), belly=tr((0, 6), (2.3, 6), (there - .3, 0), (c - .1, 1), (c + .1, 9), (4.2, 5), (e, 11), (e + .15, -2), (5.6, 5), (9, 4)), step=1.6),
+            air=lambda t, i, side: self.air(self.b, t, i, side, ((0, .8), (2.3, .8), (c - .2, 1), (5.3, 1), (5.5, .6), (9, .6)))))
+        self.b.stand = {'r1': (1.5, 0), 'r2': (1.3, 0), 'l1': (-1.5, 0), 'l2': (-1.3, 0), 'l3': (0, 1.2), 'r3': (0, 1.2)}
 
     def air(self, who, t, i, side, keys):
         x, y, f = FOLD[who.a.name]
@@ -318,7 +361,7 @@ class Scene:
 
     # --- the one with the head --------------------------------------------------------------------------------------------
     HOLD = (0.0, 5.2, -13.0)                        # where she has the head by its face, as the model stands
-    CARRY = dict(f=4.7, y=.42)                      # its middle ahead of hers, how high it hangs
+    CARRY = dict(f=5.2, y=.42)                      # its middle ahead of hers, how high it hangs
 
     def catch(self):
         d = unit(-.36, -.93)
@@ -327,36 +370,28 @@ class Scene:
         v = OUT['medium2'] * da.PER_BLOCK
         n, st = 7, 4.774
         yaw = facing((-d[0], -d[1]))
-        self.m2 = Hand('medium', (x, z, yaw), [(e + .01, e + .27, 1, (1.9 * d[0], 1.9 * d[1], 0), .05, .12), (TURN, GO, 4, (-1.4, -1.6, 360 - yaw if yaw > 0 else -yaw), .12, .12), (GO + .02, GO + .02 + n * st / v + .15, n, (0, -n * st, 0), .3, .01)], words('medium', dict(
-            up=tr((0, -.9), (3.4, -.9), (4.2, -1.1), (AGAIN, -1.0), (e - .02, -1.5), (e + .1, .5), (e + .3, .1), (5.3, .6), (OVER - .1, .4), (OVER, .2), (OVER + .16, 1.9), (OVER + .28, 1.5), (9, 1.4)),
-            pitch=lambda t: tr((0, -5), (3.5, -3), (4.2, 2), (AGAIN, 0), (e - .02, 5), (e + .1, 14), (e + .3, 2), (5.3, 4), (OVER, 2), (OVER + .16, 14), (OVER + .28, 10), (9, 10))(t) + 6 * tugs(t, (.55, .5, .3), (1.8, .7, .3)),
+        self.m2 = Hand('medium', (x, z, yaw), [(e + .01, e + .27, 1, (1.5 * d[0], 1.5 * d[1], 0), .05, .12), (TURN, GO, 4, (-1.4, -1.6, 360 - yaw if yaw > 0 else -yaw), .12, .12), (GO + .02, GO + .02 + n * st / v + .15, n, (0, -n * st, 0), .3, .01)], words('medium', dict(
+            up=tr((0, -.9), (3.4, -.9), (4.2, -1.1), (AGAIN, -1.0), (e - .02, -1.5), (e + .1, .0), (e + .3, .0), (5.3, .6), (OVER - .1, .4), (OVER, .2), (OVER + .16, 1.2), (OVER + .28, .8), (9, .6)),
+            pitch=lambda t: tr((0, -5), (3.5, -3), (4.2, 2), (AGAIN, 0), (e - .02, 5), (e + .1, 8), (e + .3, 2), (5.3, 4), (OVER, 2), (OVER + .16, 14), (OVER + .28, 10), (9, 10))(t) + 6 * tugs(t, (.55, .5, .3), (1.8, .7, .3)),
             slide=0, chest=tr((0, -4), (e, -3), (e + .12, 3), (OVER, 0), (9, 2)), head=tr((0, -14), (e, -12), (e + .1, -4), (5.3, -14), (OVER, -30), (9, -30)), turn=lambda t: 5 * math.sin(9 * t) * tr((3.7, 0), (4.0, 1), (e - .05, 1), (e, 0), (9, 0))(t),
-            jaws=tr((0, 4), (5.18, 4), (5.28, 34), (OVER - .08, 34), (OVER, 20), (9, 20)), waist=tr((0, 2), (4.2, -3), (e, -5), (e + .12, -12), (e + .35, 0), (OVER + .1, -10), (OVER + .3, -6), (9, -6)),
+            jaws=tr((0, 9), (5.18, 9), (5.28, 34), (OVER - .08, 34), (OVER, 20), (9, 20)), waist=tr((0, 2), (4.2, -3), (e, -5), (e + .12, -12), (e + .35, 0), (OVER + .1, -10), (OVER + .3, -6), (9, -6)),
             belly=tr((0, 7), (4.2, 4), (e, 1), (e + .14, 9), (5.2, 4), (OVER, 8), (OVER + .18, -3), (9, 1)), wag=lambda t: 4 * math.sin(9 * t - 1) * tr((3.7, 0), (4.0, 1), (e - .05, 1), (e, 0), (9, 0))(t),
             heavy=tr((0, 0), (OVER, 0), (OVER + .2, 1), (9, 1)), wide=tr((0, 0), (5.2, 0), (OVER, .12), (9, .12)), step=1.3)))
-        self.m2.up = {}
 
     # --- a moment -----------------------------------------------------------------------------------------------------------
-    def free_jaw(self, who, t, t0):
-        """Her jaws' place as she held it when the thing came off, moved along in her own frame: where she still wants to hold it."""
-        if not hasattr(who, 'grab'):
-            who.pose(t0, (who.goal(t0), 1))
-            who.grab = who.jaw_mid(who.a.pose(**who.kept))
-        return None
+    def grip(self, who, k, t):
+        x, y, z = self.tip(k, t) if t > 0 else self.tip0[k]
+        return x, y + .28 * who.a.size / .62, z                  # round the leg, not under it
 
     def puller(self, who, k, t):
         """(her pose, where her jaws are). Before the cut her jaws are where the leg's end is; after it the leg's end is where her jaws are."""
         e = self.off[k]
         if t < e:
-            goal = self.tip(k, t) if t > 0 else self.tip0[k]
-            goal = (goal[0], goal[1] + .28 * who.a.size / .62, goal[2])
+            goal = self.grip(who, k, t)
             return who.pose(t, (goal, 1.0)), goal
         if not hasattr(who, 'kept'):
-            goal = self.tip(k, e - 1e-6)
-            goal = (goal[0], goal[1] + .28 * who.a.size / .62, goal[2])
             who.pose(e, None)
-            q = who.own(goal)
-            who.kept = q
+            who.kept = who.own(self.grip(who, k, e - 1e-6))
         x, y, f = who.kept
         g = who.out(who.path(t), (x, -f - who.spread))            # (Carrier.out adds the spread again)
         goal = (g[0], y * who.a.size, g[1])
@@ -383,15 +418,15 @@ class Scene:
                 # up like a pole, then down across her as she runs, and it nods with every step
                 go = 2 * math.pi * who.strides(t)
                 run = smooth((t - self.sgo) / .4)
-                pitch = tr((0, 10), (.10, 62), (.24, 47), (.36, 53), (.5, 50), (.95, 44), (1.25, 24), (9, 22))(u) + 5 * run * math.sin(2 * go) - 3 * jerk(t, SNIP + .30, 1)
-                yaw = now[2] + tr((0, 0), (.5, 0), (.75, -26), (1.05, 34), (1.3, 24), (9, 24))(u) + 4 * run * math.sin(go)
-                out[q.label] = self.leg(k, jaw, smooth(u / .13), yaw, pitch, 80, -18, 0, floor=False)
+                rise = tr((0, 12), (.09, 72), (.22, 52), (.32, 60), (.5, 56), (.92, 52), (1.25, 33), (9, 31))(u) + 5 * run * math.sin(2 * go)
+                yaw = now[2] + tr((0, 0), (.5, 0), (.75, -24), (1.02, 40), (1.3, 28), (9, 28))(u) + 4 * run * math.sin(go)
+                out[q.label] = self.pole(k, jaw, smooth(u / .11), yaw, rise)
             else:
-                hop = tr((0, 0), (.09, 14 if k == 'l3' else 5), (.24, 2), (.33, 5), (.42, 0), (9, 0))(u)
-                yaw = now[2] + w * tr((0, 0), (.12, -7), (.4, 4), (.6, 0), (9, 0))(u) + (3 * math.sin(2 * math.pi * who.strides(t) - 1) * smooth((u - .5) / .3))
+                hop = tr((0, 0), (.08, 8), (.24, 2), (.33, 5), (.42, 0), (9, 0))(u)
+                yaw = facing((-self.way[k][0], -self.way[k][1])) + w * tr((0, 0), (.10, -30 if k == 'r3' else -20), (.4, -25), (.7, -27), (2.2, -16), (9, -16))(u) + (3 * math.sin(2 * math.pi * who.strides(t) - 1) * smooth((u - .5) / .3))
                 out[q.label] = self.leg(k, jaw, smooth(u / .30), yaw, -4 + hop - (12 if k == 'l3' and u < .6 else 0), 0, -30, -10)
         out['soldier'] = self.a.pose(t, self.cutter(t))
-        out['soldier2'] = self.b.pose(t, self.clamp(t))
+        out['soldier2'] = self.b.pose(t, self.clamp(t, whole))
         out['medium2'], out['cricket_head'] = self.head(t, whole)
         out['cricket'] = ck.without(gone, whole) if gone else whole
         self.c.at, self.c.yaw, self.c.lift = (0.0, 0.0), 0.0, 0.0
@@ -402,31 +437,32 @@ class Scene:
         x, z, *_ = self.body(t)
         h, l = self.hip['l3'], self.hip['l1']
         k = tr((1.72, 0), (2.10, 1), (9, 1))(t)
-        high = tr((0, 1.5), (.3, 1.7), (BITE - .12, 2.6), (BITE, 1.25), (1.04, 1.2), (1.2, 1.5), (OFF1 - .05, 1.1), (OFF1 + .10, 2.9), (2.0, 2.4), (SNIP - .1, 2.2), (SNIP, .95), (SNIP + .3, 2.0), (9, 2.0))(t)
+        high = tr((0, 1.5), (.3, 1.7), (BITE - .12, 2.6), (BITE, 1.25), (1.04, 1.2), (1.2, 1.6), (OFF1 - .05, 1.55), (OFF1 + .08, 3.3), (2.0, 2.4), (SNIP - .1, 2.2), (SNIP, .95), (SNIP + .3, 2.0), (9, 2.0))(t)
         out = tr((0, 1.4), (BITE - .12, 1.5), (BITE, .35), (OFF1, .1), (OFF1 + .1, 1.1), (SNIP - .1, 1.2), (SNIP, .3), (9, .3))(t)
         q = [h[0] + (l[0] - h[0]) * k + x + out, high, h[2] + (l[2] - h[2]) * k + z + .35 * out * (1 - 2 * k)]
         return q, 1 - smooth((t - SNIP - .06) / .3)
 
-    def clamp(self, t):
+    def clamp(self, t, whole):
         x, z, *_ = self.body(t)
         n = self.neck
         high = tr((0, 4.2), (CLAMP - .1, 4.0), (CLAMP, 2.1), (4.2, 2.0), (AGAIN - .08, 3.0), (AGAIN, 1.7), (OFF3 - .03, 1.2), (OFF3 + .12, 3.6), (9, 3.6))(t)
-        return [n[0] + x + .25 * self.saw(t), high, n[2] + z - .12 - .25 * self.stretch(t) * S], smooth((t - CLAMP + .30) / .24) * (1 - smooth((t - OFF3 - .02) / .3))
+        if t < 2.7:                                 # the tail, as long as she has that
+            g = self.c.world('abdomen_2', (0, 4.6, 10.6), whole)
+            return g, 1 - smooth((t - 2.34) / .22)
+        return [n[0] + x + .25 * self.saw(t), high, n[2] + z - .30 - .25 * self.stretch(t) * S], smooth((t - CLAMP + .30) / .24) * (1 - smooth((t - OFF3 - .02) / .3))
 
     def head(self, t, whole):
         """The one at the head, and the head."""
         who, q, e = self.m2, self.pieces['head'], OFF3
-        face = lambda p, a, bone, off: a.world(bone, tuple(v - o for v, o in zip(self.HOLD, off)), p)  # noqa: E731
         if t < e:
-            g = face(whole, self.c, 'head', (0, 0, 0))
+            g = self.c.world('head', self.HOLD, whole)
             q.at, q.lift, q.yaw = (0.0, 0.0), 0.0, 0.0
             return who.pose(t, (g, 1.0)), self.hidden()
         now = who.path(t)
         if not hasattr(self, 'head0'):
             self.head0 = self.state('head')
             p0 = who.path(e)
-            self.rel = who.back(p0, self.head0['at'])               # its middle in her frame, her units
-            self.rel = (self.rel[0], self.rel[1])
+            self.rel = who.back(p0, self.head0['at'])[:2]           # its middle in her frame, her units
         # as it came off, along with her step back, down on the ground; then under her chin
         x, f = self.rel
         k = smooth((t - OVER) / .22)
@@ -436,13 +472,17 @@ class Scene:
         s = 2 * math.pi * who.strides(t)
         size = who.a.size
         sx, sf = x * size * (1 - k) + .10 * go * math.sin(s - 1), f * size + (C['f'] - f * size) * k
+        # as she turns her head goes first, and what hangs from it with it
+        look = k * .62 * (who.path(t + .75 * who.period)[2] - now[2])
+        c, n = math.cos(math.radians(look)), math.sin(math.radians(look))
+        sx, sf = sx * c - (sf - 1.7) * n, 1.7 + (sf - 1.7) * c + sx * n
         a = who.out(now, (sx / size, sf / size - who.spread))
         yaw0 = self.head0['yaw'] - who.path(e)[2]
-        yaw = now[2] + yaw0 + 8 * jerk(t, e, 1) + ((-180 - yaw0 + 180) % 360 - 180) * smooth((t - e - .1) / .5) + 2 * go * math.sin(s)
+        yaw = now[2] + look + yaw0 + 8 * jerk(t, e, 1) + ((-180 - yaw0 + 180) % 360 - 180) * smooth((t - e - .1) / .5) + 2 * go * math.sin(s)
         pitch = tr((e, self.head0['pitch']), (e + .1, -10), (e + .24, 6), (e + .36, 0), (OVER, 0), (OVER + .16, 12), (OVER + .3, 6), (9, 6))(t)
         st = dict(at=a, lift=lift + .05 * go * math.sin(2 * s), yaw=yaw, pitch=pitch, roll=2.5 * go * math.sin(s))
         st = ck.mix(self.head0, st, smooth((t - e) / .08))
-        p = ck.put(q, dict(st, bones=self.trail(t)))
+        p = ck.put(q, dict(st, bones=self.head0['bones']))
         off = ck.SHIFT['cricket_head']
         g0 = q.world('head', tuple(v - o for v, o in zip(self.HOLD, off)), p)
         g1 = q.world('head', tuple(v - o for v, o in zip((0, 8.0, -11.2), off)), p)
@@ -453,11 +493,6 @@ class Scene:
         pose = who.pose(t, (g, 1.0))
         q.at, q.lift, q.yaw = at
         return pose, p
-
-    def trail(self, t):
-        """Its long feelers drag behind."""
-        out = {b: v for b, v in (self.head0['bones'] or {}).items()}
-        return out
 
     def cast(self):
         for who, label in ((self.a, 'soldier'), (self.b, 'soldier2'), (self.m1, 'medium'), (self.m2, 'medium2'), (self.m3, 'medium3'), (self.s, 'small')):
@@ -472,7 +507,7 @@ def scene():
 
 
 def eye(t):
-    """The film's own two: from beside and before them, low; and from the other side, high."""
-    x, z = tr((0, 2), (3, 2), (5, 0), (9, -.5))(t), tr((0, -.5), (3, 0), (5, -3.5), (9, -7))(t)
-    r = tr((0, 25), (2.6, 26), (4.2, 25), (5.4, 22), (9, 26))(t)
-    return [{'from': [x + 1.25 * r, .85 * r, z - 1.45 * r], 'to': [x, 1, z], 'fov': 30}, {'from': [x - .25 * r, 2.1 * r, z + .55 * r], 'to': [x, 0, z], 'fov': 30}]
+    """The film's own two: from before them and to the right, low; and from the left, high."""
+    x, z = tr((0, 2), (3, 2), (5, 0), (9, -.5))(t), tr((0, 1.5), (3, 1), (5, -3.5), (9, -7))(t)
+    r = tr((0, 26), (2.6, 26), (4.2, 25), (5.4, 22), (9, 26))(t)
+    return [{'from': [x - 1.15 * r, 1.05 * r, z - 1.35 * r], 'to': [x, 1, z], 'fov': 30}, {'from': [x + .35 * r, 2.1 * r, z - .45 * r], 'to': [x, 0, z], 'fov': 30}]

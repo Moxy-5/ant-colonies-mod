@@ -2,8 +2,10 @@
 
     python tools/moving_house.py film [OUT.mp4]            the film (every shot in its own browser, some at a time)
     python tools/moving_house.py test [OUT.mp4]            the test reel: the same march at other speeds, sizes and grounds
+    python tools/moving_house.py cricket [OUT.mp4]         a raid catches a field cricket and marches home with the pieces
+    python tools/moving_house.py moments [OUT.mp4]         little scenes that did not fit into the film
     python tools/moving_house.py film OUT.mp4 shot,shot    only these shots
-    python tools/moving_house.py stills OUT.jpg film|test [shot,shot] [n] [width]     n pictures of every shot on one sheet
+    python tools/moving_house.py stills OUT.jpg film|test|cricket|moments [shot,shot] [n] [width]     n pictures of every shot on one sheet
 
 The land is moving_house_world.js, the march march.js, the bodies march_play.js, who comes when and the shots moving_house_story.js."""
 import importlib
@@ -27,17 +29,21 @@ FPS = 60
 MORE = ['march_play.js', 'moving_house_story.js']
 
 
-def moments():
-    """The little scenes made by hand (march_moments.py NAME data), worked out once and kept beside this machine's other temporary files."""
-    import march_moments as mm
+def moments(names):
+    """These little scenes made by hand (march_moments.py NAME data), worked out once and kept beside this machine's other temporary files."""
     keep = Path(tempfile.gettempdir()) / 'march_moments_data'
     keep.mkdir(exist_ok=True)
-    out = {}
-    for n in mm.names():
+    out, work = {}, []
+    for n in sorted({n.rstrip('~') for n in names}):
         src, f = TOOLS / 'march_moments' / f'{n}.py', keep / f'{n}.json'
         if not f.exists() or f.stat().st_mtime < src.stat().st_mtime:
-            subprocess.run([sys.executable, str(TOOLS / 'march_moments.py'), n, 'data', str(f)], check=True, stdout=subprocess.DEVNULL)
+            t = f.with_suffix('.' + str(os.getpid()))
+            work.append((n, t, f, subprocess.Popen([sys.executable, str(TOOLS / 'march_moments.py'), n, 'data', str(t)], stdout=subprocess.DEVNULL)))
         out[n] = f
+    for n, t, f, w in work:
+        if w.wait():
+            raise SystemExit('no data for ' + n)
+        t.replace(f)
     return out
 
 
@@ -73,19 +79,29 @@ def extra(name, kind):
 
 def stage(size, ss, names=()):
     from moving_house_stage_test import Stage
+    if any('cricket' in n for n in names):
+        names = [*names, *sorted({'cricket_cut', 'cricket_leg'} - set(names))]                         # (all the pieces are in that scene)
     s = Stage(size, ss, more=MORE, room_for={'small': 460, 'medium': 460, 'soldier': 170, 'grub': 260, 'egg': 160}, kinds=())
     s.data.update(bodies())
     if names:
-        have, scenes = moments(), {}
+        have, scenes = moments(names), {}
         for n in names:
-            d = json.loads(have[n].read_text(encoding='utf-8'))
+            d = json.loads(have[n.rstrip('~')].read_text(encoding='utf-8'))
+            if n.endswith('~'):                                                 # only the round of steps in it that can be repeated for ever
+                i, j = (round(d['marks'][k] * d['fps']) for k in ('loop0', 'loop1'))
+                d['seconds'] = (j - i) / d['fps']
+                for a in d['actors'].values():
+                    a['at'] = a['at'][i:j + 1]
+                    a['bones'] = {b: (l + [[0] * 6] * (j + 1))[i:j + 1] for b, l in a['bones'].items()}
             for label, a in d['actors'].items():
                 if a['kind'] not in s.data['models']:
                     from moving_house_stage_test import model
-                    s.data['models'][a['kind']] = model(a['kind']) if a['kind'].startswith('callow') else extra(n, a['kind'])
-                    s.data['room_for'][a['kind']] = 12
+                    s.data['models'][a['kind']] = model(a['kind']) if a['kind'].startswith('callow') else extra(n.rstrip('~'), a['kind'])
+                    s.data['room_for'][a['kind']] = 60 if a['kind'].startswith('cricket_') else 12
                 if a['kind'].startswith('callow') and a['size'] < .8:          # told in soldiers' units
                     a['size'] /= {'callow_small': .45, 'callow_medium': .62}.get(a['kind'], 1)
+                if a['kind'] == 'egg':                                          # its own size is in its unit already
+                    a['size'] /= .42
                 k = max(len(l) for l in a['bones'].values()) if a['bones'] else 1
                 fs = [{b: l[i] for b, l in a['bones'].items() if any(l[i])} for i in range(k)]
                 s.data['poses'].setdefault(a['kind'], {})[f'{n}.{label}'] = {'seconds': d['seconds'], 'loop': False, 'frames': fs}
@@ -139,8 +155,7 @@ def pick(what, only):
 
 def film(what, out, only=None, size=(1280, 720), ss=1.5, at_once=4, crf=20):
     L = pick(what, only)
-    if any(s['moments'] for s in L):
-        moments()
+    moments(sorted({m for s in L for m in s['moments']}))
     tmp = Path(tempfile.mkdtemp(prefix='moving_house_film_'))
     try:
         bodies()
@@ -160,8 +175,7 @@ def film(what, out, only=None, size=(1280, 720), ss=1.5, at_once=4, crf=20):
 
 def stills(out, what, only=None, n=3, w=640):
     L = pick(what, only)
-    if any(s['moments'] for s in L):
-        moments()
+    moments(sorted({m for s in L for m in s['moments']}))
     bodies()
     with ProcessPoolExecutor(5) as ex:
         rows = list(ex.map(some, [(what, g, (1280, 720), 1.5, [(i + .5) / n for i in range(n)]) for g in share(L, 5)]))
@@ -181,7 +195,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if a and a[0] == 'stills':
         stills(a[1], a[2], a[3].split(',') if len(a) > 3 and a[3] != 'all' else None, int(a[4]) if len(a) > 4 else 3, int(a[5]) if len(a) > 5 else 640)
-    elif a and a[0] in ('film', 'test', 'moments'):
-        film(a[0], a[1] if len(a) > 1 else FILMS / {'film': 'moving_house.mp4', 'test': 'march_test.mp4', 'moments': 'march_moments.mp4'}[a[0]], a[2].split(',') if len(a) > 2 else None)
+    elif a and a[0] in ('film', 'test', 'moments', 'cricket'):
+        film(a[0], a[1] if len(a) > 1 else FILMS / {'film': 'moving_house.mp4', 'test': 'march_test.mp4', 'moments': 'march_moments.mp4', 'cricket': 'march_cricket.mp4'}[a[0]], a[2].split(',') if len(a) > 2 else None)
     else:
         raise SystemExit(__doc__)

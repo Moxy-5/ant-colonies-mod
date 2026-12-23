@@ -20,8 +20,9 @@ const KEYS=[
  {k:.62,el:14,sun:[.0,.0,.0],     sky0:[.52,.27,.30], sky1:[.07,.11,.30],glow:[.95,.25,.08], amb:[.25,.265,.47],low:[.12,.105,.125],expo:1.1,night:.45},
  {k:1,  el:14,sun:[.27,.40,.72], sky0:[.085,.115,.225],sky1:[.014,.026,.085],glow:[.15,.065,.055],amb:[.10,.138,.285],low:[.045,.055,.10],expo:1.25,night:1}];
 const AZ=[.30,-.954],MOON=new V3(-.42,.78,-.55).normalize();let kNow=0;
-function light(k){kNow=k=Math.min(1,Math.max(0,k));let i=0;while(i<KEYS.length-2&&KEYS[i+1].k<k)i++;const a=KEYS[i],b=KEYS[i+1],f=(k-a.k)/(b.k-a.k),n=(p)=>a[p]+(b[p]-a[p])*f,v=(p,o)=>o.set(...a[p].map((x,j)=>x+(b[p][j]-x)*f));
- v('sun',U.sunCol.value);v('sky0',U.sky0.value);v('sky1',U.sky1.value);v('glow',U.glow.value);v('amb',U.amb.value);v('low',U.low.value);U.expo.value=n('expo');U.night.value=n('night');
+// fill: more light in the shadows, for a scene that plays in the dark of a tree.
+function light(k,fill=1){kNow=k=Math.min(1,Math.max(0,k));let i=0;while(i<KEYS.length-2&&KEYS[i+1].k<k)i++;const a=KEYS[i],b=KEYS[i+1],f=(k-a.k)/(b.k-a.k),n=(p)=>a[p]+(b[p]-a[p])*f,v=(p,o)=>o.set(...a[p].map((x,j)=>x+(b[p][j]-x)*f));
+ v('sun',U.sunCol.value);v('sky0',U.sky0.value);v('sky1',U.sky1.value);v('glow',U.glow.value);v('amb',U.amb.value);v('low',U.low.value);U.amb.value.multiplyScalar(fill);U.low.value.multiplyScalar(fill);U.expo.value=n('expo');U.night.value=n('night');
  const e=n('el')*RAD,s=e-Math.max(0,k-.1)*24*RAD;U.disc.value.set(AZ[0]*Math.cos(s),Math.sin(s),AZ[1]*Math.cos(s));if(k<=.62)U.sun.value.set(AZ[0]*Math.cos(e),Math.sin(e),AZ[1]*Math.cos(e));else U.sun.value.copy(MOON);U.moon.value.copy(MOON);}
 const COMMON=`precision highp sampler3D;
  uniform vec3 eye,sun,sunCol,disc,moon,sky0,sky1,glow,amb,low;uniform float night,time,expo,haze;
