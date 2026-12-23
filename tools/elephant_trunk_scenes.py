@@ -101,6 +101,10 @@ class Elephant:
             pose = dict(idle)
             for bone, chans in scene.head(t).items():
                 self.add(pose, bone, *chans)
+            shut = -1.7 if self.form.endswith('calf') else -3.1
+            for lid in ('lid_l', 'lid_r'):                     # (a blink of the idle clip on eyes already shut: no lower than shut)
+                turn_, (x, y, z), *rest = pose[lid]
+                pose[lid] = (turn_, (x, max(y, shut), z), *rest)
             if hasattr(scene, 'feet'):
                 steps = scene.feet(t)
                 for leg in ('fl', 'fr', 'bl', 'br'):

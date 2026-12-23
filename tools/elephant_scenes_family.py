@@ -90,15 +90,15 @@ class HelloBack(OfPair):
     """It is greeted: it opens its mouth for the other's tip and lays its own trunk on the other's brow."""
     length = 7.2
     aim = [(0.00, CALM),
-           (0.60, [7, 30, -70, -60, .1, .2, -.4, -1, .95, .45, 1, 0]),
-           (1.25, [7, 66, -80, -130, 0, .2, .1, -1, .95, .45, 1, 0]),
+           (0.70, [13.5, 60, -88, -143, .4, -.3, -.4, -1, .95, .45, 1, 0]),       # (out to the side: so it rises in one open arc)
+           (1.30, [4, 93, -80, -140, 0, 0, .1, -1, .95, .45, 1, 0]),
            (1.90, [5, 7, 10, -115, 0, .1, .3, -1, 1.1, .45, 1, 0, 'brow']),
-           (2.50, [3, 3.5, 2.5, -78, 0, 0, .35, -1, 1.1, .5, 1, 0, 'brow']),
-           (3.40, [-3, 4.5, 2.5, -70, 0, 0, .35, -1, 1.1, .5, 1, 0, 'brow']),
-           (4.30, [3, 1.5, 3, -78, 0, 0, .35, -1, 1.1, .5, 1, 0, 'brow']),
-           (5.00, [6, 6, 14, -115, 0, .2, .2, -1, 1.05, .45, 1, 0, 'brow']),
-           (5.60, [8, 44, -74, -80, .1, .3, -.2, -1, .95, .45, 1, 0]),
-           (6.20, [4, 20, -62, -10, 0, .1, -.8, -.8, .95, .5, 1, 0]),
+           (2.50, [2, 1, 1.5, -50, 0, 0, .35, -1, 1.1, .5, 1, 0, 'brow']),
+           (3.40, [-2, -5, 1.5, -40, 0, 0, .35, -1, 1.1, .5, 1, 0, 'brow']),
+           (4.30, [2, 0, 1.5, -50, 0, 0, .35, -1, 1.1, .5, 1, 0, 'brow']),
+           (5.00, [6, 6, 8, -115, 0, .2, .2, -1, 1.05, .45, 1, 0, 'brow']),
+           (5.60, [13, 58, -86, -110, .4, -.2, -.4, -1, .95, .45, 1, 0]),
+           (6.20, [2, 21, -66, -10, 0, 0, -.8, -.8, .95, .5, 1, 0]),
            (6.90, CALM)]
 
     def head(self, t):
@@ -119,15 +119,15 @@ class MomTouch(OfPair):
     """She lays her trunk over her calf's back and round it, strokes it, draws it in, and sends it on with a nudge."""
     length = 7.6
     aim = [(0.00, CALM),
-           (0.45, [0, 25, -58, 15, 0, 0, -.8, -.9, .9, .5, 1, 0]),
-           (1.00, [0, 47, -75, -80, 0, 0, -.4, -1, .92, .45, 1, 0]),
+           (0.45, [0, 26, -60, 12, 0, 0, -.8, -.9, .9, .5, 1, 0]),
+           (1.00, [0, 48, -94, -80, 0, 0, -.4, -1, .92, .45, 1, 0]),
            (1.60, [0, 12, -4, -70, 0, 0, -.35, -1, 1.1, .45, 1, 0, 'back']),
            (2.20, [3, -5, -15, 5, 0, 0, -.3, -1, 1.15, .45, 1, 0, 'back']),
-           (2.90, [-8, -6, -15, 12, 0, 0, -.3, -1, 1.15, .45, 1, 0, 'back']),
+           (2.90, [0, -6, -15, 12, 0, 0, -.3, -1, 1.15, .45, 1, 0, 'back']),
            (3.80, [6, -5, -15, 8, 0, 0, -.3, -1, 1.15, .45, 1, 0, 'back']),
            (4.70, [-3, -7, -15, 14, 0, 0, -.3, -1, 1.15, .45, 1, 0, 'back']),
            (5.30, [2, 11, -5, -60, 0, 0, -.2, -1, 1.1, .45, 1, 0, 'back']),
-           (5.85, [0, 44, -70, -60, 0, 0, -.4, -1, .9, .45, 1, 0]),
+           (5.85, [0, 44, -90, -60, 0, 0, -.4, -1, .9, .45, 1, 0]),
            (6.35, [0, 24, -57, 20, 0, 0, -.8, -.8, .9, .5, 1, 0]),
            (7.10, CALM)]
 
@@ -153,9 +153,9 @@ class CalfTouched(OfPair):
         look = keyed([(5.3, 0), (6.0, 1), (6.6, 1), (7.3, 0)], t)
         draw = bump(t, 4.0, 5.4)
         shut = max(bump(t, 1.75, 2.0), .85 * smooth((t - 2.6) / .5) * (1 - smooth((t - 5.2) / .3)))
-        ear = 24 * tense + 5 * lean + flaps(t, 5.4, 6.7, 2.2, 8)
+        ear = 17 * tense + 5 * lean + flaps(t, 5.4, 6.7, 2.2, 8)
         out = face(t, neck=5 * tense + 3 * lean - 6 * look, head=7 * tense + 3 * lean - 9 * look, spread=ear, shut=shut, tilt=4 * lean)
-        out |= {'root': ((0, 0, 2.2 * lean + .8 * draw), (.7 * lean + .4 * draw, -.5 * tense - .7 * lean, 0)), 'tail_1': ((30 * tense, 8 * math.sin(t * 7) * look, 0),)}
+        out |= {'root': ((0, 0, 4.5 * lean + 2 * draw), (1.6 * lean + 1.2 * draw, -.5 * tense - .7 * lean, 0)), 'tail_1': ((30 * tense, 8 * math.sin(t * 7) * look, 0),)}
         for i in range(2, 8):
             out[f'trunk_{i}'] = ((9 * tense + 3 * lean, 0, 0),)
         lids = small({b: out[b] for b in ('lid_l', 'lid_r')}, .27 / .5)
@@ -164,19 +164,19 @@ class CalfTouched(OfPair):
 
 class Wrestle(OfPair):
     """Trunks hooked round each other like two arms. It pushes, is pushed back, they tug, slip loose, and touch: friends."""
-    length, SIDE = 10.2, 1
+    length, SIDE = 10.4, 1
     GRIP = [-5.6, -8.9, -4.2, 46, -1.0, 1.0, -.2, -1, 1.13, .5, 1, 0, 'between']    # (searched for: the trunks touch and do not cut)
     aim = [(0.00, CALM),
-           (0.80, [6, 30, -80, -80, 0, .2, -.4, -1, 1.0, .45, 1, 0]),
+           (0.80, [3, 30, -80, -80, 0, .2, -.4, -1, 1.0, .45, 1, 0]),
            (1.55, [10, 1, -10, -60, -.2, .9, -.1, -1, 1.05, .45, 1, 0, 'between']),
            (2.20, GRIP),
            (6.10, GRIP),
            (6.65, [10, -3, -6, -50, 0, .9, -.2, -1, 1.05, .45, 1, 0, 'between']),
-           (7.30, [5, 10, 16, -100, 0, .2, -.2, -1, 1.0, .45, 1, 0, 'brow']),
-           (7.80, [4, 0, 4, -90, 0, .1, -.1, -1, 1.1, .45, 1, 0, 'brow']),
-           (8.30, [4, -2, 4, -90, 0, .1, -.1, -1, 1.1, .45, 1, 0, 'brow']),
-           (8.70, [6, 1, 15, -80, .1, .2, 0, -1, 1.0, .45, 1, 0, 'brow']),
-           (9.15, [5, 27, -70, -30, .1, .2, -.7, -.8, .95, .5, 1, 0]),
+           (7.20, [9, 10, 16, -100, 0, .2, -.2, -1, 1.0, .45, 1, 0, 'brow']),
+           (7.65, [8, 0, 4, -90, 0, .1, -.1, -1, 1.1, .45, 1, 0, 'brow']),
+           (8.10, [8, -3, 4, -85, 0, .1, -.1, -1, 1.1, .45, 1, 0, 'brow']),
+           (8.50, [10, 1, 15, -80, .1, .2, 0, -1, 1.0, .45, 1, 0, 'brow']),
+           (8.95, [4, 20, -72, -20, .1, .1, -.7, -.8, .95, .5, 1, 0]),
            (9.90, CALM)]
 
     def push(self, t):
@@ -207,11 +207,21 @@ class Wrestle(OfPair):
 
 
 class WrestleBack(Wrestle):
+    """The other one: it is touched first, and answers."""
     SIDE = -1
+    aim = Wrestle.aim[:6] + [
+        (7.25, [4, 18, -72, -20, .1, .2, -.7, -.8, .95, .5, 1, 0]),
+        (8.00, [8, 28, -74, -60, .1, .2, -.4, -1, .95, .45, 1, 0]),
+        (8.45, [9, 5, 14, -100, 0, .2, -.2, -1, 1.0, .45, 1, 0, 'brow']),
+        (8.80, [8, 0, 4, -90, 0, .1, -.1, -1, 1.1, .45, 1, 0, 'brow']),
+        (9.15, [8, -3, 4, -85, 0, .1, -.1, -1, 1.1, .45, 1, 0, 'brow']),
+        (9.50, [4, 20, -72, -20, .1, .1, -.7, -.8, .95, .5, 1, 0]),
+        (10.10, CALM)]
 
 
 class CalfWrestle(Wrestle):
     FORM = 'african_elephant_calf'
+    aim = [Wrestle.aim[0], (0.80, [12, *Wrestle.aim[1][1][1:]])] + Wrestle.aim[2:]
 
     def head(self, t):
         return small(super().head(t))
@@ -221,13 +231,13 @@ class CalfWrestle(Wrestle):
 
 
 class CalfWrestleBack(CalfWrestle):
-    SIDE = -1
+    SIDE, aim = -1, CalfWrestle.aim[:2] + WrestleBack.aim[2:]
 
 
 GAME = {'hello': Hello, 'hello_back': HelloBack, 'mom_touch': MomTouch, 'wrestle': Wrestle, 'wrestle_back': WrestleBack}
-APART = {'hello': 76.0, 'wrestle': 77.0}                       # half the way between the middles of two, a bull's share
-NEAR = {('wrestle', 'calf'): 71.0}                              # (a calf's trunk is shorter)
-TUSKER_ROOM = [8.0, 14.0]                                      # (the old one's tusks need room: farther, and to the side)
+APART = {'hello': 76.0, 'wrestle': 79.0}                       # half the way between the middles of two, a bull's share
+NEAR = {('wrestle', 'calf'): 75.0}                              # (a calf's trunk is shorter)
+TUSKER_ROOM = [12.0, 0.0]                                       # (the old one's tusks need room: they go either side of the other's trunk)
 
 
 
