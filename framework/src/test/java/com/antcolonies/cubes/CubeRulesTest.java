@@ -596,7 +596,7 @@ class CubeRulesTest {
         Soil g = new Soil().dig(0, 0, 0, 68, 68, 68);
         g.box(true, 64, 64, 64, 68, 68, 68).dig(65, 65, 65, 72, 67, 67);
         Opening a = at(g, 0, 0, 0, E), b = at(g, 16, 16, 16, E);
-        assertTimeout(java.time.Duration.ofSeconds(5), () -> assertFalse(CubeRules.joined(g, a, b, 5.7, 3.1)));     // (it took 0.8 s once, now a few hundredths)
+        assertTimeout(java.time.Duration.ofSeconds(5), () -> assertFalse(CubeRules.joined(g, a, b, 5.7, 3.1)));     // (0.8 s with a plain search, 0.008 s now)
     }
 
     @Test
