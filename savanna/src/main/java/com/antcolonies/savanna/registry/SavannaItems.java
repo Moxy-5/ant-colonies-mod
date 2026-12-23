@@ -559,6 +559,23 @@ public class SavannaItems {
             ITEMS.register("matabele_queen_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.MATABELE_QUEEN, 0x050505, 0x050505, new Item.Properties()));
 
+    // The driver ants (docs/plans/driver-ants-game, part 1), in their models' browns.
+    public static final DeferredItem<DeferredSpawnEggItem> DRIVER_ANT_SMALL_SPAWN_EGG =
+            ITEMS.register("driver_ant_small_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DRIVER_ANT_SMALL, 0x3B1518, 0xE07A3C, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> DRIVER_ANT_MEDIUM_SPAWN_EGG =
+            ITEMS.register("driver_ant_medium_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DRIVER_ANT_MEDIUM, 0x211C24, 0xA83A2A, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> DRIVER_ANT_SOLDIER_SPAWN_EGG =
+            ITEMS.register("driver_ant_soldier_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DRIVER_ANT_SOLDIER, 0x1A171F, 0xC2562B, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> DRIVER_ANT_QUEEN_SPAWN_EGG =
+            ITEMS.register("driver_ant_queen_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DRIVER_ANT_QUEEN, 0x1A171F, 0xE8C9A0, new Item.Properties()));
+
     /** The items of the giant savanna trees' blocks (M7.5), in creative tab order. */
     public static final List<DeferredItem<BlockItem>> TREE_ITEMS = new ArrayList<>();
 

@@ -35,7 +35,7 @@ public final class SavannaTests {
     public static void signUp() {
         // The categories, broad to narrow (the user, 2026-12-19). A change runs the narrowest one that covers it: a new
         // animal its own category, never the whole of "land". The list for people is in docs/TESTING.md.
-        TestFilter.addGroup("colonies", "legs", "body", "mound", "termitefood", "soldiers", "raids", "colony", "away", "hills", "replays");
+        TestFilter.addGroup("colonies", "legs", "body", "mound", "termitefood", "soldiers", "raids", "colony", "away", "hills", "replays", "driver_ants");
         TestFilter.addGroup("animals", "land", "insects", "river", "bees", "life");
         TestFilter.addGroup("land", "buffalo", "lion", "hare", "eagle", "python", "warthog", "impala", "gemsbok", "cheetah", "hyena", "elephant", "vulture", "tortoise", "badger", "routes");
         TestFilter.addGroup("insects", "spider", "locust", "beetle", "dragonfly", "singers", "moth");
@@ -50,6 +50,8 @@ public final class SavannaTests {
         // --- colonies: the termites and the Matabele ants ---
         // The legs: climbing, crawling through termite tunnels, reloads of climbing insects, the Matabele up a pillar.
         TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class, SmallTunnelTests.class);
+        // The driver ants: they keep their size over a save, and the smallest to the largest climb a pillar.
+        TestFilter.addCategory("driver_ants", DriverAntTests.class);
         // The body (the animation engine): what the server decides about how a termite holds itself.
         TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
         // The termite mound: its blocks, the cathedral, doorways and chimney mouths, mending the nest.

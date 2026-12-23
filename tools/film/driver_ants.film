@@ -1,0 +1,72 @@
+# The driver ants' check in the game (docs/plans/driver-ants-game, part 1): the four side by side (queen, soldier, medium,
+# small), a soldier with her own left front leg gone, a walk that turns left, a climb, and a soldier dying (no tipping over).
+cmd time set noon
+cmd weather clear
+lens 30
+cmd summon antcolonies:driver_ant_queen -0.55 -60 0.30 {NoAI:1b,Rotation:[90f,0f],BodyLength:42f,CustomName:'"film:walk"'}
+cmd summon antcolonies:driver_ant_soldier 0.45 -60 0.30 {NoAI:1b,Rotation:[90f,0f],BodyLength:11.36f,CustomName:'"film:walk"'}
+cmd summon antcolonies:driver_ant_medium 0.95 -60 0.30 {NoAI:1b,Rotation:[90f,0f],BodyLength:6.08f,CustomName:'"film:walk"'}
+cmd summon antcolonies:driver_ant_small 1.30 -60 0.30 {NoAI:1b,Rotation:[90f,0f],BodyLength:3.54f,CustomName:'"film:walk"'}
+wait 40
+camera 0.3 -61.0 -3.0 0 9
+wait 7
+shot all_side
+camera 0.3 -58.4 0.29 0 89.9
+wait 7
+shot all_above
+camera 1.0 -61.35 -1.0 0 10
+wait 7
+shot workers_side
+cmd kill @e[type=!player]
+wait 25
+cmd kill @e[type=!player]
+# her left front leg (bit 0 is l1): seen from above she faces up in the picture, so the missing leg is up left
+cmd summon antcolonies:driver_ant_soldier 0.00 -60 0.30 {NoAI:1b,Rotation:[0f,0f],BodyLength:11.36f,LostLegs:1b,CustomName:'"film:walk"'}
+wait 40
+camera 0.0 -60.5 0.29 0 89.9
+wait 7
+shot lost_left_front
+walker driver_ant_soldier 0.5 -60 0.5 0 BodyLength:11.36f
+follow 0 1.1 -0.01 0 89.9
+go 4 -60 0
+burst left_turn 12 2
+follow off
+cmd fill 3 -60 2 3 -58 2 minecraft:stone
+walker driver_ant_medium 1.5 -60 2.5 -90 BodyLength:6.08f
+go 3 -57 2 1.0
+step 45
+camera 1.6 -60.6 0.6 -25 8
+burst climb 8 5
+cmd tick unfreeze
+cmd kill @e[type=!player]
+wait 25
+cmd kill @e[type=!player]
+cmd fill 3 -60 2 3 -58 2 minecraft:air
+cmd summon antcolonies:driver_ant_soldier 0.00 -60 0.30 {NoAI:1b,Rotation:[90f,0f],BodyLength:11.36f,CustomName:'"dying"'}
+wait 20
+camera 0.0 -61.0 -0.8 0 25
+wait 7
+cmd tick freeze
+cmd damage @e[type=antcolonies:driver_ant_soldier,limit=1] 50
+burst death 12 5
+cmd tick unfreeze
+wait 60
+# the queen's belly boxes, and her climb
+cmd kill @e[type=!player]
+wait 25
+cmd kill @e[type=!player]
+cmd summon antcolonies:driver_ant_queen 0.00 -60 1.00 {NoAI:1b,Rotation:[90f,0f],BodyLength:42f,CustomName:'"film:idle"'}
+hitboxes on
+wait 20
+camera 0.4 -60.7 -1.6 0 20
+wait 7
+shot queen_boxes
+cmd fill 3 -60 2 3 -58 2 minecraft:stone
+walker driver_ant_queen 1.5 -60 2.5 -90 BodyLength:42f
+go 3 -57 2 1.0
+step 45
+camera 1.2 -59.6 -4.2 -12 0
+burst queen_climb 24 8
+hitboxes off
+cmd tick unfreeze
+quit

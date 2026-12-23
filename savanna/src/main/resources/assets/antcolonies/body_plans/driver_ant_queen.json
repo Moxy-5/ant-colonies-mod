@@ -1,0 +1,157 @@
+{
+ "about": "Body plan (tools/body_plan.py explains every part). \"bones\" is the rename table: role name (left, used everywhere else in this file, in the tools and in the game) to the bone name in the model (right). The driver ants' models (tools/driver_ant_models.py) name the legs, feelers and jaws the other way round: \"leg_l1\" is on the ant's right side as she walks. So here, and only here, left and right change places; the clips use the model's own names. The queen's long belly bends ring by ring as the Matabele queen's, rising far and drooping little; my picks. \"lift\": by the shared rule her belly's end would set it, and she was drawn a block above where she stands; hers is set by her front end, as the belly bends out of the way at a wall's foot (filmed 2026-12-23).",
+ "model": "driver_ant_queen",
+ "bones": {
+  "body": "body",
+  "forebody": "forebody",
+  "thorax": "thorax",
+  "leg_l1": "leg_r1",
+  "leg_l1_lower": "leg_r1_lower",
+  "leg_l1_foot": "leg_r1_foot",
+  "leg_l2": "leg_r2",
+  "leg_l2_lower": "leg_r2_lower",
+  "leg_l2_foot": "leg_r2_foot",
+  "leg_l3": "leg_r3",
+  "leg_l3_lower": "leg_r3_lower",
+  "leg_l3_foot": "leg_r3_foot",
+  "leg_r1": "leg_l1",
+  "leg_r1_lower": "leg_l1_lower",
+  "leg_r1_foot": "leg_l1_foot",
+  "leg_r2": "leg_l2",
+  "leg_r2_lower": "leg_l2_lower",
+  "leg_r2_foot": "leg_l2_foot",
+  "leg_r3": "leg_l3",
+  "leg_r3_lower": "leg_l3_lower",
+  "leg_r3_foot": "leg_l3_foot",
+  "head": "head",
+  "carry": "carry",
+  "mandible_l": "mandible_r",
+  "antenna_l_1": "antenna_r_1",
+  "antenna_l_2": "antenna_r_2",
+  "mandible_r": "mandible_l",
+  "antenna_r_1": "antenna_l_1",
+  "antenna_r_2": "antenna_l_2",
+  "petiole": "petiole",
+  "gaster_1": "gaster_1",
+  "gaster_2": "gaster_2",
+  "gaster_3": "gaster_3",
+  "gaster_4": "gaster_4",
+  "gaster_5": "gaster_5",
+  "terminal": "terminal"
+ },
+ "root": "body",
+ "forebody": "forebody",
+ "legs": {
+  "l1": ["leg_l1", "leg_l1_lower", "leg_l1_foot"],
+  "r1": ["leg_r1", "leg_r1_lower", "leg_r1_foot"],
+  "l2": ["leg_l2", "leg_l2_lower", "leg_l2_foot"],
+  "r2": ["leg_r2", "leg_r2_lower", "leg_r2_foot"],
+  "l3": ["leg_l3", "leg_l3_lower", "leg_l3_foot"],
+  "r3": ["leg_r3", "leg_r3_lower", "leg_r3_foot"]
+ },
+ "head": {
+  "bone": "head",
+  "jaws": ["mandible_l", "mandible_r"],
+  "antennae": {
+   "l": ["antenna_l_1", "antenna_l_2"],
+   "r": ["antenna_r_1", "antenna_r_2"]
+  },
+  "sockets": {
+   "carry": "carry"
+  }
+ },
+ "head_player": ["head", "carry", "mandible_l", "antenna_l_1", "antenna_l_2", "mandible_r", "antenna_r_1", "antenna_r_2"],
+ "spine": [
+  {
+   "joints": [
+    {"bone": "petiole", "share": 0.55},
+    {"bone": "gaster_1", "share": 0.45}
+   ],
+   "max_pitch": 45,
+   "max_yaw": 20,
+   "hinge": 1.54,
+   "from": 2.76,
+   "to": 6.65
+  },
+  {
+   "joints": [
+    {"bone": "gaster_2", "share": 1.0}
+   ],
+   "max_pitch": 60,
+   "max_yaw": 6,
+   "max_up": 60,
+   "max_down": 18,
+   "hinge": 6.18,
+   "from": 6.18,
+   "to": 10.85
+  },
+  {
+   "joints": [
+    {"bone": "gaster_3", "share": 1.0}
+   ],
+   "max_pitch": 60,
+   "max_yaw": 6,
+   "max_up": 60,
+   "max_down": 12,
+   "hinge": 10.3,
+   "from": 10.3,
+   "to": 15.03
+  },
+  {
+   "joints": [
+    {"bone": "gaster_4", "share": 1.0}
+   ],
+   "max_pitch": 60,
+   "max_yaw": 6,
+   "max_up": 60,
+   "max_down": 12,
+   "hinge": 14.49,
+   "from": 14.49,
+   "to": 18.93
+  },
+  {
+   "joints": [
+    {"bone": "gaster_5", "share": 1.0}
+   ],
+   "max_pitch": 60,
+   "max_yaw": 6,
+   "max_up": 60,
+   "max_down": 12,
+   "hinge": 18.42,
+   "from": 18.42,
+   "to": 22.03
+  },
+  {
+   "joints": [
+    {"bone": "terminal", "share": 1.0}
+   ],
+   "max_pitch": 60,
+   "max_yaw": 6,
+   "max_up": 60,
+   "max_down": 12,
+   "hinge": 21.82,
+   "from": 21.82,
+   "to": 24.49
+  }
+ ],
+ "climb": {
+  "front_feet": 6.15,
+  "hind_feet": 4.61,
+  "front_end": 7.64,
+  "rear_end": 24.49,
+  "tightest_curve": 8.68,
+  "lift": 0.36
+ },
+ "checks": {
+  "px": 0.043638,
+  "walk_clips": ["walk"],
+  "body_bones": ["thorax", "head"],
+  "feet_parts": ["_foot"],
+  "feet_free": ["death*"],
+  "tuck_ok": ["death*"],
+  "feet_up_ok": {
+   "idle": ["r2", "l3"],
+   "death*": "*"
+  }
+ }
+}

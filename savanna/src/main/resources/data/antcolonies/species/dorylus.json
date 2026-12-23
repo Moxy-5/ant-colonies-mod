@@ -1,0 +1,80 @@
+{
+  "_note": "The driver ant, Dorylus (docs/plans/driver-ants-game). Its bodies are in the game, its colony is not: no driver ant belongs to one, so nothing reads the colony, worker, queen, brood, food and nest numbers below yet. They are the Matabele's, only there because every species file must have them; the home's plan (docs/plans/driver-ants-game/home.md) replaces them.",
+  "colony": {
+    "numbers_when_far": true,
+    "max_workers": 100,
+    "real_cap": 75,
+    "crew": 75,
+    "watch_radius": 48,
+    "swaps_per_second": 2,
+    "nurses_from_workers": [
+      3,
+      8,
+      12,
+      20
+    ]
+  },
+  "worker": {
+    "meal_interval_ticks": 24000,
+    "slow_after_ticks": 96000,
+    "starve_after_ticks": 96000,
+    "nurse_until_ticks": 72000,
+    "builder_until_ticks": 192000,
+    "lifespan_ticks": 1440000,
+    "eats": true,
+    "diet": {
+      "young": "nurse_food",
+      "older": "nurse_food",
+      "workers_per_piece": 20,
+      "mouth_to_mouth": false
+    },
+    "rest_in_rooms": true
+  },
+  "queen": {
+    "meal": 6,
+    "rich_meal": 5,
+    "burst_eggs": 5,
+    "burst_interval_ticks": 1200,
+    "incubation_ticks": 3600,
+    "starve_ticks": 120000
+  },
+  "brood": {
+    "max_young": 10,
+    "hatch_ticks": 1200,
+    "larva_meal": 5,
+    "larva_starve_ticks": 48000
+  },
+  "food": {
+    "radius": 24,
+    "items": "antcolonies:matabele_food",
+    "plants": [],
+    "piece": "minecraft:air",
+    "pile": "antcolonies:fungus_comb",
+    "forage_at": []
+  },
+  "refuse": {
+    "corpse_decay_ticks": 6000
+  },
+  "nest": {
+    "max_levels": 1,
+    "seal_while_founding": false,
+    "dug": false
+  },
+  "body_language": {
+    "traits": {
+      "boldness": [
+        0.0,
+        1.0
+      ],
+      "curiosity": [
+        0.0,
+        1.0
+      ],
+      "restlessness": [
+        0.0,
+        1.0
+      ],
+      "older_bolder": 0.3
+    }
+  }
+}

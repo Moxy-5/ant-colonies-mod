@@ -1,0 +1,43 @@
+package com.antcolonies.savanna.client;
+
+import com.antcolonies.client.AntRenderer;
+import com.antcolonies.client.InsectModel;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.entity.DriverAnt;
+import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.species.InsectSizes;
+
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+/** How the driver ants are drawn (models: {@code tools/driver_ant_models.py}; clips: {@code tools/driver_ant_clips.py}). */
+@EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
+public final class DriverAntsClient {
+    /** From here (blocks) the simpler models are drawn: 7 blocks for a Matabele major, nearer for her smaller body. My picks. */
+    private static final float SOLDIER_FAR = 5.5F;
+    private static final float MEDIUM_FAR = 3.5F;
+
+    private DriverAntsClient() {
+    }
+
+    @SubscribeEvent
+    public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(SavannaEntities.DRIVER_ANT_SMALL.get(), context -> renderer(context, "driver_ant_small", 0.0F));
+        event.registerEntityRenderer(SavannaEntities.DRIVER_ANT_MEDIUM.get(), context -> renderer(context, "driver_ant_medium", MEDIUM_FAR));
+        event.registerEntityRenderer(SavannaEntities.DRIVER_ANT_SOLDIER.get(), context -> renderer(context, "driver_ant_soldier", SOLDIER_FAR));
+        event.registerEntityRenderer(SavannaEntities.DRIVER_ANT_QUEEN.get(), context -> renderer(context, "driver_ant_queen", 0.0F));
+    }
+
+    private static <T extends DriverAnt> AntRenderer<T> renderer(EntityRendererProvider.Context context, String name, float far) {
+        ResourceLocation model = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name);
+        AntRenderer<T> renderer = new AntRenderer<>(context, new InsectModel<T>(model));
+        if (far > 0.0F) {
+            renderer.withFarLook(context, InsectModel.farLook(model, model.withSuffix("_far")), far);
+        }
+        return renderer.withScale(InsectSizes.DRIVER_ANT_DRAWN, InsectSizes.DRIVER_ANT_DRAWN);
+    }
+}
