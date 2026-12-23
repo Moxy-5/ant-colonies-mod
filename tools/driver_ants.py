@@ -29,7 +29,7 @@ MODELS = cf.ROOT / 'Blockbench/Driver-ant-films/models'
 SOLDIER_BLOCKS = 0.38                               # her length in the game, jaws and all
 SOLDIER_UNITS = 21.77                               # the same in her model
 PER_BLOCK = SOLDIER_UNITS / SOLDIER_BLOCKS          # stage units in one block
-SIZE = {'soldier': 1.0, 'medium': 0.62, 'small': 0.45, 'grub': 0.72, 'grub_mature': 0.72}
+SIZE = {'soldier': 1.0, 'medium': 0.62, 'small': 0.45, 'grub': 0.72, 'grub_mature': 0.72, 'queen': 2.5}
 SIDE = {'l': 'r', 'r': 'l'}                         # the ant's side -> the file's name for it
 LEGS = ('l1', 'l2', 'l3', 'r1', 'r2', 'r3')
 
@@ -113,7 +113,7 @@ class Body(cf.Actor):
     """An actor read from a Blockbench file."""
 
     def __init__(self, name, at=(0.0, 0.0), yaw=0.0, lift=0.0, label=None, size=None):
-        self.name, self.label, self.size = name, label or name, size or SIZE[name]
+        self.name, self.label, self.size = name, label or name, size or SIZE.get(name, 1.0)
         self.at, self.yaw, self.lift, self.hidden = at, yaw, lift, set()
         self.bones, res, src = read(name)
         self.tw, self.th = res['width'], res['height']

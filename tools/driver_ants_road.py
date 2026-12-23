@@ -126,48 +126,58 @@ def baby():
     ]
 
 
-def shoot(name, out, size=(760, 500), cams=None, black=False, only=None, tag=''):
-    cast, view, at, near, moments = globals()[name]()
+def moments_of(name):
+    """Each moment of a scene with everybody posed and put in place: (number, title, {label: pose}, who is in it)."""
+    cast, *_, moments = globals()[name]()
     by = {a.label: a for a in cast}
+    yield by
+    for n, (title, who) in enumerate(moments):
+        poses, late = {}, []
+        for label, (place, yaw, kw) in who.items():
+            a = by[label]
+            a.yaw, a.lift = yaw, 0.0
+            poses[label] = a.pose(**kw)
+            if isinstance(a, da.Ant) and a.missed:
+                print(name, n + 1, label, 'cannot reach', a.missed)
+            if isinstance(place, str):
+                late.append((label, place))
+            else:
+                a.at = place
+        for label, place in late:
+            if place == 'ground':                       # where she will pick it up: the same spot before and after
+                m = by['medium']
+                keep, m.at = m.at, (0.0, 0.0)
+                j = jaw_point(m, m.pose(**moments[1][1]['medium'][2]), .25)
+                m.at = keep
+                held(by['grub'], poses['grub'], 'fold_0', (0, 2.6, -3.2), j)
+                by['grub'].lift = 0.0
+            elif place == 'feeler':
+                want = feeler_tip(by['soldier'], poses['soldier'], 'l')
+                by[label].at = (0, 0)
+                q = feeler_tip(by[label], poses[label], 'l')
+                by[label].at = (want[0] - q[0], want[2] - q[2])
+                if abs(want[1] - q[1]) > .1:
+                    print(name, n + 1, 'the feelers miss by', round(want[1] - q[1], 2))
+            elif place == 'jaws':
+                held(by['grub'], poses['grub'], 'fold_0', (0, 2.6, -3.2), jaw_point(by['medium'], poses['medium'], .25))
+            else:
+                g = by['grub'].world('fold_7', (0, 1.4, 6.0), poses['grub'])
+                by[label].at = (0, 0)
+                j = jaw_point(by[label], poses[label], .2)
+                by[label].at = (g[0] - j[0], g[2] - j[2])
+        yield n, title, poses, who
+
+
+def shoot(name, out, size=(760, 500), cams=None, black=False, only=None, tag=''):
+    _, view, at, near, _ = globals()[name]()
+    walk = moments_of(name)
+    cast = list(next(walk).values())
     cams = cams or [view]
     with da.stage(cast, cams, at, near, size, black) as s:
         rows = []
-        for n, (title, who) in enumerate(moments):
+        for n, title, poses, who in walk:
             if only and n + 1 not in only:
                 continue
-            poses, late = {}, []
-            for label, (place, yaw, kw) in who.items():
-                a = by[label]
-                a.yaw, a.lift = yaw, 0.0
-                poses[label] = a.pose(**kw)
-                if isinstance(a, da.Ant) and a.missed:
-                    print(name, n + 1, label, 'cannot reach', a.missed)
-                if isinstance(place, str):
-                    late.append((label, place))
-                else:
-                    a.at = place
-            for label, place in late:
-                if place == 'ground':                   # where she will pick it up: the same spot before and after
-                    m = by['medium']
-                    keep, m.at = m.at, (0.0, 0.0)
-                    j = jaw_point(m, m.pose(**moments[1][1]['medium'][2]), .25)
-                    m.at = keep
-                    held(by['grub'], poses['grub'], 'fold_0', (0, 2.6, -3.2), j)
-                    print(name, n + 1, 'the hold is', round(by['grub'].lift, 2), 'above the lying grub')
-                    by['grub'].lift = 0.0
-                elif place == 'feeler':
-                    want = feeler_tip(by['soldier'], poses['soldier'], 'l')
-                    by[label].at = (0, 0)
-                    q = feeler_tip(by[label], poses[label], 'l')
-                    by[label].at = (want[0] - q[0], want[2] - q[2])
-                    print(name, n + 1, 'the feelers miss by', round(want[1] - q[1], 2), 'little one at', by[label].at)
-                elif place == 'jaws':
-                    held(by['grub'], poses['grub'], 'fold_0', (0, 2.6, -3.2), jaw_point(by['medium'], poses['medium'], .25))
-                else:
-                    g = by['grub'].world('fold_7', (0, 1.4, 6.0), poses['grub'])
-                    by[label].at = (0, 0)
-                    j = jaw_point(by[label], poses[label], .2)
-                    by[label].at = (g[0] - j[0], g[2] - j[2])
             hid = {a.label: {b['name'] for b in a.bones} for a in cast if a.label not in who}
             rows.append((title, s.pictures(poses, hidden=hid)))
     w, h = size

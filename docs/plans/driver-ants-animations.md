@@ -112,6 +112,12 @@ Every piece has its reason in the game (a touch, a smell, a load, an order to mo
   is a blur. So guards are still and workers never stop.
 - From a standing player's height they are specks. Rearing up and the white grub show from there; a feeler does not, it is for a crouching player.
 
+## The website
+
+Everything made so far can be seen on one page: https://claude.ai/artifact/8u7qU7Rdk9Zdn9ZmdjnpdP (private to the user until they share it).
+Its files are in `Blockbench/Driver-ant-films/site/`. After a pose, clip or model changes, run `python tools/driver_ants_site.py` to pack
+`ants.json` again, then update the page (index.html, ants.json and the three shedding films). The words are in index.html.
+
 ## To watch out for
 
 - **They are tiny in the game**: the small worker 0.13 of a block, the soldier 0.38, the queen 1.4. Every film also gets one shot at that size
