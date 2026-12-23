@@ -3,6 +3,10 @@
 Planned 22 December 2026; the user said yes to the idea and to the big carpet look. **Nothing is built.** Colony insects are strictly
 real, so what was read in a source and what is Claude's pick are kept apart below.
 
+**Changed since, the same day:** the user found 2,000 ants far too many, and wants colony life first, as animations, before anything goes into the
+game: `docs/plans/driver-ants-animations.md`. The crowd's size below (100 real, 600 drawn) is open again. The models are chosen (Astra's).
+The facts are checked and longer in `docs/research/driver-ants.md`.
+
 ## The first rule: stay out of the Matabele and the termites
 
 The user and Astra are revising the Matabele (`docs/projects/termites-2/Matabele.md` in Astra's copy), and Termites 2.0 is not in
