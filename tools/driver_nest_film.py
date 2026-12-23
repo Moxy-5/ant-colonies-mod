@@ -1,9 +1,9 @@
-"""One film of the driver ants' nest in the game, from the pictures of the two scenes driver_nest_arrival and driver_nest_day.
+"""One film of the driver ants' nest in the game, from the pictures of the two scenes driver_nest_start and driver_nest_life.
 
     python tools/driver_nest_film.py                          run-film/screenshots -> Blockbench/Driver-ant-films/films/nest_in_game.mp4
     python tools/driver_nest_film.py <screenshots> <out.mp4>  other places
 
-Film the scenes first (tools/film.sh once driver_nest_arrival, then driver_nest_day). A scene that was not filmed is left out.
+Film the scenes first (tools/film.sh once driver_nest_start, then driver_nest_life, and keep the pictures of the first: a new launch deletes them). A scene that was not filmed is left out.
 Needs ffmpeg and Pillow, as tools/coat_film.py, whose way of drawing words and piping pictures this is.
 """
 import io
@@ -19,27 +19,18 @@ FPS = 20        # the game's ticks: a "moving" burst plays at real speed
 
 # In the order of the film: the scene, its pictures' names, seconds for each picture (0: a moving part), the words under it.
 PARTS = [
-    ('driver_nest_arrival', r'arrive_wide_0', 3, 'Twenty driver ants and their queen come to a tree'),
-    ('driver_nest_arrival', r'arrive_\d+_near_\d+', 1.5, 'The queen on her way, a picture every three seconds'),
-    ('driver_nest_arrival', r'arrive_moving_near_\d+', 0, 'Beside the queen, at real speed'),
-    ('driver_nest_arrival', r'dig_\d+', 1, 'They dig their nest, a picture every ten seconds'),
-    ('driver_nest_arrival', r'dig_moving_\d+', 0, 'Digging, at real speed'),
-    ('driver_nest_arrival', r'hurried', 2.5, 'The rest of the digging, hurried'),
-    ('driver_nest_arrival', r'walking_in_1', 2.5, 'The queen goes in'),
-    ('driver_nest_arrival', r'home_[ab]_\d+', 3, 'In the room under the tree (lit for the camera)'),
-    ('driver_nest_day', r'day_1_player', 3, 'A nest of 150 behind glass, by day'),
-    ('driver_nest_day', r'day_2_window', 3, 'Day: close at the window'),
-    ('driver_nest_day', r'day_3_queen', 3, 'Day: over the queen'),
-    ('driver_nest_day', r'day_[45]_hole_\w+', 2.5, 'Day: the holes outside'),
-    ('driver_nest_day', r'dusk_1_player', 3, 'Dusk: the hunt sets out'),
-    ('driver_nest_day', r'dusk_2_window', 3, 'Dusk: close at the window'),
-    ('driver_nest_day', r'dusk_moving_\d+', 0, 'Dusk at the window, at real speed'),
-    ('driver_nest_day', r'dusk_3_queen', 3, 'Dusk: over the queen'),
-    ('driver_nest_day', r'dusk_[45]_hole_\w+', 2.5, 'Dusk: the holes outside'),
-    ('driver_nest_day', r'night_1_player', 3, 'Night: from six blocks away'),
-    ('driver_nest_day', r'night_2_window', 3, 'Night: close at the window'),
-    ('driver_nest_day', r'night_3_queen', 3, 'Night: over the queen'),
-    ('driver_nest_day', r'night_[45]_hole_\w+', 2.5, 'Night: the holes outside'),
+    ('driver_nest_start', r'arrive_\d+', 0, 'A queen and twenty workers have come to a tree'),
+    ('driver_nest_start', r'dig_\d+', 0, 'They dig, at real speed'),
+    ('driver_nest_start', r'go_down_\d+', 0, 'The first room is dug (hurried). The queen goes in, twice as fast'),
+    ('driver_nest_start', r'go_in_\d+', 0, 'Down the slope to her place, twice as fast'),
+    ('driver_nest_start', r'fill_\d+', 0, 'The curtain of ants grows over her, twenty times as fast'),
+    ('driver_nest_life', r'day_far_\d+', 0, 'A nest of 150, by day'),
+    ('driver_nest_life', r'day_window_\d+', 0, 'At the window'),
+    ('driver_nest_life', r'day_queen_\d+', 0, 'The queen, and those who press to her'),
+    ('driver_nest_life', r'dusk_hole_\d+', 0, 'Dusk: they set out'),
+    ('driver_nest_life', r'dusk_trail_\d+', 0, 'The trail'),
+    ('driver_nest_life', r'dusk_window_\d+', 0, 'The curtain thins while they hunt'),
+    ('driver_nest_life', r'night_window_\d+', 0, 'Night: they come home with food'),
 ]
 
 

@@ -1,0 +1,58 @@
+# The driver ants' nest lived in by 150: a day behind the glass, then dusk, when they set out and the curtain thins, and the way home with food.
+# One launch for this scene alone, after tools/film/driver_nest_start.film.
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+view 6
+lens 70
+camera 0 -60 5 180 2
+wait 40
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 150 4
+wait 500
+cmd tick freeze
+wait 5
+burst day_far 60 1
+cmd tick unfreeze
+camera 0 -60.35 1.6 180 0
+wait 5
+cmd tick freeze
+wait 5
+burst day_window 160 1
+cmd tick unfreeze
+lens 45
+camera 0.3 -59.9 0.4 185 42
+wait 5
+cmd tick freeze
+wait 5
+burst day_queen 160 1
+cmd tick unfreeze
+cmd time set 11300
+lens 50
+camera -10.2 -54.6 -5.0 318 36
+wait 160
+cmd tick freeze
+wait 5
+burst dusk_hole 140 1
+cmd tick unfreeze
+lens 60
+camera -4 -57.5 5 300 28
+wait 500
+cmd tick freeze
+wait 5
+burst dusk_trail 140 1
+cmd tick unfreeze
+lens 70
+camera 0 -60.35 1.6 180 0
+wait 300
+cmd tick freeze
+wait 5
+burst dusk_window 140 1
+cmd tick unfreeze
+cmd antcolonies driver look
+wait 2400
+cmd tick freeze
+wait 5
+burst night_window 140 1
+cmd tick unfreeze
+cmd antcolonies driver look
+quit
