@@ -121,9 +121,13 @@ public final class TunnelWalk {
     /** The same where the body is now. */
     private double feetNow = FEET;
     private static final double FEET_STEP = 1.0 / 32;
-    private static final int FEET_ROUND = 4;
+    /**
+     * How steeply the feet's way may leave the line to get up a step (blocks for one along it): a long body leans over the
+     * step from farther off, a small one walks up to it and climbs. This over its length, within the two bounds.
+     */
+    private static final double FEET_STEEP = 0.35, FEET_LEAST_STEEP = 1, FEET_MOST_STEEP = 3;
     /** The farthest under the line the feet are looked for (a corner, the hollow before a step). */
-    private static final double FEET_MOST = 0.42;
+    private static final double FEET_MOST = 0.5;
     // --- turning round before it sets off ---
     @Nullable
     private Pose turnFrom;
@@ -375,9 +379,9 @@ public final class TunnelWalk {
     }
 
     /**
-     * How far the soil is under the line, measured from it toward the feet: the nearest within two pixels to each side,
-     * evened out over as much (so never more than there really is). Where there is none it is {@link #FEET}, and so it
-     * comes to be toward the line's two ends, where she stands as outside.
+     * How far the soil is under the line, measured from it toward the feet, and before a step less and less, so that the way
+     * up it is no steeper than {@link #FEET_STEEP} says (so never more than there really is). Where there is none it is
+     * {@link #FEET}, and so it comes to be toward the line's two ends, where she stands as outside.
      */
     private void layFeet(CubeGround ground) {
         int n = (int) Math.ceil(line.length() / FEET_STEP) + 1;
@@ -394,19 +398,16 @@ public final class TunnelWalk {
             double end = Math.min(i, n - 1 - i) * FEET_STEP;
             free[i] = d >= FEET_MOST ? FEET : Math.min(d - 0.006, FEET + Math.max(0, end - BLEND));
         }
-        double[] least = new double[n];
-        for (int i = 0; i < n; i++) {
-            least[i] = free[i];
-            for (int j = Math.max(0, i - FEET_ROUND); j <= Math.min(n - 1, i + FEET_ROUND); j++) {
-                least[i] = Math.min(least[i], free[j]);
-            }
+        double steep = FEET_STEP * (ant.bodyLength() <= 0 ? FEET_LEAST_STEEP : Mth.clamp(FEET_STEEP / ant.bodyLength(), FEET_LEAST_STEEP, FEET_MOST_STEEP));
+        for (int i = 1; i < n; i++) {
+            free[i] = Math.min(free[i], free[i - 1] + steep);
+        }
+        for (int i = n - 2; i >= 0; i--) {
+            free[i] = Math.min(free[i], free[i + 1] + steep);
         }
         feet = new double[n];
         for (int i = 0; i < n; i++) {
-            int from = Math.max(0, i - FEET_ROUND), to = Math.min(n - 1, i + FEET_ROUND);
-            for (int j = from; j <= to; j++) {
-                feet[i] += least[j] / (to - from + 1);
-            }
+            feet[i] = Math.min(free[i], (free[Math.max(0, i - 1)] + free[i] + free[Math.min(n - 1, i + 1)]) / 3);
         }
     }
 
@@ -653,7 +654,7 @@ public final class TunnelWalk {
         // The feet's pace is what is seen, and the line's middle is half a tunnel above them: over an edge they hardly
         // move while the body tips, in a corner they go the longer way round.
         double feet = low(walked + pace, half).distance(low(walked, half));
-        double s = Math.min(line.length(), walked + pace * Mth.clamp(pace / Math.max(1.0E-6, feet), 0.5, 1.3));
+        double s = Math.min(line.length(), walked + pace * Mth.clamp(pace / Math.max(1.0E-6, feet), 0.2, 1.3));
         paceNow = s - walked;
         walked = s;
         double stepped = sidestep(pace > 0 ? Math.min(TO_SIDE, 0.6 * pace) : 0);
