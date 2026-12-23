@@ -837,22 +837,27 @@
    ],
    "beats": [
     {
-     "t": 0.84,
+     "t": 0.78,
      "name": "paw_misses",
      "kind": "event"
     },
     {
-     "t": 0.98,
+     "t": 0.94,
      "name": "cat_slide",
      "kind": "event"
     },
     {
-     "t": 2.24,
+     "t": 2.1,
+     "name": "paw_misses_again",
+     "kind": "event"
+    },
+    {
+     "t": 2.21,
      "name": "cat_slide_again",
      "kind": "event"
     },
     {
-     "t": 3.48,
+     "t": 3.13,
      "name": "paw_sweep",
      "kind": "contact",
      "bone_a": "leg_fr_paw",
@@ -860,17 +865,17 @@
      "max_gap": 1.5
     },
     {
-     "t": 3.88,
+     "t": 3.56,
      "name": "hare_down",
      "kind": "event"
     },
     {
-     "t": 3.74,
+     "t": 3.42,
      "name": "cat_stops",
      "kind": "event"
     },
     {
-     "t": 4.28,
+     "t": 3.88,
      "name": "nape_bite",
      "kind": "contact",
      "bone_a": "jaw",
@@ -878,17 +883,17 @@
      "max_gap": 1.2
     },
     {
-     "t": 5.3,
+     "t": 4.66,
      "name": "hare_still",
      "kind": "event"
     },
     {
-     "t": 5.88,
+     "t": 5.16,
      "name": "hare_let_go",
      "kind": "event"
     },
     {
-     "t": 6.26,
+     "t": 5.52,
      "name": "cat_blows",
      "kind": "event"
     }
