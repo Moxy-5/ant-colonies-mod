@@ -54,8 +54,8 @@ def data(name):
             o, p = out[a.label], cf.as_lab(ps.get(a.label, {}))
             u = 1 / da.PER_BLOCK
             o['at'].append([round(a.at[0] * u, 5), round(a.lift * u, 5), round(a.at[1] * u, 5), round(a.yaw, 2)])
-            for b, (r, q, _) in p.items():
-                o['bones'].setdefault(b, [[0] * 6 for _ in range(i)]).append([*(round(v, 2) for v in r), *(round(v, 3) for v in q)])
+            for b, (r, q, z) in p.items():                                  # (a size of its own, three more numbers, only where a bone has one: wings that unfold)
+                o['bones'].setdefault(b, [[0] * 6 for _ in range(i)]).append([*(round(v, 2) for v in r), *(round(v, 3) for v in q), *(round(v, 3) for v in z if any(abs(w - 1) > 1e-3 for w in z))])
             for b, l in o['bones'].items():
                 if len(l) <= i:
                     l.append([0] * 6)
