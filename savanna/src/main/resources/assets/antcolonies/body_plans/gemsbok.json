@@ -154,7 +154,9 @@
    "animation.gemsbok.stumble",
    "animation.gemsbok.step_up_1000",
    "animation.gemsbok.step_down_1000",
-   "duet_lioness_b"
+   "duet_lioness_b",
+   "duet_lioness_b_flee",
+   "duet_lioness_chase_b"
   ],
   "tuck_ok": [
    "animation.gemsbok.rest_start",
@@ -169,7 +171,9 @@
    "animation.gemsbok.stumble",
    "animation.gemsbok.step_up_1000",
    "animation.gemsbok.step_down_1000",
-   "duet_lioness_b"
+   "duet_lioness_b",
+   "duet_lioness_b_flee",
+   "duet_lioness_chase_b"
   ],
   "feet_up_ok": {
    "animation.gemsbok.rest_start": "*",

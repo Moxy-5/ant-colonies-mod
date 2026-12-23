@@ -239,7 +239,9 @@
    "pant",
    "duet_impala_a",
    "duet_warthog_a",
-   "duet_gemsbok_a"
+   "duet_gemsbok_a",
+   "gallop_hunt",
+   "duet_gemsbok_chase_a"
   ],
   "tuck_ok": [
    "sit_down",
@@ -277,7 +279,9 @@
    "pant",
    "duet_impala_a",
    "duet_warthog_a",
-   "duet_gemsbok_a"
+   "duet_gemsbok_a",
+   "gallop_hunt",
+   "duet_gemsbok_chase_a"
   ],
   "feet_up_ok": {
    "groom": [
@@ -1112,17 +1116,17 @@
    ]
   },
   "lioness_gemsbok_pulldown": {
-   "about": "A lioness hangs on a gemsbok's rump and it stabs back over its shoulder; it turns round to her without hurry and slashes twice, low, over her ears; the second swing carries it round, and she goes in behind it, puts both paws over its back and pulls it over from the side. Made by tools/lioness_gemsbok_duet.py.",
+   "about": "A lioness catches a gemsbok at a full run: she lands on its rump with paws and teeth and is dragged till it stands; it stabs back over its shoulder and turns to fight; she strikes at its face, slips past its swing, pulls it over from the side and holds its neck down with her mouth. Made by tools/lioness_gemsbok_duet.py.",
    "partner": "gemsbok",
    "clip_a": "duet_gemsbok_a",
    "clip_b": "duet_lioness_b",
    "size_a": 0.97,
    "size_b": 1.0,
-   "arena_radius": 90.0,
+   "arena_radius": 100.0,
    "ground": "bodies",
    "water_ok": false,
-   "entry_clip_a": "ambush_freeze",
-   "entry_clip_b": "animation.gemsbok.idle",
+   "entry_clip_a": "gallop_hunt",
+   "entry_clip_b": "duet_lioness_b_flee",
    "exit_clip_a": "pant",
    "exit_clip_b": "duet_lioness_b_dead",
    "soft_bones": [
@@ -1139,62 +1143,119 @@
    ],
    "beats": [
     {
-     "t": 0.75,
-     "name": "it looks at her",
+     "t": 0.3,
+     "name": "she lands on its rump at the run",
      "kind": "event"
     },
     {
-     "t": 2.7,
-     "name": "she hangs on its rump",
+     "t": 0.95,
+     "name": "paws and teeth in its rump",
      "kind": "contact",
      "bone_a": "leg_fr_paw",
      "bone_b": "hips",
      "max_gap": 2.5
     },
     {
-     "t": 3.22,
+     "t": 1.25,
      "name": "the swords go back",
      "kind": "event"
     },
     {
-     "t": 4.2,
+     "t": 2.1,
      "name": "it turns round to her",
      "kind": "event"
     },
     {
-     "t": 5.57,
+     "t": 3.2,
      "name": "the first slash, over her ears",
      "kind": "event"
     },
     {
-     "t": 6.74,
+     "t": 4.0,
+     "name": "she strikes at its face",
+     "kind": "event"
+    },
+    {
+     "t": 4.35,
      "name": "the second slash",
      "kind": "event"
     },
     {
-     "t": 8.95,
+     "t": 6.3,
      "name": "the tree",
      "kind": "contact",
      "bone_a": "leg_fr_paw",
-     "bone_b": "hips",
+     "bone_b": "body",
      "max_gap": 2.5
     },
     {
-     "t": 9.33,
+     "t": 6.7,
      "name": "down, dust",
      "kind": "event"
     },
     {
-     "t": 9.95,
-     "name": "a paw on the swords",
+     "t": 7.7,
+     "name": "teeth in its neck",
      "kind": "contact",
-     "bone_a": "leg_fl_paw",
-     "bone_b": "horns",
+     "bone_a": "jaw",
+     "bone_b": "neck_mid",
      "max_gap": 2.5
     },
     {
-     "t": 11.5,
+     "t": 10.1,
+     "name": "still holding it down",
+     "kind": "contact",
+     "bone_a": "jaw",
+     "bone_b": "neck_mid",
+     "max_gap": 2.5
+    },
+    {
+     "t": 10.55,
      "name": "she lets go",
+     "kind": "event"
+    }
+   ]
+  },
+  "lioness_gemsbok_chase": {
+   "about": "The lioness runs a gemsbok down: she gains, her paw goes by behind its tail, it breaks off to the right and she shoots past, cuts the corner and has it again. Ends where lioness_gemsbok_pulldown begins. Made by tools/lioness_gemsbok_chase.py.",
+   "partner": "gemsbok",
+   "clip_a": "duet_gemsbok_chase_a",
+   "clip_b": "duet_lioness_chase_b",
+   "size_a": 0.97,
+   "size_b": 1.0,
+   "arena_radius": 278.0,
+   "ground": "bodies",
+   "water_ok": false,
+   "entry_clip_a": "gallop_hunt",
+   "entry_clip_b": "duet_lioness_b_flee",
+   "exit_clip_a": "gallop_hunt",
+   "exit_clip_b": "duet_lioness_b_flee",
+   "soft_bones": [
+    "leg_fl_2",
+    "leg_fr_2",
+    "jaw",
+    "nose",
+    "ear_left",
+    "ear_right",
+    "ear_l",
+    "ear_r",
+    "tail_mid",
+    "tail_tip"
+   ],
+   "beats": [
+    {
+     "t": 0.45,
+     "name": "it looks for her",
+     "kind": "event"
+    },
+    {
+     "t": 1.25,
+     "name": "her paw goes by",
+     "kind": "event"
+    },
+    {
+     "t": 1.55,
+     "name": "she shoots past",
      "kind": "event"
     }
    ]
