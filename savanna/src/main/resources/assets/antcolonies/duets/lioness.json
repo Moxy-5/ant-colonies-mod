@@ -1,7 +1,7 @@
 {
  "format": 1,
  "animal": "lioness",
- "fingerprint": "1057544696f45e56",
+ "fingerprint": "493b3f02820e3c49",
  "duets": {
   "lioness_impala_catch": {
    "partner": "impala",
@@ -5011,8 +5011,6 @@
     12,
     1,
     13,
-    2,
-    -12,
     2,
     -11,
     2,
