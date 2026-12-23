@@ -77,6 +77,8 @@ public final class DriverHome {
         @Nullable
         UUID carrier;
         long carrierUntil;
+        /** Nobody found a way to it just now: until then nobody tries again. */
+        long restUntil;
         /** What the players see of it. Never saved. */
         @Nullable
         SoilPile shown;
@@ -116,9 +118,15 @@ public final class DriverHome {
     private final List<Pile> piles = new ArrayList<>();
     private final List<Place> places = new ArrayList<>();
     /** The ants on their way to the heap with a load, and until when we wait to hear of them. */
-    private final Map<UUID, Long> carrying = new HashMap<>();
+    private final Map<UUID, Load> carrying = new HashMap<>();
+    /** What an ant has in her jaws, and until when nobody asks after her (below 0: not set yet, the game was loaded). */
+    private record Load(BlockState soil, int cubes, long until) {
+    }
     /** Since when the queen has found no way to her finished room (0: she has one). */
     private long shutOutSince;
+    private Vec3 queenWasAt = Vec3.ZERO;
+    /** For how many seconds something that can be dug has shut the cell they would dig from. */
+    private int shut;
     /** How each job stands, as looked at last (once a second, and after each strike). */
     private State[] states = {};
     private long lookedAt = Long.MIN_VALUE;
@@ -176,6 +184,7 @@ public final class DriverHome {
                 int cubes = DriverSoil.finish(level, job);
                 if (cubes > 0) {
                     soils.merge(soil, cubes, Integer::sum);
+                    dug += cubes;
                 }
             }
         }
@@ -195,7 +204,6 @@ public final class DriverHome {
                 Map.Entry<BlockState, Integer> e = it.next();
                 int some = Math.min(e.getValue(), 3 * LOAD);
                 int hole = stage > 0 && turn++ % 3 == 2 ? 1 - plan.firstHole() : plan.firstHole();
-                dug += some;
                 laid += some - heap.pourAll(level, plan.mouth(hole), e.getKey(), some, random);
                 if (e.getValue() <= some) {
                     it.remove();
@@ -227,6 +235,7 @@ public final class DriverHome {
         }
         if (wasAway) {
             wasAway = false;
+            askAfterCarriers(level, true);
             cutNow(level, colony.getMemberCount());
         }
         long now = level.getGameTime();
@@ -235,7 +244,7 @@ public final class DriverHome {
                 leave(place);
             }
         }
-        carrying.values().removeIf(until -> until < now);
+        askAfterCarriers(level, false);
         noWayTo.values().removeIf(until -> until < now);
         for (Pile pile : piles) {
             if (pile.carrier != null && pile.carrierUntil < now) {
@@ -247,6 +256,7 @@ public final class DriverHome {
             show(level, pile);
         }
         tellNest(level);
+        openTheWay(level);
         freeTheCaught(level);
         letTheQueenIn(level);
     }
@@ -350,6 +360,22 @@ public final class DriverHome {
     /** What a job still waits for: the finished cell it is dug from. */
     private boolean within(ServerLevel level, Job job) {
         return Nest.isDugOut(level, DriverFace.approach(plan, job)) || DriverSite.isFree(level, DriverFace.approach(plan, job));
+    }
+
+    /** Soil somebody put into the very cell they would dig from (the hole's mouth) comes loose after a while: else all would wait for good. */
+    private void openTheWay(ServerLevel level) {
+        BlockPos at = null;
+        if (openJobs(level).isEmpty()) {
+            for (int i = 0; i < jobs.size() && jobs.get(i).stage() <= stage() && at == null; i++) {
+                BlockPos cell = states[i] == State.OPEN ? DriverFace.approach(plan, jobs.get(i)) : null;
+                at = cell != null && !within(level, jobs.get(i)) && DriverSite.isSoil(level.getBlockState(cell)) ? cell : null;
+            }
+        }
+        shut = at == null ? 0 : shut + 1;
+        if (shut > 10) {
+            shut = 0;
+            level.destroyBlock(at, !(level.getBlockState(at).getBlock() instanceof com.antcolonies.cubes.CutSoilBlock));
+        }
     }
 
     /** The jobs that can be dug now, first ones first. */
@@ -580,7 +606,7 @@ public final class DriverHome {
                 break;
             }
             boolean over = states[pile.job] != State.OPEN || jobs.get(pile.job).stage() > stage();
-            if (pile.carrier == null && (pile.cubes >= LOAD || over && pile.cubes > 0) && (best == null || pile.cubes > best.cubes)) {
+            if (pile.carrier == null && pile.restUntil < now && (pile.cubes >= LOAD || over && pile.cubes > 0) && (best == null || pile.cubes > best.cubes)) {
                 best = pile;
             }
         }
@@ -643,6 +669,11 @@ public final class DriverHome {
         }
     }
 
+    /** She has found no way to it: it lies a while. */
+    void outOfReach(ServerLevel level, Pile pile) {
+        pile.restUntil = level.getGameTime() + 200;
+    }
+
     /** She lifts a load off the pile. How many cubes it is. */
     int lift(ServerLevel level, Pile pile, DriverAntEntity ant) {
         int load = Math.min(LOAD * pace, pile.cubes);
@@ -654,14 +685,39 @@ public final class DriverHome {
             hide(pile);
         }
         if (load > 0) {
-            carries(level, ant);
+            carrying.put(ant.getUUID(), new Load(pile.soil, load, level.getGameTime() + 2 * KEPT));
         }
         changed(level);
         return load;
     }
 
     void carries(ServerLevel level, DriverAntEntity ant) {
-        carrying.put(ant.getUUID(), level.getGameTime() + 2 * KEPT);
+        carrying.computeIfPresent(ant.getUUID(), (id, load) -> new Load(load.soil, load.cubes, level.getGameTime() + 2 * KEPT));
+    }
+
+    /** How many cubes of ours she has in her jaws; 0: none that is not on the heap already. */
+    int loadOf(DriverAntEntity ant) {
+        Load load = carrying.get(ant.getUUID());
+        return load == null ? 0 : load.cubes;
+    }
+
+    /** Loads whose ant has died, or is only a number now: that soil comes to the heap all the same. {@code all}: whoever is not here now. */
+    private void askAfterCarriers(ServerLevel level, boolean all) {
+        long now = level.getGameTime();
+        for (Map.Entry<UUID, Load> e : List.copyOf(carrying.entrySet())) {
+            Load load = e.getValue();
+            if (load.until >= now && !all) {
+                continue;
+            }
+            boolean hers = level.getEntity(e.getKey()) instanceof DriverAntEntity ant && ant.isAlive() && ant.getCarriedBlock() != null;
+            if (hers || load.until < 0 && !all) {
+                carrying.put(e.getKey(), new Load(load.soil, load.cubes, now + 2 * KEPT));
+            } else {
+                carrying.remove(e.getKey());
+                heading.remove(e.getKey());
+                leaves(level, load.soil, load.cubes);
+            }
+        }
     }
 
     /** She has let go of her load, or lost it. */
@@ -826,10 +882,12 @@ public final class DriverHome {
                 continue;
             }
             seen.add(ant.getUUID());
-            if (caught.merge(ant.getUUID(), 1, Integer::sum) >= CAUGHT) {
+            int seconds = caught.merge(ant.getUUID(), 1, Integer::sum);
+            if (seconds >= CAUGHT) {
                 boolean below = cell.getY() < plan.ground().getY() - 1;
                 Vec3 to = below ? nearestFloor(ant.position()) : besideHer(map, cell);
-                if (to == null) {
+                // (first she walks out of there by herself, if the legs know a way)
+                if (to == null || seconds < 2 * CAUGHT && (!ant.getNavigator().isDone() || ant.getNavigator().moveTo(BlockPos.containing(to), 1.0))) {
                     continue;
                 }
                 com.antcolonies.savanna.SavannaMod.LOGGER.info("[driver nest] an ant was caught at {} and is set on the floor at {}", cell.toShortString(), to);
@@ -845,10 +903,11 @@ public final class DriverHome {
     /** Her room is ready and something has closed her way to it for a minute: she goes on from the hole's mouth. */
     private void letTheQueenIn(ServerLevel level) {
         com.antcolonies.entity.AbstractAntEntity queen = colony == null || !roomReady() ? null : colony.getQueen(level);
-        if (queen == null || !queen.getNavigator().hasFailed() || queen.position().distanceTo(plan.queenPlace()) < 1.5) {
+        if (queen == null || queen.position().distanceTo(plan.queenPlace()) < 1.5) {
             shutOutSince = 0;
-        } else if (shutOutSince == 0) {
+        } else if (shutOutSince == 0 || queen.position().distanceTo(queenWasAt) > 1.0) { // (she comes on)
             shutOutSince = level.getGameTime();
+            queenWasAt = queen.position();
         } else if (level.getGameTime() - shutOutSince > 1200) {
             shutOutSince = 0;
             Vec3 to = Vec3.atBottomCenterOf(plan.mouth(plan.firstHole()));
@@ -987,7 +1046,8 @@ public final class DriverHome {
         heap = new DriverHeap(plan, List.of(new BlockPos(9, 60, 3)));
         piles.add(new Pile(1, 1, new Vec3(5.5, 57.0, 3.5), 9, Blocks.DIRT.defaultBlockState()));
         behindGlass.put(new BlockPos(5, 57, 4), Blocks.DIRT.defaultBlockState());
-        dug = 30;
+        carrying.put(new UUID(1, 2), new Load(Blocks.DIRT.defaultBlockState(), 5, 100));
+        dug = 35;
         laid = 21;
     }
 
@@ -1015,6 +1075,15 @@ public final class DriverHome {
             list.add(t);
         }
         home.put("Piles", list);
+        ListTag loads = new ListTag();
+        carrying.forEach((ant, load) -> {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("Ant", ant);
+            t.putInt("Cubes", load.cubes);
+            t.put("Soil", NbtUtils.writeBlockState(load.soil));
+            loads.add(t);
+        });
+        home.put("Loads", loads);
         ListTag glass = new ListTag();
         behindGlass.forEach((pos, soil) -> {
             CompoundTag t = new CompoundTag();
@@ -1051,6 +1120,13 @@ public final class DriverHome {
             if (p.getInt("Job") >= 0 && p.getInt("Job") < jobs.size() && p.getInt("Cubes") > 0) {
                 piles.add(new Pile(p.getInt("Job"), p.getInt("Half") & 1, new Vec3(p.getDouble("X"), p.getDouble("Y"), p.getDouble("Z")), p.getInt("Cubes"),
                         DriverSoil.loose(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), p.getCompound("Soil")))));
+            }
+        }
+        carrying.clear();
+        for (Tag t : home.getList("Loads", Tag.TAG_COMPOUND)) {
+            CompoundTag l = (CompoundTag) t;
+            if (l.hasUUID("Ant") && l.getInt("Cubes") > 0) {
+                carrying.put(l.getUUID("Ant"), new Load(DriverSoil.loose(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), l.getCompound("Soil"))), l.getInt("Cubes"), -1));
             }
         }
         behindGlass.clear();

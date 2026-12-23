@@ -64,6 +64,12 @@ final class DriverHeap {
     static DriverHeap round(ServerLevel level, DriverPlan plan) {
         List<BlockPos> bases = new ArrayList<>();
         Set<Long> way = queensWay(level, plan);
+        Set<BlockPos> dug = new HashSet<>(plan.dug().keySet());     // (nothing on the slopes, however the land lies)
+        for (int hole = DriverPlan.LEFT; hole <= DriverPlan.RIGHT; hole++) {
+            for (int n = 0; n <= plan.ramps(hole); n++) {
+                dug.add(plan.ramp(hole, n).above(2));
+            }
+        }
         int far = (int) Math.ceil(OUTER) + 1;
         for (int x = -far; x <= far; x++) {
             for (int z = -far; z <= far; z++) {
@@ -81,7 +87,7 @@ final class DriverHeap {
                     }
                     BlockState ground = level.getBlockState(under);
                     if (ground.isCollisionShapeFullBlock(level, under)) {
-                        if (!DriverSite.isWood(ground)) {
+                        if (!DriverSite.isWood(ground) && takesSoil(level.getBlockState(cell)) && !dug.contains(cell) && !dug.contains(cell.above())) {
                             bases.add(cell);
                         }
                         break;
@@ -170,7 +176,12 @@ final class DriverHeap {
     /** Only soil counts as heap: a block somebody set there makes the place full. */
     private static long soilAt(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof CutSoilBlock ? CutSoils.remaining(level, pos) : DriverSite.isFree(level, pos) ? CubeMask.EMPTY : CubeMask.FULL;
+        return state.getBlock() instanceof CutSoilBlock ? CutSoils.remaining(level, pos) : takesSoil(state) ? CubeMask.EMPTY : CubeMask.FULL;
+    }
+
+    /** Air, or a plant that gives way: soil can lie there. A flower, a twig or a torch stays, and the heap goes round it. */
+    private static boolean takesSoil(BlockState state) {
+        return state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty();
     }
 
     /**

@@ -558,6 +558,7 @@ astarvingantcolonyawaylosesitsyounganditsqueen 0.58
 astarvinghiveleaveswhole 0.01
 astarvingtermitepairawaydiewhentheirlandloads 0.24
 astarvingworkerslowsdownanddies 0.40
+astoneintheroomstopsnobody 0.69
 astooptheharehearsendsinastrikeatemptyground 0.02
 astrandedsharkflopsbackintothewater 0.00
 astrandedsharksuffocatesslowly 0.00
@@ -698,7 +699,6 @@ dragonflyfliesbeatsoveritswaterandperchesbyit 0.63
 dragonflypointsitstailatthesunatmidday 0.12
 dragonflyroostsstillatnight 0.62
 driedpanslieonthedeadwoodflats 5.03
-driverantshatchfromtheireggsandkeeptheirsizeoverasave 0.04
 driverantshatchfromtheireggsandkeeptheirsizeoverasave 0.01
 driverantsofeverysizeclimbapillarandcomedown 0.04
 drygrassdriesoutandtermitesonlyeatitdry 0.00
@@ -992,6 +992,7 @@ thecrickethunkersthennipsandrunswhentouched 0.55
 thecrocodileleavestheplayersownanimalsalone 0.00
 thecrocodiletakesthesavannasanimalsbutleavesaherditsbreeders 0.00
 thedeadarecarriedoutandtheparalysedcarriedin 0.11
+thedigginggoesonafterasaveinthemiddleofit 0.50
 thedigsmarksfallonitsblocks 0.00
 thedriverantqueenisnotcaughtbyasmalltunnel 0.02
 thedrygroundsaresoilandonlytheturfisgrassground 0.00
@@ -1076,6 +1077,7 @@ treeblocksplaceandbranchesjoin 0.00
 trufflescomeupintherain 0.00
 tunnelblocksjoinupontheirown 0.00
 turfisaskedonlyoflandthatismade 0.01
+twentydigthefirstroomandthequeenliesinit 0.37
 twobachelorssparinplayafterthemiddayrest 0.00
 twocubsboxandflipaduet 0.76
 twocubswrestleaduetandgobacktotheirbeds 1.76

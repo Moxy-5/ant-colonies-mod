@@ -73,7 +73,11 @@ public final class DriverHaulGoal extends Goal {
             return false;
         }
         if (loaded) {
-            return true;
+            if (home.loadOf(ant) > 0) {
+                return true;
+            }
+            ant.setCarriedBlock(null);              // (that soil was brought to the heap while she was away)
+            return false;
         }
         if (home.isAtPlace(ant.getUUID())) {
             return false;                           // (she digs; when the pile is in her way she says so herself)
@@ -104,12 +108,12 @@ public final class DriverHaulGoal extends Goal {
         noWay.clear();
         asked = 0;
         if (ant.getCarriedBlock() != null) {
-            home.carries((ServerLevel) ant.level(), ant);
+            cubes = home.loadOf(ant);
             toHeap((ServerLevel) ant.level());
         } else {
             cubes = DriverHome.LOAD;
             go(Do.WALK);
-            ant.getNavigator().moveTo(cellOf(pile), 1.0);
+            toPile();
         }
     }
 
@@ -142,6 +146,14 @@ public final class DriverHaulGoal extends Goal {
         return DriverFace.approach(home.plan(), home.job(of.job));
     }
 
+    private void toPile() {
+        BlockPos cell = cellOf(pile);
+        if (!ant.getNavigator().moveTo(cell, 1.0) && !near(cell)) {
+            home.outOfReach((ServerLevel) ant.level(), pile);
+            over = true;
+        }
+    }
+
     private boolean near(BlockPos cell) {
         return Math.abs(ant.getX() - cell.getX() - 0.5) < 0.75 && Math.abs(ant.getZ() - cell.getZ() - 0.5) < 0.75 && Math.abs(ant.getY() - cell.getY()) < 1.1;
     }
@@ -165,7 +177,7 @@ public final class DriverHaulGoal extends Goal {
                 } else if (ticks > WALK_MOST) {
                     over = true;
                 } else if (ant.getNavigator().isDone() && ticks % 20 == 0) {
-                    ant.getNavigator().moveTo(cell, 1.0);
+                    toPile();
                 }
             }
             case STEP -> {
@@ -220,7 +232,7 @@ public final class DriverHaulGoal extends Goal {
                 boolean backed = ticks > 6 && DriverStep.isAt(ant, behind, 0.03) || ticks > 24;
                 if (!backed) {
                     DriverStep.toward(ant, behind, STEP * 0.5);
-                } else if (ant.blockPosition().equals(cell) || near(cell) && ticks > STEP_MOST) {
+                } else if (ant.blockPosition().equals(cell) || near(cell) && ticks > STEP_MOST || ticks > 2 * STEP_MOST) {
                     pile = null;
                     toHeap(level);
                 } else {
@@ -300,15 +312,18 @@ public final class DriverHaulGoal extends Goal {
     private void toHeap(ServerLevel level) {
         go(Do.CARRY);
         home.carries(level, ant);
-        for (int tries = 0; tries < 4; tries++) {
+        for (int tries = 0; tries < 4;) {
             heapAt = home.heap().next(level, home.plan().mouth(home.nearerHole(ant.position())), b -> !noWay.contains(b) && home.sharesHeap(ant.getUUID(), b));
             if (heapAt == null) {
                 return;
             }
             List<BlockPos> stands = new ArrayList<>(stands(level));
-            if (!stands.isEmpty() && ant.getNavigator().moveTo(stands, 1.0)) {
-                home.heapFor(ant.getUUID(), heapAt);
-                return;
+            if (!stands.isEmpty()) {                // (in the midst of the loose soil nobody can stand: on to the next)
+                tries++;
+                if (ant.getNavigator().moveTo(stands, 1.0)) {
+                    home.heapFor(ant.getUUID(), heapAt);
+                    return;
+                }
             }
             noWay.add(heapAt);
         }
