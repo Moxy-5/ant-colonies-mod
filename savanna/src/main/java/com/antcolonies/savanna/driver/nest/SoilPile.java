@@ -49,7 +49,7 @@ public final class SoilPile extends Entity {
     /** The server: when it goes, 0: when whoever put it there says so. */
     private int left;
     private int untouched;
-    private int message;
+    private int message, brokeAt = -100;
 
     // --- what a player's game draws ---
     /** A bit of soil on its way: from, to, how high its way bends, when it sets off and lands (this entity's ticks), how big (blocks). */
@@ -121,6 +121,7 @@ public final class SoilPile extends Entity {
         tag.put("Stand", floats(stand.x - getX(), stand.z - getZ(), floor - getY()));
         tag.putInt("Soil", net.minecraft.world.level.block.Block.getId(soil));
         entityData.set(DATA_BREAK, tag);
+        brokeAt = tickCount;
         untouched = 0;
     }
 
@@ -144,6 +145,11 @@ public final class SoilPile extends Entity {
             list.add(FloatTag.valueOf((float) v));
         }
         return list;
+    }
+
+    /** The server: crumbs fly onto it just now. */
+    boolean throwsNow() {
+        return tickCount - brokeAt < 30;
     }
 
     // ---------------------------------------------------------------- the players' side

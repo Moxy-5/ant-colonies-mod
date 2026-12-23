@@ -121,7 +121,8 @@ public final class DriverHome {
     private Set<BlockPos> told = Set.of();
     private boolean wasAway;
     /** Cubes dug and cubes laid on the heap, ever (for the command, and a test that no soil is lost). */
-    private int dug, laid;
+    private int dug, laid, lost;
+    private final Map<UUID, BlockPos> heading = new HashMap<>();
     private final Map<UUID, Integer> caught = new HashMap<>();
     /** Soil the window took the place of, to be put back before it is dug ({@link DriverWindow}). */
     private final Map<BlockPos, BlockState> behindGlass = new HashMap<>();
@@ -559,6 +560,45 @@ public final class DriverHome {
         return best;
     }
 
+    /** The digger clears the pile in her way herself. */
+    void takePileOf(ServerLevel level, DriverAntEntity ant, Pile pile) {
+        pile.carrier = ant.getUUID();
+        pile.carrierUntil = level.getGameTime() + KEPT;
+    }
+
+    boolean isAtPlace(UUID ant) {
+        return places.stream().anyMatch(p -> p.digger.equals(ant));
+    }
+
+    boolean isComingForAPile(UUID ant) {
+        return piles.stream().anyMatch(p -> ant.equals(p.carrier));
+    }
+
+    /** Which open hole is nearer from here. */
+    int nearerHole(Vec3 from) {
+        int first = plan.firstHole(), other = 1 - first;
+        return holeOpen(other) && plan.mouth(other).distToCenterSqr(from) < plan.mouth(first).distToCenterSqr(from) ? other : first;
+    }
+
+    /** Where on the heap a carrier goes: each to a place of her own, so that they spread out over it. */
+    void heapFor(UUID ant, BlockPos base) {
+        heading.put(ant, base);
+    }
+
+    boolean sharesHeap(UUID ant, BlockPos base) {
+        return heading.entrySet().stream().noneMatch(e -> !e.getKey().equals(ant) && carrying.containsKey(e.getKey()) && e.getValue().equals(base));
+    }
+
+    /** Soil that found no way to the heap. */
+    void lost(int cubes) {
+        lost += cubes;
+    }
+
+    /** Tests hurry the side steps too. */
+    double stepPace() {
+        return pace;
+    }
+
     boolean isFor(Pile pile, DriverAntEntity ant) {
         return piles.contains(pile) && ant.getUUID().equals(pile.carrier);
     }
@@ -592,6 +632,7 @@ public final class DriverHome {
 
     /** She has let go of her load, or lost it. */
     void carriesNoMore(DriverAntEntity ant) {
+        heading.remove(ant.getUUID());
         carrying.remove(ant.getUUID());
     }
 
@@ -793,9 +834,9 @@ public final class DriverHome {
                 + (roomReady() ? "; the room is ready" : "");
     }
 
-    /** For the tests: cubes dug, on piles, and laid on the heap. */
+    /** For the tests: cubes dug, on piles, laid on the heap, and lost. */
     public int[] soilCount() {
-        return new int[] {dug, piles.stream().mapToInt(p -> p.cubes).sum(), laid};
+        return new int[] {dug, piles.stream().mapToInt(p -> p.cubes).sum(), laid, lost};
     }
 
     // ---------------------------------------------------------------- the window
