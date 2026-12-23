@@ -83,7 +83,8 @@ public final class CurtainCommands {
         level.addFreshEntity(curtain);
         // she lies along the room, her head to the left as one looks in
         float along = front.getClockWise().toYRot();
-        queen.moveTo(middle.x, middle.y, middle.z, along, 0.0F);
+        Vec3 forward = Vec3.atLowerCornerOf(front.getClockWise().getNormal()).scale(0.33);     // (her place is under her chest)
+        queen.moveTo(middle.x + forward.x, middle.y, middle.z + forward.z, along, 0.0F);
         queen.setYBodyRot(along);
         queen.setYHeadRot(along);
         queen.setNoAi(true);

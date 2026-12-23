@@ -51,7 +51,7 @@ final class AntMesh implements AutoCloseable {
     /** Where the shader looks for the next frame's corners and normals. */
     private static final int NEXT = 6, NEXT_NORMAL = 7;
     /** The places of the corners' colour and light among the format's parts (Position, Color, UV0, UV1, UV2, Normal). */
-    private static final int COLOR = 1, LIGHT = 4;
+    private static final int COLOR = 1, WHITE = 3, LIGHT = 4;
 
     /** A pose: its first frame, how many, and the seconds they last. */
     record Clip(int first, int count, float seconds, boolean loop) {
@@ -349,6 +349,7 @@ final class AntMesh implements AutoCloseable {
         buffer.bind();
         if (tinted) {
             GL20C.glDisableVertexAttribArray(COLOR);
+            GL20C.glDisableVertexAttribArray(WHITE);
         } else {
             GL20C.glEnableVertexAttribArray(COLOR);
         }
@@ -359,6 +360,8 @@ final class AntMesh implements AutoCloseable {
     void draw(int frame, int count, int light, float tint) {
         if (tint >= 0.0F) {
             GL20C.glVertexAttrib4f(COLOR, tint, tint, tint, 1.0F);
+            // no shine of our own here: a tenth of the game's white (its creatures' flash) keeps black ants from being holes in the picture
+            org.lwjgl.opengl.GL30C.glVertexAttribI2i(WHITE, Math.round(2.0F * tint), 10);
         }
         org.lwjgl.opengl.GL30C.glVertexAttribI2i(LIGHT, light & 0xFFFF, light >>> 16);
         GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, count * 6, RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS).type().asGLType, 0L,

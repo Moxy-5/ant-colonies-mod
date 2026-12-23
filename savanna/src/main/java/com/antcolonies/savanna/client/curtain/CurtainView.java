@@ -46,7 +46,6 @@ final class CurtainView {
     /** Game time of the last shiver's start, and where it came from. */
     double shiverAt = -1.0E9;
     final Vector3f shiverFrom = new Vector3f();
-    private float shiverNear;
 
     CurtainView(LivingCurtain curtain) {
         this.curtain = curtain;
@@ -118,24 +117,41 @@ final class CurtainView {
     void shiver(double when, Vector3f from) {
         if (when - shiverAt > 40) {
             shiverAt = when;
-            shiverFrom.set(from);
-            shiverNear = Float.MAX_VALUE;
-            for (Slot s : plan.slots) {
-                shiverNear = Math.min(shiverNear, s.at().distance(from));
+            // it begins at the ant nearest to who came
+            float nearest = Float.MAX_VALUE;
+            for (Slot s : plan.slots.subList(0, Math.min(curtain.hangingNow(), plan.slots.size()))) {
+                if (s.at().distanceSquared(from) < nearest) {
+                    nearest = s.at().distanceSquared(from);
+                    shiverFrom.set(s.at());
+                }
             }
         }
     }
 
-    /** How hard the shiver has an ant at {@code at} just now: 0 to 1. */
-    float shiver(Vector3f at, double now) {
-        float since = (float) ((now - shiverAt) / 20.0);
-        if (since < 0 || since > 6.0F) {
+    /** How long the shiver has been where {@code at} is (seconds, under 0: not yet there). */
+    private float since(Vector3f at, double now) {
+        double since = (now - shiverAt) / 20.0;
+        return since < 0 || since > 8.0 ? -1.0F : (float) since - at.distance(shiverFrom) / plan.motion.shiverSpeed();
+    }
+
+    /** It dies out with the way it has gone. */
+    private float left(Vector3f at) {
+        return Math.max(0.0F, 1.0F - at.distance(shiverFrom) / plan.motion.shiverReach());
+    }
+
+    /** How hard an ant at {@code at} trembles just now: 0 to 1. */
+    float shake(Vector3f at, double now) {
+        float x = since(at, now) / plan.motion.shiverSeconds();
+        return x < 0 || x >= 1 ? 0.0F : Mth.sin(Mth.PI * (float) Math.pow(x, 0.45)) * left(at);
+    }
+
+    /** How far the mass has drawn itself in there: quick to come, slow to go. */
+    float drawnIn(Vector3f at, double now) {
+        float u = since(at, now) / plan.motion.slow();
+        if (u < 0 || u >= 1) {
             return 0.0F;
         }
-        // a band runs over the mass from the side the fright comes from; behind it the ants are quiet again
-        since -= Math.max(0.0F, at.distance(shiverFrom) - shiverNear) / plan.motion.shiverSpeed();
-        float lasts = 3.0F * plan.motion.shiverWidth() / plan.motion.shiverSpeed();
-        return since <= 0 || since >= lasts ? 0.0F : Mth.sin(Mth.PI * Mth.sqrt(since / lasts));
+        return left(at) * (u < 0.12F ? Mth.sin(u / 0.12F * Mth.HALF_PI) : Mth.square(Mth.cos((u - 0.12F) / 0.88F * Mth.HALF_PI)));
     }
 
     /** Whether the eye can see any of some points about the mass past the blocks that hide things. */

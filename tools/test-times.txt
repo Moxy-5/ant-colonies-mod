@@ -554,6 +554,7 @@ astooptheharehearsendsinastrikeatemptyground 0.02
 astrandedsharkflopsbackintothewater 0.00
 astrandedsharksuffocatesslowly 0.00
 astrayedcowandcalfwalkbacktotheirbull 0.01
+astruckdriverantrunsoffonceshelands 0.01
 asummonedbuffalonexttoaherdtakesitshome 0.05
 asummonedlionjoinsaprideanditscoatsurvivesasave 0.10
 asunbeetleasleepisstalkedunnoticed 0.61
@@ -686,6 +687,8 @@ dragonflyfliesbeatsoveritswaterandperchesbyit 0.63
 dragonflypointsitstailatthesunatmidday 0.12
 dragonflyroostsstillatnight 0.62
 driedpanslieonthedeadwoodflats 5.03
+driverantshatchfromtheireggsandkeeptheirsizeoverasave 0.01
+driverantsofeverysizeclimbapillarandcomedown 0.04
 drygrassdriesoutandtermitesonlyeatitdry 0.00
 drygrasseatenbyaholeleavesbaregroundandgrowsback 0.43
 drywallowsitescomeabout150blocksapartonopensavanna 0.11

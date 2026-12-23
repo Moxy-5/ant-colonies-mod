@@ -256,7 +256,7 @@ public final class CurtainMotion {
     }
 
     /** Of every so many ants one more is on her way through: out of a hole, over the curtain and off again (Claude's pick). */
-    public static final int PASSING = 18;
+    public static final int PASSING = 30;
 
     /** The {@code i}th of those who come and go all the time; places her at {@code now}. Returns whose size she has. */
     public Slot passing(int i, double now, Spot spot) {
@@ -278,13 +278,40 @@ public final class CurtainMotion {
         }
         passing(slot, i, t - turn * round, spot);
         if (fled && spot.gait != Gait.GONE) {
-            flees(slot, i, (float) ((now - state.dropAt()) / 20.0), spot);
+            flees(slot.size(), i, (float) ((now - state.dropAt()) / 20.0), spot);
         }
         return slot;
     }
 
+    /** The {@code i}th of those who climb about over the mass ({@link CurtainPlan#climbers}); null when there are fewer. */
+    public CurtainPlan.Climber climber(int i, double now, Spot spot) {
+        spot.gait = Gait.GONE;
+        boolean fled = state.dropping() && now >= state.dropAt();
+        var some = plan.climbers.floorEntry(Math.min(state.from(), state.to()));
+        if (some == null || i >= some.getValue().size()) {
+            return null;
+        }
+        CurtainPlan.Climber her = some.getValue().get(i);
+        double round = climbed(her, i, fled ? state.dropAt() : now);
+        her.at(round, spot.at, spot.turn);
+        if (state.missing() != 0 && (state.missing() & ~state.fell() | state.mended()) != 0) {
+            return her;                             // a part of the mass she climbs on may not be there
+        }
+        spot.gait = Gait.WALK;
+        spot.onMass = 1.0F;
+        spot.walked = (float) (round % 64.0 * her.steps());
+        if (fled) {
+            flees(her.size(), 1000 + i, (float) ((now - state.dropAt()) / 20.0), spot);
+        }
+        return her;
+    }
+
+    private static double climbed(CurtainPlan.Climber her, int i, double now) {
+        return now / 20.0 / her.seconds() + i * 0.37;
+    }
+
     /** One who was only passing when the fright came: she drops where she is and runs straight out at her side. */
-    private void flees(Slot slot, int i, float t, Spot spot) {
+    private void flees(CurtainPlan.Size size, int i, float t, Spot spot) {
         t -= 0.05F + 0.5F * hash(i, 105);
         if (t < 0) {
             return;
@@ -297,7 +324,7 @@ public final class CurtainMotion {
             spot.gait = Gait.FALL;
             return;
         }
-        float ran = (t - fall) * slot.size().pace * FRIGHT;
+        float ran = (t - fall) * size.pace * FRIGHT;
         spot.at.set(spot.at.x + side * ran, 0, Math.clamp(spot.at.z, -1.38F, 1.38F));
         spot.turn.rotationY(-side * (float) Math.PI / 2);
         spot.walked = ran;

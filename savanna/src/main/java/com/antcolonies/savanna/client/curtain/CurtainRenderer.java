@@ -58,7 +58,7 @@ public final class CurtainRenderer {
     /** From here the medium one's and the soldier's simpler models (blocks; the living ants' own distances, {@code DriverAntsClient}). */
     private static final float[] FAR = {Float.MAX_VALUE, 3.5F, 5.5F, Float.MAX_VALUE};
     /** A face narrower than this on the screen is left out (pixels). */
-    private static final float THIN = 0.7F;
+    private static final float THIN = 0.45F;
     private static final Map<LivingCurtain, CurtainView> VIEWS = new LinkedHashMap<>();
     private static final CurtainMeshes MESHES = new CurtainMeshes();
 
@@ -68,7 +68,7 @@ public final class CurtainRenderer {
     /** Where the shine's light is: outside the window, over the player's head. */
     private static final Vector3f LAMP = new Vector3f(0.0F, 2.4F, 3.2F);
     /** How much light is left to an ant deep in the mass (the look session's number). */
-    private static final float DEEP = 0.26F;
+    private static final float DEEP = 0.30F;
     private static ShaderInstance antShader;
 
     static {
@@ -230,6 +230,22 @@ public final class CurtainRenderer {
                 ant(view, slot, -1, now, seconds, reach, zoom);
             }
         }
+        for (int i = 0;; i++) {
+            CurtainPlan.Climber her = motion.climber(i, now, SPOT);
+            if (her == null) {
+                break;
+            }
+            if (SPOT.gait != Gait.GONE) {
+                float draw = view.drawnIn(SPOT.at, now) * SPOT.onMass;
+                sway(view.plan.motion, SPOT.at, SPOT.turn, seconds, SPOT.onMass);
+                pull(view.plan.motion, SPOT.at, draw);
+                boolean climbs = SPOT.onMass > 0;
+                String pose = climbs ? her.pose() : SPOT.gait == Gait.FALL ? "fall" : CurtainMeshes.WALK;
+                double time = climbs ? SPOT.walked : SPOT.gait == Gait.FALL ? seconds : SPOT.walked / her.size().stride;
+                add(her.size(), SPOT.at, SPOT.turn, pose, time, SPOT.gait == Gait.WALK, 0.95F, SPOT.at.distance(EYE), reach, zoom,
+                        view.light(SPOT.at.x, SPOT.at.y, SPOT.at.z));
+            }
+        }
         int court = view.queen == null ? 0 : Math.min(CurtainMotion.COURT.length, most / 12);
         for (int i = 0; i < court; i++) {
             motion.court(i, now, SPOT);
@@ -240,24 +256,24 @@ public final class CurtainRenderer {
                     walks ? SPOT.walked / size.stride : seconds + i * 1.7, walks, 1.0F, away, reach, zoom, view.light(SPOT.at.x, SPOT.at.y, SPOT.at.z));
         }
         send(view, projection, turn, (float) off.length(), reach, shaders || antShader == null, seconds);
-        HangingRoots.draw(view, off, turn, seconds);
+        HangingRoots.draw(view, off, turn, now);
     }
 
     /** One ant into her model's group: the mass's sway, the shiver, her pose at this moment, her light. */
     private static void ant(CurtainView view, Slot slot, int k, double now, double seconds, float reach, float zoom) {
         Vector3f at = SPOT.at;
         CurtainPlan.Motion motion = view.plan.motion;
+        float extra = 0.0F;
         if (SPOT.onMass > 0) {
-            sway(motion, at, seconds, SPOT.onMass);
-        }
-        float shiver = SPOT.gait == Gait.HANG ? view.shiver(slot.at(), now) : 0.0F, extra = 0.0F;
-        if (shiver > 0) {
-            float beat = (float) (seconds % 1000.0 * Math.PI * 2 * motion.shiverHertz() + slot.index() * 2.4);
-            Q.rotationXYZ(0.07F * shiver * Mth.sin(beat), 0.09F * shiver * Mth.sin(beat * 0.83F + 1), 0.07F * shiver * Mth.cos(beat * 1.1F));
-            SPOT.turn.mul(Q);
-            float far = motion.shiverFar() * shiver;
-            at.add(slot.out().x * far, 0.5F * far * Mth.sin(beat), slot.out().z * far);
-            extra = 1.1F * shiver;
+            float draw = view.drawnIn(at, now) * SPOT.onMass, shake = SPOT.gait == Gait.HANG ? view.shake(slot.at(), now) : 0.0F;
+            sway(motion, at, SPOT.turn, seconds, SPOT.onMass);
+            if (shake > 0) {
+                float beat = (float) (seconds % 1000.0 * Math.PI * 2 * motion.shiverHertz()) + slot.phase() * 40.0F, far = shake * motion.shiverFar();
+                at.add(far * Mth.sin(beat), 0.0F, far * Mth.cos(beat * 0.83F));
+                SPOT.turn.mul(Q.rotationXYZ(shake * motion.shiverTurn() * Mth.sin(beat * 0.9F), shake * motion.shiverTurn() * Mth.cos(beat), 0.0F));
+                extra = shake * 0.35F;
+            }
+            pull(motion, at, draw);
         }
         if (!FRUSTUM.testSphere(at.x, at.y, at.z, 0.32F)) {
             return;
@@ -323,19 +339,39 @@ public final class CurtainRenderer {
         GROUP[size.ordinal() + (far ? SIZES : 0)].add(at.x, at.y, at.z, turn, shade, clip.at(round ? time * clip.seconds() : time), mesh.facesFor(away / reach), light);
     }
 
-    /** The mass moves as one: it swings a little, more the lower, and breathes. A smooth field, so ants that hold each other keep hold. */
-    static void sway(CurtainPlan.Motion m, Vector3f at, double seconds, float share) {
-        float h = Math.max(0.0F, CurtainPlan.ROOF - at.y);
-        if (h < 1.0E-3F) {
+    /**
+     * The mass moves as one: it swings, more the lower, and breathes, and leans as it swings so that the chains hang along their
+     * own line (the look session's sums, {@code docs/plans/driver-ants-game/curtain.md}). A smooth field, so ants that hold each other keep
+     * hold. {@code turn}: leaned with it, or null.
+     */
+    static void sway(CurtainPlan.Motion m, Vector3f at, Quaternionf turn, double seconds, float share) {
+        float h = Math.max(0.0F, CurtainPlan.ROOF - at.y), x = at.x;
+        if (h < 1.0E-3F || share <= 0) {
             return;
         }
-        float k = (float) Math.pow(h / 1.3F, 1.6) * share, turn = (float) (Math.PI * 2);
-        float breath = m.breath() * Mth.sin(turn * (float) (seconds / m.breathSeconds() % 1.0) - h * 1.3F) * Math.min(1.0F, h / 0.4F) * share;
-        float dx = m.swayX() * k * Mth.sin(turn * (float) (seconds / m.secondsX() % 1.0) + at.x * 0.7F) + breath * at.x * 1.2F;
-        float dz = m.swayZ() * k * Mth.sin(turn * (float) (seconds / m.secondsZ() % 1.0) + at.x * 0.9F + 1.0F) + breath * at.z * 3.0F;
-        at.x += dx;
-        at.z += dz;
+        float round = (float) (Math.PI * 2);
+        float sx = Mth.sin(round * (float) (seconds / m.secondsX() % 1.0) + x * 0.7F), sz = Mth.sin(round * (float) (seconds / m.secondsZ() % 1.0) + x * 0.9F + 1.0F);
+        float k = (float) Math.pow(h / 1.3F, 1.6) * share;
+        float breath = m.breath() * Mth.sin(round * (float) (seconds / m.breathSeconds() % 1.0) - h * 1.3F) * Math.min(1.0F, h / 0.4F) * share;
+        at.x += m.swayX() * k * sx + breath * x;
+        at.y -= breath * 0.18F * h;
+        at.z += m.swayZ() * k * sz + breath * 2.2F * at.z;
+        if (turn != null) {
+            float g = 1.6F * (float) Math.pow(h / 1.3F, 0.6) / 1.3F * share;
+            turn.premul(LEAN.rotationXYZ(-m.swayZ() * g * sz, 0.0F, m.swayX() * g * sx));
+        }
     }
+
+    /** The mass draws itself in and up when it shivers: {@code draw} 0 to 1. */
+    static void pull(CurtainPlan.Motion m, Vector3f at, float draw) {
+        if (draw > 0) {
+            at.y += draw * m.up() * (CurtainPlan.ROOF - at.y);
+            at.x *= 1.0F - draw * m.in();
+            at.z *= 1.0F - draw * m.in() * 1.6F;
+        }
+    }
+
+    private static final Quaternionf LEAN = new Quaternionf();
 
     // ---------------------------------------------------------------- to the graphics card
 
