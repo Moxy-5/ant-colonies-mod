@@ -243,6 +243,44 @@ def loft_slab(near, far, z0, z1, thick, part):
                (out, tuple(up), tuple(cross(out, up))))
 
 
+def muscle(outline, z0, z1, ahead, behind, part, thick=5.0):
+    """A big smooth muscle on both sides of the body: its half outline (low to high) from z0 to z1, and before and after it
+    one large slanting face per side easing back into the body. ahead, behind: how far along z and how far inward.
+    Few and large on purpose: many small facets look like an armadillo's plates."""
+    edges = list(zip(outline, outline[1:]))
+    ways = [math.atan2(q[1] - p[1], q[0] - p[0]) for p, q in edges]
+    bend = lambda i: math.tan((ways[i + 1] - ways[i]) / 2) if 0 <= i < len(edges) - 1 else 0.0
+    out = []
+    for i, (p, q) in enumerate(edges):
+        e = 0.02 * i
+        out.append(side_slab(p, q, z0 + e, z1 - e, thick, part))
+        tall = math.dist(p, q)
+        up = ((q[0] - p[0]) / tall, (q[1] - p[1]) / tall, 0.0)
+        side = (up[1], -up[0], 0.0)                                         # straight out of this face
+        for (run, sink), z, way in ((ahead, z0, -1.0), (behind, z1, 1.0)):
+            slope = math.hypot(run, sink)
+            along = (-side[0] * sink / slope, -side[1] * sink / slope, way * run / slope)
+            face = (side[0] * run / slope, side[1] * run / slope, way * sink / slope)
+            foot_at = [*p, z]
+
+            def lay(low, high, tilted, sunk):
+                """A piece of the slanting face from low to high up it (at its near end), leaning by tilted along it."""
+                a = unit([v + tilted * u for v, u in zip(along, up)])
+                u = tuple(cross(a, face)) if dot(cross(a, face), up) > 0 else tuple(cross(face, a))
+                long = slope * math.hypot(1.0, tilted)
+                mid = [f + u0 * (low + high) / 2 + v * long / 2 - n * (thick / 2 + sunk)
+                       for f, u0, v, n in zip(foot_at, up, a, face)]
+                out.append(Box(mid, [thick / 2, (high - low) / 2, long / 2], part, (face, u, tuple(cross(face, u)))))
+
+            low, high = sink * bend(i - 1), sink * bend(i)                  # the far end is this much shorter
+            lay(low, tall - high, 0.0, 0.0)
+            if low:                                                         # and a strip along each seam closes the corner
+                lay(0.0, 1.3, low / slope, 0.012)
+            if high:
+                lay(tall - 1.3, tall, -high / slope, 0.012)
+    return both(out)
+
+
 def bone(name, parent, pivot, boxes=()):
     b = {"name": name, "pivot": [round(v, 3) for v in pivot], "cubes": [x.cube() for x in boxes]}
     if parent:
@@ -370,21 +408,22 @@ def foot(x0, x1, z0, z1, leg_z0):
 def build():
     hump = 37.6 + 2.6 * HUMP
     # the barrel, a step lower and slimmer than the shoulders; the rump lower again and narrowing
-    hips = section([(9.5, 13.6), (12.9, 16.5), (13.5, 24.0), (12.3, 34.6), (9.8, 37.4)], -9.5, 17.0, "hide")
-    hips += [box(-9.0, 9.0, 12.0, 15.0, -9.0, 7.5, "belly")]
-    hips += taper((0, 23.6, 15.0), (12.0, 7.7), (0, 23.4, 24.3), (9.7, 7.4), "hide", deep=(0.0, 1.0, 0.0))
+    hips = section([(10.0, 13.1), (13.5, 16.8), (13.9, 24.6), (12.4, 34.4), (9.8, 37.4)], -9.5, 17.0, "hide")
+    hips += [box(-9.0, 9.0, 11.8, 15.0, -9.0, 7.5, "belly")]
+    hips += taper((0, 23.6, 15.0), (11.3, 7.7), (0, 23.4, 24.3), (9.7, 7.4), "hide", deep=(0.0, 1.0, 0.0))
     hips += taper((0, 29.0, 15.1), (8.6, 6.4), (0, 28.4, 24.2), (7.7, 6.1), "hide", deep=(0.0, 1.0, 0.0))
-    hips += both([loft_slab(((11.95, 31.2), (8.6, 35.35)), ((9.65, 30.7), (7.7, 34.45)), 15.2, 24.25, 4.0, "hide")])
-    # haunch: a plate hanging over the thigh, its rear half swung in toward the tail
-    haunch = [side_slab((14.6, 18.2), (13.0, 32.6), 8.6, 15.4, 5.0, "plate"),
-              loft_slab(((14.6, 18.2), (13.0, 32.6)), ((11.8, 18.2), (10.4, 32.2)), 15.35, 24.7, 5.0, "plate")]
-    hips += both(haunch)
+    # the haunch: one big round muscle, fading into the flank before it and the rump behind it
+    hips += muscle([(12.4, 13.4), (14.6, 18.4), (14.1, 29.0), (9.8, 35.4)], 11.5, 18.0, (5.0, 1.6), (6.0, 2.9), "plate")
 
     # shoulders: the hump over all, the big shoulder plates outside it
-    chest = section([(8.5, 12.9), (12.0, 16.0), (12.6, 27.0), (9.9, 34.2), (6.2, hump)], -22.0, -7.0, "hide")
-    plates = [side_slab((14.8, 16.8), (13.9, 28.4), -23.2, -8.4, 5.0, "plate"),
-              side_slab((13.9, 28.2), (10.3, 34.6), -22.9, -8.7, 5.0, "plate")]
-    chest += both([b.turned(tilt(-4), (0.0, 26.0, -15.8)) for b in plates])
+    chest = section([(8.5, 12.9), (12.0, 16.0), (12.6, 27.0), (11.5, 33.4), (9.2, 37.4), (6.2, hump)], -21.2, -9.1, "hide")
+    chest += [box(-8.2, 8.2, 15.5, 36.0, -10.0, -5.0, "hide")]              # inside the ribs: no gap when the back bends
+    # the shoulder: a big muscle over the blade, widest in its middle, narrowing down toward the leg and leaning back
+    blade = muscle([(12.0, 13.8), (14.8, 18.4), (14.3, 28.4), (10.5, 36.0)], -21.2, -12.6, (2.6, 1.8), (5.2, 1.7), "plate")
+    chest += [b.turned(tilt(-3), (0.0, 25.0, -16.0)) for b in blade]
+    # the hump runs down into the back
+    fall = math.degrees(math.atan2(hump - 37.5, 8.2))
+    chest += [box(-6.1, 6.1, hump - 4.03, hump - 0.03, -9.2, -0.5, "hide").turned(tilt(-fall), (0.0, hump, -9.2))]
 
     # the neck: one solid block widening from the head into the shoulders, with no slits in it (strips with dark gaps
     # between looked like gills to the user). Its half outline inside the head and inside the shoulders; each edge of the
@@ -432,15 +471,15 @@ def build():
               bone("tail_2", "tail_1", (0, 24.8, 27.6), [tail_piece((25.2, 27.55), (17.2, 28.2), 1.05, "hide")]),
               bone("tail_3", "tail_2", (0, 17.4, 28.2), brush)]
 
+    # the legs: thick with muscle above, narrowing to the joint, then the flat round foot
     front_leg = {
-        1: ((8.0, 21.0, -14.7), [box(3.5, 12.5, 8.4, 24.0, -19.9, -9.6, "hide")]),
-        2: ((8.0, 9.0, -14.7), [box(3.95, 12.05, 3.4, 9.6, -19.4, -10.1, "hide")]),
+        1: ((8.0, 21.0, -14.7), taper((8.0, 8.4, -14.75), (4.05, 4.45), (8.0, 20.0, -14.6), (4.9, 5.3), "hide")),
+        2: ((8.0, 9.0, -14.7), [box(4.15, 11.85, 3.4, 9.8, -19.05, -10.45, "hide")]),
         "foot": ((8.0, 3.6, -14.7), foot(3.4, 12.6, -21.9, -10.0, -19.4)),
     }
-    thigh = box(3.6, 12.3, 8.2, 20.5, 9.6, 20.4, "hide").turned(tilt(-9), (8.0, 15.0, 15.0))
     hind_leg = {
-        1: ((8.0, 22.0, 14.5), [thigh]),
-        2: ((8.0, 9.4, 15.6), [box(3.95, 12.05, 3.4, 11.4, 10.6, 19.8, "hide")]),
+        1: ((8.0, 22.0, 14.5), taper((8.0, 8.6, 15.2), (4.05, 4.5), (8.0, 19.5, 14.7), (4.7, 5.6), "hide")),
+        2: ((8.0, 9.4, 15.6), [box(4.15, 11.85, 3.4, 10.0, 10.95, 19.5, "hide")]),
         "foot": ((8.0, 3.6, 15.4), foot(3.5, 12.5, 8.6, 20.2, 10.6)),
     }
     for legs, letter, parent in ((front_leg, "f", "chest"), (hind_leg, "b", "hips")):
