@@ -5,9 +5,9 @@ What the user asked for: "make it look really good and realistic to the mod it d
 
 | Command | What it does |
 |---|---|
-| `python tools/driver_ants_curtain.py` | grows the curtain and writes `savanna/src/main/resources/assets/antcolonies/driver_ants/curtain.json` (ten to twenty minutes) |
+| `python tools/driver_ants_curtain.py` | grows the curtain and writes `savanna/src/main/resources/assets/antcolonies/driver_ants/curtain.json` (twenty minutes or so: first a thousand, then the great one round them) |
 | `... again` | the ants of the last run, with the poses, the light, the climbers and the numbers of the movement made anew (one to two minutes) |
-| `... seeds FOLDER 1 2 3` | grows several side by side, to choose the best by eye; write its number into `SEED` in the tool |
+| `... seeds FOLDER 1 2 3` | grows several great ones side by side round the same first thousand, to choose the best by eye; write its number into `WIDE` in the tool |
 | `... check` | looks the file over: order, claws in empty air, bodies in each other |
 | `... poses OUT.png` | every pose from her back and from her side |
 | `python tools/driver_ants_curtain_film.py day` | a film (`day`, `thickness`, `close`) into `Blockbench/Driver-ant-films/films/` |
@@ -26,33 +26,39 @@ Never edit the file by hand.
 
 **Seen** in Daniel Kronauer's film of a dug-up driver ant nest (youtube 34ohTc-wykk, 2:20 to 2:50): a black mass in streaks among pale hanging roots, red-brown soil, white brood in it. The pale roots and the brood are what makes the black readable, so both are here.
 
-**Picks (Claude's):** the shape, the sizes in it (about 6 in 10 medium, 3 in 10 small, 7 in 100 soldiers), about 3 in 100 grubs, a few ants under the roof around the rim, every pose, all the numbers of the movement, the shiver.
+**Picks (Claude's):** the shape, the sizes in it (about 6 in 10 medium, 3 in 10 small, 8 in 100 soldiers), about 3 in 100 grubs, a few ants under the roof around the rim, the ants on the queen's back, the side bunches, every pose, all the numbers of the movement, the shiver.
 
 ## The file
 
 | Key | What |
 |---|---|
 | `unit` | blocks in one pixel of the model file, for each size |
-| `slots` | who hangs where, **in the order to draw them**: the first n are always a whole curtain, and `holds` only names earlier ones |
-| `poses` | `poses[size][pose]`: `seconds`, `loop`, `holds` (the claws that hold in this pose, her own left and right), `frames`: evenly spaced, `{bone: [rx, ry, rz, px, py, pz]}` as in a clip file; a bone that is not named has all zeros |
-| `walks` | from 100, 175, 250, 375, 500, 625, 750, 875 and 1,000 ants on: those who climb about over the others (take the biggest number that is not above yours, and change over to another set only while nobody is looking: the climbers stand elsewhere in it). `path`: closed, evenly in time, `[x, y, z, qx, qy, qz, qw, step]`; `seconds` for one round. `step`: how many loops of the pose `climb` she has done up to there (0 to `steps` over the round). Take the pose's moment from it (`step * seconds of climb`), not from the clock: she slows down and stops now and then, and so her claws do not slide |
+| `slots` | who hangs where, 2,000, **in the order to draw them**: the first n are always a whole curtain, and `holds` only names earlier ones. The first 1,000 are a young nest's: in the middle and high up, within 1 block sideways and 0.45 to front and back. After that it comes down to the queen, then spreads along the roof to 1.6 blocks each way |
+| `poses` | `poses[size][pose]`: `seconds`, `loop`, `holds` (the claws that hold in this pose, her own left and right: `l1` is the bone `leg_r1`, the model has the names the other way round), `frames`: evenly spaced, `{bone: [rx, ry, rz, px, py, pz]}` as in a clip file; a bone that is not named has all zeros |
+| `walks` | from 100, 175, 250, 375, 500, 625, 750, 875, 1,000, 1,250, 1,500, 1,750 and 2,000 ants on: those who climb about over the others (take the biggest number that is not above yours, and change over to another set only while nobody is looking: the climbers stand elsewhere in it). `path`: closed, evenly in time, `[x, y, z, qx, qy, qz, qw, step]`; `seconds` for one round. `step`: how many loops of the pose `climb` she has done up to there (0 to `steps` over the round). Take the pose's moment from it (`step * seconds of climb`), not from the clock: she slows down and stops now and then, and so her claws do not slide. Blend the turns the short way round (if the dot product of two neighbours is below 0, negate one): **from the last entry to the first the sign is always flipped**. Climber number i starts at `i * 0.37` of her round; her light is 0.95 |
 | `roots` | the hanging roots they hang on, straight pieces: `from`, `to`, `thick` (blocks). **They sway with the ants** (the same `carried` for both ends), or the claws would slide on them |
 | `roof` | the height the topmost ants hold on to: 2.0 |
 | `motion` | the numbers of the movement (below) |
-| `counts` | the numbers of ants that `open` is worked out for |
+| `counts` | the numbers of ants that `open` is worked out for: 100, 250, 500, 1,000, 1,500, 2,000. In between: blend evenly; where the lower one is null take the higher one |
 | `check` | where a few bones' turning points lie in the first frame of their pose, for a test |
 
-A slot: `size` (`small`, `medium`, `soldier`, and `grub`: brood held in the mass), `pose`, `at`, `turn`, `holds` (empty: she holds the roof or a root), `layer`, `phase` (0 to 1, times the pose's `seconds`), and
+A slot: `size` (`small`, `medium`, `soldier`, and `grub`: brood held in the mass), `pose`, `at`, `turn` (x, y, z, w), `holds` (empty: she holds the roof or a root), `layer` (`core`: the chains it is hung on, `skin`: those on them, `fringe`: the lower ends and the rim at the roof), `phase` (0 to 1, times the pose's `seconds`), and
 `alone` (only some have it): `[pose, n]`: as long as there are no more than n ants, she hangs in this pose instead: the last of her chain, feeling about for the next one. And
-`open`: how much light gets in to her (0 to 1), one number for each of `counts` (null: she is not there yet).
+`open`: how much light gets in to her (0 to 1), one number for each of `counts` (null: she is not there yet), and
+`fallen`: `[x, y, z, yaw]`, where she lies after a fright: ragged, in clumps, heaped and thickest round the queen, some stragglers far out. She stands upright; `yaw` turns about y, 0 is head towards -z.
 
-**Where a point of the model goes:** `at + turn * (unit[size] * p)`, `p` in pixels as one sees the model (the `.geo.json`'s x with its sign turned round), y up, her head towards -z, feet at y = 0.
+**Where a point of the model goes:** `at + turn * (unit[size] * p)`, `p` in pixels as one sees the model (the exported `.geo.json`'s x with its sign turned round; the models are the `.bbmodel` files in `Blockbench/Driver-ant-films/models/`), y up, her head towards -z, feet at y = 0.
 A looping pose goes from its last frame back to its first; one that does not loop (`let_go`, `land`, `hook_on`) ends on its last frame.
 
 ## How it is made
 
 It **grows**, as a real one does. About fifteen "ropes" begin at the roof; the ones in the middle are the longest, and some end in a long thin chain. For each new ant the tool picks the rope that is the most behind, lets her slide in from outside until she touches
 somebody, tries the poses, and keeps the place where the most claws find a hold. She must hold on with two claws at least, one of them above her. That is why any first n are a whole curtain, and why nothing looks like a grid.
+
+**The great one** (from 1,000 on) grows on from there: the middle ropes get longer until they reach the queen's back, where they spread out like a foot; new ropes go down to the floor beside and behind her (in front stays open, so that one sees her);
+and on each side a bunch of its own hangs on its own roots. About 90 ants lie on her back round the feet of the chains, each holding on to her and to another one, so that she and the mass are one.
+The tool takes her as a body at x 0, z 0.05, 1.2 long, 0.27 wide, 0.275 high, turned by 10 degrees: the same whichever way round she lies.
+
 An evenly spread grid had been tried before and looked like beads on strings.
 
 ## Black on black
@@ -67,7 +73,7 @@ The ants keep the colours the user chose. Four things together make the mass rea
 
 ## How it moves
 
-All of it hangs from the roof, so everything is 0 there and grows with `h`, the distance below the roof. The exact lines are in `tools/driver_ants_curtain_acts.js` (`carried`, `lean`, `shiver`, `pulled`).
+All of it hangs from the roof, so everything is 0 there and grows with `h`, the distance below the roof. **And it is 0 again for whoever stands on the queen or on the floor**: sway, breath, lean and drawing-in are times `k*k*(3-2k)`, `k = (y - stands[0]) / (stands[1] - stands[0])`, kept within 0 and 1. The exact lines are in `tools/driver_ants_curtain_acts.js` (`freeAt`, `carried`, `lean`, `shiver`, `pulled`).
 
 | | Why | What |
 |---|---|---|
@@ -76,18 +82,29 @@ All of it hangs from the roof, so everything is 0 there and grows with `h`, the 
 | breath | hundreds breathe and shift | the mass gets wider and narrower by a few hundredths, the wave going down it |
 | climbers | there is always somebody on her way | `walks`: slowly, with short stops, and never over a soldier's face |
 | shiver | **somebody comes near or touches it** | from that place it runs out through the mass at `speed`: each trembles for `seconds` (neighbours together, and it begins softly), and the mass draws itself in a little and lets go again over `slow` seconds. Those at the roof do not move: the drawing in is times `min(1, h / 0.6)` |
-| the stare | the same | every soldier within `stare.reach` of the place stops where she is, lifts her head and opens her jaws wide: her pose with `_stare` at its end (`guard_stare`, `hug_stare`, `hug_b_stare`), from `after` seconds after the shiver has come to her, blended `in`, held for `seconds`, blended `out`. This is what tells the player "they have seen me" |
+| the stare | the same | every soldier within `stare.reach` of the place who is in one of the poses `guard`, `hug`, `hug_b` stops where she is, lifts her head and opens her jaws wide: her pose with `_stare` at its end (`guard_stare`, `hug_stare`, `hug_b_stare`), from `after` seconds after the shiver has come to her, blended `in`, held for `seconds`, blended `out`. This is what tells the player "they have seen me" |
 
 **The climbers' ways.** The tool makes a landscape of the front of the mass and one of its back (how far out the highest body is at each place, with the small holes closed) and lays smooth closed loops over it, long and thin, mostly up and down, with round ends no tighter than half an ant. No way crosses another on the same side, nor a soldier's face.
 Before, each way was felt out step by step round one rope, and the climbers flipped round on the spot at the top and bottom.
 
-**Settling.** When all are there, each ant shifts about a little where she is and takes the pose in which the most of her claws have hold (`settle`). The curtain in the file is the best-looking of sixteen that were grown.
+**Settling.** When all are there, each ant shifts about a little where she is and takes the pose in which the most of her claws have hold (`settle`). The first thousand in the file are the best-looking of sixteen that were grown, the great one round them the best of eight.
 
 ## Checked
 
-`check` measures the written file. On the last growth: nobody hangs on a later one, one single ant holds on with fewer than two claws, no body is deep in another (it had been 266 of 1,000 until the tool looked along the slanting way she comes in by),
-and of the 5,732 claws that should hold, 200 reach nobody (1,254 before the ants settled).
+`check` measures the written file. Now: nobody hangs on a later one; of the 11,485 claws that should hold, 452 are further than 0.02 blocks from anybody at every moment of their loop; three ants hold on with fewer than two claws; two bodies are a little deep in another
+(it had been 266 of 1,000 until the tool looked along the slanting way she comes in by).
 A helper measured the whole thing box by box. What it found and what was done: climbers flipping (new ways), roots standing still while the ants sway (they sway now), legs through heads, grubs and the roof (of the best places the one with the fewest is taken),
 soldiers waving legs in the air (they must have hold with four claws at least), the last of a chain reaching for a next one who is not there (she gets the pose `tail` or `reach`).
 
 Left as it is: in the thick of it legs still pass through legs and here and there through a body. Nobody can follow it there, and it would take a pose of her own for each of the thousand.
+Climbers brush a leg through a neighbour now and then, and with fewer than 250 ants there are only one to three.
+
+## The two scenes
+
+`driver_ants_curtain_drop.js`: light breaks in, a shiver, the lowest let go first, they tumble (some hold on to each other), heap up round the queen, spread out with the soldiers outside; later they climb the walls and roots and hang again.
+`driver_ants_curtain_dusk.js`: from the lower and outer ends inwards they climb up over the others, along the roof, down the walls and out in a column between soldiers; the queen comes into sight; the rest stays with her and the grubs.
+Both have a `check` that measures, for every climber ten times a second, whether something is within a leg's reach. They are made to look at; the game does it with its own code and takes timing and order from here.
+
+## How many
+
+Claude's pick: a young nest 100 to 250, a normal one 500 to 1,000, the great one 2,000. At 500 one still reads single strands best; the 2,000 are what "the queen in a living curtain" looks like.

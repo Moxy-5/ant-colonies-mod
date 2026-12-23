@@ -1010,7 +1010,7 @@ class Curtain:
                         if w * p[2] > (far(faces[w], p[0], p[1]) or 9) - .05:
                             close(w, p[0], p[1], .05)
         tries = 0
-        while len(out) < many and tries < 450000:
+        while len(out) < many and tries < 900000:
             tries += 1
             size, w = rnd.choices(('small', 'medium'), (.55, .45))[0], 1 if rnd.random() < .62 else -1
             f, u = faces[w], UNIT[size]
@@ -1048,7 +1048,7 @@ class Curtain:
             ahead = [unit(sub(on[(i + 2) % steps], on[i - 2])) for i in range(steps)]
             if min(dot(ahead[i], ahead[i - 1]) for i in range(steps)) < math.cos(math.radians(22)):
                 continue
-            if any(min([math.dist(p, b[:3]) - b[3] for b in self.around(p, .1) if b[4] < n] or [1]) > .055 for p in on[::2]):       # (over a gap she would float)
+            if any(min([math.dist(p, b[:3]) - b[3] for b in self.around(p, .1) if b[4] < n] or [1]) > .066 for p in on[::2]):       # (over a gap she would float)
                 continue
             path = []
             for (x, y, z), a in zip(on, ahead):
