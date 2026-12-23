@@ -491,12 +491,13 @@ def queen_touched(name, side='l'):
         r = p['head'][0]
         p['head'] = ((r[0] + nod, r[1] + w * turn, r[2] - w * .22 * turn), *p['head'][1:])
         f = da.SIDE[side]
-        out = k(t, (.10, 0), (.40, 1), (1.6, 1), (2.7, 0))
-        pat = k(t, (.95, 0), (1.05, 1), (1.17, 0), (1.27, 1), (1.40, 0))
-        for n, (x, y) in zip('12', ((8, 26), (-14 + 12 * pat, 12))):
+        # the feeler goes out, comes down on the little one, lifts once, and rests on her a moment
+        out, up = k(t, (.10, 0), (.50, .7), (1.05, 1), (1.75, 1), (2.7, 0)), k(t, (.12, 0), (.45, 1), (1.05, 0), (1.18, .55), (1.32, 0))
+        for n, goal in zip('12', ((-97 + 8 * up, 1, 55 - 32 * up), (-7, -15, -13))):
             b = f'antenna_{f}_{n}'
             q = p[b][0]
-            p[b] = ((q[0] + (x - q[0]) * out * .8, q[1] - w * y * out, q[2]), *p[b][1:])
+            goal = (goal[0], w * goal[1], w * goal[2])
+            p[b] = (tuple(u + (v - u) * out for u, v in zip(q, goal)), *p[b][1:])
         return p
     return dc.Take(m.a, pose, L, False, fps=40)
 
