@@ -62,6 +62,23 @@ public final class TrunkPlay {
     private double[] water;
     @Nullable
     private Vec3 lastTip;
+    /** The pose the scene took the trunk over in: one scene straight after another eases over from it. */
+    @Nullable
+    private double[] was;
+    /** Where the thing it carries is in the world, which way the tip points there, and when that was drawn. */
+    @Nullable
+    private Vec3 holds, holdsWay;
+    private int holdsTick;
+
+    /** The place just past its tip in the frame drawn now, or null: its trunk is in no scene. */
+    @Nullable
+    public Vec3 holds(AfricanElephantEntity e) {
+        return e.tickCount - holdsTick <= 1 ? holds : null;
+    }
+
+    public Vec3 holdsWay() {
+        return holdsWay;
+    }
 
     public static TrunkPlay of(AfricanElephantEntity e) {
         return ALL.computeIfAbsent(e, k -> new TrunkPlay());
@@ -79,6 +96,7 @@ public final class TrunkPlay {
             since = e.tickCount;
             lastTip = null;
             water = null;
+            was = shown;
             if (scene != null) {
                 measure(e, bone);
                 water = findWater(e, at, yaw);
@@ -137,6 +155,16 @@ public final class TrunkPlay {
             }
         }
         double[] pose = pose(t, clip, turned, shift);
+        double old = was == null ? 0 : 1 - Mth.smoothstep(Mth.clamp((now - since) / AfricanElephantEntity.BLEND, 0, 1));
+        for (int i = 0; old > 0 && i < POSE; i++) {
+            pose[i] += (was[i] - pose[i]) * old;
+        }
+        if (!e.carried().isEmpty()) {
+            double[][] end = reach.tip(pose);
+            holdsWay = world(e, Vec3.ZERO, yaw, mul(turned, end[1])).normalize();
+            holds = world(e, at, yaw, along(shift, mul(turned, end[0]), 1)).add(holdsWay.scale(1.5 / 16 * e.drawnSize()));
+            holdsTick = e.tickCount;
+        }
         lay(bones, pose, scene, t);
         shown = pose;
         if (e.tickCount != lastTick && t > 0) {

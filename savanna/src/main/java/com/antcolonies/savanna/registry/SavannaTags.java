@@ -10,6 +10,10 @@ import net.minecraft.world.level.block.Block;
 
 /** The savanna's own tags (the split, step S6: moved out of the framework's {@code ModTags}). */
 public class SavannaTags {
+    /** Fruit an elephant takes from a hand (data/antcolonies/tags/item/fruit.json): Minecraft's, ours, and other mods' own (c:foods/fruit). */
+    public static final TagKey<net.minecraft.world.item.Item> FRUIT = TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "fruit"));
+
     /** Creatures that walk through the termite hole block (data/antcolonies/tags/entity_type/passes_termite_holes.json). */
     public static final TagKey<EntityType<?>> PASSES_TERMITE_HOLES = TagKey.create(Registries.ENTITY_TYPE,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "passes_termite_holes"));

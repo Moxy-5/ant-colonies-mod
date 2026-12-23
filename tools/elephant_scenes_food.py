@@ -2,8 +2,8 @@
 at once), 'pick' (a fig from over its head). The hand-feeding is Apple in elephant_trunk_scenes.py. Look: an elephant that holds its
 open nostrils to a car window, and one that throws its head right back so its trunk stands straight up into a tree.
 
-    python tools/elephant_food_scenes.py sniff|flinch|pick <folder> [--stills] [cow|tusker]
-    python tools/elephant_food_scenes.py check                 # the tip on its mark, the trunk clear of jaw, tusks and player
+    python tools/elephant_scenes_food.py sniff|flinch|pick <folder> [--stills] [cow|tusker]
+    python tools/elephant_scenes_food.py check                 # the tip on its mark, the trunk clear of jaw, tusks and player
 """
 import json
 import math
@@ -222,7 +222,16 @@ class Pick:
         return [hf.Actor(f'prop:{look}', stage)]
 
 
-ets.SCENES.update(sniff=Sniff, flinch=Flinch, pick=Pick)
+class TakeFruit(ets.Apple):
+    """The apple from a hand as the game plays it: the same film, its reach counted from the live hand (the mark 'fruit')."""
+    aim = [(t, [a - b for a, b in zip(k[:3], ets.Apple.HAND)] + k[3:] + ['fruit']) if 1.0 < t < 4.0 else (t, k) for t, k in ets.Apple.aim]
+
+    def mark(self, el, name, t):
+        return el.fit(self.HAND, False)
+
+
+ets.SCENES.update(sniff=Sniff, flinch=Flinch, pick=Pick, take=TakeFruit)
+GAME = {'take_fruit': TakeFruit}                           # (the others once the user has said yes to their films)
 
 
 def _check(job):

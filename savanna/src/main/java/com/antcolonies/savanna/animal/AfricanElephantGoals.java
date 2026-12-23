@@ -23,6 +23,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -48,6 +49,7 @@ final class AfricanElephantGoals {
         });
         goals.addGoal(0, new SwimOutGoal(e, e.speedFor(AfricanElephantEntity.WALK_PACE), WADES));
         goals.addGoal(1, new GuardGoal(e));
+        goals.addGoal(2, new HandGoal(e));
         goals.addGoal(2, new PushGoal(e));
         goals.addGoal(3, new DayGoal(e));
     }
@@ -339,6 +341,141 @@ final class AfricanElephantGoals {
         /** Whether its tusks reach this one: their boxes less than this far apart. */
         private boolean reaches(LivingEntity a, double gap) {
             return e.getBoundingBox().inflate(gap, 0.5, gap).intersects(a.getBoundingBox());
+        }
+    }
+
+    /**
+     * Fruit held out to it: a calm grown one comes, takes it with its trunk's tip and eats it, one item each time, and trusts
+     * that player a little more ({@link AfricanElephantEntity#trust}). One of a herd comes at a time. Whoever runs, walks off or
+     * puts the fruit away before it has it is left standing; an angry one does not come at all (every number my pick).
+     */
+    static final class HandGoal extends ElephantGoal {
+        /** It sees fruit this far off, farther with trust (blocks each gift), and walks so long at most (ticks). */
+        private static final double SEES = 12.0, TRUST_SEES = 0.8;
+        private static final int GIVE_UP = 400;
+        private Player p;
+        private int look, ticks;
+        private boolean over, taken, eaten;
+
+        HandGoal(AfricanElephantEntity e) {
+            super(e);
+        }
+
+        /** How far from its middle to theirs its trunk takes it best (blocks). */
+        private double reach() {
+            return e.look().trunk * 1.44 * e.drawnSize() + 0.5;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (e.tickCount < look || e.isCalf()) {
+                return false;
+            }
+            look = e.tickCount + 10;
+            if (!e.free() || e.alarm != null || e.down() || e.busy() || !e.onGround() || e.tickCount < e.noGuestUntil) {
+                return false;
+            }
+            p = null;
+            for (Player o : e.level().players()) {
+                double d = e.distanceTo(o);
+                if (o.isAlive() && !o.isSpectator() && d < SEES + TRUST_SEES * e.trust(o) && (p == null || d < e.distanceTo(p)) && e.welcomes(o) && e.hasLineOfSight(o)
+                        && e.herd().stream().noneMatch(m -> m.guest == o)) {
+                    p = o;
+                }
+            }
+            return p != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !over && e.free() && e.alarm == null && p.isAlive() && !p.isRemoved() && p.level() == e.level();
+        }
+
+        @Override
+        public void start() {
+            e.guest = p;
+            ticks = 0;
+            over = false;
+            taken = false;
+            eaten = false;
+            e.getNavigation().stop();
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            e.guest = null;
+            e.noGuestUntil = e.tickCount + (eaten ? 20 : 60);
+            if (!e.carried().isEmpty()) {
+                e.spawnAtLocation(e.carried(), 1.5F);        // frightened off it in the middle: it drops it
+                e.carry(ItemStack.EMPTY);
+            }
+            e.aimAtNothing();
+            if (e.doing() == AfricanElephantEntity.TAKE_FRUIT && !eaten) {
+                e.setDoing(AfricanElephantEntity.CALM);
+            }
+        }
+
+        @Override
+        public void tick() {
+            double d = HomeGroup.flat(e.position(), p.getX(), p.getZ()), best = reach();
+            if (e.doing() == AfricanElephantEntity.TAKE_FRUIT) {
+                eat(d < best + 1.2 && Math.abs(p.getY() - e.getY()) < 2.6);
+                return;
+            }
+            if (++ticks > GIVE_UP || !e.welcomes(p)) {
+                over = true;
+                return;
+            }
+            if (!e.onFeet()) {
+                return;
+            }
+            if (d > best + 0.5) {
+                if (routeDue(10)) {
+                    Vec3 to = p.position().add(e.position().subtract(p.position()).multiply(1.0, 0.0, 1.0).normalize().scale(best));
+                    go(to, e.trust(p) >= AfricanElephantEntity.FULL_TRUST / 2 ? 1.8 : AfricanElephantEntity.WALK_PACE);
+                    ifNoWay(40);
+                }
+                return;
+            }
+            e.getNavigation().stop();
+            if (d < best - 2.0) {
+                e.getMoveControl().strafe(-0.4F, 0.0F);      // too close to reach round to: it steps back
+                face(p.getX(), p.getZ());
+            } else if (face(p.getX(), p.getZ()) && e.onGround()) {
+                e.aimAt(p);
+                e.setDoing(AfricanElephantEntity.TAKE_FRUIT);
+            }
+        }
+
+        private void eat(boolean near) {
+            int t = e.clipTick();
+            if (!taken) {
+                ItemStack fruit = AfricanElephantEntity.fruitOf(p);
+                if (!near || !e.welcomes(p)) {
+                    over = true;                             // gone from under its trunk
+                    return;
+                }
+                face(p.getX(), p.getZ());
+                if (t >= AfricanElephantEntity.TAKE_AT) {
+                    taken = true;
+                    e.carry(fruit.copyWithCount(1));
+                    fruit.consume(1, p);
+                    e.gift(p);
+                    e.letBe(p);                              // (its hand empty now, the player is not a stranger at once)
+                    e.playSound(SoundEvents.ITEM_PICKUP, 0.5F, 0.7F);
+                }
+                return;
+            }
+            if (!eaten && t >= AfricanElephantEntity.EAT_AT) {
+                eaten = true;
+                e.carry(ItemStack.EMPTY);
+                e.heal(1.0F);
+            }
+            if (t >= AfricanElephantEntity.CHEW_AT && t < AfricanElephantEntity.CHEWED && t % 11 == 0) {
+                e.playSound(SoundEvents.GENERIC_EAT, 0.7F, 0.6F);
+            }
+            over = !e.busy();
         }
     }
 
