@@ -166,7 +166,8 @@ class On:
         c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
         l, g = l * self.a.u, g * self.a.u
         along, side = g * c - l * s, l * c + g * s            # side: to her left when she looks up the leg
-        return u + along, ang + (T.clamp(side / .034 * 80, -84, 84)) * self.hand
+        most = 84 if u < self.legs.long[self.leg, 'tarsus'] else 72 if u < self.legs.long[self.leg, 'tarsus'] + self.legs.long[self.leg, 'tibia'] else 60
+        return max(.012, u + along), ang + T.clamp(side / .034 * 80, -most, most) * self.hand
 
     def at(self, t):
         s = self.legs.boss.at(t)
@@ -213,7 +214,7 @@ class Air:
         self.a, self.t0, self.v, self.axis, self.spin, self.seed = a, t0, v, axis, spin, seed
         self.p, self.f, self.u = before.at(t0)[:3]
         t = 0.0
-        while t < 4 and T.thrown(self.p, v, t)[1] > .012:
+        while t < 4 and T.thrown(self.p, v, t)[1] > .022:
             t += 1 / 240
         self.land = t0 + t
         self.down = T.thrown(self.p, v, t)
@@ -399,6 +400,9 @@ SLOTS = ((.62, 0), (.62, 120), (.62, 240), (1.35, 50), (1.35, 170), (1.35, 290),
 # places of the sleeve: how far up (1 is the ankle, 2 about the knee; the soft skin is under the joints), and the angle round the leg
 
 
+FIRST = .078                                        # so far up the leg her middle is when she has just got on it: her back end is off the ground
+
+
 def slot(legs, leg, i, r):
     k, ang = SLOTS[i]
     lt, lb = legs.long[leg, 'tarsus'], legs.long[leg, 'tibia']
@@ -444,18 +448,18 @@ def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, 
     P = [(-9, Ground(a, path, min(0, K0), T1, words=words, rear=rear, seed=sd), 0)]
     if climb:
         tc, u, ang = climb
-        go = max(.3, (u - .02) / .17)
+        go = max(.3, (u - FIRST) / .17)
 
         def up(t):
             k = T.clamp((t - tc - .1) / go)
             k = .5 * k + .5 * T.smooth(k)
             q = T.noise(.8 * t, sd + 6)
-            return .035 + (u - .035) * k + .003 * q * k, ang + 40 * (1 - k) * (1 if sd > 20 else -1) + 5 * q * k, 14 * T.noise(.6 * t, sd + 7) + (150 if sd % 1 < .22 else 0) * T.smooth((k - .7) / .3)
+            return FIRST + (max(u, FIRST) - FIRST) * k + .003 * q * k, ang + 40 * (1 - k) * (1 if sd > 20 else -1) + 5 * q * k, 14 * T.noise(.6 * t, sd + 7) + (150 if sd % 1 < .22 else 0) * T.smooth((k - .7) / .3)
         on = On(a, legs, leg, up, tc, T1, seed=sd)
         if tc <= -1:
             P = [(-9, on, 0)]
         else:
-            P.append((tc, on, .34))
+            P.append((tc, on, .42))
         if off is not None:
             e = 1 / 60
             p0, p1 = on.at(off - e)[0], on.at(off + e)[0]
@@ -595,7 +599,7 @@ def under(boss):
 @shot
 def slip(boss):
     """When it sinks they all come nearer at once."""
-    return count(boss, 'slip', ('l1', 'l3', 'l2'), None, 7, 2, 44, 16, foot=5, taken=[(.10, .62, .20), (.24, .78, .22), (.36, .95, .24)], nerve=lambda t, x, z: -.09 * T.ease(t, 1.9 + .2 * x, 3.4 + .2 * x))
+    return count(boss, 'slip', ('l1', 'l3', 'l2'), None, 7, 2, 44, 16, foot=5, taken=[(.10, .62, .26), (.26, .70, .30), (.40, .90, .34), (.62, .75, .25)], nerve=lambda t, x, z: -.09 * T.ease(t, 1.9 + .2 * x, 3.4 + .2 * x))
 
 
 @shot

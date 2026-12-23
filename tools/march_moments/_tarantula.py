@@ -560,7 +560,7 @@ def _old(a):
                     for f in c['uv'].values():
                         (u, v), (w, h) = f['uv'], f['uv_size']
                         boxes.append((min(u, u + w), min(v, v + h), abs(w), abs(h)))
-    a.png = _coat(a.png, (46, 14, 9), (214, 96, 52), boxes)
+    a.png = _coat(a.png, (38, 6, 4), (176, 38, 16), boxes)
     a.model = cf.lab.Model('driver_ant_soldier', bones=a.bones)
 
 

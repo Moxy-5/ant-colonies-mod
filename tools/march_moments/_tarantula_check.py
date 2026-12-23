@@ -44,6 +44,8 @@ def one(job):
     if hasattr(a, 'open'):
         a.open(name)
     a.pose_at(s['t0'])
+    for i in range(round(s['seconds'] * 2) + 1):    # (some come in later)
+        a.pose_at(s['t0'] + i / 2)
     S = {x.label: solid(x) for x in a.actors}
     by = {x.label: x for x in a.actors}
     deep, slide, jump, low, miss = {}, {}, {}, {}, {}
