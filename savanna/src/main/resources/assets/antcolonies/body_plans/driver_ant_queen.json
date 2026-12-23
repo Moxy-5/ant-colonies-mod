@@ -1,5 +1,5 @@
 {
- "about": "Body plan (tools/body_plan.py explains every part). \"bones\" is the rename table: role name (left, used everywhere else in this file, in the tools and in the game) to the bone name in the model (right). The driver ants' models (tools/driver_ant_models.py) name the legs, feelers and jaws the other way round: \"leg_l1\" is on the ant's right side as she walks. So here, and only here, left and right change places; the clips use the model's own names. The queen's long belly bends ring by ring as the Matabele queen's, rising far and drooping little; my picks.",
+ "about": "Body plan (tools/body_plan.py explains every part). \"bones\" is the rename table: role name (left, used everywhere else in this file, in the tools and in the game) to the bone name in the model (right). The driver ants' models (tools/driver_ant_models.py) name the legs, feelers and jaws the other way round: \"leg_l1\" is on the ant's right side as she walks. So here, and only here, left and right change places; the clips use the model's own names. The queen's long belly bends ring by ring as the Matabele queen's, rising far and drooping little; my picks. \"lift\": by the shared rule her belly's end would set it, and she was drawn a block above where she stands; hers is set by her front end, as the belly bends out of the way at a wall's foot (filmed 2026-12-23).",
  "model": "driver_ant_queen",
  "bones": {
   "body": "body",
@@ -139,6 +139,7 @@
   "hind_feet": 4.61,
   "front_end": 7.64,
   "rear_end": 24.49,
-  "tightest_curve": 8.68
+  "tightest_curve": 8.68,
+  "lift": 0.36
  }
 }

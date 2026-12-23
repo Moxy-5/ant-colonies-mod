@@ -34,8 +34,9 @@ follow off
 cmd fill 3 -60 2 3 -58 2 minecraft:stone
 walker driver_ant_medium 1.5 -60 2.5 -90 BodyLength:6.08f
 go 3 -57 2 1.0
+step 45
 camera 1.6 -60.6 0.6 -25 8
-burst climb 16 5
+burst climb 8 5
 cmd tick unfreeze
 cmd kill @e[type=!player]
 wait 25
@@ -48,5 +49,24 @@ wait 7
 cmd tick freeze
 cmd damage @e[type=antcolonies:driver_ant_soldier,limit=1] 50
 burst death 12 5
+cmd tick unfreeze
+wait 60
+# the queen's belly boxes, and her climb
+cmd kill @e[type=!player]
+wait 25
+cmd kill @e[type=!player]
+cmd summon antcolonies:driver_ant_queen 0.00 -60 1.00 {NoAI:1b,Rotation:[90f,0f],BodyLength:42f,CustomName:'"film:idle"'}
+hitboxes on
+wait 20
+camera 0.4 -60.7 -1.6 0 20
+wait 7
+shot queen_boxes
+cmd fill 3 -60 2 3 -58 2 minecraft:stone
+walker driver_ant_queen 1.5 -60 2.5 -90 BodyLength:42f
+go 3 -57 2 1.0
+step 45
+camera 1.2 -59.6 -4.2 -12 0
+burst queen_climb 24 8
+hitboxes off
 cmd tick unfreeze
 quit

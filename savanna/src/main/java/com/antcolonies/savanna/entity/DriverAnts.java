@@ -17,15 +17,15 @@ public final class DriverAnts {
     }
 
     /**
-     * Health, jaws and pace in blocks a second: my picks, no fights to tune them by yet. About three times the
-     * films' pace, which would look asleep in the game, and slow enough for the eye to follow the legs: 10 strides a
-     * second for the small one, 8 for the medium one, 5 or 6 for the soldier.
+     * Health, jaws and pace in blocks a second: my picks, no fights to tune them by yet. About four times the
+     * films' pace, which would look asleep in the game: 15 strides a second for the small one, 11 for the medium one, 7 for
+     * the soldier (a Matabele minor makes 17).
      */
     @SubscribeEvent
     public static void onAttributes(EntityAttributeCreationEvent event) {
-        event.put(SavannaEntities.DRIVER_ANT_SMALL.get(), DriverAnt.createAttributes(2.0, 0.5, 0.47).build());
-        event.put(SavannaEntities.DRIVER_ANT_MEDIUM.get(), DriverAnt.createAttributes(4.0, 1.0, 0.65).build());
-        event.put(SavannaEntities.DRIVER_ANT_SOLDIER.get(), DriverAnt.createAttributes(8.0, 2.0, 0.60).build());
+        event.put(SavannaEntities.DRIVER_ANT_SMALL.get(), DriverAnt.createAttributes(2.0, 0.5, 0.65).build());
+        event.put(SavannaEntities.DRIVER_ANT_MEDIUM.get(), DriverAnt.createAttributes(4.0, 1.0, 0.90).build());
+        event.put(SavannaEntities.DRIVER_ANT_SOLDIER.get(), DriverAnt.createAttributes(8.0, 2.0, 0.75).build());
         event.put(SavannaEntities.DRIVER_ANT_QUEEN.get(), DriverAnt.createAttributes(30.0, 1.0, 0.35).build());
     }
 

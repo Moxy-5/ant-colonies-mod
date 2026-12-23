@@ -56,12 +56,27 @@ public class DriverAntEntity extends DriverAnt {
     }
 
     @Override
+    protected float quickestTurn() {
+        return switch (build) {
+            case SMALL -> 30.0F;
+            case MEDIUM -> 22.0F;
+            case SOLDIER -> 14.0F;
+        };
+    }
+
+    /** A player's aim is met a little round her (blocks): the small one's own box is 0.055 wide. Aim only, not her walking box. */
+    @Override
+    public float getPickRadius() {
+        return 0.05F;
+    }
+
+    @Override
     protected float rollLength() {
         return build.roll(getRandom());
     }
 
     @Override
     protected void registerGoals() {
-        walkAbout(1.6, 40, 5); // always in a hurry: a new stroll every few seconds, seldom standing long
+        walkAbout(1.6, 15, 5); // always in a hurry: she stands a second or two between strolls
     }
 }

@@ -16,12 +16,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.level.Level;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -35,7 +37,7 @@ public abstract class DriverAnt extends AbstractAntEntity {
     private static final String LENGTH_TAG = "BodyLength";
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
     /** After the death clip she lies this much longer (ticks), then she is gone. My pick. */
-    private static final int LIES_DEAD = 20;
+    private static final int LIES_DEAD = 40;
 
     /** Her length in mm; 0 until her first tick (no initializer: the attributes are set up before the fields). */
     private float lengthMm;
@@ -87,6 +89,27 @@ public abstract class DriverAnt extends AbstractAntEntity {
     /** A new ant's length (mm). */
     protected abstract float rollLength();
 
+    /** The most her body turns in a tick (degrees): the heavier, the slower. */
+    protected abstract float quickestTurn();
+
+    /**
+     * Walking, an insect's body faces the way it goes from one tick to the next, so at a corner a soldier snapped round 58
+     * degrees in two ticks. Hers comes round after her feet have set off, so she goes a little sideways for that moment.
+     * Only how she is drawn: her way and her legs' route are the same.
+     */
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        BodyRotationControl turn = super.createBodyControl();
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                float was = yBodyRot;
+                turn.clientTick();
+                yBodyRot = was + Mth.clamp(Mth.wrapDegrees(yBodyRot - was), -quickestTurn(), quickestTurn());
+            }
+        };
+    }
+
     @Override
     public ResourceLocation species() {
         return SavannaSpecies.DORYLUS;
@@ -130,8 +153,9 @@ public abstract class DriverAnt extends AbstractAntEntity {
     protected void tickDeath() {
         dying++;
         if (level() instanceof ServerLevel server && !isRemoved() && dying >= deathTicks() + LIES_DEAD) {
-            // (one puff: the game's own cloud of twenty is many times her size)
-            server.sendParticles(ParticleTypes.POOF, getX(), getY() + getBbHeight() / 2.0, getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+            if (getBbWidth() > 0.3F) { // (one puff for a queen: the game's own cloud of twenty, or any puff at all, hides a worker)
+                server.sendParticles(ParticleTypes.POOF, getX(), getY() + getBbHeight() / 2.0, getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+            }
             remove(Entity.RemovalReason.KILLED);
         }
     }
