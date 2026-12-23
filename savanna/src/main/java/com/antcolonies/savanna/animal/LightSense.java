@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,7 +44,11 @@ public final class LightSense {
             for (int i = 0; i < 8; i++) {
                 double a = i * Math.PI / 4;
                 double x = at.x + Math.cos(a) * far, z = at.z + Math.sin(a) * far;
-                samples.add(BlockPos.containing(x, Math.max(at.y + 0.2, HoverFlight.ground(level, x, z, at.y) + 0.5), z));
+                int bx = Mth.floor(x), bz = Mth.floor(z);
+                if (LandReady.chunk(level, bx >> 4, bz >> 4)) {
+                    // (over the real ground: over a tall crown's top a light under it would never be sensed)
+                    samples.add(BlockPos.containing(x, Math.max(at.y + 0.2, GroundTop.y(level, bx, bz) + 0.5), z));
+                }
             }
         }
         for (BlockPos s : samples) {
