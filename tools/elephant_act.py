@@ -103,10 +103,11 @@ def posed(cast):
 
 def sheet(beats, path, cams=((1, .1, -.05), (.75, .4, -.65)), black=False, w=720, h=440, cols=3, see=None):
     """The key poses, captions on them: one row of pictures for each camera and `cols` beats. The camera goes with each beat's own middle and
-    is as near as its widest beat needs; see: half the height it takes in (pixels), to come nearer."""
+    is as near as that beat allows; see: half the height it takes in (pixels), to come nearer."""
     from PIL import Image, ImageDraw
-    import base64
     import io
+    import json
+    import re
     all_, mids = [posed(cast) for _, cast in beats], []
     for beat in all_:
         ps = [p for _, boxes in beat for _, cs, _ in boxes for p in cs]
@@ -120,19 +121,21 @@ def sheet(beats, path, cams=((1, .1, -.05), (.75, .4, -.65)), black=False, w=720
     out = Image.new('RGB', (w * cols, h * rows * len(cams)))
     real, page = hf._page, hf.PAGE
 
+    halves = [[max(abs(p[i] - m[i]) for _, bx in b for _, cs, _ in bx for p in cs) for i in range(3)] for b, m in zip(all_, mids)]
+    if see:
+        halves = [[see * .7, see, see * 1.6]] * len(beats)
+    most = [max(x[i] for x in halves) for i in range(3)]
+    near = [.9 * max(hf._zoom(x, c, w / h) for c in cams) / max(hf._zoom(most, c, w / h) for c in cams) for x in halves]
+
     def centred(*args):
-        html, half = real(*args)
-        import json
-        import re
-        html = re.sub(r'"at": \[\[.*?\]\]', lambda _: '"at": ' + json.dumps(mids), html, count=1)
-        ext = [max(abs(p[i] - m[i]) for b, m in zip(all_, mids) for _, bx in b for _, cs, _ in bx for p in cs) for i in range(3)]
-        return html, ext if see is None else [see * .7, see, see * 1.6]
+        html = real(*args)[0]
+        html = re.sub(r'"at": \[\[.*?\]\]', lambda _: f'"near": {json.dumps(near)}, "at": ' + json.dumps(mids), html, count=1)
+        return html, most
 
     def take(k, cam, jpg):
         im = Image.open(io.BytesIO(jpg)).convert('RGB')
         ImageDraw.Draw(im).text((10, 8), f'{k + 1}. {beats[k][0]}', fill=(20, 20, 20), font_size=19)
         out.paste(im, (w * (k % cols), h * (k // cols + rows * list(cams).index(cam))))
-    assert base64
     hf._page = centred
     hf.PAGE = clear(page)
     try:
@@ -147,7 +150,8 @@ def sheet(beats, path, cams=((1, .1, -.05), (.75, .4, -.65)), black=False, w=720
 def clear(page):
     """Less haze and a wider shadow than the films of small animals have."""
     return page.replace("'#a9c4d6',220,700", "'#a9c4d6',900,3000").replace('sc.right=sc.top=70;sc.far=400', 'sc.right=sc.top=260;sc.far=900') \
-        .replace('sc.left=sc.bottom=-70', 'sc.left=sc.bottom=-260').replace('T.x+55,110,T.z-70', 'T.x+165,330,T.z-210')
+        .replace('sc.left=sc.bottom=-70', 'sc.left=sc.bottom=-260').replace('T.x+55,110,T.z-70', 'T.x+165,330,T.z-210') \
+        .replace('r/Math.tan', 'r*(D.near?D.near[f]:1)/Math.tan')
 
 
 if __name__ == '__main__':                                     # each control by itself, to see which way it goes
