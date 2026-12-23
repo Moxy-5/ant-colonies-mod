@@ -1,0 +1,117 @@
+package com.antcolonies.savanna.driver.nest;
+
+import java.util.List;
+
+import com.antcolonies.block.SoilRampBlock;
+import com.antcolonies.block.SoilRamps;
+import com.antcolonies.cubes.CubeDig;
+import com.antcolonies.cubes.CubeMask;
+import com.antcolonies.cubes.CutSoils;
+import com.antcolonies.savanna.registry.GroundBlocks;
+
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** What the ground of a driver ants' nest says about a job, and changing it. The ground is the truth: nothing here is remembered. */
+final class DriverSoil {
+    private DriverSoil() {
+    }
+
+    /** What stands in the way of a part, as the ground is now. */
+    enum State {
+        /** Nothing of it is left to dig. */
+        DONE,
+        /** There is soil to dig. */
+        OPEN,
+        /** Something they cannot dig lies there: a stone, planks, water. */
+        BLOCKED,
+        /** That land is not loaded. */
+        UNKNOWN
+    }
+
+    static State state(ServerLevel level, DriverPlan.Job job) {
+        boolean open = false;
+        for (int i = 0; i < job.parts().size(); i++) {
+            DriverPlan.Part part = job.parts().get(i);
+            if (!com.antcolonies.colony.LandReady.at(level, part.block())) {
+                return State.UNKNOWN;
+            }
+            BlockState there = level.getBlockState(part.block());
+            boolean slope = i == 0 && job.high() != null;
+            if (slope && there.getBlock() instanceof SoilRampBlock) {
+                continue;
+            }
+            if (!slope && (CutSoils.remaining(level, part.block()) & part.cubes()) == 0 && there.getFluidState().isEmpty()) {
+                continue;
+            }
+            if (!DriverSite.isSoil(there)) {
+                return State.BLOCKED;
+            }
+            open = true;
+        }
+        return open ? State.OPEN : State.DONE;
+    }
+
+    /** Digs all of it at once. How many cubes went. */
+    static int finish(ServerLevel level, DriverPlan.Job job) {
+        if (state(level, job) != State.OPEN) {
+            return 0;
+        }
+        int cubes = 0;
+        for (int i = job.high() == null ? 0 : 1; i < job.parts().size(); i++) {
+            cubes += take(level, job.parts().get(i));
+        }
+        if (job.high() != null) {
+            cubes += carve(level, job);
+        }
+        return cubes + crumble(level, job.edges());
+    }
+
+    static int take(ServerLevel level, DriverPlan.Part part) {
+        return CubeDig.dig(level, null, part.block(), part.cubes(), null, null, CubeDig.NO_VERSION).cubes();
+    }
+
+    static int crumble(ServerLevel level, List<DriverPlan.Part> edges) {
+        int cubes = 0;
+        for (DriverPlan.Part part : edges) {
+            if (DriverSite.isSoil(level.getBlockState(part.block()))) {
+                cubes += take(level, part);
+            }
+        }
+        return cubes;
+    }
+
+    /** The slope's block is trodden smooth: what is left of its steps caves in and it becomes a ramp. The cubes that went. */
+    static int carve(ServerLevel level, DriverPlan.Job job) {
+        DriverPlan.Part part = job.parts().get(0);
+        BlockState there = level.getBlockState(part.block());
+        if (there.getBlock() instanceof SoilRampBlock || !DriverSite.isSoil(there)) {
+            return 0;
+        }
+        int left = CubeMask.count(CutSoils.remaining(level, part.block()) & part.cubes());
+        BlockState soil = CutSoils.soilAt(level, part.block());
+        level.setBlock(part.block(), ramp(soil, job.high()), Block.UPDATE_ALL);
+        com.antcolonies.cubes.GroundVersions.mark(level, part.block());
+        return left;
+    }
+
+    /** The smooth slope of this soil. One without a slope of its own takes the dirt one. */
+    static BlockState ramp(BlockState soil, Direction high) {
+        BlockState ramp = SoilRamps.carved(soil, high);
+        return ramp != null ? ramp : SoilRamps.carved(Blocks.DIRT.defaultBlockState(), high);
+    }
+
+    /** The soil as it lies on the heap: turf is turned earth there, and what cannot be laid in cubes is dirt. */
+    static BlockState loose(@Nullable BlockState soil) {
+        if (soil == null || soil.is(Blocks.GRASS_BLOCK) || soil.is(GroundBlocks.STRAW_TURF.get()) || soil.is(GroundBlocks.STEPPE_TURF.get()) || !CutSoils.mayCut(soil)) {
+            return Blocks.DIRT.defaultBlockState();
+        }
+        return soil;
+    }
+}
