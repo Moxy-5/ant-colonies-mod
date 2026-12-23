@@ -199,6 +199,11 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     /** How pale a young worker is drawn, 0 (grown dark) to 100 (just grown up). Synced for the renderer. */
     private static final EntityDataAccessor<Byte> DATA_YOUTH =
             SynchedEntityData.defineId(AbstractAntEntity.class, EntityDataSerializers.BYTE);
+    /** In a tunnel dug by cubes: how the body is turned, and the bends of its neck and rear (0: in no such tunnel; {@link com.antcolonies.entity.body.TunnelPose}). */
+    private static final EntityDataAccessor<org.joml.Quaternionf> DATA_TUNNEL_TURN =
+            SynchedEntityData.defineId(AbstractAntEntity.class, EntityDataSerializers.QUATERNION);
+    private static final EntityDataAccessor<Integer> DATA_TUNNEL_BENDS =
+            SynchedEntityData.defineId(AbstractAntEntity.class, EntityDataSerializers.INT);
     /** {@link #grownUpAt} before it is known (a worker from a spawn egg or an older save: its colony gives it an age). */
     public static final long AGE_NOT_SET = Long.MIN_VALUE;
     private static final int PEEKING = 1;
@@ -342,6 +347,8 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         builder.define(DATA_CLAMP_LOOK, "");
         builder.define(DATA_CLAMP_SIZE, 0.1F);
         builder.define(DATA_CLAMPING, false);
+        builder.define(DATA_TUNNEL_TURN, new org.joml.Quaternionf());
+        builder.define(DATA_TUNNEL_BENDS, 0);
     }
 
     /** What it holds ({@link CarriedLoad#NONE}: nothing). */
@@ -2477,6 +2484,9 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      * tunnel_width} if it has one, else by its box.
      */
     public boolean fitsSmallTunnels() {
+        if (navigator.getTunnelPose() != null) {
+            return true;                    // (it is in one: whatever it carries now, or before it has its own size after loading)
+        }
         com.antcolonies.entity.body.BodyPlans.Plan plan = com.antcolonies.entity.body.BodyPlans.of(
                 getType().builtInRegistryHolder().key().location().getPath());
         double width = plan == null || Float.isNaN(plan.tunnelWidth()) ? Math.max(getBbWidth(), getBbHeight()) : plan.tunnelWidth() / 16.0 * getScale();
@@ -2624,15 +2634,84 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             entityData.set(DATA_POSE_FLAGS, (byte) ((navigator.isPeeking() ? PEEKING : 0) | (navigator.isTurningSlowly() ? TURNING_SLOWLY : 0)
                     | (navigator.isInChannel() ? IN_CHANNEL : 0) | (asleep ? ASLEEP : 0) | (onHotGround ? ON_HOT_GROUND : 0)
                     | (paralysedAt != NOT_PARALYSED ? PARALYSED : 0)));
+            sendTunnelPose();
             tickFight();
         } else {
-            turnBody();
-            tiltOnSlope();
+            if (!lieInTunnel()) {
+                turnBody();
+                tiltOnSlope();
+            }
             measureWalk();
             tickNap();
             tickLookWeight();
             tickWaist();
             tickSteam();
+        }
+    }
+
+    /** Tells the players how the body lies in a tunnel dug by cubes, when that has changed by more than about a degree. */
+    private void sendTunnelPose() {
+        com.antcolonies.nav.TunnelWalk.Pose held = navigator.getTunnelPose();
+        if (held == null) {
+            entityData.set(DATA_TUNNEL_BENDS, 0);
+            return;
+        }
+        entityData.set(DATA_TUNNEL_BENDS, com.antcolonies.entity.body.TunnelPose.pack(held.neckYaw(), held.neckPitch(), held.gasterYaw(), held.gasterPitch()));
+        org.joml.Quaternionf turn = com.antcolonies.entity.body.TunnelPose.turn(held.forward(), held.up());
+        if (Math.abs(turn.dot(entityData.get(DATA_TUNNEL_TURN))) < 0.99995F) {
+            entityData.set(DATA_TUNNEL_TURN, turn);
+        }
+    }
+
+    private final com.antcolonies.entity.body.TunnelPose tunnelPose = new com.antcolonies.entity.body.TunnelPose();
+
+    /** Client: how it lies in a tunnel dug by cubes (asked only while {@code isActive}, and for the bends that fade after). */
+    public com.antcolonies.entity.body.TunnelPose getTunnelPose() {
+        return tunnelPose;
+    }
+
+    /** Client: true while the body lies in such a tunnel, or on its way in or out; the usual turning rests meanwhile. */
+    private boolean lieInTunnel() {
+        int bends = entityData.get(DATA_TUNNEL_BENDS);
+        if (bends != 0) {
+            org.joml.Quaternionf usual = wallPose
+                    ? com.mojang.math.Axis.YP.rotationDegrees(180.0F - wallYaw).mul(com.mojang.math.Axis.XP.rotationDegrees(bodyTilt))
+                            .mul(com.mojang.math.Axis.YP.rotationDegrees(bodyHeading))
+                    : com.mojang.math.Axis.YP.rotationDegrees(180.0F - yBodyRot);
+            Vec3 shift = edgeShift != null ? edgeShift : usualDrawShift();
+            tunnelPose.tick(entityData.get(DATA_TUNNEL_TURN), bends, getBbHeight(), usual, shift == null ? Vec3.ZERO : shift, tickCount < 3);
+            wallPose = false;
+            bodyTilt = bodyTiltO = 0.0F;
+            edgeShift = edgeShiftO = null;
+            edgeFading = false;
+            edgeFromTilt = Float.NaN;
+            slopePitch = slopePitchO = slopeRoll = slopeRollO = 0.0F;
+            faceAlong(tunnelPose.forward());
+            return true;
+        }
+        if (tunnelPose.tickOutside()) {
+            Direction surface = getSurface();
+            if (surface == Direction.DOWN) {
+                faceAlong(tunnelPose.forward());
+                yBodyRotO = yBodyRot;
+            } else {
+                // Out onto a wall or a ceiling: it is there already, no tipping up from a floor.
+                wallPose = true;
+                wallYaw = wallYawO = (surface == Direction.UP ? getCeilingRef() : surface).toYRot();
+                bodyTilt = bodyTiltO = surface == Direction.UP ? 180.0F : 90.0F;
+                bodyHeading = bodyHeadingO = entityData.get(DATA_HEADING);
+            }
+        }
+        return false;
+    }
+
+    private void faceAlong(org.joml.Vector3f forward) {
+        if (forward.x * forward.x + forward.z * forward.z > 0.1F) {
+            float yaw = (float) Math.toDegrees(Math.atan2(-forward.x, forward.z));
+            setYRot(yaw);
+            yBodyRot = yaw;
+            yHeadRot = yaw;
+            floorYaw = yaw;
         }
     }
 
@@ -2668,7 +2747,8 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         // tilt turns it about the wall's level line, the heading turns it within the wall).
         float tipped = (bodyTilt - bodyTiltO) * Mth.cos(bodyHeading * Mth.DEG_TO_RAD);
         // Turning right is a growing body yaw on a floor; on a wall the heading grows turning left.
-        float turned = wallPose ? -Mth.wrapDegrees(bodyHeading - bodyHeadingO) : Mth.wrapDegrees(yBodyRot - yBodyRotO);
+        float turned = tunnelPose.isActive() ? 0.0F // (there the rear's bend is the tunnel's, TunnelPose)
+                : wallPose ? -Mth.wrapDegrees(bodyHeading - bodyHeadingO) : Mth.wrapDegrees(yBodyRot - yBodyRotO);
         // Across an edge the thorax leans from the old surface to the new one; the rear behind the hind feet follows the
         // ground they walked over, the old surface until they are over the edge.
         float lean = Float.isNaN(edgeFromTilt) ? 0.0F
@@ -2683,7 +2763,9 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
 
     /** Client: how far the piece in front of this spine piece has tipped up past it (degrees, its bend). */
     public float getSpinePitch(int piece, float partialTick) {
-        return spine.pitch(piece, partialTick);
+        float tunnel = tunnelPose.weight(partialTick);
+        return tunnel <= 0.0F ? spine.pitch(piece, partialTick)
+                : Mth.lerp(tunnel, spine.pitch(piece, partialTick), -tunnelPose.rearUp(partialTick) / Math.max(1, spine.pieces()));
     }
 
     /** Client: how many pieces its spine bends (for the in-game camera's log). */
@@ -2693,7 +2775,9 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
 
     /** Client: how far the piece in front of this spine piece has turned right past it (degrees, its bend). */
     public float getSpineYaw(int piece, float partialTick) {
-        return spine.yaw(piece, partialTick);
+        float tunnel = tunnelPose.weight(partialTick);
+        return tunnel <= 0.0F ? spine.yaw(piece, partialTick)
+                : Mth.lerp(tunnel, spine.yaw(piece, partialTick), tunnelPose.rearLeft(partialTick) / Math.max(1, spine.pieces()));
     }
 
     /**
@@ -3575,14 +3659,15 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      */
     private void measureWalk() {
         double dx = getX() - xo;
-        double dy = isClimbing() ? getY() - yo : 0.0;
+        double dy = isClimbing() || tunnelPose.isActive() ? getY() - yo : 0.0;
         double dz = getZ() - zo;
         moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
         walkSpeed += (moved - walkSpeed) * 0.4;
         walking = walkSpeed > (walking ? STOP_WALKING : START_WALKING);
         // Turning: the drawn body's turn this tick (right is a growing body yaw on a floor; on a wall the heading grows
         // turning left). Its feet step round when the turn would move them over the ground faster than the walk does.
-        double turned = wallPose ? -Mth.wrapDegrees(bodyHeading - bodyHeadingO) : Mth.wrapDegrees(yBodyRot - yBodyRotO);
+        double turned = tunnelPose.isActive() ? tunnelPose.turned()
+                : wallPose ? -Mth.wrapDegrees(bodyHeading - bodyHeadingO) : Mth.wrapDegrees(yBodyRot - yBodyRotO);
         turnSpeed += (turned - turnSpeed) * 0.4;
         double feet = Math.abs(turnSpeed) * Mth.DEG_TO_RAD * turnReach / 16.0 * drawScale;
         turning = !Double.isNaN(turnReach) && !isOnHotGround() && feet > walkSpeed

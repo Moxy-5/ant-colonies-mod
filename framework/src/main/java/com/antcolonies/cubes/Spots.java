@@ -97,6 +97,11 @@ public final class Spots {
 
     /** Whether the spot with this lowest corner (in cubes of the whole world) is free and has something to hold. */
     public static boolean isSpot(CubeGround ground, int x, int y, int z) {
+        return isFree(ground, x, y, z) && isHeld(ground, x, y, z);
+    }
+
+    /** Whether the 2 by 2 by 2 cubes from this lowest corner on are free, with something to hold or not. */
+    public static boolean isFree(CubeGround ground, int x, int y, int z) {
         for (int dy = 0; dy < SIZE; dy++) {
             for (int dz = 0; dz < SIZE; dz++) {
                 for (int dx = 0; dx < SIZE; dx++) {
@@ -106,7 +111,7 @@ public final class Spots {
                 }
             }
         }
-        return isHeld(ground, x, y, z);
+        return true;
     }
 
     /** Whether there is soil right under a spot or beside it: one hanging in the open is no place to walk. */
@@ -203,11 +208,14 @@ public final class Spots {
         return facing(-1L, dx, dy, dz);
     }
 
-    /** Whether some spot of a way of the block at (x, y, z) has a free one next to it in the block beside, on the side (dx, dy, dz). */
+    /**
+     * Whether some spot of a way of the block at (x, y, z) has a free place next to it in the block beside, on the side
+     * (dx, dy, dz). Outside a hole high in a wall there is no soil to hold: she comes out onto the wall round it.
+     */
     public static boolean hasDoor(CubeGround ground, int x, int y, int z, long way, int dx, int dy, int dz) {
         for (long left = facing(way, dx, dy, dz); left != 0; left &= left - 1) {
             int spot = Long.numberOfTrailingZeros(left);
-            if (isSpot(ground, 4 * x + CubeMask.x(spot) + dx, 4 * y + CubeMask.y(spot) + dy, 4 * z + CubeMask.z(spot) + dz)) {
+            if (isFree(ground, 4 * x + CubeMask.x(spot) + dx, 4 * y + CubeMask.y(spot) + dy, 4 * z + CubeMask.z(spot) + dz)) {
                 return true;
             }
         }

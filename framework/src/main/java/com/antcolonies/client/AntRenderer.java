@@ -178,6 +178,13 @@ public class AntRenderer<T extends AbstractAntEntity> extends BoneMeshRenderer<T
     @Override
     protected void applyRotations(T ant, PoseStack poseStack, float ageInTicks, float rotationYaw,
             float partialTick, float nativeScale) {
+        if (ant.getTunnelPose().isActive()) {
+            // In a tunnel dug by cubes: as the walk along it has the body, about the middle of its feet.
+            Vec3 feet = ant.getTunnelPose().shift(partialTick);
+            poseStack.translate(feet.x / drawWidth(ant), feet.y / drawHeight(ant), feet.z / drawWidth(ant));
+            poseStack.mulPose(ant.getTunnelPose().turn(partialTick));
+            return;
+        }
         // Over an outside edge (or just after, fading out): the middle of the feet goes where the body says (world
         // axes, in blocks; the pose here is already scaled to the drawn size).
         Vec3 edge = ant.getEdgeShift(partialTick);

@@ -27,7 +27,8 @@ import net.minecraft.world.phys.Vec3;
  * looks and where its back is, how the neck and the gaster bend, all follow from it. {@link AntNavigator} asks this one for
  * every step in, through or out of a way.
  *
- * <p>The line runs through the middle of the tunnel, half a tunnel's height above the soil the feet are on.
+ * <p>The line runs through the middle of the tunnel. The feet are half a tunnel's height under it, less where soil comes
+ * nearer: on a slope they go over the corners of its steps ({@link #layFeet}).
  */
 public final class TunnelWalk {
     /** From the soil under the feet to the middle of the tunnel (blocks). */
@@ -69,6 +70,12 @@ public final class TunnelWalk {
     private double[] reached;
     private double walked;
     private Vec3 startOff, endOff;
+    /** How far under the line the feet are, every {@link #FEET_STEP} along it. */
+    private double[] feet;
+    /** The same where the body is now. */
+    private double feetNow = FEET;
+    private static final double FEET_STEP = 1.0 / 16;
+    private static final int FEET_ROUND = 4;
     // --- turning round before it sets off ---
     @Nullable
     private Pose turnFrom;
@@ -87,10 +94,12 @@ public final class TunnelWalk {
 
     void restore(@Nullable Pose saved) {
         pose = saved;
+        feetNow = FEET;
     }
 
     /** Out of the tunnel, or let go of: the usual legs and the game's own falling take over. */
     void end() {
+        feetNow = FEET;
         pose = null;
         route = null;
         line = null;
@@ -124,12 +133,13 @@ public final class TunnelWalk {
 
     private Vector3d middle(Vector3d up) {
         double half = ant.getBbHeight() / 2.0;
-        return new Vector3d(up).mul(FEET - half).add(ant.getX(), ant.getY() + half, ant.getZ());
+        return new Vector3d(up).mul(feetNow - half).add(ant.getX(), ant.getY() + half, ant.getZ());
     }
 
-    /** The insect's position with the line's place {@code c} and back {@code up}. */
-    private Vec3 position(Vector3d c, Vector3d up) {
-        double half = ant.getBbHeight() / 2.0, down = FEET - half;
+    /** The insect's position {@code s} along the line. */
+    private Vec3 position(double s) {
+        Vector3d c = line.at(s), up = line.up(s);
+        double half = ant.getBbHeight() / 2.0, down = feet(s) - half;
         return new Vec3(c.x - up.x * down, c.y - up.y * down - half, c.z - up.z * down);
     }
 
@@ -253,11 +263,53 @@ public final class TunnelWalk {
         if (out != null) {
             stepDone[stepDone.length - 1] = line.length();
         }
+        layFeet(ground);
         walked = 0;
-        startOff = ant.position().subtract(position(line.at(0), line.up(0)));
-        endOff = out == null ? Vec3.ZERO : outside(out, position(line.at(line.length()), line.up(line.length())));
+        startOff = ant.position().subtract(position(0));
+        endOff = out == null ? Vec3.ZERO : outside(out, position(line.length()));
         route = r;
         return true;
+    }
+
+    /**
+     * How far the soil is under the line, measured along it toward the feet: at most {@link #FEET}, the nearest within a
+     * quarter block to each side, evened out over as much (so never more than there really is).
+     */
+    private void layFeet(CubeGround ground) {
+        int n = (int) Math.ceil(line.length() / FEET_STEP) + 1;
+        double[] free = new double[n];
+        for (int i = 0; i < n; i++) {
+            Vector3d at = line.at(i * FEET_STEP), up = line.up(i * FEET_STEP);
+            double d = 0.0625;
+            while (d < FEET && !isSoil(ground, new Vector3d(at).fma(-d, up))) {
+                d += 0.0125;
+            }
+            free[i] = Math.min(FEET, d);
+        }
+        double[] least = new double[n];
+        for (int i = 0; i < n; i++) {
+            least[i] = FEET;
+            for (int j = Math.max(0, i - FEET_ROUND); j <= Math.min(n - 1, i + FEET_ROUND); j++) {
+                least[i] = Math.min(least[i], free[j]);
+            }
+        }
+        feet = new double[n];
+        for (int i = 0; i < n; i++) {
+            int from = Math.max(0, i - FEET_ROUND), to = Math.min(n - 1, i + FEET_ROUND);
+            for (int j = from; j <= to; j++) {
+                feet[i] += least[j] / (to - from + 1);
+            }
+        }
+    }
+
+    private static boolean isSoil(CubeGround ground, Vector3d v) {
+        return Spots.isSoil(ground, Mth.floor(v.x * 4), Mth.floor(v.y * 4), Mth.floor(v.z * 4));
+    }
+
+    private double feet(double s) {
+        double i = Mth.clamp(s / FEET_STEP, 0, feet.length - 1.0);
+        int low = Math.min(feet.length - 1, (int) i), high = Math.min(feet.length - 1, low + 1);
+        return Mth.lerp(i - low, feet[low], feet[high]);
     }
 
     private static boolean add(CellMap map, List<SpotPath.Stretch> stretches, Foothold f) {
@@ -277,7 +329,7 @@ public final class TunnelWalk {
     private static boolean door(CubeGround ground, int x, int y, int z, Direction d) {
         int at = d.getAxis().choose(x, y, z) & 3;
         return at == (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 3 : 0)
-                && Spots.isSpot(ground, x + d.getStepX(), y + d.getStepY(), z + d.getStepZ());
+                && Spots.isFree(ground, x + d.getStepX(), y + d.getStepY(), z + d.getStepZ());
     }
 
     private static Vector3d beyond(int x, int y, int z, Direction d) {
@@ -481,7 +533,8 @@ public final class TunnelWalk {
         Vector3d left = new Vector3d(up).cross(chest);
         pose = new Pose(chest, up, yaw(head, chest, left, MOST_NECK), pitch(head, up, MOST_NECK),
                 yaw(tail, chest, left, MOST_GASTER), pitch(tail, up, MOST_GASTER));
-        Vec3 target = position(line.at(s), line.up(s)).add(startOff.scale(fade(s))).add(endOff.scale(fade(line.length() - s)));
+        feetNow = feet(s);
+        Vec3 target = position(s).add(startOff.scale(fade(s))).add(endOff.scale(fade(line.length() - s)));
         return target.subtract(ant.position());
     }
 
@@ -496,7 +549,7 @@ public final class TunnelWalk {
 
     /** The middle of the body {@code s} along. */
     private Vector3d low(double s, double half) {
-        return line.at(s).fma(half - FEET, line.up(s));
+        return line.at(s).fma(half - feet(s), line.up(s));
     }
 
     private Vector3d direction(double from, double to) {

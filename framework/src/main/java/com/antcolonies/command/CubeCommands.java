@@ -11,6 +11,7 @@ import com.antcolonies.cubes.CubeMask;
 import com.antcolonies.cubes.CubeShape;
 import com.antcolonies.cubes.CutSoils;
 import com.antcolonies.cubes.GroundVersions;
+import com.antcolonies.entity.AbstractAntEntity;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -58,6 +59,7 @@ public final class CubeCommands {
                             int blocks = IntegerArgumentType.getInteger(context, "blocks");
                             return dig(context.getSource(), blocks, i -> new CubeJob(start.relative(way, i), CubeShape.straight(way, 1)));
                         })));
+        cubes.then(Commands.literal("bank").executes(context -> bank(context.getSource())));
         for (String kind : new String[] {"slope", "steep", "shaft"}) {
             cubes.then(Commands.literal(kind)
                     .then(Commands.argument("blocks", IntegerArgumentType.integer(1, LONGEST)).executes(context -> {
@@ -73,6 +75,26 @@ public final class CubeCommands {
                     })));
         }
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(cubes));
+    }
+
+    /** Lays a bank with a tunnel through it before the player, with a window along it, and sends the nearest small insect through. */
+    private static int bank(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel level = source.getLevel();
+        Direction way = player.getDirection();
+        TunnelBank bank = TunnelBank.everything(level, player.blockPosition().relative(way, 2), way);
+        bank.openWindows();
+        AbstractAntEntity insect = level.getEntitiesOfClass(AbstractAntEntity.class, player.getBoundingBox().inflate(16),
+                each -> each.isAlive() && each.fitsSmallTunnels()).stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+        if (insect == null) {
+            return say(source, 0, "The bank is laid. No insect small enough for its tunnel is near: summon one, then give this command again.");
+        }
+        insect.removeFreeWill();
+        insect.keepOutOfColonies();
+        insect.getNavigator().stop();
+        insect.moveTo(bank.at(0, 0, 0).getBottomCenter());
+        TunnelBank.sendThrough(insect, bank);
+        return say(source, 1, "The bank is laid; the " + insect.getType().getDescription().getString() + " goes through it and back, over and over.");
     }
 
     private static Direction way(CommandSourceStack source) throws CommandSyntaxException {

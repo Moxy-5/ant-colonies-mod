@@ -1,0 +1,20 @@
+# A small insect goes through a bank by a tunnel dug by cubes, half a block wide (docs/plans/half-tunnels-walking.md,
+# TunnelBank): in at the door and along its first leg, seen from the north through the glass; then along the second leg
+# from the south: the gentle slope, the shaft, the high door and down the wall outside.
+# Run: ./gradlew runFilm -PfilmScene=small_tunnel   Pictures: run-film/screenshots/small_tunnel/
+cmd time set noon
+cmd weather clear
+lens 10
+walker matabele_minor 2.5 -60 0.5 -90
+camera 0.5 -60 0.5 -90 0
+cmd antcolonies cubes bank
+wait 40
+log walk
+follow 0 0.05 -3 0 0
+burst first 50 3
+step 60
+follow 0 0.05 3 180 0
+burst second 110 3
+log off
+follow off
+quit
