@@ -1,9 +1,9 @@
-"""One film of the driver ants' nest in the game, from the pictures of the two scenes driver_nest_arrival and driver_nest_look.
+"""One film of the driver ants' nest in the game, from the pictures of the two scenes driver_nest_arrival and driver_nest_day.
 
     python tools/driver_nest_film.py                          run-film/screenshots -> Blockbench/Driver-ant-films/films/nest_in_game.mp4
     python tools/driver_nest_film.py <screenshots> <out.mp4>  other places
 
-Film the scenes first (tools/film.sh once driver_nest_arrival, then driver_nest_look). A scene that was not filmed is left out.
+Film the scenes first (tools/film.sh once driver_nest_arrival, then driver_nest_day). A scene that was not filmed is left out.
 Needs ffmpeg and Pillow, as tools/coat_film.py, whose way of drawing words and piping pictures this is.
 """
 import io
@@ -27,19 +27,19 @@ PARTS = [
     ('driver_nest_arrival', r'hurried', 2.5, 'The rest of the digging, hurried'),
     ('driver_nest_arrival', r'walking_in_1', 2.5, 'The queen goes in'),
     ('driver_nest_arrival', r'home_[ab]_\d+', 3, 'In the room under the tree (lit for the camera)'),
-    ('driver_nest_look', r'day_1_player', 3, 'A nest of 150 behind glass, by day'),
-    ('driver_nest_look', r'day_2_window', 3, 'Day: close at the window'),
-    ('driver_nest_look', r'day_3_queen', 3, 'Day: over the queen'),
-    ('driver_nest_look', r'day_[45]_hole_\w+', 2.5, 'Day: the holes outside'),
-    ('driver_nest_look', r'dusk_1_player', 3, 'Dusk: the hunt sets out'),
-    ('driver_nest_look', r'dusk_2_window', 3, 'Dusk: close at the window'),
-    ('driver_nest_look', r'dusk_moving_\d+', 0, 'Dusk at the window, at real speed'),
-    ('driver_nest_look', r'dusk_3_queen', 3, 'Dusk: over the queen'),
-    ('driver_nest_look', r'dusk_[45]_hole_\w+', 2.5, 'Dusk: the holes outside'),
-    ('driver_nest_look', r'night_1_player', 3, 'Night: from six blocks away'),
-    ('driver_nest_look', r'night_2_window', 3, 'Night: close at the window'),
-    ('driver_nest_look', r'night_3_queen', 3, 'Night: over the queen'),
-    ('driver_nest_look', r'night_[45]_hole_\w+', 2.5, 'Night: the holes outside'),
+    ('driver_nest_day', r'day_1_player', 3, 'A nest of 150 behind glass, by day'),
+    ('driver_nest_day', r'day_2_window', 3, 'Day: close at the window'),
+    ('driver_nest_day', r'day_3_queen', 3, 'Day: over the queen'),
+    ('driver_nest_day', r'day_[45]_hole_\w+', 2.5, 'Day: the holes outside'),
+    ('driver_nest_day', r'dusk_1_player', 3, 'Dusk: the hunt sets out'),
+    ('driver_nest_day', r'dusk_2_window', 3, 'Dusk: close at the window'),
+    ('driver_nest_day', r'dusk_moving_\d+', 0, 'Dusk at the window, at real speed'),
+    ('driver_nest_day', r'dusk_3_queen', 3, 'Dusk: over the queen'),
+    ('driver_nest_day', r'dusk_[45]_hole_\w+', 2.5, 'Dusk: the holes outside'),
+    ('driver_nest_day', r'night_1_player', 3, 'Night: from six blocks away'),
+    ('driver_nest_day', r'night_2_window', 3, 'Night: close at the window'),
+    ('driver_nest_day', r'night_3_queen', 3, 'Night: over the queen'),
+    ('driver_nest_day', r'night_[45]_hole_\w+', 2.5, 'Night: the holes outside'),
 ]
 
 

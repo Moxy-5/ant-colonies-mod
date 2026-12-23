@@ -191,6 +191,7 @@ agiantsseedlingcomesupamongthemopanes 0.00
 agrazingcricketisstalkedtakenandcarrieddown 0.41
 agrazingherdkeepsoneheadup 1.45
 agrottoislitwithitspoolheldanditsmouthopen 0.08
+agrowingcolonydigstherestbehindthewindow 0.25
 agrownbushstandsinitsblocksandbreakswhole 0.00
 agrownsonisseenoffandsetsupalone 0.00
 agrownsonleavesfortheboarsandstayswithnone 0.01
@@ -1046,6 +1047,7 @@ theplantsstandwheretheirrockandshadesay 0.02
 therainwakesthebushandthelily 0.08
 theriverstreesgrowup 0.00
 theriverstreesstandforgood 0.01
+theroomisdonewhentheplayercomesback 0.12
 therulescatchahangingraidandsaveareport 0.08
 theschoolswimsonafterahunt 0.83
 theseabesideasavannastayssea 0.86

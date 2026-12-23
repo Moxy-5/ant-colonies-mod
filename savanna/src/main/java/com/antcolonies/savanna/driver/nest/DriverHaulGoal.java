@@ -1,14 +1,57 @@
 package com.antcolonies.savanna.driver.nest;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
+import com.antcolonies.savanna.driver.DriverClips;
+import com.antcolonies.savanna.driver.life.DriverRules;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 
-import net.minecraft.world.entity.ai.goal.Goal;
+import org.jetbrains.annotations.Nullable;
 
-/** (Step 0: never starts; the digging session's.) */
-public class DriverHaulGoal extends Goal {
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A driver ant that carries the dug soil out: she packs a load from the pile behind a digger with jaws and front legs, backs
+ * off, turns, takes it up the slope and lets it go at the foot of the heap round the tree, where it is lowest. One that is
+ * met with a load in her jaws (a reload, a fright) goes on with it.
+ */
+public final class DriverHaulGoal extends Goal {
+    private enum Do {
+        WALK, STEP, PACK, DUCK, BACK, CARRY, EDGE, DROP, LEAVE
+    }
+
+    private static final int WALK_MOST = 1200, STEP_MOST = 160;
+    /** No place at the heap: she asks again after so many ticks, so many times. */
+    private static final int ASK_AGAIN = 40, ASKS = 6;
+    /** From the middle of the pile to hers while she packs it, for a medium one (the film: 2.9 pixels); and her steps (blocks a tick). */
+    private static final double FROM_PILE = 0.18, STEP = 0.028;
+
     private final DriverAntEntity ant;
+    @Nullable
+    private DriverHome home;
+    @Nullable
+    private DriverHome.Pile pile;
+    @Nullable
+    private BlockPos heapAt;
+    private final Set<BlockPos> noWay = new HashSet<>();
+    /** Where she stood before she went up to the heap's foot. */
+    @Nullable
+    private BlockPos cameFrom;
+    private Do now = Do.WALK;
+    private int asked, ticks, momentAt, endsAt, cubes = DriverHome.LOAD;
+    private boolean done, over;
+    private Vec3 stand = Vec3.ZERO;
+    private float yaw;
 
     public DriverHaulGoal(DriverAntEntity ant) {
         this.ant = ant;
@@ -17,6 +60,275 @@ public class DriverHaulGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return false;
+        if (ant.isClimbing() || ant.isActing()) {
+            return false;
+        }
+        boolean loaded = ant.getCarriedBlock() != null;
+        if (!loaded && (ant.hasFullMandibles() || ant.getRandom().nextInt(6) != 0 && !isHers() || !DriverRules.mayDig(ant))) {
+            return false;
+        }
+        home = DriverDigGoal.homeOf(ant);
+        if (home == null || home.plan() == null) {
+            ant.setCarriedBlock(null);              // (she has no home to carry it for any more)
+            return false;
+        }
+        if (loaded) {
+            return true;
+        }
+        if (home.isAtPlace(ant.getUUID())) {
+            return false;                           // (she digs; when the pile is in her way she says so herself)
+        }
+        pile = home.takePile((ServerLevel) ant.level(), ant);
+        return pile != null;
+    }
+
+    private boolean isHers() {
+        DriverHome of = DriverDigGoal.homeOf(ant);
+        return of != null && of.isComingForAPile(ant.getUUID());
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return !over && home != null && ant.hurtTime == 0;
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void start() {
+        over = false;
+        done = false;
+        noWay.clear();
+        asked = 0;
+        if (ant.getCarriedBlock() != null) {
+            home.carries((ServerLevel) ant.level(), ant);
+            toHeap((ServerLevel) ant.level());
+        } else {
+            cubes = DriverHome.LOAD;
+            go(Do.WALK);
+            ant.getNavigator().moveTo(cellOf(pile), 1.0);
+        }
+    }
+
+    @Override
+    public void stop() {
+        ant.getNavigator().stop();
+        if (home != null) {
+            if (pile != null) {
+                home.givesUp(pile, ant);
+            }
+            if (ant.getCarriedBlock() == null) {
+                home.carriesNoMore(ant);
+            }
+        }
+        if (now == Do.PACK || now == Do.DROP || now == Do.DUCK) {
+            ant.stopActing();
+        }
+        pile = null;
+        heapAt = null;
+        home = null;
+    }
+
+    private void go(Do next) {
+        now = next;
+        ticks = 0;
+    }
+
+    /** The finished cell she comes to a pile from: the pile's own, or the one before the half dug block it lies in. */
+    private BlockPos cellOf(DriverHome.Pile of) {
+        return DriverFace.approach(home.plan(), home.job(of.job));
+    }
+
+    private boolean near(BlockPos cell) {
+        return Math.abs(ant.getX() - cell.getX() - 0.5) < 0.75 && Math.abs(ant.getZ() - cell.getZ() - 0.5) < 0.75 && Math.abs(ant.getY() - cell.getY()) < 1.1;
+    }
+
+    @Override
+    public void tick() {
+        if (home == null || !(ant.level() instanceof ServerLevel level)) {
+            return;
+        }
+        ticks++;
+        if (pile != null && now.ordinal() < Do.DUCK.ordinal() && !done && !home.isFor(pile, ant)) {
+            over = true;
+            return;
+        }
+        switch (now) {
+            case WALK -> {
+                BlockPos cell = cellOf(pile);
+                if (near(cell) && ant.onGround() && !ant.isClimbing() && (ant.getNavigator().isDone() || ant.blockPosition().equals(cell))) {
+                    ant.getNavigator().stop();
+                    go(Do.STEP);
+                } else if (ticks > WALK_MOST) {
+                    over = true;
+                } else if (ant.getNavigator().isDone() && ticks % 20 == 0) {
+                    ant.getNavigator().moveTo(cell, 1.0);
+                }
+            }
+            case STEP -> {
+                yaw = DriverFace.facing(home.job(pile.job)).toYRot();
+                double from = FROM_PILE * (ant.build() == DriverAntEntity.Build.SMALL ? 0.6 : ant.build() == DriverAntEntity.Build.SOLDIER ? 1.5 : 1.0);
+                stand = pile.at.subtract(Vec3.directionFromRotation(0, yaw).scale(from));
+                if (pile.cubes <= 0) {
+                    over = true;
+                } else if (DriverStep.walk(ant, stand, yaw, STEP, false)) {
+                    endsAt = Math.max(1, ant.act("load"));
+                    momentAt = DriverClips.at(ant, DriverClips.Moment.LOAD_UP);
+                    if (endsAt == 1) {              // (a soldier has no such clip: she only takes it)
+                        endsAt = 12;
+                        momentAt = 6;
+                    }
+                    done = false;
+                    go(Do.PACK);
+                } else if (ticks > STEP_MOST) {
+                    over = true;
+                }
+            }
+            case PACK -> {
+                DriverStep.toward(ant, stand, 0.004);
+                if (!done && ticks >= momentAt) {
+                    done = true;
+                    BlockState soil = pile.soil;
+                    cubes = home.lift(level, pile, ant);
+                    if (cubes <= 0) {
+                        over = true;
+                        return;
+                    }
+                    ant.setCarriedBlock(soil);
+                }
+                if (ticks >= endsAt) {
+                    boolean shower = pile.shown != null && pile.shown.throwsNow() && ant.getRandom().nextInt(3) == 0;
+                    if (shower && ant.act("duck") > 0) {
+                        go(Do.DUCK);
+                    } else {
+                        go(Do.BACK);
+                    }
+                }
+            }
+            case DUCK -> {
+                if (!ant.isActing()) {
+                    go(Do.BACK);
+                }
+            }
+            case BACK -> {
+                // back off the pile first, then she may turn round
+                Vec3 behind = stand.subtract(Vec3.directionFromRotation(0, yaw).scale(0.12));
+                BlockPos cell = cellOf(pile);
+                boolean backed = ticks > 6 && DriverStep.isAt(ant, behind, 0.03) || ticks > 24;
+                if (!backed) {
+                    DriverStep.toward(ant, behind, STEP * 0.5);
+                } else if (ant.blockPosition().equals(cell) || near(cell) && ticks > STEP_MOST) {
+                    pile = null;
+                    toHeap(level);
+                } else {
+                    DriverStep.walk(ant, Vec3.atBottomCenterOf(cell), ant.yBodyRot, STEP, false);
+                }
+            }
+            case CARRY -> {
+                if (heapAt == null) {               // (every place is taken, or no way there just now)
+                    ant.getNavigator().stop();
+                    if (ticks >= ASK_AGAIN) {
+                        if (++asked > ASKS) {
+                            dropHere(level);
+                        } else {
+                            noWay.clear();
+                            toHeap(level);
+                        }
+                    }
+                } else if (ant.getNavigator().isDone() && ant.onGround()) {
+                    if (stands(level).stream().anyMatch(s -> ant.blockPosition().equals(s) || near(s) && ant.blockPosition().distManhattan(s) < 2)) {
+                        cameFrom = stands(level).stream().min(java.util.Comparator.comparingDouble(s -> s.distToCenterSqr(ant.position()))).orElse(null);
+                        go(Do.EDGE);
+                    } else if (ticks > 40) {
+                        noWay.add(heapAt);
+                        toHeap(level);
+                    }
+                } else if (ticks > WALK_MOST) {
+                    noWay.add(heapAt);
+                    toHeap(level);
+                }
+            }
+            case EDGE -> {
+                // up to the heap's foot: her middle at the edge of its block, or as near as the soil that lies there lets her
+                Vec3 middle = Vec3.atBottomCenterOf(heapAt);
+                yaw = DriverStep.yawTo(ant, middle);
+                Vec3 ahead = middle.subtract(ant.position());
+                double far = Math.hypot(ahead.x, ahead.z);
+                boolean stuck = false;
+                if (far > 0.5) {
+                    double x = ant.getX(), z = ant.getZ();
+                    DriverStep.walk(ant, middle, yaw, STEP, false);
+                    stuck = ticks > 15 && Math.hypot(ant.getX() - x, ant.getZ() - z) < STEP * 0.2 && DriverStep.turn(ant, yaw, 1.0F);
+                }
+                if (far <= 0.5 || stuck || ticks > STEP_MOST) {
+                    endsAt = Math.max(2, ant.act("drop"));
+                    momentAt = DriverClips.at(ant, DriverClips.Moment.DROP_GO);
+                    done = false;
+                    go(Do.DROP);
+                }
+            }
+            case DROP -> {
+                if (!done && ticks >= momentAt) {
+                    done = true;
+                    letGo(level, ant.position().add(Vec3.directionFromRotation(0, ant.yBodyRot).scale(0.2)));
+                }
+                if (ticks >= endsAt) {
+                    go(Do.LEAVE);
+                }
+            }
+            case LEAVE -> {
+                // off the loose soil again, to where the shared legs know the ground
+                if (cameFrom == null || ticks > STEP_MOST / 2 || DriverStep.isAt(ant, Vec3.atBottomCenterOf(cameFrom), 0.3)) {
+                    over = true;
+                } else {
+                    DriverStep.walk(ant, Vec3.atBottomCenterOf(cameFrom), ant.yBodyRot, STEP, false);
+                }
+            }
+        }
+    }
+
+    private List<BlockPos> stands(ServerLevel level) {
+        return heapAt == null ? List.of() : home.heap().stands(level, heapAt);
+    }
+
+    /** On to the heap, to where it is lowest for what it should bear. */
+    private void toHeap(ServerLevel level) {
+        go(Do.CARRY);
+        home.carries(level, ant);
+        for (int tries = 0; tries < 4; tries++) {
+            heapAt = home.heap().next(level, home.plan().mouth(home.nearerHole(ant.position())), b -> !noWay.contains(b) && home.sharesHeap(ant.getUUID(), b));
+            if (heapAt == null) {
+                return;
+            }
+            List<BlockPos> stands = new ArrayList<>(stands(level));
+            if (!stands.isEmpty() && ant.getNavigator().moveTo(stands, 1.0)) {
+                home.heapFor(ant.getUUID(), heapAt);
+                return;
+            }
+            noWay.add(heapAt);
+        }
+        heapAt = null;
+    }
+
+    private void letGo(ServerLevel level, Vec3 at) {
+        BlockState soil = ant.getCarriedBlock();
+        ant.setCarriedBlock(null);
+        home.carriesNoMore(ant);
+        if (soil != null && heapAt != null) {
+            home.pour(level, heapAt, at, soil, cubes);
+            level.playSound(null, at.x, at.y, at.z, soil.getSoundType().getStepSound(), SoundSource.BLOCKS, 0.12F, 1.5F);
+        }
+    }
+
+    /** No way to the heap at all: she lets it go where she stands, and it is counted to the heap (rather than lying in everybody's way). */
+    private void dropHere(ServerLevel level) {
+        BlockState soil = ant.getCarriedBlock();
+        ant.setCarriedBlock(null);
+        home.carriesNoMore(ant);
+        home.leaves(level, soil, cubes);
+        over = true;
     }
 }

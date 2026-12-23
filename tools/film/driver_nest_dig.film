@@ -1,0 +1,48 @@
+# Twenty driver ants dig their nest in the show's bank (docs/plans/driver-ants-game/nest-plan.md, step 4): the slope from
+# above, then the room through the glass, every tick drawn for a look close up. Pictures: run-film/screenshots/driver_nest_dig/
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0.5 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 5
+wait 40
+camera -8 -55 -9 -40 35
+wait 10
+shot arrive
+wait 200
+shot slope_200
+cmd antcolonies driver digging
+wait 400
+shot slope_600
+cmd antcolonies driver digging
+wait 1200
+shot slope_1800
+cmd antcolonies driver digging
+cmd antcolonies driver hurry
+wait 100
+cmd antcolonies driver hurry
+wait 100
+cmd antcolonies driver hurry
+wait 100
+cmd antcolonies driver hurry
+wait 100
+camera 0 -61.2 1.6 180 0
+wait 600
+shot room_600
+cmd antcolonies driver digging
+wait 600
+shot room_1200
+cmd antcolonies driver digging
+cmd tick freeze
+lens 40
+burst room 100 1
+cmd tick unfreeze
+wait 1200
+shot room_2400
+cmd antcolonies driver digging
+cmd antcolonies driver look
+wait 5
+quit

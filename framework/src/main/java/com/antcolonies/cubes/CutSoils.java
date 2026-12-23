@@ -112,6 +112,27 @@ public final class CutSoils {
     }
 
     /**
+     * Lays cubes of soil down at {@code pos}, where there is air, a plant that gives way, or soil already cut (of whatever soil:
+     * a block is of one only, the first one's). Those that were free there are given back. {@code soil}: as in {@link #mayCut},
+     * else nothing happens. Pays nobody and tells nobody.
+     */
+    public static long lay(ServerLevel level, BlockPos pos, BlockState soil, long cubes) {
+        BlockState state = level.getBlockState(pos);
+        long there;
+        if (state.getBlock() instanceof CutSoilBlock) {
+            CutSoilBlockEntity.Cut cut = CutSoilBlock.cut(level, pos);
+            there = cut.cubes();
+            soil = cut.soil();
+        } else if ((state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty()) && canBeSoil(soil)) {
+            there = CubeMask.EMPTY;
+        } else {
+            return 0;
+        }
+        long laid = cubes & ~there;
+        return laid != 0 && put(level, pos, state, there | laid, soil) ? laid : 0;
+    }
+
+    /**
      * Sets how much of {@code soil} is at {@code pos}, for digging, and later for filling and repairs: the ordinary block
      * for all 64 cubes, air for none. Marks the ground as changed. {@code before}: the block there now.
      */
