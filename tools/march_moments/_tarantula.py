@@ -426,13 +426,20 @@ def _clips():
 
 # --- the ants ----------------------------------------------------------------------------------------------------------
 class Bug(da.Ant):
-    """An ant who can stand anywhere, any way up. bright: her coat paler than the others' (1). broken: 'l' or 'r', the feeler of which only half is left."""
+    """An ant who can stand anywhere, any way up. Two have a body of their own, by their labels: 'young' (small: a pale red-brown coat, she is not long out of the cocoon) and
+    'broken' (the old soldier: a rust-red head, half a jaw and half a feeler gone on her left)."""
     bright, broken = 1.0, None
 
     def __init__(self, kind, label, size=1.0):
         super().__init__(kind, label=label, size=da.SIZE[kind] * size)
         self.kind, self.u = kind, da.SIZE[kind] * size / PB          # blocks a unit of her own
         self.long = LONG[kind] * size
+        if label.split('.')[-1] == 'young':
+            self.name, self.png = 'ant_young', _coat(self.png, (52, 20, 12), (255, 158, 92))
+        elif label.split('.')[-1] == 'broken':
+            self.name, self.broken = 'ant_broken', 'l'
+            _old(self)
+        da.SIZE[self.name] = da.SIZE[kind]
         self.home = {k: (self.tip[k][0], -self.tip[k][2]) for k in da.LEGS}          # (left, forward) of each foot, her own units
         self.sole = self.tip['l1'][1]
 
@@ -477,6 +484,39 @@ class Bug(da.Ant):
         p = self.stand((0, 0, 0), fwd, up, air=air, **{k: v for k, v in words.items()})
         pos = sub(q, self.jaw(p))
         return self.stand(pos, fwd, up, feet=feet, air=air, **words)
+
+
+def _coat(png, dark, pale, where=None):
+    """The same picture in another colour, its light and dark kept. where: rectangles of it (u, v, w, h); all when not told."""
+    im = Image.open(io.BytesIO(png)).convert('RGBA')
+    L = [max(px[:3]) for px in im.getdata() if px[3] > 50]
+    lo, hi = sorted(L)[len(L) // 50], sorted(L)[-len(L) // 50 - 1]
+    for x0, y0, w, h in where or [(0, 0, *im.size)]:
+        for y in range(max(0, int(y0)), min(im.size[1], int(math.ceil(y0 + h)))):
+            for x in range(max(0, int(x0)), min(im.size[0], int(math.ceil(x0 + w)))):
+                r, g, b, a = im.getpixel((x, y))
+                k = clamp((max(r, g, b) - lo) / max(1, hi - lo)) ** .8
+                im.putpixel((x, y), (*(round(p + (q - p) * k) for p, q in zip(dark, pale)), a))
+    f = io.BytesIO()
+    im.save(f, 'PNG')
+    return f.getvalue()
+
+
+def _old(a):
+    """The old soldier: her head red as rust; of her left jaw the outer half is gone."""
+    boxes = []
+    for b in a.bones:
+        if b['name'] == 'mandible_' + da.SIDE['l']:
+            z = [c['origin'][2] + c['size'][2] / 2 for c in b['cubes']]
+            b['cubes'] = [c for c, q in zip(b['cubes'], z) if q > min(z) + .58 * (max(z) - min(z))]
+        if b['name'] == 'head':
+            for c in b['cubes']:
+                if isinstance(c.get('uv'), dict):
+                    for f in c['uv'].values():
+                        (u, v), (w, h) = f['uv'], f['uv_size']
+                        boxes.append((min(u, u + w), min(v, v + h), abs(w), abs(h)))
+    a.png = _coat(a.png, (46, 14, 9), (214, 96, 52), boxes)
+    a.model = cf.lab.Model('driver_ant_soldier', bones=a.bones)
 
 
 class _Own:
@@ -780,6 +820,7 @@ class Fang(Spider):
     def __init__(self, side='left', label='fang'):
         src = json.loads((cf.ASSETS / 'geo/entity/king_baboon_spider.geo.json').read_text(encoding='utf-8'))['minecraft:geometry'][0]
         self.name, self.label, self.size, self.hidden = 'spider_fang', label, S, set()
+        self.texture = cf.ASSETS / 'textures/entity/king_baboon_spider.png'
         self.at, self.yaw, self.lift = (0.0, 0.0), 0.0, 0.0
         b = json.loads(json.dumps(next(b for b in src['bones'] if b['name'] == 'fang_' + side)))
         b.pop('parent', None)

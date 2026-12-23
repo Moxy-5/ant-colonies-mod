@@ -30,6 +30,7 @@ import _tarantula as tk  # noqa: E402
 
 OUT = TOOLS.parent / 'Blockbench' / 'Driver-ant-films' / 'films' / 'fight_tarantula.mp4'
 BROWSERS, BAKERS = 2, 5
+LIST = os.environ.get('FIGHT_SHOTS', '_tarantula_shots')               # another list of shots: FIGHT_SHOTS=_tarantula_board_shots (the storyboard)
 ACTS = {}
 
 
@@ -41,12 +42,12 @@ def act(name):
 
 
 def shots(only=None):
-    L = importlib.import_module('_tarantula_shots').SHOTS
+    L = importlib.import_module(LIST).SHOTS
     return [s for s in L if not only or s['name'] in only]
 
 
 def site():
-    return importlib.import_module('_tarantula_shots').SITE
+    return importlib.import_module(LIST).SITE
 
 
 def bake(job):
@@ -54,6 +55,8 @@ def bake(job):
     name, times, fps, out, cam = job
     shot = shots([name])[0]
     a = act(shot['act'])
+    if hasattr(a, 'open'):
+        a.open(name)
     tracks, look, kinds = {}, [], {}
     for i, t in enumerate(times):
         T = shot['t0'] + t * shot.get('rate', 1.0)
@@ -71,7 +74,7 @@ def bake(job):
             kinds.setdefault(x.name, x)
         c = dict(shot['cam'](t, a))
         c.setdefault('light', shot.get('light', .9))
-        for k in ('fill', 'moon', 'sun', 'beam', 'expo', 'haze'):
+        for k in ('fill', 'moon', 'sun', 'beam', 'expo', 'haze', 'moonsize'):
             if k in shot:
                 c.setdefault(k, shot[k])
         for k in ('light', 'fill', 'expo', 'beam'):

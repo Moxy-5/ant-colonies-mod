@@ -30,7 +30,7 @@ const FIGHT = (() => {
     STAGE.end(); const L = S.look[i], U = STAGE.U; STAGE.light(L.light, L.fill || 1);
     if (L.moon) { const m = L.moon, l = Math.hypot(...m); v3(U.moon, m.map(v => v / l)); }                                            // where the moon stands in the sky
     if (L.sun) { const m = L.sun, l = Math.hypot(...m); v3(U.sun, m.map(v => v / l)); }                                               // where its light comes from
-    if (L.beam) U.sunCol.value.multiplyScalar(L.beam); if (L.expo) U.expo.value *= L.expo; if (L.haze !== undefined) U.haze.value = L.haze; else U.haze.value = .014;
+    if (L.beam) U.sunCol.value.multiplyScalar(L.beam); if (L.expo) U.expo.value *= L.expo; if (L.haze !== undefined) U.haze.value = L.haze; else U.haze.value = .014; U.moonBig.value = L.moonsize || 1;                 // how many times as wide as the usual moon
     STAGE.look({ from: [L.from[0] + X, L.from[1], L.from[2]], to: [L.to[0] + X, L.to[1], L.to[2]], fov: L.fov, up: L.up });
   }
   return { open, frame };

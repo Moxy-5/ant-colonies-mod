@@ -41,6 +41,9 @@ def one(job):
     import fight_tarantula as ft
     s = ft.shots([name])[0]
     a = ft.act(s['act'])
+    if hasattr(a, 'open'):
+        a.open(name)
+    a.pose_at(s['t0'])
     S = {x.label: solid(x) for x in a.actors}
     by = {x.label: x for x in a.actors}
     deep, slide, jump, low, miss = {}, {}, {}, {}, {}

@@ -9,7 +9,7 @@ const scene=new T3.Scene(),casts=new T3.Scene(),antCasts=new T3.Scene();for(cons
 const cam=new T3.PerspectiveCamera(40,W/H,.015,400);
 // ================================================================ light
 const U={eye:{value:new V3()},sun:{value:new V3()},sunCol:{value:new V3()},disc:{value:new V3()},moon:{value:new V3()},sky0:{value:new V3()},sky1:{value:new V3()},glow:{value:new V3()},amb:{value:new V3()},low:{value:new V3()},
- night:{value:0},time:{value:0},expo:{value:1},haze:{value:.014},
+ night:{value:0},time:{value:0},expo:{value:1},haze:{value:.014},moonBig:{value:1},
  mapA:{value:null},mapB:{value:null},mapT:{value:null},matA:{value:new M4()},matB:{value:new M4()},matT:{value:new M4()},texA:{value:.01},texB:{value:.02},spanA:{value:60},spanT:{value:4},
  vol:{value:null},volAt:{value:new V3()},volSize:{value:new V3(1,1,1)},worn:{value:null},wornAt:{value:new T3.Vector4(0,0,1,1)}};
 // k: 0 late golden sun, .5 dusk, 1 first night with a moon. Colours are linear light.
@@ -25,7 +25,7 @@ function light(k,fill=1){kNow=k=Math.min(1,Math.max(0,k));let i=0;while(i<KEYS.l
  v('sun',U.sunCol.value);v('sky0',U.sky0.value);v('sky1',U.sky1.value);v('glow',U.glow.value);v('amb',U.amb.value);v('low',U.low.value);U.amb.value.multiplyScalar(fill);U.low.value.multiplyScalar(fill);U.expo.value=n('expo');U.night.value=n('night');
  const e=n('el')*RAD,s=e-Math.max(0,k-.1)*24*RAD;U.disc.value.set(AZ[0]*Math.cos(s),Math.sin(s),AZ[1]*Math.cos(s));if(k<=.62)U.sun.value.set(AZ[0]*Math.cos(e),Math.sin(e),AZ[1]*Math.cos(e));else U.sun.value.copy(MOON);U.moon.value.copy(MOON);}
 const COMMON=`precision highp sampler3D;
- uniform vec3 eye,sun,sunCol,disc,moon,sky0,sky1,glow,amb,low;uniform float night,time,expo,haze;
+ uniform vec3 eye,sun,sunCol,disc,moon,sky0,sky1,glow,amb,low;uniform float night,time,expo,haze,moonBig;
  uint hu(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v.x^v.z;}
  float h3(ivec3 p){return float(hu(uvec3(p+ivec3(40000)))>>8u)/16777216.;}
  vec3 lin(vec3 c){return c*c*(c*.305306+.682171)+c*.012523;}
@@ -142,7 +142,7 @@ function wornMap(){const w=world.worn,x0=-6,z0=-9,nx=28*16,nz=18*16,o=new Uint8A
  vec2 onDisc(vec3 d,vec3 m){vec3 x=normalize(cross(vec3(0.,1.,0.),m)),y=cross(m,x);float w=dot(d,m);return w>0.?vec2(dot(d,x),dot(d,y))/w:vec2(9.);}
  void main(){vec3 d=normalize(vD);vec3 c=skyOf(d);
   vec2 q=abs(onDisc(d,disc));if(max(q.x,q.y)<.055&&d.y>-.01)c+=vec3(9.,5.2,2.)*(1.-smoothstep(.25,.6,night));
-  if(night>.1){vec2 m=onDisc(d,moon);if(max(abs(m.x),abs(m.y))<.05){ivec2 p=ivec2(floor(m/.0125+8.));c=mix(c,vec3(.95,1.05,1.25)*(h3(ivec3(p,3))<.3?.72:1.),smoothstep(.3,.8,night));}
+  if(night>.1){vec2 m=onDisc(d,moon)/moonBig;if(max(abs(m.x),abs(m.y))<.05){ivec2 p=ivec2(floor(m/.0125+8.));c=mix(c,vec3(.95,1.05,1.25)*(h3(ivec3(p,3))<.3?.72:1.),smoothstep(.3,.8,night));}
    else{vec3 a=abs(d);vec2 s=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.yz/a.x+7.:d.xy/a.z+19.;ivec2 p=ivec2(floor(s*150.));float h=h3(ivec3(p,5));if(h>.9972&&d.y>.05)c+=vec3(.7,.8,1.)*(.3+.9*h3(ivec3(p,6)))*smoothstep(.45,1.,night)*smoothstep(.05,.3,d.y);}}
   if(d.y>.02){vec2 p=(eye.xz+d.xz/d.y*46.+vec2(time*.25,0.))/7.;ivec2 k=ivec2(floor(p));float n=.6*h3(ivec3(k>>2,8))+.4*h3(ivec3(k>>1,9));float o=step(.66,n+.12*h3(ivec3(k,10)));float f=exp(-length(d.xz/d.y)*.12)*smoothstep(.02,.12,d.y);
    c=mix(c,sky0*.75+glow*.45+amb*.35,o*.5*f);}
