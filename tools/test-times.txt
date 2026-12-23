@@ -24,6 +24,7 @@ abrokendigisfilledback 0.00
 abrokenhivesswarmchasesthenisgone 0.51
 abrokenmouthorshaftendsthespiderburrow 0.00
 abrokennestisbuiltagaininitsfork 0.04
+abrokenwindowdropsthecurtainandithangsupagain 0.05
 abuffalobesidetheburrowsendsthespiderdown 0.78
 abuffalogetsbyarootsteponablock 0.29
 abuffalohelddowndieswhereitliesanditsholdersletgo 0.30
@@ -113,6 +114,7 @@ acubhopsupanddownablockonitsmoves 0.34
 acubleapsquicklytocover 0.03
 acubstalksitssiblingstailandswatsit 1.12
 acuriousotterskittersinburstsacalmonestrolls 0.23
+acurtainsrealantscomebackonceafterasaveandastruckonestaysaway 0.01
 acutgoesovertothedeadtree 0.00
 acuttrunkremembersitscutsidesandrings 0.00
 acutwithoutsmokeerupts 0.00
