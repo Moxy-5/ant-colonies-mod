@@ -392,6 +392,7 @@ animpalatrotsupanddownablockonitsrunningmoves 0.09
 animpalawalksupanddownablockonitsmoves 0.04
 aninsectbesideitspreydoesnotstopthecatch 0.61
 aninsecthitonawallfallsoffit 0.15
+aninsectinadoorwaygoesoutbackwards 0.03
 aninsectinashaftisstillthereafterareload 0.02
 aninsectknockeddownashaftgetsupandwalkson 0.02
 aninsectknockedintoadipbesideitswayplansagainwhenitlands 0.27

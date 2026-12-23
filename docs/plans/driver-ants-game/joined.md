@@ -40,3 +40,14 @@ brood; they need a colony. Without one, every driver ant counts as a sister.
 
 The line runs through the middle of the tunnel. How far the soil lies under it is now measured along the whole line, and the body stands
 on that, with a limit on how steeply it may rise before a step. So there is no gap of two pixels under her on slopes any more.
+
+## Known, and left as it is
+
+- **At a tunnel's door two that go opposite ways share the middle** for a quarter of a block, and can go through each other there.
+- **On the outside of a wall, up to a high door,** two that climb close behind each other still overlap till they are in. There the usual
+  legs carry them, and those keep no distance on a wall. Inside, the one behind keeps clear, also over a shaft's edge (filmed).
+- **In a shaft with many ants legs cross,** and a small one may run between a big one and the wall. It reads as a tangle.
+- **From floor to wall and back** the body tips over in one curve, so for up to a second some feet reach into nothing. Over a step's
+  upper edge the jaws may dip into the soil. Both come from the line being cut round at corners; feet that find the soil themselves
+  would be a piece of work of its own.
+- The film: `Blockbench/Driver-ant-films/films/joined_in_game.mp4`, from `tools/film/driver_ants_joined.film` and `driver_ant_acts.film`.
