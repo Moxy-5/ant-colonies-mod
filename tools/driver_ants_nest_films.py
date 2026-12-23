@@ -355,7 +355,7 @@ def part_press(clip, who, title, wait=.6):
 def part_touched():
     t0 = .8
     q = queen([(0, 'idle', (0, 0), 0), (t0, 'touched_l', (0, 0), 0), (t0 + long('queen', 'touched_l'), 'idle', (0, 0), 0)])
-    m = Actor('small', [(0, 'idle', (7.2, -34.8), 90), (t0 - .38, 'wake_other', (7.2, -34.8), 90)], label='toucher')
+    m = Actor('small', [(0, 'idle', (8.3, -35.5), 90), (t0 - .38, 'wake_other', (8.3, -35.5), 90)], label='toucher')
     at = (2, 4, -28)
     return Part('the queen, touched: a feeler, then slowly the heavy head', t0 + 3.6, [eye(FRONT, at, .95), eye((46, 34, -46), at, 1.0)], [q, m])
 
@@ -370,7 +370,7 @@ def part_groom(who='medium'):
 
 def sleeper_side(waker, sleeper):
     half = {'small': 1.04 * .45, 'medium': 2.24 * .62, 'soldier': 2.77}[sleeper]
-    return half + 9.75 * dc.FIT[waker][0] * da.SIZE[waker], {'small': -1.8, 'medium': -2.4, 'soldier': -4.4}[sleeper]
+    return half + (9.1 if (waker, sleeper) == ('medium', 'small') else 9.75) * dc.FIT[waker][0] * da.SIZE[waker], {'small': -1.8, 'medium': -2.4, 'soldier': -4.4}[sleeper]
 
 
 def part_doze(who='medium', waker='small'):
@@ -437,9 +437,14 @@ PARTS = {
 def shoot(job):
     name, out = job
     p = PARTS[name]() if name in PARTS else LIFE[name]()
-    with da.stage(p.acts(), cams=p.cams, size=p.size) as s:
-        s.film(p.pose, p.seconds, out, slow=p.slow, fps=30, title=p.title, slow_span=p.span)
-    return name
+    for left in (2, 1, 0):                          # on a busy machine the browser sometimes does not start in time
+        try:
+            with da.stage(p.acts(), cams=p.cams, size=p.size) as s:
+                s.film(p.pose, p.seconds, out, slow=p.slow, fps=30, title=p.title, slow_span=p.span)
+            return name
+        except (subprocess.TimeoutExpired, OSError):
+            if not left:
+                raise
 
 
 class Late(list):
@@ -462,7 +467,7 @@ def sheet(name, out, n=12, a=None, b=None):
 
 
 def film(names, out, at_once=3):
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         with multiprocessing.Pool(at_once) as pool:
             for n in pool.imap_unordered(shoot, [(n, f'{d}/{n}.mp4') for n in names]):
                 print(n, flush=True)
@@ -506,14 +511,15 @@ def room():
     bump = 9.6
     stop = sx + 1.4 + 7.9
     sleeper = Actor('medium', [(0, 'doze', (sx, zc + 2.4), 0), (bump, 'wake_up', (sx, zc + 2.4), 0), (bump + 2.65, 'groom_antenna_l', (sx, zc + 2.4), 0)], label='sleeper')
-    way = Way('medium', [(stop + 60, zc), (stop + 30, zc), (stop, zc)])
+    far_ = 122                                      # she is on her way from the first picture on
+    way = Way('medium', [(stop + far_, zc), (stop + 30, zc), (stop, zc)])
     start = bump - way.seconds
     on = bump + 1.75
     home = Way('medium', [(stop, zc), (stop - 1.2, zc - 1.2), (stop - 2.4, zc - 4), (stop - 4, zc - 9), (stop - 9, zc - 20), (stop - 14.5, zc - 34)])
     end, yaw, _ = home(home.seconds)
     lay = on + home.seconds
-    touch = start + (stop + 60 - (stop + 34)) / way.pace                # where they pass
-    carrier = Actor('medium', [(0, way, 'carry') if start <= 0 else (start, way, 'carry'), (bump, 'idle', (stop, zc), 90), (on, home, 'carry'), (lay, 'lay_down', end, yaw), (lay + 2.35, 'idle', end, yaw)],
+    touch = start + (far_ - 34) / way.pace                # where they pass
+    carrier = Actor('medium', [(start, way, 'carry'), (bump, 'idle', (stop, zc), 90), (on, home, 'carry'), (lay, 'lay_down', end, yaw), (lay + 2.35, 'idle', end, yaw)],
                     label='carrier', over=[(touch - .37, touch + .58, 'pass_loaded'), (bump, on - BLEND, 'carry')])
     carrier.turning = 1.0
     k = dc.FIT['medium'][0]
@@ -540,8 +546,8 @@ def room():
     st = touch + .9
     soldier = Actor('soldier', [(0, 'idle', (76, 30), 40), (st, 'notice_r', (76, 30), 40), (st + 2.85, 'idle', (76, 30), 40)], label='guard')
     # and one who comes to the queen's head and touches her
-    come = Way('small', [(28, -20), (18, -34.2), (7.2, -34.8)])
-    asks = Actor('small', [(0, 'idle', (28, -20), 45), (20.22 - come.seconds, come), (20.22, 'wake_other', (7.2, -34.8), 90), (23.17, 'idle', (7.2, -34.8), 90)], label='asks')
+    come = Way('small', [(27, -12), (17.5, -26), (15, -35), (8.3, -35.5)])
+    asks = Actor('small', [(0, 'idle', (27, -12), 34), (20.22 - come.seconds, come), (20.22, 'wake_other', (8.3, -35.5), 90), (23.17, 'idle', (8.3, -35.5), 90)], label='asks')
     return dict(actors=[q, *court, asks, sleeper, carrier, sister, *brood, nurse, fed, *pair, soldier], props=[food], heart=heart, stop=(stop, zc), bump=bump, lay=lay, end=end, touch=touch)
 
 
@@ -558,7 +564,7 @@ def shot(title, a, b, view):
 
 LIFE = {
     'l1': shot('the room by day: the queen and those who press round her', 0, 5.2, lambda r: ((48, 34, -56), (27, 3, 2), 3.7)),
-    'l2': shot('one comes home with food', 5.2, 9.0, lambda r: ((10, 40, -66), (r['stop'][0] + 18, 2, r['stop'][1] - 1), 1.75)),
+    'l2': shot('one comes home with food', 5.2, 9.0, lambda r: ((10, 40, -66), (r['stop'][0] + 18, 2, r['stop'][1] + 1.5), 1.7)),
     'l3': shot('... and somebody was asleep there', 9.0, 13.4, lambda r: ((34, 30, -62), (r['stop'][0] - 4, 2, r['stop'][1] - 2), .95)),
     'l4': shot('the crumb is for the grubs', 13.4, 18.4, lambda r: ((62, 36, -30), (r['heart'][0] - 2, 1.5, r['heart'][1] + 3), 1.05)),
     'l5': shot('the queen is cleaned, and touched', 18.4, 25.0, lambda r: ((44, 34, -56), (8, 4, -20), 1.3))}

@@ -222,7 +222,7 @@ def press_clean(name):
     S = lambda *q: side(name, *q)  # noqa: E731
     T = {k: [(0, P[k])] for k in ('jaw', 'head', 'pitch', 'waist', 'belly', 'feel_l', 'feel_r', 'roll')}
     T['jaws'] = [(0, 3), (.3, 13), (3.75, 13), (4.0, 3)]
-    for t0, x, y0, y1, long in ((.35, -1.3, 1.5, 3.3, .34), (.86, -1.1, 1.9, 3.5, .27), (1.27, -.9, 2.2, 4.3, .38), (2.05, 1.1, 1.6, 3.6, .36), (2.60, 1.3, 2.1, 4.0, .28), (3.05, .5, 1.7, 5.0, .62)):
+    for t0, x, y0, y1, long in ((.35, -1.3, 1.5, 3.3, .34), (.86, -1.1, 1.9, 3.5, .27), (1.27, -.9, 2.2, 4.3, .38), (2.05, 1.1, 1.6, 3.6, .36), (2.60, 1.3, 2.1, 4.0, .28), (3.15, .5, 1.9, 5.0, .55)):
         t1 = t0 + long
         T['jaw'] += [(t0, B(x, y0, -.7)), (t1, B(x * 1.1, y1, -.7))]
         T['head'] += [(t0, (-9, 4 * x, 5 * x)), (t1, (-1 + (y1 - 3.7) * 3, 3 * x, 8 * x))]
@@ -339,7 +339,7 @@ def pass_smell(name):
 
 
 # --- cleaning a sister, dozing, being woken -------------------------------------------------------------------------------------------------
-DOZE = dict(jaw=(0, .62, 7.7), pitch=3, chest=5, head=(3, 0, 0), roll=0, waist=3, belly=2, jaws=0, feel_l=(4.3, .35, 5.2), feel_r=(-4.4, .35, 5.0))
+DOZE = dict(jaw=(0, 1.3, 7.7), pitch=3, chest=5, head=(3, 0, 0), roll=0, waist=3, belly=2, jaws=0, feel_l=(4.3, .35, 5.2), feel_r=(-4.4, .35, 5.0))
 GROOMED = dict(jaw=(0, .9, 7.9), pitch=-1, chest=-4, head=(-14, 6, 9), roll=1.5, waist=1, belly=3, jaws=0, feel_l=(4.6, 1.6, 4.6), feel_r=(-4.0, .6, 6.4))
 FOLDED = {'l1': (-.9, 0, -1.0), 'r1': (.9, 0, -1.0), 'l2': (-1.5, 0, .3), 'r2': (1.5, 0, .3), 'l3': (-1.0, 0, -1.3), 'r3': (1.0, 0, -1.3)}      # her feet drawn in under her
 
@@ -489,16 +489,17 @@ def queen_touched(name, side='l'):
         p = dict(m.pose(slow, more))
         turn, nod = k(t, (.30, 0), (1.05, 17), (1.25, 16), (1.75, 16), (2.6, 0)), k(t, (.30, 0), (1.05, -3), (1.75, -4), (2.6, 0))
         r = p['head'][0]
-        p['head'] = ((r[0] + nod, r[1] + w * turn, r[2] - w * .22 * turn), *p['head'][1:])
+        p['head'] = ((r[0] + nod, r[1] - w * turn, r[2] + w * .22 * turn), *p['head'][1:])
         f = da.SIDE[side]
         # the feeler goes out, comes down on the little one, lifts once, and rests on her a moment
         out, up = k(t, (.10, 0), (.50, .7), (1.05, 1), (1.75, 1), (2.7, 0)), k(t, (.12, 0), (.45, 1), (1.05, 0), (1.18, .55), (1.32, 0))
-        for n, goal in zip('12', ((-97 + 8 * up, 1, 55 - 32 * up), (-7, -15, -13))):
+        for n, goal in zip('12', ((-115 - 14 * up, 17 - 14 * up, -14), (-8 - 6 * up, -25 - 8 * up, 9))):
             b = f'antenna_{f}_{n}'
             q = p[b][0]
             goal = (goal[0], w * goal[1], w * goal[2])
             p[b] = (tuple(u + (v - u) * out for u, v in zip(q, goal)), *p[b][1:])
-        return p
+        home = k(t, (2.55, 0), (3.38, 1))           # her rest begins anew after this, so she ends as it begins
+        return dc.between(p, m.pose(0), home) if home else p
     return dc.Take(m.a, pose, L, False, fps=40)
 
 
