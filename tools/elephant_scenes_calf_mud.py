@@ -307,14 +307,19 @@ class Kneel(Whole):
     mouth_in = staticmethod(track((3.9, 0), (4.95, 1), (6.35, 1), (6.75, -.05), (7.2, 0), (7.6, 1), (8.55, 1), (9.2, -.12), (9.7, 0)))
     GULPS = (5.1, 5.7, 7.65, 8.15)
     DROPS = ((6.5, 7.45, 45), (8.85, 9.7, 35), (9.95, 10.75, 90))       # it runs from its chin when it looks up, and flies as it shakes
-    # where it holds the trunk while it drinks: out to its left and up off the water
+    # while it drinks the trunk lies limp on the water, out to its left; the water moves it a little, and when the
+    # head comes up its end stays lying there
     aim = [(0.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]),
            (0.80, [0, -1.0, -61, -4, 0, 0, -1, -.2, .9, .35, 1, 0]),
            (1.45, [0, -1.0, -60, 3, 0, 0, -1, -.2, .9, .35, 1, 0]),
            (2.10, [3, 17, -70, -62, .1, 0, -1, -.7, 1.0, .4, 1, 0]),
            (2.70, [5, 23, -68, -30, .2, 0, -1, -.7, 1.0, .4, 1, 1]),
-           (4.20, [31, 24, -66, -150, .9, .75, -.25, -1, 1.0, .5, 1, 0]),
-           (8.90, [32, 23, -65, -152, .9, .75, -.25, -1, 1.0, .5, 1, 0]),
+           (4.30, [24, -1.2, -71, -94, .7, 1, -.1, -.45, 1.0, .5, 1, 0]),
+           (5.30, [25, -.6, -69, -98, .9, 1, -.1, -.45, 1.0, .5, 1, 0]),
+           (6.30, [24, -1.4, -72, -92, .6, 1, -.1, -.45, 1.0, .5, 1, 0]),
+           (6.95, [23, -1.0, -73, -96, .7, .7, -.5, -.7, 1.0, .5, 1, 0]),
+           (7.70, [25, -.6, -70, -98, .9, 1, -.1, -.45, 1.0, .5, 1, 0]),
+           (8.80, [24, -1.4, -72, -92, .6, 1, -.1, -.45, 1.0, .5, 1, 0]),
            (9.95, [8, 22, -62, -10, .1, .1, -1, -.6, 1.0, .5, 1, 1]),
            (10.8, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
 
@@ -371,8 +376,14 @@ class Kneel(Whole):
                 else:
                     spot = AWAY
                 out.append(box(spot, (2.2 + 7 * f, .05 + .01 * i, 2.2 + 7 * f)))
+            pose = el.pose(self, t)                        # and slow ones from the trunk lying there
+            F, G = el.frame(pose, 'trunk_6')
+            for i, q in enumerate((el.tip(pose), vadd(mat_vec(F, el.piv['trunk_6']), G))):
+                f = (t * .55 + i * .5) % 1
+                wet = 4.3 < t < 9.2 and q[1] < 1.2
+                out.append(box([q[0], TOP + .04, q[2]], (2.0 + 3.6 * f, .04 + .01 * i, 2.0 + 3.6 * f)) if wet else box(AWAY, 0))
             return out
-        return [hf.Actor('prop:4f8fc0,b08d58,79b4da,6ba9d3,5f9fcb', pool)] + water.actors() + [chin_drops(el, self)]
+        return [hf.Actor('prop:4f8fc0,b08d58,79b4da,6ba9d3,5f9fcb,6ba9d3,5f9fcb', pool)] + water.actors() + [chin_drops(el, self)]
 
 
 def chin_drops(el, scene):
