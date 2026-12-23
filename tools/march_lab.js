@@ -2,6 +2,7 @@
 //   node tools/march_lab.js                 every idea on every course
 //   node tools/march_lab.js gaps narrow     one idea, one course          (ideas: places, springs, gaps)
 //   node tools/march_lab.js feet            the legs: sliding and reaching
+//   node tools/march_lab.js sweep [narrow]  does everybody get through? every hard place (or one), seven speeds, three mixes, three dice, side by side; a minute or two a place
 //   node tools/march_lab.js adapt [large]   the chosen one at five speeds and with small, mixed, large bodies
 'use strict';
 const { Trail, March, Legs, RULES, DOWN, strideAt, clamp } = require('./march.js');
@@ -40,9 +41,9 @@ const IDEAS = { places: Places, springs: Springs, gaps: March };
 const MIX = { mixed: r => r < .52 ? 'small' : r < .93 ? 'medium' : 'soldier', small: () => 'small', large: () => 'soldier', queen: null };
 /** Lets n of them out of one end and counts what happens. */
 function run(idea, name, o = {}) {
-  o = Object.assign({ n: 220, mix: 'mixed', speed: 1, fill: .5, seed: 11, seconds: 400, rules: {} }, o);
-  const C = course(name), T = new Trail(C.trail, C.half, C.world, Object.assign({ y: C.y ?? 0 }, o.way)), M = new IDEAS[idea](T, o.rules, o.seed), pick = MIX[o.mix];
-  let r = 7; const R = () => (r = r * 16807 % 2147483647) / 2147483647, todo = [];
+  o = Object.assign({ n: 220, mix: 'mixed', speed: 1, fill: .5, seed: 7, seconds: 400, rules: {} }, o);        // seed: other bodies, in another order, let out in other lanes; each: called every tick with the march and the time, true: enough
+  const C = course(name), T = new Trail(C.trail, C.half, C.world, Object.assign({ y: C.y ?? 0 }, o.way)), M = new IDEAS[idea](T, o.rules, o.seed + 4), pick = MIX[o.mix];
+  let r = o.seed; const R = () => (r = r * 16807 % 2147483647) / 2147483647, todo = [];
   for (let i = 0; i < o.n; i++) todo.push(body(pick(R()), R(), R(), o.speed));
   if (o.queen) todo.splice(Math.floor(o.n * .4), 0, body('queen', .5, .5, o.speed));
   // they come out as thick as `fill` of the way's ground can hold
@@ -57,7 +58,7 @@ function run(idea, name, o = {}) {
     }
     if (o.stop && !wall && !shut && t > 26 / o.speed) { const s = hot; wall = T.block(s, s + .1, -T.half - .1, T.half + .1); shut = t; }
     if (wall && t > shut + 6) { T.open(wall); wall = null; back = t; }
-    M.step(); const A = M.walking(); if (!A.length && !todo.length) break;
+    M.step(); if (o.each && o.each(M, t)) break; const A = M.walking(); if (!A.length && !todo.length) break;
     for (const a of A) {
       m.ticks++; m.speed += a.v / a.cruise; if (a.v < .25 * a.cruise) m.slow++; if (Math.abs(a.u) > .5 * Math.max(a.v, .1 * a.cruise)) m.crab++;
       if (a.pv !== undefined) { m.jerk += Math.abs(a.v - a.pv) / a.cruise / RULES.tick; } a.pv = a.v;
@@ -75,7 +76,7 @@ function run(idea, name, o = {}) {
     }
   }
   const mean = i => m.flow.length ? m.flow.reduce((s, f) => s + f[i], 0) / m.flow.length : 0;
-  return { idea, course: name, 'done s': +t.toFixed(0), left: M.walking().length, 'speed': +(m.speed / m.ticks).toFixed(2), 'standing %': +(100 * m.slow / m.ticks).toFixed(1), 'in each other %': +(100 * m.overlap / m.ticks).toFixed(1), 'deep %': +(100 * m.deep / m.ticks).toFixed(1),
+  return { idea, course: name, 'done s': +t.toFixed(0), left: M.walking().length + todo.length, 'speed': +(m.speed / m.ticks).toFixed(2), 'standing %': +(100 * m.slow / m.ticks).toFixed(1), 'in each other %': +(100 * m.overlap / m.ticks).toFixed(1), 'deep %': +(100 * m.deep / m.ticks).toFixed(1),
     uneven: +mean(1).toFixed(2), 'empty %': +(100 * mean(2)).toFixed(0), 'jerk': +(m.jerk / m.ticks).toFixed(2), 'crab %': +(100 * m.crab / m.ticks).toFixed(1), 'off way %': +(100 * m.out / m.ticks).toFixed(1), ...(o.stop ? { 'flows again s': m.again ?? 'never' } : {}) };
 }
 /** The feet: how far one that is down is from where it would stand best, against the half of a step it has to be; and how far feet would slide if the legs simply ran their clip. */
@@ -95,10 +96,25 @@ function feet(name, o = {}) {
   const at = (L, p) => L.sort((x, y) => x - y)[Math.floor((L.length - 1) * p)] ?? 0;
   return { course: name, speed: o.speed, bodies: o.mix, 'slide of a foot that is down': at(slip, 1), 'foot from its place, of half a step: middle': +at(far, .5).toFixed(2), '99 of 100': +at(far, .99).toFixed(2), 'a clip at one speed would slide, % of the way': +(100 * clip.reduce((x, y) => x + y, 0) / clip.length).toFixed(0) };
 }
+/** Does everybody get through, whatever the place, the speed, the bodies and the dice? The runs are dealt out to several processes. */
+const HARD = ['narrow', 'hole', 'corner', 'step_up', 'step_down'], SPEEDS = [.2, .35, .5, .75, 1, 2, 3], DICE = [7, 101, 2024];
+function through({ course: c, mix, speed, seed }) {                              // given up when for so long nobody has come out at the other end
+  let n = 0, last = 0; const r = run('gaps', c, { mix, speed, seed, n: mix === 'large' ? 90 : 220, seconds: 1e5, each: (M, t) => { const g = M.all.length - M.line.length; if (g !== n) { n = g; last = t; } return t - last > 200 / speed; } });
+  return { ...r, mix, times: speed, seed };
+}
+function sweep(places) {
+  const { fork } = require('child_process'), jobs = [], out = [], t0 = Date.now(); for (const speed of SPEEDS) for (const mix of ['small', 'mixed', 'large']) for (const seed of DICE) for (const c of places) jobs.push({ course: c, mix, speed, seed });
+  const all = jobs.length, end = () => {
+    const T = []; for (const c of places) for (const mix of ['small', 'mixed', 'large']) { const row = { course: c, mix }; for (const v of SPEEDS) { const G = out.filter(r => r.course === c && r.mix === mix && r.times === v), left = G.map(r => r.left); row['x' + v] = left.some(x => x) ? 'LEFT ' + left.join(' ') : Math.max(...G.map(r => r['done s'])) + ' s, ' + Math.max(...G.map(r => r['in each other %'])) + ' %'; } T.push(row); }
+    console.table(T); console.log(`${all} runs, ${out.filter(r => r.left).length} with somebody left (the slowest of ${DICE.length} dice, and the most in each other), ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  };
+  for (let k = 0; k < Math.min(12, Math.max(1, require('os').cpus().length - 6)); k++) { const p = fork(__filename, ['sweep-part']), next = () => jobs.length ? p.send(jobs.shift()) : p.disconnect(); p.on('message', r => { out.push(r); if (out.length === all) end(); next(); }); next(); }
+}
 if (typeof module !== 'undefined') module.exports = { KINDS, body, run, U };
 if (require.main === module) {
   const [a, b] = process.argv.slice(2), courses = ['flat', 'step_up', 'step_down', 'corner', 'narrow', 'hole'];
   if (a === 'feet') console.table([feet('flat', { speed: .35 }), feet('flat'), feet('flat', { speed: 3 }), feet('step_up'), feet('step_down'), feet('corner'), feet('narrow'), feet('hole')]);
+  else if (a === 'sweep') sweep(b ? [b] : HARD); else if (a === 'sweep-part') process.on('message', j => process.send(through(j)));
   else if (a === 'adapt') {
     const T = []; for (const mix of b ? [b] : ['small', 'mixed', 'large']) for (const speed of [.35, 1, 3]) for (const c of ['flat', 'narrow']) T.push(Object.assign({ mix, speed }, run('gaps', c, { mix, speed, n: mix === 'large' ? 90 : 220, seconds: 900 }))); console.table(T);
   } else for (const c of b ? [b] : courses.concat('stop', 'queen')) { const T = []; for (const i of a ? [a] : Object.keys(IDEAS)) { const o = {}; let k = c; if (c === 'stop') { k = 'flat'; o.stop = true; } if (c === 'queen') { k = 'flat'; o.queen = true; } T.push(run(i, k, o)); T[T.length - 1].course = c; } console.table(T); }

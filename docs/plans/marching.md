@@ -4,7 +4,7 @@ How many bodies walk one way together. Made for the film of the driver ants movi
 
 - `tools/march.js`: `Trail` (the way), `March` (who walks where and how fast), `Legs` (the feet).
 - `tools/march_play.js`: draws a march on the film's stage. In the game this is the ant's own renderer.
-- `tools/march_lab.js`: the test bench. `node tools/march_lab.js [places|springs|gaps] [flat|step_up|step_down|corner|narrow|hole|stop|queen]`, `... feet`, `... adapt`.
+- `tools/march_lab.js`: the test bench. `node tools/march_lab.js [places|springs|gaps] [flat|step_up|step_down|corner|narrow|hole|stop|queen]`, `... feet`, `... adapt`, and `... sweep [narrow|hole|corner|step_up|step_down]`: does everybody get through? Run the sweep after every change to `march.js`.
 - `tools/moving_house.py film | test | cricket | moments`: the films. Shots and scenes: `tools/moving_house_story.js`. Land and drawing: `moving_house_world.js`, `moving_house_stage.js`.
 - `tools/march_moments.py`, `tools/march_moments/*.py`: the little scenes made by hand.
 
@@ -62,20 +62,22 @@ No stop and go: the line stays calm as long as `headway` is not shorter than `re
 |---|---|---|---|
 | in each other, open ground | 18 % | 0 | 0 |
 | step up, step down, corner | 18 to 20 % | 0 | 0 |
-| gap one ant wide: in each other | 20 %, and through the stones | 34 % | 1.3 % |
-| half the way a hole | walks over the hole | jams: 17 still stuck after 400 s | all through in 123 s, .3 % |
+| gap one ant wide: in each other | 20 %, and through the stones | 34 % | 1.2 % |
+| half the way a hole | walks over the hole | jams: 17 still stuck after 400 s | all through in 122 s, .4 % |
 | everybody stopped for 6 s: flows again after | does not stop at the wall | 1.0 s | .8 s |
 | queen in the stream: in each other | 14 % | .7 % | 0 |
 | evenness (0 is perfectly even) | .49 | .25 | .39 |
 
 - *Springs* is just as good on open ground, and even smoother. It fails where it counts: pushed from behind, the ones at a gap wedge each other.
-- *Gaps*: 208 more runs with other dice, sizes, speeds (1 and 3 times) and crowding on the gap, hole, step and fallen stone: nobody stuck.
-- Slower (.35) and faster (3 times), only small, mixed, only soldiers: 0 % in each other on open ground in all nine. At the gap at most 3.9 %. Only soldiers through a gap one soldier wide is slow (40 % stand and wait); that is right, there is room for one.
+- *Gaps*, the sweep: gap, hole, corner, step up and step down, at .2, .35, .5, .75, 1, 2 and 3 times the speed, small, mixed and only soldiers, three dice each. 315 runs, nobody left. In each other: 0 at the corner and the steps, at most .9 % at the hole, at most 4.2 % at the gap (mixed, twice as fast; only soldiers at most 1 %).
+- Slower (.35) and faster (3 times), only small, mixed, only soldiers: 0 % in each other on open ground in all nine. Only soldiers through a gap one soldier wide is slow (36 to 60 % stand and wait); that is right, there is room for one.
 - Feet: a foot that is down moves 0 at every speed and on every ground. 99 of 100 stand within the half step they should; at the gap, where they turn on the spot, up to twice that.
 - Known weak spot: on the inside of a tight bend the way turns under her faster than she covers ground, and once a foot was left .14 blocks behind for a moment. In the game: let the bend of the way count for the beat of her legs, too, as her own turning already does.
 - Cost: about 1 millisecond a tick for 290 walkers in JavaScript, 2 at the hole with 320.
 
-The whole move (400 ants with queen, guards, bridge and step) was run six times, two dice on three widths of way: every one of them gets home, in under 320 s. 48 crowded runs over hard places after the last mends: nobody stuck.
+The whole move (400 ants with queen, guards, bridge and step) with three dice: the last walker is home after 191 to 198 s; the 8 to 11 guards still at their posts stand there until they are called off, and then go home too (all 400 after 250 to 261 s). In the game somebody has to call them off. On the bridge, 3.5 to 4.3 % stand and 2 to 3 % touch somebody (more than a quarter of a body deep); in the block before it 27 to 30 % stand and 6 to 8 % touch: the squeeze is before the bridge, not on it. (The lead session measured it another way: .7 to 1.4 % and 2.0 to 2.5 % in each other.)
+
+**The jam that an earlier version of this note denied.** It said "208 runs with other dice, nobody stuck". The dice of the bodies were always the same ones, and only two speeds were tried. With real dice, only soldiers, at .2 to .75 of the speed, 5 of 63 runs at the gap jammed for good. The cause: the first one at the gap chose a lane that ended at the stone, because two others stood beside the free one, and the fine adjustment that should then have brought her to the middle of the gap gave up after six small steps, .006 blocks short. She stood, and everybody behind her waited. Now the adjustment goes on until she fits. Tried and thrown out: not counting those behind her (the jam was gone, but soldiers in each other went from .3 % to 3 to 7 %), and counting a taken lane once instead of once for each neighbour (6 to 25 %): it is the adding up that keeps a crowd apart.
 
 Mistakes on the way, so that nobody makes them again: standing dead before a stone (no funnel yet); two at a gap each waiting for the other (before the nose rule); the biggest one behind shoving the first one off the gap (now whoever is at the gap is not pushed from behind).
 

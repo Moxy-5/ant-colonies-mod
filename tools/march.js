@@ -255,7 +255,7 @@ class March {
     };
     const lim = home !== null && a.post ? T.o.side - .05 : T.half - hw;
     try_(clamp(a.aim, -lim, lim)); for (let d = -lim; d <= lim + 1e-9; d += R.step) try_(d);
-    if (home === null || !a.post) for (let k = 0; k < 6; k++) {        // it is tight there: exactly to the middle of the gap, not only near it
+    if (home === null || !a.post) for (let k = 0; k < T.lanes; k++) {        // it is tight there: exactly to the middle of the gap, however far; half way there she would stand before it for ever
       let here = 9, l = 9, r = 9; for (let x = 0; x < .3; x += DS * 2) { const s = a.nose + x; here = Math.min(here, T.room(s, best)); l = Math.min(l, T.room(s, best + DD / 2)); r = Math.min(r, T.room(s, best - DD / 2)); }
       if (here >= hw || Math.max(l, r) <= here) break; best += l > r ? DD / 2 : -DD / 2;
     }
