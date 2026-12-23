@@ -1,0 +1,11 @@
+{
+ "note": "the top of the head painted in detailed pixels; the shape is version 7's",
+ "date": "2026-12-22",
+ "boxes": 1209,
+ "numbers": {
+  "HEAD_SIZE": 1.0,
+  "HORN_LEN": 1.0,
+  "EAR_SIZE": 1.0,
+  "HUMP": 1.0
+ }
+}
