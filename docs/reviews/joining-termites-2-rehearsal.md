@@ -8,8 +8,8 @@ A trial, 22 December 2026, on the branch `claude/join-rehearsal-874254`. **Nothi
 
 ## In short
 
-- **It joins, compiles, and passes all 412 unit tests**, after two text clashes and seven one-line fixes.
-- @@TESTS@@
+- **It joins and compiles, and `./gradlew build` passes** (savanna: 412 unit tests, 5 of them skipped), after two text clashes and seven one-line fixes.
+- **The game tests show nothing broken by the join.** 258 of 259 required termite and Matabele tests pass, and all 83 of Astra's own that were run. The one failure is one test disturbing another, from code `master` already has (see Tests).
 - **After the join an ordinary world still has the old termites.** Termites 2.0 only runs in colonies made by `/termites trial`, and that command only works in Astra's separate sandbox game. Turning it on for everybody is a step of its own (question 1).
 - **The Matabele do change for everybody:** how scouts search, and who is taken and counted on raids.
 - **The unfinished drying work in `C:\Ant Mod` does clash**, though git reports nothing. The fix is known (below).
@@ -70,7 +70,21 @@ The branches of the bundle, cube and fitting-rules sessions were joined with thi
 
 ## Tests
 
-@@TESTTABLE@@
+Run on 22 December 2026, on a busy PC. "`master`" is 94c989e50.
+
+| Check | `master` before | Joined |
+|---|---|---|
+| `./gradlew build` | passes | passes, after the fixes above |
+| `legs,body,mound,hills,soldiers,raids,replays` | all pass but two raid tests (open bug 635, "4 raiders went for one termite at once") | all 127 pass, those two included |
+| `replay_bug350_stuck_on_nest_mound` (optional, does not count) | fails | fails the same way |
+| `termitefood,colony,away` | all pass | 131 of 132 pass; the one failure is below |
+| Astra's own: `phase5garden,phase5nutrition,phase5recruit,phase5scope,phase6build,phase6geometry,phase6nest,phase6scope,phase7defense,termitesandbox` | do not exist | all 83 pass |
+
+Bug 635 comes and goes on `master`, so two passes here do not show that the join mends it.
+
+**The one failure is not the join's.** `aMisspeltKeyInASpeciesFileIsFoundAndTheShippedFilesHaveNone` complained about a key `castes` in the termites' file. No such key is there. Another test, `aColonyThatCannotBeReadIsKeptAndABrokenSpeciesFileKeepsItsNumbers`, reads a made-up file with that mistake, and `SpeciesProfiles` remembers it for the rest of the server's life. `master` holds the same code; there the two tests happened to run on different servers. On the joined code it failed when it ran after that test, and passed when run alone. (That it can fail on `master` too is read from the code, not run.) The mend, on `master`: `readForTests` puts the remembered list back afterwards.
+
+**Not run:** the game itself with a player, the sandbox game, Astra's categories `phase5player`, `phase6player`, `phase6perf`, `phase6replay`, `phase7raid`, `phase7majorreplay`, `phase7performance`, and the 52 classes without a category (question 3).
 
 ## Questions for Astra
 
