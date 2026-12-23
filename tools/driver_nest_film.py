@@ -21,7 +21,7 @@ FPS = 20        # the game's ticks: a "moving" burst plays at real speed
 # In the order of the film: the scene, its pictures' names, seconds for each picture (0: a moving part), the words under it.
 PARTS = [
     ('driver_nest_wild', r'march_near_\d+', 0, 'In the wild savanna: a queen and twenty workers on the way to a tree'),
-    ('driver_nest_wild', r'wild_nest_\d+', 0, 'Their nest under it: a ring of soil, and the holes'),
+    ('driver_nest_wild', r'wild_nest_\d+', 0, 'Their nest under it, from outside: a ring of soil round the trunk'),
     ('driver_nest_start', r'arrive_\d+', 0, 'The same behind glass: they have come to their tree'),
     ('driver_nest_start', r'dig_\d+', 0, 'They dig, at real speed'),
     ('driver_nest_start', r'go_down_\d+', 0, 'The first room is dug (hurried). The queen goes in, twice as fast'),

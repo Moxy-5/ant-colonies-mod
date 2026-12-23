@@ -468,3 +468,7 @@ Small tunnels, larder, real prey and fights, biting the player, guards, real ant
 - **At dusk** about 68 of the 80 real ants of a big colony go out on one trail, and the curtain thins.
 - **In real savanna** (`./gradlew runFilm -PfilmScene=<scene> -PfilmLand=20261223`, a normal world of that seed): of 25 spots, 56 blocks apart, 2 took a nest at once; 16 had no tree on soil within 16 blocks; 7 lay too near another colony. A spot beside a tree and away from the mounds takes one. Under a wild tree at -1910 71 -2146 all of it ran by itself: walking in, digging, the queen lying down, the hunt at dusk.
 - **What it costs.** With 80 real ants the colony takes about 3 of a tick's 50 milliseconds.
+- **Naps.** With nothing to do she folds her feelers and sinks down (`doze`), one in eight of the real ants at most; dusk wakes them all, a bump some. A soldier turns her head to who goes by (`notice`). Not played yet: turning an egg, feeding a grub mouth to mouth, cleaning a sister, waking a sister on purpose.
+- **Leaving and coming back** was filmed by day and in the middle of the hunt: the same ants, curtain and trail stood there again.
+- **A camera inside a solid block** sees no curtain: it is not drawn when soil hides it from the eye.
+- **Known, open:** a player who digs away the ground under the only slope, or under the queen, breaks the nest (told to the digging session); a flooded room drowns them; the hunting column is thin, for only 80 of the ants are real.
