@@ -9,7 +9,8 @@ public interface CubeGround {
     /**
      * The cubes of the block at this place ({@link CubeMask}: a set bit is soil still there), in ordinary block
      * coordinates: section and chunk borders are nothing special. Open air gives {@link CubeMask#EMPTY}; stone, any other
-     * whole block, and a place that is not loaded give {@link CubeMask#FULL}. Must never load a chunk.
+     * whole block, and a place that is not loaded give {@link CubeMask#FULL}; so should
+     * everything one is not sure of, because full means "no way through". Must never load a chunk.
      */
     long cubes(int x, int y, int z);
 }

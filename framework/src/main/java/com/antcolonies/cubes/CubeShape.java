@@ -9,16 +9,19 @@ import net.minecraft.core.Direction;
 /**
  * A shape to dig: which cubes go, in one block or in several. Half-size tunnels are 8 by 8 pixels (2 by 2 cubes) and run
  * along the middle of the block, cubes 1 and 2, so every piece meets every other whichever way it is turned. {@code floor}
- * is how many cubes of soil stay under the way in the piece's first block, 0 to 3; where the way is higher than the block,
+ * is how many cubes of soil stay under the way in the block the piece is laid at, 0 to 3; where the way is higher than the block,
  * the shape goes on in the block above. A slope climbs a whole number of cubes each block, so the piece after it starts at
  * the floor it says.
  *
- * <p>The places of its blocks are counted from the first one, which is where the piece is laid ({@link
- * CubeRules#shapeDone(CubeGround, int, int, int, CubeShape)}).
+ * <p>A piece is laid at the block where its way starts (for a slope or shaft the lowest). The places {@link #dx}, {@link #dy},
+ * {@link #dz} of its blocks are counted from that one, which is not always number 0 in the list. Always go through all of
+ * them: a ceiling can reach into the next block.
  */
 public final class CubeShape {
     /** Height and width of the way, in cubes. */
     private static final int BORE = 2;
+    /** The longest slope or shaft in one piece. */
+    public static final int MOST_BLOCKS = 64;
 
     private final int[] places;     // dx, dy, dz of each block, one after another
     private final long[] cubes;
@@ -120,8 +123,8 @@ public final class CubeShape {
     }
 
     private static void checkBlocks(int blocks) {
-        if (blocks < 1) {
-            throw new IllegalArgumentException("At least one block, not " + blocks);
+        if (blocks < 1 || blocks > MOST_BLOCKS) {
+            throw new IllegalArgumentException("1 to " + MOST_BLOCKS + " blocks, not " + blocks);
         }
     }
 
