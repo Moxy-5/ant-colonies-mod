@@ -90,6 +90,7 @@
   "feet_free": ["death*"],
   "tuck_ok": ["death*"],
   "feet_up_ok": {
+   "egg_turn": ["r1"],
    "dig_down": ["l1", "r1"],
    "press_foot": ["l1"],
    "walk_lost_l1": ["l1"],

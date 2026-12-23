@@ -1336,9 +1336,10 @@ def marked(who, name, take, made):
 
 
 # --- life in the nest: clips made without a film, each file its own ---
+import driver_ants_care as care  # noqa: E402
 import driver_ants_nest_moves as nm  # noqa: E402
 
-LATE = [nm]
+LATE = [nm, care]
 
 
 # --- making them -------------------------------------------------------------------------------------------------------
