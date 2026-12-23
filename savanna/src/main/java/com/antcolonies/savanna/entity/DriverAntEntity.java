@@ -117,7 +117,12 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
         goalSelector.addGoal(4, new FeedLarvaGoal(this));
         goalSelector.addGoal(4, new CarryEggGoal(this));
         goalSelector.addGoal(5, new DriverDigGoal(this));
-        goalSelector.addGoal(6, new GoInsideGoal(this));
+        goalSelector.addGoal(6, new GoInsideGoal(this) {
+            @Override
+            public boolean canUse() {
+                return DriverRules.hasRoom(DriverAntEntity.this) && super.canUse(); // (before it is dug there is no way in: a full search for nothing)
+            }
+        });
         goalSelector.addGoal(7, new WaitAtNestGoal(this));
         goalSelector.addGoal(8, new DriverPressGoal(this));
         walkAbout(1.6, 15, 5); // always in a hurry: she stands a second or two between strolls

@@ -4,6 +4,7 @@ import com.antcolonies.colony.Colony;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
 /** What a driver ant of a colony may do now: by her build and what she does, never by the shared jobs of age. */
@@ -17,8 +18,19 @@ public final class DriverRules {
         return colony != null && ant.isAlive() && !DriverHunt.of(colony).map(hunt -> hunt.isOut(ant.getUUID())).orElse(false);
     }
 
+    /** Whether her colony's room is dug. */
+    public static boolean hasRoom(DriverAntEntity ant) {
+        Colony colony = ant.getColony();
+        return colony != null && DriverHome.of(colony).map(DriverHome::roomReady).orElse(false);
+    }
+
     /** While there is no room, those with nothing to do stay this near the waiting place (blocks). */
     private static final int ROUND_THE_TREE = 5;
+
+    /** Measured along the longest side, as the goal that walks strays back measures. */
+    private static boolean near(BlockPos ant, BlockPos centre) {
+        return Math.max(Math.abs(ant.getY() - centre.getY()), Math.max(Math.abs(ant.getX() - centre.getX()), Math.abs(ant.getZ() - centre.getZ()))) <= ROUND_THE_TREE;
+    }
 
     /** Whoever hunts, digs or carries; while there is no room to be in, everybody by the tree (who strayed is walked back there). */
     public static boolean mayGoOut(DriverAntEntity ant) {
@@ -27,7 +39,7 @@ public final class DriverRules {
             return true;
         }
         DriverHome home = DriverHome.of(colony).orElse(null);
-        return home == null || !home.roomReady() && ant.blockPosition().closerThan(colony.getCenter(), ROUND_THE_TREE) || home.isWorking(ant.getUUID())
+        return home == null || !home.roomReady() && near(ant.blockPosition(), colony.getCenter()) || home.isWorking(ant.getUUID())
                 || DriverHunt.of(colony).map(hunt -> hunt.isOut(ant.getUUID())).orElse(false);
     }
 

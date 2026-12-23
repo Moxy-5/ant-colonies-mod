@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.entity;
 
+import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.animal.HitChain;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
@@ -82,9 +83,13 @@ public class DriverAntQueenEntity extends DriverAnt {
     /** Nobody walks through her: who comes into her outline goes out of it again to the nearer side. (Those who press to her stand just outside.) */
     private void keepOut(ServerLevel server) {
         double yaw = Math.toRadians(yBodyRot), ax = -Math.sin(yaw), az = Math.cos(yaw);
+        DriverHome home = getColony() == null ? null : DriverHome.of(getColony()).orElse(null);
         for (DriverAntEntity ant : server.getEntitiesOfClass(DriverAntEntity.class, getBoundingBox().inflate(1.0, 0.1, 1.0), ant -> ant.isAlive() && ant.curtain() == 0 && ant.onGround())) {
             double dx = ant.getX() - getX(), dz = ant.getZ() - getZ(), along = dx * ax + dz * az, left = dx * az - dz * ax;
             double half = ant.build() == DriverAntEntity.Build.SOLDIER ? 0.21 : 0.15;
+            if (home != null && home.isWorking(ant.getUUID())) {
+                continue; // (she digs or carries just there: her own steps bring her on)
+            }
             if (along > TAIL && along < NECK && Math.abs(left) < half) {
                 double out = Math.min(ASIDE, half - Math.abs(left)) * (left >= 0 ? 1 : -1);
                 ant.move(MoverType.SELF, new Vec3(az * out, 0.0, -ax * out));

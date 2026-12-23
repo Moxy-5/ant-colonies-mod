@@ -53,7 +53,7 @@ public class DriverPressGoal extends Goal {
         if (queen == null || !queen.getNavigator().isDone()) {
             return false;
         }
-        place = life.takePress(ant.getUUID(), level.getGameTime());
+        place = life.takePress(ant.getUUID(), level.getGameTime(), place(ant.position()) > 0 ? 1 : -1);
         return place >= 0;
     }
 

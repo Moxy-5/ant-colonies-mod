@@ -1,5 +1,8 @@
 package com.antcolonies.savanna.driver.life;
 
+import java.util.Set;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.EnumSet;
 
 import org.jetbrains.annotations.Nullable;
@@ -257,8 +260,16 @@ public class DriverTrailGoal extends Goal {
             return;
         }
         if (!walking) {
-            Vec3 at = plan.queenPlace();
-            goal = colony.nest().getNurseryCells(level).stream().filter(cell -> !cell.equals(BlockPos.containing(at.add(0.0, 0.1, 0.0))))
+            // (not to a cell the queen lies in: her own point is near her front, her body goes on behind it)
+            Vec3 at = plan.queenPlace().add(0.0, 0.1, 0.0), back = Vec3.directionFromRotation(0.0F, plan.queenYaw()).scale(-0.6);
+            Set<BlockPos> hers = Set.of(BlockPos.containing(at), BlockPos.containing(at.add(back)).equals(BlockPos.containing(at)) ? plan.ground() : BlockPos.containing(at.add(back)));
+            List<BlockPos> cells = new ArrayList<>(colony.nest().getNurseryCells(level));
+            cells.removeAll(hers);
+            if (cells.isEmpty()) {
+                cells.addAll(colony.nest().getAllRoomCells(level));
+                cells.removeAll(hers);
+            }
+            goal = cells.stream()
                     .min(java.util.Comparator.comparingDouble(cell -> cell.distSqr(plan.cell(0, DriverPlan.FLOOR, 0)) + ant.getRandom().nextDouble() * 3.0)).orElse(null);
             walking = goal != null && ant.getNavigator().moveTo(goal, 1.0);
             if (!walking) {

@@ -75,6 +75,9 @@ public final class DriverLife {
         realTold = false;
     }
 
+    /** The curtain's file is read beside the game, once: on the server's own thread it held the game up for a quarter of a second. */
+    private static final java.util.concurrent.CompletableFuture<Void> PLAN_READ = java.util.concurrent.CompletableFuture.runAsync(CurtainPlan::current);
+
     public void tick(ServerLevel level) {
         seconds++;
         if (real != null && !realTold) {
@@ -87,7 +90,7 @@ public final class DriverLife {
             return;
         }
         beside(level);
-        if (curtain != null || home.roomReady() && colony.getQueen(level) instanceof DriverAntQueenEntity queen && DriverQueenGoal.liesAt(queen, plan)) {
+        if (PLAN_READ.isDone() && (curtain != null || home.roomReady() && colony.getQueen(level) instanceof DriverAntQueenEntity queen && DriverQueenGoal.liesAt(queen, plan))) {
             hang(level, plan);
         }
     }
@@ -117,7 +120,7 @@ public final class DriverLife {
                 return;
             }
             hangs.moveTo(middle.x, middle.y, middle.z, plan.front().toYRot(), 0.0F);
-            hangs.setAnts(0); // (before it is in the world: it starts at a thousand)
+            hangs.setAtOnce(0, 0); // (it starts at a thousand, and setAnts would let those climb away before our own came)
             level.addFreshEntity(hangs);
         }
         hangs.belongTo(colony.getId());
@@ -131,7 +134,9 @@ public final class DriverLife {
             hangs.setNight(out);
         }
         int wanted = Math.round(CurtainPlan.current().slots.size() * share(colony.getCount(Caste.WORKER)) * filled);
-        if (hangs.ants() != wanted && (fresh || seconds % TELL_EVERY == 0)) {
+        if (fresh) {
+            hangs.setAtOnce(wanted, 0);
+        } else if (hangs.ants() != wanted && seconds % TELL_EVERY == 0) {
             hangs.setAnts(wanted);
         }
     }
@@ -201,12 +206,12 @@ public final class DriverLife {
 
     // --- who presses to her ---
 
-    /** A place at her side for this ant, -1 if all are taken. */
-    int takePress(UUID ant, long now) {
+    /** A place at her side for this ant, on the side the ant is now (not through her): 1 her left, -1 her right. -1 if all are taken. */
+    int takePress(UUID ant, long now, int side) {
         pressing.values().removeIf(kept -> now - kept[1] > PRESS_KEPT);
         for (int i = 0; i < PRESS.length; i++) {
             int place = i;
-            if (pressing.values().stream().noneMatch(kept -> kept[0] == place)) {
+            if (PRESS[i][1] == side && pressing.values().stream().noneMatch(kept -> kept[0] == place)) {
                 pressing.put(ant, new long[] {place, now});
                 return place;
             }
