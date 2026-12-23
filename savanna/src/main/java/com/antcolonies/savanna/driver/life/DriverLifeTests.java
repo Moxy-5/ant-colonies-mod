@@ -15,6 +15,7 @@ import com.antcolonies.gametest.TestClock;
 import com.antcolonies.gametest.TestIsolation;
 import com.antcolonies.gametest.TestScenes;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.curtain.CurtainSpace;
 import com.antcolonies.savanna.curtain.LivingCurtain;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
@@ -141,6 +142,7 @@ public class DriverLifeTests {
         }).thenWaitUntil(() -> helper.assertTrue(colony[0].getQueen(helper.getLevel()) instanceof DriverAntQueenEntity queen
                 && DriverQueenGoal.liesAt(queen, DriverHome.of(colony[0]).orElseThrow().plan()), "she does not lie in her place; " + DriverLifeCommands.describe(helper.getLevel(), colony[0])))
                 .thenWaitUntil(() -> helper.assertTrue(curtains(helper).size() == 1, curtains(helper).size() + " curtains over the queen, not 1"))
+                .thenExecute(() -> knowsItsRoom(curtains(helper).get(0), helper))
                 .thenExecute(() -> {
                     first[0] = curtains(helper).get(0).getUUID();
                     colony[0] = savedAndLoaded(helper, colony[0]);
@@ -148,6 +150,7 @@ public class DriverLifeTests {
                     helper.assertTrue(curtains(helper).size() == 1, curtains(helper).size() + " curtains after a save, not 1");
                     LivingCurtain known = DriverLife.of(colony[0]).orElseThrow().curtain(helper.getLevel());
                     helper.assertTrue(known != null && known.getUUID().equals(first[0]), "after a save the colony has another curtain");
+                    knowsItsRoom(known, helper);
                     end(helper, colony[0]);
                 }).thenIdle(2)
                 .thenExecute(() -> helper.assertTrue(curtains(helper).isEmpty(), "a curtain still hangs, but the colony is gone")).thenSucceed();
@@ -173,6 +176,13 @@ public class DriverLifeTests {
 
     private static List<UUID> antsOf(GameTestHelper helper, Colony colony) {
         return TestIsolation.insectsOf(helper.getLevel(), colony, DriverAntEntity.class).stream().map(Entity::getUUID).toList();
+    }
+
+    /** With twenty ants the front row and one side are still soil, and only the first hole, the left one, is dug. */
+    private static void knowsItsRoom(LivingCurtain curtain, GameTestHelper helper) {
+        CurtainSpace room = curtain.room();
+        helper.assertTrue(room.leftHole() && !room.rightHole() && room.left() == -2.0F && room.right() == 1.0F && room.back() == -1.5F && room.front() == 0.5F,
+                "the curtain takes the room for " + room);
     }
 
     private static List<LivingCurtain> curtains(GameTestHelper helper) {
