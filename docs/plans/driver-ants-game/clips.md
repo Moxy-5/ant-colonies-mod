@@ -193,14 +193,14 @@ Not from a film: made in `tools/driver_ants_nest_moves.py`, those for the nurses
 | `dig_down` | M 3.95, S 2.87 | loop | a digger on a slope, the cubes lie in the ground before her feet | the swipe, struck down: feels the ground, bites into it 0.95 (S 0.79), nose down and back end up, **the cubes break at 2.25 (S 1.73)**, and she reaches down into the hole. Mark `break`. Then a step. Before the break her front feet press up to 0.11 of a pixel into the floor |
 | `pick_up` | S, M, So 1.4 | once | a crumb lies before her jaws, and they are empty | two touches of the feelers, **jaws shut on it at 0.60** (mark `up`), the head comes up too far, sinks under the weight, a foot stands anew. Ends as `carry` holds her head: then walk with `carry` |
 | `lay_down` | S, M, So 2.35 | once | she is back with food and her feelers reach the brood | a feeler finds the grub 0.22, she lowers the crumb, **lets go at 0.80** (mark `go`), pushes it a little nearer with shut jaws 1.40, touches the grub twice more 1.52 to 1.88. Ends standing |
-| `press` | S, M 5.4 | loop | she is one of those round the queen, and stands at her side | quite still, brow against the queen; the back end breathes, once a feeler slips and is laid back. All `press` clips begin and end in this pose |
+| `press` | S, M 5.4 | loop | she is one of those round the queen, and stands at her side | quite still, brow against the queen; the back end breathes, once a feeler slips and is laid back. All `press` clips begin and end in this pose. **Leave it only when a round ends**: in the middle of one she leans on another foot. Coming from `idle` her front feet are 0.02 blocks nearer: ask for `press` as she arrives from the walk, then nobody sees it |
 | `press_feel` | S, M 2.7 | once | she has just come to the queen, or the queen moved | one feeler goes up her side in small touches, the head follows. Then `press` |
 | `press_clean` | S, M 4.25 | once | the queen has laid, or nobody has cleaned this side for a minute or two | short upward strokes with the mouth: three, two, one long one. Then `press` |
 | `press_foot` | S, M 3.75 | once | a sister pushes in beside her, **on her left** | gives way, lays a front foot on the queen, it slips 1.1 to 1.3, the second time it holds 1.66 to 3.0, and she takes it down. Then `press` |
 | `pass_loaded` | S, M, So 0.95 | once, **head only**, over the walk | she carries something, and one comes toward her, close by on her left | jaws stay on the load; only the near feeler goes out, touches at 0.35 to 0.44, and comes back |
 | `pass_smell` | S, M, So 1.4 | once, **head only**, over the walk | the same meeting, for the one with empty jaws | touches at the same time, then her head stays turned after the food until 0.95, and she walks on |
 | `feed_mouth` | S, M 3.8 | once | a hungry grub, and nothing to lay down for it (`feed` is with a crumb) | feelers sweep over the grub, it lifts its head, **mouth on mouth from 1.05 to 2.87**, a small jerk back. Begins and ends standing. Start both on one tick |
-| `feed_mouth_grub` | `grub` 3.8 | once | the grub's half of it | lifts its head to her, small uneven pulls while it drinks, two swallows run down it, and it sinks back. Begins and ends in its `idle` |
+| `feed_mouth_grub` | `grub` 3.8 | once | the grub's half of it | lifts its head to her, small uneven pulls while it drinks, two swallows run down it, and it sinks back. Begins and ends in its `idle`: from `beg` its head would jump |
 | `egg_carry` | S 1.92, M 2.88 | loop, **head only**, over the walk | she carries an egg, not food | the egg held high and close, the feelers folded round it. One play is 8 strides |
 | `egg_turn` | S, M 3.5 | once | a nurse at the eggs with nothing to carry: now and then | feels the egg, **has it at 0.88** (mark `up`), lifts and turns it, **puts it down at 1.90** (mark `go`), begins to go, and feels it a second time |
 | `groom_sister` | S, M 4.8 | once | nothing else to do, and one stands still beside her | feeler tips close together at her jaws, uneven licks along the other one's head |
@@ -210,7 +210,7 @@ Not from a film: made in `tools/driver_ants_nest_moves.py`, those for the nurses
 | `wake_other` | S, M 2.95 | once | one lies asleep in her way, or work has come | feels, waits, **strikes harder at 1.40** (mark `touch`), and waits for an answer |
 | `wake_up` | S, M, So 2.65 | once | she slept and was touched (at the other one's `touch`), or a foe is in the nest | one feeler answers at 0.30, then the head, then the legs. Ends standing |
 | `notice_l`, `notice_r` | So 2.85 | once | a soldier at rest: somebody goes by on that side | a feeler, then only her head turns, 33 degrees, stays, and turns back |
-| `touched_l`, `touched_r` | Q 3.4 | once | somebody touched the queen's head or front legs on that side; not more than once in half a minute | the near feeler goes out and comes down beside the little one, then slowly the heavy head turns. Ends in `idle` |
+| `touched_l`, `touched_r` | Q 3.4 | once | somebody touched the queen's head or front legs on that side; not more than once in half a minute | the near feeler goes out and comes down on the little one, then slowly the heavy head turns to her. Ends in `idle` |
 
 **The two head-only meetings need a line in `DriverAnt.greets()`:** it now plays `greet_pass`, and nothing when her jaws are full. Wanted: `pass_loaded` if her jaws are full; `pass_smell` if the other one's are and hers are not; else `greet_pass`.
 
@@ -253,10 +253,10 @@ From `stands`. Each row counts from the **first** ant's middle and heading. "Tur
 |---|---|---|---|---|
 | `groomed`, `groom_sister` | medium | medium | 0.040 | 0.110 |
 | | medium | small | 0.040 | 0.073 |
-| `wake_up`, `wake_other` | small | small, medium | 0.031 | 0.071, 0.114 |
+| `wake_up`, `wake_other` | small | small, medium | 0.031 | 0.071, 0.108 |
 | | medium | small, medium | 0.042 | 0.087, 0.130 |
 | | soldier | small, medium | 0.077 | 0.111, 0.154 |
-| `touched_l` | queen | small | 0.61 | 0.126 |
+| `touched_l` | queen | small | 0.62 | 0.145 |
 
 `touched_r` is the same on her right. `pass_*`: both walk, heads opposite, the other one's middle line 0.12 to the left (a medium and a small one; nearer, their legs go through each other). `feed_mouth`: the grub, drawn at 0.56 as for `feed`, 0.100 (S) or 0.131 (M) straight ahead of the nurse, turned 196 degrees to her right. `egg_turn`: the egg lies lengthwise, its middle 0.078 (S) or 0.115 (M) ahead, the size it has in `lay`; in `egg_carry` its middle is 0.011 (S) or 0.002 (M) before the bone `carry`.
 
