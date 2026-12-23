@@ -276,7 +276,7 @@ In the film (medium, a tunnel 8 pixels wide), counted from the wall: the digger 
 
 **Cubes (part 3).**
 - Break them at the second in the table: `CubeDig.dig` with both cubes in one call for the medium one, one for the small one, four for the soldier.
-- From the bite to the break, cracks grow with each stroke. No whole cube flies: it breaks into crumbs.
+- No whole cube flies: bits of 2 pixels come loose with each stroke and break into crumbs (no cracks any more: `nest-plan.md`, section 15).
 - The crumbs shoot low under her belly on to the pile behind her. In the film 63 crumbs stand for two cubes, and land 0.54 to 1.5 after the break.
 - The pile is a thing of its own that grows and shrinks. Its place must stay free.
 

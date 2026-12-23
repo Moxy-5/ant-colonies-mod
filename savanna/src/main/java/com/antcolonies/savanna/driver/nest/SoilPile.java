@@ -48,8 +48,8 @@ public final class SoilPile extends Entity {
     /** The server: when it goes, 0: when whoever put it there says so. */
     private int left;
     private int untouched;
-    private int message, brokeAt = -100;
-    /** The swipe that is going on, 0: none; and when she was last seen at it. */
+    private int message, bite, brokeAt = -100;
+    /** The bite whose cubes have gone and that is still going on, 0: none; and when she was last seen at it. */
     private int swipe, atWork;
 
     // --- what a player's game draws ---
@@ -101,7 +101,8 @@ public final class SoilPile extends Entity {
      */
     void bites(List<DriverPlan.Part> cubes, List<DriverPlan.Part> along, Iterable<BlockPos> blocks, DriverSwipe when, Vec3 stand, double floor, float yaw, boolean down) {
         CompoundTag tag = new CompoundTag();
-        tag.putInt("N", ++message);
+        tag.putInt("N", bite = ++message);
+        tag.putLong("Since", level().getGameTime());
         tag.put("Cubes", parts(cubes));
         tag.put("Along", parts(along));
         LongArrayList all = new LongArrayList();
@@ -124,7 +125,7 @@ public final class SoilPile extends Entity {
     /** The cubes have left their blocks this very moment ({@code gone}: those that really did): their bits stand there now. */
     void breaks(List<DriverPlan.Part> gone) {
         tell(gone, false);
-        swipe = message;
+        swipe = bite;
         atWork = brokeAt = tickCount;
     }
 
@@ -138,6 +139,7 @@ public final class SoilPile extends Entity {
     private void tell(List<DriverPlan.Part> gone, boolean atOnce) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("N", ++message);
+        tag.putInt("Bite", bite);
         tag.put("Cubes", parts(gone));
         tag.putBoolean("AtOnce", atOnce);
         entityData.set(DATA_BREAK, tag);
@@ -209,26 +211,28 @@ public final class SoilPile extends Entity {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (!level().isClientSide || tickCount == 0) { // (a player who comes near in the middle of a swipe sees the next one)
+        if (!level().isClientSide) {
             return;
         }
         if (DATA_BITE.equals(key)) {
             CompoundTag tag = entityData.get(DATA_BITE);
+            // (a new heap comes with its first swipe; a player who comes near when the cubes have gone already sees the next one)
+            long since = tickCount == 0 ? Math.max(0, level().getGameTime() - tag.getLong("Since")) : 0;
             float[] loosens = floats(tag.getList("Loosens", Tag.TAG_FLOAT)), sweeps = floats(tag.getList("Sweeps", Tag.TAG_FLOAT));
             List<BlockPos> blocks = Arrays.stream(tag.getLongArray("Blocks")).mapToObj(BlockPos::of).toList();
-            bits = loosens.length == 0 || sweeps.length == 0 ? null : new SwipeBits(level(), parts(tag.getList("Cubes", Tag.TAG_COMPOUND)), parts(tag.getList("Along", Tag.TAG_COMPOUND)), blocks,
-                    new DriverSwipe(tag.getInt("Swap"), tag.getInt("Gives"), loosens, sweeps), tickCount, new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")), tag.getDouble("Y"),
-                    tag.getFloat("Yaw"), tag.getBoolean("Down"), position(), tag.getInt("N") * 31L + getId());
-        } else if (DATA_BREAK.equals(key) && bits != null) {
+            bits = loosens.length == 0 || sweeps.length == 0 || since > tag.getInt("Swap") - 4 && since > 1 ? null : new SwipeBits(level(), parts(tag.getList("Cubes", Tag.TAG_COMPOUND)), parts(tag.getList("Along", Tag.TAG_COMPOUND)), blocks,
+                    new DriverSwipe(tag.getInt("Swap"), tag.getInt("Gives"), loosens, sweeps), tickCount - since, new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")), tag.getDouble("Y"),
+                    tag.getFloat("Yaw"), tag.getBoolean("Down"), position(), tag.getInt("N"), tag.getInt("N") * 31L + getId());
+        } else if (DATA_BREAK.equals(key) && bits != null && entityData.get(DATA_BREAK).getInt("Bite") == bits.number) {
             CompoundTag tag = entityData.get(DATA_BREAK);
             List<DriverPlan.Part> gone = parts(tag.getList("Cubes", Tag.TAG_COMPOUND));
             if (tag.getBoolean("AtOnce")) {
-                bits.comesDown(level(), gone, tickCount);
+                bits.comesDown(level(), gone, clock());
             } else {
-                bits.went(gone);
+                bits.went(gone, tickCount);
             }
-        } else if (DATA_STOPPED.equals(key) && bits != null) {
-            bits.crumbles(tickCount);
+        } else if (DATA_STOPPED.equals(key) && bits != null && entityData.get(DATA_STOPPED) == bits.number) {
+            bits.crumbles(clock());
         }
     }
 
@@ -236,9 +240,14 @@ public final class SoilPile extends Entity {
     @Nullable
     public SwipeBits bits(float part) {
         if (bits != null) {
-            bits.look(level(), tickCount + part);
+            bits.look(level(), clock() + part);
         }
         return bits;
+    }
+
+    /** The time on the swipe's own clock (ticks). */
+    int clock() {
+        return tickCount - (bits == null ? 0 : bits.late());
     }
 
     /** Where the heap itself is drawn. */
@@ -257,11 +266,11 @@ public final class SoilPile extends Entity {
         if (level().isClientSide) {
             shownSizeO = shownSize;
             if (bits != null) {
-                bits.tick(level(), tickCount);
-                bits = bits.isOver(tickCount) ? null : bits;
+                bits.tick(level(), clock());
+                bits = bits.isOver(clock()) ? null : bits;
             }
             // (it grows as the soil comes to lie on it, not before)
-            float to = Math.max(0.0F, entityData.get(DATA_SIZE) - (bits == null ? 0.0F : bits.onItsWay(tickCount) / DriverHome.PILE_FULL));
+            float to = Math.max(0.0F, entityData.get(DATA_SIZE) - (bits == null ? 0.0F : bits.onItsWay(clock()) / DriverHome.PILE_FULL));
             shownSize = tickCount <= 1 ? to : shownSize + Mth.clamp(to - shownSize, -0.12F, 0.02F);
             shownAtO = shownAt;
             Vec3 off = shownAt == null ? Vec3.ZERO : position().subtract(shownAt);

@@ -183,6 +183,9 @@ public final class DriverHome {
         if (plan == null) {
             return;
         }
+        for (Place place : List.copyOf(places)) {
+            settles(level, place);                  // (they went away in the middle of a swipe)
+        }
         int stage = DriverPlan.stageFor(ants);
         cut = Math.max(cut, stage);
         Map<BlockState, Integer> soils = new java.util.LinkedHashMap<>();
@@ -249,7 +252,7 @@ public final class DriverHome {
         }
         long now = level.getGameTime();
         for (Place place : List.copyOf(places)) {
-            if (place.until < now) {
+            if (place.until < now || place.unsettled && !(level.getEntity(place.digger) instanceof DriverAntEntity ant && ant.isAlive())) {
                 leave(level, place);
             }
         }
@@ -295,11 +298,6 @@ public final class DriverHome {
             }
             if ((states[i] == State.DONE || states[i] == State.BLOCKED) && colony != null) {
                 DriverSoil.stopUp(level, jobs.get(i));
-            }
-            int job = i;
-            if (states[i] == State.OPEN && jobs.get(i).high() != null && places.stream().noneMatch(p -> p.job == job && p.unsettled)) { // (saved and loaded in the middle of its last swipe)
-                smooths(level, jobs.get(i));
-                states[i] = DriverSoil.state(level, jobs.get(i));
             }
             if (states[i] == State.BLOCKED && DriverSoil.mend(level, jobs.get(i))) {
                 states[i] = DriverSoil.state(level, jobs.get(i));
@@ -461,6 +459,25 @@ public final class DriverHome {
         return places.stream().filter(p -> level.getEntity(p.digger) instanceof DriverAntEntity a && a.build() == DriverAntEntity.Build.SOLDIER).count();
     }
 
+    /** The places where cubes have left the wall and their swipe is not over yet (a test's eye). */
+    List<Place> halfway() {
+        return places.stream().filter(p -> p.unsettled).toList();
+    }
+
+    /** Cubes of ragged edge that still stand at finished pieces (a test's eye: it should be 0). */
+    int raggedLeft(ServerLevel level) {
+        int left = 0;
+        for (int i = 0; i < jobs.size(); i++) {
+            int job = i;
+            if (states[i] == State.DONE && jobs.get(i).stage() <= cut && halfway().stream().noneMatch(p -> p.job == job)) {
+                for (Part edge : jobs.get(i).edges()) {
+                    left += DriverSite.isSoil(level.getBlockState(edge.block())) ? CubeMask.count(CutSoils.remaining(level, edge.block()) & edge.cubes()) : 0;
+                }
+            }
+        }
+        return left;
+    }
+
     boolean keeps(Place place) {
         return places.contains(place);
     }
@@ -527,7 +544,9 @@ public final class DriverHome {
         }
         gone.addAll(takes(level, null, crumbles(level, job, gone), soil));
         place.unsettled = true;
-        Pile pile = pileBehind(level, place, strike);
+        // (it stays where the soil was told to fly to, even if somebody has just taken a load off it)
+        Pile pile = pileAt(place.job, place.half);
+        pile = pile == null ? pileBehind(level, place, strike) : pile;
         int cubes = lands(level, pile, gone, soil[0]);
         if (pile.shown != null) {
             pile.shown.breaks(gone);
@@ -566,6 +585,9 @@ public final class DriverHome {
             return;
         }
         place.unsettled = false;
+        if (places.stream().anyMatch(p -> p.job == place.job && p.unsettled)) {
+            return;                                 // (the bits of the one beside her still stand there: it is hers to finish)
+        }
         Job job = jobs.get(place.job);
         smooths(level, job);
         states[place.job] = DriverSoil.state(level, job);
@@ -1225,6 +1247,8 @@ public final class DriverHome {
             list.add(t);
         }
         home.put("Piles", list);
+        // (saved in the middle of a swipe: once loaded it is brought to its end, {@link #settles})
+        home.putIntArray("Unsettled", places.stream().filter(p -> p.unsettled).mapToInt(p -> p.job * 2 + p.half).toArray());
         ListTag loads = new ListTag();
         carrying.forEach((ant, load) -> {
             CompoundTag t = new CompoundTag();
@@ -1272,6 +1296,14 @@ public final class DriverHome {
             if (p.getInt("Job") >= 0 && p.getInt("Job") < jobs.size() && p.getInt("Cubes") > 0) {
                 piles.add(new Pile(p.getInt("Job"), p.getInt("Half") & 3, new Vec3(p.getDouble("X"), p.getDouble("Y"), p.getDouble("Z")), p.getInt("Cubes"),
                         DriverSoil.loose(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), p.getCompound("Soil")))));
+            }
+        }
+        places.clear();
+        for (int at : home.getIntArray("Unsettled")) {
+            if (at >= 0 && at / 2 < jobs.size()) {
+                Place place = new Place(at / 2, at % 2, new UUID(0, 0), 0);
+                place.unsettled = true;
+                places.add(place);
             }
         }
         carrying.clear();

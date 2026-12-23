@@ -60,7 +60,6 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
 
     @Override
     public void render(SoilPile pile, float yaw, float part, PoseStack poses, MultiBufferSource buffers, int light) {
-        float now = pile.tickCount + part;
         Vec3 at = pile.getPosition(part);
         VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
         float size = pile.drawnSize(part);
@@ -88,7 +87,7 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
         }
         SwipeBits bits = pile.bits(part);
         if (bits != null) {
-            LOOSE.draw(pile, bits, now, at, poses, buffers, light);
+            LOOSE.draw(pile, bits, pile.clock() + part, at, poses, buffers, light);
         }
     }
 

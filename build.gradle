@@ -443,6 +443,14 @@ neoForge {
             if (project.hasProperty('curtainCost')) {
                 systemProperty 'antcolonies.curtainCost', 'true'
             }
+            // -PswipeBench: driver ants that swipe at a test wall for ever (savanna's driver/nest/SwipeBench; tools/film/swipe_close.film);
+            // -PswipeCost and -PswipeFlicker: the same with one of its meters (client/SwipeMeter; tools/film/swipe_cost.film, swipe_flicker.film)
+            ['swipeBench', 'swipeCost', 'swipeFlicker'].each {
+                if (project.hasProperty(it)) {
+                    systemProperty 'antcolonies.swipeBench', 'true'
+                    systemProperty 'antcolonies.' + it, 'true'
+                }
+            }
             // -PfilmSize=1920x1080: bigger pictures than the usual ones
             def filmSize = (project.findProperty('filmSize') ?: '960x540').toString().split('x')
             programArguments.addAll '--width', filmSize[0], '--height', filmSize[1]

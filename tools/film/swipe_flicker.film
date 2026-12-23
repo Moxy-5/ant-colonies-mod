@@ -1,0 +1,16 @@
+# Does a single frame flicker when the dug cubes leave the block? One hidden ant's cubes from 0.6 blocks, in real time;
+# savanna's client/SwipeMeter keeps the frames round 20 breaks: run-film/screenshots/swipe_flicker/frames.txt and pictures
+#   ./gradlew runFilm -PswipeFlicker -PfilmScene=tools/film/swipe_flicker.film
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd gamerule randomTickSpeed 0
+view 4
+lens 80
+camera 0.85 -61.05 0.42 10 6
+wait 20
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 medium wall antcolonies:red_earth hidden
+wait 2100
+shot end
+quit

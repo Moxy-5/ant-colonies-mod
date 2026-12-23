@@ -61,9 +61,10 @@ final class BitDrawer {
         if (own.tick != pile.tickCount) {
             own.tick = pile.tickCount;
             own.lights.clear();
-            if (bits.waits(now)) {
+            // (at once, in case nobody looks this way later, and again just before they go)
+            if (bits.waits(now) || own.looks.isEmpty() && bits.untouched()) {
                 for (BlockPos block : bits.blocks) {
-                    own.looks.put(block, WallLook.of(level, block));
+                    own.looks.put(block, WallLook.of(level, block, pile.look()));
                 }
             }
         }
@@ -76,7 +77,7 @@ final class BitDrawer {
                 continue;
             }
             if (bit.look == null) {
-                bit.look = look(level, own, bit);
+                bit.look = look(level, own, bit, pile);
             }
             Look look = (Look) bit.look;
             if (bit.broken(now)) {
@@ -103,8 +104,8 @@ final class BitDrawer {
         }
     }
 
-    private Look look(ClientLevel level, Taken own, SwipeBits.Bit bit) {
-        WallLook wall = own.looks.computeIfAbsent(bit.block, b -> WallLook.of(level, b));
+    private Look look(ClientLevel level, Taken own, SwipeBits.Bit bit, SoilPile pile) {
+        WallLook wall = own.looks.computeIfAbsent(bit.block, b -> WallLook.of(level, b, pile.look()));
         int inside = own.lights.computeIfAbsent(bit.block, b -> LevelRenderer.getLightColor(level, b));
         List<List<WallLook.Face>> sides = new java.util.ArrayList<>();
         float x = bit.x / 8F, y = bit.y / 8F, z = bit.z / 8F, half = SwipeBits.CRUMB;
@@ -199,9 +200,9 @@ final class BitDrawer {
                 turned = crumb.spin * 0.2F;
             } else {
                 float u = Math.min(1.0F, (now - crumb.sweeps) / (crumb.lands - crumb.sweeps));
-                to = crumb.rest.lerp(crumb.heap, u).add(0, crumb.arch * 4 * u * (1 - u), 0);
+                to = crumb.swept(u);
                 // (she has worn it down: it must go low under her)
-                size = crumb.size * Mth.lerp(Math.min(1.0F, u * 3), 1.0F, 0.62F) * (1.0F - Mth.clamp((now - crumb.lands) / 4, 0, 1));
+                size = crumb.size * (1.0F - 0.45F * Mth.sin(Math.min(1.0F, u * 1.2F) * Mth.PI)) * (1.0F - Mth.clamp((now - crumb.lands) / 4, 0, 1));
                 turned = crumb.spin * (0.2F + u);
             }
             if (size > 0.002F) {

@@ -59,9 +59,9 @@ final class WallLook {
         this.earth = earth;
     }
 
-    /** As the block at {@code pos} is drawn now. */
-    static WallLook of(ClientLevel level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos), soil = CutSoils.soilAt(level, pos);
+    /** As the block at {@code pos} is drawn now; {@code earth}: what it was made of, if it is gone already. */
+    static WallLook of(ClientLevel level, BlockPos pos, BlockState earth) {
+        BlockState state = level.getBlockState(pos), soil = state.isAir() ? earth : CutSoils.soilAt(level, pos);
         BlockRenderDispatcher blocks = Minecraft.getInstance().getBlockRenderer();
         List<Face> faces = new ArrayList<>();
         if (!state.isAir()) {

@@ -1,0 +1,24 @@
+# The same as swipe_flicker, four times five swipes: noon, night by torchlight, turf by torchlight, dirt in the night.
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd gamerule randomTickSpeed 0
+view 4
+lens 80
+camera 0.85 -61.05 0.42 10 6
+wait 20
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 medium wall antcolonies:red_earth hidden
+wait 430
+cmd time set midnight
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 medium wall antcolonies:red_earth hidden
+cmd setblock 2 -60 0 torch
+wait 430
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 medium wall minecraft:grass_block hidden
+cmd setblock 2 -60 0 torch
+wait 430
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 medium wall minecraft:dirt hidden
+cmd setblock 2 -60 0 air
+wait 520
+shot end
+quit
