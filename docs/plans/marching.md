@@ -4,7 +4,7 @@ How many bodies walk one way together. Made for the film of the driver ants movi
 
 - `tools/march.js`: `Trail` (the way), `March` (who walks where and how fast), `Legs` (the feet).
 - `tools/march_play.js`: draws a march on the film's stage. In the game this is the ant's own renderer.
-- `tools/march_lab.js`: the test bench. `node tools/march_lab.js [places|springs|gaps] [flat|step_up|step_down|corner|narrow|hole|stop|queen]`, `... feet`, `... adapt`, and `... sweep [narrow|hole|corner|step_up|step_down]`: does everybody get through? Run the sweep after every change to `march.js`.
+- `tools/march_lab.js`: the test bench. `node tools/march_lab.js [places|springs|gaps] [flat|step_up|step_down|corner|narrow|hole|stop|queen]`, `... feet`, `... adapt`, and `... sweep [places] [dice]`: does everybody get through? Places: narrow, hole, corner, step_up, step_down, two (two gaps side by side), unequal (one of them too small for a soldier), offset (two walls, the gaps not in line), offset+ (the same, every second one with a load a third of her length). Run the whole sweep after every change to `march.js` (567 runs, about ten minutes; one place about one). `MARCH=<file>` tries another version.
 - `tools/moving_house.py film | test | cricket | moments`: the films. Shots and scenes: `tools/moving_house_story.js`. Land and drawing: `moving_house_world.js`, `moving_house_stage.js`.
 - `tools/march_moments.py`, `tools/march_moments/*.py`: the little scenes made by hand.
 
@@ -36,7 +36,12 @@ The game's own paces are higher (.65, .90, .75, .35). The film uses the approved
 
 ## The way
 
-The ground is laid out as a strip: `s` along it, climbs counted as length, `d` to the left. A one-block step up or down is just more way, so the march does not know about hills. Each lane is laid over the ground by itself; a lane that is much higher or lower than the way (a stone, a hole) is closed there. From every closed place a slanting funnel is worked out backwards: far off she drifts over (0.30 blocks aside for a block ahead), close by the corner itself counts as closed, so nobody stands with her nose at a wall. A run of open lanes that ends blind (beside a log, between a stone and the edge) is closed too, unless the whole row ahead is closed. Something that falls on the way or is taken away: `block`, `open`; the funnel is worked out again round it.
+The ground is laid out as a strip: `s` along it, climbs counted as length, `d` to the left. A one-block step up or down is just more way, so the march does not know about hills. Each lane is laid over the ground by itself; a lane that is much higher or lower than the way (a stone, a hole) is closed there. 
+**How she sees it depends on how wide she is** (`Trail.view`). The ground between two stones is either open to her or closed right across: closed where she does not fit, and where there is no way on (the corner between a post and the water). Two things come out of that, and they are kept apart:
+- *Room*, how far it is to the next closed place. Only this stops anybody, ahead or sideways, and sideways it counts for her whole length with what she carries.
+- *The funnel*, how far aside she has to go to get through (0.30 blocks aside for a block ahead). That is only advice for choosing a lane.
+
+A view is made once for each width in steps of about .06 blocks (four to six for a colony), not for each ant. Something that falls on the way or is taken away: `block`, `open`; the funnel is worked out again round it.
 
 ## The numbers that matter (`RULES`)
 
@@ -62,27 +67,35 @@ No stop and go: the line stays calm as long as `headway` is not shorter than `re
 |---|---|---|---|
 | in each other, open ground | 18 % | 0 | 0 |
 | step up, step down, corner | 18 to 20 % | 0 | 0 |
-| gap one ant wide: in each other | 20 %, and through the stones | 34 % | 1.2 % |
-| half the way a hole | walks over the hole | jams: 17 still stuck after 400 s | all through in 122 s, .4 % |
+| gap one ant wide: in each other | 20 %, and through the stones | 34 % | 2.1 % |
+| half the way a hole | walks over the hole | jams: 17 still stuck after 400 s | all through in 125 s, .5 % |
 | everybody stopped for 6 s: flows again after | does not stop at the wall | 1.0 s | .8 s |
 | queen in the stream: in each other | 14 % | .7 % | 0 |
 | evenness (0 is perfectly even) | .49 | .25 | .39 |
 
 - *Springs* is just as good on open ground, and even smoother. It fails where it counts: pushed from behind, the ones at a gap wedge each other.
-- *Gaps*, the sweep: gap, hole, corner, step up and step down, at .2, .35, .5, .75, 1, 2 and 3 times the speed, small, mixed and only soldiers, three dice each. 315 runs, nobody left. In each other: 0 at the corner and the steps, at most .9 % at the hole, at most 4.2 % at the gap (mixed, twice as fast; only soldiers at most 1 %).
+- *Gaps*, the sweep: nine places, at .2, .35, .5, .75, 1, 2 and 3 times the speed, small, mixed and only soldiers, three dice each. 567 runs, nobody left; another 315 with three new dice at the five gaps, nobody left. In each other on average: 0 at the corner and the steps, .3 to .4 % at the hole, 1.8 % at the gap mixed and .8 % only soldiers, about 1 % or less at the gaps side by side, 8 % at the offset gaps mixed (it was 6.7 %), .5 % there only soldiers.
 - Slower (.35) and faster (3 times), only small, mixed, only soldiers: 0 % in each other on open ground in all nine. Only soldiers through a gap one soldier wide is slow (36 to 60 % stand and wait); that is right, there is room for one.
 - Feet: a foot that is down moves 0 at every speed and on every ground. 99 of 100 stand within the half step they should; at the gap, where they turn on the spot, up to twice that.
 - Known weak spot: on the inside of a tight bend the way turns under her faster than she covers ground, and once a foot was left .14 blocks behind for a moment. In the game: let the bend of the way count for the beat of her legs, too, as her own turning already does.
-- Cost: about 1 millisecond a tick for 290 walkers in JavaScript, 2 at the hole with 320.
+- Cost: 7 to 12 millionths of a second a tick for each ant in JavaScript, 1 to 3 milliseconds for 220; the views did not make it dearer (measured by turns with the version before). A stone that falls on the way costs 4 ms once (it was 2), because every view is laid again there.
 
-The whole move (400 ants with queen, guards, bridge and step) with three dice: the last walker is home after 191 to 198 s; the 8 to 11 guards still at their posts stand there until they are called off, and then go home too (all 400 after 250 to 261 s). In the game somebody has to call them off. On the bridge, 3.5 to 4.3 % stand and 2 to 3 % touch somebody (more than a quarter of a body deep); in the block before it 27 to 30 % stand and 6 to 8 % touch: the squeeze is before the bridge, not on it. (The lead session measured it another way: .7 to 1.4 % and 2.0 to 2.5 % in each other.)
+The whole move (400 ants with queen, guards, bridge and step) with three dice: the last walker is home after 196 to 200 s; the 7 to 11 guards still at their posts stand there until they are called off, and then go home too (all 400 after 253 to 263 s). In the game somebody has to call them off. On the bridge, 3 to 6 % stand and .7 to 2.8 % touch somebody (more than a quarter of a body deep); in the block before it 35 to 39 % stand and 6 to 9 % touch: the squeeze is before the bridge, not on it. (The lead session measured the version before another way: all 400 home in 212 to 227 s, .7 to 1.4 % in each other on the bridge and 2.0 to 2.5 % just before it, where 19 to 25 % stand.) Before the views, 27 to 30 % stood before the bridge: more of them wait now instead of sliding along the slant, and they are home as soon, give or take a few seconds.
 
 **The jam that an earlier version of this note denied.** It said "208 runs with other dice, nobody stuck". The dice of the bodies were always the same ones, and only two speeds were tried. With real dice, only soldiers, at .2 to .75 of the speed, 5 of 63 runs at the gap jammed for good. The cause: the first one at the gap chose a lane that ended at the stone, because two others stood beside the free one, and the fine adjustment that should then have brought her to the middle of the gap gave up after six small steps, .006 blocks short. She stood, and everybody behind her waited. Now the adjustment goes on until she fits. Tried and thrown out: not counting those behind her (the jam was gone, but soldiers in each other went from .3 % to 3 to 7 %), and counting a taken lane once instead of once for each neighbour (6 to 25 %): it is the adding up that keeps a crowd apart.
 
-**Still open** (found by trying to jam it on other courses, about 1,000 runs; one gap anywhere on the way, a wall that falls while they walk, a queen among them and thicker crowds gave no jam):
-- *Two gaps side by side* with stone between them: 7 of 90 runs jammed. She stands before the gap that is too small for her, or a little beside the right one, and wants the other; the slanting funnels of the two meet between them, and she takes the slant for a wall when she tries to go across. A trial mend cured it (one who is held up is stopped only by real stone) but adds a function and a condition, and then now and then somebody brushes the corner of a stone. Decide before the game version, where trees and stones make such places.
-- *Two gaps one behind the other, offset, with long loads* (`front`): she used to choose her lane as if the load were not there. That is mended (mixed columns: 4 of 9 jammed, now none), but only soldiers with loads .12 long still jam in 4 of 9 runs when the walls are .8 blocks apart. Probably too little room to turn; not proven.
-- A gap lets a body through that is a little wider than the gap (about a tenth), because her legs fold. One who is too big for the only gap stands before it and holds some of those behind her: the way has to be wide enough for the biggest.
+**Gaps side by side, and offset gaps** (54 of 567 runs jammed, now none). One map did two jobs for everybody: the slant before a stone was advice where to go, and it counted as stone. Between two gaps the two slants met, and she took that for a wall; and the map led a soldier to a gap only a small one fits through. Now each width has its own view, the slant is only advice, and only what is really closed to her stops her. What had to be right for that, each found by looking at who stood:
+- Her nose stops two rows before the stone, not at it, and a step aside looks at where her nose comes to rest if she brakes now. Otherwise she slides a hair into a gap that is too small and cannot get out sideways.
+- Open to her is only where she fits even half a lane off the middle; so what the funnel calls open never stops her.
+- A closed strip is closed right across. With a thin open strip left beside the stone she sat in it for ever (blind corners before the bridge; only the whole move showed that, not the test places).
+- A lane that ends at a stone is judged by how far she looks, not by seconds: a slow one thought she could still walk at .8 of her speed towards a stone four hundredths of a block away.
+- Two whom the stone holds up do not ask each other for air, only not to touch.
+
+Thrown out: stopping also at those behind her when she goes aside (27 of 63 jammed at the plain gap: the nose rule again); making a lane closed by a stone dearer (1 instead of .5: nobody left either, but twice as many soldiers in each other); steering earlier or harder before the bridge (funnel .20, detour 3.5: nothing gained).
+
+**Is there room to turn?** Measured on the ground alone, a stiff body pushed only ahead and sideways, two walls with offset gaps .22 wide: a soldier needs .50 blocks between the walls, with a load of a third of her length .55, the longest .65. The march gets soldiers through from .45 to .50 and loaded ones from .60; closer than that they stand, and that is right. (Before: .70 and .80.)
+
+**What it costs:** a soldier now passes a gap for certain from .20 blocks (3 pixels of a block and a bit); before, she squeezed through from .18. One who is too big for the only gap stands before it and holds some of those behind her: the way has to be wide enough for the biggest. Only soldiers at the plain gap are in each other .8 % on average instead of .4 %.
 
 Mistakes on the way, so that nobody makes them again: standing dead before a stone (no funnel yet); two at a gap each waiting for the other (before the nose rule); the biggest one behind shoving the first one off the gap (now whoever is at the gap is not pushed from behind).
 

@@ -112,6 +112,9 @@ function course(name){const w=new World();let trail=[[0,0],[14,0]],narrow=[],pla
  ground(w,-34,-46,50,40,(i,k)=>{const h=rise(i,k,7,14,13);return i>=8?h+up:h;});
  if(up){places.step=[7.5,Math.max(0,up),0];places.end=[14,up,0];}
  if(name==='narrow'){w.box(7,-.0625,-.6875,7.5,.4375,-.11,'stone');w.box(7.0625,-.0625,.11,7.5625,.375,.75,'stone');narrow=[{name:'stones',from:[7,0],to:[7.5625,0],half:.11}];places.gap=[7.28,0,0];}
+ // walls right across the way with gaps in them: [from x, to x, the open places in z]
+ const walls={two:[[7,7.5,[[-.36,-.14],[.14,.36]]]],unequal:[[7,7.5,[[-.40,-.28],[.05,.27]]]],offset:[[7,7.4,[[-.38,-.16]]],[8.2,8.6,[[.16,.38]]]]}[name]||[];
+ for(const [x0,x1,open] of walls){let z=-.82;for(const [a,b] of [...open,[.82,.82]]){if(a>z)w.box(x0,-.0625,z,x1,4,a,'stone');z=b;}}
  if(name==='hole'){w.cut(6.5,-1,0,7.5,9,1);places.hole=[7,-1,.5];}
  if(name==='blocked')places.stone=[7,0,0];           // the stone that comes: w.box(6.8,-.0625,-.25,7.2,.3125,.25,'stone') at the moment it falls; the page draws it from then on
  w.worn={trail,half:.42,patches:name==='corner'?[[7,0,.6]]:[]};wild(w,trail,0,name==='corner'?9:14,77,name==='hole'?(x,z)=>x>5.8&&x<8.2&&z>-1&&z<2:()=>false);

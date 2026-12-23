@@ -11,12 +11,13 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 // ================================================================================================= the way
 const DS = 1 / 32, DD = 1 / 40;                         // the strip is a grid: a row every DS along, a lane every DD across
+const FOLD = .42;                                       // the room she needs from her middle to a stone, in her own width: a little less than half, for her legs fold
 class Trail {
   /** centre: [[x, z], ...] from start to end; half: how far to each side it may be walked; ground.height(x, z, yTop): the ground's top there, looked for under yTop.
    *  o: {y: the height it begins at, side: how far beside the way places are known (posts), climb, drop: the highest step that can be climbed up and down (in a hole or under a tree: less than what is over her), bend: how round corners are,
-   *  funnel: how slanting they make room before a closed place, blocks aside for a block ahead; corner: the same for the corner right before it, which counts as closed; slit: narrower than this is no way at all} */
+   *  funnel: how slanting they make room before a closed place, blocks aside for a block ahead} */
   constructor(centre, half, ground, o = {}) {
-    o = this.o = Object.assign({ y: 0, side: half + .4, climb: 3, drop: 3, bend: .5, funnel: .30, corner: 1.0, slit: .05 }, o);
+    o = this.o = Object.assign({ y: 0, side: half + .4, climb: 3, drop: 3, bend: .5, funnel: .30 }, o);
     this.half = half; this.ground = ground;
     this.lanes = 2 * Math.round(o.side / DD) + 1; this.mid = (this.lanes - 1) / 2;
     // the middle line, corners made round, a point every DS
@@ -37,7 +38,7 @@ class Trail {
     let up = 0; for (let i = 1; i < n; i++) up += Math.abs(ref[i] - ref[i - 1]);
     this.rows = Math.ceil(((n - 1) * DS + up) / DS) + 1; this.length = (this.rows - 1) * DS;
     const N = this.rows * this.lanes; this.X = new Float64Array(N); this.Y = new Float64Array(N); this.Z = new Float64Array(N);
-    this.real = new Float64Array(N).fill(1); this.shut = new Uint8Array(N); this.free = new Float64Array(N); this.pen = new Float64Array(N);
+    this.real = new Float64Array(N).fill(1); this.shut = new Uint8Array(N); this.free = new Float64Array(N);
     for (let j = 0; j < this.lanes; j++) {
       const d = (j - this.mid) * DD, L = []; let yy = null;
       for (let i = 0; i < n; i++) {
@@ -63,34 +64,51 @@ class Trail {
       for (let c = a; c < b; c += this.lanes) l += Math.hypot(this.X[c + this.lanes] - this.X[c], this.Y[c + this.lanes] - this.Y[c], this.Z[c + this.lanes] - this.Z[c]);
       this.real[i * this.lanes + j] = clamp(l / ((b - a) / this.lanes * DS), .3, 2);
     }
-    this.walls = []; this._close(0, this.rows - 1); this.rides = new Map();
+    this.walls = []; this.views = []; this._close(0, this.rows - 1); this.rides = new Map();
   }
   /** Something lies on the way from s0 to s1, d0 to d1 (gives back its handle for open()). */
   block(s0, s1, d0, d1) { const w = { s0, s1, d0, d1 }; this.walls.push(w); this._close(Math.floor(s0 / DS) - 1, Math.ceil(s1 / DS) + 1); return w; }
   open(w) { this.walls.splice(this.walls.indexOf(w), 1); this._close(Math.floor(w.s0 / DS) - 1, Math.ceil(w.s1 / DS) + 1); }
-  /** After a change between these rows: what is shut, the slanting corner before it, how far it is sideways to the next closed place, and the funnel. */
+  /** After a change between these rows: how far it is sideways to the next stone (free), and what each width sees of it. */
   _close(i0, i1) {
-    const n = this.lanes, J = Math.round(this.half / DD), a = this.mid - J, b = this.mid + J; i1 = Math.min(i1, this.rows - 1); i0 = Math.max(0, i0);
-    const shut = (i, j) => { if (this.shut[i * n + j]) return true; const s = i * DS, d = (j - this.mid) * DD; for (const w of this.walls) if (s >= w.s0 && s <= w.s1 && d >= w.d0 && d <= w.d1) return true; return false; };
-    // pen: how far aside one in this lane has to go by the time she is there (0: straight on is fine), worked out backwards from every closed place.
-    // corner: the same, but as steep as one can just still slide along; that much counts as closed, so nobody stands with her nose at a wall
-    // blind: a place with no way on (the corner between a stone and the water) is closed too, so nobody walks into it and stays there
-    let next = null, on = null; const top = Math.min(this.rows - 1, i1 + 1);
-    for (let i = top; i >= 0; i--) {
-      const r = i * n, S = new Uint8Array(n); for (let j = 0; j < n; j++) S[j] = shut(i, j) ? 1 : 0;
-      if (on && on.some((x, j) => j >= a && j <= b && !x)) for (let j = a, k; j <= b; j = k + 1) { k = j; if (S[j]) continue; let way = !on[j]; while (k < b && !S[k + 1]) { k++; if (!on[k]) way = true; } if (!way || (k - j + 1) * DD < this.o.slit) S.fill(1, j, k + 1); }
-      on = S;
-      const out = new Float64Array(n); let run = 1e9; for (let j = a; j <= b; j++) { run = S[j] ? run + DD : 0; out[j] = run; } run = 1e9; for (let j = b; j >= a; j--) { run = S[j] ? run + DD : 0; out[j] = Math.min(out[j], run); if (out[j] > 9) out[j] = 0; }
-      let any = false; const C = new Float64Array(n);
-      for (let j = a; j <= b; j++) { C[j] = Math.max(out[j], next ? next[j] - this.o.corner * DS : 0); if (C[j] < 1e-9) C[j] = 0; this.pen[r + j] = Math.max(C[j], i < this.rows - 1 ? this.pen[r + n + j] - this.o.funnel * DS : 0); if (this.pen[r + j] > 0) any = true; }
-      run = 0; for (let j = 0; j < n; j++) { run = S[j] || C[j] > 0 ? 0 : run + DD; this.free[r + j] = run; } run = 0; for (let j = n - 1; j >= 0; j--) { run = S[j] || C[j] > 0 ? 0 : run + DD; this.free[r + j] = Math.min(this.free[r + j], run); }
-      next = C; if (!any && i < i0) break;
+    const n = this.lanes; i1 = Math.min(i1, this.rows - 1); i0 = Math.max(0, i0);
+    const stone = (i, j) => { if (this.shut[i * n + j]) return true; const s = i * DS, d = (j - this.mid) * DD; for (const w of this.walls) if (s >= w.s0 && s <= w.s1 && d >= w.d0 && d <= w.d1) return true; return false; };
+    for (let i = i0; i <= i1; i++) this._beside(this.free, i, j => stone(i, j));
+    this.views.forEach((V, k) => this._look(V, k, i0, i1));
+  }
+  /** How far it is in row i from each lane to the next closed one. */
+  _beside(F, i, closed) { const n = this.lanes, r = i * n; let run = 0; for (let j = 0; j < n; j++) F[r + j] = run = closed(j) ? 0 : run + DD; run = 0; for (let j = n - 1; j >= 0; j--) { run = F[r + j] > 0 ? run + DD : 0; F[r + j] = Math.min(F[r + j], run); } }
+  /** The way as one sees it who needs k lanes of room to each side, worked out backwards from the end. The ground between two stones is either open to her
+   *  or closed right across: closed where she does not fit, and where there is no way on (the corner between a post and the water), so nobody puts her nose in there.
+   *  free: how far it is to the next closed place.
+   *  pen, the funnel: how far aside one in this lane has to go by the time she is there (0: straight on is fine). That is advice for choosing a lane and stops nobody. */
+  _look(V, k, i0, i1) {
+    const n = this.lanes, J = Math.round(this.half / DD), a = this.mid - J, b = this.mid + J, need = k * DD - 1e-9; const on = new Uint8Array(n); let ways = false;
+    for (let i = Math.min(this.rows - 1, i1 + 1); i >= 0; i--) {
+      const r = i * n, S = new Uint8Array(n).fill(1); let some = false;
+      for (let j = 0, e; j < n; j = e + 1) {            // from stone to stone
+        e = j; if (!this.free[r + j]) continue; let fits = false, way = !ways;
+        for (; e < n && this.free[r + e]; e++) if (this.free[r + e] >= need) { fits = true; if (ways && !on[e]) way = true; }
+        if (fits && way) { S.fill(0, j, e); some = true; }
+      }
+      this._beside(V.free, i, j => S[j]); const shut = j => V.free[r + j] < need;
+      let run = 1e9, any = false; const out = new Float64Array(n); for (let j = a; j <= b; j++) { run = shut(j) ? run + DD : 0; out[j] = run; } run = 1e9; for (let j = b; j >= a; j--) { run = shut(j) ? run + DD : 0; out[j] = Math.min(out[j], run); if (out[j] > 9) out[j] = 0; }
+      for (let j = a; j <= b; j++) { V.pen[r + j] = Math.max(out[j], i < this.rows - 1 ? V.pen[r + n + j] - this.o.funnel * DS : 0); if (V.pen[r + j] > 0) any = true; }
+      for (let j = 0; j < n; j++) on[j] = shut(j) ? 1 : 0; ways = some;
+      if (!any && i < i0) break;
     }
   }
-  detour(s, d) { return this.pen[this.row(s) * this.lanes + this.lane(d)]; }
+  /** What one so wide sees; open to her is only where she fits even half a lane off the middle, so that what is open here never stops her there. */
+  view(wide) {
+    const k = Math.ceil(wide * FOLD / DD + .5), N = this.rows * this.lanes; let V = this.views[k]; if (!V) { V = this.views[k] = { free: new Float64Array(N), pen: new Float64Array(N) }; this._look(V, k, 0, this.rows - 1); } return V;
+  }
+  detour(s, d, V) { return V.pen[this.row(s) * this.lanes + this.lane(d)]; }
   row(s) { return clamp(Math.round(s / DS), 0, this.rows - 1); }
   lane(d) { return clamp(Math.round(d / DD) + this.mid, 0, this.lanes - 1); }
-  room(s, d) { const x = clamp(d / DD + this.mid, 0, this.lanes - 1.001), j = Math.floor(x), c = this.row(s) * this.lanes + j; return lerp(this.free[c], this.free[c + 1], x - j); }
+  /** How much room there is to the sides at (s, d): to the next stone, or in somebody's view to what is closed to her. */
+  room(s, d, V = this) { const F = V.free, x = clamp(d / DD + this.mid, 0, this.lanes - 1.001), j = Math.floor(x), c = this.row(s) * this.lanes + j; return lerp(F[c], F[c + 1], x - j); }
+  /** The least room from s0 to s1 in this lane. */
+  along(s0, s1, d, V) { let m = this.room(s1, d, V); for (let s = s0; s < s1; s += DS * 2) m = Math.min(m, this.room(s, d, V)); return m; }
   cover(s, d) { return this.real[this.row(s) * this.lanes + this.lane(d)]; }
   /** The place (s, d) on the ground. */
   at(s, d) {
@@ -170,7 +188,7 @@ class March {
   walking() { return this.all.filter(a => a.state !== 'gone'); }
 
   step() {
-    const R = this.R, T = this.trail, dt = R.tick, L = this.line = this.walking(); for (const a of L) a.nose = a.s + a.len / 2 + (a.front || 0);      // front: how far what she carries sticks out ahead of her
+    const R = this.R, T = this.trail, dt = R.tick, L = this.line = this.walking(); for (const a of L) { a.nose = a.s + a.len / 2 + (a.front || 0); a.sees = T.view(a.wide); }      // front: how far what she carries sticks out ahead of her
     L.sort((a, b) => b.nose - a.nose || a.id - b.id); const n = L.length;
     for (let i = 0; i < n; i++) L[i].at = i;
     for (const a of L) { a.s0 = a.s; a.d0 = a.d; a.twist0 = a.twist; a.beat0 = a.beat; a.z0 = a.z; }
@@ -237,8 +255,8 @@ class March {
       let v = a.top, cost = 0;
       if (home !== null && Math.abs(home) > T.half - hw && a.post) { /* on her way out to her post: beyond the edge */ }
       else {                                            // closed places ahead in this lane: like somebody who stands there
-        const step = DS * 2; for (let x = 0; x < far; x += step) if (T.room(a.nose + x, d) < hw) { v = Math.min(v, Math.max(0, (x - .02) / R.look)); cost += .35 * (1 - x / far); break; }
-        const p = Math.max(T.detour(a.nose, d - hw), T.detour(a.nose, d + hw)); cost += R.detour * p + (p > 0 ? .05 : 0);
+        const step = DS * 2; for (let x = 0; x < far; x += step) if (T.room(a.nose + x, d, a.sees) < hw) { v = Math.min(v, a.top * Math.max(0, x - DS * 2) / far); cost += .5 * (1 - x / far); break; }
+        const p = T.detour(a.nose, d, a.sees); cost += R.detour * p + (p > 0 ? .05 : 0);
       }
       let air = 1;
       for (const b of near) {
@@ -256,7 +274,7 @@ class March {
     const lim = home !== null && a.post ? T.o.side - .05 : T.half - hw;
     try_(clamp(a.aim, -lim, lim)); for (let d = -lim; d <= lim + 1e-9; d += R.step) try_(d);
     if (home === null || !a.post) for (let k = 0; k < T.lanes; k++) {        // it is tight there: exactly to the middle of the gap, however far; half way there she would stand before it for ever
-      let here = 9, l = 9, r = 9; for (let x = 0; x < .3; x += DS * 2) { const s = a.nose + x; here = Math.min(here, T.room(s, best)); l = Math.min(l, T.room(s, best + DD / 2)); r = Math.min(r, T.room(s, best - DD / 2)); }
+      let here = 9, l = 9, r = 9; for (let x = 0; x < .3; x += DS * 2) { const s = a.nose + x; here = Math.min(here, T.room(s, best, a.sees)); l = Math.min(l, T.room(s, best + DD / 2, a.sees)); r = Math.min(r, T.room(s, best - DD / 2, a.sees)); }
       if (here >= hw || Math.max(l, r) <= here) break; best += l > r ? DD / 2 : -DD / 2;
     }
     a.aim = best;
@@ -277,8 +295,8 @@ class March {
       if (w < want) { want = w; a.lead = b; }
     }
     if (!a.first && !a.keep && !a.post && clear > R.alone) want = Math.min(a.top * R.catchUp, want * R.catchUp);
-    const caught = T.room(a.s, a.d) <= 0;                                         // something came down where she is: she just walks out of it
-    if (!caught && !(a.post && Math.abs(a.d) > T.half - a.wide)) for (let x = 0; x < Math.max(.1, a.v * .8); x += DS * 2) if (T.room(a.nose + x, a.d) < a.wide * .42) { want = Math.min(want, Math.max(0, (x - .015) / .35)); a.gate = true; break; }
+    const caught = T.room(a.s, a.d, a.sees) <= 0;                                         // something came down where she is: she just walks out of it
+    if (!caught && !(a.post && Math.abs(a.d) > T.half - a.wide)) for (let x = DS; x < Math.max(.1, a.v * .8); x += DS * 2) if (T.room(a.nose + x, a.d, a.sees) < a.wide * FOLD) { want = Math.min(want, Math.max(0, x - DS * 2) / .35); a.gate = true; break; }
     return want;
   }
   /** How far aside: towards the lane she chose. Whoever is ahead of her stops her there, or slides her off if they touch; one behind her has to give way herself. */
@@ -286,7 +304,8 @@ class March {
     const R = this.R, T = this.trail, L = this.line, dt = R.tick; let push = 0, stop0 = -9, stop1 = 9;
     const meet = (b, ahead) => {
       if (!this._sees(a, b)) return; const f = Math.abs(b.s - a.s), len = (a.len + b.len) / 2; if (f > len) return;
-      const w = (a.wide + b.wide) / 2, x = a.d - b.d, side = x === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(x), over = w * R.air - Math.abs(x), k = clamp((len - f) / (len * .25)), fixed = b.state === 'post' || b.state === 'act';
+      const w = (a.wide + b.wide) / 2, x = a.d - b.d, side = x === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(x), over = w * (a.gate && b.gate ? 1 : R.air) - Math.abs(x),      // two whom the stone holds up do not ask each other for air
+        k = clamp((len - f) / (len * .25)), fixed = b.state === 'post' || b.state === 'act';
       if (over > 0 && (ahead || fixed || !a.gate)) push +=        // (one who has to find the gap before her is not shoved off it from behind)
         side * over * k * (fixed ? 1 : b.mass / (a.mass + b.mass) * (ahead ? 1 : .35)) * R.push;
       if ((ahead || fixed) && f < len * .92) { if (side > 0) stop0 = Math.max(stop0, b.d + w * .9); else stop1 = Math.min(stop1, b.d - w * .9); }
@@ -296,7 +315,8 @@ class March {
     const most = Math.max(R.aside * a.v, R.creep * a.cruise), go = clamp((clamp(a.aim, stop0, Math.max(stop0, stop1)) - a.d) / R.turn * .7, -most, most) + clamp(push, -most * 1.3, most * 1.3);
     a.u += clamp(go - a.u, -a.cruise * 6 * dt, a.cruise * 6 * dt);
     if (!(a.post && Math.abs(a.d) > T.half - a.wide * .8)) {                       // never into what is closed
-      const to = T.room(a.s, a.d + a.u * dt + Math.sign(a.u) * DD); if (to < a.wide * .42 && to <= T.room(a.s, a.d)) a.u = 0;
+      // her whole length counts, up to where her nose comes to rest if she brakes now
+      const tail = a.s - a.len / 2, tip = a.nose + a.v * R.react, to = T.along(tail, tip, a.d + a.u * dt, a.sees); if (to < a.wide * FOLD + DD / 4 && to < T.along(tail, tip, a.d, a.sees)) a.u = 0;      // (a hair more than the brake asks for: whoever is in a gap can always walk on)
       if (T.room(a.s, a.d) < a.wide * .35) { const l = T.room(a.s, a.d + DD * 2), r = T.room(a.s, a.d - DD * 2); if (l !== r) a.u = (l > r ? 1 : -1) * most; }
     }
   }
