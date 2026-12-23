@@ -49,6 +49,8 @@ public class LivingCurtain extends Entity {
     private int ants = FIRST, real;
     private boolean night;
     private CurtainState state = CurtainState.still(FIRST);
+    /** The room it hangs in, and the one it shall have as soon as nobody is on a long way through the old one (null: this one). */
+    private CurtainSpace space = CurtainSpace.USUAL, nextSpace;
     /** Places whose real ant was struck, killed or taken. */
     private BitSet gone = new BitSet();
     private BitSet realSlots = new BitSet();
@@ -118,6 +120,32 @@ public class LivingCurtain extends Entity {
         real = Mth.clamp(count, 0, Math.min(MOST_REAL, ants));
         gone.clear();
         publish(state);
+    }
+
+    /**
+     * The open room in the curtain's own coordinates (0 0 0: the middle of its floor; z grows to the front) and which holes at the back of its
+     * side walls are open: the ants come and go through those, and climb the back wall. Told to the players and saved. A change waits until a
+     * coming, a going or a fright is over; who is only passing through at that moment is gone. May be called as often as one likes.
+     */
+    public void setRoom(float minX, float maxX, float minZ, float maxZ, boolean leftHole, boolean rightHole) {
+        CurtainSpace wanted = new CurtainSpace(minX, maxX, minZ, maxZ, leftHole, rightHole, false);
+        nextSpace = wanted.equals(space) ? null : wanted;
+        if (!isAddedToLevel()) {
+            newSpace();
+        }
+    }
+
+    public CurtainSpace room() {
+        return space;
+    }
+
+    private void newSpace() {
+        if (nextSpace != null) {
+            space = nextSpace;
+            nextSpace = null;
+            publish(new CurtainState(state.from(), state.to(), state.changeAt(), state.dropAt(), state.dropPoint(), state.missing(), state.before(), state.mendedAt(),
+                    level().getGameTime(), state.wasFrom(), state.wasAt()));
+        }
     }
 
     public void setNight(boolean dark) {
@@ -193,8 +221,8 @@ public class LivingCurtain extends Entity {
 
     /** The room's ants' ways at this moment. */
     public CurtainMotion motion() {
-        if (motion == null || motion.state != state) {
-            motion = new CurtainMotion(CurtainPlan.current(), state, motion);
+        if (motion == null || motion.state != state || motion.space != space) {
+            motion = new CurtainMotion(CurtainPlan.current(), state, motion, space);
         }
         return motion;
     }
@@ -215,6 +243,8 @@ public class LivingCurtain extends Entity {
             int home = state.to();
             publish(new CurtainState(home, home, time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, CurtainState.whole(), time));
             change();
+        } else if (nextSpace != null && motion().settled(time)) {
+            newSpace();
         } else if (tickCount % 10 == 2 && wanted() != state.to() && motion().settled(time)) {
             change();
         }
@@ -395,6 +425,16 @@ public class LivingCurtain extends Entity {
         tag.putLong("WasAt", state.wasAt());
         tag.putLongArray("MendedAt", state.mendedAt());
         tag.putLongArray("Gone", gone.toLongArray());
+        if (!space.own()) {
+            CompoundTag room = new CompoundTag();
+            room.putFloat("Left", space.left());
+            room.putFloat("Right", space.right());
+            room.putFloat("Back", space.back());
+            room.putFloat("Front", space.front());
+            room.putBoolean("LeftHole", space.leftHole());
+            room.putBoolean("RightHole", space.rightHole());
+            tag.put("Room", room);
+        }
         return tag;
     }
 
@@ -411,6 +451,10 @@ public class LivingCurtain extends Entity {
                 mended.length == CurtainState.COLUMNS * CurtainState.ROWS ? mended : CurtainState.whole(), tag.contains("PassingFrom") ? tag.getLong("PassingFrom") : CurtainState.NEVER,
                 Mth.clamp(tag.getInt("WasFrom"), 0, MOST), tag.contains("WasAt") ? tag.getLong("WasAt") : CurtainState.NEVER);
         gone = BitSet.valueOf(tag.getLongArray("Gone"));
+        CompoundTag room = tag.getCompound("Room");
+        CurtainSpace told = room.isEmpty() ? CurtainSpace.USUAL : new CurtainSpace(room.getFloat("Left"), room.getFloat("Right"), room.getFloat("Back"), room.getFloat("Front"),
+                room.getBoolean("LeftHole"), room.getBoolean("RightHole"), false);
+        space = told.equals(space) ? space : told;
         realSlots = most == 0 ? new BitSet() : CurtainPlan.current().real(ants, real);
     }
 

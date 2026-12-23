@@ -44,6 +44,9 @@ final class CurtainView {
     /** How many hang or are on their way. */
     int hanging;
     boolean seen = true;
+    /** How much of the young on the floor lies there (0 to 1): a small curtain's queen has few, and they grow in number one by one (Claude's picks). */
+    float brood;
+    private static final float ALL_BROOD_AT = 1000.0F, BROOD_A_TICK = 1.0F / 600.0F;
     private int unseen;
     private boolean near;
     /** Game time of the last shiver's start, and where it came from. */
@@ -60,8 +63,13 @@ final class CurtainView {
         for (int i = 0; i < n; i++) {
             tone[i] = 0.90F + 0.22F * CurtainMotion.hash(i, 201);
         }
+        brood = broodWanted();
         countOpen();
         readLight();
+    }
+
+    private float broodWanted() {
+        return Math.min(1.0F, curtain.ants() / ALL_BROOD_AT);
     }
 
     /** How much light gets in to a hanging ant with as many hanging as now: 0 to 1. */
@@ -86,6 +94,7 @@ final class CurtainView {
         if ((curtain.tickCount & 7) == 0) {
             readLight();
         }
+        brood = Mth.approach(brood, broodWanted(), BROOD_A_TICK);
         findQueen(level);
         countOpen();
         boxes(level);
