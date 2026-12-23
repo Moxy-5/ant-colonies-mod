@@ -366,6 +366,14 @@ def bend(kind, knee=0.0, ankle=0.0):
     return {n + 'tibia': ((0, 0, w * knee), ZERO, ONE), n + 'tarsus': ((0, 0, w * ankle), ZERO, ONE)}
 
 
+def crook(p, k=1.0):
+    """The ant it kicked has a bent feeler from then on (her right one): so one knows her again."""
+    b = f"antenna_{da.SIDE['r']}_2"
+    v = p.get(b, (ZERO, ZERO, ONE))
+    p[b] = (tuple(x + (y - x) * k for x, y in zip(v[0], (62, 58, 0))), *v[1:])
+    return p
+
+
 def hidden():
     return {'piece': (ZERO, (0, HIDE, 0), ONE)}
 
