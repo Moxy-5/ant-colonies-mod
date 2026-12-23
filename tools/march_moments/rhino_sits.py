@@ -27,7 +27,7 @@ def sat(t, t0, order=('r1', 'l3', 'l1', 'r3', 'r2', 'l2')):
     """Sitting down at t0: first the feelers, then it drops, then the legs, one straight after the other."""
     k = {n: ease(t, t0 + .10 + .045 * i, t0 + .24 + .045 * i) for i, n in enumerate(order)}
     drop = min(1.0, max(0.0, (t - t0) / .13)) ** 2
-    return {**k, 'feel_l': ease(t, t0 - .12, t0), 'feel_r': ease(t, t0 - .10, t0 + .02), 'head': ease(t, t0 + .02, t0 + .16), 'body': drop}
+    return {**k, 'feel_l': ease(t, t0 - .12, t0), 'feel_r': ease(t, t0 - .10, t0 + .02), 'head': ease(t, t0 + .02, t0 + .16), 'eyes': ease(t, t0 + .10, t0 + .22), 'body': drop}
 
 
 class Beetle:

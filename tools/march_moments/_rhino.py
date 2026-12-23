@@ -44,6 +44,20 @@ def LOC(n, f, up=None, yaw=YAW):
     return (x, z) if up is None else (x, up, z)
 
 
+LID_UP, LID_LOW = (-.08, .66, 0), (-.15, -.38, 0)    # how far an open lid is drawn in (towards the head, up)
+
+
+def _lids(head):
+    """Two lids for each eye, for the films only (a real beetle has none; the user's wish: it shuts its eyes while it plays dead).
+    Open they lie inside the brow and the rim under the eye; shut they meet before the eye with a thin dark line between them."""
+    skin, out = head['cubes'][4]['uv'], []
+    for s, w in (('l', 1), ('r', -1)):
+        for n, x, y0, y1 in (('up', 2.80, 5.61, 6.26), ('low', 2.78, 5.24, 5.54)):
+            out.append({'name': f'lid_{n}_{s}', 'parent': 'head', 'pivot': [w * 2.5, (y0 + y1) / 2, -6.64],
+                        'cubes': [{'origin': [2.2 if w > 0 else -x, y0, -7.14], 'size': [x - 2.2, y1 - y0, 1.0], 'uv': skin}]})
+    return out
+
+
 @functools.lru_cache(None)
 def _geo():
     g = json.loads((cf.ASSETS / 'geo/entity/rhinoceros_beetle.geo.json').read_text(encoding='utf-8'))['minecraft:geometry'][0]
@@ -54,6 +68,7 @@ def _geo():
             for k in ('origin', 'size', 'pivot'):
                 if k in c:
                     c[k] = [v * S for v in c[k]]
+    bones += _lids(next(b for b in bones if b['name'] == 'head'))
     return json.dumps(bones), (g['description']['texture_width'], g['description']['texture_height'])
 
 
@@ -156,6 +171,10 @@ class Rhino(da.Body):
         q = lambda n: tk.get(n, 0.0)  # noqa: E731
         h = q('head')
         p = {'body': (t((pitch, yaw, roll)), (slide[0], up + SIT * q('body'), -slide[1]), ONE), 'pronotum': (t((neck[0] - 3 * h, *neck[1:])), ZERO, ONE), 'head': (t((head[0] - 5 * h, *head[1:])), ZERO, ONE)}
+        for s, w in (('l', 1), ('r', -1)):
+            a = 1 - tk.get('eyes', h)               # the eyes shut with the head drawn in, unless told otherwise
+            for n, (x, y, z) in (('up', LID_UP), ('low', LID_LOW)):
+                p[f'lid_{n}_{s}'] = (ZERO, (w * x * a, y * a, z), ONE)
         for i, s in enumerate('lr'):
             w = 1 if s == 'l' else -1
             (u, o), a = feelers[i], q('feel_' + s)

@@ -32,6 +32,8 @@ class Waker:
         rise = track(t, [(RISE, 1.0), (RISE + .22, .62), (RISE + .36, .60), (RISE + .78, -.06), (RISE + .95, 0.0)])
         tuck.update(feel_r=1 - ease(t, FEEL, FEEL + .30) + .45 * pulse(t, FEEL + .52, .08, .30), feel_l=1 - ease(t, FEEL2, FEEL2 + .22), head=1 - ease(t, HEAD, HEAD + .3), body=rise)
         tuck['feel_r'] = min(1, max(0, tuck['feel_r']))
+        # the eyes stay shut until the head comes up: half open, wide open, and one blink as it turns to look the other way
+        tuck['eyes'] = track(t, [(HEAD + .04, 1), (HEAD + .14, .5), (HEAD + .28, .45), (HEAD + .38, 0), (HEAD + .66, 0), (HEAD + .73, 1), (HEAD + .78, 1), (HEAD + .87, 0)])
         look = track(t, [(HEAD + .2, 0), (HEAD + .40, 1), (HEAD + .62, 1), (HEAD + .85, -1), (LEG + .1, -1), (LEG + .4, 0)])
         peek = track(t, [(FEEL + .9, 0), (FEEL + 1.02, 1), (FEEL + 1.12, 0), (FEEL + 1.22, 1), (FEEL2 + .1, 0)])
         sh = ease(t, SHAKE, SHAKE + .15) * (1 - ease(t, SHAKE + .62, SHAKE + .85))
