@@ -575,7 +575,7 @@ def build_elephant(variant=None):
                           Hz(eye_z_rel - 1.75), Hz(eye_z_rel - 0.85), "eye_gleam",
                           rot_deg=[0.0, sx * 12.0, 0.0], piv=eye_piv))
         l_target = lid_l_cubes if sx > 0 else lid_r_cubes
-        _add(l_target, _c(Hx(sx * 10.6), Hx(sx * 12.40), Hy(eye_y_rel + 1.40), Hy(eye_y_rel + 2.60),
+        _add(l_target, _c(Hx(sx * 10.6), Hx(sx * 12.40), Hy(eye_y_rel + 1.10), Hy(eye_y_rel + 6.10),   # tall: shut, it covers the whole eye; open, it is up behind the brow
                           Hz(eye_z_rel - 2.50), Hz(eye_z_rel + 1.85), "eye_lid",
                           rot_deg=[0.0, sx * 12.0, 0.0], piv=eye_piv))
 
@@ -1421,7 +1421,7 @@ def export_anims_only():
 
     for vname, stem, sc, lsc in (
         ("bull", "african_elephant",      1.00, 1.00),
-        ("calf", "african_elephant_calf", 0.42, 0.454),
+        ("calf", "african_elephant_calf", 0.42, 0.545),
     ):
         raw, _ = build_elephant(vname)
         all_clips, anim_meta = african_elephant_anims.build_clips(raw, scale=sc, lid_scale=lsc)
