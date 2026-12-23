@@ -263,14 +263,14 @@ on the snake, is tossed and caught), was dropped by the user as unrealistic and 
 | 2.4 | it looks up, chewing: the python is a log | |
 | 3.2 to 4.0 | it feeds again; the neck draws back all the way | nibbling |
 | 4.05 | one ear turns to the snake (the beat `ear_turns`) | something small in the grass |
-| 4.2 to 5.45 | the hare freezes, lower and lower; so does the python (`freeze`) | silence, the wind too |
+| 4.2 to 5.45 | the hare looks up, drops flat, ears back, and freezes; so does the python (`freeze`) | silence, the wind too |
 | 5.9 | one more bite | nibbling |
 | 6.06, 6.16 | **the strike; the teeth are in** (`strike`, `bite`) | a hiss and a thud, a short squeak |
 | 6.7 | dragged back, the coil is round it (`coil_shuts`) | the body on the grass |
-| 7.12, 7.62 | it kicks, stops, and the coil draws tighter (`squeeze`, twice) | scales on scales |
+| 7.12, 7.62, 8.22 | it kicks, stops, and the coil draws tighter (`squeeze`, three times) | scales on scales |
 | 8.86 | **the hare is limp** (`hare_limp`) | |
-| 9.1 to 9.7 | the coil loosens, the hare is laid down, the teeth let go (`lets_go`) | |
-| 10.86 | the head has gone round to its nose, tongue first; the first pull (`swallow_start`) | a wet click each pull, eight |
+| 9.26 to 9.84 | the coil loosens, the teeth let go (`lets_go`), the hare slumps to the ground | a soft slump |
+| 10.86 | the head has gone round to its nose, tongue first; the first pull (`swallow_start`) | a wet click each pull, eight; two of them big (11.42, 12.44) |
 | 13.55 | **swallowed: the hare is gone** (`swallow_complete`, `consume_tick` 271) | |
 | 13.7 to 15.6 | the python turns out and lies straight; the lump runs down; one breath, the tongue | the body on the grass, a long breath |
 

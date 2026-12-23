@@ -1,7 +1,7 @@
 {
  "format": 1,
  "animal": "african_rock_python",
- "fingerprint": "42339dc73d9cb27a",
+ "fingerprint": "a14b5b9bdaf45083",
  "duets": {
   "python_eat_piglet": {
    "partner": "warthog_piglet",
@@ -9259,8 +9259,6 @@
     -3,
     -5,
     -2,
-    -5,
-    -1,
     -4,
     -9,
     -4,
@@ -12723,6 +12721,10 @@
     },
     {
      "tick": 152,
+     "name": "squeeze"
+    },
+    {
+     "tick": 165,
      "name": "squeeze"
     },
     {
