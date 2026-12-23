@@ -11,6 +11,7 @@ One on the stage: (form '', 'cow', 'tusker', 'calf'; where it stands (x, z) in p
 16 pixels are a block. Each one's own frame: -z ahead, +x its left. Turned 0 looks to -z, 180 to +z, 90 to -x.
 All lengths are the bull's pixels and are fitted to the smaller ones. Angles are degrees.
 """
+import math
 import sys
 from pathlib import Path
 
@@ -18,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import elephant_scenes_family as fam  # noqa: E402
 import elephant_trunk_scenes as ets  # noqa: E402
 import hunt_film as hf  # noqa: E402
-from model_parts import turn_y  # noqa: E402
+from model_parts import cross, turn_y, vadd, vsub  # noqa: E402
 from trunk_kit import mat_vec  # noqa: E402
 
 LEGS = ('fl', 'fr', 'bl', 'br')
@@ -50,7 +51,7 @@ class Act(fam.OfPair):
                  ears=(0, 0, 0), shut=0, gaze=(0, 0), jaw=0, tail=(0, 0, 0), feet=None, trunk=None, on=None, swing=(0, 0)):
         self.v = dict(forward=forward, side=side, down=down, pitch=pitch, roll=roll, yaw=yaw, chest=chest, hips=hips, neck=neck, head=head,
                       ears=ears, shut=shut, gaze=gaze, jaw=jaw, tail=tail, swing=swing)
-        self.steps, self.size = feet or {}, 1.0
+        self.steps, self.size, self.low = feet or {}, 1.0, down
         key = [*(trunk or HANG), 1 if trunk else 0, 0] + ([on] if on else [])
         self.aim = [(0.0, key), (1.0, key)]
 
@@ -98,7 +99,64 @@ def posed(cast):
             o, s, (ox, oz), oturned = two[1 - i if i < 2 else 0]
             way = mat_vec(turn_y(-turned), [ox - x, 0, oz - z])
             act.other = (o, s, (way[0], way[2]), oturned - turned)
+    for el, act, at, turned in two:                            # (a leg that cannot reach lets its foot hang: the body comes down till it can)
+        while max(off(el, act).values()) > .8 and act.v['down'] < act.low + 9:
+            act.v['down'] += .5
+            for known in (el.bodies, el.known):
+                for k in [k for k in known if k[0] is act]:
+                    del known[k]
     return [(el.form, fam.posed(el, act, at, turned, .5)) for el, act, at, turned in two]
+
+
+def off(el, act):
+    """How far each foot is from where the act puts it (pixels)."""
+    pose, idle = el.body(act, .5), el.idle.pose(.5)
+    out = {}
+    for leg in LEGS:
+        f = f'leg_{leg}_foot'
+        (R, T), (R0, T0) = el.frame(pose, f), el.frame(idle, f)
+        back, up, side = act.feet(.5).get(leg, (0, 0, 0))
+        out[leg] = math.dist(vadd(mat_vec(R, el.piv[f]), T), vadd(vadd(mat_vec(R0, el.piv[f]), T0), [side, up, back]))
+    return out
+
+
+def report(beats, least=1.0):
+    """For each beat: what of one is inside the other (pixels), the feet that miss their place, how far the bodies were let down."""
+    for name, cast in beats:
+        (_, a), (_, b) = posed(cast)
+        cut = {}
+        A, B = ([(n, cs, _axes(cs)) for n, cs, *_ in boxes] for boxes in (a, b))
+        for n, c, x in A:
+            for m, d, y in B:
+                if all(min(p[i] for p in c) < max(p[i] for p in d) and min(p[i] for p in d) < max(p[i] for p in c) for i in range(3)):
+                    k = _depth(c, d, x + y + [cross(p, q) for p in x for q in y])
+                    if k > least:
+                        cut[n, m] = max(cut.get((n, m), 0), round(k, 1))
+        feet = [{leg: round(v, 1) for leg, v in off(elephant(f), act).items() if v > .8} for f, _, _, act in cast]
+        print(f'{name}: cuts {dict(sorted(cut.items(), key=lambda kv: -kv[1])[:8])}, feet off {feet}, let down {[act.v["down"] - act.low for *_, act in cast]}')
+
+
+def _axes(c):
+    out = []
+    for v in sorted((vsub(q, c[0]) for q in c[1:]), key=lambda v: math.dist(v, (0, 0, 0))):
+        n = math.dist(v, (0, 0, 0))
+        u = [x / n for x in v] if n > .01 else None
+        if u and all(abs(sum(p * q for p, q in zip(u, o))) < .02 for o in out):
+            out.append(u)
+    return out[:3]
+
+
+def _depth(a, b, ways):
+    best = 1e9
+    for x in ways:
+        n = math.dist(x, (0, 0, 0))
+        if n < .05:
+            continue
+        p, q = ([sum(i * j for i, j in zip(v, x)) / n for v in c] for c in (a, b))
+        best = min(best, min(max(p), max(q)) - max(min(p), min(q)))
+        if best <= 0:
+            return 0
+    return best
 
 
 def sheet(beats, path, cams=((1, .1, -.05), (.75, .4, -.65)), black=False, w=720, h=440, cols=3, see=None):
@@ -125,7 +183,7 @@ def sheet(beats, path, cams=((1, .1, -.05), (.75, .4, -.65)), black=False, w=720
     if see:
         halves = [[see * .7, see, see * 1.6]] * len(beats)
     most = [max(x[i] for x in halves) for i in range(3)]
-    near = [.9 * max(hf._zoom(x, c, w / h) for c in cams) / max(hf._zoom(most, c, w / h) for c in cams) for x in halves]
+    near = [1.0 * max(hf._zoom(x, c, w / h) for c in cams) / max(hf._zoom(most, c, w / h) for c in cams) for x in halves]
 
     def centred(*args):
         html = real(*args)[0]
