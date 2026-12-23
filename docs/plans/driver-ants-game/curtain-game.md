@@ -8,7 +8,7 @@ In a creative world, on flat ground with about 20 blocks free ahead (the room cl
 | Command | What it does |
 |---|---|
 | `/antcolonies curtain room` | a tree on a bank of red soil in front of you, and in it, behind glass, the hollow with queen, brood and curtain |
-| `/antcolonies curtain ants <n>` | how many ants it has (at most as many as `curtain.json` has places); they climb in or out |
+| `/antcolonies curtain ants <n>` | how many ants it has, 0 to 2,000 (as many as `curtain.json` has places); they climb in or out. 1,000 is a full nest, 2,000 the great one: down onto the queen's back |
 | `/antcolonies curtain real <n>` | how many of those are real driver ants (0 to 150) |
 | `/antcolonies curtain night` / `day` | about a third stays, the others climb out and leave; in the morning they come home |
 | `/antcolonies curtain fright` | as if the window were broken |

@@ -9,6 +9,6 @@ lens 70
 camera 0 -60.4 2.6 180 0
 wait 10
 cmd execute positioned 0 -60 5 rotated 180 0 run antcolonies curtain room
-wait 2050
+wait 2250
 shot end
 quit

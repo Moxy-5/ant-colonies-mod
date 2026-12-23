@@ -384,6 +384,7 @@ public final class CurtainRenderer {
      */
     static void sway(CurtainPlan.Motion m, Vector3f at, Quaternionf turn, double seconds, float share) {
         float h = Math.max(0.0F, CurtainPlan.ROOF - at.y), x = at.x;
+        share *= m.free(at.y);
         if (h < 1.0E-3F || share <= 0) {
             return;
         }
@@ -405,6 +406,7 @@ public final class CurtainRenderer {
 
     /** The mass draws itself in and up when it shivers: {@code draw} 0 to 1. */
     static void pull(CurtainPlan.Motion m, Vector3f at, float draw) {
+        draw *= m.free(at.y);
         if (draw > 0) {
             at.y += draw * m.up() * (CurtainPlan.ROOF - at.y);
             float in = draw * m.in() * Math.min(1.0F, (CurtainPlan.ROOF - at.y) / 0.6F);     // (those at the roof hold still)

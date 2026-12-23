@@ -120,9 +120,16 @@ public final class CurtainPlan {
 
     /** The numbers of the mass's movement ({@code docs/plans/driver-ants-game/curtain.md}, "How it moves"; blocks and seconds). */
     public record Motion(float swayX, float swayZ, float secondsX, float secondsZ, float breath, float breathSeconds, float shiverSpeed, float shiverSeconds,
-            float shiverReach, float shiverFar, float shiverTurn, float shiverHertz, float slow, float up, float in, Stare stare) {
+            float shiverReach, float shiverFar, float shiverTurn, float shiverHertz, float slow, float up, float in, Stare stare,
+            float standsLow, float standsHigh) {
         static final Motion USUAL = new Motion(0.055F, 0.034F, 11.0F, 7.3F, 0.06F, 7.0F, 1.6F, 0.7F, 3.0F, 0.007F, 0.1F, 11.0F, 3.2F, 0.1F, 0.1F,
-                new Stare(1.5F, 0.2F, 0.22F, 2.8F, 0.9F));
+                new Stare(1.5F, 0.2F, 0.22F, 2.8F, 0.9F), 0.25F, 0.55F);
+
+        /** 1 where all hang free, 0 on the queen's back and on the floor: who stands on something does not sway. */
+        public float free(float y) {
+            float k = Math.clamp((y - standsLow) / (standsHigh - standsLow), 0.0F, 1.0F);
+            return k * k * (3.0F - 2.0F * k);
+        }
     }
 
     /** Soldiers within {@code reach} of where a shiver began look up with open jaws ({@link #STARE} poses): from {@code after} seconds after it came to them. */
@@ -318,10 +325,15 @@ public final class CurtainPlan {
                 number(m, "sway", "seconds", 1, u.secondsZ), number(m, "breathe", "out", 0, u.breath), number(m, "breathe", "seconds", 0, u.breathSeconds),
                 number(m, "shiver", "speed", 0, u.shiverSpeed), number(m, "shiver", "seconds", 0, u.shiverSeconds), number(m, "shiver", "reach", 0, u.shiverReach),
                 number(m, "shiver", "far", 0, u.shiverFar), number(m, "shiver", "turn", 0, u.shiverTurn), number(m, "shiver", "hertz", 0, u.shiverHertz),
-                number(m, "shiver", "slow", 0, u.slow), number(m, "shiver", "up", 0, u.up), number(m, "shiver", "in_", 0, u.in), stare(m));
+                number(m, "shiver", "slow", 0, u.slow), number(m, "shiver", "up", 0, u.up), number(m, "shiver", "in_", 0, u.in), stare(m), stands(m, 0, u.standsLow), stands(m, 1, u.standsHigh));
+        need(out.standsHigh - out.standsLow > 0.01F, "motion: stands");
         need(out.secondsX > 0.1F && out.secondsZ > 0.1F && out.breathSeconds > 0.1F && out.shiverSpeed > 0.01F && out.shiverSeconds > 0.01F
                 && out.shiverReach > 0.01F && out.slow > 0.01F, "motion: " + out);
         return out;
+    }
+
+    private static float stands(JsonObject motion, int i, float usual) {
+        return motion.has("stands") ? motion.getAsJsonArray("stands").get(i).getAsFloat() : usual;
     }
 
     private static Stare stare(JsonObject motion) {
@@ -393,7 +405,10 @@ public final class CurtainPlan {
             for (int h : holds[i]) {
                 heldBy.get(h).add(i);
             }
-            if (holds[i].length == 0) {
+            int over = holds[i].length == 0 && at[i].y < 0.5F ? over(at, i) : -1;
+            if (over >= 0) {
+                heldBy.get(over).add(i);        // she stands on the queen's back: up from there along the nearest chain
+            } else if (holds[i].length == 0) {
                 known[i] = true;
                 up[i] = -1;
                 next.add(i);
@@ -416,6 +431,17 @@ public final class CurtainPlan {
             }
         }
         return up;
+    }
+
+    /** The nearest of the earlier ones who is higher than {@code i}, or -1. */
+    private static int over(Vector3f[] at, int i) {
+        int best = -1;
+        for (int k = 0; k < i; k++) {
+            if (at[k].y > at[i].y + 0.03F && (best < 0 || at[k].distanceSquared(at[i]) < at[best].distanceSquared(at[i]))) {
+                best = k;
+            }
+        }
+        return best;
     }
 
     /** Away from the mass, level: from the middle of the ants about as high as she is. */
