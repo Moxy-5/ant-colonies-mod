@@ -117,9 +117,23 @@ the scruff (it is hair, and it is the bite); its tail brushes her neck for one t
 | Weight and ground | a gemsbok is a table: hung on at one end it only sits; its horns nail it to the ground on either side of her nose; nailed at one end it can be tipped the narrow way, like a tree | the spine of it all: the hang that fails, NAILED, the rump swinging round like a gate, the tree |
 | The hunter's story | the thing that nearly kills her is the thing she takes hold of: a paw on the horns | the end: both swords flat under one paw |
 
-**Why the table:** one plain idea holds all of it (the same move, paws over its back and sit down, fails from the end and works from the side), the watcher can see it before the
-gemsbok does, and none of it is in the other hunts: nobody leaps through the air together, nobody is towed or lifted, and it is not three pulling one down.
+**The story was changed on the same day.** The first whole version was the table: its horns stuck in the ground on either side of her nose, and while it was nailed there she tipped it
+over. Then the user's new rule came (the top of `docs/ANIMATION-GUIDE.md` on `master`): a scene shows what normally happens. Each event was asked "would this happen in most such hunts?":
 
-**What I made myself:** in the rival she ran round to its front and back again. Here nobody runs round anybody: the gemsbok turns round to HER, without any hurry, four hooves
-in turn, and halfway it stands full face to the watcher with both horns up. And when it hauls at its stuck horns its own rump swings its open side to her.
+| Event | Most hunts? | So |
+|---|---|---|
+| it looks round, she freezes, it looks away | yes | stays |
+| she hangs on its rump and it stays on its feet | yes, end on it is the stronger one | stays |
+| it stabs back over its shoulder, she drops off | yes, that is what the horns are for | stays |
+| it does not run: it turns and faces her, head low | yes | stays |
+| **the horns stick in the ground beside her face** | **no, a lucky accident** | **out** |
+| it slashes from side to side, she is under it or out of the way | yes | came in, twice |
+| she gets to its side and pulls it over with both paws over its back | yes | stays; now its head is free and fights back |
+| a last lift of the head; the bite in the neck | yes | stays |
+
+**What drives it now:** the same move, both paws over its back and sit down, fails from the end and works from the side; and it is its own second swing, missing her, that turns its side to her.
+Nobody runs round anybody: the gemsbok turns round to HER, without any hurry, and halfway it stands full face to the watcher with both horns up.
 **Left out:** the horns as a lever (her hanging on them), the rearing, the long walk round to its nose. The hyenas' scene has the whirl, the swing that lifts one of them and the throat bite; none of them here.
+
+**What the first critics changed** (they saw the nailed version; what they said of the rest still held): the fall is now three uneven pulls and then a real fall round the two near hooves, with
+her paws on it until it lands and her rump sliding back; its head leads its turn; she drops off quicker and backs away while it is still turning; the hang has tugs in it; its body jolts forward when she lands on it.
