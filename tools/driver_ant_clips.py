@@ -2,7 +2,7 @@
 who stands where and why each clip plays: docs/plans/driver-ants-game/clips.md).
 
     python tools/driver_ant_clips.py [small|medium|soldier|queen|grub ...] [clip or pattern ...]     makes and writes the clips, all of them or these
-    python tools/driver_ant_clips.py draft       stand-in model files, only to check the clips with before the real ones are there (never committed)
+    python tools/driver_ant_clips.py draft FOLDER       the ants' model files from another copy of the project, to check the clips with (never committed)
     python tools/driver_ant_clips.py checks [medium ...]     the "checks" part for her body plan
 
 A film moves real points in space: every moment the feet are told where to stand and the legs are solved. A clip only turns bones. So a clip
@@ -12,8 +12,8 @@ here is a film's own pose function, read 60 times a second, and nothing is drawn
   - turns are kept from jumping by a whole round, and keys that a straight line gives anyway are left out (TOL);
   - then the clip is played back as the game plays it and held against the film: feet, feeler tips and jaws (`fidelity`).
 
-Names are TRUE sides (leg_l1 is her own left front leg, at +x, as the Matabele's). Astra's files, and driver_ants.py, have them the other
-way round; `named` turns them, here and nowhere else. Lengths are each model's own units, so strides are too.
+Sides: a clip's NAME says her own true side (turn_l, walk_lost_l1); the BONES in it have the names of the model files, where leg_l1 is her
+right front leg (driver_ants.SIDE), as Ant.pose gives them. The body plans know it too. Lengths are each model's own units, so strides are too.
 A walk's notes (stride, swap, speeds) and a turn's (turn, swap, reach) are read by the framework's AntAnimationController.
 """
 import fnmatch
@@ -46,20 +46,6 @@ def clip(name, *who):
 
 
 # --- from a pose to a clip ----------------------------------------------------------------------------------------------
-def other(bone):
-    """The bone's name with its true side."""
-    for a, b in (('_l_', '_r_'), ('_l1', '_r1'), ('_l2', '_r2'), ('_l3', '_r3')):
-        if a in bone:
-            return bone.replace(a, b)
-        if b in bone:
-            return bone.replace(b, a)
-    return bone[:-1] + {'l': 'r', 'r': 'l'}[bone[-1]] if bone in ('mandible_l', 'mandible_r') else bone
-
-
-def named(pose):
-    return {other(b): v for b, v in pose.items()}
-
-
 def near(e, last):
     """The same turn written so that it is nearest to the one before it."""
     x, y, z = e
@@ -84,7 +70,7 @@ class Take:
         a = self.ant
         p = self.film(self.start + t)
         if self.anchor is None:
-            return named(p)
+            return p
         (x0, z0), yaw0 = self.anchor
         r, pos, scl = p.get(self.root, ((0, 0, 0), (0, 0, 0), (1, 1, 1)))
         piv = a.pivot[self.root]
@@ -94,7 +80,7 @@ class Take:
         q = da.app(turn, [u + v for u, v in zip(piv, pos)])
         p = dict(p)
         p[self.root] = (da.euler(da.mul(turn, da.rot(r))), tuple(u + v - w for u, v, w in zip(d, q, piv)), scl)
-        return named(p)
+        return p
 
     def clip(self):
         n = max(2, round(self.length * self.fps))
@@ -146,24 +132,9 @@ def thin(times, line, tol):
     return sorted(keep)
 
 
-_MODELS = {}
-
-
-def true_model(name):
-    """The model with the true sides' names, as the game's file will have them."""
-    if name not in _MODELS:
-        bones = json.loads(json.dumps(da.Body(name).bones))
-        for b in bones:
-            b['name'] = other(b['name'])
-            if 'parent' in b:
-                b['parent'] = other(b['parent'])
-        _MODELS[name] = lab.Model('driver_ant_' + name, bones=bones)
-    return _MODELS[name]
-
-
 def marks(ant):
     """The points a clip must bring to the right place: feet, feeler tips, jaw tips."""
-    m, out = true_model(ant.name), {}
+    m, out = ant.model, {}
     for b in m.bones:
         n = b['name']
         if n.endswith('_foot'):
@@ -226,8 +197,7 @@ def slide(take, made):
 SWAP = dw.DOWN / 2                                  # the moment one three stand in the middle of their step and the other three swing past them
 SLOW = {'small': dict(period=.36, travel=3.9, lift=.85, heavy=.4), 'medium': dict(period=.56, travel=4.9, lift=1.1, heavy=.8),
         'soldier': dict(period=1.0, travel=4.4, lift=1.35, heavy=1.5)}
-# from where on each walk plays, in her own units a second: half way between the films' speeds (see speeds())
-MIDDLE = .5
+GAME = {'small': 84.0, 'medium': 67.0, 'soldier': 38.0}     # how fast each goes in the game when nothing hurries her (part 1's picks)
 
 
 class Loop(ws.Mover):
@@ -263,11 +233,9 @@ class Spin(Loop):
 
 
 def speeds(name):
-    """The speeds between which each walk plays (units a second)."""
-    g = {'walk_slow': SLOW[name], 'walk': ws.WALKS[name], 'walk_fast': ws.HURRY[name]}
-    v = [q['travel'] / q['period'] for q in g.values()]
-    a, b = v[0] + (v[1] - v[0]) * MIDDLE, v[1] + (v[2] - v[1]) * MIDDLE
-    return {'walk_slow': (0, a), 'walk': (a, b), 'walk_fast': (b, 99999)}
+    """The speeds between which each walk plays (her own units a second): her usual going is `walk`, the user's "perfect" one."""
+    v = GAME[name]
+    return {'walk_slow': (0, .45 * v), 'walk': (.45 * v, 1.3 * v), 'walk_fast': (1.3 * v, 99999)}
 
 
 def walk(name, gear):
@@ -594,28 +562,21 @@ def checks(who):
             'feet_free': ['death*'], 'tuck_ok': ['death*'], 'feet_up_ok': {**up, 'idle': ['r2', 'l3'], 'death*': '*'}}
 
 
-def draft():
-    """Stand-in geo, texture and body plan files for the checker, under the names the game's will have. Only where none is yet."""
-    plan0 = json.loads((ASSETS / 'body_plans/matabele_minor.json').read_text(encoding='utf-8'))
+def draft(where):
+    """Part 1's model files and body plans from its copy of the project, with the "checks" part put in: only to check the clips with, never committed from here."""
     for who in (*ANTS, 'queen'):
-        n, a = f'driver_ant_{who}', da.Body(who)
-        bones = true_model(who).bones + [{'name': 'carry', 'parent': 'head', 'pivot': [0, 2.4, a.pivot['mandible_l'][2] - 1.5], 'cubes': []}]
-        geo = {'format_version': '1.12.0', 'minecraft:geometry': [{'description': {'identifier': f'geometry.{n}', 'texture_width': a.tw, 'texture_height': a.th}, 'bones': bones}]}
-        plan = {k: v for k, v in plan0.items() if k in ('bones', 'root', 'forebody', 'legs', 'head', 'head_player')}
-        plan.update(about='A stand-in made by tools/driver_ant_clips.py draft', model=n, bones={b['name']: b['name'] for b in bones},
-                    checks=checks(who))
-        for rel, data in ((f'geo/entity/{n}.geo.json', json.dumps(geo)), (f'body_plans/{n}.json', json.dumps(plan, indent=1)), (f'textures/entity/{n}.png', a.png)):
-            path = ASSETS / rel
-            if path.exists() and 'geo' not in rel and 'stand-in' not in path.read_text(encoding='utf-8', errors='ignore') and not path.suffix == '.png':
-                print('kept', path.name)
-                continue
-            path.write_bytes(data if isinstance(data, bytes) else data.encode('utf-8'))
-    print('stand-in files written; never commit them')
+        n = f'driver_ant_{who}'
+        for rel in (f'geo/entity/{n}.geo.json', f'body_plans/{n}.json', f'textures/entity/{n}.png'):
+            data = (Path(where) / ASSETS.relative_to(da.cf.ROOT) / rel).read_bytes()
+            if rel.startswith('body'):
+                data = json.dumps({**json.loads(data), 'checks': checks(who)}, indent=1).encode('utf-8')
+            (ASSETS / rel).write_bytes(data)
+    print('never commit these')
 
 
 def main(argv):
-    if argv == ['draft']:
-        return draft()
+    if argv[:1] == ['draft']:
+        return draft(argv[1])
     if argv[:1] == ['checks']:
         return print(json.dumps({w: checks(w) for w in argv[1:] or (*ANTS, 'queen')}, indent=1))
     who = [a for a in argv if a in (*ANTS, 'queen', 'grub')]
