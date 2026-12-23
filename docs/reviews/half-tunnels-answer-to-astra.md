@@ -66,3 +66,28 @@ A foot misses its spot by 0.43 at most. In the shaft an 18 mm and a 15 mm one pa
 *The bundle, found on the way:* with the game's own placing (`SavannaClientEvents`, rows of two hanging down) only 4 termites clear the ground. Ten hang 1.5 pixels into it (18 mm) or 1.8 (15 mm), on flat ground too.
 The films use a proposal: more than four lie in rows of four, the first row a little over the jaws. Seen offline only, not in the game.
 Not looked at: carrying a hurt nestmate, brood or grass; wounded ones; the Matabele queen; two loaded ones meeting.
+
+## Fifth round: agreements, and the wounded nestmate
+
+**Agreed.**
+- **The termite bundle is Claude's fix** (`SavannaClientEvents.java`): 1 to 4 termites stay as they are; larger loads go in rows of four around the jaws, incomplete rows centred, each termite keeping its size and its alternating direction. To be looked at in the game with loads 1 to 10, above all 4 to 5.
+- **The chunk hook only marks areas changed.** No pathfinding, colony search or entity scan inside it, no neighbour chunk loaded, openings over a section or chunk border counted, writes that leave the state as it was ignored. If cubes change in stored data without a block-state change, `dig()` marks the area itself. One method marks areas for digging, filling and repairs.
+- **The 4 px of extra headroom over a slope's step** goes into the termite plans; those cubes give normal soil. Small clipping and foot drift go on the polish list, the steep slope first.
+- **Two loaded ants meeting:** the one with the shortest safe way back backs up, the stable id settles ties; one carrying a wounded nestmate goes before food or soil.
+- **Order:** 1 this film; 2 the owner's approval; 3 the legs-in walk and stance changes; 4 the bundle; 5 shared cube storage, digging and clearance; 6 a joint review before `Nest.java` or `DigGoal.java` change. Astra keeps the termite side, chamber expansion, the Cathedral and combat contact.
+
+**The film** (`python tools/tunnel_walks.py OUT film rescue A B`): an 18 mm Matabele carries a 15 mm one that lost a lower leg. She slows before the bend, stops, lowers her a little, opens and closes her jaws for a better hold while stroking her, leads her round slowly, and lowers her in the chamber.
+
+**What the game does now** (`positionRider`, worked out offline): the wounded one sits inside the rescuer; about 1,090 of her 5,880 surface points lie within a quarter pixel of the rescuer's surface (18 on 15 mm; 840 for 15 on 15).
+
+**The hold proposed:** by the waist in the jaws, in front, head the way they go, on her back, gaster curled over her, legs folded round it. Real: the folded "pupal pose" on being touched (Frank et al. 2017), and that untucked legs make her get dropped (Frank et al. 2018). Picks: on her back, the waist, head first.
+
+| Checked offline, px | Result |
+|---|---|
+| Tunnel and bend, the whole film | the wounded one never in a wall; 0.15 into the floor at the lowest, when lowered on purpose; legs of the rescuer 0.09 |
+| Between her and the rescuer's chest, waist and legs | 0.14 at the closest, in the bend |
+| Rescuer's feet off their spots | 0.13 |
+| The usual slope | wounded one 0.22 in the soil, legs 0.26 |
+| **Straight shaft** | **not solved: up to 0.94 in the soil, feet 0.94 off their spots** |
+
+A straight shaft is too tight for this hold as it is. Two ways: a rescuer prefers the sloped way where there is one, or the shaft's ends get the same extra headroom as a slope's steps. Not checked: the steep slope, a rescuer of the same size in the tunnel, two rescuers meeting, any of it in the running game.

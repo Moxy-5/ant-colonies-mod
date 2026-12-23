@@ -3,7 +3,7 @@ feelers, then one backs up to the chamber). Offline films only, nothing in the g
 Her waist follows the way; head and gaster follow it as a train does. Every foot is planted on a real spot of the ground, tight in a tunnel, wide
 outside it, and stays there; backing up is the same walk run backwards.
     python tools/tunnel_walks.py OUT check SCENE | look SCENE T... | film SCENE A B        SCENE: in, turn, turn15, meet, pass (check only), slope, steep (check only),
-    shaft, shaftload (check only), loaded"""
+    shaft, shaftload (check only), loaded, rescue, rescueslope and rescueshaft (check only)"""
 import io
 import math
 import subprocess
@@ -87,6 +87,7 @@ class Timing:
 
 
 class Planted(ht.Narrow):
+    LOOK = 13                                       # how far ahead her head points (model units)
     NECK, WAIST = 60, 75                            # the most she bends there (degrees)
 
     def __init__(self, label, share, way, time, ground):
@@ -101,7 +102,7 @@ class Planted(ht.Narrow):
         k = self.k
         w = self.way(s)
         chest = heading(w, self.way(s + 6 * k))
-        neck = max(-self.NECK, min(self.NECK, turn(chest, heading(self.way(s + 6 * k), self.way(s + 13 * k)))))
+        neck = max(-self.NECK, min(self.NECK, turn(chest, heading(self.way(s + 6 * k), self.way(s + self.LOOK * k)))))
         tail = max(-self.WAIST, min(self.WAIST, turn(chest, heading(self.way(s - 9 * k), w))))
         return w, chest, neck, tail
 
@@ -161,6 +162,8 @@ class Planted(ht.Narrow):
             q = p.get(b, ZERO)
             p[b] = (tuple(x + y for x, y in zip(q[0], r)), q[1], q[2])
         self.feelers(p, t, still)
+        if isinstance(self.load, Hurt):
+            self.load.head(p, t)
         self.miss = 0.0
         for g in self.LEGS:
             c, n = self.down[g]
@@ -179,6 +182,8 @@ class Planted(ht.Narrow):
             goal = (sum(x * y for x, y in zip(d, right)) / self.k, sum(x * y for x, y in zip(d, up)) / self.k + low, sum(x * y for x, y in zip(d, back)) / self.k)
             self.miss = max(self.miss, self._leg(p, g, goal) * self.k)
         self.last = p
+        if isinstance(self.load, Hurt):
+            self.load.follow(t)
         return p
 
     touch = ()                                      # (from, to): when she greets with her feelers
@@ -211,7 +216,7 @@ class Climber(Planted):
         ang = lambda a, b: math.degrees(math.atan2((b[1] - a[1]), -(b[0] - a[0]) * self.side))  # noqa: E731    0 level, 90 straight up
         w, f = self.way(s), self.way(s + 6 * k)
         chest = ang(w, f)
-        neck = max(-self.NECK, min(self.NECK, turn(chest, ang(f, self.way(s + 13 * k)))))
+        neck = max(-self.NECK, min(self.NECK, turn(chest, ang(f, self.way(s + self.LOOK * k)))))
         tail = max(-self.WAIST, min(self.WAIST, turn(chest, ang(self.way(s - 9 * k), w))))
         c, n, d = math.cos(math.radians(chest)), math.sin(math.radians(chest)), self.side
         # (a bone's rotation about x below 0 lifts the head; behind her the same turn lowers)
@@ -268,6 +273,85 @@ class Bundle(cf.Actor):
             return [None]
         i = next(i for i, b in enumerate(self.owner.bones) if b['name'] == 'carry')
         return [self.owner.matrices(self.owner.last)[i]]
+
+
+class Hurt(ht.Narrow):
+    """A wounded nestmate in the jaws (a proposal; the game seats her inside her rescuer). Folded like a pupa, as the real one does when a nestmate
+    touches her with the feelers (Frank et al. 2017): legs in, gaster curled. Held by the waist, on her back (a pick: so she clears the floor and is
+    read at a glance), her head the way they go."""
+    GRIP = (0.0, 5.2, 0.6)
+    HUG = {'1': (1.7, 1.6, -7.2), '2': (2.3, 1.2, -4.0), '3': (2.2, 1.0, -1.2)}      # where her feet lie: round her own gaster
+    CURL = {'petiole': -62, 'gaster_front': -44, 'gaster_back': -30}
+
+    def __init__(self, owner, share=1.0, stump='r2'):
+        self.owner, self.mine, self.now = owner, {}, ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1))
+        super().__init__('matabele_major', owner.label + '_load', share, new=True)
+        f = ht.json.loads((cf.ASSETS / 'animations/entity/matabele_major.animation.json').read_text(encoding='utf-8'))['animations']
+        self.fold = f['carried']
+        self.clip = {'animation_length': f['carry']['animation_length'], 'bones': {b: v for b, v in f['carry']['bones'].items() if b.startswith(('head', 'mandible'))}}
+        self.hidden = {f'leg_{stump}_lower'}        # the leg she lost
+        self.pivot = next(b['pivot'] for b in owner.bones if b['name'] == 'carry')
+        self.tuck, self.adjust, self.stir = None, (), ()             # when the grip is changed; when a feeler of hers moves (from, to)
+        owner.load = self
+
+    place = Planted.place
+
+    def held(self, t):
+        """0 to 1: how far she is set down while the grip is changed."""
+        return max((smooth((t - a) / .45) * smooth((b - t) / .45) for a, b in self.adjust), default=0.0)
+
+    def head(self, p, t):
+        """The rescuer's head and feelers with her in the jaws."""
+        d = self.held(t)
+        o = p['head']
+        p['head'] = ((o[0][0] - 6 + 5 * d, o[0][1] + 5 * d * math.sin(t * 5), o[0][2]), o[1], o[2])
+        for side, m in (('l', 1), ('r', -1)):
+            o = p.get(f'mandible_{side}', ZERO)
+            p[f'mandible_{side}'] = ((o[0][0], o[0][1] + m * 14 * d, o[0][2]), o[1], o[2])
+            soft = 1 + 1.6 * d                      # she strokes her: slowly on the way, more while she stops
+            p[f'antenna_{side}_1'] = ((16 + 5 * soft * math.sin(t * 4.2 + (m > 0) * 2.1), m * (20 - 7 * d + 4 * math.sin(t * 2.3 + m)), 0), (0, 0, 0), (1, 1, 1))
+
+    def follow(self, t):
+        a = self.owner
+        j = tuple(v / U for v in a.world('carry', self.pivot, a.last))
+        q = tuple(v / U for v in a.world('head', (0, 5.9, -6.1), a.last))
+        up = a.now[2]
+        h = [x - y for x, y in zip(j, q)]
+        k = sum(x * y for x, y in zip(h, up))
+        f = [x - k * y for x, y in zip(h, up)]
+        n = math.sqrt(sum(x * x for x in f))
+        f = [x / n for x in f]
+        # she hangs a little, nose down, and sways with the steps
+        c = math.radians(-5 + 1.5 * math.sin(t * 6.1))
+        fwd = [x * math.cos(c) + y * math.sin(c) for x, y in zip(f, up)]
+        top = [y * math.cos(c) - x * math.sin(c) for x, y in zip(f, up)]
+        back = [-x for x in fwd]
+        top = [-v for v in top]                     # on her back
+        right = [top[1] * back[2] - top[2] * back[1], top[2] * back[0] - top[0] * back[2], top[0] * back[1] - top[1] * back[0]]
+        g = [v * self.k for v in self.GRIP]
+        self.now = (tuple(j[i] - g[0] * right[i] - g[1] * top[i] - g[2] * back[i] for i in range(3)), right, top, back)
+        p = cf.as_lab(cf.clip_pose(self.fold, t % self.fold['animation_length']))
+        breath = 2 * math.sin(t * 2.1)
+        for b, v in self.CURL.items():
+            p[b] = ((v + breath, 0, 0), (0, 0, 0), (1, 1, 1))
+        p['body'] = ZERO
+        if not self.tuck:
+            q = dict(p)
+            for leg in self.LEGS:
+                x, y, z = self.HUG[leg[1]]
+                self._leg(q, leg, (x if leg[0] == 'l' else -x, y, z))
+            self.tuck = {b: v for b, v in q.items() if b.startswith('leg_')}
+        p.update(self.tuck)
+        for i, side in enumerate('lr'):
+            w = max((smooth((t - x) / .7) * smooth((y - t) / 1.1) for x, y in self.stir[i::2]), default=0.0)
+            o = p[f'antenna_{side}_1']
+            p[f'antenna_{side}_1'] = ((o[0][0] - w * (30 + 4 * math.sin(t * 9)), o[0][1] * (1 - .6 * w), o[0][2]), o[1], o[2])
+            o = p[f'antenna_{side}_2']
+            p[f'antenna_{side}_2'] = ((o[0][0] - 18 * w, *o[0][1:]), o[1], o[2])
+        self.mine = p
+
+    def matrices(self, pose, hidden=None):
+        return super().matrices(self.mine, self.hidden | set(hidden or ()))
 
 
 class Boxes:
@@ -376,7 +460,7 @@ def passing():
     return g, [Planted('a', 1.2, o, Timing((0, 60, 6), (6, 96, 6)), g), Planted('b', 1.2, n, Timing((0, 65, 6), (6, 101, 6)), g)], None, 6.0
 
 
-def stairs(share=1.2, run=8, load=True):
+def stairs(share=1.2, run=8, load=True, hurt=False):
     """Up a slope of 4 pixel steps with ten termites in her jaws; an empty-handed one follows."""
     n = 5
     real, free = [(80, 4), (24, 4)], [(0, 8, 4, 12, 20, 72)]
@@ -392,7 +476,10 @@ def stairs(share=1.2, run=8, load=True):
     way = Way([(80, 4), (24 + 5, 4), (24 + (n - 1) * -run - 1, y + .3), (24 + (n - 1) * -run - 8, y), (-90, y)], [6, 6, 4])
     a = Climber('a', share, way, Timing((0, 14, 5.5), (12, 80, 5.5)), g, real, 4, 1)
     b = Climber('b', 1.0, way, Timing((0, -4, 5.5), (12, 62, 5.5)), g, real, 4, 1)
-    if load:
+    if hurt:
+        Hurt(a)
+        a.LOOK = 26
+    elif load:
         Bundle(a, 10)
     assert up
 
@@ -403,17 +490,18 @@ def stairs(share=1.2, run=8, load=True):
     return g, [a, b], cams, 12.0
 
 
-def shaft(load=False):
+def shaft(load=False, hurt=False):
     """Up a shaft and over its edge; a smaller one comes down past her."""
     real = [(60, 4), (0, 4), (0, 36), (-60, 36)]
     g = Boxes([(0, 8, 4, 12, 0, 48), (0, 8, 4, 44, 0, 8), (0, 8, 36, 44, -40, 8)], (-12, 8, 0, 52, -40, 48))
     line = [(60, 4), (0, 4), (0, 32), (1.6, 37.4), (-5, 36), (-60, 36)]
-    turns = [12 if load else 9, 3, 2.5, 3]
+    turns = [16 if hurt else 12 if load else 9, 3, 2.5, 3]
     up = Way(line, turns)
     down = Way(line[::-1], turns[::-1])
     a = Climber('a', 1.2, up, Timing((0, 26, 5.5), (12, 92, 5.5)), g, real, 4 if load else 2.08, 1)
     if load:
-        Bundle(a, 10)
+        Hurt(a) if hurt else Bundle(a, 10)
+        a.LOOK = 26 if hurt else 13
         return g, [a], None, 12.0
     b = Climber('b', 1.0, down, Timing((0, 26, 5.5), (12, 92, 5.5)), g, real, 6.0, -1)
 
@@ -422,6 +510,26 @@ def shaft(load=False):
         y, z = 7 + 21 * k, 9 - 5 * k
         return [see((95, y + 4, z), (4, y, z), 19), see((44, y + 17, 20), (4, y - 1, z - 2), 27)]
     return g, [a, b], cams, 12.0
+
+
+def rescue():
+    """A wounded nestmate carried home (Astra's idea): at the bend the rescuer slows, sets her down a moment, takes a better hold and leads her round."""
+    g = Ground(*GROUND[:2], (-24, 40, -40, 16))     # (the soil outside the tunnel left off, to look in)
+    g.whole = GROUND[2]
+    a = Planted('a', 1.2, Way([(70, 12.4), (3.6, 12.4), (3.6, -15), (9, -23.5), (60, -24)], 6.5), None, g)
+    a.LOOK = 24
+    h = Hurt(a)
+    at = lambda p: min((i / 20 for i in range(round(a.way.end * 20))), key=lambda s: math.dist(a.way(s), p))  # noqa: E731
+    stop, home = at((17.5, 12.4)), at((13, -23.6))
+    a.time = Timing((0, stop - 14, 4.6), (3.4, stop, 0), (5.4, stop, 0), (6.4, stop + 1.6, 2.4), (10.4, stop + 12, 2.8), (11.6, stop + 16.4, 4.6), (16.2, home, 0), (19, home, 0))
+    h.adjust = ((3.7, 5.2), (16.6, 99))             # a better hold; and at last set down in the chamber
+    h.stir = ((1.0, 2.6), (4.2, 6.0), (8.2, 9.8), (16.8, 18.8), (17.2, 18.9))
+
+    def cams(t):
+        k, j = smooth((t - 6.0) / 4), smooth((t - 10.4) / 5)
+        x, z = 12 - 7 * k + 13 * j, 11.5 - 5 * k - 28.5 * j
+        return [above(x, z, 28 + 6 * j), see((x - 7 + 9 * k, 17 + 13 * j + 4 * k, z + 27 + 6 * j), (x, 5, z), 26)]
+    return g, [a], cams, 18.5
 
 
 def loaded(short=True):
@@ -442,7 +550,7 @@ def loaded(short=True):
     return g, [a, b], cams, 16.0
 
 
-SCENES = {'old': lambda: loaded(False), 'in': going_in, 'turn': turning, 'turn15': turning_usual, 'meet': meeting, 'pass': passing, 'slope': stairs,
+SCENES = {'rescue': rescue, 'rescueslope': lambda: stairs(hurt=True), 'rescueshaft': lambda: shaft(True, True), 'old': lambda: loaded(False), 'in': going_in, 'turn': turning, 'turn15': turning_usual, 'meet': meeting, 'pass': passing, 'slope': stairs,
           'steep': lambda: stairs(run=4), 'shaft': shaft, 'shaftload': lambda: shaft(True), 'loaded': loaded}
 
 
@@ -451,7 +559,7 @@ def solid(a, p, legs=False, n=3):
     """Points all over her boxes (pixels), her feelers left out; legs: only them, else all but them."""
     out = []
     for m, b in zip(a.matrices(p), a.boxes):
-        if 'anten' in b['name'] or b['name'].startswith('leg_') != legs:
+        if m is None or 'anten' in b['name'] or b['name'].startswith('leg_') != legs:
             continue
         for q in b['cubes']:
             c = q['c']
@@ -462,6 +570,14 @@ def solid(a, p, legs=False, n=3):
                             continue
                         o = [c[0][d] + (c[4][d] - c[0][d]) * i / n + (c[2][d] - c[0][d]) * j / n + (c[1][d] - c[0][d]) * k / n for d in range(3)]
                         out.append(tuple((o[0] * m[d] + o[1] * m[3 + d] + o[2] * m[6 + d] + m[9 + d]) / U for d in range(3)))
+    return out
+
+
+def body_part(a, p, name):
+    keep = a.boxes
+    a.boxes = [b if b['name'] == name else {'name': b['name'], 'cubes': []} for b in keep]
+    out = solid(a, p, n=3)
+    a.boxes = keep
     return out
 
 
@@ -499,7 +615,8 @@ def check(name, a0=0.0, b=99.0, step=.1):
         pts = []
         for a in ants:
             p = a.pose(t)
-            x0, x1, z0, z1 = [*ground.box[:2], *ground.box[-2:]]
+            whole = getattr(ground, 'whole', ground.box)       # (the ground as it would be, where a scene leaves some off to look in)
+            x0, x1, z0, z1 = [*whole[:2], *whole[-2:]]
             inside = (isinstance(a, Climber) or x0 + 6 < a.at[0] / U < x1 - 6) and z0 + 6 < a.at[1] / U < z1 - 6
             if not inside:
                 continue
@@ -509,7 +626,14 @@ def check(name, a0=0.0, b=99.0, step=.1):
             note(f'{a.label} body in the soil', max(map(deep, body)), t)
             note(f'{a.label} legs in the soil', max(map(deep, legs)), t)
             if a.load:
-                bundle = solid(a.load, {}, n=2)
+                bundle = solid(a.load, {}, n=2) + (solid(a.load, {}, True, 2) if isinstance(a.load, Hurt) else [])
+                if isinstance(a.load, Hurt):
+                    up = a.now[2]
+                    hs = [sum((q[j] - a.now[0][j]) * up[j] for j in range(3)) for q in bundle]
+                    note(f'{a.label} load stands high', max(hs), t)
+                    a.low = min(getattr(a, 'low', (9, 0)), (min(hs), t))
+                    rest = [q for n in ('thorax', 'petiole') for q in body_part(a, p, n)] + legs
+                    a.gap = min(getattr(a, 'gap', (9, 0)), (nearest(bundle, rest), t))
                 note(f'{a.label} load in the soil', max(map(deep, bundle)), t)
                 body = body + bundle
             note(f'{a.label} foot off its spot', a.miss, t)
@@ -520,8 +644,13 @@ def check(name, a0=0.0, b=99.0, step=.1):
             pts.append(body + legs if len(ants) > 1 else [])
         if len(pts) == 2:
             near = min(near, (nearest(*pts), t))
+    if not worst:
+        print(f'{name}: NOTHING MEASURED, nobody was on the ground')
     for k, (v, t) in sorted(worst.items()):
         print(f'{name}: {k} {v:.2f} at {t:.1f} s')
+    for a in ants:
+        if hasattr(a, 'gap'):
+            print(f'{name}: the wounded one is never lower than {a.low[0]:.2f} over the floor under the rescuer; nearest the rescuer\'s chest or legs {a.gap[0]:.2f} at {a.gap[1]:.1f} s')
     if near[0] < 9e8:
         print(f'{name}: the two ants nearest {near[0]:.2f} at {near[1]:.1f} s (1.50 means that or more)')
 
