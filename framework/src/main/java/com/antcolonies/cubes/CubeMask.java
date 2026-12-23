@@ -66,11 +66,11 @@ public final class CubeMask {
 
     /**
      * All cubes from the first corner up to, but not including, the second: {@code box(0, 0, 0, 4, 4, 4)} is the whole
-     * block, {@code box(1, 1, 0, 3, 3, 4)} a tunnel of 8 by 8 pixels along z. Corners are 0 to 4; a box with no size in
-     * some direction is empty.
+     * block, {@code box(1, 1, 0, 3, 3, 4)} a tunnel of 8 by 8 pixels along z. Every corner is 0 to 4, else it is
+     * a mistake; a box with no size in some direction (the second corner not past the first) is empty.
      */
     public static long box(int x0, int y0, int z0, int x1, int y1, int z1) {
-        if (Math.min(x0, Math.min(y0, z0)) < 0 || Math.max(x1, Math.max(y1, z1)) > SIDE) {
+        if (((x0 | y0 | z0 | x1 | y1 | z1) & ~7) != 0 || Math.max(Math.max(x0, x1), Math.max(Math.max(y0, y1), Math.max(z0, z1))) > SIDE) {
             throw new IllegalArgumentException("A box outside the block: " + x0 + " " + y0 + " " + z0 + " to " + x1 + " " + y1 + " " + z1);
         }
         long mask = 0;
