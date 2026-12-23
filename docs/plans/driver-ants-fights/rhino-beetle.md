@@ -4,8 +4,8 @@ A film, not game code. `Blockbench/Driver-ant-films/films/fight_rhino_beetle.mp4
 
 ## What happens
 
-1. **It sits down.** A horned beetle walks up the column. Ants rush it with open jaws; it drops, legs and feelers in, and the jaws shut on nothing.
-2. **Nothing to hold.** One bites at the shield and slides off, takes a run-up and gets her face against it. A small one on top bites at the shell under her own feet, slides down backwards, hangs on the edge a hair above the ground, kicks, looks down, and lets go.
+1. **It sits down.** A horned beetle walks up the column. Ants rush it with open jaws; it drops, legs and feelers in, and the jaws shut on nothing. The small one at its hind leg climbs up its side.
+2. **Nothing to hold.** One bites at the shield and slides off, takes a run-up and gets her face against it. The small one pulls herself over the shoulder, bites at the shell under her own feet, slides down backwards, hangs on the edge a hair above the ground, kicks, looks down, and lets go.
 3. **The horn.** A soldier clamps it, heaves, rests, heaves with everything, slips off the end and sits down on her own rear.
 4. **Three pull three ways.** Nothing; then it turns slowly on the spot like a roundabout and takes them along. The soldier stands by and watches the horn come round to her.
 5. **They give up,** one by one: a last tap, a pause, back into the stream. The column parts round it as round a stone. One small ant behind still pulls.
@@ -33,7 +33,7 @@ Nearly all of the fight was seen on **American army ants** (*Eciton*, *Labidus*)
 
 ## Invented
 
-The run-up and the face, the slide and the hanging on, the soldier tipping over, the turning on the spot, each one's goodbye, the beetle's shake, and the ant who comes back for her friend. Minutes are cut to seconds.
+The climb, the run-up and the face, the slide and the hanging on, the soldier tipping over, the turning on the spot, each one's goodbye, the beetle's shake, and the ant who comes back for her friend. Minutes are cut to seconds.
 
 ## For the game, if it comes to that
 
@@ -43,6 +43,7 @@ A rhinoceros beetle should be prey the raid tries and leaves: it sits, a few ant
 
 - `tools/march_moments/_rhino.py`: the game's own model with a pose kit (standing, walking, sitting as a box). `tuck` takes each leg and feeler away by itself.
 - `_rhino_ants.py`: `Goer` walks, stands and pulls with her jaws on a spot; `Loose` has lost the ground; `Clinger` hangs by her jaws and is swung about by whatever she holds.
+- `_rhino_climb.py`: the climb up its side. The cut from the first to the second scene falls in the middle of it (the user's wish: nobody may stand somewhere new without having been seen going there).
 - `rhino_*.py`: the scenes. `fight_rhino_beetle.film.js`: their order, light and cameras.
 - The shared film tool now reads any `tools/march_moments/*.film.js`, so a film brings its own list of shots.
 - The camera stands on the sunny side (stage +x). From the other side the shell is in its own shade and does not shine.

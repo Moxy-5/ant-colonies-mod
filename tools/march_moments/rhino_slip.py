@@ -5,6 +5,7 @@ import math
 
 import _rhino as rk
 import _rhino_ants as ra
+import _rhino_climb as rc
 import driver_ants as da
 import rhino_sits as rs
 
@@ -54,7 +55,7 @@ class Shell:
 class Slider:
     def __init__(self, b):
         self.a = ra.Loose('small', 'slider')
-        self.shell = Shell(b)
+        self.shell, self.climb = Shell(b), rc.Climb(self.a)
 
     def frame(self, t):
         """The middle of her chest (n, up, f), nose up, roll."""
@@ -127,6 +128,18 @@ class Slider:
         return out
 
     def pose(self, t):
+        """First she is still on her way up (rhino_sits.py has the beginning), then she stands there."""
+        k = ease(t + rc.CUT, rc.TOP - .28, rc.TOP)
+        if k >= 1:
+            return self.pose_up(t)
+        p = self.climb.pose(t + rc.CUT)
+        if k > 0:
+            a = rc.stands(self.a)
+            q = self.pose_up(t)
+            p, self.a.at, self.a.yaw, self.a.lift = rc.blend(a, p, rc.stands(self.a), q, k)
+        return p
+
+    def pose_up(self, t):
         c, p, r = self.frame(t)
         jaws = track(t, [(NIP - .35, 4), (NIP - .1, 34), (NIP - .03, 34), (NIP + .02, -3), (NIP2 - .35, 0), (NIP2 - .1, 46), (NIP2 - .02, 46), (NIP2 + .03, -4), (SLIDE + .3, -3), (SLIDE + .5, 26), (EDGE + .1, 30), (DROP, 8), (DROP + .3, 14), (UP, 0)])
         down = max(ease(t, NIP - .3, NIP - .06) * (1 - ease(t, NIP + .02, NIP + .22)), 1.15 * ease(t, NIP2 - .3, NIP2 - .06) * (1 - ease(t, NIP2, NIP2 + .16)))

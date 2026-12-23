@@ -1,11 +1,12 @@
 """A rhinoceros beetle trundles up the column, against the stream. The first small one runs into its face, everybody rushes it with open jaws, and it simply
-sits down: plop, six legs in, feelers in. The jaws shut on nothing. A long look at a shiny box.
+sits down: plop, six legs in, feelers in. The jaws shut on nothing. A long look at a shiny box. The small one at its hind leg does not look long: she climbs it.
 
 All places are thought in the beetle's own frame as it sits (rk.LOC: towards the camera, ahead) at the middle of the stage."""
 import math
 
 import _rhino as rk
 import _rhino_ants as ra
+import _rhino_climb as rc
 import driver_ants as da
 
 REASON = 'a feeler finds something big that walks and does not smell of home; what moves is attacked'
@@ -53,11 +54,27 @@ def flinch(t, at=PLOP + .13, much=1.0):
     return much * pulse(t, at + .02, .06, .34)
 
 
+class Climber:
+    """The small one at the hind leg: she walks up to its side and climbs (rhino_slip.py goes on with it)."""
+
+    def __init__(self, goer):
+        self.w, self.a, self.c = goer, goer.a, rc.Climb(ra.Loose('small', 'hind'))
+
+    def pose(self, t):
+        k = ease(t, rc.FROM, rc.FROM + .15)
+        if k <= 0:
+            return self.w.pose(t)
+        p, a = self.w.pose(t), rc.stands(self.a)
+        q = self.c.pose(t)
+        p, self.a.at, self.a.yaw, self.a.lift = rc.blend(a, p, rc.stands(self.c.a), q, k)
+        return p
+
+
 def cast():
     L = {}
     F = {'small': ((26, 24, 10, 16),) * 2, 'medium': ((26, 26, 8, 20),) * 2, 'soldier': ((30, 30, 20, 22),) * 2}
 
-    def seeker(kind, label, leg_at, u, reach, points, arrive, snap=SNAP, gape=34, look=0.0, seen=5.2):
+    def seeker(kind, label, leg_at, u, reach, points, arrive, snap=SNAP, gape=34, look=0.0, seen=5.2, then=()):
         """She comes to a leg (its place l, f), jaws wide, shuts them where it was, flinches, and looks at it again."""
         n = math.hypot(*u)
         c = LOC(leg_at[0] + reach * u[0] / n, leg_at[1] + reach * u[1] / n)
@@ -72,7 +89,7 @@ def cast():
             return dict(more=dict(jaws=j, pitch=5 * fl - 3 * reachy, slide=(0, 1.3 * reachy - 1.0 * fl), up=-.3 * fl, chest=(4 * fl, 0, 0), head=(10 * ease(t, arrive - .3, arrive) * (1 - ease(t, snap + .3, seen)) + 10 * fl, look * tip, 24 * tip),
                                   belly=(6 * fl, 0, 0)),
                         feelers=F[kind], feel=ease(t, arrive - .4, arrive - .1) * (1 - ease(t, 4.9, 5.2)))
-        L[label] = ra.Goer(kind, label, [('in', arrive, [*points, c], yaw), ('step', PLOP + .22, PLOP + .50, (*back, yaw))], SECONDS, acts)
+        L[label] = ra.Goer(kind, label, [('in', arrive, [*points, c], yaw), ('step', PLOP + .22, PLOP + .50, (*back, yaw)), *then], SECONDS, acts)
         return c, yaw
 
     # the first one: straight down the stream into its face; she feels it, once, twice, and then she knows
@@ -94,7 +111,8 @@ def cast():
     L['first'] = ra.Goer('small', 'first', [('in', MEET, [(7.5, 34.0), c], y0), ('step', PLOP + .12, PLOP + .42, (*hop, y0)), ('step', 5.1, 5.45, (*ra.ahead(c, y0, -.6), y0))], SECONDS, first)
     seeker('medium', 'left', (7.2, 6.0), (.80, .62), 5.6, [LOC(24, 30), LOC(17, 17)], SNAP - .42, look=-20)
     seeker('medium', 'far', (-7.6, 1.5), (-1, .10), 5.6, [LOC(-20, 27), LOC(-17.5, 9)], SNAP - .30, look=16, seen=5.5)
-    seeker('small', 'hind', (8.0, -7.6), (.92, -.40), 3.9, [LOC(26, 16), LOC(20, -4)], SNAP - .24, look=18, seen=5.9)
+    seeker('small', 'hind', (8.0, -7.6), (.92, -.40), 3.9, [LOC(26, 16), LOC(20, -4)], SNAP - .24, look=18, seen=99, then=[('step', 4.40, 4.96, rc.Climb(ra.Loose('small', 'hind')).START)])
+    L['hind'] = Climber(L['hind'])
     seeker('small', 'back', (-7.4, -8.0), (-.80, -.60), 3.9, [LOC(-24, 12), LOC(-19, -6)], SNAP - .20, seen=6.2)
     # the soldier is late: she comes with open jaws, and there is nothing to bite
     s = LOC(-6.5, 24.5)
