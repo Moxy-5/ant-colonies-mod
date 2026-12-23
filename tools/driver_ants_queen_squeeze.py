@@ -2,11 +2,11 @@
 plate of her belly has to be pressed flat to get under the lip. Workers pull at her jaws and push behind; the fattest plate sticks, two heaves, a wiggle, and she pops
 through. Then one flat right-angle bend with the roof off, her belly bending joint by joint.   docs/plans/driver-ants-ten/queen_squeeze.md
 
-    python tools/driver_ants_queen_squeeze.py OUT [keys|black|at=1.2,3.4|near=11.2|film=0-5|slow=8-14|check=0-5|join=film0-5,...|clean]
+    python tools/driver_ants_queen_squeeze.py OUT [keys|black|at=1.2,3.4|near=11.2|film=0-5|slow=8-14|check=0-5|join=film0.6-5,...]
     film, slow and check take the seconds to do, so parts can run side by side; join puts the named pieces together as the film
 
 Stage units; x 0 the tunnel's middle, y 0 its floor, z 0 the face of the bank; she goes towards -z and we look from +x. A place along her way is s: how far inside the
-door it is (stage units). Her own measures are her model's units. Times are seconds of the film: up to BEND the door, from BEND on the bend, which is a stage of its own.
+door it is (stage units). Her own measures are her model's units. Times are seconds of the story (the film begins at START): up to BEND the door, from BEND on the bend, which is a stage of its own.
 """
 import bisect
 import io
@@ -35,7 +35,7 @@ Q = da.SIZE['queen']                                # stage units in one of her 
 LIP = C                                             # how high the door is
 DEEP = C                                            # how thick its lip is
 HZ = 240
-BEND, END = 17.6, 25.4
+START, BEND, END = .6, 17.6, 27.0                   # the film begins at START
 SPINE = dq.SPINE
 JOINT = (-5.67, -4.35, -.91, 3.21, 7.39, 11.31, 14.66, 17.31)       # where each belly joint is along her (her units, + behind), and her tip
 CHEST = -6.0                                        # where her body turns: this point goes along the way
@@ -132,7 +132,7 @@ class QueenAnt(dq.Acting):
 class Crawl(dw.Walk):
     """The queen on any way. place(s) -> (x, z) on the stage; front(t): where her chest is on it; door: is there a lip at s 0."""
     WIDE = {'l1': (4.18, 12.24), 'l2': (4.97, 8.29), 'l3': (5.25, 3.73)}
-    CLOSE = {'l1': (2.95, 12.9), 'l2': (3.45, 8.35), 'l3': (3.45, 4.75)}
+    CLOSE = {'l1': (3.6, 12.5), 'l2': (3.45, 8.35), 'l3': (3.7, 4.75)}
 
     def __init__(self, place, front, seconds, door=True, tuck=lambda t: 1.0, scrabble=lambda t: 0.0, label='queen'):
         ant = QueenAnt('queen', label=label)
@@ -185,14 +185,16 @@ class Crawl(dw.Walk):
                 low, high, z0, z1 = self.shape[name]
                 s0, s1 = (sf - (z - CHEST + gaps[j]) * Q for z in (z0, z1))      # its front and its back edge along the way
                 need = min(1.0, (LIP / Q - .13) / (high - low))
-                k = smooth((s0 + 1.1 * U) / (.9 * U)) * (1 - smooth((s1 - DEEP - .1 * U) / (.4 * U))) if self.door else 0.0
+                k = smooth((s0 + 2.7 * U) / (2.5 * U)) * (1 - smooth((s1 - DEEP - .1 * U) / (2.2 * U))) if self.door else 0.0
                 press = push * smooth((s0 + 5.5 * U) / (2 * U)) * (1 - k)         # the one that waits before the door is squeezed out thick
                 goal = mix(1 + .055 * press, need, k) if j else 1.0
                 speed[j] += (19 ** 2 * (goal - size[j]) - 2 * .27 * 19 * speed[j]) / HZ
                 size[j] += speed[j] / HZ
                 if k > .97 and size[j] > need:
                     size[j], speed[j] = need, 0.0
-                row.append((gaps[j], size[j], k))
+                before = bump(s0 / U, -3.6, 1.2, 2.2) if self.door and 0 < j < 6 else 0.0      # its front goes low, its back stands high
+                after = smooth((s1 - DEEP + 1.6 * U) / (1.5 * U)) * (1 - smooth((s1 - DEEP - .6 * U) / (3.0 * U))) * smooth((s0 - DEEP + .2 * U) / U) if self.door and 0 < j < 6 else 0.0
+                row.append((gaps[j], size[j], k, 6.5 * before - 7.5 * after))
             self.rows.append(row)
 
     def row(self, t):
@@ -216,20 +218,20 @@ class Crawl(dw.Walk):
         up = []
         for j, name in enumerate(SPINE):
             low, high = self.shape[name][:2]
-            y, (_, size, k) = self.pivots[j][1], row[j]
+            y, (_, size, k, lean) = self.pivots[j][1], row[j]
             # carried just clear of the ground while she goes, down on it when she stands; under the lip her back is held against it
             free = .10 * go + (.10 + .05 * j / 6) * go * math.sin(2 * math.pi * (2 * (n - .10 - .06 * j) - .29)) + A['lift'][j]
             under = LIP / Q - .07 - (y + (high - y) * size)
             floor = .06 - (y + (low - y) * size)
             d = mix(max(free, floor), max(floor, min(free, under)), k)
-            up.append(y + max(d, floor))
+            up.append(y + max(d, floor) + max(0.0, -lean) / 57.3 * (JOINT[j + 1] - JOINT[j]) * .8)
         up.append(up[-1] - .05)
         out = []
         for j in range(7):
             (x0, z0), (x1, z1) = spots[j], spots[j + 1]
             size, k = row[j][1], row[j][2]
             rest = self.pivots[j][1] - (self.pivots[j + 1][1] if j < 6 else self.pivots[6][1] - .05)
-            tail = math.degrees(math.atan2((up[j + 1] - up[j]) + rest, (JOINT[j + 1] - JOINT[j]))) * (1 - .8 * k) + A['tail'][j]
+            tail = math.degrees(math.atan2((up[j + 1] - up[j]) + rest, (JOINT[j + 1] - JOINT[j]))) * (1 - .8 * k) + row[j][3] + A['tail'][j]
             sway = go * (1.0 if j < 3 else -.7) * math.sin(2 * math.pi * (n - .1 - .07 * j)) * (1 - .6 * k)
             roll = go * .9 * math.sin(2 * math.pi * (n - .15 - .07 * j)) * (1 - k)
             out.append(((x0 + A['side'][j] * Q, up[j] * Q, z0), (tail, facing(x0 - x1, z0 - z1) + sway + A['yaw'][j], roll + A['roll'][j]), (size ** -.55, size)))
@@ -273,7 +275,7 @@ class Crawl(dw.Walk):
                 return self.out(self.path(s), (w * x, f))
             q, v = self.stepped(t, off, dw.DOWN, spot)
             x, f = self.back(now, q)
-            feet[k] = (x - home[0], go * mix(.9, .7, self.tuck(t)) * math.sin(math.pi * v) ** 1.3, f - home[1])
+            feet[k] = (x - home[0], go * (mix(.9, .7, self.tuck(t)) + .5 * (bump(t, 10.9, 12.75, .2) if self.door else 0.0)) * math.sin(math.pi * v) ** 1.3, f - home[1])
         self.feet = feet
         beat = lambda k, late=0.0: math.sin(2 * math.pi * (k * (n - late) - .5 * dw.DOWN))  # noqa: E731
         look = -.5 * (self.path(t + .5)[2] - now[2])
@@ -311,7 +313,8 @@ class Helper(dw.Walk):
     """A worker on any way: path(t) -> (x, z, facing) on the stage. more(t): what she does on top of the walk (the words of Ant.pose), extra(t): steps on the spot, strides a
     second. hold: (the point of her head that touches, t -> (place on the stage, how much)); feel(t): {side: (a place in her units, how much)}."""
 
-    def __init__(self, name, label, path, more=None, extra=None, hold=None, feel=None, lift=None, until=END):
+    def __init__(self, name, label, path, more=None, extra=None, hold=None, feel=None, lift=None, when=(-9, 99)):
+        self.when_ = when
         ant = dq.Acting(name, label=label)
         g = dw.GAITS[name]
         self.acts, self.hold, self.feel, self.lift, self.keep = more, hold, feel or (lambda t: {}), lift, {}
@@ -324,6 +327,7 @@ class Helper(dw.Walk):
 
     def pose(self, t):
         a = self.a
+        a.hidden = set() if self.when_[0] <= t < self.when_[1] else {'body'}
         if t in self.keep:
             p, a.at, a.yaw, a.lift, self.missed = self.keep[t]
             return p
@@ -348,17 +352,16 @@ class Helper(dw.Walk):
         own, k = self.feel(self.now_t).get(s, ((0, 0, 0), 0.0)) if hasattr(self, 'now_t') else ((0, 0, 0), 0.0)
         super()._reach(p, s, mix(goal, own, k), lead)
 
-    def back(self, state, q):
-        return super().back(state, q)
-
 
 class Rider(Helper):
     """One who stands on the queen: her feet go up and down with the back below them. spot(t) -> (x, z on the stage, facing); over(t): where on the queen, for the steps."""
 
-    def __init__(self, name, label, queen, over, **kw):
+    def __init__(self, name, label, queen, over, hop=None, **kw):
         self.queen, self.over = queen, over         # over(t) -> (x, how far behind the queen's middle (stage), facing)
-        super().__init__(name, label, over, **kw)
+        self.hop = hop                              # (from, to, (x, z) on the stage): she jumps off
+        super().__init__(name, label, over, when=(-9, hop[1] if hop else 99), **kw)
         ant, kit = self.a, self.a.pose
+        self.kit = kit
 
         def pose(**words):
             c = math.radians(ant.yaw)
@@ -379,6 +382,17 @@ class Rider(Helper):
         a = self.a
         if t in self.keep:
             return super().pose(t)
+        if self.hop and t > self.hop[0]:            # in the air
+            t0, t1, (x1, z1) = self.hop
+            self.pose(t0)
+            (x0, z0), h, u = a.at, a.lift, min(1.0, (t - t0) / (t1 - t0))
+            a.hidden = {'body'} if t >= t1 else set()
+            a.at, a.lift = (x0 + (x1 - x0) * u, z0 + (z1 - z0) * u), h * (1 - u) + 4 * 1.5 * U * u * (1 - u)
+            up = math.sin(math.pi * u)
+            a.more, self.missed = {}, {}
+            p = self.kit(pitch=10 * (1 - u) - 4 * u, belly=(-14 * up, 0, 0), head=(8 * up, 0, 0), feelers=((22 * up, 18), (22 * up, 18)), feet={k: ((.8 if k[0] == 'l' else -.8) * up, 1.0 * up, 0) for k in da.LEGS})
+            self.keep[t] = (p, a.at, a.yaw, a.lift, {})
+            return p
         self.t = t
         x, z, yaw = self.stage(t)
         reach = 1.1 * U if a.name == 'medium' else .6 * U
@@ -395,6 +409,22 @@ class Rider(Helper):
             return super().pose(t)
         finally:
             self.path, self.acts = path, words
+
+
+class Seat:
+    """The little one on the queen's shoulders where the way bends: she sits, and is carried."""
+
+    def __init__(self, name, label, queen, spot, more):
+        self.a, self.queen, self.spot, self.acts, self.missed = da.Ant(name, label=label), queen, spot, more, {}
+
+    def strides(self, t):
+        return .3
+
+    def pose(self, t):
+        q, a = self.queen, self.a
+        x, y, z = q.a.world('thorax', self.spot, q.pose(t))
+        a.at, a.yaw, a.lift = (x, z), q.a.yaw, y
+        return a.pose(**self.acts(t))
 
 
 def keyed(keys):
@@ -440,6 +470,20 @@ class Wood(ht.Soil):
         return d
 
 
+class Night(ht.Soil):
+    """The same soil where no light comes: the inside of the hole as one sees it from outside."""
+
+    def data(self):
+        d, im = super().data(), Image.new('RGB', (16, 48))
+        r = random.Random(9)
+        for i in range(16 * 48):
+            im.putpixel((i % 16, i // 16), r.choice([(46, 27, 18), (40, 23, 15), (52, 31, 20)]))
+        b = io.BytesIO()
+        im.save(b, 'PNG')
+        d['png'] = 'data:image/png;base64,' + ht.base64.b64encode(b.getvalue()).decode()
+        return d
+
+
 TUNNEL = (-1, 0)                                    # the cubes the tunnel is wide
 
 
@@ -461,7 +505,9 @@ def door_ground(cut):
     # roots that run out of the trunk, down the bank beside the door
     trunk |= {(x, 3, -5) for x in (-5, -4)} | {(-4, 3, z) for z in range(-5, 0)} | {(-4, y, 0) for y in range(0, 4)} | {(-4, 0, 1), (-4, 0, 2), (-5, 0, 2), (-4, 1, 1)}
     trunk |= {(-9, 3, z) for z in range(-4, 0)} | {(-9, y, 0) for y in range(0, 4)} | {(-9, 0, 1), (-10, 0, 1), (-10, 0, 2)}
-    return [ht.Soil(bank, grass=2, label='bank'), ht.Soil(floor | path, label='floor'), ht.Soil(lawn - path, grass=-1, label='lawn'), Wood(trunk, label='tree')]
+    dark = {q for q in bank | floor if not cut and q[2] <= -2 and q[2] >= -5 and -2 <= q[0] <= 1 and q[1] < 2} | ({(x, y, -5) for x in TUNNEL for y in (0, 1)} if not cut else set())
+    bank, floor = bank - dark, floor - dark
+    return [Night(dark, label='night'), ht.Soil(bank, grass=2, label='bank'), ht.Soil(floor | path, label='floor'), ht.Soil(lawn - path, grass=-1, label='lawn'), Wood(trunk, label='tree')]
 
 
 def bend_ground():
@@ -563,7 +609,7 @@ class Door:
 
     def __init__(self, cut):
         self.cut = cut
-        scrabble = lambda t: 1.9 * bump(t, 3.95, 4.85, .15) + 1.5 * bump(t, 10.9, 12.75, .2) + 2.2 * bump(t, POP, POP + .35, .1)  # noqa: E731
+        scrabble = lambda t: 1.9 * bump(t, 3.95, 4.85, .15) + 2.3 * bump(t, 10.9, 12.75, .2) + 2.2 * bump(t, POP, POP + .35, .1)  # noqa: E731
         q = self.queen = Crawl(lambda s: (0.0, -s), front, BEND + 1, tuck=lambda t: ramp(t, *TUCK), scrabble=scrabble)
         q.acts = queen_acts
         self.workers = [*self._pullers(), *self._pushers(), *self._riders(), *self._crowd()]
@@ -619,14 +665,15 @@ class Door:
                 follow = ramp(t, POP + 1.3 + .2 * i, POP + 3.6 + .2 * i)
                 z = mix(z, tail(t) + 5.55 + (7.0 + 2.6 * i) * U, follow) if t > stop else z
                 x = mix(x0 * U, w * 1.55 * U, k)
+                x += w * 1.35 * U * ramp(t, POP + .42, POP + .85) * (1 - follow) if t > stop else 0.0
                 return mix(x, w * 1.0 * U, follow), mix(z0 * U, z, k), mix(a0, w * 5, k)
 
             def where(t, w=w, on=on):
                 k = ramp(t, on - .1, on + .15) * (1 - ramp(t, POP, POP + .05))
-                return (w * 1.5 * U, (.92 + .06 * w) * U, tail(t) + .1), k
+                return (w * 1.36 * U, (.78 + .06 * w) * U, tail(t) - .28 * U), k
 
             def more(t, on=on, i=i):
-                k = ramp(t, on, on + .4) * (1 - ramp(t, POP, POP + .06))
+                k = ramp(t, on - .2, on + .15) * (1 - ramp(t, POP, POP + .06))
                 heave = sum(bump(t, h - .16, h + .3, .16) for h in HEAVES) + bump(t, POP - .14, POP + .02, .1)
                 nose = K([(POP, 0), (POP + .2, 1), (POP + .55 + .1 * i, 1), (POP + .95 + .1 * i, 0)], t)             # on her chin
                 shake = bump(t, POP + .75 + .1 * i, POP + 1.2 + .1 * i, .1) * math.sin(ACHE * 7 * t)
@@ -645,18 +692,21 @@ class Door:
 
         def back(t):
             u = 1.1 * U + zo(t)                     # where she would be if she just stood
-            late = K([(12.0, 0), (POP + .02, 0), (POP + .3, -.9 * U), (POP + 1.0, .3 * U), (14.3, .5 * U), (15.0, 1.7 * U)], t)
+            late = K([(12.0, 0), (POP + .02, 0), (POP + .3, -.9 * U), (POP + .8, .1 * U)], t)
             z = wall + late + .5 * U * math.log1p(math.exp((u - wall) / (.5 * U))) if u < 30 * U else u
-            x = K([(0, -.1), (2.4, .15), (6, 0), (20, 0)], t) * U
-            z = mix(z, 3.0 * U - q.along(t, JOINT[7], 'terminal'), ramp(t, 15.3, 16.6))         # on foot again, she trots in after her
-            return x, z - zo(t), K([(0, 14), (1.1, 14), (2.0, -10), (4, -6), (5.2, 4), (20, 0)], t)
+            return K([(0, -.1), (2.4, .15), (6, 0), (20, 0)], t) * U, z - zo(t), K([(0, 14), (1.1, 14), (2.0, -10), (4, -6), (5.2, 4), (20, 0)], t)
 
         def fret(t):
             k = bump(t, 7.9, POP + .1, .5)
             fall = K([(POP, 0), (POP + .14, 1), (POP + .6, .5), (POP + 1.1, 0)], t)
-            down = bump(t, 14.4, 16.6, .6)          # backwards down the steps of the tail: head high
-            return dict(head=(4 * k + 6 * fall + 12 * down, 8 * math.sin(2.7 * t) * (1 - k) + 5 * k * math.sin(5 * t), 0), up=.4 * fall, waist=(-3 * k - 9 * fall, 0, 0), jaws=16 * fall, pitch=6 * fall)
-        big = Rider('medium', 'rider', q, back, more=fret)
+            return dict(head=(4 * k + 6 * fall, 8 * math.sin(2.7 * t) * (1 - k) + 5 * k * math.sin(5 * t), 0), up=.4 * fall, waist=(-3 * k - 9 * fall, 0, 0), jaws=16 * fall, pitch=6 * fall)
+        jump, ground = (13.82, 14.16), (0.0, 7.3 * U)
+        big = Rider('medium', 'rider', q, back, hop=(*jump, ground), more=fret)
+
+        def after(t):                               # on foot again, she trots in after her
+            z = 2.9 * U - q.along(t, JOINT[7], 'terminal')
+            return 0.0, mix(ground[1], z, ramp(t, 14.9, 16.4)), 0.0
+        foot = Helper('medium', 'rider_', after, lambda t: dict(up=-.9 * bump(t, jump[1] - .02, jump[1] + .3, .1), head=(0, 6 * math.sin(3 * t), 0)), when=(jump[1], 99))
 
         # the little one sits on her shoulders and rides in: she ducks as the lip goes over her
         def sit(t):
@@ -668,12 +718,15 @@ class Door:
             return dict(up=-.85 * k, head=(4 * k + 16 * peep, 10 * (1 - k) * math.sin(1.9 * t + 1), 0), belly=(-4 * k, 0, 0))
         fold = lambda t: {s: ((w * 2.2, 2.0, -7.0), bump(t, 6.6, 9.1, .4)) for s, w in (('l', 1), ('r', -1))}  # noqa: E731
         little = Rider('small', 'little', q, sit, more=duck, feel=fold)
-        down = []
-        if not self.cut:                            # outside two more, who climb down over her tail as she goes
-            for i, (x0, z0, a0, go) in enumerate(((.5, 6.4, 40, 2.6), (-.5, 9.2, -150, 2.0))):
-                over = lambda t, x0=x0, z0=z0, a0=a0, go=go: (lambda q: (q[0] * U, q[1] * U, q[2]))(K([(0, (x0, z0, a0)), (go, (x0, z0, a0)), (go + .6, (x0 * .6, z0, -176)), (6.4, (x0 * .6, 18.0, -180))], t))  # noqa: E731
-                down.append(Rider('small', f'down{i}', q, over, more=lambda t, i=i, go=go: dict(head=(2, 8 * math.sin(1.6 * t + 2 * i), 0), waist=(-16 * ramp(t, go + .6, go + 1.3), 0, 0))))
-        return [big, little, *down]
+        down = []                                   # and two more small ones, who walk to her tail and jump off as she goes
+        for i, (x0, z0, a0, go, to, wait) in enumerate(((.5, 6.4, 40, 2.3, (1.2, 28.4), (3.4, 29.6, 24)), (-.5, 9.0, -150, 1.7, (-1.0, 28.8), (-2.6, 31.4, -20)))):
+            over = lambda t, x0=x0, z0=z0, a0=a0, go=go: (lambda q: (q[0] * U, q[1] * U, q[2]))(K([(0, (x0, z0, a0)), (go, (x0, z0, a0)), (go + .5, (x0 * .6, z0, -176)), (go + 1.5, (x0 * .6, 9.5, -180))], t))  # noqa: E731
+            hop = (go + 1.55, go + 1.85, (to[0] * U, to[1] * U))
+            down.append(Rider('small', f'down{i}', q, over, hop=hop, more=lambda t, i=i: dict(head=(2, 8 * math.sin(1.6 * t + 2 * i), 0))))
+            stay = (*to, -180)
+            down.append(Helper('small', f'down{i}_', keyed([(0, stay), (hop[1] + .3, stay), (hop[1] + 1.4, (wait[0], wait[1], wait[2] - 360 if wait[2] > 0 else wait[2])), (8.0 + i, (wait[0], wait[1], wait[2] - 360 if wait[2] > 0 else wait[2])),
+                                                            (11.5 + i, (wait[0] * .8, 21.0 + 2.6 * i, wait[2] - 360 if wait[2] > 0 else wait[2]))]), lambda t, i=i: dict(head=(2, 7 * math.sin(1.4 * t + i), 0)), when=(hop[1], 99)))
+        return [big, foot, little, *down]
 
     # --- and the rest ----------------------------------------------------------------------------------------------------------
     def _crowd(self):
@@ -685,9 +738,9 @@ class Door:
             return dict(pitch=6 * on, head=(6 * on, 9 * math.sin(.8 * t), 0), jaws=10 + 22 * on + 2 * math.sin(2 * t), waist=(-6 * on, 0, 0), belly=(2 * math.sin(2 * t), 0, 0))
         out.append(Helper('soldier', 'guard', keyed([(0, (-8.3, 4.6, 186)), (30, (-8.3, 4.6, 186))]), guard))
         # beside her: they stand with their feelers on her, step along as she goes, and stay behind when she is in
-        side = [('small', 'nurse0', [(0, (5.6, 21.5, 82)), (1.4, (5.6, 21.5, 82)), (2.8, (5.4, 19.0, 86)), (5.0, (5.4, 19.0, 86)), (8.2, (4.9, 11.0, 74)), (10.2, (5.2, 9.2, 80)), (13.1, (5.2, 9.2, 80)), (14.0, (6.4, 9.8, 40)), (17.4, (2.2, -2.5, 8))]),
-                ('small', 'nurse1', [(0, (-5.6, 24.0, -80)), (1.5, (-5.6, 24.0, -80)), (2.9, (-5.3, 21.0, -84)), (5.1, (-5.3, 21.0, -84)), (8.6, (-5.0, 11.8, -76)), (10.2, (-5.2, 9.0, -82)), (13.0, (-5.2, 9.0, -82)), (14.4, (-6.4, 9.4, -46)), (17.4, (-2.4, 0.5, -6))]),
-                ('medium', 'nurse2', [(0, (-6.6, 13.5, -62)), (1.4, (-6.6, 13.5, -62)), (2.8, (-6.4, 11.4, -66)), (5.4, (-6.4, 11.4, -66)), (7.0, (-6.8, 8.4, -72)), (20, (-6.8, 8.4, -72))])]
+        side = [('small', 'nurse0', [(0, (3.85, 22.4, 88)), (1.4, (3.85, 22.4, 88)), (2.8, (3.8, 19.8, 90)), (5.0, (3.8, 19.8, 90)), (8.2, (3.8, 11.0, 84)), (10.2, (3.85, 9.0, 88)), (13.1, (3.85, 9.0, 88)), (14.4, (5.0, 8.6, 28)), (30, (5.0, 8.6, 28))]),
+                ('small', 'nurse1', [(0, (-3.85, 22.6, -88)), (1.5, (-3.85, 22.6, -88)), (2.9, (-3.8, 19.6, -90)), (5.1, (-3.8, 19.6, -90)), (8.6, (-3.8, 11.0, -86)), (10.2, (-3.85, 8.4, -88)), (13.0, (-3.85, 8.4, -88)), (14.4, (-4.9, 8.0, -28)), (30, (-4.9, 8.0, -28))]),
+                ('medium', 'nurse2', [(0, (-7.2, 12.4, -70)), (30, (-7.2, 12.4, -70))])]
         for i, (name, label, keys) in enumerate(side):
             w = 1 if keys[0][1][0] > 0 else -1
 
@@ -696,22 +749,14 @@ class Door:
                 return {s: ((v * 1.6, 3.6 + 1.3 * abs(math.sin(ACHE * 1.5 * t + i + (v > 0) * 1.5)), -n), 1 - ramp(t, 12.9, 13.3)) for s, v in (('l', 1), ('r', -1))}
             out.append(Helper(name, label, keyed(keys), look(i, 4), feel=pats))
         # and those who only pass: into the hole before her, and about their own ways
-        out.append(Helper('small', 'pass0', trail([(9, 40), (6.5, 24), (5.0, 12), (2.6, 5), (1.8, 0), (1.8, -40)], 5.2, -1.6), look(3, 3)))
+        out.append(Helper('small', 'pass0', trail([(9, 40), (7.2, 24), (6.6, 12), (4.4, 5), (1.8, -1), (1.8, -40)], 5.2, -1.6), look(3, 3)))
         out.append(Helper('medium', 'pass1', trail([(-14, 44), (-11, 30), (-12, 20), (-20, 15), (-46, 15)], 5.6, .4), look(4, 3)))
-        if not self.cut:
-            out.append(Helper('small', 'pass2', trail([(22, 10), (17, 12), (12.5, 18), (13, 27), (18, 44)], 4.6, -.6), look(5, 3)))
-            out.append(Helper('medium', 'pass3', trail([(30, 24), (21, 20), (14, 15), (14, 11), (20, 8), (40, 7)], 5.4, .2), look(6, 3)))
-            for i, (name, place) in enumerate((('small', (4.4, 14.4, 100)), ('small', (4.9, 27.0, 70)), ('medium', (6.9, 24.6, 96)), ('small', (-4.8, 28.2, -70)), ('medium', (-6.6, 17.6, -100)), ('small', (3.4, 30.6, 34)), ('small', (8.2, 17.6, 60)),
-                                               ('medium', (9.6, 12.2, 118)), ('small', (-8.4, 21.6, -96)), ('soldier', (10.5, 4.6, 262)))):
-                on = lambda t, n={'small': 8.4, 'medium': 8.7, 'soldier': 9.6}[name], i=i: {s: ((v * 1.7, 2.6 + 1.6 * abs(math.sin(ACHE * (1.1 + .1 * (i % 4)) * t + i + (v > 0) * 1.6)), -n), .9) for s, v in (('l', 1), ('r', -1))}  # noqa: E731
-                x, z, a = place
-                more = -2.7 if i in (0, 1, 2, 3, 4) else 0.0                    # those who touch her step along with her
-                out.append(Helper(name, f'crowd{i}', keyed([(0, place), (1.35 + .05 * i, place), (2.8 + .05 * i, (x, z + more, a)), (30, (x, z + more, a))]), look(10 + i, 5), feel=on))
-        else:
-            for i, (at, go) in enumerate((((3.6, 30.4, 30), 7.4), ((-2.6, 32.6, -20), 8.0))):
-                far = (at[0] * .8, 23.0 + 2.4 * i, at[2])
-                out.append(Helper('small', f'wait{i}', keyed([(0, at), (go, at), (go + 3.0, far), (POP + 1.0, far), (POP + 5.6, (at[0] * .5, 1.5 + 3 * i, 0))]), look(20 + i, 7)))
-            out.append(Helper('small', 'late0', trail([(-13, 40), (-9, 24), (-4, 12), (-1.6, 3), (-1.6, -30)], 5.0, 11.2), look(5, 3)))
+        out.append(Helper('small', 'pass2', trail([(11, 5), (10.5, 14), (9.6, 22), (10.5, 30), (11, 44)], 4.4, -.6), look(5, 3)))
+        for i, (name, place) in enumerate((('small', (3.85, 19.2, 92)), ('small', (3.6, 25.6, 84)), ('medium', (-4.15, 26.0, -88)), ('small', (-5.4, 30.6, -40)), ('medium', (-4.3, 18.9, -92)), ('small', (6.1, 27.6, 62)), ('small', (6.0, 17.4, 66)), ('small', (-8.4, 21.6, -96)))):
+            on = lambda t, n={'small': 8.5, 'medium': 8.8}[name], i=i: {s: ((v * 1.7, 2.6 + 1.6 * abs(math.sin(ACHE * (1.1 + .1 * (i % 4)) * t + i + (v > 0) * 1.6)), -n), .9 * (1 - ramp(t, 9, 10))) for s, v in (('l', 1), ('r', -1))}  # noqa: E731
+            x, z, a = place
+            w, z2 = (1 if x > 0 else -1), z - (2.7 if i < 5 else 0.0)                 # those who touch her step along with her; when she is past they look after her
+            out.append(Helper(name, f'crowd{i}', keyed([(0, place), (1.35 + .05 * i, place), (2.8 + .05 * i, (x, z2, a)), (8.4 + .3 * i, (x, z2, a)), (10.0 + .3 * i, (x + w * .5, z2 - 1.2, w * (12 + 4 * i))), (30, (x + w * .5, z2 - 1.2, w * (12 + 4 * i)))]), look(10 + i, 5), feel=on))
         return out
 
     def pose_at(self, t):
@@ -738,7 +783,7 @@ def corner(s):
     return -ROUND + ROUND * math.cos(a), ROUND - ROUND * math.sin(a)
 
 
-_round = Line([(-2, -31.0), (0, -24.0), (.6, -21.8), (2.6, -13.6), (3.1, -11.9), (4.4, -7.4), (7.8, 5.4), (9.8, 13)])
+_round = Line([(-2, -31.0), (0, -24.0), (.6, -21.8), (2.6, -13.6), (3.1, -11.9), (4.4, -7.4), (7.8, 5.4), (9.8, 13.2)])
 
 
 class Bend:
@@ -747,7 +792,7 @@ class Bend:
     def __init__(self):
         shift = 13.5 * U                            # where her chest is as the head of the scene's clock starts
         way = lambda t: _round(t) * U + shift  # noqa: E731
-        self.queen = q = Crawl(corner, way, END - BEND + 1, door=False, tuck=lambda t: 1.15)
+        self.queen = q = Crawl(corner, way, END - BEND + 1, door=False, tuck=lambda t: 1.0)
 
         def acts(t):
             into = bump(t, .9, 3.2, .6)
@@ -775,13 +820,17 @@ class Bend:
         # one little worker stands in the corner's pocket and feels each plate as it goes by
         def pats(t):
             beat = lambda i: .5 + .5 * math.sin(ACHE * 1.7 * t + math.pi * i)  # noqa: E731
-            return {'l': ((1.3, 2.6 + 2.0 * beat(0), -8.7), 1.0), 'r': ((-1.3, 2.6 + 2.0 * beat(1), -8.7), 1.0)}
+            return {'l': ((1.3, 2.6 + 2.0 * beat(0), -8.7), 1 - ramp(t, 7.3, 7.7)), 'r': ((-1.3, 2.6 + 2.0 * beat(1), -8.7), 1 - ramp(t, 7.3, 7.7))}
 
         def nod(t):
             near = bump(t, 1.2, 6.6, .5)
             return dict(head=(6 * near + 2 * math.sin(3 * t), 7 * math.sin(1.4 * t), 0), pitch=5 * near, belly=(3 * math.sin(2.6 * t), 0, 0), up=.2 * near)
-        warden = Helper('small', 'warden', lambda t: (1.9 * U, -1.9 * U, 135 - 3 * math.sin(.8 * t)), nod, feel=pats)
-        self.workers = [*lead, *trail_, warden]
+        def corner_(t):                             # and when the last has gone by, she turns and looks after her
+            k = ramp(t, 7.4, 9.0)
+            return mix((1.0 * U, -1.0 * U, 135 - 3 * math.sin(.8 * t)), (.6 * U, -1.0 * U, 98.0), k)
+        warden = Helper('small', 'warden', corner_, nod, feel=pats)
+        little = Seat('small', 'little', q, (0, 4.42, -8.0), lambda t: dict(up=-.15, head=(4, 12 * math.sin(1.5 * t), 0), belly=(2 * math.sin(2.4 * t), 0, 0), feelers=((10 + 8 * math.sin(5 * t), 14), (10 + 8 * math.sin(5 * t + 2), 14))))
+        self.workers = [*lead, *trail_, warden, little]
         self.actors = [q.a, *(w.a for w in self.workers), *bend_ground()]
 
     def pose_at(self, t):
@@ -799,13 +848,15 @@ CUT = 5.35                                          # from outside to the side t
 def eye(t):
     if t < CUT:                                     # outside: the tree, the hole, everybody; slowly nearer
         k = ramp(t, .2, 5.2)
-        return {'from': mix((49.0 * U, 27 * U, 45.0 * U), (32.0 * U, 14 * U, 27 * U), k), 'to': mix((-3.0 * U, 7.5 * U, 10.5 * U), (-.5 * U, 4.0 * U, 6.5 * U), k), 'fov': 34}
+        return {'from': mix((43.0 * U, 25 * U, 50.0 * U), (28.0 * U, 12.5 * U, 31 * U), k), 'to': mix((-3.0 * U, 7.5 * U, 10.5 * U), (-.5 * U, 4.0 * U, 6.5 * U), k), 'fov': 34}
     if t < BEND:                                    # the side cut open
         z = K([(CUT, 5.0), (8.0, 1.0), (10.2, -.5), (13.6, -1.5), (17.6, -12.5)], t)
         far = K([(CUT, 44), (8.0, 37), (10.6, 30), (12.9, 29), (14.2, 34), (17.6, 42)], t)
         return {'from': (far * U, (7.5 + far * .13) * U, (z + far * .30) * U), 'to': (0, 3.6 * U, z * U), 'fov': 32}
-    k = ramp(t - BEND, 1.6, 6.5)
-    return {'from': mix((17 * U, 41 * U, 13 * U), (13 * U, 41 * U, 8 * U), k), 'to': mix((-2.0 * U, 0, 6.0 * U), (-6.5 * U, 0, 1.0 * U), k), 'fov': 34}
+    t -= BEND
+    k, up = ramp(t, 1.8, 7.0), ramp(t, .1, 2.2)
+    way = mix((30 * U, 33 * U, 15 * U), mix((17 * U, 41 * U, 11 * U), (13 * U, 41 * U, 6 * U), k), up)
+    return {'from': way, 'to': mix((0.0, 1.0 * U, 9.0 * U), mix((-2.0 * U, 0.0, 6.0 * U), (-6.5 * U, 0.0, 1.0 * U), k), up), 'fov': 34}
 
 
 def near(t):
@@ -906,7 +957,7 @@ def solid(actors):
     return set().union(*(a.cells for a in actors if isinstance(a, ht.Soil)))
 
 
-def check(t0=0.0, t1=END, fps=30):
+def check(t0=START, t1=END, fps=30):
     """In numbers: feet that slide or fall short, bodies in the soil, bodies in each other. Prints the worst of each, in pixels of a block."""
     most, made = {}, {}
 
@@ -921,7 +972,7 @@ def check(t0=0.0, t1=END, fps=30):
             s = Bend() if n == 'bend' else Door(n == 'door')
             cells = solid(s.actors)
             if n == 'door':                         # the walls that are cut away for us are there all the same
-                cells |= {q for a in door_ground(False) if isinstance(a, ht.Soil) for q in a.cells}
+                cells |= {q for a in door_ground(False) if isinstance(a, ht.Soil) for q in a.cells} - {(x, y, -5) for x in TUNNEL for y in (0, 1)}      # (the dark at its end is only for the eye)
             made, last = {n: (s, {w.a.label: w.a.data()['bones'] for w in [s.queen, *s.workers]}, cells)}, {}
         s, data, cells = made[n]
         clock = t - (BEND if n == 'bend' else 0)
@@ -929,7 +980,10 @@ def check(t0=0.0, t1=END, fps=30):
         B = {}
         for w in [s.queen, *s.workers]:
             a, name = w.a, w.a.label
-            on_her = isinstance(w, Rider)
+            if a.hidden:
+                B[name] = []
+                continue
+            on_her = isinstance(w, (Rider, Seat))
             B[name] = sw.boxes(a, out[name], data[name])
             for k, off in dw.TRIPOD.items():
                 on = (w.strides(clock) + off) % 1 <= dw.DOWN
@@ -997,10 +1051,10 @@ if __name__ == '__main__':
             ts = [float(x) for x in arg.split(',')]
             sheet(out, name + arg.split(',')[0], ts, min(2 if len(ts) < 5 else 3, len(ts)), view=near if name == 'near' else eye)
         elif name == 'film':
-            shoot(out, 'film' + arg, *(span or (0.0, END)))
+            shoot(out, 'film' + arg, *(span or (START, END)))
         elif name == 'slow':
             shoot(out, 'slow' + arg, *(span or (8.3, 14.3)), 2.5, near)
         elif name == 'check':
-            check(*(span or (0.0, END)))
+            check(*(span or (START, END)))
         elif name == 'join':
             join(out, arg.split(','))
