@@ -229,7 +229,10 @@ class Browser:
             self.proc.wait(timeout=10)
         except subprocess.TimeoutExpired:                      # (on a busy PC it closes slowly: the pictures are taken, never lose them)
             self.proc.kill()
-            self.proc.wait(timeout=30)
+            try:
+                self.proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                pass
 
 
 # the camera views laid beside the Compare views on the sheet (the page's own camera buttons; "underside" and the

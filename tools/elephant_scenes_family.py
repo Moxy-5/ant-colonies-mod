@@ -153,7 +153,7 @@ class CalfTouched(OfPair):
         look = keyed([(5.3, 0), (6.0, 1), (6.6, 1), (7.3, 0)], t)
         draw = bump(t, 4.0, 5.4)
         shut = max(bump(t, 1.75, 2.0), .85 * smooth((t - 2.6) / .5) * (1 - smooth((t - 5.2) / .3)))
-        ear = 24 * tense + 5 * lean + flaps(t, 5.4, 7.0, 2.2, 12)
+        ear = 24 * tense + 5 * lean + flaps(t, 5.4, 6.7, 2.2, 8)
         out = face(t, neck=5 * tense + 3 * lean - 6 * look, head=7 * tense + 3 * lean - 9 * look, spread=ear, shut=shut, tilt=4 * lean)
         out |= {'root': ((0, 0, 2.2 * lean + .8 * draw), (.7 * lean + .4 * draw, -.5 * tense - .7 * lean, 0)), 'tail_1': ((30 * tense, 8 * math.sin(t * 7) * look, 0),)}
         for i in range(2, 8):
@@ -226,6 +226,15 @@ class CalfWrestleBack(CalfWrestle):
 
 GAME = {'hello': Hello, 'hello_back': HelloBack, 'mom_touch': MomTouch, 'wrestle': Wrestle, 'wrestle_back': WrestleBack}
 APART = {'hello': 76.0, 'wrestle': 77.0}                       # half the way between the middles of two, a bull's share
+NEAR = {('wrestle', 'calf'): 71.0}                              # (a calf's trunk is shorter)
+TUSKER_ROOM = [8.0, 14.0]                                      # (the old one's tusks need room: farther, and to the side)
+
+
+
+def spot(name, *forms):
+    """Where the second one stands before the first: how far ahead, how far to the side."""
+    far = NEAR.get((name, forms[0][17:]), APART[name]) * sum(REST[f] for f in forms)
+    return (far, 0.0) if 'african_elephant_tusker' not in forms else (far + TUSKER_ROOM[0], TUSKER_ROOM[1])
 
 
 def pair(name, form='african_elephant', other='african_elephant'):
@@ -236,7 +245,8 @@ def pair(name, form='african_elephant', other='african_elephant'):
     else:
         a, b = ets.Elephant(form), ets.Elephant(other)
         one, two = {'hello': (Hello, HelloBack), 'wrestle': (CalfWrestle, CalfWrestleBack) if form.endswith('calf') else (Wrestle, WrestleBack)}[name]
-        out = [(a, one(), (0, 0), 0), (b, two(), (0, -APART[name] * (a.big + b.big)), 180)]
+        far, beside = spot(name, form, other)
+        out = [(a, one(), (0, 0), 0), (b, two(), (beside, -far), 180)]
     for me, you in ((0, 1), (1, 0)):
         el, scene, (x, z), turned = out[me]
         o, s, (ox, oz), oturned = out[you]
@@ -348,7 +358,7 @@ def check(name, forms, step=.1):
 
 
 LOOKS = {'hello': ([0, 52, -73], [10, 40, 74]), 'wrestle': ([0, 48, -73], [10, 44, 84]), 'mom_touch': ([0, 34, -38], [10, 38, 60])}
-CAMS = {'hello': ((1, .1, -.1), (.8, .25, .75)), 'wrestle': ((1, .1, -.1), (.75, .45, .6)), 'mom_touch': ((1, .15, -.1), (.75, .3, -.8))}
+CAMS = {'hello': ((1, .1, -.1), (.95, .6, .3)), 'wrestle': ((1, .1, -.1), (.75, .45, .6)), 'mom_touch': ((1, .15, -.1), (.75, .3, -.8))}
 
 if __name__ == '__main__':
     which, folder = sys.argv[1:3]
@@ -364,5 +374,5 @@ if __name__ == '__main__':
         hf.stills(cast(which, (forms * 2)[:2], times), times, f'{file}.png', cams=CAMS[which], cols=4, w=460, h=340)
     else:
         long = two[0][1].length                                # (the very moments hf.film asks for)
-        times = sorted({k / 60 for k in range(round(long * 60))} | {k / 90 for k in range(round(long * 90))})
-        hf.film(cast(which, (forms * 2)[:2], times), long, f'{file}.mp4', cams=CAMS[which], slow=3, w=720, h=560, title='NOT FINISHED')
+        times = [k / 60 for k in range(round(long * 60))]
+        hf.film(cast(which, (forms * 2)[:2], times), long, f'{file}.mp4', cams=CAMS[which], slow=2, w=720, h=560, title='NOT FINISHED')
