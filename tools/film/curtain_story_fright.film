@@ -1,0 +1,29 @@
+# written by tools/curtain_story.py
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+view 6
+lens 70
+camera 0 -60 9.5 180 2
+wait 10
+cmd execute positioned 0 -60 5 rotated 180 0 run antcolonies curtain room
+wait 100
+camera 0.2 -60.35 1.5 178 6
+wait 5
+cmd tick freeze
+burst p000 25 1
+cmd setblock 0 -60 0 minecraft:air
+burst p001 170 1
+cmd tick unfreeze
+wait 90
+cmd tick freeze
+burst p002 90 1
+cmd tick unfreeze
+wait 60
+cmd tick freeze
+burst p003 60 1
+cmd tick unfreeze
+wait 260
+cmd tick freeze
+burst p004 40 1
+quit

@@ -22,6 +22,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -44,21 +45,23 @@ import software.bernie.geckolib.loading.math.MathValue;
  * thin to see ({@link #facesFor}). Light and tint are not in the picture: they are set for each ant ({@link #draw}).
  */
 final class AntMesh implements AutoCloseable {
-    /** Poses a second kept of a pose that moves, at most this many. */
-    private static final float RATE = 14.0F;
-    private static final int MOST_FRAMES = 40;
+    /** Poses a second kept of an ant's own clip (the card works out what lies between two). */
+    private static final float RATE = 12.0F;
+    private static final int MOST = 40;
+    /** Where the shader looks for the next frame's corners and normals. */
+    private static final int NEXT = 6, NEXT_NORMAL = 7;
     /** The places of the corners' colour and light among the format's parts (Position, Color, UV0, UV1, UV2, Normal). */
-    private static final int COLOR = 1, LIGHT = 4;
+    private static final int COLOR = 1, WHITE = 3, LIGHT = 4;
 
     /** A pose: its first frame, how many, and the seconds they last. */
     record Clip(int first, int count, float seconds, boolean loop) {
-        /** The frame at {@code t} seconds. */
-        int at(double t) {
+        /** The frame at {@code t} seconds, and how far on to the next one. (After a loop's last lies its first again.) */
+        float at(double t) {
             if (count == 1) {
                 return first;
             }
-            long frame = (long) Math.floor(t / seconds * count);
-            return first + (int) (loop ? Math.floorMod(frame, (long) count) : Math.clamp(frame, 0L, count - 1L));
+            double round = t / seconds;
+            return first + (loop ? (float) ((round - Math.floor(round)) * count) : (float) (Math.clamp(round, 0.0, 1.0) * (count - 1)));
         }
     }
 
@@ -87,7 +90,7 @@ final class AntMesh implements AutoCloseable {
     }
 
     /** @param scale blocks a model pixel is drawn at */
-    AntMesh(BakedGeoModel model, String texture, float scale, Map<String, Frames> poses) {
+    AntMesh(BakedGeoModel model, String texture, float scale, Map<String, Frames> poses, boolean shaderPack) {
         this.texture = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/" + texture + ".png");
         List<GeoBone> bones = new ArrayList<>();
         List<Integer> parents = new ArrayList<>();
@@ -117,7 +120,7 @@ final class AntMesh implements AutoCloseable {
         for (Map.Entry<String, Frames> e : poses.entrySet()) {
             int count = e.getValue().list().size();
             clips.put(e.getKey(), new Clip(frames, count, e.getValue().seconds(), e.getValue().loop()));
-            frames += count;
+            frames += count + 1;
         }
         buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
         int corners = Math.max(1, frames * faces * 4);
@@ -127,7 +130,9 @@ final class AntMesh implements AutoCloseable {
             Matrix3f[] turn = new Matrix3f[bones.size()];
             Vector3f v = new Vector3f(), n = new Vector3f();
             for (Frames clip : poses.values()) {
-                for (Posing posing : clip.list()) {
+                List<Posing> list = new ArrayList<>(clip.list());
+                list.add(list.get(clip.loop() ? 0 : list.size() - 1));
+                for (Posing posing : list) {
                     for (int b = 0; b < place.length; b++) {
                         place[b] = parents.get(b) < 0 ? new Matrix4f().scale(grow) : new Matrix4f(place[parents.get(b)]);
                         pose(place[b], bones.get(b), posing.of(bones.get(b).getName()));
@@ -141,7 +146,16 @@ final class AntMesh implements AutoCloseable {
             MeshData mesh = out.build();
             if (mesh != null) {
                 buffer.bind();
+                VertexFormat format = mesh.drawState().format();
                 buffer.upload(mesh);
+                if (!shaderPack) {
+                    // the same corners once more, one frame on (the buffer just filled is still the bound one)
+                    int stride = format.getVertexSize(), frame = faces * 4 * stride;
+                    GL20C.glEnableVertexAttribArray(NEXT);
+                    GL20C.glVertexAttribPointer(NEXT, 3, GL11C.GL_FLOAT, false, stride, (long) frame + format.getOffset(VertexFormatElement.POSITION));
+                    GL20C.glEnableVertexAttribArray(NEXT_NORMAL);
+                    GL20C.glVertexAttribPointer(NEXT_NORMAL, 3, GL11C.GL_BYTE, true, stride, (long) frame + format.getOffset(VertexFormatElement.NORMAL));
+                }
                 VertexBuffer.unbind();
             }
         }
@@ -264,30 +278,26 @@ final class AntMesh implements AutoCloseable {
 
     // ---------------------------------------------------------------- the poses
 
-    /** A pose of the curtain's file: its frames taken evenly in between, as a clip plays them. */
+    /** A pose of the curtain's file, its frames as they are. */
     static Frames of(com.antcolonies.savanna.curtain.CurtainPlan.Pose pose) {
-        int given = pose.frames().size();
-        int count = given == 1 ? 1 : Math.clamp(Math.round(pose.seconds() * RATE), Math.min(given, 2), MOST_FRAMES);
         List<Posing> out = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            // a loop goes from its last frame back to the first; a pose that ends, ends on its last
-            float at = pose.loop() ? (float) i / count * given : (float) i / Math.max(1, count - 1) * (given - 1);
-            Map<String, float[]> a = pose.frames().get((int) at), b = pose.loop() ? pose.frames().get(((int) at + 1) % given) : pose.frames().get(Math.min(given - 1, (int) at + 1));
-            float t = at - (int) at;
-            Map<String, float[]> mixed = new HashMap<>();
-            for (String bone : a.keySet()) {
-                float[] from = a.get(bone), to = b.getOrDefault(bone, from), m = new float[6];
-                for (int k = 0; k < 6; k++) {
-                    m[k] = from[k] + (to[k] - from[k]) * t;
-                }
+        for (Map<String, float[]> given : pose.frames()) {
+            Map<String, float[]> frame = new HashMap<>();
+            given.forEach((bone, v) -> {
+                float[] m = v.clone();
                 m[0] = -m[0] * (float) Math.PI / 180.0F;
                 m[1] = -m[1] * (float) Math.PI / 180.0F;
                 m[2] = m[2] * (float) Math.PI / 180.0F;
-                mixed.put(bone, m);
-            }
-            out.add(mixed::get);
+                frame.put(bone, m);
+            });
+            out.add(frame::get);
         }
         return new Frames(out, pose.seconds(), pose.loop());
+    }
+
+    /** One of the ant's own clips, {@link #RATE} steps a second. */
+    static Frames of(Animation clip) {
+        return of(clip, Math.clamp(Math.round(clip.length() / 20.0 * RATE), 2, MOST));
     }
 
     /** One of the ant's own clips in {@code count} even steps. */
@@ -339,6 +349,7 @@ final class AntMesh implements AutoCloseable {
         buffer.bind();
         if (tinted) {
             GL20C.glDisableVertexAttribArray(COLOR);
+            GL20C.glDisableVertexAttribArray(WHITE);
         } else {
             GL20C.glEnableVertexAttribArray(COLOR);
         }
@@ -349,6 +360,8 @@ final class AntMesh implements AutoCloseable {
     void draw(int frame, int count, int light, float tint) {
         if (tint >= 0.0F) {
             GL20C.glVertexAttrib4f(COLOR, tint, tint, tint, 1.0F);
+            // no shine of our own here: a tenth of the game's white (its creatures' flash) keeps black ants from being holes in the picture
+            org.lwjgl.opengl.GL30C.glVertexAttribI2i(WHITE, Math.round(2.0F * tint), 10);
         }
         org.lwjgl.opengl.GL30C.glVertexAttribI2i(LIGHT, light & 0xFFFF, light >>> 16);
         GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, count * 6, RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS).type().asGLType, 0L,

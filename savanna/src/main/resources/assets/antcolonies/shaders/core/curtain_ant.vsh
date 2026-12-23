@@ -1,4 +1,5 @@
 #version 150
+#extension GL_ARB_explicit_attrib_location : require
 
 // One ant of the driver ants' living curtain: her ready pose put in her place in the room, lit as Minecraft lights a creature,
 // and the shine of her armour (docs/plans/driver-ants-game/curtain.md, "the shine": at the corners, in twentieths).
@@ -12,6 +13,8 @@ in vec2 UV0;
 in ivec2 UV1;
 in ivec2 UV2;
 in vec3 Normal;
+layout(location = 6) in vec3 Next;          // the same corner one frame on
+layout(location = 7) in vec3 NextNormal;
 
 uniform sampler2D Sampler2;
 uniform mat4 ModelViewMat;  // the room
@@ -23,6 +26,7 @@ uniform vec3 Eye;           // all in the room's own directions
 uniform vec3 Lamp;
 uniform vec4 AntPlace;      // her place, and how much light gets in to her with her own tone worked in
 uniform vec4 AntTurn;
+uniform float AntStep;      // how far on to the next frame
 
 out float vertexDistance;
 out vec3 vertexColor;
@@ -35,10 +39,10 @@ vec3 turned(vec3 v) {
 }
 
 void main() {
-    vec3 at = AntPlace.xyz + turned(Position);
+    vec3 at = AntPlace.xyz + turned(mix(Position, Next, AntStep));
     gl_Position = ProjMat * ModelViewMat * vec4(at, 1.0);
     vertexDistance = fog_distance(at - Eye, FogShape);
-    vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, turned(Normal), vec4(1.0)).rgb * AntPlace.w;
+    vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, turned(normalize(mix(Normal, NextNormal, AntStep))), vec4(1.0)).rgb * AntPlace.w;
     lightMapColor = texelFetch(Sampler2, UV2 / 16, 0);
 
     vec3 round = turned(normalize(Color.xyz - 0.50196)), eye = normalize(Eye - at), lamp = normalize(Lamp - at), up = normalize(vec3(0.0, 1.0, 0.35));

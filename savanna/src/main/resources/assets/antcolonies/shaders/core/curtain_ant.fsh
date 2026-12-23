@@ -20,6 +20,6 @@ void main() {
     if (color.a < 0.1) {
         discard;
     }
-    color.rgb = mix(color.rgb * vertexColor, vec3(0.86, 0.88, 0.93), shine) * lightMapColor.rgb;
+    color.rgb = mix(color.rgb * vertexColor, vec3(0.93, 0.90, 0.86), shine) * lightMapColor.rgb;
     fragColor = linear_fog(vec4(color.rgb, 1.0), vertexDistance, FogStart, FogEnd, FogColor);
 }

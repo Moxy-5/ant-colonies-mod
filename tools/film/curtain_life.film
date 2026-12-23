@@ -1,0 +1,40 @@
+# The living curtain doing things (docs/plans/driver-ants-game/curtain-game.md): 100 real ants among the drawn, dusk and
+# morning, the window broken, and what comes after. The window's foot is at 0 -60 0, looking south.
+cmd time set noon
+cmd weather clear
+view 6
+lens 70
+camera 0 -60.4 2.6 180 0
+wait 10
+cmd execute positioned 0 -60 5 rotated 180 0 run antcolonies curtain room
+wait 60
+cmd antcolonies curtain real 100
+wait 40
+shot real
+cmd antcolonies curtain night
+cmd time set midnight
+wait 70
+shot leaving
+wait 330
+shot night
+cmd time set noon
+cmd antcolonies curtain day
+wait 90
+shot coming
+wait 350
+cmd setblock 0 -60 0 minecraft:air
+wait 8
+shot fright_08
+wait 10
+shot fright_18
+wait 14
+shot fright_32
+wait 40
+shot fright_70
+wait 130
+shot fright_200
+wait 150
+shot fright_350
+wait 400
+shot fright_750
+quit
