@@ -223,7 +223,7 @@ From `stands`. Each row counts from the **first** ant's middle and heading. "Tur
 
 **At the queen's side** (`press*`): the ant faces the queen's middle line at a right angle, anywhere from 0.35 to 0.8 blocks **behind the queen's middle**, on either side of her. Her own middle is **0.193 blocks (medium), 0.161 (small)** from that line. The clips follow the queen's round side there; nearer her head or tail she is thinner and they do not reach her.
 
-**At a crumb:** `pick_up` finds it 0.104 blocks ahead of a medium one's middle, 0.062 of a small one's, 0.158 of a soldier's; `lay_down` leaves it 0.091, 0.054 and 0.147 ahead. The grub she feels for in `lay_down` lies just beyond: its near side 0.115 (M), 0.068 (S) ahead.
+**At a crumb:** `pick_up` finds it 0.105 blocks ahead of a medium one's middle, 0.062 of a small one's, 0.215 of a soldier's; `lay_down` leaves it 0.092, 0.055 and 0.194 ahead. The grub she feels for in `lay_down` lies just beyond: its near side 0.117 (M), 0.070 (S), 0.234 (So) ahead.
 
 **At the ground she digs** (`dig_down`): the near edge of the cubes is 0.070 blocks (medium), 0.042 (small) ahead of her middle; before 2.25 (1.73) nothing of her but the jaws' tips goes below the floor, after it her front feet reach into the hole.
 
