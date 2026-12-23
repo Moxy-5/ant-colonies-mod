@@ -308,7 +308,7 @@ def fidelity(take, made):
 
 def slide(take, made):
     """A walk or a turn: the most a foot that is down strays from its spot of the ground (units), and the fewest feet that are down."""
-    note = {w.split()[0]: float(w.split()[1]) for w in made.get('timeline', {}).values()}
+    note = {w.split()[0]: float(w.split()[1]) for w in made.get('timeline', {}).values() if not w.startswith('mark')}
     if 'stride' not in note and 'turn' not in note:
         return None
     m, pts = marks(take.ant)
@@ -1323,6 +1323,25 @@ def egg_take(name):
     return Take(w.a, lambda t: pose_at(t)['nurse'], 3.3, start=6.85, anchor=there(w.a, pose_at, 7.1))
 
 
+# The moments the game must know, as marks in the clip's own timeline (Clips.Mark; DriverClips.java reads them): seconds of the clip. A clip made
+# elsewhere (driver_ants_nest_moves.py, driver_ants_care.py) brings its own along as take.marks.
+MARKS = {('medium', 'dig'): {'break': 2.25}, ('small', 'dig'): {'break': 1.73}, ('soldier', 'dig'): {'break': 3.20}, ('*', 'load'): {'up': 2.75}, ('*', 'drop'): {'go': .65}, ('*', 'drop_wipe'): {'go': 2.13},
+         ('*', 'pull'): {'up': 3.42}, ('small', 'feed'): {'give': 2.15}, ('queen', 'lay'): {'out': 2.75}, ('small', 'egg_take'): {'has': 2.70}}
+
+
+def marked(who, name, take, made):
+    for m, at in {**MARKS.get((who, name), MARKS.get(('*', name), {})), **getattr(take, 'marks', {})}.items():
+        made.setdefault('timeline', {})[f'{at:g}'] = f'mark {m} 0 0 0'
+    return dict(sorted(made.items(), key=lambda q: ('loop', 'animation_length', 'timeline', 'bones').index(q[0])))
+
+
+# --- life in the nest: clips made without a film, each file its own ---
+import driver_ants_care as care  # noqa: E402
+import driver_ants_nest_moves as nm  # noqa: E402
+
+LATE = [nm, care]
+
+
 # --- making them -------------------------------------------------------------------------------------------------------
 def all_clips():
     return list(MAKERS)
@@ -1331,7 +1350,7 @@ def all_clips():
 def make(job):
     who, name = job
     take = MAKERS[job](who)
-    made = take.clip()
+    made = marked(who, name, take, take.clip())
     keys = sum(len(c) for b in made['bones'].values() for c in b.values())
     return who, name, made, fidelity(take, made), keys, slide(take, made)
 
@@ -1435,6 +1454,10 @@ def draft(where):
                 data = json.dumps({**json.loads(data), 'checks': checks(who)}, indent=1).encode('utf-8')
             (ASSETS / rel).write_bytes(data)
     print('never commit these')
+
+
+for part_ in LATE:
+    part_.sign_up(sys.modules[__name__])
 
 
 def main(argv):

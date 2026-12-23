@@ -11,7 +11,7 @@ For the programmers of part 1 (bodies), part 3 (cubes) and part 4 (home). The ta
 - S, M, So, Q: small, medium, soldier, queen.
 - **"Middle"** is the entity's own place (x, z).
 
-The files: `savanna/src/main/resources/assets/antcolonies/animations/entity/driver_ant_<name>.animation.json`, for `small` (59 clips), `medium` (56), `soldier` (52), `queen` (6), `grub` (5), `grub_mature` (7), `grub_hatchling` (2).
+The files: `savanna/src/main/resources/assets/antcolonies/animations/entity/driver_ant_<name>.animation.json`, for `small` (77 clips), `medium` (74), `soldier` (62), `queen` (8), `grub` (6), `grub_mature` (7), `grub_hatchling` (2).
 
 ## Making them again, and checking them
 
@@ -184,6 +184,42 @@ The same with food instead of a grub: the ants' clips fit, the food needs a neck
 
 No nurse near: the queen still lays, and the egg waits.
 
+### Life in the nest (23 December, made for `nest-plan.md`)
+
+Not from a film: made in `tools/driver_ants_nest_moves.py`, those for the nurses in `tools/driver_ants_care.py`; `python tools/driver_ants_nest_films.py clips OUT.mp4` films them all, `life OUT.mp4` a scene in the room. Look a clip up with `DriverClips.or(ant, wanted, standIn)` and its moments with `DriverClips.at`; the moments are marks in the clip files, so no seconds are typed in Java.
+
+| Clip | Who: seconds | | Reason to play | What happens, before and after |
+|---|---|---|---|---|
+| `dig_down` | M 3.95, S 2.87 | loop | a digger on a slope, the cubes lie in the ground before her feet | the swipe, struck down: feels the ground, bites into it 0.95 (S 0.79), nose down and back end up, **the cubes break at 2.25 (S 1.73)**, and she reaches down into the hole. Mark `break`. Then a step. Before the break her front feet press up to 0.11 of a pixel into the floor |
+| `pick_up` | S, M, So 1.4 | once | a crumb lies before her jaws, and they are empty | two touches of the feelers, **jaws shut on it at 0.60** (mark `up`), the head comes up too far, sinks under the weight, a foot stands anew. Ends as `carry` holds her head: then walk with `carry` |
+| `lay_down` | S, M, So 2.35 | once | she is back with food and her feelers reach the brood | a feeler finds the grub 0.22, she lowers the crumb, **lets go at 0.80** (mark `go`), pushes it a little nearer with shut jaws 1.40, touches the grub twice more 1.52 to 1.88. Ends standing |
+| `press` | S, M 5.4 | loop | she is one of those round the queen, and stands at her side | quite still, brow against the queen; the back end breathes, once a feeler slips and is laid back. All `press` clips begin and end in this pose |
+| `press_feel` | S, M 2.7 | once | she has just come to the queen, or the queen moved | one feeler goes up her side in small touches, the head follows. Then `press` |
+| `press_clean` | S, M 4.25 | once | the queen has laid, or nobody has cleaned this side for a minute or two | short upward strokes with the mouth: three, two, one long one. Then `press` |
+| `press_foot` | S, M 3.75 | once | a sister pushes in beside her, **on her left** | gives way, lays a front foot on the queen, it slips 1.1 to 1.3, the second time it holds 1.66 to 3.0, and she takes it down. Then `press` |
+| `pass_loaded` | S, M, So 0.95 | once, **head only**, over the walk | she carries something, and one comes toward her, close by on her left | jaws stay on the load; only the near feeler goes out, touches at 0.35 to 0.44, and comes back |
+| `pass_smell` | S, M, So 1.4 | once, **head only**, over the walk | the same meeting, for the one with empty jaws | touches at the same time, then her head stays turned after the food until 0.95, and she walks on |
+| `feed_mouth` | S, M 3.8 | once | a hungry grub, and nothing to lay down for it (`feed` is with a crumb) | feelers sweep over the grub, it lifts its head, **mouth on mouth from 1.05 to 2.87**, a small jerk back. Begins and ends standing. Start both on one tick |
+| `feed_mouth_grub` | `grub` 3.8 | once | the grub's half of it | lifts its head to her, small uneven pulls while it drinks, two swallows run down it, and it sinks back. Begins and ends in its `idle` |
+| `egg_carry` | S 1.92, M 2.88 | loop, **head only**, over the walk | she carries an egg, not food | the egg held high and close, the feelers folded round it. One play is 8 strides |
+| `egg_turn` | S, M 3.5 | once | a nurse at the eggs with nothing to carry: now and then | feels the egg, **has it at 0.88** (mark `up`), lifts and turns it, **puts it down at 1.90** (mark `go`), begins to go, and feels it a second time |
+| `groom_sister` | S, M 4.8 | once | nothing else to do, and one stands still beside her | feeler tips close together at her jaws, uneven licks along the other one's head |
+| `groomed` | S, M, So 5.25 | once | the other half: she is the one being cleaned | sinks a little and keeps quite still, a feeler gives under the licks. Start `groom_sister` 0.25 after it |
+| `doze_down` | S, M, So 2.35 | once | long nothing to do, in the room, nobody near who pushes | feelers fold, the body sinks. Then `doze` |
+| `doze` | S, M, So 7.2 | loop | she sleeps | flat on the ground, knees high; a slow breath, once a feeler quivers |
+| `wake_other` | S, M 2.95 | once | one lies asleep in her way, or work has come | feels, waits, **strikes harder at 1.40** (mark `touch`), and waits for an answer |
+| `wake_up` | S, M, So 2.65 | once | she slept and was touched (at the other one's `touch`), or a foe is in the nest | one feeler answers at 0.30, then the head, then the legs. Ends standing |
+| `notice_l`, `notice_r` | So 2.85 | once | a soldier at rest: somebody goes by on that side | a feeler, then only her head turns, 33 degrees, stays, and turns back |
+| `touched_l`, `touched_r` | Q 3.4 | once | somebody touched the queen's head or front legs on that side; not more than once in half a minute | the near feeler goes out and comes down beside the little one, then slowly the heavy head turns. Ends in `idle` |
+
+**The two head-only meetings need a line in `DriverAnt.greets()`:** it now plays `greet_pass`, and nothing when her jaws are full. Wanted: `pass_loaded` if her jaws are full; `pass_smell` if the other one's are and hers are not; else `greet_pass`.
+
+**The queen lying and breathing** is her `idle`, **laying with the nurse who takes the egg** is `lay` with the small one's `egg_take`: both were there already and are kept. **The queen being fed was left out on purpose:** nobody has ever seen workers of army ants feed her.
+
+**A soldier's load** has to be about 7 units wide (twice a worker's crumb for her size) or it hangs between her open jaws and touches neither.
+
+**The grub's own clip shows only where a grub is drawn as an entity of its own.** If the brood heap draws its grubs together, play `feed_mouth` at one that lifts its head, or leave the clip out there.
+
 ## 3. Who stands where
 
 From `stands`. Each row counts from the **first** ant's middle and heading. "Turned" is how far the second one's heading is turned to the first one's right.
@@ -206,6 +242,25 @@ From `stands`. Each row counts from the **first** ant's middle and heading. "Tur
 - **The load lies on the leader's own place and heading;** its clip puts it under her. Move the load with her.
 - **Size of the grubs in these scenes:** `grub_mature` drawn at 0.5 (0.112 blocks long), `grub` at 0.56 (0.079). At another size the jaws miss it.
 - `greet_pass` is not in the tool. In the film, at the touch: the other one is 0.13 to 0.09 ahead and 0.11 to 0.12 to her left, heads opposite, both walking at the film's pace.
+
+**At the queen's side** (`press*`): the ant faces the queen's middle line at a right angle, best from 0.50 to 0.60 blocks **behind the queen's middle**, good to 0.75, on either side of her. Her own middle is **0.179 blocks (medium), 0.161 (small)** from that line. The clips follow the queen's round side there; nearer her head or tail she is thinner and they do not reach her.
+
+**At a crumb:** `pick_up` finds it 0.105 blocks ahead of a medium one's middle, 0.062 of a small one's, 0.215 of a soldier's; `lay_down` leaves it 0.094, 0.056 and 0.197 ahead. The grub she feels for in `lay_down` lies just beyond: its near side 0.123 (M), 0.073 (S), 0.244 (So) ahead. The bone `carry` is a little nearer to her than the crumb lies (0.101, 0.061, 0.207): handed over at the mark, the crumb jumps by a tenth of a pixel, which nobody sees.
+
+**Two of them in the room.** Each row counts from the middle and heading of the first, whose clip is named first; the second stands on her **left** and faces her, turned 90 degrees to the right.
+
+| Scene | First | Second | Ahead of the first | To her left |
+|---|---|---|---|---|
+| `groomed`, `groom_sister` | medium | medium | 0.040 | 0.110 |
+| | medium | small | 0.040 | 0.073 |
+| `wake_up`, `wake_other` | small | small, medium | 0.031 | 0.071, 0.114 |
+| | medium | small, medium | 0.042 | 0.087, 0.130 |
+| | soldier | small, medium | 0.077 | 0.111, 0.154 |
+| `touched_l` | queen | small | 0.61 | 0.126 |
+
+`touched_r` is the same on her right. `pass_*`: both walk, heads opposite, the other one's middle line 0.12 to the left (a medium and a small one; nearer, their legs go through each other). `feed_mouth`: the grub, drawn at 0.56 as for `feed`, 0.100 (S) or 0.131 (M) straight ahead of the nurse, turned 196 degrees to her right. `egg_turn`: the egg lies lengthwise, its middle 0.078 (S) or 0.115 (M) ahead, the size it has in `lay`; in `egg_carry` its middle is 0.011 (S) or 0.002 (M) before the bone `carry`.
+
+**At the ground she digs** (`dig_down`): the near edge of the cubes is 0.070 blocks (medium), 0.042 (small) ahead of her middle; before 2.25 (1.73) nothing of her but the jaws' tips goes below the floor, after it her front feet reach into the hole.
 
 **At the wall:**
 
@@ -233,7 +288,7 @@ In the film (medium, a tunnel 8 pixels wide), counted from the wall: the digger 
 
 **Other things that appear or go.** The clod on her head for `dig_shake` (in the film it lands 0.3 after the cubes break). The crumb of food at the nurse's `carry` from the start of `feed`, the grub's from 2.15, gone at 3.05. The egg from 1.8 to 2.75 in `lay`, then at the nurse's `carry` from 2.7 in `egg_take`. The blade of grass of the bite film is only for the film.
 
-**The seconds.** The shared `Clips` can read marks out of a clip (`mark <name> x y z` in its timeline), so that Java need not repeat them. These clips have none yet: until then the seconds of section 2 are typed by hand, and must follow when a clip is made anew.
+**The seconds.** The moments the game needs are marks in the clips themselves (`MARKS` in the tool): `break` in `dig` and `dig_down`, `up` in `load`, `pull` and `pick_up`, `go` in `drop`, `drop_wipe` and `lay_down`, `up` and `go` in `egg_turn`, `touch` in `wake_other`, `give` in `feed`, `out` in `lay`, `has` in `egg_take`. `DriverClips.at` gives them in ticks, the 3 ticks of blend counted. Do not type seconds into Java.
 
 **Move her between clips.** A clip never moves the entity. Where its first or last frame stands off her middle, walk her in to there. At the end move the entity by the end's offset, spread evenly over the 3 ticks of the blend into the next clip, or she slides back:
 
@@ -277,6 +332,11 @@ These are slow. Part 1 found that a walking ant's motion is dropped below 0.003 
 
 **Our picks, free to change:** the swipe itself (borrowed from Saharan silver ants), its six strokes a second, the cubes a swipe (1, 2 and 4), all timings, the fourth stroke for the small one's cube (the fifth for the medium one) and her 1.2 times quicker dig, the soldier's whole way of digging, the queen's death, the walks with legs gone, the feeler held by the grub, two ants for one grub, the egg's size, health "under a third" for the limp.
 
+**Life in the nest: what is seen on real ants, and what is ours.**
+- *Seen:* army ants crowd tightly round the queen and lick and stroke her, mostly on the belly (Schneirla 1944, Rettenmeyer 1963, on *Eciton*); the one who is cleaned keeps quite still, and the cleaner holds her feeler tips by her jaws (Nilsson-Moller 2018); sleeping ants fold their feelers and draw in their jaws, sleep in short naps, sometimes quiver, and are woken by others who bump into them (Cassill 2009, fire ants); eggs are carried in the jaws' tips.
+- *Borrowed:* feeding a grub from mouth to mouth is known from fire ants (Cassill and Tschinkel 1995). The grubs of army ants get bits of prey, so `feed` with its crumb is the truer one.
+- *Ours:* all timings; the slipping foot in `press_foot`; the feelers of the loaded one and the look back after the food; the second look at the egg; waking a sister on purpose; the soldier who only turns her head; the queen turning her head when touched; laying food down beside the grubs and pushing it nearer.
+
 **Not checked:**
 - **Nothing on this page has been seen in the running game.** The clips were compared with the films offline.
 - **The digging of the small worker and of the soldier is new and the user has not approved it.** Only the medium one's film is approved.
@@ -287,7 +347,7 @@ These are slow. Part 1 found that a walking ant's motion is dropped below 0.003 
 
 **Not decided:**
 - **Two ants of other lengths.** Part 1 gives every ant her own length (medium 4.4 to 9.0 mm, small 3.0 to 4.8). The table in section 3 is true for 6.08 and 3.54 only; for others the feelers miss.
-- Meetings of two medium ones, two small ones, or a soldier: only `greet_pass` exists for a soldier, and `greet` fits only a medium with a small one.
+- Meetings of two medium ones, two small ones, or a soldier: only the passing ones (`greet_pass`, `pass_loaded`, `pass_smell`) exist for a soldier, and `greet` fits only a medium with a small one.
 - Which cube a small digger takes first, and how she gets at the upper row; which four cubes the soldier's chunk is.
 - How the feeler of `greet_pass` meets the other one at the game's walking speed; the film's is about a quarter of it.
 - Clips for the egg, the pupa and the pale young ant: there are none.
