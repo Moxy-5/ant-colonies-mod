@@ -66,7 +66,7 @@ class Show:
         for n in ('small', 'medium', 'soldier'):             # what they do on the ground
             poses[n] = dict(poses[n], **clip_frames(n, ('idle', 'walk', 'walk_fast'), 24))
         self.data = {'w': size[0], 'h': size[1], 'ss': ss, 'models': {n: model(n) for n in ('small', 'medium', 'soldier', 'grub', 'queen')}, 'poses': poses, 'room_for': room,
-                     'slots': data.get('slots', []), 'roots': data.get('roots', []), 'motion': data.get('motion', {}), 'walks': data.get('walks', []), 'room': data.get('room'), **more}
+                     'slots': data.get('slots', []), 'roots': data.get('roots', []), 'motion': data.get('motion', {}), 'walks': data.get('walks', {}), 'room': data.get('room'), **more}
 
     def __enter__(self):
         self.tmp = tempfile.mkdtemp(prefix='curtain_')
@@ -105,21 +105,40 @@ class Show:
         return [Image.open(io.BytesIO(j)).convert('RGB') for j in self.jpegs(act, arg, cams)]
 
 
+def four(show, ms):
+    """Four moments in one picture, each (act, told, cameras, words)."""
+    w, h = show.size[0] // 2, show.size[1] // 2
+    ims = [label(show.pictures(*m[:3])[0].resize((w, h), Image.LANCZOS), m[3]) for m in ms]
+    im = Image.new('RGB', (w * 2, h * 2))
+    for i, p in enumerate(ims):
+        im.paste(p, (i % 2 * w, i // 2 * h))
+    ImageDraw.Draw(im).line([(w, 0), (w, 2 * h)], fill=(20, 16, 13), width=4)
+    ImageDraw.Draw(im).line([(0, h), (2 * w, h)], fill=(20, 16, 13), width=4)
+    b = io.BytesIO()
+    im.save(b, 'JPEG', quality=95)
+    return b.getvalue()
+
+
 def film(show, out, seconds, moment, words=None, fps=30):
     """moment(t) -> (act, arg, [camera]); words(t) -> a line at the lower edge."""
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', str(fps), '-i', '-', '-c:v', 'libx264', '-crf', '19', '-preset', 'medium',
+    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', str(fps), '-i', '-', '-vf', f'scale={show.size[0]}:{show.size[1]}:flags=lanczos',
+                           '-c:v', 'libx264', '-crf', '19', '-preset', 'medium',
                            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out)], stdin=subprocess.PIPE)
     f = cf.font(22)
     for i in range(round(seconds * fps)):
         t = i / fps
-        j = show.jpegs(*moment(t))[0]
+        m = moment(t)
         w = words(t) if words else None
+        if isinstance(m, list):                         # several at once: four windows
+            j = four(show, m)
+            ff.stdin.write(j)
+            continue
+        j = show.jpegs(*m)[0]
         if w:
             im = Image.open(io.BytesIO(j)).convert('RGB')
-            if im.size != tuple(show.size):
-                im = im.resize(show.size, Image.LANCZOS)
+            im = im if im.size == tuple(show.size) else im.resize(show.size, Image.LANCZOS)
             d = ImageDraw.Draw(im)
             h = show.size[1]
             d.rectangle([0, h - 36, 26 + d.textlength(w, font=f), h], fill=(20, 16, 13))
@@ -177,15 +196,91 @@ def sheet(ims, out, cols=2):
     im.save(out, quality=92)
 
 
-def still(out, n=None, views=VIEWS, t=1.0, size=(960, 640), **more):
-    data = json.loads(DATA.read_text(encoding='utf-8'))
+def still(out, n=None, views=None, t=1.0, size=(960, 640), **more):
+    data, views = json.loads(DATA.read_text(encoding='utf-8')), views or VIEWS
     with Show(data, size, ss=2, **more) as s:
-        lamp = {'lamp': [.6, 1.9, 3.2, 8]}
+        lamp = {'lamp': LAMP}
         ims = [s.pictures('day', {'t': t, 'n': n or len(data['slots'])}, [dict(v, **lamp)])[0].resize(size, Image.LANCZOS) for v in views.values()]
     sheet(ims, out)
+
+
+LAMP = [-1.2, 2.4, 3.0, 18]
+
+
+def ease(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def way(keys, t):
+    """A camera on its way: keys (second, from, to, fov), a smooth curve through them (each stretch leaves as the last one came in)."""
+    ks = [(k[0], [*k[1], *k[2], k[3]]) for k in keys]
+    if t <= ks[0][0]:
+        v = ks[0][1]
+    elif t >= ks[-1][0]:
+        v = ks[-1][1]
+    else:
+        i = max(j for j in range(len(ks) - 1) if ks[j][0] <= t)
+        (a, p), (b, q) = ks[i], ks[i + 1]
+
+        def slope(j):
+            if j in (0, len(ks) - 1):
+                return [0.0] * 7
+            (x, u), (y, w) = ks[j - 1], ks[j + 1]
+            return [(n - m) / (y - x) for m, n in zip(u, w)]
+        h, m0, m1 = b - a, slope(i), slope(i + 1)
+        x = (t - a) / h
+        v = [(2 * x ** 3 - 3 * x * x + 1) * p[k] + (x ** 3 - 2 * x * x + x) * h * m0[k] + (3 * x * x - 2 * x ** 3) * q[k] + (x ** 3 - x * x) * h * m1[k] for k in range(7)]
+    return {'from': v[:3], 'to': v[3:6], 'fov': v[6], 'lamp': LAMP}
+
+
+DAY = [(0, [.9, 1.45, 5.9], [0, 1.0, 0], 34), (2.0, [.9, 1.45, 5.75], [0, 1.0, 0], 34), (8.5, [-.35, 1.30, 2.6], [0, 1.12, 0], 40), (13.0, [-.22, 1.22, 1.22], [0, 1.18, 0], 44),
+       (18.5, [.36, 1.12, .86], [.06, 1.10, .05], 44), (22.0, [.40, 1.10, .80], [.10, 1.08, .05], 44)]
+
+
+def data_():
+    return json.loads(DATA.read_text(encoding='utf-8'))
+
+
+def moments(name, n):
+    """What each film shows at second t: (act, what it is told, [camera])."""
+    if name == 'day':                                   # somebody comes close: at 12 s the curtain feels it, and a shiver goes through
+        return 22.0, lambda t: ('day', {'t': t, 'n': n, 'shiver': {'t': 13.2, 'at': [-.25, 1.2, .7]}}, [way(DAY, t)]), None
+
+
+    if name == 'thickness':                             # the same curtain with 100, 250, 500 and 1,000 ants: each alone, far and near, then all four
+        ns, each = (100, 250, 500, 1000), 6.0
+
+        def moment(t):
+            if t < each * 4:
+                i = int(t / each)
+                u = t - i * each
+                k = ease((u - 1.2) / 3.4)
+                c = way([(0, [.7, 1.3, 3.9], [0, 1.02, 0], 38), (1.2, [.62, 1.3, 3.7], [0, 1.02, 0], 38), (4.8, [.3, 1.2, 1.45], [0, 1.2, 0], 42), (6, [.27, 1.2, 1.38], [0, 1.2, 0], 42)], u)
+                return 'day', {'t': t, 'n': ns[i]}, [c]
+            c = dict(way([(0, [.75, 1.3, 3.3], [0, 1.02, 0], 38), (8, [-.75, 1.3, 3.3], [0, 1.02, 0], 38)], t - each * 4))
+            return [('day', {'t': t, 'n': k}, [c], f'{k:,} ants') for k in ns]
+        return each * 4 + 8, moment, lambda t: f'{ns[int(t / each)]:,} ants' if t < each * 4 else None
+
+
+def make(name, n=1000, size=(1280, 720), at=None, out=None):
+    seconds, moment, words = moments(name, n)
+    with Show(data_(), size, ss=1.5) as s:
+        if at:                                          # only some moments, on one sheet
+            def one(t):
+                m = moment(t)
+                p = Image.open(io.BytesIO(four(s, m))) if isinstance(m, list) else s.pictures(*m)[0]
+                return label(p.convert('RGB').resize((size[0] // 2, size[1] // 2), Image.LANCZOS), f'{t:g} s')
+            sheet([one(t) for t in at], out, 3)
+        else:
+            film(s, out or FILMS / f'curtain_{name}.mp4', seconds, moment, words)
 
 
 if __name__ == '__main__':
     what = sys.argv[1]
     if what == 'still':
         still(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else None)
+    elif what == 'moments':                             # moments day OUT.jpg 0 2 4 ...
+        make(sys.argv[2], at=[float(v) for v in sys.argv[4:]], out=sys.argv[3])
+    else:
+        make(what, out=sys.argv[2] if len(sys.argv) > 2 else None)

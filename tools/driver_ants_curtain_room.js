@@ -37,11 +37,10 @@ else{
  const beam=(a,b,w,t)=>{const A=new V3(...a),B=new V3(...b),d=B.clone().sub(A),len=d.length();d.normalize();const x=new V3(0,0,1).cross(d).normalize(),z=d.clone().cross(x);
   const c=(e,s,f)=>A.clone().addScaledVector(d,e*(len+w*.35)).addScaledVector(x,s*w/2).addScaledVector(z,f*w/2).toArray();
   for(const [s1,f1,s2,f2,n,sh] of [[-1,1,1,1,z,.88],[1,1,1,-1,x,.7],[1,-1,-1,-1,z.clone().negate(),.88],[-1,-1,-1,1,x.clone().negate(),.7]])
-   quads(RP,RN,RU,RC,[c(0,s1,f1),c(0,s2,f2),c(1,s2,f2),c(1,s1,f1)],n.toArray(),[[t,0],[t+w/4,0],[t+w/4,len/4],[t,len/4]],[sh,sh,sh,sh]);
+   quads(RP,RN,RU,RC,[c(0,s1,f1),c(0,s2,f2),c(1,s2,f2),c(1,s1,f1)],n.toArray(),[[t,0],[t+w/2,0],[t+w/2,len/2],[t,len/2]],[sh,sh,sh,sh]);
   quads(RP,RN,RU,RC,[c(1,-1,1),c(1,1,1),c(1,1,-1),c(1,-1,-1)],d.toArray(),[[t,0],[t+w/4,0],[t+w/4,w/4],[t,w/4]],[.6,.6,.6,.6]);};
- for(const [q,rt] of D.roots.entries())rt.points.forEach((p,i)=>{const o=rt.points[i+1];if(o){const w=rt.width*(1-.55*i/rt.points.length);beam(p,o,w,q*.13+i*.07);
-   if(i>2&&noise(q,i,3)>.62){const e=[p[0]+(noise(q,i,1)-.5)*.3,p[1]-.10-.1*noise(q,i,2),p[2]+(noise(q,i,4)-.5)*.3];beam(p,e,w*.5,.3);}}});
- const rnd=seeded(77);for(let n=0;n<34;n++){const side=rnd()<.5?-1:1;let p=[side*(1.05+rnd()*.95),2.02,-1.2+rnd()*2.6],dx=0,dz=0;const L=3+Math.floor(rnd()*8),w=.014+rnd()*.02;
-  for(let i=0;i<L;i++){dx=dx*.7+(rnd()-.5)*.09;dz=dz*.7+(rnd()-.5)*.09;const q=[p[0]+dx,p[1]-.075,p[2]+dz];beam(p,q,w*(1-i/L*.5),rnd());p=q;}}
- meshOf(RP,RN,RU,RC,soilTex([[201,176,133,.4],[184,156,113,.3],[218,196,154,.2],[164,134,94,.1]],31));
+ D.roots.forEach((q,i)=>beam(q.from,q.to,q.thick,i*.07));
+ const rnd=seeded(77);for(let n=0;n<30;n++){const side=rnd()<.5?-1:1;let p=[side*(1.15+rnd()*.75),2.02,-1.2+rnd()*2.3],dx=0,dz=0;const L=3+Math.floor(rnd()*8),w=.014+rnd()*.02;
+  for(let i=0;i<L;i++){dx=dx*.6+(rnd()-.5)*.055;dz=dz*.6+(rnd()-.5)*.055;const q=[p[0]+dx,p[1]-.075,p[2]+dz];beam(p,q,w*(1-i/L*.5),rnd());p=q;}}
+ meshOf(RP,RN,RU,RC,soilTex([[150,124,86,.34],[132,107,72,.26],[166,141,101,.2],[112,88,58,.14],[182,158,118,.06]],31));
 }

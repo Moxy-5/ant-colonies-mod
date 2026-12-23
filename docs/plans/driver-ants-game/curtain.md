@@ -1,26 +1,75 @@
 # The living curtain: how it looks and moves
 
-The file is `savanna/src/main/resources/assets/antcolonies/driver_ants/curtain.json`, written by `python tools/driver_ants_curtain.py` (about a minute). Never edit it by hand.
-Films and pictures: `python tools/driver_ants_curtain_film.py still OUT.jpg [how many ants]`.
+Made on the night of 23 December 2026 while the user slept. Only the look: no Java here. The game part is the session "Living curtain 2" (branch `driver-ants-curtain`).
+What the user asked for: "make it look really good and realistic to the mod it doesnt have to be all real ants they can just be effects like the bees for now ... my goal is for it to look good in minecraft".
 
-**First rough version (23 December, 02:35).** The format below will stay; numbers, poses and the shape will still change.
+| Command | What it does |
+|---|---|
+| `python tools/driver_ants_curtain.py` | grows the curtain and writes `savanna/src/main/resources/assets/antcolonies/driver_ants/curtain.json` (one to two minutes) |
+| `... again` | the ants of the last run, with the poses, the light, the climbers and the numbers of the movement made anew |
+| `... check` | looks the file over: order, claws in empty air, bodies in each other |
+| `... poses OUT.png` | every pose from her back and from her side |
+| `python tools/driver_ants_curtain_film.py day` | a film (`day`, `thickness`, `close`) into `Blockbench/Driver-ant-films/films/` |
+| `... still OUT.jpg [n]`, `... moments day OUT.jpg 0 5 12` | single pictures |
+
+Never edit the file by hand.
+
+## What is true and what is a pick
+
+**Read** (Schneirla 1971 and Rettenmeyer 1963 in [Anderson, Theraulaz and Deneubourg 2002](https://www.carlanderson.ai/PAPERS/selfassemblages.pdf); [Bochynek and others 2021](https://arxiv.org/abs/2110.09017); all of *Eciton*, the American army ants, not of driver ants):
+- They hook the claws of their feet into each other's legs and bodies, in chains side by side, which grow together into one mass, a cone.
+- **Those on the outside mostly hang head down**: new ones come from the top, run down over the others and hook on at the lower end.
+- Bigger workers are more on the outside, small ones and brood inside. A stretched ant goes stiff; only her feelers move.
+- It grows from the outside. Disturbed, it comes apart at once.
+
+**Seen** in Daniel Kronauer's film of a dug-up driver ant nest (youtube 34ohTc-wykk, 2:20 to 2:50): a black mass in streaks among pale hanging roots, red-brown soil, white brood in it. The pale roots and the brood are what makes the black readable, so both are here.
+
+**Picks (Claude's):** the shape, the sizes in it (about 6 in 10 medium, 3 in 10 small, 7 in 100 soldiers), about 3 in 100 grubs, a few ants under the roof around the rim, every pose, all the numbers of the movement, the shiver.
 
 ## The file
 
 | Key | What |
 |---|---|
-| `unit` | blocks in one pixel of the model file, for each size (the films' and the game's sizes) |
+| `unit` | blocks in one pixel of the model file, for each size |
 | `slots` | who hangs where, **in the order to draw them**: the first n are always a whole curtain, and `holds` only names earlier ones |
-| `poses` | `poses[size][pose]`: `seconds`, `loop`, `holds` (the claws that hold in this pose, the ant's own left and right), `frames`: evenly spaced, `{bone: [rx, ry, rz, px, py, pz]}` as in a clip file; a bone that is not named has all zeros |
-| `roof` | the height of the roof the topmost ants hold on to: 2.0 |
-| `roots` | the hanging roots they hang on: `points` (blocks) and `width` (blocks at the top, thinner below). Ants hold them, so draw them |
-| `motion` | the numbers of the sway, the breath and the shiver (below) |
+| `poses` | `poses[size][pose]`: `seconds`, `loop`, `holds` (the claws that hold in this pose, her own left and right), `frames`: evenly spaced, `{bone: [rx, ry, rz, px, py, pz]}` as in a clip file; a bone that is not named has all zeros |
+| `walks` | for 100, 250, 500 and 1,000 ants: those who climb about over the others. `path`: closed, evenly in time, `[x, y, z, qx, qy, qz, qw]`; `seconds` for one round; `steps`: how many loops of the pose `climb` go into one round, so that the claws do not slide |
+| `roots` | the hanging roots they hang on, straight pieces: `from`, `to`, `thick` (blocks) |
+| `roof` | the height the topmost ants hold on to: 2.0 |
+| `motion` | the numbers of the movement (below) |
 | `counts` | the numbers of ants that `open` is worked out for |
+| `check` | where a few bones' turning points lie in the first frame of their pose, for a test |
 
-A slot: `size` (`small`, `medium`, `soldier`, and also `grub`: white brood held in the mass), `pose`, `at`, `turn`, `holds` (empty: she holds on to the roof or a root), `layer`, `phase` (0 to 1, times the pose's `seconds`), and
+A slot: `size` (`small`, `medium`, `soldier`, and `grub`: brood held in the mass), `pose`, `at`, `turn`, `holds` (empty: she holds the roof or a root), `layer`, `phase` (0 to 1, times the pose's `seconds`), and
 `open`: how much light gets in to her (0 to 1), one number for each of `counts` (null: she is not there yet).
 
-**Where a point of the model goes:** `at + turn * (unit[size] * p)`, with `p` in pixels as GeckoLib has it once the model is baked: the `.geo.json`'s x with its sign turned round, y up, her head towards -z, feet at y = 0.
-So in the game: move to `at`, turn by `turn`, scale so that one model pixel is `unit[size]` blocks, draw. No extra half turn.
+**Where a point of the model goes:** `at + turn * (unit[size] * p)`, `p` in pixels as one sees the model (the `.geo.json`'s x with its sign turned round), y up, her head towards -z, feet at y = 0.
+A looping pose goes from its last frame back to its first; one that does not loop (`let_go`, `land`, `hook_on`) ends on its last frame.
 
-A looping pose goes from the last frame back to the first; one that does not loop (`let_go`, `land`, `hook_on`) ends on its last frame.
+## How it is made
+
+It **grows**, as a real one does. About fifteen "ropes" begin at the roof; the ones in the middle are the longest, and some end in a long thin chain. For each new ant the tool picks the rope that is the most behind, lets her slide in from outside until she touches
+somebody, tries the poses, and keeps the place where the most claws find a hold. She must hold on with two claws at least, one of them above her. That is why any first n are a whole curtain, and why nothing looks like a grid.
+An evenly spread grid had been tried before and looked like beads on strings.
+
+## Black on black
+
+The ants keep the colours the user chose. Four things together make the mass readable, most important first:
+
+1. **A shine that runs over the round body.** For the shine only, each corner of a box gets the direction it would have on a round body (out from the middle line of its part), not the flat one of its face. So every belly has a light streak along it and every head a soft spot.
+   In the game without a new shader: the white overlay, per corner (`OverlayTexture`, the row that flashes white, in steps of 1/20). The formula is in `tools/driver_ants_curtain_page.html`, `antMat`. Legs and thorax get about half of it.
+2. **Depth.** Her light times `1 - 0.7 * (1 - open)`: those deep inside are dark, those outside are light.
+3. **Pale roots and white brood** in it, and red-brown soil behind the gaps.
+4. **Legs along the body.** With the legs out to the sides the mass looked like a tangle of sticks. Folded along the chains, it reads as strands.
+
+## How it moves
+
+All of it hangs from the roof, so everything is 0 there and grows with `h`, the distance below the roof. The exact lines are in `tools/driver_ants_curtain_acts.js` (`carried`, `lean`, `shiver`, `pulled`).
+
+| | Why | What |
+|---|---|---|
+| each ant | she holds on and is tired | her pose's quiet loop, begun at her `phase`: one claw takes a new grip, the feelers sweep, the belly breathes |
+| sway | she hangs | `far * (h / 1.3)^1.6`, two slow waves that do not fit into each other, a little later from side to side |
+| breath | hundreds breathe and shift | the mass gets wider and narrower by a few hundredths, the wave going down it |
+| climbers | there is always somebody on her way | `walks` |
+| shiver | **somebody comes near or touches it** | from that place it runs through at `speed`: each trembles for `seconds`, and the whole mass draws itself in and up at once and lets itself down again over `slow` seconds |

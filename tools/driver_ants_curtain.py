@@ -17,8 +17,12 @@ draws it. A point of a model is at + turn * ((-x, y, z) * unit).
 """
 import json
 import math
+import pickle
 import random
 import sys
+import tempfile
+import time
+from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -78,7 +82,7 @@ class Hanger:
             a0, b0, c0 = sub(knee0, hip0), sub(foot0, knee0), sub(tip0, foot0)
             la, lb, lc = mk.vlen(a0), mk.vlen(b0), mk.vlen(c0)
             way = unit(sub(goal, hip))
-            ko, ku, kf = (knees or {}).get(k, (.8, .8, 0.0))
+            ko, ku, kf = (knees or {}).get(k, (1.0, .45, 0.0))
             pole = [s * ko, ku, -kf]
             # the last piece goes on where the shin points, bent a little to what it holds
             toe = way
@@ -130,33 +134,36 @@ def grip(t, a, b, home, over):
     return mixed(home, over, bump(t, a, b))
 
 
+UPRIGHT = {k: (.35, 1.0, 0.0) for k in LEGS}              # knees up, as she stands; hanging they lie along her
+
+
 # Every pose: seconds, frames, which claws hold ("free" ones may be in the air), and what she does at time t. The body lies along her own
 # axis; how she hangs in the room (head down, head up, across) is the slot's turn. The back is outwards, the claws reach in and along.
 def chain(t, T):                                        # stretched: hind claws hold the one above, front claws the one below
-    c = {'l1': (2.4, .6, 9.6), 'r1': (1.5, .3, 10.2), 'l2': (5.8, -.3, -1.6), 'r2': (5.2, -.5, 1.8), 'l3': (2.0, .6, -11.2), 'r3': (1.2, .3, -10.4)}
-    c['r2'] = grip(t, 2.6, 3.9, c['r2'], (7.6, 3.2, 3.4))
+    c = {'l1': (2.2, .6, 9.4), 'r1': (1.6, .3, 10.0), 'l2': (3.3, -.6, -5.4), 'r2': (3.5, -.6, 5.0), 'l3': (1.9, .6, -11.0), 'r3': (1.3, .3, -10.3)}
+    c['r2'] = grip(t, 2.6, 3.9, c['r2'], (5.6, 1.6, 7.0))
     b = wave(t, T, 2)
     return dict(claws=c, breath=.14 * b, belly=(3 * b, 2, 0), head=(-4, 3 * wave(t, T, 1), 0), jaws=6, **feel(t, T, .1, 2, 8, 10))
 
 
 def chain_side(t, T):                                   # the same, bent: one hind leg and one front leg do the holding, the others hook the neighbours
-    c = {'l1': (3.6, .2, 8.6), 'r1': (4.6, .4, 7.0), 'l2': (5.4, -.6, -3.2), 'r2': (6.4, -.2, -.4), 'l3': (.4, .4, -11.0), 'r3': (5.4, .2, -7.6)}
-    c['l2'] = grip(t, 4.2, 5.3, c['l2'], (7.4, 3.0, -.6))
+    c = {'l1': (3.0, .2, 8.4), 'r1': (3.6, .2, 6.8), 'l2': (3.1, -.6, -5.6), 'r2': (3.8, -.5, -4.4), 'l3': (.6, .4, -10.8), 'r3': (3.4, .0, -8.2)}
+    c['l2'] = grip(t, 4.2, 5.3, c['l2'], (5.6, 1.8, -2.4))
     b = wave(t, T, 2, .3)
     return dict(claws=c, breath=.14 * b, chest=(0, -7, 0), waist=(3, 6, 0), belly=(2 + 3 * b, 12, 0), head=(-6, -12 + 4 * wave(t, T, 1, .2), 5), jaws=8,
                 **feel(t, T, .5, 2, 9, 12))
 
 
 def hug(t, T):                                          # flat on the others, all six claws hooked in close by
-    c = {'l1': (3.8, -.6, 6.0), 'r1': (4.8, -.2, 4.6), 'l2': (4.8, -1.0, -.4), 'r2': (5.2, -.8, 1.0), 'l3': (4.4, -.5, -6.4), 'r3': (3.6, -.7, -7.4)}
-    c['r1'] = grip(t, 1.0, 2.1, c['r1'], (5.2, 2.8, 6.6))
+    c = {'l1': (2.9, -.8, 7.0), 'r1': (3.3, -.6, 5.6), 'l2': (3.2, -1.0, 4.4), 'r2': (3.4, -1.0, -4.2), 'l3': (2.8, -.6, -7.8), 'r3': (2.4, -.7, -8.6)}
+    c['r1'] = grip(t, 1.0, 2.1, c['r1'], (4.6, 2.0, 7.4))
     b = wave(t, T, 2, .1)
     return dict(claws=c, breath=.15 * b, belly=(4 + 3 * b, -4, 0), head=(-10, 6 + 4 * wave(t, T, 1, .4), 0), jaws=4, **feel(t, T, .3, 3, 9, 14, ((-6, 10), (-2, 6))))
 
 
 def hook(t, T):                                         # legs round the neighbours on both sides, the belly curled in between them
-    c = {'l1': (5.6, .2, 5.4), 'r1': (2.6, -.4, 7.6), 'l2': (6.6, .2, 1.4), 'r2': (5.6, -.8, -2.4), 'l3': (5.8, .6, -5.4), 'r3': (2.2, -.4, -9.2)}
-    c['l3'] = grip(t, 3.0, 4.2, c['l3'], (6.8, 3.4, -7.4))
+    c = {'l1': (4.2, .0, 6.4), 'r1': (2.4, -.4, 8.0), 'l2': (3.5, -.4, 5.0), 'r2': (3.3, -.8, -5.2), 'l3': (4.0, .4, -7.2), 'r3': (2.2, -.4, -9.2)}
+    c['l3'] = grip(t, 3.0, 4.2, c['l3'], (5.6, 2.4, -8.0))
     b = wave(t, T, 2, .6)
     return dict(claws=c, breath=.14 * b, chest=(0, 6, 0), waist=(6, -5, 0), belly=(16 + 3 * b, -12, 0), head=(-4, 14 + 3 * wave(t, T, 1), -4), jaws=10,
                 **feel(t, T, .8, 2, 10, 12))
@@ -169,9 +176,16 @@ def across(t, T):                                       # lies across two chains
     return dict(claws=c, breath=.14 * b, chest=(2, 4, 0), waist=(4, 0, 0), belly=(8 + 3 * b, 5, 0), head=(-8, 5 * wave(t, T, 1, .1), 0), jaws=8, **feel(t, T, .15, 3, 10, 14))
 
 
+def roof(t, T):                                         # under the roof, hanging by all six, as a fly does
+    c = {'l1': (4.6, 0, 6.2), 'r1': (5.0, 0, 5.2), 'l2': (6.4, 0, 1.0), 'r2': (6.0, 0, -.6), 'l3': (4.4, 0, -7.0), 'r3': (5.0, 0, -6.2)}
+    c['l1'] = grip(t, 2.0, 3.0, c['l1'], (5.0, 2.6, 7.6))
+    b = wave(t, T, 2)
+    return dict(claws=c, knees=UPRIGHT, breath=.14 * b, up=.1 * wave(t, T, 1), belly=(3 + 3 * b, 4, 0), head=(-4, 8 * wave(t, T, 1, .2), 0), jaws=6, **feel(t, T, .3, 3, 12, 16))
+
+
 def reach(t, T):                                        # at the lower edge: hangs by four, one front leg free and feeling for the next one
     c = {'l1': (3.4 + 1.2 * wave(t, T, 1), 1.0 + 2.2 * max(0, wave(t, T, 1, .1)), 9.0 + .8 * wave(t, T, 2, .2)), 'r1': (4.2, .6, 6.2),
-         'l2': (6.6, .4, -2.2), 'r2': (6.4, .2, -1.4), 'l3': (1.8, .4, -10.8), 'r3': (1.2, .4, -11.0)}
+         'l2': (3.6, -.4, -5.2), 'r2': (3.8, -.4, -4.6), 'l3': (1.8, .4, -10.8), 'r3': (1.2, .4, -11.0)}
     b = wave(t, T, 2, .2)
     return dict(claws=c, breath=.14 * b, chest=(5 + 3 * wave(t, T, 1, .3), 4 * wave(t, T, 1), 0), belly=(2 + 3 * b, 0, 0), head=(8 + 6 * wave(t, T, 1, .35), 8 * wave(t, T, 1, .1), 0),
                 jaws=12, **feel(t, T, .2, 3, 16, 20, ((14, 14), (14, 14))))
@@ -179,7 +193,7 @@ def reach(t, T):                                        # at the lower edge: han
 
 def tail(t, T):                                         # the last of a chain: two hind claws hold, the rest hangs loose
     s = wave(t, T, 1)
-    c = {'l1': (3.2 + .5 * s, .8, 6.4 + .5 * wave(t, T, 1, .3)), 'r1': (3.0 - .5 * s, .4, 7.0), 'l2': (4.4 + .4 * s, .4, 2.0), 'r2': (4.2 - .4 * s, .8, 2.8),
+    c = {'l1': (3.2 + .5 * s, .8, 6.4 + .5 * wave(t, T, 1, .3)), 'r1': (3.0 - .5 * s, .4, 7.0), 'l2': (3.8 + .4 * s, -.2, 3.6), 'r2': (4.0 - .4 * s, .2, -2.6),
          'l3': (1.0, .6, -11.2), 'r3': (1.6, .4, -10.8)}
     b = wave(t, T, 2, .5)
     return dict(claws=c, breath=.16 * b, chest=(3, 3 * s, 0), belly=(5 + 3 * b, 0, 0), waist=(2, -2 * s, 0), head=(6 + 5 * wave(t, T, 1, .4), 7 * wave(t, T, 1, .15), 0), jaws=14,
@@ -187,8 +201,8 @@ def tail(t, T):                                         # the last of a chain: t
 
 
 def guard(t, T):                                        # a soldier in the outside, her head up out of the mass and her jaws open
-    c = {'l1': (5.0, -.2, 5.6), 'r1': (5.2, -.4, 4.8), 'l2': (6.2, -.6, -.2), 'r2': (6.4, -.4, .6), 'l3': (4.0, -.4, -7.0), 'r3': (4.6, -.6, -6.4)}
-    c['l2'] = grip(t, 5.0, 6.1, c['l2'], (7.4, 3.0, 1.2))
+    c = {'l1': (3.8, -.4, 6.4), 'r1': (4.0, -.6, 5.6), 'l2': (4.2, -.8, 3.4), 'r2': (4.0, -.8, -4.0), 'l3': (3.2, -.4, -7.8), 'r3': (3.6, -.6, -7.2)}
+    c['l2'] = grip(t, 5.0, 6.1, c['l2'], (6.0, 2.0, 4.6))
     b = wave(t, T, 2)
     o = 30 + 5 * wave(t, T, 1, .2) - 16 * bump(t, 1.4, 1.9)
     return dict(claws=c, breath=.16 * b, chest=(9, 0, 0), belly=(5 + 2 * b, 0, 0), head=(16 + 3 * wave(t, T, 1), 10 * wave(t, T, 1, .3), 0), jaws=(o, o - 3),
@@ -207,7 +221,7 @@ def climb(t, T):                                        # over the others: three
             q = (ph - .62) / .38
             c[k] = (o + .5 * math.sin(math.pi * q), u + 2.0 * math.sin(math.pi * q), f - st * .5 + st * mk.ease(q))
     w = wave(t, T, 1)
-    return dict(claws=c, up=.15 * wave(t, T, 2), yaw=2.5 * w, chest=(0, -3 * w, 0), belly=(4, -4 * w, 0), head=(-6, -4 * w, 0), jaws=6,
+    return dict(claws=c, knees=UPRIGHT, up=.15 * wave(t, T, 2), yaw=2.5 * w, chest=(0, -3 * w, 0), belly=(4, -4 * w, 0), head=(-6, -4 * w, 0), jaws=6,
                 feelers=((-14 + 14 * w, 8 - 8 * w), (-14 - 14 * w, 8 + 8 * w)))
 
 
@@ -231,19 +245,19 @@ def let_go(t, T):                                       # front claws first, the
     held = chain(0, 7.2)['claws']
     c = {k: mixed(held[k], FALL[k], ramp(t, a, a + .16)) for k, a in (('l1', .10), ('r1', .16), ('r2', .24), ('l2', .28), ('r3', .40), ('l3', .44))}
     k = ramp(t, .1, .5)
-    return dict(claws=c, belly=(18 * k, 2 - 2 * k, 0), head=(-4 + 16 * k, 0, 0), jaws=6 + 16 * k, feelers=((8 + 22 * k, 18), (8 + 22 * k, 18)))
+    return dict(claws=c, knees={n: (1 - .65 * k, .45 + .55 * k, 0) for n in LEGS}, belly=(18 * k, 2 - 2 * k, 0), head=(-4 + 16 * k, 0, 0), jaws=6 + 16 * k, feelers=((8 + 22 * k, 18), (8 + 22 * k, 18)))
 
 
 def fall(t, T):                                         # legs spread, feelers up, treading the air
     c = {k: (o + .5 * wave(t, T, 1, i * .17), u + .9 * wave(t, T, 1, i * .17 + .2), f + .9 * wave(t, T, 1, i * .17)) for i, (k, (o, u, f)) in enumerate(FALL.items())}
-    return dict(claws=c, belly=(18 + 3 * wave(t, T), 0, 0), head=(12, 3 * wave(t, T, 1, .3), 0), jaws=22, feelers=((30, 18), (30, 18)))
+    return dict(claws=c, knees=UPRIGHT, belly=(18 + 3 * wave(t, T), 0, 0), head=(12, 3 * wave(t, T, 1, .3), 0), jaws=22, feelers=((30, 18), (30, 18)))
 
 
 def land(t, T):                                         # the legs take it, she sinks, comes up, and one feeler asks where she is
     k = ramp(t, 0, .10)
     c = {n: mixed(FALL[n], STAND[n], k) for n in LEGS}
     sink = -1.3 * k * (1 - ramp(t, .16, .55))
-    return dict(claws=c, up=sink + .3 * bump(t, .45, .8), belly=(18 * (1 - ramp(t, .1, .5)) - 4 * bump(t, .1, .4), 0, 0), head=(12 - 26 * bump(t, .02, .5) - 12 * ramp(t, .1, .5), 0, 0),
+    return dict(claws=c, knees=UPRIGHT, up=sink + .3 * bump(t, .45, .8), belly=(18 * (1 - ramp(t, .1, .5)) - 4 * bump(t, .1, .4), 0, 0), head=(12 - 26 * bump(t, .02, .5) - 12 * ramp(t, .1, .5), 0, 0),
                 jaws=22 - 16 * ramp(t, .2, .7), feelers=((30 - 34 * ramp(t, .3, .7) + 20 * bump(t, .7, 1.0), 14), (30 - 22 * ramp(t, .4, .8), 14)))
 
 
@@ -263,10 +277,11 @@ def hook_on(t, T):                                      # turned round at the en
 #        name: (seconds, frames, holds on with, loops, function)
 POSES = {'chain': (7.2, 24, LEGS, True, chain), 'chain_side': (8.0, 24, LEGS, True, chain_side), 'hug': (7.0, 24, LEGS, True, hug), 'hook': (7.6, 24, LEGS, True, hook),
          'chain_side_b': (8.6, 24, LEGS, True, other_way(chain_side)), 'hug_b': (7.8, 24, LEGS, True, other_way(hug)), 'hook_b': (8.2, 24, LEGS, True, other_way(hook)),
+         'roof': (7.4, 24, LEGS, True, roof), 'roof_b': (8.0, 24, LEGS, True, other_way(roof)),
          'across': (8.4, 24, LEGS, True, across), 'reach': (6.4, 24, ('r1', 'l2', 'r2', 'l3', 'r3'), True, reach), 'tail': (6.0, 24, ('l3', 'r3'), True, tail),
          'guard': (8.0, 28, LEGS, True, guard), 'climb': (.48, 12, LEGS, True, climb), 'let_go': (.6, 10, ('l3', 'r3'), False, let_go), 'fall': (.5, 10, (), True, fall),
          'land': (1.1, 16, LEGS, False, land), 'hook_on': (1.6, 18, LEGS, False, hook_on)}
-HANGING = ('chain', 'chain_side', 'hug', 'hook', 'chain_side_b', 'hug_b', 'hook_b', 'across', 'reach', 'tail', 'guard')
+HANGING = ('chain', 'chain_side', 'hug', 'hook', 'chain_side_b', 'hug_b', 'hook_b', 'across', 'reach', 'tail', 'guard', 'roof', 'roof_b')
 
 
 def grub_pose(kind):
@@ -344,7 +359,7 @@ class Shape:
             for p, q, m in ((js[0], js[1], 3), (js[1], js[2], 4), (js[2], js[3], 2)):
                 self.sticks += [add(p, mulv(sub(q, p), (i + .5) / m)) for i in range(m)]
         self.mid = at('thorax', (0, 3, 1))
-        self.holds, self.size, self.name = holds, h.size, name
+        self.holds, self.size, self.name = tuple(holds), h.size, name
         self.lane = lane_of(self.balls)
 
 
@@ -390,23 +405,28 @@ N = 1000                                                # as many slots as the f
 TOUCH = 0.0135                                          # blocks: a claw this near another ant is hooked into her (1.25 pixels of a medium one)
 # The ropes the mass is made of: where each begins at the roof (x, z), how long it is with all ants there, how thick, and with what
 # share of the ants there it begins to grow. The longest in the middle, over the queen; no two alike.
-ROPES = [dict(x=.0, z=.02, long=1.42, thick=.21, start=0.0), dict(x=-.17, z=.08, long=1.22, thick=.19, start=0.0), dict(x=.18, z=-.03, long=1.28, thick=.19, start=0.0),
-         dict(x=.10, z=.17, long=1.08, thick=.16, start=.0), dict(x=-.08, z=-.15, long=1.14, thick=.17, start=.0), dict(x=-.37, z=-.03, long=1.04, thick=.18, start=.05),
-         dict(x=.40, z=.06, long=1.12, thick=.18, start=.07), dict(x=-.60, z=.09, long=.80, thick=.17, start=.14), dict(x=.65, z=-.05, long=.90, thick=.17, start=.18),
-         dict(x=-.27, z=.26, long=.84, thick=.13, start=.16), dict(x=.33, z=.27, long=.66, thick=.12, start=.24), dict(x=-.85, z=-.02, long=.50, thick=.14, start=.34),
-         dict(x=.90, z=.04, long=.58, thick=.14, start=.38)]
+ROPES = [dict(x=.0, z=.02, long=1.46, thick=.22, start=0.0, thin=.26), dict(x=-.17, z=.08, long=1.26, thick=.19, start=0.0, thin=.1), dict(x=.18, z=-.03, long=1.28, thick=.19, start=0.0),
+         dict(x=.09, z=.17, long=1.08, thick=.16, start=.0), dict(x=-.08, z=-.15, long=1.14, thick=.17, start=.0), dict(x=-.35, z=-.03, long=1.20, thick=.18, start=.04, thin=.24),
+         dict(x=.37, z=.05, long=1.30, thick=.18, start=.06, thin=.34), dict(x=-.53, z=.07, long=.86, thick=.17, start=.12), dict(x=.56, z=-.04, long=.94, thick=.17, start=.15),
+         dict(x=-.26, z=.25, long=.88, thick=.13, start=.16), dict(x=.30, z=.26, long=.70, thick=.12, start=.24), dict(x=-.71, z=-.02, long=.86, thick=.15, start=.30, thin=.3),
+         dict(x=.74, z=.05, long=.72, thick=.15, start=.32), dict(x=-.88, z=.05, long=.36, thick=.12, start=.48), dict(x=.92, z=-.02, long=.42, thick=.12, start=.50)]
 ROOTS = [dict(at=(-.24, .03), long=1.46, w=.030, seed=3), dict(at=(.26, .02), long=1.58, w=.034, seed=5), dict(at=(.02, -.06), long=1.02, w=.026, seed=8),
          dict(at=(-.62, .05), long=1.10, w=.024, seed=13), dict(at=(.70, .02), long=1.22, w=.026, seed=21), dict(at=(-.92, -.10), long=.80, w=.02, seed=34)]
 
 
 def root_line(r):
+    """A hanging root as straight pieces (from, to, thick): it wanders down, gets thinner, and has a few thin side roots."""
     rnd, p, out = random.Random(r['seed']), [r['at'][0], ROOF + .05, r['at'][1]], []
     dx, dz, n = rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), max(4, round(r['long'] / .09))
-    for i in range(n + 1):
-        out.append([round(v, 4) for v in p])
+    for i in range(n):
         dx, dz = dx * .75 + rnd.uniform(-.28, .28), dz * .75 + rnd.uniform(-.28, .28)
-        p = [p[0] + dx * .09, p[1] - r['long'] / n, p[2] + dz * .09]
-    return out
+        q = [p[0] + dx * .09, p[1] - r['long'] / n, p[2] + dz * .09]
+        w = r['w'] * (1 - .55 * i / n)
+        out.append((p, q, w))
+        if i > n * .45 and rnd.random() < .38:
+            out.append((q, [q[0] + rnd.choice((-1, 1)) * rnd.uniform(.05, .13), q[1] - rnd.uniform(.08, .16), q[2] + rnd.uniform(-.09, .09)], w * .5))
+        p = q
+    return [{'from': [round(v, 4) for v in a], 'to': [round(v, 4) for v in b], 'thick': round(w, 4)} for a, b, w in out]
 
 
 class Hash:
@@ -428,7 +448,7 @@ class Hash:
 
 
 class Curtain:
-    def __init__(self, poses, seed=11):
+    def __init__(self, seed=11):
         self.rnd = random.Random(seed)
         self.shapes = {}
         for size in ('small', 'medium', 'soldier'):
@@ -436,14 +456,13 @@ class Curtain:
             for n in HANGING:
                 T, _, holds, _, fn = POSES[n]
                 self.shapes[(size, n)] = Shape(h, n, h.pose(**fn(0, T)), holds)
+            self.shapes[(size, 'climb')] = Shape(h, 'climb', h.pose(**climb(0, .48)), LEGS)
         self.shapes[('grub', 'curl')] = GrubShape()
         self.slots, self.balls, self.sticks, self.meta = [], Hash(.2), Hash(.03), []
-        self.roots = [dict(points=root_line(r), width=r['w']) for r in ROOTS]
-        for r in self.roots:
-            for a, b in zip(r['points'], r['points'][1:]):
-                for i in range(5):
-                    p = add(a, mulv(sub(b, a), i / 5))
-                    self.ball(p, r['width'] * .5, -1)
+        self.roots = [q for r in ROOTS for q in root_line(r)]
+        for q in self.roots:
+            for i in range(6):
+                self.ball(add(q['from'], mulv(sub(q['to'], q['from']), i / 6)), q['thick'] * .5, -1)
         self.ropes = []
         for r in ROPES:
             a = [r['x'], ROOF, r['z']]
@@ -459,9 +478,9 @@ class Curtain:
         """How far out from its middle a rope may grow, f being how much of the curtain is there."""
         g = max(0.0, (f - r['start'] * .8) / (1 - r['start'] * .8))
         L = self.length(r, f)
-        x = min(1.0, h / L)
+        x = min(1.0, h / (L - r.get('thin', 0) * min(1, f / .3)))
         lump = 1 + .16 * math.sin(7.3 * h + r['wig'][1] * 2)                # knots and waists
-        return (.045 + r['thick'] * g ** .62 * (1 - .92 * x ** 2.6) * lump) * (1 + .5 * math.exp(-h / .10) * min(1, g * 3))
+        return (.03 + (.015 if x < 1 else 0) + r['thick'] * g ** .62 * (1 - x ** 2.6) * lump) * (1 + .75 * math.exp(-h / .13) * min(1, g * 3))
 
     def length(self, r, f):
         return r['long'] * (.60 + .40 * min(1.0, f / .55) ** .7) if f >= r['start'] else 0.0
@@ -480,6 +499,21 @@ class Curtain:
 
     def ball(self, p, r, who):
         self.balls.d.setdefault(self.balls.key(p), []).append((p[0], p[1], p[2], r, who))
+
+    @staticmethod
+    def lane(m, sh, c, way, near):
+        """Of those near, only the ones in the lane she slides along, from c + way to c (her middle): as wide and as long as her body, and as slanting as her way."""
+        (sx, _, tx), (sy, _, ty), (sz, _, tz) = m
+        ws, a, b = sh.lane
+        cs, ct = c[0] * sx + c[1] * sy + c[2] * sz, c[0] * tx + c[1] * ty + c[2] * tz - sh.mid[2]
+        ds, dt = way[0] * sx + way[1] * sy + way[2] * sz, way[0] * tx + way[1] * ty + way[2] * tz
+        s0, s1, t0, t1 = cs + min(0, ds) - ws - .02, cs + max(0, ds) + ws + .02, ct + min(0, dt) + a, ct + max(0, dt) + b
+        out = []
+        for q in near:
+            u = q[0] * sx + q[1] * sy + q[2] * sz
+            if s0 - q[3] < u < s1 + q[3] and t0 < q[0] * tx + q[1] * ty + q[2] * tz < t1:
+                out.append(q)
+        return out
 
     @staticmethod
     def slide(body, start, way, most, near):
@@ -551,6 +585,8 @@ class Curtain:
         best = None
         for n in poses:
             sh = self.shapes[(size, n)]
+            if self.slide([(fast(m, c), v * .94) for c, v in sh.balls], at, [0, 1, 0], 0, near) is None:
+                continue
             got, air = self.holds(sh, m, at, near)
             if self.hangs(got, add(at, fast(m, sh.mid))):
                 score = len(got) - 1.2 * air + self.rnd.random() * .8
@@ -561,7 +597,7 @@ class Curtain:
     def at_the_end(self, r, f):
         """One more at the lower end of the rope's first chain: she comes up from below along her own line until she touches."""
         rnd, best = self.rnd, None
-        size = rnd.choices(('small', 'medium', 'soldier'), (.14, .80, .06))[0]
+        size = rnd.choices(('small', 'medium', 'soldier'), (.20, .80, 0))[0]                       # (nobody can hang on under a soldier's jaws)
         for _ in range(22):
             sh = self.shapes[(size, 'chain')]
             if r['tip'] is None:
@@ -623,12 +659,7 @@ class Curtain:
             if not self.in_room(body, start):
                 continue
             near = self.around(add(c, mulv(out, far * .5)), far * .5 + R)
-            # only those in the lane she slides along: as wide as her body, as long as her body
-            (sx, _, tx), (sy, _, ty), (sz, _, tz) = m
-            cs, ct = c[0] * sx + c[1] * sy + c[2] * sz, c[0] * tx + c[1] * ty + c[2] * tz
-            ws, a_, b_ = sh.lane
-            ct -= sh.mid[2]
-            lane = [b for b in near if abs(b[0] * sx + b[1] * sy + b[2] * sz - cs) < ws + b[3] + .02 and a_ < b[0] * tx + b[1] * ty + b[2] * tz - ct < b_]
+            lane = self.lane(m, sh, c, mulv(out, far), near)
             go = self.slide(body, start, mulv(out, -1), far, lane)
             if go is None or far - go > w + .012:
                 continue
@@ -641,7 +672,7 @@ class Curtain:
                 who = {o for q, v in body for x, y, z, wq, o in near if o >= 0 and math.dist((x, y, z), add(at, q)) < (v + wq) * 1.1}
                 if len(who) < 3:
                     continue
-                b = (4.5, sh, {i: (o, 0, at) for i, o in enumerate(who)})
+                b = (4.5 + 4.8 * rad / w, sh, {i: (o, 0, at) for i, o in enumerate(who)})
             else:
                 kinds = ('guard', 'guard', 'hug', 'hug_b') if size == 'soldier' else ('tail', 'reach', 'chain', 'chain_side', 'chain_side_b') if edge else HANGING[:8]
                 b = self.best_pose(size, kinds, m, at, near)
@@ -655,10 +686,35 @@ class Curtain:
         _, sh, got, m, at, h, edge = best
         return self.place(sh, m, at, got, r, h, 'fringe' if edge or sh.name in ('tail', 'reach') else 'skin')
 
+    def under_the_roof(self, f):
+        """One who holds on to the roof itself, at the rim of the mass, her back down: so that the top has no straight edge."""
+        rnd = self.rnd
+        for _ in range(60):
+            r = rnd.choice([q for q in self.ropes if q['tip'] is not None])
+            a = rnd.uniform(0, 2 * math.pi)
+            d = self.width(r, .06, f) + abs(rnd.gauss(0, .11)) + .02
+            size = rnd.choices(('small', 'medium', 'soldier'), (.4, .54, .06))[0]
+            sh = self.shapes[(size, 'climb')]
+            m = basis([math.cos(b := rnd.uniform(0, 2 * math.pi)), rnd.gauss(0, .06), math.sin(b)], [0, -1, 0])
+            p = [r['x'] + d * math.sin(a), ROOF - .002, r['z'] + d * math.cos(a)]
+            at = sub(p, [fast(m, sh.mid)[0], 0, fast(m, sh.mid)[2]])
+            body = [(fast(m, q), v) for q, v in sh.balls]
+            mid = add(at, fast(m, sh.mid))
+            near = self.around(mid, .3 if size == 'soldier' else .2)
+            if self.slide(body, at, [0, 1, 0], 0, near) is None:
+                continue
+            b = self.best_pose(size, ('roof', 'roof_b'), m, at, near)
+            if b:
+                return self.place(b[1], m, at, b[2], r, .02, 'fringe')
+        return None
+
     def grow(self, n=N):
-        fails = 0
+        fails, self.rim = 0, 0
         while len(self.slots) < n:
             f = len(self.slots) / N
+            if len(self.slots) > 25 and self.rim < .075 * len(self.slots) and self.under_the_roof(f) is not None:
+                self.rim += 1
+                continue
             live = [r for r in self.ropes if f >= r['start']]
 
             def lack(r):                                # which rope is the most behind
@@ -680,6 +736,85 @@ class Curtain:
                 continue
             r['n'] += 1
         return self
+
+    # --- those who go about over the others
+    def first(self, n):
+        """The same curtain with only its first n ants, to find its outside."""
+        c = Curtain.__new__(Curtain)
+        c.__dict__.update(self.__dict__)
+        c.balls = Hash(.2)
+        for k, v in self.balls.d.items():
+            c.balls.d[k] = [b for b in v if b[4] < n]
+        return c
+
+    def walks(self, n, many, seed=5):
+        """Closed ways over the outside of the first n: down one side of a rope, round, and up again. Each is a list of places and turns, evenly in time."""
+        c, rnd, out = self.first(n), random.Random(seed + n), []
+        tries = 0
+        while len(out) < many and tries < many * 14:
+            tries += 1
+            size = rnd.choices(('small', 'medium'), (.55, .45))[0]
+            sh = self.shapes[(size, 'climb')]
+            own = [m for m in self.meta[:n]]
+            r = rnd.choice([q for q in self.ropes if any(m['rope'] is q for m in own)])
+            low = ROOF - min(m['mid'][1] for m in own if m['rope'] is r)
+            if low < .45:
+                continue
+            a, turn = rnd.uniform(0, 2 * math.pi), rnd.choice((-1, 1)) * rnd.uniform(.5, 1.3)
+            h0, h1 = rnd.uniform(.09, .2), rnd.uniform(.45, .8) * low
+            keys = 60
+
+            def point(u):                               # an egg-shaped round trip on the unrolled outside
+                w = 2 * math.pi * u
+                return h0 + (h1 - h0) * (.5 - .5 * math.cos(w)), a + turn * math.sin(w) * .5 + .10 * math.sin(3 * w + a)
+            ps, bad = [], False
+            for i in range(keys):
+                h, th = point(i / keys)
+                o = [math.sin(th), 0, math.cos(th)]
+                h2, th2 = point((i + .5) / keys)
+                p1, p2 = add(self.axis(r, h), mulv(o, .2)), add(self.axis(r, h2), mulv([math.sin(th2), 0, math.cos(th2)], .2))
+                m = basis(sub(p2, p1), o)
+                body = [(fast(m, q), v) for q, v in sh.balls]
+                mid, ax = fast(m, sh.mid), self.axis(r, h)
+                go = None
+                for far in (.62, .5, .4):
+                    near = c.lane(m, sh, ax, mulv(o, far), c.around(add(ax, mulv(o, far * .5)), far * .5 + .2))
+                    go = self.slide(body, sub(add(ax, mulv(o, far)), mid), mulv(o, -1), far, near)
+                    if go is not None and go < far - .02:
+                        break
+                    go = None
+                if go is None:
+                    bad = True
+                    break
+                ps.append((ax, o, far - go))
+            if bad or max(abs(ps[i][2] - ps[i - 1][2]) for i in range(keys)) > .075:
+                continue
+            rad = [max(ps[(i + j) % keys][2] for j in range(-2, 3)) for i in range(keys)]          # over the bumps, not through them
+            rad = [sum(rad[(i + j) % keys] * (4 - abs(j)) for j in range(-3, 4)) / 16 for i in range(keys)]
+            mids = [add(ax, mulv(o, q)) for (ax, o, _), q in zip(ps, rad)]
+            way = [0.0]
+            for i in range(keys):
+                way.append(way[-1] + math.dist(mids[i], mids[(i + 1) % keys]))
+            pace = {'small': .22, 'medium': .28}[size] * rnd.uniform(.85, 1.15)                    # blocks a second
+            steps = 72
+            path = []
+            for k in range(steps):
+                d = way[-1] * k / steps
+                i = max(j for j in range(keys) if way[j] <= d)
+                x = (d - way[i]) / (way[i + 1] - way[i])
+                j = (i + 1) % keys
+                mid = add(mulv(mids[i], 1 - x), mulv(mids[j], x))
+                ahead = unit(sub(mids[(i + 4) % keys], mids[(i - 3) % keys]))
+                side = add(mulv(ps[i][1], 1 - x), mulv(ps[j][1], x))
+                m = basis(ahead, side)
+                path.append([*(round(v, 4) for v in sub(mid, fast(m, sh.mid))), *quat(m)])
+            for i in range(1, steps):                   # turns the short way round
+                if sum(p * q for p, q in zip(path[i][3:], path[i - 1][3:])) < 0:
+                    path[i][3:] = [-v for v in path[i][3:]]
+            stride = 3.2 / .62 * UNIT[size]
+            loops = round(way[-1] / stride)
+            out.append({'size': size, 'pose': 'climb', 'seconds': round(way[-1] / pace, 2), 'steps': loops, 'path': path})
+        return out
 
     # --- how much light gets in to each, with n ants there
     def light(self, counts):
@@ -724,21 +859,48 @@ class Curtain:
 
 
 COUNTS = (100, 250, 500, 1000)
-MOTION = {'breathe': {'seconds': 7.0, 'in_out': .012}, 'sway': {'seconds': [11.0, 7.3], 'far': [.028, .016]}, 'shiver': {'speed': 1.1, 'width': .22, 'far': .010, 'hertz': 9.0}}
+MOTION = {'breathe': {'seconds': 7.0, 'out': .06}, 'sway': {'seconds': [11.0, 7.3], 'far': [.055, .034]},
+          'shiver': {'speed': 1.6, 'seconds': .7, 'reach': 3.0, 'far': .007, 'turn': .10, 'hertz': 11.0, 'slow': 3.2, 'up': .10, 'in_': .10}}
+
+
+def check_points(cur, poses):
+    """Where a few bones' turning points lie in the room in the first frame of their pose: for a test in the game that it turns and places as this does."""
+    out, hangers = [], {k: da.Ant(k, size=1.0) for k in ('small', 'medium', 'soldier')}
+    for i in (0, 7, 40, 150, 333):
+        s, m = cur.slots[i], cur.meta[i]
+        if s['size'] == 'grub':
+            continue
+        a, pose = hangers[s['size']], {b: (v[:3], v[3:], (1, 1, 1)) for b, v in poses[s['size']][s['pose']]['frames'][0].items()}
+        for bone in ('leg_l1_foot', 'head', 'gaster_back'):
+            q = a.model.world(bone, tuple(a.pivot[bone]), pose)
+            u = UNIT[s['size']]
+            out.append({'slot': i, 'bone': bone, 'at': [round(v, 4) for v in add(m['at'], fast(m['m'], [-q[0] * u, q[1] * u, q[2] * u]))]})
+    return out
+
+
+def cur_light(cur, n):
+    return cur.light((n,))
+
+
+def cur_walks(cur, n, k):
+    return cur.walks(n, k)
 
 
 def write(cur, poses, out=OUT):
-    lights = cur.light(COUNTS)
-    for s, l in zip(cur.slots, lights):
-        s['open'] = [v for v in l]
+    with Pool(8) as pool:                               # each number of ants for itself, side by side
+        lights = pool.starmap(cur_light, [(cur, n) for n in COUNTS], 1)
+        walks = pool.starmap(cur_walks, [(cur, n, k) for n, k in zip(COUNTS, (5, 12, 22, 34))], 1)
+    for i, s in enumerate(cur.slots):
+        s['open'] = [l[i][0] for l in lights]
     data = {'about': 'The living curtain of the driver ants. Made by tools/driver_ants_curtain.py: never edit by hand. docs/plans/driver-ants-game/curtain.md',
-            'unit': {k: round(UNIT[k], 6) for k in ('small', 'medium', 'soldier', 'grub', 'queen')}, 'counts': list(COUNTS), 'motion': MOTION, 'roof': ROOF,
-            'roots': cur.roots, 'poses': poses, 'slots': cur.slots}
+            'unit': {k: round(UNIT[k], 6) for k in ('small', 'medium', 'soldier', 'grub', 'queen')}, 'counts': list(COUNTS), 'check': check_points(cur, poses), 'motion': MOTION, 'roof': ROOF,
+            'roots': cur.roots, 'poses': poses, 'slots': cur.slots, 'walks': {str(n): w for n, w in zip(COUNTS, walks)}}
     out.parent.mkdir(parents=True, exist_ok=True)
-    body = json.dumps({k: v for k, v in data.items() if k not in ('slots', 'poses', 'roots')}, indent=1)[:-2]
+    body = json.dumps({k: v for k, v in data.items() if k not in ('slots', 'poses', 'roots', 'walks')}, indent=1)[:-2]
     lines = [body + ',', ' "roots": [', ',\n'.join('  ' + json.dumps(r) for r in data['roots']), ' ],', ' "poses": {']
     lines.append(',\n'.join(f'  {json.dumps(s)}: {{\n' + ',\n'.join(
         f'   {json.dumps(n)}: ' + json.dumps(p, separators=(',', ':')) for n, p in ps.items()) + '\n  }' for s, ps in poses.items()))
+    lines += [' },', ' "walks": {', ',\n'.join(f'  "{n}": [\n' + ',\n'.join('   ' + json.dumps(w, separators=(',', ':')) for w in ws) + '\n  ]' for n, ws in data['walks'].items())]
     lines += [' },', ' "slots": [', ',\n'.join('  ' + json.dumps(s) for s in data['slots']), ' ]', '}']
     out.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
     json.loads(out.read_text(encoding='utf-8'))
@@ -756,15 +918,77 @@ def report(cur):
     print('ropes:', [(r['n'], round(ROOF - r['low'], 2)) for r in cur.ropes])
 
 
+def check():
+    """Looks the written file over: the order, a way up to the roof for everybody, how near each holding claw is to somebody over the whole loop, and bodies in bodies."""
+    data = json.loads(OUT.read_text(encoding='utf-8'))
+    slots, faults = data['slots'], []
+    for i, s in enumerate(slots):
+        if any(h >= i for h in s['holds']):
+            faults.append(f'{i} holds on to a later one: {s["holds"]}')
+    c = Curtain()
+    models = {k: Hanger(k) for k in ('small', 'medium', 'soldier')}
+    made, placed = {}, []
+    for i, s in enumerate(slots):                       # each at five moments of her loop
+        key = (s['size'], s['pose'])
+        if key not in made:
+            if s['size'] == 'grub':
+                made[key] = [c.shapes[('grub', 'curl')]]
+            else:
+                p = data['poses'][s['size']][s['pose']]
+                fs = p['frames']
+                made[key] = [Shape(models[s['size']], s['pose'], {b: (v[:3], v[3:], (1, 1, 1)) for b, v in fs[len(fs) * k // 5].items()}, p['holds']) for k in range(5)]
+        x, y, z, w = s['turn']
+        m = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+             [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+        placed.append((m, s['at'], made[key]))
+        c.slots.append(s)
+        for q, r in made[key][0].balls:
+            c.ball(add(s['at'], fast(m, q)), r, i)
+        for q in made[key][0].sticks:
+            c.sticks.put(add(s['at'], fast(m, q)), i)
+    air, deep, claws, loose = {}, [], 0, []
+    for i, (m, at, shs) in enumerate(placed):
+        sh = shs[0]
+        near = [b for b in c.around(add(at, fast(m, sh.mid)), .3) if b[4] != i]
+        worst = max([0] + [1 - math.dist(p, b[:3]) / (r + b[3]) for q, r in sh.balls for p in [add(at, fast(m, q))] for b in near])
+        if worst > .3:
+            deep.append((round(worst, 2), i, sh.size, sh.name))
+        if sh.size == 'grub':
+            continue
+        best = {}
+        for sh in shs:
+            for k in sh.holds:
+                p = add(at, fast(m, sh.claws[k]))
+                d = min([abs(ROOF - p[1])] + [math.dist(p, b[:3]) - b[3] for b in near] + [math.dist(p, q) - .003 for q, w in c.sticks.near(p, .03) if w != i])
+                best[k] = min(best.get(k, 9), d)
+        claws += len(best)
+        n = sum(d > .02 for d in best.values())
+        if n:
+            air[(sh.size, sh.name)] = air.get((sh.size, sh.name), 0) + n
+        if len(best) - n < 2:
+            loose.append(i)
+    print(len(slots), 'places;', len(faults), 'faults in the order', faults[:3])
+    print('claws more than 0.02 blocks from anybody:', sum(air.values()), 'of', claws, sorted(air.items(), key=lambda v: -v[1])[:8])
+    print('fewer than two claws on somebody:', len(loose), loose[:12])
+    print('bodies deep in each other (over 0.3 of touching):', len(deep), sorted(deep, reverse=True)[:8])
+
+
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'poses':
         import driver_ants_curtain_film as film
         film.pose_sheet(sys.argv[2], *all_poses())
-    else:
-        import time
-        t0 = time.time()
-        ps, _ = all_poses()
-        cur = Curtain(ps).grow(int(sys.argv[1]) if len(sys.argv) > 1 else N)
+    elif sys.argv[1:] == ['check']:
+        check()
+    else:                                               # "again": the ants of the last run, only the light, the ways and the numbers anew
+        t0, kept = time.time(), Path(tempfile.gettempdir()) / 'driver_ants_curtain.pickle'
+        if sys.argv[1:] == ['again'] and kept.exists():
+            cur = pickle.loads(kept.read_bytes())
+        else:
+            cur = Curtain().grow(int(sys.argv[1]) if len(sys.argv) > 1 else N)
+            kept.write_bytes(pickle.dumps(cur))
         report(cur)
-        write(cur, ps)
+        print(f'grown, {time.time() - t0:.0f} s', flush=True)
+        ps, _ = all_poses()
+        data = write(cur, ps)
+        print('walks:', {k: len(v) for k, v in data['walks'].items()})
         print(f'{OUT.stat().st_size / 1e6:.2f} MB, {time.time() - t0:.0f} s')
