@@ -15,6 +15,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.entity.PartEntity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The driver ant queen, the largest ant alive: wingless, almost all belly, about 1.4 blocks long. She founds nothing by
@@ -28,6 +29,9 @@ public class DriverAntQueenEntity extends DriverAnt {
 
     /** Ticks until the egg of the clip she plays comes out; -1: none. */
     private int layIn = -1;
+    /** Not more than once in half a minute she turns to one that touches her head. */
+    private static final int FEELS_AGAIN = 600;
+    private int feltAt = -FEELS_AGAIN;
 
     public DriverAntQueenEntity(EntityType<? extends DriverAntQueenEntity> type, Level level) {
         super(type, level);
@@ -50,7 +54,10 @@ public class DriverAntQueenEntity extends DriverAnt {
         if (layIn > 0 && --layIn == 0) {
             layIn = -1;
             colony.queenCare().layStreamEgg(server, getX(), getY(), getZ(), 0.0F);
-            DriverLife.of(colony).ifPresent(life -> life.beside(server)); // (from under her to its place at her side)
+            DriverLife.of(colony).ifPresent(life -> {
+                life.beside(server); // (from under her to its place at her side)
+                life.laid(server.getGameTime());
+            });
             ColonyManager.get(server).markChanged();
         }
         if (tickCount % 20 != 0 || layIn >= 0) {
@@ -61,6 +68,22 @@ public class DriverAntQueenEntity extends DriverAnt {
         } else if (!isActing() && colony.queenCare().layInStream(server, 0.0F)) {
             act("lay");
             layIn = DriverClips.at(this, DriverClips.Moment.EGG_OUT);
+        } else if (!isActing() && getNavigator().isDone() && tickCount - feltAt > FEELS_AGAIN) {
+            touched(server);
+        }
+    }
+
+    /** One of hers stands at her head: her feeler goes out to her, and slowly the head comes round. */
+    private void touched(ServerLevel server) {
+        double yaw = Math.toRadians(yBodyRot), ax = -Math.sin(yaw), az = Math.cos(yaw);
+        Vec3 head = position().add(ax * 0.5, 0.05, az * 0.5);
+        for (DriverAntEntity ant : server.getEntitiesOfClass(DriverAntEntity.class, AABB.ofSize(head, 0.6, 0.3, 0.6), ant -> ant.isAlive() && ant.curtain() == 0)) {
+            double left = (ant.getX() - getX()) * az - (ant.getZ() - getZ()) * ax;
+            if (Math.abs(left) > 0.08 && Math.abs(left) < 0.22) {
+                act(left > 0 ? "touched_l" : "touched_r");
+                feltAt = tickCount;
+                return;
+            }
         }
     }
 

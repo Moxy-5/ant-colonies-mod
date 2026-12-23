@@ -143,7 +143,11 @@ public class DriverTrailGoal extends Goal {
                 }
             }
             case PULL -> {
-                if (played("pull", Math.max(1, ant.clipTicks("pull") - 8))) {
+                String clip = DriverClips.or(ant, "pick_up", "pull");
+                if (this.clip == 0 && ant.level() instanceof ServerLevel here) { // (she has found something: a crumb of prey before her jaws)
+                    SoilPile.put(here, ahead(), Blocks.MUD.defaultBlockState(), 0.25F, DriverClips.at(ant, DriverClips.Moment.PICK_UP));
+                }
+                if (played(clip, DriverClips.at(ant, DriverClips.Moment.PICK_UP))) {
                     goHome();
                 }
             }
@@ -155,7 +159,7 @@ public class DriverTrailGoal extends Goal {
             }
             case TO_YOUNG -> toYoung(level);
             case DROP -> {
-                if (played("drop", DriverClips.at(ant, DriverClips.Moment.DROP_GO))) {
+                if (played(DriverClips.or(ant, "lay_down", "drop"), DriverClips.at(ant, DriverClips.Moment.LAY_DOWN))) {
                     hole = hunt.nextHole();
                     if (hunt.goesOut() && hole >= 0 && ant.getRandom().nextInt(4) != 0) {
                         go(Leg.OUT);
@@ -264,13 +268,22 @@ public class DriverTrailGoal extends Goal {
         }
     }
 
+    /** Where her jaws take up and lay down (clips.md, section 3). */
+    private Vec3 ahead() {
+        double far = switch (ant.build()) {
+            case SMALL -> 0.06;
+            case MEDIUM -> 0.10;
+            case SOLDIER -> 0.20;
+        };
+        return ant.position().add(Vec3.directionFromRotation(0.0F, ant.yBodyRot).scale(far * ant.getLengthMm() / ant.build().commonest));
+    }
+
     private void layDown(ServerLevel level) {
         if (!ant.isCarryingBread()) {
             return;
         }
         ant.setCarriedSeed(ItemStack.EMPTY);
-        Vec3 ahead = Vec3.directionFromRotation(0.0F, ant.getYRot()).scale(ant.bodyLength() * 0.6);
-        SoilPile.put(level, ant.position().add(ahead.x, 0.0, ahead.z), Blocks.MUD.defaultBlockState(), 0.25F, LIES);
+        SoilPile.put(level, ahead(), Blocks.MUD.defaultBlockState(), 0.25F, LIES);
         brought();
     }
 }

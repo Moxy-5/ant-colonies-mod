@@ -177,20 +177,30 @@ public abstract class DriverAnt extends AbstractAntEntity implements FilmFacts {
         out.put("head", headActs());
     }
 
-    private boolean greets() {
-        int ticks = clips().ticks("greet_pass");
-        if (ticks == 0 || headClipLeft > 0 || hasFullMandibles()) {
+    private boolean greets(AbstractAntEntity other) {
+        // (loaded, only a feeler goes out; who meets a loaded one smells after her food)
+        String clip = hasFullMandibles() ? "pass_loaded" : other.hasFullMandibles() ? "pass_smell" : "greet_pass";
+        int ticks = clips().ticks(clip);
+        if (ticks == 0 || headClipLeft > 0) {
             return false;
         }
         headClipLeft = ticks + BLEND;
-        entityData.set(DATA_HEAD_CLIP, "greet_pass");
+        entityData.set(DATA_HEAD_CLIP, clip);
         return true;
+    }
+
+    /** Her head high and feelers round what she carries, over the walk; an egg is held closer. */
+    @Override
+    @Nullable
+    protected RawAnimation carryClip() {
+        String clip = isCarryingEgg() && clips().has("egg_carry") ? "egg_carry" : "carry";
+        return clips().has(clip) ? clips().anim(clip) : null;
     }
 
     /** In a tunnel: her left feeler touches the other one's as they pass. Another species' insect she only passes. */
     @Override
     public int greetInPassing(AbstractAntEntity other, boolean quiet) {
-        return other instanceof DriverAnt && greets() && quiet ? STOPS_TO_GREET : 0;
+        return other instanceof DriverAnt && greets(other) && quiet ? STOPS_TO_GREET : 0;
     }
 
     /** In the open: one of her kind comes toward her, close by on her left, and neither stops. */
@@ -208,10 +218,10 @@ public abstract class DriverAnt extends AbstractAntEntity implements FilmFacts {
             if (ahead > 0.0 && ahead < both + FEELS && left > -0.05 && left < both + 0.05
                     && Mth.degreesDifferenceAbs(yBodyRot, other.yBodyRot) > 130.0F
                     && !(knows == other.getId() && tickCount - knownAt < KNOWN) && other.headClipLeft == 0) {
-                if (greets()) { // (the other may have her jaws full, or be a queen)
+                if (greets(other)) { // (the other may be a queen, who has no such clip)
                     knows = other.getId();
                     knownAt = tickCount;
-                    other.greets();
+                    other.greets(this);
                     other.knows = getId();
                     other.knownAt = other.tickCount;
                 }

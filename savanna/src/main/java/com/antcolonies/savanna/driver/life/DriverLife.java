@@ -41,8 +41,8 @@ public final class DriverLife {
     /** Beside her line: how far the young lie, and where along her (blocks from her entity's place, ahead). */
     private static final double YOUNG_SIDE = 0.35;
     private static final double[] YOUNG_ALONG = {-0.45, -0.2, -0.7, 0.05};
-    /** Where they press to her: ahead of her place, and to her left. */
-    private static final double[][] PRESS = {{0.12, 0.24}, {-0.38, -0.29}, {-0.38, 0.29}, {0.12, -0.24}, {-0.72, 0.28}, {-0.72, -0.28}};
+    /** Where they press to her: ahead of her place, and which side (1: her left). Behind her middle, where her round side meets the clips. */
+    private static final double[][] PRESS = {{-0.50, 1}, {-0.62, -1}, {-0.74, 1}, {-0.38, -1}, {-0.62, 1}, {-0.50, -1}, {-0.38, 1}, {-0.74, -1}};
     private static final int PRESS_KEPT = 40;
     /** A queen with nobody left lives this long (seconds: one day of the game; my pick). */
     private static final int ALONE = 1200;
@@ -58,6 +58,8 @@ public final class DriverLife {
     private int seconds, alone;
     private final Map<UUID, Integer> places = new HashMap<>();
     private final Map<UUID, long[]> pressing = new HashMap<>();
+    private final long[] arrivedAt = new long[PRESS.length];
+    private long laidAt;
 
     public DriverLife(Colony colony) {
         this.colony = colony;
@@ -223,9 +225,35 @@ public final class DriverLife {
         pressing.remove(ant);
     }
 
-    static Vec3 pressPoint(DriverAntQueenEntity queen, int place) {
+    /** An egg came out just now. */
+    public void laid(long now) {
+        laidAt = now;
+    }
+
+    long laidAt() {
+        return laidAt;
+    }
+
+    /** She is at her place now: true for her neighbour on whose left she pushed in, once. */
+    void arrived(int place, long now) {
+        arrivedAt[place] = now;
+    }
+
+    /** Whether a sister pushed in on the left of the one at this place within the last ticks. */
+    boolean pushedAt(int place, long now) {
+        // (facing the queen from her left side, the ant's own left is towards the queen's head; from the right side towards her tail)
+        double side = PRESS[place][1], next = PRESS[place][0] + side * 0.12;
+        for (int i = 0; i < PRESS.length; i++) {
+            if (PRESS[i][1] == side && Math.abs(PRESS[i][0] - next) < 0.02 && now - arrivedAt[i] < 100) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static Vec3 pressPoint(DriverAntQueenEntity queen, int place, double off) {
         Vec3 ahead = Vec3.directionFromRotation(0.0F, queen.getYRot());
-        double along = PRESS[place][0], left = PRESS[place][1];
+        double along = PRESS[place][0], left = PRESS[place][1] * off;
         return queen.position().add(ahead.x * along + ahead.z * left, 0.0, ahead.z * along - ahead.x * left);
     }
 

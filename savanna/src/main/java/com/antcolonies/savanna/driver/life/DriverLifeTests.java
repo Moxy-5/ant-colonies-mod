@@ -129,12 +129,17 @@ public class DriverLifeTests {
                 .thenExecute(() -> end(helper, colony[0])).thenSucceed();
     }
 
-    /** One living curtain hangs over the queen, the same one after a save and load, and none when the colony is gone. */
-    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    /** The room is dug: the queen walks in from the trunk by herself and lies down; one living curtain hangs over her, the same one after a save and load, none when the colony is gone. */
+    @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true)
     public static void aDriverAntNestHasOneCurtainAlsoAfterASaveAndNoneWhenTheColonyEnds(GameTestHelper helper) {
         Colony[] colony = new Colony[1];
         UUID[] first = new UUID[1];
-        helper.startSequence().thenIdle(20).thenExecute(() -> colony[0] = livingInItsNest(helper))
+        helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            colony[0] = inItsNest(helper, false);
+            DriverHome.of(colony[0]).orElseThrow().cutNow(helper.getLevel(), ANTS);
+        }).thenWaitUntil(() -> helper.assertTrue(colony[0].getQueen(helper.getLevel()) instanceof DriverAntQueenEntity queen
+                && DriverQueenGoal.liesAt(queen, DriverHome.of(colony[0]).orElseThrow().plan()), "she does not lie in her place; " + DriverLifeCommands.describe(helper.getLevel(), colony[0])))
                 .thenWaitUntil(() -> helper.assertTrue(curtains(helper).size() == 1, curtains(helper).size() + " curtains over the queen, not 1"))
                 .thenExecute(() -> {
                     first[0] = curtains(helper).get(0).getUUID();
@@ -152,11 +157,16 @@ public class DriverLifeTests {
 
     /** Deep soil, a finished nest in it that looks south, and a queen with her twenty at home. */
     private static Colony livingInItsNest(GameTestHelper helper) {
+        return inItsNest(helper, true);
+    }
+
+    /** The same; {@code home} false: they stand before the trunk and nothing is dug. */
+    private static Colony inItsNest(GameTestHelper helper, boolean home) {
         TestScenes.shapeGround(helper, 40, (x, z) -> 0);
         DriverPlan plan = new DriverPlan(helper.absolutePos(GROUND), Direction.SOUTH, 11L, true, 4, 4, helper.absolutePos(GROUND.south()));
-        Colony colony = DriverColonies.make(helper.getLevel(), Vec3.atBottomCenterOf(plan.waitPlace()), plan, ANTS, true);
+        Colony colony = DriverColonies.make(helper.getLevel(), Vec3.atBottomCenterOf(plan.waitPlace()), plan, ANTS, home);
         helper.assertTrue(colony != null, "no colony");
-        helper.assertTrue(DriverHome.of(colony).orElseThrow().roomReady(), "the nest was not cut");
+        helper.assertTrue(!home || DriverHome.of(colony).orElseThrow().roomReady(), "the nest was not cut");
         helper.assertTrue(antsOf(helper, colony).size() == ANTS, antsOf(helper, colony).size() + " real ants, not " + ANTS);
         return colony;
     }

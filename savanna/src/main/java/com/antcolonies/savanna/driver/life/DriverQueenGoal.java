@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.colony.Colony;
+import com.antcolonies.nav.AntNavigator;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
 import com.antcolonies.savanna.entity.DriverAntQueenEntity;
@@ -45,6 +46,12 @@ public class DriverQueenGoal extends Goal {
     /** Whether she lies in her place in the finished room. */
     public static boolean liesAt(DriverAntQueenEntity queen, DriverPlan plan) {
         return queen.position().distanceToSqr(plan.queenPlace()) < 0.05 * 0.05;
+    }
+
+    /** What her legs do, in words. */
+    static String describe(DriverAntQueenEntity queen) {
+        AntNavigator legs = queen.getNavigator();
+        return legs.isDone() ? legs.hasFailed() ? "no way: " + legs.whyNoWay() : "standing" : "walking to " + legs.getGoal().toShortString();
     }
 
     @Override
