@@ -472,3 +472,5 @@ Small tunnels, larder, real prey and fights, biting the player, guards, real ant
 - **Leaving and coming back** was filmed by day and in the middle of the hunt: the same ants, curtain and trail stood there again.
 - **A camera inside a solid block** sees no curtain: it is not drawn when soil hides it from the eye.
 - **Known, open:** a player who digs away the ground under the only slope, or under the queen, breaks the nest (told to the digging session); a flooded room drowns them; the hunting column is thin, for only 80 of the ants are real.
+- **Food.** She walks up to the edge of the grubs' heap, faces it and lays down a small bit of prey (a `SoilPile` of size 0.006: a digger's heap was as big as a soldier). Where the grubs are drawn stands in `client/curtain/BroodHeap`; `DriverTrailGoal` holds the same place: change both.
+- **The film** `Blockbench/Driver-ant-films/films/nest_in_game.mp4`: scenes `tools/film/driver_nest_wild`, `_start` and `_life`, joined by `python tools/driver_nest_film.py`.
