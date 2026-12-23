@@ -73,3 +73,8 @@ Claude's proposal, to be agreed: cubes of 4 pixels, 64 to a block, taken from wh
 cubes are left, and turns into air at the last one, so only the few blocks being worked on are special. A cube is a little bigger than a medium worker and far bigger than the crumb in the film: several bites loosen
 one cube, each bite carries out a crumb. The heap outside grows by the same cubes. Built into the shared framework as something a species turns on; the termites stay as they are.
 Open: the pace (64 cubes against today's 6 bites), whether ants walk in half-dug blocks or wait, what a player gets from breaking one. Waits for Astra's shared nest changes to land.
+
+**Half-size tunnels (the user's idea, 23 December; not decided, the user will pitch it to Astra).** Tunnels half a block wide and half a block tall (8 by 8 pixels, 16 cubes a block of
+tunnel instead of 64). Seen in `tools/half_tunnels.py`. Measured mid-walk, legs out, in pixels wide: termite worker 1.7, minor soldier 2.1, major soldier 3.9, king 5.3, Matabele minor 3.0,
+usual big Matabele 5.7 (3.1 tall), the biggest (18 mm) 6.8. So everybody but the grown termite queen fits as they are; two big Matabele ants cannot pass side by side. At 70 percent they
+can (4.0 each), but then a big one is 5.6 long against the major soldier's 6.4. Claude's other way: keep their size and let one pass on the ceiling (3.1 + 3.1 is less than 8).
