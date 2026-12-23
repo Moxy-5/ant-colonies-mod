@@ -73,14 +73,16 @@ Milliseconds, from 3 blocks before the window, 23 December 2026, GeForce RTX 308
 | 1,000 | 150 | 1.87 | 1.13 | 0.22 | 0.93 |
 
 The curtain's own part is the steady number; the whole frame and the tick jump about by 0.3 to 1 because other sessions worked on the same computer (about half its processor was busy).
-So 2,000 drawn ants cost about 1.6 ms a frame, and 150 real ones about 0.3 ms a tick, which is as big as the jumping about.
-SODIUM_LINE
+So 2,000 drawn ants cost the processor about 1.6 ms a frame and the graphics card 0.4, and 150 real ones about 0.3 ms a tick, which is as big as the jumping about.
+With Sodium and Iris (no shader pack), measured the same way: 1,000 drawn 1.43 a frame (the curtain's part 0.91), 2,000 drawn 2.41 (1.67), 150 real ones 0.72 a tick. The same, within the jumping about.
 
 **Not covered:** other computers (a weak one may need 3 to 5 times as long: a guess); the hours of a fright, a dusk or a dawn, when every ant is on her way; a shader pack (slower, not measured); several players;
-real ants that have let go and walk about by themselves (about 0.02 ms each a tick, from the termites' measurements); and a whole colony round it.
+real ones in the curtain of 2,000 (measured in the one of 1,000); real ants that have let go and walk about by themselves (about 0.02 ms each a tick, from the termites' measurements); and a whole colony round it.
 
-**How many real ones (Claude's pick): 50.** One is then always within reach of a blow on every side, and that is all a real one is for here: she looks and moves like the drawn ones. More cost little while they hang, but each is
-a full creature the moment she is struck loose, and those are better spent on the ants outside that dig, carry and raid.
+**How many real ones (Claude's pick): 50.** A real one looks and moves like the drawn ones; all she adds is that she can be struck. With 50 in the great curtain the nearest real one is about 0.18 of a block from any
+ant you aim at (nine times in ten within 0.35), 11 to 17 on each side; so a blow finds one mostly, not always, and a blow at a drawn ant does nothing. With 100 it is 0.13, with 150 0.10: little gained.
+More cost little while they hang, but each is a full creature the moment she is struck loose, and those are better spent on the ants outside that dig, carry and raid.
+Worked out from the places, not tried by a player with a sword. The room begins with none: `/antcolonies curtain real 50`.
 
 ## Weak points
 - Ants on the floor and the roof walk through each other; nobody makes way.
@@ -88,3 +90,5 @@ a full creature the moment she is struck loose, and those are better spent on th
 - The climbing places are `CurtainRoom`'s; a nest in the world needs its own.
 - `/tick rate` far over 20 makes them stutter.
 - The queen herself does not start at a fright.
+- A blow at a drawn ant goes through her.
+- The film and the costs were made just before the look session's last small change (one ant moved, soldiers open their jaws a little slower, the sway fades out over a longer way).
