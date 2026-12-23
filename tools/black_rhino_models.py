@@ -137,6 +137,65 @@ def taper(c0, h0, c1, h1, part, across=(1.0, 0.0, 0.0), deep=(0.0, 0.0, 1.0)):
     return out
 
 
+def spike(foot, length, lean, wide, deep, part, pieces=9, start=0.0, end=1.0, flat=0.5):
+    """A curved horn closing to a point, eight-sided. foot: where its middle line starts (y, z); lean: how far it leans
+    forward (toward -z) at the foot and at the tip, in degrees, turning smoothly between; wide, deep: its half width and
+    half depth at a share t of its length (functions). start, end: only that stretch of it (a collar round its foot).
+    Each side of each piece is one or two boxes whose outer face lies along the horn's skin; flat: how much of each broad side
+    stays flat (0.41 is an even eight sides, more is blockier)."""
+    steps, y, z, line = 240, foot[0], foot[1], []
+    for i in range(steps + 1):
+        t = i / steps
+        a = math.radians(lean[0] + (lean[1] - lean[0]) * t)
+        line.append((y, z, a))
+        y, z = y + math.cos(a) * length / steps, z - math.sin(a) * length / steps
+
+    def ring(t):
+        y, z, a = line[round(t * steps)]
+        w, d = wide(t), deep(t)
+        ahead = (0.0, -math.sin(a), -math.cos(a))               # across the horn, toward the nose
+        shape = [(1, -flat), (1, flat), (flat, 1), (-flat, 1), (-1, flat), (-1, -flat), (-flat, -1), (flat, -1)]
+        return [(u * w, y + v * d * ahead[1], z + v * d * ahead[2]) for u, v in shape], (0.0, y, z)
+
+    mean = lambda *ps: [sum(v) / len(ps) for v in zip(*ps)]
+    dot = lambda a, b: sum(p * q for p, q in zip(a, b))
+    out = []
+    marks = [start + (end - start) * i / pieces for i in range(pieces + 1)]
+    if end == 1.0:                                              # the last piece split finer and finer, to a true point
+        last = marks[-1] - marks[-2]
+        marks[-1:] = [1.0 - last * 0.5, 1.0 - last * 0.18, 1.0]
+    for t0, t1 in zip(marks, marks[1:]):
+        (low, c0), (high, c1) = ring(t0), ring(t1)
+        middle = mean(c0, c1)
+        for k in range(8):
+            a, b, c, d = low[k], low[(k + 1) % 8], high[k], high[(k + 1) % 8]
+            middle_up = unit([q - p for p, q in zip(mean(a, b), mean(c, d))])
+            at = mean(a, b, c, d)
+            point = t1 >= 0.999                                 # the last piece is a needle: as slim as its end
+            narrow = math.dist(c, d) < 0.24
+            if narrow:                                          # too fine to see its edges: one box down its middle
+                strips = [(mean(a, b), mean(c, d), 0.0, math.dist(a, b) * (0.3 if point else 0.5)
+                           + math.dist(c, d) * (0.7 if point else 0.5))]
+            else:                                               # two boxes, each with one side exactly on an edge
+                strips = [(a, c, 1.0, math.dist(c, d)), (b, d, -1.0, math.dist(c, d) - 0.02)]
+            for n, (foot_at, top_at, way, width) in enumerate(strips):
+                up = unit([q - p for p, q in zip(foot_at, top_at)]) if way else middle_up
+                side = [q - p for p, q in zip(mean(a, c), mean(b, d))]
+                side = unit([v - dot(side, up) * u for v, u in zip(side, up)])
+                face = tuple(cross(side, up))
+                if dot(face, [p - q for p, q in zip(at, middle)]) < 0:
+                    face = tuple(-v for v in face)
+                sunk = 0.012 * n                                # the second a hair under the first: no flicker
+                thick = max(0.04, dot(face, [p - q for p, q in zip(at, middle)]) - sunk)
+                tall = math.dist(foot_at, top_at) + 0.12        # a hair of overlap, so no light shows at the joints
+                centre = mean(foot_at, top_at)
+                mid = [p + way * s * width / 2 - f * (thick / 2 + sunk) - u * 0.06
+                       for p, s, f, u in zip(centre, side, face, up)]
+                out.append(Box(mid, [width / 2, tall / 2, thick / 2], part,
+                               (tuple(side), tuple(up), tuple(cross(side, up)))))
+    return out
+
+
 def loft_slab(near, far, z0, z1, thick, part):
     """A slab on the +x side lying from the edge near (its lower and upper (x, y)) at z0 to the edge far at z1."""
     a, b = [(*p, z0) for p in near], [(*p, z1) for p in far]
@@ -199,17 +258,21 @@ def head_parts():
            hbox(-4.6, 4.6, -9.0, -6.9, 9.0, 18.0, "fold")]
     eye = [on_face(-1.3, 1.1, 9.5, 12.1, 1.0, 0.18, "dark"), on_face(0.0, 0.8, 10.6, 11.4, 0.5, 0.3, "glint")]
 
-    def horn(rings):
-        """Smooth pieces through (forward, up, half width, half depth) rings, the first one the foot."""
-        f0, u0 = rings[0][:2]
-        at = lambda r: (0.0, HEAD[1] + u0 + (r[1] - u0) * HORN_LEN, HEAD[2] - f0 - (r[0] - f0) * HORN_LEN)
-        out = []
-        for a, b in zip(rings, rings[1:]):
-            out += taper(at(a), a[2:], at(b), b[2:], "horn")
-        return out
-
-    front = horn([(17.2, 0.2, 2.6, 2.75), (17.7, 4.6, 1.9, 2.0), (18.7, 9.3, 1.3, 1.35), (20.3, 14.3, 0.75, 0.75)])
-    rear = horn([(11.0, 1.4, 2.3, 2.6), (11.2, 5.6, 1.5, 1.6), (11.8, 10.0, 0.8, 0.85)])
+    # The horns, from real black rhinos: the front one swells from a broad foot, pushes forward, then sweeps up to a
+    # needle point; the rear one is a slimmer spike on a long, blade-like foot. Each stands in a low collar of skin.
+    flare = lambda t, at: max(0.0, 1.0 - t / at) ** 2
+    front_at, front_long, front_lean = (HEAD[1] - 0.4, HEAD[2] - 16.7), 17.4 * HORN_LEN, (31.0, -9.0)
+    front_w = lambda t: 2.35 * (1.0 - t) ** 0.88 + 0.60 * flare(t, 0.24) + 0.012
+    front_d = lambda t: 2.80 * (1.0 - t) ** 0.94 + 0.85 * flare(t, 0.24) + 0.012
+    front = spike(front_at, front_long, front_lean, front_w, front_d, "horn", 9)
+    front += spike(front_at, front_long, front_lean, lambda t: front_w(0.07) + 0.45 - 1.6 * t, lambda t: front_d(0.07) + 0.45 - 1.6 * t,
+                   "hide", 1, 0.0, 0.13)
+    rear_at, rear_long, rear_lean = (HEAD[1] + 2.3, HEAD[2] - 10.4), 9.6 * HORN_LEN, (20.0, -6.0)
+    rear_w = lambda t: 1.75 * (1.0 - t) ** 0.92 + 0.45 * flare(t, 0.35) + 0.012
+    rear_d = lambda t: 2.40 * (1.0 - t) ** 1.05 + 1.05 * flare(t, 0.4) + 0.012
+    rear = spike(rear_at, rear_long, rear_lean, rear_w, rear_d, "horn", 5)
+    rear += spike(rear_at, rear_long, rear_lean, lambda t: rear_w(0.12) + 0.45 - 1.0 * t, lambda t: rear_d(0.12) + 0.5 - 1.0 * t,
+                  "hide", 1, 0.0, 0.2)
     joint = lambda fwd, up: Box((0, HEAD[1] + up, HEAD[2] - fwd), (1, 1, 1), "").turned(m, HEAD).scaled(HEAD_SIZE, HEAD).c
     return {"skull": place(skull), "jaw": place(jaw), "eye": place(eye), "front": place(front), "rear": place(rear),
             "jaw_at": joint(1.5, -6.4), "eye_at": tuple(place(eye)[0].c), "front_at": joint(17.1, 0.3),
