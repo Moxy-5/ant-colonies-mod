@@ -307,7 +307,7 @@ public class ElephantTests {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
         p.setInvulnerable(true);
-        p.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(24, FEET, 20))));
+        p.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(25, FEET, 20))));
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2));
         cow.setHealth(50.0F);
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(p.getMainHandItem().getCount() == 1 && cow.getHealth() > 50.0F && cow.carried().isEmpty(),

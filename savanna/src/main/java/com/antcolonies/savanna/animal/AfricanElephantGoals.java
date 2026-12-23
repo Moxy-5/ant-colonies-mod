@@ -431,10 +431,16 @@ final class AfricanElephantGoals {
                 return;
             }
             if (d > best + 0.5) {
+                Vec3 to = p.position().add(e.position().subtract(p.position()).multiply(1.0, 0.0, 1.0).normalize().scale(best));
+                double pace = e.trust(p) >= AfricanElephantEntity.FULL_TRUST / 2 ? 1.8 : AfricanElephantEntity.WALK_PACE;
                 if (routeDue(10)) {
-                    Vec3 to = p.position().add(e.position().subtract(p.position()).multiply(1.0, 0.0, 1.0).normalize().scale(best));
-                    go(to, e.trust(p) >= AfricanElephantEntity.FULL_TRUST / 2 ? 1.8 : AfricanElephantEntity.WALK_PACE);
+                    go(to, pace);
                     ifNoWay(40);
+                }
+                // so wide an animal's route counts as walked some three blocks before its end: the last steps go straight there
+                var path = e.getNavigation().getPath();
+                if (e.getNavigation().isDone() && d < best + 4.5 && (path == null || path.canReach())) {
+                    e.getMoveControl().setWantedPosition(to.x, to.y, to.z, e.speedFor(pace));
                 }
                 return;
             }

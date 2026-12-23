@@ -20,7 +20,9 @@ cmd tick freeze
 burst bull 110 3
 cmd tick unfreeze
 cmd kill @e[type=!player]
-wait 10
+wait 5
+cmd kill @e[type=!player]
+wait 30
 camera 0.5 -61 -9.0 0 -6
 cmd summon antcolonies:african_elephant 0.5 -61 0.5 {sex:"female",young:0b,Rotation:[180f,0f]}
 wait 2
@@ -28,7 +30,9 @@ cmd tick freeze
 burst cow 90 4
 cmd tick unfreeze
 cmd kill @e[type=!player]
-wait 10
+wait 5
+cmd kill @e[type=!player]
+wait 30
 camera 0.5 -61 -9.0 0 -6
 cmd summon antcolonies:african_elephant 0.5 -61 1.5 {sex:"male",young:0b,tusker:1b,Rotation:[180f,0f]}
 wait 2
