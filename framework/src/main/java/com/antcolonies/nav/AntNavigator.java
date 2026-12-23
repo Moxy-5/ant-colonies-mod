@@ -1272,6 +1272,7 @@ public class AntNavigator {
         exact = true;
         inChannel = true;
         tunnel.rest();
+        motion = tunnel.makeRoom();
         return true;
     }
 

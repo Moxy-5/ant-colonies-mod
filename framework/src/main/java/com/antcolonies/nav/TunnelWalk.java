@@ -30,6 +30,9 @@ import net.minecraft.world.phys.Vec3;
  * <p>The line runs through the middle of the tunnel. The feet go over the soil under it ({@link #layFeet}): up each step
  * of a slope as it comes, and close round the corner at a shaft's foot, not along a smooth ramp in the air. The body lies
  * along the way its feet go.
+ *
+ * <p>Two that meet pass each other, each on its own right of the tunnel's middle ({@link #mind}). Every wait has an end of
+ * its own that hangs on nobody else, so a tunnel full of insects cannot jam.
  */
 public final class TunnelWalk {
     /** From the soil under the feet to the middle of the tunnel (blocks). */
@@ -61,7 +64,42 @@ public final class TunnelWalk {
     public record Pose(Vector3d forward, Vector3d up, float neckYaw, float neckPitch, float gasterYaw, float gasterPitch) {
     }
 
+    // --- others in the tunnel (blocks and ticks; all picks) ---
+    /** How far ahead along its line it feels for others, and how far off that line one is in another tunnel. */
+    private static final double AHEAD = 0.75, OTHER_TUNNEL = 0.22;
+    /** How wide it is with its legs out, in body lengths, and the gap it likes to its neighbour. */
+    private static final double LEGS_WIDE = 0.76, GAP = 0.02;
+    /** How fast it changes to a side when somebody comes, and back to the middle after. */
+    private static final double TO_SIDE = 0.008, TO_MIDDLE = 0.003;
+    /** Two that meet stand with their middles this far apart, in the length of both, when their feelers touch. */
+    private static final double TOUCH = 0.38;
+    /** From so much farther on they slow down, and the feelers go out. */
+    private static final double BEFORE_TOUCH = 0.14;
+    private static final double SLOW = 0.6;
+    /** The same two do not greet again for so long. */
+    private static final int KNOWN = 200;
+    /** After so long held up by others it goes on whatever they do, for so long. */
+    private static final int MOST_HELD = 60, PUSHES_ON = 40;
+
     private final AbstractAntEntity ant;
+    /** How far to its own right of the tunnel's middle it is, and that as a way in the world, as its place has it now. */
+    private double lane;
+    private Vector3d aside = new Vector3d();
+    /** What {@link #mind} made of the others: the side it wants to be on, and the most it may go this tick, as a share of its pace. */
+    private double wantedLane, share;
+    /** Its own pace this tick with nobody in the way. */
+    private double climbNow;
+    /** The one it greets now, how long it still stands before it, and until when at most. */
+    @Nullable
+    private AbstractAntEntity greets;
+    private int stands;
+    private long greetsUntil;
+    /** Whom it greeted last, and when. */
+    private int knows = -1;
+    private long knownAt;
+    private int held, pushes;
+    /** How far along its line it went this tick. */
+    private double paceNow;
     @Nullable
     private Pose pose;
     // --- the line being walked (null: none; it may still hold a pose, standing still in a tunnel) ---
@@ -76,6 +114,8 @@ public final class TunnelWalk {
     private double[] reached;
     private double walked;
     private Vec3 startOff, endOff;
+    /** Whether the line begins and ends outside the tunnel. */
+    private boolean fromOutside, toOutside;
     /** How far under the line the feet are, every {@link #FEET_STEP} along it. */
     private double[] feet;
     /** The same where the body is now. */
@@ -108,6 +148,9 @@ public final class TunnelWalk {
     /** Out of the tunnel, or let go of: the usual legs and the game's own falling take over. */
     void end() {
         feetNow = FEET;
+        lane = 0;
+        aside = new Vector3d();
+        greets = null;
         pose = null;
         route = null;
         line = null;
@@ -141,12 +184,23 @@ public final class TunnelWalk {
 
     private Vector3d middle(Vector3d up) {
         double half = ant.getBbHeight() / 2.0;
-        return new Vector3d(up).mul(feetNow - half).add(ant.getX(), ant.getY() + half, ant.getZ());
+        return new Vector3d(up).mul(feetNow - half).add(ant.getX(), ant.getY() + half, ant.getZ()).sub(aside);
+    }
+
+    /** Which way its right is, {@code s} along the line. */
+    private Vector3d right(double s) {
+        return line.at(s + 0.05).sub(line.at(s - 0.05)).cross(line.up(s)).normalize();
+    }
+
+    /** How far to its right it is {@code s} along: outside the doors it comes from and goes to the middle. */
+    private Vector3d aside(double s) {
+        double much = lane * (fromOutside ? 1 - fade(s) : 1) * (toOutside ? 1 - fade(line.length() - s) : 1);
+        return right(s).mul(much);
     }
 
     /** The insect's position {@code s} along the line. */
     private Vec3 position(double s) {
-        Vector3d c = line.at(s), up = line.up(s);
+        Vector3d c = line.at(s).add(aside(s)), up = line.up(s);
         double half = ant.getBbHeight() / 2.0, down = feet(s) - half;
         return new Vec3(c.x - up.x * down, c.y - up.y * down - half, c.z - up.z * down);
     }
@@ -310,6 +364,10 @@ public final class TunnelWalk {
         }
         layFeet(ground);
         walked = 0;
+        fromOutside = !inside;
+        toOutside = out != null;
+        lane = inside ? Mth.clamp(aside.dot(right(0)), -room(), room()) : 0;
+        greets = null;
         startOff = ant.position().subtract(position(0));
         endOff = out == null ? Vec3.ZERO : outside(end, position(line.length()));
         route = r;
@@ -584,21 +642,30 @@ public final class TunnelWalk {
             if (turnTicks >= turnLength) {
                 turnFrom = null;
             }
+            paceNow = 0;
+            note(false);
             return Vec3.ZERO;
         }
         // (Before the door it slows down on the last bit, it does not brake where the line begins.)
-        double pace = climb * Mth.clampedLerp(PACE, 1.0, (reached[0] - walked) / SLOWING - 0.5);
+        climbNow = climb * Mth.clampedLerp(PACE, 1.0, (reached[0] - walked) / SLOWING - 0.5);
+        mind();
+        double pace = share * climbNow;
         // The feet's pace is what is seen, and the line's middle is half a tunnel above them: over an edge they hardly
         // move while the body tips, in a corner they go the longer way round.
         double feet = low(walked + pace, half).distance(low(walked, half));
         double s = Math.min(line.length(), walked + pace * Mth.clamp(pace / Math.max(1.0E-6, feet), 0.5, 1.3));
+        paceNow = s - walked;
         walked = s;
+        double stepped = sidestep(pace > 0 ? Math.min(TO_SIDE, 0.6 * pace) : 0);
         double length = ant.bodyLength() > 0 ? ant.bodyLength() : ant.getBbWidth();
         Vector3d up = line.up(s);
         Vector3d here = low(s, half), front = low(s + CHEST * length, half);
         Vector3d chest = direction(here, front, s);
         Vector3d head = direction(front, low(s + HEAD * length, half), s + CHEST * length);
         Vector3d tail = direction(low(s - GASTER * length, half), here, s);
+        if (stepped != 0) {                     // (it looks where it goes: a little to the side it changes to)
+            chest.fma(stepped / Math.max(paceNow, 1.0E-6), right(s)).normalize();
+        }
         up.fma(-up.dot(chest), chest);
         up = up.lengthSquared() < 1.0E-6 ? line.up(s) : up.normalize();
         // (A new line may set off another way than the body lies: it turns there in a few ticks, never in one.)
@@ -613,7 +680,188 @@ public final class TunnelWalk {
         pose = new Pose(chest, up, yaw(head, chest, left, MOST_NECK), pitch(head, up, MOST_NECK),
                 yaw(tail, chest, left, MOST_GASTER), pitch(tail, up, MOST_GASTER));
         feetNow = feet(s);
+        aside = aside(s);
+        note(false);
         return place(s).subtract(ant.position());
+    }
+
+    // --- the others ------------------------------------------------------------------------------------------------------
+
+    private double wide(AbstractAntEntity one) {
+        return Math.max(one.getBbWidth(), LEGS_WIDE * one.bodyLength());
+    }
+
+    /** How far from the middle it can keep with its feet still off the walls. */
+    private double room() {
+        return room(ant);
+    }
+
+    private double room(AbstractAntEntity one) {
+        return Math.max(0, FEET - wide(one) / 2);
+    }
+
+    /** How far to its side it goes for this one to pass: half of what both need, more where the other one has not the room. */
+    private double sideFor(AbstractAntEntity other) {
+        double need = (wide(ant) + wide(other)) / 2 + GAP;
+        return Mth.clamp(need / 2, Math.min(room(), need - room(other)), room());
+    }
+
+    private void note(boolean rests) {
+        TunnelCrowd.of(ant.level()).note(new TunnelCrowd.Body(this, ant, middle(), new Vector3d(pose.forward), new Vector3d(pose.up),
+                paceNow, lane, rests), ant.level().getGameTime());
+    }
+
+    /** A step to the side it wants to be on, {@code most} blocks at most; back to the middle it takes its time. */
+    private double sidestep(double most) {
+        double step = Mth.clamp(wantedLane - lane, -most, most);
+        if (Math.abs(wantedLane) < Math.abs(lane)) {
+            step = Mth.clamp(step, -TO_MIDDLE, TO_MIDDLE);
+        }
+        lane += step;
+        return step;
+    }
+
+    /**
+     * Looks at the others ahead of it and beside it on its line. One that comes toward it: each keeps to its own right, and
+     * they greet in passing. One ahead that goes the same way: it stays behind. One that rests there: past it on the left,
+     * once nobody comes.
+     */
+    private void mind() {
+        long now = ant.level().getGameTime();
+        wantedLane = 0;
+        share = 1;
+        if (greets != null && now >= greetsUntil) {
+            greets = null;
+        }
+        List<TunnelCrowd.Body> near = TunnelCrowd.of(ant.level()).near(ant, line.at(walked), AHEAD + 0.2, now);
+        if (near.isEmpty()) {
+            held = 0;
+            return;
+        }
+        Vector3d up = line.up(walked), right = right(walked);
+        double comes = Double.POSITIVE_INFINITY, resting = Double.POSITIVE_INFINITY, pass = 0;
+        for (TunnelCrowd.Body other : near) {
+            double both = (ant.bodyLength() + other.ant().bodyLength()) / 2;
+            double at = along(other.middle(), both);
+            if (Double.isNaN(at) || other.up().dot(line.up(walked + at)) < -0.5) {
+                continue;                       // (in another tunnel, too far, or on the opposite wall of a shaft)
+            }
+            Vector3d ahead = line.at(walked + at + 0.05).sub(line.at(walked + at - 0.05)).normalize();
+            if (other.forward().dot(ahead) < 0) {
+                comes = at > 0 ? Math.min(comes, at - both) : comes;
+                boolean sameSide = new Vector3d(other.forward()).cross(other.up()).dot(right) > 0.3 && Math.abs(at) < both;
+                double side = sideFor(other.ant());
+                wantedLane = Math.max(wantedLane, side);
+                if (sameSide && other.ant().getId() < ant.getId()) {
+                    wantedLane = -side;         // (rolling over in a shaft their rights may be one side)
+                }
+                if (at > 0) {
+                    if (!other.rests() && at < TOUCH * 2 * both + BEFORE_TOUCH) {
+                        greet(other, near.size() == 1, now);
+                    }
+                    if (other.ant() == greets) {
+                        boolean touching = at <= TOUCH * 2 * both;
+                        share = Math.min(share, touching && stands > 0 ? 0 : SLOW);
+                        stands -= touching ? 1 : 0;
+                    }
+                    if (other.lane() < -0.02 && at < both + 0.12) {
+                        share = 0;              // (it is on its way past one that rests: it goes first)
+                    }
+                }
+            } else if (other.rests()) {
+                if (at > -both) {
+                    resting = Math.min(resting, at - both);
+                    pass = Math.max(pass, sideFor(other.ant()));
+                }
+            } else if (at > 0.03 || at > -0.03 && other.ant().getId() < ant.getId()) {
+                double gap = at - 0.9 * both;
+                if (gap < 0.06) {
+                    double own = Math.max(1.0E-6, climbNow);
+                    share = Math.min(share, Math.max(0, (other.pace() + 0.25 * Math.min(gap, 0.02)) / own));
+                }
+            }
+        }
+        if (pass > 0) {
+            if (resting < 0 || comes > AHEAD - 0.2) {
+                wantedLane = -pass;
+            } else if (resting < 0.08) {
+                share = 0;                      // (somebody comes: behind the resting one until it is past)
+            }
+        }
+        // No wait hangs on another's doing for ever: held up too long it goes on, whoever is in the way.
+        held = share < 0.1 ? held + 1 : Math.max(0, held - 1);
+        if (held > MOST_HELD) {
+            pushes = PUSHES_ON;
+            held = 0;
+        }
+        if (pushes > 0) {
+            pushes--;
+            share = 1;
+        }
+    }
+
+    /** How far along its line from here (behind: negative) this place is; NaN if it is not on it or not near. */
+    private double along(Vector3d place, double behind) {
+        double best = OTHER_TUNNEL * OTHER_TUNNEL * 2, at = Double.NaN;
+        for (double d = -behind; d <= AHEAD; d += 0.125) {
+            double far = line.at(walked + d).distanceSquared(place);
+            if (far < best) {
+                best = far;
+                at = d;
+            }
+        }
+        if (Double.isNaN(at)) {
+            return at;
+        }
+        Vector3d on = line.at(walked + at);
+        at += Mth.clamp(new Vector3d(place).sub(on).dot(line.at(walked + at + 0.05).sub(line.at(walked + at - 0.05)).normalize()), -0.125, 0.125);
+        return line.at(walked + at).distance(place) > OTHER_TUNNEL ? Double.NaN : at;
+    }
+
+    /** The two of them greet, each as its kind does: with nobody else near they stop for it. Whoever feels the other first says so for both. */
+    private void greet(TunnelCrowd.Body other, boolean quiet, long now) {
+        TunnelWalk its = other.walk();
+        if (greets != null || its.greets != null || its.line == null || its.pose == null
+                || knows == other.ant().getId() && now - knownAt < KNOWN) {
+            return;
+        }
+        quiet &= TunnelCrowd.of(ant.level()).near(other.ant(), other.middle(), AHEAD, now).size() <= 1;
+        int stop = Math.min(ant.greetInPassing(other.ant(), quiet), other.ant().greetInPassing(ant, quiet));
+        greetNow(other.ant(), quiet ? stop : 0, now);
+        its.greetNow(ant, quiet ? stop : 0, now);
+    }
+
+    private void greetNow(AbstractAntEntity other, int stop, long now) {
+        greets = other;
+        stands = stop;
+        greetsUntil = now + MOST_HELD;
+        knows = other.getId();
+        knownAt = now;
+    }
+
+    /** Resting in a tunnel: the motion that makes room for one that comes by, a few steps to its right. */
+    Vec3 makeRoom() {
+        paceNow = 0;
+        wantedLane = lane;                      // (nobody: it stays where it is)
+        Vector3d here = middle(), right = new Vector3d(pose.forward).cross(pose.up);
+        for (TunnelCrowd.Body other : TunnelCrowd.of(ant.level()).near(ant, here, AHEAD, ant.level().getGameTime())) {
+            Vector3d to = new Vector3d(other.middle()).sub(here);
+            if (other.up().dot(pose.up) < -0.5) {
+                continue;
+            }
+            if (!other.rests()) {
+                wantedLane = Math.max(wantedLane, sideFor(other.ant()));
+            } else if (to.length() < (ant.bodyLength() + other.ant().bodyLength()) / 2 && other.ant().getId() < ant.getId()) {
+                // Two that rest in one place: to the side the other one is not on.
+                double its = other.lane() * new Vector3d(other.forward()).cross(other.up()).dot(right);
+                wantedLane = its > 0 ? -sideFor(other.ant()) : sideFor(other.ant());
+            }
+        }
+        double step = sidestep(TO_SIDE);
+        Vec3 motion = new Vec3(right.x * step, right.y * step, right.z * step);
+        note(true);
+        aside.add(motion.x, motion.y, motion.z);
+        return motion;
     }
 
     private static Quaterniond frame(Vector3d forward, Vector3d up) {

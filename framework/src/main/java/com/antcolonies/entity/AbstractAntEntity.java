@@ -3335,6 +3335,20 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
                 + (edgeShift == null ? " edge -" : String.format(java.util.Locale.ROOT, " edge %.3f %.3f %.3f", edgeShift.x, edgeShift.y, edgeShift.z));
     }
 
+    /**
+     * Server: it meets this one head on in a tunnel dug by cubes, their feelers about to touch ({@code nav/TunnelWalk}). How
+     * long it stops for that (ticks), if nobody else is near ({@code quiet}); 0: it goes by.
+     */
+    public int greetInPassing(AbstractAntEntity other, boolean quiet) {
+        return 0;
+    }
+
+    /** A clip only its head and feelers play, over whatever the legs do, or null. */
+    @Nullable
+    protected RawAnimation headClip() {
+        return null;
+    }
+
     /** An animation this insect plays instead of walking or standing (a soldier's head bang), or null. */
     @Nullable
     protected RawAnimation specialAnimation() {
@@ -3489,6 +3503,10 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      */
     @Nullable
     private RawAnimation noticingClip(boolean head) {
+        RawAnimation own = head ? headClip() : null;
+        if (own != null) {
+            return own;
+        }
         return switch (getNoticing()) {
             case NOTICE_LOOK -> LOOK;
             case NOTICE_WARY -> LOOK_WARY;

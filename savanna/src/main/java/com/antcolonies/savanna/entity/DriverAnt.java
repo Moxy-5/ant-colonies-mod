@@ -6,6 +6,7 @@ import com.antcolonies.entity.body.Clips;
 import com.antcolonies.entity.goal.AntWanderGoal;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.SavannaSpecies;
+import com.antcolonies.savanna.entity.goal.FeelerGoal;
 import com.antcolonies.savanna.entity.goal.ScurryOffGoal;
 import com.antcolonies.savanna.species.InsectSizes;
 
@@ -14,6 +15,9 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -26,6 +30,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animation.RawAnimation;
 
 /**
@@ -39,6 +44,21 @@ public abstract class DriverAnt extends AbstractAntEntity {
     /** After the death clip she lies this much longer (ticks), then she is gone. My pick. */
     private static final int LIES_DEAD = 40;
 
+    /** The clip her whole body plays now, and one only her head and feelers play over her walk ("": none). */
+    private static final EntityDataAccessor<String> DATA_CLIP = SynchedEntityData.defineId(DriverAnt.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> DATA_HEAD_CLIP = SynchedEntityData.defineId(DriverAnt.class, EntityDataSerializers.STRING);
+    /** The blend into a clip (ticks), before it runs. */
+    private static final int BLEND = 3;
+    /** Two that meet in a tunnel with nobody else near stop this long for their feelers (ticks; my pick). */
+    private static final int STOPS_TO_GREET = 10;
+    /** Out in the open she feels for one that comes toward her this far (blocks between the two bodies). */
+    private static final double FEELS = 0.12;
+    private static final int KNOWN = 100;
+
+    private int clipLeft, headClipLeft;
+    /** Whom she greeted last in the open, and when (her age in ticks). */
+    private int knows = -1, knownAt;
+
     /** Her length in mm; 0 until her first tick (no initializer: the attributes are set up before the fields). */
     private float lengthMm;
     /** Ticks since she died. */
@@ -46,6 +66,7 @@ public abstract class DriverAnt extends AbstractAntEntity {
 
     /** Runs from what hurt her; set as her goals are signed up, before the fields (no initializer). */
     private ScurryOffGoal scurry;
+    private FeelerGoal feelers;
 
     protected DriverAnt(EntityType<? extends DriverAnt> type, Level level) {
         super(type, level);
@@ -53,10 +74,17 @@ public abstract class DriverAnt extends AbstractAntEntity {
 
     /** Her goals while she has no colony: she runs off hurt this many times faster, and strolls ({@code every} and {@code far}: {@link AntWanderGoal}). */
     protected void walkAbout(double runs, int every, int far) {
-        scurry = new ScurryOffGoal(this, runs);
+        scurry = new ScurryOffGoal(this, runs) {
+            @Override
+            public boolean canUse() {
+                return !isActing() && super.canUse(); // (she flinches first)
+            }
+        };
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, scurry);
-        this.goalSelector.addGoal(6, new AntWanderGoal(this, 1.0, every, far, () -> true));
+        feelers = new FeelerGoal(this);
+        this.goalSelector.addGoal(5, feelers);
+        this.goalSelector.addGoal(6, new AntWanderGoal(this, 1.0, every, far, () -> !isActing()));
     }
 
     @Override
@@ -65,7 +93,102 @@ public abstract class DriverAnt extends AbstractAntEntity {
         if (hurt && scurry != null) {
             scurry.hurt(source);
         }
+        if (hurt && isAlive() && !level().isClientSide && !isClimbing() && getNavigator().getTunnelPose() == null && !isInWater()) {
+            Vec3 from = source.getSourcePosition();
+            // (yaw 0 looks toward +z, and her left is then +x)
+            double yaw = Math.toRadians(yBodyRot);
+            boolean left = from != null && (from.x - getX()) * Math.cos(yaw) + (from.z - getZ()) * Math.sin(yaw) > 0;
+            getNavigator().stop();
+            act(left ? "flinch_l" : "flinch_r");
+        }
         return hurt;
+    }
+
+    // --- clips she plays for a reason (docs/plans/driver-ants-game/clips.md) ---
+
+    private Clips clips() {
+        return Clips.of(SavannaMod.class, SavannaMod.MODID, BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath());
+    }
+
+    /** Server: plays a clip with her whole body, once. Whoever asks sees that she stands. How long it takes (ticks), 0 if she has none such. */
+    public int act(String clip) {
+        int ticks = clips().ticks(clip);
+        if (ticks > 0) {
+            clipLeft = ticks + BLEND;
+            entityData.set(DATA_CLIP, clip);
+        }
+        return ticks > 0 ? clipLeft : 0;
+    }
+
+    public void stopActing() {
+        clipLeft = 0;
+        entityData.set(DATA_CLIP, "");
+    }
+
+    /** Whether her whole body plays such a clip now (both sides). */
+    public boolean isActing() {
+        return !entityData.get(DATA_CLIP).isEmpty();
+    }
+
+    /** What her head and feelers play over her walk now ("": nothing). */
+    public String headActs() {
+        return entityData.get(DATA_HEAD_CLIP);
+    }
+
+    private boolean greets() {
+        int ticks = clips().ticks("greet_pass");
+        if (ticks == 0 || headClipLeft > 0 || hasFullMandibles()) {
+            return false;
+        }
+        headClipLeft = ticks + BLEND;
+        entityData.set(DATA_HEAD_CLIP, "greet_pass");
+        return true;
+    }
+
+    /** In a tunnel: her left feeler touches the other one's as they pass. Another species' insect she only passes. */
+    @Override
+    public int greetInPassing(AbstractAntEntity other, boolean quiet) {
+        return other instanceof DriverAnt && greets() && quiet ? STOPS_TO_GREET : 0;
+    }
+
+    /** In the open: one of her kind comes toward her, close by on her left, and neither stops. */
+    private void feelForOthers() {
+        if ((tickCount + getId()) % 3 != 0 || headClipLeft > 0 || !onGround() || getNavigator().isDone() || getNavigator().getTunnelPose() != null) {
+            return;
+        }
+        double reach = FEELS + bodyLength();
+        double yaw = Math.toRadians(yBodyRot);
+        for (DriverAnt other : level().getEntitiesOfClass(DriverAnt.class, getBoundingBox().inflate(reach, 0.1, reach),
+                o -> o != this && o.isAlive() && !o.getNavigator().isDone())) {
+            double dx = other.getX() - getX(), dz = other.getZ() - getZ();
+            double ahead = -dx * Math.sin(yaw) + dz * Math.cos(yaw), left = dx * Math.cos(yaw) + dz * Math.sin(yaw);
+            double both = (bodyLength() + other.bodyLength()) / 2.0;
+            if (ahead > 0.0 && ahead < both + FEELS && left > -0.05 && left < both + 0.05
+                    && Mth.degreesDifferenceAbs(yBodyRot, other.yBodyRot) > 130.0F
+                    && !(knows == other.getId() && tickCount - knownAt < KNOWN) && other.headClipLeft == 0) {
+                if (greets() && other.greets()) {
+                    knows = other.getId();
+                    knownAt = tickCount;
+                    other.knows = getId();
+                    other.knownAt = other.tickCount;
+                }
+                return;
+            }
+        }
+    }
+
+    @Override
+    @Nullable
+    protected RawAnimation headClip() {
+        String clip = headActs();
+        return clip.isEmpty() ? null : clips().anim(clip);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_CLIP, "");
+        builder.define(DATA_HEAD_CLIP, "");
     }
 
     /** Health, jaws, and the pace on flat ground in blocks a second ({@link #speedFor}). */
@@ -143,6 +266,18 @@ public abstract class DriverAnt extends AbstractAntEntity {
         if (lengthMm <= 0.0F && !level().isClientSide && !isRemoved()) {
             setLengthMm(rollLength());
         }
+        if (!level().isClientSide && isAlive()) {
+            if (clipLeft > 0 && --clipLeft == 0) {
+                stopActing();
+            }
+            if (headClipLeft > 0 && --headClipLeft == 0) {
+                entityData.set(DATA_HEAD_CLIP, "");
+            }
+            if (feelers != null) {
+                feelers.feel();
+            }
+            feelForOthers();
+        }
     }
 
     /**
@@ -161,13 +296,17 @@ public abstract class DriverAnt extends AbstractAntEntity {
     }
 
     private int deathTicks() {
-        return Clips.of(SavannaMod.class, SavannaMod.MODID, BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath()).ticks("death");
+        return clips().ticks("death");
     }
 
     @Override
     @Nullable
     protected RawAnimation specialAnimation() {
-        return isDeadOrDying() ? DEATH : null;
+        if (isDeadOrDying()) {
+            return DEATH;
+        }
+        String clip = entityData.get(DATA_CLIP);
+        return clip.isEmpty() ? null : clips().anim(clip);
     }
 
     @Override
