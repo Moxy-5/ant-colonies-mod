@@ -90,14 +90,27 @@ Every piece has its reason in the game (a touch, a smell, a load, an order to mo
 
 ## Steps
 
-- [ ] **0. The stage.** Copies of the chosen models in a folder of our own (Astra's originals are left as they are), a film tool that shows them from an ant's
+- [x] **0. The stage.** Copies of the chosen models in a folder of our own (Astra's originals are left as they are), a film tool that shows them from an ant's
   height and from a player's, and a bend test of every joint. Check the soldier's head on a small walk before anything else.
 - [ ] **1. On the road.** Also decides the pace and the look of all that follows.
+  Key poses shown to the user 22 December (`python tools/driver_ants_road.py OUT`); nothing moves yet.
 - [ ] **2. Growing up Button.** Uses the egg, the three grubs, the pupae and the pale new adults Astra made; hatching and shedding were already tried
   out in Astra's viewers, so look at those first.
 - [ ] **3. Moving day.**
 - [ ] **4. Home.**
 - [ ] **5. Into the game**, planned with the user then.
+
+## The stage, and what building it showed
+
+- `tools/driver_ants.py`: the models as actors for `tools/coat_film.py`, and the pose kit (body, head, jaws, feelers in plain words; a foot stays where it is
+  told, whatever the body does). `bend` draws every joint both ways. `tools/driver_ants_road.py`: batch 1. Models: `Blockbench/Driver-ant-films/models`, copies.
+- **A fault in two of Astra's files:** in `Soldiers-08/B-Round` and `Brood-05/Callow-Soldier` the last two cubes of the belly's tip (`gaster_back_22`, `_23`)
+  hang on the right jaw, so they fly about when she opens it. Mended in our copy of the soldier; mend the callow the same way in batch 2.
+- Astra's `leg_l`, `antenna_l`, `mandible_l` are on the ant's right side as she walks. The kit turns this round in one place (`SIDE`).
+- Sizes used on the stage: soldier 1, medium 0.62, small 0.45 of their own models; the grub a worker carries is half of Button-Mature's. The grub's is a pick.
+- Seen on film (a sleeve of ants along a branch, YouTube "Safari Ants create tunnel of live soldiers for workers"): the guards at the edge hardly move, the middle
+  is a blur. So guards are still and workers never stop.
+- From a standing player's height they are specks. Rearing up and the white grub show from there; a feeler does not, it is for a crouching player.
 
 ## To watch out for
 
