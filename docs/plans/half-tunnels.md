@@ -29,3 +29,27 @@ Cubes stay off for every species until 7.
 
 ## Checks
 Pieces 3 and 4 are tested by plain unit tests. Game tests: a cube block survives save and load; an insect walks a half-size tunnel with a bend, a slope and a shaft; a rescue ends in the hurt room. Speed is measured with 100 insects.
+
+## The cube block
+Piece 3, built 22 December 2026 on `claude/cube-block-b1ca90`: `framework`, package `com.antcolonies.cubes`, block `colonyframework:cut_soil`. Two designs were made apart, then one critic attacked both.
+
+**The choice.** One block for every soil. Its **block entity** (data stored with a block) keeps the soil and the 64 cubes. Its **block state** only says which of the six sides are still whole.
+- *Why not only states:* 64 cubes have more shapes than states can number. *Why not a list kept with the chunk:* it saves about 0.6 MB for 5,000 blocks, but `/clone` and building files would lose the cubes, players would get them after the chunk, and old cubes could stay under a new block.
+- *Why the six sides in the state:* Minecraft decides by the state alone which faces hide each other, and works out light on a thread that cannot read block entities. Without them: holes in the picture, daylight in the nest.
+- *Never mark it `dynamicShape`* (as the savanna's cube trees are): that switches off our `PlainGround` speed-up for the whole section it lies in.
+- *Drawn into the chunk's picture*, from the soil's own model cut to size, so any soil works and no frame pays for it. Inside the cut: the picture of the soil's underside.
+
+**The doors.** `CubeDig.dig` digs for a colony, pays and tells. `CutSoils.ground` is the ground for the cube rules, `remaining` and `soilAt` for one block. `GroundVersions.mark` is the one marking method; `GroundVersions` says where the chunk hook goes. Which soils: the tag `cuttable`, today all of `diggable`.
+
+**Rules for whoever builds on it.**
+- The answer of `dig` is the truth, the news a help: before handing out work ask `CubeJob.done`, and close a finished job there. A shape whose last cube a blast took tells nobody.
+- An old version does not stop a dig, it is only said. Take over the new number only when nobody else changed the ground.
+- Points are saved with the colony, cubes with the chunk. After a crash they can be a few minutes apart, as mound soil is today.
+
+**What the critic found**, all cured: a route worked out while land was missing stayed "true" once it loaded; stone counted as dug; the first picture of a loaded chunk could stay whole dirt; most bites would not have been seen; soil made of itself crashed the game; daylight at full strength through holes that do not meet.
+
+**Known and left:** no shadow under an animal on a cut top (as on slabs); a painting stays on a side dug away; an arrow can hang in a dug wall; animals step a little clumsily on a bitten top; a building file turned round does not turn the cubes.
+
+**Before piece 7:** mound soils are not `cuttable` (`Mound.isMoundBlock` would call a cut one missing, and it would stop drying); `Nest.isSoil` and `isDugOut`, `NestLayout`, `ForagingHoles` and the pellet's look know no cut soil; cut turf gives its neighbours no ragged edge (`GroundEdgeModel`).
+
+**Trying it:** `/antcolonies cubes bite 2`, `straight 6`, `slope 4`, `steep 3`, `shaft 2`, `info`, at the block looked at.

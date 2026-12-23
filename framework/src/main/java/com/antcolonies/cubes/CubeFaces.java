@@ -26,23 +26,8 @@ public final class CubeFaces {
      * bottom for up and down, from the north for north and south, from the west for west and east).
      */
     public static int layer(long cubes, int side, int layer) {
-        int bits = 0;
-        switch (side >> 1) {
-            case 0 -> bits = (int) (cubes >>> 16 * layer) & 0xFFFF;
-            case 1 -> {
-                for (int y = 0; y < 4; y++) {
-                    bits |= (int) (cubes >>> 16 * y + 4 * layer & 15) << 4 * y;
-                }
-            }
-            default -> {
-                for (int y = 0; y < 4; y++) {
-                    for (int z = 0; z < 4; z++) {
-                        bits |= (int) (cubes >>> 16 * y + 4 * z + layer & 1) << 4 * y + z;
-                    }
-                }
-            }
-        }
-        return bits;
+        // (each direction's layers lie 16, 4 and 1 bits apart: x + 4 z + 16 y)
+        return (int) Long.compress(cubes, CubeRules.LAYER[side & 6] << (16 >> (side & 6)) * layer);
     }
 
     /** The cubes lying on the block's outside on that side (16 bits). */
