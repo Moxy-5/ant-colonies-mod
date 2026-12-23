@@ -23,7 +23,7 @@ BITE, OFF = .52, 1.16                               # the first bite is not enou
 SHAKE = 1.98                                        # that is for the kick
 HOLD, SNIP = 2.62, 3.04                             # the second soldier has the wing's root; it is off
 OVER = SNIP + .46                                   # it lies on her
-UP, GO = 4.30, 4.86                                 # it moves; it walks
+UP, GO = 4.20, 5.00                                 # it moves; it walks
 marks = {'first bite': BITE, 'leg off': OFF, 'shakes it': SHAKE, 'wing off': SNIP, 'falls on her': OVER, 'gets up': UP, 'walks': GO}
 
 tr, smooth, S = bb.track, bb.smooth, lo.S
@@ -126,7 +126,7 @@ class Scene:
         w = 2 * math.pi
         go = 2 * w / 2 * self.s.strides(t)
         walk = smooth((t - GO) / .3)
-        over = tr((SNIP, 0), (SNIP + .10, 34), (SNIP + .30, 116), (OVER, 151), (OVER + .10, 143), (OVER + .22, 149), (UP, 149), (UP + .08, 134), (UP + .22, 148), (UP + .34, 141), (GO, 148), (9, 150))(t) + 1.6 * walk * math.sin(2 * go)
+        over = tr((SNIP, 0), (SNIP + .10, 34), (SNIP + .30, 116), (OVER, 147), (OVER + .10, 139), (OVER + .22, 145), (UP, 145), (UP + .08, 132), (UP + .22, 144), (UP + .34, 138), (GO, 144), (9, 145))(t) + 1.6 * walk * math.sin(2 * go)
         lean = tr((SNIP, 0), (SNIP + .2, 14), (OVER, -4), (OVER + .1, 3), (OVER + .2, 0), (9, 0))(t) + 3 * walk * math.sin(go)
         now = self.s.path(t)[2] - self.s.path(SNIP)[2] + tr((UP, 0), (UP + .12, 13), (UP + .26, -12), (UP + .40, 5), (GO, 0), (9, 0))(t) + 2.5 * walk * math.sin(go - .6) + self.ROUND * smooth((t - SNIP - .08) / .34)
         turn = da.mul(ck._about(axis, math.radians(over)), da.mul(ck._about(d, math.radians(lean)), s0['turn']))
@@ -152,7 +152,7 @@ class Scene:
         d, e, h = self.way['r3'], OFF, SHAKE
         L = lambda t: self.tug('r3', t)  # noqa: E731
         w = 2 * math.pi
-        rage = lambda t: math.sin(w * 3.6 * (t - h)) * smooth((t - h) / .06) * (1 - smooth((t - h - .72) / .16))  # noqa: E731
+        rage = lambda t: math.sin(w * 2.7 * (t - h)) * smooth((t - h) / .06) * (1 - smooth((t - h - .72) / .16))  # noqa: E731
         self.rage = rage
         self.m1 = Hand('medium', self.stands('r3', 4.75), [(e + .02, e + .34, 1, (6.0 * d[0], 6.0 * d[1], 0), .05, .14), (3.05, 3.7, 2.5, (1.6 * d[0], 1.6 * d[1], 10), .12, .2), (4.1, 7.6, 7.0, (20 * d[0], 20 * d[1], 14), .2, .1)], words('medium', dict(
             up=lambda t: tr((0, -.9), (.5, -1.0), (e - .02, -1.35), (e + .10, 1.0), (e + .24, 1.5), (e + .34, 1.1), (e + .43, 1.3), (h - .18, 1.2), (h - .04, .2), (h + .8, .2), (3.1, .1), (9, .2))(t) - .35 * L(t),
@@ -184,7 +184,7 @@ class Scene:
         yaw = facing((-d[0], -d[1]))
         n = 9
         away = GO
-        self.s = Hand('small', (x + 2.7 * d[0], z + 2.7 * d[1], yaw), [(e + .01, e + .24, 1, (2.0 * d[0], 2.0 * d[1], 0), .04, .1), (UP + .30, GO + .02, 3, (6.0, -1.0, -yaw), .1, .1), (away + .02, away + .02 + n * st / v + .12, n, (3.4, -n * st, 0), .24, .01),
+        self.s = Hand('small', (x + 2.7 * d[0], z + 2.7 * d[1], yaw), [(e + .01, e + .24, 1, (2.0 * d[0], 2.0 * d[1], 0), .04, .1), (UP + .16, GO + .02, 4, (6.0, -1.0, -yaw), .1, .1), (away + .02, away + .02 + n * st / v + .12, n, (3.4, -n * st, 0), .24, .01),
                                        (away + .14 + n * st / v, away + .14 + 2 * n * st / v, n, (0, -n * st, 0), .01, .01)], words('small', dict(
             up=lambda t: tr((0, -.3), (e, -.5), (e + .08, .9), (e + .2, .2), (OVER - .06, .2), (OVER + .03, -1.5), (OVER + .16, -1.0), (UP - .02, -1.1), (UP + .08, .5), (UP + .2, .0), (UP + .32, .4), (GO, .2), (9, .1))(t) - .3 * L(t),
             pitch=lambda t: tr((0, -4), (e, 2), (e + .09, 17), (e + .22, 8), (OVER, -4), (UP, -3), (UP + .1, 7), (GO, 3), (9, 3))(t) + 7 * L(t), slide=0, chest=tr((0, -2), (e, 0), (e + .1, 5), (OVER, -3), (GO, 2), (9, 2)),
@@ -219,7 +219,7 @@ class Scene:
     def second(self):
         """The one who ended it: she lets go of the neck, waits, and goes for the root of the wing."""
         u, r, c, e = self.U, self.root, HOLD, SNIP
-        self.b = Hand('soldier', (r[0] + 13.6 * u[0], r[2] + 13.6 * u[1], facing((-u[0], -u[1]))), [(c - .62, c - .04, 1, (-3.6 * u[0], -3.6 * u[1], 0), .14, .2)], words('soldier', dict(
+        self.b = Hand('soldier', (r[0] + 13.6 * u[0], r[2] + 13.6 * u[1], facing((-u[0], -u[1]))), [(c - .62, c - .04, 1, (-3.6 * u[0], -3.6 * u[1], 0), .14, .2), (e + .5, e + 1.1, 1, (2.6 * u[0], 2.6 * u[1], 0), .12, .2)], words('soldier', dict(
             up=tr((0, .4), (c - .5, .6), (c - .1, 2.0), (c, 1.2), (e - .05, .9), (e + .08, 2.0), (3.8, 1.0), (9, .5)), pitch=tr((0, 2), (c - .5, 3), (c - .1, 8), (c, 2), (e, 0), (e + .1, 8), (3.9, 3), (9, 2)), slide=0,
             chest=tr((0, -2), (c - .1, 4), (c, -1), (e, -3), (e + .12, 4), (9, 0)), head=tr((0, -4), (c - .5, 0), (c - .1, -4), (c, -18), (e, -21), (e + .12, 2), (3.9, 0), (9, -3)), turn=lambda t: 3 * math.sin(1.7 * t) * (1 - smooth((t - c + .5) / .3)),
             tilt=lambda t: tr((c, 0), (c + .16, -7), (e - .02, 8), (e + .12, 0), (9, 0))(t), jaws=tr((0, 4), (c - .5, 8), (c - .07, 36), (c, 3), (e - .16, 1), (e - .1, 16), (e - .04, 16), (e, -22), (e + .2, -22), (3.9, 4), (9, 4)),

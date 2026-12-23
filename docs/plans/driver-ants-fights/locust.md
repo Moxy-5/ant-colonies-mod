@@ -8,7 +8,7 @@ The film: `Blockbench/Driver-ant-films/films/fight_locust.mp4` (`python tools/mo
 2. **It gives itself away.** She steps off, the feeler springs back up. One ant stops and turns her head. A held breath: the locust slowly draws up its legs. Her feeler finds the leg, and it goes off. She flies head over heels, lands, shakes herself, cross. One of her feelers stays bent, so she is known again. The locust leaps, wings open.
 3. **The wrong way.** It comes down in the middle of the column. Every head turns at once. They take the two hind legs first; its next leap ends where its legs end. It beats its wings, with a small one hanging on a wing's tip. The soldier ends it.
 4. **Cut up.** The kicked ant has the very leg that kicked her. It is shorn off, she sits back with it, and shakes it. The yellow wing is snipped off, falls on the small one who pulled at it, and walks away.
-5. **Home.** A wing upright like a sail, and a gust of wind. The parade. Last the leg: it twitches once, everybody freezes, just as the locust had. Nothing. One more bite, to be sure, and on they go.
+5. **Home.** A wing upright like a sail, and a gust of wind (bits of dry grass show it). The parade. Last the leg: it kicks once more, all by itself, and the small one at its foot goes flying. Everybody freezes, just as the locust had. Nothing. One more bite, to be sure; the small one comes back for its foot, and on they go.
 
 ## Seen on driver ants
 
@@ -31,13 +31,13 @@ The film: `Blockbench/Driver-ant-films/films/fight_locust.mp4` (`python tools/mo
 
 - The ant who climbs over it and bends its feeler; that one ant alone notices; how far she flies; her bent feeler; that she gets that very leg.
 - That the ants go for the hind legs first on purpose; how few ants it takes; the small one who rides the wing; that one bite ends it. (In truth it is a crowd and takes longer.)
-- The wing that walks off, the gust, the twitch at the end (a cut leg can twitch; that it does so just then is ours), and every timing. The kick and the wingbeats are slowed down so that they can be seen.
+- The wing that walks off, the gust, the last kick (a cut leg can still twitch; that it does so just then, and hard enough to throw an ant, is ours), and every timing. The kick and the wingbeats are slowed down so that they can be seen.
 
 ## How it is built
 
 - `tools/march_moments/_locust.py`: the game's own locust as an actor, whole, dead and in pieces. Its coat in the film is the emerald one.
 - Scenes, one file each: `locust_still`, `locust_lands`, `locust_cut`, `locust_sail`, `locust_leg` in `tools/march_moments/`. The shots: `tools/fights/locust.js`.
-- `locust_cut` starts from the pose in which `locust_lands` ends (`_locust.STILL`); the two right wings are gone by then.
+- `locust_cut` starts from the pose in which `locust_lands` ends (`_locust.STILL`); the two right wings are gone by then. In the film this one shot is turned round, left for right (`mirror: true`), so that the locust's head stays on the same side of the picture.
 
 ## If it goes into the game
 

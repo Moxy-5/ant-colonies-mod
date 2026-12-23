@@ -15,7 +15,7 @@ from dropped_grub import Carrier, words
 REASON = 'the wing she carries upright catches a gust from the side, and she has it in her jaws and will not let go'
 TRUE = ('Seen on driver ants: large prey is cut up and carried off in pieces (Gotwald 1974). Borrowed: a wing or another flat thing carried upright over the head '
         'is seen on other ants with flat loads (leafcutters with their pieces of leaf are the well known ones), not written down of driver ants. '
-        'Invented: the gust, that she leans against it and falls after her own lean when it stops, and every timing.')
+        'Invented: the gust (bits of dry grass show it), that she leans against it and falls after her own lean when it stops, and every timing.')
 PLACE = 'stream'
 IN = {'small': .21, 'locust_fan_l': .21}
 OUT = {'small': .24, 'locust_fan_l': .24}
@@ -27,6 +27,11 @@ marks = {'gust': HIT, 'digs in': 2.12, 'harder': PUFF, 'gust gone': GONE, 'caugh
 
 tr, smooth = bb.track, bb.smooth
 KIND = 'locust_fan_l'
+# bits of dry grass the wind brings: when they come by her, how far behind her (before her: -), how high, how fast (blocks a second), size
+STRAWS = [(HIT - .22 + .085 * i if i < 17 else PUFF - .12 + .06 * (i - 17), -36 - 18 * (.37 * i % 1) if i % 4 == 0 else 7 + 26 * (.61 * i % 1),
+           2.5 + 11 * (.618 * i % 1), 1.5 + .9 * (.43 * i % 1), .55 + .5 * (.29 * i % 1)) for i in range(26)]
+OUT.update({f'straw_{i}': .3 for i in range(len(STRAWS))})
+IN.update({f'straw_{i}': .21 for i in range(len(STRAWS))})
 
 
 class Sailor(Carrier):
@@ -118,6 +123,7 @@ class Scene:
         self.m.hops = {k: tr((a, 0), (a + .09, h), (a + .17, h * .8), (a + .27, 0)) for k, a, h in (('r1', HIT + .03, 1.6), ('r2', HIT + .05, 1.3), ('l1', GONE + .08, 2.4), ('l2', GONE + .11, 2.6), ('l3', GONE + .10, 1.4))}
         x, z, _ = self.m.path(0)
         self.m.start = (-x, -z, 0)
+        self.straws = [lo.piece(lo.STRAW, f'straw_{i}') for i in range(len(STRAWS))]
 
     def air(self, t, i, side):
         """In the march they tap the ground to both sides. Flat in the wind; straight up when it is gone; down again."""
@@ -146,7 +152,19 @@ class Scene:
         m.normal = [q[1] for q in stand]
         out = {'small': m.pose(t, (at, 1.0))}
         out[KIND] = lo.held(self.w, {'hindwing_l_tip': ((0, 0, bend), (0, 0, 0), (1, 1, 1))}, stand, self.grip, at)
+        out.update({a.label: self.straw(i, t) for i, a in enumerate(self.straws)})
         return out
+
+    def straw(self, i, t):
+        """It comes tumbling out of the grass on her right, over the way, and away."""
+        a = self.straws[i]
+        t0, behind, high, v, size = STRAWS[i]
+        x = (t - t0) * v * da.PER_BLOCK
+        lies = not -105 < x < 105                    # (not there: just under the ground)
+        z = self.m.path(HIT)[1] + behind + .06 * x
+        p = lo.put(a, dict(at=(x, z), lift=-4 if lies else high + 2.4 * math.sin(x / 11 + 2 * i), yaw=60 + 40 * i + 260 * (t - t0), pitch=25 * math.sin(9 * t + i), roll=40 * i))
+        p['piece'] = (*p['piece'][:2], (size, size, size))
+        return p
 
     @staticmethod
     def spring(t):
@@ -157,7 +175,7 @@ class Scene:
 def scene():
     s = Scene()
     scene.now = s
-    return [s.m.a, s.w], s.pose_at, SECONDS
+    return [s.m.a, s.w, *s.straws], s.pose_at, SECONDS
 
 
 def eye(t):

@@ -27,8 +27,8 @@ OUT = {'passer': .31, 'small': .28, 'crook': .31}
 SECONDS = 8.6
 CALM = .30                                          # until here it still moves its feelers
 BRUSH = 1.38                                        # a feeler goes over its face
-UP, KNEE, BACK, HEAD, TWIG, OFF = 1.00, 1.72, 2.25, 3.05, 3.42, 3.98      # the climber: foot of the leg, knee, back, head, on the feeler, off it
-FLICK = 4.02
+UP, KNEE, BACK, HEAD, TWIG, OFF = 1.00, 1.72, 2.25, 3.05, 3.42, 3.90      # the climber: foot of the leg, knee, back, head, on the feeler, off it
+FLICK = 3.79
 STOP, LOOK = 4.34, 4.50                             # one ant stands; her head is round
 COCK = (4.75, 5.55)                                 # the hind legs are drawn up, slowly
 GO, TOUCH, KICK = 5.18, 5.86, 5.90
@@ -94,7 +94,7 @@ class Still(og.Post):
         w = 2 * math.pi
         calm = 1 - ease(t, CALM - .12, CALM + .05)
         cock = ease(t, *COCK)
-        on = track(t, [(TWIG - .25, 0.0), (TWIG, .45), (TWIG + .28, 1.0), (OFF, 1.0), (FLICK + .035, 0.0)])
+        on = track(t, [(TWIG - .25, 0.0), (TWIG, .45), (TWIG + .28, 1.0), (FLICK, 1.0), (FLICK + .035, 0.0)])
         flick = ring(t, FLICK + .03, 7.5, .13)
         jolt = ring(t, KICK + .02, 6, .09)
         ahead, high, nose = self.air(t)
@@ -181,8 +181,8 @@ class Over(og.Climber):
         LOW = s1 * (3 + f['up'])
         L, W = self.on_leg, self.twig
         self.keys = [(UP - .12, (-3.7, LOW, 11.2), 0, 0), (UP + .12, L(.02, 1.25, UP), 0, 24), (UP + .36, L(.45, 1.0, UP), -2, 58), (KNEE, L(.93, 1.25, KNEE), -8, 34),
-                     (BACK - .22, (-2.5, 8.6, 1.0), -22, -14), (BACK, (-1.0, 7.25, -.6), -14, -7), (BACK + .4, (-.55, 7.45, -3.3), 0, 6), (HEAD, (-.65, 7.55, -5.9), 6, -6),
-                     (TWIG, add(W(.55, 1.25, TWIG), (0, 0, 0)), 8, -30), (TWIG + .3, W(1.35, 1.1, TWIG + .3), 8, -47), (OFF, (-2.0, 2.0, -14.6), 6, -26), (OFF + .16, (-2.2, LOW, -17.2), 4, 0)]
+                     (BACK - .22, (-2.4, 7.95, .9), -22, -10), (BACK, (-1.0, 7.25, -.6), -14, -7), (BACK + .4, (-.55, 7.45, -3.3), 0, 6), (HEAD, (-.65, 7.55, -5.9), 6, -6),
+                     (TWIG, add(W(.55, 1.25, TWIG), (0, 0, 0)), 8, -30), (TWIG + .18, W(1.0, .95, TWIG + .18), 8, -40), (TWIG + .35, W(1.5, .85, TWIG + .35), 8, -50), (OFF, (-2.0, 1.75, -14.3), 6, -14), (OFF + .16, (-2.2, LOW, -17.2), 4, 0)]
         n = self.N
         self.t0, self.n, self.pace, self.V = self.T0, n, (lambda t: 1.0), V
         m = round((SECONDS + 1 - self.T0) * n) + 1
@@ -237,7 +237,7 @@ class Over(og.Climber):
     @staticmethod
     def close(t):
         """How far apart her feet are, sideways and lengthwise."""
-        return (track(t, [(UP - .1, 1.0), (UP + .2, .22), (KNEE, .3), (BACK, .62), (HEAD, .6), (TWIG, .3), (TWIG + .3, .24), (OFF, .5), (OFF + .2, 1.0)]),
+        return (track(t, [(UP - .1, 1.0), (UP + .2, .22), (KNEE, .34), (KNEE + .22, .62), (BACK, .66), (HEAD, .6), (TWIG, .3), (TWIG + .3, .24), (OFF, .5), (OFF + .2, 1.0)]),
                 track(t, [(UP, 1.0), (UP + .3, .8), (OFF, .8), (OFF + .3, 1.0)]))
 
     def land(self, q, hip, t, near=2.62):

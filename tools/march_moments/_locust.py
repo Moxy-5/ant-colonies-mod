@@ -37,7 +37,8 @@ ZERO = (0, 0, 0)
 FROM = {'locust_hind_l': 'leg_l3_femur', 'locust_hind_r': 'leg_r3_femur', 'locust_leg_l': 'leg_l2_femur', 'locust_leg_r': 'leg_r2_femur', 'locust_fan_l': 'hindwing_l', 'locust_fan_r': 'hindwing_r',
         'locust_cover_l': 'forewing_l', 'locust_cover_r': 'forewing_r', 'locust_head': 'head', 'locust_belly': 'abdomen_1'}
 KINDS = tuple(FROM)
-for _k in ('locust', *KINDS):
+STRAW = 'locust_straw'                              # a bit of dry grass: what shows the wind
+for _k in ('locust', *KINDS, STRAW):
     da.SIZE[_k] = S
 FLESH = None                                        # an empty corner of its texture, painted pale
 
@@ -308,6 +309,11 @@ def _piece(kind):
 
 
 def piece(kind, label=None):
+    if kind == STRAW:
+        HIGH[kind] = .15 * S
+        c, f = _pale((-.2, 0, -2.6), (.2, .3, 2.6)), next(b for b in _bones() if b['name'] == 'hindwing_l')['cubes'][0]['uv']['up']
+        c['uv'] = {k: {'uv': [f['uv'][0] + f['uv_size'][0] / 2, f['uv'][1] + f['uv_size'][1] / 2], 'uv_size': [1, 1]} for k in c['uv']}      # (yellow as its fan)
+        return Thing(kind, [{'name': 'piece', 'pivot': [0, .15, 0], 'cubes': [c]}], label or kind)
     return Thing(kind, json.loads(_piece(kind)), label or kind)
 
 

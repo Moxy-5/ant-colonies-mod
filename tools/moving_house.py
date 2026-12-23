@@ -141,7 +141,10 @@ def some(job):
             if times:
                 out += [(i, shot['name'], round(shot['seconds'] * k, 2), s.jpeg(f"STORY.frame({shot['seconds'] * k})")) for k in times]
                 continue
-            ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(FPS), '-c:v', 'mjpeg', '-i', '-', *(['-vf', f"drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='{shot['words']}':fontsize=34:fontcolor=white:borderw=3:bordercolor=black@0.6:x=36:y=h-78"] if shot.get('words') else []), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', f], stdin=subprocess.PIPE)
+            look = ['hflip'] if shot.get('mirror') else []                          # (mirror: the picture turned round, left for right)
+            if shot.get('words'):
+                look.append(f"drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='{shot['words']}':fontsize=34:fontcolor=white:borderw=3:bordercolor=black@0.6:x=36:y=h-78")
+            ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(FPS), '-c:v', 'mjpeg', '-i', '-', *(['-vf', ','.join(look)] if look else []), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', f], stdin=subprocess.PIPE)
             for k in range(round(shot['seconds'] * FPS)):
                 ff.stdin.write(s.jpeg(f'STORY.frame({k}/{FPS})', .96))
             ff.stdin.close()

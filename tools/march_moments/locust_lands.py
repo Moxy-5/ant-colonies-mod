@@ -26,7 +26,7 @@ COCK = (1.14, 1.52)                                 # it begins to fold its legs
 BITE_L, BITE_R = 1.50, 1.62                         # medium_b has the left hind foot; the one it kicked has the right one
 SPRING, YANK = 1.72, 1.82                           # it leaps, and gets no further than its legs are long
 BURST = 1.98                                        # wings
-BITE_W, BITE_A, BITE_C = 2.16, 2.34, 2.62           # one has a wing's tip, one a fore foot, one a middle foot
+BITE_W, BITE_A, BITE_C = 2.05, 2.34, 2.62           # one has a wing's tip, one a fore foot, one a middle foot
 BEAT, BEATS = .30, 6                                # one beat of the wings, and how many
 CALMED = BURST + BEAT * BEATS
 TUGS = (2.50, 2.98, 3.46)
@@ -89,7 +89,7 @@ class Prey:
         s = -math.cos(W * (ph - .10))
         up = 24 + 33 * fade * s
         shiver = 16 * math.sin(W * 12 * t) * pulse(t, BITE_S + .02, .05, .5)
-        rest = track(t, [(CALMED, 14), (BITE_S, 9), (BITE_S + .1, 26), (4.5, 20), (5.35, 0)])
+        rest = track(t, [(CALMED, 14), (BITE_S, 9), (BITE_S + .1, 26), (4.45, 18), (4.88, 0)])
         return .18 + .82 * k, go * fade, (6 * (1 - k) + k * (up * go + rest * (1 - go))) + shiver, 9 * go * math.sin(W * (ph - .10))
 
     def loose(self, k, t, off=ZERO):
@@ -228,7 +228,8 @@ class Crook(Holder):
 
 class Rider:
     """She bites into the tip of a wing as it comes down, and goes where the wing goes."""
-    DROP = 4.98                                     # her feet are on the ground again
+    nose = 0
+    DROP = 5.30                                     # her feet are on the ground again
     BONE = 'forewing_r_tip'                         # the one before the camera
 
     def __init__(self, scene):
@@ -251,7 +252,7 @@ class Rider:
             k = ease(t, ALL - .09, ALL) * (1 - ease(t, ALL + .22, ALL + .44))
             j = ease(t, 1.72, 1.9)
             a.more = dict(head=(7 * k + 13 * j, -34 * k, 0), chest=(4 * k + 6 * j, -8 * k, 0), jaws=track(t, [(ALL - .09, 0), (ALL, 26), (1.7, 26), (1.9, 36), (BITE_W - .05, 36), (BITE_W, -4)]))
-            a.goal, a.hold = self.at(t), ease(t, BITE_W - .06, BITE_W)
+            a.goal, a.hold = self.at(BITE_W), ease(t, BITE_W - .06, BITE_W)       # (it comes down to her: she does not go up for it)
             p = ws.Mover.pose(self.m, t)
             angles(p, ((34, 30, 20, 16), (34, 30, 20, 16)), max(k, j))
             return p
@@ -267,7 +268,8 @@ class Rider:
         a.at, a.yaw = (0.0, 0.0), yaw + swing
         settle = pulse(t, self.DROP, .06, .2)
         a.goal = None
-        p = a.pose(up=-.35 * (1 - k) - .8 * settle, chest=(5 * k, 0, 0), head=(-16 * k - 9 * (1 - k), 3 * kick * k, 0), waist=(-10 * k, 0, 0), belly=(16 * k + .25 * max(-50, min(50, v0)) * k, 8 * kick * k, 0), jaws=-5, feet=tuck)
+        up = self.nose * (1 - hang)
+        p = a.pose(up=-.35 * (1 - k) - .8 * settle, pitch=.5 * up, chest=(5 * k, 0, 0), head=(-16 * k - 9 * (1 - k) + .5 * up, 3 * kick * k, 0), waist=(-10 * k, 0, 0), belly=(16 * k + .25 * max(-50, min(50, v0)) * k, 8 * kick * k, 0), jaws=-5, feet=tuck)
         r = p['body']
         p['body'] = ((r[0][0] - nose * k, r[0][1], r[0][2] + .5 * swing * k), r[1], r[2])
         angles(p, ((36, 34 + 6 * kick, 24, 26), (30, 40 - 6 * kick, 14, 30)), 1.0)
@@ -284,10 +286,14 @@ class Rider:
 
     def stand(self):
         if not hasattr(self, 'end'):
-            self.end = None
-            q = self.at(QUIET)
-            r = math.radians(self.m.path(BITE_W)[2])
-            self.end = (q[0] + 2.5 * math.sin(r), q[2] + 2.5 * math.cos(r))
+            self.end = (0, 0)
+            q, j = self.at(QUIET), [0, 0, 0]
+            high = []
+            for self.nose in (0, 10):               # how far she must look up, so that her jaws are on the wing as she stands there
+                high.append(self.a.jaw(self.pose(QUIET, None))[1])
+            self.nose = max(-15, min(30, 10 * (q[1] - high[0]) / (high[1] - high[0])))
+            j = self.a.jaw(self.pose(QUIET, None))
+            self.end = (q[0] - j[0], q[2] - j[2])
         return self.end
 
 
@@ -338,6 +344,7 @@ class Scene:
 
     def __call__(self, t):
         self.who[4].at(BITE_W)
+        self.who[4].stand()
         cp = self.c.now = self.c.pose(t)
         out = {}
         for w in self.who:
