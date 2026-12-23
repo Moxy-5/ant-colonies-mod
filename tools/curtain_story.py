@@ -1,7 +1,7 @@
 """The living curtain's film from the real game (docs/plans/driver-ants-game/curtain-game.md): walk up by day, look close, dusk, night,
 morning, the window broken and what comes after.
 
-    python tools/curtain_story.py write [part...]     writes tools/film/curtain_story_<part>.film (day, night, fright), one game start each
+    python tools/curtain_story.py write [part...]     writes tools/film/curtain_story_<part>.film (day, night, fright, shiver, great), one game start each
     python tools/film_run.py ...  or  ./gradlew runFilm -PfilmSize=1600x900 -PfilmScene=tools/film/curtain_story_day.film
     python tools/curtain_story.py join OUT.mp4 FOLDER...   the pictures of those screenshot folders, in order, 20 a second
 """
@@ -83,6 +83,13 @@ def shiver():                                          # a player on their own f
     r.save('shiver')
 
 
+def great():                                           # two thousand: down onto the queen's back
+    r = Reel('noon').say('cmd antcolonies curtain ants 2000').cut((0, -60.35, 2.9, 180, 0)).say('wait 620', 'cmd tick freeze')
+    r.still(20).go((0.25, -60.25, 0.9, 175, 2), 60).still(60).go((-1.3, -60.9, 0.2, 202, -2), 70).still(60).go((0.2, -60.35, 1.2, 178, 6), 50)
+    r.say('cmd setblock 0 -60 0 minecraft:air').still(130).run(90).still(40)
+    r.save('great')
+
+
 def join(out, folders):
     pics = [p for f in folders for p in sorted(Path(f).glob('p*.png'))]
     lst = Path(out).with_suffix('.txt')
@@ -97,6 +104,6 @@ def join(out, folders):
 if __name__ == '__main__':
     if sys.argv[1] == 'write':
         for name in sys.argv[2:] or ['day', 'night', 'fright']:
-            {'day': day, 'night': night, 'fright': fright, 'shiver': shiver}[name]()
+            {'day': day, 'night': night, 'fright': fright, 'shiver': shiver, 'great': great}[name]()
     else:
         join(sys.argv[2], sys.argv[3:])

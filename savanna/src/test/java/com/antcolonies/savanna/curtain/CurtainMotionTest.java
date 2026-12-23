@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.StringReader;
 import java.util.BitSet;
@@ -47,6 +48,21 @@ class CurtainMotionTest {
     @Test
     void nobodyJumpsWhenTheCurtainFills() {
         follow(new CurtainState(100, 1000, 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER), 30 * 20, "filling");
+    }
+
+    /** The great one: down onto the queen's back and up again. */
+    @Test
+    void nobodyJumpsInTheGreatOne() {
+        int all = PLAN.slots.size(), night = Math.round(all * 0.35F);
+        follow(new CurtainState(night, all, 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER), 30 * 20, "the great one filling");
+        follow(new CurtainState(all, night, 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER), 30 * 20, "the great one thinning");
+        follow(new CurtainState(all, all, 0, 40, new Vector3f(0, 1, 2), 0, 0, CurtainState.whole(), CurtainState.NEVER), 40 + (int) (CurtainMotion.DROP_OVER * 20), "the great one's fright");
+        CurtainMotion motion = new CurtainMotion(PLAN, new CurtainState(all, all, 0, 40, new Vector3f(0, 1, 2), 0, 0, CurtainState.whole(), CurtainState.NEVER));
+        Spot spot = new Spot();
+        for (int k = 0; k < all; k++) {
+            motion.place(k, 40 + CurtainMotion.DROP_OVER * 20.0, spot);
+            assertEquals(Gait.HANG, spot.gait, "ant " + k + " of the great one is not home, at " + spot.at);
+        }
     }
 
     @Test
@@ -156,7 +172,7 @@ class CurtainMotionTest {
                 continue;
             }
             Vector3f last = null;
-            for (int t = 0; t <= ticks; t++) {
+            for (int t = 0; t <= ticks; t++) {          // (the words are put together only when something is wrong: they are slow)
                 if (k < -1000) {
                     if (motion.climber(-k - 1001, t, spot) == null) {
                         spot.gait = Gait.GONE;
@@ -167,18 +183,29 @@ class CurtainMotionTest {
                     motion.place(k, t, spot);
                 }
                 if (spot.gait == Gait.GONE) {
-                    assertTrue(last == null || Math.abs(last.x) > 2.7F || k < -1000 && spot.out < 0.1F, what + ": ant " + k + " blinks out at tick " + t + " at " + last);
+                    if (!(last == null || Math.abs(last.x) > 2.7F || k < -1000 && spot.out < 0.1F)) {
+                        fail(what + ": ant " + k + " blinks out at tick " + t + " at " + last);
+                    }
                     last = null;
                     continue;
                 }
-                assertTrue(spot.at.isFinite() && Float.isFinite(spot.turn.lengthSquared()), what + ": ant " + k + " at tick " + t + " is " + spot.at);
-                assertTrue(Math.abs(spot.at.x) < 3.4F && spot.at.y > -0.05F && spot.at.y < 2.05F && Math.abs(spot.at.z) < 1.6F,
-                        what + ": ant " + k + " at tick " + t + " is outside, " + spot.at);
-                assertEquals(1.0F, spot.turn.lengthSquared(), 0.01F, what + ": ant " + k + "'s turn at tick " + t);
-                assertTrue(last != null || t == 0 || Math.abs(spot.at.x) > 2.7F || k < -1000 && spot.out < 0.1F, what + ": ant " + k + " appears at tick " + t + " at " + spot.at);
+                if (!(spot.at.isFinite() && Float.isFinite(spot.turn.lengthSquared()))) {
+                    fail(what + ": ant " + k + " at tick " + t + " is " + spot.at);
+                }
+                if (!(Math.abs(spot.at.x) < 3.4F && spot.at.y > -0.05F && spot.at.y < 2.05F && Math.abs(spot.at.z) < 1.6F)) {
+                    fail(what + ": ant " + k + " at tick " + t + " is outside, " + spot.at);
+                }
+                if (Math.abs(spot.turn.lengthSquared() - 1.0F) > 0.01F) {
+                    fail(what + ": ant " + k + "'s turn at tick " + t);
+                }
+                if (!(last != null || t == 0 || Math.abs(spot.at.x) > 2.7F || k < -1000 && spot.out < 0.1F)) {
+                    fail(what + ": ant " + k + " appears at tick " + t + " at " + spot.at);
+                }
                 if (last != null) {
                     float way = last.distance(spot.at);
-                    assertFalse(way > 0.26F, what + ": ant " + k + " jumped " + way + " blocks at tick " + t + " (" + spot.gait + ") from " + last + " to " + spot.at);
+                    if (way > 0.26F) {
+                        fail(what + ": ant " + k + " jumped " + way + " blocks at tick " + t + " (" + spot.gait + ") from " + last + " to " + spot.at);
+                    }
                 }
                 last = new Vector3f(spot.at);
             }

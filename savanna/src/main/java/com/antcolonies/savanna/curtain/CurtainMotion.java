@@ -343,8 +343,8 @@ public final class CurtainMotion {
         if (i >= hanging / PASSING || setOff < state.passingFrom()) {
             return null;
         }
-        Slot slot = plan.slots.get((int) (hash((int) turn * 31 + i, 103) * plan.slots.size()));
-        if (slot.index() >= hanging || slot.size() == CurtainPlan.Size.GRUB && visits || !visits && (slot.layer() == CurtainPlan.Layer.CORE || rooflessAt(slot, setOff, fled))) {
+        Slot slot = plan.slots.get((int) (hash((int) turn * 31 + i, 103) * hanging));
+        if (slot.size() == CurtainPlan.Size.GRUB && visits || !visits && (slot.layer() == CurtainPlan.Layer.CORE || rooflessAt(slot, setOff, fled))) {
             return slot;
         }
         passing(visits ? visit(i, turn) : wayFromHole(slot, state.dropping() ? state.before() : state.missing()), slot, i, visits ? 3.0F + 5.0F * hash((int) turn, i) : 0.0F, t - turn * round, spot);
@@ -733,12 +733,13 @@ public final class CurtainMotion {
         }
         floor.x = Math.clamp(floor.x, -2.80F, 2.80F);
         floor.z = Math.clamp(floor.z, -1.38F, 1.38F);
-        float fall = fallTime(y0), since = t - go;
+        // (who stood on the queen or the floor scrambles off)
+        float fall = Math.max(fallTime(y0), (float) Math.sqrt(sq(floor.x - spot.at.x) + sq(floor.z - spot.at.z)) / 1.8F), since = t - go;
         float yaw = (float) (Math.PI * 2 * hash(k, 15));
         if (since < fall) {
             float u = since / fall;
             float aside = u * (1.5F - 0.5F * u);     // (outwards first, so nobody falls through the queen)
-            spot.at.set(spot.at.x + (floor.x - spot.at.x) * aside, y0 - fallen(since), spot.at.z + (floor.z - spot.at.z) * aside);
+            spot.at.set(spot.at.x + (floor.x - spot.at.x) * aside, Math.max(0.0F, y0 - fallen(since)), spot.at.z + (floor.z - spot.at.z) * aside);
             q.rotationY(yaw);
             spot.turn.slerp(q, u);
             q.rotationAxis((float) Math.sin(Math.PI * u) * 0.9F, hash(k, 16) - 0.5F, 0.2F, hash(k, 17) - 0.5F);
