@@ -67,7 +67,7 @@ class Sniff:
         return (-.07 * draw if i > 3 else 0.0) + .13 * down
 
     def head(self, t):
-        low = keyed([(.2, 0), (1.6, .6), (2.9, .8), (4.0, .8), (5.0, 1.5), (5.65, 1.5), (6.5, .8), (7.1, .8), (8.2, 0)], t)
+        low = keyed([(.2, 0), (1.6, .3), (2.9, .4), (4.0, .4), (5.0, .5), (5.65, .5), (6.5, .4), (7.1, .4), (8.2, 0)], t)   # (the tusker's tusks nearly touch the ground)
         keen = keyed([(.1, 0), (.8, 1), (6.9, 1), (7.4, 0)], t)
         puff = bump(t, 6.65, 7.05) - 1.3 * bump(t, 6.98, 7.35)
         nod = sum(bump(t, a, a + .24) for a in self.SNIFFS)
@@ -75,7 +75,7 @@ class Sniff:
         shut = max(bump(t, 1.9, 2.15), bump(t, 4.3, 4.55), .75 * bump(t, 6.9, 7.5), bump(t, 8.3, 8.55))
         side = keyed([(4.0, 0), (5.0, 1), (5.65, 1), (6.5, 0)], t)
         return face(shut, 14 * keen + 16 * flap, 5 * low - 2 * puff, 6 * low - 2.5 * puff + .7 * nod, 3 * bump(t, 6.95, 7.3),
-                    {'head': ((6 * low - 2.5 * puff + .7 * nod, 4 * side, 3 * side),)})
+                    {'head': ((6 * low - 2.5 * puff + .7 * nod, 4 * side, 1.2 * side),)})
 
     def props(self, el):
         r = random.Random(5)
@@ -106,7 +106,7 @@ class Flinch:
 
     def head(self, t):
         t -= self.AT
-        low = keyed([(0, .8), (.35, 0)], t)
+        low = keyed([(0, .4), (.35, 0)], t)
         back = keyed([(.05, 0), (.4, 1), (1.6, .8), (2.7, 0)], t)
         wide = keyed([(.08, 0), (.42, 1), (1.7, .9), (2.7, 0)], t)
         return face(max(bump(t, .05, .3), bump(t, 1.7, 1.95)), 14 + 26 * wide - 14 * smooth((t - 1.7) / 1.0), 5 * low - 6 * back, 6 * low - 6 * back, 0.0,
@@ -143,15 +143,15 @@ class Pick:
     TAKE, SNAP, EAT = 3.35, 4.02, 6.12
     aim = [(0.00, IDLE),
            (0.80, [0, 20, -74, -40, 0, 0, -1, -.6, 1.0, .5, 1, 0]),
-           (1.55, [3, 70, -88, -125, 0, 0, .3, -1, 1.02, .5, 1, 0]),
-           (2.15, [6, 102, -78, -160, -.15, 0, .7, -.8, 1.04, .5, 1, 0]),
-           (2.62, [-6, 104, -72, -172, .15, 0, .8, -.7, 1.04, .5, 1, 0]),
-           (3.15, [0, 109.5, -70, -166, 0, 0, .75, -.7, 1.05, .5, 1, 0]),
-           (3.45, [0, 109.5, -70, -166, 0, 0, .75, -.7, 1.05, .5, 1, 0]),
-           (3.72, [0, 105.0, -71, -166, 0, 0, .75, -.7, 1.0, .5, 1, 0]),
-           (3.86, [0, 106.2, -71, -166, 0, 0, .75, -.7, 1.0, .5, 1, 0]),
-           (4.12, [0, 95, -80, -150, 0, 0, .5, -.8, 1.0, .5, 1, 0]),
-           (4.95, [0, 40, -84, -70, 0, 0, -.7, -1, 1.0, .45, 1, 0]),
+           (1.55, [3, 66, -90, -128, 0, 0, -.7, -1, 1.02, .5, 1, 0]),    # one bow, forward and then up: were the face's way and
+           (2.15, [6, 101, -80, -174, -.12, 0, .1, -1, 1.04, .5, 1, 0]),  # the tip's the same, its slack would fold into an elbow
+           (2.62, [-6, 103, -75, 176, .12, 0, .2, -1, 1.04, .5, 1, 0]),
+           (3.15, [0, 109.5, -70, 174, 0, 0, .25, -1, 1.05, .5, 1, 0]),
+           (3.45, [0, 109.5, -70, 174, 0, 0, .25, -1, 1.05, .5, 1, 0]),
+           (3.72, [0, 105.0, -71, 174, 0, 0, .25, -1, 1.0, .5, 1, 0]),
+           (3.86, [0, 106.2, -71, 174, 0, 0, .25, -1, 1.0, .5, 1, 0]),
+           (4.12, [0, 95, -80, -174, 0, 0, 0, -1, 1.0, .5, 1, 0]),
+           (4.95, [0, 42, -84, -25, 0, 0, .1, -1, 1.0, .5, 1, 0]),
            (5.85, [0, 37.5, -54.0, 165, 0, 0, -1, -2.2, .92, .4, 1, 1]),
            (6.18, [0, 41.0, -52.5, 165, 0, 0, -1, -2.2, .92, .4, 1, 1]),
            (7.10, [0, 14, -56, 40, 0, 0, -1, -.4, .95, .4, 1, 0]),
@@ -174,7 +174,8 @@ class Pick:
         ear = 8 * up + 16 * (bump(t, 6.9, 7.8) + bump(t, 7.8, 8.7))
         shut = max(.45 * up, bump(t, self.SNAP, self.SNAP + .3), .85 * smooth((t - 6.4) / .3) * (1 - smooth((t - 9.0) / .4)))
         return face(shut, ear, -11 * up - 4 * lift + 2 * tug, -17 * up - 8 * lift + 2.5 * tug + 2.5 * chew, 29 * gape + 15 * chew + 6 * up,
-                    {'jaw': ((29 * gape + 15 * chew + 6 * up, 0, 5 * math.sin(t * 5.7) * min(1, chew)),), 'tongue': ((9 * gape, 0, 0),)})
+                    {'jaw': ((29 * gape + 15 * chew + 6 * up, 0, 5 * math.sin(t * 5.7) * min(1, chew)),), 'tongue': ((9 * gape, 0, 0),),
+                     'chest': ((-1.4 * up + .8 * tug, 0, 0),)})
 
     def props(self, el):
         figs, r = _figs(), random.Random(11)
@@ -215,7 +216,7 @@ class Pick:
                     out.append(box(vadd(at, mat_vec(R, m) if R else m), h, R))
             for m, late, turn in fall:
                 s = t - self.SNAP - late * .5
-                y = top[1] + m[1] - 26 * s
+                y = top[1] + m[1] - 48 * s
                 out.append(box([top[0] + m[0] + 3 * math.sin(s * 5 + turn), y, top[2] + m[2] + 2 * math.cos(s * 4 + turn)], (1.1, .15, .9), euler((40 * math.sin(s * 6 + turn), s * 90, 0)))
                            if s > 0 and y > .3 else box(AWAY, 0))
             return out
@@ -228,6 +229,12 @@ class TakeFruit(ets.Apple):
 
     def mark(self, el, name, t):
         return el.fit(self.HAND, False)
+
+    def head(self, t):
+        out = super().head(t)                              # the film's bow would put the tusker's tusks in the ground: half of it
+        low = keyed([(0, 0), (1.6, 1), (3.8, 1), (5.0, 0)], t)
+        out['neck'], out['head'] = ((out['neck'][0][0] - 3 * low, 0, 0),), ((out['head'][0][0] - 3.5 * low, 0, 0),)
+        return out
 
 
 ets.SCENES.update(sniff=Sniff, flinch=Flinch, pick=Pick, take=TakeFruit)

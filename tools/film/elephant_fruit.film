@@ -1,0 +1,38 @@
+# You and food (2026-12-23): a calm elephant comes to a player who holds out an apple, seen through that player's own eyes: does the
+# tip meet the hand, does the apple go with it to the mouth. A bull, a cow and an old tusker, with their own minds.
+#   ./gradlew runFilm -PfilmScene=tools/film/elephant_fruit.film   pictures in run-film/screenshots/elephant_fruit/
+cmd time set 1000
+cmd weather clear
+cmd gamerule doMobSpawning false
+cmd kill @e[type=!player]
+cmd fill -14 -61 -14 14 -50 14 minecraft:air
+cmd fill -14 -64 -14 14 -63 14 minecraft:dirt
+cmd fill -14 -62 -14 14 -62 14 minecraft:grass_block
+lens 70
+wait 40
+cmd gamemode survival
+cmd effect give @s minecraft:resistance 1000 4 true
+cmd item replace entity @s weapon.mainhand with minecraft:apple 3
+camera 0.5 -61 -9.0 0 -6
+cmd summon antcolonies:african_elephant 0.5 -61 1.5 {sex:"male",young:0b,Rotation:[180f,0f]}
+wait 2
+cmd tick freeze
+burst bull 110 3
+cmd tick unfreeze
+cmd kill @e[type=!player]
+wait 10
+camera 0.5 -61 -9.0 0 -6
+cmd summon antcolonies:african_elephant 0.5 -61 0.5 {sex:"female",young:0b,Rotation:[180f,0f]}
+wait 2
+cmd tick freeze
+burst cow 90 4
+cmd tick unfreeze
+cmd kill @e[type=!player]
+wait 10
+camera 0.5 -61 -9.0 0 -6
+cmd summon antcolonies:african_elephant 0.5 -61 1.5 {sex:"male",young:0b,tusker:1b,Rotation:[180f,0f]}
+wait 2
+cmd tick freeze
+burst tusker 90 4
+cmd tick unfreeze
+quit
