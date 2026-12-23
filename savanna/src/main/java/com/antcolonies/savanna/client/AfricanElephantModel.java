@@ -2,7 +2,6 @@ package com.antcolonies.savanna.client;
 
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.WeakHashMap;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.AfricanElephantEntity;
@@ -20,7 +19,7 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  * The African elephant's model (2026-12-21): Neon's bull, cow and old tusker on one suite of clips, the calf on its own.
  * Standing calm or lying, its head turns a little toward what catches its eye ({@link AfricanElephantEntity#attention}); in
  * every other clip and on the move its clips carry its head alone. On a block move it is drawn on the move's path.
- * Drinking and showering, its trunk is laid live over its clip ({@link TrunkPlay}).
+ * In a trunk scene (drinking, showering...) its trunk is laid live over its clip ({@link TrunkPlay}).
  */
 public class AfricanElephantModel extends DefaultedEntityGeoModel<AfricanElephantEntity> {
     /** Looking about only within this many blocks of the camera, how far forward of its middle its eyes are (blocks), and its head's turn at most (degrees). */
@@ -29,8 +28,6 @@ public class AfricanElephantModel extends DefaultedEntityGeoModel<AfricanElephan
     private record Files(ResourceLocation geo, ResourceLocation coat, ResourceLocation clips) {
     }
 
-    /** Each elephant's living trunk (gone with the elephant). */
-    private final Map<AfricanElephantEntity, TrunkPlay> trunks = new WeakHashMap<>();
     private static final Map<AfricanElephantEntity.Look, Files> FILES = new EnumMap<>(AfricanElephantEntity.Look.class);
 
     static {
@@ -85,9 +82,8 @@ public class AfricanElephantModel extends DefaultedEntityGeoModel<AfricanElephan
             turnY(getAnimationProcessor().getBone("neck"), elephant.attention.headAim * 0.4);
             turnY(getAnimationProcessor().getBone("head"), elephant.attention.headAim * 0.6);
         }
-        String trunk = elephant.isDeadOrDying() || onMove || elephant.isCalf() ? null
-                : doing == AfricanElephantEntity.DRINK ? "drink" : doing == AfricanElephantEntity.SHOWER ? "shower" : null;
-        trunks.computeIfAbsent(elephant, e -> new TrunkPlay()).frame(elephant, trunk, pt, new Vec3(x, y, z), yaw, getAnimationProcessor()::getBone);
+        String trunk = elephant.isDeadOrDying() || onMove ? null : elephant.trunkScene();
+        TrunkPlay.of(elephant).frame(elephant, trunk, pt, new Vec3(x, y, z), yaw, getAnimationProcessor()::getBone);
     }
 
     /** Turns a bone this many degrees more about its up axis (toward its right for positive), leaving the marks. */

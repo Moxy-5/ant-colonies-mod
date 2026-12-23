@@ -63,6 +63,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
+
+import org.joml.Vector3f;
+
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -88,7 +91,13 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             EAR_FAN = 8, ALERT = 9, TRUMPET = 10, FLARE = 11, GORE = 12, SHOVE = 13, SHOWER = 14;
     /** Each doing's clip, by its number (calm: standing, {@code idle}). */
     static final String[] DOING_CLIPS = {"idle", "rest_down", "rest", "rest_up", "feed_ground", "browse_high", "drink", "dust_bath",
-            "ear_fan", "mood_alert", "trumpet", "threat_flare", "tusk_gore", "tree_shove", "shower"};
+            "ear_fan", "mood_alert", "trumpet", "threat_flare", "tusk_gore", "tree_shove", "shower",
+            // 15 to 19: the family ("idle": a number not used yet)
+            "idle", "idle", "idle", "idle", "idle",
+            // 20 to 24: the calf and the mud
+            "idle", "idle", "idle", "idle", "idle",
+            // 25 to 29: you and food
+            "idle", "idle", "idle", "idle", "idle"};
     /** The clips' beats (clip ticks, Neon's card): the grass is plucked, the call, the dust thrown, the stomp, the tusks' hit, the push. */
     static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16, FAN_AT = 2, SIGH_AT = 24;
     /** Drinking and showering ({@code tools/water_spray.py}): the water sucked up, blown into its mouth and swallowed; blown over its back, twice. */
@@ -162,6 +171,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     /** Counted up at every doing started, so the same one-shot started again plays from its start. */
     private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_TUSKER = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.BOOLEAN);
+    /** What its trunk is after: an entity's id (-1: none), and a place in the world ({@code client/trunk/TrunkMarks}). */
+    private static final EntityDataAccessor<Integer> DATA_AIM = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> DATA_AIM_POINT = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     /** Its block moves (Neon's slow step up and down, four feet one after another), the grown one's and the calf's. */
@@ -290,6 +302,8 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         builder.define(DATA_DOING, CALM);
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_TUSKER, false);
+        builder.define(DATA_AIM, -1);
+        builder.define(DATA_AIM_POINT, new Vector3f());
         MoveRider.define(builder, DATA_MOVE);
     }
 
@@ -591,6 +605,38 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return entityData.get(DATA_DOING_ID);
     }
 
+    /** What its trunk scene is to reach for (server side): this one's mouth, back, hand..., whichever mark the scene names. */
+    public void aimAt(Entity at) {
+        entityData.set(DATA_AIM, at.getId());
+    }
+
+    /** What its trunk scene is to reach for (server side): this place in the world, the scene's mark {@code point}. */
+    public void aimAt(Vec3 at) {
+        entityData.set(DATA_AIM_POINT, at.toVector3f());
+    }
+
+    public void aimAtNothing() {
+        entityData.set(DATA_AIM, -1);
+    }
+
+    /** Whom its trunk is after, or null (both sides). */
+    @Nullable
+    public Entity aimedAt() {
+        int id = entityData.get(DATA_AIM);
+        return id < 0 ? null : level().getEntity(id);
+    }
+
+    public Vec3 aimedPoint() {
+        return new Vec3(entityData.get(DATA_AIM_POINT));
+    }
+
+    /** The trunk scene laid over what it does now ({@code trunk/african_elephant.json}, named as its clip), or null: its clip's own trunk. */
+    @Nullable
+    public String trunkScene() {
+        byte d = doing();
+        return d == DRINK || d >= SHOWER ? DOING_CLIPS[d] : null;
+    }
+
     /** Starts a doing and its clip; the one it is on already goes on, unless it is a one-shot that has played out (it plays again). */
     public void setDoing(byte doing) {
         byte now = doing();
@@ -607,7 +653,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return tickCount - doingSince - BLEND;
     }
 
-    static boolean oneShot(byte doing) {
+    boolean oneShot(byte doing) {
         return doing > CALM && doing < DOING_CLIPS.length && !clips().loops(DOING_CLIPS[doing]);
     }
 
@@ -1272,9 +1318,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
 
     // --- clips --------------------------------------------------------------------------------------------------------
 
-    /** The grown ones' clips as their file says them; the calf's have the same names and, but for its gaits and steps, lengths. */
-    static Clips clips() {
-        return Clips.of(AfricanElephantEntity.class, SavannaMod.MODID, "african_elephant");
+    /** Its clips as its file says them, the grown ones' or the calf's (a scene only the other has is its {@code idle}). */
+    Clips clips() {
+        return Clips.of(AfricanElephantEntity.class, SavannaMod.MODID, look().suite());
     }
 
     private static final java.util.Map<String, RawAnimation> MOVE_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
