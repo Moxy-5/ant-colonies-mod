@@ -4,6 +4,7 @@ import com.antcolonies.savanna.entity.DriverAnt;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -22,6 +23,9 @@ public final class DriverStep {
      * the way she faces. False when the space is not free.
      */
     public static boolean toward(DriverAnt ant, Vec3 point, double blocksATick) {
+        if (!stands(ant)) {
+            return true;
+        }
         // (the shared legs must not shuffle her aside for a neighbour: she is where she wants to be)
         ant.getNavigator().stepToward(ant.position(), 1.0);
         double dx = point.x - ant.getX(), dz = point.z - ant.getZ(), far = Math.sqrt(dx * dx + dz * dz);
@@ -34,6 +38,37 @@ public final class DriverStep {
         ant.setDeltaMovement(0.0, Math.min(was.y, 0.0), 0.0);
         double went = Math.hypot(ant.getX() - x, ant.getZ() - z);
         return went > 0.2 * far * go;
+    }
+
+    /**
+     * On her own feet: the shared legs may still hold her as in a tunnel after a walk that ended among cut soil (the heap, a
+     * half dug wall), and there nothing stops her, not even the ground. They let go, and she is lifted out of what soil she
+     * is in. False while that is done.
+     */
+    private static boolean stands(DriverAnt ant) {
+        if (ant.getNavigator().getTunnelPose() != null) {
+            ant.getNavigator().letGo();
+            lift(ant);
+            return false;
+        }
+        if (ant.noPhysics) {
+            return false;
+        }
+        lift(ant);
+        return true;
+    }
+
+    /** Whoever is stuck in soil by a little (some was poured at her feet) comes up out of it, at most half a block. */
+    private static void lift(DriverAnt ant) {
+        AABB box = ant.getBoundingBox().deflate(1.0E-3);
+        for (int n = 0; n <= 10; n++) {
+            if (ant.level().noCollision(ant, box.move(0.0, n * 0.0625, 0.0))) {
+                if (n > 0) {
+                    ant.setPos(ant.getX(), ant.getY() + n * 0.0625, ant.getZ());
+                }
+                return;
+            }
+        }
     }
 
     static boolean isAt(DriverAnt ant, Vec3 point, double near) {

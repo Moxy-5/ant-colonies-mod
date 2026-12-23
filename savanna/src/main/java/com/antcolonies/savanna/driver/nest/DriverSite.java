@@ -203,8 +203,8 @@ public final class DriverSite {
                 }
             }
         }
-        // the queen waits at the trunk's foot, on the front side
-        for (int z = 1; z <= 5; z++) {
+        // the queen waits at the trunk's foot, on the front side if there is room, else behind
+        for (int z : new int[] {1, 2, 3, 4, 5, -2, -3, -4, -5}) {
             for (int x : new int[] {0, -1, 1, -2}) {
                 for (int y = 1; y >= -1; y--) {
                     BlockPos wait = plan.cell(x, y, z);
@@ -214,7 +214,7 @@ public final class DriverSite {
                 }
             }
         }
-        return "5 no level ground before the trunk for the queen to wait on";
+        return "5 no level ground beside the trunk for the queen to wait on";
     }
 
     private static String side(int hole) {

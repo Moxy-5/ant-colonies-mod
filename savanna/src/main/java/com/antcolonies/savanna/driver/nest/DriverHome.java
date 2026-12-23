@@ -19,6 +19,7 @@ import com.antcolonies.cubes.CubeDig;
 import com.antcolonies.cubes.CubeMask;
 import com.antcolonies.cubes.CutSoils;
 import com.antcolonies.savanna.colony.SavannaParts;
+import com.antcolonies.savanna.registry.CurtainBlocks;
 import com.antcolonies.savanna.driver.nest.DriverPlan.Job;
 import com.antcolonies.savanna.driver.nest.DriverPlan.Kind;
 import com.antcolonies.savanna.driver.nest.DriverPlan.Part;
@@ -105,6 +106,8 @@ public final class DriverHome {
         }
     }
 
+    /** Null: a nest cut to look at, nobody's. */
+    @Nullable
     private final Colony colony;
     @Nullable
     private DriverPlan plan;
@@ -121,13 +124,17 @@ public final class DriverHome {
     private Set<BlockPos> told = Set.of();
     private boolean wasAway;
     /** Cubes dug and cubes laid on the heap, ever (for the command, and a test that no soil is lost). */
+    /** How many ants were caught down in the nest and set free since the world was opened (a test's eye: it should stay 0). */
+    private int freed;
+    /** The stage cut by command. */
+    private int cut;
     private int dug, laid, lost;
     private final Map<UUID, BlockPos> heading = new HashMap<>();
     private final Map<UUID, Integer> caught = new HashMap<>();
     /** Soil the window took the place of, to be put back before it is dug ({@link DriverWindow}). */
     private final Map<BlockPos, BlockState> behindGlass = new HashMap<>();
 
-    public DriverHome(Colony colony) {
+    public DriverHome(@Nullable Colony colony) {
         this.colony = colony;
     }
 
@@ -154,6 +161,7 @@ public final class DriverHome {
             return;
         }
         int stage = DriverPlan.stageFor(ants);
+        cut = Math.max(cut, stage);
         Map<BlockState, Integer> soils = new java.util.LinkedHashMap<>();
         for (Job job : jobs) {
             if (job.stage() <= stage) {
@@ -258,7 +266,9 @@ public final class DriverHome {
     }
 
     private void changed(ServerLevel level) {
-        com.antcolonies.colony.ColonyManager.get(level).markChanged();
+        if (colony != null) {
+            com.antcolonies.colony.ColonyManager.get(level).markChanged();
+        }
     }
 
     /** Tells the shared nest code which rooms there are, whenever another cell is open or shut. Nothing before the first room is done. */
@@ -283,7 +293,7 @@ public final class DriverHome {
                 }
             }
         }
-        if (open.equals(told) || !roomReady()) {
+        if (colony == null || open.equals(told) || !roomReady()) {
             return;
         }
         told = open;
@@ -322,7 +332,7 @@ public final class DriverHome {
 
     /** The stage they dig at now, or have dug: by how many they are. */
     public int stage() {
-        return DriverPlan.stageFor(colony.getMemberCount());
+        return colony == null ? cut : DriverPlan.stageFor(colony.getMemberCount());
     }
 
     /** What a job still waits for: the finished cell it is dug from. */
@@ -338,6 +348,9 @@ public final class DriverHome {
             Job job = jobs.get(i);
             if (job.stage() > stage) {
                 break;
+            }
+            if (!behindGlass.isEmpty() && takeGlassOut(level, job)) {
+                states[i] = DriverSoil.state(level, job);
             }
             if (states[i] == State.OPEN && within(level, job)) {
                 open.add(i);
@@ -589,9 +602,12 @@ public final class DriverHome {
         return heading.entrySet().stream().noneMatch(e -> !e.getKey().equals(ant) && carrying.containsKey(e.getKey()) && e.getValue().equals(base));
     }
 
-    /** Soil that found no way to the heap. */
-    void lost(int cubes) {
-        lost += cubes;
+    /** Soil that found no way to the heap by an ant's feet: it goes there all the same; what has no room even so is lost. */
+    void leaves(ServerLevel level, BlockState soil, int cubes) {
+        int left = heap.pourAll(level, plan.mouth(plan.firstHole()), DriverSoil.loose(soil), cubes, level.random);
+        laid += cubes - left;
+        lost += left;
+        changed(level);
     }
 
     /** Tests hurry the side steps too. */
@@ -774,7 +790,7 @@ public final class DriverHome {
         for (DriverAntEntity ant : level.getEntitiesOfClass(DriverAntEntity.class, about, a -> a.isAlive() && a.curtain() == 0 && !a.isPassenger())) {
             BlockPos cell = ant.blockPosition();
             boolean fine = ant.isClimbing() || isAtWall(ant.getUUID()) || ant.getNavigator().getTunnelPose() != null
-                    || com.antcolonies.nav.Foothold.isValid(map, cell, Direction.DOWN) || map.isSlope(cell);
+                    || new com.antcolonies.nav.Foothold(cell, Direction.DOWN).isValid(map) || map.isSlope(cell);
             if (fine) {
                 continue;
             }
@@ -784,6 +800,7 @@ public final class DriverHome {
                 com.antcolonies.savanna.SavannaMod.LOGGER.info("[driver nest] an ant was caught at {} and is set on the floor at {}", cell.toShortString(), to);
                 ant.getNavigator().stop();
                 ant.moveTo(to.x, to.y, to.z);
+                freed += cell.getY() < plan.ground().getY() - 1 ? 1 : 0;
                 seen.remove(ant.getUUID());
             }
         }
@@ -839,6 +856,20 @@ public final class DriverHome {
         return new int[] {dug, piles.stream().mapToInt(p -> p.cubes).sum(), laid, lost};
     }
 
+    public int freed() {
+        return freed;
+    }
+
+    /** How many pieces they still have to dig now. */
+    public int toDig(ServerLevel level) {
+        look(level);
+        int left = 0;
+        for (int i = 0; i < jobs.size() && jobs.get(i).stage() <= stage(); i++) {
+            left += states[i] == State.OPEN || states[i] == State.BLOCKED && jobs.get(i).parts().stream().anyMatch(p -> behindGlass.containsKey(p.block())) ? 1 : 0;
+        }
+        return left;
+    }
+
     // ---------------------------------------------------------------- the window
 
     /** The soil a window's glass stands in for. */
@@ -847,18 +878,48 @@ public final class DriverHome {
     }
 
     /** Before a column behind glass is dug its soil is put back, so that there is something to dig. */
-    private void takeGlassOut(ServerLevel level, Job job) {
+    private boolean takeGlassOut(ServerLevel level, Job job) {
+        boolean any = false;
         List<Part> all = new ArrayList<>(job.parts());
         all.addAll(job.edges());
         for (Part part : all) {
             BlockState soil = behindGlass.remove(part.block());
             if (soil != null) {
                 level.setBlock(part.block(), soil, net.minecraft.world.level.block.Block.UPDATE_ALL);
+                any = true;
             }
         }
+        return any;
+    }
+
+    /** Every column of the front row that is not dug yet, as glass; the soil is kept. */
+    void glaze(ServerLevel level) {
+        for (Job job : jobs) {
+            for (Part part : job.parts()) {
+                BlockState soil = level.getBlockState(part.block());
+                if (job.kind() == Kind.ROOM && plan.local(part.block())[2] == DriverPlan.Z1 && DriverSite.isSoil(soil) && CutSoils.remaining(level, part.block()) == CubeMask.FULL) {
+                    behindGlass.put(part.block(), soil);
+                    level.setBlock(part.block(), CurtainBlocks.CLEAR_GLASS.get().defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        changed(level);
     }
 
     // ---------------------------------------------------------------- saving
+
+    /** Tests: something in every number that is saved. */
+    public void fillForTests(ServerLevel level) {
+        plan = new DriverPlan(new BlockPos(5, 60, 3), Direction.EAST, 7L, true, 4, 5, new BlockPos(7, 60, 3));
+        jobs = plan.jobs();
+        states = new State[jobs.size()];
+        java.util.Arrays.fill(states, State.UNKNOWN);
+        heap = new DriverHeap(plan, List.of(new BlockPos(9, 60, 3)));
+        piles.add(new Pile(1, 1, new Vec3(5.5, 57.0, 3.5), 9, Blocks.DIRT.defaultBlockState()));
+        behindGlass.put(new BlockPos(5, 57, 4), Blocks.DIRT.defaultBlockState());
+        dug = 30;
+        laid = 21;
+    }
 
     public void save(CompoundTag tag) {
         if (plan == null) {

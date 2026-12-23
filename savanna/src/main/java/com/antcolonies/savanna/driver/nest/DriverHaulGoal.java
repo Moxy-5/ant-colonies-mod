@@ -27,10 +27,12 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class DriverHaulGoal extends Goal {
     private enum Do {
-        WALK, STEP, PACK, DUCK, BACK, CARRY, EDGE, DROP
+        WALK, STEP, PACK, DUCK, BACK, CARRY, EDGE, DROP, LEAVE
     }
 
     private static final int WALK_MOST = 1200, STEP_MOST = 160;
+    /** No place at the heap: she asks again after so many ticks, so many times. */
+    private static final int ASK_AGAIN = 40, ASKS = 6;
     /** From the middle of the pile to hers while she packs it, for a medium one (the film: 2.9 pixels); and her steps (blocks a tick). */
     private static final double FROM_PILE = 0.18, STEP = 0.028;
 
@@ -42,8 +44,11 @@ public final class DriverHaulGoal extends Goal {
     @Nullable
     private BlockPos heapAt;
     private final Set<BlockPos> noWay = new HashSet<>();
+    /** Where she stood before she went up to the heap's foot. */
+    @Nullable
+    private BlockPos cameFrom;
     private Do now = Do.WALK;
-    private int ticks, momentAt, endsAt, cubes = DriverHome.LOAD;
+    private int asked, ticks, momentAt, endsAt, cubes = DriverHome.LOAD;
     private boolean done, over;
     private Vec3 stand = Vec3.ZERO;
     private float yaw;
@@ -96,6 +101,7 @@ public final class DriverHaulGoal extends Goal {
         over = false;
         done = false;
         noWay.clear();
+        asked = 0;
         if (ant.getCarriedBlock() != null) {
             home.carries((ServerLevel) ant.level(), ant);
             toHeap((ServerLevel) ant.level());
@@ -221,10 +227,19 @@ public final class DriverHaulGoal extends Goal {
                 }
             }
             case CARRY -> {
-                if (heapAt == null) {
-                    dropHere(level);
+                if (heapAt == null) {               // (every place is taken, or no way there just now)
+                    ant.getNavigator().stop();
+                    if (ticks >= ASK_AGAIN) {
+                        if (++asked > ASKS) {
+                            dropHere(level);
+                        } else {
+                            noWay.clear();
+                            toHeap(level);
+                        }
+                    }
                 } else if (ant.getNavigator().isDone() && ant.onGround()) {
                     if (stands(level).stream().anyMatch(s -> ant.blockPosition().equals(s) || near(s) && ant.blockPosition().distManhattan(s) < 2)) {
+                        cameFrom = stands(level).stream().min(java.util.Comparator.comparingDouble(s -> s.distToCenterSqr(ant.position()))).orElse(null);
                         go(Do.EDGE);
                     } else if (ticks > 40) {
                         noWay.add(heapAt);
@@ -260,7 +275,15 @@ public final class DriverHaulGoal extends Goal {
                     letGo(level, ant.position().add(Vec3.directionFromRotation(0, ant.yBodyRot).scale(0.2)));
                 }
                 if (ticks >= endsAt) {
+                    go(Do.LEAVE);
+                }
+            }
+            case LEAVE -> {
+                // off the loose soil again, to where the shared legs know the ground
+                if (cameFrom == null || ticks > STEP_MOST / 2 || DriverStep.isAt(ant, Vec3.atBottomCenterOf(cameFrom), 0.3)) {
                     over = true;
+                } else {
+                    DriverStep.walk(ant, Vec3.atBottomCenterOf(cameFrom), ant.yBodyRot, STEP, false);
                 }
             }
         }
@@ -299,11 +322,12 @@ public final class DriverHaulGoal extends Goal {
         }
     }
 
-    /** No way to the heap at all: she lets it go where she stands, and it is trodden into the ground. */
+    /** No way to the heap at all: she lets it go where she stands, and it is counted to the heap (rather than lying in everybody's way). */
     private void dropHere(ServerLevel level) {
+        BlockState soil = ant.getCarriedBlock();
         ant.setCarriedBlock(null);
         home.carriesNoMore(ant);
-        home.lost(cubes);
+        home.leaves(level, soil, cubes);
         over = true;
     }
 }

@@ -21,7 +21,7 @@ import net.minecraft.world.level.Level;
 public final class TunnelCrowd {
     /**
      * One body as it was last tick. {@code middle}: the middle of the tunnel where it is, whichever side of it it keeps to;
-     * {@code pace}: how far along it went (blocks a tick); {@code lane}: how far to its own right of the middle it is;
+     * {@code pace}: how fast its feet went (blocks a tick); {@code lane}: how far to its own right of the middle it is;
      * {@code rests}: it is going nowhere.
      */
     record Body(TunnelWalk walk, AbstractAntEntity ant, Vector3d middle, Vector3d forward, Vector3d up, double pace, double lane, boolean rests) {

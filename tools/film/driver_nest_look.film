@@ -1,0 +1,51 @@
+# The driver ants' nest as it is cut (docs/plans/driver-ants-game/nest-plan.md): empty, four seeds, from before the glass,
+# from inside, down a hole, from above. Then lived in. Pictures: run-film/screenshots/driver_nest_look/
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0.5 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 150 1 empty
+wait 60
+shot empty1_far
+camera 0 -60 4 180 0
+wait 7
+shot empty1_near
+camera 0 -59.6 0.9 180 10
+wait 7
+shot empty1_inside
+camera 0 -59.6 -2.5 0 10
+wait 7
+shot empty1_out
+camera 9 -50 12 143 33
+wait 7
+shot empty1_above
+camera -8 -54 -9 -40 25
+wait 7
+shot empty1_behind
+cmd kill @e[type=!player]
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 150 2 empty
+camera 0 -60 4 180 0
+wait 40
+shot empty2_near
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 20 3 empty
+wait 40
+shot empty3_20ants
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 110 4 empty
+wait 40
+shot empty4_110ants
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 150 1
+wait 200
+shot full_near
+camera 0 -60 7 180 0
+wait 7
+shot full_far
+camera 0 -59.6 0.9 180 10
+wait 7
+shot full_inside
+cmd antcolonies driver look
+cmd antcolonies driver digging
+wait 5
+quit
