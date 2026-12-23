@@ -2,7 +2,8 @@
 feelers, then one backs up to the chamber). Offline films only, nothing in the game uses this.
 Her waist follows the way; head and gaster follow it as a train does. Every foot is planted on a real spot of the ground, tight in a tunnel, wide
 outside it, and stays there; backing up is the same walk run backwards.
-    python tools/tunnel_walks.py OUT check SCENE | look SCENE T... | film SCENE A B        SCENE: in, turn, turn15, meet, pass (check only)"""
+    python tools/tunnel_walks.py OUT check SCENE | look SCENE T... | film SCENE A B        SCENE: in, turn, turn15, meet, pass (check only), slope, steep (check only),
+    shaft, shaftload (check only), loaded"""
 import io
 import math
 import subprocess
@@ -28,7 +29,8 @@ class Way:
 
     def __init__(self, points, r=4.0):
         pts = [points[0]]
-        for a, b, c in zip(points, points[1:], points[2:]):
+        each = r if isinstance(r, (list, tuple)) else [r] * len(points)
+        for a, b, c, r in zip(points, points[1:], points[2:], each):
             da, dc = math.dist(a, b), math.dist(b, c)
             k = min(r, da / 2, dc / 2)
             p, q = [tuple(b[i] + (e[i] - b[i]) * k / d for i in (0, 1)) for e, d in ((a, da), (c, dc))]
@@ -103,12 +105,25 @@ class Planted(ht.Narrow):
         tail = max(-self.WAIST, min(self.WAIST, turn(chest, heading(self.way(s - 9 * k), w))))
         return w, chest, neck, tail
 
+    def frame(self, s):
+        """Where the ground under her waist is, her right, up and back, and how her head and her gaster turn (bone rotations)."""
+        (x, z), a, neck, tail = self.line(s)
+        c, n = math.cos(math.radians(a)), math.sin(math.radians(a))
+        return ((x, FLOOR, z), (c, 0, -n), (0, 1, 0), (n, 0, c)), (0, neck, 0), (0, tail, 0)
+
     def spot(self, s, q):
-        """A point beside her (model units) on the ground when her waist is at s."""
-        (x, z), a, _, _ = self.line(s)
-        a = math.radians(a)
-        px, pz = q[0] * self.k, q[1] * self.k
-        return (x + px * math.cos(a) + pz * math.sin(a), z - px * math.sin(a) + pz * math.cos(a))
+        """A point beside her (model units: right, back) when her waist is at s."""
+        o, right, _, back = self.frame(s)[0]
+        return tuple(o[i] + (q[0] * right[i] + q[1] * back[i]) * self.k for i in range(3))
+
+    def settle(self, p):
+        """The nearest spot a foot can stand on."""
+        x, z = self.ground.near((p[0], p[2]), .35)
+        return x, FLOOR, z
+
+    def place(self, p):
+        o, right, up, back = self.now
+        return tuple(o[i] * U + (p[0] * right[i] + p[1] * up[i] + p[2] * back[i]) * self.size for i in range(3))
 
     def foot(self, g, u):
         u = round(u % 1, 4)
@@ -123,47 +138,54 @@ class Planted(ht.Narrow):
             s = (i + a + n / 2) * self.P
             q = self.foot(g, a + n / 2)
             p = self.spot(s, (q[0] * self.tight, q[2]))
-            wide = self.ground.open(p)
+            wide = self.ground.open((p[0], p[2]))
             if wide:
                 p = self.spot(s, (q[0] * (self.tight + (1 - self.tight) * wide), q[2]))
-            self.memo[g, i] = self.ground.near(p, .35)
+            self.memo[g, i] = self.settle(p)
         return self.memo[g, i]
+
+    load = None
+    now = ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1))
 
     def pose(self, t):
         s, v = self.time(t)
         still = 1 - smooth(abs(v) / 2.5)
-        (x, z), yaw, neck, tail = self.line(s)
-        self.at, self.yaw = (x * U, z * U), yaw
+        self.now, neck, tail = self.frame(s)
+        o, right, up, back = self.now
+        self.at = (o[0] * U, o[2] * U)
         ph = s / self.P
         p = cf.as_lab(cf.clip_pose(self.walk, (ph % 1) * self.T))
+        if self.load:                               # her head and jaws as the game holds them round a bundle
+            p.update(cf.as_lab(cf.clip_pose(self.load.clip, t % self.load.clip['animation_length'])))
         for b, r in (('head', neck), ('petiole', tail)):
-            o = p.get(b, ZERO)
-            p[b] = ((o[0][0], o[0][1] + self.SIGN * r, o[0][2]), o[1], o[2])
+            q = p.get(b, ZERO)
+            p[b] = (tuple(x + y for x, y in zip(q[0], r)), q[1], q[2])
         self.feelers(p, t, still)
-        a = math.radians(yaw)
-        self.miss, self.far = 0.0, {}
+        self.miss = 0.0
         for g in self.LEGS:
             c, n = self.down[g]
             i = math.floor(ph - c)
             f = ph - c - i
-            q, y = self.plant(g, i), self.foot(g, ph)[1]
+            q, lift = self.plant(g, i), 0.0
             low = self.foot(g, c + n / 2)[1]
             if f > n:                               # in the air: on its way to the next spot; if she stands still it is put down
                 w = smooth((f - n) / (1 - n))
                 m = self.plant(g, i + 1)
                 w += ((1.0 if w > .5 else 0.0) - w) * still
-                q = tuple(b + (d - b) * w for b, d in zip(q, m))
-                y += (low - y) * still
-            else:
-                y = low
-            dx, dz = q[0] - x, q[1] - z
-            goal = ((dx * math.cos(a) - dz * math.sin(a)) / self.k, y, (dx * math.sin(a) + dz * math.cos(a)) / self.k)
+                over = abs(sum((e - d) * u for d, e, u in zip(q, m, up)))       # over a step or a corner: higher
+                q = tuple(d + (e - d) * w for d, e in zip(q, m))
+                lift = ((self.foot(g, ph)[1] - low) * self.k + min(1.2, over * .5) * math.sin(math.pi * w)) * (1 - still)
+            d = [q[j] - o[j] + up[j] * lift for j in range(3)]
+            goal = (sum(x * y for x, y in zip(d, right)) / self.k, sum(x * y for x, y in zip(d, up)) / self.k + low, sum(x * y for x, y in zip(d, back)) / self.k)
             self.miss = max(self.miss, self._leg(p, g, goal) * self.k)
+        self.last = p
         return p
 
     touch = ()                                      # (from, to): when she greets with her feelers
 
     def feelers(self, p, t, still):
+        if self.load:
+            return
         for k, side in enumerate('lr'):
             m = 1 if side == 'l' else -1
             up = 5 * math.sin(t * 5.1 + 1.7 * k + len(self.label))
@@ -173,7 +195,97 @@ class Planted(ht.Narrow):
                 up += w * (9 * math.sin(t * 2 * math.pi * 3.2 + math.pi * k) - up)      # quick little taps, one feeler after the other
                 out += w * (5 * math.sin(t * 2 * math.pi * 1.6 + k) + 8 - out)
             o = p.get(f'antenna_{side}_1', ZERO)
-            p[f'antenna_{side}_1'] = ((o[0][0] + up, o[0][1] + m * out * self.SIGN, o[0][2]), o[1], o[2])
+            p[f'antenna_{side}_1'] = ((o[0][0] + up, o[0][1] + m * out, o[0][2]), o[1], o[2])
+
+
+class Climber(Planted):
+    """On a line up and down (z, y) at one x: floors, steps, walls. real: the soil's own surface, corner by corner; way: the smoother line her
+    waist takes over it. side: 1 if she starts toward -z, -1 toward +z."""
+
+    def __init__(self, label, share, way, time, ground, real, x, side):
+        self.real, self.x, self.side = real, x, side
+        super().__init__(label, share, way, time, ground)
+
+    def frame(self, s):
+        k = self.k
+        ang = lambda a, b: math.degrees(math.atan2((b[1] - a[1]), -(b[0] - a[0]) * self.side))  # noqa: E731    0 level, 90 straight up
+        w, f = self.way(s), self.way(s + 6 * k)
+        chest = ang(w, f)
+        neck = max(-self.NECK, min(self.NECK, turn(chest, ang(f, self.way(s + 13 * k)))))
+        tail = max(-self.WAIST, min(self.WAIST, turn(chest, ang(self.way(s - 9 * k), w))))
+        c, n, d = math.cos(math.radians(chest)), math.sin(math.radians(chest)), self.side
+        # (a bone's rotation about x below 0 lifts the head; behind her the same turn lowers)
+        return ((self.x, w[1], w[0]), (d, 0, 0), (0, c, n * d), (0, -n, c * d)), (self.PITCH * (neck + (6 if self.load else 0)), 0, 0), (self.PITCH * tail, 0, 0)
+
+    PITCH = -1
+
+    def settle(self, p):
+        best = None
+        for a, b in zip(self.real, self.real[1:]):
+            d = math.dist(a, b)
+            m = min(.3, d / 4) / d
+            u = max(m, min(1 - m, ((p[2] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / d / d))
+            q = (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+            e = math.dist(q, (p[2], p[1]))
+            if best is None or e < best[0]:
+                best = (e, q)
+        return p[0], best[1][1], best[1][0]
+
+
+class Bundle(cf.Actor):
+    """Paralysed termites held in the jaws as the game draws them (SavannaClientEvents, MatabeleLoads.TERMITES): crosswise, two to a row, row under row.
+    So ten of them hang 1.5 pixels into the floor. short: more than four in rows of four, the first row a little over the jaws (a proposal, not in the game)."""
+
+    def __init__(self, owner, count=10, short=True):
+        self.short = short and count > 4
+        self.name = self.label = owner.label + '_load'
+        self.owner, self.count = owner, count
+        self.texture = cf.ASSETS / 'textures/entity/carried_termite.png'
+        self.bones, self.hidden, self.at = [{'name': 'load'}], set(), (0, 0)
+        self.clip = ht.json.loads((cf.ASSETS / 'animations/entity/matabele_major.animation.json').read_text(encoding='utf-8'))['animations']['carry' if count > 2 else 'carry_small']
+        self.pivot = next(b['pivot'] for b in owner.bones if b['name'] == 'carry')
+        owner.load = self
+
+    def data(self):
+        k = .15 * 16 / 8 / self.owner.k             # a termite 0.15 blocks long, in the carrier's units a model pixel
+        cubes = []
+        for i in range(self.count):
+            row, col = divmod(i, 4 if self.short else 2)
+            m = -1 if (col + row * self.short) % 2 else 1
+            rows = -(-self.count // 4)
+            drop, ahead = (rows - 1 - row - 1.05, -(col + (row == rows - 1) * (4 * rows - self.count) / 2) - .1) if self.short else (-(.1 + row), col - .5 if self.count > 1 else 0)
+            askew, slid = ((i * 7 % 5 - 2) * 7, (i * 3 % 5 - 2) * .35) if self.short else (0, 0)     # a heap, not a chessboard
+            ca, sa = math.cos(math.radians(askew)), math.sin(math.radians(askew))
+            for uv, x0, w in (((0, 0), -2, 6), ((0, 4), -4, 2)):
+                flat = [(m * (x0 + (j >> 2 & 1) * w) + slid, m * ((j & 1) * 2 - 1)) for j in range(8)]
+                cs = [[self.pivot[0] + (flat[j][0] * ca - flat[j][1] * sa) * k, self.pivot[1] + drop * 2 * k + ((j >> 1 & 1) * 2 - 1) * k,
+                       self.pivot[2] + (ahead * 2 + flat[j][0] * sa + flat[j][1] * ca) * k] for j in range(8)]
+                cubes.append({'c': cs, 'uv': {f: list(v) for f, v in cf.lab.box_uv_faces(uv, (w, 2, 2)).items()}})
+        return {'label': self.label, 'bones': [{'name': 'load', 'cubes': cubes}], 'tw': 16, 'th': 16, 'png': 'data:image/png;base64,' + ht.base64.b64encode(self.texture.read_bytes()).decode()}
+
+    def matrices(self, pose, hidden=None):
+        if hidden:
+            return [None]
+        i = next(i for i, b in enumerate(self.owner.bones) if b['name'] == 'carry')
+        return [self.owner.matrices(self.owner.last)[i]]
+
+
+class Boxes:
+    """Free air as boxes (x0, x1, y0, y1, z0, z1) in pixels, dug out of cubes of soil: what goes up and down."""
+
+    def __init__(self, free, box):
+        self.free, self.box = free, box
+
+    def open(self, p):
+        return 0.0
+
+    def out3(self, p):
+        return min(math.sqrt(sum(max(b[2 * i] - p[i], 0, p[i] - b[2 * i + 1]) ** 2 for i in range(3))) for b in self.free)
+
+    def soil(self):
+        b = [v // 4 for v in self.box]
+        c = {(x, y, z) for x in range(b[0], b[1]) for y in range(b[2], b[3]) for z in range(b[4], b[5])}
+        return ht.Soil({q for q in c if self.out3([v * 4 + 2 for v in q]) > 0}, grass=b[3] - 1)
 
 
 class Ground:
@@ -264,8 +376,74 @@ def passing():
     return g, [Planted('a', 1.2, o, Timing((0, 60, 6), (6, 96, 6)), g), Planted('b', 1.2, n, Timing((0, 65, 6), (6, 101, 6)), g)], None, 6.0
 
 
-SCENES = {'in': going_in, 'turn': turning, 'turn15': turning_usual, 'meet': meeting, 'pass': passing}
-Planted.SIGN = 1
+def stairs(share=1.2, run=8, load=True):
+    """Up a slope of 4 pixel steps with ten termites in her jaws; an empty-handed one follows."""
+    n = 5
+    real, free = [(80, 4), (24, 4)], [(0, 8, 4, 12, 20, 72)]
+    for i in range(n):
+        z, y = 24 - i * run, 8 + 4 * i
+        real += [(z, y), (z - run, y)]
+        free.append((0, 8, y, y + 8, z - run, z + 4))      # (a cube more of headroom over each step's edge)
+    y, z = real[-1][1], real[-1][0]
+    real[-1] = (-90, y)
+    free.append((0, 8, y, y + 8, -56, z + 4))
+    g = Boxes(free, (-12, 8, 0, 48, -56, 72))
+    up = 4 / run
+    way = Way([(80, 4), (24 + 5, 4), (24 + (n - 1) * -run - 1, y + .3), (24 + (n - 1) * -run - 8, y), (-90, y)], [6, 6, 4])
+    a = Climber('a', share, way, Timing((0, 14, 5.5), (12, 80, 5.5)), g, real, 4, 1)
+    b = Climber('b', 1.0, way, Timing((0, -4, 5.5), (12, 62, 5.5)), g, real, 4, 1)
+    if load:
+        Bundle(a, 10)
+    assert up
+
+    def cams(t):
+        z = 58 - 5.1 * t
+        h = 8 + 16 * smooth((30 - z) / 34)
+        return [see((95, h + 7, z), (4, h - 1, z), 19), see((32, h + 18, z - 24), (4, h - 2, z), 27)]
+    return g, [a, b], cams, 12.0
+
+
+def shaft(load=False):
+    """Up a shaft and over its edge; a smaller one comes down past her."""
+    real = [(60, 4), (0, 4), (0, 36), (-60, 36)]
+    g = Boxes([(0, 8, 4, 12, 0, 48), (0, 8, 4, 44, 0, 8), (0, 8, 36, 44, -40, 8)], (-12, 8, 0, 52, -40, 48))
+    line = [(60, 4), (0, 4), (0, 32), (1.6, 37.4), (-5, 36), (-60, 36)]
+    turns = [12 if load else 9, 3, 2.5, 3]
+    up = Way(line, turns)
+    down = Way(line[::-1], turns[::-1])
+    a = Climber('a', 1.2, up, Timing((0, 26, 5.5), (12, 92, 5.5)), g, real, 4 if load else 2.08, 1)
+    if load:
+        Bundle(a, 10)
+        return g, [a], None, 12.0
+    b = Climber('b', 1.0, down, Timing((0, 26, 5.5), (12, 92, 5.5)), g, real, 6.0, -1)
+
+    def cams(t):
+        k = smooth((t - 4.6) / 4.2)
+        y, z = 7 + 21 * k, 9 - 5 * k
+        return [see((95, y + 4, z), (4, y, z), 19), see((44, y + 17, 20), (4, y - 1, z - 2), 27)]
+    return g, [a, b], cams, 12.0
+
+
+def loaded(short=True):
+    """A carrier meets an empty-handed one in the bend: she feels the load, backs up at once, waits at the chamber's wall, and goes on (Astra's idea)."""
+    g = Ground(*GROUND)
+    a = Planted('a', 1.0, Way([(-60, -13), (4, -13), (4, 12), (60, 12)], 5), None, g)
+    b = Planted('b', 1.2, Way([(60, 12), (4, 12), (4, -14), (16, -26), (22, -60)], 5.5), None, g)
+    Bundle(b, 10, short)
+    at = lambda q, p: min((i / 20 for i in range(round(q.way.end * 20))), key=lambda s: math.dist(q.way(s), p))  # noqa: E731
+    ma, mb, wait = at(a, (4, 4.4)), at(b, (12.6, 12)), at(a, (-13, -13))
+    a.time = Timing((0, ma - 15.5, 6.5), (2.7, ma, 0), (3.9, ma, 0), (4.7, ma - 3, -6.5), (8.0, wait + 3, -6.5), (8.9, wait, 0), (12.6, wait, 0), (13.6, wait + 3.5, 6.5), (17, wait + 25.6, 6.5))
+    b.time = Timing((0, mb - 15, 5.2), (3.0, mb, 0), (4.4, mb, 0), (5.4, mb + 2.8, 5.2), (17, mb + 63, 5.2))
+    a.touch = ((2.6, 4.1),)
+
+    def cams(t):
+        k = smooth((t - 4.4) / 3.2)
+        return [above(6 - 6 * k, 7 - 24 * k, 34 + 18 * k), see((8 - 8 * k, 36 - 6 * k, -7 - 36 * k), (8 - 8 * k, 4, 9.5 - 25 * k), 26 + 12 * k)]
+    return g, [a, b], cams, 16.0
+
+
+SCENES = {'old': lambda: loaded(False), 'in': going_in, 'turn': turning, 'turn15': turning_usual, 'meet': meeting, 'pass': passing, 'slope': stairs,
+          'steep': lambda: stairs(run=4), 'shaft': shaft, 'shaftload': lambda: shaft(True), 'loaded': loaded}
 
 
 # --- looking and measuring ---------------------------------------------------------------------------------------------------
@@ -308,6 +486,8 @@ def check(name, a0=0.0, b=99.0, step=.1):
     end = min(end, b)
     for a in ants:
         a.boxes = a.data()['bones']
+        if a.load:
+            a.load.boxes = a.load.data()['bones']
     worst = {}
 
     def note(what, v, t):
@@ -319,19 +499,25 @@ def check(name, a0=0.0, b=99.0, step=.1):
         pts = []
         for a in ants:
             p = a.pose(t)
-            x0, x1, z0, z1 = ground.box
-            inside = x0 + 6 < a.at[0] / U < x1 - 6 and z0 + 6 < a.at[1] / U < z1 - 6
+            x0, x1, z0, z1 = [*ground.box[:2], *ground.box[-2:]]
+            inside = (isinstance(a, Climber) or x0 + 6 < a.at[0] / U < x1 - 6) and z0 + 6 < a.at[1] / U < z1 - 6
             if not inside:
                 continue
-            _, _, neck, tail = a.line(a.time(t)[0])
-            body, legs = solid(a, p, n=1), solid(a, p, True, 1)
-            note(f'{a.label} body in the soil', max(ground.out((q[0], q[2])) for q in body), t)
-            note(f'{a.label} legs in the soil', max(ground.out((q[0], q[2])) for q in legs), t)
+            _, neck, tail = a.frame(a.time(t)[0])
+            body, legs = solid(a, p, n=2), solid(a, p, True, 2)
+            deep = getattr(ground, 'out3', None) or (lambda q: max(ground.out((q[0], q[2])), FLOOR - q[1], q[1] - FLOOR - 8 if not ground.open((q[0], q[2])) else 0))
+            note(f'{a.label} body in the soil', max(map(deep, body)), t)
+            note(f'{a.label} legs in the soil', max(map(deep, legs)), t)
+            if a.load:
+                bundle = solid(a.load, {}, n=2)
+                note(f'{a.label} load in the soil', max(map(deep, bundle)), t)
+                body = body + bundle
             note(f'{a.label} foot off its spot', a.miss, t)
-            note(f'{a.label} neck bent', abs(neck), t)
-            note(f'{a.label} waist bent', abs(tail), t)
-            note(f'{a.label} height', max(q[1] for q in body + legs) - FLOOR, t)
-            pts.append((solid(a, p, n=2) + solid(a, p, True, 3)) if len(ants) > 1 else [])
+            note(f'{a.label} neck bent', max(map(abs, neck)), t)
+            note(f'{a.label} waist bent', max(map(abs, tail)), t)
+            o, _, up, _ = a.now
+            note(f'{a.label} height', max(sum((q[j] - o[j]) * up[j] for j in range(3)) for q in body + legs), t)
+            pts.append(body + legs if len(ants) > 1 else [])
         if len(pts) == 2:
             near = min(near, (nearest(*pts), t))
     for k, (v, t) in sorted(worst.items()):
@@ -347,16 +533,16 @@ def main():
     ground, ants, cams, end = SCENES[name]()
 
     def gone(a):
-        x0, x1, z0, z1 = ground.box
+        x0, x1, z0, z1 = [*ground.box[:2], *ground.box[-2:]]
         x, z = a.at[0] / U, a.at[1] / U
         return not (x0 + 1 < x < x1 - 1 and z0 + 1 < z < z1 - 1)
     w, h = 760, 600
-    with cf.Stage([ground.soil(), *ants], cams=cams(0), size=(w, h), ground=U) as s:
+    with cf.Stage([ground.soil(), *ants, *(a.load for a in ants if a.load)], cams=cams(0), size=(w, h), ground=U) as s:
         def picture(t):
             s.cams = [s._cam(c, (0, 0, 0), 1) for c in cams(t)]
             p = {a.label: a.pose(t) for a in ants}
             im = Image.new('RGB', (w * 2, h))
-            for i, q in enumerate(s.pictures(p, hidden={a.label: [b['name'] for b in a.bones] for a in ants if gone(a)})):
+            for i, q in enumerate(s.pictures(p, hidden={q.label: [b['name'] for b in q.bones] for a in ants if gone(a) for q in (a, a.load) if q})):
                 im.paste(q, (i * w, 0))
             return im
         if what == 'look':

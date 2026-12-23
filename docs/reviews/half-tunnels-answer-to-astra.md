@@ -45,3 +45,24 @@ its place and forgets the count only on `BLOCK_DUG`, so a block left with 48 cub
 *Proposed methods* (framework, no species names): the cubes of a block are one 64 bit number. `remaining(block)`, `reachable(block, from)`, `fits(opening, width, height)`, `joined(openingA, openingB)`,
 `shapeDone(block, shape)`, `version(area)`; and one `dig(block, cubes, worker, version)` that gives back cubes removed, pellets, points left, shape done, ground changed. It takes only cubes that are still there, so nobody
 is paid twice. Points are kept by the colony, always under 64. A new event for a finished shape; `BLOCK_DUG` only when a whole block is gone. Digging while away goes through the same `dig`.
+
+**Fourth round (23 December). The shared methods are settled**, with Astra's three additions: `dig(colony, block, cubes, shape, worker or nobody, version)`; `joined(openingA, openingB, width, height)`; `version(area)` moves on any
+change of the ground, not only digging. `SHAPE_DUG` (place, and the shape or job) is told once, when a job's shape is complete; `BLOCK_DUG` when all 64 cubes are gone. Walking room and room to put something down are two
+questions. Both away paths in `MoundAwayBuilding` (`dug` and `takeSoil`) take what `dig` gives back, never a flat 5. Checked in c6bb58a: Astra's list is right.
+- Hearing every change: `BlockEvent.NeighborNotifyEvent` (already used in `SavannaEvents` for the chimney) is not sent when a block is set without telling its neighbours, so it cannot be the only ear. Safest: one hook where
+  a chunk stores a block, that only marks the area as changed.
+- Giving way: the loaded one goes first; then the one with the shortest safe way back to a passing place backs up; then the lower id.
+
+*New films and checks* (`tools/tunnel_walks.py`: `slope`, `steep`, `shaft`, `shaftload`, `loaded`, `old`), 18 mm with a full bundle of ten termites, and the 15 mm one. Deepest any part goes into the soil, in pixels, feelers left out:
+| | body | legs | load |
+|---|---|---|---|
+| slope, one cube up for two along, loaded | 0.35 | 0.26 | 0.26 |
+| steep, one up for one along, loaded | 0 | 0.14 | 0.03 |
+| shaft with its corner and edge, empty | 0.25 | 0.22 | |
+| the same, loaded | 0 | 0.12 | 0.10 |
+| the bend, loaded, and the meeting | 0 | 0.09 | 0.02 |
+
+A foot misses its spot by 0.43 at most. In the shaft an 18 mm and a 15 mm one pass on the same wall with 0.8 between them. A slope of steps needs one cube more headroom over each step's edge; that is how it was tested.
+*The bundle, found on the way:* with the game's own placing (`SavannaClientEvents`, rows of two hanging down) only 4 termites clear the ground. Ten hang 1.5 pixels into it (18 mm) or 1.8 (15 mm), on flat ground too.
+The films use a proposal: more than four lie in rows of four, the first row a little over the jaws. Seen offline only, not in the game.
+Not looked at: carrying a hurt nestmate, brood or grass; wounded ones; the Matabele queen; two loaded ones meeting.
