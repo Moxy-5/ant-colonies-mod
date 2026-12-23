@@ -132,6 +132,15 @@ class Ground:
         return (x, 0.0, z), T.ahead(h), (0, 1, 0), feet, kw
 
 
+LET = 2.4 * T.LONG['small'] / 13                    # a small one's foot is let go when it is so far (blocks) from where it belongs
+
+
+def near(q, home, most, up=None):
+    """A foot at q that is not further from where it belongs than this: she lets go before the leg is torn round. up: ... and lifts it then, that it does not scrape."""
+    d = math.dist(q, home)
+    return q if d <= most else T.add(T.mix(home, q, most / d), up or (0, 1, 0), min(.012, d - most) if up else 0)
+
+
 class On:
     """On a leg of the spider: way(t) -> (blocks from its tip, angle round it, turn: 0 looks up the leg). She walks there as on the ground: a foot that is down keeps its place on the skin."""
 
@@ -197,7 +206,8 @@ class On:
                 p = T.mix(p, self.spot(k, self.when(n + 1 + T.DOWN / 2 - off)), T.smooth(v))
                 y = go * 1.2 * self.a.u * math.sin(math.pi * v)
             g, _, o = L.on(s, leg, max(0.0, p[0]), p[1])
-            feet[k] = T.add(g, o, y)
+            now = self.spot(k, t)
+            feet[k] = near(T.add(g, o, y), L.on(s, leg, max(0.0, now[0]), now[1])[0], 2.4 * self.a.u)
         kw = {**IDLE, **busy(self.seed, t, .8)}
         kw['head'] = T.add(kw['head'], (-16 + 5 * T.noise(3.7 * t, self.seed + 4), 0, 0))
         kw['jaws'] = 12 + 9 * T.noise(5.1 * t, self.seed + 5)
@@ -207,21 +217,29 @@ class On:
         return q, fwd, up, feet, kw
 
 
+def lowest(a, p):
+    return importlib.import_module('_tarantula_ants').lowest(a, p)
+
+
 class Air:
     """Thrown from where she was at t0 with this speed; she turns slowly about an axis; land: when she is down again."""
 
     def __init__(self, a, before, t0, v, axis, spin, seed=0.0):
         self.a, self.t0, self.v, self.axis, self.spin, self.seed = a, t0, v, axis, spin, seed
         self.p, self.f, self.u = before.at(t0)[:3]
-        t = 0.0
-        while t < 4 and T.thrown(self.p, v, t)[1] > .022:
+        t, self.land = 0.0, 99.0
+        while t < 4 and (T.thrown(self.p, v, t)[1] > .08 or self.under(t) > .004):          # (she is down when the first of her body touches, however she lies)
             t += 1 / 240
         self.land = t0 + t
-        self.down = T.thrown(self.p, v, t)
+        self.down = T.add(T.thrown(self.p, v, t), (v[0], 0, v[2]), .035)                     # (she slides on a hand's breadth)
+
+    def under(self, d):
+        pos, fwd, up, feet, kw = self.at(self.t0 + d)
+        return lowest(self.a, self.a.stand(pos, fwd, up, feet=feet, **kw))
 
     def at(self, t):
         d = T.clamp(t - self.t0, 0, self.land - self.t0)
-        p = T.thrown(self.p, self.v, d)
+        p = T.add(T.thrown(self.p, self.v, d), (self.v[0], 0, self.v[2]), .035 * (1 - (1 - T.clamp((t - self.land) / .14)) ** 2))
         f, u = T.about(self.f, self.axis, self.spin * d), T.about(self.u, self.axis, self.spin * d)
         a, left, k = self.a, T.cross(u, f), T.ease(d, 0, .15)
         feet = {}
@@ -241,18 +259,22 @@ def blend(A, B, k, late=None):
         return A
     if k >= 1:
         return B
-    e = T.smooth(k)
+    e, pos = T.smooth(k), T.mix(A[0], B[0], T.smooth(k))
     up = T.unit(T.mix(A[2], B[2], e)) if T.dot(A[2], B[2]) > -.95 else T.about(A[2], A[1], 180 * e)
     fw = T.mix(A[1], B[1], e)
     if T.length(fw) < .15:
         fw = T.add(fw, T.cross(up, A[1]), .3)
     fw = T.unit(T.sub(fw, T.mul(up, T.dot(fw, up))))
     feet, far = {}, 0.0
+    own = lambda S, q: tuple(T.dot(T.sub(q, S[0]), v) for v in (T.cross(S[2], S[1]), S[2], S[1]))  # noqa: E731    (left, up, forward of her)
+    left = T.cross(up, fw)
     for n in FEET:
         q = T.smooth(T.clamp(k * 1.7 - 1.4 * T.TRIPOD[n]))
         far = math.dist(A[3][n], B[3][n])
-        feet[n] = T.add(T.mix(A[3][n], B[3][n], q), up, min(.02, .25 * far) * math.sin(math.pi * q))
-    return T.mix(A[0], B[0], e), fw, up, feet, {w: _mix(A[4][w], B[4][w], e) for w in A[4]}
+        o = T.mix(own(A, A[3][n]), own(B, B[3][n]), e)
+        home = T.add(T.add(T.add(pos, left, o[0]), up, o[1]), fw, o[2])
+        feet[n] = near(T.add(T.mix(A[3][n], B[3][n], q), up, min(.02, .25 * far) * math.sin(math.pi * q)), home, LET, up)
+    return pos, fw, up, feet, {w: _mix(A[4][w], B[4][w], e) for w in A[4]}
 
 
 def _mix(a, b, k):
@@ -262,10 +284,10 @@ def _mix(a, b, k):
 
 
 class Extra:
-    """parts: [(from when, piece, seconds it takes to go over into it)]"""
+    """parts: [(from when, piece, seconds it takes to go over into it)]; lies: from when till when she flies, lies and turns over: nothing of her sinks into the ground then"""
 
-    def __init__(self, a, parts):
-        self.a, self.parts = a, parts
+    def __init__(self, a, parts, lies=(9, 0)):
+        self.a, self.parts, self.lies = a, parts, lies
 
     def pose(self, t):
         i = max(0, bisect.bisect_right(self.parts, t, key=lambda p: p[0]) - 1)
@@ -274,7 +296,12 @@ class Extra:
         if i and soft and t < t0 + soft:
             st = blend(self.parts[i - 1][1].at(t), st, (t - t0) / soft)
         pos, fwd, up, feet, kw = st
-        return self.a.stand(pos, fwd, up, feet=feet, **kw)
+        if not self.lies[0] < t < self.lies[1]:
+            return self.a.stand(pos, fwd, up, feet=feet, **kw)
+        feet = {n: (q[0], max(q[1], .003), q[2]) for n, q in feet.items()}
+        p = self.a.stand(pos, fwd, up, feet=feet, **kw)
+        y = lowest(self.a, p)
+        return p if y >= .004 else self.a.stand(T.add(pos, (0, .004 - y, 0)), fwd, up, feet=feet, **kw)
 
 
 # --- ways on the ground -------------------------------------------------------------------------------------------------
@@ -410,7 +437,16 @@ def slot(legs, leg, i, r):
     return u + .012 * (r() - .5), ang + 25 * int(leg[1]) + 18 * (r() - .5)
 
 
-def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, kind='small', wait=None, start=None):
+def jolted(t0, sd):
+    """One hard shake for somebody on a leg: pressed flat, thrown up as far as her feet let her, her back end swings after."""
+    def f(t):
+        q, w = T.pulse(t, t0 + .02, .04, .16), T.pulse(t, t0 + .10, .06, .45)
+        s = math.sin(24 * (t - t0) + sd) * w
+        return dict(up_=-.9 * q + 1.5 * w, pitch=7 * s, roll=9 * s, head=(22 * w - 10 * q, 12 * s, 0), belly=(-26 * w + 8 * q, 22 * s, 0), jaws=10 * w)
+    return f
+
+
+def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, kind='small', wait=None, start=None, jolt=None):
     """One of those at the feet. way: the heading she looks at the foot. come: when she is there (None: she is there already). climb: (when, from the tip, angle): she goes up the leg to this place
     (None: she stays at the foot). off: when the leg throws her off (she must be on it). wait: when the foot goes up under her jaws: she steps back a bit and waits under it, jaws up.
     start: the place in the ring she comes from."""
@@ -445,7 +481,7 @@ def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, 
         q = T.noise(4.2 * t, sd + 4)
         return dict(jaws=14 * T.ease(t, K0 - .5, K0 - .1) * (1 - .7 * on) + 5 * on * q, head=((-3 + 5 * q) * on, 7 * on * T.noise(3.1 * t, sd + 5), 0), pitch=2.5 * on * T.noise(3.4 * t, sd), belly=(8 * on, 0, 0))
     rear = (lambda t: T.ease(t, wait + .1, wait + .55)) if wait is not None else None
-    P = [(-9, Ground(a, path, min(0, K0), T1, words=words, rear=rear, seed=sd), 0)]
+    P, lies = [(-9, Ground(a, path, min(0, K0), T1, words=words, rear=rear, seed=sd), 0)], (9, 0)
     if climb:
         tc, u, ang = climb
         go = max(.3, (u - FIRST) / .17)
@@ -454,8 +490,8 @@ def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, 
             k = T.clamp((t - tc - .1) / go)
             k = .5 * k + .5 * T.smooth(k)
             q = T.noise(.8 * t, sd + 6)
-            return FIRST + (max(u, FIRST) - FIRST) * k + .003 * q * k, ang + 40 * (1 - k) * (1 if sd > 20 else -1) + 5 * q * k, 14 * T.noise(.6 * t, sd + 7) + (150 if sd % 1 < .22 else 0) * T.smooth((k - .7) / .3)
-        on = On(a, legs, leg, up, tc, T1, seed=sd)
+            return FIRST + (max(u, FIRST) - FIRST) * k + .003 * q * k, ang + 40 * (1 - k) * (1 if sd > 20 else -1) + 5 * q * k, 14 * T.noise(.6 * t, sd + 7) + (150 if sd % 1 < .22 and tc <= -1 else 0)
+        on = On(a, legs, leg, up, tc, T1, seed=sd, words=jolted(jolt, sd) if jolt else None)
         if tc <= -1:
             P = [(-9, on, 0)]
         else:
@@ -477,12 +513,13 @@ def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, 
             p2 = keys([(t2, q[0], q[2], h), (t2 + .45, q[0] + .01 * g[0], q[2] + .01 * g[2], T.heading((back[0] - q[0], 0, back[1] - q[2]))), (t2 + 1.3, *back, T.heading((-back[0], 0, -back[1])))])
             shake = lambda t: dict(roll=16 * math.sin(26 * (t - t2)) * T.pulse(t, t2 + .2, .05, .4), head=(0, 18 * math.sin(20 * (t - t2)) * T.pulse(t, t2 + .3, .1, .5), 0))  # noqa: E731
             P += [(off, air, .06), (t2, Ground(a, p2, t2, T1, words=shake, seed=sd), .32)]
-    return Extra(a, P)
+            lies = (off, t2 + .40)
+    return Extra(a, P, lies)
 
 
-def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve=None, kinds=('small', 'small', 'medium'), r0=.56, taken=()):
+def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve=None, kinds=('small', 'small', 'medium'), r0=.56, taken=(), bare=(), jolt=None):
     """The spider with the many at its legs. stand: the legs already up (they wait under them); goes: the one that goes up now; had, more: how many are on every standing leg at the start, and how many
-    come on; far: how many stand round it; foot: how many are round every foot; leave: legs under which somebody else's ants wait; nerve: as for `watcher`."""
+    come on; far: how many stand round it; foot: how many are round every foot; leave: legs under which somebody else's ants wait; nerve: as for `watcher`; bare: legs whose foot stands free: nobody bites it, those on the leg sit about its knee."""
     T1 = seconds(name)
     legs = Legs(boss, T1)
     fd, L = Field(seed, taken=taken, rooms=rooms(boss, T1)), []
@@ -516,7 +553,7 @@ def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve
             for i in range(0 if l in leave else 6):
                 L.append(waiter(fd, f, 360 * i / 6 + 25 * r(), T1, down=down))
             continue
-        for i in range(foot):
+        for i in range(0 if l in bare else foot):
             h = 360 * i / foot + 30 * int(l[1]) + 12 * (r() - .5)
             if l == 'r1' and (abs((h - 345 + 180) % 360 - 180) < 45):
                 continue
@@ -530,7 +567,7 @@ def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve
             f = legs.foot(l, come or 0)
             L.append(fighter(fd, legs, l, T1, h, come=come, wait=wait, kind=kind, start=nearest((f[0] - d[0] * .4, f[2] - d[2] * .4)) if come else None))
         shakes = legs.shakes(l, lift + .1, lift + 2.2) if l == goes else []
-        slots = [3, 7, 1, 5, 0, 8, 4, 2, 6]
+        slots = [3, 7, 1, 5, 0, 8, 4, 2, 6] if l not in bare else [6, 7, 8]
         for i in range(min(len(slots), had + more)):
             u, ang = slot(legs, l, slots[i], r)
             here = i < had
@@ -544,13 +581,13 @@ def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve
                 climb = (come + .02, u, ang)
             f = legs.foot(l, come or 0)
             d = T.ahead(h)
-            off = None
+            off = jolt + .03 + .05 * i / 7 if jolt and l not in ('r1', 'r2') and i in (1, 4) else None
             if l == goes and shakes:
                 off = shakes[i % len(shakes)] + .02 * (r() - .5)
                 if climb[0] > off - .5 and not here:
                     climb = (lift - .7 - .4 * r(), u * .8, ang)
                     come = climb[0] - .02
-            L.append(fighter(fd, legs, l, T1, h, come=come, climb=climb, off=off, start=nearest((f[0] - d[0] * .4, f[2] - d[2] * .4)) if come else None))
+            L.append(fighter(fd, legs, l, T1, h, come=come, climb=climb, off=off, jolt=jolt, start=nearest((f[0] - d[0] * .4, f[2] - d[2] * .4)) if come else None))
     for i, (kind, q) in enumerate(ringed):
         if i not in used:
             L.append(watcher(fd, kind, *q, T1, nerve=nerve))
@@ -598,14 +635,24 @@ def under(boss):
 
 @shot
 def slip(boss):
-    """When it sinks they all come nearer at once."""
-    return count(boss, 'slip', ('l1', 'l3', 'l2'), None, 7, 2, 44, 16, foot=5, taken=[(.10, .62, .26), (.26, .70, .30), (.40, .90, .34), (.62, .75, .25)], nerve=lambda t, x, z: -.09 * T.ease(t, 1.9 + .2 * x, 3.4 + .2 * x))
+    """The front foot stands free for the young one, and nobody runs through the picture before it falls. One hard shake when it lands; then they all come nearer at once."""
+    return count(boss, 'slip', ('l1', 'l3', 'l2'), None, 8, 0, 44, 16, foot=5, taken=[(.10, .62, .26), (.26, .70, .30), (.40, .90, .34), (.62, .75, .25), (-.10, .90, .28)], leave=('l1', 'l2'), bare=('r1',), jolt=2.05, nerve=lambda t, x, z: -.09 * T.ease(t, 1.9 + .2 * x, 3.4 + .2 * x))
+
+
+def without(f, places):
+    """The same crowd (everybody else stays who and where she is), but nobody of the ring in these places: [(x, z, radius)]."""
+    gone = set()
+    for l, (a, p) in f(0).items():
+        q = T._wo(a.world('thorax', a.pivot['thorax'], p))
+        if any(math.dist((q[0], q[2]), c[:2]) < c[2] for c in places):
+            gone.add(l)
+    return lambda t: {l: v for l, v in f(t).items() if l not in gone}
 
 
 @shot
 def over(boss):
-    """Black with ants to the knees; the ground crowd looks up."""
-    return count(boss, 'over', (), None, 8, 1, 40, 17, foot=5, r0=.6)
+    """Black with ants to the knees; the ground crowd looks up. The place at the bottom left before the camera is kept free (a back there would be cut by the edge and shine)."""
+    return without(count(boss, 'over', (), None, 8, 1, 40, 17, foot=5, r0=.6), [(.05, .90, .18), (-.16, .96, .12)])
 
 
 @shot
@@ -614,14 +661,16 @@ def last(boss):
 
 
 def leaver(fd, legs, leg, u, ang, t0, T1):
-    """On this leg till t0; then she turns round, climbs down it head first, gets off and walks out to a place in the ring, where she turns and looks."""
+    """On this leg till t0; then she climbs down it backwards (to turn round on so thin a leg would throw her legs about), steps back from it, turns and walks out to a place in the ring, where she turns
+    again and looks."""
     a, r = fd.name('small'), fd.r
     sd = r() * 40
-    t1 = t0 + .25 + max(.0, u - FIRST) / .24          # she is down there
+    t1 = t0 + .15 + max(.0, u - FIRST) / .22          # she is down there
 
     def way(t):
-        k = T.clamp((t - t0 - .2) / max(.05, t1 - t0 - .2))
-        return FIRST + (max(u, FIRST) - FIRST) * (1 - k), ang + 4 * T.noise(.8 * t, sd), 180 * T.ease(t, t0, t0 + .35) + 10 * T.noise(.6 * t, sd + 7)
+        k = T.clamp((t - t0) / (t1 - t0))
+        k = .6 * k + .4 * T.smooth(k)
+        return FIRST + (max(u, FIRST) - FIRST) * (1 - k), ang + 4 * T.noise(.8 * t, sd), 10 * T.noise(.6 * t, sd + 7)
     s0 = [legs.boss.at(t1 * i / 3) for i in range(4)]
     clear = lambda g: min((lambda p: p[0][1] + .03 * p[2][1])(legs.on(s0[i], leg, u + (FIRST - u) * i / 3, g)) for i in range(4))  # noqa: E731
     ang = ang if clear(ang) > .022 else max((ang + 30 * i for i in range(12)), key=clear)       # (a leg that lies on the ground: not on its underside)
@@ -632,9 +681,10 @@ def leaver(fd, legs, leg, u, ang, t0, T1):
     x, z = f[0] + o[0] * .085, f[2] + o[2] * .085
     mine = math.degrees(math.atan2(z, x))
     e = next((q for q in (fd.find('small', lambda r, w=w: (lambda b, d: (math.cos(b) * d, math.sin(b) * d))(math.radians(mine + w * (r() - .5)), .62 + .42 * r()), .5, 30) for w in (40, 80, 140, 360)) if q), (x * 2, z * 2))
-    h0, go = T.heading(o), T.heading((e[0] - x, 0, e[1] - z))
-    far = math.dist((x, z), e) / .24
-    p = keys([(t1, x, z, h0), (t1 + .3, x + o[0] * .03, z + o[2] * .03, T.turn_to(h0, go)), (t1 + .3 + far, *e, go), (t1 + .8 + far, *e, T.heading((-e[0], 0, -e[1])))])
+    b = (x + o[0] * .06, z + o[2] * .06)
+    h0, go = T.heading((-o[0], 0, -o[2])), T.heading((e[0] - b[0], 0, e[1] - b[1]))
+    far = math.dist(b, e) / .24
+    p = keys([(t1, x, z, h0), (t1 + .35, *b, h0), (t1 + .85, *b, go), (t1 + .85 + far, *e, go), (t1 + 1.35 + far, *e, T.heading((-e[0], 0, -e[1])))])
     return Extra(a, [(-9, on, 0), (t1, Ground(a, p, t1, T1, seed=sd), .34)])
 
 
@@ -643,7 +693,7 @@ def fold(boss):
     """They let go: those on the legs climb down, those at the feet step back; then all stand still and look."""
     T1 = seconds('fold')
     legs = Legs(boss, T1)
-    fd, L = Field(19, rooms=rooms(boss, T1)), []
+    fd, L = Field(19, taken=[(.36, .64, .24)], rooms=rooms(boss, T1)), []            # (nobody stands between us and the young one's way)
     r = fd.r
     for l in T.LEGS:                                # those at the feet walk backwards out of its way
         for i in range(3):
@@ -663,7 +713,7 @@ def fold(boss):
             L.append(Extra(a, [(-9, Ground(a, p, 0, T1, words=lambda t, t0=t0: dict(jaws=16 * T.pulse(t, t0 - .2, .15, .3), head=(8 * T.ease(t, 1.5, 3), 0, 0)), seed=sd), 0)]))
     for l in T.LEGS:
         for i in range(6):
-            L.append(leaver(fd, legs, l, *slot(legs, l, (3, 7, 1, 5, 0, 8)[i], r), .05 + .7 * r(), T1))
+            L.append(leaver(fd, legs, l, *slot(legs, l, (3, 7, 1, 5, 0, 8)[i], r), max(.05 + .7 * r(), .55 if l == 'r1' else 0), T1))        # (next to us: after those at the foot)
     for i in range(80):
         kind = ('small', 'small', 'medium')[int(r() * 3) % 3]
         q = fd.find(kind, B.ring(.66, 1.4), .5)

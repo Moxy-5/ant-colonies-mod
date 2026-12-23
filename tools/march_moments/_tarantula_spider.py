@@ -372,10 +372,10 @@ def rear(s, t):
 def pin(s):
     """Where r1 stands on the young one: it presses the back half of her belly flat. (From the foot's own place in H a little towards the camera of `pinned`, so that it is seen to stand ON her and not behind.)"""
     q = s.stand_at('r1', (0, 0), H)
-    return (q[0] + PIN[0], .010, q[2] + PIN[1])
+    return (q[0] + PIN[0], .0065, q[2] + PIN[1])
 
 
-PIN = (.020, .010)
+PIN = (.018, .019)
 
 
 def struck(s):
@@ -687,6 +687,9 @@ def count_c(s, t):
 DOWN = dict(up=-2.3, roll=9.0, pitch=-3.0, yaw=0.0, slide=(-1.5, 0.0), belly=(0.0, 0.0), palps=((14, -50, -58), (14, -50, -58)), jaws=12.0, spread=0.0, fangs=.6)
 
 
+PULLED = T.mul(T.ahead(290), -1)                    # the way she pulls (she looks along 290)
+
+
 def down(t, amp=1.0):
     """On the ground, breathing slowly; t: seconds since the start of `over` (slip ends with -0)."""
     b = breath(t, 2.0)
@@ -697,7 +700,8 @@ def down(t, amp=1.0):
 def slip(s, t):
     # tugs .32-.44, .78-.92; 1.18-1.32 the foot goes. It hangs in the balance 1.28-1.60, up on its last legs, and tips, slowly at first: one sees that it is lost. Falls 1.58-2.05: its right front hits first (1.95), then the rest (2.05).
     # l1 lands 2.02, l2 2.08, l3 2.16, their knees go on out; the body bounces once 2.05-2.42, a little one to 2.6. Pushes up 2.95-3.30, gives up 3.32-3.55
-    pull = SLIPPED + .12 * dash(t, .32, .44) + .17 * dash(t, .78, .92) + .30 * dash(t, 1.18, 1.32) + (1 - SLIPPED - .59) * ease(t, 1.62, 2.05)
+    # r1 goes the way the young one pulls, to the right and across the picture: a little, a little more, then away; only in the fall (1.62-2.05) it is pushed out to where it stays
+    gone = .028 * dash(t, .32, .44) + .036 * dash(t, .78, .92) + .066 * dash(t, 1.18, 1.36)
     tug = lambda a: pulse(t, a, .08, .36)  # noqa: E731
     tr = 1.1 - 1.1 * ease(t, 1.2, 1.5)
     up = ease(t, 1.18, 1.38) * (1 - ease(t, 1.60, 1.95))
@@ -712,7 +716,7 @@ def slip(s, t):
     w = plus(w, up=1.7 * push + .10 * push * shiver(t, 3) - .35 * ring_out(t, 3.55, 2.2, 7), pitch=4 * push, roll=-4 * push + .8 * push * shiver(t, 5), belly=(-4 * push, 0))
     r = Rig(s, H, **w)
     a, z = spread(s, H, 5), wide(s)
-    a['r1'] = dragged(s, pull)
+    a['r1'] = mix(T.add(dragged(s, SLIPPED), PULLED, gone), dragged(s, 1.0), ease(t, 1.62, 2.05))
     splay = pulse(t, 2.05, .12, .5)
     footing(r, a, t, mix(5, 8, ease(t, 1.7, 2.3)), tr + .7 * push, .9 * splay, ('l1', 'l2', 'l3'))
     for l, t0, t1, seed in (('l1', 1.58, 2.02, 0), ('l2', 1.64, 2.08, 4), ('l3', 1.70, 2.16, 2)):
@@ -744,21 +748,22 @@ def over(s, t):
 
 @shot
 def last(s, t):
-    # 1.00 the jaws close: a jolt through everything (highest 1.07, back 1.4, a smaller one 1.5); fangs snap open 1.00-1.10, wide till 1.45, then shut till 2.25; palps sink with them; the body sinks by a hair 1.8-2.35; then nothing moves (`fold` goes on from here)
-    j = pulse(t, 1.00, .07, .32) + .35 * pulse(t, 1.44, .06, .24)
-    wide_ = dash(t, 1.00, 1.11)
-    shut = ease(t, 1.45, 2.25)
+    # 1.00 the jaws close: a jolt through everything (the front body goes up 1.00-1.19, back 1.55, a smaller one 1.6); the fangs open a little after it, 1.07-1.27, wide till 1.5; the body goes down till 2.25, the fangs shut slowest of all, 1.55-2.45;
+    # the body sinks by a hair 1.8-2.35; then nothing moves (`fold` goes on from here)
+    j = pulse(t, 1.00, .19, .36) + .35 * pulse(t, 1.56, .10, .26)
+    wide_, out = ease(t, 1.00, 1.19), ease(t, 1.07, 1.27)
+    shut, home = ease(t, 1.50, 2.25), ease(t, 1.55, 2.45)
     sink = ease(t, 1.80, 2.35)
     life = 1 - shut
     w = plus(down(t + 4.0, .45 * (1 - sink)), up=1.3 * j + 1.4 * wide_ * life - .35 * sink, pitch=5.0 * j + 9.0 * wide_ * life - 1.0 * sink, roll=-5 * j, belly=(-7 * j - 13 * wide_ * life, 0.0))
-    w['fangs'] = mix(mix(w['fangs'], 1.3, wide_), 0.0, shut)
-    w['jaws'] = mix(mix(w['jaws'], 56.0, wide_), 0.0, shut)
-    w['spread'] = 14 * wide_ * life
+    w['fangs'] = mix(mix(w['fangs'], 1.3, out), 0.0, home)
+    w['jaws'] = mix(mix(w['jaws'], 56.0, out), 0.0, home)
+    w['spread'] = 14 * out * (1 - home)
     o = 30 * wide_ * life
     w['palps'] = ((14 + 1.5 * o - 14 * shut, -50 + .7 * o - 2 * shut, -58 - 8 * shut), (14 + 1.4 * o - 14 * shut, -50 + .6 * o - 2 * shut, -58 - 8 * shut))
     r = Rig(s, H, **w)
     for i, (l, q) in enumerate(wide(s).items()):
-        k = pulse(t, 1.01 + .010 * i, .06, .4) + .4 * pulse(t, 1.45 + .01 * i, .05, .25)
+        k = pulse(t, 1.01 + .010 * i, .14, .4) + .4 * pulse(t, 1.57 + .01 * i, .09, .25)
         r.stand(l, q, (-.30 * k, 0.0, (.45 if i % 2 else -.45) * k))
     return r.pose()
 
