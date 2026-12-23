@@ -748,11 +748,16 @@ def unwound(poses, last, rate, after):
     return poses
 
 
-def bake():
+def me():
+    return sys.modules[__name__]
+
+
+def bake(s=None, after=9.5):
     """Both clips and the duet into the game's own files; nothing else in them changes."""
     import json
-    n = round(LEN * RATE)
-    got = frames([k / RATE for k in range(n + 1)])
+    s = s or me()
+    n = round(s.LEN * RATE)
+    got = s.frames([k / RATE for k in range(n + 1)])
     made = []
     for actor, i, first, last in ((C, 1, "sprint", "idle"), (H, 2, "run", "dead")):
         poses, path = [g[i][0] for g in got], [g[i][1] for g in got]
@@ -762,12 +767,17 @@ def bake():
             return lambda t: hk.clip_pose(actor.anims, name, t % loop).get("root", {})
         if any("root" in actor.anims[x]["bones"] for x in (first, last)):
             poses = cm.rooted(actor, poses, cm.root_line(root(first), root(last)(0.0), n, RATE))
-        poses = unwound(poses, hk.clip_pose(actor.anims, last, 0.0), RATE, 9.5)
+        poses = unwound(poses, hk.clip_pose(actor.anims, last, 0.0), RATE, after)
         made.append(hk.thin(hk.bake(n / RATE, poses, lambda t, path=path: path[min(n, round(t * RATE))], RATE, counted=True)))
     plan = json.loads((hk.ASSETS / "body_plans/cheetah.json").read_text(encoding="utf-8"))
-    about = plan["duets"]["about"].split(" Cheetah and scrub hare")[0] + ABOUT
-    hk.write_duet(C, H, NAME, made[0], made[1], spec(), about)
-    print("baked", NAME, n / RATE, "s")
+    old = plan["duets"]["about"]
+    mark = s.ABOUT.split("(", 1)[0]
+    if mark in old:                                                # its own sentence goes, the others stay
+        i = old.index(mark)
+        j = old.find(" Cheetah and scrub hare", i + 5)
+        old = old[:i] + (old[j:] if j > 0 else "")
+    hk.write_duet(C, H, s.NAME, made[0], made[1], s.spec(), old + s.ABOUT)
+    print("baked", s.NAME, n / RATE, "s")
 
 
 _F = None
@@ -779,21 +789,24 @@ NEAR = hk.track({0.0: 23.5, 1.0: 22, 2.0: 22.5, 3.2: 21.5, 4.0: 21, 6.4: 21.5, 7
 def _draw(job):
     """One stretch of a film, one picture a moment and a camera."""
     import hunt_film as hf
-    rows, cams, at, half, w, h, out = job
+    import importlib
+    rows, cams, at, half, w, h, out, scene = job
+    near = importlib.import_module(scene).NEAR
     by = {t: (c, q) for t, c, q in rows}
     ac = [hf.Actor("cheetah", lambda t: by[t][0]), hf.Actor("scrub_hare", lambda t: by[t][1])]
     ts = [r[0] for r in rows]
-    hf._shots(ac, ts, cams, w, h, False, lambda t: at[t], lambda k, cam, jpg: (Path(out) / f"{cam}_{round(ts[k] * 90):05d}.jpg").write_bytes(jpg), half_px=(lambda t: half) if half else NEAR)
+    hf._shots(ac, ts, cams, w, h, False, lambda t: at[t], lambda k, cam, jpg: (Path(out) / f"{cam}_{round(ts[k] * 90):05d}.jpg").write_bytes(jpg), half_px=(lambda t: half) if half else near)
 
 
-def watch(path, t0, t1, cams, half, slow=3, w=960, h=600, parts=5):
+def watch(path, t0, t1, cams, half, slow=3, w=960, h=600, parts=5, s=None):
     """A film for the eye, a file for each camera, 30 pictures a second: at the game's speed, then slower. Drawn in parts at once."""
     import subprocess
     import tempfile
     from concurrent.futures import ThreadPoolExecutor
     from multiprocessing import Pool
+    s = s or me()
     ks = list(range(round(t0 * 90), round(t1 * 90)))
-    got = [(t, C.boxes(*c), H.boxes(*q)) for t, c, q in frames([k / 90 for k in ks])]
+    got = [(t, C.boxes(*c), H.boxes(*q)) for t, c, q in s.frames([k / 90 for k in ks])]
     mid = [[(min(p[i] for b in r[1:] for _, cs, _ in b for p in cs) + max(p[i] for b in r[1:] for _, cs, _ in b for p in cs)) / 2 for i in range(3)] for r in got]
     at = {}
     for t, *_ in got:
@@ -801,7 +814,7 @@ def watch(path, t0, t1, cams, half, slow=3, w=960, h=600, parts=5):
         at[t] = [sum(a * m[i] for a, m in zip(ws, mid)) / sum(ws) for i in range(3)]
     n = math.ceil(len(got) / parts)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
-        jobs = [(got[i:i + n], cams, at, half, w, h, work) for i in range(0, len(got), n)]
+        jobs = [(got[i:i + n], cams, at, half, w, h, work, Path(s.__file__).stem) for i in range(0, len(got), n)]
         with Pool(len(jobs)) as pool:
             pool.map(_draw, jobs)
 
@@ -852,8 +865,10 @@ def actors(got):
     return [hf.Actor("cheetah", lambda t: C.boxes(*by[round(t, 5)][0])), hf.Actor("scrub_hare", lambda t: H.boxes(*by[round(t, 5)][1]))]
 
 
-def main(a):
+def main(a, s=None):
     import hunt_film as hf
+    s = s or me()
+    film, frames, LEN = s.film, s.frames, s.LEN
     o = {k: v for k, v in (x.split("=", 1) for x in a if "=" in x)}
     num = [float(x) for x in a[1:] if x.replace(".", "", 1).isdigit()]
     cams = tuple(o.get("cams", "side,three").split(","))
@@ -864,7 +879,7 @@ def main(a):
         hf.stills(actors(frames(ts)), ts, o.get("out", "sheet.png"), cams=cams, black="black" in a, follow="each", half=half or 24, cols=int(o.get("cols", 6)),
                   w=int(o.get("w", 320)), h=int(o.get("h", 240)))
     elif a[0] == "keys":
-        ks = cat_keys() if a[1] == "c" else hare_keys()
+        ks = s.cat_keys() if a[1] == "c" else s.hare_keys()
         rows = []
         for t in sorted(ks):
             if num and not num[0] <= t <= num[1]:
@@ -879,10 +894,10 @@ def main(a):
         got = [(t - t0, c, h) for t, c, h in frames(ts)]
         hf.film(actors(got), t1 - t0, a[1], cams=cams, slow=slow, follow="close", half=half or 26, title=o.get("title", ""))
     elif a[0] == "bake":
-        bake()
+        s.bake()
     elif a[0] == "watch":
         t0, t1 = num if len(num) == 2 else (0.0, LEN)
-        watch(a[1], t0, t1, cams, half, slow=int(o.get("slow", 3)))
+        watch(a[1], t0, t1, cams, half, slow=int(o.get("slow", 3)), s=s)
     elif a[0] == "deep":
         ts = [round(k * 0.05, 4) for k in range(round(LEN / 0.05) + 1)]
         pairs, ground = {}, {}
