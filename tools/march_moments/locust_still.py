@@ -354,13 +354,13 @@ class Passer:
 
 class Crook:
     """The one who notices, and pays for it. Afterwards one of her feelers is bent (lo.crook): so one knows her again."""
-    TO = (-27.5, 13.5)
+    TO = (-16.0, 16.0)
 
     def __init__(self, scene):
         self.c = scene
         self.one = cc.Raider('medium', 'crook', [(None, STOP, [(-11.5, 40), (-11.5, 20), (-11.6, 6.6)], 0), (GO, TOUCH - .06, [(-10.0, 5.2), (-7.5, 3.3)], -80)])
         self.from_ = self.one.path(KICK)
-        self.two = cc.Raider('medium', 'crook', [(7.36, 8.6, [(-24, 6), (-16, -10), (-10, -32)], -14)], start=(*self.TO, -70))
+        self.two = cc.Raider('medium', 'crook', [(7.36, 8.6, [(-13.0, 11), (-9, 0), (-7, -14), (-6, -24)], -8)], start=(*self.TO, -70))
         self.a = self.one.a
         self.two.a = self.a
         self.a.more = {}

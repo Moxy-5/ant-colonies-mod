@@ -229,13 +229,13 @@ class Crook(Holder):
 class Rider:
     """She bites into the tip of a wing as it comes down, and goes where the wing goes."""
     DROP = 4.98                                     # her feet are on the ground again
-    BONE = 'forewing_l_tip'
+    BONE = 'forewing_r_tip'                         # the one before the camera
 
     def __init__(self, scene):
         self.c = scene
-        self.tip = (24.8, 10.0, -2.6)
+        self.tip = (-24.8, 10.0, -2.6)
         q = self.at(BITE_W)
-        self.m = cc.Raider('small', 'rider', [(None, LAND + .06, [(20.5, 20), (20.5, -1.0)], 0), (ALL + .2, BITE_W - .03, [(20.6, -3.0), (q[0] + 2.6, q[2] - .3)], 82)])
+        self.m = cc.Raider('small', 'rider', [(None, LAND + .06, [(-20.5, 20), (-20.5, -1.0)], 0), (ALL + .2, BITE_W - .03, [(-20.6, -3.0), (q[0] - 2.6, q[2] - .3)], -82)])
         self.a = self.m.a
 
     def at(self, t):
@@ -250,7 +250,7 @@ class Rider:
         if t < BITE_W:
             k = ease(t, ALL - .09, ALL) * (1 - ease(t, ALL + .22, ALL + .44))
             j = ease(t, 1.72, 1.9)
-            a.more = dict(head=(7 * k + 13 * j, 34 * k, 0), chest=(4 * k + 6 * j, 8 * k, 0), jaws=track(t, [(ALL - .09, 0), (ALL, 26), (1.7, 26), (1.9, 36), (BITE_W - .05, 36), (BITE_W, -4)]))
+            a.more = dict(head=(7 * k + 13 * j, -34 * k, 0), chest=(4 * k + 6 * j, -8 * k, 0), jaws=track(t, [(ALL - .09, 0), (ALL, 26), (1.7, 26), (1.9, 36), (BITE_W - .05, 36), (BITE_W, -4)]))
             a.goal, a.hold = self.at(t), ease(t, BITE_W - .06, BITE_W)
             p = ws.Mover.pose(self.m, t)
             angles(p, ((34, 30, 20, 16), (34, 30, 20, 16)), max(k, j))

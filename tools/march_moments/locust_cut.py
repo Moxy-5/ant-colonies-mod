@@ -116,6 +116,8 @@ class Scene:
             return self.pole(point, k1, yaw, rise + max(.5, r)) if k1 >= 1 and rise < 40 else p
         return p
 
+    ROUND = 8                                       # it comes down turned so far, so that the middle of it is on her
+
     def wing(self, point, t):
         """The wing by its edge at a point: as it came off, over backwards on her, and then where she goes."""
         s0 = self.state('locust_fan_l', SNIP)
@@ -126,7 +128,7 @@ class Scene:
         walk = smooth((t - GO) / .3)
         over = tr((SNIP, 0), (SNIP + .10, 34), (SNIP + .30, 116), (OVER, 151), (OVER + .10, 143), (OVER + .22, 149), (UP, 149), (UP + .08, 134), (UP + .22, 148), (UP + .34, 141), (GO, 148), (9, 150))(t) + 1.6 * walk * math.sin(2 * go)
         lean = tr((SNIP, 0), (SNIP + .2, 14), (OVER, -4), (OVER + .1, 3), (OVER + .2, 0), (9, 0))(t) + 3 * walk * math.sin(go)
-        now = self.s.path(t)[2] - self.s.path(SNIP)[2] + tr((UP, 0), (UP + .12, 13), (UP + .26, -12), (UP + .40, 5), (GO, 0), (9, 0))(t) + 2.5 * walk * math.sin(go - .6)
+        now = self.s.path(t)[2] - self.s.path(SNIP)[2] + tr((UP, 0), (UP + .12, 13), (UP + .26, -12), (UP + .40, 5), (GO, 0), (9, 0))(t) + 2.5 * walk * math.sin(go - .6) + self.ROUND * smooth((t - SNIP - .08) / .34)
         turn = da.mul(ck._about(axis, math.radians(over)), da.mul(ck._about(d, math.radians(lean)), s0['turn']))
         turn = da.mul(ck._yaw(now), turn)
         edge = (self.EDGE[0], tuple(p - v for p, v in zip(self.EDGE[1], lo.SHIFT['locust_fan_l'])))           # (a piece's numbers are its own)
@@ -152,7 +154,7 @@ class Scene:
         w = 2 * math.pi
         rage = lambda t: math.sin(w * 3.6 * (t - h)) * smooth((t - h) / .06) * (1 - smooth((t - h - .72) / .16))  # noqa: E731
         self.rage = rage
-        self.m1 = Hand('medium', self.stands('r3', 4.75), [(e + .02, e + .34, 1, (6.0 * d[0], 6.0 * d[1], 0), .05, .14), (3.05, 3.7, 2.5, (1.6 * d[0], 1.6 * d[1], 10), .12, .2), (4.1, 7.6, 8.0, (-17, -3, 60), .2, .1)], words('medium', dict(
+        self.m1 = Hand('medium', self.stands('r3', 4.75), [(e + .02, e + .34, 1, (6.0 * d[0], 6.0 * d[1], 0), .05, .14), (3.05, 3.7, 2.5, (1.6 * d[0], 1.6 * d[1], 10), .12, .2), (4.1, 7.6, 7.0, (20 * d[0], 20 * d[1], 14), .2, .1)], words('medium', dict(
             up=lambda t: tr((0, -.9), (.5, -1.0), (e - .02, -1.35), (e + .10, 1.0), (e + .24, 1.5), (e + .34, 1.1), (e + .43, 1.3), (h - .18, 1.2), (h - .04, .2), (h + .8, .2), (3.1, .1), (9, .2))(t) - .35 * L(t),
             pitch=lambda t: tr((0, -7), (.4, -3), (e, 5), (e + .12, 24), (e + .24, 34), (e + .36, 29), (e + .46, 31), (h - .2, 30), (h - .04, 9), (h + .8, 8), (3.1, 3), (9, 3))(t) + 5 * L(t), slide=0,
             chest=tr((0, -5), (e, -2), (e + .15, 6), (h - .2, 6), (h, 3), (9, 0)), head=tr((0, -10), (e, -8), (e + .14, 2), (e + .3, -16), (h - .3, -20), (h, 4), (h + .8, 3), (3.1, -4), (9, -4)),
@@ -182,7 +184,7 @@ class Scene:
         yaw = facing((-d[0], -d[1]))
         n = 9
         away = GO
-        self.s = Hand('small', (x + 2.7 * d[0], z + 2.7 * d[1], yaw), [(e + .01, e + .24, 1, (2.0 * d[0], 2.0 * d[1], 0), .04, .1), (UP + .30, GO + .02, 3, (6.0, -1.0, -yaw), .1, .1), (away + .02, away + .02 + n * st / v + .12, n, (0, -n * st, 0), .24, .01),
+        self.s = Hand('small', (x + 2.7 * d[0], z + 2.7 * d[1], yaw), [(e + .01, e + .24, 1, (2.0 * d[0], 2.0 * d[1], 0), .04, .1), (UP + .30, GO + .02, 3, (6.0, -1.0, -yaw), .1, .1), (away + .02, away + .02 + n * st / v + .12, n, (3.4, -n * st, 0), .24, .01),
                                        (away + .14 + n * st / v, away + .14 + 2 * n * st / v, n, (0, -n * st, 0), .01, .01)], words('small', dict(
             up=lambda t: tr((0, -.3), (e, -.5), (e + .08, .9), (e + .2, .2), (OVER - .06, .2), (OVER + .03, -1.5), (OVER + .16, -1.0), (UP - .02, -1.1), (UP + .08, .5), (UP + .2, .0), (UP + .32, .4), (GO, .2), (9, .1))(t) - .3 * L(t),
             pitch=lambda t: tr((0, -4), (e, 2), (e + .09, 17), (e + .22, 8), (OVER, -4), (UP, -3), (UP + .1, 7), (GO, 3), (9, 3))(t) + 7 * L(t), slide=0, chest=tr((0, -2), (e, 0), (e + .1, 5), (OVER, -3), (GO, 2), (9, 2)),
@@ -275,7 +277,7 @@ class Scene:
 
 def scene():
     s = scene.cast = Scene()
-    return [s.a.a, s.m1.a, s.m2.a, s.s.a, s.b.a, s.c, s.leg, s.fan], s.pose_at, SECONDS
+    return [s.c, s.a.a, s.m1.a, s.m2.a, s.s.a, s.b.a, s.leg, s.fan], s.pose_at, SECONDS
 
 
 def eye(t):
