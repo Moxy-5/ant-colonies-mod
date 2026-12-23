@@ -31,6 +31,9 @@ MINOR = ("antcolonies:matabele_minor", ",BodyLength:7.5f")
 WORKER = ("antcolonies:termite_worker", "")
 SOLDIER_MINOR = ("antcolonies:termite_minor_soldier", "")
 SOLDIER_MAJOR = ("antcolonies:termite_major_soldier", "")
+DRIVER_SMALL = ("antcolonies:driver_ant_small", ",BodyLength:3.54f")
+DRIVER_MEDIUM = ("antcolonies:driver_ant_medium", ",BodyLength:6.08f")
+DRIVER_SOLDIER = ("antcolonies:driver_ant_soldier", ",BodyLength:11.36f")
 
 # scene name -> (what it shows, [(insect, how many), ...])
 SCENES = {
@@ -42,6 +45,9 @@ SCENES = {
                   [(MAJOR, 38), (MINOR, 37), (WORKER, 35), (SOLDIER_MINOR, 10), (SOLDIER_MAJOR, 5)]),
     "e_termites200": ("a whole termite colony drawn the way real mobs are: 150 workers, 35 minor and 15 major soldiers",
                       [(WORKER, 150), (SOLDIER_MINOR, 35), (SOLDIER_MAJOR, 15)]),
+    "h_matabele100": ("100 Matabele, half majors half minors, to hold the driver ants against", [(MAJOR, 50), (MINOR, 50)]),
+    "i_driver100": ("a grown driver ant colony's 100: 50 small, 38 medium, 12 soldiers",
+                    [(DRIVER_SMALL, 50), (DRIVER_MEDIUM, 38), (DRIVER_SOLDIER, 12)]),
 }
 
 # The animals' scenes: scene name -> (what it shows, the camera line, rows from the camera outward, each a list of

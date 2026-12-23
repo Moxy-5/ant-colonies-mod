@@ -107,6 +107,32 @@ public class SavannaEntities {
                     .sized(0.48F, 0.36F)
                     .build("matabele_queen"));
 
+    // The driver ants (docs/plans/driver-ants-game, part 1): the boxes a third wider than the body, legs and feelers out of
+    // them, as the Matabele's; each scaled to the ant's own length (DriverAnt).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.entity.DriverAntEntity>> DRIVER_ANT_SMALL =
+            ENTITY_TYPES.register("driver_ant_small", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.entity.DriverAntEntity.of(com.antcolonies.savanna.entity.DriverAntEntity.Build.SMALL), MobCategory.CREATURE)
+                    .sized(0.26F, 0.18F)
+                    .build("driver_ant_small"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.entity.DriverAntEntity>> DRIVER_ANT_MEDIUM =
+            ENTITY_TYPES.register("driver_ant_medium", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.entity.DriverAntEntity.of(com.antcolonies.savanna.entity.DriverAntEntity.Build.MEDIUM), MobCategory.CREATURE)
+                    .sized(0.3F, 0.22F)
+                    .build("driver_ant_medium"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.entity.DriverAntEntity>> DRIVER_ANT_SOLDIER =
+            ENTITY_TYPES.register("driver_ant_soldier", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.entity.DriverAntEntity.of(com.antcolonies.savanna.entity.DriverAntEntity.Build.SOLDIER), MobCategory.CREATURE)
+                    .sized(0.32F, 0.23F)
+                    .build("driver_ant_soldier"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.entity.DriverAntQueenEntity>> DRIVER_ANT_QUEEN =
+            ENTITY_TYPES.register("driver_ant_queen", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.entity.DriverAntQueenEntity::new, MobCategory.CREATURE)
+                    .sized(0.36F, 0.24F)
+                    .build("driver_ant_queen"));
+
     // The Nile tilapia (M9 river life, 2026-11-14): a river fish about 0.6 blocks long grown (my pick, made
     // bigger than life so it is seen, the user's ask), its box the
     // grown fish's; young and big fish are scaled through their SCALE attribute.

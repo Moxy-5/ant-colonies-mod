@@ -1,0 +1,85 @@
+{
+ "about": "Body plan (tools/body_plan.py explains every part). \"bones\" is the rename table: role name (left, used everywhere else in this file, in the tools and in the game) to the bone name in the model (right). The driver ants' models (tools/driver_ant_models.py) name the legs, feelers and jaws the other way round: \"leg_l1\" is on the ant's right side as she walks. So here, and only here, left and right change places; the clips use the model's own names. The waist as the Matabele's: the node (petiole), the joint to the belly (gaster_front) and the one inside it (gaster_back); my picks.",
+ "model": "driver_ant_soldier",
+ "bones": {
+  "body": "body",
+  "forebody": "forebody",
+  "thorax": "thorax",
+  "leg_l1": "leg_r1",
+  "leg_l1_lower": "leg_r1_lower",
+  "leg_l1_foot": "leg_r1_foot",
+  "leg_l2": "leg_r2",
+  "leg_l2_lower": "leg_r2_lower",
+  "leg_l2_foot": "leg_r2_foot",
+  "leg_l3": "leg_r3",
+  "leg_l3_lower": "leg_r3_lower",
+  "leg_l3_foot": "leg_r3_foot",
+  "leg_r1": "leg_l1",
+  "leg_r1_lower": "leg_l1_lower",
+  "leg_r1_foot": "leg_l1_foot",
+  "leg_r2": "leg_l2",
+  "leg_r2_lower": "leg_l2_lower",
+  "leg_r2_foot": "leg_l2_foot",
+  "leg_r3": "leg_l3",
+  "leg_r3_lower": "leg_l3_lower",
+  "leg_r3_foot": "leg_l3_foot",
+  "head": "head",
+  "carry": "carry",
+  "antenna_l_1": "antenna_r_1",
+  "antenna_l_2": "antenna_r_2",
+  "mandible_l": "mandible_r",
+  "antenna_r_1": "antenna_l_1",
+  "antenna_r_2": "antenna_l_2",
+  "mandible_r": "mandible_l",
+  "petiole": "petiole",
+  "gaster_front": "gaster_front",
+  "gaster_back": "gaster_back"
+ },
+ "root": "body",
+ "forebody": "forebody",
+ "legs": {
+  "l1": ["leg_l1", "leg_l1_lower", "leg_l1_foot"],
+  "r1": ["leg_r1", "leg_r1_lower", "leg_r1_foot"],
+  "l2": ["leg_l2", "leg_l2_lower", "leg_l2_foot"],
+  "r2": ["leg_r2", "leg_r2_lower", "leg_r2_foot"],
+  "l3": ["leg_l3", "leg_l3_lower", "leg_l3_foot"],
+  "r3": ["leg_r3", "leg_r3_lower", "leg_r3_foot"]
+ },
+ "head": {
+  "bone": "head",
+  "jaws": ["mandible_l", "mandible_r"],
+  "antennae": {
+   "l": ["antenna_l_1", "antenna_l_2"],
+   "r": ["antenna_r_1", "antenna_r_2"]
+  },
+  "sockets": {
+   "carry": "carry"
+  }
+ },
+ "head_player": ["head", "carry", "antenna_l_1", "antenna_l_2", "mandible_l", "antenna_r_1", "antenna_r_2", "mandible_r"],
+ "spine": [
+  {
+   "joints": [
+    {"bone": "petiole", "share": 0.4},
+    {"bone": "gaster_front", "share": 0.35},
+    {"bone": "gaster_back", "share": 0.25}
+   ],
+   "max_pitch": 60,
+   "max_yaw": 25,
+   "hinge": 1.92,
+   "from": 3.11,
+   "to": 10.51
+  }
+ ],
+ "climb": {
+  "front_feet": 6.44,
+  "hind_feet": 8.75,
+  "front_end": 11.18,
+  "rear_end": 10.51,
+  "tightest_curve": 5.86
+ },
+ "hand_set": {
+  "why": "The belly begins right behind the waist node (gaster_front), not at the joint inside it (gaster_back), where the measuring rule puts it: judged from there it follows the ground over an edge without cutting the corner, as the Matabele's.",
+  "keys": ["spine.0.from"]
+ }
+}

@@ -13,7 +13,7 @@ category that covers it**: a new animal runs its own category and nothing else.
 
 | Broad | Holds | Categories (the ones to run) |
 |---|---|---|
-| `colonies` | the termites and the Matabele ants | `legs`, `body`, `mound`, `termitefood`, `soldiers`, `raids`, `colony`, `away`, `hills`, `replays` |
+| `colonies` | the termites and the Matabele ants | `legs`, `body`, `mound`, `termitefood`, `soldiers`, `raids`, `colony`, `away`, `hills`, `replays`, `driver_ants` |
 | `animals` | every animal | `land`, `insects`, `river`, `bees`, `life` (the shared life kit) |
 | `land` | the land animals | `buffalo`, `lion`, `hare`, `eagle`, `python`, `warthog`, `impala`, `gemsbok`, `cheetah`, `hyena`, `vulture`, `elephant`, `tortoise`, `badger`, `routes` (every land animal past a root step) |
 | `insects` | the spider and the small insects | `spider`, `locust`, `beetle`, `dragonfly`, `singers` (cicada, field cricket), `moth` |
