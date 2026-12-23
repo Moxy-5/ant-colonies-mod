@@ -355,7 +355,7 @@ def part_press(clip, who, title, wait=.6):
 def part_touched():
     t0 = .8
     q = queen([(0, 'idle', (0, 0), 0), (t0, 'touched_l', (0, 0), 0), (t0 + long('queen', 'touched_l'), 'idle', (0, 0), 0)])
-    m = Actor('small', [(0, 'idle', (7.2, -34.8), 90), (t0 - .38, 'wake_other', (7.2, -34.8), 90)], label='toucher')
+    m = Actor('small', [(0, 'idle', (8.3, -35.5), 90), (t0 - .38, 'wake_other', (8.3, -35.5), 90)], label='toucher')
     at = (2, 4, -28)
     return Part('the queen, touched: a feeler, then slowly the heavy head', t0 + 3.6, [eye(FRONT, at, .95), eye((46, 34, -46), at, 1.0)], [q, m])
 
@@ -370,7 +370,7 @@ def part_groom(who='medium'):
 
 def sleeper_side(waker, sleeper):
     half = {'small': 1.04 * .45, 'medium': 2.24 * .62, 'soldier': 2.77}[sleeper]
-    return half + 9.75 * dc.FIT[waker][0] * da.SIZE[waker], {'small': -1.8, 'medium': -2.4, 'soldier': -4.4}[sleeper]
+    return half + (9.1 if (waker, sleeper) == ('medium', 'small') else 9.75) * dc.FIT[waker][0] * da.SIZE[waker], {'small': -1.8, 'medium': -2.4, 'soldier': -4.4}[sleeper]
 
 
 def part_doze(who='medium', waker='small'):
@@ -437,9 +437,14 @@ PARTS = {
 def shoot(job):
     name, out = job
     p = PARTS[name]() if name in PARTS else LIFE[name]()
-    with da.stage(p.acts(), cams=p.cams, size=p.size) as s:
-        s.film(p.pose, p.seconds, out, slow=p.slow, fps=30, title=p.title, slow_span=p.span)
-    return name
+    for left in (2, 1, 0):                          # on a busy machine the browser sometimes does not start in time
+        try:
+            with da.stage(p.acts(), cams=p.cams, size=p.size) as s:
+                s.film(p.pose, p.seconds, out, slow=p.slow, fps=30, title=p.title, slow_span=p.span)
+            return name
+        except (subprocess.TimeoutExpired, OSError):
+            if not left:
+                raise
 
 
 class Late(list):
@@ -462,7 +467,7 @@ def sheet(name, out, n=12, a=None, b=None):
 
 
 def film(names, out, at_once=3):
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         with multiprocessing.Pool(at_once) as pool:
             for n in pool.imap_unordered(shoot, [(n, f'{d}/{n}.mp4') for n in names]):
                 print(n, flush=True)
@@ -541,8 +546,8 @@ def room():
     st = touch + .9
     soldier = Actor('soldier', [(0, 'idle', (76, 30), 40), (st, 'notice_r', (76, 30), 40), (st + 2.85, 'idle', (76, 30), 40)], label='guard')
     # and one who comes to the queen's head and touches her
-    come = Way('small', [(27, -12), (17.5, -26), (13.5, -34), (7.2, -34.8)])
-    asks = Actor('small', [(0, 'idle', (27, -12), 34), (20.22 - come.seconds, come), (20.22, 'wake_other', (7.2, -34.8), 90), (23.17, 'idle', (7.2, -34.8), 90)], label='asks')
+    come = Way('small', [(27, -12), (17.5, -26), (15, -35), (8.3, -35.5)])
+    asks = Actor('small', [(0, 'idle', (27, -12), 34), (20.22 - come.seconds, come), (20.22, 'wake_other', (8.3, -35.5), 90), (23.17, 'idle', (8.3, -35.5), 90)], label='asks')
     return dict(actors=[q, *court, asks, sleeper, carrier, sister, *brood, nurse, fed, *pair, soldier], props=[food], heart=heart, stop=(stop, zc), bump=bump, lay=lay, end=end, touch=touch)
 
 
