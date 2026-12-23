@@ -97,9 +97,18 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             // 15 to 19: the family ("idle": a number not used yet)
             "idle", "idle", "idle", "idle", "idle",
             // 20 to 24: the calf and the mud
-            "idle", "idle", "idle", "idle", "idle",
+            "trunk_puzzle", "kneel_drink", "mud_bath", "idle", "idle",
             // 25 to 29: you and food
             "take_fruit", "idle", "idle", "idle", "idle"};
+    /**
+     * The calf and the mud (20 to 24, {@code tools/elephant_scenes_calf_mud.py}): a calf puzzled by its own trunk; it kneels and
+     * drinks with its mouth; a grown one throws mud over itself.
+     */
+    public static final byte PUZZLE = 20, KNEEL = 21, MUD_BATH = 22;
+    /** Their beats: the calf stands on its trunk and comes free, goes into the water and swallows; the forefoot's kicks, the scoops, the throws, the mud landing. */
+    private static final int STEP_AT = 111, FREE_AT = 152;
+    private static final List<Integer> GULPS_AT = List.of(103, 115, 154, 164), KICKS_AT = List.of(21, 36), SCOOPS_AT = List.of(60, 117),
+            THROWS_AT = List.of(85, 143), LANDS_AT = List.of(94, 99, 105, 152, 157, 163);
     /** You and food (25 to 29, {@code tools/elephant_scenes_food.py}): fruit taken from a hand; it closes on it, it is in its mouth, it chews. */
     public static final byte TAKE_FRUIT = 25;
     static final int TAKE_AT = 68, EAT_AT = 108, CHEW_AT = 120, CHEWED = 156;
@@ -244,6 +253,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     /** Where the calves stand while the cows stand round them (null: no calves). */
     @Nullable
     Vec3 ringAt;
+    /** The mud it goes to or bathes at, so that no other of its herd picks the same (server side). */
+    @Nullable
+    BlockPos bathes;
     /** Whether it is the one that faces the threat for the herd, and whether it runs at it now. */
     boolean defending, charging;
     /** Whoever hurt it or its calf, till when it goes for them. */
@@ -670,6 +682,39 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return oneShot(d) && clipTick() >= clips().ticks(DOING_CLIPS[d]);
     }
 
+    /** Whether it is of the age for a doing: a calf's own scenes, a grown one's mud. */
+    private boolean ofAge(byte doing) {
+        return doing == PUZZLE || doing == KNEEL ? isCalf() : doing != MUD_BATH || !isCalf();
+    }
+
+    /** Startled, it drops a long scene of its own at once. */
+    private void breakOff() {
+        byte d = doing();
+        if (d == PUZZLE || d == KNEEL || d == MUD_BATH) {
+            setDoing(CALM);
+        }
+    }
+
+    /** The mud its trunk comes down on, or stands in (both sides); null: none. */
+    @Nullable
+    private BlockState mudHere() {
+        Vec3 tip = trunkTip();
+        for (BlockPos at : new BlockPos[] {BlockPos.containing(tip.x, getY() - 0.3, tip.z), BlockPos.containing(getX(), getY() - 0.3, getZ())}) {
+            BlockState s = level().getBlockState(at);
+            if (AfricanElephantGoals.mud(s)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** The soil colour of the mud it throws ({@link com.antcolonies.coat.MudCoat}'s tone): this mud's own, and olive for Minecraft's. */
+    public int mudTone() {
+        BlockState mud = mudHere();
+        return mud != null && mud.getBlock() instanceof com.antcolonies.savanna.block.SavannaMudBlock
+                ? mud.getValue(com.antcolonies.savanna.block.SavannaMudBlock.TONE).ordinal() : 0;
+    }
+
     /** Whether a one-shot still plays. */
     boolean busy() {
         return oneShot(doing()) && !playedOut();
@@ -815,6 +860,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             return;
         }
         if (fresh || high && !alarmHigh) {
+            breakOff();
             alarm = e;
             alarmHigh = high;
             alarmSince = tickCount;
@@ -861,6 +907,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide) {
+            breakOff();
+        }
         if (!hit || level().isClientSide || !isAlive() || !free() || !(source.getEntity() instanceof LivingEntity by) || by instanceof AfricanElephantEntity) {
             return hit;
         }
@@ -994,7 +1043,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             if (ledDoes >= TAKE_FRUIT && level().getNearestPlayer(this, 16.0) instanceof Player near) {
                 aimAt(near);
             }
-            if (ledDoes != CALM && playedOut()) {
+            if (ledDoes != CALM && playedOut() && ofAge(ledDoes)) {
                 setDoing(ledDoes);
             }
             return;
@@ -1050,6 +1099,19 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
                     playSound(SoundEvents.SAND_FALL, 1.0F, 0.6F);
                 }
             }
+            case PUZZLE -> {
+                if (t == STEP_AT) {
+                    playSound(SoundEvents.WOOL_STEP, 0.6F, 0.7F);
+                } else if (t == FREE_AT) {
+                    playSound(SoundEvents.WOOL_PLACE, 0.8F, 1.4F);
+                }
+            }
+            case KNEEL -> {
+                if (GULPS_AT.contains(t)) {
+                    playSound(SoundEvents.GENERIC_DRINK, 0.6F, 0.9F);
+                }
+            }
+            case MUD_BATH -> bathe(level, t);
             // (the water itself is each player's own: client/trunk/TrunkPlay)
             case DRINK -> {
                 if (t == SUCK_AT || t == GULP_AT) {
@@ -1066,6 +1128,24 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
                 }
             }
             default -> {
+            }
+        }
+    }
+
+    /** Its mud bath's beats: mud kicked and scooped up where it lies, and a coat of it thicker with each throw. */
+    private void bathe(ServerLevel level, int t) {
+        if (KICKS_AT.contains(t) || SCOOPS_AT.contains(t)) {
+            BlockState mud = mudHere();
+            double r = yBodyRot * Mth.DEG_TO_RAD, ahead = KICKS_AT.contains(t) ? 2.4 * drawnSize() : look().trunk * drawnSize();
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mud != null ? mud : net.minecraft.world.level.block.Blocks.MUD.defaultBlockState()),
+                    getX() - Math.sin(r) * ahead, getY() + 0.2, getZ() + Math.cos(r) * ahead, 24, 0.35, 0.1, 0.35, 0.12);
+            playSound(SoundEvents.MUD_BREAK, 1.0F, 0.6F);
+        } else if (THROWS_AT.contains(t)) {
+            playSound(SoundEvents.MUD_HIT, 0.8F, 0.7F);
+        } else if (LANDS_AT.contains(t)) {
+            com.antcolonies.coat.MudCoat.pickUp(this, LANDS_AT.indexOf(t) + 1, mudTone());
+            if (t == LANDS_AT.get(1) || t == LANDS_AT.get(4)) {
+                playSound(SoundEvents.MUD_FALL, 1.2F, 0.7F);
             }
         }
     }
@@ -1257,7 +1337,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         pushFrom = tag.contains("push_from") ? tag.getLong("push_from") : Long.MIN_VALUE;
         led = tag.getBoolean("Led");
         ledDoes = led ? (byte) Mth.clamp(tag.getByte("Doing"), CALM, DOING_CLIPS.length - 1) : CALM;
-        if (ledDoes != CALM) {
+        if (ledDoes != CALM && ofAge(ledDoes)) {
             setDoing(ledDoes);
         }
     }

@@ -18,6 +18,7 @@ public class AfricanElephantRenderer extends BoneMeshRenderer<AfricanElephantEnt
     public AfricanElephantRenderer(EntityRendererProvider.Context context) {
         super(context, new AfricanElephantModel());
         shadowRadius = 1.8F;
+        addRenderLayer(new com.antcolonies.client.MudCoatLayer<>(this));      // the mud it throws over itself
     }
 
     /** The calf's small model is made at a calf's size, so it is drawn at the elephant's size over the model's own share. */

@@ -320,6 +320,46 @@ public class ElephantTests {
         }).thenSucceed();
     }
 
+    /** At the water with its mother, a calf goes to the edge by itself and kneels with its mouth over the water; hurt, it is up at once. */
+    @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true, batch = "elephantkneel")
+    public static void aCalfKneelsAtTheWatersEdge(GameTestHelper helper) {
+        TestClock.still(helper, 10.5);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        for (int x = 26; x <= 34; x++) {
+            for (int z = 12; z <= 28; z++) {
+                helper.setBlock(new BlockPos(x, FEET - 1, z), Blocks.WATER);
+            }
+        }
+        AfricanElephantEntity cow = one(helper, 16, 20, false, Sex.FEMALE), calf = one(helper, 13, 20, true, null);
+        calf.bornOf(cow);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(calf.doing() == AfricanElephantEntity.KNEEL, "not kneeling: " + calf.about() + ", its mother " + cow.about())).thenExecute(() -> {
+            double r = Math.toRadians(calf.yBodyRot), s = calf.drawnSize();
+            BlockPos bank = BlockPos.containing(calf.getX() - Math.sin(r) * 0.4 * s, calf.getY() - 0.5, calf.getZ() + Math.cos(r) * 0.4 * s);
+            BlockPos mouth = BlockPos.containing(calf.getX() - Math.sin(r) * 1.15 * s, calf.getY() - 0.5, calf.getZ() + Math.cos(r) * 1.15 * s);
+            helper.assertTrue(helper.getLevel().getFluidState(bank).isEmpty() && !helper.getLevel().getFluidState(mouth).isEmpty(), "its knees or its mouth in the wrong place: " + calf.position() + ", facing " + calf.yBodyRot);
+            calf.hurt(helper.getLevel().damageSources().generic(), 1.0F);
+            helper.assertTrue(calf.doing() == AfricanElephantEntity.CALM, "hurt, it still does " + calf.doing());
+        }).thenSucceed();
+    }
+
+    /** At noon a cow with mud near by goes to it by herself and comes out of her bath covered in it, once. */
+    @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true, batch = "elephantmud")
+    public static void anElephantBathesInMudAtNoon(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        for (int x = 25; x <= 27; x++) {
+            for (int z = 19; z <= 21; z++) {
+                helper.setBlock(new BlockPos(x, FEET - 1, z), Blocks.MUD);
+            }
+        }
+        AfricanElephantEntity cow = one(helper, 14, 20, false, Sex.FEMALE);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(cow.doing() == AfricanElephantEntity.MUD_BATH, "no bath: " + cow.about()))
+                .thenWaitUntil(() -> helper.assertTrue(cow.doing() != AfricanElephantEntity.MUD_BATH, "still bathing")).thenExecute(() -> {
+                    int mud = com.antcolonies.coat.MudCoat.coverage(cow);
+                    helper.assertTrue(mud == 6, "mud on her: " + mud + " of 6");
+                }).thenExecuteFor(200, () -> helper.assertTrue(cow.doing() != AfricanElephantEntity.MUD_BATH, "she bathes again")).thenSucceed();
+    }
+
     private static List<AfricanElephantEntity> near(GameTestHelper helper) {
         return new ArrayList<>(helper.getLevel().getEntitiesOfClass(AfricanElephantEntity.class, helper.getBounds().inflate(4.0), AfricanElephantEntity::isAlive));
     }

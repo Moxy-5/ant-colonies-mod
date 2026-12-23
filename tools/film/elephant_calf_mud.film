@@ -1,0 +1,45 @@
+# The calf's own scenes and the mud bath in the game (2026-12-23): the running game alone lays the trunk (client/trunk/TrunkPlay) and
+# makes the water and the mud (client/WaterJet). Particles must be on: put particles:0 in run-film/options.txt first.
+#   tools/film.sh once elephant_calf_mud   pictures in run-film/screenshots/elephant_calf_mud/
+cmd time set noon
+cmd weather clear
+cmd gamerule doMobSpawning false
+cmd kill @e[type=!player]
+cmd fill -14 -61 -14 14 -48 14 minecraft:air
+cmd fill -14 -64 -14 14 -63 14 minecraft:dirt
+cmd fill -14 -62 -14 14 -62 14 minecraft:grass_block
+cmd fill -5 -62 -9 5 -62 -3 minecraft:water
+lens 45
+wait 40
+walker antcolonies:african_elephant 0.0 -61 -1.22 180 Led:1b,sex:"female",young:1b,Doing:21b
+camera 4.6 -59.9 -3.0 90 16
+wait 2
+cmd tick freeze
+burst kneel 32 7
+cmd tick unfreeze
+cmd kill @e[type=!player]
+cmd fill -5 -62 -9 5 -62 -3 minecraft:grass_block
+wait 30
+walker antcolonies:african_elephant 0.0 -61 0.0 180 Led:1b,sex:"female",young:1b,Doing:20b
+camera 5.0 -59.4 -0.6 90 9
+wait 2
+cmd tick freeze
+burst puzzle 32 7
+cmd tick unfreeze
+cmd kill @e[type=!player]
+cmd fill -2 -62 -5 2 -62 -2 minecraft:mud
+wait 30
+walker antcolonies:african_elephant 0.0 -61 0.0 180 Led:1b,sex:"male",young:0b,Doing:22b
+camera 11.5 -57.2 -1.0 90 6
+wait 2
+cmd tick freeze
+burst mud 34 7
+cmd tick unfreeze
+# the lump of mud in its trunk, with the game running (frozen, the particles are drawn a moment ahead of the trunk)
+cmd kill @e[type=!player]
+wait 30
+walker antcolonies:african_elephant 0.0 -61 0.0 180 Led:1b,sex:"male",young:0b,Doing:22b
+camera 11.5 -57.2 -1.0 90 2
+wait 96
+burst lift 48 1
+quit

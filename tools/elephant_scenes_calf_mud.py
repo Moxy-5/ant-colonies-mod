@@ -65,6 +65,19 @@ def through(ps, n=6):
     return out
 
 
+def unrolled(pose, scene, t):
+    """The pose with every trunk angle within half a turn of the moment before (a clip goes from angle to angle, never the short way round)."""
+    out, was = pose(scene, t), scene.__dict__.get('_was')
+    if was and t > was[0]:
+        for b in BONES:
+            x, y, z = out[b][0]
+            ways = [(x, y, z), (x + 180, 180 - y, z + 180)]          # (the same turn, said two ways)
+            ways = [tuple(a + 360 * round((o - a) / 360) for a, o in zip(w, was[1][b][0])) for w in ways]
+            out[b] = (min(ways, key=lambda w: sum(abs(a - o) for a, o in zip(w, was[1][b][0]))), *out[b][1:])
+    scene._was = (t, out)
+    return out
+
+
 class Whole:
     """A scene of the whole body. moves(t): what is added to the idle, bone by bone; feet(t): {leg: (dx, dy, dz, toe down)}
     off where it stands; hips(t): how far the hind end goes down and back (the body is hung from it)."""
@@ -181,7 +194,11 @@ class Puzzle(Whole):
         return out
 
     # the trunk: a rope of seven pieces, hardly a muscle in it yet, hanging from the face
-    HEAVY, DT, FAST = 235.0, 1 / 240, .8                   # FAST: pixels a step
+    HEAVY, DT, FAST = 235.0, 1 / 240, .5                   # FAST: pixels a step
+
+    def whole(self, t):
+        """For the game's clip: its trunk and all."""
+        return unrolled(elephant(self.FORM).pose, self, t)
 
     def rope(self, el, t):
         if not hasattr(self, '_rope'):
@@ -310,8 +327,8 @@ class Kneel(Whole):
     # while it drinks the trunk lies limp on the water, out to its left; the water moves it a little, and when the
     # head comes up its end stays lying there
     aim = [(0.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]),
-           (0.80, [0, -1.0, -61, -4, 0, 0, -1, -.2, .9, .35, 1, 0]),
-           (1.45, [0, -1.0, -60, 3, 0, 0, -1, -.2, .9, .35, 1, 0]),
+           (0.80, [0, -5.0, -61, -4, 0, 0, -1, -.2, .9, .35, 1, 0]),
+           (1.45, [0, -5.0, -60, 3, 0, 0, -1, -.2, .9, .35, 1, 0]),
            (2.10, [3, 17, -70, -62, .1, 0, -1, -.7, 1.0, .4, 1, 0]),
            (2.70, [5, 23, -68, -30, .2, 0, -1, -.7, 1.0, .4, 1, 1]),
            (4.30, [24, -1.2, -71, -94, .7, 1, -.1, -.45, 1.0, .5, 1, 0]),
@@ -322,6 +339,10 @@ class Kneel(Whole):
            (8.80, [24, -1.4, -72, -92, .6, 1, -.1, -.45, 1.0, .5, 1, 0]),
            (9.95, [8, 22, -62, -10, .1, .1, -1, -.6, 1.0, .5, 1, 1]),
            (10.8, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
+
+    WATER = TOP
+    # for the game: its lip (on the head, the bull's pixels), when that is at the water and when the trunk is, and when it drips (from, to, drops a second)
+    MORE = {'lip': [0, 40.8, -51.1], 'laps': [[5.0, 6.5], [7.5, 8.7]], 'floats': [4.5, 9.0], 'sucks': [.6, 1.6], 'drips': DROPS}
 
     def moves(self, t):
         k, d, m = self.low(t), self.dip(t), self.mouth_in(t)
@@ -463,6 +484,7 @@ class MudBath(Whole):
     STUFF, speed, tight = 'mud', 158.0, 1.0
     COATS = ((0, None), (4.7, 1), (4.95, 2), (5.25, 3), (7.6, 4), (7.85, 5), (8.15, 6))   # it lands and stays
     KICKS = ((.7, 1.35), (1.45, 2.1))
+    MORE = {'carries': [[3.2, 4.35], [6.05, 7.25]]}        # the lump in its trunk's tip
     FLING = ((4.22, 4.52), (7.12, 7.42))
     aim = [(0.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]),
            (0.90, [0, 13, -72, -20, 0, 0, -1, -.5, 1.0, .5, 1, 0]),

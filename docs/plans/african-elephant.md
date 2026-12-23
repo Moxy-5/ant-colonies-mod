@@ -50,8 +50,18 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   **Trust**: each gift counts, up to 10, saved with that elephant: it comes from farther (to 20 blocks) and from 5 gifts on faster,
   and notices, warns and charges you from nearer, down to half as far. Hurt one and its whole herd forgets your gifts.
   To look at it: `/summon antcolonies:african_elephant ~ ~ ~ {Led:1b,Doing:25b}` reaches for you over and over.
-- **Agreed next** (the user, 2026-12-23). Family: hello (trunk to the other's mouth), mom's touch, trunk wrestling. Calf and mud:
-  "what is this thing on my face?", the baby drink (kneels, drinks by mouth), mud bath. You and food: the sniff, taking any fruit
+- **The calf and the mud** (`tools/elephant_scenes_calf_mud.py`; films approved by the user; every number and trigger a pick):
+  - *The puzzle* (`Doing:20b`): a calf at ease by its mother, who stands still, every 2 to 4 minutes. Its trunk swings as a rope, worked
+    out in Python and baked whole into the clip (`whole` in the scene), so no trunk scene is laid over it.
+  - *The baby drink* (`Doing:21b`): with the herd at the water a calf goes to the nearest straight edge whose water is level with the
+    bank, kneels and drinks with its mouth, once each visit. No such edge, no kneeling: its mouth would not meet the water. The user's
+    word on it: the trunk rests on the water.
+  - *The mud bath* (`Doing:22b`): at the midday rest, in the dry, a grown one with mud within 16 blocks goes and throws it over
+    itself, once a day. Mud is the savanna's own while soft, and Minecraft's. The coat is the framework's `MudCoat`: it dries, flakes and
+    washes off by itself. Its masks (from the back down) come from `python tools/mud_masks.py --steps --thrown --game <models>`.
+  - A calf's are for calves, the bath for grown ones. An alarm or a hurt breaks them off at once. In the game: `tools/film/elephant_calf_mud.film`.
+  - Mud flies as `WaterJet`'s second stuff (`Stuff.mud`), in the soil's own colour.
+- **Agreed next** (the user, 2026-12-23). Family: hello (trunk to the other's mouth), mom's touch, trunk wrestling. You and food: the sniff, taking any fruit
   from a hand (only a calm one; it builds trust; filmed already, `apple`), picking figs, waterberries and doum nuts. Later:
   spraying other elephants, carrying branches.
 

@@ -249,6 +249,10 @@ def game_scenes():
     return out
 
 
+def at_water(v, down):
+    return [v[0], round(v[1] - down, 3), *v[2:12], 1]
+
+
 def bake():
     """What the game plays. The clips hold the body only (their trunk idles); TrunkScene.java lays the trunk over them, live."""
     import json
@@ -258,8 +262,10 @@ def bake():
         file = assets / f'animations/entity/{form}.animation.json'
         clips = json.load(open(file, encoding='utf-8'))
         for name, scene in scenes.items():
-            n = round(scene.length * 20)
-            poses, bones = [el.body(scene, i / 20) for i in range(n + 1)], {}
+            whole = hasattr(scene, 'whole')                # its trunk is in the clip too (a rope's swing): no trunk scene
+            hz = 40 if whole else 20
+            n = round(scene.length * hz)
+            poses, bones = [scene.whole(i / hz) if whole else el.body(scene, i / hz) for i in range(n + 1)], {}
             for bone in clips['animations']['idle']['bones'].keys() | {b for p in poses for b in p}:
                 for c, channel in ((0, 'rotation'), (1, 'position')):
                     vals = [[round(v, 3) + 0.0 for v in p.get(bone, ((0, 0, 0), (0, 0, 0)))[c]] for p in poses]
@@ -269,19 +275,25 @@ def bake():
                             last = i - 1
                             keep.append(last)
                     if channel == 'rotation' or any(any(v) for v in vals):
-                        bones.setdefault(bone, {})[channel] = {f'{i / 20:g}': vals[i] for i in keep + [n]}
+                        bones.setdefault(bone, {})[channel] = {f'{i / hz:g}': vals[i] for i in keep + [n]}
             order = list(clips['animations']['idle']['bones'])
             bones = dict(sorted(bones.items(), key=lambda kv: (order.index(kv[0]) if kv[0] in order else 999, kv[0])))
-            clips['animations'][name] = {'animation_length': n / 20, 'bones': bones}
+            clips['animations'][name] = {'animation_length': n / hz, 'bones': bones}
+            if whole:
+                continue
             marks = sorted({v[12] for _, v in scene.aim if len(v) > 12 and v[12]})
+            mud, down = getattr(scene, 'STUFF', None), getattr(scene, 'WATER', 0) / el.high     # (WATER: how high the film has it)
             out[name] = {'length': n / 20, 'speed': getattr(scene, 'speed', 112.0), 'tight': getattr(scene, 'tight', .55),
                          'mouth': getattr(scene, 'MOUTH', None),
-                         'keys': [[round(t, 3), *v[:12], 1 if hasattr(scene, 'hard') and v[1] < 10 and v[10] else 0]
+                         'keys': [[round(t, 3), *(at_water(v, down) if hasattr(scene, 'hard') and not mud and v[1] < 10 and v[10] else [*v[:12], 0])]
                                   + ([marks.index(v[12]) + 1] if len(v) > 12 and v[12] else []) for t, v in scene.aim],
                          'hard': [round(scene.hard(i / 20), 3) if hasattr(scene, 'hard') else 0 for i in range(n + 1)],
                          'swell': [[round(scene.swell(i / 20, b), 3) if hasattr(scene, 'swell') else 0 for b in range(7)] for i in range(n + 1)]}
             if marks:
                 out[name]['marks'] = marks
+            out[name].update(getattr(scene, 'MORE', {}))    # what else this one shows (TrunkScene.java)
+            if mud:
+                out[name]['stuff'] = mud
         file.write_text(json.dumps(clips, indent=1), encoding='utf-8', newline='\r\n')  # (as the file is kept)
         print('wrote', file.name, {k: len(json.dumps(clips['animations'][k])) // 1024 for k in scenes}, 'KB')
     (assets / 'trunk').mkdir(exist_ok=True)
