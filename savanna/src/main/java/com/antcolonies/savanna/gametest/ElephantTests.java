@@ -10,8 +10,10 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.AfricanElephantEntity;
 import com.antcolonies.savanna.animal.LionEntity;
 import com.antcolonies.savanna.animal.RemainsEntity;
+import com.antcolonies.savanna.block.HangingFruit;
 import com.antcolonies.savanna.registry.AcaciaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.worldgen.BigSavanna;
 import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.tree.TreeStage;
@@ -318,6 +320,22 @@ public class ElephantTests {
             helper.assertTrue(p.getMainHandItem().getCount() == 1 && cow.trust(p) == 0, "an angry one took it: " + p.getMainHandItem() + ", trust " + cow.trust(p));
             p.discard();
         }).thenSucceed();
+    }
+
+    /** A cow of a feeding herd sees ripe figs hang over her, goes there, picks them and eats: the bunch is bare, she is better. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "elephantpicks")
+    public static void anElephantPicksRipeFruitAndTheBunchIsBare(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        BlockPos fruit = helper.absolutePos(new BlockPos(20, FEET + 5, 20));
+        ServerLevel level = helper.getLevel();
+        level.setBlock(fruit.above(), Blocks.OAK_LOG.defaultBlockState(), 2);
+        level.setBlock(fruit, TreeBlocks.FIG_BUNCH.get().defaultBlockState().setValue(HangingFruit.STAGE, HangingFruit.RIPE), 2);
+        AfricanElephantEntity cow = one(helper, 12, 20, false, Sex.FEMALE);
+        cow.setHealth(50.0F);
+        helper.succeedWhen(() -> helper.assertTrue(level.getBlockState(fruit).is(TreeBlocks.FIG_BUNCH.get())
+                        && level.getBlockState(fruit).getValue(HangingFruit.STAGE) == HangingFruit.BARE && cow.getHealth() > 50.0F && cow.carried().isEmpty(),
+                "not picked and eaten: " + level.getBlockState(fruit) + ", " + cow.about() + ", at " + helper.relativePos(cow.blockPosition())));
     }
 
     private static List<AfricanElephantEntity> near(GameTestHelper helper) {

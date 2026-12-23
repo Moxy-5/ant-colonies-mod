@@ -99,10 +99,16 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             // 20 to 24: the calf and the mud
             "idle", "idle", "idle", "idle", "idle",
             // 25 to 29: you and food
-            "take_fruit", "idle", "idle", "idle", "idle"};
+            "take_fruit", "pick_fruit", "sniff", "idle", "idle"};
     /** You and food (25 to 29, {@code tools/elephant_scenes_food.py}): fruit taken from a hand; it closes on it, it is in its mouth, it chews. */
     public static final byte TAKE_FRUIT = 25;
     static final int TAKE_AT = 68, EAT_AT = 108, CHEW_AT = 120, CHEWED = 156;
+    /** Fruit picked off a tree: its tip closes on it, it snaps off, it is in its mouth, it chews. */
+    public static final byte PICK_FRUIT = 26;
+    /** It smells a player who stands still: from its first sniff to the end of the huff, each sniff, the huff. */
+    public static final byte SNIFF = 27;
+    static final int SNIFFS_FROM = 59, HUFF_AT = 140;
+    static final int CLOSE_AT = 67, SNAP_AT = 80, PICK_EAT_AT = 122, PICK_CHEW_AT = 133, PICK_CHEWED = 187;
     /** The clips' beats (clip ticks, Neon's card): the grass is plucked, the call, the dust thrown, the stomp, the tusks' hit, the push. */
     static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16, FAN_AT = 2, SIGH_AT = 24;
     /** Drinking and showering ({@code tools/water_spray.py}): the water sucked up, blown into its mouth and swallowed; blown over its back, twice. */
@@ -899,7 +905,12 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     /** The player it is with now, and till when it goes to none (server side). */
     @Nullable
     Player guest;
-    int noGuestUntil;
+    int noGuestUntil, noSniffUntil;
+
+    /** Whether a player has stood in one spot for ten seconds, as it has seen them. */
+    boolean still(Player p) {
+        return players.still(p, tickCount);
+    }
 
     public int trust(Player p) {
         return trust.getOrDefault(p.getUUID(), 0);
@@ -991,7 +1002,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             findHome();
         }
         if (led) {
-            if (ledDoes >= TAKE_FRUIT && level().getNearestPlayer(this, 16.0) instanceof Player near) {
+            if ((ledDoes == TAKE_FRUIT || ledDoes == SNIFF) && level().getNearestPlayer(this, 16.0) instanceof Player near) {
                 aimAt(near);
             }
             if (ledDoes != CALM && playedOut()) {
