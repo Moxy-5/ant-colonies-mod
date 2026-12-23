@@ -1122,7 +1122,7 @@
    "clip_b": "duet_lioness_b",
    "size_a": 0.97,
    "size_b": 1.0,
-   "arena_radius": 100.0,
+   "arena_radius": 112.0,
    "ground": "bodies",
    "water_ok": false,
    "entry_clip_a": "gallop_hunt",
@@ -1249,7 +1249,7 @@
      "kind": "event"
     },
     {
-     "t": 1.25,
+     "t": 1.15,
      "name": "her paw goes by",
      "kind": "event"
     },

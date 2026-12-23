@@ -25,9 +25,9 @@ STEP = 0.0025
 HEAD = hk.track({0.0: 30, 1.16: 30, 1.46: -40, 1.98: -40, 2.42: 4, 2.62: 0, LEN: 0})
 FAST = hk.track({0.0: 132, 1.0: 138, 1.28: 112, 1.6: 122, 2.2: 138, LEN: d.RUN})
 # how far she is behind it on its way (seconds): she gains, she is there, she has shot past, she cuts the corner
-GAP = hk.track({0.0: 0.72, 1.12: 0.395, 1.40: 0.44, 1.78: 0.60, 2.3: 0.53, LEN: 47.0 / d.RUN, LEN + 0.5: 47.0 / d.RUN - 0.17})
+GAP = hk.track({0.0: 0.72, 1.12: 0.38, 1.40: 0.44, 1.78: 0.60, 2.3: 0.53, LEN: 47.0 / d.RUN, LEN + 0.5: 47.0 / d.RUN - 0.17})
 WIDE = hk.track({0.0: -5, 0.9: 1, 1.30: 6, 1.62: 17, 2.0: 11, 2.45: -3, 2.8: 1, LEN: 0})  # and how far out to the left of it (px)
-HIT = 1.27                                                           # her paw goes by, a hand behind its tail
+HIT = 1.14                                                           # her paw goes by, a hand behind its tail
 
 
 def _way():
@@ -140,7 +140,7 @@ def at_l(t):
     hk.add(p, "head", rotation=[-3 * low, 0.35 * look, -0.8 * r])
     w = env(t, HIT - 0.20, HIT - 0.09, HIT + 0.03, HIT + 0.20)       # the paw: back beside her ear, out, and across
     k = hk.ss(HIT - 0.10, HIT + 0.03, t)
-    for b, v in zip(L.seg["fl"], ((-62 - 34 * k, 0, 30 - 46 * k), (-64 + 50 * k, 0, 0), (40 - 34 * k, 0, 0))):
+    for b, v in zip(L.seg["fl"], ((-58 - 44 * k, 0, 34 - 52 * k), (-60 + 56 * k, 0, 0), (40 - 48 * k, 0, 0))):
         had = p.setdefault(b, {}).setdefault("rotation", [0.0] * 3)
         p[b]["rotation"] = [x + w * (y - x) for x, y in zip(had, v)]
     hk.add(p, "chest", rotation=[-9 * w, (12 - 26 * k) * w, 0])

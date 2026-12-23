@@ -384,7 +384,7 @@ def l_rush(at=-61.0):
 
 HIDE_L = ("hips", [3.4, 25.0, 6.5], [0.5, 1, 0])
 HIDE_R = ("hips", [-3.6, 25.0, 6.8], [-0.5, 1, 0])
-RUMP = ("hips", [0.0, 25.2, 13.0])                                   # where her teeth go in
+RUMP = ("hips", [0.0, 25.0, 15.0])                                   # where her teeth go in
 
 
 def rear_l(pl, h, yaw, pitch, chest=(0, 0, 0), waist=(0, 0, 0), hips=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0), roll=0.0, bl=(4, 5), br=(-5, -5), kb=None, kr=None):
@@ -424,9 +424,9 @@ def l_hang(low=1.0, at=0.0):
     """Long and low behind it, both arms over the top and her teeth in its rump, and all of her pulls."""
     g = g_hang(low, at)
     pl = S.place(at - 26, 1, 0)
-    p = rear_l(pl, (at - 38, 13.4 + 3.0 * (1 - low), 1), 1, 15 - 5 * low, chest=(0, 0, 3), waist=(4 * low, 0, 0), hips=(-14 - 4 * low, 0, 0), neck=(8, 0, 0), head=(26, 4, 0),
+    p = rear_l(pl, (at - 43, 13.4 + 3.0 * (1 - low), 1), 1, 15 - 5 * low, chest=(0, 0, 3), waist=(4 * low, 0, 0), hips=(-14 - 4 * low, 0, 0), neck=(8, 0, 0), head=(26, 4, 0),
                bl=(10, 6), br=(-1, -6))
-    bite(p, pl, g, RUMP, (4, -20, 10))
+    bite(p, pl, g, RUMP, (4, -20, 10), most_=(40, 30, 8))
     palm(p, pl, "fl", g, *HIDE_L, bent=(-90, -10, 20))
     palm(p, pl, "fr", g, *HIDE_R, bent=(-100, 0, 20))
     tail(p, (30, 8, 0), (10, 12, 0), (0, 14, 0), (-10, 12, 0), (-16, 8, 0))
@@ -657,7 +657,7 @@ def _keys():
         8.14: g_tree(1.0, 0.3), 8.26: g_tree(4, 0.4), 8.37: g_tree(13, 1.0), 8.46: g_tree(8.5, 0.5), 8.57: g_tree(22, 1.0), 8.67: g_tree(19.5, 0.2), 8.82: g_tree(31, 0.9), 8.95: g_tree(41, 1.0), 9.06: g_tree(52, 0.8), 9.17: g_tree(66, 0.4), 9.25: g_tree(77),
         # (ribs, then hips, and its head last, the hardest; its legs fold where they land)
         9.31: g_lying(0.45, 0, 0.0), 9.41: g_lying(0, 0, 0.35), 9.52: g_lying(0.08, 0, 0.6), 9.66: g_lying(0, 0, 0.5), 9.92: g_lying(0, 0, 0.3),
-        10.07: g_lying(0.9, 0, 0.1), 10.13: g_lying(0.95, 0, 0.1), 10.24: g_lying(0, 0, -0.4), 10.40: g_lying(0, 0, 0.3), 10.57: g_lying(0.3, 0, 0), 10.69: g_lying(0, 0, 0.2), 10.97: g_lying(0.36, 0, 0), 11.09: g_lying(0, 0, 0.4), 11.47: g_lying(0.16, 0, 0.3), 11.59: g_lying(0, 0, 0.6),
+        10.07: g_lying(0.9, 0, 0.1), 10.13: g_lying(0.95, 0, 0.1), 10.24: g_lying(0, 0, -0.4), 10.40: g_lying(0, 0, 0.3), 10.57: g_lying(0.22, 0, 0), 10.69: g_lying(0, 0, 0.2), 10.97: g_lying(0.26, 0, 0), 11.09: g_lying(0, 0, 0.4), 11.47: g_lying(0.16, 0, 0.3), 11.59: g_lying(0, 0, 0.6),
         12.1: g_lying(0, 0.25, 0.8), 12.6: g_lying(0, 0.75, 0.95), 13.1: g_lying(0, 1.0, 1.0), LAST: g_lying(0, 1.0, 1.0)}
     lie = g_lying()
     kl = {
@@ -671,8 +671,8 @@ def _keys():
         # (she stays on it while it lands, and only then goes for the neck, a step at a time)
         9.52: l_tree(g_lying(0.08, 0, 0.6), 45, 7.8, 11, 0.3, pull=0.6, feet=2, teeth=0), 9.92: l_over(None, y=12.6),
         # (the head comes up, and does not get far: her teeth are in it, and it goes down again and stays there)
-        10.07: l_over(g_lying(0.9, 0, 0.1), 0, 1.0, y=12.8), 10.13: l_over(g_lying(0.95, 0, 0.1), 0, 1.0, y=12.8), 10.24: l_over(lie, 1.0, 1.0, y=10.6), 10.40: l_over(lie, 1.0, 1.0, y=11.4), 10.57: l_over(g_lying(0.3), 1.0, 1.0, y=12.0), 10.69: l_over(lie, 1.0, 1.0, y=10.6),
-        10.97: l_over(g_lying(0.36), 1.0, 1.0, y=12.0), 11.09: l_over(lie, 1.0, 1.0, y=10.4), 11.47: l_over(g_lying(0.16), 1.0, 1.0, y=11.4), 11.59: l_over(lie, 1.0, 1.0, y=10.6), 12.5: l_over(lie, 1.0, 1.0, y=11.0), 13.4: l_over(lie, 1.0, 1.0, y=11.2),
+        10.07: l_over(g_lying(0.9, 0, 0.1), 0, 1.0, y=12.8), 10.13: l_over(g_lying(0.95, 0, 0.1), 0, 1.0, y=12.8), 10.24: l_over(lie, 1.0, 1.0, y=10.6), 10.40: l_over(lie, 1.0, 1.0, y=11.4), 10.57: l_over(g_lying(0.22), 1.0, 1.0, y=12.0), 10.69: l_over(lie, 1.0, 1.0, y=10.6),
+        10.97: l_over(g_lying(0.26), 1.0, 1.0, y=12.0), 11.09: l_over(lie, 1.0, 1.0, y=10.4), 11.47: l_over(g_lying(0.16), 1.0, 1.0, y=11.4), 11.59: l_over(lie, 1.0, 1.0, y=10.6), 12.5: l_over(lie, 1.0, 1.0, y=11.0), 13.4: l_over(lie, 1.0, 1.0, y=11.2),
         13.62: l_over(lie, 1.0), 13.84: l_over(lie, 1.0), 14.12: l_half(), 14.22: l_half(), 14.50: l_rest(), LAST: l_rest()}
     return kl, kg
 
@@ -789,10 +789,11 @@ def extra_g(t):
     puff = env(t, 9.4, 9.6, 11.6, 12.4)
     hk.add(e, "chest", [1.1 * puff * wave(t, 2.4), 0, 0])
     hk.add(e, "jaw", [3 * puff * wave(t, 2.4, 0.1), 0, 0])
-    b = hit(t, 6.39, 0.04, 0.12)                                     # a paw in its face: the head goes up and back from it
-    hk.add(e, "neck_base", [-11 * b, 0, 0])
-    hk.add(e, "head", [-8 * b, 0, 9 * b])
-    for t0, tag, a in ((10.05, "br", 1.1), (10.16, "fr", 1.0), (10.52, "br", 1.0), (10.62, "fr", 0.8), (10.92, "br", 0.9), (11.42, "br", 0.5)):
+    b = hit(t, 6.36, 0.04, 0.16)                                     # a paw in its face: the head goes up and back from it
+    hk.add(e, "neck_base", [-6 * b, 17 * b, 0])                      # (knocked aside, horns and all, and back they come)
+    hk.add(e, "head", [-5 * b, 12 * b, 12 * b])
+    hk.add(e, "body", [0, 2.5 * b, 3 * b])
+    for t0, tag, a in ((10.05, "br", 1.1), (10.16, "fr", 1.1), (10.36, "br", 1.2), (10.46, "fr", 1.0), (10.70, "br", 1.2), (10.80, "fr", 1.1), (11.02, "br", 1.1), (11.14, "fr", 0.8), (11.44, "br", 0.8), (11.95, "br", 0.4)):
         k = a * hit(t, t0, 0.07, 0.2)
         hk.add(e, G.seg[tag][0], [(36 if tag[0] == "b" else -32) * k, 0, 0])
         hk.add(e, G.seg[tag][1], [(-32 if tag[0] == "b" else 38) * k, 0, 0])
@@ -846,8 +847,8 @@ def extra_l(t):
         hk.add(e, "chest", [5 * b, 0, -3 * b])
         hk.add(e, "tail_1", [-9 * b, 0, 0])
     b = env(t, 10.70, 10.76, 10.90, 10.97) + env(t, 11.12, 11.18, 11.38, 11.46)      # and she shakes it
-    hk.add(e, "waist", [0, 5.0 * b * wave(t, 5.0), 0])
-    hk.add(e, "hips", [0, -6.0 * b * wave(t, 5.0, -0.06), 0])
+    hk.add(e, "waist", [0, 7.0 * b * wave(t, 5.0), 0])
+    hk.add(e, "hips", [0, -8.0 * b * wave(t, 5.0, -0.06), 0])
     slow = env(t, 11.7, 12.0, 14.4, 14.8)
     for i, m in ((3, 6), (4, 11)):
         hk.add(e, f"tail_{i + 1}", [0, m * slow * wave(t, 0.5, -0.10 * i), 0])
@@ -984,7 +985,7 @@ MID = S(-58, 0, -14)
 SPEC = {
     "about": "A lioness catches a gemsbok at a full run: she lands on its rump with paws and teeth and is dragged till it stands; it stabs back over its shoulder and turns to fight; "
              "she strikes at its face, slips past its swing, pulls it over from the side and holds its neck down with her mouth. Made by tools/lioness_gemsbok_duet.py.",
-    "partner": "gemsbok", "clip_a": "duet_gemsbok_a", "clip_b": "duet_lioness_b", "size_a": SIZE, "size_b": 1.0, "arena_radius": 100.0, "ground": "bodies",
+    "partner": "gemsbok", "clip_a": "duet_gemsbok_a", "clip_b": "duet_lioness_b", "size_a": SIZE, "size_b": 1.0, "arena_radius": 112.0, "ground": "bodies",
     "water_ok": False, "entry_clip_a": "gallop_hunt", "entry_clip_b": "duet_lioness_b_flee", "exit_clip_a": "pant", "exit_clip_b": STILL,
     "soft_bones": ["leg_fl_2", "leg_fr_2", "jaw", "nose", "ear_left", "ear_right", "ear_l", "ear_r", "tail_mid", "tail_tip"],
     "beats": [{"t": when(2.25), "name": "she lands on its rump at the run", "kind": "event"},
