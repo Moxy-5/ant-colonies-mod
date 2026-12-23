@@ -517,9 +517,10 @@ def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, 
     return Extra(a, P, lies)
 
 
-def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve=None, kinds=('small', 'small', 'medium'), r0=.56, taken=(), bare=(), jolt=None):
+def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve=None, kinds=('small', 'small', 'medium'), r0=.56, taken=(), bare=(), jolt=None, late=()):
     """The spider with the many at its legs. stand: the legs already up (they wait under them); goes: the one that goes up now; had, more: how many are on every standing leg at the start, and how many
-    come on; far: how many stand round it; foot: how many are round every foot; leave: legs under which somebody else's ants wait; nerve: as for `watcher`; bare: legs whose foot stands free: nobody bites it, those on the leg sit about its knee."""
+    come on; far: how many stand round it; foot: how many are round every foot; leave: legs under which somebody else's ants wait; nerve: as for `watcher`; bare: legs whose foot stands free: nobody bites it, those on the leg sit about its knee;
+    late: legs nobody is on yet: they climb on from the start of the shot."""
     T1 = seconds(name)
     legs = Legs(boss, T1)
     fd, L = Field(seed, taken=taken, rooms=rooms(boss, T1)), []
@@ -570,14 +571,14 @@ def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve
         slots = [3, 7, 1, 5, 0, 8, 4, 2, 6] if l not in bare else [6, 7, 8]
         for i in range(min(len(slots), had + more)):
             u, ang = slot(legs, l, slots[i], r)
-            here = i < had
+            here = i < had and l not in late
             if l == goes and i > max(had, 3):
                 break
             h = 360 * r()
             if here:
                 climb, come = (-5.0, u, ang), None
             else:
-                come = (.35 + .55 * r() if l == goes else .8 + (T1 - 2.2) * (i - had + r()) / max(1, more))
+                come = (.15 + 2.2 * i / 8 + .2 * r() if l in late else .35 + .55 * r() if l == goes else .8 + (T1 - 2.2) * (i - had + r()) / max(1, more))
                 climb = (come + .02, u, ang)
             f = legs.foot(l, come or 0)
             d = T.ahead(h)
@@ -652,7 +653,7 @@ def without(f, places):
 @shot
 def over(boss):
     """Black with ants to the knees; the ground crowd looks up. The place at the bottom left before the camera is kept free (a back there would be cut by the edge and shine)."""
-    return without(count(boss, 'over', (), None, 8, 1, 40, 17, foot=5, r0=.6), [(.05, .90, .18), (-.16, .96, .12)])
+    return without(count(boss, 'over', (), None, 8, 1, 40, 17, foot=5, r0=.6, bare=('r1',), late=('l1', 'l2')), [(.05, .90, .18), (-.16, .96, .12)])
 
 
 @shot
@@ -660,7 +661,7 @@ def last(boss):
     return count(boss, 'last', (), None, 8, 0, 22, 18, foot=5, r0=.6)
 
 
-def leaver(fd, legs, leg, u, ang, t0, T1):
+def leaver(fd, legs, leg, u, ang, t0, T1, side=0):
     """On this leg till t0; then she climbs down it backwards (to turn round on so thin a leg would throw her legs about), steps back from it, turns and walks out to a place in the ring, where she turns
     again and looks."""
     a, r = fd.name('small'), fd.r
@@ -678,6 +679,7 @@ def leaver(fd, legs, leg, u, ang, t0, T1):
     q, _, out = on.at(t1)[:3]
     f = legs.foot(leg, t1)
     o = T.unit(T.add((out[0], 0, out[2]), T.unit((f[0], 0, f[2])), .8))
+    o = T.about(o, (0, 1, 0), side)
     x, z = f[0] + o[0] * .085, f[2] + o[2] * .085
     mine = math.degrees(math.atan2(z, x))
     e = next((q for q in (fd.find('small', lambda r, w=w: (lambda b, d: (math.cos(b) * d, math.sin(b) * d))(math.radians(mine + w * (r() - .5)), .62 + .42 * r()), .5, 30) for w in (40, 80, 140, 360)) if q), (x * 2, z * 2))
@@ -693,7 +695,7 @@ def fold(boss):
     """They let go: those on the legs climb down, those at the feet step back; then all stand still and look."""
     T1 = seconds('fold')
     legs = Legs(boss, T1)
-    fd, L = Field(19, taken=[(.36, .64, .24)], rooms=rooms(boss, T1)), []            # (nobody stands between us and the young one's way)
+    fd, L = Field(19, taken=[(.36, .64, .24), (-.10, .68, .18)], rooms=rooms(boss, T1)), []            # (nobody stands between us and the young one's way)
     r = fd.r
     for l in T.LEGS:                                # those at the feet walk backwards out of its way
         for i in range(3):
@@ -708,12 +710,12 @@ def fold(boss):
             if any(math.dist(e, q[:2]) < .10 for q in fd.spots) or any(math.dist(e, q[:2]) < q[2] for q in fd.rooms):
                 continue
             fd.spots.append((*e, .13))
-            t0 = .15 + .5 * r()
-            p = keys([(t0, x, z, h), (t0 + .5, x - d[0] * .05, z - d[2] * .05, h), (t0 + far / .16 + .5, *e, T.heading((-e[0], 0, -e[1])))])
+            t0, pace = (.15 + .5 * r(), .16) if l != 'r1' else (.08 + .06 * r(), .26)          # (next to us: out of the way of those who come down)
+            p = keys([(t0, x, z, h), (t0 + .5, x - d[0] * .05, z - d[2] * .05, h), (t0 + far / pace + .5, *e, T.heading((-e[0], 0, -e[1])))])
             L.append(Extra(a, [(-9, Ground(a, p, 0, T1, words=lambda t, t0=t0: dict(jaws=16 * T.pulse(t, t0 - .2, .15, .3), head=(8 * T.ease(t, 1.5, 3), 0, 0)), seed=sd), 0)]))
     for l in T.LEGS:
-        for i in range(6):
-            L.append(leaver(fd, legs, l, *slot(legs, l, (3, 7, 1, 5, 0, 8)[i], r), max(.05 + .7 * r(), .55 if l == 'r1' else 0), T1))        # (next to us: after those at the foot)
+        for i in range(6 if l != 'r1' else 4):          # (next to us: one after the other, to the left and to the right)
+            L.append(leaver(fd, legs, l, *slot(legs, l, (3, 7, 1, 5, 0, 8)[i], r), .05 + .7 * r() if l != 'r1' else .35 + .38 * i, T1, side=(40, -40)[i % 2] if l == 'r1' else 0))
     for i in range(80):
         kind = ('small', 'small', 'medium')[int(r() * 3) % 3]
         q = fd.find(kind, B.ring(.66, 1.4), .5)

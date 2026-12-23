@@ -909,9 +909,9 @@ def pinned(c, boss):
         br = math.sin(2 * math.pi * 1.7 * t) * ease(t, 2.5, 2.7) * (1 - ease(t, off - .2, off - .1))
         what = pulse(t, off - .30, .12, .22)
         a, sh = swing(t), f * math.sin(2 * math.pi * 11 * t)
-        w = plus(times(PRESSED, 1 - go), dict(jaws=10 + 28 * f - 6 * flat, up_=.75 * f + .55 * b - .55 * flat + .14 * br - .5 * crouch,
+        w = plus(times(PRESSED, 1 - go), dict(jaws=10 + 28 * f - 6 * flat, up_=.75 * f + .9 * b - .55 * flat + .14 * br - .5 * crouch,
                  chest=(15 * f + 5 * b - 2 * flat + 2 * br, .25 * a * f - 20 * b, -5 * b), pitch=3 * f + .8 * sh,
-                 head=(20 * f + 2 * b + 1 * flat + 8 * what, .45 * a * f - 42 * b + 14 * what, -8 * b), roll=1.2 * sh))
+                 head=(20 * f + 17 * b + 1 * flat + 8 * what, .45 * a * f - 42 * b + 14 * what, -8 * b), roll=1.2 * sh))
         g, l = fee(t, .3, mix(34, 4, b), mix(40, 14, b), .9 * f + .5 * b + .7 * go + .15, 1.5), fee(t, .3, -14, 30, .10, .8)
         k = {n: mix2(g[n], l[n], flat * (1 - what)) for n in g}
         o = lying(plus(w, k), 1 - go)
@@ -930,8 +930,8 @@ def pinned(c, boss):
             out[l] = (tuple((g[l][j] * f + lie[j] * flat) / max(n, 1e-6) for j in range(3)), clamp(n))
             if l in ('r2', 'r3'):                   # (on our side the foot that holds her has the room of the hind leg: both stand further forward)
                 a = off - {'r2': .16, 'r3': .30}[l]
-                back = ease(t, a, a + .16)          # (and step back under her when she gathers herself)
-                out[l] = ((-3.4 * flat, g[l][1] * f + 9 * back * (1 - back) / max(1 - back, .1), {'r2': 2.6, 'r3': 7.0 - 1.5 * flat}[l] + .7 * g[l][2] * f), 1 - back)
+                back = ease(t, a, a + .22)          # (and step back under her when she gathers herself)
+                out[l] = ((-3.4 * flat, g[l][1] * f + 3.5 * back * (1 - back) / max(1 - back, .1), {'r2': 2.6, 'r3': 7.0 - 1.5 * flat}[l] + .7 * g[l][2] * f), 1 - back)
         return out
 
     def touch(t):
@@ -941,7 +941,7 @@ def pinned(c, boss):
             return []
         q = s.tip('r1')
         tap = lambda a: pulse(t, a - .08, .08, .10)  # noqa: E731
-        return [('r', T.add(q, (.014, .012, .012)), max(tap(1.50), tap(1.78)))]
+        return [('r', T.add(q, (.016, .030, .012)), max(tap(1.50), tap(1.78)))]
     y = c.bug('small', 'young')
     first = Player(y, path, c.T1, words=words, legs=legs, touch=touch, seed=.35)
     boxes = [(b, tuple(tuple(q['origin']) + tuple(q['size']) for q in y.model.by[b]['cubes'][:3])) for b in ('gaster_front', 'gaster_back')]
@@ -1295,14 +1295,14 @@ def scratch(c, boss):
     """What the sliding foot does to the ground: two dark grooves behind it, piece by piece as it goes over the place, and crumbs before it at each of the three pulls."""
     if not boss.at(0):
         return
-    P = [(t, boss.at(t).tip('r1')) for t in (.25 + i / 120 for i in range(220))]
+    P = [(t, boss.at(t).tip('r1')) for t in (.25 + i / 120 for i in range(138))]
     way, step_ = 0.0, .009
     n, last = 0, P[0][1]
     for (t0, p), (t1, q) in zip(P, P[1:]):
         d = (q[0] - p[0], 0, q[2] - p[2])
         way += T.length(d)
         if way >= n * step_ and T.length(d) > 1e-5:
-            g = T.Thing('groove', [T.cube((x - .0045, 0, -.007), (x + .0045, .0022, .007)) for x in (-.013, .013)], T.paint((50, 43, 50)), f'groove{n}')
+            g = T.Thing('groove', [T.cube((x - .0045, 0, -.007), (x + .0045, .0006, .007)) for x in (-.013, .013)], T.paint((78, 74, 88)), f'groove{n}')
             at, f = (p[0], .0004 + .0003 * (n % 2), p[2]), T.unit(d)
             c.add(g, lambda t, g=g, at=at, f=f, t0=t0: g.put(at, f) if t >= t0 else None)
             n += 1
@@ -1509,6 +1509,7 @@ def last(c, boss):
             q = T.add(seam(t), (0, -.006 - .013 * ease(t, .95, 1.06) - .006 * ease(t, 1.52, 1.62), 0))
             pos, f, up = b.frame
             m = mix((0, 0, 0), T.sub(q, b.jaw(p)), k)
+            m = (m[0], max(m[1], -.014), m[2])      # (the head goes down, not the whole of her into its back)
             W = plus(w.words(t), {n: v for n, v in kw.items() if n != 'grips'})
             p = b.stand(T.add(pos, m), f, up, feet=w.foothold, **W)
         for side, (l, f, a0) in (('r', (-1.6, -1.4, .10)), ('l', (1.6, -1.4, .28))):

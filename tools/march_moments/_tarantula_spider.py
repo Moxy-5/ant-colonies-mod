@@ -705,8 +705,8 @@ def slip(s, t):
     tug = lambda a: pulse(t, a, .08, .36)  # noqa: E731
     tr = 1.1 - 1.1 * ease(t, 1.2, 1.5)
     up = ease(t, 1.18, 1.38) * (1 - ease(t, 1.60, 1.95))
-    lost = clamp((t - 1.32) / .70) ** 1.6 * (1 - ease(t, 1.95, 2.10))                 # the tilt: slowly, then faster and faster
-    w = plus(five(t, tr), up=-.3 * tug(.34) - .1 * tug(.80) + 2.4 * up + 1.6 * lost, roll=-1.5 * tug(.34) - 2.0 * tug(.80) + 5 * up - 26 * lost, pitch=-2.5 * tug(.34) - 4 * tug(.80) + 4 * up - 15 * lost,
+    lost = clamp((t - 1.24) / .78) ** 1.6 * (1 - ease(t, 1.95, 2.10))                 # the tilt: slowly, then faster and faster
+    w = plus(five(t, tr), up=-.3 * tug(.34) - .1 * tug(.80) + 1.2 * up + 1.6 * lost, roll=-1.5 * tug(.34) - 2.0 * tug(.80) + 2.5 * up - 26 * lost, pitch=-2.5 * tug(.34) - 4 * tug(.80) + 4 * up - 15 * lost,
              slide=(-.4 * tug(.80) - 2.2 * lost, .5 * tug(.80) + 2.0 * lost), fangs=.3 * tug(.80) + .5 * lost, jaws=8 * tug(.80) + 14 * lost)
     w = blend(w, down(t - 4.0), clamp((t - 1.58) / .47) ** 2.4)
     x = t - 2.05
