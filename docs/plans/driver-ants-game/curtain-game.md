@@ -14,7 +14,7 @@ In a creative world, on flat ground with about 20 blocks free ahead (the room cl
 | `/antcolonies curtain fright` | as if the window were broken |
 | `/antcolonies curtain info`, `off` | what it is doing; the curtain taken away, the room stays |
 
-Walk up close: a shiver runs over it. Break the glass or the roof: they let go, fall, run about, and hang up again after about half a minute.
+Walk up to the glass: a shiver runs over it, from the ant nearest to you, and a smaller one every nine seconds while you stay. Break the glass or the roof: they let go, fall, run about, and hang up again after about half a minute.
 
 ## How it is built
 - **One entity, `curtain/LivingCurtain`**, in the middle of the room's floor. It knows how many ants hang, since when, and what frightened them (`CurtainState`, about ten numbers). Only those are saved and sent.
@@ -32,9 +32,32 @@ Walk up close: a shiver runs over it. Break the glass or the roof: they let go, 
   look session's climbing ways go two ants, half a round apart.
 - They go up and down only where `CurtainRoom` has a whole wall from floor to roof: the back's middle, the left side's front, the right side's front
   (`CurtainMotion.climb`). Another room needs its own places here.
-- Fright: down in about a second, home from 12 seconds on, all hanging after 40. The queen's court of 14 stays with her.
+- Fright: down strand by strand in about a second and a half, home from 12 seconds on, all hanging after 40. The queen's court of 14 stays with her.
+- **They look at you.** Soldiers within 1.5 blocks of where the shiver begins stop, lift their heads and open their jaws for about three seconds (the look session's `stare`), and
+  again with each smaller shiver. The game keeps ready clips for the way there and back, four for each pose.
+- The shiver begins 3.6 blocks from the middle (about a block from the glass: nearer than 2.8 nobody can come). It trembles 2.2 times and draws in twice
+  as hard as the look session's numbers, which could hardly be seen from the glass. Each strand also swings a little for itself.
+- The queen lays three rounds, then rests one.
 - Young ones (grubs) in the mass are carried by a medium one when they move. They are never real.
 - The queen under a curtain is drawn by the curtain, so she has the same light; struck, she is drawn the usual way again.
 - Nobody hangs under a roof block that is gone; mended, they come back. A block broken or mended while they are climbing home after a fright counts
   once all are home (up to 28 seconds later), so nobody vanishes on her way.
 - The clear glass has no picture at all: every glint on it lay over the ants as a grey square.
+
+## Looked at in the game's own pictures
+Two judges who did not know the plan saw the films, one after the other: 7 and 7.5 of 10 for looks, 5.5 both times for life. Mended after the first: ants climbing up thin air,
+turning round in one picture, walking through the raised earth, a neat oval on the floor, legs missing on the small ones, grey glints. After the second: the shiver, the court
+that stood still, the crowd that ran in a ring, the fall as one block. What was mended after the second has not been judged again by anyone but Claude.
+
+With Sodium 0.8.13 and Iris 1.8.14 the picture is the same as without. With a shader pack (Complementary Unbound) the ants are lit by the pack: darker, and without our shine, but
+right in place and shape.
+
+A second fault hunt found nine things, all mended: who comes and goes no longer blinks when night and day follow each other quickly, nobody walks upside down on the air of
+a hole in the roof (they go round it), a mended roof block during a change, a fright from far away, the clock under heavy load.
+
+## Weak points
+- Ants on the floor and the roof walk through each other; nobody makes way.
+- On the back wall they climb without a shadow, so from the front it can look as if they hung in the air.
+- The climbing places are `CurtainRoom`'s; a nest in the world needs its own.
+- `/tick rate` far over 20 makes them stutter.
+- The queen herself does not start at a fright.

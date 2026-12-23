@@ -82,6 +82,61 @@ class CurtainMotionTest {
         }
     }
 
+    /** Blocks of the roof are gone: who comes home, visits or goes out walks round them, never upside down on air. */
+    @Test
+    void nobodyWalksOnTheAirOfAHole() {
+        for (int gaps : new int[] {1 << 4, 1 << 7, 1 << 5 | 1 << 1, 1 << 4 | 1 << 7}) {
+            CurtainMotion motion = new CurtainMotion(PLAN, new CurtainState(100, 1000, 0, CurtainState.NEVER, new Vector3f(), gaps, 0, CurtainState.whole(), CurtainState.NEVER));
+            Spot spot = new Spot();
+            for (int k = 0; k < 1000; k++) {
+                for (int t = 0; t < 26 * 20; t += 3) {
+                    motion.place(k, t, spot);
+                    boolean over = spot.gait == Gait.WALK && spot.onMass == 0 && spot.at.y > 1.9F && Math.abs(spot.at.x) < 1.9F;
+                    // (a hand's breadth into the hole at its corners passes)
+                    assertFalse(over && (gaps >> CurtainState.roofCell(spot.at.x + 0.12F, spot.at.z) & gaps >> CurtainState.roofCell(spot.at.x - 0.12F, spot.at.z)
+                            & gaps >> CurtainState.roofCell(spot.at.x, spot.at.z + 0.12F) & gaps >> CurtainState.roofCell(spot.at.x, spot.at.z - 0.12F) & 1) != 0,
+                            "ant " + k + " at tick " + t + " under the hole " + gaps + " at " + spot.at);
+                }
+            }
+        }
+    }
+
+    /** Dusk soon after dawn: who comes and goes in the first change's time neither blinks in nor out at the second's start. */
+    @Test
+    void aSecondChangeSoonAfterTheFirstMovesNobody() {
+        for (int[] change : new int[][] {{350, 1000, 350}, {1000, 350, 1000}}) {
+            CurtainMotion first = new CurtainMotion(PLAN, new CurtainState(change[0], change[1], 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER));
+            int at = 0;
+            while (!first.settled(at)) {
+                at++;
+            }
+            CurtainMotion second = new CurtainMotion(PLAN, new CurtainState(change[1], change[2], at, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER, change[0], 0));
+            Spot a = new Spot(), b = new Spot();
+            for (int i = 0; i < 1000 / CurtainMotion.PASSING; i++) {
+                first.passing(i, at, a);
+                second.passing(i, at, b);
+                assertTrue(a.gait == b.gait && (a.gait == Gait.GONE || a.at.distance(b.at) < 1.0E-4F), "passer " + i + ": " + a.gait + a.at + " and " + b.gait + b.at);
+            }
+        }
+    }
+
+    /** The queen's court walk to and fro and turn about, never at a jump. */
+    @Test
+    void theCourtNeverJumps() {
+        CurtainMotion motion = new CurtainMotion(PLAN, CurtainState.still(1000));
+        Spot spot = new Spot();
+        for (int i = 0; i < CurtainMotion.COURT.length; i++) {
+            Vector3f last = null, ahead = new Vector3f();
+            for (int t = 0; t < 1200; t++) {
+                motion.court(i, t, spot);
+                Vector3f now = spot.turn.transform(new Vector3f(0, 0, -1));
+                assertTrue(last == null || last.distance(spot.at) < 0.06F && now.dot(ahead) > 0.75F, "nurse " + i + " at tick " + t + ": " + last + " to " + spot.at + ", " + ahead + " to " + now);
+                last = new Vector3f(spot.at);
+                ahead = now;
+            }
+        }
+    }
+
     /** A mended roof block: its ants come in from the burrows, the others hang on, and at the end all are there. */
     @Test
     void aMendedRoofFillsAgain() {

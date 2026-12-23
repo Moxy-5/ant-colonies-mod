@@ -82,9 +82,10 @@ public final class CurtainPlan {
     }
 
     /** One ant's place. {@code out}: straight away from the mass (level). {@code up}: the ant she hangs from, -1 the roof.
-     * {@code open}: how much light gets in to her (0 to 1) with each of {@link #counts} ants hanging. */
+     * {@code open}: how much light gets in to her (0 to 1) with each of {@link #counts} ants hanging.
+     * {@code alone}: her pose while no more than {@code aloneTo} ants hang, the last of her chain; or null. */
     public record Slot(int index, Size size, String pose, Vector3f at, Quaternionf turn, int[] holds, Layer layer, float phase,
-            Vector3f out, int up, int depth, float[] open) {
+            Vector3f out, int up, int depth, float[] open, String alone, int aloneTo) {
         /** Her own back's way. */
         public Vector3f back() {
             return turn.transform(new Vector3f(0, 1, 0));
@@ -95,7 +96,8 @@ public final class CurtainPlan {
     public record Root(Vector3f from, Vector3f to, float thick) {
     }
 
-    /** One who climbs about over the others all the time: her closed way (seven numbers a point: place and turn), and rounds of her legs on it. */
+    /** One who climbs about over the others all the time: her closed way (eight numbers a point: place, turn and the rounds of
+     * her legs up to there), and rounds of her legs on all of it. */
     public record Climber(Size size, String pose, float seconds, float steps, float[][] path) {
         /** Where she is at {@code round} (whole numbers are full rounds). */
         public void at(double round, Vector3f place, Quaternionf turn) {
@@ -106,13 +108,29 @@ public final class CurtainPlan {
             place.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
             turn.set(a[3], a[4], a[5], a[6]).slerp(new Quaternionf(b[3], b[4], b[5], b[6]), t);
         }
+
+        /** The rounds of her legs in this round of her way: she slows down and stops now and then, and so do they. */
+        public float step(double round) {
+            float u = (float) (round - Math.floor(round)) * path.length;
+            int i = Math.min((int) u, path.length - 1);
+            float a = path[i][7], b = i + 1 < path.length ? path[i + 1][7] : steps;
+            return a + (b - a) * (u - i);
+        }
     }
 
     /** The numbers of the mass's movement ({@code docs/plans/driver-ants-game/curtain.md}, "How it moves"; blocks and seconds). */
     public record Motion(float swayX, float swayZ, float secondsX, float secondsZ, float breath, float breathSeconds, float shiverSpeed, float shiverSeconds,
-            float shiverReach, float shiverFar, float shiverTurn, float shiverHertz, float slow, float up, float in) {
-        static final Motion USUAL = new Motion(0.055F, 0.034F, 11.0F, 7.3F, 0.06F, 7.0F, 1.6F, 0.7F, 3.0F, 0.007F, 0.1F, 11.0F, 3.2F, 0.1F, 0.1F);
+            float shiverReach, float shiverFar, float shiverTurn, float shiverHertz, float slow, float up, float in, Stare stare) {
+        static final Motion USUAL = new Motion(0.055F, 0.034F, 11.0F, 7.3F, 0.06F, 7.0F, 1.6F, 0.7F, 3.0F, 0.007F, 0.1F, 11.0F, 3.2F, 0.1F, 0.1F,
+                new Stare(1.5F, 0.2F, 0.22F, 2.8F, 0.9F));
     }
+
+    /** Soldiers within {@code reach} of where a shiver began look up with open jaws ({@link #STARE} poses): from {@code after} seconds after it came to them. */
+    public record Stare(float reach, float after, float in, float seconds, float out) {
+    }
+
+    /** The end of the name of a pose's staring twin. */
+    public static final String STARE = "_stare";
 
     public static final CurtainPlan EMPTY = new CurtainPlan(List.of(), Map.of(), List.of(), new TreeMap<>(), Motion.USUAL, new int[] {1000}, null);
     private static volatile CurtainPlan current;
@@ -223,7 +241,14 @@ public final class CurtainPlan {
             Layer layer = slot.has("layer") ? Layer.valueOf(slot.get("layer").getAsString().toUpperCase(Locale.ROOT)) : Layer.SKIN;
             float phase = slot.has("phase") ? slot.get("phase").getAsFloat() : 0.0F;
             need(Float.isFinite(phase), "slot " + i + ": phase");
-            slots.add(new Slot(i, size, pose, at[i], turn, holds[i], layer, phase, new Vector3f(), up[i], depth[i], open(slot, counts.length)));
+            String alone = null;
+            int aloneTo = 0;
+            if (slot.has("alone")) {
+                alone = slot.getAsJsonArray("alone").get(0).getAsString();
+                aloneTo = slot.getAsJsonArray("alone").get(1).getAsInt();
+                need(poses.get(size).containsKey(alone), "slot " + i + ": no pose " + alone + " for " + size);
+            }
+            slots.add(new Slot(i, size, pose, at[i], turn, holds[i], layer, phase, new Vector3f(), up[i], depth[i], open(slot, counts.length), alone, aloneTo));
         }
         outward(slots);
         List<Root> roots = new ArrayList<>();
@@ -266,17 +291,19 @@ public final class CurtainPlan {
                 String pose = walk.get("pose").getAsString(), who = "a climber of " + e.getKey();
                 need(poses.containsKey(size) && poses.get(size).containsKey(pose), who + ": no pose " + pose);
                 JsonArray p = walk.getAsJsonArray("path");
-                float[][] path = new float[p.size()][7];
+                float[][] path = new float[p.size()][8];
+                float steps = walk.get("steps").getAsFloat();
                 for (int i = 0; i < path.length; i++) {
                     JsonArray point = p.get(i).getAsJsonArray();
                     for (int k = 0; k < 7; k++) {
                         path[i][k] = point.get(k).getAsFloat();
                         need(Math.abs(path[i][k]) < 64.0F, who + ": her way");
                     }
+                    path[i][7] = point.size() > 7 ? point.get(7).getAsFloat() : steps * i / path.length;
                 }
                 float seconds = walk.get("seconds").getAsFloat();
                 need(path.length > 1 && seconds > 0.1F, who + ": her way");
-                own.add(new Climber(size, pose, seconds, walk.get("steps").getAsFloat(), path));
+                own.add(new Climber(size, pose, seconds, steps, path));
             }
             out.put(Integer.parseInt(e.getKey()), List.copyOf(own));
         }
@@ -291,9 +318,18 @@ public final class CurtainPlan {
                 number(m, "sway", "seconds", 1, u.secondsZ), number(m, "breathe", "out", 0, u.breath), number(m, "breathe", "seconds", 0, u.breathSeconds),
                 number(m, "shiver", "speed", 0, u.shiverSpeed), number(m, "shiver", "seconds", 0, u.shiverSeconds), number(m, "shiver", "reach", 0, u.shiverReach),
                 number(m, "shiver", "far", 0, u.shiverFar), number(m, "shiver", "turn", 0, u.shiverTurn), number(m, "shiver", "hertz", 0, u.shiverHertz),
-                number(m, "shiver", "slow", 0, u.slow), number(m, "shiver", "up", 0, u.up), number(m, "shiver", "in_", 0, u.in));
+                number(m, "shiver", "slow", 0, u.slow), number(m, "shiver", "up", 0, u.up), number(m, "shiver", "in_", 0, u.in), stare(m));
         need(out.secondsX > 0.1F && out.secondsZ > 0.1F && out.breathSeconds > 0.1F && out.shiverSpeed > 0.01F && out.shiverSeconds > 0.01F
                 && out.shiverReach > 0.01F && out.slow > 0.01F, "motion: " + out);
+        return out;
+    }
+
+    private static Stare stare(JsonObject motion) {
+        JsonObject shiver = motion.has("shiver") ? motion.getAsJsonObject("shiver") : motion;
+        Stare u = Motion.USUAL.stare;
+        Stare out = new Stare(number(shiver, "stare", "reach", 0, u.reach), number(shiver, "stare", "after", 0, u.after), number(shiver, "stare", "in", 0, u.in),
+                number(shiver, "stare", "seconds", 0, u.seconds), number(shiver, "stare", "out", 0, u.out));
+        need(out.in > 0.01F && out.seconds > 0.01F && out.out > 0.01F, "stare: " + out);
         return out;
     }
 

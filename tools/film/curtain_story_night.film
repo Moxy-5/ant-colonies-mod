@@ -9,6 +9,7 @@ wait 10
 cmd execute positioned 0 -60 5 rotated 180 0 run antcolonies curtain room
 wait 100
 cmd time set 14500
+wait 30
 cmd antcolonies curtain night
 cmd tick freeze
 burst p000 25 1

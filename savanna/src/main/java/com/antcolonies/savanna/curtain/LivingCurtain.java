@@ -146,7 +146,8 @@ public class LivingCurtain extends Entity {
         int now = state.to();
         long time = level().getGameTime();
         if (wanted() != now && motion().settled(time)) {    // (else when all are where they were going: tick())
-            publish(new CurtainState(now, wanted(), time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, state.mendedAt(), state.passingFrom()));
+            publish(new CurtainState(now, wanted(), time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, state.mendedAt(), state.passingFrom(),
+                    state.from(), state.from() == state.to() ? CurtainState.NEVER : state.changeAt()));
         } else {
             publish(state);
         }
@@ -172,8 +173,11 @@ public class LivingCurtain extends Entity {
             return;
         }
         Vector3f point = toRoom(from);
+        if (point.length() > 4.0F) {
+            point.normalize(4.0F);              // (each lets go the later the further off she is: from afar it is only a side)
+        }
         publish(new CurtainState(state.from(), state.to(), state.changeAt(), level().getGameTime(), point, missing, state.missing(),
-                state.mendedAt(), state.passingFrom()));
+                state.mendedAt(), state.passingFrom(), state.wasFrom(), state.wasAt()));
     }
 
     // ---------------------------------------------------------------- the room's own directions
@@ -221,7 +225,7 @@ public class LivingCurtain extends Entity {
             int home = state.to();
             publish(new CurtainState(home, home, time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, CurtainState.whole(), time));
             change();
-        } else if (tickCount % 10 == 2 && wanted() != state.to()) {
+        } else if (tickCount % 10 == 2 && wanted() != state.to() && motion().settled(time)) {
             change();
         }
         keepReal(server);
@@ -253,7 +257,7 @@ public class LivingCurtain extends Entity {
             missing |= state.missing();         // mended during a fright: they come back to it after it
             if (missing != state.missing()) {
                 publish(new CurtainState(state.from(), state.to(), state.changeAt(), state.dropAt(), state.dropPoint(), missing, state.before(), state.mendedAt(),
-                        state.passingFrom()));
+                        state.passingFrom(), state.wasFrom(), state.wasAt()));
             }
             return;
         }
@@ -265,12 +269,13 @@ public class LivingCurtain extends Entity {
                 }
             }
             publish(new CurtainState(state.from(), state.to(), state.changeAt(), CurtainState.NEVER, new Vector3f(), state.missing() & missing, 0, mended,
-                    state.passingFrom()));
+                    state.passingFrom(), state.wasFrom(), state.wasAt()));
         }
         if (broken) {
             frighten(Vec3.atCenterOf(first), missing);
         } else if (missing != state.missing()) {
-            publish(new CurtainState(state.from(), state.to(), state.changeAt(), CurtainState.NEVER, new Vector3f(), missing, 0, state.mendedAt(), state.passingFrom()));
+            publish(new CurtainState(state.from(), state.to(), state.changeAt(), CurtainState.NEVER, new Vector3f(), missing, 0, state.mendedAt(), state.passingFrom(),
+                    state.wasFrom(), state.wasAt()));
         }
     }
 
@@ -396,6 +401,8 @@ public class LivingCurtain extends Entity {
         tag.putInt("Missing", state.missing());
         tag.putInt("Before", state.before());
         tag.putLong("PassingFrom", state.passingFrom());
+        tag.putInt("WasFrom", state.wasFrom());
+        tag.putLong("WasAt", state.wasAt());
         tag.putLongArray("MendedAt", state.mendedAt());
         tag.putLongArray("Gone", gone.toLongArray());
         return tag;
@@ -411,7 +418,8 @@ public class LivingCurtain extends Entity {
         state = new CurtainState(Mth.clamp(tag.getInt("From"), 0, MOST), Mth.clamp(tag.getInt("To"), 0, MOST), tag.getLong("ChangeAt"),
                 tag.contains("DropAt") ? tag.getLong("DropAt") : CurtainState.NEVER,
                 new Vector3f(tag.getFloat("DropX"), tag.getFloat("DropY"), tag.getFloat("DropZ")), tag.getInt("Missing"), tag.getInt("Before"),
-                mended.length == CurtainState.COLUMNS * CurtainState.ROWS ? mended : CurtainState.whole(), tag.contains("PassingFrom") ? tag.getLong("PassingFrom") : CurtainState.NEVER);
+                mended.length == CurtainState.COLUMNS * CurtainState.ROWS ? mended : CurtainState.whole(), tag.contains("PassingFrom") ? tag.getLong("PassingFrom") : CurtainState.NEVER,
+                Mth.clamp(tag.getInt("WasFrom"), 0, MOST), tag.contains("WasAt") ? tag.getLong("WasAt") : CurtainState.NEVER);
         gone = BitSet.valueOf(tag.getLongArray("Gone"));
         realSlots = most == 0 ? new BitSet() : CurtainPlan.current().real(ants, real);
     }
@@ -446,6 +454,7 @@ public class LivingCurtain extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         if (tag.contains("Curtain")) {
             read(tag.getCompound("Curtain"));
+            stood = tag.contains("Stood") ? tag.getInt("Stood") : -1;
         }
         colony = tag.hasUUID("Colony") ? tag.getUUID("Colony") : null;
     }
@@ -456,6 +465,7 @@ public class LivingCurtain extends Entity {
         if (colony != null) {
             tag.putUUID("Colony", colony);
         }
+        tag.putInt("Stood", stood);
     }
 
     // ---------------------------------------------------------------- nothing touches the mass itself
