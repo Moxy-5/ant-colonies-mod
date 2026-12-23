@@ -24,12 +24,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * One bit of blown water ({@link WaterJet}): a little box lying along its flight. A rope tears into drops, a drop falls and
- * splashes where it lands, mist hangs and fades. The picture is grey; the colour is the biome's water, paled as thin water is.
+ * splashes where it lands, mist hangs and fades. Its colours are the films', with a little of the biome's water in them.
  */
 final class WaterJetParticle extends TextureSheetParticle {
     /** Its spread, half its size (blocks, for a bull) and its pace (a share of the water's), from least to most. */
     enum Kind {
-        ROPE(0.06, 0.035, 0.085, 0.88, 1.06), DROP(0.18, 0.013, 0.042, 0.5, 1.08), MIST(0.19, 0.06, 0.22, 0.35, 0.98);
+        ROPE(0.06, 0.03, 0.072, 0.88, 1.06), DROP(0.18, 0.011, 0.036, 0.5, 1.08), MIST(0.19, 0.06, 0.22, 0.35, 0.98);
 
         final double spread, small, large, slow, quick;
 
@@ -42,13 +42,17 @@ final class WaterJetParticle extends TextureSheetParticle {
         }
     }
 
-    /** The fall's pull (blocks a tick, each tick), and how far the water's colour is paled (0 its own, 1 white): my picks. */
+    /** The fall's pull (blocks a tick, each tick). */
     private static final double PULL = 0.034;
-    private static final float[] PALE = {0.55F, 0.75F, 0.92F};
+    /** The films' three waters, each its top, its sides and its underside; and how much of the biome's water is in them (my pick). */
+    private static final int[][] TONES = {{0xFFFFFF, 0xEAF6FF, 0xC4E2F5}, {0xF2FBFF, 0xD2ECFB, 0xA3D0EC}, {0xDFF3FF, 0xB4DCF3, 0x86BFE2}};
+    private static final float BIOME = 0.12F;
     private static final Vec3 UP = new Vec3(0, 1, 0), EAST = new Vec3(1, 0, 0);
     private static SpriteSet sprites;
 
     private Kind kind;
+    private final int[] tone;
+    private final int water;
     private float half;
     private final double size, tears;
     @Nullable
@@ -70,9 +74,8 @@ final class WaterJetParticle extends TextureSheetParticle {
         setSize(half * 2, half * 2);
         setParticleSpeed(speed.x, speed.y, speed.z);
         pickSprite(sprites);
-        int water = BiomeColors.getAverageWaterColor(level, BlockPos.containing(at));
-        float pale = kind == Kind.MIST ? 0.95F : PALE[random.nextInt(PALE.length)];
-        setColor(Mth.lerp(pale, (water >> 16 & 255) / 255F, 1), Mth.lerp(pale, (water >> 8 & 255) / 255F, 1), Mth.lerp(pale, (water & 255) / 255F, 1));
+        water = BiomeColors.getAverageWaterColor(level, BlockPos.containing(at));
+        tone = TONES[kind == Kind.MIST ? 0 : random.nextInt(TONES.length)];
         alpha = kind == Kind.MIST ? 0.2F : 0.92F;
         lifetime = kind == Kind.MIST ? 7 + random.nextInt(9) : 70;
         tears = 1.4 + random.nextDouble() * 3.4;
@@ -221,15 +224,21 @@ final class WaterJetParticle extends TextureSheetParticle {
 
     /** One side of the box, {@code out} from its middle; {@code a} cross {@code b} points out. The more it looks up, the lighter. */
     private void face(VertexConsumer buffer, Vec3 middle, Vec3 out, Vec3 a, Vec3 b, double upward, int light) {
-        float shade = (float) (0.85 + 0.15 * upward);
+        int c = tone[upward > 0.35 ? 0 : upward < -0.35 ? 2 : 1];
+        float r = part(c, 16), g = part(c, 8), bl = part(c, 0);
         Vec3 m = middle.add(out);
-        corner(buffer, m.subtract(a).subtract(b), getU0(), getV1(), shade, light);
-        corner(buffer, m.add(a).subtract(b), getU1(), getV1(), shade, light);
-        corner(buffer, m.add(a).add(b), getU1(), getV0(), shade, light);
-        corner(buffer, m.subtract(a).add(b), getU0(), getV0(), shade, light);
+        corner(buffer, m.subtract(a).subtract(b), getU0(), getV1(), r, g, bl, light);
+        corner(buffer, m.add(a).subtract(b), getU1(), getV1(), r, g, bl, light);
+        corner(buffer, m.add(a).add(b), getU1(), getV0(), r, g, bl, light);
+        corner(buffer, m.subtract(a).add(b), getU0(), getV0(), r, g, bl, light);
     }
 
-    private void corner(VertexConsumer buffer, Vec3 at, float u, float v, float shade, int light) {
-        buffer.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v).setColor(rCol * shade, gCol * shade, bCol * shade, alpha).setLight(light);
+    /** A tone's red, green or blue with a little of the biome's water in it. */
+    private float part(int c, int shift) {
+        return Mth.lerp(BIOME, (c >> shift & 255) / 255F, (water >> shift & 255) / 255F);
+    }
+
+    private void corner(VertexConsumer buffer, Vec3 at, float u, float v, float r, float g, float b, int light) {
+        buffer.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v).setColor(r, g, b, alpha).setLight(light);
     }
 }

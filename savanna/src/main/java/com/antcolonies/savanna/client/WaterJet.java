@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Water blown out of a trunk at speed: it bursts from two nostrils as a cone, thick ropes lead and tear into drops, a white
  * veil of mist hangs behind, and where it lands it splashes. The look, and most of the numbers, are the films'
- * ({@code tools/water_spray.py}); the game makes about a third as many bits, a little bigger. It knows no animal. Only for each
+ * ({@code tools/water_spray.py}); the game makes about half as many bits. It knows no animal. Only for each
  * player's own computer. Call it once a client tick while the water runs.
  */
 public final class WaterJet {
@@ -23,7 +23,7 @@ public final class WaterJet {
     public static final float DRIPS = 0.1F;
     private static final double SEEN = 64.0;
     /** Bits a tick at full strength and the Particles setting All (half at Decreased, none at Minimal). */
-    private static final double ROPES = 9, DROPS = 20, MIST = 9;
+    private static final double ROPES = 12, DROPS = 30, MIST = 14;
 
     private WaterJet() {
     }

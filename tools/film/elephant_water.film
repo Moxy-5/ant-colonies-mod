@@ -19,7 +19,7 @@ cmd tick freeze
 burst drink 80 2
 cmd tick unfreeze
 cmd data merge entity @e[type=antcolonies:african_elephant,limit=1] {Doing:14b}
-camera 10.5 -56.2 0.0 90 2
+camera 9.5 -56.0 -0.5 90 6
 wait 2
 cmd tick freeze
 burst shower 92 2
